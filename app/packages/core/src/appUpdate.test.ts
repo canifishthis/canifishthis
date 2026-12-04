@@ -152,12 +152,12 @@ describe("(T1073) the update shows only when the store says this install can upd
     expect(vm).toMatchObject({
       strength: "strong", title: "App update", offered: false, answered: true, counts: true, button: null, failed: false,
       text: "New data needs a newer app. It is not available for your phone yet.",
-      sub: "The app keeps using the data it has, and asks the store again each time it opens.",
+      sub: "The app keeps using the old data. It checks the app store again each time you open it.",
       label: "New data needs a newer app, not available for your phone yet",
     });
     expect(popupOf("play", notOffered)).toMatchObject({
       key: "needed-wait", strength: "strong", title: "New data needs a newer app", button: null,
-      sub: "The app keeps using the data it has, and asks the store again each time it opens." });
+      sub: "The app keeps using the old data. It checks the app store again each time you open it." });
   });
   it("the strong prompt before the store has answered (not asked, offline, a failed check): no claim of availability, no popup", () => {
     for (const check of [{ state: "unknown" } as const, failed, { state: "failed", offline: true } as const]) {
@@ -172,7 +172,7 @@ describe("(T1073) the update shows only when the store says this install can upd
   it("the strong prompt on a phone with no Google Play: the noPlay words, no 'asks the store again'", () => {
     const check: AppUpdateCheck = { state: "failed", offline: false, noPlay: true };
     expect(appUpdateVM({ channel: "play", check, tooOld: true, start: "idle" })).toMatchObject({
-      text: "New data needs a newer app. This phone has no Google Play to ask, so the app cannot check for one.",
+      text: "New data needs a newer app. This phone has no Google Play, so the app cannot look for a new version.",
       sub: "The app keeps using the data it has until it is updated.", button: null, offered: false });
     expect(popupOf("play", check)).toMatchObject({ key: "needed-wait", button: null });
   });
@@ -297,7 +297,7 @@ describe("(T888) the popup on opening", () => {
       key: "0.8.2", strength: "gentle", title: "Version 0.8.2 is out", sub: null,
       whatsNew: { title: "What's new", notes, missing: null },
       button: { label: "Update", immediate: false }, said: null, failed: false,
-      notNow: "Not now", later: "If you wait, I keep it under the bell.",
+      notNow: "Not now", later: "If you wait, the notice stays in the bell.",
     });
     // the staging APK page: the bell's own button word
     expect(popup("apk-page", avail("0.8.2", notes))!.button!.label).toBe("Get the new test build");

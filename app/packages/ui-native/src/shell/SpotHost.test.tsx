@@ -220,7 +220,7 @@ describe("<SpotHost> a visit's edit (T1317 review)", () => {
     await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
     const v2 = saved[0]!.visits.find((v) => v.id === "v2")!;
     expect([v2.visitedAt, v2.reading, v2.weather]).toEqual([RICH.visits[1]!.visitedAt - 86_400_000, RICH.visits[1]!.reading, RICH.visits[1]!.weather]);
-    expect(screen.getByTestId("visit-stale").textContent).toContain("not this visit's day");
+    expect(screen.getByTestId("visit-stale").textContent).toContain("not for this visit's day");
     expect(screen.queryByTestId("visit-summary")).toBeNull();
     expect(screen.queryByTestId("legend-ramp")).toBeNull();
     expect(screen.queryByTestId("visit-cell-flow-at")).toBeNull();
@@ -249,7 +249,7 @@ describe("<SpotHost> a visit's edit (T1317 review)", () => {
       fireEvent.click(screen.getByTestId(`visit-card-${id}`));
       fireEvent.click(screen.getByTestId("page-more"));
       fireEvent.click(screen.getByTestId("menu-remove"));
-      expect(screen.getByLabelText("Confirm remove visit").textContent).toContain("The spot stays, and so do any other visits.");
+      expect(screen.getByLabelText("Confirm remove visit").textContent).toContain("The spot and your other visits stay.");
       await act(async () => { fireEvent.click(screen.getByLabelText("Confirm remove visit").querySelector("button[aria-label='Remove']")!); });
     };
     await remove("v2");

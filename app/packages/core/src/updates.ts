@@ -40,28 +40,28 @@ export const UPDATE_WORDS = {
     notUpdated: "not updated on this device yet",
     downloading: (pct: number) => `Downloading an update, ${pct}%`,
     waitingWifi: "An update is waiting for Wi-Fi",
-    ready: "An update is ready; it is used at the next pause",
+    ready: "An update is ready. It will be used the next time you leave the app and come back",
     /** (T251) the release states a minAppVersion newer than this app: the data in use is kept */
     appTooOld: "Update the app to get new regulations",
     /** (T676 item 2) a live feed asks for a newer app: its last copy stays in use (the app-update prompt's words) */
-    feedTooOld: "New data needs the latest app; the last copy is shown",
+    feedTooOld: "New data needs the latest app. We show the last copy of the data.",
     /** (T555) a release this device proved defective and went back from: the data in use is kept, and it is not "updated" */
-    refused: "A new data release could not be used on this device; the app keeps the data it has",
+    refused: "The new data could not be used on this device. The app keeps using the old data.",
     failed: (n: number) => (n === 1 ? "1 source could not be updated" : `${n} sources could not be updated`),
   },
   sheet: {
     title: "Could not update",
-    sub: "The app keeps using the data it has.",
+    sub: "The app keeps using the old data.",
     offline: "No connection",
     server: "The server did not answer",
-    bytes: "A download did not match its checksum",
+    bytes: "A downloaded file was damaged",
     other: "The download could not be read",
     lastOk: (ago: string) => `Last succeeded ${ago}`,
-    neverOk: "Not reached from this device yet",
+    neverOk: "No success on this device yet",
     retry: "Retry",
     retrying: "Retrying…",
-    aloud: (name: string, problem: string, last: string) => `${name}: ${problem}. ${last}.`,
-    notOpen: "The release is not open yet",
+    aloud: (name: string, problem: string, last: string) => `${name}. ${problem}. ${last}.`,
+    notOpen: "The new data is not ready yet",
   },
   /** (T231, owner 2026-10-28) the top bar's bell: its sync section, and the bell's title when it holds both kinds */
   bell: {
@@ -85,7 +85,7 @@ export const UPDATE_WORDS = {
       confirmNo: "Not now",
       downloading: (pct: number) => `Downloading new regulations… ${pct}%`,
       // (T1330) applied by restarting the app: on "Apply now", or the next time the reader comes back to the app
-      ready: "New regulations downloaded — they'll apply next time you come back to the app.",
+      ready: "New regulations are downloaded. They will be used the next time you open the app again.",
       apply: "Apply now",
       /** the bell's label aloud for this section (it is a count of one); a release refused for an old app is T390's
        *  "App update" section (`APP_UPDATE_WORDS.needed`) */

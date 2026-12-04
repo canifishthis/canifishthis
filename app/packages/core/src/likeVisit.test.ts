@@ -1,5 +1,5 @@
 /**
- * T51: the "Like your visit?" score on fixed inputs — whole values and whole strings (AGENTS 33).
+ * T51: the "Days like your visit" score on fixed inputs — whole values and whole strings (AGENTS 33).
  * Timestamps from LOCAL parts so the days read the same in any zone the suite runs in.
  */
 import { describe, expect, it } from "vitest";
@@ -19,24 +19,24 @@ describe("likeDay — the tiers (T284, owner 2026-10-29)", () => {
     expect(LIKE_CARRIED_WEIGHT).toBe(0.5);
   });
 
-  it("an identical day is 100 %, every factor 100 % alike, listed in tier order with its share", () => {
+  it("an identical day is 100 %, every factor 100 % similar, listed in tier order with its share", () => {
     const d = likeDay(THEN, same(), { hour: "09:00" });
     expect([d.score, d.read, d.basis, d.note, d.caveat]).toEqual([100, "very similar", "all", null, null]);
     expect(d.factors.map((f) => [f.key, f.likeness, f.share, f.plain])).toEqual([
       ["flow", 1, 0.25, "Flow: the same"], ["rain", 1, 0.25, "Rain in the 3 days before: the same"],
       ["cloud", 1, 0.15, "Cloud: the same"], ["pressure", 1, 0.15, "Pressure: the same"],
       ["temp", 1, 0.1, "Air temperature: the same"], ["wind", 1, 0.1, "Wind: the same"]]);
-    expect(d.factors[3]!.line).toBe("Pressure: 1012 hPa then, 1012 hPa forecast at 09:00. The same: 100% alike, 15% of the score.");
+    expect(d.factors[3]!.line).toBe("Pressure: 1012 hPa then, 1012 hPa forecast at 09:00. The same: 100% similar, 15% of the score.");
   });
 
   // Each factor moved ALONE by half its span: the score drops by exactly half that factor's weight.
   it.each([
-    ["flow", { flow: 0.67 }, 88, "very similar", "Flow: 6 in 10 days higher then, 7 in 10 days lower now. 25 points higher: 50% alike, 25% of the score."],
-    ["rain", { rainMm: 9.5 }, 88, "very similar", "Rain in the 3 days before: 2 mm then, 9.5 mm forecast. 7.5 mm wetter: 50% alike, 25% of the score."],
-    ["cloud", { cloudPct: 90 }, 93, "very similar", "Cloud: 40% then, 90% forecast. 50 points cloudier: 50% alike, 15% of the score."],
-    ["pressure", { pressureHpa: 1002 }, 93, "very similar", "Pressure: 1012 hPa then, 1002 hPa forecast. 10 hPa lower: 50% alike, 15% of the score."],
-    ["temp", { tempC: 8 }, 95, "very similar", "Air temperature: 14°C then, 8°C forecast. 6° cooler: 50% alike, 10% of the score."],
-    ["wind", { windKph: 20.5 }, 95, "very similar", "Wind: 8 km/h then, 21 km/h forecast. 13 km/h windier: 50% alike, 10% of the score."],
+    ["flow", { flow: 0.67 }, 88, "very similar", "Flow: 6 in 10 days higher then, 7 in 10 days lower now. 25 points higher: 50% similar, 25% of the score."],
+    ["rain", { rainMm: 9.5 }, 88, "very similar", "Rain in the 3 days before: 2 mm then, 9.5 mm forecast. 7.5 mm wetter: 50% similar, 25% of the score."],
+    ["cloud", { cloudPct: 90 }, 93, "very similar", "Cloud: 40% then, 90% forecast. 50 points cloudier: 50% similar, 15% of the score."],
+    ["pressure", { pressureHpa: 1002 }, 93, "very similar", "Pressure: 1012 hPa then, 1002 hPa forecast. 10 hPa lower: 50% similar, 15% of the score."],
+    ["temp", { tempC: 8 }, 95, "very similar", "Air temperature: 14°C then, 8°C forecast. 6° cooler: 50% similar, 10% of the score."],
+    ["wind", { windKph: 20.5 }, 95, "very similar", "Wind: 8 km/h then, 21 km/h forecast. 13 km/h windier: 50% similar, 10% of the score."],
   ] as const)("%s moving alone lowers the score by half its weight", (key, over, score, read, line) => {
     const d = likeDay(THEN, same(over), { today: true });
     expect([d.score, d.read, d.factors.find((f) => f.key === key)!.line]).toEqual([score, read, line]);
@@ -74,14 +74,14 @@ describe("likeDay — flow with and without, said", () => {
     const d = likeDay({ ...THEN, flow: null }, same({ tempC: 8 }));
     expect([d.score, d.read, d.basis, d.note, d.factors[0]!.line, d.factors[1]!.share]).toEqual([
       // temp 50 % alike at a re-normalised 0.1/0.75 share: 1 − 0.5 × 0.1333 = 0.933
-      93, "very similar", "weather", "No flow then to compare: scored on the weather only.",
+      93, "very similar", "weather", "No flow to compare. The score uses weather only.",
       "Flow: no flow then to compare. Not scored.", 0.25 / 0.75]);
   });
 
   it("no flow at all for the day (the station has no reading): the weather only, said differently", () => {
     const d = likeDay(THEN, same({ flow: null }));
     expect([d.score, d.basis, d.note, d.factors[0]!.line]).toEqual([
-      100, "weather", "No flow forecast for this day: scored on the weather only.",
+      100, "weather", "No flow forecast for this day. The score uses weather only.",
       "Flow: no flow forecast for this day. Not scored."]);
   });
 
@@ -90,8 +90,8 @@ describe("likeDay — flow with and without, said", () => {
     const f = d.factors[0]!;
     // weights re-normalised: 0.125 / (0.125 + 0.75) of the score, 25 points apart → 50 % alike
     expect([f.share, f.likeness, d.score, d.basis, d.note]).toEqual([0.125 / 0.875, 0.5, 93, "all", null]);
-    expect(f.line).toBe("Flow: 6 in 10 days higher then, 8 in 10 days higher from today's reading. 25 points lower: 50% alike, 14% of the score.");
-    expect(d.caveat).toBe("No river forecast reaches this day, so its flow is today's reading carried forward: less certain.");
+    expect(f.line).toBe("Flow: 6 in 10 days higher then, 8 in 10 days higher from today's reading. 25 points lower: 50% similar, 14% of the score.");
+    expect(d.caveat).toBe("There is no river forecast for this day, so we use today's flow. This is less sure.");
     // against a forecast day with the same flow: the carried one is pulled less by the same difference
     expect(d.score!).toBeGreaterThan(likeDay(THEN, same({ flow: 0.17, flowModel: "CLEVER" })).score!);
   });
@@ -102,11 +102,11 @@ describe("likeDay — flow with and without, said", () => {
       88, "all", null,
       "ELF is a low-water model: it carries the river's recent fall forward and has no rain or snowmelt in it, so it "
         + "cannot see a rise coming.",
-      "Flow: 6 in 10 days higher then, 8 in 10 days higher forecast by ELF. 25 points lower: 50% alike, 25% of the score."]);
+      "Flow: 6 in 10 days higher then, 8 in 10 days higher forecast by ELF. 25 points lower: 50% similar, 25% of the score."]);
     // a flood model's day says "forecast" and carries no caveat; nor does today's reading, whoever forecast it
     const c = likeDay(THEN, same({ flow: 0.17, flowModel: "CLEVER", flowLowWater: false }));
     expect([c.caveat, c.factors[0]!.line]).toEqual([null,
-      "Flow: 6 in 10 days higher then, 8 in 10 days higher forecast. 25 points lower: 50% alike, 25% of the score."]);
+      "Flow: 6 in 10 days higher then, 8 in 10 days higher forecast. 25 points lower: 50% similar, 25% of the score."]);
     expect(likeDay(THEN, same({ flow: 0.17, flowModel: "ELF", flowLowWater: true }), { today: true }).caveat).toBeNull();
     // no flow that day: no caveat to carry, whatever model was named
     expect(likeDay(THEN, same({ flow: null, flowModel: "ELF", flowLowWater: true })).caveat).toBeNull();
@@ -158,7 +158,7 @@ describe("the words around it", () => {
     const t = NOW - 2 * 3_600_000;
     expect([likeAgeLine(t, NOW, false), likeAgeLine(t - 3 * 3_600_000, NOW, true), likeAgeLine(null, NOW, true)])
       .toEqual(["Forecast checked 2h ago.", "Offline: showing the forecast checked 5h ago.",
-                "The forecast has not been fetched yet. It is fetched when you are online."]);
+                "We have not loaded the forecast yet. We load it when you are online."]);
   });
 });
 

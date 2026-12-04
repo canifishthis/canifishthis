@@ -39,12 +39,12 @@ export const FRESHNESS_WORDS = {
    * HYDAT when the feed says a newer release is listed (`hydatNotice` "due"): not "likely" (the publisher saw it) and
    * not "Out of date" (the records in use are still right; the new release adds a year) — what is known, no more
    */
-  newerRelease: "Newer release out",
+  newerRelease: "Newer data is available",
   /**
    * (T633 item 5) the feed ranks its readings on another HYDAT than the release's chart bands (`hydatNotice` `feed`):
    * a dot's colour and the chart it opens are read against two envelopes until the release or the feed catches up
    */
-  otherHydat: "Gauge ranks use another HYDAT",
+  otherHydat: "Gauge comparisons use a different HYDAT version",
 } as const;
 
 /**
@@ -116,10 +116,10 @@ function byRelease(k: SourceDateKey, s: SourcesInput): FreshnessVM {
  *             changes (the feed's `fetchedAt`, T548) and hydat's fallback (the release's date)
  *   dated     (T700) fwa / basemap: their date, never stale by age (no signal says a newer edition exists)
  *             against the table's line; never checked or not recorded, unknown
- *   notice    hydat: the feed's notice — due "Newer release out"; clear, up to date whatever the age ONLY when the
- *             release's `sources.hydat.date` is the feed's newest HYDAT, "Newer release out" when the release is
+ *   notice    hydat: the feed's notice — due "Newer data is available"; clear, up to date whatever the age ONLY when the
+ *             release's `sources.hydat.date` is the feed's newest HYDAT, "Newer data is available" when the release is
  *             older (the app's data has not caught up); the feed ranking on another HYDAT than the release's
- *             (`feed`, T633 item 5): "Gauge ranks use another HYDAT"; no word or no release date, the age line as above
+ *             (`feed`, T633 item 5): "Gauge comparisons use a different HYDAT version"; no word or no release date, the age line as above
  *   release   synopsis / tiles (`byRelease`)
  *   live      weather / imagery
  */

@@ -102,7 +102,7 @@ describe("a visit whose day was changed (record of another day)", () => {
     dayFlow: { state: "filled", station: "S", date: "2026-11-28", discharge: 40, percentile: 0.3, place: 0.3, source: "feed", filledAt: 1 } });
   it("says the readings are of the old day, drops the hour columns, and takes no flow from the old day", () => {
     const v = visitPageView(spot([base]), "a", NOW);
-    expect(v.stale).toBe("The readings below are for Sat 28 Nov, not this visit's day. They could not be read again, so the hours and the summary are not shown.");
+    expect(v.stale).toBe("The readings below are for Sat 28 Nov, not for this visit's day. We could not load them again, so we do not show the hours or the summary.");
     expect(v.table.cols.every((c) => c.group === "day")).toBe(true);
     expect(visitFlow(visitSpot(spot([base]), "a"))).toBeNull();
   });

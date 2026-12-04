@@ -30,8 +30,8 @@ describe("(T180) words moved from components to core, composed whole", () => {
       "Province of British Columbia. Shown on the waters they apply to, as posted.",
       "Province of British Columbia. Contains information licensed under the Open Government Licence – British Columbia.",
       "© OpenStreetMap contributors. © Protomaps.",
-      "Environment and Climate Change Canada. Historical hydrometric data, under the Open Government Licence – Canada.",
-      "Environment and Climate Change Canada. Real-time hydrometric data, under the Open Government Licence – Canada.",
+      "Environment and Climate Change Canada. Past river flow and level data, under the Open Government Licence – Canada.",
+      "Environment and Climate Change Canada. Live river flow and level data, under the Open Government Licence – Canada.",
       "BC River Forecast Centre. The CLEVER, COFFEE and ELF river forecasts, under the Province of British Columbia copyright terms.",
       "Weather data by Open-Meteo.com, CC BY 4.0.",
     ]);
@@ -54,9 +54,9 @@ describe("(T180) words moved from components to core, composed whole", () => {
       .toEqual(["Tap the point on Chilliwack River.", "Tap the point on this reach."]);
     // (T819 item 2) a spot keeps no rules, so neither sentence says it does
     expect(SPOT_CONFIRM_WORDS.delete.detail).toBe(
-      "The gauge reading and the weather recorded with it are kept nowhere else. This cannot be undone.");
+      "The gauge reading and weather for this spot are saved only here. You cannot undo this.");
     expect([SPOT_CAPTURE_WORDS.whenDetail("Chilliwack River"), SPOT_CAPTURE_WORDS.whenDetail(null)]).toEqual([
-      "The weather and the flow are recorded for this moment on Chilliwack River, so it is worth getting right.",
-      "The weather and the flow are recorded for this moment, so it is worth getting right."]);
+      "We save the weather and flow for this time on Chilliwack River, so pick the right time.",
+      "We save the weather and flow for this time, so pick the right time."]);
   });
 });

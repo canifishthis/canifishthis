@@ -274,13 +274,13 @@ describe("the settings file (T234, T527)", () => {
       const st = createNotifySettings({ read: () => text, write: (t) => { text = t; } });
       const s = st.read();
       expect(s.rules.map((r) => [r.id, r.direction, r.threshold, r.on])).toEqual([["a", "below", { kind: "value", value: 12 }, false]]);
-      expect(s.refused).toEqual([{ line: "Vedder · Flow rises 50 % or more within 24 h", why: "a change within a day is no longer an alert kind" }]);
+      expect(s.refused).toEqual([{ line: "Vedder · Flow rises 50 % or more within 24 hours", why: "alerts for a change within a day are no longer available" }]);
       expect(s.ruleState).toEqual({ a: { past: false, at: "t", value: 14, firedAt: 3 } });
       expect("waterFired" in s).toBe(false);
       expect(sink).toHaveBeenCalled();
       // the first write keeps the note (v3 on disk), until the reader dismisses it
       st.update(setNotifyOn(true));
-      expect(JSON.parse(text!)).toMatchObject({ v: 3, refused: [{ line: "Vedder · Flow rises 50 % or more within 24 h" }] });
+      expect(JSON.parse(text!)).toMatchObject({ v: 3, refused: [{ line: "Vedder · Flow rises 50 % or more within 24 hours" }] });
       expect(st.read().refused).toHaveLength(1);
       st.update(dismissRefused);
       expect(st.read().refused).toEqual([]);
@@ -291,7 +291,7 @@ describe("the settings file (T234, T527)", () => {
   it("an alert that cannot be read is refused and said — not dropped quietly (reported once a session, above)", () => {
     const text = JSON.stringify({ v: 2, rules: [{ id: "x", station: "s", value: 1 }], ruleState: {} });
     const s = createNotifySettings({ read: () => text, write: () => {} }).read();
-    expect([s.rules, s.refused]).toEqual([[], [{ line: "A saved alert", why: "it could not be read" }]]);
+    expect([s.rules, s.refused]).toEqual([[], [{ line: "A saved alert", why: "we could not read it" }]]);
   });
 
   it("one alert's switch never moves the master switch; on again it starts again, when it last fired kept", () => {
@@ -323,7 +323,7 @@ describe("the settings file (T234, T527)", () => {
 
   it("an unreadable file reads as the defaults, with a note that says so (T554 item 2: settings.test.ts)", () => {
     expect(createNotifySettings({ read: () => "{nope", write: () => {} }).read())
-      .toEqual({ ...NOTIFY_DEFAULT, refused: [{ line: "Your saved alerts", why: "the alerts file could not be read; a copy was kept aside on this phone" }] });
+      .toEqual({ ...NOTIFY_DEFAULT, refused: [{ line: "Your saved alerts", why: "we could not read them, so we kept a copy on this phone" }] });
   });
 });
 

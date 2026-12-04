@@ -75,7 +75,7 @@ describe("a folder's page", () => {
     expect([p.title, p.countLine, p.rows.map((r) => r.title), p.empty, p.deleteDetail]).toEqual([
       "Steelhead", "2 spots", ["Hope bar", "Crossing tailout"], null, "Its 2 spots move to Not in a folder."]);
     expect(p.confirm).toEqual({ title: "Delete the folder Steelhead?",
-      detail: "Only the folder goes. Its 2 spots stay and move to Not in a folder. No spot is deleted." });
+      detail: "Only the folder is deleted. Its 2 spots stay and move to Not in a folder. No spot is deleted." });
     expect(p.choices.map((c) => [c.title, c.now])).toEqual([
       ["Silver pond", "Now in Lakes"], ["Unnamed pond", "Not in a folder"], ["Coquihalla run", "Not in a folder"]]);
   });
@@ -84,9 +84,9 @@ describe("a folder's page", () => {
     const e = folderPage(SPOTS, FOLDERS, "f_empty")!;
     expect([e.countLine, e.empty, e.deleteDetail, e.confirm.detail]).toEqual([
       "0 spots", { title: "No spots in this folder yet.", hint: "Tap the three dots, then Move spots in." }, "It has no spots.",
-      "The folder has no spots. Only the folder goes."]);
+      "The folder has no spots. Only the folder is deleted."]);
     expect([folderPage(SPOTS, FOLDERS, "f_lakes")!.deleteDetail, folderPage(SPOTS, FOLDERS, "f_lakes")!.confirm.detail]).toEqual([
-      "Its 1 spot moves to Not in a folder.", "Only the folder goes. Its 1 spot stays and moves to Not in a folder. No spot is deleted."]);
+      "Its 1 spot moves to Not in a folder.", "Only the folder is deleted. Its 1 spot stays and moves to Not in a folder. No spot is deleted."]);
     expect(folderPage(SPOTS, FOLDERS, "nope")).toBeNull();
     expect(moveInChoices(SPOTS, FOLDERS, "f_empty")).toHaveLength(5);
   });

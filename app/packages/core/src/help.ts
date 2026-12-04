@@ -115,22 +115,22 @@ const V = WATER_VIEW_LABEL, RAIL = SALMON_WORDS.toggle.rail;
 /** (T984) one short sentence a card; the first card says how the walk works */
 const GUIDE_STEPS: readonly GuideStepWords[] = [
   step("search", "find", ["search"], "Find a water",
-    "This quick look only points things out. Type a water's name here, like “ved”, and tap it to open its page."),
+    "This is a short tour. Type a water's name here, like “ved”, and tap it to open its page."),
   step("map", "find", ["map"], "Or tap it on the map",
     "Tap any stream or lake to open its page, with its rules for the day shown."),
   // (T1212) the day is one chip now (the arrows went): a tap opens the calendar
   step("days", "rules", ["days"], "Pick the day you plan to go",
-    "Tap the day to choose another; the map's colours and every page follow it."),
+    "Tap the day to pick another day, and the map and all pages change to that day."),
   step("modes", "rules", ["modes"], "Game fish or salmon",
     `${RAIL.standard} / ${RAIL.salmon} here colours the map by game fish or salmon rules.`,
     { names: [RAIL.standard, RAIL.salmon] }),
   step("done", "end", [], "You're all set",
-    `${V.conditions}, on a water's page, shows how high the river runs. Spots keeps your places; Help, under More, replays this tour.`),
+    `${V.conditions}, on a water's page, shows how much water is in the river. Spots keeps your places, and Help, under More, replays this tour.`),
 ];
 
 /** The web's last step: a browser keeps no spots (they live in the phone app), so it names Help alone. */
 const WEB_DONE = step("done", "end", [], "You're all set",
-  `${V.conditions}, on a water's page, shows how high the river runs. Help, under More, explains the map and replays this tour.`);
+  `${V.conditions}, on a water's page, shows how much water is in the river. Help, under More, explains the map and replays this tour.`);
 
 export const WALKTHROUGH_WORDS = {
   /** the walkthrough's name aloud */
@@ -250,7 +250,7 @@ export const HELP_WORDS = {
   } satisfies Record<RunState | "none", string | null>,
   fresh: {
     fresh: null,
-    stale: "Refresh before relying on it.",
+    stale: "Refresh before you trust it.",
     unknown: "No date recorded.",
     live: null,
     dated: "Map base data: age doesn't matter.",

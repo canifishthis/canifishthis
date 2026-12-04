@@ -9,7 +9,7 @@ import { coldStart, toMap } from './common.mjs';
 
 const PORT = Number(process.env.TESTBED_STUB_PORT ?? 39256);
 /** the Android intro (core NOTIFY_WORDS.intro), the start of it */
-const INTRO = /^Notifications are made on this phone\. Nothing is sent to a server: .*about every 15 minutes at best\./;
+const INTRO = /^The phone makes the notifications\. Nothing is sent to a server\. .*about every 15 minutes at best\./;
 
 export const pushAbsent = {
   id: 'push-absent',
@@ -46,7 +46,7 @@ export const pushAbsent = {
         const pushPosts = stub.posts().filter((p) => /"platform"\s*:/.test(String(p.body ?? '')));
         if (pushPosts.length) throw new Error(`${pushPosts.length} push call(s) reached the stub`);
         const w = ctx.device.screenText();
-        if (ctx.hasId('notify-push-status') || w.some((x) => /^Server wake-ups/.test(x))) throw new Error('a "Server wake-ups" line is shown on Android');
+        if (ctx.hasId('notify-push-status') || w.some((x) => /server signals/i.test(x))) throw new Error('a "server signals" line is shown on Android');
         const intro = w.find((x) => INTRO.test(x));
         if (!intro) throw new Error(`the periodic intro is not shown (saw: ${w.slice(0, 12).join(' | ').slice(0, 300)})`);
         return `stub tokens 0, no push call, no wake-ups line; intro: "${intro.slice(0, 120)}…"`;

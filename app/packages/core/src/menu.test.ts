@@ -104,8 +104,8 @@ describe("about", () => {
     expect(aboutVM({ appBuild: "1.2.0 (34)", release: "r-6960fe8201e3", tiles: "d768d6e135e62b99.c9f9604f12bf",
                      edition: "2025–2027 BC Freshwater Fishing Regulations Synopsis" }, "https://example.test/s.pdf"))
       .toEqual({
-        what: "Can I Fish This? reads British Columbia's freshwater fishing regulations onto a map: tap a stream or a "
-          + "lake and it says what the regulations allow there on the day you choose, alongside what the water is doing.",
+        what: "Can I Fish This? shows British Columbia's freshwater fishing regulations on a map. Tap a stream or a "
+          + "lake to see what the regulations allow there on the day you choose. You also see what the water is doing.",
         notOfficial: "This app is not the official regulations. It is built from the B.C. Freshwater Fishing "
           + "Regulations Synopsis and other public sources, and it can be wrong or out of date. The Synopsis, the "
           + "Province's in-season changes and federal notices are the law: check them before you fish. Nothing in this app is legal advice. This app is not affiliated with, endorsed by, or sponsored by the Province "
@@ -171,9 +171,9 @@ describe("sources and credits (T167: references apart — no dates, no freshness
       { k: "tiles", name: "Map tiles", from: "Drawn for this app from the Freshwater Atlas and the regulations.",
         detail: "Version d768d6e135e62b99.c9f9604f12bf" },
       { k: "basemap", name: "Basemap", from: "© OpenStreetMap contributors. © Protomaps.", detail: null },
-      { k: "hydat", name: "HYDAT", from: "Environment and Climate Change Canada. Historical hydrometric data, under the "
+      { k: "hydat", name: "HYDAT", from: "Environment and Climate Change Canada. Past river flow and level data, under the "
         + "Open Government Licence – Canada.", detail: null },
-      { k: "feed", name: "Live gauge readings", from: "Environment and Climate Change Canada. Real-time hydrometric data, "
+      { k: "feed", name: "Live gauge readings", from: "Environment and Climate Change Canada. Live river flow and level data, "
         + "under the Open Government Licence – Canada.", detail: null },
       { k: "forecast", name: "River forecasts",
         from: "BC River Forecast Centre. The CLEVER, COFFEE and ELF river forecasts, under the Province of British Columbia copyright terms.", detail: null },
@@ -188,7 +188,7 @@ describe("sources and credits (T167: references apart — no dates, no freshness
     const vm = sourcesVM({ edition: null, tiles: null });
     const text = JSON.stringify(vm.rows);
     expect([/\b20\d\d-\d\d-\d\d\b|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d+, 20\d\d\b/.test(text),
-            /Up to date|[Oo]ut of date|Unknown|Newer release out/.test(text), "badge" in vm.rows[0]!, "when" in vm.rows[0]!])
+            /Up to date|[Oo]ut of date|Unknown|Newer data is available/.test(text), "badge" in vm.rows[0]!, "when" in vm.rows[0]!])
       .toEqual([false, false, false, false]);
     // no edition, no tile version: nothing said, never a placeholder
     expect(vm.rows.filter((r) => r.detail !== null)).toEqual([]);
@@ -340,12 +340,12 @@ describe("freshness: each source against its own cadence (owner 2026-10-22)", ()
         one(day(548), undefined),
         one(day(549), undefined),
       ]).toEqual([
-        { kind: "stale", label: "Newer release out" },
-        { kind: "stale", label: "Newer release out" },
+        { kind: "stale", label: "Newer data is available" },
+        { kind: "stale", label: "Newer data is available" },
         { kind: "fresh", label: "Up to date" },
         { kind: "fresh", label: "Up to date" },
-        { kind: "stale", label: "Newer release out" },
-        { kind: "stale", label: "Newer release out" },
+        { kind: "stale", label: "Newer data is available" },
+        { kind: "stale", label: "Newer data is available" },
         { kind: "unknown", label: "Unknown" },
         { kind: "fresh", label: "Up to date" },
         { kind: "fresh", label: "Up to date" },
@@ -360,9 +360,9 @@ describe("freshness: each source against its own cadence (owner 2026-10-22)", ()
       }).rows.find((r) => r.k === "hydat")!;
       expect([row("due"), row({ current: "2026-07-17" }), row({ current: "2026-10-20" }), row(null)]
         .map((r) => `${r.shown} | ${r.label}`)).toEqual([
-        "Jul 17, 2026 · Newer release out | HYDAT: Jul 17, 2026. Newer release out.",
+        "Jul 17, 2026 · Newer data is available | HYDAT: Jul 17, 2026. Newer data is available.",
         "Jul 17, 2026 | HYDAT: Jul 17, 2026. Up to date.",
-        "Jul 17, 2026 · Newer release out | HYDAT: Jul 17, 2026. Newer release out.",
+        "Jul 17, 2026 · Newer data is available | HYDAT: Jul 17, 2026. Newer data is available.",
         "Jul 17, 2026 | HYDAT: Jul 17, 2026. Up to date.",
       ]);
     });
@@ -378,10 +378,10 @@ describe("freshness: each source against its own cadence (owner 2026-10-22)", ()
         hy("2026-10-20", { current: "2026-10-20", feed: "2026-10-20" }),   // one HYDAT: up to date
         hy("2026-07-17", { current: "2026-10-20" }),                       // an index naming no release: as before
       ]).toEqual([
-        { kind: "stale", label: "Gauge ranks use another HYDAT" },
-        { kind: "stale", label: "Gauge ranks use another HYDAT" },
+        { kind: "stale", label: "Gauge comparisons use a different HYDAT version" },
+        { kind: "stale", label: "Gauge comparisons use a different HYDAT version" },
         { kind: "fresh", label: "Up to date" },
-        { kind: "stale", label: "Newer release out" },
+        { kind: "stale", label: "Newer data is available" },
       ]);
     });
 
@@ -570,8 +570,8 @@ describe("report a problem, sent (T237)", () => {
     expect(reportPayload({ ...base, email: "a@b.ca", on: {} }).contact).toBe(false);
     expect(reportPayload({ ...base, email: "nope", contact: true, on: {} }).contact).toBe(false);
     expect(reportPayload({ ...base, email: "", contact: true, on: {} }).contact).toBe(false);
-    expect(MENU_WORDS.report.privacy).toBe("I use your report only to fix the app's data. It holds what you wrote and "
-      + "the details you left switched on; your email, if you give one, is used only to reply — and only if you tick "
+    expect(MENU_WORDS.report.privacy).toBe("I use your report only to fix the app's data. Your report has what you wrote and "
+      + "the details you left on. If you give an email, I use it only to reply, and only if you tick "
       + "‘You may contact me’.");
     expect(emailProblem("")).toBeNull();
     expect(emailProblem("a@b.ca")).toBeNull();

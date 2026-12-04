@@ -27,7 +27,7 @@ describe('store shot checks', () => {
     for (const sc of ['04-salmon', '05-runs']) expect(judge(sc, page({ text: 'Runs' }), { band: [1, 2] })[0]).toMatch(/band/);
   });
   it('(T1072) a page that says "Slow connection" is not shot', () => {
-    expect(judge('01-map', page({ text: 'Slow connection — showing what I have' }), { band: null }).join()).toMatch(/Slow connection/);
+    expect(judge('01-map', page({ text: 'Slow connection. Showing saved data.' }), { band: null }).join()).toMatch(/Slow connection/);
   });
   it('the conditions chart needs the forecast switched on', () => {
     expect(judge('11-cond-chart', page())).toEqual([]);

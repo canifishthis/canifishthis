@@ -193,7 +193,7 @@ describe("a folder's page, its menu", () => {
     menuItem("Delete folder. Its 2 spots move to Not in a folder.");
     expect(screen.getByRole("alert").textContent).toBe("Delete the folder Steelhead?");     // announced when it appears
     expect(screen.getByTestId("folder-confirm").textContent).toBe(
-      "Delete the folder Steelhead?Only the folder goes. Its 2 spots stay and move to Not in a folder. No spot is deleted.Keep folderDelete folder");
+      "Delete the folder Steelhead?Only the folder is deleted. Its 2 spots stay and move to Not in a folder. No spot is deleted.Keep folderDelete folder");
     press("Keep folder");
     expect([screen.queryByTestId("folder-confirm"), calls]).toEqual([null, []]);
     press("Folder menu");
