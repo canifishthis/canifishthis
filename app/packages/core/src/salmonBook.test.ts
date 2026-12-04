@@ -256,7 +256,7 @@ function surfaces(F: SalmonFacts, day: Date) {
 }
 const FOLD_BOOK = { title: "Sources (B.C. Synopsis and DFO)", source: "Fisheries and Oceans Canada · Region 6 Skeena",
                     note: "Where the B.C. Synopsis closes a water to all fishing, salmon are closed there too (B.C. Synopsis p.77). "
-                      + "Elsewhere salmon are set by DFO, not the provincial regulations above. Both apply." };
+                      + "Elsewhere, DFO sets the salmon rules. The B.C. rules above also apply. Follow both." };
 
 describe("(T796, owner 15:19) a book closure names the B.C. Synopsis — page, line, dates — everywhere, never DFO", () => {
   for (const [how, live] of [["offline (the release)", false], ["under a live feed", true]] as const) {
@@ -301,7 +301,7 @@ describe("(T796, owner 15:19) a book closure names the B.C. Synopsis — page, l
         rows: [["Chinook · coho · sockeye · pink · chum", "Open", [dfo], "Region 6 · D"]],
         table: { says: [dfo], from: ["Region 6 · D"] },
         fold: { title: "Source (DFO)", book: [], source: FOLD_BOOK.source,
-                note: "Salmon are set by DFO, not the provincial regulations above. Both apply." },
+                note: "DFO sets the salmon rules. The B.C. rules above also apply. Follow both." },
         // the bar's year holds the book's days too: it is never named DFO's alone
         bar: ["Salmon (DFO and B.C. Synopsis)", "Open"], glance: "open", glanceRow: { fold: true, book: null }, map: "open",
       });

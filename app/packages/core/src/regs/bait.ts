@@ -30,7 +30,7 @@ const elemName = (e: string): string => ELEM[e] ?? e;
  *  and "carry up to N kg". */
 export function baitItems(g: GearAnswer): BaitItem[] {
   return g.bait.map((b) => {
-    // (T922) roe reads as roe: no "the fish or fish parts ban excepts it" note
+    // (T922) roe reads as roe: no "not part of the fish or fish parts ban" note
     const sub = b.excepted_from && b.element === "roe" ? BAIT.ALLOWED : b.excepted_from ? BAIT.EXCEPTED(elemName(b.excepted_from.element).toLowerCase())
       : b.by ? (b.why ? (BAIT.WHY[b.why] ?? b.why) : "") : BAIT.ALLOWED;
     return { ok: b.ok, name: elemName(b.element), s: [sub, b.carry_kg != null ? BAIT.CARRY(b.carry_kg) : ""].filter(Boolean).join(BAIT.SEP),
@@ -85,7 +85,7 @@ export function moveAllowances(items: BaitItem[]): void {
     const to = items.find((y) => y.ok && new RegExp("^" + m[2], "i").test(y.name));
     if (!to) continue;
     x.s = m[1]!;
-    if (!/ban excepts it/i.test(to.s) && !/^roe\b/i.test(to.name)) to.s = [to.s, BAIT.STILL_OK(m[2]!)].filter(Boolean).join(BAIT.SEP);
+    if (!/\bnot part of the .+ ban\b/i.test(to.s) && !/^roe\b/i.test(to.name)) to.s = [to.s, BAIT.STILL_OK(m[2]!)].filter(Boolean).join(BAIT.SEP);
   }
 }
 
@@ -117,7 +117,7 @@ export function allYearBan(bits365: readonly (number | null)[], items: readonly 
 
 /**
  * (T515) the one line over the list — what is banned and when, the status once, the ⓘ: "No natural bait — all year",
- * "No natural bait May 1–31 · in force today", "Bait ban Jan 1–May 15, Sep 1–Dec 31 · not today". "No natural bait" only
+ * "No natural bait May 1–31 · applies today", "Bait ban Jan 1–May 15, Sep 1–Dec 31 · not today". "No natural bait" only
  * when every bait item is ✕; any ✓ item (an exception) makes it "Bait ban". No line when nothing is banned by season.
  * (T670 G2, owner 2026-11-12) `fished`: the tab is drawn on a day game fish are closed but salmon may be fished, and
  * the bait rules hold for salmon; the strip's bait mark exists only on game-fish-open days, so "not today" would be

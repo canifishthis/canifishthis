@@ -283,7 +283,7 @@ describe("T700: the bell's in-season inbox", () => {
     const seen = draw({ detail: "is-b" });
     expect(screen.queryByTestId("inbox")).toBeNull();
     expect(screen.getByTestId("inbox-detail-text").textContent).toBe("No fishing on Okanagan River");
-    expect(screen.getByTestId("inbox-detail-note").textContent).toBe("I have not placed this change on the map yet. Check it before you fish.");
+    expect(screen.getByTestId("inbox-detail-note").textContent).toBe("I have not put this change on the map yet. Read the notice before you fish.");
     // (T1031 item 3) its page as the one Source line, a link that leaves the app
     expect(screen.getByTestId("inbox-detail-source").textContent).toBe("SourceB.C. in-season changes ↗");
     expect(within(screen.getByTestId("inbox-detail-source")).getByRole("link").textContent).toBe("B.C. in-season changes ↗");

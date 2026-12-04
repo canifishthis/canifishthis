@@ -53,8 +53,8 @@ describe("8. outside B.C.", () => {
     render(<RegsScreen troutSources={TEST_TROUT_SOURCES} sources={TEST_SOURCES} page={page} palette={LIGHT} actions={NOOP} onDate={() => {}}
                        gear={page.gear ? <Text>gear</Text> : undefined} methods={page.methods ? <Text>methods</Text> : undefined}
                        licence={page.licence ? <Text>licence</Text> : undefined} />);
-    expect(screen.getByTestId("keep-tab").textContent).toBe("This part of the water is outside B.C.: no B.C. rules apply.");
-    expect(screen.getByTestId("keep-outside").textContent).toBe("This part of the water is outside B.C.: no B.C. rules apply.");
+    expect(screen.getByTestId("keep-tab").textContent).toBe("This part of the water is outside B.C. B.C. rules do not apply here.");
+    expect(screen.getByTestId("keep-outside").textContent).toBe("This part of the water is outside B.C. B.C. rules do not apply here.");
     expect([...screen.getByTestId("regs-content").children].map((e) => e.getAttribute("data-testid"))).toEqual(["keep-tab", "regs-legal", "regs-all-sources"]);
     expect(screen.queryByTestId("regs-licence")).toBeNull();
     expect(within(screen.getByRole("tablist", { name: "Section" })).getAllByRole("tab").map((t) => t.textContent)).toEqual(["What you can keep"]);
@@ -108,7 +108,7 @@ describe("11. the timed caveat (x15p2_1010, D10 a)", () => {
       render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} dateLabel={page.header.date} palette={palette} actions={{ ...NOOP, onTab() {} }} />);
       expect(screen.queryByTestId("keep-caveat")).toBeNull();
       expect(screen.queryByTestId("kicker:timed")).toBeNull();
-      expect(screen.getByTestId("keep-timed-line").textContent).toBe("Daylight only: closed from 1 h after sunset to 1 h before sunrise");
+      expect(screen.getByTestId("keep-timed-line").textContent).toBe("Open in daylight only. Closed from 1 h after sunset to 1 h before sunrise.");
       const strip = screen.getByTestId("keep-strip"), line = screen.getByTestId("keep-timed");
       expect(strip.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       // directly under the calendar block: the bar, its axis and key (T1286), and nothing between the key and the line
@@ -121,7 +121,7 @@ describe("11. the timed caveat (x15p2_1010, D10 a)", () => {
   it("(T318) the line opens its rule's sheet; the B.C. Synopsis link sits inline after it", () => {
     const { sheets, books } = mountKeep(page);
     const items = screen.getAllByTestId("keep-timed-item");
-    expect(items.map((e) => e.textContent)).toEqual(["Daylight only: closed from 1 h after sunset to 1 h before sunriseB.C. Synopsis p.23 ↗"]);
+    expect(items.map((e) => e.textContent)).toEqual(["Open in daylight only. Closed from 1 h after sunset to 1 h before sunrise.B.C. Synopsis p.23 ↗"]);
     fireEvent.click(screen.getByTestId("keep-timed-line"));
     expect(sheets).toEqual([`rule:${caveat.items[0]!.rule}`]);
     fireEvent.click(within(items[0]!).getByText("B.C. Synopsis p.23 ↗"));
@@ -134,11 +134,11 @@ describe("11. the timed caveat (x15p2_1010, D10 a)", () => {
     render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} dateLabel={page.header.date} palette={LIGHT} actions={{ ...NOOP, onTab() {} }} daylight={range} />);
     const strip = screen.getByTestId("keep-strip");
     expect(within(strip).getByTestId("keep-daylight").textContent).toBe("Daylight only · fishing 7:04–18:37");
-    expect(screen.getByTestId("keep-timed-line").textContent).toBe("Daylight only: closed from 1 h after sunset to 1 h before sunrise");
+    expect(screen.getByTestId("keep-timed-line").textContent).toBe("Open in daylight only. Closed from 1 h after sunset to 1 h before sunrise.");
     cleanup();
     render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} dateLabel={page.header.date} palette={LIGHT} actions={{ ...NOOP, onTab() {} }} daylight={null} />);
     expect(screen.queryByTestId("keep-daylight")).toBeNull();
-    expect(screen.getByTestId("keep-timed-line").textContent).toBe("Daylight only: closed from 1 h after sunset to 1 h before sunrise");
+    expect(screen.getByTestId("keep-timed-line").textContent).toBe("Open in daylight only. Closed from 1 h after sunset to 1 h before sunrise.");
   });
 
   it("(T898) the day's times inside the rule line, from the water's sun on the picked day; a new day, its times", () => {
@@ -149,14 +149,14 @@ describe("11. the timed caveat (x15p2_1010, D10 a)", () => {
                daylight={daylightAt(MISSION.lat, MISSION.lon, day)} />;
     const { rerender } = render(keepOn({ y: 2026, m: 11, d: 19 }, "Nov 19"));
     const items = () => screen.getAllByTestId("keep-timed-item").map((e) => e.textContent);
-    expect(items()).toEqual(["Daylight only: closed from 1 h after sunset (18:24) to 1 h before sunrise (7:25)B.C. Synopsis p.23 ↗"]);
+    expect(items()).toEqual(["Open in daylight only. Closed from 1 h after sunset (18:24) to 1 h before sunrise (7:25).B.C. Synopsis p.23 ↗"]);
     expect(within(screen.getByTestId("keep-strip")).getByTestId("keep-daylight").textContent).toBe("Daylight only · fishing 7:25–18:24");
     rerender(keepOn({ y: 2026, m: 6, d: 21 }, "Jun 21"));
-    expect(items()).toEqual(["Daylight only: closed from 1 h after sunset (22:17) to 1 h before sunrise (4:04)B.C. Synopsis p.23 ↗"]);
+    expect(items()).toEqual(["Open in daylight only. Closed from 1 h after sunset (22:17) to 1 h before sunrise (4:04).B.C. Synopsis p.23 ↗"]);
     expect(screen.getByTestId("keep-daylight").textContent).toBe("Daylight only · fishing 4:04–22:17");
     // no point known: the rule's words alone, no hours line
     rerender(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} dateLabel="Nov 19" palette={LIGHT} actions={{ ...NOOP, onTab() {} }} daylight={null} />);
-    expect(items()).toEqual(["Daylight only: closed from 1 h after sunset to 1 h before sunriseB.C. Synopsis p.23 ↗"]);
+    expect(items()).toEqual(["Open in daylight only. Closed from 1 h after sunset to 1 h before sunrise.B.C. Synopsis p.23 ↗"]);
     expect(screen.queryByTestId("keep-daylight")).toBeNull();
   });
 
@@ -168,9 +168,9 @@ describe("11. the timed caveat (x15p2_1010, D10 a)", () => {
               { what: [{ t: "text", s: "No fishing for steelhead" }], where: "Sat, Sun", rule: null, fish: null, book: [] }] };
     render(<TimedLines caveat={cav} palette={LIGHT} actions={{ ...NOOP, onTab() {} }} daylight={daylightAt(49.133, -122.31, { y: 2026, m: 11, d: 19 })} />);
     expect(screen.getAllByTestId("keep-timed-line").map((e) => e.textContent)).toEqual([
-      "Daylight only: closed from 1 h after sunset (18:24) to 1 h before sunrise (7:25)",
-      "Daylight only: closed from 1 h after sunset to 1 h before sunrise",
-      "Daylight only: closed from 30 min after sunset (17:54) to 45 min before sunrise (7:40)",
+      "Open in daylight only. Closed from 1 h after sunset (18:24) to 1 h before sunrise (7:25).",
+      "Open in daylight only. Closed from 1 h after sunset to 1 h before sunrise.",
+      "Open in daylight only. Closed from 30 min after sunset (17:54) to 45 min before sunrise (7:40).",
       "No fishing for steelhead: Sat, Sun"]);
   });
 

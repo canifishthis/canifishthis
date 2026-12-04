@@ -180,7 +180,7 @@ describe("the Salmon card", () => {
     const c = salmonCard(facts(), { sids: [101, 200], item: null }, SEP15);
     const coho = c.rows.find((r) => r.label.includes("Coho"))!;
     expect([coho.label, coho.status, coho.notes]).toEqual(
-      ["Coho", "varies", ["Differs along this water. Tap a stretch on the map for its own answer."]]);
+      ["Coho", "varies", ["The salmon rules change along this water. Tap a stretch on the map to see the rules there."]]);
     expect(c.source).toBe("Fisheries and Oceans Canada · Region 1 Vancouver Island · Region 6 Skeena");
   });
 
@@ -198,7 +198,7 @@ describe("the Salmon card", () => {
     // a day DFO says nothing for it: the same block, not in force today
     const jul = salmonCard(facts(), { sids: [101], item: "gnis:4674" }, JUL20).caveat!;
     expect([jul.hot, jul.title, jul.calm, jul.items.length]).toEqual([false, "Some spots have their own rules",
-      "Not in force today. The map can’t draw these places yet, so check where you are.", 1]);
+      "These rules do not apply today. The map cannot show these places yet. Check where you are.", 1]);
     // (T668 fix 1) a section whose chain names no undrawn place: no block, though its water (item) has one elsewhere
     expect(salmonCard(facts(), { sids: [101], item: "gnis:4674" }, SEP15).headline).toBe("Closed today · catch and release in part");
     expect(salmonCard(facts(), { sids: [5], item: "gnis:4674" }, SEP15).caveat).toBeNull();
@@ -370,7 +370,7 @@ describe("(T227) the salmon year at the top of the Keep tab", () => {
     // closed to game fish, salmon release only: the day's book gear as if open, and DFO's
     const any = { gear: open, methods: m };
     expect(gearTabsFor({ status: "closed", gear: shut, methods: m }, any, strip("release"), card)).toEqual({ gear: open, methods: m,
-      salmonGear: { lead: "Gear for salmon fishing: the B.C. gear rules below, and DFO's conditions", lines: ["No natural bait allowed (Jan 1–Dec 31)"] } });
+      salmonGear: { lead: "Gear for salmon fishing. Follow the B.C. gear rules below and DFO's conditions.", lines: ["No natural bait allowed (Jan 1–Dec 31)"] } });
     // both closed (or no salmon bar): no tabs — never a closure sentence
     for (const s of [strip("closed"), null])
       expect(gearTabsFor({ status: "closed", gear: shut, methods: m }, any, s, card)).toEqual({ gear: null, methods: null, salmonGear: null });

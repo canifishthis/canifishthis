@@ -72,7 +72,7 @@ describe("<GearTab> vedder_1010 (open, Oct 10)", () => {
       "✕ Fish or fish parts"]);
     // (T40) no row label (it would hide the row's words and its ⓘ from a screen reader): the column head is read as text,
     // then each row's own words; the ✓ / ✕ that repeats the head is hidden
-    expect(screen.queryByText(/ban excepts it/)).toBeNull();
+    expect(screen.queryByText(/not part of the .+ ban/)).toBeNull();
     expect([...screen.getByTestId("gear-bait").querySelectorAll('[aria-hidden="true"]')].map((e) => e.textContent)).toEqual(["✓", "✓", "✓", "•", "✕"]);
     expect(sheets).toEqual([]);   // (T900) its source is the section's one
   });
@@ -86,7 +86,7 @@ describe("<GearTab> other states", () => {
     expect(domLines(mode)).toEqual(["Fly fishing only ⓘ", "Next Jul 1–Apr 30: one hook, lure or fly and weight on the line up to 1 kg (2.2 lb)"]);
     fireEvent.click(within(mode).getByText("ⓘ"));
     expect(sheets).toEqual(["gl:fly_fishing"]);
-    expect(domLines(screen.getByTestId("gear-bait"))).toContain("No natural bait May 1–31 · in force today ⓘ");
+    expect(domLines(screen.getByTestId("gear-bait"))).toContain("No natural bait May 1–31 · applies today ⓘ");
     expect(within(screen.getByTestId("gear-line-weight")).queryByTestId("regs-src")).toBeNull();
   });
 

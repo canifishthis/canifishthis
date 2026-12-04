@@ -77,7 +77,7 @@ describe("ladderOf, the Keep tab's form", () => {
       "L Elk River", "Sentence 3. | Closed | B.C. Synopsis p.13 ↗",
       "Q Size", "= null", "L Region 4", "Sentence 4. | Size | B.C. Synopsis p.13 ↗",
       "Q Other rules", "= null", "L All of B.C.", "Sentence 7. | Stop fishing | B.C. Synopsis p.13 ↗",
-      "L Region 4", "Sentence 5. | Carry limit | B.C. Synopsis p.34 ↗",
+      "L Region 4", "Sentence 5. | Possession limit | B.C. Synopsis p.34 ↗",
       "L Elk River", "Sentence 6. | Record it | B.C. Synopsis p.13 ↗",   // the pipeline's role "duty"; record_retention words the tag
     ]);
   });
@@ -99,7 +99,7 @@ describe("ladderOf, the Keep tab's form", () => {
       [7, "lifted", 3], [10, "moot", 4], [8, "replaced", 2], [9, "replaced", 2], [4, "agrees", 1], [3, "falls", null]] } }, { kind: "lake" });
     expect(ladderOf(row(), e).lost.map((x) => `${x.text} | ${x.status}`)).toEqual([
       "Sentence 5. | Replaced by this lake’s rule", "Sentence 6. | Replaced by the Region 4 rule", "Sentence 7. | Replaced by a B.C.-wide rule",
-      "Sentence 10. | Doesn’t matter today", "Sentence 3. | Not needed here"]);
+      "Sentence 10. | Not used today", "Sentence 3. | Not needed here"]);
     const e2 = env([win, r5, area], { RB: { H: [[1, "governs", null], [5, "replaced", 4]] } });
     expect(ladderOf(row(), e2).lost.map((x) => x.status)).toEqual(["Replaced by a rule above"]);
   });
@@ -163,6 +163,6 @@ describe("shortLabel (page v36): the label shortened for the ladder", () => {
   it("drops the row title, says 'a day', shortens the size and possession words", () => {
     expect(shortLabel("Rainbow trout — 2 per day (none under 30 cm)", "Rainbow trout")).toBe("2 a day 30 cm+");
     expect(shortLabel("Trout — 5 per day, all species combined (no more than 1 over 50 cm)", "Char")).toBe("Trout: 5 a day: max 1 over 50 cm");
-    expect(shortLabel("All game fish — possession quota is 2 daily quotas", "")).toBe("All game fish: hold up to 2 days’ limits");
+    expect(shortLabel("All game fish — possession quota is 2 daily quotas", "")).toBe("All game fish: you may have up to 2 days’ limits at one time");
   });
 });

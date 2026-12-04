@@ -140,14 +140,14 @@ describe("inPartOf: rules of parts the map can't draw", () => {
     expect(inPartOf(settled({ inpart: [{ rule: boat, now: true }] }), { item: null, key: { kind: "lake" } } as unknown as RegsInputs, ["vessel"])!.calm)
       .toBe("Fishing rules are the same everywhere on this lake.");
     expect(lines(inPartOf(settled({ inpart: [{ rule: spot, now: false }] }), inp, KEEP_FAMS))).toEqual([
-      "Some spots have their own rules", "Not in force today. The map can’t draw these places yet, so check where you are.", false,
-      ["No fishing", "Where: some spots, marked by buoys and signs. Look for signs.", "B.C. Synopsis p.32 ↗"], null]);
+      "Some spots have their own rules", "These rules do not apply today. The map cannot show these places yet. Check where you are.", false,
+      ["No fishing", "In some spots. Buoys and signs mark these spots. Look for the signs.", "B.C. Synopsis p.32 ↗"], null]);
   });
   it("a place the book leaves vague reads 'some spots … look for signs' (various / do not identify / buoys and signs)", () => {
     for (const p of ["at various locations", "the regulations do not identify it", "areas marked by buoys and signs"]) {
       const r = view(8, 3351, {}, { undrawn_part: p }, { book: [] });
       expect(inPartOf(settled({ inpart: [{ rule: r, now: false }] }), inp, KEEP_FAMS)!.items[0]!.where, p)
-        .toBe("Where: some spots, marked by buoys and signs. Look for signs.");
+        .toBe("In some spots. Buoys and signs mark these spots. Look for the signs.");
     }
   });
   it("T208: an area rule reads 'Outlet area only (see map 1): …', set apart, with the map's synopsis page linked", () => {

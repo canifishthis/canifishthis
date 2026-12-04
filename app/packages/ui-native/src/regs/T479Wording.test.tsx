@@ -1,5 +1,5 @@
 /**
- * T479 (owner 2026-11-07) — the group card draws: "Exception to regional quota" over a tier (or the head) whose VM carries
+ * T479 (owner 2026-11-07) — the group card draws: "This water’s own limit" over a tier (or the head) whose VM carries
  * it; the worked list as a fold titled "Examples of how to read the regulations", CLOSED by default, its lines drawn only
  * once opened. (T810 cutover) Mounted over the group cards a real page still draws (an Other fish row's sheet,
  * testing/otherGroup.ts): x35p's Arctic grayling, whose head is flagged as cut, and the Vedder's Whitefish, with its
@@ -20,7 +20,7 @@ afterEach(cleanup);
 
 const GRAYLING = otherGroup(x35p1010, "other:o2");
 const WHITEFISH = otherGroup(vedder1010, "other:o1");
-const EXC = "Exception to regional quota";
+const EXC = "This water’s own limit";
 
 function mount(g: GroupVM) {
   const opened: SheetKey[] = [];
@@ -30,7 +30,7 @@ function mount(g: GroupVM) {
 }
 
 describe("T479 the group card", () => {
-  it("2: a flagged head says Exception to regional quota; cleared, nothing; the fixture as cut flags the grayling's head", () => {
+  it("2: a flagged head says This water’s own limit; cleared, nothing; the fixture as cut flags the grayling's head", () => {
     // as cut (r-d274bf0a1e26): x35p's Arctic grayling quota is the water's own, over the region's
     expect(GRAYLING.head.exception).toBe(EXC);
     expect(screen.queryAllByTestId("kicker:exception")).toEqual([]);

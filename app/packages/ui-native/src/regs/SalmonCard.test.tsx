@@ -121,7 +121,7 @@ describe("the Salmon card", () => {
     expect(screen.queryByTestId("salmon-note")).toBeNull();
     fireEvent.click(summary);
     expect(screen.getAllByTestId("salmon-says-line").map((e) => e.textContent)).toContain("4 per day, only 2 over 50 cm (Jul 15–Aug 23)");
-    expect(screen.getByTestId("salmon-note").textContent).toBe("Salmon are set by DFO, not the provincial regulations above. Both apply.");
+    expect(screen.getByTestId("salmon-note").textContent).toBe("DFO sets the salmon rules. The B.C. rules above also apply. Follow both.");
     // (T1031 item 3) DFO's region page as the one Source line, a link that leaves the app to that page
     expect([screen.getByTestId("salmon-source").textContent, screen.getByTestId("salmon-asof").textContent])
       .toEqual(["SourceDFO notices, Region 6 Skeena ↗", "DFO page dated Aug 28, 2026"]);
@@ -382,7 +382,7 @@ describe("(T796, owner 2026-11-16 15:19) a book closure on the card says where i
             screen.getByTestId("salmon-source").textContent, screen.getByTestId("salmon-note").textContent]).toEqual([
       "National Parks and Ecological Reserves", `${BOOK} (all year)`, "SourceB.C. Synopsis p.9", "SourceDFO notices, Region 6 Skeena ↗",
       "Where the B.C. Synopsis closes a water to all fishing, salmon are closed there too (B.C. Synopsis p.77). "
-        + "Elsewhere salmon are set by DFO, not the provincial regulations above. Both apply."]);
+        + "Elsewhere, DFO sets the salmon rules. The B.C. rules above also apply. Follow both."]);
     // the book's lines come before DFO's source in the fold
     expect(screen.getByTestId("salmon-book-source").compareDocumentPosition(screen.getByTestId("salmon-source")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

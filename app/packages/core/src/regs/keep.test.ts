@@ -60,7 +60,7 @@ describe("keepOrder: page v36 renderCard + prototype buildKeep draw order", () =
 describe("keepOf: the days with no card", () => {
   it("outside B.C. (no key): the one foot line, every block empty", () => {
     const k = keepOf({ key: null } as unknown as RegsInputs, {} as KeepEnv);
-    expect(k).toEqual({ order: ["outside"], outside: "This part of the water is outside B.C.: no B.C. rules apply.", strip: null,
+    expect(k).toEqual({ order: ["outside"], outside: "This part of the water is outside B.C. B.C. rules do not apply here.", strip: null,
       inherited: null, banner: null, groups: [], plainRows: [], otherFish: null, otherFishKey: [], caveats: [], possession: null, whereNot: null });
   });
 });

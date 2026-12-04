@@ -52,17 +52,17 @@ describe("ALL_WORDS", () => {
   });
 
   it("holds the Gear tab's words and fragments (T30)", () => {
-    for (const w of ["Lines", "Hooks", "Weight on the line", "Next", "Now", "· in force today", "Sources", "›", "No fishing here until ",
+    for (const w of ["Lines", "Hooks", "Weight on the line", "Next", "Now", "· applies today", "Sources", "›", "No fishing here until ",
       ".", "No fishing here on any day of the year.", "B.C. rule", "Region ", " rule", " · "]) expect(ALL_WORDS.has(w), w).toBe(true);
   });
 
   it("holds the Bait item's words and fragments (T31)", () => {
-    for (const w of ["Bait", "No natural bait", "Bait ban", " — all year", " · in force today", " · not today", "Roe (fish eggs)", "on streams", "allowed · the ",
-      " ban excepts it", "carry up to ", " kg", " is still OK", "Allowed", "Not allowed", "✓", "✕"]) expect(ALL_WORDS.has(w), w).toBe(true);
+    for (const w of ["Bait", "No natural bait", "Bait ban", " — all year", " · applies today", " · not today", "Roe (fish eggs)", "on streams", "allowed · not part of the ",
+      " ban", "carry up to ", " kg", " is still OK", "Allowed", "Not allowed", "✓", "✕"]) expect(ALL_WORDS.has(w), w).toBe(true);
   });
 
   it("holds the Methods tab's words and fragments (T32)", () => {
-    for (const w of ["Ways to fish", "Boats", "Reference", "Handling fish", " rules that apply everywhere", " — not for trout or other game fish",
+    for (const w of ["Ways to fish", "Boats", "Reference", "Handling fish", " rules that apply everywhere", ". Not for trout or other game fish.",
       "not for ", " allowed", "must be ", "with a ", ": ", "release anything in the trap that isn’t a crayfish", "When you catch a fish",
       "Never", "Single point only (no trebles)", "up to ", "within ", " m of the hook", "Hook, lure or fly per line"]) expect(ALL_WORDS.has(w), w).toBe(true);
   });

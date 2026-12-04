@@ -32,7 +32,7 @@ describe("T54/T367: the access strips on the Regulations page", () => {
     expect(screen.getByTestId("access-title").textContent).toBe("No public access · Coquitlam Watershed");
     // (T405) its name starts with its line as drawn (WCAG 2.5.3), then the sentence
     expect(banner.getAttribute("aria-label")).toBe("No public access · Coquitlam Watershed. All of this part of the water is in "
-      + "Coquitlam Watershed, closed to the public. The regulations below don't give you access.");
+      + "Coquitlam Watershed. That land is closed to the public. The fishing rules below do not give you the right to enter that land.");
     expect(screen.queryByTestId("access-text")).toBeNull();
     expect([banner.style.borderLeftColor, banner.style.backgroundColor]).toEqual([rgb(LIGHT.warning), rgb(LIGHT.noAccessBand)]);
     expect(LIGHT.warning).toBe(LIGHT.waterStatus.own);
@@ -42,8 +42,8 @@ describe("T54/T367: the access strips on the Regulations page", () => {
     expect(screen.getByTestId("regs-content").contains(banner)).toBe(false);
     expect(screen.getByTestId("regs-scroll").contains(banner)).toBe(false);
     fireEvent.click(banner);
-    expect(screen.getByTestId("access-text").textContent).toBe("All of this part of the water is in Coquitlam Watershed, "
-      + "closed to the public. The regulations below don't give you access.");
+    expect(screen.getByTestId("access-text").textContent).toBe("All of this part of the water is in Coquitlam Watershed. That land is closed to the public. "
+      + "The fishing rules below do not give you the right to enter that land.");
     fireEvent.click(banner);
     expect(screen.queryByTestId("access-text")).toBeNull();
     expect(screen.queryByTestId("access-map")).toBeNull();

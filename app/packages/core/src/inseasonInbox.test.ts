@@ -117,7 +117,7 @@ describe("in-season inbox (T700)", () => {
     expect([inboxTarget(s, "is-a"), inboxTarget(s, "is-b"), inboxTarget(s, "is-m")]).toEqual([{ item: "gnis:1" }, null, null]);
     expect(inboxDetail(s, "is-m", "2026-11-13")?.note).toBe("Shown on the Regulations page of each of the 2 waters it applies to.");
     expect(inboxDetail(s, "is-b", "2026-11-13")).toEqual({ id: "is-b", tag: "New", head: "Okanagan River · Region 8", dates: null,
-      text: "Closed to all fishing", url: SRC, note: "I have not placed this change on the map yet. Check it before you fish." });
+      text: "Closed to all fishing", url: SRC, note: "I have not put this change on the map yet. Read the notice before you fish." });
   });
 
   it("the list: New (unread) ahead of Earlier (read), newest first, each row's words whole", () => {
@@ -369,7 +369,7 @@ describe("(T1167) an upcoming notice in the inbox: listed as upcoming with its d
       "Unread. Upcoming: Okanagan River, Region 8, Jul 30–Sep 15. Not on the map yet. No fishing July 30 to September 15."]);
     expect(inboxDetail(s1, OK.id, "2026-07-20")).toEqual({ id: OK.id, tag: "Upcoming", head: "Okanagan River · Region 8", dates: "Jul 30–Sep 15",
       text: "No fishing July 30 to September 15.", url: SRC,
-      note: "This change starts Jul 30. I have not placed this change on the map yet. Check it before you fish." });
+      note: "This change starts Jul 30. I have not put this change on the map yet. Read the notice before you fish." });
     // the saved history reads back (the mark is part of it)
     expect(parseInbox(inboxText(s1))).toEqual(s1);
     const s2 = read(s1, feed([A, OK]), LA, "2026-07-30");

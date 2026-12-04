@@ -77,12 +77,12 @@ describe("the month grid", () => {
   it("January: no month before it, and the reason is said", () => {
     const m = monthVM(2026, 0, null, NOW, YEAR);
     expect([m.title, m.prev, m.next, m.reason])
-      .toEqual(["January 2026", false, true, "Only days in 2026 can be chosen: the regulations here are one calendar year."]);
+      .toEqual(["January 2026", false, true, "You can choose only days in 2026. The regulations here are for one calendar year."]);
   });
   it("a release cut mid-year: the days after it are disabled, labelled so, and the reason names the last day", () => {
     const r = dayRange(NOW, "2026-11-20");
     const m = monthVM(2026, 10, null, NOW, r);
-    expect([m.prev, m.next, m.reason]).toEqual([true, false, "Days after November 20 can't be chosen: these regulations end then."]);
+    expect([m.prev, m.next, m.reason]).toEqual([true, false, "You cannot choose days after November 20. These regulations end on November 20."]);
     expect(draw(m)).toEqual([
       "  1   2   3   4   5   6   7",
       "  8   9  10  11  12  13  14",
@@ -102,7 +102,7 @@ describe("T1026 (a tester: synopsis valid to March 31, 2027, the calendar stoppe
     expect(dec.next).toBe(true);
     expect(dec.reason).toBeNull();
     const mar = monthVM(2027, 2, null, NOW, R);
-    expect([mar.next, mar.reason]).toEqual([false, "Days after March 31, 2027 can't be chosen: these regulations end then."]);
+    expect([mar.next, mar.reason]).toEqual([false, "You cannot choose days after March 31, 2027. These regulations end on March 31, 2027."]);
     expect(monthVM(2027, 3, null, NOW, R).weeks.flat().every((c) => c === null || c.disabled)).toBe(true);
   });
   it("a day in 2027 is offered with its REAL weekday, and the grid's columns are that weekday", () => {
@@ -128,13 +128,13 @@ describe("T915 (owner 2026-11-19: \"calendar still jumpy in size from january\")
   const ALL = Array.from({ length: 12 }, (_, i) => i);
   it("is the longest reason any month says, the same in every month, whether or not this month has one", () => {
     const year = ALL.map((mo) => monthVM(2026, mo, null, NOW, YEAR));
-    expect(new Set(year.map((m) => m.reasonRoom))).toEqual(new Set(["Only days in 2026 can be chosen: the regulations here are one calendar year."]));
+    expect(new Set(year.map((m) => m.reasonRoom))).toEqual(new Set(["You can choose only days in 2026. The regulations here are for one calendar year."]));
     expect(year.map((m) => m.reason !== null)).toEqual([true, ...Array(10).fill(false), true]);
   });
   it("a cut in January: both reasons in one month, so the room holds both", () => {
     const r = dayRange(new Date(2026, 0, 10), "2026-01-20");
     const m = monthVM(2026, 0, null, new Date(2026, 0, 10), r);
-    expect(m.reason).toBe("Only days in 2026 can be chosen: the regulations here are one calendar year. Days after January 20 can't be chosen: these regulations end then.");
+    expect(m.reason).toBe("You can choose only days in 2026. The regulations here are for one calendar year. You cannot choose days after January 20. These regulations end on January 20.");
     expect(m.reasonRoom).toBe(m.reason);
   });
 });

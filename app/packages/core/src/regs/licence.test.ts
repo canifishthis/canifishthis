@@ -203,9 +203,9 @@ describe("buildLicence", () => {
     expect(lines(buildLicence(INP(), WHO.u16_res!, { closed: false, glossary: GLOSS }))).toEqual([["needs", "You need",
       "No licence needed to fish here Anglers under 16 who live in B.C. don’t need a basic angling licence. The fishing rules and limits still apply."]]);
   });
-  it("a profile with no requirement and nothing needed: 'Nothing is required of this angler here.'", () => {
+  it("a profile with no requirement and nothing needed: 'This angler needs nothing here.'", () => {
     const vm = buildLicence(INP(), WHO.adult_alien!, { closed: false, glossary: GLOSS })!;
-    expect(lines(vm)).toEqual([["muted", "Nothing is required of this angler here."]]);
+    expect(lines(vm)).toEqual([["muted", "This angler needs nothing here."]]);
   });
   it("closed day: no section (owner 2026-11-04, nothing under it); outside B.C.: null; tidal: the stored tidal words", () => {
     expect(buildLicence(INP(), WHO.adult!, { closed: true, glossary: GLOSS })).toBeNull();

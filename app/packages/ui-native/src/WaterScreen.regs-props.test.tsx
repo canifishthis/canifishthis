@@ -96,8 +96,8 @@ describe("<WaterScreen> regulations", () => {
     await waitFor(() => expect(screen.getByTestId("access-banner")).toBeTruthy(), { timeout: 20_000 });
     expect(screen.getByTestId("access-banner").textContent).toBe("No public access · Test Watershed");
     fireEvent.click(screen.getByTestId("access-banner"));
-    expect(screen.getByTestId("access-text").textContent).toBe("All of this part of the water is in Test Watershed, "
-      + "closed to the public. The regulations below don't give you access.");
+    expect(screen.getByTestId("access-text").textContent).toBe("All of this part of the water is in Test Watershed. That land is closed to the public. "
+      + "The fishing rules below do not give you the right to enter that land.");
     // (T367) pinned under the header, outside the scroll
     expect(screen.getByTestId("regs-scroll").contains(screen.getByTestId("access-banner"))).toBe(false);
   }, 30_000);
@@ -119,8 +119,8 @@ describe("<WaterScreen> regulations", () => {
     await waitFor(() => expect(screen.getByTestId("access-banner")).toBeTruthy(), { timeout: 20_000 });
     expect(screen.getByTestId("access-banner").textContent).toBe("No public access · Test Watershed");
     fireEvent.click(screen.getByTestId("access-banner"));
-    expect(screen.getByTestId("access-text").textContent).toBe("All of this part of the water is in Test Watershed, "
-      + "closed to the public. The regulations below don't give you access.");
+    expect(screen.getByTestId("access-text").textContent).toBe("All of this part of the water is in Test Watershed. That land is closed to the public. "
+      + "The fishing rules below do not give you the right to enter that land.");
   }, 30_000);
 
   it("(T35) the Licence tab's pick reaches the page: Under 16 rebuilds it for that angler (useAnglerProfile, D8 a)", async () => {

@@ -39,23 +39,23 @@ describe("T216 on the fixture release", () => {
     const rows = await rowsOf(await openRegsStore(openRegsFixture()), "gnis:39325", part, 10, 10);
     const tc = storyOf(rows, /^Brook trout/);
     expect(tc.notes).toEqual(["This stretch is in Region 3 and Region 5, so both regions’ rules apply here."]);
-    expect(heads(tc)).toEqual(["All of B.C.: the province’s base rules", "Region 3: the region’s base rules", "Region 5: the region’s base rules",
-      "Fraser River: this water’s own rules (Region 3 table)", "Fraser River: this water’s own rules (Region 5 table)"]);
-    expect(steps(tc, /Region 3 table/)).toEqual(["No fishing for trout and char, Oct 1–31. B.C. Synopsis p.30 ↗ | Decides it | "
-      + "A closure decides it: a closure beats any limit that would let you keep fish."]);
+    expect(heads(tc)).toEqual(["Base rules for all of B.C.", "Base rules for the region: Region 3", "Base rules for the region: Region 5",
+      "This water’s own rules: Fraser River (Region 3 table)", "This water’s own rules: Fraser River (Region 5 table)"]);
+    expect(steps(tc, /Region 3 table/)).toEqual(["No fishing for trout and char, Oct 1–31. B.C. Synopsis p.30 ↗ | Sets the answer | "
+      + "A closure sets the answer. A closure wins over any limit that lets you keep fish."]);
     expect(steps(tc, /Region 5 table/)).toEqual(["No fishing for trout and char, Oct 1–31. B.C. Synopsis p.45 ↗ | Says the same | "
-      + "Fraser River’s own rule says the same, so nothing changes."]);
-    expect(steps(tc, /^Region 5/)[1]).toBe("Keep up to 5 trout and char a day, all kinds together. B.C. Synopsis p.42 ↗ | Overridden | "
-      + "Fraser River’s own rule closes it, and a closure beats an opening.");
-    expect(byOf(tc, /^Keep up to 5 trout and char/)).toBe("The rule that beat it: No fishing for trout and char, Oct 1–31. B.C. Synopsis p.30 ↗");
+      + "Fraser River’s own rule says the same. Nothing changes."]);
+    expect(steps(tc, /region: Region 5$/)[1]).toBe("Keep up to 5 trout and char a day, all kinds together. B.C. Synopsis p.42 ↗ | Replaced | "
+      + "Fraser River’s own rule is a closure. A closure wins over an opening.");
+    expect(byOf(tc, /^Keep up to 5 trout and char/)).toBe("The rule used instead: No fishing for trout and char, Oct 1–31. B.C. Synopsis p.30 ↗");
     expect(tc.answer).toBe("Today’s answer: Closed here.");
     // two regions, same rank: the stricter limit wins (Region 3's 2 burbot over Region 5's 5)
     const bb = storyOf(rows, /^Burbot/);
-    expect(steps(bb, /^Region/)).toEqual([
-      "Keep up to 2 burbot a day. B.C. Synopsis p.28 ↗ | Decides it | Nothing on this water changes it, so the base rule stands.",
+    expect(steps(bb, /^Base rules for the region/)).toEqual([
+      "Keep up to 2 burbot a day. B.C. Synopsis p.28 ↗ | Sets the answer | No rule on this water changes the base rule. The base rule is used.",
       "Possession: 2 days’ quota. Fish at home don’t count. B.C. Synopsis p.28 ↗ | Also applies | How many you may have at once, counting fish kept on earlier days.",
       "Possession: 2 days’ quota. Fish at home don’t count. B.C. Synopsis p.42 ↗ | Also applies | How many you may have at once, counting fish kept on earlier days.",
-      "Keep up to 5 burbot a day. B.C. Synopsis p.42 ↗ | Overridden | The Region 3 rule is stricter, and the stricter rule wins."]);
+      "Keep up to 5 burbot a day. B.C. Synopsis p.42 ↗ | Replaced | The Region 3 rule is stricter. The stricter rule wins."]);
   });
 
   // (T794 item 3, r-c7c6b2422c65) Atnarko r12 ends at its mouth, so the side-channel part merged into this one: the
@@ -63,16 +63,16 @@ describe("T216 on the fixture release", () => {
   it("a sub-cap: the Bella Coola, mouth to the Talchako, May 1 — the region's 5 lowered to 2 in streams, smaller caps inside it, the river's own row decides", async () => {
     const part = await bellaCoolaPart();
     const s = storyOf(await rowsOf(await openRegsStore(openRegsFixture()), "gnis:11611", part, 5, 1), /^Trout and char/);
-    expect(heads(s)).toEqual(["All of B.C.: the province’s base rules", "Region 5: the region’s base rules", "Bella Coola River: this water’s own rules"]);
-    expect(steps(s, /^Region 5/).slice(0, 4).map((x) => x.split(" | ").slice(1).join(" | "))).toEqual([
+    expect(heads(s)).toEqual(["Base rules for all of B.C.", "Base rules for the region: Region 5", "This water’s own rules: Bella Coola River"]);
+    expect(steps(s, /region: Region 5$/).slice(0, 4).map((x) => x.split(" | ").slice(1).join(" | "))).toEqual([
       "Also applies | The overall daily limit: these fish count toward it.",
       "Lowers the limit | A lower limit for this kind of water. When two limits apply, the stricter one wins.",
-      "Caps some fish | A smaller cap inside the daily limit: these fish count toward the total, but no more than this.",
-      "Caps some fish | A smaller cap inside the daily limit: these fish count toward the total, but no more than this."]);
-    expect(steps(s, /^Region 5/)[3]).toMatch(/^Keep up to 1 Dolly Varden\/bull trout a day\. B.C. Synopsis p\.42 ↗/);
-    expect(steps(s, /^Bella Coola/)[0]).toBe("Keep up to 2 cutthroat trout, Dolly Varden/bull trout, brook trout, brown trout, lake trout and rainbow "
-      + "trout a day, all kinds together, 25 cm (10 in) or longer, Apr 1–May 31. B.C. Synopsis p.43 ↗ | Decides it | "
-      + "This water’s own rule sets it, and a water’s own rule beats the region’s.");
+      "Limits some fish | A smaller cap inside the daily limit: these fish count toward the total, but no more than this.",
+      "Limits some fish | A smaller cap inside the daily limit: these fish count toward the total, but no more than this."]);
+    expect(steps(s, /region: Region 5$/)[3]).toMatch(/^Keep up to 1 Dolly Varden\/bull trout a day\. B.C. Synopsis p\.42 ↗/);
+    expect(steps(s, /: Bella Coola/)[0]).toBe("Keep up to 2 cutthroat trout, Dolly Varden/bull trout, brook trout, brown trout, lake trout and rainbow "
+      + "trout a day, all kinds together, 25 cm (10 in) or longer, Apr 1–May 31. B.C. Synopsis p.43 ↗ | Sets the answer | "
+      + "This water’s own rule sets the answer. A water’s own rule wins over the region’s rule.");
     expect(s.answer).toBe("Today’s answer: 2 a day here.");
   });
 
@@ -80,7 +80,7 @@ describe("T216 on the fixture release", () => {
     const s = storyOf(await rowsOf(await openRegsStore(openRegsFixture()), "gnis:10457", 0, 5, 1), /^Rainbow trout/);
     const lift = s.layers.flatMap((l) => l.steps).find((t) => /no fishing, Apr 1–Jun 14/.test(plain(t.says)))!;
     expect([lift.verdict, lift.why, plain(lift.book)]).toEqual(["Lifted here",
-      "Duncan River’s own rule opens it here: a water’s own rule beats the region’s.", "B.C. Synopsis p.34 ↗"]);
+      "Duncan River’s own rule opens the fishing here. A water’s own rule wins over the region’s rule.", "B.C. Synopsis p.34 ↗"]);
     expect(plain(lift.by)).toMatch(/^The rule that opens it: .* B.C. Synopsis p\.36 ↗$/);
   });
 
@@ -106,12 +106,12 @@ const LIVE = liveRelease();
 describe.skipIf(!LIVE)(`T216 on the live release (${LIVE ?? "absent"})`, () => {
   it("a listed Region 5 stream: Williams Lake River, May 15 — its own row lifts the spring closure", async () => {
     const s = storyOf(await rowsOf(await openRegsStore(openReleaseDir(LIVE!)), "gnis:27764", 0, 5, 15), /^Trout and char/);
-    expect(heads(s)).toEqual(["All of B.C.: the province’s base rules", "Region 5: the region’s base rules",
-      "Fraser and Thompson watersheds in Region 5: rules for this area of the region"]);
+    expect(heads(s)).toEqual(["Base rules for all of B.C.", "Base rules for the region: Region 5",
+      "Rules for this area of the region: Fraser and Thompson watersheds in Region 5"]);
     const [lift] = s.layers[2]!.steps;
     expect([plain(lift!.says), lift!.verdict, lift!.why, plain(lift!.book), plain(lift!.by)]).toEqual([
       "No fishing in streams, Apr 1-Jun 30: Fraser and Thompson watersheds in Region 5, except the Fraser mainstem", "Lifted here",
-      "Williams Lake River’s own rule opens it here: a water’s own rule beats the region’s.", "B.C. Synopsis p.42 ↗",
+      "Williams Lake River’s own rule opens the fishing here. A water’s own rule wins over the region’s rule.", "B.C. Synopsis p.42 ↗",
       "The rule that opens it: Spring stream closure lifted B.C. Synopsis p.47 ↗"]);
     expect(s.answer).toBe("Today’s answer: 2 a day here, and they count toward 5 a day in Region 5.");
   });
@@ -121,10 +121,10 @@ describe.skipIf(!LIVE)(`T216 on the live release (${LIVE ?? "absent"})`, () => {
     // (T667) the part by its ENDS: Brunson Lake's inlet up to the source
     const part = await sectionNames(openReleaseDir(LIVE!)).part("gnis:39269", "lake_inlet:wbk:329370951", "source");
     const s = storyOf(await rowsOf(await openRegsStore(openReleaseDir(LIVE!)), "gnis:39269", part, 5, 15), /^Brook trout/);
-    expect(steps(s, /^Fraser and Thompson/)).toEqual(["No fishing in streams, Apr 1-Jun 30: Fraser and Thompson watersheds in Region 5, "
-      + "except the Fraser mainstem B.C. Synopsis p.42 ↗ | Decides it | A closure decides it: a closure beats any limit that would let you keep fish."]);
-    expect(steps(s, /^Region 5/)).toContain("Keep up to 5 burbot a day. B.C. Synopsis p.42 ↗ | Overridden | "
-      + "The rule for Fraser and Thompson watersheds in Region 5 closes it, and a closure beats an opening.");
+    expect(steps(s, /: Fraser and Thompson/)).toEqual(["No fishing in streams, Apr 1-Jun 30: Fraser and Thompson watersheds in Region 5, "
+      + "except the Fraser mainstem B.C. Synopsis p.42 ↗ | Sets the answer | A closure sets the answer. A closure wins over any limit that lets you keep fish."]);
+    expect(steps(s, /region: Region 5$/)).toContain("Keep up to 5 burbot a day. B.C. Synopsis p.42 ↗ | Replaced | "
+      + "The rule for Fraser and Thompson watersheds in Region 5 is a closure. A closure wins over an opening.");
     expect(s.answer).toBe("Today’s answer: Closed here.");
   });
 });

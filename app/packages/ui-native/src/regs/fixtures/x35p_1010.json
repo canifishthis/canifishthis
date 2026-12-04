@@ -1114,7 +1114,7 @@
       "name": "Basic angling licence or Yukon angling licence",
       "price": "$41.15 a year · $11.43 a day · $22.86 for 8 days",
       "terms": [],
-      "when": "Needed to fish at all. Either one does"
+      "when": "Needed to fish at all. Either one is enough"
      }
     ],
     "label": "You need",
@@ -1628,7 +1628,7 @@
       },
       {
        "mark": "✓",
-       "name": "Spear or bow — not for trout or other game fish",
+       "name": "Spear or bow. Not for trout or other game fish.",
        "notes": [
         "Not for game fish, salmon or protected species.",
         "Burbot allowed."
@@ -2329,7 +2329,7 @@
          ],
          "key": "z6:daily_quotas::species_quotas.r4",
          "quote": "Kokanee: 10",
-         "role": "Sets the number",
+         "role": "Sets the limit",
          "title": "Keep up to 10 kokanee a day"
         },
         {
@@ -2688,7 +2688,7 @@
          ],
          "key": "r6:bennett_lake@6-28::bennett_lake.r13",
          "quote": "whitefish daily quota = 5",
-         "role": "Sets the number",
+         "role": "Sets the limit",
          "title": "Keep up to 5 whitefish a day"
         },
         {
@@ -2757,7 +2757,7 @@
     {
      "group": {
       "head": {
-       "exception": "Exception to regional quota",
+       "exception": "This water’s own limit",
        "form": null,
        "lead": null,
        "leadN": null,
@@ -3078,7 +3078,7 @@
           "t": "text"
          }
         ],
-        "tag": "A cap inside the total",
+        "tag": "A limit inside the total",
         "tone": "won"
        }
       ]
@@ -3118,7 +3118,7 @@
          ],
          "key": "r6:bennett_lake@6-28::bennett_lake.r5",
          "quote": "Arctic grayling daily and possession quotas = 4",
-         "role": "Sets the number",
+         "role": "Sets the limit",
          "title": "Keep up to 4 Arctic grayling a day"
         },
         {
@@ -3434,7 +3434,7 @@
          ],
          "key": "z6:daily_quotas::species_quotas.r3",
          "quote": "Inconnu: 1",
-         "role": "Sets the number",
+         "role": "Sets the limit",
          "title": "Keep up to 1 inconnu a day"
         },
         {
@@ -3824,7 +3824,7 @@
           "t": "text"
          }
         ],
-        "tag": "A cap inside the total",
+        "tag": "A limit inside the total",
         "tone": "won"
        }
       ]
@@ -3864,7 +3864,7 @@
          ],
          "key": "r6:bennett_lake@6-28::bennett_lake.r9",
          "quote": "northern pike daily and possession quotas = 4",
-         "role": "Sets the number",
+         "role": "Sets the limit",
          "title": "Keep up to 4 northern pike a day"
         },
         {
@@ -4180,7 +4180,7 @@
          ],
          "key": "z6:daily_quotas::species_quotas.r2",
          "quote": "Burbot: 5",
-         "role": "Sets the number",
+         "role": "Sets the limit",
          "title": "Keep up to 5 burbot a day"
         },
         {

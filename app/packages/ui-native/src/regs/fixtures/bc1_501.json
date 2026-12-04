@@ -65,7 +65,7 @@
       "t": "text"
      },
      {
-      "s": " · in force today",
+      "s": " · applies today",
       "t": "text"
      },
      {
@@ -1110,7 +1110,7 @@
       },
       {
        "mark": "✓",
-       "name": "Spear or bow — not for trout or other game fish",
+       "name": "Spear or bow. Not for trout or other game fish.",
        "notes": ["Not for game fish, salmon or protected species.","Burbot allowed."],
        "terms": []
       },
@@ -1575,7 +1575,7 @@
      "k": "para",
      "text": [
       {
-       "s": "You can fish for them, but release every one. No keeping at any time of year.",
+       "s": "You can fish for them, but release every one. You cannot keep these fish at any time of year.",
        "t": "text"
       }
      ]
@@ -1637,7 +1637,7 @@
           }
          ],
          "rule": "z5:possession_quota::possession_quota.r1",
-         "tag": "Carry limit",
+         "tag": "Possession limit",
          "text": [
           {
            "s": "Possession: 2 days’ quota. Fish at home don’t count.",
@@ -1958,7 +1958,7 @@
           }
          ],
          "rule": "z5:possession_quota::possession_quota.r1",
-         "tag": "Carry limit",
+         "tag": "Possession limit",
          "text": [
           {
            "s": "Possession: 2 days’ quota. Fish at home don’t count.",
@@ -2092,7 +2092,7 @@
           }
          ],
          "rule": "z5:possession_quota::possession_quota.r1",
-         "tag": "Carry limit",
+         "tag": "Possession limit",
          "text": [
           {
            "s": "Possession: 2 days’ quota. Fish at home don’t count.",
@@ -2219,7 +2219,7 @@
           }
          ],
          "rule": "z5:possession_quota::possession_quota.r1",
-         "tag": "Carry limit",
+         "tag": "Possession limit",
          "text": [
           {
            "s": "Possession: 2 days’ quota. Fish at home don’t count.",

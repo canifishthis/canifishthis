@@ -32,7 +32,7 @@ describe("<DayCalendar>", () => {
       "Showing Saturday, October 10" + "October 2026" + "SunMonTueWedThuFriSat"
       + Array.from({ length: 31 }, (_, i) => i + 1).join("")
       // (T915) the note's room, drawn unseen and unread (aria-hidden) in every month: the calendar's one size
-      + "Only days in 2026 can be chosen: the regulations here are one calendar year." + "Day beforeTodayDay after");
+      + "You can choose only days in 2026. The regulations here are for one calendar year." + "Day beforeTodayDay after");
     expect(screen.getByTestId("day-reason-room").firstElementChild!.getAttribute("aria-hidden")).toBe("true");
     expect([...cells()].map((c) => c.getAttribute("aria-label")).slice(8, 11))
       .toEqual(["Friday, October 9", "Saturday, October 10, chosen", "Sunday, October 11"]);
@@ -106,7 +106,7 @@ describe("<DayCalendar>", () => {
     fireEvent.click(btn("Previous month"));
     fireEvent.click(btn("One day earlier"));
     expect(screen.getByTestId("day-reason").textContent)
-      .toBe("Only days in 2026 can be chosen: the regulations here are one calendar year.");
+      .toBe("You can choose only days in 2026. The regulations here are for one calendar year.");
     expect(picked()).toEqual([]);
   });
 
@@ -116,7 +116,7 @@ describe("<DayCalendar>", () => {
     expect(off.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(off);
     expect(screen.getByTestId("day-reason").textContent)
-      .toBe("Days after November 20 can't be chosen: these regulations end then.");
+      .toBe("You cannot choose days after November 20. These regulations end on November 20.");
     expect(picked()).toEqual([]);
   });
 
@@ -143,7 +143,7 @@ describe("<DayCalendar>", () => {
     const CUT = dayRange(NOW, "2026-11-20");
     mount(new Date(2026, 6, 4, 12), CUT);
     expect(screen.getByTestId("day-reason-room").firstElementChild!.textContent)
-      .toBe("Only days in 2026 can be chosen: the regulations here are one calendar year.");
+      .toBe("You can choose only days in 2026. The regulations here are for one calendar year.");
   });
 
   it("the keyboard (web): arrows move a day or a week, Page Up/Down a month, Home back to today", () => {

@@ -21,7 +21,7 @@ import { RULE_ROWS } from "./testing/ruleRows";
 
 const OCT10: Day = { month: 10, day: 10 };
 const EMPTY_RULES: RuleIndex = { get: (rix) => noRule(rix), has: () => false, size: 0 };
-const OUTSIDE_LINE = "This part of the water is outside B.C.: no B.C. rules apply.";
+const OUTSIDE_LINE = "This part of the water is outside B.C. B.C. rules do not apply here.";
 
 /** A place with no key: a handle outside B.C. (T09 `loadRegsInputs` gives key/place/item/frames all null). */
 const outsideInputs = (): RegsInputs => ({

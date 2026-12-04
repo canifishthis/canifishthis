@@ -135,7 +135,7 @@ describe("(T882) DFO's 'To be determined' says 'To be determined'", () => {
 
   it("the map key, its short form and the Help sentence (one entry covers 'To be determined' and an unread row)", () => {
     expect(salmonLegend().map((l) => l.label)).toEqual(["Salmon may be kept", "Salmon: release only", "Closed to salmon",
-      "To be determined by DFO, or a DFO row the app could not read"]);
+      "DFO has not decided yet, or the app could not read the DFO row"]);
     expect(MAP_KEY.salmon.check).toBe("Check DFO");
     expect(HELP_WORDS.salmon.check).toBeNull();   // (T873 short Help) the key's own name says both cases
     expect(SALMON_WORDS.status.check).toBe("Check DFO");
