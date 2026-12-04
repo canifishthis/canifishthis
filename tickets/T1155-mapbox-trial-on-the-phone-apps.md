@@ -156,3 +156,6 @@ Done 2026-12-03 (steps 1 and 2): the token `canifishthis` is in `~/.canifishthis
   remove my test-only code": no on-device corridor, airplane-mode or cache-eviction measure; the report says why and
   gives only a desk estimate of a corridor's tile packs from Mapbox's published rules; the harness files are removed
   from exp/T1155-head-to-head.
+- [x] 2026-12-03 — Work 3's scope: "this chat is just to see general speed comparison". And from his phone: "the
+  internal test build with mapbox is very fast and feels faster then maplibre". The report leads with speed, puts his
+  phone impression beside the emulator numbers, and gives satellite, size and telemetry one line each.
