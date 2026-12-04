@@ -129,3 +129,9 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   of it) is marked, and marked water is closed as edge water / B a piece with both ends on the edge goes in whole. →
   "A. Ends alone: not in (Recommended)" (2026-12-03). Built as its own ticket before step 6's full build reruns; the
   list of what moved against today goes to him before anything ships.
+- [x] 2026-12-04 — Step 6: non-closure areas move with the new downloads by rounding (outlines equal to 4 mm): Region
+  7A -18 km on the West Road River, which is drawn as the 7A/5 line; about 12k pieces change MU, mostly by a touch at
+  their end; Kluskoil Park -23 km by a 4 m touch. Real edits: Meteor Lake WMA new, Whispering Pines halved. Pictures
+  sent. A one edge rule / B touch still counts both / C ship as downloaded / D old outlines. → "so if i understand
+  right A is correct so items like west road straddling get bioth but one end touching like kluskoil or mu touch only
+  get one ?" (2026-12-04): A, confirmed as read: T1399, before the full build.

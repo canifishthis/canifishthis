@@ -58,6 +58,8 @@ Klanawa edge call (`data/curated/waters/area_edge_calls.json`, unnamed creek 318
 ## Left
 - Independent review, `scripts/before_pr.sh`, PR, merge. Before before_pr: restore the 27 copied `*.source.json` in
   `wt-T1392` (`git checkout -- data/source`; the links to the new clone's files are untracked and may stay).
+- Review (2026-12-04, read-only, Opus): nothing blocking; its two gaps and the gate/cutter `on_edge` line
+  difference moved to T1399 (## Owner).
 - Not checked: the acceptance's "same atlas from the old and the new park outlines" was not built (B is new sources
   only); Yoho +8 m against live is the evidence that the rounding no longer moves water.
 
@@ -80,6 +82,11 @@ Klanawa edge call (`data/curated/waters/area_edge_calls.json`, unnamed creek 318
   pictures?" (2026-12-03): pictures of both rows' stretches sent (drawn with both rows out); asked again. → "they both
   seem fine to me if not better now" (2026-12-03): read as B, the map as drawn: both rows dropped; Klanawa unchanged,
   the Beaverfoot's 50 m outside the park (12,049-12,099 m) opens.
+- [x] 2026-12-04 — An independent review found nothing blocking and two gaps today's data does not hit: (1) a line
+  meeting the edge at under about 11 degrees is marked, so its end alone can pull up to 100 m in; (2) a creek just
+  outside an edge, marked for 5 m or more once, can be closed for its whole run and G5 passes it. A merge now, fix in
+  the next edge ticket / B fix here first / C leave. → "what you think?" (2026-12-04): Claude's call A; both gaps are
+  T1399's, fixed and proved by its side atlas before T1333's full build.
 
 ## Acceptance
 The same atlas from the old and the new park outlines (the rounding no longer moves closed water); the area-cut gate
