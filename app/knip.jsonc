@@ -15,7 +15,7 @@
     ".": {
       // tools/: the `pnpm check` gates (node scripts) and the tools test suites vitest runs.
       "entry": ["tools/*.mjs", "tools/**/*.test.ts", "tools/seo/legacy-crosswalk.mjs", "tools/seo/gaugeFindEntry.ts", "tools/regs-recut/*.mjs",
-                "tools/testbed/*.mjs", "tools/testbed/scenarios/*.mjs", "tools/testbed/sync/*.mjs", "tools/testbed/crash-stub/*.mjs", "tools/store-shots/*.mjs", "tools/store-video/*.mjs"],  // + the store pictures and preview video commands (T704, T709: run.mjs by hand) + the SEO one-off crosswalk generator (run by hand) + the post-release regs re-cut (run by hand, T87) + the Android test bed (T255: run.mjs / explore.mjs by hand, its scenarios loaded by name; T242 its crash stub spawned by path)
+                "tools/testbed/*.mjs", "tools/testbed/scenarios/*.mjs", "tools/testbed/h2h/*.mjs", "tools/testbed/sync/*.mjs", "tools/testbed/crash-stub/*.mjs", "tools/store-shots/*.mjs", "tools/store-video/*.mjs"],  // + the store pictures and preview video commands (T704, T709: run.mjs by hand) + the SEO one-off crosswalk generator (run by hand) + the post-release regs re-cut (run by hand, T87) + the Android test bed (T255: run.mjs / explore.mjs by hand, its scenarios loaded by name; T242 its crash stub spawned by path)
       "project": ["tools/**/*.{ts,tsx,mjs}"],
       // tools/ imports the packages by name without depending on them; vitest resolves those names by alias
       // (vitest.config.ts), so knip is told the same aliases — without them every barrel export only a tool reads
