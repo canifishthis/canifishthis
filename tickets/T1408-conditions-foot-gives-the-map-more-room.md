@@ -30,3 +30,10 @@ White space: `ForecastRow` `KEY_SLOT_H` reserved two caption lines (40 px) under
 the 8 px gap). Now one line (20 px), two above 1.1x text (`keySlotHeight`). Foot 148 -> 128 px at 320/360/390; the map's inset follows (`footH`, one path for
 both engines). Floating line at 320: picker 197 + gap 6 + Key chip 67 = 271 > 244 (320 - 16 edge - 60 (c) room): needs a visible change, so it is the owner's pick:
 A icon-only chip + cells 44, B "Key" word with no chevron + cells 40, C narrow cells (36 / 3 px), chip as today.
+
+## Owner
+- [x] 2026-12-04 — the floating line at 320 px (options A icon-only, B "Key" no arrow, C narrower picker, keep
+  stacked; pictures `.playwright-mcp/t1408/`): "We still want colors and we want it the same everywhere so key with
+  hamburger icon with different colors maybe? Remember brutalist is simple consistent on a grid wtc etc use those
+  design principles and the ui skill". Claude reads it as: the one Key chip, on every tab, shows a three-bar
+  ("hamburger") icon whose bars are the key's colours; it fits the line at 320 px; built to the ui-change skill.
