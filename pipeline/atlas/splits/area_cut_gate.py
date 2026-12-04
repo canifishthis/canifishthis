@@ -17,7 +17,9 @@ stops the build on any of:
       and no stretch ON THE EDGE (`clean_cut.on_edge`, T1392: the edge drawn on the river, inside whatever side),
       unless the run lies wholly inside (its inside run is its whole length within `RUN_WHOLLY_INSIDE_M`: FWA's own
       1.5-3.8 m lines between lakes in a park): a line that never truly crosses, made inside by the band (review of
-      T1199: a 2 m graze once closed 2 km of a creek hugging the edge 20 m out);
+      T1199: a 2 m graze once closed 2 km of a creek hugging the edge 20 m out). A mark shorter than the floor seeds no
+      band (T1399), so it answers only for a run lying within `MARK_REACH_FLOORS` floors of it; the marks are read on
+      the same lines the cutter reads (`_chain_marks`);
   G6  an OPEN run (consecutive non-member pieces on one blue line) lying within the edge band for more than the floor
       (`MIN_PIECE_M`) with `GRAZES_TO_LOOK_AT` or more grazes into the polygon on that stretch: a boundary river DRAWN
       wiggling across the edge, every crossing under the dip, so the cutter leaves it open although the owner's rule is
@@ -63,6 +65,8 @@ RUN_WHOLLY_INSIDE_M = _tol.RUN_WHOLLY_INSIDE_M
 #: G6: this many grazes on one open stretch hugging the edge is a line drawn wiggling across it, not one approach. One
 #: graze is a corner or an approach; two say the line runs ON the edge.
 GRAZES_TO_LOOK_AT = 2
+#: G5: a member run holding only marks shorter than the floor lies within this many floors of them (T1399).
+MARK_REACH_FLOORS = 2
 #: How many offenders of each check are printed (all are written).
 _PRINT = 25
 
@@ -90,12 +94,38 @@ def _line(run, geoms):
     return shapely.line_merge(shapely.union_all([geoms[n.node_id] for n in run]))
 
 
-def _on_edge_m(line, zone) -> float:
-    """The longest stretch of `line` ON THE EDGE (`clean_cut.on_edge`, T1392): water the cutter makes inside, as
-    inside water as a run within the polygon."""
-    if zone is None or line.geom_type != "LineString":
-        return 0.0
-    return max((b - a for a, b in _cc.on_edge(line, zone)), default=0.0)
+def _chain_marks(chains: list[list], geoms, zone) -> list[tuple[float, float]]:
+    """The stretches ON THE EDGE (`clean_cut.on_edge`, T1392) of each chain (consecutive pieces of one blue line meeting
+    the band, members or not), as absolute (lo, hi). The same lines the cutter marks: a chain ends where its line leaves
+    the band, or at the line's own end or a lake edge, as the cutter's stretch does (T1399), so a mark reaching a
+    member run's cut is not read as the line's end, and one running past it is not shortened."""
+    if zone is None or not _cc.ON_EDGE_IS_EDGE_WATER:
+        return []
+    out = []
+    for ch in chains:
+        line = _line(ch, geoms)
+        if line.geom_type == "LineString":
+            out += [(ch[0].down_m + a, ch[0].down_m + b) for a, b in _cc.on_edge(line, zone)]
+    return out
+
+
+def _marks_explain(lo: float, hi: float, marks, min_piece_m: float) -> bool:
+    """Does water ON THE EDGE make the member run lo..hi inside? A mark of the floor or longer seeds the band, as real
+    inside water does; a shorter one seeds none (`clean_cut.A_SHORT_MARK_SEEDS_NO_BAND`, T1399), so the run must lie
+    within `MARK_REACH_FLOORS` floors of such marks (the floor grows a mark, the move onto a boundary at most another
+    floor). A creek 20 m beside the edge, marked for 6 m once and closed for 2 km, is refused."""
+    over = [(a, b) for a, b in marks if a < hi and b > lo]
+    if not over:
+        return False
+    if any(b - a >= min_piece_m for a, b in over) or not _cc.A_SHORT_MARK_SEEDS_NO_BAND:
+        return True
+    reach = MARK_REACH_FLOORS * min_piece_m
+    at = lo
+    for a, b in sorted((a - reach, b + reach) for a, b in over):
+        if a > at:
+            return False
+        at = max(at, b)
+    return at >= hi
 
 
 def _uncalled(chain, geoms, poly, band, at_m: float, zone=None) -> tuple[float, float] | None:
@@ -187,14 +217,15 @@ def measure(graph: StreamGraph, geoms: dict, areas: list[tuple[str, str, object]
             if geoms.get(nid) is not None:
                 by_blk.setdefault(n.blk, []).append(n)
         for blk, ns in sorted(by_blk.items()):
+            marks = _chain_marks(_runs(near_by_blk[blk]) if blk in near_by_blk else [], geoms, zone)
             for run in _runs(ns):
                 line = _line(run, geoms)
                 part = line.intersection(poly)
                 part = shapely.line_merge(part) if part.geom_type == "MultiLineString" else part
                 longest = max((p.length for p in _parts(part) if not p.is_empty), default=0.0)
-                # water on the edge is inside water (T1392): the cutter made it a member whichever side it falls
-                longest = max(longest, _on_edge_m(line, zone))
                 wholly_inside = longest >= line.length - RUN_WHOLLY_INSIDE_M
+                # water on the edge is inside water (T1392): the cutter made it a member whichever side it falls
+                on_edge = _marks_explain(run[0].down_m, run[-1].up_m, marks, min_piece_m)
                 # an accepted `closed` call is APPLIED when this member run holds its whole range (it may have joined
                 # the inside beside it), and a run it reaches is the owner's edge water, not a line made inside by error
                 called = [c for c in calls if c.call == "closed" and c.area == aid and c.blk == blk
@@ -213,7 +244,7 @@ def measure(graph: StreamGraph, geoms: dict, areas: list[tuple[str, str, object]
                         stale_why[call] = ("not within the stretch the gate would name without it ("
                                            + (f"{st[0]:.1f}-{st[1]:.1f} m" if st else "none: inside water or past "
                                               f"the {edge_m:g} m band") + ")")
-                if longest < DEEP_M - _RUN_NOISE_M and not wholly_inside and not called:
+                if longest < DEEP_M - _RUN_NOISE_M and not wholly_inside and not called and not on_edge:
                     checks["G5"].append({"area": aid, "blk": blk, "from_m": round(run[0].down_m, 1),
                                          "to_m": round(run[-1].up_m, 1), "longest_inside_run_m": round(longest, 2)})
         if tree is None:

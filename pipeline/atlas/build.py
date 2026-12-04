@@ -1714,11 +1714,13 @@ def mark_membership(b: _Build) -> None:
     from pipeline.atlas.splits.border import load_mu_polys, mark_mus
     _mu_polys = load_mu_polys(b.fwa.tree, bbox)
     if _mu_polys:
+        _mu_stats: dict = {}
         _mu_flags = mark_mus(graph, geoms, _mu_polys,
-                             extra={f"lake:{w}": pl for w, pl in wbk_polys.items()})
+                             extra={f"lake:{w}": pl for w, pl in wbk_polys.items()}, stats=_mu_stats)
         _with_mu = sum(1 for n in graph.nodes.values() if n.mus)
         print(f"  management units: {_mu_flags} flag(s) across {len(_mu_polys)} MU(s); "
-              f"{_with_mu}/{len(graph.nodes)} sections stamped")
+              f"{_with_mu}/{len(graph.nodes)} sections stamped; "
+              f"{_mu_stats.get('kept_the_mu_holding_most', 0)} on an MU line kept the MU holding most of them (T1399)")
         _tick("management units")
 
     # The REACH-qualified variants only: these name a measure range and must land on a section
