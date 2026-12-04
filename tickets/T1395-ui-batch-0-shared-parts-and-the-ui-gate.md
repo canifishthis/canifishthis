@@ -53,5 +53,6 @@ drift that T1372 fixes comes back. Shared parts plus a gate that fails the build
 Depends: nothing. Blocks: T1372's batches 1-4. Size: L. Owner: yes (D1 margin, D2 line width). Default: 16 px and 2 px.
 
 ## Owner
-- [ ] 2026-12-03 — D1 page margin: 12 or 16 px (default 16: `GUTTER` is already 16, so no screen moves). D2 icon line
+- [x] 2026-12-03 — D1 page margin: 12 or 16 px (default 16: `GUTTER` is already 16, so no screen moves). D2 icon line
   width as drawn: 1.5, 2, or keep 1.75 (default 2). Asked as whole options with pictures when batch 0 starts.
+  Answered 2026-12-04 (T1399, pictures): D1 "A: 16 px, as today (Recommended)"; D2 "A: 2 px (Recommended)".

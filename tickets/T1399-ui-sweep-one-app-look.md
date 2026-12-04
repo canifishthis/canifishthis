@@ -66,3 +66,6 @@ distance rule, Conditions colours), T1345 (calendar mark, not reproduced).
 - [x] 2026-12-04 — batch 1: Q3 "A: 5 flat colours (Recommended)"; Q5 "A: 4th segment + Key chip (Recommended)"; Q6 "A:
   arrows (Recommended)"; Q7 "facts or data? which is better" (Claude: Facts, plainer than Data, which reads as
   files or mobile data; asked again in batch 2).
+- [x] 2026-12-04 — batch 2: Q7 "A: Facts (Recommended)"; Q2 "A: 2 px (Recommended)"; Q1 "A: 16 px, as today
+  (Recommended)"; badge "2 tiles a rwo but make the tiles look better and have less white space and have better words
+  think esl" (tile redesign proposals next, with T1368).
