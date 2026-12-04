@@ -13,7 +13,7 @@
 import { useSyncExternalStore } from "react";
 import { FEED_TTL_MS } from "@app/data";
 import { clearAnswers } from "./answers";
-import { onAppActive, onAppInactive } from "./today";
+import { appAtFront, onAppActive, onAppInactive } from "./today";
 
 export type LiveFeedId = "gauges" | "dfo" | "inseason";
 
@@ -46,7 +46,8 @@ const startBeat = () => { stopBeat(); beat = setInterval(rejudge, FEED_TTL_MS); 
 const subscribe = (on: () => void) => {
   listeners.add(on);
   if (listeners.size === 1) {
-    startBeat();
+    // (T1402) a first reader mounted in the background waits for the front, which judges at once
+    if (appAtFront()) startBeat();
     unsub = [onAppActive(() => { rejudge(); startBeat(); }), onAppInactive(stopBeat)];
   }
   return () => {
