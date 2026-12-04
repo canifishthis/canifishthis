@@ -3,7 +3,7 @@ Status: OPEN
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1408 | The Conditions foot gives the map more room: less white space, the floating line not stacked | OPEN | — | all (Claude) |
+| T1408 | The Conditions foot gives the map more room: less white space, the floating line not stacked | OPEN | 92c4548e5 | owner picks the floating line (options A-C in `.playwright-mcp/t1408/`) |
 
 Source: owner 2026-12-04, with `T1408-files/owner-2026-12-04.png` (a narrow phone-size window, Conditions, Flow on Now,
 Harrison River): "so much white space here... could get more map space? especially with stuff stacking weird".
@@ -24,3 +24,9 @@ fit on one line, so the Key chip stacks under the picker and covers more map.
 ## Acceptance
 At 320-390 px the map gets taller by the empty space removed, nothing overlaps, and the floating line is one line.
 Size: S-M. Owner: the look (before/after pictures).
+
+## Done 2026-12-04
+White space: `ForecastRow` `KEY_SLOT_H` reserved two caption lines (40 px) under the day tiles; only the one-line "Tap a day" stood in it (20 px empty, plus
+the 8 px gap). Now one line (20 px), two above 1.1x text (`keySlotHeight`). Foot 148 -> 128 px at 320/360/390; the map's inset follows (`footH`, one path for
+both engines). Floating line at 320: picker 197 + gap 6 + Key chip 67 = 271 > 244 (320 - 16 edge - 60 (c) room): needs a visible change, so it is the owner's pick:
+A icon-only chip + cells 44, B "Key" word with no chevron + cells 40, C narrow cells (36 / 3 px), chip as today.
