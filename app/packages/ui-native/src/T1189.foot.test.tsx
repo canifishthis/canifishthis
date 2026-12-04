@@ -67,7 +67,7 @@ describe("the Info foot's line: a segment from its data", () => {
             toggle: () => {}, only: () => {}, all: () => {}, setPentad: () => {}, setPlaying: () => {} },
   }) as never;
   it("only Runs is fed today: ONE segment is a label, not a radio that does nothing (PROPOSAL, until a second segment exists)", () => {
-    render(at(390, <InfoFoot col={info(true)} palette={LIGHT} theme="light" bottom={0} />));
+    render(at(390, <InfoFoot col={info(true)} palette={LIGHT} theme="light" />));
     expect(screen.queryAllByRole("radio")).toEqual([]);
     expect(screen.queryAllByRole("button").filter((b) => b.getAttribute("data-testid")?.startsWith("info-show"))).toEqual([]);
     const label = screen.getByTestId("info-show");
@@ -75,7 +75,7 @@ describe("the Info foot's line: a segment from its data", () => {
     expect(label.getAttribute("tabindex")).toBeNull();   // not focusable: nothing to press
   });
   it("with no run-timing source there is no segment, so no line at all", () => {
-    render(at(390, <InfoFoot col={info(false)} palette={LIGHT} theme="light" bottom={0} />));
+    render(at(390, <InfoFoot col={info(false)} palette={LIGHT} theme="light" />));
     expect(screen.queryByTestId("foot-line")).toBeNull();
   });
 });

@@ -40,7 +40,7 @@ export const RULES = {
 const SCALE = new Set([0, 4, 8, 12, 16, 24, 32, 48]);
 const BADGE_EXTRA = new Set([1, 2, 6]);
 /** Files that may carry data dashes (UI-SPEC 6.4): forecast tiles, the upstream route, the gear edge, the chart shore. */
-export const DASH_DATA = new Set(["ForecastRow.tsx", "DonorMap.tsx", "RulesFoot.tsx", "DepthBandKey.tsx"]);
+export const DASH_DATA = new Set(["ForecastRow.tsx", "ConditionsKey.tsx", "DonorMap.tsx", "RulesFoot.tsx", "DepthBandKey.tsx"]);
 const KEY_FILE = /(Key|Legend)/;
 
 const lineOf = (code, idx) => code.slice(0, idx).split("\n").length;

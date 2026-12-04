@@ -9,7 +9,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MAP_KEY, OBSTACLE_ICON_KINDS, syncVM, type DataInput } from "@app/core";
 import { LayoutWidthContext } from "@app/ui";
 import { MapLegend } from "./shell/MapLegend";
-import { RunsKey } from "./shell/InfoFoot";
+import { RunsKeyGroups } from "./shell/InfoKey";
 import { MiniMap } from "./MiniMap";
 import { MoreScreen } from "./menu/MoreScreen";
 import { LIGHT } from "./theme";
@@ -47,22 +47,13 @@ describe("the map key (T300)", () => {
   });
 });
 
-describe("the Runs map's key (T300)", () => {
-  it("is a vertical bar of the four states, each with its plain label, and takes no touch", () => {
-    render(<RunsKey theme="light" palette={LIGHT} bottom={120} />);
-    const key = screen.getByTestId("runs-key");
+describe("the Runs map's key (T300, T1399)", () => {
+  it("is the four states in the key card, each a line swatch and its plain label, named aloud", () => {
+    render(<RunsKeyGroups theme="light" palette={LIGHT} />);
+    const key = screen.getByTestId("runs-key-card");
     expect(key.textContent).toBe(MAP_KEY.runs.rows.map((r) => r.label).join(""));
     expect(key.getAttribute("aria-label")).toBe(MAP_KEY.runs.describe);
-    expect(getComputedStyle(key).pointerEvents).toBe("none");
-  });
-
-  it("(T309) starts above the map's corner furniture (the attribution and the scale), whatever the foot's height", () => {
-    for (const foot of [120, 260]) {
-      const { unmount } = render(<RunsKey theme="light" palette={LIGHT} bottom={foot} />);
-      // the attribution sits 8 + foot up and is up to 36 px tall; the scale 24 + foot up and ~16 tall
-      expect(parseFloat(getComputedStyle(screen.getByTestId("runs-key")).bottom)).toBeGreaterThanOrEqual(foot + 8 + 36);
-      unmount();
-    }
+    expect(screen.getAllByTestId("runs-key-row")).toHaveLength(MAP_KEY.runs.rows.length);
   });
 });
 

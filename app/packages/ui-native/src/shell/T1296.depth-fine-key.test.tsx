@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LayoutWidthContext } from "@app/ui";
 import { InfoFoot } from "./InfoFoot";
 import { LIGHT } from "../theme";
@@ -19,8 +19,12 @@ const info = (fine: boolean) => ({
   runs: { species: [], chosen: [], facts: null, loading: false, problem: null, pentad: 0, today: 0, year: 2026, playing: false,
           toggle: () => {}, only: () => {}, all: () => {}, setPentad: () => {}, setPlaying: () => {} },
 }) as never;
-const show = (fine: boolean) =>
-  render(<LayoutWidthContext.Provider value={390}><InfoFoot col={info(fine)} palette={LIGHT} theme="light" bottom={0} /></LayoutWidthContext.Provider>);
+// (T1399) the key is the card the one Key chip opens
+const show = (fine: boolean) => {
+  const r = render(<LayoutWidthContext.Provider value={390}><InfoFoot col={info(fine)} palette={LIGHT} theme="light" /></LayoutWidthContext.Provider>);
+  fireEvent.click(screen.getByTestId("map-key-chip"));
+  return r;
+};
 const rgb = (h: string) => `rgb(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(", ")})`;
 
 describe("(T1296) the Depth key with a very shallow lake on the map", () => {

@@ -55,6 +55,10 @@ const { MIN_HIT } = await import("../packages/ui-native/src/regs/hit");
 const { creditsRoom } = await import("../packages/ui-native/src/shell/FootLine");
 const { Badge, BadgeRow } = await import("../packages/ui-native/src/Badge");
 const { LegendRow, Swatch } = await import("../packages/ui-native/src/Legend");
+const { MapKeyCard, RAIL_CLEAR } = await import("../packages/ui-native/src/shell/MapKey");
+const { ConditionsKeyGroups } = await import("../packages/ui-native/src/shell/ConditionsKey");
+const { RunsKeyGroups } = await import("../packages/ui-native/src/shell/InfoKey");
+const { BASIN_DAYS_WORDS, BAND_SHORT_ORDER, bandShort, CHANGE_LEGEND, LEVEL_RING_KEY, MOVE_KEY_WORDS, TEMP_LEGEND } = await import("@app/core");
 
 /** every text-holding leaf: its words, how many lines it drew, whether it is cut (ellipsis or hidden overflow), its width and its cell's */
 const MEASURE = `(() => {
@@ -413,6 +417,74 @@ describe("T1399 the shared Badge and LegendRow at 1, 1.15 and 1.3, 320 to 390 wi
       if (l.cut) bad.push(`${k}: "${word}" is cut`);
       if (l.w > l.cellW + 0.5) bad.push(`${k}: "${word}" is ${l.w} wide in a ${l.cellW} cell`);
     }
+    expect(bad).toEqual([]);
+  }, 120_000);
+});
+
+/**
+ * (T1399, T1372 items 1, 2, 9) THE KEY CARD'S ROWS at 1, 1.15 and 1.3, 320 / 360 / 390 wide: the Conditions card (the five bands, the
+ * flow-change line, "Tap a day", the ring) with Change's three colours and Temperature's bands, and the Runs card. Every row's words are
+ * whole (a row may wrap, a word is never cut or wider than its cell) and the card stops short of the rail.
+ */
+writeFileSync(join(dir, "measure-card.js"), `(() => { const m = JSON.parse(${MEASURE}); const c = document.querySelector('[data-testid="map-key-card"]')?.getBoundingClientRect();
+  m.card = c ? { r: c.right, w: c.width } : null; return JSON.stringify(m); })()`);
+const CARD_FOR = { temperature: false, tiles: true, moves: true, change: false, paleKey: "Pale days: few gauges forecast",
+                   ring: { label: LEVEL_RING_KEY, fill: LIGHT.sub, ring: LIGHT.ink } } as const;
+const CARDS = {
+  conditions: () => h(ConditionsKeyGroups, { palette: LIGHT, theme: "light", f: CARD_FOR }),
+  change: () => h(ConditionsKeyGroups, { palette: LIGHT, theme: "light", f: { ...CARD_FOR, change: true } }),
+  temperature: () => h(ConditionsKeyGroups, { palette: LIGHT, theme: "light", f: { ...CARD_FOR, temperature: true, moves: false, ring: null } }),
+  runs: () => h(RunsKeyGroups, { palette: LIGHT, theme: "light" }),
+} as const;
+const CARD_WORDS: Record<keyof typeof CARDS, readonly string[]> = {
+  conditions: [...BAND_SHORT_ORDER.map((b) => bandShort(b)!), MOVE_KEY_WORDS.lead, ...MOVE_KEY_WORDS.moves.map((m) => m.word), BASIN_DAYS_WORDS.tapDay, LEVEL_RING_KEY,
+               CARD_FOR.paleKey],
+  change: [CHANGE_LEGEND.high, CHANGE_LEGEND.mid, CHANGE_LEGEND.low],
+  temperature: TEMP_LEGEND.map((b) => b.label),
+  runs: MAP_KEY.runs.rows.map((r) => r.label),
+};
+function cardsLaidOut(which: keyof typeof CARDS): Record<string, { labels: Label[]; card: { r: number; w: number } | null }> {
+  const jobs: { page: string; size: [number, number]; measure: string }[] = [];
+  const keys: string[] = [];
+  for (const scale of SCALES) for (const w of [320, 360, 390]) {
+    SCALE.v = scale; WIN.w = w;
+    render(h(View, { style: { flex: 1, paddingLeft: 14, paddingTop: 16 } }, h(MapKeyCard, { palette: LIGHT, groups: CARDS[which]() })));
+    const file = join(dir, `card-${which}-${w}-${scale}.html`);
+    writeFileSync(file, snapshot());
+    cleanup();
+    jobs.push({ page: file, size: [w, 700], measure: join(dir, "measure-card.js") });
+    keys.push(`${which}: ${w} wide, text ${scale}x`);
+  }
+  SCALE.v = 1; WIN.w = 1024;
+  const out = execFileSync(process.execPath, [join(process.cwd(), "tools", "wide-measure.mjs"), JSON.stringify({ jobs })],
+                           { encoding: "utf8", timeout: 120_000 });
+  const res = JSON.parse(out) as { labels: Label[]; card: { r: number; w: number } | null }[];
+  return Object.fromEntries(keys.map((k, i) => [k, res[i]!]));
+}
+
+describe("T1399 the key card's rows at 1, 1.15 and 1.3, 320 to 390 wide", () => {
+  for (const which of Object.keys(CARDS) as (keyof typeof CARDS)[]) {
+    it(`${which}: every row's words whole, none cut or wider than its cell, the card clear of the rail`, () => {
+      const m = cardsLaidOut(which);
+      if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
+      const bad: string[] = [];
+      for (const [k, r] of Object.entries(m)) {
+        const width = Number(/(\d+) wide/.exec(k)![1]);
+        if (!r.card) { bad.push(`${k}: card not drawn`); continue; }
+        if (r.card.r > width - RAIL_CLEAR + 0.5) bad.push(`${k}: card right ${r.card.r} reaches the rail's room (${width - RAIL_CLEAR})`);
+        for (const word of CARD_WORDS[which]) {
+          const l = r.labels.find((x) => x.t === word);
+          if (!l) { bad.push(`${k}: "${word}" not drawn`); continue; }
+          if (l.cut) bad.push(`${k}: "${word}" is cut`);
+          if (l.w > l.cellW + 0.5) bad.push(`${k}: "${word}" is ${l.w} wide in a ${l.cellW} cell`);
+        }
+      }
+      expect(bad).toEqual([]);
+    }, 120_000);
+  }
+  it("'Very low' is whole on one line at every size (the cut 'Very' of T1372 item 1)", () => {
+    const m = cardsLaidOut("conditions");
+    const bad = Object.entries(m).filter(([, r]) => r.labels.find((x) => x.t === "Very low")?.lines !== 1).map(([k]) => k);
     expect(bad).toEqual([]);
   }, 120_000);
 });

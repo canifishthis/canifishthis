@@ -33,7 +33,7 @@ import { LegendRows } from "../Chrome";
 import { FOOT_ROW_GAP } from "./FootLine";
 import { Icon } from "../icons";
 import { LABEL_PROPS, LEGEND_TEXT, TYPE } from "../type";
-import type { Palette } from "../theme";
+import { SPACE, type Palette } from "../theme";
 
 /** room kept clear at the right for the map's rail (locate, layers, Trout | Salmon), px */
 export const RAIL_CLEAR = 76;
@@ -41,7 +41,7 @@ export const RAIL_CLEAR = 76;
 export const KEY_TARGET = 44;
 /** (T1189, PROPOSAL) a lead colour's sample in the chip: 8 px (it was 14) so the picker, the key chip and the © fit one line at 390 px (prototype round 3 measured the same) */
 const CHIP_SAMPLE = 8;
-/** (T1212, option A "Tidy") the chip's edge: 14 px in, the search field's, the rail's and the ©'s */
+/** (T1212, option A "Tidy") the chip's edge: 14 px in, the search field's, the rail's and the ©'s (the sweep's one edge, `MAP_EDGE`, waits for the owner's margin pick, Q1) */
 const KEY_EDGE = 14;
 
 /** (T1211) a tap on the map: the open key closes (the map's tap still does what it does) */
@@ -78,10 +78,12 @@ export type KeyIsolated = { label: string; colour: string } | null;
  */
 export const BADGE_LIFT = MAP_GEOMETRY.chip + MAP_GEOMETRY.gap - FOOT_ROW_GAP;
 
-export function MapKeyCard({ palette, rows, lines, lift = 0 }: {
+export function MapKeyCard({ palette, rows = [], groups, lines, lift = 0 }: {
   palette: Palette;
   /** the opened key's rows (`LegendRows`): the colours a reader decides by first, then the rest, as the bar had them */
-  rows: readonly (readonly ReactNode[])[];
+  rows?: readonly (readonly ReactNode[])[];
+  /** (T1399) `LegendRow` groups for the quantity or colouring shown (Conditions, Info: `ConditionsKeyGroups`, `RunsKeyGroups`, `DepthKeyGroups`) */
+  groups?: ReactNode;
   /** under the rows: the map's other marks (the region boundary, the fish obstacles while on), not regulations classes */
   lines?: ReactNode;
   /** px to stand higher over the line (`BADGE_LIFT` over satellite's badge); 0: on the row's gap */
@@ -90,9 +92,10 @@ export function MapKeyCard({ palette, rows, lines, lift = 0 }: {
   const { width } = useWindowDimensions();
   return (
     <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label}
-          style={{ backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box, padding: 10,
-                   rowGap: 6, maxWidth: Math.max(200, width - RAIL_CLEAR - KEY_EDGE), marginBottom: lift, ...palette.lift }}>
-      <LegendRows rows={rows.filter((r) => r.length > 0)} />
+          style={{ backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box, padding: SPACE.s3,
+                   rowGap: SPACE.s2, maxWidth: Math.max(200, width - RAIL_CLEAR - KEY_EDGE), marginBottom: lift, ...palette.lift }}>
+      {rows.length > 0 && <LegendRows rows={rows.filter((r) => r.length > 0)} />}
+      {groups}
       {lines != null && <View testID="map-key-lines" style={{ rowGap: 6 }}>{lines}</View>}
     </View>
   );

@@ -30,9 +30,10 @@ import { STOCK_RECENCY, type StockRecency } from "./lakeFacts";
 import { waterKeyWords } from "./mapKey";
 import { WATER_STATUS, WATER_STATUSES, type WaterStatus } from "./status";
 
-/** The map views a layer can belong to: the sheet opens from the Map tab ("map") and the Conditions map ("conditions"); "water"
- *  (a water's own map view) is declared, not opened yet. */
-export type LayerView = "map" | "water" | "conditions";
+/** The map views a layer can belong to: the sheet opens from the Map tab ("map"), the Conditions map ("conditions") and the Info map
+ *  ("info": Runs and Depth, which has the ground alone beyond what it draws itself, T1372 item 10); "water" (a water's own map view)
+ *  is declared, not opened yet. */
+export type LayerView = "map" | "water" | "conditions" | "info";
 
 /** How the water is coloured: ONE choice, for every water feature at once. */
 export type WaterColour = "regulations" | "stocked";
@@ -148,9 +149,9 @@ export const LAYERS: readonly LayerEntry[] = [
   { id: "show.temperature", kind: "show", views: ["conditions"], default: false,
     sets: { show: "temperature" }, label: "Temperature", note: "At the gauges that measure it; the rivers stay plain" },
   // ── Map (the ground) ──
-  { id: "ground.map", kind: "ground", views: ["map", "water", "conditions"], default: true,
+  { id: "ground.map", kind: "ground", views: ["map", "water", "conditions", "info"], default: true,
     sets: { basemap: "map" }, label: "Map", note: "Works offline" },
-  { id: "ground.satellite", kind: "ground", views: ["map", "water", "conditions"], default: false,
+  { id: "ground.satellite", kind: "ground", views: ["map", "water", "conditions", "info"], default: false,
     sets: { basemap: "satellite" }, needs: { network: true }, label: "Satellite", note: IMAGERY.words.note },
   { id: "ground.corridors", kind: "ground", views: ["map", "water"], default: false,
     needs: { built: false }, label: "Corridors", note: "Close-up photos along rivers, download for offline" },
@@ -357,7 +358,8 @@ export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): L
                : waiting.length ? LAYER_WORDS.waiting(waiting.map((e) => e.label))
                : null },
     overlays: { title: LAYER_WORDS.sections.overlay, rows: overlayRows },
-    always: `${LAYER_WORDS.always.lead} ${listWords(always)}. ${LAYER_WORDS.always.tail}`,
+    // a view with none (the Info map) lists no "always shown" line: it would name layers that view does not draw
+    always: always.length === 0 ? "" : `${LAYER_WORDS.always.lead} ${listWords(always)}. ${LAYER_WORDS.always.tail}`,
     effective: { basemap: groundChosen.sets?.basemap ?? "map", water: drawn,
                  show: showChosen.sets?.show ?? DEFAULT_SHOW, groups, layers, pins },
   };

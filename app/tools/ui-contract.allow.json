@@ -1177,28 +1177,6 @@
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
       }
     },
-    "packages/ui-native/src/shell/ChangeKey.tsx": {
-      "U3": {
-        "count": 3,
-        "reason": "before T1399: off-grid spacing; moves in the UI sweep"
-      },
-      "U4": {
-        "count": 1,
-        "reason": "before T1399: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
-      },
-      "U5": {
-        "count": 1,
-        "reason": "before T1399: a key or legend with numberOfLines or a size other than LEGEND_TEXT; moves in the UI sweep"
-      },
-      "U7": {
-        "count": 1,
-        "reason": "before T1399: a typed chevron glyph or a rounded swatch; moves in the UI sweep"
-      },
-      "U10": {
-        "count": 1,
-        "reason": "before T1399: a typed map edge (8, 10, 14); becomes MAP_EDGE in the UI sweep"
-      }
-    },
     "packages/ui-native/src/shell/ConditionsFoot.tsx": {
       "U8": {
         "count": 2,
@@ -1237,28 +1215,16 @@
     },
     "packages/ui-native/src/shell/InfoFoot.tsx": {
       "U3": {
-        "count": 9,
+        "count": 6,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
       },
       "U4": {
-        "count": 2,
-        "reason": "before T1399: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
-      },
-      "U7": {
         "count": 1,
-        "reason": "before T1399: a typed chevron glyph or a rounded swatch; moves in the UI sweep"
-      },
-      "U8": {
-        "count": 2,
-        "reason": "before T1399: a second key surface; folds into MapKey in the UI sweep"
+        "reason": "before T1399: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       },
       "U9": {
         "count": 1,
         "reason": "before T1399: a Pressable with no visible hitProps / 44 (the a11y walk is the real check); moves in the UI sweep"
-      },
-      "U10": {
-        "count": 1,
-        "reason": "before T1399: a typed map edge (8, 10, 14); becomes MAP_EDGE in the UI sweep"
       }
     },
     "packages/ui-native/src/shell/MapKey.tsx": {
@@ -1267,7 +1233,7 @@
         "reason": "before T1399: an Icon size off 16/20/24; moves in the UI sweep"
       },
       "U3": {
-        "count": 6,
+        "count": 4,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
       },
       "U9": {

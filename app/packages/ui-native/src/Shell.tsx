@@ -761,7 +761,7 @@ export function Shell(p: ShellProps) {
       <PdfViewer palette={palette} />
       {/* G1: an open sheet is a back layer — every platform's back closes it before it pops the route */}
       <LayersSheet open={layersOpen} onClose={() => setLayersOpen(false)} palette={palette}
-                   vm={col.layers} onChoose={col.onChooseLayer}
+                   vm={col.sheetLayers} onChoose={col.onChooseLayer}
                    // (T293) while the sheet is up the walkthrough's card is drawn in its window (a Modal is on top)
                    overlay={layersOpen && guide.open ? guideCard : undefined} />
       {/*

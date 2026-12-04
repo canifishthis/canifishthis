@@ -16,7 +16,7 @@ vi.hoisted(() => {
     unobserve() {} disconnect() {}
   };
 });
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { DEPTH_PAST_SHORE, infoFootRoom, NO_INFO_FOOT_HEIGHTS, withFootHeight } from "@app/core";
 import { resolveTheme } from "@app/map";
 import { LayoutWidthContext } from "@app/ui";
@@ -55,18 +55,23 @@ describe("the Info foot's body", () => {
   }) as never;
   const at = (el: React.ReactElement) => <LayoutWidthContext.Provider value={390}>{el}</LayoutWidthContext.Provider>;
 
-  it("under Runs the Depth key's height is measured by a copy nobody sees, hears or touches; under Depth there is no copy", () => {
-    render(at(<InfoFoot col={info("runs")} palette={LIGHT} theme="light" bottom={0} />));
-    const copy = screen.getByTestId("info-foot-measure");
-    expect([copy.getAttribute("aria-hidden"), getComputedStyle(copy).opacity, getComputedStyle(copy).pointerEvents]).toEqual(["true", "0", "none"]);
-    expect(screen.getByTestId("info-foot-body")).toBeTruthy();
-    cleanup();
-    render(at(<InfoFoot col={info("depth")} palette={LIGHT} theme="light" bottom={0} />));
-    expect(screen.queryByTestId("info-foot-measure")).toBeNull();
+  it("(T1399) the foot draws no key of its own: one Key chip in the floating line, and its card is the key (Runs and Depth alike)", () => {
+    for (const p of ["runs", "depth"] as const) {
+      render(at(<InfoFoot col={info(p)} palette={LIGHT} theme="light" />));
+      expect(screen.getAllByTestId("map-key-chip")).toHaveLength(1);
+      expect([screen.queryByTestId("map-key-card"), screen.queryByTestId("runs-key"), screen.queryByTestId("info-foot-measure"), screen.queryByTestId("legend-strip")])
+        .toEqual([null, null, null, null]);
+      fireEvent.click(screen.getByTestId("map-key-chip"));
+      expect(screen.getAllByTestId("map-key-card")).toHaveLength(1);
+      expect(!!screen.queryByTestId("runs-key-card")).toBe(p === "runs");
+      expect(!!screen.queryByTestId("info-depth-key")).toBe(p === "depth");
+      cleanup();
+    }
   });
 
   it("(T1294, T1307) the Depth key says the chart can pass the Atlas shore, and its no-chart swatch is the map's grey", () => {
-    render(at(<InfoFoot col={info("depth")} palette={LIGHT} theme="light" bottom={0} />));
+    render(at(<InfoFoot col={info("depth")} palette={LIGHT} theme="light" />));
+    fireEvent.click(screen.getByTestId("map-key-chip"));
     expect(screen.getByTestId("legend-depth-past-shore").textContent).toBe("Chart reaches past the Atlas shore");
     expect(DEPTH_PAST_SHORE).toBe("Chart reaches past the Atlas shore");
     // its swatch is the dotted Atlas outline the map draws inside the chart (`lake_uncharted__edge`), in the chart shore's ink, never a solid line
@@ -75,12 +80,12 @@ describe("the Info foot's body", () => {
     const none = [...screen.getAllByTestId("legend-entry")].find((e) => e.textContent === "No depth lines")!;
     const grey = (resolveTheme("light") as Record<string, string>)["color.survey.none"]!;
     const rgb = (h: string) => `rgb(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(", ")})`;
-    expect(getComputedStyle(none.firstElementChild as Element).backgroundColor).toBe(rgb(grey));
+    expect(getComputedStyle(none.firstElementChild!.firstElementChild as Element).backgroundColor).toBe(rgb(grey));
   });
 
   const room = () => (screen.getByTestId("info-foot-body") as HTMLElement).style.minHeight;
   it("starting on Depth and switching to Runs, the foot keeps the same room: the picker over it does not move", async () => {
-    const view = (p: "runs" | "depth") => at(<InfoFoot col={info(p)} palette={LIGHT} theme="light" bottom={0} />);
+    const view = (p: "runs" | "depth") => at(<InfoFoot col={info(p)} palette={LIGHT} theme="light" />);
     const { rerender } = render(view("depth"));
     await waitFor(() => expect(room()).toBe("133px"));
     rerender(view("runs"));
@@ -88,14 +93,5 @@ describe("the Info foot's body", () => {
     expect([room(), heightOf(screen.getByTestId("info-foot-runs"))]).toEqual(["133px", 118]);   // the shorter Runs foot stands in the Depth key's room
     rerender(view("depth"));
     expect(room()).toBe("133px");
-  });
-
-  it("starting on Runs, the unseen Depth key is measured by the hidden copy before any switch; the copy carries none of the real key's test ids", async () => {
-    render(at(<InfoFoot col={info("runs")} palette={LIGHT} theme="light" bottom={0} />));
-    const copy = screen.getByTestId("info-foot-measure");   // drawn until its height is in
-    const ids = [...copy.querySelectorAll("[data-testid]")].map((e) => e.getAttribute("data-testid"));
-    expect(ids.filter((i) => ["legend-depth-lines", "legend-depth-past-shore", "legend-depth-line", "legend-depth-index", "legend-entry"].includes(i!))).toEqual([]);
-    await waitFor(() => expect(room()).toBe("133px"));
-    expect(screen.queryByTestId("info-foot-measure")).toBeNull();   // and gone once measured
   });
 });

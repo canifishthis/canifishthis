@@ -124,8 +124,9 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Info on the map" })).toBeTruthy());
     expect([cell("Runs: when fish are in the water").getAttribute("aria-checked"), cell("Depth: lakes with a depth survey").getAttribute("aria-checked"),
             screen.queryByRole("radio", { name: /Stocked/ })]).toEqual(["true", "false", null]);
-    // Runs is today's Info map: the runs key and the species row
-    expect([!!screen.queryByTestId("runs-key"), !!screen.queryByTestId("run-species"), !!screen.queryByTestId("info-depth-credit")]).toEqual([true, true, false]);
+    // Runs is today's Info map: the species row, and the runs key in the key card the one Key chip opens (T1399)
+    act(() => { fireEvent.click(screen.getByTestId("map-key-chip")); });
+    expect([!!screen.queryByTestId("runs-key-card"), !!screen.queryByTestId("run-species"), !!screen.queryByTestId("info-depth-credit")]).toEqual([true, true, false]);
   });
 
   it("Depth chosen: the lakes are handed the tint and the depth lines, the rest plain; the foot shows the depth key and NO credit line of its own; Runs puts the runs back", async () => {
@@ -135,7 +136,8 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     await waitFor(() => expect(modes()).toBe("runs runs"));
     act(() => { fireEvent.click(cell("Depth: lakes with a depth survey")); });
     await waitFor(() => expect(modes()).toBe("plain surveyed"));
-    const foot = screen.getByTestId("legend-strip").textContent!;
+    act(() => { fireEvent.click(screen.getByTestId("map-key-chip")); });   // (T1399) the key is the card the Key chip opens
+    const foot = screen.getByTestId("map-key-card").textContent!;
     expect([cell("Depth: lakes with a depth survey").getAttribute("aria-checked"), cell("Runs: when fish are in the water").getAttribute("aria-checked")]).toEqual(["true", "false"]);
     // the key's few words (B: no "Chart only" row, there being no chart-only lake) and the lines' entries, whole
     expect(foot).toContain("Depth lines");
@@ -146,10 +148,10 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     expect([screen.getAllByTestId("legend-depth-band").length, !!screen.queryByTestId("legend-depth-uncharted")]).toEqual([13, true]);
     // "© only" (owner 2026-11-28): the foot carries no second copy of the credit; the map's © list does, while depth is drawn
     expect([!!screen.queryByTestId("info-depth-credit"), foot.includes("Province of British Columbia"), depthLines(), creditsDepth()]).toEqual([false, false, true, true]);
-    expect([!!screen.queryByTestId("runs-key"), !!screen.queryByTestId("run-species")]).toEqual([false, false]);
+    expect([!!screen.queryByTestId("runs-key-card"), !!screen.queryByTestId("run-species")]).toEqual([false, false]);
     act(() => { fireEvent.click(cell("Runs: when fish are in the water")); });
     await waitFor(() => expect(modes()).toBe("runs runs"));
-    expect([!!screen.queryByTestId("runs-key"), !!screen.queryByTestId("run-species"), !!screen.queryByTestId("info-depth-credit")]).toEqual([true, true, false]);
+    expect([!!screen.queryByTestId("runs-key-card"), !!screen.queryByTestId("run-species"), !!screen.queryByTestId("info-depth-credit")]).toEqual([true, true, false]);
   });
 
   it("Depth on Info is the Info tab's OWN state: the saved layer choice is never written, the Rules and Conditions maps are never tinted, Info keeps it for the session", async () => {

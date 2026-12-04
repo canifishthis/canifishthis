@@ -12,7 +12,8 @@ import { hitProps, MIN_HIT } from "./regs/hit";
 import { round, SPACE, type Palette } from "./theme";
 import { TYPE } from "./type";
 import { MiniMap } from "./MiniMap";
-import { mapError, mapModes } from "@app/ui";
+import { mapError, mapModes, useLayoutClass } from "@app/ui";
+import { zoomButtonsShown } from "./MapRail";
 import { ErrorState } from "./ErrorState";
 import { LABEL_SCALE } from "./type";
 import type { Camera, MapProps, TileEndpoints } from "@app/map";
@@ -108,6 +109,8 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   /** (T1366) fill the pane it is in (the wide split's bordered map pane, which draws the frame) instead of its fixed height and own foot line */
   fill?: boolean;
 }) {
+  // (T1399, T1372 item 10; owner T1212 "definitely drop +/-") no + / - on a phone-width window: a phone pinches and double-taps; wide windows keep them
+  const zoomControls = zoomButtonsShown(useLayoutClass());
   const info = useMemo(() => (access?.length ? { key: `access:${sections.join(",")}`, box: null, stem: null, reach: null, marks: [], access } : null),
                        [access, sections]);
   const key = accessKey(access);
@@ -120,7 +123,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   return (
     <View testID={testID} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
       <View accessibilityLabel={label} style={fill ? { flex: 1, overflow: "hidden" } : { height: DEPTH_MAP_HEIGHT, overflow: "hidden" }}>
-        <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={DEPTH_MAP_HEIGHT} style={fill ? { flex: 1 } : undefined} bare creditsChip zoomControls view="plain"
+        <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={DEPTH_MAP_HEIGHT} style={fill ? { flex: 1 } : undefined} bare creditsChip zoomControls={zoomControls} view="plain"
                  basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
                  waterLine={{ sections }} info={info} onError={onError} lockTo={lockTo} />
       </View>
