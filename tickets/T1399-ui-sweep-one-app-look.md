@@ -73,3 +73,8 @@ distance rule, Conditions colours), T1345 (calendar mark, not reproduced).
   setting (Recommended)"; T1302 "A: only what every tab shares (Recommended)"; T1362 no pick: "maybe the name of the lake could be over the map so we get more room there too? then the map expand could be a icon
   instead? also what are the thoughts on different shaped maps depending on the item in frame? also website we want 2
   column. also like the map tab we want to make the other items aroudn it go away or be much harder to see etc".
+- [x] 2026-12-04 — batch 4: T1362 "A: all four ideas (Recommended)" (name on the map, expand icon opening the Map tab,
+  height fits the lake 160-320 px, land and other waters faded; web frames and fades too). Marks: no pick, "they are
+  hard to see with then square etc around them" (asked mid-batch: "icons instead of circles?", "icons like boat symbol
+  for boat launch"; next: bare icons, no frame). Search words: "keep jokes make them better and change when going from
+  any ewnu back to map" (a new line on every return to the map; better lines proposed next).
