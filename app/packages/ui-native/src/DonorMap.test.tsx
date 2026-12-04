@@ -77,7 +77,7 @@ describe("<DonorMap>", () => {
     draw();
     expect(seen.at(-1)!.trace!.pins).toEqual([
       { lat: 49.2, lon: -121.5, kind: "gauge", tone: LIGHT.donor[0], label: "60%", rank: 0, share: 0.6 },
-      { lat: 49.0, lon: -121.5, kind: "gauge", tone: LIGHT.quiet, label: "reporting, not ranked",
+      { lat: 49.0, lon: -121.5, kind: "gauge", tone: LIGHT.quiet, label: "reporting, no past years to compare",
         rank: 1, share: null },
       { lat: 49.1, lon: -122, kind: "here", tone: LIGHT.accent, label: "you are here",
         rank: -1, share: null },

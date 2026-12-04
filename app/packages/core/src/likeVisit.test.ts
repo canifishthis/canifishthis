@@ -100,8 +100,7 @@ describe("likeDay — flow with and without, said", () => {
     const d = likeDay(THEN, same({ flow: 0.17, flowModel: "ELF", flowLowWater: true }));
     expect([d.score, d.basis, d.note, d.caveat, d.factors[0]!.line]).toEqual([
       88, "all", null,
-      "ELF is a low-water model: it carries the river's recent fall forward and has no rain or snowmelt in it, so it "
-        + "cannot see a rise coming.",
+      "ELF is a low-water model. It continues the river's recent fall. It does not use rain or snow melt, so it cannot predict a rise.",
       "Flow: 6 in 10 days higher then, 8 in 10 days higher forecast by ELF. 25 points lower: 50% alike, 25% of the score."]);
     // a flood model's day says "forecast" and carries no caveat; nor does today's reading, whoever forecast it
     const c = likeDay(THEN, same({ flow: 0.17, flowModel: "CLEVER", flowLowWater: false }));

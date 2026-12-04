@@ -83,8 +83,7 @@ describe("likeVisitView", () => {
       "Pressure: 1014 hPa then, 1014 hPa forecast at 09:00. The same: 100% alike, 15% of the score.",
       "Air temperature: 14°C then, 14°C forecast at 09:00. The same: 100% alike, 10% of the score.",
       "Wind: 8 km/h then, 8 km/h forecast at 09:00. The same: 100% alike, 10% of the score.",
-      "ELF is a low-water model: it carries the river's recent fall forward and has no rain or snowmelt in it, so it "
-        + "cannot see a rise coming.",
+      "ELF is a low-water model. It continues the river's recent fall. It does not use rain or snow melt, so it cannot predict a rise.",
     ]);
   });
 

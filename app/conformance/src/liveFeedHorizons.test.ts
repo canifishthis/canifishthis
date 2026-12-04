@@ -60,12 +60,12 @@ describe("the Chilliwack panel on the owner's feed", () => {
     const ask = { horizon: 3 as const };
     // the four that report (T143's "4 gauges") have a flow forecast; the four ECCC does not list stay not real-time
     const flow = (s: string) => [s, "flow-only", "flow forecast only", `Chart ${s}, flow forecast only`];
-    const off = (s: string) => [s, null, "not a real-time gauge", `Chart ${s}, not a real-time gauge`];
+    const off = (s: string) => [s, null, "no live readings", `Chart ${s}, no live readings`];
     expect(rows.map((r) => [r.station, r.aheadWhy ?? null, donorMapLabel(r, ask), gaugeChoiceLabel(r, false, ask)]))
       .toEqual([flow("08MH016"), flow("08MH103"), flow("08MH001"), off("08MH055"), flow("08MH056"), off("08MH047"),
                 off("08MH094"), off("08MH131")]);
     expect(donorReads(rows[0]!, ask)).toBe(
-      "Has a flow forecast this far ahead, but no level forecast ranked against its record.");
+      "It forecasts flow for this day, but not level that we can compare with past years.");
   });
 });
 
@@ -109,7 +109,7 @@ describe("every station of the owner's feed, as a one-gauge panel", () => {
    * and both tallies fail; `aheadWhy` dropping its `row.change` guard -> 08MH098 (a run held, stale, no change) joins
    * them and this fails.
    */
-  it("says 'no record to compare with' where a station's runs forecast the day and nothing ranks it", () => {
+  it("says 'no past years to compare with' where a station's runs forecast the day and nothing ranks it", () => {
     const unranked = (q: "discharge" | "level", h: 1 | 3 | 5 | 10) =>
       stations.filter((s) => { const a = answerFrom(one(s), INDEX, q, h).answer; return !a.ok && a.why === "forecast-unranked"; });
     for (const h of [1, 3, 5, 10] as const)
@@ -119,7 +119,7 @@ describe("every station of the owner's feed, as a one-gauge panel", () => {
     // and each member's own words, at +3: its row, its dot and its switcher entry say the same as the sheet
     const row = answerFrom(one("07FC008"), INDEX, "discharge", 3).rows[0]!;
     expect([row.aheadWhy, donorReads(row, { horizon: 3 }), donorMapLabel(row, { horizon: 3 })]).toEqual(
-      ["no-record", "Has a forecast this far ahead, but no record to compare it with.", "no record to compare with"]);
+      ["no-record", "It has a forecast for this day, but no past years to compare it with.", "no past years to compare with"]);
   });
 });
 

@@ -131,8 +131,8 @@ export function standingShort(percentile: number | null, band: Standing | null =
 
 /** "Below normal · lower than 8 days in 10 for the date" — the gauge card's line, or the admission there is nothing to rank by. */
 export function standingLong(percentile: number | null, band: Standing | null = null): string {
-  if (percentile === null) return "There is a reading here, but no record to compare it against.";
-  return `${standingShort(percentile, band)} for the date`;
+  if (percentile === null) return "There is a reading, but no past years to compare it with.";
+  return `${standingShort(percentile, band)} for this date`;
 }
 
 /** "Reads below normal · lower than 8 days in 10." — a donor's row. */

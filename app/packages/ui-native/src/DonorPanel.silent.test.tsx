@@ -44,7 +44,7 @@ describe("the gauge table and its route map, with a silent member", () => {
                        theme="light" />);
     fireEvent.click(screen.getByTestId("gauges-fold").querySelector("[role=button]")!);
     expect(screen.queryByText("08S")).toBeNull();
-    expect(screen.getByText("Not reporting: 08S (last report not known)")).toBeTruthy();
+    expect(screen.getByText("Not reporting: 08S (last report date unknown)")).toBeTruthy();
     const pins = seen.at(-1)!.trace!.pins.filter((p) => p.kind === "gauge");
     // Whole: two gauge pins, the silent one's latitude nowhere, each in its member's tone (index 0 and 2).
     expect(pins.map((p) => [p.lat, p.tone])).toEqual([[49.2, LIGHT.donor[0]], [49.0, LIGHT.donor[2]]]);

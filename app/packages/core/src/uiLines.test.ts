@@ -39,7 +39,7 @@ describe("generic joins", () => {
 
 describe("the trace panel and the bell", () => {
   it("reach count, said in the panel's kicker", () => {
-    expect([TRACE_WORDS.reaches(1), TRACE_WORDS.reaches(3)]).toEqual(["1 reach", "3 reaches"]);
+    expect([TRACE_WORDS.reaches(1), TRACE_WORDS.reaches(3)]).toEqual(["1 stretch", "3 stretches"]);
   });
   it("the bell badge stops at 99+", () => {
     expect([bellCount(7), bellCount(99), bellCount(100)]).toEqual(["7", "99", "99+"]);
@@ -172,10 +172,10 @@ describe("the menu, the walkthrough and the gauge", () => {
   });
   it("the flow bar's description", () => {
     expect(flowBarDescribe("discharge", "Normal", 0.5)).toBe(
-      "Flow vs. past years, this date: colours from low to high; normal is the middle half of past years. "
+      "Flow compared with past years on this date: colours from low to high; normal is the middle half of past years. "
       + "This gauge: about 5 in 10 days higher");
     expect(flowBarDescribe("level", "Normal", 0.5)).toBe(
-      "Water level vs. past years, this date: colours from low to high; normal is the middle half of past years. "
+      "Water level compared with past years on this date: colours from low to high; normal is the middle half of past years. "
       + "This gauge: about 5 in 10 days higher");
   });
   it("a chart's mark", () => {

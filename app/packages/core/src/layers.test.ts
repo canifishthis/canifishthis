@@ -67,7 +67,7 @@ describe("availability: built -> release -> network", () => {
       availability(e("ground.map"), OFFLINE),
     ]).toEqual([
       { state: "coming-soon", reason: "Coming soon." },
-      { state: "no-data", reason: "No data yet: the release carries no values for it. It turns on by itself when one does." },
+      { state: "no-data", reason: "No data yet. It turns on by itself when data arrives." },
       { state: "ok" },
       { state: "online-only", reason:
           "Satellite needs a connection. Showing the map until you are back online; satellite returns by itself." },
@@ -104,11 +104,11 @@ describe("layersVM: the sheet, whole", () => {
   it("every row carries its words", () => {
     const vm = layersVM("conditions", LAYER_DEFAULTS, NONE);
     expect([...vm.ground.tiles, ...vm.overlays.rows, ...vm.tab.rows].map((t) => `${t.label} · ${t.note}`)).toEqual([
-      "Map · Works offline", "Satellite · Photo map · needs internet", "Corridors · Close-up photos along rivers, download for offline",
+      "Map · Works offline", "Satellite · Photo map · needs internet", "Corridors · Close-up photos of rivers. Download them to use with no signal.",
       "Spots · Your saved spots",
-      "Private land · Title, not access. Off by default",
-      "Fish obstacles · Falls, cascades, culverts and dams. From zoom 10",
-      "Gauges · The stations, coloured by what they read", "Flow arrows · Which way the water runs",
+      "Private land · Who owns the land, not who may enter. Off at first.",
+      "Fish obstacles · Waterfalls, culverts and dams. Zoom in to see them.",
+      "Gauges · Gauges, coloured by their reading", "Flow arrows · Which way the water runs",
     ]);
   });
 
@@ -282,11 +282,11 @@ describe("waterLegend: the key to the colouring drawn", () => {
        "status:no_access = No public access"],
       ["stock:season = Stocked this season", "stock:year = Stocked this year", "stock:recent = Stocked 1–3 years ago",
        "stock:decade = Stocked 3–10 years ago", "stock:old = Stocked over 10 years ago",
-       "neutral = Not stocked, or no record. Streams and wetlands draw plain: stocking is recorded for lakes only."],
-      ["survey:digitised = Depth lines drawn", "survey:sheet = Chart only, no lines drawn",
-       "neutral = No depth lines. Streams and wetlands draw plain: depth lines are for lakes only."],
+       "neutral = Not stocked, or no record. Rivers and wetlands have no colour here. Stocking is recorded for lakes only."],
+      ["survey:digitised = Depth lines drawn", "survey:sheet = Depth chart only. No depth lines.",
+       "neutral = No depth lines. Rivers and wetlands have no colour here. Depth lines are for lakes only."],
       ["survey:digitised = Depth lines drawn",
-       "neutral = No depth lines. Streams and wetlands draw plain: depth lines are for lakes only."],
+       "neutral = No depth lines. Rivers and wetlands have no colour here. Depth lines are for lakes only."],
     ]);
   });
 });
@@ -294,8 +294,8 @@ describe("waterLegend: the key to the colouring drawn", () => {
 describe("(T1269) the lake file's own states are said, never 'No data yet' for a fault or a wait", () => {
   const e = (id: string) => LAYERS.find((x) => x.id === id)!;
   const WORDS = {
-    loading: { state: "loading", reason: "Checking what this release carries for the lakes…" },
-    failed: { state: "load-failed", reason: "The lake data in this release could not be read, so this is off. That is a fault, not missing data." },
+    loading: { state: "loading", reason: "Checking the lake data…" },
+    failed: { state: "load-failed", reason: "We could not load the lake data, so this is off. This is an error in the app. The data is not missing." },
   };
   it("loading and failed beat no-data for a mode that needs values; a ready file with none is still no-data", () => {
     expect([availability(e("water.stocked"), { ...NONE, lakeFile: "loading" }), availability(e("water.stocked"), { ...NONE, lakeFile: "failed" }),

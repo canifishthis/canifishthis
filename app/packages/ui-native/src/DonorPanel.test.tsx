@@ -54,7 +54,7 @@ const draw = (p: Props) => {
 const text = () => document.body.textContent ?? "";
 
 /**
- * Open the one fold (P16). "Counts this much because…" and the explainer live in it,
+ * Open the one fold (P16). "It counts this much because…" and the explainer live in it,
  * closed by default; a test about those words opens it as a reader would.
  */
 const openFold = () =>
@@ -87,9 +87,7 @@ describe("the donor panel", () => {
   it("says the low-water caveat under Change where a counted gauge's change is ELF's alone", () => {
     const v: PanelAnswer = { ...answer(), rows: [row("08MH001", { lowWater: true }), row("08MH024", { weight: 0.4 })] };
     draw({ value: v, horizon: "change" });
-    expect(screen.getByTestId("section-low-water").textContent).toBe("Part of this change comes from ELF alone "
-      + "(08MH001). ELF is a low-water model: it carries the river's recent fall forward and has no rain or snowmelt "
-      + "in it, so it cannot see a rise coming.");
+    expect(screen.getByTestId("section-low-water").textContent).toBe("Part of this change comes from ELF alone (08MH001). ELF is a low-water model. It continues the river's recent fall. It does not use rain or snow melt, so it cannot predict a rise.");
     cleanup();
     draw({ value: v, horizon: 0 });
     expect(screen.queryByTestId("section-low-water")).toBeNull();
@@ -98,21 +96,21 @@ describe("the donor panel", () => {
   it("shows a RANGE and never a bare percentile", () => {
     // ±11.7 points at the median even for a near-identical donor; one number would lie.
     draw({ value: answer() });
-    expect(screen.getByText("Lower than 7 to 9 days in 10 for early September · this spot drains "
+    expect(screen.getByText("Lower than 7 to 9 days in 10 for early September · the land that drains to this spot covers "
                             + "50 km²")).toBeTruthy();
   });
 
   it("says the range for the CHOSEN day plus the horizon, not the clock's", () => {
     render(<DonorPanel palette={LIGHT} value={answer()} day={new Date(2026, 5, 18, 12)}
                        horizon={5} />);
-    expect(screen.getByText("Lower than 7 to 9 days in 10 for late June · this spot drains 50 km²"))
+    expect(screen.getByText("Lower than 7 to 9 days in 10 for late June · the land that drains to this spot covers 50 km²"))
       .toBeTruthy();
   });
 
   it("names the season of the day it is given, counting a forecast from that day", () => {
     // A saved spot draws this panel months later; the season is the chosen day's, never today's.
     render(<DonorPanel palette={LIGHT} value={answer()} day={new Date(2026, 5, 9)} horizon={3} />);
-    expect(screen.getByText(/days in 10 for/).textContent).toBe("Lower than 7 to 9 days in 10 for mid June · this spot drains 50 km²");
+    expect(screen.getByText(/days in 10 for/).textContent).toBe("Lower than 7 to 9 days in 10 for mid June · the land that drains to this spot covers 50 km²");
   });
 
   it("names every gauge that voted, with where it is and how far off in size", () => {
@@ -120,8 +118,8 @@ describe("the donor panel", () => {
     expect(screen.getByText("08MH001")).toBeTruthy();
     expect(screen.getByText("08MH024")).toBeTruthy();
     // (T920) where it is and the size apart are in the row's label; the legend line itself is name + share
-    expect(screen.getByLabelText("08MH001, upstream, 2.4× apart, 60 per cent of the answer")).toBeTruthy();
-    expect(screen.getByLabelText("08MH024, downstream, 2.4× apart, 40 per cent of the answer")).toBeTruthy();
+    expect(screen.getByLabelText("08MH001, upstream, 2.4× apart, 60% of the estimate")).toBeTruthy();
+    expect(screen.getByLabelText("08MH024, downstream, 2.4× apart, 40% of the estimate")).toBeTruthy();
   });
 
   it("says a reporting station with nothing to rank is quiet rather than printing a zero", () => {
@@ -137,7 +135,7 @@ describe("the donor panel", () => {
     draw({ value: { ...v, rows: [row("08MH001"), row("08MH024", { percentile: null, weight: 0 })] } });
     expect(screen.queryByText("08MH024")).toBeNull();
     expect(screen.queryByText("Not reporting today.")).toBeNull();
-    expect(screen.getByText("Not reporting: 08MH024 (last report not known)")).toBeTruthy();
+    expect(screen.getByText("Not reporting: 08MH024 (last report date unknown)")).toBeTruthy();
   });
 
   it("every member silent: the no-record refusal, and the line naming them", () => {
@@ -145,16 +143,14 @@ describe("the donor panel", () => {
                     rows: [row("08MH001", { percentile: null, weight: 0, realtime: false }),
                            row("08MH024", { percentile: null, weight: 0 })] } });
     expect(screen.getByText(donorReason("no-record"))).toBeTruthy();
-    expect(screen.getByText("Not reporting: 08MH001 (not a real-time gauge) · 08MH024 (last report not known)"))
+    expect(screen.getByText("Not reporting: 08MH001 (no live readings) · 08MH024 (last report date unknown)"))
       .toBeTruthy();
   });
 
   it("warns in words when the gauges disagree, in the fold (P16)", () => {
     draw({ value: answer({ spread: 44 }) });
     openFold();
-    expect(screen.getByText("These gauges disagree by 44 points. That is a catchment doing "
-      + "more than one thing, and the range above is the honest answer rather than their "
-      + "average.")).toBeTruthy();
+    expect(screen.getByText("These gauges differ by 44 points. Different parts of this river basin act differently. The range above shows this. It is not an average.")).toBeTruthy();
   });
 
   it("stays quiet about disagreement when there is none", () => {
@@ -175,7 +171,7 @@ describe("the donor panel", () => {
     const onHorizon = vi.fn();
     draw({ value: { answer: { ok: false, why: "no-forecast" }, rows: [], areaKm2: 50,
                     routesReady: true }, horizon: 7, onHorizon });
-    expect(screen.getByText("No forecast for the gauges here reaches this far ahead.")).toBeTruthy();
+    expect(screen.getByText("The gauges here have no forecast for this day.")).toBeTruthy();
     expect(screen.getByLabelText("Forecast 7 days ahead, showing")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Conditions now"));
     expect(onHorizon).toHaveBeenCalledWith(0);
@@ -189,8 +185,7 @@ describe("the donor panel", () => {
                     sameRiver: true, observedAt: "2026-10-22T19:05:00-08:00" };
     draw({ value: { answer: { ok: false, why: "flow-forecast-only" }, rows: [quiet as never], areaKm2: 849,
                     routesReady: true }, horizon: 3, onHorizon });
-    expect(screen.getByText("The gauges here have a flow forecast this far ahead, but no level forecast ranked "
-                            + "against their record. Show Flow to see it.")).toBeTruthy();
+    expect(screen.getByText("These gauges forecast flow for this day. They have no level forecast we can compare with past years. Choose Flow to see it.")).toBeTruthy();
     expect(screen.queryByText(/No forecast this far ahead/)).toBeNull();
     expect(screen.getByLabelText("Forecast 3 days ahead, showing")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Conditions now"));
@@ -206,20 +201,20 @@ describe("the donor panel", () => {
   it("counts one gauge as one gauge", () => {
     // "1 gauges" is the kind of thing that survives review and then ships.
     draw({ value: { ...answer({ donors: 1 }), rows: [row("08MH001")] } });
-    expect(screen.getByText("Lower than 9 days in 10 at this time of year — fairly "
-                            + "confident, from one gauge nearby.")).toBeTruthy();
+    expect(screen.getByText("Lower than 9 days in 10 at this time of year. Fairly confident. "
+                            + "The reading comes from one gauge nearby.")).toBeTruthy();
   });
 
   it("says what each gauge contributes, as a number and not only as a bar", () => {
     draw({ value: answer() });
-    expect(screen.getByText("counts for 60% of the estimate")).toBeTruthy();
-    expect(screen.getByText("counts for 40% of the estimate")).toBeTruthy();
+    expect(screen.getByText("gives 60% of the estimate")).toBeTruthy();
+    expect(screen.getByText("gives 40% of the estimate")).toBeTruthy();
   });
 
   it("never rounds a real contribution down to nothing", () => {
     const v = answer();
     draw({ value: { ...v, rows: [row("08MH001", { weight: 0.003 })] } });
-    expect(screen.getByText("counts for <1% of the estimate")).toBeTruthy();
+    expect(screen.getByText("gives <1% of the estimate")).toBeTruthy();
   });
 
   it("explains the contribution in the model's own terms", () => {
@@ -228,30 +223,28 @@ describe("the donor panel", () => {
       row("08MH001", { factors: { share: 0.42, role: 0.85, record: 0.5 }, years: 10 }),
     ] } });
     openFold();
-    expect(screen.getByText("Counts this much because it is 42% as informative as a gauge "
-      + "on this very water; it sits downstream, so it carries extra water; it has only 10 "
-      + "years of record, so it counts 50%.")).toBeTruthy();
+    expect(screen.getByText("It counts this much because it is about 42% as useful as a gauge right on this water; it is downstream, so it has more water than this spot; it has only 10 "
+      + "years of data, so it counts for 50%.")).toBeTruthy();
   });
 
   it("leads with a sentence, not a percentile", () => {
     draw({ value: answer({ percentile: 0.15 }) });
     expect(screen.getByText("Lower than normal for the time of year")).toBeTruthy();
-    expect(screen.getByText("Lower than 9 days in 10 at this time of year — fairly "
-                            + "confident, from 2 gauges nearby.")).toBeTruthy();
+    expect(screen.getByText("Lower than 9 days in 10 at this time of year. Fairly confident. "
+                            + "The reading comes from 2 gauges nearby.")).toBeTruthy();
   });
 
   it("says a forecast is a forecast, in the headline and the sentence", () => {
     draw({ value: answer(), horizon: 3 });
     expect(screen.getByText("FORECAST · 3 DAYS AHEAD")).toBeTruthy();
     expect(screen.getByText("by then")).toBeTruthy();
-    expect(screen.getByText("Lower than 9 days in 10 at this time of year — fairly "
-                            + "confident, forecast from 2 gauges nearby.")).toBeTruthy();
+    expect(screen.getByText("Lower than 9 days in 10 at this time of year. Fairly confident. "
+                            + "The forecast comes from 2 gauges nearby.")).toBeTruthy();
   });
 
   it("sounds less certain when the interval is wide", () => {
     draw({ value: answer({ plusMinus: 22 }) });
-    expect(screen.getByText("Lower than 9 days in 10 at this time of year — very roughly, "
-                            + "from 2 gauges nearby.")).toBeTruthy();
+    expect(screen.getByText("Lower than 9 days in 10 at this time of year. Very roughly. The reading comes from 2 gauges nearby.")).toBeTruthy();
   });
 
   it("(T920 round 3) draws each gauge as its name and share, then what it reads and its facts on one line under it", () => {
@@ -262,10 +255,10 @@ describe("the donor panel", () => {
       row("08MH024", { route: { station: "08MH024" as never, name: null, lat: 49,
                                 lon: -122, role: "up", path: ["a"] as never } }),
     ] } });
-    expect(screen.getByTestId("donor-detail-08MH001").textContent).toBe("Reads lower than normal · lower than 9 days in 10 · upstream · drains 120 km² · 2.4× apart · 2 reaches away");
-    expect(screen.getByTestId("donor-detail-08MH024").textContent).toBe("Reads lower than normal · lower than 9 days in 10 · upstream · drains 120 km² · 2.4× apart · on this reach");
-    expect(screen.getByTestId("donor-share-08MH001").textContent).toBe("counts for 60% of the estimate");
-    expect(screen.getByTestId("donor-share-08MH024").textContent).toBe("counts for 60% of the estimate");   // both rows weigh 0.6 here
+    expect(screen.getByTestId("donor-detail-08MH001").textContent).toBe("Reads lower than normal · lower than 9 days in 10 · upstream · the land that drains to it covers 120 km² · 2.4× apart · 2 stretches away");
+    expect(screen.getByTestId("donor-detail-08MH024").textContent).toBe("Reads lower than normal · lower than 9 days in 10 · upstream · the land that drains to it covers 120 km² · 2.4× apart · on this stretch");
+    expect(screen.getByTestId("donor-share-08MH001").textContent).toBe("gives 60% of the estimate");
+    expect(screen.getByTestId("donor-share-08MH024").textContent).toBe("gives 60% of the estimate");   // both rows weigh 0.6 here
   });
 
   it("draws no map when the caller has no tiles, and still lists the gauges", () => {
@@ -279,7 +272,7 @@ describe("the donor panel", () => {
     draw({ value: { ...v, rows: [row("08MH001", { percentile: null, weight: 0,
                                                    observedAt: new Date(2026, 8, 4, 8).toISOString() })] } });
     expect(screen.getByText("not counted today")).toBeTruthy();
-    expect(screen.queryByText("counts for 0% of the estimate")).toBeNull();
+    expect(screen.queryByText("gives 0% of the estimate")).toBeNull();
   });
 
   it("draws no map until the routes are in", () => {
@@ -295,12 +288,10 @@ describe("the donor panel", () => {
 
   it("(T920 round 3, owner: \"we lost other detil in the gauge legend\") says what each gauge reads on its legend row", () => {
     draw({ value: { ...answer(), rows: [row("08MH001", { percentile: 0.2 })] } });
-    expect(screen.getByTestId("donor-detail-08MH001").textContent).toBe("Reads lower than normal · lower than 8 days in 10 · upstream · drains 120 km² · 2.4× apart");
+    expect(screen.getByTestId("donor-detail-08MH001").textContent).toBe("Reads lower than normal · lower than 8 days in 10 · upstream · the land that drains to it covers 120 km² · 2.4× apart");
   });
 
-  const DAM = "This water is controlled by a dam. The reading is real, but it follows a "
-    + "release schedule as much as the weather — a low river here can mean the gate is shut "
-    + "rather than that the country is dry.";
+  const DAM = "A dam controls this water. The reading is real. But dam releases change the reading as much as the weather does. A low river here can mean the dam gate is shut, not that the weather is dry.";
 
   it("says when the water is dam-controlled, in words in the fold (P16; T920: no longer on the legend row)", () => {
     draw({ value: { ...answer(), rows: [row("08PA004", { regulated: true })] } });
@@ -315,8 +306,7 @@ describe("the donor panel", () => {
     expect(screen.queryByText(DAM)).toBeNull();
   });
 
-  const TIDE = "One of these gauges is tidal: its level rises and falls with the tide and with water backed up from "
-    + "downstream, not only with what this river carries.";
+  const TIDE = "One of these gauges is near the sea. Its level goes up and down with the tide, and with water pushed back from downstream. So it does not only show this river.";
   const pitt = () => row("08MH035", { route: { station: "08MH035" as never, name: "PITT RIVER NEAR PORT COQUITLAM",
                                                lat: 49.3, lon: -122.6, role: "up", path: [], tidal: true } });
 
@@ -342,9 +332,9 @@ describe("the donor panel", () => {
     expect(screen.queryByText(DAM)).toBeNull();
   });
 
-  const SHORT = (n: number) => "Most of this rests on a gauge with only " + n + " years of "
-    + "record. That is few enough that \"normal for this week\" is itself a rough idea, "
-    + "which is part of why the range above is wide.";
+  const SHORT = (n: number) => "Most of this comes from a gauge with only " + n + " years of "
+    + "data. With so few years, \"normal for this week\" is only a rough guess. "
+    + "This is one reason the range above is wide.";
 
   it("warns when most of the answer rests on a short record", () => {
     draw({ value: { ...answer(), rows: [
@@ -369,8 +359,7 @@ describe("the donor panel", () => {
       row("08A", { years: 6, factors: { share: 0.4, role: 1, record: 0.3 } }),
     ] } });
     openFold();
-    expect(screen.getByText("Counts this much because it is 40% as informative as a gauge "
-      + "on this very water; it has only 6 years of record, so it counts 30%.")).toBeTruthy();
+    expect(screen.getByText("It counts this much because it is about 40% as useful as a gauge right on this water; it has only 6 years of data, so it counts for 30%.")).toBeTruthy();
   });
 
   it("offers every horizon, above the number they change", () => {
@@ -408,7 +397,7 @@ describe("the donor panel", () => {
 
   it("describes each row for a screen reader, not only for the eye", () => {
     draw({ value: answer() });
-    expect(screen.getByLabelText("08MH001, upstream, 2.4× apart, 60 per cent of the answer"))
+    expect(screen.getByLabelText("08MH001, upstream, 2.4× apart, 60% of the estimate"))
       .toBeTruthy();
   });
 
@@ -416,8 +405,8 @@ describe("the donor panel", () => {
     draw({ value: answer(), selected: "08MH024" as never });
     expect(screen.queryByText("TAP A GAUGE TO SEE ITS CHART")).toBeNull();
     expect(screen.queryByRole("button", { name: /08MH0(24|01)/ })).toBeNull();
-    expect(screen.getByLabelText("08MH024, downstream, 2.4× apart, 40 per cent of the answer")).toBeTruthy();
-    expect(screen.getByLabelText("08MH001, upstream, 2.4× apart, 60 per cent of the answer")).toBeTruthy();
+    expect(screen.getByLabelText("08MH024, downstream, 2.4× apart, 40% of the estimate")).toBeTruthy();
+    expect(screen.getByLabelText("08MH001, upstream, 2.4× apart, 60% of the estimate")).toBeTruthy();
   });
 
   it("marks the fold with the set's chevron: expand closed, collapse open (no drawn borders)", () => {

@@ -42,7 +42,7 @@ export function gaugeReadingVM(c: Conditions | null, measured: Pick<Series, "at"
                                at: number = clockNow(), tidal = false): GaugeReadingVM {
   const none = (last: string): GaugeReadingVM => ({ figure: null, quantity: null, standing: null, percentile: null, ranked: false, trend: null, age: null,
                                                     noReading: GAUGE_PAGE_WORDS.noReading(last) });
-  if (!c) return none("The live feed has no report from this gauge.");
+  if (!c) return none("There is no live reading from this gauge.");
   const rq = readingQuantityOf(c);
   if (!rq || !readingCurrentNow(c.observedAt, at)) return none(donorLastReport(c.observedAt));
   const ranked = readingRanked(c);                // core decides what a reading is (T123); this file only switches over it

@@ -17,7 +17,7 @@ describe("conditionsOpening: Flow leads wherever flow is measured; Level only wh
 
   it("level only (Harrison Lake's own gauge; a panel of level-only gauges): opens on Level, with the line, offers Level", () => {
     expect(conditionsOpening([["level"]]))
-      .toEqual({ quantity: "level", note: "Level only: no flow is measured here.", offer: ["level"] });
+      .toEqual({ quantity: "level", note: "Water level only. No flow is measured here.", offer: ["level"] });
     expect(conditionsOpening([["level"], ["level"]])).toEqual({ quantity: "level", note: LEVEL_ONLY_WATER, offer: ["level"] });
   });
 
@@ -44,7 +44,7 @@ describe("ownGaugeMap: a gauged lake's own station on its route map", () => {
     expect(ownGaugeMap("08MG012", { percentile: 0.93, observedAt: seen }, { ref: REF }))
       .toEqual({ label: "Far higher than normal", key: "08MG012 · this lake's own gauge" });
     expect(ownGaugeMap("08MG012", { percentile: 0.5, observedAt: seen }, { ref: REF }).label).toBe("Normal");
-    expect(ownGaugeMap("08MG012", { percentile: null, observedAt: seen }, { ref: REF }).label).toBe("reporting, not ranked");
+    expect(ownGaugeMap("08MG012", { percentile: null, observedAt: seen }, { ref: REF }).label).toBe("reporting, no past years to compare");
     expect(ownGaugeMap("08MG012", { percentile: null, observedAt: null }, { ref: REF }).label).toBe("not reporting");
   });
 });

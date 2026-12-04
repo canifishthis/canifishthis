@@ -86,12 +86,12 @@ describe("groupGauges", () => {
         fold: { label: "2 not reporting",
                 closed: "2 gauges on this water not reporting. Show them",
                 open: "2 gauges on this water not reporting. Hide them" } },
-      { side: "donor", heading: "ESTIMATING FROM OTHER WATERS",
+      { side: "donor", heading: "ESTIMATE FROM OTHER WATERS",
         shown: ["08MF005", "08KA004", "08KB001", "08MF040", "08KA005"],
         folded: ["08ME019", "08MH024", "08MH126", "08MH044", "08MH071", "08MF035"],
-        fold: { label: "6 not reporting or not ranked",
-                closed: "6 gauges from other waters not reporting or not ranked. Show them",
-                open: "6 gauges from other waters not reporting or not ranked. Hide them" } },
+        fold: { label: "6 not reporting, or no past years to compare",
+                closed: "6 gauges from other waters not reporting, or no past years to compare. Show them",
+                open: "6 gauges from other waters not reporting, or no past years to compare. Hide them" } },
     ]);
   });
 
@@ -101,15 +101,15 @@ describe("groupGauges", () => {
                            fold: { label: "1 not reporting", closed: "1 gauge on this water not reporting. Show them",
                                    open: "1 gauge on this water not reporting. Hide them" } });
     expect(groupGauges(["08MF005"], side, state)).toEqual([
-      { side: "donor", heading: "ESTIMATING FROM OTHER WATERS", shown: ["08MF005"], folded: [], fold: null }]);
+      { side: "donor", heading: "ESTIMATE FROM OTHER WATERS", shown: ["08MF005"], folded: [], fold: null }]);
     expect(groupGauges([], side, state)).toEqual([]);
   });
 
-  it("ahead, the folded are not counted this far ahead; under Change, they have no forecast running", () => {
+  it("ahead, the folded are not used for this day; under Change, they have no forecast running", () => {
     expect(groupGauges(["08MH085"], side, () => "no-forecast", { horizon: 3 })[0]!.fold!.label)
-      .toBe("1 not counted this far ahead");
+      .toBe("1 not used for this day");
     expect(groupGauges(["08MH085"], side, () => "no-forecast", { horizon: "change" })[0]!.fold!.label)
-      .toBe("1 with no forecast running");
+      .toBe("1 with no forecast now");
   });
 });
 
@@ -119,12 +119,12 @@ describe("the count line, every shape", () => {
   it("Nicomen Slough today", () => {
     const sides = gaugeSides(STATIONS, { waters: [NICOMEN], section: SEC }, PLACES);
     expect(gaugeCountLine(ORDER.map((s) => ({ side: sides.get(s)!, state: STATE[s]! }))))
-      .toBe("No gauge on this water reporting · 5 estimating from other waters · 8 not reporting or not ranked");
+      .toBe("No gauge on this water reporting · 5 on other waters, used for the estimate · 8 not reporting, or no past years to compare");
   });
 
   it("own and donors reporting, some silent", () => {
     expect(gaugeCountLine(all([["own", "reads"], ["own", "reads"], ["donor", "reads"], ["donor", "quiet"]])))
-      .toBe("2 gauges on this water · 1 estimating from another water · 1 not reporting");
+      .toBe("2 gauges on this water · 1 on another water, used for the estimate · 1 not reporting");
   });
 
   it("a lake read at its own gauge", () => {
@@ -134,29 +134,27 @@ describe("the count line, every shape", () => {
 
   it("no gauge on this water", () => {
     expect(gaugeCountLine(all([["donor", "reads"], ["donor", "reads"]])))
-      .toBe("No gauge on this water · 2 estimating from other waters");
+      .toBe("No gauge on this water · 2 on other waters, used for the estimate");
     expect(gaugeCountLine([])).toBeNull();
   });
 
   it("an own gauge reporting unranked is not called silent", () => {
     expect(gaugeCountLine(all([["own", "unranked"], ["donor", "reads"]])))
-      .toBe("No gauge on this water ranked · 1 estimating from another water · 1 not reporting or not ranked");
+      .toBe("No gauge on this water with past years to compare · 1 on another water, used for the estimate · 1 not reporting, or no past years to compare");
   });
 
   it("ahead and under Change, in the horizon's words", () => {
     expect(gaugeCountLine(all([["own", "no-forecast"], ["donor", "reads"]]), 3))
-      .toBe("No gauge on this water counted this far ahead · 1 estimating from another water · "
-            + "1 not counted this far ahead");
+      .toBe("No gauge on this water used for this day · 1 on another water, used for the estimate · 1 not used for this day");
     expect(gaugeCountLine(all([["own", "no-forecast"], ["donor", "reads"]]), "change"))
-      .toBe("No gauge on this water with a forecast running · 1 estimating from another water · "
-            + "1 with no forecast running");
+      .toBe("No gauge on this water with a forecast now · 1 on another water, used for the estimate · 1 with no forecast now");
   });
 });
 
 describe("quietWord and stateAt", () => {
   it("say the fold's word and read the state through donorState", () => {
     expect(quietWord(["quiet", "not-realtime"])).toBe("not reporting");
-    expect(quietWord(["quiet", "unranked"])).toBe("not reporting or not ranked");
+    expect(quietWord(["quiet", "unranked"])).toBe("not reporting, or no past years to compare");
     expect(stateAt({ percentile: 0.4 })).toBe("reads");
     expect(stateAt({ percentile: null, realtime: false })).toBe("not-realtime");
     expect(stateAt({ percentile: null }, { horizon: 3 })).toBe("no-forecast");

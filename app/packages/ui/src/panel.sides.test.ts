@@ -58,13 +58,13 @@ describe("(T168) on this water first", () => {
         folded: [["STALE", 2, true, "Not reporting today.", "Last reported 2026-10-14 at 09:00 PDT."]],
         fold: { label: "1 not reporting", closed: "1 gauge on this water not reporting. Show them",
                 open: "1 gauge on this water not reporting. Hide them" } },
-      { side: "donor", heading: "ESTIMATING FROM OTHER WATERS", shown: [["SECOND", 1, false]],
-        folded: [["COAL", 3, true, "Not a real-time gauge.", "When it last reported is not known."],
-                 ["RANKLESS", 4, true, "Reporting, but its reading cannot be ranked today.",
+      { side: "donor", heading: "ESTIMATE FROM OTHER WATERS", shown: [["SECOND", 1, false]],
+        folded: [["COAL", 3, true, "This gauge does not give live readings.", "We do not know when it last reported."],
+                 ["RANKLESS", 4, true, "It reports, but we cannot compare today's reading with past years.",
                   "Last reported 2026-10-20 at 21:35 PDT."]],
-        fold: { label: "2 not reporting or not ranked",
-                closed: "2 gauges from other waters not reporting or not ranked. Show them",
-                open: "2 gauges from other waters not reporting or not ranked. Hide them" } },
+        fold: { label: "2 not reporting, or no past years to compare",
+                closed: "2 gauges from other waters not reporting, or no past years to compare. Show them",
+                open: "2 gauges from other waters not reporting, or no past years to compare. Hide them" } },
     ]);
   });
 
@@ -82,11 +82,11 @@ describe("(T168) on this water first", () => {
     if (!vm.ok || !vm.map?.keyGroups) throw new Error("expected key groups");
     expect(vm.map.keyGroups).toEqual([
       { side: "own", heading: "ON THIS WATER", shown: [{ row: 1, label: "SECOND · 46%" }], folded: [], fold: null },
-      { side: "donor", heading: "ESTIMATING FROM OTHER WATERS",
-        shown: [{ row: 0, label: "LEAD · 54%" }, { row: 4, label: "RANKLESS · reporting, not ranked" }],
+      { side: "donor", heading: "ESTIMATE FROM OTHER WATERS",
+        shown: [{ row: 0, label: "LEAD · 54%" }, { row: 4, label: "RANKLESS · reporting, no past years to compare" }],
         folded: [], fold: null },
     ]);
-    expect(vm.map.keys.map((k) => k.label)).toEqual(["SECOND · 46%", "LEAD · 54%", "RANKLESS · reporting, not ranked"]);
+    expect(vm.map.keys.map((k) => k.label)).toEqual(["SECOND · 46%", "LEAD · 54%", "RANKLESS · reporting, no past years to compare"]);
     expect(vm.map.pins.map((p) => [p.row, p.rank])).toEqual([[0, 1], [1, 0], [4, 2]]);
   });
 
@@ -97,7 +97,7 @@ describe("(T168) on this water first", () => {
                             folded: x.folded.map((c) => c.station), fold: x.fold?.label ?? null }))).toEqual([
       { side: "own", shown: [["LEAD", false, "54%"], ["STALE", true, "not reporting"]], folded: [], fold: null },
       { side: "donor", shown: [["SECOND", false, "46%"]], folded: ["COAL", "RANKLESS"],
-        fold: "2 not reporting or not ranked" },
+        fold: "2 not reporting, or no past years to compare" },
     ]);
     expect(gaugeChoiceGroups(rows, null, {}, null)).toBeNull();
   });
@@ -115,7 +115,7 @@ describe("(owner 2026-10-28) a donor on another water joins through the confluen
       ["down", ["s1", "s2"], true, false], ["up", ["s2", "s3", "s9"], false, true]]);
     expect(new Set(mine.map((r) => r.row)).size).toBe(1);
     const row = vm.groups!.flatMap((g) => [...g.shown, ...g.folded]).find((r) => r.station === "SECOND")!;
-    expect(row.relation).toMatch(/^SECOND, which joins this water below here \(the gauge is about [\d.]+ km away\); scaled by drainage/);
+    expect(row.relation).toMatch(/^SECOND. It joins this water below here \(the gauge is about [\d.]+ km away\). The number is adjusted for river size/);
     // a gauge on this water has no such line
     expect(vm.groups!.flatMap((g) => [...g.shown, ...g.folded]).find((r) => r.station === "LEAD")!.relation).toBeNull();
     // no reach lengths in this release: no confluence words on the map beyond the place
@@ -135,6 +135,6 @@ describe("(owner 2026-10-28) a donor on another water joins through the confluen
                               label: "joins at the mouth of Alouette River · about 34 km along the river" });
     const row = vm.groups!.flatMap((g) => [...g.shown, ...g.folded]).find((r) => r.station === "SECOND")!;
     expect(row.relation).toMatch(
-      /^SECOND, which joins this water at the mouth of Alouette River, about 34 km along the river; scaled by drainage/);
+      /^SECOND. It joins this water at the mouth of Alouette River, about 34 km along the river. The number is adjusted for river size/);
   });
 });

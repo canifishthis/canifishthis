@@ -46,13 +46,13 @@ const rgb = (hex: string) => {
 
 describe("(T168) the donor rows, grouped", () => {
   it("own first, the count line whole, the not-reporting folded; opening a fold shows its rows", () => {
-    const count = "No gauge on this water reporting · 2 estimating from other waters · 3 not reporting";
+    const count = "No gauge on this water reporting · 2 on o, used for the estimatether waters · 3 not reporting";
     render(<DonorPanel palette={LIGHT} value={VALUE} day={new Date(2026, 9, 23, 12)} sides={SIDES} count={count} />);
     fireEvent.click(screen.getByTestId("gauges-fold").querySelector("[role=button]")!);
     expect(screen.getByTestId("gauge-count").textContent).toBe(count);
     const own = screen.getByTestId("donor-groups-own"), donor = screen.getByTestId("donor-groups-donor");
     expect(own.textContent).toBe("ON THIS WATER2 not reporting");
-    expect(donor.textContent?.startsWith("ESTIMATING FROM OTHER WATERS08MF005")).toBe(true);
+    expect(donor.textContent?.startsWith("ESTIMATE FROM OTHER WATERS08MF005")).toBe(true);
     // own above the donors in the document
     expect(own.compareDocumentPosition(donor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // closed: the folded members are not rows, the silent line is not drawn (its members are the folds')
@@ -85,13 +85,13 @@ describe("(T168) the donor rows, grouped", () => {
 
 describe("(T920, a tester via the owner 2026-11-19: \"this can be made into a drop-down box\") the gauge legend is one fold", () => {
   it("closed by default, its words the count of gauges; opened, the count line, the groups and their rows; before the day strip and Sources and notes", () => {
-    const count = "No gauge on this water reporting · 2 estimating from other waters · 3 not reporting";
+    const count = "No gauge on this water reporting · 2 on o, used for the estimatether waters · 3 not reporting";
     render(<DonorPanel palette={LIGHT} value={VALUE} day={new Date(2026, 9, 23, 12)} sides={SIDES} count={count}
                        chart={<span data-testid="chart" />} after={<span data-testid="day-strip" />} foot={<span data-testid="credits" />} />);
     const fold = screen.getByTestId("gauges-fold");
     const head = fold.querySelector("[role=button]")!;
     expect([head.textContent, head.getAttribute("aria-label"), head.getAttribute("aria-expanded")])
-      .toEqual(["5 gauges behind this estimate", "5 gauges behind this estimate", "false"]);
+      .toEqual(["5 gauges used for this estimate", "5 gauges used for this estimate", "false"]);
     expect(screen.queryByTestId("gauge-count")).toBeNull();
     expect(screen.queryByLabelText(CONDITIONS_WORDS.donorList)).toBeNull();
     fireEvent.click(head);
