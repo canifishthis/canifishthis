@@ -60,6 +60,11 @@ def test_the_push_is_proven_only_when_it_sends_the_proven_tree(monkeypatch):
     assert BP.pushed_tree_proven([line.format("a" * 40), line.format("b" * 40)]) is None
     assert BP.pushed_tree_proven([line.format("b" * 40)]) is None
     assert BP.pushed_tree_proven([]) is None
+    # git writes the local side as typed: `git push origin HEAD`, `HEAD~1:refs/heads/a`
+    typed = "{} {} refs/heads/y " + BP.ZERO
+    assert BP.pushed_tree_proven([typed.format("HEAD", "a" * 40)]) == "T1"
+    assert BP.pushed_tree_proven([line.format("a" * 40), typed.format("HEAD~1", "b" * 40)]) is None
+    assert BP.pushed_tree_proven(["refs/tags/v1 " + "b" * 40 + " refs/tags/v1 " + BP.ZERO, line.format("a" * 40)]) == "T1"
     monkeypatch.setattr(BP.gate_proof, "clean_tree", lambda: None)
     assert BP.pushed_tree_proven([line.format("a" * 40)]) is None
 

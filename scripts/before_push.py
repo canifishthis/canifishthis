@@ -416,8 +416,9 @@ def pushed_tree_proven(lines: list[str]) -> str | None:
     tree = gate_proof.clean_tree()
     if tree is None or not gate_proof.proven(tree):
         return None
+    # as `pushed()` reads them: only a delete or a tag is left out (the local side is as typed: HEAD, HEAD~1, a sha)
     shas = [p[1] for p in (ln.split() for ln in lines) if len(p) == 4 and p[1] != ZERO
-            and p[0].startswith("refs/") and not p[0].startswith("refs/tags/")]
+            and not p[0].startswith("refs/tags/") and not p[2].startswith("refs/tags/")]
     if not shas or any(_git("rev-parse", f"{sha}^{{tree}}").strip() != tree for sha in shas):
         return None
     return tree

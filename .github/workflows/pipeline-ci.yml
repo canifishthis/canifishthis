@@ -77,16 +77,6 @@ jobs:
       # (T416/T543) the pinned versions the release was built with; the freeze is printed so a drift shows in the run
       - run: pip install -r requirements.txt -c constraints.txt && pip freeze
 
-      # The basemap zoom-cap audit's tests (test_basemap_zoom_audit.py) build a tiny fixture archive and run the
-      # build's own path over it: tippecanoe, tile-join and tippecanoe-decode (Ubuntu's tippecanoe package) and the
-      # go-pmtiles CLI (`pmtiles extract`), pinned. Seconds and a few MB — the tools, never the 4 GB source.
-      - name: Tile tools (tippecanoe, pmtiles)
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq tippecanoe
-          curl -fsSL https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/go-pmtiles_1.31.2_Linux_x86_64.tar.gz \
-            | sudo tar xz -C /usr/local/bin pmtiles
-          tippecanoe --version; pmtiles version
-
       # FIRST, because it is the cheapest and its failure means the tree cannot be trusted
       # rather than that a test broke: every `FilePath` the schema declares resolves to a file
       # that exists. pydantic refuses to construct otherwise, naming the key.

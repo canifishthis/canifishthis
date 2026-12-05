@@ -46,7 +46,7 @@ def test_the_interpreter_is_named_one_way_and_a_missing_one_stops(tmp_path):
 def test_ci_names_its_interpreter():
     import yaml
     jobs = yaml.safe_load((ROOT / ".github/workflows/pipeline-ci.yml").read_text(encoding="utf-8"))["jobs"]
-    assert jobs["check"]["env"]["PIPELINE_PY"] == "python"
+    assert [jobs[j]["env"]["PIPELINE_PY"] for j in ("check", "tests")] == ["python", "python"]
 
 
 def test_the_data_markers_are_slow_and_every_needs_kind():
