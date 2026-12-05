@@ -21,6 +21,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import engines from "../apps/mobile/map-engine.js";
 // @ts-expect-error -- plain CommonJS config plugin (no types)
 import trial from "../apps/mobile/plugins/with-mapbox-trial.js";
+import mapApps from "../packages/core/src/mapApps.json";
 
 const APP = resolve(__dirname, "..");
 const MOBILE = resolve(APP, "apps/mobile");
@@ -68,6 +69,7 @@ const listed = (name: string) => appJson.plugins.find((p: unknown) => (Array.isA
 function today({ production, local }: { production: boolean; local: string | null }) {
   return {
     ...appJson,
+    ios: { ...appJson.ios, infoPlist: { LSApplicationQueriesSchemes: mapApps.ios.map((a: { scheme: string }) => a.scheme) } },
     android: { ...appJson.android, adaptiveIcon: { ...appJson.android.adaptiveIcon, backgroundColor: iconGround } },
     plugins: [
       listed("expo-image-picker"),
@@ -82,6 +84,7 @@ function today({ production, local }: { production: boolean; local: string | nul
       "./plugins/with-gradle-memory",
       "./plugins/with-backup-rules",
       "./plugins/with-optional-portrait",
+      "./plugins/with-map-queries",
       ["expo-splash-screen", {
         backgroundColor: ground("light"), image: "./assets/splash/splash-light.png", imageWidth: 192, resizeMode: "contain",
         dark: { backgroundColor: ground("dark"), image: "./assets/splash/splash-dark.png" },

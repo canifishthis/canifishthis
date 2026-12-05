@@ -1,10 +1,10 @@
 # T1423 — Tapping Parking asks which map app to open, and can remember a default
 
-Status: OPEN — filed 2026-12-05; for 0.12.0 (T1411); not started
+Status: IN PROGRESS — option C built (branch feat/T1423-parking-phone-menu); phone proof pending
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1423 | Tapping Parking asks which map app to open, and can remember a default | OPEN | — | the owner's pick of the proposal (his step), then build, phone proof |
+| T1423 | Tapping Parking asks which map app to open, and can remember a default | IN PROGRESS | — | phone proof (MapLibre Android, iPhone, then Mapbox) |
 
 Source: owner 2026-12-05: "add ticket to have a menu come up when clicking on parking that lets users choose which map
 app they want to open or set default."
@@ -53,3 +53,35 @@ app they want to open or set default."
   own "Always" that our Settings cannot show or clear; the iPhone menu has no "Always"; C is cheaper, S-M, and lists
   every map app): keep A or switch to C → "Switch to C". The pick is C, the phone's own menu; still no Parking menu
   on the web app.
+- [x] 2026-12-05 — "Make sure web only gets the features it is supposed to get too. Like remove corridors from web and
+  spot stuff etc. but testing in maplibre for those first is good before using mapbox engine." Spots are phone-only:
+  the web gets no Parking menu and nothing new (`directions.web.ts` is today's link, tested unchanged); no web
+  pictures. Phone proof order: MapLibre Android, MapLibre iPhone, then Mapbox.
+
+## Built (C, 2026-12-05)
+- Native `directions.native.ts` (+ `.web.ts`, `.d.ts`): iPhone `ActionSheetIOS` with only the apps `canOpenURL` says can
+  open (one app opens at once; none opens Apple Maps' web link); Android a `geo:` link (system "Open with").
+  Core `spotWords.ts`: `DIRECTIONS_WORDS`, `IOS_MAP_APPS`, `iosDirectionsUrl`, `androidGeoUrl`, `iosMenu`.
+- ONE table, `packages/core/src/mapApps.json` (name, scheme, link template per app; the Android `geo` link): read by core
+  (menu and links), `app.config.js` (iPhone `LSApplicationQueriesSchemes`: maps because Apple Maps may be deleted,
+  comgooglemaps, waze, to list them in the sheet), `plugins/with-map-queries.js` (Android `<queries>`) and the tests.
+- Package: none. `ActionSheetIOS` is built into React Native; the one map-link library draws its own sheet on Android,
+  so it does not give the system menu C asks for. No `app/deps.md` line.
+- Owner 12-05 on this PR: Parking and the whole spot screen leave the web; the web keeps the "Get the app" notice.
+  `directions.web.ts` and core `directionsUrl` are deleted. ONE switch by file: `spotParts.native.ts` (the real
+  SpotsScreen, AddSpot, SpotHost) / `spotParts.web.tsx` (the notice in all three places) / `.d.ts`; `later.ts` and
+  Shell read only that module; the `webSpotsNotice()` flag and its check-platform allowance are gone. Store shots: the
+  store-shots web build (EXPO_PUBLIC_STORE_SHOTS=1) resolves `spotParts.native.ts` in `apps/mobile/metro.config.js`
+  (bundle time, no flag); vitest aliases `spotParts` to the native file. `tools/spots-off-web.test.ts` walks the web
+  import graph and fails if SpotHost, SpotsScreen, AddSpot, SpotPage or `directions` reach it. Picture:
+  `T1423-files/web-spots-tab.png` (Spots tab, store notice kept). The privacy page's Directions sentence now says
+  the phone shows its own list (a changed public sentence: for the owner's eye).
+- Review fixes (PR #632): the store-shots resolver is `apps/mobile/spot-parts.js` with `tools/spot-parts.test.ts`; the web
+  graph test now forbids every file under `spot/` and `add/` (the `@app/*` data layer Shell imports on the web is data,
+  not screens); no map app on an iPhone is reported (W46) before Apple Maps' web link is tried; a `geo:` link no Android
+  app answers is reported and shown by `openLink` as "Could not open directions in a maps app." (`linkFailedLine`);
+  the Play listing line is plain; web and native bundles built with the JSON import (heavy.sh): both parse it.
+- Mapbox phone proof (scenario `parking-menu`, Android `n1_pixel_mapbox`, iPhone `n1_iphone_mapbox`, reinstall only):
+  pictures `T1423-files/parking-android-mapbox-*.png` and `parking-ios-mapbox-*.png`. Each device holds ONE map app that
+  answers (Android: Google Maps for `geo:`; the simulator: Apple Maps), so each opened it at once and NO list was drawn.
+  The iPhone action sheet and Android's "Open with" list with two or more apps are not seen on a device.

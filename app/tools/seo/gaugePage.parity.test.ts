@@ -29,7 +29,7 @@ import { THEMES } from "../../packages/ui-native/src/theme";
 import { CHART_FAILED, GaugeChart, GaugeChartRoot, GaugePageGetApp, mountGaugeChart, type PageSource } from "./gaugeChart";
 import { ConditionsPanel } from "../../packages/ui-native/src/ConditionsPanel";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { showWebSpotsNotice, WebSpotsNotice } from "../../packages/ui-native/src/WebSpotsNotice";
+import { WebSpotsNotice } from "../../packages/ui-native/src/WebSpotsNotice";
 
 const NOW = Date.parse("2026-11-08T12:00:00Z");
 const H = 3600_000, D = 24 * H;
@@ -270,9 +270,7 @@ describe("the gauge page shows what the app shows for one station", () => {
     const page = render(h(GaugePageGetApp, { contact: STORE_CONTACT }));
     const pageHtml = page.container.querySelector('[data-testid="get-app"]')!.outerHTML;
     cleanup();
-    showWebSpotsNotice(true);
     const spots = render(h(WebSpotsNotice, { palette: THEMES.light, contact: STORE_CONTACT }));
-    showWebSpotsNotice(null);
     // (T1194) one component, two callers: the page gives the buttons more room (`gap`) inside its foot card, so the markup differs, the words and buttons do not
     const text = (html: string) => html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
     expect(text(pageHtml)).toBe(text(spots.container.querySelector('[data-testid="get-app"]')!.outerHTML));
