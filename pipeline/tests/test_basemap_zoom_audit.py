@@ -102,6 +102,9 @@ def test_the_build_caps_at_z13_and_refuses_a_lossy_cap(tmp_path, monkeypatch):
     monkeypatch.setattr(B, "build", lambda *a, **k: built.append(a))
     from pipeline.deliver.tiles import basemap_source
     monkeypatch.setattr(basemap_source, "check", lambda archive: {"sha256": "ab" * 32})
+    # the outline is built from the units layer, which a no-data run does not have: stub the drawing copy (T1382)
+    from pipeline.atlas.splits import bc_boundary
+    monkeypatch.setattr(bc_boundary, "drawing_copy", lambda source: tmp_path / "bc_boundary.geojson")
     lossy = {"x": {"kinds": {("landuse", "school", None): 1}, "names": [], "short": {}, "fragments": {}}}
     monkeypatch.setattr(B, "audit_zoom_cap", lambda src, cap, **k: lossy)
     # ... and the audit runs before every capped build: a loss refuses it before anything is built
