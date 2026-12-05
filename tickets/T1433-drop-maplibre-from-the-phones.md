@@ -31,6 +31,21 @@ value.
 - Test devices: Mapbox monthly users are no longer a limit ("spending users is okay"); the device rules in the restart
   page and memory are relaxed to match, with T1386's usage warnings as the guard.
 
+## The clean-up that goes with it (owner 2026-12-05)
+"take this lane as a moment to clean up stuff and make the flow better aybe we better splitting of the components etc so
+that maps are mostly seperate and the web vs mobile switches are flawless etc." With the removal, the map code is laid
+out again:
+- Two maps, mostly separate: the web map (MapLibre GL JS) and the phone map (Mapbox), each in its own folder with its
+  own entry. They share only what is truly the same: the style (`layers.source.json`), core rules (status, spots,
+  colours, words), shared hooks. No adapter layer that exists only because there were two phone engines.
+- The web / phone switch is by file everywhere (AGENTS 34a), with nothing left in shared code that asks which platform
+  or engine it is on; `pnpm platform` and the boundary check stay green with no new allowances. A test or guard that
+  a phone-only feature (corridors, spots, Parking menu) cannot reach the web bundle.
+- Data flows one way: core decides, hooks read, components draw (rules 23-25). Duplicates found on the way are merged,
+  each named in the PR. No behaviour change: the same answers and the same look on web and phone, proved by the suites
+  and same-place pictures before and after.
+- Done in steps a reviewer can follow (the removal first, then the re-layout), one review round.
+
 ## How to do it
 - One lane, after the four pick lanes merge. Find every reader with `git grep -i maplibre`: a mention for the WEB
   stays, a phone-native one goes. Each removal named in the PR.
@@ -43,4 +58,4 @@ value.
 - The web stays MapLibre (owner: "for mobile not web").
 - Any change to how the map looks.
 
-Size: L.
+Size: L (the removal) plus the re-layout; it may be two PRs.
