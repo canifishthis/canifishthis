@@ -128,3 +128,20 @@ describe("session.sh keeps one Mapbox install", () => {
     expect(sh.indexOf("SNAP=(-no-snapshot)")).toBeLessThan(up);   // the Mapbox AVD is chosen before the check
   });
 });
+
+describe("the iOS Mapbox simulator (T1417, owner 2026-12-05: one, n1_iphone_mapbox, never erased)", () => {
+  const sh = readFileSync(resolve(__dirname, "testbed/session-ios.sh"), "utf8");
+  it("--fresh is refused for --engine mapbox before anything runs", () => {
+    const r = spawnSync("bash", [resolve(__dirname, "testbed/session-ios.sh"), "--engine", "mapbox", "--fresh"], { encoding: "utf8" });
+    expect(r.status).toBe(2);
+    expect(r.stderr).toMatch(/NEW monthly user; refused/);
+  });
+  it("it names the one simulator, never uninstalls or erases there, and logs a first install through mapbox-users", () => {
+    expect(sh).toMatch(/NAME=\$\{TESTBED_SIM:-n1_iphone_mapbox\}/);
+    expect(sh).not.toMatch(/simctl (erase|delete)|\$SIMCTL (erase|delete)/);
+    expect(sh).toMatch(/mapbox-users\.mjs" new "first install/);
+    const lines = sh.split("\n").filter((l) => /SIMCTL uninstall/.test(l));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/^\(\( FRESH \)\)/);                 // only behind --fresh, which the Mapbox engine refuses
+  });
+});

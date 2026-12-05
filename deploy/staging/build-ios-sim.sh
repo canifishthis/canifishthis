@@ -19,6 +19,12 @@ if [[ -z ${BUILD_IOS_INNER:-} && -z $DRY ]]; then
   export BUILD_IOS_INNER=1
   exec scripts/heavy.sh build-ios-sim 20 -- "$0" "$@"
 fi
+# (T1417, owner 2026-12-05) --engine mapbox: the Mapbox trial build, as canifishthis-mapbox.app (token checked, never printed)
+TAG=
+if [[ " $* " == *" --engine mapbox "* ]]; then
+  export EXPO_PUBLIC_MAP_ENGINE=mapbox TESTBED_ENGINE=mapbox; TAG=-mapbox
+  node -e 'require(process.argv[1]).mapboxToken()' "$REPO/app/apps/mobile/map-engine.js" || { echo "--engine mapbox: no usable trial token" >&2; exit 1; }
+else unset EXPO_PUBLIC_MAP_ENGINE; fi
 export EXPO_PUBLIC_MAP_LAB=1   # (T420) the map lab (staging only)
 export EXPO_PUBLIC_APP_ENV=staging EXPO_PUBLIC_ENV_SWITCH=1 EXPO_PUBLIC_CONTACT=${EXPO_PUBLIC_CONTACT:-support@canifishthis.ca}
 # (T313) --probes: the test bed's measuring switches only ([pan] [open] [stall] [target] [heap] in the log), on the live
@@ -75,8 +81,8 @@ BIN="$APP/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.pl
 # the rest, and pipefail called a binary that has the section "no section" (a 4-minute build thrown away)
 otool -l "$BIN" | grep -E "sectname __entitlements|sectname __ents_der" >/dev/null \
   || { echo "no simulated entitlements section in $BIN: background URLSessions would be refused" >&2; exit 1; }
-rm -rf "$OUT/canifishthis.app"; cp -R "$APP" "$OUT/canifishthis.app"
-NAME="canifishthis-staging-$VER-$SHA.app.zip"
-(cd "$OUT" && rm -f canifishthis-staging-*.app.zip && ditto -c -k --keepParent canifishthis.app "$NAME")
-echo "$SHA_FULL" > "$OUT/sha"
-echo "built $OUT/canifishthis.app ($NAME) in $(( $(date +%s) - t0 )) s"
+rm -rf "$OUT/canifishthis$TAG.app"; cp -R "$APP" "$OUT/canifishthis$TAG.app"
+NAME="canifishthis$TAG-staging-$VER-$SHA.app.zip"
+(cd "$OUT" && rm -f "canifishthis$TAG-staging-"*.app.zip && ditto -c -k --keepParent "canifishthis$TAG.app" "$NAME")
+echo "$SHA_FULL" > "$OUT/sha$TAG"
+echo "built $OUT/canifishthis$TAG.app ($NAME) in $(( $(date +%s) - t0 )) s"
