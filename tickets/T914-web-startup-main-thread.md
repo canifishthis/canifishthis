@@ -2,7 +2,7 @@
 
 Status: OPEN (after 0.8.3; owner 2026-11-19 ~12:00 "yes ticket it"; raised again 2026-11-24 with a production Lighthouse run: 0.9.2).
 
-Holds the web speed family since 2026-12-04 (T1409).
+Holds the web speed family since 2026-12-04 (T1412).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -57,7 +57,7 @@ read them from the link while it lasts.
 Web and native split by file (AGENTS 34a). Phones must not change: `pnpm platform`, plus the Android testbed
 mode-switch and zoom-pinch benches if any shared start code moves.
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
 ### T409 — Water pages: the next Lighthouse wins (later) (from T409-lighthouse-easy-wins.md)
 Status was PARTIAL. Commits: e843253e7, 011c8a8b8, 4771bb914, eb118fd15, 17791608a, e92983641 (staging 0457d354). Links:

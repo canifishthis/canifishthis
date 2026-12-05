@@ -59,7 +59,7 @@ the closed test running and the log current; apply on 2026-12-07 if ≥12 stayed
 - [ ] 2026-11-24 — After production access is granted: Play Production staged rollout of the newest Closed build (Test and release > Production > Create new release > Add from library; start at 20%, raise it from the same page once the crash numbers look clean). The App Store half is T1071.
 - [x] 2026-11-24 — Play Closed testing feedback? → "no play closed testing feedback all was through the app pathway. users dont know how to use play one and I dont either." (2026-11-24).
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
 ### T371 — 0.5.0 to Play CLOSED testing (start the clock for a production release) (from T371-play-closed-testing.md)
 Source: owner 2026-11-03: "release 0.5.0 to closed testing from internal testing so we can start getting requirements

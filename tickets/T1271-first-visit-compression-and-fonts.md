@@ -42,9 +42,9 @@ d) no "no stored brotli" / "could not be read" lines in `wrangler tail`; e) late
 f) the Workers plan and the daily headroom (Owner line above); g) the water pages' encoding now follows the client's own Accept-Encoding too
 (cf.clientAcceptEncoding), a change from T279 (a gzip-only client used to get br); h) this branch must be on GitHub before any staging upload.
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
-Owner 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+Owner 2026-12-04 (T1412): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
 
 ### T1335 — Brotli or zstd for the release files: measure what a second decoder would save across the app (from T1335-brotli-or-zstd-for-the-release-files.md)
 - Status when merged: OPEN, nothing built. Source: owner 2026-11-30, on the T1332 size study (water facts: brotli -11 %, zstd -6 % over gzip -9; a brotli decoder carries a ~120 K dictionary): "maybe brotli and zstd will help with other parts of the app though so this could be a future ticket to look at."

@@ -1,10 +1,10 @@
 # T827 — A fresh agent tries to break every salmon rule against DFO's own pages
 
-Status: OPEN — back in the catalogue (owner 2026-12-04, T1409: "T827 salmon break-it audit" (its trigger, the salmon landing, happened)); was: OPEN (future; owner 2026-11-16; after the salmon landing).
+Status: OPEN — back in the catalogue (owner 2026-12-04, T1412: "T827 salmon break-it audit" (its trigger, the salmon landing, happened)); was: OPEN (future; owner 2026-11-16; after the salmon landing).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T827 | A fresh agent tries to break every salmon rule against DFO's own pages | OPEN | — | all (Claude); see the catalogue (T1409) |
+| T827 | A fresh agent tries to break every salmon rule against DFO's own pages | OPEN | — | all (Claude); see the catalogue (T1412) |
 
 Source: owner 2026-11-16 (verbatim): "We want to create a future ticket to do a similar check of all salmon regulations
 to the webpages with a fresh agent that tries to break it and look for issues in the regulations".

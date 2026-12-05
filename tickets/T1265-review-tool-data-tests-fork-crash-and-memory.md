@@ -2,7 +2,7 @@
 
 Status: OPEN.
 
-Holds the test flakes family since 2026-12-04 (T1409).
+Holds the test flakes family since 2026-12-04 (T1412).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -31,8 +31,8 @@ per-test reading); the review tests pass on a fresh shallow CI clone.
 
 Depends: none. Size: M. Model: Opus (1, 2), Sonnet (3). Owner: no.
 
-## Merged in 2026-12-04 (T1409)
-The owner approved these merges on 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+## Merged in 2026-12-04 (T1412)
+The owner approved these merges on 2026-12-04 (T1412): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
 
 ### T1272 — The name-sources tests leak state into the registry tests
 (from T1272-pytest-state-leak.md; OPEN, no commits; a reviewer, 2026-11-28, reproduced on origin/main a18c6168b: 27 failed, 16 passed; Size S.)

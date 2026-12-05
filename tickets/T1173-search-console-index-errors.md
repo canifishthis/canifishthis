@@ -2,7 +2,7 @@
 
 Status: OPEN — future (owner 2026-11-26: "add as a ticket for future"); the first step is the owner's export
 
-Holds the Search Console family since 2026-12-04 (T1409).
+Holds the Search Console family since 2026-12-04 (T1412).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -31,9 +31,9 @@ reach). Model: Sonnet. Size: S–M.
 - [ ] 2026-11-26 — When this starts: export the three URL lists from Search Console and send them. Default: the ticket waits for them.
 - [ ] 2026-11-22 — In Search Console (URL inspection) check what Google renders on `/water/` pages. (from T1015)
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
-Owner 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+Owner 2026-12-04 (T1412): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
 
 ### T1015 — Google's renderer runs the web app on cached old releases: what does the indexed page show? (from T1015-crawler-renders-app-on-stale-release.md)
 - Status when merged: OPEN, next release batch, nothing built. Source: T1005 triage: one install (`a916f6f81cd61f75`, a search engine's page renderer) sent ~450 production crash reports from `/water/` pages 2026-11-19 → 11-23: 0.8.5's bundle booting manifests of r-fc137c4040fa / r-6258ffded676 / r-fec3fab4c5aa ("release … is not one this app reads": the boot stops on its error screen), 404s on pruned release files, "Wrong magic number for PMTiles archive". The static HTML of a water page carries the regulations; what Google RENDERS over it may be the app's error screen. Depends T1005 (crawler named from 127296a64).

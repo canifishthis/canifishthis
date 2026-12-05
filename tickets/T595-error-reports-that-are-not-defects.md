@@ -2,7 +2,7 @@
 
 Status: IN REVIEW — b1f252e7c, 5af74464c, 40d8abb75 (no Play service is a known state; test-bed builds tagged; the worker classes each crash kind). The worker change is deployed (staging 2026-11-12, production 2026-11-18); the emulator-install leftovers were done in T603 items 5-6 (46afd5ad1). The acceptance read is `GET /crashes`, which answers 403 without the RUN_TOKEN (checked 2026-11-20 on staging and production; the lane may not read the token). owner: see ## Owner: he (or a session he gives the token) runs the two curls and records that a fresh emulator install files no error kind and the unflagged list shows only defects.
 
-Holds the crash-kinds-awaiting-a-verdict family since 2026-12-04 (T1409).
+Holds the crash-kinds-awaiting-a-verdict family since 2026-12-04 (T1412).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -34,9 +34,9 @@ Depends: —. Size: S–M. Owner: no.
 - [ ] 2026-11-19 — Run the feeds worker's `GET /crashes` on staging (`https://bc-fishing-feeds-staging.horvath-dawson.workers.dev`) and production (`https://feeds.canifishthis.ca`) with your RUN_TOKEN (Claude may not read it): `curl -H "Authorization: Bearer $RUN_TOKEN" "<worker>/crashes?since=2026-11-09"`. Look for only `defect` kinds and none from the 11-19/20 emulator installs; tell Claude (or give a session the token).
 - [ ] 2026-11-19 — In the same `/crashes` read as T595, check that kind 4219b587 (`.sqlite.part`) has not come back on builds from 0.7.3; tell Claude. (from T596)
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
-Owner 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+Owner 2026-12-04 (T1412): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
 
 ### T596 — A release download fails with "NoSuchFileException … .sqlite.part" (from T596-download-part-file-missing.md)
 - Status when merged: IN REVIEW. Built 845734782, ae308c372 (release install and prune run one at a time; the queue has no swallowing catch). Not reproduced.

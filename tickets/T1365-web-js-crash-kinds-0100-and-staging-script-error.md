@@ -30,7 +30,7 @@ Staging, 0.11.0 build 46, release r-cb33c6f1a341:
 ## Acceptance
 Each of the four has a class and a line in this ticket; none of the "ours" kinds comes back in the next 7 days of reports.
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
 ### T1017 — Two one-report defects to locate: `expression.evaluate is not a function` (web) and iOS "Unable to open URL" on Runs (from T1017-two-single-report-defects-to-locate.md)
 Status was OPEN, next release batch; no commits. Source: T1005 triage (production `GET /crashes`, 2026-11-22). Depends:

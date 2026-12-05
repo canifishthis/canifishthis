@@ -109,7 +109,7 @@ real phones, keep MapLibre one setting away until the build ticket ships.
   in released apps cannot be deleted without blanking their maps; usage stays apart). He chose one: "i made a token
   called canifishthis and ran command to add it. it will be the single token" -> `canifishthis` is the trial's and,
   on a go, the release's token (token plan above); file and secret checked in place the same turn.
-- [x] 2026-11-25 — After the trial: go / no-go on the Mapbox engine for the phone apps, from the numbers and pictures. → "the go nogo was decided we are doing mapbox on app" (2026-12-04): GO; 0.12.0 ships Mapbox on the phone apps with the offline satellite corridors (T1409).
+- [x] 2026-11-25 — After the trial: go / no-go on the Mapbox engine for the phone apps, from the numbers and pictures. → "the go nogo was decided we are doing mapbox on app" (2026-12-04): GO; 0.12.0 ships Mapbox on the phone apps with the offline satellite corridors (T1412).
 - [x] 2026-12-03 — 0.12.0 and Mapbox: switch engines in 0.12.0, or a trial only? → "Test-build trial only (Recommended)"
   (2026-12-03): 0.12.0's UI fixes ship on MapLibre; this trial runs on a test build, then he decides. 0.12.0 scope = all
   the small UI improvements plus this trial (T1373).
@@ -140,6 +140,6 @@ real phones, keep MapLibre one setting away until the build ticket ships.
   internal test build with mapbox is very fast and feels faster then maplibre". "doesnt need second agent review".
 - [ ] 2026-11-25 — From the handoff, not ticketed yet, say when you want each: (a) our own corridor imagery (Sentinel-2 + LidarBC hillshade, offline, any engine); (b) a letter to GeoBC asking for orthophoto redistribution on river corridors (I draft, you send); (c) an application to Mapbox's nonprofit program. Default: none until the T1155 trial reports. (from T1108)
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
 - T1108 — Idea: the Mapbox mobile SDK for free offline corridor maps (research record, owner words, Mapbox / Esri terms): left is only what this trial's Work covers, plus corridor imagery from open sources, the GeoBC letter and the keyless Esri question (each a ticket when he asks). Full text in `T1155-files/merged.md`.

@@ -1,6 +1,6 @@
 # T1073 — The "app update" notice shows only when this phone can actually install the update
 
-Status: PARTIAL — built, store-gated notice (the device check accepted as shipped, owner 2026-12-04, T1409); left (Claude): run-time TestFlight detection (follow-up from the planning chat).
+Status: PARTIAL — built, store-gated notice (the device check accepted as shipped, owner 2026-12-04, T1412); left (Claude): run-time TestFlight detection (follow-up from the planning chat).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -62,9 +62,9 @@ check above is not numbered yet.
 
 ## Owner
 - [x] 2026-11-26 — Device check on Play Internal one build behind (T390's test bed): a build on a track the phone cannot
-  install from raises nothing; when Play offers it, the notice appears and Update installs. Not run: it needs a phone build. → "Accept all 9 (Recommended)" (2026-12-04): accepted as shipped (T1409)
+  install from raises nothing; when Play offers it, the notice appears and Update installs. Not run: it needs a phone build. → "Accept all 9 (Recommended)" (2026-12-04): accepted as shipped (T1412)
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
 ### T1175 — The strong update prompt offers Update only when the store's build can read the data (from T1175-update-prompt-checks-the-version-the-data-needs.md)
 Source: the planning chat's notes `review-of-the-nights-merges`, LOW-2 and LOW-3, on PR #285 (T1073). Status was OPEN,

@@ -2,7 +2,7 @@
 
 Status: OPEN — the owner's main priority (2026-11-25); the first patch after 0.10.0 is the "speed release" and its trial
 
-Holds the release tooling leftovers family since 2026-12-04 (T1409).
+Holds the release tooling leftovers family since 2026-12-04 (T1412).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -72,8 +72,8 @@ with: the PR title check, keep-awake (T1161), parallel pipeline tests and no thi
 The three deep looks he asked for are folded into T1171 (data build), T1135 (the checks after a build) and T1063
 (phone builds), with T1170 (the MapLibre library as a stored build).
 
-## Merged in 2026-12-04 (T1409)
-The owner approved these merges on 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+## Merged in 2026-12-04 (T1412)
+The owner approved these merges on 2026-12-04 (T1412): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
 
 ### T993 — Document and clean up every release / CI / CD process, so a HUMAN can release by following it
 (from T993-smoother-release-run.md; IN PROGRESS; commit T992; plan item 11, the one human runbook `docs/runbooks/release-by-hand.md`, IN REVIEW, reviewed 2026-11-22 by a second agent; Size L.)

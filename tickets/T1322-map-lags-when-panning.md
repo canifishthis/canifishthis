@@ -14,7 +14,7 @@ Depends: the map engine decision (T1154 line). Size: M. Owner: sets the target. 
 
 - [ ] 2026-11-08 — Phone A/B of the pan-edge pop-in, option 3 (the run-to-run noise showed no win, so the default is kept; see Work): say if you want option 3 on your phone. (from T401)
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
 ### T401 — Streams pop in at the screen edges while panning (phone) (from T401-pan-edge-pop-in.md)
 Status was PARTIAL (owner 2026-11-09 on build 24: creeks still pop during the glide, "minor and not too bad but noticeable. not urgent but we could improve"). Commits: c1c838f58 deb635819 29b1e561b.

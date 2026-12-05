@@ -66,8 +66,8 @@ Pictures and the owner's picks recorded; a bindings diff with no unasked answer 
 Related: T1242 (parent), T1247, T1241, T1240. Target: after 0.10.0. Depends: T1242. Size: L. Owner: yes (picks above).
 Default: leave loops with a creek as 0.10.0 leaves them.
 
-## Merged in 2026-12-04 (T1409)
-The owner approved these merges on 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+## Merged in 2026-12-04 (T1412)
+The owner approved these merges on 2026-12-04 (T1412): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
 
 ### T1247 — A braid loop that leaves and rejoins the same graph piece can never be pruned
 (from T1247-loop-on-one-graph-piece-never-pruned.md; OPEN, no commits; found by T1242 part A, lane G, 2026-11-27; Opus, S plus an atlas cycle, severity low.)

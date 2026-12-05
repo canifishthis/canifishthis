@@ -1,4 +1,4 @@
-# T1409 — Open tickets catalogue (2026-12-04), page 3 of 3
+# T1412 — Open tickets catalogue (2026-12-04), page 3 of 3
 
 ## Build, CI, tests, tooling (39) — continued
 
@@ -18,8 +18,8 @@
 - T1300 · M · Claude · Fix the flaky tests seen at the 0.10.0 cut
 - T1327 · M · owner · Run the next release on fewer credits — waits on owner picks A-F
 - T1387 · M · both · All app secrets in one cloud store — waits on after Mapbox trial; owner
-- T1409 · M · Claude · Ticket tidy 2026-12-04
-- T1410 · M · both · Small leftovers of closed tickets — waits on owner answers on the leftovers · owner ask
+- T1412 · M · Claude · Ticket tidy 2026-12-04
+- T1413 · M · both · Small leftovers of closed tickets — waits on owner answers on the leftovers · owner ask
 - T1171 · L · Claude · Data build cache: close four stale-result holes — unblocks faster side builds; waits on owner
   pick for store design
 

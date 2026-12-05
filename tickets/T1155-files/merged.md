@@ -1,6 +1,6 @@
-# T1155 — merged tickets (2026-12-04, T1409)
+# T1155 — merged tickets (2026-12-04, T1412)
 
-Owner's words (2026-12-04): List 1 "Apply all 47 (Recommended)", under T1409.
+Owner's words (2026-12-04): List 1 "Apply all 47 (Recommended)", under T1412.
 
 ## T1108 — Idea: the Mapbox mobile SDK (no navigation) for free offline corridor maps (from T1108-mapbox-sdk-for-offline-corridor-maps.md)
 Status was OPEN, reopened by the owner 2026-11-25 evening: first the engine seam (T1154), then the trial (T1155, this
@@ -99,7 +99,7 @@ The open line (a)-(c) moved to T1155's `## Owner` block (from T1108).
 >    next review?
 > Thank you.
 
-## T79's imagery corridor half (2026-12-04, T1409)
+## T79's imagery corridor half (2026-12-04, T1412)
 
 T79 ("Coming-soon layers: imagery corridor P0 and pools validation", parked by the owner 2026-10-28) was re-checked on
 2026-12-04: its imagery-corridor half is what this trial tests (owner 2026-12-04: "Split: due piece in (Recommended)").

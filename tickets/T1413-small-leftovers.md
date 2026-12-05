@@ -1,12 +1,12 @@
-# T1410 — Small leftovers of closed tickets: one line each, picked up when a lane passes by
+# T1413 — Small leftovers of closed tickets: one line each, picked up when a lane passes by
 
 Status: OPEN — a holding list; each line is small and names the closed ticket it came from
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1410 | Small leftovers of closed tickets: one line each, picked up when a lane passes by | OPEN | — | the lines below (Claude; the looks go to the owner) |
+| T1413 | Small leftovers of closed tickets: one line each, picked up when a lane passes by | OPEN | — | the lines below (Claude; the looks go to the owner) |
 
-Source: T1409, owner 2026-12-04, list 4 → "Close, carry leftovers (Recommended)": tickets shipped in 0.9.0 / 0.10.0
+Source: T1412, owner 2026-12-04, list 4 → "Close, carry leftovers (Recommended)": tickets shipped in 0.9.0 / 0.10.0
 that stayed open for one look line or one small leftover were closed, each leftover moved here so nothing is lost.
 A closed ticket's full text: `tar -xzOf tickets/archive/closed-2026.tar.gz T790-*.md` (its own file name).
 

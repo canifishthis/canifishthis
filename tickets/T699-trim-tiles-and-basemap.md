@@ -1,6 +1,6 @@
 # T699 — Trim the map tiles and basemap
 
-Status: OPEN — due now: measure the tile and basemap sizes now that depth draws from z8 (S); any trim or rebuild waits for stocked lakes (T200) and the engine pick (T1155) (owner 2026-12-04: "Split: due piece in (Recommended)", T1409); was: POSTPONED (deferred, owner 2026-11-13, verbatim: "Then the last 2 items for after closed t
+Status: OPEN — due now: measure the tile and basemap sizes now that depth draws from z8 (S); any trim or rebuild waits for stocked lakes (T200) and the engine pick (T1155) (owner 2026-12-04: "Split: due piece in (Recommended)", T1412); was: POSTPONED (deferred, owner 2026-11-13, verbatim: "Then the last 2 items for after closed t
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -22,9 +22,9 @@ Depends: T686 (survey), closed testing started. Size: M. Owner: yes (the pick). 
 
 T891 part two folds in here: braids simplified harder at low and middle zoom in the tile build, keeping rule-bearing pieces tappable at high zoom; pictures first (Lillooet at Tipella, lower Fraser, Squamish, Skeena). Owner picked "Fold into T699 later".
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
-Owner 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+Owner 2026-12-04 (T1412): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
 
 ### T461 — The tidal-water polygon: simpler, quieter (from T461-tidal-polygon-simpler.md)
 - Status when merged: PARTIAL 2026-11-06. Built f3038a255 (the quieter look, owner approved: no edge below z12, outline ramp `[[11, 0], [12, 1.0]]`; lighter wash `opacity.tidal` light 0.4 -> 0.32, dark 0.45 -> 0.38; shots of the Fraser estuary and Howe Sound at z9 / z11 / z13 approved; in dark mode at z9 islands are a little fainter; the repeated "Tidal water" labels, one per stream footprint, not changed since the owner kept them).

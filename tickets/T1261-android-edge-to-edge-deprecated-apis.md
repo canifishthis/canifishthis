@@ -2,7 +2,7 @@
 
 Status: OPEN.
 
-Holds the Play Console warnings family since 2026-12-04 (T1409).
+Holds the Play Console warnings family since 2026-12-04 (T1412).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -39,7 +39,7 @@ Depends: none. Size: S-M. Priority: normal. Owner: yes only if a look changes. D
 
 - [ ] 2026-11-27 — If Play Console shows a date for the 16 KB requirement, or says whether it blocks production access, write it here. Default: we read Play's public page. (from T1263)
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
 ### T1262 — Play Console warning: orientation and resizability limits on large screens (Android 16) (from T1262-android-large-screen-resizability.md)
 Status was OPEN; no commits. Source: the owner, 2026-11-27, read in Google Play Console (Android, closed testing), verbatim:

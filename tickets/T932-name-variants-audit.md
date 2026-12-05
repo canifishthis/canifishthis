@@ -1,6 +1,6 @@
 # T932 — Audit the name variants file (`data/curated/waters/name_variants.json`)
 
-Status: OPEN — due now: audit the stocking-sourced names (about 3,361 variants) beside T200's name review; the rest stays parked (owner 2026-12-04: "Split: due piece in (Recommended)", T1409); was: POSTPONED (deferred with T930, owner 2026-11-20: after the bathymetry map, stocked lakes a
+Status: OPEN — due now: audit the stocking-sourced names (about 3,361 variants) beside T200's name review; the rest stays parked (owner 2026-12-04: "Split: due piece in (Recommended)", T1412); was: POSTPONED (deferred with T930, owner 2026-11-20: after the bathymetry map, stocked lakes a
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -26,7 +26,7 @@ joined stocking lines that are several lakes in one string ("1. SKOOKUM L.  2. M
 Output: a report (counts + examples per class) and an owner page of proposed changes; nothing removed or renamed unasked.
 Depends: T926 (search reads the file as is). Size: M. Owner: yes (the proposals).
 
-## From T862 (closed 2026-12-04, T1409): the name audit half
+## From T862 (closed 2026-12-04, T1412): the name audit half
 
 The owner, 2026-11-18 ~17:30, verbatim: "tyhe search doesnt show this? (Waters with an official name plus a different
 name that search also finds: 1,078 (1,005 lakes, 73 streams). For example, stocking records call Sixteen Mile Lake

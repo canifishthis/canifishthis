@@ -1,17 +1,17 @@
 # T1411 — Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work
 
-Status: OPEN — the plan the owner picked 2026-12-04 (T1409); left (Claude): step 1, the Mapbox switch, in the new clone
+Status: OPEN — the plan the owner picked 2026-12-04 (T1412); left (Claude): step 1, the Mapbox switch, in the new clone
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
 | T1411 | Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work | OPEN | — | steps 1-7 below in order (Mapbox switch, satellite corridors, crashes, map speed, small UI, tooling, then T1191 naming); T1333 and T1382 land first; the cut is the owner's |
 
-Source: owner 2026-12-04 (T1409 `## Owner`): "we want all the small app only stuff but also we want the offline
+Source: owner 2026-12-04 (T1412 `## Owner`): "we want all the small app only stuff but also we want the offline
 satellite stuff too ... then later we can do correctness since that eats tokens so it can be a later data release";
 "the go nogo was decided we are doing mapbox on app"; then "we want the plan for what goes into 0.12 with the priority
 (mapbox switch + satellite corridor stuff next) then etc etc this will ha[pen in the new repo". The 0.12.0 scope set
 2026-12-03 (T1373): "all the small UI improvements plus" Mapbox. No cut and no staging until 0.12 is complete (owner
-2026-12-04, T1333). The catalogue of every open ticket is `tickets/T1409-files/catalogue-1.md` … `-3.md`.
+2026-12-04, T1333). The catalogue of every open ticket is `tickets/T1412-files/catalogue-1.md` … `-3.md`.
 
 ## Where the work happens
 - The new clone `~/dev/personal/canifishthis` (the same GitHub repo); a worktree per lane off `origin/main`. Start at
@@ -84,7 +84,7 @@ colour follows faster · T883 one readable "How this was decided".
   T240 its one left step (production in the two feeds workflows, with T404).
 - Tooling medium: T1103 item id kinds from one source · T1135 its rest · T1144 its rest · T1193 its rest (`parents[4]`
   roots, `build_tidal_boundary.py`) · T560 items 1, 4, 7, 8 · T667 slice 8 step 4.
-- T1410's small leftovers, as a lane passes by.
+- T1413's small leftovers, as a lane passes by.
 
 ## 7. The naming model, T1191 (after the app work; owner 2026-12-04: "Keep it in 0.12.0")
 One name fact per part, written by Python, and one TypeScript composer for every screen, replacing the hand-kept lists

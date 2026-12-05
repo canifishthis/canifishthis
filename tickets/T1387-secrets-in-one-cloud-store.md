@@ -1,10 +1,10 @@
 # T1387 — All the app's secrets in one cloud store, so a new Mac or a restart is one step
 
-Status: OPEN — back in the catalogue (owner 2026-12-04, T1409: "secrets store … could maybe get a different state?"); was: OPEN — future (owner 2026-12-03); not before the Mapbox trial ends
+Status: OPEN — back in the catalogue (owner 2026-12-04, T1412: "secrets store … could maybe get a different state?"); was: OPEN — future (owner 2026-12-03); not before the Mapbox trial ends
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1387 | All the app's secrets in one cloud store, so a new Mac or a restart is one step | OPEN | — | all (Claude); see the catalogue (T1409) |
+| T1387 | All the app's secrets in one cloud store, so a new Mac or a restart is one step | OPEN | — | all (Claude); see the catalogue (T1412) |
 
 Source: owner 2026-12-03, in the T1155 chat, verbatim: "we need to make sure the way we use the token is able to be
 used easily for future builds etc. good place to store it github can use too", "also it could be good to use the same

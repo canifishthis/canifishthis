@@ -1,6 +1,6 @@
 # T695 — Fold more small widenings into the stream: draw the stream line, not the polygon, where it is the stream
 
-Status: OPEN — due now: measure what depth-from-z8 did to tile sizes, with T699 (S); folding widenings stays parked until stocked lakes and the engine pick (owner 2026-12-04: "Split: due piece in (Recommended)", T1409); was: POSTPONED (deferred, owner 2026-11-13, verbatim: "Then the last 2 items for after closed t
+Status: OPEN — due now: measure what depth-from-z8 did to tile sizes, with T699 (S); folding widenings stays parked until stocked lakes and the engine pick (owner 2026-12-04: "Split: due piece in (Recommended)", T1412); was: POSTPONED (deferred, owner 2026-11-13, verbatim: "Then the last 2 items for after closed t
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

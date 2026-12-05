@@ -77,7 +77,7 @@ and this file (the branch's rounds were already partly copied here; the branch t
 superseded. Android benches for it: `regs-open`, `tap-stalls`, cold start (the 40 ms slice), and the background
 alert check (conditional GETs of obs.json, the manifest and the version file).
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
 ### T906 — The map buttery smooth: measure more speed-ups beside T903 (from T906-map-buttery-smooth-more-speedups.md)
 Status was IN PROGRESS (main chat; emulator lane with the T903 rerun; each candidate lands only on a measured win); no commits.

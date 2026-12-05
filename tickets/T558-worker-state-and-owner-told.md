@@ -2,7 +2,7 @@
 
 Status: PARTIAL — afbdaf2d2 (W3 reads), 924221934 (W8 + item 5), dd7032d6c (W9), 026ca775b (W13 etag), 069d61d45 (item 3 channel), e777f33e8 (item 2 daily jobs watched), cb1ac2397 (item 6 no window), 306056ce9 (item 4 worker half). left (Claude): item 2's outside heartbeat (a second worker), item 4's app outbox (refused queued report shown, send() honest), item 7 (review app), item 8 (report/3 locator).
 
-Holds the feeds-worker-audit family since 2026-12-04 (T1409).
+Holds the feeds-worker-audit family since 2026-12-04 (T1412).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -47,9 +47,9 @@ A failed or corrupt R2 read of status.json / notify state stops the write (test)
 
 Depends: —. Size: M. Owner: no.
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
-Owner 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+Owner 2026-12-04 (T1412): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
 
 ### T609 — Feeds worker: fixes from the outside-in audit (from T609-worker-audit-fixes.md)
 - Status when merged: PARTIAL. Source: T608 part C audit (git history: T608C-findings.md; W1-W20). W3, W8, W9, W13 are T558's; W2, W6 are T559's. Depends T558, T559 (same files; one agent does all three in order).

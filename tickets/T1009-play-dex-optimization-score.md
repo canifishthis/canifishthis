@@ -55,7 +55,7 @@ Risk: medium (narrowed keep rules; each one bench-proved). Size: M. Depends on: 
 
 State 2026-11-22 (stopped for credits): done: R8 on for every release build, mapping to Play, r8-report scores + floors, benches, docs (step 6), review fixes; left: independent re-review + merge of PR #44, the 0.9.0 Play internal build and Play's DEX figures, the owed R8 device checks (T1003); branch perf/T1003-r8-release, head d64401b74 + this line (last fast-fail run whole on 6fd805936; the final one stopped for credits).
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
 ### T1003 — Android: R8 on for every release build, production included (Play: "Obfuscation 1%") (from T1003-r8-on-for-production-play-obfuscation.md)
 Source (owner 2026-11-22, pasting the Play Console notice verbatim): "DEX code optimization is below our threshold.

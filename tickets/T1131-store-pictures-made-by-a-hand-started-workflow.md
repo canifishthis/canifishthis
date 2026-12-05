@@ -53,7 +53,7 @@ included, and its size check is the list's.
 
 Left, from a retired restart page (2026-12-03): the `open_pr` test (after the owner's org switch "Allow workflows to open PRs"); two low review items: a run from a non-main branch carries that branch's commits, and a rerun collides on artifact and branch name.
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
 ### T1113 — Store pictures: the salmon scene depends on one water's live DFO notices and fails out of season (from T1113-store-shots-salmon-scene-tied-to-live-notices.md)
 Source: store content chat 2026-11-24 23:50: store-shots scene `19-regs-salmon` fails today because the Vedder page has no

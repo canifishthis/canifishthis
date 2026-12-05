@@ -1109,4 +1109,4 @@ T1402	Android ended the app for CPU use in the background (kind `2dc5e89461ea7cd
 T1404	The Facts tab is lit but the screen still shows Conditions (phone, intermittent)	DONE	f35ec10b4 (#577)		—	closed-2026	
 T1405	The band joins both ways: a short mark before a seed is joined (the Morice's reserve gap)	DONE	cc1964594, 11292cb25 (#578)		—	closed-2026	
 T1408	The Conditions foot gives the map more room: less white space, the floating line not stacked	DONE	92c4548e5, 2c0ebd556, d1548d6c4, 8668fa496, dff9e872a		—	closed-2026	
-T1409	Ticket tidy 2026-12-04: close done and stale, merge overlaps, archive, then a fresh catalogue	DONE	a4a7f3f07, b4d8fd49c		—	closed-2026	
+T1412	Ticket tidy 2026-12-04: close done and stale, merge overlaps, archive, then a fresh catalogue	DONE	a4a7f3f07, b4d8fd49c		—	closed-2026	

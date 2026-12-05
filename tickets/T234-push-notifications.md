@@ -1,6 +1,6 @@
 # T234 — Push notifications: regulation changes and condition alerts
 
-Status: OPEN — due now: the phone checks of the built alerts (S); later alert kinds and FCM stay parked (owner 2026-12-04: "Split: due piece in (Recommended)", T1409); was: POSTPONED (deferred, owner 2026-11-05; T437 aligned with the ledger) — what was built: PAR
+Status: OPEN — due now: the phone checks of the built alerts (S); later alert kinds and FCM stay parked (owner 2026-12-04: "Split: due piece in (Recommended)", T1412); was: POSTPONED (deferred, owner 2026-11-05; T437 aligned with the ledger) — what was built: PAR
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

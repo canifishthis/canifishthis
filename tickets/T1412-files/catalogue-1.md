@@ -1,4 +1,4 @@
-# T1409 — Open tickets catalogue (2026-12-04), page 1 of 3
+# T1412 — Open tickets catalogue (2026-12-04), page 1 of 3
 
 Key: size S under half a day, M 1-2 days, L up to a week, XL more. Whose: Claude, owner, or both.
 "waits on" = what must happen first (owner answer, another ticket, a release). "unblocks" = what this frees.

@@ -50,7 +50,7 @@ Left, from a retired restart page (2026-12-03): the rewritten test bed scenarios
 - [x] 2026-11-30 — A in dark: the picked water gets the pink highlight ring; the browse map's tapped water too (A) or the pick step only (B)? (pictures: the pick step light/dark, before/after) → "A: Ring everywhere (Recommended)" (2026-11-30)
 - [x] 2026-11-30 — The five clarity words, worst to best: A Muddy · Murky · Tinted · Clear · Very clear / B Blown out · Dirty · Stained · Fair · Gin clear / C how far you see (cm) → "B: Angler words" (2026-11-30)
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
 ### T1197 — Report a problem on a saved-spot page; a spot visited more than once (from T1197-report-a-problem-on-spot-pages-and-multiple-visits.md)
 Built and merged with T1317: f51dc604d (#496 83033652c). Source: in-app report `edb80e33ad6e7951` (marked [feature];

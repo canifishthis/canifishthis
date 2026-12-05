@@ -63,8 +63,8 @@ diff where a binding moves), listed for his look before the build ships. Related
     unresolved (no catch and release on the Goat at all). The Goat answers diff is shown to the owner again after the from-nothing build.
 15. **The Goat pin (E29) read a rounded metre (2026-11-28):** it failed on main by one metre while the data was right. Leadville and Cameron are placed at 33122.23 and 42626.82 on the Goat blue line; `cut_place.m` floors (42626), `section_span.hi_m` rounds (42627), and the pin compared them, so the stretch came out empty. It now finds the sections from the one the Leadville cut ends (`section_span.lo`) to the one the Cameron cut ends (`section_span.hi`) by the cuts' own end tokens, no metres compared; goat_river.r1 binds exactly section 446777.
 
-## Merged in 2026-12-04 (T1409)
-The owner approved these merges on 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+## Merged in 2026-12-04 (T1412)
+The owner approved these merges on 2026-12-04 (T1412): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
 
 ### T1088 — Lakelse r5, a "Note: the mouth … signs" rule, walks onto every tributary
 (from T1088-lakelse-r5-note-walks-onto-tributaries.md; OPEN 0.10.1, no commits; Opus, S, severity low.) Owner rulings 2026-11-26: P6a "Facilities and 'please note' lines (Recommended)": they stop inheriting the tributaries mark (Lakelse, Lillooet, Quinsam stop; Swift, Rancheria, Pend d'Oreille, Lonzo keep walking). P6b "yes to recommended but please only change extents to make it happen": spot rules stay in the spot, boat rules keep walking, by extents only. Built in T1177 (item 1 above). LEFT: the count of note rows that walked before and after; Lakelse's tributaries no longer quote the note; stop notes by the row's kind, not by a hand list.

@@ -53,7 +53,7 @@ the Vulkan/OpenGL result recorded here.
 ## Ledger detail (moved out of the ledger row, T540, 2026-11-22)
 11-09: idle/replaced SQLite closed, per-source panel cache, status index capped, rule-book copy reused; peak 379 MB (old APK) / 314 MB (HEAD+decay, not clean A/B); left: decay A/B rerun (t360-nodecay), real-phone GPU + Vulkan/OpenGL
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
 ### T740 — The map kept under a water's page costs memory (iPhone measured, Android not paired) (from T740-kept-map-memory-with-page-up.md)
 Status was OPEN (owner 2026-11-17 ~15:11: "After 0.8.0 (Recommended)"; 2026-11-18 put on the 0.8.1 list ("All these fixes can go in 0.8.1"), not built in 0.8.1 to 0.8.3). Commits: none. First step: one like-for-like measure; the fix may be small.

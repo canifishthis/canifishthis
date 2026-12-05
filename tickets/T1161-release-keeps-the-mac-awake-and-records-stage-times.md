@@ -2,7 +2,7 @@
 
 Status: OPEN — the first patch after 0.10.0 (tooling)
 
-Holds the Mac upkeep family since 2026-12-04 (T1409).
+Holds the Mac upkeep family since 2026-12-04 (T1412).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -28,8 +28,8 @@ staging-site time and both phone builds are not recorded anywhere.
 A release run survives a closed lid on power (tested with a short stage); the next release's timeline is read
 from the ledger, not inferred. Severity: tooling. Model: Sonnet. Size: S. Owner: no.
 
-## Merged in 2026-12-04 (T1409)
-The owner approved these merges on 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+## Merged in 2026-12-04 (T1412)
+The owner approved these merges on 2026-12-04 (T1412): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
 
 ### T1142 — A release day eats 30 GB of disk; the next full build would be refused
 (from T1142-disk-space-during-a-release.md; OPEN before the next full data build (the hardening release at the latest), no commits; from the 0.10.0 chat 2026-11-25: 68 GB free at noon, 37 GB at 15:28; Sonnet, S, severity low today.)

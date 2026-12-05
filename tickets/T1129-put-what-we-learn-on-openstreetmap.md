@@ -1,10 +1,10 @@
 # T1129 — Put what we learn on OpenStreetMap: missing BC streams and the names anglers use
 
-Status: OPEN — back in the catalogue (owner 2026-12-04, T1409: "openstreetmap … could maybe get a different state?"); was: OPEN — after the Play launch (its own chat); research and one small trial first
+Status: OPEN — back in the catalogue (owner 2026-12-04, T1412: "openstreetmap … could maybe get a different state?"); was: OPEN — after the Play launch (its own chat); research and one small trial first
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1129 | Put what we learn on OpenStreetMap: missing BC streams and the names anglers use | OPEN | — | all (Claude); see the catalogue (T1409) |
+| T1129 | Put what we learn on OpenStreetMap: missing BC streams and the names anglers use | OPEN | — | all (Claude); see the catalogue (T1412) |
 
 Source: owner 2026-11-25 (planning chat): "add a new ticket for this ... putting what we learn on osm", with a
 thread of 2026-11-19 pasted, in which he proposed the import to an OpenStreetMap contributor and got advice back.
@@ -78,9 +78,9 @@ small area that the owner has opened in JOSM. Severity: none (a contribution, no
 conflation and export, Sonnet for the licence table and the proposal page. Size: L over several sessions; the first
 stage is M. Owner: yes (posts the proposal, makes every upload, answers the community).
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
-Owner 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+Owner 2026-12-04 (T1412): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
 
 ### T933 — A dataset for OpenStreetMap of the streams we added (`added_streams.json`) (from T933-osm-dataset-for-added-streams.md)
 - Status when merged: POSTPONED (deferred with T930, owner 2026-11-20: after the bathymetry map, stocked lakes and charts); nothing built. Source owner 2026-11-20 00:03, verbatim: "Then another one to work on creating dataset for OSM to add I added streams." Depends: none. Size M (+ community time). Owner: yes (accounts and posting).

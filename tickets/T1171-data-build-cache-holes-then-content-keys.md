@@ -2,7 +2,7 @@
 
 Status: OPEN — the holes first (correctness), in the speed work; the store and the tiles split after
 
-Holds the stage-key holes family since 2026-12-04 (T1409).
+Holds the stage-key holes family since 2026-12-04 (T1412).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -57,8 +57,8 @@ the atlas needs rebuilding programatically". So the live atlas is rebuilt at the
 `python -m pipeline.atlas.inputs` says whether it needs rebuilding and why (rc 0 current, 1 rebuild, 2 cannot tell);
 `pipeline build --status`, `--dry-run` and `pipeline release` say the same.
 
-## Merged in 2026-12-04 (T1409)
-The owner approved these merges on 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+## Merged in 2026-12-04 (T1412)
+The owner approved these merges on 2026-12-04 (T1412): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
 
 ### T1224 — A stage key reads an unowned module's bytes at the path its record names
 (from T1224-stage-key-unowned-module-by-recorded-path.md; OPEN, no commits; depends on T1187, which fixed the atlas record only.)

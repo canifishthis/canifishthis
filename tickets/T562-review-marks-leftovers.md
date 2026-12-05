@@ -2,7 +2,7 @@
 
 Status: PARTIAL — 0f6e7607c, aed6f6a25 (2026-11-10). 2026-11-22: items 1 (the entry/rule changed-extent guard), 2 and 3 (found names, lake names in `add_mined_names`) looked at and NOT started: 1 is mark-schema + save-path work, 2 and 3 are `pipeline/atlas/registry/mined.py` + `mine.py` (the atlas lane). Each is its own ticket-sized lane. left (Claude): items 1, 2, 3 (each its own lane).
 
-Holds the review-tool-fixes family since 2026-12-04 (T1409).
+Holds the review-tool-fixes family since 2026-12-04 (T1412).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -42,9 +42,9 @@ Depends: —. Size: M. Owner: no.
 
 State 2026-11-22 (stopped for credits): see Status above; code c77eeb601, ledger f087c8968; branch fix/T775-review-app-leftovers. fast-fail not confirmed (was still running).
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
-Owner 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+Owner 2026-12-04 (T1412): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
 
 ### T774 — A DFO place cannot be saved as "not drawn, show DFO's words" (Kitimat west bank) (from T774-dfo-place-cannot-be-saved-undrawn.md)
 - Status when merged: OPEN, not started (review app + marks model; related T754 one-bank places). The Kitimat "west bank" place closes 750 m of one bank all year; the mark model has no "not drawn" extent, so the fallback is mark 2786 (tributaries off, still drawn full width, east bank reads closed too, wrong toward closed). Source: second-look fix lane B follow-up 2026-11-15 night (`docs/research/second-look-fixes.md`).

@@ -2,7 +2,7 @@
 
 Status: OPEN — stopped 2026-11-22 by lane L8: simulator shots on four iPhones, large text and a VoiceOver walk (M). The two code findings in Results are already fixed: the ↗ emoji tile (T723 item 7, `textPresentation.ts`) and the photo viewer's top inset (T815).
 
-Holds the iOS polish family since 2026-12-04 (T1409).
+Holds the iOS polish family since 2026-12-04 (T1412).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -45,7 +45,7 @@ Depends: T718. Size: M. Owner: no (rotation answered 2026-11-14: portrait only).
 
 - [ ] 2026-11-20 — iPhone: keep the purple "Save spot" bar that rides on top of the keyboard while a spot's title or notes are typed (Q182)? Pictures: `docs/ios/shots/t723/after-l6-spot-notes-bar.jpg` (after), `before-l6-spot-save-row.jpg` (before). Default: keep as built. (from T723)
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
 ### T721 — iOS: left-edge swipe back is dependable on every layer (IOS-4) (from T721-ios-back-swipe.md)
 Status was OPEN, stopped 2026-11-22 by lane L8: a simulator drag-grid and layer walk plus a real-iPhone verdict (M, owner

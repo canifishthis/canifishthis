@@ -1,10 +1,10 @@
 # T492 — Stream colours chosen on the GPU (per-day status lookup) — far future
 
-Status: OPEN — back in the catalogue (owner 2026-12-04, T1409: "T492 GPU stream colours" (its trigger, production pan lag, happened; T1376 measures first)); was: POSTPONED — owner 2026-11-11: benched, performance is decent. Was: future, parked (owner 2026-11-07), start on
+Status: OPEN — back in the catalogue (owner 2026-12-04, T1412: "T492 GPU stream colours" (its trigger, production pan lag, happened; T1376 measures first)); was: POSTPONED — owner 2026-11-11: benched, performance is decent. Was: future, parked (owner 2026-11-07), start on
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T492 | Stream colours chosen on the GPU (per-day status lookup), after T420 | OPEN | — | all (Claude); see the catalogue (T1409) |
+| T492 | Stream colours chosen on the GPU (per-day status lookup), after T420 | OPEN | — | all (Claude); see the catalogue (T1412) |
 
 T420's MapLibre patch cut feature-state work from 42 % to 2 % of CPU (owner: lag "a lot better" on the phone, 0.6.9).
 What remains CPU-side: each day/mode change re-states every visible feature. The step after that: each stream feature

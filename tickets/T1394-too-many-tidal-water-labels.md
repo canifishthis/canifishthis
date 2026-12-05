@@ -33,7 +33,7 @@ version is SOOO many tidal water labels...". 0.12.0 UI scope (T1373).
 At the places in 1, at most one "tidal water" label in view at each zoom on both engines; the render and style tests
 pin it. Depends: none. Size: S. Owner: yes, the look.
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
 ### T1396 — Base map: one place name is drawn two or three times ("Stave Lake", "Say Nuth Khaw Yum Park") (from T1396-base-map-draws-one-name-several-times.md)
 Status was OPEN, cause found in T1401; no commits (a padding fix tried and reverted, branch `feat/ui-sweep-labels` commit

@@ -1,4 +1,4 @@
-# T1409 — Open tickets catalogue (2026-12-04), page 2 of 3
+# T1412 — Open tickets catalogue (2026-12-04), page 2 of 3
 
 ## Crashes, updates, push, iOS / Android platform (22) — continued
 

@@ -1,7 +1,7 @@
 # T1287 — The Conditions map and forecast tiles are coloured by the five bands
 Status: OPEN — tier 3, only on the owner's word on credits
 
-Holds the Conditions colours and gauge words family since 2026-12-04 (T1409).
+Holds the Conditions colours and gauge words family since 2026-12-04 (T1412).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -9,7 +9,7 @@ Holds the Conditions colours and gauge words family since 2026-12-04 (T1409).
 
 Owner 2026-11-28: "Tile uses the band color but also change the map colors too". Flat steps at the band edges.
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
 ### T1312 — Conditions Temp colours the gauge's own stream, at least near the gauge (from T1312-temperature-highlights-the-gauges-stream.md)
 Status was OPEN (next release: the distance rule to the owner, then build); no commits. Depends: none (goes with this

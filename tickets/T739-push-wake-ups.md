@@ -89,9 +89,9 @@ the token; a failed push is reported and the periodic check still catches the no
 Depends: T88 (a signed build on a real iPhone), the feeds worker. Size: M (iPhone), M (Android). Owner: yes (the pick,
 the APNs key, the App ID box; for Android the Firebase project and the self-host exception).
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
-Owner 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+Owner 2026-12-04 (T1412): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
 
 ### T822 — iPhone push: the phone never registers with the staging worker (from T822-ios-push-not-registering.md)
 - Status when merged: IN PROGRESS. Fix f4598b112 (`app-fix/t822-push-register`), merged with T739 on `lane/l5-push` (f9c2e42b5) 2026-11-20; staging feeds worker deployed 2026-11-20 09:07 (`push.missing.ios == []`, 0 tokens).

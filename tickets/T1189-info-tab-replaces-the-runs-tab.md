@@ -69,10 +69,10 @@ later cleanup: the Change code that nothing can reach now (core conditions.ts, u
 
 ## Owner
 - [x] 2026-11-28 — Prototype round 4 (held at his word, 01:31) then round 5: the Conditions foot → "C: forecast row (Recommended)" (2026-11-28 08:03). The design is settled; the build runs.
-- [x] 2026-11-28 — His look at the planning chat's build calls listed above, on staging pictures. Default: they ship as built. → "Accept all 9 (Recommended)" (2026-12-04): accepted as shipped (T1409)
-- [x] 2026-11-29 — Emulator look at the Info tab: a charted lake (map pinned, scroll), a lake with no chart, a river. (from T1297) → "Accept all 9 (Recommended)" (2026-12-04): accepted as shipped (T1409)
+- [x] 2026-11-28 — His look at the planning chat's build calls listed above, on staging pictures. Default: they ship as built. → "Accept all 9 (Recommended)" (2026-12-04): accepted as shipped (T1412)
+- [x] 2026-11-29 — Emulator look at the Info tab: a charted lake (map pinned, scroll), a lake with no chart, a river. (from T1297) → "Accept all 9 (Recommended)" (2026-12-04): accepted as shipped (T1412)
 
-## Merged in 2026-12-04 (T1409)
+## Merged in 2026-12-04 (T1412)
 
 ### T1297 — The water card's Info tab, a laid-out page (from T1297-info-tab-page.md)
 Status was IN PROGRESS: built and shipped in 0.10.0 (way A); the polish pass waits for T1332 (owner 2026-11-29: data
