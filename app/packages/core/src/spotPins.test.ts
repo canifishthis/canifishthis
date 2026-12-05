@@ -189,3 +189,38 @@ describe("spotsInView (T674)", () => {
     expect([keys(at(0, 0)), keys(at(400, 0))]).toEqual([[], []]);
   });
 });
+
+describe("(T1424) one tap on a spot's pin, or on its parking P, opens that spot", () => {
+  // the pin and its P 100 px apart at zoom 14: two targets, one spot
+  const pts: SpotPoint[] = [TAMIHI, { ...TAMIHI, lon: TAMIHI.lon + 100 / (512 * 2 ** 14) * 360, parking: true }, THOMPSON];
+  const z = 14;
+  const marks = spotMarkers(pts, z, null);
+  /** what a tap at (dx px east of the spot's own point) does: the engines' one rule, `spotUnder` then `spotPress` */
+  const tapAt = (p: SpotPoint, dx = 0) => {
+    const hit = spotUnder(marks, p.lat, p.lon + (dx / (512 * 2 ** z)) * 360, z);
+    return hit && spotPress(hit);
+  };
+
+  it("a tap on the pin, and a tap on the P, each open the spot", () => {
+    expect([tapAt(TAMIHI), tapAt(TAMIHI, 100)]).toEqual([{ kind: "open", id: "s1" }, { kind: "open", id: "s1" }]);
+  });
+
+  it("a tap on neither opens nothing (the map's own tap follows)", () => {
+    expect(tapAt(TAMIHI, 50)).toBeNull();
+  });
+
+  it("a P inside the pin's own 44 px box: a tap between them is a tie the spot wins (first in the list), and either way opens the spot", () => {
+    // the P 20 px east of the pin: both targets hold the places between them; the midpoint is exactly 10 px from each
+    const close: SpotPoint[] = [TAMIHI, { ...TAMIHI, lon: TAMIHI.lon + 20 / (512 * 2 ** z) * 360, parking: true }];
+    const m = spotMarkers(close, z, null);
+    const at = (dx: number) => spotUnder(m, TAMIHI.lat, TAMIHI.lon + (dx / (512 * 2 ** z)) * 360, z);
+    expect([at(10)?.key, at(14)?.key, at(6)?.key]).toEqual(["spot:s1", "parking:s1", "spot:s1"]);
+    expect([at(10), at(14), at(6)].map((k) => k && spotPress(k))).toEqual(Array(3).fill({ kind: "open", id: "s1" }));
+  });
+
+  it("a group still zooms in (never opens one of its spots)", () => {
+    const group = spotMarkers([TAMIHI, VEDDER], 9, null);
+    const hit = spotUnder(group, TAMIHI.lat, TAMIHI.lon, 9);
+    expect(hit && spotPress(hit).kind).toBe("zoom");
+  });
+});

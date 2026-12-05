@@ -15,7 +15,7 @@ Every scenario, in run order, is in `scenarios/index.mjs`; each file's header sa
 | install and data | `install` (first, leaves the app holding the current staging release; the rest build on it), `feeds`, `release-follow`, `big-update`, `bg-update`, `bg-install`, `update-freeze`, `retire-swap`, `old-app-gate` |
 | offline and sync | `offline`, `spots`, `saved-spots`, `new-screens`, `report`, `gauge-offline`, `gauge-level` |
 | crashes and notifications | `crash`, `crash-bed` (needs `session.sh --crash-stub`, run with `--no-r2`), `notify-fire`, `push-absent` |
-| map and gestures | `pan`, `gestures`, `glide`, `zoom-flick`, `zoom-pinch`, `satellite`, `photo-zoom`, `part-steps`, `route-scroll` |
+| map and gestures | `spot-tap`, `pan`, `gestures`, `glide`, `zoom-flick`, `zoom-pinch`, `satellite`, `photo-zoom`, `part-steps`, `route-scroll` |
 | water page and navigation | `regs-open`, `regs-switch`, `water-nav`, `back-flash`, `two-days`, `start-land`, `mode-switch`, `trout-table` |
 | performance and memory | `perf`, `near-cold`, `tap-stalls`, `memory`, `heapprof`, `open-race`, `pane` |
 

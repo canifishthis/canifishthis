@@ -1,0 +1,18 @@
+# (T1424, iOS) The add page's step 2 with no software keyboard (the simulator uses the Mac's): the name typed (`add-name`),
+# then Next (`add-next`) to step 3. `spot-name` ends its typing with hideKeyboard, which fails where no keyboard is up.
+appId: ca.canifishthis.app
+---
+- tapOn: { id: "add-name" }
+- eraseText: 60
+- inputText: "${TITLE}"
+- hideKeyboard:
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- tapOn: { id: "add-next" }
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: { id: "add-next", optional: true }   # the first press can only close the keyboard
+- extendedWaitUntil:
+    visible: { id: "add-save" }
+    timeout: 30000
