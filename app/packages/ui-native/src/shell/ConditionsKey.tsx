@@ -26,13 +26,6 @@ export interface ConditionsKeyFor {
   ring: GaugeNote | null;
 }
 
-/** the lead colours the chip shows: the lowest, the middle and the highest band (or Change's three, or Temperature's) */
-export function conditionsKeySamples(palette: Palette, theme: string, f: Pick<ConditionsKeyFor, "temperature" | "change">): readonly string[] {
-  if (f.temperature) return TEMP_LEGEND.map((b) => palette.temp[b.band]);
-  if (f.change) { const s = changeRampStops(theme); return [rampColour(s, 1), rampColour(s, 0.5), rampColour(s, 0)]; }
-  return [palette.band["much-above"], palette.band.normal, palette.band["much-below"]];
-}
-
 const BANDS_HIGH_TO_LOW: readonly StandingBand[] = [...BAND_SHORT_ORDER].reverse();
 
 export function ConditionsKeyGroups({ palette, theme, f }: { palette: Palette; theme: string; f: ConditionsKeyFor }) {

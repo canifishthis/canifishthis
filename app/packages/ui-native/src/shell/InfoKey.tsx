@@ -16,9 +16,6 @@ import { SPACE, unchartedColour, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { DepthBandKey } from "./DepthBandKey";
 
-/** the chip's samples for Runs: the colours of the first three states */
-export const runsKeySamples = (theme: string): readonly string[] => MAP_KEY.runs.rows.slice(0, 3).map((r) => runStateColour(theme, r.state));
-
 /** The Runs key: one line swatch per state in the colour the stream wears, and what it says. */
 export function RunsKeyGroups({ theme, palette }: { theme: string; palette: Palette }) {
   const K = MAP_KEY.runs;
@@ -31,11 +28,6 @@ export function RunsKeyGroups({ theme, palette }: { theme: string; palette: Pale
       ))}
     </View>
   );
-}
-
-/** the chip's samples for Depth: the digitised, chart-only and plain lake colours */
-export function depthKeySamples(col: MapColouring, palette: Palette, theme: string): readonly string[] {
-  return depthLegend(col.depthSegment.sheets).map((r) => r.swatch.kind === "neutral" ? unchartedColour(theme) : legendColour(palette, r.swatch));
 }
 
 /** The Depth key: the colouring's states, the depth lines, the 13 depth colours and, on a very shallow lake, its own steps. */

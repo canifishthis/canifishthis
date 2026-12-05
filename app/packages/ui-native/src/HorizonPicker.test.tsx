@@ -50,7 +50,7 @@ describe("<HorizonPicker>", () => {
     const segs = [...screen.getByTestId("map-horizons").children] as HTMLElement[];
     expect(segs.map((s) => [s.getAttribute("aria-label"), s.getAttribute("data-hitslop"),
                             (s.firstElementChild as HTMLElement).style.borderLeftWidth || "0px"]))
-      .toEqual([["Conditions now", "46 33 6 0 5 0", "0px"], [horizonChipLabel(3, true), "46 33 6 0 5 0", "1px"]]);
+      .toEqual([["Conditions now", "44 33 6 0 5 0", "0px"], [horizonChipLabel(3, true), "44 33 6 0 5 0", "1px"]]);
   });
 
   it("hands back the day that was tapped, the seventh included", () => {

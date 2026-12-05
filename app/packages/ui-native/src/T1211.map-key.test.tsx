@@ -13,7 +13,8 @@ import { waterMapStatus } from "./shell/WaterModeHost";
 import { BackLayerContext, LayoutWidthContext, type BackLayers } from "@app/ui";
 import { MapLegend } from "./shell/MapLegend";
 import { KEY_TARGET, noteMapTap } from "./shell/MapKey";
-import { LIGHT } from "./theme";
+import { DARK, LIGHT } from "./theme";
+import { keyBarColours } from "./shell/MapKey";
 
 afterEach(cleanup);
 
@@ -34,12 +35,13 @@ const chipWord = () => screen.getByTestId("map-key-word").textContent;
 const words = () => screen.queryAllByTestId("legend-entry").map((e) => e.textContent);
 
 describe("(T1211) the floating Map key", () => {
-  it("closed: a chip named \"Map key\", a 44 x 44 target, no bar and no entries", () => {
+  it("closed: a chip named \"Key\", a 44 x 44 target, no bar and no entries", () => {
     show();
     const chip = screen.getByTestId("map-key-chip");
     expect([chip.getAttribute("role"), chip.getAttribute("aria-label"), chip.getAttribute("aria-expanded")])
-      .toEqual(["button", MAP_KEY.chip.label, "false"]);
-    expect(chip.textContent).toContain(MAP_KEY.chip.word);
+      .toEqual(["button", "Key", "false"]);
+    // (T1408) no printed word: three bars in the key's colours
+    expect([chip.textContent, screen.getByTestId("map-key-bars").children.length]).toEqual(["", 3]);
     expect([parseFloat(chip.style.minHeight), parseFloat(chip.style.minWidth)]).toEqual([KEY_TARGET, KEY_TARGET]);
     expect(screen.queryByTestId("legend-fishery-bar")).toBeNull();
     expect(screen.queryByTestId("legend-strip")).toBeNull();
@@ -50,8 +52,8 @@ describe("(T1211) the floating Map key", () => {
     show();
     fireEvent.click(screen.getByTestId("map-key-chip"));
     expect(screen.getByTestId("map-key-chip").getAttribute("aria-expanded")).toBe("true");
-    // the set's chevron (N1), never a typed caret: down while open
-    expect(screen.getByTestId("map-key-chip").querySelector('[data-testid="icon-expand"]')).not.toBeNull();
+    // (T1408) open is aria-expanded alone (the label stays "Key"), and a 3 px accent frame in the pictures
+    expect(screen.getByTestId("map-key-chip").getAttribute("aria-label")).toBe("Key");
     expect(words()).toEqual(["Closed", "Its own rules", "Region rules only", "No access", "Fly only", "Bait ban", "Not fishable"]);
     expect(screen.getAllByTestId("legend-row")).toHaveLength(2);
     expect(screen.getByTestId("map-key-lines").textContent).toBe(MAP_KEY.region);
@@ -74,7 +76,7 @@ describe("(T1211) the floating Map key", () => {
     const all = screen.getByTestId("map-key-show-all");
     expect([all.getAttribute("role"), parseFloat(all.style.minHeight)]).toEqual(["button", KEY_TARGET]);
     fireEvent.click(all);
-    expect(chipWord()).toContain(MAP_KEY.chip.word);
+    expect(screen.queryByTestId("map-key-word")).toBeNull();   // every class again: the chip is its bars alone (T1408)
     expect(screen.queryByTestId("map-key-show-all")).toBeNull();
     fireEvent.click(screen.getByTestId("map-key-chip"));
     expect(screen.getAllByTestId("legend-entry").filter((e) => e.getAttribute("aria-pressed") === "true")).toEqual([]);
@@ -162,16 +164,31 @@ describe("(T1211) the floating Map key", () => {
     expect(words().length).toBeGreaterThan(0);
   });
 
+  it("(T1408) the chip is the line's first cell and wears ONE set of three colours (ink, accent, live) on Game fish and on Salmon, in both themes", () => {
+    for (const mode of ["standard", "salmon"] as const) {
+      show(mode);
+      const line = screen.getByTestId("foot-line");
+      expect(line.querySelector("[data-testid]:not([data-testid=foot-line])")!.getAttribute("data-testid")).toBe("map-key-chip");
+      const bars = [...screen.getByTestId("map-key-bars").children].map((e) => (e as HTMLElement).style.backgroundColor);
+      expect(bars).toEqual(keyBarColours(LIGHT).map((c) => { const d = document.createElement("i"); d.style.backgroundColor = c; return d.style.backgroundColor; }));
+      cleanup();
+    }
+    expect(keyBarColours(LIGHT)).toEqual([LIGHT.ink, LIGHT.accent, LIGHT.live]);
+    expect(keyBarColours(DARK)).toEqual([DARK.ink, DARK.accent, DARK.live]);
+    expect(new Set(keyBarColours(LIGHT)).size + new Set(keyBarColours(DARK)).size).toBe(6);
+  });
+
   it("Salmon's key is the same chip, its own entries behind it", () => {
     show("salmon");
     fireEvent.click(screen.getByTestId("map-key-chip"));
     expect(words().slice(0, 3)).toEqual([MAP_KEY.salmon.open, MAP_KEY.salmon.release, MAP_KEY.salmon.closed]);
   });
 
-  it("the chip's word is one line and grows with the text only to the cap (type.ts LABEL_PROPS)", () => {
-    show();
-    const chip = screen.getByTestId("map-key-chip");
-    const word = [...chip.querySelectorAll("*")].find((e) => e.children.length === 0 && (e.textContent ?? "").startsWith(MAP_KEY.chip.word)) as HTMLElement;
+  it("a class shown alone: its words are one line and grow with the text only to the cap (type.ts LABEL_PROPS)", () => {
+    render(<Isolating />);
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    fireEvent.click(screen.getAllByTestId("legend-entry").find((e) => e.textContent === "Its own rules")!);
+    const word = [...screen.getByTestId("map-key-chip").querySelectorAll("*")].find((e) => e.children.length === 0 && (e.textContent ?? "").startsWith("Showing")) as HTMLElement;
     expect(getComputedStyle(word).whiteSpace).toBe("nowrap");
   });
 });

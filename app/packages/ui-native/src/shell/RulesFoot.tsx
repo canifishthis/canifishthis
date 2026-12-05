@@ -117,8 +117,6 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
     {layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
     {depthLines}
   </>;
-  const samples = salmon ? salmonLegend().slice(0, 3).map((r) => salmonStatusColour(theme, r.status, sat))
-                         : (["closed", "own", "base"] as const).map((s) => palette.waterStatus[s]);
   // (T377) the class shown alone, said on the chip (open or closed) with its one-tap way back
   const cls = col.isolated;
   const isolated = cls == null ? null : salmon
@@ -127,9 +125,9 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
         colour: palette.waterStatus[cls as WaterStatus] };
   return (
     <FootLine phone={phone} onHeight={onLine} card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} lift={sat && phone ? BADGE_LIFT : 0} /> : undefined}>
-      {strip}
-      <MapKeyChip palette={palette} samples={samples} open={key.open} onToggle={key.toggle} compact={phone}
+      <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle}
                   isolated={isolated} onShowAll={() => { if (cls != null) col.isolate(cls); }} />
+      {strip}
     </FootLine>
   );
 }
