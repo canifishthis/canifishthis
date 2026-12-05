@@ -118,14 +118,11 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   gets cut on the area boundary maybe during the cut it should be marked so that it is deterministic? i think we already
   mark it but maybe we could use that to see if it should get it or not?" (2026-12-03): mark water lying on the edge
   during the cut and decide from that mark; how the mark decides is asked next.
-- [x] 2026-12-03 — The mark (water within 1 m of the edge: the same under both downloads, matching today's closures within
-  10-20 m) decides how? A on edge = closed / B follows its neighbours / C a stop only. → "if only the ends are on the edge
-  then it should make the whole item in the area (like when cut on end is always on the edge that doe not make it becoem
-  in area)" (2026-12-03): a piece touching the edge only at its ends (every cut end is on the edge) is not put in the
-  area by the mark; my reading of the rest is confirmed next.
-- [x] 2026-12-03 — Confirm: A ends alone never put a piece in; only water running ALONG the edge (at least 5 m within 1 m
-  of it) is marked, and marked water is closed as edge water / B a piece with both ends on the edge goes in whole. →
-  "A. Ends alone: not in (Recommended)" (2026-12-03). Built as T1392 (#572); what moved went to him first.
+- [x] 2026-12-03 — The mark (water within 1 m of the edge) decides how? A on edge = closed / B its neighbours / C a stop
+  only. → "if only the ends are on the edge then it should make the whole item in the area (like when cut on end is
+  always on the edge that doe not make it becoem in area)" (2026-12-03): ends alone do not put a piece in the area.
+- [x] 2026-12-03 — Confirm: A ends alone never put a piece in; water running ALONG the edge (>= 5 m within 1 m) is marked
+  and closed / B both ends on the edge = in whole. → "A. Ends alone: not in (Recommended)": T1392 (#572).
 - [x] 2026-12-04 — Step 6: non-closure areas move with the new downloads by rounding (outlines equal to 4 mm): Region
   7A -18 km on the West Road River, which is drawn as the 7A/5 line; about 12k pieces change MU, mostly by a touch at
   their end; Kluskoil Park -23 km by a 4 m touch. Real edits: Meteor Lake WMA new, Whispering Pines halved. Pictures
@@ -148,3 +145,6 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
 - [x] 2026-12-04 — Step 7: my scratch (5 worktrees, the T1402 branch, bc.pmtiles.prev)? → "A. Delete all": done. The old
   checkout (14 worktrees of other chats hang off it, 3 with unsaved work)? → "I will let other chats finish then we can
   make sure everythign is good before deleting": kept; delete only after that check with him.
+- [x] 2026-12-04 — Staging now? It needs the cut first (release/0.12.0; the preflight has no override). → "we could
+  release this to staging now ? then cut 0.12 later i guess to unblock you", then "wait we have a lot more stuff to go
+  in 0.12.... so this will need to wait": no cut and no staging until 0.12 is complete; the taps fixtures merge meanwhile.
