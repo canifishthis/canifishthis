@@ -133,7 +133,7 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   right A is correct so items like west road straddling get bioth but one end touching like kluskoil or mu touch only
   get one ?" (2026-12-04): A, confirmed as read: T1399, before the full build.
 - [x] 2026-12-04 — Step 4's DFO data (the new clone had none; live's copied in): A snapshot now, fresh later / B DFO's
-  changes now / C fetch now. → "A. Snapshot now, fresh later (Recommended)": the diff is T1333 only; dry-run after.
+  changes now / C fetch now. → "A. Snapshot now, fresh later (Recommended)": the diff is T1333 only; dry-run, then the real fetch.
 - [x] 2026-12-04 — The commits compute 0.12.0, not 0.11.0 → "yes 0.12 makes sense": cut as 0.12.0 (`release --cut`).
 - [x] 2026-12-04 — Binding diff (rehearsal, candidate r-e22b659c4c63, LATEST held): 375 rules; 12,258 of 13,343 (rule,
   stream) pairs move <= 25 m (re-cut pieces), the rest T1399's along-the-line gains; DFO outcomes and Campbell tidal

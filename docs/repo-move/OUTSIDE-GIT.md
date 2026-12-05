@@ -144,7 +144,7 @@ copied; the repo is public. Sources: the repo's scripts and docs read from `main
    RTK notes. A fresh clone has no `CLAUDE.md`, so an agent there does not see the parser rule. AGENTS.md rule A1 says
    the same, so the rule survives, but the file itself exists only on this Mac. `.claude/CLAUDE.md` likewise.
 2. RESOLVED (T1333, 2026-12-04): the coast is pinned as `fwa/coast.gpkg`; bootstrap fetches it with every pin.
-3. RESOLVED: bootstrap sets `core.hooksPath`, makes `.venv` and runs `pnpm -C app install` (no Node version check).
+3. RESOLVED: bootstrap sets `core.hooksPath`, makes `.venv` and runs `pnpm -C app install` when pnpm is there (no version check).
 4. **`fresh-machine.md` says "Secrets: none are needed to build"**, true for data, but a phone build needs the
    Android SDK/NDK/JDK or Xcode, which the page never lists (it stops at the data build). No page lists the
    mobile toolchain: JDK path default, SDK, NDK 28.2 + CMake 3.31.6 for MapLibre, AVD names, Xcode version, CocoaPods.
