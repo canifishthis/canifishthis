@@ -457,6 +457,7 @@ def fetch() -> tuple[str, str]:
     if not gpkg.exists():
         raise FileNotFoundError(f"{gpkg} is missing; fetch it: python data/fetch_data.py --layers habitat_access")
     obs = d / "st_observations.json"
+    fresh = None
     if not obs.exists():
         feats, start = [], 0
         while True:
@@ -468,18 +469,38 @@ def fetch() -> tuple[str, str]:
             start += 10000
         obs.write_text(json.dumps(feats))
         print(f"{len(feats):,} steelhead records -> {obs}")
-        got[obs.name] = {"url": WFS.format(start=0), "fetched": datetime.date.today().isoformat(),
-                         "records": len(feats)}
+        fresh = datetime.date.today().isoformat()
+        got[obs.name] = {"url": WFS.format(start=0), "fetched": fresh, "records": len(feats)}
     if obs.name in got and "sha256" not in got[obs.name]:
         got[obs.name]["sha256"] = hashlib.sha256(obs.read_bytes()).hexdigest()
     manifest.write_text(json.dumps(got, indent=1, sort_keys=True) + "\n")
+    _record_sidecar(obs, fresh)
     return str(gpkg), str(obs)
 
 
+def _record_sidecar(obs: Path, fresh: str | None = None) -> None:
+    """(T1414) The records are a pinned source file: their `<stem>.source.json` (in git) holds the day they are from,
+    their count and their licence record, as `data/fetch_data.py` writes for every other source. `fresh`: the day this
+    run downloaded them (the record is rewritten); None: a held record stands (a pinned copy keeps its day), and only a
+    missing one is written, from `fetched_on`."""
+    from pipeline.common import source_dates, sources
+    layer = source_dates.entry(obs)
+    if fresh is None and layer in (source_dates.read(obs) or {}):
+        return
+    rows = len(json.loads(obs.read_text()))
+    source_dates.record(obs, layer, fresh or fetched_on(), "the fetch day of the DataBC WFS steelhead records",
+                        rows=rows, licence=sources.record("steelhead_observations"))
+
+
 def fetched_on() -> str:
-    """The date the observations were fetched (`fetched.json`), else the cache file's mtime — so
-    the list's `generated.date` names the evidence, not the day the script ran."""
+    """The date the observations were fetched: their tracked sidecar's day (T1414: a pinned copy fetched on a fresh
+    clone keeps the day its bytes are from), else `fetched.json`, else the cache file's mtime — so the list's
+    `generated.date` names the evidence, not the day the script ran."""
+    from pipeline.common import source_dates
     d = SOURCE / "steelhead"
+    held = source_dates.day(d / "st_observations.json", "st_observations")
+    if held:
+        return held
     m = d / "fetched.json"
     if m.exists():
         got = json.loads(m.read_text()).get("st_observations.json", {}).get("fetched")

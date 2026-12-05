@@ -34,12 +34,8 @@ from pipeline.tools import source_pins as P
 #: the source root as git names it (`data/source/`)
 _PREFIX = Path(SOURCE._dir()).relative_to(ROOT).as_posix() + "/"
 
-#: FILE datasets neither in git nor pinned: a fresh clone has none of them, on purpose
-UNPINNED = {
-    "bathymetry_pdfs": "owner 2026-11-30 (T1333, the depth-vector pins): the survey chart PDFs are not read by the "
-                       "build, so they stay unpinned (2,600 PDFs, served from R2: docs/runbooks/fresh-machine.md "
-                       "section 7)",
-}
+#: FILE datasets neither in git nor pinned: a fresh clone has none of them, on purpose (each with its reason)
+UNPINNED: dict[str, str] = {}   # none now: the survey PDFs are pinned too (T1414, owner 2026-12-04)
 #: pins whose url is not the hash-keyed object `source_pins pin` uploads. None now: `bc.pmtiles`, the last (no bucket
 #: copy since 2026-11-25, T1383), was re-fetched from Protomaps and pinned hash-keyed by T1333 step 5 (2026-12-04)
 URL_NOT_BY_SHA: dict[str, str] = {}

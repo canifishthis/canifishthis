@@ -67,7 +67,7 @@ or for the app), makes `.venv`, then fetches:
 
 | what | from | size | how it is checked |
 |---|---|---|---|
-| the source files, one per upstream dataset (`data/README.md` "The layout of `source/`"): `fwa/fwa.gpkg` (FWA 2024, 8.7 GB), `fwa/coast.gpkg` (the atlas's coast cut, 0.6 GB), `bc/`, `osm/`, `parcelmap/`, `dfo/`, the water facts' `bc/habitat_access.gpkg` (7.0 GB) and `weller/thermalscapes.gdb.zip` (1.9 GB), and the 510 depth vector zips in `bc/bathymetry_vectors/` | `build.canifishthis.ca/source/<sha16>/` | 18.9 GB | sha256 in `data/source/pins.json` |
+| the source files, one per upstream dataset (`data/README.md` "The layout of `source/`"): `fwa/fwa.gpkg` (FWA 2024, 8.7 GB), `fwa/coast.gpkg` (the atlas's coast cut, 0.6 GB), `bc/`, `osm/`, `parcelmap/`, `dfo/`, the water facts' `bc/habitat_access.gpkg` (7.0 GB) and `weller/thermalscapes.gdb.zip` (1.9 GB), the 510 depth vector zips in `bc/bathymetry_vectors/`, the 2,685 survey chart PDFs in `bathymetry_pdfs/` (738 MB) and the steelhead records `steelhead/st_observations.json` (T1414) | `build.canifishthis.ca/source/<sha16>/` | 18.9 GB | sha256 in `data/source/pins.json` |
 | `hydat.sqlite3` (HYDAT 20261019) | same bucket | 1.3 GB | sha256 |
 | `bc.pmtiles` (the raw basemap, the Protomaps build of 2026-12-03 (OSM of that day); a basemap build, the tidal audit tools and the manifest's basemap date read it) | pinned hash-keyed on the build bucket like every other source (T1333 step 5, 2026-12-04; fetched from Protomaps by `PYTHONPATH=. .venv/bin/python data/fetch_data.py --layers basemap`, the latest build by range requests, the same box to z15, which is also how to move to a newer ground) | 4.4 GB | sha256; the fetch verifies and records the build in `bc.source.json` |
 | the basemap the app ships (`data/generated/tiles/basemap.pmtiles`) | BUILT here from `bc.pmtiles` (`pipeline.deliver.tiles.basemap`), then released; not pinned (T1383: nothing we make is) | 225 MB | the build checks `bc.pmtiles` against its sidecar |
@@ -105,9 +105,8 @@ latest build, kept when the file is there; delete it to move to a newer build). 
 for each file it rewrote. Live layers drift between fetches, so a refreshed file gives a slightly different release: a
 data update, reviewed through the binding diff.
 
-Not mirrored on purpose: `data/source/steelhead/` (steelhead records; only `known_waters` reads and re-fetches them),
-the region PDFs (no longer kept; nothing reads them),
-`data/source/runtiming/cu_tiles/` (the run-timing workflow fetches its own), `bathymetry_pdfs/` (served from R2).
+Not mirrored on purpose: the region PDFs (no longer kept; nothing reads them), `data/source/runtiming/cu_tiles/` (the
+run-timing workflow fetches its own). The steelhead records and the survey chart PDFs are pinned since T1414.
 
 ## 8. Android debug build (heavy; prerequisites written from the scripts, T1120)
 
