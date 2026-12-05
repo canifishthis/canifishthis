@@ -1,10 +1,10 @@
 # T1073 — The "app update" notice shows only when this phone can actually install the update
 
-Status: PARTIAL — owner: see ## Owner (built, store-gated notice; left: run-time TestFlight detection (follow-up from the planning chat) and the owner's device check on Play Internal one build behind).
+Status: PARTIAL — built, store-gated notice (the device check accepted as shipped, owner 2026-12-04, T1409); left (Claude): run-time TestFlight detection (follow-up from the planning chat).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-|  T1073 | The "app update" notice shows only when this phone can actually install the update | PARTIAL | 0e10879e8, 3ab7492ec | TestFlight install cannot be told at run time (needs native + phone build; follow-up); owner: device check on Play Internal one build behind ; plus T1175 (merged) |
+|  T1073 | The "app update" notice shows only when this phone can actually install the update | PARTIAL | 0e10879e8, 3ab7492ec | TestFlight install cannot be told at run time (needs native + phone build; follow-up); plus T1175 (merged) |
 
 Source: owner 2026-11-24 (planning chat), verbatim: "inside the app (for someone on closed and internal) got a
 notification for the app update when it went onto internal but it wont let install happen then so the notification is
@@ -61,8 +61,8 @@ and a kept "current" answer survives an app update: T1175 (owner: "Small fix in 
 check above is not numbered yet.
 
 ## Owner
-- [ ] 2026-11-26 — Device check on Play Internal one build behind (T390's test bed): a build on a track the phone cannot
-  install from raises nothing; when Play offers it, the notice appears and Update installs. Not run: it needs a phone build.
+- [x] 2026-11-26 — Device check on Play Internal one build behind (T390's test bed): a build on a track the phone cannot
+  install from raises nothing; when Play offers it, the notice appears and Update installs. Not run: it needs a phone build. → "Accept all 9 (Recommended)" (2026-12-04): accepted as shipped (T1409)
 
 ## Merged in 2026-12-04 (T1409)
 

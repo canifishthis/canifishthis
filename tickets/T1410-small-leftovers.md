@@ -43,6 +43,8 @@ Strike a line (or move it to a real ticket) when it is done; close this ticket w
   (08HD024, 08ME002, 08MH032); the About page "not affiliated with the government" sentence.
 - [ ] T790 item 9: 5 of the owner's 17 reviewed continuation links are stale and stopped shipping; 4 new ones wait
   with no owner row (`data/generated/bundle/continuations_held.json`).
+- [ ] T1246 (Turner, Tunnel and Capitol creeks their own waters, 9ca5edb50): show that the 0.10.0 re-cut kept
+  parity for the three creeks and the 25 city creeks under Area 28 (T1177's re-cut audit may cover it).
 - [ ] T862 (search by other names; the search half was T926, f0ff36ea8): check that searching "Baker Lake" finds
   Sixteen Mile Lake and the row says which name matched ("also called"); open a ticket if it does not.
 
