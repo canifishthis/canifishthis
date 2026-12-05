@@ -1,0 +1,35 @@
+# T1423 — Tapping Parking asks which map app to open, and can remember a default
+
+Status: OPEN — filed 2026-12-05; for 0.12.0 (T1411); not started
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1423 | Tapping Parking asks which map app to open, and can remember a default | OPEN | — | a proposal with pictures, the owner's pick, build, phone proof |
+
+Source: owner 2026-12-05: "add ticket to have a menu come up when clicking on parking that lets users choose which map
+app they want to open or set default."
+
+## Today
+- A spot's "Parking" (the spot page; `parkingLabel` "Directions to the parking, in your maps app",
+  `app/packages/core/src/spotPageWords.ts:20`) calls `openDirections` (`app/packages/ui-native/src/openLink.ts:44`).
+  That opens `directionsUrl` (`app/packages/core/src/spotWords.ts:220`): Apple Maps on an iPhone, Google Maps
+  everywhere else. The user is never asked.
+
+## What done looks like
+- Tapping Parking (and any other "Directions" in the app) opens a short menu of the map apps on this phone:
+  - iPhone: Apple Maps, Google Maps, Waze (if installed);
+  - Android: Google Maps, Waze, and others that take a `geo:` link, or the system's "Open with";
+  - web: Google Maps, Apple Maps.
+  Each item says the app's name. Choose one and it opens with directions to the parking.
+- "Always use this app" sets the default; after that a tap goes straight there. Settings shows the default and can
+  change or clear it. If the saved app is gone, the menu shows again.
+- Only apps that can open: iOS needs the URL schemes in `LSApplicationQueriesSchemes` to test for Google Maps / Waze
+  (`comgooglemaps://`, `waze://`); Android needs `<queries>` entries. Record each one added (owner rule: a
+  well-established package over hand-rolled code, if one fits, e.g. a maintained "open in maps" library).
+- Words plain for ESL readers (owner rule), readable at the largest text (T1418).
+- A proposal first: the menu as a sheet vs the system action sheet, and where "Always use this app" sits. Show it as
+  pictures, whole options. Build through the `ui` agent.
+- Tests: the URL per app and OS (lat/lon order, encoding), the default saved and cleared, a missing app falls back to
+  the menu. Proof on Android and iPhone.
+
+## Owner
