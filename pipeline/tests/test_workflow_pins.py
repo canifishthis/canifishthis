@@ -245,7 +245,13 @@ def test_every_ci_workflow_runs_on_every_pr_and_ends_in_one_required_check():
         assert "merge_group" in on and on["merge_group"] is None, name
         jobs = doc["jobs"]
         ch = jobs["changes"]
-        assert "needs" not in ch and "if" not in ch and ch["outputs"] == {"run": "${{ steps.c.outputs.run }}"}
+        # (T1430) the workflows with long suites also say whether a merge group's tree already passed them
+        long_jobs = {"pipeline": ["tests"], "app": ["vitest", "bundles"]}.get(area, [])
+        outputs = {"run": "${{ steps.c.outputs.run }}"}
+        if long_jobs:
+            outputs["suites"] = "${{ steps.c.outputs.suites }}"
+            assert ch["permissions"] == {"contents": "read", "actions": "read"}, name
+        assert "needs" not in ch and "if" not in ch and ch["outputs"] == outputs
         use = [s for s in ch["steps"] if s.get("uses") == "./.github/actions/changes"]
         assert len(use) == 1 and use[0]["id"] == "c" and use[0]["with"] == {"area": area}, name
         assert ch["steps"][0]["with"]["fetch-depth"] == 0, name                # the PR's merge base is in the clone
@@ -256,12 +262,19 @@ def test_every_ci_workflow_runs_on_every_pr_and_ends_in_one_required_check():
             if j in every:                    # (T998) runs on every pull request, whatever it touched
                 assert "needs" not in jobs[j] and jobs[j]["if"] == "github.event_name == 'pull_request'", (name, j)
                 continue
-            assert jobs[j]["needs"] == "changes" and jobs[j]["if"] == "needs.changes.outputs.run == 'true'", (name, j)
+            # the guards run whenever the area changed; only the long suites may be skipped for an already-passed tree
+            asked = "suites" if j in long_jobs else "run"
+            assert jobs[j]["needs"] == "changes" and jobs[j]["if"] == f"needs.changes.outputs.{asked} == 'true'", (name, j)
         assert set(every) <= set(real), name
         ok = jobs["ok"]
         assert list(jobs)[-1] == "ok" and ok["name"] == CP.REQUIRED[area], name
         assert ok["if"] == "always()" and ok["needs"] == ["changes", *real], name
-        last = ok["steps"][-1]
+        last = ok["steps"][1 if not long_jobs else -3]
+        if long_jobs:                     # (T1430) the passed tree is left only after the verdict, only by a PR run
+            mark, up = ok["steps"][-2:]
+            assert mark["if"] == "github.event_name == 'pull_request' && needs.changes.outputs.suites == 'true'", name
+            assert "HEAD^{tree}" in mark["run"] and up["if"] == "steps.t.outputs.tree != ''"
+            assert up["with"]["name"] == f"green-{area}-${{{{ steps.t.outputs.tree }}}}", name
         assert last["run"] == "python3 scripts/ci_paths.py verdict" and last["env"] == {"NEEDS": "${{ toJSON(needs) }}"}
 
 
