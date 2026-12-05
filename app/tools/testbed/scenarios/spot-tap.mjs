@@ -1,5 +1,5 @@
 // (T1424) A TAP ON A SPOT'S PIN, OR ITS PARKING P, OPENS THE SPOT (Android; the iPhone twin is scenarios-ios/spot-tap.mjs).
-// Two spots are saved at Cultus Lake's middle (the add page, At my location): A with a parking 146 m east of it, then B
+// Two spots are saved at Cultus Lake's middle (the add page, At my location): A with a parking picked on the map east of it of it, then B
 // 15 m from A (the two are one group at the framing zoom). Every tap is ONE tap at a place read off the screenshot (the
 // pin, the P: lib/spot-pin.mjs), and the step FAILS unless that first tap opens the spot's page: no second try, no offsets.
 //   1 the selected pin, centred (Show on map)             5 the water page's map (Cultus Lake → Map): the pin
@@ -21,8 +21,8 @@ import { changed, readPng } from '../lib/png.mjs';
 import { all, look, screenSize } from '../lib/screen.mjs';
 
 const AT = process.env.SAVED_AT ? (([lon, lat]) => ({ lon, lat }))(process.env.SAVED_AT.split(',').map(Number)) : { lon: -121.9870, lat: 49.0535 };   // Cultus Lake's middle
-/** the parking's place: 0.002° of longitude is 146 m at this latitude; B is 0.0002° (15 m) from A */
-const PARKING_EAST = 0.002, B_EAST = 0.0002;
+/** B is 0.0002° (15 m) from A */
+const B_EAST = 0.0002;
 /** the titles of this scenario's spots start so: only these are ever deleted */
 const MINE = 'Testbed pin T1424';
 
@@ -47,6 +47,7 @@ export const spotTap = {
     /** ONE tap; the spot's page must be up within 5 s. Back to the map after. */
     const opens = async (name, at, what) => {
       if (!at) throw new Error(`${what} is not on the screen (see T1424-${name}.png)`);
+      if (ctx.hasId('spot-title')) throw new Error(`a spot page is already open before the tap on ${what}: the step would pass for nothing`);
       tapAt(at);
       const ok = await ctx.until(() => ctx.hasId('spot-title'), { ms: 5000, soft: true });
       shot(`${name}-after`);
@@ -89,12 +90,16 @@ export const spotTap = {
         return `${await purge()} old test spot(s) deleted`;
       }, { shot: false, stop: true });
 
-      await ctx.step(`save "${A}" with a parking 146 m east`, async () => {
+      await ctx.step(`save "${A}" with a parking picked on the map east of it`, async () => {
         await addAtMine(ctx, { title: A, atStep2: async () => {
-          d.geo(AT.lon + PARKING_EAST, AT.lat);
-          ctx.flow('tap-text', { TEXT: 'Use my location' });
-          await ctx.waitText(/^Parking saved/, 20_000);
-          d.geo(AT.lon, AT.lat);
+          // the parking by "Pick on the map" (the phone's fix is not read twice): the picker opens on the spot, a tap 250 px east
+          ctx.flow('tap-text', { TEXT: 'Pick on the map' });
+          await ctx.waitText(/^Where do you park/, 20_000);
+          await d.sleep(2500);
+          d.sh(`input tap ${Math.round(W / 2 + 250)} ${Math.round(H * 0.38)}`);
+          await d.sleep(1500);
+          ctx.flow('tap-text', { TEXT: 'Use this point' });
+          await d.sleep(1500);
         } });
         await saveSpot(ctx, { skip: true });
       }, { stop: true });
@@ -108,7 +113,7 @@ export const spotTap = {
       await ctx.step('the parking P: ONE tap opens the spot', async () => {
         const f = shot('2-parking');
         const pin = findPin(f, W / dp);
-        return opens('2-parking', px(findFace(f, W / dp, { avoid: pin ? [pin] : [] })), 'the parking P');
+        return opens('2-parking', px((findFace(f, W / dp, { avoid: pin ? [pin] : [] }) ?? findFace(f, W / dp, { avoid: pin ? [pin] : [], size: 8, light: true }))), 'the parking P');
       });
 
       await ctx.step('(a) an unselected pin at the framing zoom, off-centre (after a pan): ONE tap opens the spot', async () => {
@@ -160,8 +165,19 @@ export const spotTap = {
       });
 
       await ctx.step(`save "${B}" 15 m from A: the two are one group`, async () => {
+        await closeWaters(ctx);
+        await toMap(ctx);
         d.geo(AT.lon + B_EAST, AT.lat);
-        await addAtMine(ctx, { title: B });
+        // the name typed by hand: the shared flow's hideKeyboard presses Back when no keyboard is up, which leaves step 2 (seen on the Mapbox build); Back is pressed only when Next is not on the screen
+        await addAtMine(ctx, { atStep2: async () => {
+          ctx.flow('tap-id', { ID: 'add-name' });
+          await d.sleep(800);
+          d.sh('input keycombination 113 29 || true');                  // Ctrl+A: select the default name
+          d.sh(`input text "${B.replace(/ /g, '%s')}"`);
+          await d.sleep(800);
+          if (!ctx.hasId('add-next')) d.sh('input keyevent 4');   // Back hides the keyboard only when Next is hidden behind it (else Back leaves step 2)
+          await d.sleep(2500);
+        } });
         await saveSpot(ctx, { skip: true });
         d.geo(AT.lon, AT.lat);
       }, { stop: true });
@@ -169,7 +185,7 @@ export const spotTap = {
       await ctx.step('(c) a group: a tap zooms in and opens no spot', async () => {
         await show(B);
         const f = shot('5-group');
-        const grp = px(findFace(f, W / dp)) ?? [W / 2, H / 2];
+        const grp = px(findFace(f, W / dp) ?? findFace(f, W / dp, { size: 8, light: true })) ?? [W / 2, H / 2];
         tapAt(grp);
         await d.sleep(3000);
         const opened = ctx.hasId('spot-title');

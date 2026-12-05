@@ -1,6 +1,6 @@
 # T1424 — Spots on the map: a tap opens the spot's menu, and the pins show only once zoomed in a bit
 
-Status: OPEN — part 1 (the tap): works on main on all four engine/platform pairs and both maps, no code bug found; regression proof added; part 2 (the zoom) is a proposal still to make
+Status: OPEN — part 1 (the tap): cause unknown, not reproduced: the first tap opens the spot on all four engine/platform pairs and both maps (pin, P, unselected pin, after a zoom); group tap not verified on iPhone; no code change, regression proof added; part 2 (the zoom) is a proposal still to make
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -35,25 +35,47 @@ only appear when zoomed in a bit so not visible at fullly zoomed out etc".
 ## Owner
 
 ## Part 1 — the tap (2026-12-05, lane T1424a)
-Reproduced first, on today's main, with a real finger tap (`input tap` / Maestro point) on a spot saved at Cultus Lake:
-the spot is framed by "Show on map" (main map) and found on Cultus Lake's own Map view (the water page's map); the pin
-is located in the screenshot and tapped once. Result: **the spot page opens on the first tap, with the pin on the
-water, everywhere tried**:
+**Cause unknown, not reproduced.** On today's main a real finger tap opens the spot on the first try, in every case
+below that could be run. No engine code was changed. If the owner still sees a tap do nothing, the likely causes are a
+build older than main (0.11) or a group (two spots near each other draw one "2" pin that opens the Spots list, by
+design). A tap on a spot returns before any water query, so a tap on a water and a spot opens the spot. The path is
+one: `spotUnder` (44 px target) then `pressSpot` -> `rail.openPin` -> `openSpot`, the route the Spots list uses.
 
-| platform / engine | main map | water page's map |
-|---|---|---|
-| Android MapLibre (`n1_pixel_b`) | opens | opens |
-| Android Mapbox (`n1_pixel_mapbox`) | opens | opens |
-| iPhone Mapbox (`n1_iphone_mapbox`) | opens | opens |
-| iPhone MapLibre (simulator) | opens | opens |
+Method: the test-bed scenario `spot-tap` saves spot A at Cultus Lake with a parking picked on the map east of it, finds
+the pin or P in a screenshot (`lib/spot-pin.mjs`), taps ONCE, and FAILS unless the spot page opens (no second try, no
+offsets). Every cell used the final finder (the Mapbox Android run predates one 2.5 s wait in the group step's typing only); a pre-tap check fails a step if a spot page is already open.
+First-tap results, last full runs (logs: ml14, mbx13, iosml18, iosmbx13; a cell is "-" where it could not be run):
 
-The code path is one: `spotUnder` (the 44 px target) then `pressSpot` -> `rail.openPin`, the same `openSpot` route the
-Spots list uses; a tap on a spot returns before any water query, so a tap on both opens the spot. So no code bug was
-found. If the owner still sees a tap do nothing, the likely cause is a build older than main (0.11) or a group (two
-spots at one place: one "2" pin opens the Spots list, by design). Pictures: `tickets/T1424-files/`.
+| first tap | Android MapLibre | Android Mapbox | iPhone MapLibre | iPhone Mapbox |
+|---|---|---|---|---|
+| the selected pin, centred (Show on map) | opens | opens | opens | opens |
+| the parking P | opens | opens | opens | opens |
+| (a) an unselected pin, off-centre, normal zoom | opens | opens | opens | opens |
+| (b) tapped 21-49 ms after a pinch zoom-out (18 dp off the pin) | opens, and once settled | opens, and once settled | not driven | not driven |
+| (b') tapped at once after a double-tap zoom-in (12 pt off) | - | - | opens | opens |
+| the water page's map (Cultus Lake, Map) | opens | opens | opens | opens |
+| (c) a group (B 15 m from A): zooms, no spot page | zooms | zooms | not verified | not verified |
 
-Added, as the regression guard: core test "(T1424) one tap on a spot's pin, or on its parking P, opens that spot" in
-`app/packages/core/src/spotPins.test.ts` (pin and P each `open` the spot, a group zooms; mutation-checked), and the
-test-bed scenario `spot-tap` (Android `scenarios/spot-tap.mjs`, iPhone `scenarios-ios/spot-tap.mjs`, both maps, saves
-a spot and deletes it again).
-Not touched: the zoom where pins appear (part 2). "The spot menu" was read as the spot page the Spots list opens.
+(b) is the `spotsAt.current.zoom` risk (`Map.native.tsx` `spotUnder` checks against the zoom the marks were last placed
+at): it did not miss on either Android engine. Only a zoom-out can miss; iPhone has no pinch in the test bed, so the
+zoom-out case is not proven there, only the zoom-in one. iPhone (c): the second spot could not be saved by the test
+bed (Next did not advance on the add page's step 2 with the simulator keyboard up), so the group tap is not verified on
+iPhone; its logic is the same core `spotPress` (unit-tested, `zoom`/`list` for a group).
+Not run: web (the owner's report is the phone), a real device. Not touched: the zoom where pins appear (part 2). "The
+spot menu" was read as the spot page the Spots list opens.
+
+Pictures (`tickets/T1424-files/`): `<platform>-<engine>-main|water|parking|unselected|group-before-tap|after-tap.png`.
+Android Mapbox has main, parking, unselected, water and group; iPhone MapLibre and Mapbox have main, water, parking and
+unselected. The iPhone main and water pictures are from the first wave, made with the earlier inline finder (the final
+`lib/spot-pin.mjs` was checked offline on them); the parking and unselected iPhone pictures use the final finder.
+Seen on the way: the Mapbox marks (pin and P) are drawn about half the size of MapLibre's (P about 8 pt, not 14 pt):
+`android-mapbox-parking-before-tap.png` against `android-maplibre-parking-before-tap.png`. Not part of this ticket.
+
+Regression guard, in the PR: core test "(T1424) one tap on a spot's pin, or on its parking P, opens that spot" in
+`app/packages/core/src/spotPins.test.ts`: the pin and a P 100 px away each `open` the spot, a tap on neither is null, a
+group `zoom`s, and a P inside the pin's own 44 px box (a tie between two targets) opens the spot either way and the pin,
+first in the list, wins the tie. Mutations that fail it: `d < bestD` -> `d <= bestD` in `spotUnder` (the tie goes to the
+P; the tie test fails), a `if (m.parking) continue;` in `spotUnder` (the P is no target; 2 tests fail), `spotPress` not
+opening a parking mark (2 fail), the half-box test shrunk to a quarter (3 fail). Test-bed: `spot-tap` for Android
+(`scenarios/spot-tap.mjs`) and iPhone (`scenarios-ios/spot-tap.mjs`); each deletes only its own spots by title
+("Testbed pin T1424 ...").

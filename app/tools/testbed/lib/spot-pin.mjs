@@ -42,14 +42,21 @@ export function findPin(file, widthPt) {
  * letter (so mostly dark, never solid), with the ground-coloured frame round it. Points that lie within `near` pt of one in
  * `avoid` (the pin itself) are left out; of the rest, the one nearest the middle of the screen. Null when none.
  */
-export function findFace(file, widthPt, { avoid = [], near = 12 } = {}) {
+export function findFace(file, widthPt, { avoid = [], near = 12, size = 12, light = false } = {}) {
   const img = readPng(file);
   const k = img.w / widthPt;
   const lum = (x, y) => { const i = (y * img.w + x) * img.ch; return (img.px[i] + img.px[i + 1] + img.px[i + 2]) / 3; };
-  const S = Math.round(12 * k), G = Math.round(2.5 * k), c = S >> 1;
+  const S = Math.round(size * k), G = Math.round(size * 0.21 * k), c = S >> 1;   // size: the mark's side in pt (Mapbox draws it smaller: ~7)
   const found = [];
   for (let y = Math.round(img.h * 0.12); y < img.h * 0.85; y += 2)
     for (let x = G; x < img.w - S - G; x += 2) {
+      if (light) {                                                 // Mapbox's mark: a light box, a dark P inside, no dark frame
+        let lt = 0, dk = 0, n = 0;
+        for (let dy = 0; dy < S; dy += 2) for (let dx = 0; dx < S; dx += 2) { n++; const l = lum(x + dx, y + dy); if (l > 200) lt++; else if (l < 60) dk++; }
+        if (lt < 0.25 * n || dk < 0.25 * n || dk > 0.6 * n) continue;
+        if (lum(x - G, y + c) < 200 && lum(x + S + G, y + c) < 200 && lum(x + c, y - G) < 200 && lum(x + c, y + S + G) < 200) found.push([(x + c) / k, (y + c) / k]);
+        continue;
+      }
       if (lum(x + 1, y + 1) >= 50 || lum(x + S - 2, y + 1) >= 50 || lum(x + 1, y + S - 2) >= 50 || lum(x + S - 2, y + S - 2) >= 50) continue;
       let dk = 0, n = 0;
       for (let dy = 0; dy < S; dy += 2) for (let dx = 0; dx < S; dx += 2) { n++; if (lum(x + dx, y + dy) < 50) dk++; }

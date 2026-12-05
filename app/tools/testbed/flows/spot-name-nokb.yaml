@@ -5,7 +5,14 @@ appId: ca.canifishthis.app
 - tapOn: { id: "add-name" }
 - eraseText: 60
 - inputText: "${TITLE}"
+- hideKeyboard:
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
 - tapOn: { id: "add-next" }
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: { id: "add-next", optional: true }   # the first press can only close the keyboard
 - extendedWaitUntil:
     visible: { id: "add-save" }
-    timeout: 10000
+    timeout: 30000
