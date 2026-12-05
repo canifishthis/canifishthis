@@ -1,6 +1,6 @@
 # T1431 — Where the map's layer switches sit: one place on every map, easy to find, small on screen
 
-Status: IN PROGRESS — answered 2026-12-05 (option A, painted fish); built as T1428 and T1420, branch feat/T1428-map-bottom-fish; closes when the PR merges; left (Claude): the independent review, then the Mapbox phone pictures
+Status: DONE — 2fe196147; answered 2026-12-05 (option A, painted fish); built as T1428 and T1420.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
