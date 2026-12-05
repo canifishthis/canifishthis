@@ -213,17 +213,9 @@ export const WEB_SPOTS_WORDS = {
 } as const;
 
 /**
- * (T723 G8) Where "Directions" to a parking pin goes. The label promises "your maps app": on an iPhone that is Apple Maps
- * (the `maps.apple.com` universal link opens it with no `LSApplicationQueriesSchemes` entry), everywhere else Google
- * Maps (Android opens its app; the web opens the page). `os` is `Platform.OS`'s value.
- */
-export const directionsUrl = (os: string, lat: number, lon: number): string =>
-  os === "ios" ? `http://maps.apple.com/?daddr=${lat},${lon}` : `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
-
-/**
  * (T1423, owner 2026-12-05: "Switch to C") "Directions" opens THE PHONE'S OWN MENU of map apps, no menu of ours.
  * iPhone: the system action sheet lists the map apps that can open here. Android: the system "Open with" list for a
- * `geo:` link. The web app keeps `directionsUrl` above, untouched.
+ * `geo:` link. Phone only: spots are not on the web, and so neither is Parking.
  */
 export const DIRECTIONS_WORDS = {
   title: "Directions to the parking",

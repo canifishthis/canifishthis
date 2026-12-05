@@ -1,11 +1,10 @@
-/** (T1423) The native "Directions": the phone's own menu. Web keeps today's link (`directions.web.ts`). */
+/** (T1423) The native "Directions": the phone's own menu. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ActionSheetIOS, Linking } from "react-native";
 
 // react-native-web has no action sheet: a stand-in with the real call shape
 vi.mock("react-native", async (orig) => ({ ...(await orig<typeof import("react-native")>()), ActionSheetIOS: { showActionSheetWithOptions: vi.fn() } }));
-import { openDirections } from "./directions.native";
-import { openDirections as openWeb } from "./directions.web";
+import { openDirections } from "./directions";
 
 afterEach(() => vi.restoreAllMocks());
 const P = { lat: 49.25, lon: -123.1 };
@@ -35,13 +34,5 @@ describe("openDirections on the phone", () => {
     can.mockResolvedValue(false);
     await openDirections(P, "ios");
     expect(open.mock.calls.map((c) => c[0])).toEqual(["waze://?ll=49.25,-123.1&navigate=yes", "http://maps.apple.com/?daddr=49.25,-123.1"]);
-  });
-});
-
-describe("openDirections on the web", () => {
-  it("is today's link, unchanged", async () => {
-    const open = vi.spyOn(Linking, "openURL").mockResolvedValue(undefined);
-    await openWeb(P);
-    expect(open.mock.calls.map((c) => c[0])).toEqual(["https://www.google.com/maps/dir/?api=1&destination=49.25,-123.1"]);
   });
 });

@@ -1,16 +1,6 @@
-/** (T723 G8) "Directions" goes to Apple Maps on an iPhone and to Google Maps everywhere else (Android unchanged). */
+/** (T1423) "Directions" opens the phone's own menu of map apps: the links per app. */
 import { describe, expect, it } from "vitest";
-import { androidGeoUrl, DIRECTIONS_WORDS, directionsUrl, IOS_MAP_APPS, iosDirectionsUrl, iosMenu, iosProbe } from "./spotWords";
-
-describe("directionsUrl", () => {
-  it("iOS: the Apple Maps universal link", () => {
-    expect(directionsUrl("ios", 49.25, -123.1)).toBe("http://maps.apple.com/?daddr=49.25,-123.1");
-  });
-  it("Android and web: the Google Maps link, byte for byte what the app opened before", () => {
-    const g = "https://www.google.com/maps/dir/?api=1&destination=49.25,-123.1";
-    expect([directionsUrl("android", 49.25, -123.1), directionsUrl("web", 49.25, -123.1)]).toEqual([g, g]);
-  });
-});
+import { androidGeoUrl, DIRECTIONS_WORDS, IOS_MAP_APPS, iosDirectionsUrl, iosMenu, iosProbe } from "./spotWords";
 
 describe("the phone's own menu (T1423)", () => {
   it("iPhone: one link per app, latitude before longitude", () => {

@@ -31,6 +31,9 @@ const pkg = (name: string, entry = "src/index.ts") =>
  * code, and has the side benefit that a stale `dist/` can never be picked up instead.
  */
 const alias = [
+  // (T1423) the tests draw the PHONE's spots (as `drawPhoneScreensOnWeb` does for the store shots); the shipped web's
+  // `spotParts.web.tsx` is imported by name in `spotParts.web.test.tsx` and `tools/spots-off-web.test.ts`
+  { find: /^(\.\/|\.\.\/)spotParts$/, replacement: fileURLToPath(new URL("packages/ui-native/src/spotParts.native.ts", import.meta.url)) },
   { find: /^react-native$/, replacement: "react-native-web" },
   // react-native-svg's default entry is the NATIVE implementation; the browser one is the
   // `.web.js` sibling. Metro and webpack pick it by platform extension, so the package

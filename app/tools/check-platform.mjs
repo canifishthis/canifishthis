@@ -201,7 +201,6 @@ const INLINE_ALLOWED = {
   "packages/ui-native/src/NetBanner.tsx": [1, "a flag: the phone's banner says loading and takes no press"],
   "packages/ui-native/src/Shell.tsx": [1, "a flag: the web preloads its later parts when idle (the phone has them at once)"],
   "packages/ui-native/src/Walkthrough.tsx": [1, "a word: which guide (web / app) the steps are written for"],
-  "packages/ui-native/src/WebSpotsNotice.tsx": [1, "a flag: the web shows the notice in place of spots"],
   "packages/ui-native/src/menu/HelpPage.tsx": [1, "a word: which help (web / app) is shown"],
   "packages/ui-native/src/menu/SettingsPage.tsx": [1, "a flag: the low-bandwidth row is a website setting (moved from MoreScreen, T703)"],
   "packages/ui-native/src/motion.ts": [1, "a flag: the native animation driver (none on the web)"],

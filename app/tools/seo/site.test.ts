@@ -9,7 +9,7 @@ import { inflateSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
-import { bcNow, buildRegsPage, directionsUrl, versionHeaders, type RegsPage } from "@app/core";
+import { androidGeoUrl, bcNow, buildRegsPage, iosDirectionsUrl, versionHeaders, type RegsPage } from "@app/core";
 import { loadRegsInputs, openRegsStore } from "@app/data/regs";
 import { openRegsFixture } from "@app/data/release/node";
 import { BUDGET, blockingScripts, checkBudget, measure, pageSize } from "./budget";
@@ -155,10 +155,9 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
       + "the requests described here.");
     // (T1098) the page's claims pinned to the code where it is cheap: the map app per platform, the headers sent, the install id with an email
     const t = text(pv.html);
-    expect(t).toContain("Directions opens Apple Maps on an iPhone, and Google Maps on Android and the web");
-    expect(directionsUrl("ios", 49, -123)).toContain("maps.apple.com");
-    expect(directionsUrl("android", 49, -123)).toContain("google.com/maps");
-    expect(directionsUrl("web", 49, -123)).toContain("google.com/maps");
+    expect(t).toContain("Directions, in the phone app, opens the map app you choose from your phone’s own list");
+    expect(iosDirectionsUrl("apple", 49, -123)).toContain("maps.apple.com");
+    expect(androidGeoUrl(49, -123)).toBe("geo:49,-123?q=49,-123");
     expect(t).toContain("from the phone app, your phone’s system name and version");
     expect(versionHeaders({ version: "0.9.0", build: 45, sha: null, date: null }, { platform: "ios 18.1", ua: true })["User-Agent"]).toContain("ios 18.1");
     expect(versionHeaders({ version: "0.9.0", build: 45, sha: null, date: null }, { platform: "web", ua: false })["User-Agent"]).toBeUndefined();

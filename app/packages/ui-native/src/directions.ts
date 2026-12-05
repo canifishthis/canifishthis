@@ -3,7 +3,7 @@
  * iPhone: the system action sheet (`ActionSheetIOS`, built into React Native: no package fits better, the one
  * map-link library draws its own sheet on Android) listing the map apps that can open here (`canOpenURL`; the schemes
  * are in app.json `LSApplicationQueriesSchemes`). Android: a `geo:` link, which the system answers with its own "Open
- * with" list (plugins/with-map-queries.js declares the query). `directions.web.ts` beside this one is the web twin, today's link.
+ * with" list (plugins/with-map-queries.js declares the query). Phone only (owner 12-05: spots, and so Parking, are not on the web): the web's `spotParts.web.ts` never imports this file.
  */
 import { ActionSheetIOS, Linking, Platform } from "react-native";
 import { androidGeoUrl, DIRECTIONS_WORDS, IOS_MAP_APPS, iosDirectionsUrl, iosMenu, iosProbe, type IosMapAppId } from "@app/core";
@@ -18,7 +18,7 @@ async function iosApps(): Promise<readonly { id: IosMapAppId; name: string }[]> 
 }
 
 /** `os` defaults to the platform's (tests pass it). */
-export async function openDirections(q: Point, os: string = Platform.OS): Promise<void> {
+export async function openDirections(q: Point, os: string = Platform.select({ ios: "ios", default: "other" })): Promise<void> {
   if (os !== "ios") return openLink(androidGeoUrl(q.lat, q.lon));
   let apps: readonly { id: IosMapAppId; name: string }[];
   try { apps = await iosApps(); } catch (e) { reportFailure(e); return openLink(iosDirectionsUrl("apple", q.lat, q.lon)); }

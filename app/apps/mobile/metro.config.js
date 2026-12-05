@@ -37,4 +37,16 @@ config.resolver.disableHierarchicalLookup = true;
 //    (map-engine.js `engineResolver`). The default engine's build resolves as it always has.
 if (engine !== engines.DEFAULT_MAP_ENGINE) config.resolver.resolveRequest = engines.engineResolver(engine, workspaceRoot);
 
+// 5. (T1423) SPOTS ARE NOT ON THE SHIPPED WEB: `spotParts.web.tsx` is the notice, picked by Metro's `.web` extension. The
+//    store-shots web build (EXPO_PUBLIC_STORE_SHOTS=1, tools/store-shots.mjs) photographs the phone's spots, so it
+//    resolves `spotParts.native.ts` instead. By file, at bundle time: no flag in the app.
+if (process.env.EXPO_PUBLIC_STORE_SHOTS === "1") {
+  const prior = config.resolver.resolveRequest;
+  config.resolver.resolveRequest = (ctx, name, platform) => {
+    if (/(^|\/)spotParts$/.test(name))
+      return { type: "sourceFile", filePath: path.resolve(workspaceRoot, "packages/ui-native/src/spotParts.native.ts") };
+    return (prior ?? ctx.resolveRequest)(ctx, name, platform);
+  };
+}
+
 module.exports = config;

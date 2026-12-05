@@ -16,7 +16,6 @@ import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import { WebSpotsNotice, webSpotsNotice } from "./WebSpotsNotice";
 import { SPOTS_MENU } from "@app/core";
 import type { PhotoStore } from "@app/data/spots";
 import type { FolderBook, FolderPageVM, SpotsMenuVM } from "@app/ui";
@@ -50,8 +49,6 @@ export function SpotsScreen({ palette, vm, onOpen, onShow, onAdd, onRefresh, ref
   /** (T1334) the folders' book and the open folder's page (`folderPage`); absent: a plain list, no folders */
   book?: FolderBook | null; page?: FolderPageVM | null;
 }) {
-  // (T302) the web keeps no spots: they live in the phone app, said in the list's place (spots saved here earlier stay, unshown)
-  if (webSpotsNotice()) return <WebSpotsNotice palette={palette} contact={contact ?? null} {...(onReport ? { onReport } : {})} />;
   return <SpotsBody palette={palette} vm={vm} onOpen={onOpen} onShow={onShow} onAdd={onAdd} onRefresh={onRefresh} refreshing={refreshing}
                     photoStore={photoStore} backupLine={backupLine} book={book ?? null} page={page ?? null} />;
 }

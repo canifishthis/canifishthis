@@ -67,4 +67,13 @@ app they want to open or set default."
   comgooglemaps, waze, to list them in the sheet), `plugins/with-map-queries.js` (Android `<queries>`) and the tests.
 - Package: none. `ActionSheetIOS` is built into React Native; the one map-link library draws its own sheet on Android,
   so it does not give the system menu C asks for. No `app/deps.md` line.
-- Left: phone proof (device runs), not yet done.
+- Owner 12-05 on this PR: Parking and the whole spot screen leave the web; the web keeps the "Get the app" notice.
+  `directions.web.ts` and core `directionsUrl` are deleted. ONE switch by file: `spotParts.native.ts` (the real
+  SpotsScreen, AddSpot, SpotHost) / `spotParts.web.tsx` (the notice in all three places) / `.d.ts`; `later.ts` and
+  Shell read only that module; the `webSpotsNotice()` flag and its check-platform allowance are gone. Store shots: the
+  store-shots web build (EXPO_PUBLIC_STORE_SHOTS=1) resolves `spotParts.native.ts` in `apps/mobile/metro.config.js`
+  (bundle time, no flag); vitest aliases `spotParts` to the native file. `tools/spots-off-web.test.ts` walks the web
+  import graph and fails if SpotHost, SpotsScreen, AddSpot, SpotPage or `directions` reach it. Picture:
+  `T1423-files/web-spots-tab.png` (Spots tab, store notice kept). The privacy page's Directions sentence now says
+  the phone shows its own list (a changed public sentence: for the owner's eye).
+- Left: Mapbox phone proof (Android `n1_pixel_mapbox`, iPhone `n1_iphone_mapbox`), not yet done.
