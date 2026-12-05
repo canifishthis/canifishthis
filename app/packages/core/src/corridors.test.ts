@@ -31,7 +31,7 @@ describe("(T1411, option B) what a saved corridor draws", () => {
 
   it("the key says what the outline means at each zoom, whole", () => {
     const rows = (zoom: number) => corridorScene({ ...base, zoom }).key.map((r) => r.label);
-    expect([rows(7), rows(11), rows(14.9), rows(15), rows(18)]).toEqual([
+    expect([rows(7), rows(11), rows(13.9), rows(14), rows(18)]).toEqual([
       ["Satellite saved: zoom in to see it"], ["Satellite saved"], ["Satellite saved"],
       ["Satellite saved: less sharp at this zoom"], ["Satellite saved: less sharp at this zoom"]]);
   });
@@ -43,10 +43,10 @@ describe("(T1411, option B) what a saved corridor draws", () => {
     expect(corridorScene({ ...base, bounds: besideA }).key).toEqual([]);
   });
 
-  it("a Close-up corridor is sharp to z16", () => {
+  it("a Close-up corridor is sharp to z15 (the last zoom Mapbox Satellite keeps offline)", () => {
     const close = { ...a, detail: "closeup" as const };
-    expect(corridorScene({ ...base, corridors: [close], zoom: 16.5 }).key[0]!.label).toBe("Satellite saved");
-    expect(corridorScene({ ...base, corridors: [close], zoom: 17 }).key[0]!.label).toBe("Satellite saved: less sharp at this zoom");
+    expect(corridorScene({ ...base, corridors: [close], zoom: 15.5 }).key[0]!.label).toBe("Satellite saved");
+    expect(corridorScene({ ...base, corridors: [close], zoom: 16 }).key[0]!.label).toBe("Satellite saved: less sharp at this zoom");
   });
 
   it("the ground in use follows the plain ground: satellite with no connection only while saved satellite is drawn", () => {

@@ -1,0 +1,32 @@
+diff --git a/android/src/main/java/com/rnmapbox/rnmbx/modules/RNMBXOfflineModule.kt b/android/src/main/java/com/rnmapbox/rnmbx/modules/RNMBXOfflineModule.kt
+index ed4eab99654a9557b3bd3eb0fc38b2bfc24e5e6d..de846842c37b7bd6c91e23c7873740717cac3193 100644
+--- a/android/src/main/java/com/rnmapbox/rnmbx/modules/RNMBXOfflineModule.kt
++++ b/android/src/main/java/com/rnmapbox/rnmbx/modules/RNMBXOfflineModule.kt
+@@ -510,6 +510,11 @@ class RNMBXOfflineModule(private val mReactContext: ReactApplicationContext) :
+     private fun convertPointPairToBounds(boundsFC: FeatureCollection): Geometry {
+         val geometryCollection = boundsFC.toGeometryCollection()
+         val geometries = geometryCollection.geometries()
++        // canifishthis T1411: one geometry (a corridor's MultiPolygon) goes to the TileStore as itself: wrapped in a
++        // GeometryCollection the region loads nothing (measured: 0 resources)
++        if (geometries.size == 1) {
++            return geometries.get(0)
++        }
+         if (geometries.size != 2) {
+             return geometryCollection
+         }
+diff --git a/ios/RNMBX/Offline/RNMBXOfflineModule.swift b/ios/RNMBX/Offline/RNMBXOfflineModule.swift
+index 1253ba14303a7d8929c846cead88929a1d3ab123..167f7b52a5630e7f78937dbd8ea08eefd2de9929 100644
+--- a/ios/RNMBX/Offline/RNMBXOfflineModule.swift
++++ b/ios/RNMBX/Offline/RNMBXOfflineModule.swift
+@@ -573,6 +573,11 @@ class RNMBXOfflineModule: RCTEventEmitter {
+       return bounds
+     }
+     let geometries = gc.geometries
++    // canifishthis T1411: one geometry (a corridor's MultiPolygon) goes to the TileStore as itself: wrapped in a
++    // GeometryCollection the region loads nothing (measured on Android: 0 resources)
++    if geometries.count == 1 {
++      return geometries[0]
++    }
+     guard geometries.count == 2 else {
+       return bounds
+     }

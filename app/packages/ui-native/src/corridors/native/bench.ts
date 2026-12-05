@@ -6,9 +6,9 @@
  * Map tab as a corridor (its outline from the tiles, as a save makes it), `state=downloading` draws it grey, `clear=1`
  * empties the store. A value it does not know is refused by name (reported), never a default. The plain ground shows as
  * on any phone: Satellite chosen and no connection. (T1411 PR 2) `packs=1` logs what the Maps SDK keeps, each region's bytes,
- * resources and the tiles its packs hold, for the per-tile size (`@app/core/corridor-save` `TILE_BYTES`).
+ * resources and the packs the app counts for it with their estimated bytes (`@app/core/corridor-save` `packBytes`).
  */
-import { corridorOf, corridorPiece, corridorPacks as packsOf } from "@app/core/corridor-save";
+import { corridorCover, corridorOf, corridorPiece, corridorPacks as packsOf, packBytes } from "@app/core/corridor-save";
 import { CORRIDOR_STYLE, corridorPacks } from "@app/map/corridor-packs";
 import { NativeModules } from "react-native";
 import { reportFailure } from "@app/core";
@@ -30,8 +30,8 @@ export function seedLink(url: string, w: CorridorWater | null): boolean {
       for (const { record: _r, ...p } of l) {
         const c = CORRIDORS.get().corridors.find((x) => x.id === p.id);
         const packs = c ? [...packsOf(c)] : [];
-        const tiles = packs.reduce((n, k) => n + (k.startsWith("11/") ? 85 : 320), 0);
-        console.log(`[corridor] ${JSON.stringify({ pack: p, packs: packs.length, tiles, perTile: tiles ? Math.round(p.bytes / tiles) : null,
+        const estimate = packs.reduce((n, k) => n + packBytes(k), 0);
+        console.log(`[corridor] ${JSON.stringify({ pack: p, packs: packs.length, estimate,
                                                    box: c?.box ?? null })}`);
       }
     }).catch(reportFailure);
@@ -39,6 +39,7 @@ export function seedLink(url: string, w: CorridorWater | null): boolean {
   }
   if (!w) { reportFailure(new Error("corridor seed: no water is open on the Map tab")); return true; }
   if (q.get("probe") === "1") { probe(w).catch(reportFailure); return true; }
+  if (q.get("probe") === "zooms") { probeZooms(w).catch(reportFailure); return true; }
   const detail = q.get("detail") ?? "standard", state = q.get("state") ?? "kept";
   if (detail !== "standard" && detail !== "closeup") { reportFailure(new Error(`corridor seed: detail "${detail}" (standard | closeup)`)); return true; }
   if (state !== "kept" && state !== "downloading") { reportFailure(new Error(`corridor seed: state "${state}" (kept | downloading)`)); return true; }
@@ -66,6 +67,11 @@ async function probe(w: CorridorWater): Promise<void> {
   const mod = NativeModules.RNMBXOfflineModule as {
     createPack(o: Record<string, unknown>): Promise<unknown>; getPacks(): Promise<Record<string, unknown>[]>;
     deletePack(n: string): Promise<void> };
+  const ours = (p: Record<string, unknown>) => {
+    const m = typeof p.metadata === "string" ? JSON.parse(p.metadata) as { name?: string } : p.metadata as { name?: string };
+    return m?.name?.startsWith("probe-") ? m.name : null;
+  };
+  for (const p of await mod.getPacks()) { const n = ours(p); if (n) await mod.deletePack(n); }   // an earlier probe's
   const [x0, y0, x1, y1] = got.box;
   const feature = (geometry: unknown) => ({ type: "Feature", properties: {}, geometry });
   const shapes: Record<string, unknown[]> = {
@@ -77,14 +83,52 @@ async function probe(w: CorridorWater): Promise<void> {
     const name = `probe-${k}`;
     await mod.createPack({ name, styleURL: CORRIDOR_STYLE, minZoom: 11, maxZoom: 12, tilesets: [],
                            bounds: JSON.stringify({ type: "FeatureCollection", features }), metadata: JSON.stringify({ name }) })
-      .catch((e: unknown) => console.log(`[corridor] ${JSON.stringify({ probe: k, createFailed: String(e) })}`));
+      .catch((e: unknown) => { reportFailure(e); console.log(`[corridor] ${JSON.stringify({ probe: k, createFailed: String(e) })}`); });
   }
   await new Promise((r) => setTimeout(r, 25_000));
   for (const p of await mod.getPacks()) {
-    const m = typeof p.metadata === "string" ? JSON.parse(p.metadata) as { name?: string } : p.metadata as { name?: string };
-    if (!m?.name?.startsWith("probe-")) continue;
-    console.log(`[corridor] ${JSON.stringify({ probe: m.name, state: p.state, required: p.requiredResourceCount,
+    const n = ours(p);
+    if (!n) continue;
+    console.log(`[corridor] ${JSON.stringify({ probe: n, state: p.state, required: p.requiredResourceCount,
                                                completed: p.completedResourceCount, bytes: p.completedResourceSize })}`);
-    await mod.deletePack(m.name);
+    await mod.deletePack(n);
   }
+  console.log(`[corridor] ${JSON.stringify({ probeDone: true })}`);
+}
+
+/**
+ * (T1411 PR 2) `probe=zooms`: what the TileStore fetches for each zoom alone. A region of the open water's outline for each
+ * of z11-16 in turn, made, settled, listed (its resources and bytes), deleted; beside it the tiles the outline touches at
+ * z8-16, to see which zoom the engine's packs are cut at.
+ */
+async function probeZooms(w: CorridorWater): Promise<void> {
+  const got = corridorPiece(await corridorLines(w.at, w.sections, w.box));
+  if (!got) throw new Error(`corridor probe: ${w.item} has no line in the tiles`);
+  const cover: Record<number, number> = {};
+  for (let z = 8; z <= 16; z++) cover[z] = corridorCover(got, z);
+  console.log(`[corridor] ${JSON.stringify({ probeCover: cover })}`);
+  const mod = NativeModules.RNMBXOfflineModule as {
+    createPack(o: Record<string, unknown>): Promise<unknown>; getPacks(): Promise<Record<string, unknown>[]>;
+    deletePack(n: string): Promise<void> };
+  const bounds = JSON.stringify({ type: "FeatureCollection",
+    features: [{ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: got.shape } }] });
+  const nameOf = (p: Record<string, unknown>) =>
+    (typeof p.metadata === "string" ? JSON.parse(p.metadata) as { name?: string } : p.metadata as { name?: string })?.name;
+  for (const p of await mod.getPacks()) { const n = nameOf(p); if (n?.startsWith("probe-")) await mod.deletePack(n); }
+  for (let z = 11; z <= 16; z++) {
+    const name = `probe-z${z}`;
+    await mod.createPack({ name, styleURL: CORRIDOR_STYLE, minZoom: z, maxZoom: z, tilesets: [], bounds,
+                           metadata: JSON.stringify({ name }) })
+      .catch((e: unknown) => { reportFailure(e); });
+    let row: Record<string, unknown> | undefined;
+    for (let i = 0; i < 60; i++) {              // up to 5 min a zoom
+      await new Promise((r) => setTimeout(r, 5000));
+      row = (await mod.getPacks()).find((p) => nameOf(p) === name);
+      if (row && row.state === "complete") break;
+    }
+    console.log(`[corridor] ${JSON.stringify({ probeZoom: z, state: row?.state, required: row?.requiredResourceCount,
+                                               completed: row?.completedResourceCount, bytes: row?.completedResourceSize })}`);
+    if (row) await mod.deletePack(name);
+  }
+  console.log(`[corridor] ${JSON.stringify({ probeDone: true })}`);
 }

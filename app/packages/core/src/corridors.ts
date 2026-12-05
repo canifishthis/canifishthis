@@ -28,13 +28,15 @@ import type { Bbox } from "./searchGeometry";
 
 export type { Bbox };
 
-/** The two saved details of the save window (Standard / Close-up), as zoom ranges: Mapbox's tile packs index z11-14 at
- *  z11 and z15-16 at z12 (the proposal's "Numbers"). Past `maxZoom` the saved picture is stretched. The one table the
- *  layers, the key, the window and the download read. */
+/** The two saved details of the save window (Standard / Close-up), as zoom ranges, cut where Mapbox Satellite's tile
+ *  packs are cut. MEASURED on the test phone (2026-12-05, `tickets/T1411-files/corridors-save.md`): z11-13 come in z11
+ *  packs, z14-15 in z12 packs, and z16 has no packs (a region of z16 alone loads nothing). The proposal's z11-14 / z11-16
+ *  fetched the very same packs (z14 brings z15 with it) at the very same size, so: Standard z11-13, Close-up z11-15.
+ *  Past `maxZoom` the saved picture is stretched. The one table the layers, the key, the window and the download read. */
 export type CorridorDetail = "standard" | "closeup";
 export const CORRIDOR_ZOOMS: Readonly<Record<CorridorDetail, { readonly minZoom: number; readonly maxZoom: number }>> = {
-  standard: { minZoom: 11, maxZoom: 14 },
-  closeup: { minZoom: 11, maxZoom: 16 },
+  standard: { minZoom: 11, maxZoom: 13 },
+  closeup: { minZoom: 11, maxZoom: 15 },
 };
 
 /** The first zoom any saved detail draws its picture at: the plain ground's floor too. */

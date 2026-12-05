@@ -14,6 +14,8 @@ import { appUp, coldStart, openWater, toMap } from './common.mjs';
 const Q = process.env.CORRIDOR_Q ?? 'Mamquam';
 const ROW = process.env.CORRIDOR_ROW ?? '.*Mamquam River.*';
 const KEY = /^Satellite (saved|still downloading)/;
+// a point on the river for the camera (the default: on the Mamquam, the `corridors` scenario's [corridor] line)
+const ON = (process.env.CORRIDOR_AT ?? '-122.926884,49.702973').split(',').map(Number);
 
 export const corridorSave = {
   id: 'corridor-save',
@@ -33,11 +35,19 @@ export const corridorSave = {
       ctx.flow('tap-text', { TEXT: 'Offline maps' }); await d.sleep(2000);
       ctx.flow('scroll-to-id', { ID: 'offline-imagery' }); await d.sleep(1000);
     };
-    let box = null;
 
     await ctx.step('Satellite chosen, the water open on its Map tab: "Save satellite for offline" under the parts', async () => {
       night(false); await d.net('wifi'); d.link('full', 'none');
       await coldStart(ctx);
+      // an earlier run's corridor, removed first (its packs would count as held: "It is already on this device")
+      ctx.flow('tab', { TAB: 'More' }); await d.sleep(1500);
+      ctx.flow('scroll-to', { TEXT: 'Offline maps' });
+      ctx.flow('tap-text', { TEXT: 'Offline maps' }); await d.sleep(3000);
+      ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' });                       // the page's foot: its area rows are above
+      for (let i = 0; i < 5 && ctx.hasId('offline-imagery'); i++) {
+        ctx.flow('tap-text', { TEXT: 'Remove' }); await d.sleep(2500);
+      }
+      if (ctx.hasId('offline-imagery')) throw new Error('an earlier corridor could not be removed');
       await toMap(ctx);
       ctx.flow('layers-satellite');
       ctx.flow('tap-text', { TEXT: 'Done' });
@@ -78,12 +88,14 @@ export const corridorSave = {
     await ctx.step('Download (Standard, whole river): the grey outline; Offline maps while it downloads', async () => {
       await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the size again' });
       ctx.flow('scroll-to-id', { ID: 'corridor-save-download' });             // below the window's fold
+      d.link('hsdpa', 'none');                                                // slowed: the row is seen downloading
       ctx.flow('tap-id', { ID: 'corridor-save-download' }); await d.sleep(3000);
       shot('downloading-map');
       await offlinePage();
       await ctx.until(() => ctx.hasId('offline-imagery'), { ms: 30_000, what: 'the Satellite by area rows (offline-imagery)' });
-      await d.sleep(1500);
+      await d.sleep(4000);
       shot('downloading-list');
+      d.link('full', 'none');
       return text().filter((w) => /Downloading|Waiting|failed/.test(w)).join(' | ');
     });
 
@@ -97,19 +109,18 @@ export const corridorSave = {
       await openWater(ctx, { q: Q, row: ROW, view: 'map' }); await d.sleep(3000);  // the seed links live on the water's Map tab
       d.logcatClear();
       link('canifishthis://testbed/corridor?packs=1');
-      await ctx.until(() => seen().some((l) => l.includes('perTile')), { ms: 30_000, what: 'the [corridor] packs line' });
-      const line = seen().find((l) => l.includes('perTile'));
-      box = JSON.parse(line.slice(line.indexOf('{'))).box;
+      await ctx.until(() => seen().some((l) => l.includes('"estimate"')), { ms: 30_000, what: 'the [corridor] packs line' });
+      const line = seen().find((l) => l.includes('"estimate"'));
       return line.slice(line.indexOf('{'));
     });
 
     await ctx.step('airplane mode: the Rules map on the river, saved satellite inside the outline, plain outside', async () => {
       await d.net('offline'); await d.sleep(6000);
       await toMap(ctx);
-      const [w, s, e, n] = box;
-      link(`canifishthis://testbed/camera?lon=${(w + e) / 2}&lat=${(s + n) / 2}&zoom=12`); await d.sleep(10_000);
+      const [lon, lat] = ON;
+      link(`canifishthis://testbed/camera?lon=${lon}&lat=${lat}&zoom=12`); await d.sleep(10_000);
       shot('offline-z12');
-      link(`canifishthis://testbed/camera?lon=${(w + e) / 2}&lat=${(s + n) / 2}&zoom=14`); await d.sleep(10_000);
+      link(`canifishthis://testbed/camera?lon=${lon}&lat=${lat}&zoom=14`); await d.sleep(10_000);
       shot('offline-z14');
       ctx.flow('tap-id', { ID: 'map-key-chip' }); await d.sleep(1500);
       const rows = text().filter((x) => KEY.test(x));
@@ -134,7 +145,7 @@ export const corridorSave = {
       await openWater(ctx, { q: Q, row: ROW, view: 'map' }); await d.sleep(3000);
       d.logcatClear();
       link('canifishthis://testbed/corridor?packs=1'); await d.sleep(4000);
-      const left = seen().filter((l) => l.includes('perTile')).length;
+      const left = seen().filter((l) => l.includes('"estimate"')).length;
       if (left) throw new Error(`the engine still keeps ${left} region(s) after Remove`);
       return 'removed; the engine keeps none';
     });
@@ -159,17 +170,17 @@ export const corridorProbe = {
   title: 'T1411: which geometry a Mapbox tile region loads (box, Polygon, MultiPolygon)',
   async run(ctx) {
     const d = ctx.device;
-    const seen = () => d.logcatJs().split('\n').filter((l) => l.includes('[corridor]') && l.includes('probe'));
+    const seen = () => d.logcatJs().split('\n').filter((l) => l.includes('[corridor]') && /probe/i.test(l));
     await ctx.step('three probe regions on the water, listed', async () => {
       await d.net('wifi');
       await coldStart(ctx);
       await openWater(ctx, { q: Q, row: ROW, view: 'map' }); await d.sleep(5000);
       d.logcatClear();
-      d.sh(`am start -a android.intent.action.VIEW -d 'canifishthis://testbed/corridor?probe=1' ${d.APP_ID} >/dev/null`);
-      await ctx.until(() => seen().filter((l) => /"probe":"probe-/.test(l)).length >= 3 || seen().some((l) => l.includes('createFailed')),
-                      { ms: 180_000, every: 3000, what: 'three probe lines' });
+      const which = process.env.CORRIDOR_PROBE ?? '1';                         // 1: three geometries; zooms: each of z11-16
+      d.sh(`am start -a android.intent.action.VIEW -d 'canifishthis://testbed/corridor?probe=${which}' ${d.APP_ID} >/dev/null`);
+      await ctx.until(() => seen().some((l) => l.includes('probeDone')), { ms: 32 * 60_000, every: 5000, what: 'the probe\'s last line' });
       await d.sleep(3000);
-      return seen().map((l) => l.slice(l.indexOf('{'))).join(' | ');
+      return seen().filter((l) => !l.includes('"link"')).map((l) => l.slice(l.indexOf('{'))).join(' | ');
     });
   },
 };

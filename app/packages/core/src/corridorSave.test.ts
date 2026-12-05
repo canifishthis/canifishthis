@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CORRIDOR_SAVE_WORDS, PACK_LIMIT, TILE_BYTES, corridorEstimate, corridorFromRecord, corridorOf, corridorPacks, corridorPartOf,
+import { CORRIDOR_SAVE_WORDS, PACK_LIMIT, corridorEstimate, corridorFromRecord, corridorOf, corridorPacks, corridorPartOf,
          corridorPartWords, corridorPiece, corridorRecord, corridorRegions, corridorSaveVM, linesKm, partOfSid, partsBetween, wholeKm,
          type CorridorSaveInput } from "./corridorSave";
 import { corridorShape, corridorStore, type Corridor, type LonLat } from "./corridors";
@@ -41,12 +41,15 @@ describe("(T1411 PR 2) the two ends tapped, and the corridor a Download starts",
     const p = corridorPiece([line])!;
     const c = corridorOf(p, { id: "x", item: "i", name: "River A", kind: "stream", part: "lowest", detail: "standard" });
     expect([c.noun, c.km, c.state, c.bytes, c.progress, c.of, c.shape === p.shape]).toEqual(
-      ["river", 15, "downloading", 0, 0, 2 * 85 * TILE_BYTES, true]);
+      ["river", 15, "downloading", 0, 0, 2 * Z11, true]);
     expect(corridorOf(p, { id: "y", item: "j", name: "Lake B", kind: "lake", part: "whole", detail: "closeup" }))
-      .toMatchObject({ noun: "lake", km: null, of: (2 * 85 + 3 * 320) * TILE_BYTES });
+      .toMatchObject({ noun: "lake", km: null, of: 2 * Z11 + 3 * Z12 });
     expect(corridorPiece([])).toBeNull();
   });
 });
+
+/** The measured packs (the Mamquam River on the test phone): a z11 pack (z11-13) and a z12 pack (z14-15), bytes. */
+const Z11 = Math.round(22_573_474 / 4), Z12 = Math.round(129_601_696 / 7);
 
 describe("(T1411 PR 2) tile packs and the size", () => {
   it("a corridor fetches every pack its outline touches: z11 for Standard, z11 and z12 for Close-up", () => {
@@ -56,9 +59,9 @@ describe("(T1411 PR 2) tile packs and the size", () => {
     expect(close.filter((p) => p.startsWith("11/"))).toEqual(std);
   });
 
-  it("the size is the new packs' tiles times the measured tile; packs another corridor holds are not counted", () => {
-    expect(corridorEstimate(river(), [])).toEqual({ packs: 2, bytes: 2 * 85 * TILE_BYTES, full: false });
-    expect(corridorEstimate(river({ detail: "closeup" }), [river()])).toEqual({ packs: 3, bytes: 3 * 320 * TILE_BYTES, full: false });
+  it("the size is the new packs times each band's measured pack; packs another corridor holds are not counted", () => {
+    expect(corridorEstimate(river(), [])).toEqual({ packs: 2, bytes: 2 * Z11, full: false });
+    expect(corridorEstimate(river({ detail: "closeup" }), [river()])).toEqual({ packs: 3, bytes: 3 * Z12, full: false });
     expect(corridorEstimate(river(), [river({ detail: "closeup" })]).packs).toBe(0);
     // a failed one holds only what came: its packs are fetched again
     expect(corridorEstimate(river(), [river({ state: "failed" })]).packs).toBe(2);

@@ -6,10 +6,10 @@
  *            map); Standard / Close-up, each with the same spot's picture; "About N MB on this device. Parts you already
  *            saved are not downloaded again."; Download (`corridorSaveVM`).
  *   SIZE     the engine's own unit is the TILE PACK (Mapbox: "Tile packs", docs.mapbox.com/android/maps/guides/offline/
- *            concepts): the z11-14 band is fetched by whole z11 tiles (85 tiles each), the z15-16 band by whole z12 tiles
- *            (320 each). A corridor fetches every pack its outline touches; a pack another saved corridor holds is not
- *            fetched again. The Maps SDK gives no size before a download (@rnmapbox/maps 10.3.19 has no estimate), so the
- *            size is the new packs' tiles times `TILE_BYTES`, measured on the test phone (`corridorEstimate`).
+ *            concepts). MEASURED for Mapbox Satellite on the test phone: the z11-13 band is fetched by whole z11 tiles,
+ *            the z14-15 band by whole z12 tiles. A corridor fetches every pack its outline touches; a pack another saved
+ *            corridor holds is not fetched again. The Maps SDK gives no size before a download (@rnmapbox/maps 10.3.19
+ *            has no estimate), so the size is the new packs times each band's measured bytes (`corridorEstimate`).
  *   LIMIT    the SDK refuses more than `PACK_LIMIT` unique packs over every region: the window says so before a download
  *            (`refused`), and an engine refusal is a failed row, reported.
  *   RECORD   what the phone keeps of a corridor is the engine's own region and, in its metadata, this record
@@ -151,22 +151,22 @@ export function corridorOf(p: CorridorPiece, i: { readonly id: string; readonly 
 
 // ---- tile packs and the size ----------------------------------------------------------------------------------------
 
-/** The engine's packs (Mapbox's table): the zoom a band is fetched by, and the tiles one pack of it holds. */
+/**
+ * The engine's packs for Mapbox Satellite: the zoom a band is fetched by, and the bytes one pack of it takes on the phone.
+ * MEASURED on the test phone (the AVD n1_pixel_mapbox, 2026-12-05, the test bed's `probe=zooms` on the Mamquam River): a
+ * region of z11, z12 or z13 alone was the 4 z11 packs its outline touches, 22,573,474 bytes; of z14 or z15 alone the 7
+ * z12 packs, 129,601,696 bytes; of z16 alone nothing. The whole river at z11-15 was those 11 packs, 152.2 MB. The
+ * engine's own figure replaces the estimate on the row once a download has bytes.
+ */
 const PACK_BANDS = [
-  { minZoom: 11, maxZoom: 14, at: 11, tiles: 1 + 4 + 16 + 64 },
-  { minZoom: 15, maxZoom: 16, at: 12, tiles: 64 + 256 },
+  { minZoom: 11, maxZoom: 13, at: 11, bytes: Math.round(22_573_474 / 4) },
+  { minZoom: 14, maxZoom: 15, at: 12, bytes: Math.round(129_601_696 / 7) },
 ] as const;
 
 /** "The cumulative number of unique tile packs used in the tile regions cannot be greater than 750" (Mapbox, the
  *  offline guide's limits). */
 export const PACK_LIMIT = 750;
 
-/**
- * Bytes one satellite tile takes on the phone, on average: MEASURED on the test phone (the AVD n1_pixel_mapbox, Mapbox
- * Satellite, PR 2's download of a river: the engine's completed bytes over the tiles its packs hold; the PR body has the
- * run). The engine's own figure replaces it on the row once a download has bytes.
- */
-export const TILE_BYTES = 50_000;
 
 /** One pack: its band's index zoom and tile ("11/327/702"). */
 export type PackId = string;
@@ -195,7 +195,18 @@ export function corridorPacks(c: Pick<Corridor, "shape" | "box" | "detail">): Se
   return out;
 }
 
-const packTiles = (p: PackId) => PACK_BANDS.find((b) => p.startsWith(`${b.at}/`))!.tiles;
+/** The tiles at zoom `z` the outline touches: the test bed's measure of the engine's packs (`probe=zooms`). */
+export function corridorCover(c: Pick<Corridor, "shape" | "box">, z: number): number {
+  const [w, s, e, n] = c.box;
+  let k = 0;
+  for (let x = tileX(w, z); x <= tileX(e, z); x++)
+    for (let y = tileY(n, z); y <= tileY(s, z); y++)
+      if (corridorOnScreen(c, [tileLon(x, z), tileLat(y + 1, z), tileLon(x + 1, z), tileLat(y, z)])) k++;
+  return k;
+}
+
+/** One pack's bytes on the phone (its band's, measured). */
+export const packBytes = (p: PackId) => PACK_BANDS.find((b) => p.startsWith(`${b.at}/`))!.bytes;
 
 /** What a new corridor would take: the packs not already held, their bytes, and whether every pack held then passes
  *  the engine's limit. */
@@ -212,7 +223,7 @@ export function corridorEstimate(c: Pick<Corridor, "shape" | "box" | "detail">, 
   const have = new Set<PackId>();
   for (const h of held) if (h.state !== "failed") for (const p of corridorPacks(h)) have.add(p);
   const fresh = [...corridorPacks(c)].filter((p) => !have.has(p));
-  return { packs: fresh.length, bytes: fresh.reduce((n, p) => n + packTiles(p) * TILE_BYTES, 0),
+  return { packs: fresh.length, bytes: fresh.reduce((n, p) => n + packBytes(p), 0),
            full: have.size + fresh.length > PACK_LIMIT };
 }
 
