@@ -1096,11 +1096,13 @@ def test_a_cell_spanning_the_rule_columns_is_a_note_not_a_rule():
 def test_unmarked_continuation_rows_are_right_aligned():
     """The 2025-03 Region 5a page gives Quesnel Lake all five columns but no
     `rowspan`, so the Chinook and Coho rows below carry only (species, dates, limits).
-    Left-aligned, "Chinook" becomes a waterbody."""
+    Left-aligned, "Chinook" becomes a waterbody.
+
+    (T1414) A committed snapshot, not the churn cache: the cache is per machine and a fresh clone's holds only the
+    snapshots churn fetched there, so the one page with this shape is frozen beside the Region 6 ones."""
     from pipeline.regs.dfo_salmon.untangle import untangle
 
-    hist = need(None, "cache", HISTORY_CACHE / "region5a_20250320090549.html", DFO_CACHE_HINT)
-    u = untangle(parse_region(hist.read_text(encoding="utf-8", errors="replace"), "5a"))
+    u = untangle(parse_region(_load_historical("region5a_20250320090549"), "5a"))
     names = {w.name for w in u.waters}
     assert names == {"Quesnel Lake", "Quesnel River"}
     assert not names & {"Chinook", "Coho", "Sockeye"}
