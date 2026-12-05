@@ -36,6 +36,8 @@ export interface MapSpots {
    * (`spot-marks.ts`), drawn as the old `SpotPin` view drew them; a tap is the map's (`spotUnder` → `pressSpot`).
    */
   colours: { mark: string; ground: string };
+  /** (T1424) This is a water's own map (the water page's Map): its spots show at any zoom, not only from zoom 9. */
+  ownMap?: true;
 }
 
 export interface Camera {

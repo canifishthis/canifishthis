@@ -1,6 +1,6 @@
 # T1424 — Spots on the map: a tap opens the spot's menu, and the pins show only once zoomed in a bit
 
-Status: OPEN — part 1 (the tap): cause unknown, not reproduced: the first tap opens the spot on all four engine/platform pairs and both maps (pin, P, unselected pin, after a zoom); group tap not verified on iPhone; no code change, regression proof added; part 2 (the zoom): proposal made, waiting for the owner's pick
+Status: OPEN — part 2 built (owner's pick D: pins from zoom 9, a water's own map exempt; web draws no spots), phone proof in progress; part 1 (the tap): cause unknown, not reproduced: the first tap opens the spot on all four engine/platform pairs and both maps (pin, P, unselected pin, after a zoom); group tap not verified on iPhone; no code change, regression proof added; part 2 (the zoom): proposal made, waiting for the owner's pick
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -38,6 +38,12 @@ only appear when zoomed in a bit so not visible at fullly zoomed out etc".
 - [x] 2026-12-05 — part 2, the zoom where spot pins show, from `T1424-files/zoom-proposal.png` (A from zoom 9, the
   spot chosen last stays; B a number further out; C from zoom 8; D from zoom 9, all hide) → "D: From zoom 9, all
   hide". No new "spot chosen last" rule; a water's own map still shows its spots (shared by every option).
+
+- [x] 2026-12-05 — spots are phone-only on the web: "Make sure web only gets the features it is supposed to get too. Like
+  remove corridors from web and spot stuff etc. but testing in maplibre for those first is good before using mapbox
+  engine". Built: the web map no longer draws spots at all (`web/useSpots.tsx` deleted; `MapProps.spots` is native-only, listed in
+  `map-props-gate.test.ts`; test "the web map ignores spots"), by the file split, no runtime check. Proof order: zoom 9 on the MapLibre phone engine first, then Mapbox; no
+  web pictures for this feature.
 
 ## Part 1 — the tap (2026-12-05, lane T1424a)
 **Cause unknown, not reproduced.** On today's main a real finger tap opens the spot on the first try, in every case

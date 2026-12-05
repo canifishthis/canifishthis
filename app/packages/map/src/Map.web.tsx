@@ -9,7 +9,7 @@
  *
  * ONE HOOK PER CONCERN, in `web/` (T62): the map itself (`useMapInstance`), the basemap labels confined to BC
  * (`outsideMask`), the look and pushed data (`useLook`), what the reader does (`useInput`), the DOM markers
- * (`markers`: map layers since T317), the highlight (`useHighlight`), the spots (`useSpots`), the colouring channels (`useChannels`), the fit
+ * (`markers`: map layers since T317), the highlight (`useHighlight`), the colouring channels (`useChannels`), the fit
  * (`useFit`), the gauges and the route overlay (`useOverlays`), the water copy (`useWaterCopy`) and the visible set
  * (`useVisible`). They are CALLED IN THIS ORDER ON PURPOSE: React runs effects in the order they are declared, and the
  * map has to exist (`useMapInstance`) before anything that writes to it.
@@ -36,7 +36,6 @@ import { useLook, usePushedData } from "./web/useLook";
 import { useHoverCursor, useLongPress, useMapPoint, useMoved, usePressFeature } from "./web/useInput";
 import { useMarks, usePins } from "./web/markers";
 import { useHighlight } from "./web/useHighlight";
-import { useSpots } from "./web/useSpots";
 import { useSalmonCircles } from "./web/useSalmonCircles";
 import { useChannels } from "./web/useChannels";
 import { useFit } from "./web/useFit";
@@ -66,7 +65,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
                       onError, onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker,
                       style,
                       gauges, onVisible, onDepthFine, pins, bare, creditsChip, fit, basemap, trace, info, onImageryError, lockTo,
-                      zoomControls, zoomButtons = true, insetCredits, status, standing, lakes, salmon, method, issue, halves, runs, marks, onPressMark, spots, me, insetTop = 0, insetBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, veil, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
+                      zoomControls, zoomButtons = true, insetCredits, status, standing, lakes, salmon, method, issue, halves, runs, marks, onPressMark, me, insetTop = 0, insetBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, veil, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
   const refs = useWebMapRefs(onError);
   // (T243) the camera's own glides jump while the OS asks for reduced motion (`motion.ts`)
   useEffect(() => {
@@ -87,7 +86,11 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   // (T1005) a browser that cannot draw a map (no WebGL) is told so on the map, not left with a blank box; (T1252) and so is
   // a site whose GL worker did not load, in its own words
   const [unavailable, setUnavailable] = useState<MapUnavailableReason | null>(null);
-  useMapInstance(refs, { at, theme, modes, gauges, initial, bare, zoomControls, onError, onImageryError, lockTo }, setUnavailable);
+  // the map is made in an effect, and the hooks below read it from `refs`: one render once it exists (state, never a ref) lets
+  // them attach. (Spot marks used to cause it by accident; the web draws none now, T1424.)
+  const [, setMade] = useState(false);
+  useMapInstance(refs, { at, theme, modes, gauges, initial, bare, zoomControls, onError, onImageryError, lockTo }, setUnavailable,
+                 () => setMade(true));
   /** (T1214 review) the level last asked for: MapLibre's getZoom is half-way mid-ease, so a quick second press steps from this */
   const asked = useRef(pendingZoom());
   const layer = useMapLayer();
@@ -116,7 +119,6 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   usePins(refs, marker, pins, furniture);
   const lit = useHighlight(refs, { highlight, water, selection, near, inSeason });
   useMarks(refs, marks, onPressMark, furniture);
-  const spotLayer = useSpots(refs, spots, at);
   useChannels(refs, lit, { at, theme, data, status, standing, lakes, salmon, method, issue, halves, runs });
   // (T812) the closed-area circles, Salmon view only
   useSalmonCircles(refs, salmon, modes, theme);
@@ -161,7 +163,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
     "--map-inset-left": `${insetLeft}px`,
   } as React.CSSProperties), [furniture, insetTop, insetBottom, insetLeft]);
 
-  // the spots' layer is the map's sibling, over it in the same box (the host is the map's: MapLibre owns its children)
+  // (T1424) the web draws no spot: spots are phone-only (owner 2026-12-05), so `MapProps.spots` is read by the native map alone
   return <>
     {/* (T1212) no + / − on a phone-wide window: the stack is hidden by controls.css (`data-zoom-buttons`), keys still zoom */}
     <div ref={refs.host} data-zoom-buttons={zoomButtons ? undefined : "off"} style={{ position: "absolute", inset: 0, ...vars, ...(style as object) }} />
@@ -175,7 +177,6 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
         </div>
       </div>
     ) : null}
-    {spotLayer}
     {/* (T317) the boundary marks are map layers now; their buttons stay, for the keyboard and a screen reader only —
         out of sight and never moved with the map (a tap on the map is the layer's: `useMarks`) */}
     {marks?.length ? (
