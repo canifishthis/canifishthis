@@ -47,7 +47,8 @@ def _open_verdict(rules: list) -> dict:
 
 def test_every_saved_page_reads_with_zero_unknown_clauses():
     pages = W.saved_pages()
-    assert sum(1 for p, _ in pages if p.parent == FIX) == 12               # the tracked fixtures, 5 (an index stub) left out
+    # the tracked fixtures, 5 (an index stub) left out; 13 since T1414 froze the 2025-03 Region 5a page
+    assert sum(1 for p, _ in pages if p.parent == FIX) == 13
     # (T549 item 6) a clause is unknown until the owner ACCEPTS its entry: the only unknown clauses of the saved pages
     # are the ones whose entry is still a proposal (never a clause with no entry at all)
     reg = W.registry()
