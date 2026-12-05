@@ -12,7 +12,8 @@
  * core's (`conditions.ts`). What is left here is drawing, and the chart's own controls.
  */
 import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import { ScrollView, View, type LayoutChangeEvent } from "react-native";
+import { View, type LayoutChangeEvent } from "react-native";
+import { PageScroll } from "./PageScroll";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { chartMarkLine, CHANGE_LEGEND, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
@@ -357,10 +358,10 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                    onScroll: (e: { nativeEvent: { contentOffset: { y: number } } }) => coachScroll.track(e.nativeEvent.contentOffset.y) };
   const page = scroll
     ? bodySwipe
-      ? <ScrollView {...follow} contentContainerStyle={{ flexGrow: 1 }}>
+      ? <PageScroll {...follow} contentContainerStyle={{ flexGrow: 1 }}>
           <ViewSwipe swipe={bodySwipe} testId="view-swipe-conditions" style={pad}>{scrolled}</ViewSwipe>
-        </ScrollView>
-      : <ScrollView {...follow} contentContainerStyle={pad}>{scrolled}</ScrollView>
+        </PageScroll>
+      : <PageScroll {...follow} contentContainerStyle={pad}>{scrolled}</PageScroll>
     : <View style={{ gap: SPACE.s4 }}>{body}</View>;
   // the wrapper is the same node whether the body is fresh or kept, so the scroll place survives the step
   if (vm.loading || holding)

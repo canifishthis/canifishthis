@@ -5,7 +5,8 @@
  * on the map enters at step 2 with the pin set; "Add a visit" on a spot's page, and "+ Visit" on step 1, at step 3.
  * It replaces SpotCapture's steps and the Spots list's unfolding Add rows.
  */
-import { ScrollView, View, KeyboardAvoidingView, Platform } from "react-native";
+import { View, KeyboardAvoidingView, Platform } from "react-native";
+import { PageScroll } from "../PageScroll";
 import { ADD_SPOT_WORDS as W, addBackIsCancel, type LatLon } from "@app/core";
 import type { WaterSource } from "@app/data";
 import type { Spot, HydatDaily, WeatherSource, Folder } from "@app/data/spots";
@@ -111,7 +112,7 @@ function AddSpotPage(props: AddSpotProps) {
       {/* above the scroll, so it is seen however far the page is scrolled and with the keyboard up */}
       {add.asking && <View style={{ paddingHorizontal: GUTTER }}><Confirm palette={palette} kind="draft" onCancel={add.keepAdding} onConfirm={add.discard} /></View>}
       {add.skipping && <Confirm palette={palette} kind="skip" onCancel={add.keepVisit} onConfirm={() => void add.skipAnyway()} />}
-      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+      <PageScroll automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
                   contentContainerStyle={{ padding: GUTTER, paddingTop: 12, gap: 18, paddingBottom: 40 }}>
         {view.kind === "coords" ? <CoordsView palette={palette} add={add} tiles={tiles} theme={theme} />
           : nav.step === 1 ? <WhereStep palette={palette} add={add} photoStore={props.photos?.store} />
@@ -121,7 +122,7 @@ function AddSpotPage(props: AddSpotProps) {
                        saveLabel={visitSave ? W.saveVisit : W.save} onSave={() => void add.save()} />}
         {add.cap.error ? <ErrorState palette={palette} message={add.cap.error} /> : null}
         {add.noPoint ? <ErrorState palette={palette} message={add.noPoint} /> : null}
-      </ScrollView>
+      </PageScroll>
       {view.kind === "steps" && nav.step === 2 && (
         <View style={{ padding: GUTTER, borderTopWidth: 1, borderTopColor: palette.line }}>
           <Button palette={palette} label={W.next} onPress={add.next} testID="add-next" />

@@ -152,6 +152,7 @@ const ALLOW: Record<string, { n: number; why: string }> = {
   "tools/rowpages-shots.test.ts": { n: 1, why: `${SHOTS} (T1031_SHOTS=1)` },
   "tools/search-golden.test.ts": { n: 2, why: `${LIVE}; the area half needs a release with the area tables` },
   "tools/store-shots/creative.test.ts": { n: 1, why: "the two video checks need ffprobe on PATH (none on a hosted CI runner): skipped with the reason printed; REGS_STORE_REQUIRED=1 makes it fail (T1134)" },
+  "tools/testbed/scenarios/info-pan.mjs": { n: 3, why: `${TESTBED} (T1419: the pinch is not driven where the phone has no multi-touch screen or refuses sendevent without root, or the map is held to its water and shows no zoom: said in the step, the two-finger hold is unit-tested)` },
   "tools/testbed/run-ios.mjs": { n: 2, why: TESTBED },
   "tools/testbed/scenarios-ios/audit-fixes.mjs": { n: 4, why: `${TESTBED} (T723: ⚠/↩ not on the water reached; G5 Precise switch and G9 refused link not reachable on the simulator, unit-tested)` },
   "tools/testbed/scenarios-ios/build36.mjs": { n: 5, why: `${TESTBED} (T814/T815: no first-download screen on a device that already holds the release, the app already up or no longer on the download screen, no saved spot for the photo step)` },

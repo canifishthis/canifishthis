@@ -19,7 +19,8 @@
  *               are P15's. The canvas pans, so here the swipe listens on the header only.
  */
 import { useContext, useMemo, useRef, useState } from "react";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
+import { PageScroll } from "./PageScroll";
 import { capFirst, infoDepthSummary, infoAboutSummary, waterNoun, areaWords, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey } from "@app/core";
 import type { ItemId, Parameter, WaterSource, SectionId } from "@app/data";
 import { useDepthUnit, type Horizon, type PanelFeed } from "@app/ui";
@@ -315,7 +316,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   // in the split the text column is the gutter's (as the Map tab's bar): no inset of the view's own
   const Inset = splitMap ? View : WaterInset;
   const factsPane = (
-      <ScrollView testID="water-info" style={splitMap ? { flex: 1 } : undefined} contentContainerStyle={{ flexGrow: 1 }}>
+      <PageScroll testID="water-info" style={splitMap ? { flex: 1 } : undefined} contentContainerStyle={{ flexGrow: 1 }}>
         {/* the frame's own gutter (`WaterInset`): a view never sets one (tools/water-frame.test.ts) */}
         <Inset style={{ paddingTop: 12, paddingBottom: 32, gap: 12 }}>
           {pageBody}
@@ -374,7 +375,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
           {/* (T1364) the same link as the Conditions and Map views', through the same menu function; the report names the Info tab */}
           <WaterReportLink where={waterReportWhere({ view: "info", water: item, place: name })} palette={palette} testID="report-link-water-info" />
         </Inset>
-      </ScrollView>
+      </PageScroll>
   );
   const page = splitMap ? (
     // (T1366) the Map tab's own split, by the same pieces: the text column (420) on the left, the bordered map on the right
