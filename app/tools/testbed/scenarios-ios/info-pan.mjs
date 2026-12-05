@@ -30,6 +30,7 @@ export const infoPanIos = {
       await ctx.ios.coldStart(ctx, { ms: 600_000 });
       // the app reopens on the water the last run left (its state is kept): closed first, as a reader would
       for (let i = 0; i < 3 && d.hasId('water-close'); i++) { ctx.flow('tap-id', { ID: 'water-close' }); await sleep(2000); }
+      await ctx.ios.toMap(ctx);   // and the Rules tab: the app reopens on whichever tab the last run left
       ctx.flow('search', { Q }); await sleep(2500);
       ctx.flow('open-result', { LINE });
       await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: `the ${Q} page (water-back)` });
