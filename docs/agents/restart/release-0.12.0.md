@@ -5,8 +5,8 @@ corridor stuff next) then etc etc this will ha[pen in the new repo". The plan an
 page says where to work and how to start.
 
 ## Where
-- The new clone `~/dev/personal/canifishthis` (the same GitHub repo, `canifishthis/canifishthis`). Its own main
-  checkout belongs to the T1333 chat (branch work in flight): start every lane in a worktree off a fresh `origin/main`.
+- The new clone `~/dev/personal/canifishthis` (the same GitHub repo, `canifishthis/canifishthis`). The T1333 chat
+  ended 2026-12-04; its main checkout stays on main: start every lane in a worktree off a fresh `origin/main`.
 - A fresh worktree: `pnpm -C app install --frozen-lockfile --prefer-offline`, link `.venv` and `cache/maplibre` to the
   clone's (memory "worktree gate setup"), `git config core.hooksPath .githooks`. Run Python with `env -u VIRTUAL_ENV`
   so the old checkout's venv is not picked up.
@@ -27,6 +27,16 @@ page says where to work and how to start.
 3. Beside it, 2-3 more lanes from steps 3-6 that touch other files (crashes; small UI as the `ui` agent; tooling).
 4. One review round per lane, the gate, `gh pr merge --merge --auto` (AGENTS W47). No cut or staging until 0.12 is
    complete; the cut is the owner's.
+
+## Lanes (2026-12-04 21:30)
+- Step 1 Mapbox: `feat/T1411-mapbox-phone-engine`, worktree `~/dev/personal/wt-T1411-mapbox`; the wordmark spots
+  come back as pictures for the owner.
+- T1414 tests: `fix/T1414-tests-after-t1399`, worktree `~/dev/personal/wt-T1414-tests`; #594 (the pins) covers its
+  source_registry and steelhead tests; the steelhead list (+10/-2, owner-accepted) shows in the binding diff.
+- T1382: starts when #594 merges (both touch the `bathymetry_pdfs` pins). Re-key `pins.json`, never re-pin: the sha
+  keys stay, and per-file pinning of the 2,685 PDFs takes about 5 h.
+- Step 2 (satellite corridors) is a proposal with pictures before any build (T1411 step 2, owner 12-04).
+- Handover: when this chat gets long, it says so, updates this page and gives the owner a ready-to-paste prompt.
 
 ## Owner steps
 - T1378: satellite on every map, one whole-options question before that UI is built.
