@@ -39,15 +39,13 @@ Heavy jobs only through `scripts/heavy.sh`; a read-only review agent before each
    hash-keyed); the 26 old keys deleted; all 539 pins answer. The depth zips were pinned already: no FIDQ retry owed.
    NO staging release (owner 12-04: "wait we have a lot more stuff to go in 0.12"): no cut, no staging until 0.12 is
    complete; the cut (`release --cut`, 0.12.0) comes first, then staging. Production is his.
-7. The taps fixtures, branch `fix/T1333-taps-t1399` (pushed; PR not opened): 23f973da4 declares the Fraser/West Road
-   moves in `taps.py` (each part's rule ids compared with live: the Fraser keeps every rule, only ends and numbers
-   moved; the West Road mouth x27p2 takes both regions' rules, 99 -> 117, so GONE); 7e7afeb30 lets the four count tests
-   take 115 + 17 + 2 too. `release --staging --dry-run --rehearse-follows`: the re-cut passes all 6 steps. LEFT:
-   `pipeline/tests/test_trout_table.py` CASES `fraser-r3-*` pin part 19 (live: "In Region 5 · From Region 3 boundary
-   up to the Chilcotin"); on the candidate that stretch, same rules, is part 21 (Alkali Creek -> Chilcotin), and 19 is
-   the new both-regions part: sep15/nov15 fail. Find the part by its ends or label, not its number, so live and the
-   candidate both pass; re-run the rehearsal (Mac on power); cherry-pick `docs/T1333-staging-waits` (this page, his
-   rows); `scripts/before_pr.sh`; a read-only review; PR with auto-merge.
+7. The taps fixtures: branch `fix/T1333-taps-trout` (pushed; replaces the main checkout's local `fix/T1333-taps-t1399`):
+   23f973da4 `taps.py` follows T1399 (Fraser: only ends and numbers moved; West Road x27p2 GONE), 7e7afeb30 the count
+   tests take 115 + 17 + 2, b815bd171 `test_trout_table.py` finds the Fraser part by its upper end (Chilcotin mouth:
+   19 live, 21 candidate). NOT RUN on data yet: in the main checkout, once the old rehearsal has put its fixtures back,
+   switch to it and run `pytest --with-data pipeline/tests/test_trout_table.py` (owner: no second whole rehearsal).
+   Then cherry-pick this branch's page commits, `scripts/before_pr.sh`, a read-only review, PR with auto-merge.
+   Speedups (owner "File both, do easy now"): T1409 #591; T1410 design look, then his pick.
 8. T1382, branch `feat/T1382-source-publisher-folders` (pushed: the homes + his answer in the ticket). The homes are
    `pipeline/common/sources.py`'s `where` (drop each `now=`), NOT the ticket's first guess: synopsis -> `bc_copyright/`,
    runtiming -> `psf/run_timing/`, municipal per city, `bc.pmtiles` -> `protomaps/basemap.pmtiles`; `manual_streams` ->
