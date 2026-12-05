@@ -35,6 +35,7 @@ import { t938Ios } from './scenarios-ios/t938.mjs';
 import { t1417Ios } from './scenarios-ios/t1417.mjs';
 import { pushIos } from './scenarios-ios/push.mjs';
 import { spotTapIos } from './scenarios-ios/spot-tap.mjs';
+import { infoPanIos } from './scenarios-ios/info-pan.mjs';
 
 process.env.TESTBED_PLATFORM = 'ios';
 const HERE = path.dirname(new URL(import.meta.url).pathname);
@@ -680,6 +681,8 @@ const SCENARIOS = [
   // (T739 T822) the push token registers and unregisters against the local crash stub; the Notifications intro + line
   pushIos,
   spotTapIos,
+  // (T1419) the Info tab's small map pans, the page scrolls outside it
+  infoPanIos,
 ];
 
 // ---------- the runner (as run.mjs, without the Android-only crash buffer and test channel) ----------
