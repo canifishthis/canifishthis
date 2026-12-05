@@ -38,7 +38,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     // (T1351, owner 2026-12-01: "you can do the bullets for me I trust") the anglers' bullets, written from the release's
     // commits; draft cleared. The Access bullet needs T1358 on this branch; without it the Map bullet goes back
-    version: "0.11.0", date: null, draft: false, notes: [
+    version: "0.11.0", date: "2026-12-02", draft: false, notes: [
       "Info: a water's Info tab shows the fish seen there, lake depth and water clarity, boat launches and campgrounds, and falls and dams. A launch next to private land is grey because it may be private",
       "Saved spots: a spot keeps all your visits, and each visit keeps that day's rain, wind and river flow. You can sort your spots into folders",
       "Lake depth: depth colours and lines show when the map is zoomed further out. Very shallow lakes show a step every 0.5 m",
