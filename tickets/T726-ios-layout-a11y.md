@@ -2,9 +2,11 @@
 
 Status: OPEN — stopped 2026-11-22 by lane L8: simulator shots on four iPhones, large text and a VoiceOver walk (M). The two code findings in Results are already fixed: the ↗ emoji tile (T723 item 7, `textPresentation.ts`) and the photo viewer's top inset (T815).
 
+Holds the iOS polish family since 2026-12-04 (T1412).
+
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T726 | iOS: safe areas, Dynamic Island, portrait lock, dark/light, Dynamic Type, VoiceOver (IOS-9) | OPEN | — | owner 2026-11-14 (iOS reopened, simulator only); stub IOS-9 in docs/agents/START-HERE-ios.md |
+| T726 | iOS: safe areas, Dynamic Island, portrait lock, dark/light, Dynamic Type, VoiceOver (IOS-9) | OPEN | — | owner 2026-11-14 (iOS reopened, simulator only); stub IOS-9 in docs/agents/START-HERE-ios.md; plus T721, T723 (merged) |
 
 Source: owner 2026-11-14, verbatim: "Maybe we could make a handoff to start improving the ios versions? Making sure it is
 rock solid too?" and "We want to do as much work as possible without the Apple account". Stub IOS-9 in
@@ -38,3 +40,52 @@ Depends: T718. Size: M. Owner: no (rotation answered 2026-11-14: portrait only).
   `ios/integration` and on the base alike, so not from the merge. Shot in the integration lane's session 3 folder
   (`integ-ios-3`, the modal-back photo step). To fix here: the viewer's header takes the top inset; check the Dynamic
   Island models too.
+
+## Owner
+
+- [ ] 2026-11-20 — iPhone: keep the purple "Save spot" bar that rides on top of the keyboard while a spot's title or notes are typed (Q182)? Pictures: `docs/ios/shots/t723/after-l6-spot-notes-bar.jpg` (after), `before-l6-spot-save-row.jpg` (before). Default: keep as built. (from T723)
+
+## Merged in 2026-12-04 (T1412)
+
+### T721 — iOS: left-edge swipe back is dependable on every layer (IOS-4) (from T721-ios-back-swipe.md)
+Status was OPEN, stopped 2026-11-22 by lane L8: a simulator drag-grid and layer walk plus a real-iPhone verdict (M, owner
+needs a thumb). No commits. Source (same as T726's): owner 2026-11-14, verbatim: "Maybe we could make a handoff to start improving the ios versions? Making sure it is
+rock solid too?" and "We want to do as much work as possible without the Apple account". Stub IOS-4 in
+`docs/agents/START-HERE-ios.md`. Simulator only; no Apple account. Depends: T718. Size M. Owner: yes (a thumb on a real
+iPhone is the judge; waits for T88).
+Left: left-edge swipe back dependable by thumb and by the test bed; sheets, menu pages, walkthrough, rule book,
+salmon/run-timing screens all leave predictably. Port `edge.mjs` and the `edge-back*.yaml` flows; sweep drag
+height/speed grid, record which go back; walk every layer (water page, sheets, menu pages, walkthrough, rule book,
+salmon/run timing, search) one step per swipe; fix hit area/threshold in `EdgeBack.tsx` if the grid fails (iOS-only
+file); confirm Android untouched. Mirrors: `edge`, `back-layers.test.ts`. Acceptance: `back-layers`-style walk on
+simulator; real-iPhone verdict (needs owner) recorded; if a fast mid-height drag still stays, fix the gesture or its hit area.
+Owner lines: none open.
+
+### T723 — iOS: salmon, run timing, search, saved spots, photos work on the simulator (IOS-6) (from T723-ios-screens-since-1105.md)
+Status was IN REVIEW. Commits: d15784a4f (merged parts: keyboard + modal back + audit fixes G2, G5, G6, G8, G9, G11, the
+arrow U+FE0E, in `ios/integration` 639d54d0d -> `redesign/stream-sections`, 2026-11-16); lane L6 (branch lane/l6-ios)
+9e9c40b61, 31ae56eda, 83dbd63d1, 418f6f3a1. Same source quote as above. Item 3, the 10 iOS scenario ports, DROPPED:
+owner 2026-11-20 01:56 (lane-plan batch), verbatim: "Make sure their tickets are  removed/completed/no doing labelled".
+Owner answers: question 19, 10:29 (2026-11-16): "Yes, one at a time (Recommended)"; the two picks, 2026-11-16 12:08: "we should fix anything that doesnt seem desirable" -> the Save row lifted, the back strip stays 16 pt.
+Built (L6): Save rides on the iPhone keyboard (`KeyboardBar.{d.ts,native,web}`, `InputAccessoryView`, one bar per field;
+`keyboardDismissMode="on-drag"`); Conditions -> Alert me above the decimal pad (`ConditionsPanel`); the map's credits card
+in `ModalBack` (`MapProps.modalBack`). Simulator `run-ios.mjs keyboard` 7 of 7 PASS (build 418f6f3a1, iPhone 17e, iOS 26.5).
+Shots in `docs/ios/shots/{t723,audit-fixes,shared-fixes}/` (`after-l6-*`, `before-l6-*`).
+Left:
+- The owner's look at the Save bar (open line moved to the Owner block above).
+- Not done, stay-out file `shell/SpotHost.tsx`: G6 parking "Use my location" still says "Could not find your location."
+  with no button and reports nothing (proposed: `locate.here().then(..., (e) => { reportFailure(e); setParkingNotice(refusedLine(e) === MY_LOCATION.denied ? MY_LOCATION.denied : SPOT_WORDS.parkingNoFix); })`,
+  then `<OpenSettings palette={palette} line={parkingNotice} />` under the notice in `SpotScreen`); G5 the parking pin
+  "here" can pass `f.accuracy` to a notice (`roughFixLine(f.accuracy)` in `@app/core`).
+- Not proven on iOS: G2 (no `[swap] apply` line logged; stage, read "Release, staged" in the Updates log, then the two
+  gestures), G5, G9, the camera refusal (unit-tested only); T731's step into the next water; T734's `open-race` iOS twin
+  (cold start -> search -> Open at once; Chilliwack + Fraser); the arrow in `accessibilityLabel` and the map's native
+  text, `⚠` / `↩ Release` on a screen; a real thumb, other models' keyboard heights, iPad's floating keyboard,
+  VoiceOver over the 16 pt edge strip.
+- Audit findings with no fix: F4 `onTapUp` is Android-only (iOS waits ~300 ms for the double-tap recogniser;
+  `run-ios.mjs regs-open`); F5 Android hides grey streams after a tab switch with a held picture (T451, Kotlin only), iOS
+  none, cause in the shared MapLibre core; F11 the iOS `location` scenario's skip (`run-ios.mjs:297-304`) is a test-bed
+  error: point it at Spots. T717 memory (see T360 / T740): a water's page 331 / 306 MB on build 081d93f90 against 213-230 MB
+  on the baseline (8ba815a23). A tab tap with an iOS Modal open takes two taps (the first lands on the scrim).
+Depends: T718. Size M-L. Acceptance: each scenario passes or its failure is ticketed. Audit table: git history,
+`docs/ios/parity-audit.md`, deleted 2026-11-25.

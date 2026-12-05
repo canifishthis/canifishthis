@@ -64,7 +64,6 @@ export const README_LONG = {
 export const TICKET_OVER = {
   "T1029-one-bank-stripe.md": 396,
   "T1041-faster-ci-feedback.md": 324,
-  "T1053-walk-stops-at-head-lake.md": 306,
   "T1072-store-screenshots-and-marketing-content.md": 165,
 };
 
@@ -89,7 +88,6 @@ export const PAGE_LONG = {
   "docs/runbooks/release-gates-explained.md": 366,
   "docs/runbooks/release.md": 219,   // +3 (T1161): the same line, with the battery refusal and its flag
   // long files in an open ticket's folder (the T1140 one is in MARKDOWN_LONG)
-  "docs/app-integration/T1053-shots/head-lakes-before-after.md": 272,
   "docs/app-integration/T1108-files/handoff-2026-11-25-offline-satellite-and-reversible-engine.md": 209,
 };
 

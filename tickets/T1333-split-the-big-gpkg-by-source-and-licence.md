@@ -39,7 +39,7 @@ weird for this one to be. instead we watn consistency"): an OSM-derived table is
    (`bc.pmtiles` and `hydat.sqlite3` break the last two today), no hashing.
 6. The clean fresh state: refetch every source from upstream (new days in each source.json, new pins). This is a data
    change, not a refactor: a side build, the binding diff against live (AGENTS 63) and the release's `--accept-diff`
-   list go to the owner before it ships.
+   list go to the owner before it ships. It also pins the refetched `bc.pmtiles` and drops its `URL_NOT_BY_SHA` (T1383).
 
 ## Layer names (owner 2026-11-30: "you could make layer names consistnet while tou are at it too. so they are easier to read etc.")
 snake_case, a plural noun for one feature, no publisher or licence (the folder says it); a one-dataset file is named for

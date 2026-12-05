@@ -22,9 +22,6 @@ The UI sweep (T1401) is merged (#577); its owner looks went into #577's PR notes
   measured and cut the empty foot space; if the floating line needs a visible change it brings options with pictures
   under `.playwright-mcp/t1408/` for the owner to pick. Check its commits before a PR.
 
-## Next chat: tidy and triage the tickets (owner 2026-12-04)
-"we should have less then 400 tickets so we want to merge combine close tickets that are stale etc etc to get to a
-reasonable amount the recatalogue and triage". Start from the 2026-12-03 buckets
-(triage.tsv in Claude's memory folder for this repo, under night-notes-2026-12-03-ticket-triage; T1373 #539 closed 91 of them) and the tickets filed since (T1403-T1408):
-1. Close what is done or stale, merge duplicates into one ticket, archive closed ones (`ledger.mjs --archive`).
-2. Then a fresh catalogue: what to build next, in what order, for the owner to pick.
+## Next chat: tidy and triage the tickets
+Done by the ticket tidy chat (T1412, 220 open); the 0.12.0 plan it wrote is T1411, page
+`docs/agents/restart/release-0.12.0.md`.

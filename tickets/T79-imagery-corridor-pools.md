@@ -1,10 +1,10 @@
 # T79 — Coming-soon layers: imagery corridor P0 and pools validation (audit N21, D26)
 
-Status: POSTPONED (owner 2026-10-28: parked; defaults stand — no offline imagery until after the first native release, web online-only, pools a study).
+Status: OPEN — due now: the imagery corridor half is the Mapbox trial's (T1155); the pools study stays parked (owner 2026-12-04: "Split: due piece in (Recommended)", T1412); was: POSTPONED (owner 2026-10-28: parked; defaults stand — no offline imagery until after the f
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T79 | imagery corridor P0 + pools validation | POSTPONED | — | parked by owner 2026-10-28; defaults stand |
+| T79 | imagery corridor P0 + pools validation | OPEN | — | due: the imagery corridor half is the Mapbox trial's (T1155); the pools study stays parked |
 
 Source: owner 2026-10-21: "No offline 10 m base (10m is useless)" — research/satellite/README.md still offers the 10 m T1
 tier and §12 has 8 open questions (10 m pack, buffer, sources, Province licence, server option, caps).

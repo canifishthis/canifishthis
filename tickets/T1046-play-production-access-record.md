@@ -5,7 +5,7 @@ access. Clock: all testers opted in 2026-11-23, earliest apply 2026-12-07.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1046 | Play production access: closed-test record, feedback log linked to releases, questionnaire | OPEN — until Google approves (apply on/after 2026-12-07) | T371, T863 | owner 2026-11-23; record in `docs/play-production-access/` |
+|  T1046 | Play production access: closed-test record, feedback log linked to releases, questionnaire | OPEN — until Google approves (apply on/after 2026-12-07) | T371, T863 | owner 2026-11-23; record in `docs/play-production-access/` ; plus T371 (merged) |
 
 Source: owner 2026-11-23, verbatim: "can we add stuff to handoff and as a general ticket we now have all users opted
 into closed testing so 14 days start now. we want to make sure all feedback is recording and formatted and linked to new
@@ -58,3 +58,26 @@ the closed test running and the log current; apply on 2026-12-07 if ≥12 stayed
 - [ ] 2026-12-07 — On or after this date: Play Console > Dashboard > "Apply for production", pasting the answers in your own words; then tell Claude the date and, within about 7 days, Google's answer.
 - [ ] 2026-11-24 — After production access is granted: Play Production staged rollout of the newest Closed build (Test and release > Production > Create new release > Add from library; start at 20%, raise it from the same page once the crash numbers look clean). The App Store half is T1071.
 - [x] 2026-11-24 — Play Closed testing feedback? → "no play closed testing feedback all was through the app pathway. users dont know how to use play one and I dont either." (2026-11-24).
+
+## Merged in 2026-12-04 (T1412)
+
+### T371 — 0.5.0 to Play CLOSED testing (start the clock for a production release) (from T371-play-closed-testing.md)
+Source: owner 2026-11-03: "release 0.5.0 to closed testing from internal testing so we can start getting requirements
+for google play release" (batch 7 of RELEASE-PLAN-0.5.0). Owner 2026-11-04: start with fewer testers.
+Built: Claude's drafts `docs/play/data-safety.md` (answers from the code, file:line evidence) and `docs/play/listing.md`
+(short + full description, graphics table reusing T244's `store/graphics/`); commit e9732147f (build 39, 0.8.3 gated
+production build, on the Closed track since 2026-11-19, waiting for Google's review). Earlier plan: 0.6.2 versionCode 11.
+Left:
+1. Owner: the tester list (12 opted in for 14 continuous days; all opted in 2026-11-23, see above), then the
+   production-access application. Owner-only: the Console clicks, the tester list, any form that states policy.
+2. Claude: write down every requirement the Console raises as a checklist (that list is the production-release work).
+   The questionnaire is tracked above (`docs/play-production-access/questionnaire-draft.md`).
+Owner to confirm in data-safety: Device or other IDs YES (the T352 install id); Approximate location includes the problem
+report's map centre (~100 m, since T384 often the reader's own position); App interactions (open water and screen on
+crash and report); precise location shared with Open-Meteo (a saved spot's unrounded coordinates) and Esri, both decided
+10-29. Optional: round coordinates to 2 decimals before Open-Meteo (would be a new ticket). App name open: "Can I Fish?"
+(app.json) vs "Can I Fish This?" (APP_NAME) vs "canifishthis".
+Build note (2026-11-04): the Play AAB is env staging (`deploy/staging/build-apk.sh:42`); reports and crash reports go to
+the staging worker; an env `production` build has no report or crash endpoint (`app/apps/mobile/src/env.ts:38`). The AAB
+has `ENV_SWITCH=1`, so testers see the environment switch.
+Depends: T244, T352. Owner lines: none open.

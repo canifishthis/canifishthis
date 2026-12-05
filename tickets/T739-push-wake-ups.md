@@ -4,7 +4,7 @@ Status: IN PROGRESS (both steps approved by the owner 2026-11-14: iPhone, then "
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T739 | Push "wake-ups" so alerts and notices arrive on time: a content-free "check now" push from the feeds worker, iPhone only (APNs; no Android push, owner 2026-11-16) | IN PROGRESS (merged with T822 on `lane/l5-push` 2026-11-20: iPhone only, Android push removed (owner 2026-11-16, "we dont want this right now"), the approved privacy line in the page source; merged f9c2e42b5 + staging feeds worker deployed 09:07 (push.missing.ios == []); left (Claude): TestFlight build with this release, then the owner phone test; privacy wording question in old owner to-do 2026-11-20 07:33; 11-20 review leftovers L2+L3 (token list uncapped, 1,500 phones a run + carry-over) on lane/la-feeds-leftovers, left (Claude): main chat review + merge) | 683042a46 | owner 2026-11-14 ("okay i ticked push notifications for app yes build for iphone.", "for android too."); audit F3/G3 |
+| T739 | Push "wake-ups" so alerts and notices arrive on time: a content-free "check now" push from the feeds worker, iPhone only (APNs; no Android push, owner 2026-11-16) | IN PROGRESS (merged with T822 on `lane/l5-push` 2026-11-20: iPhone only, Android push removed (owner 2026-11-16, "we dont want this right now"), the approved privacy line in the page source; merged f9c2e42b5 + staging feeds worker deployed 09:07 (push.missing.ios == []); left (Claude): TestFlight build with this release, then the owner phone test; privacy wording question in old owner to-do 2026-11-20 07:33; 11-20 review leftovers L2+L3 (token list uncapped, 1,500 phones a run + carry-over) on lane/la-feeds-leftovers, left (Claude): main chat review + merge) | 683042a46 | owner 2026-11-14 ("okay i ticked push notifications for app yes build for iphone.", "for android too."); audit F3/G3; plus T822 (merged) |
 
 Source: owner 2026-11-14, verbatim: "dont we want to use it for the notifications thought?" (on the Push Notifications
 box of the App ID), "there are also time sensitive notifications?" and "can we do this same push notification style to
@@ -88,3 +88,13 @@ the token; a failed push is reported and the periodic check still catches the no
 
 Depends: T88 (a signed build on a real iPhone), the feeds worker. Size: M (iPhone), M (Android). Owner: yes (the pick,
 the APNs key, the App ID box; for Android the Firebase project and the self-host exception).
+
+## Merged in 2026-12-04 (T1412)
+
+Owner 2026-12-04 (T1412): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+
+### T822 — iPhone push: the phone never registers with the staging worker (from T822-ios-push-not-registering.md)
+- Status when merged: IN PROGRESS. Fix f4598b112 (`app-fix/t822-push-register`), merged with T739 on `lane/l5-push` (f9c2e42b5) 2026-11-20; staging feeds worker deployed 2026-11-20 09:07 (`push.missing.ios == []`, 0 tokens).
+- Source owner 2026-11-16 ~21:37 on iPhone build 36, verbatim: "allowed notifications in app and settings restarted app and it still doesnt show up". Two test pushes (21:34, 21:37, `POST /run/push` on staging) found `ios.tokens: 0`.
+- Found and fixed: build 36's registrar had two silent paths: (1) `getDevicePushTokenAsync` had no deadline (iOS never answering `didRegister…` sent and reported nothing, and held the sync queue); (2) offline and the worker's 429 (2 s per-address gap) were thrown as "the environment's", never reported. Fix: 30 s token deadline then a REPORTED error (a late token still registers through `onToken`); a 429 waited out once, a second reported; every outcome said on More → Notifications ("Server wake-ups: …", with "Try again"). Which of the two hit build 36 is not known (worker logs 2026-11-17 04:00-04:40 UTC would say). Full write-up: T739 "Follow-up 3".
+- LEFT (Claude): the TestFlight build with this release, then the owner's phone test (T739 Work item 3).

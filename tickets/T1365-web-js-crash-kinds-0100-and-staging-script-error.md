@@ -6,7 +6,7 @@ Release: NEXT update, not the 0.11.0 patch (owner 2026-12-02, asked in the 0.11.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1365 | Triage four new web crash kinds (rules worker, feature-state expression, isContextLost, Script error) | PARTIAL — 3 of 4 done | 5bf10a066 | f80d4555: reproduce in a browser; deploy the feeds worker to STAGING then (owner) production; watch 7 days |
+| T1365 | Triage four new web crash kinds (rules worker, feature-state expression, isContextLost, Script error) | PARTIAL — 3 of 4 done | 5bf10a066 | f80d4555: reproduce in a browser; deploy the feeds worker to STAGING then (owner) production; watch 7 days; plus T1017 (merged) |
 
 Source: `python -m pipeline reports --since 2026-12-01` (2026-12-02). Production, 0.10.0 build 45, release r-cdf4f2afe5fe, route `map`:
 - 28bea43655db815f (1, 12-02 01:20): `Error regs rules: the rules worker failed: no message; the rules are inflated on the page's thread` (one install f5c6984f…). The worker's `onerror` carries no message: the page falls back to inflating on its own thread, which is said but the cause is not.
@@ -29,3 +29,21 @@ Staging, 0.11.0 build 46, release r-cb33c6f1a341:
 - Check `GET /crashes?class=all` after the feeds worker is deployed (staging first): the owner deploys production.
 ## Acceptance
 Each of the four has a class and a line in this ticket; none of the "ours" kinds comes back in the next 7 days of reports.
+
+## Merged in 2026-12-04 (T1412)
+
+### T1017 — Two one-report defects to locate: `expression.evaluate is not a function` (web) and iOS "Unable to open URL" on Runs (from T1017-two-single-report-defects-to-locate.md)
+Status was OPEN, next release batch; no commits. Source: T1005 triage (production `GET /crashes`, 2026-11-22). Depends:
+T1008 (source maps) for item 1. Size S each. Owner: no.
+1. `f529f96593774436` (web 0.8.4, 2026-11-21 02:50 UTC): `TypeError: this.expression.evaluate is not a function` in
+   MapLibre's `updatePaintArray` <- `setFeatureState` <- `coalesceChanges`: a feature-state write on a paint property whose value
+   is a plain constant, likely a look change replacing a data-driven paint with a constant while feature-state writes are
+   queued. Left: map it with the 0.8.4 source map, find the caller, fix it where the paint is set; a test with a
+   feature-state write after the paint changes. NOTE: this is the same message as T1365's f80d4555ca11ac0 (not found
+   there either; two reports of one defect, plus T1005's), so work it together: a browser repro with a mode switch
+   during a tile burst.
+2. `7db2e9aa9ab7dbbc` (iOS 27.2.1, 0.8.3 build 40, route `runs`): `Unable to open URL: ...` where `Linking.openURL`
+   refused a link from the Runs tab (a source's link: PSF / DFO). Left: list every link Runs can open and try each on the
+   iOS simulator; fix the one iOS refuses (a scheme, an unencoded character); the error should say which link. (The Runs
+   tab is being replaced by the Info tab, T1189; check the links on the Info tab's Fish runs section.)
+Owner lines: none.
