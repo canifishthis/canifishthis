@@ -2,7 +2,7 @@
 // scenarios/spot-zoom.mjs. One spot is saved at Cultus Lake's middle; the test camera link (`openurl`) puts the main map on
 // it at zoom 9, 9.5, 8.5 and 8; the spot-mark nodes must be there at 9 and 9.5 and gone at 8.5 and 8 (the tap rule is proven by core's
 // `spotUnder` test and Android's tap step); the water page's own map (Cultus Lake → Map) draws it. Deleted again at the end.
-// Mapbox: session-ios.sh --engine mapbox (n1_iphone_mapbox, never TESTBED_SIM, never --fresh).
+// session-ios.sh (every build is Mapbox, T1433); on the kept n1_iphone_mapbox never --fresh.
 //
 //   node app/tools/testbed/run-ios.mjs spot-zoom
 import path from 'node:path';

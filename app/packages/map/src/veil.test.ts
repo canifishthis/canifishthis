@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { baseAdapter, type MapHandle } from "./adapters/contract";
 import { applyLook } from "./look";
 import { nativeStyle } from "./native-style";
-import { maplibreDialect } from "./native/maplibre/dialect";
+import { mapboxDialect } from "./native/mapbox/dialect";
 import { resolveTheme } from "./style";
 
 type L = { id: string; paint?: Record<string, unknown> };
@@ -15,7 +15,7 @@ const AT = { atlas: "file:///d/atlas.pmtiles", basemap: "file:///d/basemap.pmtil
 const base = { at: AT, view: "plain", modes: { lake: "plain" }, hide: [], groups: {}, basemap: "map" as const,
                gauges: '{"type":"FeatureCollection","features":[]}' };
 const phone = (theme: string, veil: boolean) =>
-  (nativeStyle({ ...base, theme, veil }, maplibreDialect).style as unknown as { layers: L[] }).layers;
+  (nativeStyle({ ...base, theme, veil }, mapboxDialect).style as unknown as { layers: L[] }).layers;
 const web = (theme: string, veil: boolean) => {
   const paint: Record<string, Record<string, unknown>> = {};
   const h: MapHandle = { setVisibility() {}, setPaint: (id, p, v) => { (paint[id] ??= {})[p] = v; }, setFeatureState() {}, clearFeatureStates() {} };

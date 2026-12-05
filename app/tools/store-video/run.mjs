@@ -31,7 +31,7 @@ const AT = val('--at', new Date().toISOString());
 if (Number.isNaN(Date.parse(AT))) throw new Error(`store-video/run: --at ${AT} is not a date`);
 const WORK = path.join(OUT, 'work');
 const BACKUP = path.join(os.homedir(), 'bcfish-session-backup-2026-11-12/store-video');
-const APK = path.join(APP, 'tools/testbed/out/app-testbed.apk');
+const APK = path.join(APP, 'tools/testbed/out/app-testbed-mapbox.apk');
 
 const report = { ok: false, at: AT, out: OUT, started: new Date().toISOString() };
 const writeReport = () => { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 2) + '\n'); };

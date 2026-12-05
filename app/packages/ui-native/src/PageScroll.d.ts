@@ -5,7 +5,7 @@
  * tab, its Conditions) is a `PageScroll`, and a small map (`MiniMap`) wears `usePageScrollHold()`: a finger on the map
  * turns the page's scroll off, the last finger up turns it back on. One finger anywhere else still scrolls the page.
  *
- * `.native.tsx` is the phone's (the scroll view's `scrollEnabled`, both engines, iOS and Android); `.web.tsx` is a plain
+ * `.native.tsx` is the phone's (the scroll view's `scrollEnabled`, iOS and Android); `.web.tsx` is a plain
  * `ScrollView` and the hook is nothing: a browser decides by `touch-action`, which the map's own box already sets
  * (`MiniMap` OWN_TOUCHES).
  */

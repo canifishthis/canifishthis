@@ -300,7 +300,7 @@ export interface MapProps {
   /**
    * (T566) THE CALLER'S NAME FOR THE LOOK it hands the map (its colouring: the Map tab's Trout / Salmon, the Runs tab), and
    * `onLookDrawn(lookKey)` once the map has DRAWN that look whole. A colouring change re-lays out every tile on screen
-   * (a data-driven paint change: GL JS reloads the atlas; MapLibre Native is handed a new style), and until each tile's new
+   * (a data-driven paint change: GL JS reloads the atlas; the phone is handed a new style), and until each tile's new
    * layout lands the renderer draws it from its OLD bucket, in the previous colouring (the phone holds its old picture over
    * the swap, T451). So a key that names the new colouring before then names colours the map is not showing: the owner's
    * "layers stay wrong for half a second" under the new legend. The caller holds its key on the colouring the map last
@@ -319,7 +319,7 @@ export interface MapProps {
   onMapPoint?: (lat: number, lon: number) => void;
   /**
    * A LONG PRESS on the map, and where (owner 2026-10-21: press and hold the browse map to drop a spot). One finger held
-   * still (`@app/core` `LONG_PRESS`): MapLibre Native's own long press on a phone; on the web a held touch timed by the
+   * still (`@app/core` `LONG_PRESS`): the SDK's own long press on a phone; on the web a held touch timed by the
    * same policy, or the browser's own long press / a right click (`contextmenu`). It never fights a pan or a pinch, and
    * the tap that may follow it is not also a tap.
    */
@@ -457,7 +457,7 @@ export interface MapProps {
    * and hands the map the drawn ground instead. Routed here INSTEAD of `onError` when given, because an offline
    * device fails every imagery tile and that is handled, not a renderer fault.
    *
-   * THE WEB MAP ONLY reports it: MapLibre Native's binding has no per-tile error event, so on a phone the same answer
+   * THE WEB MAP ONLY reports it: the phone's binding has no per-tile error event, so on a phone the same answer
    * comes from `useImageryReach`'s probe. Accepted on both, so the two maps take the same props.
    */
   onImageryError?: (status: number | undefined) => void;

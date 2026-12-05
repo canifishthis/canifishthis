@@ -4,7 +4,7 @@
  * The web map sets its look imperatively on a live map. The native binding takes a whole style (`mapStyle`), so the
  * same look is written into a COPY of the same `runtimeStyle()` output, through the same adapter and the same
  * `applyLook` sequence (a `MapHandle` whose writes land in the JSON). What the ENGINE needs differently is its dialect
- * (`StyleDialect`; MapLibre Native's is `native/maplibre/dialect.ts`: the archives' addresses, promoteId dropped, the
+ * (`StyleDialect`; Mapbox's is `native/mapbox/dialect.ts`: the archives' addresses, promoteId dropped, the
  * area layers' values as literal tables, the generated images under a name per theme), applied last.
  *
  *   values       a colouring channel's style-borne values (`values`: the day's profiles, the salmon day, the basins'
@@ -32,8 +32,8 @@ type StyleLayer = { id: string; paint?: Json; layout?: Json; minzoom?: number; m
 type AreaData = Record<string, Record<string, Record<string, unknown>>>;
 
 /**
- * (T1154) WHAT ONE ENGINE NEEDS DIFFERENTLY in the style it is handed. One engine exists (MapLibre Native,
- * `native/maplibre/dialect.ts`); the phone's map passes it, and `tools/style-valid.test.ts` validates per dialect.
+ * (T1154) WHAT ONE ENGINE NEEDS DIFFERENTLY in the style it is handed. One engine exists (Mapbox,
+ * `native/mapbox/dialect.ts`); the phone's map passes it, and `tools/style-valid.test.ts` validates per dialect.
  */
 export interface StyleDialect {
   /** The engine, by name (a test row names it). */
@@ -59,7 +59,7 @@ export interface NativeStyleInput extends Look {
   /**
    * (T831) The route map's pins (its gauges' dots and "you are here") the style starts with; later changes go to the
    * `trace-pins` source directly. Baked in for the same reason as `gauges`: the binding's `GeoJSONSource` ADOPTS a source
-   * the style already declares and never pushes the data it was mounted with (`MLRNSource.addToMap`, both platforms) —
+   * the style already declares and never pushes the data it was mounted with (MapLibre's `MLRNSource.addToMap`, before T1433) —
    * only a later change of its `data` reaches it — so the pins a route map opens with must be in the style itself.
    */
   tracePins?: readonly TracePin[];
@@ -133,7 +133,7 @@ export function nativeStyle(o: NativeStyleInput, dialect: StyleDialect): { style
     : o.areaData;
   // the ground (`o.basemap`) is part of the look: `applyLook` set it, as it does on the web map
   // THE IMAGERY'S CREDIT ONLY WHILE ITS IMAGERY IS DRAWN (the provider in use's source, `IMAGERY.source`: Esri's). The
-  // web's control lists only sources a visible layer uses; MapLibre Native's attribution is not documented to, and a
+  // web's control lists only sources a visible layer uses; MapLibre Native's (before T1433) attribution was not documented to, and a
   // credit for imagery that is not on screen (offline, or the drawn map chosen) is a claim about the map that is false.
   // The phone's style is rebuilt on every basemap change anyway.
   const imagery = s.sources[IMAGERY.source];

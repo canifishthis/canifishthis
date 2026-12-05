@@ -1,10 +1,12 @@
 /**
  * THE COMPOSED STYLES, HELD BYTE FOR BYTE (T1154 L1).
  *
- * The phone's style (`nativeStyle`) and the web's (`runtimeStyle`) for a fixed set of looks, serialised the way the
- * phone's binding is handed it (`JSON.stringify`), are held equal to `fixtures/map-style/composed.json`. The file was
- * recorded from the code before the map engine seam moved any of it, so a refactor of the composition must leave every
- * byte. A change that MEANS to move the look re-records the file in the same commit, and the file's diff is the review.
+ * The phone's style (`nativeStyle`, composed for Mapbox: its archives from the app's tile server, faked by
+ * `tools/fake-expo.ts`) and the web's (`runtimeStyle`) for a fixed set of looks, serialised the way the phone's binding is
+ * handed it (`JSON.stringify`), are held equal to `fixtures/map-style/composed.json`. A refactor of the composition must
+ * leave every byte. A change that MEANS to move the look re-records the file in the same commit, and the file's diff is
+ * the review. (T1433 re-recorded the phone's looks as Mapbox's when MapLibre left the phones: the block below held, on
+ * the main it was cut from, that Mapbox's style is the shared phone pass with only the anchor spelling changed.)
  *
  * THE LOOKS: on the phone every view × theme × ground, on the web every view × theme (and each theme with no modes
  * given), taken from `STYLE_META` (the last test holds the list whole, so a new view or theme is a new look and a
@@ -19,14 +21,14 @@
  * Re-record (from app/): `STYLE_GOLDEN=write pnpm exec vitest run tools/style-golden.test.ts`. It writes the file and
  * FAILS, so a recording run is never a pass.
  */
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { STYLE_META, runtimeStyle } from "@app/map";
 import { PMTILES } from "../packages/map/src/tile-access";
 import { nativeStyle, type NativeStyleInput } from "../packages/map/src/native-style";
-import { maplibreDialect } from "../packages/map/src/native/maplibre/dialect";
 import { mapboxDialect } from "../packages/map/src/native/mapbox/dialect";
+import { phoneFinish } from "../packages/map/src/native/engineStyle";
 import { NO_VALUES } from "../packages/map/src/style";
 
 const GOLDEN = fileURLToPath(new URL("../fixtures/map-style/composed.json", import.meta.url));
@@ -86,7 +88,7 @@ const RUNTIME: Record<string, () => unknown> = {
     runtimeStyle({ ...WEB, imagery: "https://imagery.example.invalid/tile/{z}/{y}/{x}?token=k" }, "light", {}, PMTILES),
 };
 const compose = (name: string): Record<string, unknown> => {
-  const s = NATIVE[name] ? nativeStyle(NATIVE[name], maplibreDialect).style : RUNTIME[name]!();
+  const s = NATIVE[name] ? nativeStyle(NATIVE[name], mapboxDialect).style : RUNTIME[name]!();
   // the serialised text, parsed back: what is held is exactly what `JSON.stringify` hands on
   return JSON.parse(JSON.stringify(s)) as Record<string, unknown>;
 };
@@ -185,14 +187,11 @@ if (WRITE) {
 }
 
 /*
- * (T1155) THE MAPBOX ENGINE'S STYLE IS MAPLIBRE'S, BUT FOR WHERE THE TILES ARE READ. Both phone engines take the same
- * pass (`native/engineStyle.ts`); only the archives' addresses differ: MapLibre reads `pmtiles://file://…`, Mapbox the
- * app's tile server's TileJSON url for the same archive (`native/mapbox/tileServer.ts`, its module faked here). Every
- * phone look above, composed for Mapbox, is the held MapLibre style with each archive url swapped, byte for byte.
+ * (T1155) THE MAPBOX ENGINE'S STYLE IS THE SHARED PHONE PASS (`native/engineStyle.ts` `phoneFinish`), BUT FOR ONE
+ * SPELLING: MapLibre's `text-variable-anchor-offset` table becomes Mapbox's anchors and one absolute `text-offset`
+ * (`native/mapbox/dialect.ts`). Every phone look, composed by the dialect, is the shared pass's style with each anchor
+ * table put back, byte for byte, and each anchor lands where the table puts it.
  */
-vi.mock("expo", () => ({ requireNativeModule: () => ({
-  archive: (path: string) => ({ url: `http://127.0.0.1:8123/${encodeURIComponent(path)}.json`, tag: 1 }),
-}) }));
 /**
  * (T1155) Mapbox's own rule for an absolute `text-offset` under `text-variable-anchor`, restated here from mapbox-gl-js
  * (`fromTextOffset`: left +x, right -x, top +y, bottom -y, a corner both), apart from the dialect's copy.
@@ -204,19 +203,18 @@ const mapboxPlaces = (anchor: string, [x, y]: number[]) => [
 const DUMP = process.env.MAPBOX_STYLE_DUMP;
 const dumped: Record<string, unknown> = {};
 afterAll(() => { if (DUMP) writeFileSync(DUMP, JSON.stringify(dumped)); });
-describe("(T1155) the Mapbox engine's style: MapLibre's, each archive read from the tile server", () => {
-  const served = (text: string) => text.replace(/"pmtiles:\/\/([^"]+)"/g, (_m, p: string) =>
-    JSON.stringify(`http://127.0.0.1:8123/${encodeURIComponent(p)}.json`));
+describe("(T1155) the Mapbox engine's style: the shared phone pass, Mapbox's anchor spelling", () => {
+  /** the dialect without its own pass: the archives where Mapbox reads them, the phones' shared finish only */
+  const shared = { ...mapboxDialect, finish: phoneFinish };
   type Layer = { id: string; layout?: Record<string, unknown> };
   for (const name of Object.keys(NATIVE)) {
     it(name, () => {
-      const libreText = JSON.stringify(nativeStyle(NATIVE[name]!, maplibreDialect).style);
+      const sharedText = JSON.stringify(nativeStyle(NATIVE[name]!, shared).style);
       const boxStyle = nativeStyle(NATIVE[name]!, mapboxDialect).style as unknown as { layers: Layer[] };
       if (DUMP) dumped[name] = boxStyle;
-      expect(libreText).toContain('"pmtiles://');
       expect(JSON.stringify(boxStyle)).not.toContain("pmtiles://");
-      // the one spelling Mapbox does not share: every anchor table lands each anchor where MapLibre's table puts it
-      const libre = JSON.parse(served(libreText)) as { layers: Layer[] };
+      // the one spelling Mapbox does not share: every anchor table lands each anchor where the shared pass's table puts it
+      const libre = JSON.parse(sharedText) as { layers: Layer[] };
       const box = JSON.parse(JSON.stringify(boxStyle)) as { layers: Layer[] };
       let tables = 0;
       libre.layers.forEach((l, i) => {
@@ -230,7 +228,7 @@ describe("(T1155) the Mapbox engine's style: MapLibre's, each archive read from 
         const anchors = b.layout!["text-variable-anchor"] as string[];
         expect(anchors).toEqual(flat.filter((_x, k) => k % 2 === 0));
         anchors.forEach((a, k) => expect(mapboxPlaces(a, b.layout!["text-offset"] as number[])).toEqual(flat[2 * k + 1]));
-        // and nothing else of the layer moves: put MapLibre's spelling back and the layers are the same
+        // and nothing else of the layer moves: put the table's spelling back and the layers are the same
         const { "text-variable-anchor": _a, "text-offset": _o, ...others } = b.layout!;
         b.layout = { ...others, "text-variable-anchor-offset": table };
       });

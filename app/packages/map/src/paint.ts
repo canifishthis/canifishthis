@@ -483,7 +483,7 @@ export function issuePaint(part: keyof typeof ISSUE_LAYERS, mode: string, tokens
  * expression for the mode with the chain it reads (`sp`) swapped for the bank's (`BANK_CHAIN`), the other half the
  * stream's own unchanged — so the bank is painted by the same day, isolate and access rules as every line, never a
  * second test. Painted with the salmon day (the adapter repaints them with the stream, as `stream-closed`): a new day is
- * a paint change, never a relabel. MapLibre Native at the pinned commit (pin.env): `line-offset` / `line-width` /
+ * a paint change, never a relabel. MapLibre Native at its pinned commit (before T1433): `line-offset` / `line-width` /
  * `line-color` / `line-opacity` are data-driven, `line-dasharray` is not (one fixed dash per cue layer); `slice`,
  * `match`, `case`, `coalesce` are all there.
  *
@@ -626,7 +626,7 @@ export function bankCuePaint(side: keyof typeof BANK_CUE_LAYERS, mode: string, t
  * `gearPaint`); so over a bank section the edge is drawn again ABOVE the bank layers, as two thin edges just outside the
  * widened stretch (`line-gap-width` = the stretch's width) — on the same sections and days as the edge itself
  * (`gearShown`), only where a bank half is drawn. The closed cue and the issue stripe move above the bank layers instead
- * (`runtime-style.ts`). One fixed dash per layer (MapLibre Native), as the edge's: the dash lengthened by
+ * (`runtime-style.ts`). One fixed dash per layer (MapLibre Native, before T1433), as the edge's: the dash lengthened by
  * `GEAR_BANK_DASH`, since the edge is thin here.
  */
 export const GEAR_BANK_LAYERS = { fly: "stream-gear-fly-bank", bait: "stream-gear-bait-bank" } as const satisfies Record<GearMark, string>;

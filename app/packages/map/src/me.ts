@@ -2,7 +2,7 @@
  * (T303) THE READER'S OWN LOCATION on the phone's map: the blue dot and its accuracy circle, drawn from `MapProps.me.fix`
  * as the web's `useMe` draws its DOM marker — one GeoJSON point and two circle layers, coloured by the theme's tokens.
  *
- * Not MapLibre's `UserLocation`: on the emulator (maplibre-react-native 11.5.0) it drew no puck and `Camera
+ * Not MapLibre's `UserLocation`: on the emulator (maplibre-react-native 11.5.0, before T1433) it drew no puck and `Camera
  * trackUserLocation` never moved the map, though expo-location had the fix. Our own fix is what the button already holds,
  * so the dot is where the app thinks you are, on every platform, and following is the camera going to each new fix.
  */

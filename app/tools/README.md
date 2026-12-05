@@ -20,10 +20,10 @@ Node scripts and their tests for the app workspace, run from `app/`. Every top-l
 | `check-size.mjs` | the docs size budgets, with their exception maps (run by `check-tickets.mjs`) |
 | `check-commits.mjs` | Conventional Commits: the commit-msg hook, `before_push.py`, docs-ci (config: `commitlint.config.mjs`) |
 | `vitest-shards.mjs` | every test file runs in exactly one of CI's vitest shards |
-| `check-built-plist.mjs`, `check-resolved-maplibre.mjs` | the built `Info.plist` declares what the app config declares; the archive resolved the MapLibre iOS release `maplibre-ios/pin.env` names (the TestFlight build runs both) |
+| `check-built-plist.mjs` | the built `Info.plist` declares what the app config declares (the TestFlight build runs it) |
 | `check-store-pages.mjs` | the store-button flags match the public store pages (by hand, needs the network: `pnpm store-pages`) |
 | `r8-report.mjs` | R8's scores for an Android release build (`deploy/staging/build-apk.sh` runs it) |
-| `bundle-engine.mjs` | (T1411) which map engine a phone bundle carries, from its source maps (CI's bundles job runs it per engine) |
+| `bundle-engine.mjs` | (T1411, T1433) a phone bundle carries the phone map (Mapbox) and none of the web map's files, from its source maps (CI's bundles job) |
 
 ## Builders: `X` checks, `X:build` writes (each `X` is in `pnpm check`)
 | tool | what |
@@ -82,7 +82,7 @@ Node scripts and their tests for the app workspace, run from `app/`. Every top-l
 | `updates-e2e.mjs` | the update scenarios on the staging test channel (one-off, ran for T251) |
 
 Folders: `testbed/` (the Android emulator test bed, its own README), `seo/` (the SEO site's code; `build-seo.mjs`),
-`maplibre-android/` (the pinned MapLibre build, README), `regs-recut/` (`sync.mjs` re-cuts the golden fixtures),
+`regs-recut/` (`sync.mjs` re-cuts the golden fixtures),
 `regs-web/` (browser drivers for the regs page), `fish-loader/`, `fish-sprite/`, `fish-sources/` (art builders),
 `perfetto/` (`pinch.py`, the zoom-pinch trace reader), `store-shots/`, `store-video/`.
 Also here: `one-*.test.ts` (this exists exactly once), the other `*.test.ts` (vitest suites for the tools and

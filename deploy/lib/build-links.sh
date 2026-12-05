@@ -4,9 +4,9 @@
 # one is listed through the caller's `bad` (its `ok` for the rest) WITH THE EXACT FIX, all of them in one run: never a
 # silent exit, never the first one alone.
 #
-# caught (0.8.4 production build, 2026-11-20, run from a worktree): no `cache/` (the MapLibre AAR) — the AAR
-# lookup came back empty and build-apk.sh exited with NO message (`set -e` on a failed `find`); no feeds run token (the
-# email precheck); and each was found one build attempt at a time.
+# caught (0.8.4 production build, 2026-11-20, run from a worktree): no `cache/` (then the MapLibre AAR, gone with
+# T1433) — a lookup came back empty and build-apk.sh exited with NO message (`set -e` on a failed `find`); no feeds run
+# token (the email precheck); and each was found one build attempt at a time.
 #
 # In a git WORKTREE the fix is a link to the main checkout's copy when it has one (BUILD_MAIN below); in the main
 # checkout it is the command that makes the thing. Links are gitignored as files too (`/.venv`, `/cache` in .gitignore),
@@ -14,7 +14,6 @@
 #
 #   build_links_common            build_links_venv (.venv, the pipeline interpreter: fast-fail, CI status, the Play API)
 #                                 + build_links_node (app/node_modules: fast-fail's app gates, wrangler)
-#   build_links_mln <maven dir>   exactly one android-sdk-vulkan AAR, the pinned one (pin.env); sets MLN_AAR
 #   build_links_file <path> <what> <make> [<or …>]  a gitignored file the build reads (run token, debug keystore);
 #                                 <make> is the fix where no main checkout holds one to copy
 #   build_links_frontend <base>   the review app's node_modules, when fast-fail will typecheck it (a frontend file
@@ -47,49 +46,6 @@ build_links_node() {
   else bad "no app/node_modules (fast-fail's app gates, wrangler): (cd app && pnpm install --offline --frozen-lockfile)"; fi
 }
 build_links_common() { build_links_venv; build_links_node; }
-
-# mln_pinned_aar <maven dir>: prints the AAR there when it is the PINNED build — exactly one android-sdk-vulkan AAR,
-# named for pin.env's MLN_VERSION, and the repo's SOURCE.txt (written by build.sh) naming pin.env's MLN_COMMIT — else
-# nothing. Silent: build_links_mln says why. (One rule for build-apk.sh's outer and inner runs and the precheck.)
-mln_pinned_aar() {
-  local dir=$1 found MLN_COMMIT MLN_VERSION src_commit=
-  # shellcheck source=../../app/tools/maplibre-android/pin.env
-  source "$BUILD_LINKS_DIR/../../app/tools/maplibre-android/pin.env"
-  [[ -d $dir ]] || return 0
-  found=$(find -L "$dir" -name 'android-sdk-vulkan-*.aar' 2>/dev/null)
-  [[ -n $found && $(grep -c . <<<"$found") -eq 1 && $(basename "$found") == "android-sdk-vulkan-$MLN_VERSION.aar" ]] || return 0
-  if [[ -f $dir/SOURCE.txt ]]; then read -r _ src_commit _ <"$dir/SOURCE.txt"; fi
-  [[ $src_commit == "$MLN_COMMIT" ]] || return 0
-  echo "$found"
-}
-
-# (T1170) how to get the pinned repo today: the stored build when the lock records it as published, else a local compile
-MLN_GET="bash app/tools/maplibre-android/build.sh <work dir> (downloads the stored build when maplibre-android.lock.json records it as published; until then it stops: scripts/heavy.sh mln-aar 30 -- bash app/tools/maplibre-android/build.sh --compile <work dir>)"
-
-# build_links_mln <maven dir>: MLN_AAR = the one AAR there, and only when it is the PINNED upstream build
-# (app/tools/maplibre-android/pin.env, T978): an old lean-patch AAR or an experiment is refused, never shipped quietly
-build_links_mln() {
-  local dir=$1 found MLN_COMMIT MLN_VERSION src_commit=
-  MLN_AAR=
-  # shellcheck source=../../app/tools/maplibre-android/pin.env
-  source "$BUILD_LINKS_DIR/../../app/tools/maplibre-android/pin.env"
-  if [[ ! -d $dir ]]; then
-    bad "no pinned MapLibre repo at $dir (T978, upstream ${MLN_COMMIT:0:9}): $(build_fix "${dir#"$BUILD_HERE"/}" \
-      "$MLN_GET")"
-    return 0
-  fi
-  found=$(find -L "$dir" -name 'android-sdk-vulkan-*.aar' 2>/dev/null)
-  # (T978 review) the version in a file name can be copied by hand: build.sh's SOURCE.txt beside the repo must name the
-  # pinned commit too (its first line: "maplibre-native <commit> (upstream, no patch), …")
-  if [[ -f $dir/SOURCE.txt ]]; then read -r _ src_commit _ <"$dir/SOURCE.txt"; fi
-  if [[ -z $found || $(grep -c . <<<"$found") -ne 1 ]]; then
-    bad "$dir must hold exactly one android-sdk-vulkan AAR (found: ${found:-none}; app/tools/maplibre-android/README.md)"
-  elif [[ $(basename "$found") != "android-sdk-vulkan-$MLN_VERSION.aar" ]]; then
-    bad "$found is not the pinned MapLibre ($MLN_VERSION, app/tools/maplibre-android/pin.env): point MLN_LOCAL_MAVEN at cache/maplibre/$MLN_VERSION (unset it for the default), or get it: $MLN_GET"
-  elif [[ $src_commit != "$MLN_COMMIT" ]]; then
-    bad "$dir/SOURCE.txt names ${src_commit:-no commit}, not the pinned $MLN_COMMIT: not build.sh's build of the pin; get it again: $MLN_GET"
-  else MLN_AAR=$(mln_pinned_aar "$dir"); ok "pinned MapLibre AAR $MLN_AAR (upstream ${MLN_COMMIT:0:9}, no patch)"; fi
-}
 
 # build_links_file <repo path> <what reads it> <make> [<alternative>]: a gitignored file the build needs. From a
 # worktree the fix is a COPY of the main checkout's (the build copies it on anyway, and a secret stays a plain file)

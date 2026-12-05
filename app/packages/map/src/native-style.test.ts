@@ -1,5 +1,5 @@
 /**
- * N2: the style the native map is handed. MapLibre Native gets the style as JSON (the binding's `mapStyle`), so every
+ * N2: the style the native map is handed. The phone's engine (Mapbox, T1433) gets the style as JSON (the binding's `mapStyle`), so every
  * look the web map sets imperatively — view, per-layer modes, the Conditions wash, hidden layers, groups, the ground —
  * is written into a copy of the SAME `runtimeStyle()` output through the SAME adapter and `applyLook`. These hold what
  * is native-only about it, and that the look reached the JSON.
@@ -8,8 +8,9 @@ import { describe, expect, it } from "vitest";
 import { nativeImageName, nativeImages } from "./images";
 import { paintFor } from "./paint";
 import { nativeStyle } from "./native-style";
-import { maplibreDialect } from "./native/maplibre/dialect";
+import { mapboxDialect } from "./native/mapbox/dialect";
 import { runtimeStyle } from "./runtime-style";
+import { tileServer } from "./native/mapbox/tileServer";
 import { PMTILES } from "./tile-access";
 import { MAP_STYLE, NO_VALUES, resolveTheme } from "./style";
 
@@ -25,13 +26,13 @@ const base = { at: AT, theme: "light", view: "plain", modes: {}, hide: [], group
 const layer = (s: S, id: string) => s.layers.find((l) => l.id === id)!;
 
 describe("the native style", () => {
-  it("is runtimeStyle with the release's own files: pmtiles://file:///, file:// glyphs and sprite", () => {
-    const { style } = nativeStyle({ ...base, theme: "dark" }, maplibreDialect);
+  it("is runtimeStyle with the release's own files: each archive from the app's tile server, file:// glyphs and sprite", () => {
+    const { style } = nativeStyle({ ...base, theme: "dark" }, mapboxDialect);
     const s = style as unknown as S;
     expect({ atlas: s.sources.atlas!.url, basemap: s.sources.basemap!.url, outside: s.sources.outside!.data,
              glyphs: s.glyphs, sprite: s.sprite }).toEqual({
-      atlas: "pmtiles://file:///d/release/tiles/v/atlas-v.pmtiles",
-      basemap: "pmtiles://file:///d/basemap.pmtiles",
+      atlas: tileServer.archive("file:///d/release/tiles/v/atlas-v.pmtiles"),
+      basemap: tileServer.archive("file:///d/basemap.pmtiles"),
       outside: "file:///d/release/tiles/v/bc_outside.geojson",
       glyphs: "file:///d/release/tiles/v/map-assets-1/fonts/{fontstack}/{range}.pbf",
       sprite: "file:///d/release/tiles/v/map-assets-1/sprites/v4/dark",
@@ -39,25 +40,26 @@ describe("the native style", () => {
   });
 
   /*
-   * (T1154) EVERY ARCHIVE THE PHONE READS IS ADDRESSED `pmtiles://file…`: the binding's patch reads a tile's feature ids
-   * only for such an address (`MLRNVectorSource.kt`: `if (!u.startsWith("pmtiles://file")) return`). On any other (a
-   * local http tile server, say) it sends no ids and the map loses all its colours, with no error shown. The address is
-   * the dialect's (`maplibreDialect.tiles`); the archive's path stays the release's (`at.atlas`).
+   * (T1155) EVERY ARCHIVE THE PHONE READS COMES FROM THE APP'S LOCAL TILE SERVER (`native/mapbox/tileServer.ts`, its
+   * module faked by `tools/fake-expo.ts`): Mapbox reads no PMTiles, and the server is what reports each tile's ids. The
+   * address is the dialect's (`mapboxDialect.tiles`); the archive's path stays the release's (`at.atlas`).
    */
-  it("addresses every archive as pmtiles://file, the only address the patch's tile-id reader reads", () => {
-    const s = nativeStyle(base, maplibreDialect).style as unknown as
+  it("addresses every archive through the tile server, which reports each tile's ids", () => {
+    const s = nativeStyle(base, mapboxDialect).style as unknown as
       { sources: Record<string, { type?: string; url?: string }> };
     const vector = Object.entries(s.sources).filter(([, v]) => v.type === "vector");
-    expect(vector.map(([id, v]) => [id, v.url!.startsWith("pmtiles://file")]))
+    const served = new Set([AT.atlas, AT.basemap].map((p) => tileServer.archive(p)));
+    expect(vector.map(([id, v]) => [id, served.has(v.url!)]))
       .toEqual([["basemap", true], ["atlas", true], ["basins", true], ["mus", true]]);
     // the atlas's own path is untouched by the address: the pairing key and the route reader's path
-    expect(s.sources.atlas!.url).toBe(`pmtiles://${AT.atlas}`);
+    expect(s.sources.atlas!.url).toBe(tileServer.archive(AT.atlas));
+    expect(s.sources.atlas!.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\//);
   });
 
-  it("promotes nothing: MapLibre Native ignores promoteId, a section is its MVT id", () => {
+  it("promotes nothing: a section is its MVT id on the phone (engineStyle.ts drops promoteId)", () => {
     const web = runtimeStyle(AT, "light", {}, PMTILES) as unknown as S;
     expect(web.sources.atlas!.promoteId).toBeUndefined();        // T202: the web promotes nothing on the atlas either
-    const s = nativeStyle(base, maplibreDialect).style as unknown as S;
+    const s = nativeStyle(base, mapboxDialect).style as unknown as S;
     expect(Object.keys(s.sources.atlas!).includes("promoteId")).toBe(false);
     // (T1154) and the field's sources over the same archive, which the web DOES promote (`fieldSources`): the dialect
     // drops theirs, so a phone's style carries no promoteId at all
@@ -72,7 +74,7 @@ describe("the native style", () => {
    */
   it("asks for the hatches and the pill under the theme's names, each one an image the map is given", () => {
     for (const theme of ["light", "dark", "cvd"]) {
-      const s = nativeStyle({ ...base, theme }, maplibreDialect).style as unknown as S;
+      const s = nativeStyle({ ...base, theme }, mapboxDialect).style as unknown as S;
       const given = new Set(Object.keys(nativeImages(theme)));
       const patterns = s.layers.filter((l) => l.paint?.["fill-pattern"] !== undefined);
       expect(patterns.map((l) => l.id).sort())
@@ -93,7 +95,7 @@ describe("the native style", () => {
    */
   it("reads feature-state only on the section source-layers (the ones with an MVT id)", () => {
     const s = nativeStyle({ ...base, view: "conditions", modes: { stream: "standing", lake: "standing",
-                                                                 basin: "standing" } }, maplibreDialect).style as unknown as S;
+                                                                 basin: "standing" } }, mapboxDialect).style as unknown as S;
     const reading = s.layers.filter((l) => JSON.stringify([l.paint, l.layout]).includes('"feature-state"'))
       .map((l) => (l as { "source-layer"?: string; source?: string })["source-layer"]
                   ?? (l as { source?: string }).source);
@@ -104,45 +106,45 @@ describe("the native style", () => {
 
   it("the basin field's values are written into the style, keyed by basin_id (validated: tools/style-valid)", () => {
     const areaData = { basin: { "BX-1": { standing: 42 }, "7": { standing: -100 } } };
-    const s = nativeStyle({ ...base, view: "conditions", modes: { stream: "standing", basin: "standing" }, areaData }, maplibreDialect)
+    const s = nativeStyle({ ...base, view: "conditions", modes: { stream: "standing", basin: "standing" }, areaData }, mapboxDialect)
       .style as unknown as S;
     const fill = JSON.stringify(layer(s, "basin").paint!["fill-color"]);
     expect(fill).not.toContain("feature-state");
     expect(fill).toContain(JSON.stringify(["get", ["to-string", ["get", "basin_id"]],
                                            ["literal", { "BX-1": 42, "7": -100 }]]));
     // no data yet: the same expression over an empty table, so every basin paints "no reading"
-    const empty = nativeStyle({ ...base, view: "conditions", modes: { basin: "standing" } }, maplibreDialect).style as unknown as S;
+    const empty = nativeStyle({ ...base, view: "conditions", modes: { basin: "standing" } }, mapboxDialect).style as unknown as S;
     expect(JSON.stringify(layer(empty, "basin").paint!["fill-color"]))
       .toContain(JSON.stringify(["literal", {}]));
   });
 
   it("the field's seam reads the same table as the field (it follows the basin)", () => {
     const areaData = { basin: { "BX-1": { standing: 42 } } };
-    const s = nativeStyle({ ...base, view: "conditions", modes: { basin: "standing" }, areaData }, maplibreDialect).style as unknown as S;
+    const s = nativeStyle({ ...base, view: "conditions", modes: { basin: "standing" }, areaData }, mapboxDialect).style as unknown as S;
     const seam = JSON.stringify(layer(s, "basin__edge").paint!["line-color"]);
     expect(seam).not.toContain("feature-state");
     expect(seam).toBe(JSON.stringify(layer(s, "basin").paint!["fill-color"]));
   });
 
   it("carries the view and each layer's mode, as the web adapter would paint them", () => {
-    const s = nativeStyle({ ...base, modes: { stream: "standing", lake: "stocked" } }, maplibreDialect).style as unknown as S;
+    const s = nativeStyle({ ...base, modes: { stream: "standing", lake: "stocked" } }, mapboxDialect).style as unknown as S;
     const t = resolveTheme("light");
     expect([layer(s, "stream").paint!["line-color"], layer(s, "lake").paint!["fill-color"]])
       .toEqual([paintFor("stream", "standing", t)["line-color"], paintFor("lake", "stocked", t)["fill-color"]]);
   });
 
   it("the Conditions wash and the view's own hidden layers, both ways", () => {
-    const on = nativeStyle({ ...base, view: "conditions", modes: { stream: "standing" }, hide: ["mu", "region"] }, maplibreDialect)
+    const on = nativeStyle({ ...base, view: "conditions", modes: { stream: "standing" }, hide: ["mu", "region"] }, mapboxDialect)
       .style as unknown as S;
-    const off = nativeStyle(base, maplibreDialect).style as unknown as S;
+    const off = nativeStyle(base, mapboxDialect).style as unknown as S;
     expect([layer(on, "basemap-wash").paint!["background-opacity"], layer(off, "basemap-wash").paint!["background-opacity"],
             layer(on, "mu").layout!.visibility, layer(off, "mu").layout!.visibility])
       .toEqual([0.42, 0, "none", "visible"]);
   });
 
   it("the ground: satellite shows the imagery, the map hides it", () => {
-    const sat = nativeStyle({ ...base, basemap: "satellite" }, maplibreDialect).style as unknown as S;
-    const map = nativeStyle(base, maplibreDialect).style as unknown as S;
+    const sat = nativeStyle({ ...base, basemap: "satellite" }, mapboxDialect).style as unknown as S;
+    const map = nativeStyle(base, mapboxDialect).style as unknown as S;
     expect([layer(sat, "imagery").layout!.visibility, layer(map, "imagery").layout!.visibility])
       .toEqual(["visible", "none"]);
   });
@@ -150,8 +152,8 @@ describe("the native style", () => {
   it("(T923) the drawn map's reserve and parcel edges are as before and its casings are not drawn; satellite gets the T923 paint", () => {
     for (const theme of ["light", "dark", "cvd"]) {
       const tk = resolveTheme(theme) as Record<string, unknown>;
-      const map = nativeStyle({ ...base, theme }, maplibreDialect).style as unknown as S;
-      const sat = nativeStyle({ ...base, theme, basemap: "satellite" }, maplibreDialect).style as unknown as S;
+      const map = nativeStyle({ ...base, theme }, mapboxDialect).style as unknown as S;
+      const sat = nativeStyle({ ...base, theme, basemap: "satellite" }, mapboxDialect).style as unknown as S;
       for (const [edge, casing, colour] of [["indigenous_land__edge", "indigenous_land__casing", "color.indigenous.edge.imagery"],
                                             ["parcel_private__edge", "parcel_private__casing", "color.parcel.edge.imagery"]] as const) {
         // the drawn map: the edge is its plain paint, untouched; the casing is there but at opacity 0
@@ -175,7 +177,7 @@ describe("the native style", () => {
 
   it("(T923) over satellite the reserve and parcel outlines are ONE look in every theme (the photograph does not change)", () => {
     const paints = (theme: string) => {
-      const sat = nativeStyle({ ...base, theme, basemap: "satellite" }, maplibreDialect).style as unknown as S;
+      const sat = nativeStyle({ ...base, theme, basemap: "satellite" }, mapboxDialect).style as unknown as S;
       return ["indigenous_land__edge", "indigenous_land__casing", "parcel_private__edge", "parcel_private__casing"]
         .map((id) => [id, layer(sat, id).paint]);
     };
@@ -188,7 +190,7 @@ describe("the native style", () => {
 
   it("starts the gauge source with the gauges it is given", () => {
     const fc = '{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[-122,49]},"properties":{"label":"x"}}]}';
-    const s = nativeStyle({ ...base, gauges: fc }, maplibreDialect).style as unknown as S;
+    const s = nativeStyle({ ...base, gauges: fc }, mapboxDialect).style as unknown as S;
     expect(s.sources.gauges!.data).toEqual(JSON.parse(fc));
   });
 
@@ -202,7 +204,7 @@ describe("the native style", () => {
     const pins = [{ lat: 49.1, lon: -121.9, kind: "here" as const, tone: "tone-ink", label: "You are here", rank: 0 },
                   { lat: 49.2, lon: -122.1, kind: "gauge" as const, tone: "tone-blue", label: null, rank: 1 }];
     for (const theme of ["light", "dark"]) {
-      const s = nativeStyle({ ...base, theme, tracePins: pins }, maplibreDialect).style as unknown as S;
+      const s = nativeStyle({ ...base, theme, tracePins: pins }, mapboxDialect).style as unknown as S;
       const onPins = (s.layers as (L & { source?: string })[]).filter((l) => l.source === "trace-pins").map((l) => l.id);
       expect([theme, onPins]).toEqual([theme, ["trace-gauge-halo", "trace-gauge", "trace-share", "trace-label", "trace-here", "trace-here-label"]]);
       const here = layer(s, "trace-here").layout!["icon-image"] as string;
@@ -213,21 +215,21 @@ describe("the native style", () => {
         { type: "Feature", properties: { kind: "gauge", tone: "tone-blue", rank: 1 },
           geometry: { type: "Point", coordinates: [-122.1, 49.2] } }] }]);
     }
-    expect((nativeStyle(base, maplibreDialect).style as unknown as S).sources["trace-pins"]!.data).toEqual({ type: "FeatureCollection", features: [] });
+    expect((nativeStyle(base, mapboxDialect).style as unknown as S).sources["trace-pins"]!.data).toEqual({ type: "FeatureCollection", features: [] });
   });
 
   it("(T831) starts the route overlay's line source with the lines it is given, and its line layers read it", () => {
     const lines = { type: "FeatureCollection" as const, features: [{ type: "Feature" as const,
       properties: { role: "down" as const, tone: "tone-blue", kind: "line" as const, order: 1, on: false },
       geometry: { type: "MultiLineString" as const, coordinates: [[[-122, 49], [-121.9, 49.1]] as [number, number][]] } }] };
-    const s = nativeStyle({ ...base, traceLines: lines }, maplibreDialect).style as unknown as S;
+    const s = nativeStyle({ ...base, traceLines: lines }, mapboxDialect).style as unknown as S;
     const onLines = (s.layers as (L & { source?: string })[]).filter((l) => l.source === "trace").map((l) => l.id);
     expect([onLines, s.sources.trace!.data]).toEqual([["trace-line-down", "trace-line-up", "trace-arrows", "trace-join", "trace-join-label"], lines]);
-    expect((nativeStyle(base, maplibreDialect).style as unknown as S).sources.trace!.data).toEqual({ type: "FeatureCollection", features: [] });
+    expect((nativeStyle(base, mapboxDialect).style as unknown as S).sources.trace!.data).toEqual({ type: "FeatureCollection", features: [] });
   });
 
   it("a caller's bad mode is reported, and the style is still made", () => {
-    const { style, errors } = nativeStyle({ ...base, modes: { stream: "nope" } }, maplibreDialect);
+    const { style, errors } = nativeStyle({ ...base, modes: { stream: "nope" } }, mapboxDialect);
     expect(errors.map((e) => e.message))
       .toEqual(['layer "stream" has no colour mode "nope" (has plain, standing, profile, salmon, runs)']);
     expect((style as unknown as S).layers.length).toBeGreaterThan(0);
@@ -236,28 +238,28 @@ describe("the native style", () => {
   it("the day's profiles go into the style through the web's own call (T74: the engine's values on a phone)", () => {
     const status = { closed: ["p0"], own: ["p1"], base: ["b"], no_access: [], none: [] };
     const values = { ...NO_VALUES, status } as never;
-    const s = nativeStyle({ ...base, modes: { stream: "profile" }, values }, maplibreDialect).style as unknown as S;
+    const s = nativeStyle({ ...base, modes: { stream: "profile" }, values }, mapboxDialect).style as unknown as S;
     expect(layer(s, "stream").paint!["line-color"])
       .toEqual(paintFor("stream", "profile", resolveTheme("light"), values)["line-color"]);
-    expect(nativeStyle({ ...base, modes: { stream: "profile" }, values }, maplibreDialect).errors).toEqual([]);
+    expect(nativeStyle({ ...base, modes: { stream: "profile" }, values }, mapboxDialect).errors).toEqual([]);
   });
 
   it("the basins' standings from the engine become the field's table", () => {
     const values = { ...NO_VALUES, standing: { section: () => NaN, basins: { "BX-1": 42 } } } as never;
-    const s = nativeStyle({ ...base, view: "conditions", modes: { basin: "standing" }, values }, maplibreDialect).style as unknown as S;
+    const s = nativeStyle({ ...base, view: "conditions", modes: { basin: "standing" }, values }, mapboxDialect).style as unknown as S;
     expect(JSON.stringify(layer(s, "basin").paint!["fill-color"])).toContain(JSON.stringify(["literal", { "BX-1": 42 }]));
   });
 
   it("(T261) the Runs tab's field: each watershed group's run state from the engine, in the field's table", () => {
     const values = { ...NO_VALUES, runs: { key: "6:44", basins: { LFRA: "pass", CHWK: "spawn" } } } as never;
-    const s = nativeStyle({ ...base, modes: { stream: "runs", basin: "runs" }, values }, maplibreDialect).style as unknown as S;
+    const s = nativeStyle({ ...base, modes: { stream: "runs", basin: "runs" }, values }, mapboxDialect).style as unknown as S;
     const fill = JSON.stringify(layer(s, "basin").paint!["fill-color"]);
     expect(fill).toContain(JSON.stringify(["literal", { LFRA: "pass", CHWK: "spawn" }]));
   });
 
   it("writes into a copy: the generated style the web also reads is untouched", () => {
     const before = JSON.stringify(MAP_STYLE);
-    nativeStyle({ ...base, modes: { stream: "profile" }, hide: ["mu"], basemap: "satellite" }, maplibreDialect);
+    nativeStyle({ ...base, modes: { stream: "profile" }, hide: ["mu"], basemap: "satellite" }, mapboxDialect);
     expect(JSON.stringify(MAP_STYLE)).toBe(before);
   });
 });

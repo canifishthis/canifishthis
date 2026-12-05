@@ -27,7 +27,7 @@ ledger now, and git history (before T1081) holds the pages. What is left is what
 (T1003, 2026-11-22: R8 is on in every release build; `CANIFISHTHIS_R8` is removed and refused, so the commands below no
 longer carry it. A second emulator lane needs its own AVD and console port: `TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584`.)
 - Six benches (R8), from a worktree W with `M=<main checkout>`:
-  `export HEAVY_LOCK=$HOME/.claude/heavy-job-2.lock TESTBED_APK_TAG=<tag> MLN_LOCAL_MAVEN=$M/cache/maplibre/$(sed -n s/^MLN_VERSION=//p $M/app/tools/maplibre-android/pin.env); $M/scripts/heavy.sh <label> 30 -- bash -c "cd $W && bash app/tools/testbed/session.sh --build --crash-stub --max-min 80 -- node app/tools/testbed/run.mjs --no-r2 install crash-bed bg-install regs-open tap-stalls memory > <log> 2>&1"`
+  `export HEAVY_LOCK=$HOME/.claude/heavy-job-2.lock TESTBED_APK_TAG=<tag>; $M/scripts/heavy.sh <label> 30 -- bash -c "cd $W && bash app/tools/testbed/session.sh --build --crash-stub --max-min 80 -- node app/tools/testbed/run.mjs --no-r2 install crash-bed bg-install regs-open tap-stalls memory > <log> 2>&1"`
   (drop `--build` and add `--allow-stale "<reason>"` to reuse the APK when only bench files changed). A worktree needs
   `pnpm install` in `app/` and a `.venv` symlink to the main checkout's for the worker and pipeline tests.
 - Live-release app tests in a worktree: `RELEASE_DIR=$M/data/release/$(cat $M/data/release/LATEST) pnpm exec vitest run <file>`

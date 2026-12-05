@@ -1,8 +1,8 @@
 /**
  * SATELLITE IS ONLINE-ONLY (owner 2026-10-21, `docs/app-integration/decisions.md`).
  *
- * (T1411) The provider is the map engine's (`IMAGERY`): Mapbox Satellite on a Mapbox phone build (the release's), Esri
- * World Imagery on the web and a MapLibre phone build. Neither is packaged or drawn offline today.
+ * (T1411) The provider is the map engine's (`IMAGERY`): Mapbox Satellite on the phone (T1433: every phone build), Esri
+ * World Imagery on the web. Neither is packaged or drawn offline today.
  *
  * The Esri ground is Esri World Imagery, fetched live and never packaged or drawn offline (its terms forbid
  * exporting tiles for offline use outside Esri's own software; see "Esri terms" below; what the map engine's own
@@ -69,8 +69,8 @@ export function imageryReach(s: ImageryReach, e: ImageryEvent): ImageryReach {
 
 export const imageryUp = (s: ImageryReach): boolean => s.online && !s.failed;
 
-/** The map engines a provider's imagery may be drawn on (the phone's MapLibre Native or Mapbox, the web's MapLibre GL JS). */
-type MapEngineId = "maplibre-native" | "maplibre-gl" | "mapbox-native";
+/** The map engines a provider's imagery may be drawn on: the phone's Mapbox, the web's MapLibre GL JS (T1433). */
+type MapEngineId = "maplibre-gl" | "mapbox-native";
 
 /** A piece of a credit as the map's credits card shows it: words, or words linked. */
 export type ImageryCreditPart = string | { readonly text: string; readonly href: string };
@@ -117,8 +117,8 @@ export interface ImageryProvider {
 }
 
 /**
- * THE PROVIDER IN USE: the one every reader names, the map engine's (`./engine-imagery`, T1411): Esri on the web and a
- * MapLibre phone build, Mapbox Satellite on a Mapbox phone build. The providers are `./imagery-providers.ts`.
+ * THE PROVIDER IN USE: the one every reader names, the map engine's (`./engine-imagery`, T1411, split by file): Esri on
+ * the web, Mapbox Satellite on the phone. The providers are `./imagery-providers.ts`.
  */
 export const IMAGERY: ImageryProvider = ENGINE_IMAGERY;
 
@@ -136,7 +136,7 @@ const imageryCredit = (p: ImageryProvider) => `Satellite imagery: ${p.attributio
 export const IMAGERY_CREDIT = imageryCredit(IMAGERY);
 
 /**
- * (T1148, owner 2026-11-26) WHAT THE PHONE KEEPS. MapLibre Native keeps the tiles it fetched over http in its own
+ * (T1148, owner 2026-11-26) WHAT THE PHONE KEEPS. The phone's engine keeps the tiles it fetched over http in its own
  * ambient cache on the device (50 MB by default; the app never sets or clears it, held by tools/imagery-cache.test.ts),
  * so satellite pictures a reader has looked at may stay on the phone; a browser's own cache does the same on the web.
  * Owner: "Keep cache, reword the page". Nothing is packaged, exported or drawn while offline (the terms below). These

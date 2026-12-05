@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { MAP_GESTURES, type MapGestures } from "@app/core";
-import { compassShown, keyboardRotation, maplibreGestures, nativeMapGestures, touchRotation } from "./gestures";
+import { compassShown, keyboardRotation, mapboxMapGestures, maplibreGestures, touchRotation } from "./gestures";
 
 const FLIPPED: MapGestures = { pan: false, pinch: false, doubleTapZoom: false, wheel: false, rotate: true,
                                tilt: true, tapSlop: 3 };
@@ -34,22 +34,21 @@ describe("the map's gestures", () => {
       .toEqual([{ keyboardRotation: false, compass: false }, { keyboardRotation: true, compass: true },
                 { keyboardRotation: true, compass: false }, { keyboardRotation: true, compass: true }]);
   });
-  it("native: the same policy as MapLibre Native's switches (@maplibre/maplibre-react-native 11.5 `Map` props)", () => {
-    // no tap slop here: the binding exposes none, MapLibre Native's own detector decides a tap (N1 §8, N2)
-    expect([nativeMapGestures(), nativeMapGestures(FLIPPED)]).toEqual([
-      { dragPan: true, touchZoom: true, doubleTapZoom: true, doubleTapHoldZoom: true, touchRotate: false,
-        touchPitch: false, compass: false },
-      { dragPan: false, touchZoom: false, doubleTapZoom: false, doubleTapHoldZoom: false, touchRotate: true,
-        touchPitch: true, compass: true },
+  it("native: the same policy as the Mapbox binding's switches (@rnmapbox/maps `MapView` props)", () => {
+    // no tap slop here: the binding exposes none, the Maps SDK's own detector decides a tap
+    const all = (v: boolean) => ({ panEnabled: v, pinchZoomEnabled: v, pinchPanEnabled: v, doubleTapToZoomInEnabled: v,
+      doubleTouchToZoomOutEnabled: v, quickZoomEnabled: v, rotateEnabled: !v, simultaneousRotateAndPinchZoomEnabled: false,
+      pitchEnabled: !v });
+    expect([mapboxMapGestures(), mapboxMapGestures(FLIPPED)]).toEqual([
+      { gestureSettings: all(true), compassEnabled: false },
+      { gestureSettings: all(false), compassEnabled: true },
     ]);
   });
-  it("native: double-tap-hold zoom follows double-tap zoom, the compass follows rotation", () => {
-    expect([nativeMapGestures({ ...MAP_GESTURES, doubleTapZoom: false }),
-            nativeMapGestures({ ...MAP_GESTURES, rotate: true })]).toEqual([
-      { dragPan: true, touchZoom: true, doubleTapZoom: false, doubleTapHoldZoom: false, touchRotate: false,
-        touchPitch: false, compass: false },
-      { dragPan: true, touchZoom: true, doubleTapZoom: true, doubleTapHoldZoom: true, touchRotate: true,
-        touchPitch: false, compass: true },
-    ]);
+  it("native: double-tap-hold zoom follows double-tap zoom, the compass and a turn inside a pinch follow rotation", () => {
+    const off = mapboxMapGestures({ ...MAP_GESTURES, doubleTapZoom: false });
+    const turn = mapboxMapGestures({ ...MAP_GESTURES, rotate: true });
+    expect([off.gestureSettings.doubleTapToZoomInEnabled, off.gestureSettings.quickZoomEnabled, off.compassEnabled,
+            turn.gestureSettings.rotateEnabled, turn.gestureSettings.simultaneousRotateAndPinchZoomEnabled, turn.compassEnabled])
+      .toEqual([false, false, false, true, true, true]);
   });
 });

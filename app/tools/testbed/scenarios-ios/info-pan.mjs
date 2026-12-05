@@ -1,5 +1,5 @@
-// (T1419) THE INFO TAB'S SMALL MAP PANS; THE PAGE AROUND IT SCROLLS — on iOS (the simulator, MapLibre; a Mapbox simulator
-// when the owner's `n1_iphone_mapbox` run is used). As the Android scenario (scenarios/info-pan.mjs): a one-finger drag that
+// (T1419) THE INFO TAB'S SMALL MAP PANS; THE PAGE AROUND IT SCROLLS — on iOS (the simulator; Mapbox, the phone's only map
+// since T1433). As the Android scenario (scenarios/info-pan.mjs): a one-finger drag that
 // starts ON the river's small map moves the map and not the page; a one-finger drag in the left gutter scrolls the page; and
 // the map pans again afterwards. Points are iOS points; the map's pixels are read from a simulator screenshot (scale =
 // pixels per point). A pinch is not driven here (Maestro has no two-finger gesture): the pinch is the engine's own.

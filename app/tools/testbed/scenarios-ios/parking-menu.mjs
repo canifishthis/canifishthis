@@ -3,7 +3,7 @@
 // "Parking" is tapped once. With two or more map apps answering canOpenURL the system action sheet lists them (title
 // "Directions to the parking", "Choose a map app.", Cancel); with one the app opens at once; with none the app reports it
 // and tries Apple Maps' web link. The step records which it saw and keeps the picture. The spot is deleted again at the end.
-// Mapbox: session-ios.sh --engine mapbox (n1_iphone_mapbox, never TESTBED_SIM, never --fresh).
+// session-ios.sh (every build is Mapbox, T1433); on the kept n1_iphone_mapbox never --fresh.
 //
 //   node app/tools/testbed/run-ios.mjs parking-menu
 import path from 'node:path';

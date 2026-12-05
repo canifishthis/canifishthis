@@ -16,7 +16,7 @@
  *
  *   web     MapLibre's control lists the credit of every source a VISIBLE layer reads (`tileManager.used`), and re-reads
  *           it when a layer's visibility changes — so the credit comes and goes with the data, by the renderer's own rule.
- *   phone   MapLibre Native lists every source's credit in the style, used or not: `nativeStyle` drops the credit of
+ *   phone   (MapLibre Native, before T1433) listed every source's credit in the style, used or not: `nativeStyle` drops the credit of
  *           a source whose layer the look hid (as it does Esri's while the drawn map is chosen).
  *
  * One sequence for both maps: `applyLook` sets these layers' visibility with everything else.

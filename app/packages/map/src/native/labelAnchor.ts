@@ -1,7 +1,7 @@
 /**
  * (T734) THE MARKS' LABEL ANCHORS ASK ONLY A MAP THAT IS THERE. `anchorMarks` measures each boundary mark's ring with the
  * binding's `project` (T317; T929: only to choose how its label hangs, the label's point is the mark's own). Build 32
- * closed twice with `NullPointerException at MLRNMapView.project`: a water's freshly mounted map was asked before
+ * closed twice (MapLibre Native, before T1433) with `NullPointerException at MLRNMapView.project`: a water's freshly mounted map was asked before
  * MapLibre had handed it its map (`mapLibreMap!!` on the native main thread, where no JS `catch` reaches). So no call is
  * ISSUED unless the map is mounted, styled and has drawn once (`ready`: a full render means MapLibre's map exists, the
  * same gate feature-state and the queries wait for) — checked before each call. A skipped call is expected (the anchors

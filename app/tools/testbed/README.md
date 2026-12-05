@@ -42,7 +42,7 @@ scripts/heavy.sh testbed 30 -- bash app/tools/testbed/session.sh --build -- node
 scripts/heavy.sh testbed 30 -- bash app/tools/testbed/session.sh -- node app/tools/testbed/run.mjs feeds report
 ```
 
-`session.sh` boots `n1_pixel` headless on port 5580, installs `out/app-testbed.apk`, runs the command under a
+`session.sh` boots `n1_pixel` headless on port 5580, installs `out/app-testbed-mapbox.apk`, runs the command under a
 wall-clock cap (`--max-min`, default 45), then shuts down its own emulator and Gradle daemon. The emulator's data
 persists between batches, so the release installed by `install` stays. Several batches can write one report: pass the
 same `--out <dir>` to each.
@@ -51,17 +51,18 @@ same `--out <dir>` to each.
   covers the machine, not the emulator, and a second lane on the default port would reinstall the app under the first.
   `bg-install` belongs on `n1_pixel` (the second AVD does not reach mobile data or the bench proxy).
 - R8 is on in every test-bed APK, as in every shipped build; `session.sh --no-r8="<reason>"` builds a comparison
-  APK (`app-testbed-nor8.apk`).
+  APK (`app-testbed-mapbox-nor8.apk`).
+- (T1433) Every APK is Mapbox, the phone's only map; it needs the Mapbox public token (`app/apps/mobile/mapbox-token.js`).
+  Each new install is a Mapbox monthly user, logged (`lib/mapbox-users.mjs`). The kept emulator `n1_pixel_mapbox`
+  (`TESTBED_AVD=n1_pixel_mapbox`) and simulator `n1_iphone_mapbox` keep one install: never uninstalled or erased.
 - Writing a flow: `node app/tools/testbed/explore.mjs` (inside a session) saves a screenshot and every word of each
   screen to `out/explore/`; an RN `testID` is Maestro's `id:`.
 
 ## The build under test is named
 
 `session.sh` writes `out/<apk>.stamp.json` beside every APK: the commit, whether `app/` was dirty, and the
-`libmaplibre.so` build id. A kept APK is refused before the heavy lock if its commit is not HEAD, its tree was dirty
-or it has no stamp, unless `--allow-stale "<reason>"`. The default build carries the pinned upstream MapLibre
-(`app/tools/maplibre-android/README.md`); an experiment AAR needs `MLN_LOCAL_MAVEN=<repo> TESTBED_APK_TAG=<tag>` and
-is stamped LOCAL; `--stock-maplibre="<reason>"` builds the stock SDK as `app-testbed-stock.apk`. `run.mjs` prints the
+`libmapbox-maps.so` build id with the Mapbox SDK version. A kept APK is refused before the heavy lock if its commit is
+not HEAD, its tree was dirty or it has no stamp, unless `--allow-stale "<reason>"`. `run.mjs` prints the
 stamp at the top of the console and of `report.md`: quote that line in the STATUS entry.
 
 ## Pieces

@@ -12,7 +12,6 @@
         "react-native",
         "expo",
         "maplibre-gl",
-        "@maplibre/maplibre-react-native",
         "@rnmapbox/maps",
         "node:fs",
         "node:path"
@@ -43,7 +42,6 @@
         "react-dom",
         "react-native",
         "maplibre-gl",
-        "@maplibre/maplibre-react-native",
         "@rnmapbox/maps"
       ],
       "why": "hooks run under BOTH renderers. Importing either one forks this package."
@@ -60,10 +58,9 @@
         "react-native"
       ],
       "banned": [
-        "@maplibre/maplibre-react-native",
         "@rnmapbox/maps"
       ],
-      "why": "the ONLY package allowed to know that maplibre-gl and maplibre-react-native differ. react-native is listed because the NATIVE half of this package renders native views; the web half renders a div. That split is the reason this package exists, so both platform imports belong here and nowhere else. (T1154) The phone's map SDK is named only by its engine's own layer (`packages/map/src/native/maplibre`): the shell (`Map.native.tsx`) reaches the engine through `native/engine.ts`, and check-boundaries' engine rule holds the rest of it there."
+      "why": "the ONLY package allowed to know that maplibre-gl (the web map) and @rnmapbox/maps (the phone map) differ. react-native is listed because the NATIVE half of this package renders native views; the web half renders a div. That split is the reason this package exists, so both platform imports belong here and nowhere else. (T1154) The phone's map SDK is named only by its engine's own layer (`packages/map/src/native/maplibre`): the shell (`Map.native.tsx`) reaches the engine through `native/engine.ts`, and check-boundaries' engine rule holds the rest of it there."
     },
     "apps/mobile": {
       "purpose": "RN app shell. Views only.",
@@ -93,7 +90,6 @@
       ],
       "banned": [
         "maplibre-gl",
-        "@maplibre/maplibre-react-native",
         "@rnmapbox/maps"
       ],
       "why": "an app that imports a map SDK directly can define its own layers, and the two apps drift apart visually. Go through @app/map. Font loading is listed here on purpose: expo-font is an asset loader, and the app shell is the only layer that may register assets. expo-image-picker is here for the same reason (S1): picking a photo opens the platform's own picker or camera — a platform service the app shell wires and hands down (`src/pickPhoto.native.ts` / `.web.ts`), so @app/ui-native draws the buttons and never names a native module. expo-location is here for the same reason (T74): where the phone is, for the Spots menu's \"At my location\", wired in `src/locate.native.ts` and handed down as `Locate`. @app/ui-native NAMES the faces (type.ts) and must not load them, or it would need a platform asset pipeline and stop being drawable by anything else. react-native-gesture-handler is here only for GestureHandlerRootView at the root (G1); the gestures themselves are @app/ui-native's. expo-file-system is here only for the build's own config (T232): a development build's choice of data environment is read synchronously before anything renders (`src/envStore.native.ts`), because the endpoints are fixed for the run; every other file the app keeps is @app/data's. expo-splash-screen is here only to hold and release the native splash (T244, `src/splash.ts`): the splash is the loading fish's frame 0, and the app shell lets it go once its own spinner is drawn. expo-notifications, expo-background-task and expo-task-manager are here for the same reason as the photo picker (T234): local notifications and the periodic background check are platform services the app shell wires (`src/notify.native.ts` / `.web.ts`) and hands down as `@app/ui` `NotifyControls`; @app/ui-native draws the settings and \"Alert me\" and never names a native module."
@@ -117,7 +113,6 @@
       "banned": [
         "react-dom",
         "maplibre-gl",
-        "@maplibre/maplibre-react-native",
         "@rnmapbox/maps"
       ],
       "why": "(T354) react-native-pdf is named in ONE file, `regs/PdfViewer.native.tsx` (the in-app rule-book viewer; `PdfViewer.web.tsx` draws nothing, the browser tab is the web's viewer); the highlight is appended as plain bytes (`regs/appendPdf.ts`, pure, both platforms). expo-file-system is named in ONE file, `regs/synopsisPdf.native.ts` (the phone half of the .native/.web pair that caches the release's PDF and writes the highlighted copy). Must render under react-native AND react-native-web. Touching react-dom breaks the native app; touching a map SDK bypasses @app/map. react-native-svg is allowed HERE and nowhere else: it is a drawing primitive that renders under both, and it is the reason there is no charting library. It is deliberately NOT granted to packages/ui — a hook that could reach for a drawing primitive would start returning elements, and logic would leak into what must stay a purely presentational layer (phone / tablet / desktop are layout classes of these same components, T45). react-native-gesture-handler (G1) is allowed here for the same reason: its GestureDetectors run under both renderers, and they only MEASURE — every threshold and decision is @app/core's (gestures.ts) and every action @app/ui's, so a gesture can never do what its button does not. @react-native-community/netinfo (owner 2026-10-21 late) is named in ONE file, `src/connectivity.native.ts` (the phone half of the connectivity .native/.web pair check-platform holds), loaded lazily so an unlinked module costs only the instant offline switch; `netInfoConnectivity.ts` reads its state and names no module."
@@ -169,23 +164,8 @@
       ],
       "why": "expo-image-manipulator is here only for the phone backup's photo copies (T732, `backupSet.native.ts`): a copy of a spot's photo, made smaller, is part of the user's own records' backup, never the bundle's. A spot is the one thing here that cannot be re-downloaded, and it lives in a store of its own because the regulation bundle is replaced wholesale on every update. This layer may name a FILE system (that is its job) and may never touch the bundle's database — the two must not be able to share a file by accident."
     },
-    "packages/map/src/native/maplibre": {
-      "purpose": "(T1154) MapLibre Native as the phone map's engine: its component tree, element refs, per-tile event, log, held label layers and style dialect.",
-      "mayImport": [
-        "@app/core",
-        "react",
-        "react-native",
-        "@maplibre/maplibre-react-native"
-      ],
-      "banned": [
-        "react-dom",
-        "maplibre-gl",
-        "@rnmapbox/maps"
-      ],
-      "why": "The one place the phone's map SDK is named (`@maplibre/maplibre-react-native`, deps.md). Everything that decides stays in the engine-neutral shell around it (`packages/map/src/Map.native.tsx`), which reaches this folder only through `native/engine.ts`, so another engine is another folder beside this one, never an edit of the shell."
-    },
     "packages/map/src/native/mapbox": {
-      "purpose": "(T1155) Mapbox (`@rnmapbox/maps`) as the phone map's engine, a TRIAL linked only in a build made with EXPO_PUBLIC_MAP_ENGINE=mapbox: its component tree, the handles over its map view, the tile server's per-tile event, log, held label layers and style dialect.",
+      "purpose": "(T1155, T1433) Mapbox (`@rnmapbox/maps`) as the phone map's engine, in every phone build: its component tree, the handles over its map view, the tile server's per-tile event, log, held label layers and style dialect.",
       "mayImport": [
         "@app/core",
         "react",
@@ -195,10 +175,9 @@
       ],
       "banned": [
         "react-dom",
-        "maplibre-gl",
-        "@maplibre/maplibre-react-native"
+        "maplibre-gl"
       ],
-      "why": "The one place the Mapbox SDK is named (`@rnmapbox/maps`, deps.md), beside MapLibre's folder and with the same contract (`native/engine.ts`): Metro sends the gateway's `./maplibre` here in a Mapbox build (`apps/mobile/map-engine.js`), so the shell is never edited for it. `expo` is listed for `requireNativeModule` only: the app's own tile server (`modules/tile-server`), which serves the installed archives to Mapbox over the loopback, is reached from `tileServer.ts` alone. MapLibre's SDK is banned here: two engines never meet in one folder."
+      "why": "The one place the Mapbox SDK is named (`@rnmapbox/maps`, deps.md). Everything that decides stays in the shell around it (`packages/map/src/Map.native.tsx`), which reaches this folder only through `native/engine.ts`. `expo` is listed for `requireNativeModule` only: the app's own tile server (`modules/tile-server`), which serves the installed archives to Mapbox over the loopback, is reached from `tileServer.ts` alone. The web's MapLibre GL JS is banned here: the web map never meets the phone's."
     }
   },
   "testOnlyImports": [

@@ -1,4 +1,4 @@
-// (T734) A WATER OPENED BEFORE ITS MAP IS READY. Build 32's verify lane saw the app close twice with
+// (T734, MapLibre binding, before T1433) A WATER OPENED BEFORE ITS MAP IS READY. Build 32's verify lane saw the app close twice with
 // `NullPointerException at MLRNMapView.project(MLRNMapView.kt:1653)`: a `project()` call (the boundary marks' label
 // shift) reached a MapLibre view whose map did not exist yet (`mapLibreMap!!`), thrown on the native main thread where
 // no JS `catch` can take it. Once in the pane-open hold (6th Fraser open), once by hand seconds after a cold start

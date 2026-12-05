@@ -53,15 +53,11 @@ two weeks old; the SDK is pinned as a set, never one module alone. Packages with
 - `expo-splash-screen` — the native splash (config plugin at prebuild); `apps/mobile/src/splash.ts` holds it until the boot spinner draws.
 - `maplibre-gl` — the web map renderer (6.x, T1252), only in `packages/map/src/Map.web.tsx` + `src/web/`. Its worker is its own file (`apps/mobile/gl-worker.js`,
   `src/web/glWorker.ts`; without it no tile loads, once blamed on pmtiles). `zoomLevelsToOverscale: undefined` keeps GL 5's overzoom (6 slices z14+ tiles). A bump re-reads `tools/gl-internals.test.ts` and walks the map in a browser.
-- `@maplibre/maplibre-react-native` — the native map renderer, exact, imported only by its engine folder
-  `packages/map/src/native/maplibre/` (T1154: layers.json and check-boundaries' engine rule; the shell `Map.native.tsx`
-  reaches it through `native/engine.ts`) (listed in `apps/mobile` too for autolinking; needs a development build, not Expo Go). PATCHED
-  (`patches/@maplibre__maplibre-react-native@11.5.0.patch`): per-tile feature-id events for the colouring engine, batched
-  feature-states, stretchable images, a still-tap event, safe rejection of calls before the map is ready. Android builds
-  use a local MapLibre Native build of one pinned upstream commit (`tools/maplibre-android/pin.env`); iPhone builds pin a MapLibre iOS release (`tools/maplibre-ios/pin.env`, T1326).
-  Bump the binding only with the patch re-applied and the emulator and simulator pans re-run. Android `vulkan` variant is provisional.
-- `@rnmapbox/maps` — TRIAL ONLY (T1155): the Mapbox SDK binding (10.3.19 exact, Maps SDK 11.33.0, unpatched, 2026-11-22: the ticket's pick), the second phone engine, imported only by `packages/map/src/native/mapbox/`;
-  linked only when `EXPO_PUBLIC_MAP_ENGINE=mapbox` (`apps/mobile/react-native.config.js`); a production Mapbox config is refused.
+- `@rnmapbox/maps` — the phone map renderer (T1155; T1433: every phone build, MapLibre stays the web's): the Mapbox SDK
+  binding (10.3.19 exact, Maps SDK 11.33.0, unpatched), imported only by `packages/map/src/native/mapbox/` (layers.json and
+  check-boundaries' engine rule; the shell `Map.native.tsx` reaches it through `native/engine.ts`; listed in
+  `apps/mobile` too for autolinking; needs a development build, not Expo Go). Prebuild needs its public token
+  (`apps/mobile/mapbox-token.js`). Bump it only with the emulator and simulator walks re-run.
 - `polygon-clipping` (0.15.7 exact) — (T1411) the satellite corridors on a phone: the union of a river's 400 m band and the plain ground outside every saved corridor (a box with the corridors as holes), which a fill cannot draw from overlapping shapes. Pure JavaScript (two small dependencies, `splaytree`, `robust-predicates`), imported only by `packages/core/src/corridors.ts` (`@app/core/corridors`, reached from a phone's files alone), so no web bundle carries it.
 - `pmtiles` — the `pmtiles://` protocol: one archive read by byte range, from R2 on the web and local storage on the phone.
 - `@protomaps/basemaps` — the OSM basemap style, so the ground looks like every other OSM map.

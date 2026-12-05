@@ -28,8 +28,8 @@ pnpm dev:ios       # expo run:ios (Xcode, CocoaPods)
 - `android/` and `ios/` are generated from `app.json` by `expo prebuild` and never committed or edited; change
   `app.json` or add a config plugin, then `pnpm --filter @app/mobile run prebuild`.
 - The data is downloaded on first run, never shipped inside the store build (a data fix must not need an app release).
-- R8 is on for every release build (`plugins/with-r8.js`); Android release builds use the pinned MapLibre
-  (`app/tools/maplibre-android/`). Store builds and uploads are `deploy/` (`deploy/staging/build-apk.sh`).
+- R8 is on for every release build (`plugins/with-r8.js`). The map is Mapbox in every phone build (T1433); prebuild
+  needs its public token (`mapbox-token.js`). Store builds and uploads are `deploy/` (`deploy/staging/build-apk.sh`).
 
 ## Tests
 

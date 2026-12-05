@@ -1,5 +1,5 @@
 /**
- * (T369 D14) A PHONE'S COLOURING CLEAR, THEN ITS RELABEL, IN ONE FRAME, ENDS RELABELLED. MapLibre Native's feature-state
+ * (T369 D14) A PHONE'S COLOURING CLEAR, THEN ITS RELABEL, IN ONE FRAME, ENDS RELABELLED. MapLibre Native's (before T1433) feature-state
  * queue (`source_feature_state.cpp`) applies a frame's sets first and its removals after: a whole-layer
  * `removeFeatureState({sourceLayer})` sent beside the relabelling wiped the new labels (8a5b5bd fixed the highlight's
  * per-key removals the same way). The engine's queue (`StateQueue`) clears by writes, in order with the sets — (T832) of

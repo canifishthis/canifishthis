@@ -56,8 +56,6 @@ export function expectedFromInfoPlist(ip) {
 
 /** The Info.plist the app config yields, plugins run (`expo config --type introspect`): see `expectedFromInfoPlist`. */
 export function expectedFromConfig(env = process.env, cwd = MOBILE) {
-  // (T1326) a config READ only: the Android pin guard (with-pinned-maplibre.js) stands aside for this one child, never a build
-  env = { ...env, CANIFISHTHIS_CONFIG_READ_ONLY: "ios-built-plist-check" };
   const out = execFileSync(join(MOBILE, "../../node_modules/.bin/expo"), ["config", "--type", "introspect", "--json"],
     { cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 * 1024 * 1024 });
   return expectedFromInfoPlist(JSON.parse(out)?.ios?.infoPlist);

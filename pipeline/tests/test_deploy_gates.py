@@ -448,10 +448,6 @@ JUSTIFIED: dict[tuple[str, str], str] = {
     ("deploy/staging/feeds.sh", '--s3-no-check-bucket > "$LIVE_M" || : > "$LIVE_M"'): "rclone says why; empty = the gate's refusal",
     ("deploy/prod/feeds.sh", '--s3-no-check-bucket > "$LIVE_M" || : > "$LIVE_M"'): "rclone says why; empty = the gate's refusal",
     ("deploy/lib/site-stamp.sh", 'git cat-file -e "$sha^{commit}" 2>/dev/null'): "a commit not here is said, never a pass",
-    # (T978 lane, deploy/lib/build-links.sh) the search of a folder checked to exist: an unreadable part finds fewer
-    # AARs, which is refused ("must hold exactly one"): it fails closed
-    ("deploy/lib/build-links.sh", "found=$(find -L \"$dir\" -name 'android-sdk-vulkan-*.aar' 2>/dev/null)"):
-        "fails closed: fewer AARs found is the refusal",
     # (T1058, deploy/lib/gradle-watch.sh) probing and stopping this build's own Gradle processes, which may already
     # have exited: a gone process is the answer, and the build's own result is the exit code returned
     ("deploy/lib/gradle-watch.sh", 'kill -0 "$1" 2>/dev/null'): "the probe: a gone pid is the answer (not running)",

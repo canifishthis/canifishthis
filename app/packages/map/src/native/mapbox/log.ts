@@ -1,6 +1,6 @@
 /**
- * (T1155) THE MAPBOX ENGINE'S LOG, as the style-asset watch reads it (`../styleAssets.ts`, `EngineLog`). MapLibre Native
- * says a sprite, glyph range or source that would not load only in its log (`LogManager`); the Maps SDK says it as an
+ * (T1155) THE MAPBOX ENGINE'S LOG, as the style-asset watch reads it (`../styleAssets.ts`, `EngineLog`). MapLibre Native (before T1433)
+ * said a sprite, glyph range or source that would not load only in its log (`LogManager`); the Maps SDK says it as an
  * EVENT, `onMapLoadingError` (`{ error, type: style | sprite | source | glyphs | tile, sourceId?, tileId? }`, both
  * platforms), which `View.tsx` hands here (`mapLoadingError`). Each asset kind is put in the words the watch already
  * reads, so the same failure is reported the same way (once per asset a run) whichever engine drew it:
@@ -8,7 +8,7 @@
  *   glyphs   "Failed to load glyph range ? for font stack ?: <error>"  (the event names neither: one report per run)
  *   source   "Failed to load source <sourceId>: <error>"
  * A `style` failure is the map's own (`onFail`, the shell's "map failed to load"), and a `tile` failure is not a style
- * asset: MapLibre Native's log line for one is not read by the watch either (an offline phone's imagery tiles fail by
+ * asset: MapLibre Native's (before T1433) log line for one was not read by the watch either (an offline phone's imagery tiles fail by
  * design), so neither is handed on here.
  *
  * Mapbox's own native log (`Logger`, `@rnmapbox/maps`) stays the binding's, printed as it prints it.

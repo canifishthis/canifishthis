@@ -215,7 +215,7 @@ def _write_sidecar(build_dir: Path, out_dir: Path, tile_version: str) -> None:
 
     A SEPARATE FILE AND NOT PMTILES METADATA, because the app has to read it on both
     platforms: the web map goes through the `pmtiles` protocol and the device map through
-    maplibre-react-native, and only one of those gives a page access to the archive header.
+    the phone's map engine, and only one of those gives a page access to the archive header.
     A 100-byte JSON file next to the archive is readable by both with no library at all.
     """
     import json

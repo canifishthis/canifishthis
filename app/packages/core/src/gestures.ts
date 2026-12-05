@@ -35,7 +35,7 @@ export const RESIST = { factor: 0.3, max: 32 } as const;
 
 /**
  * A LONG PRESS on the map: one finger held this long (ms) without moving past `slop` px. The web binding times it
- * itself (a phone browser's own `contextmenu` is not on every browser); MapLibre Native reports its own long press.
+ * itself (a phone browser's own `contextmenu` is not on every browser); the phone's map reports its own long press.
  */
 export const LONG_PRESS = { ms: 500, slop: TAP_SLOP } as const;
 
@@ -105,7 +105,7 @@ export function follow(d: number, free: boolean): number {
 
 /**
  * THE MAP'S GESTURES, one policy for both bindings: `Map.web.tsx` turns it into maplibre-gl options
- * (`@app/map` `maplibreGestures`), the native map into MapLibre Native's props (`nativeMapGestures`).
+ * (`@app/map` `maplibreGestures`), the native map into the phone engine's props.
  */
 export const MAP_GESTURES = {
   pan: true,

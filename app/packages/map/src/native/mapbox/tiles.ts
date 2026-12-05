@@ -1,6 +1,6 @@
 /**
  * (T1155) THE MAPBOX ENGINE'S PER-TILE IDS: the local tile server's `onTileIds` (`tileServer.ts`), the same
- * `TileIdsEvent` MapLibre's patched binding sends as `MLRNTileIds`, so the colouring engine (`../useColouring.ts`) labels
+ * `TileIdsEvent` MapLibre's patched binding sent as `MLRNTileIds` (before T1433), so the colouring engine (`../useColouring.ts`) labels
  * a tile the moment Mapbox requests it, exactly as on MapLibre. The event's `tag` is the archive's (the atlas handle's
  * `nativeTag()` answers the atlas archive's tag, `handle.ts`).
  *

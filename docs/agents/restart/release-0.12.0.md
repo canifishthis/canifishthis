@@ -7,7 +7,7 @@ page says where to work and how to start.
 ## Where
 - The new clone `~/dev/personal/canifishthis` (the same GitHub repo, `canifishthis/canifishthis`). The T1333 chat
   ended 2026-12-04; its main checkout stays on main: start every lane in a worktree off a fresh `origin/main`.
-- A fresh worktree: `pnpm -C app install --frozen-lockfile --prefer-offline`, link `.venv` and `cache/maplibre` to the
+- A fresh worktree: `pnpm -C app install --frozen-lockfile --prefer-offline`, link `.venv` to the
   clone's (memory "worktree gate setup"), `git config core.hooksPath .githooks`. Run Python with `env -u VIRTUAL_ENV`
   so the old checkout's venv is not picked up.
 - Push: the clone's `core.sshCommand` already names the personal key; elsewhere set `GIT_SSH_COMMAND="ssh -i
@@ -36,16 +36,16 @@ page says where to work and how to start.
   /assets/fonts; web satellite "interpolationFactor is not a function"; Mapbox pins and P are about half size.
 
 ## Next, in order
-1. Build the picks through `ui` lanes, web first, then both phone engines (Mapbox proof on n1_pixel_mapbox and
-   n1_iphone_mapbox): corridors B (T1411 step 2), T1431 A + T1428 + T1420, T1423 C, T1424 D.
+1. Build the picks through `ui` lanes, web first, then the phone (Mapbox, the only phone engine since T1433): corridors B (T1411 step 2), T1431 A + T1428 + T1420, T1423 C, T1424 D.
 2. T1418 largest text; T1421 store shots after T1420; then crashes, map speed, tooling (T1411 steps 3-6).
 3. T1191 naming (step 7) with T1425 and the region-boundary labels: a data build, binding diff to the owner.
 4. At the cut (owner's): release step 5 regs fixtures; T1414's cut list (Fort Nelson ~70 m, steelhead +10/-2).
 
 ## Rules from this chat
-- Mapbox: only the AVD `n1_pixel_mapbox` and the iOS sim `n1_iphone_mapbox` (owner 12-05), reinstall only, never
-  uninstall, `pm clear` or `simctl erase`; never TESTBED_SIM or TESTBED_MAPBOX_NEW_USER on a Mapbox run; device runs
-  share HEAVY_LOCK `$HOME/.claude/heavy-job-3.lock`. The token is never printed.
+- Phones are Mapbox only (T1433). Spending Mapbox monthly users on tests is fine (owner 12-05; T1386's usage warnings
+  guard): the default AVD / simulator may take fresh installs. The kept devices `n1_pixel_mapbox` and
+  `n1_iphone_mapbox` stay reinstall only (never uninstall, `pm clear`, `simctl erase`); device runs share HEAVY_LOCK
+  `$HOME/.claude/heavy-job-3.lock`. The token is never printed.
 - Proposals: the first wave of pictures is the web app only; the phone follows his pick (owner 12-05).
 - Handover: when the chat gets long, say so, update this page by PR, give the owner a ready-to-paste prompt.
 

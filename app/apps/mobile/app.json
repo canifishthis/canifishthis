@@ -26,7 +26,7 @@
           "isAndroidBackgroundLocationEnabled": false
         }
       ],
-      ["@maplibre/maplibre-react-native", { "android": { "nativeVariant": "vulkan" } }],
+      ["@rnmapbox/maps", { "RNMapboxMapsVersion": "11.33.0" }],
       ["expo-notifications", { "icon": "./assets/icon/adaptive-monochrome.png", "enableBackgroundRemoteNotifications": true }],
       "expo-background-task",
       "./plugins/with-upload-signing",

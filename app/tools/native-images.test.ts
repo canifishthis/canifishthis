@@ -22,7 +22,7 @@ function decode(png: Uint8Array): { w: number; h: number; rgba: Uint8Array } {
   return { w, h, rgba };
 }
 
-describe("png (T74: the generated images reach MapLibre Native as PNG data URIs)", () => {
+describe("png (T74: the generated images reach the phone's engine as PNG data URIs)", () => {
   it("round-trips every generated image's pixels exactly", () => {
     for (const theme of ["light", "dark"])
       for (const g of generatedImages(theme)) {

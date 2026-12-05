@@ -135,11 +135,9 @@ NOT_APP: tuple[str, ...] = ("app/workers/", "app/tools/", "app/conformance/", "a
                             # fixture release the data package keeps for its tests
                             "app/knip.jsonc", "app/layers.json", "app/vitest.config.ts", "app/packages/data/dev/",
                             *_follows_paths())
-#: under NOT_APP but shipped: the website's page builder (the site goes out with each app version, its version matches)
-#: and (T998 review) the lean MapLibre patch every store build ships (T420/T893: build.sh makes the AAR from it)
-APP_AGAIN: tuple[str, ...] = ("app/tools/seo/", "app/tools/build-seo.mjs",
-                              "app/tools/maplibre-patch/feature-state-deltas-lean.patch",
-                              "app/tools/maplibre-patch/build.sh")
+#: under NOT_APP but shipped: the website's page builder (the site goes out with each app version, its version matches).
+#: (T1433) the MapLibre Android patch T998 listed here went with the phone's MapLibre: the phone map is Mapbox
+APP_AGAIN: tuple[str, ...] = ("app/tools/seo/", "app/tools/build-seo.mjs")
 #: a test file or a document anywhere under app/ ships in nothing
 NOT_SHIPPED = re.compile(r"\.test\.[cm]?[jt]sx?$|(^|/)__tests__/|\.md$")
 

@@ -12,7 +12,7 @@ The one current map of `app/`. Why the layers are shaped this way: [`README.md`]
 | `packages/data` | the data seam: release loader and install (`src/release/`), regs store (`src/regs/`), `WaterSource` over the release (`release/source.ts`), SQL drivers (`src/sql/`), spots, gauge/in-season/salmon feeds (`src/feed/`), phone notifications check (`src/notify/`) | core |
 | `packages/ui` | headless React hooks (data, never elements): boot, search, water/regs/route, layout class | core, data, react |
 | `packages/ui-native` | every component and layout (RN primitives, drawn on the web by react-native-web): `Shell.tsx`, `shell/`, water, regs, sheets, panels. The bar is Rules · Conditions · Info · Spots · More and a water card Rules · Conditions · Info · Map (keys `map` `conditions` `runs`, `regs` `conditions` `info` `map` unchanged). A map tab's foot is its own file, drawn by `shell/MapFoot.tsx` under one floating line (`FootLine.tsx`: picker, key chip, the phone's © cell): `RulesFoot.tsx`, `ConditionsFoot.tsx`, `InfoFoot.tsx` (`MapLegend.tsx` only dispatches); a card's Info view is `WaterInfo` (`WaterViews.tsx`, body `RunsBody.tsx`) | core, data, ui |
-| `packages/map` | the ONE `<Map/>` (`Map.web.tsx` / `Map.native.tsx`, the phone's an engine-neutral shell over `src/native/maplibre/`, reached through `src/native/engine.ts`), the generated style (`style/`), the colouring engine | core, ui, the two map SDKs |
+| `packages/map` | the ONE `<Map/>` (`Map.web.tsx` on MapLibre GL JS / `Map.native.tsx`, the phone's shell over Mapbox in `src/native/mapbox/`, reached through `src/native/engine.ts`; T1433), the generated style (`style/`), the colouring engine | core, ui, the two map SDKs |
 | `apps/mobile` | the one shell for native and web: `src/App.tsx`, config (`config.ts`, `env.ts`: data environment local / staging / production), platform glue, local Expo module `modules/bg-download` | all |
 | `conformance` | suites every `WaterSource` and regs store must pass: fixture releases, the live release, oracle parities | all |
 | `workers/feeds` | the Cloudflare feeds worker (gauges, DFO salmon, in-season, run timing, push, reports); not in the pnpm workspace | `core` (generated policy) |
@@ -82,7 +82,7 @@ against `pipeline/`), deps, knip, typecheck (`tsc -b`), typecheck:worker, typech
 Gates (`check-*.mjs`), builders (`build-*.mjs`, `emit-*.mjs`), consistency auditors (`one-*.test.ts`), the local server
 (`serve-tiles.mjs`, `pnpm tiles`), browser walks and shots (`regs-web/`, `*-walk.mjs`, `store-shots/`), the Android test
 bed (`testbed/`), the SEO site (`build-seo.mjs` over `seo/` and `tools/seo/`), the ticket tools (`ledger.mjs`,
-`check-tickets.mjs`) and the MapLibre Android build (`maplibre-android/`).
+`check-tickets.mjs`).
 
 The SEO site: `app/seo/` holds slugs and legacy redirects; a water page IS the app, server-rendered
 (`tools/seo/pane.tsx`, `prerender.ts`) and taken over by the app when it loads; `/gauge/<station>/<slug>` pages come from

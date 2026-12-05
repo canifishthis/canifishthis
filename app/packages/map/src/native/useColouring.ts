@@ -3,12 +3,12 @@
  * atlas tile's sections are labelled the moment the tile is reported, with every channel's label (status, standing,
  * the lake modes, salmon, method). What differs is only the platform's plumbing, all of it here:
  *
- *   the tile     the engine's per-tile ids (`EngineTiles`, handed in by the map; MapLibre Native's are the patched
- *                binding's device event, `maplibre/tiles.ts`, deps.md): the tile REQUEST, with the tile's ids read from
+ *   the tile     the engine's per-tile ids (`EngineTiles`, handed in by the map; Mapbox's are the tile server's
+ *                `onTileIds`, `mapbox/tiles.ts`): the tile REQUEST, with the tile's ids read from
  *                the same local archive — so the labels usually land before the tile is parsed.
  *                The tiles reported are kept (`TileHold`) for what a new labelling or a style swap must relabel.
  *   the states   batched per source-layer into ONE `setFeatureStates` bridge call per burst, not one per section;
- *                nothing is sent before the map has drawn once (MapLibre Native dereferences a renderer that does not
+ *                nothing is sent before the map has drawn once (MapLibre Native (before T1433) dereferenced a renderer that does not
  *                exist yet: N2's SIGSEGV), and what was asked for before is sent then.
  *   the values   a channel's values that live in the STYLE (the day's profiles, the salmon day, the basins' standings)
  *                come back as `values`, which the map writes into the style it hands the binding (`nativeStyle`) — a
@@ -41,13 +41,13 @@ type Channels = Pick<MapProps, "status" | "standing" | "lakes" | "salmon" | "met
 
 /**
  * (T369 D14) THE PHONE'S FEATURE-STATE QUEUE, per source-layer, in the order asked. A layer CLEARED is not sent as
- * `removeFeatureState({sourceLayer})`: MapLibre Native applies a frame's removals AFTER its sets, so a clear followed by
+ * `removeFeatureState({sourceLayer})`: MapLibre Native (before T1433) applied a frame's removals AFTER its sets, so a clear followed by
  * the relabelling in the same frame wiped the new labels (the highlight's own bug, fixed by 8a5b5bd the same way). It
  * is queued as a NULL write of every key the queue has set on that layer (a null state is unset to every paint), in
  * order with the sets around it — one `setFeatureStates` call per layer per burst.
  *
  * (T451) ONE WRITE PER SECTION PER BURST. A section written twice in a burst (a clear's null write, then its relabel —
- * a tab switch that drops a channel) is sent ONCE, the writes merged in order: MapLibre Native may draw a frame between
+ * a tab switch that drops a channel) is sent ONCE, the writes merged in order: MapLibre Native (before T1433) could draw a frame between
  * two writes of one batch, and that frame showed the section with every key nulled (the streams grey for a frame
  * entering Map from Runs). Each section now goes from its old state straight to its new one.
  */
@@ -148,7 +148,7 @@ export function useNativeColouring(o: {
   const swapPending = useRef(false);
   const lastAck = useRef<{ layer: string; id: string } | null>(null);
   /*
-   * (T420) THE SEND GAP, a lab switch: MapLibre Native applies each `setFeatureStates` batch to EVERY tile it holds and
+   * (T420) THE SEND GAP, a lab switch: MapLibre Native (before T1433) applied each `setFeatureStates` batch to EVERY tile it holds and
    * re-evaluates and re-uploads their paint (the stressed profile: 33–44 % of the app's CPU in a glide, ~45 batches a
    * round). With a gap, a burst after a quiet spell still goes at once; bursts closer than the gap wait for it, so a
    * glide sends a few large batches instead of one per tile. 0 = one batch per burst (today).

@@ -114,9 +114,7 @@ run-timing workflow fetches its own). The steelhead records and the survey chart
 |---|---|---|
 | JDK | `deploy/staging/build-apk.sh` precheck (`JAVA_HOME`, default Android Studio's JBR) | install Android Studio |
 | Android SDK (`ANDROID_HOME`, default `~/Library/Android/sdk`) with platforms, build-tools, and NDK 27.x for the app's Gradle build | the precheck | Android Studio, SDK Manager; Gradle fetches what the app asks |
-| NDK 28.2.13676358 + CMake 3.31.6 | `app/tools/maplibre-android/README.md` | `sdkmanager --install "ndk;28.2.13676358" "cmake;3.31.6"` (JAVA_HOME set as in that README) |
-| the pinned MapLibre AAR in `cache/maplibre/<MLN_VERSION>/` (git-ignored) | the precheck, `pin.env` | `bash app/tools/maplibre-android/build.sh <work dir outside the repo>` downloads it when `app/tools/maplibre-android/maplibre-android.lock.json` has `"published": true`; until then it stops, so build it: `bash scripts/heavy.sh mln-aar 30 -- bash app/tools/maplibre-android/build.sh --compile <work dir outside the repo>` (12 min; 33 on 2026-11-26, 20 of them the clone and its submodules) |
-| `llvm-readelf` | the precheck (under the SDK's `ndk/`) | comes with the NDK |
+| `llvm-readelf` | the test bed's build stamp (`session.sh`, under the SDK's `ndk/`) | comes with the NDK |
 | `app/apps/mobile/android/app/debug.keystore` (git-ignored) | the precheck; secrets.md | restored from the owner's backup, never a fresh key (the build refuses to sign with one): an update would not install over the last APK |
 | `app/workers/feeds/.run-token` | `build-apk.sh` emails with it; `--no-email` skips | `deploy/staging/rotate-run-token.sh` (rotates the STAGING worker's token: the owner's) |
 | Cloudflare login | uploading builds | `npx --prefix app wrangler login`; `--no-upload` skips |

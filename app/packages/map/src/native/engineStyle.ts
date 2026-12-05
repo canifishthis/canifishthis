@@ -1,10 +1,10 @@
 /**
- * (T1155) WHAT EVERY PHONE ENGINE'S DIALECT DOES ALIKE, moved here unchanged from `maplibre/dialect.ts` so the Mapbox
+ * (T1155) WHAT EVERY PHONE ENGINE'S DIALECT DOES ALIKE, moved here unchanged from the removed `maplibre/dialect.ts` so the Mapbox
  * engine's (`mapbox/dialect.ts`) is the same pass, never a copy and never an import across engine folders. What differs
  * by engine stays in its own dialect: how the sources address the archives (`StyleDialect.tiles`) and anything only that
  * engine needs. `tools/style-golden.test.ts` holds MapLibre's composed styles byte for byte across the move.
  *
- *   promoteId    dropped. MapLibre Native ignores it (N1 §2); a section is its MVT id (`../sections.ts`), on every engine
+ *   promoteId    dropped. MapLibre Native (before T1433) ignored it (N1 §2); a section is its MVT id (`../sections.ts`), on every engine
  *                alike, so the feature-state the colouring sends addresses the same feature whichever engine draws it.
  *                The area layers keep their property styling and have no feature id on a phone.
  *   area ids     the layers keyed by a PROPERTY (`basin_id`; not a section, so no MVT id) cannot take feature-state on

@@ -5,7 +5,7 @@
 //   (light and dark), the band and "zoom in to see it" zoomed out, "less sharp at this zoom" past z15, the grey outline and
 //   "Satellite still downloading". Pictures: out/<run>/T1411-corridor-*.png. Put back at the end: Wi-Fi, the Map base,
 //   light (the seeded store is in memory only). Not in `all`.
-//   node app/tools/testbed/run.mjs corridors        (session.sh --engine mapbox: the Mapbox AVD only)
+//   node app/tools/testbed/run.mjs corridors        (session.sh; every build is Mapbox, T1433)
 //   CORRIDOR_Q / CORRIDOR_ROW: the water (default Mamquam River)
 import path from 'node:path';
 import { coldStart, openWater, toMap } from './common.mjs';

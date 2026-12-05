@@ -31,27 +31,6 @@ def _exe(p: Path, text: str) -> None:
     p.chmod(p.stat().st_mode | stat.S_IXUSR)
 
 
-def _pin() -> dict[str, str]:
-    """app/tools/maplibre-android/pin.env (T978): MLN_COMMIT, MLN_VERSION."""
-    return dict(line.split("=", 1) for line in (ROOT / "app/tools/maplibre-android/pin.env").read_text().splitlines()
-                if line and not line.startswith("#"))
-
-
-def _pinned_repo(parent: Path, so: str = "x", commit: str | None = None) -> Path:
-    """A stand-in of build.sh's output under `parent`: <parent>/<MLN_VERSION>/ with the AAR (an arm64 libmaplibre.so
-    holding `so`) and SOURCE.txt naming `commit` (default: the pin's). Returns the repo folder."""
-    import zipfile
-    p = _pin()
-    repo = parent / p["MLN_VERSION"]
-    aar = repo / f"org/maplibre/gl/android-sdk-vulkan/{p['MLN_VERSION']}/android-sdk-vulkan-{p['MLN_VERSION']}.aar"
-    aar.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(aar, "w") as z:
-        z.writestr("jni/arm64-v8a/libmaplibre.so", so)
-    (repo / "SOURCE.txt").write_text(f"maplibre-native {commit or p['MLN_COMMIT']} (upstream, no patch), version "
-                                     f"{p['MLN_VERSION']}, built 2026-11-22T00:00:00Z from /src\n")
-    return repo
-
-
 def test_upload_clears_after_the_pointer_and_spares_the_release():
     lines = (ROOT / "deploy/staging/upload.sh").read_text().splitlines()
     run = [ln for ln in lines if not ln.lstrip().startswith("#")]
@@ -264,19 +243,24 @@ def test_play_build_publishes_its_own_versioncode_file_before_play_json():
         < code.index('put --remote "$BUCKET/app/android/play.json" --file "$PJ"')
 
 
-@pytest.mark.parametrize("mode", [[], ["--play"], ["--play", "--production"]])
-def test_no_apk_build_takes_the_stock_maplibre(mode):
-    """(T893, owner 2026-11-19: "It has to use patched one"; T978 review, the owner's rule "every Android build uses the
-    pinned build") build-apk.sh refuses --stock-maplibre in every mode — the staging page, Play and production all reach
-    a phone — and names the test bed's escape; a bare flag too."""
-    env = {k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "MLN_LOCAL_MAVEN")}
-    for flag in ("--stock-maplibre=a bisect", "--stock-maplibre"):
-        r = subprocess.run(["bash", str(ROOT / "deploy/staging/build-apk.sh"), *mode, "--dry-run", flag], env=env,
-                           capture_output=True, text=True, timeout=30, cwd=ROOT)
-        assert r.returncode == 2, (mode, flag, r.stdout + r.stderr)
-        assert "build-apk: --stock-maplibre is refused: every build here ships the pinned upstream MapLibre" in r.stderr
-        assert "app/tools/testbed/session.sh --stock-maplibre=" in r.stderr
-    assert "STOCK_MLN" not in _no_comments("deploy/staging/build-apk.sh")   # no stock path left to reach
+def test_every_phone_build_is_mapbox_and_asks_for_its_token_before_the_lock():
+    """(T1433, owner 2026-12-05: "drop maplibre now", for the phones; the web stays MapLibre) no phone build script has an
+    engine switch or a MapLibre path left; each checks the Mapbox public token (mapbox-token.js, never printed) in its
+    precheck, before the heavy lock."""
+    for rel in ("deploy/staging/build-apk.sh", "deploy/staging/build-ios-testflight.sh", "deploy/staging/build-ios-sim.sh",
+                "deploy/lib/build-links.sh", "app/tools/testbed/session.sh", "app/tools/testbed/session-ios.sh"):
+        code = _no_comments(rel)
+        for gone in ("EXPO_PUBLIC_MAP_ENGINE", "map-engine.js", "MLN_", "MLRN", "pin.env", "stock-maplibre", "mln_"):
+            assert gone not in code, (rel, gone)
+    for rel in ("deploy/staging/build-apk.sh", "deploy/staging/build-ios-testflight.sh"):
+        code = _no_comments(rel)
+        token = code.index("require(process.argv[1]).mapboxToken()' \"$REPO/app/apps/mobile/mapbox-token.js\"")
+        assert token < code.index("exec scripts/heavy.sh"), rel
+    # (T1326's iPhone pin test held these too) the iPhone build proves its pods are Mapbox's alone, keeps pipefail and
+    # still runs the distribute step it documents
+    ios = _no_comments("deploy/staging/build-ios-testflight.sh")
+    assert "grep -qE '^  - MapboxMaps \\(' ios/Podfile.lock" in ios and "! grep -qi 'maplibre' ios/Podfile.lock" in ios
+    assert "set -euo pipefail" in ios and 'testflight-distribute.mjs" --version' in ios
 
 
 def test_upload_puts_the_pointer_coupled_group_last_and_a_failed_test_reset_stops():
@@ -291,18 +275,18 @@ def test_upload_puts_the_pointer_coupled_group_last_and_a_failed_test_reset_stop
 
 
 def test_build_apk_checks_before_the_lock_and_commits_the_bump_after_the_artifact():
-    """(T538) the precheck (changelog, keystores, Play, wrangler, token, readelf, AAR, app.json, uncommitted app/) runs
+    """(T538) the precheck (changelog, keystores, Play, wrangler, token, the Mapbox token, app.json, uncommitted app/) runs
     before `exec scripts/heavy.sh`; Play notes come from the changelog, never commit subjects; the versionCode bump is
-    committed only after the AAB's MapLibre check; one build-id check serves both paths."""
+    committed only after the AAB's map-library check; one check serves both paths."""
     sh = (ROOT / "deploy/staging/build-apk.sh").read_text()
     code = "\n".join(ln for ln in sh.splitlines() if not ln.lstrip().startswith("#"))
     lock = code.index('exec scripts/heavy.sh build-apk')
     for probe in ("build_check_changelog", "upload_certificate.pem", "--max-version-code", "whoami",
-                  "$TOKF", "llvm-readelf", "git status --porcelain --untracked-files=all -- app/"):
+                  "$TOKF", "mapbox-token.js", "git status --porcelain --untracked-files=all -- app/"):
         assert code.index(probe) < lock, probe
     assert "--format=%s" not in code                                   # no commit subjects as notes
-    assert code.index('mln_check "$AAB"') < code.index("commit_bump\n") < code.index("play-upload.py\" --aab")
-    assert 'mln_check "$AAB"' in code and 'mln_check "$APKF"' in code and code.count("mln_check() {") == 1
+    assert code.index('map_check "$AAB"') < code.index("commit_bump\n") < code.index("play-upload.py\" --aab")
+    assert 'map_check "$AAB"' in code and 'map_check "$APKF"' in code and code.count("map_check() {") == 1
 
 
 def _formatted(tree: Path, fmt: str, served: str | None) -> subprocess.CompletedProcess:
@@ -474,7 +458,7 @@ def test_publish_only_refuses_a_build_of_the_other_environment():
     the build writes its environment into the file, and --publish-only refuses a file of another (or no) environment
     before any read of the published file or any put."""
     sh = (ROOT / "deploy/staging/build-apk.sh").read_text()
-    assert 'v["env"]=sys.argv[3]' in sh and '"$MLN_GOT" "$ENVWORD" "$ENGINE" > "$OUT/play.json"' in sh
+    assert 'v["env"]=sys.argv[2]' in sh and '"$VERSION_JSON" "$ENVWORD" > "$OUT/play.json"' in sh
     block = sh[sh.index("if [[ -n $PUBLISH_ONLY ]]; then"):]
     block = block[:block.index("\nfi\n")]
     refuse = block.index('[[ $PJENV == "$ENVWORD" ]] || {')
@@ -482,9 +466,8 @@ def test_publish_only_refuses_a_build_of_the_other_environment():
 
 
 def test_publish_only_email_names_the_map_engine(tmp_path):
-    """(T1411 review) the --publish-only tester email said "MapLibre build id none" on a Mapbox build. play.json now
-    carries the engine, and the email's line names it; a MapLibre build keeps its build id; an older file with
-    maplibre "none" and no engine key is a Mapbox build too. The email's own Python, run on each."""
+    """(T1411 review) the --publish-only tester email said "MapLibre build id none" on a Mapbox build. (T1433) every
+    build is Mapbox: the email's line names it, whatever an older play.json holds. The email's own Python, run on each."""
     import json
     sh = (ROOT / "deploy/staging/build-apk.sh").read_text()
     line = next(x for x in sh.splitlines() if x.strip().startswith("BODY=$(U="))
@@ -498,81 +481,29 @@ def test_publish_only_email_names_the_map_engine(tmp_path):
                            text=True, timeout=30, check=True)
         return json.loads(r.stdout)["changes"]
 
-    assert changes({"maplibre": "none", "engine": "mapbox"}) == ["a", "Map engine: Mapbox (no MapLibre)"]
-    assert changes({"maplibre": "none"}) == ["a", "Map engine: Mapbox (no MapLibre)"]
-    assert changes({"maplibre": "beefcafe", "engine": "maplibre"}) == ["a", "MapLibre build id beefcafe"]
-    assert changes({}) == ["a"]
+    assert changes({"engine": "mapbox"}) == ["a", "Map engine: Mapbox"]
+    assert changes({"maplibre": "none"}) == ["a", "Map engine: Mapbox"]
+    assert changes({}) == ["a", "Map engine: Mapbox"]
 
 
-def test_build_apk_lists_a_missing_maplibre_repo_and_never_exits_silently(tmp_path):
-    """(T978, 0.8.4 production build from a worktree) no cache/ made the AAR `find` fail and `set -e` end build-apk.sh
-    with NO message. Now the precheck lists it with its fix beside every other failure and stops before the lock."""
-    # (T1411) MapLibre's build (the switch back): a build that names no engine is Mapbox's, which carries no MapLibre
-    env = {**{k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "MLN_LOCAL_MAVEN")},
-           "EXPO_PUBLIC_MAP_ENGINE": "maplibre"}
-    gone = tmp_path / "no-such-maven"
-    r = subprocess.run(["bash", str(ROOT / "deploy/staging/build-apk.sh"), "--precheck", "--no-upload"],
-                       env={**env, "MLN_LOCAL_MAVEN": str(gone)}, capture_output=True, text=True, timeout=60, cwd=ROOT)
-    assert r.returncode == 1, r.stdout + r.stderr
-    assert f"FAIL no pinned MapLibre repo at {gone}" in r.stdout and "maplibre-android/build.sh" in r.stdout
-    assert "precheck FAILED" in r.stderr and "nothing was built" in r.stderr
-    # --check-maplibre with no AAR to compare is refused, never read as "stock"
-    r = subprocess.run(["bash", str(ROOT / "deploy/staging/build-apk.sh"), f"--check-maplibre={tmp_path / 'x.apk'}"],
-                       env={**env, "MLN_LOCAL_MAVEN": str(gone)}, capture_output=True, text=True, timeout=60, cwd=ROOT)
-    assert r.returncode == 1 and "no pinned MapLibre AAR" in r.stderr
-
-
-def test_check_maplibre_proves_the_archive_against_the_pinned_aar(tmp_path):
-    """(T512, T978 review 2) the build-id proof itself, run: an archive carrying the pinned AAR's libmaplibre.so passes and
-    names the pin; another build id (the stock SDK slipping in: Play builds 20, 21) is refused; an AAR with the pin's
-    SOURCE.txt but another file name is no pinned AAR; and the inner run stops when the AAR went away after the precheck.
-    Each was a guard no test ran (a mutation that made it always pass went green)."""
-    import zipfile
-    # (T1411) MapLibre's build (the switch back): a build that names no engine is Mapbox's, which carries no MapLibre
-    env = {**{k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "MLN_LOCAL_MAVEN")},
-           "EXPO_PUBLIC_MAP_ENGINE": "maplibre"}
-    sdk = tmp_path / "sdk"
-    # llvm-readelf stand-in: the "build id" is the .so's text (mln_id runs `llvm-readelf -n <so>`)
-    _exe(sdk / "ndk/0/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-readelf",
-         '#!/usr/bin/env bash\necho "    Build ID: $(cat "$2")"\n')
-    repo = _pinned_repo(tmp_path / "m2", "beefcafe")
-    ver = _pin()["MLN_VERSION"]
-
-    def apk(name: str, so: str) -> Path:
-        p = tmp_path / name
-        with zipfile.ZipFile(p, "w") as z:
-            z.writestr("lib/arm64-v8a/libmaplibre.so", so)
-        return p
-
-    def check(archive: Path, mvn: Path) -> subprocess.CompletedProcess:
-        return subprocess.run(["bash", str(ROOT / "deploy/staging/build-apk.sh"), f"--check-maplibre={archive}"],
-                              env={**env, "ANDROID_HOME": str(sdk), "MLN_LOCAL_MAVEN": str(mvn)}, capture_output=True,
-                              text=True, timeout=60, cwd=ROOT)
-
-    r = check(apk("good.apk", "beefcafe"), repo)
-    assert r.returncode == 0, r.stdout + r.stderr
-    assert f"libmaplibre.so build id beefcafe (pinned upstream {ver})" in r.stdout
-    r = check(apk("stock.apk", "aab47813"), repo)
-    assert r.returncode == 1, r.stdout + r.stderr
-    assert "stock.apk's libmaplibre.so is build id 'aab47813', not the pinned AAR's 'beefcafe'" in r.stderr
-    # the pin's SOURCE.txt beside an AAR of another name: not the pinned build (mln_pinned_aar's file-name half)
-    aar = next(repo.rglob("*.aar"))
-    aar.rename(aar.with_name("android-sdk-vulkan-13.7.1-exp.aar"))
-    r = check(apk("good2.apk", "beefcafe"), repo)
-    assert r.returncode == 1 and "no pinned MapLibre AAR" in r.stderr, r.stdout + r.stderr
-    # the inner run (after the precheck, under the lock) stops before anything when the pinned AAR is gone
-    r = subprocess.run(["bash", str(ROOT / "deploy/staging/build-apk.sh"), "--dry-run", "--no-upload"],
-                       env={**env, "BUILD_APK_INNER": "1", "MLN_LOCAL_MAVEN": str(tmp_path / "gone")},
+def test_build_apk_lists_a_missing_mapbox_token_and_never_exits_silently(tmp_path):
+    """(T978, T1433, W46) a missing input is listed by the precheck beside every other failure, named, and the build stops
+    before the lock: with no Mapbox public token (no MAPBOX_PUBLIC_TOKEN, no ~/.canifishthis/mapbox-token) it says so."""
+    env = {**{k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "MAPBOX_PUBLIC_TOKEN")},
+           "HOME": str(tmp_path)}
+    r = subprocess.run(["bash", str(ROOT / "deploy/staging/build-apk.sh"), "--precheck", "--no-upload"], env=env,
                        capture_output=True, text=True, timeout=60, cwd=ROOT)
     assert r.returncode == 1, r.stdout + r.stderr
-    assert "no pinned MapLibre AAR in MLN_LOCAL_MAVEN=" in r.stderr and "nothing was built" in r.stderr
+    assert "FAIL no usable Mapbox public token (above; app/apps/mobile/mapbox-token.js)" in r.stdout, r.stdout
+    assert "a phone build needs the Mapbox public token: set MAPBOX_PUBLIC_TOKEN" in r.stderr, r.stderr
+    assert "precheck FAILED" in r.stderr and "nothing was built" in r.stderr
 
 
 def test_a_mapbox_archive_is_proved_by_its_libraries(tmp_path):
-    """(T1411) a Mapbox build (the release's engine, map-engine.js RELEASE_MAP_ENGINE, taken when the build names none)
-    carries Mapbox's map library and no MapLibre: the archive check passes on that, refuses two map SDKs or none."""
+    """(T1411, T1433) every build is Mapbox: it carries Mapbox's map library and no MapLibre. The archive check passes on
+    that, refuses MapLibre beside it or no Mapbox library."""
     import zipfile
-    env = {k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "EXPO_PUBLIC_MAP_ENGINE")}
+    env = {k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "BUILD_APK_INNER")}
 
     def apk(name: str, *libs: str) -> Path:
         p = tmp_path / name
@@ -582,42 +513,22 @@ def test_a_mapbox_archive_is_proved_by_its_libraries(tmp_path):
         return p
 
     def check(archive: Path) -> subprocess.CompletedProcess:
-        return subprocess.run(["bash", str(ROOT / "deploy/staging/build-apk.sh"), f"--check-maplibre={archive}"], env=env,
+        return subprocess.run(["bash", str(ROOT / "deploy/staging/build-apk.sh"), f"--check-map={archive}"], env=env,
                               capture_output=True, text=True, timeout=60, cwd=ROOT)
 
     r = check(apk("mapbox.apk", "libmapbox-maps.so", "libhermes.so"))
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "build-apk: map engine mapbox" in r.stdout and "map engine: Mapbox (libmapbox-maps.so, no libmaplibre.so)" in r.stdout
+    assert "map engine: Mapbox (libmapbox-maps.so, no libmaplibre.so)" in r.stdout
     r = check(apk("both.apk", "libmapbox-maps.so", "libmaplibre.so"))
-    assert r.returncode == 1 and "both.apk is a Mapbox build but carries libmaplibre.so: two map SDKs" in r.stderr
+    assert r.returncode == 1 and "both.apk carries libmaplibre.so: the phone map is Mapbox only (T1433)" in r.stderr
     r = check(apk("none.apk", "libhermes.so"))
-    assert r.returncode == 1 and "none.apk is a Mapbox build without lib/arm64-v8a/libmapbox-maps.so" in r.stderr
-
-
-def test_build_apk_never_ships_an_unpinned_maplibre(tmp_path):
-    """(T978, owner 2026-11-22: "Pinned upstream main (Recommended)") an AAR that is not pin.env's version — the old lean
-    patch's, an experiment — is never proved against or shipped: the precheck lists it, --check-maplibre refuses."""
-    # (T1411) MapLibre's build (the switch back): a build that names no engine is Mapbox's, which carries no MapLibre
-    env = {**{k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "MLN_LOCAL_MAVEN")},
-           "EXPO_PUBLIC_MAP_ENGINE": "maplibre"}
-    lean = tmp_path / "m2/org/maplibre/gl/android-sdk-vulkan/13.6.1-fslean/android-sdk-vulkan-13.6.1-fslean.aar"
-    lean.parent.mkdir(parents=True)
-    lean.write_bytes(b"")
-    r = subprocess.run(["bash", str(ROOT / "deploy/staging/build-apk.sh"), "--precheck", "--no-upload"],
-                       env={**env, "MLN_LOCAL_MAVEN": str(tmp_path / "m2")}, capture_output=True, text=True, timeout=60,
-                       cwd=ROOT)
-    assert r.returncode == 1, r.stdout + r.stderr
-    assert f"FAIL {lean} is not the pinned MapLibre" in r.stdout and "pinned upstream MapLibre" not in r.stdout
-    r = subprocess.run(["bash", str(ROOT / "deploy/staging/build-apk.sh"), f"--check-maplibre={tmp_path / 'x.apk'}"],
-                       env={**env, "MLN_LOCAL_MAVEN": str(tmp_path / "m2")}, capture_output=True, text=True, timeout=60,
-                       cwd=ROOT)
-    assert r.returncode == 1 and "no pinned MapLibre AAR" in r.stderr
-    # the default repo is the pinned one, named from pin.env (no MLN_LOCAL_MAVEN)
-    r = subprocess.run(["bash", str(ROOT / "deploy/staging/build-apk.sh"), "--precheck", "--no-upload"],
-                       env={**env, "HOME": str(tmp_path)}, capture_output=True, text=True, timeout=60, cwd=ROOT)
-    ver = next(line.split("=", 1)[1] for line in (ROOT / "app/tools/maplibre-android/pin.env").read_text().splitlines()
-               if line.startswith("MLN_VERSION="))
-    assert f"cache/maplibre/{ver}" in r.stdout, r.stdout
+    assert r.returncode == 1 and "none.apk has no lib/arm64-v8a/libmapbox-maps.so" in r.stderr
+    # an AAB: its libraries under base/
+    aab = tmp_path / "b.aab"
+    with zipfile.ZipFile(aab, "w") as z:
+        z.writestr("base/lib/arm64-v8a/libmapbox-maps.so", "x")
+    r = check(aab)
+    assert r.returncode == 0, r.stdout + r.stderr
 
 
 def _links(cwd: Path, body: str) -> subprocess.CompletedProcess:
@@ -638,23 +549,16 @@ def test_build_links_fix_a_worktree_by_linking_the_main_checkout(tmp_path):
     subprocess.run([*git, "add", "f"], cwd=main, check=True)
     subprocess.run([*git, "commit", "-qm", "one"], cwd=main, check=True)
     subprocess.run([*git, "worktree", "add", "-q", "--detach", str(tmp_path / "wt")], cwd=main, check=True)
-    pin = dict(line.split("=", 1) for line in (ROOT / "app/tools/maplibre-android/pin.env").read_text().splitlines()
-               if line and not line.startswith("#"))
-    ver, sha9 = pin["MLN_VERSION"], pin["MLN_COMMIT"][:9]
-    repo = f"cache/maplibre/{ver}"
     (main / ".venv").mkdir()
-    (main / repo).mkdir(parents=True)
     (main / "app/workers/feeds").mkdir(parents=True)
     (main / "app/workers/feeds/.run-token").write_text("t")
     wt, m = (tmp_path / "wt").resolve(), main.resolve()
-    got = _links(wt, f"build_links_venv; build_links_node; build_links_mln {wt}/{repo}; "
+    got = _links(wt, "build_links_venv; build_links_node; "
                      "build_links_file app/workers/feeds/.run-token 'the email' rotate.sh '--no-email goes on'")
     assert got.returncode == 0, got.stderr
     assert got.stdout.splitlines() == [
         f"FAIL no runnable .venv (fast-fail, the CI status, the Play API read it): ln -s {m}/.venv .venv",
         "FAIL no app/node_modules (fast-fail's app gates, wrangler): (cd app && pnpm install --offline --frozen-lockfile)",
-        f"FAIL no pinned MapLibre repo at {wt}/{repo} (T978, upstream {sha9}): mkdir -p cache/maplibre && "
-        f"ln -s {m}/{repo} {repo}",
         f"FAIL no app/workers/feeds/.run-token (the email): mkdir -p app/workers/feeds && cp "
         f"{m}/app/workers/feeds/.run-token app/workers/feeds/.run-token; or --no-email goes on"], got.stdout
     # the main checkout itself: the command that makes each, never a link to itself
@@ -662,43 +566,6 @@ def test_build_links_fix_a_worktree_by_linking_the_main_checkout(tmp_path):
     got = _links(m, "build_links_venv; build_links_file app/workers/feeds/.run-token 'the email' rotate.sh")
     assert "scripts/bootstrap.sh" in got.stdout and "FAIL no app/workers/feeds/.run-token (the email): rotate.sh" in got.stdout
     assert "ln -s" not in got.stdout
-    # with no repo at all in the main checkout: the build command, pinned (no patch named)
-    got = _links(m, f"build_links_mln {m}/cache/maplibre/nowhere")
-    # (T1170) what works today: the stored build when the lock records it as published, else the explicit compile
-    assert ("bash app/tools/maplibre-android/build.sh <work dir> (downloads the stored build when "
-            "maplibre-android.lock.json records it as published; until then it stops: scripts/heavy.sh mln-aar 30 -- "
-            "bash app/tools/maplibre-android/build.sh --compile <work dir>)") in got.stdout
-    assert "patch" not in got.stdout.replace("no patch", "")
-    # (T978) the pinned AAR: ok, MLN_AAR names it; an AAR of another version (the old lean one): refused; two: refused
-    aar = main / f"{repo}/org/maplibre/gl/android-sdk-vulkan/{ver}/android-sdk-vulkan-{ver}.aar"
-    aar.parent.mkdir(parents=True)
-    aar.write_text("a")
-    # (T978 review) the right file name is not enough: build.sh's SOURCE.txt must name the pinned commit
-    got = _links(m, f"build_links_mln {m}/{repo}; echo \"AAR=[$MLN_AAR]\"")
-    assert f"{m}/{repo}/SOURCE.txt names no commit, not the pinned {pin['MLN_COMMIT']}" in got.stdout, got.stdout
-    assert "AAR=[]" in got.stdout
-    (main / repo / "SOURCE.txt").write_text(f"maplibre-native {'0' * 40} (upstream, no patch), version {ver}\n")
-    got = _links(m, f"build_links_mln {m}/{repo}; echo \"AAR=[$MLN_AAR]\"")
-    assert f"SOURCE.txt names {'0' * 40}, not the pinned" in got.stdout and "AAR=[]" in got.stdout
-    (main / repo / "SOURCE.txt").write_text(f"maplibre-native {pin['MLN_COMMIT']} (upstream, no patch), version {ver}\n")
-    got = _links(m, f"build_links_mln {m}/{repo}; echo \"AAR=$MLN_AAR\"")
-    assert f"AAR={aar}" in got.stdout and "FAIL" not in got.stdout and f"upstream {sha9}, no patch" in got.stdout
-    got = _links(m, f"echo \"[$(mln_pinned_aar {m}/{repo})]\"")   # the silent twin build-apk.sh uses: the same answer
-    assert got.stdout.strip() == f"[{aar}]"
-    # (T978) the fix it prints works: the worktree's LINK to the main checkout's repo is followed (a bare `find` did
-    # not descend into a symlinked folder, so the advised link was still "found: none")
-    (wt / "cache/maplibre").mkdir(parents=True)
-    (wt / repo).symlink_to(m / repo)
-    got = _links(wt, f"build_links_mln {wt}/{repo}; echo \"AAR=$MLN_AAR\"")
-    assert f"AAR={wt}/{repo}/org/" in got.stdout and "FAIL" not in got.stdout, got.stdout
-    lean = main / "cache/maplibre/fslean-m2/org/maplibre/gl/android-sdk-vulkan/13.6.1-fslean/android-sdk-vulkan-13.6.1-fslean.aar"
-    lean.parent.mkdir(parents=True)
-    lean.write_text("l")
-    got = _links(m, f"build_links_mln {m}/cache/maplibre/fslean-m2; echo \"AAR=[$MLN_AAR]\"")
-    assert f"is not the pinned MapLibre ({ver}" in got.stdout and "AAR=[]" in got.stdout
-    (aar.parent / "android-sdk-vulkan-2.aar").write_text("b")
-    got = _links(m, f"build_links_mln {m}/{repo}; echo \"AAR=[$MLN_AAR]\"")
-    assert "must hold exactly one android-sdk-vulkan AAR" in got.stdout and "AAR=[]" in got.stdout
 
 
 def test_build_links_frontend_fails_on_a_git_error_never_skips(tmp_path):
@@ -752,7 +619,7 @@ def test_testflight_precheck_lists_every_missing_secret_before_the_lock(tmp_path
 
 
 # ── (T993 plan 5, T661 item 3) both store builds run the same gates before the heavy lock ──────────────────────────────
-#: build -> (script, the flags that need no account, no Play, no MapLibre repo, no upload, where it records its last sha)
+#: build -> (script, the flags that need no account, no Play, no upload, where it records its last sha)
 GATED = {"build-apk": ("deploy/staging/build-apk.sh", ["--no-upload"], "app/dist/apk"),
          "build-ios-testflight": ("deploy/staging/build-ios-testflight.sh", ["--no-upload"], "app/dist/ios")}
 
@@ -765,14 +632,9 @@ def gate_tree(tmp_path):
     t = tmp_path / "repo"
     for rel in ("deploy/staging/build-apk.sh", "deploy/staging/build-ios-testflight.sh", "deploy/lib/build-links.sh",
                 "deploy/lib/gradle-watch.sh",
-                "scripts/ci_paths.py", "app/tools/maplibre-android/pin.env", "app/tools/maplibre-ios/pin.env"):
+                "scripts/ci_paths.py"):
         (t / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / rel, t / rel)
-    # (T978 review) build-apk has no stock escape any more: a stand-in of the pinned repo (an AAR holding an arm64
-    # libmaplibre.so, build.sh's SOURCE.txt) and an llvm-readelf stub that names its build id
-    _pinned_repo(t / "cache/maplibre", "beefcafe")
-    _exe(tmp_path / "sdk/ndk/0/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-readelf",
-         '#!/usr/bin/env bash\necho "    Build ID: beefcafe"\n')
     log = tmp_path / "gates.log"
     _exe(t / "scripts/fast-fail.sh", f'#!/usr/bin/env bash\necho "fast-fail base=${{FAST_FAIL_BASE:-}}" >> "{log}"\n'
                                      'exit ${FF_RC:-0}\n')
@@ -807,7 +669,7 @@ def gate_tree(tmp_path):
     subprocess.run([*git, "commit", "-qm", "one"], cwd=t, check=True)
     subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], cwd=t, check=True)
     env = {k: v for k, v in os.environ.items()
-           if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "BUILD_IOS_INNER", "MLN_LOCAL_MAVEN", "FAST_FAIL_BASE",
+           if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "BUILD_IOS_INNER", "FAST_FAIL_BASE",
                         "CI_CHECK_SKIP", "CANIFISHTHIS_R8", "CANIFISHTHIS_NO_R8", "HEAVY_HELD")}
     env.update(HOME=str(tmp_path / "home"), JAVA_HOME=str(tmp_path / "jdk"), ANDROID_HOME=str(tmp_path / "sdk"),
                PATH=f"{tmp_path / 'bin'}{os.pathsep}{env.get('PATH', '')}")

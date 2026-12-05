@@ -1,10 +1,10 @@
 # T1433 — Drop the MapLibre engine from the phones: Mapbox is the only phone map, the web stays MapLibre
 
-Status: OPEN — filed 2026-12-05; for 0.12.0 (T1411); starts after the four 12-05 pick lanes merge (they edit the same map files)
+Status: IN PROGRESS — step 1 (the removal) in review; step 2 (the re-layout) after the corridors saving lane merges
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1433 | Drop the MapLibre engine from the phones: Mapbox is the only phone map, the web stays MapLibre | OPEN | — | the removal lane (Claude), after the corridors, map-bottom, Parking and spot-zoom lanes merge |
+| T1433 | Drop the MapLibre engine from the phones: Mapbox is the only phone map, the web stays MapLibre | IN PROGRESS | — | step 1 the removal: in review (Claude); step 2 the re-layout (Claude), after the corridors saving lane merges |
 
 Source: owner 2026-12-05, asked "would it be better to just remove maplibre engine?", then "for mobile not web". Told the
 phone engine is chosen per build (`app/apps/mobile/map-engine.js`): release builds are Mapbox, every other build
@@ -59,3 +59,11 @@ out again:
 - Any change to how the map looks.
 
 Size: L (the removal) plus the re-layout; it may be two PRs.
+
+## Step 1 (the removal), 2026-12-05
+- Removed: the MapLibre engine folder, the binding and its patch, the engine switch and its readers, the local MapLibre
+  Android/iOS builds and pins, the MapLibre R8 floors and keep rules, the test bed's engine choice. The web is unchanged.
+- The phone/web imagery difference is now a platform file pair (`core/src/engine-imagery/index.{web,native}.ts`).
+- The phone's composed styles were re-recorded as Mapbox's: only tile urls and the anchor spelling moved (checked).
+- Found on the way: on Mapbox one idle said "drawn whole" twice (`Map.native.tsx` `whole`); now once per lit + fit.
+

@@ -26,7 +26,7 @@ import { join } from "node:path";
 import { STYLE_META, runtimeStyle } from "@app/map";
 import { PMTILES } from "../packages/map/src/tile-access";
 import { nativeStyle } from "../packages/map/src/native-style";
-import { maplibreDialect } from "../packages/map/src/native/maplibre/dialect";
+import { mapboxDialect } from "../packages/map/src/native/mapbox/dialect";
 import { statusInput } from "../packages/map/src/colouring";
 import { NO_VALUES, type ChannelValues } from "../packages/map/src/style";
 import type { SalmonFacts, StatusIndex } from "@app/core";
@@ -79,7 +79,7 @@ describe("MapLibre will accept what we hand it", () => {
  * field's values written in as a lookup by `basin_id` — the one expression the web never sends. A style that fails to
  * parse on a phone is dropped layer by layer, silently. One row today; a second engine adds its dialect and its spec.
  */
-const DIALECTS = [{ name: "MapLibre Native", dialect: maplibreDialect, validate: validateStyleMin }];
+const DIALECTS = [{ name: "Mapbox", dialect: mapboxDialect, validate: validateStyleMin }];
 
 for (const { name, dialect, validate } of DIALECTS) describe(`${name} will accept what we hand it`, () => {
   for (const theme of Object.keys(STYLE_META.themes)) {
