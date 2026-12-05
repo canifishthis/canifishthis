@@ -18,7 +18,7 @@ import { MARK_SOURCE, PIN_SOURCE } from "../../point-marks";
 import { COPY_SOURCE } from "../../water-copy";
 import { ME_SOURCE } from "../../me";
 import { TRACE_PINS_SOURCE, TRACE_SOURCE } from "../../trace-overlay";
-import { INFO_ACCESS_SOURCE, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE } from "../../info-marks";
+import { INFO_ACCESS_SOURCE, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE, clusterReduceForm } from "../../info-marks";
 import type { EngineViewProps } from "../engine";
 import { bindingRefs } from "./handle";
 import { HeldLabels } from "./HeldLabels";
@@ -133,12 +133,12 @@ export function EngineView({ refs, atlasAttached, style, onLayout, mapStyle, pix
       </GeoJSONSource>
       <GeoJSONSource ref={info.numbers.source as never} id={INFO_NUMBER_SOURCE} data={info.numbers.data as never} cluster={info.numbers.cluster.cluster}
                      clusterRadius={info.numbers.cluster.clusterRadius} clusterMaxZoom={info.numbers.cluster.clusterMaxZoom}
-                     clusterProperties={info.numbers.cluster.clusterProperties as never}>
+                     clusterProperties={clusterReduceForm(info.numbers.cluster.clusterProperties) as never}>
         {info.numbers.layers.map((l) => <Layer key={l.id} {...(l as unknown as LayerSpec)} />)}
       </GeoJSONSource>
       <GeoJSONSource ref={info.access.source as never} id={INFO_ACCESS_SOURCE} data={info.access.data as never} cluster={info.access.cluster.cluster}
                      clusterRadius={info.access.cluster.clusterRadius} clusterMaxZoom={info.access.cluster.clusterMaxZoom}
-                     clusterProperties={info.access.cluster.clusterProperties as never}>
+                     clusterProperties={clusterReduceForm(info.access.cluster.clusterProperties) as never}>
         {info.access.layers.map((l) => <Layer key={l.id} {...(l as unknown as LayerSpec)} />)}
       </GeoJSONSource>
     </MLMap>

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { mainStem, ACCESS_CLUSTER_PROPERTIES, type AccessPoint } from "@app/core";
 import { encodeTile, type FixtureFeature } from "./mvt.fixture";
-import { ACCESS_CLUSTER, EMPTY_INFO, INFO_ACCESS_SOURCE, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE, accessData, infoData, infoLayers,
+import { ACCESS_CLUSTER, NUMBER_CLUSTER, clusterReduceForm, EMPTY_INFO, INFO_ACCESS_SOURCE, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE, accessData, infoData, infoLayers,
          infoSections, type InfoMapProp } from "./info-marks";
 import { reachKeyColours, infoMarkColours } from "./info-colours";
 import { newTraceCache, project, readSections, type TileSource } from "./trace-geometry";
@@ -94,6 +94,28 @@ describe("the access marks (M2)", () => {
     expect(accessData(null)).toEqual(EMPTY_INFO);
     expect(accessData([])).toEqual(EMPTY_INFO);
     expect(ACCESS_CLUSTER).toEqual({ cluster: true, clusterRadius: 30, clusterMaxZoom: 16, clusterProperties: ACCESS_CLUSTER_PROPERTIES });
+  });
+});
+
+describe("the cluster properties in the shape the native SDKs read (T1417)", () => {
+  it("every property is a whole reduce expression over the accumulated value (iOS read a bare 'min' as text)", () => {
+    for (const c of [NUMBER_CLUSTER, ACCESS_CLUSTER]) {
+      const native = clusterReduceForm(c.clusterProperties);
+      expect(Object.keys(native)).toEqual(Object.keys(c.clusterProperties));
+      for (const [name, spec] of Object.entries(native)) {
+        expect(spec).toHaveLength(2);
+        expect(Array.isArray(spec[0])).toBe(true);                       // never the bare operator word
+        expect((spec[0] as unknown[]).slice(1)).toEqual([["accumulated"], ["get", name]]);
+        expect(spec[1]).toEqual((c.clusterProperties as unknown as Record<string, unknown[]>)[name]?.[1]);
+      }
+    }
+    expect(clusterReduceForm(NUMBER_CLUSTER.clusterProperties)).toEqual({
+      lo: [["min", ["accumulated"], ["get", "lo"]], ["get", "n"]],
+      hi: [["max", ["accumulated"], ["get", "hi"]], ["get", "n"]],
+    });
+  });
+  it("one object per source, so a render does not re-make the native source", () => {
+    expect(clusterReduceForm(NUMBER_CLUSTER.clusterProperties)).toBe(clusterReduceForm(NUMBER_CLUSTER.clusterProperties));
   });
 });
 

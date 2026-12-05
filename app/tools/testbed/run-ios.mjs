@@ -32,6 +32,7 @@ import { bgUpdateIos } from './scenarios-ios/bg-update.mjs';
 import { firstRelaunchIos } from './scenarios-ios/first-relaunch.mjs';
 import { t831Ios, t836Ios } from './scenarios-ios/l6-shots.mjs';
 import { t938Ios } from './scenarios-ios/t938.mjs';
+import { t1417Ios } from './scenarios-ios/t1417.mjs';
 import { pushIos } from './scenarios-ios/push.mjs';
 
 process.env.TESTBED_PLATFORM = 'ios';
@@ -674,6 +675,7 @@ const SCENARIOS = [
   t836Ios,
   // (T938) the browse map drawn whole after search → water → Back
   t938Ios,
+  t1417Ios,
   // (T739 T822) the push token registers and unregisters against the local crash stub; the Notifications intro + line
   pushIos,
 ];
