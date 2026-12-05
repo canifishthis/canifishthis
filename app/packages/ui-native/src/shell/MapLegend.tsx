@@ -37,7 +37,7 @@ export function MapLegend({ col, conditions, palette, theme, mapDay, look, onLin
   /** The day shown: the legend says "Closed on Oct 10" for it. */
   mapDay: Date | null;
   look?: HeldLookStore<unknown>;
-  /** the floating line's own height, for the © (`footCreditsInset`) */
+  /** the floating line's own height */
   onLine?: (h: number) => void;
 }) {
   return conditions

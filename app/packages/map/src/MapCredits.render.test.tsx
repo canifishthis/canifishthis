@@ -1,17 +1,19 @@
 /**
  * (T424) THE MAP'S CREDITS: one list (`creditLines`), one component (`MapCredits`) on the web and the phone, and the
- * corners kept apart. The renderers' own attribution controls are off, so the two cannot list or look different; the
- * scale bar is bottom-left and the credits bottom-right, at the narrowest width and with Esri's badge showing.
+ * row kept whole. The renderers' own attribution controls are off, so the two cannot list or look different; (T1431) the ©,
+ * the scale and Esri's badge stand in ONE row over the foot, from the left, at the narrowest width.
  */
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Dimensions } from "react-native";
-import { GEOMETRY, mapChrome } from "./chrome";
+import { footRow, GEOMETRY, mapChrome } from "./chrome";
 import { creditLines, lineText, partsHtml, MAP_CREDITS_DRAWN, ATLAS_CREDIT, BASEMAP_CREDIT } from "./credits";
 import { MapCredits, STARTUP_CREDIT, STARTUP_MS, resetStartupCredit, startupMaxWidth } from "./MapCredits";
 
 afterEach(cleanup);
+/** the row over a foot of 0 (a map with no block over it), no engine logo, the scale drawn */
+const ROW = footRow(0, false, true);
 const PLAIN = { view: "plain", modes: {}, groups: {}, basemap: "map" } as const;
 const ids = (l: Parameters<typeof creditLines>[0]) => creditLines(l).map((c) => c.id);
 
@@ -52,7 +54,7 @@ describe("the one list of credits (T424)", () => {
 describe("the credits chip and card (T424)", () => {
   const chrome = mapChrome("light");
   it("is a square © chip; a tap opens a card naming each source on screen, a second closes it", () => {
-    render(<MapCredits look={{ ...PLAIN, modes: { stream: "salmon" } }} chrome={chrome} />);
+    render(<MapCredits row={ROW} look={{ ...PLAIN, modes: { stream: "salmon" } }} chrome={chrome} />);
     expect(screen.queryByTestId("map-credits-card")).toBeNull();
     const chip = screen.getByTestId("map-credits-chip");
     expect(chip.textContent).toBe("©");
@@ -69,51 +71,60 @@ describe("the credits chip and card (T424)", () => {
 
   it("a link in the card opens its licence through the app's one way; with none given it is named, not linked", () => {
     const open = vi.fn();
-    const { unmount } = render(<MapCredits look={PLAIN} chrome={chrome} onOpenLink={open} />);
+    const { unmount } = render(<MapCredits row={ROW} look={PLAIN} chrome={chrome} onOpenLink={open} />);
     fireEvent.click(screen.getByTestId("map-credits-chip"));
     fireEvent.click(screen.getAllByText("© OpenStreetMap contributors")[0]!);
     expect(open).toHaveBeenCalledWith("https://www.openstreetmap.org/copyright");
     unmount();
-    render(<MapCredits look={PLAIN} chrome={chrome} />);
+    render(<MapCredits row={ROW} look={PLAIN} chrome={chrome} />);
     fireEvent.click(screen.getByTestId("map-credits-chip"));
     expect(screen.queryAllByRole("link")).toEqual([]);
     expect(screen.getByTestId("map-credit-basemap").textContent).toContain("© OpenStreetMap contributors");
   });
 
   it("Esri's 'Powered by Esri' is on the map beside the chip while its imagery is, and only then", () => {
-    const { rerender } = render(<MapCredits look={PLAIN} chrome={chrome} />);
+    const { rerender } = render(<MapCredits row={ROW} look={PLAIN} chrome={chrome} />);
     expect(screen.queryByTestId("esri-badge")).toBeNull();
-    rerender(<MapCredits look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} />);
+    rerender(<MapCredits row={ROW} look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} />);
     expect(screen.getByTestId("esri-badge").textContent).toBe("Powered by Esri");
   });
 
-  it("sits bottom-right, over the foot block: the 28 px chip 16 px in and 10 px up, in a 44 x 44 press (T1212)", () => {
-    render(<MapCredits look={PLAIN} chrome={chrome} insetBottom={120} />);
-    const s = getComputedStyle(screen.getByTestId("map-credits"));
-    const press = getComputedStyle(screen.getByTestId("map-credits-chip")), face = getComputedStyle(screen.getByTestId("map-credits-face"));
-    // the press reaches (44 - 28) / 2 = 8 px past the chip each way, so the chip itself stands on the grid
-    expect([s.right, s.bottom, press.width, press.height, face.width, face.height])
-      .toEqual(["8px", "122px", "44px", "44px", "28px", "28px"]);
-    expect([GEOMETRY.right, GEOMETRY.bottom, GEOMETRY.target]).toEqual([16, 10, 44]);
+  it("(T1431) stands first in the row over the foot, where the (i) stands: the 28 px chip on the 16 px grid, in a 44 x 44 press", () => {
+    for (const [inset, left] of [[0, 0], [120, 0], [0, 56]] as const) {
+      cleanup();
+      render(<MapCredits row={footRow(inset, false, true)} insetLeft={left} look={PLAIN} chrome={chrome} />);
+      const s = getComputedStyle(screen.getByTestId("map-credits"));
+      const press = getComputedStyle(screen.getByTestId("map-credits-chip")), face = getComputedStyle(screen.getByTestId("map-credits-face"));
+      // the press reaches (44 - 28) / 2 = 8 px past the chip each way, so the chip itself stands on the grid (16 px in)
+      expect([s.left, s.bottom, press.width, press.height, face.width, face.height])
+        .toEqual([`${left + 8}px`, `${inset}px`, "44px", "44px", "28px", "28px"]);
+    }
+    expect([GEOMETRY.scaleLeft, GEOMETRY.chip, GEOMETRY.target]).toEqual([16, 28, 44]);
   });
 
-  it("(T1212) in the map's own corner when nothing crosses the foot: 10 px up from the map's bottom, level with the key chip", () => {
-    render(<MapCredits look={PLAIN} chrome={chrome} insetBottom={0} />);
-    expect(getComputedStyle(screen.getByTestId("map-credits")).bottom).toBe("2px");
+  it("(T1431) a Mapbox map draws no © of ours (the SDK's (i) stands there); the opening line and Esri's badge still show", () => {
+    resetStartupCredit();
+    render(<MapCredits row={footRow(0, true, true)} look={PLAIN} chrome={chrome} button={false} />);
+    expect(screen.queryByTestId("map-credits-chip")).toBeNull();
+    expect(screen.getByTestId("map-credits-startup").textContent).toBe(STARTUP_CREDIT);
   });
 
-  it("(T1212) Esri's badge stands over the ©, not beside it: the corner is no wider than the badge", () => {
-    render(<MapCredits look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} />);
-    const box = screen.getByTestId("map-credits");
-    expect([getComputedStyle(box).flexDirection, [...box.children].map((c) => c.getAttribute("data-testid"))])
-      .toEqual(["column", ["esri-badge", "map-credits-chip"]]);
+  it("(T1431) Esri's badge stands in the same row, after the widest scale, centred on it", () => {
+    render(<MapCredits row={footRow(54, false, true)} look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} />);
+    const badge = getComputedStyle(screen.getByTestId("esri-badge")), chip = getComputedStyle(screen.getByTestId("map-credits"));
+    const row = footRow(54, false, true);
+    // the scale begins 14 px after the chip's glyph: 16 + 28 + 14 = 58; its card reaches 6 out, the gap is 6
+    expect([row.scaleLeft, row.badgeLeft]).toEqual([58, 58 + 92 + 6 + 6]);
+    expect([badge.left, parseFloat(badge.bottom) + 14, parseFloat(chip.bottom) + 22]).toEqual([`${row.badgeLeft}px`, row.foot + 13, row.foot + 13 + 1]);
+    // at 320 wide the badge (at most `esriBadgeMax`) ends inside the window
+    expect(row.badgeLeft + GEOMETRY.esriBadgeMax).toBeLessThan(320 - GEOMETRY.scaleLeft);
   });
 });
 
 describe("the open card is above the app's overlays (T729)", () => {
   it("is drawn in a modal layer, whole, with satellite's Esri text; a tap on the dim or Close shuts it", () => {
     const chrome = mapChrome("dark");
-    render(<MapCredits look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} insetBottom={300} />);
+    render(<MapCredits row={ROW} look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} />);
     fireEvent.click(screen.getByTestId("map-credits-chip"));
     const card = screen.getByTestId("map-credits-card");
     // not inside the map's own corner block (under the foot's legend): in a modal dialog layer
@@ -128,14 +139,14 @@ describe("the open card is above the app's overlays (T729)", () => {
 describe("the open card goes with the look it was opened on (T729)", () => {
   it("a tab change closes it, scrim included: nothing of it is left to cover the map; no scrim without the card", () => {
     const chrome = mapChrome("light");
-    const { rerender } = render(<MapCredits look={PLAIN} chrome={chrome} />);
+    const { rerender } = render(<MapCredits row={ROW} look={PLAIN} chrome={chrome} />);
     fireEvent.click(screen.getByTestId("map-credits-chip"));
     expect(screen.getByTestId("map-credits-scrim")).toBeTruthy();
     expect(screen.getByTestId("map-credits-card")).toBeTruthy();
-    rerender(<MapCredits look={{ ...PLAIN, modes: { stream: "runs" } }} chrome={chrome} />);
+    rerender(<MapCredits row={ROW} look={{ ...PLAIN, modes: { stream: "runs" } }} chrome={chrome} />);
     expect(screen.queryByTestId("map-credits-scrim")).toBeNull();
     expect(screen.queryByTestId("map-credits-card")).toBeNull();
-    rerender(<MapCredits look={PLAIN} chrome={chrome} />);
+    rerender(<MapCredits row={ROW} look={PLAIN} chrome={chrome} />);
     expect(screen.queryByTestId("map-credits-scrim")).toBeNull();
     // and the scrim and the card are always together
     fireEvent.click(screen.getByTestId("map-credits-chip"));
@@ -150,7 +161,7 @@ describe("the open card's back is the app's one back (T729)", () => {
     const calls: boolean[] = [];
     let close: () => void = () => {};
     const layer = (open: boolean, c: () => void) => { calls.push(open); close = c; return c; };
-    render(<MapCredits look={PLAIN} chrome={mapChrome("light")} useBackLayer={layer} />);
+    render(<MapCredits row={ROW} look={PLAIN} chrome={mapChrome("light")} useBackLayer={layer} />);
     fireEvent.click(screen.getByTestId("map-credits-chip"));
     expect(calls.at(-1)).toBe(true);
     act(() => { close(); });
@@ -166,7 +177,7 @@ describe("the open card's back is the app's one back (T729)", () => {
     }
     const calls: boolean[] = [];
     const layer = (open: boolean, c: () => void) => { calls.push(open); return c; };
-    render(<MapCredits look={PLAIN} chrome={mapChrome("light")} useBackLayer={layer} modalBack={EdgeBack} />);
+    render(<MapCredits row={ROW} look={PLAIN} chrome={mapChrome("light")} useBackLayer={layer} modalBack={EdgeBack} />);
     expect(screen.queryByTestId("edge-back")).toBeNull();                     // nothing of it while the card is shut
     fireEvent.click(screen.getByTestId("map-credits-chip"));
     expect(screen.getByTestId("edge-back").contains(screen.getByTestId("map-credits-card"))).toBe(true);
@@ -182,7 +193,7 @@ describe("the credit is shown first, then folds (OSMF attribution guideline)", (
   it("the first map of a session shows '© OpenStreetMap contributors' and folds it to the chip after five seconds", () => {
     vi.useFakeTimers();
     resetStartupCredit();
-    render(<MapCredits look={PLAIN} chrome={chrome} />);
+    render(<MapCredits row={ROW} look={PLAIN} chrome={chrome} />);
     expect(screen.getByTestId("map-credits-startup").textContent).toBe(STARTUP_CREDIT);
     act(() => { vi.advanceTimersByTime(STARTUP_MS - 1); });
     expect(screen.queryByTestId("map-credits-startup")).not.toBeNull();
@@ -193,29 +204,30 @@ describe("the credit is shown first, then folds (OSMF attribution guideline)", (
 
   it("a tap folds it at once; a later map in the same session starts folded", () => {
     resetStartupCredit();
-    const first = render(<MapCredits look={PLAIN} chrome={chrome} />);
+    const first = render(<MapCredits row={ROW} look={PLAIN} chrome={chrome} />);
     fireEvent.click(screen.getByTestId("map-credits-startup"));
     expect(screen.queryByTestId("map-credits-startup")).toBeNull();
     first.unmount();
-    render(<MapCredits look={PLAIN} chrome={chrome} />);
+    render(<MapCredits row={ROW} look={PLAIN} chrome={chrome} />);
     expect(screen.queryByTestId("map-credits-startup")).toBeNull();
   });
 });
 
-describe("T1212 the opening credit line never meets the key row or the scale (review, 320 wide)", () => {
-  it("beside a floating key (plain, or with its isolate row) it stands over the foot block, its width stopping short of the scale", () => {
+describe("T1431 the opening credit line stands over the row and wraps whole (320 wide)", () => {
+  it("at the grid's left edge, over the row's top, as wide as the window less the two edges", () => {
     const G = GEOMETRY;
-    // the widest the line may be, pinned: 320 - 16 - (16 + 92 + 6) = 190, 360 -> 230, 412 -> 282 (it wraps, never reaches the scale)
-    expect([320, 360, 412].map(startupMaxWidth)).toEqual([190, 230, 282]);
-    expect([G.right, G.scaleLeft, G.scaleMax, G.gap]).toEqual([16, 16, 92, 6]);
+    expect([320, 360, 412].map((w) => startupMaxWidth(w))).toEqual([288, 328, 380]);
+    expect(startupMaxWidth(900, 56)).toBe(900 - 56 - 32);
+    expect([G.scaleLeft, G.gap]).toEqual([16, 6]);
     const look = { view: "plain", modes: {}, groups: {}, basemap: "drawn" } as never;
-    for (const foot of [54, 106]) {   // the key chip's row; with the isolate row ("Showing: … / Show all") over it
+    for (const foot of [0, 54, 106]) {   // no block; the key chip's row; with the isolate row over it
       resetStartupCredit();
-      render(<MapCredits look={look} chrome={mapChrome("light")} insetBottom={0} footBottom={foot} />);
-      const s = getComputedStyle(screen.getByTestId("map-credits-startup"));
-      expect([foot, parseFloat(s.bottom) >= foot + G.bottom, parseFloat(s.maxWidth)])
-        .toEqual([foot, true, startupMaxWidth(Dimensions.get("window").width)]);
       cleanup();
+      const row = footRow(foot, false, true);
+      render(<MapCredits row={row} look={look} chrome={mapChrome("light")} />);
+      const s = getComputedStyle(screen.getByTestId("map-credits-startup"));
+      expect([foot, s.left, parseFloat(s.bottom), parseFloat(s.maxWidth)])
+        .toEqual([foot, "16px", row.top + G.gap, startupMaxWidth(Dimensions.get("window").width)]);
     }
   });
 });

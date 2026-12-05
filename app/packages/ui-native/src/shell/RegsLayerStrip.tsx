@@ -8,7 +8,7 @@
  * the first press of Salmon reads the salmon file: the choice is busy until the map can paint it (T257: the fish turns in
  * its picture's place). Bait ban and fly only are no choice here: they are marks on Standard (`@app/map` `gearPaint`).
  * Same card look as the rail: 44 wide, square corners, the lift; the chosen one is FILLED with the accent (T986: a bar on the
- * line between the two read as belonging to either) and its art/word turn to the on-accent ink. Absent the art (a test, a build without it) the app's `fish` icon stands in.
+ * line between the two read as belonging to either) and its art/word turn to the on-accent ink. (T1428) each chip's fish is a PAINTED one (`SwitchFish`): a rainbow trout for Game fish, a sockeye for Salmon.
  */
 import { SALMON_WORDS } from "@app/core";
 import { CornerStrip, MAP_CELL } from "../CornerStrip";
@@ -31,7 +31,7 @@ export function RegsLayerStrip({ col, palette, look }: {
     <CornerStrip palette={palette} testID="regs-paint" label={W.label} radio coach="modes" cellHeight={MAP_CELL}
                  segments={keys.map((k) => {
                    const on = col.regsLayer === k;
-                   return { key: k, testID: `regs-paint-${k}`, chip: W.rail[k], icon: "fish" as const, label: W.said[k], on,
+                   return { key: k, testID: `regs-paint-${k}`, chip: W.rail[k], fish: k === "standard" ? "game" as const : "salmon" as const, label: W.said[k], on,
                             busy: (k === "salmon" && col.salmonLoading === true) || (on && painting),
                             onPress: () => col.setRegsLayer(k) };
                  })} />

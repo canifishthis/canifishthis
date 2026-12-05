@@ -25,12 +25,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { MAP_KEY } from "@app/core";
-import { MAP_GEOMETRY } from "@app/map";
 import { useBackLayer } from "@app/ui";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import { LegendRows } from "../Chrome";
-import { FOOT_ROW_GAP } from "./FootLine";
 import { LABEL_PROPS, LEGEND_TEXT, TYPE } from "../type";
 import { MAP_EDGE, SPACE, type Palette } from "../theme";
 
@@ -78,16 +76,11 @@ export function useMapKey(desktop = false): { open: boolean; toggle: () => void 
 /** What a class shown alone says on the chip (T377): its key words and colour; null while every class is drawn. */
 export type KeyIsolated = { label: string; colour: string } | null;
 
-/** The opened key: every entry, in a card over the line (never past the rail's room at the right). */
 /**
- * (T1189 review P3-7) ON SATELLITE, ON A PHONE the card stands ABOVE Esri's "Powered by Esri" badge, which sits on the © at the line's
- * right: the badge's height plus its gap over the cell, less the row gap the card already keeps. Attribution is never covered
- * (measured at 390, 360 and 320 wide, `system-text-labels.test.ts`). CHOSEN over narrowing the card (a card cut to clear the
- * badge is 230 px at 320 and grows taller, over more of the map); the lift costs 26 px of height only while satellite is on.
+ * The opened key: every entry, in a card over the line (never past the rail's room at the right). (T1431) The map's row (the
+ * credits, the scale, Esri's badge) stands over the whole foot, this card included, so the card never covers a credit.
  */
-export const BADGE_LIFT = MAP_GEOMETRY.chip + MAP_GEOMETRY.gap - FOOT_ROW_GAP;
-
-export function MapKeyCard({ palette, rows = [], groups, lines, lift = 0 }: {
+export function MapKeyCard({ palette, rows = [], groups, lines }: {
   palette: Palette;
   /** the opened key's rows (`LegendRows`): the colours a reader decides by first, then the rest, as the bar had them */
   rows?: readonly (readonly ReactNode[])[];
@@ -95,14 +88,12 @@ export function MapKeyCard({ palette, rows = [], groups, lines, lift = 0 }: {
   groups?: ReactNode;
   /** under the rows: the map's other marks (the region boundary, the fish obstacles while on), not regulations classes */
   lines?: ReactNode;
-  /** px to stand higher over the line (`BADGE_LIFT` over satellite's badge); 0: on the row's gap */
-  lift?: number;
 }) {
   const { width } = useWindowDimensions();
   return (
     <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label}
           style={{ backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box, padding: SPACE.s3,
-                   rowGap: SPACE.s2, maxWidth: Math.max(200, width - RAIL_CLEAR - KEY_EDGE), marginBottom: lift, ...palette.lift }}>
+                   rowGap: SPACE.s2, maxWidth: Math.max(200, width - RAIL_CLEAR - KEY_EDGE), ...palette.lift }}>
       {rows.length > 0 && <LegendRows rows={rows.filter((r) => r.length > 0)} />}
       {groups}
       {lines != null && <View testID="map-key-lines" style={{ rowGap: 6 }}>{lines}</View>}

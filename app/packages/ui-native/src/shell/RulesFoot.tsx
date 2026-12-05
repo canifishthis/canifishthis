@@ -19,7 +19,7 @@ import { LEGEND_TEXT, TYPE } from "../type";
 import { onSatellite, satelliteKeyEdge, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FootLine } from "./FootLine";
-import { BADGE_LIFT, MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
+import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { RegsLayerStrip } from "./RegsLayerStrip";
 import { DepthBandKey } from "./DepthBandKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
@@ -124,7 +124,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
     : { label: cls === "closed" ? closedKey(mapDay) : MAP_KEY.status[cls as keyof typeof MAP_KEY.status] ?? cls,
         colour: palette.waterStatus[cls as WaterStatus] };
   return (
-    <FootLine phone={phone} onHeight={onLine} card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} lift={sat && phone ? BADGE_LIFT : 0} /> : undefined}>
+    <FootLine onHeight={onLine} card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} /> : undefined}>
       <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle}
                   isolated={isolated} onShowAll={() => { if (cls != null) col.isolate(cls); }} />
       {strip}

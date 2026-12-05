@@ -1,10 +1,10 @@
 # T1420 — The map's text credits sit well beside the Mapbox logo
 
-Status: OPEN — filed 2026-12-04; for 0.12.0 (T1411); not started; after #600 (the wordmark move)
+Status: IN PROGRESS — built on the web 2026-12-05, branch feat/T1428-map-bottom-fish, with T1428; the Mapbox phone proof is the PR's; left (Claude): the independent review, then the Mapbox phone pictures
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1420 | The map's text credits sit well beside the Mapbox logo | OPEN | — | the owner's pick in T1431 (one question for T1431, T1428, T1420), then build on both engines |
+| T1420 | The map's text credits sit well beside the Mapbox logo | IN PROGRESS | feat/T1428-map-bottom-fish | the Mapbox phones: where the SDK's (i) really stands (Android n1_pixel_mapbox, iPhone n1_iphone_mapbox) |
 
 Source: owner 2026-12-04: "make sure text attributions sit nice on map with the mapbox logo too".
 
@@ -46,3 +46,17 @@ Source: owner 2026-12-04: "make sure text attributions sit nice on map with the 
 ## Owner
 - [x] 2026-12-05 — asked as T1431's "Map bottom" question (`T1431-files/bottom-proposal.png`) → "A: Switch stays at
   the bottom (Recommended)": the Mapbox logo, its (i) and the scale share one row just above the switch.
+
+## Built (2026-12-05)
+- ONE ROW over the foot line (`footRow`, `app/packages/map/src/chrome.ts`), from the left: the Mapbox logo (Mapbox maps), the credit
+  button, the scale, Esri's badge (satellite). The credit button is the SDK's own (i) on a Mapbox map (`engineCredits`, said once by the
+  engine, `native/engine.ts`; our © is not drawn there; the opening OpenStreetMap line still shows) and our © everywhere else, the web
+  included. The web gets no logo and no (i). The geometry is named in `GEOMETRY` (`target` 44 px press, `chip` 28, `buttonGap` 14,
+  `scaleBottom` 8).
+- `FootLine` keeps no room for the ©; `insetCredits`, `footCreditsInset`, `creditsRoom`, `BADGE_LIFT` and the card's `lift` are gone: the
+  row stands over the whole foot block, an open key card included, so a credit is never covered.
+- Tests: `tools/footrow-place.test.ts` (the numbers, the engines' props), `tools/map-credits.test.ts`, `MapCredits.render.test.tsx`,
+  `adapter-contract.render.test.tsx` (credit text per engine: Mapbox draws the SDK's (i), the web / MapLibre our ©), the Chrome layout
+  tests in `tools/system-text-labels.test.ts`.
+- Not verified: the SDK's own (i) size and its credits panel on a Mapbox phone (see the PR for the device run).
+

@@ -2,8 +2,7 @@
  * T1212 (owner 2026-11-26: "do tiday with the attribution moved to botton corner now") — OPTION A, "TIDY": the map's
  * controls on one 16 px / 44 px grid. On a phone-wide window the web map draws no + / − and the rail starts level with the
  * day (8 px under the bar, 16 px in); a wide window keeps the zoom stack and the rail under it. The Conditions horizons are
- * 44 px like the day chip and the rail. The © goes where `shell/FootLine.tsx` says (T1189: it is the floating line's last cell on a
- * phone: the map's © stands level with it, `footCreditsInset`; the old `mapCorner.ts` is gone).
+ * 44 px like the day chip and the rail. (T1431) The © is not in the floating line: it stands in the row over it (`@app/map` `footRow`).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -16,7 +15,7 @@ vi.mock("@app/map", async (orig) => ({
   Map: (p: Record<string, unknown>) => { mapProps.last = p; return null; },
 }));
 const { MapScreen } = await import("./MapScreen");
-const { footCreditsInset, mapBottomInset, FOOT_CELL } = await import("./shell/FootLine");
+const { mapBottomInset } = await import("./shell/FootLine");
 const { MapLegend } = await import("./shell/MapLegend");
 
 afterEach(cleanup);
@@ -44,18 +43,6 @@ describe("T1212 the rail on the grid, and + / − for wide windows only", () => 
       cleanup();
     }
   });
-
-  it("the © inset reaches the map as given (MapProps.insetCredits), apart from the foot's", () => {
-    render(at(412, <MapScreen {...BASE} insetBottom={54} insetCredits={0} />));
-    expect([mapProps.last?.insetBottom, mapProps.last?.insetCredits]).toEqual([54, 0]);
-  });
-});
-
-describe("T1189 the © is the floating line's last cell (shell/FootLine.tsx)", () => {
-  it("level with the line's 44 px cell: the block under the line, plus half the room the 28 px chip leaves in it", () => {
-    // a foot of 182 with a 54 px line over a 128 px bar: the chip stands 128 + 8 up; a line alone (54 of 54): 8 up
-    expect([footCreditsInset(182, 54), footCreditsInset(54, 54), footCreditsInset(40, 54), FOOT_CELL]).toEqual([136, 8, 8, 44]);
-  });
 });
 
 describe("T1189 the map's bottom inset stands its scale bar above the floating line", () => {
@@ -78,8 +65,8 @@ describe("T1212 the © rule and the key agree; the key chip is on the 16 px edge
       expect([statusOk, drawn, screen.queryByTestId("map-key-chip") !== null]).toEqual([statusOk, drawn, line]);
       if (line) {
         const el = screen.getByTestId("foot-line") as HTMLElement;
-        // 16 px in at the left; at the right the room the map's © takes (its 16 px edge and 44 px press)
-        expect([el.style.paddingLeft, el.style.paddingRight]).toEqual(["16px", "60px"]);
+        // 16 px in at both sides: the credits have their own row above the line, so the line keeps no room for them
+        expect([el.style.paddingLeft, el.style.paddingRight]).toEqual(["16px", "16px"]);
       }
       cleanup();
     }

@@ -14,7 +14,7 @@
  * (`onPart`) — so the Regulations and Conditions views agree with the map.
  */
 import { LoadingState } from "../LoadingState";
-import { useMemo, useRef, useState, type ComponentProps } from "react";
+import { useMemo, useRef, type ComponentProps } from "react";
 import { ScrollView, View, type ViewInstance } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
@@ -23,7 +23,6 @@ import type { ItemId, SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { inSeasonSections, markTap, useAsync, useBackLayer, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useWaterMap,
          type WaterMapPartVM, type WaterMapVM, type WaterMapAction } from "@app/ui";
-import { MAP_GEOMETRY } from "@app/map";
 import { MapScreen } from "../MapScreen";
 import { useSplitReport, useWaterMapSplit, WaterInset, WaterSplit } from "../WaterFrame";
 import { Icon } from "../icons";
@@ -145,14 +144,9 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   // (T731) a step into another water keeps the bar's height (an open parts list, a water with no exit: T875 holds the rest)
   const floor = useBarFloor(dv ? dv.regs.item : dt ? dt.regs.item : null, dv ? (dv.steps ? "steps" : "no-steps") : "tidal");
 
-  // (T1212) THE ⤢ BUTTON STANDS OVER THE MAP'S FOOT, bottom-right, where the © is: the © (a licence credit) must stay seen and
-  // pressable, so it, its opening line and its card stand above the button, by the button's measured height (it grows with
-  // the text size) and the grid's gap; the scale bar stays at the foot. Both the web and the phone map read `insetCredits`.
-  const [wholeH, setWholeH] = useState(0);
-  const creditsAbove = dv ? WHOLE_FOOT + wholeH + MAP_GEOMETRY.gap - MAP_GEOMETRY.bottom : undefined;
   const mapPane = (
       <View style={split ? { flex: 1, minWidth: 0, minHeight: 0 } : { flex: 1 }}>
-        <MapScreen palette={palette} {...map} onDrawn={onDrawn} insetCredits={creditsAbove ?? map.insetCredits}
+        <MapScreen palette={palette} {...map} onDrawn={onDrawn}
                    highlight={dv?.selected ?? []}
                    inSeason={d.inSeason}
                    water={dv?.water ?? []}
@@ -183,7 +177,6 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
         {dv && (
           <Pressable onPress={() => { if (!kept) d.act({ type: "whole" }); }} accessibilityRole="button"
                      accessibilityLabel={dv.whole.aria} testID="water-map-whole" aria-disabled={kept}
-                     onLayout={(e) => setWholeH(e.nativeEvent.layout.height)}
                      // (T1349, owner 2026-11-30 "A") the zoom buttons' size and look (MapRail): one 44 px square with an icon,
                      // so it hides no water label; its words are the accessible name
                      style={{ position: "absolute", right: 10, bottom: WHOLE_FOOT, width: 44, height: 44, alignItems: "center",

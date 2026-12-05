@@ -20,7 +20,7 @@ import { ForecastRow, TemperatureRow } from "./ForecastRow";
 import { ConditionsKeyGroups, type ConditionsKeyFor } from "./ConditionsKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
-import { BADGE_LIFT, MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
+import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 
 /** the key shows Change's three colours while Change is the answered horizon (only Flow answers it: Level and Temperature answer as Now) */
 export const changeKeyOn = (horizon: Horizon, flowParam: string): boolean => horizon === "change" && flowParam === "discharge";
@@ -78,11 +78,11 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
                   {/* (T1302) the Layers sheet's switch has no key of its own now: the marks join this card while it is on */}
                   {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
                   {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
-                </>} lift={sat && phone ? BADGE_LIFT : 0} />
+                </>} />
     : undefined;
   return (
     <>
-      <FootLine phone={phone} onHeight={onLine} card={card}>
+      <FootLine onHeight={onLine} card={card}>
         {/* (T1408) the Key chip is the line's FIRST cell on every map: the same place, the same three colours */}
         {keyed && <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} />}
         <CornerStrip palette={palette} testID="conditions-show" label={P.label} radio cellHeight={MAP_CELL} tight={phone}
