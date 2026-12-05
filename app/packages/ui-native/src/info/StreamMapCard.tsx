@@ -89,6 +89,7 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, testID = 
   return (
     <View testID={testID} style={{ borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box, backgroundColor: palette.card,
                                    overflow: "hidden" }}>
+      {/* the map's box is `stream-map-card-map` (the test bed's info-pan scenario finds it by that id) */}
       {showMap && (
         <View testID={`${testID}-map`} accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)}
               style={{ height: STREAM_MAP_HEIGHT, borderBottomWidth: 1, borderBottomColor: palette.line }}>
