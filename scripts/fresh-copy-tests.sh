@@ -8,6 +8,10 @@
 #
 #   scripts/fresh-copy-tests.sh [--only REGEX]      --only: just the test files whose path matches (trying it out)
 #
+# (T1409) A COMMIT THAT PASSED IS NOT RUN AGAIN: the clone holds HEAD's committed files and nothing else, so a second
+# run of the same commit asks the same question. The commits that passed whole (no --only) are kept, one per line, in
+# $FC/passed; FRESH_COPY_AGAIN=1 runs it anyway. The chunks run 3 at once (pytest-chunked.sh --jobs).
+#
 # caught (build 27, 2026-11-11; T667 "Seen on build 27"): tests that passed in this checkout because of a file it holds
 # and git does not (a build, a cache, another lane's uncommitted edit) and failed on a fresh clone, found a release run
 # at a time. CI is the same question asked later, after a push; this asks it of HEAD before the build.
@@ -30,6 +34,12 @@ FC=${XDG_CACHE_HOME:-$HOME/.cache}/bcfr-fresh-copy; mkdir -p "$FC"
 T=$(cd "$(mktemp -d "$FC/fresh-copy.XXXXXX")" && pwd -P)
 trap 'rm -rf "$T"' EXIT
 HEAD=$(git -C "$ROOT" rev-parse HEAD)
+PASSED=$FC/passed
+if (( ! ${#only[@]} )) && [[ ${FRESH_COPY_AGAIN:-} != 1 ]] && grep -qx "$HEAD" "$PASSED" 2>/dev/null; then
+  rm -rf "$T"
+  echo "fresh-copy: ${HEAD:0:12} already passed on a fresh copy (T1409: $PASSED); FRESH_COPY_AGAIN=1 runs it again"
+  exit 0
+fi
 t0=$SECONDS
 git clone -q --shared --no-checkout "$ROOT" "$T/repo"
 git -C "$T/repo" checkout -q --detach "$HEAD"
@@ -40,9 +50,10 @@ echo "fresh-copy: HEAD ${HEAD:0:12} cloned to $T/repo in $((SECONDS - t0)) s ($(
 . scripts/test-env.sh
 MARKERS=$(no_data_markers) || exit 1
 rc=0
-bash scripts/pytest-chunked.sh ${only[@]+"${only[@]}"} -- -m "$MARKERS" || rc=$?
+bash scripts/pytest-chunked.sh --jobs 3 ${only[@]+"${only[@]}"} -- -m "$MARKERS" || rc=$?
 if (( rc )); then
   echo "fresh-copy: FAILED (rc=$rc) on a fresh copy of ${HEAD:0:12} — a test above reads something this checkout has and git does not, or HEAD is broken" >&2
   exit "$rc"
 fi
+(( ${#only[@]} )) || echo "$HEAD" >>"$PASSED"
 echo "fresh-copy: all passed on a fresh copy of ${HEAD:0:12} ($((SECONDS - t0)) s)"

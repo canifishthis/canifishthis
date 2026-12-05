@@ -114,7 +114,7 @@ else
   # (T1384) the app suite joins the pool, not lane 2: pinned, it queued behind another gate's while slots sat free
   if [[ -n ${BEFORE_PR_APP_LOCK:-} ]]; then app_env=(env "HEAVY_LOCK=$BEFORE_PR_APP_LOCK"); else app_env=(env -u HEAVY_LOCK); fi
   app_cmd=("${app_env[@]}" bash scripts/heavy.sh "before-pr-app-$here" 30 -- pnpm -C app exec vitest run)
-  tier_cmd=(bash scripts/heavy.sh "before-pr-tier-$here" 30 -- bash scripts/pytest-chunked.sh -- -q -m "$markers")
+  tier_cmd=(bash scripts/heavy.sh "before-pr-tier-$here" 30 -- bash scripts/pytest-chunked.sh --jobs 3 -- -q -m "$markers")
 fi
 t0=$SECONDS
 echo "before-pr: the whole app suite and the pipeline no-data tier, at once (logs: $logs)"

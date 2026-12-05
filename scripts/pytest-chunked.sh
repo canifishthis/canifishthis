@@ -4,10 +4,16 @@
 # compressed: memory_pressure still read 83-86 % free) and macOS kills it; the curation-review files alone grew one chunk
 # to 60 GB, so each of them runs in a process of its own. Heavy: run it through scripts/heavy.sh (scripts/test-full.sh does).
 #
-#   scripts/pytest-chunked.sh [--files N] [--only REGEX] [--dry-run] [-- <pytest args…>]
+#   scripts/pytest-chunked.sh [--files N] [--jobs N] [--only REGEX] [--dry-run] [-- <pytest args…>]
 #
 #   --files N     test files per chunk (default 40); a `test_curation_review*` file, and a file that starts a child
 #                 process (below), is always a chunk of its own
+#   --jobs N      (T1409) run N chunks at once (default 1, or $PYTEST_CHUNK_JOBS); each chunk's output is held and
+#                 printed whole when it ends. A `test_curation_review*` chunk (once 60 GB) still runs with nothing beside
+#                 it. The tests already run side by side in CI (pytest-xdist, T1144); heavy.sh still watches the footprint
+#   --with-review also the `test_curation_review*` files. Without it they are left out (owner 2026-12-04, T1409: "we dont
+#                 need to test curation review app always it is a dev app in background"); fast-fail runs them when a
+#                 tools/curation-review file changed, and an --only that names them runs them too
 #   --only REGEX  only the test files whose path matches (Tier 0 / trying the runner on a few files)
 #   --dry-run     print the chunks, run nothing
 #   pytest args   passed to every chunk, e.g. `-- -m slow`; with none, each chunk is a plain pytest, the no-data tier
@@ -24,17 +30,20 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 . scripts/test-env.sh   # PY, test_env_pycache (T667 slice 7)
-per=40; only=""; dry=0; args=()
+per=40; jobs=${PYTEST_CHUNK_JOBS:-1}; only=""; review=0; dry=0; args=()
 while (( $# )); do
   case $1 in
     --files) per=$2; shift 2 ;;
+    --jobs) jobs=$2; shift 2 ;;
     --only) only=$2; shift 2 ;;
+    --with-review) review=1; shift ;;
     --dry-run) dry=1; shift ;;
     --) shift; args=("$@"); break ;;
     *) echo "pytest-chunked: unknown argument $1 (pytest args go after --)" >&2; exit 2 ;;
   esac
 done
 [[ $per =~ ^[1-9][0-9]*$ ]] || { echo "pytest-chunked: --files must be a positive number" >&2; exit 2; }
+[[ $jobs =~ ^[1-9][0-9]*$ ]] || { echo "pytest-chunked: --jobs must be a positive number" >&2; exit 2; }
 
 # the files pytest.ini's testpaths name, in a fixed order
 paths=$("$PY" -c 'import configparser; c = configparser.ConfigParser(); c.read("pytest.ini"); print(c["pytest"]["testpaths"])') \
@@ -42,6 +51,12 @@ paths=$("$PY" -c 'import configparser; c = configparser.ConfigParser(); c.read("
 # shellcheck disable=SC2086
 files=$(find $paths -name 'test_*.py' -type f | LC_ALL=C sort)
 [[ -n $only ]] && files=$(grep -E -- "$only" <<<"$files" || true)
+# (T1409) the curation review app's tests only when asked: --with-review, or an --only that names them
+review_out=0
+if (( ! review )) && [[ $only != *curation_review* ]]; then
+  review_out=$(grep -c '/test_curation_review' <<<"$files" || true)
+  files=$(grep -v '/test_curation_review' <<<"$files" || true)
+fi
 [[ -n $files ]] || { echo "pytest-chunked: no test files${only:+ match '$only'}" >&2; exit 1; }
 
 chunks=(); cur=(); alone=0
@@ -53,7 +68,8 @@ while IFS= read -r f; do
   cur+=("$f"); (( ${#cur[@]} >= per )) && flush
 done <<<"$files"
 flush
-echo "pytest-chunked: $(grep -c . <<<"$files") files in ${#chunks[@]} chunks ($alone alone: they start a child process, T792 B); pytest ${args[*]+"${args[*]}"}"
+echo "pytest-chunked: $(grep -c . <<<"$files") files in ${#chunks[@]} chunks ($alone alone: they start a child process, T792 B), $jobs at once; pytest ${args[*]+"${args[*]}"}"
+(( review_out )) && echo "pytest-chunked: $review_out test_curation_review file(s) left out (a dev app, T1409): --with-review runs them"
 if (( dry )); then
   for i in "${!chunks[@]}"; do echo "  chunk $((i + 1)): ${chunks[$i]}"; done
   exit 0
@@ -83,22 +99,73 @@ left_out_total() {
 peaks=(); tf=$(mktemp "${TMPDIR:-/tmp}/chunk-time.XXXXXX")
 [[ $(uname) == Darwin ]] && bsd_time=1 || bsd_time=0
 t0=$SECONDS; failed=()
-for i in "${!chunks[@]}"; do
-  n=$((i + 1)); s=$SECONDS
-  read -r -a cf <<<"${chunks[$i]}"
-  echo "── chunk $n/${#chunks[@]} (${#cf[@]} file(s)${cf[1]:+, ${cf[0]##*/} … ${cf[${#cf[@]}-1]##*/}}${cf[1]:-: ${cf[0]##*/}})"
+# one chunk, its output on stdout; sets rc and peak
+run_chunk() {  # <n> <time file> <files…>
+  local n=$1 tfile=$2; shift 2
   if (( bsd_time )); then
-    /usr/bin/time -l -o "$tf" "$PY" -m pytest -q -p no:cacheprovider ${args[@]+"${args[@]}"} "${cf[@]}"
+    /usr/bin/time -l -o "$tfile" "$PY" -m pytest -q -p no:cacheprovider ${args[@]+"${args[@]}"} "$@"
     rc=$?
-    gb=$(awk '/peak memory footprint/ {printf "%.1f", $1 / 1e9}' "$tf")
-    peak="peak ${gb:-?} GB"; peaks+=("${gb:-?} chunk $n (${cf[0]##*/}${cf[1]:+ …})")
+    gb=$(awk '/peak memory footprint/ {printf "%.1f", $1 / 1e9}' "$tfile")
+    peak="peak ${gb:-?} GB"
   else
-    "$PY" -m pytest -q -p no:cacheprovider ${args[@]+"${args[@]}"} "${cf[@]}"
-    rc=$?; peak="peak not measured (no BSD time)"
+    "$PY" -m pytest -q -p no:cacheprovider ${args[@]+"${args[@]}"} "$@"
+    rc=$?; gb=""; peak="peak not measured (no BSD time)"
   fi
-  if (( rc == 0 || rc == 5 )); then echo "   chunk $n ok ($((SECONDS - s)) s, $peak)"
-  else echo "   chunk $n FAILED rc=$rc ($((SECONDS - s)) s, $peak)"; failed+=("$n"); fi
-done
+}
+head_line() {  # <n> <files…>
+  local n=$1; shift; local cf=("$@")
+  echo "── chunk $n/${#chunks[@]} (${#cf[@]} file(s)${cf[1]:+, ${cf[0]##*/} … ${cf[${#cf[@]}-1]##*/}}${cf[1]:-: ${cf[0]##*/}})"
+}
+end_line() {  # <n> <rc> <seconds> <peak>
+  if (( $2 == 0 || $2 == 5 )); then echo "   chunk $1 ok ($3 s, $4)"
+  else echo "   chunk $1 FAILED rc=$2 ($3 s, $4)"; failed+=("$1"); fi
+}
+if (( jobs == 1 )); then
+  for i in "${!chunks[@]}"; do
+    n=$((i + 1)); s=$SECONDS
+    read -r -a cf <<<"${chunks[$i]}"
+    head_line "$n" "${cf[@]}"
+    run_chunk "$n" "$tf" "${cf[@]}"
+    (( bsd_time )) && peaks+=("${gb:-?} chunk $n (${cf[0]##*/}${cf[1]:+ …})")
+    end_line "$n" "$rc" $((SECONDS - s)) "$peak"
+  done
+else
+  # (T1409) a pool of $jobs chunks; bash 3.2 has no `wait -n`, so it polls. Each chunk writes <n>.out and <n>.end
+  # ("rc seconds gb") under $held; the parent prints a chunk whole when its .end appears, in the order they end.
+  held=$(mktemp -d "${TMPDIR:-/tmp}/chunks.XXXXXX")
+  running=(); next=0; total=${#chunks[@]}
+  alone_chunk() { [[ ${1##*/} == test_curation_review* ]]; }
+  reap() {
+    local keep=() n
+    for n in ${running[@]+"${running[@]}"}; do
+      if [[ -f $held/$n.end ]]; then
+        read -r rc secs gb <"$held/$n.end"
+        read -r -a cf <<<"${chunks[$((n - 1))]}"
+        head_line "$n" "${cf[@]}"; cat "$held/$n.out"
+        if (( bsd_time )); then peak="peak ${gb:-?} GB"; peaks+=("${gb:-?} chunk $n (${cf[0]##*/}${cf[1]:+ …})")
+        else peak="peak not measured (no BSD time)"; fi
+        end_line "$n" "$rc" "$secs" "$peak"
+      else keep+=("$n"); fi
+    done
+    running=(${keep[@]+"${keep[@]}"})
+  }
+  while (( next < total || ${#running[@]} )); do
+    reap
+    if (( next < total )); then
+      read -r -a cf <<<"${chunks[$next]}"
+      if alone_chunk "${cf[0]}" && (( ${#running[@]} )); then sleep 1; continue; fi
+      if (( ${#running[@]} < jobs )) && ! { (( ${#running[@]} )) && alone_chunk "${chunks[$((running[0] - 1))]}"; }; then
+        n=$((next + 1)); next=$n
+        ( s=$SECONDS; run_chunk "$n" "$held/$n.time" "${cf[@]}" >"$held/$n.out" 2>&1
+          echo "$rc $((SECONDS - s)) ${gb:-}" >"$held/$n.end.tmp"; mv "$held/$n.end.tmp" "$held/$n.end" ) &
+        running+=("$n"); continue
+      fi
+    fi
+    sleep 1
+  done
+  wait
+  rm -rf "$held"
+fi
 rm -f "$tf"
 echo "pytest-chunked: ${#chunks[@]} chunks in $((SECONDS - t0)) s"
 if (( ${#peaks[@]} )); then

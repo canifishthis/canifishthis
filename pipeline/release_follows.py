@@ -62,6 +62,8 @@ REFRESH_PINS = "node app/tools/regs-recut/sync.mjs"
 INSEASON = "inseason"
 #: (T791 #4, T993 item 16) the pipeline's live-data tier, run on the release
 DATA_TIER = "data-tier"
+#: (T1409) test chunks run at once in the data tier: a chunk peaks at 0.1-1.3 GB (2026-12-04), heavy.sh watches the sum
+CHUNK_JOBS = 3
 
 FOLLOWS: tuple[Follow, ...] = (
     Follow("goldens", "the tap oracle: every golden state's answer keys on the release's own store",
@@ -101,7 +103,8 @@ def data_tier_cmd(whole: list[str]) -> list[str]:
     """(T993 item 16) the live-data tier in chunks (scripts/pytest-chunked.sh: one process for the suite grew to
     ~111 GB). The files in `whole` (found by rule) run whole in their own step, so they are deselected here — nothing
     runs twice in one release (T993 item 15)."""
-    return ["bash", "scripts/pytest-chunked.sh", "--", "-q", "-p", "no:cacheprovider", "-m", data_tier_markers(),
+    return ["bash", "scripts/pytest-chunked.sh", "--jobs", str(CHUNK_JOBS), "--", "-q", "-p", "no:cacheprovider",
+            "-m", data_tier_markers(),
             *(f"--deselect={f}" for f in whole)]
 
 
@@ -364,10 +367,12 @@ APP_SKIP = ("node_modules", "dist", ".expo", "ios", "android")
 
 
 def pipeline_tests(root: Path | None = None) -> list[str]:
-    """The pipeline test files that ask for the release under test (repo-relative, sorted)."""
+    """The pipeline test files that ask for the release under test (repo-relative, sorted). The curation review app's
+    files are left out (owner 2026-12-04, T1409: "we dont need to test curation review app always it is a dev app in
+    background"); fast-fail runs them when its code changes."""
     root = Path(root or REPO_ROOT)
     return sorted(str(p.relative_to(root)) for p in (root / "pipeline" / "tests").glob("test_*.py")
-                  if PY_RULE.search(p.read_text(encoding="utf-8")))
+                  if not p.name.startswith("test_curation_review") and PY_RULE.search(p.read_text(encoding="utf-8")))
 
 
 def app_tests(root: Path | None = None) -> list[str]:

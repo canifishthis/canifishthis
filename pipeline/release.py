@@ -757,12 +757,25 @@ def follow_tests_cmds(py: list[str], out: Path) -> list[tuple[str, list[str], Pa
     """(label, command, its report file or None) for every check run on the candidate after the re-cut: the pipeline
     tests found by rule, then (T680) the WHOLE app check — the app suite and the worker suite (through heavy.sh: they
     read the whole release) and each `check:fast` gate on its own — so every failure is found in one pass."""
-    heavy = ["bash", "scripts/heavy.sh", "release-follow-tests", "30", "--"]
-    return ([("pipeline", heavy + RF.pipeline_tests_cmd(py, out / "pipeline.xml"), out / "pipeline.xml")] if py else []) \
-        + [("app", heavy + RF.app_suite_cmd(out / "app.json"), out / "app.json"),
-           ("worker", heavy + RF.worker_suite_cmd(out / "worker.json"), out / "worker.json")] \
+    def heavy(name: str) -> list[str]:          # (T1409) one heavy.sh label per suite: they run side by side
+        return ["bash", "scripts/heavy.sh", f"release-follow-{name}", "30", "--"]
+    return ([("pipeline", heavy("pipeline") + RF.pipeline_tests_cmd(py, out / "pipeline.xml"), out / "pipeline.xml")]
+            if py else []) \
+        + [("app", heavy("app") + RF.app_suite_cmd(out / "app.json"), out / "app.json"),
+           ("worker", heavy("worker") + RF.worker_suite_cmd(out / "worker.json"), out / "worker.json")] \
         + [(f"app gate {s}", RF.app_check_cmd(s), None) for s in app_check_steps()] \
-        + [("pipeline data tier", heavy + data_tier_cmd(), None)]
+        + [("pipeline data tier", heavy("data-tier") + data_tier_cmd(), None)]
+
+
+def _log_of(out: Path, label: str) -> Path:
+    return out / (re.sub(r"[^A-Za-z0-9]+", "-", label).strip("-") + ".log")
+
+
+def _lanes(cmds: list) -> list[list]:
+    """(T1409) the checks in lanes that run side by side: each suite its own lane, the app gates one lane in order (they
+    are seconds each and share the app's build output)."""
+    gates = [c for c in cmds if c[0].startswith("app gate ")]
+    return [[c] for c in cmds if not c[0].startswith("app gate ")] + ([gates] if gates else [])
 
 
 def candidate_failures(rid: str, env: dict) -> list[str]:
@@ -773,9 +786,32 @@ def candidate_failures(rid: str, env: dict) -> list[str]:
     shutil.rmtree(out, ignore_errors=True)       # last run's reports must not speak for this one
     out.mkdir(parents=True, exist_ok=True)
     py, _app = follow_tests()
+    cmds = follow_tests_cmds(py, out)
+
+    def lane(checks: list) -> dict:
+        """(T1409) one lane's checks in order, each one's output held in its own log; {label: rc}."""
+        got = {}
+        for label, cmd, _report in checks:
+            got[label] = run_cmd(cmd, env=env, log=_log_of(out, label))
+        return got
+
+    print(f"    running {len(cmds)} checks in {len(_lanes(cmds))} lanes side by side (T1409); each one's output below "
+          f"when its lane ends", flush=True)
+    rcs: dict = {}
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    with ThreadPoolExecutor(max_workers=len(_lanes(cmds))) as pool:
+        futs = {pool.submit(lane, ln): ln for ln in _lanes(cmds)}
+        for f in as_completed(futs):
+            got = f.result()
+            for label, cmd, _report in futs[f]:
+                print(f"    $ {' '.join(rel(c) if c.startswith(str(REPO_ROOT)) else c for c in cmd)}", flush=True)
+                log = _log_of(out, label)
+                print(log.read_text(errors="replace") if log.is_file() else "", end="", flush=True)
+                print(f"    [{label}: rc={got[label]}]", flush=True)
+            rcs.update(got)
     fails: list[str] = []
-    for label, cmd, report in follow_tests_cmds(py, out):
-        rc = run_cmd(cmd, env=env)
+    for label, cmd, report in cmds:
+        rc = rcs[label]
         if not rc:
             continue
         named: list[str] = []
@@ -855,10 +891,14 @@ def staging_release() -> str | None:
         return json.loads(f.read().decode("utf-8")).get("data_release")
 
 
-def run_cmd(cmd: list[str], env: dict | None = None) -> int:
-    """Run a command from the repo root on the console; its return code."""
-    print(f"    $ {' '.join(rel(c) if c.startswith(str(REPO_ROOT)) else c for c in cmd)}", flush=True)
-    return subprocess.run(cmd, cwd=REPO_ROOT, env={**os.environ, **(env or {})}).returncode
+def run_cmd(cmd: list[str], env: dict | None = None, log: Path | None = None) -> int:
+    """Run a command from the repo root on the console (or, T1409, into `log` when it runs beside others); its rc."""
+    if log is None:
+        print(f"    $ {' '.join(rel(c) if c.startswith(str(REPO_ROOT)) else c for c in cmd)}", flush=True)
+        return subprocess.run(cmd, cwd=REPO_ROOT, env={**os.environ, **(env or {})}).returncode
+    with open(log, "w") as fh:
+        return subprocess.run(cmd, cwd=REPO_ROOT, env={**os.environ, **(env or {})}, stdout=fh,
+                              stderr=subprocess.STDOUT).returncode
 
 
 def build_cmd(dry_run: bool = False, jobs: int = 2) -> list[str]:

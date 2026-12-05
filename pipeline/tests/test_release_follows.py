@@ -179,7 +179,7 @@ def test_fast_fail_stops_at_the_first_failure_or_lists_them_all(tmp_path):
 def test_run_fast_fail_asks_for_the_whole_list_and_never_a_partial_run(monkeypatch):
     seen = {}
 
-    def run_cmd(cmd, env=None):
+    def run_cmd(cmd, env=None, log=None):
         seen.update(cmd=cmd, env=env)
         Path(env["FAST_FAIL_REPORT"]).write_text("format pairs\nno conflict markers\n")
         return 1
@@ -188,7 +188,7 @@ def test_run_fast_fail_asks_for_the_whole_list_and_never_a_partial_run(monkeypat
     env = seen["env"]
     assert (env["FAST_FAIL_BASE"], env["FAST_FAIL_ALL"], env["FAST_FAIL_ONLY"], env["RELEASE_DIR"]) == ("c0ffee", "1", "", "/r/r-x")
     assert env[R.DATA_STEPS] == "1"                     # (T978) the data release runs the data-state steps
-    monkeypatch.setattr(R, "run_cmd", lambda cmd, env=None: 0)
+    monkeypatch.setattr(R, "run_cmd", lambda cmd, env=None, log=None: 0)
     assert R.run_fast_fail(None) == (0, [])
 
 

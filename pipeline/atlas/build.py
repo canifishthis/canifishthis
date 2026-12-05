@@ -516,6 +516,16 @@ class _Build:
         print(f"    [{label}: {self.timings[-1][1]:.1f}s]")
 
 
+def _keep_timings(out: Path, timings: list) -> None:
+    """(T1409) every atlas build's step times, one line each, kept BESIDE the build folders (`<parent>/timings.tsv`,
+    never inside a build: parity reads those), so a step that got slower shows: T1242's braid loops added ~7 min on
+    2026-11-27 and no run said so. Columns: when, build folder, step, seconds."""
+    import datetime
+    when = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    with open(out.parent / "timings.tsv", "a", encoding="utf-8") as fh:
+        fh.writelines(f"{when}\t{out.name}\t{label}\t{secs:.1f}\n" for label, secs in timings)
+
+
 def main(argv: list[str] | None = None) -> None:
     """THE ORCHESTRATOR: FWA + curated inputs -> graph -> sections -> registry -> sidecars, one
     named phase at a time. The order is load-bearing; each phase says why it sits where it does."""
@@ -2158,6 +2168,7 @@ def write_sidecars(b: _Build) -> None:
 
     summary = summarize(chains, graph, fids, pruned_fids) + "\n\n" + timing_str
     (out / "summary.txt").write_text(summary)
+    _keep_timings(out, timings)
     # WHICH GAUGE MATCHES THIS GRAPH IS CUT AT (N8, audit F28), for the bundle to check
     from pipeline.gauges.matches import write_record
     write_record(out, cut=not args.no_gauge_splits,
