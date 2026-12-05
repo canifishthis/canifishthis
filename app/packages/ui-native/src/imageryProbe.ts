@@ -8,10 +8,11 @@
  * until the next probe. Each no names itself in the log (logcat / the Updates log), so a phone that still says "needs a
  * connection" while online tells why.
  */
-import { imageryProbeUrl } from "@app/core";
+import { IMAGERY } from "@app/core";
 
 export function imageryProbe(template: string, timeoutMs = 8000, againMs = 1500): () => Promise<boolean> {
-  const url = imageryProbeUrl(template);
+  // (T1411) the provider in use names its probe: Esri's z0 tile of the template; Mapbox's API host (no token in the JS)
+  const url = IMAGERY.probe(template);
   const once = async (): Promise<string | null> => {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), timeoutMs);

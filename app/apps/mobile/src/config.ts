@@ -101,8 +101,10 @@ export const MENU_INFO = {
  * what ships. `EXPO_PUBLIC_ARCGIS_API_KEY` is OPTIONAL config: an ArcGIS Location Platform key (restricted by referrer /
  * app in the ArcGIS dashboard) switches the tiles to Esri's keyed endpoint, counted against that account's free tier.
  * Esri's terms on the keyless path: app/packages/core/src/imagery.ts. Never a key in the code.
+ * (T1411) The ArcGIS key is Esri's alone: a Mapbox phone build (`IMAGERY` Mapbox Satellite) is never handed it, and its
+ * template is Mapbox's TileJSON url, read by the Maps SDK with the build's own token (never in the JavaScript).
  */
-export const IMAGERY_TILES = imageryTiles(IMAGERY, process.env.EXPO_PUBLIC_ARCGIS_API_KEY?.trim() || null);
+export const IMAGERY_TILES = imageryTiles(IMAGERY, IMAGERY.id === "esri" ? process.env.EXPO_PUBLIC_ARCGIS_API_KEY?.trim() || null : null);
 
 /** Every URL the app reads (the release, tiles, feeds, sql.js), from `APP_ENV.origin`. T231's update service reads it. */
 export const ENDPOINTS = endpointsFor(APP_ENV.origin, UPDATE_CHANNEL);

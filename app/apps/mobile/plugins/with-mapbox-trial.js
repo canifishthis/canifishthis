@@ -1,6 +1,6 @@
 /**
  * (T1155) WHAT A MAPBOX BUILD NEEDS OF THE APP PROJECT, beside `@rnmapbox/maps`' own plugin. Added by app.config.js only
- * when EXPO_PUBLIC_MAP_ENGINE=mapbox (test builds only: a production Mapbox config is refused there). Applied by
+ * when EXPO_PUBLIC_MAP_ENGINE=mapbox (T1411: the release builds' engine, map-engine.js RELEASE_MAP_ENGINE). Applied by
  * `expo prebuild` (android/ and ios/ are generated, never edited).
  *
  * THE LOCAL TILE SERVER. Mapbox reads no PMTiles, so the app serves the installed archives to it over plain http on the

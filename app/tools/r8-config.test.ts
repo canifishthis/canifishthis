@@ -46,7 +46,8 @@ const config = (env: Record<string, string | undefined>) =>
 const props = (json: string): Prop[] => JSON.parse(json)._internal.modResults.android.gradleProperties;
 const minify = (ps: Prop[]) => ps.filter((p) => p.type === "property" && p.key === plugin.KEY);
 const ON = [{ type: "property", key: plugin.KEY, value: "true" }];
-const PROD = { EXPO_PUBLIC_APP_ENV: "production", EXPO_PUBLIC_CONTACT: "support@canifishthis.ca" };
+// (T1411) a production config names its engine; these are MapLibre's (the switch back), whose pin and R8 rules they hold
+const PROD = { EXPO_PUBLIC_APP_ENV: "production", EXPO_PUBLIC_CONTACT: "support@canifishthis.ca", EXPO_PUBLIC_MAP_ENGINE: "maplibre" };
 const pin = pinned.readPin();
 /** a stand-in of the pinned MapLibre maven repo (T978): an empty AAR under the pinned version's path */
 function repoOf(version: string) {
@@ -289,7 +290,7 @@ describe("T893/T978: every production Android config carries the pinned upstream
     expect(prod.stdout).toContain(pin.MLN_VERSION);
   });
   it("production WITHOUT it (a bare prebuild, an EAS production build) is refused, the fix named", () => {
-    for (const env of [PROD, { EAS_BUILD_PROFILE: "production", EXPO_PUBLIC_CONTACT: "support@canifishthis.ca" }]) {
+    for (const env of [PROD, { EAS_BUILD_PROFILE: "production", EXPO_PUBLIC_CONTACT: "support@canifishthis.ca", EXPO_PUBLIC_MAP_ENGINE: "maplibre" }]) {
       const r = config(env);
       expect(r.status).not.toBe(0);
       expect(r.stderr).toMatch(/production Android\): this Android build would use the STOCK MapLibre/);

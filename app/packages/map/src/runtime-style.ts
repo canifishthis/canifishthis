@@ -113,16 +113,29 @@ function splitBasemap(flavor: Parameters<typeof basemapLayers>[1], tokens: Token
  * attribution Esri requires live in ONE place (`layers.source.json`), where the builder
  * refuses an external source without a credit. Our own authoring keys (`external`,
  * `$comment`) are stripped: MapLibre's validator rejects properties it does not know.
- * `imagery` (a keyed template, `imageryTiles`) replaces the provider's source's tiles and nothing else.
+ * `imagery` (the build's template, `imageryTiles`) replaces the provider's source's tiles and nothing else.
  */
 function externalRasters(imagery?: string): Record<string, Record<string, unknown>> {
   return Object.fromEntries(Object.entries(MAP_STYLE.sources)
     .filter(([, v]) => (v as { type?: string }).type === "raster")
-    .map(([id, v]) => [id, {
-      ...Object.fromEntries(Object.entries(v as Record<string, unknown>)
-        .filter(([k]) => k !== "external" && !k.startsWith("$"))),
-      ...(id === IMAGERY.source && imagery ? { tiles: [imagery] } : {}),
-    }]));
+    .map(([id, v]) => {
+      const own = Object.fromEntries(Object.entries(v as Record<string, unknown>)
+        .filter(([k]) => k !== "external" && !k.startsWith("$")));
+      return [id, id === IMAGERY.source ? imagerySource(own, imagery) : own];
+    }));
+}
+
+/**
+ * (T1411) THE PROVIDER IN USE'S SOURCE over the style's (Esri's). Esri (the web, a MapLibre phone build): the style's
+ * own, its tiles the build's template when one is handed in (a keyed one, `imageryTiles`). A provider read by a TileJSON
+ * url (Mapbox's `mapbox://mapbox.satellite`, a Mapbox phone build): that url (a source has `url` or `tiles`, never both)
+ * and its own credit, in place of Esri's.
+ */
+function imagerySource(own: Record<string, unknown>, imagery?: string): Record<string, unknown> {
+  if (IMAGERY.url === null) return imagery ? { ...own, tiles: [imagery] } : own;
+  // a provider of its own url (Mapbox): the style's Esri template and credit are not its; its url whatever was handed in
+  const { tiles: _esri, ...rest } = own;
+  return { ...rest, url: IMAGERY.url, attribution: IMAGERY.attribution };
 }
 
 /**
