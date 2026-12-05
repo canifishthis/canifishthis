@@ -1,7 +1,7 @@
 // (T1424 part 2, iOS) SPOT PINS SHOW ONLY FROM ZOOM 9 (owner 2026-12-05: "From zoom 9, all hide"): the twin of
 // scenarios/spot-zoom.mjs. One spot is saved at Cultus Lake's middle; the test camera link (`openurl`) puts the main map on
-// it at zoom 9, 9.5, 8.5 and 8; the pin finder (lib/spot-pin.mjs) must find the pin at 9 and 9.5 and nothing at 8.5 and 8; a
-// tap on the hidden spot's place opens nothing; the water page's own map (Cultus Lake → Map) draws it. Deleted again at the end.
+// it at zoom 9, 9.5, 8.5 and 8; the spot-mark nodes must be there at 9 and 9.5 and gone at 8.5 and 8 (the tap rule is proven by core's
+// `spotUnder` test and Android's tap step); the water page's own map (Cultus Lake → Map) draws it. Deleted again at the end.
 // Mapbox: session-ios.sh --engine mapbox (n1_iphone_mapbox, never TESTBED_SIM, never --fresh).
 //
 //   node app/tools/testbed/run-ios.mjs spot-zoom
@@ -17,7 +17,7 @@ const MINE = 'Zoom T1424';
 export const spotZoomIos = {
   id: 'spot-zoom',
   inAll: false,
-  title: "Spot pins from zoom 9 (T1424, iOS): none at zoom 8, drawn at zoom 9, a tap at zoom 8 opens nothing, a water's own map shows its spot",
+  title: "Spot pins from zoom 9 (T1424, iOS): none at zoom 8, drawn at zoom 9, a water's own map shows its spot",
   async run(ctx) {
     const d = ctx.device;
     const A = MINE;
@@ -95,19 +95,14 @@ export const spotZoomIos = {
       }
       return out.join('; ');
     });
-    await ctx.step("the main map at zoom 8 and 8.5: no pin; a tap on the spot's place opens nothing", async () => {
+    await ctx.step("the main map at zoom 8 and 8.5: no pin", async () => {
       const out = [];
       for (const [z, n] of [[8.5, 'z8.5'], [8, 'z8']]) {
         const r = await at(z, n);
         if (isHome(r.pin)) throw new Error(`zoom ${z}: nothing should be drawn (pin ${r.pin}; see ${r.f})`);
         out.push(`zoom ${z}: no pin`);
       }
-      ctx.flow('ios-tap-at', { POINT: `${Math.round(home[0])},${Math.round(home[1])}` });   // where the pin was drawn at zoom 9
-      await d.sleep(2500);
-      const opened = d.hasId('spot-title');
-      shot('z8-tap-after');
-      if (opened) throw new Error('a tap where the hidden pin is opened the spot');
-      return `${out.join('; ')}; a tap on the hidden spot's place opened no spot`;
+      return out.join('; ');
     });
     await ctx.step("the water page's own map (Cultus Lake → Map): the spot is drawn", async () => {
       await ctx.ios.toMap(ctx);

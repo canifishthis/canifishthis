@@ -802,6 +802,17 @@ it("the lift that ends a long press is cancelled, so the browser makes no click 
                             `pushed p/standing/status/stocked/survey/sp/salmon/gm/rt/gi/bk/bb on "basin" refused: ${why}`]);
   });
 
+  it("(T1424) a map REBUILT for new archives is seen by the hooks that read it from the refs: the marks come back on the new map", async () => {
+    const marks = [{ lon: -121.83788, lat: 49.071839, label: "Tamihi Rapids Bridge", a11y: "Boundary: Tamihi Rapids Bridge", on: false }];
+    const p = base({ data: undefined, marks });
+    const r = render(<WebMap {...p} />);
+    await waitFor(() => expect(web.map!.getLayer(MARK_LABEL)).toBeTruthy());
+    const first = web.map;
+    r.rerender(<WebMap {...p} at={{ ...p.at, atlas: `${p.at.atlas}-2` }} />);
+    await waitFor(() => expect(web.map).not.toBe(first));
+    await waitFor(() => expect(web.map!.getLayer(MARK_LABEL)).toBeTruthy());
+  });
+
   it("T317: the marks are map layers — a ring each, a label each labelled one — and no DOM marker moves with the map", async () => {
     render(<WebMap {...base({ data: undefined, marks: [
       { lon: -121.83788, lat: 49.071839, label: "Tamihi Rapids Bridge", a11y: "Boundary: Tamihi Rapids Bridge", on: false },
@@ -1584,6 +1595,20 @@ describe("T674 a spot's button only while its mark is on the map (native; the we
     await waitFor(() => expect(said()).toEqual(["Open spot Tamihi run"]));
     moveTo(HOPE.lon, HOPE.lat);
     await waitFor(() => expect(said()).toEqual(["Open spot Hope bar"]));
+  });
+
+  it("(T1424) further out than zoom 9 nothing is drawn or said, unless the map is a water's own (`ownMap`)", async () => {
+    const M = PLATFORMS.native.Map;
+    const at5 = { initial: { lon: -122, lat: 49, zoom: 5 } };
+    const saidAt = async (own: boolean) => {
+      render(<M {...base({ data: undefined, highlight: undefined, ...at5, spots: { ...spots, points: [HERE], ...(own ? { ownMap: true as const } : {}) } })} />);
+      await waitFor(() => expect(native.props).toBeTruthy());
+      act(() => { (native.props!.onLayout as (e: unknown) => void)({ nativeEvent: { layout: { width: 400, height: 800 } } }); });
+      const out = said();
+      cleanup();
+      return out;
+    };
+    expect([await saidAt(false), await saidAt(true)]).toEqual([[], ["Open spot Tamihi run"]]);
   });
 });
 

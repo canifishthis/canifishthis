@@ -105,9 +105,10 @@ Owner's pick D, built: `SPOT_PIN.showZoom = 9` in core; `spotMarkers(all, zoom, 
 Spots are phone-only: `web/useSpots.tsx` is deleted and the web map reads no `spots` (`map-props-gate.test.ts` lists it native-only; test "the web
 map ignores spots"). `useMapInstance` now asks for the one render that attaches the other web hooks (spot marks used to cause it by accident).
 Tests: core 8.99 none / 9 drawn, every kind and the selected spot hidden, own-map exempt, tap at a hidden zoom is null; shell test that only the water
-page's map gets `ownMap`. Mutations proven: guard removed (4 fail), `&& !ownMap` dropped (1 fails), `ownMap` not passed by the water page (1 fails).
+page's map gets `ownMap`. Review round: `onMade` is a counter so a REBUILT web map re-attaches the hooks (render test, mutation-proven); native render test that `ownMap`
+reaches `spotMarkers` (zoom 5: said with it, not without; mutation-proven). Mutations proven: guard removed (4 fail), `&& !ownMap` dropped (1 fails), `ownMap` not passed by the water page (1 fails).
 Proof (Mapbox only; MapLibre phones are being dropped): test-bed `spot-zoom` (Android `scenarios/spot-zoom.mjs`, iPhone `scenarios-ios/spot-zoom.mjs`).
 - Android n1_pixel_mapbox: zoom 9 and 9.5: a `spot-mark` node and the pin; zoom 8.5 and 8: none; a tap on the hidden spot's place opens nothing; the water
   page's own map draws it, also Kootenay Lake - Main Body (opens at about zoom 7): `android-mapbox-zoom-z9|z8.5|z8|water-cultus|water-kootenay-far.png`.
-- iPhone n1_iphone_mapbox: `ios-mapbox-zoom-z9|z8|water.png` (zoom 9: spot-mark nodes; zoom 8: none; water map draws it). The iPhone "tap at hidden
-  zoom" step taps the node's place, which is a corner there, so it proves little; the core test and Android prove the tap.
+- iPhone n1_iphone_mapbox: `ios-mapbox-zoom-z9|z8|water.png` (zoom 9: spot-mark nodes; zoom 8: none; water map draws it). The tap rule (a hidden pin cannot be tapped) is proven by core's `spotUnder` test at a hidden zoom and by the Android
+  tap step; the iPhone scenario does not tap.

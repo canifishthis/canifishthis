@@ -88,9 +88,9 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   const [unavailable, setUnavailable] = useState<MapUnavailableReason | null>(null);
   // the map is made in an effect, and the hooks below read it from `refs`: one render once it exists (state, never a ref) lets
   // them attach. (Spot marks used to cause it by accident; the web draws none now, T1424.)
-  const [, setMade] = useState(false);
+  const [, setMade] = useState(0);
   useMapInstance(refs, { at, theme, modes, gauges, initial, bare, zoomControls, onError, onImageryError, lockTo }, setUnavailable,
-                 () => setMade(true));
+                 () => setMade((n) => n + 1));
   /** (T1214 review) the level last asked for: MapLibre's getZoom is half-way mid-ease, so a quick second press steps from this */
   const asked = useRef(pendingZoom());
   const layer = useMapLayer();
