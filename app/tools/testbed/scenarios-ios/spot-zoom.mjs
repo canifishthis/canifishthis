@@ -54,7 +54,10 @@ export const spotZoomIos = {
       if (d.screenText().some((w) => /^Open in /.test(w))) ctx.flow('tap-text', { TEXT: 'Open' });
       await d.sleep(5000);
       const f = shot(name);
-      return { f, pin: findPin(f, screenW()) };
+      // what the app tells VoiceOver (a `spot-mark:` node per pin drawn, T674): the Mapbox pin is small and sits on a name, so the picture finder misses it
+      const m = d.nodes().find((n) => n.id.startsWith('spot-mark:'));
+      return { f, nodes: d.nodes().filter((n) => n.id.startsWith('spot-mark:')).length,
+               pin: m ? [Math.round((m.box.x0 + m.box.x1) / 2), Math.round((m.box.y0 + m.box.y1) / 2)] : null };
     };
 
     await ctx.step('setup: GPS at Cultus Lake, cold start, old test spots deleted', async () => {
@@ -88,7 +91,7 @@ export const spotZoomIos = {
         const r = await at(z, n);
         home ??= r.pin;
         if (!isHome(r.pin)) throw new Error(`zoom ${z}: the pin should be drawn (see ${r.f})`);
-        out.push(`zoom ${z}: pin at ${r.pin}`);
+        out.push(`zoom ${z}: ${r.nodes} spot-mark node(s), pin at ${r.pin}`);
       }
       return out.join('; ');
     });
