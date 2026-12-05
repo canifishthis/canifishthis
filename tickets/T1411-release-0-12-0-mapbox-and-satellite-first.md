@@ -1,0 +1,96 @@
+# T1411 — Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work
+
+Status: OPEN — the plan the owner picked 2026-12-04 (T1409); left (Claude): step 1, the Mapbox switch, in the new clone
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1411 | Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work | OPEN | — | steps 1-6 below in order (Mapbox switch, satellite corridors, crashes, map speed, small UI, tooling); T1333 and T1382 land first; the cut is the owner's |
+
+Source: owner 2026-12-04 (T1409 `## Owner`): "we want all the small app only stuff but also we want the offline
+satellite stuff too ... then later we can do correctness since that eats tokens so it can be a later data release";
+"the go nogo was decided we are doing mapbox on app"; then "we want the plan for what goes into 0.12 with the priority
+(mapbox switch + satellite corridor stuff next) then etc etc this will ha[pen in the new repo". The 0.12.0 scope set
+2026-12-03 (T1373): "all the small UI improvements plus" Mapbox. No cut and no staging until 0.12 is complete (owner
+2026-12-04, T1333). The catalogue of every open ticket is `tickets/T1409-files/catalogue-1.md` … `-3.md`.
+
+## Where the work happens
+- The new clone `~/dev/personal/canifishthis` (the same GitHub repo); a worktree per lane off `origin/main`. Start at
+  `docs/agents/restart/release-0.12.0.md`.
+- 3-4 disjoint lanes at a time, one review round each, then the gate and one batch build. UI lanes run as the `ui`
+  agent type and prove the change on both engines (AGENTS 34c): the web map stays MapLibre.
+- In flight in the new clone, landing before the cut: T1333 (the source split, its last steps) and T1382 (the source
+  files into publisher folders). Their chat's restart page is `docs/agents/restart/split-sources.md`.
+
+## 1. Mapbox becomes the phone engine (first)
+State: the build switch (T1154, #548) and the Mapbox engine (#567) are on main; MapLibre is still the default; the
+head-to-head report is `docs/app-integration/T1155-files/head-to-head.md` (#570); build 51 (branch
+`exp/T1155-play-internal`, never merged) is the owner's Mapbox phone build. The token `canifishthis` exists (T1155
+"Token plan"): `~/.canifishthis/mapbox-token` and the Actions secret `MAPBOX_PUBLIC_TOKEN`.
+- Release builds use Mapbox on Android and iPhone. Bring from `exp/T1155-play-internal` what a Mapbox release needs:
+  the R8 floors for Mapbox builds (`app/tools/r8-report.mjs` MAPBOX_FLOORS 60; measured 62.4-62.7, MapLibre 76) and
+  skipping the `libmaplibre.so` check on a Mapbox build. The CI bundle job names the engine; `build-apk.sh` checks it.
+- Satellite from Mapbox: today both engines draw Esri World_Imagery (`layers.source.json`, `core/src/imagery.ts`).
+  The owner on build 51: "why does the satellite on mapbox build still say powered by esri?" Mapbox builds use
+  `mapbox://mapbox.satellite`; the credits chip names Mapbox / Maxar. Finds from 2026-11-26 that go with it: the
+  licences table holds Esri's words as its own literal (`core/src/menu/licences.ts`); the ArcGIS key is passed
+  whatever the imagery provider is (`apps/mobile/src/config.ts`).
+- The Mapbox wordmark. The owner: "the mapbox attribution is super invasive too". It is required by Mapbox's terms
+  (`View.tsx` LOGO_AT, bottom 64 / right 12; the "i" is off, our credits chip carries the credits): put it in the
+  least invasive spot the terms allow; pictures to the owner (a look).
+- T1394 far too many "tidal water" labels (say whether it is Mapbox only) · T1386 Mapbox usage warnings through the
+  feeds worker, long before any charge · T1148 the privacy page says satellite tiles are not stored: they are ·
+  T1376 the pan lag, measured on Mapbox first.
+- T1154's owed bench before it closes: the device bench before and after (`perf`, `pan`, `glide`, `zoom-pinch`,
+  `switch`, `regs-open`, `offline`, `satellite`, `back-flash`, iOS `regs-open`) and same-place pictures.
+- Monthly users (owner: "make sure all the tests dont use up MAU for mapbox dev should only be a single user
+  ideally"): a Mapbox build only on the AVD `n1_pixel_mapbox`, `install -r` only, never uninstall or `pm clear` it,
+  never set `TESTBED_MAPBOX_NEW_USER` without his yes. The token is never printed, logged or committed.
+
+## 2. Offline satellite corridors (next)
+T1155's corridor downloads as Mapbox offline tile regions (size per km by max zoom, time, airplane mode, the
+750-region limit) · T79 the imagery corridor and pools validation · T1378 satellite on every map (M; the owner's
+pick first, one whole-options question). The design handoff is `docs/app-integration/T1108-files/`. Offline is the
+rule (memory "app port direction"): a downloaded corridor works in airplane mode, and our tile server's tiles do not
+evict the satellite cache.
+
+## 3. Crashes and the flaky tests
+T1374 PMTiles "wrong magic number" still climbing (read the platform split first) · T1375 two new crash kinds ·
+T1060 an error boundary for every screen · T1092 "Database deleted by request" reported as a crash · T1093 location
+settings error · T1123 the old iPhone notification toggle text · T1164 the low findings of the 0.10.0 audits · T1282
+the crash-reports setting swallows an unreadable store · T1381 the update download behind the notification shade.
+Flaky: T1300 (the 0.10.0 cut) · T1265 (the review-tool fork crash and memory).
+
+## 4. Map speed (the rest)
+T1266 the web map ignores a first tap on a slow line · T1264 the map comes back to the same spot · T1091 a fresh
+Standard map fetches only what it needs, with T1104's refused-slice retry · T733 the Run timing tab switch · T1363
+the canal highlight on Info.
+
+## 5. Small UI (`ui` agent)
+T1377 keyboard over search results · T1379 the tapped forecast day shows it is picked · T1380 glossary buttons and
+Sources words · T1407 the "more than one water" sheet words · T1075 the Gear line on lakes · T1100 open-source notices
+in Sources · T1111 More refreshes by pulling down · T1292 Help clean-up · T552 run timing and forecast checks · T797
+printed rules the page never shows · T1403 text sizes from tokens, depth lines follow the units · T1303 the map tab
+colour follows faster · T883 one readable "How this was decided".
+
+## 6. Tooling, feeds worker, web and release (beside steps 3-5, two waves)
+- Tooling small: T1112 fresh worktree setup in one step · T1136 size budgets under 5% headroom · T1141 Dependabot and
+  code scanning · T1147 two rc review finds · T1174 vitest 3 to 4 · T1226 `--no-tiles` side build · T1230 pymupdf's
+  own pins · T1253 the bbox atlas build check · T1339 catch T1337's late gate failure early · T1393 a failed build
+  check throws the build away · T1074 AGENTS rule 28 vs the layer sources.
+- Feeds worker: T1066 two hidden failures · T1130 counts only HTTP 204 · T1166 a synopsis feed · T1353 notices already
+  dated · T558 its rest (outside heartbeat, app outbox, Reports tab, report locator).
+- Web and release: T1114 its rest (guard test, notes size, old drafts) · T1161 its rest (stage times, AGENTS line,
+  battery, disk preflight) · T1064 release pointer and web asset check · T1276 tiles name the calm-channel vintage ·
+  T240 its one left step (production in the two feeds workflows, with T404).
+- Tooling medium: T1103 item id kinds from one source · T1135 its rest · T1144 its rest · T1193 its rest (`parents[4]`
+  roots, `build_tidal_boundary.py`) · T560 items 1, 4, 7, 8 · T667 slice 8 step 4.
+- T1410's small leftovers, as a lane passes by.
+
+## The release
+- The 0.12.0 phone pass closes T1073 (after its TestFlight detection piece), T1196, T1338, T1354, T1317; the owner's
+  0.11.0 pass (T1373) and T1351 (large text, the map lock) are his, before it.
+- The cut, staging and production are the owner's (CONFIRM_PROD is his).
+- Not in 0.12.0: the regulation fixes, a later data release (T1140 HIGH, T1406, T1243, T1248, T1280, T795, then T1177
+  and T1178 / T1179); T1046 (Play production access, from 12-07) and what it unblocks (T514, T1082, T1129).
+
+Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, the phone passes, the cut.

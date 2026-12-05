@@ -12,7 +12,7 @@ A new chat reads, in order:
 2. Your chat's restart page: one short page per live chat (60 lines at most, deleted when its chat ends):
    - `docs/agents/restart/map-engine.md` (T1154), `docs/agents/restart/split-sources.md` (T1333),
      `docs/agents/restart/plain-words.md` (T1343, T1408),
-     `docs/agents/restart/ticket-tidy.md` (T1409, T1410).
+     `docs/agents/restart/release-0.12.0.md` (T1411, the 0.12.0 plan).
 3. What changed last: the top entry of `docs/agents/STATUS.md`.
 4. The work: `docs/views/LEDGER.md` (rows in work; closed rows `views/DONE.md`) and `docs/views/OWNER.md`
    (what only the owner can do), both built by `node app/tools/ledger.mjs` (`--check` says if stale; `--next` / `--claim`
