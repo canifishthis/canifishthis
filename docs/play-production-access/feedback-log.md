@@ -34,7 +34,7 @@ are short and neutral, in our words; no quotes that identify anyone (the tickets
 | F03 | 2026-11-19 | in person | T-2 | 0.8.x | Land where fishing is not allowed (reserves, private land) was hard to see on satellite and in light mode | T923 | fixed | 0.8.4 |
 | F04 | 2026-11-19 | in person | T-2 | 0.8.x | Layers sheet wording read oddly; asked whether satellite imagery works offline | T924 | fixed | 0.8.4 |
 | F05 | 2026-11-19 | in person | T-2 | 0.8.x | A water with only one section had no Map view, and the tapped part's highlight did not stay | T925 | fixed | 0.8.4 |
-| F06 | 2026-11-19 | in person | T-3 | 0.8.3 iPhone (TestFlight) | The main map filled only two thirds of the screen after changing tabs | T928 (follow-up T938) | in progress (fixed in 0.8.4; follow-up T938 open) | 0.8.4 (part) |
+| F06 | 2026-11-19 | in person | T-3 | 0.8.3 iPhone (TestFlight) | The main map filled only two thirds of the screen after changing tabs | T928 (follow-up T938) | fixed (T938 closed in 0.9.0) | 0.8.4, 0.9.0 (T938) |
 | F07 | 2026-11-19 | in person | T-3 | 0.8.3 iPhone (TestFlight) | Water map: boundary labels did not line up with the places they name, and the part looked mis-framed | T929 | fixed | 0.8.4 |
 | F08 | 2026-11-20 | TestFlight | TF-1 | 0.8.3 iPhone | "% of this estimate" on a gauge card was unclear | T982 #1 | fixed | 0.8.5 |
 | F09 | 2026-11-20 | TestFlight | TF-1 | 0.8.3 iPhone | Gauge percentage boxes on the map: suggested a gauge symbol instead (owner picked a shaded dot with the number) | T982 #2 | fixed | 0.8.5 |
@@ -45,14 +45,20 @@ are short and neutral, in our words; no quotes that identify anyone (the tickets
 | F14 | 2026-11-21 | in person | T-4 | 0.8.x | The Trout / Salmon switch did not show clearly which one was on | T986 | fixed | 0.8.5 |
 | F15 | 2026-11-22 | in person | CT-1 | 0.8.4–0.8.5 Android | Switching regulation sub-tabs (keep ↔ licence) scrolled through every section in between. Same message: positive overall on how much fits on a screen while staying readable | T1025 | fixed | 0.9.0 |
 | F16 | 2026-11-22 | in person | CT-2 | 0.8.4–0.8.5 | The day picker stopped at December 2026 though the rule book is valid to March 31, 2027 | T1026 | fixed | 0.9.0 |
-| F47 | 2026-11-26 | email | CT-3 | 0.9.0 Android | Zoomed out, the map shows almost no lake or river names, so a particular water is hard to find. Same message: positive overall (everything for a river system in one place; the rules looked accurate on the rivers checked; no bugs met) | T1200 #1 | open (options as pictures first) | 0.10.0 (pending) |
-| F48 | 2026-11-26 | email | CT-3 | 0.9.0 Android | Asked for a few more main towns on the zoomed-out map, as landmarks | T1200 #2 | open (options as pictures first) | 0.10.0 (pending) |
-| F49 | 2026-11-26 | email | CT-3 | 0.9.0 Android | The tapped water does not stand out enough; suggested a colour change to accent it | T1200 #3 | open (options as pictures first) | 0.10.0 (pending) |
-| F50 | 2026-11-26 | email | CT-3 | 0.9.0 Android | The many lines on the zoomed-out map (read as roads) made it hard to tell what everything is | T1200 #4, #5 | open (options as pictures first) | 0.10.0 (pending) |
-| F51 | 2026-11-26 | email | CT-3 | 0.9.0 Android | A water's regulations page is accurate but a lot at first glance; suggested very distinct headings or a slight colour change between sections (less so on a second look) | T890 #4 | open | 0.10.0 (pending) |
-| F52 | 2026-11-26 | email | CT-3 | 0.9.0 Android | Another map app the tester uses is easier on the eyes and shows the water more clearly (but has no labels); the tester finds a lake by scrolling and zooming, not by search | T1200 #6, #7 | open (options as pictures first) | 0.10.0 (pending) |
-| F57 | 2026-11-29 | TestFlight | TF-1 | iPhone (TestFlight) | Asked for a way to type coordinates to create a spot | T1315 #2 | open | |
-| F58 | 2026-11-29 | TestFlight | TF-1 | iPhone (TestFlight) | With location off, asked for location only while the app is open (it already is; no line said so) | T1315 #3 | open | |
+| F47 | 2026-11-26 | email | CT-3 | 0.9.0 Android | Zoomed out, the map shows almost no lake or river names, so a particular water is hard to find. Same message: positive overall (everything for a river system in one place; the rules looked accurate on the rivers checked; no bugs met) | T1200 #1 (T1210) | fixed | 0.10.0 |
+| F48 | 2026-11-26 | email | CT-3 | 0.9.0 Android | Asked for a few more main towns on the zoomed-out map, as landmarks | T1200 #2 (T1209) | fixed | 0.10.0 |
+| F49 | 2026-11-26 | email | CT-3 | 0.9.0 Android | The tapped water does not stand out enough; suggested a colour change to accent it | T1200 #3 | answered with no change (owner pick, T1200: the tapped water stays as it is) | 0.10.0 |
+| F50 | 2026-11-26 | email | CT-3 | 0.9.0 Android | The many lines on the zoomed-out map (read as roads) made it hard to tell what everything is | T1200 #4, #5 (T1208, T1211) | fixed | 0.10.0 |
+| F51 | 2026-11-26 | email | CT-3 | 0.9.0 Android | A water's regulations page is accurate but a lot at first glance; suggested very distinct headings or a slight colour change between sections (less so on a second look) | T890 #4 | open (T890, after production) |  |
+| F52 | 2026-11-26 | email | CT-3 | 0.9.0 Android | Another map app the tester uses is easier on the eyes and shows the water more clearly (but has no labels); the tester finds a lake by scrolling and zooming, not by search | T1200 #6, #7 | in progress (look A in 0.10.0; hillshade T1204 open) | 0.10.0 (part) |
+| F57 | 2026-11-29 | TestFlight | TF-1 | iPhone (TestFlight) | Asked for a way to type coordinates to create a spot | T1315 #2 (folded into T1317) | open |  |
+| F58 | 2026-11-29 | TestFlight | TF-1 | iPhone (TestFlight) | With location off, asked for location only while the app is open (it already is; no line said so) | T1315 #3 (folded into T1317) | open |  |
+| F78 | 2026-12-04 | in person | T-6 | 0.11 iPhone (MapLibre) | On a water's Info map, two numbered badges showed the words "min-max" instead of their numbers (a screenshot was relayed to the owner; the same item came again as a TestFlight note on 2026-12-05) | T1417 | open | 0.12.0 (pending) |
+| F79 | 2026-12-05 | TestFlight | TF-2 | 0.11.0 iPhone | The other days did not look selected when tapped, though their text changed | T1426 #1 | open | — |
+| F80 | 2026-12-05 | TestFlight | TF-2 | 0.11.0 iPhone | After "Pick a day", the other day buttons could no longer be tapped or looked selected | T1426 #2 | open | — |
+| F81 | 2026-12-05 | TestFlight | TF-2 | 0.11.0 iPhone | Asked that the matching parameter in the table ("that day", "last week") be highlighted when a condition is tapped | T1426 #3 | open (owner look) | — |
+| F82 | 2026-12-05 | TestFlight | TF-2 | 0.11.0 iPhone | A screen scrolls on without end (a screenshot was sent) | T1426 #4 | open | — |
+| F83 | 2026-12-05 | TestFlight | TF-2 | 0.11.0 iPhone | On opening, the fish icons take a moment to appear (only the key tab shows at first); the tester also preferred the earlier arrangement | T1426 #5 | open (owner look) | — |
 
 ## In-app reports (Report a problem)
 
@@ -64,13 +70,13 @@ are short and neutral, in our words; no quotes that identify anyone (the tickets
 | F20 | 2026-11-21 | in-app report (prod) | R-2 | 0.8.4 iPhone | Chart gestures: no way to drag the date bar; zoom and pan got in the way (owner picked a drag handle plus touch-and-hold) | T985 #4 | fixed | 0.8.5 |
 | F21 | 2026-11-22 | in-app report (prod) | R-3 | 0.8.x | The Class II tag sat far right of the water's name and was easy to miss | T1004 | fixed, owner read pending | 0.9.0 |
 | F22 | 2026-11-22 | in-app report (staging) | R-4 | 0.8.5 Android | Ditches drawn as part of a river's main stem in salmon mode | T1012 | fixed | 0.9.0 data (r-0aec88ed3edb) |
-| F23 | 2026-11-22 | in-app report (staging) | R-5 | 0.8.5 Android | Switching to Runs took a very long time the first time | T1013 | in progress (two cuts in 0.9.0; the timing read is left) | 0.9.0 (part) |
+| F23 | 2026-11-22 | in-app report (staging) | R-5 | 0.8.5 Android | Switching to Runs took a very long time the first time | T1013 | fixed (T1013 closed; two cuts in 0.9.0) | 0.9.0 |
 | F24 | 2026-11-23 | in-app report (staging) | R-6 | 0.8.5 Android | "Flows into …" should open the receiving water on its map, not its regulations | T1023 | fixed | 0.9.0 |
 | F25 | 2026-11-23 | in-app report (staging) | R-7 | 0.8.5 Android | Odd highlighting on a lake (not reproduced on the web yet) | T1024 | fixed, owner read pending | 0.9.0 |
-| F54 | 2026-11-26 | in-app report (prod) | R-9 | 0.9.0 | A feature ask: no "Report a problem" on a saved-spot page, and the layout and flow for a spot visited more than once | T1197 | open (design first) | — |
-| F59 | 2026-11-29 | in-app report (staging) | R-10 | staging build | A feature ask on gnis:9630: at the zoom the page opens at, the attribution and the whole-water button cover the water's label; make whole-water match the zoom buttons and centre better | T1349 | open | — |
-| F61 | 2026-12-02 | in-app report (staging) | R-11 | 0.11.0 staging | A feature ask: no "Report a problem" on the Info tab; the "may be private" launch mark is too close in colour to the other launches | T1364 | open | — |
-| F62 | 2026-12-02 | in-app report (staging) | R-12 | 0.11.0 staging Android | The Info tab's map should grow and shrink with a slide up or down | T1362 | open (design first) | — |
+| F54 | 2026-11-26 | in-app report (prod) | R-9 | 0.9.0 | A feature ask: no "Report a problem" on a saved-spot page, and the layout and flow for a spot visited more than once | T1197 (folded into T1317) | in progress (T1317 built in 0.11.0; its phone checks left) | — |
+| F59 | 2026-11-29 | in-app report (staging) | R-10 | staging build | A feature ask on gnis:9630: at the zoom the page opens at, the attribution and the whole-water button cover the water's label; make whole-water match the zoom buttons and centre better | T1349 | fixed | 0.11.0 |
+| F61 | 2026-12-02 | in-app report (staging) | R-11 | 0.11.0 staging | A feature ask: no "Report a problem" on the Info tab; the "may be private" launch mark is too close in colour to the other launches | T1364 | fixed in main, shipping in 0.12.0 (T1364 closed) | 0.12.0 (pending) |
+| F62 | 2026-12-02 | in-app report (staging) | R-12 | 0.11.0 staging Android | The Info tab's map should grow and shrink with a slide up or down | T1362 | fixed in main, shipping in 0.12.0 (T1362 closed; design first, done) | 0.12.0 (pending) |
 | F63 | 2026-12-02 | in-app report (staging) | R-12 | 0.11.0 staging Android | The Info tab's "modelled fish up the river" highlight misses the canal | T1363 | open | — |
 | F64 | 2026-12-02 | in-app report (prod) | R-13 | 0.11.0 Android | Opening Add a spot ended the app | T1361 | fixed (build 49 on Play Internal and Closed; production is the owner's) | 0.11.0 build 49 |
 | F65 | 2026-12-02 | in-app report (staging) | R-14 | 0.11.0 staging | On a spot's page the tapped forecast day does not show it is selected; the spot picker should offer satellite | T1379, T1378 | open | — |
@@ -81,6 +87,8 @@ are short and neutral, in our words; no quotes that identify anyone (the tickets
 | F70 | 2026-12-03 | in-app report (prod) | R-15 | production (0.11.0 era) | Asked why Sources shows the publishers and the linked sources as two lists | T1380 | open (owner pick) | — |
 | F71 | 2026-12-03 | in-app report (prod) | R-15 | production (0.11.0 era) | The glossary's synopsis-page buttons are hard to tap; asked for highlighting there too | T1380 | open | — |
 | F72 | 2026-12-03 | in-app report (prod) | R-15 | production (0.11.0 era) | The map lags when panning around | T1376 | open (measure first) | — |
+| F84 | 2026-12-05 | in-app report (staging) | R-16 | 0.11.0 staging iPhone | On a water's page, swiping left or right did not change tabs | T1427 #1 | open | — |
+| F85 | 2026-12-05 | in-app report (staging) | R-16 | 0.11.0 staging iPhone | A feature ask: after saving a spot, its dot on the map could not be tapped | T1427 #2 | open | — |
 
 ## Crash reports (automatic)
 
@@ -97,27 +105,28 @@ Each row is one crash kind, or one triage of many kinds. Counts and stacks are i
 | F32 | 2026-11-06 | crash report (staging) | auto | 0.6.1–0.6.2 Android | A map call ran after its view was gone | T445 | fixed | 0.6.6 |
 | F33 | 2026-11-06 | crash report (staging) | auto | 0.6.3 Android | First install: a data file did not match its manifest | T446 | fixed | 0.6.8 |
 | F34 | 2026-11-10 | crash report (staging) | auto | 0.4.0–0.7.0 | Error reports that are not defects (no Play services, test-bed runs, network) now classed apart | T595 | fixed, owner read pending | 0.7.4 + feeds worker 2026-11-12 / 2026-11-18 |
-| F35 | 2026-11-22 | crash report (prod) | auto | 0.8.1–0.8.5 | Triage of ~20 untriaged production crash kinds (11 of them from one search engine's page renderer) | T1005 | in progress (app fixes in 0.9.0; the worker's classes left) | 0.9.0 (app fixes) |
+| F35 | 2026-11-22 | crash report (prod) | auto | 0.8.1–0.8.5 | Triage of ~20 untriaged production crash kinds (11 of them from one search engine's page renderer) | T1005 (folded into T595) | in progress (app fixes in 0.9.0; the worker's classes are T595, in review) | 0.9.0 (app fixes) |
 | F36 | 2026-11-22 | crash report (prod) | auto | 0.8.4 Android | The Play update check asked for a version file only the staging bucket held | T1014 | open (owner: production file copy) | — |
-| F37 | 2026-11-22 | crash report (prod) | auto | web | A search engine's renderer runs the web app on a cached old release | T1015 | open | — |
-| F38 | 2026-11-22 | crash report (prod) | auto | web | A tab left open across two releases met missing files | T1016 | open | — |
-| F39 | 2026-11-22 | crash report (prod) | auto | web, iPhone | Two single-report defects still to locate | T1017 | open | — |
-| F40 | 2026-11-24 | crash report (prod) | auto | 0.8.5 | A new crash kind, two reports: a read of a missing value (stack not yet read) | T1055 | open | — |
-| F41 | 2026-11-24 | crash report (prod) | auto | 0.8.5 web | The browser's stored data was cleared while the page was open, and the page reported an error instead of recovering | T1092 | open | — |
+| F37 | 2026-11-22 | crash report (prod) | auto | web | A search engine's renderer runs the web app on a cached old release | T1015 (folded into T1173) | open (T1173, future) | — |
+| F38 | 2026-11-22 | crash report (prod) | auto | web | A tab left open across two releases met missing files | T1016 | in progress (T1016 partial: built, automatic refresh on main) | — |
+| F39 | 2026-11-22 | crash report (prod) | auto | web, iPhone | Two single-report defects still to locate | T1017 (folded into T1365) | in progress (T1365) | — |
+| F40 | 2026-11-24 | crash report (prod) | auto | 0.8.5 | A new crash kind, two reports: a read of a missing value (stack not yet read) | T1055 (folded into T595) | open (in T595, in review) | — |
+| F41 | 2026-11-24 | crash report (prod) | auto | 0.8.5 web | The browser's stored data was cleared while the page was open, and the page reported an error instead of recovering | T1092 | in progress (T1092: fix built, in review) | — |
 | F42 | 2026-11-24 | crash report (prod) | auto | 0.9.0 Android | A location request failed because the phone's Location setting was off, and the error was not handled | T1093 | open | — |
-| F43 | 2026-11-24 | crash report (staging) | auto | 0.8.5 Android | The system ended the app for low memory while it was on screen | T1094 | open | — |
+| F43 | 2026-11-24 | crash report (staging) | auto | 0.8.5 Android | The system ended the app for low memory while it was on screen | T1094 (folded into T595) | open (in T595, in review) | — |
 | F44 | 2026-11-24 | in-app report (staging) | R-8 | 0.9.0 | Asked for a place to record fish measurements on a saved location, several per location, editable later | T1095 | open (feature; design first) | — |
 | F45 | 2026-11-25 | told the owner | T-5 | 0.9.0 | The first download should respect mobile data: ask before downloading on data, and ask again if Wi-Fi is lost | T1109 | open | — |
 | F46 | 2026-11-25 | crash report (prod) | auto | 0.9.0 iPhone | No push token arrived within 30 seconds while the developer was testing notifications on TestFlight | T996 | open (the push proof is owed after the App Store release) | — |
-| F53 | 2026-11-26 | crash report (prod) | auto | 0.9.0 | A stored-data connection was closing while the app used it (a database "InvalidStateError"; stack and platform still to read) | T1195 | open | — |
+| F53 | 2026-11-26 | crash report (prod) | auto | 0.9.0 | A stored-data connection was closing while the app used it (a database "InvalidStateError"; stack and platform still to read) | T1195 (folded into T595) | open (in T595, in review) | — |
 | F55 | 2026-11-26 | crash report (staging) | auto | 0.7.3-0.8.0 | Triage: 26 staging error reports from builds 0.7.3 to 0.8.0 (2026-11-13 to 11-18) marked old-build noise, no tickets (owner: "Mark as old-build noise, no tickets"); a kind that reproduces on 0.9.0 or later gets its own row | T1057 | declined (old builds; reopened per kind if it reproduces) | — |
 | F56 | 2026-11-26 | crash report (prod) | auto | 0.9.0 | A fresh occurrence of the known "app ended while on screen" native crash kind (about 191 MB in use); still reported on 0.9.0 | T1057 (nearest: T1094) | open | — |
-| F60 | 2026-11-28 | crash report (staging) | auto | 0.7.11, 0.9.0 | The More tab's DFO "checked" line threw: no DFO feed was read (x10) | T1350 | open | — |
+| F60 | 2026-11-28 | crash report (staging) | auto | 0.7.11, 0.9.0 | The More tab's DFO "checked" line threw: no DFO feed was read (x10) | T1350 | closed as old-build noise (T1350, 2026-11-30); a fresh kind gets its own row | — |
 | F73 | 2026-12-02 | crash report (prod) | auto | 0.11.0 Android | The app ended on screen and in the background right after Add a spot opened (x3 and x1) | T1361 | fixed (build 49; production is the owner's) | 0.11.0 build 49 |
 | F74 | 2026-12-02 | crash report (prod, staging) | auto | 0.10.0, 0.11.0 staging | Four web error kinds: the rules worker failed with no message, a map style expression error, a lost graphics context, and a bare "Script error." | T1365 | in progress (classes and the cause line on main; the worker deploy is next) | — |
 | F75 | 2026-12-03 | crash report (prod) | auto | 0.8.1–0.11.0 | "Wrong magic number for PMTiles archive" (x128) and a tile parse error (x5): triaged in T1005 as one search engine's renderer, now also on 0.11.0 | T1374 | open | — |
 | F76 | 2026-12-03 | crash report (prod) | auto | 0.11.0 web | The web map's background worker file failed to load (first one since it was made loud) | T1375 | open | — |
 | F77 | 2026-12-03 | crash report (prod, staging) | auto | 0.7.9, 0.10.0 | A file move or copy failed because the destination already existed | T1375 | open | — |
+| F86 | 2026-12-04 | crash report (prod) | auto | 0.11.0 Android | The system ended the app for heavy CPU use while it was in the background (one report; the polls keep running off screen) | T1402 | fixed in main, shipping in 0.12.0 (T1402 closed) | 0.12.0 (pending) |
 
 ## The developer's own finds on a shipped build (not tester feedback)
 
@@ -125,11 +134,12 @@ The D rows are in `developer-finds.md` (same columns; left out of the questionna
 
 ## Counts (refresh before applying)
 
-As of 2026-11-24: 17 tester rows from 8 tags (T-1 … T-5, TF-1, CT-1, CT-2; some may be the same person), 10 in-app
-report rows, 18 crash rows (45 in all), plus 18 developer rows. Of the 45: 25 fixed in a shipped release, 1 fixed with
-the owner's read pending (F34), 6 fixed in 0.9.0 (shipped 2026-11-24, r-0aec88ed3edb: F15, F16, F22, F24, and F21, F25 with the
-owner's read pending), 3 in progress (F06, F23, F35; F23 and F35 partly fixed in 0.9.0), 10 open (F40–F44 added 2026-11-24, F45 on 11-25).
-Developer rows: D01 fixed, owner read pending; D02–D05 fixed; D06 (owner read pending) and D07 fixed in 0.9.0; D08
-answered with no change; D09–D12 open (0.9.1); D13 open (0.9.2); D14 open (0.9.1); D15–D17 open (0.9.2); D18 open (0.9.1).
-2026-11-26: F47–F52 added (tag CT-3, by email; all open, for the 0.10.0 re-cut) and D21, D22; later that day F53 (a crash kind, T1195), F54 (an in-app feature report, T1197), F55 (26 old-build staging items marked noise, no tickets) and F56 (a fresh native-crash occurrence on 0.9.0, T1057); 2026-11-27: D23 (three Play Console warnings); not in the numbers above.
-Play Console testing feedback: none came in (owner 2026-11-24: all feedback came through the app; testers did not know how to use the Play form). Recount before applying.
+As of 2026-12-05: 86 rows. 30 tester rows (tags T-1 … T-6, TF-1, TF-2, CT-1 … CT-3; some may be the same person), 25 in-app
+report rows (tags R-1 … R-16), 31 crash rows, plus the developer rows in `developer-finds.md`. By status: 43 fixed (40 in a
+shipped release, 3 of them with the owner's read pending: F21, F25, F34; 3 fixed on `main` for 0.12.0: F61, F62, F86), 1
+answered with no change by the owner's pick (F49), 2 closed as noise or declined (F55, F60), 7 in progress, 33 open. Rows
+added 2026-12-05: F78 (the iPhone "min-max" badges, T1417), F79–F83 (TestFlight, T1426), F84–F85 (staging reports, T1427) and
+F86 (a 0.11.0 background-CPU crash, T1402). Rows moved 2026-12-05: F47–F52 (0.10.0 look A shipped; F49 no change, F52 waits on
+hillshade T1204, F51 on T890), F06, F23, F59 (0.11.0), F61 and F62 (closed, pending 0.12.0), and the rows whose ticket was folded
+into another (T595, T1173, T1317, T1365). Not read by Claude on 2026-12-05: Play Console testing feedback (no API; owner: read the
+Console; 2026-11-24 none had come in). Recount before applying.

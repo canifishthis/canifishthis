@@ -67,7 +67,7 @@ Owner-only steps are marked **[you]**; everything else Claude keeps ready.
 - [ ] `feedback-log.md` current for the automatic sources: `.venv/bin/python -m pipeline reports` read, every NEW item a
       row plus a ticket **[Claude]**
 - [ ] `releases.md` current through the last release on Closed, each feedback row with its "Fixed in" **[Claude]**
-- [ ] The newest production build is on Closed testing (0.9.0 when it ships), so testers are on the build we apply with
+- [ ] The newest production build is on Closed testing (0.12.0 when it ships), so testers are on the build we apply with
       **[you: promote; Claude may run the promote, see `runbooks/release-by-hand.md` Step 6]**
 - [ ] Android vitals: crash rate and ANR rate under Google's bad-behaviour thresholds for the last 28 days
       (Play Console > Monitor and improve > Android vitals) **[you read; Claude notes the numbers in the draft]**
