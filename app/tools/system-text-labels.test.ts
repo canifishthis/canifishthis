@@ -52,6 +52,8 @@ const { MapCredits, resetStartupCredit } = await import("../packages/map/src/Map
 const { mapChrome, MAP_GEOMETRY } = await import("../packages/map/src/index");
 const { footCreditsInset } = await import("../packages/ui-native/src/shell/FootLine");
 const { MIN_HIT } = await import("../packages/ui-native/src/regs/hit");
+const { ForecastRow, keySlotHeight } = await import("../packages/ui-native/src/shell/ForecastRow");
+const { forecastRowVM } = await import("@app/core");
 const { creditsRoom } = await import("../packages/ui-native/src/shell/FootLine");
 const { Badge, BadgeRow } = await import("../packages/ui-native/src/Badge");
 const { LegendRow, Swatch } = await import("../packages/ui-native/src/Legend");
@@ -276,6 +278,39 @@ function conditionsLine(): Record<string, { chip: Box; picker: Box; line: Box; c
 }
 
 /**
+ * (T1408 + T1343 review) THE FORECAST ROW'S KEY SLOT, AS LAID OUT: the tap hint and the pale-days line ("Pale days are forecast from few gauges", core's
+ * words) under the day tiles, in the row's real width (the window less the legend bar's 2 x 14 px), with the real face. The slot reserves
+ * `keySlotHeight(scale)` and must NEVER be taller than that (T1283: the row does not change height while the map moves): where one line is reserved (360 and 390 at 1x) the two stand on ONE
+ * line with at least 4 px to spare; where two are reserved (320 at 1x, every width at a larger text size) the slot still holds them. A longer wording fails here, not on a phone.
+ */
+const SLOT = `JSON.stringify((() => { const q = (id) => document.querySelector('[data-testid="' + id + '"]');
+  const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
+  return { slot: box(q("forecast-pale-slot")), hint: box(q("forecast-tap-hint")), pale: box(q("forecast-pale-key")), w: innerWidth }; })())`;
+writeFileSync(join(dir, "slot.js"), SLOT);
+function paleSlot(): Record<string, { slot: Box; hint: Box; pale: Box; w: number; scale: number }> {
+  const jobs: { page: string; size: [number, number]; measure: string }[] = [];
+  const keys: string[] = [];
+  const SAT = new Date(2026, 10, 28, 12);
+  const days = [0, 1, 2, 3, 4, 5, 6, 7].map((d) => ({ day: d, percentile: d < 2 ? 0.8 : 0.15, cover: d >= 2 ? 0.3 : d === 0 ? null : 1, steadyPercentile: d === 0 ? 0.8 : null,
+                                                       elsewhere: false, unweighed: false, move: null }));
+  for (const scale of SCALES) for (const w of [320, 360, 390]) {
+    SCALE.v = scale; WIN.w = w;
+    const state = { state: "ready", basin: { id: "COW", name: "Cowichan" }, vm: forecastRowVM("Cowichan", days as never, 0, "discharge", SAT) } as never;
+    render(h(View, { style: { width: w, paddingHorizontal: 14 } }, h(ForecastRow, { state, palette: LIGHT, onPick() {}, gaugeNote: null })));
+    const file = join(dir, `slot-${w}-${scale}.html`);
+    writeFileSync(file, snapshot());
+    cleanup();
+    jobs.push({ page: file, size: [w, 400], measure: join(dir, "slot.js") });
+    keys.push(`${w} wide, text ${scale}x`);
+  }
+  SCALE.v = 1; WIN.w = 1024;
+  const out = execFileSync(process.execPath, [join(process.cwd(), "tools", "wide-measure.mjs"), JSON.stringify({ jobs })],
+                           { encoding: "utf8", timeout: 120_000 });
+  const res = JSON.parse(out);
+  return Object.fromEntries(keys.map((k, i) => [k, { ...res[i], scale: SCALES[Math.floor(i / 3)]! }]));
+}
+
+/**
  * (T1189 review P3-7) ATTRIBUTION IS NEVER COVERED: on satellite the open key card must not reach Esri's "Powered by Esri" badge or the
  * ©'s chip, at 390 and 360 wide (and 320), text 1x and 1.3x. The page holds the real Rules foot (MapLegend, the key opened) and the map's
  * own credits (`MapCredits`, the badge on) placed as the Shell places them (`footCreditsInset`).
@@ -409,6 +444,21 @@ describe("T1211 the floating Map key's chip (T1201's rule)", () => {
       if (over(r.chip, r.picker)) bad.push(`${k}: the chip and the picker overlap`);
       const oneRow = Math.abs(r.chip.t - r.picker.t) < 1;
       if (k.endsWith("text 1x") && !oneRow) bad.push(`${k}: the line wrapped at normal text`);
+    }
+    expect(bad).toEqual([]);
+  }, 120_000);
+
+  it("(T1408, T1343) the forecast row's key slot never grows: the hint and the pale line are one line with 4 px to spare at 1x, the slot is its reserved height at every text size", () => {
+    const m = paleSlot();
+    if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
+    const bad: string[] = [];
+    for (const [k, r] of Object.entries(m)) {
+      if (r.slot.h > keySlotHeight(r.scale, r.w - 28) + 0.5) bad.push(`${k}: the slot GREW: ${r.slot.h} tall, reserved ${keySlotHeight(r.scale, r.w - 28)}`);
+      // one line reserved <=> it must be one line, with the spare
+      if (keySlotHeight(r.scale, r.w - 28) < 2 * 20) {
+        if (Math.abs(r.hint.t - r.pale.t) > 6) bad.push(`${k}: the hint and the pale line are on two lines`);
+        if (r.pale.r > r.slot.r - 4) bad.push(`${k}: the pale line ends ${r.pale.r}, only ${Math.round((r.slot.r - r.pale.r) * 10) / 10} px from the slot's edge ${r.slot.r}`);
+      }
     }
     expect(bad).toEqual([]);
   }, 120_000);

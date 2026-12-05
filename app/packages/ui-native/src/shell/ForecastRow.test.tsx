@@ -5,8 +5,8 @@
  * in words, Level's "No forecast for level", Temp's bands, and every state shown (offline, loading, failed, in no group). A tap on a
  * tile is the one day pick, once.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { PixelRatio } from "react-native";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Dimensions, PixelRatio } from "react-native";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { forecastRowVM, TEMP_LEGEND, type GroupForecastDay } from "@app/core";
 import { LayoutWidthContext, type ForecastRowState, type Horizon } from "@app/ui";
@@ -210,6 +210,10 @@ describe("a tap on a tile is the one day pick", () => {
 });
 
 describe("the row keeps one size while the map moves (T1283)", () => {
+  // a 390 px phone (the row is 362 wide): wide enough for the hint and the pale line on one line at normal text
+  beforeEach(() => { vi.spyOn(Dimensions, "get").mockReturnValue({ width: 390, height: 800, scale: 1, fontScale: 1 }); });
+  afterEach(() => { vi.restoreAllMocks(); });
+
   /** the sentence's reserved height and the pale line's slot: pinned as styles (jsdom has no layout) */
   const room = () => [getComputedStyle(screen.getByTestId("forecast-row-sentence")).minHeight,
                       getComputedStyle(screen.getByTestId("forecast-pale-slot")).minHeight];
@@ -224,13 +228,14 @@ describe("the row keeps one size while the map moves (T1283)", () => {
     expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days are forecast from few gauges");
   });
 
-  it("the key line's slot is one line at normal text and two lines above 1.05x (the pale line no longer fits beside the hint), never 40 px for nothing", () => {
-    expect([1, 1.05, 1.1, 1.15, 1.3, 2].map((f) => keySlotHeight(f))).toEqual([20, 20, 40, 40, 40, 40]);
+  it("the key line's slot: one line where the hint and the pale line fit (291 px at 1x + 4), two on a narrower row, a larger text size or with the ring note", () => {
+    expect([[1, 332], [1, 292], [1, 295], [1, 294], [1.15, 332], [1.15, 362], [1.3, 362], [1.3, 600]].map(([f, w]) => keySlotHeight(f!, w!)))
+      .toEqual([20, 40, 20, 40, 42, 21, 48, 24]);
+    expect([keySlotHeight(1, 600, true), keySlotHeight(1.3, 600, true)]).toEqual([40, 48]);
   });
 
-  it("the ring note in the slot (hint + pale line + ring line do not fit one line) reserves two lines at 1x, with and without a pale day", () => {
-    const note = { label: "Ring: gauge reports level", fill: LIGHT.sub, ring: LIGHT.ink };
-    expect(keySlotHeight(1, true)).toBe(40);
+  it("the ring note in the slot (hint + pale line + ring line do not fit one line) reserves two lines at 1x on any row, with and without a pale day", () => {
+    const note = { label: "Ring: gauge reports level", fill: LIGHT.faint, ring: LIGHT.ink };
     show(ready(week([HI, HI, HI, HI, HI, HI, HI, HI])), () => {}, LIGHT, note);
     expect([getComputedStyle(screen.getByTestId("forecast-pale-slot")).minHeight, screen.getByTestId("gauge-only-key").textContent]).toEqual(["40px", note.label]);
     cleanup();
@@ -241,8 +246,9 @@ describe("the row keeps one size while the map moves (T1283)", () => {
   it("the slot follows the OS text size through textScale (PixelRatio.getFontScale), on web and native alike", () => {
     const spy = vi.spyOn(PixelRatio, "getFontScale");
     try {
+      // the window is 390 wide (above): the row is 362, so at 1x one line, at 1.3x (378 + 4 > 362) two lines of 24 px
       const at = (f: number) => { spy.mockReturnValue(f); show(ready(week([HI, HI, HI, HI, HI, HI, HI, HI]))); const h = getComputedStyle(screen.getByTestId("forecast-pale-slot")).minHeight; cleanup(); return h; };
-      expect([at(1), at(1.15), at(1.3)]).toEqual(["20px", "40px", "40px"]);
+      expect([at(1), at(1.15), at(1.3)]).toEqual(["20px", "21px", "48px"]);
     } finally { spy.mockRestore(); }
   });
 
