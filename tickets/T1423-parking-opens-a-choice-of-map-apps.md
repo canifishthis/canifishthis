@@ -4,7 +4,7 @@ Status: OPEN — filed 2026-12-05; for 0.12.0 (T1411); not started
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1423 | Tapping Parking asks which map app to open, and can remember a default | OPEN | — | a proposal with pictures, the owner's pick, build, phone proof |
+| T1423 | Tapping Parking asks which map app to open, and can remember a default | OPEN | — | the owner's pick of the proposal (his step), then build, phone proof |
 
 Source: owner 2026-12-05: "add ticket to have a menu come up when clicking on parking that lets users choose which map
 app they want to open or set default."
@@ -31,5 +31,14 @@ app they want to open or set default."
   pictures, whole options. Build through the `ui` agent.
 - Tests: the URL per app and OS (lat/lon order, encoding), the default saved and cleared, a missing app falls back to
   the menu. Proof on Android and iPhone.
+
+## Proposal (2026-12-05, web app pictures; nothing built)
+- `T1423-files/parking-proposal.md`: three whole options, the packages, the iOS schemes and Android queries, what is
+  not verified, and the question for the owner. Pictures: `T1423-files/parking-proposal.png` (what a tap shows) and
+  `T1423-files/parking-proposal-settings.png` (the default in Settings).
+- A (recommended): our own menu, an "Always use this app" switch under the list. B: our menu, then "Just this time" /
+  "Always". C: the phone's own menu (iPhone action sheet, Android "Open with"). All: Settings, Directions, "Maps app".
+- Package for A and B: `react-native-map-link` (MIT, plain JavaScript), without its config plugin.
+- Next: the owner's pick (his step), then build through the `ui` agent; phone pictures after the pick.
 
 ## Owner
