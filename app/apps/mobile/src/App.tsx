@@ -20,21 +20,20 @@ import { useFonts } from "expo-font";
 import { FONT_SOURCES } from "./fonts";
 import { applyLine, DOWNLOAD_NOTE_WORDS, downloadFraction, failedStartLine, restartsByItself, INSTALL_WORDS, stillLine, MAP_CREDITS, MOBILE_DATA_WORDS, mobileDataDecision, installLine, SETUP_WORDS, setupFraction, setupLine, netBanner, progressWords, rolledBackLine, splashLineFor, startStage, updatedToast, UPDATE_LOG_WORDS, UPDATE_WORDS, versionHeaders,
          versionLine, createFeedGate, duringExternalFlow, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
-import { createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpSalmonFeed, manifestDate, noteHeld, followSavedItems, openRunTimingStore,
+import { createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpSalmonFeed, manifestDate, noteHeld, openRunTimingStore,
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
 import { bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
-import { fillDayFlow, onVisit, visitIdOf, storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openCrashSettingStore, openZoomButtonsStore, openDepthUnitStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openMeteo, openPhotos, openSpots, spotWantsRefresh, refreshSpot, syncBackupSet,
-         type DayFlowAnswer, type Spot } from "@app/data/spots";
+import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openCrashSettingStore, openZoomButtonsStore, openDepthUnitStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openMeteo } from "@app/data/spots";
 import { Button, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
-import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createZoomButtonsSetting, ZoomButtonsRoot, createDepthUnitSetting, DepthUnitRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useRefreshOnReconnect, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, useSpots, type MapTiles, type ReplacedRaised,
+import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createZoomButtonsSetting, ZoomButtonsRoot, createDepthUnitSetting, DepthUnitRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
          loadRegsStore, reportFailure, resumeNoteOf, resumeNoteText, startNeedsRelease, startNoticeLine, takeResumeNote,
-         type AddressState, type PairingInput, type Route, type SpotPhotos, type StartLink, type StatusSource,
+         type AddressState, type PairingInput, type Route, type StartLink, type StatusSource,
          useAppUpdate } from "@app/ui";
 import { onAppLink } from "./appLink";
 import { applyAppLink, shownNotice, type OpenRequest } from "./appLinkOpen";
-import { PHOTO_SOURCES, pickPhoto } from "./pickPhoto";
+import { useSpotsApp } from "./spotsApp";
 import { routeAddress, routeLinks, routeUrl, systemBack } from "./systemBack";
 import { locate } from "./locate";
 import type { ReadRange } from "@app/map";
@@ -101,8 +100,6 @@ const FEED = ENDPOINTS.feed;
  * workers allow it, the local dev server's `serve-tiles` too once restarted), and the browser's own User-Agent.
  */
 const WEB = Platform.OS === "web";
-/** (T732) The phone backup's photo set: Android's cloud backup only (25 MB quota; see `@app/data` `syncBackupSet`). */
-const BACKUP_SET = Platform.select({ android: true, default: false });
 const VERSION_HEADERS = WEB
   ? (APP_ENV.env === "local" ? {} : versionHeaders(APP_VERSION, { platform: "web", ua: false }))
   : versionHeaders(APP_VERSION, { platform: platformLine(), ua: true });
@@ -154,8 +151,6 @@ const devOffline = { on: false };
  */
 const NET = createNet({ online: { online: () => !devOffline.on && connectivity.online(),
                                   subscribe: (on) => connectivity.subscribe(on) } });
-/** (T255) the spots' reconnect refresh: the device's word, the Updates log's simulated offline included */
-const SPOT_NET = { online: () => !devOffline.on && connectivity.online(), subscribe: (on: (o: boolean) => void) => connectivity.subscribe(on) };
 setSynopsisNet({ low: () => NET.mode().low, bps: () => NET.meter.bps(), meter: NET.meter, online: NET.online,
                  waitOnline: NET.waitOnline });
 
@@ -236,9 +231,6 @@ export default function App() {
   const scheme = useColorScheme();
   const [theme, setTheme] = useState<ThemeName | null>(START?.theme ?? null);
 
-  // Spots live in their own store — a `.spots` file on a phone, browser storage on the
-  // web. Never in the release: that is replaced wholesale on every update.
-  const spotStore = useMemo(() => openSpots(), []);
   // The Layers sheet's choice (the Spots switch and the rest), kept beside the spots so a reload opens the maps as left
   const layerStore = useMemo(() => openLayerStore(), []);
   // T51: the last fetched "Like your visit?" forecast per spot, so a spot opened offline still compares (a cache)
@@ -249,32 +241,6 @@ export default function App() {
   const weather = useMemo(() => openMeteo(liveFetch(timedFetch(fetch))), []);
   // T170/T274: HYDAT's daily means from our data host, for a spot's visit day older than the feed's record (one small file per station)
   const hydat = useMemo(() => storedHydat(ENDPOINTS.hydat, timedFetch(fetch)), []);
-  // S1: a spot's photographs — files beside the spots file on a phone, IndexedDB in a browser — and the platform's
-  // picker (`./pickPhoto.native.ts` / `.web.ts`). The user's own: never in a release, never uploaded.
-  // (T732) `photoEpoch`: a new store when photos were put back from the backup set (a restored phone), so every tile
-  // that drew "no photo" asks again; `backupLine`: what the Spots tab says the phone's backup holds (Android only)
-  const [photoEpoch, setPhotoEpoch] = useState(0);
-  const [backupLine, setBackupLine] = useState<string | null>(null);
-  const photoStore = useMemo(() => openPhotos(), [photoEpoch]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const photos = useMemo<SpotPhotos>(
-    () => ({ store: photoStore, pick: pickPhoto, sources: PHOTO_SOURCES, backupLine }), [photoStore, backupLine]);
-  const [refreshing, setRefreshing] = useState(false);
-  // P01: every write awaited and serialised; a failure reaches the screen that asked
-  const spotsHook = useSpots(spotStore);
-  const spots: Spot[] = spotsHook.spots.state === "ready" ? spotsHook.spots.value : [];
-  // (T732) THE PHONE BACKUP'S PHOTO SET, in step with the spots: at the start and after every save or delete (the list
-  // changes). Android only: its cloud backup has a 25 MB quota; iCloud carries the photos as kept (no set, no line).
-  const spotsReady = spotsHook.spots.state === "ready";
-  useEffect(() => {
-    if (!BACKUP_SET || !spotsReady) return;
-    let live = true;
-    syncBackupSet(spots).then((r) => {
-      if (!live || !r) return;
-      setBackupLine(r.line);
-      if (r.restored.length) setPhotoEpoch((n) => n + 1);
-    }, reportFailure);
-    return () => { live = false; };
-  }, [spots, spotsReady]);
   // (T231) the gauge index is the update service's to renew: once read it is held until the service offers a newer one
   // (T315) and every station's last week kept on the phone (each station file read, and the publisher's feed-wide
   // newest rows on each feed update): offline, a Conditions chart still draws its measured line, "as of" its age
@@ -634,30 +600,8 @@ export default function App() {
   const startNotice = shownNotice(startNoticeLine(start ?? null), linkNotice, noticeShut);
 
   const dataSource = data?.source ?? null;
-  const refreshSpots = useCallback(async () => {
-    if (!dataSource) return;
-    setRefreshing(true);
-    // through `patch`: a spot deleted or edited meanwhile is never overwritten (P01)
-    // the source reads the station's daily means for a spot's week before (S1); the feed's index tells a
-    // station it does not carry (settled) from a feed not reached (asked again)
-    // (T170) and HYDAT for the visit day's own flow where the reading is not the day's
-    try { await spotsHook.refresh((s) => refreshSpot(s, weather, dataSource, feed, { hydat })); }
-    catch { /* said by spotsHook.error; the list keeps what was saved */ }
-    finally { setRefreshing(false); }
-  }, [dataSource, spotsHook, weather, feed, hydat]);
-  // (T255) back online (or opened online) with a spot made offline: its weather and gauge context fill in by themselves
-  useRefreshOnReconnect(dataSource ? SPOT_NET : null, spots.some((s) => spotWantsRefresh(s)), refreshSpots);
-  // (T555 item 5) ONCE PER RELEASE OPENED (a cold start and an applied update, the one path): a spot's or an alert's
-  // water id that this release absorbed into another water is rewritten to the id in use (`core.item_alias`)
-  const spotsRef = useRef(spotsHook);
-  spotsRef.current = spotsHook;
-  useEffect(() => {
-    if (!dataSource) return;
-    followSavedItems(dataSource, {
-      spots: { list: () => spotStore.list(), rewrite: (fill) => spotsRef.current.refresh(fill) },
-      alerts: notifications ? notifications.settings : null,
-    }).catch(reportFailure);
-  }, [dataSource, spotStore]);
+  // (T1423) the spots (phone only; the web's is empty): store, photos, writes, refresh, follow, the day's flow
+  const spotsApp = useSpotsApp({ dataSource, weather, feed, hydat, online: () => !devOffline.on && connectivity.online() });
 
   // (T262) what a failed start says: the reader's words (an app too old to read this release says so); the exception
   // and the dev server hint only in a local build
@@ -802,7 +746,7 @@ export default function App() {
                theme={name} themeName={name}
                onTheme={setTheme} tiles={data.tiles}
                status={data.status} pairing={data.pairing}
-               spots={spots}
+               spots={spotsApp.spots}
                fishImages={FISH_IMAGES}
                systemBack={systemBack}
                initialRoute={place.route ?? start?.route} onRoute={holdPlace} openRequest={openRequest} openUpdate={openUpdate}
@@ -812,31 +756,17 @@ export default function App() {
                locate={locate} locationAsk={locationAsk} share={share}
                appUpdater={appUpdater} appUpdateStore={appUpdateStore}
                weather={weather}
-               photos={photos}
-               onSaveSpot={spotsHook.save} onPatchSpot={spotsHook.patch}
-               spotsError={spotsHook.spots.state === "failed" ? spotsHook.error : null}
+               photos={spotsApp.photos}
+               onSaveSpot={spotsApp.onSaveSpot} onPatchSpot={spotsApp.onPatchSpot}
+               spotsError={spotsApp.spotsError}
                feed={feed}
                inSeason={inSeason} inSeasonSeen={inSeasonSeen} inSeasonInbox={inSeasonInbox} salmonFeed={salmonFeed} firstRun={firstRun} walkthrough={walkthrough} recentSearches={recentSearches}
                runTiming={runTiming} runSpeciesStore={runSpeciesStore}
-               refreshing={refreshing}
-               onDeleteSpot={spotsHook.remove}
-               onRefreshSpots={refreshSpots}
+               refreshing={spotsApp.refreshing}
+               onDeleteSpot={spotsApp.onDeleteSpot}
+               onRefreshSpots={spotsApp.onRefreshSpots}
                hydat={hydat}
-               onDayFlow={async (spot) => {
-                 // T170 "Get the flow for that day": that one spot, through the same fill a refresh uses; the others
-                 // come back as they are (no write), and an edit made meanwhile wins (`refresh`'s patch)
-                 let answer: DayFlowAnswer | null = null;
-                 await spotsHook.refresh(async (s) => {
-                   if (s.id !== spot.id) return s;
-                   // (T294) the visit the page shows (`spot` is the spot read as it), written back to that visit alone
-                   return onVisit(s, visitIdOf(spot), async (v) => {
-                     const got = await fillDayFlow(v, { source: data.source, hydat });
-                     answer = got.answer;
-                     return got.spot;
-                   });
-                 });
-                 return answer;
-               }}
+               onDayFlow={spotsApp.onDayFlow}
                // the map's credits name the publishers the Sources page names (`MAP_CREDITS`, @app/core menu/sources.ts)
                attribution={MAP_CREDITS} />
         {/* (T231) a downloaded update was put in use (T1330: by the restart before this launch): said */}

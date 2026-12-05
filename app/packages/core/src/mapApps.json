@@ -1,0 +1,9 @@
+{
+  "_": "(T1423) THE ONE TABLE of map apps for 'Directions'. Read by core (spotWords.ts: the iPhone menu and its links), by apps/mobile/app.config.js (the iPhone's LSApplicationQueriesSchemes), by plugins/with-map-queries.js (the Android <queries> entry) and by the tests. Never typed twice. `url`: {lat} then {lon}. `scheme` is what canOpenURL tests; apple is 'maps' because Apple Maps can be deleted, and its link is the web one, which opens it with no scheme entry.",
+  "ios": [
+    { "id": "apple", "name": "Apple Maps", "scheme": "maps", "url": "http://maps.apple.com/?daddr={lat},{lon}" },
+    { "id": "google", "name": "Google Maps", "scheme": "comgooglemaps", "url": "comgooglemaps://?daddr={lat},{lon}&directionsmode=driving" },
+    { "id": "waze", "name": "Waze", "scheme": "waze", "url": "waze://?ll={lat},{lon}&navigate=yes" }
+  ],
+  "android": { "scheme": "geo", "url": "geo:{lat},{lon}?q={lat},{lon}" }
+}

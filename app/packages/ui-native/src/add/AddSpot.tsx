@@ -17,7 +17,6 @@ import { Pressable } from "../Pressable";
 import { Button } from "../Button";
 import { ErrorState } from "../ErrorState";
 import { Icon } from "../icons";
-import { WebSpotsNotice, webSpotsNotice } from "../WebSpotsNotice";
 import { Confirm } from "../spot/Confirm";
 import { ParkingPick } from "../spot/ParkingPick";
 import { TYPE } from "../type";
@@ -60,12 +59,8 @@ export interface AddSpotProps {
   onSaved: (spot: Spot) => void | Promise<void>;
 }
 
-/** (T302) On the web a spot is not saved here: the notice that spots live in the phone app, and the way back. */
+/** (T1423) The phone's add page; the shipped web never loads this file (`spotParts.web.tsx` draws the notice). */
 export function AddSpot(props: AddSpotProps) {
-  return webSpotsNotice() ? <WebSpotsNotice palette={props.palette} onDone={props.onCancel} contact={props.contact ?? null} /> : <AddSpotPage {...props} />;
-}
-
-function AddSpotPage(props: AddSpotProps) {
   const { palette, tiles, theme, camera, source } = props;
   const locate = props.locate ?? null;
   // the app came back to the front: the location permission is read again (the reader may have changed it in Settings)

@@ -1,26 +1,15 @@
 /**
  * (T302, owner 2026-10-30) SPOTS ON THE WEB: a short notice in place of the Spots tab and the spot capture — spots are
  * saved in the phone app, they don't show on the website yet, accounts are coming — with a link to the app. The phone
- * app never draws this. Spots a browser saved earlier stay where they are, unshown. Words: `@app/core` WEB_SPOTS_WORDS.
+ * app never draws this (`spotParts.web.tsx` draws it; the phone's `spotParts.native.ts` does not import it). Spots a browser saved earlier stay where they are, unshown. Words: `@app/core` WEB_SPOTS_WORDS.
  */
-import { Platform, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Text } from "./Text";
 import { TESTFLIGHT_URL, WEB_SPOTS_WORDS as W } from "@app/core";
 import { Button } from "./Button";
 import { GetAppBlock } from "./GetAppBlock";
 import { TYPE } from "./type";
 import { GUTTER, SPACE, type Palette } from "./theme";
-import { phoneScreensOnWeb } from "./storeShots";
-
-/**
- * Does this build show the notice in place of spots? The web app does; the phone app never. The unit tests run on
- * react-native-web, so they draw the phone's spots unless a test asks for the web's (`showWebSpotsNotice`).
- */
-let forced: boolean | null = null;
-export const webSpotsNotice = (): boolean =>
-  forced ?? (Platform.OS === "web" && !phoneScreensOnWeb() && !(typeof process !== "undefined" && process.env?.VITEST));
-/** (tests) draw the web's notice, or (null) as the platform says */
-export const showWebSpotsNotice = (on: boolean | null) => { forced = on; };
 
 export function WebSpotsNotice({ palette, onDone, contact = null, onReport, testflight = TESTFLIGHT_URL }: {
   palette: Palette;
