@@ -5,7 +5,8 @@
  */
 export function linkFailedLine(url: string): string {
   if (/^mailto:/i.test(url)) return "Could not open an email draft. Is a mail app set up on this phone?";
-  if (/^https?:\/\/(?:www\.google\.com\/maps|maps\.apple\.com)\//i.test(url)) return "Could not open directions in a maps app.";
+  // (T1423) the map apps' links too: the Android geo link nothing answers, and the iPhone's Google Maps / Waze links
+  if (/^(?:geo|comgooglemaps|waze):/i.test(url) || /^https?:\/\/(?:www\.google\.com\/maps|maps\.apple\.com)\//i.test(url)) return "Could not open directions in a maps app.";
   const host = /^https?:\/\/([^/?#:]+)/i.exec(url)?.[1];
   return host ? `Could not open ${host}.` : "Could not open that link.";
 }

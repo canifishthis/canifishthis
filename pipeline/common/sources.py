@@ -94,6 +94,9 @@ _L = (
     # (T1411) the phone apps' satellite on a Mapbox build (Mapbox Satellite through the Maps SDK)
     Licence("Mapbox-Terms", "Mapbox Terms of Service", "https://www.mapbox.com/legal/tos", None, app="mapbox"),
     Licence("Permission", "Used with the publisher's written permission", None, None, app="permission"),
+    # (T1428) the two painted fish on the map's Game fish | Salmon switch: works of US federal employees, no copyright
+    Licence("PD-USGov", "Public domain (a work of the United States federal government)",
+            "https://www.usa.gov/government-copyright", None, app="pdUsGov"),
     Licence("ISC", "ISC licence", "https://lucide.dev/license", None, spdx="ISC", app="isc"),
     Licence("OGL-Abbotsford", "City of Abbotsford Open Data Licence",
             "https://opendata-abbotsford.hub.arcgis.com/pages/city-of-abbotsford-open-data-licence",
@@ -155,6 +158,7 @@ _P = (
     Publisher("mapbox", "Mapbox"),
     Publisher("lucide", "Lucide Contributors"),
     Publisher("fontawesome", "Fonticons, Inc. (Font Awesome)"),
+    Publisher("usfws", "U.S. Fish and Wildlife Service (Duane Raver; Timothy Knepp)"),
     Publisher("mapzen", "Mapzen (Terrain Tiles, AWS Open Data)"),
 )
 PUBLISHERS = {p.id: p for p in _P}
@@ -336,6 +340,9 @@ _C = (
     Credit("icons", "Lucide icons", (("lucide", None),), "ISC", None, "https://lucide.dev"),
     Credit("access_icons", "Map mark icons (Font Awesome Free)", (("fontawesome", None),), "CC-BY-4.0",
            "Icons: Font Awesome Free by Fonticons, Inc. (CC BY 4.0)", "https://fontawesome.com"),
+    Credit("switch_fish", "Game fish and Salmon switch pictures", (("usfws", None),), "PD-USGov",
+           "Rainbow trout: Duane Raver / USFWS. Sockeye salmon: Timothy Knepp / USFWS. Public domain.",
+           "https://commons.wikimedia.org/wiki/File:Oncorhynchus_mykiss_mid_res_150dpi.jpg"),
 )
 CREDITS = {c.k: c for c in _C}
 
@@ -442,6 +449,16 @@ What: 3 icon paths (sailboat, campground, anchor: the map's boat launch, campgro
 Where: app/LICENSES/fontawesome.txt (Font Awesome Free v7, solid).
 Licence: CC BY 4.0 ({LICENCES["CC-BY-4.0"].url}), attribution to Fonticons, Inc. (https://fontawesome.com).
 Attribution: credited in the app (More > Sources and licences).""", ("CC-BY-4.0",)),
+    NoticeSection("switch_fish", "Painted fish on the map switch -- public domain", f"""\
+What: two paintings, cut out and shrunk, in app/packages/ui-native/src/switch-fish/ (cut from the originals beside them
+      by app/tools/switch_fish_cut.py, and printed into switch-fish.generated.ts by app/tools/build-switch-fish.mjs): the rainbow trout on "Game fish" and the sockeye salmon
+      on "Salmon" of the map's switch.
+Where: rainbow trout, Duane Raver / USFWS (FWS record WVDR-54-Raver, "Rights: (public domain)"; as quoted on
+       https://commons.wikimedia.org/wiki/File:Oncorhynchus_mykiss_mid_res_150dpi.jpg); sockeye salmon, Timothy Knepp /
+       USFWS, 2001 (FWS National Digital Library item 5394, via https://commons.wikimedia.org/wiki/File:Oncorhynchus_nerka.jpg).
+Licence: public domain, works of the United States federal government ({LICENCES["PD-USGov"].url}). The sockeye is
+         turned to face left like the trout.
+Attribution: credited in the app (More > Sources and licences).""", ("PD-USGov",)),
     NoticeSection("esri", "Esri World Imagery (satellite basemap)", f"""\
 What: tiles loaded at run time while satellite is on; nothing is committed.
 Terms: Esri master agreement, {LICENCES["Esri-Terms"].url} ; credit shown on
@@ -758,6 +775,9 @@ _D = (
             "lucide", ("icons",), "lucide", shows=("the app's icons",)),
     Dataset("fontawesome_icons", BUILD, "https://fontawesome.com (Font Awesome Free v7, app/LICENSES/fontawesome.txt)", "CC-BY-4.0",
             "fontawesome", ("access_icons",), "fontawesome", shows=("the map's boat launch, dock, marina and campground marks",)),
+    Dataset("switch_fish", BUILD, "https://commons.wikimedia.org/wiki/File:Oncorhynchus_nerka.jpg (and :Oncorhynchus_mykiss_mid_res_150dpi.jpg)",
+            "PD-USGov", "usfws", ("switch_fish",), "switch_fish",
+            shows=("the two fish on the map's Game fish and Salmon switch",)),
 )
 DATASETS = {d.key: d for d in _D}
 

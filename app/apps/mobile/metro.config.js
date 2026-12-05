@@ -37,4 +37,8 @@ config.resolver.disableHierarchicalLookup = true;
 //    (map-engine.js `engineResolver`). The default engine's build resolves as it always has.
 if (engine !== engines.DEFAULT_MAP_ENGINE) config.resolver.resolveRequest = engines.engineResolver(engine, workspaceRoot);
 
+// 5. (T1423) a store-shots web build resolves the phone's spot parts, the shipped web the notice (spot-parts.js)
+const spotParts = require("./spot-parts");
+if (spotParts.storeShots()) config.resolver.resolveRequest = spotParts.spotPartsResolver(config.resolver.resolveRequest, workspaceRoot);
+
 module.exports = config;

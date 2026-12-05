@@ -7,6 +7,7 @@
  * contract `../engine.ts` re-exports, read by the shell in a Mapbox build.
  */
 import "./setup";
+import type { EngineCredits } from "../../chrome";
 /** @public */
 export { mapboxTiles as engineTiles } from "./tiles";
 /** @public */
@@ -15,5 +16,10 @@ export { engineLog } from "./log";
 export { useEngineRefs } from "./handle";
 /** @public */
 export { EngineView } from "./View";
+/**
+ * (T1431) Mapbox draws its logo (required) and its own (i) credit button (the only one that may fold the credits away)
+ * @public
+ */
+export const engineCredits: EngineCredits = { logo: true, sdkButton: true };
 /** @public */
 export { mapboxDialect as engineDialect } from "./dialect";

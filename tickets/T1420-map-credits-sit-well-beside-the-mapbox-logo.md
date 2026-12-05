@@ -1,10 +1,10 @@
 # T1420 — The map's text credits sit well beside the Mapbox logo
 
-Status: OPEN — filed 2026-12-04; for 0.12.0 (T1411); not started; after #600 (the wordmark move)
+Status: IN PROGRESS — built on the web 2026-12-05, branch feat/T1428-map-bottom-fish, with T1428; Mapbox phone pictures taken 2026-12-05 (T1431-files/mapbox-android-*.png, mapbox-ios-*.png); left (Claude): the PR's gate and the owner's look answers
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1420 | The map's text credits sit well beside the Mapbox logo | OPEN | — | the owner's pick in T1431 (one question for T1431, T1428, T1420), then build on both engines |
+| T1420 | The map's text credits sit well beside the Mapbox logo | IN PROGRESS | feat/T1428-map-bottom-fish | the Mapbox phones: where the SDK's (i) really stands (Android n1_pixel_mapbox, iPhone n1_iphone_mapbox) |
 
 Source: owner 2026-12-04: "make sure text attributions sit nice on map with the mapbox logo too".
 
@@ -46,3 +46,25 @@ Source: owner 2026-12-04: "make sure text attributions sit nice on map with the 
 ## Owner
 - [x] 2026-12-05 — asked as T1431's "Map bottom" question (`T1431-files/bottom-proposal.png`) → "A: Switch stays at
   the bottom (Recommended)": the Mapbox logo, its (i) and the scale share one row just above the switch.
+
+## Built (2026-12-05)
+- ONE ROW over the foot line (`footRow`, `app/packages/map/src/chrome.ts`), from the left: the Mapbox logo (Mapbox maps), the credit
+  button, the scale, Esri's badge (satellite). The credit button is the SDK's own (i) on a Mapbox map (`engineCredits`, said once by the
+  engine, `native/engine.ts`; our © is not drawn there; the opening OpenStreetMap line still shows) and our © everywhere else, the web
+  included. The web gets no logo and no (i). The geometry is named in `GEOMETRY` (`target` 44 px press, `chip` 28, `buttonGap` 14,
+  `scaleBottom` 8).
+- `FootLine` keeps no room for the ©; `insetCredits`, `footCreditsInset`, `creditsRoom`, `BADGE_LIFT` and the card's `lift` are gone: the
+  row stands over the whole foot block, an open key card included, so a credit is never covered.
+- Tests: `tools/footrow-place.test.ts` (the numbers, the engines' props), `tools/map-credits.test.ts`, `MapCredits.render.test.tsx`,
+  `adapter-contract.render.test.tsx` (credit text per engine: Mapbox draws the SDK's (i), the web / MapLibre our ©), the Chrome layout
+  tests in `tools/system-text-labels.test.ts`.
+- Not verified: the SDK's own (i) size and its credits panel on a Mapbox phone (see the PR for the device run).
+
+## Review fixes and device proof (2026-12-05)
+- Mapbox phones (Android n1_pixel_mapbox, iPhone n1_iphone_mapbox, pictures `T1431-files/mapbox-*.png`): logo, the SDK's (i) and the scale stand in one row over the foot line and do not overlap, light, dark and satellite.
+- FOUND ON THE DEVICES: the SDK's (i) did not list the OpenStreetMap wording or the Province: for a vector source read from the local tile server the SDK uses the TileJSON's attribution (the archives carry none) and ignores the style's. Fixed: `groundCreditParts` (credits.ts) adds an empty GeoJSON source per always-drawn credit to the phone's style; the (i) now lists "(c) OpenStreetMap contributors" and "Province of British Columbia" (pictures `mapbox-*-light-i-open.png`). `credits.test.ts` proves every `creditLines` line is in the sources the SDK reads, per look.
+- The Mapbox logo plus Esri's badge cannot share a 320 px row: `footRow(..., { width, badge })` stands the badge on its own line over the row.
+- The (c) is `ink` and underlined (was faint `sub`).
+- OPEN LOOK QUESTION for the owner: opening the Key lifts the whole row above its card (a credit is never covered); the proposal said the open card covers the row "as it covers the logo today". Not decided here.
+- Not ours: the (i) also lists "(c) Maxar" on the drawn map (Mapbox's own satellite tileset entry).
+

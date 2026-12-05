@@ -18,7 +18,7 @@
 import { IMAGERY } from "@app/core";
 import { baseAdapter, type MapHandle } from "./adapters/contract";
 import { applyLook, type Look } from "./look";
-import { creditId, MAP_CREDITS_DRAWN } from "./credits";
+import { creditId, groundCreditParts, MAP_CREDITS_DRAWN } from "./credits";
 import type { TileEndpoints } from "./endpoints";
 import { runtimeStyle } from "./runtime-style";
 import { NO_VALUES, STYLE_META, type ChannelValues } from "./style";
@@ -143,6 +143,11 @@ export function nativeStyle(o: NativeStyleInput, dialect: StyleDialect): { style
     const l = s.layers.find((x) => x.id === creditId(c));
     if (l?.layout?.visibility === "none") delete s.sources[creditId(c)]?.attribution;
   }
+
+  // (T1431 review) the always-drawn credits as sources the phone's (i) reads (`groundCreditParts`)
+  const ground = groundCreditParts(o.basemap);
+  Object.assign(s.sources, ground.sources);
+  s.layers.push(...(ground.layers as unknown as StyleLayer[]));
 
   // (T831) the route map's pins and lines, as the web's `setTrace` writes them (`pinCollection`, `traceOverlay`)
   const pinSource = s.sources[TRACE_PINS_SOURCE];

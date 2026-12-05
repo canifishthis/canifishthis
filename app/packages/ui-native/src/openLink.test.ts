@@ -1,8 +1,8 @@
-/** (T723 G8) Directions opens the platform's maps link through the one `openLink`. */
+/** (T723 G9) A refused open is reported and shown. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Linking } from "react-native";
 import { setFailureSink } from "@app/core";
-import { openDirections, openLink, setLinkFailedSink } from "./openLink";
+import { openLink, setLinkFailedSink } from "./openLink";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -19,17 +19,5 @@ describe("openLink (T723 G9): a refused open is reported AND shown", () => {
     undo(); unsink();
     expect(lines).toEqual(["Could not open an email draft. Is a mail app set up on this phone?", "Could not open www2.gov.bc.ca."]);
     expect(reported).toHaveLength(2);
-  });
-});
-
-describe("openDirections", () => {
-  it("iOS opens Apple Maps; Android opens Google Maps (unchanged)", async () => {
-    const open = vi.spyOn(Linking, "openURL").mockResolvedValue(undefined);
-    await openDirections({ lat: 49.25, lon: -123.1 }, "ios");
-    await openDirections({ lat: 49.25, lon: -123.1 }, "android");
-    expect(open.mock.calls.map((c) => c[0])).toEqual([
-      "http://maps.apple.com/?daddr=49.25,-123.1",
-      "https://www.google.com/maps/dir/?api=1&destination=49.25,-123.1",
-    ]);
   });
 });

@@ -202,7 +202,7 @@ describe("(T425, T1189) the Trout & char / Salmon switch (the floating line's pi
     // 44 tall (the strip cell is 44, MAP_CELL) and 44 wide to the touch
     expect([std, sal].map((e) => hitArea(e!.getAttribute("data-hitslop")!))).toEqual([{ w: 44, h: 44 }, { w: 44, h: 44 }]);
     expect(screen.queryByTestId("regs-paint-method")).toBeNull();
-    expect(screen.getAllByTestId("icon-fish")).toHaveLength(2);
+    expect([screen.getByTestId("regs-paint-standard-fish"), screen.getByTestId("regs-paint-salmon-fish")]).toHaveLength(2);
     fireEvent.click(sal!);
     expect(set).toEqual(["salmon"]);
   });

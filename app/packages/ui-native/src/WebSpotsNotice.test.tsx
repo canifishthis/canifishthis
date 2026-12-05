@@ -1,13 +1,13 @@
-/** (T302) The web's Spots: a notice in the tab's place and the capture's, with a link to the app; the phone's unchanged. */
+/** (T302) The web's Spots: a notice in the tab's place and the capture's, with a link to the app. The phone never loads it (`spotParts`). */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Linking } from "react-native";
 import { PLAY_STORE_URL, WEB_SPOTS_WORDS } from "@app/core";
-import { WebSpotsNotice, showWebSpotsNotice, webSpotsNotice } from "./WebSpotsNotice";
-import { SpotsScreen } from "./SpotsScreen";
+import { WebSpotsNotice } from "./WebSpotsNotice";
+import { AddSpot, SPOTS_HERE, SpotHost, SpotsScreen } from "./spotParts.web";
 import { LIGHT } from "./theme";
 
-afterEach(() => { cleanup(); showWebSpotsNotice(null); });
+afterEach(() => { cleanup(); });
 
 describe("the web's spots notice (T302)", () => {
   it("says spots live in the phone app, don't show here yet, accounts are coming", () => {
@@ -64,12 +64,23 @@ describe("the web's spots notice (T302)", () => {
     fireEvent.click(screen.getByText(WEB_SPOTS_WORDS.back));
     expect(back).toBe(1);
   });
-  it("the Spots tab draws it on the web build only", () => {
-    expect(webSpotsNotice()).toBe(false);                            // the tests draw the phone's spots
-    const vm = { title: "Spots", rows: [], empty: null, error: null, stale: null, adds: [], note: null } as never;
-    showWebSpotsNotice(true);
-    render(<SpotsScreen palette={LIGHT} vm={vm} onOpen={() => {}} onShow={() => {}} onAdd={() => {}} />);
-    expect(screen.getByTestId("web-spots-notice")).toBeTruthy();
-    expect(screen.queryByTestId("spots-screen")).toBeNull();
+  // the web parts take the phone's props but read only these (the rest is the phone's)
+  const SpotsScreenAny = SpotsScreen as unknown as (p: Record<string, unknown>) => React.JSX.Element, AddSpotAny = AddSpot as unknown as (p: Record<string, unknown>) => React.JSX.Element,
+        SpotHostAny = SpotHost as unknown as (p: Record<string, unknown>) => React.JSX.Element;
+  it("the shipped web's spot parts (T1423): the Spots tab, the add press and a spot page all draw it, with the store buttons", () => {
+    expect(SPOTS_HERE).toBe(false);
+    const palette = LIGHT;
+    for (const node of [
+      <SpotsScreenAny palette={palette} contact="support@canifishthis.ca" />,
+      <AddSpotAny palette={palette} onCancel={() => {}} contact="support@canifishthis.ca" />,
+      <SpotHostAny palette={palette} nav={{ back: () => {} }} />,
+    ]) {
+      const { unmount } = render(node);
+      expect(screen.getByTestId("web-spots-notice")).toBeTruthy();
+      expect(screen.queryByTestId("spots-screen")).toBeNull();
+      // the "Get the app" block, as today: the coming-soon line or the store / join buttons
+      expect(screen.queryByTestId("web-spots-coming") ?? screen.queryByTestId("web-spots-play") ?? screen.queryByTestId("web-spots-app-store")).toBeTruthy();
+      unmount();
+    }
   });
 });

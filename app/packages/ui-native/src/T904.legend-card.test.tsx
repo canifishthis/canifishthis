@@ -54,7 +54,7 @@ describe("(T904) the Conditions key at the desktop breakpoint", () => {
 
   // T1189 (owner 2026-11-28): the Rules key is the floating line's chip at every width (the desktop's key card is gone with the rail's
   // switch); on a desktop the © keeps the map's corner (the line reserves no cell for it)
-  it("Map tab: the regs key is the floating line's chip at 1280 and at 1279; the line keeps the cell for the © on a phone only", () => {
+  it("Map tab: the regs key is the floating line's chip at 1280 and at 1279; the line keeps no cell for the credits at either width", () => {
     const map = { ...(col as object), mm: { onConditions: false }, layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: false } } } } as never;
     const key = (w: number) => render(<LayoutWidthContext.Provider value={w}><MapLegend col={map} conditions={false} palette={LIGHT} theme="light" mapDay={null} /></LayoutWidthContext.Provider>);
     const room = () => (screen.getByTestId("foot-line") as HTMLElement).style.paddingRight;
@@ -64,7 +64,7 @@ describe("(T904) the Conditions key at the desktop breakpoint", () => {
     cleanup();
     key(1279);
     expect([screen.queryByTestId("legend-card"), screen.queryByTestId("legend-strip")]).toEqual([null, null]);
-    expect([screen.getByTestId("map-key-chip") !== null, room()]).toEqual([true, "60px"]);
+    expect([screen.getByTestId("map-key-chip") !== null, room()]).toEqual([true, "16px"]);
   });
 
   it("Runs tab: the legend is a card at 1280, the bar at 1279", () => {

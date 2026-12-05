@@ -23,7 +23,7 @@ import { LABEL_SCALE, LEGEND_TEXT, TYPE } from "../type";
 import { MAP_EDGE, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FootLine } from "./FootLine";
-import { BADGE_LIFT, MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
+import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { CorridorKeyGroup } from "./CorridorKey";
@@ -107,7 +107,6 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
   const wait = !has && (file === "loading" || file === "idle") ? "loading" as const : !has && file === "failed" ? "load-failed" as const : null;
   const choose = (k: InfoSegment) => col.chooseInfo(k);
   const key = useMapKey(!phone);
-  const sat = col.mm.basemap === "satellite";
   // (T1301 A) the heights of the two feet as laid out: the room both keep
   const [seen, setSeen] = useState<InfoFootHeights>(NO_INFO_FOOT_HEIGHTS);
   const heard = (which: keyof InfoFootHeights) => (e: LayoutChangeEvent) => {
@@ -117,8 +116,8 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
   return (
     <>
       {segments.length > 0 && (
-        <FootLine phone={phone} onHeight={onLine}
-                  card={key.open ? <MapKeyCard palette={palette} lift={sat && phone ? BADGE_LIFT : 0}
+        <FootLine onHeight={onLine}
+                  card={key.open ? <MapKeyCard palette={palette}
                                                groups={<>
                                                  {picked === "depth" ? <DepthKeyGroups col={col} palette={palette} theme={theme} />
                                                                      : <RunsKeyGroups theme={theme} palette={palette} />}

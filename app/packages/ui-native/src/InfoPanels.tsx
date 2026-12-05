@@ -18,7 +18,7 @@ import { MiniMap } from "./MiniMap";
 import { mapError, mapModes, useLayoutClass } from "@app/ui";
 import { zoomButtonsShown } from "./MapRail";
 import { ErrorState } from "./ErrorState";
-import { MAP_GEOMETRY, type Camera, type MapProps, type TileEndpoints } from "@app/map";
+import { type Camera, type MapProps, type TileEndpoints } from "@app/map";
 import { accessKey, accessKeyLabel, accessPrivateIcons, accessPrivateKey, FACTS_MAP_PIECE, FACTS_MAP_WORDS, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
 import { AccessSwatch } from "./info/AccessSwatch";
 
@@ -136,8 +136,6 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   const privateIcons = accessPrivateIcons(access);
   const lines = Math.ceil(2 * useCappedScale());   // the name keeps its words at larger text, as the title row's did (T40)
   const framed = name !== null && !fill;
-  // (T1362) the © stands above the expand button, as it stands in the Map tab's corner: the button's room, then the chip's gap
-  const creditLift = onOpen ? MAP_EDGE + FACTS_MAP_PIECE + MAP_GEOMETRY.gap - MAP_GEOMETRY.bottom : undefined;
   // (W46) a map failure is reported AND said under the map, never a map quietly missing its marks
   const [failed, setFailed] = useState(false);
   const onError = (e: Error) => { mapError(e); setFailed(true); };
@@ -147,7 +145,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
         {/* (T1362) the lake lit (feature-state `selected`: its ring) and the rest of the map veiled and faded, on both engines */}
         <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={height} style={fill ? { flex: 1 } : undefined} bare creditsChip zoomControls={zoomControls} view="plain"
                  basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
-                 waterLine={{ sections }} highlight={sections} veil info={info} onError={onError} lockTo={lockTo} insetCredits={creditLift} />
+                 waterLine={{ sections }} highlight={sections} veil info={info} onError={onError} lockTo={lockTo} />
         {framed && name !== "" && (
           // (T1362) THE NAME ON THE MAP: a framed chip at the top-left, MAP_EDGE in, the card's fill, ink text, an ink border and the
           // map cards' hard shadow; the page's heading for a screen reader

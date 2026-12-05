@@ -18,7 +18,7 @@ import { CAMERA_BOUNDS, MIN_ZOOM, MAP_GESTURES, fitCamera, fitZoomLimit, fitZoom
 import type { MapProps } from "./map-props";
 import type { StatusIndex } from "@app/core";
 import { maplibreGestures, nativeMapGestures } from "./gestures";
-import { colour, SHOW_SCALE, wordmarkAt } from "./chrome";
+import { colour, footRow, SHOW_SCALE } from "./chrome";
 import { requestMapZoom } from "./zoom-request";
 import { MARK_LABEL, MARK_RING, MARK_SOURCE, PIN_DOT, PIN_SOURCE } from "./point-marks";
 import { SPOT_SOURCE } from "./spot-marks";
@@ -244,6 +244,7 @@ const mapboxSdk = () => {
       let last = mbState();
       native.props = {
         mapStyle: style, logoEnabled: props.logoEnabled, logoPosition: props.logoPosition,
+        attributionEnabled: props.attributionEnabled, attributionPosition: props.attributionPosition,
         onPress: (e: Press) => p.onPress!({ type: "Feature", geometry: { type: "Point", coordinates: e.nativeEvent!.lngLat },
                                             properties: { screenPointX: e.nativeEvent!.point[0], screenPointY: e.nativeEvent!.point[1] } }),
         onLongPress: p.onLongPress && ((e: Press) => p.onLongPress!({ type: "Feature",
@@ -335,12 +336,12 @@ vi.mock("./native/engine", async () => {
   const libre = await vi.importActual<typeof import("./native/maplibre")>("./native/maplibre");
   const box = await vi.importActual<typeof import("./native/mapbox")>("./native/mapbox");
   const now = (): typeof libre => (engine.id === "mapbox" ? box : libre);
-  const each = <K extends "engineTiles" | "engineLog" | "engineDialect">(k: K) =>
+  const each = <K extends "engineTiles" | "engineLog" | "engineDialect" | "engineCredits">(k: K) =>
     new Proxy({}, { get: (_t, prop) => (now()[k] as unknown as Record<string | symbol, unknown>)[prop] }) as (typeof libre)[K];
   return {
     EngineView: (p: Parameters<typeof libre.EngineView>[0]) => { const V = now().EngineView; return <V {...p} />; },
     useEngineRefs: () => now().useEngineRefs(),
-    engineTiles: each("engineTiles"), engineLog: each("engineLog"), engineDialect: each("engineDialect"),
+    engineTiles: each("engineTiles"), engineLog: each("engineLog"), engineDialect: each("engineDialect"), engineCredits: each("engineCredits"),
   };
 });
 
@@ -664,15 +665,39 @@ describe("(T1155) the Mapbox engine's own wiring", () => {
     expect({ setup: engine.setup, atlas: style.sources.atlas!.url!.replace(/\/\d+\.json/, "/N.json") })
       .toEqual({ setup: ["telemetry false"], atlas: `http://127.0.0.1:8123/N.json?${AT.atlas}` });
   });
-  it("the Mapbox wordmark is on (its terms, said in the SDK's own log), bottom left above the scale bar (owner pick B, T1411)", async () => {
+  it("(T1431) the Mapbox logo and the SDK's own (i) are on, in the one row over the foot, the scale after them; our © is not drawn", async () => {
     render(<NativeMap {...base({ data: undefined })} />);
     await waitFor(() => expect(native.props).toBeTruthy());
-    expect({ on: native.props!.logoEnabled, at: native.props!.logoPosition }).toEqual({ on: true, at: wordmarkAt(0, SHOW_SCALE) });
+    const row = footRow(0, true, SHOW_SCALE);
+    expect({ logo: [native.props!.logoEnabled, native.props!.logoPosition],
+             attribution: [native.props!.attributionEnabled, native.props!.attributionPosition] })
+      .toEqual({ logo: [true, row.logo], attribution: [true, row.credit] });
+    // the (i) begins after the 85 px logo, and the scale 14 px after its glyph
+    expect([row.credit.left, row.scaleLeft]).toEqual([16 + 85, 16 + 85 + 8 + 28 + 14]);
+    expect(screen.queryByTestId("map-credits-chip")).toBeNull();
+  });
+  it("(T1431) a bare map with no credits chip has the logo and no (i)", async () => {
+    render(<NativeMap {...base({ data: undefined, bare: true })} />);
+    await waitFor(() => expect(native.props).toBeTruthy());
+    expect([native.props!.logoEnabled, native.props!.attributionEnabled]).toEqual([true, false]);
   });
   it("the colouring watches the atlas archive's tiles on the tile server", async () => {
     render(<NativeMap {...base()} />);
     await waitFor(() => expect(native.watches!.length).toBeGreaterThan(0));
     expect(native.watched).toEqual(expect.arrayContaining(["stream"]));
+  });
+});
+
+describe("(T1431) MapLibre native: our © stands where the SDK's (i) would, after no logo; the scale after it", () => {
+  beforeEach(() => { engine.id = "maplibre"; });
+  it("draws the © chip and the scale at the row's places, and hands the engine no credit button", async () => {
+    render(<NativeMap {...base({ data: undefined })} />);
+    await waitFor(() => expect(native.props).toBeTruthy());
+    const row = footRow(0, false, SHOW_SCALE);
+    expect(screen.getByTestId("map-credits-chip")).toBeTruthy();
+    expect(row.scaleLeft).toBe(16 + 28 + 14);
+    const scale = screen.getByLabelText("scale");
+    expect([getComputedStyle(scale).left, getComputedStyle(scale).bottom]).toEqual([`${row.scaleLeft}px`, `${row.foot}px`]);
   });
 });
 
@@ -1480,14 +1505,14 @@ it("no listener, no long press: the binding is handed no handler (its long press
                                      highlight: undefined, data: { basin: { "B-1": { standing: 70 } } } })} />);
     await waitFor(() => expect(fill()).toContain('["literal",{"B-1":70}]'));
   });
-  it("draws the web's scale bar — metric, bottom-LEFT — not the binding's (top-left, device units on Android), and the credits bottom-right (T424)", async () => {
+  it("draws the web's scale bar — metric, bottom-LEFT — not the binding's (top-left, device units on Android), and the © first in the row after it (T424, T1431)", async () => {
     const r = render(<NativeMap {...base()} />);
     await waitFor(() => expect(native.props).toBeTruthy());
-    // (T424) the binding's own attribution is off: the credits are the web's component, a chip bottom-right
+    // (T424) the binding's own attribution is off: the credits are the web's component, a chip, first in the row
     expect(native.props!.attribution).toBe(false);
     const scale = getComputedStyle(r.getByLabelText("scale")), chip = getComputedStyle(r.getByTestId("map-credits"));
-    // (T1212) on the 16 px grid: the scale 16 px in; the © chip 16 px in, its 44 px press 8 px further out (8 px)
-    expect([scale.left, scale.right, chip.right, chip.left]).toEqual(["16px", "auto", "8px", "auto"]);
+    // (T1431) one row: the © chip 16 px in (its 44 px press 8 px further out: 8), the scale 14 px after the chip: 16 + 28 + 14 = 58
+    expect([scale.left, scale.right, chip.left, chip.right]).toEqual(["58px", "auto", "8px", "auto"]);
     expect(r.getByTestId("map-credits-chip").textContent).toBe("©");
     // the binding's own is ON but parked off screen: off, the map left a black hole over the next screen (Android)
     expect([native.props!.scaleBar, native.props!.scaleBarPosition]).toEqual([true, { top: -10000, left: -10000 }]);

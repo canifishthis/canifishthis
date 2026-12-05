@@ -16,10 +16,10 @@ import { LayoutWidthContext } from "@app/ui";
 import { LIGHT, MAP_EDGE } from "./theme";
 import { WaterViewsContext } from "./ViewSwipe";
 
-type Stub = { camera?: unknown; height?: number; highlight?: readonly number[]; veil?: boolean; insetCredits?: number };
+type Stub = { camera?: unknown; height?: number; highlight?: readonly number[]; veil?: boolean };
 vi.mock("./MiniMap", () => ({
   MiniMap: (p: Stub) => (
-    <View><Text testID="mini-map-props">{JSON.stringify({ camera: p.camera, height: p.height, highlight: p.highlight, veil: p.veil, insetCredits: p.insetCredits })}</Text></View>
+    <View><Text testID="mini-map-props">{JSON.stringify({ camera: p.camera, height: p.height, highlight: p.highlight, veil: p.veil })}</Text></View>
   ),
 }));
 vi.mock("@app/ui", async (orig) => ({ ...(await orig<typeof import("@app/ui")>()),
@@ -75,7 +75,7 @@ describe("(T1362) the Facts map on a phone", () => {
     open(390);
     const p = await handed();
     const frame = factsMapFrame(TALL, { width: 390, edge: MAP_EDGE, maxZoom: 15 });
-    expect(p).toEqual({ camera: frame.camera, height: frame.height, highlight: [12], veil: true, insetCredits: MAP_EDGE + 44 + 6 - 10 });
+    expect(p).toEqual({ camera: frame.camera, height: frame.height, highlight: [12], veil: true });
   });
 
   it("a tall lake gets a tall map, a long one the least, 160", async () => {
@@ -103,7 +103,7 @@ describe("(T1362) the wide split", () => {
     expect(screen.queryByTestId("info-depth-map-name")).toBeNull();
     expect(screen.queryByTestId("info-depth-map-open")).toBeNull();
     const p = await handed();
-    expect([p.veil, p.highlight, p.insetCredits]).toEqual([true, [12], undefined]);
+    expect([p.veil, p.highlight]).toEqual([true, [12]]);
     expect(p.camera).toMatchObject({ zoom: expect.any(Number) });
   });
 });

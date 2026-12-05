@@ -57,7 +57,7 @@ sheet was checked against (0.7.7, versionCode 29).
 - Save a spot with notes and photos; photos and notes stay on the phone.
 - A spot can be pinned at the reader's location.
 - Visits are logged with the weather and river flow for the day; a spot shows a coming-days panel.
-- Directions opens Google Maps with a spot's parking point.
+- Directions opens the map app you choose from your phone's own list, with a spot's parking point.
 
 ### Notifications
 - More -> Notifications: a master switch, gauge alerts, "New regulations data" and "New app version".
