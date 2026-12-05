@@ -21,7 +21,7 @@ import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { IMAGERY, LICENCES } from "@app/core";
 import { GEOMETRY } from "./chrome";
-import { creditLines, type CreditPart } from "./credits";
+import { creditLines, linkAt, type CreditPart, type MapAt } from "./credits";
 import type { Look } from "./look";
 import type { MapChrome } from "./map-props";
 
@@ -44,13 +44,13 @@ let shownThisSession = false;
 export function resetStartupCredit(): void { shownThisSession = false; }
 
 /** A link leaves through the app's one way (`onOpenLink`); with none given the licence is named, not linked. */
-function Parts({ parts, chrome, onOpenLink }: { parts: readonly CreditPart[]; chrome: MapChrome;
-                                                onOpenLink: ((url: string) => void) | undefined }) {
+function Parts({ parts, chrome, onOpenLink, where }: { parts: readonly CreditPart[]; chrome: MapChrome;
+                                                onOpenLink: ((url: string) => void) | undefined; where: (() => MapAt) | undefined }) {
   return (
     <>
       {parts.map((p, i) => typeof p === "string" || !onOpenLink
         ? <Text key={i}>{typeof p === "string" ? p : p.text}</Text>
-        : <Text key={i} accessibilityRole="link" onPress={() => onOpenLink(p.href)}
+        : <Text key={i} accessibilityRole="link" onPress={() => onOpenLink(linkAt(p.href, where ? where() : null))}
                 style={{ color: chrome.accent, textDecorationLine: "underline" }}>{p.text}</Text>)}
     </>
   );
@@ -60,7 +60,7 @@ const ownBack = (_open: boolean, close: () => void) => close;
 /** No platform back around the card (the map alone): its children as they are. */
 function NoWrap({ children }: { onBack: () => void; children: ReactNode }) { return <>{children}</>; }
 
-export function MapCredits({ look, chrome, insetBottom = 0, footBottom = 0, onOpenLink, onLongPress, useBackLayer = ownBack, modalBack: Back = NoWrap }: {
+export function MapCredits({ look, chrome, insetBottom = 0, footBottom = 0, onOpenLink, where, onLongPress, useBackLayer = ownBack, modalBack: Back = NoWrap }: {
   look: Pick<Look, "view" | "modes" | "groups" | "basemap">; chrome: MapChrome; insetBottom?: number;
   /**
    * (T1212) the height of the block over the map's foot (MapProps.insetBottom), when the © itself sits lower, beside a
@@ -68,6 +68,8 @@ export function MapCredits({ look, chrome, insetBottom = 0, footBottom = 0, onOp
    */
   footBottom?: number;
   onOpenLink?: ((url: string) => void) | undefined;
+  /** (T1411) where the map is looking, read when a link that names it is opened (Mapbox's "Improve this map") */
+  where?: (() => MapAt) | undefined;
   /** (T729) the app's one back for the open card (MapProps.useBackLayer); absent: the card's own close */
   useBackLayer?: ((open: boolean, close: () => void) => () => void) | undefined;
   /** (T723) the platform's back around the open card (MapProps.modalBack: the iOS left-edge swipe); absent: none */
@@ -169,7 +171,7 @@ export function MapCredits({ look, chrome, insetBottom = 0, footBottom = 0, onOp
                   <Text key={l.id} testID={`map-credit-${l.id}`}
                         style={{ color: chrome.sub, fontFamily: TEXT, fontSize: 12, lineHeight: 16 }}>
                     <Text style={{ color: chrome.ink, fontFamily: SEMI }}>{`${l.label}: `}</Text>
-                    <Parts parts={l.parts} chrome={chrome} onOpenLink={onOpenLink} />
+                    <Parts parts={l.parts} chrome={chrome} onOpenLink={onOpenLink} where={where} />
                   </Text>
                 ))}
               </ScrollView>

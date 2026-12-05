@@ -474,11 +474,34 @@ def test_publish_only_refuses_a_build_of_the_other_environment():
     the build writes its environment into the file, and --publish-only refuses a file of another (or no) environment
     before any read of the published file or any put."""
     sh = (ROOT / "deploy/staging/build-apk.sh").read_text()
-    assert 'v["env"]=sys.argv[3]' in sh and '"$MLN_GOT" "$ENVWORD" > "$OUT/play.json"' in sh
+    assert 'v["env"]=sys.argv[3]' in sh and '"$MLN_GOT" "$ENVWORD" "$ENGINE" > "$OUT/play.json"' in sh
     block = sh[sh.index("if [[ -n $PUBLISH_ONLY ]]; then"):]
     block = block[:block.index("\nfi\n")]
     refuse = block.index('[[ $PJENV == "$ENVWORD" ]] || {')
     assert refuse < block.index('PUBB=$(curl') < block.index("r2 object put")
+
+
+def test_publish_only_email_names_the_map_engine(tmp_path):
+    """(T1411 review) the --publish-only tester email said "MapLibre build id none" on a Mapbox build. play.json now
+    carries the engine, and the email's line names it; a MapLibre build keeps its build id; an older file with
+    maplibre "none" and no engine key is a Mapbox build too. The email's own Python, run on each."""
+    import json
+    sh = (ROOT / "deploy/staging/build-apk.sh").read_text()
+    line = next(x for x in sh.splitlines() if x.strip().startswith("BODY=$(U="))
+    code = line[line.index("python3 -c '") + len("python3 -c '"):]
+    code = code[:code.index("'")]
+
+    def changes(play: dict) -> list:
+        pj = tmp_path / "play.json"
+        pj.write_text(json.dumps({"version": "0.12.0", "build": 1, "sha": "x", "date": "d", "notes": ["a"], **play}))
+        r = subprocess.run(["python3", "-c", code, str(pj)], env={**os.environ, "U": "u"}, capture_output=True,
+                           text=True, timeout=30, check=True)
+        return json.loads(r.stdout)["changes"]
+
+    assert changes({"maplibre": "none", "engine": "mapbox"}) == ["a", "Map engine: Mapbox (no MapLibre)"]
+    assert changes({"maplibre": "none"}) == ["a", "Map engine: Mapbox (no MapLibre)"]
+    assert changes({"maplibre": "beefcafe", "engine": "maplibre"}) == ["a", "MapLibre build id beefcafe"]
+    assert changes({}) == ["a"]
 
 
 def test_build_apk_lists_a_missing_maplibre_repo_and_never_exits_silently(tmp_path):

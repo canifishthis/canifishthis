@@ -77,7 +77,7 @@ import { MARK_BOX_IMAGE, MARK_LABEL, MARK_RING, markBox, markBoxImage, markHit, 
 import type { MarkLabelAnchor } from "./marks";
 import { pngDataUri } from "./png";
 import { metricScale } from "./scale";
-import { GEOMETRY, SHOW_SCALE } from "./chrome";
+import { GEOMETRY, SHOW_SCALE, wordmarkAt } from "./chrome";
 import { MapCredits } from "./MapCredits";
 import { LAB_ON, labStyle, useLab } from "./lab";
 import { heldLayers } from "./label-hold";
@@ -599,6 +599,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const copyStale = useRef(true);
   const copyTouched = useRef(false);
   const camNow = useRef({ lon: initial.lon, lat: initial.lat, zoom: initial.zoom });
+  // (T1411) the credits card's place-naming link (Mapbox's "Improve this map") reads the camera when it is opened
+  const mapAt = useCallback(() => camNow.current, []);
   /** (T1214 review) the level last asked for: a second press inside the ease steps from it, not from the settled camera */
   const asked = useRef(pendingZoom());
   const layer = useMapLayer();
@@ -1131,6 +1133,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         onRenderedFully={onRendered}
         // an empty map and a map whose tiles failed look the same: say so
         onFail={() => report(new Error("map failed to load"))}
+        // (T1411) the engine's own wordmark (Mapbox's) bottom-left, above the scale bar drawn below (or in its place)
+        wordmarkAt={wordmarkAt(insetBottom, !bare && SHOW_SCALE)}
         // (T876) the label layers adopted by id under their sources, for the hold
         held={{ store: hold, ids: adopted, now: heldNow }}
         images={images}
@@ -1189,7 +1193,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         </View>) : null}
       {/* (T424) THE CREDITS: the web's own component, bottom-right (Esri's "Powered by Esri" beside it while its imagery is
           drawn, T275); the scale bar is bottom-LEFT, so the two never meet */}
-      {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} insetBottom={insetCredits ?? insetBottom} footBottom={insetBottom} onOpenLink={onOpenLink} useBackLayer={useBackLayer} modalBack={modalBack}
+      {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} insetBottom={insetCredits ?? insetBottom} footBottom={insetBottom} onOpenLink={onOpenLink} where={mapAt} useBackLayer={useBackLayer} modalBack={modalBack}
                             onLongPress={LAB_ON ? onOpenLab : undefined} />}
       {bare || !SHOW_SCALE ? null : (
         // THE WEB'S SCALE BAR (controls.css `.maplibregl-ctrl-scale`): bottom-left (T424), a RULER — a hairline with a tick at

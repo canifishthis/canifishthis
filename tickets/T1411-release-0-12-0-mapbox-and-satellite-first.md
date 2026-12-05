@@ -37,9 +37,13 @@ head-to-head report is `docs/app-integration/T1155-files/head-to-head.md` (#570)
   `mapbox://mapbox.satellite`; the credits chip names Mapbox / Maxar. Finds from 2026-11-26 that go with it: the
   licences table holds Esri's words as its own literal (`app/packages/core/src/menu/licences.ts`); the ArcGIS
   key is passed whatever the imagery provider is (`app/apps/mobile/src/config.ts`).
-- The Mapbox wordmark. The owner: "the mapbox attribution is super invasive too". It is required by Mapbox's terms
-  (`app/packages/map/src/native/mapbox/View.tsx` LOGO_AT, bottom 64 / right 12; the "i" is off, our credits chip carries the credits): put it in the
-  least invasive spot the terms allow; pictures to the owner (a look).
+- (In review, branch `feat/T1411-mapbox-wordmark`) The Mapbox wordmark moves to the owner's pick B: bottom left above
+  the scale bar on every Mapbox map (`app/packages/map/src/chrome.ts` wordmarkAt), at the SDK's own size: it cannot be
+  made smaller. Mapbox's attribution guide: "You may not style the Mapbox logo" (no minimum size is stated); the SDKs
+  offer only on / off, the corner and its margins (@rnmapbox/maps `logoEnabled` / `logoPosition`; Android
+  LogoSettings, iOS LogoViewOptions), no size. "Improve this map" now opens `https://apps.mapbox.com/feedback/` at the
+  map's place, as the guide asks. Was: the wordmark bottom right (View.tsx LOGO_AT, bottom 64 / right 12); the owner:
+  "the mapbox attribution is super invasive too", then "bottom left is good but can it be made smaller too?".
 - T1394 far too many "tidal water" labels (say whether it is Mapbox only) · T1386 Mapbox usage warnings through the
   feeds worker, long before any charge · T1148 the privacy page says satellite tiles are not stored: they are ·
   T1376 the pan lag, measured on Mapbox first.

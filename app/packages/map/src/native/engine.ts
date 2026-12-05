@@ -108,6 +108,8 @@ export interface EngineViewProps {
   /** The map drawn whole (MapLibre Native's "map fully rendered", its idle): the first opens the query gate. */
   onRenderedFully(): void;
   onFail(): void;
+  /** (T1411) where the engine's own wordmark sits, if it draws one (Mapbox's; `chrome.ts` `wordmarkAt`) */
+  wordmarkAt: { left: number; bottom: number };
   /** (T876) the style's label layers adopted by id under their sources, and whether the hold hides them */
   held: { store: HoldStore; ids: Record<HoldSource, readonly string[]>; now: Record<HoldSource, readonly HeldLayer[]> };
   /** The generated images by name (`nativeImages`, the spots', the mark box). */

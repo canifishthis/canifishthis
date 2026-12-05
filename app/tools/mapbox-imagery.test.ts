@@ -12,7 +12,7 @@ import { PMTILES } from "../packages/map/src/tile-access";
 import { imageryTiles } from "../packages/map/src/endpoints";
 import { nativeStyle } from "../packages/map/src/native-style";
 import { mapboxDialect } from "../packages/map/src/native/mapbox/dialect";
-import { IMAGERY_LINE, partsText } from "../packages/map/src/credits";
+import { IMAGERY_LINE, linkAt, partsText } from "../packages/map/src/credits";
 
 vi.mock("../packages/core/src/engine-imagery/index.ts", async () => await import("../packages/core/src/engine-imagery/mapbox.ts"));
 // the Mapbox dialect's tile server module, faked as `tools/style-golden.test.ts` fakes it (archives are not read here)
@@ -33,7 +33,13 @@ describe("(T1411) a Mapbox phone build's satellite is Mapbox's", () => {
     expect(partsText(IMAGERY_LINE.parts)).toBe(WORDS);
     expect(IMAGERY_LINE.parts.filter((p) => typeof p !== "string").map((p) => typeof p !== "string" && p.href)).toEqual([
       "https://www.mapbox.com/about/maps", "https://www.openstreetmap.org/copyright", "https://www.maxar.com/",
-      "https://www.mapbox.com/contribute/"]);
+      "https://apps.mapbox.com/feedback/#/{lng}/{lat}/{zoom}"]);
+    // (T1411 review) the feedback link names the map's place when opened, as Mapbox's guide asks of a phone map
+    const improve = IMAGERY_LINE.parts.find((p) => typeof p !== "string" && p.text === "Improve this map");
+    const href = typeof improve === "string" || !improve ? "" : improve.href;
+    expect(linkAt(href, { lon: -121.95123456, lat: 49.2, zoom: 11.456 })).toBe("https://apps.mapbox.com/feedback/#/-121.95123/49.20000/11.46");
+    expect(linkAt(href, null)).toBe("https://apps.mapbox.com/feedback/");
+    expect(linkAt("https://www.maxar.com/", { lon: 1, lat: 2, zoom: 3 })).toBe("https://www.maxar.com/");
   });
   it("the Sources and licences page lists Mapbox's satellite row and not Esri's; no row or Sources line says Esri", () => {
     const keys = LICENCE_ROWS.map((r) => r.k);
