@@ -1,0 +1,9 @@
+The two paintings the switch fish are cut from (public domain, works of the US federal government; credit lines in
+pipeline/common/sources.py `switch_fish` and NOTICE). Fetched 2026-12-05. tools/build-switch-fish.mjs checks these hashes.
+
+235780b007b66e8027dab31ab3aedf81a1ad8be6258b3c7ae3ebb8a18e3bc263  trout.jpg
+  Rainbow trout, Duane Raver / USFWS. https://commons.wikimedia.org/wiki/File:Oncorhynchus_mykiss_mid_res_150dpi.jpg
+414f41bf5c077a01ba9c108ddd52419ad86285c94fd4a5623ca6efe5f11dd9b0  sockeye.jpg
+  Sockeye salmon, Timothy Knepp / USFWS, 2001. https://commons.wikimedia.org/wiki/File:Oncorhynchus_nerka.jpg
+
+Steps (tools/switch_fish_cut.py): background cut out, crop, sockeye mirrored to face left, shrunk to 64 px wide -> game.png, salmon.png.

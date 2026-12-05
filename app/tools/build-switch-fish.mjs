@@ -2,8 +2,10 @@
 /**
  * (T1428, owner 2026-12-05: fish pictures "Painted (Recommended)") THE TWO FISH ON THE MAP'S GAME FISH | SALMON SWITCH.
  *
- *   node tools/build-switch-fish.mjs           -> `pnpm switch-fish:build`: prints the two PNGs into switch-fish.generated.ts
- *   node tools/build-switch-fish.mjs --check   -> `pnpm switch-fish` (in `pnpm check`): writes nothing, fails on any drift
+ *   node tools/build-switch-fish.mjs           -> `pnpm switch-fish:build`: cuts the two PNGs from the originals
+ *                                                 (`switch_fish_cut.py`), then prints them into switch-fish.generated.ts
+ *   node tools/build-switch-fish.mjs --check   -> `pnpm switch-fish` (in `pnpm check`): writes nothing, fails on any drift,
+ *                                                 and on an original that is not the one in `originals/SOURCES.txt`
  *
  * The pictures are `packages/ui-native/src/switch-fish/game.png` (a rainbow trout, Duane Raver / USFWS) and `salmon.png` (a
  * sockeye, Timothy Knepp / USFWS), both public domain, cut out of their backgrounds and shrunk to 64 px wide (2x the 32 px
@@ -12,12 +14,25 @@
  * web and both phone engines.
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const DIR = here("../packages/ui-native/src/switch-fish/");
 const MODULE = here("../packages/ui-native/src/switch-fish.generated.ts");
 export const FILES = { game: "game.png", salmon: "salmon.png" };
+const ORIGINALS = here("../packages/ui-native/src/switch-fish/originals/");
+const CUT = here("./switch_fish_cut.py");
+const PYTHON = here("../../.venv/bin/python");
+
+/** the originals the PNGs are cut from, against the hashes `originals/SOURCES.txt` records */
+export function originalsDrift() {
+  const listed = [...readFileSync(`${ORIGINALS}SOURCES.txt`, "utf8").matchAll(/^([0-9a-f]{64})  (\S+)$/gm)];
+  if (listed.length !== 2) return ["originals/SOURCES.txt does not list the two paintings"];
+  return listed.flatMap(([, sha, file]) =>
+    createHash("sha256").update(readFileSync(`${ORIGINALS}${file}`)).digest("hex") === sha ? [] : [`${file} is not the painting SOURCES.txt records`]);
+}
 
 /** a PNG's size from its header (the IHDR chunk), refusing a file that is not one */
 export function pngSize(bytes) {
@@ -45,8 +60,13 @@ ${entries.join("\n")}
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const checking = process.argv.includes("--check");
+  // the build cuts the pictures from the originals first; the check only reads
+  if (!checking) execFileSync(PYTHON, ["-I", CUT], { stdio: "inherit" });
   const out = build();
-  if (process.argv.includes("--check")) {
+  if (checking) {
+    const bad = originalsDrift();
+    if (bad.length) { console.error(bad.join("\n")); process.exit(1); }
     let have = "";
     try { have = readFileSync(MODULE, "utf8"); } catch { /* missing: drift */ }
     if (have !== out) { console.error("switch-fish.generated.ts is not what switch-fish/*.png print: run `pnpm switch-fish:build`"); process.exit(1); }

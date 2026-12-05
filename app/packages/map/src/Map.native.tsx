@@ -46,7 +46,7 @@
  *     app's file reader (`at.readRange`): `fetch` cannot read a range of an installed `file://` archive.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Pressable, Text, View, type LayoutChangeEvent } from "react-native";
+import { AccessibilityInfo, Pressable, Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { fitCamera, fitZoomLimit, fitZoomOf, padBbox, refineFit, spotMarkers,
          spotsInView, spotUnder, profileLabel, unionBbox, type Bbox, type SpotMarker, type SectionKey, now as clockNow } from "@app/core";
 import { pressSpot, spotsKey } from "./spots";
@@ -78,6 +78,7 @@ import type { MarkLabelAnchor } from "./marks";
 import { pngDataUri } from "./png";
 import { metricScale } from "./scale";
 import { footRow, GEOMETRY, SHOW_SCALE } from "./chrome";
+import { badgeShown } from "./credits";
 import { MapCredits } from "./MapCredits";
 import { LAB_ON, labStyle, useLab } from "./lab";
 import { heldLayers } from "./label-hold";
@@ -138,7 +139,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   }, []);
   const adapter = useRef(baseAdapter("native"));
   /** (T1431) the row over the foot: the engine's logo and (i) or our ©, the scale, Esri's badge */
-  const row = footRow(insetBottom, engineCredits.logo, !bare && SHOW_SCALE);
+  const { width: windowWidth } = useWindowDimensions();
+  const row = footRow(insetBottom, engineCredits.logo, !bare && SHOW_SCALE, { width: windowWidth, badge: badgeShown(basemap) });
   /** (T1154) the engine's element handles (`native/engine.ts`); (T175) `copyRef`: the water copy's GeoJSON source. */
   const engineRefs = useEngineRefs();
   const { map: mapRef, camera: camRef, copy: copyRef } = engineRefs;

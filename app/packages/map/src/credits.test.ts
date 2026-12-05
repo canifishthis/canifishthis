@@ -98,4 +98,30 @@ describe("the map's credits (T235)", () => {
     expect(text({ view: "default", modes: { lake: "surveyed" }, groups: {}, basemap: "map" })).toContain(depth);
     expect(text({ view: "default", modes: {}, groups: {}, basemap: "map" })).not.toContain(depth);
   });
+
+  // (T1431 review) ON A PHONE THE ENGINE'S OWN (i) IS THE CREDIT BUTTON: it lists each style source's `attribution`. So the
+  // credits our card names are only as whole as the sources' attributions: every line `creditLines` gives for a look
+  // (OpenStreetMap, the Province, ECCC, DFO, the imagery, ...) must be found in the sources of the style that look makes,
+  // on each engine's dialect. A credit that went missing from the sources would be missing from the phone's (i) too.
+  describe("every credit line is in the style's source attributions, on each engine", () => {
+    const plainText = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<");
+    const looks: { view: string; modes: Record<string, string>; groups: Record<string, boolean>; basemap: "map" | "satellite" }[] = [
+      { view: "plain", modes: {}, groups: {}, basemap: "map" as const },
+      { view: "plain", modes: {}, groups: {}, basemap: "satellite" as const },
+      { view: "default", modes: { stream: "salmon", lake: "stocked" }, groups: { depth: true, obstacles: true }, basemap: "map" as const },
+      { view: "conditions", modes: { stream: "runs" }, groups: {}, basemap: "satellite" as const },
+    ];
+    for (const [name, dialect] of [["engine style (Mapbox and MapLibre share it)", maplibreDialect]] as const) {
+      for (const look of looks) {
+        it(`${name}: ${look.view} ${Object.values(look.modes).join("+") || "plain"} on ${look.basemap}`, () => {
+          const s = nativeStyle({ ...base, ...look }, dialect).style as unknown as S;
+          const all = plainText(Object.values(s.sources).map((x) => x.attribution ?? "").join(" · "));
+          const missing = creditLines(look).flatMap((l) => l.parts.map((p) => (typeof p === "string" ? p : p.text)))
+            .map((t) => t.trim()).filter((t) => t.length > 2 && !all.includes(t));
+          expect(missing).toEqual([]);
+          expect(all).toContain("© OpenStreetMap contributors");
+        });
+      }
+    }
+  });
 });

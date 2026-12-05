@@ -450,8 +450,8 @@ Where: app/LICENSES/fontawesome.txt (Font Awesome Free v7, solid).
 Licence: CC BY 4.0 ({LICENCES["CC-BY-4.0"].url}), attribution to Fonticons, Inc. (https://fontawesome.com).
 Attribution: credited in the app (More > Sources and licences).""", ("CC-BY-4.0",)),
     NoticeSection("switch_fish", "Painted fish on the map switch -- public domain", f"""\
-What: two paintings, cut out and shrunk, in app/packages/ui-native/src/switch-fish/ (and printed into
-      switch-fish.generated.ts by app/tools/build-switch-fish.mjs): the rainbow trout on "Game fish" and the sockeye salmon
+What: two paintings, cut out and shrunk, in app/packages/ui-native/src/switch-fish/ (cut from the originals beside them
+      by app/tools/switch_fish_cut.py, and printed into switch-fish.generated.ts by app/tools/build-switch-fish.mjs): the rainbow trout on "Game fish" and the sockeye salmon
       on "Salmon" of the map's switch.
 Where: rainbow trout, Duane Raver / USFWS (FWS record WVDR-54-Raver, "Rights: (public domain)"; as quoted on
        https://commons.wikimedia.org/wiki/File:Oncorhynchus_mykiss_mid_res_150dpi.jpg); sockeye salmon, Timothy Knepp /

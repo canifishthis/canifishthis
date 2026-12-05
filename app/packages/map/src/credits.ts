@@ -82,6 +82,8 @@ export const ATLAS_CREDIT = partsHtml(ATLAS_LINE.parts);
 
 /** The gauge dots' source (`gaugeDots.ts`): always on every view. */
 export const GAUGES_LINE: CreditLine = { id: "gauges", label: "Gauges", parts: [PUBLISHERS.eccc] };
+/** Is the imagery provider's badge ("Powered by Esri") drawn on this ground? (`MapCredits` draws it; the row's width is planned for it) */
+export const badgeShown = (basemap: string | undefined): boolean => basemap === "satellite" && IMAGERY.badge !== null;
 /** The imagery provider's required wording while its imagery is the ground (`IMAGERY`; Esri's: "Powered by Esri" and the
  *  service's copyright text; T1411 Mapbox's: © Mapbox © OpenStreetMap © Maxar and "Improve this map", linked). */
 export const IMAGERY_LINE: CreditLine = { id: "imagery", label: "Imagery", parts: IMAGERY.parts };

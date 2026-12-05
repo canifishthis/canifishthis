@@ -36,6 +36,7 @@ import { t1417Ios } from './scenarios-ios/t1417.mjs';
 import { pushIos } from './scenarios-ios/push.mjs';
 import { spotTapIos } from './scenarios-ios/spot-tap.mjs';
 import { infoPanIos } from './scenarios-ios/info-pan.mjs';
+import { mapBottomIos } from './scenarios-ios/map-bottom.mjs';
 
 process.env.TESTBED_PLATFORM = 'ios';
 const HERE = path.dirname(new URL(import.meta.url).pathname);
@@ -683,6 +684,8 @@ const SCENARIOS = [
   spotTapIos,
   // (T1419) the Info tab's small map pans, the page scrolls outside it
   infoPanIos,
+  // (T1431) the bottom of the map on Mapbox: logo, (i), scale in one row; the switch's fish
+  mapBottomIos,
 ];
 
 // ---------- the runner (as run.mjs, without the Android-only crash buffer and test channel) ----------

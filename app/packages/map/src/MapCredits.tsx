@@ -25,7 +25,7 @@ import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { IMAGERY, LICENCES } from "@app/core";
 import { GEOMETRY, type FootRow } from "./chrome";
-import { creditLines, linkAt, type CreditPart, type MapAt } from "./credits";
+import { badgeShown, creditLines, linkAt, type CreditPart, type MapAt } from "./credits";
 import type { Look } from "./look";
 import type { MapChrome } from "./map-props";
 
@@ -100,7 +100,7 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, button = true, on
   const G = GEOMETRY;
   const { width, height } = useWindowDimensions();
   // (T1431) the chip is a `chip` glyph in a 44 px press (`row.credit` is that box's corner)
-  const badge = look.basemap === "satellite" && IMAGERY.badge !== null;
+  const badge = badgeShown(look.basemap);
   // (T729) the card's spacing from the window's edge, its own (not the chip's grid)
   const EDGE = 8;
   return (
@@ -113,11 +113,11 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, button = true, on
                      aria-expanded={on} onPress={() => setOn((v) => !v)} onLongPress={onLongPress}
                      style={{ width: G.target, height: G.target, alignItems: "center", justifyContent: "center" }}>
             {/* (T1401, T1372 item 6) PLAIN TEXT, not a button: no frame, no ground. The press stays 44 x 44 (the Pressable above); a `card`
-                halo keeps the glyph readable over any map colour; `sub` for a quiet credit, `ink` while its card is open */}
+                halo keeps the glyph readable over any map colour; `ink` (never the faint `sub`: on satellite and dark it is the reader's only way into the credits, T1431 review), underlined as the button it is */}
             <View testID="map-credits-face" style={{ width: G.chip, height: G.chip, alignItems: "center", justifyContent: "center" }}>
               {/* the glyph grows with the system text to 1.3 (a phone tab bar's cap, ui-native type.ts LABEL_SCALE) */}
               <Text maxFontSizeMultiplier={1.3}
-                    style={{ color: on ? chrome.ink : chrome.sub, fontFamily: SEMI, fontSize: 15, lineHeight: 18, textDecorationLine: "underline",
+                    style={{ color: chrome.ink, fontFamily: SEMI, fontSize: 15, lineHeight: 18, textDecorationLine: "underline",
                              textShadowColor: chrome.card, textShadowRadius: 3, textShadowOffset: { width: 0, height: 0 } }}>©</Text>
             </View>
           </Pressable>

@@ -89,6 +89,8 @@ export interface FootRow {
   readonly badgeBottom: number;
   /** the row's top: the scale's card's top, over which a line of words (the opening credit) stands */
   readonly top: number;
+  /** the badge stands on its own line over the row (a Mapbox logo plus Esri's badge, at a narrow width): `badgeLeft` / `badgeBottom` say where */
+  readonly stacked: boolean;
 }
 /**
  * (T1431) WHAT AN ENGINE DRAWS OF THE MAP'S CREDITS, said once by the engine (`native/<engine>/index.ts`, through
@@ -101,8 +103,16 @@ export const NO_ENGINE_CREDITS: EngineCredits = { logo: false, sdkButton: false 
 /** The Mapbox logo's box: 85 x 21 (iOS `LogoView`, Regular); the SDK sets it and it is never restyled. */
 export const MAPBOX_LOGO = { width: 85, height: 21 } as const;
 const ROWS = new Map<string, FootRow>();
-export function footRow(insetBottom: number, engineLogo: boolean, scaleShown: boolean): FootRow {
-  const key = `${insetBottom}|${engineLogo}|${scaleShown}`;
+/** What `footRow` needs beyond the engine's logo and the scale: the window's width, and whether Esri's badge is drawn. */
+export interface FootRowOpts {
+  /** the window's width (px); a row whose badge cannot end inside it puts the badge on its own line above (`stacked`) */
+  readonly width?: number;
+  /** is Esri's badge drawn (satellite with a provider that asks for one)? Absent: no */
+  readonly badge?: boolean;
+}
+export function footRow(insetBottom: number, engineLogo: boolean, scaleShown: boolean, opts: FootRowOpts = {}): FootRow {
+  const { width = Infinity, badge = false } = opts;
+  const key = `${insetBottom}|${engineLogo}|${scaleShown}|${width}|${badge}`;
   let row = ROWS.get(key);
   if (!row) {
     const G = GEOMETRY;
@@ -111,12 +121,17 @@ export function footRow(insetBottom: number, engineLogo: boolean, scaleShown: bo
     const out = (G.target - G.chip) / 2;
     const credit = { left: G.scaleLeft + (engineLogo ? MAPBOX_LOGO.width : -out), bottom: insetBottom };
     const scaleLeft = credit.left + out + G.chip + G.buttonGap;
+    const inRow = scaleShown ? scaleLeft + G.scaleMax + G.scaleRing + G.gap : scaleLeft;
+    // THE MAPBOX LOGO + ESRI'S BADGE AT A PHONE'S WIDTH do not fit in one row (the logo's 85 px move everything right): the
+    // badge then stands on its own line over the row, from the grid's left edge, and the row's top rises over it
+    const stacked = badge && inRow + G.esriBadgeMax > width - G.scaleLeft;
+    const top = foot + G.scaleTall + G.scaleCard;
     ROWS.set(key, row = Object.freeze({
       logo: Object.freeze({ left: G.scaleLeft, bottom: Math.round(mid - MAPBOX_LOGO.height / 2) }),
-      credit: Object.freeze(credit), scaleLeft, foot,
-      badgeLeft: scaleShown ? scaleLeft + G.scaleMax + G.scaleRing + G.gap : scaleLeft,
-      badgeBottom: Math.round(mid - G.chip / 2),
-      top: foot + G.scaleTall + G.scaleCard,
+      credit: Object.freeze(credit), scaleLeft, foot, stacked,
+      badgeLeft: stacked ? G.scaleLeft : inRow,
+      badgeBottom: stacked ? top + G.gap : Math.round(mid - G.chip / 2),
+      top: stacked ? top + G.gap + G.chip : top,
     }));
   }
   return row;

@@ -35,13 +35,24 @@ describe("web and phone draw the same credits, and the corners never meet (T424)
     expect(css).toMatch(/\.maplibregl-ctrl-bottom-left \.maplibregl-ctrl\.maplibregl-ctrl-scale \{ margin-left: var\(--map-scale-left, 58px\); \}/);
   });
 
-  it("at the narrowest width (320) and wider, the scale's widest end and Esri's badge end inside the window", () => {
+  it("at the narrowest width (320) and wider, on every engine path, the row's furniture ends inside the window (a badge that cannot stands on its own line)", () => {
     const G = GEOMETRY;
-    for (const width of [320, 360, 390, 1440]) {
-      const row = footRow(0, false, true);
-      expect(row.scaleLeft + G.scaleMax + G.scaleRing).toBeLessThan(row.badgeLeft);
+    for (const width of [320, 360, 390, 1440]) for (const logo of [false, true]) {
+      const row = footRow(0, logo, true, { width, badge: true });
+      // the widest scale ends before anything after it, and everything ends inside the window less the grid
+      expect(row.scaleLeft + G.scaleMax + G.scaleRing).toBeLessThan(width - G.scaleLeft);
       expect(row.badgeLeft + G.esriBadgeMax).toBeLessThanOrEqual(width - G.scaleLeft);
+      if (row.stacked) {
+        // on its own line: from the grid's left edge, clear over the scale's card; the opening line rises over it
+        expect([row.badgeLeft, row.badgeBottom >= row.foot + G.scaleTall + G.scaleCard, row.top > row.badgeBottom + G.chip - 1]).toEqual([G.scaleLeft, true, true]);
+      } else {
+        expect(row.scaleLeft + G.scaleMax + G.scaleRing).toBeLessThan(row.badgeLeft);
+      }
     }
+    // the Mapbox logo + Esri's badge cannot share a 320-wide row; the web (no logo) can
+    expect([footRow(0, true, true, { width: 320, badge: true }).stacked, footRow(0, false, true, { width: 320, badge: true }).stacked]).toEqual([true, false]);
+    // no badge drawn: never stacked
+    expect(footRow(0, true, true, { width: 320 }).stacked).toBe(false);
   });
 });
 
@@ -58,7 +69,7 @@ describe("(T1431) the © and the scale on one grid, in one row; + / − for wide
     expect(native).toContain("row={row}");
     expect(web).toContain("insetLeft={insetLeft}");
     expect(web).toContain("footRow(insetBottom, NO_ENGINE_CREDITS.logo, !bare && SHOW_SCALE)");
-    expect(native).toContain("footRow(insetBottom, engineCredits.logo, !bare && SHOW_SCALE)");
+    expect(native).toContain("footRow(insetBottom, engineCredits.logo, !bare && SHOW_SCALE, { width: windowWidth, badge: badgeShown(basemap) })");
     expect(`${web}${native}`).not.toMatch(/insetCredits/);
   });
 
@@ -76,5 +87,16 @@ describe("(T1431) the © and the scale on one grid, in one row; + / − for wide
     expect(web).not.toMatch(/logoAt|attributionAt|MAPBOX_LOGO/);
     expect(nativeView).not.toMatch(/logoAt|attributionAt/);
     expect(instance).not.toMatch(/logo|attributionAt/);
+  });
+});
+
+describe("(T1431 review) the phone's (i) lists the style's source attributions, so no engine dialect may touch them", () => {
+  // The Mapbox SDK's (i) is the credit button on a Mapbox map: it lists each style source's `attribution`, which
+  // `credits.test.ts` proves whole for every look (OpenStreetMap, the Province, ECCC, DFO, the imagery). The dialects
+  // (`native/mapbox/dialect.ts` needs the Expo runtime, so it is read here, not run) only readdress tiles and swap image
+  // names: a dialect that read or wrote `attribution` could drop a credit unseen by that test.
+  it("neither engine's dialect reads or writes a source's attribution", () => {
+    for (const f of ["native/mapbox/dialect.ts", "native/maplibre/dialect.ts", "native/engineStyle.ts"])
+      expect(readFileSync(new URL(`../packages/map/src/${f}`, import.meta.url), "utf8")).not.toMatch(/attribution/);
   });
 });
