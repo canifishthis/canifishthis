@@ -52,6 +52,9 @@ each step's output printed whole when it ends, so the hook takes the longer lane
 --changed) runs no related step: its whole set is the suites. `scripts/before_pr.sh` (T1041) is the once-before-the-PR
 half: the whole app suite and the no-data tier through heavy.sh.
 
+(T1422) A push of the very tree `before_pr.sh` just passed on (clean, under 24 h: scripts/gate_proof.py) leaves out
+the tests that run proved; the static gates, the commit messages and the feeds worker still run.
+
 (T1144) `--pre-push` (the hook) QUEUES: its steps run under one machine-wide lock (`~/.claude/before-push.lock`,
 fcntl.flock: a dead holder frees it), a second push waits saying who holds it, and fails after BEFORE_PUSH_LOCK_WAIT
 minutes (20); `BEFORE_PUSH_NO_LOCK="<reason>"` runs beside it, the reason printed. Its vitest runs take the free cores
@@ -83,6 +86,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))      # beside it, however it is loaded (the tests: by path)
 import ci_paths as CP  # noqa: E402  (T995) the trunk and CI's areas, typed once
+import gate_proof  # noqa: E402  (T1422) what before_pr.sh just proved
 import related_tests as RT  # noqa: E402  (T1041) the tests a change reaches
 WORKFLOW = ROOT / ".github" / "workflows" / "pipeline-ci.yml"
 #: pipeline-ci steps not run here, each with why (a step added to the workflow runs unless it is named here)
@@ -399,6 +403,58 @@ def plan(tier: bool = True, app_suite: bool = False, steps: list[dict] | None = 
     if app_suite:
         out.append(Step("app-ci: the whole app vitest suite", (*heavy, "pnpm", "-C", "app", "exec", "vitest", "run")))
     return out
+
+
+#: (T1422) the steps whose tests are all inside before_pr's two suites (the whole app suite; the no-data tier)
+IN_BEFORE_PR = (APP_RELATED, SCANNERS, "docs: the ticket guard's tests and the start-here page (docs-ci)")
+#: (T1422) the files pytest-chunked leaves out unless asked (T1409), so before_pr proves nothing about them
+NOT_IN_TIER = "/test_curation_review"
+
+
+def pushed_tree_proven(lines: list[str]) -> str | None:
+    """(T1422) the tree before_pr passed on, when it is what this push sends AND what is checked out, clean; else None."""
+    tree = gate_proof.clean_tree()
+    if tree is None or not gate_proof.proven(tree):
+        return None
+    # as `pushed()` reads them: only a delete or a tag is left out (the local side is as typed: HEAD, HEAD~1, a sha)
+    shas = [p[1] for p in (ln.split() for ln in lines) if len(p) == 4 and p[1] != ZERO
+            and not p[0].startswith("refs/tags/") and not p[2].startswith("refs/tags/")]
+    if not shas or any(_git("rev-parse", f"{sha}^{{tree}}").strip() != tree for sha in shas):
+        return None
+    return tree
+
+
+def review_tests(regex: str) -> list[str]:
+    """(T1422) the test_curation_review files this pytest-chunked `--only` regex picks: the ones before_pr left out."""
+    found = (p.relative_to(ROOT).as_posix() for d in ("pipeline", "tools") for p in (ROOT / d).rglob("test_curation_review*.py"))
+    return sorted(f for f in found if re.search(regex, f))
+
+
+def without_proven(steps: list[Step]) -> tuple[list[Step], list[str]]:
+    """(T1422) (the steps still to run, the names left out). The pipeline's two test steps keep only the files
+    before_pr's tier did not run (test_curation_review*), and go when there are none."""
+    kept, gone = [], []
+    for s in steps:
+        if s.name in IN_BEFORE_PR:
+            gone.append(s.name)
+        elif s.name == NO_TIER:
+            left = tuple(x for x in s.cmd if x.endswith(".py") and NOT_IN_TIER in x)
+            gone.append(s.name)
+            if left:
+                head = tuple(x for x in s.cmd if not (x.endswith(".py") and "test_" in x))
+                kept.append(Step(s.name, (*head, *left), note=("only the files before_pr leaves out",)))
+        elif s.name == PY_RELATED and "--only" in s.cmd:
+            at = s.cmd.index("--only") + 1
+            left = review_tests(s.cmd[at])
+            gone.append(s.name)
+            if left:
+                cmd = (*s.cmd[:at], RT.only_regex(left), *s.cmd[at + 1:])
+                kept.append(Step(s.name, cmd, note=("only the files before_pr leaves out",)))
+        elif s.name == PY_RELATED:                      # nothing to run: no test file reaches the change
+            gone.append(s.name)
+        else:
+            kept.append(s)
+    return kept, gone
 
 
 def step_area(step: Step) -> str:
@@ -789,6 +845,12 @@ def main(argv=None, runner=run_step, stdin=sys.stdin, gh=None) -> int:
         print(f"before-push --changed: {len(paths)} path(s) since {base[:12]} (the merge base with "
               f"{CP.REMOTE}/{CP.TRUNK}); areas: {', '.join(sorted(areas)) or 'none (the ticket guard only)'}")
     steps = plan(tier=not a.no_tier, app_suite=a.app_suite, areas=areas, ranges=ranges, paths=paths)
+    if a.pre_push:
+        tree = pushed_tree_proven(stdin_lines)
+        if tree:
+            steps, gone = without_proven(steps)
+            for name in gone:
+                print(f"before-push --pre-push: not run again, before_pr passed on this tree ({tree[:12]}): {name}")
     if a.only:
         steps = [s for s in steps if re.search(a.only, s.name)]
         if not steps:

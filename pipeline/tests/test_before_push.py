@@ -38,6 +38,12 @@ def _own_lock(tmp_path, monkeypatch):
     monkeypatch.delenv(BP.LOCK_WAIT_ENV, raising=False)
 
 
+@pytest.fixture(autouse=True)
+def _no_real_proof(tmp_path, monkeypatch):
+    """(T1422) a --pre-push main asks what before_pr proved: never this machine's proofs in a test."""
+    monkeypatch.setenv(BP.gate_proof.ENV, str(tmp_path / "no-proof"))
+
+
 def test_every_pipeline_ci_run_step_is_run_or_named_with_its_reason():
     """Read from the workflow, as fast-fail's ci_step: a step added to pipeline-ci.yml joins by itself."""
     steps = BP.workflow_steps()

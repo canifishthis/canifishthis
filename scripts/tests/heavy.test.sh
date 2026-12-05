@@ -596,5 +596,11 @@ reset
 H outer 10 -- env PATH="$T/bin:$PATH" HEAVY_LANES_DIR="$T" HEAVY_LOCK="$S2" HEAVY_RAMP=0 bash "$HEAVY" inner 10 -- echo inner-ok > "$T/n3.out" 2>&1
 check "inner took lane 2 on its own, not run under the outer job's lane 1" bash -c "grep -q 'inner-ok' '$T/n3.out' && ! grep -q 'inside heavy job' '$T/n3.out' && grep -q 'lane heavy-job-2.lock' '$T/n3.out'"
 
+echo "33. (T1422) every job that held a lane left one history line: label, queued s, held s, rc, pauses"
+reset
+rm -f "$T/heavy-history.tsv"
+H hist 10 -- bash -c "exit 7" > "$T/hist.out" 2>&1
+check "one line, rc 7, never paused" bash -c "[ \$(wc -l < '$T/heavy-history.tsv') -eq 1 ] && awk -F'\t' '\$2 == \"hist\" && \$3 ~ /^[0-9]+\$/ && \$4 ~ /^[0-9]+\$/ && \$5 == 7 && \$6 == 0 {f=1} END {exit !f}' '$T/heavy-history.tsv'"
+
 echo "heavy.test: $fails failed in $((SECONDS - t0)) s"
 (( fails == 0 ))

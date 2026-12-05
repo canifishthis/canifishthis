@@ -325,12 +325,18 @@ fi
 
 if (( POOL )); then QPREFIX=$POOL_PREFIX; else QPREFIX=$LOCK; fi
 QUEUE="$QPREFIX.queue/$$"
-job=""; nap_pid=""; held=0; taking=""
+job=""; nap_pid=""; held=0; taking=""; pauses=0
 release() {
+  local rc=$?
   [[ -n $nap_pid ]] && kill "$nap_pid" 2>/dev/null
   # (T1384 review) a slot mkdir'd but not yet owned (the memory re-read in pool_wait) is ours: give it back
   [[ -n $taking ]] && rmdir "$taking" 2>/dev/null
   rm -f "$QUEUE" "$QPREFIX.queue/.$$.tmp"
+  # (T1422) one line per job that held a slot: when, label, seconds queued, seconds held, rc, times paused for memory
+  if (( held )) && [[ -n ${started:-} ]]; then
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date '+%F %T')" "$label" "$((started - queued_at))" "$(($(date +%s) - started))" \
+      "$rc" "$pauses" >>"$LANES_DIR/heavy-history.tsv" || echo "[heavy:$label] WARNING: the run time was not kept" >&2
+  fi
   # only this run's lock: a lock taken over after it went stale belongs to someone else now
   (( held )) && [[ "$(owner_pid "$LOCK")" == "$$" ]] && rm -rf "$LOCK"
 }
@@ -565,7 +571,7 @@ pressure() {
     newest_run=$(awk '$3 == "running" { p = $2 } END { print p }' <<<"$tab")
     (( nrun > 1 )) && [[ $newest_run == "$$" ]] && settled "$LAST_PAUSE" || return 0
     touch "$LAST_PAUSE"
-    kill -STOP -- "-$job" 2>/dev/null; state=paused; write_owner
+    kill -STOP -- "-$job" 2>/dev/null; state=paused; pauses=$((pauses + 1)); write_owner
     echo "[heavy:$label] PAUSED: system free memory ${f}% < ${PAUSE_PCT}% (HEAVY_PAUSE_PCT): this job is the newest of $nrun running; it resumes when free >= ${RESUME_PCT}% (HEAVY_RESUME_PCT) or no job runs" >&2
   elif [[ $state == paused ]]; then
     # (T1384 review) the oldest paused job resumes when memory is back, OR when no job runs at all (the others ended and

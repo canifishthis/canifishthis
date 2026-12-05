@@ -29,7 +29,7 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.tests import smoke, tiers
+from pipeline.tests import shard, smoke, tiers
 
 pytest_plugins = ("pipeline.tests.machine_state",)
 
@@ -44,6 +44,11 @@ def pytest_addoption(parser):
     parser.addoption("--with-data", action="store_true",
                      help="(T1193) also run the tests that need built data (needs_*): -m \"not slow\". Without it and "
                           "with no -m, a plain run is CI's no-data tier and says how many it left out")
+    parser.addoption("--shard", help="(T1422) i/N: collect only shard i's test files (CI; pipeline/tests/shard.py)")
+
+
+def pytest_ignore_collect(collection_path, config):
+    return shard.ignored(collection_path, config)
 
 
 def pytest_configure(config):
