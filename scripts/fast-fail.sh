@@ -125,6 +125,18 @@ conflict_markers() {
 }
 step "no conflict markers" conflict_markers
 
+# caught (T1417, 2026-12-05): build-ios-sim.sh was edited while a build ran (bash reads a script as it goes), died of
+# "line 70: syntax error" and heavy.sh still said "done rc=0": no app, a green-looking job. A deploy/ or scripts/ shell
+# script that does not parse fails here, before any long job starts.
+shell_syntax() {
+  local f bad=0
+  for f in deploy/*/*.sh scripts/*.sh app/tools/testbed/*.sh; do
+    [[ -f $f ]] && ! bash -n "$f" && bad=1
+  done
+  (( bad == 0 )) || { echo "fast-fail: shell scripts above do not parse" >&2; return 1; }
+}
+step "shell scripts parse (bash -n)" shell_syntax
+
 # caught (2026-11-21, 0.8.5 merge): a lane committed its worktree's node_modules SYMLINKS ("node_modules/" in .gitignore
 # matches only directories); merging one replaced the main checkout's real app/packages/ui/node_modules with a link to itself
 no_tracked_node_modules() {
