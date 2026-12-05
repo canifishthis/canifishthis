@@ -1,6 +1,6 @@
 # T1426 — TestFlight 2026-12-05: five iPhone items (day buttons not highlighted, a table cell to highlight, endless scroll, a late key tab)
 
-Status: OPEN — 0.12.0 (UI); filed from `pipeline reports` 2026-12-05; none reproduced yet
+Status: OPEN — WAITS ON THE OWNER'S TRIAGE (owner 2026-12-05: "feedback goes through me before anything"): no work until he picks which items to act on; filed from `pipeline reports` 2026-12-05; none reproduced yet
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -28,3 +28,7 @@ Read the five items and screenshots in App Store Connect > TestFlight > Feedback
 ## Acceptance
 Each item is fixed or answered on its row in `docs/play-production-access/feedback-log.md`; the day buttons show the
 selected one and stay tappable; emulator and iPhone proof on both engines. Size: M. Owner: yes for 3 and 5.
+
+## Owner
+- [ ] 2026-12-05 — which of these items to act on, and when: "not all that feedback will be used but a lot is
+  important. feedback goes through me before anything." Show each item with its screenshot, one row at a time.
