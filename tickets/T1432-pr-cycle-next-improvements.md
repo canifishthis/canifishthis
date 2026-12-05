@@ -21,6 +21,22 @@ loosened (W46). Candidates, longest first:
 6. Hardening: the green-mark lookup does not check which workflow uploaded the artifact (`scripts/ci_paths.py`).
 7. `scripts/tests/heavy.test.sh` "owner file records the job's group" failed once under load (#608).
 
+Added 2026-12-05 from the night timing (T1416, "Ordinary code PRs timed after A + B + C"): #622 took 34 min from
+its last push, #625 18.3 and #626 17.1.
+
+8. `before_pr.sh --enqueue` printed "enqueued" on a PR that conflicted with main (#626): `gh pr merge --auto` only
+   arms auto-merge, and the PR's CI does not run. Option: check `mergeStateStatus` (or `git merge-tree` against
+   origin/main) before the 7 min run, and stop with "merge main first". Lost 12.6 min plus one 414 s before_pr run.
+9. The pre-push hook took 13.9 min on #622 and 2.4-3 min on #625 and #626, slow under device-run load. Rejected
+   hook runs cost 47 min on #622 and 32 min on #625. Two causes: tests that fail under load (a Depth picker test;
+   vitest-worker `onTaskUpdate` timeouts in #624's first before_pr), and late checks that could run first in
+   fast-fail (the layer-boundaries `node:fs` rule, the commit header length). Options: move those checks to
+   fast-fail; run the hook's vitest at lower parallelism when heavy.sh shows a device job.
+10. When main moves during a PR's CI, the merge group re-runs the whole app suite (#622 10.3 min, #615 9.4 min). C
+    does this by design. Option: re-run only the shards whose paths changed between the PR's base and the queue's base.
+11. With a short hook, the PR's app CI job (7.9-10.7 min) is the slowest step (also item 3). Option: one more vitest
+    shard, or balance the shards by measured time.
+
 ## Acceptance
 A fresh timing of ordinary code PRs is written here; each fix the owner picks has its own ticket. The goal stays
 under 20 min from the last push to merged.

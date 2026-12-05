@@ -56,3 +56,34 @@ These are the CI PRs themselves, not ordinary code PRs. Times from `gh pr view`,
   (app `gates` 3.3 min).
 - Left open from C's review, optional: the green-mark lookup does not check which workflow uploaded the artifact.
 
+
+## Ordinary code PRs timed after A + B + C (2026-12-05)
+Owner 2026-12-05: "time the ordinary code PRs merged since 2026-12-05 08:40 UTC (not CI-only or docs-only ones)".
+Sources: `gh pr view` and `gh run list` / `gh run view` (UTC); `gate-history.tsv` and `heavy-history.tsv` (local PDT,
+UTC-7, converted; each row is the end time); each lane's `date -u` before and after its pushes (hook time). before_pr
+runs beside the PR's CI (B); the merge queue runs only the guards when main has not moved since the PR's CI (C).
+
+| PR | last push started to merged | PR open to merged | pre-push hook | before_pr | PR CI (longest job) | merge queue |
+|---|---|---|---|---|---|---|
+| #622 (T1417) | 34.0 min | 69 min | 13.9 min | 9.0 min (app 391 s, tier 511 s) | 9.2 min (app) | 10.5 min: full re-run |
+| #625 (T1419) | 18.3 min | 90 min | 3.0 min | 8.2 min (app 333 s, tier 413 s) | 7.9 min (app) | 4.4 min: guards only |
+| #626 (T1424) | 17.1 min | 4 h 1 min | 2.4 min | 7.0 min (app 279 s, tier 344 s) | 10.7 min (app) | 3.6 min: guards only |
+| #615 (T1382, another chat) | not recoverable | 3 h 45 min | not recoverable | not recoverable | 16.2 min (mutation) | 9.8 min: full re-run |
+
+- Two of the three night PRs met the 20 min goal (17.1 and 18.3 min). The hook was short (2.4-3 min) and the queue
+  ran guards only. #622 missed it: the hook took 13.9 min while device runs loaded the Mac, and main moved during its
+  CI (#624 merged 11:21:39, its CI started 11:18:13), so the merge group re-ran the whole app suite (10.3 min). That
+  re-run is C working as designed.
+- With a short hook, the PR's CI is the slowest step: the app job took 7.9-10.7 min. before_pr finished first on #626.
+- PR open to merged is mostly the review round and the device proof (T1424: about 3.5 h of phone runs), not CI.
+- Rejected pushes (the hook failed, a fix, a new push), not counted above: #622 three (693 + 1,280 + 868 s, 47 min:
+  a type error, a Depth picker test that failed under load, the layer-boundaries `node:fs` rule), plus a 1 s push of
+  a commit refused for its header length; #625 two (685 + 1,218 s, 32 min); #626 two (223 + 154 s) and one refused
+  in 3 s because auto-merge was armed.
+- #626 lost one round: its 15:19 push conflicted with #625 (merged 13:06), so its PR CI did not run, yet
+  `before_pr.sh --enqueue` printed "enqueued" (auto-merge armed only). Merging main and re-running cost 12.6 min from
+  that push to the next, and the first before_pr run (414 s) was wasted.
+- Not recoverable: #615's push times and hook (another chat; no `date -u`) and its before_pr (no `gate-history.tsv`
+  row); #625's pushes between its review and its last push (not all logged); the exact moment of each enqueue (taken
+  as before_pr's end). #615's PR CI started 11:27:11, so from then to merged was 20.6 min.
+- Over 20 min on #622 (34 min), so the options are under T1432 (items 8-11), for the owner to pick after 0.12.
