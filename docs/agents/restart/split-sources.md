@@ -41,7 +41,7 @@ Heavy jobs only through `scripts/heavy.sh`; a read-only review agent before each
    complete; the cut (`release --cut`, 0.12.0) comes first, then staging. Production is his.
 7. The taps fixtures: `fix/T1333-taps-trout` (taps.py follows T1399; counts 115 + 17 + 2; the trout test finds the
    Fraser part by its upper end). test_trout_table on data: 83 passed (12-04). What still fails before a release (not
-   taps): T1333 `## Before the release`. Speedups: T1409 #591; T1410 design look, then his pick.
+   taps): T1414. Speedups: T1409 #591; T1410 design look, then his pick.
 8. T1382, branch `feat/T1382-source-publisher-folders` (pushed: the homes + his answer in the ticket). The homes are
    `pipeline/common/sources.py`'s `where` (drop each `now=`), NOT the ticket's first guess: synopsis -> `bc_copyright/`,
    runtiming -> `psf/run_timing/`, municipal per city, `bc.pmtiles` -> `protomaps/basemap.pmtiles`; `manual_streams` ->
