@@ -20,31 +20,25 @@ page says where to work and how to start.
    worktrees, 3-4 at once on disjoint files. One review round per lane, the gate, `gh pr merge --merge --auto`
    (AGENTS W47). No cut or staging until 0.12 is complete; the cut is the owner's.
 
-## State (2026-12-04 23:45, handover from the first 0.12 chat)
-- Merged: #592 taps fixtures, #593 corridors proposal first, #594 T1414 pins, #595, #597 step 1 Mapbox on the
-  phones, #598 + #599 the speed audit (T1416) and the owner's pick C.
-- Merging on their own (auto-merge set): #596 T1414 tests (the re-cut fixtures were taken out: release step 5 re-cuts
-  them on the candidate); #600 the Mapbox wordmark bottom left, "Improve this map", the tester email (reviewed: MERGE);
-  #601 + #602 new tickets T1417-T1421. If one goes red or conflicts, fix it in a worktree; do not redo it.
-- T1382 (source publisher folders): its lane ran in `~/dev/personal/wt-T1382` (branch `feat/T1382-move` ->
-  `feat/T1382-source-publisher-folders`). It moved the files in the main checkout's `data/source`, and its undo list is
-  `/private/tmp/claude-502/s/298831540972/scratchpad/moves.tsv`. Its side build ran under heavy.sh (started 22:31; log
-  `.../scratchpad/side-build.log`). The lane opens the PR itself, NOT enqueued, with its report (parity numbers, undo)
-  in the description. The next chat runs one independent Opus review, then enqueues. If no PR shows by ~01:00, read
-  the worktree and log before doing anything. Never redo the move, never remove wt-T1382 or delete the undo list.
-- Worktrees to remove after their PR merges: `wt-T1414-tests` (#596), `wt-T1411-mapbox` (#600), `wt-intake`
-  (#601-#603), `wt-T1382`.
+## State (2026-12-05 00:20)
+- Merged: #592-#605: step 1 Mapbox on the phones (#597), the wordmark (#600), T1414 tests (#596; release step 5
+  re-cuts the fixtures on the candidate), the speed audit + pick C (#598, #599), tickets T1417-T1424. #606 (T1425)
+  merges on its own.
+- T1416 option C: its own chat, worktree `wt-T1416-a` (`ci/T1416-quick-wins`). Do not touch its files.
+- T1382: the lane in `~/dev/personal/wt-T1382` (side build at its last step, deliver, 00:15). It opens the PR on
+  `feat/T1382-source-publisher-folders`, NOT enqueued, with parity numbers and the undo in its description. Undo list:
+  `/private/tmp/claude-502/s/298831540972/scratchpad/moves.tsv`. Next: one independent Opus review, then enqueue. If
+  no PR by ~01:30, read the worktree and `.../scratchpad/side-build.log` first. Never redo the move, never remove
+  wt-T1382 or the undo list.
 
-## Next, in order
-1. T1416 option C (the owner picked it 2026-12-04; `tickets/T1416-files/audit.md`): A quick wins, B PR-first
-   (before_pr beside CI, enqueue on PASS), C the lighter merge queue. One PR each; B and C each add their line to
-   AGENTS W47 (his pick is the go-ahead). Goal: a code PR from 37-52 min to under 20.
-2. Then the 0.12 lanes from T1411: step 2 corridors as a PROPOSAL with pictures first; T1417 (iOS "min-max" badges),
-   T1419 (Info map pan scrolls the page), T1420 (credits beside the logo, proposal first) as `ui` lanes, both engines;
-   T1418 (largest text pass); T1421 (store shots with the Mapbox credits, after T1420); crashes, map speed, tooling;
-   T1191 naming (with the region-boundary-in-brackets labels, owner 12-04).
-3. At the cut (owner's): release step 5 re-cuts the regs fixtures; T1414's "At the 0.12.0 cut" list; check the Fort
-   Nelson ~70 m move and the steelhead (+10/-2) in the binding diff.
+## Next, in order (after T1416 merges)
+1. Proposals with pictures first, whole options: step 2 corridors; T1420 credits beside the logo; T1423 map app
+   menu; T1424 spot pin zoom; T1425 same-name waters (counts first).
+2. `ui` lanes, both engines: T1417 iOS "min-max" badges, T1419 Info map pan, T1424 spot tap, T1418 largest text,
+   then the picked proposals; T1421 store shots after T1420. Then crashes, map speed, tooling (steps 3-6).
+3. T1191 naming (step 7) with T1425 and the region-boundary labels: a data build, binding diff to the owner.
+4. At the cut (owner's): release step 5 re-cuts the regs fixtures; T1414's "At the 0.12.0 cut" list; the Fort Nelson
+   ~70 m move and the steelhead +10/-2 in the binding diff.
 
 ## Rules from this chat
 - Mapbox: the AVD `n1_pixel_mapbox` only, `install -r` only, never uninstall or `pm clear`, never
