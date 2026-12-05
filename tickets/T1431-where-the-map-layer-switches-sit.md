@@ -4,7 +4,7 @@ Status: OPEN — filed 2026-12-05; for 0.12.0 (T1411); an analysis and a proposa
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1431 | Where the map's layer switches sit: one place on every map, easy to find, small on screen | OPEN | — | survey today, compare other apps, 2-4 whole options with pictures, the owner's pick |
+| T1431 | Where the map's layer switches sit: one place on every map, easy to find, small on screen | OPEN | — | the owner's pick of the bottom-of-map proposal (T1431-files/bottom-proposal.png), then a build ticket |
 
 Source: owner 2026-12-05: "we should also do an analysis for moving the layer switching (salmon/trout or
 level/flow/change) to different locations. we need it to be consistent for each map but we want the optimal location
@@ -45,4 +45,16 @@ for it a user wont miss but it leaves nice screen relastate. add as ticket for 0
   follow-up build ticket for the pick, through the `ui` agent on both engines. It goes with T1428's fish pictures and
   T1420's credits so the foot of the map is laid out once.
 
+## Proposal (2026-12-05)
+- One proposal for the whole bottom of the map, with T1431 (where the switch sits), T1428 (fish pictures) and T1420
+  (credits beside the Mapbox logo): `tickets/T1431-files/bottom-proposal.md`. It asks two questions: the placement
+  (`tickets/T1431-files/bottom-proposal.png`: Today, then A (Recommended), B, C) and the fish pictures
+  (`tickets/T1431-files/bottom-fish.png`). Web pictures first; the phone (Mapbox) version follows the owner's pick.
+- Space: today's bottom stack on the phone is 122 px; A 93, B and C 54 (B grows the rail, C the top). The
+  map-app comparison (background only) is in the proposal.
+
 ## Owner
+
+- [ ] 2026-12-05 — Pick where the switch sits on every map: A (Recommended), B or C, from
+  `tickets/T1431-files/bottom-proposal.png`; and the fish pictures (T1428): painted (Recommended), photos or outlines,
+  from `tickets/T1431-files/bottom-fish.png`. Both questions are worded at the end of `bottom-proposal.md`.
