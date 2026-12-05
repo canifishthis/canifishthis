@@ -143,9 +143,22 @@ jobs:
       # Same tree through the native transform + Hermes. Catches a web-only API reaching
       # shared code, which check-platform only catches for the cases it knows by name.
       # `!cancelled()`: it runs even when the web bundle failed, so one run lists both.
-      - name: Native bundles build (iOS + Android JS)
+      # (T1411) ONCE PER PHONE MAP ENGINE, each named: Mapbox (the release builds', map-engine.js RELEASE_MAP_ENGINE)
+      # and MapLibre (the switch back), and each bundle proved to carry its engine's files and no other's
+      # (tools/bundle-engine.mjs, from the source maps). A Mapbox config reads the public token (the secret; never
+      # printed, never in the bundle: tools/map-engine.test.ts).
+      - name: Native bundles build (iOS + Android JS), each map engine named
         if: ${{ !cancelled() }}
-        run: pnpm --filter @app/mobile exec expo export --platform android --platform ios
+        env:
+          MAPBOX_PUBLIC_TOKEN: ${{ secrets.MAPBOX_PUBLIC_TOKEN }}
+        run: |
+          for engine in $(node -p "require('./apps/mobile/map-engine.js').MAP_ENGINES.join(' ')"); do
+            echo "::group::native bundles, map engine $engine"
+            EXPO_PUBLIC_MAP_ENGINE=$engine pnpm --filter @app/mobile exec expo export --platform android --platform ios \
+              --source-maps --output-dir "$RUNNER_TEMP/bundle-$engine"
+            node tools/bundle-engine.mjs "$RUNNER_TEMP/bundle-$engine" "$engine"
+            echo "::endgroup::"
+          done
 
   # (T995) THE REQUIRED CHECK for main's branch protection (scripts/ci_paths.py REQUIRED): it always runs, and passes
   # only when every job above passed or was skipped by its `if:` (a failed or cancelled one fails it)

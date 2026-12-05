@@ -31,6 +31,8 @@ source/runtiming/cu_tiles/
 source/runtiming/dfo/
 # Steelhead evidence (pipeline/regs/steelhead/known_waters.py): ~17,000 DataBC records, re-fetched when missing
 source/steelhead/*
+# T1414: the records are pinned; their sidecar (day, count, licence) is tracked like every other source's
+!source/steelhead/*.source.json
 # T1332: the water facts' fetched plain files (`fetch_data.py`, `atlas.water_facts.schema.SOURCES`), re-fetched when
 # missing; their *.source.json beside them ARE tracked (the habitat model, bc/habitat_access.gpkg, is a `*.gpkg`)
 source/bc/parks.json

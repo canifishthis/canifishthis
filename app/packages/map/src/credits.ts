@@ -71,8 +71,8 @@ export const ATLAS_CREDIT = partsHtml(ATLAS_LINE.parts);
 /** The gauge dots' source (`gaugeDots.ts`): always on every view. */
 export const GAUGES_LINE: CreditLine = { id: "gauges", label: "Gauges", parts: [PUBLISHERS.eccc] };
 /** The imagery provider's required wording while its imagery is the ground (`IMAGERY`; Esri's: "Powered by Esri" and the
- *  service's copyright text). */
-export const IMAGERY_LINE: CreditLine = { id: "imagery", label: "Imagery", parts: [IMAGERY.attribution] };
+ *  service's copyright text; T1411 Mapbox's: © Mapbox © OpenStreetMap © Maxar and "Improve this map", linked). */
+export const IMAGERY_LINE: CreditLine = { id: "imagery", label: "Imagery", parts: IMAGERY.parts };
 
 export interface MapCredit extends CreditLine {
   /** the credit, as a source would carry it (HTML: a link where the licence asks for one) */

@@ -91,6 +91,8 @@ _L = (
             "https://creativecommons.org/licenses/by-nc-sa/4.0/", None, spdx="CC-BY-NC-SA-4.0", app="ccBySaNc"),
     Licence("Esri-Terms", "Esri Master Agreement / World Imagery terms of use",
             "https://www.esri.com/en-us/legal/terms/full-master-agreement", None, app="esri"),
+    # (T1411) the phone apps' satellite on a Mapbox build (Mapbox Satellite through the Maps SDK)
+    Licence("Mapbox-Terms", "Mapbox Terms of Service", "https://www.mapbox.com/legal/tos", None, app="mapbox"),
     Licence("Permission", "Used with the publisher's written permission", None, None, app="permission"),
     Licence("ISC", "ISC licence", "https://lucide.dev/license", None, spdx="ISC", app="isc"),
     Licence("OGL-Abbotsford", "City of Abbotsford Open Data Licence",
@@ -150,6 +152,7 @@ _P = (
     Publisher("cwf", "Canadian Wildlife Federation"),
     Publisher("open_meteo", "Open-Meteo.com"),
     Publisher("esri", "Esri"),
+    Publisher("mapbox", "Mapbox"),
     Publisher("lucide", "Lucide Contributors"),
     Publisher("fontawesome", "Fonticons, Inc. (Font Awesome)"),
     Publisher("mapzen", "Mapzen (Terrain Tiles, AWS Open Data)"),
@@ -323,6 +326,13 @@ _C = (
     Credit("imagery", "Satellite imagery", (("esri", None),), "Esri-Terms",
            "Powered by Esri · Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community",
            "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9"),
+    # (T1411, owner on build 51: "why does the satellite on mapbox build still say powered by esri?") a Mapbox phone
+    # build's satellite: the app lists ONE imagery row, the provider in use's (core `imagery.ts` `IMAGERY.credit`).
+    # The words are the tileset's own attribution (api.mapbox.com/v4/mapbox.satellite.json, read 2026-12-04) and what
+    # Mapbox's attribution guide asks of a mobile map: "© Mapbox, © OpenStreetMap and Improve this map", plus "© Maxar"
+    # on a Satellite style (docs.mapbox.com/help/dive-deeper/attribution, read 2026-12-04)
+    Credit("imagery_mapbox", "Satellite imagery", (("mapbox", None),), "Mapbox-Terms",
+           "© Mapbox © OpenStreetMap © Maxar · Improve this map", "https://www.mapbox.com/about/maps"),
     Credit("icons", "Lucide icons", (("lucide", None),), "ISC", None, "https://lucide.dev"),
     Credit("access_icons", "Map mark icons (Font Awesome Free)", (("fontawesome", None),), "CC-BY-4.0",
            "Icons: Font Awesome Free by Fonticons, Inc. (CC BY 4.0)", "https://fontawesome.com"),
@@ -438,6 +448,10 @@ Attribution: credited in the app (More > Sources and licences).""", ("CC-BY-4.0"
 What: tiles loaded at run time while satellite is on; nothing is committed.
 Terms: Esri master agreement, {LICENCES["Esri-Terms"].url} ; credit shown on
        the map.""", ("Esri-Terms",)),
+    NoticeSection("mapbox", "Mapbox Satellite (satellite basemap on the phone apps)", f"""\
+What: tiles loaded at run time by the Mapbox Maps SDK while satellite is on; nothing is committed.
+Terms: Mapbox terms of service, {LICENCES["Mapbox-Terms"].url} ; credit shown on
+       the map.""", ("Mapbox-Terms",)),
     NoticeSection("open_meteo", "Open-Meteo (weather)", f"""\
 What: forecast data fetched at run time; nothing is committed.
 Licence: CC BY 4.0 ({LICENCES["CC-BY-4.0"].url}), https://open-meteo.com/en/license ; credit shown in the app.""", ("CC-BY-4.0",)),
@@ -663,9 +677,11 @@ _D = (
     # ---- the fish and the lakes ----
     _bc("fish_observations", "known-bc-fish-observations-and-bc-fish-distributions", "fishobs",
         "which fish were seen in a water, and when", "water_facts"),
-    Dataset("steelhead_observations", BUILD, "https://openmaps.gov.bc.ca/geo/pub/wfs (WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP"
-            ", steelhead)", "OGL-BC", "province", ("fishobs",), "bc", in_app=False,
-            shows=("the steelhead records the steelhead waters list is proposed from",)),
+    # (T1414, owner 2026-12-04 "get these and pin them") a pinned file now: the records the curated list was built from
+    Dataset("steelhead_observations", FILE, "bc/steelhead_observations.json", "OGL-BC", "province", ("fishobs",), "bc",
+            page=_CAT + "known-bc-fish-observations-and-bc-fish-distributions",
+            covers="every steelhead record of the file (SPECIES_CODE ST)", now="steelhead/st_observations.json",
+            in_app=False, shows=("the steelhead records the steelhead waters list is proposed from",)),
     _bc("lake_surveys", "lake-inventory-surveys", "lakesurveys",
         "a lake's depth, water clarity, shallow area and survey report", "water_facts"),
     Dataset("rec_sites", FILE, _at("rec_sites"), "OGL-BC", "province", ("recsites",), "water_facts",
@@ -743,6 +759,9 @@ _D = (
             ("weather",), "open_meteo", shows=("the last few days of weather",)),
     Dataset("esri_imagery", LIVE, "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/",
             "Esri-Terms", "esri", ("imagery",), "esri", shows=("the Satellite view, online only",)),
+    # (T1411) the Maps SDK reads mapbox://mapbox.satellite from Mapbox's API host (the app's probe asks that host)
+    Dataset("mapbox_satellite", LIVE, "https://api.mapbox.com/", "Mapbox-Terms", "mapbox",
+            ("imagery_mapbox",), "mapbox", shows=("the Satellite view on the phone apps, online only",)),
     Dataset("lucide_icons", BUILD, "https://lucide.dev (lucide-static v0.460.0, app/LICENSES/lucide.txt)", "ISC",
             "lucide", ("icons",), "lucide", shows=("the app's icons",)),
     Dataset("fontawesome_icons", BUILD, "https://fontawesome.com (Font Awesome Free v7, app/LICENSES/fontawesome.txt)", "CC-BY-4.0",

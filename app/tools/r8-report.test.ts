@@ -9,7 +9,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FLOORS, PLAY_LINE, SKIPPED, belowFloors, broadRules, passesOff, scoreLine, scoresOf, shortSource, skippedRulesBack } from "./r8-report.mjs";
+import { FLOORS, MAPBOX_FLOORS, PLAY_LINE, floorsFor, SKIPPED, belowFloors, broadRules, passesOff, scoreLine, scoresOf, shortSource, skippedRulesBack } from "./r8-report.mjs";
 // @ts-expect-error -- plain CommonJS config plugin
 import withR8 from "../apps/mobile/plugins/with-r8.js";
 
@@ -176,5 +176,16 @@ describe("T1027: a skipped library's package-wide rules never come back unseen",
 
   it("a narrow library rule in such a package (not `<pkg>.**`) is not counted", () => {
     expect(skippedRulesBack(`${CONFIG}${lib("io.legere:pdfiumandroid:1.0.32", "-keep class io.legere.pdfiumandroid.util.Size { *; }")}`)).toEqual([]);
+  });
+});
+
+describe("(T1155) a Mapbox build's own floors", () => {
+  it("the engine picks them; MapLibre keeps 75, Mapbox 60 (measured 62.4 on build 51)", () => {
+    expect(floorsFor({})).toBe(FLOORS);
+    expect(floorsFor({ EXPO_PUBLIC_MAP_ENGINE: "maplibre" })).toBe(FLOORS);
+    expect(floorsFor({ EXPO_PUBLIC_MAP_ENGINE: "mapbox" })).toBe(MAPBOX_FLOORS);
+    expect(FLOORS.shrinking).toBe(75);
+    expect(belowFloors({ optimization: 62.4, shrinking: 62.6, obfuscation: 62.7 }, MAPBOX_FLOORS)).toEqual([]);
+    expect(belowFloors({ optimization: 59, shrinking: 62.6, obfuscation: 62.7 }, MAPBOX_FLOORS)).toHaveLength(1);
   });
 });

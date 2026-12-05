@@ -8,6 +8,7 @@
  */
 import { REPO, TRUNK } from "../repo";
 import { CREDIT_ORDER, CREDITS, LICENCES } from "../sources.generated";
+import { IMAGERY, IMAGERY_PROVIDERS } from "../imagery";
 
 /**
  * (T1333) THE LICENCES, named and linked once: generated from the one source registry (`pipeline/common/sources.py`,
@@ -56,8 +57,11 @@ const repoFile = (path: string, label: string | null): LicenceFile =>
 /**
  * THE LIST, in the order the page reads (`CREDIT_ORDER`): the regulations, the water and the map, the fish, the
  * conditions, the rest. (Run timing shows only while that mode is on; it is listed so a reader can find its terms.)
+ * (T1411) ONE satellite row, the imagery provider in use's (`IMAGERY.credit`: Mapbox's on a Mapbox phone build, Esri's on
+ * the web): a provider this build never draws is not credited.
  */
-export const LICENCE_ROWS: readonly LicenceRow[] = CREDIT_ORDER.map((k) => {
+const NOT_DRAWN: ReadonlySet<string> = new Set(IMAGERY_PROVIDERS.map((p) => p.credit).filter((k) => k !== IMAGERY.credit));
+export const LICENCE_ROWS: readonly LicenceRow[] = CREDIT_ORDER.filter((k) => !NOT_DRAWN.has(k)).map((k) => {
   const c = CREDITS[k];
   return { k, name: c.name, from: c.from, shows: c.shows, licence: c.licence, wording: c.wording, url: c.url,
            files: c.files.map((f) => repoFile(f.path, f.label)),

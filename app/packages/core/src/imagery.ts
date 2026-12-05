@@ -1,7 +1,10 @@
 /**
  * SATELLITE IS ONLINE-ONLY (owner 2026-10-21, `docs/app-integration/decisions.md`).
  *
- * The satellite ground is Esri World Imagery, fetched live and never packaged or drawn offline (its terms forbid
+ * (T1411) The provider is the map engine's (`IMAGERY`): Mapbox Satellite on a Mapbox phone build (the release's), Esri
+ * World Imagery on the web and a MapLibre phone build. Neither is packaged or drawn offline today.
+ *
+ * The Esri ground is Esri World Imagery, fetched live and never packaged or drawn offline (its terms forbid
  * exporting tiles for offline use outside Esri's own software; see "Esri terms" below; what the map engine's own
  * cache keeps on the device is `IMAGERY_KEPT_PRIVACY`, T1148). So a reader who chose
  * Satellite and lost the connection must see the DRAWN map, told why, with the choice kept: when the imagery can be
@@ -26,7 +29,11 @@
  *  - Nothing sharper than EOX's 10 m Sentinel-2 mosaic is free and licensed for bundling; province-wide offline high-res is
  *    impossible whatever the licence (z16 over BC is ~150 GB).
  */
-import { CREDITS } from "./sources.generated";
+import { ENGINE_IMAGERY } from "./engine-imagery";
+import type { CREDITS } from "./sources.generated";
+
+/** A row of the Sources and licences page (the registry's credit key). */
+type CreditKey = keyof typeof CREDITS;
 
 export type Basemap = "map" | "satellite";
 
@@ -62,8 +69,11 @@ export function imageryReach(s: ImageryReach, e: ImageryEvent): ImageryReach {
 
 export const imageryUp = (s: ImageryReach): boolean => s.online && !s.failed;
 
-/** The map engines a provider's imagery may be drawn on (the phone's MapLibre Native, the web's MapLibre GL JS). */
-type MapEngineId = "maplibre-native" | "maplibre-gl";
+/** The map engines a provider's imagery may be drawn on (the phone's MapLibre Native or Mapbox, the web's MapLibre GL JS). */
+type MapEngineId = "maplibre-native" | "maplibre-gl" | "mapbox-native";
+
+/** A piece of a credit as the map's credits card shows it: words, or words linked. */
+export type ImageryCreditPart = string | { readonly text: string; readonly href: string };
 
 /**
  * (T1154) A SATELLITE IMAGERY PROVIDER, as data: everything the app says or decides about the satellite ground that
@@ -73,20 +83,28 @@ type MapEngineId = "maplibre-native" | "maplibre-gl";
  * `tools/imagery.test.ts` holds the provider's credit equal to that source's.
  */
 export interface ImageryProvider {
-  readonly id: "esri";
+  readonly id: "esri" | "mapbox";
   /** where its imagery may be drawn */
   readonly engines: readonly MapEngineId[];
   /** the style source that draws it (`layers.source.json`) */
   readonly source: string;
+  /** (T1411) a TileJSON url the engine reads instead of the style source's own tiles (Mapbox's `mapbox://`), or null */
+  readonly url: string | null;
+  /** (T1411) its row on the Sources and licences page (the registry's credit key): the page lists the provider in use's */
+  readonly credit: CreditKey;
   /** how its imagery may be kept for offline use: "none" (never: it is drawn only while reached), "file" (regions held as
    *  files on the device, `OfflineImagery`) */
   readonly offline: "none" | "file";
   /** its required credit, as the map's own attribution and the app's credit line carry it */
   readonly attribution: string;
+  /** (T1411) the same credit in the map's credits card, its links kept */
+  readonly parts: readonly ImageryCreditPart[];
   /** what must stay visibly on the map while its imagery is drawn, or null */
   readonly badge: string | null;
   /** is this tile failure an OUTAGE (the reader not getting satellite), or the imagery working? */
   readonly outage: (status: number | undefined) => boolean;
+  /** (T1411) the one request that proves the imagery can be reached, from the build's tile template */
+  readonly probe: (template: string) => string;
   readonly words: {
     /** the Layers sheet's line while Satellite is chosen and cannot be shown */
     readonly offline: string;
@@ -98,36 +116,10 @@ export interface ImageryProvider {
 }
 
 /**
- * ESRI WORLD IMAGERY (the terms are above).
- *  - outage: the source asks Esri with `blankTile=false`, so a place with no imagery at that zoom answers 404 — a hole
- *    the renderer fills from the parent tile, which is the imagery working. Everything else (no status: the network;
- *    401/403: a key; 5xx: the service) means the reader is not getting satellite.
- *  - attribution: ESRI'S REQUIRED CREDIT while its imagery is on screen: "Powered by Esri" and the World Imagery
- *    service's `copyrightText` (read 2026-10-21 from services.arcgisonline.com/.../World_Imagery/MapServer?f=json; Esri
- *    says to take it from the service, and it changed from "Maxar" to "Vantor" in 2025): the imagery credit row's words,
- *    typed once in `pipeline/common/sources.py` (T1333, `sources.generated.ts`). The map's own attribution
- *    carries the same words from the style (`layers.source.json`, source `imagery`); `tools/imagery.test.ts` holds the
- *    two equal.
- *  - badge: (T275) Esri's required credit kept visibly on the map while its imagery is drawn (the full text is in the
- *    map's credits card).
+ * THE PROVIDER IN USE: the one every reader names, the map engine's (`./engine-imagery`, T1411): Esri on the web and a
+ * MapLibre phone build, Mapbox Satellite on a Mapbox phone build. The providers are `./imagery-providers.ts`.
  */
-const ESRI: ImageryProvider = {
-  id: "esri",
-  engines: ["maplibre-native", "maplibre-gl"],
-  source: "imagery",
-  offline: "none",
-  attribution: CREDITS.imagery.wording,
-  badge: "Powered by Esri",
-  outage: (status) => status !== 404,
-  words: {
-    offline: "Satellite needs a connection. Showing the map until you are back online; satellite returns by itself.",
-    note: "Photo map · needs internet",
-    sources: "Shown only while online.",
-  },
-};
-
-/** THE PROVIDER IN USE: the one every reader names. A second provider is a change here, said at each reader by name. */
-export const IMAGERY: ImageryProvider = ESRI;
+export const IMAGERY: ImageryProvider = ENGINE_IMAGERY;
 
 /**
  * The ground actually drawn: the reader's choice, unless that is satellite and its imagery cannot be drawn here. A
@@ -157,6 +149,4 @@ export const IMAGERY_KEPT_SOURCES = "Pictures you have viewed may be kept on thi
 export const withImageryCredit = (lines: readonly string[], drawn: Basemap, p: ImageryProvider): readonly string[] =>
   drawn === "satellite" ? [...lines, imageryCredit(p)] : lines;
 
-/** The one z0 tile of an `{z}/{y}/{x}` template: the cheapest request that proves the imagery answers. */
-export const imageryProbeUrl = (template: string): string =>
-  template.replace("{z}", "0").replace("{y}", "0").replace("{x}", "0");
+export { imageryProbeUrl, ESRI, MAPBOX, IMAGERY_PROVIDERS } from "./imagery-providers";

@@ -149,7 +149,7 @@ def test_every_notice_section_names_and_prints_its_licences():
 ROW_ORDER = ("synopsis", "inseason", "dfo", "fwa", "gnis", "osm", "osmland", "protomaps", "abbotsford", "burnaby",
              "portmoody", "squamish", "terrain", "access", "obstacles", "fishobs", "lakesurveys", "recsites", "bcparks",
              "fwaobstructions", "habitataccess", "thermalscapes", "cabd", "stocking", "depth", "hydat", "forecast",
-             "runs", "weather", "imagery", "icons", "access_icons")
+             "runs", "weather", "imagery", "imagery_mapbox", "icons", "access_icons")
 
 
 def test_the_credit_rows_keep_the_pages_order():
@@ -279,6 +279,7 @@ LIVE_READS = {
     "open_meteo": "app/packages/data/src/spots/weather.ts",
     "open_meteo_archive": "app/packages/data/src/spots/weather.ts",
     "esri_imagery": "app/packages/map/src/endpoints.ts",
+    "mapbox_satellite": "app/packages/core/src/imagery-providers.ts",   # (T1411) a Mapbox phone build's satellite
 }
 #: hosts the worker calls that carry no third-party data (its own site, GitHub, Apple push, an error-doc link, and the
 #: Province's copyright page, which the forecast credit links)

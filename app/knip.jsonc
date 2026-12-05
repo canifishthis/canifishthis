@@ -44,7 +44,9 @@
       "ignoreDependencies": ["react-native", "react-native-gesture-handler", "@maplibre/maplibre-gl-style-spec",
                              "maplibre-gl", "@protomaps/basemaps", "vite", "vite-node", "react-native-web"]
     },
-    "packages/core": { "project": ["src/**/*.ts"] },
+    // (T1411) engine-imagery/mapbox.ts is a Mapbox phone build's imagery: Metro sends engine-imagery/index.ts's "./maplibre"
+    // there (apps/mobile/map-engine.js ENGINE_GATEWAYS); no file imports it.
+    "packages/core": { "entry": ["src/engine-imagery/mapbox.ts"], "project": ["src/**/*.ts"] },
     "packages/ui": { "project": ["src/**/*.{ts,tsx}"] },
     // Metro / react-native-web pick `x.native.ts` / `x.web.ts` for an import of `./x` by platform; knip resolves only
     // the plain name, so every platform variant is an entry of the packages that have them.

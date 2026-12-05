@@ -100,12 +100,13 @@ describe("the resolved Expo config is today's", () => {
   it("a test-bed / staging Android config: the pinned local MapLibre handed to the binding's plugin", () => {
     expect(resolvedConfig({ MLN_LOCAL_MAVEN: repoOf(PINNED) })).toEqual(today({ production: false, local: PINNED }));
   });
-  it("a production config (build-apk.sh): the contact, the pinned local MapLibre", () => {
-    expect(resolvedConfig({ ...CONTACT, EXPO_PUBLIC_APP_ENV: "production", MLN_LOCAL_MAVEN: repoOf(PINNED) }))
+  it("a production MapLibre config (build-apk.sh switched back): the contact, the pinned local MapLibre", () => {
+    expect(resolvedConfig({ ...CONTACT, EXPO_PUBLIC_APP_ENV: "production", EXPO_PUBLIC_MAP_ENGINE: "maplibre", MLN_LOCAL_MAVEN: repoOf(PINNED) }))
       .toEqual(today({ production: true, local: PINNED }));
   });
-  it("an EAS production profile (the iPhone's): production, no local MapLibre", () => {
-    expect(resolvedConfig({ ...CONTACT, EAS_BUILD_PROFILE: "production" })).toEqual(today({ production: true, local: null }));
+  it("an EAS production profile switched back to MapLibre: production, no local MapLibre", () => {
+    expect(resolvedConfig({ ...CONTACT, EAS_BUILD_PROFILE: "production", EXPO_PUBLIC_MAP_ENGINE: "maplibre" }))
+      .toEqual(today({ production: true, local: null }));
   });
   it("the default engine named outright (EXPO_PUBLIC_MAP_ENGINE=maplibre) is the same config", () => {
     expect(engines.DEFAULT_MAP_ENGINE).toBe("maplibre");
@@ -171,13 +172,29 @@ describe("(T1155) a Mapbox build's config", () => {
     // a local MapLibre repo in the environment (build-apk.sh sets one) is not MapLibre's to use here: no MapLibre is linked
     expect(resolvedConfig({ ...MAPBOX, HOME: home, MLN_LOCAL_MAVEN: repoOf(PINNED) }).plugins).toEqual(mapboxPlugins());
   });
-  it.each([
+  const PRODUCTION = [
     ["the app's production environment", { EXPO_PUBLIC_APP_ENV: "production", EXPO_PUBLIC_CONTACT: "support@canifishthis.ca" }],
     ["the EAS production profile", { EAS_BUILD_PROFILE: "production", EXPO_PUBLIC_CONTACT: "support@canifishthis.ca" }],
-  ])("is refused for production (%s): the trial is test builds only", (_name, env) => {
-    const r = inNode(CONFIG, { ...MAPBOX, ...env, HOME: homeWith(TOKEN) });
+  ] as const;
+  it.each(PRODUCTION)("(T1411) is made for production (%s): Mapbox is the release's engine", (_name, env) => {
+    const home = homeWith(TOKEN);
+    expect(resolvedConfig({ ...MAPBOX, ...env, HOME: home })).toEqual({ ...today({ production: true, local: null }), plugins: mapboxPlugins() });
+  });
+  it.each(PRODUCTION)("(T1411) a production config that names no engine is refused (%s): never MapLibre without a word", (_name, env) => {
+    const r = inNode(CONFIG, { ...env, HOME: homeWith(TOKEN) });
     expect([r.status, r.stdout]).toEqual([1, ""]);
-    expect(r.stderr).toContain("EXPO_PUBLIC_MAP_ENGINE=mapbox is the T1155 trial, test builds only; a production build is MapLibre");
+    expect(r.stderr).toContain("app.config.js: a production build names its map engine: EXPO_PUBLIC_MAP_ENGINE=mapbox (the "
+      + "release's, map-engine.js RELEASE_MAP_ENGINE) or maplibre (the switch back)");
+  });
+  it("(T1411) the release builds' engine is Mapbox; a build that names one keeps it, an unknown one fails by name", () => {
+    expect(engines.RELEASE_MAP_ENGINE).toBe("mapbox");
+    expect(engines.releaseEngine({})).toBe("mapbox");
+    expect(engines.releaseEngine({ EXPO_PUBLIC_MAP_ENGINE: "" })).toBe("mapbox");
+    expect(engines.releaseEngine({ EXPO_PUBLIC_MAP_ENGINE: "maplibre" })).toBe("maplibre");
+    expect(() => engines.releaseEngine({ EXPO_PUBLIC_MAP_ENGINE: "nope" })).toThrow('EXPO_PUBLIC_MAP_ENGINE="nope" is not a map engine');
+    // the release's eas.json profile names it too (a production config must)
+    const eas = JSON.parse(readFileSync(join(APP, "apps/mobile/eas.json"), "utf8"));
+    expect(eas.build.production.env.EXPO_PUBLIC_MAP_ENGINE).toBe(engines.RELEASE_MAP_ENGINE);
   });
 });
 
@@ -239,12 +256,21 @@ describe("(T1155) the Mapbox token: the environment, else ~/.canifishthis/mapbox
 describe("(T1155) one engine per build: Metro's folder and autolinking's SDK", () => {
   const GATEWAY = resolve(APP, "packages/map/src/native/engine.ts");
   /** The resolver's answer for one request: what it asked the context's own resolver for. */
-  const ask = (engine: string, origin: string, name: string) => {
+  const IMAGERY_GATEWAY = resolve(APP, "packages/core/src/engine-imagery/index.ts");
+  const ask = (engine: string, origin: string, name: string, platform = "android") => {
     const asked: string[] = [];
     const ctx = { originModulePath: origin, resolveRequest: (_c: unknown, n: string) => { asked.push(n); return { type: "sourceFile", filePath: n }; } };
-    engines.engineResolver(engine, APP)(ctx, name, "android");
+    engines.engineResolver(engine, APP)(ctx, name, platform);
     return asked;
   };
+  it("(T1411) the gateways exist, each with its default engine's file; a phone bundle of Mapbox gets Mapbox's imagery, the web never", () => {
+    for (const g of engines.ENGINE_GATEWAYS) expect(readFileSync(resolve(APP, g), "utf8")).toContain('from "./maplibre"');
+    expect(ask("mapbox", IMAGERY_GATEWAY, "./maplibre")).toEqual(["./mapbox"]);
+    expect(ask("mapbox", IMAGERY_GATEWAY, "./maplibre", "ios")).toEqual(["./mapbox"]);
+    expect(ask("mapbox", IMAGERY_GATEWAY, "./maplibre", "web")).toEqual(["./maplibre"]);
+    expect(ask("mapbox", GATEWAY, "./maplibre", "web")).toEqual(["./maplibre"]);
+    expect(ask("maplibre", IMAGERY_GATEWAY, "./maplibre")).toEqual(["./maplibre"]);
+  });
   it("a Mapbox build's Metro sends native/engine.ts's ./maplibre to ./mapbox, and only that request from only that file", () => {
     expect(ask("mapbox", GATEWAY, "./maplibre")).toEqual(["./mapbox"]);
     expect(ask("mapbox", GATEWAY, "../tile-hold")).toEqual(["../tile-hold"]);

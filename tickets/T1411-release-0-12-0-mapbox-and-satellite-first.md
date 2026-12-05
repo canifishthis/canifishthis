@@ -4,7 +4,7 @@ Status: OPEN — the plan the owner picked 2026-12-04 (T1412); left (Claude): st
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1411 | Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work | OPEN | — | steps 1-7 below in order (Mapbox switch, satellite corridors, crashes, map speed, small UI, tooling, then T1191 naming); T1333 and T1382 land first; the cut is the owner's |
+| T1411 | Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work | OPEN | — | step 1's core is in review (release builds on Mapbox, Mapbox satellite and its credit); then the wordmark spot (owner look), steps 2-7 (satellite corridors, crashes, map speed, small UI, tooling, T1191 naming); the cut is the owner's |
 
 Source: owner 2026-12-04 (T1412 `## Owner`): "we want all the small app only stuff but also we want the offline
 satellite stuff too ... then later we can do correctness since that eats tokens so it can be a later data release";
@@ -26,7 +26,10 @@ State: the build switch (T1154, #548) and the Mapbox engine (#567) are on main; 
 head-to-head report is `docs/app-integration/T1155-files/head-to-head.md` (#570); build 51 (branch
 `exp/T1155-play-internal`, never merged) is the owner's Mapbox phone build. The token `canifishthis` exists (T1155
 "Token plan"): `~/.canifishthis/mapbox-token` and the Actions secret `MAPBOX_PUBLIC_TOKEN`.
-- Release builds use Mapbox on Android and iPhone. Bring from `exp/T1155-play-internal` what a Mapbox release needs:
+- (In review, branch `feat/T1411-mapbox-phone-engine`) Release builds use Mapbox on Android and iPhone: map-engine.js
+  `RELEASE_MAP_ENGINE`, exported by build-apk.sh and build-ios-testflight.sh; a production config must name its engine;
+  the satellite is Mapbox Satellite with its own credit row (`imagery_mapbox`), the web stays Esri. Was:
+  Release builds use Mapbox on Android and iPhone. Bring from `exp/T1155-play-internal` what a Mapbox release needs:
   the R8 floors for Mapbox builds (`app/tools/r8-report.mjs` MAPBOX_FLOORS 60; measured 62.4-62.7, MapLibre 76) and
   skipping the `libmaplibre.so` check on a Mapbox build. The CI bundle job names the engine; `build-apk.sh` checks it.
 - Satellite from Mapbox: today both engines draw Esri World_Imagery (`app/packages/map/style/layers.source.json`, `app/packages/core/src/imagery.ts`).
@@ -52,6 +55,11 @@ T1155's corridor downloads as Mapbox offline tile regions (size per km by max zo
 pick first, one whole-options question). The design handoff is `docs/app-integration/T1108-files/`. Offline is the
 rule (memory "app port direction"): a downloaded corridor works in airplane mode, and our tile server's tiles do not
 evict the satellite cache.
+- PROPOSAL FIRST (owner 2026-12-04): "make sure the satellite corridors comes as a proposal before fully
+  implementing. like i gave the prototype but we need to figure out stuff like how it shows up. like when zoom hides
+  corridors we probably want outline of where it would be when zoomed out/in etc if it isnt visible". Before any
+  build: a proposal with pictures (how a corridor shows at each zoom, an outline where it is hidden or not yet
+  loaded, download / progress / storage states), for his pick.
 
 ## 3. Crashes and the flaky tests
 T1374 PMTiles "wrong magic number" still climbing (read the platform split first) · T1375 two new crash kinds ·
@@ -111,6 +119,7 @@ Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's b
 ## Owner
 - [x] 2026-12-04 — the Mapbox wordmark spot (A today bottom right, B bottom left above the scale, C beside the ©, D
   top right) → "bottom left is good but can it be made smaller too?": B, and as small as Mapbox's terms allow.
+- [ ] 2026-12-04 — step 2: the corridor proposal (how it shows, outlines when zoom hides it) before it is built.
 - [x] 2026-12-04 — T1191 (the naming model, set for 0.12.0 on 12-01) against today's app-only scope: later data release,
   keep in 0.12.0, or decide later? → "this seems obsolete? " (2026-12-04); shown it is half done (access tags built,
   the composer never built): "Keep it in 0.12.0" (2026-12-04). Step 7 above.
