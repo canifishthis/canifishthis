@@ -58,9 +58,10 @@ export const infoPanIos = {
       if (moved < 0.05) throw new Error(`a one-finger drag did not move the map — ${line}`);
       return line;
     });
-    await ctx.step('one finger in the gutter scrolls the page; then the map pans again', async () => {
-      const y = H * 0.6;
-      ctx.swipe([10, y], [6, y - 120], 450); await ctx.settle({ ms: 2000, frame: true });
+    await ctx.step('one finger under the map scrolls the page; then the map pans again', async () => {
+      // beside the map: on the card's own text under it (the edge strip is the system's swipe), a page drag
+      const x = (box.x0 + box.x1) / 2, y = Math.min(box.y1 + 60, H - 40);
+      ctx.swipe([x, y], [x, y - 200], 450); await ctx.settle({ ms: 2000, frame: true });
       const after = mapBox(), scrolled = after ? box.y0 - after.y0 : null;
       if (scrolled === null || scrolled < 40) throw new Error(`a drag in the gutter did not scroll the page (the map moved ${scrolled} points)`);
       box = after;
