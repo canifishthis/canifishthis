@@ -11,18 +11,20 @@
  * tiles did not give, or a river needing more tiles than `MAX_CORRIDOR_TILES`, is refused by name, never saved short
  * (AGENTS W46).
  */
+import { ATLAS_MAX_ZOOM } from "@app/core";
 import type { Bbox, LonLat } from "@app/core/corridors";
 import type { TileEndpoints } from "../endpoints";
-import { ATLAS_MAX_Z, atlasTrace, readSections, readSectionsIn, tilesCovering, type Bbox as TraceBox, type TileSource,
+import { atlasTrace, readSections, readSectionsIn, tilesCovering, type Bbox as TraceBox, type TileSource,
          type TraceCache } from "../trace-geometry";
 
 /** Tiles the first read may take: a long river's box at a useful zoom, then deeper for its small sections. */
 const BUDGET = { first: 16, max: 80 };
-/** The zoom the corridor's lines are read at: the atlas's deepest, the river's own bends. */
-export const CORRIDOR_READ_Z = ATLAS_MAX_Z;
+/** The zoom the corridor's lines are read at: the atlas's deepest, the river's own bends. Core's `ATLAS_MAX_ZOOM` (13, the
+ *  archive's own maxZoom and the style's `maxzoom`), not trace-geometry's `ATLAS_MAX_Z` (14: no tile exists there). */
+export const CORRIDOR_READ_Z = ATLAS_MAX_ZOOM;
 /** Around the first read's line, the tiles read at `CORRIDOR_READ_Z` (metres): wider than any bend that read smoothed. */
 const ALONG_PAD_M = 1500;
-/** The most tiles one corridor reads at `CORRIDOR_READ_Z` (a river of some 1000 km); past it, refused by name. */
+/** The most tiles one corridor reads at `CORRIDOR_READ_Z` (a river of well over 1000 km); past it, refused by name. */
 export const MAX_CORRIDOR_TILES = 1500;
 
 /** The tiles at `z` within `padM` of any of the lines. */

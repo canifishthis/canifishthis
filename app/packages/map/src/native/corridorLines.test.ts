@@ -1,9 +1,11 @@
 /**
- * (T1411 review) A CORRIDOR'S LINES ARE READ AT THE ATLAS'S DEEPEST ZOOM: the first read only finds where the river runs
- * (a long river's box fits the budget at a low zoom, whose lines are smoothed); the corridor is built from the z14 tiles
- * along it. The archive is written by `mvt.fixture.ts`.
+ * (T1411 review) A CORRIDOR'S LINES ARE READ AT THE ATLAS'S DEEPEST ZOOM (core's `ATLAS_MAX_ZOOM`, 13: the archive's own
+ * maxZoom; a z14 read found nothing on a phone): the first read only finds where the river runs (a long river's box fits
+ * the budget at a low zoom, whose lines are smoothed); the corridor is built from the z13 tiles along it. The archive is
+ * written by `mvt.fixture.ts`.
  */
 import { describe, expect, it } from "vitest";
+import { ATLAS_MAX_ZOOM } from "@app/core";
 import { encodeTile, type FixtureFeature } from "../mvt.fixture";
 import { newTraceCache, project, type TileSource } from "../trace-geometry";
 import { CORRIDOR_READ_Z, corridorLinesFrom, tilesAlong } from "./corridorLines";
@@ -21,24 +23,24 @@ function archive(tiles: Record<string, FixtureFeature[]>) {
 }
 
 describe("(T1411 review) a corridor's lines", () => {
-  // the river straight across z12 tile 660/1404 (smoothed); at z14 the same river bends south inside tile 2641/5617
+  // the river straight across z12 tile 660/1404 (smoothed); at z13 the same river bends south inside tile 1320/2808
   const [w, n] = project(12, 660, 1404, 1, [0, 0]), [e, s] = project(12, 660, 1404, 1, [1, 1]);
   const box: [number, number, number, number] = [w, s, e, n];
   const coarse = { "12/660/1404": [line([[0, 1500], [4096, 1500]])] };
-  const bend = { "14/2641/5617": [line([[0, 1890], [2048, 3900], [4096, 1890]])] };
+  const bend = { "13/1320/2808": [line([[0, 1890], [2048, 3900], [4096, 1890]])] };
 
-  it("are the z14 tiles' own, read along the first read's line", async () => {
+  it("are the z13 tiles' own (the atlas's top zoom), read along the first read's line", async () => {
     const { src, calls } = archive({ ...coarse, ...bend });
     const got = await corridorLinesFrom(src, newTraceCache(), [ID], box);
     const lats = got.flat().map((p) => p[1]);
-    const [, deepest] = project(14, 2641, 5617, 1, [0.5, 3900 / 4096]);
-    expect([CORRIDOR_READ_Z, calls.includes("14/2641/5617"), calls.filter((c) => c.startsWith("14/")).length > 4,
-            Math.min(...lats).toFixed(4)]).toEqual([14, true, true, deepest.toFixed(4)]);
+    const [, deepest] = project(13, 1320, 2808, 1, [0.5, 3900 / 4096]);
+    expect([CORRIDOR_READ_Z, ATLAS_MAX_ZOOM, calls.includes("13/1320/2808"), calls.filter((c) => c.startsWith("13/")).length > 4,
+            calls.some((c) => c.startsWith("14/")), Math.min(...lats).toFixed(4)]).toEqual([13, 13, true, true, false, deepest.toFixed(4)]);
   });
 
-  it("a section the z14 tiles do not give is refused by name, never the smoothed line", async () => {
+  it("a section the z13 tiles do not give is refused by name, never the smoothed line", async () => {
     const { src } = archive(coarse);
-    await expect(corridorLinesFrom(src, newTraceCache(), [ID], box)).rejects.toThrow(/were not in the z14 tiles along them/);
+    await expect(corridorLinesFrom(src, newTraceCache(), [ID], box)).rejects.toThrow(/were not in the z13 tiles along them/);
   });
 
   it("the tiles along a line: every tile within the pad, none far off", () => {
