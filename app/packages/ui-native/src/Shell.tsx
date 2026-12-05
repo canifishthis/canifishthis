@@ -257,7 +257,9 @@ export function Shell(p: ShellProps) {
                                 runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0,
                                 // (T1189) the card's Info view asks the run timing the Info map asks: one load path
-                                infoAsked: frame?.view === "info" });
+                                infoAsked: frame?.view === "info",
+                                // (T1411) the corridors' scene follows the map in front (a water's page over the browse map)
+                                frontMap: route.mode === "water" ? "water" : "browse" });
   /*
    * (T566) THE KEY FOLLOWS THE MAP (`useHeldUntilDrawn`): a Trout / Salmon / Runs press re-lays out every tile on screen,
    * and the map draws the previous colouring until it has (`MapProps.onLookDrawn`). So the key under the map — and which

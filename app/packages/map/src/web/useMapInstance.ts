@@ -53,7 +53,9 @@ function reportWorkerOnce(e: Error, onError: MapProps["onError"]): void {
 export function useMapInstance(refs: WebMapRefs,
                                { at, theme, modes, gauges, initial, bare, zoomControls, onError, onImageryError, lockTo }: Made,
                                /** (T1005) told when this browser cannot draw a map (no WebGL): the map says so */
-                               onUnavailable?: (why: MapUnavailableReason | null) => void) {
+                               onUnavailable?: (why: MapUnavailableReason | null) => void,
+                               /** (T1424) told once the map exists: the hooks that read `refs.map` first see it on the render this asks for */
+                               onMade?: () => void) {
   const { host, map, renderer, adapter, copy, colouring, pill, refit } = refs;
   // read by the map's one `error` handler, which is bound once at construction
   const imageryError = useRef(onImageryError);
@@ -196,6 +198,7 @@ export function useMapInstance(refs: WebMapRefs,
     m.on("load", addPill);
     void m.once("load", () => styledOnce.add(m));   // MapLibre types once() as `this | Promise`: given a listener it returns the map
     map.current = m;
+    onMade?.();
     const toCopy = copyTarget(m);
     const r0 = webRenderer(m as never, FIT_MAX_ZOOM, { copy: () => copy.current, target: () => toCopy });
     renderer.current = r0;

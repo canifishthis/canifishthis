@@ -23,6 +23,7 @@ import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { RegsLayerStrip } from "./RegsLayerStrip";
 import { DepthBandKey } from "./DepthBandKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
+import { CorridorKeyGroup } from "./CorridorKey";
 
 export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onLine }: {
   col: MapColouring; palette: Palette; theme: string;
@@ -115,6 +116,8 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
     <LegendCount palette={palette} colour={region.colour} line boundary={region.dash} entryId="legend-region" tight label={MAP_KEY.region} />
     {obstacles}
     {layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
+    {/* (T1411) a phone's saved satellite corridors on screen */}
+    <CorridorKeyGroup palette={palette} corridors={col.corridors} />
     {depthLines}
   </>;
   // (T377) the class shown alone, said on the chip (open or closed) with its one-tap way back

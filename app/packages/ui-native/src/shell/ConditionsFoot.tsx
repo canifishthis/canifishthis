@@ -20,6 +20,7 @@ import { ForecastRow, TemperatureRow } from "./ForecastRow";
 import { ConditionsKeyGroups, type ConditionsKeyFor } from "./ConditionsKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
+import { CorridorKeyGroup } from "./CorridorKey";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 
 /** the key shows Change's three colours while Change is the answered horizon (only Flow answers it: Level and Temperature answer as Now) */
@@ -49,7 +50,7 @@ export function ConditionsBar({ col, palette: drawnPalette, theme }: { col: MapC
 /** The Conditions foot: the floating line with the quantity picker and the Key chip, then the bar. */
 export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
   col: MapColouring; palette: Palette; theme: string;
-  /** the line's own height, for the © (`footCreditsInset`) */
+  /** the line's own height */
   onLine?: (h: number) => void;
 }) {
   const phone = !tabsAsRail(useLayoutClass());
@@ -78,6 +79,7 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
                   {/* (T1302) the Layers sheet's switch has no key of its own now: the marks join this card while it is on */}
                   {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
                   {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
+                  <CorridorKeyGroup palette={palette} corridors={col.corridors} />
                 </>} />
     : undefined;
   return (

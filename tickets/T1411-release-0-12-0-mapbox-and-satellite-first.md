@@ -1,10 +1,10 @@
 # T1411 — Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work
 
-Status: OPEN — the plan the owner picked 2026-12-04 (T1412); left (Claude): step 1, the Mapbox switch, in the new clone
+Status: OPEN — the owner's plan of 2026-12-04 (T1412); left (Claude): step 1 Mapbox switch; step 2 corridors in two PRs
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1411 | Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work | OPEN | — | step 1's core is in review (release builds on Mapbox, Mapbox satellite and its credit); then the wordmark spot (owner look), steps 2-7 (satellite corridors, crashes, map speed, small UI, tooling, T1191 naming); the cut is the owner's |
+| T1411 | Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work | OPEN | — | step 1 in review; the wordmark spot (owner look); steps 2-7 (corridors: PR 1 drawing in review, PR 2 saving; crashes, map speed, small UI, tooling, T1191 naming); the cut is the owner's |
 
 Source: owner 2026-12-04 (T1412 `## Owner`): "we want all the small app only stuff but also we want the offline
 satellite stuff too ... then later we can do correctness since that eats tokens so it can be a later data release";
@@ -131,6 +131,20 @@ Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's b
   dev it. .then B as well" — B; the web keeps the satellite corridor while it is built, and loses it later.
   Then (with the Parking answer): "Also back to the satellite corridor web app is maplibra not mapbox and esri still.
   Only one still esri." — the web app's corridor runs on MapLibre with the one Esri satellite source, not Mapbox.
+  Then 2026-12-05, replacing "leave it for now while we dev it": "Make sure web only gets the features it is supposed
+  to get too. Like remove corridors from web and spot stuff etc. but testing in maplibre for those first is good before
+  using mapbox engine" — the web ships no corridor (no layer, key row, save button or Offline maps row).
+  Then 2026-12-05: "In practice the corridors on maplibre will not show but it is just used to test the ui before
+  mapbox. Because if we use the maplibre engine we have no offline map so corridors mine as well be dropped..." and
+  "So maybe they shouldn't be on maplibre? I'll leave it up to you how you think it is best but maybe it is better just
+  to only have the ui for it in maplibre but the engine being maplibre blocks out with coming soon? Or similar?" —
+  first decided as a per-engine gate (MapLibre phone: the greyed row only), then REPLACED the same day by: "testing
+  while spending users is okay we have no real users but lots of headroom" and "I am thinking it is cleaner to drop
+  maplibre now maybe. We really want our code base to be simple yet effective. we still have map libre on web so that
+  should test map libre code inherently if we ever need to switch back." — the phones drop MapLibre (a separate lane
+  deletes `native/maplibre/` and the engine switch); phone = Mapbox = the whole of B, proved on Mapbox; the web has no
+  corridor, its Layers row included, by file (34a); no engine gate, no MapLibre test path, no "saved satellite is
+  gone" notice.
 - [x] 2026-12-04 — T1191 (the naming model, set for 0.12.0 on 12-01) against today's app-only scope: later data release,
   keep in 0.12.0, or decide later? → "this seems obsolete? " (2026-12-04); shown it is half done (access tags built,
   the composer never built): "Keep it in 0.12.0" (2026-12-04). Step 7 above.

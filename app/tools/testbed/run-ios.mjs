@@ -35,7 +35,9 @@ import { t938Ios } from './scenarios-ios/t938.mjs';
 import { t1417Ios } from './scenarios-ios/t1417.mjs';
 import { pushIos } from './scenarios-ios/push.mjs';
 import { spotTapIos } from './scenarios-ios/spot-tap.mjs';
+import { spotZoomIos } from './scenarios-ios/spot-zoom.mjs';
 import { infoPanIos } from './scenarios-ios/info-pan.mjs';
+import { corridorsIos } from './scenarios-ios/corridors.mjs';
 import { mapBottomIos } from './scenarios-ios/map-bottom.mjs';
 
 process.env.TESTBED_PLATFORM = 'ios';
@@ -682,8 +684,11 @@ const SCENARIOS = [
   // (T739 T822) the push token registers and unregisters against the local crash stub; the Notifications intro + line
   pushIos,
   spotTapIos,
+  spotZoomIos,
   // (T1419) the Info tab's small map pans, the page scrolls outside it
   infoPanIos,
+  // (T1411) a saved satellite corridor's outline and key rows (Mapbox)
+  corridorsIos,
   // (T1431) the bottom of the map on Mapbox: logo, (i), scale in one row; the switch's fish
   mapBottomIos,
 ];

@@ -23,7 +23,7 @@ describe("the policy", () => {
   it("is one set of numbers: a finger-sized (invisible) target, SMALL faces under a cap, names from the reach zoom " +
      "in, close spots grouped (T145)", () => {
     expect(SPOT_PIN).toEqual({ hit: 44, face: 12, groupFace: 18, frame: 2, ring: 4, max: 26, groupPx: 32,
-                               labelZoom: 12, labelMaxWidth: 120, labelHeight: 15, labelGap: 3 });
+                               showZoom: 9, labelZoom: 12, labelMaxWidth: 120, labelHeight: 15, labelGap: 3 });
     expect(SPOT_PIN.hit).toBeGreaterThanOrEqual(44);
   });
 
@@ -222,5 +222,39 @@ describe("(T1424) one tap on a spot's pin, or on its parking P, opens that spot"
     const group = spotMarkers([TAMIHI, VEDDER], 9, null);
     const hit = spotUnder(group, TAMIHI.lat, TAMIHI.lon, 9);
     expect(hit && spotPress(hit).kind).toBe("zoom");
+  });
+});
+
+describe("(T1424) spots show only from zoom 9 (owner 2026-12-05: \"From zoom 9, all hide\")", () => {
+  const withP: SpotPoint[] = [TAMIHI, VEDDER, { ...TAMIHI, parking: true }, THOMPSON];
+
+  it("is zoom 9: 8.99 draws nothing, 9 draws the marks", () => {
+    expect(SPOT_PIN.showZoom).toBe(9);
+    expect(spotMarkers(withP, 8.99, null)).toEqual([]);
+    expect(spotMarkers(withP, 9, null).length).toBeGreaterThan(0);
+  });
+
+  it("hides every kind (pin, group, parking P) and the selected spot too, at any zoom out to the map's floor", () => {
+    for (const z of [0, 4, 6, 8, 8.99]) expect(spotMarkers(withP, z, "s1")).toEqual([]);
+    expect(spotMarkers(withP, 9, "s1").some((m) => m.selected)).toBe(true);
+    expect(spotMarkers(withP, 9, null).some((m) => m.parking)).toBe(true);
+  });
+
+  it("a water's own map draws its spots at any zoom, the same marks as the zoom would draw", () => {
+    for (const z of [0, 4, 8.99]) expect(spotMarkers(withP, z, "s1", true).length).toBeGreaterThan(0);
+    expect(spotMarkers(withP, 12, "s1", true)).toEqual(spotMarkers(withP, 12, "s1"));
+  });
+
+  it("a tap where no pin is drawn opens nothing: the hidden spot is not a target, at its own place", () => {
+    const hidden = spotMarkers(withP, 8, "s1");
+    expect(spotUnder(hidden, THOMPSON.lat, THOMPSON.lon, 8)).toBeNull();
+    const drawn = spotMarkers(withP, 9, "s1");
+    const hit = spotUnder(drawn, THOMPSON.lat, THOMPSON.lon, 9);
+    expect(hit && spotPress(hit)).toEqual({ kind: "open", id: "s3" });
+  });
+
+  it("no count further out: the group that shows at 9 is not drawn at 8.99", () => {
+    expect(spotMarkers([TAMIHI, VEDDER], 9, null).map((m) => m.count)).toEqual([2]);
+    expect(spotMarkers([TAMIHI, VEDDER], 8.99, null)).toEqual([]);
   });
 });

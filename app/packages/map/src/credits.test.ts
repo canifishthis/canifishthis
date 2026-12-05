@@ -5,7 +5,8 @@
  * dropped).
  */
 import { describe, expect, it } from "vitest";
-import { ATLAS_CREDIT, BASEMAP_CREDIT, creditId, creditLines, lineText, MAP_CREDITS_DRAWN } from "./credits";
+import { IMAGERY } from "@app/core";
+import { ATLAS_CREDIT, BASEMAP_CREDIT, creditId, creditLines, lineText, MAP_CREDITS_DRAWN, OSM_PART, partsHtml } from "./credits";
 import { nativeStyle } from "./native-style";
 import { maplibreDialect } from "./native/maplibre/dialect";
 import { runtimeStyle } from "./runtime-style";
@@ -107,7 +108,6 @@ describe("the map's credits (T235)", () => {
   // (OpenStreetMap, the Province, ECCC, DFO, the imagery, ...) must be found in the sources of the style that look makes,
   // on each engine's dialect. A credit that went missing from the sources would be missing from the phone's (i) too.
   describe("every credit line is in the style's source attributions, on each engine", () => {
-    const plainText = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<");
     const looks: { view: string; modes: Record<string, string>; groups: Record<string, boolean>; basemap: "map" | "satellite" }[] = [
       { view: "plain", modes: {}, groups: {}, basemap: "map" as const },
       { view: "plain", modes: {}, groups: {}, basemap: "satellite" as const },
@@ -118,12 +118,19 @@ describe("the map's credits (T235)", () => {
       for (const look of looks) {
         it(`${name}: ${look.view} ${Object.values(look.modes).join("+") || "plain"} on ${look.basemap}`, () => {
           const s = nativeStyle({ ...base, ...look }, dialect).style as unknown as S;
-          // only what the SDK's (i) really lists: never a vector source read by `url` (the local tile server's TileJSON wins there)
-          const all = plainText(Object.values(s.sources).filter((x) => x.type !== "vector" || !x.url).map((x) => x.attribution ?? "").join(" · "));
-          const missing = creditLines(look).flatMap((l) => l.parts.map((p) => (typeof p === "string" ? p : p.text)))
-            .map((t) => t.trim()).filter((t) => t.length > 2 && !all.includes(t));
+          // only what the SDK's (i) really lists: never a vector source read by `url` (the local tile server's TileJSON wins there).
+          // Compared as HTML, part by part, through the one builder that wrote the attribution (`partsHtml`): no hand-stripping of tags
+          const all = Object.values(s.sources).filter((x) => x.type !== "vector" || !x.url).map((x) => x.attribution ?? "").join(" · ");
+          // the imagery line is the provider's own wording, which its source carries as authored (a link inside it): `IMAGERY.attribution`
+          // ("Powered by " + the link + " · Source: ..."): its first words and its source line, each whole
+          if (look.basemap === "satellite" && IMAGERY.attribution) {
+            const [head, ...rest] = IMAGERY.attribution.split(" · ");
+            expect([all.includes(head!.split(" ").slice(0, 2).join(" ")), all.includes(rest.join(" · "))]).toEqual([true, true]);
+          }
+          const missing = creditLines(look).filter((l) => l.id !== "imagery").flatMap((l) => l.parts).filter((p) => (typeof p === "string" ? p.trim().length > 2 : true))
+            .map((p) => partsHtml([typeof p === "string" ? p.trim() : p])).filter((h) => !all.includes(h));
           expect(missing).toEqual([]);
-          expect(all).toContain("© OpenStreetMap contributors");
+          expect(all).toContain(partsHtml([OSM_PART]));
         });
       }
     }

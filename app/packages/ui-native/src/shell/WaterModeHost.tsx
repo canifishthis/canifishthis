@@ -100,10 +100,14 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                         // (T1140) opened from a head's "Other parts of this water have different rules": the list open
                         listOpen={frame.parts === true}
                         map={{ at: tiles, theme, camera: waterCamera.current ?? camera.current,
-                               basemap: mm.basemap, status: waterMapStatus(mapStatus), spots: spotLayer,
+                               basemap: mm.basemap, status: waterMapStatus(mapStatus),
+                               // (T1424) a water's own map shows its spots at any zoom (the browse maps: from zoom 9)
+                               spots: spotLayer && { ...spotLayer, ownMap: true },
+                               // (T1411) a phone's saved satellite corridors (none on the web)
+                               corridors: col.corridors.draw,
                                // T145: a tap off every spot clears the selected spot's pin, here as on the browse maps
                                onMapPoint: mapPointTap(rail, null),
-                               onMoved: (at) => { waterCamera.current = at; },
+                               onMoved: (at) => { waterCamera.current = at; col.corridors.noteCamera("water", at); },
                                view: "plain", modes: mm.modes, groups: mm.activeGroups,
                                onError: mapError }}
                         // (T58) through the opener: the receiving water's lake areas known, a late answer dropped
