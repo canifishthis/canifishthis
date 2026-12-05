@@ -32,6 +32,7 @@ Node scripts and their tests for the app workspace, run from `app/`. Every top-l
 | `build-spinner.mjs` | the loading fish baked into a sprite strip (`spinner`, `spinner:build`, `spinner:view`) |
 | `build-coho.mjs` | the coho loader's sprite sheets (`coho`, `coho:build`) |
 | `build-adipose.mjs` | the "hatchery or wild?" sheet's two drawings (`adipose`, `adipose:build`) |
+| `build-switch-fish.mjs` | the map switch's two painted fish, cut from the originals by `switch_fish_cut.py` (`switch-fish`, `switch-fish:build`) |
 | `build-splash.mjs` | the native splash and the web's opening picture (`splash`, `splash:build`) |
 | `emit-fish.mjs` | the fish manifest, written twice (`fish`, `fish:build`) |
 
