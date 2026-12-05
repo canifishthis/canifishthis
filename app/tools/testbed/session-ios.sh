@@ -35,6 +35,7 @@ done
 [[ $ENGINE == maplibre || $ENGINE == mapbox ]] || { echo "session-ios.sh: --engine $ENGINE: maplibre or mapbox" >&2; exit 2; }
 if [[ $ENGINE == mapbox ]]; then
   export TESTBED_ENGINE=mapbox; APP="$ROOT/app/dist/ios-sim/canifishthis-mapbox.app"; NAME=${TESTBED_SIM:-n1_iphone_mapbox}
+  [[ $NAME == n1_iphone_mapbox ]] || { echo "session-ios: Mapbox runs only on n1_iphone_mapbox (owner 2026-12-05)" >&2; exit 2; }
   (( FRESH )) && { echo "session-ios.sh: --fresh would uninstall the Mapbox app: a NEW monthly user; refused" >&2; exit 2; }
 else APP="$ROOT/app/dist/ios-sim/canifishthis.app"; NAME=${TESTBED_SIM:-iPhone 17}; fi
 log() { echo "[testbed-ios $(date +%T)] $*"; }

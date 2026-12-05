@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 /**
  * (T1332 R3 + M2) The Info card's map marks: the reach line and the numbers cut out of the tiles' own lines (a section
  * split over two tiles, handed in tile order), the access marks' clustered source, and every layer coloured by token.
@@ -116,6 +118,14 @@ describe("the cluster properties in the shape the native SDKs read (T1417)", () 
   });
   it("one object per source, so a render does not re-make the native source", () => {
     expect(clusterReduceForm(NUMBER_CLUSTER.clusterProperties)).toBe(clusterReduceForm(NUMBER_CLUSTER.clusterProperties));
+  });
+});
+
+describe("the MapLibre native view uses it (T1417)", () => {
+  it("both clusters' clusterProperties go through clusterReduceForm", () => {
+    const src = readFileSync(resolve(__dirname, "native/maplibre/View.tsx"), "utf8");
+    expect(src).toContain("clusterProperties={clusterReduceForm(info.numbers.cluster.clusterProperties) as never}");
+    expect(src).toContain("clusterProperties={clusterReduceForm(info.access.cluster.clusterProperties) as never}");
   });
 });
 

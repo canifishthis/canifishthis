@@ -4,7 +4,7 @@ Status: OPEN — filed 2026-12-04 from tester feedback (iOS, 0.11 MapLibre build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1417 | iOS: the Info map's numbered badges read "min-max" instead of their numbers | OPEN | — | independent review; web not pictured |
+| T1417 | iOS: the Info map's numbered badges read "min-max" instead of their numbers | OPEN | — | independent review done 2026-12-05; web not pictured; merge |
 
 Source: owner 2026-12-04: "I got sent feedback on iOS from a tester on current 0.11 maplibre build. Not sure how to
 reproduce but this is an issue in the markers where it says min max. Add as a ticket for 0.12". Screenshot:
@@ -47,7 +47,7 @@ reproduce but this is an issue in the markers where it says min max. Add as a ti
 ## Proof (2026-12-05, Mamquam River, Facts tab; badges read "1-2", "3-5", "6")
 - iOS MapLibre: before `T1417-files/ios-maplibre-before.png` ("min-max" twice), after `ios-maplibre-after.png`.
 - iOS Mapbox (n1_iphone_mapbox, new one-install simulator): `ios-mapbox.png` reads right with the shorthand, so the Mapbox
-  View is unchanged. The bug was MapLibre iOS's NSExpression parse only.
+  View is unchanged (it decodes the shorthand, RNMBXShapeSource.swift:121-126; covered by this picture alone, no test). The bug was MapLibre iOS's NSExpression parse only.
 - Android MapLibre (`android-maplibre-after.png`) and Android Mapbox (`android-mapbox-after.png`): fine with the new / old shape.
 - Web: code path untouched (maplibre-gl takes the shorthand); not pictured (the worktree has no tiles).
 - The "2-7" on the map is the basemap's management-zone label (Region 2, zone 7: "2-4", "2-8", "2-18" elsewhere), not a cluster.

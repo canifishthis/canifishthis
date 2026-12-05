@@ -136,6 +136,11 @@ describe("the iOS Mapbox simulator (T1417, owner 2026-12-05: one, n1_iphone_mapb
     expect(r.status).toBe(2);
     expect(r.stderr).toMatch(/NEW monthly user; refused/);
   });
+  it("another simulator name is refused for --engine mapbox (a second simulator is a second user)", () => {
+    const r = spawnSync("bash", [resolve(__dirname, "testbed/session-ios.sh"), "--engine", "mapbox"], { encoding: "utf8", env: { ...process.env, TESTBED_SIM: "x" } });
+    expect(r.status).toBe(2);
+    expect(r.stderr).toMatch(/Mapbox runs only on n1_iphone_mapbox/);
+  });
   it("it names the one simulator, never uninstalls or erases there, and logs a first install through mapbox-users", () => {
     expect(sh).toMatch(/NAME=\$\{TESTBED_SIM:-n1_iphone_mapbox\}/);
     expect(sh).not.toMatch(/simctl (erase|delete)|\$SIMCTL (erase|delete)/);
