@@ -52,6 +52,11 @@ T1155's corridor downloads as Mapbox offline tile regions (size per km by max zo
 pick first, one whole-options question). The design handoff is `docs/app-integration/T1108-files/`. Offline is the
 rule (memory "app port direction"): a downloaded corridor works in airplane mode, and our tile server's tiles do not
 evict the satellite cache.
+- PROPOSAL FIRST (owner 2026-12-04): "make sure the satellite corridors comes as a proposal before fully
+  implementing. like i gave the prototype but we need to figure out stuff like how it shows up. like when zoom hides
+  corridors we probably want outline of where it would be when zoomed out/in etc if it isnt visible". Before any
+  build: a proposal with pictures (how a corridor shows at each zoom, an outline where it is hidden or not yet
+  loaded, download / progress / storage states), for his pick.
 
 ## 3. Crashes and the flaky tests
 T1374 PMTiles "wrong magic number" still climbing (read the platform split first) · T1375 two new crash kinds ·
@@ -109,6 +114,7 @@ for the owner. Depends: T1196 (in the phone-pass list) first; T1199. Size: L.
 Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's binding diff, the phone passes, the cut.
 
 ## Owner
+- [ ] 2026-12-04 — step 2: the corridor proposal (how it shows, outlines when zoom hides it) before it is built.
 - [x] 2026-12-04 — T1191 (the naming model, set for 0.12.0 on 12-01) against today's app-only scope: later data release,
   keep in 0.12.0, or decide later? → "this seems obsolete? " (2026-12-04); shown it is half done (access tags built,
   the composer never built): "Keep it in 0.12.0" (2026-12-04). Step 7 above.
