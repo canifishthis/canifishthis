@@ -18,6 +18,8 @@ marked "?" were not confirmed.
 | Fishbrain | https://fishbrain.com/countries/ca-canada/regions/02-british-columbia | Social catch log and spot map. | Freemium (Pro about US$12.99/mo) | No evidence for BC. Its rules feature is for US states. |
 | Fishidy | — | Lake and river scouting. | Premium needed for many features | Not confirmed |
 | Navionics | — | Marine charts and depth. | Paid subscription | No |
+| onX Fish / onX Hunt (added 2026-12-05, T1431) | https://www.onxmaps.com | Outdoor map apps (onX Fish covers lakes). Seen only for where the map's buttons sit: basemap button lower right, layers lower left (from a search summary of its help page, not checked). | ? | Not checked |
+| Gaia GPS (added 2026-12-05, T1431) | https://www.gaiagps.com | Hiking and backcountry map app. Seen only for its layers button, which opens a drawer with check marks (from a search summary of its help page, not checked). | ? | No evidence |
 | Salmon Waters | https://salmonwaters.ca | Salmon only, Lower Mainland and Vancouver Island (DFO Areas 1 and 2): openings, closures and boundaries on a map, with live river flows and fishery notices (its own description, 2026-11-23). Added by the owner 2026-11-23. | ? | Salmon only, from DFO. No trout or other game-fish rules seen. Not checked further. |
 | Shinook | https://shinook.ca | Lower Mainland salmon limits and licences for about 20 waters (Tidal and Non-tidal Fraser, Vedder, Capilano, Squamish, Harrison, Pitt, Coquitlam and others), "from official DFO sources" (its own description, 2026-11-23). Added by the owner 2026-11-23. | ? | Salmon only, about 20 Lower Mainland waters. Not checked further. |
 

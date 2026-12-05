@@ -25,7 +25,10 @@ Source: owner 2026-12-04: "make sure text attributions sit nice on map with the 
   - the © chip next to the logo;
   - short text credits in a line beside it;
   - the chip where it is today.
-- Within Mapbox's terms: the text credits are visible or one tap away, and they name every source on screen.
+- Within Mapbox's terms (https://docs.mapbox.com/help/getting-started/attribution/): only the SDK's own (i) button
+  may put the text credits a tap away. Without it they sit on the map, with a telemetry opt-out in the app; any
+  other way needs Mapbox's approval. They name every source on screen. (Corrected 2026-12-05: this line said
+  "visible or one tap away", which misread the guide.)
 - Nothing overlaps: the scale bar, the Game fish row, the water list, the key. The credits stay readable at the largest
   text (T1418).
 - Built through the ui agent (ui-change skill), on both engines (owner rule), with tests on the credit text per engine
@@ -33,10 +36,11 @@ Source: owner 2026-12-04: "make sure text attributions sit nice on map with the 
 
 ## Proposal (2026-12-05)
 - One proposal for the whole bottom of the map, with T1431 (where the switch sits), T1428 (fish pictures) and T1420
-  (credits beside the Mapbox logo): `tickets/T1431-files/bottom-proposal.md` and its sheet
-  `tickets/T1431-files/bottom-proposal.png` (Today, then A (Recommended), B, C, each on six maps). Web pictures
-  first; the phone (Mapbox) version follows the owner's pick.
-- Mapbox's logo and credit rules are in the proposal. A: the logo, the © and the scale in one row above the
-  foot line; B and C: the logo beside the © at the bottom right.
+  (credits beside the Mapbox logo): `tickets/T1431-files/bottom-proposal.md`. It asks two questions: the placement
+  (`tickets/T1431-files/bottom-proposal.png`: Today, then A (Recommended), B, C) and the fish pictures
+  (`tickets/T1431-files/bottom-fish.png`). Web pictures first; the phone (Mapbox) version follows the owner's pick.
+- Mapbox's logo and credit rules are in the proposal. In every option the phone shows the logo with the SDK's own
+  (i) beside it (Android's default places them so), in place of our own ©. The web keeps our © (it draws no
+  Mapbox data).
 
 ## Owner

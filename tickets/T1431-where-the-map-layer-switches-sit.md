@@ -47,13 +47,14 @@ for it a user wont miss but it leaves nice screen relastate. add as ticket for 0
 
 ## Proposal (2026-12-05)
 - One proposal for the whole bottom of the map, with T1431 (where the switch sits), T1428 (fish pictures) and T1420
-  (credits beside the Mapbox logo): `tickets/T1431-files/bottom-proposal.md` and its sheet
-  `tickets/T1431-files/bottom-proposal.png` (Today, then A (Recommended), B, C, each on six maps). Web pictures
-  first; the phone (Mapbox) version follows the owner's pick.
-- Space: today's bottom stack on the phone is 122 px; A 90, B and C 54 (B grows the rail, C the top). The
-  map-app comparison is in the proposal.
+  (credits beside the Mapbox logo): `tickets/T1431-files/bottom-proposal.md`. It asks two questions: the placement
+  (`tickets/T1431-files/bottom-proposal.png`: Today, then A (Recommended), B, C) and the fish pictures
+  (`tickets/T1431-files/bottom-fish.png`). Web pictures first; the phone (Mapbox) version follows the owner's pick.
+- Space: today's bottom stack on the phone is 122 px; A 93, B and C 54 (B grows the rail, C the top). The
+  map-app comparison (background only) is in the proposal.
 
 ## Owner
 
-- [ ] 2026-12-05 — Pick the bottom of every map (switch, fish pictures, credits): A (Recommended), B or C, from
-  `tickets/T1431-files/bottom-proposal.png` (the question is worded at the end of `bottom-proposal.md`).
+- [ ] 2026-12-05 — Pick where the switch sits on every map: A (Recommended), B or C, from
+  `tickets/T1431-files/bottom-proposal.png`; and the fish pictures (T1428): painted (Recommended), photos or outlines,
+  from `tickets/T1431-files/bottom-fish.png`. Both questions are worded at the end of `bottom-proposal.md`.
