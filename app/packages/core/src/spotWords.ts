@@ -219,3 +219,36 @@ export const WEB_SPOTS_WORDS = {
  */
 export const directionsUrl = (os: string, lat: number, lon: number): string =>
   os === "ios" ? `http://maps.apple.com/?daddr=${lat},${lon}` : `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
+
+/**
+ * (T1423, owner 2026-12-05: "Switch to C") "Directions" opens THE PHONE'S OWN MENU of map apps, no menu of ours.
+ * iPhone: the system action sheet lists the map apps that can open here. Android: the system "Open with" list for a
+ * `geo:` link. The web app keeps `directionsUrl` above, untouched.
+ */
+export const DIRECTIONS_WORDS = {
+  title: "Directions to the parking",
+  message: "Choose a map app.",
+  cancel: "Cancel",
+} as const;
+
+import mapApps from "./mapApps.json" with { type: "json" };
+
+const fill = (url: string, lat: number, lon: number): string => url.replaceAll("{lat}", String(lat)).replaceAll("{lon}", String(lon));
+
+/** The map apps an iPhone can list, in the order shown (the one table, `mapApps.json`). */
+export const IOS_MAP_APPS = mapApps.ios;
+export type IosMapAppId = (typeof IOS_MAP_APPS)[number]["id"];
+
+/** The link `canOpenURL` tests for an app: its scheme (listed in the iPhone's `LSApplicationQueriesSchemes`, from the same table). */
+export const iosProbe = (a: { scheme: string }): string => `${a.scheme}://`;
+
+/** The link that opens map app `id` with directions to the point (latitude first, then longitude, in every app). */
+export const iosDirectionsUrl = (id: IosMapAppId, lat: number, lon: number): string =>
+  fill(IOS_MAP_APPS.find((a) => a.id === id)!.url, lat, lon);
+
+/** Android: a `geo:` link, which the system answers with its own "Open with" list. The `q` makes the point a pin in apps that need one. */
+export const androidGeoUrl = (lat: number, lon: number): string => fill(mapApps.android.url, lat, lon);
+
+/** The iPhone menu: only the apps that can open (`can` says so per id). `[]` means none can: the caller opens Apple Maps' web link, as before. */
+export const iosMenu = (can: Readonly<Record<IosMapAppId, boolean>>): readonly { id: IosMapAppId; name: string }[] =>
+  IOS_MAP_APPS.filter((a) => can[a.id]).map(({ id, name }) => ({ id, name }));

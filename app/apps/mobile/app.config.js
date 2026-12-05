@@ -7,6 +7,8 @@
 // the live loader has nothing to jump between.
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
+// (T1423) the iPhone's map-app schemes for "Directions", from the one table (packages/core/src/mapApps.json)
+const mapApps = require("../../packages/core/src/mapApps.json");
 
 const ground = (theme) =>
   JSON.parse(readFileSync(join(__dirname, "../../packages/map/style/themes", `${theme}.json`), "utf8")).values["color.ui.card"];
@@ -79,6 +81,7 @@ const withLocalMaplibreVersion = (plugins) => plugins.map((p) =>
 module.exports = ({ config }) => ({
   ...config,
   // the adaptive icon's solid background: the icon's own ground (the splash below keeps the boot screen's `color.ui.card`)
+  ios: { ...config.ios, infoPlist: { ...config.ios?.infoPlist, LSApplicationQueriesSchemes: mapApps.ios.map((a) => a.scheme) } },
   android: { ...config.android, adaptiveIcon: { ...config.android?.adaptiveIcon, backgroundColor: iconGround } },
   plugins: [
     ...(mapbox ? withMapboxInstead(config.plugins ?? []) : withLocalMaplibreVersion(config.plugins ?? [])),

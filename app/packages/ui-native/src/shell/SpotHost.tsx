@@ -27,7 +27,7 @@ import type { Palette } from "../theme";
 import type { ShellNav } from "./useShellNav";
 import type { useSpotEdit } from "./useSpotEdit";
 import { useSpotFolders } from "./useSpotFolders";
-import { openDirections } from "../openLink";
+import { openDirections } from "../directions";
 
 /** The open spot's visit-day flow block and its action (`useDayFlow`). */
 type DayFlowBlock = ReturnType<typeof useDayFlow>;

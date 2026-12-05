@@ -33,7 +33,8 @@
       "./plugins/with-r8",
       "./plugins/with-gradle-memory",
       "./plugins/with-backup-rules",
-      "./plugins/with-optional-portrait"
+      "./plugins/with-optional-portrait",
+      "./plugins/with-map-queries"
     ],
     "ios": {
       "bundleIdentifier": "ca.canifishthis.app",

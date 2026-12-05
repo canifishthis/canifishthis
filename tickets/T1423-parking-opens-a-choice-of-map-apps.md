@@ -1,10 +1,10 @@
 # T1423 — Tapping Parking asks which map app to open, and can remember a default
 
-Status: OPEN — filed 2026-12-05; for 0.12.0 (T1411); not started
+Status: IN PROGRESS — option C built (branch feat/T1423-parking-phone-menu); phone proof pending
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1423 | Tapping Parking asks which map app to open, and can remember a default | OPEN | — | the owner's pick of the proposal (his step), then build, phone proof |
+| T1423 | Tapping Parking asks which map app to open, and can remember a default | IN PROGRESS | — | phone proof (MapLibre Android, iPhone, then Mapbox) |
 
 Source: owner 2026-12-05: "add ticket to have a menu come up when clicking on parking that lets users choose which map
 app they want to open or set default."
@@ -53,3 +53,18 @@ app they want to open or set default."
   own "Always" that our Settings cannot show or clear; the iPhone menu has no "Always"; C is cheaper, S-M, and lists
   every map app): keep A or switch to C → "Switch to C". The pick is C, the phone's own menu; still no Parking menu
   on the web app.
+- [x] 2026-12-05 — "Make sure web only gets the features it is supposed to get too. Like remove corridors from web and
+  spot stuff etc. but testing in maplibre for those first is good before using mapbox engine." Spots are phone-only:
+  the web gets no Parking menu and nothing new (`directions.web.ts` is today's link, tested unchanged); no web
+  pictures. Phone proof order: MapLibre Android, MapLibre iPhone, then Mapbox.
+
+## Built (C, 2026-12-05)
+- Native `directions.native.ts` (+ `.web.ts`, `.d.ts`): iPhone `ActionSheetIOS` with only the apps `canOpenURL` says can
+  open (one app opens at once; none opens Apple Maps' web link); Android a `geo:` link (system "Open with").
+  Core `spotWords.ts`: `DIRECTIONS_WORDS`, `IOS_MAP_APPS`, `iosDirectionsUrl`, `androidGeoUrl`, `iosMenu`.
+- ONE table, `packages/core/src/mapApps.json` (name, scheme, link template per app; the Android `geo` link): read by core
+  (menu and links), `app.config.js` (iPhone `LSApplicationQueriesSchemes`: maps because Apple Maps may be deleted,
+  comgooglemaps, waze, to list them in the sheet), `plugins/with-map-queries.js` (Android `<queries>`) and the tests.
+- Package: none. `ActionSheetIOS` is built into React Native; the one map-link library draws its own sheet on Android,
+  so it does not give the system menu C asks for. No `app/deps.md` line.
+- Left: phone proof (device runs), not yet done.
