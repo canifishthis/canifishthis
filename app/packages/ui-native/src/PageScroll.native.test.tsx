@@ -8,7 +8,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Text } from "react-native";
+import { AppState, Text } from "react-native";
 import { LIGHT } from "./theme";
 
 vi.mock("react-native", async (orig) => {
@@ -24,7 +24,7 @@ import conditionsSrc from "./ConditionsPanel.tsx?raw";
 import addSpotSrc from "./add/AddSpot.tsx?raw";
 import pageFrameSrc from "./spot/PageFrame.tsx?raw";
 const { MiniMap } = await import("./MiniMap");
-const { PageScroll } = await import("./PageScroll.native");
+const { PageScroll, usePageScrollHold } = await import("./PageScroll.native");
 
 afterEach(cleanup);
 const finger = (id: number) => ({ identifier: id, clientX: 100, clientY: 100, pageX: 100, pageY: 100, target: null });
@@ -68,7 +68,45 @@ describe("(T1419) the page's scroll and a small map", () => {
   });
 });
 
+describe("(T1419) a hold never outlives its reason", () => {
+  it("a map that unmounts while a finger is on it lets the page go (DonorMap remounts by key)", () => {
+    const Gone = ({ show }: { show: boolean }) => (
+      <PageScroll testID="page">{show ? <MiniMap at={{ atlas: "a", basemap: "b" } as never} palette={LIGHT} theme="light" hint="the map"
+        camera={{ lat: 49, lon: -122, zoom: 9 } as never} /> : <Text>no map</Text>}</PageScroll>);
+    const { rerender } = render(<Gone show />);
+    down(screen.getByText("the map"), 1);
+    expect(enabled()).toBe("false");
+    rerender(<Gone show={false} />);
+    expect(enabled()).toBe("true");
+  });
+
+  it("the app leaving the foreground (background or inactive) lets the page go", () => {
+    let on: ((s: string) => void) | null = null;
+    const add = vi.spyOn(AppState, "addEventListener").mockImplementation(((_t: string, cb: (s: string) => void) => { on = cb; return { remove() {} }; }) as never);
+    page();
+    down(screen.getByText("the map"), 1);
+    expect(enabled()).toBe("false");
+    act(() => { on?.("active"); });
+    expect(enabled()).toBe("false");
+    act(() => { on?.("inactive"); });
+    expect(enabled()).toBe("true");
+    down(screen.getByText("the map"), 1);
+    act(() => { on?.("background"); });
+    expect(enabled()).toBe("true");
+    add.mockRestore();
+  });
+
+  it("outside a PageScroll the hook hands back nothing to hold with", () => {
+    let got: object | null = null;
+    const Probe = () => { got = usePageScrollHold(); return null; };
+    render(<Probe />);
+    expect(got).toEqual({});
+  });
+});
+
 describe("(T1419) the pages that hold a small map scroll through PageScroll", () => {
+  // A GUARD, not a behaviour test: it reads the page sources, so a plain ScrollView put back on one of these pages fails here
+  // (the pages' own tests do not draw the phone's scroll view). Its mutation check is exactly that edit.
   // a plain ScrollView on these pages takes a map's drag again; the pages' own tests do not draw the phone's scroll view
   it.each([["WaterViews.tsx", waterViewsSrc], ["ConditionsPanel.tsx", conditionsSrc], ["add/AddSpot.tsx", addSpotSrc],
            ["spot/PageFrame.tsx", pageFrameSrc]])("%s has no plain ScrollView", (_file, src) => {
