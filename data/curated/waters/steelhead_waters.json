@@ -11,9 +11,9 @@
  ],
  "generated": {
   "source": "data/generated/steelhead/steelhead_waters.json",
-  "generator": "pipeline.regs.steelhead.known_waters (first run as pipeline/hack/steelhead_waters.py)",
+  "generator": "pipeline.regs.steelhead.known_waters",
   "date": "2026-10-02",
-  "fingerprint": "94899d4633bd125d"
+  "fingerprint": "a0be34d04b8cf07b"
  },
  "waters": [
   {
@@ -83,10 +83,6 @@
   {
    "item_id": "gnis:2923",
    "note": "White River: 35 steelhead record(s), latest 2000"
-  },
-  {
-   "item_id": "gnis:27883",
-   "note": "Quinsam River: 155 steelhead record(s), latest 2019"
   },
   {
    "item_id": "gnis:39532",
@@ -657,6 +653,10 @@
    "note": "Bush Creek: 2 steelhead record(s), latest 1993"
   },
   {
+   "item_id": "blk:354128296",
+   "note": "Cat Stream: 2 steelhead record(s), latest 1987"
+  },
+  {
    "item_id": "gnis:12978",
    "note": "Chase River: 20 steelhead record(s), latest 1995"
   },
@@ -723,6 +723,10 @@
   {
    "item_id": "gnis:20907",
    "note": "Swane Creek: 1 steelhead record(s), latest 1995"
+  },
+  {
+   "item_id": "blk:354148885",
+   "note": "Thatcher Creek: 1 steelhead record(s), latest 1993"
   },
   {
    "item_id": "gnis:13152",
@@ -815,6 +819,10 @@
   {
    "item_id": "gnis:27804",
    "note": "Qualicum River: 94 steelhead record(s), latest 2000"
+  },
+  {
+   "item_id": "gnis:27883",
+   "note": "Quinsam River: 155 steelhead record(s), latest 2019"
   },
   {
    "item_id": "gnis:27478",
@@ -1161,10 +1169,6 @@
    "note": "Sowaqua Creek: 10 steelhead record(s), latest 1997"
   },
   {
-   "item_id": "gnis:17321",
-   "note": "Emory Creek: 10 steelhead record(s), latest 1996"
-  },
-  {
    "item_id": "gnis:39325",
    "note": "Fraser River: 511 steelhead record(s), latest 2020"
   },
@@ -1173,16 +1177,8 @@
    "note": "American Creek: 4 steelhead record(s), latest 1981"
   },
   {
-   "item_id": "gnis:13499",
-   "note": "Maria Slough: on the route to confirmed records"
-  },
-  {
-   "item_id": "gnis:27551",
-   "note": "Ruby Creek: 13 steelhead record(s), latest 1995"
-  },
-  {
-   "item_id": "gnis:26290",
-   "note": "Silverhope Creek: 50 steelhead record(s), latest 2020"
+   "item_id": "gnis:17321",
+   "note": "Emory Creek: 10 steelhead record(s), latest 1996"
   },
   {
    "item_id": "gnis:25658",
@@ -1197,8 +1193,16 @@
    "note": "Morris Creek: 60 steelhead record(s), latest 2000"
   },
   {
+   "item_id": "gnis:27551",
+   "note": "Ruby Creek: 13 steelhead record(s), latest 1995"
+  },
+  {
    "item_id": "gnis:25951",
    "note": "Weaver Creek: 39 steelhead record(s), latest 2000"
+  },
+  {
+   "item_id": "gnis:26290",
+   "note": "Silverhope Creek: 50 steelhead record(s), latest 2020"
   },
   {
    "item_id": "gnis:8940",
@@ -1265,6 +1269,10 @@
    "note": "Annacis Channel: on the route to confirmed records"
   },
   {
+   "item_id": "gnis:11566",
+   "note": "Bedford Channel: on the route to confirmed records"
+  },
+  {
    "item_id": "gnis:12382",
    "note": "Bertrand Creek: 7 steelhead record(s), latest 2014"
   },
@@ -1277,8 +1285,16 @@
    "note": "Cannery Channel: on the route to confirmed records"
   },
   {
-   "item_id": "gnis:8009",
-   "note": "Gravel Slough: on the route to confirmed records"
+   "item_id": "gnis:17368",
+   "note": "Enterprise Channel: on the route to confirmed records"
+  },
+  {
+   "item_id": "blk:356081632",
+   "note": "Hunt Brook: 1 steelhead record(s), latest 1972"
+  },
+  {
+   "item_id": "blk:356092472",
+   "note": "Jacobsen Creek: 1 steelhead record(s), latest 1981"
   },
   {
    "item_id": "gnis:12114",
@@ -1305,6 +1321,14 @@
    "note": "Nicomekl River: 97 steelhead record(s), latest 2003"
   },
   {
+   "item_id": "gnis:22631",
+   "note": "Parsons Channel: on the route to confirmed records"
+  },
+  {
+   "item_id": "blk:356294200",
+   "note": "Price Creek: 2 steelhead record(s), latest 1995"
+  },
+  {
    "item_id": "gnis:20523",
    "note": "Salmon River: 41 steelhead record(s), latest 2001"
   },
@@ -1313,20 +1337,20 @@
    "note": "Serpentine River: 69 steelhead record(s), latest 1999"
   },
   {
+   "item_id": "gnis:26216",
+   "note": "Sumas River: 34 steelhead record(s), latest 1999"
+  },
+  {
    "item_id": "gnis:3062",
-   "note": "Vedder River: 2 steelhead record(s), latest 1999; its canal (the Vedder Canal polygon, folded in 2026-10-03): 263 steelhead record(s), latest 2026"
+   "note": "Vedder River: 265 steelhead record(s), latest 2026"
   },
   {
-   "item_id": "gnis:11566",
-   "note": "Bedford Channel: on the route to confirmed records"
+   "item_id": "gnis:11318",
+   "note": "Kanaka Creek: 56 steelhead record(s), latest 2001"
   },
   {
-   "item_id": "gnis:17368",
-   "note": "Enterprise Channel: on the route to confirmed records"
-  },
-  {
-   "item_id": "gnis:22631",
-   "note": "Parsons Channel: on the route to confirmed records"
+   "item_id": "gnis:21105",
+   "note": "Nicomen Slough: on the route to confirmed records"
   },
   {
    "item_id": "gnis:7551",
@@ -1337,8 +1361,12 @@
    "note": "Sapperton Channel: on the route to confirmed records"
   },
   {
-   "item_id": "gnis:26216",
-   "note": "Sumas River: 34 steelhead record(s), latest 1999"
+   "item_id": "gnis:14589",
+   "note": "Stave River: 149 steelhead record(s), latest 2025"
+  },
+  {
+   "item_id": "gnis:5366",
+   "note": "Whonnock Creek: 29 steelhead record(s), latest 1998"
   },
   {
    "item_id": "gnis:9164",
@@ -1429,12 +1457,16 @@
    "note": "Tenderfoot Creek: 3 steelhead record(s), latest 2015"
   },
   {
+   "item_id": "wsc:900-105574-087851-218737",
+   "note": "Thunderbird Creek: 1 steelhead record(s), latest 2007"
+  },
+  {
    "item_id": "gnis:12746",
    "note": "Mamquam River: 43 steelhead record(s), latest 2000"
   },
   {
    "item_id": "gnis:9630",
-   "note": "Alouette River: 646 steelhead record(s), latest 2026"
+   "note": "Alouette River: 647 steelhead record(s), latest 2026"
   },
   {
    "item_id": "gnis:9694",
@@ -1465,16 +1497,8 @@
    "note": "Indian River: 1 steelhead record(s), latest 1995"
   },
   {
-   "item_id": "gnis:11318",
-   "note": "Kanaka Creek: 56 steelhead record(s), latest 2001"
-  },
-  {
    "item_id": "gnis:19230",
    "note": "Lynn Creek: 34 steelhead record(s), latest 2000"
-  },
-  {
-   "item_id": "gnis:21105",
-   "note": "Nicomen Slough: on the route to confirmed records"
   },
   {
    "item_id": "gnis:23402",
@@ -1489,16 +1513,16 @@
    "note": "Seymour River: 333 steelhead record(s), latest 2026"
   },
   {
-   "item_id": "gnis:14589",
-   "note": "Stave River: 149 steelhead record(s), latest 2025"
-  },
-  {
    "item_id": "gnis:39479",
    "note": "Stawamus River: 16 steelhead record(s), latest 2012"
   },
   {
-   "item_id": "gnis:5366",
-   "note": "Whonnock Creek: 29 steelhead record(s), latest 1998"
+   "item_id": "gnis:15431",
+   "note": "Still Creek: 1 steelhead record(s), latest 2000"
+  },
+  {
+   "item_id": "gnis:15480",
+   "note": "Stoney Creek: 4 steelhead record(s), latest 2016"
   },
   {
    "item_id": "gnis:2966",
@@ -1557,10 +1581,6 @@
    "note": "Anderson River: 1 steelhead record(s), latest 1995"
   },
   {
-   "item_id": "gnis:16471",
-   "note": "Nahatlatch River: 39 steelhead record(s), latest 2000"
-  },
-  {
    "item_id": "gnis:7776",
    "note": "Kookipi Creek: 1 steelhead record(s), latest 1997"
   },
@@ -1571,6 +1591,10 @@
   {
    "item_id": "gnis:17055",
    "note": "Log Creek: 1 steelhead record(s), latest 1997"
+  },
+  {
+   "item_id": "gnis:16471",
+   "note": "Nahatlatch River: 39 steelhead record(s), latest 2000"
   },
   {
    "item_id": "gnis:37767",
@@ -1597,12 +1621,12 @@
    "note": "Bridge River: 183 steelhead record(s), latest 2015"
   },
   {
-   "item_id": "gnis:36167",
-   "note": "Criss Creek: 2 steelhead record(s), latest 1995"
-  },
-  {
    "item_id": "gnis:30592",
    "note": "Deadman River: 14 steelhead record(s), latest 1999"
+  },
+  {
+   "item_id": "gnis:36167",
+   "note": "Criss Creek: 2 steelhead record(s), latest 1995"
   },
   {
    "item_id": "gnis:34069",
@@ -1765,6 +1789,10 @@
    "note": "Nusatsum River: 7 steelhead record(s), latest 1997"
   },
   {
+   "item_id": "blk:360686071",
+   "note": "Nygaard Creek: 1 steelhead record(s), latest 1997"
+  },
+  {
    "item_id": "gnis:24126",
    "note": "Oak Beck Creek: 10 steelhead record(s), latest 1996"
   },
@@ -1922,7 +1950,7 @@
   },
   {
    "item_id": "gnis:3812",
-   "note": "Zymagotitz River: 16 steelhead record(s), latest 2000"
+   "note": "Zymagotitz River: 15 steelhead record(s), latest 2000"
   },
   {
    "item_id": "gnis:3518",
@@ -2209,6 +2237,10 @@
    "note": "Spring Creek: 1 steelhead record(s), latest 1985"
   },
   {
+   "item_id": "gnis:3671",
+   "note": "Kinskuch River: 2 steelhead record(s), latest 1993"
+  },
+  {
    "item_id": "gnis:4674",
    "note": "Cranberry River: 38 steelhead record(s), latest 2000"
   },
@@ -2225,12 +2257,16 @@
    "note": "Lorne Creek: 3 steelhead record(s), latest 1976"
   },
   {
-   "item_id": "gnis:9160",
-   "note": "Bowser River: 3 steelhead record(s), latest 1995"
+   "item_id": "gnis:4817",
+   "note": "Singlehurst Creek: on the route to confirmed records"
   },
   {
-   "item_id": "gnis:3671",
-   "note": "Kinskuch River: 2 steelhead record(s), latest 1993"
+   "item_id": "gnis:2504",
+   "note": "Cleft Creek: 1 steelhead record(s), latest 1993"
+  },
+  {
+   "item_id": "gnis:28108",
+   "note": "Meziadin River: 33 steelhead record(s), latest 2000"
   },
   {
    "item_id": "gnis:20862",
@@ -2241,28 +2277,32 @@
    "note": "Tchitin River: 2 steelhead record(s), latest 1995"
   },
   {
-   "item_id": "gnis:2504",
-   "note": "Cleft Creek: 1 steelhead record(s), latest 1993"
+   "item_id": "gnis:9160",
+   "note": "Bowser River: 3 steelhead record(s), latest 1995"
   },
   {
    "item_id": "gnis:11623",
    "note": "Bell-Irving River: on the route to confirmed records"
   },
   {
-   "item_id": "gnis:28108",
-   "note": "Meziadin River: 33 steelhead record(s), latest 2000"
+   "item_id": "gnis:36512",
+   "note": "Axnegrelga Creek: 1 steelhead record(s), latest undated"
   },
   {
    "item_id": "gnis:2439",
    "note": "Damdochax Creek: 30 steelhead record(s), latest 2000"
   },
   {
-   "item_id": "gnis:1933",
-   "note": "Slamgeesh River: 1 steelhead record(s), latest 2001"
-  },
-  {
    "item_id": "gnis:2343",
    "note": "Kluatantan River: 26 steelhead record(s), latest 1997"
+  },
+  {
+   "item_id": "gnis:20936",
+   "note": "Mosque River: 1 steelhead record(s), latest undated"
+  },
+  {
+   "item_id": "gnis:1933",
+   "note": "Slamgeesh River: 1 steelhead record(s), latest 2001"
   },
   {
    "item_id": "gnis:19626",
@@ -2291,10 +2331,6 @@
   {
    "item_id": "gnis:20931",
    "note": "Moosevale Creek: 2 steelhead record(s), latest 1992"
-  },
-  {
-   "item_id": "gnis:20936",
-   "note": "Mosque River: 1 steelhead record(s), latest undated"
   },
   {
    "item_id": "gnis:30767",
@@ -2429,10 +2465,6 @@
    "note": "Weewanie Creek: 7 steelhead record(s), latest 1989"
   },
   {
-   "item_id": "gnis:36512",
-   "note": "Axnegrelga Creek: 1 steelhead record(s), latest undated"
-  },
-  {
    "item_id": "gnis:14292",
    "note": "Cullon Creek: 2 steelhead record(s), latest 1986"
   },
@@ -2443,10 +2475,6 @@
   {
    "item_id": "gnis:36600",
    "note": "Ironside Creek: 3 steelhead record(s), latest 1995"
-  },
-  {
-   "item_id": "gnis:2308",
-   "note": "Kispiox River: 57 steelhead record(s), latest 2000"
   },
   {
    "item_id": "gnis:14170",
@@ -2477,16 +2505,12 @@
    "note": "Sicintine River: 2 steelhead record(s), latest 1984"
   },
   {
-   "item_id": "gnis:22777",
-   "note": "Shegunia River: 7 steelhead record(s), latest 1990"
+   "item_id": "gnis:2308",
+   "note": "Kispiox River: 57 steelhead record(s), latest 2000"
   },
   {
    "item_id": "gnis:2195",
    "note": "Bulkley River: 108 steelhead record(s), latest 2017"
-  },
-  {
-   "item_id": "gnis:12684",
-   "note": "Kitseguecla River: 35 steelhead record(s), latest 1999"
   },
   {
    "item_id": "gnis:18310",
@@ -2494,7 +2518,7 @@
   },
   {
    "item_id": "gnis:17687",
-   "note": "Babine River: 38 steelhead record(s), latest 2000"
+   "note": "Babine River: 39 steelhead record(s), latest 2000"
   },
   {
    "item_id": "gnis:21132",
@@ -2525,16 +2549,28 @@
    "note": "Canyon Creek: 2 steelhead record(s), latest 1986"
   },
   {
+   "item_id": "gnis:12586",
+   "note": "Fulton River: 2 steelhead record(s), latest 1978"
+  },
+  {
    "item_id": "gnis:15303",
    "note": "Harold Price Creek: 16 steelhead record(s), latest 1988"
   },
   {
-   "item_id": "gnis:5952",
-   "note": "Johnny David Creek: 3 steelhead record(s), latest 1997"
-  },
-  {
    "item_id": "gnis:12129",
    "note": "Maish Creek: on the route to confirmed records"
+  },
+  {
+   "item_id": "gnis:22777",
+   "note": "Shegunia River: 7 steelhead record(s), latest 1990"
+  },
+  {
+   "item_id": "gnis:20178",
+   "note": "Deep Creek: on the route to confirmed records"
+  },
+  {
+   "item_id": "gnis:5952",
+   "note": "Johnny David Creek: 3 steelhead record(s), latest 1997"
   },
   {
    "item_id": "gnis:27248",
@@ -2553,26 +2589,6 @@
    "note": "Suskwa River: 54 steelhead record(s), latest 2000"
   },
   {
-   "item_id": "gnis:10106",
-   "note": "Buck Creek: 16 steelhead record(s), latest 2000"
-  },
-  {
-   "item_id": "gnis:20178",
-   "note": "Deep Creek: on the route to confirmed records"
-  },
-  {
-   "item_id": "gnis:24733",
-   "note": "Telkwa River: 35 steelhead record(s), latest 2000"
-  },
-  {
-   "item_id": "gnis:25932",
-   "note": "Toboggan Creek: 11 steelhead record(s), latest 2000"
-  },
-  {
-   "item_id": "gnis:28476",
-   "note": "Trout Creek: 28 steelhead record(s), latest 1998"
-  },
-  {
    "item_id": "gnis:8408",
    "note": "Tyhee Creek: 1 steelhead record(s), latest 1998"
   },
@@ -2583,6 +2599,10 @@
   {
    "item_id": "gnis:4998",
    "note": "Boulder Creek: 6 steelhead record(s), latest 1983"
+  },
+  {
+   "item_id": "gnis:10106",
+   "note": "Buck Creek: 16 steelhead record(s), latest 2000"
   },
   {
    "item_id": "gnis:10641",
@@ -2629,6 +2649,10 @@
    "note": "Kitnayakwa River: 1 steelhead record(s), latest 1995"
   },
   {
+   "item_id": "gnis:12684",
+   "note": "Kitseguecla River: 35 steelhead record(s), latest 1999"
+  },
+  {
    "item_id": "gnis:3224",
    "note": "Kleanza Creek: 30 steelhead record(s), latest 1998"
   },
@@ -2665,12 +2689,12 @@
    "note": "Simpson Creek: on the route to confirmed records"
   },
   {
-   "item_id": "gnis:4817",
-   "note": "Singlehurst Creek: on the route to confirmed records"
-  },
-  {
    "item_id": "gnis:2404",
    "note": "Station Creek: 5 steelhead record(s), latest 2000"
+  },
+  {
+   "item_id": "gnis:24733",
+   "note": "Telkwa River: 35 steelhead record(s), latest 2000"
   },
   {
    "item_id": "gnis:21723",
@@ -2685,8 +2709,16 @@
    "note": "Thomas Creek: 3 steelhead record(s), latest 1982"
   },
   {
+   "item_id": "gnis:25932",
+   "note": "Toboggan Creek: 11 steelhead record(s), latest 2000"
+  },
+  {
    "item_id": "gnis:2955",
    "note": "Treasure Creek: 2 steelhead record(s), latest 1992"
+  },
+  {
+   "item_id": "gnis:28476",
+   "note": "Trout Creek: 28 steelhead record(s), latest 1998"
   },
   {
    "item_id": "gnis:3137",

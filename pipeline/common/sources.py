@@ -663,9 +663,11 @@ _D = (
     # ---- the fish and the lakes ----
     _bc("fish_observations", "known-bc-fish-observations-and-bc-fish-distributions", "fishobs",
         "which fish were seen in a water, and when", "water_facts"),
-    Dataset("steelhead_observations", BUILD, "https://openmaps.gov.bc.ca/geo/pub/wfs (WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP"
-            ", steelhead)", "OGL-BC", "province", ("fishobs",), "bc", in_app=False,
-            shows=("the steelhead records the steelhead waters list is proposed from",)),
+    # (T1414, owner 2026-12-04 "get these and pin them") a pinned file now: the records the curated list was built from
+    Dataset("steelhead_observations", FILE, "bc/steelhead_observations.json", "OGL-BC", "province", ("fishobs",), "bc",
+            page=_CAT + "known-bc-fish-observations-and-bc-fish-distributions",
+            covers="every steelhead record of the file (SPECIES_CODE ST)", now="steelhead/st_observations.json",
+            in_app=False, shows=("the steelhead records the steelhead waters list is proposed from",)),
     _bc("lake_surveys", "lake-inventory-surveys", "lakesurveys",
         "a lake's depth, water clarity, shallow area and survey report", "water_facts"),
     Dataset("rec_sites", FILE, _at("rec_sites"), "OGL-BC", "province", ("recsites",), "water_facts",

@@ -24,9 +24,11 @@ caused by the taps change. Each one needs a look before the 0.12.0 cut.
 - test_region_homes::test_only_straddlers_carry_two_regions_standing_tables: the Fraser piece 356364114:418405 is gone.
 - test_dfo_salmon::test_unmarked_continuation_rows_are_right_aligned.
 - test_review_closed_areas: an ERROR in the hand-placed stretch end test.
-- test_source_registry::test_every_source_file_is_where_its_dataset_says: `bathymetry_pdfs` is not on disk in the new
-  clone.
-- test_steelhead_waters: `data/generated/steelhead/steelhead_waters.json` is not built in the new clone.
+- DONE (feat/T1414-pin-pdfs-steelhead): test_source_registry (`bathymetry_pdfs` absent) and test_steelhead_waters (the
+  list not built). The PDFs and the steelhead records are copied from the old checkout and PINNED (owner 2026-12-04:
+  "we want to get these (bathymetry_pdfs and steelhead_waters.json) and pin them"; the list is ours, so its input is
+  pinned, T1383). The list rebuilt on the 0.12 build: +10 waters, -2 (Maria, Gravel Sloughs), 4 counts; owner
+  2026-12-04 "A. Accept the new list" (data/curated, fingerprint a0be34d04b8cf07b).
 
 ## Acceptance
 Each test passes on the 0.12.0 candidate, or its expectation changes with a reason (the data changes the owner has

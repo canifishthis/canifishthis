@@ -473,7 +473,22 @@ def fetch() -> tuple[str, str]:
     if obs.name in got and "sha256" not in got[obs.name]:
         got[obs.name]["sha256"] = hashlib.sha256(obs.read_bytes()).hexdigest()
     manifest.write_text(json.dumps(got, indent=1, sort_keys=True) + "\n")
+    _record_sidecar(obs)
     return str(gpkg), str(obs)
+
+
+def _record_sidecar(obs: Path) -> None:
+    """(T1414) The records are a pinned source file: their `<stem>.source.json` (in git) holds the day they are from,
+    their count and their licence record, as `data/fetch_data.py` writes for every other source. Written once; a held
+    record stands (delete the records and the sidecar's entry to fetch again)."""
+    from pipeline.common import source_dates, sources
+    layer = source_dates.entry(obs)
+    if layer in (source_dates.read(obs) or {}):
+        return
+    rows = len(json.loads(obs.read_text()))
+    source_dates.record(obs, layer, fetched_on(), "the fetch day of the DataBC WFS steelhead records "
+                        "(fetched.json, else the file's modified time)", rows=rows,
+                        licence=sources.record("steelhead_observations"))
 
 
 def fetched_on() -> str:
