@@ -1,10 +1,10 @@
 # T1172 — A fresh machine: the setup finds, and a release made from nothing
 
-Status: OPEN — no longer blocks the 0.10.0 re-cut: the gnis:2123 fix merged in #312 (2026-11-27) and all six step-back picks are answered (## Owner); left: Work items 2-4
+Status: DROPPED — owner 2026-12-04: "i think fresh machine setup is done already with new repo we started" (T1409, owner 2026-12-04)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1172 | A fresh machine: the setup finds, and a release made from nothing | OPEN — does not block the re-cut (#312 merged; six picks answered) | — | a release from nothing on current main in the clean clone, the bc.pmtiles pin (find 1) and the setup-page leftovers |
+| T1172 | A fresh machine: the setup finds, and a release made from nothing | DROPPED | — | — |
 
 Source: the fresh-clone proof of T1120 (repo-move chat, night of 2026-11-25, clean clone
 `~/dev/personal/canifishthis-fresh`) and its rerun on current main by the planning chat, 2026-11-26. The planning

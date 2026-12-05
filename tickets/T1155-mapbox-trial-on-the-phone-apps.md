@@ -109,7 +109,7 @@ real phones, keep MapLibre one setting away until the build ticket ships.
   in released apps cannot be deleted without blanking their maps; usage stays apart). He chose one: "i made a token
   called canifishthis and ran command to add it. it will be the single token" -> `canifishthis` is the trial's and,
   on a go, the release's token (token plan above); file and secret checked in place the same turn.
-- [ ] 2026-11-25 — After the trial: go / no-go on the Mapbox engine for the phone apps, from the numbers and pictures.
+- [x] 2026-11-25 — After the trial: go / no-go on the Mapbox engine for the phone apps, from the numbers and pictures. → "the go nogo was decided we are doing mapbox on app" (2026-12-04): GO; 0.12.0 ships Mapbox on the phone apps with the offline satellite corridors (T1409).
 - [x] 2026-12-03 — 0.12.0 and Mapbox: switch engines in 0.12.0, or a trial only? → "Test-build trial only (Recommended)"
   (2026-12-03): 0.12.0's UI fixes ship on MapLibre; this trial runs on a test build, then he decides. 0.12.0 scope = all
   the small UI improvements plus this trial (T1373).

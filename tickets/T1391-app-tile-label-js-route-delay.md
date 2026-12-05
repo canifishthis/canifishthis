@@ -1,10 +1,10 @@
 # T1391 — Measure how late the app's per-tile labels arrive through JS, and whether today's app flashes
 
-Status: OPEN — not started (owner 2026-12-03)
+Status: DROPPED — Mapbox is chosen for the phone apps (owner 2026-12-04: "the go nogo was decided we are doing mapbox on app"); then "Close both (Recommended)" (T1409, owner 2026-12-04)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1391 | Measure how late the app's per-tile labels arrive through JS, and whether today's app flashes | OPEN — not started (owner 2026-12-03) | — | instrument the T74 route in a debug build, measure its delay from tile request to label, and check the real app for flashes on Android |
+| T1391 | Measure how late the app's per-tile labels arrive through JS, and whether today's app flashes | DROPPED | — | — |
 
 Source: owner 2026-12-03, verbatim: "file the JS route check as its own ticket". It comes out of T1390 round 2.
 

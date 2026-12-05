@@ -1,10 +1,10 @@
 # T857 — Revisit the Rust port of MapLibre Native (mln-rs) as the phones' map engine (future)
 
-Status: OPEN — FUTURE (not before it has phone SDKs; app chat).
+Status: DROPPED — Mapbox is chosen for the phone apps (owner 2026-12-04: "the go nogo was decided we are doing mapbox on app"); then "Close both (Recommended)" (T1409, owner 2026-12-04)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T857 | Revisit the Rust port of MapLibre Native (mln-rs) for the phones once it has phone SDKs (owner; future) | OPEN — FUTURE | app chat | owner 2026-11-18 |
+| T857 | Revisit the Rust port of MapLibre Native (mln-rs) for the phones once it has phone SDKs (owner; future) | DROPPED | — | — |
 
 Owner 2026-11-18 ~14:55, verbatim: "also should we use the rust port of map libre? seems really good ??", then on the answer
 (not yet): "add as a future ticket please."

@@ -1,10 +1,10 @@
 # T1233 — Review evidence gets its own home, apart from throwaway generated files
 
-Status: OPEN.
+Status: DROPPED — owner 2026-12-04: "i think we can drop review tooling items" (T1409, owner 2026-12-04)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1233 | Review evidence gets its own home, apart from throwaway generated files | OPEN | — | after T1232's loud refusals: `git mv` the evidence to `data/review/<domain>/`; a re-make writes a dated copy, adopted after a printed diff |
+| T1233 | Review evidence gets its own home, apart from throwaway generated files | DROPPED | — | — |
 
 Source: the owner, 2026-11-27, verbatim: "maybe we shoudl clean up pathway of ddata for reviews"; his pick on the options:
 "A: a "review evidence" folder (Recommended)" (loud refusals first). Full research, per-domain table and options:

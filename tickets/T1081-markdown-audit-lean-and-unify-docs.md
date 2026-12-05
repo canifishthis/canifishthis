@@ -1,10 +1,10 @@
 # T1081 — Audit every markdown file: delete the old, cut the bloated, unify the docs
 
-Status: OPEN.
+Status: DROPPED — owner 2026-12-04: "the docs have alreayd been audited etc so a lot of these can be dropped" (T1409, owner 2026-12-04)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1081 | Audit every markdown file: delete the old, cut the bloated, unify the docs (1,326 files, about 134,000 lines) | OPEN — chat D starts as soon as the repo move is checked and 0.10.0 is running again (owner 2026-11-25); inventory and layout first, the folder rename at a quiet moment | | owner 2026-11-24 |
+| T1081 | Audit every markdown file: delete the old, cut the bloated, unify the docs (1,326 files, about 134,000 lines) | DROPPED | — | — |
 
 Source: owner 2026-11-24 (planning chat), verbatim: "we need to add a ticket to audit all the md files and try to
 lean everything out a lot... so much md files a human couldnt read if they wanted rn some old and many bloated etc...
