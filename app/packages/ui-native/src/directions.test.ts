@@ -4,6 +4,7 @@ import { ActionSheetIOS, Linking } from "react-native";
 
 // react-native-web has no action sheet: a stand-in with the real call shape
 vi.mock("react-native", async (orig) => ({ ...(await orig<typeof import("react-native")>()), ActionSheetIOS: { showActionSheetWithOptions: vi.fn() } }));
+import { setFailureSink } from "@app/core";
 import { openDirections } from "./directions";
 
 afterEach(() => vi.restoreAllMocks());
@@ -32,7 +33,11 @@ describe("openDirections on the phone", () => {
     can.mockImplementation(async (u) => u === "waze://");
     await openDirections(P, "ios");
     can.mockResolvedValue(false);
+    const reported: unknown[] = [];
+    const unsink = setFailureSink((e) => reported.push(e));
     await openDirections(P, "ios");
+    unsink();
+    expect(reported).toHaveLength(1);                       // W46: no map app answered, and it is reported
     expect(open.mock.calls.map((c) => c[0])).toEqual(["waze://?ll=49.25,-123.1&navigate=yes", "http://maps.apple.com/?daddr=49.25,-123.1"]);
   });
 });

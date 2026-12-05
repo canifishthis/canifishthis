@@ -40,12 +40,15 @@ describe("spots are off the shipped web (T1423)", () => {
   it("the web graph from the Shell (its later parts too) holds the notice and none of the spot screens or Parking", () => {
     expect(web).toContain("spotParts.web.tsx");
     expect(web).toContain("WebSpotsNotice.tsx");
-    for (const gone of ["shell/SpotHost.tsx", "SpotsScreen.tsx", "add/AddSpot.tsx", "directions.ts", "spot/SpotPage.tsx"])
-      expect(web, gone).not.toContain(gone);
+    for (const gone of ["shell/SpotHost.tsx", "SpotsScreen.tsx", "directions.ts"]) expect(web, gone).not.toContain(gone);
+    // no spot screen at all: nothing under spot/ (the page, folders, visits) or add/ (the capture flow). The `@app/*` data
+    // layer the Shell still imports (openFolders, visitSpot, spotPins) is data, not screens, and is not walked here.
+    expect(web.filter((f) => /^(spot|add)\//.test(f))).toEqual([]);
   });
   it("the phone's graph holds them (the walker sees real imports)", () => {
     const phone = rel(graph(resolve(SRC, "Shell.tsx"), false));
     expect(phone).toContain("spotParts.native.ts");
+    expect(phone.some((f) => f.startsWith("spot/")) && phone.some((f) => f.startsWith("add/"))).toBe(true);
     for (const here of ["shell/SpotHost.tsx", "SpotsScreen.tsx", "add/AddSpot.tsx", "directions.ts"]) expect(phone, here).toContain(here);
   });
 });

@@ -7,6 +7,7 @@
 import { standingLong } from "./standing";
 import { NO_GAUGE_SENTENCE } from "./gaugeSide";
 import { LOCATION_WHILE_OPEN } from "./mapRail";
+import mapApps from "./mapApps.json" with { type: "json" };
 export const SPOT_WINDOW = {
   /** The column heads: the hour before, the visit, the hour after. */
   before: "−1 h", at: "visit", after: "+1 h",
@@ -222,8 +223,6 @@ export const DIRECTIONS_WORDS = {
   message: "Choose a map app.",
   cancel: "Cancel",
 } as const;
-
-import mapApps from "./mapApps.json" with { type: "json" };
 
 const fill = (url: string, lat: number, lon: number): string => url.replaceAll("{lat}", String(lat)).replaceAll("{lon}", String(lon));
 
