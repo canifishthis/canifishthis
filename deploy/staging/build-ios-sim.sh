@@ -63,6 +63,10 @@ npx expo prebuild --platform ios --no-install
 # the bundle phase runs node from .xcode.env(.local); prebuild writes .xcode.env only
 echo "export NODE_BINARY=$(command -v node)" > ios/.xcode.env.local
 (cd ios && LANG=en_US.UTF-8 pod install) 2>&1 | tee -a "$LOG" | tail -5
+if [[ $TAG == -mapbox ]]; then   # (T1417) one map SDK per build, as build-ios-testflight.sh proves
+  grep -qE '^  - MapboxMaps \(' ios/Podfile.lock && ! grep -qiE '^  - MapLibre' ios/Podfile.lock \
+    || { echo "a Mapbox build whose ios/Podfile.lock lacks MapboxMaps or names MapLibre; refusing" >&2; exit 1; }
+fi
 t0=$(date +%s)
 DD=$WT/$M/ios/build-dd
 # no -destination: CoreSimulator need not answer (an Xcode whose first launch is pending hangs in simctl)
