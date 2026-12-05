@@ -1,0 +1,1310 @@
+{
+ "selected": "t1424-01",
+ "afterShow": 14,
+ "centers": {
+  "6": [
+   -121.9,
+   50.05
+  ],
+  "8": [
+   -121.9,
+   49.4
+  ],
+  "9": [
+   -121.95,
+   49.17
+  ],
+  "10": [
+   -121.95,
+   49.12
+  ],
+  "12": [
+   -121.9585,
+   49.0985
+  ]
+ },
+ "viewport": {
+  "width": 390,
+  "height": 844,
+  "dpr": 2
+ },
+ "zooms": {
+  "6": {
+   "zoom": 6,
+   "map": {
+    "top": 0,
+    "width": 390,
+    "height": 787
+   },
+   "marks": [
+    {
+     "key": "group:t1424-01,t1424-02,t1424-03,t1424-04,t1424-05,t1424-07",
+     "count": 6,
+     "selected": true,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-06",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "group:t1424-08,t1424-09",
+     "count": 2,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "group:t1424-10,t1424-11",
+     "count": 2,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-12",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-13",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-14",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-15",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "parking:t1424-01",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": true,
+     "inView": true
+    }
+   ],
+   "spots": [
+    {
+     "id": "t1424-01",
+     "lat": 49.0985,
+     "lon": -121.9585,
+     "x": 189.6752000000006,
+     "y": 527.0642971371248,
+     "inView": true
+    },
+    {
+     "id": "t1424-02",
+     "lat": 49.0935,
+     "lon": -122.06,
+     "x": 180.43644444444539,
+     "y": 527.7593423011147,
+     "inView": true
+    },
+    {
+     "id": "t1424-03",
+     "lat": 49.087,
+     "lon": -121.912,
+     "x": 193.90773333333297,
+     "y": 528.662796364997,
+     "inView": true
+    },
+    {
+     "id": "t1424-04",
+     "lat": 49.0725,
+     "lon": -121.826,
+     "x": 201.73564444444537,
+     "y": 530.6777677996079,
+     "inView": true
+    },
+    {
+     "id": "t1424-05",
+     "lat": 49.07,
+     "lon": -121.985,
+     "x": 187.26311111111195,
+     "y": 531.0251172224075,
+     "inView": true
+    },
+    {
+     "id": "t1424-06",
+     "lat": 49.07,
+     "lon": -121.43,
+     "x": 237.78044444444475,
+     "y": 531.0251172224075,
+     "inView": true
+    },
+    {
+     "id": "t1424-07",
+     "lat": 49.242,
+     "lon": -121.948,
+     "x": 190.63093333333424,
+     "y": 507.08658184391186,
+     "inView": true
+    },
+    {
+     "id": "t1424-08",
+     "lat": 49.19,
+     "lon": -122.41,
+     "x": 148.57866666666777,
+     "y": 514.3325855112787,
+     "inView": true
+    },
+    {
+     "id": "t1424-09",
+     "lat": 49.235,
+     "lon": -122.58,
+     "x": 133.10488888888932,
+     "y": 508.06244958666724,
+     "inView": true
+    },
+    {
+     "id": "t1424-10",
+     "lat": 49.383,
+     "lon": -121.41,
+     "x": 239.60088888889007,
+     "y": 487.40028655011173,
+     "inView": true
+    },
+    {
+     "id": "t1424-11",
+     "lat": 49.38,
+     "lon": -121.44,
+     "x": 236.87022222222328,
+     "y": 487.81973133376283,
+     "inView": true
+    },
+    {
+     "id": "t1424-12",
+     "lat": 50.417,
+     "lon": -121.35,
+     "x": 245.06222222222362,
+     "y": 341.2763852186277,
+     "inView": true
+    },
+    {
+     "id": "t1424-13",
+     "lat": 50.62,
+     "lon": -120.87,
+     "x": 288.75288888888906,
+     "y": 312.21582320705375,
+     "inView": true
+    },
+    {
+     "id": "t1424-14",
+     "lat": 50.48,
+     "lon": -120.48,
+     "x": 324.2515555555565,
+     "y": 332.2709557488072,
+     "inView": true
+    },
+    {
+     "id": "t1424-15",
+     "lat": 48.79,
+     "lon": -123.93,
+     "x": 10.224888888888664,
+     "y": 569.8182181628553,
+     "inView": true
+    }
+   ],
+   "areas": [
+    11,
+    2,
+    1,
+    1
+   ]
+  },
+  "8": {
+   "zoom": 8,
+   "map": {
+    "top": 0,
+    "width": 390,
+    "height": 787
+   },
+   "marks": [
+    {
+     "key": "group:t1424-01,t1424-03,t1424-05",
+     "count": 3,
+     "selected": true,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-02",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-04",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-06",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-07",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-08",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-09",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "group:t1424-10,t1424-11",
+     "count": 2,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-12",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-13",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-14",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-15",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "parking:t1424-01",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": true,
+     "inView": true
+    }
+   ],
+   "spots": [
+    {
+     "id": "t1424-01",
+     "lat": 49.0985,
+     "lon": -121.9585,
+     "x": 173.70080000000237,
+     "y": 561.6653928488544,
+     "inView": true
+    },
+    {
+     "id": "t1424-02",
+     "lat": 49.0935,
+     "lon": -122.06,
+     "x": 136.74577777778154,
+     "y": 564.4455735048138,
+     "inView": true
+    },
+    {
+     "id": "t1424-03",
+     "lat": 49.087,
+     "lon": -121.912,
+     "x": 190.63093333333188,
+     "y": 568.059389760343,
+     "inView": true
+    },
+    {
+     "id": "t1424-04",
+     "lat": 49.0725,
+     "lon": -121.826,
+     "x": 221.94257777778148,
+     "y": 576.1192754987866,
+     "inView": true
+    },
+    {
+     "id": "t1424-05",
+     "lat": 49.07,
+     "lon": -121.985,
+     "x": 164.05244444444781,
+     "y": 577.508673189985,
+     "inView": true
+    },
+    {
+     "id": "t1424-06",
+     "lat": 49.07,
+     "lon": -121.43,
+     "x": 366.12177777777896,
+     "y": 577.508673189985,
+     "inView": true
+    },
+    {
+     "id": "t1424-07",
+     "lat": 49.242,
+     "lon": -121.948,
+     "x": 177.523733333337,
+     "y": 481.75453167600256,
+     "inView": true
+    },
+    {
+     "id": "t1424-08",
+     "lat": 49.19,
+     "lon": -122.41,
+     "x": 9.314666666671135,
+     "y": 510.73854634546973,
+     "inView": true
+    },
+    {
+     "id": "t1424-09",
+     "lat": 49.235,
+     "lon": -122.58,
+     "x": -52.58044444444269,
+     "y": 485.65800264702415,
+     "inView": false
+    },
+    {
+     "id": "t1424-10",
+     "lat": 49.383,
+     "lon": -121.41,
+     "x": 373.4035555555602,
+     "y": 403.0093505008021,
+     "inView": true
+    },
+    {
+     "id": "t1424-11",
+     "lat": 49.38,
+     "lon": -121.44,
+     "x": 362.4808888888931,
+     "y": 404.6871296354064,
+     "inView": true
+    },
+    {
+     "id": "t1424-12",
+     "lat": 50.417,
+     "lon": -121.35,
+     "x": 395.24888888889456,
+     "y": -181.4862548251341,
+     "inView": false
+    },
+    {
+     "id": "t1424-13",
+     "lat": 50.62,
+     "lon": -120.87,
+     "x": 570.0115555555562,
+     "y": -297.72850287143,
+     "inView": false
+    },
+    {
+     "id": "t1424-14",
+     "lat": 50.48,
+     "lon": -120.48,
+     "x": 712.006222222226,
+     "y": -217.50797270441626,
+     "inView": false
+    },
+    {
+     "id": "t1424-15",
+     "lat": 48.79,
+     "lon": -123.93,
+     "x": -544.1004444444453,
+     "y": 732.6810769517762,
+     "inView": false
+    }
+   ],
+   "areas": [
+    5,
+    1,
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "9": {
+   "zoom": 9,
+   "map": {
+    "top": 0,
+    "width": 390,
+    "height": 787
+   },
+   "marks": [
+    {
+     "key": "spot:t1424-01",
+     "count": 1,
+     "selected": true,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-02",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-03",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-04",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-05",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-06",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-07",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-08",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-09",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "group:t1424-10,t1424-11",
+     "count": 2,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-12",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-13",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-14",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-15",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "parking:t1424-01",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": true,
+     "inView": true
+    }
+   ],
+   "spots": [
+    {
+     "id": "t1424-01",
+     "lat": 49.0985,
+     "lon": -121.9585,
+     "x": 188.81048888888893,
+     "y": 473.0745215932225,
+     "inView": true
+    },
+    {
+     "id": "t1424-02",
+     "lat": 49.0935,
+     "lon": -122.06,
+     "x": 114.90044444444723,
+     "y": 478.6348829051414,
+     "inView": true
+    },
+    {
+     "id": "t1424-03",
+     "lat": 49.087,
+     "lon": -121.912,
+     "x": 222.67075555554794,
+     "y": 485.86251541619987,
+     "inView": true
+    },
+    {
+     "id": "t1424-04",
+     "lat": 49.0725,
+     "lon": -121.826,
+     "x": 285.29404444444714,
+     "y": 501.98228689308695,
+     "inView": true
+    },
+    {
+     "id": "t1424-05",
+     "lat": 49.07,
+     "lon": -121.985,
+     "x": 169.5137777777798,
+     "y": 504.76108227548383,
+     "inView": true
+    },
+    {
+     "id": "t1424-06",
+     "lat": 49.07,
+     "lon": -121.43,
+     "x": 573.6524444444422,
+     "y": 504.76108227548383,
+     "inView": false
+    },
+    {
+     "id": "t1424-07",
+     "lat": 49.242,
+     "lon": -121.948,
+     "x": 196.45635555555813,
+     "y": 313.2527992475189,
+     "inView": true
+    },
+    {
+     "id": "t1424-08",
+     "lat": 49.19,
+     "lon": -122.41,
+     "x": -139.96177777777356,
+     "y": 371.22082858645325,
+     "inView": false
+    },
+    {
+     "id": "t1424-09",
+     "lat": 49.235,
+     "lon": -122.58,
+     "x": -263.7520000000012,
+     "y": 321.05974118956215,
+     "inView": false
+    },
+    {
+     "id": "t1424-10",
+     "lat": 49.383,
+     "lon": -121.41,
+     "x": 588.2160000000047,
+     "y": 155.76243689711796,
+     "inView": false
+    },
+    {
+     "id": "t1424-11",
+     "lat": 49.38,
+     "lon": -121.44,
+     "x": 566.3706666666703,
+     "y": 159.11799516632666,
+     "inView": false
+    },
+    {
+     "id": "t1424-12",
+     "lat": 50.417,
+     "lon": -121.35,
+     "x": 631.9066666666732,
+     "y": -1013.2287737547543,
+     "inView": false
+    },
+    {
+     "id": "t1424-13",
+     "lat": 50.62,
+     "lon": -120.87,
+     "x": 981.4319999999967,
+     "y": -1245.7132698473463,
+     "inView": false
+    },
+    {
+     "id": "t1424-14",
+     "lat": 50.48,
+     "lon": -120.48,
+     "x": 1265.4213333333362,
+     "y": -1085.2722095133188,
+     "inView": false
+    },
+    {
+     "id": "t1424-15",
+     "lat": 48.79,
+     "lon": -123.93,
+     "x": -1246.7920000000065,
+     "y": 815.1058897990663,
+     "inView": false
+    }
+   ],
+   "areas": [
+    3,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "10": {
+   "zoom": 10,
+   "map": {
+    "top": 0,
+    "width": 390,
+    "height": 787
+   },
+   "marks": [
+    {
+     "key": "spot:t1424-01",
+     "count": 1,
+     "selected": true,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-02",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-03",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-04",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-05",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-06",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-07",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-08",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-09",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-10",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-11",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-12",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-13",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-14",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-15",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "parking:t1424-01",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": true,
+     "inView": true
+    }
+   ],
+   "spots": [
+    {
+     "id": "t1424-01",
+     "lat": 49.0985,
+     "lon": -121.9585,
+     "x": 182.62097777777785,
+     "y": 441.33187737958707,
+     "inView": true
+    },
+    {
+     "id": "t1424-02",
+     "lat": 49.0935,
+     "lon": -122.06,
+     "x": 34.80088888889448,
+     "y": 452.4526000034249,
+     "inView": true
+    },
+    {
+     "id": "t1424-03",
+     "lat": 49.087,
+     "lon": -121.912,
+     "x": 250.34151111109588,
+     "y": 466.90786502554175,
+     "inView": true
+    },
+    {
+     "id": "t1424-04",
+     "lat": 49.0725,
+     "lon": -121.826,
+     "x": 375.5880888888943,
+     "y": 499.1474079793159,
+     "inView": true
+    },
+    {
+     "id": "t1424-05",
+     "lat": 49.07,
+     "lon": -121.985,
+     "x": 144.02755555555962,
+     "y": 504.7049987441097,
+     "inView": true
+    },
+    {
+     "id": "t1424-06",
+     "lat": 49.07,
+     "lon": -121.43,
+     "x": 952.3048888888843,
+     "y": 504.7049987441097,
+     "inView": false
+    },
+    {
+     "id": "t1424-07",
+     "lat": 49.242,
+     "lon": -121.948,
+     "x": 197.9127111111163,
+     "y": 121.68843268817989,
+     "inView": true
+    },
+    {
+     "id": "t1424-08",
+     "lat": 49.19,
+     "lon": -122.41,
+     "x": -474.9235555555471,
+     "y": 237.62449136604852,
+     "inView": false
+    },
+    {
+     "id": "t1424-09",
+     "lat": 49.235,
+     "lon": -122.58,
+     "x": -722.5040000000024,
+     "y": 137.30231657226628,
+     "inView": false
+    },
+    {
+     "id": "t1424-10",
+     "lat": 49.383,
+     "lon": -121.41,
+     "x": 981.4320000000093,
+     "y": -193.29229201262203,
+     "inView": false
+    },
+    {
+     "id": "t1424-11",
+     "lat": 49.38,
+     "lon": -121.44,
+     "x": 937.7413333333407,
+     "y": -186.58117547420463,
+     "inView": false
+    },
+    {
+     "id": "t1424-12",
+     "lat": 50.417,
+     "lon": -121.35,
+     "x": 1068.8133333333465,
+     "y": -2531.2747133163666,
+     "inView": false
+    },
+    {
+     "id": "t1424-13",
+     "lat": 50.62,
+     "lon": -120.87,
+     "x": 1767.8639999999934,
+     "y": -2996.2437055015503,
+     "inView": false
+    },
+    {
+     "id": "t1424-14",
+     "lat": 50.48,
+     "lon": -120.48,
+     "x": 2335.8426666666724,
+     "y": -2675.3615848334953,
+     "inView": false
+    },
+    {
+     "id": "t1424-15",
+     "lat": 48.79,
+     "lon": -123.93,
+     "x": -2688.584000000013,
+     "y": 1125.3946137912744,
+     "inView": false
+    }
+   ],
+   "areas": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "12": {
+   "zoom": 12,
+   "map": {
+    "top": 0,
+    "width": 390,
+    "height": 787
+   },
+   "marks": [
+    {
+     "key": "spot:t1424-01",
+     "count": 1,
+     "selected": true,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-02",
+     "count": 1,
+     "selected": false,
+     "label": "Vedder canal",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-03",
+     "count": 1,
+     "selected": false,
+     "label": "Allison pool",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-04",
+     "count": 1,
+     "selected": false,
+     "label": "Tamihi",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-05",
+     "count": 1,
+     "selected": false,
+     "label": "North beach",
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-06",
+     "count": 1,
+     "selected": false,
+     "label": "Outlet",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-07",
+     "count": 1,
+     "selected": false,
+     "label": "Harrison Bay",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-08",
+     "count": 1,
+     "selected": false,
+     "label": "Ruskin",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-09",
+     "count": 1,
+     "selected": false,
+     "label": "224th St",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-10",
+     "count": 1,
+     "selected": false,
+     "label": "Dock",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-11",
+     "count": 1,
+     "selected": false,
+     "label": "Othello",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-12",
+     "count": 1,
+     "selected": false,
+     "label": "Spences Bridge",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-13",
+     "count": 1,
+     "selected": false,
+     "label": "East end",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-14",
+     "count": 1,
+     "selected": false,
+     "label": "Boat launch",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-15",
+     "count": 1,
+     "selected": false,
+     "label": "Skutz Falls",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "parking:t1424-01",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": true,
+     "inView": true
+    }
+   ],
+   "spots": [
+    {
+     "id": "t1424-01",
+     "lat": 49.0985,
+     "lon": -121.9585,
+     "x": 195.00000000005048,
+     "y": 393.5,
+     "inView": true
+    },
+    {
+     "id": "t1424-02",
+     "lat": 49.0935,
+     "lon": -122.06,
+     "x": -396.2803555554831,
+     "y": 437.98289049535117,
+     "inView": false
+    },
+    {
+     "id": "t1424-03",
+     "lat": 49.087,
+     "lon": -121.912,
+     "x": 465.8821333333225,
+     "y": 495.8039505838187,
+     "inView": false
+    },
+    {
+     "id": "t1424-04",
+     "lat": 49.0725,
+     "lon": -121.826,
+     "x": 966.8684444445162,
+     "y": 624.7621223989153,
+     "inView": false
+    },
+    {
+     "id": "t1424-05",
+     "lat": 49.07,
+     "lon": -121.985,
+     "x": 40.62631111117754,
+     "y": 646.9924854580904,
+     "inView": true
+    },
+    {
+     "id": "t1424-06",
+     "lat": 49.07,
+     "lon": -121.43,
+     "x": 3273.7356444444763,
+     "y": 646.9924854580904,
+     "inView": false
+    },
+    {
+     "id": "t1424-07",
+     "lat": 49.242,
+     "lon": -121.948,
+     "x": 256.1669333334042,
+     "y": -885.0737787656287,
+     "inView": false
+    },
+    {
+     "id": "t1424-08",
+     "lat": 49.19,
+     "lon": -122.41,
+     "x": -2435.178133333249,
+     "y": -421.32954405415416,
+     "inView": false
+    },
+    {
+     "id": "t1424-09",
+     "lat": 49.235,
+     "lon": -122.58,
+     "x": -3425.4999111110706,
+     "y": -822.6182432292832,
+     "inView": false
+    },
+    {
+     "id": "t1424-10",
+     "lat": 49.383,
+     "lon": -121.41,
+     "x": 3390.244088888976,
+     "y": -2144.9966775688363,
+     "inView": false
+    },
+    {
+     "id": "t1424-11",
+     "lat": 49.38,
+     "lon": -121.44,
+     "x": 3215.4814222223017,
+     "y": -2118.1522114151667,
+     "inView": false
+    },
+    {
+     "id": "t1424-12",
+     "lat": 50.417,
+     "lon": -121.35,
+     "x": 3739.769422222325,
+     "y": -11496.926362783815,
+     "inView": false
+    },
+    {
+     "id": "t1424-13",
+     "lat": 50.62,
+     "lon": -120.87,
+     "x": 6535.972088888912,
+     "y": -13356.80233152455,
+     "inView": false
+    },
+    {
+     "id": "t1424-14",
+     "lat": 50.48,
+     "lon": -120.48,
+     "x": 8807.886755555628,
+     "y": -12073.27384885233,
+     "inView": false
+    },
+    {
+     "id": "t1424-15",
+     "lat": 48.79,
+     "lon": -123.93,
+     "x": -11289.819911111113,
+     "y": 3129.7509456467496,
+     "inView": false
+    }
+   ],
+   "areas": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  }
+ }
+}
