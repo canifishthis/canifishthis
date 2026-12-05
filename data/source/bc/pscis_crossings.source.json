@@ -10,8 +10,8 @@
   },
   "layers": {
     "pscis_crossings": {
-      "date": "2026-10-28",
-      "basis": "not dated at fetch; the day (B.C.) it was written into fish_obstacles.gpkg (gpkg last_change), recorded by T1333's split",
+      "date": "2026-12-03",
+      "basis": "live DataBC WFS WHSE_FISH.PSCIS_ASSESSMENT_SVW, the fetch day",
       "rows": 19905
     }
   }

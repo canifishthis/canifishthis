@@ -10,9 +10,9 @@
   },
   "layers": {
     "parks": {
-      "date": "2026-11-30",
-      "basis": "the BC Parks API https://bcparks.api.gov.bc.ca/api/, the fetch day (park-facilities 1873, park-activities 4493, park-camping-types 899, protected-areas 1052)",
-      "rows": 8317
+      "date": "2026-12-03",
+      "basis": "the BC Parks API https://bcparks.api.gov.bc.ca/api/, the fetch day (park-facilities 1873, park-activities 4494, park-camping-types 899, protected-areas 1052)",
+      "rows": 8318
     }
   }
 }

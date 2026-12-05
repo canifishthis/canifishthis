@@ -2,26 +2,26 @@
   "_about": "T416/T1383: frozen copies of UPSTREAM bytes the build reads that are not in git, pinned by sha256 (python -m pipeline.tools.source_pins fetch|check|pin), so an old build can be repeated exactly. url = where a fresh clone downloads them (null: no bucket copy, re-fetch upstream as `upstream` says); upstream = where the bytes first came from. Nothing we make is pinned: our own small files are in git, our build outputs are rebuilt. A pin's key holds its hash, so it never changes; refresh with data/fetch_data.py, then pin again.",
   "files": {
     "bc.pmtiles": {
-      "bytes": 4360240464,
-      "sha256": "53aec653a5314e4d7405b479909ed6f1524023a14432495e966491c64ed06aac",
-      "url": null,
+      "bytes": 4396000380,
+      "sha256": "a776680ae93c863baf5114ff154e934a6453cfa73e3878d7718e7abbabc1d60b",
+      "url": "https://build.canifishthis.ca/source/a776680ae93c863b/bc.pmtiles",
       "upstream": "Protomaps daily build 2026-03-05 (pruned upstream; bc.source.json `upstream`): the frozen copy the live basemap was cut from. NO BUCKET COPY (its old fixed-name url, data.canifishthis.ca/bc.pmtiles, is gone, T1120): a fresh machine re-fetches the extract from Protomaps with `python data/fetch_data.py --layers basemap` (pipeline.deliver.tiles.basemap_source, the latest build, the same box to z15). That is a new file, so it is pinned again (T1333 step 6), hash-keyed.",
       "layer_dates": {
         "bc": {
-          "date": "2026-03-05",
+          "date": "2026-12-03",
           "basis": "the OpenStreetMap replication the Protomaps build was cut from (pmtiles metadata planetiler:osm:osmosisreplicationtime)"
         }
       }
     },
     "bc/bathymetry_sheet_footprints.gpkg": {
-      "bytes": 18075648,
-      "sha256": "cf5ea75c34b5bf23d196d9364c2b35e3cf9c519a76183ac48a4cbed4c3389153",
-      "url": "https://build.canifishthis.ca/source/cf5ea75c34b5bf23/bathymetry_sheet_footprints.gpkg",
+      "bytes": 18108416,
+      "sha256": "affb454d02ab491637a428adceaacb44fd8a7893b70f075510d84eae66098eb0",
+      "url": "https://build.canifishthis.ca/source/affb454d02ab4916/bathymetry_sheet_footprints.gpkg",
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "bathymetry_sheet_footprints": {
-          "date": "2026-07-15",
-          "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
+          "date": "2026-12-03",
+          "basis": "live DataBC WFS WHSE_FISH.BATH_SURVEY_MAP_SHEETS_SVW, the fetch day",
           "rows": 2744
         }
       }
@@ -3087,117 +3087,117 @@
       "upstream": "the Province's FIDQ https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=<the zip> (python -m pipeline.bathymetry.fetch_vectors), the 2001 vector depth files fetched 2026-11-27 (T1267); every zip's sha256 also in bc/bathymetry_vectors.sha256.json; its day and basis: bc/bathymetry_vectors.source.json"
     },
     "bc/dams.gpkg": {
-      "bytes": 1478656,
-      "sha256": "e461368d8564b5ac6a77f695dd0be08a402fcfe54c1dfe64b2097ff0305f5d95",
-      "url": "https://build.canifishthis.ca/source/e461368d8564b5ac/dams.gpkg",
+      "bytes": 1466368,
+      "sha256": "f2b05b970008759ba90ae5c9d973b338740e2f9e3c0b1da05d4687d8a87186e4",
+      "url": "https://build.canifishthis.ca/source/f2b05b970008759b/dams.gpkg",
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "dams": {
-          "date": "2026-10-28",
-          "basis": "not dated at fetch; the day (B.C.) it was written into fish_obstacles.gpkg (gpkg last_change), recorded by T1333's split",
-          "rows": 2490
+          "date": "2026-12-03",
+          "basis": "live DataBC WFS WHSE_WATER_MANAGEMENT.WRIS_DAMS_PUBLIC_SVW, the fetch day",
+          "rows": 2485
         }
       }
     },
     "bc/fish_observations.gpkg": {
-      "bytes": 134012928,
-      "sha256": "7e415d21e1291cc56c434505ebc5594aa60ac41ab353f695102edbeba5da252c",
-      "url": "https://build.canifishthis.ca/source/7e415d21e1291cc5/fish_observations.gpkg",
+      "bytes": 134135808,
+      "sha256": "8c84e7ae71beccd68a08a6384cb2d2ea8f16fc1e9dd6ad2dd87baa718c866193",
+      "url": "https://build.canifishthis.ca/source/8c84e7ae71beccd6/fish_observations.gpkg",
       "upstream": "live DataBC WFS WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP (data/fetch_data.py --layers fish_observations), fetched 2026-11-30 (T1332); its day and basis: bc/fish_observations.source.json (layer_dates)",
       "layer_dates": {
         "fish_observations": {
-          "date": "2026-11-30",
+          "date": "2026-12-03",
           "basis": "live DataBC WFS WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP, the fetch day",
           "rows": 382527
         }
       }
     },
     "bc/fishery_management_areas.gpkg": {
-      "bytes": 507904,
-      "sha256": "7bad75538b72d094f4e4611c946cda7c094cb3306e6d06af0872b12f17db6c4e",
-      "url": "https://build.canifishthis.ca/source/7bad75538b72d094/fishery_management_areas.gpkg",
+      "bytes": 512000,
+      "sha256": "d5450d851c9a15bfeca192ef82ca17a8dc2af9f43fea7c8b24bfc5f5b8dbfaf0",
+      "url": "https://build.canifishthis.ca/source/d5450d851c9a15bf/fishery_management_areas.gpkg",
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "fishery_management_areas": {
-          "date": "2026-09-15",
-          "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
+          "date": "2026-12-03",
+          "basis": "live DataBC WFS WHSE_ADMIN_BOUNDARIES.DFO_PFMA_STAT_AREA_BDRY_SP, the fetch day",
           "rows": 171
         }
       }
     },
     "bc/fiss_obstacles.gpkg": {
-      "bytes": 10252288,
-      "sha256": "76af29e4819a4e24d150b2b00f94731a567aef40e2e2ad56036f0b0c73710a4f",
-      "url": "https://build.canifishthis.ca/source/76af29e4819a4e24/fiss_obstacles.gpkg",
+      "bytes": 10260480,
+      "sha256": "956bcff8dc257d028f9e95b0113b44ac8db801a9ca2e9b83b36c9e8f84017209",
+      "url": "https://build.canifishthis.ca/source/956bcff8dc257d02/fiss_obstacles.gpkg",
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "fiss_obstacles": {
-          "date": "2026-10-28",
-          "basis": "not dated at fetch; the day (B.C.) it was written into fish_obstacles.gpkg (gpkg last_change), recorded by T1333's split",
+          "date": "2026-12-03",
+          "basis": "live DataBC WFS WHSE_FISH.FISS_OBSTACLES_PNT_SP, the fetch day",
           "rows": 24832
         }
       }
     },
     "bc/fwa_obstructions.gpkg": {
       "bytes": 12283904,
-      "sha256": "91e8fd9792e555091511a920df011aa7b47d5f1c34bd7f15a4ccd2a9e51be655",
-      "url": "https://build.canifishthis.ca/source/91e8fd9792e55509/fwa_obstructions.gpkg",
+      "sha256": "babc47ba5ccdf03ada8cd34a07bffc38418d62e624b12bd09d276c8b4d0d698d",
+      "url": "https://build.canifishthis.ca/source/babc47ba5ccdf03a/fwa_obstructions.gpkg",
       "upstream": "live DataBC WFS WHSE_BASEMAPPING.FWA_OBSTRUCTIONS_SP (data/fetch_data.py --layers fwa_obstructions), fetched 2026-11-30 (T1332); its day and basis: bc/fwa_obstructions.source.json (layer_dates)",
       "layer_dates": {
         "fwa_obstructions": {
-          "date": "2026-11-30",
+          "date": "2026-12-03",
           "basis": "live DataBC WFS WHSE_BASEMAPPING.FWA_OBSTRUCTIONS_SP, the fetch day",
           "rows": 32541
         }
       }
     },
     "bc/habitat_access.gpkg": {
-      "bytes": 6993707008,
-      "sha256": "7464f740a1587cd215a4b07891ace2d6ec8b1c96dea24280c6e1f54f3ae0fdfe",
-      "url": "https://build.canifishthis.ca/source/7464f740a1587cd2/habitat_access.gpkg",
+      "bytes": 6993752064,
+      "sha256": "11f8d1ab100ce48c382a7575681aa568285565369f4b9d3622bd9623d7840519",
+      "url": "https://build.canifishthis.ca/source/11f8d1ab100ce48c/habitat_access.gpkg",
       "upstream": "the Province's https://nrs.objectstore.gov.bc.ca/bchamp/freshwater_fish_habitat_accessibility_MODEL.gpkg.zip, its one member kept byte for byte (data/fetch_data.py --layers habitat_access), Last-Modified 2026-11-27; its day and basis: bc/habitat_access.source.json (layer_dates)",
       "layer_dates": {
         "model_access": {
-          "date": "2026-11-27",
+          "date": "2026-12-02",
           "basis": "the Province's download https://nrs.objectstore.gov.bc.ca/bchamp/freshwater_fish_habitat_accessibility_MODEL.gpkg.zip Last-Modified",
-          "rows": 4272395
+          "rows": 4272444
         }
       }
     },
     "bc/historic_sites.gpkg": {
-      "bytes": 20070400,
-      "sha256": "479ada4b2909da18b7d0ded58881dba31af92966f2d6bebcd0dfada31da53c99",
-      "url": "https://build.canifishthis.ca/source/479ada4b2909da18/historic_sites.gpkg",
+      "bytes": 20193280,
+      "sha256": "ace16ecba552f41223defea3e450bca5fbef47ab6fe2ff17202229c79ce4fff6",
+      "url": "https://build.canifishthis.ca/source/ace16ecba552f412/historic_sites.gpkg",
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "historic_sites": {
-          "date": "2026-07-15",
-          "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
-          "rows": 5696
+          "date": "2026-12-03",
+          "basis": "live DataBC WFS WHSE_HUMAN_CULTURAL_ECONOMIC.HIST_HISTORIC_ENVIRONMNT_PA_SV, the fetch day",
+          "rows": 5708
         }
       }
     },
     "bc/lake_depth_slices.gpkg": {
       "bytes": 1806336,
-      "sha256": "ec551c7f231a2fbab23dfcfa71161ef2842b0aaa0e7f5a7fa552992ecca15431",
-      "url": "https://build.canifishthis.ca/source/ec551c7f231a2fba/lake_depth_slices.gpkg",
+      "sha256": "615a4a8d66db0089aee0fe4449e01690ad2d072546dd84c287c90d066e0e4e33",
+      "url": "https://build.canifishthis.ca/source/615a4a8d66db0089/lake_depth_slices.gpkg",
       "upstream": "Province of BC WFS WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP, fetched 2026-12-01",
       "layer_dates": {
         "lake_depth_slices": {
-          "date": "2026-12-01",
+          "date": "2026-12-03",
           "basis": "live DataBC WFS WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP, the fetch day",
           "rows": 137
         }
       }
     },
     "bc/lake_surveys.gpkg": {
-      "bytes": 64131072,
-      "sha256": "300c5052995ce66f38cc7a1d6a1f64c25702a82508af58927cbec20cac596966",
-      "url": "https://build.canifishthis.ca/source/300c5052995ce66f/lake_surveys.gpkg",
+      "bytes": 64135168,
+      "sha256": "19fe3db18fca211d68069fa4fdab24792e346eec7c45534da7763b8a6efcb8af",
+      "url": "https://build.canifishthis.ca/source/19fe3db18fca211d/lake_surveys.gpkg",
       "upstream": "live DataBC WFS WHSE_FISH.FISS_LAKE_SURVEYS_SVW (data/fetch_data.py --layers lake_surveys), fetched 2026-11-30 (T1332); its day and basis: bc/lake_surveys.source.json (layer_dates)",
       "layer_dates": {
         "lake_surveys": {
-          "date": "2026-11-30",
+          "date": "2026-12-03",
           "basis": "live DataBC WFS WHSE_FISH.FISS_LAKE_SURVEYS_SVW, the fetch day",
           "rows": 8663
         }
@@ -3205,103 +3205,103 @@
     },
     "bc/national_parks.gpkg": {
       "bytes": 3620864,
-      "sha256": "586c6bef0eac93acb742c385dbf4c4249939a8626a3cb6539c278762b7803eab",
-      "url": "https://build.canifishthis.ca/source/586c6bef0eac93ac/national_parks.gpkg",
+      "sha256": "26d55ae8c543f37490f3ef2305e5faf64a33e929b6385ab5415bfb4a90e1b88e",
+      "url": "https://build.canifishthis.ca/source/26d55ae8c543f374/national_parks.gpkg",
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "national_parks": {
-          "date": "2026-07-15",
-          "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
+          "date": "2026-12-03",
+          "basis": "live DataBC WFS WHSE_ADMIN_BOUNDARIES.CLAB_NATIONAL_PARKS, the fetch day",
           "rows": 102
         }
       }
     },
     "bc/parks.json": {
-      "bytes": 5356089,
-      "sha256": "4ee638d6ae9585e6cf24236c2928cd87833d93f5dde6011a1c988249c48f9e93",
-      "url": "https://build.canifishthis.ca/source/4ee638d6ae9585e6/parks.json",
+      "bytes": 5361188,
+      "sha256": "f9633dedaee30c86d164cab478567d1578ef465b7a07c8d4f8fd8cea715eef3c",
+      "url": "https://build.canifishthis.ca/source/f9633dedaee30c86/parks.json",
       "upstream": "the BC Parks API https://bcparks.api.gov.bc.ca/api/ (data/fetch_data.py --layers parks_api), fetched 2026-11-30 (T1332); its day and basis: bc/parks.source.json (layer_dates)",
       "layer_dates": {
         "parks": {
-          "date": "2026-11-30",
-          "basis": "the BC Parks API https://bcparks.api.gov.bc.ca/api/, the fetch day (park-facilities 1873, park-activities 4493, park-camping-types 899, protected-areas 1052)",
-          "rows": 8317
+          "date": "2026-12-03",
+          "basis": "the BC Parks API https://bcparks.api.gov.bc.ca/api/, the fetch day (park-facilities 1873, park-activities 4494, park-camping-types 899, protected-areas 1052)",
+          "rows": 8318
         }
       }
     },
     "bc/provincial_parks.gpkg": {
-      "bytes": 20480000,
-      "sha256": "7d669f39911b000dd06f736d756f5c9ba4cd14417e46f0d7005369d130648f6d",
-      "url": "https://build.canifishthis.ca/source/7d669f39911b000d/provincial_parks.gpkg",
+      "bytes": 20500480,
+      "sha256": "c2b736b4169251a4d88d04f10e6297e4eebca0857ff01990a1c7cd1cd3e9aac2",
+      "url": "https://build.canifishthis.ca/source/c2b736b4169251a4/provincial_parks.gpkg",
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "provincial_parks": {
-          "date": "2026-07-15",
-          "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
+          "date": "2026-12-03",
+          "basis": "live DataBC WFS WHSE_TANTALIS.TA_PARK_ECORES_PA_SVW, the fetch day",
           "rows": 930
         }
       }
     },
     "bc/pscis_crossings.gpkg": {
-      "bytes": 21078016,
-      "sha256": "ab5e1f798700c2e940fe6c406fb0497c0b4080fc734bd5bef9e76e00a81d1de8",
-      "url": "https://build.canifishthis.ca/source/ab5e1f798700c2e9/pscis_crossings.gpkg",
+      "bytes": 21123072,
+      "sha256": "5d30755a7bcb6e397978c19870978edf9f62874e7b0d6cdd674d8711c371f23e",
+      "url": "https://build.canifishthis.ca/source/5d30755a7bcb6e39/pscis_crossings.gpkg",
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "pscis_crossings": {
-          "date": "2026-10-28",
-          "basis": "not dated at fetch; the day (B.C.) it was written into fish_obstacles.gpkg (gpkg last_change), recorded by T1333's split",
+          "date": "2026-12-03",
+          "basis": "live DataBC WFS WHSE_FISH.PSCIS_ASSESSMENT_SVW, the fetch day",
           "rows": 19905
         }
       }
     },
     "bc/rec_sites.gpkg": {
       "bytes": 2375680,
-      "sha256": "252ffb50a00a794ef76e5ecbe794cf02b69ed9eb9a97e5d7dabe28936b3276c4",
-      "url": "https://build.canifishthis.ca/source/252ffb50a00a794e/rec_sites.gpkg",
+      "sha256": "d2c8379cfdba84845a3f48f1317d60a726d691fce8485519a5397618a5168401",
+      "url": "https://build.canifishthis.ca/source/d2c8379cfdba8484/rec_sites.gpkg",
       "upstream": "live DataBC WFS WHSE_FOREST_TENURE.FTEN_REC_SITE_POINTS_SVW, no operator or phone fields (data/fetch_data.py --layers rec_sites), fetched 2026-11-30 (T1332); its day and basis: bc/rec_sites.source.json (layer_dates)",
       "layer_dates": {
         "rec_sites": {
-          "date": "2026-11-30",
+          "date": "2026-12-03",
           "basis": "live DataBC WFS WHSE_FOREST_TENURE.FTEN_REC_SITE_POINTS_SVW, the fetch day",
           "rows": 1527
         }
       }
     },
     "bc/wildlife_management_areas.gpkg": {
-      "bytes": 1593344,
-      "sha256": "1062de24585eb90a20459ff1b256d4a4832d59d6774dd7a1e211ed1b12ada73c",
-      "url": "https://build.canifishthis.ca/source/1062de24585eb90a/wildlife_management_areas.gpkg",
+      "bytes": 1617920,
+      "sha256": "b0fdc8ef2ddc6b706f0cb5ff7cce5e0e1d539921ee132d700746727fb72c97a7",
+      "url": "https://build.canifishthis.ca/source/b0fdc8ef2ddc6b70/wildlife_management_areas.gpkg",
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "wildlife_management_areas": {
-          "date": "2026-07-15",
-          "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
-          "rows": 35
+          "date": "2026-12-03",
+          "basis": "live DataBC WFS WHSE_TANTALIS.TA_WILDLIFE_MGMT_AREAS_SVW, the fetch day",
+          "rows": 36
         }
       }
     },
     "bc/wildlife_management_units.gpkg": {
       "bytes": 33656832,
-      "sha256": "39365fc39cd7657b4d8c540cbeb4cf1d01d413fc66ae8534ac3b20cdec73ca7f",
-      "url": "https://build.canifishthis.ca/source/39365fc39cd7657b/wildlife_management_units.gpkg",
+      "sha256": "55abec6a8867ef5383522a981a4213e9986fbf00f394dc7456642afbd760b52e",
+      "url": "https://build.canifishthis.ca/source/55abec6a8867ef53/wildlife_management_units.gpkg",
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "wildlife_management_units": {
-          "date": "2026-07-15",
-          "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
+          "date": "2026-12-03",
+          "basis": "live DataBC WFS WHSE_WILDLIFE_MANAGEMENT.WAA_WILDLIFE_MGMT_UNITS_SVW, the fetch day",
           "rows": 225
         }
       }
     },
     "cwf/fishways.json": {
       "bytes": 138369,
-      "sha256": "cf750e4c5ee6ccc782af5caa9c38d4f4a5c558de0093e6cf119a1f04f61dda2d",
-      "url": "https://build.canifishthis.ca/source/cf750e4c5ee6ccc7/fishways.json",
+      "sha256": "3ea3e58fe7ae83aafe590e24b6ae808cc6da54aa49176ea3d0c5ca0e2757523f",
+      "url": "https://build.canifishthis.ca/source/3ea3e58fe7ae83aa/fishways.json",
       "upstream": "the CABD API https://cabd-web.azurewebsites.net/cabd-api/features/fishways (B.C. only; data/fetch_data.py --layers fishways), fetched 2026-11-30 (T1332); its day and basis: cwf/fishways.source.json (layer_dates)",
       "layer_dates": {
         "fishways": {
-          "date": "2026-11-30",
+          "date": "2026-12-03",
           "basis": "the CABD API https://cabd-web.azurewebsites.net/cabd-api/features/fishways?filter=province_territory_code:eq:bc, the fetch day (data_version {'fishways': '1.1'})",
           "rows": 74
         }
@@ -3309,21 +3309,21 @@
     },
     "dfo/tidal_boundary.gpkg": {
       "bytes": 9752576,
-      "sha256": "70c154e18dc9331c956f29aa0a47d7cc30fd9eaf12254800d2dc8c037e64f3c6",
-      "url": "https://build.canifishthis.ca/source/70c154e18dc9331c/tidal_boundary.gpkg",
+      "sha256": "61860427f6716a15f1adb9eca397f456cd2ef4e779879e685d7e4f8747fbdbfb",
+      "url": "https://build.canifishthis.ca/source/61860427f6716a15/tidal_boundary.gpkg",
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "tidal_boundary": {
-          "date": "2026-07-15",
-          "basis": "not dated at fetch; the day (B.C.) it was written into bc_fisheries_data.gpkg (gpkg last_change), recorded by T1333's split",
+          "date": "2026-07-12",
+          "basis": "our R2 copy https://build.canifishthis.ca/DFO_TIDAL_BOUNDARY.gpkg Last-Modified (the day it was uploaded; built by data/build_tidal_boundary.py)",
           "rows": 1
         }
       }
     },
     "fwa/coast.gpkg": {
-      "bytes": 586153984,
-      "sha256": "56bc283a7f70c889a6f1fc30b079f148a45bafa930deb7b9185843654b3de64d",
-      "url": "https://build.canifishthis.ca/source/56bc283a7f70c889/coast.gpkg",
+      "bytes": 586207232,
+      "sha256": "277c4d615bc6fb51de8c282a0093788764c77aaab45d0d81b302ee481d0f597e",
+      "url": "https://build.canifishthis.ca/source/277c4d615bc6fb51/coast.gpkg",
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "assessment_watersheds": {
@@ -3339,39 +3339,39 @@
       }
     },
     "fwa/fwa.gpkg": {
-      "bytes": 8703188992,
-      "sha256": "4cb88a92b0cc3250929b2ebb74567dde244958fc9fd044009737baf0ccb6aa0f",
-      "url": "https://build.canifishthis.ca/source/4cb88a92b0cc3250/fwa.gpkg",
+      "bytes": 8693395456,
+      "sha256": "a1540c84aa5311d5e6138b7c9cc6226167289d3a2a2fd0480e115c806286967f",
+      "url": "https://build.canifishthis.ca/source/a1540c84aa5311d5/fwa.gpkg",
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "lakes": {
           "date": "2024-03-26",
-          "basis": "FWA publication: nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified 2024-03-26 (probed 2026-11-10; the layer was written locally 2026-07-15)",
+          "basis": "FWA publication: https://nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified",
           "rows": 386025
         },
         "manmade_waterbodies": {
           "date": "2024-03-26",
-          "basis": "FWA publication: nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified 2024-03-26 (probed 2026-11-10; the layer was written locally 2026-07-15)",
+          "basis": "FWA publication: https://nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified",
           "rows": 1812
         },
         "named_watersheds": {
           "date": "2024-03-26",
-          "basis": "FWA publication: nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified 2024-03-26 (probed 2026-11-10; the layer was written locally 2026-07-15)",
+          "basis": "FWA publication: https://nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified",
           "rows": 11580
         },
         "streams": {
           "date": "2024-03-26",
-          "basis": "FWA publication: nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_STREAM_NETWORKS_SP.zip x-amz-meta-s3b-last-modified 2024-03-26 (probed 2026-11-10; the layer was written locally 2026-07-15)",
+          "basis": "FWA publication: https://nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_STREAM_NETWORKS_SP.zip x-amz-meta-s3b-last-modified",
           "rows": 4907441
         },
         "watershed_groups": {
           "date": "2024-03-26",
-          "basis": "FWA publication: nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified 2024-03-26 (probed 2026-11-10; the layer was written locally 2026-09-04)",
+          "basis": "FWA publication: https://nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified",
           "rows": 246
         },
         "wetlands": {
           "date": "2024-03-26",
-          "basis": "FWA publication: nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified 2024-03-26 (probed 2026-11-10; the layer was written locally 2026-07-15)",
+          "basis": "FWA publication: https://nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified",
           "rows": 375178
         }
       }
@@ -3389,66 +3389,66 @@
       }
     },
     "osm/aboriginal_lands.gpkg": {
-      "bytes": 4014080,
-      "sha256": "59406f70da47d0a996ad29af1c94a32f7f6960133101a4f066e64883d18f925b",
-      "url": "https://build.canifishthis.ca/source/59406f70da47d0a9/aboriginal_lands.gpkg",
+      "bytes": 4034560,
+      "sha256": "56900b2d990988445d5d34a06cee339abcc9fc5e21298bb13b0cbb8841ee7f0c",
+      "url": "https://build.canifishthis.ca/source/56900b2d99098844/aboriginal_lands.gpkg",
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "aboriginal_lands": {
-          "date": "2026-07-15",
-          "basis": "OpenStreetMap via Overpass, the fetch day (the answer's osm3s base was not kept then; recorded 2026-11-10 from gpkg last_change)",
+          "date": "2026-12-03",
+          "basis": "OpenStreetMap via Overpass, osm3s.timestamp_osm_base",
           "rows": 929
         }
       }
     },
     "osm/access_points.json": {
-      "bytes": 3280355,
-      "sha256": "8176d5675e259454cb4093634ca18aa99310121a8825d2c440567a9f729c14dc",
-      "url": "https://build.canifishthis.ca/source/8176d5675e259454/access_points.json",
+      "bytes": 3282479,
+      "sha256": "9f38edd4d7edf5417c667526276c5b70bb8a727aced22b92bfd937e9b7ec29cc",
+      "url": "https://build.canifishthis.ca/source/9f38edd4d7edf541/access_points.json",
       "upstream": "OpenStreetMap via Overpass (data/fetch_data.py --layers access_points), fetched 2026-11-30 (T1332); its day and basis: osm/access_points.source.json (layer_dates)",
       "layer_dates": {
         "access_points": {
-          "date": "2026-11-30",
+          "date": "2026-12-03",
           "basis": "OpenStreetMap via Overpass, osm3s.timestamp_osm_base",
-          "rows": 22686
+          "rows": 22693
         }
       }
     },
     "osm/restricted_access_areas.gpkg": {
       "bytes": 385024,
-      "sha256": "015ec54c7dc2e57ad40e9929eeb1bb56758926845d941f2892ca80c96a888894",
-      "url": "https://build.canifishthis.ca/source/015ec54c7dc2e57a/restricted_access_areas.gpkg",
+      "sha256": "5b57ad66733d73492f0b19aea24cf48f56b0f52c1084cb07a53e39cb216bb6c5",
+      "url": "https://build.canifishthis.ca/source/5b57ad66733d7349/restricted_access_areas.gpkg",
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "restricted_access_areas": {
-          "date": "2026-07-22",
-          "basis": "OpenStreetMap via Overpass, the fetch day (the answer's osm3s base was not kept then; recorded 2026-11-10 from gpkg last_change)",
+          "date": "2026-12-03",
+          "basis": "OpenStreetMap via Overpass, osm3s.timestamp_osm_base",
           "rows": 136
         }
       }
     },
     "osm/waterfalls.gpkg": {
       "bytes": 417792,
-      "sha256": "ee0a283d85276c18fa312c1103510135041e3d5d1aba5e6ede2d2e3193cf7295",
-      "url": "https://build.canifishthis.ca/source/ee0a283d85276c18/waterfalls.gpkg",
+      "sha256": "40eb52fdcb1e70547fee694310b9c550c71e09d73942dc0cf9edd0071b441ad5",
+      "url": "https://build.canifishthis.ca/source/40eb52fdcb1e7054/waterfalls.gpkg",
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "waterfalls": {
-          "date": "2026-07-20",
-          "basis": "OpenStreetMap via Overpass, the fetch day (the answer's osm3s base was not kept then; recorded 2026-11-10 from gpkg last_change)",
-          "rows": 2411
+          "date": "2026-12-03",
+          "basis": "OpenStreetMap via Overpass, osm3s.timestamp_osm_base",
+          "rows": 2439
         }
       }
     },
     "parcelmap/parcels_by_owner_type.gpkg": {
-      "bytes": 220094464,
-      "sha256": "d7b0bce4d3a11bc308bc85a4ec39840b19e0e4ac1ccbb36926e5f72fbec029db",
-      "url": "https://build.canifishthis.ca/source/d7b0bce4d3a11bc3/parcels_by_owner_type.gpkg",
+      "bytes": 222392320,
+      "sha256": "a09be0edc5ca962f2ec7c66afea18a96045048d8f0d2c83a8af24b1b589d20ba",
+      "url": "https://build.canifishthis.ca/source/a09be0edc5ca962f/parcels_by_owner_type.gpkg",
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "parcels_by_owner_type": {
-          "date": "2026-07-22",
-          "basis": "ParcelMap BC bulk download, the fetch day (recorded 2026-11-10 from gpkg last_change)",
+          "date": "2026-11-30",
+          "basis": "ParcelMap BC bulk download https://pub.data.gov.bc.ca/datasets/4cf233c2-f020-4f7a-9b87-1923252fbc24/pmbc_parcel_fabric_poly_svw.zip Last-Modified",
           "rows": 9
         }
       }

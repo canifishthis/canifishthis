@@ -11,9 +11,9 @@
   },
   "layers": {
     "waterfalls": {
-      "date": "2026-07-20",
-      "basis": "OpenStreetMap via Overpass, the fetch day (the answer's osm3s base was not kept then; recorded 2026-11-10 from gpkg last_change)",
-      "rows": 2411
+      "date": "2026-12-03",
+      "basis": "OpenStreetMap via Overpass, osm3s.timestamp_osm_base",
+      "rows": 2439
     }
   }
 }

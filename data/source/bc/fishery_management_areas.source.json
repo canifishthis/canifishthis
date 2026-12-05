@@ -10,8 +10,8 @@
   },
   "layers": {
     "fishery_management_areas": {
-      "date": "2026-09-15",
-      "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
+      "date": "2026-12-03",
+      "basis": "live DataBC WFS WHSE_ADMIN_BOUNDARIES.DFO_PFMA_STAT_AREA_BDRY_SP, the fetch day",
       "rows": 171
     }
   }

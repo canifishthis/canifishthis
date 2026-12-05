@@ -10,7 +10,7 @@
   },
   "layers": {
     "fish_observations": {
-      "date": "2026-11-30",
+      "date": "2026-12-03",
       "basis": "live DataBC WFS WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP, the fetch day",
       "rows": 382527
     }

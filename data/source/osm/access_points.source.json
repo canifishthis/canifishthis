@@ -11,9 +11,9 @@
   },
   "layers": {
     "access_points": {
-      "date": "2026-11-30",
+      "date": "2026-12-03",
       "basis": "OpenStreetMap via Overpass, osm3s.timestamp_osm_base",
-      "rows": 22686
+      "rows": 22693
     }
   }
 }
