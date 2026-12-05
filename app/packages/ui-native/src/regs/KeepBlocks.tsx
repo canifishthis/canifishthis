@@ -12,12 +12,13 @@ import { Icon } from "../icons";
 import { Chevron } from "../Chevron";
 import { Badge, BadgeRow } from "../Badge";
 import { TYPE } from "../type";
-import { GUTTER, type Palette } from "../theme";
+import { GUTTER, SPACE, type Palette } from "../theme";
 import { LineText, TermText, type KeepActions } from "./LineText";
 import { RegsPress } from "./RegsPress";
 import type { FishImages } from "./types";
 import { useCoachTarget } from "../CoachMarks";
 import { SourceRow } from "../SourceRow";
+import { SwitchFish, type SwitchFishKind } from "../SwitchFish";
 import { keepTone, releaseKeyTone, warnTone } from "@app/core";
 import { toneColour } from "../tone";
 
@@ -405,8 +406,14 @@ function ArrowFold({ f, open, setOpen, ring, tone, palette, images }: {
  * so it sits under the calendar it belongs to (or, in `OtherFish`, under "Species and limits").
  */
 /** (T1286) a plain group label over the species list's rows ("Salmon", "Game fish"): the calendar bars' own names, in the kicker's type */
-function GroupLabel({ text, palette, testID }: { text: string; palette: Palette; testID: string }) {
-  return <Text testID={testID} accessibilityRole="header" style={[TYPE.kicker, { color: palette.sub, paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: 2 }]}>{text}</Text>;
+function GroupLabel({ text, fish, palette, testID }: { text: string; fish: SwitchFishKind; palette: Palette; testID: string }) {
+  // (T1428) the same painted fish as the map's switch, before the word
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1, paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: 2 }}>
+      <SwitchFish kind={fish} />
+      <Text testID={testID} accessibilityRole="header" style={[TYPE.kicker, { color: palette.sub }]}>{text}</Text>
+    </View>
+  );
 }
 
 export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }: {
@@ -420,15 +427,15 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
       {/* (T1286) with the at-a-glance table, two plain group labels: Salmon over its fold, Game fish over the first game-fish row */}
       {folds.map((f) => (
         <Fragment key={f.key}>
-          {groups && f.key === "salmon" && <GroupLabel text={SOURCE_WORDS.salmon} palette={palette} testID="species-group:salmon" />}
-          {groups && f === firstGame && <GroupLabel text={SOURCE_WORDS.game} palette={palette} testID="species-group:game" />}
+          {groups && f.key === "salmon" && <GroupLabel text={SOURCE_WORDS.salmon} fish="salmon" palette={palette} testID="species-group:salmon" />}
+          {groups && f === firstGame && <GroupLabel text={SOURCE_WORDS.game} fish="game" palette={palette} testID="species-group:game" />}
           <FoldRow f={f} palette={palette} images={images}
                    coach={f.key === "salmon" ? "regs:salmon"
                      // (T810 O) the trout table's one fold where it is drawn, else the first group's
                      : f === (folds.find((x) => x.key === "trout") ?? folds.find((x) => x.key.startsWith("group:"))) ? "regs:trout" : undefined} />
         </Fragment>
       ))}
-      {groups && !firstGame && rows.length > 0 && <GroupLabel text={SOURCE_WORDS.game} palette={palette} testID="species-group:game" />}
+      {groups && !firstGame && rows.length > 0 && <GroupLabel text={SOURCE_WORDS.game} fish="game" palette={palette} testID="species-group:game" />}
       <View style={{ paddingHorizontal: GUTTER }}>
       {rows.map((o) => {
         const line = { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 } as const;

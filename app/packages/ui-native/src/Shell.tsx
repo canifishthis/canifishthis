@@ -53,7 +53,7 @@ import { ScreenBoundary } from "./ScreenBoundary";
 import { mapFootInset, PairBanner } from "./shell/MapLegend";
 import { MapNotices } from "./shell/MapNotices";
 import { MapFoot } from "./shell/MapFoot";
-import { footCreditsInset, mapBottomInset } from "./shell/FootLine";
+import { mapBottomInset } from "./shell/FootLine";
 import { HeldKey } from "./shell/HeldKey";
 import { NetBanner } from "./NetBanner";
 import { ShellSheets } from "./shell/ShellSheets";
@@ -260,9 +260,6 @@ export function Shell(p: ShellProps) {
                                 infoAsked: frame?.view === "info",
                                 // (T1411) the corridors' scene follows the map in front (a water's page over the browse map)
                                 frontMap: route.mode === "water" ? "water" : "browse" });
-  // (T1189) ON A PHONE THE © IS THE FLOATING LINE'S LAST CELL: the map's own © stands level with it (`footCreditsInset`); with no line
-  // drawn, or on a desktop (the © keeps the map's corner), as before: over the foot, or at the corner
-  const insetCredits = tabsRail || lineH === 0 ? footInset : footCreditsInset(footH, lineH);
   /*
    * (T566) THE KEY FOLLOWS THE MAP (`useHeldUntilDrawn`): a Trout / Salmon / Runs press re-lays out every tile on screen,
    * and the map draws the previous colouring until it has (`MapProps.onLookDrawn`). So the key under the map — and which
@@ -614,7 +611,7 @@ export function Shell(p: ShellProps) {
   const look = !pageOpen ? { col, lookKey } : browseLook.current ?? { col, lookKey };
   const browseLive = !pageOpen || (landed && warm) || browseKept
     ? screen(tab, tab, <BrowseHost nav={nav} col={look.col} search={search} rail={rail} palette={palette} theme={theme}
-                  themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} insetTop={barBottom} insetBottom={mapBottomInset(tabsRail, footInset, lineH)} insetCredits={insetCredits}
+                  themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} insetTop={barBottom} insetBottom={mapBottomInset(tabsRail, footInset, lineH)}
                   spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError} folderBook={folderBook}
                   onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} me={me} photos={photos}
                   loader={loader} syncState={syncState} dfoCheckedAt={dfoCheckedAt} sync={sync} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}

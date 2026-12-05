@@ -21,7 +21,7 @@ import { OBSTACLE_ICON_GRID, OBSTACLE_ICON_HALO, OBSTACLE_ICON_SHAPES, obstacleI
 
 export type IconName =
   | "map" | "conditions" | "spots" | "more" | "layers" | "locate"
-  | "search" | "back" | "next" | "close" | "calendar" | "parts" | "expand" | "collapse" | "sync" | "bell" | "check" | "fish"
+  | "search" | "back" | "next" | "close" | "calendar" | "parts" | "expand" | "collapse" | "sync" | "bell" | "check"
   | "runs" | "play" | "pause" | "share"
   // (T284) the sky, for a day of weather
   | "sun" | "cloud" | "cloudSun" | "cloudRain" | "cloudDrizzle" | "cloudSnow" | "cloudFog" | "cloudStorm"
@@ -64,7 +64,6 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   sync: "refresh-cw",
   bell: "bell",
   check: "check",
-  fish: "fish",
   runs: "fish-symbol",
   play: "play",
   share: "share-2",
@@ -165,15 +164,6 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
   ],
   // (T231) the sync icon's brief "done" after a check the reader asked for
   check: [{ path: "M20 6 9 17l-5-5" }],
-  // the map's Salmon mode
-  fish: [
-    { path: "M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z" },
-    { path: "M18 12v.5" },
-    { path: "M16 17.93a9.77 9.77 0 0 1 0-11.86" },
-    { path: "M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33" },
-    { path: "M10.46 7.26C10.2 5.88 9.17 4.24 8 3h5.8a2 2 0 0 1 1.98 1.67l.23 1.4" },
-    { path: "m16.01 17.93-.23 1.4A2 2 0 0 1 13.8 21H9.5a5.96 5.96 0 0 0 1.49-3.98" },
-  ],
   // (T261) the Runs tab: a fish's outline, apart from the Salmon mode's fish
   runs: [{ path: "M2 16s9-15 20-4C11 23 2 8 2 8" }],
   // (T261) the Runs date slider's play / pause

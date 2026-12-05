@@ -1,10 +1,10 @@
 # T1431 — Where the map's layer switches sit: one place on every map, easy to find, small on screen
 
-Status: OPEN — filed 2026-12-05; for 0.12.0 (T1411); an analysis and a proposal, not a build; not started
+Status: DONE — 2fe196147; answered 2026-12-05 (option A, painted fish); built as T1428 and T1420.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1431 | Where the map's layer switches sit: one place on every map, easy to find, small on screen | OPEN | — | the owner's pick of the bottom-of-map proposal (T1431-files/bottom-proposal.png), then a build ticket |
+| T1431 | Where the map's layer switches sit: one place on every map, easy to find, small on screen | DONE | 2fe196147 | nothing: option A is built under T1428 (fish) and T1420 (credits row); the pictures of the build are `T1431-files/after-web-*.png` |
 
 Source: owner 2026-12-05: "we should also do an analysis for moving the layer switching (salmon/trout or
 level/flow/change) to different locations. we need it to be consistent for each map but we want the optimal location

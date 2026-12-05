@@ -65,39 +65,91 @@ export function mapChrome(theme: string): MapChrome {
 }
 
 /**
- * (T1411, owner 2026-12-04 on the Mapbox wordmark: "bottom left is good but can it be made smaller too?") WHERE A MAP
- * ENGINE'S OWN WORDMARK SITS (Mapbox's; MapLibre draws none): bottom-LEFT on the scale's grid line (`scaleLeft`), `gap`
- * above the scale's card, so it meets neither the scale nor the foot block (`insetBottom`: the key and mode row, a sheet);
- * a map with no scale has it where the scale would be. It cannot be made smaller: Mapbox's attribution guide says "You may
- * not style the Mapbox logo", and both SDKs offer only its visibility, corner and margins (Android `LogoSettings`, iOS
- * `LogoViewOptions`; @rnmapbox/maps `logoPosition`). dp from the map's bottom-left corner.
+ * (T1431 pick A, T1428, T1420; owner 2026-12-05) THE ROW OVER THE FOOT LINE: one row of the map's own furniture, `rowFoot` over
+ * the foot block (`insetBottom`: the floating line, a sheet), from the left: the Mapbox logo (Mapbox maps only), the credit
+ * button, the scale, then Esri's badge (while its imagery is drawn). On a Mapbox map the credit button is the SDK's own (i)
+ * (a button of ours would need Mapbox's approval; the logo "may not be styled", so it keeps the SDK's size and its two
+ * margins are all that is set); everywhere else it is our ©. The button is a 44 px press (`target`) round a `chip`-wide
+ * glyph, and the scale stands `buttonGap` after the glyph (its card reaches 6 px out and the press box 8, so nothing is
+ * covered). One function, so the web's CSS, the phone's views and both engines' props read the same numbers.
+ * dp from the map's bottom-left corner (the web adds its nav rail's `insetLeft`).
  */
-export function wordmarkAt(insetBottom: number, scaleShown: boolean): { readonly left: number; readonly bottom: number } {
-  const G = GEOMETRY;
-  const bottom = insetBottom + G.scaleBottom + (scaleShown ? G.scaleTall + G.scaleCard + G.gap : 0);
-  // one object per place: the same place on the next render is the same prop, so the engine is not asked again
-  let at = WORDMARK_AT.get(bottom);
-  if (!at) WORDMARK_AT.set(bottom, (at = Object.freeze({ left: G.scaleLeft, bottom })));
-  return at;
+export interface FootRow {
+  /** the engine's logo: its left and bottom margins (Mapbox's; a map with no engine logo never reads them) */
+  readonly logo: { readonly left: number; readonly bottom: number };
+  /** the credit button's 44 px press box: its left and bottom edges */
+  readonly credit: { readonly left: number; readonly bottom: number };
+  /** where the scale's left edge stands (it is where the scale would be, on a map with none) */
+  readonly scaleLeft: number;
+  /** the scale's own foot: the row's foot (its card reaches `scaleRing` out all round) */
+  readonly foot: number;
+  /** where Esri's badge begins: after the widest scale, or in the scale's place on a map with none */
+  readonly badgeLeft: number;
+  /** the badge's foot, centred on the scale */
+  readonly badgeBottom: number;
+  /** the row's top: the scale's card's top, over which a line of words (the opening credit) stands */
+  readonly top: number;
+  /** the badge stands on its own line over the row (a Mapbox logo plus Esri's badge, at a narrow width): `badgeLeft` / `badgeBottom` say where */
+  readonly stacked: boolean;
 }
-const WORDMARK_AT = new Map<number, { readonly left: number; readonly bottom: number }>();
+/**
+ * (T1431) WHAT AN ENGINE DRAWS OF THE MAP'S CREDITS, said once by the engine (`native/<engine>/index.ts`, through
+ * `native/engine.ts`): `logo` its own logo (Mapbox's), `sdkButton` its own credit button (Mapbox's (i)). With no button of its
+ * own the credit button is ours (the ©). The web has no engine of that kind: `NO_ENGINE_CREDITS`. The shell reads these and
+ * names no engine.
+ */
+export interface EngineCredits { readonly logo: boolean; readonly sdkButton: boolean }
+export const NO_ENGINE_CREDITS: EngineCredits = { logo: false, sdkButton: false };
+/** The Mapbox logo's box: 85 x 21 (iOS `LogoView`, Regular); the SDK sets it and it is never restyled. */
+export const MAPBOX_LOGO = { width: 85, height: 21 } as const;
+const ROWS = new Map<string, FootRow>();
+/** What `footRow` needs beyond the engine's logo and the scale: the window's width, and whether Esri's badge is drawn. */
+export interface FootRowOpts {
+  /** the window's width (px); a row whose badge cannot end inside it puts the badge on its own line above (`stacked`) */
+  readonly width?: number;
+  /** is Esri's badge drawn (satellite with a provider that asks for one)? Absent: no */
+  readonly badge?: boolean;
+}
+export function footRow(insetBottom: number, engineLogo: boolean, scaleShown: boolean, opts: FootRowOpts = {}): FootRow {
+  const { width = Infinity, badge = false } = opts;
+  const key = `${insetBottom}|${engineLogo}|${scaleShown}|${width}|${badge}`;
+  let row = ROWS.get(key);
+  if (!row) {
+    const G = GEOMETRY;
+    const foot = insetBottom + G.scaleBottom;
+    const mid = foot + G.scaleTall / 2;                         // the row's middle line: the scale's centre
+    const out = (G.target - G.chip) / 2;
+    const credit = { left: G.scaleLeft + (engineLogo ? MAPBOX_LOGO.width : -out), bottom: insetBottom };
+    const scaleLeft = credit.left + out + G.chip + G.buttonGap;
+    const inRow = scaleShown ? scaleLeft + G.scaleMax + G.scaleRing + G.gap : scaleLeft;
+    // THE MAPBOX LOGO + ESRI'S BADGE AT A PHONE'S WIDTH do not fit in one row (the logo's 85 px move everything right): the
+    // badge then stands on its own line over the row, from the grid's left edge, and the row's top rises over it
+    const stacked = badge && inRow + G.esriBadgeMax > width - G.scaleLeft;
+    const top = foot + G.scaleTall + G.scaleCard;
+    ROWS.set(key, row = Object.freeze({
+      logo: Object.freeze({ left: G.scaleLeft, bottom: Math.round(mid - MAPBOX_LOGO.height / 2) }),
+      credit: Object.freeze(credit), scaleLeft, foot, stacked,
+      badgeLeft: stacked ? G.scaleLeft : inRow,
+      badgeBottom: stacked ? top + G.gap : Math.round(mid - G.chip / 2),
+      top: stacked ? top + G.gap + G.chip : top,
+    }));
+  }
+  return row;
+}
 
 /** (T275) The scale control, lifted above the foot block with the credits. One line: `false` drops it, web and native. */
 export const SHOW_SCALE = true;
 
 /**
- * (T424) THE MAP'S CORNER FURNITURE, one geometry for the web and the phone: the scale bar bottom-LEFT, the credits chip
- * (and Esri's badge, while its imagery is drawn) bottom-RIGHT, both `bottom` over the foot block. Nothing else lives in the
- * bottom corners, so they cannot overlap while the scale (`scaleLeft + scaleMax`) ends left of where the credits begin
- * (`esriBadgeMax + gap + chip + right` in from the right edge); a test checks it at the narrowest width.
- * (T1212, option A "Tidy") ONE GRID: the scale and the © chip stand `right` / `scaleLeft` = 16 px in (`MAP_EDGE`), the search field's,
- * the rail's and the key chip's edge; their foot is `bottom` = 10 px up, the key chip's. The © is a 28 px chip in a
- * `target` = 44 px press (its box is `(target - chip) / 2` further out, so the chip itself sits on the grid).
+ * (T424, T1431) THE MAP'S FURNITURE, one geometry for the web and the phone: the row over the foot (`footRow` above) holds the
+ * credit button, the scale and Esri's badge, all bottom-LEFT, on the one grid (`scaleLeft` = 16 px = `MAP_EDGE`, the search
+ * field's, the rail's and the key chip's edge); the © is a `chip` = 28 px glyph in a `target` = 44 px press (its box is
+ * `(target - chip) / 2` further out, so the glyph itself sits on the grid). A test checks the row at the narrowest width.
  */
 export const GEOMETRY = {
   // scaleTall: the scale's own height (its label's 15 + 2 px line, the 7 px ruler and its 1.5 px stroke, rounded up);
   // scaleCard: how far its card stands out above it (Map.native.tsx, T1400)
-  scaleLeft: 16, scaleMax: 92, scaleBottom: 10, scaleTall: 26, scaleCard: 5,
+  scaleLeft: 16, scaleMax: 92, scaleBottom: 8, scaleTall: 26, scaleCard: 5, scaleRing: 6, buttonGap: 14,
   right: 16, bottom: 10, chip: 28, target: 44, gap: 6, esriBadgeMax: 100, cardMax: 340,
 } as const;
 

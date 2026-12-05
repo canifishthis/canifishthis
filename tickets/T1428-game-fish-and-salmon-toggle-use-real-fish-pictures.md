@@ -1,10 +1,10 @@
 # T1428 — The Game fish / Salmon toggle shows a real trout and a real salmon, not one generic fish
 
-Status: OPEN — filed 2026-12-05; for 0.12.0 (T1411); not started
+Status: IN PROGRESS — built on the web 2026-12-05, branch feat/T1428-map-bottom-fish, with T1420; Mapbox phone pictures taken 2026-12-05 (T1431-files/mapbox-android-*.png, mapbox-ios-*.png); left (Claude): the PR's gate and the owner's look answers
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1428 | The Game fish / Salmon toggle shows a real trout and a real salmon, not one generic fish | OPEN | — | the owner's pick in T1431 (one question for T1431, T1428, T1420), then build on both engines |
+| T1428 | The Game fish / Salmon toggle shows a real trout and a real salmon, not one generic fish | IN PROGRESS | feat/T1428-map-bottom-fish | the PR's gate; the owner's look answers (T1420: the open Key lifts the row above its card) |
 
 Source: owner 2026-12-05: "we want to change symbol for game fish vs salmon toggles need to use real fish images."
 
@@ -42,3 +42,19 @@ Source: owner 2026-12-05: "we want to change symbol for game fish vs salmon togg
 ## Owner
 - [x] 2026-12-05 — fish pictures, asked with T1431 (`T1431-files/bottom-fish.png`) → "Painted (Recommended)":
   the USFWS paintings.
+- [x] 2026-12-05 — "Make sure web only gets the features it is supposed to get too. Like remove corridors from web and spot stuff etc.
+  but testing in maplibre for those first is good before using mapbox engine" → the web gets the painted fish in the switch and
+  our © with the Esri badge in the one row with the scale (T1420); no Mapbox logo and no (i). Web first, then Mapbox phones.
+
+## Built (2026-12-05)
+- The two painted fish (USFWS, public domain) are `app/packages/ui-native/src/switch-fish/{game,salmon}.png`, printed by
+  `app/tools/build-switch-fish.mjs` (`pnpm switch-fish`) into `switch-fish.generated.ts`; drawn by the one `SwitchFish` part, 32 px wide,
+  in the map's switch (`RegsLayerStrip` through `CornerStrip`) and before the species list's group labels "Salmon" and "Game fish"
+  (`KeepBlocks`). The chips' spoken labels are unchanged (`SALMON_WORDS.said`); the picture is hidden from a screen reader.
+- Licences: the source registry (`pipeline/common/sources.py`: publisher `usfws`, licence `PD-USGov`, credit `switch_fish`, NOTICE
+  section), emitted into NOTICE and `sources.generated.ts`; the app's Sources page lists it.
+- Not changed: the help step's words (the tour highlights the strip, which wears the fish) and the calendar bars' names
+  ("Game fish (B.C. rules)").
+- Pictures: `tickets/T1431-files/after-web-bottoms-320-360-390-dark.png`, `after-web-360-key-open.png`, `after-web-360-satellite.png`,
+  `after-web-1280.png`.
+

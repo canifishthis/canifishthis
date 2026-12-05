@@ -1,7 +1,7 @@
 /**
  * (T1189, owner 2026-11-28) THE FLOATING LINE AT THE FOOT OF EACH MAP TAB. One component (`FootLine`) holds the picker: Conditions
  * Flow | Level | Temp (the map's one quantity: the Layers sheet's Show is the same state), Info Runs (a segment is drawn only from its data
- * being present); on a phone it keeps the cell for the map's © and tells its own height, which is what stands the © level with it.
+ * being present); it tells its own height; (T1431) the map's © stands in the row over it, not in the line.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -81,16 +81,13 @@ describe("the Info foot's line: a segment from its data", () => {
 });
 
 describe("FootLine", () => {
-  it("a phone keeps the © cell (its 16 px edge and 44 px press) at the right; a desktop keeps the corner for the © and the edge", () => {
-    for (const [phone, right] of [[true, "60px"], [false, "16px"]] as const) {
-      render(<FootLine phone={phone}><span>cell</span></FootLine>);
-      expect([screen.getByTestId("foot-line").style.paddingLeft, screen.getByTestId("foot-line").style.paddingRight]).toEqual(["16px", right]);
-      cleanup();
-    }
+  it("(T1431) keeps no room for a ©: the grid's 16 px edge at both sides, the © stands in the row over the line", () => {
+    render(<FootLine><span>cell</span></FootLine>);
+    expect([screen.getByTestId("foot-line").style.paddingLeft, screen.getByTestId("foot-line").style.paddingRight]).toEqual(["16px", "16px"]);
   });
-  it("tells its height when laid out and 0 when it goes, so the © never keeps a gone line's lift", () => {
+  it("tells its height when laid out and 0 when it goes, so the map never keeps a gone line's height", () => {
     const told: number[] = [];
-    const { unmount } = render(<FootLine phone onHeight={(h) => told.push(h)}><span>cell</span></FootLine>);
+    const { unmount } = render(<FootLine onHeight={(h) => told.push(h)}><span>cell</span></FootLine>);
     unmount();
     expect(told.at(-1)).toBe(0);
   });

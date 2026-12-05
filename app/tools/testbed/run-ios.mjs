@@ -39,6 +39,7 @@ import { parkingMenuIos } from './scenarios-ios/parking-menu.mjs';
 import { spotZoomIos } from './scenarios-ios/spot-zoom.mjs';
 import { infoPanIos } from './scenarios-ios/info-pan.mjs';
 import { corridorsIos } from './scenarios-ios/corridors.mjs';
+import { mapBottomIos } from './scenarios-ios/map-bottom.mjs';
 
 process.env.TESTBED_PLATFORM = 'ios';
 const HERE = path.dirname(new URL(import.meta.url).pathname);
@@ -690,6 +691,8 @@ const SCENARIOS = [
   infoPanIos,
   // (T1411) a saved satellite corridor's outline and key rows (Mapbox)
   corridorsIos,
+  // (T1431) the bottom of the map on Mapbox: logo, (i), scale in one row; the switch's fish
+  mapBottomIos,
 ];
 
 // ---------- the runner (as run.mjs, without the Android-only crash buffer and test channel) ----------

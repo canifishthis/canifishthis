@@ -136,7 +136,7 @@ export function useMapInstance(refs: WebMapRefs,
         showCompass: compassShown() && !bare, visualizePitch: false,
       }), "top-right");
     /*
-     * BOTTOM-LEFT (T424): the credits chip owns the bottom-right, so the two can never meet.
+     * BOTTOM-LEFT (T424, T1431): the scale stands in the one row over the foot, after the credit button (`footRow`, chrome.ts).
      *
      * It was top-left, which is also where the date pill sits — so the two stacked in the
      * same corner, the scale clipped against the top edge of the screen, and the one thing

@@ -12,6 +12,7 @@ import { Pressable } from "./Pressable";
 import { useCoachTarget } from "./CoachMarks";
 import { hitProps } from "./regs/hit";
 import { Icon, type IconName } from "./icons";
+import { SwitchFish, type SwitchFishKind } from "./SwitchFish";
 import { LABEL_SCALE, TYPE } from "./type";
 import type { Palette } from "./theme";
 
@@ -36,6 +37,8 @@ export interface CornerSegment {
   /** (T130) a second, greyed line: a day this segment does not answer */
   readonly note?: string;
   readonly icon?: IconName;
+  /** (T1428) a painted fish instead of an icon: the Game fish | Salmon switch (`SwitchFish`) */
+  readonly fish?: SwitchFishKind;
   /** (T367) an icon AFTER the words: the day picker's chevron */
   readonly trail?: IconName;
   /** (T367) it opens a list: `aria-expanded` */
@@ -83,6 +86,7 @@ export function CornerStrip({ palette, segments, testID, label, radio = false, c
                            backgroundColor: h.on ? palette.accent : palette.card, opacity: enabled ? 1 : 0.45,
                            borderLeftWidth: i ? (h.mode ? 2 : 1) : 0, borderLeftColor: h.mode ? palette.ink : palette.line2 }}>
               {h.busy ? <LoadingState palette={palette} size={h.chip ? 15 : 17} colour={ink} />
+                : h.fish ? <SwitchFish kind={h.fish} testID={`${h.testID ?? `${testID}-${h.key}`}-fish`} />
                 : h.icon && <Icon name={h.icon} colour={ink} size={h.chip ? 15 : 17} />}
               <View style={{ alignItems: "center" }}>
                 {h.chip ? (

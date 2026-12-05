@@ -29,11 +29,11 @@
  *                       source failure goes to the style-asset watch (`log.ts`), a tile failure to neither (as MapLibre's).
  * NOT CARRIED (MapLibre's patched props with no Mapbox counterpart): `maxPixelRatio` (T448: Mapbox draws at the device's
  * own density) and `prefetchZoomDelta` (T401: the SDK's own default). THE MAPBOX LOGO IS ON: the SDK says its wordmark
- * "must remain enabled in accordance with our Terms of Service" on every Mapbox map (its log, 2026-12-03 run); (T1411,
- * owner's pick) it sits bottom LEFT above the shell's scale (`wordmarkAt`, `chrome.ts`, handed in by the shell), at the
- * SDK's own size (Mapbox: "You may not style the Mapbox logo"). Attribution and the scale bar
- * stay the shell's (the credits chip, the scale): today's style draws no Mapbox data; the satellite layer, if Mapbox
- * imagery, adds Mapbox's attribution to the credits.
+ * "must remain enabled in accordance with our Terms of Service" on every Mapbox map (its log, 2026-12-03 run); (T1431, owner's
+ * pick A, 2026-12-05) it sits bottom LEFT in the one row over the foot line (`footRow`, `chrome.ts`, handed in by the shell),
+ * at the SDK's own size (Mapbox: "You may not style the Mapbox logo"), with the SDK's own (i) right after it: the credits
+ * are the SDK's, listing each style source's `attribution` (ours carry theirs, `credits.ts`) and the satellite tileset's
+ * own. The scale stays the shell's, drawn after the (i).
  */
 import { useCallback, useMemo, useRef } from "react";
 import { CAMERA_BOUNDS, CAMERA_MAX_ZOOM, MIN_ZOOM } from "@app/core";
@@ -79,7 +79,7 @@ function imageEntries(images: Record<string, unknown>) {
 
 export function EngineView({ refs, atlasAttached, style, onLayout, mapStyle, initial,
                              onPress, onLongPress, onRegionWillChange, onRegionIsChanging, onRegionDidChange,
-                             onFrame, onFrameFull, onStyleLoaded, onRenderedFully, onFail, wordmarkAt,
+                             onFrame, onFrameFull, onStyleLoaded, onRenderedFully, onFail, logoAt, attributionAt,
                              held: { store: hold, ids: adopted, now: heldNow }, images, gauges: gaugeData, trace, tracePins,
                              copy: copyData, circles: { data: circleJson, layers: circleLook },
                              me: { data: meJson, look: meLook }, pins: { data: pinJson, layer: pinLook },
@@ -159,10 +159,12 @@ export function EngineView({ refs, atlasAttached, style, onLayout, mapStyle, ini
       compassEnabled={GESTURES.compassEnabled}
       rotateEnabled={GESTURES.gestureSettings.rotateEnabled}
       pitchEnabled={GESTURES.gestureSettings.pitchEnabled}
-      // the credits and the scale bar are the shell's (T424); today's style draws no Mapbox data
+      // (T1431) THE LOGO AND THE SDK'S OWN (i) in the shell's row over the foot (`footRow`, chrome.ts), the scale (the shell's,
+      // drawn after the (i)) following: the credit button is Mapbox's own, never ours (a custom one needs their approval)
       logoEnabled
-      logoPosition={wordmarkAt}
-      attributionEnabled={false}
+      logoPosition={logoAt}
+      attributionEnabled={attributionAt !== null}
+      attributionPosition={attributionAt ?? undefined}
       scaleBarEnabled={false}
       onPress={(f) => onPress(pressOf(f))}
       onLongPress={onLongPress ? (f) => onLongPress(pressOf(f)) : undefined}

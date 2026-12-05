@@ -114,6 +114,13 @@ export const LICENCES = {
     "short": null,
     "url": "https://squamish.ca/government-and-administration/maps-and-data/open-data/"
   },
+  "pdUsGov": {
+    "attribution": null,
+    "label": "Public domain (a work of the United States federal government)",
+    "link": null,
+    "short": null,
+    "url": "https://www.usa.gov/government-copyright"
+  },
   "permission": {
     "attribution": null,
     "label": "Used with the publisher's written permission",
@@ -150,6 +157,7 @@ export const PUBLISHERS = {
   "psf": "Pacific Salmon Foundation",
   "rfc": "BC River Forecast Centre",
   "squamish": "District of Squamish",
+  "usfws": "U.S. Fish and Wildlife Service (Duane Raver; Timothy Knepp)",
   "weller": "Weller, J.D. et al. (2023)"
 } as const;
 
@@ -500,6 +508,16 @@ export const CREDITS = {
     "url": "https://www2.gov.bc.ca/gov/content/environment/plants-animals-ecosystems/fish/fish-and-habitat-data-and-information",
     "wording": "Contains information licensed under the Open Government Licence – British Columbia."
   },
+  "switch_fish": {
+    "also": [],
+    "files": [],
+    "from": "U.S. Fish and Wildlife Service (Duane Raver; Timothy Knepp)",
+    "licence": "pdUsGov",
+    "name": "Game fish and Salmon switch pictures",
+    "shows": "The two fish on the map's Game fish and Salmon switch.",
+    "url": "https://commons.wikimedia.org/wiki/File:Oncorhynchus_mykiss_mid_res_150dpi.jpg",
+    "wording": "Rainbow trout: Duane Raver / USFWS. Sockeye salmon: Timothy Knepp / USFWS. Public domain."
+  },
   "synopsis": {
     "also": [],
     "files": [],
@@ -576,5 +594,6 @@ export const CREDIT_ORDER = [
   "imagery",
   "imagery_mapbox",
   "icons",
-  "access_icons"
+  "access_icons",
+  "switch_fish"
 ] as const;

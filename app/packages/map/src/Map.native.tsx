@@ -46,7 +46,7 @@
  *     app's file reader (`at.readRange`): `fetch` cannot read a range of an installed `file://` archive.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Pressable, Text, View, type LayoutChangeEvent } from "react-native";
+import { AccessibilityInfo, Pressable, Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { fitCamera, fitZoomLimit, fitZoomOf, padBbox, refineFit, spotMarkers,
          spotsInView, spotUnder, profileLabel, unionBbox, type Bbox, type SpotMarker, type SectionKey, now as clockNow } from "@app/core";
 import { pressSpot, spotsKey } from "./spots";
@@ -66,7 +66,7 @@ import { DEPTH_FINE_LAYERS, isTapTarget, litKey, spreadSections, TAP_GROUPS, tap
 import { withoutEngineKeys } from "./colouring";
 import { nativeImageName, nativeImages } from "./images";
 import { useNativeColouring, type AtlasSource } from "./native/useColouring";
-import { EngineView, engineDialect, engineLog, engineTiles, useEngineRefs, type EngineAtlas, type EnginePress,
+import { EngineView, engineCredits, engineDialect, engineLog, engineTiles, useEngineRefs, type EngineAtlas, type EnginePress,
          type EngineRegion, type ClusterSource } from "./native/engine";
 import { colourProbe } from "./native/probe";
 import { panProbe } from "./native/panProbe";
@@ -78,7 +78,8 @@ import { MARK_BOX_IMAGE, MARK_LABEL, MARK_RING, markBox, markBoxImage, markHit, 
 import type { MarkLabelAnchor } from "./marks";
 import { pngDataUri } from "./png";
 import { metricScale } from "./scale";
-import { GEOMETRY, SHOW_SCALE, wordmarkAt } from "./chrome";
+import { footRow, GEOMETRY, SHOW_SCALE } from "./chrome";
+import { badgeShown } from "./credits";
 import { MapCredits } from "./MapCredits";
 import { LAB_ON, labStyle, useLab } from "./lab";
 import { heldLayers } from "./label-hold";
@@ -126,7 +127,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
                       onVisible, onDepthFine, pins, bare, creditsChip, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, veil, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
-                      onRegion: _noPrefetch, insetBottom = 0, insetCredits, insetTop = 0, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors }: MapProps) {
+                      onRegion: _noPrefetch, insetBottom = 0, insetTop = 0, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors }: MapProps) {
   // `onRegion` is accepted and never called: it feeds the WEB's prefetch, and a phone holds the release installed.
   // `onImageryError` is accepted and never called: the binding has no per-tile error event. A phone learns the imagery
   // is unreachable from `useImageryReach`'s probe instead (satellite is online-only, owner 2026-10-21).
@@ -138,6 +139,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     return () => { live = false; sub?.remove?.(); };
   }, []);
   const adapter = useRef(baseAdapter("native"));
+  /** (T1431) the row over the foot: the engine's logo and (i) or our ©, the scale, Esri's badge */
+  const { width: windowWidth } = useWindowDimensions();
+  const row = footRow(insetBottom, engineCredits.logo, !bare && SHOW_SCALE, { width: windowWidth, badge: badgeShown(basemap) });
   /** (T1154) the engine's element handles (`native/engine.ts`); (T175) `copyRef`: the water copy's GeoJSON source. */
   const engineRefs = useEngineRefs();
   const { map: mapRef, camera: camRef, copy: copyRef } = engineRefs;
@@ -1136,8 +1140,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         onRenderedFully={onRendered}
         // an empty map and a map whose tiles failed look the same: say so
         onFail={() => report(new Error("map failed to load"))}
-        // (T1411) the engine's own wordmark (Mapbox's) bottom-left, above the scale bar drawn below (or in its place)
-        wordmarkAt={wordmarkAt(insetBottom, !bare && SHOW_SCALE)}
+        // (T1431) the engine's own logo and credit button (Mapbox's) in the row over the foot, before the scale drawn below
+        logoAt={row.logo}
+        attributionAt={engineCredits.sdkButton && (!bare || creditsChip) ? row.credit : null}
         // (T876) the label layers adopted by id under their sources, for the hold
         held={{ store: hold, ids: adopted, now: heldNow }}
         images={images}
@@ -1194,9 +1199,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
                        borderWidth: 1.5, borderColor: furniture.ink }}>
           <Text style={{ color: furniture.ink, fontSize: 12, lineHeight: 15, fontFamily: "Archivo_600SemiBold" }}>{callout.title}</Text>
         </View>) : null}
-      {/* (T424) THE CREDITS: the web's own component, bottom-right (Esri's "Powered by Esri" beside it while its imagery is
-          drawn, T275); the scale bar is bottom-LEFT, so the two never meet */}
-      {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} insetBottom={insetCredits ?? insetBottom} footBottom={insetBottom} onOpenLink={onOpenLink} where={mapAt} useBackLayer={useBackLayer} modalBack={modalBack}
+      {/* (T424, T1431) THE CREDITS: the web's own component, in the row over the foot (the © where the engine's own (i) stands
+          on a Mapbox map, so none of ours there), Esri's "Powered by Esri" after the scale while its imagery is drawn */}
+      {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} button={!engineCredits.sdkButton} onOpenLink={onOpenLink} where={mapAt} useBackLayer={useBackLayer} modalBack={modalBack}
                             onLongPress={LAB_ON ? onOpenLab : undefined} />}
       {bare || !SHOW_SCALE ? null : (
         // THE WEB'S SCALE BAR (controls.css `.maplibregl-ctrl-scale`): bottom-left (T424), a RULER — a hairline with a tick at
@@ -1206,7 +1211,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         // the map's surface left a black rectangle over the next screen on Android when it unmounted (emulator, N2
         // review; the unwrapped map does not)
         <View pointerEvents="none" accessibilityLabel="scale"
-              style={{ position: "absolute", left: GEOMETRY.scaleLeft, bottom: GEOMETRY.scaleBottom + insetBottom,
+              style={{ position: "absolute", left: row.scaleLeft, bottom: row.foot,
                        width: Math.round(scale.width) }}>
           {/* (T1400) THE CARD UNDER THE RULER, over the map: a gauge label ("1.4× today") is a symbol in the map and can sit
               where the scale is; the map cannot keep a symbol clear of this view, so this is opaque and hides it. The web's

@@ -108,8 +108,13 @@ export interface EngineViewProps {
   /** The map drawn whole (MapLibre Native's "map fully rendered", its idle): the first opens the query gate. */
   onRenderedFully(): void;
   onFail(): void;
-  /** (T1411) where the engine's own wordmark sits, if it draws one (Mapbox's; `chrome.ts` `wordmarkAt`) */
-  wordmarkAt: { left: number; bottom: number };
+  /** (T1431) where the engine's own logo sits, if it draws one (Mapbox's; `chrome.ts` `footRow`): its left and bottom margins */
+  logoAt: { left: number; bottom: number };
+  /**
+   * (T1431) where the engine's own credit button (Mapbox's (i)) sits: the 44 px press box's left and bottom margins; null:
+   * none (a bare map with no credits). An engine that draws none (MapLibre's: our © is the shell's) ignores it.
+   */
+  attributionAt: { left: number; bottom: number } | null;
   /** (T876) the style's label layers adopted by id under their sources, and whether the hold hides them */
   held: { store: HoldStore; ids: Record<HoldSource, readonly string[]>; now: Record<HoldSource, readonly HeldLayer[]> };
   /** The generated images by name (`nativeImages`, the spots', the mark box). */
@@ -132,4 +137,4 @@ export interface EngineViewProps {
 /** A clustered source's handle: the zoom at which a cluster splits (the binding's `GeoJSONSourceRef`). */
 export interface ClusterSource { getClusterExpansionZoom(clusterId: number): Promise<number> }
 
-export { EngineView, engineDialect, engineLog, engineTiles, useEngineRefs } from "./maplibre";
+export { EngineView, engineCredits, engineDialect, engineLog, engineTiles, useEngineRefs } from "./maplibre";
