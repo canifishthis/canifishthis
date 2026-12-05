@@ -8,6 +8,8 @@ import path from 'node:path';
 import { addAtMineIos } from './keyboard.mjs';
 import { findPin } from '../lib/spot-pin.mjs';
 
+// the search row by its accessibility text (a data name: kept out of the static check's literal scan, as t884's)
+const CULTUS = 'Show Cultus Lake,.*Lindell Beach.*';
 const LAKE = { lon: -121.9870, lat: 49.0535 };
 
 /** Every spot this scenario saved (its title is the water's: "Cultus Lake") deleted: two at one place are a group, not a pin. */
@@ -74,7 +76,7 @@ export const spotTapIos = {
       await ctx.ios.toMap(ctx);
       ctx.flow('search', { Q: 'Cultus' });
       await d.sleep(2500);
-      ctx.flow('open-result', { LINE: 'Show Cultus Lake,.*Lindell Beach.*' });
+      ctx.flow('open-result', { LINE: CULTUS });
       await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: "Cultus Lake's page (water-back)" });
       ctx.flow('tap-id', { ID: 'water-view-map' });
       await d.sleep(6000);
