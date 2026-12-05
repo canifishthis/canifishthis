@@ -65,10 +65,25 @@ at_pr_head() {  # prints why not; true when HEAD is the PR's head and nothing is
 }
 if (( enqueue )); then
   [[ -z $title && -z $number ]] || { echo "before-pr: --enqueue takes the title and number from the open PR: drop --title / --number" >&2; exit 2; }
-  pr=$(gh pr view --json number,state,headRefOid,title --jq '[.number, .state, .headRefOid, .title] | @tsv') \
+  # the tests' stand-ins run no real suite, so with one set a real gh is never asked to merge
+  gh=gh
+  if [[ -n ${BEFORE_PR_SELFTEST:-}${BEFORE_PR_PATHS+x}${BEFORE_PR_BASE+x} ]]; then
+    gh=${BEFORE_PR_FAKE_GH:-}
+    [[ -n $gh ]] || { echo "before-pr: --enqueue is refused with BEFORE_PR_SELFTEST / BEFORE_PR_PATHS / BEFORE_PR_BASE set" >&2; exit 2; }
+  fi
+  trunk=$(python3 scripts/ci_paths.py trunk) || exit 2
+  pr=$("$gh" pr view --json number,state,headRefOid,baseRefName,autoMergeRequest,title \
+       --jq '[.number, .state, .headRefOid, .baseRefName, (.autoMergeRequest != null), .title] | @tsv') \
     || { echo "before-pr: --enqueue: gh found no pull request for this branch: open it first (gh pr create)" >&2; exit 2; }
-  IFS=$'\t' read -r number state pr_head title <<<"$pr"
+  IFS=$'\t' read -r number state pr_head base armed title <<<"$pr"
   [[ $state == OPEN ]] || { echo "before-pr: --enqueue: PR #$number is $state, not OPEN" >&2; exit 2; }
+  [[ $base == "$trunk" ]] || { echo "before-pr: --enqueue: PR #$number goes into $base, not $trunk: no merge queue guards it" >&2; exit 2; }
+  # an auto-merge armed by an earlier PASS would merge this commit before this gate says anything: off first
+  if [[ $armed == true ]]; then
+    "$gh" pr merge "$number" --disable-auto \
+      || { echo "before-pr: --enqueue: could not turn off the auto-merge armed on #$number (above); nothing was run" >&2; exit 2; }
+    echo "before-pr: turned off the auto-merge armed on #$number; it is armed again only on this run's PASS"
+  fi
   why=$(at_pr_head) || { echo "before-pr: --enqueue: $why (nothing was run)" >&2; exit 2; }
 fi
 # every PASS ends here: with --enqueue the PR joins the queue, only if HEAD is still the commit that was checked
@@ -77,7 +92,7 @@ passed() {  # <the PASS line>
   (( enqueue )) || exit 0
   local why
   why=$(at_pr_head) || { echo "before-pr: PASSED but NOT enqueued: $why" >&2; exit 1; }
-  gh pr merge "$number" --merge --auto --match-head-commit "$pr_head" \
+  "$gh" pr merge "$number" --merge --auto --match-head-commit "$pr_head" \
     || { echo "before-pr: PASSED but NOT enqueued: gh pr merge #$number failed (above)" >&2; exit 1; }
   echo "before-pr: enqueued #$number at ${pr_head:0:12}"
   exit 0

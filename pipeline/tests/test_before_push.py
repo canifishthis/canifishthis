@@ -4,6 +4,7 @@ step list read from pipeline-ci.yml, every failure listed, the hook printed and 
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -765,3 +766,13 @@ def test_a_vitest_that_does_not_read_the_caps_is_said_never_a_silent_number(tmp_
     assert BP.vitest_unread_caps(tmp_path / "none") == list(BP.VITEST_CAPS)       # not installed: nothing read
     env, line = BP.hook_vitest_env({}, cores=10, load=6.8, dist=old)
     assert env == {} and "WARNING: vitest workers NOT capped" in line and "VITEST_MAX_THREADS" in line
+
+
+def test_a_push_to_a_pr_with_auto_merge_armed_is_refused():
+    """(T1429) the armed auto-merge would merge the new commit with no before_pr on it."""
+    def gh(args):
+        return subprocess.CompletedProcess(args, 0, json.dumps(
+            {"number": 100, "title": "ci: a title", "mergeable": "MERGEABLE", "state": "OPEN",
+             "autoMergeRequest": {"enabledAt": "x"}}), "")
+    rc, out = BP.pushed_title_check(_push_line(), gh)
+    assert rc == 1 and "auto-merge armed" in "\n".join(out) and "--disable-auto" in "\n".join(out)

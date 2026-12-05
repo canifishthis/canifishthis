@@ -78,7 +78,7 @@ W47. **`main` is the protected trunk; every change reaches it through a pull req
       tests the change reaches. `--no-verify` is an emergency skip only, said in the commit or PR. A long hook needs
       an ssh keepalive (`ServerAliveInterval`) or GitHub drops the push. Hooks queue on one machine lock; `BEFORE_PUSH_NO_LOCK="<reason>"` runs beside it, the reason printed.
     - **Open the PR at once, then `scripts/before_pr.sh --enqueue` beside its CI** (owner 2026-12-04, T1416): it enqueues
-      only on `before-pr: PASS`; never `gh pr merge --auto` by hand; `--disable-auto` before pushing to a queued PR.
+      only on `before-pr: PASS`, again after every push; never `gh pr merge --auto` by hand; disarm before a push.
       Docs-only (only prose in ci_paths' docs area) runs check-tickets and the docs tests, anything else the full gate.
       Read the PR's mutation report (report-only) before asking for review.
     - A release is cut (`python -m pipeline release --cut <version>`) to `release/<version>` and ships from there. A
