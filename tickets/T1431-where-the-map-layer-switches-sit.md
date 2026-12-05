@@ -55,6 +55,7 @@ for it a user wont miss but it leaves nice screen relastate. add as ticket for 0
 
 ## Owner
 
-- [ ] 2026-12-05 — Pick where the switch sits on every map: A (Recommended), B or C, from
+- [x] 2026-12-05 — Pick where the switch sits on every map: A (Recommended), B or C, from
   `tickets/T1431-files/bottom-proposal.png`; and the fish pictures (T1428): painted (Recommended), photos or outlines,
   from `tickets/T1431-files/bottom-fish.png`. Both questions are worded at the end of `bottom-proposal.md`.
+  → 2026-12-05: "A: Switch stays at the bottom (Recommended)"; fish pictures "Painted (Recommended)".

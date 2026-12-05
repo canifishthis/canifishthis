@@ -45,3 +45,11 @@ app they want to open or set default."
 - Next: the owner's pick (his step), then build through the `ui` agent; phone pictures after the pick.
 
 ## Owner
+- [x] 2026-12-05 — the Parking menu, from `T1423-files/parking-proposal*.png` (A Our menu, Always switch; B Our menu,
+  then Once or Always; C The phone's own menu) → "Use A again the webapp should not have it so In terms of dev. Also
+  back to the satellite corridor web app is maplibra not mapbox and esri still. Only one still esri. Also for A here
+  make sure it is bruttalist. Also why not just C own menu?" — first A, brutalist; no Parking menu on the web app.
+- [x] 2026-12-05 — asked again with the reasons (C: Android opens the map app on a pin, not directions, and keeps its
+  own "Always" that our Settings cannot show or clear; the iPhone menu has no "Always"; C is cheaper, S-M, and lists
+  every map app): keep A or switch to C → "Switch to C". The pick is C, the phone's own menu; still no Parking menu
+  on the web app.

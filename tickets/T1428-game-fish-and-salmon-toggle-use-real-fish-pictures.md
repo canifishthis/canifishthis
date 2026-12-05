@@ -40,3 +40,5 @@ Source: owner 2026-12-05: "we want to change symbol for game fish vs salmon togg
   `tickets/T1431-files/fish/`.
 
 ## Owner
+- [x] 2026-12-05 — fish pictures, asked with T1431 (`T1431-files/bottom-fish.png`) → "Painted (Recommended)":
+  the USFWS paintings.

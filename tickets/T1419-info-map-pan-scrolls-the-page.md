@@ -73,3 +73,5 @@ the page".
 - A pinch was not proven on a device (see above); the unit tests pin the hold and its releases (map unmount, app leaving the foreground).
 
 ## Owner
+- [x] 2026-12-05 — the Android Mapbox quick vertical flick still scrolls the page (Known gap): native fix per engine,
+  the touch library on the engine's own map view, or leave it → "Leave it". The partial fix stays as merged (#625).
