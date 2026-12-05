@@ -13,7 +13,7 @@
 #                 it. The tests already run side by side in CI (pytest-xdist, T1144); heavy.sh still watches the footprint
 #   --with-review also the `test_curation_review*` files. Without it they are left out (owner 2026-12-04, T1409: "we dont
 #                 need to test curation review app always it is a dev app in background"); fast-fail runs them when a
-#                 tools/curation-review file changed, and an --only that names them runs them too
+#                 tools/curation-review file changed, and any --only keeps what it matches (the files were asked for)
 #   --only REGEX  only the test files whose path matches (Tier 0 / trying the runner on a few files)
 #   --dry-run     print the chunks, run nothing
 #   pytest args   passed to every chunk, e.g. `-- -m slow`; with none, each chunk is a plain pytest, the no-data tier
@@ -51,9 +51,9 @@ paths=$("$PY" -c 'import configparser; c = configparser.ConfigParser(); c.read("
 # shellcheck disable=SC2086
 files=$(find $paths -name 'test_*.py' -type f | LC_ALL=C sort)
 [[ -n $only ]] && files=$(grep -E -- "$only" <<<"$files" || true)
-# (T1409) the curation review app's tests only when asked: --with-review, or an --only that names them
+# (T1409) the curation review app's tests only when asked: --with-review, or any --only that matches them
 review_out=0
-if (( ! review )) && [[ $only != *curation_review* ]]; then
+if (( ! review )) && [[ -z $only ]]; then
   review_out=$(grep -c '/test_curation_review' <<<"$files" || true)
   files=$(grep -v '/test_curation_review' <<<"$files" || true)
 fi
@@ -133,7 +133,10 @@ else
   # (T1409) a pool of $jobs chunks; bash 3.2 has no `wait -n`, so it polls. Each chunk writes <n>.out and <n>.end
   # ("rc seconds gb") under $held; the parent prints a chunk whole when its .end appears, in the order they end.
   held=$(mktemp -d "${TMPDIR:-/tmp}/chunks.XXXXXX")
-  running=(); next=0; total=${#chunks[@]}
+  # a stopped run (Ctrl-C, heavy.sh) stops its chunks too and leaves no held output behind
+  trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$held"' EXIT
+  trap 'exit 130' INT TERM
+  running=(); pids=(); next=0; total=${#chunks[@]}
   alone_chunk() { [[ ${1##*/} == test_curation_review* ]]; }
   reap() {
     local keep=() n
@@ -145,6 +148,10 @@ else
         if (( bsd_time )); then peak="peak ${gb:-?} GB"; peaks+=("${gb:-?} chunk $n (${cf[0]##*/}${cf[1]:+ …})")
         else peak="peak not measured (no BSD time)"; fi
         end_line "$n" "$rc" "$secs" "$peak"
+      elif ! kill -0 "${pids[$n]}" 2>/dev/null && [[ ! -f $held/$n.end ]]; then
+        # its process ended without saying how (killed): a failure, never a wait for ever
+        echo "99 0 " >"$held/$n.end"; echo "pytest-chunked: chunk $n's process ended without a result" >>"$held/$n.out"
+        keep+=("$n")
       else keep+=("$n"); fi
     done
     running=(${keep[@]+"${keep[@]}"})
@@ -158,13 +165,13 @@ else
         n=$((next + 1)); next=$n
         ( s=$SECONDS; run_chunk "$n" "$held/$n.time" "${cf[@]}" >"$held/$n.out" 2>&1
           echo "$rc $((SECONDS - s)) ${gb:-}" >"$held/$n.end.tmp"; mv "$held/$n.end.tmp" "$held/$n.end" ) &
-        running+=("$n"); continue
+        pids[$n]=$!; running+=("$n"); continue
       fi
     fi
     sleep 1
   done
   wait
-  rm -rf "$held"
+  rm -rf "$held"; trap - EXIT INT TERM
 fi
 rm -f "$tf"
 echo "pytest-chunked: ${#chunks[@]} chunks in $((SECONDS - t0)) s"

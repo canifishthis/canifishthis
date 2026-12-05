@@ -517,12 +517,17 @@ class _Build:
 
 
 def _keep_timings(out: Path, timings: list) -> None:
-    """(T1409) every atlas build's step times, one line each, kept BESIDE the build folders (`<parent>/timings.tsv`,
-    never inside a build: parity reads those), so a step that got slower shows: T1242's braid loops added ~7 min on
-    2026-11-27 and no run said so. Columns: when, build folder, step, seconds."""
+    """(T1409) every atlas build's step times, one line each, so a step that got slower shows: T1242's braid loops
+    added ~7 min on 2026-11-27 and no run said so. Kept only when `pipeline build` names the place (BUILD_TIMES_DIR,
+    beside its manifest: `atlas-timings.tsv`); a test or the mini chain names none and nothing is written (a file
+    beside the build folder broke the mini chain's twice-alike check). Columns: when, build folder, step, seconds."""
     import datetime
+    import os
+    where = os.environ.get("BUILD_TIMES_DIR")
+    if not where:
+        return
     when = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-    with open(out.parent / "timings.tsv", "a", encoding="utf-8") as fh:
+    with open(Path(where) / "atlas-timings.tsv", "a", encoding="utf-8") as fh:
         fh.writelines(f"{when}\t{out.name}\t{label}\t{secs:.1f}\n" for label, secs in timings)
 
 

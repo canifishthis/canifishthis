@@ -1027,7 +1027,9 @@ def run_stage(stage: str, cmd: list[str], key: str, run: dict, m: dict, *, input
         if stage in TRACED and keyd is not None else None
     t0 = time.time()
     try:
-        rc, peak = _run(cmd, log, env={"PIPELINE_TRACE": str(tdir)} if tdir else None)
+        # (T1409) BUILD_TIMES_DIR: where a stage keeps its own step times (the atlas: atlas-timings.tsv), beside the manifest
+        rc, peak = _run(cmd, log, env={"BUILD_TIMES_DIR": str(MANIFEST.parent),
+                                       **({"PIPELINE_TRACE": str(tdir)} if tdir else {})})
         traced = _traced_key(stage, tdir, keyd) if (tdir is not None and rc == 0) else None
     finally:
         if tdir is not None:

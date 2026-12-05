@@ -61,7 +61,7 @@ def test_it_runs_the_whole_suites_through_heavy_sh():
             'run)') in text
     # (T1384) the app suite takes any free slot unless BEFORE_PR_APP_LOCK pins one
     assert 'else app_env=(env -u HEAVY_LOCK); fi' in text and 'heavy-job-2.lock' not in text
-    assert ('tier_cmd=(bash scripts/heavy.sh "before-pr-tier-$here" 30 -- bash scripts/pytest-chunked.sh -- -q -m '
+    assert ('tier_cmd=(bash scripts/heavy.sh "before-pr-tier-$here" 30 -- bash scripts/pytest-chunked.sh --jobs 3 -- -q -m '
             '"$markers")') in text
     assert "markers=$(no_data_markers) || exit 1" in text            # CI's own marker expression
     assert os.access(SCRIPT, os.X_OK)
