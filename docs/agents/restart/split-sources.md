@@ -39,12 +39,18 @@ Heavy jobs only through `scripts/heavy.sh`; a read-only review agent before each
    hash-keyed); the 26 old keys deleted; all 539 pins answer. The depth zips were pinned already: no FIDQ retry owed.
    NO staging release (owner 12-04: "wait we have a lot more stuff to go in 0.12"): no cut, no staging until 0.12 is
    complete; the cut (`release --cut`, 0.12.0) comes first, then staging. Production is his.
-7. The taps fixtures: branch `fix/T1333-taps-trout` (pushed; replaces the main checkout's local `fix/T1333-taps-t1399`):
-   23f973da4 `taps.py` follows T1399 (Fraser: only ends and numbers moved; West Road x27p2 GONE), 7e7afeb30 the count
-   tests take 115 + 17 + 2, b815bd171 `test_trout_table.py` finds the Fraser part by its upper end (Chilcotin mouth:
-   19 live, 21 candidate). NOT RUN on data yet: in the main checkout, once the old rehearsal has put its fixtures back,
-   switch to it and run `pytest --with-data pipeline/tests/test_trout_table.py` (owner: no second whole rehearsal).
-   Then cherry-pick this branch's page commits, `scripts/before_pr.sh`, a read-only review, PR with auto-merge.
+7. The taps fixtures: branch `fix/T1333-taps-trout` (this PR): `taps.py` follows T1399 (Fraser: only ends and numbers
+   moved; West Road x27p2 GONE), the count tests take 115 + 17 + 2, `test_trout_table.py` finds the Fraser part by its
+   upper end (Chilcotin mouth: 19 live, 21 candidate). `pytest --with-data test_trout_table.py` on the full build: 83
+   passed (12-04). The old chat's rehearsal (`--rehearse-follows`, on 7e7afeb30) passed all 6 re-cut steps; 2 golden
+   pages change (page-oracle.json, edge_unnamed.json; token c365c4f02a21). STILL FAILING before a release (not taps):
+   - on the re-cut fixtures: `app/tools/stretch-names.test.ts` (T517: Fraser lowest part [true,false]; Fort Nelson
+     eco-reserve end km 158.1), `app/tools/seo/site.test.ts` (no lettered-region water in several regions, likely the
+     West Road after T1399), `app/conformance/src/regs/twoRegions.fixture.test.ts` (gnis:26104 0 parts 5 -> 7A).
+   - the data tier, also on this tree: test_part_runs broken-run (gnis:39325 part 4 from confluence:gnis:14225),
+     test_region_homes straddlers (Fraser piece 356364114:418405 gone), test_dfo_salmon continuation rows,
+     test_review_closed_areas ERROR, test_source_registry (`bathymetry_pdfs` not on disk in the new clone),
+     test_steelhead_waters (`data/generated/steelhead/steelhead_waters.json` not built in the new clone).
    Speedups (owner "File both, do easy now"): T1409 #591; T1410 design look, then his pick.
 8. T1382, branch `feat/T1382-source-publisher-folders` (pushed: the homes + his answer in the ticket). The homes are
    `pipeline/common/sources.py`'s `where` (drop each `now=`), NOT the ticket's first guess: synopsis -> `bc_copyright/`,
