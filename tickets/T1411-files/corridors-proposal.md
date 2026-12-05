@@ -3,124 +3,135 @@
 Owner 2026-12-04: "make sure the satellite corridors comes as a proposal before fully implementing ... like when zoom
 hides corridors we probably want outline of where it would be when zoomed out/in etc if it isnt visible". Owner
 2026-12-05: "make sure the proposals first wave uses webapp. then only latter the mobile app after we nail it down with
-webapp first." So every picture is the **web app** (MapLibre GL). The phone (Mapbox) version follows once he has
-picked on web. Nothing is built in the app; this page and the pictures are the whole change.
+webapp first." So every picture is the **web app** (MapLibre GL). **On the web nothing is saved: the pictures show how
+the phone will work.** The phone (Mapbox) pictures follow his pick. Nothing is built in the app.
 
-Pictures (all in this folder):
-- `corridors-proposal.png`: the one sheet for the question. Columns Today, A (recommended), B, C. Rows: 1 province,
-  2 region, 3 river inside the saved zoom, 4 close-up past the saved detail, 5 how you start, 6 the saved list.
-- `corridors-today.png`, `corridors-A.png`, `corridors-B.png`, `corridors-C.png`: each column larger.
+Pictures (this folder; two sheets so each reads at chat size):
+- `corridors-proposal-map.png`: how a saved corridor shows. Columns Today, A (recommended), B, C, D. Rows: 1 province,
+  2 region, 3 river inside the saved zoom, 4 close-up past the saved detail.
+- `corridors-proposal-save.png`: how you save one. Columns Today; A, B and C (one shared way to save); D. Rows: 5 how
+  you start, 6 downloading / saved / size / remove.
 
-How they were made: the real web app (`scripts/app-dev.sh`, light theme, 1280 wide), its own map, tiles and fonts.
-Through the DevTools protocol (no app change): the corridor layers were added to the page's MapLibre map, and the
-satellite tiles were limited to the tiles that touch a saved corridor, inside its saved zooms. The rest got no tile, so
-the map draws what a phone in airplane mode would draw. Rows 5-6 are mockups drawn on the real screens (the water's
-Map tab, the Offline maps window, the Layers sheet) with the app's tokens. Scripts: the lane's scratchpad (not kept).
+How they were made: the real web app (own tile and web servers on free ports), light theme, 1280 wide, its own map,
+tiles and fonts. Through the DevTools protocol (no app change), the corridor layers were added to the page's MapLibre
+map, and satellite tiles were limited to those touching the saved corridor inside its saved zooms. The rest got no
+tile, as on a phone in airplane mode. Rows 5-6 are mockups on the real screens (the water's Map tab, Offline maps)
+with the app's tokens. The satellite drawn is Esri (the web's); the phone draws Mapbox Satellite (T1155: about as
+sharp).
 
-The same examples everywhere: **Cowichan River**, whole river (45.4 km), saved at Standard detail; **Mamquam River**,
-lowest 12 km of 35.2 km, saved at Close-up detail (shown downloading). Satellite is chosen; there is no internet.
+The same example in every column: **Cowichan River**, whole river (45.4 km), saved at Standard detail; **Mamquam
+River**, lowest 12 km of 35.2 km, still downloading at Close-up detail. Satellite is chosen; there is no internet.
+Storage: regulations 4.7 MB everywhere, plus the satellite each option holds.
 
 ## Numbers (measured from the atlas lines; corridor 400 m each side, as the prototype)
 
 | saved | km | area | tiles z11-14 | tiles z15-16 | packs Standard (z11-14) | packs Close-up (z11-16) |
 |---|---|---|---|---|---|---|
-| Cowichan, whole | 45.4 | 35.3 km² | 68 | 456 | 4 | 119 |
-| Mamquam, lowest 12 km | 12.0 | 9.9 km² | 24 | 137 | 3 | 39 |
+| Cowichan, whole | 45.4 | 35.3 km² | 68 | 456 | 4 | 11 |
+| Mamquam, lowest 12 km | 12.0 | 9.9 km² | 24 | 137 | 3 | 7 |
 
-- Packs: Mapbox counts tile packs by zoom band (0-5, 6-10, 11-14, 15-16); a pack is one tile of the band's lowest
-  zoom that the region touches. **750 packs per device.** Close-up costs about 2.6 packs per km of river (Cowichan
-  119 / 45.4), so a device holds about **285 km of Close-up river**; Standard is about 0.1-0.25 packs per km
-  (thousands of km). The limit only bites at Close-up. Adding the 6-10 band would cost 1-2 packs more per river.
-- Size: NOT MEASURED. Mapbox publishes no tile size; at 30-80 KB per satellite tile, Cowichan is 2-5 MB Standard and
-  16-42 MB Close-up; Mamquam Close-up 5-13 MB. The pictures say "about 3 MB" / "about 26 MB" (50 KB a tile).
-  The first build measures it on the Mapbox test phone, and the sheet's figure comes from Mapbox's own estimate.
-- The prototype's estimates (0.45 packs and 1.9 MB per km Standard; 4.4 packs and 10 MB per km High) are higher
-  than this count; the head-to-head's 5.9 packs per km used wider boxes (±500 m), not a corridor shape.
+- Packs, from Mapbox's table (https://docs.mapbox.com/android/maps/guides/offline/concepts/): the z11-14 band is
+  indexed at z11 (about 85 tiles a pack), the z15-16 band at z12 (about 320 tiles a pack), so a pack is one z11 tile
+  for Standard plus one z12 tile for Close-up (the prototype's README line 36 says the same 320). The limit: "The
+  cumulative number of unique tile packs used in the tile regions cannot be greater than 750"; corridors that overlap
+  share packs. Close-up costs about 0.24 packs per km of river (11 / 45.4), so 750 packs hold roughly 3,000 km of
+  Close-up river: the limit is far away for corridors. The screens therefore show no pack figures; a warning near the
+  limit is enough (not pictured).
+- Size: NOT MEASURED. Mapbox publishes no tile size; at 30-80 KB per tile, Cowichan is 2-5 MB Standard and 16-42 MB
+  Close-up; Mamquam Close-up 5-13 MB. The screens say "about 3 MB" / "about 26 MB" (50 KB a tile). The build takes
+  Mapbox's own estimate before a download and measures one on the test phone.
 
 ## Engine limits every option meets
-- **Mapbox (phones):** offline tile regions (TileStore) take a GeoJSON shape and a zoom range: the corridor polygon
-  goes in as it is. 750 packs per device; offline is billed as monthly users (written confirmation still owed, T1155
-  Work 4); no sharing of packs between devices. The satellite past the saved zoom is the saved tile stretched.
-- **MapLibre GL (web):** no offline store, and Esri's terms forbid keeping its tiles. So on the web nothing is really
-  downloaded: the web shows the look (these pictures) and, once he picks, the web keeps the drawn map. Every map
-  layer used here (a GeoJSON line, a GeoJSON fill, a raster zoom range) is drawn the same by both engines; these
-  pictures prove it on MapLibre.
-- **MapLibre Native (phone fallback):** it has offline regions with a shape, but its satellite is Esri, which may
-  not be kept: on the fallback the download is hidden and saved Mapbox packs are not readable (the handoff: switching
-  back tells the user their saved satellite is gone; never a blank map).
-- Layers go through `layers.source.json` + `pnpm style:build` (rule 28); colours by token (outline: `color.ui.accent`,
-  "you chose this"; the dim outside: `color.ui.basemap.ground`). New words go in `core` with whole-string tests (33).
+- **Mapbox (phones):** offline tile regions (TileStore) take a GeoJSON shape and a zoom range: the corridor polygon goes
+  in as it is. Offline is billed as monthly users (written confirmation still owed, T1155 Work 4). Past the saved zoom
+  the saved tile is stretched. A saved tile is square, so the picture reaches past the corridor up to one tile (about
+  3 km at river zoom, 400 m close up): neither engine can cut a picture to a shape. The only clean edge is a fill over
+  everything outside the corridor (options B and C), which also covers the drawn map's roads and land shading there.
+- **MapLibre GL (web):** no offline store, and Esri's terms forbid keeping its tiles. **After his pick the web keeps
+  online satellite only, as today:** nothing to save, so no outlines and no list rows on the web.
+- **MapLibre Native (phone fallback):** offline regions with a shape exist, but its satellite is Esri, which may not be
+  kept: on the fallback the save button is hidden; saved Mapbox packs are not readable there (the handoff: switching
+  back tells the user their saved satellite is gone, never a blank map).
+- Every map layer used (a GeoJSON line, a GeoJSON fill, the satellite's zoom range) is drawn the same by both engines;
+  these pictures show it on MapLibre. Layers go through `layers.source.json` + `pnpm style:build` (rule 28); the outline
+  is `color.ui.accent` ("you chose this"), still downloading `color.ui.faint`, the plain fill `color.ui.basemap.ground`.
+
+**Colouring (his "one colouring path"):** one colouring for the whole screen, chosen by the ground drawn
+(`basemapInUse`): where no satellite is drawn (rows 1-2, Today, C's row 4) the map's own colours; once saved satellite
+is drawn on screen, the satellite colours (the lines' dark edge, T923) for every line on screen, outside the corridor
+too. The fill in B and C sits under the rule lines: their colours are unchanged, on the very ground they are tested on
+(`color.ui.basemap.ground`, status-colours-distinct).
+
+**Colour-blind check** (Machado simulation, CIEDE2000): the outline against "Region rules only" blue, light theme:
+28.5 normal, 19.5 protan, 18.7 deutan, 25.0 tritan. Dark theme: 14.9 / **5.6 protan** / 10.2 / 26.3, weak for protan.
+The outline is a ring 400 m out from the river (and a band under the line when zoomed out), never a line on the river,
+and has its own key row; the dark-theme pair still needs a look in the build (`tools/cvd.test.ts`). The cvd theme was
+not checked.
 
 ## Today
-Satellite chosen with no internet: the drawn map everywhere, no satellite (rows 1-4). The Layers sheet shows
-"Corridors · Close-up photos of rivers. Download them to use offline. · COMING SOON". Offline maps lists the
-regulations, the PDF and the map; `OFFLINE_WORDS.imagery` ("Satellite by area") exists but has no rows.
+Satellite chosen, no internet: the drawn map, no satellite (rows 1-4). Layers: "Corridors · Close-up photos of rivers.
+Download them to use offline. · COMING SOON". Offline maps: regulations, PDF, map; "Satellite by area" has no rows.
 
-## A — Outline at every zoom, clean edge (recommended)
-- Map: a saved corridor always has its outline (accent, 3-4 px, white casing). Zoomed out (province, region) it reads
-  as a bold line along the river; a note under the day chip says "Satellite saved for offline. Zoom in to see it inside
-  the outline." Inside the saved zoom: satellite inside the outline; everything outside is dimmed (a fill over the
-  satellite's tile overhang and the drawn map), so the edge is the corridor's shape, not tile squares. Past the saved
-  detail: the saved picture stretched, outline kept, note "Saved satellite is less sharp past this zoom." Online: the
-  online satellite everywhere, outline still shown, so you see what works offline.
-- Start: a "Save satellite for offline" button on the water's Map tab, under "Show all 5 parts" (where the prototype
-  puts it). A window: Whole river / Part of it (ends chosen on the map); Standard / Close-up, each with the same spot's
-  picture at that detail (the owner's "see the quality"); a cost box ("About 3 MB on this device. Uses 4 of the 750
-  satellite pieces this device can keep. 39 are used now."); Download. Append only: a part already saved is counted
-  out of the cost and shows as saved (owner 12-04).
-- List: More > Offline maps, "Satellite by area" (the words that exist): pieces used, each corridor with its state
-  (Kept / Downloading with a bar and Stop / Waiting for Wi-Fi / Download failed), size, Remove. Storage used
-  includes it.
-- Cost **M** (layers S, window M, list S, the ends-on-the-map picker M). Risk: low. The dim fill must be remade when a
-  corridor is added or removed (one polygon with holes, fine for tens of corridors); the dim outside may read as
-  "greyed out" to some.
+## A — Outline always (recommended)
+- Map: an outline round every saved corridor at every zoom (a band under the river line when zoomed out). Inside the
+  saved zoom the saved satellite as it is, square tiles that may reach past the outline; outside the tiles, the drawn
+  map at full strength (roads, land, names). Past the saved detail: the picture stretched. Map key rows: "Satellite
+  saved: zoom in to see it" / "Satellite saved" / "Satellite saved: less sharp this close"; "Satellite still
+  downloading" (grey outline) while one is coming.
+- Save (shared with B and C): "Save satellite for offline" on the water's Map tab, under "Show all 5 parts". A window:
+  Whole river / Part of it (two ends on the map); Standard / Close-up, each with the same spot's picture; "About 3 MB
+  on this device. Parts you already saved are not downloaded again."; Download. List: More > Offline maps, "Satellite by
+  area": each corridor's state (Kept / Downloading with a bar and Stop), size, Remove; Storage used includes it.
+- Cost **M** (outline S, window M, list S, the two-ends picker M). Risk: low; the picture past the outline in square
+  blocks may look odd until the reader knows the outline is what is saved.
 
-## B — Outline only where satellite is hidden
-- Map: the outline shows only where the satellite does not (zoomed out; past the saved detail). Inside the saved zoom
-  the satellite shows as the raw tiles, square edges reaching up to one tile past the corridor (about 3 km at z12),
-  no outline. Past the saved detail the satellite stops: the drawn map and the outline, note "Saved satellite stops at
-  this zoom. Zoom out to see it."
-- Start: from the map: tap rivers to pick them (each picked river outlined); a bottom card: picked rivers with Unpick,
-  Standard / Close-up, "About 3 MB · uses 4 of 750 satellite pieces", Cancel / Download.
-- List: in the Layers sheet; the "Corridors" tile becomes "Saved satellite", rows below with Show / Remove / Stop.
-- Cost **M-L** (a pick mode on the map, one satellite layer per detail level). Risk: medium: the square edges look like
-  a broken map; picking small creeks by tapping is hard; the Layers sheet grows.
+## B — Outline always, plain outside
+- As A, but while saved satellite is drawn everything outside the outline is one plain ground with the rule lines, water
+  and names on it: a clean edge. Roads and land shading outside the corridor are not shown then. Same key rows, same
+  save.
+- Cost **M**. Risk: medium: the roads to the river disappear outside the corridor when zoomed in offline; the fill is
+  remade when a corridor is added or removed (one polygon with holes, fine for tens).
 
-## C — The prototype as sent
-- Map: no outline at any zoom; satellite from z11 inside the saved tiles (square edges); stretched past the saved
-  detail; below z11 nothing shows where satellite is saved (the owner's worry).
-- Start: "Save offline satellite · Corridor" on the water's Map tab; the sheet's words as sent ("Corridor section",
-  "Whole River / Custom Section", "STANDARD · z11–14 / HIGH DETAIL · z11–16", "Est. 3.4 MB · 4 packs",
-  "43 / 750 packs").
-  Drawn with the app's tokens, not the prototype's purple.
-- List: More > Offline maps, "Offline satellite · 43 / 750 packs", rows with View / Delete; progress only in the sheet.
-- Cost **S-M**. Risk: medium: zoom and pack words are not plain for an ESL reader; nothing marks saved satellite when
-  zoomed out.
+## C — Outline only when hidden
+- The outline shows only where the satellite is not drawn: zoomed out, and past the saved detail, where the satellite
+  stops (the drawn map comes back) instead of stretching. Inside the saved zoom: satellite with the clean edge of B, no
+  outline. Key rows: as A when zoomed out; "Satellite saved: not this close. Zoom out to see it." past the detail.
+- Same save. Cost **M**. Risk: medium: B's roads cost, plus the picture vanishing when you zoom in one step too far.
+
+## D — The prototype as sent
+- Map: nothing marks saved satellite when zoomed out; satellite in square tiles from close zoom; stretched past the
+  detail; no key rows. Save: "Save offline satellite" on the water's Map tab; a sheet: Whole river / A section (drag two
+  rings); Standard / High detail (words, no pictures); the size; progress in the sheet. List: "Saved satellite" with
+  Show on map / Remove. Plain words throughout (the prototype's "z11–14", "packs" and "Delete" replaced).
+- Cost **S-M**. Risk: medium: no answer to his outline ask; no quality pictures (his 12-04 ask "see the quality").
 
 ## Recommendation: A
-It answers his words directly: the outline shows where the satellite is at every zoom, and the dim outside shows where
-it ends, so no square tile edge ever looks like a broken map. It keeps the prototype's place (the water's Map tab) and
-his 12-04 asks (see the quality, cost first, append only), and uses words that exist ("Satellite by area"). All of it is
-plain style layers both engines draw. Cheaper than B; C leaves his outline question unanswered.
+It answers his ask at every zoom (the outline says where the satellite is, zoomed out or in) and keeps the drawn map at
+full strength around the corridor, roads included, which an angler needs to reach the water with no signal. It is the
+cheapest of the three outline options (no fill to keep up). B and C buy a clean edge by hiding the roads outside the
+corridor; C also loses the picture when zoomed in past the detail. D leaves his outline question open.
 
-## The question (one, whole options)
-**Offline satellite corridors (picture `corridors-proposal.png`, web app; the phone follows your pick): how should a
-saved corridor show, and how do you save one?**
-- **A (Recommended):** outline at every zoom; inside it the satellite with everything outside dimmed; past the saved
-  detail the picture is stretched with a note. Save from the water's Map tab (whole or part, Standard / Close-up with
-  pictures, cost first); list, progress and Remove in More > Offline maps.
-- **B:** outline only where the satellite is hidden (zoomed out, or past the saved detail, where satellite stops);
-  raw square tile edges in between. Save by tapping rivers on the map; list in the Layers sheet.
-- **C:** the prototype as sent: no outline; satellite from z11; zoom and pack words; View / Delete in Offline maps.
+## The question (dialog-ready; header "Corridors")
+How should a saved satellite corridor show on the map, and how do you save one? (On the web nothing is saved; the
+pictures show how the phone will work.)
+- **A: Outline always (Recommended).** An outline round the saved river at every zoom; satellite inside it, the normal
+  map with roads around it; less sharp when zoomed in past what you saved. Save from the river's Map tab, with a
+  picture of each detail level; the list is in Offline maps.
+- **B: Outline, plain outside.** Like A, but while satellite shows, the map outside the outline goes plain: a clean
+  edge, no roads outside. Same way to save.
+- **C: Outline only when hidden.** The outline shows only when you are zoomed too far out or in to see the satellite;
+  the satellite stops instead of going less sharp; plain outside like B. Same way to save.
+- **D: The prototype.** No outline; satellite only when zoomed in close; save from the river's Map tab without
+  pictures; Show on map and Remove in Offline maps.
 
 Default while waiting: nothing is built (his rule: proposal first).
 
 ## Not verified / not pictured
-- Mapbox itself: not drawn (no Mapbox emulator for this lane, and his web-first rule). Pack counts follow Mapbox's
-  published bands, not a real download; MB per tile is unmeasured.
-- Only light theme, web 1280. Not shot: dark, cvd, web 900, text scale 1.15 / 1.3. The water's Map tab and Offline maps
-  window are real; the buttons, windows and rows in them are mockups.
-- Not pictured: "Part of it" ends on the map, a lake (its corridor would be the shore ring), the Map key row for the
-  outline, the failed and waiting-for-Wi-Fi rows, the online-with-outline state.
+- Mapbox itself (no Mapbox emulator for this lane; his web-first rule). Pack counts follow Mapbox's table, not a real
+  download; MB per tile is unmeasured.
+- Only light theme at web 1280. Not shot: dark, cvd, web 900, text scale 1.15 / 1.3. Rows 5-6 are mockups.
+- Not pictured: "Part of it" ends on the map, a lake (its corridor would be the shore ring), the failed and
+  waiting-for-Wi-Fi rows, the near-the-limit warning, the online-with-outline state, a downloading corridor at river
+  zoom.
 - In the dev web app, switching to satellite logs "this.expression.interpolationFactor is not a function" in the
   console before any corridor layer is added (seen here; not followed up).

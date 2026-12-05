@@ -64,7 +64,8 @@ evict the satellite cache.
   corridors we probably want outline of where it would be when zoomed out/in etc if it isnt visible". Before any
   build: a proposal with pictures (how a corridor shows at each zoom, an outline where it is hidden or not yet
   loaded, download / progress / storage states), for his pick.
-- The proposal (web app, owner 12-05 "first wave uses webapp"): `T1411-files/corridors-proposal.md` and `.png`.
+- The proposal (web app, owner 12-05 "first wave uses webapp"): `T1411-files/corridors-proposal.md`, sheets
+  `corridors-proposal-map.png` and `corridors-proposal-save.png`.
 
 ## 3. Crashes and the flaky tests
 T1374 PMTiles "wrong magic number" still climbing (read the platform split first) · T1375 two new crash kinds ·
