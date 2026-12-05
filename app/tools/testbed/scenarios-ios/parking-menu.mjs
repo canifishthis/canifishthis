@@ -71,8 +71,10 @@ export const parkingMenuIos = {
       if (!sheet && d.hasId('spot-title')) throw new Error(`no sheet and the spot page is all there is (saw: ${words}; picture ${path.basename(f)})`);
       return sheet ? `the system sheet is up: ${words}` : `no sheet: ${words}`;
     });
-    await ctx.step("cleanup: the sheet put away, this run's spot deleted", async () => {
-      if (d.screenText().some((w) => w === 'Cancel')) { ctx.flow('tap-text', { TEXT: 'Cancel' }); await d.sleep(1500); }
+    await ctx.step("cleanup: the app started again, this run's spot deleted", async () => {
+      // the tap may have handed the phone to a map app (one app answering opens at once): the app is started again first
+      await ctx.ios.coldStart(ctx, { ms: 600_000 });
+      await d.sleep(3000);
       return `${await purge()} test spot(s) deleted`;
     });
   },

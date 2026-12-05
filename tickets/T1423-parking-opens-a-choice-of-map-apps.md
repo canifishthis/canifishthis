@@ -76,4 +76,12 @@ app they want to open or set default."
   import graph and fails if SpotHost, SpotsScreen, AddSpot, SpotPage or `directions` reach it. Picture:
   `T1423-files/web-spots-tab.png` (Spots tab, store notice kept). The privacy page's Directions sentence now says
   the phone shows its own list (a changed public sentence: for the owner's eye).
-- Left: Mapbox phone proof (Android `n1_pixel_mapbox`, iPhone `n1_iphone_mapbox`), not yet done.
+- Review fixes (PR #632): the store-shots resolver is `apps/mobile/spot-parts.js` with `tools/spot-parts.test.ts`; the web
+  graph test now forbids every file under `spot/` and `add/` (the `@app/*` data layer Shell imports on the web is data,
+  not screens); no map app on an iPhone is reported (W46) before Apple Maps' web link is tried; a `geo:` link no Android
+  app answers is reported and shown by `openLink` as "Could not open directions in a maps app." (`linkFailedLine`);
+  the Play listing line is plain; web and native bundles built with the JSON import (heavy.sh): both parse it.
+- Mapbox phone proof (scenario `parking-menu`, Android `n1_pixel_mapbox`, iPhone `n1_iphone_mapbox`, reinstall only):
+  pictures `T1423-files/parking-android-mapbox-*.png` and `parking-ios-mapbox-*.png`. Each device holds ONE map app that
+  answers (Android: Google Maps for `geo:`; the simulator: Apple Maps), so each opened it at once and NO list was drawn.
+  The iPhone action sheet and Android's "Open with" list with two or more apps are not seen on a device.
