@@ -62,8 +62,8 @@ Owner-only steps are marked **[you]**; everything else Claude keeps ready.
 
 - [ ] ≥12 testers opted in continuously since 2026-11-23 (or the later restart date) **[you, Play Console]**
 - [ ] 14 days passed: on or after 2026-12-07 **[you]**
-- [ ] `feedback-log.md` current: every Play testing-feedback item read in the Console and logged (Play has no API for it)
-      **[you read the Console; Claude writes the rows]**
+- [ ] `feedback-log.md` current: all tester feedback reaches the owner directly (relayed in chat, or TestFlight / iOS); a
+      Play Console testing-feedback item, if one ever comes, is logged too **[Claude writes the rows]**
 - [ ] `feedback-log.md` current for the automatic sources: `.venv/bin/python -m pipeline reports` read, every NEW item a
       row plus a ticket **[Claude]**
 - [ ] `releases.md` current through the last release on Closed, each feedback row with its "Fixed in" **[Claude]**
@@ -81,8 +81,8 @@ Owner-only steps are marked **[you]**; everything else Claude keeps ready.
 ## How each file is kept up to date
 
 - **Every chat, `docs/agents/START-HERE.md` step 0:** run the reports command; each NEW report, crash kind, TestFlight item or
-  relayed tester message becomes a ticket AND a `feedback-log.md` row (status "open", "Fixed in" empty). Ask the owner
-  whether Play testing feedback came in (no API) and log what he relays.
+  relayed tester message becomes a ticket AND a `feedback-log.md` row (status "open", "Fixed in" empty). Play testers send
+  their feedback to the owner directly (owner 2026-12-05); log what he relays.
 - **Every release, `runbooks/release-by-hand.md` Step 8:** add a `releases.md` row (version, date, tracks, what changed,
   feedback rows answered) and set "Fixed in" plus status "fixed" on each feedback row the release closes.
 - **Ticket closed outside a release** (a worker or data change): set the row's "Fixed in" to what shipped it

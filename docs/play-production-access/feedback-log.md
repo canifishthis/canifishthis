@@ -11,7 +11,7 @@ are short and neutral, in our words; no quotes that identify anyone (the tickets
 
 - **ID**: `F` + number, never reused.
 - **Date**: when the feedback arrived (or the report / crash was read).
-- **Channel**: `Play testing feedback` (Play Console, no API: the owner reads it) / `TestFlight` (read by
+- **Channel**: `Play testing feedback` (Play Console form; none so far: Play testers send theirs to the owner) / `TestFlight` (read by
   `.venv/bin/python -m pipeline reports`) / `in-app report` (Report a problem, via the feeds workers; `prod` or `staging`
   worker) / `crash report` (automatic, via the feeds workers) / `email` / `in person` (told to the owner, or sent to him
   in a message; he relays it).
@@ -141,5 +141,4 @@ answered with no change by the owner's pick (F49), 2 closed as noise or declined
 added 2026-12-05: F78 (the iPhone "min-max" badges, T1417), F79–F83 (TestFlight, T1426), F84–F85 (staging reports, T1427) and
 F86 (a 0.11.0 background-CPU crash, T1402). Rows moved 2026-12-05: F47–F52 (0.10.0 look A shipped; F49 no change, F52 waits on
 hillshade T1204, F51 on T890), F06, F23, F59 (0.11.0), F61 and F62 (closed, pending 0.12.0), and the rows whose ticket was folded
-into another (T595, T1173, T1317, T1365). Not read by Claude on 2026-12-05: Play Console testing feedback (no API; owner: read the
-Console; 2026-11-24 none had come in). Recount before applying.
+into another (T595, T1173, T1317, T1365). Play Console testing feedback: none (owner 2026-12-05: all feedback came to him directly or through iOS). Recount before applying.

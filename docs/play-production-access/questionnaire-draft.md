@@ -51,8 +51,8 @@ We collected feedback through four channels, each logged with its ticket and the
 3. **Messages and in person:** testers sent the owner screenshots and screen recordings, which he passed on.
 4. **Email:** the "Join the test" address.
 
-No feedback came through Google Play's own testing-feedback form (owner 2026-11-24: "all was through the app
-pathway"; testers did not know how to use the Play form), so the in-app report is the channel we pointed testers to.
+No feedback came through Google Play's own testing-feedback form (owner 2026-11-24, 12-05: testers send theirs to him
+directly, or it comes through the app or TestFlight), so the in-app report is the channel we pointed testers to.
 
 What it said, in short (counts as of 2026-12-05, 86 rows; recount before applying): 30 pieces of tester feedback from 11
 tags (some may be one person), 25 in-app reports and 31 crash rows. Most were about wording that was hard to read (gear
@@ -163,8 +163,8 @@ plausible, not that it is met.
 1. Q1: the recruiting-ease pick; asked vs opted-in counts; time to reach 12.
 2. Q2: features testers did not reach; where testers live and fish; active testers per week and sessions (Play Console Statistics, TestFlight
    Sessions); share of testers who reported.
-3. Q3: recount before applying (owner 2026-11-24: no Play Console testing feedback came in; all of it came through
-   the app; owner: read the Console's Testing feedback again before applying).
+3. Q3: recount before applying (owner 2026-12-05: all feedback came to him directly
+   or through the app / TestFlight).
 4. Q4: the target age group as set in Play Console > App content.
 5. Q5: the rule book's page count; the no-ads / no-account wording.
 6. Q6: the installs range; B.C. licence sales (source, year); website visits.
