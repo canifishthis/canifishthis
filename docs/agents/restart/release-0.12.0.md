@@ -51,3 +51,4 @@ page says where to work and how to start.
 - Step 2 corridors proposal; T1420 credits proposal: pictures, whole options.
 - T1191 (step 7, the naming model): a data build, so a binding diff for him before the cut.
 - T1373 (the 0.11.0 phone pass) and T1351 (large text, the map lock) are still his.
+- After the 0.12.0 cut: `release-by-hand.md` Step 8's production-access rows (`releases.md`, "Fixed in", questionnaire; T1046). F61, F62, F78 and F86 read "0.12.0 (pending)".

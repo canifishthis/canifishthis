@@ -51,20 +51,18 @@ We collected feedback through four channels, each logged with its ticket and the
 3. **Messages and in person:** testers sent the owner screenshots and screen recordings, which he passed on.
 4. **Email:** the "Join the test" address.
 
-No feedback came through Google Play's own testing-feedback form (owner 2026-11-24: "all was through the app
-pathway"; testers did not know how to use the Play form), so the in-app report is the channel we pointed testers to.
+No feedback came through Google Play's own testing-feedback form (owner 2026-11-24, 12-05: testers send theirs to him
+directly, or it comes through the app or TestFlight), so the in-app report is the channel we pointed testers to.
 
-What it said, in short (counts as of 2026-11-24; TODO refresh before applying): 16 pieces of tester feedback from at
-least 7 testers, 9 in-app reports and 14 crash kinds. Most were about wording that was hard to read (gear lines, gauge
-words, a sentence about missing gauges), map display (labels off their place, an iPhone map at two thirds width, a
-highlight that did not stay, land closed to fishing hard to see, odd highlighting on a lake, ditches drawn as part of
-a river), and a few behaviours (the day picker stopping at December, sub-tabs scrolling, "Flows into" opening the rules
-instead of the map, the app not opening at the user's location, a slow first switch to Runs). Crash reports were mostly
-early (0.4.0–0.6.x: data updates and map views) and are fixed; the late ones were mostly one search engine's page
-renderer running the website. Testers also said the app was clear: one was positive overall on how much fits on a
-screen while staying readable (F15). Of the 39 rows, 25 are fixed in a shipped release and 6 more in 0.9.0 (F15, F16,
-F21, F22, F24, F25), which shipped on 2026-11-24 (Closed testing, build 44;
-data r-0aec88ed3edb).
+What it said, in short (counts as of 2026-12-05, 86 rows; recount before applying): 30 pieces of tester feedback from 11
+tags (some may be one person), 25 in-app reports and 31 crash rows. Most were about wording that was hard to read (gear
+lines, gauge words), map display (labels off their place, an iPhone map at two thirds width, land closed to fishing hard
+to see, too few names zoomed out, badges that read "min-max" on iPhone), and a few behaviours (the day picker stopping at
+December, sub-tabs scrolling, "Flows into" opening the rules, a slow first switch to Runs, an Add a spot crash on
+Android). Crash reports were mostly early (0.4.0-0.6.x) and are fixed; the late ones were mostly one search engine's page
+renderer running the website. Testers also said the app was clear (F15, F47). Of the 86 rows: 40 are fixed in a shipped
+release (3 awaiting the owner's read), 3 more are fixed on `main` for 0.12.0, 1 was answered with no change (F49), 2 are
+closed as noise or declined, 7 are in progress and 33 are open and ticketed.
 
 ---
 
@@ -120,11 +118,13 @@ plausible, not that it is met.
 - **Stability:** every crash kind from testing triaged; the early ones (data updates, map views, first install) fixed in
   0.5.0–0.6.9 (F26–F33); error reports that are not defects classed apart (F34); the production triage's app fixes in
   0.9.0 (F35).
-- **0.9.0 (fixes for closed-test feedback; Closed testing 2026-11-24, build 44):** the Class II tag sits right under the water's name (F21); ditches no longer drawn
-  as part of a river (F22, a data fix); Runs reads ahead so the first switch is quicker (F23, part); a selected slough
-  or side channel is outlined once instead of boxed (F25); "Flows into" opens the receiving water's map (F24); the
-  day picker runs to March 31, 2027 (F16); regs sub-tabs jump (F15); app fixes from the production crash triage
-  (F35, part).
+- **0.9.0 (Closed 2026-11-24, build 44):** the Class II tag under the water's name (F21); ditches no longer part of a
+  river (F22); a quicker first switch to Runs (F23, part); a slough outlined once (F25); "Flows into" opens the map
+  (F24); the day picker to March 31, 2027 (F16); regs sub-tabs jump (F15); crash-triage fixes (F35, part).
+- **0.10.0 (Closed 2026-11-29, build 46):** more lake, river and town names zoomed out, borders that read as borders,
+  tidier phone map controls (F47, F48, F50, F52 in part); the tapped water was answered with no change (F49).
+- **0.11.0 (Closed 2026-12-02, builds 48-49):** the whole-water button no longer covers a label (F59); Add a spot no
+  longer ends the app on Android (F64, F73).
 
 ### Q8. How did you decide that your app is ready for production?
 
@@ -141,9 +141,9 @@ plausible, not that it is met.
   Android vitals), and the crash-free share from our own reports for the build applied with.
 - **The rules are checked against the rule book:** every rule shows its rule-book page; the owner reviewed the
   regulations water by water in a review tool before release (TODO owner: one line on how much was reviewed).
-- **Testers' feedback is answered:** 25 of 39 tester, report and crash rows fixed in a shipped release, 1 more
-  shipped and waiting on the owner's check, 6 fixed in 0.9.0, 3 in progress, 4 open and ticketed (`feedback-log.md`,
-  2026-11-24).
+- **Testers' feedback is answered:** of 86 tester, report and crash rows, 40 are fixed in a shipped release (3 waiting
+  on the owner's check), 3 more are fixed on `main` for 0.12.0, 7 are in progress, 33 are open and ticketed, 1 was
+  answered with no change and 2 are closed as noise (`feedback-log.md`, 2026-12-05).
 - **0.9.0's numbers (2026-11-24, release r-0aec88ed3edb):** the release ran every check on its own data before staging: the
   app suite (9,471 tests passed, 17 skipped), the feeds worker suite (626 passed), the pipeline's no-data tier on a
   fresh copy of the code and its data tier on the release, the rule-by-rule binding diff against the live release
@@ -163,11 +163,11 @@ plausible, not that it is met.
 1. Q1: the recruiting-ease pick; asked vs opted-in counts; time to reach 12.
 2. Q2: features testers did not reach; where testers live and fish; active testers per week and sessions (Play Console Statistics, TestFlight
    Sessions); share of testers who reported.
-3. Q3: recount before applying (owner 2026-11-24: no Play Console testing feedback came in; all of it came through
-   the app).
+3. Q3: recount before applying (owner 2026-12-05: all feedback came to him directly
+   or through the app / TestFlight).
 4. Q4: the target age group as set in Play Console > App content.
 5. Q5: the rule book's page count; the no-ads / no-account wording.
 6. Q6: the installs range; B.C. licence sales (source, year); website visits.
-7. Q7: done for 0.9.0 (shipped 2026-11-24).
+7. Q7: done through 0.11.0; add 0.12.0.
 8. Q8: Android vitals crash and ANR rates (28 days); crash-free share for the build; how much of the regulations
    was reviewed; the privacy policy URL; refresh the fixed counts.
