@@ -11,7 +11,8 @@ The other definitions the ticket names, each a run of its own:
 
     --variant key      the search key (accents and apostrophes off) instead of the case-folded name
     --variant kind     the name and the water kind
-    --variant bbox     a water's point is the centre of all its parts' box, not the middle of its widest part
+    --variant bbox     a water's point is the centre of all its parts' box, not the app's point
+    --variant widest   a water's point is the middle of its widest part (this count's first reading)
     --link-m 2000      waters of one name are one place when this close (default 5000 m)
     --dump "Moose Lake"  print each water of that name: item, regions, point, nearest-town line (to stderr)
 
@@ -19,7 +20,10 @@ Definitions (as the ticket states them):
 - a water: core `item` with `pieces > 0`, the rows the search index reads (`INDEX_ITEMS`);
 - same name: the display name, case-folded, spaces collapsed;
 - region: core `item_area.regions`, the whole set as one value;
-- nearest town: core `place` of kind city, town or village with a position (T972 `ANCHOR_KINDS`, `searchIndex.ts`);
+- a water's point: the app's (`pointOfGeoRows`, app/packages/data/src/sql/shared.ts), the part mid nearest the
+  centre of the water's box (geo `part_geo`);
+- nearest town: core `place` of kind city, town or village with a position (T972 `ANCHOR_KINDS`, `searchIndex.ts`),
+  never a town of the water's own name (as T972's `pool`);
 - (c): `metresApart` distance rounded to the whole km ("under 1 km" below 500 m), the bearing from the town in 8
   compass points, as `tellPlacesApart` reads it; `c_ladder` is that function's whole ladder (finer, then next towns).
 """
@@ -86,7 +90,10 @@ def read_waters(core, geo, variant):
     parts = defaultdict(list)
     for o, mlon, mlat, w, s, e, n in geo.execute(
             "SELECT ord, mid_lon, mid_lat, w, s, e, n FROM part_geo ORDER BY ord, part_ix"):
-        parts[o].append((mlat / 1e6, mlon / 1e6, w / 1e6, s / 1e6, e / 1e6, n / 1e6))
+        mid = (mlat / 1e6, mlon / 1e6)
+        # boxOfParts: a part with no box counts as its mid point
+        box = (w / 1e6, s / 1e6, e / 1e6, n / 1e6) if None not in (w, s, e, n) else (mid[1], mid[0], mid[1], mid[0])
+        parts[o].append((mid, box))
     anchors = [(n, k, la, lo) for n, k, la, lo in core.execute(
         "SELECT name, kind, lat, lon FROM place WHERE lat IS NOT NULL AND name IS NOT NULL ORDER BY place_id")
         if k in ANCHOR_KINDS]
@@ -95,15 +102,25 @@ def read_waters(core, geo, variant):
         if not ps:
             raise SystemExit(f"{w['item']} has no part in geo part_geo: not the release this was written for")
         w["nparts"] = len(ps)
+        W, S = min(b[0] for _, b in ps), min(b[1] for _, b in ps)
+        E, N = max(b[2] for _, b in ps), max(b[3] for _, b in ps)
+        cx, cy = (W + E) / 2, (S + N) / 2
         if variant == "bbox":
-            W, S, E, N = min(p[2] for p in ps), min(p[3] for p in ps), max(p[4] for p in ps), max(p[5] for p in ps)
-            w["pt"] = ((S + N) / 2, (W + E) / 2)
-        else:  # the middle of its widest part
-            big = max(ps, key=lambda p: (math.hypot(p[4] - p[2], p[5] - p[3]), -p[0]))
-            w["pt"] = (big[0], big[1])
+            w["pt"] = (cy, cx)
+        elif variant == "widest":  # the middle of its widest part (this count's first reading)
+            w["pt"] = max(ps, key=lambda p: (math.hypot(p[1][2] - p[1][0], p[1][3] - p[1][1]), -p[0][0]))[0]
+        else:  # the app's point (`pointOfGeoRows`, data/src/sql/shared.ts): the part mid nearest the box's centre
+            k = math.cos(cy * math.pi / 180)
+            mids = [m for m, _ in ps if not (m[0] == 0 and m[1] == 0)]
+            if not mids:
+                raise SystemExit(f"{w['item']} has no part mid in geo part_geo")
+            w["pt"] = min(mids, key=lambda m: ((m[1] - cx) * k) ** 2 + (m[0] - cy) ** 2)  # first wins a tie, as reduce
         # 16 waters (lower Fraser channels and sloughs) have no item_area row: their region is not known, said as ""
         w["regions"] = area[w["ord"]] if w["ord"] in area else ""
-        near = sorted(((metres_apart(w["pt"], (a[2], a[3])), a) for a in anchors), key=lambda x: (x[0], x[1][0]))
+        # never a town of the water's own name (tellPlacesApart's `pool`): Williams Lake is not placed from Williams Lake
+        own = search_key(w["name"])
+        near = sorted(((metres_apart(w["pt"], (a[2], a[3])), a) for a in anchors if search_key(a[0]) != own),
+                      key=lambda x: (x[0], x[1][0]))
         w["near"] = near[:NEAREST_TOWNS]
         d, a = near[0]
         w["town"] = a[0]
@@ -257,7 +274,7 @@ def count(waters, anchors, link_m):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("release", type=Path, help="a release folder holding manifest.json (data/release/<r-id>)")
-    ap.add_argument("--variant", choices=("name", "key", "kind", "bbox"), default="name")
+    ap.add_argument("--variant", choices=("name", "key", "kind", "bbox", "widest"), default="name")
     ap.add_argument("--link-m", type=float, default=5000.0)
     ap.add_argument("--dump", action="append", default=[], help="a name whose waters to print to stderr")
     args = ap.parse_args()

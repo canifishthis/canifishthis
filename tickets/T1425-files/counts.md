@@ -3,7 +3,8 @@
 The summary and the definitions are in the ticket (`## Counts (2026-12-05)`). These are the longer tables behind it.
 Release `r-cb33c6f1a341` (LATEST on 2026-12-05): 19,793 waters (core `item`, `pieces > 0`, the rows the search index
 reads), 2,257 shared names holding 6,932 waters. "Places" = separate spots: the name's waters linked when 5 km apart
-or less. (a) region; (b) region + nearest city, town or village; (c) region + "12 km NE of <town>".
+or less. (a) region; (b) region + nearest city, town or village, never one of the water's own name; (c) region +
+"12 km NE of <town>".
 
 Every number here and in the ticket comes from [counts.py](counts.py) (its docstring has the exact command; read-only
 on the release folder). `--variant`, `--link-m` and `--dump` give the other definitions and the hand check.
@@ -106,9 +107,8 @@ of them shares a name.
 
 ## Spot check: Moose Lake, by hand
 
-Each water's point (the middle of its widest part, from `geo` `part_geo`), its region (`item_area`) and line (c).
-Checked from what is known of these lakes, not against a map layer: wbk:329619001 (1,412 ha) is Moose Lake in Mount
-Robson Park, Region 7A, right.
+Each water's point (the app's `pointOfGeoRows` over `geo` `part_geo`), its region (`item_area`) and line (c), as
+`counts.py --dump "Moose Lake"` prints them. wbk:329619001 (1,412 ha) is Moose Lake in Mount Robson Park, Region 7A.
 
 | item | region | point | (c) |
 |---|---|---|---|
@@ -125,8 +125,11 @@ Robson Park, Region 7A, right.
 | wbk:329565741 | 7B | 58.6563, -125.7524 | 177 km W of Fort Nelson |
 | wbk:329632820 | 7B | 59.0714, -127.2299 | 119 km SE of Lower Post |
 
-Trout Lake (8) and Beaver Lake (14) were checked the same way: Trout Lake wbk:329532606 is the one in Vancouver
+Trout Lake (8) and Beaver Lake (14) the same way (`--dump`): Trout Lake wbk:329532606 is the one in Vancouver
 ("4 km E of Vancouver"), wbk:329120715 (2,855 ha) the big one in the Kootenay ("46 km NE of Nakusp"); Beaver Lake
 wbk:329676320 is in Saanich ("6 km N of Saanich") and wbk:329532620 in Stanley Park ("3 km SE of West Vancouver").
-The named ones sit in the regions shown (checked from knowledge, not against the region polygons). Seen there: a city's point is its centre, so a lake inside a city reads
-"4 km E of Vancouver", and the nearest town can be across water (Stanley Park reads from West Vancouver).
+The independent review of #624 tested 7 of these points against the region polygons of the map's tile layer
+(`data/generated/tiles/layers/region.geojsonl`, not the release): all 7 lie in the regions shown, and it confirmed the
+areas of wbk:329619001 (1,412 ha) and wbk:329120715 (2,855 ha). Seen there: a city's point is its centre, so a lake
+inside a city reads "4 km E of Vancouver", and the nearest town can be across water (Stanley Park reads from West
+Vancouver).
