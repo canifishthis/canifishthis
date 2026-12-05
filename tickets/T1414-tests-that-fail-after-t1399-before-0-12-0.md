@@ -46,7 +46,7 @@ line), and the full build's binding diff he accepted (T1333 ## Owner, 2026-12-04
 - test_dfo_salmon right-aligned rows: the 2025-03 Region 5a page was only in the old checkout's churn cache; frozen as
   a fixture beside the Region 6 ones.
 - test_review_closed_areas: passes once `data/source/fwa/fwa.gpkg` is there (missing: a 503, the `closure` KeyError).
-  One run in six had a SIGSEGV in the `wt` fixture's `git init` (an ERROR); not seen again, no change made.
+  One run had a SIGSEGV in the `wt` fixture's `git init` (an ERROR); the next eight passed, no change made.
 
 ## Acceptance
 Each test passes on the 0.12.0 candidate, or its expectation changes with a reason (the data changes the owner has
