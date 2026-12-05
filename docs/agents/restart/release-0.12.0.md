@@ -31,4 +31,5 @@ page says where to work and how to start.
 ## Owner steps
 - T1378: satellite on every map, one whole-options question before that UI is built.
 - The Mapbox wordmark spot: a look, with pictures.
+- T1191 (step 7, the naming model): a data build, so a binding diff for him before the cut.
 - T1373 (the 0.11.0 phone pass) and T1351 (large text, the map lock) are still his.

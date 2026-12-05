@@ -4,7 +4,7 @@ Status: OPEN — the plan the owner picked 2026-12-04 (T1409); left (Claude): st
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1411 | Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work | OPEN | — | steps 1-6 below in order (Mapbox switch, satellite corridors, crashes, map speed, small UI, tooling); T1333 and T1382 land first; the cut is the owner's |
+| T1411 | Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work | OPEN | — | steps 1-7 below in order (Mapbox switch, satellite corridors, crashes, map speed, small UI, tooling, then T1191 naming); T1333 and T1382 land first; the cut is the owner's |
 
 Source: owner 2026-12-04 (T1409 `## Owner`): "we want all the small app only stuff but also we want the offline
 satellite stuff too ... then later we can do correctness since that eats tokens so it can be a later data release";
@@ -29,13 +29,13 @@ head-to-head report is `docs/app-integration/T1155-files/head-to-head.md` (#570)
 - Release builds use Mapbox on Android and iPhone. Bring from `exp/T1155-play-internal` what a Mapbox release needs:
   the R8 floors for Mapbox builds (`app/tools/r8-report.mjs` MAPBOX_FLOORS 60; measured 62.4-62.7, MapLibre 76) and
   skipping the `libmaplibre.so` check on a Mapbox build. The CI bundle job names the engine; `build-apk.sh` checks it.
-- Satellite from Mapbox: today both engines draw Esri World_Imagery (`layers.source.json`, `core/src/imagery.ts`).
+- Satellite from Mapbox: today both engines draw Esri World_Imagery (`app/packages/map/style/layers.source.json`, `app/packages/core/src/imagery.ts`).
   The owner on build 51: "why does the satellite on mapbox build still say powered by esri?" Mapbox builds use
   `mapbox://mapbox.satellite`; the credits chip names Mapbox / Maxar. Finds from 2026-11-26 that go with it: the
-  licences table holds Esri's words as its own literal (`core/src/menu/licences.ts`); the ArcGIS key is passed
-  whatever the imagery provider is (`apps/mobile/src/config.ts`).
+  licences table holds Esri's words as its own literal (`app/packages/core/src/menu/licences.ts`); the ArcGIS
+  key is passed whatever the imagery provider is (`app/apps/mobile/src/config.ts`).
 - The Mapbox wordmark. The owner: "the mapbox attribution is super invasive too". It is required by Mapbox's terms
-  (`View.tsx` LOGO_AT, bottom 64 / right 12; the "i" is off, our credits chip carries the credits): put it in the
+  (`app/packages/map/src/native/mapbox/View.tsx` LOGO_AT, bottom 64 / right 12; the "i" is off, our credits chip carries the credits): put it in the
   least invasive spot the terms allow; pictures to the owner (a look).
 - T1394 far too many "tidal water" labels (say whether it is Mapbox only) · T1386 Mapbox usage warnings through the
   feeds worker, long before any charge · T1148 the privacy page says satellite tiles are not stored: they are ·
@@ -86,6 +86,12 @@ colour follows faster · T883 one readable "How this was decided".
   roots, `build_tidal_boundary.py`) · T560 items 1, 4, 7, 8 · T667 slice 8 step 4.
 - T1410's small leftovers, as a lane passes by.
 
+## 7. The naming model, T1191 (after the app work; owner 2026-12-04: "Keep it in 0.12.0")
+One name fact per part, written by Python, and one TypeScript composer for every screen, replacing the hand-kept lists
+(`REVIEWED_INSIDE`, `AREA_SHORT`, `MOUTH_WORDS`); its audit: about 4,200 subtitles and 330 names change to the words he
+ruled. The access tags are already built (T1357, T1358, 0.11.0). It needs a data build, so 0.12.0 carries a binding diff
+for the owner. Depends: T1196 (in the phone-pass list) first; T1199. Size: L.
+
 ## The release
 - The 0.12.0 phone pass closes T1073 (after its TestFlight detection piece), T1196, T1338, T1354, T1317; the owner's
   0.11.0 pass (T1373) and T1351 (large text, the map lock) are his, before it.
@@ -100,4 +106,9 @@ colour follows faster · T883 one readable "How this was decided".
   from the second). The untracked h2h handoff note in `wt-T1155-h2h`: its findings are step 1 above.
 - `.env` is only in the old checkout and is not needed (OUTSIDE-GIT.md). The new folder's memory holds every note.
 
-Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, the phone passes, the cut.
+Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's binding diff, the phone passes, the cut.
+
+## Owner
+- [x] 2026-12-04 — T1191 (the naming model, set for 0.12.0 on 12-01) against today's app-only scope: later data release,
+  keep in 0.12.0, or decide later? → "this seems obsolete? " (2026-12-04); shown it is half done (access tags built,
+  the composer never built): "Keep it in 0.12.0" (2026-12-04). Step 7 above.

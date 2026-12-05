@@ -1,10 +1,10 @@
 # T1191 — The naming model: one `part_place` fact, one composer, names and chips for every part
 
-Status: OPEN — design done; the owner picked P3 and the full first stage for the 0.10.0 re-cut, but none of it was built for 0.10.0; 0.11.0 takes only the access tags, written by Python (owner 2026-12-01: T1357, T1358); the naming model is 0.12.0; his naming answers of 2026-11-27 are recorded (Q4 settled 2026-11-27, below); build tickets are numbered by the planning chat from the plan.
+Status: OPEN — design done; the access tags are built (T1357, T1358, 0.11.0); the rest is 0.12.0 step 7 of T1411 (owner 2026-12-04: "Keep it in 0.12.0"); left (Claude): the facts step and the composer, after the 0.12.0 app work; his naming answers of 2026-11-27 are recorded (Q4 settled 2026-11-27, below).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1191 | The naming model: one `part_place` fact, one composer, names and chips for every part | OPEN — design done; build in the 0.10.0 re-cut | — | the 7 build tickets (planning chat numbers them); a Python facts step and one TypeScript composer |
+| T1191 | The naming model: one `part_place` fact, one composer, names and chips for every part | OPEN | — | 0.12.0 step 7 (T1411): a Python facts step and one TypeScript composer, every surface on it, the hand lists deleted; a data build and the owner's binding diff |
 
 Source: the owner's naming rulings, 2026-11-26 (planning chat), verbatim; the notes `naming-pathway-audit` (the audit),
 `naming-model-design` (README rounds 1-3 and the sheets P1..P3-6). Related: #312 and T1172 (the words already built),
@@ -112,3 +112,5 @@ Depends: T1196 (first), T1199 (an eco-reserve part is wholly inside). Severity: 
 - [x] 2026-12-01 — Not built in 0.10.0. Does any of it go into 0.11.0? His words (2026-12-01, verbatim): "we want to make sure this is super clean and would never diverge so doing on the app end is a bit scary unless it pulls in the info in build? idk what the best way is here. can we maybe have a new chat look at t1191 and see all that is in it then ask me questions to decide if we are adding it?" A new chat reads the ticket and asks him (options sheet: Python-written tags vs the full first stage vs the next release). Nothing is built until he picks.
   → with the sheet https://claude.ai/artifact/GXco46RMET3ZTHyw4NUCyU (five real waters, today vs tags; options A Python tags / B full first stage / C next release / D tags in the app): "A: Python tags (Recommended)" (2026-12-01 10:50 MST). Reading: into 0.11.0 go only the access tags (No public access · Permit needed · On/Crosses Indigenous land · On/Crosses private land, any touch), written whole by Python, drawn by the app (T1357, T1358). The naming model (part_place, area names, the composer) waits for 0.12.0.
 - [x] 2026-12-01 — After the pick, his words (verbatim): "make surew when sections merge in front end because of same rulkes etc thatr the tags are handled well". Reading: where the map joins neighbouring parts (`mergeNav`: same item, rule-set group and run, live salmon alike), the joined stretch shows ONE tag set, its own, written by Python for every span that can join (68 chains, 161 parts, max 5 today) and looked up by the app; never the tapped piece's. In T1357 / T1358.
+- [x] 2026-12-04 — (T1409 / T1411) Where does the rest go now that 0.12.0 is Mapbox + app work? → "this seems obsolete? ";
+  shown it is half done: "Keep it in 0.12.0" (2026-12-04). It is T1411 step 7.
