@@ -228,6 +228,9 @@ describe("(T150) the parts of this water, listed under the map — the header's 
     expect([view(one, waterMapStart(0)).list, run(one, waterMapStart(0), { type: "list" })]).toEqual([null, waterMapStart(0)]);
     // (T875) the list's place is held by a quiet line, so the bar is as tall as a water of many parts; never on one of many
     expect([view(one, waterMapStart(0)).onePart, view(g, waterMapStart(0)).onePart]).toEqual(["This river is one part", null]);
+    // (T1411 PR 2) the save window names the water itself, never the bar's "Whole water" line
+    expect([view(one, waterMapStart(0)).where, view(one, waterMapStart(0)).waterName])
+      .toEqual(["Whole water", g.parts[0]!.itemName]);
   });
 });
 

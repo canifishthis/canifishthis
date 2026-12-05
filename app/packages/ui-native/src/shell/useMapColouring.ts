@@ -17,7 +17,7 @@ import { connectivity } from "../connectivity";
 import { imageryProbe } from "../imageryProbe";
 import { usePrewarmRuns } from "./prewarm";
 import type { CorridorMap } from "@app/core/corridors";
-import { HAS_CORRIDORS, useCorridors } from "../corridors/useCorridors";
+import { HAS_CORRIDORS, useCorridors, useCorridorsSaved } from "../corridors/useCorridors";
 
 /** Where the map starts the FIRST time. After that the camera is whatever the user left. */
 // z10, above the field's handover: the app opens on rivers you can tap on the Conditions map too
@@ -173,15 +173,18 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    * and arrows; the Map tab's (and a water's map view's) the ground, the water colouring and its switches.
    */
   const carried = lakeValuesCarried(lakeReady);
+  // (T1411) a phone's Corridors row says how many it keeps; the web lists none
+  const saved = useCorridorsSaved();
+  const corridorsKept = HAS_CORRIDORS ? saved : false;
   const layersView = mapTab === "conditions" ? "conditions" : "map";
-  const layers = useMemo(() => layersVM(layersView, layerChoice, { carries: carried, lakeFile, online: imagery.up, corridors: HAS_CORRIDORS }),
+  const layers = useMemo(() => layersVM(layersView, layerChoice, { carries: carried, lakeFile, online: imagery.up, corridors: corridorsKept }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its two facts are the deps
-    [layersView, layerChoice, carried.stocked, lakeFile, imagery.up]);
+    [layersView, layerChoice, carried.stocked, lakeFile, imagery.up, corridorsKept]);
   /** What the Conditions view shows — ONE quantity, the registry's Show (`effective.show`): map, gauges and chart. */
   // (T1372 item 10) the Info map's Layers sheet: the ground alone (Runs and Depth draw their own colours); the draw above stays the Map's
-  const infoLayers = useMemo(() => layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, corridors: HAS_CORRIDORS }),
+  const infoLayers = useMemo(() => layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, corridors: corridorsKept }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its facts are the deps
-    [layerChoice, carried.stocked, lakeFile, imagery.up]);
+    [layerChoice, carried.stocked, lakeFile, imagery.up, corridorsKept]);
   const sheetLayers = mapTab === "runs" ? infoLayers : layers;
   const flowParam: FlowParam = layers.effective.show;
   // THE HORIZON THIS QUANTITY CAN ANSWER (T1189): Level and Temperature have no forecast, so they answer as Now while the held day is
@@ -194,9 +197,9 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // EVERY horizon control picks through this: the foot's tiles and the panel header's chips, ONE state
   const pickDay = hz.pick;
   const onChooseLayer = useCallback((id: string) =>
-    setLayerChoice((c) => chooseLayer(c, id, { carries: carried, lakeFile, online: imagery.up, corridors: HAS_CORRIDORS })),
+    setLayerChoice((c) => chooseLayer(c, id, { carries: carried, lakeFile, online: imagery.up, corridors: corridorsKept })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [carried.stocked, lakeFile, imagery.up]);
+    [carried.stocked, lakeFile, imagery.up, corridorsKept]);
   /*
    * (T211) STANDARD / SALMON: the Map tab's regulations, painted from the province's day or from DFO's salmon. The
    * release's salmon is read and handed to the map whatever the toggle says (`useSalmonColour`), so the toggle is a mode

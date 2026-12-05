@@ -2,8 +2,9 @@
  * (T238, owner 2026-10-29) MORE → OFFLINE MAPS: storage used; the fixed first row "Regulations: all of B.C." (always
  * available offline — no action, ever); the map (one province-wide file today) and the regions listed as parts of it
  * until the map is split by region (T85/T202); on a phone the release download (progress, Resume now) and the Wi-Fi-only
- * setting; (T1154) the satellite imagery kept by region, only when the device lists one. Draws `offlineVM` (core offline.ts) through `useOfflineMaps` (@app/ui); decides nothing. Every press is named
- * and reaches 44 × 44.
+ * setting; (T1154, T1411) the satellite kept by area (a phone's saved corridors), each with its bar while it downloads and
+ * its one action (Stop, Remove). Draws `offlineVM` (core offline.ts) through `useOfflineMaps` (@app/ui); decides nothing.
+ * Every press is named and reaches 44 × 44.
  */
 import { View } from "react-native";
 import { Text } from "../Text";
@@ -11,6 +12,7 @@ import { Pressable } from "../Pressable";
 import type { OfflineControls } from "@app/ui";
 import type { OfflineRowVM } from "@app/core";
 import { Icon } from "../icons";
+import { Button } from "../Button";
 import { hitProps } from "../regs/hit";
 import { TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
@@ -25,11 +27,13 @@ function Bar({ value, palette }: { value: number; palette: Palette }) {
   );
 }
 
-function Row({ r, palette, first, strong }: { r: OfflineRowVM; palette: Palette; first: boolean; strong?: boolean }) {
-  return (
-    <View testID={`offline-row-${r.k}`} accessible accessibilityLabel={r.aloud}
-          style={{ paddingVertical: SPACE.s2, borderTopWidth: first ? 0 : 1, borderTopColor: palette.line, minHeight: strong ? 52 : 44,
-                   justifyContent: "center", gap: 2 }}>
+function Row({ r, palette, first, strong, onAct }: {
+  r: OfflineRowVM; palette: Palette; first: boolean; strong?: boolean;
+  /** (T1411) the row's one action pressed (a row with `act`) */
+  onAct?: () => void;
+}) {
+  const words = (
+    <View testID={`offline-row-${r.k}`} accessible accessibilityLabel={r.aloud} style={{ flex: 1, gap: 2 }}>
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: SPACE.s3 }}>
         <Text style={{ ...TYPE.bodyStrong, fontSize: strong ? 15.5 : 14.5, color: palette.ink, flex: 1 }}>{r.name}</Text>
         {r.size && <Text style={{ ...TYPE.metaBold, color: palette.ink }}>{r.size}</Text>}
@@ -38,6 +42,18 @@ function Row({ r, palette, first, strong }: { r: OfflineRowVM; palette: Palette;
         {r.kept && <Icon name="check" colour={palette.open} size={16} />}
         <Text testID={`offline-state-${r.k}`} style={{ ...TYPE.small, color: r.kept ? palette.ink : palette.sub }}>{r.state}</Text>
       </View>
+      {r.progress !== undefined && <Bar value={r.progress} palette={palette} />}
+    </View>
+  );
+  return (
+    <View style={{ paddingVertical: SPACE.s2, borderTopWidth: first ? 0 : 1, borderTopColor: palette.line, minHeight: strong ? 52 : 44,
+                   flexDirection: "row", alignItems: "center", gap: SPACE.s3 }}>
+      {words}
+      {/* (T1411) Remove is the danger kind (it deletes what is kept); Stop the way out of a download */}
+      {r.act && onAct && (
+        <Button palette={palette} label={r.act.label} a11yLabel={r.act.aloud} onPress={onAct} grow={false}
+                kind={r.act.action === "remove" ? "danger" : "ghost"} testID={`offline-act-${r.k}`} />
+      )}
     </View>
   );
 }
@@ -85,12 +101,15 @@ export function OfflinePage({ c, palette }: { c: OfflineControls; palette: Palet
           {v.regions.map((r, i) => <Row key={r.k} r={r} palette={palette} first={i === 0} />)}
         </View>
       </View>
-      {/* (T1154) the satellite imagery kept by region: only when one is listed (none can be today) */}
+      {/* (T1154, T1411) the satellite kept by area: a phone's saved corridors, only when one is held */}
       {v.imagery && (
         <View testID="offline-imagery" style={{ gap: SPACE.s1 }}>
           <Kicker palette={palette}>{v.imagery.head}</Kicker>
           <View>
-            {v.imagery.rows.map((r, i) => <Row key={r.k} r={r} palette={palette} first={i === 0} />)}
+            {v.imagery.rows.map((r, i) => (
+              <Row key={r.k} r={r} palette={palette} first={i === 0}
+                   onAct={r.act ? () => c.imagery(r.act!.id, r.act!.action) : undefined} />
+            ))}
           </View>
         </View>
       )}

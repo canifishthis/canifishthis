@@ -36,3 +36,8 @@ export function useCorridors({ chosen, imageryUp, front }: { chosen: Basemap; im
   }, [viewFor, front]);
   return useMemo(() => ({ draw: view.draw, heldHere: view.scene.plain, key: view.scene.key, noteCamera }), [view, noteCamera]);
 }
+
+/** How many satellite corridors this phone keeps (the Layers sheet's Corridors row). */
+export function useCorridorsSaved(): number {
+  return useSyncExternalStore(CORRIDORS.subscribe, CORRIDORS.get).corridors.length;
+}

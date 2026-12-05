@@ -85,6 +85,9 @@ export interface LayerEntry {
   };
   /** Style groups / layers an `always` entry names (tests hold that they exist and are not toggleable). */
   readonly draws?: { readonly groups?: readonly string[]; readonly layers?: readonly string[] };
+  /** (T1411) Pressed, it opens a page instead of being chosen (the Corridors row opens More > Offline maps, where the saved
+   *  satellite is listed): never chosen, never the ground. */
+  readonly opens?: "offline";
   /** What it needs before it is offered (availability is derived from these, in this order). */
   readonly needs?: { readonly built?: false; readonly release?: ReleaseValues; readonly network?: true };
   /** Its words. */
@@ -104,6 +107,8 @@ export const LAYER_WORDS = {
     loading: "Checking",
     "load-failed": "Could not load",
   },
+  /** (T1411, NEW: a proposal for the owner) the Corridors row's tag: how many satellite corridors this phone keeps */
+  corridorsSaved: (n: number) => (n === 0 ? "None saved" : `${n} saved`),
   reasons: {
     "no-data": "No data yet. This layer turns on by itself when data arrives.",
     "online-only": IMAGERY.words.offline,
@@ -149,8 +154,10 @@ export const LAYERS: readonly LayerEntry[] = [
     sets: { basemap: "map" }, label: "Map", note: "Works offline" },
   { id: "ground.satellite", kind: "ground", views: ["map", "water", "conditions", "info"], default: false,
     sets: { basemap: "satellite" }, needs: { network: true }, label: "Satellite", note: IMAGERY.words.note },
+  // (T1411 PR 2) saving exists (a river's Map tab): the row says how many are saved and opens Offline maps, where they are
+  // listed (the least change; its look is a question for the owner)
   { id: "ground.corridors", kind: "ground", views: ["map", "water", "conditions", "info"], default: false,
-    needs: { built: false }, label: "Corridors", note: "Close-up photos of rivers. Download them to use offline." },
+    opens: "offline", label: "Corridors", note: "Close-up photos of rivers. Download them to use offline." },
   // ── Colour the water by (streams, lakes and wetlands together). T1302 / T1401: no sheet offers a colouring any more (colour choices
   // and key rows left the sheet; the key is the one Key card). Stocked is a Facts-map choice, not drawn until a release carries it, and an
   // old saved Stocked choice is read as the default (`RETIRED_LAYER_IDS`). ──
@@ -196,9 +203,9 @@ export interface LayerFacts {
   readonly lakeFile?: "loading" | "failed";
   /** Can streamed imagery be reached (`useImageryReach().up`)? */
   readonly online: boolean;
-  /** (T1411) does this build have satellite corridors: false (the web, owner 2026-12-05 "remove corridors from web",
-   *  ui-native `HAS_CORRIDORS` by file) lists no Corridors row; absent or true: a phone's row */
-  readonly corridors?: boolean;
+  /** (T1411) the satellite corridors this build keeps: false (the web, owner 2026-12-05 "remove corridors from web",
+   *  ui-native `HAS_CORRIDORS` by file) lists no Corridors row; a number: a phone's row, and how many it keeps (absent: 0) */
+  readonly corridors?: false | number;
 }
 
 /** Built → release → network: the first that fails says why. */
@@ -268,6 +275,8 @@ export interface LayerTileVM {
   /** The upper-case tag in the tile, if any: "Showing" on the ground drawn in place of an unreachable choice. */
   readonly tag: string | null;
   readonly availability: Availability["state"];
+  /** (T1411) pressed, it opens this page instead of being chosen (`LayerEntry.opens`) */
+  readonly opens?: "offline";
 }
 
 export interface LayersVM {
@@ -300,16 +309,18 @@ export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): L
   const tile = (e: LayerEntry, chosen: boolean, tag: string | null = null): LayerTileVM => {
     const a = avail(e);
     return { id: e.id, label: e.label, note: e.note ?? null, chosen, enabled: a.state === "ok", tag,
-             availability: a.state };
+             availability: a.state, ...(e.opens ? { opens: e.opens } : {}) };
   };
   // the ground: the choice, and the one drawn in its place while it cannot be reached
-  const groundChosen = byId(choice.ground)?.kind === "ground" ? byId(choice.ground)! : byId(LAYER_DEFAULTS.ground)!;
+  const groundChosen = byId(choice.ground)?.kind === "ground" && !byId(choice.ground)!.opens ? byId(choice.ground)!
+    : byId(LAYER_DEFAULTS.ground)!;
   const groundOk = avail(groundChosen).state === "ok";
   const groundDrawn = groundOk ? groundChosen.id : LAYER_DEFAULTS.ground;
   const groundTiles = here("ground").map((e) => {
     const a = avail(e);
     const tag = !groundOk && e.id === groundDrawn ? LAYER_WORDS.tags.showing
-      : a.state !== "ok" ? LAYER_WORDS.tags[a.state] : null;
+      : a.state !== "ok" ? LAYER_WORDS.tags[a.state]
+      : e.id === CORRIDORS ? LAYER_WORDS.corridorsSaved(f.corridors || 0) : null;
     return tile(e, e.id === groundChosen.id, tag);
   });
   const groundA = avail(groundChosen);
@@ -351,10 +362,13 @@ export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): L
 }
 
 /** A tap on a tile or a switch: the new choice (an unavailable entry is never chosen). */
+/** (T1411) The page a row opens instead of being chosen (`LayerEntry.opens`); null: it is chosen. */
+export const layerOpens = (id: string): "offline" | null => byId(id)?.opens ?? null;
+
 export function chooseLayer(choice: LayerChoice, id: string, f: LayerFacts): LayerChoice {
   const e = byId(id);
   // an entry no sheet lists (a retired or foot-held choice) is never set from the sheet
-  if (!e || e.views.length === 0 || availability(e, f).state !== "ok") return choice;
+  if (!e || e.views.length === 0 || e.opens || availability(e, f).state !== "ok") return choice;
   if (e.kind === "show") return { ...choice, show: id };
   if (e.kind === "ground") return { ...choice, ground: id };
   if (e.kind === "water") return { ...choice, water: id };

@@ -164,6 +164,12 @@ export interface WaterMapVM {
   readonly bounds: Bbox | null;
   /** (T1411) the whole water's box, whatever the camera frames: where its satellite corridor's lines are read */
   readonly wholeBounds: Bbox | null;
+  /** (T1411) each part's `part_section` sids, mouth first (`parts`' order): a satellite corridor's part is made of them */
+  readonly partSids: readonly (readonly number[])[];
+  /** (T1411) the kind of water ("stream", "lake", "wetland": `partKind`), for its corridor's words and length */
+  readonly kind: string;
+  /** (T1411) the shown part's water's own name ("Mamquam River"), always (`where` says "Whole water" for one part) */
+  readonly waterName: string;
   readonly fitKey: string;
   /** Feature-state `selected`: exactly this part's `part_section` sids. */
   readonly selected: readonly number[];
@@ -282,6 +288,9 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
     whole: { label: wholeLabel(g, at, s.whole), aria: wholeAria(g, at, s.whole), on: s.whole },
     bounds: withLabelRoom(s.whole ? groupBounds(g) : partBounds(g, at), words.size > 0),
     wholeBounds: groupBounds(g),
+    partSids: g.parts.map((p) => p.sids),
+    kind: partKind(g, at),
+    waterName: g.parts[at]!.itemName,
     fitKey: s.whole ? `${g.parts[0]!.item}:whole` : `${current.item}:${g.parts[at]!.pieces.join("+")}`,
     selected, water,
     regs: { label: W.regs, item: current.item, partIx: current.partIx },

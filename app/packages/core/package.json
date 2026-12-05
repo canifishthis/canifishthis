@@ -9,7 +9,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./regs/testing": "./src/regs/testing/index.ts",
-    "./corridors": "./src/corridors.ts"
+    "./corridors": "./src/corridors.ts",
+    "./corridor-save": "./src/corridorSave.ts"
   },
   "dependencies": {
     "polygon-clipping": "0.15.7"

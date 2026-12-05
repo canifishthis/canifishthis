@@ -9,7 +9,8 @@ import nativeSrc from "../Map.native.tsx?raw";
 const style = () => runtimeStyle({ atlas: "a", basemap: "b", outside: "o" } as never, "light", {}, PMTILES) as
   unknown as { sources: Record<string, { data?: unknown }>; layers: { id: string; paint?: Record<string, unknown>; minzoom?: number }[] };
 const { shape, box } = corridorShape([[[-123.0, 49.0], [-122.9, 49.0]]])!;
-const kept: Corridor = { id: "a", item: "item-a", name: "River A", detail: "standard", state: "kept", bytes: null, box, shape };
+const kept: Corridor = { id: "a", item: "item-a", name: "River A", detail: "standard", noun: "river", part: "whole", km: 8,
+                         state: "kept", bytes: null, of: null, progress: null, box, shape };
 const coming: Corridor = { ...kept, id: "b", state: "downloading" };
 
 describe("(T1411, option B) the corridors in a phone's style", () => {

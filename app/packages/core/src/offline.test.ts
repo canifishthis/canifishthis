@@ -56,20 +56,30 @@ describe("the rule book (owner 2026-10-29: part of a phone's first download)", (
   });
 });
 
-describe("(T1154) the satellite imagery kept by region", () => {
-  it("none listed (today, always): no heading, no rows, storage unchanged", () => {
+describe("(T1154, T1411) the satellite kept by area", () => {
+  it("none held (the web, always): no heading, no rows, storage unchanged", () => {
     expect([offlineVM(PHONE).imagery, offlineVM({ ...PHONE, imagery: [] }).imagery, offlineVM({ ...PHONE, imagery: null }).imagery,
             offlineVM({ ...PHONE, imagery: [] }).total!.value]).toEqual([null, null, null, "500.8 MB"]);
   });
 
-  it("a listed region: its row whole under the heading; a kept one counted in a phone's storage", () => {
+  it("each area's row whole: state, note and share; its size; its one action; every byte held counts in storage", () => {
     const v = offlineVM({ ...PHONE, imagery: [
-      { id: "c1", name: "Cowichan River", bytes: 12_300_000, state: "kept" },
-      { id: "c2", name: "Skeena River", bytes: null, state: "waiting-wifi" }] });
-    expect([v.imagery!.head, v.imagery!.rows.map((r) => [r.k, r.aloud, r.kept]), v.total!.value]).toEqual([
-      "Satellite by area",
-      [["imagery-c1", "Cowichan River: 12.3 MB. Kept on this device.", true],
-       ["imagery-c2", "Skeena River: Waiting for Wi-Fi.", false]],
-      "513.1 MB"]);
+      { id: "c1", name: "Cowichan River · whole river", bytes: 3_400_000, state: "kept", note: "Standard detail · 45 km" },
+      { id: "c2", name: "Mamquam River · lowest 12 km", bytes: 3_600_000, of: 8_000_000, progress: 0.456, state: "downloading",
+        note: "Close-up detail · 12 km" },
+      { id: "c3", name: "Skeena River · whole river", bytes: null, state: "waiting-wifi" },
+      { id: "c4", name: "Lake A · whole lake", bytes: 100_000, state: "failed", note: "Standard detail" }] });
+    expect([v.imagery!.head, v.imagery!.rows.map((r) => [r.k, r.aloud, r.kept, r.progress ?? null, r.act]), v.total!.value])
+      .toEqual([
+        "Satellite by area",
+        [["imagery-c1", "Cowichan River · whole river: 3.4 MB. Kept on this device · Standard detail · 45 km.", true, null,
+          { id: "c1", action: "remove", label: "Remove", aloud: "Remove: Cowichan River · whole river" }],
+         ["imagery-c2", "Mamquam River · lowest 12 km: 3.6 MB of 8.0 MB. Downloading · Close-up detail · 12 km · 45%.", false, 0.456,
+          { id: "c2", action: "stop", label: "Stop", aloud: "Stop: Mamquam River · lowest 12 km" }],
+         ["imagery-c3", "Skeena River · whole river: Waiting for Wi-Fi.", false, null,
+          { id: "c3", action: "stop", label: "Stop", aloud: "Stop: Skeena River · whole river" }],
+         ["imagery-c4", "Lake A · whole lake: 0.1 MB. Download failed · Standard detail.", false, null,
+          { id: "c4", action: "remove", label: "Remove", aloud: "Remove: Lake A · whole lake" }]],
+        "507.9 MB"]);
   });
 });

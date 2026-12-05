@@ -9,7 +9,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./colours": "./src/colours.ts",
-    "./corridors": "./src/native/corridorLines.ts"
+    "./corridors": "./src/native/corridorLines.ts",
+    "./corridor-packs": "./src/native/mapbox/corridorPacks.ts"
   },
   "dependencies": {
     "@app/core": "workspace:*",

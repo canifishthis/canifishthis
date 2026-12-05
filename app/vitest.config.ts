@@ -54,6 +54,7 @@ const alias = [
   { find: "@app/core/regs/testing", replacement: pkg("core", "src/regs/testing/index.ts") },
   // (T1411) the satellite corridors: a phone's only, never the package index (`tools/corridors-web.test.ts`)
   { find: "@app/core/corridors", replacement: pkg("core", "src/corridors.ts") },
+  { find: "@app/core/corridor-save", replacement: pkg("core", "src/corridorSave.ts") },
   { find: "@app/core", replacement: pkg("core") },
   { find: "@app/data/fixture", replacement: pkg("data", "src/fixture.ts") },
   // Subpath exports need their own alias: vitest resolves through these, not through the
@@ -71,6 +72,7 @@ const alias = [
   { find: "@app/map/colours", replacement: pkg("map", "src/colours.ts") },
   // (T1411) a water's lines for its satellite corridor: a phone's only
   { find: "@app/map/corridors", replacement: pkg("map", "src/native/corridorLines.ts") },
+  { find: "@app/map/corridor-packs", replacement: pkg("map", "src/native/mapbox/corridorPacks.ts") },
   { find: "@app/map", replacement: pkg("map") },
   { find: "@app/ui-native", replacement: pkg("ui-native") },
 ];

@@ -38,6 +38,7 @@ import { spotTapIos } from './scenarios-ios/spot-tap.mjs';
 import { spotZoomIos } from './scenarios-ios/spot-zoom.mjs';
 import { infoPanIos } from './scenarios-ios/info-pan.mjs';
 import { corridorsIos } from './scenarios-ios/corridors.mjs';
+import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
 
 process.env.TESTBED_PLATFORM = 'ios';
 const HERE = path.dirname(new URL(import.meta.url).pathname);
@@ -688,6 +689,8 @@ const SCENARIOS = [
   infoPanIos,
   // (T1411) a saved satellite corridor's outline and key rows (Mapbox)
   corridorsIos,
+  // (T1411 PR 2) saving a corridor: the window, the download, Offline maps, a restart, Remove (Mapbox)
+  corridorSaveIos,
 ];
 
 // ---------- the runner (as run.mjs, without the Android-only crash buffer and test channel) ----------

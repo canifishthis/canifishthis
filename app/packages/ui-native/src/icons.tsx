@@ -42,6 +42,8 @@ export type IconName =
   | "moveUp" | "moveSame" | "moveDown"
   // (T1401) the external / jump-to-the-map mark: Lucide's arrow-up-right (UI-SPEC 6.2)
   | "external"
+  // (T1411) saving satellite for offline: Lucide's download
+  | "download"
   // (T1401) a direction (the water map's Upstream / Downstream steps): Lucide's arrow-up / arrow-down, never a chevron
   | "arrowUp" | "arrowDown";
 
@@ -80,6 +82,7 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   whole: "maximize-2",
   moveUp: "arrow-up", moveSame: "minus", moveDown: "arrow-down",
   external: "arrow-up-right",
+  download: "download",
   arrowUp: "arrow-up", arrowDown: "arrow-down",
 };
 
@@ -231,6 +234,8 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
   folder: [{ path: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" }],
   plus: [{ path: "M5 12h14" }, { path: "M12 5v14" }],
   whole: [{ path: "M15 3h6v6" }, { path: "m21 3-7 7" }, { path: "m3 21 7-7" }, { path: "M9 21H3v-6" }],
+  // (T1411) Lucide's download: "Save satellite for offline" and its Download
+  download: [{ path: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }, { path: "m7 10 5 5 5-5" }, { path: "M12 15V3" }],
   // (T1299, T1401) Lucide's arrow-up, minus, arrow-down: the forecast row's flow move
   moveUp: [{ path: "m5 12 7-7 7 7" }, { path: "M12 19V5" }],
   moveSame: [{ path: "M5 12h14" }],

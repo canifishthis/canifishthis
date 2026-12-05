@@ -78,10 +78,10 @@ describe("(T1411) the web bundle carries no satellite corridor", () => {
     expect(web.files.size).toBeGreaterThan(300);
     expect(rel(web.files)).toEqual(expect.arrayContaining([
       "packages/ui-native/src/corridors/useCorridors.web.ts", "packages/ui-native/src/shell/CorridorKey.web.tsx",
-      "packages/ui-native/src/corridors/CorridorSave.web.tsx"]));
+      "packages/ui-native/src/corridors/useCorridorSave.web.tsx", "packages/ui-native/src/corridors/useCorridorOffline.web.ts"]));
   });
 
-  it("no corridor code and no polygon-clipping in the web bundle", () => {
+  it("no corridor code, picture or download, and no polygon-clipping in the web bundle", () => {
     expect(rel(web.files).filter(isCorridorCode)).toEqual([]);
     expect(web.bare.has("polygon-clipping")).toBe(false);
   });
@@ -91,7 +91,11 @@ describe("(T1411) the web bundle carries no satellite corridor", () => {
       "packages/core/src/corridors.ts", "packages/map/src/native/corridorStyle.ts", "packages/map/src/native/corridorLines.ts",
       "packages/ui-native/src/corridors/native/store.ts",
       "packages/ui-native/src/corridors/native/bench.ts", "packages/ui-native/src/corridors/useCorridors.native.ts",
-      "packages/ui-native/src/shell/CorridorKey.native.tsx", "packages/ui-native/src/corridors/CorridorSave.native.tsx"]));
+      "packages/ui-native/src/shell/CorridorKey.native.tsx", "packages/ui-native/src/corridors/useCorridorSave.native.tsx",
+      // (T1411 PR 2) saving: the window, the downloads, the Offline maps rows, the engine's packs, the saved pictures
+      "packages/core/src/corridorSave.ts", "packages/ui-native/src/corridors/native/saver.ts",
+      "packages/ui-native/src/corridors/useCorridorOffline.native.ts", "packages/map/src/native/mapbox/corridorPacks.ts",
+      "packages/ui-native/assets/corridor-closeup.jpg", "packages/ui-native/assets/corridor-standard.jpg"]));
     expect(phone.bare.has("polygon-clipping")).toBe(true);
   });
 });

@@ -24,7 +24,7 @@
  * The Shell holds only the state more than one of these needs (the camera, the day, which sheet is open) and hands it
  * down. Every answer on every screen comes from a hook (rule 25).
  */
-import { WATER_SCREEN_WORDS, appTooOld, bellLabel, releaseNoticeVM, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, bcNow, now as clockNow, reportFailure, type ScreenName } from "@app/core";
+import { WATER_SCREEN_WORDS, appTooOld, layerOpens, bellLabel, releaseNoticeVM, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, bcNow, now as clockNow, reportFailure, type ScreenName } from "@app/core";
 import { openProbe, type ItemId, type SectionId, type StationId } from "@app/data";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, View } from "react-native";
@@ -774,7 +774,12 @@ export function Shell(p: ShellProps) {
       <PdfViewer palette={palette} />
       {/* G1: an open sheet is a back layer — every platform's back closes it before it pops the route */}
       <LayersSheet open={layersOpen} onClose={() => setLayersOpen(false)} palette={palette}
-                   vm={col.sheetLayers} onChoose={col.onChooseLayer}
+                   vm={col.sheetLayers}
+                   // (T1411) the Corridors row opens More > Offline maps, where the saved satellite is listed
+                   onChoose={(id) => {
+                     if (layerOpens(id) === null) { col.onChooseLayer(id); return; }
+                     setLayersOpen(false); menu.show("offline");
+                   }}
                    // (T293) while the sheet is up the walkthrough's card is drawn in its window (a Modal is on top)
                    overlay={layersOpen && guide.open ? guideCard : undefined} />
       {/*

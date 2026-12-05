@@ -9,3 +9,7 @@ const NONE: CorridorsVM = { draw: null, heldHere: false, key: [], noteCamera: ()
 export function useCorridors(_i: { chosen: Basemap; imageryUp: boolean; front: CorridorMap }): CorridorsVM {
   return NONE;
 }
+
+export function useCorridorsSaved(): number {
+  return 0;
+}

@@ -5,9 +5,9 @@ import { MAPBOX } from "./imagery-providers";
 import { basemapInUse } from "./imagery";
 
 // two made-up corridors far apart, widened as a save widens them: A bends (its box holds land far from it), B is straight
-const a: Corridor = { id: "a", item: "item-a", name: "River A", detail: "standard", state: "kept", bytes: null,
+const a: Corridor = { id: "a", item: "item-a", name: "River A", detail: "standard", state: "kept", bytes: null, noun: "river", part: "whole", km: 1, of: null, progress: null,
                       ...corridorShape([[[-124.1, 48.75], [-123.7, 48.75], [-123.7, 48.85]]])! };   // east, then north
-const b: Corridor = { id: "b", item: "item-b", name: "River B", detail: "closeup", state: "downloading", bytes: null,
+const b: Corridor = { id: "b", item: "item-b", name: "River B", detail: "closeup", state: "downloading", bytes: null, noun: "river", part: "whole", km: 1, of: null, progress: null,
                       ...corridorShape([[[-123.15, 49.7], [-123.05, 49.7]]])! };
 const onA: [number, number, number, number] = [-124.0, 48.7, -123.9, 48.8];
 const besideA: [number, number, number, number] = [-124.0, 48.79, -123.9, 48.84];   // in A's box, 4 km off its outline
@@ -131,6 +131,12 @@ describe("(T1411 review) the store cuts the plain ground only when the outlines 
     expect(st.get().plain).toBe(first);
     st.put({ ...a, ...corridorShape([[[-124.1, 48.75], [-123.7, 48.75]]])! });
     expect(st.get().plain).not.toBe(first);
+  });
+
+  it("(PR 2) a corridor put again stays in its place: the Offline maps rows keep their order while one downloads", () => {
+    const st = corridorStore([{ ...a, id: "first", state: "downloading" }, { ...a, id: "second" }]);
+    st.put({ ...a, id: "first", state: "downloading", bytes: 1000 });
+    expect(st.get().corridors.map((c) => [c.id, c.bytes])).toEqual([["first", 1000], ["second", a.bytes]]);
   });
 
   it("a plain ground the clipping cannot cut is reported, and none is drawn: never thrown at a reader", () => {
