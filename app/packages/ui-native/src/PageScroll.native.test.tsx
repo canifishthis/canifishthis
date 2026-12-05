@@ -6,7 +6,6 @@
  * pinned is the decision (when it holds, when it lets go); that it works in the phone's scroll view is the test bed's
  * `info-pan` scenario.
  */
-import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Text } from "react-native";
@@ -20,6 +19,10 @@ vi.mock("react-native", async (orig) => {
 });
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
 vi.mock("./PageScroll", async () => await import("./PageScroll.native"));
+import waterViewsSrc from "./WaterViews.tsx?raw";
+import conditionsSrc from "./ConditionsPanel.tsx?raw";
+import addSpotSrc from "./add/AddSpot.tsx?raw";
+import pageFrameSrc from "./spot/PageFrame.tsx?raw";
 const { MiniMap } = await import("./MiniMap");
 const { PageScroll } = await import("./PageScroll.native");
 
@@ -67,8 +70,8 @@ describe("(T1419) the page's scroll and a small map", () => {
 
 describe("(T1419) the pages that hold a small map scroll through PageScroll", () => {
   // a plain ScrollView on these pages takes a map's drag again; the pages' own tests do not draw the phone's scroll view
-  it.each(["WaterViews.tsx", "ConditionsPanel.tsx", "add/AddSpot.tsx", "spot/PageFrame.tsx"])("%s has no plain ScrollView", (file) => {
-    const src = readFileSync(new URL(file, import.meta.url), "utf8");
+  it.each([["WaterViews.tsx", waterViewsSrc], ["ConditionsPanel.tsx", conditionsSrc], ["add/AddSpot.tsx", addSpotSrc],
+           ["spot/PageFrame.tsx", pageFrameSrc]])("%s has no plain ScrollView", (_file, src) => {
     expect(src).toMatch(/<PageScroll\b/);
     expect(src).not.toMatch(/<ScrollView\b/);
   });
