@@ -271,6 +271,30 @@ describe("platform parity", () => {
                            "packages/map/src/_b.ts": 'export const z = 1;\n' })).toBe(0);
   });
 
+  it("(T1411 review) a platform folder in any package, by path or by an @app/* export into it", () => {
+    const pkg = '{ "name": "@app/map", "exports": { "./corridors": "./src/native/corridorLines.ts" } }';
+    const lines = "export const corridorLines = 1;\n";
+    // a `.web` / `.native` importer comes with its other half, importing nothing (a lone half fails rule 1)
+    const partner = (f: string): Record<string, string> => {
+      const m = /^(.*)\.(web|native)(\.tsx?)$/.exec(f);
+      return m ? { [`${m[1]}.${m[2] === "web" ? "native" : "web"}${m[3]}`]: "export const y = 1;\n" } : {};
+    };
+    const via = (importer: string) => checkPlatform({ "packages/map/package.json": pkg, "packages/map/src/native/corridorLines.ts": lines,
+      ...partner(importer), [importer]: 'import { corridorLines } from "@app/map/corridors";\nexport const y = corridorLines;\n' });
+    expect([via("packages/ui-native/src/corridors/_shared.ts"), via("packages/ui-native/src/corridors/_a.web.ts"),
+            via("packages/ui-native/src/corridors/_a.native.ts"), via("packages/ui-native/src/corridors/native/_a.ts")].map((n) => n !== 0))
+      .toEqual([true, true, false, false]);
+    const rel = (importer: string, spec: string) => checkPlatform({ "packages/ui-native/src/corridors/native/store.ts": lines,
+      ...partner(importer), [importer]: `import { corridorLines } from "${spec}";\nexport const y = corridorLines;\n` });
+    expect([rel("packages/ui-native/src/corridors/_shared.ts", "./native/store"),
+            rel("packages/ui-native/src/corridors/_s.web.tsx", "./native/store"),
+            rel("packages/ui-native/src/shell/_s.ts", "../corridors/native/store"),
+            rel("packages/ui-native/src/corridors/_s.native.tsx", "./native/store")].map((n) => n !== 0))
+      .toEqual([true, true, true, false]);
+    expect(checkPlatform({ "packages/ui-native/src/corridors/native/store.ts": lines,
+      "packages/ui-native/src/corridors/_r.ts": 'export const s = require("./native/store");\n' })).not.toBe(0);
+  });
+
   it("catches a banned API in shared code", () => {
     expect(checkPlatform({ "packages/ui-native/src/_plat.ts":
       'export const el = document.createElement("canvas");\n' })).not.toBe(0);

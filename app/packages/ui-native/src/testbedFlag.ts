@@ -7,7 +7,9 @@
 import { useEffect, useState } from "react";
 import { Linking } from "react-native";
 
-const on = () => !!(globalThis as { __panProbe?: boolean }).__panProbe;
+/** On the test bed's build (`EXPO_PUBLIC_PAN_PROBE=1`, never a shipped build): its links and switches answer. */
+export const onTestbed = (): boolean => !!(globalThis as { __panProbe?: boolean }).__panProbe;
+const on = onTestbed;
 const flags = new Map<string, boolean>();
 const subs = new Set<() => void>();
 let listening = false;

@@ -8,6 +8,10 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./regs/testing": "./src/regs/testing/index.ts"
+    "./regs/testing": "./src/regs/testing/index.ts",
+    "./corridors": "./src/corridors.ts"
+  },
+  "dependencies": {
+    "polygon-clipping": "0.15.7"
   }
 }

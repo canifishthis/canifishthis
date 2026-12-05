@@ -28,6 +28,7 @@ import { MapScreen } from "../MapScreen";
 import { useSplitReport, useWaterMapSplit, WaterInset, WaterSplit } from "../WaterFrame";
 import { Icon } from "../icons";
 import { Chevron } from "../Chevron";
+import { CorridorSave } from "../corridors/CorridorSave";
 import { useTestbedFlag } from "../testbedFlag";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
@@ -194,6 +195,9 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
         )}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}
         {!kept && vm?.pop && <MarkPop vm={vm} palette={palette} act={act} />}
+        {/* (T1411) a phone's satellite corridor of this water: the whole water's lines, read from the tiles */}
+        <CorridorSave water={dv && dv.wholeBounds
+          ? { item, name: dv.where, sections: [...dv.selected, ...dv.water], box: dv.wholeBounds, at: map.at } : null} />
       </View>
   );
   /*

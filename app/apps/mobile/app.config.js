@@ -22,6 +22,12 @@ if (production && !process.env.EXPO_PUBLIC_CONTACT?.trim()) {
   throw new Error("app.config.js: a production build needs EXPO_PUBLIC_CONTACT (support@canifishthis.ca; eas.json sets it)");
 }
 
+// (T273, T1411 review) the test bed's switch (EXPO_PUBLIC_PAN_PROBE=1: the probes, and the corridor seed's links, which put
+// a corridor in the store with no download) is for test-bed builds only: a production build carrying it is not made
+if (production && process.env.EXPO_PUBLIC_PAN_PROBE) {
+  throw new Error("app.config.js: EXPO_PUBLIC_PAN_PROBE is for test-bed builds only; unset it for production");
+}
+
 // (T420) the map lab is a staging/test-bed tool (COORD-068: git show caf593bb6:docs/COORD-068.md): a production build carrying its flag is not made
 if (production && process.env.EXPO_PUBLIC_MAP_LAB) {
   throw new Error("app.config.js: EXPO_PUBLIC_MAP_LAB is for staging and test-bed builds only; unset it for production");

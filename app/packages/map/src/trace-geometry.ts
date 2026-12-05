@@ -388,6 +388,17 @@ export async function readTrace(routes: readonly TraceRoute[], src: TileSource,
 }
 
 /**
+ * (T1411) THE WANTED SECTIONS FROM THESE TILES ONLY, at their own zoom: a satellite corridor wants the river's own bends,
+ * so no coarser shape an overlay kept (`cache.sections`) answers it; the tiles themselves go through the tile cache.
+ */
+export async function readSectionsIn(ids: readonly number[], tiles: readonly [number, number, number][], src: TileSource,
+                                     cache: TraceCache): Promise<TraceRead> {
+  const { read, done } = shapeReader(new Set(ids), src, { tiles: cache.tiles, sections: new Lru(1) }, tiles.length);
+  await read(tiles);
+  return done();
+}
+
+/**
  * (T1332) A WATER'S SECTIONS, read inside its box (`readTrace` with no route: the Info card's stream map): the box at the
  * deepest zoom the first budget allows, then — for sections a thinner zoom left out (`MAGNITUDE_LADDER`) — the whole box
  * one zoom deeper at a time while it fits the budget. A section still missing is not drawn (its number stays in the list).

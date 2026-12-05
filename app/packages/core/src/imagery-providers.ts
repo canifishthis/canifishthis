@@ -62,7 +62,8 @@ export const MAPBOX: ImageryProvider = {
   source: "imagery",
   url: "mapbox://mapbox.satellite",
   credit: "imagery_mapbox",
-  offline: "none",
+  // (T1411 step 2) the satellite corridors: Mapbox offline tile regions (TileStore), kept on the phone
+  offline: "pack",
   attribution: CREDITS.imagery_mapbox.wording,
   parts: [{ text: "© Mapbox", href: CREDITS.imagery_mapbox.url }, " ",
           { text: "© OpenStreetMap", href: LICENCES.odbl.link }, " ",

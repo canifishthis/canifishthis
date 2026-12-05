@@ -12,6 +12,7 @@ import type { TraceProp } from "./trace-overlay";
 import type { InfoMapProp } from "./info-marks";
 import type { HalvesFeed, IssueFeed, LakeFeed, MethodFeed, ProfileStatus, RunsFeed, SalmonFeed, StandingFeed } from "./colouring";
 import type { SelectionCue } from "./paint";
+import type { CorridorDraw } from "@app/core/corridors";
 
 /** A boundary mark on a water (`MapProps.marks`). `a11y`: what a screen reader says for it. */
 export interface MapMark {
@@ -346,6 +347,13 @@ export interface MapProps {
    * out than the water's own first zoom. Geometry from the tiles only.
    */
   waterLine?: { sections: readonly SectionKey[]; at?: { lat: number; lon: number } | null } | null;
+  /**
+   * (T1411 step 2) THE SATELLITE CORRIDORS, a phone's only (owner 2026-12-05: none on the web): the saved corridors'
+   * outlines and, while saved satellite is drawn, the plain ground outside them (`@app/core/corridors` `corridorView`'s
+   * `draw`: the same object while only the key changes, so no new style; the layers are `native/corridorStyle.ts`).
+   * Absent or null: none.
+   */
+  corridors?: CorridorDraw | null;
   /**
    * (T151) How `highlight` is marked (`SelectionCue`): "outline" (default — the browse map's tapped or searched water,
    * cased and floored wider) or "dim" (a water's Map view: the part at the same width as the rest, the rest dimmed).

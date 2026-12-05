@@ -93,8 +93,9 @@ export interface ImageryProvider {
   /** (T1411) its row on the Sources and licences page (the registry's credit key): the page lists the provider in use's */
   readonly credit: CreditKey;
   /** how its imagery may be kept for offline use: "none" (never: it is drawn only while reached), "file" (regions held as
-   *  files on the device, `OfflineImagery`) */
-  readonly offline: "none" | "file";
+   *  files on the device, `OfflineImagery`), "pack" (T1411: the map engine's own offline tile regions, Mapbox's, the
+   *  phones' satellite corridors, `@app/core/corridors`) */
+  readonly offline: "none" | "file" | "pack";
   /** its required credit, as the map's own attribution and the app's credit line carry it */
   readonly attribution: string;
   /** (T1411) the same credit in the map's credits card, its links kept */

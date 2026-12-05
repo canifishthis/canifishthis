@@ -16,6 +16,8 @@ import { FIELD_HANDOVER_Z, imageryTiles } from "@app/map/colours";
 import { connectivity } from "../connectivity";
 import { imageryProbe } from "../imageryProbe";
 import { usePrewarmRuns } from "./prewarm";
+import type { CorridorMap } from "@app/core/corridors";
+import { HAS_CORRIDORS, useCorridors } from "../corridors/useCorridors";
 
 /** Where the map starts the FIRST time. After that the camera is whatever the user left. */
 // z10, above the field's handover: the app opens on rivers you can tap on the Conditions map too
@@ -33,7 +35,7 @@ export const HANDOVER_Z = FIELD_HANDOVER_Z;
 
 export function useMapColouring({ source, feed, status, pairing, tiles, layerStore, attribution, mapTab, mapDay,
                                   epoch, settled = true, gearSettled = settled, salmonOnDemand = false, dfoFeed = null,
-                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false }: {
+                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, frontMap = "browse" }: {
   /** (T369 D10) the Conditions horizon it opens on (the address's, a recreated activity's); Now when absent. */
   initialHorizon?: Horizon;
   source: WaterSource; feed?: GaugeFeed; status: StatusSource | null; pairing: PairingInput | null;
@@ -55,6 +57,9 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   dfoFeed?: SalmonFeedSource | null;
   /** (T199) The run-timing feed (its own stream, not the release): read the first time the Runs tab is opened. */
   runTiming?: RunTimingSource | null;
+  /** (T1411) the map in front: a water's page over the browse map ("water"), else the browse map; each map's corridor
+   *  scene is its own camera's (`useCorridors`) */
+  frontMap?: CorridorMap;
   /** (T261) Where the Runs tab's species are kept between visits (`openRunSpeciesStore`). */
   runSpeciesStore?: RunSpeciesStore | null;
   /**
@@ -169,12 +174,12 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const carried = lakeValuesCarried(lakeReady);
   const layersView = mapTab === "conditions" ? "conditions" : "map";
-  const layers = useMemo(() => layersVM(layersView, layerChoice, { carries: carried, lakeFile, online: imagery.up }),
+  const layers = useMemo(() => layersVM(layersView, layerChoice, { carries: carried, lakeFile, online: imagery.up, corridors: HAS_CORRIDORS }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its two facts are the deps
     [layersView, layerChoice, carried.stocked, lakeFile, imagery.up]);
   /** What the Conditions view shows — ONE quantity, the registry's Show (`effective.show`): map, gauges and chart. */
   // (T1372 item 10) the Info map's Layers sheet: the ground alone (Runs and Depth draw their own colours); the draw above stays the Map's
-  const infoLayers = useMemo(() => layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up }),
+  const infoLayers = useMemo(() => layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, corridors: HAS_CORRIDORS }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its facts are the deps
     [layerChoice, carried.stocked, lakeFile, imagery.up]);
   const sheetLayers = mapTab === "runs" ? infoLayers : layers;
@@ -189,7 +194,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // EVERY horizon control picks through this: the foot's tiles and the panel header's chips, ONE state
   const pickDay = hz.pick;
   const onChooseLayer = useCallback((id: string) =>
-    setLayerChoice((c) => chooseLayer(c, id, { carries: carried, lakeFile, online: imagery.up })),
+    setLayerChoice((c) => chooseLayer(c, id, { carries: carried, lakeFile, online: imagery.up, corridors: HAS_CORRIDORS })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [carried.stocked, lakeFile, imagery.up]);
   /*
@@ -228,9 +233,12 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const method = useMethodColour({ source, paired, statusOk, mapTab: mapTab === "map", day: mapDay, settled: gearSettled });
   // (owner 2026-10-28) the marks ride the Salmon map too: bait and fly rules also apply to salmon
   const gearMarked = method.feed !== null && layers.effective.water === "regulations";
+  // (T1411) a phone's saved satellite corridors (none on the web): what the maps outline, whether
+  // their pictures are drawn on screen with no connection (the ground in use then), and the key's rows
+  const corridors = useCorridors({ chosen: layers.effective.basemap, imageryUp: imagery.up, front: frontMap });
   const mm = useMapModes({ tab: mapTab, flowParam, horizon, zoomedOut, paired, statusOk,
                            water: layers.effective.water, groups: layers.effective.groups, infoDepth,
-                           basemap: layers.effective.basemap, imageryUp: imagery.up,
+                           basemap: layers.effective.basemap, imageryUp: imagery.up, heldHere: corridors.heldHere,
                            salmon: regsShown === "salmon", runs: runsShown, runsField: runs.facts?.hasField === true });
   /** (T1296) whether the map is asked what it draws: BrowseHost's own condition for wiring `onDepthFine` (the Info tab, its
    *  lake mode on Depth), so the answer is held exactly while it is asked */
@@ -312,7 +320,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
            // (T367) on the Runs tab, why nothing is painted: the bar over the map (`PairBanner`); (T1401) only while Runs is the picked
            // segment: the Depth segment draws no run timing, so its map is not "not drawn" for that reason
            runsProblem: runsBannerProblem(mapTab, infoDepth, runs.problem),
-           viewBasin: view.viewBasin, viewBasinError: view.viewBasinError, noteView: view.noteView,
+           viewBasin: view.viewBasin, viewBasinError: view.viewBasinError, noteView: view.noteView, corridors,
            // (T1189) the map group's forecast row, while a day can be picked (else null: nothing drawn)
            forecastRow: mm.horizonsShown && paired ? forecastRow : null };
 }

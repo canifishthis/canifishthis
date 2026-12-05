@@ -315,3 +315,12 @@ describe("(T1269) the lake file's own states are said, never 'No data yet' for a
             wantsLakeFacts({ ...LAYER_DEFAULTS, ground: "ground.satellite" }, false)]).toEqual([false, true, false, true, false]);
   });
 });
+
+describe("(T1411) the Corridors row: phones only", () => {
+  const row = (corridors?: boolean) => layersVM("map", LAYER_DEFAULTS, { ...NONE, corridors }).ground.tiles
+    .filter((t) => t.id === "ground.corridors").map((t) => `${t.label} · ${t.note} · ${t.tag} · ${t.enabled}`);
+  it("the web (no corridors) lists no Corridors row; a phone keeps today's row until saving is built", () => {
+    const today = ["Corridors · Close-up photos of rivers. Download them to use offline. · Coming soon · false"];
+    expect([row(false), row(true), row(undefined)]).toEqual([[], today, today]);
+  });
+});
