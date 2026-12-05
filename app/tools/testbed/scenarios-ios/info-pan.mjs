@@ -28,6 +28,8 @@ export const infoPanIos = {
 
     await ctx.step(`${Q} → Info: the river's small map on screen`, async () => {
       await ctx.ios.coldStart(ctx, { ms: 600_000 });
+      // the app reopens on the water the last run left (its state is kept): closed first, as a reader would
+      for (let i = 0; i < 3 && d.hasId('water-close'); i++) { ctx.flow('tap-id', { ID: 'water-close' }); await sleep(2000); }
       ctx.flow('search', { Q }); await sleep(2500);
       ctx.flow('open-result', { LINE });
       await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: `the ${Q} page (water-back)` });
