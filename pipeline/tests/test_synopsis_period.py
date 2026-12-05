@@ -70,7 +70,7 @@ def test_the_book_title_names_the_same_years_as_the_period():
 def test_the_bundle_stamps_the_period_end_as_valid_until():
     """The bundle's meta `valid_until` (which the release copies into the manifest) is the period's last day."""
     from pipeline.deliver.bundle.build import edition_valid_until
-    assert edition_valid_until(_PDF.parent) == "2027-03-31"
+    assert edition_valid_until(_PDF.parent.parent) == "2027-03-31"
 
 
 def test_the_bundle_stamp_refuses_a_source_dir_without_the_book(tmp_path):

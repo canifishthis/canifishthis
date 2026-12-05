@@ -13,11 +13,12 @@ from pathlib import Path
 import pytest
 
 from pipeline import build as B
+from pipeline.common.curated import SOURCE
 
 #: the files the three keys stamp, by the name `sources()` / `tiles_sources()` give them (T1333: `source:<field>`)
-FILES = {"source:fwa": "fwa.gpkg", "stations": "bc_hydrometric_stations.json", "places": "bc_places.json",
-         "hydat": "hydat.sqlite3", "source:fiss_obstacles": "fiss_obstacles.gpkg",
-         "depth_vectors": "bathymetry_vectors.sha256.json"}
+FILES = {"source:fwa": "fwa/fwa.gpkg", "stations": "eccc/hydrometric_stations.json", "places": "osm/places.json",
+         "hydat": "eccc/hydat.sqlite3", "source:fiss_obstacles": "bc/fiss_obstacles.gpkg",
+         "depth_vectors": "bc/bathymetry_vectors.sha256.json"}
 #: a fixed mtime (ns) for every file, so "a touch" and "the same second" are exact
 T0 = 1_700_000_000_000_000_000
 
@@ -27,6 +28,7 @@ def _checkout(root: Path) -> Path:
     src = root / "source"
     src.mkdir(parents=True)
     for k, name in FILES.items():
+        (src / name).parent.mkdir(parents=True, exist_ok=True)
         (src / name).write_bytes(f"{k} bytes v1\n".encode() * 64)
         os.utime(src / name, ns=(T0, T0))
     build = root / "atlas"
@@ -53,7 +55,7 @@ def keys_in(tmp_path: Path, monkeypatch):
     def at(root: Path) -> dict:
         src = root / "source"
         monkeypatch.setattr(B, "REPO_ROOT", root)
-        monkeypatch.setattr(B, "SOURCE", src)
+        monkeypatch.setattr(B, "SOURCE", SOURCE.under(src))
         monkeypatch.setattr(B, "MANIFEST", root / "generated" / "build-manifest.json")
         monkeypatch.setattr(B, "CLIM_PATH", root / "generated" / "clim.json")
         monkeypatch.setattr(B, "sources", lambda: {k: src / FILES[k] for k in ("source:fwa", "stations", "places",
@@ -62,7 +64,7 @@ def keys_in(tmp_path: Path, monkeypatch):
                                                                                       "source:fwa")})
         monkeypatch.setattr(B, "depth_vectors_source", lambda: src / FILES["depth_vectors"])
         # (T218) the digitised lake depth layer: not fetched in these checkouts (its key part None)
-        monkeypatch.setattr(B, "depth_digitised_source", lambda: src / "lake_depth_slices.gpkg")
+        monkeypatch.setattr(B, "depth_digitised_source", lambda: src / "bc/lake_depth_slices.gpkg")
         build = root / "atlas"
         return {"clim": B.clim_key(), "tiles": B.tiles_key(build), "deliver": B.deliver_sources()}
     return at
@@ -105,8 +107,8 @@ def test_a_touch_leaves_the_keys_alike_and_costs_one_rehash(tmp_path, keys_in, m
     gpkg = a / "source" / FILES["source:fwa"]
     os.utime(gpkg, ns=(T0 + 10**9, T0 + 10**9))                     # touch
     assert keys_in(a) == before
-    assert hashed == [FILES["source:fwa"]]                          # one rehash, once (two keys read it)...
-    assert keys_in(a) == before and hashed == [FILES["source:fwa"]]  # ...and then it matches
+    assert hashed == [Path(FILES["source:fwa"]).name]                          # one rehash, once (two keys read it)...
+    assert keys_in(a) == before and hashed == [Path(FILES["source:fwa"]).name]  # ...and then it matches
 
 
 @pytest.mark.parametrize("which", ["source:fwa", "hydat", "stations", "places", "source:fiss_obstacles",

@@ -1,10 +1,10 @@
 # T1382 — Move the loose `data/source/` files into their publisher folders (one PR)
 
-Status: IN REVIEW — PR open 2026-12-05: side build matches live (0 changed items, 0 boundaries lost, bindings and tiles identical); left (Claude): independent review, then enqueue; then the old-location data files in the main checkout go.
+Status: IN PROGRESS — PR open 2026-12-05: side build matches live (0 changed items, 0 boundaries lost, bindings and tiles identical); left (Claude): independent review, then enqueue; then the old-location data files in the main checkout go.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1382 | Move the loose `data/source/` files into their publisher folders (one PR) | IN REVIEW — left (Claude): independent review, then enqueue | — |  then delete the old-location data files in the main checkout (the PR description lists them) |
+| T1382 | Move the loose `data/source/` files into their publisher folders (one PR) | IN PROGRESS | — |  then delete the old-location data files in the main checkout (the PR description lists them) |
 
 Source: owner 2026-12-03, asked how far the remaining T1333 layout moves go: "move them after but as one pr. also a new
 chat will do that we should try to start a nerw chat here soon".

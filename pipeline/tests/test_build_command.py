@@ -215,9 +215,10 @@ def test_the_envelope_is_made_first_from_hydat(tmp_path, monkeypatch):
     assert cmd[2] == "pipeline.gauges.feed.climatology" and str(B.CLIM_PATH) in cmd and "--hydat" in cmd
     assert B.outputs(Path("atlas"))["clim"] == [Path(B.CLIM_PATH)]
     # the key stamps the fetched HYDAT archive and station roster (not in git): tmp stand-ins here
-    for name in ("hydat.sqlite3", "bc_hydrometric_stations.json"):
+    for name in ("eccc/hydat.sqlite3", "eccc/hydrometric_stations.json"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text("v1")
-    monkeypatch.setattr(B, "SOURCE", tmp_path)
+    monkeypatch.setattr(B, "SOURCE", B.SOURCE.under(tmp_path))
     monkeypatch.setattr(B, "MANIFEST", tmp_path / "build-manifest.json")     # (T1220) its source-hash cache: here
     assert set(B.clim_key()) == {"hydat", "release", "stations", "year", "datum", "code"}
     # (T1047) the datum changes by their ACCEPTED rows only: a proposed row's edit reruns nothing
