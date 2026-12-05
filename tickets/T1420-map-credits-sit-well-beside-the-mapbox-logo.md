@@ -44,3 +44,5 @@ Source: owner 2026-12-04: "make sure text attributions sit nice on map with the 
   Mapbox data).
 
 ## Owner
+- [x] 2026-12-05 — asked as T1431's "Map bottom" question (`T1431-files/bottom-proposal.png`) → "A: Switch stays at
+  the bottom (Recommended)": the Mapbox logo, its (i) and the scale share one row just above the switch.

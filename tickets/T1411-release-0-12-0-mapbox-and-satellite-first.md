@@ -125,7 +125,10 @@ Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's b
 ## Owner
 - [x] 2026-12-04 — the Mapbox wordmark spot (A today bottom right, B bottom left above the scale, C beside the ©, D
   top right) → "bottom left is good but can it be made smaller too?": B, and as small as Mapbox's terms allow.
-- [ ] 2026-12-04 — step 2: the corridor proposal (how it shows, outlines when zoom hides it) before it is built.
+- [x] 2026-12-04 — step 2: the corridor proposal (how it shows, outlines when zoom hides it) before it is built.
+  → 2026-12-05, from `T1411-files/corridors-proposal-*.png` (A Outline always, B Outline plain outside, C Outline only
+  when hidden, D The prototype): "Need to remove on the web later so it doesn't have it but leave it for now while we
+  dev it. .then B as well" — B; the web keeps the satellite corridor while it is built, and loses it later.
 - [x] 2026-12-04 — T1191 (the naming model, set for 0.12.0 on 12-01) against today's app-only scope: later data release,
   keep in 0.12.0, or decide later? → "this seems obsolete? " (2026-12-04); shown it is half done (access tags built,
   the composer never built): "Keep it in 0.12.0" (2026-12-04). Step 7 above.
