@@ -44,7 +44,8 @@ nothing on the page says this may not be theirs, or where it is. They may read t
 
 ## Counts (2026-12-05)
 Plan step 1, read-only, from the release the app ships today (`r-cb33c6f1a341`, LATEST). Full tables, the per-region
-table, every line that stays alike and a hand check of Moose Lake: [counts.md](T1425-files/counts.md).
+table, every line that stays alike and a hand check of Moose Lake: [counts.md](T1425-files/counts.md). Every number
+comes from [counts.py](T1425-files/counts.py), read-only on the release folder; its docstring has the command.
 
 **Definitions.**
 - A water: one row of core `item` with `pieces > 0`, the rows the search index reads (`INDEX_ITEMS`): 19,793. One

@@ -5,6 +5,9 @@ Release `r-cb33c6f1a341` (LATEST on 2026-12-05): 19,793 waters (core `item`, `pi
 reads), 2,257 shared names holding 6,932 waters. "Places" = separate spots: the name's waters linked when 5 km apart
 or less. (a) region; (b) region + nearest city, town or village; (c) region + "12 km NE of <town>".
 
+Every number here and in the ticket comes from [counts.py](counts.py) (its docstring has the exact command; read-only
+on the release folder). `--variant`, `--link-m` and `--dump` give the other definitions and the hand check.
+
 ## How many waters share each name
 
 | waters with the name | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11-23 | 65 | 72 |
@@ -63,8 +66,8 @@ the region alone cannot tell them apart. The last column: how many of those (c) 
 | 7B Peace | 1231 | 418 | 157 | 51 | Gataga Lakes 16 | 93 of 157 |
 | 8 Okanagan | 1576 | 612 | 198 | 79 | "Bluey Lake Potholes" 7 | 131 of 198 |
 
-16 waters have no region in `item_area` (tidal channels of the Fraser: Annacis Channel, Bedford Channel ...); none of
-them shares a name.
+16 waters have no region in `item_area` (lower Fraser channels and sloughs: Annacis Channel, Deas Slough ...); none
+of them shares a name.
 
 ## What stays alike under (c), in names found in more than one place
 
