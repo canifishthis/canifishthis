@@ -424,6 +424,12 @@ def pushed_tree_proven(lines: list[str]) -> str | None:
     return tree
 
 
+def review_tests(regex: str) -> list[str]:
+    """(T1422) the test_curation_review files this pytest-chunked `--only` regex picks: the ones before_pr left out."""
+    found = (p.relative_to(ROOT).as_posix() for d in ("pipeline", "tools") for p in (ROOT / d).rglob("test_curation_review*.py"))
+    return sorted(f for f in found if re.search(regex, f))
+
+
 def without_proven(steps: list[Step]) -> tuple[list[Step], list[str]]:
     """(T1422) (the steps still to run, the names left out). The pipeline's two test steps keep only the files
     before_pr's tier did not run (test_curation_review*), and go when there are none."""
@@ -437,7 +443,14 @@ def without_proven(steps: list[Step]) -> tuple[list[Step], list[str]]:
             if left:
                 head = tuple(x for x in s.cmd if not (x.endswith(".py") and "test_" in x))
                 kept.append(Step(s.name, (*head, *left), note=("only the files before_pr leaves out",)))
-        elif s.name == PY_RELATED and not any("curation_review" in x for x in (*s.cmd, *s.note)):
+        elif s.name == PY_RELATED and "--only" in s.cmd:
+            at = s.cmd.index("--only") + 1
+            left = review_tests(s.cmd[at])
+            gone.append(s.name)
+            if left:
+                cmd = (*s.cmd[:at], RT.only_regex(left), *s.cmd[at + 1:])
+                kept.append(Step(s.name, cmd, note=("only the files before_pr leaves out",)))
+        elif s.name == PY_RELATED:                      # nothing to run: no test file reaches the change
             gone.append(s.name)
         else:
             kept.append(s)

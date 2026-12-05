@@ -84,10 +84,14 @@ def test_only_what_before_pr_ran_is_left_out():
 
 
 def test_a_related_review_app_test_still_runs():
-    review = BP.Step(BP.PY_RELATED, ("bash", "x", "--only", "test_curation_review_x"), note=())
-    plain = BP.Step(BP.PY_RELATED, ("bash", "x", "--only", "test_answers"), note=())
-    assert BP.without_proven([review]) == ([review], [])
-    assert BP.without_proven([plain]) == ([], [BP.PY_RELATED])
+    """Only the files before_pr's tier left out run again; a step with none of them goes."""
+    def step(*files):
+        return BP.Step(BP.PY_RELATED, ("bash", "x", "--only", BP.RT.only_regex(list(files)), "--", "-q"))
+    review = "pipeline/tests/test_curation_review_safety.py"
+    assert (ROOT / review).is_file()
+    kept, gone = BP.without_proven([step(review, "pipeline/tests/test_gate_proof.py")])
+    assert gone == [BP.PY_RELATED] and [s.cmd for s in kept] == [step(review).cmd]
+    assert BP.without_proven([step("pipeline/tests/test_gate_proof.py")]) == ([], [BP.PY_RELATED])
 
 
 def test_before_pr_records_a_clean_pass_and_stops_on_a_red_guard(tmp_path):
