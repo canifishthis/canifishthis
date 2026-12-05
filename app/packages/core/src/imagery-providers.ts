@@ -52,7 +52,7 @@ export const ESRI: ImageryProvider = {
  * reaches the JavaScript: `apps/mobile/map-engine.js`), drawn by the same style source and layer as Esri's.
  *  - attribution: the tileset's own (© Mapbox © OpenStreetMap © Maxar, "Improve this map") as Mapbox's attribution guide
  *    asks of a mobile map without its "i" button: in text, on the map (the credits chip's card, linked). The Mapbox
- *    wordmark is the engine's own (`packages/map/src/native/mapbox/View.tsx` `LOGO_AT`), so there is no badge.
+ *    wordmark is the engine's own (bottom left, `packages/map/src/chrome.ts` `wordmarkAt`), so there is no badge.
  *  - probe: Mapbox's API host, which answers without a token (a tile asks for one, and the JavaScript holds none).
  *  - outage: as Esri's, a 404 is a place without imagery at that zoom (the renderer overzooms the parent).
  */
@@ -67,7 +67,9 @@ export const MAPBOX: ImageryProvider = {
   parts: [{ text: "© Mapbox", href: CREDITS.imagery_mapbox.url }, " ",
           { text: "© OpenStreetMap", href: LICENCES.odbl.link }, " ",
           { text: "© Maxar", href: "https://www.maxar.com/" }, " · ",
-          { text: "Improve this map", href: "https://www.mapbox.com/contribute/" }],
+          // Mapbox's guide for iOS and Android: "Improve this map" links to this, the map's place filled in when opened
+          // (`@app/map` credits.ts `linkAt`)
+          { text: "Improve this map", href: "https://apps.mapbox.com/feedback/#/{lng}/{lat}/{zoom}" }],
   badge: null,
   outage: (status) => status !== 404,
   probe: () => "https://api.mapbox.com/",

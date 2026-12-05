@@ -165,7 +165,8 @@ mln_check() {
 }
 # (T1411) engine_check <apk|aab> <its arm64 lib folder inside>: a Mapbox archive carries Mapbox's map library and no
 # MapLibre (one map SDK per build, react-native.config.js), or it is refused. MLN_GOT / MLN_WHAT name the engine for
-# the notes and play.json (their "maplibre" key: "none")
+# the notes and play.json (their "maplibre" key: "none"; its "engine" key names the engine, and the --publish-only email
+# says "Map engine: Mapbox", never "MapLibre build id none")
 engine_check() {
   local libs; libs=$(unzip -Z1 "$1" "$2/*" 2>/dev/null || true)
   if grep -qx "$2/libmaplibre.so" <<<"$libs"; then
@@ -210,7 +211,7 @@ if [[ -n $PUBLISH_ONLY ]]; then
   $WR r2 object put --remote "$BUCKET/app/android/play.json" --file "$PJ" --content-type "application/json" --cache-control "no-cache"
   if [[ -n $EMAIL ]]; then
     TEST_URL=$(tr -d '\n' < "$SECRETS/play-test-url" 2>/dev/null || echo "$PLAY_STORE_URL")
-    BODY=$(U="$TEST_URL" python3 -c 'import json,os,sys;v=json.load(open(sys.argv[1]));print(json.dumps({"channel":"play","version":v["version"],"build":v["build"],"sha":v["sha"],"date":v["date"],"size":"-","url":os.environ["U"],"changes":v.get("notes",[])+(["MapLibre build id "+v["maplibre"]] if v.get("maplibre") else [])}))' "$PJ")
+    BODY=$(U="$TEST_URL" python3 -c 'import json,os,sys;v=json.load(open(sys.argv[1]));print(json.dumps({"channel":"play","version":v["version"],"build":v["build"],"sha":v["sha"],"date":v["date"],"size":"-","url":os.environ["U"],"changes":v.get("notes",[])+(["Map engine: Mapbox (no MapLibre)"] if v.get("engine")=="mapbox" or v.get("maplibre")=="none" else ["MapLibre build id "+v["maplibre"]] if v.get("maplibre") else [])}))' "$PJ")
     TOK=$(tr -d '\n' < "$REPO/$TOKF" 2>/dev/null || true)
     code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $TOK" -H "Content-Type: application/json" -d "$BODY" "$FEEDS/notify/apk" || true)
     echo "email: HTTP $code (200 = sent)"; [[ $code == 200 ]] || exit 1
@@ -471,7 +472,7 @@ if [[ -n $PLAY ]]; then
   PNOTES=$OUT/notes-$CODE.txt; { echo "$NOTES_HEAD $VER ($CODE)"; echo "$CH" | sed 's/^/- /'; } | cut -c1-500 > "$PNOTES"
   # (T234 v1.1) what a Play build reads to learn of this version (its background check + the bell's "What's new");
   # written BEFORE the upload so --publish-only can redo the put + email if a later step fails
-  python3 -c 'import json,sys;v=json.loads(sys.argv[1]);v["maplibre"]=sys.argv[2];v["env"]=sys.argv[3];print(json.dumps(v))' "$VERSION_JSON" "$MLN_GOT" "$ENVWORD" > "$OUT/play.json"
+  python3 -c 'import json,sys;v=json.loads(sys.argv[1]);v["maplibre"]=sys.argv[2];v["env"]=sys.argv[3];v["engine"]=sys.argv[4];print(json.dumps(v))' "$VERSION_JSON" "$MLN_GOT" "$ENVWORD" "$ENGINE" > "$OUT/play.json"
   "$REPO/.venv/bin/python" "$REPO/deploy/staging/play-upload.py" --aab "$OUT/$NAME" --mapping "$KEPT_R8_MAP" --package $PKG --track "$TRACK" --notes-file "$PNOTES"
   echo "$SHA_FULL" > "$REPO/app/dist/apk/last-play-sha"   # (T533) the FAST_FAIL_BASE of the next --play build
   # (T894) the build's own file first: a Play build reads the file of the versionCode Play offers it (any track, after a

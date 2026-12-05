@@ -18,7 +18,7 @@ import { CAMERA_BOUNDS, MIN_ZOOM, MAP_GESTURES, fitCamera, fitZoomLimit, fitZoom
 import type { MapProps } from "./map-props";
 import type { StatusIndex } from "@app/core";
 import { maplibreGestures, nativeMapGestures } from "./gestures";
-import { colour } from "./chrome";
+import { colour, SHOW_SCALE, wordmarkAt } from "./chrome";
 import { requestMapZoom } from "./zoom-request";
 import { MARK_LABEL, MARK_RING, MARK_SOURCE, PIN_DOT, PIN_SOURCE } from "./point-marks";
 import { encodeTile } from "./mvt.fixture";
@@ -663,10 +663,10 @@ describe("(T1155) the Mapbox engine's own wiring", () => {
     expect({ setup: engine.setup, atlas: style.sources.atlas!.url!.replace(/\/\d+\.json/, "/N.json") })
       .toEqual({ setup: ["telemetry false"], atlas: `http://127.0.0.1:8123/N.json?${AT.atlas}` });
   });
-  it("the Mapbox wordmark is on (its terms, said in the SDK's own log), bottom right above the credits chip", async () => {
+  it("the Mapbox wordmark is on (its terms, said in the SDK's own log), bottom left above the scale bar (owner pick B, T1411)", async () => {
     render(<NativeMap {...base({ data: undefined })} />);
     await waitFor(() => expect(native.props).toBeTruthy());
-    expect({ on: native.props!.logoEnabled, at: native.props!.logoPosition }).toEqual({ on: true, at: { bottom: 64, right: 12 } });
+    expect({ on: native.props!.logoEnabled, at: native.props!.logoPosition }).toEqual({ on: true, at: wordmarkAt(0, SHOW_SCALE) });
   });
   it("the colouring watches the atlas archive's tiles on the tile server", async () => {
     render(<NativeMap {...base()} />);

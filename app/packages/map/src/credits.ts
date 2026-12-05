@@ -40,7 +40,19 @@ const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const a = (href: string, text: string) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
 /** The parts as HTML (the style's source `attribution` strings, which no renderer control draws any more). */
 export const partsHtml = (parts: readonly CreditPart[]) =>
-  parts.map((p) => (typeof p === "string" ? esc(p) : a(p.href, esc(p.text)))).join("");
+  parts.map((p) => (typeof p === "string" ? esc(p) : a(linkAt(p.href, null), esc(p.text)))).join("");
+/** Where the map is looking, for a link that names it. */
+export interface MapAt { readonly lon: number; readonly lat: number; readonly zoom: number }
+/**
+ * (T1411) A LINK THAT NAMES THE MAP'S PLACE, filled when it is opened: Mapbox's "Improve this map" on a phone goes to
+ * `https://apps.mapbox.com/feedback/#/{lng}/{lat}/{zoom}` "where lng, lat and zoom are the map's current longitude,
+ * latitude and zoom level" (Mapbox's attribution guide, read 2026-12-04). No place known: the page without one.
+ */
+export function linkAt(href: string, at: MapAt | null): string {
+  if (!href.includes("{lng}")) return href;
+  if (!at) return href.replace(/#\/\{lng\}\/\{lat\}\/\{zoom\}$/, "");
+  return href.replace("{lng}", at.lon.toFixed(5)).replace("{lat}", at.lat.toFixed(5)).replace("{zoom}", at.zoom.toFixed(2));
+}
 /** The parts as plain text (what a reader sees; tests and a screen reader). */
 export const partsText = (parts: readonly CreditPart[]) => parts.map((p) => (typeof p === "string" ? p : p.text)).join("");
 /** A line as one string: "Label: credit". */

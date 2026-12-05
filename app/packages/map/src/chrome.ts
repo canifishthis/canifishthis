@@ -64,6 +64,24 @@ export function mapChrome(theme: string): MapChrome {
   };
 }
 
+/**
+ * (T1411, owner 2026-12-04 on the Mapbox wordmark: "bottom left is good but can it be made smaller too?") WHERE A MAP
+ * ENGINE'S OWN WORDMARK SITS (Mapbox's; MapLibre draws none): bottom-LEFT on the scale's grid line (`scaleLeft`), `gap`
+ * above the scale's card, so it meets neither the scale nor the foot block (`insetBottom`: the key and mode row, a sheet);
+ * a map with no scale has it where the scale would be. It cannot be made smaller: Mapbox's attribution guide says "You may
+ * not style the Mapbox logo", and both SDKs offer only its visibility, corner and margins (Android `LogoSettings`, iOS
+ * `LogoViewOptions`; @rnmapbox/maps `logoPosition`). dp from the map's bottom-left corner.
+ */
+export function wordmarkAt(insetBottom: number, scaleShown: boolean): { readonly left: number; readonly bottom: number } {
+  const G = GEOMETRY;
+  const bottom = insetBottom + G.scaleBottom + (scaleShown ? G.scaleTall + G.scaleCard + G.gap : 0);
+  // one object per place: the same place on the next render is the same prop, so the engine is not asked again
+  let at = WORDMARK_AT.get(bottom);
+  if (!at) WORDMARK_AT.set(bottom, (at = Object.freeze({ left: G.scaleLeft, bottom })));
+  return at;
+}
+const WORDMARK_AT = new Map<number, { readonly left: number; readonly bottom: number }>();
+
 /** (T275) The scale control, lifted above the foot block with the credits. One line: `false` drops it, web and native. */
 export const SHOW_SCALE = true;
 
@@ -77,7 +95,9 @@ export const SHOW_SCALE = true;
  * `target` = 44 px press (its box is `(target - chip) / 2` further out, so the chip itself sits on the grid).
  */
 export const GEOMETRY = {
-  scaleLeft: 16, scaleMax: 92, scaleBottom: 10,
+  // scaleTall: the scale's own height (its label's 15 + 2 px line, the 7 px ruler and its 1.5 px stroke, rounded up);
+  // scaleCard: how far its card stands out above it (Map.native.tsx, T1400)
+  scaleLeft: 16, scaleMax: 92, scaleBottom: 10, scaleTall: 26, scaleCard: 5,
   right: 16, bottom: 10, chip: 28, target: 44, gap: 6, esriBadgeMax: 100, cardMax: 340,
 } as const;
 

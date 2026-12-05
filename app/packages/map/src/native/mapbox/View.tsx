@@ -29,8 +29,9 @@
  *                       source failure goes to the style-asset watch (`log.ts`), a tile failure to neither (as MapLibre's).
  * NOT CARRIED (MapLibre's patched props with no Mapbox counterpart): `maxPixelRatio` (T448: Mapbox draws at the device's
  * own density) and `prefetchZoomDelta` (T401: the SDK's own default). THE MAPBOX LOGO IS ON: the SDK says its wordmark
- * "must remain enabled in accordance with our Terms of Service" on every Mapbox map (its log, 2026-12-03 run), so it
- * sits bottom right above the shell's credits chip (`LOGO_AT`), clear of the bottom bar. Attribution and the scale bar
+ * "must remain enabled in accordance with our Terms of Service" on every Mapbox map (its log, 2026-12-03 run); (T1411,
+ * owner's pick) it sits bottom LEFT above the shell's scale (`wordmarkAt`, `chrome.ts`, handed in by the shell), at the
+ * SDK's own size (Mapbox: "You may not style the Mapbox logo"). Attribution and the scale bar
  * stay the shell's (the credits chip, the scale): today's style draws no Mapbox data; the satellite layer, if Mapbox
  * imagery, adds Mapbox's attribution to the credits.
  */
@@ -76,12 +77,9 @@ function imageEntries(images: Record<string, unknown>) {
   }));
 }
 
-/** The Mapbox wordmark: bottom right, above the credits chip and the bottom bar (dp from the map's corner). */
-export const LOGO_AT = { bottom: 64, right: 12 } as const;
-
 export function EngineView({ refs, atlasAttached, style, onLayout, mapStyle, initial,
                              onPress, onLongPress, onRegionWillChange, onRegionIsChanging, onRegionDidChange,
-                             onFrame, onFrameFull, onStyleLoaded, onRenderedFully, onFail,
+                             onFrame, onFrameFull, onStyleLoaded, onRenderedFully, onFail, wordmarkAt,
                              held: { store: hold, ids: adopted, now: heldNow }, images, gauges: gaugeData, trace, tracePins,
                              copy: copyData, circles: { data: circleJson, layers: circleLook },
                              me: { data: meJson, look: meLook }, pins: { data: pinJson, layer: pinLook },
@@ -163,7 +161,7 @@ export function EngineView({ refs, atlasAttached, style, onLayout, mapStyle, ini
       pitchEnabled={GESTURES.gestureSettings.pitchEnabled}
       // the credits and the scale bar are the shell's (T424); today's style draws no Mapbox data
       logoEnabled
-      logoPosition={LOGO_AT}
+      logoPosition={wordmarkAt}
       attributionEnabled={false}
       scaleBarEnabled={false}
       onPress={(f) => onPress(pressOf(f))}
