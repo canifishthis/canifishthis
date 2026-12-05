@@ -1,6 +1,6 @@
 // (T1417) iPHONE: the Info map's numbered badges read their numbers ("4–5"), never the operator words ("min–max").
 // Mamquam River from search, its Info tab, the map's "Along the river" badges: a shot (`T1417-ios-<look>.png`) and the
-// screen's words read. FAILS when "min" or "max" stands on the screen. Satellite is the tester's setting; light by default.
+// screen's words read. The badges are map text, not screen words: the words check is weak and ONLY the screenshot counts. Satellite is the tester's setting; light by default.
 //   node app/tools/testbed/run-ios.mjs t1417-ios      (T1417_WATER narrows to another water, T1417_LINE its result line)
 import path from 'node:path';
 
@@ -27,7 +27,8 @@ export const t1417Ios = {
       const words = d.screenText();
       const bad = words.filter((x) => /\bmin\b|\bmax\b/i.test(x));
       if (bad.length) throw new Error(`the Info map says ${JSON.stringify(bad)}`);
-      return `no min / max on the screen (${words.length} words read)`;
+      // the map's badges are drawn by the map, not in the screen's words: only the screenshot proves them (look at it)
+      return `screenshot T1417-ios-info.png taken; its words hold no min / max, but only the PICTURE shows the badges (${words.length} words read)`;
     });
   },
 };
