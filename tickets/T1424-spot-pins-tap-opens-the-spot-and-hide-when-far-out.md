@@ -1,10 +1,10 @@
 # T1424 — Spots on the map: a tap opens the spot's menu, and the pins show only once zoomed in a bit
 
-Status: OPEN — part 1 (the tap): cause unknown, not reproduced: the first tap opens the spot on all four engine/platform pairs and both maps (pin, P, unselected pin, after a zoom); group tap not verified on iPhone; no code change, regression proof added; part 2 (the zoom) is a proposal still to make
+Status: OPEN — part 1 (the tap): cause unknown, not reproduced: the first tap opens the spot on all four engine/platform pairs and both maps (pin, P, unselected pin, after a zoom); group tap not verified on iPhone; no code change, regression proof added; part 2 (the zoom): proposal made, waiting for the owner's pick
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1424 | Spots on the map: a tap opens the spot's menu, and the pins show only once zoomed in a bit | OPEN | part 1: this PR | part 1 done when merged; part 2: the zoom proposal (pictures), then build on both engines |
+| T1424 | Spots on the map: a tap opens the spot's menu, and the pins show only once zoomed in a bit | OPEN | part 1: #626 (f20379a88) | part 2: the owner picks from the zoom proposal (his step), then build on both engines and the phone pictures |
 
 Source: owner 2026-12-05: "also when a user clicks on spot on map it should open up the spot menu. also make spots
 only appear when zoomed in a bit so not visible at fullly zoomed out etc".
@@ -28,7 +28,9 @@ only appear when zoomed in a bit so not visible at fullly zoomed out etc".
    - the zoom where they appear (e.g. 8 / 9 / 10);
    - whether anything shows further out (nothing, or one count per area);
    - whether the selected or just-saved spot stays visible at any zoom.
-   Search, the Spots list and "Show on map" still take the user to a hidden spot (the map zooms in to it).
+   "Show on map" (the Spots list, a spot's page) still takes the user to a hidden spot: the map frames it at zoom 14.
+   Search does not look up saved spots (its `spot` is a T927 boundary place), so after a Search the map can land
+   further out than the zoom where pins show.
 - Built through the `ui` agent, both engines (owner rule), with tests on the zoom threshold and the tap target.
   Readable at the largest text (T1418).
 
@@ -79,3 +81,10 @@ P; the tie test fails), a `if (m.parking) continue;` in `spotUnder` (the P is no
 opening a parking mark (2 fail), the half-box test shrunk to a quarter (3 fail). Test-bed: `spot-tap` for Android
 (`scenarios/spot-tap.mjs`) and iPhone (`scenarios-ios/spot-tap.mjs`); each deletes only its own spots by title
 ("Testbed pin T1424 ...").
+
+## Part 2 — the zoom proposal (2026-12-05, lane T1424b)
+Proposal only, nothing built: `T1424-files/zoom-proposal.md` (the question is at its end) and one sheet,
+`zoom-proposal.png`: Today, A-D at zoom 4 / 6 / 8 / 9, and what all share (zoom 12; a water's own map), web app (MapLibre).
+Recommended A: pins from zoom 9; further out only "the spot you chose last" (a new rule: last opened, shown or saved).
+B: zoom 9 and a count box per area further out; C: zoom 8; D: zoom 9, all hide. Every option: a water's own map always
+shows that water's spots (770 of 19,793 waters, 3.9%, open their map further out than zoom 9). Phone pictures follow his pick.

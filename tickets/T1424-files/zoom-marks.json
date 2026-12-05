@@ -1,0 +1,2189 @@
+{
+ "selected": "t1424-01",
+ "afterShow": 14,
+ "centers": {
+  "4": [
+   -121,
+   50.3
+  ],
+  "6": [
+   -121.8,
+   49.55
+  ],
+  "8": [
+   -121.95,
+   49.12
+  ],
+  "9": [
+   -121.95,
+   49.1
+  ],
+  "10": [
+   -121.95,
+   49.1
+  ],
+  "12": [
+   -121.966,
+   49.097
+  ]
+ },
+ "areaPx": 64,
+ "viewport": {
+  "width": 390,
+  "height": 844,
+  "dpr": 2
+ },
+ "zooms": {
+  "4": {
+   "zoom": 4,
+   "map": {
+    "width": 390,
+    "height": 787
+   },
+   "marks": [
+    {
+     "key": "group:t1424-01,t1424-02,t1424-03,t1424-04,t1424-05,t1424-06,t1424-07,t1424-08,t1424-09,t1424-10,t1424-11,t1424-16,t1424-17,t1424-18",
+     "count": 14,
+     "selected": true,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "group:t1424-12,t1424-13,t1424-14",
+     "count": 3,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-15",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "group:t1424-19,t1424-20,t1424-21",
+     "count": 3,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "parking:t1424-01",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": true,
+     "inView": true
+    }
+   ],
+   "spots": [
+    {
+     "id": "t1424-01",
+     "item": "gnis:3062",
+     "lat": 49.0985,
+     "lon": -121.9585,
+     "x": 173,
+     "y": 502,
+     "inView": true
+    },
+    {
+     "id": "t1424-16",
+     "item": "gnis:3062",
+     "lat": 49.0978,
+     "lon": -121.972,
+     "x": 173,
+     "y": 502,
+     "inView": true
+    },
+    {
+     "id": "t1424-17",
+     "item": "gnis:3062",
+     "lat": 49.098,
+     "lon": -121.984,
+     "x": 173,
+     "y": 502,
+     "inView": true
+    },
+    {
+     "id": "t1424-18",
+     "item": "gnis:3062",
+     "lat": 49.093,
+     "lon": -121.945,
+     "x": 173,
+     "y": 502,
+     "inView": true
+    },
+    {
+     "id": "t1424-02",
+     "item": "gnis:3062",
+     "lat": 49.0935,
+     "lon": -122.06,
+     "x": 171,
+     "y": 502,
+     "inView": true
+    },
+    {
+     "id": "t1424-03",
+     "item": "gnis:8634",
+     "lat": 49.087,
+     "lon": -121.912,
+     "x": 174,
+     "y": 502,
+     "inView": true
+    },
+    {
+     "id": "t1424-04",
+     "item": "gnis:8634",
+     "lat": 49.0725,
+     "lon": -121.826,
+     "x": 176,
+     "y": 502,
+     "inView": true
+    },
+    {
+     "id": "t1424-05",
+     "item": "wbk:329083342",
+     "lat": 49.07,
+     "lon": -121.985,
+     "x": 173,
+     "y": 503,
+     "inView": true
+    },
+    {
+     "id": "t1424-06",
+     "item": "wbk:329083341",
+     "lat": 49.07,
+     "lon": -121.43,
+     "x": 185,
+     "y": 503,
+     "inView": true
+    },
+    {
+     "id": "t1424-07",
+     "item": "gnis:15333",
+     "lat": 49.242,
+     "lon": -121.948,
+     "x": 173,
+     "y": 497,
+     "inView": true
+    },
+    {
+     "id": "t1424-08",
+     "item": "gnis:14589",
+     "lat": 49.19,
+     "lon": -122.41,
+     "x": 163,
+     "y": 498,
+     "inView": true
+    },
+    {
+     "id": "t1424-09",
+     "item": "gnis:9630",
+     "lat": 49.235,
+     "lon": -122.58,
+     "x": 159,
+     "y": 497,
+     "inView": true
+    },
+    {
+     "id": "t1424-10",
+     "item": "wbk:329154753",
+     "lat": 49.383,
+     "lon": -121.41,
+     "x": 186,
+     "y": 492,
+     "inView": true
+    },
+    {
+     "id": "t1424-11",
+     "item": "gnis:19983",
+     "lat": 49.38,
+     "lon": -121.44,
+     "x": 185,
+     "y": 492,
+     "inView": true
+    },
+    {
+     "id": "t1424-12",
+     "item": "gnis:39492",
+     "lat": 50.417,
+     "lon": -121.35,
+     "x": 187,
+     "y": 455,
+     "inView": true
+    },
+    {
+     "id": "t1424-13",
+     "item": "wbk:329563840",
+     "lat": 50.62,
+     "lon": -120.87,
+     "x": 198,
+     "y": 448,
+     "inView": true
+    },
+    {
+     "id": "t1424-14",
+     "item": "wbk:329176280",
+     "lat": 50.48,
+     "lon": -120.48,
+     "x": 207,
+     "y": 453,
+     "inView": true
+    },
+    {
+     "id": "t1424-15",
+     "item": "gnis:12227",
+     "lat": 48.79,
+     "lon": -123.93,
+     "x": 128,
+     "y": 512,
+     "inView": true
+    },
+    {
+     "id": "t1424-19",
+     "item": "wbk:-20",
+     "lat": 49.91,
+     "lon": -116.905,
+     "x": 288,
+     "y": 473,
+     "inView": true
+    },
+    {
+     "id": "t1424-20",
+     "item": "wbk:-20",
+     "lat": 49.76,
+     "lon": -116.86,
+     "x": 289,
+     "y": 478,
+     "inView": true
+    },
+    {
+     "id": "t1424-21",
+     "item": "wbk:-21",
+     "lat": 49.622,
+     "lon": -116.975,
+     "x": 287,
+     "y": 483,
+     "inView": true
+    }
+   ],
+   "areas": [
+    {
+     "n": 18,
+     "selected": true,
+     "inView": true
+    },
+    {
+     "n": 3,
+     "selected": false,
+     "inView": true
+    }
+   ]
+  },
+  "6": {
+   "zoom": 6,
+   "map": {
+    "width": 390,
+    "height": 787
+   },
+   "marks": [
+    {
+     "key": "group:t1424-01,t1424-02,t1424-03,t1424-04,t1424-05,t1424-07,t1424-16,t1424-17,t1424-18",
+     "count": 9,
+     "selected": true,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-06",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "group:t1424-08,t1424-09",
+     "count": 2,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "group:t1424-10,t1424-11",
+     "count": 2,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-12",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-13",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-14",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-15",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "group:t1424-19,t1424-20",
+     "count": 2,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-21",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "parking:t1424-01",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": true,
+     "inView": true
+    }
+   ],
+   "spots": [
+    {
+     "id": "t1424-01",
+     "item": "gnis:3062",
+     "lat": 49.0985,
+     "lon": -121.9585,
+     "x": 181,
+     "y": 457,
+     "inView": true
+    },
+    {
+     "id": "t1424-16",
+     "item": "gnis:3062",
+     "lat": 49.0978,
+     "lon": -121.972,
+     "x": 179,
+     "y": 457,
+     "inView": true
+    },
+    {
+     "id": "t1424-17",
+     "item": "gnis:3062",
+     "lat": 49.098,
+     "lon": -121.984,
+     "x": 178,
+     "y": 457,
+     "inView": true
+    },
+    {
+     "id": "t1424-18",
+     "item": "gnis:3062",
+     "lat": 49.093,
+     "lon": -121.945,
+     "x": 182,
+     "y": 457,
+     "inView": true
+    },
+    {
+     "id": "t1424-02",
+     "item": "gnis:3062",
+     "lat": 49.0935,
+     "lon": -122.06,
+     "x": 171,
+     "y": 457,
+     "inView": true
+    },
+    {
+     "id": "t1424-03",
+     "item": "gnis:8634",
+     "lat": 49.087,
+     "lon": -121.912,
+     "x": 185,
+     "y": 458,
+     "inView": true
+    },
+    {
+     "id": "t1424-04",
+     "item": "gnis:8634",
+     "lat": 49.0725,
+     "lon": -121.826,
+     "x": 193,
+     "y": 460,
+     "inView": true
+    },
+    {
+     "id": "t1424-05",
+     "item": "wbk:329083342",
+     "lat": 49.07,
+     "lon": -121.985,
+     "x": 178,
+     "y": 461,
+     "inView": true
+    },
+    {
+     "id": "t1424-06",
+     "item": "wbk:329083341",
+     "lat": 49.07,
+     "lon": -121.43,
+     "x": 229,
+     "y": 461,
+     "inView": true
+    },
+    {
+     "id": "t1424-07",
+     "item": "gnis:15333",
+     "lat": 49.242,
+     "lon": -121.948,
+     "x": 182,
+     "y": 437,
+     "inView": true
+    },
+    {
+     "id": "t1424-08",
+     "item": "gnis:14589",
+     "lat": 49.19,
+     "lon": -122.41,
+     "x": 139,
+     "y": 444,
+     "inView": true
+    },
+    {
+     "id": "t1424-09",
+     "item": "gnis:9630",
+     "lat": 49.235,
+     "lon": -122.58,
+     "x": 124,
+     "y": 438,
+     "inView": true
+    },
+    {
+     "id": "t1424-10",
+     "item": "wbk:329154753",
+     "lat": 49.383,
+     "lon": -121.41,
+     "x": 230,
+     "y": 417,
+     "inView": true
+    },
+    {
+     "id": "t1424-11",
+     "item": "gnis:19983",
+     "lat": 49.38,
+     "lon": -121.44,
+     "x": 228,
+     "y": 417,
+     "inView": true
+    },
+    {
+     "id": "t1424-12",
+     "item": "gnis:39492",
+     "lat": 50.417,
+     "lon": -121.35,
+     "x": 236,
+     "y": 271,
+     "inView": true
+    },
+    {
+     "id": "t1424-13",
+     "item": "wbk:329563840",
+     "lat": 50.62,
+     "lon": -120.87,
+     "x": 280,
+     "y": 242,
+     "inView": true
+    },
+    {
+     "id": "t1424-14",
+     "item": "wbk:329176280",
+     "lat": 50.48,
+     "lon": -120.48,
+     "x": 315,
+     "y": 262,
+     "inView": true
+    },
+    {
+     "id": "t1424-15",
+     "item": "gnis:12227",
+     "lat": 48.79,
+     "lon": -123.93,
+     "x": 1,
+     "y": 499,
+     "inView": true
+    },
+    {
+     "id": "t1424-19",
+     "item": "wbk:-20",
+     "lat": 49.91,
+     "lon": -116.905,
+     "x": 641,
+     "y": 343,
+     "inView": false
+    },
+    {
+     "id": "t1424-20",
+     "item": "wbk:-20",
+     "lat": 49.76,
+     "lon": -116.86,
+     "x": 645,
+     "y": 364,
+     "inView": false
+    },
+    {
+     "id": "t1424-21",
+     "item": "wbk:-21",
+     "lat": 49.622,
+     "lon": -116.975,
+     "x": 634,
+     "y": 383,
+     "inView": false
+    }
+   ],
+   "areas": [
+    {
+     "n": 14,
+     "selected": true,
+     "inView": true
+    },
+    {
+     "n": 2,
+     "selected": false,
+     "inView": true
+    },
+    {
+     "n": 1,
+     "selected": false,
+     "inView": true
+    },
+    {
+     "n": 1,
+     "selected": false,
+     "inView": true
+    },
+    {
+     "n": 3,
+     "selected": false,
+     "inView": false
+    }
+   ]
+  },
+  "8": {
+   "zoom": 8,
+   "map": {
+    "width": 390,
+    "height": 787
+   },
+   "marks": [
+    {
+     "key": "group:t1424-01,t1424-03,t1424-05,t1424-16,t1424-17,t1424-18",
+     "count": 6,
+     "selected": true,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-02",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-04",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-06",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-07",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-08",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-09",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "group:t1424-10,t1424-11",
+     "count": 2,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-12",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-13",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-14",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-15",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-19",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-20",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-21",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "parking:t1424-01",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": true,
+     "inView": true
+    }
+   ],
+   "spots": [
+    {
+     "id": "t1424-01",
+     "item": "gnis:3062",
+     "lat": 49.0985,
+     "lon": -121.9585,
+     "x": 192,
+     "y": 405,
+     "inView": true
+    },
+    {
+     "id": "t1424-16",
+     "item": "gnis:3062",
+     "lat": 49.0978,
+     "lon": -121.972,
+     "x": 187,
+     "y": 406,
+     "inView": true
+    },
+    {
+     "id": "t1424-17",
+     "item": "gnis:3062",
+     "lat": 49.098,
+     "lon": -121.984,
+     "x": 183,
+     "y": 406,
+     "inView": true
+    },
+    {
+     "id": "t1424-18",
+     "item": "gnis:3062",
+     "lat": 49.093,
+     "lon": -121.945,
+     "x": 197,
+     "y": 409,
+     "inView": true
+    },
+    {
+     "id": "t1424-02",
+     "item": "gnis:3062",
+     "lat": 49.0935,
+     "lon": -122.06,
+     "x": 155,
+     "y": 408,
+     "inView": true
+    },
+    {
+     "id": "t1424-03",
+     "item": "gnis:8634",
+     "lat": 49.087,
+     "lon": -121.912,
+     "x": 209,
+     "y": 412,
+     "inView": true
+    },
+    {
+     "id": "t1424-04",
+     "item": "gnis:8634",
+     "lat": 49.0725,
+     "lon": -121.826,
+     "x": 240,
+     "y": 420,
+     "inView": true
+    },
+    {
+     "id": "t1424-05",
+     "item": "wbk:329083342",
+     "lat": 49.07,
+     "lon": -121.985,
+     "x": 182,
+     "y": 421,
+     "inView": true
+    },
+    {
+     "id": "t1424-06",
+     "item": "wbk:329083341",
+     "lat": 49.07,
+     "lon": -121.43,
+     "x": 384,
+     "y": 421,
+     "inView": true
+    },
+    {
+     "id": "t1424-07",
+     "item": "gnis:15333",
+     "lat": 49.242,
+     "lon": -121.948,
+     "x": 196,
+     "y": 326,
+     "inView": true
+    },
+    {
+     "id": "t1424-08",
+     "item": "gnis:14589",
+     "lat": 49.19,
+     "lon": -122.41,
+     "x": 28,
+     "y": 355,
+     "inView": true
+    },
+    {
+     "id": "t1424-09",
+     "item": "gnis:9630",
+     "lat": 49.235,
+     "lon": -122.58,
+     "x": -34,
+     "y": 329,
+     "inView": false
+    },
+    {
+     "id": "t1424-10",
+     "item": "wbk:329154753",
+     "lat": 49.383,
+     "lon": -121.41,
+     "x": 392,
+     "y": 247,
+     "inView": false
+    },
+    {
+     "id": "t1424-11",
+     "item": "gnis:19983",
+     "lat": 49.38,
+     "lon": -121.44,
+     "x": 381,
+     "y": 248,
+     "inView": true
+    },
+    {
+     "id": "t1424-12",
+     "item": "gnis:39492",
+     "lat": 50.417,
+     "lon": -121.35,
+     "x": 413,
+     "y": -338,
+     "inView": false
+    },
+    {
+     "id": "t1424-13",
+     "item": "wbk:329563840",
+     "lat": 50.62,
+     "lon": -120.87,
+     "x": 588,
+     "y": -454,
+     "inView": false
+    },
+    {
+     "id": "t1424-14",
+     "item": "wbk:329176280",
+     "lat": 50.48,
+     "lon": -120.48,
+     "x": 730,
+     "y": -374,
+     "inView": false
+    },
+    {
+     "id": "t1424-15",
+     "item": "gnis:12227",
+     "lat": 48.79,
+     "lon": -123.93,
+     "x": -526,
+     "y": 576,
+     "inView": false
+    },
+    {
+     "id": "t1424-19",
+     "item": "wbk:-20",
+     "lat": 49.91,
+     "lon": -116.905,
+     "x": 2032,
+     "y": -50,
+     "inView": false
+    },
+    {
+     "id": "t1424-20",
+     "item": "wbk:-20",
+     "lat": 49.76,
+     "lon": -116.86,
+     "x": 2048,
+     "y": 35,
+     "inView": false
+    },
+    {
+     "id": "t1424-21",
+     "item": "wbk:-21",
+     "lat": 49.622,
+     "lon": -116.975,
+     "x": 2006,
+     "y": 113,
+     "inView": false
+    }
+   ],
+   "areas": [
+    {
+     "n": 8,
+     "selected": true,
+     "inView": true
+    },
+    {
+     "n": 1,
+     "selected": false,
+     "inView": true
+    },
+    {
+     "n": 1,
+     "selected": false,
+     "inView": true
+    },
+    {
+     "n": 1,
+     "selected": false,
+     "inView": true
+    },
+    {
+     "n": 1,
+     "selected": false,
+     "inView": false
+    },
+    {
+     "n": 2,
+     "selected": false,
+     "inView": true
+    },
+    {
+     "n": 1,
+     "selected": false,
+     "inView": false
+    },
+    {
+     "n": 1,
+     "selected": false,
+     "inView": false
+    },
+    {
+     "n": 1,
+     "selected": false,
+     "inView": false
+    },
+    {
+     "n": 1,
+     "selected": false,
+     "inView": false
+    },
+    {
+     "n": 1,
+     "selected": false,
+     "inView": false
+    },
+    {
+     "n": 1,
+     "selected": false,
+     "inView": false
+    },
+    {
+     "n": 1,
+     "selected": false,
+     "inView": false
+    }
+   ]
+  },
+  "9": {
+   "zoom": 9,
+   "map": {
+    "width": 390,
+    "height": 787
+   },
+   "marks": [
+    {
+     "key": "group:t1424-01,t1424-16,t1424-17,t1424-18",
+     "count": 4,
+     "selected": true,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-02",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-03",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-04",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-05",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-06",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-07",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-08",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-09",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "group:t1424-10,t1424-11",
+     "count": 2,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-12",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-13",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-14",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-15",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-19",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-20",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-21",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "parking:t1424-01",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": true,
+     "inView": true
+    }
+   ],
+   "spots": [
+    {
+     "id": "t1424-01",
+     "item": "gnis:3062",
+     "lat": 49.0985,
+     "lon": -121.9585,
+     "x": 189,
+     "y": 395,
+     "inView": true
+    },
+    {
+     "id": "t1424-16",
+     "item": "gnis:3062",
+     "lat": 49.0978,
+     "lon": -121.972,
+     "x": 179,
+     "y": 396,
+     "inView": true
+    },
+    {
+     "id": "t1424-17",
+     "item": "gnis:3062",
+     "lat": 49.098,
+     "lon": -121.984,
+     "x": 170,
+     "y": 396,
+     "inView": true
+    },
+    {
+     "id": "t1424-18",
+     "item": "gnis:3062",
+     "lat": 49.093,
+     "lon": -121.945,
+     "x": 199,
+     "y": 401,
+     "inView": true
+    },
+    {
+     "id": "t1424-02",
+     "item": "gnis:3062",
+     "lat": 49.0935,
+     "lon": -122.06,
+     "x": 115,
+     "y": 401,
+     "inView": true
+    },
+    {
+     "id": "t1424-03",
+     "item": "gnis:8634",
+     "lat": 49.087,
+     "lon": -121.912,
+     "x": 223,
+     "y": 408,
+     "inView": true
+    },
+    {
+     "id": "t1424-04",
+     "item": "gnis:8634",
+     "lat": 49.0725,
+     "lon": -121.826,
+     "x": 285,
+     "y": 424,
+     "inView": true
+    },
+    {
+     "id": "t1424-05",
+     "item": "wbk:329083342",
+     "lat": 49.07,
+     "lon": -121.985,
+     "x": 170,
+     "y": 427,
+     "inView": true
+    },
+    {
+     "id": "t1424-06",
+     "item": "wbk:329083341",
+     "lat": 49.07,
+     "lon": -121.43,
+     "x": 574,
+     "y": 427,
+     "inView": false
+    },
+    {
+     "id": "t1424-07",
+     "item": "gnis:15333",
+     "lat": 49.242,
+     "lon": -121.948,
+     "x": 196,
+     "y": 235,
+     "inView": true
+    },
+    {
+     "id": "t1424-08",
+     "item": "gnis:14589",
+     "lat": 49.19,
+     "lon": -122.41,
+     "x": -140,
+     "y": 293,
+     "inView": false
+    },
+    {
+     "id": "t1424-09",
+     "item": "gnis:9630",
+     "lat": 49.235,
+     "lon": -122.58,
+     "x": -264,
+     "y": 243,
+     "inView": false
+    },
+    {
+     "id": "t1424-10",
+     "item": "wbk:329154753",
+     "lat": 49.383,
+     "lon": -121.41,
+     "x": 588,
+     "y": 78,
+     "inView": false
+    },
+    {
+     "id": "t1424-11",
+     "item": "gnis:19983",
+     "lat": 49.38,
+     "lon": -121.44,
+     "x": 566,
+     "y": 81,
+     "inView": false
+    },
+    {
+     "id": "t1424-12",
+     "item": "gnis:39492",
+     "lat": 50.417,
+     "lon": -121.35,
+     "x": 632,
+     "y": -1091,
+     "inView": false
+    },
+    {
+     "id": "t1424-13",
+     "item": "wbk:329563840",
+     "lat": 50.62,
+     "lon": -120.87,
+     "x": 981,
+     "y": -1324,
+     "inView": false
+    },
+    {
+     "id": "t1424-14",
+     "item": "wbk:329176280",
+     "lat": 50.48,
+     "lon": -120.48,
+     "x": 1265,
+     "y": -1163,
+     "inView": false
+    },
+    {
+     "id": "t1424-15",
+     "item": "gnis:12227",
+     "lat": 48.79,
+     "lon": -123.93,
+     "x": -1247,
+     "y": 737,
+     "inView": false
+    },
+    {
+     "id": "t1424-19",
+     "item": "wbk:-20",
+     "lat": 49.91,
+     "lon": -116.905,
+     "x": 3869,
+     "y": -515,
+     "inView": false
+    },
+    {
+     "id": "t1424-20",
+     "item": "wbk:-20",
+     "lat": 49.76,
+     "lon": -116.86,
+     "x": 3901,
+     "y": -345,
+     "inView": false
+    },
+    {
+     "id": "t1424-21",
+     "item": "wbk:-21",
+     "lat": 49.622,
+     "lon": -116.975,
+     "x": 3818,
+     "y": -190,
+     "inView": false
+    }
+   ]
+  },
+  "10": {
+   "zoom": 10,
+   "map": {
+    "width": 390,
+    "height": 787
+   },
+   "marks": [
+    {
+     "key": "group:t1424-01,t1424-16,t1424-18",
+     "count": 3,
+     "selected": true,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-02",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-03",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-04",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-05",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-06",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-07",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-08",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-09",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-10",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-11",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-12",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-13",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-14",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-15",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-17",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-19",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-20",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-21",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "parking:t1424-01",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": true,
+     "inView": true
+    }
+   ],
+   "spots": [
+    {
+     "id": "t1424-01",
+     "item": "gnis:3062",
+     "lat": 49.0985,
+     "lon": -121.9585,
+     "x": 183,
+     "y": 397,
+     "inView": true
+    },
+    {
+     "id": "t1424-16",
+     "item": "gnis:3062",
+     "lat": 49.0978,
+     "lon": -121.972,
+     "x": 163,
+     "y": 398,
+     "inView": true
+    },
+    {
+     "id": "t1424-17",
+     "item": "gnis:3062",
+     "lat": 49.098,
+     "lon": -121.984,
+     "x": 145,
+     "y": 398,
+     "inView": true
+    },
+    {
+     "id": "t1424-18",
+     "item": "gnis:3062",
+     "lat": 49.093,
+     "lon": -121.945,
+     "x": 202,
+     "y": 409,
+     "inView": true
+    },
+    {
+     "id": "t1424-02",
+     "item": "gnis:3062",
+     "lat": 49.0935,
+     "lon": -122.06,
+     "x": 35,
+     "y": 408,
+     "inView": true
+    },
+    {
+     "id": "t1424-03",
+     "item": "gnis:8634",
+     "lat": 49.087,
+     "lon": -121.912,
+     "x": 250,
+     "y": 422,
+     "inView": true
+    },
+    {
+     "id": "t1424-04",
+     "item": "gnis:8634",
+     "lat": 49.0725,
+     "lon": -121.826,
+     "x": 376,
+     "y": 455,
+     "inView": true
+    },
+    {
+     "id": "t1424-05",
+     "item": "wbk:329083342",
+     "lat": 49.07,
+     "lon": -121.985,
+     "x": 144,
+     "y": 460,
+     "inView": true
+    },
+    {
+     "id": "t1424-06",
+     "item": "wbk:329083341",
+     "lat": 49.07,
+     "lon": -121.43,
+     "x": 952,
+     "y": 460,
+     "inView": false
+    },
+    {
+     "id": "t1424-07",
+     "item": "gnis:15333",
+     "lat": 49.242,
+     "lon": -121.948,
+     "x": 198,
+     "y": 77,
+     "inView": true
+    },
+    {
+     "id": "t1424-08",
+     "item": "gnis:14589",
+     "lat": 49.19,
+     "lon": -122.41,
+     "x": -475,
+     "y": 193,
+     "inView": false
+    },
+    {
+     "id": "t1424-09",
+     "item": "gnis:9630",
+     "lat": 49.235,
+     "lon": -122.58,
+     "x": -723,
+     "y": 93,
+     "inView": false
+    },
+    {
+     "id": "t1424-10",
+     "item": "wbk:329154753",
+     "lat": 49.383,
+     "lon": -121.41,
+     "x": 981,
+     "y": -238,
+     "inView": false
+    },
+    {
+     "id": "t1424-11",
+     "item": "gnis:19983",
+     "lat": 49.38,
+     "lon": -121.44,
+     "x": 938,
+     "y": -231,
+     "inView": false
+    },
+    {
+     "id": "t1424-12",
+     "item": "gnis:39492",
+     "lat": 50.417,
+     "lon": -121.35,
+     "x": 1069,
+     "y": -2576,
+     "inView": false
+    },
+    {
+     "id": "t1424-13",
+     "item": "wbk:329563840",
+     "lat": 50.62,
+     "lon": -120.87,
+     "x": 1768,
+     "y": -3041,
+     "inView": false
+    },
+    {
+     "id": "t1424-14",
+     "item": "wbk:329176280",
+     "lat": 50.48,
+     "lon": -120.48,
+     "x": 2336,
+     "y": -2720,
+     "inView": false
+    },
+    {
+     "id": "t1424-15",
+     "item": "gnis:12227",
+     "lat": 48.79,
+     "lon": -123.93,
+     "x": -2689,
+     "y": 1081,
+     "inView": false
+    },
+    {
+     "id": "t1424-19",
+     "item": "wbk:-20",
+     "lat": 49.91,
+     "lon": -116.905,
+     "x": 7542,
+     "y": -1423,
+     "inView": false
+    },
+    {
+     "id": "t1424-20",
+     "item": "wbk:-20",
+     "lat": 49.76,
+     "lon": -116.86,
+     "x": 7608,
+     "y": -1084,
+     "inView": false
+    },
+    {
+     "id": "t1424-21",
+     "item": "wbk:-21",
+     "lat": 49.622,
+     "lon": -116.975,
+     "x": 7440,
+     "y": -774,
+     "inView": false
+    }
+   ]
+  },
+  "12": {
+   "zoom": 12,
+   "map": {
+    "width": 390,
+    "height": 787
+   },
+   "marks": [
+    {
+     "key": "spot:t1424-01",
+     "count": 1,
+     "selected": true,
+     "label": null,
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-02",
+     "count": 1,
+     "selected": false,
+     "label": "Vedder canal",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-03",
+     "count": 1,
+     "selected": false,
+     "label": "Allison pool",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-04",
+     "count": 1,
+     "selected": false,
+     "label": "Tamihi",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-05",
+     "count": 1,
+     "selected": false,
+     "label": "North beach",
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-06",
+     "count": 1,
+     "selected": false,
+     "label": "Outlet",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-07",
+     "count": 1,
+     "selected": false,
+     "label": "Harrison Bay",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-08",
+     "count": 1,
+     "selected": false,
+     "label": "Ruskin",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-09",
+     "count": 1,
+     "selected": false,
+     "label": "224th St",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-10",
+     "count": 1,
+     "selected": false,
+     "label": "Dock",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-11",
+     "count": 1,
+     "selected": false,
+     "label": "Othello",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-12",
+     "count": 1,
+     "selected": false,
+     "label": "Spences Bridge",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-13",
+     "count": 1,
+     "selected": false,
+     "label": "East end",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-14",
+     "count": 1,
+     "selected": false,
+     "label": "Boat launch",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-15",
+     "count": 1,
+     "selected": false,
+     "label": "Skutz Falls",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-16",
+     "count": 1,
+     "selected": false,
+     "label": "Tail-out",
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-17",
+     "count": 1,
+     "selected": false,
+     "label": "Rock wall",
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-18",
+     "count": 1,
+     "selected": false,
+     "label": "Big bend",
+     "parking": false,
+     "inView": true
+    },
+    {
+     "key": "spot:t1424-19",
+     "count": 1,
+     "selected": false,
+     "label": "Kaslo bay",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-20",
+     "count": 1,
+     "selected": false,
+     "label": "Riondel",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "spot:t1424-21",
+     "count": 1,
+     "selected": false,
+     "label": "Balfour",
+     "parking": false,
+     "inView": false
+    },
+    {
+     "key": "parking:t1424-01",
+     "count": 1,
+     "selected": false,
+     "label": null,
+     "parking": true,
+     "inView": true
+    }
+   ],
+   "spots": [
+    {
+     "id": "t1424-01",
+     "item": "gnis:3062",
+     "lat": 49.0985,
+     "lon": -121.9585,
+     "x": 239,
+     "y": 380,
+     "inView": true
+    },
+    {
+     "id": "t1424-16",
+     "item": "gnis:3062",
+     "lat": 49.0978,
+     "lon": -121.972,
+     "x": 160,
+     "y": 386,
+     "inView": true
+    },
+    {
+     "id": "t1424-17",
+     "item": "gnis:3062",
+     "lat": 49.098,
+     "lon": -121.984,
+     "x": 90,
+     "y": 385,
+     "inView": true
+    },
+    {
+     "id": "t1424-18",
+     "item": "gnis:3062",
+     "lat": 49.093,
+     "lon": -121.945,
+     "x": 317,
+     "y": 429,
+     "inView": true
+    },
+    {
+     "id": "t1424-02",
+     "item": "gnis:3062",
+     "lat": 49.0935,
+     "lon": -122.06,
+     "x": -353,
+     "y": 425,
+     "inView": false
+    },
+    {
+     "id": "t1424-03",
+     "item": "gnis:8634",
+     "lat": 49.087,
+     "lon": -121.912,
+     "x": 510,
+     "y": 482,
+     "inView": false
+    },
+    {
+     "id": "t1424-04",
+     "item": "gnis:8634",
+     "lat": 49.0725,
+     "lon": -121.826,
+     "x": 1011,
+     "y": 611,
+     "inView": false
+    },
+    {
+     "id": "t1424-05",
+     "item": "wbk:329083342",
+     "lat": 49.07,
+     "lon": -121.985,
+     "x": 84,
+     "y": 634,
+     "inView": true
+    },
+    {
+     "id": "t1424-06",
+     "item": "wbk:329083341",
+     "lat": 49.07,
+     "lon": -121.43,
+     "x": 3317,
+     "y": 634,
+     "inView": false
+    },
+    {
+     "id": "t1424-07",
+     "item": "gnis:15333",
+     "lat": 49.242,
+     "lon": -121.948,
+     "x": 300,
+     "y": -898,
+     "inView": false
+    },
+    {
+     "id": "t1424-08",
+     "item": "gnis:14589",
+     "lat": 49.19,
+     "lon": -122.41,
+     "x": -2391,
+     "y": -435,
+     "inView": false
+    },
+    {
+     "id": "t1424-09",
+     "item": "gnis:9630",
+     "lat": 49.235,
+     "lon": -122.58,
+     "x": -3382,
+     "y": -836,
+     "inView": false
+    },
+    {
+     "id": "t1424-10",
+     "item": "wbk:329154753",
+     "lat": 49.383,
+     "lon": -121.41,
+     "x": 3434,
+     "y": -2158,
+     "inView": false
+    },
+    {
+     "id": "t1424-11",
+     "item": "gnis:19983",
+     "lat": 49.38,
+     "lon": -121.44,
+     "x": 3259,
+     "y": -2131,
+     "inView": false
+    },
+    {
+     "id": "t1424-12",
+     "item": "gnis:39492",
+     "lat": 50.417,
+     "lon": -121.35,
+     "x": 3783,
+     "y": -11510,
+     "inView": false
+    },
+    {
+     "id": "t1424-13",
+     "item": "wbk:329563840",
+     "lat": 50.62,
+     "lon": -120.87,
+     "x": 6580,
+     "y": -13370,
+     "inView": false
+    },
+    {
+     "id": "t1424-14",
+     "item": "wbk:329176280",
+     "lat": 50.48,
+     "lon": -120.48,
+     "x": 8852,
+     "y": -12087,
+     "inView": false
+    },
+    {
+     "id": "t1424-15",
+     "item": "gnis:12227",
+     "lat": 48.79,
+     "lon": -123.93,
+     "x": -11246,
+     "y": 3116,
+     "inView": false
+    },
+    {
+     "id": "t1424-19",
+     "item": "wbk:-20",
+     "lat": 49.91,
+     "lon": -116.905,
+     "x": 29677,
+     "y": -6900,
+     "inView": false
+    },
+    {
+     "id": "t1424-20",
+     "item": "wbk:-20",
+     "lat": 49.76,
+     "lon": -116.86,
+     "x": 29940,
+     "y": -5545,
+     "inView": false
+    },
+    {
+     "id": "t1424-21",
+     "item": "wbk:-21",
+     "lat": 49.622,
+     "lon": -116.975,
+     "x": 29270,
+     "y": -4302,
+     "inView": false
+    }
+   ]
+  }
+ },
+ "waterMap": {
+  "item": "wbk:-20",
+  "name": "Kootenay Lake — Main Body",
+  "zoom": 7.01,
+  "width": 390,
+  "height": 348,
+  "top": 142,
+  "marks": [
+   {
+    "key": "group:t1424-01,t1424-02,t1424-03,t1424-04,t1424-05,t1424-16,t1424-17,t1424-18",
+    "count": 8,
+    "inView": false
+   },
+   {
+    "key": "spot:t1424-06",
+    "count": 1,
+    "inView": false
+   },
+   {
+    "key": "spot:t1424-07",
+    "count": 1,
+    "inView": false
+   },
+   {
+    "key": "spot:t1424-08",
+    "count": 1,
+    "inView": false
+   },
+   {
+    "key": "spot:t1424-09",
+    "count": 1,
+    "inView": false
+   },
+   {
+    "key": "group:t1424-10,t1424-11",
+    "count": 2,
+    "inView": false
+   },
+   {
+    "key": "spot:t1424-12",
+    "count": 1,
+    "inView": false
+   },
+   {
+    "key": "spot:t1424-13",
+    "count": 1,
+    "inView": false
+   },
+   {
+    "key": "spot:t1424-14",
+    "count": 1,
+    "inView": false
+   },
+   {
+    "key": "spot:t1424-15",
+    "count": 1,
+    "inView": false
+   },
+   {
+    "key": "spot:t1424-19",
+    "count": 1,
+    "inView": true
+   },
+   {
+    "key": "spot:t1424-20",
+    "count": 1,
+    "inView": true
+   },
+   {
+    "key": "spot:t1424-21",
+    "count": 1,
+    "inView": true
+   },
+   {
+    "key": "parking:t1424-01",
+    "count": 1,
+    "inView": false
+   }
+  ],
+  "spots": [
+   {
+    "id": "t1424-19",
+    "item": "wbk:-20",
+    "lat": 49.91,
+    "lon": -116.905,
+    "x": 177,
+    "y": 119,
+    "inView": true
+   },
+   {
+    "id": "t1424-20",
+    "item": "wbk:-20",
+    "lat": 49.76,
+    "lon": -116.86,
+    "x": 185,
+    "y": 161,
+    "inView": true
+   },
+   {
+    "id": "t1424-21",
+    "item": "wbk:-21",
+    "lat": 49.622,
+    "lon": -116.975,
+    "x": 164,
+    "y": 200,
+    "inView": true
+   }
+  ]
+ }
+}
