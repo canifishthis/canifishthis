@@ -3,6 +3,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+/** (T1419) An iOS run names its build: the simulator app's commit (build-ios-sim.sh writes `sha` / `sha-mapbox`) and its map engine. */
+export function iosBuildName(run, root = new URL('../../../dist/ios-sim/', import.meta.url), engine = process.env.TESTBED_ENGINE) {
+  if (!String(run.apk ?? '').includes('ios-sim')) return null;
+  const mapbox = engine === 'mapbox';
+  try {
+    const sha = fs.readFileSync(new URL(`sha${mapbox ? '-mapbox' : ''}`, root), 'utf8').trim();
+    return `iOS Simulator ${mapbox ? 'MAPBOX' : 'MapLibre'} build at commit ${sha.slice(0, 9)}`;
+  } catch { return null; }
+}
+
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // The report's colours are the app's palette, read from the theme files (the one palette, check-colours): pass / fail /
 // skip are the status tokens (open / closed / the UI warning); the neutrals are the browser's own (Canvas, CanvasText).
@@ -16,7 +26,7 @@ const ICON = { pass: 'PASS', fail: 'FAIL', skip: 'SKIP', warn: 'WARN' };
 
 export function writeReport(dir, run) {
   fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(run, null, 1));
-  const md = [`# Test bed run ${run.id}`, '', `Build: ${run.build ?? 'not recorded'}`, '', `${run.device} · APK ${run.apk} · channel ${run.channel}`, '',
+  const md = [`# Test bed run ${run.id}`, '', `Build: ${run.build ?? iosBuildName(run) ?? 'not recorded'}`, '', `${run.device} · APK ${run.apk} · channel ${run.channel}`, '',
     '| scenario | result | steps | time |', '|---|---|---|---|',
     ...run.scenarios.map((s) => `| ${s.id} — ${s.title} | ${ICON[s.result] ?? s.result} | ${s.steps.filter((x) => x.result === 'pass').length}/${s.steps.length} | ${Math.round(s.ms / 1000)} s |`),
     '', ...run.scenarios.flatMap((s) => [`## ${s.id} — ${s.title}: ${ICON[s.result] ?? s.result}`, '',
