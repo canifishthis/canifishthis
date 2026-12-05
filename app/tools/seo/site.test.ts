@@ -457,10 +457,10 @@ describe("T195 hubs and dated pages", () => {
     expect(later.build.pages.filter((p) => p.kind === "water" && was.get(p.path) !== p.description).map((p) => [was.get(p.path), p.description])).toEqual([]);
     // (T622 G23) the region in it is the water's own code, as the app names it ("Region 7A"); (T672 W4, owner
     // 2026-11-12) a water in several regions names every hub number instead ("Regions 5, 6, 7": the West Road)
-    // (T1414, regs fixture r-5d1acc14ecd8) every water with a focus, not only a lettered one: since T1399 the West Road
-    // is in Regions 5 and 7A from its mouth (owner 2026-12-04, answer A), so its focus is "5" (the first of its first
-    // part's regions) and no lettered-focus water of the fixture is in several regions; the West Road still is the
-    // T672 W4 case ("Regions 5, 6, 7": its 7A is hub 7), so it is found by its id, and a lettered water by its focus
+    // (T1414) every water with a focus, not only a lettered one: on the 0.12.0 candidate T1399 puts the West Road in
+    // Regions 5 and 7A from its mouth (owner 2026-12-04, answer A), so its focus turns "5" (the first of its first
+    // part's regions) and no lettered-focus water of the fixture is in several regions; the West Road stays the T672 W4
+    // case ("Regions 5, 6, 7": its 7A is hub 7) either way, so it is found by its id, and a lettered water by its focus
     let several = 0, lettered = 0;
     for (const m of built.build.models.filter((x) => x.focus)) {
       const p = waters().find((w) => w.path === `/water/${built.build.slugMap.waters[m.id]!.slug}`)!;

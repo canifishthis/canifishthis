@@ -1,10 +1,10 @@
 # T1414 — Tests that still fail after T1399 and the new clone, before the 0.12.0 release
-Status: OPEN — fixed or re-pinned on the candidate r-b2770f72b495 (fix/T1414-tests-after-t1399): the 3 app files and 4 of
-the data tier's; left (Claude): test_source_registry and test_steelhead_waters (the pins PR, feat/T1414-pin-pdfs-steelhead).
+Status: OPEN — the data tier's 4 fixed (#596); left (Claude): the 0.12.0 cut's step 5 shows the app re-pins listed below
+(stretch-names, twoRegions), then they land with its re-cut; test_source_registry and test_steelhead_waters (the pins PR).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1414 | Tests that still fail after T1399 and the new clone, before the 0.12.0 release | OPEN | — | the pins PR: bathymetry_pdfs, steelhead_waters |
+| T1414 | Tests that still fail after T1399 and the new clone, before the 0.12.0 release | OPEN | — | the cut's step 5 re-pins (below); the pins PR: bathymetry_pdfs, steelhead_waters |
 
 ## Why
 On 12-04, a re-cut rehearsal ran on 7e7afeb30: all 6 steps passed and 2 golden pages change (page-oracle.json,
@@ -29,17 +29,26 @@ caused by the taps change. Each one needs a look before the 0.12.0 cut.
   clone.
 - test_steelhead_waters: `data/generated/steelhead/steelhead_waters.json` is not built in the new clone.
 
-## Done (2026-12-04, on r-b2770f72b495; the fixtures re-cut on it, `sync.mjs`: regs fixture r-5d1acc14ecd8)
-Each a change the owner read: T1399 answer A and its side atlas (Fraser into Region 3, the West Road on the 7A / 5
-line), and the full build's binding diff he accepted (T1333 ## Owner, 2026-12-04).
-- stretch-names: the Fraser from Mary Ann Creek up to Spuzzum Creek is in Regions 2 and 3 now (14.7 km along the
-  line), so the Hope bridge part ends at the Mary Ann Creek confluence; Fort Nelson eco reserve upper end km 158.03 ->
-  158.10 with the reserve outline unchanged (3 mm): the closure cut since T1392 / T1399.
-- twoRegions: the West Road is in Regions 5 and 7A from its mouth; its straddler part is "Mouth -> Side channel below
-  Euchiniko River" (was "Region 5 boundary -> Region 7A boundary"); the region-line ends are gone from it.
-- site.test (T672 W4): the West Road's focus is "5" now (first of its mouth part's regions), so no lettered-focus water
-  is in several regions; the check runs on every water with a focus, the West Road pinned by id ([5, 6, 7]).
-  Seen: its share picture says "Region 5" (was "Region 7A").
+## At the 0.12.0 cut: what the release's step 5 must show (not in #596)
+The fixtures are re-cut by the release on its candidate (docs/runbooks/release.md step 5, `--accept-fixtures`), never in a
+lane: a lane's re-cut turns every local gate red against LATEST until the cut. Measured on r-b2770f72b495 (a rehearsal
+re-cut, regs fixture r-5d1acc14ecd8); each a change the owner read (T1399 answer A and its side atlas, the full build's
+binding diff, T1333 ## Owner 2026-12-04; the West Road's words: ## Owner below).
+- Golden pages: page-oracle.json loses x27p2 (the West Road's 7A-only part, gone); edge_unnamed.json one handle
+  932768 -> 932924.
+- stretch-names: the Fraser from Mary Ann Creek up to Spuzzum Creek is in Regions 2 and 3 (14.7 km along the line), so
+  the Hope bridge part ends at "Mary Ann Creek confluence" (was "Spuzzum Creek confluence"): `n[above]` ends
+  " → Mary Ann Creek confluence"; `spanName` "Landstrom Bar sign zone boundary (km 156.5) → Mary Ann Creek
+  confluence". The Fort Nelson eco reserve's upper end reads "(km 158.1)" (was "(km 158)"; 158.03 -> 158.10, its
+  outline the same within 3 mm). CHECK at the cut: ~70 m, outside the binding diff's <= 25 m class; confirm it is in
+  the diff the owner read before re-pinning.
+- twoRegions: the West Road is in Regions 5 and 7A from its mouth, so its straddler part's ends are
+  `["mouth", "length:356364550:52689"]` ("Mouth -> Side channel below Euchiniko River"; was region_line:5 ->
+  region_line:7A); the ladder expectations hold on it unchanged.
+- site.test (T672 W4): #596 already checks every water with a focus and pins the West Road by id ([5, 6, 7]); it
+  passes on LATEST and on the re-cut (the West Road's focus turns "5", its share picture "Region 5", was "Region 7A").
+
+## Done in #596 (the data tier, on the full build r-b2770f72b495)
 - test_part_runs (5): the Fraser's new `confluence:` ends name waters the reduced file lacked; the named waters come
   along and only the Fraser's problems are read.
 - test_region_homes: the Fraser 3 / 5 straddler starts at 356364114:418394 (re-cut 11 m lower).

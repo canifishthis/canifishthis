@@ -1092,7 +1092,6 @@ def test_a_cell_spanning_the_rule_columns_is_a_note_not_a_rule():
     assert not any(w.name == "Tlell River" for w in untangle(parsed).waters)
 
 
-@pytest.mark.needs_cache
 def test_unmarked_continuation_rows_are_right_aligned():
     """The 2025-03 Region 5a page gives Quesnel Lake all five columns but no
     `rowspan`, so the Chinook and Coho rows below carry only (species, dates, limits).

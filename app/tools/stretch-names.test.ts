@@ -36,25 +36,21 @@ describe.skipIf(!at.dir)("(T517) every part is one connected run, named by its o
     // (r-46e4355a7277) the Highway 1 bridge at Hope is a part end now (the owner's cut answers): the run from the sign
     // zone up to Spuzzum Creek is two parts of one run, each by its own ends, and the run's name is the old part's.
     // The bridge's words are the cut's stored label (it carries a review note today, the data side's T780), so the two
-    // parts are found by their end tokens and only the ends this test is about are spelled. (T1414, r-b2770f72b495)
-    // T1399 put the Fraser from Mary Ann Creek up to Spuzzum Creek in Regions 2 and 3 (water along the 2 / 3 line, the
-    // owner's answer A, 2026-12-04), so the run from the sign zone ends at the Mary Ann Creek confluence now
+    // parts are found by their end tokens and only the ends this test is about are spelled
     const HOPE = "fraser_river__highway_1_bridge_at_hope_bill_hartley_fraser_hope";
     const below = g.parts.findIndex((p) => p.hi === HOPE), above = g.parts.findIndex((p) => p.lo === HOPE);
     expect([below > 0, above]).toEqual([true, below + 1]);
-    expect([n[below]!.startsWith("Landstrom Bar sign zone boundary (km 156.5) → "), n[above]!.endsWith(" → Mary Ann Creek confluence")])
+    expect([n[below]!.startsWith("Landstrom Bar sign zone boundary (km 156.5) → "), n[above]!.endsWith(" → Spuzzum Creek confluence")])
       .toEqual([true, true]);
     expect(spanName(g.ends, "Fraser River", g.parts[below]!, g.parts[above]!))
-      .toBe("Landstrom Bar sign zone boundary (km 156.5) → Mary Ann Creek confluence");
+      .toBe("Landstrom Bar sign zone boundary (km 156.5) → Spuzzum Creek confluence");
   }, 60_000);
 
   it("formerly bare or counted stretches are parts with their own ends: the Fort Nelson, Kanaka Creek", async () => {
     const [fn, kanaka] = await Promise.all(["gnis:11819", "gnis:11318"].map(async (id) => loadWaterGroup(await open(), id)));
-    // (T1414, r-b2770f72b495) the reserve's upper end is km 158.1 (was 158.03) with its outline unchanged (3 mm): the
-    // closure cut since T1392 / T1399, in the binding diff the owner accepted on 2026-12-04 (T1333)
     expect(names(fn!)).toEqual(["Mouth → Fort Nelson River Eco Reserve boundary (km 155.2)",
-      "Fort Nelson River Eco Reserve boundary (km 155.2) → Fort Nelson River Eco Reserve boundary (km 158.1)",
-      "Fort Nelson River Eco Reserve boundary (km 158.1) → Source"]);
+      "Fort Nelson River Eco Reserve boundary (km 155.2) → Fort Nelson River Eco Reserve boundary (km 158)",
+      "Fort Nelson River Eco Reserve boundary (km 158) → Source"]);
     expect(names(kanaka!)).toEqual(["CPR Bridge (tidal boundary) → 112 Avenue bridge", "112 Avenue bridge → Cliff Park Falls",
       "Cliff Park Falls → Source"]);
   }, 60_000);

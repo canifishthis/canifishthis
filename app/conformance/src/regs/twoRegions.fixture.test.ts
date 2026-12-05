@@ -21,11 +21,8 @@ async function rowsOf(item: string, ends: readonly [string, string]): Promise<Pl
 const ladder = (r: PlainRowVM) => r.ladder.sections.flatMap((s) => s.steps.map((st) =>
   `${s.q} | ${st.level} | ${st.lines.map((l) => plain(l.text)).join(" // ")}`));
 
-/** the two straddlers' parts: the Fraser from Region 5's line up to Region 3's; the West Road from its mouth up to the
- * side channel below the Euchiniko River. (T1414, regs fixture r-5d1acc14ecd8) T1399: the West Road drawn on the 7A / 5
- * line is in both regions from its mouth (owner 2026-12-04, answer A: "items like west road straddling get both"), so
- * its Region 5 / 7A part starts at the mouth and ends where the line leaves the river, at a cut by length */
-const FRASER_R5_R3 = ["region_line:5", "region_line:3"] as const, WEST_ROAD_R5_ZA = ["mouth", "length:356364550:52689"] as const;
+/** the two straddlers' parts: the Fraser from Region 5's line up to Region 3's; the West Road from Region 5's up to 7A's */
+const FRASER_R5_R3 = ["region_line:5", "region_line:3"] as const, WEST_ROAD_R5_ZA = ["region_line:5", "region_line:7A"] as const;
 
 describe("T190: a two-region piece's ladder names each region over its own rules", () => {
   // (T278, regs fixture on r-62e2f3a8c81e) the Fraser's tidal cut at the CPR Bridge at Mission took its old part 3: the Regions 3 and 5 part is 13 now (was 14)
@@ -49,8 +46,8 @@ describe("T190: a two-region piece's ladder names each region over its own rules
     }
   });
 
-  // (T517) part_ix is river order: the West Road's Region 5 / Zone A straddler is part 1 (was 3); part 0 since T1399 (T1414)
-  it("the West Road, its Region 5 / 7A part: its Region 5 rules under Region 5, Region 6's under its zone", async () => {
+  // (T517) part_ix is river order: the West Road's Region 5 / Zone A straddler is part 1 (was 3)
+  it("the West Road, part 1: its Region 5 rules under Region 5, Region 6's under its zone", async () => {
     const tc = (await rowsOf("gnis:26104", WEST_ROAD_R5_ZA)).find((r) => r.title === "Trout and char")!;
     expect(ladder(tc).filter((x) => x.startsWith("Other rules"))).toEqual([
       "Other rules | Region 5 | Possession: 2 days’ quota. Fish at home don’t count.",

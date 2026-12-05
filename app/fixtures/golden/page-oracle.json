@@ -54626,6 +54626,486 @@
     ]
    ]
   },
+  "x27p2_1010": {
+   "s": 4,
+   "via": {},
+   "ranks": {},
+   "settle": {
+    "status": "own",
+    "broad": [
+     "z7a:daily_quotas::species_quotas.r5",
+     "zp:white_sturgeon_licence::white_sturgeon_licence.r4"
+    ],
+    "speaks": [
+     "r5:west_road_blackwater_river@5-12+5-13::west_road_blackwater_river.r3",
+     "r5:west_road_blackwater_river@5-12+5-13::west_road_blackwater_river.r4",
+     "r5:west_road_blackwater_river@5-12+5-13::west_road_blackwater_river.r5",
+     "z7a:single_barbless_hook::single_barbless_hook.r1",
+     "zp:allowable_methods::allowable_methods.r1",
+     "zp:allowable_methods::allowable_methods.r2",
+     "zp:allowable_methods::allowable_methods.r2b",
+     "zp:allowable_methods::allowable_methods.r3",
+     "zp:allowable_methods::allowable_methods.r4",
+     "zp:bait::bait.r1",
+     "zp:bait::bait.r6",
+     "zp:barbless_single_hook_streams::barbless_single_hook_streams.r1",
+     "zp:barbless_single_hook_streams::barbless_single_hook_streams.r3",
+     "zp:conduct::conduct.r1",
+     "zp:conduct::conduct.r10",
+     "zp:conduct::conduct.r2",
+     "zp:conduct::conduct.r3",
+     "zp:conduct::conduct.r4",
+     "zp:conduct::conduct.r6",
+     "zp:conduct::conduct.r7",
+     "zp:conduct::conduct.r8",
+     "zp:conduct::conduct.r9",
+     "zp:crayfish_trapping::crayfish_trapping.r1",
+     "zp:further_prohibitions::further_prohibitions.r1",
+     "zp:further_prohibitions::further_prohibitions.r2",
+     "zp:further_prohibitions::further_prohibitions.r3",
+     "zp:prohibited_methods::prohibited_methods.r1",
+     "zp:prohibited_methods::prohibited_methods.r2",
+     "zp:prohibited_methods::prohibited_methods.r4",
+     "zp:set_lining::set_lining.r1b",
+     "zp:spear_fishing::spear_fishing.r1",
+     "zp:spear_fishing::spear_fishing.r2",
+     "zp:spear_fishing::spear_fishing.r4",
+     "zp:terminal_tackle::terminal_tackle.r1",
+     "zp:terminal_tackle::terminal_tackle.r3",
+     "zp:terminal_tackle::terminal_tackle.r4",
+     "zp:terminal_tackle::terminal_tackle.r5",
+     "zp:terminal_tackle::terminal_tackle.r6",
+     "zp:terminal_tackle::terminal_tackle.r7",
+     "zp:transporting_catch::transporting_catch.r1",
+     "zp:transporting_catch::transporting_catch.r2",
+     "zp:transporting_catch::transporting_catch.r3",
+     "zp:transporting_catch::transporting_catch.r4",
+     "zp:transporting_catch::transporting_catch.r5",
+     "zp:transporting_catch::transporting_catch.r6",
+     "z7a:daily_quotas::species_quotas.r2",
+     "z7a:possession_exceptions::possession_exceptions.r0",
+     "zp:conduct::conduct.r5",
+     "zp:crayfish_trapping::crayfish_trapping.r2",
+     "zp:preparing_catch::preparing_catch.r1",
+     "zp:preparing_catch::preparing_catch.r2",
+     "zp:prohibited_methods::prohibited_methods.r3",
+     "zp:salmon_stamp::salmon_stamp.r1",
+     "r5:west_road_blackwater_river@5-12+5-13::west_road_blackwater_river.r2",
+     "z7a:daily_quotas::trout_char_quota.r1",
+     "z7a:daily_quotas::trout_char_quota.r2",
+     "z7a:daily_quotas::trout_char_quota.r3",
+     "zp:protected_species::protected_species.r1",
+     "zp:protected_species::protected_species.r3",
+     "z7a:daily_quotas::trout_char_quota.r6",
+     "z7a:possession_exceptions::possession_exceptions.r2",
+     "z7a:daily_quotas::species_quotas.r1",
+     "z7a:daily_quotas::species_quotas.r4",
+     "z7a:daily_quotas::trout_char_quota.r8",
+     "z7a:possession_exceptions::possession_exceptions.r1",
+     "z7a:daily_quotas::species_quotas.r6",
+     "zp:steelhead::steelhead.r1b",
+     "zp:steelhead::steelhead.r2b",
+     "zp:steelhead::steelhead.r4b",
+     "z7a:daily_quotas::species_quotas.r5",
+     "zp:white_sturgeon_licence::white_sturgeon_licence.r4"
+    ],
+    "beside": [],
+    "shown": [
+     "z7a:sara_sturgeon::sara_sturgeon.r2",
+     "z7a:tagging_program::tagging_program.r1",
+     "zp:bait::bait.r7",
+     "zp:conduct::conduct.r11",
+     "zp:crayfish_trapping::crayfish_trapping.r3",
+     "zp:fluctuating_levels::fluctuating_levels.r1",
+     "zp:licence_administration::licence_administration.r1",
+     "zp:licence_fees::licence_fees.r1",
+     "zp:measuring_and_possession::measuring_and_possession.r1",
+     "zp:measuring_and_possession::measuring_and_possession.r2",
+     "zp:no_fishing_buffers::no_fishing_buffers.r3",
+     "zp:no_fishing_scope::no_fishing_scope.r1",
+     "zp:prohibited_methods::prohibited_methods.r5",
+     "zp:quota_defaults::quota_defaults.r2",
+     "zp:quota_defaults::quota_defaults.r3",
+     "zp:quota_defaults::quota_defaults.r4",
+     "zp:white_sturgeon_licence::white_sturgeon_licence.r3",
+     "zp:no_fishing_buffers::no_fishing_buffers.r1",
+     "zp:no_fishing_buffers::no_fishing_buffers.r2"
+    ],
+    "inpart": [],
+    "lifted": [],
+    "timed": [],
+    "side": [],
+    "standing": [
+     "zp:no_fishing_buffers::no_fishing_buffers.r1",
+     "zp:no_fishing_buffers::no_fishing_buffers.r2"
+    ],
+    "anglerclosed": []
+   },
+   "model": {
+    "spp": [
+     "RB",
+     "ST",
+     "CT",
+     "GB",
+     "DV",
+     "LT",
+     "EB",
+     "GR",
+     "BB",
+     "KO",
+     "WSG",
+     "LW",
+     "MW"
+    ],
+    "line": "known_with_rules",
+    "missingRows": false,
+    "status": "own",
+    "broad": [],
+    "rows": [
+     {
+      "kind": "keep",
+      "pool": "r5:west_road_blackwater_river@5-12+5-13::west_road_blackwater_river.r2",
+      "win": null,
+      "daily": 1,
+      "narrow": null,
+      "members": [
+       "EB",
+       "GB",
+       "CT",
+       "RB",
+       "ST"
+      ]
+     },
+     {
+      "kind": "release",
+      "pool": null,
+      "win": "z7a:daily_quotas::species_quotas.r4",
+      "daily": null,
+      "narrow": null,
+      "members": [
+       "KO"
+      ]
+     },
+     {
+      "kind": "keep",
+      "pool": "z7a:daily_quotas::species_quotas.r6",
+      "win": null,
+      "daily": 15,
+      "narrow": null,
+      "members": [
+       "LW",
+       "MW"
+      ]
+     },
+     {
+      "kind": "release",
+      "pool": null,
+      "win": "z7a:daily_quotas::species_quotas.r1",
+      "daily": null,
+      "narrow": null,
+      "members": [
+       "GR"
+      ]
+     },
+     {
+      "kind": "keep",
+      "pool": "z7a:daily_quotas::species_quotas.r2",
+      "win": null,
+      "daily": 5,
+      "narrow": null,
+      "members": [
+       "BB"
+      ]
+     },
+     {
+      "kind": "closed",
+      "pool": null,
+      "win": "z7a:daily_quotas::species_quotas.r5",
+      "daily": null,
+      "narrow": null,
+      "members": [
+       "WSG"
+      ]
+     },
+     {
+      "kind": "closed",
+      "pool": null,
+      "win": "zp:protected_species::protected_species.r1",
+      "daily": null,
+      "narrow": null,
+      "members": []
+     }
+    ],
+    "R": {
+     "RB": {
+      "H": {
+       "status": "keep",
+       "daily": 1,
+       "win": "r5:west_road_blackwater_river@5-12+5-13::west_road_blackwater_river.r2",
+       "narrow": null
+      },
+      "W": {
+       "status": "keep",
+       "daily": 1,
+       "win": "r5:west_road_blackwater_river@5-12+5-13::west_road_blackwater_river.r2",
+       "narrow": null
+      }
+     },
+     "ST": {
+      "H": {
+       "status": "keep",
+       "daily": 1,
+       "win": "r5:west_road_blackwater_river@5-12+5-13::west_road_blackwater_river.r2",
+       "narrow": null
+      },
+      "W": {
+       "status": "release",
+       "daily": null,
+       "win": "zp:steelhead::steelhead.r2b",
+       "narrow": null
+      }
+     },
+     "CT": {
+      "H": {
+       "status": "keep",
+       "daily": 1,
+       "win": "r5:west_road_blackwater_river@5-12+5-13::west_road_blackwater_river.r2",
+       "narrow": null
+      },
+      "W": {
+       "status": "keep",
+       "daily": 1,
+       "win": "r5:west_road_blackwater_river@5-12+5-13::west_road_blackwater_river.r2",
+       "narrow": null
+      }
+     },
+     "GB": {
+      "H": {
+       "status": "keep",
+       "daily": 1,
+       "win": "r5:west_road_blackwater_river@5-12+5-13::west_road_blackwater_river.r2",
+       "narrow": null
+      },
+      "W": {
+       "status": "keep",
+       "daily": 1,
+       "win": "r5:west_road_blackwater_river@5-12+5-13::west_road_blackwater_river.r2",
+       "narrow": null
+      }
+     },
+     "DV": {
+      "H": {
+       "status": "release",
+       "daily": null,
+       "win": "z7a:daily_quotas::trout_char_quota.r6",
+       "narrow": null
+      },
+      "W": {
+       "status": "release",
+       "daily": null,
+       "win": "z7a:daily_quotas::trout_char_quota.r6",
+       "narrow": null
+      }
+     },
+     "LT": {
+      "H": {
+       "status": "release",
+       "daily": null,
+       "win": "z7a:daily_quotas::trout_char_quota.r8",
+       "narrow": null
+      },
+      "W": {
+       "status": "release",
+       "daily": null,
+       "win": "z7a:daily_quotas::trout_char_quota.r8",
+       "narrow": null
+      }
+     },
+     "EB": {
+      "H": {
+       "status": "keep",
+       "daily": 1,
+       "win": "r5:west_road_blackwater_river@5-12+5-13::west_road_blackwater_river.r2",
+       "narrow": null
+      },
+      "W": {
+       "status": "keep",
+       "daily": 1,
+       "win": "r5:west_road_blackwater_river@5-12+5-13::west_road_blackwater_river.r2",
+       "narrow": null
+      }
+     },
+     "GR": {
+      "H": {
+       "status": "release",
+       "daily": null,
+       "win": "z7a:daily_quotas::species_quotas.r1",
+       "narrow": null
+      },
+      "W": {
+       "status": "release",
+       "daily": null,
+       "win": "z7a:daily_quotas::species_quotas.r1",
+       "narrow": null
+      }
+     },
+     "BB": {
+      "H": {
+       "status": "keep",
+       "daily": 5,
+       "win": "z7a:daily_quotas::species_quotas.r2",
+       "narrow": null
+      },
+      "W": {
+       "status": "keep",
+       "daily": 5,
+       "win": "z7a:daily_quotas::species_quotas.r2",
+       "narrow": null
+      }
+     },
+     "KO": {
+      "H": {
+       "status": "release",
+       "daily": null,
+       "win": "z7a:daily_quotas::species_quotas.r4",
+       "narrow": null
+      },
+      "W": {
+       "status": "release",
+       "daily": null,
+       "win": "z7a:daily_quotas::species_quotas.r4",
+       "narrow": null
+      }
+     },
+     "WSG": {
+      "H": {
+       "status": "closed",
+       "daily": null,
+       "win": "z7a:daily_quotas::species_quotas.r5",
+       "narrow": null
+      },
+      "W": {
+       "status": "closed",
+       "daily": null,
+       "win": "z7a:daily_quotas::species_quotas.r5",
+       "narrow": null
+      }
+     },
+     "LW": {
+      "H": {
+       "status": "keep",
+       "daily": 15,
+       "win": "z7a:daily_quotas::species_quotas.r6",
+       "narrow": null
+      },
+      "W": {
+       "status": "keep",
+       "daily": 15,
+       "win": "z7a:daily_quotas::species_quotas.r6",
+       "narrow": null
+      }
+     },
+     "MW": {
+      "H": {
+       "status": "keep",
+       "daily": 15,
+       "win": "z7a:daily_quotas::species_quotas.r6",
+       "narrow": null
+      },
+      "W": {
+       "status": "keep",
+       "daily": 15,
+       "win": "z7a:daily_quotas::species_quotas.r6",
+       "narrow": null
+      }
+     }
+    }
+   },
+   "dayStatus": [
+    [
+     [
+      "closed",
+      165
+     ],
+     [
+      "keep",
+      139
+     ],
+     [
+      "closed",
+      61
+     ]
+    ],
+    [
+     [
+      "closed",
+      165
+     ],
+     [
+      "release",
+      139
+     ],
+     [
+      "closed",
+      61
+     ]
+    ],
+    [
+     [
+      "closed",
+      165
+     ],
+     [
+      "keep",
+      139
+     ],
+     [
+      "closed",
+      61
+     ]
+    ],
+    [
+     [
+      "closed",
+      165
+     ],
+     [
+      "release",
+      139
+     ],
+     [
+      "closed",
+      61
+     ]
+    ],
+    [
+     [
+      "closed",
+      165
+     ],
+     [
+      "keep",
+      139
+     ],
+     [
+      "closed",
+      61
+     ]
+    ],
+    [
+     [
+      "closed",
+      365
+     ]
+    ],
+    [
+     [
+      "none",
+      365
+     ]
+    ]
+   ]
+  },
   "x27p0_1010": {
    "s": 5,
    "via": {},
