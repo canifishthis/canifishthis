@@ -17,21 +17,20 @@ page says where to work and how to start.
 ## Start
 1. Read `AGENTS.md`, `CLAUDE.md`, then T1411 whole.
 2. Map lanes: `docs/agents/restart/map-engine.md` and `docs/app-integration/T1155-files/head-to-head.md`. Lanes in
-   worktrees, 3-4 at once on disjoint files. One review round per lane, the gate, `gh pr merge --merge --auto`
+   worktrees, 3-4 at once on disjoint files. One review round per lane, the `scripts/before_pr.sh --enqueue`
    (AGENTS W47). No cut or staging until 0.12 is complete; the cut is the owner's.
 
-## State (2026-12-05 00:20)
+## State (2026-12-05 01:45)
 - Merged: #592-#605: step 1 Mapbox on the phones (#597), the wordmark (#600), T1414 tests (#596; release step 5
   re-cuts the fixtures on the candidate), the speed audit + pick C (#598, #599), tickets T1417-T1424. #606 (T1425)
   merges on its own.
-- T1416 option C: its own chat, worktree `wt-T1416-a` (`ci/T1416-quick-wins`). Do not touch its files.
-- T1382: the lane in `~/dev/personal/wt-T1382` (side build at its last step, deliver, 00:15). It opens the PR on
-  `feat/T1382-source-publisher-folders`, NOT enqueued, with parity numbers and the undo in its description. Undo list:
-  `/private/tmp/claude-502/s/298831540972/scratchpad/moves.tsv`. Next: one independent Opus review, then enqueue. If
-  no PR by ~01:30, read the worktree and `.../scratchpad/side-build.log` first. Never redo the move, never remove
-  wt-T1382 or the undo list.
+- T1416 option C is merged (#608, #613, #616). New PR path (AGENTS W47): open the PR at once, then
+  `scripts/before_pr.sh --enqueue` beside its CI; never `gh pr merge --auto` by hand. A code PR is not yet shown under
+  20 min: time the next ordinary one into T1416.
+- T1382: PR #615, auto-merge armed by its own lane (01:36). Never redo the move; never remove wt-T1382 or the undo
+  list `/private/tmp/claude-502/s/298831540972/scratchpad/moves.tsv` without the owner's word.
 
-## Next, in order (after T1416 merges)
+## Next, in order
 1. Proposals with pictures first, whole options: step 2 corridors; T1420 credits beside the logo; T1423 map app
    menu; T1424 spot pin zoom; T1425 same-name waters (counts first).
 2. `ui` lanes, both engines: T1417 iOS "min-max" badges, T1419 Info map pan, T1424 spot tap, T1418 largest text,

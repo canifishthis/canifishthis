@@ -1,9 +1,9 @@
 # T1416 — Speed audit: where a pull request's time goes, and what to change
-Status: OPEN — owner picked C (2026-12-04); left (Claude): build A + B + C, one PR each, the W47 line with it.
+Status: OPEN — A, B and C merged 12-05 (24634e09f, 32b3cac1a, 07e2f0504); under 20 min is not shown yet.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1416 | Speed audit: where a pull request's time goes, and what to change | OPEN | — | build option C (A + B + lighter merge queue), owner picked 12-04 |
+| T1416 | Speed audit: where a pull request's time goes, and what to change | OPEN | 24634e09f 32b3cac1a 07e2f0504 | time an ordinary code PR; if over 20 min, put the next fix to the owner |
 
 Source: owner 2026-12-04: "what makes everythign take so slow could I have another agent look at speeding stuff up
 development speed is at a crawl currently...". Measure and propose only; nothing is changed by this ticket.
@@ -39,3 +39,20 @@ T1410 (the data build, 91-108 min per full build) is separate and per release; T
 ## Acceptance
 Each picked fix is its own ticket; after it, the same PR path is timed again from `gh pr view` and the result written in Done.
 No guard is loosened (W46): a fix only moves, shares or shards a check.
+
+## Done: what the three PRs measured (2026-12-05)
+These are the CI PRs themselves, not ordinary code PRs. Times from `gh pr view`, gate-history.tsv and the run pages.
+
+| PR | PR open to merged | last push started to merged |
+|---|---|---|
+| #608 (A, old path) | 20 min | not measured |
+| #613 (B) | 16 min | about 23 min |
+| #616 (C) | 16 min | about 29 min |
+
+- Before: 37-52 min from the last commit. The goal of under 20 is not met by these.
+- Still the long parts: the pre-push hook 6.5-12 min (before the PR can open); `before_pr` 10-11 min on B and C
+  (7.5 on A; not looked into); the slowest app vitest CI shard about 10 min; the merge queue 5-6 min.
+- Light queue seen working on #616: pipeline tests, app vitest and bundles skipped; about 5 min, the guards' own time
+  (app `gates` 3.3 min).
+- Left open from C's review, optional: the green-mark lookup does not check which workflow uploaded the artifact.
+

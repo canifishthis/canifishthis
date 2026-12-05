@@ -1,9 +1,9 @@
 # T1422 — Pull request cycle, quick wins (T1416 A)
-Status: IN PROGRESS — owner picked T1416 option C (2026-12-04); this is its A part.
+Status: DONE — 24634e09f; timed in T1416.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1422 | Pull request cycle, quick wins (T1416 A: F1 F2 F3 F6 F7) | IN PROGRESS | — | build, review, merge; then time one code PR |
+| T1422 | Pull request cycle, quick wins (T1416 A: F1 F2 F3 F6 F7) | DONE | 24634e09f | — |
 
 Source: `T1416-files/audit.md` section 8.
 
