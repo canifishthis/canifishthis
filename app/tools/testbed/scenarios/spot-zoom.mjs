@@ -30,6 +30,9 @@ export const spotZoom = {
     const dp = Number(d.sh('wm density').match(/(\d+)/)[1]) / 160;
     const A = `${MINE} ${Date.now().toString(36).slice(-5)}`;
     const shot = (name) => { const f = path.join(ctx.dir, `T1424-zoom-${name}.png`); d.screenshot(f); return f; };
+    /** where the zoom-9 pin is (the camera is centred on the spot at every zoom): a pin 'found' elsewhere is chrome, not the spot */
+    let home = null;
+    const isHome = (p) => !!p && !!home && Math.hypot(p[0] - home[0], p[1] - home[1]) < 40;
     const marks = async () => all(await look(d), 'resource-id="spot-mark:"', { prefix: true }).length;
     const at = async (zoom, name) => {
       cameraTo(ctx, { ...AT, zoom });
@@ -72,7 +75,8 @@ export const spotZoom = {
       const out = [];
       for (const [z, n] of [[9, 'z9'], [9.5, 'z9.5']]) {
         const r = await at(z, n);
-        if (r.nodes < 1 || !r.pin) throw new Error(`zoom ${z}: the pin should be drawn (spot-mark nodes ${r.nodes}, pin ${r.pin}; see ${r.f})`);
+        home ??= r.pin;
+        if (r.nodes < 1 || !isHome(r.pin)) throw new Error(`zoom ${z}: the pin should be drawn (spot-mark nodes ${r.nodes}, pin ${r.pin}; see ${r.f})`);
         out.push(`zoom ${z}: ${r.nodes} node(s), pin at ${r.pin}`);
       }
       return out.join('; ');
@@ -82,11 +86,11 @@ export const spotZoom = {
       const out = [];
       for (const [z, n] of [[8.5, 'z8.5'], [8, 'z8']]) {
         const r = await at(z, n);
-        if (r.nodes !== 0 || r.pin) throw new Error(`zoom ${z}: nothing should be drawn (spot-mark nodes ${r.nodes}, pin ${r.pin}; see ${r.f})`);
+        if (r.nodes !== 0 || isHome(r.pin)) throw new Error(`zoom ${z}: nothing should be drawn (spot-mark nodes ${r.nodes}, pin ${r.pin}; see ${r.f})`);
         out.push(`zoom ${z}: ${r.nodes} nodes, no pin`);
       }
-      // the camera is centred on the spot: a tap on the middle of the map is a tap where the hidden pin would be
-      d.sh(`input tap ${Math.round(W / 2)} ${Math.round(H * 0.45)}`);
+      // a tap where the pin was drawn at zoom 9 (the camera stays centred on the spot)
+      d.sh(`input tap ${Math.round(home[0] * dp)} ${Math.round(home[1] * dp)}`);
       await d.sleep(2500);
       const opened = ctx.hasId('spot-title');
       shot('z8-tap-after');
@@ -105,6 +109,10 @@ export const spotZoom = {
       return `the water's own map: ${n} node(s), pin at ${pin}`;
     });
 
-    await ctx.step('the test spot is deleted again', async () => `${await purge()} spot(s) deleted`, { shot: false });
+    await ctx.step('the test spot is deleted again', async () => {
+      await closeWaters(ctx);
+      await toMap(ctx);
+      return `${await purge()} spot(s) deleted`;
+    }, { shot: false });
   },
 };
