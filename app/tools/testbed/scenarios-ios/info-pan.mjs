@@ -38,7 +38,7 @@ export const infoPanIos = {
       for (let i = 0; i < 12; i++) {
         const b = mapBox();
         if (b && b.y0 > H * 0.25 && b.y1 < H * 0.85) break;
-        ctx.swipe([6, H * 0.7], [6, H * 0.45], 450); await sleep(700);
+        ctx.swipe([10, H * 0.7], [6, H * 0.45], 450); await sleep(700);
       }
       await ctx.settle({ ms: 6000, frame: true });
       box = mapBox();
@@ -60,7 +60,7 @@ export const infoPanIos = {
     });
     await ctx.step('one finger in the gutter scrolls the page; then the map pans again', async () => {
       const y = H * 0.6;
-      ctx.swipe([6, y], [6, y - 120], 450); await ctx.settle({ ms: 2000, frame: true });
+      ctx.swipe([10, y], [6, y - 120], 450); await ctx.settle({ ms: 2000, frame: true });
       const after = mapBox(), scrolled = after ? box.y0 - after.y0 : null;
       if (scrolled === null || scrolled < 40) throw new Error(`a drag in the gutter did not scroll the page (the map moved ${scrolled} points)`);
       box = after;
