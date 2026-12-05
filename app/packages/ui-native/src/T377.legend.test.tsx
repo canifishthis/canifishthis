@@ -78,12 +78,12 @@ describe("(T896) the regulations key is always shown, with no fold", () => {
 // T1189 (owner 2026-11-28): the switch left the rail for the floating line, which is the Rules foot: the picker is the line's first
 // cell, in front of the key chip, and the opened key holds the entries only (the switch is never a row of the key)
 describe("(T425, T1189) the key holds the legend only; the Trout & char / Salmon switch is the line's picker beside it", () => {
-  it("the switch is in the line, before the key chip, in both modes; opened, the key's entries are the seven and no switch", () => {
+  it("the switch is in the line, after the key chip (T1408: the chip is the first cell), in both modes; opened, the key's entries are the seven and no switch", () => {
     for (const mode of ["standard", "salmon"] as const) {
       show(col(mode, null));
       const line = screen.getByTestId("foot-line");
       expect([...line.querySelectorAll("[data-testid]")].map((e) => e.getAttribute("data-testid")).filter((id) => id === "regs-paint" || id === "map-key-chip"))
-        .toEqual(["regs-paint", "map-key-chip"]);
+        .toEqual(["map-key-chip", "regs-paint"]);
       // `show` has opened the key: its card holds entries, and the switch is not among them
       expect(screen.getByTestId("map-key-card").querySelector('[data-testid="regs-paint"]')).toBeNull();
       cleanup();

@@ -10,8 +10,8 @@
   },
   "layers": {
     "tidal_boundary": {
-      "date": "2026-07-15",
-      "basis": "not dated at fetch; the day (B.C.) it was written into bc_fisheries_data.gpkg (gpkg last_change), recorded by T1333's split",
+      "date": "2026-07-12",
+      "basis": "our R2 copy https://build.canifishthis.ca/DFO_TIDAL_BOUNDARY.gpkg Last-Modified (the day it was uploaded; built by data/build_tidal_boundary.py)",
       "rows": 1
     }
   }

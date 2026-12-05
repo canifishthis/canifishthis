@@ -10,8 +10,8 @@
   },
   "layers": {
     "bathymetry_sheet_footprints": {
-      "date": "2026-07-15",
-      "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
+      "date": "2026-12-03",
+      "basis": "live DataBC WFS WHSE_FISH.BATH_SURVEY_MAP_SHEETS_SVW, the fetch day",
       "rows": 2744
     }
   }

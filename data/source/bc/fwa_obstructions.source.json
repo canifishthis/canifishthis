@@ -10,7 +10,7 @@
   },
   "layers": {
     "fwa_obstructions": {
-      "date": "2026-11-30",
+      "date": "2026-12-03",
       "basis": "live DataBC WFS WHSE_BASEMAPPING.FWA_OBSTRUCTIONS_SP, the fetch day",
       "rows": 32541
     }

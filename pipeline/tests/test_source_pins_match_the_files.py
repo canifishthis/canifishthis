@@ -22,6 +22,7 @@ from __future__ import annotations
 import copy
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -39,12 +40,9 @@ UNPINNED = {
                        "build, so they stay unpinned (2,600 PDFs, served from R2: docs/runbooks/fresh-machine.md "
                        "section 7)",
 }
-#: pins whose url is not the hash-keyed object `source_pins pin` uploads
-URL_NOT_BY_SHA = {
-    "bc.pmtiles": "no bucket copy (url null, T1383): pinned 2026-07 at a fixed name on the data bucket, 404 since "
-                  "2026-11-25 (T1120), never uploaded hash-keyed. `fetch_data.py --layers basemap` re-fetches it from "
-                  "Protomaps, a new file that T1333 step 6 pins hash-keyed (this exception then goes)",
-}
+#: pins whose url is not the hash-keyed object `source_pins pin` uploads. None now: `bc.pmtiles`, the last (no bucket
+#: copy since 2026-11-25, T1383), was re-fetched from Protomaps and pinned hash-keyed by T1333 step 5 (2026-12-04)
+URL_NOT_BY_SHA: dict[str, str] = {}
 
 
 def _repo() -> tuple[dict, set[str]]:
@@ -168,11 +166,13 @@ def test_the_guard_bites(name):
     assert any(g.startswith(line) for g in got), got
 
 
-def test_a_stale_exception_is_refused():
+def test_a_stale_exception_is_refused(monkeypatch):
     """An exception fixed since is refused until it is removed (a named exception never outlives its reason)."""
     pins, tracked = _repo()
     pins = json.loads(json.dumps(pins))
-    pin = pins["bc.pmtiles"]
-    pin["url"] = f"{P.BASE_URL}/source/{pin['sha256'][:16]}/bc.pmtiles"
-    assert problems(pins, tracked) == ["pin bc.pmtiles: listed in URL_NOT_BY_SHA but its url is hash-keyed now: "
-                                       "remove the exception"]
+    pins["bc.pmtiles"]["url"] = f"{P.BASE_URL}/source/{pins['bc.pmtiles']['sha256'][:16]}/bc.pmtiles"
+    monkeypatch.setattr(sys.modules[__name__], "URL_NOT_BY_SHA",
+                        {"bc.pmtiles": "no bucket copy", "gone.gpkg": "an exception for a pin since removed"})
+    assert problems(pins, tracked) == [
+        "pin bc.pmtiles: listed in URL_NOT_BY_SHA but its url is hash-keyed now: remove the exception",
+        "pin gone.gpkg: listed in URL_NOT_BY_SHA but not pinned: remove the exception"]

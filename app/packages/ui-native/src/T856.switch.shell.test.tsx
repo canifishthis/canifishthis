@@ -74,13 +74,13 @@ const key = () => {
 };
 
 describe("(T856, T1189) where the Trout & char / Salmon switch is", () => {
-  it.each([390, 1279, 1280])("%i: the floating line's first cell, before the key chip; not in the nav, the right rail or the top row", async (w) => {
+  it.each([390, 1279, 1280])("%i: the floating line's cell right after the key chip (T1408: the chip is first); not in the nav, the right rail or the top row", async (w) => {
     mount(w); await settle();
     await waitFor(() => expect(screen.queryByTestId("regs-paint")).not.toBeNull());
     const sw = screen.getByTestId("regs-paint");
     const line = screen.getByTestId("foot-line"), chip = screen.getByTestId("map-key-chip");
     expect(line.contains(sw) && line.contains(chip)).toBe(true);
-    expect(sw.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chip.compareDocumentPosition(sw) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByTestId("map-foot").contains(line)).toBe(true);
     expect(screen.queryByTestId("nav-rail")?.contains(sw) ?? false).toBe(false);
     expect(screen.getByTestId("map-corner-row").contains(sw)).toBe(false);

@@ -31,7 +31,6 @@ import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import { LegendRows } from "../Chrome";
 import { FOOT_ROW_GAP } from "./FootLine";
-import { Icon } from "../icons";
 import { LABEL_PROPS, LEGEND_TEXT, TYPE } from "../type";
 import { MAP_EDGE, SPACE, type Palette } from "../theme";
 
@@ -39,8 +38,18 @@ import { MAP_EDGE, SPACE, type Palette } from "../theme";
 export const RAIL_CLEAR = 76;
 /** the chip's least height and width: a thumb's target */
 export const KEY_TARGET = 44;
-/** (T1189, PROPOSAL) a lead colour's sample in the chip: 8 px (it was 14) so the picker, the key chip and the © fit one line at 390 px (prototype round 3 measured the same) */
-export const CHIP_SAMPLE = 8;
+/**
+ * (T1408, owner 2026-12-04 "key with hamburger icon with different colors ... brutalist is simple consistent on a grid") THE CHIP'S ICON: three
+ * bars (a hamburger), one per lead colour, 20 x 4 px on a 3 px gap: 18 px tall, so the chip is the picker's 44 px cell and 44 wide.
+ */
+export const KEY_BAR = { w: 20, h: 4, gap: 3 } as const;
+/**
+ * (T1408, owner 2026-12-04 "A: same 3 colours on every map") THE ONE SET OF BARS, on every map and tab: palette `ink`, `accent` and `live`. Chosen
+ * because none is a rules, flow or temperature colour (no orange or red, which mean rules; no flow-ramp blue/brown), the three differ in hue and
+ * in weight (a near-black or near-white, a violet, a teal or cyan) so they stay apart in light, dark and for colour-blind readers, and each holds
+ * its contrast on the card in both themes.
+ */
+export const keyBarColours = (palette: Palette): readonly [string, string, string] => [palette.ink, palette.accent, palette.live];
 /** (T1212, option A "Tidy") the chip's edge: `MAP_EDGE` (16 px, owner T1401 Q1), the search field's, the rail's and the ©'s */
 const KEY_EDGE = MAP_EDGE;
 
@@ -102,36 +111,34 @@ export function MapKeyCard({ palette, rows = [], groups, lines, lift = 0 }: {
 }
 
 /** The key's chip (and, while a class is shown alone, "Show all" beside it): the cells the floating line holds. */
-export function MapKeyChip({ palette, samples, open, onToggle, isolated = null, onShowAll, compact = false }: {
+export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll }: {
   palette: Palette;
-  /** the chip's samples: the lead colours, drawn as short lines */
-  samples: readonly string[];
   open: boolean; onToggle: () => void;
   /** (T377) the class shown alone on the map, its key words and colour; null while every class is drawn */
   isolated?: KeyIsolated;
   /** every class again (the isolate cleared) */
   onShowAll?: () => void;
-  /** (T1401) no colour samples: the chip is "Key" and its chevron, so the picker and the chip fit one line on a phone (the card has the colours) */
-  compact?: boolean;
 }) {
-  const word = isolated ? MAP_KEY.chip.showing(isolated.label) : MAP_KEY.chip.word;
-  const chipSamples = isolated ? [isolated.colour] : compact ? [] : samples;
+  const colours = keyBarColours(palette);
+  // open reads as ON: a thick accent frame (the picker's on colour; a fill would hide bars of the key's own colours)
+  const ink = isolated ? palette.ink : palette.accent;
   return (
     <>
       <Pressable testID="map-key-chip" accessibilityRole="button"
-                 accessibilityLabel={isolated ? MAP_KEY.chip.showingAloud(isolated.label) : MAP_KEY.chip.label}
+                 accessibilityLabel={isolated ? MAP_KEY.chip.showingAloud(isolated.label) : MAP_KEY.chip.chipLabel}
                  accessibilityHint={open ? MAP_KEY.chip.hintClose : MAP_KEY.chip.hintOpen} aria-expanded={open}
                  onPress={onToggle}
-                 style={{ minHeight: KEY_TARGET, minWidth: KEY_TARGET, flexDirection: "row", alignItems: "center", columnGap: 6,
-                          paddingHorizontal: 10, borderRadius: palette.r.pill, borderWidth: 1, borderColor: palette.line,
+                 style={{ minHeight: KEY_TARGET, minWidth: KEY_TARGET, flexDirection: "row", alignItems: "center", justifyContent: "center", columnGap: 6,
+                          paddingHorizontal: open ? 8 : 10, borderRadius: palette.r.pill, borderWidth: open ? 3 : 1, borderColor: open ? palette.accent : palette.line2,
                           backgroundColor: palette.card, ...palette.lift }}>
-        {chipSamples.map((c, i) => <View key={`${c}-${i}`} style={{ width: CHIP_SAMPLE, height: 4, backgroundColor: c }} />)}
-        <Text testID="map-key-word" {...LABEL_PROPS}
-              style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 20, color: isolated ? palette.ink : palette.accent }}>
-          {word}
-        </Text>
-        {/* the set's chevron (one icon set, N1): up while the key would open above, down while it is open */}
-        <Icon name={open ? "expand" : "collapse"} colour={isolated ? palette.ink : palette.accent} size={16} />
+        <View testID="map-key-bars" aria-hidden style={{ rowGap: KEY_BAR.gap }}>
+          {colours.map((c, i) => <View key={i} style={{ width: KEY_BAR.w, height: KEY_BAR.h, backgroundColor: c }} />)}
+        </View>
+        {isolated && (
+          <Text testID="map-key-word" {...LABEL_PROPS} style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 20, color: ink }}>
+            {MAP_KEY.chip.showing(isolated.label)}
+          </Text>
+        )}
       </Pressable>
       {isolated && onShowAll && (
         <Pressable testID="map-key-show-all" accessibilityRole="button" accessibilityLabel={MAP_KEY.chip.showAll}

@@ -52,6 +52,8 @@ const { MapCredits, resetStartupCredit } = await import("../packages/map/src/Map
 const { mapChrome, MAP_GEOMETRY } = await import("../packages/map/src/index");
 const { footCreditsInset } = await import("../packages/ui-native/src/shell/FootLine");
 const { MIN_HIT } = await import("../packages/ui-native/src/regs/hit");
+const { ForecastRow, keySlotHeight } = await import("../packages/ui-native/src/shell/ForecastRow");
+const { forecastRowVM } = await import("@app/core");
 const { creditsRoom } = await import("../packages/ui-native/src/shell/FootLine");
 const { Badge, BadgeRow } = await import("../packages/ui-native/src/Badge");
 const { LegendRow, Swatch } = await import("../packages/ui-native/src/Legend");
@@ -90,11 +92,11 @@ function laidOut(which: "tabs" | "switch" | "rail" | "key" | "conditions"): Reco
     const col = { regsLayer: "standard" as const, setRegsLayer() {} };
     render(which === "key"
       // (T1211) the floating Map key's chip at the map's foot (T1189: a cell of the floating line)
-      ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { phone: true }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {}, samples: [LIGHT.waterStatus.closed, LIGHT.waterStatus.own, LIGHT.waterStatus.base] })))
+      ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { phone: true }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} })))
       : which === "conditions"
       // (T1401) the Conditions picker in the floating line: Flow | Level | Temp | Change
-      ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { phone: true },
-          h(CornerStrip, { palette: LIGHT, testID: "conditions-show", label: CONDITIONS_PICKER.label, radio: true, cellHeight: MAP_CELL,
+      ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { phone: true }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} }),
+          h(CornerStrip, { palette: LIGHT, testID: "conditions-show", label: CONDITIONS_PICKER.label, radio: true, cellHeight: MAP_CELL, tight: true,
                            segments: CONDITIONS_PICKER.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: o.key === "change", onPress() {} })) })))
       : which === "tabs"
       ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(TabBar, { active: "map", onChange() {}, palette: LIGHT }))
@@ -102,8 +104,8 @@ function laidOut(which: "tabs" | "switch" | "rail" | "key" | "conditions"): Reco
         // the whole map as it draws them (T1189: the rail's locate and layers, and the floating line at the foot: the switch and the key chip)
         ? h(View, { style: { flex: 1 } }, h(MapRail, { palette: LIGHT, onLayers() {}, me: { on: false, following: false, busy: false, notice: null, press() {}, dismiss() {} } }),
                                            h(View, { style: { flex: 1, justifyContent: "flex-end" } },
-                                             h(FootLine, { phone: true }, h(RegsLayerStrip, { col, palette: LIGHT }),
-                                               h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {}, samples: [LIGHT.waterStatus.closed] }))))
+                                             h(FootLine, { phone: true }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} }),
+                                               h(RegsLayerStrip, { col, palette: LIGHT }))))
         // the switch alone, as the floating line holds it
         : h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { phone: true }, h(RegsLayerStrip, { col, palette: LIGHT }))));
     const file = join(dir, `${which}-${w}-${scale}.html`);
@@ -224,8 +226,8 @@ function floatingLine(): Record<string, { strip: Box; standard: Box; salmon: Box
   for (const scale of [1, 1.3]) for (const w of WIDTHS) {
     SCALE.v = scale; WIN.w = w;
     render(h(View, { style: { flex: 1, justifyContent: "flex-end" } },
-             h(FootLine, { phone: true }, h(RegsLayerStrip, { col, palette: LIGHT }),
-               h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {}, samples: [LIGHT.waterStatus.closed, LIGHT.waterStatus.own, LIGHT.waterStatus.base] }))));
+             h(FootLine, { phone: true }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} }),
+               h(RegsLayerStrip, { col, palette: LIGHT }))));
     const file = join(dir, `line-${w}-${scale}.html`);
     writeFileSync(file, snapshot());
     cleanup();
@@ -237,6 +239,75 @@ function floatingLine(): Record<string, { strip: Box; standard: Box; salmon: Box
                            { encoding: "utf8", timeout: 120_000 });
   const res = JSON.parse(out);
   return Object.fromEntries(keys.map((k, i) => [k, res[i]]));
+}
+
+/**
+ * (T1408 review) THE CONDITIONS FOOT LINE, AS LAID OUT: the Key chip FIRST, then Flow | Level | Temp | Change (tight, as production draws it), and a
+ * stand-in for the map's © cell (44 px, `GEOMETRY.right` from the edge, where `footCreditsInset` stands it). Boxes by Chrome at 320, 360 and 390
+ * wide, text 1x, 1.15x and 1.3x. At 1x the line is ONE row; at 1.15x and 1.3x the picker's words are wider, so the line wraps (the picker alone on
+ * its row, the chip on its own row beside the ©'s column), and then nothing may overlap the © or the chip, nothing may be clipped, no label cut.
+ */
+const COND = `JSON.stringify((() => { const q = (id) => document.querySelector('[data-testid="' + id + '"]');
+  const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
+  const cut = [...document.querySelectorAll('[data-testid="conditions-show"] *')].some((e) => !e.children.length && e.textContent.trim() && e.scrollWidth > e.clientWidth + 0.5);
+  return { cells: [...q("conditions-show").querySelectorAll('[role=radio]')].map((e) => Math.round(e.getBoundingClientRect().width * 10) / 10), chip: box(q("map-key-chip")), picker: box(q("conditions-show")), line: box(q("foot-line")), credits: box(q("credits-cell")), cut, w: innerWidth }; })())`;
+writeFileSync(join(dir, "cond.js"), COND);
+function conditionsLine(): Record<string, { chip: Box; picker: Box; line: Box; credits: Box; cut: boolean; w: number }> {
+  const jobs: { page: string; size: [number, number]; measure: string; shot?: string }[] = [];
+  const keys: string[] = [];
+  for (const scale of SCALES) for (const w of [320, 360, 390]) {
+    SCALE.v = scale; WIN.w = w;
+    render(h(View, { style: { flex: 1, justifyContent: "flex-end" } },
+             h(FootLine, { phone: true }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} }),
+               h(CornerStrip, { palette: LIGHT, testID: "conditions-show", label: CONDITIONS_PICKER.label, radio: true, cellHeight: MAP_CELL, tight: true,
+                                segments: CONDITIONS_PICKER.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: o.key === "flow", onPress() {} })) })),
+             // the map's © cell: 44 px, `GEOMETRY.right` in from the edge, level with the line's last row
+             h(View, { testID: "credits-cell", style: { position: "absolute", right: MAP_GEOMETRY.right, bottom: 10, width: MAP_GEOMETRY.target, height: MAP_GEOMETRY.target } })));
+    const file = join(dir, `cond-${w}-${scale}.html`);
+    writeFileSync(file, snapshot());
+    cleanup();
+    const shot = process.env.T1408_SHOTS ? { shot: join(process.env.T1408_SHOTS, `cond-${w}-${scale}.png`) } : {};
+    jobs.push({ page: file, size: [w, 200], measure: join(dir, "cond.js"), ...shot });
+    keys.push(`${w} wide, text ${scale}x`);
+  }
+  SCALE.v = 1; WIN.w = 1024;
+  const out = execFileSync(process.execPath, [join(process.cwd(), "tools", "wide-measure.mjs"), JSON.stringify({ jobs })],
+                           { encoding: "utf8", timeout: 120_000 });
+  const res = JSON.parse(out);
+  return Object.fromEntries(keys.map((k, i) => [k, res[i]]));
+}
+
+/**
+ * (T1408 + T1343 review) THE FORECAST ROW'S KEY SLOT, AS LAID OUT: the tap hint and the pale-days line ("Pale days are forecast from few gauges", core's
+ * words) under the day tiles, in the row's real width (the window less the legend bar's 2 x 14 px), with the real face. The slot reserves
+ * `keySlotHeight(scale)` and must NEVER be taller than that (T1283: the row does not change height while the map moves): where one line is reserved (360 and 390 at 1x) the two stand on ONE
+ * line with at least 4 px to spare; where two are reserved (320 at 1x, every width at a larger text size) the slot still holds them. A longer wording fails here, not on a phone.
+ */
+const SLOT = `JSON.stringify((() => { const q = (id) => document.querySelector('[data-testid="' + id + '"]');
+  const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
+  return { slot: box(q("forecast-pale-slot")), hint: box(q("forecast-tap-hint")), pale: box(q("forecast-pale-key")), w: innerWidth }; })())`;
+writeFileSync(join(dir, "slot.js"), SLOT);
+function paleSlot(): Record<string, { slot: Box; hint: Box; pale: Box; w: number; scale: number }> {
+  const jobs: { page: string; size: [number, number]; measure: string }[] = [];
+  const keys: string[] = [];
+  const SAT = new Date(2026, 10, 28, 12);
+  const days = [0, 1, 2, 3, 4, 5, 6, 7].map((d) => ({ day: d, percentile: d < 2 ? 0.8 : 0.15, cover: d >= 2 ? 0.3 : d === 0 ? null : 1, steadyPercentile: d === 0 ? 0.8 : null,
+                                                       elsewhere: false, unweighed: false, move: null }));
+  for (const scale of SCALES) for (const w of [320, 360, 390]) {
+    SCALE.v = scale; WIN.w = w;
+    const state = { state: "ready", basin: { id: "COW", name: "Cowichan" }, vm: forecastRowVM("Cowichan", days as never, 0, "discharge", SAT) } as never;
+    render(h(View, { style: { width: w, paddingHorizontal: 14 } }, h(ForecastRow, { state, palette: LIGHT, onPick() {}, gaugeNote: null })));
+    const file = join(dir, `slot-${w}-${scale}.html`);
+    writeFileSync(file, snapshot());
+    cleanup();
+    jobs.push({ page: file, size: [w, 400], measure: join(dir, "slot.js") });
+    keys.push(`${w} wide, text ${scale}x`);
+  }
+  SCALE.v = 1; WIN.w = 1024;
+  const out = execFileSync(process.execPath, [join(process.cwd(), "tools", "wide-measure.mjs"), JSON.stringify({ jobs })],
+                           { encoding: "utf8", timeout: 120_000 });
+  const res = JSON.parse(out);
+  return Object.fromEntries(keys.map((k, i) => [k, { ...res[i], scale: SCALES[Math.floor(i / 3)]! }]));
 }
 
 /**
@@ -300,7 +371,7 @@ function keyIsolated(): Record<string, { chip: Box; all: Box; chipWord: { text: 
     SCALE.v = scale; WIN.w = w;
     render(h(View, { style: { flex: 1, justifyContent: "flex-end" } },
              h(FootLine, { phone: true },
-               h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {}, samples: [], onShowAll() {},
+               h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {}, onShowAll() {},
                                isolated: { label: MAP_KEY.status.base, colour: LIGHT.waterStatus.base } }))));
     const file = join(dir, `iso-${w}-${scale}.html`);
     writeFileSync(file, snapshot());
@@ -317,8 +388,8 @@ function keyIsolated(): Record<string, { chip: Box; all: Box; chipWord: { text: 
 }
 
 describe("T1211 the floating Map key's chip (T1201's rule)", () => {
-  it("its word is one line and whole at 1, 1.15 and 1.3, 320 to 412 wide; the chip grows round it", () => {
-    expect(faults(laidOut("key"), [MAP_KEY.chip.word])).toEqual([]);
+  it("the closed chip prints no word (T1408): nothing to cut at 1, 1.15 and 1.3, 320 to 412 wide", () => {
+    expect(faults(laidOut("key"), [])).toEqual([]);   // (T1408) no printed word on the closed chip any more
   }, 120_000);
 
   it("a class shown alone: \"Showing: Region rules only\" and Show all, whole, 44 px each, apart, inside the window", () => {
@@ -352,6 +423,42 @@ describe("T1211 the floating Map key's chip (T1201's rule)", () => {
       if (over(r.strip, r.chip)) bad.push(`${k}: the switch and the key chip overlap`);
       for (const [n, b] of [["the switch", r.strip], ["the key chip", r.chip]] as const)
         if (b.l < 0 || b.r > r.w - creditsRoom() + 0.5) bad.push(`${k}: ${n} is not whole inside the line (${b.l}-${b.r} of ${r.w}, © room ${creditsRoom()})`);
+    }
+    expect(bad).toEqual([]);
+  }, 120_000);
+
+  it("(T1408) the Conditions line: chip first at x 16 on every width and text size; ONE row at 1x (320 to 390); wrapped at 1.15x and 1.3x with nothing over the © or the chip and nothing cut", () => {
+    const m = conditionsLine();
+    if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
+    const bad: string[] = [];
+    const over = (a: Box, b: Box) => a.l < b.r - 0.5 && a.r > b.l + 0.5 && a.t < b.b - 0.5 && a.b > b.t + 0.5;
+    for (const [k, r] of Object.entries(m)) {
+      if (Math.abs(r.chip.l - 16) > 0.5) bad.push(`${k}: the chip is at x ${r.chip.l}, not 16`);
+      if (r.chip.w < MIN_HIT - 0.5 || r.chip.h < MIN_HIT - 0.5) bad.push(`${k}: the chip is ${r.chip.w} x ${r.chip.h}`);
+      if (r.picker.h < MIN_HIT - 0.5) bad.push(`${k}: the picker is ${r.picker.h} tall`);
+      if (r.cut) bad.push(`${k}: a picker label is cut`);
+      for (const [n, b] of [["the chip", r.chip], ["the picker", r.picker]] as const) {
+        if (over(b, r.credits)) bad.push(`${k}: ${n} overlaps the © cell`);
+        if (b.l < -0.5 || b.r > r.w - creditsRoom() + 0.5) bad.push(`${k}: ${n} is outside the line (${b.l}-${b.r} of ${r.w}, © room ${creditsRoom()})`);
+      }
+      if (over(r.chip, r.picker)) bad.push(`${k}: the chip and the picker overlap`);
+      const oneRow = Math.abs(r.chip.t - r.picker.t) < 1;
+      if (k.endsWith("text 1x") && !oneRow) bad.push(`${k}: the line wrapped at normal text`);
+    }
+    expect(bad).toEqual([]);
+  }, 120_000);
+
+  it("(T1408, T1343) the forecast row's key slot never grows: the hint and the pale line are one line with 4 px to spare at 1x, the slot is its reserved height at every text size", () => {
+    const m = paleSlot();
+    if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
+    const bad: string[] = [];
+    for (const [k, r] of Object.entries(m)) {
+      if (r.slot.h > keySlotHeight(r.scale, r.w - 28) + 0.5) bad.push(`${k}: the slot GREW: ${r.slot.h} tall, reserved ${keySlotHeight(r.scale, r.w - 28)}`);
+      // one line reserved <=> it must be one line, with the spare
+      if (keySlotHeight(r.scale, r.w - 28) < 2 * 20) {
+        if (Math.abs(r.hint.t - r.pale.t) > 6) bad.push(`${k}: the hint and the pale line are on two lines`);
+        if (r.pale.r > r.slot.r - 4) bad.push(`${k}: the pale line ends ${r.pale.r}, only ${Math.round((r.slot.r - r.pale.r) * 10) / 10} px from the slot's edge ${r.slot.r}`);
+      }
     }
     expect(bad).toEqual([]);
   }, 120_000);

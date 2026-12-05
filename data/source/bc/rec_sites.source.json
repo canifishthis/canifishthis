@@ -10,7 +10,7 @@
   },
   "layers": {
     "rec_sites": {
-      "date": "2026-11-30",
+      "date": "2026-12-03",
       "basis": "live DataBC WFS WHSE_FOREST_TENURE.FTEN_REC_SITE_POINTS_SVW, the fetch day",
       "rows": 1527
     }

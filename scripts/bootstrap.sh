@@ -57,8 +57,6 @@ if (( setup_only )); then
 fi
 
 t "pinned inputs (data/source/pins.json)"
-# UNTIL T1333 step 6 re-pins bc.pmtiles (its pin has no bucket copy, T1383), this step fails on it and stops here:
-# fetch it with `python data/fetch_data.py --layers basemap`, then run the basemap step below by hand.
 .venv/bin/python -m pipeline.tools.source_pins fetch
 
 # (T416, T1383) the released basemap: BUILT from the basemap source (bc.pmtiles, checked against its sidecar), never a

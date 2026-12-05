@@ -10,8 +10,8 @@
   },
   "layers": {
     "wsa_bathymetry_maps": {
-      "date": "2026-09-03",
-      "basis": "the BC Data Catalogue download (bathyopenreferencetableandmapsaug22_2023final.csv): not dated at fetch; the day the file last changed in git (T1333 back-fill)",
+      "date": "2026-12-03",
+      "basis": "the BC Data Catalogue download, the fetch day",
       "rows": 2741
     }
   }

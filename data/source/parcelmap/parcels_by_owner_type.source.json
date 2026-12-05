@@ -10,8 +10,8 @@
   },
   "layers": {
     "parcels_by_owner_type": {
-      "date": "2026-07-22",
-      "basis": "ParcelMap BC bulk download, the fetch day (recorded 2026-11-10 from gpkg last_change)",
+      "date": "2026-11-30",
+      "basis": "ParcelMap BC bulk download https://pub.data.gov.bc.ca/datasets/4cf233c2-f020-4f7a-9b87-1923252fbc24/pmbc_parcel_fabric_poly_svw.zip Last-Modified",
       "rows": 9
     }
   }
