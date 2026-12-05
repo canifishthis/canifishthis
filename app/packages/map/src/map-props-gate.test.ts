@@ -44,7 +44,9 @@ const NATIVE_NOT: Record<string, string> = {
   // app's byte-range reader (`TileEndpoints.readRange`).
 };
 /** Keys the web does not honour, and why. */
-const WEB_NOT: Record<string, string> = {};
+const WEB_NOT: Record<string, string> = {
+  corridors: "phones only by design (T1411, owner 2026-12-05: \"remove corridors from web\"): the web map never draws one",
+};
 
 describe("(T621) both map halves honour every MapProps key", () => {
   const keys = propKeys();

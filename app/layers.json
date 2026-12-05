@@ -3,7 +3,9 @@
   "layers": {
     "packages/core": {
       "purpose": "Domain logic. Pure TypeScript.",
-      "mayImport": [],
+      "mayImport": [
+        "polygon-clipping"
+      ],
       "banned": [
         "react",
         "react-dom",
@@ -15,7 +17,7 @@
         "node:fs",
         "node:path"
       ],
-      "why": "core must run identically on device, in a browser, and in a test with no platform at all."
+      "why": "core must run identically on device, in a browser, and in a test with no platform at all. (T1411) `polygon-clipping` (deps.md) is pure JavaScript with no platform: the satellite corridors' outline and the plain ground outside them, computed once in `src/corridors.ts` (phones only)."
     },
     "packages/data": {
       "purpose": "WaterSource interface + per-platform implementations.",

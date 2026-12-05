@@ -132,7 +132,7 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
     press("Choose layers");
     expect([legendSwitch, sheet(), ramp(), asked, map()]).toEqual([
       false,
-      "Map · On the map · This tab | Map* Satellite Corridors | Spots+ Private land Fish obstacles Gauges+ Flow arrows+",
+      "Map · On the map · This tab | Map* Satellite | Spots+ Private land Fish obstacles Gauges+ Flow arrows+",
       "Flow",
       { standing: "discharge", gauges: "flow" },
       `modes #1 · groups ${CONDITIONS_GROUPS} · hide mu,mu__edge,mu__label,region,region__edge,region-band,region-names · show stream__arrows · ground map`,
@@ -145,7 +145,7 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
     const before = map();
     pick("Level");
     expect([sheet(), ramp(), asked, map(), before]).toEqual([
-      "Map · On the map · This tab | Map* Satellite Corridors | Spots+ Private land Fish obstacles Gauges+ Flow arrows+",
+      "Map · On the map · This tab | Map* Satellite | Spots+ Private land Fish obstacles Gauges+ Flow arrows+",
       "Level",
       { standing: "level", gauges: "level" },
       // the SAME modes object (#1), the same groups, hidden and shown layers and ground: nothing for the map to repaint
@@ -164,7 +164,7 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
     flip("Gauges");
     flip("Flow arrows");
     expect([sheet(), asked.gauges, map()]).toEqual([
-      "Map · On the map · This tab | Map* Satellite Corridors | Spots+ Private land Fish obstacles Gauges Flow arrows",
+      "Map · On the map · This tab | Map* Satellite | Spots+ Private land Fish obstacles Gauges Flow arrows",
       "off",
       `modes #1 · groups ${CONDITIONS_GROUPS} · hide mu,mu__edge,mu__label,region,region__edge,region-band,region-names · show - · ground map`,
     ]);
@@ -183,7 +183,7 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
     const condLook = map();
     act(() => { fireEvent.click(screen.getByRole("tab", { name: "Rules" })); });
     expect([mapSheet, mapLook, condLook, map()]).toEqual([
-      "Map · On the map | Map* Satellite Corridors | Spots+ Private land Fish obstacles",
+      "Map · On the map | Map* Satellite | Spots+ Private land Fish obstacles",
       'modes #1 · groups {"ownership":true,"obstacles":false} · hide - · show - · ground map',
       // (the fixture is no proven pair, so both tabs' modes are plain — the same object; T1302: the private land is every tab's now)
       `modes #1 · groups {"ownership":true,"obstacles":false} · hide mu,mu__edge,mu__label,region,region__edge,region-band,region-names · show stream__arrows · ground map`,
@@ -213,7 +213,7 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
     press("Choose layers");
     expect([chart, after, asked.standing, sheet()]).toEqual([
       "chart discharge", "chart level", "level",
-      "Map · On the map · This tab | Map* Satellite Corridors | Spots+ Private land Fish obstacles Gauges+ Flow arrows+",
+      "Map · On the map · This tab | Map* Satellite | Spots+ Private land Fish obstacles Gauges+ Flow arrows+",
     ]);
   });
 });

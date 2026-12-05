@@ -26,6 +26,7 @@ import { FootLine } from "./FootLine";
 import { BADGE_LIFT, MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
+import { CorridorKeyGroup } from "./CorridorKey";
 import { DepthKeyGroups, RunsKeyGroups } from "./InfoKey";
 
 /**
@@ -124,6 +125,7 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
                                                  {/* (T1302) the Layers sheet's switch has no key of its own now */}
                                                  {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
                                                  {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
+                                                 <CorridorKeyGroup palette={palette} corridors={col.corridors} />
                                                </>} /> : undefined}>
           <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} />
           {segments.length === 1 && !wait

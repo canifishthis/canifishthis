@@ -162,6 +162,8 @@ export interface WaterMapVM {
   readonly whole: { readonly label: string; readonly aria: string; readonly on: boolean };
   /** The camera: this part's box, or the whole water's under ⤢; `fitKey` changes when the camera should move. */
   readonly bounds: Bbox | null;
+  /** (T1411) the whole water's box, whatever the camera frames: where its satellite corridor's lines are read */
+  readonly wholeBounds: Bbox | null;
   readonly fitKey: string;
   /** Feature-state `selected`: exactly this part's `part_section` sids. */
   readonly selected: readonly number[];
@@ -279,6 +281,7 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
     exitHeld: !!g.exit,
     whole: { label: wholeLabel(g, at, s.whole), aria: wholeAria(g, at, s.whole), on: s.whole },
     bounds: withLabelRoom(s.whole ? groupBounds(g) : partBounds(g, at), words.size > 0),
+    wholeBounds: groupBounds(g),
     fitKey: s.whole ? `${g.parts[0]!.item}:whole` : `${current.item}:${g.parts[at]!.pieces.join("+")}`,
     selected, water,
     regs: { label: W.regs, item: current.item, partIx: current.partIx },

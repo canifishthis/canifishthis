@@ -52,6 +52,8 @@ const alias = [
       "node_modules/react-native-gesture-handler/lib/module/index.js", import.meta.url)) },
   // T12: the test-only subpath, ABOVE @app/core (a string alias matches the prefix, so "@app/core" would take it first).
   { find: "@app/core/regs/testing", replacement: pkg("core", "src/regs/testing/index.ts") },
+  // (T1411) the satellite corridors: a phone's only, never the package index (`tools/corridors-web.test.ts`)
+  { find: "@app/core/corridors", replacement: pkg("core", "src/corridors.ts") },
   { find: "@app/core", replacement: pkg("core") },
   { find: "@app/data/fixture", replacement: pkg("data", "src/fixture.ts") },
   // Subpath exports need their own alias: vitest resolves through these, not through the
@@ -67,6 +69,8 @@ const alias = [
   { find: "@app/ui/place", replacement: pkg("ui", "src/place.ts") },
   { find: "@app/ui", replacement: pkg("ui") },
   { find: "@app/map/colours", replacement: pkg("map", "src/colours.ts") },
+  // (T1411) a water's lines for its satellite corridor: a phone's only
+  { find: "@app/map/corridors", replacement: pkg("map", "src/native/corridorLines.ts") },
   { find: "@app/map", replacement: pkg("map") },
   { find: "@app/ui-native", replacement: pkg("ui-native") },
 ];
