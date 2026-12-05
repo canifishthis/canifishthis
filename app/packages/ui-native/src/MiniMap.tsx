@@ -8,13 +8,14 @@
  * screen it sits under.
  */
 import type { SectionKey } from "@app/core";
-import { Platform, View } from "react-native";
+import { Platform, View, type GestureResponderEvent } from "react-native";
 import { Text } from "./Text";
 import { Map, type Camera, type MapProps, type TileEndpoints } from "@app/map";
 import { mapError } from "@app/ui";
 import { TYPE } from "./type";
 import { useSwipeShield } from "./ViewSwipe";
 import { usePaneMap } from "./shell/paneReveal";
+import { usePageScrollHold } from "./PageScroll";
 import type { Palette } from "./theme";
 
 /**
@@ -69,7 +70,10 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
   style?: object;
 }) {
   // A MAP PANS: inside a water's view swipe, a drag that starts on it is the map's (see ViewSwipe)
-  const shield = useSwipeShield();
+  const swipeShield = useSwipeShield();
+  // (T1419) and so is a drag in a page that scrolls: a finger on the map holds the page's scroll (see PageScroll)
+  const scrollHold = usePageScrollHold();
+  const shield = { ...swipeShield, onTouchStart: (e: GestureResponderEvent) => { swipeShield.onTouchStart?.(); scrollHold.onTouchStart?.(e); } };
   // (T508) in a held pane (a water's Conditions view opened over the map), the pane waits for this map to draw
   const onDrawn = usePaneMap();
   return (
