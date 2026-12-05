@@ -1,9 +1,9 @@
 # T1409 — Faster rehearsal and tests: run the test chunks and suites side by side, skip a repeat fresh copy
-Status: OPEN — left (Claude): all four steps.
+Status: PARTIAL — 4e09f5671: all four steps built; left (Claude): the before/after wall time of a real rehearsal.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1409 | Faster rehearsal and tests: run the test chunks and suites side by side, skip a repeat fresh copy | OPEN | — | all four steps (Claude) |
+| T1409 | Faster rehearsal and tests: run the test chunks and suites side by side, skip a repeat fresh copy | PARTIAL | 4e09f5671 | before/after rehearsal time (Claude) |
 
 Source: owner 2026-12-04, while the T1333 rehearsal ran: "so slow we will never finish", "look for easy ways to speed up
 the build and rehearsal stuff", "the atlas build and stuff was super slow before too". Answer: "File both, do easy now"
@@ -30,3 +30,18 @@ What the 2026-12-04 logs show (a read-only look, the T1333 chat's scratch logs; 
 The same tests run and fail the same way (a planted failure in each suite still stops the rehearsal); a rehearsal
 `--rehearse-follows` on an unchanged tree is measurably shorter (before/after wall time in Done). No build output changes.
 Size: S-M. Owner: none (tests and tooling only).
+
+## Done 2026-12-04 (4e09f5671)
+1. `pytest-chunked.sh --jobs N`: a polling pool (macOS bash 3.2 has no `wait -n`); each chunk's output held and printed
+   whole when it ends; a `test_curation_review*` chunk runs with nothing beside it. 3 small chunks: 8 s vs 14 s; a
+   planted failure still exits 1 and is named.
+2. `release.py` follows: the pipeline, app, worker and data-tier suites run in lanes side by side (each its own heavy.sh
+   label), the app gates one lane in order; every failure still listed. `run_cmd` takes a `log`.
+3. `fresh-copy-tests.sh` keeps the commits that passed whole (`~/.cache/bcfr-fresh-copy/passed`) and skips them
+   (`FRESH_COPY_AGAIN=1` runs anyway). Data tier, fresh copy and before_pr run 3 chunks at once.
+4. `data/generated/bundle/../build-times.tsv` (each stage: when, stage, status, seconds, peak MB) and
+   `<atlas builds>/timings.tsv` (each atlas step), appended, outside every build folder.
+Owner 2026-12-04, said while this was built: "we dont need to test curation review app always it is a dev app in
+background": `pytest-chunked.sh` leaves the 26 `test_curation_review*` files out unless `--with-review` or an `--only`
+names them (113 -> 87 chunks), and `release_follows.pipeline_tests` leaves them out; fast-fail still runs them when
+`tools/curation-review/` changes.
