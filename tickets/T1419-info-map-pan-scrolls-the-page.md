@@ -1,10 +1,10 @@
 # T1419 — On the water page's Info tab, dragging the small map scrolls the page instead of panning the map
 
-Status: IN PROGRESS — fix on branch fix/T1419-info-map-pan (PageScroll); reproduced and fixed on Android Mapbox; works on Android MapLibre, iOS MapLibre, iOS Mapbox
+Status: IN PROGRESS — fixed for slow drags on all four cells; a fast (60 ms) flick on Android still scrolls the page: open, owner's pick (see Known gap)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1419 | On the water page's Info tab, dragging the small map scrolls the page instead of panning the map | IN PROGRESS | — | MapLibre Android and iOS proof, independent review, merge (lane) |
+| T1419 | On the water page's Info tab, dragging the small map scrolls the page instead of panning the map | IN PROGRESS | #625 | fixed for slow drags; fast vertical flick on Android open, owner's pick (native hold, see Known gap) |
 
 Source: owner 2026-12-04: "also on info tab card on 0.11 bapbox version i cant pan the map around because it scrolls
 the page".
@@ -56,5 +56,20 @@ the page".
   not run before the fix on iOS: the bug is proven on Android Mapbox only; the other cells are proven as "works after".
 - A pinch was NOT proven on a device (the touches were sent, the held map showed no zoom: `lockTo`); the two-finger hold is
   proven by the unit test only.
+
+## Known gap (2026-12-05, found by the review's fast-drag check)
+- What happens: on Android a fast (about 60 ms) flick that starts on the small map can still scroll the page: the ScrollView
+  takes the touch natively (touch slop on the UI thread) before JavaScript can hold it. Android Mapbox, clean build, 60 ms
+  flicks: straight up and diagonal flicks moved the page (the map left the screen, or 357 px) in the runs; a sideways flick held.
+  The 500 ms drag, the gutter drag and two fingers are held. Pictures `android-mapbox-fast-flick-*.png`, report
+  `android-mapbox-final-report.md`. The run is not steady: the same diagonal flick held 0 px in one run and scrolled in the next.
+- iOS Mapbox (`n1_iphone_mapbox`): all four 60 ms flicks held (page 0 points, map 73 % changed): `ios-mapbox-final-report.md`.
+  iOS MapLibre was not re-run with the flick step (the simulator was in use by another lane); it passed the slow steps.
+- Tried and failed: gesture-handler's ScrollView plus a `Native` gesture with `disallowInterruption` on a wrapper View around
+  the map: the page scrolled 362 px even on the slow 500 ms drag (the Native gesture never activates on a plain wrapper View).
+- Options left, the owner's call: (a) native `requestDisallowInterceptTouchEvent` per engine (a patch to @rnmapbox/maps and
+  maplibre-react-native, or a small native wrapper view); (c) gesture-handler's Native gesture on the engine's own map view
+  inside `native/*/View.tsx`.
+- A pinch was not proven on a device (see above); the unit tests pin the hold and its releases (map unmount, app leaving the foreground).
 
 ## Owner
