@@ -2,10 +2,10 @@
 // over the foot line, the Game fish | Salmon switch with its painted fish, the (i) opened, satellite; light and dark. Pictures only:
 // `map-bottom-ios-<look>.png`; LOOK AT THE PICTURES. Not in `all`.
 //   scripts/heavy.sh testbed-ios 30 -- bash app/tools/testbed/session-ios.sh --engine mapbox -- node app/tools/testbed/run-ios.mjs map-bottom-ios
-//   MB_TAP_I="x,y" (points from the screen's left and TOP): where the SDK's (i) is tapped (default 113,790)
+//   MB_TAP_I="x,y" (points from the screen's left and TOP): where the SDK's (i) is tapped (default 120,696)
 import path from 'node:path';
 
-const TAP = process.env.MB_TAP_I ?? '113,790';
+const TAP = process.env.MB_TAP_I ?? '120,696';
 
 export const mapBottomIos = {
   id: 'map-bottom-ios',

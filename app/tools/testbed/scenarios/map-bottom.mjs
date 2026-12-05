@@ -3,11 +3,11 @@
 // light and dark. Pictures only: `map-bottom-<look>.png`, no assertion beyond the app being up; LOOK AT THE PICTURES.
 // Not in `all`.
 //   scripts/heavy.sh testbed 30 -- bash app/tools/testbed/session.sh --engine mapbox -- node app/tools/testbed/run.mjs map-bottom
-//   MB_TAP_I="x,y" (dp from the screen's left and bottom, default 113,64): where the SDK's (i) is tapped
+//   MB_TAP_I="x,y" (dp from the screen's left and bottom, default 111,146): where the SDK's (i) is tapped
 import path from 'node:path';
 import { coldStart, toMap } from './common.mjs';
 
-const [TAP_X, TAP_B] = (process.env.MB_TAP_I ?? '113,64').split(',').map(Number);
+const [TAP_X, TAP_B] = (process.env.MB_TAP_I ?? '111,146').split(',').map(Number);
 
 export const mapBottom = {
   id: 'map-bottom',
