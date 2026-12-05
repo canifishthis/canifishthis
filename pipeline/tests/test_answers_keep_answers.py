@@ -196,7 +196,7 @@ def test_5_the_words_are_the_licence_tabs():
          "when": "Only if you keep lake trout and Dolly Varden/bull trout over 60 cm"}]
     alt = ST.documents_of({"documents": [{**ST_DOC, "or": [{"need": ["yukon"], "prices": {}}]}]})
     assert ST.stamp_out(alt[0], NAMES)["name"] == "Steelhead Conservation Surcharge Stamp or Yukon angling licence"
-    assert ST.stamp_out(alt[0], NAMES)["when"] == "Only if you fish for steelhead, even to release them. Either one does"
+    assert ST.stamp_out(alt[0], NAMES)["when"] == "Only if you fish for steelhead, even to release them. Either one is enough"
 
 
 def test_5_a_fish_document_on_a_period_or_with_narrower_needs_is_refused():

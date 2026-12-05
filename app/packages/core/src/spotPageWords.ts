@@ -27,8 +27,8 @@ export const SPOT_PAGE_WORDS = {
   /** Share on a spot sends the WATER'S public page and nothing of the spot (T714 places Share; what travels is unchanged); no page: this line */
   /** the Share button pressed where the app has no way to share (no share port): said, never silent */
   shareUnavailable: "Sharing is not available here.",
-  shareNone: "This water has no page to share. A spot itself, its place, notes and photos, is never shared.",
-  nextDaysKey: "colours: how like your best visits",
+  shareNone: "This water has no page to share. Your spots are never shared: not the place, the notes or the photos.",
+  nextDaysKey: "Colours show how similar each day is to your best visits",
   /** the sentence under the tiles when no day can be compared */
   nextDaysNone: "No day ahead can be compared with your visits yet.",
   /** the sentence over the tiles: "Thu looks most like your best days here: Flow 20% lower." (`lead`: the day's biggest difference, core `likeBiggest`) */
@@ -51,7 +51,7 @@ export const SPOT_PAGE_WORDS = {
     share: "Share this spot",
     removeVisit: "Remove this visit",
     report: "Report a problem",
-    reportDetail: "Sends the spot's id, never its place",
+    reportDetail: "Sends only the spot's ID, never its place",
     delete: "Delete spot",
     deleteDetail: (visits: number): string =>
       (visits === 0 ? "It has no visits or photos" : `With its ${visits === 1 ? "1 visit" : `${visits} visits`} and photos`),
@@ -104,7 +104,7 @@ export const SPOT_PAGE_WORDS = {
             pressure: { label: "Pressure", unit: "hPa" } },
     /** the record on the page is of another day than the visit's (its day was changed and the readings could not be read again) */
     staleDay: (day: string): string =>
-      `The readings below are for ${spotIsoDay(day)}, not this visit's day. They could not be read again, so the hours and the summary are not shown.`,
+      `The readings below are for ${spotIsoDay(day)}, not for this visit's day. The app could not load the readings again. The app does not show the hours or the summary.`,
     readAgain: "Read the day again",
     blank: "—",
     notRecorded: "not recorded",

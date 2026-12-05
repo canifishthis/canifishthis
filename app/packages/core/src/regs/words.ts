@@ -76,7 +76,7 @@ export const WORDS = Object.freeze({
   CLOSED_ALL_YEAR: "Closed all year",
   CLOSED_OPENS_AGAIN: (md: string) => `Closed · opens again ${md}`,
   NO_FISHING_RUN: (span: string) => `No fishing for any game fish ${span}.`,
-  TOGETHER: " Together these closures cover it:",
+  TOGETHER: " Together, these closures cover that time:",
   /** (T1078) the run sentence's span when the closures close the whole year together (a proposal for the owner) */
   ALL_YEAR_SPAN: "all year",
   OPENS_AGAIN_LINK: (md: string) => `Opens again ${md}.`,
@@ -115,15 +115,15 @@ export const WORDS = Object.freeze({
   // (T116) waterNoun()'s words: a kind inside a sentence ("this river’s rule") and as a search row's label ("Stream")
   WATER_RIVER: "river", WATER_LAKE: "lake", WATER_WETLAND: "wetland",
   ROW_STREAM: "Stream", ROW_LAKE: "Lake", ROW_WETLAND: "Wetland",
-  CALM_LATER: "Not in force today. The map can’t draw these places yet, so check where you are.",
+  CALM_LATER: "These rules do not apply today. The map cannot show these places yet. Check where you are.",
   WHERE: (p: string) => "Where: " + p,
   // (T797 item 4) an undrawn-part rule's words then its stored conditions, joined as its label joins them ("…, wild only")
   COND_SEP: ", ",
   // (T623 F4, owner 2026-11-11) a closure of a part of the water the map does not draw: a warning on every day, at the top
   PART_CLOSED_NOW: (noun: string, when: string) => `Part of this ${noun} is closed ${when}`,
   PART_CLOSED_LATER: (noun: string) => `Part of this ${noun} closes at times`,
-  PART_CLOSED_CALM: (noun: string) => `The map can’t draw that part yet, so this page shows the rest of the ${noun}.`,
-  WHERE_SIGNS: "Where: some spots, marked by buoys and signs. Look for signs.",
+  PART_CLOSED_CALM: (noun: string) => `The map cannot show that part yet. This page shows the rest of the ${noun}.`,
+  WHERE_SIGNS: "In some spots. Buoys and signs mark these spots. Look for the signs.",
   // (T208) a rule held on an area of the water the book maps: "Outlet area only (see map 1): …", the map's link after it
   // the map named ("see map 1"), the book's map unnamed ("see the map"), or no map at all (an outlet the book only words): none
   AREA_ONLY: (lead: string, map: string | null | false) => lead + " only" + (map === false ? "" : " (" + (map ? "see " + map : "see the map") + ")"),
@@ -134,12 +134,12 @@ export const WORDS = Object.freeze({
   SIDE_TITLE: "⚠ On one side of the channel only",
   HALF_ONLY: (side: string) => side + " half only",
   TIMED_TITLE: "⚠ At certain times",
-  /** (T318) a closure of some hours of every day, said under the year bar: "Daylight only: closed from 1 h after sunset to 1 h
+  /** (T318) a closure of some hours of every day, said under the year bar: "Open in daylight only. Closed from 1 h after sunset to 1 h
    *  before sunrise"; (T898, owner 2026-11-19 pick "Times in the rule line") with the day's times known, each in brackets
    *  after its part: "… 1 h after sunset (18:21) to 1 h before sunrise (7:23)" */
   TIMED_DAYLIGHT: (after: string, before: string, at: { from: string; to: string } | null = null) => at
-    ? `Daylight only: closed from ${after} after sunset (${at.from}) to ${before} before sunrise (${at.to})`
-    : `Daylight only: closed from ${after} after sunset to ${before} before sunrise`,
+    ? `Open in daylight only. Closed from ${after} after sunset (${at.from}) to ${before} before sunrise (${at.to}).`
+    : `Open in daylight only. Closed from ${after} after sunset to ${before} before sunrise.`,
   /** (T473) a daylight-only closure as today's real hours, under the status: "Daylight only · fishing 7:04–18:37" */
   DAYLIGHT_HOURS: (range: string) => `Daylight only · fishing ${range}`,
   TIMED_H: (min: number) => (min % 60 === 0 ? `${min / 60} h` : `${min} min`),
@@ -152,7 +152,7 @@ export const WORDS = Object.freeze({
   PILL_RELEASE: "↩ Release", PILL_CLOSED: "⊘ Closed", PILL_NOLIMIT: "No limit",
   SUM_CLOSED: (until: string) => "Don’t fish for them" + until + ". If one bites, carefully release it.",
   SUM_RELEASE: (until: string) => "You can fish for them, but release every one" + until + ".",
-  NEVER_KEEP: "No keeping at any time of year. ",
+  NEVER_KEEP: "You cannot keep these fish at any time of year. ",
   KEEP_ONLY: (spans: string) => `Keeping allowed only ${spans}`,   // (T36) page v36 shortWindows, under a row's mini strip
   THROUGH_YEAR: "Through the year",   // page v36 stripHtml's label; the group's year window (prototype UR5 .gyear)
   ALL_YEAR_SENT: "All year.",
@@ -163,7 +163,7 @@ export const WORDS = Object.freeze({
   THEN_WHOLE: (r: string) => " Then the whole water is closed " + r + ".",
   THEN_RANGE: (then: string, r: string) => " Then " + then + " " + r + ".",
   KEEP_FROM: (next: string) => " You can keep them from " + next + ".",
-  NO_KEEP_TAIL: " No keeping at any time of year.",
+  NO_KEEP_TAIL: " You cannot keep these fish at any time of year.",
   NAMES_SEP: " · ",
   WHICH_FISH: (n: number) => "Which fish (" + n + ")",
   TODAY_MARK: "(today)",
@@ -184,7 +184,7 @@ export const WORDS = Object.freeze({
   THE_REGION: "The region", THIS_WATER: "This water",
   MISSING_SUBSET: (key: string, fish: string) => "Missing from the answers file: the sentence for " + key + " said for " + fish + " (display.rules[].subsets)",
   // page v36 shortLabel's rewrites (the label shortened for the ladder; the exact words stay in the rule sheet)
-  SHORT_A_DAY: " a day", SHORT_CM_PLUS: "$1 cm+", SHORT_MAX_OVER: ": max $1 over $2 cm", SHORT_HOLD: "hold up to 2 days’ limits", SHORT_COLON: ": ",
+  SHORT_A_DAY: " a day", SHORT_CM_PLUS: "$1 cm+", SHORT_MAX_OVER: ": max $1 over $2 cm", SHORT_HOLD: "you may have up to 2 days’ limits at one time", SHORT_COLON: ": ",
   // ── T17 group head (grouphead.ts: page v36 rowTitle, scopeOf, scopeBadge, rowHtml; prototype buildKeep rootLine) ──
   OF_THE: "of the", SHARE_ARROW: "↳ ",
   SCOPE_HERE: "This water", SCOPE_WIDE: (s: string) => `${s}-wide`, SCOPE_ALL_STREAMS: (s: string) => `All ${s} streams`,
@@ -202,12 +202,12 @@ export const WORDS = Object.freeze({
   // the card head's link under the region total, and its sheet (sheets.ts multiSheet: the water's own numbers)
   MULTI_LINK: "Fishing more than one water today? ›",
   MULTI_TITLE: "Fishing more than one water today",
-  MULTI_PER_ANGLER: "Quotas are per angler per day, across every water you fish.",
+  MULTI_PER_ANGLER: "Each person has one limit each day. Fish you keep from every water that day count toward that limit.",
   MULTI_TOTAL: (scope: string, total: number, group: string) =>
-    `${scope}’s ${total} a day caps all the ${group} you keep in ${scope} today, whatever the water.`,
-  MULTI_SHARE: (share: number, from: string, other: string, total: number) =>
-    `The ${share} ${from} and any share from ${other} are parts of that ${total}, not additions to it.`,
-  MULTI_OWN: "A water’s own rule can sit outside a share, but never outside the region’s total.",
+    `This water uses ${scope}’s limit: ${total} ${group} a day, counted across your whole day in ${scope}.`,
+  MULTI_SHARE: (share: number, from: string, total: number) =>
+    `No more than ${share} of the ${total} may come ${from}.`,
+  MULTI_OWN: "At any water, do not have more fish with you than that water’s daily limit.",
   MULTI_POSSESSION: "Possession limits are separate.",
   // ── T18 tree (tree.ts: prototype buildKeep kt, dutyWords, fishBtn) ──
   STEELHEAD_STAMP: "Steelhead stamp ›",
@@ -218,7 +218,7 @@ export const WORDS = Object.freeze({
   CAPTION: (c: string) => `${c}\u00a0›`,   // U+00A0 keeps the › on the caption's line (T20)
   THE_NAME: (name: string) => `the ${name}`,
   // ── T19 tail + other fish (tail.ts, others.ts: prototype nk, worked, Other fish; page v36 noRulesLine, rowsHtml) ──
-  INTERPRET_EXAMPLES: "Examples of how to interpret regulations", EXCEPTION_REGIONAL: "Exception to regional quota", SEE_EVERY_LINE: "See every regulation line ›", OTHER_FISH: "Other fish",
+  INTERPRET_EXAMPLES: "Examples of how to read the regulations", EXCEPTION_REGIONAL: "This water’s own limit", SEE_EVERY_LINE: "See every regulation line ›", OTHER_FISH: "Other fish",
   NO_LIMIT: "no limit", CLOSED_LC: "closed", RELEASE_LC: "release", SIZE_HINT: "· size limit", COLON: ":",
   CLOSED_MARK: "✕",
   /** (T829) the release group's shape mark (trout-table contract 2.4: the app draws the marks ↩ and ✕, never a rule) */
@@ -238,7 +238,7 @@ export const WORDS = Object.freeze({
   // (T36 part 2) srcs: / src: / sp: / other: (prototype sheetHtml, groupedSources, weekSheet; page v36 openRowSources, srcCard)
   SHEET_SOURCES: "Sources",
   SHEET_DECIDE_IT: (n: number) => `These decide it (${n})`, SHEET_OVERRULED: (n: number) => `Overruled (${n})`,
-  SHEET_SRC_SUB: (water: string, date: string) => `${water} · ${date}. The more specific rule speaks first: this water, then from downstream, a named area, the region, then the province.`,
+  SHEET_SRC_SUB: (water: string, date: string) => `${water} · ${date}. The rule closest to this water comes first. The order is: this water, rules from downstream waters, a named area, the region, the province.`,
   SHEET_CLOSES_IT: "Closes it", SHEET_RELEASE_ALL: "Release every one",
   SHEET_NO_FOR: "(no “for …” in the answers)",
   SHEET_QUOTED: (q: string) => `“${q}”`,
@@ -250,7 +250,7 @@ export const WORDS = Object.freeze({
   SHARED_WITH: (s: string) => `Shared with all of ${s} today.`,
   NOLIMIT_MARK: "∞", NOLIMIT_SAYS: "No daily limit",   // page v36 groupBlock's no-limit fact (a pooled no-limit row)
   // ── T21 the Keep composition (keep.ts: page v36 renderCard's outside-B.C. foot) ──
-  OUTSIDE_BC: "This part of the water is outside B.C.: no B.C. rules apply.",
+  OUTSIDE_BC: "This part of the water is outside B.C. B.C. rules do not apply here.",
   /** a fish picture's accessible name (prototype fishBtn aria-label) */
   LOOKS_LIKE: (name: string) => `${name} — what it looks like`,   // (T40) a fish picture's name: the fish first
   REGS_LOADING: "Loading the regulations",
@@ -295,10 +295,10 @@ export function pageWaterNoun(inp: { readonly item: { readonly kind: string } | 
 }
 
 /** (T36) page v36 ROLE: a rule's role in a row's sources sheet (openRowSources), verbatim. */
-export const ROLE: Readonly<Record<string, string>> = Object.freeze({ governs: "Sets the number", contains: "The group total this counts toward",
-  narrows: "Lowers the number", limit: "A limit inside the total", floor: "Size limit", season: "Yearly limit", possession_cap: "Possession limit",
-  duty: "Something you must do", possession: "Possession limit", also: "Also applies (a different limit)", replaced: "Beaten by",
-  agrees: "Says the same as", falls: "Falls away with", moot: "Doesn’t matter today because of", lifted: "Lifted by" });
+export const ROLE: Readonly<Record<string, string>> = Object.freeze({ governs: "Sets the limit", contains: "The group total this counts toward",
+  narrows: "Lowers the limit", limit: "A limit inside the total", floor: "Size limit", season: "Yearly limit", possession_cap: "Possession limit",
+  duty: "Something you must do", possession: "Possession limit", also: "Also applies (a different limit)", replaced: "Replaced by",
+  agrees: "Says the same as", falls: "Not needed because of", moot: "Not used today because of", lifted: "Lifted by" });
 
 /** page v36 RANK[rank].t: the level a rule speaks at (the part's rank). */
 export const RANK_LEVEL: Readonly<Record<string, string>> = Object.freeze({
@@ -312,10 +312,10 @@ export const LADDER_Q: readonly (readonly [string, readonly string[]])[] = Objec
   Object.freeze(["Other rules", Object.freeze(["season", "possession_cap", "duty", "possession"])] as const),
 ]);
 export const SAYS: Readonly<Record<string, string>> = Object.freeze({ governs: "Daily limit", contains: "Daily limit", narrows: "Lower daily limit",
-  also: "Also applies", floor: "Size", limit: "Extra cap", season: "Yearly limit", possession_cap: "Possession limit", duty: "Must do",
-  possession: "Carry limit" });
+  also: "Also applies", floor: "Size", limit: "Extra limit", season: "Yearly limit", possession_cap: "Possession limit", duty: "Must do",
+  possession: "Possession limit" });
 export const LOSES: Readonly<Record<string, string>> = Object.freeze({ replaced: "Replaced", agrees: "Same as another rule",
-  falls: "Not needed here", moot: "Doesn’t matter today", lifted: "Replaced" });
+  falls: "Not needed here", moot: "Not used today", lifted: "Replaced" });
 /** page v36 levelHead for ranks 4, 3, 2, 1, -1 (rank 0 is the water's name). */
 export const LEVEL_HEAD: Readonly<Record<string, string>> = Object.freeze({ "4": "All of B.C.", "3": "The region", "2": "A named area",
   "1": "Downstream waters", "-1": "Federal law" });
@@ -332,7 +332,7 @@ export const GEAR_LINES: readonly (readonly ["lines" | "hook" | "weight", string
   Object.freeze(["weight", "Weight on the line", Object.freeze(["weight"] as const)] as const),
 ]);
 export const GEAR = Object.freeze({
-  CHIP_NOW: "Now", CHIP_NEXT: "Next", IN_FORCE: "· in force today", ALL_YEAR: "All year",
+  CHIP_NOW: "Now", CHIP_NEXT: "Next", IN_FORCE: "· applies today", ALL_YEAR: "All year",
   SOURCES: "Sources", SOURCES_ARIA: "Sources: ", SOURCES_RULES: "rules", SRC_ARROW: "›",
   CLOSED_UNTIL: (mon3: string, d: number) => `No fishing here until ${mon3} ${d}.`,
   CLOSED_ALL_YEAR: "No fishing here on any day of the year.",
@@ -362,12 +362,12 @@ export const BAIT = Object.freeze({
   LABEL: "Bait",
   /** (T515) the heading over the list: what is banned + WHEN, then the status, then the bait_ban ⓘ as its own run (after a space) */
   BAN_ALL: "No natural bait", BAN_SOME: "Bait ban",
-  WHEN_ALL_YEAR: " — all year", WHEN_JOIN: ", ", ON_TODAY: " · in force today", OFF_TODAY: " · not today",
+  WHEN_ALL_YEAR: " — all year", WHEN_JOIN: ", ", ON_TODAY: " · applies today", OFF_TODAY: " · not today",
   /** page v36 gearParts WHY */
   WHY: Object.freeze({ bait_ban: "bait ban", on_streams: "on streams", on_lakes: "on lakes", not_on_streams: "not on streams",
     not_on_lakes: "not on lakes", banned_roe_ok: "banned · roe is still OK", allowed: "allowed" }) as Readonly<Record<string, string>>,
   ALLOWED: "allowed",
-  EXCEPTED: (elem: string) => `allowed · the ${elem} ban excepts it`,
+  EXCEPTED: (elem: string) => `allowed · not part of the ${elem} ban`,
   CARRY: (kg: number) => `carry up to ${kg} kg`,
   STILL_OK: (w: string) => `${w} is still OK`,
   SEP: " · ",
@@ -394,15 +394,15 @@ export const METHODS = Object.freeze({
   /** (T395) the section under Methods that holds the water's vessel restrictions (they sat at the top of the page) */
   VESSELS: "Vessel restrictions",
   RULES_EVERYWHERE: (n: number) => `${n} rules that apply everywhere`,
-  NOT_GAME: " — not for trout or other game fish",
+  NOT_GAME: ". Not for trout or other game fish.",
   NOT_FOR: (t: string) => `not for ${t}`, FOR: (t: string) => `${t} allowed`,
   MUST_BE: (xs: string) => `must be ${xs}`, WITH_DEVICE: (d: string, xs: string) => `with a ${d}: ${xs}`,
   SLOT_COUNT: (slot: string, n: string) => `${slot}: ${n}`,
   CRAYFISH_ONLY: "release anything in the trap that isn’t a crayfish",
   CAUGHT_HEAD: "When you catch a fish",
   OR: " or ", LIST: ", ", SEP: " · ",
-  WAYWHY: Object.freeze({ fly_fishing_only: "fly fishing only: nothing but the fly on the line, no float, sinker or attractor",
-    not_allowed_here: "not allowed here", not_lawful: "not a lawful way to sport fish", fly_fishing_only_here: "fly fishing only here" }) as Readonly<Record<string, string>>,
+  WAYWHY: Object.freeze({ fly_fishing_only: "Fly fishing only. Only a fly on the line. No float, sinker or attractor.",
+    not_allowed_here: "not allowed here", not_lawful: "not allowed for sport fishing", fly_fishing_only_here: "fly fishing only here" }) as Readonly<Record<string, string>>,
   /** (T1085) a terminal-attachment count is the pipeline's one noun ("Hook, lure or fly per line"), the labels' and the
    *  Gear tab's, generated: never typed here */
   /** (T1085) a count's label: a terminal-attachment count over members the default does not say (the ice rule's) names them */
@@ -509,9 +509,9 @@ export const LIC = Object.freeze({
   PER_YEAR: (p: string) => `$${p} a year`, PER_DAY: (p: string) => `$${p} a day`, PER_8_DAYS: (p: string) => `$${p} for 8 days`, DOT: " · ",
   // licParts whenTxt / alsoTxt
   NEEDED_AT_ALL: "Needed to fish at all", WHATEVER: ", whatever you fish for",
-  WHILE_CLASSIFIED: (period: string) => `Needed while it’s classified: ${period}`,
+  WHILE_CLASSIFIED: (period: string) => `Needed while this is a Classified Water: ${period}`,
   ONLY_IF: (act: string) => `Only if you ${act}`, EVEN_RELEASE: ", even to release them",
-  OTHER_TIME: (act: string) => `at any other time only if you ${act}`, EITHER: ". Either one does", ALSO_SEP: "; ",
+  OTHER_TIME: (act: string) => `at any other time only if you ${act}`, EITHER: ". Either one is enough", ALSO_SEP: "; ",
   // designation classbox
   CLASS_HEAD: (c: string) => `Class ${c} Classified Water`, CLASS_TERM: "classified_waters",
   /** (T841) the header's badge: "Class II"; with its period (look B), said "Class II, Jul 1–Dec 31" */
@@ -521,11 +521,11 @@ export const LIC = Object.freeze({
   CLASS_LINE: (cls: string, period: string | null) =>
     `${cls} water · Classified Waters Licence${period ? ` · ${period}` : ""}`,
   UNIT: (u: string) => `Licence unit: ${u}`,
-  STAMP_DURING: (dates: string) => `. Steelhead Stamp needed ${dates}, whatever you fish for`, IN_FORCE: " (in force today)",
+  STAMP_DURING: (dates: string) => `. Steelhead Stamp needed ${dates}, whatever you fish for`, IN_FORCE: " (applies today)",
   STAMP_OTHER_TIME: "; at any other time only to fish for steelhead",
   STAMP_WAIVED: ". Steelhead Stamp not needed here unless you fish for steelhead", STOP: ".", SEP: ", ",
   FLAG: "?",
-  CONTESTED: "Check: part of this water is also marked “not a Classified Water”.",
+  CONTESTED: "Part of this water is also marked “not a Classified Water”. Check where you fish.",
   /** (T973, owner 2026-11-20 13:22) a unit carried through waters whose own line prints no unit: shown as Classified
    *  Waters, the why behind this fold: "Stellako River's Class II covers its tributaries. Endako River has its own line
    *  in the rule book without Classified Waters, so it may not apply here. Check with a CO." */
@@ -533,10 +533,10 @@ export const LIC = Object.freeze({
   MAY_WHY: (unit: string, cls: string, through: string, many: boolean, part: boolean) =>
     `${part ? "On part of this water: " : ""}${unit}’s Class ${cls} covers its tributaries. ${through} ${
       many ? "have their own lines" : "has its own line"} in the ${RULE_BOOK} without Classified Waters, so it may not apply here. Check with a CO.`,
-  EXEMPT_FROM: (docs: string) => `You’re exempt from: ${docs}.`,
+  EXEMPT_FROM: (docs: string) => `You do not need: ${docs}.`,
   // none needed
   NONE_HEAD: "No licence needed to fish here", NONE_U16: "Anglers under 16 who live in B.C. don’t need a basic angling licence.",
-  NONE_EXEMPT: "You’re exempt from the basic angling licence.", NONE_ANY: "No licence rule applies to this angler.",
+  NONE_EXEMPT: "You do not need the basic angling licence.", NONE_ANY: "No licence rule applies to this angler.",
   NONE_TAIL: "The fishing rules and limits still apply.",
   // under 16
   YOUTH_HEAD: "Under 16: no licence needed if you fish with a licensed adult", YOUTH_TERM: "under_16",
@@ -558,12 +558,14 @@ export const LIC = Object.freeze({
   PAPER_TAIL: " (16 and over) and record it right away.",
   ADULT: "adult ",
   // not yet mapped
-  NYM_HEAD: "In one part of this water", NYM_SAYS: (part: string, need: string, doing: string) => `${part}: you need ${need} ${doing}.`,
-  NYM_DOING: "to fish", NYM_NOTE: "That part isn’t drawn on the map yet. It doesn’t apply to the rest of the water.",
-  NOTHING: "Nothing is required of this angler here.",
+  NYM_HEAD: "In one part of this water", NYM_SAYS: (part: string, need: string, doing: string) => `In ${part}, you need ${need} ${doing}.`,
+  /** (T1343 review) a part that already says where it is ("Within 100 m of the dam", "North of the signs") leads itself */
+  NYM_SAYS_AT: (part: string, need: string, doing: string) => `${part}, you need ${need} ${doing}.`,
+  NYM_DOING: "to fish", NYM_NOTE: "The map does not show that part yet. The rule above is only for that part.",
+  NOTHING: "This angler needs nothing here.",
   // folds and cards (otherCard / pathHtml)
   GUIDING: "If you are guiding other anglers", FOR: (who: string) => `For ${who}:`, NOT_WHO: (who: string) => ` (not ${who})`, OR: "or",
-  PATH_EXEMPT: "Nothing to buy: you’re exempt",
+  PATH_EXEMPT: "You do not need to buy anything",
   PATH_WITH: (who: string) => `be with someone who is ${who} and holds what this fishing needs`,
   PATH_COUNTS: " (fish you keep count toward their limit)", PATH_AS: (who: string) => `meet the rules as ${who}`,
   PATH_ALT: " (also accepted here)",

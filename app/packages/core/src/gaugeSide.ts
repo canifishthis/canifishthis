@@ -54,23 +54,23 @@ export function gaugeSides(stations: readonly string[], w: ThisWater, places: Re
 /** The groups' headings. */
 export const GAUGE_GROUP_WORDS: Readonly<Record<GaugeSide, string>> = {
   own: "ON THIS WATER",
-  donor: "ESTIMATING FROM OTHER WATERS",
+  donor: "ESTIMATE FROM OTHER WATERS",
 };
 
 /** What the folded members are, said for the horizon: today they are not reporting; ahead, not counted. */
 export function quietWord(states: readonly DonorState["kind"][], horizon: Horizon = 0): string {
-  if (horizon === "change") return "with no forecast running";
-  if (horizon) return "not counted this far ahead";
+  if (horizon === "change") return "with no forecast now";
+  if (horizon) return "not used for this day";
   // "reporting, not ranked" is not "not reporting": the word says both when one is among them
   // (T567) a gauge reporting the other quantity only is reporting too: not ranked in the one asked
-  return states.includes("unranked") || states.includes("other-quantity") ? "not reporting or not ranked" : "not reporting";
+  return states.includes("unranked") || states.includes("other-quantity") ? "not reporting, or no past years to compare" : "not reporting";
 }
 
 /** The positive of `quietWord`, for "No gauge on this water reporting". */
 function countedWord(states: readonly DonorState["kind"][], horizon: Horizon): string {
-  if (horizon === "change") return "with a forecast running";
-  if (horizon) return "counted this far ahead";
-  return states.includes("unranked") || states.includes("other-quantity") ? "ranked" : "reporting";
+  if (horizon === "change") return "with a forecast now";
+  if (horizon) return "used for this day";
+  return states.includes("unranked") || states.includes("other-quantity") ? "with past years to compare" : "reporting";
 }
 
 /** One group of a surface's items: those reporting shown, the rest under `fold`. */
@@ -142,7 +142,7 @@ export function gaugeCountLine(gs: readonly CountedGauge[], horizon: Horizon = 0
       : own === 0 ? `No gauge on this water ${countedWord(gs.filter((g) => g.side === "own").map((g) => g.state), horizon)}`
       : `${own} ${gauges(own)} on this water`,
   ];
-  if (donor) parts.push(`${donor} estimating from ${donor === 1 ? "another water" : "other waters"}`);
+  if (donor) parts.push(`${donor} on ${donor === 1 ? "another water" : "other waters"}, used for the estimate`);
   if (quiet.length) parts.push(`${quiet.length} ${quietWord(quiet.map((g) => g.state), horizon)}`);
   return parts.join(" · ");
 }
@@ -152,7 +152,7 @@ export const isDonorSide = (s: GaugeSide): boolean => s === "donor";
 
 /** The refusal where no gauge may speak for the water (T982 #5); a saved spot's record says the same. */
 export const NO_GAUGE_SENTENCE =
-  "There is no gauge on this water, so no conditions were recorded. The nearest gauges are on much bigger rivers, so their numbers would be wrong here.";
+  "The app cannot show conditions for this water. This water has no gauge. The nearest gauges are on much bigger rivers.";
 
 /** The refusal where no gauge may speak for the water. */
 export function noGaugeSentence(): string {

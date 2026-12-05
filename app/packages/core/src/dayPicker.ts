@@ -44,14 +44,14 @@ export const DAY_PICKER = {
   cellChosen: ", chosen",
   cellOff: ", not available",
   /** the grid, said aloud: what it is and how a keyboard moves in it */
-  gridLabel: (month: string) => `${month}. Arrow keys move the day; Page Up and Page Down move the month`,
+  gridLabel: (month: string) => `${month}. Arrow keys change the day. Page Up and Page Down change the month.`,
   /** why a day is greyed out */
-  outsideYear: (year: number) => `Only days in ${year} can be chosen: the regulations here are one calendar year.`,
+  outsideYear: (year: number) => `You can choose only days in ${year}. The regulations here are for one calendar year.`,
   /** (T1026) when the range runs into the next year, the first day is the range's own start, said with its year */
-  beforeFrom: (day: string) => `Days before ${day} can't be chosen.`,
+  beforeFrom: (day: string) => `You cannot choose days before ${day}.`,
   /** (T1026) the range stops at the end of next year though the release runs on: the answers recur, they are not read further */
-  afterCap: (day: string) => `Days after ${day} can't be chosen yet.`,
-  afterUntil: (day: string) => `Days after ${day} can't be chosen: these regulations end then.`,
+  afterCap: (day: string) => `You cannot choose days after ${day} yet.`,
+  afterUntil: (day: string) => `You cannot choose days after ${day}. These regulations end on ${day}.`,
   /** the one month table (`MONTHS`, flow.ts) */
   months: MONTHS,
   monthsShort: MONTHS.map((_, i) => monthAbbr(i)),

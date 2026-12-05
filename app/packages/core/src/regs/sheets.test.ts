@@ -213,11 +213,11 @@ describe("sheetLines: the golden join of the part 2 blocks", () => {
       .toEqual(["Black crappieRegion 2-wide", "Today · Sat This water", "Weekends: keep 5 · Weekdays: release", "Keep up to 5 on Saturdays and Sundays."]);
   });
   it("sources: deciding rows under whose they are (title + words, role + pages); overruled cards quoted, whose, role — the card's rule before its ⓘ", () => {
-    const row = { key: "z2:a::a.r1", title: "Keep up to 4", quote: "Trout/char: 4", role: "Sets the number", book: [{ t: "book" as const, printed: 21, pdf: 23 }] };
+    const row = { key: "z2:a::a.r1", title: "Keep up to 4", quote: "Trout/char: 4", role: "Sets the limit", book: [{ t: "book" as const, printed: 21, pdf: 23 }] };
     expect(lines(vm([{ k: "sources", groups: [{ where: "Region 2 · region-wide", rows: [row] }] },
-      { k: "sources", overruled: true, groups: [{ where: "Provincial", rows: [{ ...row, key: "zp:b::b.r1", title: null, book: [], role: "Beaten by “x”", trib: true, notes: ["n"] }] }] }])))
+      { k: "sources", overruled: true, groups: [{ where: "Provincial", rows: [{ ...row, key: "zp:b::b.r1", title: null, book: [], role: "Replaced by “x”", trib: true, notes: ["n"] }] }] }])))
       .toEqual({ title: "T", sub: null, folds: [], pages: [{ text: "B.C. Synopsis p.21 ↗", pdf: 23 }],
-        lines: ["Region 2 · region-wide", "Keep up to 4 Trout/char: 4", "Sets the number B.C. Synopsis p.21 ↗", "ⓘ", "“Trout/char: 4”", "Provincial", "Beaten by “x”", "⚑ n"],
+        lines: ["Region 2 · region-wide", "Keep up to 4 Trout/char: 4", "Sets the limit B.C. Synopsis p.21 ↗", "ⓘ", "“Trout/char: 4”", "Provincial", "Replaced by “x”", "⚑ n"],
         nested: ["zp:b::b.r1", "gl:tributaries"].map((k, i) => (i ? k : `rule:${k}`)) });
   });
   it("other: a step's rule line that repeats an earlier line's words is drawn once (prototype weekSheet); a line with no rule is kept", () => {

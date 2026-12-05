@@ -33,12 +33,12 @@ describe("the start-up stages", () => {
 describe("the rollback line (a new set would not open, so the one it replaced is used)", () => {
   it("names the set refused and the set in use, whole", () => {
     expect(rolledBackLine({ refused: "r-2b2b2b2b2b2b", using: "r-1a1a1a1a1a1a" }))
-      .toBe("The newest map data (r-2b2b2b2b2b2b) would not open, so the app is using the data it had before " +
-            "(r-1a1a1a1a1a1a).");
+      .toBe("The app is using the older map data (r-1a1a1a1a1a1a). " +
+            "The new map data (r-2b2b2b2b2b2b) did not open.");
   });
   it("leaves out a name it does not have rather than making one up", () => {
     expect(rolledBackLine({ refused: null, using: null }))
-      .toBe("The newest map data would not open, so the app is using the data it had before.");
+      .toBe("The app is using the older map data. The new map data did not open.");
   });
 });
 
@@ -74,7 +74,7 @@ describe("(T746) a downloaded release put in use", () => {
   });
 
   it("a failed apply is said plainly, unchanged", () => {
-    expect(APPLY_WORDS.failed).toBe("The new regulations could not be put in place. The app is still using the data it had.");
+    expect(APPLY_WORDS.failed).toBe("The app could not install the new regulations. The app is still using the old data.");
     expect(APPLY_WORDS.ok).toBe("OK");
   });
 });
@@ -130,12 +130,12 @@ describe("(T298) the first download: mobile data, the notification, the fish say
 
 describe("(T722) iOS-truthful download words, and the full-disk sentence", () => {
   it("iOS says what its background download does and does not survive; Android's lines are unchanged", () => {
-    expect(MOBILE_DATA_WORDS.closeOk).toBe("You can close the app: the download carries on.");
-    expect(MOBILE_DATA_WORDS.waiting).toBe("Waiting for Wi-Fi — the download starts by itself when you connect.");
-    expect(MOBILE_DATA_WORDS.closeOkIos).toBe("You can leave the app or lock the phone: the download carries on. "
-      + "Swiping the app away in the app switcher stops it until you open the app again.");
-    expect(MOBILE_DATA_WORDS.waitingIos).toBe("Waiting for Wi-Fi — the download starts by itself when you connect, "
-      + "unless the app is swiped away in the app switcher.");
+    expect(MOBILE_DATA_WORDS.closeOk).toBe("You can close the app. The download continues.");
+    expect(MOBILE_DATA_WORDS.waiting).toBe("Waiting for Wi-Fi. The download starts by itself when you connect.");
+    expect(MOBILE_DATA_WORDS.closeOkIos).toBe("You can leave the app or lock the phone. The download continues. "
+      + "If you swipe the app away from the list of open apps, the download stops until you open the app again.");
+    expect(MOBILE_DATA_WORDS.waitingIos).toBe("Waiting for Wi-Fi. The download starts by itself when you connect, "
+      + "unless you swipe the app away from the list of open apps.");
   });
   it("a download that will not fit names the space it needs and the space free, whole", () => {
     expect(spaceLine(481_234_567, 120_000_000)).toBe("Not enough free space: the download needs about 481.2 MB and "
@@ -147,8 +147,8 @@ describe("(T722) iOS-truthful download words, and the full-disk sentence", () =>
 
 describe("(T760) a first-install download that does not move", () => {
   it("under the bar after a minute with no new byte: the carry-on words, or the offline waiting words", () => {
-    expect(stillLine(false)).toBe("The download has not moved for a minute. It carries on by itself; if it stays stuck the app starts that file again.");
-    expect(stillLine(true)).toBe("Offline — this will load when you’re back online");
+    expect(stillLine(false)).toBe("The download has stopped for a minute. The download will continue by itself. If the download stays stopped, the app starts that file again.");
+    expect(stillLine(true)).toBe("Offline. The page loads when you are back online.");
   });
   it("a start failed on a file that would not download says so above Try again; other failures keep their words", () => {
     expect(failedStartLine(INSTALL_WORDS.stuck, false)).toBe("A file would not download after several tries. Check your connection, then tap Try again.");

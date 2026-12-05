@@ -97,7 +97,7 @@ describe("the words", () => {
   it("says the visit the day is most like, then why, never fish", () => {
     const p = predictDay(DAY, [rated("a", 5, OCT12, { tempC: 18 }), rated("b", 2, AUG20, { flow: 0.8 })]);
     expect(predictReasons(p, NOW)).toEqual([
-      "Most like your 5★ visit on Mon 12 Oct (97% alike)",
+      "Most like your 5★ visit on Mon 12 Oct (97% similar)",
       "Flow: the same", "Rain in the 3 days before: the same", "Cloud: the same", "Pressure: the same",
       "Air temperature: 4° cooler", "Wind: the same"]);
     expect(predictLabel(p, NOW)).toBe("Today, Thu 22 Oct: about 3.9 of 5, good, from 2 rated visits.");

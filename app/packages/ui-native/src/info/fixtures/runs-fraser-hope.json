@@ -6,9 +6,9 @@
   "mine": 51,
   "moreWords": null,
   "noneOfSpecies": null,
-  "riverEntry": "PSF dates are when fish enter fresh water.",
-  "km": "This water is about 80 km from the sea, so they reach it later.",
-  "countsNote": "Counts are DFO's spawner estimates for the surveyed stream: total spawners and adult spawners are separate estimates, shown apart. PSF runs carry no counts here.",
+  "riverEntry": "Pacific Salmon Foundation (PSF) dates are when fish enter fresh water.",
+  "km": "This water is about 80 km from the sea. Fish reach this water later than those dates.",
+  "countsNote": "Counts are DFO's estimates of spawning fish in this stream. Total spawners and adult spawners are two separate estimates. The app shows the two estimates apart. PSF runs have no counts here.",
   "credit": "Run timing: Pacific Salmon Foundation (Salmon Watersheds Program) — Used with the written permission of the Pacific Salmon Foundation.",
   "rows": [
    {

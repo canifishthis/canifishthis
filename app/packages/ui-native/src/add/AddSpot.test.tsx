@@ -153,7 +153,7 @@ describe("Enter coordinates", () => {
       [null, "Found 49.0975, -121.9672", "pin 49.0975,-121.967167"],
       ["Longitude in British Columbia is west. Write it with a minus (-121.9671) or with W (121.9671 W).", null, null],
       ["That point is outside British Columbia. This app only covers B.C. waters.", null, null],
-      [`I cannot read "V" in the coordinates. Use digits, N, S, E or W, a minus sign, a point, and the ° ' " marks.`, null, null]]);
+      [`The app cannot read "V" in the coordinates. Use digits, N, S, E or W, a minus sign, a point, and the ° ' " marks.`, null, null]]);
     // Use this point: on to step 2 with the point set
     type("add-coords-field", "49.0975, -121.9671");
     press("Use this point");
@@ -162,7 +162,7 @@ describe("Enter coordinates", () => {
     press("tap lower");
     await settle();
     press("Next");
-    expect(waiting).toEqual(["map", "Pick the water to go on: the gauge and the readings come from it.", "true"]);
+    expect(waiting).toEqual(["map", "Pick the water for this spot. The gauge and readings come from that water.", "true"]);
     expect([step(), id("add-where").textContent]).toEqual([2, "Chilliwack River · 49.0975, -121.9671Move the pinChange the water"]);
   });
 
@@ -207,7 +207,7 @@ describe("a point is not a spot yet: the water near it is tapped first (the rule
     press("tap lower");
     await waitFor(() => expect(id("map-lit").textContent).toBe(`lit [${water!.sections.join(",")}]`));
     expect([waiting, stillWaiting, screen.queryByTestId("add-pick-need")]).toEqual([
-      ["map", "49.1,-121.9", "Pick the water to go on: the gauge and the readings come from it.", "true"], ["map", null], null]);
+      ["map", "49.1,-121.9", "Pick the water for this spot. The gauge and readings come from that water.", "true"], ["map", null], null]);
     // the pick that lets Next on can land a moment after the lit line (seen in a loaded merge-queue run): wait for it, not the lit line
     await waitFor(() => expect(id("add-pick-use").getAttribute("aria-disabled")).not.toBe("true"));
     press("Next");
@@ -278,7 +278,7 @@ describe("step 2, The spot", () => {
 });
 
 describe("step 3, This visit", () => {
-  it.each([["light", LIGHT], ["dark", DARK]] as const)("(%s) the day chips, arrival, two ratings, notes; 'Skip: spot only' beside Save spot and visit (T1317 E)", async (_n, palette) => {
+  it.each([["light", LIGHT], ["dark", DARK]] as const)("(%s) the day chips, arrival, two ratings, notes; 'Save spot only' beside Save spot and visit (T1317 E)", async (_n, palette) => {
     await mountAt({ palette, at: { lat: 49.1, lon: -121.9 } });
     press("Next");
     expect([step(), screen.getByText("When were you there?").textContent,
@@ -288,7 +288,7 @@ describe("step 3, This visit", () => {
             screen.getByTestId("add-save").textContent, screen.getByTestId("add-skip").textContent,
             screen.getByLabelText("Skip this visit and save the spot only").textContent]).toEqual([
       3, "When were you there?", ["Today", "Yesterday", "2 days ago", "Pick a day…"], expect.stringMatching(/^Arrived about \d/),
-      "How good was the day?", "Water clarity", "What happened this day", "Save spot and visit", "Skip: spot only", "Skip: spot only"]);
+      "How good was the day?", "Water clarity", "What happened this day", "Save spot and visit", "Save spot only", "Save spot only"]);
   });
 
   it("five stars and five drops, with the core words; pressing the lit one again clears it", async () => {
@@ -390,7 +390,7 @@ describe("a visit to a saved spot", () => {
   });
 });
 
-describe("(T1317 E) 'Skip: spot only': a new spot saved with no visit", () => {
+describe("(T1317 E) 'Save spot only': a new spot saved with no visit", () => {
   /** steps 1 and 2 of a new spot, to step 3 */
   const toStep3 = async (o: Opts = {}) => {
     const r = mount({ folders: [{ id: "f1", name: "Steelhead" }], ...o });
@@ -502,7 +502,7 @@ describe("(T723) the Save bar above the iOS keyboard carries into every text fie
     const step3 = bar("add-notes");
     expect([step(), id("add-save-bar-save").textContent]).toEqual([3, "Save spot and visit"]);
     // (T1317 E) Skip rides the bar too on a new spot, as on the page's row; nothing put in: it saves the spot only
-    expect(id("add-save-bar-skip").textContent).toBe("Skip: spot only");
+    expect(id("add-save-bar-skip").textContent).toBe("Save spot only");
     act(() => { fireEvent.click(id("add-save-bar-skip")); });
     await waitFor(() => expect(savedIos).toHaveLength(1));
     expect(savedIos[0]!.visits).toEqual([]);

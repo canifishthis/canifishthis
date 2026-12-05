@@ -29,7 +29,7 @@ describe("BasinDays", () => {
     expect(swatch(0).style.backgroundColor).toBe(rgb(rampAt(flowRampStops("light"), 0.05)));
     expect(swatch(1).style.backgroundColor).toBe(rgb(rampAt(flowRampStops("light"), 0.5)));
     expect(screen.getByTestId("basin-days-day-2").textContent).toBe("Thu 5—No gauge reading");
-    expect(screen.getByText("— no gauge in this watershed reads that day")).toBeTruthy();
+    expect(screen.getByText("— no gauge in this watershed has a reading for that day")).toBeTruthy();
   });
 
   it("(T872) rows: folded by default — the name and the change points; a tap opens the days and says so", () => {
@@ -44,14 +44,14 @@ describe("BasinDays", () => {
       .toBe("Chilliwack River watershedNow: Far lower than normal · Normal from Wed 4 · No gauge reading from Thu 5");
     // shut: no day rows, no scale, no dash key — the card is two lines
     expect(screen.queryAllByRole("button")).toHaveLength(1);
-    expect(screen.queryByText("Flow vs. past years, by day")).toBeNull();
-    expect(screen.queryByText("— no gauge in this watershed reads that day")).toBeNull();
+    expect(screen.queryByText("Flow compared with past years, by day")).toBeNull();
+    expect(screen.queryByText("— no gauge in this watershed has a reading for that day")).toBeNull();
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByTestId("basin-days-scale").textContent).toBe("Flow vs. past years, by day");
+    expect(screen.getByTestId("basin-days-scale").textContent).toBe("Flow compared with past years, by day");
     expect(screen.queryByTestId("basin-days-summary")).toBeNull();
     expect(screen.getAllByRole("button")).toHaveLength(9);
-    expect(screen.getByText("— no gauge in this watershed reads that day")).toBeTruthy();
+    expect(screen.getByText("— no gauge in this watershed has a reading for that day")).toBeTruthy();
     // a day is still the horizon pick when open
     fireEvent.click(screen.getByRole("button", { name: "Forecast 2 days ahead: no gauge reading" }));
     expect(onPick).toHaveBeenCalledWith(2);
@@ -90,6 +90,6 @@ describe("BasinDays", () => {
     expect(screen.getByTestId("basin-days-none").textContent).toBe("This water is in no watershed group");
     cleanup();
     render(<BasinDays state={{ state: "failed", error: new Error("x") }} palette={LIGHT} theme="light" />);
-    expect(screen.getByRole("alert").textContent).toBe("Watershed days: couldn’t load");
+    expect(screen.getByRole("alert").textContent).toBe("The app could not load Watershed days");
   });
 });

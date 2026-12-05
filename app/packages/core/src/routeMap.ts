@@ -19,9 +19,9 @@ export const ROUTE_MAP_WORDS = {
   /** Beside a gauge that is not reporting — it counts for nothing today. */
   quiet: "not reporting",
   /** Beside a gauge that reports but whose reading cannot be ranked — the row says the same ("Reporting, but …"). */
-  unranked: "reporting, not ranked",
+  unranked: "reporting, no past years to compare",
   /** Beside a gauge ECCC does not list as real-time (the feed index's `listed`) — it never reports live. */
-  notRealtime: "not a real-time gauge",
+  notRealtime: "no live readings",
   /**
    * Beside a gauge no forecast reaches at the horizon asked about — the row says the same ("No forecast …", T123).
    * It said "not reporting" here, which the row contradicted.
@@ -30,7 +30,7 @@ export const ROUTE_MAP_WORDS = {
   /** (T157) Beside a gauge whose forecast that day is ranked in flow only, asked Level — the sheet's refusal says it. */
   flowOnly: "flow forecast only",
   /** (T157) Beside a gauge whose runs forecast the day with no record to rank it against. */
-  noRecord: "no record to compare with",
+  noRecord: "no past years to compare with",
   /** (T817) A gauged lake's own station, in the key: it reads the lake itself, nothing is estimated from it. */
   ownGauge: "this lake's own gauge",
 } as const;
@@ -59,7 +59,7 @@ export function donorMapLabel(r: MapFacts, o: DonorAsk = {}): string {
 
 /**
  * A choice in the chart's gauge switcher, for a screen reader: "Chart 08MH016, Chilliwack River at outlet of
- * Chilliwack Lake, counts for 35% of the estimate" — "Showing …" for the one on the chart. A member that does not count says its
+ * Chilliwack Lake, 35% of the estimate" — "Showing …" for the one on the chart. A member that does not count says its
  * state in the words its dot and its row say (T157: "flow forecast only" on a flow-only day under Level, never "not
  * counted today").
  */
@@ -67,7 +67,7 @@ export function gaugeChoiceLabel(r: MapFacts & Pick<DonorFacts, "station" | "rou
                                  o: DonorAsk = {}): string {
   const name = r.route?.name ? `, ${r.route.name}` : "";
   const said = donorMapLabel(r, o);
-  const what = donorState(r, o).kind === "reads" ? `counts for ${said} of the estimate` : said;
+  const what = donorState(r, o).kind === "reads" ? `${said} of the estimate` : said;
   return `${on ? "Showing" : "Chart"} ${r.station}${name}, ${what}`;
 }
 
@@ -140,7 +140,7 @@ export interface DonorRelationFacts {
   alongKm?: number | null;
   /** (T252) The water whose mouth the confluence is (`PanelRoute.joinWater`); null/absent when unnamed or not known. */
   joinWater?: string | null;
-  /** "45× apart" (`sizeApart`): how far the gauge's drainage is from this water's. */
+  /** "45 times different in size" (`sizeApart`): how far the gauge's drainage is from this water's. */
   apart: string;
 }
 
@@ -156,20 +156,28 @@ export function donorRelation(r: DonorRelationFacts): string {
   const water = stationWater(r.name);
   const where = water ? `${r.station} is on ${water}` : r.station;
   const along = r.alongKm ?? null;
-  const scaled = `scaled by drainage (${r.apart})`;
+  const scaled = `The app adjusts the gauge's number for river size (${r.apart}).`;
   if (r.joined) {
     const at = r.joinWater ? `at the mouth of ${r.joinWater}` : "below here";
     const far = along !== null ? `, ${aboutKm(along)} along the river`
       : r.km === null ? "" : ` (the gauge is ${aboutKm(r.km)} away)`;
-    return `${where}, which joins this water ${at}${far}; ${scaled}.`;
+    // "The gauge's river", never "It" or "That river": `where` names no river when the station's name has none
+    return `${where}. The gauge's river joins this water ${at}${far}. ${scaled}`;
   }
   const way = r.role === "up" ? "upstream" : "downstream";
+  // (T1343, owner 2026-12-04: "could it use distance instead?") never a count of reaches: the distance along the river,
+  // else the straight line, else no distance at all
+  const away = r.km === null ? "" : ` (the gauge is ${aboutKm(r.km)} away)`;
   if (r.reaches > 1)
     return along !== null
-      ? `${where}, ${aboutKm(along)} ${way} on this water's line; ${scaled}.`
-      : `${where}, ${r.reaches - 1} ${r.reaches === 2 ? "reach" : "reaches"} ${way} on this water's line; ${scaled}.`;
-  if (r.reaches === 1) return `${where}, on this reach; ${scaled}.`;
-  return `${where}${r.km === null ? "" : `, ${aboutKm(r.km)} away`}: no mapped path joins it to this water, so it stands in for it by similar country; ${scaled}.`;
+      ? `${where}, ${aboutKm(along)} ${way} on this water's line. ${scaled}`
+      : `${where}, ${way} on this water's line${away}. ${scaled}`;
+  if (r.reaches === 1) {
+    const far = along !== null ? `, ${aboutKm(along)} ${way}` : r.km === null ? "" : `, ${aboutKm(r.km)} away`;
+    return `${where}. The gauge is on this water${far}. ${scaled}`;
+  }
+  return `${where}${r.km === null ? "" : `, ${aboutKm(r.km)} away`}. No mapped river joins this gauge to this water. `
+    + `The app uses this gauge because its land is similar. ${scaled}`;
 }
 
 /**

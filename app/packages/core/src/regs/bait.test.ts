@@ -19,43 +19,51 @@ describe("baitItems (page v36 gearParts bait)", () => {
       { element: "invertebrate", ok: true, by: [5, 0], why: "on_streams", carry_kg: 1 },
       { element: "fin_fish", ok: false, by: [4, 0], why: "something_new" },
       { element: "worms", ok: false, by: [6, 0] },
+      { element: "invertebrate", ok: true, by: [7, 0], excepted_from: { element: "fin_fish", by: [4, 0] } as never },
     ];
     expect(baitItems({ bait } as GearAnswer)).toEqual([
-      { ok: true, name: "Worms", s: "allowed", rix: null },
-      { ok: true, name: "Roe (fish eggs)", s: "allowed", rix: 3 },   // (T922) roe reads as roe: no "ban excepts it" note
-      { ok: true, name: "Water insects and crayfish", s: "on streams · carry up to 1 kg", rix: 5 },
-      { ok: false, name: "Fish or fish parts", s: "something_new", rix: 4 },
-      { ok: false, name: "Worms", s: "", rix: 6 },
+      { ok: true, name: "Worms", s: "allowed", rix: null, element: "worms", excepted: false },
+      { ok: true, name: "Roe (fish eggs)", s: "allowed", rix: 3, element: "roe", excepted: false },   // (T922) roe reads as roe: no "not part of the … ban" note
+      { ok: true, name: "Water insects and crayfish", s: "on streams · carry up to 1 kg", rix: 5, element: "invertebrate", excepted: false },
+      { ok: false, name: "Fish or fish parts", s: "something_new", rix: 4, element: "fin_fish", excepted: false },
+      { ok: false, name: "Worms", s: "", rix: 6, element: "worms", excepted: false },
+      { ok: true, name: "Water insects and crayfish", s: "allowed · not part of the fish or fish parts ban", rix: 7, element: "invertebrate", excepted: true },
     ]);
   });
 });
 
 describe("note2", () => {
   it("drops a leading allowed / banned / bait ban and its separator, nothing else", () => {
-    expect(["allowed", "allowed · the fish or fish parts ban excepts it", "banned · roe is still OK", "bait ban", "on streams"].map(note2))
-      .toEqual(["", "the fish or fish parts ban excepts it", "roe is still OK", "", "on streams"]);
+    expect(["allowed", "allowed · not part of the fish or fish parts ban", "banned · roe is still OK", "bait ban", "on streams"].map(note2))
+      .toEqual(["", "not part of the fish or fish parts ban", "roe is still OK", "", "on streams"]);
   });
 });
 
 describe("moveAllowances (UR2 7 / round 20h)", () => {
-  const items = (okS: string): BaitItem[] => [{ ok: false, name: "Fish or fish parts", s: "banned · roe is still OK", rix: 1 }, { ok: true, name: "Roe (fish eggs)", s: okS, rix: 2 }];
+  const items = (okS: string): BaitItem[] => [{ ok: false, name: "Fish or fish parts", s: "banned · roe is still OK", rix: 1, element: "fin_fish", excepted: false }, { ok: true, name: "Roe (fish eggs)", s: okS, rix: 2, element: "roe", excepted: false }];
   it("(T922) '<x> is still OK' on the ban leaves it; roe, the item it names, says nothing more than its name", () => {
     const xs = items("");
     moveAllowances(xs);
     expect(xs.map((x) => note2(x.s))).toEqual(["", ""]);
   });
   it("moves '<x> is still OK' to the allowed item it names (any item but roe)", () => {
-    const xs: BaitItem[] = [{ ok: false, name: "Fish or fish parts", s: "banned · worms is still OK", rix: 1 }, { ok: true, name: "Worms", s: "", rix: 2 }];
+    const xs: BaitItem[] = [{ ok: false, name: "Fish or fish parts", s: "banned · worms is still OK", rix: 1, element: "fin_fish", excepted: false }, { ok: true, name: "Worms", s: "", rix: 2, element: "worms", excepted: false }];
     moveAllowances(xs);
     expect(xs.map((x) => note2(x.s))).toEqual(["", "worms is still OK"]);
   });
-  it("only drops it when the allowed item already names the ban", () => {
-    const xs = items("allowed · the fish or fish parts ban excepts it");
-    moveAllowances(xs);
-    expect(xs.map((x) => x.s)).toEqual(["", "allowed · the fish or fish parts ban excepts it"]);
+  it("only drops it when the allowed item already names the ban: the typed `excepted`, never its note's words", () => {
+    const of = (excepted: boolean): BaitItem[] => [
+      { ok: false, name: "Fish or fish parts", s: "banned · worms is still OK", rix: 1, element: "fin_fish", excepted: false },
+      { ok: true, name: "Worms", s: "allowed · not part of the fish or fish parts ban", rix: 2, element: "worms", excepted }];
+    const kept = of(true), moved = of(false);
+    moveAllowances(kept);
+    moveAllowances(moved);
+    expect([kept.map((x) => x.s), moved.map((x) => x.s)]).toEqual([
+      ["", "allowed · not part of the fish or fish parts ban"],
+      ["", "allowed · not part of the fish or fish parts ban · worms is still OK"]]);
   });
   it("no allowed item of that name: nothing moves", () => {
-    const xs: BaitItem[] = [{ ok: false, name: "Fish or fish parts", s: "banned · roe is still OK", rix: 1 }];
+    const xs: BaitItem[] = [{ ok: false, name: "Fish or fish parts", s: "banned · roe is still OK", rix: 1, element: "fin_fish", excepted: false }];
     moveAllowances(xs);
     expect(xs[0]!.s).toBe("banned · roe is still OK");
   });
@@ -72,37 +80,37 @@ describe("datedBans (prototype dated(st, 16)) and allYearBan (UR4 fix 6)", () =>
   it("a ban all year is no change; the all-year line says it in the first banned item's words", () => {
     const bits = year(() => 16);
     expect(datedBans(bits, 0, LABELS)).toEqual([]);
-    const items: BaitItem[] = [{ ok: true, name: "Worms", s: "", rix: null }, { ok: false, name: "Roe (fish eggs)", s: "bait ban", rix: 1 }];
+    const items: BaitItem[] = [{ ok: true, name: "Worms", s: "", rix: null, element: "worms", excepted: false }, { ok: false, name: "Roe (fish eggs)", s: "bait ban", rix: 1, element: "roe", excepted: false }];
     expect(allYearBan(bits, items)).toEqual({ chip: "Now", when: "All year", says: "bait ban", inForce: true });
-    expect(allYearBan(bits, [{ ok: false, name: "Roe (fish eggs)", s: "banned · bait ban", rix: 1 }])?.says).toBe("bait ban");
+    expect(allYearBan(bits, [{ ok: false, name: "Roe (fish eggs)", s: "banned · bait ban", rix: 1, element: "roe", excepted: false }])?.says).toBe("bait ban");
   });
   it("no all-year line: a day without the ban, a day with no frame, nothing banned, or a banned item that does not say ban", () => {
-    const no: BaitItem[] = [{ ok: false, name: "Worms", s: "bait ban", rix: 1 }];
+    const no: BaitItem[] = [{ ok: false, name: "Worms", s: "bait ban", rix: 1, element: "worms", excepted: false }];
     expect(allYearBan(year((i) => (i ? 16 : 0)), no)).toBeNull();
     expect(allYearBan(year((i) => (i ? 16 : null)), no)).toBeNull();
-    expect(allYearBan(year(() => 16), [{ ok: true, name: "Worms", s: "", rix: null }])).toBeNull();
-    expect(allYearBan(year(() => 16), [{ ok: false, name: "Worms", s: "on lakes", rix: 1 }])).toBeNull();
+    expect(allYearBan(year(() => 16), [{ ok: true, name: "Worms", s: "", rix: null, element: "worms", excepted: false }])).toBeNull();
+    expect(allYearBan(year(() => 16), [{ ok: false, name: "Worms", s: "on lakes", rix: 1, element: "worms", excepted: false }])).toBeNull();
   });
 });
 
 describe("banHeading (T515): one line — what, when, status, ⓘ", () => {
   const line = (l: ReturnType<typeof banHeading>) => l.map((r) => r.map((x) => (x.t === "text" ? x.s : "ⓘ")).join(""));
-  const none: BaitItem[] = ["Worms", "Roe (fish eggs)"].map((name) => ({ ok: false, name, s: "bait ban", rix: 1 }));
-  const some: BaitItem[] = [{ ok: true, name: "Roe (fish eggs)", s: "", rix: 1 }, { ok: false, name: "Fish or fish parts", s: "bait ban", rix: 2 }];
+  const none: BaitItem[] = ["Worms", "Roe (fish eggs)"].map((name) => ({ ok: false, name, s: "bait ban", rix: 1, element: name === "Worms" ? "worms" : "roe", excepted: false }));
+  const some: BaitItem[] = [{ ok: true, name: "Roe (fish eggs)", s: "", rix: 1, element: "roe", excepted: false }, { ok: false, name: "Fish or fish parts", s: "bait ban", rix: 2, element: "fin_fish", excepted: false }];
   const all = { chip: "Now", when: "All year", says: "bait ban", inForce: true } as const;
   const now = { chip: "Now", when: "May 1–31", says: "bait ban", inForce: true } as const;
   const next = { chip: "Next", when: "Sep 1–Dec 31", says: "bait ban", inForce: false } as const;
   it("all year: no 'in force today', no chip", () => expect(line(banHeading(true, none, all, [], true))).toEqual(["No natural bait — all year ⓘ"]));
   it("seasonal, in season: names the season once, says it is on", () =>
-    expect(line(banHeading(true, none, null, [now], true))).toEqual(["No natural bait May 1–31 · in force today ⓘ"]));
+    expect(line(banHeading(true, none, null, [now], true))).toEqual(["No natural bait May 1–31 · applies today ⓘ"]));
   it("seasonal, out of season: the dates, 'not today' (bait is allowed now)", () =>
     expect(line(banHeading(false, some, null, [next, now].slice(0, 1), true))).toEqual(["Bait ban Sep 1–Dec 31 · not today ⓘ"]));
   it("several runs join; any of them in force says today", () =>
-    expect(line(banHeading(true, none, null, [now, next], false))).toEqual(["No natural bait May 1–31, Sep 1–Dec 31 · in force today"]));
+    expect(line(banHeading(true, none, null, [now, next], false))).toEqual(["No natural bait May 1–31, Sep 1–Dec 31 · applies today"]));
   it("partial (an exception stays ✓): 'Bait ban', never 'No natural bait'", () =>
     expect(line(banHeading(true, some, all, [], true))).toEqual(["Bait ban — all year ⓘ"]));
   it("(T670 G2) salmon-only day: the day's frame bans bait, so a dated ban reads in force today", () => {
-    expect(line(banHeading(true, none, null, [next], true, true))).toEqual(["No natural bait Sep 1–Dec 31 · in force today ⓘ"]);
+    expect(line(banHeading(true, none, null, [next], true, true))).toEqual(["No natural bait Sep 1–Dec 31 · applies today ⓘ"]);
     expect(line(banHeading(false, none, null, [next], true, true))).toEqual(["No natural bait Sep 1–Dec 31 · not today ⓘ"]);
     expect(line(banHeading(true, none, null, [next], true))).toEqual(["No natural bait Sep 1–Dec 31 · not today ⓘ"]);
   });

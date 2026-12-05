@@ -133,7 +133,7 @@ function multiSheet(key: SheetKey, ctx: SheetCtx, rowIx: number): SheetVM | null
   const items: string[] = [WORDS.MULTI_PER_ANGLER, WORDS.MULTI_TOTAL(scope, root.n, lc(rowTitle(row, ctx.inp)))];
   const share = root.children.find((c): c is TreeTier => c.node === "tier" && c.tier === "share");
   const from = share ? /from (this stream|this lake|streams|lakes)/.exec(share.says)?.[0] : null;
-  if (share && share.n != null && from) items.push(WORDS.MULTI_SHARE(share.n, from, /lake/.test(from) ? "streams" : "lakes", root.n));
+  if (share && share.n != null && from) items.push(WORDS.MULTI_SHARE(share.n, from, root.n));
   items.push(WORDS.MULTI_OWN, WORDS.MULTI_POSSESSION);
   const blocks: SheetBlock[] = [{ k: "list", items: items.map((s) => ({ line: [text(s)], strong: null })) }];
   const r = ctx.inp.rules.get(root.by);

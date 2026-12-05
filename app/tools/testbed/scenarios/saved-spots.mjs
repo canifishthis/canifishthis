@@ -192,7 +192,7 @@ export const savedSpots = {
       problems.push(labelProblem(trend, { screenW: W }), labelProblem(meta, { screenW: W }));
       fail(problems);
       noPercentile([...places, ...rows.map((r) => r.desc), trend.text], 'the week-before strip');
-      const odd = places.find((p) => !/\d\+? in 10 days (higher|lower)|median|highest|lowest|every day/i.test(p));
+      const odd = places.find((p) => !/\d\+? in 10 days (higher|lower)|middle level|highest|lowest|every day/i.test(p));
       if (odd) throw new Error(`a day's place is not the short days-in-10 form: "${odd}"`);
       return `${rows.length} rows · ${places.at(-1)} · ${trend.text} · ${meta.text}`;
     });
@@ -259,7 +259,7 @@ export const savedSpots = {
       fail(chips.map((c, i) => chipProblem(ns, c, { screenW: W, what: `preset ${i + 1}` })));
       const labels = chips.map((c) => c.desc);
       noPercentile(labels, 'a preset');
-      const odd = labels.slice(0, 5).find((l) => !/^(\d in 10 days (higher|lower)|Median)$/.test(l));
+      const odd = labels.slice(0, 5).find((l) => !/^(\d in 10 days (higher|lower)|Middle)$/.test(l));
       if (odd) throw new Error(`a preset is not the short days-in-10 form: "${odd}" (all: ${labels.join(' | ')})`);
       const line = find(ns, 'resource-id="alert-form-line"');
       fail([labelProblem(line, { screenW: W })]);

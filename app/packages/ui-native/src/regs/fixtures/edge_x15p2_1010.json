@@ -2549,7 +2549,7 @@
      "k": "para",
      "text": [
       {
-       "s": "You can fish for them, but release every one. No keeping at any time of year.",
+       "s": "You can fish for them, but release every one. You cannot keep these fish at any time of year.",
        "t": "text"
       }
      ]
@@ -2904,7 +2904,7 @@
        }
       ],
       "worked": {
-       "label": "Examples of how to interpret regulations",
+       "label": "Examples of how to read the regulations",
        "lines": [
         {
          "a": "Keep 13 more here",
@@ -3096,7 +3096,7 @@
          ],
          "key": "z2:daily_quotas::species_quotas.r6",
          "quote": "Whitefish: 15 (all species combined)",
-         "role": "Sets the number",
+         "role": "Sets the limit",
          "title": "Keep up to 15 whitefish a day"
         },
         {
@@ -3244,7 +3244,7 @@
        }
       ],
       "worked": {
-       "label": "Examples of how to interpret regulations",
+       "label": "Examples of how to read the regulations",
        "lines": [
         {
          "a": "Keep 18 more here",
@@ -3436,7 +3436,7 @@
          ],
          "key": "z2:daily_quotas::species_quotas.r1",
          "quote": "Bass: 20",
-         "role": "Sets the number",
+         "role": "Sets the limit",
          "title": "Keep up to 20 bass a day"
         },
         {
@@ -3696,7 +3696,7 @@
          ],
          "key": "z2:daily_quotas::species_quotas.r2",
          "quote": "Crappie: 20",
-         "role": "Sets the number",
+         "role": "Sets the limit",
          "title": "Keep up to 20 black crappie a day"
         },
         {
@@ -3785,7 +3785,7 @@
      "k": "para",
      "text": [
       {
-       "s": "You can fish for them, but release every one. No keeping at any time of year.",
+       "s": "You can fish for them, but release every one. You cannot keep these fish at any time of year.",
        "t": "text"
       }
      ]
@@ -4290,7 +4290,7 @@
          ],
          "key": "z2:daily_quotas::species_quotas.r3",
          "quote": "Crayfish: 25",
-         "role": "Sets the number",
+         "role": "Sets the limit",
          "title": "Keep up to 25 crayfish a day"
         },
         {

@@ -75,7 +75,7 @@ export const MENU_WORDS = {
       { k: "dark", t: "Dark" },
       { k: "cvd", t: "Colour-blind" },
     ],
-    cvd: "The colour-blind palette changes the hues and nothing else. It has a light ground only.",
+    cvd: "The colour-blind setting changes only the colours. The setting works only with a light background.",
   },
   glossary: {
     search: "Search the glossary",
@@ -93,8 +93,8 @@ export const MENU_WORDS = {
   about: {
     /** (owner 2026-10-29) the link to the privacy policy page */
     privacy: "Privacy policy",
-    what: `${APP_NAME} reads British Columbia's freshwater fishing regulations onto a map: tap a stream or a `
-      + "lake and it says what the regulations allow there on the day you choose, alongside what the water is doing.",
+    what: `${APP_NAME} shows British Columbia's freshwater fishing regulations on a map. Tap a stream or a `
+      + "lake to see what the regulations allow there on the day you choose. You also see what the water is doing.",
     notOfficial: "This app is not the official regulations. It is built from the B.C. Freshwater Fishing Regulations "
       + "Synopsis and other public sources, and it can be wrong or out of date. The Synopsis, the Province's in-season "
       + "changes and federal notices are the law: check them before you fish. Nothing in this app is legal advice. " + NOT_AFFILIATED,
@@ -140,8 +140,8 @@ export const MENU_WORDS = {
       // (owner 2026-10-23, decisions.md, "Gauges and flow") ECCC's hydrometric data — HYDAT and the real-time
       // readings — are under the Open Government Licence – Canada; (owner 2026-11-30, T1333: "settle as listed") the BC
       // River Forecast Centre's forecasts (CLEVER, COFFEE, ELF) are under the Province's copyright terms
-      hydat: `${P.eccc}. Historical hydrometric data, under the ${LICENCES.oglCanada.label}.`,
-      feed: `${P.eccc}. Real-time hydrometric data, under the ${LICENCES.oglCanada.label}.`,
+      hydat: `${P.eccc}. Past river flow and level data, under the ${LICENCES.oglCanada.label}.`,
+      feed: `${P.eccc}. Live river flow and level data, under the ${LICENCES.oglCanada.label}.`,
       forecast: `${P.rfc}. The CLEVER, COFFEE and ELF river forecasts, under the ${LICENCES.bcCopyright.label}.`,
       weather: `Weather data by ${P.open_meteo}, ${LICENCES.ccBy.short}.`,
       imagery: `${IMAGERY.attribution}. ${IMAGERY.words.sources} ${IMAGERY_KEPT_SOURCES}`,
@@ -165,7 +165,7 @@ export const MENU_WORDS = {
     link: "Website",
   },
   report: {
-    intro: "Tell me what is wrong. Nothing leaves this device until you send it yourself, and only what you can see below.",
+    intro: "Tell me what is wrong. Nothing leaves this device until you send it. The report has only what you see below.",
     what: "What's wrong?",
     whatHint: "For example: the closure dates on this river do not match the Synopsis.",
     diagnostics: "Include with your report",
@@ -201,12 +201,12 @@ export const MENU_WORDS = {
     sending: "Sending…",
     sent: "Thank you — your report was sent.",
     queued: "You are offline. Your report is saved on this device and will be sent when you are back online.",
-    queuedRetry: "I could not reach my server. Your report is saved on this device and will be sent automatically.",
+    queuedRetry: "The app could not reach the server. Your report is saved on this device and will be sent automatically.",
     refused: (why: string) => `The report was not accepted: ${why}`,
     another: "Report something else",
     /** the privacy line under the form */
-    privacy: "I use your report only to fix the app's data. It holds what you wrote and the details you left switched on; "
-      + "your email, if you give one, is used only to reply — and only if you tick ‘You may contact me’.",
+    privacy: "I use your report only to fix the app's data. Your report has what you wrote and the details you left on. "
+      + "If you give an email, I use it only to reply, and only if you tick ‘You may contact me’.",
     /** (owner 2026-10-29) shown only once an email is given; off by default */
     contact: "You may contact me about this report",
     orEmail: "Or send it yourself:",
@@ -266,8 +266,9 @@ export const CRASH_WORDS = {
   label: "Send crash reports",
   on: "On",
   off: "Off",
-  hint: "When the app hits an error it sends the error, the app version, the kind of screen, the id of the water you had open "
-    + "and a random id made on this device to my own server. Never your location, spots or photos. Nothing else.",
+  hint: "When the app has an error, it sends a report to my own server. The report has the error, the app version, "
+    + "the screen type, the ID of the water you had open, and a random ID made on this device. It never has your "
+    + "location, spots or photos. Nothing else is sent.",
 } as const;
 
 /**

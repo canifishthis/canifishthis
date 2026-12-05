@@ -154,7 +154,7 @@ describe("useCaptureSpot: the draft's photographs (S1)", () => {
     expect(f.removed).toEqual(refs);
   });
 
-  it("(T1317 E) 'Skip: spot only': the spot of step 2 with NO visit, and step 3's photos deleted ONLY once it is saved", async () => {
+  it("(T1317 E) 'Save spot only': the spot of step 2 with NO visit, and step 3's photos deleted ONLY once it is saved", async () => {
     const f = photos();
     const { out } = mount({ photos: f.photos });
     await act(async () => { await out.api!.photos.add("library"); });

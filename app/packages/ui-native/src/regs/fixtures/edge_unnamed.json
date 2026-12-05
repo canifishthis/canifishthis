@@ -1083,7 +1083,7 @@
       "terms": [
        "classified_waters"
       ],
-      "when": "Needed while it’s classified: class II Apr 1-Oct 31"
+      "when": "Needed while this is a Classified Water: class II Apr 1-Oct 31"
      }
     ],
     "label": "You need",

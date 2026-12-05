@@ -96,11 +96,11 @@ def pick(docs: Sequence[dict], codes: Sequence[str], *, fish: bool, keep: bool,
 
 def stamp_out(x: dict, names: Dict[str, str]) -> dict:
     """One stamp as stored: {doc, act, name, when} — `name` the document's (with its alternatives, "… or …"), `when`
-    the licence tab's sentence ("Only if you …"; ". Either one does" after alternatives)."""
+    the licence tab's sentence ("Only if you …"; ". Either one is enough" after alternatives)."""
     nm = lambda d: names.get(d) or d.replace("_", " ")             # page v36 DOC
     alts = [" + ".join(nm(d) for d in need) for need in x["or"]]
     return {"doc": x["doc"], "act": x["act"], "name": common.cap(" or ".join([nm(x["doc"]), *alts])),
-            "when": when_words(x["when"]) + (". Either one does" if alts else "")}
+            "when": when_words(x["when"]) + (". Either one is enough" if alts else "")}
 
 
 def kind_max_cm(kind: dict) -> Optional[float]:

@@ -51,10 +51,10 @@ const CASES: [string, SheetBlock, string[]][] = [
   ["ladder", { k: "ladder", q: "What you can keep", result: "Release every one here.", steps: [{ level: "Region 2", lines: [
     { text: [t("Sat–Sun Keep up to 5")], tag: "Today", today: true, days: "Sat–Sun", rule: "r4:k::k.r3", won: true, applies: ["This water’s own row."], book: [book(37, 39)], notes: ["Kokanee from both arms: 5."] }] }] },
     ["What you can keep", "✓ Release every one here.", "Region 2", "Sat–Sun Keep up to 5", "Today", "This water’s own row.", "B.C. Synopsis p.37 ↗", "Kokanee from both arms: 5."]],
-  ["sources", { k: "sources", groups: [{ where: "Region 2 · region-wide", rows: [{ key: "z2:t::t.r1", title: "Keep up to 4", quote: "Trout/char: 4", role: "Sets the number", book: [book(21, 23)] }] }] },
-    ["Region 2 · region-wide", "Keep up to 4", "Trout/char: 4", "Sets the number", "B.C. Synopsis p.21 ↗"]],
-  ["sources (overruled)", { k: "sources", overruled: true, groups: [{ where: "Provincial · province-wide", rows: [{ key: "zp:q::q.r1", title: null, quote: "Possession quota", role: "Beaten by “2 daily quotas”", book: [], notes: ["Curator note"], trib: true }] }] },
-    ["“Possession quota”", "Provincial · province-wide", "Beaten by “2 daily quotas”", "⚑ Curator note", "ⓘ"]],
+  ["sources", { k: "sources", groups: [{ where: "Region 2 · region-wide", rows: [{ key: "z2:t::t.r1", title: "Keep up to 4", quote: "Trout/char: 4", role: "Sets the limit", book: [book(21, 23)] }] }] },
+    ["Region 2 · region-wide", "Keep up to 4", "Trout/char: 4", "Sets the limit", "B.C. Synopsis p.21 ↗"]],
+  ["sources (overruled)", { k: "sources", overruled: true, groups: [{ where: "Provincial · province-wide", rows: [{ key: "zp:q::q.r1", title: null, quote: "Possession quota", role: "Replaced by “2 daily quotas”", book: [], notes: ["Curator note"], trib: true }] }] },
+    ["“Possession quota”", "Provincial · province-wide", "Replaced by “2 daily quotas”", "⚑ Curator note", "ⓘ"]],
   ["pictures", { k: "pictures", pics: [{ code: "KO", name: "Kokanee", caption: "Kokanee ›", open: "sp:KO", sil: false }] }, ["Kokanee ›"]],
   ["image", { k: "image", code: "RB", file: "rainbow-trout.webp", alt: "Rainbow trout", credit: "Rainbow trout · Freshwater Fisheries Society of BC (GoFishBC)", width: 800, height: 400 },
     ["Rainbow trout · Freshwater Fisheries Society of BC (GoFishBC)"]],
@@ -86,7 +86,7 @@ describe("<SheetBlockView>: one case per block kind", () => {
   });
 
   it("(T41 walk) a source row as the prototype's .srow: the title bold on its line, the book's words under it — quoted, small, in sub", () => {
-    const m = mount({ k: "sources", groups: [{ where: "Region 2 · region-wide", rows: [{ key: "z2:t::t.r1", title: "Keep up to 4", quote: "Trout/char: 4", role: "Sets the number", book: [] }] }] });
+    const m = mount({ k: "sources", groups: [{ where: "Region 2 · region-wide", rows: [{ key: "z2:t::t.r1", title: "Keep up to 4", quote: "Trout/char: 4", role: "Sets the limit", book: [] }] }] });
     const leaf = (s: string) => [...m.r.container.querySelectorAll<HTMLElement>("*")].filter((e) => e.textContent === s && ![...e.children].some((c) => c.textContent === s)).pop() ?? null;
     const t = leaf("Keep up to 4"), q = leaf("“Trout/char: 4”");
     const look = (e: HTMLElement | null) => { if (!e) return null; const c = getComputedStyle(e); return [c.fontSize, c.color]; };

@@ -127,8 +127,7 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   area by the mark; my reading of the rest is confirmed next.
 - [x] 2026-12-03 — Confirm: A ends alone never put a piece in; only water running ALONG the edge (at least 5 m within 1 m
   of it) is marked, and marked water is closed as edge water / B a piece with both ends on the edge goes in whole. →
-  "A. Ends alone: not in (Recommended)" (2026-12-03). Built as its own ticket before step 6's full build reruns; the
-  list of what moved against today goes to him before anything ships.
+  "A. Ends alone: not in (Recommended)" (2026-12-03). Built as T1392 (#572); what moved went to him first.
 - [x] 2026-12-04 — Step 6: non-closure areas move with the new downloads by rounding (outlines equal to 4 mm): Region
   7A -18 km on the West Road River, which is drawn as the 7A/5 line; about 12k pieces change MU, mostly by a touch at
   their end; Kluskoil Park -23 km by a 4 m touch. Real edits: Meteor Lake WMA new, Whispering Pines halved. Pictures
@@ -145,3 +144,7 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   unchanged. One loss, picture sent: 141 m of the Morice River Ecological Reserve closure open (said 1-2.1 m off the
   line, measured at vertices: up to 9.5 m, T1405). A staging, fix before prod / B fix first / C as built / D hold. →
   "we dont want to do a staging release from this repo yet. but yes please fix morice": T1405; no staging release yet.
+- [x] 2026-12-04 — Full build again (T1405 in): binding diff = the one above minus the Morice loss (closes as live,
+  picture sent); DFO dry-run: no change in 9 regions. Accept? Pins to the build bucket a release? → "A. Accept, still
+  no staging", "A. Pins are fine now": step 5 goes on; staging waits for his word. Then: "we can pin the charts vectors
+  too and then the fact it is down is okay": the 510 depth zips (copied, hashes equal) are pinned too; no FIDQ retry.

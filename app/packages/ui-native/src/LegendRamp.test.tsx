@@ -14,7 +14,7 @@ import { DARK, LIGHT, changeRampStops, flowRampStops, type Palette } from "./the
 afterEach(cleanup);
 
 const ramp = (palette: Palette, theme: "light" | "dark", marks?: number[]) => render(
-  <LegendRamp palette={palette} stops={flowRampStops(theme)} title="Flow vs. past years, this date"
+  <LegendRamp palette={palette} stops={flowRampStops(theme)} title="Flow compared with past years on this date"
               low="Low" mid="Normal" high="High" marks={marks} />);
 
 describe("the Conditions legend", () => {
@@ -34,16 +34,16 @@ describe("the Conditions legend", () => {
   it("says what the scale is and how many REACHES it colours (T176: never \"gauges in view\"), in that order, in words", () => {
     ramp(LIGHT, "light", [0.05, 0.06, 0.2, 0.55]);
     expect(screen.getByTestId("legend-ramp").textContent)
-      .toBe("Flow vs. past years, this date4 reaches colouredLowHighNormal");
+      .toBe("Flow compared with past years on this date4 reaches colouredLowHighNormal");
     expect(screen.getByTestId("legend-bar").getAttribute("aria-label"))
-      .toBe("Flow vs. past years, this date: colours from low to high; normal is the middle half of past years");
+      .toBe("Flow compared with past years on this date: colours from low to high; normal is the middle half of past years");
     cleanup();
     ramp(LIGHT, "light", [0.5]);
     expect(screen.getByTestId("legend-count").textContent).toBe("1 reach coloured");
     cleanup();
     ramp(LIGHT, "light", []);
     expect([screen.queryByTestId("legend-count"), screen.getByTestId("legend-ramp").textContent])
-      .toEqual([null, "Flow vs. past years, this dateLowHighNormal"]);
+      .toEqual([null, "Flow compared with past years on this dateLowHighNormal"]);
   });
 
   it("brackets the middle half — where core's `standing` says NORMAL — under the bar", () => {
@@ -67,7 +67,7 @@ describe("the Conditions legend", () => {
       const colours = [...screen.getByTestId("legend-ramp").querySelectorAll("div[dir='auto']")]
         .map((e) => `${e.textContent}:${getComputedStyle(e).color}`);
       const rgb = (hex: string) => { const d = document.createElement("div"); d.style.color = hex; return d.style.color; };
-      expect(colours).toEqual([`Flow vs. past years, this date:${rgb(p.ink)}`, `1 reach coloured:${rgb(p.sub)}`,
+      expect(colours).toEqual([`Flow compared with past years on this date:${rgb(p.ink)}`, `1 reach coloured:${rgb(p.sub)}`,
                                `Low:${rgb(p.sub)}`, `High:${rgb(p.sub)}`, `Normal:${rgb(p.sub)}`]);
       cleanup();
     }

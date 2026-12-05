@@ -77,7 +77,7 @@ describe("ladderOf, the Keep tab's form", () => {
       "L Elk River", "Sentence 3. | Closed | B.C. Synopsis p.13 ↗",
       "Q Size", "= null", "L Region 4", "Sentence 4. | Size | B.C. Synopsis p.13 ↗",
       "Q Other rules", "= null", "L All of B.C.", "Sentence 7. | Stop fishing | B.C. Synopsis p.13 ↗",
-      "L Region 4", "Sentence 5. | Carry limit | B.C. Synopsis p.34 ↗",
+      "L Region 4", "Sentence 5. | Possession limit | B.C. Synopsis p.34 ↗",
       "L Elk River", "Sentence 6. | Record it | B.C. Synopsis p.13 ↗",   // the pipeline's role "duty"; record_retention words the tag
     ]);
   });
@@ -99,7 +99,7 @@ describe("ladderOf, the Keep tab's form", () => {
       [7, "lifted", 3], [10, "moot", 4], [8, "replaced", 2], [9, "replaced", 2], [4, "agrees", 1], [3, "falls", null]] } }, { kind: "lake" });
     expect(ladderOf(row(), e).lost.map((x) => `${x.text} | ${x.status}`)).toEqual([
       "Sentence 5. | Replaced by this lake’s rule", "Sentence 6. | Replaced by the Region 4 rule", "Sentence 7. | Replaced by a B.C.-wide rule",
-      "Sentence 10. | Doesn’t matter today", "Sentence 3. | Not needed here"]);
+      "Sentence 10. | Not used today", "Sentence 3. | Not needed here"]);
     const e2 = env([win, r5, area], { RB: { H: [[1, "governs", null], [5, "replaced", 4]] } });
     expect(ladderOf(row(), e2).lost.map((x) => x.status)).toEqual(["Replaced by a rule above"]);
   });
@@ -135,6 +135,19 @@ describe("ladderOf, the Keep tab's form", () => {
     const one = env([a, c], { RB: { H: [[1, "governs", null], [3, "governs", null]] } });
     expect(flat(ladderOf(row(), one)).filter((x) => x.startsWith("L "))).toEqual(["L Region 3"]);
   });
+  it("(T1343 review) the story: the closest layer first; a size rule the water's own row lifts says 'lifts', never 'opens'", () => {
+    // no fixture case lifts a size or quota rule (every stored lift there is a closure's), so it is built here
+    const own = rule(1, { rank: 0, name: "Elk River" }), size = rule(2, { rank: 3, name: "Region 4", plain: "Rainbow trout must be 30 cm or longer." }),
+      bc = rule(3, { rank: 4, plain: "Possession: 2 days’ quota." });
+    const e = env([own, size, bc], { RB: { H: [[1, "governs", null], [3, "possession", null]] } }, { lifted: [[2, 1]] });
+    const story = ladderOf(row(), e).story!;
+    expect(story.layers.map((l) => [l.n, l.head, ...l.steps.map((t) => `${plain(t.says)} | ${t.verdict}. ${t.why} | ${plain(t.by)}`)])).toEqual([
+      [1, "This water’s own rules: Elk River", "Sentence 1. | Sets the answer. This water’s own rule wins over the region’s rule. | "],
+      [2, "Base rules for the region: Region 4", "Rainbow trout must be 30 cm or longer. | Lifted here. Elk River’s own rule lifts this rule here. "
+        + "A water’s own rule wins over the region’s rule. | The rule that lifts it: Sentence 1. B.C. Synopsis p.13 ↗"],
+      [3, "Base rules for all of B.C.", "Possession: 2 days’ quota. | Also applies. How many you may have at once, counting fish kept on earlier days. | "],
+    ]);
+  });
   it("no stored role at all: the row's own winning rule governs", () => {
     const w = rule(1, { rank: 0 });
     expect(flat(ladderOf(row({ win: w }), env([w], {})))).toEqual(["Q What you can keep", "= Release every one here.", "L Elk River", "Sentence 1. | Daily limit | B.C. Synopsis p.13 ↗"]);
@@ -163,6 +176,6 @@ describe("shortLabel (page v36): the label shortened for the ladder", () => {
   it("drops the row title, says 'a day', shortens the size and possession words", () => {
     expect(shortLabel("Rainbow trout — 2 per day (none under 30 cm)", "Rainbow trout")).toBe("2 a day 30 cm+");
     expect(shortLabel("Trout — 5 per day, all species combined (no more than 1 over 50 cm)", "Char")).toBe("Trout: 5 a day: max 1 over 50 cm");
-    expect(shortLabel("All game fish — possession quota is 2 daily quotas", "")).toBe("All game fish: hold up to 2 days’ limits");
+    expect(shortLabel("All game fish — possession quota is 2 daily quotas", "")).toBe("All game fish: you may have up to 2 days’ limits at one time");
   });
 });

@@ -169,7 +169,7 @@ function NotKept({ x, palette, actions, images }: { x: NotKeptVM; palette: Palet
   );
 }
 
-/** (T479) "Exception to regional quota" over a water's own line whose number is above the region's (the stored flag). */
+/** (T479) "This water’s own limit" over a water's own line whose number is above the region's (the stored flag). */
 function Exception({ says, palette, top }: { says: string; palette: Palette; top: number }) {
   return <Text testID="kicker:exception" style={[TYPE.kicker, { color: palette.ink, paddingTop: top }]}>{says}</Text>;
 }

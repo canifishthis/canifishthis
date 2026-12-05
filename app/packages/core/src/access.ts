@@ -247,8 +247,8 @@ export function pageAccessNotices(part: readonly PartAccessRow[], subject: Acces
       tier: "no_access",
       title: ACCESS_WORDS.legend,
       brief: and(strong.map(name)),
-      text: `${known ? cap(cover(total)) : "Some"} of ${it} is in ${names}, closed to the public. The regulations below `
-        + "don't give you access.",
+      text: `${known ? cap(cover(total)) : "Some"} of ${it} is in ${names}. That land is closed to the public. The fishing rules `
+        + "below do not give you the right to enter that land.",
     });
   }
   if (gentle.length) out.push({

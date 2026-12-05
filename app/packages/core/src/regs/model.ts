@@ -213,7 +213,7 @@ export interface GroupHeadVM {
   readonly shareOf: Line | null;            // form b only: "↳ " + shortOf(relTier)
   readonly terms: readonly string[];        // the daily_quota ⓘ
   readonly nolimit: boolean;
-  readonly exception: string | null;        // (T479) "Exception to regional quota": the root tier's over_region; null: none
+  readonly exception: string | null;        // (T479) "This water’s own limit": the root tier's over_region; null: none
   /** (T481) under a region's total, where it is first shown: "Fishing more than one water today? ›" (the row's `multi:r<row>`
    *  sheet); null: the total is a water's own, or there is none */
   readonly multi?: Line | null;
@@ -225,7 +225,7 @@ export type TreeNodeVM = TierVM | KindVM | ReleaseRowVM;
 export interface TierVM {
   readonly t: "tier"; readonly tier: "total" | "own" | "share" | "count" | "size"; readonly tid: string;
   readonly kicker: string | null;           // the moved scope tag over the share (tagShare); null when folded
-  readonly exception: string | null;        // (T479) "Exception to regional quota": the stored tier's over_region; null: none
+  readonly exception: string | null;        // (T479) "This water’s own limit": the stored tier's over_region; null: none
   readonly line: Line;                      // tierWords: boldN(says, n) + size extra's 2nd number "big2" + root ⓘ + book.
                                             // (T18) folded: [] — or, with no tier origin, the tier's fresh Rule book link alone
   readonly folded: boolean;                 // (T18, v38 int1) form a's share that says no more than the head's lead: no kicker, no words
@@ -328,7 +328,7 @@ export interface DecidedStoryVM {
 export interface DecidedLayerVM { readonly n: number; readonly head: string; readonly steps: readonly DecidedStepVM[] }
 export interface DecidedStepVM {
   readonly says: Line;                        // the rule's plain sentence (the ladder's words)
-  readonly verdict: string;                   // "Decides it", "Overridden", "Lifted here" …
+  readonly verdict: string;                   // "Sets the answer", "Replaced", "Lifted here" …
   readonly tone: "won" | "lost" | "same";
   readonly why: string;                       // plain words: stricter wins, closures beat openings, the water's own rule …
   readonly where: readonly string[];          // on part of the water, federal, DFO

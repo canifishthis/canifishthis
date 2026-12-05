@@ -97,7 +97,7 @@ describe("the year's words over the stored strip (page v36 runTxt / closedRuns /
     expect(y2.runTxt([], D(12, 1), false)).toBe("Closed until Jan 31 next year. You can keep them from Feb 1 next year.");
     const y3 = new YearWords(inputs(), seams([{ now: "release", all: false, from: D(1, 1), until: D(6, 30), next: D(7, 1), then: "closed" },
       { now: "closed", all: false, from: D(7, 1), until: D(12, 31), next: D(1, 1), then: "release" }]));
-    expect(y3.runTxt(["release", "closed"], D(3, 1), true)).toBe("Then closed Jul 1–Dec 31. No keeping at any time of year.");
+    expect(y3.runTxt(["release", "closed"], D(3, 1), true)).toBe("Then closed Jul 1–Dec 31. You cannot keep these fish at any time of year.");
   });
   it("all year: nothing as a tail, 'All year.' for a release or closed run on its own", () => {
     const y = new YearWords(inputs(), seams([{ now: "closed", all: true }, { now: "closed", all: true }, { now: "keep", all: true }]));
@@ -118,7 +118,7 @@ describe("runSentence (page v36 summaryHtml, !pool)", () => {
     const water = (d: number) => d >= 186 && d <= 244;
     const strip = year(["release", 184], ["closed", 59], ["release", 122]);
     expect(runSentence(row({ year: strip }), inputs(water), D(10, 10), seams()))
-      .toBe("You can fish for them, but release every one. No keeping at any time of year. The whole water is closed Jul 4–Aug 31.");
+      .toBe("You can fish for them, but release every one. You cannot keep these fish at any time of year. The whole water is closed Jul 4–Aug 31.");
     expect(runSentence(row({ kind: "closed", year: year(["closed", 365]) }), inputs(), D(10, 10), seams()))
       .toBe("Don’t fish for them. If one bites, carefully release it. All year.");
   });

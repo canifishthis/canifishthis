@@ -319,7 +319,7 @@ export function daylightOffsets(x: CaveatItemVM): { after: number; before: numbe
 
 /**
  * (T318, owner 2026-10-31) A TIMED ITEM AS ONE LINE under the year bar (not a boxed note): a closure of the hours around
- * sunset ("No fishing for any game fish" · "60 min after sunset–60 min before sunrise") reads "Daylight only: closed from
+ * sunset ("No fishing for any game fish" · "60 min after sunset–60 min before sunrise") reads "Open in daylight only. Closed from
  * 1 h after sunset to 1 h before sunrise"; any other timed item reads its words and its moment, "<what>: <when>".
  * (T898, owner 2026-11-19 pick "Times in the rule line") `at`: the day's closed hours at the water (`DaylightAt.closed`),
  * each in brackets after its part: "… 1 h after sunset (18:21) to 1 h before sunrise (7:23)"; null: the words alone.

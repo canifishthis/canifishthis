@@ -106,7 +106,7 @@ describe("the Help page (T248)", () => {
       "sync-stale": "Tap it, or restart the app.",
       "sync-error": "Tap the red mark to retry.",
       bell: "Changes not on the map yet.",
-      "fresh-stale": "Refresh before relying on it.",
+      "fresh-stale": "Refresh before you trust this data.",
       "fresh-unknown": "No date recorded.",
       "fresh-dated": "Map base data: age doesn't matter.",
     });

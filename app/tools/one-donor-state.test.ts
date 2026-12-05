@@ -6,7 +6,7 @@
  * screen-reader label, its map dot and key (`donorMapLabel`, routeMap.ts), whether it is silent — is a `switch` over it.
  * Before, conditions.ts (`donorReads`, `donorUnranked`, `donorSilent`, `donorWeightLine`) and routeMap.ts
  * (`donorMapLabel`) each tested `percentile` / `realtime` / `observedAt` themselves, and with a horizon the row said
- * "No forecast for this gauge that far ahead." beside a dot saying "not reporting" (masked: `donorSilent` hides those
+ * "There is no forecast for this gauge for this day." beside a dot saying "not reporting" (masked: `donorSilent` hides those
  * pins).
  *
  * This pins:
@@ -112,17 +112,17 @@ const row = (over: Partial<DonorFacts> = {}): DonorFacts => ({
 /** One fixture per state: the row, the horizon, and the word both lines say. */
 const FIXTURES: { state: string; r: DonorFacts; horizon: Horizon; word: string }[] = [
   { state: "reads", r: row({ percentile: 0.2, weight: 0.62 }), horizon: 0, word: "62%" },
-  { state: "not-realtime", r: row({ realtime: false }), horizon: 0, word: "not a real-time gauge" },
-  { state: "not-realtime", r: row({ realtime: false }), horizon: 3, word: "not a real-time gauge" },
+  { state: "not-realtime", r: row({ realtime: false }), horizon: 0, word: "live readings" },
+  { state: "not-realtime", r: row({ realtime: false }), horizon: 3, word: "live readings" },
   { state: "no-forecast", r: row(), horizon: 3, word: "no forecast" },
   { state: "no-forecast", r: row(), horizon: "change", word: "no forecast" },
-  { state: "flow-only", r: row({ aheadWhy: "flow-only" }), horizon: 3, word: "flow forecast" },
-  { state: "forecast-unranked", r: row({ aheadWhy: "no-record" }), horizon: 3, word: "no record to compare" },
+  { state: "flow-only", r: row({ aheadWhy: "flow-only" }), horizon: 3, word: "flow" },
+  { state: "forecast-unranked", r: row({ aheadWhy: "no-record" }), horizon: 3, word: "past years to compare" },
   // (T567) Fraser at Mission under Flow: a level today and no flow
   { state: "other-quantity", r: row({ observedAt: "2026-10-20T20:35:00-08:00", otherOnly: "level" }), horizon: 0,
     word: "level only" },
   { state: "other-quantity", r: row({ otherOnly: "discharge" }), horizon: 0, word: "flow only" },
-  { state: "unranked", r: row({ observedAt: "2026-10-20T20:35:00-08:00" }), horizon: 0, word: "reporting" },
+  { state: "unranked", r: row({ observedAt: "2026-10-20T20:35:00-08:00" }), horizon: 0, word: "compare" },
   { state: "quiet", r: row(), horizon: 0, word: "not reporting" },
 ];
 
@@ -138,39 +138,39 @@ describe("one donor state: core's donorState decides, every label switches over 
                same: line.toLowerCase().includes(word) && map.toLowerCase().includes(word) };
     });
     expect(got).toEqual([
-      { kind: "reads", line: "counts for 62% of the estimate", map: "62%", key: "08MH024 · 62%", silent: false,
-        label: "08MH024, upstream, 2.4× apart, 62 per cent of the answer", same: true },
-      { kind: "not-realtime", line: "Not a real-time gauge.", map: "not a real-time gauge",
-        key: "08MH024 · not a real-time gauge", silent: true,
-        label: "08MH024, upstream, 2.4× apart, not a real-time gauge, so it counts for nothing", same: true },
-      { kind: "not-realtime", line: "Not a real-time gauge.", map: "not a real-time gauge",
-        key: "08MH024 · not a real-time gauge", silent: true,
-        label: "08MH024, upstream, 2.4× apart, not a real-time gauge, so it counts for nothing", same: true },
-      { kind: "no-forecast", line: "No forecast for this gauge that far ahead.", map: "no forecast",
+      { kind: "reads", line: "62% of the estimate comes from this gauge", map: "62%", key: "08MH024 · 62%", silent: false,
+        label: "08MH024, upstream, 2.4 times different in size, 62% of the estimate", same: true },
+      { kind: "not-realtime", line: "This gauge does not give live readings.", map: "no live readings",
+        key: "08MH024 · no live readings", silent: true,
+        label: "08MH024, upstream, 2.4 times different in size, no live readings, so it counts for nothing", same: true },
+      { kind: "not-realtime", line: "This gauge does not give live readings.", map: "no live readings",
+        key: "08MH024 · no live readings", silent: true,
+        label: "08MH024, upstream, 2.4 times different in size, no live readings, so it counts for nothing", same: true },
+      { kind: "no-forecast", line: "There is no forecast for this gauge for this day.", map: "no forecast",
         key: "08MH024 · no forecast", silent: true,
-        label: "08MH024, upstream, 2.4× apart, no forecast for this gauge, so it counts for nothing", same: true },
-      { kind: "no-forecast", line: "No forecast running for this gauge now.", map: "no forecast",
+        label: "08MH024, upstream, 2.4 times different in size, no forecast for this gauge, so it counts for nothing", same: true },
+      { kind: "no-forecast", line: "There is no forecast for this gauge now.", map: "no forecast",
         key: "08MH024 · no forecast", silent: true,
-        label: "08MH024, upstream, 2.4× apart, no forecast for this gauge, so it counts for nothing", same: true },
-      { kind: "flow-only", line: "Has a flow forecast this far ahead, but no level forecast ranked against its record.",
+        label: "08MH024, upstream, 2.4 times different in size, no forecast for this gauge, so it counts for nothing", same: true },
+      { kind: "flow-only", line: "This gauge has a flow forecast for this day. This gauge has no level forecast to compare with past years.",
         map: "flow forecast only", key: "08MH024 · flow forecast only", silent: true,
-        label: "08MH024, upstream, 2.4× apart, a flow forecast only, no level ranked, so it counts for nothing",
+        label: "08MH024, upstream, 2.4 times different in size, a flow forecast only, no level to compare, so it counts for nothing",
         same: true },
-      { kind: "forecast-unranked", line: "Has a forecast this far ahead, but no record to compare it with.",
-        map: "no record to compare with", key: "08MH024 · no record to compare with", silent: true,
-        label: "08MH024, upstream, 2.4× apart, no record to compare its forecast with, so it counts for nothing",
+      { kind: "forecast-unranked", line: "This gauge has a forecast for this day. There are no past years to compare the forecast with.",
+        map: "no past years to compare with", key: "08MH024 · no past years to compare with", silent: true,
+        label: "08MH024, upstream, 2.4 times different in size, no past years to compare its forecast with, so it counts for nothing",
         same: true },
-      { kind: "other-quantity", line: "Reports water level only today, not flow. Show Level to see it.",
+      { kind: "other-quantity", line: "Reports water level only today, not flow. Choose Level to see the reading.",
         map: "level only", key: "08MH024 · level only", silent: false,
-        label: "08MH024, upstream, 2.4× apart, reports level only, no flow, so it counts for nothing", same: true },
-      { kind: "other-quantity", line: "Reports flow only today, not water level. Show Flow to see it.",
+        label: "08MH024, upstream, 2.4 times different in size, reports level only, no flow, so it counts for nothing", same: true },
+      { kind: "other-quantity", line: "Reports flow only today, not water level. Choose Flow to see the reading.",
         map: "flow only", key: "08MH024 · flow only", silent: false,
-        label: "08MH024, upstream, 2.4× apart, reports flow only, no level, so it counts for nothing", same: true },
-      { kind: "unranked", line: "Reporting, but its reading cannot be ranked today.", map: "reporting, not ranked",
-        key: "08MH024 · reporting, not ranked", silent: false,
-        label: "08MH024, upstream, 2.4× apart, reporting but not ranked today, so it counts for nothing", same: true },
+        label: "08MH024, upstream, 2.4 times different in size, reports flow only, no level, so it counts for nothing", same: true },
+      { kind: "unranked", line: "This gauge reports today. The app cannot compare the gauge's reading with past years.", map: "reporting, no past years to compare",
+        key: "08MH024 · reporting, no past years to compare", silent: false,
+        label: "08MH024, upstream, 2.4 times different in size, reporting, but no past years to compare today, so it counts for nothing", same: true },
       { kind: "quiet", line: "Not reporting today.", map: "not reporting", key: "08MH024 · not reporting",
-        silent: true, label: "08MH024, upstream, 2.4× apart, not reporting today, so it counts for nothing",
+        silent: true, label: "08MH024, upstream, 2.4 times different in size, not reporting today, so it counts for nothing",
         same: true },
     ]);
     // every state has a fixture

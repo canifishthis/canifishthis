@@ -2079,7 +2079,7 @@
      "k": "para",
      "text": [
       {
-       "s": "You can fish for them, but release every one. No keeping at any time of year.",
+       "s": "You can fish for them, but release every one. You cannot keep these fish at any time of year.",
        "t": "text"
       }
      ]
@@ -2483,7 +2483,7 @@
        }
       ],
       "worked": {
-       "label": "Examples of how to interpret regulations",
+       "label": "Examples of how to read the regulations",
        "lines": [
         {
          "a": "Keep 13 more here",
@@ -2675,7 +2675,7 @@
          ],
          "key": "z4:daily_quotas::species_quotas.r10",
          "quote": "Whitefish: 15 (all species combined)",
-         "role": "Sets the number",
+         "role": "Sets the limit",
          "title": "Keep up to 15 whitefish a day"
         },
         {
@@ -2935,7 +2935,7 @@
          ],
          "key": "z4:daily_quotas::species_quotas.r2",
          "quote": "Burbot: 2",
-         "role": "Sets the number",
+         "role": "Sets the limit",
          "title": "Keep up to 2 burbot a day"
         },
         {
@@ -3903,7 +3903,7 @@
          ],
          "key": "z4:daily_quotas::species_quotas.r3",
          "quote": "Crayfish: 25",
-         "role": "Sets the number",
+         "role": "Sets the limit",
          "title": "Keep up to 25 crayfish a day"
         },
         {

@@ -14,8 +14,8 @@
  */
 import { View } from "react-native";
 import { Text } from "./Text";
-import { CONDITIONS_WORDS, hereMapLabel, reachCount, routeCamera,
-         shareWord, traceSentence, tracePath, trustWord, TRACE_WORDS, whereWord,
+import { CONDITIONS_WORDS, hereMapLabel, routeCamera,
+         shareWord, traceFar, traceSentence, tracePath, trustWord, TRACE_WORDS, whereWord,
          type AnyTrace as Trace } from "@app/core";
 import type { TileEndpoints } from "@app/map";
 import { MiniMap } from "./MiniMap";
@@ -44,6 +44,7 @@ export function GaugeTrace({ trace, palette, title = TRACE_WORDS.title,
   // zoom comes from the actual separation. Nothing is invented either way — the second
   // case simply has more to work with.
   const camera = routeCamera(trace, from ?? null);
+  const far = traceFar(trace);
   const facts: [string, string | null][] = [
     [W.label.distance, whereWord(trace)],
     [W.label.reach, trace.reachMagnitude === null ? null : W.magnitude(trace.reachMagnitude)],
@@ -56,9 +57,10 @@ export function GaugeTrace({ trace, palette, title = TRACE_WORDS.title,
     <View style={{ gap: SPACE.s3 }}>
       <View style={{ flexDirection: "row", alignItems: "baseline" }}>
         <Text style={{ ...TYPE.kicker, color: palette.faint }}>{title.toUpperCase()}</Text>
-        {reachCount(trace) > 0 && (
+        {/* (T1343, owner 2026-12-04) how far, never a count of reaches; nothing where no distance is known */}
+        {far !== null && (
           <Text style={{ ...TYPE.kicker, color: palette.faint, marginLeft: "auto" }}>
-            {TRACE_WORDS.reaches(reachCount(trace)).toUpperCase()}
+            {far.toUpperCase()}
           </Text>
         )}
       </View>

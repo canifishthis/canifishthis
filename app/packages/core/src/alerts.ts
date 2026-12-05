@@ -311,7 +311,7 @@ export function migrateAlertRule(r: unknown): Migrated {
     return { rule: { ...base, direction: old, threshold: { kind: "value", value: o.value } } };
   if ((old === "rise" || old === "fall") && typeof o.value === "number" && Number.isFinite(o.value)) {
     const q = CONDITIONS_WORDS.quantity[o.quantity];
-    return { refused: { line: `${stationName} · ${q} ${old === "rise" ? "rises" : "falls"} ${figure(o.value)} % or more within 24 h`,
+    return { refused: { line: `${stationName} · ${q} ${old === "rise" ? "rises" : "falls"} ${figure(o.value)} % or more within 24 hours`,
                         why: NOTIFY_WORDS.refused.change } };
   }
   return unreadable;
@@ -330,44 +330,45 @@ export function readingDay(at: string): string {
 }
 
 export const NOTIFY_WORDS = {
-  intro: "Notifications are made on this phone. Nothing is sent to a server: the app checks the gauges and the data "
-    + "itself, about every 15 minutes at best. Android may check less often while the phone is idle.",
+  intro: "The phone makes the notifications. Nothing is sent to a server. The app checks the gauges and the data "
+    + "by itself, about every 15 minutes. Android may check less often when you are not using the phone.",
   /**
    * (T722 F3, audit G3) iOS has no interval to promise: expo-background-task submits a BGProcessingTaskRequest
    * (`BackgroundTaskScheduler.swift:92`), which iOS runs when the phone is idle, often overnight; none in Low Power Mode
    * or for an app swiped away in the app switcher (until it is opened again).
    */
-  introIos: "Notifications are made on this phone. Nothing is sent to a server: the app checks the gauges and the data "
-    + "itself, when iOS lets it run in the background. iOS runs these checks while the phone is idle, often overnight, "
-    + "so a notice can come hours late. None run in Low Power Mode or after the app is swiped away, until you open it again.",
+  introIos: "The phone makes the notifications. Nothing is sent to a server. The app checks the gauges and the data "
+    + "by itself, when iOS lets it run in the background. iOS runs these checks when you are not using the phone, often overnight. "
+    + "A notice can come hours late. No checks run in Low Power Mode, or after you swipe the app away, until you open it again.",
   /**
    * (T739) WITH PUSH WAKE-UPS (this build registered a push token with our server): the worker sends a content-free
    * "check now" when a feed changes or a new release is out; the check and every notice are still made on the phone.
    * The server learns a push token and the platform, never the alerts, the waters or a location.
    */
-  introPushIos: "Notifications are made on this phone. When our gauge, salmon or in-season data changes, or new "
-    + "regulations data is out, our server sends this phone a silent signal to check now; the app then checks the gauges "
-    + "and the data itself. The server keeps only a push token for this phone, never your alerts, your waters or where you "
-    + "are. iOS may still hold a check back, often in Low Power Mode, and wakes no app that was swiped away until you open it again.",
+  introPushIos: "The phone makes the notifications. The server can send this phone a silent signal to check now. "
+    + "The server sends the signal when the gauge, salmon or in-season data changes. The server also sends one when new "
+    + "regulations data is ready. The app then checks the gauges and the data by itself. The server keeps only a push "
+    + "token for this phone. The server never knows your alerts, your waters or where you are. iOS may still delay a "
+    + "check, often in Low Power Mode. iOS does not wake an app you swiped away until you open it again.",
   /**
    * (T822) THE PUSH REGISTRATION, said under the intro (a build with push): whether our server can wake this phone, and
    * why not when it cannot. Never silent: before T822 a phone that never registered looked exactly like one that had.
    */
   push: {
-    idle: "Server wake-ups: not registered yet. This phone registers when a notification is on.",
-    sending: "Server wake-ups: registering this phone…",
-    registered: (at: string) => `Server wake-ups: this phone is registered (${at}).`,
-    withdrawn: "Server wake-ups: off (no notification is on); our server keeps no push token for this phone.",
-    failed: (why: string, offline: boolean) => `Server wake-ups: this phone is not registered${offline ? " (no connection)" : ""}: ${why}. `
-      + "It tries again when the app next starts.",
+    idle: "This phone is not set up for server signals yet. The app sets up this phone when you turn on a notification.",
+    sending: "Setting up this phone for server signals…",
+    registered: (at: string) => `This phone is set up for server signals (${at}).`,
+    withdrawn: "Server signals are off, because no notification is on. The server keeps no push token for this phone.",
+    failed: (why: string, offline: boolean) => `The app could not set up this phone for server signals${offline ? " (no connection)" : ""}: ${why}. `
+      + "The app will try again the next time it starts.",
     /** (review 2026-11-20, L1) the worker's per-address limit twice (several phones behind one address): not a fault */
-    pending: "Server wake-ups: registration pending: our server is busy for this connection. It tries again when the app next starts.",
+    pending: "Server signal setup is pending. The server is busy for this connection. The app will try again the next time it starts.",
     /** (re-review 2026-11-20) the same limit on the way OFF: the token is still on our server until the next start */
-    pendingOff: "Server wake-ups: turning off is pending; our server is busy for this connection. It tries again when the app next starts.",
+    pendingOff: "Turning off server signals is pending. The server is busy for this connection. The app will try again the next time it starts.",
     retry: "Try again",
   },
   master: { label: "Notifications", on: "On", off: "Off", hint: "Turn every notification from this app on or off." },
-  updateReady: { label: "New regulations data", hint: "Tell me when a newer regulations release is ready to download." },
+  updateReady: { label: "New regulations data", hint: "Tell me when new regulations data is ready to download." },
   appVersion: { label: "New app version", hint: "Tell me when a newer version of the app is out." },
   permission: {
     granted: "This phone lets the app notify you.",
@@ -379,7 +380,7 @@ export const NOTIFY_WORDS = {
   sections: { alerts: "Gauge alerts", other: "Other notifications" },
   alerts: {
     none: "No gauge alerts yet. Add one here, or from a gauge's chart on a water's Conditions: \"Alert me\".",
-    how: "Each alert tells you once when the gauge crosses its line, and is ready again once the reading is back across.",
+    how: "Each alert tells you one time when the gauge crosses its line. The alert is ready again after the reading crosses back.",
     add: "Add an alert",
     remove: "Delete",
     removeAloud: (line: string) => `Delete the alert: ${line}`,
@@ -398,7 +399,7 @@ export const NOTIFY_WORDS = {
     searchAloud: "Search for a gauge to set an alert on",
     none: "No gauge by that name or number.",
     loading: "Reading the gauges…",
-    noQuantity: "This gauge has no flow or level record in this release, so no alert can be set on it.",
+    noQuantity: "You cannot set an alert on this gauge. The app has no past flow or level data for this gauge.",
     cancel: "Cancel",
   },
   /** the editor: steps 2 and 3, the condition and the value (the gauge card's "Alert me", and after step 1 above) */
@@ -408,12 +409,12 @@ export const NOTIFY_WORDS = {
     condition: "When it",
     directions: { above: "Crosses above", below: "Crosses below" } as Record<AlertDirection, string>,
     line: "Line",
-    lineKinds: { value: "A value", percentile: "A level for the day, against other years" },
+    lineKinds: { value: "A value", percentile: "A level for the day, compared with past years" },
     value: (q: AlertQuantity) => `Value in ${unitOf(q)}`,
     percentile: "Level for the day",
     presets: (p: number) => levelChip(p),
     custom: "Custom",
-    customLabel: `Custom level, ${levelSpan(PERCENTILE_MIN, PERCENTILE_MAX)} (50 is the median)`,
+    customLabel: `Custom level, ${levelSpan(PERCENTILE_MIN, PERCENTILE_MAX)} (50 is the middle level for the day in past years)`,
     save: "Save alert",
     cancel: "Cancel",
     bad: "Type a number.",
@@ -424,7 +425,7 @@ export const NOTIFY_WORDS = {
     normalUnknown: "no normal range for today",
     loading: "Reading the gauge…",
     /** why the percentile line cannot be picked (the chip is shown disabled, with this under it) */
-    noRecord: (q: AlertQuantity) => `This gauge has no historical record of its ${quantityWord(q)}, so it has no usual levels to alert on.`,
+    noRecord: (q: AlertQuantity) => `You cannot set a level-for-the-day alert here. This gauge has no past data on its ${quantityWord(q)}.`,
     recordLoading: "Reading the gauge's record…",
     recordFailed: (why: string) => `The gauge's record could not be read, so no level for the day can be set: ${why}`,
   },
@@ -438,13 +439,13 @@ export const NOTIFY_WORDS = {
   /** (T527) saved alerts this version could not keep */
   refused: {
     title: "Alerts not kept",
-    note: "This version alerts when a gauge crosses a line. These saved alerts could not become one; set them again if you still want them.",
-    change: "a change within a day is no longer an alert kind",
-    unreadable: "it could not be read",
+    note: "The app could not keep these old alerts. This version only sends an alert when a gauge crosses a line. Set them again if you still want them.",
+    change: "alerts for a change within a day are no longer available",
+    unreadable: "the app could not read this alert",
     unreadableLine: "A saved alert",
     /** (T554 item 2) the whole alerts file (notify.json) could not be read: kept aside, never overwritten unkept */
     fileLine: "Your saved alerts",
-    file: "the alerts file could not be read; a copy was kept aside on this phone",
+    file: "the app could not read the alerts. The app kept a copy on this phone",
     item: (r: RefusedAlert) => `${r.line}: ${r.why}`,
     ok: "OK, remove this note",
   },
@@ -470,7 +471,7 @@ export const NOTIFY_WORDS = {
     appVersion: "new app version",
     noRules: "no alerts set",
     /** (T739) the run a push from our server started (the periodic ones say nothing of how they began) */
-    woke: "woken by our server",
+    woke: "started by the server",
     /** (T739) that wake started downloading the newer regulations data */
     downloading: "new data downloading",
     /** (T676 item 2) the gauge feed asks for a newer app: the alerts wait for the app update (not a failure) */
@@ -484,7 +485,7 @@ function thresholdWords(r: Pick<GaugeAlertRule, "quantity" | "threshold">): stri
     : `${levelName(r.threshold.pct)} for the day`;
 }
 
-/** An alert in words: "Flow crosses above 30 m³/s" / "Level crosses below the median for the day". */
+/** An alert in words: "Flow crosses above 30 m³/s" / "Level crosses below the middle level for the day". */
 export function alertLine(r: Pick<GaugeAlertRule, "quantity" | "direction" | "threshold">): string {
   return `${CONDITIONS_WORDS.quantity[r.quantity]} crosses ${r.direction} ${thresholdWords(r)}`;
 }
@@ -535,11 +536,12 @@ export function alertSummary(r: Pick<GaugeAlertRule, "quantity" | "direction" | 
   const line = now ? thresholdAt(r.threshold, now.at) : null;
   if (r.threshold.kind === "percentile")
     parts.push(line !== null && now
-      ? `The line is worked out for each day from the gauge's record, so it moves with the date: ${figureIn(line, r.quantity)} ${u} for ${readingDay(now.at)}.`
-      : "The line is worked out for each day from the gauge's record, so it moves with the date.");
-  parts.push(`It is ready again once the ${q} is back ${r.direction === "above" ? "below" : "above"} the line.`);
+      ? `The line changes with the date. The app works out the line for each day from the gauge's past data. For ${readingDay(now.at)}, the line is ${figureIn(line, r.quantity)} ${u}.`
+      : "The line changes with the date. The app works out the line for each day from the gauge's past data.");
+  const back = r.direction === "above" ? "below" : "above";
+  parts.push(`The alert is ready again after the ${q} goes back ${back} the line.`);
   if (now && line !== null && isPast(r.direction, now.value, line))
-    parts.push(`It is ${r.direction} that now (${figureIn(now.value, r.quantity)} ${u}), so the first notification comes after it crosses back and then ${r.direction} again.`);
+    parts.push(`The ${q} is ${r.direction} the line now (${figureIn(now.value, r.quantity)} ${u}). You get the first notification after the ${q} goes back ${back} the line, then crosses ${r.direction} it again.`);
   return parts.join(" ");
 }
 

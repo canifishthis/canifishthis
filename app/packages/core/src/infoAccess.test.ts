@@ -61,16 +61,16 @@ const flagged = (kind: AccessPoint["kind"], lon: number): AccessPoint =>
 describe("possibly private points (T1354)", () => {
   it("one point: its kind in one plain line", () => {
     expect(possiblyPrivateLine([...BREWSTER, flagged("launch", -125.4)]))
-      .toBe("Boat launch next to private land: may be private.");
-    expect(possiblyPrivateLine([flagged("marina", -125.4)])).toBe("Marina next to private land: may be private.");
-    expect(possiblyPrivateLine([flagged("dock", -125.4)])).toBe("Dock next to private land: may be private.");
+      .toBe("A boat launch here may be private. The boat launch is next to private land.");
+    expect(possiblyPrivateLine([flagged("marina", -125.4)])).toBe("A marina here may be private. The marina is next to private land.");
+    expect(possiblyPrivateLine([flagged("dock", -125.4)])).toBe("A dock here may be private. The dock is next to private land.");
   });
 
   it("more points: each kind counted, in the kinds' order", () => {
     expect(possiblyPrivateLine([flagged("marina", -125.1), flagged("launch", -125.2), flagged("launch", -125.3)]))
-      .toBe("2 boat launches and 1 marina next to private land: may be private.");
+      .toBe("2 boat launches and 1 marina here may be private. Each one is next to private land.");
     expect(possiblyPrivateLine([flagged("dock", -125.1), flagged("launch", -125.2)]))
-      .toBe("1 boat launch and 1 dock next to private land: may be private.");
+      .toBe("1 boat launch and 1 dock here may be private. Each one is next to private land.");
   });
 
   it("none, or no positions in the release: no line", () => {

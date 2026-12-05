@@ -58,7 +58,7 @@ describe("<MethodsTab>", () => {
     const { sheets } = mountMethods(methodsOf(bc1501));
     expect(domLines(screen.getByTestId("methods-ways"))).toEqual(["Ways to fish", "Allowed",
       "✓ Angling (rod and line)", "• With a downrigger: attached to your line by a quick-release.", "• With a light: submerged, attached to the line, within 1 m of the hook.",
-      "✓ Spear or bow — not for trout or other game fish", "• Not for game fish, salmon or protected species.", "• Burbot allowed.",
+      "✓ Spear or bow. Not for trout or other game fish.", "• Not for game fish, salmon or protected species.", "• Burbot allowed.",
       "✓ Crayfish traps", "• Release anything in the trap that isn’t a crayfish.", "Not allowed", "✕ Set lines", "✕ Nets", "✕ Snagging", "✕ Chumming",
       "Source B.C. Synopsis p.8 ↗ Who says so ›"]);
     // (T797) the Bella Coola's "No angling from powered boats" (p.43) leads the list: it was held and never drawn
@@ -227,8 +227,8 @@ describe("<LicenceTab>", () => {
     const lines = domLines(screen.getByTestId("licence-answer"));
     const at = lines.indexOf("In one part of this water");
     expect(lines.slice(at, at + 3)).toEqual(["In one part of this water",
-      "Only the south end, within the Creston Valley Wildlife Management Area: you need a Creston Valley Wildlife Management Area permit to fish.",
-      "That part isn’t drawn on the map yet. It doesn’t apply to the rest of the water."]);
+      "In the south end, within the Creston Valley Wildlife Management Area, you need a Creston Valley Wildlife Management Area permit to fish.",
+      "The map does not show that part yet. The rule above is only for that part."]);
   });
 
   it("flag, scope note (no Source: owner 2026-11-04), muted: no golden state draws them — core's own words, placed as VM blocks", () => {
@@ -237,8 +237,8 @@ describe("<LicenceTab>", () => {
       { cls: "muted", text: LICW.NOTHING }];
     mountLicence({ ...vm, blocks: [...extra, ...vm.blocks.slice(1)] });
     expect(domLines(screen.getByTestId("licence-answer")).slice(0, 3)).toEqual([
-      "? Check: part of this water is also marked “not a Classified Water”.", "You’re exempt from: Basic angling licence.",
-      "Nothing is required of this angler here."]);
+      "? Part of this water is also marked “not a Classified Water”. Check where you fish.", "You do not need: Basic angling licence.",
+      "This angler needs nothing here."]);
     expect(within(screen.getByTestId("licence-answer")).queryByRole("button", { name: "Source" })).toBeNull();
   });
 

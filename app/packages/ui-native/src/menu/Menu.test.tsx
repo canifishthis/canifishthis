@@ -224,7 +224,7 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
   it("a newer release is said at the top of the block, and in its badge", () => {
     render(<App out={{}} data={{ ...DATA, newRelease: "r-newer" }} />);
     expect([text("data-summary"), text("data-new-release")])
-      .toEqual(["Newer data available", "A newer data release is available. Reopen the app to use it."]);
+      .toEqual(["Newer data is available", "Newer data is available. Close the app and open it again to get the newer data."]);
   });
 
   it("(T167) a phone: one column, the data first; a wide screen: the data in its own column beside the rest", () => {
@@ -301,7 +301,7 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
     // no phone-only / website-only / reporter control exists in this harness: Data and Privacy draw nothing, never an empty heading
     expect(Array.from(page.querySelectorAll("[role=heading]")).map((e) => e.textContent)).toEqual(["Settings", "Display"]);
     expect(text("display-palette")).toBe(
-      "LightDarkColour-blindThe colour-blind palette changes the hues and nothing else. It has a light ground only.");
+      "LightDarkColour-blindThe colour-blind setting changes only the colours. The setting works only with a light background.");
     expect(screen.getAllByRole("radio").map((r) => `${r.textContent}${r.getAttribute("aria-checked") === "true" ? " *" : ""}`))
       .toEqual(["Light", "Dark *", "Colour-blind"]);
     expect(screen.getByRole("radiogroup").getAttribute("aria-label")).toBe("Colours");
@@ -413,8 +413,8 @@ describe("a page", () => {
         + "British Columbia.",
       "Map tilesDrawn for this app from the Freshwater Atlas and the regulations.Version d768d6e135e62b99.c9f9604f12bf",
       "Basemap© OpenStreetMap contributors. © Protomaps.",
-      "HYDATEnvironment and Climate Change Canada. Historical hydrometric data, under the Open Government Licence – Canada.",
-      "Live gauge readingsEnvironment and Climate Change Canada. Real-time hydrometric data, under the Open Government "
+      "HYDATEnvironment and Climate Change Canada. Past river flow and level data, under the Open Government Licence – Canada.",
+      "Live gauge readingsEnvironment and Climate Change Canada. Live river flow and level data, under the Open Government "
         + "Licence – Canada.",
       "River forecastsBC River Forecast Centre. The CLEVER, COFFEE and ELF river forecasts, under the Province of British "
         + "Columbia copyright terms.",
@@ -508,7 +508,7 @@ describe("(T859) a menu page at desktop width is a card over the page", () => {
     // a click bubbles to its ancestors only: the card is not inside the scrim, so the scrim's onPress never hears it
     expect([scrim.contains(card), card.contains(scrim), card.nextElementSibling === scrim,
             scrim.getAttribute("tabindex"), scrim.style.zIndex, card.style.zIndex]).toEqual([false, false, true, "-1", "0", "1"]);
-    act(() => { fireEvent.click(within(card).getByText(/reads British Columbia's freshwater fishing regulations/)); });
+    act(() => { fireEvent.click(within(card).getByText(/shows British Columbia's freshwater fishing regulations/)); });
     settle();
     expect(screen.getByTestId("menu-page-about")).toBeTruthy();
   });
@@ -574,8 +574,8 @@ describe("report a problem", () => {
     // the diagnostics, each visible with its switch
     expect(screen.getAllByTestId(/^report-diag-/).map((e) => e.getAttribute("data-testid"))).toEqual(
       ["report-diag-app", "report-diag-platform", "report-diag-tiles", "report-diag-where", "report-diag-errors"]);
-    expect(screen.getByText("Tell me what is wrong. Nothing leaves this device until you send it yourself, and only "
-      + "what you can see below.")).toBeTruthy();
+    expect(screen.getByText("Tell me what is wrong. Nothing leaves this device until you send it. The report has only "
+      + "what you see below.")).toBeTruthy();
     expect(text("report-empty")).toBe("Write a few words about the problem first.");
     press("Share…");                                   // inert while empty
     expect(share).not.toHaveBeenCalled();

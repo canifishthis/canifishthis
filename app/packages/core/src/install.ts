@@ -16,7 +16,7 @@ export const INSTALL_WORDS = {
   /** (T180) under a failed start, for a developer: the local tile server serves the release */
   serve: "Run `pnpm tiles` to serve the release.",
   /** (T760) the first install's download has not moved for a minute, a network up (under the bar, gone when bytes move) */
-  still: "The download has not moved for a minute. It carries on by itself; if it stays stuck the app starts that file again.",
+  still: "The download has stopped for a minute. The download will continue by itself. If the download stays stopped, the app starts that file again.",
   /**
    * (T760) a big file the system's downloader would not move, queued again and again: the first start fails with this
    * (the error's message, so the failed screen says it with its Retry)
@@ -93,7 +93,7 @@ export const APPLY_WORDS = {
     "Tying on the new regulations…",
     "Casting the new regulations into place…",
   ],
-  failed: "The new regulations could not be put in place. The app is still using the data it had.",
+  failed: "The app could not install the new regulations. The app is still using the old data.",
   ok: "OK",
 } as const;
 
@@ -185,7 +185,7 @@ export function installLine(p: { bytes: number; of: number }): string {
  */
 export function rolledBackLine(r: { refused: string | null; using: string | null }): string {
   const refused = r.refused ? ` (${r.refused})` : "", using = r.using ? ` (${r.using})` : "";
-  return `The newest map data${refused} would not open, so the app is using the data it had before${using}.`;
+  return `The app is using the older map data${using}. The new map data${refused} did not open.`;
 }
 
 /**
@@ -225,17 +225,17 @@ export const MOBILE_DATA_WORDS = {
   /** said once the answer is kept */
   saved: "Saved. Change this any time in More → Settings.",
   /** the first install, held for Wi-Fi */
-  waiting: "Waiting for Wi-Fi — the download starts by itself when you connect.",
-  closeOk: "You can close the app: the download carries on.",
+  waiting: "Waiting for Wi-Fi. The download starts by itself when you connect.",
+  closeOk: "You can close the app. The download continues.",
   /**
    * (T722 F1, F8, owner 2026-11-14 "update text for ios") the same two on iOS, where the download is the system's
    * background URLSession: it goes on with the app in the background or the phone locked, but iOS cancels it when the
    * app is swiped away in the app switcher (it resumes the next time the app is opened).
    */
-  waitingIos: "Waiting for Wi-Fi — the download starts by itself when you connect, unless the app is swiped away "
-    + "in the app switcher.",
-  closeOkIos: "You can leave the app or lock the phone: the download carries on. Swiping the app away in the app "
-    + "switcher stops it until you open the app again.",
+  waitingIos: "Waiting for Wi-Fi. The download starts by itself when you connect, unless you swipe the app away "
+    + "from the list of open apps.",
+  closeOkIos: "You can leave the app or lock the phone. The download continues. If you swipe the app away from the "
+    + "list of open apps, the download stops until you open the app again.",
 } as const;
 
 /** A stored setting read back: anything unknown is "ask". */

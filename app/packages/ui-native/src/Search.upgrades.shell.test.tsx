@@ -44,7 +44,7 @@ describe("search upgrades (T247)", () => {
     mount();
     await typeIn("chillwak");
     expect(rows().some((r) => r.startsWith("Show Chilliwack River"))).toBe(true);
-    expect(heads().some((h) => h?.includes("close spelling"))).toBe(true);
+    expect(heads().some((h) => h?.includes("similar spelling"))).toBe(true);
   });
 
   it("a management unit lists its waters, the heading says which, and every row says where it is", async () => {

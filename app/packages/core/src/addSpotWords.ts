@@ -46,7 +46,7 @@ export const ADD_SPOT_WORDS = {
   // Pick on the map
   pickWater: "Tap the stream or lake your spot is on",
   /** a point is down but no water yet: why Next waits (the gauge and the readings come from the water) */
-  pickNeed: "Pick the water to go on: the gauge and the readings come from it.",
+  pickNeed: "Pick the water for this spot. The gauge and readings come from that water.",
   pickPoint: "Tap the exact place",
   pickPointMove: "Tap where the pin goes",
   pickChose: "Water picked",
@@ -65,7 +65,7 @@ export const ADD_SPOT_WORDS = {
   name: "Name",
   nameHint: "Name this spot",
   about: "About this spot",
-  aboutHint: "How to get in, where fish hold, what to bring. Stays with the spot, not with a day.",
+  aboutHint: "How to get in, where fish stay, what to bring. This note belongs to the spot, not to one day.",
   folder: "Folder",
   folderLabel: "Choose the folder",
   folderNone: "Not in a folder",
@@ -85,11 +85,11 @@ export const ADD_SPOT_WORDS = {
   rateClear: (n: number) => `${n} stars, press again to clear`,
   clarityLabel: (n: number, word: string) => `${n} of 5 drops, ${word}`,
   notes: "What happened this day",
-  notesHint: "What you caught, what worked, what the water was doing",
+  notesHint: "What you caught, what worked, what the water was like",
   save: "Save spot and visit",
   saveVisit: "Save visit",
   /** (T1317 E) beside the save on a new spot: the spot alone, with no visit */
-  skip: "Skip: spot only",
+  skip: "Save spot only",
   skipLabel: "Skip this visit and save the spot only",
   /** asked when step 3 holds a day, stars, clarity, notes or photos: they are the visit's, and a skip does not save them */
   skipAsk: {

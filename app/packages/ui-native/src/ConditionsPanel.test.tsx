@@ -80,10 +80,10 @@ describe("the conditions panel", () => {
     expect(screen.getByText("m³/s")).toBeTruthy();
     expect(screen.getByText(`· ${stageLine(1.2)}`)).toBeTruthy();   // (T367) beside the figure, after a dot
     expect(screen.getByText(standingLong(0.15, "below"))).toBeTruthy();
-    expect(screen.getByText("Lower than normal · lower than 9 days in 10 for the date")).toBeTruthy();
+    expect(screen.getByText("Lower than normal · lower than 9 days in 10 for this date")).toBeTruthy();
     // The donor panel above it is drawn for the CHOSEN day.
-    expect(screen.getByText("Lower than 7 to 9 days in 10 for early September · this spot drains "
-                            + "50 km²")).toBeTruthy();
+    expect(screen.getByText("Lower than 7 to 9 days in 10 for early September · 50 km² of land drains "
+                            + "to this spot")).toBeTruthy();
   });
 
   it("(T585 F8, F14) a figure the index did not rank says both times, a kept one says it is the phone's copy — never 'no record'", async () => {
@@ -94,7 +94,7 @@ describe("the conditions panel", () => {
       rankedAt: "2026-09-04T05:00:00Z" } }) } as unknown as WaterSource;
     render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={feed} scroll={false} day={new Date(2026, 8, 4, 12)} />);
     await waitFor(() => expect(screen.getByTestId("reading-figure")).toBeTruthy());
-    expect(screen.getByText("Ranked at 2026-09-03 at 22:00 PT; this reading 2026-09-03 at 23:00 PT.")).toBeTruthy();
+    expect(screen.getByText("The app compared the reading from 2026-09-03 at 22:00 PT with past years. This number is from 2026-09-03 at 23:00 PT.")).toBeTruthy();
     expect(screen.queryByText(standingLong(null))).toBeNull();
     expect(screen.queryByTestId("reading-dot")).toBeNull();              // no rank, no standing dot
     expect(screen.getByTestId("gauge-card-foot").textContent)
@@ -136,7 +136,7 @@ describe("the conditions panel", () => {
     expect(level.flowOnly).toBeNull();
     // (T1043, owner 2026-11-23: "add ranked on flow at top") and the box says, at its top, that it is ranked on flow
     expect([flow.note, level.note]).toEqual([null, rankedOnWords("discharge")]);
-    expect(rankedOnWords("discharge")).toBe("(ranked on flow)");
+    expect(rankedOnWords("discharge")).toBe("(compared by flow)");
   });
 
   it("never puts one quantity's figure under the other's chart (T567)", async () => {
@@ -148,7 +148,7 @@ describe("the conditions panel", () => {
     await waitFor(() => expect(screen.getByTestId("reading-figure")).toBeTruthy());
     expect([screen.getByTestId("reading-figure").textContent, screen.queryByText("m")?.textContent])
       .toEqual(["2.18", "m"]);
-    expect(screen.getByText(`${standingLong(0.27, "below")} (ranked on flow)`)).toBeTruthy();
+    expect(screen.getByText(`${standingLong(0.27, "below")} (compared by flow)`)).toBeTruthy();
     expect(screen.queryByText("m³/s")).toBeNull();
     cleanup();
     clearPanelCache();
@@ -159,7 +159,7 @@ describe("the conditions panel", () => {
                             scroll={false} day={new Date(2026, 8, 4, 12)} />);
     await waitFor(() => expect(screen.getByTestId("reading-other-quantity")).toBeTruthy());
     expect(screen.getByTestId("reading-other-quantity").textContent)
-      .toBe("Reports water level only today, not flow. Show Level to see it.");
+      .toBe("Reports water level only today, not flow. Choose Level to see the reading.");
     expect(screen.queryByTestId("reading-figure")).toBeNull();
   });
 
@@ -179,7 +179,7 @@ describe("the conditions panel", () => {
     expect([screen.getByTestId("reading-figure").textContent, screen.getByTestId("reading-no-record").textContent])
       .toEqual(["1.00", NO_RECORD_LINE]);                     // (T830) a level to two decimals: never "1"
     expect(screen.queryByTestId("reading-dot")).toBeNull();                 // no rank, no standing dot
-    expect(screen.queryByText(`${standingLong(0.54, "normal")} (ranked on flow)`)).toBeNull();
+    expect(screen.queryByText(`${standingLong(0.54, "normal")} (compared by flow)`)).toBeNull();
     expect(screen.queryByTestId("reading-other-quantity")).toBeNull();
     cleanup();
     clearPanelCache();

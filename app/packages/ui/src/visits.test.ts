@@ -57,7 +57,7 @@ describe("likeVisitView — predicted from 3 rated visits", () => {
     const d = v.days![0]!;
     expect([d.date, d.top, d.score, d.read, d.basis, d.best]).toEqual(
       ["2026-10-22", "Today", "4.0★", "Good", "From 3 rated visits", true]);
-    expect(d.reasons).toEqual(["Most like your 5★ visit on Sun 30 Aug (100% alike)", "Flow: the same",
+    expect(d.reasons).toEqual(["Most like your 5★ visit on Sun 30 Aug (100% similar)", "Flow: the same",
       "Rain in the 3 days before: the same", "Cloud: the same", "Pressure: the same", "Air temperature: the same",
       "Wind: the same"]);
     expect(d.label).toBe("Today, Thu 22 Oct: about 4.0 of 5, good, from 3 rated visits.");
@@ -79,8 +79,8 @@ describe("likeVisitView — predicted from 3 rated visits", () => {
     const bare = { ...SPOT, visits: [] };
     const v = likeVisitView(bare, FETCHED, false, NOW);
     expect([v.mode, v.visit, v.days, v.hint, v.age, v.note]).toEqual(["like", null, null, null, null,
-      "No visit is saved here yet, so the next days cannot be compared. Add a visit and rate it."]);
+      "No visit is saved here yet. The app cannot compare the next days. Add a visit and rate it."]);
     expect(nextDaysState(v, "Vedder River")).toEqual({ state: "none",
-      line: "No visit is saved here yet, so the next days cannot be compared. Add a visit and rate it." });
+      line: "No visit is saved here yet. The app cannot compare the next days. Add a visit and rate it." });
   });
 });

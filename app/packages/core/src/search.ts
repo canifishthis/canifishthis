@@ -253,9 +253,9 @@ export const SEARCH_BAR = {
   /** The heading over the group names that only point (`seeLine`): names the regulations print, not waters. */
   seeHead: "In the regulations",
   /** The sheet before two letters are typed. */
-  start: "Type two letters — a river, a lake or a town. Aliases count: “Vedder” finds the Chilliwack.",
-  none: "Nothing by that name in this bundle.",
-  failed: "Search could not read the bundle.",
+  start: "Type 2 letters of a river, lake or town name. Other names work too: “Vedder” finds the Chilliwack.",
+  none: "Nothing found with that name.",
+  failed: "Search could not load its data.",
   /** (T180) The sheet's head: what the count counts, and the spinner's name aloud while search reads. */
   namedWaters: "named waters",
   searching: "Searching",
@@ -308,7 +308,7 @@ export function nextPlaceholder(last: string, seed: number): string {
 
 /** The caption under the preview for a water: its name, or — only where the source holds no geometry — that it cannot. */
 export function waterCaption(name: string, placed: boolean): string {
-  return placed ? name : `${name} — the map cannot place it yet`;
+  return placed ? name : `${name}: the map cannot show this water yet`;
 }
 
 /** A result's alias line: "also Kilgard Creek". */

@@ -84,7 +84,7 @@ export function wayChips(g: GearAnswer, ctx: GearCtx & { readonly species: Speci
  *  prototype dropped it (it read only the <b>). Glossary ids — keys, never said. */
 const WAY_TERMS: Readonly<Record<string, readonly string[]>> = Object.freeze({ set_lining: Object.freeze(["set_line"]) });
 
-/** prototype WAYS: ✓ ways (name + "— not for trout or other game fish" when limited; conditions under it), then ✕ ways;
+/** prototype WAYS: ✓ ways (name + ". Not for trout or other game fish." when limited; conditions under it), then ✕ ways;
  *  the source line names the ✓ ways' rules, then the ✕ ways'. */
 export function waysVM(chips: readonly WayChip[], ctx: GearCtx): MethodsVM["ways"] {
   const ok = chips.filter((c) => c.allow), no = chips.filter((c) => !c.allow);

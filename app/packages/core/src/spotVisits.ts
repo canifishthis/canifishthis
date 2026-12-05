@@ -51,7 +51,7 @@ export const ratingWord = (n: number): string =>
 export const VISIT_WORDS = {
   /** the button that records another visit to the same spot */
   add: "Add a visit",
-  addDetail: "Records the water and the weather for another day you fished here, so the coming days can be read against it.",
+  addDetail: "Saves the water and weather for another day you fished here. Then you can compare the coming days with that day.",
   /** the add-a-visit page's title, over the same day-and-hour steps as adding a spot */
   addTitle: "When was this visit?",
   /** while the new visit's water and weather are read */
@@ -67,25 +67,25 @@ export const VISIT_WORDS = {
 export const VISIT_CONFIRM_WORDS = {
   label: "Confirm remove visit",
   title: "Remove this visit?",
-  detail: "Its water, weather, notes, photos and rating are recorded nowhere else. The spot stays, and so do any other "
-    + "visits. This cannot be undone.",
+  detail: "The water, weather, notes, photos and rating for this visit are saved only here. The spot and your other "
+    + "visits stay. You cannot undo this.",
   keep: "Keep it",
   go: "Remove",
 } as const;
 
 export const PREDICT_WORDS = {
-  intro: "How good each of the next five days may be, going by how you rated your visits here and how alike each day "
-    + "looks to them. The river's flow and the rain in the three days before count most, then cloud and air pressure, "
-    + "then air temperature and wind. It is how your rated visits compare, not a promise of fish.",
+  intro: "This shows how good each of the next 5 days may be. The app uses your ratings of past visits here. The app also uses "
+    + "how similar each day is to those visits. River flow and rain in the 3 days before count most. Cloud and air "
+    + "pressure count next. Air temperature and wind count least. The score is not a promise of fish.",
   /** the band over the days: whose ratings */
   top: "From your ratings",
   /** the mark on the coming day your ratings favour most */
   best: "Best going by your ratings",
   /** how many rated visits a day's prediction rests on */
   restsOn: (n: number) => (n === 1 ? "From 1 rated visit" : `From ${n} rated visits`),
-  /** the visit the day is most like, with its rating, date and how alike: "Most like your 5★ visit on 12 Oct (84% alike)" */
+  /** the visit the day is most like, with its rating, date and how alike: "Most like your 5★ visit on 12 Oct (84% similar)" */
   mostLike: (rating: number, date: string, score: number) =>
-    `Most like your ${starsText(rating)} visit on ${date} (${score}% alike)`,
+    `Most like your ${starsText(rating)} visit on ${date} (${score}% similar)`,
   /** no rated visit is even "similar" to the day (LIKE_READS.similar) */
   far: "None of your rated visits looks much like this day.",
   /** no rated visit could be compared with the day at all */

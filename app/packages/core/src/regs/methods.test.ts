@@ -62,8 +62,8 @@ describe("wayChips + waysVM (page v36 gearParts ways, prototype WAYS)", () => {
       { method: "ice_fishing", allow: true, rix: 1, info: "lines: 1 · must be attached to your line by a quick-release, tied on · Remove your ice hut before breakup · other", cites: [1] },
       { method: "crayfish_trapping", allow: true, rix: 0, info: "release anything in the trap that isn’t a crayfish · Set lines only in winter", cites: [0] },
       { method: "angling", allow: true, rix: 0, info: "with a light: submerged, within 1 m of the hook · with a downrigger: attached to your line by a quick-release", cites: [0] },
-      { method: "netting", allow: false, rix: 1, info: "not a lawful way to sport fish", cites: [1] },
-      { method: "angling", allow: true, rix: null, info: "fly fishing only: nothing but the fly on the line, no float, sinker or attractor", cites: [] },
+      { method: "netting", allow: false, rix: 1, info: "not allowed for sport fishing", cites: [1] },
+      { method: "angling", allow: true, rix: null, info: "Fly fishing only. Only a fly on the line. No float, sinker or attractor.", cites: [] },
       { method: "snagging", allow: false, rix: null, info: "", cites: [] },
     ]);
   });
@@ -72,11 +72,11 @@ describe("wayChips + waysVM (page v36 gearParts ways, prototype WAYS)", () => {
     expect(v.label).toBe("Ways to fish");
     // (T922) each condition its own item, a capital first and a full stop last
     expect(v.list.map((c) => [c.col, c.items.map((i) => [`${i.mark} ${i.name}`, ...i.notes])])).toEqual([
-      ["ok", [["✓ Spear or bow — not for trout or other game fish", "Not for game fish, salmon or protected species.", "Kokanee allowed."],
+      ["ok", [["✓ Spear or bow. Not for trout or other game fish.", "Not for game fish, salmon or protected species.", "Kokanee allowed."],
         ["✓ Ice fishing", "Lines: 1.", "Must be attached to your line by a quick-release, tied on.", "Remove your ice hut before breakup.", "Other."],
         ["✓ Crayfish traps", "Release anything in the trap that isn’t a crayfish.", "Set lines only in winter."],
         ["✓ Angling (rod and line)", "With a light: submerged, within 1 m of the hook.", "With a downrigger: attached to your line by a quick-release."],
-        ["✓ Angling (rod and line)", "Fly fishing only: nothing but the fly on the line, no float, sinker or attractor."]]],
+        ["✓ Angling (rod and line)", "Fly fishing only. Only a fly on the line. No float, sinker or attractor."]]],
       ["no", [["✕ Nets"], ["✕ Snagging"]]],
     ]);
     expect([v.src?.who, v.src?.open, v.src?.keys, v.src?.pages]).toEqual(["Province · This water’s ›", "srcs:ways", ["w:r0::r1", "w:r1::r1"],

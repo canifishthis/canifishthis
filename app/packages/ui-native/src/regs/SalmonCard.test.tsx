@@ -121,7 +121,7 @@ describe("the Salmon card", () => {
     expect(screen.queryByTestId("salmon-note")).toBeNull();
     fireEvent.click(summary);
     expect(screen.getAllByTestId("salmon-says-line").map((e) => e.textContent)).toContain("4 per day, only 2 over 50 cm (Jul 15–Aug 23)");
-    expect(screen.getByTestId("salmon-note").textContent).toBe("Salmon are set by DFO, not the provincial regulations above. Both apply.");
+    expect(screen.getByTestId("salmon-note").textContent).toBe("DFO sets the salmon rules. The B.C. rules above also apply. Follow both.");
     // (T1031 item 3) DFO's region page as the one Source line, a link that leaves the app to that page
     expect([screen.getByTestId("salmon-source").textContent, screen.getByTestId("salmon-asof").textContent])
       .toEqual(["SourceDFO notices, Region 6 Skeena ↗", "DFO page dated Aug 28, 2026"]);
@@ -339,7 +339,7 @@ describe("(T321) DFO's words on the card", () => {
                    { k: "note", sp: "Chinook", d: "", t: "No fishing for chinook. (see exception below)" }] } } } as SalmonFacts;
     render(<SalmonCard card={salmonCard(facts, { sids: [101], item: null }, JUL20)} palette={LIGHT} />);
     const box = screen.getByTestId("salmon-wording-changed");
-    expect(box.textContent).toContain("DFO changed the wording here — read their text");
+    expect(box.textContent).toContain("DFO changed the words here. Read DFO's text.");
     expect(box.textContent).toContain("Coho · Jul 15 to Aug 23");
     expect(within(box).getByTestId("salmon-words-text").textContent).toBe("4 per day, fish from shore on Sundays");
     // (T828) the rows whose words matter as printed are in the source fold, closed by default; the warning is not
@@ -382,7 +382,7 @@ describe("(T796, owner 2026-11-16 15:19) a book closure on the card says where i
             screen.getByTestId("salmon-source").textContent, screen.getByTestId("salmon-note").textContent]).toEqual([
       "National Parks and Ecological Reserves", `${BOOK} (all year)`, "SourceB.C. Synopsis p.9", "SourceDFO notices, Region 6 Skeena ↗",
       "Where the B.C. Synopsis closes a water to all fishing, salmon are closed there too (B.C. Synopsis p.77). "
-        + "Elsewhere salmon are set by DFO, not the provincial regulations above. Both apply."]);
+        + "Elsewhere, DFO sets the salmon rules. The B.C. rules above also apply. Follow both."]);
     // the book's lines come before DFO's source in the fold
     expect(screen.getByTestId("salmon-book-source").compareDocumentPosition(screen.getByTestId("salmon-source")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

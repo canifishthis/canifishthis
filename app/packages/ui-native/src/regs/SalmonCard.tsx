@@ -135,7 +135,7 @@ function Table({ card, palette, actions, images }: { card: SalmonCardVM; palette
                  notes={[...(t.bucket?.tiers ?? []).map((x) => x.line), ...(t.waterBuckets ?? []).map((w) => w.line)]}
                  rows={open.map((r) => speciesRow(r, actions, images))} bands={open.map(speciesBand)} palette={palette} />
       )}
-      {/* the species that may be fished another way today ("Check DFO", "Varies along this water"), then release only */}
+      {/* the species that may be fished another way today ("Check DFO", "Changes along this water"), then release only */}
       {others.map(([label, rs]) => (
         <ShutGroup key={label} kind="other" head={label} testID="salmon-other-group" palette={palette}
                    rows={rs.map((r) => speciesRow(r, actions, images))} />

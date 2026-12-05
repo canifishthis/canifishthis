@@ -44,13 +44,13 @@ Heavy jobs only through `scripts/heavy.sh`; a read-only review agent before each
    unpushed local branch `fix/T1402-mark-seeds-with-inside-water` (superseded by T1405).
 3. The FULL build (`python -m pipeline build --atlas --promote --hold-latest` via `scripts/heavy.sh`). A new clone
    lacks `data/generated/inseason/resolved.json`, `inseason/feed/`, `regs/dfo_salmon/`: copied (OUTSIDE-GIT, step 7).
-4. Binding diff read 12-04 (T1333 ## Owner): DFO snapshot kept, 0.12.0, NO staging release from the new clone until
-   he says; the Morice loss fixed by T1405 (#578). NEXT: full build again, `build_parity` vs side atlas `t1402b`, the
-   binding diff again plus `dfo_salmon.live run --dry-run`, to the owner; the 7 stale taps fixtures.
-5. After he reads it: pin the refetched files (`source_pins pin`, uploads to the build bucket; commit the sidecars with
-   the pins), `bc.pmtiles` hash-keyed (drop its `URL_NOT_BY_SHA` exception and the bootstrap caveat); the full gate
-   (`scripts/before_pr.sh`). Staging only; production is his.
-6. Retry `fetch_data.py --layers bathymetry_vectors` into scratch and compare with the copied zips.
+4. Binding diff read 12-04 (T1333 ## Owner): DFO snapshot kept, 0.12.0, the Morice loss fixed by T1405 (#578). Full
+   build again = `t1402b`; its diff = his minus the Morice; DFO dry-run: no change. He accepted it; NO staging release
+   until he says. Left for the release: the 7 stale taps fixtures (Fraser x15, West Road x27; `taps.py`).
+5. He said go (12-04: pins are not a release): pin the refetched files AND the copied depth zips (`source_pins pin`,
+   uploads to the build bucket; commit the sidecars with the pins), `bc.pmtiles` hash-keyed (drop its `URL_NOT_BY_SHA`
+   exception and the bootstrap caveat); the full gate (`scripts/before_pr.sh`). Staging only; production is his.
+6. Dropped (owner 12-04: "pin the charts vectors too and then the fact it is down is okay"): no FIDQ retry owed.
 7. Ask him about deleting the old checkout (and the scratch worktrees). Update `docs/repo-move/OUTSIDE-GIT.md`,
    `docs/runbooks/fresh-machine.md`, this page.
 8. T1382: the loose `data/source/` files into publisher folders, ONE PR, after step 6 (owner 12-03).

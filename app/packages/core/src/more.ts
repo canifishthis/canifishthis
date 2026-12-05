@@ -35,9 +35,9 @@ export const MORE_WORDS = {
       /** the edition has lapsed (`regsLapsed`): said first and without "likely", never folded into the count */
       lapsed: "Regulations out of date",
       unknown: "Some dates not recorded",
-      release: "Newer data available",
+      release: "Newer data is available",
     },
-    newRelease: "A newer data release is available. Reopen the app to use it.",
+    newRelease: "Newer data is available. Close the app and open it again to get the newer data.",
     /** In-season changes (T230): shown where placed; the warning stays for rows not yet placed (owner 2026-10-29 reword) */
     inseason: {
       title: MENU_WORDS.sources.names.inseason,
@@ -55,7 +55,7 @@ export const MORE_WORDS = {
       noneRunning: "None running now",
       weather: "Per saved spot",
       paired: "Matches the data",
-      mixed: "Out of step with the data",
+      mixed: "Does not match the data",
       unproven: "Not proven",
       imagery: "Online only",
     },
@@ -228,19 +228,19 @@ export type SyncKind = "fresh" | "stale" | "checking" | "downloading" | "done" |
 export const SYNC_WORDS = {
   /** the icon's name aloud, before its state */
   name: "Refresh data",
-  hint: "Checks the river flows, the salmon and in-season feeds and the data release again",
+  hint: "Checks again for river flows, salmon notices, in-season changes and new data",
   errorHint: "Shows what could not be updated, and lets you try again",
   checking: "checking now",
-  release: "a newer data release is available; reopen the app to use it",
+  release: "newer data is available. Close the app and open it again to get the newer data",
   checkedOld: (ago: string) => `last checked on this device ${ago}`,
-  feedNot: "river flows could not be reached",
+  feedNot: "the app could not load the river flows",
   /** fresh here, but the server's feed is old: nothing a tap can fetch, said without the dot */
-  serverOld: (ago: string) => `nothing newer to fetch; river flows last published ${ago}`,
+  serverOld: (ago: string) => `no new data. River flows were last updated ${ago}`,
   fresh: "up to date",
   /** (T231) */
   done: "up to date, just checked",
   downloading: (pct: number) => `downloading an update, ${pct}%`,
-  ready: "an update is downloaded and will be used at the next pause",
+  ready: "new data is downloaded. The app uses the new data the next time you leave the app and come back",
   waitingWifi: "an update is waiting for Wi-Fi",
   error: (what: string) => `could not update ${what}`,
 } as const;

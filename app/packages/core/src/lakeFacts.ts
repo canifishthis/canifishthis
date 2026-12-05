@@ -141,9 +141,9 @@ export function decodeLakeFacts(b: Uint8Array, handles: string): LakeFacts {
 export const LAKE_DEPTH_WORDS = {
   title: "Depth",
   digitised: "Depth lines drawn",
-  sheet: "A depth chart exists for this lake, but no lines are drawn",
+  sheet: "This lake has a depth chart. The map does not show the chart's lines.",
   loading: "Checking this lake's depth data…",
-  failed: "This release's lake depth data could not be read. That is a fault, not missing data.",
+  failed: "The app cannot show lake depths. The app could not read the depth file. This is an error in the app. The depths are not missing.",
 } as const;
 
 export type LakeDepthBlock =
@@ -171,11 +171,11 @@ export function lakeDepthBlock(i: { waterKind: string | null; sections: readonly
  * rows. Depth is the deepest charted LINE (a contour the chart draws), never a sounded maximum, and shows in the reader's one unit, metres or feet (T1397; it was both). A value the file does not carry makes no row: absence is the claim.
  */
 export const LAKE_INFO_WORDS = {
-  deepest: "Deepest charted line",
+  deepest: "Deepest chart line",
   /** the key strip's cell label (the cell is narrow) */
   deepestShort: "Deepest line",
   year: "Chart dated",
-  units: "Chart lines numbered in",
+  units: "Chart depths are in",
   metres: "Metres",
   feet: "Feet",
   area: "Surface area",
@@ -185,7 +185,7 @@ export const LAKE_INFO_WORDS = {
   depthTitle: "Depth chart",
   aboutTitle: "About this water",
   showOnMap: "Show on map",
-  showOnMapHint: "Opens the Facts map on this lake with the depth chart on",
+  showOnMapHint: "Opens the Facts map on this lake, with the depth chart shown",
   toRules: "Rules for this water",
   toConditions: "Flow, level and gauge",
   map: "Depth chart map of this lake",

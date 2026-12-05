@@ -131,7 +131,7 @@ describe("rawBanner / bannerOf", () => {
   it("a closed day: headline, run sentence, the chain deduped by words and level, the link", () => {
     const inp = inputs(), b = rawBanner(inp, settled(year()[170]!, [2, 3]))!;
     expect([b.kind, b.big, b.para, b.golink, b.reopen]).toEqual(["closed", "Closed · opens again Jul 6",
-      "No fishing for any game fish Jun 1–Jul 5. Together these closures cover it:", "Opens again Jul 6.", D(7, 6)]);
+      "No fishing for any game fish Jun 1–Jul 5. Together, these closures cover that time:", "Opens again Jul 6.", D(7, 6)]);
     expect(b.chain.map((c) => [c.text, c.scope, c.rule])).toEqual([
       ["Jun 1–15.", "This water", "e1::r1"], ["Jun 1–15.", "Region", "e8::r8"], ["Jun 16–30.", "This water", "e2::r2"],
       ["From streams, Jun 16–30.", "Named area", "e3::r3"], ["Closed unless opened by the park.", "Federal / parks", "e5::r5"]]);
@@ -145,7 +145,7 @@ describe("rawBanner / bannerOf", () => {
   });
   it("(T1078) closed all year by two closures together (Kirkup Creek's case): the year's sentence, both closures, each with its dates, level and page", () => {
     const b = bannerOf(inputs({ byDay: KIRKUP, day: D(11, 26) }), settled(KIRKUP[0]!, [10]), null)!;
-    expect([b.big, b.paras, b.reopen]).toEqual([["Closed all year"], ["No fishing for any game fish all year. Together these closures cover it:"], null]);
+    expect([b.big, b.paras, b.reopen]).toEqual([["Closed all year"], ["No fishing for any game fish all year. Together, these closures cover that time:"], null]);
     expect(b.chain).toEqual([
       { text: "Nov 1–Jun 14.", scope: "This water", rule: "e10::r10", book: [{ t: "book", printed: 30, pdf: 32 }] },
       { text: "Jun 15–Oct 31.", scope: "Region", rule: "e11::r11", book: [{ t: "book", printed: 31, pdf: 33 }] }]);
@@ -153,7 +153,7 @@ describe("rawBanner / bannerOf", () => {
   it("(T1078) three closures together: all three, from the selected day round the year", () => {
     const b = rawBanner(inputs({ byDay: THREE, day: D(6, 20) }), settled(THREE[0]!, [12]))!;
     expect([b.big, b.para, b.golink, b.chain.map((c) => [c.text, c.scope, c.rule])]).toEqual(["Closed all year",
-      "No fishing for any game fish all year. Together these closures cover it:", null, [
+      "No fishing for any game fish all year. Together, these closures cover that time:", null, [
         ["May 1–Aug 31.", "Region", "e13::r13"], ["From streams, Sep 1–Oct 31.", "Named area", "e14::r14"], ["Nov 1–Apr 30.", "This water", "e12::r12"]]]);
   });
   it("closed all year 'unless opened': today's frame names it, so its stored proviso is the line", () => {

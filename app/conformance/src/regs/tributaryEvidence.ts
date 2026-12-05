@@ -4,7 +4,7 @@
  *
  * Per origin the rail speaks for ("Hatchery ones: …" / "Wild ones: …" steps; an untagged step holds for both; no tagged
  * step: one group; a twin row: its own origin only), the steps that set the answer are the deciding ones with no tag
- * (the rule that sets it; a weekday part of today). A "Lowers the number" step is not read here: the rail draws one
+ * (the rule that sets it; a weekday part of today). A "Lowers the limit" step is not read here: the rail draws one
  * whether or not it lowered today's number; the stored answer's `narrow` says (`storedElsewhere`). `setByDown`: every
  * group has a setting step and each is kicked "<water> · its tributaries" (or a tributaries row's own name, `downWater`); `names`: those waters; `mentions`: every
  * deciding tributary water the rail draws.

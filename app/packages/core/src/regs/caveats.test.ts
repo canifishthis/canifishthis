@@ -73,7 +73,7 @@ describe("(T623 F4) partClosedOf: a closure of a part of the water the map can't
   it("in force on the day: 'Part of this lake is closed today', that closure first, the others under Other dates", () => {
     const s = settled({ day: NOV10, inpart: [{ rule: albas, now: false }, { rule: bay, now: true }, { rule: release, now: true }] });
     expect(lines(partClosedOf(s, lake, NOV10))).toEqual(["partclosed", "Part of this lake is closed today",
-      "The map can’t draw that part yet, so this page shows the rest of the lake.", true,
+      "The map cannot show that part yet. This page shows the rest of the lake.", true,
       "No fishing · Sep 1–Dec 31 | Where: Salmon Arm Bay, west of line between Engineer's Point and Sunnybrae Point",
       ["No fishing · Mar 15–May 14 | Where: Entire area north of Albas (map B in the regulations)"]]);
     // another day than today says the day
@@ -82,7 +82,7 @@ describe("(T623 F4) partClosedOf: a closure of a part of the water the map can't
   it("not in force on the day: a standing warning, every closure listed with its dates", () => {
     const s = settled({ day: { month: 7, day: 1 }, inpart: [{ rule: albas, now: false }, { rule: bay, now: false }] });
     expect(lines(partClosedOf(s, { item: { kind: "stream" } } as unknown as RegsInputs, { month: 7, day: 1 }))).toEqual(["partclosed",
-      "Part of this river closes at times", "The map can’t draw that part yet, so this page shows the rest of the river.", false,
+      "Part of this river closes at times", "The map cannot show that part yet. This page shows the rest of the river.", false,
       "No fishing · Mar 15–May 14 | Where: Entire area north of Albas (map B in the regulations)",
       "No fishing · Sep 1–Dec 31 | Where: Salmon Arm Bay, west of line between Engineer's Point and Sunnybrae Point", null]);
   });
@@ -140,14 +140,14 @@ describe("inPartOf: rules of parts the map can't draw", () => {
     expect(inPartOf(settled({ inpart: [{ rule: boat, now: true }] }), { item: null, key: { kind: "lake" } } as unknown as RegsInputs, ["vessel"])!.calm)
       .toBe("Fishing rules are the same everywhere on this lake.");
     expect(lines(inPartOf(settled({ inpart: [{ rule: spot, now: false }] }), inp, KEEP_FAMS))).toEqual([
-      "Some spots have their own rules", "Not in force today. The map can’t draw these places yet, so check where you are.", false,
-      ["No fishing", "Where: some spots, marked by buoys and signs. Look for signs.", "B.C. Synopsis p.32 ↗"], null]);
+      "Some spots have their own rules", "These rules do not apply today. The map cannot show these places yet. Check where you are.", false,
+      ["No fishing", "In some spots. Buoys and signs mark these spots. Look for the signs.", "B.C. Synopsis p.32 ↗"], null]);
   });
   it("a place the book leaves vague reads 'some spots … look for signs' (various / do not identify / buoys and signs)", () => {
     for (const p of ["at various locations", "the regulations do not identify it", "areas marked by buoys and signs"]) {
       const r = view(8, 3351, {}, { undrawn_part: p }, { book: [] });
       expect(inPartOf(settled({ inpart: [{ rule: r, now: false }] }), inp, KEEP_FAMS)!.items[0]!.where, p)
-        .toBe("Where: some spots, marked by buoys and signs. Look for signs.");
+        .toBe("In some spots. Buoys and signs mark these spots. Look for the signs.");
     }
   });
   it("T208: an area rule reads 'Outlet area only (see map 1): …', set apart, with the map's synopsis page linked", () => {

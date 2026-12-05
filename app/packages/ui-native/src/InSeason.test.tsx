@@ -128,7 +128,7 @@ describe("T263: the bell's Data update row", () => {
     // (T1310 review) HELD in the app (a slow line, no system downloader): nothing is queued, so it never says "by themselves"
     expect(vm("waiting-wifi", { bytes: 0, of: 120 * MB }, false).text).toBe("New regulations ready to download — waiting for Wi-Fi (120 MB).");
     expect(vm("downloading", { bytes: 30, of: 100 }).text).toBe("Downloading new regulations… 30%");
-    expect(vm("ready").text).toBe("New regulations downloaded — they'll apply next time you come back to the app.");
+    expect(vm("ready").text).toBe("New regulations are downloaded. The app uses the new regulations the next time you leave the app and come back.");
     expect([vm("waiting-wifi").counts, vm("downloading").counts, vm("ready").counts]).toEqual([true, false, true]);
     expect(releaseNoticeVM({ phase: "current", progress: null })).toBeNull();
     // (T390) a release refused for an old app is the App update section's strong prompt, not this row
@@ -176,7 +176,7 @@ describe("T390: the bell's App update section", () => {
   it("(T1073) the strong prompt while the store does not offer the app: whole words, no Update button", () => {
     draw({ vm: appUpdateVM({ channel: "play", check: { state: "current" }, tooOld: true, start: "idle" })!, onUpdate: () => {} });
     expect(screen.getByTestId("notice-app-text").textContent).toBe("New data needs a newer app. It is not available for your phone yet.");
-    expect(screen.getByText("The app keeps using the data it has, and asks the store again each time it opens.")).toBeTruthy();
+    expect(screen.getByText("The app keeps using the old data. The app checks the app store again each time you open the app.")).toBeTruthy();
     expect(screen.queryByTestId("notice-app-action")).toBeNull();
   });
   it("the gentle prompt sits first, above the data update; a failed start is said under the button", () => {
@@ -283,7 +283,7 @@ describe("T700: the bell's in-season inbox", () => {
     const seen = draw({ detail: "is-b" });
     expect(screen.queryByTestId("inbox")).toBeNull();
     expect(screen.getByTestId("inbox-detail-text").textContent).toBe("No fishing on Okanagan River");
-    expect(screen.getByTestId("inbox-detail-note").textContent).toBe("I have not placed this change on the map yet. Check it before you fish.");
+    expect(screen.getByTestId("inbox-detail-note").textContent).toBe("I have not put this change on the map yet. Read the notice before you fish.");
     // (T1031 item 3) its page as the one Source line, a link that leaves the app
     expect(screen.getByTestId("inbox-detail-source").textContent).toBe("SourceB.C. in-season changes ↗");
     expect(within(screen.getByTestId("inbox-detail-source")).getByRole("link").textContent).toBe("B.C. in-season changes ↗");
@@ -296,7 +296,7 @@ describe("T700: the bell's in-season inbox", () => {
     expect(screen.getByTestId("notice-empty-sub").textContent).toBe("In-season changes posted by BC Fish and Wildlife appear here.");
   });
   it("the feed could not be read: the line, as an alert", () => {
-    draw({ failure: "The latest in-season notices could not be read by this version of the app. Shown: the last ones it read." });
+    draw({ failure: "This version of the app could not read the newest in-season notices. The app shows the last notices it could read." });
     expect(screen.getByTestId("inbox-failure").getAttribute("role")).toBe("alert");
   });
 });

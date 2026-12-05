@@ -48,7 +48,7 @@ describe("the F5 table", () => {
     expect([button("CO").getAttribute("aria-expanded"), screen.queryByTestId("runs-lanes")]).toEqual(["false", null]);
     fireEvent.click(button("CO"));
     expect(button("CO").getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByTestId("runs-lane-other").textContent).toBe("RunIn the water: spawning or surveyed here · Passing throughJFMAMJJASOND"
+    expect(screen.getByTestId("runs-lane-other").textContent).toBe("RunIn the water: spawning or counted here · Passing throughJFMAMJJASOND"
       + "Enters fresh water Sep 11 – Oct 11, peak Sep 27Enters fresh water Sep 11 – Oct 12, peak Sep 20Enters fresh water Sep 19 – Oct 21, peak Oct 11"
       + "Lillooet · Passes through hereNo countsFraser Canyon · Spawns in this watershedNo countsLower Thompson · Passes through hereNo counts"
       + "South Thompson · Passes through hereNo countsNorth Thompson · Passes through hereNo countsInterior Fraser · Passes through hereNo counts"
