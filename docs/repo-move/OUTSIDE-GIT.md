@@ -62,7 +62,7 @@ copied; the repo is public. Sources: the repo's scripts and docs read from `main
 | FWA `bc_fisheries_data.gpkg` (10.2 GB; superseded by T1333 step 5: the old gpkg names are gone, one file per dataset now) | `data/source/` | atlas | bootstrap, sha256 in `data/source/pins.json` | yes: fresh-machine.md |
 | `hydat.sqlite3` (1.3 GB) | `data/source/` | gauges, flow stage | bootstrap, pinned | yes: fresh-machine.md |
 | `fish_obstacles/fish_obstacles.gpkg` | `data/source/` | atlas | bootstrap, pinned | yes: fresh-machine.md |
-| `bc.pmtiles` (4.4 GB) | `data/source/` | basemap build only | `fetch_data.py --layers basemap` (Protomaps latest build, range requests; T1383), then pinned (T1333 step 6) | yes: fresh-machine.md |
+| `bc.pmtiles` (4.4 GB) | `data/source/` | basemap build only | bootstrap (pinned hash-keyed, T1333 step 5), or `fetch_data.py --layers basemap` (Protomaps latest build, range requests; T1383) | yes: fresh-machine.md |
 | `basemap.pmtiles` (225 MB, the released one) | `data/generated/tiles/` | tiles, release | built from `bc.pmtiles` by bootstrap (`pipeline.deliver.tiles.basemap`), then released; not pinned (T1383) | yes: fresh-machine.md |
 | Depth vector zips (510) | `data/source/bc/bathymetry_vectors/` | depth lines | bootstrap (pinned), or `fetch_data.py --layers bathymetry_vectors` from the Province (T1383) | yes: fresh-machine.md |
 | `fwa_coast.gpkg` (559 MB) | `data/source/` | atlas coast cut (T678) | `fetch_data.py` (fwa_rivers, land layers) | NO: not pinned, not in bootstrap |
