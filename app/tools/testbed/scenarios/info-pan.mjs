@@ -51,9 +51,17 @@ export const infoPan = {
       return line;
     });
     await ctx.step('two fingers on the map, a pinch: the map zooms, the page does not', async () => {
-      if (!ts) return 'no multi-touch screen found: not driven';
+      if (!ts) ctx.skip('not driven: no multi-touch screen found');
+      // sendevent needs root: asked for once (as zoom-pinch); the AVD may refuse it (a Google Play image)
+      try { d.adb(['root'], { timeout: 30_000 }); await d.sleep(3000); d.adb(['wait-for-device'], { timeout: 60_000 }); } catch { /* tried */ }
       const a = shot('b');
-      pinch(ctx, ts, { w: size.W, h: size.H }, cx(), cy(), Math.round(Math.min(w(), h()) * 0.2), Math.round(Math.min(w(), h()) * 0.7));
+      try {
+        pinch(ctx, ts, { w: size.W, h: size.H }, cx(), cy(), Math.round(Math.min(w(), h()) * 0.2), Math.round(Math.min(w(), h()) * 0.7));
+      } catch (e) {
+        ctx.skip('not driven (sendevent needs root): ' + String(e.message ?? e).split('\n').pop().slice(0, 80));
+      } finally {
+        try { d.adb(['unroot'], { timeout: 30_000 }); d.adb(['wait-for-device'], { timeout: 60_000 }); } catch { /* was not root */ }
+      }
       await ctx.settle({ ms: 2000, frame: true });
       const b = shot('pinch');
       const after = await mapBox();
