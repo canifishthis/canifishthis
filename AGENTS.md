@@ -72,14 +72,15 @@ W46. **The guards stay in. A change that trips one fixes the cause; it never loo
 W47. **`main` is the protected trunk; every change reaches it through a pull request. Never push to `main`.** The
     trunk's name is typed once: `scripts/ci_paths.py` `TRUNK` (TypeScript: `app/packages/core/src/repo.ts`).
     - Branch from a fresh `origin/main` (`feat/`, `fix/`, `perf/`, `ci/`, `docs/`, `chore/`, `test/` + ticket id),
-      open the PR and enqueue it (`gh pr merge --merge --auto`); PRs land through the merge queue. Merge commits only: tickets cite lane commit hashes, which must survive.
+      open the PR; PRs land through the merge queue. Merge commits only: tickets cite lane commit hashes, which must survive.
     - Required checks are each workflow's last job (`scripts/ci_paths.py` `REQUIRED`); a skipped area is a pass.
     - Hooks live in `.githooks/` (`git config core.hooksPath .githooks` once per clone); the pre-push hook runs the
       tests the change reaches. `--no-verify` is an emergency skip only, said in the commit or PR. A long hook needs
-      an ssh keepalive (`ServerAliveInterval`) or GitHub drops the push.
-      Hooks queue on one machine lock; `BEFORE_PUSH_NO_LOCK="<reason>"` runs beside it, the reason printed.
-    - **Once before opening a PR** (and before a push of substance to it) run `scripts/before_pr.sh --title "<the PR title>"`; open the PR
-      only on its `before-pr: PASS` line (docs-only = every changed path is prose in ci_paths' docs area alone: check-tickets and docs tests; any other path or file kind, a new top-level non-markdown file, an empty or uncomputable diff: full gate). Read the PR's mutation report (report-only) before asking for review.
+      an ssh keepalive (`ServerAliveInterval`) or GitHub drops the push. Hooks queue on one machine lock; `BEFORE_PUSH_NO_LOCK="<reason>"` runs beside it, the reason printed.
+    - **Open the PR at once, then `scripts/before_pr.sh --enqueue` beside its CI** (owner 2026-12-04, T1416): it enqueues
+      only on `before-pr: PASS`, again after every push; never `gh pr merge --auto` by hand; disarm before a push.
+      Docs-only (only prose in ci_paths' docs area) runs check-tickets and the docs tests, anything else the full gate.
+      Read the PR's mutation report (report-only) before asking for review.
     - A release is cut (`python -m pipeline release --cut <version>`) to `release/<version>` and ships from there. A
       fix lands on `main` first, then is cherry-picked onto the release branch, which merges back into `main` by PR.
 W48. **Commits follow Conventional Commits, and the app version comes from them.**
@@ -87,7 +88,7 @@ W48. **Commits follow Conventional Commits, and the app version comes from them.
       anglers notice), `fix`, `perf` bump the app; `docs`, `chore`, `ci`, `test`, `refactor`, `build`, `style` do
       not (`app/tools/versioning.json`). `!` marks a change an installed app cannot take without updating. A PR
       title follows the same format and, with its merge-commit suffix ` (#N)`, fits 100: at most 93 characters while PR
-      numbers have three digits, 92 from #1000. Checked by `before_pr.sh --title`, on a push to an open PR, and in CI.
+      numbers have three digits, 92 from #1000. Checked by `before_pr.sh`, on a push to an open PR, and in CI.
     - `release --cut` computes the bump from the commits since the last `v*` tag and the owner confirms it. Never
       edit app.json's version by hand. A data-only release ships from `release/data-<date>` (`--cut --data-only`).
       Build numbers only go up. 1.0.0 is the owner's call.

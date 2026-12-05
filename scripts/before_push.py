@@ -188,7 +188,7 @@ def pushed_title_check(lines: list[str], gh=None) -> tuple[int, list[str]]:
             continue
         branch = parts[2][len("refs/heads/"):]                # the REMOTE ref: `git push origin local:other` pushes `other`
         try:
-            got = gh(["pr", "view", branch, "--json", "number,title,mergeable,state"])
+            got = gh(["pr", "view", branch, "--json", "number,title,mergeable,state,autoMergeRequest"])
         except (OSError, subprocess.SubprocessError) as e:
             out.append(f"WARNING: the PR title was not checked: gh could not run ({e})")
             continue
@@ -201,6 +201,10 @@ def pushed_title_check(lines: list[str], gh=None) -> tuple[int, list[str]]:
         pr = json.loads(got.stdout)
         if pr.get("state") != "OPEN":                         # gh pr view also answers a CLOSED or MERGED PR
             continue
+        if pr.get("autoMergeRequest"):          # (T1429) it would merge the pushed commit with no before_pr on it
+            rc = 1
+            out.append(f"PR #{pr['number']} has auto-merge armed: this push would merge without before_pr.\n  first: gh pr "
+                       f"merge {pr['number']} --disable-auto, then push, then scripts/before_pr.sh --enqueue")
         if pr.get("mergeable") == "CONFLICTING":
             out.append(f"WARNING: PR #{pr['number']} conflicts with main (mergeable: CONFLICTING); CI will not run on it")
         try:
