@@ -4,7 +4,7 @@ Status: OPEN — filed 2026-12-04 from tester feedback (iOS, 0.11 MapLibre build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1417 | iOS: the Info map's numbered badges read "min-max" instead of their numbers | OPEN | — | after pictures: iOS MapLibre, iOS Mapbox, Android, web; review |
+| T1417 | iOS: the Info map's numbered badges read "min-max" instead of their numbers | OPEN | — | independent review; web not pictured |
 
 Source: owner 2026-12-04: "I got sent feedback on iOS from a tester on current 0.11 maplibre build. Not sure how to
 reproduce but this is an issue in the markers where it says min max. Add as a ticket for 0.12". Screenshot:
@@ -43,6 +43,15 @@ reproduce but this is an issue in the markers where it says min max. Add as a ti
   `"min"` / `"max"` in `["min", ["get","n"]]` became the TEXT "min" / "max"; Android parses a bare string as an operator,
   web too. Fix: native MapLibre gets the whole reduce expression, `[["min", ["accumulated"], ["get","lo"]], ["get","n"]]`
   (`clusterReduceForm`, `info-marks.ts`, used in `native/maplibre/View.tsx`). Core's shorthand stays for web and Mapbox.
+
+## Proof (2026-12-05, Mamquam River, Facts tab; badges read "1-2", "3-5", "6")
+- iOS MapLibre: before `T1417-files/ios-maplibre-before.png` ("min-max" twice), after `ios-maplibre-after.png`.
+- iOS Mapbox (n1_iphone_mapbox, new one-install simulator): `ios-mapbox.png` reads right with the shorthand, so the Mapbox
+  View is unchanged. The bug was MapLibre iOS's NSExpression parse only.
+- Android MapLibre (`android-maplibre-after.png`) and Android Mapbox (`android-mapbox-after.png`): fine with the new / old shape.
+- Web: code path untouched (maplibre-gl takes the shorthand); not pictured (the worktree has no tiles).
+- The "2-7" on the map is the basemap's management-zone label (Region 2, zone 7: "2-4", "2-8", "2-18" elsewhere), not a cluster.
+- Scenarios: `run-ios.mjs t1417-ios`, `run.mjs t1417` (screenshots only; map text is not in the screen's words).
 
 ## Open findings
 - heavy.sh printed "done rc=0" for a build whose script died of a syntax error (the script was edited mid-run; plain syntax
