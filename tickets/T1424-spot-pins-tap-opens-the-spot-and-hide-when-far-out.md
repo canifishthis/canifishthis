@@ -28,7 +28,9 @@ only appear when zoomed in a bit so not visible at fullly zoomed out etc".
    - the zoom where they appear (e.g. 8 / 9 / 10);
    - whether anything shows further out (nothing, or one count per area);
    - whether the selected or just-saved spot stays visible at any zoom.
-   Search, the Spots list and "Show on map" still take the user to a hidden spot (the map zooms in to it).
+   "Show on map" (the Spots list, a spot's page) still takes the user to a hidden spot: the map frames it at zoom 14.
+   Search does not look up saved spots (its `spot` is a T927 boundary place), so after a Search the map can land
+   further out than the zoom where pins show.
 - Built through the `ui` agent, both engines (owner rule), with tests on the zoom threshold and the tap target.
   Readable at the largest text (T1418).
 
@@ -81,7 +83,8 @@ opening a parking mark (2 fail), the half-box test shrunk to a quarter (3 fail).
 ("Testbed pin T1424 ...").
 
 ## Part 2 — the zoom proposal (2026-12-05, lane T1424b)
-Proposal only, nothing built: `T1424-files/zoom-proposal.md` (the question is at its end), with the sheets
-`zoom-proposal.png` (Today, A, B) and `zoom-proposal-2.png` (Today, C, D), web app (MapLibre) at zoom 6 / 9 / 12.
-Recommended A: pins from zoom 9, nothing further out, the selected (last opened, shown or saved) spot stays. B: zoom 9
-and one count per area further out; C: zoom 10; D: zoom 9 with no exception. The phone pictures follow his pick.
+Proposal only, nothing built: `T1424-files/zoom-proposal.md` (the question is at its end) and one sheet,
+`zoom-proposal.png`: Today, A-D at zoom 4 / 6 / 8 / 9, and what all share (zoom 12; a water's own map), web app (MapLibre).
+Recommended A: pins from zoom 9; further out only "the spot you chose last" (a new rule: last opened, shown or saved).
+B: zoom 9 and a count box per area further out; C: zoom 8; D: zoom 9, all hide. Every option: a water's own map always
+shows that water's spots (770 of 19,793 waters, 3.9%, open their map further out than zoom 9). Phone pictures follow his pick.
