@@ -106,7 +106,7 @@ describe("the cluster properties in the shape the native SDKs read (T1417)", () 
         expect(spec).toHaveLength(2);
         expect(Array.isArray(spec[0])).toBe(true);                       // never the bare operator word
         expect((spec[0] as unknown[]).slice(1)).toEqual([["accumulated"], ["get", name]]);
-        expect(spec[1]).toEqual((c.clusterProperties as Record<string, unknown[]>)[name][1]);
+        expect(spec[1]).toEqual((c.clusterProperties as unknown as Record<string, unknown[]>)[name]?.[1]);
       }
     }
     expect(clusterReduceForm(NUMBER_CLUSTER.clusterProperties)).toEqual({
