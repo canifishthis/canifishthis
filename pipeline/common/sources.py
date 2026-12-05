@@ -757,7 +757,8 @@ _D = (
             ("weather",), "open_meteo", shows=("the last few days of weather",)),
     Dataset("esri_imagery", LIVE, "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/",
             "Esri-Terms", "esri", ("imagery",), "esri", shows=("the Satellite view, online only",)),
-    Dataset("mapbox_satellite", LIVE, "https://api.mapbox.com/v4/mapbox.satellite.json", "Mapbox-Terms", "mapbox",
+    # (T1411) the Maps SDK reads mapbox://mapbox.satellite from Mapbox's API host (the app's probe asks that host)
+    Dataset("mapbox_satellite", LIVE, "https://api.mapbox.com/", "Mapbox-Terms", "mapbox",
             ("imagery_mapbox",), "mapbox", shows=("the Satellite view on the phone apps, online only",)),
     Dataset("lucide_icons", BUILD, "https://lucide.dev (lucide-static v0.460.0, app/LICENSES/lucide.txt)", "ISC",
             "lucide", ("icons",), "lucide", shows=("the app's icons",)),

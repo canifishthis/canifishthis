@@ -484,7 +484,9 @@ def test_publish_only_refuses_a_build_of_the_other_environment():
 def test_build_apk_lists_a_missing_maplibre_repo_and_never_exits_silently(tmp_path):
     """(T978, 0.8.4 production build from a worktree) no cache/ made the AAR `find` fail and `set -e` end build-apk.sh
     with NO message. Now the precheck lists it with its fix beside every other failure and stops before the lock."""
-    env = {k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "MLN_LOCAL_MAVEN")}
+    # (T1411) MapLibre's build (the switch back): a build that names no engine is Mapbox's, which carries no MapLibre
+    env = {**{k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "MLN_LOCAL_MAVEN")},
+           "EXPO_PUBLIC_MAP_ENGINE": "maplibre"}
     gone = tmp_path / "no-such-maven"
     r = subprocess.run(["bash", str(ROOT / "deploy/staging/build-apk.sh"), "--precheck", "--no-upload"],
                        env={**env, "MLN_LOCAL_MAVEN": str(gone)}, capture_output=True, text=True, timeout=60, cwd=ROOT)
@@ -503,7 +505,9 @@ def test_check_maplibre_proves_the_archive_against_the_pinned_aar(tmp_path):
     SOURCE.txt but another file name is no pinned AAR; and the inner run stops when the AAR went away after the precheck.
     Each was a guard no test ran (a mutation that made it always pass went green)."""
     import zipfile
-    env = {k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "MLN_LOCAL_MAVEN")}
+    # (T1411) MapLibre's build (the switch back): a build that names no engine is Mapbox's, which carries no MapLibre
+    env = {**{k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "MLN_LOCAL_MAVEN")},
+           "EXPO_PUBLIC_MAP_ENGINE": "maplibre"}
     sdk = tmp_path / "sdk"
     # llvm-readelf stand-in: the "build id" is the .so's text (mln_id runs `llvm-readelf -n <so>`)
     _exe(sdk / "ndk/0/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-readelf",
@@ -541,10 +545,38 @@ def test_check_maplibre_proves_the_archive_against_the_pinned_aar(tmp_path):
     assert "no pinned MapLibre AAR in MLN_LOCAL_MAVEN=" in r.stderr and "nothing was built" in r.stderr
 
 
+def test_a_mapbox_archive_is_proved_by_its_libraries(tmp_path):
+    """(T1411) a Mapbox build (the release's engine, map-engine.js RELEASE_MAP_ENGINE, taken when the build names none)
+    carries Mapbox's map library and no MapLibre: the archive check passes on that, refuses two map SDKs or none."""
+    import zipfile
+    env = {k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "EXPO_PUBLIC_MAP_ENGINE")}
+
+    def apk(name: str, *libs: str) -> Path:
+        p = tmp_path / name
+        with zipfile.ZipFile(p, "w") as z:
+            for lib in libs:
+                z.writestr(f"lib/arm64-v8a/{lib}", "x")
+        return p
+
+    def check(archive: Path) -> subprocess.CompletedProcess:
+        return subprocess.run(["bash", str(ROOT / "deploy/staging/build-apk.sh"), f"--check-maplibre={archive}"], env=env,
+                              capture_output=True, text=True, timeout=60, cwd=ROOT)
+
+    r = check(apk("mapbox.apk", "libmapbox-maps.so", "libhermes.so"))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "build-apk: map engine mapbox" in r.stdout and "map engine: Mapbox (libmapbox-maps.so, no libmaplibre.so)" in r.stdout
+    r = check(apk("both.apk", "libmapbox-maps.so", "libmaplibre.so"))
+    assert r.returncode == 1 and "both.apk is a Mapbox build but carries libmaplibre.so: two map SDKs" in r.stderr
+    r = check(apk("none.apk", "libhermes.so"))
+    assert r.returncode == 1 and "none.apk is a Mapbox build without lib/arm64-v8a/libmapbox-maps.so" in r.stderr
+
+
 def test_build_apk_never_ships_an_unpinned_maplibre(tmp_path):
     """(T978, owner 2026-11-22: "Pinned upstream main (Recommended)") an AAR that is not pin.env's version — the old lean
     patch's, an experiment — is never proved against or shipped: the precheck lists it, --check-maplibre refuses."""
-    env = {k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "MLN_LOCAL_MAVEN")}
+    # (T1411) MapLibre's build (the switch back): a build that names no engine is Mapbox's, which carries no MapLibre
+    env = {**{k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "MLN_LOCAL_MAVEN")},
+           "EXPO_PUBLIC_MAP_ENGINE": "maplibre"}
     lean = tmp_path / "m2/org/maplibre/gl/android-sdk-vulkan/13.6.1-fslean/android-sdk-vulkan-13.6.1-fslean.aar"
     lean.parent.mkdir(parents=True)
     lean.write_bytes(b"")
