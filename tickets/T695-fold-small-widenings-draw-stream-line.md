@@ -1,10 +1,10 @@
 # T695 — Fold more small widenings into the stream: draw the stream line, not the polygon, where it is the stream
 
-Status: POSTPONED (deferred, owner 2026-11-13, verbatim: "Then the last 2 items for after closed testing should be moved to deferred with stocked lakes and bathy map etc.."). Moved to the deferred group with stocked lakes and the bathymetry map; earlier 2026-11-12: "this is after closed build though".
+Status: OPEN — due now: measure what depth-from-z8 did to tile sizes, with T699 (S); folding widenings stays parked until stocked lakes and the engine pick (owner 2026-12-04: "Split: due piece in (Recommended)", T1409); was: POSTPONED (deferred, owner 2026-11-13, verbatim: "Then the last 2 items for after closed t
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T695 | Fold more small widenings into the stream; draw the stream line instead of the unnamed polygons a river runs through (the 456, Q124/T153; real lakes stay lakes) | POSTPONED (deferred, owner 2026-11-13: moved to deferred with stocked lakes and bathy map; earlier "after closed build" 2026-11-12) | — | RULINGS E27; measure first; links T686 (candidate 9), T678 D1 |
+| T695 | Fold more small widenings into the stream; draw the stream line instead of the unnamed polygons a river runs through (the 456, Q124/T153; real lakes stay lakes) | OPEN | — | due: measure what depth-from-z8 did to tile sizes, with T699 (S); folding widenings stays parked until stocked lakes and the engine pick |
 
 Source: owner 2026-11-12, verbatim: "the unnamed polygons depends if it is actually a lake... I thought we already
 captured most of these. We could do another ticket in future to combine more small widenings as part of the stream. In

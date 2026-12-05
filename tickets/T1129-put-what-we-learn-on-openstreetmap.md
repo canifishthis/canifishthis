@@ -1,10 +1,10 @@
 # T1129 — Put what we learn on OpenStreetMap: missing BC streams and the names anglers use
 
-Status: OPEN — after the Play launch (its own chat); research and one small trial first
+Status: OPEN — back in the catalogue (owner 2026-12-04, T1409: "openstreetmap … could maybe get a different state?"); was: OPEN — after the Play launch (its own chat); research and one small trial first
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1129 | Put what we learn on OpenStreetMap: missing BC streams and the names anglers use | OPEN — after the Play launch (its own chat); research and one small trial first | | owner 2026-11-25; licence table per source, then a small trial import by the owner |
+| T1129 | Put what we learn on OpenStreetMap: missing BC streams and the names anglers use | OPEN | — | all (Claude); see the catalogue (T1409) |
 
 Source: owner 2026-11-25 (planning chat): "add a new ticket for this ... putting what we learn on osm", with a
 thread of 2026-11-19 pasted, in which he proposed the import to an OpenStreetMap contributor and got advice back.
@@ -77,3 +77,12 @@ Acceptance (first stage): the licence table with evidence per row, the measured 
 small area that the owner has opened in JOSM. Severity: none (a contribution, not a defect). Model: Opus for the
 conflation and export, Sonnet for the licence table and the proposal page. Size: L over several sessions; the first
 stage is M. Owner: yes (posts the proposal, makes every upload, answers the community).
+
+## Merged in 2026-12-04 (T1409)
+
+Owner 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+
+### T933 — A dataset for OpenStreetMap of the streams we added (`added_streams.json`) (from T933-osm-dataset-for-added-streams.md)
+- Status when merged: POSTPONED (deferred with T930, owner 2026-11-20: after the bathymetry map, stocked lakes and charts); nothing built. Source owner 2026-11-20 00:03, verbatim: "Then another one to work on creating dataset for OSM to add I added streams." Depends: none. Size M (+ community time). Owner: yes (accounts and posting).
+- What is there: `data/curated/waters/added_streams.json`: 324 streams (310 novel, 14 extensions of FWA lines), geometry (EPSG:3005), names, DEM-oriented flow direction, where each joins its receiver. Sources: Burnaby 242, Port Moody 50, Squamish 30 (city open-data layers, each under that city's open government licence, `pipeline/atlas/waters/added_streams/SOURCES.md`), 1 from OSM (Northrop Channel), 1 by hand (Sheldens Creek estuary channel); Abbotsford names are `name_variants`.
+- LEFT, in order (this is the stream half of T1129's steps 1-5): (1) licence check per city (the blocker): OSM accepts only ODbL-compatible terms; each municipal OGL needs the OSM community's compatibility answer or the city's written waiver (osm.org/wiki/Import/ODbL_Compatibility); an incompatible source stays out. (2) Leave out what OSM already has: match each stream against current OSM waterways (Overpass) by geometry overlap and name; output only the missing ones and name/tag gaps. (3) Build the file: GeoJSON/OSM XML in WGS84, tags (`waterway=stream|river|canal|ditch|drain` from `ftype`, `name`, `intermittent`/`tunnel=culvert` where the source says), lines drawn downstream (OSM direction rule), source and date in `source=*` on the changeset. (4) The import process, not an upload: Import wiki page, post to the OSM Canada community / imports list, a dedicated import account, small reviewed changesets (MapRoulette or Tasking Manager); the owner (or a local mapper) does the edits, Claude prepares files, page text and a review map.

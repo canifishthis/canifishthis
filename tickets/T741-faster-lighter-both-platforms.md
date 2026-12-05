@@ -4,7 +4,7 @@ Status: IN PROGRESS (a standing pass; `perf/t741` merged onto `redesign/stream-s
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T741 | Faster and lighter on iPhone and Android: a standing optimisation pass (cold start, first install, tap to page, memory, app size, download size). Next free ticket T742 | IN PROGRESS (standing pass; `perf/t741` merged onto redesign/stream-sections 2026-11-16 via `merge/held-group1`; lossy or visible savings are owner proposals) | — | owner 2026-11-14: "can you make sure to keep working on optimizations? make app faster and lighter for both ios and android". Builds on T360, T686, T716, T717, T719, T720, T722, T725, T737, T738, T740 |
+| T741 | Faster and lighter on iPhone and Android: a standing optimisation pass (cold start, first install, tap to page, memory, app size, download size). Next free ticket T742 | IN PROGRESS (standing pass; `perf/t741` merged onto redesign/stream-sections 2026-11-16 via `merge/held-group1`; lossy or visible savings are owner proposals) | — | owner 2026-11-14: "can you make sure to keep working on optimizations? make app faster and lighter for both ios and android". Builds on T360, T686, T716, T717, T719, T720, T722, T725, T737, T738, T740; plus T906 (merged) |
 
 Source: owner 2026-11-14 (evening), verbatim: "can you make sure to keep working on optimizations? make app faster and
 lighter for both ios and android".
@@ -77,3 +77,29 @@ and this file (the branch's rounds were already partly copied here; the branch t
 superseded. Android benches for it: `regs-open`, `tap-stalls`, cold start (the 40 ms slice), and the background
 alert check (conditional GETs of obs.json, the manifest and the version file).
 
+## Merged in 2026-12-04 (T1409)
+
+### T906 — The map buttery smooth: measure more speed-ups beside T903 (from T906-map-buttery-smooth-more-speedups.md)
+Status was IN PROGRESS (main chat; emulator lane with the T903 rerun; each candidate lands only on a measured win); no commits.
+Owner 2026-11-19 ~06:50 (main chat), verbatim: "could we test oother speed ups at same time? we want the map buttery
+smooth ideally". Related: T903, T876, T861, T855, T848, T420, T699.
+Work: in the same emulator session as T903's clean rerun (one emulator, interleaved arms, >= 6 rounds, stressed +
+unstressed, patched MapLibre): profile pans, pinches and mode switches on Salmon / Trout / Conditions, list the costs
+(tile parse, layout, symbol placement/collision, expression evaluation, feature-state writes, JS thread), then try the
+cheap candidates behind map-lab switches (fewer symbol layers or labels at low zoom, label fade off, no cross-source
+collisions, simpler casing at low zoom, line layers merged), each against base. A candidate lands only if it wins without
+a regression and the look is unchanged (or the owner approves the look).
+Where the time goes (2026-11-19 ~10:45, T903 rerun's traces; no candidate measured yet; stressed emulator, Salmon, Fraser
+Valley; `scratchpad/t903/t906/perf-sub.txt`, `scratchpad/t903/rerun/`):
+- Quick pinch (one 9.6 s window, base): MapLibre's 4 tile workers 7.4 s CPU > render thread 4.2 s > Android UI thread
+  0.6 s > our JS 0.5 s. ~45 % of the render thread's samples are the emulator's GPU pipe (gfxstream), which a phone does
+  not pay; the rest is in the stripped libmaplibre, so layout vs placement vs evaluation cannot be split.
+- Pans (24-48 flings per mode): ~600 ms of slow frames (> 50 ms) per fling against ~30 ms of JS stalls, no style swaps,
+  ~13 % of frames with a tile missing. Pan jank is native (render + workers), not our JS or feature-state writes.
+- Mode switch stays ~1-1.5 s stressed (~400 ms unstressed) per leg: the style swap and relabel.
+Left: (1) a symbolised trace (the patched AAR's unstripped `libmaplibre.so` for build 7bf3dc29..., fed to
+trace_processor) to rank layout / placement / evaluation; (2) the cheapest candidates as lab switches in ONE new APK,
+interleaved like T903: symbol layers off below a zoom, label fade 0, stream line layers in one bucket
+(`streamsOneBucket` exists), simpler casing at low zoom. Measure with the fixed `mode-switch` pan reading (raw frames
+inside each fling's window); the old capped summary counted the switch's own frames as pan frames.
+Owner lines: none.

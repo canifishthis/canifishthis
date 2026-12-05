@@ -2,9 +2,11 @@
 
 Status: IN PROGRESS — slices 1–7 done (slices 1–2 9bdc5ea2e, 5e8d817d9; 3 by T666; 4a/4b 716999ebc, 0f7b29678; 5a c79b4516b; 5b 5618e63bc, 3e933cc04, 34a4e0f61, afb6a5eda; 4c 26535857f; 6 424a4be66; 7 1e924f612); slice 8 steps 1–3 done (the mini world through the real atlas + reach, acd561469, 4a7c92f10; deliver on invented inputs 1cb204a3f; the mini release r-0266d965cfb6 committed and held to a rebuild by content, c9f050557) and step 4's first batch (@app/data line.test.ts on the mini release, 1c1609e51); left (Claude): step 4's rest — the ~36 app test files on `openRegsFixture*` (ui, ui-native) one package per batch, the pipeline logic tests that build toy bundles, the page oracle on the mini release, shrinking the regs fixture to the D2 walks.
 
+Holds the scanner and test-anchor gaps family since 2026-12-04 (T1409).
+
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T667 | Tests that grow with the app: fewer hand updates per release and per feature (audit and design first, Fable) | IN PROGRESS (slices 1–7 done; slice 8 steps 1–3 done: mini release r-0266d965cfb6 committed c9f050557, step 4 first batch 1c1609e51; left (Claude): step 4 rest — ~36 app test files on openRegsFixture*, toy-bundle pipeline tests, page oracle on the mini release, shrink the regs fixture) | 9bdc5ea2e, 5e8d817d9, 716999ebc, 0f7b29678, c79b4516b, fb91259ef, 5618e63bc, 3e933cc04, 34a4e0f61, afb6a5eda, 26535857f, 1e924f612, 424a4be66, acd561469, 4a7c92f10, 1cb204a3f, c9f050557, 1c1609e51 | owner 2026-11-11; closed-testing run; with T666 |
+| T667 | Tests that grow with the app: fewer hand updates per release and per feature (audit and design first, Fable) | IN PROGRESS (slices 1–7 done; slice 8 steps 1–3 done: mini release r-0266d965cfb6 committed c9f050557, step 4 first batch 1c1609e51; left (Claude): step 4 rest — ~36 app test files on openRegsFixture*, toy-bundle pipeline tests, page oracle on the mini release, shrink the regs fixture) | 9bdc5ea2e, 5e8d817d9, 716999ebc, 0f7b29678, c79b4516b, fb91259ef, 5618e63bc, 3e933cc04, 34a4e0f61, afb6a5eda, 26535857f, 1e924f612, 424a4be66, acd561469, 4a7c92f10, 1cb204a3f, c9f050557, 1c1609e51 | owner 2026-11-11; closed-testing run; with T666; plus T1002, T1137, T1138 (merged) |
 
 Source: owner 2026-11-11: "we need to also make the tests more expandable; right now they get progressively more
 unwieldy ... a Fable task to improve the tests generally, to naturally grow with the app without too many hand
@@ -15,6 +17,24 @@ Tests pinned section handles and counts that move with every atlas, frozen refer
 hand amendment per approved rule change, live-release tests were red from build to promote, and runners disagreed
 (fast-fail's no-build plugin, the chunked runner, a fresh clone). Audit + design: T667-audit.md (git history)
 (§4 the slices); the offender list and batches: T667-offenders.md (git history).
+
+## Merged in 2026-12-04 (T1409)
+The owner approved these merges on 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+
+### T1002 — Test-anchor scanners: an `absent` rule for pipeline/tests/anchors.py; record-equality and toBeUndefined gaps; part numbers after short template slots
+(from T1002-test-anchor-scanner-gaps.md; IN PROGRESS; commit T768; from T768 / T993 plan item 10, the app scanner `app/tools/check-test-anchors.mjs` gained `absent` in ff946c86e.)
+Done (lane L6, 2026-11-22): items 1 and 2 decided as measured gaps in the scanner headers: the pipeline half (`pipeline/tests/anchors.py` header "NO `absent` KIND HERE": 387 `assert "<str>" not in …` in 114 files and 84 typed key-set equalities, nearly all value pins; the release's follows run those tests on the candidate `RELEASE_DIR`); record pins and `toBeUndefined` (3 reads, about 35 record pins, none a column; the follows and `app/tools/part-end-proof.mjs` catch it).
+LEFT (Claude): 3. part numbers after a short-named slot (`onPart={(i, p) => calls.push(\`part ${i} ${p}\`)}` in `WaterMapView.test.tsx` let "part gnis:8634 4" through, fixed in 1716bcb87; a sound rule needs the callback name `onPart` or the slot's position after a `part` slot); 4. more `absent` spellings (T768 review, f89b7b093 added four): `Object.keys(x)` with `.toHaveLength(n)`, keys read through a variable, `expect.not.objectContaining`; 5. PROVENANCE is too wide: it excuses all of `tools/regs-fixture.test.ts` from the part-end proof's count, not only its byte-rebuild test (`6. deterministic: …`); narrowing needs a part-end proof run to see which tests the mutant fails besides 6 (not run). Done when each has a rule with an accepted case and a near-miss test (the header's protocol), or a stated, measured reason in the scanner header why it stays unscanned.
+
+### T1137 — Two pipeline scanners fail a push from the main checkout on a stray untracked file
+(from T1137-scanners-fail-on-a-stray-untracked-file.md; OPEN 0.10.1, no commits; from the 0.10.0 chat 2026-11-25; Sonnet, S, severity low; related T1021, T1127.)
+LEFT: the scanners read the files git tracks (or that are staged), never an untracked or ignored one, with a test holding a stray `.py` under `data/generated/`; a push from such a checkout passes. The stray files are answered and deleted.
+Owner line (answered, carried verbatim):
+- [x] 2026-11-25 — `data/generated/owner1028/one.py` sits untracked in the main checkout and makes two scanners fail pushes from there: is it yours and still needed? No chat deletes it. → "Not mine, delete it" (2026-11-25 17:39). Two more there (`rows_ab.py`, `two.py`): "(a) Delete both (Recommended)" (2026-11-27); deleted from the main checkout 2026-11-27, copies kept in the planning chat's night notes.
+
+### T1138 — The import scanner reads the word from before a quote inside a string as an import
+(from T1138-import-scanner-reads-from-in-a-string.md; OPEN 0.10.1, no commits; from the 0.10.0 chat 2026-11-25; Sonnet, S, severity low.)
+LEFT: `check-boundaries` (`app/tools/`) treats the word "from" followed by a quote inside a changelog string as an import and fails; make it parse imports (or at least skip string and template literals and comments), with a test using the sentence that tripped it.
 
 ## Owner decisions 2026-11-11 (on the audit, git history, D1–D6)
 - D1: retire the page v36 reference suite by suite, after the inventory shows nothing is lost.

@@ -4,7 +4,7 @@ Status: IN PROGRESS — the workflow is written; the Linux render proof is the n
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1131 | The store pictures are made by a GitHub workflow started by hand | IN PROGRESS — the workflow is written; the Linux render proof is the next step | | owner 2026-11-25: "yes", and "can be part of new repo transfer" |
+| T1131 | The store pictures are made by a GitHub workflow started by hand | IN PROGRESS — the workflow is written; the Linux render proof is the next step |  | owner 2026-11-25: "yes", and "can be part of new repo transfer"; plus T1113 (merged) |
 
 Source: owner 2026-11-25 in the store content chat (relayed): he asked "should picture generation be a gha?", the
 store chat recommended it, he answered "yes". Not started. Related: T1072 (the picture set), T1076 (`site.mjs`
@@ -52,3 +52,18 @@ native set at that size is the store chat's PR #238. The workflow makes every si
 included, and its size check is the list's.
 
 Left, from a retired restart page (2026-12-03): the `open_pr` test (after the owner's org switch "Allow workflows to open PRs"); two low review items: a run from a non-main branch carries that branch's commits, and a rerun collides on artifact and branch name.
+
+## Merged in 2026-12-04 (T1409)
+
+### T1113 — Store pictures: the salmon scene depends on one water's live DFO notices and fails out of season (from T1113-store-shots-salmon-scene-tied-to-live-notices.md)
+Source: store content chat 2026-11-24 23:50: store-shots scene `19-regs-salmon` fails today because the Vedder page has no
+"Salmon (DFO)" block (live notices change through the season). The scene is not in the current set, so nothing is
+blocked. Status was OPEN, with T1072 or 0.10.1; no commits. Depends: T1076. Severity low. Model Sonnet. Size S.
+Left:
+1. The scene runs against a pinned state (a frozen feed fixture and a set date, as the store video ticket T715 asks for
+   the video), not the live feed, so it renders the same in any month.
+2. Check every other scene for the same tie to live data or today's date; list them in the PR.
+3. The reshoot fails with the scene's name and the missing block, as it does now (keep that).
+Acceptance: the salmon scene renders on any date from a fresh checkout; no scene reads a live feed.
+Note: this workflow's hand-started runs show live data too (see T1131 above), so the pinned state serves both.
+Owner lines: none.

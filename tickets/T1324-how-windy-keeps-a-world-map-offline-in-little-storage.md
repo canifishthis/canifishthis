@@ -1,9 +1,9 @@
 # T1324 — How Windy keeps a shaded world map offline in so little storage, and what we can use
-Status: OPEN
+Status: OPEN — back in the catalogue (owner 2026-12-04, T1409: "add t1324 to open" (after the engine decision, T1155)); was: OPEN
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1324 | How Windy keeps a shaded world map offline in so little storage, and what we can use | OPEN | — | after 0.10.0: a research note with numbers, then options to the owner |
+| T1324 | How Windy keeps a shaded world map offline in so little storage, and what we can use | OPEN | — | all (Claude); see the catalogue (T1409) |
 
 Owner 2026-11-29: "look into why (How does windy use so little memory/storage. When I view app without internet it still has a shaded topo map of the world? That is crazy) to see if there are things we can use for it to reduce our storage footprint."
 Work: 1. measure ours first: the app's size on a phone by part (app bundle, basemap, regulation tiles, depth, run timing, fonts, sprites, stores), on Android and iOS, after a fresh install and after one update. 2. how such apps do it, from public sources and by looking at the installed app's files (no reverse engineering of code): a low-zoom raster or vector world bundled at a few MB, hillshade at coarse zooms only, modern image formats (WebP, AVIF), aggressive vector simplification by zoom, tiles fetched and cached on demand past the bundled zooms. 3. what applies to us, each with its saving in MB and its cost: coarser bundled basemap zooms with the rest on demand, a shaded relief layer at low zoom, fewer font ranges, per-region downloads, smaller depth and run-timing files, dropping what a release no longer reads. Nothing third-party is fetched at run time (self-host everything).

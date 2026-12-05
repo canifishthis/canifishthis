@@ -548,7 +548,10 @@ export const KEPT_ASSETS = {
   "tickets/T281-files": "tests (pipeline/tests/test_t100_area_caveat.py) read sub_lake_areas.json from it",
   "app-integration/T1047-shots": "the datum-change pictures: data/curated/gauges/datum_change_stations.json and GAUGE-DATUM-CHANGES.md name them",
   "app-integration/T244-shots": "the icon preview: store/listing-draft.md and open T447 name it",
-  "tickets/T928-shots": "open T938 names its shot",
+  "tickets/T1395-files": "the UI contract (UI-SPEC.md, UI-REVIEW.md): the ui-change skill reads it (T1409)",
+  "app-integration/T1108-files": "the offline-satellite handoff: open T1154 and T1155 cite it (T1409)",
+  "tickets/T1315-shots": "the add-spot pick B: open T1317 cites it (T1409)",
+  "tickets/T1334-shots": "the folder-list pick A: open T1317 cites it (T1409)",
   "app-integration/T665-main-rivers-map.html": "open T677 and next-rebuild.md name the held-lines map",
 };
 
@@ -557,7 +560,10 @@ export const KEPT_READERS = {
   "tickets/T281-files": ["pipeline/tests/test_t100_area_caveat.py"],
   "app-integration/T1047-shots": ["data/curated/gauges/datum_change_stations.json", "pipeline/docs/GAUGE-DATUM-CHANGES.md"],
   "app-integration/T244-shots": ["docs/app-integration/store/listing-draft.md", `${TICKETS_DIR}/T447-artist-app-icon.md`],
-  "tickets/T928-shots": [`${TICKETS_DIR}/T938-ios-browse-map-half-drawn-after-back.md`],
+  "tickets/T1395-files": [".claude/skills/ui-change/SKILL.md"],
+  "app-integration/T1108-files": [`${TICKETS_DIR}/T1154-map-engine-seam-imagery-provider-and-local-tiles.md`, `${TICKETS_DIR}/T1155-mapbox-trial-on-the-phone-apps.md`],
+  "tickets/T1315-shots": [`${TICKETS_DIR}/T1317-spots-spot-and-visit-flow-and-the-spot-page.md`],
+  "tickets/T1334-shots": [`${TICKETS_DIR}/T1317-spots-spot-and-visit-flow-and-the-spot-page.md`],
   "app-integration/T665-main-rivers-map.html": [`${TICKETS_DIR}/T677-next-rebuild-leftovers.md`, "docs/app-integration/next-rebuild.md"],
 };
 

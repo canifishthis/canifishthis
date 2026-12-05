@@ -4,7 +4,7 @@ Status: OPEN — after T1154's build switch (owner 2026-12-03); a trial on test 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1155 | Trial: the Mapbox engine on the phone apps (online satellite, corridor downloads, our own layers and painting), measured against today | OPEN — after T1154's build switch (owner 2026-12-03); a trial on test builds, not a release | — | owner 2026-12-03: speed numbers and a go recommendation are in (Work 3 result); he decides go / no-go; the letter to Mapbox is his to send |
+| T1155 | Trial: the Mapbox engine on the phone apps (online satellite, corridor downloads, our own layers and painting), measured against today | OPEN — after T1154's build switch (owner 2026-12-03); a trial on test builds, not a release | — | owner 2026-12-03: speed numbers and a go recommendation are in (Work 3 result); he decides go / no-go; the letter to Mapbox is his to send; plus T1108 (merged) |
 
 Source: owner 2026-11-25 evening (planning chat), verbatim: "then we could have. the next ticket after that be a
 testing it out for the apps. basically we can get a free token figure out how to properly have it in the map
@@ -76,17 +76,7 @@ Done 2026-12-03: the token `canifishthis` (public scopes only, no URL limit) is 
 usage emails at the lowest marks for "Maps SDKs for Mobile". On a no-go, he deletes `canifishthis` in Tokens.
 
 ### Letter to Mapbox (Work 4; the owner sends it to support)
-> Hello. I build Can I Fish This?, a free, open-source fishing regulations app for British Columbia (Android and
-> iOS). I am testing the Maps SDK (v11, through @rnmapbox/maps) on test builds and would like to confirm three things
-> before deciding:
-> 1. Offline tile regions downloaded with TileStore in Maps SDK v11 are billed only through monthly active users, with
->    no per-tile or per-download charge, including Mapbox Satellite.
-> 2. The app's source code is public. The token is passed in at build time and is not in the repository. Is anything
->    else needed for an open-source app to meet the "no redistribution" terms, given that users only see tiles inside
->    the SDK and the offline cache stays inside the app?
-> 3. Is a free public-interest app like this eligible for the Mapbox Community (nonprofit) program, and when is the
->    next review?
-> Thank you.
+The draft moved to `T1155-files/merged.md` (section "Moved from this page: the letter to Mapbox").
 
 ## Work 3 result: speed, MapLibre against Mapbox (2026-12-03, emulator)
 Report: `docs/app-integration/T1155-files/head-to-head.md`. Cold start to the drawn map: Mapbox median 3.8 s, MapLibre
@@ -148,3 +138,8 @@ real phones, keep MapLibre one setting away until the build ticket ships.
   Mapbox's id file unchanged, no new user. "river corridor isnt implement yet? this chat shouldnt implement those" ->
   "Skip it and remove my test-only code". Scope: "this chat is just to see general speed comparison"; his phone: "the
   internal test build with mapbox is very fast and feels faster then maplibre". "doesnt need second agent review".
+- [ ] 2026-11-25 — From the handoff, not ticketed yet, say when you want each: (a) our own corridor imagery (Sentinel-2 + LidarBC hillshade, offline, any engine); (b) a letter to GeoBC asking for orthophoto redistribution on river corridors (I draft, you send); (c) an application to Mapbox's nonprofit program. Default: none until the T1155 trial reports. (from T1108)
+
+## Merged in 2026-12-04 (T1409)
+
+- T1108 — Idea: the Mapbox mobile SDK for free offline corridor maps (research record, owner words, Mapbox / Esri terms): left is only what this trial's Work covers, plus corridor imagery from open sources, the GeoBC letter and the keyless Esri question (each a ticket when he asks). Full text in `T1155-files/merged.md`.

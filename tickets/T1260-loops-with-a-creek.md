@@ -4,7 +4,7 @@ Status: OPEN — design saved, not built; after 0.10.0.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1260 | Side-channel loops that a creek flows into (what T1242's loop removal left out) | OPEN — design saved, not built | — | pick it up after 0.10.0: the owner's picks (limit, keep-kinds, link vs tail vs draw-only), then build and diff bindings |
+| T1260 | Side-channel loops that a creek flows into (what T1242's loop removal left out) | OPEN — design saved, not built | — | pick it up after 0.10.0: the owner's picks (limit, keep-kinds, link vs tail vs draw-only), then build and diff bindings; plus T1247 (merged) |
 
 Source: the owner, 2026-11-27, verbatim, in order:
 - the goal: "the goal is to mostly have every stream be simply a single line the whoel way down ... sometimes taking the tail?"
@@ -65,6 +65,22 @@ Pictures and the owner's picks recorded; a bindings diff with no unasked answer 
 
 Related: T1242 (parent), T1247, T1241, T1240. Target: after 0.10.0. Depends: T1242. Size: L. Owner: yes (picks above).
 Default: leave loops with a creek as 0.10.0 leaves them.
+
+## Merged in 2026-12-04 (T1409)
+The owner approved these merges on 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+
+### T1247 — A braid loop that leaves and rejoins the same graph piece can never be pruned
+(from T1247-loop-on-one-graph-piece-never-pruned.md; OPEN, no commits; found by T1242 part A, lane G, 2026-11-27; Opus, S plus an atlas cycle, severity low.)
+Its creek-less loops go with T1242's pass in 0.10.0 (E31: 4,523 of the 4,549 removed are same-piece; #383 merged). LEFT: the route fix itself, with T1260
+(loops with a creek). `pipeline/atlas/graph/nests.py` `essential_routes` asks `_reaches_without(graph, src=M, banned=nest, want=M)`, which walks
+DOWNSTREAM from M looking for M, never finds it, and keeps the loop as "the only route" (the re-home step in `prune.prune_mainstem_loops` already knows
+the case). On the 2026-11-26 live atlas, re-asked on the post-prune graph: 760 loop groups, 238.9 km, 692 named waters, none with a creek (Little
+Qualicum River 4.3 km, Daer Creek 2.6, Lost Shoe Creek 2.4, Riske Creek 2.1, Fred Nelson Creek 2.0; list in the lane's `same_piece_bug_waters.tsv`,
+T1242 report); no distance limit, the dangling-end restore and the 5 km re-home cap still apply. Work: (1) a demand whose exit is one of the water's
+own sources is already met (`want in srcs`: spare), a test with a loop leaving and rejoining one piece; (2) an atlas side build, bindings diff per rule
+against live (AGENTS 63) moving only those loops' km. The owner decides together with T1242 (it renumbers section ids).
+Owner line (answered, carried verbatim):
+- [x] 2026-11-27 — Decide with the T1242 trial: fix the same-piece prune bug (760 loops, 239 km, 692 waters) in the release that takes the loop removal, or separately, or not. Not answered: he has not spoken to T1247. Covered in effect by his T1242 ruling (E31: "only remvoe the loops with no stream connecting it"): the creek-less pass removes these loops in 0.10.0. → covered by E31: "only remvoe the loops with no stream connecting it ..." (2026-11-27); #383 merged; the route fix goes with T1260.
 
 ## Owner
 

@@ -2,9 +2,11 @@
 
 Status: OPEN.
 
+Holds the Play Console warnings family since 2026-12-04 (T1409).
+
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1261 | Play Console warning: deprecated edge-to-edge APIs (Android 15) | OPEN | — | find which library calls the deprecated APIs (build check), then fix or upgrade it; no release assigned |
+| T1261 | Play Console warning: deprecated edge-to-edge APIs (Android 15) | OPEN | — | find which library calls the deprecated APIs (build check), then fix or upgrade it; no release assigned; plus T1262, T1263 (merged) |
 
 Source: the owner, 2026-11-27, read in Google Play Console (Android, closed testing), verbatim: "Your app uses deprecated APIs or parameters for edge-to-edge
 One or more of the APIs you use or parameters that you set for edge-to-edge and window display have been deprecated in Android 15. To fix this, migrate away from these APIs or parameters."
@@ -32,3 +34,50 @@ The warning is gone after the next Play upload (or the details show only third-p
 Android 15 walk with no content under the system bars; the owner's look answer recorded where one was asked.
 
 Depends: none. Size: S-M. Priority: normal. Owner: yes only if a look changes. Default: fix the code path, keep today's look.
+
+## Owner
+
+- [ ] 2026-11-27 — If Play Console shows a date for the 16 KB requirement, or says whether it blocks production access, write it here. Default: we read Play's public page. (from T1263)
+
+## Merged in 2026-12-04 (T1409)
+
+### T1262 — Play Console warning: orientation and resizability limits on large screens (Android 16) (from T1262-android-large-screen-resizability.md)
+Status was OPEN; no commits. Source: the owner, 2026-11-27, read in Google Play Console (Android, closed testing), verbatim:
+"Remove resizability and orientation restrictions in your app to support large screen devices
+From Android 16, Android will ignore resizability and orientation restrictions for large screen devices, such as foldables and tablets. This may lead to layout and usability issues for your users."
+Found (read-only, 2026-11-27): `app.json` has `"orientation": "portrait"` (becomes `screenOrientation="portrait"`);
+`plugins/with-optional-portrait.js` (T913) only marks the portrait hardware feature optional. No `resizeableActivity` set
+anywhere (platform default; the generated manifest not checked). `ios.supportsTablet` is false. Layout uses
+`useWindowDimensions` (`app/apps/mobile/src/App.tsx`); whether any screen assumes a phone-width portrait window is unknown.
+Left:
+1. Decide with the owner: keep the portrait lock for phones (Android 16 ignores it only on screens of 600 dp and wider) and
+   make the layout hold at tablet and foldable sizes, or drop the lock. Default: keep the lock for phones, make large screens work.
+2. Walk the app in an emulator at tablet and foldable sizes, both orientations and split-screen: map, water page, sheets,
+   guided tour, report form; list what breaks.
+3. Any look change (wider layout, side panel, max width) goes to the owner as whole options, one sheet each, one question.
+4. `with-optional-portrait` stays if the lock stays; if the lock goes, remove the plugin in the same PR.
+Acceptance: a written walk list with screenshots at phone, tablet and foldable sizes; no clipped or unusable screen in
+either orientation; the owner's pick recorded for any look change; the Play warning gone or explained.
+Size M. Priority normal. Owner: yes (look options). Default: phones stay portrait, large screens get a layout that works with no new look.
+
+### T1263 — Play Console warning: native libraries not aligned for 16 KB memory pages (from T1263-android-16kb-native-library-alignment.md)
+Status was OPEN; no commits. Priority HIGH (install or start failure on 16 KB devices). Source: the owner, 2026-11-27, read in
+Google Play Console (Android, closed testing), verbatim: "Recompile your app with 16 KB native library alignment
+Your app uses native libraries that are not aligned to support devices with 16 KB memory page sizes. These devices may not be able to install or start your app, or the app may start and then crash."
+Found (read-only, 2026-11-27): native code shipped: MapLibre native (`@maplibre/maplibre-react-native` 11.5.0, Vulkan variant
+per `app.json`; pinned or local build via `plugins/with-pinned-maplibre.js` / `with-local-maplibre.js`), Hermes and React
+Native 0.88 core, Expo modules (`expo-sqlite`, `expo-image-manipulator`, `expo-notifications`, `expo-location`, ...),
+react-native-gesture-handler, and `modules/bg-download`, `modules/exit-info`, `modules/memory-trim`. Which `.so` files are NOT
+16 KB aligned is UNKNOWN until a built AAB or APK is checked (guess: a prebuilt third-party `.so`, MapLibre or a pinned fork).
+R8 does not touch `.so` alignment.
+Left:
+1. Check a release build: `zipalign -c -P 16 -v 4 <apk>` (APK from the AAB), `unzip -v` / `llvm-readelf -l` on each
+   `lib/arm64-v8a/*.so` (LOAD alignment 0x4000 or more); or Play Console > App Bundle Explorer lists the unaligned libraries.
+   Record the list here.
+2. For each unaligned library: upgrade its package to a 16 KB build; for a pinned MapLibre rebuild with NDK r28 or newer (or
+   r27 with the 16 KB flag); our own modules: check CMake flags; `useLegacyPackaging` must not be on.
+3. Test on an Android 15 emulator image with 16 KB pages: install, start, open the map, a water page, a download.
+4. Confirm Play's deadline and whether this warning blocks production access or only updates (read Play's page); record the date.
+Acceptance: the unaligned list recorded; a build whose `zipalign -c -P 16` passes; the app starts and the map draws on a 16 KB
+emulator; the Play warning gone after the next upload; Play's deadline written here. Size M (L if MapLibre must be rebuilt).
+Owner line moved to the Owner block above (from T1263).

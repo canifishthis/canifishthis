@@ -1,10 +1,10 @@
 # T635 — Find where the fishways and government fish facilities are (the 23 m and 100 m no-fishing buffers)
 
-Status: POSTPONED
+Status: OPEN — back in the catalogue (owner 2026-12-04, T1409: "fishways … could maybe get a different state?"); was: POSTPONED
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T635 | Find where the fishways and government fish facilities are (the 23 m and 100 m no-fishing buffers) | POSTPONED | — | owner 2026-11-11: benched, data not good enough; findings kept (2e92f9f0b); CABD is CC BY-SA, commercial allowed |
+| T635 | Find where the fishways and government fish facilities are (the 23 m and 100 m no-fishing buffers) | OPEN | — | all (Claude); see the catalogue (T1409) |
 
 Source: owner 2026-11-11. Book p.9: no fishing "within 23 m downstream of the lower entrance to any fishway, canal, obstacle
 or leap" and "within a 100 m radius of any government facility operated for counting, passing or rearing fish (e.g.,

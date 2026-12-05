@@ -4,7 +4,7 @@ Status: PARTIAL 2026-11-09 — 25a6b7d54, 17d5f0dc3, fe0f4e659, 2bdcc1931, 84ef4
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T360 | App memory footprint: measure Android RSS by screen/feature, find what grows past ~400 MB (T351 crashes at 406/435 MB) | PARTIAL | 25a6b7d54, 17d5f0dc3, fe0f4e659, 2bdcc1931, 84ef47b | 11-09: idle/replaced SQLite closed, per-source panel cache, status index capped, rule-book copy reused; peak 379 MB (old APK) / 314 MB (HEAD+decay, not clean A/B); left: decay A/B … (detail: ticket file) |
+| T360 | App memory footprint: measure Android RSS by screen/feature, find what grows past ~400 MB (T351 crashes at 406/435 MB) | PARTIAL | 25a6b7d54, 17d5f0dc3, fe0f4e659, 2bdcc1931, 84ef47b | 11-09: idle/replaced SQLite closed, per-source panel cache, status index capped, rule-book copy reused; peak 379 MB (old APK) / 314 MB (HEAD+decay, not clean A/B); left: decay A/B … (detail: ticket file); plus T740 (merged) |
 
 Owner 2026-11-03: "could we look into the memory footprint of the app". Evidence: the two 0.4.0 foreground native
 crashes (T351) happened at 406 MB and 435 MB in use (one SIGSEGV); background LOW_MEMORY kills at 169 MB (0.3.0, 0.4.0).
@@ -52,3 +52,30 @@ the Vulkan/OpenGL result recorded here.
 
 ## Ledger detail (moved out of the ledger row, T540, 2026-11-22)
 11-09: idle/replaced SQLite closed, per-source panel cache, status index capped, rule-book copy reused; peak 379 MB (old APK) / 314 MB (HEAD+decay, not clean A/B); left: decay A/B rerun (t360-nodecay), real-phone GPU + Vulkan/OpenGL
+
+## Merged in 2026-12-04 (T1409)
+
+### T740 — The map kept under a water's page costs memory (iPhone measured, Android not paired) (from T740-kept-map-memory-with-page-up.md)
+Status was OPEN (owner 2026-11-17 ~15:11: "After 0.8.0 (Recommended)"; 2026-11-18 put on the 0.8.1 list ("All these fixes can go in 0.8.1"), not built in 0.8.1 to 0.8.3). Commits: none. First step: one like-for-like measure; the fix may be small.
+Source: iOS chat's memory scenario, 2026-11-14 (written in T725, fd045cd3c), after T717 (6c4547b13: the browse map is kept
+mounted, hidden, under a water's page so Back shows it at once).
+Measured (iPhone 17 simulator, build 081d93f90 against baseline 8ba815a23): a water's page up (Cultus) 279 MB against
+230 / 213 MB (+49 to +66 MB); peak (rule book opened a second time over a page) 389 MB against 274 MB; with a page up,
+closing the rule book frees about 10 MB (348 -> 338; 389 -> 343) where the baseline freed about 50 MB; leaving the page
+drops to 158 MB, so about 180 MB is held while a page is up after the book was opened. Not like for like: the new build
+carries every change since the baseline; two baseline runs differed by up to 40 MB on one step; the simulator's
+memory-warning trim frees nothing in either build. Android (build 32 verify lane, emulator): only after T717, no pair:
+354-411 MB with a page up over 15 Conditions repeats, 332-404 MB over 15 Map repeats, level, no climb; T717 lane's own
+estimate of the kept map 10-25 MB.
+Left:
+1. One like-for-like pair on each platform: the same build with the kept map off by a test-bed flag (not a shipped
+   setting) against on: page up, rule book open, rule book closed, page left.
+2. If the kept map is the cost: while hidden, drop what is cheap to get back (tile cache, off-screen sources; MapLibre
+   has a low-memory call on both platforms) and keep the camera and colouring; re-run T717's `back-flash`: 0 flash frames must hold.
+3. The rule book over a mounted map (389 MB peak, 10 MB freed on close) may be a second thing: say what holds it (the PDF
+   view kept alive, or the map under it) and whether closing the book should release it.
+4. A memory line in the test bed that fails when a page up costs more than an agreed figure over the map alone.
+Acceptance: the pair's numbers here for both platforms; a page up costs no more than about 25 MB over the map alone on
+either platform (or the reason and the owner's call); `back-flash` still 0 flash frames.
+Owner line, answered (verbatim form):
+- [x] 2026-11-17 — Kept-map memory: when? → "After 0.8.0 (Recommended)" (2026-11-17).

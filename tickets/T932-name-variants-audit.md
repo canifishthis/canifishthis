@@ -1,10 +1,10 @@
 # T932 — Audit the name variants file (`data/curated/waters/name_variants.json`)
 
-Status: POSTPONED (deferred with T930, owner 2026-11-20: after the bathymetry map, stocked lakes and charts; T200/T201/T634).
+Status: OPEN — due now: audit the stocking-sourced names (about 3,361 variants) beside T200's name review; the rest stays parked (owner 2026-12-04: "Split: due piece in (Recommended)", T1409); was: POSTPONED (deferred with T930, owner 2026-11-20: after the bathymetry map, stocked lakes a
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T932 | Audit name_variants.json: joined multi-lake lines, wrong targets, twins, book-print forms (owner) | POSTPONED (deferred with T930: after bathy map, stocked lakes, charts) | | owner 2026-11-20 "audit the name variants" |
+| T932 | Audit name_variants.json: joined multi-lake lines, wrong targets, twins, book-print forms (owner) | OPEN | — | due: audit the stocking-sourced names (about 3,361 variants) beside T200's name review; the rest stays parked |
 
 Source: owner 2026-11-20 00:03 (main chat), verbatim: "Add another ticket alongside the indigenous name one to audit the
 name variants." Context: T926 makes search find every entry as the file stands (owner: "use the name variants file as it
@@ -25,3 +25,16 @@ joined stocking lines that are several lakes in one string ("1. SKOOKUM L.  2. M
 5. `display` flags: every displayed variant is a real name with a source.
 Output: a report (counts + examples per class) and an owner page of proposed changes; nothing removed or renamed unasked.
 Depends: T926 (search reads the file as is). Size: M. Owner: yes (the proposals).
+
+## From T862 (closed 2026-12-04, T1409): the name audit half
+
+The owner, 2026-11-18 ~17:30, verbatim: "tyhe search doesnt show this? (Waters with an official name plus a different
+name that search also finds: 1,078 (1,005 lakes, 73 streams). For example, stocking records call Sixteen Mile Lake
+"Baker Lake", and Tranquille Lake "Lake #355". ) if searching one the other doesnt come up? this is a future ticket i
+think? it will also involve auditing the name vairations especially stocking/bathy maps"
+
+The audit: the stocking and bathymetry names were matched to FWA lakes automatically; check them before search leans on
+them (a wrong alias sends an angler to the wrong lake). Start with names that are not the official name's spelling
+(~1,050 stocking + bathymetry), multi-lake titles ("CHICKEN RANCH L.  MENZIES L.  KANE VALLEY CHAIN"), numbered lakes
+("LAKE #355"), and one alias on two waters. Proposals go to the owner (review app). Counts (r-86d43303bee2): stocking
+~770 / bathymetry ~300 / regulation ~110 / angler-info markers ~40.

@@ -2,9 +2,11 @@
 
 Status: PARTIAL — afbdaf2d2 (W3 reads), 924221934 (W8 + item 5), dd7032d6c (W9), 026ca775b (W13 etag), 069d61d45 (item 3 channel), e777f33e8 (item 2 daily jobs watched), cb1ac2397 (item 6 no window), 306056ce9 (item 4 worker half). left (Claude): item 2's outside heartbeat (a second worker), item 4's app outbox (refused queued report shown, send() honest), item 7 (review app), item 8 (report/3 locator).
 
+Holds the feeds-worker-audit family since 2026-12-04 (T1409).
+
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T558 | Feeds worker: a failed state read is not written back empty; the owner hears when crons, backup or email stop; queued reports are not lost | PARTIAL — left: outside heartbeat, app outbox half of item 4, items 7 (review app) and 8 | afbdaf2d2, 924221934, dd7032d6c, 026ca775b, 069d61d45, e777f33e8, cb1ac2397, 306056ce9 | data pipeline review 2026-11-09 (verified); rank 14, severity 3, 8 findings; + T608C W3, W8, W9, W13 |
+| T558 | Feeds worker: a failed state read is not written back empty; the owner hears when crons, backup or email stop; queued reports are not lost | PARTIAL — left: outside heartbeat, app outbox half of item 4, items 7 (review app) and 8 | afbdaf2d2, 924221934, dd7032d6c, 026ca775b, 069d61d45, e777f33e8, cb1ac2397, 306056ce9 | data pipeline review 2026-11-09 (verified); rank 14, severity 3, 8 findings; + T608C W3, W8, W9, W13; plus T609, T597 (merged) |
 
 Source: data pipeline review 2026-11-09 (owner-led; 14 areas + a gap check, every finding re-read against the code and release data by a second reviewer). Rank 14 of 17; highest severity 3 of 5.
 
@@ -44,3 +46,17 @@ window (cb1ac2397); W9 purge failures (dd7032d6c).
 A failed or corrupt R2 read of status.json / notify state stops the write (test). An outside heartbeat (worker-started, no GitHub schedule) tells the owner when the worker or the backup stops. feeds.sh refuses a deploy with no email secret. A queued report the endpoint refuses is shown to the user as not sent.
 
 Depends: —. Size: M. Owner: no.
+
+## Merged in 2026-12-04 (T1409)
+
+Owner 2026-12-04 (T1409): List 1 "Apply all 47 (Recommended)"; the families "Combine into 14 (Recommended)".
+
+### T609 — Feeds worker: fixes from the outside-in audit (from T609-worker-audit-fixes.md)
+- Status when merged: PARTIAL. Source: T608 part C audit (git history: T608C-findings.md; W1-W20). W3, W8, W9, W13 are T558's; W2, W6 are T559's. Depends T558, T559 (same files; one agent does all three in order).
+- Built: W7 f19e26a3b, W1 592144f2e, W4 7f0273448, W5 dbef7f480 (the ranked-share check not added), W15 ccd044950, W14 ed4872785, W12 9423258fa, W10 worker side d9a13521e, W11 a09928919, W19 by cap c09d3c180.
+- LEFT: (1) W17: size caps and no blind redirects on upstream reads, ECCC values range-checked. (2) W20: crash kinds never told are not re-read every run. (3) W16 (worker + review app): a second read-only token for GET /reports and /crashes (the review app no longer holds the token that runs jobs and sends mail), a production twin of `deploy/staging/rotate-run-token.sh`, scripts pass the token with `curl -H @file`. (4) Review app (`curation-review/`; list the change for it, do not edit it here): W18 the Reports tab reads staging by default (`backend/reports.py` DEFAULT_URL), needs a staging/production switch (or both listed), each with its own token file (`.run-token`, `.run-token.prod`), add it to T404's switch list (overlaps T558 item 7); W10 the tab shows "list cut at 500" / "N unreadable" when GET /reports and /crashes answer `truncated` / `skipped` (d9a13521e). Anything not done is listed in the report with its W number.
+- Acceptance: each W item has a test or is closed with a reason; worker tests green; nothing deployed without the owner's usual staging deploy. Size M-L.
+
+### T597 — Two feeds worker run failures on 2026-11-09/10 are explained and guarded (from T597-worker-run-errors-nov-9-10.md)
+- Status when merged: PARTIAL. Built items 1-3: 5c7b9719d (gauge crons skip 00:05 UTC; a late run meeting the turn is one degraded line, with T550 item 4), ecd2de06a (obs.json keeps last rows of stations not rewritten), 7834e740e (worker serves `inputs` on /status.json, status.ts INPUT_FORMATS; both sync-inputs scripts, one copy `deploy/lib/input-formats.sh`, refuse an input format the deployed worker does not list), prod twin 5325db02f (prod's first seed needs `FEEDS_WORKER_NOT_LIVE=1`). Staging worker with `inputs` deployed 2026-11-12 00:08 UTC. The gauges' 00:05 UTC whole-run 404 (428 stations) was confirmed on two nights and about 6 of 7 by the 7-day count; the 08MF0xx 404 did not reproduce. Overlaps T550, T558.
+- LEFT (Claude): read a week of /status (the archive has the run log) for item 1: no whole-run gauge failure at the day turn. Acceptance: that, and uploading a newer-format input before its worker fails at upload with a plain message (built). Size S-M.

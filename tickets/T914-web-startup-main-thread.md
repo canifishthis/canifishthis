@@ -2,9 +2,11 @@
 
 Status: OPEN (after 0.8.3; owner 2026-11-19 ~12:00 "yes ticket it"; raised again 2026-11-24 with a production Lighthouse run: 0.9.2).
 
+Holds the web speed family since 2026-12-04 (T1409).
+
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T914 | Web start: break up the first script's evaluation and the first screen's build (mobile Lighthouse) (owner) | OPEN | after 0.8.3 | owner 2026-11-19 ~12:00; again 2026-11-24 (production Lighthouse: 25.2 s main thread, 7.1 MB first load): 0.9.2 |
+| T914 | Web start: break up the first script's evaluation and the first screen's build (mobile Lighthouse) (owner) | OPEN | after 0.8.3 | owner 2026-11-19 ~12:00; again 2026-11-24 (production Lighthouse: 25.2 s main thread, 7.1 MB first load): 0.9.2; plus T409 (merged) |
 
 Owner 2026-11-19 ~12:00 (main chat), asked what else could be done about "most of that delay is the main code starting
 up, which these changes don't touch" (T910's result), verbatim: "yes ticket it".
@@ -54,3 +56,38 @@ read them from the link while it lasts.
 
 Web and native split by file (AGENTS 34a). Phones must not change: `pnpm platform`, plus the Android testbed
 mode-switch and zoom-pinch benches if any shared start code moves.
+
+## Merged in 2026-12-04 (T1409)
+
+### T409 — Water pages: the next Lighthouse wins (later) (from T409-lighthouse-easy-wins.md)
+Status was PARTIAL. Commits: e843253e7, 011c8a8b8, 4771bb914, eb118fd15, 17791608a, e92983641 (staging 0457d354). Links:
+T405, T196, T269, T282. Size S-M per item. Owner: no. Also carried the leftovers of T188, T196, T405, T198 (ticket audit
+2026-11-05, owner: read each file's open items and finish them here; each closes pointing here).
+Source: T405 outcome on staging (fc215b52): water pages Perf 77-88, LCP 2.1-2.5 s, CLS 0.002, A11y 100; region hubs 97-100;
+what is left is the app's boot (TBT 350-520 ms) and bytes before first paint. Measure each item alone (Lighthouse mobile,
+vedder / cowichan / skeena, 3 runs median) and keep only what moves the score. Not on the list (owner said no, or it
+changes behaviour): booting the app only at the first touch. Owner 2026-11-05: build the map only when it is first seen on
+water pages (web-only), keep the Cloudflare scripts; later "desktop waits too".
+Done (local rig: staging site's shape, data from data-staging, lighthouse 12.8.2 mobile, 3 runs median; staging varies +-10):
+1 fonts: 8 faces as lossless WOFF2 at `/assets/fonts/` (`tools/emit-web-fonts.mjs`) (011c8a8b8); 2 verify: WebCrypto sha256
++ DecompressionStream, web-only (`source.web.ts`) (e843253e7); 3 code splitting not done (maplibre 1 MB runs at load for the
+warm map); 4 sql.js after paint already true (T405 db643ad12); 5 cache headers (`/_expo/static/*` is `max-age=0,
+must-revalidate`): no score, not done; 6 injected scripts: Cloudflare JS detections (~70 ms CPU) + Web Analytics beacon on
+prod and staging: zone setting, owner (T240 section 7). Staging kept set (0457d354 vs fc215b52, r-5a5999c94588): vedder 76 ->
+83, cowichan 83 -> 83, skeena 67 -> 77; region/2, about 100. Lazy map (`Map.web.tsx` gate drawing an empty box
+`data-map-unbuilt` until seen; "seen" = no ancestor at computed `opacity: 0`, `packages/map/src/web/firstSeen.ts`; first back
+builds it, ~1-2 s once, accepted; tests `firstSeen.render.test.tsx`, mutation-checked; `app/MAP.md`): measured 2026-11-06
+(HEAD e8ebf21f4) mobile 93 . 91 . 93 (TBT 149 . 272 . 147 ms, LCP 2.48 . 2.25 . 2.48 s), desktop 1440x900 99 . 100 . 99.
+Left:
+1. The T269 page-vs-tap pairs (JS off vs landed app, 390x844 / 1440x900) unchanged to the hundredth; before: vedder
+   14.70 / 4.85 % (live DFO strip), cowichan 0.03 / 0.16 %, skeena 0.03 / 9.16 %.
+2. Phone-width manual check: land on a water page, back -> the map appears framed on the water, coloured; tap a water ->
+   map at once. Then staging.
+3. Still between the pages and 90+ / the LCP gate: LCP 2.2-2.8 s (gate 1.8: 6 faces + fish thumbnails before the largest
+   paint); the regs store's rules decode (`unpackBlob`, fflate raw inflate with a dictionary) ~0.4 s at 4x: a smaller yield
+   slice would cut its long tasks, touches native.
+4. Fonts fetched twice (T304's Fast-3G run, 2026-11-06): after the page's WOFF2 faces the app bundle loads its own TTF copy
+   of every face (expo-font assets, 8 x 36-48 kB, ~315 kB). Making the app use the page's WOFF2 faces on the web (same
+   family names) would save those bytes on every landing. Not done.
+Acceptance: each item measured before/after; water pages >= 90 if reachable; hubs stay >= 95; T269 pairs unchanged.
+Owner lines: none open.

@@ -4,7 +4,7 @@ Status: OPEN — design settled 2026-11-28 (structure 2026-11-27; Conditions foo
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1189 | An Info tab in place of the Runs tab: runs, stocked lakes, depth charts and more (design) | OPEN — design settled (foot C); in the build; 0.10.0 waits for it; owner: see ## Owner | — | the build (web, then native), his look at the proposals marked below |
+| T1189 | An Info tab in place of the Runs tab: runs, stocked lakes, depth charts and more (design) | OPEN — design settled (foot C); in the build; 0.10.0 waits for it; owner: see ## Owner | — | the build (web, then native), his look at the proposals marked below; plus T1297 (merged) |
 
 ## The thread of 2026-11-27/28 (his words verbatim, in order; "Reading:" is the planning chat's)
 - Source (2026-11-26 ~17:50): "changing the runs tab to be info tab where runs will be part of it but it will also be where the stocked lakes, bathy maps/charts etc etc live".
@@ -70,3 +70,17 @@ later cleanup: the Change code that nothing can reach now (core conditions.ts, u
 ## Owner
 - [x] 2026-11-28 — Prototype round 4 (held at his word, 01:31) then round 5: the Conditions foot → "C: forecast row (Recommended)" (2026-11-28 08:03). The design is settled; the build runs.
 - [ ] 2026-11-28 — His look at the planning chat's build calls listed above, on staging pictures. Default: they ship as built.
+- [ ] 2026-11-29 — Emulator look at the Info tab: a charted lake (map pinned, scroll), a lake with no chart, a river. (from T1297)
+
+## Merged in 2026-12-04 (T1409)
+
+### T1297 — The water card's Info tab, a laid-out page (from T1297-info-tab-page.md)
+Status was IN PROGRESS: built and shipped in 0.10.0 (way A); the polish pass waits for T1332 (owner 2026-11-29: data
+first, then UI proposals). Commits: none listed.
+Owner 2026-11-29 (verbatim): "Wait this feels like it would be really gross to look at on real release." / "We don't want to do any proposal we just want a clean UI/ux that matches current style. ... Also could make stuff collapsible etc. add any info you think a fisher would want." / "I meant a second map like how the gauge pathway has its own map? But this one just shows the single charted water and basemap? ... The map would be at top etc. also we want to make sure we have a really well layed out info style here and should take inspiration in how to lay out data like that from other apps. Still lno proposal I will trust" / "The map should maybe be pinned to top for lakes? Also for streams I don't think we need the map in info. Could revisit later but it is only needed for lakes with charts right now".
+Built: a charted lake pins the gauge page's `MiniMap` (Depth through the shared style) above the scroll; under it a key
+strip and folding sections Fish runs, Depth chart (deepest charted LINE in metres and feet, chart date, units, Show on
+map), About this water (kind, area, links across). A lake with no chart and a stream: no map, no Depth section.
+`lake-facts` is `lakes/2` (deepest line, year, units); `Water.areaHa` reads `item.area_ha`.
+Left: the polish pass after T1332 (data first, then a clean look that matches the current style, no proposals; inspiration
+from how other apps lay out data like this); the emulator look (owner line moved to the Owner block above).

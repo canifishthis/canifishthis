@@ -3,7 +3,7 @@ Status: IN PROGRESS — built and merged (#479, #480, #488, #496); left: folders
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1317 | Spots: a spot apart from its visits, and a clearer spot page | IN PROGRESS | #488 c15838dc9, #496 83033652c | one APK + the test bed + phone checks (step 5, restart page) |
+| T1317 | Spots: a spot apart from its visits, and a clearer spot page | IN PROGRESS | #488 c15838dc9, #496 83033652c | one APK + the test bed + phone checks (step 5, restart page); plus T1197, T1315, T1334 (merged) |
 
 Owner 2026-11-29, Play Internal build 45 (0.10.0), three screenshots; release not named. His words, by part:
 - A. Pick the water: "The highlighting of a stream when clicking "pick the water" has 2 issues one is it is barely visible. And 2 it into highlights one section not entire water."
@@ -49,3 +49,52 @@ Left, from a retired restart page (2026-12-03): the rewritten test bed scenarios
 - [x] 2026-11-30 — Which release: after 0.11.0 / inside 0.11.0 → "Inside 0.11.0" (2026-11-30)
 - [x] 2026-11-30 — A in dark: the picked water gets the pink highlight ring; the browse map's tapped water too (A) or the pick step only (B)? (pictures: the pick step light/dark, before/after) → "A: Ring everywhere (Recommended)" (2026-11-30)
 - [x] 2026-11-30 — The five clarity words, worst to best: A Muddy · Murky · Tinted · Clear · Very clear / B Blown out · Dirty · Stained · Fair · Gin clear / C how far you see (cm) → "B: Angler words" (2026-11-30)
+
+## Merged in 2026-12-04 (T1409)
+
+### T1197 — Report a problem on a saved-spot page; a spot visited more than once (from T1197-report-a-problem-on-spot-pages-and-multiple-visits.md)
+Built and merged with T1317: f51dc604d (#496 83033652c). Source: in-app report `edb80e33ad6e7951` (marked [feature];
+production worker, 0.9.0), first read by `pipeline reports --since 2026-11-25`; feedback log F54. Related: T1115, T1095,
+T714. Work done: a "Report a problem" link on the spot page (the report carries the spot's id, never its coordinates;
+T1004 holds the tag placement); the multiple-visits layout is T1317's visit cards newest first, a page per visit.
+Left: phone check (Report from the spot page ⋯ sends the spot id only; visit cards newest first). Goes DONE with the
+others after the phone checks.
+Owner line, answered (verbatim form):
+- [x] 2026-11-26 — Pick the multiple-visits layout from the options T1115's redesign brings. Default: one list of trips under the spot, newest first. → "A: spot + visit pages" (visit cards newest first, a page per visit; `T1317-shots/page-A.png`) (2026-11-30)
+
+### T1315 — Adding a spot: choosing where is its own step, not rows that unfold in the list (from T1315-add-a-spot-as-its-own-step-not-an-expansion.md)
+Merged (#491 c387a2d94; "Skip: spot only" in #496 83033652c). Owner 2026-11-29 (Play Internal build 45, Spots tab),
+verbatim: "when adding a spot the add from whatever location buttons should be a popup after clicking add spot or a new page in workflow like selecting location etc rather then an expansion here. It just has a weird flow right now."
+Acceptance: pressing Add moves no row of the list; the flow is the same from the Spots tab and from a map tap; back at any
+step loses nothing typed. Picked (`T1315-shots/add-B.png`): Add opens its own page in three steps: 1 Where (my location;
+pick on the map; or a saved spot for another visit, nearest first), 2 The spot (name, about, parking, folder), 3 This
+visit (day, stars, clarity, notes, photos; "Skip: spot only"). The map's add and a long press on the map enter the same
+page; "Add a visit" on a spot page enters at 3.
+TestFlight 2026-11-29 (TF-1; ids AEZKObOxNSXc5mDUFqId3to, AMKLRcerc7YflIitaySkDeo, AP-z9VgkZD0hkerSS7v1xXU; F57, F58):
+- #2 "Option to input coordinates to create a spot?": step 1 gets a third row, Enter coordinates (decimal degrees or
+  degrees and minutes), the point shown on the map before step 2.
+- #3 "Do we have an option to turn on location services only when app is open?": the app already asks for While Using only
+  (`app/apps/mobile/app.json` locationWhenInUsePermission; Always is off), but no line says so. Every location line says
+  it: the iOS ask, core `MY_LOCATION` denied / noFix, `SPOTS_MENU` addMineAsk / mineOff / mineNone (`mapRail.ts`), the
+  parking words (`spotWords.ts`). Check on Android and iPhone with location refused, then allowed While Using.
+Left: phone checks (location refused / While Using / offline, both coordinate formats, Skip: spot only). Depends: T1317's
+stored shape. Size M-L.
+Owner lines, answered (verbatim form):
+- [x] 2026-11-30 — The add flow: A a sheet, then pages / B its own page in three steps / C map first, one form (`T1315-shots/add-B.png`) → "B: own page, 3 steps" (2026-11-30)
+- [x] 2026-11-30 — A tester asked to type coordinates: A a third row on step 1 / B a link on the map pick / C not now → "Yes, a third row" (2026-11-30)
+- [x] 2026-11-30 — A tester thought location meant always on (the app asks While Using only): what the location-off line says → "we should make every location service item have the turn it on only when app is open." (2026-11-30)
+
+### T1334 — Spots: organize saved spots in folders (from T1334-spot-folders.md)
+Status was OPEN; commits: none yet. Source: owner request in chat, 2026-11-30: "file a new ticket in spots for being able to
+organize them by folders". Related: T1115, T732 (backup carries saved spots), T714 (share), T1095.
+Built: UI on feat/T1334-spot-folders (list A, folder page, long-press Move); PR #498. Model: flat folders, one folder per
+spot, default place "Not in a folder", folders shown as rows above the spots; `spots/folders.json` holds names and order
+(an empty folder survives); every existing spot starts in the default place; the spot page gets a folder line and Move
+to folder in its ⋯ menu; folders join the backup's RECORDS (share, T714, takes them later).
+Left: review, PR, phone check (Android + iPhone, light/dark, largest text), restart + backup restore run (emulator, test
+bed scenario from T603). Acceptance: a spot can be put in a folder, moved and taken out; a folder renamed and deleted (its
+spots go to the default place, never lost); existing spots, visits and photos unchanged after the migration (test with a
+saved-spot fixture).
+Owner lines, answered (verbatim form):
+- [x] 2026-11-30 — Folder model: A flat folders, one per spot (default) / B nested folders / C a spot in several folders. Default we build with: A, the default place "Unfiled". → the list look "A: folder rows on top" (flat, one per spot, `T1334-shots/list-A.png`) (2026-11-30)
+- [x] 2026-11-30 — The no-folder group's name: "Not in a folder" / "Unfiled" → "Not in a folder" (2026-11-30)
