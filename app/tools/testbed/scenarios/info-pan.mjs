@@ -50,6 +50,22 @@ export const infoPan = {
       if (moved < 0.05) throw new Error(`a one-finger drag did not move the map — ${line}`);
       return line;
     });
+    await ctx.step('a FAST drag (a flick, 60 ms) on the map, four ways: the map moves, the page does not', async () => {
+      // a real flick takes 50-150 ms: the page's scroll view must not take the first move before the hold lands
+      const a = shot('fast-a');
+      const ways = [[0.2, 0.3, -0.2, -0.3], [-0.2, -0.3, 0.2, 0.3], [0, 0.35, 0, -0.35], [0.25, 0, -0.25, 0]];
+      const rows = [];
+      for (const [i, [x0, y0, x1, y1]] of ways.entries()) {
+        d.sh(`input swipe ${cx() + Math.round(w() * x0)} ${cy() + Math.round(h() * y0)} ${cx() + Math.round(w() * x1)} ${cy() + Math.round(h() * y1)} 60`);
+        await ctx.settle({ ms: 1500, frame: true });
+        const after = await mapBox();
+        rows.push(after ? Math.abs(after.y0 - box.y0) : -1);
+        if (rows[i] !== 0) throw new Error(`the page scrolled under a 60 ms drag on the map (way ${i + 1}) — page moved ${rows.join(', ')} px`);
+      }
+      const moved = changed(a, shot('fast-b'), inner());
+      if (moved < 0.05) throw new Error(`60 ms drags did not move the map (${(moved * 100).toFixed(0)} %)`);
+      return `four 60 ms drags: page moved ${rows.join(', ')} px; map ${(moved * 100).toFixed(0)} % changed`;
+    });
     await ctx.step('two fingers on the map, a pinch: the map zooms, the page does not', async () => {
       if (!ts) ctx.skip('not driven: no multi-touch screen found');
       // sendevent needs root: asked for once (as zoom-pinch); the AVD may refuse it (a Google Play image)

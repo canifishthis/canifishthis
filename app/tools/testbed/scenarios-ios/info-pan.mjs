@@ -58,6 +58,22 @@ export const infoPanIos = {
       if (moved < 0.05) throw new Error(`a one-finger drag did not move the map — ${line}`);
       return line;
     });
+    await ctx.step('a FAST drag (a flick, 60 ms) on the map, four ways: the map moves, the page does not', async () => {
+      // a real flick takes 50-150 ms: the page's scroll view must not take the first move before the hold lands
+      const a = shot('fast-a'), [cx, cy] = mid();
+      const ways = [[0.2, 0.3, -0.2, -0.3], [-0.2, -0.3, 0.2, 0.3], [0, 0.35, 0, -0.35], [0.25, 0, -0.25, 0]];
+      const rows = [];
+      for (const [i, [x0, y0, x1, y1]] of ways.entries()) {
+        ctx.swipe([cx + w() * x0, cy + h() * y0], [cx + w() * x1, cy + h() * y1], 60);
+        await ctx.settle({ ms: 2000, frame: true });
+        const after = mapBox();
+        rows.push(after ? Math.round(Math.abs(after.y0 - box.y0)) : -1);
+        if (rows[i] > 1 || rows[i] < 0) throw new Error(`the page scrolled under a 60 ms drag on the map (way ${i + 1}) — page moved ${rows.join(', ')} points`);
+      }
+      const moved = changed(a, shot('fast-b'), inner());
+      if (moved < 0.05) throw new Error(`60 ms drags did not move the map (${(moved * 100).toFixed(0)} %)`);
+      return `four 60 ms drags: page moved ${rows.join(', ')} points; map ${(moved * 100).toFixed(0)} % changed`;
+    });
     await ctx.step('one finger under the map scrolls the page; then the map pans again', async () => {
       // beside the map: on the card's own text under it (the edge strip is the system's swipe), a page drag
       const x = (box.x0 + box.x1) / 2, y = Math.min(box.y1 + 60, H - 40);
