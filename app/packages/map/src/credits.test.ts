@@ -12,7 +12,7 @@ import { runtimeStyle } from "./runtime-style";
 import { PMTILES } from "./tile-access";
 
 type S = { layers: { id: string; layout?: Record<string, unknown>; paint?: Record<string, unknown> }[];
-           sources: Record<string, { attribution?: string }> };
+           sources: Record<string, { attribution?: string; type?: string; url?: string }> };
 const AT = { atlas: "file:///a.pmtiles", basemap: "file:///b.pmtiles" };
 const base = { at: AT, theme: "light", view: "plain", modes: {}, hide: [], groups: {}, basemap: "map" as const,
                gauges: '{"type":"FeatureCollection","features":[]}' };
@@ -43,8 +43,11 @@ describe("the map's credits (T235)", () => {
 
   it("on a phone: a credit stays only while the look draws its data", () => {
     const plain = nativeStyle(base, maplibreDialect).style as unknown as S;
-    expect(credited(plain)).toEqual(["atlas", "basemap", "gauges"].filter((k) => plain.sources[k]?.attribution).sort());
-    expect(credited(plain).some((k) => k.startsWith("credit-"))).toBe(false);
+    expect(credited(plain)).toEqual(["atlas", "basemap", "gauges", "credit-ground-atlas", "credit-ground-basemap"].filter((k) => plain.sources[k]?.attribution).sort());
+    // no MODE or overlay credit (the ground's two, `credit-ground-*`, are always on the phone's style)
+    expect(credited(plain).filter((k) => k.startsWith("credit-")).sort()).toEqual(["credit-ground-atlas", "credit-ground-basemap"]);
+    const sat = nativeStyle({ ...base, basemap: "satellite" }, maplibreDialect).style as unknown as S;
+    expect(credited(sat).filter((k) => k.startsWith("credit-ground-"))).toEqual(["credit-ground-atlas"]);
 
     const salmon = nativeStyle({ ...base, modes: { stream: "salmon" } }, maplibreDialect).style as unknown as S;
     expect(credited(salmon)).toContain("credit-salmon");
@@ -115,7 +118,8 @@ describe("the map's credits (T235)", () => {
       for (const look of looks) {
         it(`${name}: ${look.view} ${Object.values(look.modes).join("+") || "plain"} on ${look.basemap}`, () => {
           const s = nativeStyle({ ...base, ...look }, dialect).style as unknown as S;
-          const all = plainText(Object.values(s.sources).map((x) => x.attribution ?? "").join(" · "));
+          // only what the SDK's (i) really lists: never a vector source read by `url` (the local tile server's TileJSON wins there)
+          const all = plainText(Object.values(s.sources).filter((x) => x.type !== "vector" || !x.url).map((x) => x.attribution ?? "").join(" · "));
           const missing = creditLines(look).flatMap((l) => l.parts.map((p) => (typeof p === "string" ? p : p.text)))
             .map((t) => t.trim()).filter((t) => t.length > 2 && !all.includes(t));
           expect(missing).toEqual([]);

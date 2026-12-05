@@ -147,3 +147,22 @@ export function creditLayers() {
     paint: { "circle-radius": 0, "circle-opacity": 0 },
   }));
 }
+
+/**
+ * (T1431 review) THE GROUND'S AND THE ATLAS'S CREDITS AS SOURCES THE PHONE'S (i) READS. The Mapbox SDK's (i) lists a source's
+ * `attribution` only for a source it has no TileJSON for (a GeoJSON or raster-tiles one: the gauges, `credit-*`); a vector source
+ * read from the local tile server's TileJSON (`url`, the basemap and the atlas) gets the TileJSON's attribution, which the
+ * archives do not carry, and the style's own is ignored (seen on the Mapbox AVD, 2026-12-05: no OpenStreetMap wording, no
+ * Province). So the phone's style also holds an empty GeoJSON source per always-drawn credit, with one layer that draws
+ * nothing: the basemap's while the drawn ground is the ground (not satellite), the atlas's always.
+ */
+export function groundCreditParts(basemap: string | undefined): { sources: Record<string, { type: "geojson"; data: unknown; attribution: string }>;
+                                                                  layers: ReturnType<typeof creditLayers> } {
+  const lines = [...(basemap === "satellite" ? [] : [{ id: "basemap", html: BASEMAP_CREDIT }]), { id: "atlas", html: ATLAS_CREDIT }];
+  return {
+    sources: Object.fromEntries(lines.map((l) => [`${CREDIT_PREFIX}ground-${l.id}`,
+      { type: "geojson" as const, data: { type: "FeatureCollection", features: [] }, attribution: l.html }])),
+    layers: lines.map((l) => ({ id: `${CREDIT_PREFIX}ground-${l.id}`, type: "circle" as const, source: `${CREDIT_PREFIX}ground-${l.id}`,
+      layout: { visibility: "visible" as const } as never, paint: { "circle-radius": 0, "circle-opacity": 0 } })),
+  };
+}
