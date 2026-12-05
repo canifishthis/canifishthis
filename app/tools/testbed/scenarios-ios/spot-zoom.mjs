@@ -68,6 +68,14 @@ export const spotZoomIos = {
       ctx.flow('tab', { TAB: 'Spots' });
       await d.sleep(1500);
       await addAtMineIos(ctx);
+      // the parking is picked as spot-tap does: that path leaves step 2 in the state "Next" reliably leaves (a bare name + Next stalled here)
+      ctx.flow('tap-text', { TEXT: 'Pick on the map' });
+      await ctx.waitText(/^Where do you park/, 20_000);
+      await d.sleep(3000);
+      ctx.flow('tap-point', { POINT: '72%,43%' });
+      await d.sleep(1500);
+      ctx.flow('tap-text', { TEXT: 'Use this point' });
+      await d.sleep(1500);
       ctx.flow('spot-name-nokb', { TITLE: A });
       ctx.flow('tap-id', { ID: 'add-skip' });
       for (let i = 0; i < 20 && !d.hasId('spot-title'); i++) await d.sleep(1500);
