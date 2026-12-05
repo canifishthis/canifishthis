@@ -324,9 +324,9 @@ def sources() -> dict:
     """What the deliver step reads from the source tree: its fetched layers' files (`DELIVER_LAYERS`) and the other
     source files, by name."""
     return {**layer_files(DELIVER_LAYERS),
-            "stations": SOURCE / "bc_hydrometric_stations.json",
-            "places": SOURCE / "bc_places.json",
-            "hydat": SOURCE / "hydat.sqlite3"}
+            "stations": SOURCE.hydrometric_stations,
+            "places": SOURCE.osm_places,
+            "hydat": SOURCE.hydat}
 
 
 def deliver_sources(missing_ok: bool = False) -> dict:
@@ -343,7 +343,7 @@ def deliver_sources(missing_ok: bool = False) -> dict:
             return out
         raise SystemExit(f"build: no {CLIM_PATH} — the bundle snapshots the gauge envelope; make it:\n"
                          f"    python -m pipeline.gauges.feed.climatology --hydat "
-                         f"{SOURCE / 'hydat.sqlite3'} --out {CLIM_PATH}")
+                         f"{SOURCE.hydat} --out {CLIM_PATH}")
     out["clim"] = hashlib.sha256(Path(CLIM_PATH).read_bytes()).hexdigest()[:16]
     # (T211) the DFO salmon rules the bundle snapshots (the typed feed), by content
     out["dfo"] = dfo_feed_digest()
@@ -460,10 +460,10 @@ def clim_key(m: dict | None = None) -> dict:
     """N9: what the envelope is made from — the HYDAT archive (stamp) and its release marker, the station roster that
     restricts it, its code, (T1047) the owner's ACCEPTED datum changes by content (a proposed row reruns nothing) — and
     the YEAR: `climatology` keeps the record up to last year (`date.today()`), so a new year is a new envelope."""
-    hydat = SOURCE / "hydat.sqlite3"
+    hydat = SOURCE.hydat
     marker = hydat.with_suffix(".release")
     return {"hydat": stamp(hydat), "release": marker.read_text().strip() if marker.exists() else None,
-            "stations": stamp(SOURCE / "bc_hydrometric_stations.json"), "year": date.today().year,
+            "stations": stamp(SOURCE.hydrometric_stations), "year": date.today().year,
             **curated_parts("clim"), "code": stage_code("clim", m)}
 
 
@@ -759,7 +759,7 @@ def commands(build_dir: Path) -> dict[str, list[str]]:
     h = Homes.of(build_dir, SIDE)
     side = SIDE is not None
     return {
-        "clim": py + ["pipeline.gauges.feed.climatology", "--hydat", str(SOURCE / "hydat.sqlite3"),
+        "clim": py + ["pipeline.gauges.feed.climatology", "--hydat", str(SOURCE.hydat),
                       "--out", str(h.clim)],
         "reach": py + ["pipeline.atlas.reach.cli", "--build", str(build_dir), "--out", str(h.reaches)],
         "deliver": py + ["pipeline.deliver", "all", "--build", str(build_dir), "--facts", str(h.facts)]

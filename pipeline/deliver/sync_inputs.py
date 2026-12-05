@@ -74,7 +74,7 @@ def _dfo_pairs(out: Path) -> list[str]:
 
 def _roster(out: Path) -> list[str]:
     """The station roster cut to what the Worker reads — the bytes `jq -c '[.[] | {station, realtime}]'` wrote."""
-    rows = json.loads((SOURCE / "bc_hydrometric_stations.json").read_text(encoding="utf-8"))
+    rows = json.loads((SOURCE.hydrometric_stations).read_text(encoding="utf-8"))
     slim = [{k: r.get(k) for k in ROSTER_FIELDS} for r in rows]   # a copy for the Worker, not a liveness read (test_liveness)
     key = "private/feeds/gauges/roster.json"
     _put(out, key).write_text(json.dumps(slim, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

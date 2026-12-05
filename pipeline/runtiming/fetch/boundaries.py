@@ -76,7 +76,7 @@ def main(out: Path, zoom: int = ZOOM) -> None:
 if __name__ == "__main__":
     from pipeline.common.curated import SOURCE
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--out", type=Path, default=SOURCE / "runtiming")
+    ap.add_argument("--out", type=Path, default=SOURCE.run_timing)
     ap.add_argument("--zoom", type=int, default=ZOOM)
     a = ap.parse_args()
     main(a.out, a.zoom)

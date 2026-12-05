@@ -9,10 +9,10 @@
     "applies_to": "every station"
   },
   "layers": {
-    "bc_hydrometric_stations": {
-      "date": "2026-10-22",
-      "basis": "ECCC's station list and OGC API: not dated at fetch; the day the file last changed in git (T1333 back-fill)",
-      "rows": 2324
+    "station_waterbody_types": {
+      "date": "2026-10-30",
+      "basis": "the Water Office real-time pages (pipeline.gauges.generate.waterbody_type): not dated at fetch; the day the file last changed in git (T1333 back-fill)",
+      "rows": 0
     }
   }
 }

@@ -23,7 +23,7 @@ SERVED = "data/generated/gauges/feeds"
 PYTHON_STUB = """#!/usr/bin/env bash
 here=$(pwd); echo "${here#$TREE}|$*" >> "$TREE/log"
 case "$*" in
-  *"fetch_data.py --layers hydat"*) [ -n "$LANDS" ] && printf %s "$LANDS" > source/hydat.release ;;
+  *"fetch_data.py --layers hydat"*) [ -n "$LANDS" ] && printf %s "$LANDS" > source/eccc/hydat.release ;;
   *hydat_latest_release*) printf '%s\\n' "$LISTED" ;;
 esac
 exit 0
@@ -48,8 +48,8 @@ def tree(tmp_path):
     shutil.copy(ROOT / "scripts/update-hydat.sh", tmp_path / "scripts/update-hydat.sh")
     _exe(tmp_path / ".venv/bin/python", PYTHON_STUB)
     _exe(tmp_path / "scripts/heavy.sh", HEAVY_STUB)
-    (tmp_path / "data/source").mkdir(parents=True)
-    (tmp_path / "data/source/hydat.release").write_text("20260717")
+    (tmp_path / "data/source/eccc").mkdir(parents=True)
+    (tmp_path / "data/source/eccc/hydat.release").write_text("20260717")
     # the live release (LATEST) and the one the build makes (named in CANDIDATE by the heavy stub)
     for rel in ("r-new", "r-old"):
         (tmp_path / f"data/release/{rel}").mkdir(parents=True)
@@ -81,7 +81,7 @@ def test_a_new_hydat_reruns_every_consumer_in_order_on_the_served_feed(tree):
     assert _log(tree) == [
         "/data|fetch_data.py --layers hydat",
         "|-c <latest>",
-        f"|-m pipeline.gauges.feed.climatology --hydat data/source/hydat.sqlite3 --out {SERVED}/clim.json",
+        f"|-m pipeline.gauges.feed.climatology --hydat data/source/eccc/hydat.sqlite3 --out {SERVED}/clim.json",
         # (T994 #1) the release waits in CANDIDATE for the release command's checks; nothing after the build runs
         "heavy|build 40 -- .venv/bin/python -m pipeline build --hold-latest",
     ]
@@ -96,7 +96,7 @@ def test_another_feed_dir_is_not_honoured(tree):
     r = _run(tree, lands="20261020", listed="20261020", FEED="app/packages/data/dev/feeds")
     assert r.returncode == 0, r.stderr
     assert not any("app/packages/data/dev/feeds" in ln for ln in _log(tree))
-    assert f"|-m pipeline.gauges.feed.climatology --hydat data/source/hydat.sqlite3 --out {SERVED}/clim.json" in _log(tree)
+    assert f"|-m pipeline.gauges.feed.climatology --hydat data/source/eccc/hydat.sqlite3 --out {SERVED}/clim.json" in _log(tree)
 
 
 def test_no_second_gauge_publisher_runs(tree):

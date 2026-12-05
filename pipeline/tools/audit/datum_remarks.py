@@ -1,6 +1,6 @@
 """(T1047) Every datum / relocation / gauge-zero remark HYDAT holds for the B.C. roster, parsed: a PROPOSAL file.
 
-    python -m pipeline.tools.audit.datum_remarks [--hydat data/source/hydat.sqlite3] [--out <path>]
+    python -m pipeline.tools.audit.datum_remarks [--hydat data/source/eccc/hydat.sqlite3] [--out <path>]
 
 WHAT IT IS FOR. A gauge moved or re-zeroed after its last HYDAT year reports live levels on a new zero, so its level is
 left out (T550 `publish.level_on_rating`) and the app draws the live line with no band (T1047). The record can be put on
@@ -212,8 +212,8 @@ def build(hydat: Path, roster_path: Path) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="HYDAT datum / relocation remarks for the roster -> a proposal file")
-    ap.add_argument("--hydat", type=Path, default=SOURCE / "hydat.sqlite3")
-    ap.add_argument("--stations", type=Path, default=SOURCE / "bc_hydrometric_stations.json")
+    ap.add_argument("--hydat", type=Path, default=SOURCE.hydat)
+    ap.add_argument("--stations", type=Path, default=SOURCE.hydrometric_stations)
     ap.add_argument("--out", type=Path, default=GENERATED.gauges.datum_proposals)
     a = ap.parse_args()
     out = build(a.hydat, a.stations)

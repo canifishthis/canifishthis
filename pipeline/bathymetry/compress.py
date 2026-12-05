@@ -231,12 +231,12 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if a.workers > MAX_WORKERS:
         raise SystemExit(f"--workers {a.workers}: at most {MAX_WORKERS}")
-    src_dir = Path(SOURCE / "bathymetry_pdfs")
+    src_dir = Path(SOURCE.bathymetry_pdfs)
     out_dir = a.out.expanduser().resolve()
     repo = Path(__file__).resolve().parents[2]
     if out_dir == repo or repo in out_dir.parents:
         raise SystemExit(f"{out_dir}: output must be outside the repository")
-    names = open_set(Path(SOURCE / "wsa_bathymetry_maps.csv"))
+    names = open_set(Path(SOURCE.bathymetry_maps))
     if a.only:
         want = {n.lower() for n in a.only}
         names = [n for n in names if n.lower() in want]

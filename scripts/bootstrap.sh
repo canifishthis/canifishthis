@@ -8,7 +8,7 @@
 # `data/source/pins.json` names the exact upstream bytes the live release was built from. Refreshing from upstream is a
 # separate choice (`python data/fetch_data.py`, then `python -m pipeline.tools.source_pins pin …`). Nothing we make is
 # pinned (T1383): the synopsis extraction and its row boxes are in git, and the shipped basemap is built here from
-# bc.pmtiles. Runbook: docs/runbooks/fresh-machine.md.
+# protomaps/basemap.pmtiles. Runbook: docs/runbooks/fresh-machine.md.
 #
 # Secrets are not needed to build. To upload: rclone remote `r2:` (R2 S3 token) and wrangler login (staging deploys).
 set -euo pipefail
@@ -59,10 +59,10 @@ fi
 t "pinned inputs (data/source/pins.json)"
 .venv/bin/python -m pipeline.tools.source_pins fetch
 
-# (T416, T1383) the released basemap: BUILT from the basemap source (bc.pmtiles, checked against its sidecar), never a
+# (T416, T1383) the released basemap: BUILT from the basemap source (protomaps/basemap.pmtiles, checked against its sidecar), never a
 # pinned copy of our own output; releasing it writes data/release/basemap/<id>/ and the sidecar beside the tiles, which
 # the release refuses to go without. A rerun releases the archive already built (delete it to build again).
-t "basemap (built from bc.pmtiles, released)"
+t "basemap (built from protomaps/basemap.pmtiles, released)"
 mkdir -p data/generated/tiles
 if [[ -s data/generated/tiles/basemap.pmtiles ]]; then
   PYTHONPATH="$PWD" .venv/bin/python -m pipeline.deliver.tiles.basemap --release-only --out data/generated/tiles/basemap.pmtiles

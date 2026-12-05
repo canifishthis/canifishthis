@@ -163,7 +163,7 @@ async function main() {
   let finish;
   const done = new Promise((r) => { finish = r; });
   const files = { "/basemap.pmtiles": [basemap, "application/octet-stream"], "/atlas.pmtiles": [atlas, "application/octet-stream"],
-    "/outside.geojson": [join(REPO, "data/source/bc_outside.geojson"), "application/json"],
+    "/outside.geojson": [join(REPO, "data/generated/outline/bc_outside.geojson"), "application/json"],
     // (T1252) GL 6 is ES modules only: the page imports maplibre-gl.mjs, which starts its worker from beside itself
     "/maplibre-gl.mjs": [join(APP, "node_modules/maplibre-gl/dist/maplibre-gl.mjs"), "text/javascript"],
     "/maplibre-gl-shared.mjs": [join(APP, "node_modules/maplibre-gl/dist/maplibre-gl-shared.mjs"), "text/javascript"],

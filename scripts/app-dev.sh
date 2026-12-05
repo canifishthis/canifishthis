@@ -43,7 +43,7 @@ taken "$TILE_PORT" "your own tile server is already up: run \`pnpm -C app dev:we
 taken "$WEB_PORT" "a web server is already up there: stop it first" && exit 1
 
 if [[ -z ${APP_DEV_TILES_CMD:-} ]]; then
-  for f in data/generated/tiles/atlas.pmtiles data/generated/tiles/atlas.meta.json data/generated/tiles/basemap.pmtiles data/source/bc_outside.geojson; do
+  for f in data/generated/tiles/atlas.pmtiles data/generated/tiles/atlas.meta.json data/generated/tiles/basemap.pmtiles data/generated/outline/bc_outside.geojson; do
     if [[ ! -e $f ]]; then
       echo "make app: $f is not built, so the map would 404: run \`make build-first\` first (a fresh clone: about 1h15 and 24 GB of memory)" >&2
       exit 1

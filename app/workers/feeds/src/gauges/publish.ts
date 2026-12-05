@@ -43,7 +43,7 @@ const HYDAT_DIR = "https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/";
 const HYDAT_UA = "BC-FishRegs-DataFetch/1.0";
 
 export const HYDAT_ACTION = "scripts/update-hydat.sh";
-export const ROSTER_PATH = "data/source/bc_hydrometric_stations.json";
+export const ROSTER_PATH = "data/source/eccc/hydrometric_stations.json";
 export const ROSTER_ACTION =
   `rm ${ROSTER_PATH} && ` +
   "(cd data && PYTHONPATH=.. ../.venv/bin/python fetch_data.py --layers hydrometric_stations) && " +
@@ -412,7 +412,7 @@ export interface GaugeDeps {
   now: Date;
   /** bc_hydrometric_stations.json rows (only `station` and `realtime` are read); else priv `roster.json` */
   roster?: RosterRow[] | null;
-  /** the roster file as notices name it (default `data/source/bc_hydrometric_stations.json`) */
+  /** the roster file as notices name it (default `data/source/eccc/hydrometric_stations.json`) */
   rosterName?: string;
   notifyUrl?: string | null;
   limit?: number;

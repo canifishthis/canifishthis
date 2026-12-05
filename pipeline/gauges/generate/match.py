@@ -397,7 +397,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--build", type=Path, default=GENERATED.build(),
                     help="a completed build directory (graph.pkl, geometries.pkl)")
     ap.add_argument("--stations", type=Path,
-                    default=SOURCE / "bc_hydrometric_stations.json")
+                    default=SOURCE.hydrometric_stations)
     ap.add_argument("--out", type=Path, default=GENERATED.gauges.match,
                     help="the raw match (default: the generated one promote reads; never the curated file)")
     a = ap.parse_args(argv)

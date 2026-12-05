@@ -16,7 +16,7 @@
     }
   },
   "upstream": {
-    "about": "T1190: provenance of data/source/fishing_synopsis.2026-08.pdf, the Province's synopsis as gov.bc.ca served it on the fetch day (a revision of the 2025-27 book: PDF metadata created 2026-07-29, modified 2026-08-25). Kept beside THE BOOK (data/source/fishing_synopsis.pdf, which stays the pipeline's input) for the extraction checks of T1190 and the by-hand adoption of T1179; nothing reads it at build time. Written by hand from the fetch.",
+    "about": "T1190: provenance of data/source/bc_copyright/fishing_synopsis.2026-08.pdf, the Province's synopsis as gov.bc.ca served it on the fetch day (a revision of the 2025-27 book: PDF metadata created 2026-07-29, modified 2026-08-25). Kept beside THE BOOK (data/source/bc_copyright/fishing_synopsis.pdf, which stays the pipeline's input) for the extraction checks of T1190 and the by-hand adoption of T1179; nothing reads it at build time. Written by hand from the fetch.",
     "upstream_url": "https://www2.gov.bc.ca/assets/gov/sports-recreation-arts-and-culture/outdoor-recreation/fishing-and-hunting/freshwater-fishing/fishing_synopsis.pdf",
     "fetched_at": "2026-11-27T00:01:31Z",
     "http_last_modified": "Wed, 26 Aug 2026 15:17:01 GMT",

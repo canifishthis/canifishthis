@@ -307,11 +307,11 @@ def test_every_type_writes_a_dated_record(tmp_path, monkeypatch):
     h.with_suffix(".release").write_text("20261019")
     F.record_layer_day({"type": "HYDAT", "dest": h, "licence": _LIC})
     assert source_dates.read(h)["hydat"]["date"] == "2026-10-19"
-    b = tmp_path / "bc.pmtiles"
+    b = tmp_path / "basemap.pmtiles"
     b.write_bytes(b"x")
-    with pytest.raises(RuntimeError, match="no dated record in bc.source.json"):
+    with pytest.raises(RuntimeError, match="no dated record in basemap.source.json"):
         F.record_layer_day({"type": "PROTOMAPS_EXTRACT", "dest": b, "licence": _LIC})
-    source_dates.record(b, "bc", "2026-03-05", "the OSM replication", upstream={"sha256": "ab"})
+    source_dates.record(b, "basemap", "2026-03-05", "the OSM replication", upstream={"sha256": "ab"})
     F.record_layer_day({"type": "PROTOMAPS_EXTRACT", "dest": b, "licence": _LIC})
     assert source_dates.read_licence(b) == _LIC and source_dates.upstream(b) == {"sha256": "ab"}
     # (T1383) the depth zips: dated by the fetch that first wrote them, then kept (their bytes are the hash list's)
@@ -333,11 +333,11 @@ def test_the_basemap_source_is_fetched_from_the_latest_protomaps_build(tmp_path,
     """No bucket copy: the BC extract comes straight from Protomaps (range requests, the stage's box and zoom)."""
     from pipeline.deliver.tiles import basemap_source as B
     cfg = F.datasets()["basemap"]
-    assert cfg["type"] == "PROTOMAPS_EXTRACT" and Path(cfg["dest"]).name == "bc.pmtiles" and "url" not in cfg
+    assert cfg["type"] == "PROTOMAPS_EXTRACT" and Path(cfg["dest"]).name == "basemap.pmtiles" and "url" not in cfg
     calls = []
     monkeypatch.setattr(B, "latest_build", lambda: "20261203")
     monkeypatch.setattr(B, "fetch", lambda url, out, **kw: calls.append((url, out, kw)))
-    dest = tmp_path / "bc.pmtiles"
+    dest = tmp_path / "basemap.pmtiles"
     F.fetch_protomaps_extract("basemap", dest)
     assert calls == [("https://build.protomaps.com/20261203.pmtiles", dest, {})]
     dest.write_bytes(b"x")                                    # already there: kept (a new source is fetched on purpose)
@@ -353,7 +353,7 @@ def test_a_refused_basemap_fetch_fails_its_layer_not_the_run(tmp_path, monkeypat
         raise SystemExit("basemap source: the merged archive does not carry the upstream build's metadata")
     monkeypatch.setattr(B, "fetch", refuse)
     with pytest.raises(RuntimeError, match="basemap: basemap source: the merged archive"):
-        F.fetch_protomaps_extract("basemap", tmp_path / "bc.pmtiles")
+        F.fetch_protomaps_extract("basemap", tmp_path / "basemap.pmtiles")
 
 
 def test_the_depth_zips_are_a_layer_fetched_and_checked_by_fetch_vectors(tmp_path, monkeypatch):

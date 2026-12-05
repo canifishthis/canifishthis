@@ -425,7 +425,7 @@ def pdf_page_problems(doc: dict) -> list[str]:
     """Every printed page an entry cites opens the PDF somewhere: `guide.pdf_pages` maps it."""
     m = doc["guide"].get("pdf_pages") or {}
     if not m:
-        return ["guide.pdf_pages is empty (is data/source/fishing_synopsis.pdf missing?)"]
+        return ["guide.pdf_pages is empty (is data/source/bc_copyright/fishing_synopsis.pdf missing?)"]
     return [f"entry {eid} cites printed page {n}, which guide.pdf_pages does not map"
             for eid, e in sorted(doc["entries"].items()) for n in e.get("pages") or []
             if str(n) not in m]

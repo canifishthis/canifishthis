@@ -521,8 +521,9 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     if not data_dir.is_dir():
         raise FileNotFoundError(
             f"source data not found: {data_dir} — check `roots.source` in config.yaml")
-    _need = ["bc_hydrometric_stations.json", "bc_places.json"]
-    _missing = [n for n in _need if not (data_dir / n).exists()]
+    tree = SOURCE.under(data_dir)
+    _need = {"hydrometric_stations": tree.hydrometric_stations, "osm_places": tree.osm_places}
+    _missing = [str(p) for p in _need.values() if not p.exists()]
     if _missing:
         raise FileNotFoundError(
             f"{data_dir} is missing {', '.join(_missing)}.\n"
@@ -596,8 +597,8 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     _lake_edges = _spans.write(db, graph, build_dir, cov, ends=_continuation.lower_ends(
         _continues, _settled, dict(db.execute("SELECT ord, item_id FROM item")),
         _continuation.ranks(graph, _handle_ids, {h for r in _continues for h in (r[1], r[3])})))
-    places =_places(db, data_dir / "bc_places.json",
-                     data_dir / "bc_boundary.geojson", cov)
+    from pipeline.atlas.splits.bc_boundary import drawing_copy
+    places =_places(db, tree.osm_places, drawing_copy(tree), cov)
     with geom_path.open("rb") as fh:
         geoms = pickle.load(fh)
     _place_water(db, build_dir, places, registry_items, geoms, cov)

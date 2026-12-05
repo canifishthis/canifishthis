@@ -7,7 +7,7 @@ fails when one is not).
 ## Set up
 | script | what |
 |---|---|
-| `bootstrap.sh` | a fresh clone to a machine that can build: tools check, git hooks, `.venv`, JS install, then the pinned source data (`data/source/pins.json`, about 16 GB), then builds and releases the basemap from `bc.pmtiles` (T1383). `--setup-only` stops before the download (the cheap path; `docs/runbooks/fresh-machine.md` section 2) |
+| `bootstrap.sh` | a fresh clone to a machine that can build: tools check, git hooks, `.venv`, JS install, then the pinned source data (`data/source/pins.json`, about 16 GB), then builds and releases the basemap from `protomaps/basemap.pmtiles` (T1383). `--setup-only` stops before the download (the cheap path; `docs/runbooks/fresh-machine.md` section 2) |
 
 ## Before a push or a pull request
 | script | what |

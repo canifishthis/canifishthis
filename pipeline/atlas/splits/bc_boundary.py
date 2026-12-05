@@ -19,9 +19,11 @@ COVERAGE (`shapely.coverage_is_valid`, no overlaps, no gaps between neighbours),
 `coverage_union_all` is one polygon with no holes in 0.13 s. A coverage that is not valid is
 REFUSED with the offending edges named — fix the source layer, never buffer it shut.
 
-The cache sits at the root of the source tree as WKB (exact doubles — a GeoJSON round trip rounds coordinates, and
-a rounded outline no longer coincides with the regions), keyed by the units file's name, size and mtime (T1333: the
-units are a file of their own; a source tree is `SOURCE` or `SOURCE.under(dir)`).
+The cache sits in the tree's outline folder (`SOURCE.outline_dir`: `data/generated/outline/`, built, T1382; the root of
+a scratch tree) as WKB (exact doubles — a GeoJSON round trip rounds coordinates, and a rounded outline no longer
+coincides with the regions), keyed by the units file's name, size and mtime (T1333: the units are a file of their own;
+a source tree is `SOURCE` or `SOURCE.under(dir)`). The drawing copy is made from the same union when it is missing
+(`drawing_copy`).
 
     PYTHONPATH="$PWD" .venv/bin/python -m pipeline.atlas.splits.bc_boundary
 """
@@ -41,12 +43,12 @@ UNITS = "wildlife_management_units"
 
 
 def boundary_path(source) -> Path:
-    """The drawing copy, at the root of the source tree."""
-    return Path(source / BOUNDARY_FILENAME)
+    """The drawing copy, in the source tree's outline folder."""
+    return Path(source.outline_dir / BOUNDARY_FILENAME)
 
 
 def exact_path(source) -> Path:
-    return Path(source / EXACT_FILENAME)
+    return Path(source.outline_dir / EXACT_FILENAME)
 
 
 def _stamp(units_path: str | Path) -> dict:
@@ -106,9 +108,33 @@ def load_outline(source, write_cache: bool = True):
         return None
     outline, _crs = wmu_outline(source)
     if outline is not None and write_cache:
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(shapely.to_wkb(outline))
         meta.write_text(json.dumps(_stamp(units)))
     return outline
+
+
+def write_drawing_copy(source, outline) -> Path:
+    """The drawing copy of `outline` in the tree's outline folder (GeoJSON, EPSG:3005, one feature `BC`)."""
+    import geopandas as gpd
+    out = boundary_path(source)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    gpd.GeoDataFrame({"name": ["BC"]}, geometry=[outline], crs="EPSG:3005").to_file(out, driver="GeoJSON")
+    return out
+
+
+def drawing_copy(source) -> Path:
+    """The drawing copy a reader opens (tile mask, basemap trim, place filter, near-B.C. outline), made from the units
+    when it is not there yet (a fresh clone has run nothing): it is built, so a missing one is made, never fetched or
+    read as empty. A tree with no units layer raises naming the fetch."""
+    out = boundary_path(source)
+    if out.is_file():
+        return out
+    outline = load_outline(source)
+    if outline is None:
+        raise FileNotFoundError(f"no B.C. outline at {out}: the `{UNITS}` layer is missing from the source tree "
+                                f"(`python data/fetch_data.py --layers {UNITS}`)")
+    return write_drawing_copy(source, outline)
 
 
 def main() -> None:
@@ -125,11 +151,7 @@ def main() -> None:
         raise SystemExit(f"no `{UNITS}` layer in the source tree — cannot build the BC outline")
     print(f"exact outline: {outline.geom_type}, {outline.area / 1e6:,.0f} km2 -> {exact_path(source)}")
     if args.drawing_copy:
-        import geopandas as gpd
-        out = boundary_path(source)
-        gpd.GeoDataFrame({"name": ["BC"]}, geometry=[outline], crs="EPSG:3005").to_file(
-            out, driver="GeoJSON")
-        print(f"drawing copy -> {out}")
+        print(f"drawing copy -> {write_drawing_copy(source, outline)}")
 
 
 if __name__ == "__main__":

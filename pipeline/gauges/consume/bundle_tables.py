@@ -104,7 +104,7 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
     only shed members are stored, since every hop on a trace to a gauge is inside that
     gauge's shed by definition.
     """
-    stations_path = data_dir / "bc_hydrometric_stations.json"
+    stations_path = SOURCE.under(data_dir).hydrometric_stations
     if not stations_path.exists():              # P2: no missing-file fallbacks
         raise SystemExit(f"section_gauge: no {stations_path.name} "
                          "(data/fetch_data.py --layers hydrometric_stations)")
@@ -199,7 +199,7 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
     # the donor panels, the route the app draws and `gauge.sid` it reads the river at the intake (`at_river`); the shed
     # keeps its own canal walk and climbs from the intake too. A row that cannot be placed stops the build.
     from pipeline.gauges.consume.diversion import diversion_stations, intakes
-    diverted = intakes(graph, diversion_stations(Path(data_dir) / "hydat.sqlite3"), matched)
+    diverted = intakes(graph, diversion_stations(SOURCE.under(data_dir).hydat), matched)
     at_river = {**matched, **{st: i.node for st, i in diverted.items()}}
     for st, i in sorted(diverted.items()):
         print(f"     diversion: {st} at its intake {i.node} ({i.canal_m:.0f} m up its canal), {len(i.above):,} sections "
@@ -225,9 +225,9 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
     # missing HYDAT or list raises (P2) — a flag silently all-0 would say the Fraser at
     # Mission is an ordinary river gauge.
     from pipeline.gauges.consume.tidal import backwater_stations, tidal_stations
-    tidal = tidal_stations(Path(data_dir) / "hydat.sqlite3")   # the authored list: TIDAL_FILE
+    tidal = tidal_stations(SOURCE.under(data_dir).hydat)   # the authored list: TIDAL_FILE
     # A LAKE'S STANDING BACKWATER (T160): the authored rows, each checked against the station's own HYDAT remark.
-    backwater = backwater_stations(Path(data_dir) / "hydat.sqlite3")   # the authored list: BACKWATER_FILE
+    backwater = backwater_stations(SOURCE.under(data_dir).hydat)   # the authored list: BACKWATER_FILE
 
     # No liveness column of any kind -- see schema.sql. The bundle says a gauge exists and
     # where it is; the feed index says which are talking, by containing them.
@@ -238,7 +238,7 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
     # (T339) THE NAME IS HYDAT'S: the Province's stations layer lags a rename (08MH044 "AT WHONOCK" is HYDAT 2026-10-19's
     # "AT ALBION", ~6 km downstream; 08HB083 "5TH AVENUE" is "5TH STREET"). Every station of the layer is in HYDAT; one
     # that is not stops the build rather than keep the layer's name.
-    hydat_names = hydat_station_names(Path(data_dir) / "hydat.sqlite3", [s["station"] for s in stations])
+    hydat_names = hydat_station_names(SOURCE.under(data_dir).hydat, [s["station"] for s in stations])
     db.executemany("INSERT INTO gauge (station, name, item_id, sid, lon, lat, area_km2, mag, "
                    "matched_by, match_m, tidal, backwater, diversion) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", [
         (s["station"], display_case(hydat_names[s["station"]]),
@@ -343,7 +343,7 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
     # than no panel: a regulated donor reports a dam's release schedule as if it were
     # rainfall, and a three-year record cannot carry a percentile at all. So this is skipped
     # rather than approximated when either is missing.
-    hydat = Path(data_dir) / "hydat.sqlite3"
+    hydat = SOURCE.under(data_dir).hydat
     # THE RECORD PER QUANTITY (T110): `record_years(stats, station, quantity)` over clim.json's `stats` — the same rows
     # `gauge_stats` was just written from. It was `max(years)` across quantities here, so 07ED001 (59 years of
     # discharge, 4 of level) weighed its level reading as a 59-year record.

@@ -1,4 +1,4 @@
-"""OSM NAMED WATER from the app's basemap (`data/source/bc.pmtiles`, Protomaps, OSM 2026-03-05), read only.
+"""OSM NAMED WATER from the app's basemap (`data/source/protomaps/basemap.pmtiles`, Protomaps, OSM 2026-03-05), read only.
 
 Every z13 tile over BC: the `water` layer's NAMED lines (river / stream / canal / drain / ditch) clipped to the tile,
 and named water POINTS / polygons (lake labels), written as JSON lines {tile, name, kind, geom: [[lon, lat], ...] |
@@ -18,7 +18,7 @@ from multiprocessing import Pool
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-PM = ROOT / "data/source/bc.pmtiles"
+PM = ROOT / "data/source/protomaps/basemap.pmtiles"
 Z = 13
 LINE_KINDS = {"river", "stream", "canal", "drain", "ditch"}
 
@@ -152,7 +152,7 @@ def work(xy):
 def tiles_over_bc():
     from shapely.geometry import shape, box
     from shapely.prepared import prep
-    bc = json.loads((ROOT / "data/source/bc_boundary.geojson").read_text())
+    bc = json.loads((ROOT / "data/generated/outline/bc_boundary.geojson").read_text())
     import numpy as np
     import shapely
     from pyproj import Transformer

@@ -274,7 +274,7 @@ def load_inputs(matches_path: Path):
     matches = read_match(matches_path)
     if not matches:
         raise SystemExit(f"no matches at {matches_path} — run pipeline.gauges.generate.match")
-    stations = json.loads((SOURCE / "bc_hydrometric_stations.json").read_text("utf-8"))
+    stations = json.loads((SOURCE.hydrometric_stations).read_text("utf-8"))
     types = load_types()
     # Magnitudes come from the last bundle: the promote decides TRUST, not placement, and
     # re-deriving 2,097 node magnitudes would mean loading the atlas for a bookkeeping pass.

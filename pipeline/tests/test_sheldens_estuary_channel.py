@@ -2,7 +2,7 @@
 
 The FWA line (blk 360846083) stops at the head of the salt marsh; the channel from there through the marsh to the
 SPUR 14 road bridge and on to the flats of Sheldens Bay is a HAND-DRAWN added stream (`manual` source,
-data/source/municipal/manual_streams.geojson). It must CONTINUE the creek: its head is the FWA line's own mouth vertex,
+data/curated/waters/manual_streams.geojson). It must CONTINUE the creek: its head is the FWA line's own mouth vertex,
 it shares the creek's watershed code, so the graph joins them at one node and the creek flows into it; its own mouth
 is the sea (no connector). The low-confidence tidal boundary is a cut on it at the bridge (`waters/tidal_limits.json`).
 Builds the Sheldens bbox graph the way `pipeline/atlas/build.py` does. `needs_source`: FAILS without the gpkg."""

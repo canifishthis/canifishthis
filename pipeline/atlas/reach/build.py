@@ -966,7 +966,7 @@ REST_BEHIND = "rest_behind"
 #: ONE TRIBUTARY LOGIC FOR THE BOOK AND DFO (T1177, owner 2026-11-26: "unless you have exact dfo words saying what they
 #: mean by tributaries we should have a single tributary logic that is the saame across the board"). DFO prints no
 #: definition of "tributaries": its sport fishing glossary (`fm-gp/rec/definitions-eng.html`, the copies of 2026-10-28
-#: and 2026-11-11 under `data/source/dfo_tidal_areas/`) has none, its salmon glossary (`fm-gp/salmon-saumon/gloss-eng.html`)
+#: and 2026-11-11 under `data/source/dfo/tidal_area_pages/`) has none, its salmon glossary (`fm-gp/salmon-saumon/gloss-eng.html`)
 #: only "Head water tributaries: Streams located where runoff begins", and no freshwater region page says what its
 #: "including tributaries" takes in. So a DFO place walks as the book's rows do: its lake's through-river is its
 #: tributary unless DFO's words keep it out (`_through_rivers`), and a whole-water place climbs its head lake

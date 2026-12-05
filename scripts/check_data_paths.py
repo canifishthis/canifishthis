@@ -69,7 +69,18 @@ NAMED = {"fwa.gpkg": "SOURCE.fwa", "coast.gpkg": "SOURCE.fwa_coast",
 #: (T1333 step 5) the retired one-file gpkgs, and what replaced each: a string spelling one is refused too (the old files
 #: can still sit on a machine, so a reader of one would work there and nowhere else)
 RETIRED = {"bc_fisheries_data.gpkg": 'SOURCE.fwa / SOURCE.layer("<layer>")', "fwa_coast.gpkg": "SOURCE.fwa_coast",
-           "fish_obstacles.gpkg": 'SOURCE.layer("fiss_obstacles"), "dams", "pscis_crossings"'}
+           "fish_obstacles.gpkg": 'SOURCE.layer("fiss_obstacles"), "dams", "pscis_crossings"',
+           # (T1382) the loose files' names before they moved into their publisher's folder: renamed, so a string
+           # that spells one reads a path that no longer exists (`bc.pmtiles` is not here: it is also the name of
+           # old objects in the production bucket, `prod_prune`, and of the review backend's route)
+           "bc_places.json": "SOURCE.osm_places", "bc_hydrometric_stations.json": "SOURCE.hydrometric_stations",
+           "bc_station_waterbody_type.json": "SOURCE.station_waterbody_types",
+           "bc_bathymetry_sheets.json": "SOURCE.bathymetry_sheets", "wsa_bathymetry_maps.csv": "SOURCE.bathymetry_maps",
+           "st_observations.json": "SOURCE.steelhead_observations",
+           "osm_streams.geojson": "SOURCE.osm_streams", "abbotsford_streams.geojson": "SOURCE.abbotsford_streams",
+           "burnaby_waterways.geojson": "SOURCE.burnaby_waterways",
+           "port_moody_esa_streams.geojson": "SOURCE.port_moody_streams",
+           "squamish_watercourses.geojson": "SOURCE.squamish_watercourses"}
 #: the schema, where each file's name is declared: there, and only as the string of an `At("…")`, a `NAMED`
 #: string is the declaration (anywhere else in that file it is a second spelling, as in any other file)
 DECLARES = "pipeline/common/curated.py"

@@ -1,6 +1,6 @@
 """T274: HYDAT's DAILY MEANS per published station, as static files the app reads from OUR data host.
 
-    python -m pipeline.gauges.feed.hydat_daily --hydat data/source/hydat.sqlite3 \
+    python -m pipeline.gauges.feed.hydat_daily --hydat data/source/eccc/hydat.sqlite3 \
         --index <served feeds/live/index.json> --out data/generated/gauges/hydat_daily
 
 The app used to ask ECCC's GeoMet API from the device for a past day's flow (`dayFlow.ts`). Owner 2026-10-29: "we should
@@ -74,10 +74,10 @@ def main() -> None:
     # (T994 7) never a cwd-relative literal: the --out directory is pruned below, so a wrong cwd would prune another tree
     from pipeline.common.curated import GENERATED, SOURCE
     if a.hydat is None:
-        a.hydat = SOURCE / "hydat.sqlite3"
+        a.hydat = SOURCE.hydat
     if a.out is None:
         a.out = GENERATED.gauges.hydat_daily
-    release = (a.hydat.parent / "hydat.release").read_text().strip()
+    release = a.hydat.with_name("hydat.release").read_text().strip()
     files = build(a.hydat, index_stations(a.index), release)
     a.out.mkdir(parents=True, exist_ok=True)
     for old in a.out.glob("*.json"):

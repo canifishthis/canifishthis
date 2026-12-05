@@ -4,15 +4,15 @@
     "spdx": "OGL-Canada-2.0",
     "attribution": "Contains information licensed under the Open Government Licence – Canada.",
     "url": "https://open.canada.ca/en/open-government-licence-canada",
-    "publisher": "Fisheries and Oceans Canada",
-    "source": "https://www.pac.dfo-mpo.gc.ca/fm-gp/maps-cartes/areas-secteurs/index-eng.html",
-    "applies_to": "every saved page"
+    "publisher": "Environment and Climate Change Canada",
+    "source": "https://wateroffice.ec.gc.ca",
+    "applies_to": "every station"
   },
   "layers": {
-    "dfo_tidal_areas": {
-      "date": "2026-11-11",
-      "basis": "saved by hand: the newest saved folder's day (folders 2026-10-28, 2026-11-11)",
-      "rows": 380
+    "hydrometric_stations": {
+      "date": "2026-10-22",
+      "basis": "ECCC's station list and OGC API: not dated at fetch; the day the file last changed in git (T1333 back-fill)",
+      "rows": 2324
     }
   }
 }

@@ -10,7 +10,7 @@
     "applies_to": "every feature (geometry and name): stream lines taken from OpenStreetMap"
   },
   "layers": {
-    "osm_streams": {
+    "streams": {
       "date": "2026-10-28",
       "basis": "Overpass, by hand (T222), saved by hand: not dated; the day the file came into git (T1333 back-fill)",
       "rows": 2

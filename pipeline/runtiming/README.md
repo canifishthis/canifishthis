@@ -7,7 +7,7 @@ Open Government Licence - Canada).
 
 - Entry: `python -m pipeline.runtiming.fetch.explorer` (3 PSF pages), `.fetch.boundaries` (CU vector tiles), `.fetch.nuseds`, then
   `python -m pipeline.runtiming.parse` (seconds, no atlas). Those are the local test bed's path only (HTTP).
-- Reads/writes: `data/source/runtiming/` (`timing.json` is TRACKED source data: 329 PSF CU curves and the DFO records, fields explained in
+- Reads/writes: `data/source/psf/run_timing/` (`timing.json` is TRACKED source data: 329 PSF CU curves and the DFO records, fields explained in
   `timing.py`), `data/generated/runtiming/cu_polygons.geojson`.
 - The PUBLISHED feed is built in the workflow's runner, never from this repo's files: a run started with `refresh: true` fetches PSF + NuSEDS afresh and
   keeps the sources privately at R2 `private/runtiming/src/sources.tar.gz`; every other run builds from that kept copy. A new NuSEDS is noticed weekly by

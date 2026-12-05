@@ -1,10 +1,10 @@
 # T1382 — Move the loose `data/source/` files into their publisher folders (one PR)
 
-Status: OPEN.
+Status: IN REVIEW — PR open 2026-12-05: side build matches live (0 changed items, 0 boundaries lost, bindings and tiles identical); left (Claude): independent review, then enqueue; then the old-location data files in the main checkout go.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1382 | Move the loose `data/source/` files into their publisher folders (one PR) | OPEN | — | after T1333 step 6 and the swap to ~/dev/personal/canifishthis; a new chat, one PR |
+| T1382 | Move the loose `data/source/` files into their publisher folders (one PR) | IN REVIEW — left (Claude): independent review, then enqueue | — |  then delete the old-location data files in the main checkout (the PR description lists them) |
 
 Source: owner 2026-12-03, asked how far the remaining T1333 layout moves go: "move them after but as one pr. also a new
 chat will do that we should try to start a nerw chat here soon".
@@ -30,7 +30,7 @@ from the WMU outlines) to `data/generated/`, made by the build.
 
 ## Owner
 - [x] 2026-12-04 — A stray 215 MB `data/source/basemap.pmtiles` (nothing reads it; the build's basemap is
-  `data/generated/tiles/basemap.pmtiles`; not in git, not pinned): delete it? → "A. Delete it (Recommended)".
+  `data/generated/tiles/basemap.pmtiles`; not in git, not pinned): delete it? → "A. Delete it (Recommended)"; done by the T1382 lane (owner 11-28: "i allow ledgers for subagents too").
 
 ## Acceptance
 A side build after the move: `build_parity.py` 0 changed items and 0 boundaries lost against live, identical per-rule

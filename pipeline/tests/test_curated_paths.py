@@ -327,7 +327,7 @@ class TestTheWholeFileIsStrict:
                 blob = blob[k]
             return True
         got = {".".join(k): (bool(at), has(stated, k)) for k, at in walk(C.Config) if k[0] in C.TREES}
-        assert len(got) == 115 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
+        assert len(got) == 135 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
         assert {k for k, (a, s) in got.items() if s} == set()      # (T1333 step 5) the file states no path but roots
         assert not [k for k, (a, s) in got.items() if a == s], "a path named in both places, or in neither"
 
@@ -425,7 +425,7 @@ class TestNamedSourceFiles:
         assert set(blob["source"]) == set(C.Source.model_fields)
         for name, rel in blob["source"].items():
             assert getattr(C.SOURCE, name) == root / rel and getattr(C.SOURCE, name).is_absolute()
-        assert C.SOURCE / "bc_places.json" == root / "bc_places.json" and str(C.SOURCE) == str(root)
+        assert C.SOURCE.osm_places == root / "osm" / "places.json" and str(C.SOURCE) == str(root)
 
     def test_the_same_names_under_another_source_tree(self, tmp_path):
         assert C.SOURCE.under(tmp_path).fwa == tmp_path / "fwa" / "fwa.gpkg"
@@ -441,7 +441,7 @@ class TestNamedSourceFiles:
         assert set(_trace._config_seen) == {"source.fwa_coast"}
 
     def test_a_name_the_block_does_not_declare_is_refused(self):
-        with pytest.raises(AttributeError, match=r"names no 'gpkg' \(it names synopsis_pdf, fetch_temp"):
+        with pytest.raises(AttributeError, match=r"names no 'gpkg' \(it names synopsis_pdf, "):
             C.SOURCE.gpkg
         with pytest.raises(AttributeError, match=r"names no 'fwa_gpkg'"):      # (T1333 step 5) the one-file gpkg
             C.SOURCE.fwa_gpkg
@@ -480,7 +480,7 @@ class TestOneRootPerTree:
             for k in keys[1:]:
                 got = getattr(got, k)
             assert got == C.ROOT / roots[keys[0]] / _at(blob, keys), keys
-        assert len(leaves) == 115                    # +2 T1383: the synopsis extraction and its row boxes; -2 T1333 step 5: the one-file gpkg and fwa_coast.gpkg; +9 T1332: the water facts' source files; +1 T1332: generated/water_facts; +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json; +17 T1333: the per-dataset source files; +1 T1296: bc/lake_depth_slices.gpkg
+        assert len(leaves) == 135                    # +2 T1383: the synopsis extraction and its row boxes; -2 T1333 step 5: the one-file gpkg and fwa_coast.gpkg; +9 T1332: the water facts' source files; +1 T1332: generated/water_facts; +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json; +17 T1333: the per-dataset source files; +1 T1296: bc/lake_depth_slices.gpkg; +20 T1382: the loose source files get Source fields and the curated manual streams
         assert set(roots) == set(C.Roots.model_fields) == {*C.TREES, "release"}
 
     @pytest.mark.parametrize("at", [("curated", "waters", "cuts"), ("curated", "review", "marks"),
@@ -776,7 +776,27 @@ class TestEachReadRecordsItsLeaf:
 #: missing), so this is the file list as it was, not a copy of a typo. `At("side")` -> `At("sides")` repoints a folder
 #: with every other test passing; here it fails until the same rename is made below.
 FROZEN_NAMES = {
-    "source.synopsis_pdf": "fishing_synopsis.pdf",
+    "source.synopsis_pdf_2026_08": "bc_copyright/fishing_synopsis.2026-08.pdf",  # T1382
+    "source.tidal_area_pages": "dfo/tidal_area_pages",  # T1382
+    "source.hydrometric_stations": "eccc/hydrometric_stations.json",  # T1382
+    "source.station_waterbody_types": "eccc/station_waterbody_types.json",  # T1382
+    "source.hydat": "eccc/hydat.sqlite3",  # T1382
+    "source.hydat_release": "eccc/hydat.release",  # T1382
+    "source.basemap": "protomaps/basemap.pmtiles",  # T1382
+    "source.osm_places": "osm/places.json",  # T1382
+    "source.osm_streams": "osm/streams.geojson",  # T1382
+    "source.abbotsford_streams": "abbotsford/streams.geojson",  # T1382
+    "source.burnaby_waterways": "burnaby/waterways.geojson",  # T1382
+    "source.port_moody_streams": "port_moody/streams.geojson",  # T1382
+    "source.squamish_watercourses": "squamish/watercourses.geojson",  # T1382
+    "source.bathymetry_maps": "bc/bathymetry_maps.csv",  # T1382
+    "source.bathymetry_sheets": "bc/bathymetry_sheets.json",  # T1382
+    "source.bathymetry_pdfs": "bc/bathymetry_pdfs",  # T1382
+    "source.steelhead_observations": "bc/steelhead_observations.json",  # T1382
+    "source.run_timing": "psf/run_timing",  # T1382
+    "curated.waters.manual_streams": "waters/manual_streams.geojson",  # T1382
+    "generated.outline": "outline",  # T1382
+    "source.synopsis_pdf": "bc_copyright/fishing_synopsis.pdf",
     "source.fetch_temp": "temp_bc_data",
     "source.bathymetry_vectors": "bc/bathymetry_vectors",
     "source.bathymetry_vectors_sha256": "bc/bathymetry_vectors.sha256.json",

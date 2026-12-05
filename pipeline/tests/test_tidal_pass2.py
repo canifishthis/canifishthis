@@ -263,7 +263,7 @@ def test_relative_mentions_are_not_boundary_words():
 # --------------------------------------------------------------------------- T678: the re-scrape, the missed texts,
 # and a decided water staying decided
 
-#: DFO Area 29's own list, verbatim from data/source/dfo_tidal_areas/2026-10-28 (and 2026-11-11) a-s29-eng.html
+#: DFO Area 29's own list, verbatim from data/source/dfo/tidal_area_pages/2026-10-28 (and 2026-11-11) a-s29-eng.html
 A29_LIST = """<details><summary>Area map</summary><h2 id="map">Area map</h2>
 <h3 class="h4">Tidal water boundaries in streams and rivers</h3>
 <p>In streams and rivers, tidal waters and non-tidal waters meet. In Area 29 these boundaries are marked by bridges and rail lines. On the side closest to the ocean, the waters are considered tidal. On the side farthest from the ocean, the waters are considered non-tidal.</p>

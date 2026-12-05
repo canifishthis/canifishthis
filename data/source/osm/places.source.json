@@ -10,7 +10,7 @@
     "applies_to": "every entry in `places` (name, alt names, place kind, population, position); `rank` is this repo's own ordering"
   },
   "layers": {
-    "bc_places": {
+    "places": {
       "date": "2026-10-28",
       "basis": "Overpass (its base day was not kept): not dated at fetch; the day the file last changed in git (T1333 back-fill)",
       "rows": 2805

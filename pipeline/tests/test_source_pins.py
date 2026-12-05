@@ -10,8 +10,8 @@ from pipeline.tools import source_pins as P
 
 
 def test_a_key_is_a_source_path_and_nothing_we_make_is_pinned():
-    assert P.key_of(SOURCE / "hydat.sqlite3") == "hydat.sqlite3"
-    assert P.local("hydat.sqlite3") == SOURCE / "hydat.sqlite3"
+    assert P.key_of(SOURCE.hydat) == "eccc/hydat.sqlite3"
+    assert P.local("eccc/hydat.sqlite3") == SOURCE.hydat
     # (T1383) the generated tree is not pinned any more: the extraction and row boxes moved into git
     for p in (under_test.generated().regs.extraction / "row_boxes.json", ROOT / "pipeline" / "build.py"):
         with pytest.raises(SystemExit, match="only upstream source files are pinned"):
@@ -20,9 +20,9 @@ def test_a_key_is_a_source_path_and_nothing_we_make_is_pinned():
 
 def test_the_release_inputs_a_fresh_clone_lacked_are_pinned_or_in_git():
     # each was found missing on the fresh clone (T416): no row boxes -> no highlights. (T1383) The row boxes and the
-    # extraction are in git now, and the shipped basemap is built from bc.pmtiles (bootstrap), never pinned
+    # extraction are in git now, and the shipped basemap is built from protomaps/basemap.pmtiles (bootstrap), never pinned
     files = P.load()["files"]
-    for k in ("fwa/fwa.gpkg", "hydat.sqlite3"):
+    for k in ("fwa/fwa.gpkg", "eccc/hydat.sqlite3"):
         assert k in files and len(files[k]["sha256"]) == 64 and files[k]["url"].startswith("https://")
     assert not [k for k in files if k.startswith("generated/") or k == "basemap.pmtiles"]
     regs = under_test.curated().regulations

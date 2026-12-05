@@ -62,21 +62,21 @@ copied; the repo is public. Sources: the repo's scripts and docs read from `main
 | FWA `bc_fisheries_data.gpkg` (10.2 GB; superseded by T1333 step 5: the old gpkg names are gone, one file per dataset now) | `data/source/` | atlas | bootstrap, sha256 in `data/source/pins.json` | yes: fresh-machine.md |
 | `hydat.sqlite3` (1.3 GB) | `data/source/` | gauges, flow stage | bootstrap, pinned | yes: fresh-machine.md |
 | `fish_obstacles/fish_obstacles.gpkg` | `data/source/` | atlas | bootstrap, pinned | yes: fresh-machine.md |
-| `bc.pmtiles` (4.4 GB) | `data/source/` | basemap build only | bootstrap (pinned hash-keyed, T1333 step 5), or `fetch_data.py --layers basemap` (Protomaps latest build, range requests; T1383) | yes: fresh-machine.md |
-| `basemap.pmtiles` (225 MB, the released one) | `data/generated/tiles/` | tiles, release | built from `bc.pmtiles` by bootstrap (`pipeline.deliver.tiles.basemap`), then released; not pinned (T1383) | yes: fresh-machine.md |
+| `protomaps/basemap.pmtiles` (4.4 GB) | `data/source/` | basemap build only | bootstrap (pinned hash-keyed, T1333 step 5), or `fetch_data.py --layers basemap` (Protomaps latest build, range requests; T1383) | yes: fresh-machine.md |
+| `basemap.pmtiles` (225 MB, the released one) | `data/generated/tiles/` | tiles, release | built from `protomaps/basemap.pmtiles` by bootstrap (`pipeline.deliver.tiles.basemap`), then released; not pinned (T1383) | yes: fresh-machine.md |
 | Depth vector zips (510) | `data/source/bc/bathymetry_vectors/` | depth lines | bootstrap (pinned), or `fetch_data.py --layers bathymetry_vectors` from the Province (T1383) | yes: fresh-machine.md |
 | `fwa/coast.gpkg` (586 MB) | `data/source/` | atlas coast cut (T678) | bootstrap (pinned, T1333 step 5), or `fetch_data.py` (fwa_rivers, land layers) | yes: `source_pins fetch` |
 | DFO salmon pages, typed | `data/generated/` (ignored) | bundle | bootstrap runs `pipeline.regs.dfo_salmon.live` (a clone set up without bootstrap has none: the bundle stops until it runs, T1333) | yes: bootstrap.sh |
 | In-season resolution, feed copy | `data/generated/inseason/` (`resolved.json`, `feed/`; ignored) | the build's `inseason` stage, bundle | none: a bare machine's build makes a first-build resolution; a clone holding a live release in `data/release/` but no resolution is refused (it would resolve on that release, another atlas), so copy the folder (and `regs/dfo_salmon/`) from the machine that made the release (T1333, 2026-12-04) | yes: this row |
 | Map glyphs and sprites | `data/source/map-assets/` | tiles stage | the tiles stage, pinned to a commit | yes: fresh-machine.md |
 | Pinned MapLibre AAR (423 MB) | `cache/maplibre/13.7.1-main.3a6b955/` | every Android build | `bash app/tools/maplibre-android/build.sh <dir>` downloads it when `maplibre-android.lock.json` has `"published": true`; until then `scripts/heavy.sh mln-aar 30 -- bash app/tools/maplibre-android/build.sh --compile <dir>` (12 min) | yes: maplibre README, precheck |
-| Habitat model (6.7 GB); steelhead records | `data/source/bc/habitat_access.gpkg`; `data/source/steelhead/` | water facts, `known_waters` | model pinned (T1333); the records pinned too (T1414), `known_waters` re-fetches them when missing | yes: `source_pins fetch`; fresh-machine.md |
+| Habitat model (6.7 GB); steelhead records | `data/source/bc/habitat_access.gpkg`; `data/source/bc/steelhead_observations*` | water facts, `known_waters` | model pinned (T1333); the records pinned too (T1414), `known_waters` re-fetches them when missing | yes: `source_pins fetch`; fresh-machine.md |
 | Official region PDFs, print check | `data/source/official/` | quota print tests (they skip) | gov.bc.ca; no fetch command found | partly: fresh-machine.md says nothing reads them |
-| Run-timing pages and tiles | `data/source/runtiming/*.html`, `cu_tiles/` | run-timing refresh only | `pipeline.runtiming.fetch` | yes: data/.gitignore |
-| DFO NuSEDS CSV | `data/source/runtiming/dfo/` | run-timing refresh only | `pipeline.runtiming.fetch.nuseds` | yes: data/.gitignore |
-| Bathymetry PDFs | `data/source/bathymetry_pdfs/` | nothing in the build (`pipeline.bathymetry.compress`, by hand) | pinned, one pin per PDF (T1414, owner 2026-12-04) | yes: `source_pins fetch` |
+| Run-timing pages and tiles | `data/source/psf/run_timing/*.html`, `cu_tiles/` | run-timing refresh only | `pipeline.runtiming.fetch` | yes: data/.gitignore |
+| DFO NuSEDS CSV | `data/source/psf/run_timing/dfo/` | run-timing refresh only | `pipeline.runtiming.fetch.nuseds` | yes: data/.gitignore |
+| Bathymetry PDFs | `data/source/bc/bathymetry_pdfs/` | nothing in the build (`pipeline.bathymetry.compress`, by hand) | pinned, one pin per PDF (T1414, owner 2026-12-04) | yes: `source_pins fetch` |
 | `temp_bc_data/`, old `hydat.20260717.sqlite3` | `data/source/` | nothing (leftovers) | none | not needed |
-| BC outline cache | `data/source/bc_boundary.exact.*` | atlas splits | rebuilt on demand from the gpkg | yes: data/.gitignore |
+| BC outline cache | `data/generated/outline/bc_boundary.exact.*` | atlas splits | rebuilt on demand from the gpkg | yes: data/.gitignore |
 | HYDAT zip download | `data/source/hydat-download/` | `update-hydat.sh` only | `scripts/hydat-fetch.sh` | yes: data/.gitignore |
 | Release set (4 GB) | `data/release/` (+ `LATEST`) | release baseline, staging uploads | R2 staging, or the first build | partly: fresh-machine.md ("fetch or accept first diff") |
 

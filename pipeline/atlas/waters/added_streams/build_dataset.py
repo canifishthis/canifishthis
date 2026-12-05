@@ -1461,9 +1461,9 @@ def load_build(path: str | Path) -> list[dict]:
 
 #: (owner 2026-10-28) only the `source: "osm"` streams are OpenStreetMap data; the city layers carry their own licences.
 ADDED_STREAMS_ODBL = ("the `streams[]` and `name_variants[]` entries whose `source` is \"osm\" (geometry, name, "
-                      "segments; today Northrop Channel, blk -2300000000, from data/source/municipal/osm_streams.geojson). "
+                      "segments; today Northrop Channel, blk -2300000000, from data/source/osm/streams.geojson). "
                       "The `manual` entries are drawn by hand for this project (today the Sheldens Creek estuary "
-                      "channel, blk -2400000001, from data/source/municipal/manual_streams.geojson). "
+                      "channel, blk -2400000001, from data/curated/waters/manual_streams.geojson). "
                       "Every other entry is from a city stream layer under that city's open government licence "
                       "(Abbotsford, Burnaby, Port Moody, Squamish: see pipeline/atlas/waters/added_streams/SOURCES.md).")
 

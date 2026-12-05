@@ -3,36 +3,36 @@
 # and is tracked deliberately.
 #
 # These patterns used to be bare names (`temp_bc_data/`, `*.gpkg`) and did not survive the
-# move into source/: hydat.sqlite3 (1.2 GB) and 2,600 bathymetry PDFs were staged in one
+# move into source/: eccc/hydat.sqlite3 (1.2 GB) and 2,600 bathymetry PDFs were staged in one
 # `git add`. Anchored and explicit now.
 source/temp_bc_data/
-source/bathymetry_pdfs
+source/bc/bathymetry_pdfs
 # T1267: the 2001 vector depth zips (187 MB, each pinned, T1333); their sha256 list bc/bathymetry_vectors.sha256.json
 # and their bc/bathymetry_vectors.source.json ARE tracked
 source/bc/bathymetry_vectors
 # T1333: the zips' folder before the layout (hard links of the folder above). Step 5 retired the name in code; the rule
 # stays while a machine still holds the folder (deleting it is a data step), so it never reaches a `git add`
 source/bathymetry_vectors
-source/hydat.sqlite3
+source/eccc/hydat.sqlite3
 # a kept previous HYDAT (update-hydat.sh / T301 keep the old archive as hydat.<YYYYMMDD>.sqlite3, 1.2 GB)
-source/hydat.*.sqlite3
+source/eccc/hydat.*.sqlite3
 # the resumable HYDAT zip + its sha256 (scripts/hydat-fetch.sh, via fetch_data's hydat layer)
-source/hydat-download/
+source/eccc/hydat-download/
 source/*.gpkg
-source/*.pmtiles
+source/protomaps/*.pmtiles
 
 # Run timing (PSF, 2026-10-24 owner): the Explorer pages are NOT tracked — the repo is public and PSF's permission
 # covers the data we parse, not re-hosting their pages. Only fetched.json (what was fetched, when) is tracked; the
 # pages and the 748-tile cache stay local and are re-fetched by pipeline.runtiming.fetch.
-source/runtiming/*.html
-source/runtiming/cu_tiles/
+source/psf/run_timing/*.html
+source/psf/run_timing/cu_tiles/
 # DFO NuSEDS (Open Government Licence – Canada, T162): 227 MB of CSV, re-fetched by pipeline.runtiming.fetch.nuseds;
-# only the parsed timings (source/runtiming/timing.json, T331) are tracked.
-source/runtiming/dfo/
+# only the parsed timings (source/psf/run_timing/timing.json, T331) are tracked.
+source/psf/run_timing/dfo/
 # Steelhead evidence (pipeline/regs/steelhead/known_waters.py): ~17,000 DataBC records, re-fetched when missing
-source/steelhead/*
-# T1414: the records are pinned; their sidecar (day, count, licence) is tracked like every other source's
-!source/steelhead/*.source.json
+source/bc/steelhead_observations.json
+source/bc/steelhead_observations.fetched.json
+# T1414: the records are pinned; their sidecar (day, count, licence), bc/steelhead_observations.source.json, is tracked
 # T1332: the water facts' fetched plain files (`fetch_data.py`, `atlas.water_facts.schema.SOURCES`), re-fetched when
 # missing; their *.source.json beside them ARE tracked (the habitat model, bc/habitat_access.gpkg, is a `*.gpkg`)
 source/bc/parks.json
@@ -92,7 +92,6 @@ generated/gauges/*
 # no fetch. The rule stays so a leftover folder on a machine that still has one never reaches a `git add`.
 source/official/
 
-# BC outline cache (pipeline/atlas/splits/bc_boundary.py): derived from the gpkg, rebuilt on demand
-source/bc_boundary.exact.*
+# (T1382) the BC outline (bc_boundary.*, bc_outside.geojson) is built from the units layer, into generated/outline/
 # (T352) source maps per build (app/tools/sourcemaps.mjs): kept on this machine, never committed or served
 sourcemaps/

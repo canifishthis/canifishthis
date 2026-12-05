@@ -129,6 +129,8 @@ NOT_ATLAS_INPUTS: dict[str, str] = {
     "curated:waters.added_stream_calls": "(T679 #13) read only by the added-streams GENERATOR (`added_streams.clean."
                                          "calls`), never by the atlas build: its reviewed output, added_streams.json, "
                                          "is the atlas input",
+    "curated:waters.manual_streams": "(T1382) the hand-drawn lines, read only by the added-streams GENERATOR "
+                                     "(`added_streams.clean`), never by the atlas build: added_streams.json is the input",
 }
 
 #: (T1223, T1333) the fetched source files, recorded by content through `pipeline.common.source_hash` (read-only here)

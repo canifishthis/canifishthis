@@ -114,8 +114,8 @@ describe("Sources and licences (T235)", () => {
     const osm = licencesVM().rows.find((r) => r.k === "osm")!;
     // (T1333) the files are the registry's, composed from the OSM sources the row credits: the whole list, labelled
     expect(osm.files.map((f) => `${f.label} ${f.url.slice(REPO_BLOB.length + 1)}`)).toEqual([
-      "LICENSE-ODbL.md (which files and entries) data/LICENSE-ODbL.md", "bc_places.json data/source/bc_places.json",
-      "osm_streams.geojson data/source/municipal/osm_streams.geojson",
+      "LICENSE-ODbL.md (which files and entries) data/LICENSE-ODbL.md", "places.json data/source/osm/places.json",
+      "streams.geojson data/source/osm/streams.geojson",
       "added_streams.json data/curated/waters/added_streams.json",
       "added_lakes.geojson data/curated/waters/added_lakes.geojson",
       "found_names.json data/curated/waters/found_names.json", "cuts.json data/curated/waters/cuts.json",

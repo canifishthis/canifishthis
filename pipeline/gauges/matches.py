@@ -251,7 +251,7 @@ def cuts_digest(path: Path | None = None, stations_path: Path | None = None) -> 
     from pipeline.gauges.consume.cuts import split_defs
     from pipeline.gauges.consume.shed import load_stations
     return cuts_digest_of(split_defs(read_match(path), load_stations(
-        Path(stations_path or SOURCE / "bc_hydrometric_stations.json"))))
+        Path(stations_path or SOURCE.hydrometric_stations))))
 
 
 def write_record(build_dir: Path, *, cut: bool, sha: str | None, cuts_sha: str | None = None,

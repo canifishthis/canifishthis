@@ -50,7 +50,7 @@ TAIL = 4000
 def input_paths() -> list[Path]:
     """The curated / source files `sync_inputs` stages (its INPUTS, by their sources)."""
     from pipeline.common.curated import CURATED, SOURCE
-    return [Path(CURATED.dfo_salmon.places), Path(CURATED.dfo_salmon.wording), SOURCE / "bc_hydrometric_stations.json",
+    return [Path(CURATED.dfo_salmon.places), Path(CURATED.dfo_salmon.wording), SOURCE.hydrometric_stations,
             Path(CURATED.inseason.notice_waters)]
 
 

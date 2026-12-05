@@ -25,7 +25,7 @@ const ARCHIVES = {
   "/basemap.pmtiles": `${repo}data/generated/tiles/basemap.pmtiles`,
   // The outside-BC mask. A file rather than a tile layer so changing how it looks does
   // not need a fifteen-minute rebuild — see pipeline/deliver/tiles/boundary.py.
-  "/bc_outside.geojson": `${repo}data/source/bc_outside.geojson`,
+  "/bc_outside.geojson": `${repo}data/generated/outline/bc_outside.geojson`,
 };
 
 /**

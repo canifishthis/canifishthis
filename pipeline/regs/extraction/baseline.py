@@ -415,7 +415,7 @@ def unpack(chars: List[list], fonts: List[str]) -> List[Dict[str, Any]]:
 # ---------------------------------------------------------------- CLI
 
 def book_pdf(manifest: Dict[str, Any]) -> Path:
-    """The baseline's own book: the repo copy (`data/source/fishing_synopsis.pdf`) while it is still that book,
+    """The baseline's own book: the repo copy (`data/source/bc_copyright/fishing_synopsis.pdf`) while it is still that book,
     else last year's copy runbook step 1 keeps beside it (`fishing_synopsis.<book>.pdf`) — chosen by sha, never
     by name. Raises naming both when neither is the baseline's PDF."""
     from pipeline.common.synopsis_pages import default_pdf

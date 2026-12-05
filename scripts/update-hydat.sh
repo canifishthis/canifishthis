@@ -7,7 +7,7 @@
 #                                                   `pipeline build` packs the bundle from THAT clim.json)
 #
 # THE ORDER IS THE POINT (this script's own; AGENTS.md rule 64 makes the HYDAT refresh the owner's):
-#   1. fetch HYDAT        data/source/hydat.sqlite3 + hydat.release (~266 MB; a no-op when already the newest).
+#   1. fetch HYDAT        data/source/eccc/hydat.sqlite3 + hydat.release (~266 MB; a no-op when already the newest).
 #                         fetch_data's hydat layer downloads through scripts/hydat-fetch.sh (the checked one, T433)
 #                         and fails on a failed listing or fetch; the script still asks the listing itself and
 #                         STOPS unless data/source now holds the newest release.
@@ -47,7 +47,7 @@ done
 echo "-- 1/4 HYDAT --------------------------------------------"
 (cd data && PYTHONPATH=.. ../$PY fetch_data.py --layers hydat)
 latest=$($PY -c 'import sys; sys.path.insert(0, "data"); from fetch_data import hydat_latest_release as f; print(f() or "")' || true)
-have=$(cat data/source/hydat.release 2>/dev/null || true)
+have=$(cat data/source/eccc/hydat.release 2>/dev/null || true)
 if [ -z "$latest" ]; then
   echo "   could not read the HYDAT listing; nothing rebuilt. Run this again." >&2; exit 1
 fi
@@ -58,7 +58,7 @@ fi
 echo "   now on HYDAT $have"
 
 echo "-- 2/4 envelope -----------------------------------------"
-$PY -m pipeline.gauges.feed.climatology --hydat data/source/hydat.sqlite3 --out "$FEED/clim.json"
+$PY -m pipeline.gauges.feed.climatology --hydat data/source/eccc/hydat.sqlite3 --out "$FEED/clim.json"
 
 echo "-- 3/4 bundle + release (heavy) -------------------------"
 # a CANDIDATE left by an earlier build (a release that stopped at its checks) is not this run's release
@@ -80,7 +80,7 @@ fi
 
 echo ""
 echo "-- done -------------------------------------------------"
-echo "  HYDAT $(cat data/source/hydat.release): fetched, envelope rebuilt ($FEED/clim.json),"
+echo "  HYDAT $(cat data/source/eccc/hydat.release): fetched, envelope rebuilt ($FEED/clim.json),"
 echo "  the feeds worker re-ranks on its next run once clim.json is on R2 (its hydat notice clears there),"
 echo "  bundle rebuilt by \`pipeline build --hold-latest\`; release $REL waits in data/release/CANDIDATE, NOT uploaded."
 echo "  Next (its checks, the promote, the STAGING upload):"

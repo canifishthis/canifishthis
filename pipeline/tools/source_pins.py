@@ -3,7 +3,7 @@ bucket by content, so a fresh clone builds from the same bytes this Mac did.
 
 (T1383) Only frozen copies of UPSTREAM bytes are pinned: a file we make ourselves is either small and in git (the
 synopsis extraction and its row boxes, `CURATED.regulations`) or a build output the build makes again (the shipped
-`basemap.pmtiles`, from `bc.pmtiles`). A pin whose `url` is null has no bucket copy: `fetch` refuses it naming how its
+`basemap.pmtiles`, from `protomaps/basemap.pmtiles`). A pin whose `url` is null has no bucket copy: `fetch` refuses it naming how its
 source is re-fetched (its `upstream`).
 
     python -m pipeline.tools.source_pins fetch            # download every pin that is missing or differs, then verify

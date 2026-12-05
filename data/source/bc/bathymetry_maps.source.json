@@ -9,7 +9,7 @@
     "applies_to": "the whole table"
   },
   "layers": {
-    "wsa_bathymetry_maps": {
+    "bathymetry_maps": {
       "date": "2026-12-03",
       "basis": "the BC Data Catalogue download, the fetch day",
       "rows": 2741

@@ -107,7 +107,7 @@ CLASSIFIED = {
     # apply_proposals / closed and parsing.io.write_entryfile left the scan when their raw curated write went)
     "pipeline/atlas/waters/added_streams/build_dataset.py": "curated via the writer; candidates + report to generated",
     "pipeline/atlas/waters/added_streams/clean.py": "(T679 #13) READS the curated hand fixes (`calls`); writes only the "
-                                                    "cleaned layers under source/municipal/cleaned (a dev step)",
+                                                    "cleaned layers under generated/added_streams/cleaned (a dev step)",
     # --- handed over (the review app's write path)
     "pipeline/regs/review/marks.py": "HANDED OVER: marks.append, the marks store (atomic_write under the store lock)",
     "tools/curation-review/backend/writes.py": "HANDED OVER: writes.commit, marks + in-season matches, its own backup/rollback",
@@ -151,7 +151,7 @@ CLASSIFIED = {
     "pipeline/regs/review/proposals.py": "side copies outside the curated tree (write_side refuses curated) + the proposals dir",
     "pipeline/regs/review/split_suggest.py": "generated review input",
     "pipeline/regs/review/tickets.py": "ticket files at --out / stdout",
-    "pipeline/runtiming/parse.py": "data/source/runtiming/timing.json (fetched-and-built, T602)",
+    "pipeline/runtiming/parse.py": "data/source/psf/run_timing/timing.json (fetched-and-built, T602)",
     "pipeline/stocking/propose.py": "generated stocking proposals",
     "pipeline/tools/audit/tidal_candidates.py": "generated review/tidal",
     "pipeline/tools/audit/tidal_pass2.py": "generated review/tidal",

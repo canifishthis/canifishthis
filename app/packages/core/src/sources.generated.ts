@@ -364,11 +364,11 @@ export const CREDITS = {
       },
       {
         "label": null,
-        "path": "data/source/bc_places.json"
+        "path": "data/source/osm/places.json"
       },
       {
         "label": null,
-        "path": "data/source/municipal/osm_streams.geojson"
+        "path": "data/source/osm/streams.geojson"
       },
       {
         "label": null,

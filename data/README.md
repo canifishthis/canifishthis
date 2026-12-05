@@ -39,10 +39,10 @@ files (`pipeline/tests/test_source_pins_match_the_files.py` ties each pin to its
 
 ## Notes on `source/`
 
-The book is `source/fishing_synopsis.pdf`; validate against nothing else (`python -m pipeline.tools.one_book` fails on a second full book anywhere under `source/`, even renamed: by name, or by size and pages; CI holds the tracked files only, so there it checks those, and a machine with `source/official/` filled is checked on the whole folder). The region PDFs (gov.bc.ca's per-region chapters) are not kept: nothing reads them and there is no fetch (T1156). `source/fishing_synopsis.2026-08.pdf` is the Province's revision of the book (edited 2026-08-25), kept beside it for the extraction checks (T1190) and the by-hand adoption (T1179); nothing builds from it; `fishing_synopsis.2026-08.source.json` says where and when it was fetched.
+The book is `source/bc_copyright/fishing_synopsis.pdf`; validate against nothing else (`python -m pipeline.tools.one_book` fails on a second full book anywhere under `source/`, even renamed: by name, or by size and pages; CI holds the tracked files only, so there it checks those, and a machine with `source/official/` filled is checked on the whole folder). The region PDFs (gov.bc.ca's per-region chapters) are not kept: nothing reads them and there is no fetch (T1156). `source/bc_copyright/fishing_synopsis.2026-08.pdf` is the Province's revision of the book (edited 2026-08-25), kept beside it for the extraction checks (T1190) and the by-hand adoption (T1179); nothing builds from it; `fishing_synopsis.2026-08.source.json` says where and when it was fetched.
 
 
-`source/dfo_tidal_areas/` is 380 saved DFO web pages in dated folders (snapshots of the tidal-area descriptions the tidal boundary was read
+`source/dfo/tidal_area_pages/` is 380 saved DFO web pages in dated folders (snapshots of the tidal-area descriptions the tidal boundary was read
 from, read by `pipeline/tools/audit/tidal_pass2.py`): keep them, they are the evidence. `source/pins.json` pins the big files that are not in git. `generated/review/tidal/pass2/entries.json` is an in-between file of that tool, not committed: run `extract` before `propose`.
 
 ## The scripts here

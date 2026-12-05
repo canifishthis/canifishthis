@@ -9,7 +9,7 @@
     "applies_to": "every feature"
   },
   "layers": {
-    "abbotsford_streams": {
+    "streams": {
       "date": "2026-08-26",
       "basis": "City of Abbotsford open data, saved by hand: not dated; the day the file came into git (T1333 back-fill)",
       "rows": 18508

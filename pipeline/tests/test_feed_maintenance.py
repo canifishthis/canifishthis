@@ -95,7 +95,7 @@ def test_no_envelope_no_hydat_notice(tmp_path, net):
 # T847: 08NM139 began transmitting and 08EG012 stopped (both known roster rows); 07FA008 and 08DA013 have no row at all
 DRIFT = {"joined": ["07FA008", "08DA013", "08NM139"], "left": ["08EG012"], "unknown": ["07FA008", "08DA013"]}
 KNOWN_ONLY = {"joined": ["08NM139", "10CD005"], "left": ["08EG012"], "unknown": []}
-ROSTER_DUE = {"kind": "roster", "since": "2026-10-22T21:00:00Z", "current": "data/source/bc_hydrometric_stations.json",
+ROSTER_DUE = {"kind": "roster", "since": "2026-10-22T21:00:00Z", "current": "data/source/eccc/hydrometric_stations.json",
               "latest": "07FA008 08DA013", "action": pub.ROSTER_ACTION}
 
 
@@ -146,7 +146,7 @@ def test_an_unreadable_station_list_keeps_the_roster_notice(tmp_path, net):
 
 def test_the_roster_action_is_the_refresh_command():
     assert pub.ROSTER_ACTION == (
-        "rm data/source/bc_hydrometric_stations.json && "
+        "rm data/source/eccc/hydrometric_stations.json && "
         "(cd data && PYTHONPATH=.. ../.venv/bin/python fetch_data.py --layers hydrometric_stations) && "
         "scripts/heavy.sh build 40 -- .venv/bin/python -m pipeline build")
 
@@ -174,9 +174,9 @@ def test_the_hydat_action_is_a_script_that_exists():
 # roster's command would have refreshed a file this feed never read, and the notice would never clear.
 CUSTOM = "dev/rosters/bc_hydrometric_stations.json"
 CUSTOM_ACTION = (
-    "rm data/source/bc_hydrometric_stations.json && "
+    "rm data/source/eccc/hydrometric_stations.json && "
     "(cd data && PYTHONPATH=.. ../.venv/bin/python fetch_data.py --layers hydrometric_stations) && "
-    "cp data/source/bc_hydrometric_stations.json dev/rosters/bc_hydrometric_stations.json && "
+    "cp data/source/eccc/hydrometric_stations.json dev/rosters/bc_hydrometric_stations.json && "
     "scripts/heavy.sh build 40 -- .venv/bin/python -m pipeline build")
 
 
@@ -201,7 +201,7 @@ def test_a_kept_custom_roster_notice_still_names_its_own_file(tmp_path, net):
 
 def test_the_roster_shown_is_the_default_path_for_the_default_file():
     from pipeline.common.curated import SOURCE
-    assert pub.roster_shown(Path(SOURCE / "bc_hydrometric_stations.json")) == pub.ROSTER_PATH
+    assert pub.roster_shown(Path(SOURCE.hydrometric_stations)) == pub.ROSTER_PATH
     assert pub.roster_shown(Path(CUSTOM)) == CUSTOM
 
 

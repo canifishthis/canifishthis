@@ -1,8 +1,8 @@
 # Municipal stream layers
 
-Four city GeoJSON exports in `data/source/municipal/`, all WGS84 lon/lat `LineString` with some
+Four city GeoJSON exports in `data/source/{abbotsford,burnaby,port_moody,squamish}/`, all WGS84 lon/lat `LineString` with some
 `MultiLineString`, each under its city's open government licence. They are candidate pools: `clean.py`
-(one cleaner per source, uniform schema) writes `data/generated/municipal/cleaned/<source>.geojson`, and
+(one cleaner per source, uniform schema) writes `data/generated/added_streams/cleaned/<source>.geojson`, and
 `build_dataset.py` matches and mints the kept lines (see `README.md`). `clean.py` holds the per-field
 handling; the table lists only what each layer is good for.
 

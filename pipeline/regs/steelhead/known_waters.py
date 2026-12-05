@@ -19,9 +19,9 @@ steelhead (`anadromous_rainbow`, user ruling 2026-10-03).
     PYTHONPATH="$PWD" .venv/bin/python -m pipeline.regs.steelhead.known_waters
 
 It reads the accessibility model GeoPackage (`SOURCE.habitat_access`, ~6.7 GB, pinned; T1333). The steelhead
-observation records are CACHED under `data/source/steelhead/` (git-ignored) and reused, so a rerun is
-reproducible (`st_observations.json`, with `fetched.json` recording the URL, the fetch date and the records'
-sha256). Delete the file there to fetch it again. The run also reads the current atlas build and
+observation records are CACHED as `data/source/bc/steelhead_observations.json` (git-ignored, pinned) and reused, so a
+rerun is reproducible (`steelhead_observations.fetched.json` beside it records the URL, the fetch date and the records'
+sha256). Delete the file to fetch it again. The run also reads the current atlas build and
 registry (`GENERATED.require_build()`) and the live reach run's `steelhead_presence` (only for the
 review sheet's `book_known` column).
 
@@ -447,16 +447,16 @@ REVIEW: dict[str, tuple[str, str]] = {
 # ----------------------------------------------------------------------------- fetch
 def fetch() -> tuple[str, str]:
     """The model GeoPackage (`SOURCE.habitat_access`, fetched by `data/fetch_data.py --layers habitat_access`, which
-    dates and licenses it: T1333) and the steelhead records, downloaded ONCE into data/source/steelhead/ and reused on
-    every rerun (delete the file to fetch it again). `fetched.json` records what was fetched, from where and when."""
-    d = SOURCE / "steelhead"
-    d.mkdir(parents=True, exist_ok=True)
-    manifest = d / "fetched.json"
+    dates and licenses it: T1333) and the steelhead records (`SOURCE.steelhead_observations`), downloaded ONCE and
+    reused on every rerun (delete the file to fetch it again). `steelhead_observations.fetched.json` beside it records
+    what was fetched, from where and when."""
+    obs = Path(SOURCE.steelhead_observations)
+    obs.parent.mkdir(parents=True, exist_ok=True)
+    manifest = obs.with_name("steelhead_observations.fetched.json")
     got = json.loads(manifest.read_text()) if manifest.exists() else {}
     gpkg = Path(SOURCE.habitat_access)
     if not gpkg.exists():
         raise FileNotFoundError(f"{gpkg} is missing; fetch it: python data/fetch_data.py --layers habitat_access")
-    obs = d / "st_observations.json"
     fresh = None
     if not obs.exists():
         feats, start = [], 0
@@ -497,16 +497,16 @@ def fetched_on() -> str:
     clone keeps the day its bytes are from), else `fetched.json`, else the cache file's mtime — so the list's
     `generated.date` names the evidence, not the day the script ran."""
     from pipeline.common import source_dates
-    d = SOURCE / "steelhead"
-    held = source_dates.day(d / "st_observations.json", "st_observations")
+    obs = Path(SOURCE.steelhead_observations)
+    held = source_dates.day(obs, source_dates.entry(obs))
     if held:
         return held
-    m = d / "fetched.json"
+    m = obs.with_name("steelhead_observations.fetched.json")
     if m.exists():
-        got = json.loads(m.read_text()).get("st_observations.json", {}).get("fetched")
+        got = json.loads(m.read_text()).get(obs.name, {}).get("fetched")
         if got:
             return got
-    return datetime.date.fromtimestamp((d / "st_observations.json").stat().st_mtime).isoformat()
+    return datetime.date.fromtimestamp(obs.stat().st_mtime).isoformat()
 
 
 # ----------------------------------------------------------------------------- records

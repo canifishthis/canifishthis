@@ -1645,7 +1645,7 @@ def _freeze_placed_cli(a, path: Path, frozen: dict) -> int:
     from pipeline.common import curated_write
     from pipeline.bathymetry import vectors
     sheets_meta = {s["map_image_filename"][:8]: s
-                   for s in json.loads((SOURCE / "bc_bathymetry_sheets.json").read_text(encoding="utf-8"))}
+                   for s in json.loads((SOURCE.bathymetry_sheets).read_text(encoding="utf-8"))}
     rp = Path(a.build) / "registry.json" if a.build else GENERATED.registry()
     if not rp.is_file():
         raise SystemExit(f"{rp}: no registry; the atlas build is not complete")
@@ -1724,7 +1724,7 @@ def main(argv=None) -> int:
         raise SystemExit("--marks needs --page: a mark is relative to the placing the page showed")
     from pipeline.bathymetry import vectors
     sheets_meta = {s["map_image_filename"][:8]: s
-                   for s in json.loads((SOURCE / "bc_bathymetry_sheets.json").read_text(encoding="utf-8"))}
+                   for s in json.loads((SOURCE.bathymetry_sheets).read_text(encoding="utf-8"))}
     reg = json.loads(GENERATED.registry().read_text(encoding="utf-8"))["items"]
     report = freeze(frozen, run_rows=run_doc["rows"], run_label=a.run_label, run_sha256=file_sha256(run_path),
                     marks=marks, pages=pages, units=load_units(), sheets_meta=sheets_meta, items=lake_items(reg),

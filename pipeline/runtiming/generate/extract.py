@@ -196,7 +196,7 @@ def main(src: Path, out: Path, review: Path | None) -> None:
 if __name__ == "__main__":
     from pipeline.common.curated import CURATED, GENERATED, SOURCE
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--src", type=Path, default=SOURCE / "runtiming")
+    ap.add_argument("--src", type=Path, default=SOURCE.run_timing)
     ap.add_argument("--out", type=Path, default=GENERATED.runtiming)
     ap.add_argument("--review", type=Path,
                     default=CURATED.runtiming.run_calls)

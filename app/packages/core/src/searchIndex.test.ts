@@ -318,7 +318,7 @@ describe("places with one name and kind are told apart (T972)", () => {
     expect(new Set(lines).size).toBe(lines.length);
     expect(lines.length).toBe(2);
   });
-  // the collisions found in data/source/bc_places.json (real coordinates): towns of one name, and points a few hundred m apart
+  // the collisions found in data/source/osm/places.json (real coordinates): towns of one name, and points a few hundred m apart
   const REAL = [
     P("v", "Vancouver", "city", 49.260872, -123.113952), P("pr", "Prince Rupert", "city", 54.3150, -130.3208),
     P("k", "Kelowna", "city", 49.8880, -119.4960), P("kl", "Kamloops", "city", 50.6745, -120.3273),

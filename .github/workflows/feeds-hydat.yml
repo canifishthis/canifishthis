@@ -106,16 +106,16 @@ jobs:
       - name: 1/3 fetch HYDAT (resumable, checked)
         if: steps.now.outputs.skip != 'true'
         run: |
-          scripts/hydat-fetch.sh "$HYDAT" /tmp/hydat data/source/hydat.sqlite3
+          scripts/hydat-fetch.sh "$HYDAT" /tmp/hydat data/source/eccc/hydat.sqlite3
           echo "HYDAT $HYDAT zip sha256: $(cut -d' ' -f1 /tmp/hydat/Hydat_sqlite3_$HYDAT.sha256)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: 2/3 envelope + stored daily means
         if: steps.now.outputs.skip != 'true'
         run: |
           mkdir -p out
-          python -m pipeline.gauges.feed.climatology --hydat data/source/hydat.sqlite3 --out out/clim.json
+          python -m pipeline.gauges.feed.climatology --hydat data/source/eccc/hydat.sqlite3 --out out/clim.json
           curl -sSf "$DATA/feeds/live/index.json" -o out/index.json
-          python -m pipeline.gauges.feed.hydat_daily --hydat data/source/hydat.sqlite3 --index out/index.json --out out/hydat_daily
+          python -m pipeline.gauges.feed.hydat_daily --hydat data/source/eccc/hydat.sqlite3 --index out/index.json --out out/hydat_daily
           ls -la out/clim.json; ls out/hydat_daily | wc -l
 
       - uses: actions/upload-artifact@v6

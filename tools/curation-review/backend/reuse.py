@@ -59,7 +59,7 @@ SPLITS_RESOLVED_PATH = _BUILD / "splits.resolved.json"
 GRAPH_PKL_PATH = _BUILD / "graph.pkl"
 GEOMS_PKL_PATH = _BUILD / "geometries.pkl"
 WBK_POLYS_PKL_PATH = _BUILD / "waterbody_polys.pkl"
-BASEMAP_PMTILES = SOURCE / "bc.pmtiles"                  # the webapp's basemap (web-mercator)
+BASEMAP_PMTILES = SOURCE.basemap                  # the webapp's basemap (web-mercator)
 #: THE hand-curated split source (read here, never written).
 SPLITS_JSON_PATH = CURATED.waters.cuts
 ROW_IMAGES_DIR = GENERATED.regs.extraction / "row_images"  # source synopsis row crops

@@ -4,17 +4,17 @@ freshwater / tidal boundary on the FWA stream. READ ONLY; proposals only (the ow
 
     # 1. the page cache (raw HTML, read-only source) — fetched through web.archive.org because
     #    pac.dfo-mpo.gc.ca does not resolve from here; manifest.json carries each snapshot + date:
-    #    data/source/dfo_tidal_areas/<date>/{fm-gp/..., laws-lois/SOR-2007-77-FullText.html, manifest.json}
+    #    data/source/dfo/tidal_area_pages/<date>/{fm-gp/..., laws-lois/SOR-2007-77-FullText.html, manifest.json}
     #    (2026-11-11, T678: the 31 tidal-area / definitions / index pages re-fetched live from pac.dfo-mpo.gc.ca,
     #    the rest carried from the 2026-10-28 copy; each page's own `fetched` date is in the manifest)
     # 2. the entries (seconds): every description naming a river/creek/estuary/mouth, a tidal
     #    boundary, a fishing boundary sign, or carrying a lat/lon line; each with `first_seen` (the earliest
     #    dated copy holding the same words), and `gone`: the words the previous copy had that this one lost
-    .venv/bin/python -m pipeline.tools.audit.tidal_pass2 extract --cache data/source/dfo_tidal_areas/2026-11-11
+    .venv/bin/python -m pipeline.tools.audit.tidal_pass2 extract --cache data/source/dfo/tidal_area_pages/2026-11-11
     # 3. the proposals (~1-2 min, the `streams` source layer + the basemap's roads): each entry located on
     #    the FWA line(s) it names or crosses, read for what it implies, and held against the T212
     #    candidate and the owner's tidal marks (never overriding a mark)
-    .venv/bin/python -m pipeline.tools.audit.tidal_pass2 propose --basemap data/source/bc.pmtiles
+    .venv/bin/python -m pipeline.tools.audit.tidal_pass2 propose --basemap data/source/protomaps/basemap.pmtiles
 
 WHAT AN ENTRY IMPLIES (`implies`):
   is          the words name the tidal boundary itself ("tidal boundary signs", "tidal water boundary",
@@ -47,7 +47,7 @@ from pipeline.common.curated import CURATED, GENERATED, SOURCE
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = GENERATED.review / "tidal/pass2"
-CACHE = SOURCE / "dfo_tidal_areas/2026-11-11"
+CACHE = SOURCE.tidal_area_pages / "2026-11-11"
 HOST = "https://www.pac.dfo-mpo.gc.ca"
 PFMA_URL = "https://laws-lois.justice.gc.ca/eng/regulations/SOR-2007-77/FullText.html"
 #: within this (m) a located point agrees with the T212 proposal / an owner mark
@@ -536,7 +536,7 @@ NAME_ALIASES = {"gingolx river": "Ksi Gingolx", "kincolith river": "Ksi Gingolx"
 RAY_M = 3000.0
 
 
-#: a dated copy of the pages: data/source/dfo_tidal_areas/<YYYY-MM-DD>/
+#: a dated copy of the pages: data/source/dfo/tidal_area_pages/<YYYY-MM-DD>/
 DATED_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
@@ -591,7 +591,7 @@ def extract(cache: Path) -> dict:
                       "description (and SOR/2007-77 subarea definition) that names a river/creek/estuary/mouth, "
                       "a tidal boundary or a fishing boundary sign, or carries a lat/lon line; geometry parsed "
                       "(lon, lat; NAD27 converted). Pages read through web.archive.org (pac.dfo-mpo.gc.ca does "
-                      "not resolve from here); raw HTML cached under data/source/dfo_tidal_areas/.",
+                      "not resolve from here); raw HTML cached under data/source/dfo/tidal_area_pages/.",
             "cache": str(cache.relative_to(ROOT)) if cache.is_relative_to(ROOT) else str(cache),
             "pages": {"total": len(pages), "ok": sum(1 for v in pages.values() if v["status"] == 200),
                       "by_type": dict(Counter(v["type"] for v in pages.values() if v["status"] == 200))},
