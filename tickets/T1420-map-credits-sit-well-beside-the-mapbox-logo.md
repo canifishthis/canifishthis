@@ -1,6 +1,6 @@
 # T1420 — The map's text credits sit well beside the Mapbox logo
 
-Status: IN PROGRESS — built on the web 2026-12-05, branch feat/T1428-map-bottom-fish, with T1428; the Mapbox phone proof is the PR's; left (Claude): the independent review, then the Mapbox phone pictures
+Status: IN PROGRESS — built on the web 2026-12-05, branch feat/T1428-map-bottom-fish, with T1428; Mapbox phone pictures taken 2026-12-05 (T1431-files/mapbox-android-*.png, mapbox-ios-*.png); left (Claude): the PR's gate and the owner's look answers
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -59,4 +59,12 @@ Source: owner 2026-12-04: "make sure text attributions sit nice on map with the 
   `adapter-contract.render.test.tsx` (credit text per engine: Mapbox draws the SDK's (i), the web / MapLibre our ©), the Chrome layout
   tests in `tools/system-text-labels.test.ts`.
 - Not verified: the SDK's own (i) size and its credits panel on a Mapbox phone (see the PR for the device run).
+
+## Review fixes and device proof (2026-12-05)
+- Mapbox phones (Android n1_pixel_mapbox, iPhone n1_iphone_mapbox, pictures `T1431-files/mapbox-*.png`): logo, the SDK's (i) and the scale stand in one row over the foot line and do not overlap, light, dark and satellite.
+- FOUND ON THE DEVICES: the SDK's (i) did not list the OpenStreetMap wording or the Province: for a vector source read from the local tile server the SDK uses the TileJSON's attribution (the archives carry none) and ignores the style's. Fixed: `groundCreditParts` (credits.ts) adds an empty GeoJSON source per always-drawn credit to the phone's style; the (i) now lists "(c) OpenStreetMap contributors" and "Province of British Columbia" (pictures `mapbox-*-light-i-open.png`). `credits.test.ts` proves every `creditLines` line is in the sources the SDK reads, per look.
+- The Mapbox logo plus Esri's badge cannot share a 320 px row: `footRow(..., { width, badge })` stands the badge on its own line over the row.
+- The (c) is `ink` and underlined (was faint `sub`).
+- OPEN LOOK QUESTION for the owner: opening the Key lifts the whole row above its card (a credit is never covered); the proposal said the open card covers the row "as it covers the logo today". Not decided here.
+- Not ours: the (i) also lists "(c) Maxar" on the drawn map (Mapbox's own satellite tileset entry).
 
