@@ -4,7 +4,7 @@ Status: OPEN — filed 2026-12-04; for 0.12.0 (T1411); not started; after #600 (
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1420 | The map's text credits sit well beside the Mapbox logo | OPEN | — | a proposal with pictures, the owner's pick, build on both engines |
+| T1420 | The map's text credits sit well beside the Mapbox logo | OPEN | — | the owner's pick in T1431 (one question for T1431, T1428, T1420), then build on both engines |
 
 Source: owner 2026-12-04: "make sure text attributions sit nice on map with the mapbox logo too".
 
@@ -30,5 +30,13 @@ Source: owner 2026-12-04: "make sure text attributions sit nice on map with the 
   text (T1418).
 - Built through the ui agent (ui-change skill), on both engines (owner rule), with tests on the credit text per engine
   and imagery.
+
+## Proposal (2026-12-05)
+- One proposal for the whole bottom of the map, with T1431 (where the switch sits), T1428 (fish pictures) and T1420
+  (credits beside the Mapbox logo): `tickets/T1431-files/bottom-proposal.md` and its sheet
+  `tickets/T1431-files/bottom-proposal.png` (Today, then A (Recommended), B, C, each on six maps). Web pictures
+  first; the phone (Mapbox) version follows the owner's pick.
+- Mapbox's logo and credit rules are in the proposal. A: the logo, the © and the scale in one row above the
+  foot line; B and C: the logo beside the © at the bottom right.
 
 ## Owner

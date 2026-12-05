@@ -4,7 +4,7 @@ Status: OPEN — filed 2026-12-05; for 0.12.0 (T1411); not started
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1428 | The Game fish / Salmon toggle shows a real trout and a real salmon, not one generic fish | OPEN | — | source or draw the pictures, a proposal with pictures, build on both engines |
+| T1428 | The Game fish / Salmon toggle shows a real trout and a real salmon, not one generic fish | OPEN | — | the owner's pick in T1431 (one question for T1431, T1428, T1420), then build on both engines |
 
 Source: owner 2026-12-05: "we want to change symbol for game fish vs salmon toggles need to use real fish images."
 
@@ -28,5 +28,13 @@ Source: owner 2026-12-05: "we want to change symbol for game fish vs salmon togg
   off), against "Today". The owner picks.
 - Built through the `ui` agent (ui-change skill), the same pictures wherever the two modes are named, both engines
   and web (owner rule). Readable at the largest text (T1418), with an a11y label per chip, unchanged.
+
+## Proposal (2026-12-05)
+- One proposal for the whole bottom of the map, with T1431 (where the switch sits), T1428 (fish pictures) and T1420
+  (credits beside the Mapbox logo): `tickets/T1431-files/bottom-proposal.md` and its sheet
+  `tickets/T1431-files/bottom-proposal.png` (Today, then A (Recommended), B, C, each on six maps). Web pictures
+  first; the phone (Mapbox) version follows the owner's pick.
+- Candidates with sources and licences: painted (USFWS, public domain), the app's own fish ID photos, outlines
+  (PhyloPic, CC0 / PDM); `tickets/T1431-files/fish-candidates.png`, cut-outs in `tickets/T1431-files/fish/`.
 
 ## Owner
