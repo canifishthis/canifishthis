@@ -33,6 +33,7 @@ const pkg = (name: string, entry = "src/index.ts") =>
 const alias = [
   // (T1423) the tests draw the PHONE's spots (as `drawPhoneScreensOnWeb` does for the store shots); the shipped web's
   // `spotParts.web.tsx` is imported by name in `spotParts.web.test.tsx` and `tools/spots-off-web.test.ts`
+  { find: /^\.\/spotsApp$/, replacement: fileURLToPath(new URL("apps/mobile/src/spotsApp.native.ts", import.meta.url)) },
   { find: /^(\.\/|\.\.\/)spotParts$/, replacement: fileURLToPath(new URL("packages/ui-native/src/spotParts.native.ts", import.meta.url)) },
   { find: /^react-native$/, replacement: "react-native-web" },
   // react-native-svg's default entry is the NATIVE implementation; the browser one is the

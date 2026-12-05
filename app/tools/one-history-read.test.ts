@@ -15,7 +15,7 @@
  *   1. ECCC's GeoMet API is named nowhere: the device never asks ECCC (T274);
  *   2. `flowOnDay(` is called only inside `dayFlow.ts` (by `fillDayFlow` and `panelOnDay`);
  *   3. `fillDayFlow(` is called by the refresh (`refresh.ts`), capture (`capture.ts`) and the app's one-spot action
- *      (`App.tsx`) only; the trip day's panel (`capturePanelOnDay(` / `fillDayPanel(`) by capture and the refresh only;
+ *      (`spotsApp.native.ts`, moved out of App.tsx, T1423) only; the trip day's panel (`capturePanelOnDay(` / `fillDayPanel(`) by capture and the refresh only;
  *   4. `dayFlow:` is written only in `dayFlow.ts` and `refresh.ts`; `panelDay:` only in `dayFlow.ts`.
  * Each pattern is proven able to fail on a spelling it forbids (`SPELLINGS`).
  */
@@ -74,7 +74,7 @@ describe("one history read (T170)", () => {
   it("flowOnDay is called in dayFlow.ts only; the fills by capture, the refresh and the app's action only", () => {
     expect(where(CALLS_READ)).toEqual(["packages/data/src/spots/dayFlow.ts"]);
     // (T294) a visit to a saved spot for an earlier day fills its day's flow through the same one fill (visits.ts)
-    expect(where(CALLS_FILL)).toEqual(["apps/mobile/src/App.tsx", "packages/data/src/spots/capture.ts",
+    expect(where(CALLS_FILL)).toEqual(["apps/mobile/src/spotsApp.native.ts", "packages/data/src/spots/capture.ts",
                                        "packages/data/src/spots/refresh.ts", "packages/data/src/spots/visits.ts"]);
     // (T294) and an earlier-day visit's panel through the same capturePanelOnDay (visits.ts)
     expect(where(CALLS_PANEL)).toEqual(["packages/data/src/spots/capture.ts", "packages/data/src/spots/refresh.ts",

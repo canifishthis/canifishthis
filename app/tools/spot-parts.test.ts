@@ -18,6 +18,7 @@ describe("spot-parts.js (T1423)", () => {
     const r = spotPartsResolver(prior, ROOT);
     expect(r({}, "./spotParts", "web")).toEqual({ type: "sourceFile", filePath: NATIVE });
     expect(r({}, "../spotParts", "web")).toEqual({ type: "sourceFile", filePath: NATIVE });
+    expect(r({}, "./spotsApp", "web")).toEqual({ type: "sourceFile", filePath: resolve(ROOT, "apps/mobile/src/spotsApp.native.ts") });
     expect(prior).not.toHaveBeenCalled();
     expect(r({}, "./spotParts.web", "web")).toEqual({ type: "sourceFile", filePath: "/other.ts" });
     expect(r({}, "./SpotsScreen", "web")).toEqual({ type: "sourceFile", filePath: "/other.ts" });
