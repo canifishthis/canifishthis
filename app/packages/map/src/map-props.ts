@@ -37,6 +37,8 @@ export interface MapSpots {
    * (`spot-marks.ts`), drawn as the old `SpotPin` view drew them; a tap is the map's (`spotUnder` → `pressSpot`).
    */
   colours: { mark: string; ground: string };
+  /** (T1424) This is a water's own map (the water page's Map): its spots show at any zoom, not only from zoom 9. */
+  ownMap?: true;
 }
 
 export interface Camera {
@@ -347,8 +349,9 @@ export interface MapProps {
   waterLine?: { sections: readonly SectionKey[]; at?: { lat: number; lon: number } | null } | null;
   /**
    * (T1411 step 2) THE SATELLITE CORRIDORS, a phone's only (owner 2026-12-05: none on the web): the saved corridors'
-   * outlines and, while saved satellite is drawn, the plain ground outside them (`@app/core/corridors` `corridorDraw`;
-   * the layers are `native/corridorStyle.ts`). Absent or null: none.
+   * outlines and, while saved satellite is drawn, the plain ground outside them (`@app/core/corridors` `corridorView`'s
+   * `draw`: the same object while only the key changes, so no new style; the layers are `native/corridorStyle.ts`).
+   * Absent or null: none.
    */
   corridors?: CorridorDraw | null;
   /**

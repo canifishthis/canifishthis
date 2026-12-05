@@ -1,6 +1,6 @@
 # T1424 — Spots on the map: a tap opens the spot's menu, and the pins show only once zoomed in a bit
 
-Status: OPEN — part 1 (the tap): cause unknown, not reproduced: the first tap opens the spot on all four engine/platform pairs and both maps (pin, P, unselected pin, after a zoom); group tap not verified on iPhone; no code change, regression proof added; part 2 (the zoom): proposal made, waiting for the owner's pick
+Status: OPEN — part 2 built and proven on Mapbox Android and iPhone (owner's pick D: pins from zoom 9, a water's own map exempt; web draws no spots); in review; part 1 (the tap): cause unknown, not reproduced: the first tap opens the spot on all four engine/platform pairs and both maps (pin, P, unselected pin, after a zoom); group tap not verified on iPhone; no code change, regression proof added; part 2 (the zoom): proposal made, waiting for the owner's pick
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -38,6 +38,12 @@ only appear when zoomed in a bit so not visible at fullly zoomed out etc".
 - [x] 2026-12-05 — part 2, the zoom where spot pins show, from `T1424-files/zoom-proposal.png` (A from zoom 9, the
   spot chosen last stays; B a number further out; C from zoom 8; D from zoom 9, all hide) → "D: From zoom 9, all
   hide". No new "spot chosen last" rule; a water's own map still shows its spots (shared by every option).
+
+- [x] 2026-12-05 — spots are phone-only on the web: "Make sure web only gets the features it is supposed to get too. Like
+  remove corridors from web and spot stuff etc. but testing in maplibre for those first is good before using mapbox
+  engine". Built: the web map no longer draws spots at all (`web/useSpots.tsx` deleted; `MapProps.spots` is native-only, listed in
+  `map-props-gate.test.ts`; test "the web map ignores spots"), by the file split, no runtime check. Proof order: zoom 9 on the MapLibre phone engine first, then Mapbox; no
+  web pictures for this feature.
 
 ## Part 1 — the tap (2026-12-05, lane T1424a)
 **Cause unknown, not reproduced.** On today's main a real finger tap opens the spot on the first try, in every case
@@ -91,3 +97,18 @@ Proposal only, nothing built: `T1424-files/zoom-proposal.md` (the question is at
 Recommended A: pins from zoom 9; further out only "the spot you chose last" (a new rule: last opened, shown or saved).
 B: zoom 9 and a count box per area further out; C: zoom 8; D: zoom 9, all hide. Every option: a water's own map always
 shows that water's spots (770 of 19,793 waters, 3.9%, open their map further out than zoom 9). Phone pictures follow his pick.
+
+## Part 2 — built (2026-12-05, lane T1424c)
+Owner's pick D, built: `SPOT_PIN.showZoom = 9` in core; `spotMarkers(all, zoom, selected, ownMap = false)` returns nothing below it unless
+`ownMap`; the tap path (`spotUnder`) and the screen-reader buttons (`spotsInView`) read those same marks, so a hidden pin can never be tapped.
+`MapSpots.ownMap` is set once, in `WaterModeHost` (the water page's Map); `Map.native.tsx` passes it to `spotMarkers`.
+Spots are phone-only: `web/useSpots.tsx` is deleted and the web map reads no `spots` (`map-props-gate.test.ts` lists it native-only; test "the web
+map ignores spots"). `useMapInstance` now asks for the one render that attaches the other web hooks (spot marks used to cause it by accident).
+Tests: core 8.99 none / 9 drawn, every kind and the selected spot hidden, own-map exempt, tap at a hidden zoom is null; shell test that only the water
+page's map gets `ownMap`. Review round: `onMade` is a counter so a REBUILT web map re-attaches the hooks (render test, mutation-proven); native render test that `ownMap`
+reaches `spotMarkers` (zoom 5: said with it, not without; mutation-proven). Mutations proven: guard removed (4 fail), `&& !ownMap` dropped (1 fails), `ownMap` not passed by the water page (1 fails).
+Proof (Mapbox only; MapLibre phones are being dropped): test-bed `spot-zoom` (Android `scenarios/spot-zoom.mjs`, iPhone `scenarios-ios/spot-zoom.mjs`).
+- Android n1_pixel_mapbox: zoom 9 and 9.5: a `spot-mark` node and the pin; zoom 8.5 and 8: none; a tap on the hidden spot's place opens nothing; the water
+  page's own map draws it, also Kootenay Lake - Main Body (opens at about zoom 7): `android-mapbox-zoom-z9|z8.5|z8|water-cultus|water-kootenay-far.png`.
+- iPhone n1_iphone_mapbox: `ios-mapbox-zoom-z9|z8|water.png` (zoom 9: spot-mark nodes; zoom 8: none; water map draws it). The tap rule (a hidden pin cannot be tapped) is proven by core's `spotUnder` test at a hidden zoom and by the Android
+  tap step; the iPhone scenario does not tap.

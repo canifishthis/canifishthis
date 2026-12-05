@@ -8,7 +8,6 @@ import { longPressWatch } from "../longPress";
 import type { MapProps } from "../map-props";
 import type { WebMapRefs } from "./refs";
 import { hitMark } from "./markers";
-import { hitSpot } from "./useSpots";
 import { hitGauge } from "./gaugeHit";
 import { PIN_ICON } from "../point-marks";
 
@@ -81,10 +80,8 @@ export function useMapPoint({ map, longPress }: WebMapRefs, onMapPoint: MapProps
     // the click a long press may leave behind is not also a tap
     const onTap = (e: maplibregl.MapMouseEvent) => {
       // (T317) nor is a tap on a boundary mark: the mark's layer took it (`useMarks`)
-      // (T316) nor a tap on a spot: its mark took it (`useSpots`)
       // (T1194) nor on a gauge dot: it opens that gauge
       if (!longPress.current?.fired() && hitMark(m, e.point.x, e.point.y) === null
-          && hitSpot(m, e.lngLat.lat, e.lngLat.lng) === null
           && (!onPressGauge || hitGauge(m, e.point.x, e.point.y, e.lngLat) === null)) onMapPoint(e.lngLat.lat, e.lngLat.lng);
     };
     m.on("click", onTap);
@@ -102,7 +99,6 @@ export function usePressFeature({ map, renderer, longPress }: WebMapRefs, onPres
     const onClick = (e: maplibregl.MapMouseEvent) => {
       if (longPress.current?.fired()) return;       // the click a long press may leave behind is not a tap
       if (hitMark(m, e.point.x, e.point.y) !== null) return;   // (T317) a boundary mark's: it opens no water under it
-      if (hitSpot(m, e.lngLat.lat, e.lngLat.lng) !== null) return;   // (T316) a spot's: it opens no water under it
       /**
        * A BOX, not a point.
        *
@@ -153,7 +149,7 @@ export function usePressFeature({ map, renderer, longPress }: WebMapRefs, onPres
  * (owner 2026-11-04: "on webapp on a computer could we make it so clickable items change the cursor? like the map
  * streams") THE POINTER OVER WHAT A CLICK WOULD OPEN: a mouse resting on a boundary mark, a spot, a titled pin, an
  * obstacle, a water, or a not-fishing site shows the hand; anywhere else the map's own grab. Asked through
- * THE SAME hit tests the clicks above ask (`hitMark`, `hitSpot`, `MapRenderer.press*`), so the hand never promises a
+ * THE SAME hit tests the clicks above ask (`hitMark`, `MapRenderer.press*`), so the hand never promises a
  * click that does nothing. Once per frame at most, never while the map moves or a button is held (a drag), and a
  * slower answer than the next move is dropped. A failed ask goes to `onError`, as a click's does.
  */
@@ -170,7 +166,6 @@ export function useHoverCursor({ map, renderer }: WebMapRefs, on: {
     const ask = async (x: number, y: number, lat: number, lng: number): Promise<boolean> => {
       if (on.mark && hitMark(m, x, y) !== null) return true;
       if (on.gauge && hitGauge(m, x, y, { lat, lng }) !== null) return true;
-      if (hitSpot(m, lat, lng) !== null) return true;
       if (m.getLayer(PIN_ICON) && m.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: [PIN_ICON] })
         .some((g) => typeof g.properties?.title === "string" && g.properties.title)) return true;
       if (on.obstacle && await r.pressObstacle(x, y)) return true;

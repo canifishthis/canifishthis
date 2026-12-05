@@ -38,6 +38,10 @@ export const SPOT_PIN = {
   max: 26,
   /** Two spots closer than this on screen are ONE group: their targets would overlap past the faces. */
   groupPx: 32,
+  /** (T1424, owner 2026-12-05: "From zoom 9, all hide") Spots, groups and parking P are drawn from this zoom in; further
+   *  out NOTHING is drawn (no count, no exception for the selected or just-saved spot). A water's own map is the one
+   *  exception (`spotMarkers`' `ownMap`). 9 is about 40 km across a phone. */
+  showZoom: 9,
   /** Names from this zoom in (a reach on a phone); further out the marks alone. */
   labelZoom: 12,
   /** A name's widest, px: a longer one is cut short with an ellipsis (one line). */
@@ -116,11 +120,14 @@ type Box = [x0: number, y0: number, x1: number, y1: number];
 const crosses = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
 /**
- * The marks at `zoom`. Grouping is greedy in id order from each group's FIRST member (its anchor), so it does not
+ * The marks at `zoom` (none below `SPOT_PIN.showZoom`, unless `ownMap`: a water's own map). Grouping is greedy in id order from each group's FIRST member (its anchor), so it does not
  * depend on the order the spots arrive in, and a group's `splitZoom` — where its farthest member is `groupPx` from the
  * anchor, on the half zoom — really parts it there (distances only grow with zoom, so no anchor changes).
  */
-export function spotMarkers(all: readonly SpotPoint[], zoom: number, selected: string | null): SpotMarker[] {
+export function spotMarkers(all: readonly SpotPoint[], zoom: number, selected: string | null,
+                            ownMap = false): SpotMarker[] {
+  // (T1424) none further out than `showZoom`, except on a water's own map (it opens further out than 9 for big waters)
+  if (zoom < SPOT_PIN.showZoom && !ownMap) return [];
   const points = all.filter((p) => !p.parking);
   const sorted = [...points].sort(byId);
   const groups: { anchor: [number, number]; members: SpotPoint[] }[] = [];

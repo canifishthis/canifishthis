@@ -21,6 +21,7 @@ import { maplibreGestures, nativeMapGestures } from "./gestures";
 import { colour, SHOW_SCALE, wordmarkAt } from "./chrome";
 import { requestMapZoom } from "./zoom-request";
 import { MARK_LABEL, MARK_RING, MARK_SOURCE, PIN_DOT, PIN_SOURCE } from "./point-marks";
+import { SPOT_SOURCE } from "./spot-marks";
 import { encodeTile } from "./mvt.fixture";
 import { encodePmtiles } from "./pmtiles.fixture";
 import { project } from "./trace-geometry";
@@ -801,6 +802,17 @@ it("the lift that ends a long press is cancelled, so the browser makes no click 
                             `pushed p/standing/status/stocked/survey/sp/salmon/gm/rt/gi/bk/bb on "basin" refused: ${why}`]);
   });
 
+  it("(T1424) a map REBUILT for new archives is seen by the hooks that read it from the refs: the marks come back on the new map", async () => {
+    const marks = [{ lon: -121.83788, lat: 49.071839, label: "Tamihi Rapids Bridge", a11y: "Boundary: Tamihi Rapids Bridge", on: false }];
+    const p = base({ data: undefined, marks });
+    const r = render(<WebMap {...p} />);
+    await waitFor(() => expect(web.map!.getLayer(MARK_LABEL)).toBeTruthy());
+    const first = web.map;
+    r.rerender(<WebMap {...p} at={{ ...p.at, atlas: `${p.at.atlas}-2` }} />);
+    await waitFor(() => expect(web.map).not.toBe(first));
+    await waitFor(() => expect(web.map!.getLayer(MARK_LABEL)).toBeTruthy());
+  });
+
   it("T317: the marks are map layers — a ring each, a label each labelled one — and no DOM marker moves with the map", async () => {
     render(<WebMap {...base({ data: undefined, marks: [
       { lon: -121.83788, lat: 49.071839, label: "Tamihi Rapids Bridge", a11y: "Boundary: Tamihi Rapids Bridge", on: false },
@@ -1561,7 +1573,7 @@ it("no listener, no long press: the binding is handed no handler (its long press
  * <a spot at Hope>" at the map's corner (emulator, T603: `spot-mark:spot:…` bounds [0,136][3,139]). Only the marks the
  * camera holds have one, on both maps, and it follows the camera.
  */
-describe.each(["web", "native"] as const)("T674 a spot's button only while its mark is on the map: %s", (name) => {
+describe("T674 a spot's button only while its mark is on the map (native; the web draws no spot, T1424)", () => {
   const HERE = { id: "s1", lat: 49, lon: -122, title: "Tamihi run" };
   /** 0.56 degrees east at zoom 9: about 408 px from the middle of a 400 px map. */
   const HOPE = { id: "s2", lat: 49, lon: -121.44, title: "Hope bar" };
@@ -1569,23 +1581,49 @@ describe.each(["web", "native"] as const)("T674 a spot's button only while its m
                   colours: { mark: colour("light", "color.ui.spot"), ground: colour("light", "color.ui.spot-ground") } };
   const said = () => screen.queryAllByRole("button").map((b) => b.getAttribute("aria-label")).filter((l) => l?.includes("spot"));
   const moveTo = (lon: number, lat: number) => {
-    if (name === "web") { webCam.lng = lon; webCam.lat = lat; act(() => web.map!.fire("moveend")); return; }
     act(() => { (native.props!.onRegionDidChange as (e: unknown) => void)(
       { nativeEvent: { center: [lon, lat], zoom: 9, bearing: 0, pitch: 0, animated: false, userInteraction: true } }); });
   };
 
   it("the mark the camera holds is said; the one off the map is not, until the camera goes there", async () => {
-    const M = PLATFORMS[name].Map;
+    const M = PLATFORMS.native.Map;
     render(<M {...base({ data: undefined, highlight: undefined, spots })} />);
-    if (name === "native") {
-      await waitFor(() => expect(native.props).toBeTruthy());
-      // before the map knows its own size nothing is said to be on it
-      expect(said()).toEqual([]);
-      act(() => { (native.props!.onLayout as (e: unknown) => void)({ nativeEvent: { layout: { width: 400, height: 800 } } }); });
-    }
+    await waitFor(() => expect(native.props).toBeTruthy());
+    // before the map knows its own size nothing is said to be on it
+    expect(said()).toEqual([]);
+    act(() => { (native.props!.onLayout as (e: unknown) => void)({ nativeEvent: { layout: { width: 400, height: 800 } } }); });
     await waitFor(() => expect(said()).toEqual(["Open spot Tamihi run"]));
     moveTo(HOPE.lon, HOPE.lat);
     await waitFor(() => expect(said()).toEqual(["Open spot Hope bar"]));
+  });
+
+  it("(T1424) further out than zoom 9 nothing is drawn or said, unless the map is a water's own (`ownMap`)", async () => {
+    const M = PLATFORMS.native.Map;
+    const at5 = { initial: { lon: -122, lat: 49, zoom: 5 } };
+    const saidAt = async (own: boolean) => {
+      render(<M {...base({ data: undefined, highlight: undefined, ...at5, spots: { ...spots, points: [HERE], ...(own ? { ownMap: true as const } : {}) } })} />);
+      await waitFor(() => expect(native.props).toBeTruthy());
+      act(() => { (native.props!.onLayout as (e: unknown) => void)({ nativeEvent: { layout: { width: 400, height: 800 } } }); });
+      const out = said();
+      cleanup();
+      return out;
+    };
+    expect([await saidAt(false), await saidAt(true)]).toEqual([[], ["Open spot Tamihi run"]]);
+  });
+});
+
+/** (T1424, owner 2026-12-05: spot features are phone-only) THE WEB MAP DRAWS NO SPOT: handed spots, it makes no button, no
+ *  layer, no source, and a click on the place of one is the map's own click. */
+describe("(T1424) the web map ignores spots", () => {
+  it("handed a spot at zoom 14, it draws no spot button or source", async () => {
+    const spots = { points: [{ id: "s1", lat: 49, lon: -122, title: "Tamihi run" }], selected: "s1", onOpen: () => {}, onList: () => {},
+                    colours: { mark: colour("light", "color.ui.spot"), ground: colour("light", "color.ui.spot-ground") } };
+    const M = PLATFORMS.web.Map;
+    render(<M {...base({ data: undefined, highlight: undefined, initial: { lon: -122, lat: 49, zoom: 14 }, spots })} />);
+    await act(async () => {});
+    expect([screen.queryAllByRole("button").map((b) => b.getAttribute("aria-label")).filter((l) => l?.includes("spot")),
+            document.querySelector("[data-spots]"), Object.keys(web.data).filter((k) => k === SPOT_SOURCE)])
+      .toEqual([[], null, []]);
   });
 });
 
