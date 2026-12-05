@@ -4,6 +4,9 @@ The chat that finishes T1154's seam and runs the Mapbox trial on a test build. N
 the stores; MapLibre stays the default and switching back is one setting. State is the T1154 and T1155 tickets and
 their ledger rows; this page says how the chat works and what is next.
 
+Owner 2026-12-04: GO, "the go nogo was decided we are doing mapbox on app" (T1155). Mapbox becomes the phone
+engine in 0.12.0, step 1 of T1411; where this page says MapLibre stays the default, T1411 now leads.
+
 ## Scope (owner 2026-12-03, T1155 "## Owner")
 - A trial on a test build, not a release: the next release's map stays MapLibre.
 - Order: the build switch merges first, on its own. Then the Mapbox engine code, written WITHOUT a token; the owner

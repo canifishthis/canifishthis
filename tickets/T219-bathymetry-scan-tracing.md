@@ -73,7 +73,7 @@ tracing: a 3-lake pilot comes last, after the vector sources, and gives real min
 
 ## 2026-11-30 trial: tracing scored against the vector files (owner: "in the future but not for a little bit")
 20 charts with both a scan and a vector file (the 7 named ones, plus 13 by seed 219), 5 of them held out and run once
-with the code frozen. Report, tables, pictures and code: `night-notes-2026-11-30-T219-trial/` in the memory directory,
+with the code frozen. Report, tables, pictures and code: `night-notes-2026-11-30-T219-trial/` in the memory directory (gone by 2026-12-04: not kept),
 not in git. Verdict: **good enough only with a human check, and the check is mostly numbering the lines.**
 - Lines: on the sheets that registered, recall is a median 90 % (88 % held out) within 1 mm on the page, and precision
   81 % (80 %). Most false length is the shoreline traced as a depth line (the shore flood leaked on 13 of 16 sheets).

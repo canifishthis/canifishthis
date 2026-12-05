@@ -1,18 +1,34 @@
-# Restart: the ticket tidy chat (T1409, T1410)
+# Restart: the 0.12.0 release (T1411)
 
-Owner 2026-12-04: "we should have less then 400 tickets so we want to merge combine close tickets that are stale etc
-etc to get to a reasonable amount the recatalogue and triage".
+The owner (2026-12-04): "we want the plan for what goes into 0.12 with the priority (mapbox switch + satellite
+corridor stuff next) then etc etc this will ha[pen in the new repo". The plan and its order are ticket T1411; this
+page says where to work and how to start.
 
-- Worktree `~/dev/personal/wt-ticket-tidy`, branch `chore/ticket-tidy-2026-12-04`; its PR: `gh pr list --head
-  chore/ticket-tidy-2026-12-04`. Every owner answer is in T1409's `## Owner`.
-- Done: 359 ticket files down to 220 (closed, merged into survivors with every owner line moved, archived);
-  leftovers of closed tickets are lines in T1410; the catalogue is `tickets/T1409-files/catalogue-1.md` … `-3.md`.
-- The 0.12.0 plan the owner picked is `tickets/T1409-files/build-order.md`: the small app-only lanes, satellite on
-  Mapbox (Mapbox chosen for the phone apps, recorded in T1155), the easy tooling / feeds worker / web bundles; the
-  regulation fixes are a later data release.
-- Done too: the owner's bulk accept of look lines on shipped work (9 lines, T1409 `## Owner`); T1373 (the 0.11.0
-  phone pass) stays his.
-- Open steps: (1) the 0.12.0 lanes start from build-order.md (four lanes, `ui` agent for UI, one review round each);
-  when they start, this page goes and `tickets/T1409-files` leaves KEPT_ASSETS once nothing reads it; (2) the T1410
-  lines as lanes pass by. T1383 closed (#547); its last step is T1333 step 6.
-- Scratch (session only): the lanes' TSVs under the session scratchpad; not needed to go on.
+## Where
+- The new clone `~/dev/personal/canifishthis` (the same GitHub repo, `canifishthis/canifishthis`). Its own main
+  checkout belongs to the T1333 chat (branch work in flight): start every lane in a worktree off a fresh `origin/main`.
+- A fresh worktree: `pnpm -C app install --frozen-lockfile --prefer-offline`, link `.venv` and `cache/maplibre` to the
+  clone's (memory "worktree gate setup"), `git config core.hooksPath .githooks`. Run Python with `env -u VIRTUAL_ENV`
+  so the old checkout's venv is not picked up.
+- Push: the clone's `core.sshCommand` already names the personal key; elsewhere set `GIT_SSH_COMMAND="ssh -i
+  ~/.ssh/id_ed25519_personal -o ServerAliveInterval=30"`. Push a new `tickets/ids` claim at once (two chats raced
+  for T1402).
+- Outside git: `docs/repo-move/OUTSIDE-GIT.md` lists every tool, key and file a machine needs. The Mapbox token is
+  `~/.canifishthis/mapbox-token` (never printed or committed). The old checkout's `.env` is not needed (Gemini keys
+  only, OUTSIDE-GIT.md).
+- The old checkout `~/dev/personal/BC-freshwater-fishing-regulations` stays until the owner says (T1333 step 7). Its
+  loose ends were checked on 2026-12-04: nothing left there that only lives there (T1411 "Checked before the move").
+
+## Start
+1. Read `AGENTS.md`, `CLAUDE.md`, then T1411 whole.
+2. Step 1 (the Mapbox switch) is one lane, the map-engine lane: read `docs/agents/restart/map-engine.md` (how that
+   chat ran the trial; its "MapLibre stays the default" scope is replaced by the owner's go, T1155) and
+   `docs/app-integration/T1155-files/head-to-head.md`. Step 2 (satellite corridors) follows in the same lane.
+3. Beside it, 2-3 more lanes from steps 3-6 that touch other files (crashes; small UI as the `ui` agent; tooling).
+4. One review round per lane, the gate, `gh pr merge --merge --auto` (AGENTS W47). No cut or staging until 0.12 is
+   complete; the cut is the owner's.
+
+## Owner steps
+- T1378: satellite on every map, one whole-options question before that UI is built.
+- The Mapbox wordmark spot: a look, with pictures.
+- T1373 (the 0.11.0 phone pass) and T1351 (large text, the map lock) are still his.

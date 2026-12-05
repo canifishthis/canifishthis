@@ -93,4 +93,11 @@ colour follows faster · T883 one readable "How this was decided".
 - Not in 0.12.0: the regulation fixes, a later data release (T1140 HIGH, T1406, T1243, T1248, T1280, T795, then T1177
   and T1178 / T1179); T1046 (Play production access, from 12-07) and what it unblocks (T514, T1082, T1129).
 
+## Checked before the move (2026-12-04)
+- The old checkout: release/0.11.0 is in main. Its two uncommitted files are on main already (the source.json
+  delete by T1333; T219's 11-30 trial section). Its local branches: their work is on main or on origin; the two
+  Mapbox branches `exp/T1155-head-to-head` and `exp/T1155-play-internal` are on origin (step 1 takes the R8 floors
+  from the second). The untracked h2h handoff note in `wt-T1155-h2h`: its findings are step 1 above.
+- `.env` is only in the old checkout and is not needed (OUTSIDE-GIT.md). The new folder's memory holds every note.
+
 Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, the phone passes, the cut.

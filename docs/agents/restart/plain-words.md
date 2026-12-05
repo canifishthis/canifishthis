@@ -23,4 +23,5 @@ The UI sweep (T1401) is merged (#577); its owner looks went into #577's PR notes
   under `.playwright-mcp/t1408/` for the owner to pick. Check its commits before a PR.
 
 ## Next chat: tidy and triage the tickets
-Taken by the ticket tidy chat (T1409): its page is `docs/agents/restart/ticket-tidy.md`.
+Done by the ticket tidy chat (T1409, 220 open); the 0.12.0 plan it wrote is T1411, page
+`docs/agents/restart/release-0.12.0.md`.
