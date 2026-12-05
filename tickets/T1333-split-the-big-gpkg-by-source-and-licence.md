@@ -45,6 +45,16 @@ weird for this one to be. instead we watn consistency"): an OSM-derived table is
 snake_case, a plural noun for one feature, no publisher or licence (the folder says it); a one-dataset file is named for
 its layer. Old -> new: `pipeline/tools/split_source_gpkg.py` `RENAMES` (in git history since step 5; and #458).
 
+## Before the release (12-04: what still fails after T1399, outside the taps fix)
+- The re-cut rehearsal on 7e7afeb30 passed all 6 steps; 2 golden pages change (page-oracle.json, edge_unnamed.json).
+- On the re-cut fixtures: `app/tools/stretch-names.test.ts` (T517: the Fraser's lowest part reads [true,false]; the
+  Fort Nelson eco-reserve end is km 158.1), `app/tools/seo/site.test.ts` (no lettered-region water in several regions,
+  likely the West Road), `app/conformance/src/regs/twoRegions.fixture.test.ts` (gnis:26104: 0 parts 5 -> 7A).
+- The data tier on the full build: test_part_runs broken-run (gnis:39325 part 4 from confluence:gnis:14225),
+  test_region_homes straddlers (Fraser piece 356364114:418405 gone), test_dfo_salmon continuation rows,
+  test_review_closed_areas ERROR, test_source_registry (`bathymetry_pdfs` absent in the new clone), test_steelhead_waters
+  (`steelhead_waters.json` not built in the new clone).
+
 ## Acceptance
 Each reader step: a side build (never live, AGENTS 17) and `build_parity.py` against live shows 0 changed items and 0
 boundaries lost, the reach run's per-rule bindings are identical (AGENTS 63), and the tile layers' feature counts and
