@@ -20,7 +20,8 @@ export const t1417Ios = {
       await d.sleep(2000);
       ctx.flow('open-result', { LINE });
       await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: 'the water page (water-back)' });
-      ctx.flow('tab', { TAB: 'Info' });
+      d.screenshot(path.join(ctx.dir, 'T1417-ios-map.png'));
+      ctx.flow('tab', { TAB: 'Facts' });   // the water page's tabs: Rules | Conditions | Facts | Map (the page opens on Map here)
       await d.sleep(8000);
       d.screenshot(path.join(ctx.dir, 'T1417-ios-info.png'));
       const words = d.screenText();
