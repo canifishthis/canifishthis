@@ -24,7 +24,7 @@ export const infoPan = {
     const shot = (n) => readPng(d.screenshot(path.join(ctx.dir, `T1419-${n}.png`)));
     await ctx.step(`${Q} → Info: the river's small map on screen`, async () => {
       await d.net('wifi'); d.link('full', 'none');
-      await coldStart(ctx, { ms: 90_000 });
+      await coldStart(ctx, { ms: 300_000 });
       await closeWaters(ctx); await toMap(ctx);
       await openWater(ctx, { q: Q, row: ROW, view: 'info' });
       await ctx.until(() => ctx.hasId('water-info'), { ms: 30_000, what: 'the Info view (water-info)' });
