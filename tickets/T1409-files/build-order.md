@@ -5,7 +5,7 @@ stuff too ... then later we can do correctness since that eats tokens so it can 
 nogo was decided we are doing mapbox on app"; the easy bundles "into 0.12". The open tickets are in
 `catalogue-1.md` … `-3.md`. Sizes: S under half a day, M one to two days, L up to a week.
 
-70 tickets. After 0.12.0 about 150 stay open, most of them the regulation fixes and the bigger work below.
+69 tickets. After 0.12.0 about 150 stay open, most of them the regulation fixes and the bigger work below.
 
 ## How it runs
 - 3-4 disjoint lanes at a time, one review round each, then the gate and one batch build (AGENTS, credit rules).
@@ -21,13 +21,12 @@ T1282 the crash-reports setting swallows an unreadable store · T1381 the update
 shade · T1148 satellite tiles kept on the phone vs the privacy page words. Flaky tests: T1300 (the 0.10.0 cut) and
 T1265 (the review-tool fork crash and memory).
 
-## Lane 2 — Small UI (14, `ui` agent)
+## Lane 2 — Small UI (13, `ui` agent)
 T1377 keyboard over search results (S) · T1379 the tapped forecast day shows it is picked · T1380 glossary buttons and
 Sources words (S) · T1407 the "more than one water" sheet words · T1075 the Gear line on lakes · T1100 open-source
 notices in Sources · T1111 More refreshes by pulling down · T1292 Help clean-up · T552 run timing and forecast checks
 · T797 printed rules the page never shows · T1403 text sizes from tokens, depth lines follow the units (M) · T1303
-map tab colour follows faster · T883 one readable "How this was decided" · T1408 more map room on Conditions (S, PR
-#586).
+map tab colour follows faster · T883 one readable "How this was decided".
 
 ## Lane 3 — Satellite on Mapbox (5) and map speed (6)
 Satellite: T1154 the engine seam and imagery provider · T1155 Mapbox on the phone apps with the offline corridors ·
@@ -59,6 +58,6 @@ T1243 annual quota beside its dated release (built) · T1248 Kinbasket tributari
 three lakes read closed all year; then T1177 (the 0.10.0 re-cut audit) and what it unblocks (T1178, T1179).
 
 ## After 0.12.0 (by what they unblock)
-- T1333 (the source split, PR #587) unblocks T1382 and T1383.
+- T1333 (the source split; step 6 then T1392) unblocks T1382.
 - T1046 (Play production access, from 12-07) unblocks T514 (Play links), T1082 (rating prompt), T1129 (OpenStreetMap).
 - T1376's numbers decide T492 (GPU stream colours) and T699 (tile size).

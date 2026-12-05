@@ -1091,6 +1091,7 @@ T1369	Info -> Spots -> back to Conditions: the Info tab shows for a second first
 T1370	saved-spots step "the Spots list: the row, its lines and Show" fails: no `spots-screen` in 10 s	DONE	44b63a14d 89a32784a		none	closed-2026	T1370-testbed-spots-list-back
 T1371	Conditions arrows' key: plain words for how the flow changed	DONE	59c14bcef (#577)		—	closed-2026	
 T1372	One UI-cleanup pass: Conditions legend and pins, map key, controls, badges, chevrons, names	DONE	4fa1296c2, af9fc5efb, 59c14bcef, 37e653c82, 45b3455d8, e624345bc, 42ff40a64, 4ab0508d5, 9bdf91214, 5a7c6a560, 35dc88b92, 05de07cee, abcf3d919, f15a23f29 (#577)		— (item 11: T1396)	closed-2026	
+T1383	One rule for how source files arrive: upstream by one command, our own small files in git	DONE	55d6fefed		—	closed-2026	
 T1384	heavy.sh runs as many jobs as memory allows, and pauses or stops the newest when memory spikes	DONE	7274fd3e3, 41bf7c3fb, 192426f1d, 066d97b85, 349526316 (#551)		— (before_pr.sh's app suite joined the pool in the follow-up)	closed-2026	
 T1385	Close out the old checkout's unfinished branches before it is deleted	DONE	62518b2a9, 219f0cdac, 5f1777937, d5d78b953, 16fd4a2ca, 482fad4ab (#549); #546; #552		—	closed-2026	T1092-web-db-cleared T1092-web-db-deleted T1093-location-settings T1105-yielded-closure-detail T1140-single-section-mouth T1317-testbed-first-run T1352-selflobe-areas
 T1389	Research: faster ways to paint the map's waters from changing information (web, MapLibre phone, Mapbox phone)	DONE	b4e244105, 84e10dbd5 (#557)		— (the owner's pick follows as T1390)	closed-2026	2Fmaplibre-merge-protocol
@@ -1107,3 +1108,5 @@ T1401	UI sweep: one look across the app, and the open UI tickets cleared in one 
 T1402	Android ended the app for CPU use in the background (kind `2dc5e89461ea7cdd`): polls stop off screen	DROPPED	ba96d0f17, 9f6c2b395		— (in T595)	closed-2026	2dc5e89461ea7cdd 6350b678775de1ca
 T1404	The Facts tab is lit but the screen still shows Conditions (phone, intermittent)	DONE	f35ec10b4 (#577)		—	closed-2026	
 T1405	The band joins both ways: a short mark before a seed is joined (the Morice's reserve gap)	DONE	cc1964594, 11292cb25 (#578)		—	closed-2026	
+T1408	The Conditions foot gives the map more room: less white space, the floating line not stacked	DONE	92c4548e5, 2c0ebd556, d1548d6c4, 8668fa496, dff9e872a		—	closed-2026	
+T1409	Ticket tidy 2026-12-04: close done and stale, merge overlaps, archive, then a fresh catalogue	DONE	a4a7f3f07, b4d8fd49c		—	closed-2026	
