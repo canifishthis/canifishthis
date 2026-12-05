@@ -492,15 +492,21 @@ def test_elk_release_reaches_alternate_down_the_river(doc):
 def test_the_run_checks_catch_a_broken_run(doc, name, mutate, expect):
     item = FRASER          # its top part: four runs through three lakes (T517: a part is one connected run)
     part = next(i for i, p in enumerate(doc["waters"][item]["parts"]) if len(p["runs"]) >= 3)
-    # the water and the lakes its runs pass through (a `lake_inlet:<water>` end names a water of the file)
-    lakes = {t.split(":", 1)[1] for p in doc["waters"][item]["parts"] for r in p["runs"] for t in (r["from"], r["to"])
-             if t and t.startswith(("lake_inlet:", "lake_outlet:"))}
+    # the water and every water its ends name (a `lake_inlet:<water>` / `confluence:<water>` end names a water of the
+    # file). (T1414) T1399 cut the Fraser at Mary Ann Creek (the 14.7 km on to Spuzzum Creek is in Regions 2 and 3
+    # now): its first `confluence:` end, so the waters a confluence end names come along, as the lakes do
+    named = {t for p in doc["waters"][item]["parts"] for r in p["runs"] for t in (r["from"], r["to"])
+             if t and t.startswith(("lake_inlet:", "lake_outlet:", "confluence:", "continues:"))}
+    lakes = {t.split(":", 1)[1] for t in named if t.startswith(("lake_inlet:", "lake_outlet:"))}
     assert lakes
-    near = {w: doc["waters"][w] for w in sorted(lakes)}
+    near = {w: doc["waters"][w] for w in sorted({t.split(":", 1)[1] for t in named})}
+    # the named waters are there to resolve the Fraser's ends; their own ends name waters left out, so only the
+    # Fraser's problems are read (a neighbour's "no cut or end" must never pass for the mutation's)
+    own = lambda d: [p for p in export_checks.run_problems(d) if p.startswith(f"water {item} ")]  # noqa: E731
     bad = dict(doc, waters={**near, item: copy.deepcopy(doc["waters"][item])})
     mutate(bad["waters"][item]["parts"][part])
-    assert any(expect in p for p in export_checks.run_problems(bad)), name
-    assert export_checks.run_problems(dict(doc, waters={**near, item: doc["waters"][item]})) == []
+    assert any(expect in p for p in own(bad)), name
+    assert own(dict(doc, waters={**near, item: doc["waters"][item]})) == []
 
 
 # ---------------------------------------------------------------------------------------------

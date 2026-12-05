@@ -137,7 +137,8 @@ def test_ahbau_lake_takes_region_5_and_zone_7a_bases(db):
 def test_only_straddlers_carry_two_regions_standing_tables(db):
     """A section carrying two regions' region-wide rules is a STRADDLER (`region_home.json` lists
     it), a lake or — since T183 — a stream piece; and at least one of each does (Mara Lake; the
-    Fraser's 356364114:418405 in Regions 3 and 5)."""
+    Fraser's 356364114:418394 in Regions 3 and 5; T1414: the new downloads re-cut it 11 m lower, from 418405, one of
+    the binding diff's under-25 m moves the owner accepted on 2026-12-04, T1333)."""
     region_wide = {}
     for e, r, c in db.execute("select entry_id, rule_id, conditions from rule "
                               "where entry_id like 'z%' and entry_id not like 'zp:%'"):
@@ -158,7 +159,7 @@ def test_only_straddlers_carry_two_regions_standing_tables(db):
            if s in two and sid not in home]
     assert not bad, bad[:5]
     assert any(h.startswith("lake:") for h in both), "no straddling lake carries both bases"
-    assert "356364114:418405" in both, "the straddling Fraser piece carries one base (T183)"
+    assert "356364114:418394" in both, "the straddling Fraser piece carries one base (T183)"
 
 
 def _handles() -> dict[int, str]:

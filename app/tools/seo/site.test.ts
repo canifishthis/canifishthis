@@ -457,14 +457,20 @@ describe("T195 hubs and dated pages", () => {
     expect(later.build.pages.filter((p) => p.kind === "water" && was.get(p.path) !== p.description).map((p) => [was.get(p.path), p.description])).toEqual([]);
     // (T622 G23) the region in it is the water's own code, as the app names it ("Region 7A"); (T672 W4, owner
     // 2026-11-12) a water in several regions names every hub number instead ("Regions 5, 6, 7": the West Road)
-    let several = 0;
-    for (const m of built.build.models.filter((x) => x.focus && /[ab]$/.test(x.focus))) {
+    // (T1414) every water with a focus, not only a lettered one: on the 0.12.0 candidate T1399 puts the West Road in
+    // Regions 5 and 7A from its mouth (owner 2026-12-04, answer A), so its focus turns "5" (the first of its first
+    // part's regions) and no lettered-focus water of the fixture is in several regions; the West Road stays the T672 W4
+    // case ("Regions 5, 6, 7": its 7A is hub 7) either way, so it is found by its id, and a lettered water by its focus
+    let several = 0, lettered = 0;
+    for (const m of built.build.models.filter((x) => x.focus)) {
       const p = waters().find((w) => w.path === `/water/${built.build.slugMap.waters[m.id]!.slug}`)!;
       const hubs = [...new Set(m.regions)].sort((a, b) => a - b);
       if (hubs.length > 1) several += 1;
+      if (/[ab]$/.test(m.focus!)) lettered += 1;
       expect(p.description, m.id).toContain(hubs.length > 1 ? `B.C. (Regions ${hubs.join(", ")}):` : `B.C. (Region ${m.focus!.toUpperCase()}):`);
     }
-    expect(several, "the fixture holds a lettered-region water in several regions (the case T672 W4 decided)").toBeGreaterThan(0);
+    expect(built.build.models.find((x) => x.id === "gnis:26104")?.regions.slice().sort((a, b) => a - b), "the West Road: a lettered-region water in several regions (the case T672 W4 decided)").toEqual([5, 6, 7]);
+    expect([several > 0, lettered > 0], "the fixture holds a water in several regions and a lettered-region water").toEqual([true, true]);
   }, 120_000);
 
   it("the changes page appears only against a previous release, and lists changed (rules), new and removed waters", async () => {
