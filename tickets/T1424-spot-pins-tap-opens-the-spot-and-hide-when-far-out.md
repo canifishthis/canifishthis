@@ -1,10 +1,10 @@
 # T1424 — Spots on the map: a tap opens the spot's menu, and the pins show only once zoomed in a bit
 
-Status: OPEN — part 1 (the tap): cause unknown, not reproduced: the first tap opens the spot on all four engine/platform pairs and both maps (pin, P, unselected pin, after a zoom); group tap not verified on iPhone; no code change, regression proof added; part 2 (the zoom) is a proposal still to make
+Status: OPEN — part 1 (the tap): cause unknown, not reproduced: the first tap opens the spot on all four engine/platform pairs and both maps (pin, P, unselected pin, after a zoom); group tap not verified on iPhone; no code change, regression proof added; part 2 (the zoom): proposal made, waiting for the owner's pick
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1424 | Spots on the map: a tap opens the spot's menu, and the pins show only once zoomed in a bit | OPEN | part 1: this PR | part 1 done when merged; part 2: the zoom proposal (pictures), then build on both engines |
+| T1424 | Spots on the map: a tap opens the spot's menu, and the pins show only once zoomed in a bit | OPEN | part 1: #626 (f20379a88) | part 2: the owner picks from the zoom proposal (his step), then build on both engines and the phone pictures |
 
 Source: owner 2026-12-05: "also when a user clicks on spot on map it should open up the spot menu. also make spots
 only appear when zoomed in a bit so not visible at fullly zoomed out etc".
@@ -79,3 +79,9 @@ P; the tie test fails), a `if (m.parking) continue;` in `spotUnder` (the P is no
 opening a parking mark (2 fail), the half-box test shrunk to a quarter (3 fail). Test-bed: `spot-tap` for Android
 (`scenarios/spot-tap.mjs`) and iPhone (`scenarios-ios/spot-tap.mjs`); each deletes only its own spots by title
 ("Testbed pin T1424 ...").
+
+## Part 2 — the zoom proposal (2026-12-05, lane T1424b)
+Proposal only, nothing built: `T1424-files/zoom-proposal.md` (the question is at its end), with the sheets
+`zoom-proposal.png` (Today, A, B) and `zoom-proposal-2.png` (Today, C, D), web app (MapLibre) at zoom 6 / 9 / 12.
+Recommended A: pins from zoom 9, nothing further out, the selected (last opened, shown or saved) spot stays. B: zoom 9
+and one count per area further out; C: zoom 10; D: zoom 9 with no exception. The phone pictures follow his pick.
