@@ -196,6 +196,9 @@ export interface LayerFacts {
   readonly lakeFile?: "loading" | "failed";
   /** Can streamed imagery be reached (`useImageryReach().up`)? */
   readonly online: boolean;
+  /** (T1411) does this build have satellite corridors: false (the web, owner 2026-12-05 "remove corridors from web",
+   *  ui-native `HAS_CORRIDORS` by file) lists no Corridors row; absent or true: a phone's row */
+  readonly corridors?: boolean;
 }
 
 /** Built → release → network: the first that fails says why. */
@@ -287,9 +290,12 @@ export interface LayersVM {
 const DEFAULT_WATER: WaterColour = "regulations";
 const DEFAULT_SHOW: ConditionsShow = "discharge";
 
+/** (T1411) the Corridors row: a phone's only (`LayerFacts.corridors`) */
+const CORRIDORS = "ground.corridors";
+
 /** The sheet's view model, pure: the sections for `view`, each tile's state and words, and what the map is handed. */
 export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): LayersVM {
-  const here = (k: LayerKind) => of(k).filter((e) => e.views.includes(view));
+  const here = (k: LayerKind) => of(k).filter((e) => e.views.includes(view) && (e.id !== CORRIDORS || f.corridors !== false));
   const avail = (e: LayerEntry) => availability(e, f);
   const tile = (e: LayerEntry, chosen: boolean, tag: string | null = null): LayerTileVM => {
     const a = avail(e);

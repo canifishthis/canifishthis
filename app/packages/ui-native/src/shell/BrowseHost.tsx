@@ -209,6 +209,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // (T131) the saved spots, while the Layers sheet's Spots switch is on: each opens its spot
                      spots={spotLayer}
                      basemap={mm.basemap} onImageryError={imagery.tileFailed}
+                     // (T1411) a phone's saved satellite corridors (none on the web)
+                     corridors={col.corridors.draw}
                      // WHERE THE CAMERA IS SENT, one subject at a time: a spot "Show" asked for (the rail forgets it
                      // whenever the route moves), else what search has picked (a water framed, a town flown to), else
                      // a searched water's arrival; closing search sends nothing — the map stays where search moved it (T730)
@@ -246,6 +248,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                        // (T376, T417) the group most on screen, asked at rest by the map's bounds (on Conditions
                        // only; a ref otherwise)
                        col.noteView(at);
+                       // (T1411) and the corridors' key and plain ground, by the camera at rest
+                       col.corridors.noteCamera("browse", at);
                        // The ref is deliberate — see the Shell's camera — but ONE BIT of the camera is
                        // render state: which side of the handover we are on decides whether
                        // the field is drawn and whether a tap does anything. Set only when

@@ -36,7 +36,9 @@ import { t1417Ios } from './scenarios-ios/t1417.mjs';
 import { pushIos } from './scenarios-ios/push.mjs';
 import { spotTapIos } from './scenarios-ios/spot-tap.mjs';
 import { parkingMenuIos } from './scenarios-ios/parking-menu.mjs';
+import { spotZoomIos } from './scenarios-ios/spot-zoom.mjs';
 import { infoPanIos } from './scenarios-ios/info-pan.mjs';
+import { corridorsIos } from './scenarios-ios/corridors.mjs';
 
 process.env.TESTBED_PLATFORM = 'ios';
 const HERE = path.dirname(new URL(import.meta.url).pathname);
@@ -683,8 +685,11 @@ const SCENARIOS = [
   pushIos,
   spotTapIos,
   parkingMenuIos,
+  spotZoomIos,
   // (T1419) the Info tab's small map pans, the page scrolls outside it
   infoPanIos,
+  // (T1411) a saved satellite corridor's outline and key rows (Mapbox)
+  corridorsIos,
 ];
 
 // ---------- the runner (as run.mjs, without the Android-only crash buffer and test channel) ----------

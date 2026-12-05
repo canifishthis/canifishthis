@@ -61,6 +61,7 @@ import { onMapZoomRequest } from "./zoom-request";
 import { nativeStyle } from "./native-style";
 import { LOOK_WAIT_MAX_MS, NativeLookTracker } from "./look-drawn";
 import { liftFor, type Lift, type LiftAnswer } from "./tapLift";
+import { withCorridors } from "./native/corridorStyle";
 import { DEPTH_FINE_LAYERS, isTapTarget, litKey, spreadSections, TAP_GROUPS, tapBox, tapRing, unsetValue, VISIBLE_LAYERS, visibleSections } from "./sections";
 import { withoutEngineKeys } from "./colouring";
 import { nativeImageName, nativeImages } from "./images";
@@ -125,7 +126,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
                       onVisible, onDepthFine, pins, bare, creditsChip, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, veil, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
-                      onRegion: _noPrefetch, insetBottom = 0, insetCredits, insetTop = 0, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn }: MapProps) {
+                      onRegion: _noPrefetch, insetBottom = 0, insetCredits, insetTop = 0, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors }: MapProps) {
   // `onRegion` is accepted and never called: it feeds the WEB's prefetch, and a phone holds the release installed.
   // `onImageryError` is accepted and never called: the binding has no per-tile error event. A phone learns the imagery
   // is unreachable from `useImageryReach`'s probe instead (satellite is online-only, owner 2026-10-21).
@@ -279,7 +280,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const lab = useLab();
   // (T903) keyed on the LOOK, never on `cv`'s object: equal values handed in new objects must not rebuild the style
   // (the same rule as `valuesKey`, T287); `look` is rebuilt whenever the values' content changes, so `cv` here is its own
-  const shown = useMemo(() => labStyle(look.style, lab, cv), [look, lab]);  // eslint-disable-line react-hooks/exhaustive-deps
+  // (T1411) the satellite corridors over it (`native/corridorStyle.ts`): a new list or the plain ground on / off is a style swap
+  const shown = useMemo(() => withCorridors(labStyle(look.style, lab, cv), corridors, theme),
+    [look, lab, corridors, theme]);  // eslint-disable-line react-hooks/exhaustive-deps
   /*
    * (T876) LABELS WAIT WHILE THE ZOOM MOVES (`label-hold.ts`): the camera's reports drive the hold; the style's label
    * layers are adopted under their sources below (`HeldLabels`) and only they re-render when it changes.
@@ -1069,9 +1072,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
 
   const scale = metricScale(scaleAt.lat, scaleAt.zoom, SCALE_MAX_WIDTH);
   const spotKey = spotsKey(spots?.points, spots?.selected ?? null);
-  const spotMarks = useMemo(() => (spots ? spotMarkers(spots.points, scaleAt.zoom, spots.selected) : []),
+  const spotMarks = useMemo(() => (spots ? spotMarkers(spots.points, scaleAt.zoom, spots.selected, spots.ownMap === true) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [spotKey, scaleAt.zoom]);
+    [spotKey, scaleAt.zoom, spots?.ownMap]);
   spotsAt.current = { marks: spotMarks, zoom: scaleAt.zoom };
   // (T674) the marks a screen reader is given a button for: the ones on the map now, never a spot the camera has left
   const spotsSaid = useMemo(() => spotsInView(spotMarks, seenAt), [spotMarks, seenAt]);

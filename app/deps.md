@@ -62,6 +62,7 @@ two weeks old; the SDK is pinned as a set, never one module alone. Packages with
   Bump the binding only with the patch re-applied and the emulator and simulator pans re-run. Android `vulkan` variant is provisional.
 - `@rnmapbox/maps` — TRIAL ONLY (T1155): the Mapbox SDK binding (10.3.19 exact, Maps SDK 11.33.0, unpatched, 2026-11-22: the ticket's pick), the second phone engine, imported only by `packages/map/src/native/mapbox/`;
   linked only when `EXPO_PUBLIC_MAP_ENGINE=mapbox` (`apps/mobile/react-native.config.js`); a production Mapbox config is refused.
+- `polygon-clipping` (0.15.7 exact) — (T1411) the satellite corridors on a phone: the union of a river's 400 m band and the plain ground outside every saved corridor (a box with the corridors as holes), which a fill cannot draw from overlapping shapes. Pure JavaScript (two small dependencies, `splaytree`, `robust-predicates`), imported only by `packages/core/src/corridors.ts` (`@app/core/corridors`, reached from a phone's files alone), so no web bundle carries it.
 - `pmtiles` — the `pmtiles://` protocol: one archive read by byte range, from R2 on the web and local storage on the phone.
 - `@protomaps/basemaps` — the OSM basemap style, so the ground looks like every other OSM map.
 - `expo-sqlite` — the native bundle driver (opens a database from bytes).
