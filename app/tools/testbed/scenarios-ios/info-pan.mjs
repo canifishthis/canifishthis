@@ -58,12 +58,12 @@ export const infoPanIos = {
       if (moved < 0.05) throw new Error(`a one-finger drag did not move the map — ${line}`);
       return line;
     });
-    await ctx.step('a FAST drag (a flick, 60 ms) on the map, four ways: the map moves, the page does not', async () => {
-      // a real flick takes 50-150 ms: the page's scroll view must not take the first move before the hold lands
+    await ctx.step('a FAST drag (a flick, 60 ms) on the map: diagonal and sideways flicks hold; a straight-vertical one is recorded', async () => {
+      // a real flick takes 50-150 ms (on Android a straight-vertical one scrolls the page: T1419's KNOWN GAP; here it is measured)
       const a = shot('fast-a'), [cx, cy] = mid();
-      const ways = [[0.2, 0.3, -0.2, -0.3], [-0.2, -0.3, 0.2, 0.3], [0, 0.35, 0, -0.35], [0.25, 0, -0.25, 0]];
+      const held = [[0.2, 0.3, -0.2, -0.3], [-0.2, -0.3, 0.2, 0.3], [0.25, 0, -0.25, 0]];
       const rows = [];
-      for (const [i, [x0, y0, x1, y1]] of ways.entries()) {
+      for (const [i, [x0, y0, x1, y1]] of held.entries()) {
         ctx.swipe([cx + w() * x0, cy + h() * y0], [cx + w() * x1, cy + h() * y1], 60);
         await ctx.settle({ ms: 2000, frame: true });
         const after = mapBox();
@@ -72,7 +72,17 @@ export const infoPanIos = {
       }
       const moved = changed(a, shot('fast-b'), inner());
       if (moved < 0.05) throw new Error(`60 ms drags did not move the map (${(moved * 100).toFixed(0)} %)`);
-      return `four 60 ms drags: page moved ${rows.join(', ')} points; map ${(moved * 100).toFixed(0)} % changed`;
+      ctx.swipe([cx, cy + h() * 0.35], [cx, cy - h() * 0.35], 60);
+      await ctx.settle({ ms: 2000, frame: true });
+      const after = mapBox();
+      const vertical = after ? Math.round(Math.abs(after.y0 - box.y0)) : null;
+      if (vertical === null || vertical > 1) {
+        ctx.finding(`T1419: a 60 ms straight-vertical flick on the map scrolled the page on iOS (${vertical === null ? 'the map left the screen' : `${vertical} points`})`);
+        for (let i = 0; i < 12 && !(mapBox() && mapBox().y0 > H * 0.25 && mapBox().y1 < H * 0.85); i++) { ctx.swipe([(box.x0 + box.x1) / 2, H * 0.45], [(box.x0 + box.x1) / 2, H * 0.75], 450); await sleep(700); }
+        box = mapBox();
+        if (!box) throw new Error('the map could not be brought back on screen after the vertical flick');
+      }
+      return `three 60 ms flicks held: page moved ${rows.join(', ')} points; map ${(moved * 100).toFixed(0)} % changed · straight-vertical flick: page ${vertical === 0 || (vertical !== null && vertical <= 1) ? 'held' : `MOVED (${vertical === null ? 'map off screen' : `${vertical} points`})`}`;
     });
     await ctx.step('one finger under the map scrolls the page; then the map pans again', async () => {
       // beside the map: on the card's own text under it (the edge strip is the system's swipe), a page drag

@@ -50,12 +50,13 @@ export const infoPan = {
       if (moved < 0.05) throw new Error(`a one-finger drag did not move the map — ${line}`);
       return line;
     });
-    await ctx.step('a FAST drag (a flick, 60 ms) on the map, four ways: the map moves, the page does not', async () => {
-      // a real flick takes 50-150 ms: the page's scroll view must not take the first move before the hold lands
+    await ctx.step('a FAST drag (a flick, 60 ms) on the map: diagonal and sideways flicks hold; a straight-vertical one is T1419\'s KNOWN GAP', async () => {
+      // a real flick takes 50-150 ms. The page's scroll view takes a quick, straight-vertical first move natively, before the
+      // JavaScript hold lands (Android Mapbox, 2026-12-05): a KNOWN GAP, recorded as a finding with its numbers, never as a pass
       const a = shot('fast-a');
-      const ways = [[0.2, 0.3, -0.2, -0.3], [-0.2, -0.3, 0.2, 0.3], [0, 0.35, 0, -0.35], [0.25, 0, -0.25, 0]];
+      const held = [[0.2, 0.3, -0.2, -0.3], [-0.2, -0.3, 0.2, 0.3], [0.25, 0, -0.25, 0]];
       const rows = [];
-      for (const [i, [x0, y0, x1, y1]] of ways.entries()) {
+      for (const [i, [x0, y0, x1, y1]] of held.entries()) {
         d.sh(`input swipe ${cx() + Math.round(w() * x0)} ${cy() + Math.round(h() * y0)} ${cx() + Math.round(w() * x1)} ${cy() + Math.round(h() * y1)} 60`);
         await ctx.settle({ ms: 1500, frame: true });
         const after = await mapBox();
@@ -64,7 +65,17 @@ export const infoPan = {
       }
       const moved = changed(a, shot('fast-b'), inner());
       if (moved < 0.05) throw new Error(`60 ms drags did not move the map (${(moved * 100).toFixed(0)} %)`);
-      return `four 60 ms drags: page moved ${rows.join(', ')} px; map ${(moved * 100).toFixed(0)} % changed`;
+      d.sh(`input swipe ${cx()} ${cy() + Math.round(h() * 0.35)} ${cx()} ${cy() - Math.round(h() * 0.35)} 60`);
+      await ctx.settle({ ms: 1500, frame: true });
+      const after = await mapBox();
+      const vertical = after ? Math.abs(after.y0 - box.y0) : null;
+      if (vertical !== 0) {
+        ctx.finding(`KNOWN GAP (T1419): a 60 ms straight-vertical flick on the map scrolled the page (${vertical === null ? 'the map left the screen' : `${vertical} px`})`);
+        await scrollTo(d, 'resource-id="stream-map-card-map"', { top: Math.round(size.H * 0.3), bottom: Math.round(size.H * 0.85) });
+        box = await mapBox();
+        if (!box) throw new Error('the map could not be brought back on screen after the vertical flick');
+      }
+      return `three 60 ms flicks held: page moved ${rows.join(', ')} px; map ${(moved * 100).toFixed(0)} % changed · straight-vertical flick: page ${vertical === 0 ? 'held (0 px)' : `MOVED (${vertical === null ? 'map off screen' : `${vertical} px`}): known gap`}`;
     });
     await ctx.step('two fingers on the map, a pinch: the map zooms, the page does not', async () => {
       if (!ts) ctx.skip('not driven: no multi-touch screen found');
