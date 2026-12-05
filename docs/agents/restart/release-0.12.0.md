@@ -17,15 +17,14 @@ page says where to work and how to start.
 ## Start
 1. Read `AGENTS.md`, `CLAUDE.md`, then T1411 whole.
 2. Map lanes: `docs/agents/restart/map-engine.md` and `docs/app-integration/T1155-files/head-to-head.md`. Lanes in
-   worktrees, 3-4 at once on disjoint files. One review round per lane, the `scripts/before_pr.sh --enqueue`
-   (AGENTS W47). No cut or staging until 0.12 is complete; the cut is the owner's.
+   worktrees, 3-4 at once on disjoint files. One review round per lane, then `scripts/before_pr.sh --enqueue`
+   (AGENTS W47; never `gh pr merge --auto` by hand). No cut or staging until 0.12 is complete; the cut is the owner's.
 
 ## State (2026-12-05 16:21 UTC, after the T1411 night run)
 - Merged overnight: fixes #622 (T1417), #625 (T1419, partial), #626 (T1424 part 1: not reproduced, proof added);
   proposals #619 (corridors), #620 (bottom of the map), #621 (Parking), #627 (spot zoom); #624 (T1425); #628 (T1416).
-- T1416: #625 18.3 and #626 17.1 min from the last push; #622 34.0 min. Options for after 0.12: T1432 items 8-11.
-- No cut, no staging. T1382 (#615) merged 11:47; still never remove wt-T1382 or its undo list
-  `/private/tmp/claude-502/s/298831540972/scratchpad/moves.tsv` without the owner's word.
+- T1416: #625 18.3, #626 17.1, #622 34.0 min from the last push (T1432 items 8-11). No cut, no staging.
+- T1382 (#615) merged; never remove wt-T1382 or `/private/tmp/claude-502/s/298831540972/scratchpad/moves.tsv` unasked.
 
 ## Morning: the owner's questions, in this order (pictures in chat right before each dialog)
 1. Corridors: `tickets/T1411-files/corridors-proposal-*.png`; `corridors-proposal.md` "The question".
@@ -37,7 +36,8 @@ page says where to work and how to start.
    Native on the engine's own map view, or leave it.
 Report only: T1425 counts (`T1425-files/counts.md`); heavy.sh gave rc=0 on a build-ios-sim.sh syntax error (cause not
 found); the dev server 404s /assets/fonts; web satellite "interpolationFactor is not a function"; "2-7" is the
-basemap's zone label; Mapbox spot pins and P are about half MapLibre's size. Record answers verbatim in `## Owner`.
+basemap's zone label; Mapbox spot pins and P are about half MapLibre's size. Record each answer verbatim in that
+ticket's `## Owner` (T1411, T1431, T1423, T1424, T1419) by PR, the same turn.
 
 ## Next, in order
 1. The morning questions above; then build the picked proposals through `ui` lanes, web first, then both phone
@@ -56,5 +56,5 @@ basemap's zone label; Mapbox spot pins and P are about half MapLibre's size. Rec
 ## Owner steps
 - T1378: satellite on every map, one whole-options question before that UI is built.
 - T1373 (the 0.11.0 phone pass) and T1351 (large text, the map lock) are still his.
-- After the 0.12.0 cut: `release-by-hand.md` Step 8's production-access rows (`releases.md`, "Fixed in",
+- After the 0.12.0 cut: `docs/runbooks/release-by-hand.md` Step 8's production-access rows (`releases.md`, "Fixed in",
   questionnaire; T1046). F61, F62, F78 and F86 read "0.12.0 (pending)".
