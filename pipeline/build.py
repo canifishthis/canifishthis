@@ -1004,6 +1004,16 @@ def _run(cmd: list[str], log: Path | None = None, every: float = 5.0, env: dict 
             fh.close()
 
 
+def _keep_time(rec: dict) -> None:
+    """(T1409) each stage's time and peak, one line per stage run, kept beside the manifest (`build-times.tsv`): the
+    manifest holds the last run only, and a stage that got slower must show. Columns: when, stage, status, seconds,
+    peak MB."""
+    import datetime
+    when = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    with _LOCK, open(MANIFEST.with_name("build-times.tsv"), "a", encoding="utf-8") as fh:
+        fh.write(f"{when}\t{rec['stage']}\t{rec['status']}\t{rec['seconds']}\t{rec['peak_mb']}\n")
+
+
 def run_stage(stage: str, cmd: list[str], key: str, run: dict, m: dict, *, inputs: dict | None = None,
               log: Path | None = None, keyd: dict | None = None) -> None:
     import shutil
@@ -1017,7 +1027,9 @@ def run_stage(stage: str, cmd: list[str], key: str, run: dict, m: dict, *, input
         if stage in TRACED and keyd is not None else None
     t0 = time.time()
     try:
-        rc, peak = _run(cmd, log, env={"PIPELINE_TRACE": str(tdir)} if tdir else None)
+        # (T1409) BUILD_TIMES_DIR: where a stage keeps its own step times (the atlas: atlas-timings.tsv), beside the manifest
+        rc, peak = _run(cmd, log, env={"BUILD_TIMES_DIR": str(MANIFEST.parent),
+                                       **({"PIPELINE_TRACE": str(tdir)} if tdir else {})})
         traced = _traced_key(stage, tdir, keyd) if (tdir is not None and rc == 0) else None
     finally:
         if tdir is not None:
@@ -1027,6 +1039,7 @@ def run_stage(stage: str, cmd: list[str], key: str, run: dict, m: dict, *, input
            "seconds": secs, "peak_mb": peak}
     print(f"=== {stage}: {'ok' if rc == 0 else f'rc={rc}'} in {secs // 60}m{secs % 60:02d}s, peak {peak / 1024:.1f} GB",
           flush=True)
+    _keep_time(rec)
     with _LOCK:
         run["stages"].append(rec)
         if rc:

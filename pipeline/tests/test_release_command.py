@@ -48,7 +48,7 @@ def world(tmp_path: Path, monkeypatch):
     w = {"calls": [], "fail": set(), "dirty": [], "diffs": 0, "differs": False, "root": root, "reaches": reaches,
          "pushed": True, "fast_fail_rc": 0, "fast_fails": 0, "new_stamp": "0.5.0", "tree": "t1", "rc": {}}
 
-    def run_cmd(cmd, env=None):
+    def run_cmd(cmd, env=None, log=None):
         name = "inseason" if "pipeline.regs.inseason.resolve" in cmd else \
             "data-tier" if any("pytest-chunked" in c for c in cmd) else \
             "recut" if any("regs-recut/sync.mjs" in c for c in cmd) else \
@@ -288,6 +288,22 @@ ALL = ["build", "inseason", "recut", "follow-py", "follow-app", "follow-worker",
        "smoke"]
 
 
+#: (T1409) the follows checks run side by side, so they are recorded as they start; read back in ALL's order
+_SIDE_BY_SIDE = ("follow-py", "follow-app", "follow-worker", "app-gate", "data-tier")
+
+
+def _names(w) -> list:
+    """The calls in order, each run of side-by-side follows checks put in ALL's order."""
+    out, run = [], []
+    for c, _ in w["calls"]:
+        if c in _SIDE_BY_SIDE:
+            run.append(c)
+            continue
+        out += sorted(run, key=ALL.index) + [c]
+        run = []
+    return out + sorted(run, key=ALL.index)
+
+
 def _env_of(w, name) -> dict:
     return [env for c, env in w["calls"] if c == name][0]
 
@@ -298,7 +314,7 @@ def test_the_stages_run_in_order_and_ship_the_candidate(world, capsys):
     assert R.STAGES == ("preflight", "baseline", "build", "checks", "follows", "promote", "staging")
     marks = [out.index(f"[{i}/7] {s} ok") for i, s in enumerate(R.STAGES, 1)]
     assert marks == sorted(marks)
-    assert [c for c, _ in world["calls"]] == ALL
+    assert _names(world) == ALL
     assert _env_of(world, "upload") == {"MIN_APP_VERSION": "0.5.0", "SMOKE": "0"}   # live stamp
     assert _latest(world) == NEW and not (world["root"] / "CANDIDATE").exists()
     rec = json.loads(R.LEDGER.read_text())["releases"][NEW]
@@ -496,7 +512,7 @@ def test_the_dry_run_says_whether_the_atlas_is_behind(world, capsys):
 def test_a_failed_build_leaves_latest_and_uploads_nothing(world, capsys):
     world["fail"] = {"build"}
     assert _staging() == 1
-    assert [c for c, _ in world["calls"]] == ["build"] and _latest(world) == LIVE
+    assert _names(world) == ["build"] and _latest(world) == LIVE
     assert "STOPPED at build" in capsys.readouterr().err
 
 
@@ -504,7 +520,7 @@ def test_a_failed_check_leaves_latest_untouched(world, capsys):
     world["manifest_problems"] = ["files.water: missing"]
     assert _staging() == 1
     assert _latest(world) == LIVE and (world["root"] / "CANDIDATE").read_text().strip() == NEW
-    assert [c for c, _ in world["calls"]] == ["build"]
+    assert _names(world) == ["build"]
     assert "STOPPED at checks" in capsys.readouterr().err
 
 
@@ -513,7 +529,7 @@ def test_the_app_gate_refuses_a_format_the_oldest_app_cannot_read(world, capsys)
     assert _staging(min_app_version="0.4.0") == 1
     err = capsys.readouterr().err
     assert "STOPPED at checks" in err and "salmon/4 needs app >= 0.5.0" in err
-    assert _latest(world) == LIVE and [c for c, _ in world["calls"]] == ["build"]
+    assert _latest(world) == LIVE and _names(world) == ["build"]
     # (T666 item 4) the flag is remembered: a bare rerun asks the same thing again; a new value replaces it
     assert _staging() == 1 and "salmon/4 needs app >= 0.5.0" in capsys.readouterr().err
     assert _staging(min_app_version="0.5.0") == 0
@@ -524,7 +540,7 @@ def test_the_diff_gate_stops_and_only_its_own_json_lets_it_pass(world, tmp_path,
     assert _staging() == 1
     err = capsys.readouterr()
     assert "STOPPED at checks" in err.err and "--accept-diff" in err.err and "1 rule(s)" in err.out
-    assert _latest(world) == LIVE and [c for c, _ in world["calls"]] == ["build"]
+    assert _latest(world) == LIVE and _names(world) == ["build"]
     js = R.HOME / "checks" / NEW / "binding_diff.json"
     assert js.is_file()
     stale = tmp_path / "stale.json"
@@ -561,10 +577,10 @@ def test_a_rerun_resumes_where_it_stopped(world, capsys):
     assert _latest(world) == NEW                              # checks passed and promoted before the upload failed
     world["fail"] = set()
     assert _staging() == 0
-    assert [c for c, _ in world["calls"]] == ALL[:-1] + ["build", "upload", "smoke"]
+    assert _names(world) == ALL[:-1] + ["build", "upload", "smoke"]
     assert world["diffs"] == 1                                # checked once; the rerun read the ledger
     assert _staging() == 0                                    # done: the upload is not repeated
-    assert [c for c, _ in world["calls"]][-1] == "build"
+    assert _names(world)[-1] == "build"
     assert "already on staging" in capsys.readouterr().out
 
 
@@ -843,7 +859,7 @@ def test_a_renumber_only_recut_is_committed_with_the_release_id_and_pushed_when_
     assert world["recuts_committed"] == [(NEW, "renumber only")] and world["pushes"] == 1
     assert "the re-cut changed 3 path(s): goldens 1, regs-fixture 2" in out
     assert "pushed the 1 commit(s) the release made (--push)" in out and _latest(world) == NEW
-    names = [c for c, _ in world["calls"]]
+    names = _names(world)
     assert names.index("recut") < names.index("follow-py") < names.index("upload")   # before the promote and the upload
     rec = json.loads(R.LEDGER.read_text())["releases"][NEW]["follows"]
     assert rec["recut"]["kind"] == "renumber only" and rec["cut_for"] == NEW and rec["commits"] == ["f1xture" + "0" * 33]
@@ -859,7 +875,7 @@ def test_a_changed_golden_page_stops_uncommitted_until_its_own_token_is_accepted
     assert "STOPPED at follows" in err and "changed 1 golden page(s)" in err and "glenn_501.json" in err
     assert "nothing was committed" in err and "--accept-fixtures tok-2" in err
     assert world["recuts_committed"] == [] and _latest(world) == LIVE
-    assert "follow-py" not in [c for c, _ in world["calls"]]                # no test ran on an unaccepted re-cut
+    assert "follow-py" not in _names(world)                # no test ran on an unaccepted re-cut
     assert _staging(accept_fixtures="tok-9") == 1                           # another re-cut's token is not this one
     assert "--accept-fixtures tok-9 is not this re-cut" in capsys.readouterr().err and world["recuts_committed"] == []
     assert _staging(accept_fixtures="tok-2") == 1                           # accepted and committed: the push gate
@@ -937,7 +953,7 @@ def test_the_tests_that_ask_for_the_release_run_on_the_candidate_before_the_prom
     err = capsys.readouterr().err
     assert "STOPPED at follows" in err and "pipeline: rc=1" in err and "app: rc=1" in err and "LATEST was not moved" in err
     assert "2 failure(s) on the candidate" in err and "(no failed test in its report" in err   # no report: the rc stands
-    assert _latest(world) == LIVE and "upload" not in [c for c, _ in world["calls"]]
+    assert _latest(world) == LIVE and "upload" not in _names(world)
     for name in ("follow-py", "follow-app", "follow-worker", "app-gate"):    # every check ran: one stop, all named
         env = _env_of(world, name)
         assert env["RELEASE_DIR"] == str(world["root"] / NEW) and env["REGS_STORE_REQUIRED"] == "1"
@@ -947,7 +963,7 @@ def test_the_tests_that_ask_for_the_release_run_on_the_candidate_before_the_prom
     world["calls"].clear()
     assert _staging(no_follow_tests="perf suite on a loaded machine, T999") == 0
     assert "tests on the candidate SKIPPED (--no-follow-tests): perf suite on a loaded machine, T999" in capsys.readouterr().out
-    assert "follow-py" not in [c for c, _ in world["calls"]]
+    assert "follow-py" not in _names(world)
 
 
 def test_every_failure_on_the_candidate_is_listed_by_name_in_one_stop(world, capsys):
@@ -978,7 +994,7 @@ def test_every_failure_on_the_candidate_is_listed_by_name_in_one_stop(world, cap
         assert line in err
     assert "test_ok" not in err and "fine" not in err
     assert world["pushes"] == 0 and _latest(world) == LIVE                  # stopped before the push gate
-    names = [c for c, _ in world["calls"]]
+    names = _names(world)
     assert names.index("recut") < names.index("follow-py") < names.index("follow-app") < names.index("follow-worker") \
         < names.index("app-gate")
     assert "tests" not in json.loads(R.LEDGER.read_text())["releases"][NEW]["follows"]   # not recorded as passed
@@ -1005,8 +1021,8 @@ def test_the_rehearsal_recuts_runs_everything_and_puts_the_fixtures_back(world, 
     monkeypatch.setattr(R, "REPO_ROOT", repo)
     real = R.run_cmd
 
-    def run_cmd(cmd, env=None):
-        rc = real(cmd, env)
+    def run_cmd(cmd, env=None, log=None):
+        rc = real(cmd, env, log)
         if any("regs-recut/sync.mjs" in c for c in cmd):               # the re-cut writes in place
             (repo / "app/fixtures/golden/taps.json").write_text("after")
             (pages / "glenn_501.json").write_text("new words")
@@ -1029,7 +1045,7 @@ def test_the_rehearsal_recuts_runs_everything_and_puts_the_fixtures_back(world, 
     out = capsys.readouterr().out
     assert "the re-cut would change 2 path(s)" in out and "1 golden page(s) change" in out and "--accept-fixtures tok-2" in out
     assert "1 failure(s) on the candidate" in out and "worker: rc=1" in out
-    names = [c for c, _ in world["calls"]]
+    names = _names(world)
     assert names.count("recut") == 1 and {"follow-py", "follow-app", "follow-worker", "app-gate"} <= set(names)
     assert (repo / "app/fixtures/golden/taps.json").read_text() == "before"            # put back, byte for byte
     assert (pages / "glenn_501.json").read_text() == "old words" and not (pages / "new_1.json").exists()
@@ -1144,7 +1160,7 @@ def test_a_workflow_that_would_not_start_stops_saying_only_the_upload_is_left(wo
     world["rc"] = {}
     world["calls"].clear()
     assert _staging() == 0
-    assert [c for c, _ in world["calls"]] == ["build", "upload", "smoke"] and world["fast_fails"] == 1
+    assert _names(world) == ["build", "upload", "smoke"] and world["fast_fails"] == 1
     up = (Path(R.REPO_ROOT) / "deploy/staging/upload.sh").read_text()
     assert "scripts/start-workflow.sh" in up and "gh workflow run" not in up       # the one start, with its retry
     assert 'exit "$rc"' in up                                                      # its 75 reaches the release
@@ -1166,7 +1182,7 @@ def test_the_uploads_first_refusals_are_asked_before_it_starts(world, capsys):
     assert _staging() == 1
     err = capsys.readouterr().err
     assert "[7/7] staging FAILED: 2 problems" in err and "gh auth status" in err and "rclone remote" in err
-    assert "upload" not in [c for c, _ in world["calls"]] and _latest(world) == NEW
+    assert "upload" not in _names(world) and _latest(world) == NEW
 
 
 def test_the_rehearsal_walks_every_stages_checks_and_lists_the_stops(world, capsys):
@@ -1176,7 +1192,7 @@ def test_the_rehearsal_walks_every_stages_checks_and_lists_the_stops(world, caps
     assert "REHEARSAL" in out and "rehearsal: no stop found before the build" in out
     assert world["fast_fails"] == 1 and "ok: fast-fail passed" in out          # fast-fail is a check: it ran
     assert json.loads(R.LEDGER.read_text())["fast_fail"]["key"] == "key-t1"     # … and the real run will skip it
-    assert [c for c, _ in world["calls"]] == ["build"] and _latest(world) == LIVE   # the build's own --dry-run only
+    assert _names(world) == ["build"] and _latest(world) == LIVE   # the build's own --dry-run only
     assert "run" not in json.loads(R.LEDGER.read_text())                        # a rehearsal remembers no flag
     # the mock's build dry run left a CANDIDATE: now every later stage is rehearsed on it
     world["dirty"], world["pushed"] = ["pipeline/build.py"], False
@@ -1198,7 +1214,7 @@ def test_the_rehearsal_walks_every_stages_checks_and_lists_the_stops(world, caps
                  f"the upload's first refusals, on {NEW}: WOULD STOP: the rclone remote",
                  "rehearsal: the real run would STOP 7 time(s) as things are:"):
         assert said in out, said
-    assert [c for c, _ in world["calls"]] == ["build", "taps"]                  # nothing re-cut, committed or sent
+    assert _names(world) == ["build", "taps"]                  # nothing re-cut, committed or sent
     assert _env_of(world, "taps") is None and _latest(world) == LIVE and world["recuts_committed"] == []
     assert "follows" not in json.loads(R.LEDGER.read_text()).get("releases", {}).get(NEW, {})
 
@@ -1255,7 +1271,7 @@ def test_a_failed_fresh_copy_stops_before_the_build_and_the_escape_prints_its_re
 
 def test_the_fresh_copy_runs_ci_s_tier_on_a_clone_through_heavy(monkeypatch):
     seen = []
-    monkeypatch.setattr(R, "run_cmd", lambda cmd, env=None: seen.append(cmd) or 0)
+    monkeypatch.setattr(R, "run_cmd", lambda cmd, env=None, log=None: seen.append(cmd) or 0)
     assert R.run_fresh_copy() == 0
     assert seen == [["bash", "scripts/heavy.sh", "release-fresh-copy", "30", "--", "bash", "scripts/fresh-copy-tests.sh"]]
     sh = (Path(R.REPO_ROOT) / "scripts/fresh-copy-tests.sh").read_text()
@@ -1340,7 +1356,7 @@ def test_a_failed_inseason_resolve_stops_before_the_promote(world, capsys):
     assert _staging() == 1
     err = capsys.readouterr().err
     assert "STOPPED at follows" in err and "do not all resolve" in err and "LATEST was not moved" in err
-    assert _latest(world) == LIVE and "upload" not in [c for c, _ in world["calls"]]
+    assert _latest(world) == LIVE and "upload" not in _names(world)
 
 
 def test_the_inseason_resolve_makes_no_commit_and_the_run_stops_once_for_the_push(world, capsys):
@@ -1353,10 +1369,10 @@ def test_the_inseason_resolve_makes_no_commit_and_the_run_stops_once_for_the_pus
     assert world["recuts_committed"] == [(NEW, "renumber only")]
     assert "STOPPED at follows" in io.err and "1 commit(s) are not on origin/release/0.9.0: 1 the release made" in io.err
     assert "next: git push origin HEAD:release/0.9.0, then rerun" in io.err and "--push" in io.err
-    assert _latest(world) == LIVE and [c for c, _ in world["calls"]] == ALL[:8]
+    assert _latest(world) == LIVE and _names(world) == ALL[:8]
     world["pushed"], world["unpushed"] = True, []                                    # the human pushed
     assert _staging() == 0                                     # resolved, re-cut and tested for NEW: none run again
-    names = [c for c, _ in world["calls"]]
+    names = _names(world)
     assert (names.count("inseason"), names.count("recut"), names.count("follow-py"), names.count("follow-app")) == (1, 1, 1, 1)
     assert world["pushes"] == 0 and _latest(world) == NEW
 
@@ -1370,7 +1386,7 @@ def test_a_smoke_failure_reruns_only_the_smoke_and_the_chores_are_named(world, c
     world["fail"] = set()
     world["calls"].clear()
     assert _staging() == 0
-    assert [c for c, _ in world["calls"]] == ["build", "smoke"]                  # no second upload
+    assert _names(world) == ["build", "smoke"]                  # no second upload
     out = capsys.readouterr().out
     assert "only the smoke runs" in out and f"after the release: chores for {NEW}" in out
     rec = json.loads(R.LEDGER.read_text())["releases"][NEW]
@@ -1775,14 +1791,14 @@ def test_a_rerun_does_not_rebuild_what_this_release_built(world, capsys):
     this release built, with nothing a build reads committed since, is not rebuilt; a code commit rebuilds it."""
     world["commits"] = {"abc123"}
     world["recut_changed"] = ["app/packages/ui-native/src/regs/fixtures/glenn_501.json"]
-    assert _staging() == 1 and [c for c, _ in world["calls"]].count("build") == 1     # stopped at the golden page
+    assert _staging() == 1 and _names(world).count("build") == 1     # stopped at the golden page
     world["committed_since"] = {"app/fixtures/golden/taps.json", "docs/STATUS.md"}
     capsys.readouterr()
-    assert _staging(accept_fixtures="tok-1") == 1 and [c for c, _ in world["calls"]].count("build") == 1
+    assert _staging(accept_fixtures="tok-1") == 1 and _names(world).count("build") == 1
     assert "nothing a build reads was committed since — not rebuilt (T788 #10" in capsys.readouterr().out
     world["committed_since"] |= {"pipeline/deliver/x.py"}                            # the mutation: a build input
     world["pushed"], world["unpushed"] = True, []
-    assert _staging() == 0 and [c for c, _ in world["calls"]].count("build") == 2
+    assert _staging() == 0 and _names(world).count("build") == 2
 
 
 # ------------------------------------------------------------------------------- release branches and tags (T995)
@@ -1874,7 +1890,7 @@ def test_a_data_tag_on_another_commit_stops_and_a_failed_tag_push_reruns_only_th
     assert world["remote_tags"] == {}                                        # made here, never assumed pushed
     world["rc"]["push-tags"], world["head"] = 0, "n3whead"                   # (T995 review) HEAD moved since the upload
     world["calls"].clear()
-    assert _staging() == 0 and [c for c, _ in world["calls"]] == ["build"]   # no second upload or smoke
+    assert _staging() == 0 and _names(world) == ["build"]   # no second upload or smoke
     assert world["pushed_tags"][-1] == [f"data/{NEW}", "v0.9.0-rc.1"]       # the tags made before are pushed now
     assert world["remote_tags"] == {f"data/{NEW}": "abc123", "v0.9.0-rc.1": "abc123"}   # at the UPLOADED commit
     assert json.loads(R.LEDGER.read_text())["releases"][NEW]["ship_commit"] == "abc123"
@@ -2203,7 +2219,7 @@ def test_the_release_pushes_go_to_the_release_branch_and_skip_the_hook_saying_wh
     """(T995) the real commands: HEAD to release/<version>, the cut from origin/main, the tags by ref; each tells the
     pre-push hook why it skips (scripts/before_push.py BEFORE_PUSH_SKIP)."""
     ran = []
-    monkeypatch.setattr(R, "run_cmd", lambda cmd, env=None: ran.append((cmd, env)) or 0)
+    monkeypatch.setattr(R, "run_cmd", lambda cmd, env=None, log=None: ran.append((cmd, env)) or 0)
     monkeypatch.setattr(R, "app_version", lambda: "0.9.0")
     assert R.git_push() == 0 and R.cut_branch("release/0.9.0") == 0 and R.push_tags(["data/r-x", "v0.9.0"]) == 0
     assert [c for c, _ in ran] == [["git", "push", "origin", "HEAD:release/0.9.0"],
