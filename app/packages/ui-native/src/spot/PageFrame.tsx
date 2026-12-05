@@ -8,7 +8,8 @@
  * it): the page gives each of its fields an id from `bars` and the frame draws a bar per id.
  */
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View, useWindowDimensions } from "react-native";
+import { KeyboardAvoidingView, Platform, View, useWindowDimensions } from "react-native";
+import { PageScroll } from "../PageScroll";
 import { Selectable } from "../Text";
 import { ErrorState } from "../ErrorState";
 import { Button } from "../Button";
@@ -71,10 +72,10 @@ export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel,
         {ask}
         {/* (T723) the focused field kept above the keyboard (iOS; Android resizes its window), a tap on a button with the keyboard
             up acts at once, a drag of the page puts the keyboard away. NOT "interactive" (L6 2026-11-20: a hang on the iPhone) */}
-        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+        <PageScroll automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
                     contentContainerStyle={{ padding: 18, paddingTop: 6, gap: 22, paddingBottom: 40, ...measure }}>
           {children}
-        </ScrollView>
+        </PageScroll>
         {editing && onSave && (
           <View style={{ flexDirection: "row", gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: palette.line }}>
             <View style={{ flex: 1 }}><Button palette={palette} label={saveLabel} onPress={onSave} testID="page-save" /></View>
