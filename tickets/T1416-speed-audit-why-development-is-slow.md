@@ -1,9 +1,9 @@
 # T1416 — Speed audit: where a pull request's time goes, and what to change
-Status: OPEN — audit done (T1416-files/audit.md); left (owner): pick option A, B, C or D.
+Status: OPEN — owner picked C (2026-12-04); left (Claude): build A + B + C, one PR each, the W47 line with it.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1416 | Speed audit: where a pull request's time goes, and what to change | OPEN | — | owner pick of A-D |
+| T1416 | Speed audit: where a pull request's time goes, and what to change | OPEN | — | build option C (A + B + lighter merge queue), owner picked 12-04 |
 
 Source: owner 2026-12-04: "what makes everythign take so slow could I have another agent look at speeding stuff up
 development speed is at a crawl currently...". Measure and propose only; nothing is changed by this ticket.
@@ -32,8 +32,9 @@ Read `T1416-files/audit.md` first: the numbers, each with its source, the rankin
 T1410 (the data build, 91-108 min per full build) is separate and per release; T1409's tier speedup is done.
 
 ## Owner
-- [ ] 2026-12-04 — Pick option A, B, C or D from `T1416-files/audit.md`. A needs nothing from you; B changes one AGENTS line
-  (before_pr runs beside the PR's CI, enqueue only on PASS); C changes what the merge queue re-runs.
+- [x] 2026-12-04 — Pick option A, B, C or D from `T1416-files/audit.md`. A needs nothing from you; B changes one AGENTS line
+  (before_pr runs beside the PR's CI, enqueue only on PASS); C changes what the merge queue re-runs. → "C. B + lighter
+  merge queue" (2026-12-04): build A + B + C; the AGENTS W47 line for B and C is his word.
 
 ## Acceptance
 Each picked fix is its own ticket; after it, the same PR path is timed again from `gh pr view` and the result written in Done.
