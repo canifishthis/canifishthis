@@ -56,3 +56,7 @@ read, T1333 ## Owner).
 - [ ] 2026-12-04 — the West Road's new words (share picture "Region 5", was "Region 7A"; the part "Mouth -> Side
   channel below Euchiniko River", was "Region 5 boundary -> Region 7A boundary"): ship as is, show first, or ticket
   them? → "B. Show me first" (2026-12-04): screenshots to him; #596 waits until he has seen them.
+- [x] 2026-12-04 — shown the West Road before/after (share picture, list of parts) → "so the cuts seem better not
+  having the tiny sliver for one but something is nice about the labels also saying if a cut is a region boundary
+  (even if in brackets next to other label? i know blackwater is in multiple regions. and straddles a bunch... )".
+  The cuts stand; the region-boundary note on part labels goes to T1191 (the naming model).

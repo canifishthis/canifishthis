@@ -105,6 +105,9 @@ fact; a feed change still re-joins neighbouring sections cleanly (the live-join 
 Depends: T1196 (first), T1199 (an eco-reserve part is wholly inside). Severity: medium. Model: Opus. Size: L.
 
 ## Owner
+- [x] 2026-12-04 — (T1414, the West Road after T1399) "something is nice about the labels also saying if a cut is
+  a region boundary (even if in brackets next to other label? ...)": a part end that is also a region line says so,
+  e.g. "Side channel below Euchiniko River (Region 7A boundary)". Build it in the composer; the look to him.
 
 - [x] 2026-11-27 — No-access on the card (Q4): his words were "i like the layout in p3-5 access" (the chip layout; the status-pill version for 0.11.0 was not chosen), but he did not follow the Cottonwood River example, the salmon stretch tag or the Noons Creek tag. The planning chat owes him a plain explanation of the three; then confirm (a): the "No public access" chip ranks first and the day answer is unchanged, for 0.10.0.
   → with the plain sheet (night notes `T1191-Q4/`): "Yes, settled (Recommended)" (2026-11-27). Reading: the layout as P3-5; the three tags are NOT built (Cottonwood "Build STOP" was a build fold; Klinaklini's salmon tag is the T1240 defect; Noons: both streams get the Noons regs).
