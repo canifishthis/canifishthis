@@ -34,11 +34,14 @@ app they want to open or set default."
 
 ## Proposal (2026-12-05, web app pictures; nothing built)
 - `T1423-files/parking-proposal.md`: three whole options, the packages, the iOS schemes and Android queries, what is
-  not verified, and the question for the owner. Pictures: `T1423-files/parking-proposal.png` (what a tap shows) and
-  `T1423-files/parking-proposal-settings.png` (the default in Settings).
-- A (recommended): our own menu, an "Always use this app" switch under the list. B: our menu, then "Just this time" /
-  "Always". C: the phone's own menu (iPhone action sheet, Android "Open with"). All: Settings, Directions, "Maps app".
-- Package for A and B: `react-native-map-link` (MIT, plain JavaScript), without its config plugin.
+  not verified, and the question for the owner (after the 2026-12-05 review). Pictures (the web app drawing the
+  phone's screen; Spots are phone-only): `T1423-files/parking-proposal.png` and `parking-proposal-c.png` (what a tap
+  shows), `parking-proposal-settings.png` (the default in Settings).
+- A (recommended): our own menu, an "Always use this app" switch above the list. B: our menu, then "Just this time" /
+  "Always". C: the phone's own menu (iPhone action sheet, Android "Open with"). A and B end with "Another map app" on
+  Android (a `geo:` link). All: Settings, Directions, "Maps app"; a removed app falls back to "Ask each time".
+- Package for A and B: `react-native-map-link` (MIT, plain JavaScript), without its config plugin (it hides Google
+  Maps on Android 11+); a local `plugins/with-map-queries.js` instead.
 - Next: the owner's pick (his step), then build through the `ui` agent; phone pictures after the pick.
 
 ## Owner
