@@ -11,7 +11,7 @@ nothing else. No graph, no
 geometry, no second matching pass: everything it needs — the coordinate and the watershed
 code — is in the frozen match, which is the single place a station is ever located.
 
-    data/source/bc_hydrometric_stations.json fetched, the roster
+    data/source/eccc/hydrometric_stations.json fetched, the roster
       │
       │  python -m pipeline.gauges.generate.match --build <a completed build>  (raw, generated)
       │  python -m pipeline.gauges.generate.promote --only <station ...>       (T94)

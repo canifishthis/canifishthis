@@ -122,6 +122,8 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     openInfo();
     await waitFor(() => expect(asked.n).toBe(1));
     await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Facts on the map" })).toBeTruthy());
+    // the Depth cell is named "... Checking" until the file's read settles: wait for its plain name (a slow runner shows the gap)
+    await waitFor(() => expect(cell("Depth: lakes with a depth survey")).toBeTruthy());
     expect([cell("Runs: when fish are in the water").getAttribute("aria-checked"), cell("Depth: lakes with a depth survey").getAttribute("aria-checked"),
             screen.queryByRole("radio", { name: /Stocked/ })]).toEqual(["true", "false", null]);
     // Runs is today's Info map: the species row, and the runs key in the key card the one Key chip opens (T1401)
@@ -204,6 +206,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     mount(async () => FILE, kept);
     openInfo();
     await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Facts on the map" })).toBeTruthy());
+    await waitFor(() => expect(modes()).toBe("runs runs")); // the map follows the tab a tick later; a slow runner shows the gap
     expect([modes(), cell("Runs: when fish are in the water").getAttribute("aria-checked"), depthLines()]).toEqual(["runs runs", "true", false]);
     goTab("Rules");
     await waitFor(() => expect(modes()).not.toContain("surveyed"));
@@ -217,6 +220,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     openInfo();
     await waitFor(() => expect(cell(/^Depth: lakes with a depth survey. Checking$/)).toBeTruthy());
     const depth = cell(/^Depth/);
+    await waitFor(() => expect(modes()).toBe("runs runs")); // the map follows the tab a tick later; a slow runner shows the gap
     expect([depth.getAttribute("aria-disabled"), depth.getAttribute("aria-busy"), depth.textContent?.includes("Checking"), modes()]).toEqual(["true", "true", true, "runs runs"]);
     await act(async () => { done(FILE); await Promise.resolve(); });
     await waitFor(() => expect(cell("Depth: lakes with a depth survey").getAttribute("aria-disabled")).not.toBe("true"));
@@ -244,6 +248,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     mount(async () => null, { text: JSON.stringify({ water: "water.depth" }) });
     openInfo();
     await waitFor(() => expect(screen.getByTestId("info-show").textContent).toBe("Runs"));
+    await waitFor(() => expect(modes()).toBe("runs runs")); // the map follows the tab a tick later; a slow runner shows the gap
     expect(modes()).toBe("runs runs");
   });
 });

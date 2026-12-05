@@ -20,7 +20,7 @@ from typing import Optional
 
 from pipeline.common.curated import GENERATED, ROOTS, SOURCE
 
-TIMING = SOURCE / "runtiming" / "timing.json"                  # `runtiming.parse --out`'s default
+TIMING = SOURCE.run_timing / "timing.json"                  # `runtiming.parse --out`'s default
 POLYGONS = GENERATED.runtiming / "cu_polygons.geojson"          # `runtiming.parse --polygons`'s default
 
 

@@ -73,4 +73,5 @@ def build(boundary: Path, out: Path) -> Path:
 
 if __name__ == "__main__":
     root = REPO_ROOT
-    build(SOURCE / "bc_boundary.geojson", SOURCE / "bc_outside.geojson")
+    from pipeline.atlas.splits.bc_boundary import drawing_copy
+    build(drawing_copy(SOURCE), SOURCE.outline_dir / "bc_outside.geojson")

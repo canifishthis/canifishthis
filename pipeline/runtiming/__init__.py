@@ -1,9 +1,9 @@
 """Run timing: when each salmon and steelhead run is in fresh water, and on which reach — FED AS ITS OWN STREAM
 (T162 parse, T199 feed; `README.md` is the map).
 
-    fetch/      HTTP only: the PSF pages, the CU tiles and NuSEDS, saved under data/source/runtiming/ (owner-run,
+    fetch/      HTTP only: the PSF pages, the CU tiles and NuSEDS, saved under data/source/psf/run_timing/ (owner-run,
                 about once a year).
-    parse.py    seconds, no atlas: the fetched pages -> data/source/runtiming/timing.json (tracked source data).
+    parse.py    seconds, no atlas: the fetched pages -> data/source/psf/run_timing/timing.json (tracked source data).
     feed/       base -> build -> publish: the run-timing feed the app's Map tab reads from R2 `runtiming/`
                 (`.github/workflows/feeds-runtiming.yml`; the data contract is `feed/__init__.py`).
     generate/extract.py   `runs_from_page`, what `parse` reads the PSF page with.

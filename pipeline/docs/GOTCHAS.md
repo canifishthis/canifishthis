@@ -217,7 +217,7 @@ and his word.
 - **Bulkley, two "all tributaries" rows** (6): one leaves out only the Suskwa, the other the Morice, the Suskwa and Two
   Mile Creek. They are two places, read word for word.
 - **Sheldens Creek, the bridge** (6): the creek is drawn on by hand (added stream `-2400000001`, source `manual`,
-  `data/source/municipal/manual_streams.geojson`) from the FWA line's mouth through the salt marsh to the SPUR 14 road
+  `data/curated/waters/manual_streams.geojson`) from the FWA line's mouth through the salt marsh to the SPUR 14 road
   crossing near the sea (53.14746 N 131.76003 W), with the tidal limit a `cut` at that bridge
   (`waters/tidal_limits.json`, low confidence). Which marsh channel carries it is a reading of imagery. The literal Spur
   19 crossing, 3.4 km up, keeps the unbound cut `sheldens_creek__spur_19_bridge_site` should DFO place the signs there.

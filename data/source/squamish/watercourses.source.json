@@ -1,18 +1,18 @@
 {
   "_about": "T561/T1333: the day this source file's bytes are from (`layers`: each layer of a GeoPackage, else one entry for the file), and its licence record (`_licence`, pipeline.common.sources). Written by the tool that writes the file (data/fetch_data.py); read by pipeline.deliver.release.manifest sources_block; copied into data/source/pins.json by pipeline.tools.source_pins pin.",
   "_licence": {
-    "name": "Open Government Licence – City of Burnaby",
-    "attribution": "Contains information licensed under the Open Government Licence – British Columbia.",
-    "url": "https://data.burnaby.ca/pages/open-government-licence",
-    "publisher": "City of Burnaby",
-    "source": "https://data.burnaby.ca",
+    "name": "Open Government Licence – Squamish",
+    "attribution": "Contains information licensed under the Open Government Licence – Squamish.",
+    "url": "https://squamish.ca/government-and-administration/maps-and-data/open-data/",
+    "publisher": "District of Squamish",
+    "source": "https://data.squamish.ca",
     "applies_to": "every feature"
   },
   "layers": {
-    "burnaby_waterways": {
+    "watercourses": {
       "date": "2026-08-26",
-      "basis": "City of Burnaby open data, saved by hand: not dated; the day the file came into git (T1333 back-fill)",
-      "rows": 402
+      "basis": "District of Squamish open data, saved by hand: not dated; the day the file came into git (T1333 back-fill)",
+      "rows": 670
     }
   }
 }

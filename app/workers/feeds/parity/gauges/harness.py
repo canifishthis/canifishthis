@@ -88,14 +88,18 @@ def _seed(seed: Path, out: Path) -> Path:
 
 def _run_main(fixtures: Path, feed: Path) -> None:
     """publish.main() exactly as the cron calls it, with the roster at a path named as the default one (so the notices
-    name `data/source/bc_hydrometric_stations.json`, as a real run does)."""
+    name `data/source/eccc/hydrometric_stations.json`, as a real run does)."""
     from pipeline.gauges.feed import publish
     rdir = feed.parent / "_roster"
     rdir.mkdir(exist_ok=True)
-    shutil.copy(fixtures / "roster.json", rdir / "bc_hydrometric_stations.json")
-    publish.SOURCE = rdir
+    from pipeline.common.curated import SOURCE
+    tree = SOURCE.under(rdir)
+    roster = Path(tree.hydrometric_stations)
+    roster.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(fixtures / "roster.json", roster)
+    publish.SOURCE = tree
     clim = feed / "clim.json"
-    argv = ["publish", "--out", str(feed), "--stations", str(rdir / "bc_hydrometric_stations.json")]
+    argv = ["publish", "--out", str(feed), "--stations", str(roster)]
     if clim.exists():
         argv += ["--clim", str(clim)]
     sys.argv = argv

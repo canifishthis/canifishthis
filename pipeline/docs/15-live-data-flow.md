@@ -14,7 +14,7 @@ Cadences are `app/workers/feeds/wrangler.toml`.
 
 | Producer | Runs | Reads | Writes |
 |---|---|---|---|
-| `data/fetch_data.py --layers hydrometric_stations` | by hand, when the feed's `roster` notice asks (`index.json` `maintenance`) | ECCC OGC API + ECCC's real-time list | `data/source/bc_hydrometric_stations.json` |
+| `data/fetch_data.py --layers hydrometric_stations` | by hand, when the feed's `roster` notice asks (`index.json` `maintenance`) | ECCC OGC API + ECCC's real-time list | `data/source/eccc/hydrometric_stations.json` |
 | `pipeline.gauges.generate.match` | by hand, a few times a year; needs a completed atlas | the roster, `graph.pkl`, `geometries.pkl`, `aliases.json` | `data/generated/gauges/match.json` (raw, every station) |
 | `pipeline.gauges.generate.promote --only <station…>` | by hand, per reviewed station | the raw match + the review | `data/curated/gauges/matches.json` + the queue `data/generated/gauges/candidates.json`; a full promote refuses demotions without `--accept-demotions` (AGENTS 38) |
 | `pipeline.gauges.consume.shed` | every bundle build | `graph.pkl` + the frozen matches | `section_gauge`, `lake_gauge`, `section_down` |

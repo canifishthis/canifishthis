@@ -6,7 +6,7 @@ stations from two sources — HYDAT's own station remarks (the record) and an au
 (`data/curated/gauges/tidal_stations.json`) — the bundle writes `gauge.tidal`, the release carries it, and core says one
 sentence in the Level view.
 
-The remark strings below are HYDAT's own, copied verbatim (HYDAT release in data/source/hydat.release), so the pins
+The remark strings below are HYDAT's own, copied verbatim (HYDAT release in data/source/eccc/hydat.release), so the pins
 are about the words the record actually uses.
 """
 

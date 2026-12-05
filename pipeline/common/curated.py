@@ -2,7 +2,7 @@
 
     from pipeline.common.curated import CURATED, SOURCE
     defs = load_split_defs(CURATED.waters.cuts)
-    roster = SOURCE / "bc_hydrometric_stations.json"
+    roster = SOURCE.hydrometric_stations
 
 WHY A MODEL AND NOT `get_path("curated", "splits")`.
 
@@ -320,6 +320,10 @@ class Waters(_Tree):
     #: names them, or the owner holds them), one row per water with its blue lines and the row's own words. Read by
     #: the atlas build's loop pass (`graph.prune.loop_keeps`); a listed blue line the atlas lacks stops the build.
     loop_exemptions: Annotated[FilePath, At("waters/loop_exemptions.json")]
+    #: AUTHORED (T806, T1382): channels drawn BY HAND for a recorded owner decision (today the Sheldens Creek estuary
+    #: channel), one named line each, vertex order the flow (head first). Read by the added-streams generator
+    #: (`added_streams.clean`); not a fetched source, so it is curated, not under the source root.
+    manual_streams: Annotated[FilePath, At("waters/manual_streams.geojson")]
 
     _abs = field_validator("*", mode="before")(_under("curated"))
 
@@ -433,7 +437,7 @@ class Gauges(_Tree):
     matches: Annotated[FilePath, At("gauges/matches.json")]
     #: AUTHORED: an INPUT to matching, never written by a program.
     match_calls: Annotated[FilePath, At("gauges/match_calls.json")]
-    #: ECCC's stated water-body type is scraped SOURCE data: `SOURCE / "bc_station_waterbody_type.json"`
+    #: ECCC's stated water-body type is scraped SOURCE data: `SOURCE.station_waterbody_types`
     #: (`pipeline.gauges.generate.waterbody_type.TYPES_FILE`), not a curated key. The gauge review QUEUE
     #: (`candidates.json`) is machine output: `GENERATED.gauges.candidates`.
     #: AUTHORED — level stations the tide or a tidal river's backwater moves, each with its reason, joined
@@ -458,7 +462,7 @@ class Gauges(_Tree):
 
 class RunTiming(_Tree):
     """Run timing: the authored curation (`run_calls.json`, was `review.json`). The parsed timings (`timing.json`, `pipeline/runtiming/
-    timing.py`) are source data, `SOURCE / "runtiming/timing.json"`."""
+    timing.py`) are source data, `SOURCE.run_timing / "timing.json"`."""
 
     model_config = _STRICT
 
@@ -565,7 +569,7 @@ class Roots(BaseModel):
 
     model_config = _STRICT
 
-    #: Fetched from an authority, re-downloadable. Read through `SOURCE` (`SOURCE / "bc_places.json"`,
+    #: Fetched from an authority, re-downloadable. Read through `SOURCE` (`SOURCE.osm_places`,
     #: `SOURCE.layer("lakes")`).
     source: DirectoryPath
     #: Human-owned, not recreatable at any price. Read through `CURATED`.
@@ -683,7 +687,7 @@ class Generated(_Tree):
     gauges: GeneratedGauges
     #: The CU polygons `pipeline.runtiming.parse` stitches from the cached Explorer tiles (`cu_polygons.geojson`, read
     #: by `pipeline.runtiming.feed.release`, which `pipeline.deliver runtiming` runs) and the run-timing feed (`feed/`);
-    #: re-runnable from `data/source/runtiming/`.
+    #: re-runnable from `data/source/psf/run_timing/`.
     runtiming: Annotated[Path, At("runtiming")]
     #: `feed/matches.json`: what `pipeline.regs.inseason.publish` writes for the app. The local tile server serves
     #: `feed/` as `/feeds/inseason/`; in production it is R2 `feeds/inseason/`, beside the feeds worker's `index.json`
@@ -715,6 +719,10 @@ class Generated(_Tree):
     #: The steelhead generator's output (`pipeline.regs.steelhead.known_waters`): the generated list
     #: `steelhead_waters.json` that `pipeline.regs.steelhead.accept` compares with the curated one, and its review csv.
     steelhead: Annotated[Path, At("steelhead")]
+    #: (T1382) The B.C. outline made from the wildlife management units (`pipeline.atlas.splits.bc_boundary`): the
+    #: drawing copy `bc_boundary.geojson`, the exact cache `bc_boundary.exact.wkb` (+ `.json`, its stamp) and the tile
+    #: mask `bc_outside.geojson` (`pipeline.deliver.tiles.boundary`). Rebuilt from the units, never fetched.
+    outline: Annotated[Path, At("outline")]
     #: The curated writer's backups and its log of who wrote what (`pipeline.common.curated_write`); a `CURATED_ROOT`
     #: copy keeps its own beside the copy instead.
     curated_writes: Annotated[Path, At("curated_writes")]
@@ -790,7 +798,9 @@ class Source(BaseModel):
 
     #: The repo copy of the synopsis PDF, tracked in git: the edition the entries were read from (gov.bc.ca's file is
     #: the same edition, but its bytes move day to day). The page numbers, the synopsis period and the extractor read it.
-    synopsis_pdf: Annotated[Path, At("fishing_synopsis.pdf")]
+    synopsis_pdf: Annotated[Path, At("bc_copyright/fishing_synopsis.pdf")]
+    #: The Province's 2026-08 revision of the book, kept beside it for the extraction checks (T1190); nothing builds from it.
+    synopsis_pdf_2026_08: Annotated[Path, At("bc_copyright/fishing_synopsis.2026-08.pdf")]
     #: `data/fetch_data.py`'s download and unzip directory (the FWA zips and their .gdb). Scratch: safe to delete.
     fetch_temp: Annotated[Path, At("temp_bc_data")]
     #: (T1267) The Province's 2001 vector depth files, one zip per sheet (`python -m pipeline.bathymetry.fetch_vectors`),
@@ -876,6 +886,35 @@ class Source(BaseModel):
     parcels_by_owner_type: Annotated[Path, At("parcelmap/parcels_by_owner_type.gpkg")]
     #: DFO's tidal boundary, one polygon, built in the repo from DFO's pages (`data/build_tidal_boundary.py`).
     tidal_boundary: Annotated[Path, At("dfo/tidal_boundary.gpkg")]
+    #: DFO's tidal-area pages as saved, in dated folders (`data/build_tidal_boundary.py` reads them).
+    tidal_area_pages: Annotated[Path, At("dfo/tidal_area_pages")]
+    #: (T1382) ECCC's hydrometric gauge roster (`data/fetch_data.py --layers hydrometric_stations`).
+    hydrometric_stations: Annotated[Path, At("eccc/hydrometric_stations.json")]
+    #: ECCC's own water body type of each gauge (`pipeline.gauges.generate.waterbody_type`).
+    station_waterbody_types: Annotated[Path, At("eccc/station_waterbody_types.json")]
+    #: HYDAT, the national daily-flow archive (SQLite), and the release date it was fetched at (`hydat.release`, beside it).
+    hydat: Annotated[Path, At("eccc/hydat.sqlite3")]
+    hydat_release: Annotated[Path, At("eccc/hydat.release")]
+    #: The Protomaps BC extract, the basemap's SOURCE (`pipeline.deliver.tiles.basemap` builds the shipped basemap from it).
+    basemap: Annotated[Path, At("protomaps/basemap.pmtiles")]
+    #: OpenStreetMap places (the gazetteer search and the place tile layer read).
+    osm_places: Annotated[Path, At("osm/places.json")]
+    #: Hand-picked OpenStreetMap stream lines (the added-streams generator reads: Northrop Channel).
+    osm_streams: Annotated[Path, At("osm/streams.geojson")]
+    #: The four cities' stream exports (the added-streams generator reads; one folder per city and licence).
+    abbotsford_streams: Annotated[Path, At("abbotsford/streams.geojson")]
+    burnaby_waterways: Annotated[Path, At("burnaby/waterways.geojson")]
+    port_moody_streams: Annotated[Path, At("port_moody/streams.geojson")]
+    squamish_watercourses: Annotated[Path, At("squamish/watercourses.geojson")]
+    #: The Province's bathymetric survey charts: the WSA catalogue table, the sheet list and the PDFs.
+    bathymetry_maps: Annotated[Path, At("bc/bathymetry_maps.csv")]
+    bathymetry_sheets: Annotated[Path, At("bc/bathymetry_sheets.json")]
+    bathymetry_pdfs: Annotated[Path, At("bc/bathymetry_pdfs")]
+    #: The steelhead records of the Province's fish observations (SPECIES_CODE ST) and what was fetched
+    #: (`pipeline.regs.steelhead.known_waters`).
+    steelhead_observations: Annotated[Path, At("bc/steelhead_observations.json")]
+    #: The saved Salmon Explorer pages and the run timings parsed from them (`pipeline.runtiming`; PSF's permission).
+    run_timing: Annotated[Path, At("psf/run_timing")]
 
     _names = field_validator("*", mode="before")(_under("source"))
 
@@ -1472,7 +1511,7 @@ def _root_read(name: str) -> Path:
 
 
 class _SourceTree(_Lazy):
-    """`SOURCE`: the source root (`SOURCE / "bc_places.json"`) and its named files (`SOURCE.fwa`, `Source`).
+    """`SOURCE`: the source root (`SOURCE.osm_places`) and its named files (`SOURCE.fwa`, `Source`).
 
     A named file is the source root joined with its name. Each read records the two config values it is made of,
     `source.<name>` and `roots.source` (`_trace.config_read`), never the whole block: a stage that reads only the
@@ -1524,6 +1563,13 @@ class _SourceTree(_Lazy):
                               f"fetch it: {fetch}")
         return path, layer
 
+    @property
+    def outline_dir(self) -> Path:
+        """(T1382) The folder of this tree's B.C. outline files (`bc_boundary.geojson`, its exact cache): made from the
+        units layer, so they are built (`GENERATED.outline`) for the configured source root, and sit at the root of a
+        scratch tree (`under`: a test's, the mini release's)."""
+        return Path(self._root) if self._root is not None else Path(GENERATED.outline)
+
     def under(self, root: Path) -> "_SourceTree":
         """The named source files under `root` instead of the source root."""
         return _SourceTree(self._loader, Path(root))
@@ -1532,7 +1578,7 @@ class _SourceTree(_Lazy):
         return self._root if self._root is not None else _root_read("source")
 
 
-#: `SOURCE / "bc_hydrometric_stations.json"`, `SOURCE.fwa` — fetched data, addressed through config so a
+#: `SOURCE.hydrometric_stations`, `SOURCE.fwa` — fetched data, addressed through config so a
 #: fetcher and a reader cannot disagree about where a file went.
 SOURCE = _SourceTree(load_roots)
 

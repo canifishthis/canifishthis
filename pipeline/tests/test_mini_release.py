@@ -189,7 +189,7 @@ def test_the_fed_inputs_are_written_from_the_world_alone(tmp_path):
     w = M.load_world()
     src = M.write_inputs(tmp_path / "in")
     got = M.write_source(tmp_path / "fed", src)
-    roster = json.loads((got["source"] / "bc_hydrometric_stations.json").read_text())
+    roster = json.loads((got["source"] / "eccc/hydrometric_stations.json").read_text())
     match = json.loads((M.CURATED_TREE / "gauges" / "matches.json").read_text())["stations"]
     assert [s["station"] for s in roster] == sorted(match) == ["99MA001"]
     assert (roster[0]["lon"], roster[0]["lat"]) == (match["99MA001"]["lon"], match["99MA001"]["lat"]) \

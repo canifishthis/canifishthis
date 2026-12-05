@@ -1270,7 +1270,7 @@ def fetch_hydat(short_name: str, dest_path: Path) -> None:
 
     ONE DOWNLOADER (T433): the bytes come through `scripts/hydat-fetch.sh` (resumable; size, CRC and quick_check
     checked; the old sqlite replaced only by a checked extract), the same script CI's feeds-hydat.yml runs. The zip
-    stays in `source/hydat-download/` so a rerun resumes it. An unreadable listing or a failed fetch RAISES.
+    stays in `source/eccc/hydat-download/` so a rerun resumes it. An unreadable listing or a failed fetch RAISES.
     """
     release = hydat_latest_release()
     marker = dest_path.with_suffix(".release")
@@ -1486,19 +1486,18 @@ def fetch_osm_places(short_name: str, dest_path: Path) -> None:
     # British Columbia. Filtering downstream meant every consumer had to remember to do it,
     # and the one that forgot put Calgary in the tile labels and resolved "Hope" to a hamlet
     # in Idaho. The file on disk should simply be right.
-    boundary = SOURCE / "bc_boundary.geojson"
-    if boundary.exists():
-        import geopandas as gpd
-        from shapely.geometry import Point
-        from shapely.prepared import prep
+    # (T1382) the outline is BUILT from the units layer (`drawing_copy` makes it when it is missing; with no units layer
+    # it raises naming the fetch): never a gazetteer that is not clipped to BC (T561)
+    import geopandas as gpd
+    from shapely.geometry import Point
+    from shapely.prepared import prep
+    from pipeline.atlas.splits.bc_boundary import drawing_copy
 
-        bc = prep(gpd.read_file(boundary).to_crs(4326).geometry.union_all())
-        before = len(places)
-        places = [p for p in places if bc.contains(Point(p["lon"], p["lat"]))]
-        print(f"  clipped to British Columbia: {before:,} -> {len(places):,} "
-              f"({before - len(places):,} outside the province dropped)")
-    else:
-        raise RuntimeError(f"{boundary} not found — refusing to write a gazetteer NOT clipped to BC (T561)")
+    bc = prep(gpd.read_file(drawing_copy(SOURCE)).to_crs(4326).geometry.union_all())
+    before = len(places)
+    places = [p for p in places if bc.contains(Point(p["lon"], p["lat"]))]
+    print(f"  clipped to British Columbia: {before:,} -> {len(places):,} "
+          f"({before - len(places):,} outside the province dropped)")
     # A regression guard, not a style preference: the first version of this returned 1,624
     # and looked like it had worked. If a query change silently narrows the result, the
     # number is the only thing that shows it.
@@ -1557,7 +1556,7 @@ def fetch_r2_gpkg_layer(short_name, r2_url, source_layer, gpkg_path):
 
 
 def fetch_protomaps_extract(name: str, dest: Path) -> None:
-    """(T1383) The basemap SOURCE, `bc.pmtiles`: the BC extract of the latest Protomaps daily build, by HTTP range
+    """(T1383) The basemap SOURCE, `protomaps/basemap.pmtiles`: the BC extract of the latest Protomaps daily build, by HTTP range
     requests (`pipeline.deliver.tiles.basemap_source.fetch`: the box -148,45,-108,63.5 to z15, resumable by zoom band,
     verified; ~4.4 GB), with its sidecar's `upstream` record. Replaced the copy on our data bucket (a fixed name that
     went 404, T1120). SKIPPED when `dest` is already there (like `fetch_zip_member`): a new extract is a new basemap
@@ -1986,26 +1985,26 @@ def datasets() -> dict:
         # The basemap SOURCE (T280, T1383): the Protomaps BC extract (OSM-derived), straight from the latest daily build
         # by range requests (pipeline.deliver.tiles.basemap_source). The shipped basemap is built from it
         # (pipeline.deliver.tiles.basemap), never fetched.
-        "basemap": {"type": "PROTOMAPS_EXTRACT", "dest": SOURCE / "bc.pmtiles"},
-        "bathymetry_maps": {"type": "CSV_DOWNLOAD", "url": BATHY_CSV_URL, "dest": SOURCE / "wsa_bathymetry_maps.csv"},
+        "basemap": {"type": "PROTOMAPS_EXTRACT", "dest": SOURCE.basemap},
+        "bathymetry_maps": {"type": "CSV_DOWNLOAD", "url": BATHY_CSV_URL, "dest": SOURCE.bathymetry_maps},
         # Bulk download of every survey map PDF referenced by bathymetry_maps and the sheet footprints, gitignored,
         # later mirrored to R2 under bathymetry/ by scripts/seed-r2.sh. Runs after both (their files must exist).
-        "bathymetry_pdfs": {"type": "PDF_BULK", "csv": SOURCE / "wsa_bathymetry_maps.csv",
-                            "dest": SOURCE / "bathymetry_pdfs"},
+        "bathymetry_pdfs": {"type": "PDF_BULK", "csv": SOURCE.bathymetry_maps,
+                            "dest": SOURCE.bathymetry_pdfs},
         # The OSM gazetteer: everywhere a person might type when they mean "near here", incorporated and
         # unincorporated. CHECKED IN — the Overpass query walks the province in quarters and takes minutes, so it runs
         # once and the result travels with the repo. Delete the file to re-query. Two consumers: the `place` tile
         # layer (labels) and the bundler's place_water precompute (what water is near this town).
-        "osm_places": {"type": "OSM_PLACES", "dest": SOURCE / "bc_places.json"},
+        "osm_places": {"type": "OSM_PLACES", "dest": SOURCE.osm_places},
         # OUT — ECCC's gauge roster. Cheap (two requests) but it travels with the repo so a build is reproducible
         # offline. Consumer: the bundler's gauge-shed pass, which decides which water can be told what its flow is.
-        "hydrometric_stations": {"type": "HYDRO_STATIONS", "dest": SOURCE / "bc_hydrometric_stations.json"},
+        "hydrometric_stations": {"type": "HYDRO_STATIONS", "dest": SOURCE.hydrometric_stations},
         # OUT — the national daily-flow archive. Yearly, ~266 MB, and the ONLY source of the percentile envelope.
         # Gated on the release date so a rebuild does not re-pull it; see fetch_hydat.
-        "hydat": {"type": "HYDAT", "dest": SOURCE / "hydat.sqlite3"},
+        "hydat": {"type": "HYDAT", "dest": SOURCE.hydat},
         # OUT — the SECOND bathymetry source. Neither it nor wsa_bathymetry_maps.csv is complete on its own; see
         # fetch_bathymetry_sheets.
-        "bathymetry_sheets": {"type": "BATHY_SHEETS", "dest": SOURCE / "bc_bathymetry_sheets.json"},
+        "bathymetry_sheets": {"type": "BATHY_SHEETS", "dest": SOURCE.bathymetry_sheets},
     })
 
 

@@ -10,7 +10,7 @@
     "applies_to": "the basemap tiles"
   },
   "layers": {
-    "bc": {
+    "basemap": {
       "date": "2026-12-03",
       "basis": "the OpenStreetMap replication the Protomaps build was cut from (pmtiles metadata planetiler:osm:osmosisreplicationtime)"
     }

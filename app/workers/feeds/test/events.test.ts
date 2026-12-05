@@ -189,7 +189,7 @@ describe("what each job tells", () => {
     const [h, r, r2, ...rest] = gaugeEvents(
       [
         { kind: "hydat", since: "2026-10-28T00:00:00Z", current: "20250115", latest: "20261015", action: "scripts/update-hydat.sh" },
-        { kind: "roster", since: "x", current: repoData("source/bc_hydrometric_stations.json"), latest: "07FA008 08DA013", action: "python -m …" },
+        { kind: "roster", since: "x", current: repoData("source/eccc/hydrometric_stations.json"), latest: "07FA008 08DA013", action: "python -m …" },
       ],
       "t",
     );
@@ -201,7 +201,7 @@ describe("what each job tells", () => {
     expect(r2).toMatchObject({ key: "roster:new:08DA013", kind: "roster", data: { station: "08DA013" } });
     expect(rest).toEqual([]);
     // (T847 review) the event's own text names every step, the match between the roster fetch and the build
-    const [m] = gaugeEvents([{ kind: "roster", since: "x", current: repoData("source/bc_hydrometric_stations.json"), latest: "07FA008",
+    const [m] = gaugeEvents([{ kind: "roster", since: "x", current: repoData("source/eccc/hydrometric_stations.json"), latest: "07FA008",
                                action: "rm R && fetch R && build B" }], "t");
     expect(m!.text).toContain("1. Refresh the roster:\n   rm R && fetch R\n");
     expect(m!.text).toContain("2. Match the new station:\n   python -m pipeline.gauges.generate.match --build data/generated/atlas/full && python -m pipeline.gauges.generate.promote --only 07FA008\n");

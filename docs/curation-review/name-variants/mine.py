@@ -3,9 +3,9 @@
 READ ONLY — writes only candidates.json (data/generated/review/name-variants/, T330) / summary numbers. No curated file is touched.
 
 Sources (each candidate carries its REAL source, never a borrowed label):
-    municipal:<city>   the four municipal stream layers (data/generated/municipal/cleaned, from data/source/municipal)
-    osm                OSM named waterways in the app basemap (bc.pmtiles z13, via osm_extract.py)
-    eccc               ECCC / WSC hydrometric station names (data/curated/gauges/matches.json, bc_hydrometric_stations.json)
+    municipal:<city>   the four municipal stream layers (data/generated/added_streams/cleaned, from the city folders under data/source/)
+    osm                OSM named waterways in the app basemap (protomaps/basemap.pmtiles z13, via osm_extract.py)
+    eccc               ECCC / WSC hydrometric station names (data/curated/gauges/matches.json, eccc/hydrometric_stations.json)
     dfo                DFO salmon regulation water names + aliases (data/curated/dfo_salmon/places)
     synopsis           the synopsis entry name vs the item it is matched to (data/curated/regulations/synopsis)
     bcgnis_cache       BC Geographical Names features cached by the DFO preverify (~/.cache/bcfish-preverify)
@@ -41,11 +41,11 @@ BUF = 25.0          # m: a source line "is" an FWA line where it runs within thi
 CHUNK = 3000.0      # m: long source lines are matched in pieces
 
 SOURCE_LABEL = {
-    "municipal:abbotsford": ("City of Abbotsford stream layer", "data/source/municipal/abbotsford_streams.geojson"),
-    "municipal:burnaby": ("City of Burnaby waterways layer", "data/source/municipal/burnaby_waterways.geojson"),
-    "municipal:port_moody": ("City of Port Moody ESA streams layer", "data/source/municipal/port_moody_esa_streams.geojson"),
-    "municipal:squamish": ("District of Squamish watercourses layer", "data/source/municipal/squamish_watercourses.geojson"),
-    "osm": ("OpenStreetMap (app basemap, OSM 2026-03-05)", "data/source/bc.pmtiles"),
+    "municipal:abbotsford": ("City of Abbotsford stream layer", "data/source/abbotsford/streams.geojson"),
+    "municipal:burnaby": ("City of Burnaby waterways layer", "data/source/burnaby/waterways.geojson"),
+    "municipal:port_moody": ("City of Port Moody ESA streams layer", "data/source/port_moody/streams.geojson"),
+    "municipal:squamish": ("District of Squamish watercourses layer", "data/source/squamish/watercourses.geojson"),
+    "osm": ("OpenStreetMap (app basemap, OSM 2026-03-05)", "data/source/protomaps/basemap.pmtiles"),
     "eccc": ("ECCC hydrometric station name", "data/curated/gauges/matches.json"),
     "dfo": ("DFO salmon regulations", "data/curated/dfo_salmon/places"),
     "synopsis": ("BC freshwater fishing synopsis 2025-27", "data/curated/regulations/synopsis"),
@@ -266,7 +266,7 @@ def cluster(lines, gap: float = 100.0):
 def municipal() -> list[dict]:
     out = []
     for city in ("abbotsford", "burnaby", "port_moody", "squamish"):
-        fc = json.loads((ROOT / f"data/generated/municipal/cleaned/{city}.geojson").read_text())
+        fc = json.loads((ROOT / f"data/generated/added_streams/cleaned/{city}.geojson").read_text())
         by = defaultdict(list)
         for f in fc["features"]:
             nm = (f["properties"].get("name") or "").strip()
@@ -324,7 +324,7 @@ def station_water(name: str) -> tuple[str, str]:
 
 def eccc() -> list[dict]:
     m = json.loads((ROOT / "data/curated/gauges/matches.json").read_text())["stations"]
-    allst = {s["station"]: s for s in json.loads((ROOT / "data/source/bc_hydrometric_stations.json").read_text())}
+    allst = {s["station"]: s for s in json.loads((ROOT / "data/source/eccc/hydrometric_stations.json").read_text())}
     out = []
     for sid, st in allst.items():
         row = m.get(sid) or {}

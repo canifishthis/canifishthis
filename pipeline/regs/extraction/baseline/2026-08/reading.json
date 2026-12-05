@@ -6,7 +6,7 @@
  "raw_data_sha256": null,
  "extractor": {
   "commit": "48fc85d7d",
-  "note": "The pre-T1190 extractor (pixel ink test + DBSCAN) of origin/main 48fc85d7d reading data/source/fishing_synopsis.2026-08.pdf, run 2026-11-26 from a clean checkout of that commit (rows recorded as the T426 gate records them: crop box, no image). Verify: at 48fc85d7d, python -m pipeline.regs.extraction.baseline check --manifest <this> --accepted <accepted_diffs.json> --pdf data/source/fishing_synopsis.2026-08.pdf -> 0 unexplained."
+  "note": "The pre-T1190 extractor (pixel ink test + DBSCAN) of origin/main 48fc85d7d reading data/source/bc_copyright/fishing_synopsis.2026-08.pdf, run 2026-11-26 from a clean checkout of that commit (rows recorded as the T426 gate records them: crop box, no image). Verify: at 48fc85d7d, python -m pipeline.regs.extraction.baseline check --manifest <this> --accepted <accepted_diffs.json> --pdf data/source/bc_copyright/fishing_synopsis.2026-08.pdf -> 0 unexplained."
  },
  "compared": "canonical(row) over water, mu, raw_regs, symbols, page, pdf_page, region, image; symbols as a sorted set, everything else exact (whitespace included)",
  "rows_count": 1393,

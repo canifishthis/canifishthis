@@ -1,6 +1,6 @@
 """Trim the OSM basemap to what a fishing map in British Columbia actually draws.
 
-`data/source/bc.pmtiles` is a full Protomaps build of OpenStreetMap for the region: 4.36 GB, nine
+`data/source/protomaps/basemap.pmtiles` is a full Protomaps build of OpenStreetMap for the region: 4.36 GB, nine
 layers, everything from building footprints to ATMs, over a bounding box that is mostly not
 British Columbia. Shipping it whole is the single largest cost in the product — larger than
 every regulation, every gauge and our own 875 MB atlas combined.
@@ -55,7 +55,7 @@ WHAT GOES
        names and shields (`basemap_grid.confine_tile`). The +5 km clip and every fill are untouched.
 
 TWO STAGES (T280): this module is the SHIP stage. Its input is the SOURCE stage's untouched upstream extract,
-`data/source/bc.pmtiles` with its sidecar (`basemap_source`: fetched by range requests, sha256-pinned). The build
+`data/source/protomaps/basemap.pmtiles` with its sidecar (`basemap_source`: fetched by range requests, sha256-pinned). The build
 refuses a source that is not the file its sidecar names, and stamps that provenance into the shipped archive's
 metadata (`source_*`), so a shipped basemap names the exact bytes it was cut from.
 
@@ -93,7 +93,7 @@ UNREAD_KEYS = ("sort_rank",)
 #             z≤13). TO BRING IT BACK: put "wetland" back in LANDUSE_STANDIN, rebuild the basemap
 #             (`python -m pipeline.deliver.tiles.basemap`), and add a style layer over the `landuse`
 #             source-layer filtered to `kind == "wetland"` in `runtime-style.ts`, below our water. The
-#             data is still in `data/source/bc.pmtiles`.
+#             data is still in `data/source/protomaps/basemap.pmtiles`.
 #    water    362 MB, of which `stream` LINES are 241.8 MB. The style draws stream lines only from z14
 #             (`water_stream`), under our own FWA streams, which the atlas draws at every zoom; the
 #             OSM-only ones (culverted urban creeks) carry no regulation. Dropped. River lines (z9+,
@@ -450,7 +450,7 @@ def main(argv=None) -> int:
     # DELIBERATELY ITS OWN ENTRY POINT, and nothing else calls it.
     #
     # This is the OSM half: take Protomaps' 4.36 GB planet extract, clip it to BC and drop
-    # the layers we do not draw. It depends on `data/source/bc.pmtiles` and on NOTHING this
+    # the layers we do not draw. It depends on `data/source/protomaps/basemap.pmtiles` and on NOTHING this
     # pipeline builds — no graph, no registry, no atlas — so it must never be a step of
     # `python -m pipeline.deliver.tiles`, which is the ATLAS build and runs on every
     # geometry change. The basemap changes when Protomaps publishes, which is rarely.
@@ -476,19 +476,20 @@ def main(argv=None) -> int:
                     help=f"audit only: does a CAP build lose a feature the z{SOURCE_ZOOM} build has? (small extents)")
     a = ap.parse_args(argv)
     if a.audit_zoom is not None:
-        report = audit_zoom_cap(SOURCE / "bc.pmtiles", a.audit_zoom)
+        report = audit_zoom_cap(SOURCE.basemap, a.audit_zoom)
         print_audit(report, a.audit_zoom)
         return 0 if lossless(report) else 1
     if not a.release_only:
         if a.max_zoom < SOURCE_ZOOM:
-            report = audit_zoom_cap(SOURCE / "bc.pmtiles", a.max_zoom)
+            report = audit_zoom_cap(SOURCE.basemap, a.max_zoom)
             print_audit(report, a.max_zoom)
             if not lossless(report):
                 raise SystemExit(f"basemap: a z{a.max_zoom} cap loses features the z{SOURCE_ZOOM} build has "
                                  f"— refused")
+        from pipeline.atlas.splits.bc_boundary import drawing_copy
         from pipeline.deliver.tiles.basemap_source import check
-        build(SOURCE / "bc.pmtiles", a.out, SOURCE / "bc_boundary.geojson", a.max_zoom,
-              provenance=check(SOURCE / "bc.pmtiles"))
+        build(SOURCE.basemap, a.out, drawing_copy(SOURCE), a.max_zoom,
+              provenance=check(SOURCE.basemap))
     if not a.no_release:
         to_release(a.out, a.release_root, a.out.parent)
     return 0

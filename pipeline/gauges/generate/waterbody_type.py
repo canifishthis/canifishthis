@@ -52,8 +52,8 @@ ROOT = REPO_ROOT
 #: The roster this enriches. Kept SEPARATE from `bc_hydrometric_stations.json` rather than
 #: merged into it: that file is what `data/fetch_data.py` writes, and a second writer would
 #: make "re-fetch the roster" silently destroy this.
-TYPES_FILE = SOURCE / "bc_station_waterbody_type.json"   # T331: scraped source data, out of curated
-STATIONS = SOURCE / "bc_hydrometric_stations.json"
+TYPES_FILE = SOURCE.station_waterbody_types   # T331: scraped source data, out of curated
+STATIONS = SOURCE.hydrometric_stations
 
 _URL = "https://wateroffice.ec.gc.ca/report/real_time_e.html?stn={}"
 _UA = "BC-FishRegs-Hydro/1.0 (freshwater fishing regulations; contact via repo)"

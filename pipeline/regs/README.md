@@ -15,7 +15,7 @@ Everything about getting the rules out of the books and into the curated corpus.
 | `classified_waters.py` | the book's classified waters held to the corpus and the bundle | `--check`, `--bundle`, `--write-pins` (`classified_pins.json`) |
 | `local_closures.py` | waters a local authority closes (`data/curated/regulations/local_closures/`), a second entry source beside the synopsis | `python -m pipeline.regs.local_closures --check` |
 
-- Reads `data/source/fishing_synopsis.pdf` and `data/curated/regulations/`; writes `data/curated/regulations/synopsis/region-*.json`
+- Reads `data/source/bc_copyright/fishing_synopsis.pdf` and `data/curated/regulations/`; writes `data/curated/regulations/synopsis/region-*.json`
   (the corpus, single source of truth; back them up before writing, AGENTS A2) and work files under `data/generated/regs/`.
 - Rules: the corpus is authored/reviewed data, never regenerated to check something (AGENTS 38); the owner's review marks are
   never touched (AGENTS A8); a repair pass runs after ingest and is never wired into `run_parse.sh`.

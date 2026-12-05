@@ -8,15 +8,15 @@
     "source": "https://www.salmonexplorer.ca",
     "applies_to": "the saved Salmon Explorer pages and the curves parsed from them",
     "permission": {
-      "record": "runtiming/fetched.json `permission`",
+      "record": "psf/run_timing/fetched.json `permission`",
       "granted": "2026-10-24",
       "what": "derived run-timing curves and CU-based reach assignments, shipped in the free app (T162)"
     }
   },
   "layers": {
-    "runtiming": {
+    "run_timing": {
       "date": "2024-09-10",
-      "basis": "PSF dataset 90 `updated` (its landing page; runtiming/fetched.json, which the parse and the feeds-runtiming workflow read), pages fetched 2026-09-08",
+      "basis": "PSF dataset 90 `updated` (its landing page; psf/run_timing/fetched.json, which the parse and the feeds-runtiming workflow read), pages fetched 2026-09-08",
       "rows": 3
     }
   }

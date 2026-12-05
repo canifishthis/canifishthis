@@ -3,7 +3,7 @@ import { CAMERA_BOUNDS } from "./ladder";
 import { NEAR_BC_MARGIN_KM, nearBC } from "./nearBc";
 import { NEAR_BC_RING } from "./nearBcOutline";
 
-// distances to the province's edge measured in BC Albers against data/source/bc_boundary.geojson (T864)
+// distances to the province's edge measured in BC Albers against data/generated/outline/bc_boundary.geojson (T864)
 const INSIDE = { Vancouver: [49.28, -123.12], Masset: [54.01, -132.15], Atlin: [59.58, -133.69], "Fort Nelson": [58.81, -122.69] };
 const BORDER = {
   "Bellingham (28 km)": [48.75, -122.48], "Jasper (21 km)": [52.87, -118.08], "Watson Lake (7 km)": [60.06, -128.71],

@@ -16,7 +16,7 @@ on:
     paths: ["app/workers/feeds/**", "app/packages/core/**", "app/tools/test-tmp.ts", "app/package.json",
             "app/pnpm-lock.yaml", "pipeline/regs/dfo_salmon/**", "pipeline/gauges/**", "pipeline/tests/fixtures/**",
             "app/conformance/**", "app/tools/gauge-feed-contract*", "app/tools/seo/**", "app/packages/map/style/**",
-            "data/curated/dfo_salmon/**", "data/source/bc_hydrometric_stations.json", "scripts/update-hydat.sh",
+            "data/curated/dfo_salmon/**", "data/source/eccc/hydrometric_stations.json", "scripts/update-hydat.sh",
             "deploy/**", "requirements.txt", "constraints.txt", ".github/workflows/feeds-worker-ci.yml",
             ".github/actions/app-setup/**", ".github/actions/changes/**", "scripts/ci_paths.py"]
   # (T995) EVERY pull request runs this workflow, with no path filter: a required check from a workflow that did not

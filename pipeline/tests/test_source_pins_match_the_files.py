@@ -9,7 +9,7 @@ no hashing, so it runs in CI's no-data tier).
        when its file has a sidecar of its own;
     4. a pin's url is the hash-keyed object `source_pins pin` uploads (`<BASE_URL>/source/<sha256[:16]>/<name>`).
 
-Not checked: a file INSIDE a folder dataset (the 510 zips of `bc/bathymetry_vectors`, a page of `runtiming`): a dropped
+Not checked: a file INSIDE a folder dataset (the 510 zips of `bc/bathymetry_vectors`, a page of `psf/run_timing`): a dropped
 or orphan pin there passes checks 1 and 2. The depth zips' pins are tied to their committed hash list by
 `test_source_pins.py` (`test_every_depth_vector_zip_is_pinned_as_its_committed_hash`).
 
@@ -39,6 +39,10 @@ UNPINNED: dict[str, str] = {}   # none now: the survey PDFs are pinned too (T141
 #: pins whose url is not the hash-keyed object `source_pins pin` uploads. None now: `bc.pmtiles`, the last (no bucket
 #: copy since 2026-11-25, T1383), was re-fetched from Protomaps and pinned hash-keyed by T1333 step 5 (2026-12-04)
 URL_NOT_BY_SHA: dict[str, str] = {}
+#: (T1382) pins whose file was renamed by the move into its publisher's folder, and the name its bytes were UPLOADED under:
+#: the pin was re-keyed, never re-uploaded (the object's key is its sha, so nothing the bytes' address says changed)
+UPLOADED_AS: dict[str, str] = {"protomaps/basemap.pmtiles": "bc.pmtiles",
+                               "bc/steelhead_observations.json": "st_observations.json"}
 
 
 def _repo() -> tuple[dict, set[str]]:
@@ -98,7 +102,7 @@ def problems(pins: dict, tracked: set[str], layers=_layers) -> list[str]:
             out.append(f"pin {k}: has layer_dates but its sidecar {side} is not in git")
     # 4. the url is the hash-keyed upload
     for k, pin in sorted(pins.items()):
-        want = f"{P.BASE_URL}/source/{pin['sha256'][:16]}/{Path(k).name}"
+        want = f"{P.BASE_URL}/source/{pin['sha256'][:16]}/{UPLOADED_AS.get(k, Path(k).name)}"
         if k in URL_NOT_BY_SHA:
             if pin["url"] == want:
                 out.append(f"pin {k}: listed in URL_NOT_BY_SHA but its url is hash-keyed now: remove the exception")
@@ -106,6 +110,11 @@ def problems(pins: dict, tracked: set[str], layers=_layers) -> list[str]:
             out.append(f"pin {k}: url {pin['url']} is not its sha's object {want}")
     for k in sorted(set(URL_NOT_BY_SHA) - set(pins)):
         out.append(f"pin {k}: listed in URL_NOT_BY_SHA but not pinned: remove the exception")
+    for k in sorted(UPLOADED_AS):
+        if k not in pins:
+            out.append(f"pin {k}: listed in UPLOADED_AS but not pinned: remove the exception")
+        elif Path(k).name == UPLOADED_AS[k]:
+            out.append(f"pin {k}: listed in UPLOADED_AS under its own name: remove the exception")
     return out
 
 
@@ -131,7 +140,7 @@ def _layer_date(pins, tracked):
 
 
 def _url_sha(pins, tracked):
-    pins["hydat.sqlite3"]["url"] = f"{P.BASE_URL}/source/{'0' * 16}/hydat.sqlite3"
+    pins["eccc/hydat.sqlite3"]["url"] = f"{P.BASE_URL}/source/{'0' * 16}/hydat.sqlite3"
 
 
 def _drop_sidecar(pins, tracked):
@@ -143,10 +152,10 @@ def _drop_sidecar(pins, tracked):
 MUTATIONS = {
     "drop a pin": (_drop_pin, "fwa (fwa/fwa.gpkg): neither in git nor pinned"),
     "add an orphan pin": (_orphan_pin, "pin bc_fisheries_data.gpkg: names no dataset"),
-    # (T1383) the shipped basemap is our build output: rebuilt from bc.pmtiles, never pinned again
+    # (T1383) the shipped basemap is our build output: rebuilt from protomaps/basemap.pmtiles, never pinned again
     "pin our build output": (_pin_our_build_output, "pin basemap.pmtiles: names no dataset"),
     "change a layer date": (_layer_date, "pin fwa/fwa.gpkg: layer_dates"),
-    "change a url's sha": (_url_sha, "pin hydat.sqlite3: url"),
+    "change a url's sha": (_url_sha, "pin eccc/hydat.sqlite3: url"),
     "drop a sidecar": (_drop_sidecar, "dams (bc/dams.gpkg): its sidecar bc/dams.source.json is not in git"),
 }
 
@@ -166,9 +175,9 @@ def test_a_stale_exception_is_refused(monkeypatch):
     """An exception fixed since is refused until it is removed (a named exception never outlives its reason)."""
     pins, tracked = _repo()
     pins = json.loads(json.dumps(pins))
-    pins["bc.pmtiles"]["url"] = f"{P.BASE_URL}/source/{pins['bc.pmtiles']['sha256'][:16]}/bc.pmtiles"
+    pins["eccc/hydat.sqlite3"]["url"] = f"{P.BASE_URL}/source/{pins['eccc/hydat.sqlite3']['sha256'][:16]}/hydat.sqlite3"
     monkeypatch.setattr(sys.modules[__name__], "URL_NOT_BY_SHA",
-                        {"bc.pmtiles": "no bucket copy", "gone.gpkg": "an exception for a pin since removed"})
+                        {"eccc/hydat.sqlite3": "no bucket copy", "gone.gpkg": "an exception for a pin since removed"})
     assert problems(pins, tracked) == [
-        "pin bc.pmtiles: listed in URL_NOT_BY_SHA but its url is hash-keyed now: remove the exception",
+        "pin eccc/hydat.sqlite3: listed in URL_NOT_BY_SHA but its url is hash-keyed now: remove the exception",
         "pin gone.gpkg: listed in URL_NOT_BY_SHA but not pinned: remove the exception"]

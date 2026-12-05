@@ -16,7 +16,7 @@ code. It maps a sheet's waterbody id to its lake: the CODE picks the lake (FWA's
 | `digitised.py` | T218 (in T1296): reads the Province's digitised lake depth layer (`WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP`, its own file `data/source/bc/lake_depth_slices.gpkg`, layer `lake_depth_slices`, fetched by `python -m data.fetch_data --layers lake_depth_slices`); `placed_contours` draws its slices as lines on the lakes no vector chart covers |
 | `contours.py`, `compress.py` | the placed contours (prototype), chart PDFs to 200 dpi 1-bit (outside git) |
 
-- Reads: `data/source/bc_bathymetry_sheets.json`, `data/source/wsa_bathymetry_maps.csv`. Writes proposals under `data/generated/`; chart zips and PDFs outside git.
+- Reads: `data/source/bc/bathymetry_sheets.json`, `data/source/bc/bathymetry_maps.csv`. Writes proposals under `data/generated/`; chart zips and PDFs outside git.
 - Licence: only the open table (the chart PDFs) is Open Government Licence; the sheet layer, placed contours and vector zips are "Access Only". The owner
   said build on them (2026-11-11) and owes the licence link: every artefact carries the unconfirmed-licence flag; nothing ships until confirmed.
 - To be fed it needs the owner's accepts, `CURATED.bathymetry.matches` written, a bundle writer for the waiting `chart` table

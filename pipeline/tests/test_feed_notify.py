@@ -15,7 +15,7 @@ from pipeline.gauges.feed import notify
 
 HYDAT = {"kind": "hydat", "since": "2026-10-22T21:00:00Z", "current": "20260717", "latest": "20261020",
          "action": "scripts/update-hydat.sh"}
-ROSTER = {"kind": "roster", "since": "2026-10-22T21:00:00Z", "current": "data/source/bc_hydrometric_stations.json",
+ROSTER = {"kind": "roster", "since": "2026-10-22T21:00:00Z", "current": "data/source/eccc/hydrometric_stations.json",
           "latest": "07FA008 08DA013", "action": "rm x && y"}
 
 
@@ -34,7 +34,7 @@ def test_the_message_is_short_plain_text_with_the_command():
     assert notify.message(HYDAT) == (
         "HYDAT 20261020 is out; the gauge feed is on 20260717. Run: scripts/update-hydat.sh")
     assert notify.message(ROSTER) == (
-        "ECCC lists stations data/source/bc_hydrometric_stations.json has never seen (07FA008 08DA013): "
+        "ECCC lists stations data/source/eccc/hydrometric_stations.json has never seen (07FA008 08DA013): "
         "refresh it, match them, rebuild. Run: rm x && y")
 
 

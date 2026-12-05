@@ -113,7 +113,7 @@ Generated side: `data/generated/gauges/match.json` and the review queue `candida
 
 - In-season (`inseason/notice_waters.json`): written by the review app's In-season tab or by hand; `inseason.publish`
   puts it in R2 `feeds/inseason/`. Informational: a banner on the water, never an answer change.
-- Run timing (`runtiming/run_calls.json`, hand): `runtiming.parse` writes `data/source/runtiming/timing.json` for
+- Run timing (`runtiming/run_calls.json`, hand): `runtiming.parse` writes `data/source/psf/run_timing/timing.json` for
   deliver; the `feeds-runtiming` workflow (a "slow feed": own R2 folder and `index.json`, started by a button or
   the Worker, publishes only on a real change) writes R2 `runtiming/`.
 

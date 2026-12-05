@@ -9,7 +9,7 @@ pages early — on Dean River's row it opened Region 4's tables.
 So the printed -> PDF map is the pipeline's one map (`pipeline.common.synopsis_pages`), read off
 the repo copy's own footers with the extractor's function — the same map the UI export ships as
 `guide.pdf_pages`. The PDF and a rendered image of a page are served from the repo copy
-(`data/source/fishing_synopsis.pdf`) — the edition the entries were read from; gov.bc.ca's file
+(`data/source/bc_copyright/fishing_synopsis.pdf`) — the edition the entries were read from; gov.bc.ca's file
 changes bytes day to day.
 """
 from __future__ import annotations

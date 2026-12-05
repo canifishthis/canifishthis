@@ -17,7 +17,7 @@
     "id": "osm-1",
     "name": "Northrop Channel",
     "note": "T222 (owner 2026-10-28): Stave River below Ruskin Dam, west bank; the synopsis' Northrop Spawning Channel (Region 2 Stave River r2). Absent from FWA.",
-    "osm": "OpenStreetMap waterway via the app basemap data/source/bc.pmtiles (Protomaps build, OSM 2026-03-05), z13 tile 13/1310/2806"
+    "osm": "OpenStreetMap waterway via the app basemap data/source/protomaps/basemap.pmtiles (Protomaps build, OSM 2026-03-05), z13 tile 13/1310/2806"
    },
    "geometry": {
     "type": "LineString",
@@ -67,7 +67,7 @@
     "id": "osm-2",
     "name": "Northrop Creek",
     "note": "T222 (owner 2026-10-28): Stave River below Ruskin Dam, west bank; the synopsis' Northrop Spawning Channel (Region 2 Stave River r2). Absent from FWA.",
-    "osm": "OpenStreetMap waterway via the app basemap data/source/bc.pmtiles (Protomaps build, OSM 2026-03-05), z13 tile 13/1310/2806"
+    "osm": "OpenStreetMap waterway via the app basemap data/source/protomaps/basemap.pmtiles (Protomaps build, OSM 2026-03-05), z13 tile 13/1310/2806"
    },
    "geometry": {
     "type": "LineString",

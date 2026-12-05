@@ -2,7 +2,7 @@
 
 Owner, 2026-11-26: "also could add to gotchas in a way that if we wanted to compile errors we found to send to gov it was
 easy." One entry per printed error or loose print, one shape. Pages are the printed pages of the 2025-2027 synopsis, then the page of
-`data/source/fishing_synopsis.pdf` (PDF = printed + 2 in Regions 1-4, + 6 from Region 5). Quotes are the PDF's text layer, exact. Ways to read a row two ways are
+`data/source/bc_copyright/fishing_synopsis.pdf` (PDF = printed + 2 in Regions 1-4, + 6 from Region 5). Quotes are the PDF's text layer, exact. Ways to read a row two ways are
 `BOOK-QUESTIONS.md`; what the app does about each is `GOTCHAS.md` and `docs/OWNER-RULINGS.md`. **Add an entry the day a
 new error is found; never delete one: change its status.** Status: to send / sent / answered. Sections A, B, C and E are the lists to send; section D holds cross-links and entries that are not errors (not for sending). Entries stay in number order within and across sections; a late find takes the next number and goes in section E.
 

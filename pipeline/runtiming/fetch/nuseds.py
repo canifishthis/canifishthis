@@ -1,4 +1,4 @@
-"""DFO's NuSEDS (the New Salmon Escapement Database System) -> data/source/runtiming/dfo/.
+"""DFO's NuSEDS (the New Salmon Escapement Database System) -> data/source/psf/run_timing/dfo/.
 
 THE SECOND RUN-TIMING SOURCE (T162, owner 2026-10-24: "best source per species: DFO for the salmon runs where it is
 better, PSF for steelhead and where DFO has none"). NuSEDS is DFO's spawner-survey record: per stream and year, when
@@ -14,7 +14,7 @@ Unit Census Sites_<date>.csv" resource (each site's location, for binding a big 
     python -m pipeline.runtiming.fetch.nuseds          # ~13 MB down, ~230 MB on disk; owner-run, about once a year
 
 Writes `nuseds.csv`, `census_sites.csv` and `fetched.json` (the resources' names, sizes, the record's licence and when)
-under `data/source/runtiming/dfo/` (gitignored: only the parsed timings are tracked). Then:
+under `data/source/psf/run_timing/dfo/` (gitignored: only the parsed timings are tracked). Then:
 `python -m pipeline.runtiming.parse`.
 """
 from __future__ import annotations
@@ -82,5 +82,5 @@ def main(out: Path) -> None:
 if __name__ == "__main__":
     from pipeline.common.curated import SOURCE
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--out", type=Path, default=SOURCE / "runtiming" / "dfo")
+    ap.add_argument("--out", type=Path, default=SOURCE.run_timing / "dfo")
     main(ap.parse_args().out)

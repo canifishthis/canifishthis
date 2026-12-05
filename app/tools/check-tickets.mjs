@@ -208,7 +208,7 @@ export const RESTART_NAME = /^(RESTART|NEXT-SESSION)[^/]*\.md$/;
 /** Paths a runbook's own steps CREATE (so they do not exist until it is followed), per runbook. A listed path that
  *  exists, or that its runbook no longer cites, fails: the list only holds what it must. */
 export const RUNBOOK_MAKES = {
-  "annual-synopsis.md": ["data/source/fishing_synopsis.2025-27.pdf"],   // step 1: `cp` keeps last year's book under this name
+  "annual-synopsis.md": ["data/source/bc_copyright/fishing_synopsis.2025-27.pdf"],   // step 1: `cp` keeps last year's book under this name
 };
 const CITED_ROOTS = /^(app|pipeline|data|deploy|scripts|docs|tickets|tools\/curation-review|\.github)\//;
 const TOP_FILES = /^(AGENTS|CLAUDE)\.md$/;

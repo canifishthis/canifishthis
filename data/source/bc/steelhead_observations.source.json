@@ -5,14 +5,14 @@
     "attribution": "Contains information licensed under the Open Government Licence – British Columbia.",
     "url": "https://www2.gov.bc.ca/gov/content/data/policy-standards/data-policies/open-data/open-government-licence-bc",
     "publisher": "Province of British Columbia",
-    "source": "https://catalogue.data.gov.bc.ca/dataset/bathymetric-maps",
-    "applies_to": "every sheet"
+    "source": "https://catalogue.data.gov.bc.ca/dataset/known-bc-fish-observations-and-bc-fish-distributions",
+    "applies_to": "every steelhead record of the file (SPECIES_CODE ST)"
   },
   "layers": {
-    "bc_bathymetry_sheets": {
-      "date": "2026-09-03",
-      "basis": "live DataBC WFS WHSE_FISH.BATH_SURVEY_MAP_SHEETS_SVW: not dated at fetch; the day the file last changed in git (T1333 back-fill)",
-      "rows": 2744
+    "steelhead_observations": {
+      "date": "2026-10-02",
+      "basis": "the fetch day of the DataBC WFS steelhead records (fetched.json, else the file's modified time)",
+      "rows": 16990
     }
   }
 }

@@ -391,6 +391,8 @@ def write_source(out_dir: Path, source: Path, world: dict | None = None) -> dict
     from shapely.ops import transform, unary_union
     from pyproj import Transformer
 
+    from pipeline.atlas.splits import bc_boundary
+
     world = world or load_world()
     out_dir = Path(out_dir)
     src = out_dir / "source"
@@ -400,19 +402,23 @@ def write_source(out_dir: Path, source: Path, world: dict | None = None) -> dict
     roster = [{"station": g["station"], "name": g["name"], "lon": lonlat(world, *g["at"])[0],
                "lat": lonlat(world, *g["at"])[1], "realtime": speaks_now(g), "active": may_speak(g),
                "area_km2": g["area_km2"]} for g in world["gauges"]]
-    (src / "bc_hydrometric_stations.json").write_text(json.dumps(roster, indent=1) + "\n", encoding="utf-8")
+    tree = SOURCE.under(src)
+    for f in (tree.hydrometric_stations, tree.osm_places, tree.hydat, tree.hydat_release):
+        f.parent.mkdir(parents=True, exist_ok=True)
+    tree.hydrometric_stations.write_text(json.dumps(roster, indent=1) + "\n", encoding="utf-8")
     places = [{"name": p["name"], "lat": lonlat(world, *p["at"])[1], "lon": lonlat(world, *p["at"])[0],
                "place": p["place"], "rank": p["rank"], "pop": p["pop"], "alt": []} for p in world["places"]]
-    (src / "bc_places.json").write_text(json.dumps(
+    tree.osm_places.write_text(json.dumps(
         {"_licence": {"spdx": "none", "notice": "INVENTED for the mini release (T667): no source"},
          "places": places}, indent=1) + "\n", encoding="utf-8")
     tf = Transformer.from_crs(EPSG, 4326, always_xy=True).transform
     # the B.C. outline is the union of the management units (AGENTS 59), coastal water included
     outline = transform(tf, unary_union([_box(world, r["box"]) for r in world["regions"]]))
-    (src / "bc_boundary.geojson").write_text(json.dumps(
+    bc_boundary.boundary_path(tree).write_text(json.dumps(
         {"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"name": "Mini Province"},
                                                     "geometry": mapping(outline)}]}) + "\n", encoding="utf-8")
-    pdf = SOURCE.under(src).synopsis_pdf
+    pdf = tree.synopsis_pdf
+    pdf.parent.mkdir(parents=True, exist_ok=True)
     pdf.write_bytes(tiny_pdf(synopsis_pages(world)))
     # the row boxes cut from that PDF (the highlight a rule's page opens at): none — the mini book prints no table rows
     import hashlib as _h
@@ -420,8 +426,8 @@ def write_source(out_dir: Path, source: Path, world: dict | None = None) -> dict
         {"pdf_sha256": _h.sha256(pdf.read_bytes()).hexdigest(), "rows": {}}, indent=1) + "\n", encoding="utf-8")
     # what the corpus claims (`pipeline.deliver.export.claims`): the committed declaration, its files these
     _sh.copyfile(CLAIMS, out_dir / "claims.json")
-    (src / "hydat.release").write_text(world["hydat_release"] + "\n", encoding="utf-8")
-    hydat = src / "hydat.sqlite3"
+    tree.hydat_release.write_text(world["hydat_release"] + "\n", encoding="utf-8")
+    hydat = tree.hydat
     if hydat.exists():
         hydat.unlink()
     con = sqlite3.connect(hydat)

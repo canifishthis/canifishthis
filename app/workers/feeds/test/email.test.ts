@@ -30,7 +30,7 @@ const inseason: FeedEvent = {
   },
 };
 const hydat = gaugeEvents([{ kind: "hydat", since: "2026-10-28T09:00:00Z", current: "20250115", latest: "20261015", action: "scripts/update-hydat.sh" }], at);
-const roster = gaugeEvents([{ kind: "roster", since: at, current: repoData("source/bc_hydrometric_stations.json"), latest: "07FA008 08DA013", action: "rm data/source/bc_hydrometric_stations.json && (cd data && PYTHONPATH=.. ../.venv/bin/python fetch_data.py --layers hydrometric_stations) && scripts/heavy.sh build 40 -- .venv/bin/python -m pipeline build" }], at);
+const roster = gaugeEvents([{ kind: "roster", since: at, current: repoData("source/eccc/hydrometric_stations.json"), latest: "07FA008 08DA013", action: "rm data/source/eccc/hydrometric_stations.json && (cd data && PYTHONPATH=.. ../.venv/bin/python fetch_data.py --layers hydrometric_stations) && scripts/heavy.sh build 40 -- .venv/bin/python -m pipeline build" }], at);
 const health = healthEvents([{ job: "gauges", from: "ok", to: "failing", text: "Gauge feed FAILED 2 run(s) in a row: Error: no station answered (asked 438)" }], at);
 const report: FeedEvent = { key: "report:0123456789abcdef", kind: "report", title: "Wrong rule: Elk River — the closure dates are a year out", text: "The closure dates are a year out.\n\nWhere: Elk River · map regs", at };
 

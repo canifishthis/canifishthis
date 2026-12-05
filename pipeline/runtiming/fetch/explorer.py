@@ -68,7 +68,7 @@ def main(out: Path, indicators=INDICATORS) -> None:
 if __name__ == "__main__":
     from pipeline.common.curated import SOURCE
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--out", type=Path, default=SOURCE / "runtiming")
+    ap.add_argument("--out", type=Path, default=SOURCE.run_timing)
     ap.add_argument("--only", nargs="+", choices=INDICATORS, default=list(INDICATORS),
                     help="the pages to fetch (parse reads run-timing alone)")
     a = ap.parse_args()

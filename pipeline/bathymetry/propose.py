@@ -416,11 +416,11 @@ def main(argv=None) -> int:
             shutil.copyfileobj(src, dst)
         app = read_app(db)
     variants = json.loads(Path(CURATED.waters.name_variants).read_text())
-    sheets, polys = read_inputs(SOURCE, SOURCE / "wsa_bathymetry_maps.csv")
+    sheets, polys = read_inputs(SOURCE, SOURCE.bathymetry_maps)
     out = propose(sheets, polys, variants, app)
     # (T1333) each layer read, and its file under the source root (was the one-file gpkg's name, `gpkg`)
     root = Path(SOURCE._dir())
-    out["inputs"] = {"release": Path(rel).name, "open_table": "wsa_bathymetry_maps.csv",
+    out["inputs"] = {"release": Path(rel).name, "open_table": Path(SOURCE.bathymetry_maps).name,
                      "source": {n: Path(SOURCE.layer(n)[0]).relative_to(root).as_posix() for n in (SHEETS, *KIND)}}
     dest = accept.proposals_path("charts")
     dest.parent.mkdir(parents=True, exist_ok=True)

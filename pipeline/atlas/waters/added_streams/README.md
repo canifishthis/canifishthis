@@ -5,14 +5,14 @@ Deer Lake creeks). This package turns stream lines from city layers, OpenStreetM
 real graph nodes with their own geometry, each joined to the FWA network by a flow edge. An added stream
 is nameable through `name_variants.json`, bindable by regs, and counts as a tributary of the stream it joins.
 
-Reads: `data/source/municipal/*.geojson` (city exports, `osm_streams.geojson`, `manual_streams.geojson`;
+Reads: `data/source/<city>/*.geojson` (city exports), `data/source/osm/streams.geojson` and `data/curated/waters/manual_streams.geojson`;
 `SOURCES.md` lists them), the FWA gpkg, DEM tiles (AWS Terrarium, cached).
 Writes: `data/curated/waters/added_streams.json`, the one frozen artifact the atlas build reads, plus
 reports under `data/generated/added_streams/`. Entry points: `build_dataset.py` (mint), `mapcheck.py`
 (check maps), `harness.py` (standalone demo), `fetch_osm.py` (the only network step, human-run).
 
 ```
-fetch_osm / hand-drawn line --> data/source/municipal/*.geojson --clean--> merge --> fwa_match --> resolve
+fetch_osm / hand-drawn line --> data/source/<city>/ + osm + manual --clean--> merge --> fwa_match --> resolve
                                                                            --> mint --> validate --> data/curated/waters/added_streams.json
 atlas build: drop fwa_exclude fids, add the artifact's fids, attach_connectors, feed name_variants
 ```

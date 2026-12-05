@@ -2,7 +2,7 @@
 
     .venv/bin/python -m pipeline.tools.audit.tidal_candidates \
         --source <the source dir> --atlas <data/generated/atlas/full> \
-        --basemap <data/source/bc.pmtiles> [--osm <overpass json> ...] \
+        --basemap <data/source/protomaps/basemap.pmtiles> [--osm <overpass json> ...] \
         --out data/generated/review/tidal
 
 For every stream the owner's edited DFO tidal polygon (the `tidal_boundary` source layer)
@@ -507,7 +507,7 @@ MARKER_REACH_M = 10_000.0
 
 
 class Basemap:
-    """OSM ROADS AND RAIL FROM THE APP'S BASEMAP (`data/source/bc.pmtiles`, Protomaps, the z14
+    """OSM ROADS AND RAIL FROM THE APP'S BASEMAP (`data/source/protomaps/basemap.pmtiles`, Protomaps, the z14
     `roads` layer — OSM replication 2026-03-05), read only: a minimal PMTiles v3 reader, tiles
     fetched for a box and cached. Carries name / ref / bridge, no operator."""
     Z = 14
@@ -1132,7 +1132,7 @@ def summary_md(doc: dict) -> str:
             "catalogue's regs_verbatim) that say \"tidal boundary\" / \"tidal waters\".",
             "- Curated splits that are a tidal limit (" + ", ".join(CURATED_TIDAL_SPLITS) + ").",
             "- Tidal level gauges: data/curated/gauges/tidal_stations.json + HYDAT's own remarks (08MH024, 08MH126).",
-            "- Markers located on OSM roads / rail from the app basemap (data/source/bc.pmtiles, z14; no operator "
+            "- Markers located on OSM roads / rail from the app basemap (data/source/protomaps/basemap.pmtiles, z14; no operator "
             "tags, so a rail marker takes the rail crossing nearest the polygon's).", ""]
     out += ["", "## Low confidence (the polygon blobs or misses)", ""]
     for r in rows:
@@ -1171,7 +1171,7 @@ def main(argv=None) -> None:
     ap.add_argument("--source", type=Path, default=None, help="the source dir (default: the configured source root)")
     ap.add_argument("--atlas", type=Path, default=GENERATED.build())
     ap.add_argument("--osm", type=Path, action="append", default=[], help="Overpass JSON (out geom tags)")
-    ap.add_argument("--basemap", type=Path, default=None, help="bc.pmtiles: OSM roads + rail from the app basemap")
+    ap.add_argument("--basemap", type=Path, default=None, help="protomaps/basemap.pmtiles: OSM roads + rail from the app basemap")
     ap.add_argument("--out", type=Path, default=GENERATED.review / "tidal")
     a = ap.parse_args(argv)
     doc = build(SOURCE.under(a.source) if a.source else SOURCE, a.atlas, a.osm, a.basemap)

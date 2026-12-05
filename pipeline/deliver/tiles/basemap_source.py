@@ -3,8 +3,8 @@
 Two stages, owner 2026-10-29 ("basemap in data that we get from pmtile directly then a translation from that to the one
 we ship ... make sure it uses proper range requests"):
 
-    1. SOURCE  (this module)  upstream daily build --range requests--> data/source/bc.pmtiles + bc.pmtiles.source.json
-    2. SHIP    (`basemap.py`) data/source/bc.pmtiles --trim, grid, simplify--> data/generated/tiles/basemap.pmtiles
+    1. SOURCE  (this module)  upstream daily build --range requests--> data/source/protomaps/basemap.pmtiles + basemap.source.json
+    2. SHIP    (`basemap.py`) data/source/protomaps/basemap.pmtiles --trim, grid, simplify--> data/generated/tiles/basemap.pmtiles
 
 The source is never edited. It changes only when someone fetches on purpose; the ship stage reads it, checks it against
 its sidecar (sha256) and stamps the source's provenance into the shipped archive's metadata.
@@ -40,11 +40,11 @@ from pathlib import Path
 from pipeline.common import source_dates, sources
 from pipeline.common.curated import SOURCE
 
-SOURCE_FILE = SOURCE / "bc.pmtiles"
+SOURCE_FILE = SOURCE.basemap
 UPSTREAM = "https://build.protomaps.com/{build}.pmtiles"
 BUILDS = "https://build-metadata.protomaps.dev/builds.json"
 # The fetch box: the province with a margin (the ship stage clips to the buffered outline). Matches the source fetched
-# 2026-03 (`bounds` of data/source/bc.pmtiles).
+# 2026-03 (`bounds` of data/source/protomaps/basemap.pmtiles).
 BBOX = (-148.0, 45.0, -108.0, 63.5)
 MAXZOOM = 15
 # Resumable bands: the low zooms together, then one band per deep zoom (z15 is about half the bytes).
@@ -53,7 +53,7 @@ THREADS = 4
 
 
 def sidecar_of(archive: Path) -> Path:
-    """(T1333) The one sidecar shape (`pipeline.common.source_dates`): `bc.pmtiles` -> `bc.source.json`; what this stage
+    """(T1333) The one sidecar shape (`pipeline.common.source_dates`): `protomaps/basemap.pmtiles` -> `protomaps/basemap.source.json`; what this stage
     records of the build is its `upstream`."""
     return source_dates.sidecar(archive)
 

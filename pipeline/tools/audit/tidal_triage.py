@@ -726,7 +726,7 @@ def main(argv=None) -> None:
     w = sub.add_parser("web")
     w.add_argument("found", type=Path, nargs="+", help="research findings JSON ({findings, searched_nothing_found})")
     w.add_argument("--source", type=Path, default=None, help="the source dir (default: the configured source root)")
-    w.add_argument("--basemap", type=Path, default=SOURCE / "bc.pmtiles")
+    w.add_argument("--basemap", type=Path, default=SOURCE.basemap)
     w.add_argument("--out", type=Path, default=OUT)
     t = sub.add_parser("triage")
     t.add_argument("--out", type=Path, default=OUT)

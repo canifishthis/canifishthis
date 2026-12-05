@@ -2,7 +2,7 @@
  * Composing the style the renderer actually gets: a basemap underneath, our water on top.
  *
  * Two archives, deliberately:
- *   basemap  a Protomaps build of OpenStreetMap for BC (data/bc.pmtiles) — earth, roads,
+ *   basemap  a Protomaps build of OpenStreetMap for BC (data/source/protomaps/basemap.pmtiles) — earth, roads,
  *            landcover, places. Generic, replaceable, and NOT ours to style; the flavour
  *            comes from @protomaps/basemaps so it looks like every other OSM map, which is
  *            the point. A fisherman should recognise the ground before they read our water.

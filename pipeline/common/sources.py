@@ -177,16 +177,16 @@ class OdbFile:
 #: the committed OpenStreetMap-derived files, in data/LICENSE-ODbL.md's order
 ODBL_COMMITTED: Tuple[OdbFile, ...] = (
     OdbFile("osm_places",
-            "data/source/bc_places.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
+            "data/source/osm/places.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
             "the whole list under `places` (name, alternative names, place kind, population, position). `rank` is this "
             "repo's own ordering.", "Overpass, `data/fetch_data.py` `fetch_osm_places`", "osm"),
     OdbFile("osm_streams",
-            "data/source/municipal/osm_streams.geojson",  # path-label: a repo path printed in LICENSE-ODbL.md
+            "data/source/osm/streams.geojson",  # path-label: a repo path printed in LICENSE-ODbL.md
             "every feature (Northrop Channel)", "Overpass, by hand (T222)", "osm"),
     OdbFile("added_streams",
             "data/curated/waters/added_streams.json",  # path-label: a repo path printed in LICENSE-ODbL.md
             "entries in `streams[]` and `name_variants[]` with `source: \"osm\"` (Northrop Channel, blk -2300000000). "
-            "The other entries come from city layers.", "built from `osm_streams.geojson`", "osm"),
+            "The other entries come from city layers.", "built from `streams.geojson`", "osm"),
     OdbFile("added_lakes",
             "data/curated/waters/added_lakes.geojson",  # path-label: a repo path printed in LICENSE-ODbL.md
             "features with `properties.source: \"osm\"`: ids 2 Marsh Pond, 3 Children's Fishing Pond, 4 Cheam Lake, "
@@ -368,14 +368,14 @@ NOTICE_SECTIONS: Tuple[NoticeSection, ...] = (
     NoticeSection("osm", "OpenStreetMap-derived data -- ODbL 1.0", f"""\
 What: names, places, waters, access land and cut points taken from OpenStreetMap.
 Where: the files and entries listed in data/LICENSE-ODbL.md (each carries a "_licence" record, in the file or
-       in its <stem>.source.json), e.g. data/source/bc_places.json, data/source/osm/,
+       in its <stem>.source.json), e.g. data/source/osm/places.json, data/source/osm/,
        data/curated/waters/found_names.json, added_lakes.geojson, added_streams.json, splits.json,
-       data/source/municipal/osm_streams.geojson.
+       data/source/osm/streams.geojson.
 Licence: Open Database License 1.0, {ODBL_URL} ; see data/LICENSE-ODbL.md.
 Attribution: {_OSM}, {OSM_COPYRIGHT} .
 Note: only the listed files and entries are under the ODbL; share-alike applies to derived databases.""", ("ODbL-1.0",)),
     NoticeSection("protomaps", "Protomaps / OpenStreetMap basemap", f"""\
-What: the basemap tiles (bc.pmtiles, a Protomaps build of OpenStreetMap; the file is gitignored, not committed)
+What: the basemap tiles (protomaps/basemap.pmtiles, a Protomaps build of OpenStreetMap; the file is gitignored, not committed)
       and the style that draws them.
 Licence: ODbL 1.0 for the OSM data ({ODBL_URL}); see https://docs.protomaps.com/ for the Protomaps terms.
 Attribution: {_OSM}, {PUBLISHERS["protomaps"].display}.""", ("ODbL-1.0",)),
@@ -385,8 +385,7 @@ What: Freshwater Atlas (streams, lakes, wetlands, watersheds), GNIS names, bathy
       wildlife management areas, historic sites, Pacific Fishery Management Areas (as GeoBC publishes them),
       ParcelMap BC parcels, fish obstacles (FISS, WRIS dams, PSCIS), stocking records.
 Where: data/source/fwa/, bc/ and parcelmap/ (one file per dataset, each with its licence record in the
-       <stem>.source.json beside it), data/source/ (bc_boundary.geojson, bc_outside.geojson,
-       bc_bathymetry_sheets.json, wsa_bathymetry_maps.csv), data/curated/ and data/generated/ (derived), and the
+       <stem>.source.json beside it), data/curated/ and data/generated/ (derived), and the
        app bundle and tiles built from them.
 {_lic("OGL-BC")}
 {_words("OGL-BC")}
@@ -397,16 +396,15 @@ Note: the national-park, historic-site, PFMA and survey-sheet layers say "Access
       catalogue record) are an Access Only record too, credited as OGL-BC on the same accepted risk (owner
       2026-11-30).""", ("OGL-BC",)),
     NoticeSection("canada", f"Government of Canada -- {LICENCES['OGL-Canada-2.0'].name}", f"""\
-What: ECCC hydrometric stations and HYDAT (data/source/bc_hydrometric_stations.json, hydat.release; the sqlite
-      file is gitignored), DFO tidal-area pages (data/source/dfo_tidal_areas/, saved web pages dated 2026-10-28)
+What: ECCC hydrometric stations and HYDAT (data/source/eccc/hydrometric_stations.json, hydat.release; the sqlite
+      file is gitignored), DFO tidal-area pages (data/source/dfo/tidal_area_pages/, saved web pages dated 2026-10-28)
       and the tidal boundary built from them (data/source/dfo/), DFO's NuSEDS run-timing counts.
 {_lic("OGL-Canada-2.0")}
 {_words("OGL-Canada-2.0")}
 Note: DFO's salmon regulation pages are not under this licence: see "Fisheries and Oceans Canada -- salmon
       regulation pages" below.""", ("OGL-Canada-2.0",)),
     NoticeSection("cities", "City open-data licences (stream layers and local names)", f"""\
-Where: data/source/municipal/ (abbotsford_streams, burnaby_waterways, port_moody_esa_streams,
-       squamish_watercourses .geojson) and data derived from them under data/curated/waters/.
+Where: data/source/abbotsford/, burnaby/, port_moody/ and squamish/ (one .geojson each) and data derived from them under data/curated/waters/.
 - City of Abbotsford: {LICENCES["OGL-Abbotsford"].name},
   {LICENCES["OGL-Abbotsford"].url}
   {_words("OGL-Abbotsford")}
@@ -421,14 +419,14 @@ Where: data/source/municipal/ (abbotsford_streams, burnaby_waterways, port_moody
   {_words("OGL-Squamish")}""", ("OGL-Abbotsford", "OGL-Burnaby", "OGL-PortMoody", "OGL-Squamish")),
     NoticeSection("psf", "Pacific Salmon Foundation -- run-timing data (permission, no open licence)", """\
 What: Salmon Explorer run-timing pages and the curves derived from them.
-Where: data/source/runtiming/ (three saved pages and fetched.json), data/curated/runtiming/.
+Where: data/source/psf/run_timing/ (three saved pages and fetched.json), data/curated/runtiming/.
 Terms: (c) Pacific Salmon Foundation, all rights reserved by default; no reuse grant is published. Used with
        PSF's written permission (recorded in fetched.json; the reply itself is not stored). See T162.
 Attribution: as PSF asked and as recorded in fetched.json and shown in the app.
 Note: the permission covers use in the free app; it is not a licence to redistribute the saved pages.""", ("Permission",)),
     NoticeSection("synopsis", "BC Freshwater Fishing Regulations Synopsis (PDF copy)", f"""\
-What: data/source/fishing_synopsis.pdf, a copy of the Province's published synopsis (the regulations text is
-      parsed into data/curated/regulations/); data/source/fishing_synopsis.2026-08.pdf, gov.bc.ca's copy as served
+What: data/source/bc_copyright/fishing_synopsis.pdf, a copy of the Province's published synopsis (the regulations text is
+      parsed into data/curated/regulations/); data/source/bc_copyright/fishing_synopsis.2026-08.pdf, gov.bc.ca's copy as served
       2026-11-27 (its revision of 2026-08-25; fetch record beside it).
 Terms: Crown copyright, Province of British Columbia ({BC_COPYRIGHT}).
        No licence was found for the PDF itself. UNRESOLVED: it is NOT known to be under the OGL-BC; do not assume
@@ -522,7 +520,7 @@ ODBL_BUILT: Tuple[OdbBuilt, ...] = (
              "`access_area` (tier `reserve`)", "Overpass (`fetch_overpass_aboriginal_lands`)", "aboriginal_lands"),
     OdbBuilt("`waterfalls`", "not shipped: read by the DFO salmon review suggestions only",
              "Overpass (`fetch_overpass_waterfalls`)", "waterfalls"),
-    OdbBuilt("`bc_places.json` (above)", "bundle `place` table (search) and the `near` place-to-water table", "—",
+    OdbBuilt("`osm/places.json` (above)", "bundle `place` table (search) and the `near` place-to-water table", "—",
              "osm_places"),
     OdbBuilt("`found_names.json`, `added_*` (above)", "names and shapes in the atlas tiles and the bundle", "—"),
     OdbBuilt("`data/source/osm/access_points.json` (T1332: public slipways, marinas, piers, fishing platforms, "
@@ -555,8 +553,6 @@ class Dataset:
     page: Optional[str] = None
     #: what in the file the licence record covers (its `applies_to`)
     covers: Optional[str] = None
-    #: FILE: where it is TODAY, when that is not yet its layout path (`where`); the move is the lead's (T1333)
-    now: Optional[str] = None
     #: (owner 2026-11-30) what it puts in the app, in an angler's words: one phrase per `credits` row, composed into
     #: that row (`compose_shows`). Required.
     shows: Tuple[str, ...] = ()
@@ -569,10 +565,10 @@ class Dataset:
 
     @property
     def path(self) -> str:
-        """FILE: where it is on disk today, relative to the source root."""
+        """FILE: where it is on disk, relative to the source root."""
         if self.kind != FILE:
             raise ValueError(f"{self.key} is a {self.kind}, not a file")
-        return (self.now or self.where).rstrip("/")
+        return self.where.rstrip("/")
 
 
 def _at(field: str) -> str:
@@ -597,23 +593,23 @@ def _osm(key: str, where: str, credit: str, covers: str, shows: str, notice: str
 
 _D = (
     # ---- the regulations ----
-    Dataset("synopsis", FILE, "bc_copyright/fishing_synopsis.pdf", "BC-Copyright", "province", ("synopsis",),
+    Dataset("synopsis", FILE, _at("synopsis_pdf"), "BC-Copyright", "province", ("synopsis",),
             "synopsis", release_key="synopsis", page="https://www2.gov.bc.ca/gov/content/sports-culture/recreation/"
-            "fishing-hunting/fishing/fishing-regulations", covers="the whole book", now=_at("synopsis_pdf"),
+            "fishing-hunting/fishing/fishing-regulations", covers="the whole book",
             shows=("the rules the app shows, and a copy of the printed book",)),
-    Dataset("synopsis_2026_08", FILE, "bc_copyright/fishing_synopsis.2026-08.pdf", "BC-Copyright", "province",
+    Dataset("synopsis_2026_08", FILE, _at("synopsis_pdf_2026_08"), "BC-Copyright", "province",
             ("synopsis",), "synopsis", page="https://www2.gov.bc.ca/gov/content/sports-culture/recreation/"
             "fishing-hunting/fishing/fishing-regulations", covers="the whole book (revision of 2026-08-25)",
-            now="fishing_synopsis.2026-08.pdf", in_app=False,
+            in_app=False,
             shows=("the book's 2026-08 revision, kept for the extraction checks",)),
     Dataset("inseason_notices", LIVE, "https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/"
             "fishing/fishing-regulations", "BC-Copyright", "province", ("inseason",), "bc_copyright",
             shows=("notices on the waters they name, in the Province's words",)),
     Dataset("dfo_salmon_pages", LIVE, "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/", "Canada-Terms", "dfo",
             ("dfo",), "dfo_terms", release_key="dfo", shows=("salmon limits and closures, and the Salmon map colours",)),
-    Dataset("dfo_tidal_areas", FILE, "dfo/tidal_area_pages/", "OGL-Canada-2.0", "dfo", ("dfo",), "canada",
+    Dataset("dfo_tidal_areas", FILE, _at("tidal_area_pages"), "OGL-Canada-2.0", "dfo", ("dfo",), "canada",
             page="https://www.pac.dfo-mpo.gc.ca/fm-gp/maps-cartes/areas-secteurs/index-eng.html",
-            covers="every saved page", now="dfo_tidal_areas", in_app=False,
+            covers="every saved page", in_app=False,
             shows=("DFO's tidal-area descriptions the tidal boundary was read from",)),
     Dataset("tidal_boundary", FILE, _at("tidal_boundary"), "OGL-Canada-2.0", "dfo", ("dfo",), "canada",
             page="https://www.pac.dfo-mpo.gc.ca/fm-gp/maps-cartes/areas-secteurs/index-eng.html",
@@ -631,34 +627,30 @@ _D = (
         "the regions and management units"),
     _bc("fishery_management_areas", "dfo-statistical-areas-boundaries", "fwa",
         "which waters are in each salmon fishery area"),
-    Dataset("basemap", FILE, "protomaps/basemap.pmtiles", "ODbL-1.0", "protomaps", ("protomaps", "osm"), "protomaps",
-            release_key="basemap", page="https://protomaps.com", covers="the basemap tiles", now="bc.pmtiles",
+    Dataset("basemap", FILE, _at("basemap"), "ODbL-1.0", "protomaps", ("protomaps", "osm"), "protomaps",
+            release_key="basemap", page="https://protomaps.com", covers="the basemap tiles",
             shows=("the basemap's tiles and style", "roads, towns and land on the basemap")),
-    _osm("osm_places", "osm/places.json", "osm", "every entry in `places` (name, alt names, place kind, population, "
-         "position); `rank` is this repo's own ordering", "town names in search", now="bc_places.json"),
-    _osm("osm_streams", "osm/streams.geojson", "osm", "every feature (geometry and name): stream lines taken from "
-         "OpenStreetMap", "one side channel (Northrop Channel)",
-         now="municipal/osm_streams.geojson"),
+    _osm("osm_places", _at("osm_places"), "osm", "every entry in `places` (name, alt names, place kind, population, "
+         "position); `rank` is this repo's own ordering", "town names in search"),
+    _osm("osm_streams", _at("osm_streams"), "osm", "every feature (geometry and name): stream lines taken from "
+         "OpenStreetMap", "one side channel (Northrop Channel)"),
     _osm("restricted_access_areas", _at("restricted_access_areas"), "osmland", "the `restricted_access_areas` layer",
          "land you may not enter, or may enter only with a permit (such as city watersheds and military land)"),
     _osm("aboriginal_lands", _at("aboriginal_lands"), "osmland", "the `aboriginal_lands` layer",
          "Indian reserve and treaty land"),
     _osm("waterfalls", _at("waterfalls"), "osm", "the `waterfalls` layer",
          "named falls the DFO salmon review suggestions read", in_app=False),
-    Dataset("abbotsford_streams", FILE, "abbotsford/streams.geojson", "OGL-Abbotsford", "abbotsford", ("abbotsford",),
+    Dataset("abbotsford_streams", FILE, _at("abbotsford_streams"), "OGL-Abbotsford", "abbotsford", ("abbotsford",),
             "cities", page="https://opendata-abbotsford.hub.arcgis.com", covers="every feature",
-            now="municipal/abbotsford_streams.geojson",
             shows=("streams the Atlas does not have, and their local names (Abbotsford)",)),
-    Dataset("burnaby_waterways", FILE, "burnaby/waterways.geojson", "OGL-Burnaby", "burnaby", ("burnaby",), "cities",
-            page="https://data.burnaby.ca", covers="every feature", now="municipal/burnaby_waterways.geojson",
+    Dataset("burnaby_waterways", FILE, _at("burnaby_waterways"), "OGL-Burnaby", "burnaby", ("burnaby",), "cities",
+            page="https://data.burnaby.ca", covers="every feature",
             shows=("streams the Atlas does not have, and their local names (Burnaby)",)),
-    Dataset("port_moody_streams", FILE, "port_moody/streams.geojson", "OGL-PortMoody", "port_moody", ("portmoody",),
+    Dataset("port_moody_streams", FILE, _at("port_moody_streams"), "OGL-PortMoody", "port_moody", ("portmoody",),
             "cities", page="https://www.portmoody.ca/city-government/open-data-portal/", covers="every feature",
-            now="municipal/port_moody_esa_streams.geojson",
             shows=("streams the Atlas does not have, and their local names (Port Moody)",)),
-    Dataset("squamish_watercourses", FILE, "squamish/watercourses.geojson", "OGL-Squamish", "squamish", ("squamish",),
+    Dataset("squamish_watercourses", FILE, _at("squamish_watercourses"), "OGL-Squamish", "squamish", ("squamish",),
             "cities", page="https://data.squamish.ca", covers="every feature",
-            now="municipal/squamish_watercourses.geojson",
             shows=("streams the Atlas does not have, and their local names (Squamish)",)),
     Dataset("terrain_tiles", BUILD, "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/", "Terrain-Tiles",
             "mapzen", ("terrain",), "terrain",
@@ -678,9 +670,9 @@ _D = (
     _bc("fish_observations", "known-bc-fish-observations-and-bc-fish-distributions", "fishobs",
         "which fish were seen in a water, and when", "water_facts"),
     # (T1414, owner 2026-12-04 "get these and pin them") a pinned file now: the records the curated list was built from
-    Dataset("steelhead_observations", FILE, "bc/steelhead_observations.json", "OGL-BC", "province", ("fishobs",), "bc",
+    Dataset("steelhead_observations", FILE, _at("steelhead_observations"), "OGL-BC", "province", ("fishobs",), "bc",
             page=_CAT + "known-bc-fish-observations-and-bc-fish-distributions",
-            covers="every steelhead record of the file (SPECIES_CODE ST)", now="steelhead/st_observations.json",
+            covers="every steelhead record of the file (SPECIES_CODE ST)", 
             in_app=False, shows=("the steelhead records the steelhead waters list is proposed from",)),
     _bc("lake_surveys", "lake-inventory-surveys", "lakesurveys",
         "a lake's depth, water clarity, shallow area and survey report", "water_facts"),
@@ -711,15 +703,15 @@ _D = (
     Dataset("bathymetry_vectors", FILE, _at("bathymetry_vectors"), "OGL-BC", "province", ("depth",),
             "bc", page=_CAT + "bathymetric-maps-of-surveyed-lakes", covers="every vector depth file",
             shows=("depth lines and their numbers, in metres",)),
-    Dataset("bathymetry_maps", FILE, "bc/bathymetry_maps.csv", "OGL-BC", "province", ("depth",), "bc",
-            page=_CAT + "1427d389-cd21-4fe2-8ed9-282d9bdcb7e2", covers="the whole table", now="wsa_bathymetry_maps.csv",
+    Dataset("bathymetry_maps", FILE, _at("bathymetry_maps"), "OGL-BC", "province", ("depth",), "bc",
+            page=_CAT + "1427d389-cd21-4fe2-8ed9-282d9bdcb7e2", covers="the whole table",
             in_app=False, shows=("which survey chart belongs to which lake",)),
-    Dataset("bathymetry_sheets", FILE, "bc/bathymetry_sheets.json", "OGL-BC", "province", ("depth",), "bc",
-            page=_CAT + "bathymetric-maps", covers="every sheet", now="bc_bathymetry_sheets.json", in_app=False,
+    Dataset("bathymetry_sheets", FILE, _at("bathymetry_sheets"), "OGL-BC", "province", ("depth",), "bc",
+            page=_CAT + "bathymetric-maps", covers="every sheet", in_app=False,
             shows=("which survey charts were digitised",)),
     _bc("bathymetry_sheet_footprints", "bathymetric-maps", "depth", "which lakes have a chart"),
-    Dataset("bathymetry_pdfs", FILE, "bc/bathymetry_pdfs/", "OGL-BC", "province", ("depth",), "bc",
-            page=_CAT + "bathymetric-maps", covers="every survey map PDF", now="bathymetry_pdfs", in_app=False,
+    Dataset("bathymetry_pdfs", FILE, _at("bathymetry_pdfs"), "OGL-BC", "province", ("depth",), "bc",
+            page=_CAT + "bathymetric-maps", covers="every survey map PDF", in_app=False,
             shows=("the survey chart PDFs the depth lines were checked against",)),
     # (T218, in T1296) the digitised depth slices, banded on the lakes no vector chart covers
     _bc("lake_depth_slices", "493fb840-1909-489e-91c8-1c9ce9ccee9c", "depth",
@@ -727,15 +719,15 @@ _D = (
     # ---- conditions ----
     Dataset("hydrometric_realtime", LIVE, "https://dd.weather.gc.ca/today/hydrometric/", "OGL-Canada-2.0", "eccc",
             ("hydat",), "canada", shows=("gauge readings",)),
-    Dataset("hydat", FILE, "eccc/hydat.sqlite3", "OGL-Canada-2.0", "eccc", ("hydat",), "canada", release_key="hydat",
-            page="https://wateroffice.ec.gc.ca", covers="the whole archive", now="hydat.sqlite3",
+    Dataset("hydat", FILE, _at("hydat"), "OGL-Canada-2.0", "eccc", ("hydat",), "canada", release_key="hydat",
+            page="https://wateroffice.ec.gc.ca", covers="the whole archive",
             shows=("flow history",)),
-    Dataset("hydrometric_stations", FILE, "eccc/hydrometric_stations.json", "OGL-Canada-2.0", "eccc", ("hydat",),
-            "canada", page="https://wateroffice.ec.gc.ca", covers="every station", now="bc_hydrometric_stations.json",
+    Dataset("hydrometric_stations", FILE, _at("hydrometric_stations"), "OGL-Canada-2.0", "eccc", ("hydat",),
+            "canada", page="https://wateroffice.ec.gc.ca", covers="every station",
             shows=("the Conditions map",)),
-    Dataset("station_waterbody_types", FILE, "eccc/station_waterbody_types.json", "OGL-Canada-2.0", "eccc",
+    Dataset("station_waterbody_types", FILE, _at("station_waterbody_types"), "OGL-Canada-2.0", "eccc",
             ("hydat",), "canada", page="https://wateroffice.ec.gc.ca", covers="every station",
-            now="bc_station_waterbody_type.json", in_app=False,
+            in_app=False,
             shows=("each gauge's own water body type, which referees the gauge matching",)),
     Dataset("wateroffice_realtime", LIVE, "https://wateroffice.ec.gc.ca/services/real_time_data/", "OGL-Canada-2.0",
             "eccc", ("hydat",), "canada", shows=("water temperature at some gauges",)),
@@ -746,9 +738,9 @@ _D = (
     Dataset("rfc_forecast_layers", LIVE, "https://services6.arcgis.com/ubm4tcTYICKBpist/arcgis/rest/services",
             "BC-Copyright", "rfc", ("forecast",), "bc_copyright", shows=("when each forecast was made",)),
     # ---- run timing ----
-    Dataset("runtiming", FILE, "psf/run_timing/", "Permission", "psf", ("runs",), "psf",
+    Dataset("runtiming", FILE, _at("run_timing"), "Permission", "psf", ("runs",), "psf",
             page="https://www.salmonexplorer.ca", covers="the saved Salmon Explorer pages and the curves parsed from "
-            "them", now="runtiming", shows=("the Run timing map and lines",)),
+            "them", shows=("the Run timing map and lines",)),
     Dataset("nuseds", LIVE, "https://open.canada.ca/data/api/action/package_show?id=c48669a3-045b-400d-b730-"
             "48aafe8c5ee6", "OGL-Canada-2.0", "dfo", ("runs",), "canada",
             shows=("DFO stream counts, to check the lines",)),
@@ -794,11 +786,11 @@ def record(dataset: str) -> dict:
 
 
 def _psf_permission() -> dict:
-    """(T162) Run timing: PSF's permission as its fetch record states it (`runtiming/fetched.json` `permission`)."""
+    """(T162) Run timing: PSF's permission as its fetch record states it (`psf/run_timing/fetched.json` `permission`)."""
     import json
     from pipeline.common.curated import SOURCE
-    rec = json.loads((SOURCE / "runtiming" / "fetched.json").read_text(encoding="utf-8"))["permission"]
-    return {"permission": {"record": "runtiming/fetched.json `permission`", "granted": rec["granted"],
+    rec = json.loads((SOURCE.run_timing / "fetched.json").read_text(encoding="utf-8"))["permission"]
+    return {"permission": {"record": "psf/run_timing/fetched.json `permission`", "granted": rec["granted"],
                            "what": rec["what"]}}
 
 

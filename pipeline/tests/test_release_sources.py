@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import gzip
 import json
+from pathlib import Path
 import sqlite3
 import struct
 
@@ -31,6 +32,7 @@ def _gpkg(path, rows):
 
 def _pmtiles(path, meta: dict, compression: int = 2):
     """A PMTiles v3 file holding only its header and its metadata (all `sources_block` reads of it)."""
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
     raw = json.dumps(meta).encode()
     body = gzip.compress(raw, mtime=0) if compression == 2 else raw
     h = bytearray(127)
@@ -56,11 +58,12 @@ def _fwa(tmp_path):
 
 
 def _inputs(tmp_path):
-    (tmp_path / "hydat.release").write_text("20260717\n")
+    (tmp_path / "eccc").mkdir(exist_ok=True)
+    (tmp_path / "eccc" / "hydat.release").write_text("20260717\n")
     _gpkg(_fwa(tmp_path), [("lakes", "2026-07-14T23:18:32.347Z"), ("streams", "2026-07-15T23:21:10.921Z")])
     source_dates.record(_fwa(tmp_path), "streams", "2024-03-26", "FWA_STREAM_NETWORKS_SP.zip x-amz-meta-s3b-last-modified")
     source_dates.record(_fwa(tmp_path), "lakes", "2026-09-15", "a later fetch of another layer")
-    _pmtiles(tmp_path / "bc.pmtiles", {"name": "Protomaps Basemap", "planetiler:buildtime": "2025-05-06T00:22:16.609Z",
+    _pmtiles(tmp_path / "protomaps" / "basemap.pmtiles", {"name": "Protomaps Basemap", "planetiler:buildtime": "2025-05-06T00:22:16.609Z",
                                        "planetiler:osm:osmosisreplicationtime": "2026-03-05T04:00:00Z"})
     _dfo(tmp_path / "dfo" / "rules", {"1": "2026-08-25", "4": "2025-04-01", "6": "2026-08-28", "5b": None})
     return tmp_path / "dfo" / "rules"
@@ -89,9 +92,10 @@ def test_an_input_that_records_no_date_says_null_never_today(tmp_path):
 
 
 def test_a_malformed_marker_is_not_a_date(tmp_path):
-    (tmp_path / "hydat.release").write_text("latest\n")
+    (tmp_path / "eccc").mkdir()
+    (tmp_path / "eccc" / "hydat.release").write_text("latest\n")
     _gpkg(_fwa(tmp_path), [("streams", "")])
-    _pmtiles(tmp_path / "bc.pmtiles", {"name": "Protomaps Basemap"}, compression=1)
+    _pmtiles(tmp_path / "protomaps" / "basemap.pmtiles", {"name": "Protomaps Basemap"}, compression=1)
     _dfo(tmp_path / "rules", {"1": "soon", "2": None})
     assert sources_block(tmp_path, synopsis_title=TITLE, dfo_rules=tmp_path / "rules") == {
         "synopsis": {"title": TITLE, "date": None}, "dfo": {"date": None}, "fwa": {"date": None},
@@ -99,7 +103,8 @@ def test_a_malformed_marker_is_not_a_date(tmp_path):
 
 
 def test_a_file_that_is_not_a_pmtiles_archive_is_no_date(tmp_path):
-    (tmp_path / "bc.pmtiles").write_bytes(b"not an archive")
+    (tmp_path / "protomaps").mkdir()
+    (tmp_path / "protomaps" / "basemap.pmtiles").write_bytes(b"not an archive")
     assert sources_block(tmp_path, synopsis_title=TITLE, dfo_rules=tmp_path)["basemap"] == {"date": None}
 
 

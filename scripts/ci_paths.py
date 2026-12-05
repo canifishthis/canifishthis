@@ -91,7 +91,7 @@ AREAS: dict[str, list[str]] = {
                      # pipeline/tests/test_workflow_pins.py, which fails when a test reaches a path this list misses
                      "app/conformance/**", "app/tools/gauge-feed-contract*", "app/tools/seo/**",
                      "app/packages/map/style/**",
-                     "data/curated/dfo_salmon/**", "data/source/bc_hydrometric_stations.json", "scripts/update-hydat.sh",
+                     "data/curated/dfo_salmon/**", "data/source/eccc/hydrometric_stations.json", "scripts/update-hydat.sh",
                      "deploy/**",
                      "requirements.txt", "constraints.txt",
                      ".github/workflows/feeds-worker-ci.yml", ".github/actions/app-setup/**", *_SHARED],

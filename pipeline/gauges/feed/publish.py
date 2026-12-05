@@ -190,7 +190,7 @@ def _thinned(series: list, last: tuple) -> list:
 # owner task, so another kind joins it without a new field — sent to the owner once (`pipeline.gauges.feed.notify`)
 # and read by the app (the Data sources page's HYDAT line). Each names the exact command that clears it.
 HYDAT_ACTION = "scripts/update-hydat.sh"
-ROSTER_PATH = "data/source/bc_hydrometric_stations.json"  # path-label: the name a notice prints in a repo-root command; roster_shown maps the file to it
+ROSTER_PATH = "data/source/eccc/hydrometric_stations.json"  # path-label: the name a notice prints in a repo-root command; roster_shown maps the file to it
 ROSTER_ACTION = (f"rm {ROSTER_PATH} && "
                  "(cd data && PYTHONPATH=.. ../.venv/bin/python fetch_data.py --layers hydrometric_stations) && "
                  "scripts/heavy.sh build 40 -- .venv/bin/python -m pipeline build")
@@ -199,7 +199,7 @@ ROSTER_ACTION = (f"rm {ROSTER_PATH} && "
 def roster_shown(path: Path) -> str:
     """The roster file as a notice names it: the repo-relative default when `path` IS the default roster."""
     try:
-        if path.resolve() == Path(SOURCE / "bc_hydrometric_stations.json").resolve():
+        if path.resolve() == Path(SOURCE.hydrometric_stations).resolve():
             return ROSTER_PATH
     except Exception:                                           # noqa: BLE001 — no data tree: name it as given
         pass
@@ -1074,7 +1074,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Publish the gauge feed")
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--stations", type=Path,
-                    default=SOURCE / "bc_hydrometric_stations.json")
+                    default=SOURCE.hydrometric_stations)
     ap.add_argument("--clim", type=Path,
                     help="envelope from the HYDAT tier; percentiles are null without it")
     ap.add_argument("--limit", type=int, help="fetch only the first N — for a dev run")

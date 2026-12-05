@@ -168,7 +168,7 @@ def page_text(printed: int, pdf_path: Optional[Path] = None) -> str:
     from pipeline.common.synopsis_pages import default_pdf
     p = Path(pdf_path or default_pdf()).resolve()
     if not p.exists():
-        raise FileNotFoundError(f"synopsis_print: {p} not found (tracked in git: data/source/fishing_synopsis.pdf)")
+        raise FileNotFoundError(f"synopsis_print: {p} not found (tracked in git: data/source/bc_copyright/fishing_synopsis.pdf)")
     return _cached(p, printed)
 
 
@@ -229,7 +229,7 @@ def fee_table(pdf_path: Optional[Path] = None) -> List[FeeRow]:
     from pipeline.common.synopsis_pages import default_pdf
     p = Path(pdf_path or default_pdf()).resolve()
     if not p.exists():
-        raise FileNotFoundError(f"synopsis_print: {p} not found (tracked in git: data/source/fishing_synopsis.pdf)")
+        raise FileNotFoundError(f"synopsis_print: {p} not found (tracked in git: data/source/bc_copyright/fishing_synopsis.pdf)")
     return list(_fee_rows(p))
 
 

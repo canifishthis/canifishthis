@@ -16,10 +16,10 @@ OLD=data/curated/regulations/synopsis                # last year's book (read on
 ## 1. Fetch the PDF (Owner or Claude)
 
 ```bash
-cp data/source/fishing_synopsis.pdf data/source/fishing_synopsis.2025-27.pdf     # keep last year's copy
-curl -L -o data/source/fishing_synopsis.pdf \
+cp data/source/bc_copyright/fishing_synopsis.pdf data/source/bc_copyright/fishing_synopsis.2025-27.pdf     # keep last year's copy
+curl -L -o data/source/bc_copyright/fishing_synopsis.pdf \
   https://www2.gov.bc.ca/assets/gov/sports-recreation-arts-and-culture/outdoor-recreation/fishing-and-hunting/freshwater-fishing/fishing_synopsis.pdf
-shasum -a 256 data/source/fishing_synopsis.pdf      # cite the repo copy's SHA: gov.bc.ca's bytes change for one edition
+shasum -a 256 data/source/bc_copyright/fishing_synopsis.pdf      # cite the repo copy's SHA: gov.bc.ca's bytes change for one edition
 ```
 
 - Every `page` / `source_pages` is the PRINTED page; `pipeline.common.synopsis_pages.printed_to_pdf()` reads the
@@ -44,7 +44,7 @@ book: back to 2a. **2d** Only then extract the new book (writes only under `$W`)
 
 ```bash
 bash scripts/heavy.sh synopsis-extract 50 -- .venv/bin/python -m pipeline.regs.extraction.extract_synopsis \
-  data/source/fishing_synopsis.pdf $W/extraction/synopsis_raw_data.json --workers 4 2>&1 | tee $W/extract.log
+  data/source/bc_copyright/fishing_synopsis.pdf $W/extraction/synopsis_raw_data.json --workers 4 2>&1 | tee $W/extract.log
 ```
 
 A page it cannot read fails the run by name (T1190). Check the rows are near last year's (1,393), the one `[struck]` line (a NEW

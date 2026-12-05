@@ -196,15 +196,15 @@ def sources_block(data_dir, *, synopsis_title: str, dfo_rules) -> dict:
       fwa        the FWA publication the streams layer is from (`fwa/fwa.source.json`, written by the fetch:
                  `pipeline.common.source_dates`) — never the day the layer was written into the GeoPackage
                  (`gpkg_contents.last_change`, T561: it showed a 2024 FWA as 2026 and hid the app's stale notice)
-      basemap    the OpenStreetMap replication the Protomaps basemap was cut from (`bc.pmtiles` metadata)
-      hydat      the HYDAT release the gauges' record years (the climatology) were built from (`hydat.release`)
+      basemap    the OpenStreetMap replication the Protomaps basemap was cut from (`protomaps/basemap.pmtiles` metadata)
+      hydat      the HYDAT release the gauges' record years (the climatology) were built from (`eccc/hydat.release`)
     """
     d = Path(data_dir)
-    hydat = d / "hydat.release"
+    hydat = SOURCE.under(d).hydat_release
     return {"synopsis": {"title": synopsis_title, "date": None},
             "dfo": {"date": _dfo_day(Path(dfo_rules))},
             "fwa": {"date": source_dates.day(SOURCE.under(d).fwa, "streams")},
-            "basemap": {"date": _pmtiles_osm_day(d / "bc.pmtiles")},
+            "basemap": {"date": _pmtiles_osm_day(SOURCE.under(d).basemap)},
             "hydat": {"date": _day(hydat.read_text()) if hydat.exists() else None}}
 
 
@@ -251,7 +251,7 @@ def tiles_block(release_root, handles16: str, tiles_meta) -> Optional[dict]:
 def basemap_block(release_root, basemap_meta) -> dict:
     """`basemap`: `{id, url, bytes, sha256}` of the released basemap (T75). A release WITHOUT one is refused (T416):
     no `basemap.meta.json` beside the tiles used to give `basemap: null`, and a fresh machine then shipped a release
-    with no ground at all, silently. Release one first (bootstrap does: it builds it from `data/source/bc.pmtiles`,
+    with no ground at all, silently. Release one first (bootstrap does: it builds it from `data/source/protomaps/basemap.pmtiles`,
     T1383; our build output is never pinned).
 
     Which basemap is current is what the sidecar the basemap step wrote says (`tiles.basemap.to_release`), never "the
@@ -260,7 +260,7 @@ def basemap_block(release_root, basemap_meta) -> dict:
     import json
     from pipeline.deliver.tiles.version import sha256_file
     meta = Path(basemap_meta)
-    fix = ("build and release one first: scripts/bootstrap.sh (from bc.pmtiles), or "
+    fix = ("build and release one first: scripts/bootstrap.sh (from protomaps/basemap.pmtiles), or "
            "python -m pipeline.deliver.tiles.basemap --out <tiles>/basemap.pmtiles")
     if not meta.exists():
         raise SystemExit(f"release: no released basemap ({meta} is missing) — a release must name its ground; {fix}")

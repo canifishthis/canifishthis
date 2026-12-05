@@ -1,7 +1,7 @@
 {
  "_about": "MINI FIXTURE (T667 slice 8): what the invented corpus claims (pipeline.deliver.export.claims). The mini release builder copies this beside the fed source tree it writes, so the two paths resolve there. Every declared example must read as declared, every mechanism must have a real case, every duty must hold.",
  "format": "export-claims/1",
- "synopsis": "source/fishing_synopsis.pdf",
+ "synopsis": "source/bc_copyright/fishing_synopsis.pdf",
  "row_boxes": "source/row_boxes.json",
  "examples": [
   {

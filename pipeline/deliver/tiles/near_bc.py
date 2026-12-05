@@ -48,4 +48,5 @@ def build(boundary: Path, out: Path = OUT) -> Path:
 
 
 if __name__ == "__main__":
-    build(SOURCE / "bc_boundary.geojson")
+    from pipeline.atlas.splits.bc_boundary import drawing_copy
+    build(drawing_copy(SOURCE))

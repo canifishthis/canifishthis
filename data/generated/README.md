@@ -25,8 +25,8 @@ construction.
 | `regs/entries_backup/` | `pipeline.tools.audit.reparse_candidates --apply` | copies of the catalogue region files, taken before it deletes entries to queue them for re-parse |
 | `gauges/` | `pipeline.gauges.generate` / `.feed` / `pipeline.tools.audit.datum_remarks` | `candidates.json`, `feeds/<station>.json`, `datum_proposals.json` (T1047: HYDAT's datum / relocation remarks parsed, proposals; committed) |
 | `stocking/`, `bathymetry/` | the domain audits | nothing committed (the two frozen identifier audits were removed from git 2026-11-27; in history at 9337319f7) |
-| `municipal/` | `added_streams` cleaning | cleaned source layers |
-| `added_streams/` | `pipeline.atlas.waters.added_streams` | mapcheck / verify html, demo gpkg |
+| `outline/` | `pipeline.atlas.splits.bc_boundary` | the Province outline and the drawing copy (`bc_boundary.*`, `bc_outside.geojson`), built from the FWA (T1382) |
+| `added_streams/` | `pipeline.atlas.waters.added_streams` | mapcheck / verify html, demo gpkg, `cleaned/<source>.geojson` (the cleaned city layers) |
 | `sloughs/` | the T148 finder (`sloughs/v2/revise.py`) / automark (`sloughs/v2/automark/automark.py`; both removed from the tree by T1081, in git history at 03be2862e) | `candidates_v2.json.gz`, `slough-automark.json`: the Sloughs tab's candidates and pre-marks (committed; read by `pipeline.regs.review.slough`) |
 | `scratch/` | one-off audits (`pipeline/tools`) | one-shot candidate dumps; nothing reads these |
 

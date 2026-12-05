@@ -14,7 +14,7 @@ from pipeline.tests import under_test
 ROOT = Path(__file__).resolve().parents[2]
 NOTICE = (ROOT / "data/LICENSE-ODbL.md").read_text(encoding="utf-8")
 
-LICENSED = ["data/source/bc_places.json", "data/source/municipal/osm_streams.geojson",
+LICENSED = ["data/source/osm/places.json", "data/source/osm/streams.geojson",
             "data/curated/waters/added_streams.json", "data/curated/waters/added_lakes.geojson",
             "data/curated/waters/found_names.json", "data/curated/waters/cuts.json",
             "data/generated/review/tidal/tidal-osm-landmarks.json"]

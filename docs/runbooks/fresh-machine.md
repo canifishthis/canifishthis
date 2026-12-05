@@ -52,7 +52,7 @@ bash scripts/heavy.sh tier 30 -- bash scripts/pytest-chunked.sh -- -q -m "$marke
 
 `scripts/before_pr.sh --title "<the PR title>"` checks the title with its ` (#N)` suffix, then runs the last two at once on two heavy lanes, and is what to run before opening a PR. Tests that
 need a data release are marked `needs_bundle`. The region PDFs are not kept: the book is
-`data/source/fishing_synopsis.pdf`; validate against nothing else.
+`data/source/bc_copyright/fishing_synopsis.pdf`; validate against nothing else.
 
 ## 4. The web app
 
@@ -69,8 +69,8 @@ or for the app), makes `.venv`, then fetches:
 |---|---|---|---|
 | the source files, one per upstream dataset (`data/README.md` "The layout of `source/`"): `fwa/fwa.gpkg` (FWA 2024, 8.7 GB), `fwa/coast.gpkg` (the atlas's coast cut, 0.6 GB), `bc/`, `osm/`, `parcelmap/`, `dfo/`, the water facts' `bc/habitat_access.gpkg` (7.0 GB) and `weller/thermalscapes.gdb.zip` (1.9 GB), the 510 depth vector zips in `bc/bathymetry_vectors/`, the 2,685 survey chart PDFs in `bathymetry_pdfs/` (738 MB) and the steelhead records `steelhead/st_observations.json` (T1414) | `build.canifishthis.ca/source/<sha16>/` | 18.9 GB | sha256 in `data/source/pins.json` |
 | `hydat.sqlite3` (HYDAT 20261019) | same bucket | 1.3 GB | sha256 |
-| `bc.pmtiles` (the raw basemap, the Protomaps build of 2026-12-03 (OSM of that day); a basemap build, the tidal audit tools and the manifest's basemap date read it) | pinned hash-keyed on the build bucket like every other source (T1333 step 5, 2026-12-04; fetched from Protomaps by `PYTHONPATH=. .venv/bin/python data/fetch_data.py --layers basemap`, the latest build by range requests, the same box to z15, which is also how to move to a newer ground) | 4.4 GB | sha256; the fetch verifies and records the build in `bc.source.json` |
-| the basemap the app ships (`data/generated/tiles/basemap.pmtiles`) | BUILT here from `bc.pmtiles` (`pipeline.deliver.tiles.basemap`), then released; not pinned (T1383: nothing we make is) | 225 MB | the build checks `bc.pmtiles` against its sidecar |
+| `protomaps/basemap.pmtiles` (the raw basemap, the Protomaps build of 2026-12-03 (OSM of that day); a basemap build, the tidal audit tools and the manifest's basemap date read it) | pinned hash-keyed on the build bucket like every other source (T1333 step 5, 2026-12-04; fetched from Protomaps by `PYTHONPATH=. .venv/bin/python data/fetch_data.py --layers basemap`, the latest build by range requests, the same box to z15, which is also how to move to a newer ground) | 4.4 GB | sha256; the fetch verifies and records the build in `bc.source.json` |
+| the basemap the app ships (`data/generated/tiles/basemap.pmtiles`) | BUILT here from `protomaps/basemap.pmtiles` (`pipeline.deliver.tiles.basemap`), then released; not pinned (T1383: nothing we make is) | 225 MB | the build checks `protomaps/basemap.pmtiles` against its sidecar |
 | DFO salmon pages, typed | DFO's live pages (`pipeline.regs.dfo_salmon.live`) | small | today's pages |
 
 Downloads resume (`curl -C -`); rerun the script after a drop (the message says "rerun to resume" for a 404 too). A file whose sha256 differs is deleted and the run fails.
@@ -89,8 +89,8 @@ bash scripts/heavy.sh first-build 50 -- .venv/bin/python -m pipeline build --atl
 Stages and peak memory: atlas 26 min, 23 GB (the machine needs about 24 GB free); clim 24 s; tiles 9 min, 11 GB; reach
 11 min, 17 GB; deliver 12 min, 14 GB. About 1h15 in all.
 
-**The basemap is not a build stage**: bootstrap builds it from `bc.pmtiles` and releases it (a release without a basemap
-is refused). The same `bc.pmtiles` gives the same ground; for a newer OSM ground, fetch a new `bc.pmtiles` (section 7)
+**The basemap is not a build stage**: bootstrap builds it from `protomaps/basemap.pmtiles` and releases it (a release without a basemap
+is refused). The same `protomaps/basemap.pmtiles` gives the same ground; for a newer OSM ground, fetch a new `protomaps/basemap.pmtiles` (section 7)
 and run `python -m pipeline.deliver.tiles.basemap` again. After the first build, `python -m pipeline release
 --staging` works as in `release.md` (the first release has no live baseline: fetch `data/release/` from R2 or accept the
 first binding diff).
@@ -105,7 +105,7 @@ latest build, kept when the file is there; delete it to move to a newer build). 
 for each file it rewrote. Live layers drift between fetches, so a refreshed file gives a slightly different release: a
 data update, reviewed through the binding diff.
 
-Not mirrored on purpose: the region PDFs (no longer kept; nothing reads them), `data/source/runtiming/cu_tiles/` (the
+Not mirrored on purpose: the region PDFs (no longer kept; nothing reads them), `data/source/psf/run_timing/cu_tiles/` (the
 run-timing workflow fetches its own). The steelhead records and the survey chart PDFs are pinned since T1414.
 
 ## 8. Android debug build (heavy; prerequisites written from the scripts, T1120)

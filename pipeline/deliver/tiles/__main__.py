@@ -183,12 +183,13 @@ def _version_and_release(build_dir: Path, out_dir: Path, archive: Path, no_relea
                          release_root: Path = ROOTS.release) -> None:
     """P18: stamp the tile version into the archive, write the sidecar, and copy archive + mask into
     `data/release/tiles/<version>/` (the shipped set). The archive in `out_dir` stays where the dev server reads it."""
+    from pipeline.atlas.splits.bc_boundary import drawing_copy
     from pipeline.deliver.tiles import version as V
     v = V.stamp(archive, build_dir)
     print(f"tile version {v}")
     _write_sidecar(build_dir, out_dir, v)
     if not no_release:
-        d = V.to_release(archive, v, Path(release_root), SOURCE / "bc_boundary.geojson")
+        d = V.to_release(archive, v, Path(release_root), drawing_copy(SOURCE))
         print(f"released: {d}")
 
 

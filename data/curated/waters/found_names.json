@@ -21,7 +21,7 @@
      "name": "Cowichan River",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -77,7 +77,7 @@
      "name": "Maraude Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -106,7 +106,7 @@
      "name": "The Cut Coulee",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -135,7 +135,7 @@
      "name": "Crocker Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -164,7 +164,7 @@
      "name": "Baker Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -193,7 +193,7 @@
      "name": "Gray Farm Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -222,7 +222,7 @@
      "name": "Chapple Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.919,
@@ -251,7 +251,7 @@
      "name": "Belvedere Farm Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -280,7 +280,7 @@
      "name": "Rap Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -309,7 +309,7 @@
      "name": "Hamilton Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.859,
@@ -338,7 +338,7 @@
      "name": "McKay Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -367,7 +367,7 @@
      "name": "Port Augusta Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -396,7 +396,7 @@
      "name": "Beaver Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.92,
@@ -425,7 +425,7 @@
      "name": "Craig Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -454,7 +454,7 @@
      "name": "Mayfly Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.829,
@@ -483,7 +483,7 @@
      "name": "Harris Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -512,7 +512,7 @@
      "name": "Normandy Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.816,
@@ -541,7 +541,7 @@
      "name": "Jacqueline Brook",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -570,7 +570,7 @@
      "name": "Farley Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -599,7 +599,7 @@
      "name": "Devlin Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -628,7 +628,7 @@
      "name": "Loon Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -657,7 +657,7 @@
      "name": "North McNaughton Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.81,
@@ -686,7 +686,7 @@
      "name": "Pup Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -715,7 +715,7 @@
      "name": "Throup Stream",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.968,
@@ -744,7 +744,7 @@
      "name": "Benes Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.966,
@@ -773,7 +773,7 @@
      "name": "Hidden Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -802,7 +802,7 @@
      "name": "Cat Stream",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.042,
@@ -822,7 +822,7 @@
      "name": "Cat Stream",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.948,
@@ -851,7 +851,7 @@
      "name": "Salmon Brook",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.985,
@@ -880,7 +880,7 @@
      "name": "Death Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -909,7 +909,7 @@
      "name": "Rashleigh Brook",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.842,
@@ -938,7 +938,7 @@
      "name": "Darough Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.999,
@@ -967,7 +967,7 @@
      "name": "Gnarly Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -996,7 +996,7 @@
      "name": "Sheet Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -1025,7 +1025,7 @@
      "name": "Westglade Brook",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.977,
@@ -1054,7 +1054,7 @@
      "name": "Dick's Brook",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.836,
@@ -1074,7 +1074,7 @@
      "name": "Dick's Brook",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.162,
@@ -1103,7 +1103,7 @@
      "name": "Finlay Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.929,
@@ -1132,7 +1132,7 @@
      "name": "Burnham Brook",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.953,
@@ -1161,7 +1161,7 @@
      "name": "Teacher's Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.998,
@@ -1190,7 +1190,7 @@
      "name": "Mallard Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.925,
@@ -1219,7 +1219,7 @@
      "name": "Emily Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.821,
@@ -1248,7 +1248,7 @@
      "name": "Rugged Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.839,
@@ -1277,7 +1277,7 @@
      "name": "Blue Heron Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -1306,7 +1306,7 @@
      "name": "River Meadows Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.896,
@@ -1326,7 +1326,7 @@
      "name": "River Meadows Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.087,
@@ -1355,7 +1355,7 @@
      "name": "Mud Bay Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -1384,7 +1384,7 @@
      "name": "Forbidden Plateau Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -1413,7 +1413,7 @@
      "name": "Maple Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -1442,7 +1442,7 @@
      "name": "Thatcher Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.955,
@@ -1471,7 +1471,7 @@
      "name": "Hidden Hills Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -1500,7 +1500,7 @@
      "name": "Bevan Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -1529,7 +1529,7 @@
      "name": "B. P. Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.942,
@@ -1558,7 +1558,7 @@
      "name": "Stink Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -1605,7 +1605,7 @@
      "name": "Noble Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.14,
@@ -1634,7 +1634,7 @@
      "name": "Marion Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.931,
@@ -1663,7 +1663,7 @@
      "name": "Cathedral Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.914,
@@ -1692,7 +1692,7 @@
      "name": "Celtic Slough",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.864,
@@ -1721,7 +1721,7 @@
      "name": "Quesnel River (Side Channel)",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.963,
@@ -1750,7 +1750,7 @@
      "name": "Shovel Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -1779,7 +1779,7 @@
      "name": "South Ziggurat Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -1808,7 +1808,7 @@
      "name": "Cub Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -1837,7 +1837,7 @@
      "name": "Gates Spawning Channel",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.949,
@@ -1866,7 +1866,7 @@
      "name": "Tower Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -1895,7 +1895,7 @@
      "name": "Corinne Brook",
      "source": "municipal",
      "source_label": "City of Abbotsford stream layer",
-     "source_ref": "data/source/municipal/abbotsford_streams.geojson#314581,315106,317527,318064,318240",
+     "source_ref": "data/source/abbotsford/streams.geojson#314581,315106,317527,318064,318240",
      "official": false,
      "evidence": {
       "blk_overlap": 0.385,
@@ -1915,7 +1915,7 @@
      "name": "Corinne Brook",
      "source": "municipal",
      "source_label": "City of Abbotsford stream layer",
-     "source_ref": "data/source/municipal/abbotsford_streams.geojson#314581,315106,317527,318064,318240",
+     "source_ref": "data/source/abbotsford/streams.geojson#314581,315106,317527,318064,318240",
      "official": false,
      "evidence": {
       "blk_overlap": 0.219,
@@ -1935,7 +1935,7 @@
      "name": "Corinne Brook",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -1964,7 +1964,7 @@
      "name": "Jantz Stream",
      "source": "municipal",
      "source_label": "City of Abbotsford stream layer",
-     "source_ref": "data/source/municipal/abbotsford_streams.geojson#314675,318736,319961,325760,331718",
+     "source_ref": "data/source/abbotsford/streams.geojson#314675,318736,319961,325760,331718",
      "official": false,
      "evidence": {
       "blk_overlap": 0.742,
@@ -1984,7 +1984,7 @@
      "name": "Jantz Stream",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.833,
@@ -2013,7 +2013,7 @@
      "name": "Thomson Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.888,
@@ -2042,7 +2042,7 @@
      "name": "Hunt Brook",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -2071,7 +2071,7 @@
      "name": "Marshall Creek",
      "source": "municipal",
      "source_label": "City of Abbotsford stream layer",
-     "source_ref": "data/source/municipal/abbotsford_streams.geojson#314920,314962,315265,315709.0,315709.1",
+     "source_ref": "data/source/abbotsford/streams.geojson#314920,314962,315265,315709.0,315709.1",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -2100,7 +2100,7 @@
      "name": "Henry Bose Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.86,
@@ -2129,7 +2129,7 @@
      "name": "Trickle Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -2158,7 +2158,7 @@
      "name": "Jacobsen Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.856,
@@ -2187,7 +2187,7 @@
      "name": "Reedville Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.987,
@@ -2216,7 +2216,7 @@
      "name": "Gill Brook",
      "source": "municipal",
      "source_label": "City of Abbotsford stream layer",
-     "source_ref": "data/source/municipal/abbotsford_streams.geojson#316952",
+     "source_ref": "data/source/abbotsford/streams.geojson#316952",
      "official": false,
      "evidence": {
       "blk_overlap": 0.882,
@@ -2236,7 +2236,7 @@
      "name": "Gill Brook",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.935,
@@ -2265,7 +2265,7 @@
      "name": "Miami Slough",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -2294,7 +2294,7 @@
      "name": "Cloverdale Canal",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.823,
@@ -2323,7 +2323,7 @@
      "name": "Mckay Creek",
      "source": "municipal",
      "source_label": "City of Abbotsford stream layer",
-     "source_ref": "data/source/municipal/abbotsford_streams.geojson#314725,314842,314892,315002,315103",
+     "source_ref": "data/source/abbotsford/streams.geojson#314725,314842,314892,315002,315103",
      "official": false,
      "evidence": {
       "blk_overlap": 0.8,
@@ -2343,7 +2343,7 @@
      "name": "Mckay Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.843,
@@ -2372,7 +2372,7 @@
      "name": "Upper Titman Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -2401,7 +2401,7 @@
      "name": "McNally Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.809,
@@ -2430,7 +2430,7 @@
      "name": "Norum Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.937,
@@ -2459,7 +2459,7 @@
      "name": "Wilkin Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -2488,7 +2488,7 @@
      "name": "Angel Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -2517,7 +2517,7 @@
      "name": "Harper Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.931,
@@ -2546,7 +2546,7 @@
      "name": "Rae Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -2575,7 +2575,7 @@
      "name": "Fleetwood Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.853,
@@ -2604,7 +2604,7 @@
      "name": "Gourlay Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.835,
@@ -2633,7 +2633,7 @@
      "name": "North Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -2662,7 +2662,7 @@
      "name": "No Good Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -2691,7 +2691,7 @@
      "name": "Reeve Slough",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -2720,7 +2720,7 @@
      "name": "Shamrock Creek",
      "source": "municipal",
      "source_label": "City of Abbotsford stream layer",
-     "source_ref": "data/source/municipal/abbotsford_streams.geojson#314862,314881,316344,316999,317022",
+     "source_ref": "data/source/abbotsford/streams.geojson#314862,314881,316344,316999,317022",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -2740,7 +2740,7 @@
      "name": "Shamrock Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.916,
@@ -2769,7 +2769,7 @@
      "name": "Glover Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.885,
@@ -2798,7 +2798,7 @@
      "name": "Silverstream Slough",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -2827,7 +2827,7 @@
      "name": "Truckwash Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.867,
@@ -2856,7 +2856,7 @@
      "name": "Manson Canal",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.857,
@@ -2885,7 +2885,7 @@
      "name": "Saporano Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -2914,7 +2914,7 @@
      "name": "Laura Brook",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -2943,7 +2943,7 @@
      "name": "McGillivray Creek South Fork",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -2972,7 +2972,7 @@
      "name": "Shane Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -3001,7 +3001,7 @@
      "name": "Brae Slough",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.823,
@@ -3030,7 +3030,7 @@
      "name": "Stapley Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.968,
@@ -3059,7 +3059,7 @@
      "name": "McFadden Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -3088,7 +3088,7 @@
      "name": "Karen Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.911,
@@ -3117,7 +3117,7 @@
      "name": "Pylon Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.935,
@@ -3146,7 +3146,7 @@
      "name": "Kerfoot Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.856,
@@ -3175,7 +3175,7 @@
      "name": "Bean Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.94,
@@ -3204,7 +3204,7 @@
      "name": "Cohen Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.838,
@@ -3233,7 +3233,7 @@
      "name": "Everet's Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -3262,7 +3262,7 @@
      "name": "King Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.827,
@@ -3291,7 +3291,7 @@
      "name": "Buxton Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.938,
@@ -3320,7 +3320,7 @@
      "name": "Price Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -3349,7 +3349,7 @@
      "name": "Peacock Brook",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.99,
@@ -3378,7 +3378,7 @@
      "name": "Smith Brook",
      "source": "municipal",
      "source_label": "City of Abbotsford stream layer",
-     "source_ref": "data/source/municipal/abbotsford_streams.geojson#315188,322557,325238,326250,330669",
+     "source_ref": "data/source/abbotsford/streams.geojson#315188,322557,325238,326250,330669",
      "official": false,
      "evidence": {
       "blk_overlap": 0.908,
@@ -3398,7 +3398,7 @@
      "name": "Smith Brook",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.902,
@@ -3427,7 +3427,7 @@
      "name": "Problem Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.807,
@@ -3456,7 +3456,7 @@
      "name": "Kilgard Creek",
      "source": "municipal",
      "source_label": "City of Abbotsford stream layer",
-     "source_ref": "data/source/municipal/abbotsford_streams.geojson#314607,314723,315200,316156,316246",
+     "source_ref": "data/source/abbotsford/streams.geojson#314607,314723,315200,316156,316246",
      "official": false,
      "evidence": {
       "blk_overlap": 0.687,
@@ -3513,7 +3513,7 @@
      "name": "East Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.906,
@@ -3542,7 +3542,7 @@
      "name": "Canyon Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.85,
@@ -3571,7 +3571,7 @@
      "name": "Gulch Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.935,
@@ -3600,7 +3600,7 @@
      "name": "Cattle Valley Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -3629,7 +3629,7 @@
      "name": "Cottonwood Creek South",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.999,
@@ -3658,7 +3658,7 @@
      "name": "S&M Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.928,
@@ -3687,7 +3687,7 @@
      "name": "Coho Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.817,
@@ -3707,7 +3707,7 @@
      "name": "Coho Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.166,
@@ -3736,7 +3736,7 @@
      "name": "Scudamore Creek North",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.944,
@@ -3765,7 +3765,7 @@
      "name": "Lakes Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.899,
@@ -3848,7 +3848,7 @@
      "name": "Porcupine River",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.99,
@@ -3877,7 +3877,7 @@
      "name": "Meighan Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.925,
@@ -3906,7 +3906,7 @@
      "name": "Krumholtz Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -3935,7 +3935,7 @@
      "name": "Negro Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -3964,7 +3964,7 @@
      "name": "White Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.907,
@@ -3993,7 +3993,7 @@
      "name": "Boardman Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.974,
@@ -4022,7 +4022,7 @@
      "name": "Wendy Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.949,
@@ -4051,7 +4051,7 @@
      "name": "College Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.802,
@@ -4080,7 +4080,7 @@
      "name": "North Hermann Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4109,7 +4109,7 @@
      "name": "Nabors Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4138,7 +4138,7 @@
      "name": "Camp Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.875,
@@ -4167,7 +4167,7 @@
      "name": "Ninebark Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.821,
@@ -4196,7 +4196,7 @@
      "name": "Hunlen Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4225,7 +4225,7 @@
      "name": "Norguard Brook",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4254,7 +4254,7 @@
      "name": "Huszar Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.864,
@@ -4283,7 +4283,7 @@
      "name": "Panorama Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.988,
@@ -4312,7 +4312,7 @@
      "name": "Jessie Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4341,7 +4341,7 @@
      "name": "Pluton Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4370,7 +4370,7 @@
      "name": "Frank Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.971,
@@ -4399,7 +4399,7 @@
      "name": "Brigade Bay Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.811,
@@ -4428,7 +4428,7 @@
      "name": "Coffin Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4457,7 +4457,7 @@
      "name": "Senate Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4486,7 +4486,7 @@
      "name": "Temple Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4515,7 +4515,7 @@
      "name": "Roche Point Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4544,7 +4544,7 @@
      "name": "Burton Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4573,7 +4573,7 @@
      "name": "Empress Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4602,7 +4602,7 @@
      "name": "Windsor Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.905,
@@ -4631,7 +4631,7 @@
      "name": "Fromme Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4660,7 +4660,7 @@
      "name": "Maude Frickert Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.824,
@@ -4689,7 +4689,7 @@
      "name": "Damsoon Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.921,
@@ -4718,7 +4718,7 @@
      "name": "Queen's Cup Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.825,
@@ -4747,7 +4747,7 @@
      "name": "Stuyvesant Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4776,7 +4776,7 @@
      "name": "Emsley Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4805,7 +4805,7 @@
      "name": "Balloon Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.997,
@@ -4834,7 +4834,7 @@
      "name": "Wyssen Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4863,7 +4863,7 @@
      "name": "Elderberry Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4892,7 +4892,7 @@
      "name": "Nygaard Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.992,
@@ -4921,7 +4921,7 @@
      "name": "Grennon Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -4950,7 +4950,7 @@
      "name": "One Eye Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.939,
@@ -4979,7 +4979,7 @@
      "name": "Wolverine Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.858,
@@ -5008,7 +5008,7 @@
      "name": "Boulder Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.887,
@@ -5037,7 +5037,7 @@
      "name": "Paranoid Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.884,
@@ -5066,7 +5066,7 @@
      "name": "Sundown Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.926,
@@ -5095,7 +5095,7 @@
      "name": "Colwood Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -5124,7 +5124,7 @@
      "name": "Thomas Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.901,
@@ -5153,7 +5153,7 @@
      "name": "Skullhead Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.96,
@@ -5182,7 +5182,7 @@
      "name": "Beer Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -5211,7 +5211,7 @@
      "name": "Round Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.828,
@@ -5240,7 +5240,7 @@
      "name": "Spring Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -5269,7 +5269,7 @@
      "name": "Drifter Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -5298,7 +5298,7 @@
      "name": "East Gray Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.922,
@@ -5327,7 +5327,7 @@
      "name": "Lions Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.879,
@@ -5356,7 +5356,7 @@
      "name": "Peach Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.874,
@@ -5385,7 +5385,7 @@
      "name": "Lodgepole Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.817,
@@ -5414,7 +5414,7 @@
      "name": "Shannon Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.942,
@@ -5443,7 +5443,7 @@
      "name": "Last Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -5472,7 +5472,7 @@
      "name": "Outrigger Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.841,
@@ -5492,7 +5492,7 @@
      "name": "Outrigger Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.023,
@@ -5521,7 +5521,7 @@
      "name": "Carnival Creek",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 1.0,
@@ -5550,7 +5550,7 @@
      "name": "Paul Said Brook",
      "source": "osm",
      "source_label": "OpenStreetMap (app basemap, OSM 2026-03-05)",
-     "source_ref": "data/source/bc.pmtiles",
+     "source_ref": "data/source/protomaps/basemap.pmtiles",
      "official": false,
      "evidence": {
       "blk_overlap": 0.975,

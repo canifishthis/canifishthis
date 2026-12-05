@@ -127,7 +127,7 @@ class Artifact:
 ARTIFACTS = [
     Artifact(
         name="gauge match",
-        roster=SOURCE / "bc_hydrometric_stations.json",
+        roster=SOURCE.hydrometric_stations,
         frozen=_C.gauges.matches,
         # SURGICAL (T94): match into the generated file, then promote ONLY the stations the gate
         # found. A full promote rewrote 1,042 rows and demoted 25 on 2026-10-10.
@@ -141,9 +141,9 @@ ARTIFACTS = [
     ),
     Artifact(
         name="gauge water-body type",
-        roster=SOURCE / "bc_hydrometric_stations.json",
+        roster=SOURCE.hydrometric_stations,
         # T331: scraped from ECCC, so SOURCE data (`waterbody_type.TYPES_FILE`), still frozen against the roster
-        frozen=SOURCE / "bc_station_waterbody_type.json",
+        frozen=SOURCE.station_waterbody_types,
         regenerate="python -m pipeline.gauges.generate.waterbody_type",
         roster_ids="station",
         frozen_ids="stations.*",
@@ -161,7 +161,7 @@ ARTIFACTS = [
     ),
     Artifact(
         name="bathymetry sheet match",
-        roster=SOURCE / "bc_bathymetry_sheets.json",
+        roster=SOURCE.bathymetry_sheets,
         # the chart matches `pipeline.bathymetry.accept` writes (absent until then): `{"matches": [{chart_id, …}]}`,
         # a refusal a row too; `chart_id` is the sheet layer's WATERBODY_IDENTIFIER (`bathymetry.propose`), the very
         # field the roster's `waterbody_identifier` is (`data/fetch_data.py` `fetch_bathymetry_sheets`)

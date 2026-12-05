@@ -1,7 +1,7 @@
 """(T1021) pipeline-ci's "No hardcoded curated or source paths" gate, run as CI runs it (the step's own `run`, read
 from the workflow) on a planted tree and on this one.
 
-The gate matched `"data/<one segment>.<ext>"` and two allowlisted forms, so `Path("data/source/hydat.sqlite3")` and
+The gate matched `"data/<one segment>.<ext>"` and two allowlisted forms, so `Path("data/source/eccc/hydat.sqlite3")` and
 `Path("cache/dfo_salmon/history")` lived (T994 finding 7). It now refuses (scripts/check_data_paths.py, by the AST) any
 string that starts a path under data/ or cache/, with no file allowlisted and only docstrings and comments exempt: a
 string that only names a path carries `# path-label: <why>` on its line, and the labels let through are pinned here.
@@ -185,12 +185,12 @@ def test_the_gate_takes_comments_docs_tests_labels_and_other_words(tmp_path):
 #: (the #97 review) EVERY string the gate lets through on its label, by file and text (line numbers move with edits):
 #: a new label is a diff here, read in review
 LABELS = {
-    ("pipeline/atlas/build.py", "data/source/municipal/osm_streams.geojson"),
-    ("pipeline/atlas/build.py", "data/source/municipal/manual_streams.geojson"),
-    ("pipeline/atlas/build.py", "data/source/municipal ("),
+    ("pipeline/atlas/build.py", "data/source/osm/streams.geojson"),
+    ("pipeline/atlas/build.py", "data/curated/waters/manual_streams.geojson"),
+    ("pipeline/atlas/build.py", "data/source/"),
     ("pipeline/common/sources.py", "data/LICENSE-ODbL.md"),
-    ("pipeline/common/sources.py", "data/source/bc_places.json"),
-    ("pipeline/common/sources.py", "data/source/municipal/osm_streams.geojson"),
+    ("pipeline/common/sources.py", "data/source/osm/places.json"),
+    ("pipeline/common/sources.py", "data/source/osm/streams.geojson"),
     ("pipeline/common/sources.py", "data/curated/waters/added_streams.json"),
     ("pipeline/common/sources.py", "data/curated/waters/added_lakes.geojson"),
     ("pipeline/common/sources.py", "data/curated/waters/found_names.json"),
@@ -198,9 +198,9 @@ LABELS = {
     ("pipeline/common/sources.py", "data/generated/review/tidal/tidal-osm-landmarks.json"),
     ("pipeline/common/sources.py", "data/fetch_data.py"),
     ("pipeline/deliver/release/regs_fixture.py", "data/release/r-*"),
-    ("pipeline/gauges/feed/publish.py", "data/source/bc_hydrometric_stations.json"),
+    ("pipeline/gauges/feed/publish.py", "data/source/eccc/hydrometric_stations.json"),
     ("pipeline/regs/review/split_suggest.py", "data/curated/waters/cuts.json anchor: "),
-    ("pipeline/regs/review/tidal.py", "data/source/dfo_tidal_areas/2026-10-28/fm-gp/rec/definitions-eng.html"),
+    ("pipeline/regs/review/tidal.py", "data/source/dfo/tidal_area_pages/2026-10-28/fm-gp/rec/definitions-eng.html"),
     ("pipeline/regs/steelhead/known_waters.py", "data/generated/steelhead/steelhead_waters.json"),
     ("pipeline/release.py", "data/curated"),
     ("pipeline/release.py", "data/"),

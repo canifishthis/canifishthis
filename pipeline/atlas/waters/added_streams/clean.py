@@ -7,7 +7,7 @@ fields), and maps every feature to:
     {source, src_id, name, connect_to_hint, ftype, fish, species, trib_parent, drainage}
 
 Nothing is filtered by type — `ftype`/`fish` are carried as tags so a later batch can filter. Output
-is a lon/lat FeatureCollection written to `data/generated/municipal/cleaned/<source>.geojson`.
+is a lon/lat FeatureCollection written to `data/generated/added_streams/cleaned/<source>.geojson`.
 """
 
 from __future__ import annotations
@@ -17,16 +17,15 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
-from pipeline.common.curated import SOURCE
+from pipeline.common.curated import CURATED, GENERATED, SOURCE
 
-#: The raw municipal exports — FETCHED from four city open-data portals, so they live with
-#: every other fetched thing. They are TRACKED in git despite being source: they are small
+#: The raw exports — FETCHED from four city open-data portals and OpenStreetMap, each in the folder of its publisher
+#: and licence (`SOURCE.abbotsford_streams` ...; T1382). They are TRACKED in git despite being source: they are small
 #: (20,064 features across four files), the portals rewrite their URLs, and the minted ids
 #: bound to them are an ABI — a re-download that returned something slightly different
-#: would remint 361 streams and strand every split pointing at the old ones.
-_DATA = SOURCE / "municipal"
-#: `clean.py`'s output is a pure function of the raw, so it is generated, not curated. (T777) Nothing here names its
-#: folder any more: an unused `_CLEANED = generated(...)` made `data/generated/municipal` on every import.
+#: would remint 361 streams and strand every split pointing at the old ones. The one drawn by hand is curated
+#: (`CURATED.waters.manual_streams`), not fetched.
+#: `clean.py`'s output is a pure function of the raw, so it is generated, not curated: `GENERATED.added_streams / "cleaned"`.
 
 _JUNK_NAMES = {"", "hide", "na", "n/a", "none", "null", "unnamed"}
 
@@ -144,14 +143,14 @@ def _map_abbotsford(p: dict) -> dict:
 
 
 def _map_osm(p: dict) -> dict:
-    """T222: hand-picked OpenStreetMap waterways (`osm_streams.geojson`), each feature already one named line."""
+    """T222: hand-picked OpenStreetMap waterways (`osm/streams.geojson`), each feature already one named line."""
     name = _title(p.get("name"))
     return {"src_id": p.get("id"), "name": name, "connect_to_hint": "", "ftype": "stream",
             "fish": "", "species": "", "trib_parent": _trib_parent(name)}
 
 
 def _map_manual(p: dict) -> dict:
-    """T806 (owner 2026-11-16): a channel drawn BY HAND (`manual_streams.geojson`) for a recorded owner decision, each
+    """T806 (owner 2026-11-16): a channel drawn BY HAND (`data/curated/waters/manual_streams.geojson`) for a recorded owner decision, each
     feature one named line, its vertex order the flow (head first)."""
     name = _title(p.get("name"))
     return {"src_id": p.get("id"), "name": name, "connect_to_hint": "", "ftype": "stream",
@@ -162,10 +161,15 @@ _SOURCES: dict[str, Callable[[dict], dict]] = {
     "port_moody": _map_port_moody, "burnaby": _map_burnaby,
     "squamish": _map_squamish, "abbotsford": _map_abbotsford, "osm": _map_osm, "manual": _map_manual,
 }
-# raw file basename per source
-_FILES = {"port_moody": "port_moody_esa_streams", "burnaby": "burnaby_waterways",
-          "squamish": "squamish_watercourses", "abbotsford": "abbotsford_streams",
-          "osm": "osm_streams", "manual": "manual_streams"}
+
+
+def raw_path(source: str) -> Path:
+    """The raw GeoJSON of one source: a named source file, or (`manual`) the curated one."""
+    if source == "manual":
+        return Path(CURATED.waters.manual_streams)
+    return Path({"port_moody": SOURCE.port_moody_streams, "burnaby": SOURCE.burnaby_waterways,
+                 "squamish": SOURCE.squamish_watercourses, "abbotsford": SOURCE.abbotsford_streams,
+                 "osm": SOURCE.osm_streams}[source])
 
 # (T679 #13) THE HAND FIXES are curated data, not code: `waters/added_stream_calls.json` (`calls()`) — a feature dropped
 # by name, a misspelt name mapped onto its creek, a single bad piece dropped by src_id, a piece forced to drain into a
@@ -259,15 +263,14 @@ def clean_features(features: list[dict], source: str) -> list[dict]:
     return out
 
 
-def clean_source(source: str, data_dir: Path = _DATA) -> list[dict]:
-    raw = json.loads((data_dir / f"{_FILES[source]}.geojson").read_text(encoding="utf-8"))
+def clean_source(source: str) -> list[dict]:
+    raw = json.loads(raw_path(source).read_text(encoding="utf-8"))
     return clean_features(raw.get("features", []), source)
 
 
-def write_cleaned(source: str, data_dir: Path = _DATA) -> Path:
-    feats = clean_source(source, data_dir)
-    out_dir = data_dir / "cleaned"
-    out_dir.mkdir(parents=True, exist_ok=True)
+def write_cleaned(source: str) -> Path:
+    feats = clean_source(source)
+    out_dir = GENERATED.mkdir("added_streams", "cleaned")
     out = out_dir / f"{source}.geojson"
     out.write_text(json.dumps({"type": "FeatureCollection", "features": feats}, indent=1),
                    encoding="utf-8")
