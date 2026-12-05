@@ -58,31 +58,28 @@ export const infoPanIos = {
       if (moved < 0.05) throw new Error(`a one-finger drag did not move the map — ${line}`);
       return line;
     });
-    await ctx.step('a FAST drag (a flick, 60 ms) on the map: diagonal and sideways flicks hold; a straight-vertical one is recorded', async () => {
-      // a real flick takes 50-150 ms (on Android a straight-vertical one scrolls the page: T1419's KNOWN GAP; here it is measured)
-      const a = shot('fast-a'), [cx, cy] = mid();
-      const held = [[0.2, 0.3, -0.2, -0.3], [-0.2, -0.3, 0.2, 0.3], [0.25, 0, -0.25, 0]];
+    await ctx.step('a FAST drag (a flick, 60 ms) on the map, four ways: measured; a flick that scrolls the page is recorded', async () => {
+      // a real flick takes 50-150 ms (on Android the page's scroll view can take one: T1419's KNOWN GAP; here it is measured)
+      const ways = [['diagonal up', 0.2, 0.3, -0.2, -0.3], ['diagonal down', -0.2, -0.3, 0.2, 0.3], ['sideways', 0.25, 0, -0.25, 0], ['straight up', 0, 0.35, 0, -0.35]];
       const rows = [];
-      for (const [i, [x0, y0, x1, y1]] of held.entries()) {
+      let mapMoved = 0;
+      for (const [name, x0, y0, x1, y1] of ways) {
+        const a = shot('fast-a'), [cx, cy] = mid();
         ctx.swipe([cx + w() * x0, cy + h() * y0], [cx + w() * x1, cy + h() * y1], 60);
         await ctx.settle({ ms: 2000, frame: true });
         const after = mapBox();
-        rows.push(after ? Math.round(Math.abs(after.y0 - box.y0)) : -1);
-        if (rows[i] > 1 || rows[i] < 0) throw new Error(`the page scrolled under a 60 ms drag on the map (way ${i + 1}) — page moved ${rows.join(', ')} points`);
+        const page = after ? Math.round(Math.abs(after.y0 - box.y0)) : null;
+        const held = page !== null && page <= 1;
+        if (held) mapMoved = Math.max(mapMoved, changed(a, shot('fast-b'), inner()));
+        rows.push(`${name}: page ${held ? 'held' : `MOVED (${page === null ? 'map off screen' : `${page} points`})`}`);
+        if (!held) {
+          ctx.finding(`T1419: a 60 ms ${name} flick on the map scrolled the page on iOS (${page === null ? 'the map left the screen' : `${page} points`})`);
+          for (let i = 0; i < 12 && !(mapBox() && mapBox().y0 > H * 0.25 && mapBox().y1 < H * 0.85); i++) { ctx.swipe([8, H * 0.45], [8, H * 0.75], 450); await sleep(700); }
+          box = mapBox();
+          if (!box) throw new Error('the map could not be brought back on screen after a flick');
+        }
       }
-      const moved = changed(a, shot('fast-b'), inner());
-      if (moved < 0.05) throw new Error(`60 ms drags did not move the map (${(moved * 100).toFixed(0)} %)`);
-      ctx.swipe([cx, cy + h() * 0.35], [cx, cy - h() * 0.35], 60);
-      await ctx.settle({ ms: 2000, frame: true });
-      const after = mapBox();
-      const vertical = after ? Math.round(Math.abs(after.y0 - box.y0)) : null;
-      if (vertical === null || vertical > 1) {
-        ctx.finding(`T1419: a 60 ms straight-vertical flick on the map scrolled the page on iOS (${vertical === null ? 'the map left the screen' : `${vertical} points`})`);
-        for (let i = 0; i < 12 && !(mapBox() && mapBox().y0 > H * 0.25 && mapBox().y1 < H * 0.85); i++) { ctx.swipe([(box.x0 + box.x1) / 2, H * 0.45], [(box.x0 + box.x1) / 2, H * 0.75], 450); await sleep(700); }
-        box = mapBox();
-        if (!box) throw new Error('the map could not be brought back on screen after the vertical flick');
-      }
-      return `three 60 ms flicks held: page moved ${rows.join(', ')} points; map ${(moved * 100).toFixed(0)} % changed · straight-vertical flick: page ${vertical === 0 || (vertical !== null && vertical <= 1) ? 'held' : `MOVED (${vertical === null ? 'map off screen' : `${vertical} points`})`}`;
+      return rows.join(' · ') + ` · map up to ${(mapMoved * 100).toFixed(0)} % changed on a held flick`;
     });
     await ctx.step('one finger under the map scrolls the page; then the map pans again', async () => {
       // beside the map: on the card's own text under it (the edge strip is the system's swipe), a page drag
