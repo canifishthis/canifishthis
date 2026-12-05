@@ -1069,9 +1069,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
 
   const scale = metricScale(scaleAt.lat, scaleAt.zoom, SCALE_MAX_WIDTH);
   const spotKey = spotsKey(spots?.points, spots?.selected ?? null);
-  const spotMarks = useMemo(() => (spots ? spotMarkers(spots.points, scaleAt.zoom, spots.selected) : []),
+  const spotMarks = useMemo(() => (spots ? spotMarkers(spots.points, scaleAt.zoom, spots.selected, spots.ownMap === true) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [spotKey, scaleAt.zoom]);
+    [spotKey, scaleAt.zoom, spots?.ownMap]);
   spotsAt.current = { marks: spotMarks, zoom: scaleAt.zoom };
   // (T674) the marks a screen reader is given a button for: the ones on the map now, never a spot the camera has left
   const spotsSaid = useMemo(() => spotsInView(spotMarks, seenAt), [spotMarks, seenAt]);

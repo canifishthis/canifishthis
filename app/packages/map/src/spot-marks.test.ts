@@ -42,7 +42,7 @@ describe("(T316) spot marks as map layers", () => {
     expect([s1.img, s1.sel, s1.text, s1.label, s1.ext]).toEqual(
       [spotImageName(SPOT_PIN.face, true, C), 1, "", "Tamihi run", spotFace({ selected: true, count: 1 }).extent]);
     expect([park.text, park.img, park.label]).toEqual(["P", spotImageName(SPOT_PIN.groupFace, false, C), ""]);
-    const group = spotsData(spotMarkers([A, B], 6, null), C).features[0] as { properties: Record<string, unknown> };
+    const group = spotsData(spotMarkers([A, B], 9, null), C).features[0] as { properties: Record<string, unknown> };
     expect([group.properties.text, group.properties.img]).toEqual(["2", spotImageName(SPOT_PIN.groupFace, false, C)]);
   });
 

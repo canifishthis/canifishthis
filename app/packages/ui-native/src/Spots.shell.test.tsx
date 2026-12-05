@@ -43,6 +43,7 @@ vi.mock("./MapScreen", async () => {
         <Text testID="map-pins">
           {(p.spots?.points ?? []).map((x) => `${x.title} @${x.lat},${x.lon}`).join(" | ") || "none"}
         </Text>
+        <Text testID="map-own">{p.spots?.ownMap ? "own map" : "browse map"}</Text>
         <Text testID="map-selected">{`selected ${p.spots?.selected ?? "-"} marker ${p.marker ? "yes" : "no"}`}</Text>
         {p.spots && spotMarkers(p.spots.points, 14, p.spots.selected).map((m) => (
           // (T316) the renderers draw the marks as map layers and keep one named button per mark (a screen reader's)
@@ -188,6 +189,24 @@ describe("(T131) a spot's pin opens the spot", () => {
     act(() => { fireEvent.click(screen.getByRole("button", { name: "Back" })); });
     await waitFor(() => expect(screen.getByTestId("water-map-where")).toBeTruthy(), { timeout: 20_000 });
     expect([open, where()]).toEqual(["spot Tamihi run | ‹ Back", "water map | selected s1 marker no"]);
+  }, 60_000);
+});
+
+describe("(T1424) only a water's own map shows its spots at any zoom (pins from zoom 9 elsewhere)", () => {
+  it("the browse maps are handed no own-map flag; the water page's map is", async () => {
+    mount("map", memory());
+    const browse = screen.getByTestId("map-own").textContent;
+    cleanup();
+    const start: Route = { mode: "water", from: { ...HOME, tab: "map" },
+                           stack: [{ item: "gnis:8634" as ItemId, part: 1, tapSid: null, at: null, view: "map" }] };
+    render(
+      <GestureHandlerRootView>
+        <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+               tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={start} loader={openRegsFixture()}
+               spots={SPOTS} layerStore={memory()} />
+      </GestureHandlerRootView>);
+    await waitFor(() => expect(screen.getByTestId("water-map-where")).toBeTruthy(), { timeout: 20_000 });
+    expect([browse, screen.getByTestId("map-own").textContent]).toEqual(["browse map", "own map"]);
   }, 60_000);
 });
 
