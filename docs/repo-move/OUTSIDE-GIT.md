@@ -65,8 +65,9 @@ copied; the repo is public. Sources: the repo's scripts and docs read from `main
 | `bc.pmtiles` (4.4 GB) | `data/source/` | basemap build only | bootstrap (pinned hash-keyed, T1333 step 5), or `fetch_data.py --layers basemap` (Protomaps latest build, range requests; T1383) | yes: fresh-machine.md |
 | `basemap.pmtiles` (225 MB, the released one) | `data/generated/tiles/` | tiles, release | built from `bc.pmtiles` by bootstrap (`pipeline.deliver.tiles.basemap`), then released; not pinned (T1383) | yes: fresh-machine.md |
 | Depth vector zips (510) | `data/source/bc/bathymetry_vectors/` | depth lines | bootstrap (pinned), or `fetch_data.py --layers bathymetry_vectors` from the Province (T1383) | yes: fresh-machine.md |
-| `fwa_coast.gpkg` (559 MB) | `data/source/` | atlas coast cut (T678) | `fetch_data.py` (fwa_rivers, land layers) | NO: not pinned, not in bootstrap |
-| DFO salmon pages, typed | `data/generated/` (ignored) | bundle | bootstrap runs `pipeline.regs.dfo_salmon.live` | yes: bootstrap.sh |
+| `fwa/coast.gpkg` (586 MB) | `data/source/` | atlas coast cut (T678) | bootstrap (pinned, T1333 step 5), or `fetch_data.py` (fwa_rivers, land layers) | yes: `source_pins fetch` |
+| DFO salmon pages, typed | `data/generated/` (ignored) | bundle | bootstrap runs `pipeline.regs.dfo_salmon.live` (a clone set up without bootstrap has none: the bundle stops until it runs, T1333) | yes: bootstrap.sh |
+| In-season resolution, feed copy | `data/generated/inseason/` (`resolved.json`, `feed/`; ignored) | the build's `inseason` stage, bundle | none: a bare machine's build makes a first-build resolution; a clone holding a live release in `data/release/` but no resolution is refused (it would resolve on that release, another atlas), so copy the folder (and `regs/dfo_salmon/`) from the machine that made the release (T1333, 2026-12-04) | yes: this row |
 | Map glyphs and sprites | `data/source/map-assets/` | tiles stage | the tiles stage, pinned to a commit | yes: fresh-machine.md |
 | Pinned MapLibre AAR (423 MB) | `cache/maplibre/13.7.1-main.3a6b955/` | every Android build | `bash app/tools/maplibre-android/build.sh <dir>` downloads it when `maplibre-android.lock.json` has `"published": true`; until then `scripts/heavy.sh mln-aar 30 -- bash app/tools/maplibre-android/build.sh --compile <dir>` (12 min) | yes: maplibre README, precheck |
 | Habitat model (6.7 GB); steelhead records | `data/source/bc/habitat_access.gpkg`; `data/source/steelhead/` | water facts, `known_waters` | model pinned (T1333); `known_waters` re-fetches the records | yes: `source_pins fetch`; fresh-machine.md |
@@ -142,12 +143,8 @@ copied; the repo is public. Sources: the repo's scripts and docs read from `main
 1. **`CLAUDE.md` (root) is git-ignored** (`.gitignore` line 53). It holds the rule "parser runs are HUMAN-ONLY" and the
    RTK notes. A fresh clone has no `CLAUDE.md`, so an agent there does not see the parser rule. AGENTS.md rule A1 says
    the same, so the rule survives, but the file itself exists only on this Mac. `.claude/CLAUDE.md` likewise.
-2. **`data/source/fwa_coast.gpkg` (559 MB) is not pinned or fetched by bootstrap.** The atlas reads it
-   (`SOURCE.coast_gpkg`, `pipeline/atlas/inputs.py`); `pins.json` has no entry and `bootstrap.sh` skips it.
-   The T416 proof (2026-11-05) pre-dates T678, so a fresh atlas build may stop here. Needs a try (T1120 step 2).
-3. **Installs bootstrap does not do:** no `pnpm install`, no `core.hooksPath`, no Node or pnpm version check. A fresh
-   clone's first push fails `pre-push` (`.githooks/pre-push` needs `.venv`) until hooks and installs are done by hand.
-   T1112 covers worktrees; the fresh-clone case is the same missing step.
+2. RESOLVED (T1333, 2026-12-04): the coast is pinned as `fwa/coast.gpkg`; bootstrap fetches it with every pin.
+3. RESOLVED: bootstrap sets `core.hooksPath`, makes `.venv` and runs `pnpm -C app install` when pnpm is there (no version check).
 4. **`fresh-machine.md` says "Secrets: none are needed to build"**, true for data, but a phone build needs the
    Android SDK/NDK/JDK or Xcode, which the page never lists (it stops at the data build). No page lists the
    mobile toolchain: JDK path default, SDK, NDK 28.2 + CMake 3.31.6 for MapLibre, AVD names, Xcode version, CocoaPods.

@@ -7,9 +7,9 @@ Heavy jobs only through `scripts/heavy.sh`; a read-only review agent before each
 - THE NEW CHECKOUT is `~/dev/personal/canifishthis`: a fresh clone (owner 12-03: "A. Re-clone, same repo"), on main,
   hooks, its own `.venv`, app installed. Run it in a clean env: `env -u VIRTUAL_ENV` and a PATH without the old
   checkout's `.venv` (the old one leaks in from a shell started there).
-- The OLD checkout `~/dev/personal/BC-freshwater-fishing-regulations` stays until the new clone is proven (owner 12-03:
-  "We want to make sure new one is good before deleting old one too"): every source compared, a full build there with
-  its binding diff read by him, and the full gate passing there. Then ask him. `fresh-T1333` is deleted.
+- The OLD checkout `~/dev/personal/BC-freshwater-fishing-regulations` is no longer needed for T1333 (proven 12-04), but
+  14 worktrees of other chats hang off it, 3 with unsaved work. Owner 12-04: "I will let other chats finish then we can
+  make sure everythign is good before deleting": keep it; delete only after that check WITH him.
 - T1383 (#547) merged: `data/fetch_data.py` fetches every upstream source (`bc.pmtiles` from Protomaps, the depth zips
   as `bathymetry_vectors`); the synopsis extraction and row boxes are in git (`data/curated/regulations/`); the basemap
   is built, not pinned. T1388 (#550) filed: explore proving the full build on GitHub.
@@ -33,27 +33,17 @@ Heavy jobs only through `scripts/heavy.sh`; a read-only review agent before each
 - Step 6 build (12-03): basemap twice = same bytes (`basemap-bde434178b47`); live reach run in
   `data/generated/release/baseline/`; old sources + main's code = live atlas. New downloads move areas by rounding:
   closures fixed by T1392, membership by T1399 (its Findings: numbers, real upstream edits).
-- Scratch, ask before deleting: worktrees `~/dev/personal/wt-T1333-x1`, `-x2` (x2's curated edit is scratch), the
-  failed `full_next`, `wt-T1392`'s side atlases `t1392` (failed) and `t1392b`. The refetch's `*.source.json` stay uncommitted until the pins.
-  FIDQ still down (12-03 17:19). Long jobs: Mac on power, lid open (the side atlases slept 2 h).
+- My scratch (the five worktrees, the superseded branch, `bc.pmtiles.prev`) deleted 12-04 (owner: "A. Delete all").
+  FIDQ still down, and it no longer matters. Long jobs: Mac on power, lid open.
 
 ## Next, in `~/dev/personal/canifishthis`
-1-2. T1392 (#572) and T1399 (#573, owner 12-04: "A. Go, as built"; RULINGS Z17) merged. T1399's side atlas `t1399` vs
-   live: nothing unexplained; a run along a line at a piece's end counts (Z4). Scratch, ask before deleting:
-   `wt-T1399` (on `docs/T1399-done`) and its side atlas `t1399`; `wt-T1405` (side atlases `t1402`, `t1402b`) and the
-   unpushed local branch `fix/T1402-mark-seeds-with-inside-water` (superseded by T1405).
-3. The FULL build (`python -m pipeline build --atlas --promote --hold-latest` via `scripts/heavy.sh`). A new clone
-   lacks `data/generated/inseason/resolved.json`, `inseason/feed/`, `regs/dfo_salmon/`: copied (OUTSIDE-GIT, step 7).
-4. Binding diff read 12-04 (T1333 ## Owner): DFO snapshot kept, 0.12.0, the Morice loss fixed by T1405 (#578). Full
-   build again = `t1402b`; its diff = his minus the Morice; DFO dry-run: no change. He accepted it; NO staging release
-   until he says. Left for the release: the 7 stale taps fixtures (Fraser x15, West Road x27; `taps.py`).
-5. He said go (12-04: pins are not a release): pin the refetched files AND the copied depth zips (`source_pins pin`,
-   uploads to the build bucket; commit the sidecars with the pins), `bc.pmtiles` hash-keyed (drop its `URL_NOT_BY_SHA`
-   exception and the bootstrap caveat); the full gate (`scripts/before_pr.sh`). Staging only; production is his.
-   After it merges, delete the 26 old keys those pins replaced (owner 12-04: "yes delete old objects").
-6. Dropped (owner 12-04: "pin the charts vectors too and then the fact it is down is okay"): no FIDQ retry owed.
-7. Ask him about deleting the old checkout (and the scratch worktrees). Update `docs/repo-move/OUTSIDE-GIT.md`,
-   `docs/runbooks/fresh-machine.md`, this page.
-8. T1382: the loose `data/source/` files into publisher folders, ONE PR, after step 6 (owner 12-03).
+1-6. Done 12-04: T1392 (#572), T1399 (#573), T1405 (#578: the Morice). The full build: its binding diff = what he read
+   minus the Morice; DFO dry-run: no change; he accepted it (T1333 ## Owner). The pins: #587 (27 re-pins, `bc.pmtiles`
+   hash-keyed); the 26 old keys deleted; all 539 pins answer. The depth zips were pinned already: no FIDQ retry owed.
+   NO staging release from the new clone until he says (cut as 0.12.0, `release --cut`, his process).
+7. Before any release: the 7 stale taps fixtures (Fraser x15, West Road x27; `app/tools/regs-recut/taps.py` on the
+   candidate, rehearsal log in the chat). The old checkout: see above. OUTSIDE-GIT names the in-season and DFO
+   trees a clone beside an old checkout copies.
+8. T1382: the loose `data/source/` files into publisher folders, ONE PR (owner 12-03; step 6 is settled).
 9. Claude memory lives under `~/.claude/projects/<path with dashes>/memory/`; a note written under one checkout's
    path is copied to the other's by hand.
