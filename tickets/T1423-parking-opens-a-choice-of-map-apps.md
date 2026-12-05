@@ -45,3 +45,8 @@ app they want to open or set default."
 - Next: the owner's pick (his step), then build through the `ui` agent; phone pictures after the pick.
 
 ## Owner
+- [x] 2026-12-05 — the Parking menu, from `T1423-files/parking-proposal*.png` (A Our menu, Always switch; B Our menu,
+  then Once or Always; C The phone's own menu) → "Use A again the webapp should not have it so In terms of dev. Also
+  back to the satellite corridor web app is maplibra not mapbox and esri still. Only one still esri. Also for A here
+  make sure it is bruttalist. Also why not just C own menu?" — A, brutalist; no Parking menu on the web app. His
+  "why not C" is answered in chat the same day (see the next line).

@@ -35,6 +35,9 @@ only appear when zoomed in a bit so not visible at fullly zoomed out etc".
   Readable at the largest text (T1418).
 
 ## Owner
+- [x] 2026-12-05 — part 2, the zoom where spot pins show, from `T1424-files/zoom-proposal.png` (A from zoom 9, the
+  spot chosen last stays; B a number further out; C from zoom 8; D from zoom 9, all hide) → "D: From zoom 9, all
+  hide". No new "spot chosen last" rule; a water's own map still shows its spots (shared by every option).
 
 ## Part 1 — the tap (2026-12-05, lane T1424a)
 **Cause unknown, not reproduced.** On today's main a real finger tap opens the spot on the first try, in every case
