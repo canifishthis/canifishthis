@@ -26,22 +26,18 @@ page says where to work and how to start.
 - T1416: #625 18.3, #626 17.1, #622 34.0 min from the last push (T1432 items 8-11). No cut, no staging.
 - T1382 (#615) merged; never remove wt-T1382 or `/private/tmp/claude-502/s/298831540972/scratchpad/moves.tsv` unasked.
 
-## Morning: the owner's questions, in this order (pictures in chat right before each dialog)
-1. Corridors: `tickets/T1411-files/corridors-proposal-*.png`; `corridors-proposal.md` "The question".
-2. Bottom of the map, two questions: `tickets/T1431-files/bottom-proposal*.png`, `bottom-fish.png`, `bottom-proposal.md`.
-3. Parking: `tickets/T1423-files/parking-proposal*.png`, `parking-proposal.md`. The pictures say "Close"; T41 keeps
-   one close word ("Done") for every sheet unless he says otherwise.
-4. Spot zoom: `tickets/T1424-files/zoom-proposal.png`, `zoom-proposal.md`.
-5. T1419 Android Mapbox fast flick still scrolls the page: native requestDisallowInterceptTouchEvent per engine, RNGH
-   Native on the engine's own map view, or leave it.
-Report only: T1425 counts (`T1425-files/counts.md`); heavy.sh gave rc=0 on a build-ios-sim.sh syntax error (cause not
-found); the dev server 404s /assets/fonts; web satellite "interpolationFactor is not a function"; "2-7" is the
-basemap's zone label; Mapbox spot pins and P are about half MapLibre's size. Record each answer verbatim in that
-ticket's `## Owner` (T1411, T1431, T1423, T1424, T1419) by PR, the same turn.
+## Owner picks (2026-12-05, verbatim in each ticket's `## Owner`)
+- Corridors B (outline, plain outside). The web keeps it while it is built and loses it later; the web is MapLibre with
+  the one Esri satellite source.
+- Map bottom A (the switch stays at the bottom), painted fish (T1428), T1420 by A. Parking C, the phone's own menu
+  (picked after the reasons against it); no Parking menu on the web. Spot zoom D: pins from zoom 9, none further out.
+- T1419's Android Mapbox flick gap: "Leave it".
+- Told him, report only: heavy.sh gave rc=0 on a build-ios-sim.sh syntax error (cause not found); the dev server 404s
+  /assets/fonts; web satellite "interpolationFactor is not a function"; Mapbox pins and P are about half size.
 
 ## Next, in order
-1. The morning questions above; then build the picked proposals through `ui` lanes, web first, then both phone
-   engines (Mapbox proof on n1_pixel_mapbox and n1_iphone_mapbox).
+1. Build the picks through `ui` lanes, web first, then both phone engines (Mapbox proof on n1_pixel_mapbox and
+   n1_iphone_mapbox): corridors B (T1411 step 2), T1431 A + T1428 + T1420, T1423 C, T1424 D.
 2. T1418 largest text; T1421 store shots after T1420; then crashes, map speed, tooling (T1411 steps 3-6).
 3. T1191 naming (step 7) with T1425 and the region-boundary labels: a data build, binding diff to the owner.
 4. At the cut (owner's): release step 5 regs fixtures; T1414's cut list (Fort Nelson ~70 m, steelhead +10/-2).
