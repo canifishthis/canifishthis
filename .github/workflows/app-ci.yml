@@ -183,4 +183,4 @@ jobs:
         run: git rev-parse 'HEAD^{tree}' | tee tree.txt | sed 's/^/tree=/' >> "$GITHUB_OUTPUT"
       - if: steps.t.outputs.tree != ''
         uses: actions/upload-artifact@v6
-        with: { name: "green-app-${{ steps.t.outputs.tree }}", path: tree.txt, retention-days: 7 }
+        with: { name: "green-app-${{ steps.t.outputs.tree }}", path: tree.txt, retention-days: 7, overwrite: true }
