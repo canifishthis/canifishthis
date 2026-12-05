@@ -108,6 +108,12 @@ T1199_100 = ("T1199 (#372, owner rule 3 'no piece under 100 m'): the Peace's 10 
 T1177_T19 = ("T1177 (#365, RULINGS T19, owner 2026-11-26 'climb through everything … lakes include all'): every inflow of "
              "a rule's lake is its tributary, through every lake above")
 _LEN = "the automatic length cuts moved off braid-spanned junctions (owner Q2)"
+#: (T1333's full build, r-b2770f72b495) the change that re-cut the Fraser and the West Road at their region lines
+T1399 = ("T1399 (#573, owner 2026-12-04 'A. Go, as built'; RULINGS Z17): a stream piece running along a region line "
+         "is in both regions, so the cuts where the line met the river are gone and a part at the line ends at the "
+         "next cut (a confluence, a side channel)")
+_MARY_ANN = ("the Fraser from the Mary Ann Creek confluence up to the Spuzzum Creek confluence runs along the Region 2 / 3 "
+             "line: a part of its own in both regions (store part 5, 1 section, 122 rules)")
 _GAUGE = "the old perpendicular sweep's gauge cuts are gone"
 COLUMBIA_R11 = ('2026-10-27 (owner, decisions.md "needs a split"): columbia_river.r11 \'Speed restriction (10 km/h) from Mud Lake to Columbia Lake\' now binds the Fairmont -> Columbia Lake stretch, so the golden\'s two-stretch part (Kinbasket Lake -> Donald + Fairmont -> Columbia Lake outlet, 3 sections) is two parts: 3 (Fairmont, 2 sections, with the speed limit) and 7 (Kinbasket -> Donald, 1 section)')
 T794_BC = ("T794 (owner 2026-11-16 'Go on all', 0e2b483b6, r-54d7abce9bec): the Atnarko's 'No powered boats … from Goat "
@@ -118,14 +124,15 @@ T794_BC = ("T794 (owner 2026-11-16 'Go on all', 0e2b483b6, r-54d7abce9bec): the 
 PART_MOVED = {"x15p16_1010": 14,   # (T183) 15; then T278 FRASER_TIDAL: 14
               # (T278) FRASER_TIDAL: the golden part at old store part k (k > 3) is store part k - 1 (x15p9: closed all
               # year, held to the store's part being closed)
-              "x15p4_1010": 3, "x15p5_1010": 4, "x15p6_1010": 5, "x15p7_1010": 6, "x15p8_1010": 7,
+              "x15p4_1010": 3, "x15p5_1010": 4, "x15p7_1010": 6, "x15p8_1010": 7,
               # (r-46e4355a7277, 2026-11-16) x15p9 names the part itself: 7, "From the signs 2800 m downstream of Hell's
               # Gate up to Hell's Gate" (closed all year, 1 section, the 211.91 km mark; store part 5 before this release).
               # Two more runs below it (the Hwy 1 bridge at Hope and the Alexandra Bridge are part ends now) moved every
               # index up by two, and the old declared index 8 landed on the NEXT closed part (Hell's Gate -> the signs
               # 6,500 m below Boston Bar): a closed part has no label to check, so nothing objected and the golden page
               # was compared with the wrong stretch (fraser_river r3 / r12 in place of r2 / r11).
-              "x15p9_1010": 7,
+              # (T1399, r-b2770f72b495) the Mary Ann -> Spuzzum part (both regions) below it moves it up by one: 7 -> 8
+              "x15p9_1010": 8,
               "x15p11_1010": 10, "x15p12_1010": 11, "x15p13_1010": 12,
               # (T278) CAMPBELL_TIDAL renumbers the two parts after the golden part 3
               "x16p4_1010": 3, "x16p5_1010": 4,
@@ -143,8 +150,9 @@ PART_MOVED = {"x15p16_1010": 14,   # (T183) 15; then T278 FRASER_TIDAL: 14
               # (PART_TIDAL) and x37p2's is back at its golden index 2
               }
 #: why each PART_MOVED state moved, when it is not the water's RECUT_WHY
-MOVED_WHY = {**{k: FRASER_TIDAL for k in ("x15p4_1010", "x15p5_1010", "x15p6_1010", "x15p7_1010", "x15p8_1010", "x15p9_1010",
+MOVED_WHY = {**{k: FRASER_TIDAL for k in ("x15p4_1010", "x15p5_1010", "x15p7_1010", "x15p8_1010", "x15p9_1010",
                                           "x15p11_1010", "x15p12_1010", "x15p13_1010")},
+             "x15p9_1010": f"{FRASER_TIDAL}; then {T1399}: {_MARY_ANN}, so the parts above it move up by one (7 -> 8)",
              "x16p4_1010": CAMPBELL_TIDAL, "x16p5_1010": CAMPBELL_TIDAL,
              "x16p7_1010": f"{T517}: the Campbell's closed parts are 5 and 9 in river order; then {T1240_Z15}: the "
                            f"side channel joining 16.9 km (old part 6) folds into John Hart Lake -> Ladore Dam, so they "
@@ -173,7 +181,26 @@ def _t517_at(ix, group):
 
 
 PART_GROWN = {
-    "x15p0_1010": (23, f"{T183}: a Fraser piece at the Region 5 / 7A line carries both regions' rules and joined part 16 (109 -> 108 sections); then T678 D1 (owner 2026-11-11, r-0a9930fb8826): two ponds on the upper Fraser are the river now (3 -> 1 lakes, 108 -> 112 sections; same rows), and river order numbers it part 19; then the T678 junction fix (owner 2026-11-13, r-adc4e248a163): a corrected junction measure re-cuts one Fraser piece (112 -> 113 sections; same part, same ends, same 1,407.21 km, same rows); then r-46e4355a7277 (2026-11-16): the release has 24 Fraser parts where r-f749475d0962 had 20 — four more stretches in Region 3 between the Thompson confluence and the Bridge River Rapids (parts 12 to 16), where two Region 3 DFO places went from no extent to bound (3:fraser-river:in-that-portion… 3 sections, 3:fraser-river:mainstem-waters… 31; the owner's saves landed 2026-11-15) — so the golden part, unchanged (same label, 113 sections), is part 23, not 19; then {T1240_Z15}: five side-channel loops at the Region 5 / 7A line (blue lines 355993311, 355995175, 355995178, 355996501, 355996805, 6.0 km) are in both regions as the river there is, so they are part 22's ('Where Region 5 and Region 7 meet') now: 113 -> 108 sections (same part 23, same ends, same 93 rules)"),
+    # (T1399, r-b2770f72b495) the Fraser's parts at the Region 2 / 3, 3 / 5 and 5 / 7 lines end at the next cut now;
+    # each holds the same rule ids as before (measured against r-cb33c6f1a341), only its extent moved
+    "x15p2_1010": (1, f"{T67}: on the Fraser mainstem {_GAUGE} (94,834 / 108,135 / 111,137 / 122,096 / 132,550 / "
+                      f"148,097 m) and {_LEN} (93,822 / 116,370 / 135,999 m): 40 -> 36 sections; then (r-0a9930fb8826) "
+                      f"27 in the store's part 1; then T691 (owner 2026-11-12 'silent doesn't mean retired', r-adc4e248a163): "
+                      f"gauge cuts at 94,833 / 107,496 / 111,136 / 122,095 / 132,550 / 141,142 / 148,096 m replace the "
+                      f"length cuts at 93,821 / 116,370 / 135,998 m and three braid lines are cut beside them "
+                      f"(355992048:3190, 355992485:996, 355997500:1169): 27 -> 34 sections, same ends, same 99 rules"
+                   f"; then {T1399}: {_MARY_ANN}, so this group ends at the Mary Ann Creek confluence: 40 -> 39 "
+                   "sections, the same 99 rules" + _t517_at(1, "parts 1, 3 and 4")),
+    "x15p6_1010": (21, f"{FRASER_TIDAL}; then {T1399}: the Fraser's Region 3 / 5 part (store parts 19 and 20, both "
+                       "regions' 121 rules) runs from the Region 5 boundary up to the Alkali Creek confluence, so this "
+                       "Region 5 part starts there: 3 -> 2 sections, the same 97 rules"),
+    "x15p1_1010": (23, f"{T220}: braid pieces that close a kept side channel were restored: 35 -> 36 sections"
+                       f"; then {T1399}: the Fraser's Region 5 / 7 part (store part 24, both regions' 117 rules) starts "
+                       "at the Cottonwood River confluence, so this Region 5 part ends there: 33 -> 32 sections, the same "
+                       "93 rules"),
+    "x15p0_1010": (25, f"{T183}: a Fraser piece at the Region 5 / 7A line carries both regions' rules and joined part 16 (109 -> 108 sections); then T678 D1 (owner 2026-11-11, r-0a9930fb8826): two ponds on the upper Fraser are the river now (3 -> 1 lakes, 108 -> 112 sections; same rows), and river order numbers it part 19; then the T678 junction fix (owner 2026-11-13, r-adc4e248a163): a corrected junction measure re-cuts one Fraser piece (112 -> 113 sections; same part, same ends, same 1,407.21 km, same rows); then r-46e4355a7277 (2026-11-16): the release has 24 Fraser parts where r-f749475d0962 had 20 — four more stretches in Region 3 between the Thompson confluence and the Bridge River Rapids (parts 12 to 16), where two Region 3 DFO places went from no extent to bound (3:fraser-river:in-that-portion… 3 sections, 3:fraser-river:mainstem-waters… 31; the owner's saves landed 2026-11-15) — so the golden part, unchanged (same label, 113 sections), is part 23, not 19; then {T1240_Z15}: five side-channel loops at the Region 5 / 7A line (blue lines 355993311, 355995175, 355995178, 355996501, 355996805, 6.0 km) are in both regions as the river there is, so they are part 22's ('Where Region 5 and Region 7 meet') now: 113 -> 108 sections (same part 23, same ends, same 93 rules)"
+                   f"; then {T1399}: the parts it adds below (Mary Ann -> Spuzzum; the Region 3 / 5 part in two) "
+                   "number it part 25 (same 108 sections, same 93 rules)"),
     "x14p0_1010": (3, f"{T220}: braid pieces that close a kept side channel were restored (26 -> 27 sections); then T678 D1 (owner 2026-11-11, r-0a9930fb8826): the Kitimat's pond lake:329233923 is the river now (27 -> 28 sections, no lake; same rows), and river order numbers it part 3"),
     "x13p4_1010": (7, "T322 (owner 2026-10-29 slough calls, folded 2026-11-03): a lake on this water is a slough of its stream now, so the part runs through one lake fewer (35 -> 42 sections; same rows); then T678 D1 (owner 2026-11-11, r-0a9930fb8826): 21 ponds on the Dean are the river now (24 -> 3 lakes, 17 -> 27 sections; same rows)"
                    + _t517_at(7, "parts 7, 8 and 9")
@@ -182,18 +209,16 @@ PART_GROWN = {
                      "kept: 27 -> 25 sections (same part 7, same ends, same 91 rules)"),
     "x5p0_1010": (1, "T322 (owner 2026-10-29 slough calls, folded 2026-11-03): a lake on this water is a slough of its stream now, so the part runs through one lake fewer (9 -> 10 sections; same rows); then T678 D1 (owner 2026-11-11, r-0a9930fb8826): its last pond lake:329123781 is the river now (10 -> 11 sections, no lake; same rows)"
                    + _t517_at(1, "part 1")),
-    "x27p0_1010": (2, f"{T183}: the West Road's pieces on the Region 5 / 6 / 7A lines are parts of their own; part 0 is 79 sections"
+    "x27p0_1010": (1, f"{T183}: the West Road's pieces on the Region 5 / 6 / 7A lines are parts of their own; part 0 is 79 sections"
                    + _t517_at(2, "parts 2 and 5")
                    + f"; then {T1240_Z15}: five side-channel loops at the Region 7A line (blue lines 355995733, "
                      "355997348, 355998577, 355999324, 356000230, 1.7 km) are in Regions 5 and 7A as the river there is, "
                      "so they are part 1's ('From Region 5 boundary up to Region 7A boundary') now: 72 -> 67 sections "
                      "(same part 2, same ends, same 96 rules); the 2 side channels joining 227.4-234.4 km (old part 3) "
-                     "fold into the Region 6 boundary part, so the group is parts 2 and 4"),
-    "x27p2_1010": (0, f"{T183}: the West Road's side channel above Charleson Creek (Region 5 and 7A) is part 3 now; part 2 is the mouth stretch"
-                   + _t517_at(0, "part 0: the mouth stretch")
-                   + f"; then {T1240_Z15}: two side-channel loops at the Region 5 line (blue lines 356000423, 563 m, and "
-                     "356000425, 309 m) are in Regions 5 and 7A as the river there is, part 1's now: 3 -> 1 sections "
-                     "(same part 0, same ends, same 99 rules)"),
+                     "fold into the Region 6 boundary part, so the group is parts 2 and 4"
+                   f"; then {T1399}: the West Road from its mouth up to the side channel below the Euchiniko River is "
+                   "in Regions 5 and 7A (store part 0), so this group starts at that side channel"
+                   + _t517_at(1, "parts 1 and 3: 58 + 5 sections, the same 96 rules")),
     "x9p0_1010": (6, "T179 (owner 2026-10-25, decisions.md Koocanusa): the Koocanusa cut moved from the reservoir's outlet "
                  "(356570348:431810, where the hand point stood) to its INLET (490242), so this 1-section piece below "
                  "the lake now ends at the lake's outlet, not the curated 'u/s end' name (label only; same piece, same rows)"
@@ -253,8 +278,11 @@ PART_GROWN_IS: dict = {
     # on a unit line are the two-region part's); x13p4 27 -> 25: T1242 (two creek-less loops removed); x22p0: T1199
     'x15p0_1010': ('In Region 7 · From Region 5 boundary up to the top of the river (through 1 lake)', 108),
     'x14p0_1010': ('From the Hwy 37 bridge up to the top of the river', 28),
-    'x27p0_1010': ('Two stretches: from Region 7A boundary up to Region 6 boundary (through 4 lakes), and from Region 6 boundary up to the top of the river (through 1 lake)', 67),
-    'x27p2_1010': ('From the mouth up to Region 5 boundary', 1),
+    # (T1399, r-b2770f72b495) the parts at the Fraser's and the West Road's region lines end at the next cut
+    'x27p0_1010': ('Two stretches: from the side channel below Euchiniko River up to the Tsacha Lake outlet (through 3 lakes), and from a river polygon up to the top of the river (through 1 lake)', 58),
+    'x15p2_1010': ('Upstream of the CPR Bridge at Mission · Two stretches: from the CPR Bridge at Mission up to Landstrom Bar sign zone boundary, and from Landstrom Bar sign zone boundary up to the Mary Ann Creek confluence', 34),
+    'x15p6_1010': ('In Region 5 · From the Alkali Creek confluence up to the Chilcotin River confluence', 2),
+    'x15p1_1010': ('In Region 5 · From the Williams Lake River confluence up to the Cottonwood River confluence', 32),
     'x19p1_1010': ("Mainstem only · From the Exchamsiks River confluence up to the top of Hell's Gate (1.5 km above the Kitsumkalum)", 55),
     'x13p4_1010': ('From Anahim Lake up to the top of the river (through 3 lakes)', 25),
     'x22p0_1010': ('Downstream of boundary signs 1,200m downstream of the Site C dam · From Clayhurst Eco Reserve boundary up to the boundary signs 1200 m downstream of Site C dam', 56),
@@ -268,6 +296,14 @@ PART_GROWN_IS: dict = {
     'x9p3_1010': ('Downstream of Idaho border · From the CPR Bridge near Creston up to the Old Kootenay River Channel confluence', 1),
 }
 PART_GONE = {
+    "x27p2_1010": (0, f"{T183}: the West Road's side channel above Charleson Creek (Region 5 and 7A) is part 3 now; part 2 is the mouth stretch"
+                   + _t517_at(0, "part 0: the mouth stretch")
+                   + f"; then {T1240_Z15}: two side-channel loops at the Region 5 line (blue lines 356000423, 563 m, and "
+                     "356000425, 309 m) are in Regions 5 and 7A as the river there is, part 1's now: 3 -> 1 sections "
+                     "(same part 0, same ends, same 99 rules)"
+                      f"; then {T1399}: the West Road from its mouth runs along the Region 5 / 7A line, so the mouth "
+                      "stretch carries both regions' rules (99 -> 117) and is in store part 0, 'From the mouth up to the "
+                      "side channel below Euchiniko River' (20 sections), with the stretch above it"),
     "x37p0_1010": (0, T228),
     "x9p2_1010": (2, f"{T220}: restored braid pieces joined the Kootenay's closed parts: the page's merged 'closed all "
                      f"year' list is 19 sections (part 2: 18, part 7: 1), not the golden's 16"),
@@ -335,15 +371,8 @@ PART_RECOUNTED = {
     "bc0_1010": (0, f"{T220}: braid pieces that close a kept side channel were restored: 44 -> 47 sections; then "
                    f"{T794_BC}: 47 -> 54 sections"),
     "x13p1_1010": (1, f"{T220}: braid pieces that close a kept side channel were restored: 14 -> 15 sections"),
-    "x15p1_1010": (1, f"{T220}: braid pieces that close a kept side channel were restored: 35 -> 36 sections"),
     "x21p1_1010": (1, f"{T220}: braid pieces that close a kept side channel were restored: 36 -> 37 sections"),
     "chw1_1010": (1, f"{T220}: a braid piece that closes a kept side channel was restored to the Vedder: 9 -> 10 sections"),
-    "x15p2_1010": (2, f"{T67}: on the Fraser mainstem {_GAUGE} (94,834 / 108,135 / 111,137 / 122,096 / 132,550 / "
-                      f"148,097 m) and {_LEN} (93,822 / 116,370 / 135,999 m): 40 -> 36 sections; then (r-0a9930fb8826) "
-                      f"27 in the store's part 1; then T691 (owner 2026-11-12 'silent doesn't mean retired', r-adc4e248a163): "
-                      f"gauge cuts at 94,833 / 107,496 / 111,136 / 122,095 / 132,550 / 141,142 / 148,096 m replace the "
-                      f"length cuts at 93,821 / 116,370 / 135,998 m and three braid lines are cut beside them "
-                      f"(355992048:3190, 355992485:996, 355997500:1169): 27 -> 34 sections, same ends, same 99 rules"),
     "x18p0_1010": (0, f"{T67}: on the Columbia (356570372) {_LEN}: 4 cuts -> 5, 132 -> 133 sections"),
     "x19p3_1010": (3, f"{T67}: the Cedarvale cut takes the braid 360243437 (1,069 m): 51 -> 52 sections"),
     "x20p2_1010": (2, f"{T67}: the Thompson's side channel 355995300 is cut at the boundary signs (187 m): 7 -> 8 sections"),

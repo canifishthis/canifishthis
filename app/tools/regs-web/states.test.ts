@@ -49,7 +49,10 @@ describe("regs-web states", () => {
     // (the 0.10.0 re-cut, r-2b369cc1459e) 116: and 2 more in `gone` — x16p2_1010 (the Campbell's 16.9 km side channel folds
     // into John Hart Lake -> Ladore Dam, T1240) and x16p1_1010 (the Campbell above Upper Campbell Lake takes the lakes'
     // tributary rules and is two parts, T1177 / RULINGS T19)
-    expect({ n: IDS.length, protos: protos.size, apps: apps.size, wrong }).toEqual({ n: 116, protos: 116, apps: 116, wrong: [] });
+    // (T1333, the 0.12.0 re-cut) 115: and x27p2_1010 in `gone` — the West Road's mouth lies along the Region 5 / 7A line
+    // and takes both regions' rules (T1399 / RULINGS Z17); the live cut's 116 holds until the release re-cuts taps.json
+    const n = (GONE as string[]).includes("x27p2_1010") ? 115 : 116;
+    expect({ n: IDS.length, protos: protos.size, apps: apps.size, wrong }).toEqual({ n, protos: n, apps: n, wrong: [] });
     expect([...IDS, ...GONE].sort()).toEqual(Object.keys(G.states).sort());
     // (T183) the Fraser's gone states' reasons are T183's now (a straddling piece carries both regions' rules again)
     expect(() => stateOf("x15p14_1010")).toThrow(/has no part in the store: T183/);

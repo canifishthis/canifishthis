@@ -27,23 +27,28 @@ Heavy jobs only through `scripts/heavy.sh`; a read-only review agent before each
     restricted_access_areas outlines; parcels_by_owner_type outlines; `bc.pmtiles` a newer Protomaps build.
   - habitat_access, a real model update: barriers salmon 172066 -> 172049, steelhead 143210 -> 143151; crossings
     525540 -> 525645 (~22k edited); model_access 4272395 -> 4272444 (~83k of 4.27 M edited); 386 observations edited.
-  - Depth zips: the Province's FIDQ server (a100.gov.bc.ca/pub/fidq) timed out all day; the 510 zips were copied from
-    the old checkout (owner 12-03: "move over the depth map then check fetch later"), every hash equal. Still owed:
-    `fetch_data.py --layers bathymetry_vectors` when it answers, compared with these copies.
+  - Depth zips: copied from the old checkout (FIDQ down), every hash equal; pinned, no refetch owed (owner 12-04).
 - Step 6 build (12-03): basemap twice = same bytes (`basemap-bde434178b47`); live reach run in
   `data/generated/release/baseline/`; old sources + main's code = live atlas. New downloads move areas by rounding:
   closures fixed by T1392, membership by T1399 (its Findings: numbers, real upstream edits).
-- My scratch (the five worktrees, the superseded branch, `bc.pmtiles.prev`) deleted 12-04 (owner: "A. Delete all").
-  FIDQ still down, and it no longer matters. Long jobs: Mac on power, lid open.
+- My scratch deleted 12-04 (owner: "A. Delete all"). Long jobs: Mac on power, lid open.
 
 ## Next, in `~/dev/personal/canifishthis`
 1-6. Done 12-04: T1392 (#572), T1399 (#573), T1405 (#578: the Morice). The full build: its binding diff = what he read
    minus the Morice; DFO dry-run: no change; he accepted it (T1333 ## Owner). The pins: #587 (27 re-pins, `bc.pmtiles`
    hash-keyed); the 26 old keys deleted; all 539 pins answer. The depth zips were pinned already: no FIDQ retry owed.
-   NO staging release from the new clone until he says (cut as 0.12.0, `release --cut`, his process).
-7. Before any release: the 7 stale taps fixtures (Fraser x15, West Road x27; `app/tools/regs-recut/taps.py` on the
-   candidate, rehearsal log in the chat). The old checkout: see above. OUTSIDE-GIT names the in-season and DFO
-   trees a clone beside an old checkout copies.
-8. T1382: the loose `data/source/` files into publisher folders, ONE PR (owner 12-03; step 6 is settled).
+   NO staging release (owner 12-04: "wait we have a lot more stuff to go in 0.12"): no cut, no staging until 0.12 is
+   complete; the cut (`release --cut`, 0.12.0) comes first, then staging. Production is his.
+7. The taps fixtures: `fix/T1333-taps-trout` (taps.py follows T1399; counts 115 + 17 + 2; the trout test finds the
+   Fraser part by its upper end). test_trout_table on data: 83 passed (12-04). What still fails before a release (not
+   taps): T1414. Speedups: T1409 #591; T1410 design look, then his pick.
+8. T1382, branch `feat/T1382-source-publisher-folders` (pushed: the homes + his answer in the ticket). The homes are
+   `pipeline/common/sources.py`'s `where` (drop each `now=`), NOT the ticket's first guess: synopsis -> `bc_copyright/`,
+   runtiming -> `psf/run_timing/`, municipal per city, `bc.pmtiles` -> `protomaps/basemap.pmtiles`; `manual_streams` ->
+   `data/curated/`; `bc_boundary.*`/`bc_outside.geojson` -> `data/generated/` (built). Delete the stray
+   `data/source/basemap.pmtiles` (owner: "A. Delete it"). Watch: readers that skip `SOURCE` (`bundle/build.py`,
+   `bundle_tables.py`, `release/manifest.py`, `hydat_daily.py`, `mini_release.py`, scripts, workflows, app tools, the
+   feeds worker's `ROSTER_PATH`); `check_data_paths` `RETIRED` (renamed files only); `data/.gitignore`; NOTICE and
+   `sources.generated.ts` regenerated; `found_names.json` ~40 `source_ref` strings; pins re-keyed (no re-upload).
 9. Claude memory lives under `~/.claude/projects/<path with dashes>/memory/`; a note written under one checkout's
    path is copied to the other's by hand.

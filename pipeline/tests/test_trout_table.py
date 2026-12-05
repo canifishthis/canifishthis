@@ -299,7 +299,11 @@ def test_every_table_rule_index_resolves_over_the_mini_release(mini):
 BUNDLE = under_test.path("bundle")
 EXPORT_DIR = under_test.path("export_dir")
 
-#: name -> (item, part, month-day)
+#: the Fraser's Region 5 stretch below the Chilcotin, found by its upper end, not its number: T1399 cut the old
+#: part 19 (Region 3 boundary up to the Chilcotin) at both region lines, so it is part 21 from 0.12.0 on, same rules
+FRASER_BELOW_CHILCOTIN = "fraser_river__chilcotin_river_into_fraser_river"
+
+#: name -> (item, part, month-day); a part is its index, or a str: the end token the part's upper end sits at
 CASES = {
     "skeena-sedan-mill-jul15": ("gnis:2936", 13, (7, 15)),
     "lois-jul15": ("wbk:329197058", 0, (7, 15)),
@@ -322,9 +326,9 @@ CASES = {
     "elk-apr15": ("gnis:16880", 0, (4, 15)),
     "elk-jul15": ("gnis:16880", 0, (7, 15)),
     "fraser-r2-mission-jul15": ("gnis:39325", 1, (7, 15)),
-    "fraser-r3-sep15": ("gnis:39325", 19, (9, 15)),
-    "fraser-r3-oct15": ("gnis:39325", 19, (10, 15)),
-    "fraser-r3-nov15": ("gnis:39325", 19, (11, 15)),
+    "fraser-r3-sep15": ("gnis:39325", FRASER_BELOW_CHILCOTIN, (9, 15)),
+    "fraser-r3-oct15": ("gnis:39325", FRASER_BELOW_CHILCOTIN, (10, 15)),
+    "fraser-r3-nov15": ("gnis:39325", FRASER_BELOW_CHILCOTIN, (11, 15)),
     "bish-may20": ("gnis:3480", 0, (5, 20)),
     "burnt-jan15": ("gnis:10657", 0, (1, 15)),
 }
@@ -345,16 +349,26 @@ class _Live:
         self.model = A.build(str(BUNDLE), EXPORT_DIR, workers=1, items=ITEMS, sections=["rows", "display"],
                              export=(data, guide), log=lambda *_: None)
         self.rules = T.Rules.from_export(data, expand(data, guide))
+        self.waters = data["waters"]
+
+    def part(self, name):
+        """The case's part index: as pinned, or the one part whose upper end is the pinned end token."""
+        item, part, _md = CASES[name]
+        if isinstance(part, int):
+            return part
+        hits = [i for i, p in enumerate(self.waters[item]["parts"]) if any(run[0] == part for run in p[3])]
+        if len(hits) != 1:
+            pytest.fail(f"{name}: {len(hits)} parts of {item} have their upper end at {part!r}: {hits}")
+        return hits[0]
 
     def key(self, name):
-        item, part, _md = CASES[name]
-        k = self.model.parts[item][part]
+        item = CASES[name][0]
+        k = self.model.parts[item][self.part(name)]
         m = self.model
         return m.sections["rows"][k], m.sections["display"][k], m.segments[k], m.moments[k]
 
     def licences(self, name):
-        item, part, _md = CASES[name]
-        return self.model.sections["licence"][self.model.parts[item][part]]
+        return self.model.sections["licence"][self.model.parts[CASES[name][0]][self.part(name)]]
 
     def frame(self, name):
         rows, ds, starts, moms = self.key(name)

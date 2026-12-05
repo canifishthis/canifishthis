@@ -43,8 +43,12 @@ it("7. states.json and taps.json are from one sync, and taps.json answers every 
   const CUT_0100 = ["x16p1_1010", "x16p2_1010"];
   const cut0100 = CUT_0100.filter((s) => s in T.gone).length;
   expect([0, CUT_0100.length], "a partial set of the 0.10.0 cut's gone states").toContain(cut0100);
+  // (T1333, the 0.12.0 re-cut) one more GONE, the West Road's mouth x27p2 (T1399 / RULINGS Z17: it lies along the Region
+  // 5 / 7A line, so it takes both regions' rules, 99 -> 117, merged into store part 0): 115 + 17 + 2; the live cut holds
+  // until the release command re-cuts taps.json
+  const cut0120 = "x27p2_1010" in T.gone;
   expect([T.meta.golden, STATES.meta.version, ids.length, Object.keys(T.gone).length, Object.keys(T.tidal).length, Object.keys(STATES.states).length])
-    .toEqual(["d7b1ed353", "v38", ...(cut0100 ? [116, 16, 2, 134] : goneNow.length ? [118, 14, 2, 134] : [121, 11, 2, 134])]);
+    .toEqual(["d7b1ed353", "v38", ...(cut0120 ? [115, 17, 2, 134] : cut0100 ? [116, 16, 2, 134] : goneNow.length ? [118, 14, 2, 134] : [121, 11, 2, 134])]);
   expect([...Object.keys(T.states), ...Object.keys(T.gone), ...Object.keys(T.tidal)].sort()).toEqual(Object.keys(STATES.states).sort());
 });
 
