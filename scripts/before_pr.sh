@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 #
-# BEFORE THE PULL REQUEST (T1041, owner 2026-11-23 "Both"): the two suites the pre-push hook leaves to the PR, once,
-# before the PR is opened (and before a push that updates it after a change of substance):
+# BEFORE THE MERGE (T1041, owner 2026-11-23 "Both"): the two suites the pre-push hook leaves to the PR, once,
+# before the PR is enqueued (and again after a push that updates it):
+#
+#   scripts/before_pr.sh --enqueue
+#                               (T1429, owner 2026-12-04) THE USUAL WAY: open the PR first, then run this beside its CI.
+#                               The title and number are the PR's; it refuses unless HEAD (clean) is the PR's head, and
+#                               runs `gh pr merge --merge --auto` only after the PASS line.
 #
 #   scripts/before_pr.sh --title "<the PR title>" [--number N]
 #                               FIRST (T1144) the title, as its merge commit "<title> (#N)" (what CI checks: at most 100
@@ -40,14 +45,43 @@
 # test_before_pr.py proves the verdict line with it; nothing else sets it).
 set -uo pipefail
 cd "$(dirname "$0")/.."
-title="" number=""
+title="" number="" enqueue=0
 while (( $# )); do
   case $1 in
     --title) title=${2:-}; shift $(( $# > 1 ? 2 : 1 )) ;;
     --number) number=${2:-}; shift $(( $# > 1 ? 2 : 1 )) ;;
-    *) echo "before-pr: unknown argument $1 (usage: before_pr.sh --title \"<the PR title>\" [--number N])" >&2; exit 2 ;;
+    --enqueue) enqueue=1; shift ;;
+    *) echo "before-pr: unknown argument $1 (usage: before_pr.sh --enqueue | --title \"<the PR title>\" [--number N])" >&2; exit 2 ;;
   esac
 done
+# (T1429) PR FIRST: the PR is open already and CI runs beside this gate. --enqueue reads its title and number, refuses
+# unless what is checked out (clean) is the PR's head, and puts it in the merge queue only on a PASS of that commit.
+pr_head=""
+at_pr_head() {  # prints why not; true when HEAD is the PR's head and nothing is uncommitted
+  local now_head tree
+  now_head=$(git rev-parse HEAD) || return 1
+  tree=$(python3 scripts/gate_proof.py tree) || { echo "the working tree has uncommitted or untracked files"; return 1; }
+  [[ $now_head == "$pr_head" ]] || { echo "HEAD ${now_head:0:12} is not the PR's head ${pr_head:0:12}: push (or pull) first"; return 1; }
+}
+if (( enqueue )); then
+  [[ -z $title && -z $number ]] || { echo "before-pr: --enqueue takes the title and number from the open PR: drop --title / --number" >&2; exit 2; }
+  pr=$(gh pr view --json number,state,headRefOid,title --jq '[.number, .state, .headRefOid, .title] | @tsv') \
+    || { echo "before-pr: --enqueue: gh found no pull request for this branch: open it first (gh pr create)" >&2; exit 2; }
+  IFS=$'\t' read -r number state pr_head title <<<"$pr"
+  [[ $state == OPEN ]] || { echo "before-pr: --enqueue: PR #$number is $state, not OPEN" >&2; exit 2; }
+  why=$(at_pr_head) || { echo "before-pr: --enqueue: $why (nothing was run)" >&2; exit 2; }
+fi
+# every PASS ends here: with --enqueue the PR joins the queue, only if HEAD is still the commit that was checked
+passed() {  # <the PASS line>
+  echo "$1"
+  (( enqueue )) || exit 0
+  local why
+  why=$(at_pr_head) || { echo "before-pr: PASSED but NOT enqueued: $why" >&2; exit 1; }
+  gh pr merge "$number" --merge --auto --match-head-commit "$pr_head" \
+    || { echo "before-pr: PASSED but NOT enqueued: gh pr merge #$number failed (above)" >&2; exit 1; }
+  echo "before-pr: enqueued #$number at ${pr_head:0:12}"
+  exit 0
+}
 [[ -n $title ]] || { echo "before-pr: --title \"<the PR title>\" is required: its merge commit \"<title> (#N)\" is checked first (T1144)" >&2; exit 2; }
 if [[ -z $number ]]; then
   # PRs and issues share one counter: the next PR number is the highest of either, plus one
@@ -109,8 +143,7 @@ if (( docs_rc == 0 )); then
   if (( tick_rc == 0 && docs_tests_rc == 0 )); then
     rm -rf "$logs"
     note_run docs PASS "$secs" "tickets=0 docs-tests=0"
-    echo "before-pr: PASS (docs-only: title ${#title}/$title_max ok, tickets rc=0, docs tests rc=0, $secs s$standin)"
-    exit 0
+    passed "before-pr: PASS (docs-only: title ${#title}/$title_max ok, tickets rc=0, docs tests rc=0, $secs s$standin)"
   fi
   note_run docs FAIL "$secs" "tickets=$tick_rc docs-tests=$docs_tests_rc"
   echo "before-pr: FAIL (docs-only: tickets rc=$tick_rc, docs tests rc=$docs_tests_rc, $secs s$standin) — logs: $logs" >&2
@@ -186,8 +219,7 @@ if (( app_rc == 0 && tier_rc == 0 )); then
     fi
   fi
   note_run full PASS "$secs" "app=0 tier=0"
-  echo "before-pr: PASS (title ${#title}/$title_max ok, app suite rc=0, pipeline tier rc=0, $secs s)"
-  exit 0
+  passed "before-pr: PASS (title ${#title}/$title_max ok, app suite rc=0, pipeline tier rc=0, $secs s)"
 fi
 note_run full FAIL "$secs" "app=$app_rc tier=$tier_rc"
 echo "before-pr: FAIL (app suite rc=$app_rc, pipeline tier rc=$tier_rc, $secs s) — logs: $app_log $tier_log" >&2
