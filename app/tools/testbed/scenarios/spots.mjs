@@ -71,7 +71,7 @@ async function pinOnPick(d) {
  * Returns step 2's line under its small map ("<water> · <lat, lon>") and where the pin was taken from (`pinOnPick`'s
  * `from`). Saving is `saveSpot`'s: photos and stars go on step 3 first.
  */
-export async function addAtMine(ctx, { title = null, day = null } = {}) {
+export async function addAtMine(ctx, { title = null, day = null, atStep2 = null } = {}) {
   const { device: d } = ctx;
   ctx.flow('tab', { TAB: 'Spots' });
   await need(ctx, 'spots-add', 'Add on the Spots list');
@@ -97,6 +97,7 @@ export async function addAtMine(ctx, { title = null, day = null } = {}) {
   const ns = await look(d);
   const whereRow = find(ns, 'resource-id="add-where"');
   const where = whereRow ? (within(ns, whereRow).find((n) => n.text.includes(' · '))?.text ?? '') : '';
+  await atStep2?.();                                   // (T1424) the caller's own step 2 work (its parking)
   if (title) ctx.flow('spot-name', { TITLE: title });
   else ctx.flow('tap-id', { ID: 'add-next' });
   await need(ctx, 'add-save', 'step 3 (This visit)');

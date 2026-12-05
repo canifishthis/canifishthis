@@ -36,3 +36,29 @@ export function findPin(file, widthPt) {
   found.sort((a, b) => Math.hypot(a[0] - img.w / 2, a[1] - img.h * 0.45) - Math.hypot(b[0] - img.w / 2, b[1] - img.h * 0.45));
   return found.length ? [Math.round(found[0][0] / k), Math.round(found[0][1] / k)] : null;
 }
+
+/**
+ * A spot's PARKING P, or a group's count, in a screenshot `widthPt` wide: a 14 pt mark of the spot colour carrying a light
+ * letter (so mostly dark, never solid), with the ground-coloured frame round it. Points that lie within `near` pt of one in
+ * `avoid` (the pin itself) are left out; of the rest, the one nearest the middle of the screen. Null when none.
+ */
+export function findFace(file, widthPt, { avoid = [], near = 12 } = {}) {
+  const img = readPng(file);
+  const k = img.w / widthPt;
+  const lum = (x, y) => { const i = (y * img.w + x) * img.ch; return (img.px[i] + img.px[i + 1] + img.px[i + 2]) / 3; };
+  const S = Math.round(12 * k), G = Math.round(2.5 * k), c = S >> 1;
+  const found = [];
+  for (let y = Math.round(img.h * 0.12); y < img.h * 0.85; y += 2)
+    for (let x = G; x < img.w - S - G; x += 2) {
+      if (lum(x + 1, y + 1) >= 50 || lum(x + S - 2, y + 1) >= 50 || lum(x + 1, y + S - 2) >= 50 || lum(x + S - 2, y + S - 2) >= 50) continue;
+      let dk = 0, n = 0;
+      for (let dy = 0; dy < S; dy += 2) for (let dx = 0; dx < S; dx += 2) { n++; if (lum(x + dx, y + dy) < 50) dk++; }
+      if (dk < 0.6 * n || dk > 0.92 * n) continue;                 // a mark with a light letter: not a blob, not a solid pin
+      if (lum(x - G, y + c) > 90 && lum(x + S + G, y + c) > 90 && lum(x + c, y - G) > 90 && lum(x + c, y + S + G) > 90)
+        found.push([(x + c) / k, (y + c) / k]);
+    }
+  const mid = [widthPt / 2, (img.h / k) * 0.45];
+  const ok = found.filter((p) => avoid.every((a) => Math.hypot(p[0] - a[0], p[1] - a[1]) > near));
+  ok.sort((a, b) => Math.hypot(a[0] - mid[0], a[1] - mid[1]) - Math.hypot(b[0] - mid[0], b[1] - mid[1]));
+  return ok.length ? [Math.round(ok[0][0]), Math.round(ok[0][1])] : null;
+}
