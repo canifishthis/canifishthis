@@ -1,0 +1,48 @@
+# T1431 — Where the map's layer switches sit: one place on every map, easy to find, small on screen
+
+Status: OPEN — filed 2026-12-05; for 0.12.0 (T1411); an analysis and a proposal, not a build; not started
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1431 | Where the map's layer switches sit: one place on every map, easy to find, small on screen | OPEN | — | survey today, compare other apps, 2-4 whole options with pictures, the owner's pick |
+
+Source: owner 2026-12-05: "we should also do an analysis for moving the layer switching (salmon/trout or
+level/flow/change) to different locations. we need it to be consistent for each map but we want the optimal location
+for it a user wont miss but it leaves nice screen relastate. add as ticket for 0.12 to explore that".
+
+## Today
+- Rules map: Game fish | Salmon (`SALMON_WORDS.toggle`, `shell/RegsLayerStrip.tsx`). It sits at the foot with the
+  key and list button, and the T425 rule (2026-11-05) put it on the right rail.
+- Conditions map: Flow | Level | Temp | Change (`CONDITIONS_PICKER`, `app/packages/core/src/footPickers.ts`, T1189),
+  floating at the map's foot.
+- Info map: Runs | Stocked | Depth (`infoSegments`), at the foot, showing only the segments that have data.
+- Standing owner rules: the top holds only search and the day; the "Map key" floats near the bottom; no +/-; square
+  corners. Two-option choices stay a visible segmented control: he rejected hiding them in a menu (T367 / T1202,
+  docs/OWNER-RULINGS.md "Tester pictures").
+
+## The analysis
+1. Picture every map today (main map, water page Rules / Conditions / Info / Map tabs, the small maps), phone 360 and
+   iPhone sizes, light and dark, the water list down and half up. Measure how much of the map each switch and its
+   neighbours cover.
+2. Find what they collide with:
+   - the Mapbox logo and credits (T1420), the scale bar, the key and the list;
+   - largest text (T1418);
+   - one-hand reach (the bottom third);
+   - the tab bar.
+3. Compare 4-6 map apps anglers use (e.g. onX, Fishbrain, Navionics, Gaia, Google / Apple Maps layers): where their
+   layer and mode switches sit and how they show which is on. docs/COMPETITORS.md holds the list; add rows if new.
+4. 2-4 whole options, each laid out the same on every map, recommended first. Each option gets real screenshots or
+   mockups of every map, a "Today" sheet, the screen space each frees (px / %), and the cost and risk. Options to
+   weigh:
+   - one segmented bar at the foot on every map;
+   - a top bar under search (against the "top = search + day" rule: say so);
+   - the right rail;
+   - a chip that is always visible and opens the choices (against the "no menu" ruling: say so).
+5. Check against the owner's rules. Where an option breaks one, mark it; he decides.
+
+## What done looks like
+- The analysis in `tickets/T1431-files/` (pictures and numbers), one question to the owner with the options. Then a
+  follow-up build ticket for the pick, through the `ui` agent on both engines. It goes with T1428's fish pictures and
+  T1420's credits so the foot of the map is laid out once.
+
+## Owner
