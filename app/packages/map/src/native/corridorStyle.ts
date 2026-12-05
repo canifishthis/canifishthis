@@ -17,6 +17,7 @@
  * `runtime-style.ts`. Colours are tokens by name (`resolveTheme`), never literals. The data is baked into the style: a
  * phone's GeoJSON source takes only the data its style declares (`native-style.ts`), and the list changes rarely.
  */
+import { reportFailure } from "@app/core";
 import { CORRIDOR_MIN_ZOOM, type CorridorDraw } from "@app/core/corridors";
 import { SECTION_SOURCE_LAYERS } from "../sections";
 import { resolveTheme } from "../style";
@@ -35,9 +36,18 @@ type Style = { sources: Record<string, Json>; layers: { id: string; type?: strin
 const isWater = (l: Style["layers"][number]) =>
   l.source === "water-copy" || (l.source === "atlas" && SECTION_SOURCE_LAYERS.includes(l["source-layer"] ?? ""));
 
-/** The style with the corridors in it; the same object when there is nothing to draw. */
-export function withCorridors<S extends object>(style: S, draw: CorridorDraw | null | undefined, theme: string): S {
+/** The style with the corridors in it; the same object when there is nothing to draw. A style with no satellite layer or
+ *  no water layer to place them by is reported (W46: never thrown while drawing) and drawn without them, never with the
+ *  plain ground over everything or the rings over the rivers. */
+export function withCorridors<S extends object>(style: S, draw: CorridorDraw | null | undefined, theme: string,
+                                                report: (e: unknown) => void = reportFailure): S {
   if (!draw || (!draw.drawn.length && !draw.plain)) return style;
+  const given = (style as S & Style).layers;
+  const raster = given.map((l) => l.type).lastIndexOf("raster"), firstWater = given.findIndex(isWater);
+  if (raster < 0 || firstWater < 0) {
+    report(new Error(`corridors: the phone's style has no ${raster < 0 ? "satellite (raster)" : "water"} layer to place the corridor layers by (map/src/native/corridorStyle.ts)`));
+    return style;
+  }
   const s = { ...(style as S & Style) };
   const t = resolveTheme(theme);
   const features = draw.drawn.map((c) => ({
@@ -59,10 +69,8 @@ export function withCorridors<S extends object>(style: S, draw: CorridorDraw | n
                                 paint: { "fill-color": t["color.ui.basemap.ground"], "fill-antialias": false } }] : [];
   const rings = [ring(CORRIDOR_LAYERS.pending, true, t["color.ui.faint"]), ring(CORRIDOR_LAYERS.outline, false, t["color.ui.accent"])];
   const layers = [...s.layers];
-  const afterRaster = layers.map((l) => l.type).lastIndexOf("raster") + 1;
-  layers.splice(afterRaster, 0, ...(plain as Style["layers"]));
-  const water = layers.findIndex(isWater);
-  layers.splice(water < 0 ? layers.length : water, 0, ...(rings as Style["layers"]));
+  layers.splice(raster + 1, 0, ...(plain as Style["layers"]));
+  layers.splice(layers.findIndex(isWater), 0, ...(rings as Style["layers"]));
   s.layers = layers;
   return s;
 }

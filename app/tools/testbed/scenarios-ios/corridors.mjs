@@ -1,6 +1,6 @@
 // (T1411 step 2) iPHONE (Mapbox): a saved satellite corridor's outline and key rows, the Android `corridors` scenario's
 // twin without the no-connection half (the simulator shares the Mac's network: `device-ios.mjs` net). Mamquam River from
-// search, seeded on its Map tab by the test bed's link (`ui-native/src/corridors/bench.ts`), then the Rules map at z12 and
+// search, seeded on its Map tab by the test bed's link (`ui-native/src/corridors/native/bench.ts`), then the Rules map at z12 and
 // z8 on the river with the key open (the seeded store lives in memory: the next start is empty). Pictures:
 // T1411-ios-corridor-*.png (only the PICTURE shows the outline). Not in `all`.
 //   node app/tools/testbed/run-ios.mjs corridors-ios      (session-ios.sh --engine mapbox: n1_iphone_mapbox only)

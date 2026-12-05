@@ -1,8 +1,8 @@
 // (T1411 step 2) THE SATELLITE CORRIDORS ON A PHONE (Mapbox; the owner's pick B, "Outline always, plain outside").
 // Saving is not built yet, so a corridor is put in the one store by the test bed's seed link (`ui-native/src/corridors/
-// bench.ts`) with the water open on its Map tab, then looked at on the Rules map, where the key is:
+// native/bench.ts`) with the water open on its Map tab, then looked at on the Rules map, where the key is:
 //   the accent outline and "Satellite saved" (online, Satellite chosen), the plain ground outside it with no connection
-//   (light and dark), the band and "zoom in to see it" zoomed out, "less sharp this close" past z15, the grey outline and
+//   (light and dark), the band and "zoom in to see it" zoomed out, "less sharp at this zoom" past z15, the grey outline and
 //   "Satellite still downloading". Pictures: out/<run>/T1411-corridor-*.png. Put back at the end: Wi-Fi, the Map base,
 //   light (the seeded store is in memory only). Not in `all`.
 //   node app/tools/testbed/run.mjs corridors        (session.sh --engine mapbox: the Mapbox AVD only)
@@ -74,13 +74,13 @@ export const corridors = {
       return `${rows.join(' | ')} · dark: ${dark.join(' | ')}`;
     });
 
-    await ctx.step('zoomed out (z8): the band, "zoom in to see it"; past z15: "less sharp this close"', async () => {
+    await ctx.step('zoomed out (z8): the band, "zoom in to see it"; past z15: "less sharp at this zoom"', async () => {
       camera(8); await d.sleep(6000);
       const out = await keyRows('z8-offline-light');
       want(out, /zoom in to see it/, 'z8');
       camera(15.5); await d.sleep(6000);
       const close = await keyRows('z15-offline-light');
-      want(close, /less sharp this close/, 'z15.5');
+      want(close, /less sharp at this zoom/, 'z15.5');
       return `${out.join(' | ')} · ${close.join(' | ')}`;
     });
 

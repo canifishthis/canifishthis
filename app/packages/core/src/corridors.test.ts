@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { corridorScene, corridorShape, corridorStore, plainGround, type Corridor, type CorridorSceneInput } from "./corridors";
+import { corridorOnScreen, corridorScene, corridorShape, corridorStore, corridorView, frontCamera, plainGround, type Corridor,
+         type CorridorSceneInput } from "./corridors";
 import { MAPBOX } from "./imagery-providers";
 import { basemapInUse } from "./imagery";
 
@@ -32,7 +33,7 @@ describe("(T1411, option B) what a saved corridor draws", () => {
     const rows = (zoom: number) => corridorScene({ ...base, zoom }).key.map((r) => r.label);
     expect([rows(7), rows(11), rows(14.9), rows(15), rows(18)]).toEqual([
       ["Satellite saved: zoom in to see it"], ["Satellite saved"], ["Satellite saved"],
-      ["Satellite saved: less sharp this close"], ["Satellite saved: less sharp this close"]]);
+      ["Satellite saved: less sharp at this zoom"], ["Satellite saved: less sharp at this zoom"]]);
   });
 
   it("the grey outline's row while one on screen is still downloading; none for a corridor off screen", () => {
@@ -45,7 +46,7 @@ describe("(T1411, option B) what a saved corridor draws", () => {
   it("a Close-up corridor is sharp to z16", () => {
     const close = { ...a, detail: "closeup" as const };
     expect(corridorScene({ ...base, corridors: [close], zoom: 16.5 }).key[0]!.label).toBe("Satellite saved");
-    expect(corridorScene({ ...base, corridors: [close], zoom: 17 }).key[0]!.label).toBe("Satellite saved: less sharp this close");
+    expect(corridorScene({ ...base, corridors: [close], zoom: 17 }).key[0]!.label).toBe("Satellite saved: less sharp at this zoom");
   });
 
   it("the ground in use follows the plain ground: satellite with no connection only while saved satellite is drawn", () => {
@@ -91,12 +92,81 @@ describe("(T1411) the outline and the plain ground", () => {
     const off = st.subscribe(() => { told++; });
     const got = corridorShape([straight])!;
     st.put({ ...a, ...got });
-    expect([told, st.get().corridors.map((c) => c.id), st.get().plain[0]!.length]).toEqual([1, ["a"], 2]);
+    expect([told, st.get().corridors.map((c) => c.id), st.get().plain![0]!.length]).toEqual([1, ["a"], 2]);
     st.put({ ...a, ...got, state: "failed" });
-    expect([told, st.get().corridors.length, st.get().plain[0]!.length]).toEqual([2, 1, 1]);
+    expect([told, st.get().corridors.length, st.get().plain![0]!.length]).toEqual([2, 1, 1]);
     st.remove("a");
     off();
     st.put({ ...a, ...got });
     expect([told, st.get().corridors.length]).toEqual([3, 1]);
+  });
+});
+
+describe("(T1411 review) a lake's shore, a closed ring", () => {
+  // a 7 km wide ring (a lake's shore: the first point is the last), a point every ~50 m
+  const ring = Array.from({ length: 441 }, (_, i) => {
+    const t = (2 * Math.PI * (i % 440)) / 440;
+    return [-123 + (3.5 * Math.cos(t)) / (111.32 * Math.cos((49 * Math.PI) / 180)), 49 + (3.5 * Math.sin(t)) / 110.54] as const;
+  });
+  it("is widened all round, never shrunk to its first point: about 7.8 km across", () => {
+    const [w, s, e, n] = corridorShape([ring])!.box;
+    expect([Math.round((n - s) * 110.54 * 10) / 10, Math.round((e - w) * 111.32 * Math.cos((49 * Math.PI) / 180) * 10) / 10])
+      .toEqual([7.8, 7.8]);
+  });
+});
+
+describe("(T1411 review) on screen is the outline, cheaply", () => {
+  it("a screen wholly inside the outline counts (no edge of it on screen)", () => {
+    expect(corridorOnScreen(a, [-123.951, 48.749, -123.949, 48.751])).toBe(true);
+    expect(corridorOnScreen(a, [-123.951, 48.79, -123.949, 48.80])).toBe(false);   // in the box, off the outline
+  });
+});
+
+describe("(T1411 review) the store cuts the plain ground only when the outlines change", () => {
+  it("a download's progress (state, size) keeps the very same plain ground; a new outline cuts it again", () => {
+    const st = corridorStore([{ ...a, state: "downloading" }]);
+    const first = st.get().plain;
+    st.put({ ...a, state: "downloading", bytes: 1000 });
+    st.put({ ...a, state: "kept", bytes: 2000 });
+    expect(st.get().plain).toBe(first);
+    st.put({ ...a, ...corridorShape([[[-124.1, 48.75], [-123.7, 48.75]]])! });
+    expect(st.get().plain).not.toBe(first);
+  });
+
+  it("a plain ground the clipping cannot cut is reported, and none is drawn: never thrown at a reader", () => {
+    const told: unknown[] = [];
+    const broken = { ...a, shape: [[[[Number.NaN, 1], [2, Number.NaN]]]] } as unknown as Corridor;
+    const st = corridorStore([], (e) => told.push(e));
+    expect(() => st.put(broken)).not.toThrow();
+    expect([told.map((e) => String(e).slice(0, 66)), st.get().plain])
+      .toEqual([["Error: corridor: the plain ground round 1 corridor(s) could not be"], null]);
+  });
+});
+
+describe("(T1411 review) one map's view: a key-only change keeps the very same draw (no new style)", () => {
+  const input = (zoom: number, bounds = onA): CorridorSceneInput => ({ ...base, zoom, bounds });
+  const plain = plainGround([a, b]);
+  it("nothing changed: the same view; the key alone changed: a new view, the same draw", () => {
+    const v1 = corridorView(null, input(12), plain);
+    expect(corridorView(v1, input(12.5), plain)).toBe(v1);
+    const v2 = corridorView(v1, input(15.5), plain);                       // "less sharp at this zoom"
+    expect([v2 === v1, v2.draw === v1.draw, v2.scene.key[0]!.label]).toEqual([false, true, "Satellite saved: less sharp at this zoom"]);
+  });
+  it("a grey corridor panning on screen changes the key, not the draw", () => {
+    const v1 = corridorView(null, input(12), plain);
+    const v2 = corridorView(v1, input(12, [-124.0, 48.7, -122.9, 49.8]), plain);   // B, grey, now on screen too
+    expect([v2.draw === v1.draw, v2.scene.key.map((r) => r.kind)]).toEqual([true, ["kept", "pending"]]);
+  });
+  it("what is drawn changed (plain on or off, kept or grey): a new draw", () => {
+    const v1 = corridorView(null, input(12), plain);
+    expect(corridorView(v1, input(10), plain).draw).not.toBe(v1.draw);                         // under the saved zoom: no plain
+    expect(corridorView(v1, { ...input(12), corridors: [{ ...a, state: "downloading" }, b] }, plain).draw).not.toBe(v1.draw);
+  });
+  it("the camera that decides is the front map's own (the browse map stays mounted under a water's page)", () => {
+    const cams = { browse: { zoom: 8, bounds: null }, water: { zoom: 13, bounds: onA } };
+    expect([frontCamera(cams, "water")!.zoom, frontCamera(cams, "browse")!.zoom, frontCamera({ water: cams.water }, "browse")])
+      .toEqual([13, 8, null]);
+    const at = (front: "browse" | "water") => corridorScene({ ...base, ...frontCamera(cams, front)! }).plain;
+    expect([at("water"), at("browse")]).toEqual([true, false]);
   });
 });

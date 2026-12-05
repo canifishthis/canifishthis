@@ -4,6 +4,7 @@ import { runtimeStyle } from "../runtime-style";
 import { resolveTheme } from "../style";
 import { PMTILES } from "../tile-access";
 import { CORRIDOR_LAYERS, CORRIDOR_PLAIN_SOURCE, CORRIDOR_SOURCE, withCorridors } from "./corridorStyle";
+import nativeSrc from "../Map.native.tsx?raw";
 
 const style = () => runtimeStyle({ atlas: "a", basemap: "b", outside: "o" } as never, "light", {}, PMTILES) as
   unknown as { sources: Record<string, { data?: unknown }>; layers: { id: string; paint?: Record<string, unknown>; minzoom?: number }[] };
@@ -44,4 +45,23 @@ describe("(T1411, option B) the corridors in a phone's style", () => {
       .toEqual([{ pending: false }, { pending: true }]);
     expect([CORRIDOR_PLAIN_SOURCE in s.sources, s.layers.some((l) => l.id === CORRIDOR_LAYERS.plain)]).toEqual([false, false]);
   });
+
+  it("(review) a style with no satellite or water layer to place them by: reported, drawn without them (never thrown)", () => {
+    const told: unknown[] = [];
+    const s = style();
+    const noWater = { ...s, layers: s.layers.filter((l) => !["wetland", "lake", "stream"].includes((l as { "source-layer"?: string })["source-layer"] ?? "")
+                                                         && (l as { source?: string }).source !== "water-copy") };
+    const noRaster = { ...s, layers: s.layers.filter((l) => (l as { type?: string }).type !== "raster") };
+    const draw = { drawn: [kept], plain: plainGround([kept]) };
+    expect([withCorridors(noWater, draw, "light", (e) => told.push(e)) === noWater,
+            withCorridors(noRaster, draw, "light", (e) => told.push(e)) === noRaster]).toEqual([true, true]);
+    expect(told.map((e) => String(e).slice(0, 52))).toEqual([
+      "Error: corridors: the phone's style has no water lay", "Error: corridors: the phone's style has no satellite"]);
+  });
+
+  it("(review) the phone map hands the corridors to its style: Map.native.tsx composes `withCorridors`", () => {
+    expect(nativeSrc)
+      .toMatch(/withCorridors\(labStyle\(look\.style, lab, cv\), corridors, theme\)/);
+  });
 });
+

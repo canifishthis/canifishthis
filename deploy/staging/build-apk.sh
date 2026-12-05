@@ -330,7 +330,8 @@ fi
 export EXPO_PUBLIC_APP_ENV=staging EXPO_PUBLIC_ENV_SWITCH=1 EXPO_PUBLIC_CONTACT=${EXPO_PUBLIC_CONTACT:-support@canifishthis.ca}   # the store contact (T244)
 export EXPO_PUBLIC_MAP_LAB=1   # (T420) the map lab: long-press the map's © chip (staging only; app.config.js refuses it in production)
 # (T404) a production build: production data + reports, no switch, no lab (the rest — Play, the store URL — below)
-if [[ -n $PROD ]]; then export EXPO_PUBLIC_APP_ENV=production; unset EXPO_PUBLIC_ENV_SWITCH EXPO_PUBLIC_MAP_LAB; fi
+# (T1411 review) nor the test bed's switch (the probes, the corridor seed: app.config.js refuses it in production), as build-ios-testflight.sh
+if [[ -n $PROD ]]; then export EXPO_PUBLIC_APP_ENV=production; unset EXPO_PUBLIC_ENV_SWITCH EXPO_PUBLIC_MAP_LAB EXPO_PUBLIC_PAN_PROBE; fi
 # (T263) "Get the new test build" (Update the app, in a staging build) opens this page
 export EXPO_PUBLIC_DEV_APK_URL=${EXPO_PUBLIC_DEV_APK_URL:-$BASE/index.html}
 # (T390) how this build updates itself (core appUpdateChannel): the sideloaded APK reads latest.json beside the page

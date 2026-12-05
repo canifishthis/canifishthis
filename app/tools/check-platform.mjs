@@ -21,8 +21,10 @@
  *    INLINE_ALLOWED says why — a one-value difference (a size, a flag, a word), at most the count given.
  *    `Platform.select` is the other one-value form and is not counted. (app/README.md "Web and native code".)
  *
- * 5. THE MAP'S PLATFORM FOLDERS (T436). `packages/map/src/web/` and `native/` are one platform's code without a suffix:
- *    only that folder and that platform's `*.web.*` / `*.native.*` files may import from it.
+ * 5. PLATFORM FOLDERS (T436, any package T1411). A `web/` or `native/` folder under a package's `src/` (the map's
+ *    `src/web/`, `src/native/`; ui-native's `corridors/native/`) is one platform's code without a suffix: only a folder
+ *    of that side and that platform's `*.web.*` / `*.native.*` files may import from it, by path or by an `@app/*`
+ *    export that points into it.
  *
  * Not detectable here, and still needs a real device: gesture feel, font metrics,
  * map SDK rendering. See README.
@@ -235,21 +237,54 @@ if (!process.env.CHECK_ROOT)
   for (const rel of Object.keys(INLINE_ALLOWED))
     if (!existsSync(join(root, rel))) fail(`${rel}: listed in INLINE_ALLOWED but not there — remove its line.`);
 
-// --- 5: the map's platform folders (T436) ---
-// `packages/map/src/web/` and `native/` hold one platform's code without a `.web` / `.native` suffix, so rule 1 cannot
-// see them. Only that platform may reach in: a file inside the folder, or a `.web.*` / `.native.*` file. A shared file
-// importing `./web/x` would ship the browser's code to the phone (or the reverse); tests are exempt.
-for (const side of ["web", "native"]) {
-  const dir = join(root, "packages/map/src");
-  if (!existsSync(dir)) continue;
-  const into = new RegExp(`from\\s+["'](?:\\./|(?:\\.\\./)+)${side}/`);
-  for (const file of walk(dir)) {
-    const rel = relative(dir, file);
-    if (/\.test\.tsx?$/.test(file) || rel.startsWith(`${side}/`) || new RegExp(`\\.${side}\\.tsx?$`).test(file)) continue;
-    if (into.test(stripComments(readFileSync(file, "utf8"))))
-      fail(`packages/map/src/${rel}: imports from map/src/${side}/ — only ${side}/ itself and *.${side}.* files may (T436)`);
+// --- 5: platform folders (T436; any package, T1411) ---
+// A folder named `web/` or `native/` under a package's `src/` (the map's `src/web/` and `src/native/`, ui-native's
+// `corridors/native/`) holds one platform's code without a `.web` / `.native` suffix, so rule 1 cannot see it. Only that
+// platform may reach in: a file inside a folder of the same side, or a `.web.*` (`.native.*` / `.ios.*` / `.android.*`)
+// file. A shared file importing `./web/x` would ship the browser's code to the phone (or the reverse). The import is
+// followed by path, relative or `@app/<pkg>/<sub>` through that package's `exports` (an export pointing into a platform
+// folder is the same reach); tests are exempt.
+const SIDES = ["web", "native"];
+/** The side of the platform folder a file lies in (the nearest `web/` or `native/` below its `src/`), or null. */
+const folderSide = (abs) => {
+  const m = /^(?:packages\/[^/]+|apps\/mobile)\/src\/(.*)$/.exec(relative(root, abs));
+  if (!m) return null;
+  const dirs = m[1].split("/").slice(0, -1);
+  for (let i = dirs.length - 1; i >= 0; i--) if (SIDES.includes(dirs[i])) return dirs[i];
+  return null;
+};
+const fileSide = (abs) => ({ web: "web", native: "native", ios: "native", android: "native" })[
+  /\.(web|native|ios|android)\.tsx?$/.exec(abs)?.[1]] ?? null;
+const pkgExports = new Map();
+/** Where an import lands: a path for a relative or `@app/*` import (every string target of its export), else none. */
+const landsAt = (spec, from) => {
+  if (spec.startsWith(".")) return [join(dirname(from), spec)];
+  const m = /^@app\/([^/]+)(\/.*)?$/.exec(spec);
+  if (!m) return [];
+  if (!pkgExports.has(m[1])) {
+    const pj = join(root, "packages", m[1], "package.json");
+    pkgExports.set(m[1], existsSync(pj) ? JSON.parse(readFileSync(pj, "utf8")).exports ?? {} : {});
   }
-}
+  const strings = (t) => typeof t === "string" ? [t] : t && typeof t === "object" ? Object.values(t).flatMap(strings) : [];
+  return strings(pkgExports.get(m[1])[`.${m[2] ?? ""}`]).map((t) => join(root, "packages", m[1], t));
+};
+const SPEC = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["']([^"']+)["']/g;
+const srcDirs = [
+  ...(existsSync(join(root, "packages")) ? readdirSync(join(root, "packages")).map((p) => join(root, "packages", p, "src")) : []),
+  join(root, "apps/mobile/src"),
+].filter((d) => existsSync(d));
+for (const dir of srcDirs)
+  for (const file of walk(dir)) {
+    if (/\.test\.tsx?$/.test(file)) continue;
+    const own = [folderSide(file), fileSide(file)];
+    for (const [, spec] of stripComments(readFileSync(file, "utf8")).matchAll(SPEC))
+      for (const at of landsAt(spec, file)) {
+        const side = folderSide(at);
+        if (side && !own.includes(side))
+          fail(`${relative(root, file)}: imports "${spec}" (${relative(root, at)}), in a ${side}/ platform folder — only files ` +
+               `inside a ${side}/ folder and *.${side}.* files may (T436)`);
+      }
+  }
 
 if (failed) { console.error(`\n${failed} platform-parity problem(s).`); process.exit(1); }
 console.log(`✓ platform parity: ${seen.size} variant set(s) complete, shared code clean, ` +

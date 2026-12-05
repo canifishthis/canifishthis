@@ -76,7 +76,7 @@ Download them to use offline. · COMING SOON". Offline maps: regulations, PDF, m
 - Map: an outline round every saved corridor at every zoom (a band under the river line when zoomed out). Inside the
   saved zoom the saved satellite as it is, square tiles that may reach past the outline; outside the tiles, the drawn
   map at full strength (roads, land, names). Past the saved detail: the picture stretched. Map key rows: "Satellite
-  saved: zoom in to see it" / "Satellite saved" / "Satellite saved: less sharp this close"; "Satellite still
+  saved: zoom in to see it" / "Satellite saved" / "Satellite saved: less sharp at this zoom" (review 12-05, plainer; was "less sharp this close"); "Satellite still
   downloading" (grey outline) while one is coming.
 - Save (shared with B and C): "Save satellite for offline" on the water's Map tab, under "Show all 5 parts". A window:
   Whole river / Part of it (two ends on the map); Standard / Close-up, each with the same spot's picture; "About 3 MB

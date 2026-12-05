@@ -20,7 +20,8 @@
  *
  * A corridor names its water by item id (durable, AGENTS rule 5) and keeps its own outline: never a section id.
  */
-import { difference, intersection, union, type MultiPolygon, type Pair, type Polygon } from "polygon-clipping";
+import pc, { type MultiPolygon, type Pair, type Polygon } from "polygon-clipping";
+import { reportFailure } from "./failure";
 import type { Basemap } from "./imagery";
 import type { ImageryRegion } from "./offline";
 import type { Bbox } from "./searchGeometry";
@@ -72,7 +73,7 @@ export const CORRIDOR_WORDS = {
     /** inside the saved zooms */
     inside: "Satellite saved",
     /** closer than the saved detail: the saved picture is stretched */
-    past: "Satellite saved: less sharp this close",
+    past: "Satellite saved: less sharp at this zoom",
     /** a corridor whose download is not finished (the grey outline) */
     pending: "Satellite still downloading",
   },
@@ -82,16 +83,25 @@ export const CORRIDOR_WORDS = {
 
 /** Metres per degree of latitude, and of longitude at the equator (a local flat projection is exact enough at 400 m). */
 const M_LAT = 110_540, M_LON = 111_320;
-/** A vertex closer than this to the simplified line is dropped before the band is built (metres, far under 400 m). */
-const SIMPLIFY_M = 15;
-/** The round ends' sides: a 400 m circle in 24 sides is off the true circle by under 4 m. */
-const ROUND_SIDES = 24;
+/** A vertex closer than this to the simplified line is dropped before the band is built (metres): the river stays at
+ *  least 360 m inside a 400 m band. Measured (T1411 review): 15 m kept 3 times the pieces for no visible change. */
+const SIMPLIFY_M = 40;
+/** Each round end's sides: a half circle in 8 sides is off the true circle by under 8 m at 400 m. */
+const HALF_SIDES = 8;
 
 type XY = [number, number];
 
-/** Douglas-Peucker in metres. */
+/** Douglas-Peucker in metres. A closed ring (a lake's shore: first point = last) is split at its farthest point first, so
+ *  its two halves are simplified as lines (one segment from a point to itself measures nothing). */
 function simplify(pts: readonly XY[], tol: number): XY[] {
   if (pts.length < 3) return [...pts];
+  const [fx, fy] = pts[0]!, [lx, ly] = pts[pts.length - 1]!;
+  if (fx === lx && fy === ly) {
+    let far = 0, at = 0;
+    pts.forEach(([x, y], i) => { const d = Math.hypot(x - fx, y - fy); if (d > far) { far = d; at = i; } });
+    if (at === 0) return [pts[0]!];
+    return [...simplify(pts.slice(0, at + 1), tol), ...simplify(pts.slice(at), tol).slice(1)];
+  }
   const keep = new Uint8Array(pts.length);
   keep[0] = keep[pts.length - 1] = 1;
   const stack: [number, number][] = [[0, pts.length - 1]];
@@ -110,31 +120,36 @@ function simplify(pts: readonly XY[], tol: number): XY[] {
   return pts.filter((_, i) => keep[i]);
 }
 
-const circle = ([x, y]: XY, r: number): Polygon =>
-  [[...Array.from({ length: ROUND_SIDES }, (_, i) => {
-    const t = (2 * Math.PI * i) / ROUND_SIDES;
-    return [x + r * Math.cos(t), y + r * Math.sin(t)] as Pair;
-  }), [x + r, y] as Pair]];
-
-const band = ([ax, ay]: XY, [bx, by]: XY, r: number): Polygon | null => {
+/** One segment widened `r` each side, round at both ends: a convex "capsule" (a point alone: a circle). */
+function capsule([ax, ay]: XY, [bx, by]: XY, r: number): Polygon {
   const len = Math.hypot(bx - ax, by - ay);
-  if (len === 0) return null;
-  const nx = (-(by - ay) / len) * r, ny = ((bx - ax) / len) * r;
-  return [[[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny], [ax + nx, ay + ny]]];
-};
+  const t0 = len === 0 ? 0 : Math.atan2(by - ay, bx - ax);
+  const ring: Pair[] = [];
+  const arc = ([cx, cy]: XY, from: number) => {
+    for (let i = 0; i <= HALF_SIDES; i++) {
+      const t = from + (Math.PI * i) / HALF_SIDES;
+      ring.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]);
+    }
+  };
+  arc([bx, by], t0 - Math.PI / 2);   // round the far end, left to right
+  arc([ax, ay], t0 + Math.PI / 2);   // round the near end, back again
+  ring.push(ring[0]!);
+  return [ring];
+}
 
-/** Union in halves: many small pieces join far faster two big halves at a time than one by one. */
+/** Union in halves: many small pieces join faster two big halves at a time than one by one. */
 function unionAll(parts: readonly Polygon[]): MultiPolygon {
   if (parts.length === 0) return [];
-  if (parts.length <= 32) return union(parts[0]!, ...parts.slice(1));
+  if (parts.length <= 256) return pc.union(parts[0]!, ...parts.slice(1));
   const mid = parts.length >> 1;
-  return union(unionAll(parts.slice(0, mid)), unionAll(parts.slice(mid)));
+  return pc.union(unionAll(parts.slice(0, mid)), unionAll(parts.slice(mid)));
 }
 
 /**
  * A CORRIDOR'S OUTLINE: every line of the river (or of the part of it chosen) widened `half` metres each side, round at
  * the ends and bends, and joined into one shape (a bend that meets itself leaves no seam). Lines as [lon, lat]; out as a
- * GeoJSON MultiPolygon with its box. Nothing to widen: null.
+ * GeoJSON MultiPolygon with its box. Nothing to widen: null. The clipping library can refuse a near-degenerate input: that
+ * throws, named, for the caller to report (W46); it is never called while drawing.
  */
 export function corridorShape(lines: readonly (readonly LonLat[])[], half = CORRIDOR_HALF_WIDTH_M):
     { shape: MultiPolygonCoords; box: Bbox } | null {
@@ -146,19 +161,19 @@ export function corridorShape(lines: readonly (readonly LonLat[])[], half = CORR
   const parts: Polygon[] = [];
   for (const line of lines) {
     const pts = simplify(line.map(toXY), SIMPLIFY_M);
-    pts.forEach((p, i) => {
-      parts.push(circle(p, half));
-      const b = i > 0 ? band(pts[i - 1]!, p, half) : null;
-      if (b) parts.push(b);
-    });
+    if (pts.length === 1) parts.push(capsule(pts[0]!, pts[0]!, half));
+    for (let i = 1; i < pts.length; i++) parts.push(capsule(pts[i - 1]!, pts[i]!, half));
+  }
+  let joined: MultiPolygon;
+  try { joined = unionAll(parts); } catch (e) {
+    throw new Error(`corridor: the outline of ${lines.length} line(s) could not be joined: ${(e as Error).message}`);
   }
   const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
-  const shape = unionAll(parts).map((poly) => poly.map((ring) =>
+  const shape = joined.map((poly) => poly.map((ring) =>
     ring.map(([x, y]) => [r6(lon0 + x / kx), r6(lat0 + y / M_LAT)] as const)));
-  const flat = shape.flat(2);
-  const box: Bbox = [Math.min(...flat.map((p) => p[0])), Math.min(...flat.map((p) => p[1])),
-                     Math.max(...flat.map((p) => p[0])), Math.max(...flat.map((p) => p[1]))];
-  return { shape, box };
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  for (const poly of shape) for (const [x, y] of poly[0]!) { w = Math.min(w, x); s = Math.min(s, y); e = Math.max(e, x); n = Math.max(n, y); }
+  return { shape, box: [w, s, e, n] };
 }
 
 /** The ground the plain fill covers: British Columbia's box and well past it (the outside-BC mask draws over the rest). */
@@ -166,21 +181,29 @@ const PLAIN_BOX: Polygon = [[[-145, 44], [-108, 44], [-108, 64], [-145, 64], [-1
 
 const asPolygons = (m: MultiPolygonCoords): Polygon[] => m.map((p) => p.map((r) => r.map(([x, y]) => [x, y] as Pair)));
 
-/** THE PLAIN GROUND: the box with every drawn corridor cut out (holes that never overlap, so a fill can draw it). */
+/** THE PLAIN GROUND: the box with every drawn corridor cut out (holes that never overlap, so a fill can draw it). The
+ *  clipping library can refuse a near-degenerate shape: that throws, named (the store reports it and draws no plain). */
 export function plainGround(corridors: readonly Corridor[]): MultiPolygonCoords {
-  const shapes = corridors.filter(drawn).flatMap((c) => asPolygons(c.shape));
-  return shapes.length ? difference(PLAIN_BOX, ...shapes) : [PLAIN_BOX];
+  const shapes = corridors.filter(drawn).map((c) => asPolygons(c.shape) as MultiPolygon);
+  if (!shapes.length) return [PLAIN_BOX];
+  try { return pc.difference(PLAIN_BOX, ...shapes); } catch (e) {
+    throw new Error(`corridor: the plain ground round ${shapes.length} corridor(s) could not be cut: ${(e as Error).message}`);
+  }
 }
 
 // ---- the store ----------------------------------------------------------------------------------------------------
 
-/** What the store holds: the saved corridors, and the plain ground outside them (computed once per change). */
+/** What the store holds: the saved corridors, and the plain ground outside them. */
 export interface CorridorSnapshot {
   readonly corridors: readonly Corridor[];
-  readonly plain: MultiPolygonCoords;
+  /** computed again only when the drawn outlines change (not for a state or size that leaves them as they are: a
+   *  download's progress); null: it could not be cut (reported), so no plain ground is drawn */
+  readonly plain: MultiPolygonCoords | null;
 }
 
-/** THE ONE STORE of saved corridors (a phone keeps one: ui-native `corridors/store.native.ts`). Every reader subscribes. */
+/** THE ONE STORE of saved corridors (a phone keeps one: ui-native `corridors/native/store.ts`). Every reader subscribes.
+ *  `report` takes a failure to cut the plain ground (core `reportFailure` on a phone; W46: reported, never thrown at a
+ *  reader). */
 export interface CorridorStore {
   get(): CorridorSnapshot;
   subscribe(listener: () => void): () => void;
@@ -191,8 +214,17 @@ export interface CorridorStore {
   remove(id: string): void;
 }
 
-export function corridorStore(initial: readonly Corridor[] = []): CorridorStore {
-  const snap = (corridors: readonly Corridor[]): CorridorSnapshot => ({ corridors, plain: plainGround(corridors) });
+export function corridorStore(initial: readonly Corridor[] = [], report: (e: unknown) => void = reportFailure): CorridorStore {
+  let outlines: readonly Corridor[] | null = null;
+  let plain: MultiPolygonCoords | null = null;
+  const snap = (corridors: readonly Corridor[]): CorridorSnapshot => {
+    const now = corridors.filter(drawn);
+    if (outlines === null || !sameOutlines(now, outlines)) {
+      outlines = now;
+      try { plain = plainGround(now); } catch (e) { report(e); plain = null; }
+    }
+    return { corridors, plain };
+  };
   let now = snap(initial);
   const listeners = new Set<() => void>();
   const next = (corridors: readonly Corridor[]) => {
@@ -215,13 +247,47 @@ function pending(c: Corridor): boolean { return c.state === "downloading" || c.s
 /** A corridor drawn at all: a failed download draws nothing (the Offline maps page lists it). */
 function drawn(c: Corridor): boolean { return c.state === "kept" || pending(c); }
 
+/** The same outlines drawn: the same corridors, in the same order, each with the same shape. */
+const sameOutlines = (a: readonly Corridor[], b: readonly Corridor[]) =>
+  a.length === b.length && a.every((c, i) => c.id === b[i]!.id && c.shape === b[i]!.shape);
+
 const overlaps = (a: Bbox, b: Bbox) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
-/** A corridor on screen: its outline itself crosses the screen, not just its box (a winding river's box holds wide land
- *  with no saved picture in it; there the key says nothing and the ground stays the drawn map's). */
-function onScreenNow(c: Corridor, b: Bbox): boolean {
+
+/** A segment crosses or lies in the box (Liang-Barsky). */
+function segmentInBox([x0, y0]: LonLat, [x1, y1]: LonLat, [w, s, e, n]: Bbox): boolean {
+  let t0 = 0, t1 = 1;
+  const dx = x1 - x0, dy = y1 - y0;
+  for (const [p, q] of [[-dx, x0 - w], [dx, e - x0], [-dy, y0 - s], [dy, n - y0]] as const) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const r = q / p;
+    if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+  }
+  return true;
+}
+
+/** A point inside a polygon (its outer ring, not its holes: even-odd over every ring). */
+function pointIn([x, y]: LonLat, poly: readonly (readonly LonLat[])[]): boolean {
+  let inside = false;
+  for (const ring of poly)
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i]!, [xj, yj] = ring[j]!;
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+  return inside;
+}
+
+/**
+ * A corridor on screen: its outline itself crosses the screen, not just its box (a winding river's box holds wide land
+ * with no saved picture in it; there the key says nothing and the ground stays the drawn map's). Exact and cheap, with
+ * no clipping: an edge of the outline in the screen, or the screen wholly inside the outline.
+ */
+export function corridorOnScreen(c: Corridor, b: Bbox): boolean {
   if (!overlaps(c.box, b)) return false;
-  const screen: Polygon = [[[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]]];
-  return intersection(screen, asPolygons(c.shape) as MultiPolygon).length > 0;
+  for (const poly of c.shape)
+    for (const ring of poly)
+      for (let i = 1; i < ring.length; i++) if (segmentInBox(ring[i - 1]!, ring[i]!, b)) return true;
+  const mid: LonLat = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+  return c.shape.some((poly) => pointIn(mid, poly));
 }
 
 export interface CorridorSceneInput {
@@ -247,16 +313,13 @@ export interface CorridorScene {
 }
 
 /** What a phone's map is handed (`MapProps.corridors`): the corridors to outline, and the plain ground while it is drawn
- *  (the store's `plain`, computed once per change of the list). */
+ *  (the store's `plain`). A new object is a new style for the map: `corridorView` keeps the same one while it draws the
+ *  same. */
 export interface CorridorDraw {
   readonly drawn: readonly Corridor[];
   /** null: not drawn now */
   readonly plain: MultiPolygonCoords | null;
 }
-
-/** The scene as the map draws it. */
-export const corridorDraw = (scene: CorridorScene, snap: CorridorSnapshot): CorridorDraw | null =>
-  scene.drawn.length ? { drawn: scene.drawn, plain: scene.plain ? snap.plain : null } : null;
 
 /**
  * WHAT THE CORRIDORS DRAW NOW, from the saved list, the ground and the camera at rest. One function for the outline, the
@@ -265,7 +328,7 @@ export const corridorDraw = (scene: CorridorScene, snap: CorridorSnapshot): Corr
  */
 export function corridorScene(i: CorridorSceneInput): CorridorScene {
   const shown = i.corridors.filter(drawn);
-  const onScreen = shown.filter((c) => i.bounds === null || onScreenNow(c, i.bounds));
+  const onScreen = shown.filter((c) => i.bounds === null || corridorOnScreen(c, i.bounds));
   const kept = onScreen.filter((c) => c.state === "kept");
   const lo = Math.min(...kept.map((c) => CORRIDOR_ZOOMS[c.detail].minZoom));
   const hi = Math.max(...kept.map((c) => CORRIDOR_ZOOMS[c.detail].maxZoom));
@@ -278,4 +341,48 @@ export function corridorScene(i: CorridorSceneInput): CorridorScene {
     plain: i.chosen === "satellite" && !i.up && kept.length > 0 && i.zoom >= lo,
     key: [...keptRow, ...pendingRow],
   };
+}
+
+// ---- one map's view -------------------------------------------------------------------------------------------------
+
+/** The maps that draw corridors: the browse map (every tab's) and a water's Map tab. The browse map stays mounted under a
+ *  water's page, so each keeps its own camera, and the one in front decides the scene. */
+export type CorridorMap = "browse" | "water";
+
+/** A map's camera at rest. */
+export interface CorridorCamera {
+  readonly zoom: number;
+  readonly bounds: Bbox | null;
+}
+
+/** What the maps show of the corridors now: the scene for the camera of the map in front, and what the maps draw. */
+export interface CorridorView {
+  readonly scene: CorridorScene;
+  readonly draw: CorridorDraw | null;
+}
+
+/** The camera that decides: the front map's own; null until that map has come to rest once (nothing counts as on screen
+ *  then but every corridor at zoom 0: the outline is drawn, the plain ground is not). */
+export const frontCamera = (cameras: Partial<Record<CorridorMap, CorridorCamera>>, front: CorridorMap): CorridorCamera | null =>
+  cameras[front] ?? null;
+
+const sameKey = (a: CorridorScene["key"], b: CorridorScene["key"]) =>
+  a.length === b.length && a.every((r, i) => r.kind === b[i]!.kind && r.label === b[i]!.label);
+/** The same outlines in the same colours: the same corridors, shapes and kept-or-grey. */
+const sameDrawn = (a: readonly Corridor[], b: readonly Corridor[]) =>
+  sameOutlines(a, b) && a.every((c, i) => pending(c) === pending(b[i]!));
+
+/**
+ * THE NEXT VIEW, from the last: the very same object when nothing changed, and the very same `draw` when only the key
+ * changed (a zoom past the saved detail, a grey corridor panning on or off screen), so the map is handed no new style
+ * then: a new style is a style swap, every source reloaded (Mapbox's `styleJSON`).
+ */
+export function corridorView(prev: CorridorView | null, i: CorridorSceneInput, plain: MultiPolygonCoords | null): CorridorView {
+  const scene = corridorScene(i);
+  const plainNow = scene.plain ? plain : null;
+  const drawSame = prev !== null && sameDrawn(prev.scene.drawn, scene.drawn) && (prev.draw?.plain ?? null) === plainNow
+                   && (prev.draw !== null) === (scene.drawn.length > 0);
+  if (drawSame && prev.scene.plain === scene.plain && sameKey(prev.scene.key, scene.key)) return prev;
+  const draw = drawSame ? prev.draw : scene.drawn.length ? { drawn: scene.drawn, plain: plainNow } : null;
+  return { scene, draw };
 }

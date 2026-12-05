@@ -105,7 +105,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                                corridors: col.corridors.draw,
                                // T145: a tap off every spot clears the selected spot's pin, here as on the browse maps
                                onMapPoint: mapPointTap(rail, null),
-                               onMoved: (at) => { waterCamera.current = at; col.corridors.noteCamera(at); },
+                               onMoved: (at) => { waterCamera.current = at; col.corridors.noteCamera("water", at); },
                                view: "plain", modes: mm.modes, groups: mm.activeGroups,
                                onError: mapError }}
                         // (T58) through the opener: the receiving water's lake areas known, a late answer dropped

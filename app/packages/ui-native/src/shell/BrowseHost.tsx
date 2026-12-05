@@ -249,7 +249,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                        // only; a ref otherwise)
                        col.noteView(at);
                        // (T1411) and the corridors' key and plain ground, by the camera at rest
-                       col.corridors.noteCamera(at);
+                       col.corridors.noteCamera("browse", at);
                        // The ref is deliberate — see the Shell's camera — but ONE BIT of the camera is
                        // render state: which side of the handover we are on decides whether
                        // the field is drawn and whether a tap does anything. Set only when

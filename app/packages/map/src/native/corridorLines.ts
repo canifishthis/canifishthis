@@ -1,23 +1,68 @@
 /**
  * (T1411 step 2) A WATER'S LINES FOR ITS CORRIDOR, out of the atlas tiles the map draws (geometry from the tiles only,
- * owner rule 2026-10-20): the same read and cache the route overlay and the Info card's map use (`readSections`), over
- * the water's box. Lakes give their shore. The outline itself is core's (`@app/core/corridors` `corridorShape`).
+ * owner rule 2026-10-20): the same reader and tile cache the route overlay and the Info card's map use. Lakes give their
+ * shore. The outline itself is core's (`@app/core/corridors` `corridorShape`).
  *
- * A phone's only (`@app/map/corridors`, reached from `*.native.*` files alone). A section the tiles did not give within
- * the read's budget is a corridor with a gap: refused by name, never saved short (AGENTS W46).
+ * TWO READS. A long river's box fits the overlays' budget only at a low zoom, whose lines are simplified: a band built on
+ * them misses the bends. So the first read (`readSections`, the overlays' own) only finds where the river runs; the
+ * second reads the tiles along it at the atlas's deepest zoom (`CORRIDOR_READ_Z`), and the corridor is built from those.
+ *
+ * A phone's only (`@app/map/corridors`, reached from `native` files alone: tools/check-platform.mjs rule 5). A section the
+ * tiles did not give, or a river needing more tiles than `MAX_CORRIDOR_TILES`, is refused by name, never saved short
+ * (AGENTS W46).
  */
 import type { Bbox, LonLat } from "@app/core/corridors";
 import type { TileEndpoints } from "../endpoints";
-import { atlasTrace, readSections, type Bbox as TraceBox } from "../trace-geometry";
+import { ATLAS_MAX_Z, atlasTrace, readSections, readSectionsIn, tilesCovering, type Bbox as TraceBox, type TileSource,
+         type TraceCache } from "../trace-geometry";
 
-/** Tiles one corridor's read may take: a long river's box at a useful zoom, then deeper for its small sections. */
+/** Tiles the first read may take: a long river's box at a useful zoom, then deeper for its small sections. */
 const BUDGET = { first: 16, max: 80 };
+/** The zoom the corridor's lines are read at: the atlas's deepest, the river's own bends. */
+export const CORRIDOR_READ_Z = ATLAS_MAX_Z;
+/** Around the first read's line, the tiles read at `CORRIDOR_READ_Z` (metres): wider than any bend that read smoothed. */
+const ALONG_PAD_M = 1500;
+/** The most tiles one corridor reads at `CORRIDOR_READ_Z` (a river of some 1000 km); past it, refused by name. */
+export const MAX_CORRIDOR_TILES = 1500;
+
+/** The tiles at `z` within `padM` of any of the lines. */
+export function tilesAlong(lines: readonly (readonly LonLat[])[], z: number, padM = ALONG_PAD_M): [number, number, number][] {
+  const out = new Map<string, [number, number, number]>();
+  const add = ([lon, lat]: LonLat) => {
+    const dLat = padM / 110_540, dLon = padM / (111_320 * Math.cos((lat * Math.PI) / 180));
+    for (const t of tilesCovering([lon - dLon, lat - dLat, lon + dLon, lat + dLat], z)) out.set(t.join("/"), t);
+  };
+  for (const line of lines)
+    line.forEach((p, i) => {
+      add(p);
+      const q = line[i + 1];
+      if (!q) return;
+      const m = Math.hypot((q[0] - p[0]) * 111_320 * Math.cos((p[1] * Math.PI) / 180), (q[1] - p[1]) * 110_540);
+      for (let k = 1, n = Math.ceil(m / padM); k < n; k++) add([p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n]);
+    });
+  return [...out.values()];
+}
+
+const linesOf = (shapes: Iterable<{ lines: readonly (readonly LonLat[])[]; areas: readonly (readonly (readonly LonLat[])[])[] }>) =>
+  [...shapes].flatMap((s) => [...s.lines, ...s.areas.map((p) => p[0]!)]) as LonLat[][];
+
+/** The corridor's lines from an atlas source (tested over a fixture archive). */
+export async function corridorLinesFrom(src: TileSource, cache: TraceCache, sections: readonly number[], box: Bbox):
+    Promise<LonLat[][]> {
+  const first = await readSections(sections, [...box] as TraceBox, src, cache, BUDGET);
+  if (first.missing.length)
+    throw new Error(`corridor: ${first.missing.length} of ${sections.length} sections were not in the atlas tiles read (${first.asked.length} tiles)`);
+  const tiles = tilesAlong(linesOf(first.shapes.values()), CORRIDOR_READ_Z);
+  if (tiles.length > MAX_CORRIDOR_TILES)
+    throw new Error(`corridor: ${tiles.length} tiles at z${CORRIDOR_READ_Z} along ${sections.length} sections (most ${MAX_CORRIDOR_TILES}): save a part of it`);
+  const fine = await readSectionsIn(sections, tiles, src, cache);
+  if (fine.missing.length)
+    throw new Error(`corridor: ${fine.missing.length} of ${sections.length} sections were not in the z${CORRIDOR_READ_Z} tiles along them (${tiles.length} tiles)`);
+  return linesOf(fine.shapes.values());
+}
 
 export async function corridorLines(at: TileEndpoints, sections: readonly number[], box: Bbox): Promise<LonLat[][]> {
   if (!at.readRange) throw new Error("corridor: no atlas reader on this phone (TileEndpoints.readRange)");
   const a = atlasTrace(at.atlas, at.readRange);
-  const got = await readSections(sections, [...box] as TraceBox, a.src, a.cache, BUDGET);
-  if (got.missing.length)
-    throw new Error(`corridor: ${got.missing.length} of ${sections.length} sections were not in the atlas tiles read (${got.asked.length} tiles)`);
-  return [...got.shapes.values()].flatMap((s) => [...s.lines, ...s.areas.map((p) => p[0]!)]) as LonLat[][];
+  return corridorLinesFrom(a.src, a.cache, sections, box);
 }

@@ -257,7 +257,9 @@ export function Shell(p: ShellProps) {
                                 runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0,
                                 // (T1189) the card's Info view asks the run timing the Info map asks: one load path
-                                infoAsked: frame?.view === "info" });
+                                infoAsked: frame?.view === "info",
+                                // (T1411) the corridors' scene follows the map in front (a water's page over the browse map)
+                                frontMap: route.mode === "water" ? "water" : "browse" });
   // (T1189) ON A PHONE THE © IS THE FLOATING LINE'S LAST CELL: the map's own © stands level with it (`footCreditsInset`); with no line
   // drawn, or on a desktop (the © keeps the map's corner), as before: over the foot, or at the corner
   const insetCredits = tabsRail || lineH === 0 ? footInset : footCreditsInset(footH, lineH);

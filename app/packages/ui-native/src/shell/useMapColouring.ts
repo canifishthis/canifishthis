@@ -16,6 +16,7 @@ import { FIELD_HANDOVER_Z, imageryTiles } from "@app/map/colours";
 import { connectivity } from "../connectivity";
 import { imageryProbe } from "../imageryProbe";
 import { usePrewarmRuns } from "./prewarm";
+import type { CorridorMap } from "@app/core/corridors";
 import { HAS_CORRIDORS, useCorridors } from "../corridors/useCorridors";
 
 /** Where the map starts the FIRST time. After that the camera is whatever the user left. */
@@ -34,7 +35,7 @@ export const HANDOVER_Z = FIELD_HANDOVER_Z;
 
 export function useMapColouring({ source, feed, status, pairing, tiles, layerStore, attribution, mapTab, mapDay,
                                   epoch, settled = true, gearSettled = settled, salmonOnDemand = false, dfoFeed = null,
-                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false }: {
+                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, frontMap = "browse" }: {
   /** (T369 D10) the Conditions horizon it opens on (the address's, a recreated activity's); Now when absent. */
   initialHorizon?: Horizon;
   source: WaterSource; feed?: GaugeFeed; status: StatusSource | null; pairing: PairingInput | null;
@@ -56,6 +57,9 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   dfoFeed?: SalmonFeedSource | null;
   /** (T199) The run-timing feed (its own stream, not the release): read the first time the Runs tab is opened. */
   runTiming?: RunTimingSource | null;
+  /** (T1411) the map in front: a water's page over the browse map ("water"), else the browse map; each map's corridor
+   *  scene is its own camera's (`useCorridors`) */
+  frontMap?: CorridorMap;
   /** (T261) Where the Runs tab's species are kept between visits (`openRunSpeciesStore`). */
   runSpeciesStore?: RunSpeciesStore | null;
   /**
@@ -229,9 +233,9 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const method = useMethodColour({ source, paired, statusOk, mapTab: mapTab === "map", day: mapDay, settled: gearSettled });
   // (owner 2026-10-28) the marks ride the Salmon map too: bait and fly rules also apply to salmon
   const gearMarked = method.feed !== null && layers.effective.water === "regulations";
-  // (T1411) a phone's saved satellite corridors (none on the web, nor on a MapLibre phone): what the maps outline, whether
+  // (T1411) a phone's saved satellite corridors (none on the web): what the maps outline, whether
   // their pictures are drawn on screen with no connection (the ground in use then), and the key's rows
-  const corridors = useCorridors({ chosen: layers.effective.basemap, imageryUp: imagery.up });
+  const corridors = useCorridors({ chosen: layers.effective.basemap, imageryUp: imagery.up, front: frontMap });
   const mm = useMapModes({ tab: mapTab, flowParam, horizon, zoomedOut, paired, statusOk,
                            water: layers.effective.water, groups: layers.effective.groups, infoDepth,
                            basemap: layers.effective.basemap, imageryUp: imagery.up, heldHere: corridors.heldHere,

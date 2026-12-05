@@ -6,8 +6,9 @@
  *
  * The proof is the bundle's own import graph, walked from the app's entry the way Metro resolves a web bundle (`.web.*`
  * first, then the plain file; a package by its `exports`): no corridor file, and no `polygon-clipping`, is in it. A type
- * import is erased from a bundle and is not followed. The same walk for a phone bundle (`.native.*` first) DOES reach
- * them, so the walk is shown to find what it looks for.
+ * import is erased from a bundle and is not followed. The same walk for a phone bundle (`.android.*`, then `.native.*`)
+ * DOES reach them, so the walk is shown to find what it looks for. A relative or `@app/*` import that no walk can follow
+ * fails the test (never skipped, so a file the walk misses cannot hide corridor code).
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -28,8 +29,9 @@ function imports(src: string): string[] {
   return out;
 }
 
-function walk(platform: "web" | "native"): { files: Set<string>; bare: Set<string> } {
-  const exts = [`.${platform}.tsx`, `.${platform}.ts`, `.${platform}.js`, ".tsx", ".ts", ".js", ".jsx"];
+function walk(platform: "web" | "android" | "ios"): { files: Set<string>; bare: Set<string>; unresolved: string[] } {
+  const sides = platform === "web" ? ["web"] : [platform, "native"];
+  const exts = [...sides.flatMap((p) => [`.${p}.tsx`, `.${p}.ts`, `.${p}.js`]), ".tsx", ".ts", ".js", ".jsx"];
   const asFile = (p: string): string | null => {
     for (const e of exts) if (existsSync(p + e)) return p + e;
     if (existsSync(p) && statSync(p).isFile()) return p;
@@ -44,7 +46,7 @@ function walk(platform: "web" | "native"): { files: Set<string>; bare: Set<strin
     const target = pj.exports?.[`.${m[2] ?? ""}`] ?? (m[2] ? `./${m[2].slice(1)}` : pj.main ?? "./src/index.ts");
     return asFile(join(APP, "packages", m[1]!, target).replace(/\.(tsx?|js)$/, ""));
   };
-  const files = new Set<string>(), bare = new Set<string>();
+  const files = new Set<string>(), bare = new Set<string>(), unresolved: string[] = [];
   const todo = [ENTRY];
   while (todo.length) {
     const f = todo.pop()!;
@@ -54,9 +56,10 @@ function walk(platform: "web" | "native"): { files: Set<string>; bare: Set<strin
       const r = resolve(spec, f);
       if (r === "bare") bare.add(spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0]!);
       else if (r) todo.push(r);
+      else unresolved.push(`${relative(APP, f)}: ${spec}`);
     }
   }
-  return { files, bare };
+  return { files, bare, unresolved };
 }
 
 const rel = (s: Set<string>) => [...s].map((f) => relative(APP, f));
@@ -64,7 +67,12 @@ const isCorridorCode = (f: string) => /corridor/i.test(f) && !/\.web\.tsx?$/.tes
 
 describe("(T1411) the web bundle carries no satellite corridor", () => {
   const web = walk("web");
-  const phone = walk("native");
+  const phone = walk("android");
+  const iphone = walk("ios");
+
+  it("every relative and @app/* import resolves, on every walk (an import the walk cannot follow fails, never skipped)", () => {
+    expect([web.unresolved, phone.unresolved, iphone.unresolved]).toEqual([[], [], []]);
+  });
 
   it("the walk follows the app: the web bundle reaches the shell and its corridor stubs", () => {
     expect(web.files.size).toBeGreaterThan(300);
@@ -81,7 +89,8 @@ describe("(T1411) the web bundle carries no satellite corridor", () => {
   it("a phone bundle does reach them (so the walk finds what it looks for)", () => {
     expect(rel(phone.files).filter(isCorridorCode).sort()).toEqual(expect.arrayContaining([
       "packages/core/src/corridors.ts", "packages/map/src/native/corridorStyle.ts", "packages/map/src/native/corridorLines.ts",
-      "packages/ui-native/src/corridors/store.ts", "packages/ui-native/src/corridors/useCorridors.native.ts",
+      "packages/ui-native/src/corridors/native/store.ts",
+      "packages/ui-native/src/corridors/native/bench.ts", "packages/ui-native/src/corridors/useCorridors.native.ts",
       "packages/ui-native/src/shell/CorridorKey.native.tsx", "packages/ui-native/src/corridors/CorridorSave.native.tsx"]));
     expect(phone.bare.has("polygon-clipping")).toBe(true);
   });

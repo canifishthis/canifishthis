@@ -56,7 +56,7 @@ export interface MapModeInput {
    * Can the satellite imagery be reached (`useImageryReach`)? Satellite is ONLINE-ONLY (owner 2026-10-21): while it
    * cannot be, the map draws its own ground and the sheet says why. REQUIRED, so no map is handed the choice raw.
    */
-imageryUp: boolean;
+  imageryUp: boolean;
   /** (T1411) saved satellite is drawn on screen (a phone's corridors, `corridorScene().plain`): the satellite ground with
    *  no connection. Absent: none (the web, and a build without corridors). */
   heldHere?: boolean;

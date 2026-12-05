@@ -82,6 +82,9 @@
     // share a number today (UI-SPEC 1); theme.test.ts pins both.
     "packages/ui-native/src/theme.ts": ["duplicates"],
     // T1401: shared part, adopted in the sweep (UI-SPEC 6; T1395). Built ahead of the screens that will use them.
-    "packages/ui-native/src/{Disclosure,Legend,Card}.tsx": ["files", "exports", "types"]
+    "packages/ui-native/src/{Disclosure,Legend,Card}.tsx": ["files", "exports", "types"],
+    // (T1411) the test bed's corridor seed is `require`d behind EXPO_PUBLIC_PAN_PROBE (so no other build carries it),
+    // which knip does not follow by name; tools/corridors-web.test.ts walks the phone bundle to it.
+    "packages/ui-native/src/corridors/native/bench.ts": ["exports"]
   }
 }
