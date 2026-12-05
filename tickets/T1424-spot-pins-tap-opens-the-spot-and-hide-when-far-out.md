@@ -1,10 +1,10 @@
 # T1424 — Spots on the map: a tap opens the spot's menu, and the pins show only once zoomed in a bit
 
-Status: OPEN — filed 2026-12-05; for 0.12.0 (T1411); not started
+Status: OPEN — part 1 (the tap): works on main on all four engine/platform pairs and both maps, no code bug found; regression proof added; part 2 (the zoom) is a proposal still to make
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1424 | Spots on the map: a tap opens the spot's menu, and the pins show only once zoomed in a bit | OPEN | — | reproduce the tap, a zoom proposal with pictures, build on both engines |
+| T1424 | Spots on the map: a tap opens the spot's menu, and the pins show only once zoomed in a bit | OPEN | part 1: this PR | part 1 done when merged; part 2: the zoom proposal (pictures), then build on both engines |
 
 Source: owner 2026-12-05: "also when a user clicks on spot on map it should open up the spot menu. also make spots
 only appear when zoomed in a bit so not visible at fullly zoomed out etc".
@@ -33,3 +33,27 @@ only appear when zoomed in a bit so not visible at fullly zoomed out etc".
   Readable at the largest text (T1418).
 
 ## Owner
+
+## Part 1 — the tap (2026-12-05, lane T1424a)
+Reproduced first, on today's main, with a real finger tap (`input tap` / Maestro point) on a spot saved at Cultus Lake:
+the spot is framed by "Show on map" (main map) and found on Cultus Lake's own Map view (the water page's map); the pin
+is located in the screenshot and tapped once. Result: **the spot page opens on the first tap, with the pin on the
+water, everywhere tried**:
+
+| platform / engine | main map | water page's map |
+|---|---|---|
+| Android MapLibre (`n1_pixel_b`) | opens | opens |
+| Android Mapbox (`n1_pixel_mapbox`) | opens | opens |
+| iPhone Mapbox (`n1_iphone_mapbox`) | opens | opens |
+| iPhone MapLibre (simulator) | opens | opens |
+
+The code path is one: `spotUnder` (the 44 px target) then `pressSpot` -> `rail.openPin`, the same `openSpot` route the
+Spots list uses; a tap on a spot returns before any water query, so a tap on both opens the spot. So no code bug was
+found. If the owner still sees a tap do nothing, the likely cause is a build older than main (0.11) or a group (two
+spots at one place: one "2" pin opens the Spots list, by design). Pictures: `tickets/T1424-files/`.
+
+Added, as the regression guard: core test "(T1424) one tap on a spot's pin, or on its parking P, opens that spot" in
+`app/packages/core/src/spotPins.test.ts` (pin and P each `open` the spot, a group zooms; mutation-checked), and the
+test-bed scenario `spot-tap` (Android `scenarios/spot-tap.mjs`, iPhone `scenarios-ios/spot-tap.mjs`, both maps, saves
+a spot and deletes it again).
+Not touched: the zoom where pins appear (part 2). "The spot menu" was read as the spot page the Spots list opens.
