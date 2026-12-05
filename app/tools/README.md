@@ -23,6 +23,7 @@ Node scripts and their tests for the app workspace, run from `app/`. Every top-l
 | `check-built-plist.mjs`, `check-resolved-maplibre.mjs` | the built `Info.plist` declares what the app config declares; the archive resolved the MapLibre iOS release `maplibre-ios/pin.env` names (the TestFlight build runs both) |
 | `check-store-pages.mjs` | the store-button flags match the public store pages (by hand, needs the network: `pnpm store-pages`) |
 | `r8-report.mjs` | R8's scores for an Android release build (`deploy/staging/build-apk.sh` runs it) |
+| `bundle-engine.mjs` | (T1411) which map engine a phone bundle carries, from its source maps (CI's bundles job runs it per engine) |
 
 ## Builders: `X` checks, `X:build` writes (each `X` is in `pnpm check`)
 | tool | what |

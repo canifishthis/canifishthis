@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { IMAGERY, IMAGERY_CREDIT } from "@app/core";
+import { ESRI, IMAGERY, IMAGERY_CREDIT, LICENCE_ROWS } from "@app/core";
 import { runtimeStyle } from "@app/map";
 import { MAP_STYLE } from "../packages/map/src/style";
 import { PMTILES } from "../packages/map/src/tile-access";
@@ -65,6 +65,15 @@ describe("the satellite source", () => {
                    "app/packages/map/src/runtime-style.ts", "app/packages/map/src/endpoints.ts", "app/apps/mobile/src/App.tsx",
                    "app/apps/mobile/src/config.ts"];
     expect(files.filter((f) => /eox|openmaps\.gov\.bc\.ca|imagex/i.test(read(f)))).toEqual([]);
+  });
+});
+
+describe("(T1411) the web and a MapLibre phone build stay Esri (a Mapbox phone build: tools/mapbox-imagery.test.ts)", () => {
+  it("the provider is Esri, its badge and its one row on the Sources and licences page; Mapbox's row is not listed", () => {
+    expect([IMAGERY, IMAGERY.badge, IMAGERY.url]).toEqual([ESRI, "Powered by Esri", null]);
+    const keys = LICENCE_ROWS.map((r) => r.k);
+    expect([keys.includes("imagery"), keys.includes("imagery_mapbox")]).toEqual([true, false]);
+    expect(IMAGERY.probe(ESRI_TILES)).toBe(ESRI_TILES.replace("{z}/{y}/{x}", "0/0/0"));
   });
 });
 

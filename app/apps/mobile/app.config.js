@@ -32,11 +32,13 @@ if (production && process.env.EXPO_PUBLIC_MAP_LAB) {
 const engines = require("./map-engine");
 const mapbox = engines.mapEngine() === "mapbox";
 
-// (T1155) THE MAPBOX TRIAL is for test builds only (owner 2026-12-03: "Test-build trial only"): a production Mapbox config
-// is not made. Its public token is read here as Metro reads it (the environment, else ~/.canifishthis/mapbox-token) so a
-// build without one stops at the config, named; it is never put in this config (Expo embeds the config in the app).
-if (mapbox && production) {
-  throw new Error("app.config.js: EXPO_PUBLIC_MAP_ENGINE=mapbox is the T1155 trial, test builds only; a production build is MapLibre");
+// (T1411, owner 2026-12-04: "the go nogo was decided we are doing mapbox on app") A PRODUCTION CONFIG NAMES ITS ENGINE: the
+// release scripts export map-engine.js RELEASE_MAP_ENGINE (Mapbox), eas.json's production profile names it, so a store
+// build is never MapLibre by default without a word. (T1155) Mapbox's public token is read here as Metro reads it (the
+// environment, else ~/.canifishthis/mapbox-token) so a build without one stops at the config, named; it is never put in
+// this config (Expo embeds the config in the app).
+if (production && !process.env.EXPO_PUBLIC_MAP_ENGINE) {
+  throw new Error(`app.config.js: a production build names its map engine: EXPO_PUBLIC_MAP_ENGINE=${engines.RELEASE_MAP_ENGINE} (the release's, map-engine.js RELEASE_MAP_ENGINE) or maplibre (the switch back)`);
 }
 if (mapbox) engines.mapboxToken();
 /** (T1155) the Maps SDK the trial's binding (@rnmapbox/maps 10.3.19) is built with: its own minimum, 11.33.0 */

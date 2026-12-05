@@ -58,6 +58,13 @@ export const LICENCES = {
     "short": null,
     "url": "https://lucide.dev/license"
   },
+  "mapbox": {
+    "attribution": null,
+    "label": "Mapbox Terms of Service",
+    "link": null,
+    "short": null,
+    "url": "https://www.mapbox.com/legal/tos"
+  },
   "odbl": {
     "attribution": "© OpenStreetMap contributors",
     "label": "Open Database License (ODbL) 1.0",
@@ -133,6 +140,7 @@ export const PUBLISHERS = {
   "esri": "Esri",
   "fontawesome": "Fonticons, Inc. (Font Awesome)",
   "lucide": "Lucide Contributors",
+  "mapbox": "Mapbox",
   "mapzen": "Mapzen (Terrain Tiles, AWS Open Data)",
   "open_meteo": "Open-Meteo.com",
   "osm": "© OpenStreetMap contributors",
@@ -324,6 +332,16 @@ export const CREDITS = {
     "shows": "The Satellite view, online only.",
     "url": "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9",
     "wording": "Powered by Esri · Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community"
+  },
+  "imagery_mapbox": {
+    "also": [],
+    "files": [],
+    "from": "Mapbox",
+    "licence": "mapbox",
+    "name": "Satellite imagery",
+    "shows": "The Satellite view on the phone apps, online only.",
+    "url": "https://www.mapbox.com/about/maps",
+    "wording": "© Mapbox © OpenStreetMap © Maxar · Improve this map"
   },
   "inseason": {
     "also": [],
@@ -556,6 +574,7 @@ export const CREDIT_ORDER = [
   "runs",
   "weather",
   "imagery",
+  "imagery_mapbox",
   "icons",
   "access_icons"
 ] as const;

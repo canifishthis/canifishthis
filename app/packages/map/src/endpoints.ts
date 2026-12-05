@@ -57,7 +57,7 @@ export type ReadRange = (path: string, offset: number, length: number) => Promis
 /**
  * Each provider's keyed tiles, the same tile scheme under a token. Esri: World Imagery on the ArcGIS Location Platform.
  */
-const KEYED: Readonly<Record<ImageryProvider["id"], string>> = {
+const KEYED: Readonly<Partial<Record<ImageryProvider["id"], string>>> = {
   esri: "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
 };
 
@@ -68,11 +68,18 @@ const KEYED: Readonly<Record<ImageryProvider["id"], string>> = {
  * referrer/app in the ArcGIS dashboard — never written into the code). A style with no such source is refused by name.
  */
 export function imageryTiles(p: ImageryProvider, key: string | null): string {
+  // (T1411) a provider read as a TileJSON url (Mapbox's `mapbox://`) takes no key here: the engine holds its token
+  if (p.url !== null) {
+    if (key) throw new Error(`imagery provider "${p.id}" takes no key: its tiles are ${p.url} (T1411)`);
+    return p.url;
+  }
+  const keyed = KEYED[p.id];
+  if (key && keyed === undefined) throw new Error(`imagery provider "${p.id}" has no keyed endpoint (T1411)`);
   const own = (MAP_STYLE.sources as unknown as Record<string, { tiles?: string[] }>)[p.source]?.tiles?.[0];
   if (own === undefined) throw new Error(`imagery provider "${p.id}": the style has no tiles for its source "${p.source}"`);
   if (!key) return own;
   const query = own.includes("?") ? own.slice(own.indexOf("?")) : "";
-  return `${KEYED[p.id]}${query}${query ? "&" : "?"}token=${encodeURIComponent(key)}`;
+  return `${keyed}${query}${query ? "&" : "?"}token=${encodeURIComponent(key)}`;
 }
 
 /**

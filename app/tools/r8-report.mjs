@@ -34,6 +34,11 @@ import { fileURLToPath } from "node:url";
  * one to get a build through (the ticket says why first). Play's alert line is 25 in every category.
  */
 export const FLOORS = { optimization: 75, shrinking: 75, obfuscation: 75 };   // measured 76.0 / 76.4 / 76.5 (T1027, 2026-11-24; T1009 72.0 / 72.3 / 72.5)
+/** (T1155, owner 2026-12-03: "Mapbox floor 60% (Recommended)"; T1411: the release builds' engine) a Mapbox build
+ * (EXPO_PUBLIC_MAP_ENGINE=mapbox) keeps more of its library whole: measured 62.4 / 62.6 / 62.7 on build 51. Its own floors,
+ * a little under; MapLibre's stay. build-apk.sh exports the engine before this check runs. */
+export const MAPBOX_FLOORS = { optimization: 60, shrinking: 60, obfuscation: 60 };
+export const floorsFor = (env = process.env) => (env.EXPO_PUBLIC_MAP_ENGINE === "mapbox" ? MAPBOX_FLOORS : FLOORS);
 export const PLAY_LINE = 25;
 /**
  * (T1027) The libraries whose own keep rules R8 skips (plugins/with-r8.js IGNORED_RULES, same coordinates) and the
@@ -192,8 +197,8 @@ function main(argv) {
       const scores = scoresOf(JSON.parse(unzipText(resolve(aab), R8_JSON)));
       const dex = list.split("\n").filter((l) => /\sbase\/dex\/classes\d*\.dex$/.test(l))
         .reduce((s, l) => s + Number(l.trim().split(/\s+/)[0]), 0);
-      line = scoreLine(scores, dex);
-      for (const b of belowFloors(scores)) fails.push(`R8 ${b.kind} ${pct(b.got)} is under its floor ${b.floor}% (app/tools/r8-report.mjs FLOORS)`);
+      line = scoreLine(scores, dex, floorsFor());
+      for (const b of belowFloors(scores, floorsFor())) fails.push(`R8 ${b.kind} ${pct(b.got)} is under its floor ${b.floor}% (app/tools/r8-report.mjs ${floorsFor() === FLOORS ? "FLOORS" : "MAPBOX_FLOORS"})`);
     }
   }
   if (fails.length) { for (const f of fails) console.error(`r8-report: ${f}`); console.error(line); return 1; }

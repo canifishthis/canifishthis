@@ -85,6 +85,13 @@ M=app/apps/mobile
 # (T1326) the pinned MapLibre iOS release: MLN_IOS_VERSION, MLN_IOS_COMMIT
 # shellcheck source=../../app/tools/maplibre-ios/pin.env
 source app/tools/maplibre-ios/pin.env
+# (T1411, owner 2026-12-04: "the go nogo was decided we are doing mapbox on app") THE BUILD'S MAP ENGINE, as build-apk.sh:
+# the one it names (EXPO_PUBLIC_MAP_ENGINE=maplibre is the switch back), else app/apps/mobile/map-engine.js
+# RELEASE_MAP_ENGINE (Mapbox), exported for the whole build. A Mapbox iPhone build carries no MapLibre: the MapLibre pin
+# checks below are MapLibre's; a Mapbox build proves its Podfile.lock names MapboxMaps and no MapLibre instead.
+ENGINE=$(node -e 'process.stdout.write(require(process.argv[1]).releaseEngine())' "$PWD/app/apps/mobile/map-engine.js")
+export EXPO_PUBLIC_MAP_ENGINE=$ENGINE
+echo "build-ios-testflight: map engine $ENGINE (app/apps/mobile/map-engine.js)"
 # (T993 plan 5) the gates and their escapes, shared with build-apk.sh
 source deploy/lib/build-links.sh
 build_reasons build-ios-testflight "$@"
@@ -102,6 +109,11 @@ if [[ -z ${BUILD_IOS_INNER:-} ]]; then
   ok() { echo "  ok   $*"; }
   echo "build-ios-testflight: precheck (before the heavy lock)"
   for t in xcodebuild pod node; do command -v $t >/dev/null && ok "$t" || bad "no $t on PATH (Xcode, CocoaPods: brew install cocoapods, Node)"; done
+  # (T1411) a Mapbox build needs its public token (map-engine.js mapboxToken; it prints none)
+  if [[ $ENGINE == mapbox ]]; then
+    node -e 'require(process.argv[1]).mapboxToken()' "$REPO/app/apps/mobile/map-engine.js" \
+      && ok "map engine Mapbox: its public token is present (never printed)" || bad "map engine Mapbox: no usable token (above)"
+  fi
   # (T993 plan 5) what fast-fail and the CI check read (.venv, app/node_modules, the review app's when it is typechecked)
   build_links_common
   build_links_frontend "$FFB"
@@ -172,7 +184,8 @@ if [[ -n $DRY ]]; then
   echo "[dry-run] $ENV build of committed HEAD $SHA_FULL: version $VER, build $BUILD_NO (app.json $APP_BUILD, last uploaded $LAST)"
   for f in "$TEAM_FILE" "$KEY_FILE"; do [[ -s $f ]] && echo "[dry-run] found $f" || echo "[dry-run] MISSING $f (see the header)"; done
   echo "[dry-run] git worktree add --detach \$WT $SHA_FULL; (cd \$WT/app && pnpm install --offline --frozen-lockfile)"
-  echo "[dry-run] MapLibre iOS pinned to $MLN_IOS_VERSION (app/tools/maplibre-ios/pin.env): the Podfile and the archive's resolved package are refused if they name another"
+  if [[ $ENGINE == mapbox ]]; then echo "[dry-run] map engine Mapbox: ios/Podfile.lock must name MapboxMaps and no MapLibre"
+  else echo "[dry-run] MapLibre iOS pinned to $MLN_IOS_VERSION (app/tools/maplibre-ios/pin.env): the Podfile and the archive's resolved package are refused if they name another"; fi
   echo "[dry-run] set expo.ios.buildNumber=$BUILD_NO in the worktree's app.json; expo prebuild -p ios --no-install; pod install"
   echo "[dry-run] xcodebuild archive -workspace ios/<Name>.xcworkspace -scheme <Name> -configuration Release -destination generic/platform=iOS"
   echo "          DEVELOPMENT_TEAM=<team> CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates -authenticationKey{Path,ID,IssuerID}"
@@ -210,8 +223,16 @@ cd "$M"
 npx expo prebuild --platform ios --no-install
 echo "export NODE_BINARY=$(command -v node)" > ios/.xcode.env.local
 (cd ios && LANG=en_US.UTF-8 pod install) 2>&1 | tee -a "$LOG" | tail -5
+# (T1411) a Mapbox build: the pods are Mapbox's map SDK and no MapLibre (one map SDK per build, react-native.config.js)
+if [[ $ENGINE == mapbox ]]; then
+  grep -qE '^  - MapboxMaps \(' ios/Podfile.lock \
+    || { echo "build-ios-testflight: a Mapbox build whose ios/Podfile.lock names no MapboxMaps pod; refusing (T1411)" >&2; exit 1; }
+  ! grep -qi 'maplibre' ios/Podfile.lock \
+    || { echo "build-ios-testflight: a Mapbox build whose ios/Podfile.lock names MapLibre: two map SDKs; refusing (T1411)" >&2; exit 1; }
+  echo "map engine: Mapbox ($(grep -m1 -E '^  - MapboxMaps \(' ios/Podfile.lock | sed 's/^  - //'), no MapLibre)"
+fi
 # (T1326) the Podfile hands the binding the pinned MapLibre iOS version, and nothing else (its own default is 6.31.0)
-grep -qF "\$MLRN_NATIVE_VERSION = \"$MLN_IOS_VERSION\"" ios/Podfile \
+[[ $ENGINE == mapbox ]] || grep -qF "\$MLRN_NATIVE_VERSION = \"$MLN_IOS_VERSION\"" ios/Podfile \
   || { echo "build-ios-testflight: ios/Podfile does not set \$MLRN_NATIVE_VERSION = \"$MLN_IOS_VERSION\" (app/tools/maplibre-ios/pin.env, T1326); refusing — the build would carry the binding's stock MapLibre" >&2; exit 1; }
 WS=$(ls -d ios/*.xcworkspace | head -1); SCHEME=$(basename "$WS" .xcworkspace)
 ARCHIVE=$WT/$M/ios/build/$SCHEME.xcarchive
@@ -220,10 +241,12 @@ xcodebuild archive -workspace "$WS" -scheme "$SCHEME" -configuration Release -de
   -archivePath "$ARCHIVE" "${SIGN[@]}" >>"$LOG" 2>&1 \
   || { echo "xcodebuild archive failed ($LOG):" >&2; grep -E "error:|BUILD FAILED|ARCHIVE FAILED" "$LOG" | head -30 >&2; exit 1; }
 # (T1326) the archive resolved exactly the pinned MapLibre iOS package: Package.resolved names its version and revision
+if [[ $ENGINE == maplibre ]]; then
 RESOLVED=$(find "$WT/$M/ios" -name Package.resolved -not -path '*/Pods/*' | sort | head -1) \
   || { echo "build-ios-testflight: searching $M/ios for Package.resolved failed (T1326)" >&2; exit 1; }
 [[ -n $RESOLVED ]] || { echo "build-ios-testflight: no Package.resolved under $M/ios to prove the MapLibre iOS package against; refusing (T1326)" >&2; exit 1; }
 node "$REPO/app/tools/check-resolved-maplibre.mjs" "$RESOLVED" "$MLN_IOS_VERSION" "$MLN_IOS_COMMIT" || exit 1
+fi
 # (T1163) the BUILT Info.plist declares every background mode and usage string the app config does
 node "$REPO/app/tools/check-built-plist.mjs" "$(ls -d "$ARCHIVE"/Products/Applications/*.app | head -1)/Info.plist" || exit 1
 if has --unsigned; then

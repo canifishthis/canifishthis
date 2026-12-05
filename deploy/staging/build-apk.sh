@@ -96,6 +96,14 @@ for a in "$@"; do
   esac
 done
 if [[ -z ${MLN_LOCAL_MAVEN:-} ]]; then export MLN_LOCAL_MAVEN="$REPO/cache/maplibre/$MLN_VERSION"; fi
+# (T1411, owner 2026-12-04: "the go nogo was decided we are doing mapbox on app") THE BUILD'S MAP ENGINE: the one it names
+# (EXPO_PUBLIC_MAP_ENGINE=maplibre is the switch back), else the release's, app/apps/mobile/map-engine.js
+# RELEASE_MAP_ENGINE (Mapbox). Exported for the whole build: the Expo config, Metro, autolinking and the R8 floors
+# (r8-report.mjs floorsFor) read it. A Mapbox build carries no MapLibre: it needs the public token (never printed), not
+# the pinned AAR, and its archive is proved by its libraries (engine_check), not by libmaplibre.so's build id.
+ENGINE=$(node -e 'process.stdout.write(require(process.argv[1]).releaseEngine())' "$REPO/app/apps/mobile/map-engine.js")
+export EXPO_PUBLIC_MAP_ENGINE=$ENGINE
+echo "build-apk: map engine $ENGINE (app/apps/mobile/map-engine.js)"
 # (T978) the gitignored links the build reads (MapLibre repo, .venv, node_modules, run token, keystore): checked in the
 # precheck, every missing one listed with its fix
 source deploy/lib/build-links.sh
@@ -141,6 +149,8 @@ mln_id() { local d; d=$(mktemp -d); unzip -q -o "$1" "$2" -d "$d" && "$READELF" 
 # mln_check <apk|aab> <path of libmaplibre.so inside>: MLN_GOT / MLN_WHAT; refuses (1) when the pinned AAR is asked for
 # (MLN_AAR) and the archive carries another build id — the stock SDK slipping in (T512: Play builds 20, 21)
 mln_check() {
+  # (T1411) a Mapbox build carries no MapLibre: its engine's libraries are the proof (T1155's play-internal build skipped it)
+  if [[ $ENGINE == mapbox ]]; then engine_check "$1" "$(dirname "$2")"; return; fi
   # (T978) no pinned AAR found: never read as "stock" (the precheck lists the fix)
   if [[ -z $MLN_AAR ]]; then
     echo "build-apk: no pinned MapLibre AAR ($MLN_VERSION) in MLN_LOCAL_MAVEN=$MLN_LOCAL_MAVEN to prove $(basename "$1") against; refusing (--precheck says the fix)" >&2; return 1
@@ -150,7 +160,20 @@ mln_check() {
   [[ -n $MLN_WANT && $MLN_GOT == "$MLN_WANT" ]] || {
     echo "$(basename "$1")'s libmaplibre.so is build id '${MLN_GOT:-unreadable}', not the pinned AAR's '$MLN_WANT' ($MLN_AAR); refusing" >&2; return 1; }
   MLN_WHAT="pinned upstream $MLN_VERSION"
+  MAP_NOTE="MapLibre build id $MLN_GOT ($MLN_WHAT)"
   echo "libmaplibre.so build id $MLN_GOT ($MLN_WHAT)"
+}
+# (T1411) engine_check <apk|aab> <its arm64 lib folder inside>: a Mapbox archive carries Mapbox's map library and no
+# MapLibre (one map SDK per build, react-native.config.js), or it is refused. MLN_GOT / MLN_WHAT name the engine for
+# the notes and play.json (their "maplibre" key: "none")
+engine_check() {
+  local libs; libs=$(unzip -Z1 "$1" "$2/*" 2>/dev/null || true)
+  if grep -qx "$2/libmaplibre.so" <<<"$libs"; then
+    echo "$(basename "$1") is a Mapbox build but carries libmaplibre.so: two map SDKs; refusing" >&2; return 1; fi
+  if ! grep -qx "$2/libmapbox-maps.so" <<<"$libs"; then
+    echo "$(basename "$1") is a Mapbox build without $2/libmapbox-maps.so (its libraries: $(echo $libs)); refusing" >&2; return 1; fi
+  MLN_GOT=none; MLN_WHAT="Mapbox build, no MapLibre"; MAP_NOTE="Map engine: Mapbox (no MapLibre)"
+  echo "map engine: Mapbox (libmapbox-maps.so, no libmaplibre.so)"
 }
 # --check-maplibre=<apk|aab>: only that proof, on an archive already built (and the tool's own test)
 for a in "$@"; do
@@ -267,8 +290,12 @@ if [[ -z ${BUILD_APK_INNER:-} ]]; then
   elif [[ -n ${CANIFISHTHIS_R8+set} ]]; then
     bad "CANIFISHTHIS_R8 was removed (T1003): R8 is on for every release build; unset it"
   else ok "R8 on (T1003): its mapping kept beside the Hermes map${PLAY:+ and sent to Play with the AAB}; its configuration checked (r8-report.mjs)"; fi
-  build_links_mln "$MLN_LOCAL_MAVEN"
-  if [[ -n $MLN_AAR ]]; then
+  if [[ $ENGINE == mapbox ]]; then
+    # (T1411) no MapLibre to pin: the public token instead (map-engine.js mapboxToken; it prints none)
+    node -e 'require(process.argv[1]).mapboxToken()' "$REPO/app/apps/mobile/map-engine.js" \
+      && ok "map engine Mapbox: its public token is present (never printed)" || bad "map engine Mapbox: no usable token (above)"
+  else build_links_mln "$MLN_LOCAL_MAVEN"; fi
+  if [[ $ENGINE == maplibre && -n $MLN_AAR ]]; then
     [[ -n $READELF && -x $READELF ]] && ok "llvm-readelf ($READELF)" || bad "no llvm-readelf under $ANDROID_HOME/ndk: the MapLibre build id cannot be proved"
     MLN_WANT=$([[ -n $READELF ]] && mln_id "$MLN_AAR" jni/arm64-v8a/libmaplibre.so)
     [[ -n $MLN_WANT ]] && ok "pinned MapLibre AAR, build id $MLN_WANT" || bad "cannot read the build id of $MLN_AAR"
@@ -292,7 +319,7 @@ if [[ -z ${BUILD_APK_INNER:-} ]]; then
   # one, stops). Then fast-fail, here: heavy.sh runs none (T661). Both escapes print their reason (build-links.sh).
   build_gates build-apk ${PROD:+--strict}
 fi
-if [[ -n ${BUILD_APK_INNER:-} && -z $MLN_AAR ]]; then
+if [[ -n ${BUILD_APK_INNER:-} && $ENGINE == maplibre && -z $MLN_AAR ]]; then
   echo "build-apk: no pinned MapLibre AAR in MLN_LOCAL_MAVEN=$MLN_LOCAL_MAVEN (it was there at the precheck); nothing was built" >&2; exit 1
 fi
 if [[ -z ${BUILD_APK_INNER:-} && -z $DRY ]]; then
@@ -391,7 +418,8 @@ if [[ -n $DRY && -n $PLAY ]]; then
   echo "[dry-run] keep the Hermes map: data/sourcemaps/$VER-b$CODE-${SHA:0:7}/android/"
   echo "[dry-run] (T1003) keep R8's mapping.txt there too (r8-mapping.txt), or stop; (T1009) check R8's configuration and the AAB's scores (r8-report.mjs), or stop"
   echo "[dry-run] check the AAB is signed by $SECRETS/upload_certificate.pem; copy -> $OUT/$NAME"
-  echo "[dry-run] check the AAB's libmaplibre.so build id: ${MLN_AAR:-NO pinned AAR (the build would stop here)}"
+  if [[ $ENGINE == mapbox ]]; then echo "[dry-run] check the AAB carries libmapbox-maps.so and no libmaplibre.so (map engine Mapbox)"
+  else echo "[dry-run] check the AAB's libmaplibre.so build id: ${MLN_AAR:-NO pinned AAR (the build would stop here)}"; fi
   echo "[dry-run] $ENVWORD build: EXPO_PUBLIC_APP_ENV=$EXPO_PUBLIC_APP_ENV, switch ${EXPO_PUBLIC_ENV_SWITCH:-off}, map lab ${EXPO_PUBLIC_MAP_LAB:-off}"
   echo "[dry-run] commit the versionCode $NEXT bump (app.json only) once the AAB passed both checks"
   echo "[dry-run] upload to Play track $TRACK with this version's changelog bullets as notes and R8's mapping in the same edit (unless --no-upload); email the same + the build id via $FEEDS/notify/apk (unless --no-email)"
@@ -405,7 +433,8 @@ if [[ -n $DRY ]]; then
   echo "[dry-run] gradle_watched \$WT/$M/android assembleRelease -PreactNativeArchitectures=arm64-v8a --max-workers=4 (./gradlew --no-daemon, T1058)"
   echo "[dry-run] keep the Hermes map: data/sourcemaps/$VER-b$CODE-${SHA:0:7}/android/"
   echo "[dry-run] (T1003) keep R8's mapping.txt there too (r8-mapping.txt), or stop; (T1009) check R8's configuration (r8-report.mjs), or stop"
-  echo "[dry-run] check the APK's libmaplibre.so build id: ${MLN_AAR:-NO pinned AAR (the build would stop here)}"
+  if [[ $ENGINE == mapbox ]]; then echo "[dry-run] check the APK carries libmapbox-maps.so and no libmaplibre.so (map engine Mapbox)"
+  else echo "[dry-run] check the APK's libmaplibre.so build id: ${MLN_AAR:-NO pinned AAR (the build would stop here)}"; fi
   echo "[dry-run] copy app-release.apk -> $OUT/$NAME, latest.apk, index.html (with the build id); upload (unless --no-upload), email the changelog bullets + build id (unless --no-email)"
   echo "[dry-run] latest.json: $VERSION_JSON"
   exit 0
@@ -456,7 +485,7 @@ if [[ -n $PLAY ]]; then
   TEST_URL=$(tr -d '\n' < "$SECRETS/play-test-url" 2>/dev/null || echo "$PLAY_STORE_URL")
   if [[ " $* " != *" --no-email "* ]]; then
     CH="$CH
-MapLibre build id $MLN_GOT ($MLN_WHAT)"
+$MAP_NOTE"
     CH="$CH
 Code shrinker (R8): on; ${R8_SCORES#R8 }"
     export V=$VER B=$CODE S=$SHA D=$DATE SZ="$MB MB" U="$TEST_URL" CH
@@ -486,7 +515,7 @@ cat > "$OUT/index.html" <<HTML
 <h1>canifishthis for Android <small>(staging)</small></h1>
 <p><a href="latest.apk" style="font-size:1.3em"><b>Download the APK</b></a><br>
 Version $VER (build $CODE), commit $SHA, built $DATE, $MB MB, arm64 phones.<br>
-MapLibre: libmaplibre.so build id $MLN_GOT ($MLN_WHAT).<br>
+$MAP_NOTE.<br>
 Pinned copy: <a href="$NAME">$NAME</a></p>
 <p>This build reads <b>staging</b> data (data-staging.canifishthis.ca) and has the environment switch on About.</p>
 <h2>Install</h2>
@@ -512,7 +541,7 @@ if [[ " $* " != *" --no-email "* ]]; then
   if [[ -n $PREV ]] && git cat-file -e "$PREV^{commit}" 2>/dev/null; then RANGE="$PREV..HEAD"; else RANGE="-10"; fi
   export V=$VER B=$CODE S=$SHA D=$DATE SZ="$MB MB" U="$BASE/latest.apk"
   export CH="$BULLETS
-MapLibre build id $MLN_GOT ($MLN_WHAT)"   # (T538) the changelog bullets, never commit subjects
+$MAP_NOTE"   # (T538) the changelog bullets, never commit subjects
   BODY=$(python3 -c 'import json,os;e=os.environ;print(json.dumps({"version":e["V"],"build":e["B"],"sha":e["S"],"date":e["D"],"size":e["SZ"],"url":e["U"],"changes":e["CH"].splitlines()}))')
   TOK=$(tr -d '\n' < "$REPO/app/workers/feeds/.run-token" 2>/dev/null || true)   # the REPO's: the build worktree has no gitignored token
   code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $TOK" -H "Content-Type: application/json" \
