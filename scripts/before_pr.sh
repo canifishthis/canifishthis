@@ -32,6 +32,10 @@
 # The slots: the tier on HEAVY_LOCK, or heavy.sh's pool when unset; the app suite in the pool (T1384: any free slot),
 # or on BEFORE_PR_APP_LOCK when set. Each waits for a slot and for free memory (heavy.sh's 30 % start gate). Each
 # one's output goes to its own log (named at the end; a failed one's last lines are printed). Unfiltered, never rtk.
+# (T1422) The cheap guards run first and a red one stops the run. A full PASS over a clean tree is recorded, so the
+# pre-push hook leaves out the tests it proved. Each run adds a line to ~/.cache/canifishthis/gate-history.tsv
+# (GATE_HISTORY) and removes before-pr.* log folders older than 3 days.
+#
 # BEFORE_PR_SELFTEST="<app rc> <tier rc>" stands the two suites in for exits of those codes (pipeline/tests/
 # test_before_pr.py proves the verdict line with it; nothing else sets it).
 set -uo pipefail
@@ -65,6 +69,17 @@ if ! node app/tools/check-commits.mjs --title "$title" --number "$number"; then
   echo "before-pr: FAIL (the title: Conventional Commits, at most $title_max characters for #$number; nothing else was run)" >&2
   exit 1
 fi
+# (T1422) a line of run times per gate (not under the tests' stand-ins), and old log folders cleared
+history=${GATE_HISTORY:-}
+[[ -z $history && -z ${BEFORE_PR_SELFTEST:-} ]] && history=$HOME/.cache/canifishthis/gate-history.tsv
+note_run() {  # <mode> <PASS|FAIL> <seconds> <what ran, rc by rc>
+  [[ -n $history ]] || return 0
+  mkdir -p "$(dirname "$history")" \
+    && printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date '+%F %T')" "$PWD" "$(git rev-parse --abbrev-ref HEAD)" "$@" >>"$history" \
+    || echo "before-pr: WARNING: the run time was not kept in $history" >&2
+}
+find "${TMPDIR:-/tmp}/" -maxdepth 1 -type d -name 'before-pr.*' -mtime +3 -exec rm -rf {} + \
+  || echo "before-pr: WARNING: old before-pr.* log folders were not all removed" >&2
 docs_rc=0
 docs_why=$(python3 scripts/ci_paths.py docs-only 2>&1) || docs_rc=$?
 if (( docs_rc == 0 )); then
@@ -93,9 +108,11 @@ if (( docs_rc == 0 )); then
   [[ -n ${BEFORE_PR_BASE+x} ]] && standin+=", stand-in BEFORE_PR_BASE=$BEFORE_PR_BASE"
   if (( tick_rc == 0 && docs_tests_rc == 0 )); then
     rm -rf "$logs"
+    note_run docs PASS "$secs" "tickets=0 docs-tests=0"
     echo "before-pr: PASS (docs-only: title ${#title}/$title_max ok, tickets rc=0, docs tests rc=0, $secs s$standin)"
     exit 0
   fi
+  note_run docs FAIL "$secs" "tickets=$tick_rc docs-tests=$docs_tests_rc"
   echo "before-pr: FAIL (docs-only: tickets rc=$tick_rc, docs tests rc=$docs_tests_rc, $secs s$standin) — logs: $logs" >&2
   exit 1
 fi
@@ -117,6 +134,35 @@ else
   tier_cmd=(bash scripts/heavy.sh "before-pr-tier-$here" 30 -- bash scripts/pytest-chunked.sh --jobs 3 -- -q -m "$markers")
 fi
 t0=$SECONDS
+# (T1422) THE CHEAP REPO-WIDE GUARDS FIRST (AGENTS 20a): the ones that failed a gate at minute 5-10 (T1416 audit
+# section 5). Each is in the suites below too; a red one ends the run here. Under the tests' stand-in they run only as
+# BEFORE_PR_SELFTEST_GUARDS="<rc>".
+guards=()   # "<name>|<command>"
+if [[ -n ${BEFORE_PR_SELFTEST:-} ]]; then
+  [[ -n ${BEFORE_PR_SELFTEST_GUARDS:-} ]] && guards=("selftest guard|echo selftest guard; exit $BEFORE_PR_SELFTEST_GUARDS")
+else
+  guards=(
+    "tickets|node app/tools/check-tickets.mjs"
+    "boundaries|node app/tools/check-boundaries.mjs"
+    "size and ticket tests|pnpm -C app exec vitest run tools/check-size.test.ts tools/check-tickets.test.ts"
+    "readmes, source registry, DFO wording|\"$PY\" -m pytest -q -p no:cacheprovider -m \"$markers\" pipeline/tests/test_readmes_name_every_tool.py pipeline/tests/test_source_registry.py pipeline/tests/test_dfo_wording.py"
+  )
+fi
+red=()
+for g in ${guards[@]+"${guards[@]}"}; do
+  name=${g%%|*} s=$SECONDS
+  if bash -c "${g#*|}" >"$logs/guard.log" 2>&1; then echo "before-pr: guard ok: $name ($((SECONDS - s)) s)"
+  else red+=("$name"); echo "── guard $name FAILED:"; tail -40 "$logs/guard.log"; fi
+done
+if (( ${#red[@]} )); then
+  secs=$((SECONDS - t0))
+  note_run full FAIL "$secs" "guards: ${red[*]}"
+  echo "before-pr: FAIL (guards: $(IFS=';'; echo "${red[*]}"), $secs s; the suites were not run)" >&2
+  exit 1
+fi
+# (T1422) the tree this run proves: only a clean one, still the same at the end (scripts/gate_proof.py)
+proof_on=1; [[ -n ${BEFORE_PR_SELFTEST:-} && -z ${BEFORE_PR_PROOF_DIR:-} ]] && proof_on=0
+tree_before=$(python3 scripts/gate_proof.py tree) || tree_before=""
 echo "before-pr: the whole app suite and the pipeline no-data tier, at once (logs: $logs)"
 "${app_cmd[@]}" >"$app_log" 2>&1 & app_pid=$!
 "${tier_cmd[@]}" >"$tier_log" 2>&1 & tier_pid=$!
@@ -131,8 +177,18 @@ done
 secs=$((SECONDS - t0))
 if (( app_rc == 0 && tier_rc == 0 )); then
   rm -rf "$logs"
+  if (( proof_on )); then
+    if [[ -n $tree_before && $(python3 scripts/gate_proof.py tree) == "$tree_before" ]]; then
+      python3 scripts/gate_proof.py record "$tree_before" \
+        && echo "before-pr: recorded: a push of this tree does not run these tests again"
+    else
+      echo "before-pr: not recorded for the push: the tree had uncommitted or untracked files, or changed during the run"
+    fi
+  fi
+  note_run full PASS "$secs" "app=0 tier=0"
   echo "before-pr: PASS (title ${#title}/$title_max ok, app suite rc=0, pipeline tier rc=0, $secs s)"
   exit 0
 fi
+note_run full FAIL "$secs" "app=$app_rc tier=$tier_rc"
 echo "before-pr: FAIL (app suite rc=$app_rc, pipeline tier rc=$tier_rc, $secs s) — logs: $app_log $tier_log" >&2
 exit 1

@@ -13,6 +13,7 @@ fails when one is not).
 | script | what |
 |---|---|
 | `before_push.py` | what the PR's required checks ask, asked here first (`--list`, `--changed`); the pre-push hook runs it |
+| `gate_proof.py` | the tree `before_pr.sh` passed on, so the pre-push hook does not run those tests again |
 | `before_pr.sh` | `--title "<title>"`: the PR title with its merge suffix, then the two suites the hook leaves to the PR (a docs-only diff runs check-tickets and the docs tests instead, T1281) |
 | `related_tests.py` | the tests a change reaches (the hook and the mutation report use it) |
 | `mutation_report.py` | the PR mutation report, report only; `mutation-requirements.txt` pins its tools |
