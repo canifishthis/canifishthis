@@ -45,7 +45,9 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    outputs: { run: "${{ steps.c.outputs.run }}" }
+    # (T1430) actions: read, to ask whether a pull request run already passed a merge group's tree
+    permissions: { contents: read, actions: read }
+    outputs: { run: "${{ steps.c.outputs.run }}", suites: "${{ steps.c.outputs.suites }}" }
     steps:
       # full history, no file contents: the PR's merge base must be in the clone
       - uses: actions/checkout@v5
@@ -172,7 +174,7 @@ jobs:
   # failing leg hides no other; `pipeline ok` needs the job, whose result is every leg's.
   tests:
     needs: changes
-    if: needs.changes.outputs.run == 'true'
+    if: needs.changes.outputs.suites == 'true'
     name: tests (${{ matrix.shard }}/${{ strategy.job-total }})
     strategy:
       fail-fast: false
@@ -236,3 +238,11 @@ jobs:
       - name: Every job passed or was skipped
         env: { NEEDS: "${{ toJSON(needs) }}" }
         run: python3 scripts/ci_paths.py verdict
+      # (T1430) a green pull request run leaves the tree it passed, so a merge group of that very tree does not run the
+      # long suites again (scripts/ci_paths.py `suites`). Only after the verdict above passed, and only when they ran.
+      - id: t
+        if: github.event_name == 'pull_request' && needs.changes.outputs.suites == 'true'
+        run: git rev-parse 'HEAD^{tree}' | tee tree.txt | sed 's/^/tree=/' >> "$GITHUB_OUTPUT"
+      - if: steps.t.outputs.tree != ''
+        uses: actions/upload-artifact@v6
+        with: { name: "green-pipeline-${{ steps.t.outputs.tree }}", path: tree.txt, retention-days: 7, overwrite: true }

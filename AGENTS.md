@@ -69,18 +69,18 @@ W46. **The guards stay in. A change that trips one fixes the cause; it never loo
 
 ## Branches, commits, pull requests
 
-W47. **`main` is the protected trunk; every change reaches it through a pull request. Never push to `main`.** The
-    trunk's name is typed once: `scripts/ci_paths.py` `TRUNK` (TypeScript: `app/packages/core/src/repo.ts`).
+W47. **`main` is the protected trunk; every change reaches it through a pull request. Never push to `main`.** Its name
+    is typed once: `scripts/ci_paths.py` `TRUNK` (TypeScript: `app/packages/core/src/repo.ts`).
     - Branch from a fresh `origin/main` (`feat/`, `fix/`, `perf/`, `ci/`, `docs/`, `chore/`, `test/` + ticket id),
       open the PR; PRs land through the merge queue. Merge commits only: tickets cite lane commit hashes, which must survive.
-    - Required checks are each workflow's last job (`scripts/ci_paths.py` `REQUIRED`); a skipped area is a pass.
+    - Required checks are each workflow's last job (`scripts/ci_paths.py` `REQUIRED`); a skipped area is a pass. A merge
+      group of a tree a PR run already passed re-runs the guards, not the long suites (T1416; `ci_paths.py` `suites`).
     - Hooks live in `.githooks/` (`git config core.hooksPath .githooks` once per clone); the pre-push hook runs the
       tests the change reaches. `--no-verify` is an emergency skip only, said in the commit or PR. A long hook needs
       an ssh keepalive (`ServerAliveInterval`) or GitHub drops the push. Hooks queue on one machine lock; `BEFORE_PUSH_NO_LOCK="<reason>"` runs beside it, the reason printed.
     - **Open the PR at once, then `scripts/before_pr.sh --enqueue` beside its CI** (owner 2026-12-04, T1416): it enqueues
       only on `before-pr: PASS`, again after every push; never `gh pr merge --auto` by hand; disarm before a push.
-      Docs-only (only prose in ci_paths' docs area) runs check-tickets and the docs tests, anything else the full gate.
-      Read the PR's mutation report (report-only) before asking for review.
+      Docs-only (prose in ci_paths' docs area alone) runs the docs checks. Read the PR's report-only mutation report.
     - A release is cut (`python -m pipeline release --cut <version>`) to `release/<version>` and ships from there. A
       fix lands on `main` first, then is cherry-picked onto the release branch, which merges back into `main` by PR.
 W48. **Commits follow Conventional Commits, and the app version comes from them.**

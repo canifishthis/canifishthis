@@ -137,7 +137,7 @@ def test_the_cli_writes_githubs_output_and_the_verdict_exits(tmp_path, monkeypat
     out = tmp_path / "out"
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     monkeypatch.setenv("EVENT_NAME", "push")
-    assert CP.main(["github", "docs"]) == 0 and out.read_text() == "run=true\n"
+    assert CP.main(["github", "docs"]) == 0 and out.read_text() == "run=true\nsuites=true\n"
     monkeypatch.setenv("NEEDS", json.dumps({"changes": {"result": "success"}, "ledger": {"result": "failure"}}))
     assert CP.main(["verdict"]) == 1 and "ledger: failure" in capsys.readouterr().out
     monkeypatch.setenv("NEEDS", json.dumps({"changes": {"result": "success"}, "ledger": {"result": "skipped"}}))

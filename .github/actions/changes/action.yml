@@ -15,6 +15,9 @@ outputs:
   run:
     description: '"true" when the area changed (or the run is not a pull request)'
     value: ${{ steps.c.outputs.run }}
+  suites:
+    description: '(T1430) "false" when `run` is, or for a merge group whose very tree a pull request run already passed'
+    value: ${{ steps.c.outputs.suites }}
 runs:
   using: composite
   steps:
@@ -28,4 +31,6 @@ runs:
         # (T1041) a merge queue's group: the trunk's tip and the group's commit (empty on every other event)
         BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+        # (T1430) a merge group asks for the artifacts a green pull request run left (needs the job's actions: read)
+        GH_TOKEN: ${{ github.token }}
       run: python3 scripts/ci_paths.py github "$AREA"

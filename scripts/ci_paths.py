@@ -278,6 +278,41 @@ def github(area: str, env=os.environ, paths_of=pr_paths) -> tuple[bool, str]:
         + (" …" if len(hit) > 12 else "")
 
 
+#: (T1430) the artifact a green pull request run leaves: `green-<area>-<tree>`, the tree it checked out and passed
+def green_artifact(area: str, tree: str) -> str:
+    return f"green-{area}-{tree}"
+
+
+def list_artifacts(repo: str, name: str) -> list[dict]:
+    """The repo's artifacts of this name (`gh api`, the job's token with actions: read); a failure raises."""
+    got = subprocess.run(["gh", "api", f"repos/{repo}/actions/artifacts?name={name}&per_page=100"],
+                         capture_output=True, text=True, timeout=60)
+    if got.returncode:
+        raise RuntimeError(f"gh api rc={got.returncode}: {got.stderr.strip()[-300:]}")
+    return json.loads(got.stdout)["artifacts"]
+
+
+def suites(area: str, env=os.environ, tree_of=None, artifacts=list_artifacts) -> tuple[bool, str]:
+    """(T1430, owner 2026-12-04) (do the long suites run, why), asked once the area's jobs run at all. Only a MERGE
+    QUEUE group can answer no, and only when its tree is, file for file, one a pull request run of this repository
+    (never a fork's) passed: the same code, already tested. Anything else, an unanswered question included, runs them."""
+    if env.get("EVENT_NAME", "") != "merge_group":
+        return True, "not a merge group: the suites run"
+    try:
+        tree = (tree_of or (lambda sha: _git("rev-parse", f"{sha}^{{tree}}").strip()))(env["HEAD_SHA"])
+        name = green_artifact(area, tree)
+        mine = [a for a in artifacts(env["GITHUB_REPOSITORY"], name)
+                if a["name"] == name and not a["expired"]
+                and a["workflow_run"]["head_repository_id"] == a["workflow_run"]["repository_id"]]
+    except (KeyError, TypeError, ValueError, OSError, RuntimeError, SystemExit, subprocess.SubprocessError) as e:
+        print(f"::warning title=Suites run::could not ask whether this tree already passed: {e!r}")
+        return True, "the question could not be answered (the warning above): the suites run"
+    if not mine:
+        return True, f"no pull request run passed this tree ({tree[:12]}): main moved or the group holds more: the suites run"
+    return False, (f"run {mine[0]['workflow_run']['id']} passed this very tree ({tree[:12]}): the guards run, the long "
+                   "suites are not run again")
+
+
 def verdict(needs: dict) -> tuple[bool, list[str]]:
     """(the `ok` job passes, one line per job). Passes only when every needed job passed or was skipped; a failed or
     cancelled one (or none at all) fails it."""
@@ -291,10 +326,14 @@ def main(argv: list[str] | None = None) -> int:
     if argv[:1] == ["github"] and len(argv) == 2:
         run, why = github(argv[1])
         print(f"ci-paths: {argv[1]}: run={'true' if run else 'false'} — {why}")
+        long_run = False
+        if run:
+            long_run, long_why = suites(argv[1])
+            print(f"ci-paths: {argv[1]}: suites={'true' if long_run else 'false'} — {long_why}")
         out = os.environ.get("GITHUB_OUTPUT")
         if out:
             with open(out, "a", encoding="utf-8") as f:
-                f.write(f"run={'true' if run else 'false'}\n")
+                f.write(f"run={'true' if run else 'false'}\nsuites={'true' if long_run else 'false'}\n")
         return 0
     if argv == ["verdict"]:
         raw = os.environ.get("NEEDS")
