@@ -51,3 +51,8 @@ line), and the full build's binding diff he accepted (T1333 ## Owner, 2026-12-04
 ## Acceptance
 Each test passes on the 0.12.0 candidate, or its expectation changes with a reason (the data changes the owner has
 read, T1333 ## Owner).
+
+## Owner
+- [ ] 2026-12-04 — the West Road's new words (share picture "Region 5", was "Region 7A"; the part "Mouth -> Side
+  channel below Euchiniko River", was "Region 5 boundary -> Region 7A boundary"): ship as is, show first, or ticket
+  them? → "B. Show me first" (2026-12-04): screenshots to him; #596 waits until he has seen them.
