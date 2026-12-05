@@ -20,34 +20,41 @@ page says where to work and how to start.
    worktrees, 3-4 at once on disjoint files. One review round per lane, the `scripts/before_pr.sh --enqueue`
    (AGENTS W47). No cut or staging until 0.12 is complete; the cut is the owner's.
 
-## State (2026-12-05 01:45)
-- Merged: #592-#605: step 1 Mapbox on the phones (#597), the wordmark (#600), T1414 tests (#596; release step 5
-  re-cuts the fixtures on the candidate), the speed audit + pick C (#598, #599), tickets T1417-T1424. #606 (T1425)
-  merges on its own.
-- T1416 option C is merged (#608, #613, #616). New PR path (AGENTS W47): open the PR at once, then
-  `scripts/before_pr.sh --enqueue` beside its CI; never `gh pr merge --auto` by hand. A code PR is not yet shown under
-  20 min: time the next ordinary one into T1416.
-- T1382: PR #615, auto-merge armed by its own lane (01:36). Never redo the move; never remove wt-T1382 or the undo
-  list `/private/tmp/claude-502/s/298831540972/scratchpad/moves.tsv` without the owner's word.
+## State (2026-12-05 16:21 UTC, after the T1411 night run)
+- Merged overnight: fixes #622 (T1417), #625 (T1419, partial), #626 (T1424 part 1: not reproduced, proof added);
+  proposals #619 (corridors), #620 (bottom of the map), #621 (Parking), #627 (spot zoom); #624 (T1425); #628 (T1416).
+- T1416: #625 18.3 and #626 17.1 min from the last push; #622 34.0 min. Options for after 0.12: T1432 items 8-11.
+- No cut, no staging. T1382 (#615) merged 11:47; still never remove wt-T1382 or its undo list
+  `/private/tmp/claude-502/s/298831540972/scratchpad/moves.tsv` without the owner's word.
+
+## Morning: the owner's questions, in this order (pictures in chat right before each dialog)
+1. Corridors: `tickets/T1411-files/corridors-proposal-*.png`; `corridors-proposal.md` "The question".
+2. Bottom of the map, two questions: `tickets/T1431-files/bottom-proposal*.png`, `bottom-fish.png`, `bottom-proposal.md`.
+3. Parking: `tickets/T1423-files/parking-proposal*.png`, `parking-proposal.md`. The pictures say "Close"; T41 keeps
+   one close word ("Done") for every sheet unless he says otherwise.
+4. Spot zoom: `tickets/T1424-files/zoom-proposal.png`, `zoom-proposal.md`.
+5. T1419 Android Mapbox fast flick still scrolls the page: native requestDisallowInterceptTouchEvent per engine, RNGH
+   Native on the engine's own map view, or leave it.
+Report only: T1425 counts (`T1425-files/counts.md`); heavy.sh gave rc=0 on a build-ios-sim.sh syntax error (cause not
+found); the dev server 404s /assets/fonts; web satellite "interpolationFactor is not a function"; "2-7" is the
+basemap's zone label; Mapbox spot pins and P are about half MapLibre's size. Record answers verbatim in `## Owner`.
 
 ## Next, in order
-1. Proposals with pictures first, whole options: step 2 corridors; T1420 credits beside the logo; T1423 map app
-   menu; T1424 spot pin zoom; T1425 same-name waters (counts first).
-2. `ui` lanes, both engines: T1417 iOS "min-max" badges, T1419 Info map pan, T1424 spot tap, T1418 largest text,
-   then the picked proposals; T1421 store shots after T1420. Then crashes, map speed, tooling (steps 3-6).
+1. The morning questions above; then build the picked proposals through `ui` lanes, web first, then both phone
+   engines (Mapbox proof on n1_pixel_mapbox and n1_iphone_mapbox).
+2. T1418 largest text; T1421 store shots after T1420; then crashes, map speed, tooling (T1411 steps 3-6).
 3. T1191 naming (step 7) with T1425 and the region-boundary labels: a data build, binding diff to the owner.
-4. At the cut (owner's): release step 5 re-cuts the regs fixtures; T1414's "At the 0.12.0 cut" list; the Fort Nelson
-   ~70 m move and the steelhead +10/-2 in the binding diff.
+4. At the cut (owner's): release step 5 regs fixtures; T1414's cut list (Fort Nelson ~70 m, steelhead +10/-2).
 
 ## Rules from this chat
-- Mapbox: the AVD `n1_pixel_mapbox` only, `install -r` only, never uninstall or `pm clear`, never
-  TESTBED_MAPBOX_NEW_USER without his yes (monthly users stayed at 10). The token is never printed.
+- Mapbox: only the AVD `n1_pixel_mapbox` and the iOS sim `n1_iphone_mapbox` (owner 12-05), reinstall only, never
+  uninstall, `pm clear` or `simctl erase`; never TESTBED_SIM or TESTBED_MAPBOX_NEW_USER on a Mapbox run; device runs
+  share HEAVY_LOCK `$HOME/.claude/heavy-job-3.lock`. The token is never printed.
+- Proposals: the first wave of pictures is the web app only; the phone follows his pick (owner 12-05).
 - Handover: when the chat gets long, say so, update this page by PR, give the owner a ready-to-paste prompt.
 
 ## Owner steps
 - T1378: satellite on every map, one whole-options question before that UI is built.
-- The wordmark: picked B (bottom left), at the SDK size (Mapbox forbids restyling); shown 12-04.
-- Step 2 corridors proposal; T1420 credits proposal: pictures, whole options.
-- T1191 (step 7, the naming model): a data build, so a binding diff for him before the cut.
 - T1373 (the 0.11.0 phone pass) and T1351 (large text, the map lock) are still his.
-- After the 0.12.0 cut: `release-by-hand.md` Step 8's production-access rows (`releases.md`, "Fixed in", questionnaire; T1046). F61, F62, F78 and F86 read "0.12.0 (pending)".
+- After the 0.12.0 cut: `release-by-hand.md` Step 8's production-access rows (`releases.md`, "Fixed in",
+  questionnaire; T1046). F61, F62, F78 and F86 read "0.12.0 (pending)".
