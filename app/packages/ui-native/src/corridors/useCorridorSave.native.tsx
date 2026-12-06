@@ -16,6 +16,7 @@ import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import { TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
+import { MIN_HIT } from "../regs/hit";
 import { LivePicture } from "./native/LivePicture";
 import { CORRIDORS, saver } from "./native/store";
 import type { CorridorSaveUI, CorridorWater } from "./useCorridorSave";
@@ -173,7 +174,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
               return (
                 <Pressable key={o.k} onPress={() => setDetail(o.k)} accessibilityRole="radio" aria-checked={on}
                            accessibilityLabel={o.label} testID={`option-${o.k}`}
-                           style={{ flex: 1, gap: SPACE.s1, padding: on ? 3 : 4, borderWidth: on ? 2 : 1,
+                           style={{ flex: 1, minHeight: MIN_HIT, gap: SPACE.s1, padding: on ? 3 : 4, borderWidth: on ? 2 : 1,
                                     borderColor: on ? palette.accent : palette.line2, backgroundColor: on ? palette.tint : palette.card }}>
                   {spot ? <LivePicture key={`${o.k}-${spot.join(",")}`} at={spot} detail={o.k} palette={palette} />
                     : <View style={{ width: "100%", aspectRatio: 1, backgroundColor: palette.line2 }} />}
