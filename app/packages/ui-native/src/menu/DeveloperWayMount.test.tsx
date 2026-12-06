@@ -42,3 +42,10 @@ describe("T1434: the Developer card's mount", () => {
     expect(screen.getByTestId("menu-page-about").contains(screen.getByTestId("developer-modal-mount"))).toBe(true);
   });
 });
+
+describe("T1434: who gets the About long press (AGENTS 34a)", () => {
+  it("a phone does, the web does not", async () => {
+    expect((await import("./phoneWay.native")).PHONE_DEVELOPER_WAY).toBe(true);
+    expect((await import("./phoneWay.web")).PHONE_DEVELOPER_WAY).toBe(false);
+  });
+});

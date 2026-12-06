@@ -4,7 +4,6 @@
  * handler at all; a development or staging build opens the same card the web's © long press opens.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Platform } from "react-native";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MENU_WORDS } from "@app/core";
 import { BackLayerContext, LayoutWidthContext, useBack, useMenu, useRoute } from "@app/ui";
@@ -12,15 +11,14 @@ import { LIGHT } from "../theme";
 import { MenuContext } from "./MenuContext";
 import type { MenuInfo } from "./MenuHost";
 
-const gate = { on: true };
+const gate = { on: true, phone: true };
+vi.mock("./phoneWay", () => ({ get PHONE_DEVELOPER_WAY() { return gate.phone; } }));   // the real pair: phoneWay.web.ts false, phoneWay.native.ts true
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), get LAB_ON() { return gate.on; } }));
 
 const { MenuHost } = await import("./MenuHost");
 
-const OS = Platform.OS;
-const as = (os: string) => { (Platform as { OS: string }).OS = os; };
-beforeEach(() => as("android"));                                          // a phone; the web case sets its own
-afterEach(() => { cleanup(); gate.on = true; vi.useRealTimers(); as(OS); });
+beforeEach(() => { gate.phone = true; });                                  // a phone; the web case sets its own
+afterEach(() => { cleanup(); gate.on = true; vi.useRealTimers(); });
 
 const INFO: MenuInfo = { appBuild: "0.12.0 (build 9)", contact: null };
 
@@ -64,7 +62,7 @@ describe("T1434: the Developer card's way in on a phone", () => {
   });
 
   it("the web (AGENTS 34a: only web features): no handler on the row, even in a development build; the web's way is the © chip", () => {
-    as("web");
+    gate.phone = false;
     about();
     expect(screen.queryByTestId("about-developer-way")).toBeNull();
     hold(screen.getByTestId(`about-version-${MENU_WORDS.about.app}`));

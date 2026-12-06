@@ -11,8 +11,8 @@
  * card over the page (`MenuPage`): its ✕ and the scrim close the page outright, a term with it (`onClose`).
  */
 import { useMemo, useState } from "react";
-import { Platform } from "react-native";
 import { LAB_ON } from "@app/map";
+import { PHONE_DEVELOPER_WAY } from "./phoneWay";
 import { platformLine } from "../platformLine";
 import { getSynopsisSource } from "../regs/synopsisSource";
 import { aboutVM, dayLabel, MENU_WORDS, SYNOPSIS_PDF, sourcesVM, type AboutEnvInput, type AppEnv, type ReportMap } from "@app/core";
@@ -146,7 +146,7 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
                    onChangelog={() => menu.show("changelog", s.from)}
                    onReport={() => menu.report(where, s.from)}
                    onSources={() => menu.show("sources", s.from)}
-                   onDeveloper={LAB_ON && Platform.OS !== "web" ? () => setDevOpen(true) : undefined} />   {/* (owner 2026-10-28) our release's copy, gov.bc.ca only when it names none */}
+                   onDeveloper={LAB_ON && PHONE_DEVELOPER_WAY ? () => setDevOpen(true) : undefined} />   {/* (owner 2026-10-28) our release's copy, gov.bc.ca only when it names none */}
         {LAB_ON && <DeveloperModal open={devOpen} theme={theme} palette={palette} info={info} release={loader?.release ?? null}
                                    onClose={() => setDevOpen(false)} />}
       </>)}
