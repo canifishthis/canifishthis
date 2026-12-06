@@ -1,0 +1,37 @@
+# T1438 — The atlas and basemap archives stop at z12 (the map enlarges z12 beyond it)
+
+Status: OPEN — left (Claude): build both archives z12-top, beside the live ones
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1438 | The atlas and basemap archives stop at z12 (the map enlarges z12 beyond it) | OPEN | — | build both archives z12-top, beside the live ones |
+
+Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
+(`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in
+`T1324-files/size-report.md`, ids proof `T1324-files/ids-proof.txt`, speed `T1324-files/speed-a-b.md`.
+
+## Why
+z13 is 256 MB of the 434 MB of tiles. A z12 top pass that carries every feature (per-feature minzoom capped at 12,
+TOP_DETAIL 11 = today's ~3 m ground grid) loses nothing: atlas 207.3 -> 147.18 MB, basemap 226.8 -> 170.23 MB (-117).
+
+## Plan
+1. `pipeline/deliver/tiles`: the top zoom becomes 12 with TOP_DETAIL 11 and minzoom capped at 12 (scratch recipe:
+   `T1324-files/measure/z12build.py`); basemap z0-11 as today + z12 cut from Protomaps z13 content (`measure/bm12.sh`).
+   Built beside the live archives (AGENTS 17), through heavy.sh.
+2. Fix the seam bands: the scratch z12 basemap drew translucent fills twice where tile buffers overlap (light green
+   lines along tile edges in A/B at z12-13, visible in the picture). Clip fills to the tile or drop the fill buffer.
+3. Keep the small-creek look: the tiles carry what T1439 filters on (the original minzoom or `ord`); measure its bytes.
+4. Run `T1324-files/measure/ids.py` against the live build: no stream, lake or wetland id missing at z12 vs today's z13.
+
+## Known differences (none is a lost stream)
+- 27,360 `lake_link` route pieces exist today only below their lake's zoom (maxzoom 5..12); at z12 the lake now shows
+  where today's z12 drew the link line. Today's z13 has none of them either.
+- 3 stubs (719318, 757867, 1474649; ord 3/3/5) exist today only at z11: check why in the current build while here.
+- One basemap `minor_road/rest_area` in today's tile 12/690/1384 only.
+
+## Acceptance
+Both archives z12-top; ids proof clean against today's z13 with the three lists above explained; no seam bands in
+web + phone pictures at z12/z13; the tile/data pairing check passes. Speed (emulators, Mac GPU): Android pan jank at
+z13 2.2% vs today 12.4%, first full draw z16 656 vs 408 ms (one cell; today ran first); iOS sim unchanged.
+
+Size: M. Depends: ships with T1439 (the style must enlarge past 12) in one release.

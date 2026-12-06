@@ -11,5 +11,6 @@ Acceptance: a note with the measured sizes and a ranked list (saving, cost, risk
 Findings 2026-12-06 (measured sizes, the z12 builds, trims, update churn): `T1324-files/findings.md`.
 Depends: the map engine decision (T1154 line; T1322's numbers). Size: M. Owner: picks from the list. Default: n/a.
 Owner 2026-12-06, asked with web + phone pictures of today | A 317 | B 282 | C 226 | D 212 MB of tiles (`T1324-files/findings.md`):
-- Size option: "any reason to not choose D?" (asked back; not yet a pick).
+- Size option: "any reason to not choose D?"; told the costs (forest blur, per-theme rasters, brotli decoders for
+  14 MB over C), then: "lets do D then the blur really didnt seem bad?". Picked D; tickets T1438-T1448.
 - Small creeks at z12: "Hide until z13 (Recommended)": the style hides small creeks below z13 as today; they stay in the file.
