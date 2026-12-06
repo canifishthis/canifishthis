@@ -5,14 +5,11 @@ corridor stuff next) then etc etc this will ha[pen in the new repo". The plan an
 page says where to work and how to start.
 
 ## Where
-- The new clone `~/dev/personal/canifishthis` (the same GitHub repo, `canifishthis/canifishthis`). The T1333 chat
-  ended 2026-12-04; its main checkout stays on main: start every lane in a worktree off a fresh `origin/main`.
-- A fresh worktree: `pnpm -C app install --frozen-lockfile --prefer-offline`, link `.venv` to the
-  clone's (memory "worktree gate setup"), `git config core.hooksPath .githooks`. Run Python with `env -u VIRTUAL_ENV`
-  so the old checkout's venv is not picked up.
-- Push: the clone's `core.sshCommand` already names the personal key; elsewhere set `GIT_SSH_COMMAND="ssh -i
-  ~/.ssh/id_ed25519_personal -o ServerAliveInterval=30"`. Push a new `tickets/ids` claim at once (two chats raced
-  for T1402).
+- `~/dev/personal/canifishthis` (repo `canifishthis/canifishthis`); its main checkout stays on main: every lane in a
+  worktree off a fresh `origin/main`, with `pnpm -C app install --frozen-lockfile --prefer-offline`, `.venv` linked
+  to the clone's, `git config core.hooksPath .githooks`; Python with `env -u VIRTUAL_ENV`.
+- Push: the clone's `core.sshCommand` names the personal key (elsewhere `GIT_SSH_COMMAND="ssh -i
+  ~/.ssh/id_ed25519_personal"`). Push a new `tickets/ids` claim at once (two chats raced for T1402).
 
 ## Start
 1. Read `AGENTS.md`, `CLAUDE.md`, then T1411 whole.
@@ -20,32 +17,39 @@ page says where to work and how to start.
    worktrees, 3-4 at once on disjoint files. One review round per lane, then `scripts/before_pr.sh --enqueue`
    (AGENTS W47; never `gh pr merge --auto` by hand). No cut or staging until 0.12 is complete; the cut is the owner's.
 
-## State (2026-12-05 16:21 UTC, after the T1411 night run)
-- Merged overnight: fixes #622 (T1417), #625 (T1419, partial), #626 (T1424 part 1: not reproduced, proof added);
-  proposals #619 (corridors), #620 (bottom of the map), #621 (Parking), #627 (spot zoom); #624 (T1425); #628 (T1416).
-- T1416: #625 18.3, #626 17.1, #622 34.0 min from the last push (T1432 items 8-11). No cut, no staging.
+## State (2026-12-06 05:15 UTC, after the 12-05 picks chat)
+- Merged 12-05: the picks #632 (T1423 Parking C; spots off the web), #633 (T1431 A, T1428, T1420), #634 + #637
+  (corridors B drawn and saved: T1411 step 2 done), #635 (T1424 D); T1433 done: #636 phone MapLibre removed, #639
+  each map in its own folder (`map/src/web/`, `map/src/native/`), with a web/phone bundle test; #638 files T1434.
+- Device walks, known failures not yet fixed: the © long press is gone on Mapbox (T1434: no way into the Developer
+  card; the iPhone "Simulate offline" steps ran online); the offline-banner steps expect the old words (T1343's text
+  is right); the tap cue is about 330 ms against 150 (Mapbox confirms single taps late).
 - T1382 (#615) merged; never remove wt-T1382 or `/private/tmp/claude-502/s/298831540972/scratchpad/moves.tsv` unasked.
 
-## Owner picks (2026-12-05, verbatim in each ticket's `## Owner`)
-- Corridors B (outline, plain outside). The web keeps it while it is built and loses it later; the web is MapLibre with
-  the one Esri satellite source.
-- Map bottom A (the switch stays at the bottom), painted fish (T1428), T1420 by A. Parking C, the phone's own menu
-  (picked after the reasons against it); no Parking menu on the web. Spot zoom D: pins from zoom 9, none further out.
-- T1419's Android Mapbox flick gap: "Leave it".
-- Told him, report only: heavy.sh gave rc=0 on a build-ios-sim.sh syntax error (cause not found); the dev server 404s
-  /assets/fonts; web satellite "interpolationFactor is not a function"; Mapbox pins and P are about half size.
+## For the owner (look questions and words, not picked)
+- Corridors: six questions in `tickets/T1411-files/corridors-save.md` "Look questions" (the Layers row, new words,
+  Stop deletes, "Part of it" ends, the detail pictures, one or two details); the faint grey "still downloading"
+  outline; "Satellite saved: less sharp at this zoom". The privacy words (IMAGERY_KEPT_*) do not yet say saved
+  corridors keep satellite on the phone.
+- T1420: an open Key lifts the credits row (`tickets/T1431-files/after-web-360-key-open.png`); © is now ink and
+  underlined. T1423: the privacy page and Play listing words; the multi-app sheet not yet seen on a device.
+- Report only, older: heavy.sh gave rc=0 on a build-ios-sim.sh syntax error; the dev server 404s /assets/fonts; web
+  satellite "interpolationFactor is not a function"; Mapbox pins and P are about half size; map trace-geometry
+  `ATLAS_MAX_Z = 14` is stale (the atlas tops at 13).
 
 ## Next, in order
-1. Build the picks through `ui` lanes, web first, then the phone (Mapbox, the only phone engine since T1433): corridors B (T1411 step 2), T1431 A + T1428 + T1420, T1423 C, T1424 D.
-2. T1418 largest text; T1421 store shots after T1420; then crashes, map speed, tooling (T1411 steps 3-6).
+1. T1434 (a phone way into the Developer card; S) with the offline-banner step words, so the walks run clean.
+2. T1418 largest text; T1421 store shots after T1420; then crashes, map speed, small UI, tooling (T1411 steps 3-6).
 3. T1191 naming (step 7) with T1425 and the region-boundary labels: a data build, binding diff to the owner.
 4. At the cut (owner's): release step 5 regs fixtures; T1414's cut list (Fort Nelson ~70 m, steelhead +10/-2).
 
 ## Rules from this chat
 - Phones are Mapbox only (T1433). Spending Mapbox monthly users on tests is fine (owner 12-05; T1386's usage warnings
-  guard): the default AVD / simulator may take fresh installs. The kept devices `n1_pixel_mapbox` and
-  `n1_iphone_mapbox` stay reinstall only (never uninstall, `pm clear`, `simctl erase`); device runs share HEAVY_LOCK
-  `$HOME/.claude/heavy-job-3.lock`. The token is never printed.
+  guard). The test bed defaults to the kept devices `n1_pixel_mapbox` and `n1_iphone_mapbox`: reinstall only (never
+  uninstall, `pm clear`, `simctl erase`, `--fresh`); the clean-app scenarios refuse there and run on another device
+  (`TESTBED_AVD=n1_pixel`). Device runs share HEAVY_LOCK `$HOME/.claude/heavy-job-3.lock`. The token
+  (`~/.canifishthis/mapbox-token`) is never printed; every phone build needs it.
+- The web gets only web features (owner 12-05): corridors, spots and Parking are phone-only, by file, with tests.
 - Proposals: the first wave of pictures is the web app only; the phone follows his pick (owner 12-05).
 - Handover: when the chat gets long, say so, update this page by PR, give the owner a ready-to-paste prompt.
 

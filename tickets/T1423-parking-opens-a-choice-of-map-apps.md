@@ -1,10 +1,10 @@
 # T1423 — Tapping Parking asks which map app to open, and can remember a default
 
-Status: IN PROGRESS — option C built (branch feat/T1423-parking-phone-menu); phone proof pending
+Status: IN PROGRESS — option C merged 2026-12-05 in #632 (with spots off the web); left: proof on a device with two map apps, and the owner's words
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1423 | Tapping Parking asks which map app to open, and can remember a default | IN PROGRESS | — | phone proof (MapLibre Android, iPhone, then Mapbox) |
+| T1423 | Tapping Parking asks which map app to open, and can remember a default | IN PROGRESS | `a2a6d5b1f` | not seen on a device: the multi-app sheet and the Android chooser (each test device had one map app); the privacy page and Play listing words ("Directions opens the map app you choose from the phone's own list") wait for the owner |
 
 Source: owner 2026-12-05: "add ticket to have a menu come up when clicking on parking that lets users choose which map
 app they want to open or set default."

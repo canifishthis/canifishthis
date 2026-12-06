@@ -1,10 +1,10 @@
 # T1428 — The Game fish / Salmon toggle shows a real trout and a real salmon, not one generic fish
 
-Status: IN PROGRESS — built on the web 2026-12-05, branch feat/T1428-map-bottom-fish, with T1420; Mapbox phone pictures taken 2026-12-05 (T1431-files/mapbox-android-*.png, mapbox-ios-*.png); left (Claude): the PR's gate and the owner's look answers
+Status: DONE — `c2d38fe26` merged 2026-12-05 in #633 with T1420 (map bottom A, painted fish)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1428 | The Game fish / Salmon toggle shows a real trout and a real salmon, not one generic fish | IN PROGRESS | feat/T1428-map-bottom-fish | the PR's gate; the owner's look answers (T1420: the open Key lifts the row above its card) |
+| T1428 | The Game fish / Salmon toggle shows a real trout and a real salmon, not one generic fish | DONE | `c2d38fe26` | nothing |
 
 Source: owner 2026-12-05: "we want to change symbol for game fish vs salmon toggles need to use real fish images."
 

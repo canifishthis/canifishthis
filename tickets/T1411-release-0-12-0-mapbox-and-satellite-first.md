@@ -1,10 +1,10 @@
 # T1411 — Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work
 
-Status: OPEN — the owner's plan of 2026-12-04 (T1412); left (Claude): step 1 Mapbox switch; step 2 corridors in two PRs
+Status: OPEN — steps 1 (#597, #600) and 2 (corridors #634, #637) merged by 2026-12-05; steps 3-7 left
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1411 | Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work | OPEN | — | step 1 in review; the wordmark spot (owner look); steps 2-7 (corridors: PR 1 drawing in review, PR 2 saving in review; crashes, map speed, small UI, tooling, T1191 naming); the cut is the owner's |
+| T1411 | Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work | OPEN | — | steps 1-2 merged (#597, #600, #634, #637; corridor look questions in `T1411-files/corridors-save.md`); steps 3-7 (crashes, map speed, small UI, tooling, T1191 naming); the cut is the owner's |
 
 Source: owner 2026-12-04 (T1412 `## Owner`): "we want all the small app only stuff but also we want the offline
 satellite stuff too ... then later we can do correctness since that eats tokens so it can be a later data release";
@@ -26,7 +26,7 @@ State: the build switch (T1154, #548) and the Mapbox engine (#567) are on main; 
 head-to-head report is `docs/app-integration/T1155-files/head-to-head.md` (#570); build 51 (branch
 `exp/T1155-play-internal`, never merged) is the owner's Mapbox phone build. The token `canifishthis` exists (T1155
 "Token plan"): `~/.canifishthis/mapbox-token` and the Actions secret `MAPBOX_PUBLIC_TOKEN`.
-- (In review, branch `feat/T1411-mapbox-phone-engine`) Release builds use Mapbox on Android and iPhone: map-engine.js
+- (Merged #597; T1433 later removed the switch) Release builds use Mapbox on Android and iPhone: map-engine.js
   `RELEASE_MAP_ENGINE`, exported by build-apk.sh and build-ios-testflight.sh; a production config must name its engine;
   the satellite is Mapbox Satellite with its own credit row (`imagery_mapbox`), the web stays Esri. Was:
   Release builds use Mapbox on Android and iPhone. Bring from `exp/T1155-play-internal` what a Mapbox release needs:
@@ -37,7 +37,7 @@ head-to-head report is `docs/app-integration/T1155-files/head-to-head.md` (#570)
   `mapbox://mapbox.satellite`; the credits chip names Mapbox / Maxar. Finds from 2026-11-26 that go with it: the
   licences table holds Esri's words as its own literal (`app/packages/core/src/menu/licences.ts`); the ArcGIS
   key is passed whatever the imagery provider is (`app/apps/mobile/src/config.ts`).
-- (In review, branch `feat/T1411-mapbox-wordmark`) The Mapbox wordmark moves to the owner's pick B: bottom left above
+- (Merged #600) The Mapbox wordmark moves to the owner's pick B: bottom left above
   the scale bar on every Mapbox map (`app/packages/map/src/chrome.ts` wordmarkAt), at the SDK's own size: it cannot be
   made smaller. Mapbox's attribution guide: "You may not style the Mapbox logo" (no minimum size is stated); the SDKs
   offer only on / off, the corner and its margins (@rnmapbox/maps `logoEnabled` / `logoPosition`; Android
@@ -65,7 +65,7 @@ evict the satellite cache.
   build: a proposal with pictures (how a corridor shows at each zoom, an outline where it is hidden or not yet
   loaded, download / progress / storage states), for his pick.
 - The proposal (web app, owner 12-05 "first wave uses webapp"): `T1411-files/corridors-proposal.md`, sheets
-  `corridors-proposal-map.png` and `corridors-proposal-save.png`. PR 2 (saving, phones): `T1411-files/corridors-save.md`.
+  `corridors-proposal-map.png`, `corridors-proposal-save.png`. Merged #634, #637 (`T1411-files/corridors-save.md`).
 
 ## 3. Crashes and the flaky tests
 T1374 PMTiles "wrong magic number" still climbing (read the platform split first) · T1375 two new crash kinds ·
