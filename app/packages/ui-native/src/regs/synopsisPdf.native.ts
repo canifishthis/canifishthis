@@ -26,11 +26,13 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  * (or an update naming new book bytes) streams the book to the same path (`synopsisPath`) and places it once its sha256
  * is the manifest's. A reader who opened the book before that started this download; the install placing the book first
  * made `part.move(f)` refuse (SDK 58's move never replaces), on every retry, so the open failed with the book on disk.
- * The install's copy is the verified one: it is kept, this download's `.part` dropped, and the line says so.
+ * Whatever is at the path now is kept: the install's (sha256-checked) or an earlier open's (size-checked, as this one
+ * would be). This download's `.part` is dropped, and the line says so. Its size is checked as any held copy's is
+ * (`markedCopy`).
  */
 function placedMeanwhile(f: File, part: File, hooks: Partial<LoadHooks>): File {
   if (part.exists) part.delete();
-  console.info(`[synopsis] ${synopsisName(f)} was placed by the install during this download: that copy opens`);
+  console.info(`[synopsis] ${synopsisName(f)} was placed during this download (by the install or another open): that copy opens`);
   hooks.onProgress?.(f.size, f.size);
   return f;
 }

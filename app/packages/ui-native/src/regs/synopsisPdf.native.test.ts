@@ -5,7 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const files = new Map<string, { bytes: Uint8Array }>();
 /** (T1375) the install placing the verified book at its path (`synopsisPath`) while the open's own download runs */
-const placeBook = () => files.set(`doc/synopsis-${"ab".repeat(8)}.pdf`, { bytes: new Uint8Array([1, 2, 3, 4]) });
+const BOOK = `doc/synopsis-${"ab".repeat(8)}.pdf`;
+/** the install's bytes are its own (this download writes 1 2 3 4), so a test can tell whose copy opened */
+const INSTALLS = [9, 8, 7, 6];
+const placeBook = () => files.set(BOOK, { bytes: new Uint8Array(INSTALLS) });
 let tasks = 0;
 const urls: string[] = [];
 
@@ -129,6 +132,9 @@ describe("synopsisPdf.native (T285, T354)", () => {
     await openHighlighted(placed, 9, BOX);
     expect([tasks, warn.mock.calls.length]).toEqual([1, 0]);
     expect(getPdfView()).toMatchObject({ uri: "cache/synopsis-open.pdf", page: 9, failed: null });
+    // the install's copy is what stays and what opens, never overwritten by this download's
+    expect([...files.get(BOOK)!.bytes]).toEqual(INSTALLS);
+    expect([...files.get("cache/synopsis-open.pdf")!.bytes.slice(0, 4)]).toEqual(INSTALLS);
     expect([...files.keys()].filter((k) => k.endsWith(".part"))).toEqual([]);
   });
   it("(T1375) a try that failed while the install placed the book: the next try opens that copy, no second download", async () => {
@@ -136,6 +142,7 @@ describe("synopsisPdf.native (T285, T354)", () => {
     await openHighlighted(cut, 9, BOX);
     expect(tasks).toBe(1);
     expect(getPdfView()).toMatchObject({ page: 9, failed: null });
+    expect([...files.get("cache/synopsis-open.pdf")!.bytes.slice(0, 4)]).toEqual(INSTALLS);
     expect([...files.keys()].filter((k) => k.endsWith(".part"))).toEqual([]);
   });
 
