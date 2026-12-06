@@ -84,7 +84,8 @@ export const corridorSave = {
       const toward = (a, b, f) => [Math.round(a.cx + (b.cx - a.cx) * f), Math.round(a.cy + (b.cy - a.cy) * f)];
       let s = ring(/^Start of the part/), e = ring(/^End of the part/);
       if (!s || !e) throw new Error('the two rings are not on screen (their names: "Start of the part…", "End of the part…")');
-      const before = [s.text, e.text];
+      // a ring's name has no km in it (its value has): moved is moved on screen
+      const before = [[s.cx, s.cy], [e.cx, e.cy]];
       let [x, y] = toward(s, e, 0.3);
       d.sh(`input swipe ${s.cx} ${s.cy} ${x} ${y} 1500`); await d.sleep(2500);
       s = ring(/^Start of the part/); e = ring(/^End of the part/);
@@ -92,7 +93,8 @@ export const corridorSave = {
       d.sh(`input swipe ${e.cx} ${e.cy} ${x} ${y} 1500`); await d.sleep(2500);
       const range = await ctx.until(() => text().find((w) => /^From [\d.]+ km to [\d.]+ km$/.test(w)), { ms: 10_000, what: '"From x km to y km"' });
       s = ring(/^Start of the part/); e = ring(/^End of the part/);
-      if (s?.text === before[0] || e?.text === before[1]) throw new Error(`a ring did not move: ${s?.text} / ${e?.text}`);
+      const still = (n, [bx, by]) => !n || Math.hypot(n.cx - bx, n.cy - by) < 20;
+      if (still(s, before[0]) || still(e, before[1])) throw new Error(`a ring did not move: ${JSON.stringify([before, s && [s.cx, s.cy], e && [e.cx, e.cy]])}`);
       await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the stretch\'s size line' });
       await d.sleep(3000);
       shot('drag-light');
@@ -138,6 +140,36 @@ export const corridorSave = {
       await ctx.until(() => seen().some((l) => l.includes('"estimate"')), { ms: 30_000, what: 'the [corridor] packs line' });
       const line = seen().find((l) => l.includes('"estimate"'));
       return `${row} · ${line.slice(line.indexOf('{'))}`;
+    });
+
+    await ctx.step('(owner 2026-12-06) the way back: the Map tab\'s card says the part saved, "Choose another part" opens the rings on it; the new part replaces the old', async () => {
+      // the water's map is open, whole: the card, and the saved part's bolder outline on the satellite
+      const line = await ctx.until(() => text().find((w) => /^Satellite saved: From [\d.]+ km to [\d.]+ km$/.test(w)),
+                                   { ms: 20_000, what: '"Satellite saved: From x km to y km" on the card' });
+      shot('card-light');
+      night(true); await d.sleep(5000); shot('card-dark'); night(false); await d.sleep(3000);
+      ctx.flow('tap-id', { ID: 'corridor-save-again' });
+      await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the window\'s size line' });
+      const range = text().find((w) => /^From [\d.]+ km to [\d.]+ km$/.test(w));
+      if (`Satellite saved: ${range}` !== line) throw new Error(`the rings did not open on the part saved: ${range} (the card: ${line})`);
+      if (!text().includes('When the new part is saved, the old part is removed.')) throw new Error('the window does not say the old part is removed');
+      await d.sleep(6000);
+      shot('again-light');
+      // the end ring a little up the river: another part
+      const ring = (re) => d.screenNodes().find((n) => re.test(n.text)) ?? null;
+      const s = ring(/^Start of the part/), e = ring(/^End of the part/);
+      if (!s || !e) throw new Error('the two rings are not on screen');
+      d.sh(`input swipe ${e.cx} ${e.cy} ${Math.round(e.cx + (e.cx - s.cx) * 0.3)} ${Math.round(e.cy + (e.cy - s.cy) * 0.3)} 1500`);
+      await d.sleep(2500);
+      const next = await ctx.until(() => { const r = text().find((w) => /^(From [\d.]+ km to [\d.]+ km|Whole river: .*)$/.test(w)); return r && r !== range ? r : null; },
+                                   { ms: 10_000, what: 'the rings on another part' });
+      await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the new part\'s size line' });
+      ctx.flow('tap-id', { ID: 'corridor-save-download' }); await d.sleep(3000);
+      await offlinePage();
+      await ctx.until(() => { const rows = text().filter((w) => /^Mamquam River · /.test(w)); return rows.length === 1 && text().some((w) => /^Kept on this device · /.test(w)) && !text().some((w) => /Downloading|Waiting/.test(w)); },
+                      { ms: 15 * 60_000, every: 5000, what: 'one Mamquam row, kept (the old part removed)' });
+      shot('replaced-list');
+      return `${line} → ${next} · ${text().filter((w) => /^Mamquam River · /.test(w)).join(' | ')}`;
     });
 
     await ctx.step('airplane mode: the Rules map on the river, saved satellite inside the outline, plain outside', async () => {

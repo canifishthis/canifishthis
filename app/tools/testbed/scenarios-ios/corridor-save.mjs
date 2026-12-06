@@ -69,13 +69,15 @@ export const corridorSaveIos = {
       const toward = (a, b, f) => [a.cx + (b.cx - a.cx) * f, a.cy + (b.cy - a.cy) * f];
       let s = ring(/^Start of the part/), e = ring(/^End of the part/);
       if (!s || !e) throw new Error('the two rings are not on screen (their names: "Start of the part…", "End of the part…")');
-      const before = [s.name, e.name];
+      // a ring's name has no km in it (its value has): moved is moved on screen
+      const before = [[s.cx, s.cy], [e.cx, e.cy]];
       ctx.swipe([s.cx, s.cy], toward(s, e, 0.3), 1500); await d.sleep(2500);
       s = ring(/^Start of the part/); e = ring(/^End of the part/);
       ctx.swipe([e.cx, e.cy], toward(e, s, 0.3), 1500); await d.sleep(2500);
       const range = await ctx.until(() => words(d).find((w) => /^From [\d.]+ km to [\d.]+ km$/.test(w)), { ms: 10_000, what: '"From x km to y km"' });
       s = ring(/^Start of the part/); e = ring(/^End of the part/);
-      if (s?.name === before[0] || e?.name === before[1]) throw new Error(`a ring did not move: ${s?.name} / ${e?.name}`);
+      const still = (n, [bx, by]) => !n || Math.hypot(n.cx - bx, n.cy - by) < 10;
+      if (still(s, before[0]) || still(e, before[1])) throw new Error(`a ring did not move: ${JSON.stringify([before, s && [s.cx, s.cy], e && [e.cx, e.cy]])}`);
       await ctx.until(() => words(d).some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the stretch\'s size line' });
       await d.sleep(3000);
       shot('drag-light');
@@ -115,6 +117,37 @@ export const corridorSaveIos = {
       shot('saved-water-light');
       d.appearance('dark'); await d.sleep(4000); shot('saved-water-dark'); d.appearance('light'); await d.sleep(2000);
       return 'shown';
+    });
+
+    await ctx.step('(owner 2026-12-06) the way back: the card says the part saved, "Choose another part" opens the rings on it; the new part replaces the old', async () => {
+      const line = await ctx.until(() => words(d).find((w) => /^Satellite saved: From [\d.]+ km to [\d.]+ km$/.test(w)),
+                                   { ms: 20_000, what: '"Satellite saved: From x km to y km" on the card' });
+      shot('card-light');
+      d.appearance('dark'); await d.sleep(4000); shot('card-dark'); d.appearance('light'); await d.sleep(2000);
+      ctx.flow('tap-id', { ID: 'corridor-save-again' });
+      await ctx.until(() => words(d).some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the window\'s size line' });
+      const range = words(d).find((w) => /^From [\d.]+ km to [\d.]+ km$/.test(w));
+      if (`Satellite saved: ${range}` !== line) throw new Error(`the rings did not open on the part saved: ${range} (the card: ${line})`);
+      if (!words(d).includes('When the new part is saved, the old part is removed.')) throw new Error('the window does not say the old part is removed');
+      await d.sleep(6000);
+      shot('again-light');
+      const ring = (re) => {
+        const n = d.nodes().find((x) => re.test(x.desc) || re.test(x.text));
+        return n ? { cx: (n.box.x0 + n.box.x1) / 2, cy: (n.box.y0 + n.box.y1) / 2 } : null;
+      };
+      const s = ring(/^Start of the part/), e = ring(/^End of the part/);
+      if (!s || !e) throw new Error('the two rings are not on screen');
+      ctx.swipe([e.cx, e.cy], [e.cx + (e.cx - s.cx) * 0.3, e.cy + (e.cy - s.cy) * 0.3], 1500); await d.sleep(2500);
+      const next = await ctx.until(() => { const r = words(d).find((w) => /^(From [\d.]+ km to [\d.]+ km|Whole river: .*)$/.test(w)); return r && r !== range ? r : null; },
+                                   { ms: 10_000, what: 'the rings on another part' });
+      await ctx.until(() => words(d).some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the new part\'s size line' });
+      ctx.flow('tap-id', { ID: 'corridor-save-download' }); await d.sleep(3000);
+      ctx.flow('tap-id', { ID: 'water-back' }); await d.sleep(2000);
+      await offlinePage();
+      await ctx.until(() => { const rows = words(d).filter((w) => new RegExp(`^${WATER}[^·]* · `).test(w)); return rows.length === 1 && words(d).some((w) => /^Kept on this device · /.test(w)) && !words(d).some((w) => /Downloading|Waiting/.test(w)); },
+                      { ms: 15 * 60_000, every: 5000, what: 'one row of the river, kept (the old part removed)' });
+      shot('replaced-list');
+      return `${line} → ${next} · ${words(d).filter((w) => new RegExp(`^${WATER}[^·]* · `).test(w)).join(' | ')}`;
     });
 
     await ctx.step('closed and opened again: still listed; Remove: the row goes', async () => {
