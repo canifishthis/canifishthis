@@ -16,7 +16,7 @@ const ROW = process.env.CORRIDOR_ROW ?? '.*Mamquam River.*';
 const KEY = /^Satellite (saved|still downloading)/;
 // a point on the river for the camera (the default: on the Mamquam, the `corridors` scenario's [corridor] line)
 // a second river, for the no-connection pictures (never opened on the test phone, so no picture of it is cached)
-const OTHER_Q = process.env.CORRIDOR_Q2 ?? 'Cowichan';
+const OTHER_Q = process.env.CORRIDOR_Q2 ?? 'Cowichan River';
 const OTHER_ROW = process.env.CORRIDOR_ROW2 ?? '.*Cowichan River.*';
 const ON = (process.env.CORRIDOR_AT ?? '-122.926884,49.702973').split(',').map(Number);
 
