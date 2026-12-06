@@ -29,4 +29,5 @@ what is allowe dbut we want it to look nice together."
   the Mapbox pages; not read in full. Pictures not yet made; the commands are in the proposal.
 
 ## Owner
-- [ ] 2026-12-06 — the logo + text credit look, from options A-D (after the terms are read).
+- [x] 2026-12-06 — the logo + text credit look, from options A-D (after the terms are read).
+  → 2026-12-06 (dialog, after `T1435-options.png`: Today, A printed line, B bare words by the logo, C (i) + printed line, D keep Today): "A printed line (Recommended)" — A: a card above the logo row reads "© Mapbox © OpenStreetMap · Province of BC", the SDK (i) goes, the line opens the credits.
