@@ -7,7 +7,7 @@ import { Modal } from "react-native";
 import { mapChrome } from "@app/map";
 import { useBackLayer } from "@app/ui";
 import { Pressable } from "./Pressable";
-import { DeveloperCard, DEVELOPER_CLOSE } from "./DeveloperCard";
+import { DeveloperCard } from "./DeveloperCard";
 import type { MenuInfo } from "./menu/MenuHost";
 import type { Palette } from "./theme";
 
@@ -18,7 +18,7 @@ export function DeveloperModal({ open, theme, palette, info, release, onClose }:
   if (!open) return null;
   return (
     <Modal transparent animationType="none" onRequestClose={requestClose}>
-      <Pressable testID="developer-backdrop" accessibilityLabel={DEVELOPER_CLOSE} onPress={requestClose}
+      <Pressable testID="developer-backdrop" accessible={false} onPress={requestClose}
                  style={{ flex: 1, justifyContent: "center", padding: 8 }}>
         <DeveloperCard palette={palette} chrome={mapChrome(theme)} info={info} release={release} onClose={requestClose} />
       </Pressable>

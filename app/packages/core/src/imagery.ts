@@ -144,6 +144,9 @@ export const IMAGERY_CREDIT = imageryCredit(IMAGERY);
  */
 export const IMAGERY_KEPT_PRIVACY =
   "Satellite pictures you have looked at may be kept on your device so they load faster; they are not sent anywhere else.";
+/** (T1411, owner 2026-12-06) The satellite a reader SAVES for offline use (a corridor, `corridor-save`): kept by the phone's
+ *  map SDK until the reader removes it. Beside `IMAGERY_KEPT_PRIVACY` on the privacy page. */
+export const IMAGERY_SAVED_PRIVACY = "Satellite areas you save for offline use stay on your phone until you remove them.";
 export const IMAGERY_KEPT_SOURCES = "Pictures you have viewed may be kept on this device so they load faster.";
 
 /** The app's credit lines for the ground drawn: the provider's added only while satellite is. */
