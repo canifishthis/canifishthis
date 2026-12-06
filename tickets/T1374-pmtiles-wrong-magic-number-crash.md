@@ -4,7 +4,7 @@ Status: IN REVIEW — crawler only (one install, read 2026-12-06); classed (9a46
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1374 | "Wrong magic number for PMTiles archive" crash kind, still climbing, now on 0.11.0 | IN REVIEW | 9a4627458 | Claude: independent review, merge; owner: deploy the feeds worker to production (A7); then the kinds read `crawler` on /crashes |
+| T1374 | "Wrong magic number for PMTiles archive" crash kind, still climbing, now on 0.11.0 | IN REVIEW | 9a4627458, 34b5d34ab | Claude: independent review, merge; owner: deploy the feeds worker to production (A7); then the kinds read `crawler` on /crashes |
 
 Source: production crash kind c920e3c59673b7ec ("Wrong magic number for PMTiles archive", x128 on 2026-12-03, versions
 0.8.1, 0.8.3, 0.8.4 and 0.11.0; it was x47 on 2026-11-22) and its sibling be0617731470214c ("Unable to parse the tile …
@@ -38,13 +38,20 @@ Depends: T1005 (the triage), T1365 (worker classes). Size: S. Owner: no.
 - No reader: no second install, no phone (`web` only). The User-Agent is never stored, so the install is the evidence.
 - Why it stayed a defect: `classifyKind` asked for crawler ≥ count, which old untagged reports can never meet.
 
-## Classed (9a4627458, `app/workers/feeds/src/crashes.ts` `oneCrawlerInstall`)
-A kind whose every report is ONE install that sent at least one crawler report is `crawler`. By who sent it, never by
-its text: a second install keeps it a defect, as does any doubt that `installs` holds every sender (a version ≤ 0.4.0,
-which sent crash/1 with no install id; a sender with no app version; a version list at its cap of 20). Still stored,
-counted (`counts.crawler`) and listed (`?class=crawler`). On the 12-06 data it reclasses exactly three kinds, all a916
-and all named crawler by T1005: c920e3c59673b7ec, be0617731470214c, 240b0d41d6fc2c88 (AsyncRequireError, 2 of 3
-tagged). Staging: none. Test `crashes.test.ts` "(T1374)" ×2; each guard removed in turn fails it (4 mutations).
+## Classed (9a4627458, tightened after review; `app/workers/feeds/src/crashes.ts` `oneCrawlerInstall`)
+A kind is `crawler` when all its reports came from ONE install and every report from a build that can name a crawler
+(0.9.0 on; 127296a64 is in 0.9.0, not 0.8.5) was tagged: `crawler` ≥ the reports from 0.9.0 on. Untagged reports may
+only come from builds that cannot say. By who sent it, never by its text. It stays a defect if a second install sent it,
+if one untagged report came from 0.9.0 on (a tester's browser profile that also ran Lighthouse or a webdriver is a
+reader), or if `installs` may miss a sender (a version ≤ 0.4.0 sent crash/1 with no install id; a sender with no app
+version; a version list at its cap of 20). Still stored, counted (`counts.crawler`) and listed (`?class=crawler`).
+- On the 12-06 data it reclasses exactly three kinds, all a916, all named crawler by T1005: c920e3c59673b7ec (49 tagged
+  of 49 from 0.9.0 on), be0617731470214c (1 of 1), 240b0d41d6fc2c88 (AsyncRequireError: 2 of 2 from 0.11.0; its one
+  untagged report is 0.8.1, so it still classes). Staging: none.
+- A kind that leaves `crawler` (a reader or an untagged report meets it) stores `reopened` (the time) and is told again
+  in the digest under its own key `crash:<hash>:reopened:<time>`, once; it is read on the day's repeat pass, so within a
+  day. Tests `crashes.test.ts` "(T1374)" ×3 (the mixed install, the version guards, the reopen); each guard or step
+  removed in turn fails one (8 mutations).
 
 ## Owner
 

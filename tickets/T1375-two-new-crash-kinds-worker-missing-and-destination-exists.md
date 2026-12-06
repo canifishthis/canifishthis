@@ -4,7 +4,7 @@ Status: PARTIAL — 6ec2270d5d4ecda6 fixed (5632565fd); left (Claude): review + 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1375 | Two new crash kinds: MapWorkerMissing on web 0.11.0, "Destination already exists" on native | PARTIAL | 5632565fd | Claude: review + merge the book fix; MapWorkerMissing: a report that names the worker's own failure, or a second hit (see below) |
+| T1375 | Two new crash kinds: MapWorkerMissing on web 0.11.0, "Destination already exists" on native | PARTIAL | 5632565fd, 1aa032c3b | Claude: review + merge the book fix; MapWorkerMissing: a report that names the worker's own failure, or a second hit (see below) |
 
 Source: `pipeline reports` read in the T1373 close-out (2026-12-03):
 - adbb8b303d571506 (production, x1, 0.11.0): `MapWorkerMissing` GL's worker failed to load
@@ -49,9 +49,13 @@ staging x1 2026-11-14, Android 37, 0.7.9, install c909e6055bc129f6). Route map, 
   A first install (or an update with new book bytes) streams the book to that same path (`synopsisPath`); a reader who
   opened the book meanwhile met the install's placed copy at the move, on all three tries, and the card failed with the
   book on disk (reported by `openBook`; reported minutes later, back on the map, fits route map / no water).
-- FIXED (5632565fd): before each try and before the move, a book the install placed is kept (it is the sha256-verified
-  copy), the `.part` dropped, the log says so. The test mock now refuses a move onto a file as SDK 58 does; the old code
+- FIXED (5632565fd): before each try and before the move, a book already at the path is kept (the install's,
+  sha256-checked, or an earlier open's, size-checked), the `.part` dropped, the log says so. The test mock now refuses a move onto a file as SDK 58 does; the old code
   fails both new tests with "Destination already exists" after three tries; each of the two checks removed fails one.
 - The other sites need a same-moment race; if one ever meets it, the scrubber now keeps the Expo function the error
-  names (`Call to function "FileSystemFile.copy"`), so the next report says which call (new kind ids for such errors).
+  names, so the next report says which call. The message changes, so the kind id 6ec2270d5d4ecda6 can never recur:
+  watch for the new form `Call to function "FileSystemFile.move" has been rejected. → Caused by: Destination already
+  exists` (or `"FileSystemFile.copy"`), a new kind id, on a build with this change.
+- Both changes are in the app: they reach phones only with the next app release. Until then a 0.10.0 / 0.11.0 phone
+  can still send the old kind.
 
