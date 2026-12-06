@@ -1,7 +1,7 @@
 // (T255) 3. OFFLINE: launch with no network on the installed set (map, a water's regulations, search); go offline mid
 // session (the banner, what is online-only says so); a slow line ("still loading", never "not there"); reconnect →
 // the banner goes, the update service checks at once and the outbox flushes.
-import { coldStart, logStatus, openLog, toMap } from './common.mjs';
+import { closeWaters, coldStart, logStatus, openLog, toMap } from './common.mjs';
 import { OFFLINE_BANNER } from '../lib/app-words.mjs';   // (T1434) core's sentence, read from net.ts
 
 export const offline = {
@@ -129,11 +129,15 @@ export const offline = {
       const said = w.find((x) => /NEEDS A CONNECTION|Satellite needs a connection/.test(x));
       ctx.flow('tap-text', { TEXT: 'Satellite' });                         // left off for the next run
       ctx.flow('tap-text', { TEXT: 'Done' });
+      await ctx.settle({ ms: 1500 });
+      await closeWaters(ctx);                                               // (T1434) a water's page left up hides the tab bar: closed by its own ✕ (water-close), so the next step starts on the map
       if (!said) throw new Error('Satellite on, offline: nothing says it needs a connection');
       return said;
     });
     await ctx.step('Check now offline: "offline", nothing requested', async () => {
-      openLog(ctx);
+      try { openLog(ctx); } catch {                                           // (T1434) once more from a known screen: the water's ✕ if one is up, then the tab bar
+        await closeWaters(ctx); await toMap(ctx); openLog(ctx);
+      }
       ctx.flow('updates-log-action', { ACTION: 'check' });
       await ctx.until(() => /failed \(offline\)/.test(logStatus(ctx)), { ms: 20_000, what: 'the offline answer on the log page', soft: true });
       const st = logStatus(ctx);   // soft wait: this check reports the status it saw

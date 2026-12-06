@@ -106,7 +106,8 @@ export function DeveloperCard({ palette, chrome, info, release, onClose, initial
 }) {
   const [section, setSection] = useState<DeveloperSection>(initial);
   return (
-    <Pressable testID="developer-card" accessibilityLabel={DEV_WORDS.name} onPress={() => {}}
+    // (T1434) a CONTAINER, not one element: `accessible` here made iOS fold the log's rows into the card (the tree held only the tabs; a screen reader could not reach a row)
+    <Pressable testID="developer-card" accessible={false} accessibilityLabel={DEV_WORDS.name} onPress={() => {}}
                style={{ backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink, padding: SPACE.s3, gap: SPACE.s3,
                         maxHeight: "92%", boxShadow: `2px 2px 0 ${chrome.shadow}` }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
