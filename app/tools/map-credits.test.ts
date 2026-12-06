@@ -72,7 +72,7 @@ describe("(T1431) the © and the scale on one grid, in one row; + / − for wide
     expect(native).toContain("row={row}");
     expect(web).toContain("insetLeft={insetLeft}");
     expect(web).toContain("footRow(insetBottom, NO_ENGINE_CREDITS.logo, !bare && SHOW_SCALE)");
-    expect(native).toContain("footRow(insetBottom, MAPBOX_CREDITS.logo, !bare && SHOW_SCALE, { width: windowWidth, badge: badgeShown(basemap) })");
+    expect(native).toContain("footRow(insetBottom, MAPBOX_CREDITS.logo, !bare && SHOW_SCALE, { width: windowWidth, badge: badgeShown(basemap), line: MAPBOX_CREDITS.line })");
     expect(`${web}${native}`).not.toMatch(/insetCredits/);
   });
 

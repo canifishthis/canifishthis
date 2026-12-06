@@ -25,9 +25,10 @@ import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { IMAGERY, LICENCES } from "@app/core";
 import { GEOMETRY, type FootRow } from "./chrome";
-import { badgeShown, creditLines, linkAt, type CreditPart, type MapAt } from "./credits";
+import { badgeShown, creditLines, linkAt, printedCredit, type CreditPart, type MapAt } from "./credits";
 import type { Look } from "./look";
 import type { MapChrome } from "./map-props";
+import { PrintedCredit } from "./PrintedCredit";
 
 const TEXT = "Archivo_400Regular", SEMI = "Archivo_600SemiBold";
 
@@ -64,14 +65,16 @@ const ownBack = (_open: boolean, close: () => void) => close;
 /** No platform back around the card (the map alone): its children as they are. */
 function NoWrap({ children }: { onBack: () => void; children: ReactNode }) { return <>{children}</>; }
 
-export function MapCredits({ look, chrome, row, insetLeft = 0, button = true, onOpenLink, where, onLongPress, useBackLayer = ownBack, modalBack: Back = NoWrap }: {
+export function MapCredits({ look, chrome, row, insetLeft = 0, button = true, line = false, onOpenLink, where, onLongPress, useBackLayer = ownBack, modalBack: Back = NoWrap }: {
   look: Pick<Look, "view" | "modes" | "groups" | "basemap">; chrome: MapChrome;
   /** (T1431) the row over the foot line this draws in (`footRow`) */
   row: FootRow;
   /** how far the map's left edge is covered (the web's desktop nav rail, MapProps.insetLeft): the row starts after it */
   insetLeft?: number;
-  /** false on a Mapbox map: the SDK's own (i) is the credit button, never a © of ours (needs Mapbox's approval) */
+  /** false on a Mapbox map: never a © of ours (needs Mapbox's approval); since T1435 the SDK's (i) is off too and `line` stands there */
   button?: boolean;
+  /** (T1435) a Mapbox map: our printed credit line over the row (the SDK's (i) is off); a tap on it opens the card */
+  line?: boolean;
   onOpenLink?: ((url: string) => void) | undefined;
   /** (T1411) where the map is looking, read when a link that names it is opened (Mapbox's "Improve this map") */
   where?: (() => MapAt) | undefined;
@@ -83,7 +86,7 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, button = true, on
   onLongPress?: (() => void) | undefined;
 }) {
   const [on, setOn] = useState(false);
-  const [startup, setStartup] = useState(() => !shownThisSession);
+  const [startup, setStartup] = useState(() => !line && !shownThisSession);
   useEffect(() => {
     if (!startup) return;
     shownThisSession = true;
@@ -122,6 +125,10 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, button = true, on
             </View>
           </Pressable>
         </View>
+      )}
+      {line && (
+        <PrintedCredit words={printedCredit(look.basemap)} chrome={chrome} left={G.scaleLeft + insetLeft} foot={row.top + G.gap}
+                       maxWidth={startupMaxWidth(width, insetLeft)} open={on} onPress={() => setOn((v) => !v)} onLongPress={onLongPress} />
       )}
       {badge && (
         // Esri's required credit, in the row after the scale (it reads, it takes no press)

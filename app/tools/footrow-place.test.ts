@@ -34,6 +34,20 @@ describe("(T1431) the row over the foot", () => {
     // 320 wide: the scale's widest end and its card end inside the window
     expect(row.scaleLeft + GEOMETRY.scaleMax + GEOMETRY.scaleRing).toBeLessThan(320);
   });
+  it("(T1435) Mapbox with the printed line: the logo first at 16 px, no credit button, the scale 14 px after the logo", () => {
+    const row = footRow(54, true, true, { line: true });
+    expect([row.logo.left, row.scaleLeft]).toEqual([16, 16 + 85 + 14]);
+    expect(row.scaleLeft + GEOMETRY.scaleMax + GEOMETRY.scaleRing).toBeLessThan(320);
+    expect(footRow(54, true, true, { line: true })).toBe(footRow(54, true, true, { line: true }));
+    expect(footRow(54, true, true, { line: true })).not.toBe(footRow(54, true, true));
+  });
+  it("(T1435) the SDK's (i) is OFF on a Mapbox map and our printed line stands in its place; the line's words are core's", () => {
+    const view = read("native/mapbox/View.tsx"), shell = read("native/PhoneMap.tsx");
+    expect(view).toContain("MAPBOX_CREDITS: EngineCredits = { logo: true, sdkButton: false, line: true }");
+    expect(shell).toContain("button={!MAPBOX_CREDITS.sdkButton && !MAPBOX_CREDITS.line} line={MAPBOX_CREDITS.line}");
+    expect(read("MapCredits.tsx")).toContain("printedCredit(look.basemap)");
+    expect(read("credits.ts")).toContain("mapCreditLine(basemap === \"satellite\")");
+  });
   it("a map with no scale keeps the badge where the scale would be", () => {
     const row = footRow(0, false, false);
     expect(row.badgeLeft).toBe(row.scaleLeft);

@@ -231,3 +231,35 @@ describe("T1431 the opening credit line stands over the row and wraps whole (320
     }
   });
 });
+
+describe("(T1435, owner 2026-12-06) the printed credit line on a Mapbox map", () => {
+  const chrome = mapChrome("light");
+  const MB = footRow(0, true, true, { line: true });
+  const line = () => screen.getByTestId("map-credits-line");
+  it("reads the owner's words on the map without a tap, whole, over the row from the grid's left edge; no © chip, no opening line", () => {
+    resetStartupCredit();
+    render(<MapCredits row={MB} look={PLAIN} chrome={chrome} button={false} line />);
+    expect(line().textContent).toBe("© Mapbox © OpenStreetMap · Province of BC");
+    expect(screen.queryByTestId("map-credits-chip")).toBeNull();
+    expect(screen.queryByTestId("map-credits-startup")).toBeNull();
+    const s = line().style;
+    // the press is 44 px round a 24 px card: 10 px more at the foot, and the grid's left edge (16) less the card's 6 px gap
+    expect([s.left, parseFloat(s.bottom), s.minHeight]).toEqual(["10px", MB.top + GEOMETRY.gap - 10, "44px"]);
+  });
+  it("satellite adds Maxar", () => {
+    render(<MapCredits row={MB} look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} button={false} line />);
+    expect(line().textContent).toBe("© Mapbox © OpenStreetMap © Maxar · Province of BC");
+  });
+  it("a tap opens the credits card (what the (i) opened); a second closes it", () => {
+    render(<MapCredits row={MB} look={PLAIN} chrome={chrome} button={false} line />);
+    expect(screen.queryByTestId("map-credits-card")).toBeNull();
+    fireEvent.click(line());
+    expect(screen.getByTestId("map-credits-card")).toBeTruthy();
+    fireEvent.click(line());
+    expect(screen.queryByTestId("map-credits-card")).toBeNull();
+  });
+  it("a map with no line (the web) draws none", () => {
+    render(<MapCredits row={ROW} look={PLAIN} chrome={chrome} />);
+    expect(screen.queryByTestId("map-credits-line")).toBeNull();
+  });
+});

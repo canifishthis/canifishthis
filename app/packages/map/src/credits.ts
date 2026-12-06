@@ -21,7 +21,7 @@
  *
  * One sequence for both maps: `applyLook` sets these layers' visibility with everything else.
  */
-import { IMAGERY, LICENCE_ROWS, LICENCES, PUBLISHERS } from "@app/core";
+import { IMAGERY, LICENCE_ROWS, LICENCES, mapCreditLine, PUBLISHERS } from "@app/core";
 import type { Look } from "./look";
 
 /** (T1333) A credit row of the one source registry (@app/core `LICENCE_ROWS`): its dataset's name, its publisher's page. */
@@ -84,6 +84,8 @@ export const ATLAS_CREDIT = partsHtml(ATLAS_LINE.parts);
 export const GAUGES_LINE: CreditLine = { id: "gauges", label: "Gauges", parts: [PUBLISHERS.eccc] };
 /** Is the imagery provider's badge ("Powered by Esri") drawn on this ground? (`MapCredits` draws it; the row's width is planned for it) */
 export const badgeShown = (basemap: string | undefined): boolean => basemap === "satellite" && IMAGERY.badge !== null;
+/** (T1435) THE PRINTED LINE on a Mapbox phone map (core's words for the ground drawn); a tap on it opens the credits card. */
+export const printedCredit = (basemap: string | undefined): string => mapCreditLine(basemap === "satellite");
 /** The imagery provider's required wording while its imagery is the ground (`IMAGERY`; Esri's: "Powered by Esri" and the
  *  service's copyright text; T1411 Mapbox's: © Mapbox © OpenStreetMap © Maxar and "Improve this map", linked). */
 export const IMAGERY_LINE: CreditLine = { id: "imagery", label: "Imagery", parts: IMAGERY.parts };
