@@ -74,7 +74,10 @@ export async function coldStart(ctx, opts) {
 export function openLog(ctx) {
   const w = ctx.device.screenText();
   if (w.includes('Updates log') && w.includes('Check now')) return;         // already there
-  if (!w.includes('MORE')) ctx.device.sh('input keyevent 4');              // a menu page: back to the tabs first
+  // (T1434) the flow starts at the More tab: a menu page, a water's page or a card (no tab bar) is backed out of first, one back at a time
+  for (let i = 0; i < 4 && !(ctx.device.screenText().includes('MORE') && ctx.device.screenText().includes('RULES')); i++) {
+    ctx.device.sh('input keyevent 4 && sleep 1');
+  }
   ctx.flow('open-updates-log');
 }
 
