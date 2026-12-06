@@ -59,6 +59,9 @@ Phones only (Mapbox, both). The web has none of it, by file (AGENTS 34a; `app/to
   iOS), still listed after a restart, Remove. The simulator cannot go offline (it shares the Mac's network): airplane
   mode is proved on Android only.
 - `corridor-layers`: the Layers row's tag ("1 SAVED"), and a tap opens Offline maps.
+- After the review (#637), on main with #636: `corridor-save` 10/10 again (22,573,474 bytes against 22,573,476
+  estimated) and `corridor-save-ios` 3/3, on the kept devices (`TESTBED_AVD=n1_pixel_mapbox`,
+  `TESTBED_SIM=n1_iphone_mapbox`, installed over).
 - Pictures: `corridors-save-window.png`, `corridors-save-offline.png`, `corridors-save-layers-ios.png`.
 - Not proved on a device: Wi-Fi only holding a download on mobile data (unit-tested: `saver.test.ts`); Stop on a real
   download; a real "Part of it" download (the Mamquam is one part); a failed download's row; the 750-pack refusal.
