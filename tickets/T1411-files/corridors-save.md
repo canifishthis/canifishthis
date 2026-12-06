@@ -96,5 +96,5 @@ Phones only (Mapbox, both). The web has none of it, by file (AGENTS 34a; `app/to
   start and end (it runs up and down it? then displays km x to y?" and the water's Map tab card: "i dont like the layout
   of now with the save satellit. so muhch white space everywhere and the save satellite is kind of hidden idk... needs to
   play nice with more offlineline maps too": PROPOSALS ONLY, not built: `corridors-picker-proposal.md`.
-- Proof (2026-12-06): see the PR; pictures `corridors-save-window.png` (Android), `corridors-save-window-ios.png`,
+- Proof (2026-12-06, Android n1_pixel_mapbox, `corridor-save`: 10 of 11 steps passed; the new no-connection step FAILED only because the scenario's search tap on "Cowichan River" found no row with the water offline, so the offline sentence is still not seen on a phone; iPhone not run): the window shows both live pictures side by side; a real Mamquam download (22,573,474 bytes), airplane mode, restart and Remove all passed again. See the PR; pictures `corridors-save-window.png` (Android), `corridors-save-window-ios.png`,
   `corridors-save-pictures-offline.png`.
