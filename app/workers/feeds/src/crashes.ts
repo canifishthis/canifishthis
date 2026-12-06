@@ -83,7 +83,7 @@ export interface CrashKind {
   first: string;
   last: string;
   count: number;
-  /** app version → times seen (at most 20 versions kept) */
+  /** app version → times seen (at most KIND_VERSIONS kept) */
   versions: Record<string, number>;
   /** (T352) the distinct install ids seen (at most KIND_INSTALLS kept); absent on a kind only crash/1 has reached */
   installs?: string[];
@@ -213,9 +213,38 @@ export function isCrawlerReport(platform: string, userAgent: string | null): boo
 }
 
 /** (T1005) a stored kind's class: `crawler` when every report of it came from one, else by its sample (`classifyCrash`) */
-export function classifyKind(c: Pick<CrashKind, "count" | "crawler" | "sample">): CrashClass {
+export function classifyKind(c: Pick<CrashKind, "count" | "crawler" | "sample" | "installs" | "versions">): CrashClass {
   if (c.count > 0 && (c.crawler ?? 0) >= c.count) return "crawler";
+  if (oneCrawlerInstall(c)) return "crawler";
   return classifyCrash(c.sample);
+}
+
+/** at most this many app versions are kept per kind (`versions`); past it a report only moves `count` */
+export const KIND_VERSIONS = 20;
+/** crash/1 (no install id) is sent by 0.4.0 and earlier: a kind any such version reached may hold reports of no install */
+const LAST_CRASH1_VERSION = [0, 4, 0] as const;
+const afterCrash1 = (version: string): boolean => {
+  const m = /^(\d+)\.(\d+)\.(\d+)\b/.exec(version);
+  if (!m) return false;
+  const v = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const i = v.findIndex((x, k) => x !== LAST_CRASH1_VERSION[k]);
+  return i >= 0 && v[i]! > LAST_CRASH1_VERSION[i]!;
+};
+
+/**
+ * (T1374) ONE INSTALL, AND IT NAMED ITSELF A CRAWLER. Kind c920e3c59673b7ec ("Wrong magic number for PMTiles archive", 142
+ * reports 2026-11-19 → 12-06) and be0617731470214c (5) came from ONE install, a916f6f81cd61f75 (T1005: a search engine's
+ * renderer, pinned clock, seeded Math.random). Its reports from 0.9.0 on say `web (crawler)` (49 of 142, every one of
+ * them); those from 0.8.x builds, made before the app named crawlers (127296a64), cannot, and they kept the kind a
+ * defect for good. An install that sent ONE crawler report is a crawler, so when every report of a kind is that one
+ * install's, the kind is a crawler's. Narrow on purpose, by WHO sent it and never by its text: a second install (a reader
+ * meeting the same error) keeps it a defect, and so does any doubt that `installs` holds every sender: a version that
+ * sent crash/1 (no install id) or a version list at its cap. Still stored, counted and listed (`?class=crawler`).
+ */
+function oneCrawlerInstall(c: Pick<CrashKind, "crawler" | "installs" | "versions">): boolean {
+  if (!c.crawler || c.installs?.length !== 1) return false;
+  const versions = Object.keys(c.versions);
+  return versions.length < KIND_VERSIONS && versions.every(afterCrash1);
 }
 
 /**
@@ -286,7 +315,7 @@ export async function handleCrash(req: Request, env: ReportEnv, now: Date = new 
   if (isCrawlerReport(v.crash.platform, req.headers.get("User-Agent"))) kind.crawler = (kind.crawler ?? 0) + 1;
   // (T609 W11) own keys only: an app value of "constructor" / "__proto__" never reads a prototype member
   const seen = Object.hasOwn(kind.versions, v.crash.app);
-  if (seen || Object.keys(kind.versions).length < 20)
+  if (seen || Object.keys(kind.versions).length < KIND_VERSIONS)
     Object.defineProperty(kind.versions, v.crash.app, { value: (seen ? kind.versions[v.crash.app]! : 0) + 1, enumerable: true, writable: true, configurable: true });
   if (v.crash.format === "crash/2") {
     const ins = kind.installs ?? [];
