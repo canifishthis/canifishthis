@@ -81,7 +81,7 @@ function SpotsBody({ palette, vm, onOpen, onShow, onAdd, onRefresh, refreshing, 
     <View testID="spots-screen" style={{ flex: 1, backgroundColor: palette.card }}>
       <View style={{ paddingHorizontal: GUTTER, paddingTop: 16, paddingBottom: 12, flexDirection: "row", alignItems: "center",
                      flexWrap: "wrap", gap: 12, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
-        <Text accessibilityRole="header" style={{ ...TYPE.screen, color: palette.ink, flexGrow: 1, flexShrink: 1 }}>{vm.title}</Text>
+        <Text accessibilityRole="header" style={{ ...TYPE.screen, color: palette.ink, flexGrow: 1, flexShrink: 0, maxWidth: "100%" }}>{vm.title}</Text>
         {/* (T1418: at the largest text the row wraps, so the button drops under the title; its height grows with its label) (T819 item 11) ADD, ALWAYS IN SIGHT: a square in the header; (T1315) it opens the add page and moves no row of the
             list (with no spots yet the empty page's own button is the same one) */}
         {vm.add !== null && (
