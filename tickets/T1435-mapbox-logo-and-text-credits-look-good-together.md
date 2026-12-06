@@ -1,6 +1,6 @@
 # T1435 — The phone map's Mapbox logo and a text credit line look good together
 
-Status: IN REVIEW — built 2026-12-06 on branch feat/T1435-credit-line; owner picked A (printed line); phone proof in `T1435-files/`; before_pr and review pending
+Status: IN REVIEW — built 2026-12-06 on branch feat/T1435-credit-line; owner picked A (printed line); phone proof in `T1435-files/`; left (Claude): review, then before_pr
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
