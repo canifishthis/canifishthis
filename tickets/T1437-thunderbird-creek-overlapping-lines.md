@@ -1,10 +1,10 @@
 # T1437 — Thunderbird Creek (Squamish) shows two overlapping lines
 
-Status: IN PROGRESS — left (Claude): build the picked fix (rule, drop 145 m stub, 360305166 Newport only)
+Status: IN REVIEW — owner: see ## Owner; left (Claude): second review, then merge
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1437 | Thunderbird Creek (Squamish) shows two overlapping lines | IN PROGRESS | — | build owner's 12-06 picks: rule, drop 145 m stub, 360305166 Newport only; Trib lines stay whole |
+| T1437 | Thunderbird Creek (Squamish) shows two overlapping lines | IN REVIEW | 8b0051cf0 | second review + merge; next build shows one Thunderbird line |
 
 Source: owner, 2026-12-06: "thunderbird creek is very weird it has 2 streams that overlap each other and one is
 unnamed but is clearly the same creek … we need to clean it up and make sure it is handled right … so next build can
@@ -35,6 +35,23 @@ generate correct data there". Investigation: `T1437-files/investigation.md`.
 - Trib lines: owner 12-06 "this all feels too complicated maybe we should lean out added streams idk..." Not a
   ruling; Trib lines stay whole in this ticket. Leaning out added streams is a separate question for him.
 - Build check (option C) flags 15 today, 14 after: not picked; not built here.
+
+## Built (8b0051cf0)
+- Rule in `fwa_match.classify` (`_own_reach`, limits `_OWN_REACH_*`); `build_dataset` joins the kept reach to the FWA
+  line where they part and emits the name. Stub and the 54/114 m pieces: `added_stream_calls.json` exclude rows
+  (524.3/524.4 "Drop it"; 524.1/524.2 "Newport Creek only"). A general rule for the stub was not clean: it is its own
+  city channel, and counting it as thrown away (150 + 145 m) would break the owner's 200 m cap.
+- Dry run of all five sources vs today's run of main: only Thunderbird changes (-2100000127 3,213 m out,
+  -2100000130 1,920 m in, joined to 360440012 at m 1960; names: Thunderbird on 360440012, none on 360305166).
+- Not shipped: 83 coastal codes (wsc only) that any regeneration moves by +1. T1246 (9ca5edb50) picked Turner,
+  Tunnel and Capitol codes by hand; the generator bumps upward and cascades. The file carries the T1437 records only.
+- Slugs: `thunderbird-creek-r2-3` (old item) is reported as removed by the SEO build; `thunderbird-creek-r2-2` stays
+  on 360305166's item, which now reads Newport Creek (a renamed water keeps its slug, T192).
+
+## Owner
+
+- [ ] 2026-12-06 — After the next data build, look at Thunderbird Creek (Squamish): one line (FWA 360440012 named,
+  plus the added upper reach), and 360305166 reads Newport Creek only.
 
 ## Acceptance
 Next build: one Thunderbird Creek line (FWA reach named + added upper reach), no other stream changed beyond the
