@@ -7,7 +7,8 @@ Phones only (Mapbox, both). The web has none of it, by file (AGENTS 34a; `app/to
 - Its window: Whole river / Part of it (the two ends tapped on the map), Standard / Close-up (the same spot's picture at
   each), "About N MB on this device. Parts you already saved are not downloaded again.", Download.
 - More > Offline maps, "Satellite by area": each corridor's row — Kept or Downloading (a bar, the share, Stop) or
-  Waiting for Wi-Fi or Download failed; its size; Remove. Storage used counts them.
+  Waiting for Wi-Fi or Download failed; its size; Remove. Storage used counts them, a part two areas share once
+  (`corridorHeldBytes`: Standard and Close-up of one river are not counted twice).
 - Layers: the Corridors row says how many are saved ("None saved", "2 saved") and opens Offline maps.
 
 ## How it works
@@ -18,12 +19,18 @@ Phones only (Mapbox, both). The web has none of it, by file (AGENTS 34a; `app/to
   `app/patches/@rnmapbox__maps@10.3.19.patch` passes one geometry as itself (Android and iOS).
 - ONE SOURCE OF TRUTH: the engine's regions. Each carries its corridor's record in its metadata; at start the app lists
   them and rebuilds the store (`corridors/native/saver.ts` `start`). A region whose record cannot be read is reported and
-  left out. A download the app was closed in goes on.
+  listed as a Download failed row, "Unknown satellite area", with Remove (W46: it would hold packs unseen). A download
+  the app was closed in goes on.
 - Progress: one store write per 500 ms per corridor, done at once; the store replaces the row in place, so the outlines
   and the plain ground are not recomputed and the map style is never rebuilt for a tick.
 - Wi-Fi only: the update setting (More > Offline maps, "Wi-Fi only"). On mobile data a new download is made and held
-  (Waiting for Wi-Fi) and goes on when the connection is not metered.
-- Stop = pause, then remove: what came is deleted. Remove deletes the tile region and the row.
+  (Waiting for Wi-Fi) and goes on when the connection is not metered. Until the setting is read (the update service
+  loading) it counts as on, so nothing starts over mobile data first.
+- Stop = pause, then remove: what came is deleted. Remove deletes the tile region and the row. A pause's cancel is no
+  failure, however many the engine sends (iOS sends two per pause): an error for a row held for Wi-Fi or being stopped
+  is ignored. A Stop or Remove while the region is still being made waits for it.
+- The window greys Download when every pack is already on the device ("It is already on this device."): the button's
+  own disabled look, nothing new.
 - Size: the SDK gives no estimate, so the app counts the tile packs the outline touches times each band's pack bytes,
   measured (below). Packs another saved corridor already holds are not counted.
 - MEASURED on the AVD n1_pixel_mapbox, 2026-12-05 (the test bed's `corridor-probe`, `CORRIDOR_PROBE=zooms`), the
@@ -59,7 +66,8 @@ Phones only (Mapbox, both). The web has none of it, by file (AGENTS 34a; `app/to
 ## Look questions for the owner (proposals, not picked)
 1. The Layers "Corridors" row: built as the least change (a count tag, tap opens Offline maps). Other wholes: a row
    per saved corridor in Layers; or no row in Layers at all (Offline maps only).
-2. New words, not in the proposal: "Chosen: lowest 3 km", "It is already on this device.", "Working out the size…",
+2. New words, not in the proposal: "Chosen: lowest 3 km", "It is already on this device.", "Finding the size…",
+   "Unknown satellite area" (the row of a saved area the app cannot read),
    "The app could not read this water from the map. This is an error in the app.", the 750-pack refusal, the two
    end hints ("Tap one end of the part on the river." / "Now tap the other end."), "part of the lake".
 3. Stop deletes what came (no "paused" state kept).

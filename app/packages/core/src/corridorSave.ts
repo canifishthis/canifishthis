@@ -48,10 +48,10 @@ export const CORRIDOR_SAVE_WORDS = {
   about: (size: string) => `about ${size}`,
   size: (size: string) => `About ${size} on this device`,
   shared: "Parts you already saved are not downloaded again.",
-  /** NEW: every pack it needs is already on the phone */
+  /** NEW: every pack it needs is already on the phone (Download is greyed: nothing to fetch) */
   held: "It is already on this device.",
-  /** NEW: the size is being worked out (the river's lines are read from the map) */
-  sizing: "Working out the size…",
+  /** NEW: the size is being found (the river's lines are read from the map) */
+  sizing: "Finding the size…",
   /** NEW: its lines could not be read from the map (reported) */
   unread: "The app could not read this water from the map. This is an error in the app.",
   note: "Saved satellite works with no internet. Remove it any time in More, Offline maps.",
@@ -75,6 +75,8 @@ export const CORRIDOR_SAVE_WORDS = {
   },
   detailNote: (detail: string) => `${detail} detail`,
   km: (km: number) => `${km} km`,
+  /** NEW: a saved area whose record the app cannot read (reported): its row's name, so it can be removed */
+  unreadArea: "Unknown satellite area",
 } as const;
 
 // ---- a corridor's part and length -----------------------------------------------------------------------------------
@@ -287,7 +289,8 @@ export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
       : est.packs === 0 ? { line: W.held, sub: null }
       : { line: W.size(megabytes(est.bytes)), sub: W.shared },
     note: W.note,
-    download: { label: W.download, enabled: est !== null && !est.full && (i.which === "whole" || i.part !== null) },
+    download: { label: W.download,
+                enabled: est !== null && est.packs > 0 && !est.full && (i.which === "whole" || i.part !== null) },
     refused,
   };
 }
@@ -327,13 +330,37 @@ export function corridorFromRecord(id: string, rec: unknown,
            box: box as unknown as Bbox, shape: shape as MultiPolygonCoords, ...now };
 }
 
+/** (W46) A region whose record does not read: listed as a failed row, named plainly, so the reader can remove it (it
+ *  holds packs that count to `PACK_LIMIT`). It draws nothing and holds no packs the estimate counts (it is failed). */
+export function corridorUnread(id: string, bytes: number | null): Corridor {
+  return { id, item: "", name: CORRIDOR_SAVE_WORDS.unreadArea, detail: "standard", noun: "", part: "whole", km: null,
+           of: null, box: [0, 0, 0, 0], shape: [], state: "failed", bytes, progress: null, unread: true };
+}
+
+/** The bytes every saved area holds together, a pack two areas share counted once (Standard and Close-up of one river,
+ *  or one river saved twice). Each area's own bytes (the engine's count) are kept in the share of its packs no area
+ *  before it holds, each pack weighed by its band's measured bytes (`packBytes`), done areas first, so the total
+ *  matches what the window said each would add. An area with no packs (unread) counts whole. */
+export function corridorHeldBytes(corridors: readonly Corridor[]): number {
+  const seen = new Set<PackId>();
+  let n = 0;
+  for (const c of [...corridors].sort((a, b) => Number(b.state === "kept") - Number(a.state === "kept"))) {
+    const mine = c.unread ? [] : [...corridorPacks(c)];
+    const all = mine.reduce((m, p) => m + packBytes(p), 0);
+    const fresh = mine.filter((p) => !seen.has(p)).reduce((m, p) => m + packBytes(p), 0);
+    for (const p of mine) seen.add(p);
+    n += all > 0 ? Math.round((c.bytes ?? 0) * (fresh / all)) : c.bytes ?? 0;
+  }
+  return n;
+}
+
 // ---- the Offline maps rows -------------------------------------------------------------------------------------------
 
 /** Each saved corridor as an area of satellite on More > Offline maps: "Cowichan River · whole river", "Standard detail
  *  · 45 km", its size and share. In the order saved. */
 export function corridorRegions(corridors: readonly Corridor[]): ImageryRegion[] {
   const W = CORRIDOR_SAVE_WORDS;
-  return corridors.map((c) => ({
+  return corridors.map((c) => c.unread ? { id: c.id, name: c.name, bytes: c.bytes, state: c.state } : ({
     id: c.id, name: `${c.name} · ${corridorPartWords(c)}`, bytes: c.bytes, state: c.state,
     note: [W.detailNote(W.details[c.detail].name), ...(c.km === null ? [] : [W.km(c.km)])].join(" · "),
     progress: c.progress, of: c.of,

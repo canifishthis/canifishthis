@@ -10,14 +10,20 @@
  *                        `corridorStore` keeps its plain ground and `corridorView` its draw); done is put at once.
  *   WI-FI ONLY           the reader's "Download large updates on Wi-Fi only" holds a corridor too: on a metered connection
  *                        a download waits ("Waiting for Wi-Fi": the region is made and paused, so it is listed after a
- *                        restart), and goes on when Wi-Fi comes back or the setting is turned off.
- *   STOP                 a download stopped is removed, what came of it too (the row's one action while it downloads).
+ *                        restart), and goes on when Wi-Fi comes back or the setting is turned off. Until the setting is
+ *                        known (the update service still loading) it counts as on: nothing goes on over mobile data.
+ *   STOP                 a download stopped is removed, what came of it too (the row's one action while it downloads). A
+ *                        Stop or Remove while the region is still being made waits for it, so no region is left unlisted.
  *   FAILURE              a load the engine fails (no connection for long, its pack limit, an error) is the row's "Download
- *                        failed" and is reported (W46); a pause is a cancel the engine reports too, and is expected.
+ *                        failed" and is reported (W46). A pause is a cancel the engine reports too, and is expected: an
+ *                        error for a row the app holds ("waiting-wifi") or is stopping is no failure, however many come
+ *                        (iOS cancels two tasks per pause, each with its own error).
+ *   UNREAD               a region whose record does not read is reported and listed as a failed row (`corridorUnread`),
+ *                        so it can be removed and does not hold packs unseen.
  */
 import { reportFailure } from "@app/core";
 import { CORRIDOR_ZOOMS, type Corridor, type CorridorStore } from "@app/core/corridors";
-import { corridorFromRecord, corridorRecord } from "@app/core/corridor-save";
+import { corridorFromRecord, corridorRecord, corridorUnread } from "@app/core/corridor-save";
 import type { CorridorPacks, PackStatus } from "@app/map/corridor-packs";
 
 /** At most one store write per corridor in this long while it downloads. */
@@ -37,21 +43,23 @@ export interface CorridorSaver {
   /** stop a download and remove what came */
   stop(id: string): Promise<void>;
   remove(id: string): Promise<void>;
-  /** the reader's Wi-Fi-only setting */
-  setWifiOnly(on: boolean): void;
+  /** the reader's Wi-Fi-only setting; null: not known yet (held as on) */
+  setWifiOnly(on: boolean | null): void;
 }
 
 export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; net: SaverNet; report?: (e: unknown) => void;
                                    tick?: number }): CorridorSaver {
   const report = d.report ?? reportFailure;
   const tick = d.tick ?? TICK_MS;
-  let wifiOnly = false;
+  let wifiOnly: boolean | null = null;
   let started: Promise<void> | null = null;
-  /** regions paused or stopped by the app: the cancel the engine reports for each is expected */
-  const cancelling = new Set<string>();
+  /** regions the app is stopping (paused, then removed): every error the engine sends for them is expected */
+  const stopping = new Set<string>();
+  /** a save in flight (its region made, and held if it waits): a Stop or Remove waits for it */
+  const saving = new Map<string, Promise<void>>();
   const pending = new Map<string, { s: PackStatus; t: ReturnType<typeof setTimeout> }>();
   const find = (id: string) => d.store.get().corridors.find((c) => c.id === id);
-  const waits = () => wifiOnly && d.net.metered();
+  const waits = () => wifiOnly !== false && d.net.metered();
 
   const apply = (s: PackStatus) => {
     const c = find(s.id);
@@ -70,18 +78,16 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
     pending.set(s.id, { s, t: setTimeout(() => { const p = pending.get(s.id); pending.delete(s.id); if (p) apply(p.s); }, tick) });
   };
   const failed = (id: string, message: string) => {
-    if (cancelling.delete(id)) return;
     const c = find(id);
-    if (!c) return;
+    if (!c || stopping.has(id) || c.state === "waiting-wifi") return;   // removed, stopping or held: the pause's cancel
     pending.delete(id);
     d.store.put({ ...c, state: "failed" });
     report(new Error(`corridor ${id} (${c.name}): the download failed: ${message}`));
   };
 
   const pause = async (c: Corridor) => {
-    cancelling.add(c.id);
     d.store.put({ ...c, state: "waiting-wifi" });
-    await d.packs.pause(c.id).catch((e) => { cancelling.delete(c.id); report(e); });
+    await d.packs.pause(c.id).catch(report);
   };
   const resume = async (c: Corridor) => {
     d.store.put({ ...c, state: "downloading" });
@@ -90,8 +96,9 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
   /** the Wi-Fi rule, again: hold every download on a metered connection, let every held one go otherwise */
   const follow = async () => {
     const now = d.store.get().corridors;
-    if (waits()) await Promise.all(now.filter((c) => c.state === "downloading").map(pause));
-    else await Promise.all(now.filter((c) => c.state === "waiting-wifi").map(resume));
+    const go = now.filter((c) => !stopping.has(c.id) && !saving.has(c.id));
+    if (waits()) await Promise.all(go.filter((c) => c.state === "downloading").map(pause));
+    else await Promise.all(go.filter((c) => c.state === "waiting-wifi").map(resume));
   };
 
   return {
@@ -104,31 +111,46 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
         try {
           kept.push(corridorFromRecord(p.id, p.record, { state: p.done ? "kept" : "waiting-wifi", bytes: p.bytes,
                                                          progress: p.done ? 1 : p.progress }));
-        } catch (e) { report(e); }   // a region with no record it can read: reported, left unlisted
+        } catch (e) {   // a region with no record it can read: reported, and listed as failed so it can be removed
+          report(e);
+          kept.push(corridorUnread(p.id, p.bytes));
+        }
       }
       d.store.set(kept);
       // a download the app was closed in goes on (or waits for Wi-Fi)
       if (!waits()) await Promise.all(kept.filter((c) => c.state === "waiting-wifi").map(resume));
     })().catch((e) => { started = null; report(e); }),
-    save: async (c) => {
-      const wait = waits();
-      d.store.put({ ...c, state: "downloading", bytes: 0, progress: 0 });
-      try {
-        await d.packs.create(c.id, c.shape, CORRIDOR_ZOOMS[c.detail], corridorRecord(c));
-      } catch (e) {
-        failed(c.id, e instanceof Error ? e.message : String(e));
-        return;
-      }
-      if (wait) await pause(find(c.id) ?? c);
+    save: (c) => {
+      const run = (async () => {
+        d.store.put({ ...c, state: "downloading", bytes: 0, progress: 0 });
+        try {
+          await d.packs.create(c.id, c.shape, CORRIDOR_ZOOMS[c.detail], corridorRecord(c));
+        } catch (e) {
+          failed(c.id, e instanceof Error ? e.message : String(e));
+          return;
+        }
+        if (waits()) await pause(find(c.id) ?? c);
+      })().finally(() => { saving.delete(c.id); });
+      saving.set(c.id, run);
+      return run;
     },
     stop: async (id) => {
-      const c = find(id);
-      if (c?.state === "downloading") cancelling.add(id);
-      if (c?.state === "downloading") await d.packs.pause(id).catch(report);
-      pending.delete(id);
-      await d.packs.remove(id).then(() => d.store.remove(id), report);
+      stopping.add(id);
+      try {
+        await saving.get(id);
+        if (find(id)?.state === "downloading") await d.packs.pause(id).catch(report);
+        pending.delete(id);
+        await d.packs.remove(id).then(() => d.store.remove(id), report);
+      } finally { stopping.delete(id); }
     },
-    remove: (id) => d.packs.remove(id).then(() => d.store.remove(id), report),
+    remove: async (id) => {
+      stopping.add(id);
+      try {
+        await saving.get(id);
+        pending.delete(id);
+        await d.packs.remove(id).then(() => d.store.remove(id), report);
+      } finally { stopping.delete(id); }
+    },
     setWifiOnly: (on) => {
       if (on === wifiOnly) return;
       wifiOnly = on;

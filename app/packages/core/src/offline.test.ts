@@ -82,4 +82,11 @@ describe("(T1154, T1411) the satellite kept by area", () => {
           { id: "c4", action: "remove", label: "Remove", aloud: "Remove: Lake A · whole lake" }]],
         "507.9 MB"]);
   });
+
+  it("storage used takes the areas' bytes together when given (a part two areas share, once)", () => {
+    const imagery = [{ id: "c1", name: "A · whole river", bytes: 3_000_000, state: "kept" as const },
+                     { id: "c2", name: "A · whole river", bytes: 3_000_000, state: "kept" as const }];
+    expect([offlineVM({ ...PHONE, imagery }).total!.value, offlineVM({ ...PHONE, imagery, imageryHeld: 3_000_000 }).total!.value])
+      .toEqual(["506.8 MB", "503.8 MB"]);
+  });
 });

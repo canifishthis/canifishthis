@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CORRIDOR_SAVE_WORDS, PACK_LIMIT, corridorEstimate, corridorFromRecord, corridorOf, corridorPacks, corridorPartOf,
-         corridorPartWords, corridorPiece, corridorRecord, corridorRegions, corridorSaveVM, linesKm, partOfSid, partsBetween, wholeKm,
+import { CORRIDOR_SAVE_WORDS, PACK_LIMIT, corridorEstimate, corridorFromRecord, corridorHeldBytes, corridorOf, corridorPacks, corridorPartOf,
+         corridorPartWords, corridorPiece, corridorRecord, corridorRegions, corridorSaveVM, corridorUnread, linesKm, partOfSid, partsBetween, wholeKm,
          type CorridorSaveInput } from "./corridorSave";
 import { corridorShape, corridorStore, type Corridor, type LonLat } from "./corridors";
 
@@ -67,6 +67,19 @@ describe("(T1411 PR 2) tile packs and the size", () => {
     expect(corridorEstimate(river(), [river({ state: "failed" })]).packs).toBe(2);
   });
 
+  it("storage used counts a pack two areas share once: Standard then Close-up of one river, one river saved twice", () => {
+    const std = river({ bytes: 2 * Z11 }), close = river({ id: "b", detail: "closeup", bytes: 2 * Z11 + 3 * Z12 });
+    expect(corridorHeldBytes([std])).toBe(2 * Z11);
+    // the Close-up adds what its window said it would: its z12 packs alone
+    expect(corridorHeldBytes([std, close])).toBe(2 * Z11 + 3 * Z12);
+    expect(corridorHeldBytes([close, std])).toBe(2 * Z11 + 3 * Z12);
+    expect(corridorHeldBytes([std, river({ id: "c", bytes: 2 * Z11 })])).toBe(2 * Z11);
+    // a download still coming adds only its share past what is done; an unread area counts whole
+    expect(corridorHeldBytes([std, river({ id: "d", detail: "closeup", state: "downloading", bytes: 1_000_000 })]))
+      .toBe(2 * Z11 + Math.round(1_000_000 * (3 * Z12) / (2 * Z11 + 3 * Z12)));
+    expect(corridorHeldBytes([std, corridorUnread("x", 5_000)])).toBe(2 * Z11 + 5_000);
+  });
+
   it("past the engine's limit it is refused before a download", () => {
     // tiny corridors, each at the middle of its own z11 tile far from River A: one pack each
     const lon = (x: number) => ((x + 0.5) / 2048) * 360 - 180;
@@ -116,10 +129,11 @@ describe("(T1411 PR 2) the save window", () => {
   it("while sizing, already held, and past the limit", () => {
     const sizing = corridorSaveVM(input({ estimate: null }));
     expect([sizing.size, sizing.download.enabled, sizing.details[0]!.note]).toEqual([
-      { line: "Working out the size…", sub: null }, false, "Bends, roads and trails"]);
+      { line: "Finding the size…", sub: null }, false, "Bends, roads and trails"]);
     const held = corridorSaveVM(input({ estimate: { standard: { packs: 0, bytes: 0, full: false },
                                                     closeup: { packs: 3, bytes: 1, full: false } } }));
-    expect([held.size, held.download.enabled]).toEqual([{ line: "It is already on this device.", sub: null }, true]);
+    // nothing to fetch: Download is greyed (the button's own disabled look, no new one)
+    expect([held.size, held.download.enabled]).toEqual([{ line: "It is already on this device.", sub: null }, false]);
     const full = corridorSaveVM(input({ estimate: { standard: { packs: 4, bytes: 1, full: true }, closeup: { packs: 9, bytes: 1, full: true } } }));
     expect([full.refused, full.download.enabled]).toEqual([CORRIDOR_SAVE_WORDS.full, false]);
     expect(full.refused).toBe("Too much satellite is saved on this device. Remove some in More, Offline maps first.");
@@ -165,6 +179,13 @@ describe("(T1411 PR 2) the Offline maps rows", () => {
       { id: "b", name: "Mamquam River · lowest 12 km", bytes: 3_600_000, state: "downloading", note: "Close-up detail · 12 km",
         progress: 0.45, of: 8_000_000 },
       { id: "c", name: "Lake C · whole lake", bytes: null, state: "kept", note: "Standard detail", progress: null, of: null }]);
+  });
+
+  it("(W46) a region whose record does not read: a failed row, named plainly, to remove; it draws nothing", () => {
+    const u = corridorUnread("x", 1_200_000);
+    expect(corridorRegions([u])).toEqual([{ id: "x", name: "Unknown satellite area", bytes: 1_200_000, state: "failed" }]);
+    expect(CORRIDOR_SAVE_WORDS.unreadArea).toBe("Unknown satellite area");
+    expect(corridorStore([u]).get().plain).toEqual(corridorStore([]).get().plain);
   });
 
   it("a progress tick keeps the store's order and its plain ground", () => {

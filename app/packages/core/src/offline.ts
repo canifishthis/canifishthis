@@ -95,6 +95,8 @@ export type ImageryAction = "stop" | "remove";
 /** (T1411) The satellite kept by area, as the Offline maps page reads it, and its actions (a phone's corridors). */
 export interface KeptImagery {
   readonly regions: readonly ImageryRegion[];
+  /** the bytes the areas hold together, a part two areas share counted once (`corridorHeldBytes`); absent: their sum */
+  readonly held?: number;
   act(id: string, action: ImageryAction): void;
 }
 
@@ -119,6 +121,8 @@ export interface OfflineInput {
   readonly wifiOnly?: boolean | null;
   /** (T1154, T1411) the satellite kept by area (`KeptImagery.regions`); null / absent / empty: none, no rows */
   readonly imagery?: readonly ImageryRegion[] | null;
+  /** the bytes they hold together (`KeptImagery.held`: a shared part once); null / absent: the regions' sum */
+  readonly imageryHeld?: number | null;
 }
 
 export interface OfflineRowVM {
@@ -191,8 +195,8 @@ export function offlineVM(i: OfflineInput): OfflineVM {
     row(r, W.region(r, REGION_NAMES[r] ?? null), null, phone ? W.regionPart.phone : W.regionPart.web, phone));
   const kept = i.imagery ?? [];
   const imagery = kept.length === 0 ? null : { head: W.imagery.head, rows: kept.map(imageryRow) };
-  // every byte an area holds is on the phone, whether it is done or not
-  const imageryBytes = kept.reduce((n, r) => n + (r.bytes ?? 0), 0);
+  // every byte an area holds is on the phone, whether it is done or not; a part two areas share, once
+  const imageryBytes = i.imageryHeld ?? kept.reduce((n, r) => n + (r.bytes ?? 0), 0);
   const used = phone ? mapBytes + i.regs.bytes + bookBytes + imageryBytes : held;
   const u = phone ? i.update ?? null : null;
   const update = !u || u.phase === "current" || u.phase === "app-too-old" ? null

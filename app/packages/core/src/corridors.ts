@@ -79,6 +79,8 @@ export interface Corridor {
   readonly box: Bbox;
   /** its outline: the river's band, joined (`corridorShape`) */
   readonly shape: MultiPolygonCoords;
+  /** (W46) a region whose record did not read (`corridorUnread`): a failed row to remove, no water, no outline */
+  readonly unread?: true;
 }
 
 /** The key rows' words (plain, short: an English-second-language reader, owner 2026-11-30), picked whole with option B. */

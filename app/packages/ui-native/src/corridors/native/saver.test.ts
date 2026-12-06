@@ -13,15 +13,22 @@ const river = (id: string, over: Partial<Corridor> = {}): Corridor => ({
   id, item: `item-${id}`, name: `River ${id}`, detail: "standard", noun: "river", part: "whole", km: 15, state: "downloading",
   bytes: 0, of: 8_500_000, progress: 0, ...corridorShape([[[-123.3, 49.1], [-123.1, 49.1]]])!, ...over });
 
-function engine(listed: { id: string; done: boolean; bytes: number; record: unknown }[] = []) {
+/** `cancels`: the errors the engine sends per pause (iOS: two, its tile task's and its style pack task's, each later);
+ *  `wifiOnly`: the setting as the saver is told it at the start (undefined: never told) */
+function engine(listed: { id: string; done: boolean; bytes: number; record: unknown }[] = [],
+                o: { cancels?: number; wifiOnly?: boolean | null; create?: Promise<void> } = {}) {
   const calls: string[] = [];
   let w: PackWatch | null = null;
   const packs: CorridorPacks = {
     list: async () => listed.map((p) => ({ ...p, progress: p.done ? 1 : 0.3, required: null, completed: null })),
-    create: async (id) => { calls.push(`create ${id}`); },
-    pause: async (id) => { calls.push(`pause ${id}`); w?.error(id, "Canceled"); },
+    create: async (id) => { calls.push(`create ${id}`); await o.create; calls.push(`made ${id}`); },
+    pause: async (id) => {
+      calls.push(`pause ${id}`);
+      for (let i = 0; i < (o.cancels ?? 1); i++) setTimeout(() => w?.error(id, "Canceled"), i);
+    },
     resume: async (id) => { calls.push(`resume ${id}`); },
-    remove: async (id) => { calls.push(`remove ${id}`); },
+    // a remove takes a moment: the pause's cancels come while the row is still listed
+    remove: async (id) => { calls.push(`remove ${id}`); await new Promise((r) => setTimeout(r, 3)); },
     watch: (x) => { w = x; return () => { w = null; }; },
   };
   let metered = false, on: ((m: boolean) => void) | null = null;
@@ -29,23 +36,42 @@ function engine(listed: { id: string; done: boolean; bytes: number; record: unkn
   const reports: string[] = [];
   const store = corridorStore([], (e) => reports.push(String(e)));
   const saver = corridorSaver({ packs, store, net, report: (e) => reports.push((e as Error).message), tick: 50 });
+  if (o.wifiOnly !== undefined) saver.setWifiOnly(o.wifiOnly);
   const tick = (s: Partial<PackStatus> & { id: string }) =>
     w!.progress({ done: false, bytes: 0, progress: null, required: null, completed: null, ...s });
   return { calls, store, saver, reports, tick, fail: (id: string, m: string) => w!.error(id, m),
            net: (m: boolean) => { metered = m; on?.(m); } };
 }
 
-const flush = () => new Promise((r) => setTimeout(r, 0));
+const flush = () => new Promise((r) => setTimeout(r, 5));
 const row = (e: ReturnType<typeof engine>) => e.store.get().corridors.map((c) => [c.id, c.state, c.bytes, c.progress]);
 
 describe("(T1411 PR 2) a phone's corridor downloads", () => {
   it("after a restart the store is what the engine keeps; one the app was closed in goes on; an unreadable record is reported", async () => {
     const e = engine([{ id: "a", done: true, bytes: 5, record: corridorRecord(river("a")) },
-                      { id: "b", done: false, bytes: 2, record: corridorRecord(river("b")) },
-                      { id: "c", done: true, bytes: 1, record: { v: 9 } }]);
+                      { id: "b", done: false, bytes: 2, record: corridorRecord(river("b")) }], { wifiOnly: false });
     await e.saver.start();
-    expect([row(e), e.calls, e.reports]).toEqual([
-      [["a", "kept", 5, 1], ["b", "downloading", 2, 0.3]], ["resume b"], ["corridor c: its record is version 9, not 1"]]);
+    expect([row(e), e.calls, e.reports]).toEqual([[["a", "kept", 5, 1], ["b", "downloading", 2, 0.3]], ["resume b"], []]);
+  });
+
+  it("(W46) a region whose record does not read is reported and listed as a failed row, and Remove deletes it", async () => {
+    const e = engine([{ id: "c", done: true, bytes: 1_000, record: { v: 9 } }], { wifiOnly: false });
+    await e.saver.start();
+    expect([e.store.get().corridors.map((c) => [c.id, c.name, c.state, c.bytes]), e.reports]).toEqual([
+      [["c", "Unknown satellite area", "failed", 1_000]], ["corridor c: its record is version 9, not 1"]]);
+    await e.saver.remove("c");
+    expect([row(e), e.calls]).toEqual([[], ["remove c"]]);
+  });
+
+  it("the Wi-Fi setting not known yet holds a download the app was closed in on mobile data, till it is known", async () => {
+    const e = engine([{ id: "b", done: false, bytes: 2, record: corridorRecord(river("b")) }]);
+    e.net(true);
+    await e.saver.start();
+    expect([row(e), e.calls]).toEqual([[["b", "waiting-wifi", 2, 0.3]], []]);
+    e.saver.setWifiOnly(null); await flush();
+    expect(e.calls).toEqual([]);
+    e.saver.setWifiOnly(false); await flush();
+    expect([row(e)[0]![1], e.calls]).toEqual(["downloading", ["resume b"]]);
   });
 
   it("progress moves the row at most once a tick, never its outline; done at once", async () => {
@@ -69,32 +95,51 @@ describe("(T1411 PR 2) a phone's corridor downloads", () => {
     } finally { vi.useRealTimers(); }
   });
 
-  it("Wi-Fi only on a metered connection: made and held; goes on with Wi-Fi; held again on mobile data", async () => {
-    const e = engine();
+  it.each([1, 2])("Wi-Fi only on a metered connection: made and held; goes on with Wi-Fi; held again (%i cancels per pause)", async (cancels) => {
+    const e = engine([], { cancels });
     await e.saver.start();
     e.saver.setWifiOnly(true);
     e.net(true);
     await e.saver.save(river("a"));
-    expect([row(e), e.calls, e.reports]).toEqual([[["a", "waiting-wifi", 0, 0]], ["create a", "pause a"], []]);
+    await flush();
+    expect([row(e), e.calls, e.reports]).toEqual([[["a", "waiting-wifi", 0, 0]], ["create a", "made a", "pause a"], []]);
     e.net(false); await flush();
     expect([row(e)[0]![1], e.calls.at(-1)]).toEqual(["downloading", "resume a"]);
     e.net(true); await flush();
     expect([row(e)[0]![1], e.calls.at(-1), e.reports]).toEqual(["waiting-wifi", "pause a", []]);
+    e.net(false); await flush();
+    expect([row(e)[0]![1], e.calls.at(-1), e.reports]).toEqual(["downloading", "resume a", []]);
+    e.net(true); await flush();
     e.saver.setWifiOnly(false); await flush();
     expect([row(e)[0]![1], e.calls.at(-1)]).toEqual(["downloading", "resume a"]);
   });
 
-  it("Stop removes what came; Remove deletes the region and the row", async () => {
-    const e = engine([{ id: "k", done: true, bytes: 5, record: corridorRecord(river("k")) }]);
+  it.each([1, 2])("Stop removes what came; Remove deletes the region and the row (%i cancels per pause)", async (cancels) => {
+    const e = engine([{ id: "k", done: true, bytes: 5, record: corridorRecord(river("k")) }], { cancels, wifiOnly: false });
     await e.saver.start();
     await e.saver.save(river("a"));
     await e.saver.stop("a");
     await e.saver.remove("k");
-    expect([row(e), e.calls, e.reports]).toEqual([[], ["create a", "pause a", "remove a", "remove k"], []]);
+    await flush();
+    expect([row(e), e.calls, e.reports]).toEqual([[], ["create a", "made a", "pause a", "remove a", "remove k"], []]);
+  });
+
+  it("a Stop or Remove while the region is still being made waits for it: no region is left without a row", async () => {
+    let made: () => void = () => {};
+    const e = engine([], { wifiOnly: false, create: new Promise<void>((r) => { made = r; }) });
+    await e.saver.start();
+    const save = e.saver.save(river("a"));
+    const stop = e.saver.stop("a");
+    await flush();
+    expect(e.calls).toEqual(["create a"]);
+    made();
+    await Promise.all([save, stop]);
+    await flush();
+    expect([row(e), e.calls, e.reports]).toEqual([[], ["create a", "made a", "pause a", "remove a"], []]);
   });
 
   it("a load the engine fails is a failed row, reported by name", async () => {
-    const e = engine();
+    const e = engine([], { wifiOnly: false });
     await e.saver.start();
     await e.saver.save(river("a"));
     e.fail("a", "Tile pack limit exceeded");
