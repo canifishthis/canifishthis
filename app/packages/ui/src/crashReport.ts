@@ -104,16 +104,22 @@ const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` 
 
 /** (T352) A module number quoted after "module" (Metro's `Requiring unknown module "1234"`): kept, it is the code's own id. */
 const MODULE_ID = /\bmodule\s+(['"`])(\d{1,6})\1/gi;
+/** (T1375) The native function an Expo module call names (`Call to function 'FileSystemFile.move' has been rejected`): kept,
+ *  it is code, never a reader's text, and the only thing such a report says about where it came from (its stack is the
+ *  native error's alone). Only a dotted identifier right after "Call to function"; any other quoted text is scrubbed. */
+const EXPO_FUNCTION = /\bCall to function\s+(['"`])([A-Za-z_$][\w$]{0,40}(?:\.[A-Za-z_$][\w$]{0,40})+)\1/g;
 
 /**
  * An error's message with what could identify a person or a place taken out: e-mail addresses, web addresses, every quoted
  * text ('…', "…", `…` — a water's name, a spot's note), decimals with 3+ places (coordinates) and number runs of 5+ digits
  * (ids). What is left says what went wrong ("undefined is not an object (evaluating '…')"). (T352) One exception: a short
- * quoted NUMBER after "module" is the bundle's module id (`Requiring unknown module "1234"`), kept as it was.
+ * quoted NUMBER after "module" is the bundle's module id (`Requiring unknown module "1234"`), kept as it was; (T1375) and
+ * the Expo function a native call names (`EXPO_FUNCTION`).
  */
 export function scrubMessage(m: string): string {
   const kept: string[] = [];
-  const held = m.replace(MODULE_ID, (_all, _q: string, id: string) => `module \u0000${kept.push(id) - 1}\u0000`);
+  const held = m.replace(MODULE_ID, (_all, _q: string, id: string) => `module \u0000${kept.push(id) - 1}\u0000`)
+    .replace(EXPO_FUNCTION, (_all, _q: string, fn: string) => `Call to function \u0000${kept.push(fn) - 1}\u0000`);
   return cut(held
     .replace(/[^\s@'"`]+@[^\s@'"`]+\.[^\s@'"`]+/g, "…")
     .replace(/\b[a-z][a-z0-9+.-]*:\/\/[^\s)'"`]*/gi, "…")

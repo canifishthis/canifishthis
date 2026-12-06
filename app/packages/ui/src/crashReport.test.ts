@@ -40,6 +40,16 @@ describe("crashPayload (T242)", () => {
     expect(scrubMessage('Requiring unknown module "356308001"')).toBe("Requiring unknown module '…'");
     expect(scrubMessage('no section "1234"')).toBe("no section '…'");
   });
+  it("(T1375) keeps the Expo function a native call names (the report's only clue to where), and scrubs everything else", () => {
+    expect(scrubMessage("Call to function 'FileSystemFile.move' has been rejected.\n→ Caused by: Destination already exists"))
+      .toBe('Call to function "FileSystemFile.move" has been rejected. → Caused by: Destination already exists');
+    // not a dotted identifier, or not after "Call to function": scrubbed as before
+    expect(scrubMessage("Call to function 'Vedder River' has been rejected.")).toBe("Call to function '…' has been rejected.");
+    expect(scrubMessage("Call to function 'move' has been rejected.")).toBe("Call to function '…' has been rejected.");
+    expect(scrubMessage("Call to function 'a.b' failed for '/data/user/0/spots/Vedder.jpg'"))
+      .toBe("Call to function \"a.b\" failed for '…'");
+    expect(scrubMessage("no file 'FileSystemFile.move'")).toBe("no file '…'");
+  });
   it("nothing that names a place or a person survives", () => {
     const s = scrubMessage("no section for 'Vedder River' (item 356308001) at 49.123,-121.9 mail a@b.ca http://x.y/z?q=1 \"Chilliwack\"");
     expect(s).not.toMatch(/Vedder|356308001|49\.123|a@b|http|Chilliwack/);

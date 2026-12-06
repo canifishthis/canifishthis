@@ -22,6 +22,21 @@ export const synopsisHeld = (s: SynopsisSource): boolean => { try { return held(
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /**
+ * (T1375, kind 6ec2270d5d4ecda6 "Destination already exists") THE BOOK ARRIVED WHILE THIS DOWNLOAD RAN. A first install
+ * (or an update naming new book bytes) streams the book to the same path (`synopsisPath`) and places it once its sha256
+ * is the manifest's. A reader who opened the book before that started this download; the install placing the book first
+ * made `part.move(f)` refuse (SDK 58's move never replaces), on every retry, so the open failed with the book on disk.
+ * The install's copy is the verified one: it is kept, this download's `.part` dropped, and the line says so.
+ */
+function placedMeanwhile(f: File, part: File, hooks: Partial<LoadHooks>): File {
+  if (part.exists) part.delete();
+  console.info(`[synopsis] ${synopsisName(f)} was placed by the install during this download: that copy opens`);
+  hooks.onProgress?.(f.size, f.size);
+  return f;
+}
+const synopsisName = (f: File) => f.uri.slice(f.uri.lastIndexOf("/") + 1);
+
+/**
  * The release's PDF, on disk: the cached file when it is there, else downloaded (and kept for the release's life).
  * (T285) THROUGH expo-file-system's native DownloadTask straight to a `.part` — `fetch` held the whole 25 MB body on the
  * Java heap (the T262 OOM; a phone with a small heap failed the open as "couldn't load"). Tried again with backoff; an
@@ -38,6 +53,7 @@ async function downloadSynopsis(s: SynopsisSource, hooks: Partial<LoadHooks> = {
   for (let i = 0; i < tries; i++) {
     if (hooks.signal?.aborted) throw new Error("cancelled");
     if (i > 0) await wait(1500 * 2 ** (i - 1));
+    if (f.exists) return placedMeanwhile(f, part, hooks);
     if (net?.online && !net.online()) await net.waitOnline?.(hooks.signal);
     if (part.exists) part.delete();
     const task = new DownloadTask(url, part, { signal: hooks.signal, sessionType: "foreground",   // (T313) iOS: as install.native.ts
@@ -49,6 +65,7 @@ async function downloadSynopsis(s: SynopsisSource, hooks: Partial<LoadHooks> = {
     try {
       if (!(await task.downloadAsync())) throw new Error(`${url}: the download stopped`);
       if (s.bytes > 1 && part.size !== s.bytes) throw new Error(`${url}: ${part.size} bytes, expected ${s.bytes}`);
+      if (f.exists) return placedMeanwhile(f, part, hooks);
       await part.move(f);                     // (T446) a promise since SDK 58: f is whole only after it
       hooks.onProgress?.(f.size, f.size);
       return f;
