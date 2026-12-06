@@ -1,10 +1,10 @@
 # T1435 — The phone map's Mapbox logo and a text credit line look good together
 
-Status: OPEN — filed 2026-12-06; for 0.12.0 (T1411); proposal first (pictures, options A-D), nothing built before the pick
+Status: IN REVIEW — built 2026-12-06 on branch feat/T1435-credit-line; owner picked A (printed line); phone proof in `T1435-files/`; before_pr and review pending
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1435 | The phone map's Mapbox logo and a text credit line look good together | OPEN | — | terms read and cited (`T1435-files/proposal.md`); options A-C written; LEFT: the pictures on both phones, then the owner's pick |
+| T1435 | The phone map's Mapbox logo and a text credit line look good together | IN REVIEW | feat/T1435-credit-line | built: printed line over the logo row, SDK (i) off, tap opens credits; LEFT: review, before_pr, the phone pictures checked by eye |
 
 Source: owner 2026-12-06: "also for the mapbox watermark we need a text attribute too like we currently have. could
 we make the mapbox + attribute look better together? maybe change the mapbox text to have a different look etc? idk
@@ -31,3 +31,8 @@ what is allowe dbut we want it to look nice together."
 ## Owner
 - [x] 2026-12-06 — the logo + text credit look, from options A-D (after the terms are read).
   → 2026-12-06 (dialog, after `T1435-options.png`: Today, A printed line, B bare words by the logo, C (i) + printed line, D keep Today): "A printed line (Recommended)" — A: a card above the logo row reads "© Mapbox © OpenStreetMap · Province of BC", the SDK (i) goes, the line opens the credits.
+
+## Built (2026-12-06)
+- `MAPBOX_CREDITS = { logo: true, sdkButton: false, line: true }` (`native/mapbox/View.tsx`); `footRow(..., { line })` drops the credit button (scale 14 px after the logo); `PrintedCredit.tsx` draws the card (12 px words, wraps whole, grows to 1.3, 44 px press); words in core `MAP_CREDIT_LINE_WORDS` (streets, satellite adds Maxar), pinned whole. Web unchanged.
+- Tests fail if the (i) returns (`footrow-place`, `adapter-contract`) or the words change (`uiWords`, `MapCredits.render`); mutated both to prove.
+- Pictures: `T1435-files/credits-line-*.png`.
