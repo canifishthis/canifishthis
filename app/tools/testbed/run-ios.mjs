@@ -41,6 +41,7 @@ import { infoPanIos } from './scenarios-ios/info-pan.mjs';
 import { corridorsIos } from './scenarios-ios/corridors.mjs';
 import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
 import { mapBottomIos } from './scenarios-ios/map-bottom.mjs';
+import { creditsT1435Ios } from './scenarios-ios/credits-t1435.mjs';
 
 process.env.TESTBED_PLATFORM = 'ios';
 const HERE = path.dirname(new URL(import.meta.url).pathname);
@@ -696,6 +697,7 @@ const SCENARIOS = [
   corridorSaveIos,
   // (T1431) the bottom of the map on Mapbox: logo, (i), scale in one row; the switch's fish
   mapBottomIos,
+  creditsT1435Ios,
 ];
 
 // ---------- the runner (as run.mjs, without the Android-only crash buffer and test channel) ----------

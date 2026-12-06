@@ -76,6 +76,7 @@ import { panProbe } from "./panProbe";
 import { colourProbe } from "./probe";
 import { nativeRenderer } from "./renderer";
 import { ScaleBar } from "./ScaleBar";
+import { MockCredits, mockRow, OPTS, type Opt } from "./MockCreditsT1435";
 import { areaLayer } from "./style";
 import { useAtlasOverlays } from "./useAtlasOverlays";
 import { useCameraEvents } from "./useCameraEvents";
@@ -116,7 +117,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const adapter = useRef(baseAdapter());
   /** (T1431) the row over the foot: the engine's logo and (i) or our ©, the scale, Esri's badge */
   const { width: windowWidth } = useWindowDimensions();
-  const row = footRow(insetBottom, MAPBOX_CREDITS.logo, !bare && SHOW_SCALE, { width: windowWidth, badge: badgeShown(basemap) });
+  const row0 = footRow(insetBottom, MAPBOX_CREDITS.logo, !bare && SHOW_SCALE, { width: windowWidth, badge: badgeShown(basemap) });
+  const [mockOpt, setMockOpt] = useState<Opt>("today");
+  const row = mockRow(row0, mockOpt);
   /** (T1154) the binding's element handles (`mapbox/handle.ts`); (T175) `copyRef`: the water copy's GeoJSON source. */
   const mapRefs = useMapRefs();
   const { map: mapRef, camera: camRef, copy: copyRef } = mapRefs;
@@ -300,7 +303,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         onFail={() => report(new Error("map failed to load"))}
         // (T1431) the engine's own logo and credit button (Mapbox's) in the row over the foot, before the scale drawn below
         logoAt={row.logo}
-        attributionAt={MAPBOX_CREDITS.sdkButton && (!bare || creditsChip) ? row.credit : null}
+        attributionAt={MAPBOX_CREDITS.sdkButton && (!bare || creditsChip) && (mockOpt === "today" || mockOpt === "C") ? row0.credit : null}
         // (T876) the label layers adopted by id under their sources, for the hold
         held={{ store: hold, ids: adopted, now: heldNow }}
         images={images}
@@ -324,7 +327,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
           on a Mapbox map, so none of ours there), Esri's "Powered by Esri" after the scale while its imagery is drawn */}
       {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} button={!MAPBOX_CREDITS.sdkButton} onOpenLink={onOpenLink} where={mapAt} useBackLayer={useBackLayer} modalBack={modalBack}
                             onLongPress={LAB_ON ? onOpenLab : undefined} />}
-      {bare || !SHOW_SCALE ? null : <ScaleBar at={scaleAt} row={row} furniture={furniture} />}
+      {bare || !SHOW_SCALE ? null : <ScaleBar at={scaleAt} row={mockOpt === "B" ? { ...row, scaleLeft: 16, foot: row.top + 6 } : row} furniture={furniture} />}
+      {!bare && <MockCredits opt={mockOpt} row={row} chrome={furniture} satellite={basemap === "satellite"} onCycle={() => setMockOpt((o) => OPTS[(OPTS.indexOf(o) + 1) % OPTS.length]!)} />}
     </>
   );
 }
