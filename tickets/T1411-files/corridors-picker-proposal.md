@@ -1,0 +1,26 @@
+# T1411: the stretch picker, the Map tab card and the workflow: proposal (NOT BUILT, pictures still owed)
+
+Owner 2026-12-06, verbatim:
+- Part of it: "we should have the slider logic like eaple i sent where you can slide a thing along the river for start and end (it runs up and down it? then displays km x to y?"
+- The water's Map tab card: "i dont like the layout of now with the save satellit. so muhch white space everywhere and the save satellite is kind of hidden idk... needs to play nice with more offlineline maps too"
+- The workflow: "could we try to show to workflow of the corridors too. we relaly want to make sure we have a simple workflow with it."
+
+Phones only (the web has no corridors, `app/tools/corridors-web.test.ts`). One combined question, whole options beside Today.
+
+## The options (mocked on the phone build; the mock is branch `mock/T1411-picker-proposal`, NEVER TO BE MERGED)
+- Today: a plain text row "Save satellite for offline" under the parts; "Part of it" then tap the two ends on the map.
+- A (recommended): one bordered "Offline maps for this water" row (with "Satellite: not saved") in a tighter card. It opens a window listing what is saved for this water (Stop / Remove there) and the km slider (two square handles, "From x km to y km", the river from Mouth to Top; full range is the whole river, so no Whole/Part toggle), then Standard / Close-up with the live pictures, Download. More > Offline maps groups saved items by water.
+- B: a save button on the map rail; the card is tightened; pressing it swaps the card for a slider panel (Cancel / Next), then the detail window. Offline maps as today.
+- C: least change: the row kept but a visible bordered button; Whole river / Part of it stays, Part of it shows the slider in the same window; the satellite rows move to the top of More > Offline maps.
+- The mock's lit stretch snaps to whole parts; a build would cut the river's line at the km.
+
+## Taps (counted from the mock's screens; each frame's tap leads to the next)
+- Whole river, Standard: Today 2, A 2, B 3, C 2.
+- Part, Close-up: Today 6 (Save, Part of it, 2 ends, Close-up, Download), A 5 (open, 2 handles, Close-up, Download), B 6, C 6.
+- Remove it later: A 2 (open the window, Remove); the others 3 (More, Offline maps, Remove).
+- Strip frames per option: card, window or picker, downloading (card key), where it is listed, the map offline, removed.
+
+## Pictures still owed (none made yet)
+Nothing was captured: the device jobs were still queued behind other lanes. To make them (owner/next chat, through heavy.sh, never enqueue twice):
+`HEAVY_LOCK=$HOME/.claude/heavy-job-3.lock scripts/heavy.sh testbed-T1411-mock 30 -- bash app/tools/testbed/session.sh --build --max-min 90 -- node app/tools/testbed/run.mjs corridor-proposal --no-r2 --keep-going --out <dir>`
+from the mock worktree (branch above; kept AVD n1_pixel_mapbox, reinstall only). It writes `T1411-prop-<look>-{card,window,picker,offline,wf-*}-{light,dark}.png` for Today, A, B, C. Then compose `corridors-picker-proposal.png` (columns Today, A, B, C, labelled with the tap counts) plus one strip PNG per option, and ask the question in a dialog.
