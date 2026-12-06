@@ -303,7 +303,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         onFail={() => report(new Error("map failed to load"))}
         // (T1431) the engine's own logo and credit button (Mapbox's) in the row over the foot, before the scale drawn below
         logoAt={row.logo}
-        attributionAt={MAPBOX_CREDITS.sdkButton && (!bare || creditsChip) && (mockOpt === "today" || mockOpt === "C") ? row0.credit : null}
+        attributionAt={MAPBOX_CREDITS.sdkButton && (!bare || creditsChip) && (mockOpt === "today" || mockOpt === "C") ? row0.credit : { left: -200, bottom: row0.credit.bottom }}
         // (T876) the label layers adopted by id under their sources, for the hold
         held={{ store: hold, ids: adopted, now: heldNow }}
         images={images}
