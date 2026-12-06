@@ -8,7 +8,7 @@ Status: OPEN — left (Claude): build both archives z12-top, beside the live one
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in
-`T1324-files/size-report.md`, ids proof `T1324-files/ids-proof.txt`, speed `T1324-files/speed-a-b.md`.
+`T1324-files/size-report.md`, ids proof `T1324-files/ids-proof.md`, speed `T1324-files/speed-a-b.md`.
 
 ## Why
 z13 is 256 MB of the 434 MB of tiles. A z12 top pass that carries every feature (per-feature minzoom capped at 12,

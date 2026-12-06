@@ -8,7 +8,7 @@ Status: OPEN — left (Claude): basemap build trim
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in
-`T1324-files/size-report.md`, ids proof `T1324-files/ids-proof.txt`, speed `T1324-files/speed-a-b.md`.
+`T1324-files/size-report.md`, ids proof `T1324-files/ids-proof.md`, speed `T1324-files/speed-a-b.md`.
 
 ## Why
 OSM inland lake polygons are ~58 MB of the basemap's water layer and mostly sit under our own lake polygons.

@@ -16,7 +16,7 @@ Basemap z12 = z0-11 as today + z12 from today's z13 content on the same grid (bm
 | d1 c, brotli | 134.10 | 73.63 | 9.07 | 216.80 | -217.3 | same | |
 | d2 c + coarser fills grid2 + brotli (best stack) | 134.10 | 69.08 | 9.07 | 212.25 | -221.9 | same | grid2 = water/earth 6 m, landuse 12 m at z12 (below) |
 
-Everything is gzip 6 unless a row says brotli. ids columns: see ids-proof.txt. Raster is not gzip (PNG/WebP are already compressed).
+Everything is gzip 6 unless a row says brotli. ids columns: see ids-proof.md. Raster is not gzip (PNG/WebP are already compressed).
 
 ## a. lossless baseline
 atlas 147,183,741 B; basemap 170,232,217 B. Header + directories + metadata are only ~0.10 MB of each file: nothing to win there.
@@ -78,7 +78,7 @@ After c the fills are small (landuse is mostly gone), so grid2 buys 4.1 MB; c + 
 - tippecanoe flags / dedupe: tile contents are already unique-stored (atlas 57,247 addressed tiles -> 43,822 contents; basemap 46,025 -> 44,131). Directory + metadata overhead 0.10 MB. gzip 9 vs 6: nothing. No other flag tried.
 - Not done: z12 TOP_DETAIL 10 (6 m atlas grid, -24 MB in the findings, loses 160 stream sections and 1,109 tiny lakes) was not part of this brief and is not in any row.
 
-## Proof (details: ids-proof.txt, ids-missing-vs-union.txt)
+## Proof (details: ids-proof.md, ids-missing-vs-union.txt)
 Only stream (1,275,672 ids), lake (387,483) and wetland (55) carry MVT ids in today's atlas.
 - Against today's TOP zoom (z13): 0 missing in builds a and b for stream, lake and wetland. 
 - Against the strict union over all zooms you asked for: NOT empty. 27,363 stream ids are in today's lower zooms only: 27,360 are `lake_link` route pieces (a stream line through a lake, drawn only until the zoom before its lake appears; 21,481 of them are in today's z12) and 3 are sub-grid stubs (719318, 757867, 1474649) that exist in today's z11 only. Today's own z13 lacks them too, so the z12-top builds match today's z13, but at z12 the look differs from today's z12: the lake polygon is drawn where today's z12 draws the link line. Whether that is acceptable is the owner's call.
