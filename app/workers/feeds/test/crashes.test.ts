@@ -423,19 +423,24 @@ describe("(T595) a class on each kind: defect / network / expected", () => {
     // a version that sent crash/1 (no install id) reached the kind: `installs` may not hold every sender
     await send("in a 0.4.0 version", "0.4.0 (build 7, 89ebd94, 2026-10-31)", "web");
     await send("in a 0.4.0 version", NEW, "web (crawler)");
+    // ONE install that is sometimes a crawler (a tester's profile that also ran Lighthouse) and, on a build that can say
+    // so, sent an untagged report: a reader met it, a defect
+    await send("a mixed install", OLD, "web");
+    await send("a mixed install", NEW, "web (crawler)");
+    await send("a mixed install", NEW, "web");
     const all = await listCrashesCounted(BUCKET, "2000-01-01", 500, false, false, ["defect", "crawler"]);
     const by = Object.fromEntries(all.crashes.map((k) => [k.sample.message, k.class]));
     expect(by).toEqual({ "Wrong magic number for PMTiles archive": "crawler", "Unable to parse the tile": "defect",
-                         "Unimplemented type": "defect", "in a 0.4.0 version": "defect" });
-    expect(all.counts).toEqual({ defect: 3, network: 0, expected: 0, crawler: 1 });
+                         "Unimplemented type": "defect", "in a 0.4.0 version": "defect", "a mixed install": "defect" });
+    expect(all.counts).toEqual({ defect: 4, network: 0, expected: 0, crawler: 1 });
     // still stored, counted and reachable: the class is a label, never a deletion
-    expect(kinds(BUCKET)).toHaveLength(4);
+    expect(kinds(BUCKET)).toHaveLength(5);
   });
 
   it("(T1374) a kind whose version list is at its cap, or whose sender has no app version, stays a defect", () => {
     const sample = { name: "Error", message: "Wrong magic number for PMTiles archive" } as never;
     const versions = (k: number) => Object.fromEntries(Array.from({ length: k }, (_, i) => [`0.${10 + i}.0 (build ${i})`, 1]));
-    const one = { count: 30, crawler: 1, installs: ["a916f6f81cd61f75"], sample };
+    const one = { count: 60, crawler: 30, installs: ["a916f6f81cd61f75"], sample };
     expect(classifyKind({ ...one, versions: versions(KIND_VERSIONS - 1) })).toBe("crawler");
     expect(classifyKind({ ...one, versions: versions(KIND_VERSIONS) })).toBe("defect");
     expect(classifyKind({ ...one, versions: { "gauge-page": 30 } })).toBe("defect");
@@ -443,6 +448,41 @@ describe("(T595) a class on each kind: defect / network / expected", () => {
     expect(classifyKind({ ...one, versions: { "0.3.9 (build 6)": 30 } })).toBe("defect");
     expect(classifyKind({ ...one, installs: undefined, versions: versions(1) })).toBe("defect");
     expect(classifyKind({ ...one, crawler: 0, versions: versions(1) })).toBe("defect");
+    // every report from 0.9.0 on (the first build that names crawlers) must be a crawler's; 0.8.5 cannot say
+    const split = { "0.8.5 (build 42)": 40, "0.9.0 (build 44)": 20 };
+    expect(classifyKind({ ...one, crawler: 20, versions: split })).toBe("crawler");
+    expect(classifyKind({ ...one, crawler: 19, versions: split })).toBe("defect");
+  });
+
+  // (T1374) a crawler's kind a reader then meets is a NEW defect to the digest: told again under its own key, once
+  it("(T1374) a kind that leaves the crawler class is told again, on the day's pass, once", async () => {
+    const BUCKET = new MemBucket();
+    const env = { BUCKET, REPORT_SALT: SALT };
+    let n = 0;
+    const send = async (app: string, platform: string, install: string) => {
+      n++;
+      const r = post(crash2({ message: "Wrong magic number for PMTiles archive", app, platform, install, env: "production" }), `198.51.100.${n}`);
+      expect((await handleCrash(r, env, at(`2026-12-03T10:0${n}:00Z`))).status).toBe(201);
+    };
+    await send("0.8.1 (build 36)", "web", "a916f6f81cd61f75");
+    await send("0.11.0 (build 47)", "web (crawler)", "a916f6f81cd61f75");
+    const [key] = kinds(BUCKET);
+    const hash = /([0-9a-f]{16})\.json$/.exec(key!)![1]!;
+    const told = new Set([`crash:${hash}`]);                         // told long ago, as a defect, before it was classed
+    const day = (now: string, k: Set<string>) => crashEvents(BUCKET, (x) => k.has(x), at(now), now);
+    expect((await day("2026-12-04T09:00:00Z", told)).filter((e) => e.key.startsWith("crash:"))).toEqual([]);
+    expect(JSON.parse(BUCKET.m.get(key!)!).reopened).toBeUndefined();
+    await send("0.11.0 (build 47)", "web", "0123456789abcdef");        // a reader meets it
+    const kind = JSON.parse(BUCKET.m.get(key!)!);
+    expect(kind.reopened).toBe("2026-12-03T10:03:00.000Z");
+    // a run after the day's repeat pass skips the kinds told under their plain key; the next day's pass reads it again
+    // and tells it under its own key, saying why
+    expect((await day("2026-12-05T09:00:00Z", new Set([...told, "crash-repeats:2026-12-04"]))).filter((e) => e.key.startsWith("crash:"))).toEqual([]);
+    expect((await day("2026-12-05T09:00:00Z", told)).filter((e) => e.key.startsWith("crash:")).map((e) => [e.key, e.text.split("\n").find((l) => l.startsWith("Error kind"))]))
+      .toEqual([[`crash:${hash}:reopened:2026-12-03T10:03:00.000Z`, expect.stringMatching(/a crawler's until a reader .* met it on 2026-12-03/)]]);
+    // told once
+    told.add(`crash:${hash}:reopened:2026-12-03T10:03:00.000Z`);
+    expect((await day("2026-12-06T09:00:00Z", told)).filter((e) => e.key.startsWith("crash:"))).toEqual([]);
   });
 
   it("the digest: a line per new defect, the others counted in ONE line, told once", async () => {

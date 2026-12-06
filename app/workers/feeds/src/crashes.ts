@@ -92,6 +92,9 @@ export interface CrashKind {
   crawler?: number;
   /** (T352) the system closing the app in the background (not a crash): left out of the digest and the default list */
   background?: true;
+  /** (T1374) when the kind last left the `crawler` class (a reader, or an untagged report, met it): its digest line is
+   *  told again under a key of its own (`tellKey`), once per such time */
+  reopened?: string;
   sample: Omit<CrashPayloadV1, "format"> | Omit<CrashPayloadV2, "format">;
 }
 
@@ -221,30 +224,45 @@ export function classifyKind(c: Pick<CrashKind, "count" | "crawler" | "sample" |
 
 /** at most this many app versions are kept per kind (`versions`); past it a report only moves `count` */
 export const KIND_VERSIONS = 20;
-/** crash/1 (no install id) is sent by 0.4.0 and earlier: a kind any such version reached may hold reports of no install */
-const LAST_CRASH1_VERSION = [0, 4, 0] as const;
-const afterCrash1 = (version: string): boolean => {
+type Semver = readonly [number, number, number];
+const semver = (version: string): Semver | null => {
   const m = /^(\d+)\.(\d+)\.(\d+)\b/.exec(version);
-  if (!m) return false;
-  const v = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const i = v.findIndex((x, k) => x !== LAST_CRASH1_VERSION[k]);
-  return i >= 0 && v[i]! > LAST_CRASH1_VERSION[i]!;
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
 };
+const after = (v: Semver, than: Semver): boolean => {
+  const i = v.findIndex((x, k) => x !== than[k]);
+  return i >= 0 && v[i]! > than[i]!;
+};
+/** crash/1 (no install id) is sent by 0.4.0 and earlier: a kind any such version reached may hold reports of no install */
+const LAST_CRASH1_VERSION: Semver = [0, 4, 0];
+/** the first app version that names a crawler in its platform line (127296a64 is in 0.9.0, not in 0.8.5) */
+const FIRST_TAGGING_VERSION: Semver = [0, 9, 0];
 
 /**
- * (T1374) ONE INSTALL, AND IT NAMED ITSELF A CRAWLER. Kind c920e3c59673b7ec ("Wrong magic number for PMTiles archive", 142
- * reports 2026-11-19 → 12-06) and be0617731470214c (5) came from ONE install, a916f6f81cd61f75 (T1005: a search engine's
- * renderer, pinned clock, seeded Math.random). Its reports from 0.9.0 on say `web (crawler)` (49 of 142, every one of
- * them); those from 0.8.x builds, made before the app named crawlers (127296a64), cannot, and they kept the kind a
- * defect for good. An install that sent ONE crawler report is a crawler, so when every report of a kind is that one
- * install's, the kind is a crawler's. Narrow on purpose, by WHO sent it and never by its text: a second install (a reader
- * meeting the same error) keeps it a defect, and so does any doubt that `installs` holds every sender: a version that
- * sent crash/1 (no install id) or a version list at its cap. Still stored, counted and listed (`?class=crawler`).
+ * (T1374) ONE INSTALL, AND IT NAMED ITSELF A CRAWLER, ON EVERY BUILD THAT CAN. Kind c920e3c59673b7ec ("Wrong magic number
+ * for PMTiles archive", 142 reports 2026-11-19 → 12-06) and be0617731470214c (5) came from ONE install, a916f6f81cd61f75
+ * (T1005: a search engine's renderer, pinned clock, seeded Math.random). Its reports from 0.9.0 on say `web (crawler)`
+ * (49 of 142: every one of them); those from 0.8.x builds, made before the app named crawlers (127296a64), cannot, and
+ * they kept the kind a defect for good. So: one install, and every report from a build that CAN say "crawler" said it;
+ * the untagged ones came only from builds that cannot. Narrow on purpose, by WHO sent it and never by its text:
+ * - a second install (a reader meeting the same error) keeps it a defect;
+ * - so does one untagged report from 0.9.0 on: an install that is sometimes a crawler (a tester's browser profile that
+ *   also ran Lighthouse or a webdriver) and sometimes a reader is a reader;
+ * - and any doubt that `installs` holds every sender: a version that sent crash/1 (no install id), a sender with no app
+ *   version, a version list at its cap.
+ * Still stored, counted and listed (`?class=crawler`); a kind that leaves the class is told again (`reopened`).
  */
 function oneCrawlerInstall(c: Pick<CrashKind, "crawler" | "installs" | "versions">): boolean {
   if (!c.crawler || c.installs?.length !== 1) return false;
-  const versions = Object.keys(c.versions);
-  return versions.length < KIND_VERSIONS && versions.every(afterCrash1);
+  const versions = Object.entries(c.versions);
+  if (versions.length >= KIND_VERSIONS) return false;
+  let tagging = 0;
+  for (const [version, n] of versions) {
+    const v = semver(version);
+    if (!v || !after(v, LAST_CRASH1_VERSION)) return false;
+    if (!after(FIRST_TAGGING_VERSION, v)) tagging += n;
+  }
+  return c.crawler >= tagging;
 }
 
 /**
@@ -309,6 +327,7 @@ export async function handleCrash(req: Request, env: ReportEnv, now: Date = new 
                         : await dailyTotal(env.BUCKET, LIMITS_PREFIX, now, CRASH_KINDS_PER_DAY_TOTAL); } catch { return json({ ok: false, error: "could not count" }, 503); }
     if (full) return json({ ok: false, error: "too many new error kinds today" }, 429);
   }
+  const wasCrawler = known && classifyKind(kind) === "crawler";
   kind.last = at;
   kind.count++;
   // (T1005) the verdict only: the User-Agent itself is never stored
@@ -323,6 +342,8 @@ export async function handleCrash(req: Request, env: ReportEnv, now: Date = new 
     kind.installs = ins;
     if (!("install" in kind.sample)) kind.sample = sample;     // a kind first seen from crash/1: the richer sample
   }
+  // (T1374) a crawler's kind that a reader (or an untagged report) has now met: told again, as new
+  if (wasCrawler && classifyKind(kind) !== "crawler") kind.reopened = at;
   try {
     await env.BUCKET.put(key, JSON.stringify(kind, null, 1), { httpMetadata: { contentType: "application/json" } });
   } catch {
@@ -394,8 +415,8 @@ export async function crashEvents(bucket: R2BucketLike, known: (key: string) => 
   for (const k of await kindKeys(bucket, 500)) {
     const hash = /\/([0-9a-f]{16})\.json$/.exec(k)?.[1];
     if (!hash) continue;
-    const told = known(`crash:${hash}`);
-    if (told && !countRepeats) continue;
+    // (T1374) a kind told and since reopened (`reopened`) is read again on the day's repeat pass, and told then
+    if (known(`crash:${hash}`) && !countRepeats) continue;
     const o = await bucket.get(k);
     if (!o) continue;
     let c: CrashKind;
@@ -403,6 +424,7 @@ export async function crashEvents(bucket: R2BucketLike, known: (key: string) => 
     if (c.background) continue;                             // (T352) a background OS kill is not a crash: never told
     // (T595) only a defect is a line of its own; the others are counted in ONE line below, never dropped
     const cls = classifyKind(c);
+    const told = known(tellKey(c));
     if (told) {
       if (cls === "defect" && c.last.slice(0, 10) === yesterday && c.first.slice(0, 10) < yesterday) repeats++;
       continue;
@@ -428,6 +450,9 @@ export async function crashEvents(bucket: R2BucketLike, known: (key: string) => 
   return events;
 }
 
+/** (T1374) the outbox key a kind's digest line is told under: a reopened kind's own, so it is told again */
+export const tellKey = (c: Pick<CrashKind, "hash" | "reopened">) => (c.reopened ? `crash:${c.hash}:reopened:${c.reopened}` : `crash:${c.hash}`);
+
 export function crashEvent(c: CrashKind, at: string): FeedEvent {
   const s = c.sample;
   const vs = Object.keys(c.versions).join(", ");
@@ -438,12 +463,12 @@ export function crashEvent(c: CrashKind, at: string): FeedEvent {
       .filter(Boolean).join(", ")
     : "";
   return {
-    key: `crash:${c.hash}`,
+    key: tellKey(c),
     kind: "crash",
     title: `${s.name}: ${s.message.slice(0, 90)}${s.message.length > 90 ? "…" : ""} (${s.platform}, ${s.route})`,
     text:
       `${s.name}: ${s.message}\n${s.stack}\n\n` +
-      `New error kind ${c.hash}${s.fatal ? " (fatal)" : ""}: ${s.kind === "native" ? "the system ended the app (Android exit record)" : `${s.kind} error`} on the ${s.route} screen${pane ? ` (${pane})` : ""}.\n` +
+      `${c.reopened ? `Error kind ${c.hash}, a crawler's until a reader (or an untagged report) met it on ${c.reopened}` : `New error kind ${c.hash}`}${s.fatal ? " (fatal)" : ""}: ${s.kind === "native" ? "the system ended the app (Android exit record)" : `${s.kind} error`} on the ${s.route} screen${pane ? ` (${pane})` : ""}.\n` +
       `App ${s.app} (${s.env}) · ${s.platform} · release ${s.release} · versions seen: ${vs}` +
       `${c.installs ? ` · installs: ${c.installs.length}` : ""}\n` +
       `First seen ${c.first} · ${c.count} so far. Read them all: GET /crashes on the feeds worker (Bearer RUN_TOKEN).`,
