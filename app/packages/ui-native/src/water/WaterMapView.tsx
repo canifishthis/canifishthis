@@ -21,7 +21,7 @@ import { Pressable } from "../Pressable";
 import { PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { inSeasonSections, markTap, useAsync, useBackLayer, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useWaterMap,
+import { inSeasonSections, markTap, withLabelRoom, useAsync, useBackLayer, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useWaterMap,
          type WaterMapPartVM, type WaterMapVM, type WaterMapAction } from "@app/ui";
 import { MapScreen } from "../MapScreen";
 import { useSplitReport, useWaterMapSplit, WaterInset, WaterSplit } from "../WaterFrame";
@@ -174,7 +174,11 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                      else if (t) d.act(t.act);
                    }}
                    // (T443) a part in its country, framed the same however it was reached (the first open, a step)
-                   fit={dv ? { key: dv.fitKey, bbox: dv.bounds, refine: false, maxZoom: PART_FIT_MAX_ZOOM }
+                   // (T1411, pick A) while a satellite corridor is chosen, the whole water with room round it: a ring
+                   // at an end is never at the map's edge or under its buttons
+                   fit={dv && save.panel && dv.wholeBounds ? { key: `${dv.fitKey}:save`, bbox: withLabelRoom(dv.wholeBounds, true),
+                                                               refine: false, maxZoom: PART_FIT_MAX_ZOOM }
+                     : dv ? { key: dv.fitKey, bbox: dv.bounds, refine: false, maxZoom: PART_FIT_MAX_ZOOM }
                      : dt ? { key: dt.fitKey, bbox: dt.bounds, refine: false, maxZoom: PART_FIT_MAX_ZOOM } : null}
                    onPressFeature={(_layer, id, lat, lon) => {
                      // (T731) the last water's map while the next is read: its sections are not this frame's to step on
@@ -184,7 +188,8 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                      if (vm && (vm.selected.includes(sid) || vm.water.includes(sid))) act({ type: "section", sid });
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
                    }} />
-        {dv && (
+        {/* (T1411) not while a satellite corridor is chosen: the window is of the whole water, and a ring must never be under it */}
+        {dv && !save.panel && (
           <Pressable onPress={() => { if (!kept) d.act({ type: "whole" }); }} accessibilityRole="button"
                      accessibilityLabel={dv.whole.aria} testID="water-map-whole" aria-disabled={kept}
                      // (T1349, owner 2026-11-30 "A") the zoom buttons' size and look (MapRail): one 44 px square with an icon,
