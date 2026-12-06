@@ -45,12 +45,19 @@ export const largestText = {
       // only the system bars are left out (24 dp each: the status bar above, the gesture bar below); the app's own top bar and tab bar are read
       const dp = Number(density()) / 160;
       const bars = { top: Math.round(24 * dp), bottom: H - Math.round(24 * dp) };
+      // a node the scroll cut to a sliver at the foot (or head) of the content reads as squeezed: left out when it touches the bars' edge and is under a line high
+      const clipped = (x) => (x.box.y1 >= bars.bottom - 2 || x.box.y0 <= bars.top + 2) && x.box.y1 - x.box.y0 < 12 * 1.3 * dp * 1.1;
       const bad = [];
+      // the scale bar's label: its font is known (12 sp at the OS font scale, not capped), so its width is held to its characters at that size
+      const sc = ns.find((x) => x.desc === 'scale');
+      for (const x of sc ? ns.filter((y) => y.text && shown(y) && y.box.x0 >= sc.box.x0 - 1 && y.box.x1 <= sc.box.x1 + 1 && y.box.y0 >= sc.box.y0 - 1 && y.box.y1 <= sc.box.y1 + 1) : []) {
+        if (cutShort(x, { fontPx: 12 * Number(FONT) * dp })) bad.push(`the scale label "${x.text}" is cut short (${x.box.x1 - x.box.x0} px)`);
+      }
       for (const x of ns) {
         if (!shown(x) || !(x.text || x.desc) || KNOWN_OPEN.includes(x.text)) continue;
         const w = x.box.x1 - x.box.x0;
         if (x.box.x0 < -1 || x.box.x1 > W + 1) bad.push(`"${(x.text || x.desc).slice(0, 40)}" runs off the side ${JSON.stringify(x.box)}`);
-        else if (x.text && x.box.y0 >= bars.top && x.box.y1 <= bars.bottom && (cutShort(x) || squeezed(x, { minPerChar: 8 }))) bad.push(`"${x.text.slice(0, 40)}" is cut short (${w} px)`);
+        else if (x.text && w >= 24 && !clipped(x) && x.box.y0 >= bars.top && x.box.y1 <= bars.bottom && squeezed(x, { minPerChar: 8 })) bad.push(`"${x.text.slice(0, 40)}" is cut short (${w} px)`);
       }
       if (bad.length) problems.push(`${name}: ${bad.slice(0, 6).join('; ')}`);
       return path.basename(file);

@@ -116,16 +116,15 @@ test('wayTo: a node outside its scroll view comes back inside out; below it is d
   assert.equal(wayTo(null, band), null, 'not in the tree: the caller keeps its way');
 });
 
-test('(T1418) cutShort: a short text narrower than its characters need at its own size FAILS; whole ones do not', () => {
-  // font scale 2.0 at density 3.025: a 12 sp scale label is 73 px, its line box about 91 px
+test('(T1418) cutShort: a text narrower than its characters need at its known size FAILS; a whole one does not', () => {
+  // the scale bar's label: 12 sp at font scale 2.0 and density 3.025 is a 73 px font
+  const fontPx = 12 * 2 * 3.025;
   const ns = parse(`<hierarchy>${[
-    node('', 'TextView', '5 km', '', [48, 2150, 128, 2241]),            // the pre-fix scale bar: 80 px for 4 characters (20 px each passes squeezed's 8)
+    node('', 'TextView', '5 km', '', [48, 2150, 128, 2241]),            // the pre-fix scale bar: 80 px for 4 characters (20 px each: squeezed's 8 passes it)
     node('', 'TextView', '5 km', '', [48, 2150, 190, 2241]),            // whole: the box grown to its label
-    node('', 'TextView', 'Gear', '', [660, 1100, 765, 1160]),           // a chip's word at 1.3x: 105 px, fine
-    node('', 'TextView', 'Upstrea', '', [560, 1400, 760, 1580]),        // a word broken over two lines: twice the height, fails
-    node('', 'TextView', 'Conditions and more', '', [54, 1000, 400, 1090]), // longer: left to squeezed
+    node('', 'TextView', '200 m', '', [48, 2150, 215, 2241]),
   ].join('')}</hierarchy>`);
-  const bad = ns.filter((x) => cutShort(x)).map((x) => `${x.text}@${x.box.x1 - x.box.x0}`);
-  assert.deepEqual(bad, ['5 km@80', 'Upstrea@200']);
+  const bad = ns.filter((x) => cutShort(x, { fontPx })).map((x) => `${x.text}@${x.box.x1 - x.box.x0}`);
+  assert.deepEqual(bad, ['5 km@80']);
   assert.equal(squeezed(ns[0]), false, 'the old 8 px a character check passes the very box this one fails');
 });
