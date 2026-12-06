@@ -39,6 +39,7 @@ import { parkingMenuIos } from './scenarios-ios/parking-menu.mjs';
 import { spotZoomIos } from './scenarios-ios/spot-zoom.mjs';
 import { infoPanIos } from './scenarios-ios/info-pan.mjs';
 import { corridorsIos } from './scenarios-ios/corridors.mjs';
+import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
 import { mapBottomIos } from './scenarios-ios/map-bottom.mjs';
 
 process.env.TESTBED_PLATFORM = 'ios';
@@ -691,6 +692,8 @@ const SCENARIOS = [
   infoPanIos,
   // (T1411) a saved satellite corridor's outline and key rows (Mapbox)
   corridorsIos,
+  // (T1411 PR 2) saving a corridor: the window, the download, Offline maps, a restart, Remove (Mapbox)
+  corridorSaveIos,
   // (T1431) the bottom of the map on Mapbox: logo, (i), scale in one row; the switch's fish
   mapBottomIos,
 ];

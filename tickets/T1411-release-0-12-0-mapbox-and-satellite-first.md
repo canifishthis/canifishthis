@@ -4,7 +4,7 @@ Status: OPEN — the owner's plan of 2026-12-04 (T1412); left (Claude): step 1 M
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1411 | Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work | OPEN | — | step 1 in review; the wordmark spot (owner look); steps 2-7 (corridors: PR 1 drawing in review, PR 2 saving; crashes, map speed, small UI, tooling, T1191 naming); the cut is the owner's |
+| T1411 | Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work | OPEN | — | step 1 in review; the wordmark spot (owner look); steps 2-7 (corridors: PR 1 drawing in review, PR 2 saving in review; crashes, map speed, small UI, tooling, T1191 naming); the cut is the owner's |
 
 Source: owner 2026-12-04 (T1412 `## Owner`): "we want all the small app only stuff but also we want the offline
 satellite stuff too ... then later we can do correctness since that eats tokens so it can be a later data release";
@@ -65,7 +65,7 @@ evict the satellite cache.
   build: a proposal with pictures (how a corridor shows at each zoom, an outline where it is hidden or not yet
   loaded, download / progress / storage states), for his pick.
 - The proposal (web app, owner 12-05 "first wave uses webapp"): `T1411-files/corridors-proposal.md`, sheets
-  `corridors-proposal-map.png` and `corridors-proposal-save.png`.
+  `corridors-proposal-map.png` and `corridors-proposal-save.png`. PR 2 (saving, phones): `T1411-files/corridors-save.md`.
 
 ## 3. Crashes and the flaky tests
 T1374 PMTiles "wrong magic number" still climbing (read the platform split first) · T1375 two new crash kinds ·
@@ -143,8 +143,8 @@ Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's b
   maplibre now maybe. We really want our code base to be simple yet effective. we still have map libre on web so that
   should test map libre code inherently if we ever need to switch back." — the phones drop MapLibre (a separate lane
   deletes `native/maplibre/` and the engine switch); phone = Mapbox = the whole of B, proved on Mapbox; the web has no
-  corridor, its Layers row included, by file (34a); no engine gate, no MapLibre test path, no "saved satellite is
-  gone" notice.
+  corridor (its Layers row too) by file (34a); no engine gate, no MapLibre test path, no "saved satellite is gone" notice.
+- [ ] 2026-12-05 — step 2 PR 2: six look questions, `T1411-files/corridors-save.md` "Look questions".
 - [x] 2026-12-04 — T1191 (the naming model, set for 0.12.0 on 12-01) against today's app-only scope: later data release,
   keep in 0.12.0, or decide later? → "this seems obsolete? " (2026-12-04); shown it is half done (access tags built,
   the composer never built): "Keep it in 0.12.0" (2026-12-04). Step 7 above.

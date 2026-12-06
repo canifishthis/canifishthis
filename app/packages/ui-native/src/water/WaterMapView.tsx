@@ -27,7 +27,7 @@ import { MapScreen } from "../MapScreen";
 import { useSplitReport, useWaterMapSplit, WaterInset, WaterSplit } from "../WaterFrame";
 import { Icon } from "../icons";
 import { Chevron } from "../Chevron";
-import { CorridorSave } from "../corridors/CorridorSave";
+import { useCorridorSave } from "../corridors/useCorridorSave";
 import { useTestbedFlag } from "../testbedFlag";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
@@ -144,11 +144,17 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   const dayLine = DAY_LABELS.map(day, bcNow());
   // (T731) a step into another water keeps the bar's height (an open parts list, a water with no exit: T875 holds the rest)
   const floor = useBarFloor(dv ? dv.regs.item : dt ? dt.regs.item : null, dv ? (dv.steps ? "steps" : "no-steps") : "tidal");
+  // (T1411) a phone's satellite corridor of this water: the whole water's sections and its parts' (the web: none, by file)
+  const corridorWater = useMemo(() => dv && dv.wholeBounds
+    ? { item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, box: dv.wholeBounds,
+        at: map.at } : null, [dv, item, map.at]);
+  const save = useCorridorSave(corridorWater, palette);
 
   const mapPane = (
       <View style={split ? { flex: 1, minWidth: 0, minHeight: 0 } : { flex: 1 }}>
         <MapScreen palette={palette} {...map} onDrawn={onDrawn}
-                   highlight={dv?.selected ?? []}
+                   // (T1411) while a satellite corridor's part is chosen, that part is lit
+                   highlight={save.lit ?? dv?.selected ?? []}
                    inSeason={d.inSeason}
                    water={dv?.water ?? []}
                    // (T175) the whole water's line at every zoom, and it opens no further out than its first zoom
@@ -172,6 +178,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                      // (T731) the last water's map while the next is read: its sections are not this frame's to step on
                      if (kept) return;
                      const sid = Number(id);
+                     if (save.tap(sid)) return;   // (T1411) an end of a satellite corridor's part
                      if (vm && (vm.selected.includes(sid) || vm.water.includes(sid))) act({ type: "section", sid });
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
                    }} />
@@ -188,9 +195,8 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
         )}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}
         {!kept && vm?.pop && <MarkPop vm={vm} palette={palette} act={act} />}
-        {/* (T1411) a phone's satellite corridor of this water: the whole water's lines, read from the tiles */}
-        <CorridorSave water={dv && dv.wholeBounds
-          ? { item, name: dv.where, sections: [...dv.selected, ...dv.water], box: dv.wholeBounds, at: map.at } : null} />
+        {/* (T1411) a phone's satellite corridor of this water: its window, and the hint while a part's ends are tapped */}
+        {save.over}
       </View>
   );
   /*
@@ -230,6 +236,8 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                 above "Show regulations" and the exit's place */}
             {split && steps(dv)}
             {!split && <Parts vm={dv} palette={palette} act={d.act} split={false} />}
+            {/* (T1411) "Save satellite for offline", under the parts (a phone's only) */}
+            {!split && save.bar}
             {/* (T582) which day the map's rules are for: a tab switch never changes the day silently */}
             {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
             <Text style={{ ...TYPE.section, color: palette.faint }} testID="water-map-where">{dv.where}</Text>
@@ -247,6 +255,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
               </Text>
             </Pressable>
             {split && <Parts vm={dv} palette={palette} act={d.act} split />}
+            {split && save.bar}
             {/* (T203, T214 item 4) LAST, in a place kept for it. The bar sits at the foot of the screen, so a line that
                 appears (only at the mouth part) grows it UPWARD and lifts every control above it, whatever its order
                 (T203's "last" was not enough: the steps and "Show regulations" still jumped). On a water whose mouth

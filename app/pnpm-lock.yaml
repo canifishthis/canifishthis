@@ -16,6 +16,9 @@ overrides:
   expo-image-manipulator: 58.0.15
 
 patchedDependencies:
+  '@rnmapbox/maps@10.3.19':
+    hash: k3uimgnwpksil3w552gqhvosda
+    path: patches/@rnmapbox__maps@10.3.19.patch
   react-native-pdf@7.0.5:
     hash: fqs6fwtwbkoye2u7ztmxdfju5m
     path: patches/react-native-pdf@7.0.5.patch
@@ -104,7 +107,7 @@ importers:
         version: 12.0.1(react-native@0.88.0(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       '@rnmapbox/maps':
         specifier: 10.3.19
-        version: 10.3.19(expo@58.0.19)(react-dom@19.3.0(react@19.3.0))(react-native@0.88.0(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+        version: 10.3.19(patch_hash=k3uimgnwpksil3w552gqhvosda)(expo@58.0.19)(react-dom@19.3.0(react@19.3.0))(react-native@0.88.0(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       expo:
         specifier: 58.0.19
         version: 58.0.19(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.15)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native@0.88.0(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@5.9.3)
@@ -223,7 +226,7 @@ importers:
         version: 5.7.2
       '@rnmapbox/maps':
         specifier: 10.3.19
-        version: 10.3.19(expo@58.0.19)(react-dom@19.3.0(react@19.3.0))(react-native@0.88.0(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+        version: 10.3.19(patch_hash=k3uimgnwpksil3w552gqhvosda)(expo@58.0.19)(react-dom@19.3.0(react@19.3.0))(react-native@0.88.0(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       expo:
         specifier: '*'
         version: 58.0.19(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.15)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native@0.88.0(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@5.9.3)
@@ -5490,7 +5493,7 @@ snapshots:
       '@resvg/resvg-js-win32-ia32-msvc': 2.6.2
       '@resvg/resvg-js-win32-x64-msvc': 2.6.2
 
-  '@rnmapbox/maps@10.3.19(expo@58.0.19)(react-dom@19.3.0(react@19.3.0))(react-native@0.88.0(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)':
+  '@rnmapbox/maps@10.3.19(patch_hash=k3uimgnwpksil3w552gqhvosda)(expo@58.0.19)(react-dom@19.3.0(react@19.3.0))(react-native@0.88.0(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@turf/along': 6.5.0
       '@turf/distance': 6.5.0

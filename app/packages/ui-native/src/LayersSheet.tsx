@@ -6,7 +6,8 @@
  * the layer registry (`core/layers.ts`), so a new layer is one registry entry and no change here.
  *
  *  - Greyed tiles say why in their own tag: NEEDS A CONNECTION (Satellite offline, with SHOWING on the drawn map), COMING SOON
- *    (declared, not built: Corridors).
+ *    (declared, not built: none today).
+ *  - (T1411) Corridors (a phone's) is a button, not a choice: its tag says how many are saved, and it opens More > Offline maps.
  *  - NOT HERE: the data sources, live data and credits (the menu's Data sources & dates page, and the map's own attribution) and
  *    the app's colours (the menu's Display page).
  */
@@ -50,7 +51,7 @@ const ROW_ICON: Readonly<Record<string, IconName>> = { "overlay.spots": "spots" 
 
 const option = (p: Palette, t: LayerTileVM): Option =>
   ({ k: t.id, t: t.label, note: t.note ?? undefined, tag: t.tag ?? undefined, swatch: swatch(p, t.id),
-     disabled: !t.enabled });
+     disabled: !t.enabled, ...(t.opens ? { opens: true as const } : {}) });
 
 export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
   open: boolean; onClose: () => void; palette: Palette;

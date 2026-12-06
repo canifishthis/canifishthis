@@ -2,14 +2,14 @@
  * (T238, owner 2026-10-29: regulations never per region) THE OFFLINE MAPS PAGE, drawn: on the web over the real release
  * source and a Cache Storage stand-in — the regulations' fixed row with what the browser holds, no Save / Remove; on a
  * phone the regulations always on it, the regions part of the province map, the release download's progress and Resume, the Wi-Fi-only switch (T231's setting,
- * inverted). Every press named and reaching 44 × 44 (the T40 audits). (T1154) The satellite imagery kept by region: no
- * row while the device lists none (Esri's, always), a whole row when it lists one.
+ * inverted). Every press named and reaching 44 × 44 (the T40 audits). (T1154, T1411) The satellite kept by area: no row
+ * while none is kept (the web, always), a whole row with its bar and its one action for each of a phone's corridors.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { parseManifest, sha256Hex, type UpdateSnapshot } from "@app/data";
-import { IMAGERY, type ImageryRegion, type OfflineImagery } from "@app/core";
-import { offlineImagery, releaseLoader, type ReleaseLoader } from "@app/data/release";
+import type { ImageryAction, ImageryRegion, KeptImagery } from "@app/core";
+import { releaseLoader, type ReleaseLoader } from "@app/data/release";
 import { useOfflineMaps } from "@app/ui";
 import { releaseCache, releaseSource } from "@app/data/release/platform";
 import { LIGHT } from "../theme";
@@ -48,9 +48,8 @@ async function webLoader(): Promise<ReleaseLoader> {
                                                            fetch: fetchImpl }), async () => { throw new Error("no"); });
 }
 
-/** the provider in use's offline imagery (Esri's: none) unless a test hands its own */
-const NONE = offlineImagery(IMAGERY);
-function Harness({ imagery = NONE, ...p }: Omit<Parameters<typeof useOfflineMaps>[0], "imagery"> & { imagery?: OfflineImagery }) {
+/** none kept (the web's, always) unless a test hands its own */
+function Harness({ imagery = null, ...p }: Omit<Parameters<typeof useOfflineMaps>[0], "imagery"> & { imagery?: KeptImagery | null }) {
   const c = useOfflineMaps({ ...p, imagery });
   return c ? <OfflinePage c={c} palette={LIGHT} /> : null;
 }
@@ -106,28 +105,29 @@ describe("the phone: the installed set", () => {
   });
 });
 
-describe("(T1154) the satellite imagery kept by region", () => {
-  const listing = (regions: readonly ImageryRegion[]) => {
-    const asked = { n: 0 };
-    const fake: OfflineImagery = { ...NONE, list: async () => { asked.n++; return regions; } };
-    return { asked, fake };
-  };
-
-  it("the device lists none (Esri's, today): no heading and no row; the page as it was", async () => {
-    const { asked, fake } = listing([]);
-    render(<Harness loader={await webLoader()} open platform="phone" imagery={fake} />);
-    await waitFor(() => expect(asked.n).toBe(1));
+describe("(T1154, T1411) the satellite kept by area", () => {
+  it("none kept (the web, always): no heading and no row; the page as it was", async () => {
+    render(<Harness loader={await webLoader()} open platform="phone" imagery={{ regions: [], act: () => {} }} />);
     expect([screen.queryByTestId("offline-imagery"), screen.queryByText("Satellite by area"), text("offline-total")])
       .toEqual([null, null, "Storage used459.9 MB"]);
   });
 
-  it("a fake lists one: its heading and its row whole, counted in storage, no action", async () => {
-    const { fake } = listing([{ id: "c1", name: "Cowichan River", bytes: 12_300_000, state: "kept" }]);
-    render(<Harness loader={await webLoader()} open platform="phone" imagery={fake} />);
-    await waitFor(() => expect(screen.queryByTestId("offline-imagery")).not.toBeNull());
-    expect([text("offline-imagery"), screen.getByTestId("offline-row-imagery-c1").getAttribute("aria-label"),
-            text("offline-total"), screen.queryAllByRole("button")])
-      .toEqual(["Satellite by areaCowichan River12.3 MBKept on this device", "Cowichan River: 12.3 MB. Kept on this device.",
-                "Storage used472.2 MB", []]);
+  it("a phone's corridors: each row whole, a bar while it downloads, Stop or Remove pressed with its own id", async () => {
+    const pressed: [string, ImageryAction][] = [];
+    const regions: ImageryRegion[] = [
+      { id: "c1", name: "Cowichan River · whole river", bytes: 12_300_000, state: "kept", note: "Standard detail · 45 km" },
+      { id: "c2", name: "Mamquam River · lowest 12 km", bytes: 3_600_000, of: 8_000_000, progress: 0.45, state: "downloading",
+        note: "Close-up detail · 12 km" }];
+    render(<Harness loader={await webLoader()} open platform="phone" imagery={{ regions, act: (id, a) => pressed.push([id, a]) }} />);
+    expect([screen.getByTestId("offline-row-imagery-c1").getAttribute("aria-label"), text("offline-state-imagery-c2"),
+            text("offline-total"), screen.getByRole("progressbar").getAttribute("aria-valuenow"),
+            screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))])
+      .toEqual(["Cowichan River · whole river: 12.3 MB. Kept on this device · Standard detail · 45 km.",
+                "Downloading · Close-up detail · 12 km · 45%", "Storage used475.8 MB", "45",
+                ["Remove: Cowichan River · whole river", "Stop: Mamquam River · lowest 12 km"]]);
+    fireEvent.click(screen.getByLabelText("Stop: Mamquam River · lowest 12 km"));
+    fireEvent.click(screen.getByLabelText("Remove: Cowichan River · whole river"));
+    expect(pressed).toEqual([["c2", "stop"], ["c1", "remove"]]);
+    expect(pressAudit(screen.getByTestId("offline-page")).bad).toEqual([]);
   });
 });

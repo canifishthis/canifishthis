@@ -91,7 +91,8 @@
       "expo-image-manipulator": "58.0.15"
     },
     "patchedDependencies": {
-      "react-native-pdf@7.0.5": "patches/react-native-pdf@7.0.5.patch"
+      "react-native-pdf@7.0.5": "patches/react-native-pdf@7.0.5.patch",
+      "@rnmapbox/maps@10.3.19": "patches/@rnmapbox__maps@10.3.19.patch"
     }
   }
 }

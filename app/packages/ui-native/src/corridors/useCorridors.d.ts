@@ -24,3 +24,5 @@ export interface CorridorsVM {
 export declare const HAS_CORRIDORS: boolean;
 /** `front`: the map in front (a water's page over the browse map: "water"). */
 export declare function useCorridors(i: { chosen: Basemap; imageryUp: boolean; front: CorridorMap }): CorridorsVM;
+/** How many satellite corridors this phone keeps (the Layers sheet's Corridors row); the web: 0 (it lists no row). */
+export declare function useCorridorsSaved(): number;

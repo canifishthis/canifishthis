@@ -6,7 +6,7 @@
  * ignored makes a case here fail — memory "checks seeded from input launder").
  */
 import { describe, expect, it } from "vitest";
-import { LAYER_DEFAULTS, LAYERS, RETIRED_LAYER_IDS, availability, chooseLayer, chooseShow, layersVM, restoreLayers, saveLayers, waterLegend, wantsLakeFacts, depthLegend,
+import { LAYER_DEFAULTS, LAYERS, RETIRED_LAYER_IDS, availability, chooseLayer, layerOpens, chooseShow, layersVM, restoreLayers, saveLayers, waterLegend, wantsLakeFacts, depthLegend,
          type LayerFacts } from "./layers";
 
 const NONE: LayerFacts = { carries: { stocked: false }, online: true };
@@ -59,7 +59,8 @@ describe("availability: built -> release -> network", () => {
   const e = (id: string) => LAYERS.find((x) => x.id === id)!;
   it("each branch, with its reason", () => {
     expect([
-      availability(e("ground.corridors"), FED),
+      // no entry waits to be built today (T1411: Corridors was the last); the branch on an entry made for it
+      availability({ ...e("ground.satellite"), needs: { built: false } }, FED),
       availability(e("water.stocked"), NONE),
       availability(e("water.stocked"), FED),
       availability(e("ground.satellite"), OFFLINE),
@@ -93,7 +94,7 @@ describe("layersVM: the sheet, whole", () => {
       .toEqual({
         title: "Layers",
         ground: { title: "Map", note: null,
-                  tiles: ["ground.map *", "ground.satellite", "ground.corridors (off) [Coming soon]"] },
+                  tiles: ["ground.map *", "ground.satellite", "ground.corridors [None saved]"] },
         overlays: { title: "On the map", rows: SHARED_ROWS },
         tab: { title: "This tab", rows: [] },
         effective: { basemap: "map", water: "regulations", show: "discharge",
@@ -136,7 +137,7 @@ describe("layersVM: the sheet, whole", () => {
   it("satellite offline: Map tagged SHOWING, Satellite kept chosen but greyed and tagged, the reason said", () => {
     const vm = layersVM("map", { ...LAYER_DEFAULTS, ground: "ground.satellite" }, OFFLINE);
     expect([tiles(vm.ground.tiles), vm.ground.note, vm.effective.basemap]).toEqual([
-      ["ground.map [Showing]", "ground.satellite * (off) [Needs a connection]", "ground.corridors (off) [Coming soon]"],
+      ["ground.map [Showing]", "ground.satellite * (off) [Needs a connection]", "ground.corridors [None saved]"],
       "Satellite needs a connection. Showing the map until you are back online; satellite returns by itself.",
       "satellite"]);
   });
@@ -166,7 +167,7 @@ describe("layersVM: the sheet, whole", () => {
     expect({ title: vm.title, ground: tiles(vm.ground.tiles), overlays: { ...vm.overlays, rows: tiles(vm.overlays.rows) },
              tab: { ...vm.tab, rows: tiles(vm.tab.rows) }, effective: vm.effective }).toEqual({
       title: "Layers",
-      ground: ["ground.map *", "ground.satellite", "ground.corridors (off) [Coming soon]"],
+      ground: ["ground.map *", "ground.satellite", "ground.corridors [None saved]"],
       overlays: { title: "On the map", rows: SHARED_ROWS },
       tab: { title: "This tab", rows: ["overlay.gauges *", "overlay.arrows *"] },
       effective: { basemap: "map", water: "regulations", show: "discharge", groups: { ownership: false, obstacles: false },
@@ -317,10 +318,18 @@ describe("(T1269) the lake file's own states are said, never 'No data yet' for a
 });
 
 describe("(T1411) the Corridors row: phones only", () => {
-  const row = (corridors?: boolean) => layersVM("map", LAYER_DEFAULTS, { ...NONE, corridors }).ground.tiles
-    .filter((t) => t.id === "ground.corridors").map((t) => `${t.label} · ${t.note} · ${t.tag} · ${t.enabled}`);
-  it("the web (no corridors) lists no Corridors row; a phone keeps today's row until saving is built", () => {
-    const today = ["Corridors · Close-up photos of rivers. Download them to use offline. · Coming soon · false"];
-    expect([row(false), row(true), row(undefined)]).toEqual([[], today, today]);
+  const row = (corridors?: false | number) => layersVM("map", LAYER_DEFAULTS, { ...NONE, corridors }).ground.tiles
+    .filter((t) => t.id === "ground.corridors").map((t) => `${t.label} · ${t.note} · ${t.tag} · ${t.enabled} · ${t.opens}`);
+  it("the web (no corridors) lists no Corridors row; a phone's says how many it keeps and opens Offline maps", () => {
+    const words = "Corridors · Close-up photos of rivers. Download them to use offline.";
+    expect([row(false), row(0), row(undefined), row(2)]).toEqual([[], [`${words} · None saved · true · offline`],
+      [`${words} · None saved · true · offline`], [`${words} · 2 saved · true · offline`]]);
+  });
+
+  it("pressed, it opens a page: never chosen, never the ground (a stored choice of it draws the Map)", () => {
+    expect([layerOpens("ground.corridors"), layerOpens("ground.satellite"), chooseLayer(LAYER_DEFAULTS, "ground.corridors", NONE)])
+      .toEqual(["offline", null, LAYER_DEFAULTS]);
+    const vm = layersVM("map", { ...LAYER_DEFAULTS, ground: "ground.corridors" }, NONE);
+    expect([vm.effective.basemap, vm.ground.tiles.filter((t) => t.chosen).map((t) => t.id)]).toEqual(["map", ["ground.map"]]);
   });
 });

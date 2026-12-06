@@ -5,25 +5,29 @@
  * nothing until you see the ramp, and a reader deciding what to put on a map is deciding
  * what the map will LOOK like — so the control shows it before they commit.
  */
-import { View } from "react-native";
+import { Image, View, type ImageSourcePropType } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { LABEL_SCALE, TYPE } from "./type";
 import { Badge, BadgeRow } from "./Badge";
-import type { Palette } from "./theme";
+import { SPACE, type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 
 export interface Option {
   k: string;
   t: string;
-  /** Three colours, drawn as stacked lines or a row of squares. */
-  swatch: readonly [string, string, string];
+  /** Three colours, drawn as stacked lines or a row of squares; absent: none (a choice with a picture, or words alone). */
+  swatch?: readonly [string, string, string];
+  /** (T1411) a picture of what the choice gives, full width over its words (the save window's Standard / Close-up). */
+  picture?: ImageSourcePropType;
   /** Greyed and not pressable; said to a screen reader (`aria-disabled`, AGENTS 34). The row says why beside it. */
   disabled?: boolean;
   /** A small line under the label ("Drawn · works offline"). */
   note?: string;
   /** An upper-case state in the tile ("No data yet", "Coming soon", "Showing") — drawn at full strength even greyed. */
   tag?: string;
+  /** (T1411) pressed, it opens a page instead of being chosen (the Layers sheet's Corridors row): a button, never checked. */
+  opens?: true;
 }
 
 export function OptionRow({ palette, options, value, onChange, shape, label }: {
@@ -38,7 +42,8 @@ export function OptionRow({ palette, options, value, onChange, shape, label }: {
         const off = o.disabled === true;
         return (
           <Pressable {...hitProps({ w: 60, h: 51 })} key={o.k} onPress={off ? undefined : () => onChange(o.k)} disabled={off}
-                     accessibilityRole="radio" aria-checked={on} aria-disabled={off} accessibilityLabel={o.t}
+                     accessibilityRole={o.opens ? "button" : "radio"} aria-checked={o.opens ? undefined : on}
+                     aria-disabled={off} accessibilityLabel={o.t}
                      testID={`option-${o.k}`}
                      style={{ flex: 1, alignItems: "center", gap: 7, borderRadius: palette.r.box,
                               // greyed as the app's other disabled controls are (Button: 0.4)
@@ -52,7 +57,14 @@ export function OptionRow({ palette, options, value, onChange, shape, label }: {
                               // chosen but unavailable (satellite offline): the choice is kept, drawn as a dashed frame
                               borderStyle: on && off ? "dashed" : "solid",
                               backgroundColor: on ? palette.tint : "transparent" }}>
-            {shape === "line" ? (
+            {o.picture && (
+              // its box's width, less a margin each side: never the file's own width (a 480 px picture spilled out)
+              <View style={{ alignSelf: "stretch", paddingHorizontal: SPACE.s2 }}>
+                <Image source={o.picture} resizeMode="cover" accessibilityIgnoresInvertColors
+                       style={{ width: "100%", height: undefined, aspectRatio: 5 / 3, opacity: off ? 0.45 : 1 }} />
+              </View>
+            )}
+            {!o.swatch ? null : shape === "line" ? (
               <View style={{ width: 26, gap: 3, opacity: off ? 0.45 : 1 }}>
                 {o.swatch.map((c, i) => (
                   <View key={i} style={{ height: 3, backgroundColor: c }} />

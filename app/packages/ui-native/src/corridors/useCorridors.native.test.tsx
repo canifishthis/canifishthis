@@ -10,7 +10,7 @@ import type { Camera } from "@app/map";
 import { CORRIDORS } from "./native/store";
 import { useCorridors } from "./useCorridors.native";
 
-const kept: Corridor = { id: "a", item: "item-a", name: "River A", detail: "standard", state: "kept", bytes: null,
+const kept: Corridor = { id: "a", item: "item-a", name: "River A", detail: "standard", state: "kept", bytes: null, noun: "river", part: "whole", km: 1, of: null, progress: null,
                          ...corridorShape([[[-124.1, 48.75], [-123.7, 48.75]]])! };
 const on = (zoom: number): Camera => ({ lon: -123.9, lat: 48.75, zoom, bounds: [-123.95, 48.74, -123.85, 48.76] });
 const far = (zoom: number): Camera => ({ lon: -120, lat: 50, zoom, bounds: [-121, 49.5, -119, 50.5] });

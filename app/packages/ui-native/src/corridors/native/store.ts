@@ -1,8 +1,20 @@
 /**
  * (T1411 step 2) THE PHONE'S ONE STORE OF SAVED SATELLITE CORRIDORS (`@app/core/corridors` `corridorStore`): the map's
  * outlines and plain ground, the key rows, the save window, the Offline maps rows and the storage used all read this one.
+ * Its downloads (`saver()`, PR 2) fill it from the Maps SDK's own regions, the one source of truth.
  * Imported only by `*.native.*` files: the web has no corridor (owner 2026-12-05).
  */
 import { corridorStore } from "@app/core/corridors";
+import { corridorPacks } from "@app/map/corridor-packs";
+import { connectivity } from "../../connectivity";
+import { corridorSaver, type CorridorSaver } from "./saver";
 
 export const CORRIDORS = corridorStore();
+
+let one: CorridorSaver | null = null;
+/** The phone's corridor downloads, made on first use (the Maps SDK's module is asked for then: a build without it throws,
+ *  named). A connection that cannot say whether it is metered is not metered (`Connectivity.metered`). */
+export const saver = (): CorridorSaver => one ??= corridorSaver({
+  packs: corridorPacks(), store: CORRIDORS,
+  net: { metered: () => connectivity.metered?.() ?? false, watchMetered: (f) => connectivity.watchMetered?.(f) ?? (() => {}) },
+});

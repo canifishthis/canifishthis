@@ -28,13 +28,15 @@ import type { Bbox } from "./searchGeometry";
 
 export type { Bbox };
 
-/** The two saved details of the save window (Standard / Close-up), as zoom ranges: Mapbox's tile packs index z11-14 at
- *  z11 and z15-16 at z12 (the proposal's "Numbers"). Past `maxZoom` the saved picture is stretched. The one table the
- *  layers, the key, the window and the download read. */
+/** The two saved details of the save window (Standard / Close-up), as zoom ranges, cut where Mapbox Satellite's tile
+ *  packs are cut. MEASURED on the test phone (2026-12-05, `tickets/T1411-files/corridors-save.md`): z11-13 come in z11
+ *  packs, z14-15 in z12 packs, and z16 has no packs (a region of z16 alone loads nothing). The proposal's z11-14 / z11-16
+ *  fetched the very same packs (z14 brings z15 with it) at the very same size, so: Standard z11-13, Close-up z11-15.
+ *  Past `maxZoom` the saved picture is stretched. The one table the layers, the key, the window and the download read. */
 export type CorridorDetail = "standard" | "closeup";
 export const CORRIDOR_ZOOMS: Readonly<Record<CorridorDetail, { readonly minZoom: number; readonly maxZoom: number }>> = {
-  standard: { minZoom: 11, maxZoom: 14 },
-  closeup: { minZoom: 11, maxZoom: 16 },
+  standard: { minZoom: 11, maxZoom: 13 },
+  closeup: { minZoom: 11, maxZoom: 15 },
 };
 
 /** The first zoom any saved detail draws its picture at: the plain ground's floor too. */
@@ -42,6 +44,9 @@ export const CORRIDOR_MIN_ZOOM = Math.min(...Object.values(CORRIDOR_ZOOMS).map((
 
 /** The band each side of the river, metres (the prototype's 400 m, measured in the proposal). */
 export const CORRIDOR_HALF_WIDTH_M = 400;
+
+/** Which of a water a corridor holds (`Corridor.part`). */
+export type CorridorPart = "whole" | "lowest" | "highest" | "middle";
 
 /** GeoJSON coordinates: [lon, lat] pairs, rings, polygons. */
 export type LonLat = readonly [number, number];
@@ -55,14 +60,27 @@ export interface Corridor {
   /** the water's name, as its page prints it */
   readonly name: string;
   readonly detail: CorridorDetail;
+  /** what the water is called in words ("river", "lake": `waterNoun`), for "whole river" */
+  readonly noun: string;
+  /** which of it is saved: the whole water, or a part from its mouth up ("lowest"), from its top down ("highest"), or
+   *  between ("middle") (`corridorPartOf`) */
+  readonly part: CorridorPart;
+  /** the length of river saved, whole km; null: a lake's (its shore is no length a reader asks for) */
+  readonly km: number | null;
   /** the download's state (the Offline maps page's words, `OFFLINE_WORDS.imagery.state`) */
   readonly state: ImageryRegion["state"];
   /** bytes on the device (null: not known yet) */
   readonly bytes: number | null;
+  /** the bytes the save window said it would take (`corridorEstimate`); null: not known */
+  readonly of: number | null;
+  /** while downloading: the share done, 0-1 (the engine's own count); null: not known yet */
+  readonly progress: number | null;
   /** the corridor's box [west, south, east, north] */
   readonly box: Bbox;
   /** its outline: the river's band, joined (`corridorShape`) */
   readonly shape: MultiPolygonCoords;
+  /** (W46) a region whose record did not read (`corridorUnread`): a failed row to remove, no water, no outline */
+  readonly unread?: true;
 }
 
 /** The key rows' words (plain, short: an English-second-language reader, owner 2026-11-30), picked whole with option B. */
@@ -209,7 +227,7 @@ export interface CorridorStore {
   subscribe(listener: () => void): () => void;
   /** the whole list (from the engine's own list of what it keeps) */
   set(corridors: readonly Corridor[]): void;
-  /** one corridor added, or its state and size moved */
+  /** one corridor added (last), or its state and size moved (in its place) */
   put(c: Corridor): void;
   remove(id: string): void;
 }
@@ -235,7 +253,9 @@ export function corridorStore(initial: readonly Corridor[] = [], report: (e: unk
     get: () => now,
     subscribe: (f) => { listeners.add(f); return () => { listeners.delete(f); }; },
     set: next,
-    put: (c) => next([...now.corridors.filter((x) => x.id !== c.id), c]),
+    // in its place (a progress tick moves nothing: the rows keep their order, and the outlines stay the same list)
+    put: (c) => next(now.corridors.some((x) => x.id === c.id) ? now.corridors.map((x) => (x.id === c.id ? c : x))
+                                                               : [...now.corridors, c]),
     remove: (id) => next(now.corridors.filter((x) => x.id !== id)),
   };
 }
@@ -281,7 +301,7 @@ function pointIn([x, y]: LonLat, poly: readonly (readonly LonLat[])[]): boolean 
  * with no saved picture in it; there the key says nothing and the ground stays the drawn map's). Exact and cheap, with
  * no clipping: an edge of the outline in the screen, or the screen wholly inside the outline.
  */
-export function corridorOnScreen(c: Corridor, b: Bbox): boolean {
+export function corridorOnScreen(c: Pick<Corridor, "shape" | "box">, b: Bbox): boolean {
   if (!overlaps(c.box, b)) return false;
   for (const poly of c.shape)
     for (const ring of poly)

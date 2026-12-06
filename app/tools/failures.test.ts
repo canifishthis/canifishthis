@@ -139,6 +139,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "apps/mobile/src/locate.native.ts": { n: 2, why: ENV },
   "apps/mobile/src/locate.web.ts": { n: 1, why: CAP },
   "apps/mobile/src/memoryTrim.native.ts": { n: 1, why: "hands the failure to `failed` (App.tsx passes reportFailure)" },
+  "packages/ui-native/src/corridors/native/saver.ts": { n: 8, why: "(T1411) hands every failure to its `report` (core's reportFailure; a test passes its own) or to `failed`, which marks the corridor's row failed and reports it" },
   "apps/mobile/src/splash.ts": { n: 1, why: "the splash hides early; nothing lost" },
   "apps/mobile/src/systemBack.web.ts": { n: 1, why: `${WARM} (T737: the address bar's lines fetched ahead, through the lane; linkSearch's own read of the file asks again and reports via onMissing)` },
   "packages/core/src/appUpdate.ts": { n: 1, why: "T390: the kept once-a-day check, unreadable → asked again today" },

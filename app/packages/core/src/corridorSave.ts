@@ -1,0 +1,368 @@
+/**
+ * (T1411 step 2, PR 2) SAVING A SATELLITE CORRIDOR: the owner's pick B (2026-12-05), its save flow as the proposal drew it
+ * (`tickets/T1411-files/corridors-proposal.md`, "Save (shared with B and C)"):
+ *
+ *   WINDOW   "Save satellite for offline" on the water's Map tab: Whole river / Part of it (its two ends tapped on the
+ *            map); Standard / Close-up, each with the same spot's picture; "About N MB on this device. Parts you already
+ *            saved are not downloaded again."; Download (`corridorSaveVM`).
+ *   SIZE     the engine's own unit is the TILE PACK (Mapbox: "Tile packs", docs.mapbox.com/android/maps/guides/offline/
+ *            concepts). MEASURED for Mapbox Satellite on the test phone: the z11-13 band is fetched by whole z11 tiles,
+ *            the z14-15 band by whole z12 tiles. A corridor fetches every pack its outline touches; a pack another saved
+ *            corridor holds is not fetched again. The Maps SDK gives no size before a download (@rnmapbox/maps 10.3.19
+ *            has no estimate), so the size is the new packs times each band's measured bytes (`corridorEstimate`).
+ *   LIMIT    the SDK refuses more than `PACK_LIMIT` unique packs over every region: the window says so before a download
+ *            (`refused`), and an engine refusal is a failed row, reported.
+ *   RECORD   what the phone keeps of a corridor is the engine's own region and, in its metadata, this record
+ *            (`corridorRecord` / `corridorFromRecord`): ONE source of truth, so an app restart lists exactly what the
+ *            engine holds (no second list to drift from it).
+ *   ROWS     More > Offline maps, "Satellite by area": each corridor's row (`corridorRegions`).
+ *
+ * A phone's only, as `./corridors.ts` (reached through `@app/core/corridor-save`, from `native` files alone).
+ */
+import { megabytes } from "./install";
+import { waterNoun } from "./regs/words";
+import { WATER_MAP_WORDS } from "./waterNav";
+import type { ImageryRegion } from "./offline";
+import { CORRIDOR_ZOOMS, corridorOnScreen, corridorShape, type Bbox, type Corridor, type CorridorDetail, type CorridorPart, type LonLat,
+         type MultiPolygonCoords } from "./corridors";
+
+// ---- the words ------------------------------------------------------------------------------------------------------
+
+/** The save window's and the rows' words (plain, short: an English-second-language reader, owner 2026-11-30). The window's
+ *  were drawn in the proposal the owner picked from; the ones marked NEW are this build's, a proposal until he says yes. */
+export const CORRIDOR_SAVE_WORDS = {
+  /** the Map tab's button, and the window's title */
+  open: "Save satellite for offline",
+  close: "Close",
+  which: (name: string) => `${name} · Which part`,
+  whole: (noun: string) => `Whole ${noun}`,
+  part: "Part of it",
+  partNote: "Choose the two ends on the map",
+  /** NEW: the part chosen, under "Part of it" */
+  partChosen: (part: string) => `Chosen: ${part}`,
+  detail: "Detail",
+  details: {
+    standard: { name: "Standard", note: "Bends, roads and trails" },
+    closeup: { name: "Close-up", note: "Gravel bars and fast water" },
+  } satisfies Record<CorridorDetail, { name: string; note: string }>,
+  about: (size: string) => `about ${size}`,
+  size: (size: string) => `About ${size} on this device`,
+  shared: "Parts you already saved are not downloaded again.",
+  /** NEW: every pack it needs is already on the phone (Download is greyed: nothing to fetch) */
+  held: "It is already on this device.",
+  /** NEW: the size is being found (the river's lines are read from the map) */
+  sizing: "Finding the size…",
+  /** NEW: its lines could not be read from the map (reported) */
+  unread: "The app could not read this water from the map. This is an error in the app.",
+  note: "Saved satellite works with no internet. Remove it any time in More, Offline maps.",
+  download: "Download",
+  /** NEW: past the engine's limit (`PACK_LIMIT`) */
+  full: "Too much satellite is saved on this device. Remove some in More, Offline maps first.",
+  /** NEW: the two ends, tapped on the map */
+  pick: {
+    first: "Tap one end of the part on the river.",
+    second: "Now tap the other end.",
+    cancel: "Cancel",
+  },
+  /** the rows' names and notes: "Cowichan River · whole river", "Standard detail · 45 km" */
+  partWords: {
+    whole: (noun: string) => `whole ${noun}`,
+    lowest: (km: number) => `lowest ${km} km`,
+    highest: (km: number) => `highest ${km} km`,
+    middle: (km: number) => `${km} km part`,
+    /** NEW: a part of a lake (a shore has no length a reader asks for) */
+    lake: (noun: string) => `part of the ${noun}`,
+  },
+  detailNote: (detail: string) => `${detail} detail`,
+  km: (km: number) => `${km} km`,
+  /** NEW: a saved area whose record the app cannot read (reported): its row's name, so it can be removed */
+  unreadArea: "Unknown satellite area",
+} as const;
+
+// ---- a corridor's part and length -----------------------------------------------------------------------------------
+
+/** Metres per degree of latitude, and of longitude at the equator (as `./corridors.ts`). */
+const M_LAT = 110_540, M_LON = 111_320;
+
+/** The lines' length, km (each segment flat at its own latitude: exact to well under 1% at a river's scale). */
+export function linesKm(lines: readonly (readonly LonLat[])[]): number {
+  let m = 0;
+  for (const line of lines)
+    for (let i = 1; i < line.length; i++) {
+      const [x0, y0] = line[i - 1]!, [x1, y1] = line[i]!;
+      const k = M_LON * Math.cos((((y0 + y1) / 2) * Math.PI) / 180);
+      m += Math.hypot((x1 - x0) * k, (y1 - y0) * M_LAT);
+    }
+  return m / 1000;
+}
+
+/** Whole km for a row, never 0 (a short part is "1 km"). */
+export const wholeKm = (km: number): number => Math.max(1, Math.round(km));
+
+/** Which part parts `from`..`to` (either order) of `count` (mouth first) are: the whole water, or a part from its mouth up,
+ *  its top down, or between. */
+export function corridorPartOf(from: number, to: number, count: number): CorridorPart {
+  const lo = Math.min(from, to), hi = Math.max(from, to);
+  if (!Number.isInteger(lo) || lo < 0 || hi >= count) throw new Error(`corridor: parts ${from}-${to} of ${count}`);
+  return lo === 0 && hi === count - 1 ? "whole" : lo === 0 ? "lowest" : hi === count - 1 ? "highest" : "middle";
+}
+
+/** A corridor's part in words: "whole river", "lowest 12 km", "part of the lake". */
+export function corridorPartWords(c: Pick<Corridor, "noun" | "part" | "km">): string {
+  const W = CORRIDOR_SAVE_WORDS.partWords;
+  if (c.part === "whole") return W.whole(c.noun);
+  if (c.km === null) return W.lake(c.noun);
+  return W[c.part](c.km);
+}
+
+/** What the water is called in a corridor's words ("river", "lake"): `waterNoun`'s page form. */
+export const corridorNoun = (kind: string): string => waterNoun(kind, "page");
+
+/** The part a tapped section is in (mouth first); null: not one of this water's. */
+export function partOfSid(partSids: readonly (readonly number[])[], sid: number): number | null {
+  const i = partSids.findIndex((p) => p.includes(sid));
+  return i < 0 ? null : i;
+}
+
+/** The sections of parts `a`..`b` (either order), mouth first. */
+export function partsBetween(partSids: readonly (readonly number[])[], a: number, b: number): number[] {
+  return partSids.slice(Math.min(a, b), Math.max(a, b) + 1).flat();
+}
+
+/** A corridor's outline and length, from its lines (`@app/map/corridors` `corridorLines`); null: no line to widen.
+ *  The outline does not depend on the detail: one piece serves both of the window's estimates. */
+export interface CorridorPiece {
+  readonly shape: MultiPolygonCoords;
+  readonly box: Bbox;
+  readonly km: number;
+}
+
+export function corridorPiece(lines: readonly (readonly LonLat[])[]): CorridorPiece | null {
+  const got = corridorShape(lines);
+  return got && { ...got, km: linesKm(lines) };
+}
+
+/** The corridor a Download starts: the piece, the water and the reader's choices; its size the whole of its packs. */
+export function corridorOf(p: CorridorPiece, i: { readonly id: string; readonly item: string; readonly name: string;
+    readonly kind: string; readonly part: CorridorPart; readonly detail: CorridorDetail }): Corridor {
+  const c: Corridor = { id: i.id, item: i.item, name: i.name, detail: i.detail, noun: corridorNoun(i.kind), part: i.part,
+                        km: i.kind === "stream" ? wholeKm(p.km) : null, state: "downloading", bytes: 0, of: null, progress: 0,
+                        shape: p.shape, box: p.box };
+  return { ...c, of: corridorEstimate(c, []).bytes };
+}
+
+// ---- tile packs and the size ----------------------------------------------------------------------------------------
+
+/**
+ * The engine's packs for Mapbox Satellite: the zoom a band is fetched by, and the bytes one pack of it takes on the phone.
+ * MEASURED on the test phone (the AVD n1_pixel_mapbox, 2026-12-05, the test bed's `probe=zooms` on the Mamquam River): a
+ * region of z11, z12 or z13 alone was the 4 z11 packs its outline touches, 22,573,474 bytes; of z14 or z15 alone the 7
+ * z12 packs, 129,601,696 bytes; of z16 alone nothing. The whole river at z11-15 was those 11 packs, 152.2 MB. The
+ * engine's own figure replaces the estimate on the row once a download has bytes.
+ */
+const PACK_BANDS = [
+  { minZoom: 11, maxZoom: 13, at: 11, bytes: Math.round(22_573_474 / 4) },
+  { minZoom: 14, maxZoom: 15, at: 12, bytes: Math.round(129_601_696 / 7) },
+] as const;
+
+/** "The cumulative number of unique tile packs used in the tile regions cannot be greater than 750" (Mapbox, the
+ *  offline guide's limits). */
+export const PACK_LIMIT = 750;
+
+
+/** One pack: its band's index zoom and tile ("11/327/702"). */
+export type PackId = string;
+
+const tileX = (lon: number, z: number) => Math.floor(((lon + 180) / 360) * 2 ** z);
+const tileY = (lat: number, z: number) => {
+  const r = (lat * Math.PI) / 180;
+  return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** z);
+};
+const tileLon = (x: number, z: number) => (x / 2 ** z) * 360 - 180;
+const tileLat = (y: number, z: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) * 180) / Math.PI;
+
+/** The packs a corridor's outline touches at this detail (each band its zooms overlap). */
+export function corridorPacks(c: Pick<Corridor, "shape" | "box" | "detail">): Set<PackId> {
+  const z = CORRIDOR_ZOOMS[c.detail];
+  const out = new Set<PackId>();
+  for (const b of PACK_BANDS) {
+    if (b.maxZoom < z.minZoom || b.minZoom > z.maxZoom) continue;
+    const [w, s, e, n] = c.box;
+    for (let x = tileX(w, b.at); x <= tileX(e, b.at); x++)
+      for (let y = tileY(n, b.at); y <= tileY(s, b.at); y++) {
+        const tile: Bbox = [tileLon(x, b.at), tileLat(y + 1, b.at), tileLon(x + 1, b.at), tileLat(y, b.at)];
+        if (corridorOnScreen(c, tile)) out.add(`${b.at}/${x}/${y}`);
+      }
+  }
+  return out;
+}
+
+/** The tiles at zoom `z` the outline touches: the test bed's measure of the engine's packs (`probe=zooms`). */
+export function corridorCover(c: Pick<Corridor, "shape" | "box">, z: number): number {
+  const [w, s, e, n] = c.box;
+  let k = 0;
+  for (let x = tileX(w, z); x <= tileX(e, z); x++)
+    for (let y = tileY(n, z); y <= tileY(s, z); y++)
+      if (corridorOnScreen(c, [tileLon(x, z), tileLat(y + 1, z), tileLon(x + 1, z), tileLat(y, z)])) k++;
+  return k;
+}
+
+/** One pack's bytes on the phone (its band's, measured). */
+export const packBytes = (p: PackId) => PACK_BANDS.find((b) => p.startsWith(`${b.at}/`))!.bytes;
+
+/** What a new corridor would take: the packs not already held, their bytes, and whether every pack held then passes
+ *  the engine's limit. */
+export interface CorridorEstimate {
+  readonly packs: number;
+  readonly bytes: number;
+  /** past `PACK_LIMIT` with this one: the engine would refuse it */
+  readonly full: boolean;
+}
+
+/** The estimate for `c` beside the corridors already on the phone (kept or still coming: a failed one holds only what
+ *  came, and its packs are left out of what is held). */
+export function corridorEstimate(c: Pick<Corridor, "shape" | "box" | "detail">, held: readonly Corridor[]): CorridorEstimate {
+  const have = new Set<PackId>();
+  for (const h of held) if (h.state !== "failed") for (const p of corridorPacks(h)) have.add(p);
+  const fresh = [...corridorPacks(c)].filter((p) => !have.has(p));
+  return { packs: fresh.length, bytes: fresh.reduce((n, p) => n + packBytes(p), 0),
+           full: have.size + fresh.length > PACK_LIMIT };
+}
+
+// ---- the window -----------------------------------------------------------------------------------------------------
+
+/** The window's state, from the water open on the Map tab and the reader's choices. */
+export interface CorridorSaveInput {
+  readonly name: string;
+  readonly noun: string;
+  /** the part chosen: "whole", or the two parts tapped (null: not chosen yet), with its words once its lines are read */
+  readonly which: "whole" | "part";
+  readonly part: { readonly words: string } | null;
+  readonly detail: CorridorDetail;
+  /** each detail's estimate for the part chosen; null: still being worked out; "unread": its lines could not be read */
+  readonly estimate: Readonly<Record<CorridorDetail, CorridorEstimate>> | null | "unread";
+  /** the whole water's length, km (null: a lake, or not read yet) */
+  readonly wholeKm: number | null;
+  /** how many parts the water has: one part has no "Part of it" to choose (its ends snap to whole parts) */
+  readonly parts: number;
+}
+
+export interface CorridorSaveVM {
+  readonly title: string;
+  readonly close: string;
+  readonly whichHead: string;
+  readonly which: readonly { readonly k: "whole" | "part"; readonly t: string; readonly note: string; readonly disabled?: true }[];
+  readonly detailHead: string;
+  readonly details: readonly { readonly k: CorridorDetail; readonly t: string; readonly note: string }[];
+  /** the size box: its line and the line under it */
+  readonly size: { readonly line: string; readonly sub: string | null };
+  readonly note: string;
+  /** Download: its words, and whether it can be pressed (a part chosen and sized, under the limit) */
+  readonly download: { readonly label: string; readonly enabled: boolean };
+  /** why it cannot be saved now (past the limit); null: it can */
+  readonly refused: string | null;
+}
+
+export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
+  const W = CORRIDOR_SAVE_WORDS;
+  const all = i.estimate === "unread" ? null : i.estimate;
+  const est = all?.[i.detail] ?? null;
+  const about = (d: CorridorDetail) => {
+    const e = all?.[d];
+    return e ? ` · ${W.about(megabytes(e.bytes))}` : "";
+  };
+  const refused = est?.full ? W.full : null;
+  return {
+    title: W.open,
+    close: W.close,
+    whichHead: W.which(i.name),
+    which: [
+      { k: "whole", t: W.whole(i.noun), note: i.wholeKm === null ? "" : W.km(wholeKm(i.wholeKm)) },
+      // a water of one part: greyed, saying why in the water map's own words
+      i.parts < 2 ? { k: "part", t: W.part, note: WATER_MAP_WORDS.partsOne(i.noun), disabled: true }
+        : { k: "part", t: W.part, note: i.which === "part" && i.part ? W.partChosen(i.part.words) : W.partNote },
+    ],
+    detailHead: W.detail,
+    details: (["standard", "closeup"] as const).map((k) => ({ k, t: W.details[k].name, note: `${W.details[k].note}${about(k)}` })),
+    size: i.estimate === "unread" ? { line: W.unread, sub: null }
+      : est === null ? { line: W.sizing, sub: null }
+      : est.packs === 0 ? { line: W.held, sub: null }
+      : { line: W.size(megabytes(est.bytes)), sub: W.shared },
+    note: W.note,
+    download: { label: W.download,
+                enabled: est !== null && est.packs > 0 && !est.full && (i.which === "whole" || i.part !== null) },
+    refused,
+  };
+}
+
+// ---- the record kept with the engine's region ------------------------------------------------------------------------
+
+/** The record's version: a record of another version is refused by name, never guessed at. */
+const RECORD_V = 1;
+
+/** What a corridor's engine region carries in its metadata (`corridor`): everything but its state, size and progress,
+ *  which the engine itself says. */
+export function corridorRecord(c: Corridor): Record<string, unknown> {
+  return { v: RECORD_V, item: c.item, name: c.name, detail: c.detail, noun: c.noun, part: c.part, km: c.km, of: c.of,
+           box: c.box, shape: c.shape };
+}
+
+const PARTS: readonly CorridorPart[] = ["whole", "lowest", "highest", "middle"];
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/** A corridor from its engine region: its id, its record, and what the engine says of it. A record that does not read
+ *  is refused by name (W46: the caller reports it and lists the region as failed). */
+export function corridorFromRecord(id: string, rec: unknown,
+    now: { readonly state: Corridor["state"]; readonly bytes: number | null; readonly progress: number | null }): Corridor {
+  const bad = (why: string) => new Error(`corridor ${id}: its record ${why}`);
+  if (typeof rec !== "object" || rec === null) throw bad("is missing");
+  const r = rec as Record<string, unknown>;
+  if (r.v !== RECORD_V) throw bad(`is version ${String(r.v)}, not ${RECORD_V}`);
+  const { item, name, detail, noun, part, km, of, box, shape } = r;
+  if (typeof item !== "string" || typeof name !== "string" || typeof noun !== "string") throw bad("has no water");
+  if (detail !== "standard" && detail !== "closeup") throw bad(`has detail ${String(detail)}`);
+  if (!PARTS.includes(part as CorridorPart)) throw bad(`has part ${String(part)}`);
+  if (km !== null && !isNum(km)) throw bad(`has km ${String(km)}`);
+  if (of !== null && !isNum(of)) throw bad(`has size ${String(of)}`);
+  if (!Array.isArray(box) || box.length !== 4 || !box.every(isNum)) throw bad("has no box");
+  if (!Array.isArray(shape) || !shape.length) throw bad("has no outline");
+  return { id, item, name, detail, noun, part: part as CorridorPart, km: km as number | null, of: of as number | null,
+           box: box as unknown as Bbox, shape: shape as MultiPolygonCoords, ...now };
+}
+
+/** (W46) A region whose record does not read: listed as a failed row, named plainly, so the reader can remove it (it
+ *  holds packs that count to `PACK_LIMIT`). It draws nothing and holds no packs the estimate counts (it is failed). */
+export function corridorUnread(id: string, bytes: number | null): Corridor {
+  return { id, item: "", name: CORRIDOR_SAVE_WORDS.unreadArea, detail: "standard", noun: "", part: "whole", km: null,
+           of: null, box: [0, 0, 0, 0], shape: [], state: "failed", bytes, progress: null, unread: true };
+}
+
+/** The bytes every saved area holds together, a pack two areas share counted once (Standard and Close-up of one river,
+ *  or one river saved twice). Each area's own bytes (the engine's count) are kept in the share of its packs no area
+ *  before it holds, each pack weighed by its band's measured bytes (`packBytes`), done areas first, so the total
+ *  matches what the window said each would add. An area with no packs (unread) counts whole. */
+export function corridorHeldBytes(corridors: readonly Corridor[]): number {
+  const seen = new Set<PackId>();
+  let n = 0;
+  for (const c of [...corridors].sort((a, b) => Number(b.state === "kept") - Number(a.state === "kept"))) {
+    const mine = c.unread ? [] : [...corridorPacks(c)];
+    const all = mine.reduce((m, p) => m + packBytes(p), 0);
+    const fresh = mine.filter((p) => !seen.has(p)).reduce((m, p) => m + packBytes(p), 0);
+    for (const p of mine) seen.add(p);
+    n += all > 0 ? Math.round((c.bytes ?? 0) * (fresh / all)) : c.bytes ?? 0;
+  }
+  return n;
+}
+
+// ---- the Offline maps rows -------------------------------------------------------------------------------------------
+
+/** Each saved corridor as an area of satellite on More > Offline maps: "Cowichan River · whole river", "Standard detail
+ *  · 45 km", its size and share. In the order saved. */
+export function corridorRegions(corridors: readonly Corridor[]): ImageryRegion[] {
+  const W = CORRIDOR_SAVE_WORDS;
+  return corridors.map((c) => c.unread ? { id: c.id, name: c.name, bytes: c.bytes, state: c.state } : ({
+    id: c.id, name: `${c.name} · ${corridorPartWords(c)}`, bytes: c.bytes, state: c.state,
+    note: [W.detailNote(W.details[c.detail].name), ...(c.km === null ? [] : [W.km(c.km)])].join(" · "),
+    progress: c.progress, of: c.of,
+  }));
+}

@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { STYLE_META } from "@app/map";
-import { LAYER_DEFAULTS, LAYERS, STOCK_RECENCY, chooseLayer, layersVM, type LayerChoice, type LayerFacts }
+import { LAYER_DEFAULTS, LAYERS, STOCK_RECENCY, chooseLayer, layerOpens, layersVM, type LayerChoice, type LayerFacts }
   from "@app/core";
 import { LayersSheet } from "./LayersSheet";
 import { LIGHT } from "./theme";
@@ -98,22 +98,28 @@ describe("the Layers sheet, mounted", () => {
   it("draws the shared sheet (T1302): Map, then On the map; no colour choice, no key rows — whole", () => {
     render(<Wired facts={NONE} out={{}} />);
     expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["Layers", "Map", "On the map"]);
-    expect(radios()).toEqual(["Map *", "Satellite", "Corridors (off)"]);
+    expect(radios()).toEqual(["Map *", "Satellite"]);
+    expect(screen.getByRole("button", { name: "Corridors" }).textContent)
+      .toBe("CorridorsClose-up photos of rivers. Download them to use offline.None saved");
     expect(switches()).toEqual(["Spots on", "Private land", "Fish obstacles"]);
     expect([text("layers-always"), text("water-legend"), text("obstacle-key"), text("lake-modes-note")]).toEqual([null, null, null, null]);
   });
 
-  it("each greyed tile says why in its own tag", () => {
-    render(<Wired facts={NONE} out={{}} />);
-    expect(screen.getByRole("radio", { name: "Corridors" }).textContent)
-      .toBe("CorridorsClose-up photos of rivers. Download them to use offline.Coming soon");
-  });
-
-  it("no values: pressing a greyed tile changes nothing", () => {
+  it("(T1411) Corridors is a button that opens Offline maps: never chosen, its tag the count kept", () => {
     const out: { c?: LayerChoice } = {};
-    render(<Wired facts={NONE} out={out} />);
-    fireEvent.click(screen.getByRole("radio", { name: "Corridors" }));
-    expect(out.c).toEqual(LAYER_DEFAULTS);
+    const opened: string[] = [];
+    const facts: LayerFacts = { ...NONE, corridors: 2 };
+    function Shell() {
+      const [c, setC] = useState(LAYER_DEFAULTS);
+      out.c = c;
+      return <LayersSheet open onClose={() => {}} palette={LIGHT} vm={layersVM("map", c, facts)}
+                          onChoose={(id) => { const p = layerOpens(id); if (p) opened.push(p); else setC((x) => chooseLayer(x, id, facts)); }} />;
+    }
+    render(<Shell />);
+    const b = screen.getByRole("button", { name: "Corridors" });
+    expect([b.textContent, b.getAttribute("aria-checked")]).toEqual(["CorridorsClose-up photos of rivers. Download them to use offline.2 saved", null]);
+    fireEvent.click(b);
+    expect([opened, out.c]).toEqual([["offline"], LAYER_DEFAULTS]);
   });
 
   it("THE SAME ROWS ON EVERY TAB (T1302): Map, Facts (Info) and a water's own map list the same ground and switches", () => {
@@ -123,7 +129,7 @@ describe("the Layers sheet, mounted", () => {
       cleanup();
       return r;
     };
-    const one = [["Layers", "Map", "On the map"], ["Map *", "Satellite", "Corridors (off)"], ["Spots on", "Private land", "Fish obstacles"]];
+    const one = [["Layers", "Map", "On the map"], ["Map *", "Satellite"], ["Spots on", "Private land", "Fish obstacles"]];
     expect([rows("map"), rows("info"), rows("water")]).toEqual([one, one, one]);
   });
 
@@ -161,7 +167,7 @@ describe("the Layers sheet, mounted", () => {
     render(<Wired facts={NONE} out={{}} view="conditions" />);
     expect([screen.getAllByRole("heading").map((h) => h.textContent), radios(), switches()]).toEqual([
       ["Layers", "Map", "On the map", "This tab"],
-      ["Map *", "Satellite", "Corridors (off)"],
+      ["Map *", "Satellite"],
       ["Spots on", "Private land", "Fish obstacles", "Gauges on", "Flow arrows on"]]);
   });
 

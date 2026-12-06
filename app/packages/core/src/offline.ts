@@ -10,9 +10,10 @@
  *                 a size per region would be made up (AGENTS 32). The rows become choices when the split lands.
  *   RULE BOOK     (owner 2026-10-29) the synopsis PDF is part of a phone's first download: a row of its own, kept on the
  *                 phone (counted in storage used); on the web it is fetched when it is opened.
- *   SATELLITE     (T1154) the satellite imagery kept on the device by region (`OfflineImagery`, the provider's offline
- *                 method): a heading and a row per region, only when the device lists one. The provider in use (Esri)
- *                 keeps none and no corridor product exists, so today the page has no such rows.
+ *   SATELLITE     (T1154, T1411) the satellite kept on the device by area: a heading and a row per area, only when the
+ *                 device holds one. A phone's are its satellite corridors (`@app/core/corridors` `corridorRegions`, from
+ *                 its one corridor store); the web keeps none (owner 2026-12-05), so it has no such rows. Each row says
+ *                 its state, its size, and the one thing to do with it: Stop while it downloads, else Remove.
  *   PHONE         storage used is the installed set; a release download (T231) shows its progress, a paused one Resume;
  *                 "Download large updates on Wi-Fi only" is T231's mobile-data setting, inverted.
  */
@@ -57,17 +58,22 @@ export const OFFLINE_WORDS = {
   wifi: { label: "Download large updates on Wi-Fi only", hint: "Map and regulation updates can be hundreds of megabytes",
           on: "On", off: "Off" },
   note: "Choosing map regions one at a time comes when the map is split by region. The regulations stay whole either way.",
-  /** (T1154) the satellite imagery kept by region: drawn only when a region is listed (none can be today) */
+  /** (T1154, T1411) the satellite kept by area: drawn only when one is held (a phone's saved corridors) */
   imagery: {
     head: "Satellite by area",
     state: { kept: "Kept on this device", downloading: "Downloading", "waiting-wifi": "Waiting for Wi-Fi",
              failed: "Download failed" } satisfies Record<ImageryRegion["state"], string>,
+    /** a row still downloading, its size: what is on the phone of what it will take */
+    of: (held: string, of: string) => `${held} of ${of}`,
+    /** the row's one action: Stop while it downloads or waits (what came is removed too), else Remove */
+    act: { stop: "Stop", remove: "Remove" } satisfies Record<ImageryAction, string>,
+    actAloud: (act: string, name: string) => `${act}: ${name}`,
   },
 } as const;
 
 /**
- * (T1154) A REGION OF SATELLITE IMAGERY kept on this device for offline use, as `OfflineImagery.list` gives it. None
- * exists today: the provider in use keeps nothing offline (`IMAGERY.offline`, "none").
+ * (T1154, T1411) AN AREA OF SATELLITE kept on this device for offline use: on a phone, a saved corridor
+ * (`@app/core/corridors` `corridorRegions`). The web keeps none.
  */
 export interface ImageryRegion {
   readonly id: string;
@@ -75,20 +81,23 @@ export interface ImageryRegion {
   /** bytes on the device; null: not known yet */
   readonly bytes: number | null;
   readonly state: "kept" | "downloading" | "waiting-wifi" | "failed";
+  /** what the area holds, said after its state ("Standard detail · 45 km"); absent: nothing more */
+  readonly note?: string;
+  /** downloading: the share done, 0-1; null / absent: not known */
+  readonly progress?: number | null;
+  /** the bytes it will take when done; null / absent: not known */
+  readonly of?: number | null;
 }
 
-/**
- * (T1154) HOW A PROVIDER'S IMAGERY IS KEPT OFFLINE, by its offline method (`ImageryProvider.offline`; the
- * implementations are `@app/data/release` `offlineImagery`). The page never learns the method: it lists what is kept.
- * A download is started or resumed and its progress comes back through `list()` (as the release's background jobs do),
- * never as a promise a screen holds.
- */
-export interface OfflineImagery {
-  list(): Promise<readonly ImageryRegion[]>;
-  /** a region's size in bytes before it is fetched; null: not known */
-  size(id: string): Promise<number | null>;
-  download(id: string): Promise<void>;
-  remove(id: string): Promise<void>;
+/** (T1411) What a reader can do to an area of satellite kept: stop its download, or remove it. */
+export type ImageryAction = "stop" | "remove";
+
+/** (T1411) The satellite kept by area, as the Offline maps page reads it, and its actions (a phone's corridors). */
+export interface KeptImagery {
+  readonly regions: readonly ImageryRegion[];
+  /** the bytes the areas hold together, a part two areas share counted once (`corridorHeldBytes`); absent: their sum */
+  readonly held?: number;
+  act(id: string, action: ImageryAction): void;
 }
 
 /** The fishing regions' names as the synopsis prints them (short form); a region not listed is named by number alone. */
@@ -110,8 +119,10 @@ export interface OfflineInput {
   readonly update?: { readonly phase: string; readonly bytes: number; readonly of: number } | null;
   /** phone: large downloads wait for Wi-Fi (the inverse of T231's allow-on-mobile-data); null: no setting here */
   readonly wifiOnly?: boolean | null;
-  /** (T1154) the satellite imagery kept by region (`OfflineImagery.list`); null / absent / empty: none, no rows */
+  /** (T1154, T1411) the satellite kept by area (`KeptImagery.regions`); null / absent / empty: none, no rows */
   readonly imagery?: readonly ImageryRegion[] | null;
+  /** the bytes they hold together (`KeptImagery.held`: a shared part once); null / absent: the regions' sum */
+  readonly imageryHeld?: number | null;
 }
 
 export interface OfflineRowVM {
@@ -124,6 +135,10 @@ export interface OfflineRowVM {
   readonly kept: boolean;
   /** the row aloud: name, size, state */
   readonly aloud: string;
+  /** (T1411) a download's share done, 0-1, for its bar; absent: no bar */
+  readonly progress?: number;
+  /** (T1411) the row's one action (an area of satellite): the area, its words, and the words aloud with the row's name */
+  readonly act?: { readonly id: string; readonly action: ImageryAction; readonly label: string; readonly aloud: string };
 }
 
 export interface OfflineVM {
@@ -140,8 +155,25 @@ export interface OfflineVM {
   readonly update: { readonly line: string; readonly progress: number | null; readonly resume: string | null } | null;
   readonly wifi: { readonly label: string; readonly hint: string; readonly on: boolean; readonly value: string } | null;
   readonly note: string;
-  /** (T1154) the satellite imagery kept by region; null: none listed */
+  /** (T1154, T1411) the satellite kept by area; null: none held */
   readonly imagery: { readonly head: string; readonly rows: readonly OfflineRowVM[] } | null;
+}
+
+/** (T1411) An area of satellite's row: "Downloading · Close-up detail · 12 km · 45%", "3.6 MB of 8.0 MB", Stop. */
+function imageryRow(r: ImageryRegion): OfflineRowVM {
+  const W = OFFLINE_WORDS.imagery;
+  const going = r.state === "downloading" || r.state === "waiting-wifi";
+  const done = r.state === "downloading" && r.progress !== undefined && r.progress !== null ? r.progress : null;
+  const state = [W.state[r.state], ...(r.note ? [r.note] : []), ...(done !== null ? [`${Math.floor(done * 100)}%`] : [])]
+    .join(" · ");
+  const size = r.bytes === null ? null
+    : going && r.of !== undefined && r.of !== null ? W.of(megabytes(r.bytes), megabytes(r.of)) : megabytes(r.bytes);
+  const action: ImageryAction = going ? "stop" : "remove";
+  const k = `imagery-${r.id}`;
+  return { k, name: r.name, size, state, kept: r.state === "kept",
+           aloud: size ? `${r.name}: ${size}. ${state}.` : `${r.name}: ${state}.`,
+           ...(done !== null ? { progress: done } : {}),
+           act: { id: r.id, action, label: W.act[action], aloud: W.actAloud(W.act[action], r.name) } };
 }
 
 const pct = (bytes: number, of: number) => (of > 0 ? Math.min(100, Math.floor((bytes / of) * 100)) : 0);
@@ -162,12 +194,9 @@ export function offlineVM(i: OfflineInput): OfflineVM {
   const regions = i.regions.map((r) =>
     row(r, W.region(r, REGION_NAMES[r] ?? null), null, phone ? W.regionPart.phone : W.regionPart.web, phone));
   const kept = i.imagery ?? [];
-  const imagery = kept.length === 0 ? null : {
-    head: W.imagery.head,
-    rows: kept.map((r) => row(`imagery-${r.id}`, r.name, r.bytes === null ? null : megabytes(r.bytes), W.imagery.state[r.state],
-                              r.state === "kept")),
-  };
-  const imageryBytes = kept.reduce((n, r) => n + (r.state === "kept" && r.bytes !== null ? r.bytes : 0), 0);
+  const imagery = kept.length === 0 ? null : { head: W.imagery.head, rows: kept.map(imageryRow) };
+  // every byte an area holds is on the phone, whether it is done or not; a part two areas share, once
+  const imageryBytes = i.imageryHeld ?? kept.reduce((n, r) => n + (r.bytes ?? 0), 0);
   const used = phone ? mapBytes + i.regs.bytes + bookBytes + imageryBytes : held;
   const u = phone ? i.update ?? null : null;
   const update = !u || u.phase === "current" || u.phase === "app-too-old" ? null
