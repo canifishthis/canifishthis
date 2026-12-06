@@ -45,8 +45,8 @@ export function ScaleBar({ at, row, furniture }: {
                      textShadowColor: furniture.card, textShadowRadius: 2, textShadowOffset: { width: 0, height: 0 } }}>
         {scale.label}
       </Text>
-      <View style={{ height: 7, width: ruler, borderLeftWidth: 1.5, borderRightWidth: 1.5, borderBottomWidth: 1.5,
-                     borderColor: furniture.ink }} />
+      <View style={{ height: 7, borderLeftWidth: 1.5, borderRightWidth: 1.5, borderBottomWidth: 1.5,
+                     borderColor: furniture.ink, width: ruler }} />
     </View>
   );
 }

@@ -28,9 +28,9 @@ Source: owner 2026-12-04: "add a ticket for testing ui with largest text size to
 - The pass: `scenarios/largest-text.mjs` (Android, font scale 2.0 + display size large, put back in `finally`); iOS by simctl
   content size accessibility-extra-extra-extra-large, put back. Pictures: `T1418-files/`.
 - Fixed (shared parts; both look the same as before at the default size): search "Recent searches" + Clear no longer overlap
-  (`search/SheetRow.tsx`); a block's name and its tag wrap, the tag whole (`regs/SourceTag.tsx`), the calendar's "Dec 6" scales
-  with the text and no longer lies over the head (`regs/YearStrip.tsx`); the water Map tab's part name and "Flows into"
-  line get more lines past 1.3x instead of "…" (`water/WaterMapView.tsx`); the phone map's scale label "5 km" is whole
+  (`search/SheetRow.tsx`); the calendar's "Dec 6" scales
+  with the text and no longer lies over the head (`regs/YearStrip.tsx`); the water Map tab's "Flows into"
+  line gets more lines past 1.3x instead of "…" (`water/WaterMapView.tsx`); the phone map's scale label "5 km" is whole
   (`map/src/native/ScaleBar.tsx`).
 - Lasting check: `run.mjs largest-text` (not in `all`; own heavy batch). It fails on a word off the screen's side or a one-line label
   squeezed. iOS: not committed (knip: a file nothing imports): its scenario is kept in the PR thread until run-ios.mjs (another lane's file) can list it.
@@ -39,3 +39,5 @@ Source: owner 2026-12-04: "add a ticket for testing ui with largest text size to
 - [ ] 2026-12-06 — Water Map tab at the largest size: "Downstream" / "Upstream" buttons break inside the word ("Upstrea" / "m"). Options: A stack the two buttons full width one over the other past 1.3x; B drop their arrow icon past 1.3x; C cap their label at 1.3x like the tab labels (Q160); D leave. Picture `T1418-files/`.
 - [ ] 2026-12-06 — The search field's hint "Find a creek to…" is cut at the largest size. Options: A shorter hint; B let the hint wrap to two lines; C leave (the hint rotates, the field still works).
 - [ ] 2026-12-06 — The day sheet's Earlier / Today / Later buttons sit under the fold at the largest size (the sheet scrolls to them). Options: A leave; B put them above the month grid past 1.3x.
+- [ ] 2026-12-06 — Water Rules tab at the largest size: the salmon head's tag "DFO + B.C. SYNOPSIS" runs off the right edge (T1207's owner rule keeps the wrap for the merged block alone). Options: A wrap the tag under the name everywhere; B leave.
+- [ ] 2026-12-06 — Water Map tab at the largest size: the part name "Mary Hill Bypass Bridge → Lougheed Hi…" is cut at its designed two lines (T214). Options: A allow 4 lines past 1.3x; B leave.

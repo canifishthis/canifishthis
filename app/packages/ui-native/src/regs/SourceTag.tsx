@@ -19,14 +19,14 @@ export function SourceTag({ text, palette, testID }: { text: string; palette: Pa
 
 /** A block's name with its tag after it ("SALMON  [DFO]"), the block's header. */
 export function TaggedTitle({ text, tag, palette, testID, wrap = false, label }: { text: string; tag: string; palette: Palette; testID: string;
-  /** (T1207) kept for callers; (T1418) every title row now wraps: the tag drops under the name at a large text size, kept whole
-   *  ("SALMON" + "DFO + B.C. SYNOPSIS" ran off the screen at the largest size). At the default size nothing moves. */
+  /** (T1207) the merged block's long name ("Salmon and game fish"): the row wraps (the tag drops under the name at a large
+   *  text size, kept whole). Every other block's title is as it was. */
   wrap?: boolean;
   /** (T1207) what a screen reader says for the header (the merged block: both fish and the status), in place of the name */
   label?: string }) {
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 2, alignItems: "center", columnGap: 8, marginBottom: 2 }}>
-      <Text testID={testID} accessibilityRole="header" accessibilityLabel={label} style={[TYPE.kicker, { color: palette.ink }, { flexShrink: 1 }]}>{text}</Text>
+    <View style={{ flexDirection: "row", ...(wrap ? { flexWrap: "wrap", rowGap: 2 } : {}), alignItems: "center", columnGap: 8, marginBottom: 2 }}>
+      <Text testID={testID} accessibilityRole="header" accessibilityLabel={label} style={[TYPE.kicker, { color: palette.ink }, wrap ? { flexShrink: 1 } : null]}>{text}</Text>
       <SourceTag text={tag} palette={palette} testID={`${testID}:tag`} />
     </View>
   );
