@@ -9,14 +9,15 @@
 //   node app/tools/testbed/run.mjs corridor-save        (session.sh --engine mapbox: the Mapbox AVD only)
 //   CORRIDOR_Q / CORRIDOR_ROW: the water (default Mamquam River)
 import path from 'node:path';
-import { appUp, closeWaters, coldStart, openWater, toMap } from './common.mjs';
+import { appUp, coldStart, openWater, toMap } from './common.mjs';
 
 const Q = process.env.CORRIDOR_Q ?? 'Mamquam';
 const ROW = process.env.CORRIDOR_ROW ?? '.*Mamquam River.*';
 const KEY = /^Satellite (saved|still downloading)/;
 // a point on the river for the camera (the default: on the Mamquam, the `corridors` scenario's [corridor] line)
 // a second river, for the no-connection pictures (never opened on the test phone, so no picture of it is cached)
-const OTHER_Q = process.env.CORRIDOR_Q2 ?? 'Cowichan River';
+// (the query is not the whole name: the row's text must not match the search box's own text, which the flow would tap first)
+const OTHER_Q = process.env.CORRIDOR_Q2 ?? 'Cowichan Riv';
 const OTHER_ROW = process.env.CORRIDOR_ROW2 ?? '.*Cowichan River.*';
 const ON = (process.env.CORRIDOR_AT ?? '-122.926884,49.702973').split(',').map(Number);
 
@@ -170,14 +171,7 @@ export const corridorSave = {
     await ctx.step('no connection: a river never looked at, its window\'s pictures say they did not load (never a blank)', async () => {
       try {
         await d.net('wifi'); await d.sleep(3000);
-        // found while online (search needs the network). The flow's own "Open …" tap would answer to the keyboard's "Open
-        // features menu" key (one lone result leaves the keyboard up), so the row and its own arrow are tapped by name.
-        await closeWaters(ctx); await toMap(ctx);
-        ctx.flow('search', { Q: OTHER_Q });
-        ctx.flow('tap-text', { TEXT: OTHER_ROW }); await d.sleep(3000);
-        ctx.flow('tap-text', { TEXT: `Open ${OTHER_Q}.*` });
-        await ctx.until(() => ctx.hasId('water-view-regs'), { ms: 20_000, what: `the water screen of ${OTHER_Q} (water-view-regs)` });
-        ctx.flow('tap-id', { ID: 'water-view-map' });
+        await openWater(ctx, { q: OTHER_Q, row: OTHER_ROW, view: 'map' });         // found while online (search needs the network)
         await ctx.until(() => ctx.hasId('corridor-save-open'), { ms: 30_000, what: 'the save row (corridor-save-open)' });
         await d.net('offline'); await d.sleep(5000);                               // cut now: the window's pictures are not yet asked for
         ctx.flow('tap-id', { ID: 'corridor-save-open' });
