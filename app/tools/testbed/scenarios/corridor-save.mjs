@@ -1,7 +1,10 @@
-// (T1411 step 2, PR 2) SAVING A SATELLITE CORRIDOR ON A PHONE (Mapbox; the owner's pick B, its save flow): a real download
-// of a short river, then what the reader sees with no connection and after a restart, then Remove.
-//   the water's Map tab: "Save satellite for offline" under the parts; its window (light, dark); "Part of it": the hint
-//   to tap the two ends on the map (cancelled); Download (Standard); More > Offline maps while it downloads and once kept;
+// (T1411 step 2, PR 2) SAVING A SATELLITE CORRIDOR ON A PHONE (Mapbox; the owner's pick B, its save flow; the stretch picker
+// is his pick A of 2026-12-06, "drag the rings"): a real download of a stretch of a short river, then what the reader sees
+// with no connection and after a restart, then Remove.
+//   the water's Map tab: "Save satellite for offline" under the parts; its window under the map, the whole river at first
+//   (light, dark); the two rings DRAGGED along the river (real touches: `input swipe` from each ring's place), "From x km
+//   to y km"; Download (Standard, the stretch); the saved stretch's outline on the water's map; More > Offline maps while
+//   it downloads and once kept (its row names the stretch);
 //   the engine's packs logged (its bytes and resources beside the estimate); airplane mode: the Rules
 //   map on the river, satellite inside the outline, plain ground outside, "Satellite saved"; the app closed and opened
 //   again with no connection: Offline maps still lists it (the engine's regions are the one source); Remove.
@@ -62,37 +65,43 @@ export const corridorSave = {
       return 'row shown';
     }, { stop: true });
 
-    await ctx.step('the window: Whole river / Part of it, Standard / Close-up with pictures, the size, Download (light, dark)', async () => {
+    await ctx.step('the window under the map: the whole river, the two rings on it, Standard / Close-up, the size (light, dark)', async () => {
       ctx.flow('tap-id', { ID: 'corridor-save-open' });
       await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the window\'s size line' });
       await d.sleep(8000);                                         // the two pictures: the river live from Mapbox
+      const whole = text().find((w) => /^Whole river: 0 km to \d+ km$/.test(w));
+      if (!whole) throw new Error('the window did not open on the whole river ("Whole river: 0 km to N km")');
       shot('window-light');
       if (text().some((w) => /^The picture did not load/.test(w))) throw new Error('a picture says it did not load while online');
-      const size = text().find((w) => /^About .* on this device$/.test(w));
-      const notes = text().filter((w) => /about .* MB$/.test(w));
       night(true); await d.sleep(4000);
       shot('window-dark');
       night(false); await d.sleep(3000);
-      return `${size} · ${notes.join(' | ')}`;
+      return `${whole} · ${text().find((w) => /^About .* on this device$/.test(w))}`;
     });
 
-    await ctx.step('"Part of it": the hint to tap the two ends on the map, then Cancel; greyed on a water of one part', async () => {
-      ctx.flow('tap-id', { ID: 'option-part' });
-      const hint = await ctx.until(() => ctx.hasId('corridor-pick'), { ms: 6000, what: 'the ends hint (corridor-pick)', soft: true });
-      if (!hint) {                                              // one part: nothing to choose, the window stays
-        if (!ctx.hasId('corridor-save')) throw new Error('"Part of it" on a one-part water left the window');
-        return text().find((w) => /is one part$/.test(w)) ?? '(greyed, no words read)';
-      }
-      await d.sleep(1500);
-      shot('pick-light');
-      ctx.flow('tap-id', { ID: 'corridor-pick-cancel' });
-      await ctx.until(() => ctx.hasId('corridor-save'), { ms: 10_000, what: 'the window back (corridor-save)' });
-      ctx.flow('tap-id', { ID: 'option-whole' }); await d.sleep(1500);
-      return 'hint shown, cancelled';
+    await ctx.step('the two rings DRAGGED along the river (real touches): "From x km to y km", the size again', async () => {
+      const ring = (re) => d.screenNodes().find((n) => re.test(n.text)) ?? null;
+      const toward = (a, b, f) => [Math.round(a.cx + (b.cx - a.cx) * f), Math.round(a.cy + (b.cy - a.cy) * f)];
+      let s = ring(/^Start of the part/), e = ring(/^End of the part/);
+      if (!s || !e) throw new Error('the two rings are not on screen (their names: "Start of the part…", "End of the part…")');
+      const before = [s.text, e.text];
+      let [x, y] = toward(s, e, 0.3);
+      d.sh(`input swipe ${s.cx} ${s.cy} ${x} ${y} 1500`); await d.sleep(2500);
+      s = ring(/^Start of the part/); e = ring(/^End of the part/);
+      [x, y] = toward(e, s, 0.3);
+      d.sh(`input swipe ${e.cx} ${e.cy} ${x} ${y} 1500`); await d.sleep(2500);
+      const range = await ctx.until(() => text().find((w) => /^From [\d.]+ km to [\d.]+ km$/.test(w)), { ms: 10_000, what: '"From x km to y km"' });
+      s = ring(/^Start of the part/); e = ring(/^End of the part/);
+      if (s?.text === before[0] || e?.text === before[1]) throw new Error(`a ring did not move: ${s?.text} / ${e?.text}`);
+      await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the stretch\'s size line' });
+      await d.sleep(3000);
+      shot('drag-light');
+      night(true); await d.sleep(4000); shot('drag-dark'); night(false); await d.sleep(3000);
+      const length = text().find((w) => /^[\d.]+ km of [\d.]+ km$/.test(w));
+      return `${range} · ${length} · ${text().find((w) => /^About .* on this device$/.test(w))} · rings: ${s?.text} | ${e?.text}`;
     });
 
-    await ctx.step('Download (Standard, whole river): the grey outline; Offline maps while it downloads', async () => {
-      await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the size again' });
+    await ctx.step('Download (Standard, the stretch); Offline maps while it downloads', async () => {
       ctx.flow('scroll-to-id', { ID: 'corridor-save-download' });             // below the window's fold
       d.link('hsdpa', 'none');                                                // slowed: the row is seen downloading
       ctx.flow('tap-id', { ID: 'corridor-save-download' }); await d.sleep(3000);
@@ -102,7 +111,7 @@ export const corridorSave = {
       await d.sleep(4000);
       shot('downloading-list');
       d.link('full', 'none');
-      return text().filter((w) => /Downloading|Waiting|failed/.test(w)).join(' | ');
+      return text().filter((w) => /Downloading|Waiting|failed|Mamquam River · /.test(w)).join(' | ');
     });
 
     await ctx.step('kept: Offline maps lists it with its size; the engine\'s packs logged (its bytes beside the estimate)', async () => {
@@ -111,13 +120,19 @@ export const corridorSave = {
       if (text().some((w) => /Download failed/.test(w))) { shot('failed-list'); throw new Error('the download failed'); }
       ctx.flow('scroll-to-id', { ID: 'offline-imagery' }); await d.sleep(1000);
       shot('kept-list-light');
+      const row = text().find((w) => /^.* · (lowest [\d.]+ km|highest [\d.]+ km|[\d.]+ km part)$/.test(w));
+      if (!row) throw new Error('the kept row does not name a stretch ("… · lowest N km", "… · N km part")');
       night(true); await d.sleep(4000); shot('kept-list-dark'); night(false); await d.sleep(3000);
       await openWater(ctx, { q: Q, row: ROW, view: 'map' }); await d.sleep(3000);  // the seed links live on the water's Map tab
+      // the saved stretch on the water's map: its outline round the part saved, not the whole river
+      ctx.flow('tap-id', { ID: 'water-map-whole' }); await d.sleep(6000);
+      shot('saved-water-light');
+      night(true); await d.sleep(5000); shot('saved-water-dark'); night(false); await d.sleep(3000);
       d.logcatClear();
       link('canifishthis://testbed/corridor?packs=1');
       await ctx.until(() => seen().some((l) => l.includes('"estimate"')), { ms: 30_000, what: 'the [corridor] packs line' });
       const line = seen().find((l) => l.includes('"estimate"'));
-      return line.slice(line.indexOf('{'));
+      return `${row} · ${line.slice(line.indexOf('{'))}`;
     });
 
     await ctx.step('airplane mode: the Rules map on the river, saved satellite inside the outline, plain outside', async () => {
