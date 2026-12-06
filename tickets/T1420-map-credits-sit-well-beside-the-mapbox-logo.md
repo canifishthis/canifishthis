@@ -1,10 +1,11 @@
 # T1420 — The map's text credits sit well beside the Mapbox logo
 
-Status: IN PROGRESS — built and merged 2026-12-05 in #633 with T1428; left: the owner's look answers
+Status: DONE — c2d38fe26, merged 2026-12-05 in #633 with T1428; the owner kept the lifted row 2026-12-06; his new ask, a
+printed text-credit line beside the logo, is T1435
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1420 | The map's text credits sit well beside the Mapbox logo | IN PROGRESS | `c2d38fe26` | the owner's look answers: an open Key lifts the credits row (the proposal showed it covered; `T1431-files/after-web-360-key-open.png`); © now ink and underlined |
+| T1420 | The map's text credits sit well beside the Mapbox logo | DONE | `c2d38fe26` | nothing: the open Key lifts the row (owner 12-06); a printed credit line is T1435 |
 
 Source: owner 2026-12-04: "make sure text attributions sit nice on map with the mapbox logo too".
 
@@ -46,6 +47,8 @@ Source: owner 2026-12-04: "make sure text attributions sit nice on map with the 
 ## Owner
 - [x] 2026-12-05 — asked as T1431's "Map bottom" question (`T1431-files/bottom-proposal.png`) → "A: Switch stays at
   the bottom (Recommended)": the Mapbox logo, its (i) and the scale share one row just above the switch.
+- [x] 2026-12-06 — an open Key lifts the credits row above its card, or the card covers it
+  (`T1431-files/after-web-360-key-open.png`) → "A: Row lifts above card" (as built).
 
 ## Built (2026-12-05)
 - ONE ROW over the foot line (`footRow`, `app/packages/map/src/chrome.ts`), from the left: the Mapbox logo (Mapbox maps), the credit
