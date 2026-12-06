@@ -1,4 +1,5 @@
-// (T420) THE MAP LAB from the host: open the card (a long press on the © chip, `map-credits-chip`), set its switches by
+// (T420) THE MAP LAB from the host: open the card (T1434: More → About → a long press on the version row, `about-developer-way`; the © chip
+// it hung on is gone on a Mapbox map), set its switches by
 // testID (`map-lab-<key>`, read off a uiautomator dump: RN's testID is the view's resource-id), read the foot
 // (`map-lab-state`), close it (`developer-close`; `map-lab-close` before T476). Any non-production build (T476). The
 // switches are session-only: a cold start is today's map again.
@@ -40,13 +41,35 @@ function nodes(d = device) {
 }
 const byId = (ns, id) => ns.find((n) => n.id === id || n.id.endsWith(`/${id}`));
 
-/** Open the card (no-op when it is up). Throws when the build has no lab (the chip's long press does nothing). */
+const byText = (ns, re) => ns.find((n) => re.test(n.text));
+
+/** The node `id` (a full uiautomator look each time), the screen swiped up between looks, at most six times; null when it never shows. */
+async function scrollTo(id, d) {
+  const [w, h] = (/(\d+)x(\d+)/.exec(d.sh('wm size')) ?? [0, 1080, 2400]).slice(1).map(Number);
+  for (let i = 0; i < 6; i++) {
+    const n = byId(nodes(d), id);
+    if (n) return n;
+    d.sh(`input swipe ${w >> 1} ${Math.round(h * 0.75)} ${w >> 1} ${Math.round(h * 0.35)} 400`);
+    await d.sleep(600);
+  }
+  return byId(nodes(d), id) ?? null;
+}
+
+/** Open the card (no-op when it is up). Throws when the build has no way in (a production build: About's version row has no long press). */
 export async function openLab(d = device) {
   let ns = nodes(d);
   if (byId(ns, 'map-lab')) return;
-  const chip = byId(ns, 'map-credits-chip');
-  if (!chip) throw new Error('lab: no map-credits-chip on screen (is the map up?)');
-  d.sh(`input swipe ${chip.x} ${chip.y} ${chip.x} ${chip.y} 1200`);           // a long press
+  const more = byText(ns, /^(MORE|More)$/);
+  if (!more) throw new Error('lab: no More tab on screen (is the app up on a tab?)');
+  d.sh(`input tap ${more.x} ${more.y}`);
+  await d.sleep(1000);
+  const item = await scrollTo('menu-item-about', d);
+  if (!item) throw new Error('lab: no About row on the More tab');
+  d.sh(`input tap ${item.x} ${item.y}`);
+  await d.sleep(1200);
+  const way = await scrollTo('about-developer-way', d);
+  if (!way) throw new Error('lab: About\'s version row has no long press (a production build?)');
+  d.sh(`input swipe ${way.x} ${way.y} ${way.x} ${way.y} 1200`);                // a long press
   await d.sleep(1200);
   ns = nodes(d);
   // (T476) the lab is a section of the Developer card: its Lab tab when another section is showing
@@ -94,6 +117,13 @@ export async function closeLab(d = device) {
   d.sh(`input tap ${c.x} ${c.y}`);
   await d.sleep(600);
   if (byId(nodes(d), 'map-lab')) throw new Error('lab: the card did not close');
+  // (T1434) the card opened over About: back to the menu list, then the first tab (the map's: Rules), as the scenarios expect
+  d.sh('input keyevent 4');
+  await d.sleep(800);
+  const rules = byText(nodes(d), /^(RULES|Rules)$/);
+  if (!rules) throw new Error('lab: no Rules tab after closing the card');
+  d.sh(`input tap ${rules.x} ${rules.y}`);
+  await d.sleep(1000);
 }
 
 /** Open, set, read the foot, close: the one call a scenario makes. */

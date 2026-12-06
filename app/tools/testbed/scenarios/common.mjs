@@ -70,7 +70,7 @@ export async function coldStart(ctx, opts) {
   return appUp(ctx, opts);
 }
 
-/** The Updates log page, open (Map → long-press © → Developer card → Updates log, T476). */
+/** The Updates log page, open (More → About → long-press the version row → Developer card → Updates log, T476, T1434). */
 export function openLog(ctx) {
   const w = ctx.device.screenText();
   if (w.includes('Updates log') && w.includes('Check now')) return;         // already there

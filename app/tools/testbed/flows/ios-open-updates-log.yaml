@@ -1,14 +1,20 @@
-# (T718, iOS) open-updates-log.yaml without its first step: the run-ios.mjs caller is already on the Map tab (`toMap`
-# taps the tab by place). On iOS the text "Map" also names a water page's back link and other rows, and the shared flow's
-# `tapOn: "MAP|Map"` took one of them (baseline 2026-11-14, offline step 3: the Cultus page reopened, no © chip).
+# (T718, iOS) open-updates-log.yaml, the same steps (T1434: More -> About -> a long press on the version row). On iOS the
+# text "Map" also names a water page's back link and other rows, so the tabs are tapped by their own words, never "Map".
 appId: ca.canifishthis.app
 ---
 - tapOn: { text: "Close search", optional: true }
 - waitForAnimationToEnd: { timeout: 3000 }
-- extendedWaitUntil:
-    visible: { id: "map-credits-chip" }
-    timeout: 15000
-- longPressOn: { id: "map-credits-chip" }
+- tapOn: { text: "MORE|More", index: 0 }
+- scrollUntilVisible:
+    element: { id: "menu-item-about" }
+    centerElement: true
+    timeout: 20000
+- tapOn: { id: "menu-item-about" }
+- scrollUntilVisible:
+    element: { id: "about-developer-way" }
+    centerElement: true
+    timeout: 20000
+- longPressOn: { id: "about-developer-way" }
 - extendedWaitUntil:
     visible: { id: "developer-card" }
     timeout: 15000

@@ -10,7 +10,8 @@
  * Each open level is a back layer (G1): back closes a glossary term, then the page. (T859) At desktop width each page is a
  * card over the page (`MenuPage`): its ✕ and the scrim close the page outright, a term with it (`onClose`).
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { LAB_ON } from "@app/map";
 import { platformLine } from "../platformLine";
 import { getSynopsisSource } from "../regs/synopsisSource";
 import { aboutVM, dayLabel, MENU_WORDS, SYNOPSIS_PDF, sourcesVM, type AboutEnvInput, type AppEnv, type ReportMap } from "@app/core";
@@ -22,6 +23,7 @@ import { HelpPage } from "./HelpPage";
 import { GlossaryPage } from "./GlossaryPage";
 import { AboutPage, ChangelogPage, SourcesPage } from "./InfoPages";
 import { MenuPage } from "./MenuPage";
+import { DeveloperModal } from "../DeveloperModal";
 import { ScreenBoundary } from "../ScreenBoundary";
 import { OfflinePage } from "./OfflinePage";
 import { NotificationsPage } from "./NotificationsPage";
@@ -42,7 +44,7 @@ export interface MenuInfo {
    */
   readonly env?: { readonly about: Omit<AboutEnvInput, "pending">; readonly pending: AppEnv | null;
                    pick(env: AppEnv): void } | null;
-  /** (T251, T476) The Updates log's controls (App.tsx): development and staging builds only; the Developer card (map credits long press) draws them. */
+  /** (T251, T476) The Updates log's controls (App.tsx): development and staging builds only; the Developer card (a long press on More → About → the version row) draws them. */
   readonly updatesLog?: UpdatesLogControls | null;
   /** (T237) the report outbox (App.tsx): "Send report" posts through it; absent, the form offers email / share only */
   readonly report?: ReportSender | null;
@@ -79,6 +81,7 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
   mode?: string | null;
 }) {
   const s = menu.state;
+  const [devOpen, setDevOpen] = useState(false);   // (T1434) the Developer card, opened from About's version row
   // (T232) About's badge only (T476: the data-source switch and its pending note are the Developer card's)
   const dataEnv = info.env ? { ...info.env.about, pending: info.env.pending, failed: null } : null;
   const where = routeWhere(route, day ? dayLabel(day) : null);
@@ -137,7 +140,11 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
         edition: m?.sources?.synopsis?.title ?? null }, getSynopsisSource()?.url ?? SYNOPSIS_PDF)}
                                    onChangelog={() => menu.show("changelog", s.from)}
                                    onReport={() => menu.report(where, s.from)}
-                                   onSources={() => menu.show("sources", s.from)} />)}   {/* (owner 2026-10-28) our release's copy, gov.bc.ca only when it names none */}
+                                   onSources={() => menu.show("sources", s.from)}
+                                   onDeveloper={LAB_ON ? () => setDevOpen(true) : undefined} />)}   {/* (owner 2026-10-28) our release's copy, gov.bc.ca only when it names none */}
+      {/* (T1434) the Developer card's way in on a phone: a long press on About's version row; development and staging builds only (`LAB_ON`) */}
+      {LAB_ON && <DeveloperModal open={devOpen} theme={theme} palette={palette} info={info} release={loader?.release ?? null}
+                                 onClose={() => setDevOpen(false)} />}
       {page("report", <ReportPage palette={palette} contact={info.contact} diagnostics={diagnostics}
                                   sender={info.report ?? null} />)}
       {page("changelog", <ChangelogPage palette={palette} installed={info.appVersion ?? null} />)}

@@ -2,8 +2,7 @@
 // session (the banner, what is online-only says so); a slow line ("still loading", never "not there"); reconnect →
 // the banner goes, the update service checks at once and the outbox flushes.
 import { coldStart, logStatus, openLog, toMap } from './common.mjs';
-
-const OFFLINE_BANNER = /^Offline — showing what.s saved on this device$/;
+import { OFFLINE_BANNER } from '../lib/app-words.mjs';   // (T1434) core's sentence, read from net.ts
 
 export const offline = {
   id: 'offline',
