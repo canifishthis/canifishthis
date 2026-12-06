@@ -1,10 +1,10 @@
 # T1418 — Every screen checked at the phone's largest text size
 
-Status: IN REVIEW — filed 2026-12-04; for 0.12.0 (T1411); pass done 2026-12-06, fixes and the lasting check in the PR; owner: see ## Owner; left (Claude): independent review, the "after" pictures
+Status: IN PROGRESS — filed 2026-12-04; for 0.12.0 (T1411); pass and after pictures done 2026-12-06; owner answered 2026-12-06 (## Owner); left (Claude): independent review, then build his answers (shorter hint, day buttons, "DFO" tag, search pick) and a layout proposal for the water Map tab
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1418 | Every screen checked at the phone's largest text size | IN REVIEW | 04788b3d7 | independent review, "after" pictures; owner: see ## Owner |
+| T1418 | Every screen checked at the phone's largest text size | IN PROGRESS | 04788b3d7 | independent review; build the owner answers of 2026-12-06; the water Map tab layout proposal (then his pick) |
 
 Source: owner 2026-12-04: "add a ticket for testing ui with largest text size too".
 
@@ -38,9 +38,14 @@ Source: owner 2026-12-04: "add a ticket for testing ui with largest text size to
 ## Owner
 - [x] 2026-12-06 — Water Map tab at the largest size: "Downstream" / "Upstream" buttons break inside the word ("Upstrea" / "m"). Options: A stack the two buttons full width one over the other past 1.3x; B drop their arrow icon past 1.3x; C cap their label at 1.3x like the tab labels (Q160); D leave. Picture `T1418-files/`.
   → 2026-12-06 (dialog, after `T1418-owner-items.png`): "Tes to fixing but the user also needs to be able to see the map. So maybe the layout should change ?" — fix it, and the layout at the largest size must keep the map in view: a layout proposal with pictures before it is built.
-- [ ] 2026-12-06 — The search field's hint "Find a creek to…" is cut at the largest size. Options: A shorter hint; B let the hint wrap to two lines; C leave (the hint rotates, the field still works).
-- [ ] 2026-12-06 — The day sheet's Earlier / Today / Later buttons sit under the fold at the largest size (the sheet scrolls to them). Options: A leave; B put them above the month grid past 1.3x.
-- [ ] 2026-12-06 — Water Rules tab at the largest size: the salmon head's tag "DFO + B.C. SYNOPSIS" runs off the right edge (T1207's owner rule keeps the wrap for the merged block alone). Options: A wrap the tag under the name everywhere; B leave.
-- [ ] 2026-12-06 — Water Map tab at the largest size: the part name "Mary Hill Bypass Bridge → Lougheed Hi…" is cut at its designed two lines (T214). Options: A allow 4 lines past 1.3x; B leave.
-- [ ] 2026-12-06 — iPhone, top text size, a selected search result: the water's name breaks inside the word ("Coquitla" / "m River") and the "Open <water>" button sits under the sticky "19,797 named waters" header, so the water page cannot be opened by the test (the iOS water pages are not looked at). Options: A the count header scrolls away with the list past 1.3x; B the Open button moves to the top of the selected row; C leave. Picture `T1418-files/T1418-ios-after-06-search-open-hidden.jpg`.
+- [x] 2026-12-06 — The search field's hint "Find a creek to…" is cut at the largest size. Options: A shorter hint; B let the hint wrap to two lines; C leave (the hint rotates, the field still works).
+  → 2026-12-06 (dialog, with the day sheet): "Shorter hint and we fix day buttons. Still a lot of menus sucks in larger text" — A shorter hint; the day sheet's Earlier / Today / Later fixed (B, in view at the largest size); and the menus at large text need a wider look.
+- [x] 2026-12-06 — The day sheet's Earlier / Today / Later buttons sit under the fold at the largest size (the sheet scrolls to them). Options: A leave; B put them above the month grid past 1.3x.
+  → 2026-12-06: fix them (answered with the search hint above).
+- [x] 2026-12-06 — Water Rules tab at the largest size: the salmon head's tag "DFO + B.C. SYNOPSIS" runs off the right edge (T1207's owner rule keeps the wrap for the merged block alone). Options: A wrap the tag under the name everywhere; B leave.
+  → 2026-12-06 (dialog): "Change to dfo only for that tag always" — the salmon head's tag reads "DFO" at every size.
+- [x] 2026-12-06 — Water Map tab at the largest size: the part name "Mary Hill Bypass Bridge → Lougheed Hi…" is cut at its designed two lines (T214). Options: A allow 4 lines past 1.3x; B leave.
+  → 2026-12-06 (dialog): "Into the layout proposal (Recommended)" — solved inside item 1's layout proposal (keep the map in view).
+- [x] 2026-12-06 — iPhone, top text size, a selected search result: the water's name breaks inside the word ("Coquitla" / "m River") and the "Open <water>" button sits under the sticky "19,797 named waters" header, so the water page cannot be opened by the test (the iOS water pages are not looked at). Options: A the count header scrolls away with the list past 1.3x; B the Open button moves to the top of the selected row; C leave. Picture `T1418-files/T1418-ios-after-06-search-open-hidden.jpg`.
+  → 2026-12-06 (dialog: "Fix both (Recommended)": the name wraps between words only, and the picked row scrolls clear of the header so Open is seen and tapped): "Fix both (Recommended)".
 
