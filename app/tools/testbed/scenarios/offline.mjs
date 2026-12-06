@@ -1,9 +1,8 @@
 // (T255) 3. OFFLINE: launch with no network on the installed set (map, a water's regulations, search); go offline mid
 // session (the banner, what is online-only says so); a slow line ("still loading", never "not there"); reconnect →
 // the banner goes, the update service checks at once and the outbox flushes.
-import { coldStart, logStatus, openLog, toMap } from './common.mjs';
-
-const OFFLINE_BANNER = /^Offline — showing what.s saved on this device$/;
+import { closeWaters, coldStart, logStatus, openLog, toMap } from './common.mjs';
+import { OFFLINE_BANNER } from '../lib/app-words.mjs';   // (T1434) core's sentence, read from net.ts
 
 export const offline = {
   id: 'offline',
@@ -130,11 +129,22 @@ export const offline = {
       const said = w.find((x) => /NEEDS A CONNECTION|Satellite needs a connection/.test(x));
       ctx.flow('tap-text', { TEXT: 'Satellite' });                         // left off for the next run
       ctx.flow('tap-text', { TEXT: 'Done' });
+      await ctx.settle({ ms: 1500 });
+      const stray = await closeWaters(ctx);                                 // (T1434) a water's page left up hides the tab bar: closed by its own ✕ (water-close), so the next step starts on the map
+      if (stray) {                                                          // the scenario opened no water here: the layers sheet's tap fell through to the map (suspected), a fault of the app
+        ctx.finding(`a water's page was open after the layers sheet closed (${stray} closed by its ✕): a tap meant for the sheet reached the map underneath`);
+        throw new Error(`a water's page was open where this step never opened one (${stray} closed by its ✕)`);
+      }
       if (!said) throw new Error('Satellite on, offline: nothing says it needs a connection');
       return said;
     });
     await ctx.step('Check now offline: "offline", nothing requested', async () => {
-      openLog(ctx);
+      try { openLog(ctx); } catch (e) {                                       // (T1434) once more from a known screen: the water's ✕ if one is up, then the tab bar
+        const first = String(e?.message ?? e).split('\n')[0].slice(0, 160);
+        const closed = await closeWaters(ctx);
+        ctx.finding(`the Updates log did not open the first time (${first}); retried after closing ${closed} water page(s) and going to the map`);
+        await toMap(ctx); openLog(ctx);
+      }
       ctx.flow('updates-log-action', { ACTION: 'check' });
       await ctx.until(() => /failed \(offline\)/.test(logStatus(ctx)), { ms: 20_000, what: 'the offline answer on the log page', soft: true });
       const st = logStatus(ctx);   // soft wait: this check reports the status it saw
@@ -144,6 +154,7 @@ export const offline = {
     await ctx.step('a slow line (EDGE speed, GPRS latency) → slow banner or "still loading"', async () => {
       ctx.device.link('edge', 'gprs');
       await ctx.device.net('wifi');
+      openLog(ctx);                                                          // (T1434) the log page may not be the screen any more
       ctx.flow('updates-log-action', { ACTION: 'force' });
       await toMap(ctx);
       ctx.flow('search', { Q: 'Chilliwack' });

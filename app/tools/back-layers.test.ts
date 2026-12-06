@@ -281,6 +281,8 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/menu/InfoPages.tsx#AboutPage: draws AboutPage",
       "packages/ui-native/src/menu/InfoPages.tsx#SourcesPage: draws SourcesPage",
       "packages/ui-native/src/menu/InfoPages.tsx#ChangelogPage: draws ChangelogPage",
+      // (T1434) About's version row opens the Developer card: DeveloperModal, registered (useBackLayer); MenuHost hands it devOpen
+      "packages/ui-native/src/menu/MenuHost.tsx#MenuHost: opens devOpen",
       "packages/ui-native/src/menu/MenuPage.tsx#MenuPage: a Modal",
       "packages/ui-native/src/menu/MenuPage.tsx#MenuPageHead: takes onBack",
       "packages/ui-native/src/menu/MoreScreen.tsx#Head: takes onBack",

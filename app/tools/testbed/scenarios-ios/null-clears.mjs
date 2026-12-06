@@ -27,6 +27,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { readPng } from '../lib/png.mjs';
+import { OFFLINE_BANNER } from '../lib/app-words.mjs';   // (T1434) core's sentence, read from net.ts
 
 // the search rows by their accessibility text (data names: kept out of the static check's literal scan, as regs-open's)
 const FRAMES = [
@@ -139,7 +140,7 @@ export const nullClearsIos = {
       d.screenshot(f);
       const w = d.screenText();
       // (run 3) the app's offline banner pushes the whole screen down: a pixel comparison across it is void, and said so
-      const offline = w.find((x) => /^Offline —/.test(x));
+      const offline = w.find((x) => OFFLINE_BANNER.test(x));
       if (offline) throw new Error(`the app went offline ("${offline}"): its banner moves the screen, the shots cannot be compared`);
       fs.writeFileSync(path.join(ctx.dir, `T832-${name}.txt`), [...w, '--- ids', ...(w.ids ?? [])].join('\n'));
       // the legend's own words: its count of reaches coloured in view, and the watershed's line for the day shown
