@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import { now as clockNow } from "@app/core";
 import type { MapRenderer } from "../contract";
-import type { NativeLookTracker } from "../look-drawn";
+import type { NativeLookTracker } from "./lookTracker";
 import type { MapProps } from "../map-props";
 import { DEPTH_FINE_LAYERS, visibleSections } from "../sections";
 import { COPY_LINE } from "../water-copy";

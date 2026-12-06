@@ -5,7 +5,9 @@
  */
 import { describe, expect, it } from "vitest";
 import { MAP_GESTURES, type MapGestures } from "@app/core";
-import { compassShown, keyboardRotation, mapboxMapGestures, maplibreGestures, touchRotation } from "./gestures";
+import { compassShown } from "./gestures";
+import { keyboardRotation, maplibreGestures, touchRotation } from "./web/gestures";
+import { mapboxMapGestures } from "./native/gestures";
 
 const FLIPPED: MapGestures = { pan: false, pinch: false, doubleTapZoom: false, wheel: false, rotate: true,
                                tilt: true, tapSlop: 3 };

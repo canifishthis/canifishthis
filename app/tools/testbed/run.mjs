@@ -20,6 +20,7 @@ import { blame, blameLine, scenarioFile } from './lib/blame.mjs';
 import { writeReport } from './lib/report.mjs';
 import { SCENARIOS } from './scenarios/index.mjs';
 import { adapterFor } from './sync/adapter.mjs';
+import { keptRefusal } from './lib/kept-guard.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const ROOT = path.resolve(HERE, '../../..');
@@ -34,6 +35,9 @@ const KEEP_GOING = flag('--keep-going');
 const NO_R2 = flag('--no-r2');
 const want = args.length && !args.includes('all') ? args : SCENARIOS.map((s) => s.id);
 for (const w of want) if (!SCENARIOS.some((s) => s.id === w)) { console.error(`no scenario ${w}: ${SCENARIOS.map((s) => s.id).join(', ')}`); process.exit(2); }
+// (T1433) the kept Mapbox emulator (the default) takes no fresh install: a scenario that needs one is refused here, not mid-run
+const keptNo = keptRefusal(want);
+if (keptNo) { console.error(`run.mjs: ${keptNo}`); process.exit(2); }
 
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const dir = OUTDIR ?? path.join(HERE, 'out', 'runs', stamp);

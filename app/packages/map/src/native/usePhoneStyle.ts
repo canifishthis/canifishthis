@@ -10,10 +10,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChannelValues } from "../style";
 import type { MapChrome } from "../map-props";
-import { nativeImages } from "../images";
+import { nativeImages } from "./images";
 import { heldLayers } from "../label-hold";
 import { labStyle, useLab } from "../lab";
-import { LOOK_WAIT_MAX_MS, NativeLookTracker } from "../look-drawn";
+import { LOOK_WAIT_MAX_MS } from "../look-drawn";
+import { NativeLookTracker } from "./lookTracker";
 import type { MapProps } from "../map-props";
 import { MARK_BOX_IMAGE, markBoxImage } from "../point-marks";
 import { pngDataUri } from "../png";

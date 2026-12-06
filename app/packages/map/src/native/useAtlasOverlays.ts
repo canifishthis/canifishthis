@@ -9,7 +9,7 @@
  * `file://` archive, so a phone without one draws none and says so.
  */
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { nativeImageName } from "../images";
+import { nativeImageName } from "./images";
 import { EMPTY_INFO, accessData, infoLayers, infoOverlay, type InfoCollection } from "../info-marks";
 import type { MapProps } from "../map-props";
 import { collectionBbox, traceOverlay, type TraceCollection } from "../trace-geometry";

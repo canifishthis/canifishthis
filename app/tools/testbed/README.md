@@ -38,9 +38,15 @@ mkdir -p ~/.maestro && unzip -qo /tmp/maestro.zip -d ~/.maestro     # ~/.maestro
 The emulator and Gradle are heavy: always through `scripts/heavy.sh`, one bounded batch per job.
 
 ```bash
-scripts/heavy.sh testbed 30 -- bash app/tools/testbed/session.sh --build -- node app/tools/testbed/run.mjs install
+TESTBED_AVD=n1_pixel scripts/heavy.sh testbed 30 -- bash app/tools/testbed/session.sh --build -- node app/tools/testbed/run.mjs install
 scripts/heavy.sh testbed 30 -- bash app/tools/testbed/session.sh -- node app/tools/testbed/run.mjs feeds report
 ```
+
+(T1433) The scenarios that make a clean app (uninstall + install) need a device that takes fresh installs, never the
+kept default: `install`, `bg-install`, `old-app-gate`, `trout-table` and `memory` (unless `MEMORY_CLEAR=0`). `run.mjs`
+refuses them on the kept emulator before anything runs (`lib/kept-guard.mjs`); run them with `TESTBED_AVD=n1_pixel`.
+The kept emulator also boots `-no-snapshot` (it keeps its disk), so its timings are not comparable with the `n1_pixel`
+baselines (T741, T360 benches): run a bench on `n1_pixel`.
 
 `session.sh` boots `TESTBED_AVD` headless on port 5580, installs `out/app-testbed-mapbox.apk`, runs the command under a
 wall-clock cap (`--max-min`, default 45), then shuts down its own emulator and Gradle daemon. The emulator's data

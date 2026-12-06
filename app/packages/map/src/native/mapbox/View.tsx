@@ -38,7 +38,7 @@
 import { useCallback, useMemo, useRef } from "react";
 import { CAMERA_BOUNDS, CAMERA_MAX_ZOOM, MIN_ZOOM } from "@app/core";
 import { Camera, CircleLayer, Images, MapView, ShapeSource, VectorSource, type MapState } from "@rnmapbox/maps";
-import { mapboxMapGestures } from "../../gestures";
+import { mapboxMapGestures } from "../gestures";
 import { SALMON_CIRCLE_BEFORE, SALMON_CIRCLE_SOURCE } from "../../salmon-circles";
 import { SPOT_SOURCE } from "../spot-marks";
 import { MARK_SOURCE, PIN_SOURCE } from "../../point-marks";

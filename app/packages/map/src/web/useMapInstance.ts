@@ -9,7 +9,8 @@ import { CAMERA_BOUNDS, CAMERA_MAX_ZOOM, FIT_MAX_ZOOM, IMAGERY, isNoWebGL, MIN_Z
          type MapUnavailableReason } from "@app/core";
 import { webRenderer } from "./renderer";
 import { Colouring, LABEL_SOURCE_LAYERS } from "../colouring";
-import { compassShown, keyboardRotation, maplibreGestures, touchRotation } from "../gestures";
+import { compassShown } from "../gestures";
+import { keyboardRotation, maplibreGestures, touchRotation } from "./gestures";
 import type { MapProps } from "../map-props";
 import { GEOMETRY, SHOW_SCALE } from "../chrome";
 import { runtimeStyle } from "../runtime-style";

@@ -5,7 +5,9 @@
  * frame by frame — no clocks, no sleeps.
  */
 import { describe, expect, it, vi } from "vitest";
-import { LOOK_WAIT_MAX_MS, NativeLookTracker, webLookWatch, type LookWatchMap } from "./look-drawn";
+import { LOOK_WAIT_MAX_MS } from "./look-drawn";
+import { webLookWatch, type LookWatchMap } from "./web/lookWatch";
+import { NativeLookTracker } from "./native/lookTracker";
 
 /** A GL JS map's slice: `frames` scripts, per render, whether the atlas has every tile laid out. */
 function fakeMap(atlas: boolean) {

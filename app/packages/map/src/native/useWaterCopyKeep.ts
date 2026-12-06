@@ -19,7 +19,7 @@ export function useWaterCopyKeep(live: Live, p: Pick<MapProps, "at" | "highlight
 }) {
   const { at, highlight, water, waterLine, copy: copyRef, look, renderer, report } = p;
   /*
-   * (T175) THE WATER'S OWN LINE, KEPT — as on the web (`Map.web.tsx`, `water-copy.ts`). Keyed on the water's ids and
+   * (T175) THE WATER'S OWN LINE, KEPT — as on the web (`../web/WebMap.tsx`, `../water-copy.ts`). Keyed on the water's ids and
    * the archive. After each settle's full render the map's own pick (`litFeatures`, the binding's
    * `querySourceFeatures`) is asked for the water's sections; what a zoom has the first time is kept, given the state
    * its atlas features hold (`getFeatureState`), and drawn from the copy source below the ceiling. With `waterLine`, while

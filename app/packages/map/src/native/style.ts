@@ -28,7 +28,7 @@ import { baseAdapter, type MapHandle } from "../contract";
 import { applyLook, type Look } from "../look";
 import { creditId, groundCreditParts, MAP_CREDITS_DRAWN } from "../credits";
 import type { TileEndpoints } from "../endpoints";
-import { themedImageRefs } from "../images";
+import { themedImageRefs } from "./images";
 import { runtimeStyle } from "../runtime-style";
 import { ATLAS_SOURCES, SECTION_SOURCE_LAYERS, stateTarget } from "../sections";
 import { NO_VALUES, STYLE_META, type ChannelValues } from "../style";

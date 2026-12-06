@@ -6,6 +6,7 @@
 // holds the budgets.
 //
 //   node app/tools/testbed/run.mjs memory          (a `session.sh --local` APK reads this machine's release)
+//   (T1433) it starts from a clean app: run it on `TESTBED_AVD=n1_pixel`, or with MEMORY_CLEAR=0 on the kept default
 import fs from 'node:fs';
 import path from 'node:path';
 import { closeWaters, coldStart, toMap } from './common.mjs';

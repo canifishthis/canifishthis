@@ -87,7 +87,7 @@ rtk proxy .venv/bin/python -m pytest pipeline/tests/test_bathymetry_t1267.py pip
 rtk proxy .venv/bin/python -m pytest pipeline/tests/test_bathymetry_t1268.py -q --with-data -k "frozen_lake or vertices or thin"
 rtk proxy .venv/bin/python -m pipeline.bathymetry.placings --check
 rtk proxy .venv/bin/python -m pipeline.tools.audit.check_curated --waters
-cd app && pnpm style:build && rtk proxy pnpm vitest run tools/depth-zoom-handover.test.ts tools/status-colours-distinct.test.ts tools/style-golden.test.ts tools/legend-rows.test.ts packages/map/src/runtime-style.test.ts packages/map/src/native-style.test.ts packages/ui-native/src/shell/InfoFoot.toggle.test.tsx
+cd app && pnpm style:build && rtk proxy pnpm vitest run tools/depth-zoom-handover.test.ts tools/status-colours-distinct.test.ts tools/style-golden.test.ts tools/legend-rows.test.ts packages/map/src/runtime-style.test.ts packages/map/src/native/style.test.ts packages/ui-native/src/shell/InfoFoot.toggle.test.tsx
 ```
 **4. Risks.** A new name can bind a regulation (a "Beaver Lake" rule nearby): bindings diffed on a side atlas build, any
 move to him row by row. His marking is the long pole: R first; the freeze takes what is marked at the cut, the rest stays

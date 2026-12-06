@@ -67,7 +67,7 @@ First-tap results, last full runs (logs: ml14, mbx13, iosml18, iosmbx13; a cell 
 | the water page's map (Cultus Lake, Map) | opens | opens | opens | opens |
 | (c) a group (B 15 m from A): zooms, no spot page | zooms | zooms | not verified | not verified |
 
-(b) is the `spotsAt.current.zoom` risk (`Map.native.tsx` `spotUnder` checks against the zoom the marks were last placed
+(b) is the `spotsAt.current.zoom` risk (`native/usePress.ts` `spotUnder` checks against the zoom the marks were last placed
 at): it did not miss on either Android engine. Only a zoom-out can miss; iPhone has no pinch in the test bed, so the
 zoom-out case is not proven there, only the zoom-in one. iPhone (c): the second spot could not be saved by the test
 bed (Next did not advance on the add page's step 2 with the simulator keyboard up), so the group tap is not verified on
@@ -101,7 +101,7 @@ shows that water's spots (770 of 19,793 waters, 3.9%, open their map further out
 ## Part 2 — built (2026-12-05, lane T1424c)
 Owner's pick D, built: `SPOT_PIN.showZoom = 9` in core; `spotMarkers(all, zoom, selected, ownMap = false)` returns nothing below it unless
 `ownMap`; the tap path (`spotUnder`) and the screen-reader buttons (`spotsInView`) read those same marks, so a hidden pin can never be tapped.
-`MapSpots.ownMap` is set once, in `WaterModeHost` (the water page's Map); `Map.native.tsx` passes it to `spotMarkers`.
+`MapSpots.ownMap` is set once, in `WaterModeHost` (the water page's Map); `native/useMapMarks.ts` passes it to `spotMarkers`.
 Spots are phone-only: `web/useSpots.tsx` is deleted and the web map reads no `spots` (`map-props-gate.test.ts` lists it native-only; test "the web
 map ignores spots"). `useMapInstance` now asks for the one render that attaches the other web hooks (spot marks used to cause it by accident).
 Tests: core 8.99 none / 9 drawn, every kind and the selected spot hidden, own-map exempt, tap at a hidden zoom is null; shell test that only the water

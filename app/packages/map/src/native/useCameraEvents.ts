@@ -11,7 +11,7 @@ import { useCallback, useRef, type Dispatch, type MutableRefObject, type SetStat
 import type { LayoutChangeEvent } from "react-native";
 import { now as clockNow } from "@app/core";
 import type { NativeRenderer } from "./renderer";
-import type { NativeLookTracker } from "../look-drawn";
+import type { NativeLookTracker } from "./lookTracker";
 import type { MapProps } from "../map-props";
 import { camProbe } from "./camProbe";
 import type { holdStore } from "./labelHold";

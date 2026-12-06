@@ -5,7 +5,7 @@
  * is native-only about it, and that the look reached the JSON.
  */
 import { describe, expect, it } from "vitest";
-import { nativeImageName, nativeImages } from "../images";
+import { nativeImageName, nativeImages } from "./images";
 import { paintFor } from "../paint";
 import { nativeStyle } from "./style";
 import { runtimeStyle } from "../runtime-style";
