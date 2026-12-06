@@ -1,10 +1,10 @@
 # T1418 — Every screen checked at the phone's largest text size
 
-Status: IN PROGRESS — filed 2026-12-04; for 0.12.0 (T1411); pass and after pictures done 2026-12-06; owner answered 2026-12-06 (## Owner); left (Claude): independent review, then build his answers (shorter hint, day buttons, "DFO" tag, search pick) and a layout proposal for the water Map tab
+Status: IN PROGRESS — filed 2026-12-04; for 0.12.0 (T1411); pass and after pictures done 2026-12-06; owner answered 2026-12-06 (## Owner); left (Claude): independent review; new layout pictures at the 2x cap on both phones (A-C redrawn), the build of his answers waits for that pick
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1418 | Every screen checked at the phone's largest text size | IN PROGRESS | 04788b3d7 | independent review; build the owner answers of 2026-12-06; the water Map tab layout proposal (then his pick) |
+| T1418 | Every screen checked at the phone's largest text size | IN PROGRESS | 04788b3d7 | independent review; new layout pictures at the 2x cap on both phones (A-C redrawn); build waits for his pick |
 
 Source: owner 2026-12-04: "add a ticket for testing ui with largest text size too".
 
@@ -48,4 +48,6 @@ Source: owner 2026-12-04: "add a ticket for testing ui with largest text size to
   → 2026-12-06 (dialog): "Into the layout proposal (Recommended)" — solved inside item 1's layout proposal (keep the map in view).
 - [x] 2026-12-06 — iPhone, top text size, a selected search result: the water's name breaks inside the word ("Coquitla" / "m River") and the "Open <water>" button sits under the sticky "19,797 named waters" header, so the water page cannot be opened by the test (the iOS water pages are not looked at). Options: A the count header scrolls away with the list past 1.3x; B the Open button moves to the top of the selected row; C leave. Picture `T1418-files/T1418-ios-after-06-search-open-hidden.jpg`.
   → 2026-12-06 (dialog: "Fix both (Recommended)": the name wraps between words only, and the picked row scrolls clear of the header so Open is seen and tapped): "Fix both (Recommended)".
+- [x] 2026-12-06 — Water Map tab layout at the largest size: A the map keeps 40% of the screen; B steps on the map; C a short card with a "More about this water" row (options drawn in `T1418-files/T1418-map-layout.png`).
+  → 2026-12-06 (dialog, after that picture): Layout: "Could we make android and iOS have the same max size look? Like limit iOS sizing to be same as androids max? Then it is easier? Then we choose the best one for it what you think?" When it applies: "From 1.3x only (Recommended)". Follow-up dialog ("cap iOS at Android's 2x, then C?"): "Cap 2x, new pictures". Both phones cap text growth at 2x; A-C are redrawn at 2x on both phones before he picks; the layout applies from 1.3x and the default size stays as today. NEXT (Claude): new pictures at the 2x cap; the build waits for his pick.
 
