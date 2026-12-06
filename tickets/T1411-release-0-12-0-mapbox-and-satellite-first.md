@@ -28,10 +28,8 @@ head-to-head report is `docs/app-integration/T1155-files/head-to-head.md` (#570)
 "Token plan"): `~/.canifishthis/mapbox-token` and the Actions secret `MAPBOX_PUBLIC_TOKEN`.
 - (Merged #597; T1433 later removed the switch) Release builds use Mapbox on Android and iPhone: map-engine.js
   `RELEASE_MAP_ENGINE`, exported by build-apk.sh and build-ios-testflight.sh; a production config must name its engine;
-  the satellite is Mapbox Satellite with its own credit row (`imagery_mapbox`), the web stays Esri. Was:
-  Release builds use Mapbox on Android and iPhone. Bring from `exp/T1155-play-internal` what a Mapbox release needs:
-  the R8 floors for Mapbox builds (`app/tools/r8-report.mjs` MAPBOX_FLOORS 60; measured 62.4-62.7, MapLibre 76) and
-  skipping the `libmaplibre.so` check on a Mapbox build. The CI bundle job names the engine; `build-apk.sh` checks it.
+  the satellite is Mapbox Satellite with its own credit row (`imagery_mapbox`), the web stays Esri. Brought
+  from `exp/T1155-play-internal`: the R8 floors for Mapbox builds (`r8-report.mjs` MAPBOX_FLOORS 60; measured 62.4-62.7).
 - Satellite from Mapbox: today both engines draw Esri World_Imagery (`app/packages/map/style/layers.source.json`, `app/packages/core/src/imagery.ts`).
   The owner on build 51: "why does the satellite on mapbox build still say powered by esri?" Mapbox builds use
   `mapbox://mapbox.satellite`; the credits chip names Mapbox / Maxar. Finds from 2026-11-26 that go with it: the
@@ -113,13 +111,6 @@ for the owner. Depends: T1196 (in the phone-pass list) first; T1199. Size: L.
 - Not in 0.12.0: the regulation fixes, a later data release (T1140 HIGH, T1406, T1243, T1248, T1280, T795, then T1177
   and T1178 / T1179); T1046 (Play production access, from 12-07) and what it unblocks (T514, T1082, T1129).
 
-## Checked before the move (2026-12-04)
-- The old checkout: release/0.11.0 is in main. Its two uncommitted files are on main already (the source.json
-  delete by T1333; T219's 11-30 trial section). Its local branches: their work is on main or on origin; the two
-  Mapbox branches `exp/T1155-head-to-head` and `exp/T1155-play-internal` are on origin (step 1 takes the R8 floors
-  from the second). The untracked h2h handoff note in `wt-T1155-h2h`: its findings are step 1 above.
-- `.env` is only in the old checkout and is not needed (OUTSIDE-GIT.md). The new folder's memory holds every note.
-
 Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's binding diff, the phone passes, the cut.
 
 ## Owner
@@ -144,7 +135,15 @@ Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's b
   should test map libre code inherently if we ever need to switch back." — the phones drop MapLibre (a separate lane
   deletes `native/maplibre/` and the engine switch); phone = Mapbox = the whole of B, proved on Mapbox; the web has no
   corridor (its Layers row too) by file (34a); no engine gate, no MapLibre test path, no "saved satellite is gone" notice.
-- [ ] 2026-12-05 — step 2 PR 2: six look questions, `T1411-files/corridors-save.md` "Look questions".
+- [x] 2026-12-05 — step 2 PR 2: six look questions, `T1411-files/corridors-save.md` "Look questions"; 2026-12-06
+  all answered: 2 and the saved-satellite privacy sentence → "A: All three as written"; 5 → "A: The chosen river,
+  live"; 1 → "A: Count row"; 3 → "A: Stop deletes it"; 4 → "we
+  should have the slider logic like eaple i sent where you can slide a thing along the river for start and end (it runs
+  up and down it? then displays km x to y?" (the prototype's two rings dragged along the river; proposal first); 6 → "A
+  except we need it to be able to show the detail difference instead of zoomed out? Also the map card i dont like the
+  layout of now with the save satellit. so muhch white space everywhere and the save satellite is kind of hidden idk...
+  needs to play nice with more offlineline maps too" (two details; pictures close enough to show the difference; the
+  Map tab card re-laid out to match Offline maps; proposal first).
 - [x] 2026-12-04 — T1191 (the naming model, set for 0.12.0 on 12-01) against today's app-only scope: later data release,
   keep in 0.12.0, or decide later? → "this seems obsolete? " (2026-12-04); shown it is half done (access tags built,
   the composer never built): "Keep it in 0.12.0" (2026-12-04). Step 7 above.
