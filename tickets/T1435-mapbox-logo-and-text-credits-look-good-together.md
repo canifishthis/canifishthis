@@ -26,7 +26,7 @@ what is allowe dbut we want it to look nice together."
 
 ## Proposal (2026-12-06)
 - Terms read and cited, options A (recommended), B, C and the question: `tickets/T1435-files/proposal.md`. The fetch tool summarised
-  the Mapbox pages; not read in full. Pictures not yet made; the commands are in the proposal.
+  the Mapbox pages; not read in full. Pictures made (`T1435-options.png`); the owner picked A on 2026-12-06.
 
 ## Owner
 - [x] 2026-12-06 — the logo + text credit look, from options A-D (after the terms are read).
@@ -36,3 +36,6 @@ what is allowe dbut we want it to look nice together."
 - `MAPBOX_CREDITS = { logo: true, sdkButton: false, line: true }` (`native/mapbox/View.tsx`); `footRow(..., { line })` drops the credit button (scale 14 px after the logo); `PrintedCredit.tsx` draws the card (12 px words, wraps whole, grows to 1.3, 44 px press); words in core `MAP_CREDIT_LINE_WORDS` (streets, satellite adds Maxar), pinned whole. Web unchanged.
 - Tests fail if the (i) returns (`footrow-place`, `adapter-contract`) or the words change (`uiWords`, `MapCredits.render`); mutated both to prove.
 - Pictures: `T1435-files/credits-line-*.png`.
+- Mapbox's attribution page (https://docs.mapbox.com/help/getting-started/attribution/, fetched and read 2026-12-06) says: "The text attribution contains at least three links: © Mapbox, © OpenStreetMap and Improve this map."; "You must properly attribute and link Mapbox and OpenStreetMap when using the Mapbox Streets tileset."; "If you decide not to use it, you must include attribution on the map in a text format."; and for Satellite "you must also include © Maxar as a link to https://www.maxar.com/". With the (i) off, our credits card therefore carries those links as links on BOTH grounds (`credits.ts` `MAPBOX_LINE` on streets, the imagery line on satellite). The printed line on the map is text that opens the card; whether Mapbox accepts links one tap away is the open risk (the page asks for the text "on the map"; it does not say the links must be live on the line itself).
+- Review fixes: the card's foot stands on the row (never a layout input of the 44 px press, a hit slop), the line height grows with the text to 1.3, the words and links are tested by behaviour.
+- Mutation proof: `sdkButton: false` to `true` in `native/mapbox/View.tsx` failed `tools/footrow-place.test.ts` and `adapter-contract.render.test.tsx` (the SDK button handed on); "© OpenStreetMap" to "© OSM" in `core/src/uiWords.ts` failed `uiWords.test.ts` and `MapCredits.render.test.tsx`.

@@ -4,14 +4,21 @@
  * without a tap (Mapbox: text attribution on the map once the SDK's (i) is off; OpenStreetMap: legible, no tap). A tap
  * opens the credits card. The words are core's (`mapCreditLine`); nothing here decides anything.
  *
- * The press is a 44 px box round the card (the card is shorter: one line of 12 px words and its frame), centred on it.
- * The words wrap whole at any width (`maxWidth`) and grow with the system text to 1.3, the cap of a tab bar's label.
+ * The card's foot stands ON `foot`, and it grows upward as the words wrap (never into the row below). The press reaches 44 px
+ * by a hit slop round a one-line card; a taller (wrapped) card is already past it. The words wrap whole at any width
+ * (`maxWidth`), grow with the system text to 1.3 (the cap of a tab bar's label), and their line height grows with them (no
+ * clipped descenders on Android).
  */
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { GEOMETRY } from "./chrome";
 import type { MapChrome } from "./map-props";
 
 const TEXT = "Archivo_400Regular";
+/** how far the system text grows the words */
+export const TEXT_CAP = 1.3;
+/** the slop that takes a one-line card (`lineCard` tall) to a press `to` tall; sides 8 */
+const SIDE = 8;
+const slopTo = (to: number) => ({ top: (to - GEOMETRY.lineCard) / 2, bottom: (to - GEOMETRY.lineCard) / 2, left: SIDE, right: SIDE });
 
 export function PrintedCredit({ words, chrome, left, foot, maxWidth, open, onPress, onLongPress }: {
   words: string; chrome: MapChrome;
@@ -21,14 +28,16 @@ export function PrintedCredit({ words, chrome, left, foot, maxWidth, open, onPre
   open: boolean; onPress: () => void; onLongPress?: (() => void) | undefined;
 }) {
   const G = GEOMETRY;
+  const { fontScale } = useWindowDimensions();
+  const scale = Math.min(Math.max(fontScale, 1), TEXT_CAP);
   return (
     <Pressable testID="map-credits-line" accessibilityRole="button" accessibilityLabel={words} aria-expanded={open}
                onPress={onPress} onLongPress={onLongPress}
-               style={{ position: "absolute", left: left - G.gap, bottom: foot - (G.target - G.lineCard) / 2, maxWidth: maxWidth + G.gap,
-                        minHeight: 44, justifyContent: "center", paddingLeft: G.gap }}>
+               style={{ position: "absolute", left, bottom: foot, maxWidth }}
+               hitSlop={slopTo(44)}>
       <View style={{ paddingHorizontal: 8, paddingVertical: 4, backgroundColor: chrome.card, borderWidth: 1, borderColor: chrome.ink }}>
-        <Text maxFontSizeMultiplier={1.3}
-              style={{ color: chrome.ink, fontFamily: TEXT, fontSize: G.lineFont, lineHeight: G.lineHeight }}>{words}</Text>
+        <Text maxFontSizeMultiplier={TEXT_CAP}
+              style={{ color: chrome.ink, fontFamily: TEXT, fontSize: G.lineFont, lineHeight: Math.ceil(G.lineHeight * scale) }}>{words}</Text>
       </View>
     </Pressable>
   );

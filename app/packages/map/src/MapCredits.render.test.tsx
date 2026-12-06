@@ -8,7 +8,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Dimensions } from "react-native";
 import { footRow, GEOMETRY, mapChrome } from "./chrome";
-import { creditLines, lineText, partsHtml, MAP_CREDITS_DRAWN, ATLAS_CREDIT, BASEMAP_CREDIT } from "./credits";
+import { MAPBOX } from "@app/core";
+import { creditLines, creditLinesFor, lineText, partsHtml, MAP_CREDITS_DRAWN, ATLAS_CREDIT, BASEMAP_CREDIT } from "./credits";
 import { MapCredits, STARTUP_CREDIT, STARTUP_MS, resetStartupCredit, startupMaxWidth } from "./MapCredits";
 
 afterEach(cleanup);
@@ -243,8 +244,8 @@ describe("(T1435, owner 2026-12-06) the printed credit line on a Mapbox map", ()
     expect(screen.queryByTestId("map-credits-chip")).toBeNull();
     expect(screen.queryByTestId("map-credits-startup")).toBeNull();
     const s = line().style;
-    // the press is 44 px round a 24 px card: 10 px more at the foot, and the grid's left edge (16) less the card's 6 px gap
-    expect([s.left, parseFloat(s.bottom), s.minHeight]).toEqual(["10px", MB.top + GEOMETRY.gap - 10, "44px"]);
+    // the card's foot stands ON the row's top plus the gap, at the grid's left edge; the 44 px press is a slop, never a layout input
+    expect([s.left, parseFloat(s.bottom)]).toEqual(["16px", MB.top + GEOMETRY.gap]);
   });
   it("satellite adds Maxar", () => {
     render(<MapCredits row={MB} look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} button={false} line />);
@@ -257,6 +258,25 @@ describe("(T1435, owner 2026-12-06) the printed credit line on a Mapbox map", ()
     expect(screen.getByTestId("map-credits-card")).toBeTruthy();
     fireEvent.click(line());
     expect(screen.queryByTestId("map-credits-card")).toBeNull();
+  });
+  it("at the largest text (1.3) and 320 wide the card's foot does not move (it grows up, never into the row) and its line height grows with the text", () => {
+    const get = Dimensions.get.bind(Dimensions);
+    const spy = vi.spyOn(Dimensions, "get").mockImplementation((k) => (k === "window" ? { width: 320, height: 640, scale: 2, fontScale: 1.3 } : get(k)));
+    try {
+      render(<MapCredits row={MB} look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} button={false} line />);
+      const s = line().style;
+      expect([s.left, parseFloat(s.bottom), s.maxWidth]).toEqual(["16px", MB.top + GEOMETRY.gap, `${startupMaxWidth(320)}px`]);
+      expect(line().firstElementChild!.firstElementChild!.getAttribute("style")).toContain("line-height: 19px");
+    } finally { spy.mockRestore(); }
+  });
+  it("(T1435) with the SDK's (i) off the card carries Mapbox's three links on streets, and on satellite too, with Maxar linked", () => {
+    // https://docs.mapbox.com/help/getting-started/attribution/: "The text attribution contains at least three links: © Mapbox, © OpenStreetMap and Improve this map."
+    const links = (basemap: string) => creditLinesFor({ ...PLAIN, basemap }, MAPBOX).flatMap((c) => c.parts)
+      .filter((p): p is { text: string; href: string } => typeof p !== "string").map((p) => p.text);
+    expect(links("map")).toEqual(expect.arrayContaining(["© Mapbox", "© OpenStreetMap", "Improve this map"]));
+    expect(links("satellite")).toEqual(expect.arrayContaining(["© Mapbox", "© OpenStreetMap", "© Maxar", "Improve this map"]));
+    expect(creditLinesFor(PLAIN, MAPBOX).map((c) => c.id)).toEqual(["mapbox", "basemap", "atlas", "gauges"]);
+    expect(creditLinesFor({ ...PLAIN, basemap: "satellite" }, MAPBOX).map((c) => c.id)).toEqual(["imagery", "atlas", "gauges"]);
   });
   it("a map with no line (the web) draws none", () => {
     render(<MapCredits row={ROW} look={PLAIN} chrome={chrome} />);

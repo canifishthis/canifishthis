@@ -21,7 +21,7 @@
  *
  * One sequence for both maps: `applyLook` sets these layers' visibility with everything else.
  */
-import { IMAGERY, LICENCE_ROWS, LICENCES, mapCreditLine, PUBLISHERS } from "@app/core";
+import { IMAGERY, type ImageryProvider, LICENCE_ROWS, LICENCES, MAPBOX, mapCreditLine, PUBLISHERS } from "@app/core";
 import type { Look } from "./look";
 
 /** (T1333) A credit row of the one source registry (@app/core `LICENCE_ROWS`): its dataset's name, its publisher's page. */
@@ -122,10 +122,25 @@ export const MAP_CREDITS_DRAWN: readonly MapCredit[] = [
  * atlas, the gauges, then each mode or overlay that is on. Only what is on screen: a source the look hides is not named.
  * (T1270) Lake depth is credited while its lines or the Depth colouring are drawn.
  */
-export function creditLines(look: Pick<Look, "view" | "modes" | "groups" | "basemap">): CreditLine[] {
+/**
+ * (T1435) MAPBOX'S TEXT ATTRIBUTION on a Mapbox phone map's streets ground, where the SDK's (i) is off and our card replaces it:
+ * Mapbox's guide (https://docs.mapbox.com/help/getting-started/attribution/, read 2026-12-06) says "The text attribution
+ * contains at least three links: © Mapbox, © OpenStreetMap and Improve this map." and "If you decide not to use it, you must
+ * include attribution on the map in a text format." Satellite's imagery line carries these (and © Maxar) already.
+ */
+const mbPart = (text: string): CreditPart => MAPBOX.parts.find((p) => typeof p !== "string" && p.text === text)!;
+export const MAPBOX_LINE: CreditLine = { id: "mapbox", label: "Map engine",
+  parts: [mbPart("© Mapbox"), " ", mbPart("© OpenStreetMap"), " · ", mbPart("Improve this map")] };
+
+/** The credits for a look, with the imagery provider's wording (a test hands either provider; the app's is `IMAGERY`). */
+export function creditLinesFor(look: Pick<Look, "view" | "modes" | "groups" | "basemap">, imagery: ImageryProvider): CreditLine[] {
   const l = { theme: "", ...look } as Look;
-  return [look.basemap === "satellite" ? IMAGERY_LINE : BASEMAP_LINE, ATLAS_LINE, GAUGES_LINE,
-          ...MAP_CREDITS_DRAWN.filter((c) => c.drawn(l))];
+  const sat = look.basemap === "satellite";
+  const ground: CreditLine[] = sat ? [{ id: "imagery", label: "Imagery", parts: imagery.parts }] : imagery.id === "mapbox" ? [MAPBOX_LINE, BASEMAP_LINE] : [BASEMAP_LINE];
+  return [...ground, ATLAS_LINE, GAUGES_LINE, ...MAP_CREDITS_DRAWN.filter((c) => c.drawn(l))];
+}
+export function creditLines(look: Pick<Look, "view" | "modes" | "groups" | "basemap">): CreditLine[] {
+  return creditLinesFor(look, IMAGERY);
 }
 
 export const CREDIT_PREFIX = "credit-";

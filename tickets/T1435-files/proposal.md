@@ -1,16 +1,9 @@
 # T1435: the Mapbox logo and a printed credit line, together (proposal)
 
-Whole options only; nothing is built, nothing ships. One question for the owner at the end.
+Whole options only. The owner picked A on 2026-12-06; A is built (PR #652). The rest of this page is the proposal as it stood.
 Phone only: the web draws no Mapbox logo, so no web pictures.
 
-**STATE: the pictures are NOT made yet.** The device queue was long and the lane was told to wrap up. The mock is written
-(uncommitted, in the lane's worktree `~/dev/personal/wt-T1435`: `app/packages/map/src/native/MockCreditsT1435.tsx`, a hook
-in `PhoneMap.tsx`, and the scenarios `credits-t1435` (Android) and `credits-t1435-ios`). The rules below are read; the
-options are described in words and need their pictures before the question is asked. Commands owed (reinstall only):
-`HEAVY_LOCK=$HOME/.claude/heavy-job-3.lock scripts/heavy.sh t1435-android 30 -- bash app/tools/testbed/session.sh --build --max-min 60 -- node app/tools/testbed/run.mjs credits-t1435 --no-r2`
-and `HEAVY_LOCK=$HOME/.claude/heavy-job-2.lock scripts/heavy.sh t1435-ios 30 -- bash app/tools/testbed/session-ios.sh --build --max-min 60 -- node app/tools/testbed/run-ios.mjs credits-t1435-ios`;
-then one labelled `T1435-options.png` (Today, A, B, C x light/dark x streets/satellite x both phones), 320 px and the
-largest text checked.
+**STATE (2026-12-06): the owner picked A, "A printed line (Recommended)"; `T1435-options.png` is the picture he chose from (made from a never-merged mock branch, `mock/T1435-credits`). Option A is built; its phone pictures are `credits-line-*.png` in this folder.**
 
 ## What the rules allow (read 2026-12-06)
 
