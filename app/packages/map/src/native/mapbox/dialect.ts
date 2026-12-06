@@ -5,8 +5,8 @@
  *   tiles        Mapbox reads no PMTiles: each archive is a TileJSON url of the app's local tile server
  *                (`http://` on the loopback, the module's own port, `tileServer.ts`), which also reports each tile's ids (`tiles.ts`).
  *   the rest     what every phone engine does alike (promoteId dropped, the area layers' values as literal tables, the
- *                generated images under a name per theme): `../engineStyle.ts`, MapLibre Native's pass unchanged. (The
- *                Maps SDK does read promoteId; dropping it keeps a section addressed by its MVT id on both engines.)
+ *                generated images under a name per theme): `../engineStyle.ts`. (The
+ *                Maps SDK does read promoteId; dropping it keeps a section addressed by its MVT id on every engine.)
  *   spelling     (T1155, found by `app/tools/mapbox-style-check.mjs`) MapLibre's `text-variable-anchor-offset` (a table of
  *                anchor -> offset; the route map's labels) is not Mapbox's: it becomes `text-variable-anchor` (the anchors,
  *                in order) and one absolute `text-offset` [x, y], which Mapbox applies per anchor (`fromTextOffset` in

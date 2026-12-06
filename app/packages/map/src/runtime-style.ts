@@ -126,7 +126,7 @@ function externalRasters(imagery?: string): Record<string, Record<string, unknow
 }
 
 /**
- * (T1411) THE PROVIDER IN USE'S SOURCE over the style's (Esri's). Esri (the web, a MapLibre phone build): the style's
+ * (T1411) THE PROVIDER IN USE'S SOURCE over the style's (Esri's). Esri (the web): the style's
  * own, its tiles the build's template when one is handed in (a keyed one, `imageryTiles`). A provider read by a TileJSON
  * url (Mapbox's `mapbox://mapbox.satellite`, a Mapbox phone build): that url (a source has `url` or `tiles`, never both)
  * and its own credit, in place of Esri's.

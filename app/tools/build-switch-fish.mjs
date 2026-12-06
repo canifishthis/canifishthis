@@ -11,7 +11,7 @@
  * sockeye, Timothy Knepp / USFWS), both public domain, cut out of their backgrounds and shrunk to 64 px wide (2x the 32 px
  * they are drawn at). Their licence lines are in the one source registry (`switch_fish`, pipeline/common/sources.py) and NOTICE.
  * Printed as data URIs, as the loader's fish is (`fish-sprite.generated.ts`): self-hosted, no asset pipeline, one picture on the
- * web and both phone engines.
+ * web and the phone.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";

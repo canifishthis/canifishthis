@@ -13,7 +13,7 @@ packages/core       domain logic: pure TS, no React, no platform
 packages/data       ONE WaterSource interface, one implementation per platform
 packages/ui         headless React hooks (return data, not elements)
 packages/ui-native  every component, every layout (RN primitives; the web draws them through react-native-web)
-packages/map        the ONE <Map/>, both renderers behind it, one generated style
+packages/map        the ONE <Map/>: MapLibre GL JS on the web, Mapbox on the phone (T1433), one generated style
 apps/mobile         the one app shell: native, and web
 conformance         one suite, run against every WaterSource
 ```

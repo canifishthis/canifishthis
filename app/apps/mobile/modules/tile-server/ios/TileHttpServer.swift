@@ -203,7 +203,7 @@ final class TileServer {
   /// (T1155, the 2026-12-03 emulator run) From now on report every served tile of `tag`, AND report again, off the
   /// caller's thread, every tile of it served before: the map asks for the tiles in view as soon as its style loads,
   /// before the colouring's watch, and keeps them, never asking again (seen on Android: 8 requests before the watch,
-  /// then no event). The colouring's contract is MapLibre's binding's: a watch sends every tile's ids again.
+  /// then no event). The colouring's contract (as MapLibre's binding had it before T1433): a watch sends every tile's ids again.
   func watch(tag: Int, layers: [String]) throws {
     lock.lock()
     guard let r = archives[tag] else {

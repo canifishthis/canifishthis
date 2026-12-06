@@ -35,7 +35,7 @@ export interface Lab {
   labels: boolean;
   /** the least time between two feature-state batches, ms (`useColouring`); 0 = one per burst (today) */
   stateGapMs: 0 | 250;
-  /** hide a layer whose every opacity is the constant 0: it draws nothing, but MapLibre Native still re-applies every
+  /** hide a layer whose every opacity is the constant 0: it draws nothing, but MapLibre Native (before T1433) still re-applied every
    *  stored feature-state to it each frame (T420 correction) */
   hideInvisible: boolean;
   /** (T876) each kind of label drawn (today: on), to find which kind costs a quick pinch (`label-hold.ts` LabelGroup) */

@@ -2,7 +2,7 @@
  * (T876) LABELS WAIT WHILE THE MAP ZOOMS, ON A PHONE (owner 2026-11-18 21:40: "We care number one about the streams and
  * colors and smoothness then labels can be a little behind etc.").
  *
- * On MapLibre Native every zoom crossing lays out and places the labels of every new tile on the map's render thread, and a
+ * On the phone (measured on MapLibre Native, before T1433) every zoom crossing lays out and places the labels of every new tile on the map's render thread, and a
  * quick pinch crosses several (emulator bench, T876: the labels are half a pinch's render work). So while the camera's ZOOM
  * moves — a pinch and its carry, a double tap, a zoom button — the label layers below are not drawn, and they come back a
  * moment after the camera rests (`SETTLE_MS`). A pan that keeps its zoom keeps its labels. A FIT never holds them (the map

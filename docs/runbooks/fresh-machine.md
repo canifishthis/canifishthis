@@ -114,9 +114,7 @@ run-timing workflow fetches its own). The steelhead records and the survey chart
 |---|---|---|
 | JDK | `deploy/staging/build-apk.sh` precheck (`JAVA_HOME`, default Android Studio's JBR) | install Android Studio |
 | Android SDK (`ANDROID_HOME`, default `~/Library/Android/sdk`) with platforms, build-tools, and NDK 27.x for the app's Gradle build | the precheck | Android Studio, SDK Manager; Gradle fetches what the app asks |
-| NDK 28.2.13676358 + CMake 3.31.6 | `app/tools/maplibre-android/README.md` | `sdkmanager --install "ndk;28.2.13676358" "cmake;3.31.6"` (JAVA_HOME set as in that README) |
-| the pinned MapLibre AAR in `cache/maplibre/<MLN_VERSION>/` (git-ignored) | the precheck, `pin.env` | `bash app/tools/maplibre-android/build.sh <work dir outside the repo>` downloads it when `app/tools/maplibre-android/maplibre-android.lock.json` has `"published": true`; until then it stops, so build it: `bash scripts/heavy.sh mln-aar 30 -- bash app/tools/maplibre-android/build.sh --compile <work dir outside the repo>` (12 min; 33 on 2026-11-26, 20 of them the clone and its submodules) |
-| `llvm-readelf` | the precheck (under the SDK's `ndk/`) | comes with the NDK |
+| `llvm-readelf` | the test bed's build stamp (`session.sh`, under the SDK's `ndk/`) | comes with the NDK |
 | `app/apps/mobile/android/app/debug.keystore` (git-ignored) | the precheck; secrets.md | restored from the owner's backup, never a fresh key (the build refuses to sign with one): an update would not install over the last APK |
 | `app/workers/feeds/.run-token` | `build-apk.sh` emails with it; `--no-email` skips | `deploy/staging/rotate-run-token.sh` (rotates the STAGING worker's token: the owner's) |
 | Cloudflare login | uploading builds | `npx --prefix app wrangler login`; `--no-upload` skips |
@@ -136,7 +134,8 @@ Prerequisites: Xcode (the App Store; run it once for the licence and the simulat
 (`brew install cocoapods`), Node. No Apple account is needed for the simulator.
 
 `bash deploy/staging/build-ios-sim.sh --dry-run` prints the steps and builds nothing; without `--dry-run` it builds
-`app/dist/ios-sim/canifishthis.app` (heavy.sh wraps it).
+`app/dist/ios-sim/canifishthis-mapbox.app` (heavy.sh wraps it). Every phone build (Android or iPhone, test bed included)
+needs the Mapbox public token, `~/.canifishthis/mapbox-token` (one line) or `MAPBOX_PUBLIC_TOKEN` (secrets.md); without it, it stops.
 
 The TestFlight build (`build-ios-testflight.sh --precheck` lists what it needs) is the owner's: it needs the App Store
 Connect key files in `~/.canifishthis/` (secrets.md).

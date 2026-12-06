@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { TileHold } from "./tile-hold";
-import { NATIVE_SENT_MAX } from "./native/maplibre/tiles";
+import { mapboxTiles } from "./native/mapbox/tiles";
 
-/** The binding's half (MLRNVectorSource.kt `sent`): an access-ordered LRU of the tiles whose ids went to JS. */
+/** The engine's memory of tiles sent (`EngineTiles.sentMax`), which the hold must cover. */
+const NATIVE_SENT_MAX = mapboxTiles.sentMax;
+
+/** The sender's half (T420: an access-ordered LRU of the tiles whose ids went to JS, `sentMax` of them). */
 class NativeSent {
   private m = new Map<string, true>();
   /** One request: true when its ids are sent (first time in this memory), false when only the repeat goes. */

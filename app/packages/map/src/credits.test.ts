@@ -1,14 +1,14 @@
 /**
  * (T235) The map's credits follow what it draws: the always-drawn sources carry theirs, and a mode's or an overlay's
  * credit is on exactly while the look draws it — on the web by the layer's visibility (MapLibre lists the sources a
- * visible layer reads), on a phone by the style itself (MapLibre Native lists every source's credit, so a hidden one is
+ * visible layer reads), on a phone by the style itself (MapLibre Native, before T1433, listed every source's credit, so a hidden one is
  * dropped).
  */
 import { describe, expect, it } from "vitest";
 import { IMAGERY } from "@app/core";
 import { ATLAS_CREDIT, BASEMAP_CREDIT, creditId, creditLines, lineText, MAP_CREDITS_DRAWN, OSM_PART, partsHtml } from "./credits";
 import { nativeStyle } from "./native-style";
-import { maplibreDialect } from "./native/maplibre/dialect";
+import { mapboxDialect } from "./native/mapbox/dialect";
 import { runtimeStyle } from "./runtime-style";
 import { PMTILES } from "./tile-access";
 
@@ -43,24 +43,24 @@ describe("the map's credits (T235)", () => {
   });
 
   it("on a phone: a credit stays only while the look draws its data", () => {
-    const plain = nativeStyle(base, maplibreDialect).style as unknown as S;
+    const plain = nativeStyle(base, mapboxDialect).style as unknown as S;
     expect(credited(plain)).toEqual(["atlas", "basemap", "gauges", "credit-ground-atlas", "credit-ground-basemap"].filter((k) => plain.sources[k]?.attribution).sort());
     // no MODE or overlay credit (the ground's two, `credit-ground-*`, are always on the phone's style)
     expect(credited(plain).filter((k) => k.startsWith("credit-")).sort()).toEqual(["credit-ground-atlas", "credit-ground-basemap"]);
-    const sat = nativeStyle({ ...base, basemap: "satellite" }, maplibreDialect).style as unknown as S;
+    const sat = nativeStyle({ ...base, basemap: "satellite" }, mapboxDialect).style as unknown as S;
     expect(credited(sat).filter((k) => k.startsWith("credit-ground-"))).toEqual(["credit-ground-atlas"]);
 
-    const salmon = nativeStyle({ ...base, modes: { stream: "salmon" } }, maplibreDialect).style as unknown as S;
+    const salmon = nativeStyle({ ...base, modes: { stream: "salmon" } }, mapboxDialect).style as unknown as S;
     expect(credited(salmon)).toContain("credit-salmon");
     expect(credited(salmon)).not.toContain("credit-obstacles");
 
-    const obstacles = nativeStyle({ ...base, groups: { obstacles: true } }, maplibreDialect).style as unknown as S;
+    const obstacles = nativeStyle({ ...base, groups: { obstacles: true } }, mapboxDialect).style as unknown as S;
     expect(credited(obstacles)).toContain("credit-obstacles");
     expect(obstacles.layers.find((l) => l.id === "credit-obstacles")!.layout!.visibility).toBe("visible");
     expect(credited(obstacles)).not.toContain("credit-salmon");
 
     // (T1270) the depth lines on: Lake depth is credited, and only then
-    const depth = nativeStyle({ ...base, groups: { depth: true } }, maplibreDialect).style as unknown as S;
+    const depth = nativeStyle({ ...base, groups: { depth: true } }, mapboxDialect).style as unknown as S;
     expect(credited(depth)).toContain("credit-depth");
     expect(depth.layers.find((l) => l.id === "credit-depth")!.layout!.visibility).toBe("visible");
     expect(credited(plain)).not.toContain("credit-depth");
@@ -114,7 +114,7 @@ describe("the map's credits (T235)", () => {
       { view: "default", modes: { stream: "salmon", lake: "stocked" }, groups: { depth: true, obstacles: true }, basemap: "map" as const },
       { view: "conditions", modes: { stream: "runs" }, groups: {}, basemap: "satellite" as const },
     ];
-    for (const [name, dialect] of [["engine style (Mapbox and MapLibre share it)", maplibreDialect]] as const) {
+    for (const [name, dialect] of [["engine style (Mapbox and MapLibre share it)", mapboxDialect]] as const) {
       for (const look of looks) {
         it(`${name}: ${look.view} ${Object.values(look.modes).join("+") || "plain"} on ${look.basemap}`, () => {
           const s = nativeStyle({ ...base, ...look }, dialect).style as unknown as S;

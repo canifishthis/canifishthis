@@ -196,7 +196,7 @@ struck out; the tickets and git hold the history. Verbatim words appear only whe
 - Wetlands are drawn only when in a registry item, stream-kind or gazetted-named. (owner 2026-10-24, T64)
 - Where a lake is hidden at a zoom, the creek's line is drawn through it. (owner 2026-11-07, T493)
 - The shoreline gets a shaded band; the colour-blind theme keeps it solid. (owner 2026-11-23, T467)
-- Production Android builds use one pinned upstream MapLibre main commit and no patch of ours; never a stock release. (owner 2026-11-22, T978)
+- Production Android builds use one pinned upstream MapLibre main commit and no patch of ours; never a stock release. (owner 2026-11-22, T978; superseded 2026-12-05 by T1433: the phones are Mapbox only, MapLibre is the web's)
 - A tile build and the data are versioned separately; the app keeps the last good pair on a mismatch; tiles and bundle share a vintage. (owner 2026-10-20, D27)
 - Spot pins are square, neutral ink; the selected spot is a ring in the spot colour. (owner 2026-10-24, Q134)
 - Saved spots draw on the map with a Layers switch, on by default. (owner 2026-10-22)
@@ -331,7 +331,7 @@ struck out; the tickets and git hold the history. Verbatim words appear only whe
 - The bottom bar in water mode is as shipped: `bottomBarShown(route)` (`app/packages/ui/src/route.ts:306`) is true only in browse mode with no spot being added, so a water's page (regs mode) and the add-a-spot flow have no bar, on phones, tablets and the web rail alike (`Shell.tsx:180,466,671`, `NavRail.tsx`). (owner 2026-11-25: as shipped)
 - The synopsis PDF on the phone apps is as shipped: an in-app viewer, `react-native-pdf` 7.0.5 (`app/packages/ui-native/package.json:15`, `regs/PdfViewer.native.tsx`, mounted by `Shell.tsx:756`); the web opens the PDF in a browser tab (`synopsisPdf.web.ts`). (owner 2026-11-25: as shipped)
 - Accounts and cross-device sync (T223): postponed, not dropped. No sync now; accounts stay a far-future idea and the ticket stays. (owner 2026-11-25)
-- Satellite: Esri World Imagery (the keyless address) is the source on the web and the phones, drawn by MapLibre. No Mapbox and no offline imagery for now; T1108 holds the research and reopens when a provider allows offline corridors through MapLibre. (owner 2026-11-25, T1108)
+- Satellite: Esri World Imagery (the keyless address) is the source on the web and the phones, drawn by MapLibre (superseded on the phones by T1411/T1433: Mapbox Satellite on Mapbox). No Mapbox and no offline imagery for now; T1108 holds the research and reopens when a provider allows offline corridors through MapLibre. (owner 2026-11-25, T1108)
 
 ## 12. Data flow (owner walkthrough 2026-11-05, T408; the map is `docs/data-flow.md`)
 

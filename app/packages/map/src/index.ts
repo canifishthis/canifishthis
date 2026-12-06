@@ -1,5 +1,5 @@
 /**
- * @app/map — the ONE place that knows maplibre-gl and maplibre-react-native differ.
+ * @app/map — the ONE place that knows maplibre-gl and the phone's Mapbox engine differ.
  *
  * The app never imports either directly. It renders <Map/> from here, and this
  * package picks the adapter. Both adapters consume the SAME generated style JSON,

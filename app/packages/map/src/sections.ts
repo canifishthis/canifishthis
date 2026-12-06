@@ -3,7 +3,7 @@
  * and feature-state targets through these, so the two maps cannot disagree about which feature is which water.
  *
  * THE ID IS THE MVT FEATURE ID. The tiles carry `section_id` as each section feature's own id (P18 tile step, from N1):
- * MapLibre Native ignores the style's `promoteId`, so a promoted property addressed nothing on a phone. GL JS reads the
+ * MapLibre Native (before T1433) ignored the style's `promoteId`, so a promoted property addressed nothing on a phone. GL JS reads the
  * same MVT id when a source-layer is not promoted, so both renderers now name a section by the same integer.
  *
  * ANDROID GIVES IT BACK AS A STRING (`"311274"`: the binding serialises `feature.id()` with `putString`), and a feature
@@ -243,7 +243,7 @@ export function stateHandle(sink: StateSink, lit: () => readonly (string | numbe
 
 /**
  * THE SOURCE-LAYERS WHOSE FEATURES ARE SECTIONS (T124): the ones carrying a section's MVT id, so the only ones
- * feature-state can address (on a phone too — MapLibre Native ignores `promoteId`). Each is also the id of the style
+ * feature-state can address (on a phone too — MapLibre Native (before T1433) ignored `promoteId`). Each is also the id of the style
  * layer that draws it plainly, so it doubles as a `MapProps.data` key.
  *
  * SPELLED ONCE, HERE. Every list that means "the per-section layers" is this list: `SECTION_SOURCE_LAYERS`,

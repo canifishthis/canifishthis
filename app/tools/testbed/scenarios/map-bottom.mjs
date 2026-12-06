@@ -2,7 +2,7 @@
 // one row over the foot line, the Game fish | Salmon switch with its painted fish, the (i) opened (it lists our credits), satellite;
 // light and dark. Pictures only: `map-bottom-<look>.png`, no assertion beyond the app being up; LOOK AT THE PICTURES.
 // Not in `all`.
-//   scripts/heavy.sh testbed 30 -- bash app/tools/testbed/session.sh --engine mapbox -- node app/tools/testbed/run.mjs map-bottom
+//   scripts/heavy.sh testbed 30 -- bash app/tools/testbed/session.sh -- node app/tools/testbed/run.mjs map-bottom
 //   MB_TAP_I="x,y" (dp from the screen's left and bottom, default 111,146): where the SDK's (i) is tapped
 import path from 'node:path';
 import { coldStart, toMap } from './common.mjs';

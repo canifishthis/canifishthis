@@ -51,7 +51,6 @@ After the move, run the same calls against `repos/canifishthis/canifishthis` and
 
 **Stays (history, or not the GitHub address):**
 - `app/tools/check-commits.test.ts`, `app/tools/commits-contract.json`: old merge subjects quoted as test data
-- `app/tools/maplibre-android/archive-t420/upstream/README.md`: a fork branch on the personal account, local paths
 - `pipeline/tests/fixtures/ci_status_docs_ci_runs_2026-11-24.json` (114 lines): a recorded API answer
 - `pipeline/gauges/feed/forecast.py`, `app/workers/feeds/src/gauges/forecast.ts`: the User-Agent string
   `BC-freshwater-fishing-regulations/1.0`, a product name sent to Open-Meteo, not an address
@@ -222,7 +221,7 @@ Actions policy must allow them (section 7).
 and 17 finds: things that work today only because of this Mac, or where `fresh-machine.md` / `secrets.md` are stale.
 The ones most likely to stop the fresh clone (T1120 step 2): `data/source/fwa_coast.gpkg` is read by the atlas but
 is neither pinned nor fetched by `bootstrap.sh`; bootstrap does no `pnpm install` and sets no hooks; no page lists
-the phone toolchain (JDK, SDK, NDK, Xcode, CocoaPods); the pinned MapLibre AAR is built, not fetched. The page ends
+the phone toolchain (JDK, SDK, NDK, Xcode, CocoaPods). The page ends
 with the secrets the owner confirms he can restore.
 
 ## 9. What the cutover showed (2026-11-25, times MST by the clock)

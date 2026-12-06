@@ -6,7 +6,7 @@ import { now as clockNow } from "@app/core";
  *
  * What it counts, per second with anything in it, one line to the log (`[pan] {…}`, `adb logcat -s ReactNativeJS`):
  *   lag      the JS thread's worst delay that second (a 50 ms timer's overshoot, ms) and how many ticks were >100 ms late
- *   tiles    atlas tile events (`MLRNTileIds`) the colouring took, and the section labels they produced
+ *   tiles    atlas tile events (the tile server's `onTileIds`) the colouring took, and the section labels they produced
  *   repeats  (T420) repeat-request events (no ids: the tile's ids came once already)
  *   sends    `setFeatureStates` bridge calls, and their worst / mean round trip (ms) — label → acknowledged on the map
  *   renders  the native Map component's renders

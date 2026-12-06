@@ -3,7 +3,7 @@
  * ADOPTED by id so their visibility can change without a style swap (a swap is ~225 ms and drops every feature-state).
  *
  * ADOPTION: the engine's layer element whose id the style already holds takes that layer over and sets only what it is
- * given — here `visibility`, nothing else (`HeldLabels`, the engine's own: MapLibre Native's is `maplibre/HeldLabels.tsx`).
+ * given — here `visibility`, nothing else (`HeldLabels`, the engine's own: Mapbox's is `mapbox/HeldLabels.tsx`).
  *
  * NEVER UNMOUNTED WHILE THE MAP LIVES: unmounting an adopted layer REMOVES it from the style. So the ids only GROW: every
  * style's held ids are added as they appear (`useAdoptedIds`: a map opened dark has no `pois` until it turns light), none

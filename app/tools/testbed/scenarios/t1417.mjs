@@ -1,7 +1,7 @@
 // (T1417) THE INFO MAP'S NUMBERED BADGES READ THEIR NUMBERS ("1–2", "3–5", "6"), never "min–max" (iOS read the cluster
 // properties' operator words as text). Mamquam River from search, its Facts tab: a screenshot (`T1417-info.png`). The badges are
 // map text, not screen words: ONLY the screenshot proves them (look at it). Not in `all`.
-//   node app/tools/testbed/run.mjs t1417        (session.sh --engine mapbox for the Mapbox AVD)
+//   node app/tools/testbed/run.mjs t1417        (session.sh; every build is Mapbox, T1433)
 import path from 'node:path';
 import { coldStart, openWater } from './common.mjs';
 

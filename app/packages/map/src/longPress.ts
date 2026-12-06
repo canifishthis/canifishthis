@@ -1,7 +1,7 @@
 /**
  * THE WEB MAP'S LONG PRESS (owner 2026-10-21: press and hold the browse map to drop a spot).
  *
- * MapLibre Native reports a long press of its own (`Map.native.tsx`, the SDK's `onLongPress`, decided by its gesture
+ * The phone's map reports a long press of its own (`Map.native.tsx`, the SDK's `onLongPress`, decided by its gesture
  * detector beside its pan and pinch). maplibre-gl has none: a mouse's right click and Chrome-on-Android's long touch
  * reach it as `contextmenu`, but Safari on a phone sends nothing. So the web map times a held finger itself, by the one
  * policy (`@app/core` `LONG_PRESS`, `longPressHolds`), and takes `contextmenu` too — whichever comes first fires, once

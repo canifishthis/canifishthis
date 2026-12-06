@@ -1,6 +1,5 @@
 /**
- * (T1155) THE ADOPTED LABEL LAYERS, Mapbox's half of the label hold (`../labelHold.tsx` keeps the store), as
- * `../maplibre/HeldLabels.tsx` is MapLibre's. The binding's `SymbolLayer` with `existing` takes over the style's own layer
+ * (T1155) THE ADOPTED LABEL LAYERS, the engine's half of the label hold (`../labelHold.tsx` keeps the store). The binding's `SymbolLayer` with `existing` takes over the style's own layer
  * of that id and sets only what it is given — here `visibility` (`layout`, the binding's `style`), nothing else. Each sits
  * under its own source element (also `existing`), which hands it its id.
  */

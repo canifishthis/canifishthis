@@ -23,8 +23,15 @@ const MOBILE = fileURLToPath(new URL("../apps/mobile/", import.meta.url));
 export function minimalEnv() {
   const env = {};
   for (const k of ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "USER", "SHELL"]) if (process.env[k] !== undefined) env[k] = process.env[k];
-  return env;
+  return { ...env, ...FAKE_TOKEN };
 }
+
+/**
+ * (T1433) EVERY PHONE CONFIG NEEDS THE MAPBOX TOKEN (plugins/with-mapbox-trial.js writes it into the Info.plist), and the
+ * introspect output prints what it wrote. A spawned config is given this fake, never the real one: CI's tests have no
+ * secret, and a failed assertion on that output would print the token.
+ */
+export const FAKE_TOKEN = Object.freeze({ MAPBOX_PUBLIC_TOKEN: "pk.test" });
 
 /**
  * A project folder holding the app's config (symlinks) and NO `ios/` or `android/` of its own: `expo config` reads an
@@ -56,8 +63,6 @@ export function expectedFromInfoPlist(ip) {
 
 /** The Info.plist the app config yields, plugins run (`expo config --type introspect`): see `expectedFromInfoPlist`. */
 export function expectedFromConfig(env = process.env, cwd = MOBILE) {
-  // (T1326) a config READ only: the Android pin guard (with-pinned-maplibre.js) stands aside for this one child, never a build
-  env = { ...env, CANIFISHTHIS_CONFIG_READ_ONLY: "ios-built-plist-check" };
   const out = execFileSync(join(MOBILE, "../../node_modules/.bin/expo"), ["config", "--type", "introspect", "--json"],
     { cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 * 1024 * 1024 });
   return expectedFromInfoPlist(JSON.parse(out)?.ios?.infoPlist);

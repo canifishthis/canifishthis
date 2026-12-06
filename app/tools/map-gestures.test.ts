@@ -24,19 +24,22 @@ describe("the web map applies the gesture policy", () => {
 });
 
 /**
- * N2: the NATIVE map is mounted with the same policy (`nativeMapGestures()`, spread onto MapLibre Native's `Map`) and
+ * N2: the NATIVE map is mounted with the same policy (`mapboxMapGestures()`, onto the Mapbox `MapView`, T1433) and
  * colours sections by feature-state on the tiles' MVT id, through the handle both maps share. The behaviour is proved
  * against a recording binding in `packages/map/src/adapter-contract.render.test.tsx`; this holds the wiring in the file
  * that ships, so a later edit cannot quietly route around it.
  */
 describe("the native map applies the gesture policy and feature-state by id", () => {
   const src = readFileSync(new URL("../packages/map/src/Map.native.tsx", import.meta.url), "utf8");
-  // (T1154) the map element and its children are the engine's tree (`native/maplibre/View.tsx`); the shell decides
-  const view = readFileSync(new URL("../packages/map/src/native/maplibre/View.tsx", import.meta.url), "utf8");
-  const mapEl = view.slice(view.indexOf("<MLMap"), view.indexOf("</MLMap>"));
-  it("spreads the policy onto the map element (no switch set beside it), and says the tap slop is MapLibre's own", () => {
-    expect([mapEl.includes("{...nativeMapGestures()}"), /touchRotate|touchPitch|compass=|dragPan|touchZoom/.test(mapEl),
-            src.includes("The 8 px TAP SLOP is MapLibre Native's own here")]).toEqual([true, false, true]);
+  // (T1154) the map element and its children are the engine's tree (`native/mapbox/View.tsx`); the shell decides
+  const view = readFileSync(new URL("../packages/map/src/native/mapbox/View.tsx", import.meta.url), "utf8");
+  const mapEl = view.slice(view.indexOf("<MapView"), view.indexOf("</MapView>"));
+  it("hands the policy to the map element (no switch set beside it), and says the tap slop is the Maps SDK's own", () => {
+    expect([view.includes("const GESTURES = mapboxMapGestures();"),
+            mapEl.includes("gestureSettings={GESTURES.gestureSettings}"),
+            mapEl.includes("compassEnabled={GESTURES.compassEnabled}"),
+            /(rotateEnabled|pitchEnabled|compassEnabled)=\{(true|false)\}/.test(mapEl),
+            src.includes("The 8 px TAP SLOP is the Maps SDK's own here")]).toEqual([true, true, true, false, true]);
   });
   it("sets feature-state on the atlas source by { id, sourceLayer }, through the contract's native renderer", () => {
     const adapter = readFileSync(new URL("../packages/map/src/adapters/native.ts", import.meta.url), "utf8");
@@ -53,11 +56,10 @@ describe("the native map applies the gesture policy and feature-state by id", ()
             adapter.includes("SECTION_SOURCE_LAYERS.includes(t.sourceLayer)"),
             src.includes("areaLayer(layerId) ? area : sec"),
             // (T876) the atlas source element now holds the adopted label layers: the same source by id, the same ref
-            /<VectorSource id="atlas" ref=\{atlasAttached\}\s*\/?>/.test(view),
+            /<VectorSource id="atlas" existing>/.test(view),
             src.includes("nativeStyle({")]).toEqual([true, true, true, true, true, true, true, true, true]);
   });
   it("draws the web's metric scale bar, not the binding's", () => {
-    expect([mapEl.includes("scaleBarPosition={OFF_SCREEN}"), mapEl.includes("scaleBar={false}"),
-            src.includes("metricScale(")]).toEqual([true, false, true]);
+    expect([mapEl.includes("scaleBarEnabled={false}"), src.includes("metricScale(")]).toEqual([true, true]);
   });
 });

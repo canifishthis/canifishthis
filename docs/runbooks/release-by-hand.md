@@ -269,7 +269,7 @@ app bundle goes to Internal, and that same build is promoted to Closed. A stagin
    CONFIRM_PROD=canifishthis.ca deploy/prod/build-apk.sh
    ```
 
-   It raises the versionCode and commits only that, builds and checks the app bundle (signature, MapLibre), uploads
+   It raises the versionCode and commits only that, builds and checks the app bundle (signature, map library), uploads
    it to the Internal track with this version's bullets, writes the production version files, and emails the tester
    link. R8 is on in every build (T1003): the build stops if R8's configuration turns a pass off or the bundle's R8
    scores fall under their floors (`app/tools/r8-report.mjs`), the email carries the three scores, and R8's mapping

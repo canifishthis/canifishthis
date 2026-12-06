@@ -3,7 +3,7 @@
  * atlas tiles when the marks change (`info.key`) and at no other time, the numbers and the access marks each in a CLUSTERED
  * GeoJSON source (marks that would touch are one badge).
  * Sources added at run time over the map with their layers (re-added in a new theme), as the boundary marks are
- * (`markers.ts`); the phone mounts the same sources and layers (`../native/maplibre/View.tsx`).
+ * (`markers.ts`); the phone mounts the same sources and layers (`../native/mapbox/View.tsx`).
  */
 import { useEffect, useRef } from "react";
 import type * as maplibregl from "maplibre-gl";

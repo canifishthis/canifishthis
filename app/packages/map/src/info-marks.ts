@@ -14,7 +14,7 @@
  * here per theme, never a literal. The reach and the numbers are cut out of the tiles' own lines (`info-geometry.ts`).
  *
  * Platform-free (both maps read it): the sources' data and options, and the layers' specs. The web adds them at run time
- * (`web/useInfo.ts`); the phone mounts them as `GeoJSONSource` + `Layer` (`native/maplibre/View.tsx`).
+ * (`web/useInfo.ts`); the phone mounts them as `ShapeSource` + layers (`native/mapbox/View.tsx`).
  */
 import { ACCESS_CLUSTER_PROPERTIES, accessClusterImage, accessFeatures, accessMarkImage,
          STREAM_MARK_CLUSTER_PROPERTIES, streamMarkClusterText, type AccessPoint, type ReachDraw, type Stem, type StreamMark } from "@app/core";
@@ -55,24 +55,6 @@ export const ACCESS_CLUSTER = { cluster: true, clusterRadius: 30, clusterMaxZoom
 /** The numbers' source options: numbers that would touch join one badge that says the run ("4–5", core's words). */
 export const NUMBER_CLUSTER = { cluster: true, clusterRadius: 24, clusterMaxZoom: 17, clusterProperties: STREAM_MARK_CLUSTER_PROPERTIES };
 
-/**
- * (T1417) `clusterProperties` in the shape the MapLibre NATIVE SDKs both read: per name `[reduce, map]` with the reduce
- * a whole expression over `["accumulated"]` and the cluster's own value, `["+", ["accumulated"], ["get", name]]`. Core
- * writes the short `[operator, map]`; Android takes that, but iOS makes each half an NSExpression, so the bare word "min"
- * became the TEXT "min" and the badge read "min-max". Web (maplibre-gl) takes either.
- */
-export function clusterReduceForm(props: Readonly<Record<string, unknown>>): Record<string, unknown[]> {
-  const kept = REDUCE_FORMS.get(props);   // the same object each render: the native source is not re-made for a new prop
-  if (kept) return kept;
-  const out: Record<string, unknown[]> = {};
-  for (const [name, spec] of Object.entries(props)) {
-    const [op, map] = spec as [unknown, unknown];
-    out[name] = typeof op === "string" ? [[op, ["accumulated"], ["get", name]], map] : (spec as unknown[]);
-  }
-  REDUCE_FORMS.set(props, out);
-  return out;
-}
-const REDUCE_FORMS = new WeakMap<object, Record<string, unknown[]>>();
 
 /** The access marks as their source's data (null or none: an empty collection). */
 export const accessData = (points: readonly AccessPoint[] | null | undefined): InfoCollection =>

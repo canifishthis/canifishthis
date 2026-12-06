@@ -4,21 +4,20 @@
 #
 #   scripts/heavy.sh testbed 30 -- bash app/tools/testbed/session.sh [--build] [--max-min 45] -- <command…>
 #
-#   --build        rebuild the APK (else reuse app/tools/testbed/out/app-testbed.apk when it exists)
+#   --build        rebuild the APK (else reuse app/tools/testbed/out/app-testbed-mapbox.apk when it exists)
 #   --max-min N    the command's wall-clock cap (default 45): past it the command is stopped and the session ends
 #   --local        (T354/T360) build/run an APK reading THIS machine's data server (`pnpm tiles`, :39217, as 10.0.2.2:
-#                  the emulator's own name for this machine)
+#                  the emulator's own name for this machine) instead of staging: for a release that is promoted locally
+#                  but not uploaded (SALMON_NEEDS)
 #   --allow-stale "<reason>"  (T534) use a kept APK although its stamp says another commit than HEAD, a dirty tree, or no stamp:
 #                  the reason is printed. Without it such an APK is refused BEFORE the heavy lock.
-#   --stock-maplibre="<reason>"  (T534) build/use the STOCK MapLibre SDK (own APK name, `-stock`). The default is the pinned
-#                  upstream build (T978, app/tools/maplibre-android/pin.env, cache/maplibre/<MLN_VERSION>), as every shipped APK.
 #   --no-r8="<reason>"  (T1003) build with R8 OFF (own APK name, `-nor8`): a comparison build only. Every shipped build has
 #                  R8 on (plugins/with-r8.js); build-apk.sh refuses this escape (CANIFISHTHIS_NO_R8) for every build it makes.
-#   --engine mapbox  (T1155) the Mapbox trial build (EXPO_PUBLIC_MAP_ENGINE=mapbox, own APK name, `-mapbox`): no MapLibre
-#                  at all (the APK is refused if it carries libmaplibre.so or lacks libmapbox-maps.so); needs the trial's
-#                  public token (map-engine.js mapboxToken, checked before the lock). Unset, the build is MapLibre's.
-#   --opengl       (T360) build with MapLibre's OpenGL variant instead of Vulkan (app.json changed for the build only)
-#                  instead of staging: for a release that is promoted locally but not uploaded (SALMON_NEEDS)
+#   (T1433) every APK is Mapbox (@rnmapbox/maps; the phone has no other map), named app-testbed-mapbox*.apk as before:
+#                  the APK is refused if it carries libmaplibre.so or lacks libmapbox-maps.so; the public token
+#                  (app/apps/mobile/mapbox-token.js) is checked before the lock. --engine, --opengl (and --stock-maplibre) are gone.
+#   TESTBED_AVD    the emulator (default n1_pixel: the app is uninstalled before each batch). The KEPT Mapbox emulator,
+#                  n1_pixel_mapbox (TESTBED_MAPBOX_AVD), is never uninstalled: only `install -r` (lib/mapbox-users.mjs).
 #   --crash-stub   (T242) the APK's crash reports go to http://localhost:39256/crash on the phone, `adb reverse`d to this
 #                  machine, where `crash-stub/server.mjs` (the worker's own handler, in memory) takes them: never staging
 #   -- <command>   run it with the emulator up (e.g. `node app/tools/testbed/run.mjs feeds offline`), then shut down
@@ -35,18 +34,16 @@ ROOT=$(cd "$HERE/../../.." && pwd)
 OUT="$HERE/out"; mkdir -p "$OUT"
 GRADLE_OWN=(-Dorg.gradle.daemon.registry.base="$OUT/gradle-daemons")   # this job's daemons only (above)
 AVD=${TESTBED_AVD:-n1_pixel}
-ENGINE=maplibre; BUILD=0; MAX_MIN=45; CMD=(); ENV=staging; VARIANT=; STUB=; ALLOW_STALE=; STOCK_MLN=; STUB_PORT=${TESTBED_STUB_PORT:-39256}
+BUILD=0; MAX_MIN=45; CMD=(); ENV=staging; STUB=; ALLOW_STALE=; STUB_PORT=${TESTBED_STUB_PORT:-39256}
 NO_R8=${CANIFISHTHIS_NO_R8:-}   # (T1003) set in the environment it is the flag: the APK name says so either way
 while (( $# )); do
   case $1 in
     --build) BUILD=1 ;;
     --crash-stub) STUB=1 ;;
     --local) ENV=local ;;
-    --opengl) VARIANT=opengl ;;
-    --engine) ENGINE=${2:-}; shift ;;
+    --engine|--engine=*|--opengl)
+      echo "session.sh: $1 was removed (T1433): every test-bed APK is Mapbox, the phone's only map" >&2; exit 2 ;;
     --allow-stale) ALLOW_STALE=${2:-}; shift; [[ -n ${ALLOW_STALE// /} ]] || { echo "session.sh: --allow-stale needs a reason" >&2; exit 2; } ;;
-    --stock-maplibre) echo 'session.sh: --stock-maplibre needs a reason: --stock-maplibre="<why the stock SDK>"' >&2; exit 2 ;;
-    --stock-maplibre=*) STOCK_MLN=${1#--stock-maplibre=}; [[ -n ${STOCK_MLN// /} ]] || { echo "session.sh: --stock-maplibre= needs a reason" >&2; exit 2; } ;;
     --no-r8) echo 'session.sh: --no-r8 needs a reason: --no-r8="<why R8 off>"' >&2; exit 2 ;;
     --no-r8=*) NO_R8=${1#--no-r8=}; [[ -n ${NO_R8// /} ]] || { echo "session.sh: --no-r8= needs a reason" >&2; exit 2; } ;;
     --max-min) MAX_MIN=$2; shift ;;
@@ -54,56 +51,26 @@ while (( $# )); do
     *) echo "session.sh: unknown $1" >&2; exit 2 ;;
   esac; shift
 done
-# (T1155) the engine is the flag's, never an inherited EXPO_PUBLIC_MAP_ENGINE: map-engine.js names the engines
-[[ $ENGINE == maplibre || $ENGINE == mapbox ]] || { echo "session.sh: --engine $ENGINE: the engines are maplibre, mapbox (app/apps/mobile/map-engine.js)" >&2; exit 2; }
-if [[ $ENGINE == mapbox ]]; then export EXPO_PUBLIC_MAP_ENGINE=mapbox; else unset EXPO_PUBLIC_MAP_ENGINE; fi
-APK="$OUT/app-testbed$([[ $ENGINE == mapbox ]] && echo -mapbox)$([[ $ENV == local ]] && echo -local)${VARIANT:+-$VARIANT}${STUB:+-stub}${STOCK_MLN:+-stock}${NO_R8:+-nor8}${TESTBED_APK_TAG:+-$TESTBED_APK_TAG}.apk"   # (T420) TESTBED_APK_TAG: an experiment build beside the others
+# (T1433) one APK family, Mapbox: the `-mapbox` name the Mapbox emulator's install has always used
+APK="$OUT/app-testbed-mapbox$([[ $ENV == local ]] && echo -local)${STUB:+-stub}${NO_R8:+-nor8}${TESTBED_APK_TAG:+-$TESTBED_APK_TAG}.apk"   # (T420) TESTBED_APK_TAG: an experiment build beside the others
+# (T1155, T1433) the KEPT Mapbox emulator: its one install is never uninstalled or cleared without a reason (KEPT=1)
+KEPT_AVD=${TESTBED_MAPBOX_AVD:-n1_pixel_mapbox}
+if [[ $AVD == "$KEPT_AVD" ]]; then KEPT=1; else KEPT=; fi
 export JAVA_HOME=${JAVA_HOME:-"/Applications/Android Studio.app/Contents/jbr/Contents/Home"}
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$HOME/.maestro/maestro/bin:$PATH"
 log() { echo "[testbed $(date +%T)] $*"; }
 # (T1003) R8 is on unless --no-r8 (plugins/with-r8.js reads CANIFISHTHIS_NO_R8 at prebuild and refuses a blank one)
 if [[ -n $NO_R8 ]]; then export CANIFISHTHIS_NO_R8=$NO_R8; log "R8 OFF (--no-r8): $NO_R8"; fi
-# (T534, owner 2026-11-09; T978, owner 2026-11-22) EVERY test-bed APK carries the PINNED upstream MapLibre
-# (app/tools/maplibre-android/pin.env, no patch) unless --stock-maplibre="<reason>": the same default as
-# deploy/staging/build-apk.sh, so "emulator green" describes the library that ships. An explicit MLN_LOCAL_MAVEN other than
-# the default (an experiment repo) keeps its own APK name via TESTBED_APK_TAG, and its stamp says LOCAL, not pinned.
-# shellcheck source=../maplibre-android/pin.env
-source "$ROOT/app/tools/maplibre-android/pin.env"
-MLN_DEFAULT="$ROOT/cache/maplibre/$MLN_VERSION"
-MLN_AAR=; MLN_KIND=
-if [[ $ENGINE == mapbox ]]; then
-  # (T1155) no MapLibre in a Mapbox build: its flags and an experiment repo are refused, not ignored
-  [[ -z $STOCK_MLN && -z $VARIANT && -z ${MLN_LOCAL_MAVEN:-} ]] || { log "--engine mapbox links no MapLibre: drop --stock-maplibre, --opengl and MLN_LOCAL_MAVEN"; exit 1; }
-  node -e 'require(process.argv[1]).mapboxToken()' "$ROOT/app/apps/mobile/map-engine.js" || { log "--engine mapbox: no usable trial token (above)"; exit 1; }
-  log "MAPBOX engine (T1155 trial): the token is present (never printed)"
-elif [[ -n $STOCK_MLN ]]; then
-  [[ -z ${MLN_LOCAL_MAVEN:-} ]] || { log "--stock-maplibre with MLN_LOCAL_MAVEN set: pick one"; exit 1; }
-  log "STOCK MapLibre (--stock-maplibre): $STOCK_MLN"
-else
-  export MLN_LOCAL_MAVEN=${MLN_LOCAL_MAVEN:-$MLN_DEFAULT}
-  if [[ $MLN_LOCAL_MAVEN != "$MLN_DEFAULT" ]]; then
-    [[ -n ${TESTBED_APK_TAG:-} ]] || { log "MLN_LOCAL_MAVEN=$MLN_LOCAL_MAVEN is not the pinned repo ($MLN_DEFAULT): it needs TESTBED_APK_TAG (e.g. exp1) so the default APK is kept"; exit 1; }
-  fi
-  [[ -z $VARIANT ]] || { log "the pinned MapLibre is the Vulkan SDK: drop --$VARIANT, or say why with --stock-maplibre=\"<reason>\""; exit 1; }
-  MLN_AAR=$(find -L "$MLN_LOCAL_MAVEN" -name 'android-sdk-vulkan-*.aar' 2>/dev/null)
-  # (T978) the fix said: from a worktree, the link to the main checkout's repo (deploy/lib/build-links.sh build_fix)
-  [[ -n $MLN_AAR && $(echo "$MLN_AAR" | wc -l) -eq 1 ]] || {
-    fix=$(cd "$ROOT" && source deploy/lib/build-links.sh && build_fix "${MLN_LOCAL_MAVEN#"$(pwd -P)"/}" "app/tools/maplibre-android/build.sh makes it (its README)")
-    log "MLN_LOCAL_MAVEN=$MLN_LOCAL_MAVEN must hold exactly one android-sdk-vulkan AAR (found: ${MLN_AAR:-none}): $fix"; exit 1; }
-  # (T978 review 2) "pinned" is build-apk.sh's own rule (the file name AND build.sh's SOURCE.txt naming MLN_COMMIT,
-  # build-links.sh mln_pinned_aar): a test-bed stamp never says pinned of an AAR every store build refuses
-  if [[ -n $(cd "$ROOT" && source deploy/lib/build-links.sh && mln_pinned_aar "$MLN_LOCAL_MAVEN") ]]; then MLN_KIND=pinned
-  elif [[ $MLN_LOCAL_MAVEN == "$MLN_DEFAULT" ]]; then
-    log "$MLN_AAR is not the pinned $MLN_VERSION (its file name, or SOURCE.txt not naming $MLN_COMMIT; pin.env): rebuild it, app/tools/maplibre-android/build.sh"; exit 1
-  else MLN_KIND=local; log "EXPERIMENT MapLibre (not the pin): $MLN_AAR"; fi
-fi
+# (T1155, T1433) the Mapbox public token, checked before the lock (mapbox-token.js; never printed)
+node -e 'require(process.argv[1]).mapboxToken()' "$ROOT/app/apps/mobile/mapbox-token.js" || { log "no usable Mapbox public token (above)"; exit 1; }
+log "Mapbox: the public token is present (never printed)"
 # (T534) a KEPT APK must be the build of HEAD (clean tree) — checked here, before the heavy lock waits
 if (( ! BUILD )) && [[ -f $APK ]]; then
   node "$HERE/lib/build-stamp.mjs" check "$APK" ${ALLOW_STALE:+--allow-stale "$ALLOW_STALE"} || exit 1
 fi
 # heavy-precheck: yes — scripts/heavy.sh runs this far with HEAVY_PRECHECK=1 BEFORE it waits for the lock, so a bad flag
-# or env (above) fails at once (T483; caught 2026-11-09: MLN_LOCAL_MAVEN without TESTBED_APK_TAG failed after the wait)
+# or env (above) fails at once (T483; caught 2026-11-09: a bad env failed only after the wait)
 [[ -n ${HEAVY_PRECHECK:-} ]] && { log "precheck ok (flags + env)"; exit 0; }
 source "$HERE/lib/xcrun-shim.sh"   # (T313) Maestro's startup `xcrun simctl list -j` must not hang on Xcode's first launch
 
@@ -124,14 +91,7 @@ trap cleanup EXIT INT TERM
 if (( BUILD )) || [[ ! -f $APK ]]; then
   log "building the APK"
   cd "$ROOT/app/apps/mobile"
-  if [[ -n $VARIANT ]]; then
-    MJSON="$ROOT/app/apps/mobile/app.json"
-    cp "$MJSON" "$OUT/app.json.keep"; trap 'cp "$OUT/app.json.keep" "$MJSON" 2>/dev/null; cleanup' EXIT INT TERM
-    sed -i '' "s/\"nativeVariant\": \"vulkan\"/\"nativeVariant\": \"$VARIANT\"/" app.json
-    grep -q "\"nativeVariant\": \"$VARIANT\"" app.json || { log "--$VARIANT: app.json not changed"; exit 1; }
-  fi
   ../../node_modules/.bin/expo prebuild --platform android --no-install --clean >"$OUT/prebuild.log" 2>&1 || { log "prebuild failed (out/prebuild.log)"; exit 1; }
-  if [[ -n $VARIANT ]]; then cp "$OUT/app.json.keep" "$MJSON"; trap cleanup EXIT INT TERM; fi   # restored: the plain trap again
   # --local reads http://localhost:39217: a release build refuses cleartext unless the manifest allows it. Patched AFTER
   # prebuild (which regenerates android/), so it never reaches a store build.
   if [[ $ENV == local || -n $STUB ]]; then
@@ -159,54 +119,44 @@ if (( BUILD )) || [[ ! -f $APK ]]; then
       ./gradlew "${GRADLE_OWN[@]}" app:assembleRelease --max-workers=4 -PreactNativeArchitectures=arm64-v8a -x lint ) >"$OUT/gradle.log" 2>&1 \
     || { log "gradle failed (out/gradle.log)"; tail -30 "$OUT/gradle.log"; exit 1; }
   cp android/app/build/outputs/apk/release/app-release.apk "$APK"
-  # (T534) the libmaplibre.so the APK carries: the local AAR's build id (pinned or an experiment) (a Gradle cache or a missed prebuild
-  # picking the stock SDK is refused), recorded either way in <apk>.stamp.json with the commit and the tree's dirtiness
+  # (T534, T1155) the APK's map library, its build id recorded in <apk>.stamp.json with the commit and the tree's dirtiness
   READELF=$(ls -d "$ANDROID_HOME"/ndk/*/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-readelf 2>/dev/null | tail -1)
-  [[ -n $READELF ]] || { log "no llvm-readelf under $ANDROID_HOME/ndk: cannot name the MapLibre build id"; exit 1; }
-  mln_id() { local d; d=$(mktemp -d); unzip -q -o "$1" "$2" -d "$d"; "$READELF" -n "$d/$2" | awk '/Build ID/ {print $3}'; rm -rf "$d"; }
-  if [[ $ENGINE == mapbox ]]; then
-    # (T1155) ONE MAP SDK PER BUILD, proved on the artifact: Mapbox's library in, MapLibre's out
-    LIBS=$(unzip -Z1 "$APK" 'lib/arm64-v8a/*' 2>/dev/null)
-    grep -qx 'lib/arm64-v8a/libmaplibre.so' <<<"$LIBS" && { rm -f "$APK"; log "the Mapbox APK carries libmaplibre.so: two map SDKs; refusing (APK removed)"; exit 1; }
-    grep -qx 'lib/arm64-v8a/libmapbox-maps.so' <<<"$LIBS" || { rm -f "$APK"; log "the Mapbox APK has no libmapbox-maps.so (its libs: $(echo $LIBS)); refusing (APK removed)"; exit 1; }
-    # (T1155) THE TOKEN IN THE APK, never printed: no Mapbox SECRET token in any file of it; the public one in Mapbox's
-    # own string resource (resources.arsc, written at prebuild by plugins/with-mapbox-trial.js), never in the JS bundle
-    unzip -p "$APK" | LC_ALL=C grep -aqE 'sk\.eyJ[A-Za-z0-9._-]{20,}' && { rm -f "$APK"; log "the Mapbox APK holds a Mapbox SECRET token (sk.); refusing (APK removed)"; exit 1; }
-    MBX_TOKEN=$(node -e 'process.stdout.write(require(process.argv[1]).mapboxToken())' "$ROOT/app/apps/mobile/map-engine.js") && [[ -n $MBX_TOKEN ]] || { log "--engine mapbox: no token to check the APK against"; exit 1; }
-    unzip -p "$APK" assets/index.android.bundle | LC_ALL=C grep -aqF "$MBX_TOKEN" && { rm -f "$APK"; log "the Mapbox token is in the JS bundle (it belongs to the native project only); refusing (APK removed)"; exit 1; }
-    unzip -p "$APK" resources.arsc | LC_ALL=C grep -aqF "$MBX_TOKEN" || { rm -f "$APK"; log "the Mapbox token is not in the APK's resources (mapbox_access_token, plugins/with-mapbox-trial.js); refusing (APK removed)"; exit 1; }
-    unset MBX_TOKEN; log "token check: no secret token in the APK; the public token only in Mapbox's resource, not the JS bundle"
-    MBX_GOT=$(mln_id "$APK" lib/arm64-v8a/libmapbox-maps.so)
-    MBX_SDK=$(sed -n 's/^const MAPBOX_SDK = "\(.*\)";$/\1/p' "$ROOT/app/apps/mobile/app.config.js")
-    MBX_RN=$(cd "$ROOT/app/apps/mobile" && node -p 'require("@rnmapbox/maps/package.json").version')
-    node "$HERE/lib/build-stamp.mjs" write "$APK" mapbox "$MBX_GOT" "Maps SDK $MBX_SDK, @rnmapbox/maps $MBX_RN" || { rm -f "$APK"; exit 1; }
-  else
-  MLN_GOT=$(mln_id "$APK" lib/arm64-v8a/libmaplibre.so)
-  if [[ -n $MLN_AAR ]]; then
-    MLN_WANT=$(mln_id "$MLN_AAR" jni/arm64-v8a/libmaplibre.so)
-    [[ -n $MLN_WANT && $MLN_GOT == "$MLN_WANT" ]] || { rm -f "$APK"; log "the APK's libmaplibre.so is build id '$MLN_GOT', not the local AAR's '$MLN_WANT'; refusing (APK removed)"; exit 1; }
-  fi
-  node "$HERE/lib/build-stamp.mjs" write "$APK" "${MLN_KIND:-stock}" "$MLN_GOT" "${STOCK_MLN:-$(basename "$MLN_AAR" .aar | sed "s/^android-sdk-vulkan-//")}" || { rm -f "$APK"; exit 1; }
-  fi
+  [[ -n $READELF ]] || { log "no llvm-readelf under $ANDROID_HOME/ndk: cannot name the Mapbox library's build id"; exit 1; }
+  so_id() { local d; d=$(mktemp -d); unzip -q -o "$1" "$2" -d "$d"; "$READELF" -n "$d/$2" | awk '/Build ID/ {print $3}'; rm -rf "$d"; }
+  # (T1155, T1433) ONE MAP SDK, proved on the artifact: Mapbox's library in, MapLibre's out
+  LIBS=$(unzip -Z1 "$APK" 'lib/arm64-v8a/*' 2>/dev/null)
+  grep -qx 'lib/arm64-v8a/libmaplibre.so' <<<"$LIBS" && { rm -f "$APK"; log "the APK carries libmaplibre.so: the phone map is Mapbox only (T1433); refusing (APK removed)"; exit 1; }
+  grep -qx 'lib/arm64-v8a/libmapbox-maps.so' <<<"$LIBS" || { rm -f "$APK"; log "the APK has no libmapbox-maps.so (its libs: $(echo $LIBS)); refusing (APK removed)"; exit 1; }
+  # (T1155) THE TOKEN IN THE APK, never printed: no Mapbox SECRET token in any file of it; the public one in Mapbox's
+  # own string resource (resources.arsc, written at prebuild by plugins/with-mapbox-trial.js), never in the JS bundle
+  unzip -p "$APK" | LC_ALL=C grep -aqE 'sk\.eyJ[A-Za-z0-9._-]{20,}' && { rm -f "$APK"; log "the APK holds a Mapbox SECRET token (sk.); refusing (APK removed)"; exit 1; }
+  MBX_TOKEN=$(node -e 'process.stdout.write(require(process.argv[1]).mapboxToken())' "$ROOT/app/apps/mobile/mapbox-token.js") && [[ -n $MBX_TOKEN ]] || { log "no Mapbox token to check the APK against"; exit 1; }
+  unzip -p "$APK" assets/index.android.bundle | LC_ALL=C grep -aqF "$MBX_TOKEN" && { rm -f "$APK"; log "the Mapbox token is in the JS bundle (it belongs to the native project only); refusing (APK removed)"; exit 1; }
+  unzip -p "$APK" resources.arsc | LC_ALL=C grep -aqF "$MBX_TOKEN" || { rm -f "$APK"; log "the Mapbox token is not in the APK's resources (mapbox_access_token, plugins/with-mapbox-trial.js); refusing (APK removed)"; exit 1; }
+  unset MBX_TOKEN; log "token check: no secret token in the APK; the public token only in Mapbox's resource, not the JS bundle"
+  MBX_GOT=$(so_id "$APK" lib/arm64-v8a/libmapbox-maps.so)
+  MBX_SDK=$(node -e 'const p = require(process.argv[1]).expo.plugins.find((x) => Array.isArray(x) && x[0] === "@rnmapbox/maps"); process.stdout.write(p ? p[1].RNMapboxMapsVersion : "")' "$ROOT/app/apps/mobile/app.json")
+  MBX_RN=$(cd "$ROOT/app/apps/mobile" && node -p 'require("@rnmapbox/maps/package.json").version')
+  node "$HERE/lib/build-stamp.mjs" write "$APK" "$MBX_GOT" "Maps SDK $MBX_SDK, @rnmapbox/maps $MBX_RN" || { rm -f "$APK"; exit 1; }
   (cd android && ./gradlew "${GRADLE_OWN[@]}" --stop >/dev/null 2>&1); rm -f "$OUT/gradle-used"
   log "APK built in $(( $(date +%s) - t0 )) s: $APK ($(du -h "$APK" | cut -f1))"
   cd "$ROOT"
 fi
 
 # 2. THE EMULATOR — headless, its own console port so a stray emulator elsewhere is never ours
-# (T1155, owner: "dont use up MAU for mapbox dev should only be a single user ideally") Mapbox counts a monthly user
-# per install (its id is in the app's data): a Mapbox run uses its own emulator with its DISK KEPT (cold boot, no
-# snapshot) and only ever `install -r`s, so one install, one user, run after run (lib/mapbox-users.mjs logs any new one)
-if [[ $ENGINE == mapbox ]]; then
-  AVD=${TESTBED_MAPBOX_AVD:-n1_pixel_mapbox}; SNAP=(-no-snapshot)
+# (T1155) Mapbox counts a monthly user per install (its id is in the app's data). (T1433, owner 2026-12-05: "testing while
+# spending users is okay") every build is Mapbox, so a fresh install on n1_pixel is a new user, logged
+# (lib/mapbox-users.mjs). The KEPT emulator keeps its DISK (cold boot, no snapshot) and only ever `install -r`s
+if [[ -n $KEPT ]]; then
+  SNAP=(-no-snapshot)
 else
   SNAP=(-no-snapshot-save)
 fi
 PORT=${TESTBED_PORT:-5580}
 SERIAL="emulator-$PORT"
 if adb devices | grep -q "^$SERIAL"; then
-  # (T1155 review) a running emulator is used only when it is THIS run's AVD: a MapLibre run on the Mapbox emulator would
-  # uninstall its one Mapbox user; a Mapbox run on another would install over its app without the users log
+  # (T1155 review) a running emulator is used only when it is THIS run's AVD: a run meant for n1_pixel on the kept
+  # emulator would uninstall its one Mapbox install
   UP_AVD=$(adb -s "$SERIAL" emu avd name 2>/dev/null | head -1 | tr -d '\r')
   [[ $UP_AVD == "$AVD" ]] || { log "$SERIAL is already up with AVD '$UP_AVD', not this run's '$AVD': refusing (stop it, or TESTBED_PORT=<another port>)"; exit 1; }
   log "$SERIAL already up (not ours: left running at the end)"
@@ -227,16 +177,18 @@ adb -s "$SERIAL" shell settings put global http_proxy :0   # (T760) a bg-install
 adb -s "$SERIAL" shell svc wifi enable; adb -s "$SERIAL" shell svc data enable
 # (T760) uninstall first: the uid's rows in the system downloader go with it (a batch cut short mid-download left
 # "paused" rows that the next batch's cleared app adopted and waited on for ever)
-if [[ $ENGINE != mapbox ]]; then
+if [[ -z $KEPT ]]; then
+  unset TESTBED_KEPT_DEVICE
   adb -s "$SERIAL" uninstall ca.canifishthis.app >/dev/null 2>&1 && log "uninstalled the app left by the last batch (its system downloads with it)"
+  node "$HERE/lib/mapbox-users.mjs" new "fresh install on $AVD" >/dev/null || exit 1
 else
-  export TESTBED_ENGINE=$ENGINE
+  export TESTBED_KEPT_DEVICE=$AVD
   if ! adb -s "$SERIAL" shell pm path ca.canifishthis.app 2>/dev/null | grep -q package:; then
     node "$HERE/lib/mapbox-users.mjs" new "first install on $AVD" >/dev/null || exit 1
     export TESTBED_MAPBOX_FRESH=1   # the first clean app of the batch is this install (lib/device.mjs cleanApp)
   fi
-  log "Mapbox users this month (logged on this Mac): $(node "$HERE/lib/mapbox-users.mjs" count)"
 fi
+log "Mapbox users this month (logged on this Mac): $(node "$HERE/lib/mapbox-users.mjs" count)"
 adb -s "$SERIAL" install -r "$APK" >/dev/null && log "installed $APK"
 # (T242) the stub APK's crash address is the phone's localhost:<port>, carried to this machine's stub
 if [[ -n $STUB ]]; then adb -s "$SERIAL" reverse "tcp:$STUB_PORT" "tcp:$STUB_PORT" >/dev/null && log "crash stub: phone localhost:$STUB_PORT → this machine"; fi

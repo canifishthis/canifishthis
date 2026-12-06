@@ -1,15 +1,16 @@
-/** (T1411) CI's bundles job names each phone bundle's map engine from its source maps (`tools/bundle-engine.mjs`). */
+/** (T1411, T1433) CI's bundles job checks each phone bundle's map from its source maps (`tools/bundle-engine.mjs`). */
 import { describe, expect, it } from "vitest";
-import { bundleEngines, engineFiles, testBedFiles } from "./bundle-engine.mjs";
+import { PHONE_MAP, WEB_MAP, phoneMap, testBedFiles } from "./bundle-engine.mjs";
 
 const at = (f: string) => `/home/runner/work/app/${f}`;
-describe("(T1411) a phone bundle's map engine", () => {
-  it("is the engine whose files it carries; another engine's file beside them, or one missing, is named", () => {
-    const mapbox = engineFiles("mapbox").map(at);
-    expect(bundleEngines([at("packages/core/src/imagery.ts"), ...mapbox], "mapbox")).toEqual({ carried: ["mapbox"], missing: [] });
-    expect(bundleEngines([...mapbox, at("packages/core/src/engine-imagery/maplibre.ts")], "mapbox").carried).toEqual(["maplibre", "mapbox"]);
-    expect(bundleEngines([mapbox[0]!], "mapbox").missing).toEqual(["packages/core/src/engine-imagery/mapbox.ts"]);
-    expect(bundleEngines(mapbox, "maplibre")).toEqual({ carried: ["mapbox"], missing: engineFiles("maplibre") });
+describe("(T1433) a phone bundle's map", () => {
+  it("is the phone's (Mapbox and its imagery); a phone file missing, or a web map file carried, is named", () => {
+    const phone = PHONE_MAP.map(at);
+    expect(phoneMap([at("packages/core/src/imagery.ts"), ...phone])).toEqual({ missing: [], web: [] });
+    expect(phoneMap([...phone, at("packages/core/src/engine-imagery/index.web.ts")]))
+      .toEqual({ missing: [], web: ["packages/core/src/engine-imagery/index.web.ts"] });
+    expect(phoneMap([phone[0]!]).missing).toEqual(["packages/core/src/engine-imagery/index.native.ts"]);
+    expect(phoneMap(WEB_MAP.map(at))).toEqual({ missing: PHONE_MAP, web: WEB_MAP });
   });
 
   it("(T1411 review) a bundle carrying the test bed's corridor seed is named", () => {

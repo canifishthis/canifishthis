@@ -1,6 +1,6 @@
 /**
  * RGBA PIXELS AS A PNG `data:` URI (T74) — how the map's generated images (the hatches, the gauge pill, the route's
- * "you are here" pin: `images.ts`) reach MapLibre Native, whose binding takes images by URI (`Images`), never raw pixels
+ * "you are here" pin: `images.ts`) reach the phone's engine, whose binding takes images by URI (`Images`), never raw pixels
  * the way `map.addImage` does on the web. The same pixels, so the two maps draw the same marks.
  *
  * Uncompressed on purpose: the images are 32–48 px squares (≤ 9 KB of RGBA), so deflate's "stored" blocks cost a few

@@ -3,12 +3,13 @@
  * fit and its refine, the water copy, the label hold, the look tracker and "drawn whole", the settle ask, the tap order
  * and its lift, spots, marks, pins, the callout, the scale bar, the zoom buttons, the credits, the screen-reader buttons,
  * the colouring's queue). The ENGINE draws: its component tree, its element refs, its per-tile event, its log, its held
- * label layers and its style dialect, each in `native/<engine>/` (today one: `native/maplibre/`).
+ * label layers and its style dialect, in `native/mapbox/` (T1433: Mapbox is the phone's one engine; the web map is
+ * MapLibre GL JS, `../Map.web.tsx`, and never reaches `native/`).
  *
- * THIS FILE IS THE ONE WAY IN. Outside an engine folder no file of `packages/map/src` names a map SDK, a binding's event
- * or the device event bus, and none reaches into an engine folder but this one (`app/tools/check-boundaries.mjs`, the
- * engine rule; `app/layers.json`, the `packages/map/src/native/maplibre` layer). The types here are engine-neutral; the
- * one line that picks the engine is the re-export at the end.
+ * THIS FILE IS THE ONE WAY IN. Outside the engine folder no file of `packages/map/src` names the map SDK, a binding's
+ * event or the device event bus, and none reaches into the engine folder but this one (`app/tools/check-boundaries.mjs`,
+ * the engine rule; `app/layers.json`, the `packages/map/src/native/mapbox` layer). The types here are the shell's
+ * contract; the re-export at the end is the engine.
  */
 import type { RefObject } from "react";
 import type { LayoutChangeEvent } from "react-native";
@@ -56,7 +57,7 @@ export interface EngineRefs {
 export interface EngineTiles {
   /** How many tiles the engine remembers sending (a repeat of one of them comes without its ids): `TileHold` keeps more. */
   sentMax: number;
-  /** The tile event's own name, as a report about it says it (MapLibre Native's: `MLRNTileIds`). */
+  /** The tile event's own name, as a report about it says it (`TileServer.onTileIds`). */
   event: string;
   /** Listen for each atlas tile the engine requests, with its ids (or a repeat without them); returns the unsubscribe. */
   onTileIds(listener: (e: TileIdsEvent) => void): () => void;
@@ -105,14 +106,14 @@ export interface EngineViewProps {
   /** A frame drawn with every tile in. */
   onFrameFull?: () => void;
   onStyleLoaded(): void;
-  /** The map drawn whole (MapLibre Native's "map fully rendered", its idle): the first opens the query gate. */
+  /** The map drawn whole (the engine's idle): the first opens the query gate. */
   onRenderedFully(): void;
   onFail(): void;
   /** (T1431) where the engine's own logo sits, if it draws one (Mapbox's; `chrome.ts` `footRow`): its left and bottom margins */
   logoAt: { left: number; bottom: number };
   /**
    * (T1431) where the engine's own credit button (Mapbox's (i)) sits: the 44 px press box's left and bottom margins; null:
-   * none (a bare map with no credits). An engine that draws none (MapLibre's: our © is the shell's) ignores it.
+   * none (a bare map with no credits).
    */
   attributionAt: { left: number; bottom: number } | null;
   /** (T876) the style's label layers adopted by id under their sources, and whether the hold hides them */
@@ -137,4 +138,4 @@ export interface EngineViewProps {
 /** A clustered source's handle: the zoom at which a cluster splits (the binding's `GeoJSONSourceRef`). */
 export interface ClusterSource { getClusterExpansionZoom(clusterId: number): Promise<number> }
 
-export { EngineView, engineCredits, engineDialect, engineLog, engineTiles, useEngineRefs } from "./maplibre";
+export { EngineView, engineCredits, engineDialect, engineLog, engineTiles, useEngineRefs } from "./mapbox";

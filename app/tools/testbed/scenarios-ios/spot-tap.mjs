@@ -6,8 +6,8 @@
 //   4 (b') a pin tapped at once after a double-tap zoom-IN about it: the simulator has no pinch and Maestro no
 //         two-finger gesture, so the zoom-OUT case (the one `spotsAt`'s old zoom can miss) is NOT driven on iPhone
 //   5 the water page's map (Cultus Lake → Map)   6 (c) a group: a tap zooms in and opens no spot
-// Only this run's spots (titles "Testbed pin T1424 …") are deleted, each by its own title. Run it on MapLibre
-// (session-ios.sh) or Mapbox (session-ios.sh --engine mapbox: n1_iphone_mapbox, never TESTBED_SIM, never --fresh).
+// Only this run's spots (titles "Testbed pin T1424 …") are deleted, each by its own title. Run it through
+// session-ios.sh (every build is Mapbox, T1433); on the kept n1_iphone_mapbox never --fresh.
 //
 //   node app/tools/testbed/run-ios.mjs spot-tap
 import path from 'node:path';

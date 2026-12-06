@@ -378,7 +378,7 @@ describe("the lake channels: survey and stocked, the Depth and Stocked modes' va
   });
 });
 
-describe("reset: the map dropped every state (a style swap on MapLibre Native, T74)", () => {
+describe("reset: the map dropped every state (a style swap on MapLibre Native, T74, before T1433)", () => {
   it("every id is labelled again on its next tile, and nothing is cleared on the map", () => {
     const r = rig();
     r.setTiles([{ stream: [10, 11] }]);

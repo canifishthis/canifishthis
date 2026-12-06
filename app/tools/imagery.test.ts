@@ -1,14 +1,15 @@
 /**
- * THE SATELLITE GROUND IS ESRI WORLD IMAGERY, ONLINE-ONLY (owner 2026-10-21, decisions.md), replacing EOX's 10 m 2016
- * mosaic. Pinned here, against the style both maps are built from:
+ * THE WEB'S SATELLITE GROUND IS ESRI WORLD IMAGERY, ONLINE-ONLY (owner 2026-10-21, decisions.md), replacing EOX's 10 m
+ * 2016 mosaic (the phone's is Mapbox Satellite: `tools/mapbox-imagery.test.ts`). Pinned here, against the style both
+ * maps are built from (vitest reads the web's provider, `engine-imagery/index.web.ts`):
  *
  *   - the source: Esri's World_Imagery MapServer tiles, `blankTile=false` (a place with no imagery at a zoom answers
  *     404 and the renderer overzooms the parent, instead of drawing Esri's grey "Map data not yet available" tile),
  *     to Esri's z19;
  *   - its credit is Esri's required wording, the same words the app's credit list uses (`IMAGERY_CREDIT`);
  *   - an ArcGIS Location Platform key, when the build has one, swaps the template whole (`at.imagery`);
- *   - the phone's style carries Esri's credit only while satellite is drawn (the web's control drops a hidden layer's
- *     source by itself: MapLibre lists only sources a visible layer uses);
+ *   - the native style (the phone's composition) carries the provider's credit only while satellite is drawn (the web's
+ *     control drops a hidden layer's source by itself: MapLibre lists only sources a visible layer uses);
  *   - the BC 'Access Only' imagery is never referenced.
  */
 import { describe, expect, it } from "vitest";
@@ -21,7 +22,7 @@ import { MAP_STYLE } from "../packages/map/src/style";
 import { PMTILES } from "../packages/map/src/tile-access";
 import { imageryTiles } from "../packages/map/src/endpoints";
 import { nativeStyle } from "../packages/map/src/native-style";
-import { maplibreDialect } from "../packages/map/src/native/maplibre/dialect";
+import { mapboxDialect } from "../packages/map/src/native/mapbox/dialect";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
@@ -32,9 +33,9 @@ type Src = { tiles?: string[]; attribution?: string; maxzoom?: number; tileSize?
 const text = (html: string) => html.replace(/<[^>]+>/g, "");
 
 describe("the satellite source", () => {
-  it("is Esri World Imagery, to z19, credited as Esri requires — on both maps", () => {
+  it("is Esri World Imagery, to z19, credited as Esri requires — the same source in either composition", () => {
     const web = runtimeStyle(AT, "light", {}, PMTILES).sources.imagery as Src;
-    const phone = nativeStyle({ at: AT, theme: "light", view: "plain", basemap: "satellite", gauges: "" }, maplibreDialect)
+    const phone = nativeStyle({ at: AT, theme: "light", view: "plain", basemap: "satellite", gauges: "" }, mapboxDialect)
       .style.sources.imagery as Src;
     const want = { type: "raster", tiles: [ESRI_TILES], tileSize: 256, maxzoom: 19,
                    attribution: 'Powered by <a href="https://www.esri.com">Esri</a> · Source: Esri, Vantor, '
@@ -68,7 +69,7 @@ describe("the satellite source", () => {
   });
 });
 
-describe("(T1411) the web and a MapLibre phone build stay Esri (a Mapbox phone build: tools/mapbox-imagery.test.ts)", () => {
+describe("(T1411) the web stays Esri (the phone: tools/mapbox-imagery.test.ts)", () => {
   it("the provider is Esri, its badge and its one row on the Sources and licences page; Mapbox's row is not listed", () => {
     expect([IMAGERY, IMAGERY.badge, IMAGERY.url]).toEqual([ESRI, "Powered by Esri", null]);
     const keys = LICENCE_ROWS.map((r) => r.k);
@@ -77,11 +78,11 @@ describe("(T1411) the web and a MapLibre phone build stay Esri (a Mapbox phone b
   });
 });
 
-describe("the phone's credit follows the ground drawn", () => {
+describe("the native style's credit follows the ground drawn", () => {
   const credit = (basemap: "map" | "satellite") =>
-    (nativeStyle({ at: AT, theme: "light", view: "plain", basemap, gauges: "" }, maplibreDialect).style.sources.imagery as Src)
+    (nativeStyle({ at: AT, theme: "light", view: "plain", basemap, gauges: "" }, mapboxDialect).style.sources.imagery as Src)
       .attribution ?? null;
-  it("Esri's credit while satellite is drawn; none on the drawn map", () => {
+  it("the provider's credit while satellite is drawn; none on the drawn map", () => {
     expect({ satellite: credit("satellite") !== null, map: credit("map") }).toEqual({ satellite: true, map: null });
   });
 });
