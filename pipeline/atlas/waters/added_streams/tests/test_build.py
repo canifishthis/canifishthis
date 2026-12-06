@@ -576,8 +576,9 @@ def test_still_creek_ends_at_burnaby_lake():
 
 
 def test_a_line_trimmed_off_an_unnamed_fwa_line_joins_it_where_they_part_and_names_it():
-    """T1437: the trimmed reach is minted as a tributary of the FWA line it ran on, joined at the divergence (never an
-    extension drawn back along the FWA line's top, never a far same-name piece), and the FWA line takes its name."""
+    """T1437: the trimmed reach joins the FWA line it ran on at the divergence (never an extension drawn back along the
+    FWA line's top, never a far same-name piece), carries that line's code (same name, same code: the registry keys
+    both by it, so search shows one water), and the FWA line takes its name."""
     from shapely.geometry import Point
     fwa = _chain("2000", "900-200000", [(-123.0, 49.20), (-123.0, 49.23)])
     creek = _feat([(-123.00262, 49.215), (-122.99992, 49.215), (-122.99992, 49.223), (-122.965, 49.223)],
@@ -585,6 +586,7 @@ def test_a_line_trimmed_off_an_unnamed_fwa_line_joins_it_where_they_part_and_nam
     streams, _, report = resolve_and_mint([creek], [fwa], LakeIndex([]), [])
     (s,) = streams
     assert (s["klass"], s["receiver_kind"], s["receiver_blk"]) == ("novel", "fwa", "2000")
+    assert s["wsc"] == s["receiver_wsc"] == "900-200000", "it carries the FWA line's code: one water, one item"
     line = LineString([c for seg in s["segments"] for c in seg["coords3005"]])
     assert 2400 < line.length < 2700, "only the creek's own reach is minted"
     assert Point(s["connector"]["mouth"]).distance(fwa.geometry) <= 31.0, "it joins where it parts from the FWA line"
@@ -603,4 +605,27 @@ def test_thunderbird_and_newport_in_the_frozen_artifact():
     assert names_on("360305166") == ["Newport Creek"]
     assert names_on("360440012") == ["Thunderbird Creek"]
     tb = [s for s in data["streams"] if s["source"] == "squamish" and s["name"] == "Thunderbird Creek"]
-    assert [(s["receiver_kind"], s["receiver_blk"]) for s in tb] == [("fwa", "360440012")]
+    assert [(s["receiver_kind"], s["receiver_blk"], s["wsc"], s["receiver_wsc"]) for s in tb] \
+        == [("fwa", "360440012", "900-105574-087851", "900-105574-087851")], "one water: the FWA line's code"
+
+
+def test_thunderbird_is_one_registry_item():
+    """T1437 review: the FWA line 360440012 (named by its variant) and the added upper reach group into ONE registry item
+    (`registry.build.item_id`, then `split_distinct_names`), so search shows one Thunderbird Creek in MU 2-7."""
+    import json
+    from collections import defaultdict
+    from pipeline.atlas.registry.build import item_id, split_distinct_names
+    from pipeline.common.models.enums import NodeKind
+    from pipeline.common.models.graph import StreamNode
+    from pipeline.tests import under_test
+    data = json.loads(under_test.curated().waters.added_streams.read_text(encoding="utf-8"))
+    (tb,) = [s for s in data["streams"] if s["source"] == "squamish" and s["name"] == "Thunderbird Creek"]
+    nodes = [StreamNode(node_id="360440012:0", kind=NodeKind.stream, blk="360440012", wsc=tb["receiver_wsc"],
+                        display_name="Thunderbird Creek"),
+             StreamNode(node_id=f"{tb['blk']}:0", kind=NodeKind.stream, blk=tb["blk"], wsc=tb["wsc"],
+                        display_name="Thunderbird Creek")]
+    groups = defaultdict(list)
+    for n in nodes:
+        groups[item_id(n, {})].append(n)
+    assert {i: [n.blk for n in ns] for i, ns in split_distinct_names(dict(groups)).items()} \
+        == {"wsc:900-105574-087851": ["360440012", tb["blk"]]}

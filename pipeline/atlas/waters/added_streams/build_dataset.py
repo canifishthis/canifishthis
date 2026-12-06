@@ -1207,6 +1207,11 @@ def resolve_and_mint(features: list[dict], fwa_chains: list[BlkChain], lake_inde
         cn = _canon_name(ch.name)
         if cn:
             anchors.setdefault(cn, []).append(ext_meta[ch.blk]["fwa_wsc"])
+    for ch in minted:                                            # T1437: a line trimmed off an unnamed FWA line
+        nb = cls[ch.blk].name_blk                                # named that line, so it is the same water: its
+        cn = _canon_name(ch.name)                                # code seeds the lineage and the trimmed reach
+        if cn and nb in fwa_by_blk:                              # collapses onto it (one registry item, wsc:<code>)
+            anchors.setdefault(cn, []).append(fwa_by_blk[nb].fwa_watershed_code)
     for b in wsc_of:
         cn = _canon_name(ch_by_blk[b].name)
         if cn:
