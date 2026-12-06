@@ -79,7 +79,7 @@ function imageEntries(images: Record<string, unknown>) {
 }
 
 /** (T1431) Mapbox draws its logo (required) and its own (i) credit button (the only one that may fold the credits away). */
-export const MAPBOX_CREDITS: EngineCredits = { logo: true, sdkButton: true };
+export const MAPBOX_CREDITS: EngineCredits = { logo: true, sdkButton: false, line: true };
 
 export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, initial,
                              onPress, onLongPress, onRegionWillChange, onRegionIsChanging, onRegionDidChange,

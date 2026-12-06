@@ -75,8 +75,8 @@ export function GaugeTrace({ trace, palette, title = TRACE_WORDS.title,
                  // something a reader drives. A zoom stack, a compass, a scale bar and an
                  // attribution button over it are four controls for a fixed camera, and
                  // they cover the two pins the picture exists to show. The credit they
-                 // carried is on the page instead — see `Credits`.
-                 bare
+                 // carried is on the page too (see `Credits`); the Mapbox logo it still draws needs its text beside it (T1435), so the printed credit line stands on it.
+                 bare creditsChip
                  // CONDITIONS, so water off the route is drawn as unmeasured grey and the
                  // highlighted chain is the only thing with colour in it. Under "plain"
                  // every river was the same blue and the route did not stand out.
