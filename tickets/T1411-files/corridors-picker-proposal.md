@@ -40,3 +40,9 @@ river twice. Each 5 steps (4 with Standard, 2 for the whole river). Not shown: r
 "I like A drag the rings but also the closeup/ lower res toggles need example images" — A is picked: drag the two
 rings on the river. The Standard / Close-up choice must show an example picture of each (what the map looks like at
 that detail) before he picks how that looks.
+
+## Built (2026-12-06, PR feat/T1411-corridor-rings): pick A, the rings, with the details side by side
+The rings are dragged on the map (snapped to the river line, whole km, mouth first); the download is the river line cut
+at the km. Standard / Close-up as two square pictures (the owner's "A: Side by side"). Proved with real drags on both
+phones (Mamquam River, 10 to 28 km, 18 km part, 11.5 MB kept; listed after a restart; removed):
+`corridors-rings-android.png` (n1_pixel_mapbox), `corridors-rings-ios.png` (n1_iphone_mapbox).
