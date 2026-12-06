@@ -168,16 +168,21 @@ export const corridorSave = {
     });
 
     await ctx.step('no connection: a river never looked at, its window\'s pictures say they did not load (never a blank)', async () => {
-      await d.net('offline'); await d.sleep(4000);
-      await openWater(ctx, { q: OTHER_Q, row: OTHER_ROW, view: 'map' });
-      await ctx.until(() => ctx.hasId('corridor-save-open'), { ms: 30_000, what: 'the save row (corridor-save-open)' });
-      ctx.flow('tap-id', { ID: 'corridor-save-open' });
-      await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the window\'s size line' });
-      await d.sleep(12_000);
-      shot('pictures-offline');
-      const said = text().filter((w) => /^The picture did not load/.test(w));
-      if (said.length !== 2) throw new Error(`expected both pictures to say they did not load, read ${said.length}`);
-      return said.join(' | ');
+      try {
+        await d.net('wifi'); await d.sleep(3000);
+        await openWater(ctx, { q: OTHER_Q, row: OTHER_ROW, view: 'map' });         // found while online (search needs the network)
+        await ctx.until(() => ctx.hasId('corridor-save-open'), { ms: 30_000, what: 'the save row (corridor-save-open)' });
+        await d.net('offline'); await d.sleep(5000);                               // cut now: the window's pictures are not yet asked for
+        ctx.flow('tap-id', { ID: 'corridor-save-open' });
+        await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the window\'s size line' });
+        await d.sleep(12_000);
+        shot('pictures-offline');
+        const said = text().filter((w) => /^The picture did not load/.test(w));
+        if (said.length !== 2) throw new Error(`expected both pictures to say they did not load, read ${said.length}`);
+        return said.join(' | ');
+      } finally {
+        await d.net('wifi');
+      }
     });
 
     await ctx.step('put back: Wi-Fi, the Map base, light', async () => {
