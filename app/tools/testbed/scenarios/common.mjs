@@ -114,13 +114,15 @@ export async function toMap(ctx) {
   ctx.flow('tab', { TAB: 'Rules' });
 }
 
-/** (T360/T345) A water left open (its screen hides the tab bar) closed by its own ✕, up to three deep. */
+/** (T360/T345) A water left open (its screen hides the tab bar) closed by its own ✕, up to three deep. Returns how many it closed. */
 export async function closeWaters(ctx) {
+  let closed = 0;
   for (let i = 0; i < 3; i++) {
     ctx.device.sh('uiautomator dump /sdcard/tb-cw.xml >/dev/null 2>&1');
-    if (!ctx.device.sh('cat /sdcard/tb-cw.xml').includes('resource-id="water-close"')) return;
-    ctx.flow('tap-id', { ID: 'water-close' }); await ctx.device.sleep(1500);
+    if (!ctx.device.sh('cat /sdcard/tb-cw.xml').includes('resource-id="water-close"')) return closed;
+    ctx.flow('tap-id', { ID: 'water-close' }); closed++; await ctx.device.sleep(1500);
   }
+  return closed;
 }
 
 /**

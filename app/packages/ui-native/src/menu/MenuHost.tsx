@@ -11,6 +11,7 @@
  * card over the page (`MenuPage`): its ✕ and the scrim close the page outright, a term with it (`onClose`).
  */
 import { useMemo, useState } from "react";
+import { Platform } from "react-native";
 import { LAB_ON } from "@app/map";
 import { platformLine } from "../platformLine";
 import { getSynopsisSource } from "../regs/synopsisSource";
@@ -135,7 +136,7 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
                               onOffline={offline ? () => menu.show("offline", s.from) : undefined} />)}
       {page("sources", <SourcesPage palette={palette} vm={sourcesVM({
         edition: m?.sources?.synopsis?.title ?? null, tiles })} />)}
-      {/* (T1434) the Developer card's way in on a phone: a long press on About's version row; development and staging builds only (`LAB_ON`).
+      {/* (T1434) the Developer card's way in on a phone: a long press on About's version row; development and staging builds only (`LAB_ON`), a phone only (the web has its © chip: AGENTS 34a).
           The card is mounted INSIDE the About page, never beside it: About is itself a Modal (the sheet), and an iOS Modal that
           mounts beside a Modal already up is never presented (the long press ran, the card did not show: ios-2026-12-06T10-31-34) */}
       {page("about", <>
@@ -145,7 +146,7 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
                    onChangelog={() => menu.show("changelog", s.from)}
                    onReport={() => menu.report(where, s.from)}
                    onSources={() => menu.show("sources", s.from)}
-                   onDeveloper={LAB_ON ? () => setDevOpen(true) : undefined} />   {/* (owner 2026-10-28) our release's copy, gov.bc.ca only when it names none */}
+                   onDeveloper={LAB_ON && Platform.OS !== "web" ? () => setDevOpen(true) : undefined} />   {/* (owner 2026-10-28) our release's copy, gov.bc.ca only when it names none */}
         {LAB_ON && <DeveloperModal open={devOpen} theme={theme} palette={palette} info={info} release={loader?.release ?? null}
                                    onClose={() => setDevOpen(false)} />}
       </>)}

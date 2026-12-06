@@ -130,13 +130,20 @@ export const offline = {
       ctx.flow('tap-text', { TEXT: 'Satellite' });                         // left off for the next run
       ctx.flow('tap-text', { TEXT: 'Done' });
       await ctx.settle({ ms: 1500 });
-      await closeWaters(ctx);                                               // (T1434) a water's page left up hides the tab bar: closed by its own ✕ (water-close), so the next step starts on the map
+      const stray = await closeWaters(ctx);                                 // (T1434) a water's page left up hides the tab bar: closed by its own ✕ (water-close), so the next step starts on the map
+      if (stray) {                                                          // the scenario opened no water here: the layers sheet's tap fell through to the map (suspected), a fault of the app
+        ctx.finding(`a water's page was open after the layers sheet closed (${stray} closed by its ✕): a tap meant for the sheet reached the map underneath`);
+        throw new Error(`a water's page was open where this step never opened one (${stray} closed by its ✕)`);
+      }
       if (!said) throw new Error('Satellite on, offline: nothing says it needs a connection');
       return said;
     });
     await ctx.step('Check now offline: "offline", nothing requested', async () => {
-      try { openLog(ctx); } catch {                                           // (T1434) once more from a known screen: the water's ✕ if one is up, then the tab bar
-        await closeWaters(ctx); await toMap(ctx); openLog(ctx);
+      try { openLog(ctx); } catch (e) {                                       // (T1434) once more from a known screen: the water's ✕ if one is up, then the tab bar
+        const first = String(e?.message ?? e).split('\n')[0].slice(0, 160);
+        const closed = await closeWaters(ctx);
+        ctx.finding(`the Updates log did not open the first time (${first}); retried after closing ${closed} water page(s) and going to the map`);
+        await toMap(ctx); openLog(ctx);
       }
       ctx.flow('updates-log-action', { ACTION: 'check' });
       await ctx.until(() => /failed \(offline\)/.test(logStatus(ctx)), { ms: 20_000, what: 'the offline answer on the log page', soft: true });

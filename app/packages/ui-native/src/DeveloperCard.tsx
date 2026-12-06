@@ -111,7 +111,7 @@ export function DeveloperCard({ palette, chrome, info, release, onClose, initial
                style={{ backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink, padding: SPACE.s3, gap: SPACE.s3,
                         maxHeight: "92%", boxShadow: `2px 2px 0 ${chrome.shadow}` }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{DEV_WORDS.title}</Text>
+        <Text accessibilityRole="header" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{DEV_WORDS.title}</Text>
         <Pressable {...hitProps({ w: 60, h: 44 })} testID="developer-close" accessibilityRole="button" accessibilityLabel={DEVELOPER_CLOSE}
                    onPress={onClose} style={{ paddingHorizontal: SPACE.s2, paddingVertical: 2, borderWidth: 1, borderColor: palette.ink }}>
           <Text style={{ ...TYPE.small, color: palette.ink }}>{DEV_WORDS.close}</Text>

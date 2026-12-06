@@ -3,7 +3,8 @@
  * chip of ours (its own (i)), so the chip's long press (T476) reached nothing. A production build gives the row no
  * handler at all; a development or staging build opens the same card the web's © long press opens.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Platform } from "react-native";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MENU_WORDS } from "@app/core";
 import { BackLayerContext, LayoutWidthContext, useBack, useMenu, useRoute } from "@app/ui";
@@ -16,7 +17,10 @@ vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()
 
 const { MenuHost } = await import("./MenuHost");
 
-afterEach(() => { cleanup(); gate.on = true; vi.useRealTimers(); });
+const OS = Platform.OS;
+const as = (os: string) => { (Platform as { OS: string }).OS = os; };
+beforeEach(() => as("android"));                                          // a phone; the web case sets its own
+afterEach(() => { cleanup(); gate.on = true; vi.useRealTimers(); as(OS); });
 
 const INFO: MenuInfo = { appBuild: "0.12.0 (build 9)", contact: null };
 
@@ -57,6 +61,14 @@ describe("T1434: the Developer card's way in on a phone", () => {
     expect(screen.queryByTestId("developer-card")).toBeNull();
     hold(screen.getByTestId(`about-version-${MENU_WORDS.about.app}`));
     expect(screen.getByTestId("developer-card")).toBeTruthy();
+  });
+
+  it("the web (AGENTS 34a: only web features): no handler on the row, even in a development build; the web's way is the © chip", () => {
+    as("web");
+    about();
+    expect(screen.queryByTestId("about-developer-way")).toBeNull();
+    hold(screen.getByTestId(`about-version-${MENU_WORDS.about.app}`));
+    expect(screen.queryByTestId("developer-card")).toBeNull();
   });
 
   it("a short press opens nothing", () => {

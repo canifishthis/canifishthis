@@ -4,8 +4,9 @@
  * (react-native-web draws the same markup either way, so the props the card hands its Pressable are read.)
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { mapChrome } from "@app/map";
+import { DEV_WORDS } from "@app/core";
 import { LIGHT } from "./theme";
 
 const seen: Record<string, Record<string, unknown>> = {};
@@ -17,6 +18,7 @@ vi.mock("./Pressable", () => ({
 }));
 
 const { DeveloperCard } = await import("./DeveloperCard");
+const { DeveloperModal } = await import("./DeveloperModal");
 
 afterEach(cleanup);
 
@@ -26,5 +28,12 @@ describe("T1434: the Developer card's accessibility", () => {
     expect(seen["developer-card"]!.accessible).toBe(false);
     expect(seen["developer-tab-updates"]!.accessible).not.toBe(false);
     expect(seen["developer-close"]!.accessible).not.toBe(false);
+    // rendered output: the card is named by its title, a header (the card's own label is ignored when it is not an element)
+    expect(screen.getByRole("heading").textContent).toBe(DEV_WORDS.title);
+  });
+
+  it("the backdrop around the card is not an accessible element either (it would fold the card's children the same way)", () => {
+    render(<DeveloperModal open theme="light" palette={LIGHT} info={{ appBuild: "0.12.0 (build 9)", contact: null }} release={null} onClose={() => {}} />);
+    expect(seen["developer-backdrop"]!.accessible).toBe(false);
   });
 });
