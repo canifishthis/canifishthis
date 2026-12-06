@@ -4,8 +4,8 @@ Phones only (Mapbox, both). The web has none of it, by file (AGENTS 34a; `app/to
 
 ## What a reader sees
 - The water's Map tab: "Save satellite for offline" under "Show all N parts".
-- Its window: Whole river / Part of it (the two ends tapped on the map), Standard / Close-up (the same spot's picture at
-  each), "About N MB on this device. Parts you already saved are not downloaded again.", Download.
+- Its window: Whole river / Part of it (the two ends tapped on the map), Standard / Close-up (a LIVE picture of the river
+  being saved at each, below), "About N MB on this device. Parts you already saved are not downloaded again.", Download.
 - More > Offline maps, "Satellite by area": each corridor's row — Kept or Downloading (a bar, the share, Stop) or
   Waiting for Wi-Fi or Download failed; its size; Remove. Storage used counts them, a part two areas share once
   (`corridorHeldBytes`: Standard and Close-up of one river are not counted twice).
@@ -76,8 +76,25 @@ Phones only (Mapbox, both). The web has none of it, by file (AGENTS 34a; `app/to
 3. Stop deletes what came (no "paused" state kept).
 4. "Part of it" snaps each end to the whole part tapped (no mid-part ends); on a water of one part it is greyed with
    the water map's own words ("This river is one part").
-5. The two detail pictures: USGS NAIP of the Skagit River (public domain; `app/packages/ui-native/assets/README.md`),
-   not B.C. and not Mapbox's own imagery. A B.C. picture from Mapbox would need its terms checked.
+5. (ANSWERED 2026-12-06, "A: The chosen river, live": see "Owner answers 2026-12-06" below.)
 6. The two details, now that the packs are measured (the proposal's z11-14 / z11-16 were the same 152 MB, and z16
    cannot be kept offline): A (built) Standard z11-13 and Close-up z11-15, sizes about 7x apart (the Mamquam: 23 MB /
    152 MB); B one detail only, z11-15, and the window loses its Detail row.
+
+## Owner answers 2026-12-06 (built in `feat/T1411-corridor-detail-live`)
+- Detail pictures, "A: The chosen river, live": the window's Standard / Close-up pictures are small non-movable Mapbox
+  satellite maps of the river being saved (`@app/map/corridor-picture`, `ui-native/src/corridors/native/LivePicture.tsx`),
+  side by side, each at its detail's sharpest saved zoom (`corridorPictureZoom`: tile zoom 13 and 15; a 256 px tile is
+  drawn one camera zoom below its own, so the camera is 12 and 14), looking at the middle of the river's longest line
+  (`riverPoint`). The owner: "we need it to be able to show the detail difference instead of zoomed out". When the
+  tiles cannot be had the box says "The picture did not load. Check your internet." (W46; new words, a proposal until he
+  says yes). They replace the bundled USGS Skagit pictures (files and README deleted; nothing else used them).
+- Privacy: "Satellite areas you save for offline use stay on your phone until you remove them." (`IMAGERY_SAVED_PRIVACY`,
+  `@app/core` imagery.ts, beside `IMAGERY_KEPT_PRIVACY`; the privacy page appends it, `tools/seo/html.ts`;
+  `tools/imagery-cache.test.ts` pins both whole sentences). The other new corridor words: approved as written.
+- "Part of it" ends: "we should have the slider logic like eaple i sent where you can slide a thing along the river for
+  start and end (it runs up and down it? then displays km x to y?" and the water's Map tab card: "i dont like the layout
+  of now with the save satellit. so muhch white space everywhere and the save satellite is kind of hidden idk... needs to
+  play nice with more offlineline maps too": PROPOSALS ONLY, not built: `corridors-picker-proposal.md`.
+- Proof (2026-12-06): see the PR; pictures `corridors-save-window.png` (Android), `corridors-save-window-ios.png`,
+  `corridors-save-pictures-offline.png`.
