@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CORRIDOR_SAVE_WORDS, PACK_LIMIT, corridorPictureZoom, riverPoint, corridorEstimate, corridorFromRecord, corridorHeldBytes, corridorOf, corridorPacks, corridorPartOf,
-         corridorPartWords, corridorPiece, corridorRecord, corridorRegions, corridorSaveVM, corridorUnread, linesKm, partOfSid, partsBetween, wholeKm,
+import { CORRIDOR_SAVE_WORDS, PACK_LIMIT, corridorPictureZoom, riverPoint, corridorEstimate, corridorFromRecord, corridorHeldBytes, corridorOf, corridorPacks,
+         corridorPartWords, corridorPiece, corridorRecord, corridorRegions, corridorSaveVM, corridorUnread, linesKm, wholeKm,
          type CorridorSaveInput } from "./corridorSave";
 import { corridorShape, corridorStore, type Corridor, type LonLat } from "./corridors";
 
@@ -16,12 +16,6 @@ describe("(T1411 PR 2) a corridor's part and length", () => {
     expect([wholeKm(0.2), wholeKm(14.6), wholeKm(45.4)]).toEqual([1, 15, 45]);
   });
 
-  it("names the part two tapped ends make, either order", () => {
-    expect([corridorPartOf(0, 4, 5), corridorPartOf(2, 0, 5), corridorPartOf(4, 3, 5), corridorPartOf(1, 3, 5),
-            corridorPartOf(0, 0, 1)]).toEqual(["whole", "lowest", "highest", "middle", "whole"]);
-    expect(() => corridorPartOf(0, 5, 5)).toThrow("corridor: parts 0-5 of 5");
-  });
-
   it("says the part whole", () => {
     expect([corridorPartWords({ noun: "river", part: "whole", km: 45 }), corridorPartWords({ noun: "river", part: "lowest", km: 12 }),
             corridorPartWords({ noun: "creek", part: "highest", km: 3 }), corridorPartWords({ noun: "river", part: "middle", km: 7 }),
@@ -30,13 +24,7 @@ describe("(T1411 PR 2) a corridor's part and length", () => {
   });
 });
 
-describe("(T1411 PR 2) the two ends tapped, and the corridor a Download starts", () => {
-  const parts = [[1, 2], [3], [4, 5], [6]];
-  it("finds a tapped section's part, and the sections between two", () => {
-    expect([partOfSid(parts, 4), partOfSid(parts, 1), partOfSid(parts, 99)]).toEqual([2, 0, null]);
-    expect([partsBetween(parts, 2, 0), partsBetween(parts, 3, 3)]).toEqual([[1, 2, 3, 4, 5], [6]]);
-  });
-
+describe("(T1411 PR 2) the corridor a Download starts", () => {
   it("a corridor from its piece: the river's length, a lake's none, its size every pack it touches", () => {
     const p = corridorPiece([line])!;
     const c = corridorOf(p, { id: "x", item: "i", name: "River A", kind: "stream", part: "lowest", detail: "standard" });
@@ -45,6 +33,12 @@ describe("(T1411 PR 2) the two ends tapped, and the corridor a Download starts",
     expect(corridorOf(p, { id: "y", item: "j", name: "Lake B", kind: "lake", part: "whole", detail: "closeup" }))
       .toMatchObject({ noun: "lake", km: null, of: 2 * Z11 + 3 * Z12 });
     expect(corridorPiece([])).toBeNull();
+  });
+
+  it("(pick A) the length is the one the reader was shown for the stretch, not its lines' with the side channels", () => {
+    const p = corridorPiece([line])!;
+    expect(corridorOf(p, { id: "x", item: "i", name: "River A", kind: "stream", part: "middle", detail: "standard", km: 6.4 }).km)
+      .toBe(6);
   });
 });
 
@@ -112,16 +106,17 @@ describe("(T1411, owner 2026-12-06) the window's live pictures", () => {
 });
 
 const input = (over: Partial<CorridorSaveInput> = {}): CorridorSaveInput => ({
-  name: "Cowichan River", noun: "river", which: "whole", part: null, detail: "standard", wholeKm: 45.4, parts: 3,
+  name: "Cowichan River", noun: "river", lake: false, stretch: { at: [0, 45.4], total: 45.4 }, detail: "standard",
   estimate: { standard: { packs: 4, bytes: 3_400_000, full: false }, closeup: { packs: 11, bytes: 26_000_000, full: false } },
   ...over });
 
-describe("(T1411 PR 2) the save window", () => {
-  it("the proposal's window, whole", () => {
+describe("(T1411, pick A) the save window under the map", () => {
+  it("opens on the whole river, every word whole", () => {
     expect(corridorSaveVM(input())).toEqual({
-      title: "Save satellite for offline", close: "Close",
-      whichHead: "Cowichan River · Which part",
-      which: [{ k: "whole", t: "Whole river", note: "45 km" }, { k: "part", t: "Part of it", note: "Choose the two ends on the map" }],
+      open: "Save satellite for offline", head: "Save satellite for offline · Cowichan River", cancel: "Cancel",
+      range: "Whole river: 0 km to 45 km", length: "45 km of 45 km",
+      hint: "Drag the two rings along the river on the map.",
+      rings: ["Start of the part, 0 km from the mouth", "End of the part, 45 km from the mouth"],
       detailHead: "Detail",
       details: [{ k: "standard", t: "Standard", note: "Bends, roads and trails · about 3.4 MB" },
                 { k: "closeup", t: "Close-up", note: "Gravel bars and fast water · about 26.0 MB" }],
@@ -132,15 +127,24 @@ describe("(T1411 PR 2) the save window", () => {
     });
   });
 
-  it("a water of one part: Part of it is greyed, saying why", () => {
-    expect(corridorSaveVM(input({ parts: 1 })).which[1]).toEqual(
-      { k: "part", t: "Part of it", note: "This river is one part", disabled: true });
+  it("a stretch: from x km to y km, n km of N km, the rings named", () => {
+    const v = corridorSaveVM(input({ stretch: { at: [8, 21], total: 39.3 }, detail: "closeup" }));
+    expect([v.range, v.length, v.rings, v.size.line, v.download.enabled]).toEqual([
+      "From 8 km to 21 km", "13 km of 39 km",
+      ["Start of the part, 8 km from the mouth", "End of the part, 21 km from the mouth"], "About 26.0 MB on this device", true]);
+    // the top end is the river's top
+    expect(corridorSaveVM(input({ stretch: { at: [30, 39.3], total: 39.3 } })).range).toBe("From 30 km to 39 km");
   });
 
-  it("a part: chosen words under it; Download waits for both ends", () => {
-    expect(corridorSaveVM(input({ which: "part" })).download.enabled).toBe(false);
-    const v = corridorSaveVM(input({ which: "part", part: { words: "lowest 12 km" }, detail: "closeup" }));
-    expect([v.which[1]!.note, v.size.line, v.download.enabled]).toEqual(["Chosen: lowest 12 km", "About 26.0 MB on this device", true]);
+  it("a short river says tenths", () => {
+    const v = corridorSaveVM(input({ noun: "creek", stretch: { at: [0.5, 2.3], total: 3.84 } }));
+    expect([v.range, v.length]).toEqual(["From 0.5 km to 2.3 km", "1.8 km of 3.8 km"]);
+  });
+
+  it("before the river is read: no km words yet, the size being found", () => {
+    const v = corridorSaveVM(input({ stretch: null, estimate: null }));
+    expect([v.range, v.length, v.hint, v.rings, v.size.line, v.download.enabled])
+      .toEqual([null, null, null, null, "Finding the size…", false]);
   });
 
   it("while sizing, already held, and past the limit", () => {
@@ -162,8 +166,9 @@ describe("(T1411 PR 2) the save window", () => {
       { line: "The app could not read this water from the map. This is an error in the app.", sub: null }, false]);
   });
 
-  it("a lake: Whole lake, no length", () => {
-    expect(corridorSaveVM(input({ noun: "lake", wholeKm: null })).which[0]).toEqual({ k: "whole", t: "Whole lake", note: "" });
+  it("a lake: Whole lake, no rings, no length", () => {
+    const v = corridorSaveVM(input({ noun: "lake", lake: true, stretch: null }));
+    expect([v.range, v.length, v.hint, v.rings]).toEqual(["Whole lake", null, null, null]);
   });
 });
 

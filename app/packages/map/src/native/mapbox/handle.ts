@@ -69,6 +69,7 @@ export function mapHandle(v: MapView): MapViewHandle {
       return [sw[0]!, sw[1]!, ne[0]!, ne[1]!];
     },
     project: (lngLat) => v.getPointInView(lngLat),
+    unproject: (point) => v.getCoordinateFromView(point),
   };
 }
 

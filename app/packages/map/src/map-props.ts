@@ -13,6 +13,7 @@ import type { InfoMapProp } from "./info-marks";
 import type { HalvesFeed, IssueFeed, LakeFeed, MethodFeed, ProfileStatus, RunsFeed, SalmonFeed, StandingFeed } from "./colouring";
 import type { SelectionCue } from "./paint";
 import type { CorridorDraw } from "@app/core/corridors";
+import type { StretchDraw } from "@app/core/corridor-save";
 
 /** A boundary mark on a water (`MapProps.marks`). `a11y`: what a screen reader says for it. */
 export interface MapMark {
@@ -355,6 +356,12 @@ export interface MapProps {
    */
   corridors?: CorridorDraw | null;
   /**
+   * (T1411, owner's pick A 2026-12-06) THE STRETCH OF A RIVER BEING CHOSEN TO SAVE, a phone's only: the river grey, the
+   * stretch bold, two rings on it the reader drags along it (`native/corridorStretch.ts`, `native/StretchRings.tsx`).
+   * Absent or null: none.
+   */
+  stretch?: MapStretch | null;
+  /**
    * (T151) How `highlight` is marked (`SelectionCue`): "outline" (default — the browse map's tapped or searched water,
    * cased and floored wider) or "dim" (a water's Map view: the part at the same width as the rest, the rest dimmed).
    */
@@ -529,4 +536,15 @@ export interface MapProps {
    */
   onRegion?: (regionId: string | null) => void;
   style?: ViewStyle;
+}
+
+/** (T1411) The stretch being chosen (`MapProps.stretch`): what is drawn, and what a ring's drag or step asks for. */
+export interface MapStretch {
+  readonly draw: StretchDraw;
+  /** the two rings' names for a screen reader */
+  readonly labels: readonly [string, string];
+  /** ring `ring` dragged to [lon, lat] (the caller snaps it to the river and hands the new `draw` back) */
+  drag(ring: 0 | 1, at: readonly [number, number]): void;
+  /** ring `ring` moved a step down (-1) or up (1) the river (a screen reader's adjust) */
+  step(ring: 0 | 1, dir: 1 | -1): void;
 }

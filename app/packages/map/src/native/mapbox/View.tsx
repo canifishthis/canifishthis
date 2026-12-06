@@ -46,6 +46,7 @@ import { COPY_SOURCE } from "../../water-copy";
 import { ME_SOURCE } from "../../me";
 import { TRACE_PINS_SOURCE, TRACE_SOURCE } from "../../trace-overlay";
 import { INFO_ACCESS_SOURCE, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE } from "../../info-marks";
+import { STRETCH_SOURCE } from "../corridorStretch";
 import { REGION_LABEL_DATA, REGION_LABEL_SOURCE, TOWN_DATA, TOWN_SOURCE } from "../../look-a";
 import type { ClusterSource, PressEvent, RegionEvent, MapboxViewProps } from "./types";
 import type { EngineCredits } from "../../chrome";
@@ -88,7 +89,7 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
                              copy: copyData, circles: { data: circleJson, layers: circleLook },
                              me: { data: meJson, look: meLook }, pins: { data: pinJson, layer: pinLook },
                              spots: { data: spotJson, layers: spotLook }, marks: { data: markJson, layers: markLook },
-                             info, lockTo }: MapboxViewProps) {
+                             info, lockTo, stretch }: MapboxViewProps) {
   const binding = bindingRefs(refs);
   const styleJSON = useMemo(() => JSON.stringify(mapStyle), [mapStyle]);
   const declared = useMemo(() => new Set(Object.keys((mapStyle as { sources?: object } | null)?.sources ?? {})), [mapStyle]);
@@ -241,6 +242,12 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
                    clusterProperties={info.access.cluster.clusterProperties as never}>
         {info.access.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
       </ShapeSource>
+      {/* (T1411) THE STRETCH OF A RIVER BEING CHOSEN TO SAVE, over everything: the river, the stretch and the two rings */}
+      {stretch && (
+        <ShapeSource id={STRETCH_SOURCE} shape={stretch.data as never}>
+          {stretch.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
+        </ShapeSource>
+      )}
     </MapView>
   );
 }

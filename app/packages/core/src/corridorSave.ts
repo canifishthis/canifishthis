@@ -2,9 +2,10 @@
  * (T1411 step 2, PR 2) SAVING A SATELLITE CORRIDOR: the owner's pick B (2026-12-05), its save flow as the proposal drew it
  * (`tickets/T1411-files/corridors-proposal.md`, "Save (shared with B and C)"):
  *
- *   WINDOW   "Save satellite for offline" on the water's Map tab: Whole river / Part of it (its two ends tapped on the
- *            map); Standard / Close-up, each with the same spot's picture; "About N MB on this device. Parts you already
- *            saved are not downloaded again."; Download (`corridorSaveVM`).
+ *   WINDOW   "Save satellite for offline" on the water's Map tab opens the window under the map (the owner's pick A,
+ *            2026-12-06, "drag the rings"): the river drawn on the map with two rings dragged along it, "From 8 km to 21
+ *            km", "14 km of 39 km" (`./corridorStretch.ts`); Standard / Close-up, each with the same spot's picture;
+ *            "About N MB on this device. Parts you already saved are not downloaded again."; Download (`corridorSaveVM`).
  *   SIZE     the engine's own unit is the TILE PACK (Mapbox: "Tile packs", docs.mapbox.com/android/maps/guides/offline/
  *            concepts). MEASURED for Mapbox Satellite on the test phone: the z11-13 band is fetched by whole z11 tiles,
  *            the z14-15 band by whole z12 tiles. A corridor fetches every pack its outline touches; a pack another saved
@@ -21,8 +22,9 @@
  */
 import { megabytes } from "./install";
 import { waterNoun } from "./regs/words";
-import { WATER_MAP_WORDS } from "./waterNav";
 import type { ImageryRegion } from "./offline";
+import { stretchWords, type Stretch } from "./corridorStretch";
+export * from "./corridorStretch";
 import { CORRIDOR_ZOOMS, corridorOnScreen, corridorShape, type Bbox, type Corridor, type CorridorDetail, type CorridorPart, type LonLat,
          type MultiPolygonCoords } from "./corridors";
 
@@ -33,13 +35,11 @@ import { CORRIDOR_ZOOMS, corridorOnScreen, corridorShape, type Bbox, type Corrid
 export const CORRIDOR_SAVE_WORDS = {
   /** the Map tab's button, and the window's title */
   open: "Save satellite for offline",
-  close: "Close",
-  which: (name: string) => `${name} · Which part`,
+  /** (pick A, 2026-12-06) the window's head under the map: "Save satellite for offline · Mamquam River" */
+  head: (name: string) => `Save satellite for offline · ${name}`,
+  cancel: "Cancel",
+  /** a lake has no rings: the whole of it is saved */
   whole: (noun: string) => `Whole ${noun}`,
-  part: "Part of it",
-  partNote: "Choose the two ends on the map",
-  /** NEW: the part chosen, under "Part of it" */
-  partChosen: (part: string) => `Chosen: ${part}`,
   detail: "Detail",
   details: {
     standard: { name: "Standard", note: "Bends, roads and trails" },
@@ -60,12 +60,6 @@ export const CORRIDOR_SAVE_WORDS = {
   download: "Download",
   /** NEW: past the engine's limit (`PACK_LIMIT`) */
   full: "Too much satellite is saved on this device. Remove some in More, Offline maps first.",
-  /** NEW: the two ends, tapped on the map */
-  pick: {
-    first: "Tap one end of the part on the river.",
-    second: "Now tap the other end.",
-    cancel: "Cancel",
-  },
   /** the rows' names and notes: "Cowichan River · whole river", "Standard detail · 45 km" */
   partWords: {
     whole: (noun: string) => `whole ${noun}`,
@@ -101,14 +95,6 @@ export function linesKm(lines: readonly (readonly LonLat[])[]): number {
 /** Whole km for a row, never 0 (a short part is "1 km"). */
 export const wholeKm = (km: number): number => Math.max(1, Math.round(km));
 
-/** Which part parts `from`..`to` (either order) of `count` (mouth first) are: the whole water, or a part from its mouth up,
- *  its top down, or between. */
-export function corridorPartOf(from: number, to: number, count: number): CorridorPart {
-  const lo = Math.min(from, to), hi = Math.max(from, to);
-  if (!Number.isInteger(lo) || lo < 0 || hi >= count) throw new Error(`corridor: parts ${from}-${to} of ${count}`);
-  return lo === 0 && hi === count - 1 ? "whole" : lo === 0 ? "lowest" : hi === count - 1 ? "highest" : "middle";
-}
-
 /** A corridor's part in words: "whole river", "lowest 12 km", "part of the lake". */
 export function corridorPartWords(c: Pick<Corridor, "noun" | "part" | "km">): string {
   const W = CORRIDOR_SAVE_WORDS.partWords;
@@ -119,17 +105,6 @@ export function corridorPartWords(c: Pick<Corridor, "noun" | "part" | "km">): st
 
 /** What the water is called in a corridor's words ("river", "lake"): `waterNoun`'s page form. */
 export const corridorNoun = (kind: string): string => waterNoun(kind, "page");
-
-/** The part a tapped section is in (mouth first); null: not one of this water's. */
-export function partOfSid(partSids: readonly (readonly number[])[], sid: number): number | null {
-  const i = partSids.findIndex((p) => p.includes(sid));
-  return i < 0 ? null : i;
-}
-
-/** The sections of parts `a`..`b` (either order), mouth first. */
-export function partsBetween(partSids: readonly (readonly number[])[], a: number, b: number): number[] {
-  return partSids.slice(Math.min(a, b), Math.max(a, b) + 1).flat();
-}
 
 /** A corridor's outline and length, from its lines (`@app/map/corridors` `corridorLines`); null: no line to widen.
  *  The outline does not depend on the detail: one piece serves both of the window's estimates. */
@@ -163,11 +138,13 @@ export function corridorPiece(lines: readonly (readonly LonLat[])[]): CorridorPi
  */
 export const corridorPictureZoom = (d: CorridorDetail): number => CORRIDOR_ZOOMS[d].maxZoom - 1;
 
-/** The corridor a Download starts: the piece, the water and the reader's choices; its size the whole of its packs. */
+/** The corridor a Download starts: the piece, the water and the reader's choices; its size the whole of its packs. `km`:
+ *  the river's length the reader was shown for it (the stretch between the rings, `./corridorStretch.ts`); absent, the
+ *  piece's own lines' length. A lake has none. */
 export function corridorOf(p: CorridorPiece, i: { readonly id: string; readonly item: string; readonly name: string;
-    readonly kind: string; readonly part: CorridorPart; readonly detail: CorridorDetail }): Corridor {
+    readonly kind: string; readonly part: CorridorPart; readonly detail: CorridorDetail; readonly km?: number }): Corridor {
   const c: Corridor = { id: i.id, item: i.item, name: i.name, detail: i.detail, noun: corridorNoun(i.kind), part: i.part,
-                        km: i.kind === "stream" ? wholeKm(p.km) : null, state: "downloading", bytes: 0, of: null, progress: 0,
+                        km: i.kind === "stream" ? wholeKm(i.km ?? p.km) : null, state: "downloading", bytes: 0, of: null, progress: 0,
                         shape: p.shape, box: p.box };
   return { ...c, of: corridorEstimate(c, []).bytes };
 }
@@ -252,39 +229,47 @@ export function corridorEstimate(c: Pick<Corridor, "shape" | "box" | "detail">, 
 
 // ---- the window -----------------------------------------------------------------------------------------------------
 
-/** The window's state, from the water open on the Map tab and the reader's choices. */
+/** The window's state (pick A: under the map while the rings are dragged on it), from the water and the reader's choices. */
 export interface CorridorSaveInput {
   readonly name: string;
   readonly noun: string;
-  /** the part chosen: "whole", or the two parts tapped (null: not chosen yet), with its words once its lines are read */
-  readonly which: "whole" | "part";
-  readonly part: { readonly words: string } | null;
+  /** a lake or wetland: no rings, the whole of it is saved */
+  readonly lake: boolean;
+  /** the stretch between the rings and the river's length, km; null: a lake (no rings: the whole of it), or a river whose
+   *  line is not read yet */
+  readonly stretch: { readonly at: Stretch; readonly total: number } | null;
   readonly detail: CorridorDetail;
-  /** each detail's estimate for the part chosen; null: still being worked out; "unread": its lines could not be read */
+  /** each detail's estimate for the stretch chosen; null: still being worked out; "unread": its lines could not be read */
   readonly estimate: Readonly<Record<CorridorDetail, CorridorEstimate>> | null | "unread";
-  /** the whole water's length, km (null: a lake, or not read yet) */
-  readonly wholeKm: number | null;
-  /** how many parts the water has: one part has no "Part of it" to choose (its ends snap to whole parts) */
-  readonly parts: number;
 }
 
 export interface CorridorSaveVM {
-  readonly title: string;
-  readonly close: string;
-  readonly whichHead: string;
-  readonly which: readonly { readonly k: "whole" | "part"; readonly t: string; readonly note: string; readonly disabled?: true }[];
+  /** the Map tab's row that opens the window: "Save satellite for offline" */
+  readonly open: string;
+  /** "Save satellite for offline · Mamquam River" */
+  readonly head: string;
+  readonly cancel: string;
+  /** "From 8 km to 21 km", "Whole river: 0 km to 39 km", "Whole lake"; null: the river is not read yet */
+  readonly range: string | null;
+  /** "14 km of 39 km"; null: a lake, or not read yet */
+  readonly length: string | null;
+  /** how to move the rings; null: none to move */
+  readonly hint: string | null;
+  /** the rings' names for a screen reader; null: no rings */
+  readonly rings: readonly [string, string] | null;
   readonly detailHead: string;
   readonly details: readonly { readonly k: CorridorDetail; readonly t: string; readonly note: string }[];
   /** the size box: its line and the line under it */
   readonly size: { readonly line: string; readonly sub: string | null };
   readonly note: string;
-  /** Download: its words, and whether it can be pressed (a part chosen and sized, under the limit) */
+  /** Download: its words, and whether it can be pressed (sized, something new to fetch, under the limit) */
   readonly download: { readonly label: string; readonly enabled: boolean };
   /** why it cannot be saved now (past the limit); null: it can */
   readonly refused: string | null;
 }
 
 export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
+  const lake = i.lake;
   const W = CORRIDOR_SAVE_WORDS;
   const all = i.estimate === "unread" ? null : i.estimate;
   const est = all?.[i.detail] ?? null;
@@ -292,17 +277,15 @@ export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
     const e = all?.[d];
     return e ? ` · ${W.about(megabytes(e.bytes))}` : "";
   };
-  const refused = est?.full ? W.full : null;
+  const sw = !lake && i.stretch ? stretchWords(i.stretch.at, i.stretch.total, i.noun) : null;
   return {
-    title: W.open,
-    close: W.close,
-    whichHead: W.which(i.name),
-    which: [
-      { k: "whole", t: W.whole(i.noun), note: i.wholeKm === null ? "" : W.km(wholeKm(i.wholeKm)) },
-      // a water of one part: greyed, saying why in the water map's own words
-      i.parts < 2 ? { k: "part", t: W.part, note: WATER_MAP_WORDS.partsOne(i.noun), disabled: true }
-        : { k: "part", t: W.part, note: i.which === "part" && i.part ? W.partChosen(i.part.words) : W.partNote },
-    ],
+    open: W.open,
+    head: W.head(i.name),
+    cancel: W.cancel,
+    range: lake ? W.whole(i.noun) : sw?.range ?? null,
+    length: sw?.length ?? null,
+    hint: sw?.hint ?? null,
+    rings: sw?.rings ?? null,
     detailHead: W.detail,
     details: (["standard", "closeup"] as const).map((k) => ({ k, t: W.details[k].name, note: `${W.details[k].note}${about(k)}` })),
     size: i.estimate === "unread" ? { line: W.unread, sub: null }
@@ -310,9 +293,8 @@ export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
       : est.packs === 0 ? { line: W.held, sub: null }
       : { line: W.size(megabytes(est.bytes)), sub: W.shared },
     note: W.note,
-    download: { label: W.download,
-                enabled: est !== null && est.packs > 0 && !est.full && (i.which === "whole" || i.part !== null) },
-    refused,
+    download: { label: W.download, enabled: est !== null && est.packs > 0 && !est.full },
+    refused: est?.full ? W.full : null,
   };
 }
 

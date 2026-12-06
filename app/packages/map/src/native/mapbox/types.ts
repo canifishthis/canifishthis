@@ -29,6 +29,8 @@ export interface MapViewHandle {
   queryRenderedFeatures(options?: { layers?: string[] }): Promise<QueriedFeature[]>;
   getBounds(): Promise<readonly number[]>;
   project(lngLat: [number, number]): Promise<readonly number[]>;
+  /** (T1411) the [lon, lat] at a point of the map view (dp): where a dragged ring's finger is */
+  unproject(point: [number, number]): Promise<readonly number[]>;
 }
 /** The camera's handle (`../renderer.ts` moves it). */
 export type CameraHandle = NonNullable<ReturnType<NativeRefs["camera"]>>;
@@ -132,6 +134,8 @@ export interface MapboxViewProps {
    *  source's handle (`source`), asked how far to zoom in for a tapped cluster to split (owner 2026-11-30, C) */
   info: { reach: { data: unknown; layers: Layers }; numbers: { data: unknown; layers: Layers; cluster: ClusterOptions; source: RefObject<ClusterSource | null> };
           access: { data: unknown; layers: Layers; cluster: ClusterOptions; source: RefObject<ClusterSource | null> } };
+  /** (T1411) the stretch of a river being chosen to save (`../corridorStretch.ts`): its own source, on top; null: none */
+  stretch?: { data: unknown; layers: Layers } | null;
 }
 
 /** A clustered source's handle: the zoom at which a cluster splits (the binding's `GeoJSONSourceRef`). */

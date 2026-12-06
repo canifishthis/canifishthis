@@ -68,6 +68,8 @@ import type { CopyTarget } from "../water-copy";
 import { camProbe } from "./camProbe";
 import { useLive, type Handlers } from "./live";
 import { MapOverlays } from "./MapOverlays";
+import { StretchRings } from "./StretchRings";
+import { stretchLayers, stretchShape } from "./corridorStretch";
 import { useMapRefs } from "./mapbox/handle";
 import { mapboxTiles } from "./mapbox/tiles";
 import type { AtlasHandle, RegionEvent } from "./mapbox/types";
@@ -107,7 +109,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
                       onVisible, onDepthFine, pins, bare, creditsChip, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, veil, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
-                      onRegion: _noPrefetch, insetBottom = 0, insetTop = 0, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors }: MapProps) {
+                      onRegion: _noPrefetch, insetBottom = 0, insetTop = 0, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch }: MapProps) {
   // `onRegion` is accepted and never called: it feeds the WEB's prefetch, and a phone holds the release installed.
   // `onImageryError` is accepted and never called: the binding has no per-tile error event. A phone learns the imagery
   // is unreachable from `useImageryReach`'s probe instead (satellite is online-only, owner 2026-10-21).
@@ -265,6 +267,10 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const { spotsSaid, spotJson, spotLook, markJson, markLook, pinJson, pinLook, circleJson, circleLook } = useMapMarks({
     spots, marks, marker, pins, salmon, modes, theme, spotsAt, scaleAt, seenAt, labelAt, furniture, markBoxName,
     sent: { gaugeData, tracePinJson, traceLines, copyData, meJson, images, shown } });
+  // (T1411) the stretch of a river being chosen to save: drawn by the map, its rings taken by `StretchRings`
+  const stretchLook = useMemo(() => stretchLayers(theme), [theme]);
+  const stretchDrawn = useMemo(() => stretch ? { data: stretchShape(stretch.draw), layers: stretchLook } : null,
+    [stretch?.draw, stretchLook]);  // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <MapboxView
@@ -317,9 +323,11 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         info={{ reach: { data: infoLines.reach, layers: infoLook.reach },
                 numbers: { data: infoLines.numbers, layers: infoLook.numbers, cluster: NUMBER_CLUSTER, source: numberSource },
                 access: { data: infoAccess, layers: infoLook.access, cluster: ACCESS_CLUSTER, source: accessSource } }}
+        stretch={stretchDrawn}
       />
       <MapOverlays live={live} renderer={renderer} spots={spots} spotsSaid={spotsSaid} marks={marks} onPressMark={onPressMark}
                    zoomControls={zoomControls} insetTop={insetTop} furniture={furniture} callout={callout} />
+      {stretch && <StretchRings map={mapRef} stretch={stretch} rest={seenAt} />}
       {/* (T424, T1431) THE CREDITS: the web's own component, in the row over the foot (the © where the engine's own (i) stands
           on a Mapbox map, so none of ours there), Esri's "Powered by Esri" after the scale while its imagery is drawn */}
       {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} button={!MAPBOX_CREDITS.sdkButton} onOpenLink={onOpenLink} where={mapAt} useBackLayer={useBackLayer} modalBack={modalBack}
