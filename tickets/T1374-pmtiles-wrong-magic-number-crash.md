@@ -1,10 +1,10 @@
 # T1374 — "Wrong magic number for PMTiles archive": the crash kind is still climbing and now on 0.11.0
 
-Status: OPEN — split out of T1005 (owner ask 2026-12-03: its own ticket); read the platform split first
+Status: IN REVIEW — crawler only (one install, read 2026-12-06); classed (9a4627458); left (Claude): review, merge; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1374 | "Wrong magic number for PMTiles archive" crash kind, still climbing, now on 0.11.0 | OPEN | — | read the kind's platforms and pages on /crashes; crawler only, or real readers? then fix or class it |
+| T1374 | "Wrong magic number for PMTiles archive" crash kind, still climbing, now on 0.11.0 | IN REVIEW | 9a4627458 | Claude: independent review, merge; owner: deploy the feeds worker to production (A7); then the kinds read `crawler` on /crashes |
 
 Source: production crash kind c920e3c59673b7ec ("Wrong magic number for PMTiles archive", x128 on 2026-12-03, versions
 0.8.1, 0.8.3, 0.8.4 and 0.11.0; it was x47 on 2026-11-22) and its sibling be0617731470214c ("Unable to parse the tile …
@@ -24,3 +24,29 @@ The two hashes are either classed `crawler` with the evidence written here, or f
 7 days after the fix ships.
 
 Depends: T1005 (the triage), T1365 (worker classes). Size: S. Owner: no.
+
+## Read 2026-12-06 (`GET /crashes?class=all`, production)
+| kind | reports | installs | crawler-tagged | versions |
+|---|---|---|---|---|
+| c920e3c59673b7ec "Wrong magic number" | 142 (11-19 → 12-06) | 1: a916f6f81cd61f75 | 49 | 0.8.1 11, 0.8.3 27, 0.8.4 7, 0.8.5 48, 0.9.0 20, 0.11.0 29 |
+| be0617731470214c "Unimplemented type: 3" | 5 (11-19 → 12-03) | 1: a916f6f81cd61f75 | 1 | one each 0.8.1 → 0.11.0 |
+
+- Every report came from ONE install, a916 (the kind's `installs` holds every distinct sender, up to 100): T1005's
+  search-engine renderer (pinned clock: the sample is stamped 00:00:02 UTC and received 10:21; seeded Math.random).
+- The 49 tagged reports are exactly the 0.9.0 (20) and 0.11.0 (29) ones: every report from a build that names crawlers
+  (127296a64 is in 0.9.0, not 0.8.5) says `web (crawler)`. The 93 untagged ones are 0.8.x builds that could not say.
+- No reader: no second install, no phone (`web` only). The User-Agent is never stored, so the install is the evidence.
+- Why it stayed a defect: `classifyKind` asked for crawler ≥ count, which old untagged reports can never meet.
+
+## Classed (9a4627458, `app/workers/feeds/src/crashes.ts` `oneCrawlerInstall`)
+A kind whose every report is ONE install that sent at least one crawler report is `crawler`. By who sent it, never by
+its text: a second install keeps it a defect, as does any doubt that `installs` holds every sender (a version ≤ 0.4.0,
+which sent crash/1 with no install id; a sender with no app version; a version list at its cap of 20). Still stored,
+counted (`counts.crawler`) and listed (`?class=crawler`). On the 12-06 data it reclasses exactly three kinds, all a916
+and all named crawler by T1005: c920e3c59673b7ec, be0617731470214c, 240b0d41d6fc2c88 (AsyncRequireError, 2 of 3
+tagged). Staging: none. Test `crashes.test.ts` "(T1374)" ×2; each guard removed in turn fails it (4 mutations).
+
+## Owner
+
+- [ ] 2026-12-06 — Once this ticket's pull request has merged: deploy the feeds worker to production (A7). Then
+  `GET /crashes` lists c920e3c59673b7ec, be0617731470214c and 240b0d41d6fc2c88 under `crawler`, not as defects.
