@@ -97,6 +97,17 @@ export interface MapChrome {
   iconFilter: string;
 }
 
+/** (T1411) The stretch being chosen (`MapProps.stretch`): what is drawn, and what a ring's drag or step asks for. */
+export interface MapStretch {
+  readonly draw: StretchDraw;
+  /** the two rings' names for a screen reader */
+  readonly labels: readonly [string, string];
+  /** ring `ring` dragged to [lon, lat] (the caller snaps it to the river and hands the new `draw` back) */
+  drag(ring: 0 | 1, at: readonly [number, number]): void;
+  /** ring `ring` moved a step down (-1) or up (1) the river (a screen reader's adjust) */
+  step(ring: 0 | 1, dir: 1 | -1): void;
+}
+
 export interface MapProps {
   /** Colours for MapLibre's own controls. Omitted -> `mapChrome(theme)`, from the tokens. */
   chrome?: MapChrome;
@@ -536,15 +547,4 @@ export interface MapProps {
    */
   onRegion?: (regionId: string | null) => void;
   style?: ViewStyle;
-}
-
-/** (T1411) The stretch being chosen (`MapProps.stretch`): what is drawn, and what a ring's drag or step asks for. */
-export interface MapStretch {
-  readonly draw: StretchDraw;
-  /** the two rings' names for a screen reader */
-  readonly labels: readonly [string, string];
-  /** ring `ring` dragged to [lon, lat] (the caller snaps it to the river and hands the new `draw` back) */
-  drag(ring: 0 | 1, at: readonly [number, number]): void;
-  /** ring `ring` moved a step down (-1) or up (1) the river (a screen reader's adjust) */
-  step(ring: 0 | 1, dir: 1 | -1): void;
 }
