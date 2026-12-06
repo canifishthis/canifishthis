@@ -27,3 +27,16 @@ from the mock worktree (branch above; kept AVD n1_pixel_mapbox, reinstall only).
 
 ## Owner answer 2026-12-06 (dialog, after `T1411-picker-options.png`, A 5 taps / B 6 / C 6)
 "We want to set the from x to y with visual on map. Look at original reference again" — none of A-C picked. The from-x-to-y choice must be seen ON THE MAP (the stretch drawn on the river as the ends move), as in the original reference (`docs/app-integration/T1108-files/`). A new proposal with pictures and a workflow strip comes before any build.
+
+## Round 2 (2026-12-06): the stretch on the map
+Mock branch `mock/T1411-picker-proposal` (local, `~/dev/personal/wt-T1411-corr-mock`); the reference is
+`tickets/T1155-files/offline-satellite-ui-spec` (two rings on the river, "a → b km"). Picture: `corridors-picker-v2.png`
+(Mamquam River; Android strip + iPhone key screen). Every option draws the stretch on the river (grey outside, bold
+inside), shows "From x km to y km" and "n km of N km" under the map, starts at the whole river, then Standard /
+Close-up with sizes and Download. A drag the two rings on the river; B slide two ends on a bar, rings follow; C tap the
+river twice. Each 5 steps (4 with Standard, 2 for the whole river). Not shown: real drags, snapping, the saved state.
+
+## Owner answer 2026-12-06, round 2 (dialog, after `corridors-picker-v2.png`)
+"I like A drag the rings but also the closeup/ lower res toggles need example images" — A is picked: drag the two
+rings on the river. The Standard / Close-up choice must show an example picture of each (what the map looks like at
+that detail) before he picks how that looks.
