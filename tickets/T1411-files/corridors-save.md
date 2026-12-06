@@ -98,3 +98,5 @@ Phones only (Mapbox, both). The web has none of it, by file (AGENTS 34a; `app/to
   play nice with more offlineline maps too": PROPOSALS ONLY, not built: `corridors-picker-proposal.md`.
 - Proof (2026-12-06, after the pictures went live): Android n1_pixel_mapbox `corridor-save` 11 of 11 steps. The window shows both live Mapbox pictures side by side (Standard, Close-up); a real Mamquam download (22,573,474 bytes), airplane mode, restart and Remove pass. The river is opened online, then the connection is cut, then the window says "The picture did not load. Check your internet." in both pictures (Cowichan River). iPhone n1_iphone_mapbox `corridor-save-ios` 3 of 3 steps: both live pictures, download, restart, Remove. The simulator cannot go offline, so the offline sentence is seen on Android only.
   Pictures: `corridors-live-android-window.png`, `corridors-live-android-offline.png`, `corridors-live-ios-window.png`.
+
+- Owner 2026-12-06 (dialog): the offline words "The picture did not load. Check your internet." → "Yes, as written".

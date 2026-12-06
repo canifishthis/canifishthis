@@ -24,3 +24,6 @@ Phones only (the web has no corridors, `app/tools/corridors-web.test.ts`). One c
 Nothing was captured: the device jobs were still queued behind other lanes. To make them (owner/next chat, through heavy.sh, never enqueue twice):
 `HEAVY_LOCK=$HOME/.claude/heavy-job-3.lock scripts/heavy.sh testbed-T1411-mock 30 -- bash app/tools/testbed/session.sh --build --max-min 90 -- node app/tools/testbed/run.mjs corridor-proposal --no-r2 --keep-going --out <dir>`
 from the mock worktree (branch above; kept AVD n1_pixel_mapbox, reinstall only). It writes `T1411-prop-<look>-{card,window,picker,offline,wf-*}-{light,dark}.png` for Today, A, B, C. Then compose `corridors-picker-proposal.png` (columns Today, A, B, C, labelled with the tap counts) plus one strip PNG per option, and ask the question in a dialog.
+
+## Owner answer 2026-12-06 (dialog, after `T1411-picker-options.png`, A 5 taps / B 6 / C 6)
+"We want to set the from x to y with visual on map. Look at original reference again" — none of A-C picked. The from-x-to-y choice must be seen ON THE MAP (the stretch drawn on the river as the ends move), as in the original reference (`docs/app-integration/T1108-files/`). A new proposal with pictures and a workflow strip comes before any build.
