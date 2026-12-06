@@ -28,6 +28,14 @@ export const corridorSaveIos = {
       d.appearance('light');
       await ctx.ios.coldStart(ctx, { ms: 600_000 });
       await d.sleep(4000);
+      // an earlier run's corridor, removed first (its packs would count as held: "It is already on this device")
+      ctx.flow('tab', { TAB: 'More' }); await d.sleep(1500);
+      ctx.flow('scroll-to', { TEXT: 'Offline maps' });
+      ctx.flow('tap-text', { TEXT: 'Offline maps' }); await d.sleep(2000);
+      ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' }); await d.sleep(1000);   // the page's foot: its area rows are above
+      for (let i = 0; i < 5 && d.hasId('offline-imagery'); i++) { ctx.flow('tap-id', { ID: 'offline-act-imagery-.*' }); await d.sleep(2500); }
+      if (d.hasId('offline-imagery')) throw new Error('an earlier corridor could not be removed');
+      await ctx.ios.coldStart(ctx, { ms: 300_000 }); await d.sleep(3000);      // the page hides the tab bar: back to the map
       ctx.flow('search', { Q: WATER });
       await d.sleep(2000);
       ctx.flow('open-result', { LINE });
@@ -64,7 +72,7 @@ export const corridorSaveIos = {
       await offlinePage();
       await ctx.until(() => words(d).some((w) => /^Kept on this device · /.test(w)), { ms: 60_000, what: 'the kept row after a restart' });
       shot('restart-list');
-      ctx.flow('tap-text', { TEXT: 'Remove' });
+      ctx.flow('tap-id', { ID: 'offline-act-imagery-.*' });                   // its name is its spoken words on iOS
       await ctx.until(() => !d.hasId('offline-imagery'), { ms: 30_000, what: 'the Satellite by area rows gone' });
       shot('removed-list');
       return 'listed after a restart; removed';

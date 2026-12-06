@@ -4,9 +4,10 @@
  * demand. Only in the test bed's build (`EXPO_PUBLIC_PAN_PROBE=1`: `../useCorridorSave.native.tsx` requires this file only
  * then): `adb shell am start -d 'canifishthis://testbed/corridor?state=kept&detail=standard'` keeps the water open on the
  * Map tab as a corridor (its outline from the tiles, as a save makes it), `state=downloading` draws it grey, `clear=1`
- * empties the store. A value it does not know is refused by name (reported), never a default. The plain ground shows as
- * on any phone: Satellite chosen and no connection. (T1411 PR 2) `packs=1` logs what the Maps SDK keeps, each region's bytes,
- * resources and the packs the app counts for it with their estimated bytes (`@app/core/corridor-save` `packBytes`).
+ * empties the store, `done=0.45` seeds a download that far along. A value it does not know is refused by name
+ * (reported), never a default. The plain ground shows as on any phone: Satellite chosen and no connection. (T1411 PR 2)
+ * `packs=1` logs what the Maps SDK keeps, each region's bytes, resources and the packs the app counts for it with their
+ * estimated bytes (`@app/core/corridor-save` `packBytes`).
  */
 import { corridorCover, corridorOf, corridorPiece, corridorPacks as packsOf, packBytes } from "@app/core/corridor-save";
 import { CORRIDOR_STYLE, corridorPacks } from "@app/map/corridor-packs";
@@ -43,11 +44,14 @@ export function seedLink(url: string, w: CorridorWater | null): boolean {
   const detail = q.get("detail") ?? "standard", state = q.get("state") ?? "kept";
   if (detail !== "standard" && detail !== "closeup") { reportFailure(new Error(`corridor seed: detail "${detail}" (standard | closeup)`)); return true; }
   if (state !== "kept" && state !== "downloading") { reportFailure(new Error(`corridor seed: state "${state}" (kept | downloading)`)); return true; }
+  // `done=0.45`: a download that far along (its bytes the share of its size), for the Offline maps row's bar
+  const done = q.get("done") === null ? null : Number(q.get("done"));
+  if (done !== null && !(done >= 0 && done <= 1)) { reportFailure(new Error(`corridor seed: done "${q.get("done")}" (0-1)`)); return true; }
   corridorLines(w.at, w.sections, w.box).then((lines) => {
     const got = corridorPiece(lines);
     if (!got) throw new Error(`corridor seed: ${w.item} has no line in the tiles`);
-    CORRIDORS.put({ ...corridorOf(got, { id: w.item, item: w.item, name: w.name, kind: w.kind, part: "whole", detail }),
-                    state, bytes: null, progress: null });
+    const c = corridorOf(got, { id: w.item, item: w.item, name: w.name, kind: w.kind, part: "whole", detail });
+    CORRIDORS.put({ ...c, state, bytes: done === null || c.of === null ? null : Math.round(c.of * done), progress: done });
     // a point on the river (the middle of its longest line), for a scenario's camera
     const line = lines.reduce((a, b) => (b.length > a.length ? b : a), lines[0] ?? []);
     const on = line[Math.floor(line.length / 2)] ?? null;

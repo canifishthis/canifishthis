@@ -144,7 +144,7 @@ Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's b
   should test map libre code inherently if we ever need to switch back." — the phones drop MapLibre (a separate lane
   deletes `native/maplibre/` and the engine switch); phone = Mapbox = the whole of B, proved on Mapbox; the web has no
   corridor (its Layers row too) by file (34a); no engine gate, no MapLibre test path, no "saved satellite is gone" notice.
-- [ ] 2026-12-05 — step 2 PR 2: five look questions, `T1411-files/corridors-save.md` "Look questions".
+- [ ] 2026-12-05 — step 2 PR 2: six look questions, `T1411-files/corridors-save.md` "Look questions".
 - [x] 2026-12-04 — T1191 (the naming model, set for 0.12.0 on 12-01) against today's app-only scope: later data release,
   keep in 0.12.0, or decide later? → "this seems obsolete? " (2026-12-04); shown it is half done (access tags built,
   the composer never built): "Keep it in 0.12.0" (2026-12-04). Step 7 above.

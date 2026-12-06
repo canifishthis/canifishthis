@@ -2,7 +2,7 @@
 // of a short river, then what the reader sees with no connection and after a restart, then Remove.
 //   the water's Map tab: "Save satellite for offline" under the parts; its window (light, dark); "Part of it": the hint
 //   to tap the two ends on the map (cancelled); Download (Standard); More > Offline maps while it downloads and once kept;
-//   the engine's packs logged (bytes, resources, the tiles its packs hold: the per-tile size); airplane mode: the Rules
+//   the engine's packs logged (its bytes and resources beside the estimate); airplane mode: the Rules
 //   map on the river, satellite inside the outline, plain ground outside, "Satellite saved"; the app closed and opened
 //   again with no connection: Offline maps still lists it (the engine's regions are the one source); Remove.
 //   Pictures: out/<run>/T1411-save-*.png. Put back at the end: Wi-Fi, the Map base, light. Not in `all`.
@@ -99,7 +99,7 @@ export const corridorSave = {
       return text().filter((w) => /Downloading|Waiting|failed/.test(w)).join(' | ');
     });
 
-    await ctx.step('kept: Offline maps lists it with its size; the engine\'s packs logged (the per-tile size)', async () => {
+    await ctx.step('kept: Offline maps lists it with its size; the engine\'s packs logged (its bytes beside the estimate)', async () => {
       await ctx.until(() => text().some((w) => /^Kept on this device · /.test(w)) || text().some((w) => /Download failed/.test(w)),
                       { ms: 15 * 60_000, every: 5000, what: 'Kept on this device' });
       if (text().some((w) => /Download failed/.test(w))) { shot('failed-list'); throw new Error('the download failed'); }
@@ -150,6 +150,19 @@ export const corridorSave = {
       return 'removed; the engine keeps none';
     });
 
+    await ctx.step('a download under way, seeded (the engine had the packs cached): the row\'s bar, its share and Stop', async () => {
+      await openWater(ctx, { q: Q, row: ROW, view: 'map' }); await d.sleep(3000);
+      link('canifishthis://testbed/corridor?state=downloading&detail=standard&done=0.45'); await d.sleep(3000);
+      await offlinePage();
+      await ctx.until(() => text().some((w) => /^Downloading · /.test(w)), { ms: 15_000, what: 'the Downloading row' });
+      shot('downloading-row-light');
+      night(true); await d.sleep(4000); shot('downloading-row-dark'); night(false); await d.sleep(3000);
+      const row = text().filter((w) => /^Downloading · |MB of /.test(w)).join(' | ');
+      await openWater(ctx, { q: Q, row: ROW, view: 'map' }); await d.sleep(2000);
+      link('canifishthis://testbed/corridor?clear=1'); await d.sleep(1500);
+      return row;
+    });
+
     await ctx.step('put back: Wi-Fi, the Map base, light', async () => {
       night(false); await d.net('wifi');
       await toMap(ctx);
@@ -181,6 +194,41 @@ export const corridorProbe = {
       await ctx.until(() => seen().some((l) => l.includes('probeDone')), { ms: 32 * 60_000, every: 5000, what: 'the probe\'s last line' });
       await d.sleep(3000);
       return seen().filter((l) => !l.includes('"link"')).map((l) => l.slice(l.indexOf('{'))).join(' | ');
+    });
+  },
+};
+
+// (T1411 PR 2) THE LAYERS "CORRIDORS" ROW (the least change, a look question): its count with one corridor seeded as kept
+// (the test bed's link: the store alone, no download), light and dark; a tap opens More > Offline maps. Not in `all`.
+//   node app/tools/testbed/run.mjs corridor-layers
+export const corridorLayers = {
+  id: 'corridor-layers',
+  inAll: false,
+  title: 'T1411: the Layers "Corridors" row counts the saved corridors and opens Offline maps',
+  async run(ctx) {
+    const d = ctx.device;
+    const night = (on) => d.sh(`cmd uimode night ${on ? 'yes' : 'no'}`);
+    const link = (u) => d.sh(`am start -a android.intent.action.VIEW -d '${u}' ${d.APP_ID} >/dev/null`);
+    const shot = (n) => d.screenshot(path.join(ctx.dir, `T1411-save-layers-${n}.png`));
+    await ctx.step('one corridor kept: the Layers sheet\'s Corridors row (light, dark); a tap opens Offline maps', async () => {
+      night(false); await d.net('wifi');
+      await coldStart(ctx);
+      await openWater(ctx, { q: Q, row: ROW, view: 'map' }); await d.sleep(4000);
+      link('canifishthis://testbed/corridor?state=kept&detail=standard'); await d.sleep(4000);
+      await toMap(ctx);
+      ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1500);
+      ctx.flow('scroll-to-id', { ID: 'option-ground\\.corridors' }); await d.sleep(800);
+      const row = d.screenText().filter((w) => /saved$/i.test(w)).join(' | ');
+      shot('light');
+      night(true); await d.sleep(4000); shot('dark'); night(false); await d.sleep(3000);
+      ctx.flow('tap-id', { ID: 'option-ground\\.corridors' }); await d.sleep(2500);
+      const opened = d.screenText().includes('Offline maps');
+      shot('opened');
+      if (!opened) throw new Error('the Corridors row did not open Offline maps');
+      await toMap(ctx);
+      await openWater(ctx, { q: Q, row: ROW, view: 'map' }); await d.sleep(2000);
+      link('canifishthis://testbed/corridor?clear=1'); await d.sleep(1500);
+      return `row: ${row || '(count not read)'}; opened Offline maps`;
     });
   },
 };
