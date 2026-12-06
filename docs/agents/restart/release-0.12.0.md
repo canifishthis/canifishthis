@@ -32,7 +32,8 @@
     two-handle km slider; B a map-rail save button then an in-place "From x km to y km" slider; C least change.
     Pictures and a workflow strip per option are owed (the owner wants the workflow shown and simple).
   - #648 draft (T1435 logo + text credits): Mapbox terms cited, options A-D in its proposal.md (A: printed line in
-    the scale card, SDK (i) removed). No pictures yet; the mock is branch mock/T1435-credits (never merge).
+    the scale card, SDK (i) removed). No pictures yet; the mock is local branch mock/T1435-credits (never merge;
+    not pushed, as the push hook rejects mock code).
 
 ## For the owner (not picked; ask by dialog with pictures, AGENTS and memory "How to ask")
 - T1435: the logo + text credit look (A-D), after its pictures on both phones.
