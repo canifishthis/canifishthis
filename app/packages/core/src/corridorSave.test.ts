@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CORRIDOR_SAVE_WORDS, PACK_LIMIT, corridorEstimate, corridorFromRecord, corridorHeldBytes, corridorOf, corridorPacks, corridorPartOf,
+import { CORRIDOR_SAVE_WORDS, PACK_LIMIT, corridorPictureZoom, riverPoint, corridorEstimate, corridorFromRecord, corridorHeldBytes, corridorOf, corridorPacks, corridorPartOf,
          corridorPartWords, corridorPiece, corridorRecord, corridorRegions, corridorSaveVM, corridorUnread, linesKm, partOfSid, partsBetween, wholeKm,
          type CorridorSaveInput } from "./corridorSave";
 import { corridorShape, corridorStore, type Corridor, type LonLat } from "./corridors";
@@ -91,6 +91,23 @@ describe("(T1411 PR 2) tile packs and the size", () => {
     expect(new Set(held(PACK_LIMIT - 2).flatMap((c) => [...corridorPacks(c)])).size).toBe(PACK_LIMIT - 2);
     expect(corridorEstimate(river(), held(PACK_LIMIT - 2)).full).toBe(false);   // 748 + 2 = 750: the limit itself
     expect(corridorEstimate(river(), held(PACK_LIMIT - 1)).full).toBe(true);
+  });
+});
+
+describe("(T1411, owner 2026-12-06) the window's live pictures", () => {
+  it("look at a point ON the river: the middle vertex of its longest line", () => {
+    const long: [number, number][] = [[-123, 49], [-123.01, 49.01], [-123.02, 49.02], [-123.03, 49.03], [-123.04, 49.04]];
+    expect(riverPoint([[[-122, 49], [-122.001, 49]], long])).toEqual([-123.02, 49.02]);
+    expect(riverPoint([])).toBeNull();
+    expect(corridorPiece([long])!.at).toEqual([-123.02, 49.02]);
+  });
+
+  it("each at its detail's sharpest saved zoom (a 256 px tile is drawn one camera zoom below its own)", () => {
+    expect([corridorPictureZoom("standard"), corridorPictureZoom("closeup")]).toEqual([12, 14]);
+  });
+
+  it("the picture that did not load says so, in plain words", () => {
+    expect(CORRIDOR_SAVE_WORDS.pictureFailed).toBe("The picture did not load. Check your internet.");
   });
 });
 
