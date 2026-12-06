@@ -95,7 +95,8 @@ describe("(T1411) the web bundle carries no satellite corridor", () => {
       // (T1411 PR 2) saving: the window, the downloads, the Offline maps rows, the engine's packs, the saved pictures
       "packages/core/src/corridorSave.ts", "packages/ui-native/src/corridors/native/saver.ts",
       "packages/ui-native/src/corridors/useCorridorOffline.native.ts", "packages/map/src/native/mapbox/corridorPacks.ts",
-      "packages/ui-native/assets/corridor-closeup.jpg", "packages/ui-native/assets/corridor-standard.jpg"]));
+      // (owner 2026-12-06) the window's two pictures are the river live from Mapbox, not bundled files
+      "packages/map/src/native/mapbox/CorridorPicture.tsx", "packages/ui-native/src/corridors/native/LivePicture.tsx"]));
     expect(phone.bare.has("polygon-clipping")).toBe(true);
   });
 });
