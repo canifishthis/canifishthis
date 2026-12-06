@@ -1,15 +1,18 @@
-# Rules (the first tab, T1189: was Map) → long-press the © credits chip → Developer card → Updates log (development / staging builds only; T476 moved it
-# out of More → About).
+# More -> About -> a long press on the version row -> Developer card -> Updates log (development / staging builds only; T1434: the
+# map's © chip, the way in before, is no longer drawn on a Mapbox map; T476 moved the log out of About's page into the card).
 appId: ca.canifishthis.app
 ---
-- tapOn: { text: "RULES|Rules", index: 0 }
-# (2026-11-09) the Rules tab keeps an open search (its results sheet covers the © chip): closed first, by its ‹
-- tapOn: { text: "Close search", optional: true }
-- waitForAnimationToEnd: { timeout: 3000 }
-- extendedWaitUntil:
-    visible: { id: "map-credits-chip" }
-    timeout: 15000
-- longPressOn: { id: "map-credits-chip" }
+- tapOn: { text: "MORE|More", index: 0 }
+- scrollUntilVisible:
+    element: { id: "menu-item-about" }
+    centerElement: true
+    timeout: 20000
+- tapOn: { id: "menu-item-about" }
+- scrollUntilVisible:
+    element: { id: "about-developer-way" }
+    centerElement: true
+    timeout: 20000
+- longPressOn: { id: "about-developer-way" }
 - extendedWaitUntil:
     visible: { id: "developer-card" }
     timeout: 15000

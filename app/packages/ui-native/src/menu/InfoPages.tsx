@@ -26,7 +26,9 @@ const officialAt = (url: string) => () => openOfficial(url);
 const BREAK_ANYWHERE = { overflowWrap: "anywhere" } as Record<string, unknown>;
 const LINK_ROW = { minHeight: 44, justifyContent: "center" } as const;
 
-export function AboutPage({ vm, palette, onSources, onReport, onChangelog }: { vm: AboutVM; palette: Palette;
+export function AboutPage({ vm, palette, onSources, onReport, onChangelog, onDeveloper }: { vm: AboutVM; palette: Palette;
+                            /** (T1434) a LONG PRESS on the app's version row opens the Developer card: given only in a development or staging build (`LAB_ON`); absent, the row has no handler at all */
+                            onDeveloper?: () => void;
                             /** (T234 v1.1) open What's new (every version) */ onChangelog?: () => void;
                             /** (T237) open Report a problem */ onReport?: () => void;
                             /** (T235) open Sources and licences */ onSources?: () => void }) {
@@ -62,15 +64,21 @@ export function AboutPage({ vm, palette, onSources, onReport, onChangelog }: { v
       )}
       <View style={{ gap: SPACE.s2 }}>
         <Text style={{ ...TYPE.section, color: palette.sub }}>{vm.versionsTitle}</Text>
-        {vm.versions.map((v) => (
-          <View key={v.label} style={{ flexDirection: "row", gap: SPACE.s3, paddingVertical: 6,
-                                       borderTopWidth: 1, borderTopColor: palette.line }}>
-            {/* (T1201) 104 wide at the default size; a larger text size widens every row's alike so "Regulations" is never broken in two */}
-            <Text style={{ ...TYPE.small, color: palette.sub, width: 104 * scale, flexShrink: 0 }}>{v.label}</Text>
-            <Text selectable testID={`about-version-${v.label}`}
-                  style={{ ...TYPE.figure, fontSize: 12.5, color: palette.ink, flex: 1, ...BREAK_ANYWHERE } as never}>{v.value}</Text>
-          </View>
-        ))}
+        {vm.versions.map((v) => {
+          // (T1434) the app's own row (aboutVM's first) is the way into the Developer card; its value is not selectable then, or a long press would select it
+          const way = onDeveloper && v.label === MENU_WORDS.about.app ? onDeveloper : undefined;
+          const row = (
+            <View style={{ flexDirection: "row", gap: SPACE.s3, paddingVertical: 6, borderTopWidth: 1, borderTopColor: palette.line }}>
+              {/* (T1201) 104 wide at the default size; a larger text size widens every row's alike so "Regulations" is never broken in two */}
+              <Text style={{ ...TYPE.small, color: palette.sub, width: 104 * scale, flexShrink: 0 }}>{v.label}</Text>
+              <Text selectable={!way} testID={`about-version-${v.label}`}
+                    style={{ ...TYPE.figure, fontSize: 12.5, color: palette.ink, flex: 1, ...BREAK_ANYWHERE } as never}>{v.value}</Text>
+            </View>
+          );
+          return way
+            ? <Pressable key={v.label} testID="about-developer-way" onLongPress={way} delayLongPress={600}>{row}</Pressable>
+            : <View key={v.label}>{row}</View>;
+        })}
       </View>
       {/* (T234 v1.1) every version's changes, tucked under the versions (never a More row) */}
       {onChangelog && (

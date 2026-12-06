@@ -516,7 +516,7 @@ export default function App() {
   const replacedNotice = useReplacedNotice(replacedState, heldRelease, useMemo(() => ({
     data: restartNow, code: reloadPage }), [restartNow]));
 
-  // (T251, T476) the Updates log's levers (development and staging builds): the Developer card (map credits long press) draws them
+  // (T251, T476) the Updates log's levers (development and staging builds): the Developer card (a long press on More → About → the version row) draws them
   const releaseNow = boot.state === "ready" ? boot.booted.manifest.data_release : null;
   const releaseRef = useRef(releaseNow);
   releaseRef.current = releaseNow;
