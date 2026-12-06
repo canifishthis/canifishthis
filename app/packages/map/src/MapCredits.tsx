@@ -65,7 +65,7 @@ const ownBack = (_open: boolean, close: () => void) => close;
 /** No platform back around the card (the map alone): its children as they are. */
 function NoWrap({ children }: { onBack: () => void; children: ReactNode }) { return <>{children}</>; }
 
-export function MapCredits({ look, chrome, row, insetLeft = 0, button = true, line = false, onOpenLink, where, onLongPress, useBackLayer = ownBack, modalBack: Back = NoWrap }: {
+export function MapCredits({ look, chrome, row, insetLeft = 0, button = true, line = false, mapWidth, onOpenLink, where, onLongPress, useBackLayer = ownBack, modalBack: Back = NoWrap }: {
   look: Pick<Look, "view" | "modes" | "groups" | "basemap">; chrome: MapChrome;
   /** (T1431) the row over the foot line this draws in (`footRow`) */
   row: FootRow;
@@ -75,6 +75,8 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, button = true, li
   button?: boolean;
   /** (T1435) a Mapbox map: our printed credit line over the row (the SDK's (i) is off); a tap on it opens the card */
   line?: boolean;
+  /** (T1435) the map's own width when it is narrower than the window (a small map in a card): the line wraps inside it */
+  mapWidth?: number | undefined;
   onOpenLink?: ((url: string) => void) | undefined;
   /** (T1411) where the map is looking, read when a link that names it is opened (Mapbox's "Improve this map") */
   where?: (() => MapAt) | undefined;
@@ -128,7 +130,7 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, button = true, li
       )}
       {line && (
         <PrintedCredit words={printedCredit(look.basemap)} chrome={chrome} left={G.scaleLeft + insetLeft} foot={row.top + G.gap}
-                       maxWidth={startupMaxWidth(width, insetLeft)} open={on} onPress={() => setOn((v) => !v)} onLongPress={onLongPress} />
+                       maxWidth={startupMaxWidth(mapWidth || width, insetLeft)} open={on} onPress={() => setOn((v) => !v)} onLongPress={onLongPress} />
       )}
       {badge && (
         // Esri's required credit, in the row after the scale (it reads, it takes no press)

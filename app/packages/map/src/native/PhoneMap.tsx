@@ -322,7 +322,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
                    zoomControls={zoomControls} insetTop={insetTop} furniture={furniture} callout={callout} />
       {/* (T424, T1431) THE CREDITS: the web's own component, in the row over the foot (the © where the engine's own (i) stands
           on a Mapbox map, so none of ours there), Esri's "Powered by Esri" after the scale while its imagery is drawn */}
-      {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} button={!MAPBOX_CREDITS.sdkButton && !MAPBOX_CREDITS.line} line={MAPBOX_CREDITS.line} onOpenLink={onOpenLink} where={mapAt} useBackLayer={useBackLayer} modalBack={modalBack}
+      {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} button={!MAPBOX_CREDITS.sdkButton && !MAPBOX_CREDITS.line} line={MAPBOX_CREDITS.line} mapWidth={seenAt.width} onOpenLink={onOpenLink} where={mapAt} useBackLayer={useBackLayer} modalBack={modalBack}
                             onLongPress={LAB_ON ? onOpenLab : undefined} />}
       {bare || !SHOW_SCALE ? null : <ScaleBar at={scaleAt} row={row} furniture={furniture} />}
     </>
