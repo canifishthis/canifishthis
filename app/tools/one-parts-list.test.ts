@@ -60,12 +60,15 @@ describe("(T150) one list of a water's parts", () => {
 });
 
 describe("(T151) a mark's label face is one value, read by both maps", () => {
-  // (T317) the marks are map-engine symbol layers now (`point-marks.ts`, read by Map.native and web/markers.ts): the
+  // (T317) the marks are map-engine symbol layers now (`point-marks.ts`, read by native/useMapMarks.ts and web/markers.ts): the
   // label face is ONE value, `MARK_LABEL_FONT_STACK`, in the layer; neither map draws a label view or spells its face
   it("the marks' layers carry MARK_LABEL_FONT_STACK; both maps take their layers from point-marks; neither spells a label face", () => {
-    const pm = read("packages/map/src/point-marks.ts"), native = read("packages/map/src/Map.native.tsx");
-    const webMarks = read("packages/map/src/web/markers.ts"), web = read("packages/map/src/Map.web.tsx");
-    expect([/"text-font": MARK_LABEL_FONT_STACK/.test(pm), /marksLayers[^;]*from "\.\/point-marks"/.test(native),
+    // (T1433) the phone map's shell, its marks and what it draws over the map; the web's entry and its map
+    const pm = read("packages/map/src/point-marks.ts"), marks = read("packages/map/src/native/useMapMarks.ts");
+    const native = ["PhoneMap.tsx", "useMapMarks.ts", "MapOverlays.tsx"].map((f) => read(`packages/map/src/native/${f}`)).join("\n");
+    const webMarks = read("packages/map/src/web/markers.ts");
+    const web = read("packages/map/src/Map.web.tsx") + read("packages/map/src/web/WebMap.tsx");
+    expect([/"text-font": MARK_LABEL_FONT_STACK/.test(pm), /marksLayers[^;]*from "\.\.\/point-marks"/.test(marks),
             /marksLayers[^;]*from "\.\.\/point-marks"/.test(webMarks),
             /font:\s*\d00 12px/.test(web), /\{k\.label\}/.test(native)])
       .toEqual([true, true, true, false, false]);

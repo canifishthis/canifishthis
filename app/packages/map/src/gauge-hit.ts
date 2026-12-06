@@ -1,6 +1,6 @@
 /**
  * (T1194) A TAP ON A GAUGE OPENS THAT GAUGE: the one hit rule both engines read (the web's `web/gaugeHit.ts`, the phone's
- * `Map.native.tsx`), so a dot answers the same finger on both. Platform-free.
+ * `native/usePress.ts`), so a dot answers the same finger on both. Platform-free.
  *
  * TWO TARGETS, EACH ITS OWN SIZE (review 2026-11-27: a river beside a 100 px pill opened the gauge):
  *   THE DOT   a 44 px box CENTRED ON THE DOT (`dotBox`: the box a finger needs around a 5 px dot): a tap inside it opens that dot, and

@@ -4,7 +4,7 @@ import { runtimeStyle } from "../runtime-style";
 import { resolveTheme } from "../style";
 import { PMTILES } from "../tile-access";
 import { CORRIDOR_LAYERS, CORRIDOR_PLAIN_SOURCE, CORRIDOR_SOURCE, withCorridors } from "./corridorStyle";
-import nativeSrc from "../Map.native.tsx?raw";
+import nativeSrc from "./usePhoneStyle.ts?raw";
 
 const style = () => runtimeStyle({ atlas: "a", basemap: "b", outside: "o" } as never, "light", {}, PMTILES) as
   unknown as { sources: Record<string, { data?: unknown }>; layers: { id: string; paint?: Record<string, unknown>; minzoom?: number }[] };
@@ -60,7 +60,7 @@ describe("(T1411, option B) the corridors in a phone's style", () => {
       "Error: corridors: the phone's style has no water lay", "Error: corridors: the phone's style has no satellite"]);
   });
 
-  it("(review) the phone map hands the corridors to its style: Map.native.tsx composes `withCorridors`", () => {
+  it("(review) the phone map hands the corridors to its style: native/usePhoneStyle.ts composes `withCorridors`", () => {
     expect(nativeSrc)
       .toMatch(/withCorridors\(labStyle\(look\.style, lab, cv\), corridors, theme\)/);
   });

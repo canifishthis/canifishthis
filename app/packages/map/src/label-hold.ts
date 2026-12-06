@@ -14,7 +14,7 @@
  * NEVER LEFT HIDDEN: a camera that reports no rest (a lost "did change") gives the labels back `LOST_END_MS` after its
  * last report (within `LOST_RESET_MS`: the clock is restarted at most that often), whatever happened.
  *
- * Platform-free (the state machine and which layers it holds); `Map.native.tsx` drives it from the binding's camera events
+ * Platform-free (the state machine and which layers it holds); `native/` (`usePhoneStyle.ts`, `useCameraEvents.ts`) drives it from the binding's camera events
  * and draws the result by adopting the style's own label layers (`LabelHoldLayers`). The web map is unchanged: maplibre-gl
  * places labels off the main work and a pinch there is smooth.
  */
@@ -53,7 +53,7 @@ export function labelGroup(l: Layer): LabelGroup | null {
 /** What the hold takes while the zoom moves: every name and mark except the gauge pills (a reading, not a label). */
 export const HELD_WHILE_ZOOMING: readonly LabelGroup[] = ["water", "places", "roads", "areas", "marks"];
 
-/** The sources whose layers the native map can adopt by id (each is a source element `Map.native.tsx` mounts); (T1208,
+/** The sources whose layers the native map can adopt by id (each is a source element the phone map mounts, `native/mapbox/View.tsx`); (T1208,
  *  T1209) the towns' and the region names' own GeoJSON sources too, so those names wait out a zoom like the rest. */
 export const HOLD_SOURCES = ["atlas", "basemap", "mus", "gauges", TOWN_SOURCE, REGION_LABEL_SOURCE] as const;
 export type HoldSource = (typeof HOLD_SOURCES)[number];

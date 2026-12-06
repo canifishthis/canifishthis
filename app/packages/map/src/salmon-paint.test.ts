@@ -10,7 +10,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { salmonDayProfiles, type SalmonFacts, type StatusIndex } from "@app/core";
-import { baseAdapter, type MapHandle } from "./adapters/contract";
+import { baseAdapter, type MapHandle } from "./contract";
 import { Colouring, salmonInput, statusInput, type LabelTarget, type TileRenderer, type TileSections } from "./colouring";
 import { paintFor } from "./paint";
 import { resolveTheme, NO_VALUES } from "./style";
@@ -42,7 +42,7 @@ function rig() {
   const target: LabelTarget = { setState: (l, id, s) => states.push(`${l} ${id} ${JSON.stringify(s)}`), clearAll: () => {} };
   let tiles: TileSections[] = [];
   const renderer: TileRenderer = { loaded: () => tiles, restore: () => {} };
-  const adapter = baseAdapter("web");
+  const adapter = baseAdapter();
   for (const l of ["stream", "lake"]) adapter.setLayerMode(h, l, "profile", "light");
   const c = new Colouring(adapter);
   return { h, target, renderer, adapter, c, states, paints, setTiles: (x: TileSections[]) => { tiles = x; } };

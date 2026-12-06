@@ -1,0 +1,105 @@
+/**
+ * (T175) THE WATER'S OWN LINE, KEPT ON THE PHONE (`PhoneMap.tsx`) — as on the web (`../web/WebMap.tsx`, `../water-copy.ts`).
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { MapRenderer } from "../contract";
+import type { MapProps } from "../map-props";
+import { cameraMs } from "../motion";
+import { COPY_UNTIL, copyIds, pieceGridZoom, probeZoom, zoomAround } from "../water-copy";
+import { camProbe } from "./camProbe";
+import type { Live } from "./live";
+import type { MapRefs } from "./mapbox/types";
+import type { nativeStyle } from "./style";
+
+export function useWaterCopyKeep(live: Live, p: Pick<MapProps, "at" | "highlight" | "water" | "waterLine"> & {
+  copy: MapRefs["copy"];
+  look: ReturnType<typeof nativeStyle>;
+  renderer: MapRenderer;
+  report: (e: unknown) => void;
+}) {
+  const { at, highlight, water, waterLine, copy: copyRef, look, renderer, report } = p;
+  /*
+   * (T175) THE WATER'S OWN LINE, KEPT — as on the web (`Map.web.tsx`, `water-copy.ts`). Keyed on the water's ids and
+   * the archive. After each settle's full render the map's own pick (`litFeatures`, the binding's
+   * `querySourceFeatures`) is asked for the water's sections; what a zoom has the first time is kept, given the state
+   * its atlas features hold (`getFeatureState`), and drawn from the copy source below the ceiling. With `waterLine`, while
+   * no zoom has shown the water, the camera steps in about a point on it, never against the reader's own gesture.
+   */
+  const keep = useMemo(() => copyIds(highlight, water, waterLine?.sections),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the ids' text
+    [(highlight ?? []).join(","), (water ?? []).join(","), (waterLine?.sections ?? []).join(",")]);
+  const keepKey = keep.join(",");
+  const [copyData, setCopyData] = useState(() => live.copy.current.collection());
+  const lineAt = useRef(waterLine?.at ?? null);
+  lineAt.current = waterLine?.at ?? null;
+  const lineIds = useRef<ReadonlySet<number>>(new Set());
+  lineIds.current = useMemo(() => new Set(copyIds(waterLine?.sections)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the ids' text
+    [(waterLine?.sections ?? []).join(",")]);
+  const clamps = useRef(false);
+  clamps.current = waterLine != null;
+  const lookNow = useRef(look);
+  lookNow.current = look;
+  useEffect(() => {
+    const c = live.copy.current;
+    const had = c.ids.size > 0;
+    if (c.reset(keep, at.atlas) && had) {
+      setCopyData(c.collection());
+      void copyRef.current?.removeFeatureState().catch(report);
+      live.copyTouched.current = false;
+    }
+    let rounds = 0, alive = true, busy = false;
+    live.copyStale.current = true;
+    live.keepCopy.current = async () => {
+      if (!alive || busy || !c.ids.size || !live.rendered.current || !live.copyStale.current) return;
+      live.copyStale.current = false;
+      busy = true;
+      try {
+        const at0 = live.camNow.current;
+        const found = await renderer.litFeatures([...c.ids]);
+        if (!alive) return;
+        const fresh = c.take(found, at0.zoom);
+        // (T399) EACH SECTION'S OWN CEILING (`copy_until`, read by the copy layers' filter): the zoom it was kept at, or
+        // the view's floor for its layer (the Conditions view's z9 for streams). Data only: no style swap mid-flight.
+        const floorOf = (id: string) =>
+          ((lookNow.current.style.layers as { id: string; minzoom?: number }[]).find((l) => l.id === id)?.minzoom) ?? 0;
+        if (fresh.length) {
+          // what the atlas features hold now goes on the copy first (later writes are mirrored as they are made)
+          for (const id of fresh) {
+            const held = await live.atlas.current?.getFeatureState({ id, sourceLayer: c.layerOf(id)! }).catch(() => null);
+            const st = c.fresh(id, (held ?? {}) as Record<string, unknown>);
+            if (st) void copyRef.current?.setFeatureState({ id }, st as never).catch(report);
+          }
+          setCopyData(c.collection(floorOf));
+        }
+        if (camProbe.on()) {
+          // a z<13 atlas tile is a 2,048 grid (tippe LOW_DETAIL): the zoom of the tile each piece was cut from
+          const grids = (g: { type?: string; coordinates?: unknown } | null | undefined) => {
+            const c = Array.isArray(g?.coordinates) ? g!.coordinates as unknown[] : [];
+            const pieces = g?.type === "LineString" || g?.type === "Polygon" ? [c] : c;
+            return [...new Set(pieces.map((p) => pieceGridZoom(p)))].sort();
+          };
+          const foundBy: Record<number, (number | null)[]> = {};
+          for (const f of found) for (const z of grids(f.geometry)) (foundBy[f.id] ??= []).includes(z) || foundBy[f.id]!.push(z);
+          camProbe.copy("copy", { zoom: at0.zoom, fresh,
+            found: Object.entries(foundBy).map(([id, zs]) => ({ id: Number(id), grid: zs.sort() })),
+            kept: c.collection(floorOf).features.map((f) => ({ id: f.id, until: f.properties[COPY_UNTIL], grid: grids(f.geometry) })) });
+        }
+        const next = clamps.current
+          ? probeZoom({ zoom: at0.zoom, found: found.some((f) => lineIds.current.has(f.id)),
+                        kept: c.keptOf(lineIds.current), rounds, touched: live.copyTouched.current })
+          : null;
+        if (next !== null) {
+          rounds += 1;
+          camProbe.move("probe", rounds, live.size.current.height);
+          renderer.easeTo(zoomAround(at0, lineAt.current, at0.zoom, next), { duration: cameraMs(300) });
+        }
+      } finally { busy = false; }
+    };
+    void live.keepCopy.current().catch(report);
+    return () => { alive = false; live.keepCopy.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the water (its ids) and the archive are the key
+  }, [keepKey, at.atlas, renderer, report]);
+
+  return copyData;
+}

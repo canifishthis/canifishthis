@@ -7,14 +7,14 @@ import { useEffect, useRef } from "react";
 import * as maplibregl from "maplibre-gl";
 import { CAMERA_BOUNDS, CAMERA_MAX_ZOOM, FIT_MAX_ZOOM, IMAGERY, isNoWebGL, MIN_ZOOM, noWebGLError, reportFailure,
          type MapUnavailableReason } from "@app/core";
-import { webRenderer } from "../adapters/web";
+import { webRenderer } from "./renderer";
 import { Colouring, LABEL_SOURCE_LAYERS } from "../colouring";
 import { compassShown, keyboardRotation, maplibreGestures, touchRotation } from "../gestures";
 import type { MapProps } from "../map-props";
 import { GEOMETRY, SHOW_SCALE } from "../chrome";
 import { runtimeStyle } from "../runtime-style";
 import { PMTILES } from "../tile-access";
-import { followSize } from "../size";
+import { followSize } from "./size";
 import { sourceTiles, tileIds } from "./tileIds";
 import { atlasTarget, copyTarget, publicSections } from "./handles";
 import { addImages, isGeneratedImage } from "./images";

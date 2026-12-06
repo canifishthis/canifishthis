@@ -76,7 +76,7 @@ export interface MapChrome {
   /**
    * The "you are here" pin, and the default for a panel's pins.
    *
-   * WAS A LITERAL. `Map.web.tsx` built both markers with `"#5F26E0"` typed in, which is the
+   * WAS A LITERAL. `Map.web.tsx` (now `web/WebMap.tsx`) built both markers with `"#5F26E0"` typed in, which is the
    * LIGHT theme's accent — so the marker for the spot you tapped stayed light-purple on the
    * dark theme, where the accent is #A97CFF, and ignored the colour-blind theme entirely.
    * A colour that only one theme agrees with is not a theme's colour.

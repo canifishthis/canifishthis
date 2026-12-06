@@ -2,9 +2,9 @@
 /**
  * (T1411, T1433) WHAT A PHONE BUNDLE CARRIES OF THE MAP, read from its source maps: `node tools/bundle-engine.mjs
  * <export dir>` after `expo export --platform android --platform ios --source-maps`. Each platform's bundle must hold
- * the phone map's own files (`PHONE_MAP`: the Mapbox engine and its imagery, `engine-imagery/index.native.ts`, which
- * Metro picks by platform) and none of the web map's (`WEB_MAP`); it prints what it found per platform, or fails naming
- * it. CI's bundles job runs it (`.github/workflows/app-ci.yml`).
+ * the phone map's own files (`PHONE_MAP`: the phone map, the Mapbox engine's set-up and its imagery,
+ * `engine-imagery/index.native.ts`, which Metro picks by platform) and none of the web map's (`WEB_MAP`); it prints what
+ * it found per platform, or fails naming it. CI's bundles job runs it (`.github/workflows/app-ci.yml`).
  *
  * (T1411 review) It also fails a bundle that carries a test-bed-only file (`TEST_BED_ONLY`): the corridor seed is
  * `require`d behind EXPO_PUBLIC_PAN_PROBE, which only the test bed's builds set, so no other bundle may hold it.
@@ -14,9 +14,10 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** The phone map's own files: every phone bundle carries each. */
-export const PHONE_MAP = ["packages/map/src/native/mapbox/index.ts", "packages/core/src/engine-imagery/index.native.ts"];
+export const PHONE_MAP = ["packages/map/src/native/PhoneMap.tsx", "packages/map/src/native/mapbox/setup.ts",
+                          "packages/core/src/engine-imagery/index.native.ts"];
 /** The web map's own files: no phone bundle carries any. */
-export const WEB_MAP = ["packages/map/src/Map.web.tsx", "packages/core/src/engine-imagery/index.web.ts"];
+export const WEB_MAP = ["packages/map/src/Map.web.tsx", "packages/map/src/web/WebMap.tsx", "packages/core/src/engine-imagery/index.web.ts"];
 
 /** Files only a test-bed build (EXPO_PUBLIC_PAN_PROBE=1) may carry. */
 export const TEST_BED_ONLY = ["packages/ui-native/src/corridors/native/bench.ts"];

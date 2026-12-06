@@ -3,8 +3,8 @@
  * each a thin view of one maplibre-gl map.
  */
 import type * as maplibregl from "maplibre-gl";
-import type { MapHandle, MapRenderer } from "../adapters/contract";
-import type { WebRenderer } from "../adapters/web";
+import type { MapHandle, MapRenderer } from "../contract";
+import type { WebRenderer } from "./renderer";
 import { LABEL_SOURCE_LAYERS, type LabelTarget, type TileSections } from "../colouring";
 import { COPY_SOURCE, type CopyTarget, type WaterCopy } from "../water-copy";
 

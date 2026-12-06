@@ -5,7 +5,7 @@
  * (T1024) Every opacity here is inside `casedOnly`: 0 on a stub line from its polygon's zoom (tools/stream-polygon-ring.test.ts).
  */
 import { describe, expect, it } from "vitest";
-import { baseAdapter, type MapHandle } from "./adapters/contract";
+import { baseAdapter, type MapHandle } from "./contract";
 import { casedOnly, casingPaint, glowPaint, SELECTION_CASING, SELECTION_GLOW } from "./paint";
 import { runtimeStyle } from "./runtime-style";
 import { PMTILES } from "./tile-access";
@@ -62,7 +62,7 @@ describe("(T735) look C: dark only, through tokens", () => {
     const calls: Record<string, unknown> = {};
     const h: MapHandle = { setVisibility: () => {}, setPaint: (l, p, v) => { if (l === SELECTION_GLOW) calls[p] = v; },
                            setFeatureState: () => {}, clearFeatureStates: () => {} };
-    const a = baseAdapter("native");
+    const a = baseAdapter();
     a.setLayerMode(h, "stream", "plain", "dark");
     expect(calls["line-opacity"]).toEqual(casedOnly(["case", ON, 0.4, 0]));
     a.setLayerMode(h, "stream", "plain", "light");

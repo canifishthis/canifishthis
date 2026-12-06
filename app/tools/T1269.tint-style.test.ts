@@ -6,8 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { createPropertyExpression, latest } from "@maplibre/maplibre-gl-style-spec";
 import { decodeLakeFacts } from "@app/core";
-import { nativeStyle } from "../packages/map/src/native-style";
-import { mapboxDialect } from "../packages/map/src/native/mapbox/dialect";
+import { nativeStyle } from "../packages/map/src/native/style";
 
 const AT = { atlas: "file:///a.pmtiles", basemap: "file:///b.pmtiles" };
 const base = { at: AT, theme: "light", view: "plain", modes: {}, hide: [], groups: {}, basemap: "map" as const,
@@ -25,7 +24,7 @@ describe("the Depth colouring tints and untints in the style a map is handed (T1
   type L = { id: string; type: string; "source-layer"?: string; paint?: Record<string, unknown> };
   const spec = (latest as unknown as Record<string, Record<string, unknown>>)["paint_fill"]!["fill-color"];
   const fill = (theme: string): L => {
-    const { style } = nativeStyle({ ...base, theme, modes: { lake: "surveyed" } }, mapboxDialect);
+    const { style } = nativeStyle({ ...base, theme, modes: { lake: "surveyed" } });
     const layers = (style as unknown as { layers: L[] }).layers;
     const l = layers.find((x) => x.type === "fill" && x["source-layer"] === "lake" && x.paint?.["fill-color"] !== undefined);
     if (!l) throw new Error("no lake fill layer in the style");

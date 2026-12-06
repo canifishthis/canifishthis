@@ -15,9 +15,7 @@
  * into it), fails here.
  */
 import { describe, expect, it } from "vitest";
-import { baseAdapter, type MapHandle } from "./adapters/contract";
-import { nativeAdapter } from "./adapters/native";
-import { webAdapter } from "./adapters/web";
+import { baseAdapter, type MapHandle } from "./contract";
 import { STYLE_META, colorExpression, resolveTheme, shadeHex, themeNames } from "./style";
 import { runtimeStyle } from "./runtime-style";
 import { PMTILES } from "./tile-access";
@@ -103,25 +101,25 @@ describe("a lake's outline follows its fill", () => {
   });
 });
 
-describe("setting the lake's mode paints its outline (both adapters, the contract itself)", () => {
+describe("setting the lake's mode paints its outline (the one style adapter both maps use, the contract itself)", () => {
   const cases: [string, (theme: string) => unknown][] = [
     ["stocked", stockedEdgeExpr],
     ["surveyed", surveyedEdgeExpr],
     ["plain", (theme) => resolveTheme(theme)["color.water.mapped"]],
   ];
-  for (const adapter of [baseAdapter("web"), webAdapter(), nativeAdapter()])
-    for (const [mode, expected] of cases)
-      it(`${adapter.platform}: lake → ${mode}`, () => {
-        for (const theme of ["light", "dark"]) {
-          const { h, paint } = painter();
-          adapter.setLayerMode(h, "lake", mode, theme);
-          expect(paint["lake__edge"]?.["line-color"], theme).toEqual(expected(theme));
-        }
-      });
+  const adapter = baseAdapter();
+  for (const [mode, expected] of cases)
+    it(`lake → ${mode}`, () => {
+      for (const theme of ["light", "dark"]) {
+        const { h, paint } = painter();
+        adapter.setLayerMode(h, "lake", mode, theme);
+        expect(paint["lake__edge"]?.["line-color"], theme).toEqual(expected(theme));
+      }
+    });
 
   it("leaving stocked for plain puts the neutral outline back", () => {
     const { h, paint } = painter();
-    const a = baseAdapter("web");
+    const a = baseAdapter();
     a.setLayerMode(h, "lake", "stocked", "light");
     a.setLayerMode(h, "lake", "plain", "light");
     expect(paint["lake__edge"]?.["line-color"]).toBe(resolveTheme("light")["color.water.mapped"]);
@@ -129,7 +127,7 @@ describe("setting the lake's mode paints its outline (both adapters, the contrac
 
   it("the outline keeps its own width in every mode (the colour follows, nothing else)", () => {
     const { h, paint } = painter();
-    const a = baseAdapter("web");
+    const a = baseAdapter();
     a.setLayerMode(h, "lake", "plain", "light");
     const plainWidth = paint["lake__edge"]?.["line-width"];
     a.setLayerMode(h, "lake", "stocked", "light");

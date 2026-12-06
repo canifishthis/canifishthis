@@ -7,11 +7,11 @@
  * until that ancestor shows it (the phone's first "back to map" then waits for the map once — accepted). At every width
  * (owner 2026-11-05: the water page covers the whole window on desktop too, so the map is unseen there as well).
  *
- * THE SAME MAP HOWEVER IT IS REACHED: the gate only delays the mount. Once seen, `Map.web.tsx` mounts the one map with
+ * THE SAME MAP HOWEVER IT IS REACHED: the gate only delays the mount. Once seen, `WebMap.tsx` mounts the one map with
  * the props it has THEN — exactly what a map mounted visible at that moment gets (a tap, back, step, search, refresh).
  * Once seen it stays built; nothing here ever unbuilds it.
  *
- * Web-only (this folder is `Map.web.tsx`'s): the native map is never gated.
+ * Web-only (this folder is the web map's): the native map is never gated.
  */
 import { useLayoutEffect, useState, type RefObject } from "react";
 

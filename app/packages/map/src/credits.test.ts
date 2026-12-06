@@ -7,8 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { IMAGERY } from "@app/core";
 import { ATLAS_CREDIT, BASEMAP_CREDIT, creditId, creditLines, lineText, MAP_CREDITS_DRAWN, OSM_PART, partsHtml } from "./credits";
-import { nativeStyle } from "./native-style";
-import { mapboxDialect } from "./native/mapbox/dialect";
+import { nativeStyle } from "./native/style";
 import { runtimeStyle } from "./runtime-style";
 import { PMTILES } from "./tile-access";
 
@@ -43,24 +42,24 @@ describe("the map's credits (T235)", () => {
   });
 
   it("on a phone: a credit stays only while the look draws its data", () => {
-    const plain = nativeStyle(base, mapboxDialect).style as unknown as S;
+    const plain = nativeStyle(base).style as unknown as S;
     expect(credited(plain)).toEqual(["atlas", "basemap", "gauges", "credit-ground-atlas", "credit-ground-basemap"].filter((k) => plain.sources[k]?.attribution).sort());
     // no MODE or overlay credit (the ground's two, `credit-ground-*`, are always on the phone's style)
     expect(credited(plain).filter((k) => k.startsWith("credit-")).sort()).toEqual(["credit-ground-atlas", "credit-ground-basemap"]);
-    const sat = nativeStyle({ ...base, basemap: "satellite" }, mapboxDialect).style as unknown as S;
+    const sat = nativeStyle({ ...base, basemap: "satellite" }).style as unknown as S;
     expect(credited(sat).filter((k) => k.startsWith("credit-ground-"))).toEqual(["credit-ground-atlas"]);
 
-    const salmon = nativeStyle({ ...base, modes: { stream: "salmon" } }, mapboxDialect).style as unknown as S;
+    const salmon = nativeStyle({ ...base, modes: { stream: "salmon" } }).style as unknown as S;
     expect(credited(salmon)).toContain("credit-salmon");
     expect(credited(salmon)).not.toContain("credit-obstacles");
 
-    const obstacles = nativeStyle({ ...base, groups: { obstacles: true } }, mapboxDialect).style as unknown as S;
+    const obstacles = nativeStyle({ ...base, groups: { obstacles: true } }).style as unknown as S;
     expect(credited(obstacles)).toContain("credit-obstacles");
     expect(obstacles.layers.find((l) => l.id === "credit-obstacles")!.layout!.visibility).toBe("visible");
     expect(credited(obstacles)).not.toContain("credit-salmon");
 
     // (T1270) the depth lines on: Lake depth is credited, and only then
-    const depth = nativeStyle({ ...base, groups: { depth: true } }, mapboxDialect).style as unknown as S;
+    const depth = nativeStyle({ ...base, groups: { depth: true } }).style as unknown as S;
     expect(credited(depth)).toContain("credit-depth");
     expect(depth.layers.find((l) => l.id === "credit-depth")!.layout!.visibility).toBe("visible");
     expect(credited(plain)).not.toContain("credit-depth");
@@ -106,18 +105,18 @@ describe("the map's credits (T235)", () => {
   // (T1431 review) ON A PHONE THE ENGINE'S OWN (i) IS THE CREDIT BUTTON: it lists each style source's `attribution`. So the
   // credits our card names are only as whole as the sources' attributions: every line `creditLines` gives for a look
   // (OpenStreetMap, the Province, ECCC, DFO, the imagery, ...) must be found in the sources of the style that look makes,
-  // on each engine's dialect. A credit that went missing from the sources would be missing from the phone's (i) too.
-  describe("every credit line is in the style's source attributions, on each engine", () => {
+  // on the phone's style (`nativeStyle`). A credit that went missing from the sources would be missing from the phone's (i) too.
+  describe("every credit line is in the style's source attributions, on the phone's style", () => {
     const looks: { view: string; modes: Record<string, string>; groups: Record<string, boolean>; basemap: "map" | "satellite" }[] = [
       { view: "plain", modes: {}, groups: {}, basemap: "map" as const },
       { view: "plain", modes: {}, groups: {}, basemap: "satellite" as const },
       { view: "default", modes: { stream: "salmon", lake: "stocked" }, groups: { depth: true, obstacles: true }, basemap: "map" as const },
       { view: "conditions", modes: { stream: "runs" }, groups: {}, basemap: "satellite" as const },
     ];
-    for (const [name, dialect] of [["engine style (Mapbox and MapLibre share it)", mapboxDialect]] as const) {
+    {
       for (const look of looks) {
-        it(`${name}: ${look.view} ${Object.values(look.modes).join("+") || "plain"} on ${look.basemap}`, () => {
-          const s = nativeStyle({ ...base, ...look }, dialect).style as unknown as S;
+        it(`phone style (Mapbox): ${look.view} ${Object.values(look.modes).join("+") || "plain"} on ${look.basemap}`, () => {
+          const s = nativeStyle({ ...base, ...look }).style as unknown as S;
           // only what the SDK's (i) really lists: never a vector source read by `url` (the local tile server's TileJSON wins there).
           // Compared as HTML, part by part, through the one builder that wrote the attribution (`partsHtml`): no hand-stripping of tags
           const all = Object.values(s.sources).filter((x) => x.type !== "vector" || !x.url).map((x) => x.attribution ?? "").join(" · ");

@@ -20,6 +20,8 @@ describe("one app shell", () => {
     expect(Object.keys(spec.layers)).toEqual([
       "packages/core", "packages/data", "packages/ui", "packages/map", "apps/mobile", "packages/ui-native",
       "packages/data/src/sql/drivers", "packages/data/src/release/drivers", "packages/data/src/spots",
+      // (T1433) the web map, MapLibre GL JS: the one place its SDK is named
+      "packages/map/src/web",
       // (T1154, T1433) the phone map's engine, Mapbox: the one place its SDK is named
       "packages/map/src/native/mapbox",
     ]);

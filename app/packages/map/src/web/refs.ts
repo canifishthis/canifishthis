@@ -1,22 +1,22 @@
 /**
- * THE WEB MAP'S SHARED REFS: the maplibre-gl map and what is made with it, held by `Map.web.tsx` and handed to every
+ * THE WEB MAP'S SHARED REFS: the maplibre-gl map and what is made with it, held by `WebMap.tsx` and handed to every
  * hook in this folder. Refs, not state: nothing on screen re-renders when the map changes underneath.
  */
 import { useRef, type MutableRefObject } from "react";
 import type * as maplibregl from "maplibre-gl";
-import { baseAdapter, type MapAdapter } from "../adapters/contract";
-import type { WebRenderer } from "../adapters/web";
+import { baseAdapter, type MapAdapter } from "../contract";
+import type { WebRenderer } from "./renderer";
 import type { Colouring } from "../colouring";
 import { WaterCopy } from "../water-copy";
-import type { LongPressWatch } from "../longPress";
+import type { LongPressWatch } from "./longPress";
 import type { MapProps } from "../map-props";
 
 export interface WebMapRefs {
   host: MutableRefObject<HTMLDivElement | null>;
   map: MutableRefObject<maplibregl.Map | null>;
   /**
-   * The contract's renderer over this map (`adapters/web.ts`): feature-state, taps, the visible set, the fit — the
-   * same calls `Map.native.tsx` makes of its own, which `parity.test.ts` holds to the same command log.
+   * The contract's renderer over this map (`renderer.ts`): feature-state, taps, the visible set, the fit — the
+   * same calls the phone map (`../native/`) makes of its own, which `parity.test.ts` holds to the same command log.
    */
   renderer: MutableRefObject<WebRenderer | null>;
   adapter: MutableRefObject<MapAdapter>;
@@ -43,7 +43,7 @@ export function useWebMapRefs(onError: MapProps["onError"]): WebMapRefs {
     host: useRef<HTMLDivElement | null>(null),
     map: useRef<maplibregl.Map | null>(null),
     renderer: useRef<WebRenderer | null>(null),
-    adapter: useRef(baseAdapter("web")),
+    adapter: useRef(baseAdapter()),
     copy: useRef(new WaterCopy()),
     colouring: useRef<Colouring | null>(null),
     pill: useRef<(() => void) | null>(null),

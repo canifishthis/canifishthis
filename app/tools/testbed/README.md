@@ -1,6 +1,6 @@
 # App test bed: the real app on the Android emulator
 
-The real app (a release APK reading staging on the `test` update channel) on the `n1_pixel` emulator, driven by
+The real app (a release APK reading staging on the `test` update channel) on the `n1_pixel_mapbox` emulator, driven by
 [Maestro](https://maestro.mobile.dev) flows (YAML, no app code). The network is switched by adb and the data
 origin moved by `deploy/staging/test-updates.mjs` (writes `test/` in the staging bucket only). Every step is
 screenshotted and recorded; the report is `out/runs/<stamp>/index.html` (plus `report.md`, `report.json`).
@@ -28,7 +28,7 @@ live release and stops if not. No scenario clears the app's data again: a fresh 
 
 ## Run it locally
 
-One-time: the Android SDK, AVD `n1_pixel`, Android Studio's JBR, an `rclone` remote `r2:` (staging) and Maestro:
+One-time: the Android SDK, AVD `n1_pixel_mapbox`, Android Studio's JBR, an `rclone` remote `r2:` (staging) and Maestro:
 
 ```bash
 curl -sSL -o /tmp/maestro.zip https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip
@@ -42,7 +42,7 @@ scripts/heavy.sh testbed 30 -- bash app/tools/testbed/session.sh --build -- node
 scripts/heavy.sh testbed 30 -- bash app/tools/testbed/session.sh -- node app/tools/testbed/run.mjs feeds report
 ```
 
-`session.sh` boots `n1_pixel` headless on port 5580, installs `out/app-testbed-mapbox.apk`, runs the command under a
+`session.sh` boots `TESTBED_AVD` headless on port 5580, installs `out/app-testbed-mapbox.apk`, runs the command under a
 wall-clock cap (`--max-min`, default 45), then shuts down its own emulator and Gradle daemon. The emulator's data
 persists between batches, so the release installed by `install` stays. Several batches can write one report: pass the
 same `--out <dir>` to each.
@@ -53,8 +53,10 @@ same `--out <dir>` to each.
 - R8 is on in every test-bed APK, as in every shipped build; `session.sh --no-r8="<reason>"` builds a comparison
   APK (`app-testbed-mapbox-nor8.apk`).
 - (T1433) Every APK is Mapbox, the phone's only map; it needs the Mapbox public token (`app/apps/mobile/mapbox-token.js`).
-  Each new install is a Mapbox monthly user, logged (`lib/mapbox-users.mjs`). The kept emulator `n1_pixel_mapbox`
-  (`TESTBED_AVD=n1_pixel_mapbox`) and simulator `n1_iphone_mapbox` keep one install: never uninstalled or erased.
+  Each new install is a Mapbox monthly user, logged (`lib/mapbox-users.mjs`). The kept emulator `n1_pixel_mapbox` and
+  simulator `n1_iphone_mapbox` are the DEFAULTS of `session.sh` / `session-ios.sh` (T1433) and keep one install: only
+  installed over, never uninstalled or erased; `--fresh` is refused on them. `TESTBED_AVD=n1_pixel` (uninstalled before
+  each batch) or `TESTBED_SIM="iPhone 17"` is a fresh install, a new monthly user.
 - Writing a flow: `node app/tools/testbed/explore.mjs` (inside a session) saves a screenshot and every word of each
   screen to `out/explore/`; an RN `testID` is Maestro's `id:`.
 

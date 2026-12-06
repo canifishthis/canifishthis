@@ -26,9 +26,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { STYLE_META, runtimeStyle } from "@app/map";
 import { PMTILES } from "../packages/map/src/tile-access";
-import { nativeStyle, type NativeStyleInput } from "../packages/map/src/native-style";
-import { mapboxDialect } from "../packages/map/src/native/mapbox/dialect";
-import { phoneFinish } from "../packages/map/src/native/engineStyle";
+import { composePhoneStyle, nativeStyle, type NativeStyleInput } from "../packages/map/src/native/style";
 import { NO_VALUES } from "../packages/map/src/style";
 
 const GOLDEN = fileURLToPath(new URL("../fixtures/map-style/composed.json", import.meta.url));
@@ -88,7 +86,7 @@ const RUNTIME: Record<string, () => unknown> = {
     runtimeStyle({ ...WEB, imagery: "https://imagery.example.invalid/tile/{z}/{y}/{x}?token=k" }, "light", {}, PMTILES),
 };
 const compose = (name: string): Record<string, unknown> => {
-  const s = NATIVE[name] ? nativeStyle(NATIVE[name], mapboxDialect).style : RUNTIME[name]!();
+  const s = NATIVE[name] ? nativeStyle(NATIVE[name]).style : RUNTIME[name]!();
   // the serialised text, parsed back: what is held is exactly what `JSON.stringify` hands on
   return JSON.parse(JSON.stringify(s)) as Record<string, unknown>;
 };
@@ -187,14 +185,14 @@ if (WRITE) {
 }
 
 /*
- * (T1155) THE MAPBOX ENGINE'S STYLE IS THE SHARED PHONE PASS (`native/engineStyle.ts` `phoneFinish`), BUT FOR ONE
- * SPELLING: MapLibre's `text-variable-anchor-offset` table becomes Mapbox's anchors and one absolute `text-offset`
- * (`native/mapbox/dialect.ts`). Every phone look, composed by the dialect, is the shared pass's style with each anchor
- * table put back, byte for byte, and each anchor lands where the table puts it.
+ * (T1155) THE PHONE'S STYLE IS THE COMPOSED STYLE (`native/style.ts` `composePhoneStyle`: the style spec the web shares,
+ * the phone's own pass included), BUT FOR ONE SPELLING: MapLibre's `text-variable-anchor-offset` table becomes Mapbox's
+ * anchors and one absolute `text-offset` (`mapboxSpelling`). Every phone look as Mapbox is handed it (`nativeStyle`) is the
+ * composed style with each anchor table put back, byte for byte, and each anchor lands where the table puts it.
  */
 /**
  * (T1155) Mapbox's own rule for an absolute `text-offset` under `text-variable-anchor`, restated here from mapbox-gl-js
- * (`fromTextOffset`: left +x, right -x, top +y, bottom -y, a corner both), apart from the dialect's copy.
+ * (`fromTextOffset`: left +x, right -x, top +y, bottom -y, a corner both), apart from `native/style.ts`'s copy.
  */
 const mapboxPlaces = (anchor: string, [x, y]: number[]) => [
   anchor.includes("left") ? Math.abs(x!) : anchor.includes("right") ? -Math.abs(x!) : 0,
@@ -204,13 +202,11 @@ const DUMP = process.env.MAPBOX_STYLE_DUMP;
 const dumped: Record<string, unknown> = {};
 afterAll(() => { if (DUMP) writeFileSync(DUMP, JSON.stringify(dumped)); });
 describe("(T1155) the Mapbox engine's style: the shared phone pass, Mapbox's anchor spelling", () => {
-  /** the dialect without its own pass: the archives where Mapbox reads them, the phones' shared finish only */
-  const shared = { ...mapboxDialect, finish: phoneFinish };
   type Layer = { id: string; layout?: Record<string, unknown> };
   for (const name of Object.keys(NATIVE)) {
     it(name, () => {
-      const sharedText = JSON.stringify(nativeStyle(NATIVE[name]!, shared).style);
-      const boxStyle = nativeStyle(NATIVE[name]!, mapboxDialect).style as unknown as { layers: Layer[] };
+      const sharedText = JSON.stringify(composePhoneStyle(NATIVE[name]!).style);
+      const boxStyle = nativeStyle(NATIVE[name]!).style as unknown as { layers: Layer[] };
       if (DUMP) dumped[name] = boxStyle;
       expect(JSON.stringify(boxStyle)).not.toContain("pmtiles://");
       // the one spelling Mapbox does not share: every anchor table lands each anchor where the shared pass's table puts it
@@ -239,8 +235,7 @@ describe("(T1155) the Mapbox engine's style: the shared phone pass, Mapbox's anc
     });
   }
   it("the route map's labels are the anchor tables (a look without them would test nothing)", () => {
-    const style = nativeStyle(NATIVE["phone · plain · dark · satellite · route pins and lines, focus, obstacles and depth"]!,
-      mapboxDialect).style as unknown as { layers: Layer[] };
+    const style = nativeStyle(NATIVE["phone · plain · dark · satellite · route pins and lines, focus, obstacles and depth"]!).style as unknown as { layers: Layer[] };
     const ids = style.layers.filter((l) => l.layout?.["text-variable-anchor"]).map((l) => l.id);
     expect(ids).toEqual(expect.arrayContaining(["trace-label", "trace-join-label"]));
   });

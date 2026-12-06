@@ -4,7 +4,7 @@
  * map's height is the lake's shape (core `factsMapFrame`, 160-320) and its camera the frame's; the map is handed the lake as the
  * lit water (`highlight`, the ring) and the veil, and the © is lifted above the button. The wide split keeps its two columns and
  * its title row, with the veil and the framing on the right-hand map. A stream keeps its map card. The map renderer is a stub
- * (the veil's paint on both engines is `packages/map/src/veil.test.ts`; the props reach them in `Map.web.tsx` / `Map.native.tsx`).
+ * (the veil's paint on both engines is `packages/map/src/veil.test.ts`; the props reach them in `web/WebMap.tsx` / `native/PhoneMap.tsx` of `@app/map`).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";

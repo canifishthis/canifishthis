@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { DayProfiles } from "@app/core";
-import { baseAdapter, type MapHandle } from "../packages/map/src/adapters/contract";
+import { baseAdapter, type MapHandle } from "../packages/map/src/contract";
 import { IMAGERY_WATER_LAYERS, STYLE_META, resolveTheme, salmonStatusColour, waterStatusColour } from "../packages/map/src/style";
 
 const RAW = { open: "6BFF9E", restricted: "E3A6FF", closed: "FF3B6D", own: "FFD307", base: "8CC3FF", no_access: "E6E4E2" } as const;
@@ -30,7 +30,7 @@ function streamColour(theme: string, basemaps: ("map" | "satellite")[]): string 
   const paint: Record<string, Record<string, unknown>> = {};
   const h: MapHandle = { setVisibility: () => {}, setPaint: (l, p, v) => { (paint[l] ??= {})[p] = v; },
                          setFeatureState: () => {}, clearFeatureStates: () => {} };
-  const a = baseAdapter("web");
+  const a = baseAdapter();
   a.applyView(h, "plain", theme);
   for (const l of ["stream", "lake", "lake_flowing"]) a.setLayerMode(h, l, "profile", theme);
   a.setChannel(h, "status", DAY, theme);
@@ -93,7 +93,7 @@ describe("T940 satellite status set", () => {
     const paint: Record<string, Record<string, unknown>> = {};
     const h: MapHandle = { setVisibility: () => {}, setPaint: (l, p, v) => { (paint[l] ??= {})[p] = v; },
                            setFeatureState: () => {}, clearFeatureStates: () => {} };
-    const a = baseAdapter("web");
+    const a = baseAdapter();
     a.applyView(h, "plain", theme);
     a.setLayerMode(h, layer, mode, theme);
     if (mode === "salmon") a.setChannel(h, "salmon", { open: ["s0"], release: [], closed: ["s3"], check: [], none: [] } as never, theme);

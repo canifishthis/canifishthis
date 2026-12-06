@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { DayProfiles } from "@app/core";
-import { baseAdapter, type MapHandle } from "./adapters/contract";
+import { baseAdapter, type MapHandle } from "./contract";
 import { NOACCESS_LAYER, paintFor } from "./paint";
 import { runtimeStyle } from "./runtime-style";
 import { PMTILES } from "./tile-access";
@@ -33,7 +33,7 @@ describe("no public access is a dotted grey line (T165)", () => {
     for (const theme of ["light", "dark", "cvd"]) {
       const t = resolveTheme(theme);
       const { h, paint } = recorder();
-      const a = baseAdapter("web");
+      const a = baseAdapter();
       a.setLayerMode(h, "stream", "profile", theme);
       a.setChannel(h, "status", DAY, theme);
       expect([theme, paint[NOACCESS_LAYER]]).toEqual([theme, {
@@ -49,7 +49,7 @@ describe("no public access is a dotted grey line (T165)", () => {
 
   it("the dots are off where the mode never says no_access, and before a day is installed", () => {
     const { h, paint } = recorder();
-    const a = baseAdapter("web");
+    const a = baseAdapter();
     a.setLayerMode(h, "stream", "plain", "light");
     expect(paint[NOACCESS_LAYER]!["line-opacity"]).toBe(0);
     a.setLayerMode(h, "stream", "standing", "light");

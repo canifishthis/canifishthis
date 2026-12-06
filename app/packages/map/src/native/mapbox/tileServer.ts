@@ -21,7 +21,7 @@
  * exclude is per app, not per build switch.
  */
 import { requireNativeModule } from "expo";
-import type { TileIdsEvent } from "../../tile-hold";
+import type { TileIdsEvent } from "../tile-hold";
 import { panProbe } from "../panProbe";
 
 /** The native module, as lane S's `modules/tile-server` declares it (T1155). */
@@ -58,7 +58,7 @@ export const tileServer = {
     if (t === undefined) throw new Error(`TileServer: ${url} is not an archive this app serves`);
     return t;
   },
-  /** A promise for the callers (`EngineAtlas.watchTiles`): the module's own call is sync, so its throw is the rejection. */
+  /** A promise for the callers (`AtlasHandle.watchTiles`): the module's own call is sync, so its throw is the rejection. */
   watch: async (tag: number, sourceLayers: string[]): Promise<void> => {
     server().watch(tag, sourceLayers);
     // (T1155 trial) where the colouring's tile events start: logged on a probe build only (`[tiles] …`, ReactNativeJS)

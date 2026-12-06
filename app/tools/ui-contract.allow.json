@@ -1,30 +1,6 @@
 {
   "_about": "UI contract ratchet (tools/check-ui.mjs, UI-SPEC 7). Per file and rule, the most offences allowed; a count may only go DOWN (`node tools/check-ui.mjs --update` refuses to raise one). Each entry has a `reason`; at generation the reason is one line per rule (the same for every file), to be sharpened or removed as the sweep clears the entry.",
   "files": {
-    "packages/map/src/Map.native.tsx": {
-      "U3": {
-        "count": 2,
-        "reason": "before T1401: off-grid spacing; moves in the UI sweep"
-      },
-      "U4": {
-        "count": 3,
-        "reason": "before T1401: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
-      },
-      "U9": {
-        "count": 3,
-        "reason": "before T1401: a Pressable with no visible hitProps / 44 (the a11y walk is the real check); moves in the UI sweep"
-      },
-      "U10": {
-        "count": 1,
-        "reason": "before T1401: a typed map edge (8, 10, 14); becomes MAP_EDGE in the UI sweep"
-      }
-    },
-    "packages/map/src/Map.web.tsx": {
-      "U3": {
-        "count": 1,
-        "reason": "before T1401: off-grid spacing; moves in the UI sweep"
-      }
-    },
     "packages/map/src/MapCredits.tsx": {
       "U3": {
         "count": 7,
@@ -65,10 +41,32 @@
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       }
     },
-    "packages/map/src/legacy-filter.ts": {
-      "U7": {
-        "count": 4,
-        "reason": "before T1401: a typed chevron glyph or a rounded swatch; moves in the UI sweep"
+    "packages/map/src/native/MapOverlays.tsx": {
+      "U10": {
+        "count": 1,
+        "reason": "before T1401: a typed map edge (8, 10, 14); becomes MAP_EDGE in the UI sweep"
+      },
+      "U3": {
+        "count": 1,
+        "reason": "before T1401: off-grid spacing; moves in the UI sweep"
+      },
+      "U4": {
+        "count": 2,
+        "reason": "before T1401: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
+      },
+      "U9": {
+        "count": 3,
+        "reason": "before T1401: a Pressable with no visible hitProps / 44 (the a11y walk is the real check); moves in the UI sweep"
+      }
+    },
+    "packages/map/src/native/ScaleBar.tsx": {
+      "U3": {
+        "count": 1,
+        "reason": "before T1401: off-grid spacing; moves in the UI sweep"
+      },
+      "U4": {
+        "count": 1,
+        "reason": "before T1401: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       }
     },
     "packages/map/src/on-imagery.ts": {
@@ -86,6 +84,18 @@
     "packages/map/src/water-copy.ts": {
       "U7": {
         "count": 1,
+        "reason": "before T1401: a typed chevron glyph or a rounded swatch; moves in the UI sweep"
+      }
+    },
+    "packages/map/src/web/WebMap.tsx": {
+      "U3": {
+        "count": 1,
+        "reason": "before T1401: off-grid spacing; moves in the UI sweep"
+      }
+    },
+    "packages/map/src/web/legacy-filter.ts": {
+      "U7": {
+        "count": 4,
         "reason": "before T1401: a typed chevron glyph or a rounded swatch; moves in the UI sweep"
       }
     },

@@ -26,7 +26,7 @@
 import { describe, expect, it } from "vitest";
 import { createPropertyExpression, latest } from "@maplibre/maplibre-gl-style-spec";
 import type { DayProfiles, MethodDay } from "@app/core";
-import { baseAdapter, type MapHandle } from "../packages/map/src/adapters/contract";
+import { baseAdapter, type MapHandle } from "../packages/map/src/contract";
 import { runtimeStyle } from "../packages/map/src/runtime-style";
 import { PMTILES } from "../packages/map/src/tile-access";
 import ENCODED from "./midzoom-today.fixture.json";
@@ -45,7 +45,7 @@ function midzoomPaint(theme: string): Record<string, Record<string, unknown>> {
   const paint: Record<string, Record<string, unknown>> = {};
   const h: MapHandle = { setVisibility: () => {}, setPaint: (l, p, v) => { (paint[l] ??= {})[p] = v; },
                          setFeatureState: () => {}, clearFeatureStates: () => {} };
-  const a = baseAdapter("web");
+  const a = baseAdapter();
   a.applyView(h, "plain", theme);
   for (const l of ["stream", "lake", "lake_flowing"]) a.setLayerMode(h, l, "profile", theme);
   a.setChannel(h, "status", MIDZOOM_DAY, theme);

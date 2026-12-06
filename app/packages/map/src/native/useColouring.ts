@@ -3,7 +3,7 @@
  * atlas tile's sections are labelled the moment the tile is reported, with every channel's label (status, standing,
  * the lake modes, salmon, method). What differs is only the platform's plumbing, all of it here:
  *
- *   the tile     the engine's per-tile ids (`EngineTiles`, handed in by the map; Mapbox's are the tile server's
+ *   the tile     the engine's per-tile ids (`TileFeed`, handed in by the map; Mapbox's are the tile server's
  *                `onTileIds`, `mapbox/tiles.ts`): the tile REQUEST, with the tile's ids read from
  *                the same local archive — so the labels usually land before the tile is parsed.
  *                The tiles reported are kept (`TileHold`) for what a new labelling or a style swap must relabel.
@@ -18,16 +18,16 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Colouring, LABEL_SOURCE_LAYERS, bankInput, halfInput, issueInput, methodInput, runsInput, runsKeyOf, salmonInput, standingInput, statusInput, stockedInput, surveyInput,
          type Channel, type ChannelInput, type LabelTarget, type TileRenderer } from "../colouring";
-import type { MapAdapter } from "../adapters/contract";
+import type { MapAdapter } from "../contract";
 import type { MapProps } from "../map-props";
 import type { ChannelValues } from "../style";
-import { TileHold, type TileIdsEvent } from "../tile-hold";
+import { TileHold, type TileIdsEvent } from "./tile-hold";
 import { unsetValue } from "../sections";
 import type { CopyTarget, WaterCopy } from "../water-copy";
 import { readingDayOf, salmonDayIndex } from "@app/core";
 import { useLab } from "../lab";
 import { panProbe } from "./panProbe";
-import type { EngineTiles } from "./engine";
+import type { TileFeed } from "./mapbox/types";
 
 /** What the engine asks of the patched atlas `VectorSource` (`VectorSourceRef`, deps.md). */
 export interface AtlasSource {
@@ -100,8 +100,8 @@ export interface NativeColouring {
 
 export function useNativeColouring(o: {
   atlas: () => AtlasSource | null;
-  /** (T1154) the engine's per-tile ids (`native/engine.ts`) */
-  tiles: EngineTiles;
+  /** (T1154) the per-tile ids (`mapbox/tiles.ts`) */
+  tiles: TileFeed;
   copy: () => WaterCopy;
   toCopy: CopyTarget;
   /** Put back what a clear took that was not the engine's (the highlight, pushed data): resend them. */

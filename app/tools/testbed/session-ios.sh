@@ -9,8 +9,9 @@
 #   --build      build the app first (build-ios-sim.sh --testbed, re-entrant under the same lock)
 #   --fresh      uninstall first: the next launch is a first open (downloads the whole staging release)
 #   --max-min N  the command's wall-clock cap (default 30)
-#   TESTBED_SIM  the device name to use (default "iPhone 17"; the newest runtime that has it). The KEPT Mapbox simulator,
-#                n1_iphone_mapbox, is never --fresh, uninstalled, erased or deleted (only installed over)
+#   TESTBED_SIM  the device name to use (T1433: default the KEPT Mapbox simulator, n1_iphone_mapbox, which is never
+#                --fresh, uninstalled, erased or deleted: only installed over; made once as an "iPhone 17" on the newest
+#                runtime). Any other name ("iPhone 17") is the newest runtime's device of that name.
 #   (T1433) every simulator build is Mapbox (@rnmapbox/maps), the phone's only map; --engine is gone
 #
 # `xcrun simctl` runs `xcodebuild -runFirstLaunch` first when CoreSimulator is older than Xcode wants, and that waits
@@ -35,7 +36,7 @@ done
 # n1_iphone_mapbox, made once (`simctl create`), the app installed once, then only installed OVER: never --fresh,
 # uninstalled, erased or deleted. (T1433, owner 2026-12-05: "testing while spending users is okay") on any other simulator
 # a first install or --fresh is a new user, logged (lib/mapbox-users.mjs).
-APP="$ROOT/app/dist/ios-sim/canifishthis-mapbox.app"; NAME=${TESTBED_SIM:-iPhone 17}
+APP="$ROOT/app/dist/ios-sim/canifishthis-mapbox.app"; NAME=${TESTBED_SIM:-n1_iphone_mapbox}
 KEPT_SIM=n1_iphone_mapbox
 if [[ $NAME == "$KEPT_SIM" ]]; then
   export TESTBED_KEPT_DEVICE=$NAME

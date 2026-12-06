@@ -8,7 +8,7 @@
  * constant and a feature-state expression while a tile loads), which no test of values can reach; see T1365.
  */
 import { describe, expect, it } from "vitest";
-import { baseAdapter, type MapHandle } from "./adapters/contract";
+import { baseAdapter, type MapHandle } from "./contract";
 import { MAP_STYLE, STYLE_META } from "./style";
 
 /** what is wrong with one paint value, or null */
@@ -43,7 +43,7 @@ describe("(T1365) paint values are constants or expressions", () => {
                            setPaint: (l, p, v) => { const x = paintValueProblem(v); if (x) bad.push(`${l}.${p}: ${x}`); } };
     let n = 0;
     for (const theme of ["light", "dark", "cvd"]) for (const [layer, modes] of Object.entries(STYLE_META.colorModes)) for (const m of Object.keys(modes)) {
-      baseAdapter("web").setLayerMode(h, layer, m, theme); n++;
+      baseAdapter().setLayerMode(h, layer, m, theme); n++;
     }
     expect(n).toBeGreaterThan(30);
     expect([...new Set(bad)]).toEqual([]);

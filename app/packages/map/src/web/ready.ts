@@ -1,6 +1,6 @@
 declare const __DEV__: boolean | undefined;
 /**
- * WHEN A CALL CAN LAND on the web map (`Map.web.tsx` and its hooks in this folder): the protocol registered once, and
+ * WHEN A CALL CAN LAND on the web map (`WebMap.tsx` and its hooks in this folder): the protocol registered once, and
  * the waits for a style, a source or the first load — each a different event, for the reasons each says.
  */
 import * as maplibregl from "maplibre-gl";

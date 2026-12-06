@@ -475,7 +475,7 @@ describe("<WaterMapView>", () => {
    * (`selected`, `water`), the camera's key and box, the marks — and the bar. The frame is the one input (`useRoute`
    * here, as the Shell: every step is a route action), so a held ref, a stepped index or a tapped section cannot make one
    * way in draw what another does not. (What a phone and the web then drew from it: `@app/map`
-   * native-feature-state.test.ts and adapter-contract's mid-burst highlight.)
+   * the map's native/feature-state.test.ts and adapter-contract's mid-burst highlight.)
    */
   describe("(T345, T369) one load path: the same part by every way in draws the same", () => {
     // (T369) the fixture with its stream lines (`section_line`, which the committed fixture was cut before): a link's

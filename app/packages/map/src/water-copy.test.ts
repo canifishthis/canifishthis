@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { onceSink, type StateSink } from "./sections";
 import { ATLAS_TILE_EXTENT, COPY_UNTIL, WaterCopy, pieceGridZoom, copyFilter, copyIds, mirrorSink, probeZoom, zoomAround, type CopyTarget, type LitFeature } from "./water-copy";
-import { baseAdapter, type MapHandle } from "./adapters/contract";
+import { baseAdapter, type MapHandle } from "./contract";
 import { copyFillPaint, copyLinePaint, paintFor } from "./paint";
 import { resolveTheme } from "./style";
 
@@ -268,7 +268,7 @@ describe("the copy's paint IS the water's own (one colouring pathway)", () => {
     const calls: string[] = [];
     const h: MapHandle = { setVisibility: () => {}, setFeatureState: () => {}, clearFeatureStates: () => {},
                            setPaint: (l, p, v) => calls.push(`${l} ${p} ${JSON.stringify(v)}`) };
-    const a = baseAdapter("web");
+    const a = baseAdapter();
     a.setLayerMode(h, "stream", "standing", "light");
     a.setLayerMode(h, "lake", "standing", "light");
     const of = (layer: string, prop: string) => calls.filter((c) => c.startsWith(`${layer} ${prop} `)).at(-1)?.split(" ").slice(2).join(" ");

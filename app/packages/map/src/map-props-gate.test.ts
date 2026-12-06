@@ -7,10 +7,10 @@
  */
 import { describe, expect, it } from "vitest";
 import propsSrc from "./map-props.ts?raw";
-import webSrc from "./Map.web.tsx?raw";
-import nativeSrc from "./Map.native.tsx?raw";
+import webSrc from "./web/WebMap.tsx?raw";
+import nativeSrc from "./native/PhoneMap.tsx?raw";
 
-const SOURCES: Record<string, string> = { "./map-props.ts": propsSrc, "./Map.web.tsx": webSrc, "./Map.native.tsx": nativeSrc };
+const SOURCES: Record<string, string> = { "./map-props.ts": propsSrc, "./web/WebMap.tsx": webSrc, "./native/PhoneMap.tsx": nativeSrc };
 const src = (f: string) => SOURCES[f]!;
 
 /** The keys of `interface MapProps`, at its top level. */
@@ -56,15 +56,15 @@ describe("(T621) both map halves honour every MapProps key", () => {
     expect(keys).toEqual(expect.arrayContaining(["at", "onPressFeature", "zoomControls", "trace", "pins"]));
   });
   it("the web half honours every key it does not list", () => {
-    const h = half("./Map.web.tsx");
+    const h = half("./web/WebMap.tsx");
     expect(keys.filter((k) => !(k in WEB_NOT) && !honours(h, k))).toEqual([]);
   });
   it("the phone half honours every key it does not list", () => {
-    const h = half("./Map.native.tsx");
+    const h = half("./native/PhoneMap.tsx");
     expect(keys.filter((k) => !(k in NATIVE_NOT) && !honours(h, k))).toEqual([]);
   });
   it("a listed key is really not honoured (so a fix removes its line here), and every list entry is a key", () => {
-    const h = half("./Map.native.tsx");
+    const h = half("./native/PhoneMap.tsx");
     expect(Object.keys(NATIVE_NOT).filter((k) => honours(h, k))).toEqual([]);
     expect([...Object.keys(NATIVE_NOT), ...Object.keys(WEB_NOT)].filter((k) => !keys.includes(k))).toEqual([]);
   });

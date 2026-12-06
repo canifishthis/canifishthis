@@ -5,15 +5,16 @@
  *
  * THIS USED TO COMPARE ONE OBJECT WITH ITSELF (audit F14): `nativeAdapter()` and `webAdapter()` were both
  * `baseAdapter()`, so "the two issue identical calls" could not fail. Since N2 the renderers are real
- * (`adapters/web.ts` over maplibre-gl, `adapters/native.ts` over the RN binding), and the first block below runs ONE
+ * (`web/renderer.ts` over maplibre-gl, `native/renderer.ts` over the RN binding), and the first block below runs ONE
  * op script against both, each over a recorder shaped like its SDK — the web one answering ids as numbers, the native
  * one as Android does (strings, `""` for none, every call async) — and compares the two command logs.
- * The style half (`baseAdapter`) is platform-free by construction; it is tested once, for what it does.
+ * The style half (`baseAdapter`) is platform-free by construction; it is tested once, for what it does. (T1433) The two
+ * one-line wrappers that named it per platform are gone: both maps call `baseAdapter()` itself.
  */
 import { describe, expect, it } from "vitest";
-import { nativeAdapter, nativeRenderer, type NativeRefs } from "./adapters/native";
-import { webAdapter, webRenderer, type GlMapSlice } from "./adapters/web";
-import { baseAdapter, type MapHandle, type MapRenderer } from "./adapters/contract";
+import { nativeRenderer, type NativeRefs } from "./native/renderer";
+import { webRenderer, type GlMapSlice } from "./web/renderer";
+import { baseAdapter, type MapHandle, type MapRenderer } from "./contract";
 import { CASING_PX, casedOnly, markWidth, paintFor, SELECTION_CASING, SELECTION_RINGS, streamWidths } from "./paint";
 import {
   MAP_STYLE, STYLE_META, colorExpression, isRuntimeLayer, layerIds, resolveTheme,
@@ -104,7 +105,7 @@ function bindingRecorder(log: string[]): NativeRefs {
 
 /** THE OP SCRIPT: what a session does to a map, in the order it does it. Returns the log and the answers. */
 async function script(r: MapRenderer, log: string[]) {
-  const style = baseAdapter(r.platform);
+  const style = baseAdapter();
   const out: unknown[] = [];
   // status for what is on screen, a stream and a lake section; data arrives keyed by STRINGS (JSON object keys)
   style.setData(r.states(() => []), "stream", { "311274": { status: "open" } });
@@ -129,7 +130,7 @@ describe("map parity: one op script, both renderers, the same commands", () => {
     const nlog: string[] = [];
     const n = await script(nativeRenderer(bindingRecorder(nlog), (e) => { throw e; }), nlog);
     // (T345) the one difference: a phone unsets a key by WRITING it (MapLibre Native's (before T1433) removals were applied after a
-    // frame's sets and all but the first per source-layer dropped: `adapters/native.ts` `raw.remove`); (T826) a highlight
+    // frame's sets and all but the first per source-layer dropped: `native/renderer.ts` `raw.remove`); (T826) a highlight
     // key is written false, never null (iOS's bridge drops a null-valued key: `unsetValue`)
     expect(n.log).toEqual(w.log.map((l) => l.replace(/^remove (\S+) (\S+) (\w+)$/, (_, t, id, k) => `set ${t} ${id} {"${k}":false}`)));
     expect(n.out).toEqual(w.out);
@@ -197,7 +198,7 @@ describe("map parity: one op script, both renderers, the same commands", () => {
   it("the phone pushes a feature-state once: the same value again is no call; forget() after a style swap re-sends", async () => {
     const log: string[] = [];
     const r = nativeRenderer(bindingRecorder(log), () => {});
-    const push = () => baseAdapter("native").setData(r.states(() => []), "stream", { "5": { status: "open" } });
+    const push = () => baseAdapter().setData(r.states(() => []), "stream", { "5": { status: "open" } });
     push(); push();
     await Promise.resolve();
     expect(log).toEqual(['set atlas/stream number:5 {"status":"open"}']);
@@ -212,7 +213,7 @@ describe("map parity: one op script, both renderers, the same commands", () => {
     // highlight back. Past the sink (`onceSink`) that re-set was swallowed as "already held" — the river went unlit.
     const log: string[] = [];
     const r = webRenderer(glRecorder(log), 14);
-    const style = baseAdapter("web");
+    const style = baseAdapter();
     style.highlight(r.states(() => []), [311274]);
     style.setData(r.states(() => []), "basin", { B1: { standing: 4 } });
     log.length = 0;
@@ -230,21 +231,16 @@ describe("map parity: one op script, both renderers, the same commands", () => {
 
   it("an area layer (basin, by property) takes feature-state on the web only — a phone has no id for it", async () => {
     const wlog: string[] = [], nlog: string[] = [];
-    baseAdapter("web").setData(webRenderer(glRecorder(wlog), 14).states(() => []), "basin", { B1: { standing: 4 } });
-    baseAdapter("native").setData(nativeRenderer(bindingRecorder(nlog), () => {}).states(() => []), "basin",
+    baseAdapter().setData(webRenderer(glRecorder(wlog), 14).states(() => []), "basin", { B1: { standing: 4 } });
+    baseAdapter().setData(nativeRenderer(bindingRecorder(nlog), () => {}).states(() => []), "basin",
                                   { B1: { standing: 4 } });
     await Promise.resolve();
     expect({ wlog, nlog }).toEqual({ wlog: ['set basins/basin string:B1 {"standing":4}'], nlog: [] });
   });
-
-  it("each platform's style adapter is the one style adapter", () => {
-    expect(Object.keys(nativeAdapter()).sort()).toEqual(Object.keys(baseAdapter("native")).sort());
-    expect(Object.keys(webAdapter()).sort()).toEqual(Object.keys(baseAdapter("web")).sort());
-  });
 });
 
 describe("the style adapter (platform-free: one implementation, tested for what it does)", () => {
-  const a = baseAdapter("web");
+  const a = baseAdapter();
 
   it("serves the generated style and its layer ids", () => {
     expect(a.style()).toBe(MAP_STYLE);
@@ -281,7 +277,7 @@ describe("the style adapter (platform-free: one implementation, tested for what 
       for (const theme of Object.keys(STYLE_META.themes)) {
         const r1 = recorder(), r2 = recorder();
         a.applyView(r1.h, view.id, theme);
-        baseAdapter("native").applyView(r2.h, view.id, theme);
+        baseAdapter().applyView(r2.h, view.id, theme);
         expect(r1.calls, `view=${view.id} theme=${theme}`).toEqual(r2.calls);
         expect(r1.calls.length).toBeGreaterThan(0);
       }
@@ -472,7 +468,7 @@ describe("theme + toggle rules", () => {
   it("a non-toggleable group cannot be hidden by an app", () => {
     const fixed = STYLE_META.groups.find((g) => !g.toggleable);
     if (!fixed) return;
-    expect(() => nativeAdapter().setGroupVisible(recorder().h, fixed.id, false))
+    expect(() => baseAdapter().setGroupVisible(recorder().h, fixed.id, false))
       .toThrow(/not toggleable/);
   });
 

@@ -39,7 +39,7 @@
 import { readingDayOf, dayProfiles, finfishDayLabels, isolateDay, methodDayProfiles, methodLabel, profileLabel, salmonBankLabels, salmonDayIndex,
          salmonDayProfiles, salmonLabel, stockRecency, type LakeFacts, type SalmonMapStatus, type WaterStatus, type MethodFacts, type RunTimingFacts, type SalmonFacts,
          type StatusIndex } from "@app/core";
-import type { ChannelValues, MapAdapter, MapHandle } from "./adapters/contract";
+import type { ChannelValues, MapAdapter, MapHandle } from "./contract";
 import { SALMON_LABEL_KEY, type StandingValues, type StatusDay, type Tokens } from "./style";
 import { perSectionLayers, spreadSections, unsetValue, type PerSectionLayer } from "./sections";
 

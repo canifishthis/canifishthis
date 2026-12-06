@@ -5,7 +5,7 @@
  * GeoJSON source with circle / symbol layers over every map layer, so they move WITH the map and cost no JS while it does.
  *
  * Platform-free (both maps read it): the sources' data, the layers' specs, the label box image and what a tap hit.
- * The phone's `Map.native.tsx` mounts them as `GeoJSONSource` + `Layer`; the web's `web/markers.ts` adds them at runtime.
+ * The phone map (`native/useMapMarks.ts`, `native/mapbox/View.tsx`) mounts them as `GeoJSONSource` + `Layer`; the web's `web/markers.ts` adds them at runtime.
  */
 import type { MapMark } from "./map-props";
 import { SCALE, rgb } from "./raster";

@@ -17,9 +17,8 @@
 import { describe, expect, it } from "vitest";
 import { createPropertyExpression, latest } from "@maplibre/maplibre-gl-style-spec";
 import type { DayProfiles } from "@app/core";
-import { baseAdapter, type MapHandle } from "../packages/map/src/adapters/contract";
-import { nativeStyle } from "../packages/map/src/native-style";
-import { mapboxDialect } from "../packages/map/src/native/mapbox/dialect";
+import { baseAdapter, type MapHandle } from "../packages/map/src/contract";
+import { nativeStyle } from "../packages/map/src/native/style";
 import { IMAGERY_GAP_FLOOR } from "../packages/map/src/on-imagery";
 import { rampAt } from "../packages/map/src/paint";
 import { resolveTheme } from "../packages/map/src/style";
@@ -37,7 +36,7 @@ function painted(theme: string, basemaps: ("map" | "satellite")[]): Paint {
   const paint: Paint = {};
   const h: MapHandle = { setVisibility: () => {}, setPaint: (l, p, v) => { (paint[l] ??= {})[p] = v; },
                          setFeatureState: () => {}, clearFeatureStates: () => {} };
-  const a = baseAdapter("web");
+  const a = baseAdapter();
   a.applyView(h, "plain", theme);
   for (const l of ["stream", "lake", "lake_flowing"]) a.setLayerMode(h, l, "profile", theme);
   a.setChannel(h, "status", DAY, theme);
@@ -142,7 +141,7 @@ describe("over satellite the stream opens; the drawn map does not move (T594)", 
       const modes = { stream: "profile", lake: "profile", lake_flowing: "profile" };
       const layers = (b: "map" | "satellite") => Object.fromEntries((nativeStyle({ at: { atlas: "a", basemap: "b" } as never,
         theme, view: "plain", modes, basemap: b, gauges: '{"type":"FeatureCollection","features":[]}',
-        values: { status: DAY } as never }, mapboxDialect).style as { layers: { id: string; paint?: Record<string, unknown> }[] }).layers
+        values: { status: DAY } as never }).style as { layers: { id: string; paint?: Record<string, unknown> }[] }).layers
         .map((x) => [x.id, x.paint ?? {}]));
       const [nm, ns] = [layers("map"), layers("satellite")];
       for (const l of STREAM_LAYERS) {

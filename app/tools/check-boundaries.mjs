@@ -138,15 +138,16 @@ for (const { layer, rules, dir } of layerRoots) {
 }
 
 /*
- * (T1154) THE MAP ENGINE STAYS IN ITS FOLDER. The phone's map is a shell (`packages/map/src/Map.native.tsx`) over an
- * engine in `packages/map/src/native/<engine>/` (T1433: one, `mapbox/`), and the shell reaches it through ONE file,
- * `native/engine.ts`. layers.json keeps the SDK's import inside the engine's own
- * layer; this keeps the rest of the engine there too, which an import rule cannot see: outside an engine folder no
- * source file of packages/map/src may name a map SDK (in any string: an import, a require, a lazy load), or React
- * Native's device event bus (the binding's events), and none but `native/engine.ts`
- * may import from an engine folder. What lives beside the engine in `native/` (`engineStyle.ts`) is read by this rule
- * like any other file. Comments are stripped first. Test files are the engine table's own harness (they
- * mock each SDK at its boundary and fire its events) and are not read. The web map (maplibre-gl) is out of scope.
+ * (T1154, T1433) THE MAP ENGINE STAYS IN ITS FOLDER. The phone's map is `packages/map/src/native/` (its entry
+ * `Map.native.tsx` beside the web's), over an engine in `packages/map/src/native/<engine>/` (one, `mapbox/`): only the
+ * phone map's own files (`native/`) may import from an engine folder — never a shared file or the web's (T1433: the
+ * one gateway file, `native/engine.ts`, kept for two engines, is folded in). layers.json keeps the SDK's import inside
+ * the engine's own layer; this keeps the rest of the engine there too, which an import rule cannot see: outside an
+ * engine folder no source file of packages/map/src may name a map SDK (in any string: an import, a require, a lazy
+ * load), or React Native's device event bus (the binding's events). What lives beside the engine in `native/`
+ * (`style.ts`, `PhoneMap.tsx`) is read by this rule like any other file. Comments are stripped first. Test files are the
+ * engine table's own harness (they mock each SDK at its boundary and fire its events) and are not read. The web map
+ * (maplibre-gl) is held by layers.json (`packages/map/src/web`).
  *
  * The engine folders are NAMED (`ENGINES`), never guessed from what `native/` holds: a helper folder beside them is
  * scanned like any other file. An engine folder or the map's source that is missing FAILS the gate, by name: a rule
@@ -154,7 +155,6 @@ for (const { layer, rules, dir } of layerRoots) {
  */
 const MAP_SRC = join(root, "packages/map/src");
 const ENGINE_HOME = join(MAP_SRC, "native");
-const GATEWAY = join(ENGINE_HOME, "engine.ts");
 const ENGINE_SDKS = ["@rnmapbox/maps"];
 /** The phone map's engines, each a folder of `native/` (T1433: Mapbox is the only one; the web's MapLibre GL is not here). */
 const ENGINES = ["mapbox"];
@@ -185,13 +185,13 @@ for (const file of engineFiles) {
   const bad = ENGINE_WORDS.filter((w) => w.re.test(src)).map((w) => w.what);
   for (const m of src.matchAll(IMPORT_RE)) {
     const dep = m.slice(1).find((g) => g !== undefined);
-    if (dep?.startsWith(".") && file !== GATEWAY && inEngine(join(dirname(file), dep)))
-      bad.push(`imports "${dep}" from an engine folder`);
+    if (dep?.startsWith(".") && !file.startsWith(ENGINE_HOME + "/") && inEngine(join(dirname(file), dep)))
+      bad.push(`imports "${dep}" from an engine folder, outside the phone map`);
   }
   for (const what of bad) {
     console.error(
       `✗ ${relative(root, file)}\n    ${what}\n` +
-      `    the map engine stays in packages/map/src/native/<engine>/; the shell reaches it only through native/engine.ts (T1154)\n`
+      `    the map engine stays in packages/map/src/native/<engine>/; only the phone map (native/) reaches it (T1154, T1433)\n`
     );
     failed++;
   }

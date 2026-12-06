@@ -9,8 +9,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { STYLE_META } from "@app/map";
-import { nativeStyle, type NativeStyleInput } from "../packages/map/src/native-style";
-import { mapboxDialect } from "../packages/map/src/native/mapbox/dialect";
+import { nativeStyle, type NativeStyleInput } from "../packages/map/src/native/style";
 
 const FIXTURE = fileURLToPath(new URL("../fixtures/map-style/depth-satellite.json", import.meta.url));
 const PHONE = { atlas: "file:///phone/release/tiles/atlas.pmtiles", basemap: "file:///phone/basemap.pmtiles",
@@ -25,7 +24,7 @@ function looks(): Record<string, Record<string, unknown>> {
       const v = STYLE_META.views.find((x) => x.id === "plain")!;
       const input = { at: PHONE, theme, basemap: "satellite", groups, focus: false, gauges: GAUGES, view: v.id,
                       modes: { ...v.modes, lake }, hide: [...(v.hide ?? [])], show: [...(v.show ?? [])] } as unknown as NativeStyleInput;
-      const style = JSON.parse(JSON.stringify(nativeStyle(input, mapboxDialect).style)) as { layers: { id: string; paint?: unknown }[] };
+      const style = JSON.parse(JSON.stringify(nativeStyle(input).style)) as { layers: { id: string; paint?: unknown }[] };
       out[`phone · ${name} · ${theme} · satellite`] = Object.fromEntries(LAYERS.map((id) => [id, style.layers.find((l) => l.id === id) ?? null]));
     }
   return out;

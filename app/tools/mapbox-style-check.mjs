@@ -8,7 +8,7 @@
  * (`~/.cache/canifishthis/mapbox-style-spec`), under the owner's account licence.
  *
  * What it checks: every phone look of `tools/style-golden.test.ts`, composed by the Mapbox engine's own dialect
- * (`native/mapbox/dialect.ts`): the test writes them when `MAPBOX_STYLE_DUMP` names a file, so this checks the very
+ * (`native/style.ts` `mapboxSpelling`): the test writes them when `MAPBOX_STYLE_DUMP` names a file, so this checks the very
  * styles a Mapbox build draws, never a copy of the composition.
  *
  *   node app/tools/mapbox-style-check.mjs        exit 0: no error in any look; 1: the errors, each once, with its looks

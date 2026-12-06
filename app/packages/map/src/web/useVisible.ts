@@ -73,7 +73,7 @@ export function useVisible({ map, renderer, lookError }: WebMapRefs, onVisible: 
 /**
  * (T1296) WHETHER A VERY SHALLOW LAKE'S BANDS ARE DRAWN ON SCREEN (`MapProps.onDepthFine`), asked at every `idle` as the
  * visible set is: `false` for a screen with none (an empty screen too: a pan away clears the key's line), said only when it
- * changes, and a failed query reported, never a stale answer. The native half is `Map.native.tsx` `reportVisible`.
+ * changes, and a failed query reported, never a stale answer. The native half is `../native/useDrawn.ts` `reportVisible`.
  */
 export function useDepthFine({ map, renderer, lookError }: WebMapRefs, onDepthFine: MapProps["onDepthFine"]) {
   const cbRef = useRef(onDepthFine);

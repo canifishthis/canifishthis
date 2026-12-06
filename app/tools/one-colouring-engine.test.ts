@@ -25,9 +25,13 @@ import { ENGINE_KEYS, bankInput, halfInput, issueInput, methodInput, runsInput, 
 import { statusFeed } from "../packages/ui/src/mapModes";
 
 const read = (p: string) => readFileSync(resolve(__dirname, "..", p), "utf8");
-/** The web map whole: `Map.web.tsx` and its hooks, one per concern, in `web/` (T62). */
+/** The web map whole: `Map.web.tsx` and its folder, `web/` (`WebMap.tsx` and its hooks, one per concern: T62, T1433). */
 const webMap = () => [read("packages/map/src/Map.web.tsx"),
   ...readdirSync(resolve(__dirname, "../packages/map/src/web")).sort().map((f) => read(`packages/map/src/web/${f}`))].join("\n");
+/** (T1433) The phone map's own code: `native/` and its engine, `native/mapbox/` (tests aside). */
+const phoneFiles = () => ["native", "native/mapbox"].flatMap((d) =>
+  readdirSync(resolve(__dirname, `../packages/map/src/${d}`)).filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f)).sort()
+    .map((f) => `${d}/${f}`));
 /** The keys the engine's channels label a section with, from the channels themselves — never restated. */
 const index = { profileOf: () => null, profiles: 0 } as never;
 const lakes = { facts: { survey: () => null, stockedDay: () => null, sections: 0, surveyed: 0, stocked: 0 } as never, day: 0 };
@@ -143,7 +147,7 @@ describe("one colouring engine", () => {
     expect(rs.match(/color\.highlight/g)?.length).toBe(1);                             // the route arrows' text
     expect(rs).toContain('ring(SELECTION_RINGS.lake, "lake")');
     expect(rs).toContain('ring(SELECTION_RINGS.wetland, "wetland")');
-    for (const f of ["Map.web.tsx", "Map.native.tsx", "native/mapbox/View.tsx", "colouring.ts", "look.ts", "adapters/contract.ts"])
+    for (const f of ["Map.web.tsx", "Map.native.tsx", ...phoneFiles(), "colouring.ts", "look.ts", "contract.ts"])
       expect([f, read(`packages/map/src/${f}`).includes("color.highlight")]).toEqual([f, false]);
     expect(webMap().includes("color.highlight")).toBe(false);
   });

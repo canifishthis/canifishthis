@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef } from "react";
 import type * as maplibregl from "maplibre-gl";
-import { longPressWatch } from "../longPress";
+import { longPressWatch } from "./longPress";
 import type { MapProps } from "../map-props";
 import type { WebMapRefs } from "./refs";
 import { hitMark } from "./markers";

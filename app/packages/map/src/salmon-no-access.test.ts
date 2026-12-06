@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { SalmonFacts, StatusIndex } from "@app/core";
-import { baseAdapter, type MapHandle } from "./adapters/contract";
+import { baseAdapter, type MapHandle } from "./contract";
 import { Colouring, salmonInput, statusInput, type LabelTarget, type TileRenderer, type TileSections } from "./colouring";
 import { closedShown, issueShown, markShownIn, noAccessShown, noaccessPaint, NOACCESS_LAYER, paintFor, salmonCasingPaint } from "./paint";
 import { NO_VALUES, resolveTheme, type ChannelValues } from "./style";
@@ -78,7 +78,7 @@ describe("the adapter repaints Salmon's no-access dots when the STATUS channel c
     const target: LabelTarget = { setState: () => {}, clearAll: () => {} };
     let tiles: TileSections[] = [];
     const renderer: TileRenderer = { loaded: () => tiles, restore: () => {} };
-    const adapter = baseAdapter("web"), c = new Colouring(adapter);
+    const adapter = baseAdapter(), c = new Colouring(adapter);
     tiles = [{ stream: [100] }];
     // on Trout, "Own rules" isolated: no_access is empty
     adapter.setLayerMode(h, "stream", "profile", "light");

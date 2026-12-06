@@ -121,6 +121,13 @@ describe("session.sh keeps one install on the kept emulator", () => {
     expect(sh).toMatch(/mapbox-users\.mjs" new "fresh install on \$AVD"/);
     expect(sh).toMatch(/Mapbox users this month[^\n]*mapbox-users\.mjs" count/);
   });
+  it("(T1433) the kept emulator is the default, and --fresh on it is refused before anything runs", () => {
+    expect(sh).toMatch(/AVD=\$\{TESTBED_AVD:-n1_pixel_mapbox\}/);
+    const env = { ...process.env };
+    delete env.TESTBED_AVD; delete env.TESTBED_MAPBOX_AVD;
+    const r = spawnSync("bash", [resolve(__dirname, "testbed/session.sh"), "--fresh"], { encoding: "utf8", env });
+    expect([r.status, r.stderr]).toEqual([2, "session.sh: --fresh would uninstall the app on the kept n1_pixel_mapbox: a NEW monthly user; refused\n"]);
+  });
   it("an emulator already up is used only when it is this run's AVD, before any install", () => {
     const up = sh.indexOf('if adb devices | grep -q "^$SERIAL"; then');
     const check = sh.indexOf('UP_AVD=$(adb -s "$SERIAL" emu avd name', up);
@@ -136,6 +143,13 @@ describe("the kept iOS simulator (T1417, owner 2026-12-05: n1_iphone_mapbox, nev
   const sh = readFileSync(resolve(__dirname, "testbed/session-ios.sh"), "utf8");
   it("--fresh is refused on it before anything runs", () => {
     const r = spawnSync("bash", [resolve(__dirname, "testbed/session-ios.sh"), "--fresh"], { encoding: "utf8", env: { ...process.env, TESTBED_SIM: "n1_iphone_mapbox" } });
+    expect(r.status).toBe(2);
+    expect(r.stderr).toMatch(/--fresh would uninstall the app on the kept n1_iphone_mapbox: a NEW monthly user; refused/);
+  });
+  it("(T1433) it is the default: --fresh with no device named is refused", () => {
+    const env = { ...process.env };
+    delete env.TESTBED_SIM;
+    const r = spawnSync("bash", [resolve(__dirname, "testbed/session-ios.sh"), "--fresh"], { encoding: "utf8", env });
     expect(r.status).toBe(2);
     expect(r.stderr).toMatch(/--fresh would uninstall the app on the kept n1_iphone_mapbox: a NEW monthly user; refused/);
   });

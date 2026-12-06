@@ -13,7 +13,7 @@
 import { describe, expect, it } from "vitest";
 import { createPropertyExpression, latest } from "@maplibre/maplibre-gl-style-spec";
 import type { DayProfiles, MethodDay } from "@app/core";
-import { baseAdapter, type MapHandle } from "../packages/map/src/adapters/contract";
+import { baseAdapter, type MapHandle } from "../packages/map/src/contract";
 import { CLOSED_CUE_LAYER, GEAR_LAYERS, ISSUE_LAYERS, SALMON_CASING_LAYER, NOACCESS_LAYER, NOBASELINE_LAYER, RUNS_PASS_LAYER, SELECTION_CASING, SELECTION_GLOW,
          STREAM_HEAVY, casingPaint, closedCuePaint, gearPaint, issuePaint, markShownIn, markWidth, paintFor, runsPassPaint,
          splitStream, streamWidths, type StreamMark } from "../packages/map/src/paint";
@@ -103,7 +103,7 @@ describe("(T848) what the adapter hands the map", () => {
     const paint: Record<string, Record<string, unknown>> = {}, shown: Record<string, boolean> = {};
     const h: MapHandle = { setVisibility: (l, v) => { shown[l] = v; }, setPaint: (l, p, v) => { (paint[l] ??= {})[p] = v; },
                            setFeatureState: () => {}, clearFeatureStates: () => {} };
-    const a = baseAdapter("web");
+    const a = baseAdapter();
     a.setLayerMode(h, "stream", mode, "light");
     a.setChannel(h, "status", DAY, "light");
     a.setChannel(h, "method", METHOD, "light");
@@ -146,7 +146,7 @@ describe("(T848) what the adapter hands the map", () => {
     const ranges: Record<string, number> = {};
     const h: MapHandle = { setVisibility: () => {}, setPaint: () => {}, setFeatureState: () => {}, clearFeatureStates: () => {},
                            setZoomRange: (l, z) => { ranges[l] = z; } };
-    baseAdapter("web").setLayerMode(h, "stream", "profile", "light");
+    baseAdapter().setLayerMode(h, "stream", "profile", "light");
     expect(ranges[STREAM_HEAVY]).toBe(ranges["stream"]);
   });
 });

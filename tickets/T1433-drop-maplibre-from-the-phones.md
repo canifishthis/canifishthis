@@ -1,10 +1,10 @@
 # T1433 — Drop the MapLibre engine from the phones: Mapbox is the only phone map, the web stays MapLibre
 
-Status: IN PROGRESS — step 1 (the removal) in review; step 2 (the re-layout) after the corridors saving lane merges
+Status: IN PROGRESS — step 1 (the removal) merged (#636); step 2 (the re-layout) in review
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1433 | Drop the MapLibre engine from the phones: Mapbox is the only phone map, the web stays MapLibre | IN PROGRESS | — | step 1 the removal: in review (Claude); step 2 the re-layout (Claude), after the corridors saving lane merges |
+| T1433 | Drop the MapLibre engine from the phones: Mapbox is the only phone map, the web stays MapLibre | IN PROGRESS | `83d766f32` | step 1 the removal: merged (#636); step 2 the re-layout: in review (Claude) |
 
 Source: owner 2026-12-05, asked "would it be better to just remove maplibre engine?", then "for mobile not web". Told the
 phone engine is chosen per build (`app/apps/mobile/map-engine.js`): release builds are Mapbox, every other build
@@ -67,3 +67,13 @@ Size: L (the removal) plus the re-layout; it may be two PRs.
 - The phone's composed styles were re-recorded as Mapbox's: only tile urls and the anchor spelling moved (checked).
 - Found on the way: on Mapbox one idle said "drawn whole" twice (`Map.native.tsx` `whole`); now once per lit + fit.
 
+## Step 2 (the re-layout), 2026-12-05
+- Each map in its own folder of `app/packages/map/src/`: the web's `web/` (entry `WebMap.tsx`, its renderer and hooks),
+  the phone's `native/` (entry `PhoneMap.tsx`, its renderer and style, one hook or part per job, the SDK in `mapbox/`).
+  The root keeps what both share and the switch, `Map.web.tsx` / `Map.native.tsx` (AGENTS 34a).
+- Folded in, as they existed only for two phone engines: `adapters/`, `native/engine.ts`, `native/engineStyle.ts`,
+  `native/mapbox/dialect.ts` and `index.ts`. Merged: the three style adapters (`baseAdapter`), the two copy targets.
+- Guards: layers.json has a web layer (maplibre-gl named only there); only `native/` reaches `native/mapbox/`.
+  Allowances moved with their code, totals unchanged; none added.
+- Test bed: the kept `n1_pixel_mapbox` / `n1_iphone_mapbox` are the defaults; `--fresh` is refused on both.
+- Pictures (same place, before and after): `T1433-files/step2-*`.

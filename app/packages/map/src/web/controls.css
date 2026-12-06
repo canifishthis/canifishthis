@@ -1,0 +1,117 @@
+/*
+ * MapLibre's controls, wearing the app's clothes.
+ *
+ * The behaviour is the renderer's — zoom easing, compass bearing, a scale that recomputes
+ * mid-pinch. Only the appearance is ours, and it is expressed as a restyle rather than a
+ * reimplementation for the obvious reason: a hand-written zoom button is a button that has
+ * to be wired to something, and mine were not.
+ *
+ * 28px controls, square, a hard black hairline and an offset shadow with no blur —
+ * v1's language (`archive/webapp`, canifishthis.ca), where the map stack is 29px square
+ * over a hard black offset shadow.
+ *
+ * NO FALLBACKS IN `var()`. Every value here is set on the map's host from the theme's chrome
+ * tokens (`mapChrome` in ./chrome.ts), always. These carried the light theme's hexes as
+ * fallbacks, so a variable that went missing put a white control stack on a dark map — and
+ * a fallback looks exactly like a value that was supplied.
+ *
+ * THESE WERE 36px AND RADIUS 12, and on a phone they were the loudest thing on the map: a
+ * three-button stack 108px tall with a soft drop shadow, competing with the water it sits
+ * over. A map control is something you reach PAST to see the map. 28 is still above the
+ * 24px that reads as decorative, and the hard edge makes it legible at that size in a way
+ * a blurred shadow does not — a 14px blur under a 28px button is a smudge.
+ */
+
+/*
+ * (T48) UNDER THE APP'S BAR. The browse maps carry the search field across their top; MapLibre's top-right stack (zoom,
+ * compass) starts under it rather than behind it. `--map-inset-top` is always set by the map (0 when no bar).
+ */
+.maplibregl-ctrl-top-right { top: var(--map-inset-top); }
+/* (T275) the credits and the scale stay above a block drawn over the map's foot */
+.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { bottom: var(--map-inset-bottom, 0px); }
+/* (T1212) no + / − on a phone-wide window (MapProps.zoomButtons): the stack is hidden, the keys still zoom */
+[data-zoom-buttons="off"] .maplibregl-ctrl-top-right .maplibregl-ctrl-group { display: none; }
+/* (T1431) the scale after the credit button in the one row over the foot (MapLibre's own corner margin is 10): `footRow`'s scaleLeft */
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl.maplibregl-ctrl-scale { margin-left: var(--map-scale-left, 58px); }
+/* (T856) the desktop nav rail floats over the map's left edge: the scale bar sits right of it */
+.maplibregl-ctrl-bottom-left { left: var(--map-inset-left, 0px); }
+
+.maplibregl-ctrl-group {
+  border-radius: 0;
+  border: 1px solid var(--map-ink);
+  box-shadow: 2px 2px 0 var(--map-shadow);
+  background: var(--map-card);
+  overflow: hidden;
+}
+.maplibregl-ctrl-group button {
+  width: 28px;
+  height: 28px;
+  background: transparent;
+}
+.maplibregl-ctrl-group button + button {
+  /* The divider is the same black as the frame: inside a hard-edged box a paler hairline
+     reads as a rendering artefact rather than a deliberate line. */
+  border-top: 1px solid var(--map-ink);
+}
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  /* MapLibre's icons are near-black; the design wants map furniture quieter than the map.
+     Scaled down with the button, or a 20px glyph rattles around inside 28px. */
+  opacity: 0.72;
+  transform: scale(0.82);
+}
+.maplibregl-ctrl-group button:hover .maplibregl-ctrl-icon { opacity: 1; }
+.maplibregl-ctrl-group button:active { background: var(--map-tint); }
+
+/*
+ * THE SCALE BAR: A RULER ON A SMALL CARD (owner 2026-10-22: "make the scale bar nicer"; owner 2026-12-04 "A: small white card", T1400).
+ *
+ * It was OpenStreetMap's default squared off: a translucent card with a 2px rule on three sides and the distance
+ * centred inside — a little framed panel, the heaviest object in the map's corner after the controls. Every consumer
+ * map draws the scale as a RULER instead: a hairline with a tick at each end, the distance written above its left
+ * end, and (T1400) a card of the map's own paper behind it, so a gauge label cannot run under it. The LENGTH is the measurement and the number names it,
+ * exactly as before; the frame was never information.
+ *
+ * Drawn from background gradients (the rule and two 7px ticks) so MapLibre's control keeps sizing the element's width
+ * to the distance through every frame of a pinch — the ruler IS the element. One halo (`drop-shadow` in the card
+ * colour, stacked so it reads as a cut-out rather than a glow) carries both the line and the words over any ground:
+ * forest, a lake, the dark theme, satellite. App type (Archivo semibold, tabular figures so "200 m" and "500 m" sit
+ * the same), 12px. The phone draws the same ruler (`../native/ScaleBar.tsx`).
+ */
+.maplibregl-ctrl-scale {
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--map-ink), var(--map-ink)) left bottom / 1.5px 7px no-repeat,
+    linear-gradient(var(--map-ink), var(--map-ink)) right bottom / 1.5px 7px no-repeat,
+    linear-gradient(var(--map-ink), var(--map-ink)) left bottom / 100% 1.5px no-repeat;
+  color: var(--map-ink);
+  font: 12px/1 Archivo_600SemiBold, Archivo, system-ui, sans-serif;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  padding: 0 0 5px 4px;
+  margin: 0 0 8px;
+  text-align: left;
+  white-space: nowrap;
+  box-sizing: border-box;
+  /*
+   * (T1400) A CARD UNDER THE RULER, drawn over the map: a gauge label ("1.4× today") is a symbol in the map's canvas and
+   * can sit where the scale is; MapLibre cannot keep a symbol clear of a DOM control, so the control is opaque and the
+   * label is hidden behind it, never under the ruler's words. The card is the box-shadow's rings (card fill, then a
+   * muted frame), so the element's own box, and the ruler's length, stay the measurement.
+   */
+  background-color: var(--map-card);
+  box-shadow: 0 0 0 5px var(--map-card), 0 0 0 6px var(--map-sub);
+}
+
+/*
+ * DARK MODE: MapLibre's control glyphs are background-image SVGs with near-black strokes
+ * baked in, so on a dark control they were black on near-black — the zoom and compass
+ * buttons were unreadable, which is exactly the report. There is no colour property to set;
+ * the fix is to invert the image. Driven from the palette rather than a media query, because
+ * the app's theme is a user choice and need not match the OS.
+ */
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: var(--map-icon-filter);
+}
+/* (T424) The attribution is not MapLibre's any more: `MapCredits` (our own chip and card) draws it on the web and the phone. */

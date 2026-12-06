@@ -1,7 +1,7 @@
 // (T286) A MAP TAP TO ITS REGULATIONS, TIMED: for each case (a small stream, the Fraser, a lake) search the water, let
 // the map frame it (the result row's preview), close the search, then TAP THE WATER ON THE MAP at the point the app
-// itself says the water answers a tap (`[target]`, logged by the test bed's build once the camera rests: Map.native.tsx
-// `findTarget`) and wait for the page's words. Never a colour hunted on screen (the "has its own regulations" lines
+// itself says the water answers a tap (`[target]`, logged by the test bed's build once the camera rests: packages/map/src/native/
+// useFindTarget.ts) and wait for the page's words. Never a colour hunted on screen (the "has its own regulations" lines
 // share the highlight's orange: it tapped the wrong water), and never Back at the map root (that leaves the app). The app's open probe (`@app/data`
 // openProbe.ts, on in the test-bed build) logs one `[open] {…}` line per tap: each stage's arrival (ms since the press,
 // SQLite calls by then) — hit test, route, water sheet, store, target, inputs, page, commit, first frame — and the
