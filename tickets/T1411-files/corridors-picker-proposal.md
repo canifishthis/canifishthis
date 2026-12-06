@@ -40,3 +40,16 @@ river twice. Each 5 steps (4 with Standard, 2 for the whole river). Not shown: r
 "I like A drag the rings but also the closeup/ lower res toggles need example images" — A is picked: drag the two
 rings on the river. The Standard / Close-up choice must show an example picture of each (what the map looks like at
 that detail) before he picks how that looks.
+
+## Round 3 (2026-12-06): the Standard / Close-up example pictures
+Mock branch `mock/T1411-picker-proposal` (never merged; the sheet `tickets/T1411-files/corridors-detail-examples.png`
+lives on that branch only, kept out of main for the pictures budget). Every example is live Mapbox satellite of the
+SAME spot at the SAME zoom (14), drawn only from the tiles that detail saves (Standard to tile zoom 13, Close-up to 15).
+Today (#646): two small pictures of different places at zooms 12 and 14. A two square pictures side by side, each
+picture is the button; B one large picture under a Standard / Close-up switch; C full-width rows with a picture and a
+line. Mamquam sizes: Standard about 22.6 MB, Close-up about 152.2 MB.
+
+## Owner answer 2026-12-06, round 3 (dialog, after `corridors-detail-examples.png`)
+"A: Side by side (Recommended)" — build A inside the ring picker: two square pictures of the same spot at the same
+zoom, side by side; each picture is the choice; its size under it.
+
