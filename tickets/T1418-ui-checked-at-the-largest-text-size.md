@@ -1,10 +1,10 @@
 # T1418 — Every screen checked at the phone's largest text size
 
-Status: OPEN — filed 2026-12-04; for 0.12.0 (T1411); not started
+Status: IN REVIEW — filed 2026-12-04; for 0.12.0 (T1411); pass done 2026-12-06, fixes and the lasting check in the PR; owner: see ## Owner; left (Claude): independent review, the "after" pictures
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1418 | Every screen checked at the phone's largest text size | OPEN | — | a largest-text pass on Android + iOS, fixes, and a lasting check |
+| T1418 | Every screen checked at the phone's largest text size | IN REVIEW | 04788b3d7 | independent review, "after" pictures; owner: see ## Owner |
 
 Source: owner 2026-12-04: "add a ticket for testing ui with largest text size too".
 
@@ -24,4 +24,18 @@ Source: owner 2026-12-04: "add a ticket for testing ui with largest text size to
   a later change cannot break it unseen.
 - Pictures for the owner of each screen that changed, before / after.
 
+## Done so far (2026-12-06)
+- The pass: `scenarios/largest-text.mjs` (Android, font scale 2.0 + display size large, put back in `finally`); iOS by simctl
+  content size accessibility-extra-extra-extra-large, put back. Pictures: `T1418-files/`.
+- Fixed (shared parts; both look the same as before at the default size): search "Recent searches" + Clear no longer overlap
+  (`search/SheetRow.tsx`); a block's name and its tag wrap, the tag whole (`regs/SourceTag.tsx`), the calendar's "Dec 6" scales
+  with the text and no longer lies over the head (`regs/YearStrip.tsx`); the water Map tab's part name and "Flows into"
+  line get more lines past 1.3x instead of "…" (`water/WaterMapView.tsx`); the phone map's scale label "5 km" is whole
+  (`map/src/native/ScaleBar.tsx`).
+- Lasting check: `run.mjs largest-text` (not in `all`; own heavy batch). It fails on a word off the screen's side or a one-line label
+  squeezed. iOS: not committed (knip: a file nothing imports): its scenario is kept in the PR thread until run-ios.mjs (another lane's file) can list it.
+
 ## Owner
+- [ ] 2026-12-06 — Water Map tab at the largest size: "Downstream" / "Upstream" buttons break inside the word ("Upstrea" / "m"). Options: A stack the two buttons full width one over the other past 1.3x; B drop their arrow icon past 1.3x; C cap their label at 1.3x like the tab labels (Q160); D leave. Picture `T1418-files/`.
+- [ ] 2026-12-06 — The search field's hint "Find a creek to…" is cut at the largest size. Options: A shorter hint; B let the hint wrap to two lines; C leave (the hint rotates, the field still works).
+- [ ] 2026-12-06 — The day sheet's Earlier / Today / Later buttons sit under the fold at the largest size (the sheet scrolls to them). Options: A leave; B put them above the month grid past 1.3x.
