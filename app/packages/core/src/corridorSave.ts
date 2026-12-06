@@ -41,6 +41,10 @@ export const CORRIDOR_SAVE_WORDS = {
   /** a lake has no rings: the whole of it is saved */
   whole: (noun: string) => `Whole ${noun}`,
   detail: "Detail",
+  /** (owner's pick A, 2026-12-06 "Side by side") over the two pictures, each of which is the choice */
+  pick: "The same spot, zoomed in. Tap one.",
+  /** a detail's choice to a screen reader: "Standard, about 22.6 MB. Bends, roads and trails" */
+  detailLabel: (name: string, size: string, note: string) => `${name}${size ? `, ${size}` : ""}. ${note}`,
   details: {
     standard: { name: "Standard", note: "Bends, roads and trails" },
     closeup: { name: "Close-up", note: "Gravel bars and fast water" },
@@ -132,11 +136,14 @@ export function corridorPiece(lines: readonly (readonly LonLat[])[]): CorridorPi
 }
 
 /**
- * The camera zoom the window's picture of a detail looks at: that detail's SHARPEST saved tile zoom (`CORRIDOR_ZOOMS`
- * `maxZoom`), the zoom the saved picture is cut at. The phone's satellite source has 256 px tiles, and the engine draws a
- * 256 px tile one camera zoom below its own (tile zoom = camera zoom + 1), so the camera is one less.
+ * (owner's pick A, 2026-12-06 "Side by side") THE TWO PICTURES OF THE DETAILS look at the same spot at the same camera zoom,
+ * each drawn only from the tiles its detail saves (`corridorPictureTiles`): past them the engine stretches the last tiles,
+ * as the saved satellite looks offline. Zoom 14 is past Standard's last tiles (13) and within Close-up's (15), so the
+ * difference shows.
  */
-export const corridorPictureZoom = (d: CorridorDetail): number => CORRIDOR_ZOOMS[d].maxZoom - 1;
+export const CORRIDOR_PICTURE_ZOOM = 14;
+/** The sharpest tile zoom a detail's picture is drawn from: the sharpest it saves (`CORRIDOR_ZOOMS` `maxZoom`). */
+export const corridorPictureTiles = (d: CorridorDetail): number => CORRIDOR_ZOOMS[d].maxZoom;
 
 /** The corridor a Download starts: the piece, the water and the reader's choices; its size the whole of its packs. `km`:
  *  the river's length the reader was shown for it (the stretch between the rings, `./corridorStretch.ts`); absent, the
@@ -258,7 +265,10 @@ export interface CorridorSaveVM {
   /** the rings' names for a screen reader; null: no rings */
   readonly rings: readonly [string, string] | null;
   readonly detailHead: string;
-  readonly details: readonly { readonly k: CorridorDetail; readonly t: string; readonly note: string }[];
+  /** over the two pictures: "The same spot, zoomed in. Tap one." */
+  readonly pick: string;
+  /** each detail: its name, its size ("about 22.6 MB"; "" while it is found) and its words to a screen reader */
+  readonly details: readonly { readonly k: CorridorDetail; readonly t: string; readonly size: string; readonly label: string }[];
   /** the size box: its line and the line under it */
   readonly size: { readonly line: string; readonly sub: string | null };
   readonly note: string;
@@ -275,7 +285,7 @@ export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
   const est = all?.[i.detail] ?? null;
   const about = (d: CorridorDetail) => {
     const e = all?.[d];
-    return e ? ` · ${W.about(megabytes(e.bytes))}` : "";
+    return e ? W.about(megabytes(e.bytes)) : "";
   };
   const sw = !lake && i.stretch ? stretchWords(i.stretch.at, i.stretch.total, i.noun) : null;
   return {
@@ -287,7 +297,9 @@ export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
     hint: sw?.hint ?? null,
     rings: sw?.rings ?? null,
     detailHead: W.detail,
-    details: (["standard", "closeup"] as const).map((k) => ({ k, t: W.details[k].name, note: `${W.details[k].note}${about(k)}` })),
+    pick: W.pick,
+    details: (["standard", "closeup"] as const).map((k) => ({ k, t: W.details[k].name, size: about(k),
+                                                              label: W.detailLabel(W.details[k].name, about(k), W.details[k].note) })),
     size: i.estimate === "unread" ? { line: W.unread, sub: null }
       : est === null ? { line: W.sizing, sub: null }
       : est.packs === 0 ? { line: W.held, sub: null }

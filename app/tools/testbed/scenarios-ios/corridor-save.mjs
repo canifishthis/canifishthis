@@ -80,11 +80,16 @@ export const corridorSaveIos = {
       await d.sleep(3000);
       shot('drag-light');
       d.appearance('dark'); await d.sleep(3000); shot('drag-dark'); d.appearance('light'); await d.sleep(2000);
+      // (pick A, side by side) Close-up picked: its picture is the choice; then Standard again for the download
+      ctx.flow('tap-id', { ID: 'option-closeup' }); await d.sleep(6000);
+      shot('closeup-light');
+      d.appearance('dark'); await d.sleep(4000); shot('closeup-dark'); d.appearance('light'); await d.sleep(2000);
+      ctx.flow('tap-id', { ID: 'option-standard' }); await d.sleep(2000);
       return `${range} · ${words(d).find((w) => /^[\d.]+ km of [\d.]+ km$/.test(w))} · rings: ${s?.name} | ${e?.name}`;
     });
 
     await ctx.step('Download; Offline maps while it downloads, then kept', async () => {
-      ctx.flow('scroll-to-id', { ID: 'corridor-save-download' });             // below the window's fold
+      // Download is held in sight under the window's scroll: no scroll to find it
       ctx.flow('tap-id', { ID: 'corridor-save-download' }); await d.sleep(3000);
       shot('downloading-map');
       ctx.flow('tap-id', { ID: 'water-back' }); await d.sleep(2000);

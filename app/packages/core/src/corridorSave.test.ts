@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CORRIDOR_SAVE_WORDS, PACK_LIMIT, corridorPictureZoom, riverPoint, corridorEstimate, corridorFromRecord, corridorHeldBytes, corridorOf, corridorPacks,
+import { CORRIDOR_SAVE_WORDS, PACK_LIMIT, CORRIDOR_PICTURE_ZOOM, corridorPictureTiles, riverPoint, corridorEstimate, corridorFromRecord, corridorHeldBytes, corridorOf, corridorPacks,
          corridorPartWords, corridorPiece, corridorRecord, corridorRegions, corridorSaveVM, corridorUnread, linesKm, wholeKm,
          type CorridorSaveInput } from "./corridorSave";
 import { corridorShape, corridorStore, type Corridor, type LonLat } from "./corridors";
@@ -96,8 +96,8 @@ describe("(T1411, owner 2026-12-06) the window's live pictures", () => {
     expect(corridorPiece([long])!.at).toEqual([-123.02, 49.02]);
   });
 
-  it("each at its detail's sharpest saved zoom (a 256 px tile is drawn one camera zoom below its own)", () => {
-    expect([corridorPictureZoom("standard"), corridorPictureZoom("closeup")]).toEqual([12, 14]);
+  it("(pick A, side by side) both at camera zoom 14, each from only the tiles its detail saves", () => {
+    expect([CORRIDOR_PICTURE_ZOOM, corridorPictureTiles("standard"), corridorPictureTiles("closeup")]).toEqual([14, 13, 15]);
   });
 
   it("the picture that did not load says so, in plain words", () => {
@@ -117,9 +117,9 @@ describe("(T1411, pick A) the save window under the map", () => {
       range: "Whole river: 0 km to 45 km", length: "45 km of 45 km",
       hint: "Drag the two rings along the river on the map.",
       rings: ["Start of the part, 0 km from the mouth", "End of the part, 45 km from the mouth"],
-      detailHead: "Detail",
-      details: [{ k: "standard", t: "Standard", note: "Bends, roads and trails · about 3.4 MB" },
-                { k: "closeup", t: "Close-up", note: "Gravel bars and fast water · about 26.0 MB" }],
+      detailHead: "Detail", pick: "The same spot, zoomed in. Tap one.",
+      details: [{ k: "standard", t: "Standard", size: "about 3.4 MB", label: "Standard, about 3.4 MB. Bends, roads and trails" },
+                { k: "closeup", t: "Close-up", size: "about 26.0 MB", label: "Close-up, about 26.0 MB. Gravel bars and fast water" }],
       size: { line: "About 3.4 MB on this device", sub: "Parts you already saved are not downloaded again." },
       note: "Saved satellite works with no internet. Remove it any time in More, Offline maps.",
       download: { label: "Download", enabled: true },
@@ -149,8 +149,9 @@ describe("(T1411, pick A) the save window under the map", () => {
 
   it("while sizing, already held, and past the limit", () => {
     const sizing = corridorSaveVM(input({ estimate: null }));
-    expect([sizing.size, sizing.download.enabled, sizing.details[0]!.note]).toEqual([
-      { line: "Finding the size…", sub: null }, false, "Bends, roads and trails"]);
+    expect([sizing.size, sizing.download.enabled, sizing.details[0]]).toEqual([
+      { line: "Finding the size…", sub: null }, false,
+      { k: "standard", t: "Standard", size: "", label: "Standard. Bends, roads and trails" }]);
     const held = corridorSaveVM(input({ estimate: { standard: { packs: 0, bytes: 0, full: false },
                                                     closeup: { packs: 3, bytes: 1, full: false } } }));
     // nothing to fetch: Download is greyed (the button's own disabled look, no new one)

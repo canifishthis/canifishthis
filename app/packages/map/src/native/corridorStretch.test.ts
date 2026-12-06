@@ -17,7 +17,7 @@ describe("(T1411, pick A) the stretch drawn on a phone's map", () => {
   it("grey outside, the accent inside, each on the card's casing; the rings in the card with an ink edge; by token, per theme", () => {
     for (const theme of ["light", "dark"]) {
       const t = resolveTheme(theme);
-      const paint = Object.fromEntries(stretchLayers(theme).map((l) => [l.id, l.paint]));
+      const paint = Object.fromEntries(stretchLayers(theme).map((l) => [l.id, l.paint as Record<string, unknown>]));
       expect([paint["corridor-stretch-outside"]!["line-color"], paint["corridor-stretch-inside"]!["line-color"],
               paint["corridor-stretch-inside-case"]!["line-color"], paint["corridor-stretch-ring"]!["circle-stroke-color"]])
         .toEqual([t["color.ui.sub"], t["color.ui.accent"], t["color.ui.card"], t["color.ui.ink"]]);

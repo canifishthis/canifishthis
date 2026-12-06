@@ -1,6 +1,6 @@
 /** (T1411 step 2; the owner's pick A, 2026-12-06) Saving a satellite corridor on a phone. See `./useCorridorSave.d.ts`. */
 import { now, reportFailure } from "@app/core";
-import { corridorEstimate, corridorNoun, corridorOf, corridorPiece, corridorSaveVM, isWhole, moveRing, riverLine, riverPoint,
+import { corridorEstimate, corridorNoun, corridorOf, corridorPiece, corridorSaveVM, isWhole, moveRing, pointAtKm, riverLine, riverPoint,
          snapKm, stepRing, stretchDraw, stretchLines, stretchPart, type CorridorPiece, type RiverLine,
          type Stretch } from "@app/core/corridor-save";
 import type { CorridorDetail, LonLat } from "@app/core/corridors";
@@ -12,9 +12,7 @@ import { Linking, ScrollView, useWindowDimensions, View } from "react-native";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { Icon } from "../icons";
-import { OptionRow } from "../OptionRow";
 import { Pressable } from "../Pressable";
-import { SectionHead } from "../SectionHead";
 import { Text } from "../Text";
 import { TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
@@ -36,7 +34,7 @@ const seedLink: typeof import("./native/bench").seedLink | null =
 type Read = { readonly key: string; readonly lines: LonLat[][]; readonly river: RiverLine | null; readonly at: LonLat | null }
   | { readonly key: string; readonly unread: true };
 /** The outline of the stretch chosen (worked out once the rings rest); null piece: it could not be made (reported). */
-type Sized = { readonly key: string; readonly piece: CorridorPiece | null };
+type Sized = { readonly key: string; readonly piece: CorridorPiece | null; readonly spot: LonLat | null };
 
 /** How long the rings rest before the size is worked out again (the outline is too slow to make on every move). */
 const SIZE_AFTER_MS = 250;
@@ -94,12 +92,15 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
     const t = setTimeout(() => {
       let piece: CorridorPiece | null = null;
       try { piece = corridorPiece(river && at ? stretchLines(river, at) : got.lines); } catch (e) { reportFailure(e); }
-      setSized({ key: sizeKey, piece });
+      // the pictures look at the middle of the stretch (a lake: a point of its shore)
+      setSized({ key: sizeKey, piece, spot: river && at ? pointAtKm(river, (at[0] + at[1]) / 2) : got.at });
     }, at && river && !isWhole(at, river.km) ? SIZE_AFTER_MS : 0);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, sizeKey]);
   const piece = sized && sized.key === sizeKey ? sized.piece : null;
+  // the pictures' spot: kept while the rings move, so the two live maps are not made again on every move
+  const spot = sized?.spot ?? null;
   const unread = (read !== null && read.key === item && "unread" in read) || (sized !== null && sized.key === sizeKey && !piece);
 
   const held = snap.corridors;
@@ -154,7 +155,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
         <Button palette={palette} kind="ghost" grow={false} label={vm.cancel} testID="corridor-save-cancel"
                 onPress={() => setOpen(false)} />
       </View>
-      <ScrollView contentContainerStyle={{ gap: SPACE.s3, paddingHorizontal: SPACE.s3, paddingBottom: SPACE.s3 }}>
+      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: SPACE.s3, paddingHorizontal: SPACE.s3, paddingBottom: SPACE.s2 }}>
         {vm.range !== null && (
           <View testID="corridor-stretch" accessibilityLiveRegion="polite">
             <Text style={{ ...TYPE.lead, color: palette.ink }} testID="corridor-stretch-range">{vm.range}</Text>
@@ -162,19 +163,41 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
             {vm.hint && <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.hint}</Text>}
           </View>
         )}
-        <SectionHead palette={palette}>{vm.detailHead}</SectionHead>
-        <OptionRow palette={palette} shape="square" label={vm.detailHead} value={detail}
-                   options={vm.details.map((o) => ({ k: o.k, t: o.t, note: o.note, picture: got?.at ? <LivePicture key={`${o.k}-${got.at.join(",")}`} at={got.at} detail={o.k} palette={palette} /> : undefined }))}
-                   onChange={(k) => setDetail(k as CorridorDetail)} />
+        {/* (owner's pick A, 2026-12-06 "Side by side") the two details as two square pictures of the same spot; each
+            picture is the choice, its name and size under it */}
+        <View style={{ gap: SPACE.s1 }}>
+          <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.pick}</Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel={vm.detailHead} style={{ flexDirection: "row", gap: SPACE.s2 }}>
+            {vm.details.map((o) => {
+              const on = o.k === detail;
+              return (
+                <Pressable key={o.k} onPress={() => setDetail(o.k)} accessibilityRole="radio" aria-checked={on}
+                           accessibilityLabel={o.label} testID={`option-${o.k}`}
+                           style={{ flex: 1, gap: SPACE.s1, padding: on ? 3 : 4, borderWidth: on ? 2 : 1,
+                                    borderColor: on ? palette.accent : palette.line2, backgroundColor: on ? palette.tint : palette.card }}>
+                  {spot ? <LivePicture key={`${o.k}-${spot.join(",")}`} at={spot} detail={o.k} palette={palette} />
+                    : <View style={{ width: "100%", aspectRatio: 1, backgroundColor: palette.line2 }} />}
+                  <View style={{ paddingHorizontal: SPACE.s1 }}>
+                    <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{o.t}</Text>
+                    {o.size !== "" && <Text style={{ ...TYPE.small, color: palette.sub }}>{o.size}</Text>}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
         <Card palette={palette} testID="corridor-save-size">
           <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.size.line}</Text>
           {vm.size.sub && <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.size.sub}</Text>}
         </Card>
         {vm.refused && <Text style={{ ...TYPE.small, color: palette.closed }} testID="corridor-save-refused">{vm.refused}</Text>}
         <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.note}</Text>
+      </ScrollView>
+      {/* Download stays in sight under what scrolls: the window is never scrolled to find it */}
+      <View style={{ paddingHorizontal: SPACE.s3, paddingVertical: SPACE.s2 }}>
         <Button palette={palette} label={vm.download.label} icon="download" testID="corridor-save-download"
                 onPress={vm.download.enabled ? download : undefined} />
-      </ScrollView>
+      </View>
     </View>
   );
 
