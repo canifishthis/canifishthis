@@ -25,8 +25,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { STYLE_META, runtimeStyle } from "@app/map";
 import { PMTILES } from "../packages/map/src/tile-access";
-import { nativeStyle } from "../packages/map/src/native-style";
-import { mapboxDialect } from "../packages/map/src/native/mapbox/dialect";
+import { nativeStyle } from "../packages/map/src/native/style";
 import { statusInput } from "../packages/map/src/colouring";
 import { NO_VALUES, type ChannelValues } from "../packages/map/src/style";
 import type { SalmonFacts, StatusIndex } from "@app/core";
@@ -74,14 +73,14 @@ describe("MapLibre will accept what we hand it", () => {
 });
 
 /*
- * THE PHONE'S STYLE TOO (N2), PER ENGINE (T1154): each dialect's style through that engine's own validator. MapLibre
- * Native is handed `nativeStyle`: the same layers with no `promoteId`, no fill-pattern, no gauge pill, and the basin
+ * THE PHONE'S STYLE TOO (N2, T1154): the phone's style through Mapbox's own validator. Mapbox (MapLibre Native before
+ * T1433) is handed `nativeStyle`: the same layers with no `promoteId`, no fill-pattern, no gauge pill, and the basin
  * field's values written in as a lookup by `basin_id` — the one expression the web never sends. A style that fails to
- * parse on a phone is dropped layer by layer, silently. One row today; a second engine adds its dialect and its spec.
+ * parse on a phone is dropped layer by layer, silently.
  */
-const DIALECTS = [{ name: "Mapbox", dialect: mapboxDialect, validate: validateStyleMin }];
+const PHONE = [{ name: "Mapbox", validate: validateStyleMin }];
 
-for (const { name, dialect, validate } of DIALECTS) describe(`${name} will accept what we hand it`, () => {
+for (const { name, validate } of PHONE) describe(`${name} will accept what we hand it`, () => {
   for (const theme of Object.keys(STYLE_META.themes)) {
     // (T594) on both grounds: over satellite the stream lines open (`line-gap-width`) and the lake fills fade
     it(`validates in the ${theme} theme, in every colour mode, with basin values, on the map and on satellite`, () => {
@@ -90,7 +89,7 @@ for (const { name, dialect, validate } of DIALECTS) describe(`${name} will accep
         const { style } = nativeStyle({
           at: AT, theme, view: "plain", modes, basemap, gauges: AT.gauges,
           areaData: { basin: { "B-1": { standing: 30 }, "7": { standing: -100 } } },
-        }, dialect);
+        });
         for (const e of validate(style as never))
           problems.push(`${JSON.stringify(modes)} ${basemap}: ${e.message}`);
       }
@@ -104,7 +103,7 @@ for (const { name, dialect, validate } of DIALECTS) describe(`${name} will accep
  * gear marks, no-access dots and order fade) reads the salmon chain label `sp` ahead of the day's profile — a `case` the
  * plain matrix above never builds (it is handed no day). Shown, and isolated away by a legend tap; both grounds.
  */
-for (const { name, dialect, validate } of DIALECTS) describe(`${name} accepts the finfish closure paint`, () => {
+for (const { name, validate } of PHONE) describe(`${name} accepts the finfish closure paint`, () => {
   it("every Standard layer with a chain closed to all fishing, on the map and on satellite, shown and isolated away", () => {
     const facts = { handles: "0".repeat(16), chains: 2, chainOf: () => 1, payload: {
       format: "salmon/4", credit: "DFO", default: 0, regions: {}, gears: [], unmapped: [],
@@ -121,7 +120,7 @@ for (const { name, dialect, validate } of DIALECTS) describe(`${name} accepts th
     for (const only of [null, "own"] as const) for (const basemap of ["map", "satellite"] as const) {
       const status = statusInput({ index, day, only }, { facts, day }).values() as ChannelValues["status"];
       const { style } = nativeStyle({ at: AT, theme: "light", view: "plain", modes, basemap, gauges: AT.gauges,
-                                      values: { ...NO_VALUES, status, method } }, dialect);
+                                      values: { ...NO_VALUES, status, method } });
       expect(JSON.stringify(style)).toContain('["feature-state","sp"]');
       for (const e of validate(style as never)) problems.push(`${only} ${basemap}: ${e.message}`);
     }

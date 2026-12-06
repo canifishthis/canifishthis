@@ -1,6 +1,7 @@
 import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { generatedImages, nativeImageName, nativeImages, themedImageRefs } from "../packages/map/src/images";
+import { generatedImages } from "../packages/map/src/images";
+import { nativeImageName, nativeImages, themedImageRefs } from "../packages/map/src/native/images";
 import { pngBytes, pngDataUri } from "../packages/map/src/png";
 
 /** The RGBA back out of a PNG `pngBytes` wrote: IHDR's size, IDAT inflated, the filter bytes dropped. */

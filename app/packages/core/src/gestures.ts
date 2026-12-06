@@ -104,7 +104,7 @@ export function follow(d: number, free: boolean): number {
 }
 
 /**
- * THE MAP'S GESTURES, one policy for both bindings: `Map.web.tsx` turns it into maplibre-gl options
+ * THE MAP'S GESTURES, one policy for both bindings: the web map (`@app/map` `web/useMapInstance.ts`) turns it into maplibre-gl options
  * (`@app/map` `maplibreGestures`), the native map into the phone engine's props.
  */
 export const MAP_GESTURES = {

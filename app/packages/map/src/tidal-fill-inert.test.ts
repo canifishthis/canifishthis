@@ -4,8 +4,8 @@
  */
 import { describe, expect, it } from "vitest";
 import * as sections from "./sections";
-import { nativeRenderer } from "./adapters/native";
-import { webRenderer } from "./adapters/web";
+import { nativeRenderer } from "./native/renderer";
+import { webRenderer } from "./web/renderer";
 import { MAP_STYLE } from "./style";
 import * as core from "@app/core";
 

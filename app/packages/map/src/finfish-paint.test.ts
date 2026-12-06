@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { SalmonFacts, StatusIndex } from "@app/core";
-import { baseAdapter, type MapHandle } from "./adapters/contract";
+import { baseAdapter, type MapHandle } from "./contract";
 import { Colouring, salmonInput, statusInput, type LabelTarget, type TileRenderer, type TileSections } from "./colouring";
 import { closedCuePaint, gearShown, noAccessShown, paintFor } from "./paint";
 import { NO_VALUES, STYLE_META, resolveTheme, shadeHex, type ChannelValues } from "./style";
@@ -96,7 +96,7 @@ describe("the Standard map under a DFO finfish closure", () => {
     const target: LabelTarget = { setState: (l, id, s) => states.push(`${l} ${id} ${JSON.stringify(s)}`), clearAll: () => {} };
     const tiles: TileSections[] = [{ stream: [100, 7] }];
     const renderer: TileRenderer = { loaded: () => tiles, restore: () => {} };
-    const adapter = baseAdapter("web");
+    const adapter = baseAdapter();
     adapter.setLayerMode(h, "stream", "profile", "light");
     const c = new Colouring(adapter);
     c.set(h, target, renderer, "status", statusInput({ index: INDEX, day: JUL20 }), "light");

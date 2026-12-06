@@ -1,7 +1,7 @@
 /**
  * N2 — ONE CONTRACT, BOTH MAPS. The same op script (mount with status data and a selection, change the selection, tap,
  * settle) is run against `Map.web.tsx` over a recording maplibre-gl and against `Map.native.tsx` over a recording
- * `@rnmapbox/maps` (the phone's one engine, T1433, reached through the real `native/engine.ts`), each mocked AT ITS
+ * `@rnmapbox/maps` (the phone's one engine, T1433, through the real `native/mapbox/`), each mocked AT ITS
  * BOUNDARY (the SDK module), and the two command logs must be the same strings: which feature-states were set and
  * removed on which source-layer with which id (and its TYPE), which boxes were queried, and what the app was told a tap
  * and the screen hold.
@@ -16,11 +16,12 @@ import { useEffect, useImperativeHandle, useMemo, type ReactNode } from "react";
 import { CAMERA_BOUNDS, MIN_ZOOM, MAP_GESTURES, fitCamera, fitZoomLimit, fitZoomOf, setFailureSink } from "@app/core";
 import type { MapProps } from "./map-props";
 import type { StatusIndex } from "@app/core";
-import { maplibreGestures, mapboxMapGestures } from "./gestures";
+import { maplibreGestures } from "./web/gestures";
+import { mapboxMapGestures } from "./native/gestures";
 import { colour, footRow, SHOW_SCALE } from "./chrome";
 import { requestMapZoom } from "./zoom-request";
 import { MARK_LABEL, MARK_RING, MARK_SOURCE, PIN_DOT, PIN_SOURCE } from "./point-marks";
-import { SPOT_SOURCE } from "./spot-marks";
+import { SPOT_SOURCE } from "./native/spot-marks";
 import { encodeTile } from "./mvt.fixture";
 import { encodePmtiles } from "./pmtiles.fixture";
 import { project } from "./trace-geometry";
@@ -329,7 +330,7 @@ const PLATFORMS = {
  * value a feature holds is not sent twice: `onceSink`).
  */
 const unset = (sl: string, id: number, key: string) => (platform === "native"
-  // (T345) a phone unsets a key by writing it (`adapters/native.ts` `raw.remove`); (T826) a highlight key is written
+  // (T345) a phone unsets a key by writing it (`native/renderer.ts` `raw.remove`); (T826) a highlight key is written
   // false, never null: iOS's bridge drops a null-valued key (`unsetValue`)
   ? `set atlas/${sl} number:${id} {"${key}":false}` : `remove atlas/${sl} number:${id} ${key}`);
 let platform = "";

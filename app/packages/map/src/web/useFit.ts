@@ -4,7 +4,7 @@
 import { fitAtMost, fitZoomLimit, fitZoomOf, padBbox, refineFit, unionBbox, type Bbox } from "@app/core";
 import { useEffect, useRef, type MutableRefObject } from "react";
 import type { MapProps } from "../map-props";
-import { syncSize } from "../size";
+import { syncSize } from "./size";
 import type { WebMapRefs } from "./refs";
 import { cameraMs } from "../motion";
 

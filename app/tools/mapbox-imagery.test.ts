@@ -10,8 +10,7 @@ import { IMAGERY, IMAGERY_CREDIT, LICENCE_ROWS, MAPBOX, MENU_WORDS } from "@app/
 import { runtimeStyle } from "@app/map";
 import { PMTILES } from "../packages/map/src/tile-access";
 import { imageryTiles } from "../packages/map/src/endpoints";
-import { nativeStyle } from "../packages/map/src/native-style";
-import { mapboxDialect } from "../packages/map/src/native/mapbox/dialect";
+import { nativeStyle } from "../packages/map/src/native/style";
 import { IMAGERY_LINE, linkAt, partsText } from "../packages/map/src/credits";
 
 vi.mock("../packages/core/src/engine-imagery/index.web.ts", async () => await import("../packages/core/src/engine-imagery/index.native.ts"));
@@ -52,7 +51,7 @@ describe("(T1411) the phone's satellite is Mapbox's", () => {
   });
   it("the phone's style reads it by url (no Esri template), credited while satellite is drawn and not on the map", () => {
     const src = (basemap: "map" | "satellite") => nativeStyle({ at: { ...AT, imagery: imageryTiles(IMAGERY, null) },
-      theme: "light", view: "plain", basemap, gauges: "" }, mapboxDialect).style.sources.imagery as Src;
+      theme: "light", view: "plain", basemap, gauges: "" }).style.sources.imagery as Src;
     expect(src("satellite")).toEqual({ type: "raster", url: "mapbox://mapbox.satellite", tileSize: 256, maxzoom: 19, attribution: WORDS });
     expect(src("map").attribution).toBeUndefined();
     // whatever template was handed in, the source is Mapbox's url

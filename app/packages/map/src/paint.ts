@@ -1,6 +1,6 @@
 /**
  * WHAT A LAYER IS PAINTED WITH, for one mode — the paint functions and the runtime layers' ids and constants that the
- * style composer (`runtime-style.ts`, the first frame) and the adapter (`adapters/contract.ts`, every frame after it)
+ * style composer (`runtime-style.ts`, the first frame) and the adapter (`contract.ts`, every frame after it)
  * share. One module, so the first frame and every frame after it are painted the same way.
  */
 import { ATLAS_MAX_ZOOM, type GearMark } from "@app/core";

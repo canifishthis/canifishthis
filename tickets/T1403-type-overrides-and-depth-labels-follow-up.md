@@ -17,7 +17,7 @@ too wide to fold into that PR. Release: the one after T1401.
    `tools/ui-contract.allow.json` to match; no size moves (pictures before and after prove it).
 2. `BasinDays.tsx` "—" in a 12 px swatch: `lineHeight: 12` equal to its size; check text scale 1.3 on Android
    (clipped or not) and fix it as a mark, not words.
-3. The native scale card (`Map.native.tsx`, T1400) uses literal offsets (`-6`, `-5`) and `fontSize: 12`,
+3. The native scale card (`native/ScaleBar.tsx`, T1400) uses literal offsets (`-6`, `-5`) and `fontSize: 12`,
    `lineHeight: 15`: take them from `MAP_EDGE` / `SPACE` / a `TYPE` token, matched to the web `controls.css`.
 4. Depth lines on the map print both units ("12 m / 39 ft", `layers.source.json` `feetSuffix`, T1293), while T1397's
    owner pick is "metres or feet, never both". Make the line labels follow the Depth units setting on both engines

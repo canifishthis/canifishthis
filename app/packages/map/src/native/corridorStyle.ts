@@ -15,7 +15,7 @@
  * the owner ruled corridors out of the web (2026-12-05); the layers live here, under `native/`, which no web file may
  * import (rule 34a, `tools/check-platform.mjs` rule 5), as the route overlay and look A's runtime layers live beside
  * `runtime-style.ts`. Colours are tokens by name (`resolveTheme`), never literals. The data is baked into the style: a
- * phone's GeoJSON source takes only the data its style declares (`native-style.ts`), and the list changes rarely.
+ * phone's GeoJSON source takes only the data its style declares (`style.ts`), and the list changes rarely.
  */
 import { reportFailure } from "@app/core";
 import { CORRIDOR_MIN_ZOOM, type CorridorDraw } from "@app/core/corridors";

@@ -1,7 +1,7 @@
 /**
  * (T418) A STYLE ASSET THAT WOULD NOT LOAD — the sprite, a glyph range, a source's data (the `outside` mask) — is
  * REPORTED, once per asset a run, not only logged. MapLibre Native (before T1433) said it only in its own log (`LogManager`, an
- * `[ERROR] [Style]` line the binding prints with `console.error`; the engine hands it over as `engineLog`,
+ * `[ERROR] [Style]` line the binding prints with `console.error`; the engine hands it over as `mapboxLog`,
  * the removed `maplibre/log.ts`), never through an event the map can catch, so the map reads its log for exactly these lines. The line is still printed (the handler returns false): the report adds to
  * the log, it does not replace it.
  *
@@ -33,11 +33,11 @@ export function styleAssetFailure(e: NativeLogEvent): { key: string; error: Erro
 }
 
 /** What the engine's log offers (MapLibre Native's `LogManager`; Mapbox's is `mapbox/log.ts`): one handler for the whole app (the binding's own, replaced). */
-export interface EngineLog { onLog(h: (e: NativeLogEvent) => boolean): void }
+export interface AssetLog { onLog(h: (e: NativeLogEvent) => boolean): void }
 
 let watching = false;
 /** Install the watch once (the first native map mounted): every later map shares MapLibre's one log. */
-export function watchStyleAssets(log: EngineLog): void {
+export function watchStyleAssets(log: AssetLog): void {
   if (watching) return;
   watching = true;
   log.onLog((e) => {

@@ -1,6 +1,6 @@
 /**
- * T131 — a tap on a spot mark, as BOTH renderers carry it out (`pressSpot`, the one function `Map.web.tsx` and
- * `Map.native.tsx` call): a spot opens through the app; a group eases the camera to the zoom that parts it, at its
+ * T131 — a tap on a spot mark, as BOTH renderers carry it out (`pressSpot`, the one function `web/` and
+ * `native/usePress.ts` call): a spot opens through the app; a group eases the camera to the zoom that parts it, at its
  * middle; a group no zoom parts goes to the app's list. Each is ONE call, and nothing else is called.
  */
 import { describe, expect, it } from "vitest";

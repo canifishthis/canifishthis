@@ -4,8 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { creditLines } from "./credits";
-import { nativeStyle } from "./native-style";
-import { mapboxDialect } from "./native/mapbox/dialect";
+import { nativeStyle } from "./native/style";
 
 type S = { layers: { id: string; layout?: Record<string, unknown> }[]; sources: Record<string, { attribution?: string }> };
 const AT = { atlas: "file:///a.pmtiles", basemap: "file:///b.pmtiles" };
@@ -14,8 +13,8 @@ const base = { at: AT, theme: "light", view: "plain", modes: {}, hide: [], group
 
 describe("the Depth colouring's credit (T1269 + T1270)", () => {
   it("the surveyed mode alone credits Lake depth; the plain look does not", () => {
-    const tint = nativeStyle({ ...base, modes: { lake: "surveyed" } }, mapboxDialect).style as unknown as S;
-    const plain = nativeStyle(base, mapboxDialect).style as unknown as S;
+    const tint = nativeStyle({ ...base, modes: { lake: "surveyed" } }).style as unknown as S;
+    const plain = nativeStyle(base).style as unknown as S;
     expect([!!tint.sources["credit-depth"]?.attribution,
             tint.layers.find((l) => l.id === "credit-depth")?.layout?.visibility,
             !!plain.sources["credit-depth"]?.attribution]).toEqual([true, "visible", false]);

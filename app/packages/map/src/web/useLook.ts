@@ -5,7 +5,7 @@
 import { useEffect, useRef } from "react";
 import { withoutEngineKeys } from "../colouring";
 import { applyLook } from "../look";
-import { webLookWatch } from "../look-drawn";
+import { webLookWatch } from "./lookWatch";
 import type { MapProps } from "../map-props";
 import { tracePaint } from "../trace-overlay";
 import { layerHandle } from "./handles";

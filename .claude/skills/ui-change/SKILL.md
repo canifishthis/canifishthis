@@ -28,6 +28,7 @@ Rule of the skill: **use the system; never type a one-off.** If the system lacks
 | Icons | `Icon` from `icons.tsx` (Lucide copies); sizes 16/20/24 | `icons.tsx` | |
 | Map key | `MapKeyChip` + `MapKeyCard` (the owner's pick: one key pattern on every map tab) | `ui-native/src/shell/MapKey.tsx` | |
 | Map layers | edit `layers.source.json`, then `pnpm style:build` | `packages/map/style/` | `pnpm style` |
+| Map controls and overlays | the shared credits `MapCredits.tsx` and row `chrome.ts`; the web map's own in `web/` (`controls.css`), the phone map's in `native/` (`MapOverlays.tsx`, `ScaleBar.tsx`): a change lands on both (T1433) | `packages/map/src/` | `pnpm platform` |
 | Shared parts | `Badge`, `Divider`, `Chevron` / `NavRow` / `Disclosure`, `LegendRow` / `Swatch`, `Card`, `SectionHead` | `ui-native/src/` | `pnpm ui` |
 
 ## 3. The look rules (the owner's; source in brackets)
@@ -54,6 +55,6 @@ meanwhile; write his answer into the ticket's `## Owner` line the same turn.
 - `rtk proxy pnpm -C app check` (unfiltered; it runs `pnpm ui`).
 - Pictures before and after: phone 320 / 360 / 390 wide and web 900 / 1280; light, dark and cvd; text scale 1, 1.15,
   1.3. Web (MapLibre): `bash scripts/app-dev.sh`, then http://localhost:39218. Phone (Mapbox, the only phone engine since
-  T1433): the Android emulator and the iPhone simulator.
+  T1433): the kept `n1_pixel_mapbox` emulator and `n1_iphone_mapbox` simulator, the test bed's defaults.
 - `tools/system-text-labels.test.ts` for any new label or key row; `tools/cvd.test.ts` for a new colour or mark.
 - Test anchors and testIDs stay; a reworded string updates its whole-string test in the same commit.

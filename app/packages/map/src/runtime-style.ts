@@ -504,7 +504,7 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
        * paint: the flavour is Protomaps' and is deliberately not ours to restyle (see the
        * file header), and a wash is one layer to turn on rather than forty to recolour.
        *
-       * Opacity 0 by default. `Map.web` raises it when the stream layer is in `standing`
+       * Opacity 0 by default. The web map (`web/`) raises it when the stream layer is in `standing`
        * mode, which is exactly when the Conditions ramp is on screen.
        */
       { id: "basemap-wash", type: "background" as const,

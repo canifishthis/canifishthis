@@ -1,7 +1,8 @@
 /** (T173) The fish obstacle icons as pixels, and the style naming exactly the images that exist. */
 import { describe, expect, it } from "vitest";
 import { OBSTACLE_ICON_KINDS } from "@app/core";
-import { generatedImages, isGeneratedImage, nativeImages } from "./images";
+import { generatedImages, isGeneratedImage } from "./images";
+import { nativeImages } from "./native/images";
 import { obstacleIconImage, obstacleImageId } from "./obstacle-icons";
 import { rgb } from "./raster";
 import { colour } from "./chrome";

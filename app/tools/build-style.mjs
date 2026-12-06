@@ -1103,7 +1103,7 @@ for (const v of src.views ?? [])
 
 /*
  * THE FIELD (`field` on one polygon layer — the Conditions basins): the colour modes in which it is drawn at all, and the
- * layers it COVERS — each of which takes the field's maxzoom as its floor while the field is drawn (adapters/contract.ts
+ * layers it COVERS — each of which takes the field's maxzoom as its floor while the field is drawn (packages/map/src/contract.ts
  * `zoomFor`). Emitted as {layer, handover, drawnIn, covers: {id: the floor it returns to}} so the adapter needs nothing
  * else: a generated layer's own minzoom, or for a layer the runtime adds (`covers.runtime`) the floor given here.
  */

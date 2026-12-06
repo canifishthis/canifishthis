@@ -17,11 +17,10 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { baseAdapter, type MapHandle } from "../packages/map/src/adapters/contract";
+import { baseAdapter, type MapHandle } from "../packages/map/src/contract";
 import { paintFor } from "../packages/map/src/paint";
 import { applyLook } from "../packages/map/src/look";
-import { nativeStyle } from "../packages/map/src/native-style";
-import { mapboxDialect } from "../packages/map/src/native/mapbox/dialect";
+import { nativeStyle } from "../packages/map/src/native/style";
 import { runtimeStyle } from "../packages/map/src/runtime-style";
 import { PMTILES } from "../packages/map/src/tile-access";
 import { MAP_STYLE, STYLE_META, colorExpression, resolveTheme, shownLayers } from "../packages/map/src/style";
@@ -60,7 +59,7 @@ describe("the flow arrows are the Conditions view's own", () => {
   it("web: drawn on the Conditions tab, taken back on the Map tab (one map, both tabs, in turn)", () => {
     const { h, vis } = recorder();
     const errors: Error[] = [];
-    const adapter = baseAdapter("web");
+    const adapter = baseAdapter();
     applyLook(adapter, h, has, { view: "plain", theme: "light", modes: { stream: "standing" },
                                  hide: ["mu", "region"], show: shownLayers("conditions") }, (e) => errors.push(e));
     const onConditions = vis[ARROWS];
@@ -75,9 +74,9 @@ describe("the flow arrows are the Conditions view's own", () => {
                      gauges: '{"type":"FeatureCollection","features":[]}' };
     const vis = (s: unknown) => ((s as { layers: L[] }).layers.find((l) => l.id === ARROWS)!.layout!.visibility);
     const cond = nativeStyle({ ...common, modes: { stream: "standing" }, hide: ["mu", "region"],
-                               show: shownLayers("conditions") }, mapboxDialect);
+                               show: shownLayers("conditions") });
     // A phone's Map tab colours by the day's `profile`, as the web's does (T74: one engine on both)
-    const map = nativeStyle({ ...common, modes: { stream: "profile" }, hide: [] }, mapboxDialect);
+    const map = nativeStyle({ ...common, modes: { stream: "profile" }, hide: [] });
     expect({ conditions: vis(cond.style), map: vis(map.style), errors: [...cond.errors, ...map.errors] })
       .toEqual({ conditions: "visible", map: "none", errors: [] });
   });
@@ -156,7 +155,7 @@ describe("an arrow is its stream's colour", () => {
     const paint: Record<string, Record<string, unknown>> = {};
     const h: MapHandle = { setVisibility: () => {}, setFeatureState: () => {}, clearFeatureStates: () => {},
                            setPaint: (id, p, v) => { (paint[id] ??= {})[p] = v; } };
-    baseAdapter("web").setLayerMode(h, "stream", "standing", "light");
+    baseAdapter().setLayerMode(h, "stream", "standing", "light");
     const t = resolveTheme("light");
     expect(paint[ARROWS]).toEqual({ "text-color": colorExpression("stream", "standing", t),
                                     "text-halo-color": t["color.outside"], "text-halo-width": 1.2,

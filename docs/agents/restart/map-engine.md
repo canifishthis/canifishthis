@@ -8,7 +8,8 @@ ledger rows; this page says what holds now and what is next.
   build: dev, test bed, CI, store. MapLibre Native, its patch, the engine switch (`EXPO_PUBLIC_MAP_ENGINE`) and the
   local MapLibre Android build are gone. Switching back is reverting T1433's PR and proving it again, not one value.
 - The web stays MapLibre GL JS over PMTiles. Both read the one style (`layers.source.json`, `pnpm style:build`).
-- The shell (`Map.native.tsx`) reaches the engine only through `native/engine.ts` (check-boundaries' engine rule).
+- (T1433 step 2) Each map in its own folder of `app/packages/map/src/`: the web's `web/` (`WebMap.tsx`), the phone's
+  `native/` (`PhoneMap.tsx` and a hook per job); only `native/` reaches the engine (check-boundaries' engine rule).
 - Mapbox reads no PMTiles: the app's local tile server (127.0.0.1, `modules/tile-server`) serves the installed
   archives and reports each tile's ids. Satellite on the phone is Mapbox Satellite, on the web Esri
   (`core/src/engine-imagery/index.native.ts` / `index.web.ts`).
@@ -18,10 +19,8 @@ ledger rows; this page says what holds now and what is next.
 ## Devices (owner 12-05: "testing while spending users is okay")
 - Monthly users are no longer a limit; T1386's usage warnings are the guard.
 - The kept devices `n1_pixel_mapbox` (AVD) and `n1_iphone_mapbox` (iOS sim) stay reinstall only: never uninstall,
-  `pm clear` or `simctl erase`. Device runs go through `scripts/heavy.sh` on HEAVY_LOCK `$HOME/.claude/heavy-job-3.lock`.
+  `pm clear` or `simctl erase`. They are the test bed's defaults (T1433 step 2); `--fresh` is refused on them. Device runs go through `scripts/heavy.sh` on HEAVY_LOCK `$HOME/.claude/heavy-job-3.lock`.
 
 ## Next
-- T1433 step 2: the map code laid out again (web map and phone map each in its own folder, sharing only the style,
-  core rules and hooks), after the corridors saving lane merges.
 - The licences table still holds Esri's name and wording as its own literal (`app/packages/core/src/menu/licences.ts`).
 - The golden style file is re-recorded on any intended look change (`STYLE_GOLDEN=write`).

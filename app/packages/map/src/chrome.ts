@@ -93,8 +93,8 @@ export interface FootRow {
   readonly stacked: boolean;
 }
 /**
- * (T1431) WHAT AN ENGINE DRAWS OF THE MAP'S CREDITS, said once by the engine (`native/<engine>/index.ts`, through
- * `native/engine.ts`): `logo` its own logo (Mapbox's), `sdkButton` its own credit button (Mapbox's (i)). With no button of its
+ * (T1431) WHAT AN ENGINE DRAWS OF THE MAP'S CREDITS, said once by the engine (`native/mapbox/View.tsx`
+ * `MAPBOX_CREDITS`): `logo` its own logo (Mapbox's), `sdkButton` its own credit button (Mapbox's (i)). With no button of its
  * own the credit button is ours (the ©). The web has no engine of that kind: `NO_ENGINE_CREDITS`. The shell reads these and
  * names no engine.
  */
@@ -148,7 +148,7 @@ export const SHOW_SCALE = true;
  */
 export const GEOMETRY = {
   // scaleTall: the scale's own height (its label's 15 + 2 px line, the 7 px ruler and its 1.5 px stroke, rounded up);
-  // scaleCard: how far its card stands out above it (Map.native.tsx, T1400)
+  // scaleCard: how far its card stands out above it (native/ScaleBar.tsx, T1400)
   scaleLeft: 16, scaleMax: 92, scaleBottom: 8, scaleTall: 26, scaleCard: 5, scaleRing: 6, buttonGap: 14,
   right: 16, bottom: 10, chip: 28, target: 44, gap: 6, esriBadgeMax: 100, cardMax: 340,
 } as const;

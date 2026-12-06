@@ -10,7 +10,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { readingDayOf, type LakeFacts, type StatusCode, type StatusIndex, type SurveyState } from "@app/core";
-import { baseAdapter, type MapHandle } from "./adapters/contract";
+import { baseAdapter, type MapHandle } from "./contract";
 import { paintFor } from "./paint";
 import { Colouring, standingInput, statusInput, stockedInput, surveyInput, type LabelTarget,
          type StandingFeed,
@@ -92,7 +92,7 @@ function rig(modes: Record<string, string> = { stream: "profile", lake: "profile
   };
   let tiles: TileSections[] = [];
   const renderer: TileRenderer = { loaded: () => tiles, restore: () => log.push("restore") };
-  const adapter = baseAdapter("web");
+  const adapter = baseAdapter();
   for (const [l, m] of Object.entries(modes)) adapter.setLayerMode(h, l, m, "light");
   const c = new Colouring(adapter);
   const take = () => log.splice(0);

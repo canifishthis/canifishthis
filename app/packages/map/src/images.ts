@@ -1,14 +1,13 @@
 /**
  * THE MAP'S GENERATED IMAGES — the gauge label's pill, the five hatches and the route overlay's "you are here" pin — in
  * one theme's colours. ONE list for both renderers (T74): the web adds them with `map.addImage` (`web/images.ts`), the
- * phone hands them to the binding's `Images` as PNG `data:` URIs (`nativeImages`), so the two draw the same marks.
+ * phone hands them to the binding's `Images` as PNG `data:` URIs (`native/images.ts` `nativeImages`), so the two draw the same marks.
  */
 import { accessImages } from "./access-icons";
 import { colour } from "./chrome";
 import { hatchImage } from "./hatch";
 import { hereImage } from "./here-mark";
 import { pillImage } from "./pill";
-import { pngDataUri } from "./png";
 import { STYLE_META } from "./style";
 import { OBSTACLE_IMAGE_PREFIX, obstacleIconImage, obstacleImageId } from "./obstacle-icons";
 import { HERE_IMAGE } from "./trace-overlay";
@@ -53,38 +52,4 @@ export function generatedImages(theme: string, access = true): GeneratedImage[] 
   // AND THE ACCESS MARKS' ICONS (T1401): a launch, a dock or marina, a campground, alone and side by side, plain and brown (`access-icons.ts`)
   if (access) out.push(...accessImages(theme));
   return out;
-}
-
-/**
- * A generated image's name in a PHONE's style: per theme. The binding's `Images` adds a name once and never replaces
- * it, so a theme change (a style swap) must ask for new names — `nativeStyle` renames the references to match.
- */
-export const nativeImageName = (id: string, theme: string): string => `${id}.${theme}`;
-
-/** What the binding's `Images` takes for one image: a source with its scale, and a stretchable image's zones. */
-export interface NativeImage {
-  source: { uri: string; scale: number };
-  stretchX?: [number, number][];
-  stretchY?: [number, number][];
-  content?: [number, number, number, number];
-}
-
-/** The generated images as the phone's `Images` takes them, under their per-theme names (`access`: with the access marks' icons). */
-export function nativeImages(theme: string, access = true): Record<string, NativeImage> {
-  const out: Record<string, NativeImage> = {};
-  for (const g of generatedImages(theme, access)) {
-    const img: NativeImage = { source: { uri: pngDataUri(g.width, g.height, g.data), scale: g.pixelRatio } };
-    if (g.stretchX) img.stretchX = g.stretchX;
-    if (g.stretchY) img.stretchY = g.stretchY;
-    if (g.content) img.content = g.content;
-    out[nativeImageName(g.id, theme)] = img;
-  }
-  return out;
-}
-
-/** `v` with every reference to a generated image (a string anywhere in a paint/layout value) renamed for `theme`. */
-export function themedImageRefs(v: unknown, theme: string): unknown {
-  if (typeof v === "string") return isGeneratedImage(v) ? nativeImageName(v, theme) : v;
-  if (Array.isArray(v)) return v.map((x) => themedImageRefs(x, theme));
-  return v;
 }

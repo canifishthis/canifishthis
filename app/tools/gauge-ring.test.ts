@@ -11,8 +11,7 @@
 import { describe, expect, it } from "vitest";
 import { runtimeStyle } from "@app/map";
 import { PMTILES } from "../packages/map/src/tile-access";
-import { nativeStyle } from "../packages/map/src/native-style";
-import { mapboxDialect } from "../packages/map/src/native/mapbox/dialect";
+import { nativeStyle } from "../packages/map/src/native/style";
 import { GAUGE_ONLY_RING_PX } from "../packages/map/src/gaugeDots";
 import { resolveTheme, STYLE_META } from "../packages/map/src/style";
 import { MODELS, worstSeparation } from "./cvd";
@@ -45,7 +44,7 @@ describe("a gauge reporting only the other quantity: a ringed grey dot, no words
       const t = resolveTheme(th) as Record<string, unknown>;
       for (const style of [runtimeStyle(AT as never, th, { gauges: "standing" }, PMTILES),
                            nativeStyle({ at: AT as never, theme: th, view: "conditions", modes: { gauges: "standing" },
-                                         basemap: "satellite", gauges: AT.gauges }, mapboxDialect).style]) {
+                                         basemap: "satellite", gauges: AT.gauges }).style]) {
         const dot = layer(style, "gauge-dot").paint!;
         expect(dot["circle-stroke-color"]).toEqual(["case", LEVEL, t["color.gauge.only"], expect.any(String)]);
         expect(dot["circle-stroke-width"]).toEqual(["case", LEVEL, GAUGE_ONLY_RING_PX, 2]);

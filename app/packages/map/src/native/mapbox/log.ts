@@ -1,5 +1,5 @@
 /**
- * (T1155) THE MAPBOX ENGINE'S LOG, as the style-asset watch reads it (`../styleAssets.ts`, `EngineLog`). MapLibre Native (before T1433)
+ * (T1155) THE MAPBOX ENGINE'S LOG, as the style-asset watch reads it (`../styleAssets.ts`, `AssetLog`). MapLibre Native (before T1433)
  * said a sprite, glyph range or source that would not load only in its log (`LogManager`); the Maps SDK says it as an
  * EVENT, `onMapLoadingError` (`{ error, type: style | sprite | source | glyphs | tile, sourceId?, tileId? }`, both
  * platforms), which `View.tsx` hands here (`mapLoadingError`). Each asset kind is put in the words the watch already
@@ -13,7 +13,7 @@
  *
  * Mapbox's own native log (`Logger`, `@rnmapbox/maps`) stays the binding's, printed as it prints it.
  */
-import type { EngineLog, NativeLogEvent } from "../styleAssets";
+import type { AssetLog, NativeLogEvent } from "../styleAssets";
 
 /** What `onMapLoadingError` hands the map (`MapLoadingErrorPayload`, `@rnmapbox/maps`). */
 export interface MapLoadingError { error: string; type?: string; sourceId?: string; tileId?: string }
@@ -21,7 +21,7 @@ export interface MapLoadingError { error: string; type?: string; sourceId?: stri
 let handler: ((e: NativeLogEvent) => boolean) | null = null;
 
 /** The log the watch installs its one handler on. */
-export const engineLog: EngineLog = { onLog: (h) => { handler = h; } };
+export const mapboxLog: AssetLog = { onLog: (h) => { handler = h; } };
 
 /** A load error from the map, in the log's words (null: not a style asset's). */
 export function assetLine(e: MapLoadingError): NativeLogEvent | null {

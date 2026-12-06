@@ -9,7 +9,8 @@ describe("(T1433) a phone bundle's map", () => {
     expect(phoneMap([at("packages/core/src/imagery.ts"), ...phone])).toEqual({ missing: [], web: [] });
     expect(phoneMap([...phone, at("packages/core/src/engine-imagery/index.web.ts")]))
       .toEqual({ missing: [], web: ["packages/core/src/engine-imagery/index.web.ts"] });
-    expect(phoneMap([phone[0]!]).missing).toEqual(["packages/core/src/engine-imagery/index.native.ts"]);
+    expect(phoneMap([phone[0]!]).missing).toEqual(["packages/map/src/native/mapbox/setup.ts",
+                                                   "packages/core/src/engine-imagery/index.native.ts"]);
     expect(phoneMap(WEB_MAP.map(at))).toEqual({ missing: PHONE_MAP, web: WEB_MAP });
   });
 

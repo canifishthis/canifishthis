@@ -16,7 +16,7 @@
  * draw on another water.
  *
  * ONE COLOURING PATHWAY. The copy's layers are painted with the stream's (and the lake's) own paint by the adapter in
- * the same call (`paint` in `adapters/contract.ts`), and every feature-state the map writes for one of the water's
+ * the same call (`paint` in `contract.ts`), and every feature-state the map writes for one of the water's
  * sections on the atlas is written to the copy as well (`mirrorSink`, and the web engine's label target): the copy
  * reads `standing`, `p`, `selected`, `water` exactly as the atlas line does. A copy is drawn as a highlight — at least
  * the selected width (`width.stream.highlight`) — because at the zooms it is needed for, the water's own width is a
@@ -329,6 +329,13 @@ export interface CopyTarget {
   set(id: number, state: Record<string, unknown>): void;
   remove(id: number, key?: string): void;
 }
+
+/**
+ * (T175) The water copy a map keeps, and where its states go: every per-section state written for one of its sections
+ * is written there too (`mirrorSink`). Absent, nothing is mirrored. Both renderers take one (`web/renderer.ts`,
+ * `native/renderer.ts`).
+ */
+export interface CopyMirror { copy(): WaterCopy | null; target(): CopyTarget | null }
 
 /**
  * THE ONE PATHWAY, TWICE WRITTEN: a renderer's state sink that also writes every per-section state it is given for one

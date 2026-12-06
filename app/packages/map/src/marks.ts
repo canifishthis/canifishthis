@@ -47,7 +47,7 @@ export function hangBelow(ys: readonly (number | null)[]): boolean[] {
 /**
  * (T151) A mark label's face — NORMAL weight on both maps (owner 2026-10-23: "the bold in the section map view is also
  * weird"): a mark's words name a place; they are not an emphasis competing with the water's colours. One value, read
- * by the web map (`markElement`, a CSS font) and the phone's (`Map.native.tsx`, a loaded font family). The web names
+ * by the web map (`markElement`, a CSS font) and the phone's (`native/useMapMarks.ts`, a loaded font family). The web names
  * the SAME loaded face: the app registers Archivo per weight (`Archivo_400Regular`, expo-google-fonts) and no family
  * called "Archivo", so the old `Archivo,sans-serif` drew every label in the browser's fallback sans (T151 review).
  */

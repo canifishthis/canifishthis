@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { isolateDay, type DayProfiles } from "@app/core";
-import { baseAdapter, type MapHandle } from "./adapters/contract";
+import { baseAdapter, type MapHandle } from "./contract";
 import { CLOSED_CUE_LAYER, CLOSED_CUE_SHARE } from "./paint";
 import { runtimeStyle } from "./runtime-style";
 import { PMTILES } from "./tile-access";
@@ -27,7 +27,7 @@ describe("(T377) closed is striped as well as red", () => {
     for (const theme of ["light", "dark", "cvd"]) {
       const t = resolveTheme(theme);
       const { h, paint } = recorder();
-      const a = baseAdapter("web");
+      const a = baseAdapter();
       a.setLayerMode(h, "stream", "profile", theme);
       a.setChannel(h, "status", DAY, theme);
       const p = paint[CLOSED_CUE_LAYER]!;
@@ -42,7 +42,7 @@ describe("(T377) closed is striped as well as red", () => {
 
   it("Salmon: on the salmon day's closed", () => {
     const { h, paint } = recorder();
-    const a = baseAdapter("web");
+    const a = baseAdapter();
     a.setLayerMode(h, "stream", "salmon", "light");
     a.setChannel(h, "salmon", SALMON, "light");
     expect(paint[CLOSED_CUE_LAYER]!["line-opacity"]).toEqual(["case", IS("sp", "s3"), 1, 0]);
@@ -50,7 +50,7 @@ describe("(T377) closed is striped as well as red", () => {
 
   it("off in every other mode, before a day, and where a legend tap greys closed out", () => {
     const { h, paint } = recorder();
-    const a = baseAdapter("web");
+    const a = baseAdapter();
     for (const m of ["plain", "standing"]) {
       a.setLayerMode(h, "stream", m, "light");
       expect([m, paint[CLOSED_CUE_LAYER]!["line-opacity"]]).toEqual([m, 0]);

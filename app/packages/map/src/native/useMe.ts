@@ -1,0 +1,32 @@
+/**
+ * (T303) MY LOCATION ON THE PHONE MAP (`PhoneMap.tsx`): the camera to the fix, and the dot (`../me.ts`) for the binding.
+ */
+import { useEffect, useMemo, useRef } from "react";
+import type { MapRenderer } from "../contract";
+import type { MapProps } from "../map-props";
+import { meData, mePaint } from "../me";
+import { cameraMs } from "../motion";
+import type { Live } from "./live";
+
+export function useMe(live: Live, me: MapProps["me"], theme: MapProps["theme"], renderer: MapRenderer) {
+  // (T303) My location: the camera goes to the fix each time the button asks and, while following, to each new fix (as
+  // the web's `useMe`). The dot is ours (`me.ts`), not MapLibre's UserLocation, which drew nothing on Android.
+  const centred = useRef(0);
+  useEffect(() => {
+    if (!me?.on || !me.fix) return;
+    const pressed = me.centre !== centred.current;
+    centred.current = me.centre;
+    if (!pressed && !me.following) return;
+    renderer.easeTo({ lon: me.fix.lon, lat: me.fix.lat, zoom: pressed && me.zoom != null ? me.zoom : Math.max(live.camNow.current.zoom, 15) },
+                    { duration: cameraMs(pressed ? 500 : 300) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me?.centre, me?.on, me?.following, me?.fix?.lat, me?.fix?.lon]);
+  const meFix = me?.on ? me.fix : null;
+  const meJson = useMemo(() => meData(meFix), [meFix?.lat, meFix?.lon]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const meLook = useMemo(() => mePaint(theme, meFix), [theme, meFix?.lat, meFix?.accuracy]);  // eslint-disable-line react-hooks/exhaustive-deps
+  /** the reader's own pan or pinch stops following (our eases are not user interaction); the dot stays */
+  const meNow = useRef(me);
+  meNow.current = me;
+  // (test bed only) the camera link puts this map where a scenario asks, at once (`native/camProbe.ts`)
+  return { meJson, meLook, meNow };
+}

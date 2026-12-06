@@ -51,11 +51,11 @@ two weeks old; the SDK is pinned as a set, never one module alone. Packages with
 - `@expo-google-fonts/jetbrains-mono` — figures (readings, station ids); mono so columns align. The three TTFs are the
   phone's faces and the source of the web's lossless WOFF2 (`tools/seo/fonts/`).
 - `expo-splash-screen` — the native splash (config plugin at prebuild); `apps/mobile/src/splash.ts` holds it until the boot spinner draws.
-- `maplibre-gl` — the web map renderer (6.x, T1252), only in `packages/map/src/Map.web.tsx` + `src/web/`. Its worker is its own file (`apps/mobile/gl-worker.js`,
+- `maplibre-gl` — the web map renderer (6.x, T1252), only in `packages/map/src/web/` (layers.json). Its worker is its own file (`apps/mobile/gl-worker.js`,
   `src/web/glWorker.ts`; without it no tile loads, once blamed on pmtiles). `zoomLevelsToOverscale: undefined` keeps GL 5's overzoom (6 slices z14+ tiles). A bump re-reads `tools/gl-internals.test.ts` and walks the map in a browser.
 - `@rnmapbox/maps` — the phone map renderer (T1155; T1433: every phone build, MapLibre stays the web's): the Mapbox SDK
   binding (10.3.19 exact, Maps SDK 11.33.0, unpatched), imported only by `packages/map/src/native/mapbox/` (layers.json and
-  check-boundaries' engine rule; the shell `Map.native.tsx` reaches it through `native/engine.ts`; listed in
+  check-boundaries' engine rule; only the phone map, `native/`, reaches it; listed in
   `apps/mobile` too for autolinking; needs a development build, not Expo Go). Prebuild needs its public token
   (`apps/mobile/mapbox-token.js`). Bump it only with the emulator and simulator walks re-run.
 - `polygon-clipping` (0.15.7 exact) — (T1411) the satellite corridors on a phone: the union of a river's 400 m band and the plain ground outside every saved corridor (a box with the corridors as holes), which a fill cannot draw from overlapping shapes. Pure JavaScript (two small dependencies, `splaytree`, `robust-predicates`), imported only by `packages/core/src/corridors.ts` (`@app/core/corridors`, reached from a phone's files alone), so no web bundle carries it.

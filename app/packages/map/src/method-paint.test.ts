@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { methodDayProfiles, type MethodFacts, type StatusIndex } from "@app/core";
-import { baseAdapter, type MapHandle } from "./adapters/contract";
+import { baseAdapter, type MapHandle } from "./contract";
 import { Colouring, methodInput, statusInput, type LabelTarget, type TileRenderer, type TileSections } from "./colouring";
 import { GEAR_EDGE_PX, GEAR_LAYERS, GEAR_RAMP, GEAR_RAMPS, gearPaint, paintFor, rampAt, SELECTION_CASING, SELECTION_RINGS } from "./paint";
 import { runtimeStyle } from "./runtime-style";
@@ -116,7 +116,7 @@ describe("the gear marks through the engine", () => {
     const target: LabelTarget = { setState: (l, id, s) => states.push(`${l} ${id} ${JSON.stringify(s)}`), clearAll: () => {} };
     let tiles: TileSections[] = [];
     const renderer: TileRenderer = { loaded: () => tiles, restore: () => {} };
-    const adapter = baseAdapter("web");
+    const adapter = baseAdapter();
     return { h, target, renderer, adapter, c: new Colouring(adapter), paints, states,
              setTiles: (x: TileSections[]) => { tiles = x; } };
   }

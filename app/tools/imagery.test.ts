@@ -21,8 +21,7 @@ import { runtimeStyle } from "@app/map";
 import { MAP_STYLE } from "../packages/map/src/style";
 import { PMTILES } from "../packages/map/src/tile-access";
 import { imageryTiles } from "../packages/map/src/endpoints";
-import { nativeStyle } from "../packages/map/src/native-style";
-import { mapboxDialect } from "../packages/map/src/native/mapbox/dialect";
+import { nativeStyle } from "../packages/map/src/native/style";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
@@ -35,7 +34,7 @@ const text = (html: string) => html.replace(/<[^>]+>/g, "");
 describe("the satellite source", () => {
   it("is Esri World Imagery, to z19, credited as Esri requires — the same source in either composition", () => {
     const web = runtimeStyle(AT, "light", {}, PMTILES).sources.imagery as Src;
-    const phone = nativeStyle({ at: AT, theme: "light", view: "plain", basemap: "satellite", gauges: "" }, mapboxDialect)
+    const phone = nativeStyle({ at: AT, theme: "light", view: "plain", basemap: "satellite", gauges: "" })
       .style.sources.imagery as Src;
     const want = { type: "raster", tiles: [ESRI_TILES], tileSize: 256, maxzoom: 19,
                    attribution: 'Powered by <a href="https://www.esri.com">Esri</a> · Source: Esri, Vantor, '
@@ -80,7 +79,7 @@ describe("(T1411) the web stays Esri (the phone: tools/mapbox-imagery.test.ts)",
 
 describe("the native style's credit follows the ground drawn", () => {
   const credit = (basemap: "map" | "satellite") =>
-    (nativeStyle({ at: AT, theme: "light", view: "plain", basemap, gauges: "" }, mapboxDialect).style.sources.imagery as Src)
+    (nativeStyle({ at: AT, theme: "light", view: "plain", basemap, gauges: "" }).style.sources.imagery as Src)
       .attribution ?? null;
   it("the provider's credit while satellite is drawn; none on the drawn map", () => {
     expect({ satellite: credit("satellite") !== null, map: credit("map") }).toEqual({ satellite: true, map: null });

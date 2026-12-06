@@ -7,7 +7,7 @@
  *   (a network with no internet — the hotel wifi). An unknown (`null`, iOS's first report) counts as online and is
  *   left to the one-tile probe, which still runs when satellite is chosen and when the device comes back.
  * - Each CHANGE is said once: a switch from wifi to cellular is no news to `useImageryReach`.
- * - `probeWhileUp`: the phone's map binding reports no failed tile (Map.native.tsx), so the probe also rechecks,
+ * - `probeWhileUp`: the phone's map binding reports no failed tile (`@app/map` native/PhoneMap.tsx), so the probe also rechecks,
  *   slower, while the imagery is up — the fallback for Esri being down while the phone is online.
  * - NetInfo's module not linked (its import throws: a development client built before it was added): no source, as
  *   before this dependency — the probe is then the phone's only signal. Never a crash for a switch.

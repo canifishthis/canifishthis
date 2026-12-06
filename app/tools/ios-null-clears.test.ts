@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { createPropertyExpression, latest } from "@maplibre/maplibre-gl-style-spec";
 import { StateQueue } from "../packages/map/src/native/useColouring";
 import { Colouring, standingInput, type LabelTarget, type TileSections } from "../packages/map/src/colouring";
-import { baseAdapter, type MapHandle } from "../packages/map/src/adapters/contract";
+import { baseAdapter, type MapHandle } from "../packages/map/src/contract";
 import { colorExpression, resolveTheme, type StandingValues } from "../packages/map/src/style";
 import { nobaselineOpacity } from "../packages/map/src/paint";
 
@@ -46,7 +46,7 @@ function iosPhone() {
   const tiles: TileSections[] = [{ stream: [10, 11] }];
   const h: MapHandle = { setVisibility: () => {}, setPaint: () => {}, clearFeatureStates: () => {},
                          setFeatureState: (_l, _id, s) => { sent.push(s); } };
-  const c = new Colouring(baseAdapter("native"));
+  const c = new Colouring(baseAdapter());
   const set = (ch: "standing" | "runs", input: Parameters<Colouring["set"]>[4]) => {
     c.set(h, target, { loaded: () => tiles, restore: () => {} }, ch, input, "light");
     flush();

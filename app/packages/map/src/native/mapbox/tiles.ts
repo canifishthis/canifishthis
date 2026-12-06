@@ -11,10 +11,10 @@
  * of 512). A tile Mapbox draws from its own cache without asking the server again brings no ids; one older than the
  * hold's 512 then stays uncoloured until it is requested again (T1155's device walk measures whether that happens).
  */
-import type { EngineTiles } from "../engine";
+import type { TileFeed } from "./types";
 import { tileServer } from "./tileServer";
 
-export const mapboxTiles: EngineTiles = {
+export const mapboxTiles: TileFeed = {
   sentMax: 256,
   event: "TileServer.onTileIds",
   onTileIds: (listener) => tileServer.onTileIds(listener),

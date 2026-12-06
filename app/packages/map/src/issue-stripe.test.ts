@@ -4,10 +4,9 @@
  * stream's own mode; faded in with zoom like the gear marks. Each assertion is the WHOLE expression the map is handed.
  */
 import { describe, expect, it } from "vitest";
-import { baseAdapter, type MapHandle } from "./adapters/contract";
+import { baseAdapter, type MapHandle } from "./contract";
 import { ENGINE_KEYS, issueInput } from "./colouring";
-import { nativeStyle } from "./native-style";
-import { mapboxDialect } from "./native/mapbox/dialect";
+import { nativeStyle } from "./native/style";
 import { GEAR_RAMPS, GEAR_RAMP, ISSUE_LAYERS, ISSUE_MODE, issuePaint, issueShown } from "./paint";
 import { runtimeStyle } from "./runtime-style";
 import { PMTILES } from "./tile-access";
@@ -53,7 +52,7 @@ describe("(T759) the issue stripe's layers", () => {
 
   it("through the adapter: painted in the Salmon mode, and taken back the moment the stream's mode is another", () => {
     const { h, paint } = recorder();
-    const a = baseAdapter("web");
+    const a = baseAdapter();
     a.setLayerMode(h, "stream", "salmon", "light");
     for (const part of PARTS) expect([part, paint[ISSUE_LAYERS[part]]!["line-opacity"]]).toEqual([part, FADE]);
     for (const m of ["plain", "profile", "standing"]) {
@@ -96,7 +95,7 @@ describe("(T759) the native map draws the same stripe from the same style", () =
     const web = runtimeStyle(AT, "light", { stream: "salmon" }, PMTILES) as unknown as { layers: { id: string; paint: Record<string, unknown> }[] };
     for (const mode of ["salmon", "profile"]) {
       const n = nativeStyle({ at: AT, theme: "light", view: "plain", modes: { stream: mode }, hide: [], groups: {}, basemap: "map" as const,
-                              gauges: '{"type":"FeatureCollection","features":[]}' }, mapboxDialect).style as unknown as
+                              gauges: '{"type":"FeatureCollection","features":[]}' }).style as unknown as
         { layers: { id: string; paint: Record<string, unknown> }[] };
       for (const part of PARTS) {
         const l = n.layers.find((x) => x.id === ISSUE_LAYERS[part])!;

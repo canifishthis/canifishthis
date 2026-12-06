@@ -79,7 +79,7 @@ describe("the basin/river handover", () => {
      * Under closure or plain they keep the style's own floor — switching to Regulations at
      * z6 must not show a province with no rivers on it.
      */
-    const a = baseAdapter("web");
+    const a = baseAdapter();
     const { h, floor } = recorder();
     a.setLayerMode(h, "basin", "standing", "light");
     a.setLayerMode(h, "stream", "standing", "light");
@@ -150,7 +150,7 @@ describe("the basin/river handover", () => {
      * The two numbers are the SAME number. The field draws below the handover, the rivers
      * from it, and there is no zoom that is both or neither.
      */
-    const a = baseAdapter("web");
+    const a = baseAdapter();
     const { h, floor } = recorder();
     a.setLayerMode(h, "basin", "standing", "light");
     a.setLayerMode(h, "stream", "standing", "light");
@@ -174,7 +174,7 @@ describe("the basin/river handover", () => {
     // The property the numbers above exist for, stated directly and checked across the
     // band rather than inferred from two constants that were once off by one.
     const basin = MAP_STYLE.layers.find((l) => l.id === "basin")!;
-    const a = baseAdapter("web");
+    const a = baseAdapter();
     const { h, floor } = recorder();
     a.setLayerMode(h, "basin", "standing", "light");
     a.setLayerMode(h, "stream", "standing", "light");
@@ -223,7 +223,7 @@ describe("the basin/river handover", () => {
   it("draws nothing under the field: every water layer, name, outline and dash starts where it stops", () => {
     // owner 2026-10-22: "make it so the lakes and streams etc disappear when it is visible". Under the field before:
     // the lake outlines, the lake names from z8, the no-baseline dashes and the basemap's rivers.
-    const a = baseAdapter("web");
+    const a = baseAdapter();
     const { h, floor, shown } = recorder();
     a.setLayerMode(h, "stream", "standing", "light");
     a.setLayerMode(h, "lake", "standing", "light");
@@ -247,7 +247,7 @@ describe("the basin/river handover", () => {
   it("releases every floor with the field, and does not draw it in plain", () => {
     // `plain` is the Map tab and the temperature view: the basin layer's plain colour was a #D5D5D5 wash at 0.55 over
     // the whole province below z9 on the Map tab. Not drawn, and not fetched.
-    const a = baseAdapter("web");
+    const a = baseAdapter();
     const { h, floor, shown } = recorder();
     a.setLayerMode(h, "basin", "standing", "light");
     a.setLayerMode(h, "stream", "plain", "light");

@@ -1,5 +1,5 @@
 /**
- * WHAT A SECTION IS ON SCREEN, for both renderers (N2). `Map.web.tsx` and `Map.native.tsx` read taps, the visible set
+ * WHAT A SECTION IS ON SCREEN, for both renderers (N2). `web/WebMap.tsx` and `native/PhoneMap.tsx` read taps, the visible set
  * and feature-state targets through these, so the two maps cannot disagree about which feature is which water.
  *
  * THE ID IS THE MVT FEATURE ID. The tiles carry `section_id` as each section feature's own id (P18 tile step, from N1):
@@ -9,7 +9,7 @@
  * ANDROID GIVES IT BACK AS A STRING (`"311274"`: the binding serialises `feature.id()` with `putString`), and a feature
  * with no id as `""` — which `Number()` would turn into section 0. `sectionIdOf` is the one conversion.
  */
-import type { MapHandle } from "./adapters/contract";
+import type { MapHandle } from "./contract";
 import { notFishingKind, type NotFishingKind, type SectionKey } from "@app/core";
 import { MAP_STYLE, STYLE_META } from "./style";
 

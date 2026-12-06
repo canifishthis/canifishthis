@@ -127,32 +127,40 @@ describe("nested layers", () => {
   });
 });
 
-describe("(T1154) the map engine stays in its folder", () => {
+describe("(T1154, T1433) the map engine stays in its folder", () => {
   // the engine's folder exists in each tree, as in the app: the rule learns the engine folders from native/
   const ENGINE = { "packages/map/src/native/mapbox/View.tsx": "export const View = 1;\n" };
   const shell = (file: string, src: string): number => gate("check-boundaries.mjs", { ...ENGINE, [file]: src });
 
   it.each([
     // the three mutations the ticket names, each a rule of its own
-    ["the SDK imported by the shell", "packages/map/src/Map.native.tsx",
+    ["the SDK imported by the phone map", "packages/map/src/native/PhoneMap.tsx",
       'import { MapView } from "@rnmapbox/maps";\nexport const x = MapView;\n'],
-    ["the shell reaching past native/engine.ts into the engine folder", "packages/map/src/Map.native.tsx",
+    ["the phone's entry reaching past the phone map into the engine folder", "packages/map/src/Map.native.tsx",
       'import "./native/mapbox/View";\n'],
+    // (T1433) the web map never reaches the phone's engine
+    ["the web map reaching into the engine folder", "packages/map/src/web/_bnd.ts",
+      'export { View } from "../native/mapbox/View";\n'],
     ["the SDK named in a lazy load", "packages/map/src/native/probe.ts",
       'export const sdk = () => require("@rnmapbox/maps");\n'],
     ["the binding's event bus", "packages/map/src/native/useColouring.ts",
       'import { DeviceEventEmitter } from "react-native";\nexport const e = DeviceEventEmitter;\n'],
-    ["the SDK named in a plain string", "packages/map/src/Map.native.tsx", 'export const sdk = "@rnmapbox/maps";\n'],
-    ["a helper beside the engine reaching into it", "packages/map/src/native-style.ts",
+    ["the SDK named in a plain string", "packages/map/src/native/PhoneMap.tsx", 'export const sdk = "@rnmapbox/maps";\n'],
+    ["a shared helper reaching into it", "packages/map/src/look.ts",
       'export { View } from "./native/mapbox/View";\n'],
     // (review) React Native's other ways to reach a native module by name
     ["NativeEventEmitter", "packages/map/src/native/probe.ts",
       'import { NativeEventEmitter } from "react-native";\nexport const e = NativeEventEmitter;\n'],
-    ["NativeModules", "packages/map/src/Map.native.tsx", 'import { NativeModules } from "react-native";\nexport const m = NativeModules;\n'],
+    ["NativeModules", "packages/map/src/native/PhoneMap.tsx", 'import { NativeModules } from "react-native";\nexport const m = NativeModules;\n'],
     ["requireNativeComponent", "packages/map/src/native/labelHold.tsx",
       'import { requireNativeComponent } from "react-native";\nexport const v = requireNativeComponent("X");\n'],
     // (T1433) the web's map SDK never reaches the phone's engine (layers.json bans it there)
     ["the web's SDK in the phone's engine folder", "packages/map/src/native/mapbox/View.tsx",
+      'import maplibregl from "maplibre-gl";\nexport const x = maplibregl;\n'],
+    // (T1433) and the web's SDK stays in the web map's folder (layers.json `packages/map/src/web`)
+    ["the web's SDK in a shared file", "packages/map/src/look.ts",
+      'import maplibregl from "maplibre-gl";\nexport const x = maplibregl;\n'],
+    ["the web's SDK in the phone map", "packages/map/src/native/PhoneMap.tsx",
       'import maplibregl from "maplibre-gl";\nexport const x = maplibregl;\n'],
     // a folder of native/ that is not a named engine is scanned like any other
     ["a helper folder beside the engine", "packages/map/src/native/helpers/events.ts",
@@ -164,10 +172,13 @@ describe("(T1154) the map engine stays in its folder", () => {
   it.each([
     ["the SDK and expo's native module inside the engine folder", "packages/map/src/native/mapbox/Tree.tsx",
       'import { MapView } from "@rnmapbox/maps";\nimport { requireNativeModule } from "expo";\nimport { useRef } from "react";\nexport const x = [MapView, requireNativeModule, useRef];\n'],
-    ["the engine using what lives beside it", "packages/map/src/native/mapbox/dialect.ts",
-      'export { areaLayer } from "../engineStyle";\n'],
-    ["the one way in", "packages/map/src/native/engine.ts", 'export { View } from "./mapbox/View";\n'],
-    ["the shell through the one way in", "packages/map/src/Map.native.tsx", 'export { View } from "./native/engine";\n'],
+    ["the engine using what lives beside it", "packages/map/src/native/mapbox/tiles.ts",
+      'export { areaLayer } from "../style";\n'],
+    // (T1433) the phone map's own files reach its engine (the gateway kept for two engines is folded in)
+    ["the phone map reaching its engine", "packages/map/src/native/PhoneMap.tsx", 'export { View } from "./mapbox/View";\n'],
+    ["a phone map hook reaching its engine's types", "packages/map/src/native/usePress.ts",
+      'export type { MapRefs } from "./mapbox/types";\n'],
+    ["the phone's entry through the phone map", "packages/map/src/Map.native.tsx", 'export { Map } from "./native/PhoneMap";\n'],
     ["a test mocking the SDK at its boundary", "packages/map/src/_bnd.render.test.tsx",
       'import { it, vi } from "vitest";\nvi.mock("@rnmapbox/maps", () => ({}));\nit("", () => {});\n'],
     ["the SDK and the event bus named in a comment", "packages/map/src/native/useColouring.ts",

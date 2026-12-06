@@ -39,7 +39,7 @@ describe("(T1431) the row over the foot", () => {
     expect(row.badgeLeft).toBe(row.scaleLeft);
   });
   it("the scale's height it stands over is the scale the shell draws (label 15 + 2, ruler 7 + 1.5), its foot the web's 8 px margin", () => {
-    const shell = read("Map.native.tsx"), css = read("controls.css");
+    const shell = read("native/ScaleBar.tsx"), css = read("web/controls.css");
     expect(shell).toMatch(/lineHeight: 15, letterSpacing: 0\.2, paddingLeft: 4,\s+marginBottom: 2,/);
     expect(shell).toMatch(/height: 7, borderLeftWidth: 1\.5, borderRightWidth: 1\.5, borderBottomWidth: 1\.5/);
     expect(shell).toMatch(/top: -5, bottom: -6/);
@@ -48,9 +48,9 @@ describe("(T1431) the row over the foot", () => {
     expect(css).toMatch(/\.maplibregl-ctrl-scale \{[^}]*margin: 0 0 8px;/);
   });
   it("the shell hands the engine the logo and the (i) from the row; Mapbox's view sets nothing else (never a size or a style)", () => {
-    const shell = read("Map.native.tsx"), view = read("native/mapbox/View.tsx");
+    const shell = read("native/PhoneMap.tsx") + read("native/ScaleBar.tsx"), view = read("native/mapbox/View.tsx");
     expect(shell).toContain("logoAt={row.logo}");
-    expect(shell).toMatch(/attributionAt=\{engineCredits\.sdkButton && \(!bare \|\| creditsChip\) \? row\.credit : null\}/);
+    expect(shell).toMatch(/attributionAt=\{MAPBOX_CREDITS\.sdkButton && \(!bare \|\| creditsChip\) \? row\.credit : null\}/);
     expect(shell).not.toMatch(/dialect\.id === "mapbox"|=== "mapbox"/);
     expect(shell).toContain("left: row.scaleLeft, bottom: row.foot");
     expect(view).toMatch(/logoPosition=\{logoAt\}/);

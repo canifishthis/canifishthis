@@ -10,10 +10,12 @@ import { footRow, GEOMETRY } from "../packages/map/src/chrome";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-const web = read("packages/map/src/Map.web.tsx"), native = read("packages/map/src/Map.native.tsx");
+/** (T1433) each map in its own folder: the web's `web/WebMap.tsx`, the phone's shell and the scale bar it draws */
+const web = read("packages/map/src/web/WebMap.tsx"),
+      native = read("packages/map/src/native/PhoneMap.tsx") + read("packages/map/src/native/ScaleBar.tsx");
 /** (T1154, T1433) the native map element itself: the engine's tree (Mapbox's) */
 const nativeView = read("packages/map/src/native/mapbox/View.tsx");
-const instance = read("packages/map/src/web/useMapInstance.ts"), css = read("packages/map/src/controls.css");
+const instance = read("packages/map/src/web/useMapInstance.ts"), css = read("packages/map/src/web/controls.css");
 
 describe("web and phone draw the same credits, and the corners never meet (T424)", () => {
   it("both maps draw MapCredits from the same look; the web's own attribution control is off, Mapbox's (i) only where the shell puts it", () => {
@@ -70,7 +72,7 @@ describe("(T1431) the © and the scale on one grid, in one row; + / − for wide
     expect(native).toContain("row={row}");
     expect(web).toContain("insetLeft={insetLeft}");
     expect(web).toContain("footRow(insetBottom, NO_ENGINE_CREDITS.logo, !bare && SHOW_SCALE)");
-    expect(native).toContain("footRow(insetBottom, engineCredits.logo, !bare && SHOW_SCALE, { width: windowWidth, badge: badgeShown(basemap) })");
+    expect(native).toContain("footRow(insetBottom, MAPBOX_CREDITS.logo, !bare && SHOW_SCALE, { width: windowWidth, badge: badgeShown(basemap) })");
     expect(`${web}${native}`).not.toMatch(/insetCredits/);
   });
 
@@ -91,13 +93,17 @@ describe("(T1431) the © and the scale on one grid, in one row; + / − for wide
   });
 });
 
-describe("(T1431 review) the phone's (i) lists the style's source attributions, so no engine dialect may touch them", () => {
+describe("(T1431 review) the phone's (i) lists the style's source attributions, so the phone's own passes may not touch them", () => {
   // The Mapbox SDK's (i) is the credit button on a Mapbox map: it lists each style source's `attribution`, which
-  // `credits.test.ts` proves whole for every look (OpenStreetMap, the Province, ECCC, DFO, the imagery). The dialects
-  // (`native/mapbox/dialect.ts` needs the Expo runtime, so it is read here, not run) only readdress tiles and swap image
-  // names: a dialect that read or wrote `attribution` could drop a credit unseen by that test.
-  it("the phone's dialect reads or writes no source's attribution", () => {
-    for (const f of ["native/mapbox/dialect.ts", "native/engineStyle.ts"])
-      expect(readFileSync(new URL(`../packages/map/src/${f}`, import.meta.url), "utf8")).not.toMatch(/attribution/);
+  // `credits.test.ts` proves whole for every look (OpenStreetMap, the Province, ECCC, DFO, the imagery). The phone's own
+  // passes after the composition (`native/style.ts`: `phoneFinish`, `mapboxSpelling`, and what they call, all written
+  // after `composePhoneStyle`) only readdress tiles, swap image names and respell anchors: one that read or wrote
+  // `attribution` could drop a credit unseen by that test. (T1433: these were the engine dialect's own files.)
+  it("the phone's own passes read or write no source's attribution", () => {
+    const src = readFileSync(new URL("../packages/map/src/native/style.ts", import.meta.url), "utf8");
+    const passes = src.slice(src.indexOf("export function areaLayer("));
+    for (const f of ["function phoneFinish(", "function mapboxSpelling(", "function mapboxVariableAnchor("])
+      expect(passes, f).toContain(f);
+    expect(passes).not.toMatch(/attribution/);
   });
 });

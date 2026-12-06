@@ -1,7 +1,7 @@
 /**
  * (T1155) THE MAPBOX ENGINE'S MAP: the phone map's tree (once MapLibre's, element for element, until T1433), in
- * `@rnmapbox/maps` 10.3's spelling. The shell decides every value and every handler (`EngineViewProps`, `../engine.ts`); this file names the
- * binding's elements and props and turns its events into the shell's shapes, nothing else.
+ * `@rnmapbox/maps` 10.3's spelling. The phone map (`../PhoneMap.tsx`) decides every value and every handler (`MapboxViewProps`, `./types.ts`); this file
+ * names the binding's elements and props and turns its events into the map's shapes, nothing else.
  *
  * THE STYLE is handed whole as `styleJSON` (a change is a style swap, as on MapLibre). A source the style declares is
  * ADOPTED (`existing`): never handed the data it was mounted with, only later changes (`RNMBXShapeSource.addToMap`: the
@@ -10,7 +10,7 @@
  * style-spec objects (`SpecLayer.tsx`).
  *
  * THE EVENTS, onto the shell's:
- *   press, long press   `onPress` / `onLongPress` (a GeoJSON point with `screenPointX/Y` in dp) -> `EnginePress`.
+ *   press, long press   `onPress` / `onLongPress` (a GeoJSON point with `screenPointX/Y` in dp) -> `PressEvent`.
  *   still tap (lift)    NONE: Mapbox has no event at a tap's lift, so `onTapUp` is never sent. The shell then says what a
  *                       tap opens when the click lands (after the double-tap wait), not at the finger's lift (T716).
  *   camera              Mapbox v11's `onCameraChanged` (every camera frame) and `onMapIdle` (at rest, every tile in, no
@@ -38,16 +38,17 @@
 import { useCallback, useMemo, useRef } from "react";
 import { CAMERA_BOUNDS, CAMERA_MAX_ZOOM, MIN_ZOOM } from "@app/core";
 import { Camera, CircleLayer, Images, MapView, ShapeSource, VectorSource, type MapState } from "@rnmapbox/maps";
-import { mapboxMapGestures } from "../../gestures";
+import { mapboxMapGestures } from "../gestures";
 import { SALMON_CIRCLE_BEFORE, SALMON_CIRCLE_SOURCE } from "../../salmon-circles";
-import { SPOT_SOURCE } from "../../spot-marks";
+import { SPOT_SOURCE } from "../spot-marks";
 import { MARK_SOURCE, PIN_SOURCE } from "../../point-marks";
 import { COPY_SOURCE } from "../../water-copy";
 import { ME_SOURCE } from "../../me";
 import { TRACE_PINS_SOURCE, TRACE_SOURCE } from "../../trace-overlay";
 import { INFO_ACCESS_SOURCE, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE } from "../../info-marks";
 import { REGION_LABEL_DATA, REGION_LABEL_SOURCE, TOWN_DATA, TOWN_SOURCE } from "../../look-a";
-import type { ClusterSource, EnginePress, EngineRegion, EngineViewProps } from "../engine";
+import type { ClusterSource, PressEvent, RegionEvent, MapboxViewProps } from "./types";
+import type { EngineCredits } from "../../chrome";
 import { atlasHandle, bindingRefs, cameraHandle, clusterHandle, copyHandle, mapHandle } from "./handle";
 import { HeldLabels } from "./HeldLabels";
 import { SpecLayer, specStyle, type Spec } from "./SpecLayer";
@@ -59,12 +60,12 @@ const MAX_BOUNDS = { ne: [CAMERA_BOUNDS[1][0], CAMERA_BOUNDS[1][1]] as Pos, sw: 
 const GESTURES = mapboxMapGestures();
 
 /** A press as the binding reports it, as the shell reads one. */
-const pressOf = (f: GeoJSON.Feature<GeoJSON.Point, { screenPointX: number; screenPointY: number }>): EnginePress =>
+const pressOf = (f: GeoJSON.Feature<GeoJSON.Point, { screenPointX: number; screenPointY: number }>): PressEvent =>
   ({ nativeEvent: { point: [f.properties.screenPointX, f.properties.screenPointY],
                     lngLat: [f.geometry.coordinates[0]!, f.geometry.coordinates[1]!] } });
 
 /** The camera as the binding reports it, as the shell reads a region. */
-const regionOf = (s: MapState, userInteraction: boolean): EngineRegion => {
+const regionOf = (s: MapState, userInteraction: boolean): RegionEvent => {
   const { center, zoom, bounds: { ne, sw } } = s.properties;
   return { nativeEvent: { center: [center[0]!, center[1]!], zoom, userInteraction, bounds: [sw[0]!, sw[1]!, ne[0]!, ne[1]!] } };
 };
@@ -77,14 +78,17 @@ function imageEntries(images: Record<string, unknown>) {
   }));
 }
 
-export function EngineView({ refs, atlasAttached, style, onLayout, mapStyle, initial,
+/** (T1431) Mapbox draws its logo (required) and its own (i) credit button (the only one that may fold the credits away). */
+export const MAPBOX_CREDITS: EngineCredits = { logo: true, sdkButton: true };
+
+export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, initial,
                              onPress, onLongPress, onRegionWillChange, onRegionIsChanging, onRegionDidChange,
                              onFrame, onFrameFull, onStyleLoaded, onRenderedFully, onFail, logoAt, attributionAt,
                              held: { store: hold, ids: adopted, now: heldNow }, images, gauges: gaugeData, trace, tracePins,
                              copy: copyData, circles: { data: circleJson, layers: circleLook },
                              me: { data: meJson, look: meLook }, pins: { data: pinJson, layer: pinLook },
                              spots: { data: spotJson, layers: spotLook }, marks: { data: markJson, layers: markLook },
-                             info, lockTo }: EngineViewProps) {
+                             info, lockTo }: MapboxViewProps) {
   const binding = bindingRefs(refs);
   const styleJSON = useMemo(() => JSON.stringify(mapStyle), [mapStyle]);
   const declared = useMemo(() => new Set(Object.keys((mapStyle as { sources?: object } | null)?.sources ?? {})), [mapStyle]);

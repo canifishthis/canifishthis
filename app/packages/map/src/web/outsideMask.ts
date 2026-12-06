@@ -5,7 +5,7 @@
 import { reportFailure } from "@app/core";
 import { useEffect, useState, type MutableRefObject } from "react";
 import type * as maplibregl from "maplibre-gl";
-import { toExpression } from "../legacy-filter";
+import { toExpression } from "./legacy-filter";
 
 /**
  * The outside-BC mask, fetched once for the whole session.

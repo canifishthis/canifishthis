@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 /** The web map as built: the map is made in `web/useMapInstance.ts` (T62 split Map.web.tsx by concern). */
 const MADE = new URL("../packages/map/src/web/useMapInstance.ts", import.meta.url);
@@ -30,7 +30,10 @@ describe("the web map applies the gesture policy", () => {
  * that ships, so a later edit cannot quietly route around it.
  */
 describe("the native map applies the gesture policy and feature-state by id", () => {
-  const src = readFileSync(new URL("../packages/map/src/Map.native.tsx", import.meta.url), "utf8");
+  // (T1433) the phone map: its shell (`native/PhoneMap.tsx`) and the hooks and parts beside it, tests aside
+  const NATIVE = new URL("../packages/map/src/native/", import.meta.url);
+  const src = readdirSync(NATIVE).filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f)).sort()
+    .map((f) => readFileSync(new URL(f, NATIVE), "utf8")).join("\n");
   // (T1154) the map element and its children are the engine's tree (`native/mapbox/View.tsx`); the shell decides
   const view = readFileSync(new URL("../packages/map/src/native/mapbox/View.tsx", import.meta.url), "utf8");
   const mapEl = view.slice(view.indexOf("<MapView"), view.indexOf("</MapView>"));
@@ -42,7 +45,7 @@ describe("the native map applies the gesture policy and feature-state by id", ()
             src.includes("The 8 px TAP SLOP is the Maps SDK's own here")]).toEqual([true, true, true, false, true]);
   });
   it("sets feature-state on the atlas source by { id, sourceLayer }, through the contract's native renderer", () => {
-    const adapter = readFileSync(new URL("../packages/map/src/adapters/native.ts", import.meta.url), "utf8");
+    const adapter = readFileSync(new URL("../packages/map/src/native/renderer.ts", import.meta.url), "utf8");
     expect([src.includes("nativeRenderer({"),
             src.includes("renderer.states("),
             adapter.includes("stateHandle(sink, lit)"),

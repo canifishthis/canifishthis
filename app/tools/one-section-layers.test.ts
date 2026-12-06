@@ -154,7 +154,7 @@ describe("one per-section layer list: perSectionLayers() decides, everything els
     expect(Object.keys(withoutEngineKeys({ sections: { 1: { other: 2 } } }, () => {}))
       .filter((l) => !STYLE_META.colorModes[l])).toEqual([]);
     // the native renderer spreads before its area/section split
-    expect(read("packages/map/src/Map.native.tsx")).toContain("Object.entries(spreadSections(data ?? {}))");
+    expect(read("packages/map/src/native/PhoneMap.tsx")).toContain("Object.entries(spreadSections(data ?? {}))");
   });
 
   it("each pattern catches the spelling it replaced", () => {

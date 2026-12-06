@@ -16,8 +16,10 @@
 #   (T1433) every APK is Mapbox (@rnmapbox/maps; the phone has no other map), named app-testbed-mapbox*.apk as before:
 #                  the APK is refused if it carries libmaplibre.so or lacks libmapbox-maps.so; the public token
 #                  (app/apps/mobile/mapbox-token.js) is checked before the lock. --engine, --opengl (and --stock-maplibre) are gone.
-#   TESTBED_AVD    the emulator (default n1_pixel: the app is uninstalled before each batch). The KEPT Mapbox emulator,
-#                  n1_pixel_mapbox (TESTBED_MAPBOX_AVD), is never uninstalled: only `install -r` (lib/mapbox-users.mjs).
+#   TESTBED_AVD    the emulator (T1433: default the KEPT Mapbox emulator, n1_pixel_mapbox (TESTBED_MAPBOX_AVD), which is
+#                  never uninstalled: only `install -r` (lib/mapbox-users.mjs)). Any other AVD (n1_pixel) has the app
+#                  uninstalled before each batch: a new Mapbox monthly user each time, logged.
+#   --fresh        (T1433) a first open: refused on the kept emulator (a NEW monthly user); any other AVD is fresh anyway
 #   --crash-stub   (T242) the APK's crash reports go to http://localhost:39256/crash on the phone, `adb reverse`d to this
 #                  machine, where `crash-stub/server.mjs` (the worker's own handler, in memory) takes them: never staging
 #   -- <command>   run it with the emulator up (e.g. `node app/tools/testbed/run.mjs feeds offline`), then shut down
@@ -33,12 +35,13 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
 OUT="$HERE/out"; mkdir -p "$OUT"
 GRADLE_OWN=(-Dorg.gradle.daemon.registry.base="$OUT/gradle-daemons")   # this job's daemons only (above)
-AVD=${TESTBED_AVD:-n1_pixel}
-BUILD=0; MAX_MIN=45; CMD=(); ENV=staging; STUB=; ALLOW_STALE=; STUB_PORT=${TESTBED_STUB_PORT:-39256}
+AVD=${TESTBED_AVD:-n1_pixel_mapbox}
+FRESH=0; BUILD=0; MAX_MIN=45; CMD=(); ENV=staging; STUB=; ALLOW_STALE=; STUB_PORT=${TESTBED_STUB_PORT:-39256}
 NO_R8=${CANIFISHTHIS_NO_R8:-}   # (T1003) set in the environment it is the flag: the APK name says so either way
 while (( $# )); do
   case $1 in
     --build) BUILD=1 ;;
+    --fresh) FRESH=1 ;;
     --crash-stub) STUB=1 ;;
     --local) ENV=local ;;
     --engine|--engine=*|--opengl)
@@ -56,6 +59,7 @@ APK="$OUT/app-testbed-mapbox$([[ $ENV == local ]] && echo -local)${STUB:+-stub}$
 # (T1155, T1433) the KEPT Mapbox emulator: its one install is never uninstalled or cleared without a reason (KEPT=1)
 KEPT_AVD=${TESTBED_MAPBOX_AVD:-n1_pixel_mapbox}
 if [[ $AVD == "$KEPT_AVD" ]]; then KEPT=1; else KEPT=; fi
+(( FRESH )) && [[ -n $KEPT ]] && { echo "session.sh: --fresh would uninstall the app on the kept $AVD: a NEW monthly user; refused" >&2; exit 2; }
 export JAVA_HOME=${JAVA_HOME:-"/Applications/Android Studio.app/Contents/jbr/Contents/Home"}
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$HOME/.maestro/maestro/bin:$PATH"

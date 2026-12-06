@@ -47,20 +47,20 @@
       "why": "hooks run under BOTH renderers. Importing either one forks this package."
     },
     "packages/map": {
-      "purpose": "One <Map> interface; the per-platform adapters live behind it.",
+      "purpose": "One <Map> interface and what both maps share (the style, the contract, the rules); each map behind it in its own folder: `src/web/` (MapLibre GL JS) and `src/native/` (Mapbox).",
       "mayImport": [
         "@app/core",
         "@app/ui",
         "react",
-        "maplibre-gl",
         "pmtiles",
         "@protomaps/basemaps",
         "react-native"
       ],
       "banned": [
-        "@rnmapbox/maps"
+        "@rnmapbox/maps",
+        "maplibre-gl"
       ],
-      "why": "the ONLY package allowed to know that maplibre-gl (the web map) and @rnmapbox/maps (the phone map) differ. react-native is listed because the NATIVE half of this package renders native views; the web half renders a div. That split is the reason this package exists, so both platform imports belong here and nowhere else. (T1154) The phone's map SDK is named only by its engine's own layer (`packages/map/src/native/maplibre`): the shell (`Map.native.tsx`) reaches the engine through `native/engine.ts`, and check-boundaries' engine rule holds the rest of it there."
+      "why": "the ONLY package allowed to know that maplibre-gl (the web map) and @rnmapbox/maps (the phone map) differ. react-native is listed because the NATIVE half of this package renders native views (and the shared credits); the web half renders a div. pmtiles and @protomaps/basemaps are the shared style's (the archive reader, the basemap's layers). (T1433) Each map's SDK is named only in its own folder: maplibre-gl in `packages/map/src/web`, @rnmapbox/maps in `packages/map/src/native/mapbox` (check-boundaries' engine rule holds the rest of the engine there); the shared files name neither."
     },
     "apps/mobile": {
       "purpose": "RN app shell. Views only.",
@@ -164,8 +164,23 @@
       ],
       "why": "expo-image-manipulator is here only for the phone backup's photo copies (T732, `backupSet.native.ts`): a copy of a spot's photo, made smaller, is part of the user's own records' backup, never the bundle's. A spot is the one thing here that cannot be re-downloaded, and it lives in a store of its own because the regulation bundle is replaced wholesale on every update. This layer may name a FILE system (that is its job) and may never touch the bundle's database — the two must not be able to share a file by accident."
     },
+    "packages/map/src/web": {
+      "purpose": "(T1433) The web map: MapLibre GL JS over PMTiles, its entry `WebMap.tsx` (reached through `../Map.web.tsx`), its renderer and its hooks.",
+      "mayImport": [
+        "@app/core",
+        "react",
+        "maplibre-gl",
+        "pmtiles",
+        "@protomaps/basemaps"
+      ],
+      "banned": [
+        "@rnmapbox/maps",
+        "react-native"
+      ],
+      "why": "The one place maplibre-gl is named. The phone's Mapbox SDK and React Native are banned here: the web map is a div and never meets the phone's (`../native/`)."
+    },
     "packages/map/src/native/mapbox": {
-      "purpose": "(T1155, T1433) Mapbox (`@rnmapbox/maps`) as the phone map's engine, in every phone build: its component tree, the handles over its map view, the tile server's per-tile event, log, held label layers and style dialect.",
+      "purpose": "(T1155, T1433) Mapbox (`@rnmapbox/maps`) as the phone map's engine, in every phone build: its component tree, the handles over its map view and their types, the tile server and its per-tile event, log, held label layers, the SDK's set-up and the corridor packs.",
       "mayImport": [
         "@app/core",
         "react",
@@ -177,7 +192,7 @@
         "react-dom",
         "maplibre-gl"
       ],
-      "why": "The one place the Mapbox SDK is named (`@rnmapbox/maps`, deps.md). Everything that decides stays in the shell around it (`packages/map/src/Map.native.tsx`), which reaches this folder only through `native/engine.ts`. `expo` is listed for `requireNativeModule` only: the app's own tile server (`modules/tile-server`), which serves the installed archives to Mapbox over the loopback, is reached from `tileServer.ts` alone. The web's MapLibre GL JS is banned here: the web map never meets the phone's."
+      "why": "The one place the Mapbox SDK is named (`@rnmapbox/maps`, deps.md). Everything that decides stays in the phone map around it (`packages/map/src/native/`, `PhoneMap.tsx` and its hooks); nothing outside `native/` reaches this folder. `expo` is listed for `requireNativeModule` only: the app's own tile server (`modules/tile-server`), which serves the installed archives to Mapbox over the loopback, is reached from `tileServer.ts` alone. The web's MapLibre GL JS is banned here: the web map never meets the phone's."
     }
   },
   "testOnlyImports": [

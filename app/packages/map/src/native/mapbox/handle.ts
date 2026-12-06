@@ -1,6 +1,6 @@
 /**
- * (T1155) THE MAPBOX BINDING'S ELEMENTS AS THE SHELL'S HANDLES (`EngineRefs`, `EngineAtlas`, `ClusterSource`,
- * `../engine.ts`). MapLibre's binding hands the shell refs that already have the handles' shapes; `@rnmapbox/maps` puts
+ * (T1155) THE MAPBOX BINDING'S ELEMENTS AS THE SHELL'S HANDLES (`MapRefs`, `AtlasHandle`, `ClusterSource`,
+ * `./types.ts`). MapLibre's binding hands the shell refs that already have the handles' shapes; `@rnmapbox/maps` puts
  * every map call on the MAP VIEW (`setFeatureState(id, state, sourceId, sourceLayerId)`, `queryRenderedFeaturesInRect`,
  * `querySourceFeatures(sourceId, …)`), so each handle here is a small adapter over the map view's ref (and the camera's,
  * and a clustered source's). What differs, all of it here:
@@ -20,12 +20,12 @@
  *                  harmlessly.)
  *   the tag        the atlas handle's `nativeTag()` is the atlas ARCHIVE's tag on the tile server (the tile events'
  *                  `tag`, `tiles.ts`), read from the url of the style's atlas source, not a view's.
- *   a gone map     a call after the map view is gone is dropped, as `../goneView.ts` drops a MapLibre call to a view
- *                  known gone; a call before it exists is the binding's (it queues it until the view is there).
+ *   a gone map     a call after the map view is gone is dropped, as `../goneView.ts` drops a call to a view known
+ *                  gone; a call before it exists is the binding's (it queues it until the view is there).
  */
 import { useRef, type RefObject } from "react";
 import type { Camera, MapView, ShapeSource } from "@rnmapbox/maps";
-import type { ClusterSource, EngineAtlas, EngineCamera, EngineCopySource, EngineFeature, EngineMap, EngineRefs } from "../engine";
+import type { ClusterSource, AtlasHandle, CameraHandle, CopySourceHandle, QueriedFeature, MapViewHandle, MapRefs } from "./types";
 import { burstProbe } from "../probe";
 import { panProbe } from "../panProbe";
 import { COPY_SOURCE } from "../../water-copy";
@@ -36,34 +36,34 @@ type State = Record<string, string | number | boolean>;
 const ATLAS = "atlas";
 
 /** The binding's own refs, beside the shell's handles: `View.tsx` fills both. */
-export interface MapboxRefs extends EngineRefs {
+export interface MapboxRefs extends MapRefs {
   view: RefObject<MapView | null>;
   cam: RefObject<Camera | null>;
 }
 
-export function useEngineRefs(): EngineRefs {
+export function useMapRefs(): MapRefs {
   const view = useRef<MapView | null>(null);
   const cam = useRef<Camera | null>(null);
-  const map = useRef<EngineMap | null>(null);
-  const camera = useRef<EngineCamera | null>(null);
-  const copy = useRef<EngineCopySource | null>(null);
+  const map = useRef<MapViewHandle | null>(null);
+  const camera = useRef<CameraHandle | null>(null);
+  const copy = useRef<CopySourceHandle | null>(null);
   const refs: MapboxRefs = { view, cam, map, camera, copy };
   return refs;
 }
 
-/** The same refs, handed back to `View.tsx`: they are the ones `useEngineRefs` made. */
-export const bindingRefs = (refs: EngineRefs): MapboxRefs => refs as MapboxRefs;
+/** The same refs, handed back to `View.tsx`: they are the ones `useMapRefs` made. */
+export const bindingRefs = (refs: MapRefs): MapboxRefs => refs as MapboxRefs;
 
-const features = (fc: GeoJSON.FeatureCollection | undefined): EngineFeature[] =>
-  (fc?.features ?? []) as EngineFeature[];
+const features = (fc: GeoJSON.FeatureCollection | undefined): QueriedFeature[] =>
+  (fc?.features ?? []) as QueriedFeature[];
 
 /** The shell's map handle over the map view. */
-export function mapHandle(v: MapView): EngineMap {
+export function mapHandle(v: MapView): MapViewHandle {
   const query = (box: Box | null, layers: string[] | undefined) => v.queryRenderedFeaturesInRect(
     box ? [box[0][1], box[0][0], box[1][1], box[1][0]] : [], [], layers ?? null).then(features);
   return {
     queryRenderedFeatures: ((a?: Box | { layers?: string[] }, b?: { layers?: string[] }) =>
-      Array.isArray(a) ? query(a, b?.layers) : query(null, a?.layers)) as EngineMap["queryRenderedFeatures"],
+      Array.isArray(a) ? query(a, b?.layers) : query(null, a?.layers)) as MapViewHandle["queryRenderedFeatures"],
     getBounds: async () => {
       const [ne, sw] = await v.getVisibleBounds();
       return [sw[0]!, sw[1]!, ne[0]!, ne[1]!];
@@ -72,8 +72,8 @@ export function mapHandle(v: MapView): EngineMap {
   };
 }
 
-/** The shell's camera handle (`adapters/native.ts` moves it) over the binding's camera: every move eased. */
-export function cameraHandle(c: Camera): EngineCamera {
+/** The camera handle (`../renderer.ts` moves it) over the binding's camera: every move eased. */
+export function cameraHandle(c: Camera): CameraHandle {
   return {
     fitBounds: ([w, s, e, n], o) => {
       const p = o.padding as number | { top: number; right: number; bottom: number; left: number } | undefined;
@@ -106,7 +106,7 @@ class Worn {
 }
 
 /** The water copy's GeoJSON source (T175) by its id, through the map view. */
-export function copyHandle(view: () => MapView | null): EngineCopySource {
+export function copyHandle(view: () => MapView | null): CopySourceHandle {
   const worn = new Worn();
   const removeAll = async () => {
     const v = view();
@@ -124,7 +124,7 @@ export function copyHandle(view: () => MapView | null): EngineCopySource {
       if (!f) return removeAll();
       const v = view();
       return v ? v.removeFeatureState(String(f.id), key ?? null, COPY_SOURCE) : Promise.resolve();
-    }) as EngineCopySource["removeFeatureState"],
+    }) as CopySourceHandle["removeFeatureState"],
   };
 }
 
@@ -132,7 +132,7 @@ export function copyHandle(view: () => MapView | null): EngineCopySource {
  * The atlas source's handle (the shell's `atlasAttached`): feature-state one by one and per burst, the source's
  * features, the tile server's watch and tag. `atlasUrl()` is the style's atlas source url now (`View.tsx`).
  */
-export function atlasHandle(view: () => MapView | null, atlasUrl: () => string | undefined): EngineAtlas {
+export function atlasHandle(view: () => MapView | null, atlasUrl: () => string | undefined): AtlasHandle {
   const worn = new Worn();
   const set = (v: MapView, layer: string, id: string, s: Record<string, unknown>) => {
     worn.add(layer, id);

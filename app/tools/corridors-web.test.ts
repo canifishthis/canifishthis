@@ -99,3 +99,23 @@ describe("(T1411) the web bundle carries no satellite corridor", () => {
     expect(phone.bare.has("polygon-clipping")).toBe(true);
   });
 });
+
+/**
+ * (T1433 step 2 review) EACH MAP STAYS ON ITS OWN SIDE. The map's two folders are kept apart by relative imports, which
+ * check-boundaries does not read: a shared file reaching into `native/` would put the phone map (and Expo's native
+ * modules) in the web bundle, one reaching into `web/` maplibre-gl in a phone's. The bundles' own graphs say it.
+ */
+describe("(T1433) the web bundle carries no phone map file, the phone bundles no web map file", () => {
+  const web = rel(walk("web").files), android = rel(walk("android").files), ios = rel(walk("ios").files);
+  const NATIVE = "packages/map/src/native/", WEB = "packages/map/src/web/";
+
+  it("the walks reach each map's own folder (so they find what they look for)", () => {
+    expect([web.some((f) => f.startsWith(WEB)), android.some((f) => f.startsWith(NATIVE)), ios.some((f) => f.startsWith(NATIVE))])
+      .toEqual([true, true, true]);
+  });
+
+  it("no packages/map/src/native/ file is in the web graph; no packages/map/src/web/ file in either phone graph", () => {
+    expect([web.filter((f) => f.startsWith(NATIVE)), android.filter((f) => f.startsWith(WEB)), ios.filter((f) => f.startsWith(WEB))])
+      .toEqual([[], [], []]);
+  });
+});

@@ -43,7 +43,7 @@ Merged in (ticket audit 2026-11-05, owner): the leftovers of T245, T287, T317 â€
    check "one viewer per trace" (the second PDF open's shot + its `drawPdf` lines). Build test-bed APKs from a clean worktree.
 4. (3) of round 7: the Cultus Map view said "The parts of this water are not available" (HEAD 229c464de) â€” for the T517 lane to check.
 
-Tools: `run.mjs memory` / `run.mjs heapprof` (`heapprof.py`), `[heap]` probe in test-bed builds (apps/mobile/index.js),
+Tools (on `TESTBED_AVD=n1_pixel`: the kept default takes no clean app, T1433): `run.mjs memory` / `run.mjs heapprof` (`heapprof.py`), `[heap]` probe in test-bed builds (apps/mobile/index.js),
 `session.sh --opengl`; emulator `n1_pixel`, heavy jobs via `scripts/heavy.sh`.
 
 ## Acceptance

@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import type { DayProfiles } from "@app/core";
-import { baseAdapter, type MapHandle } from "../packages/map/src/adapters/contract";
+import { baseAdapter, type MapHandle } from "../packages/map/src/contract";
 import { paintFor } from "../packages/map/src/paint";
 import { NO_VALUES, STYLE_META, colorExpression, resolveTheme, shadeHex, themeNames, type ChannelValues }
   from "../packages/map/src/style";
@@ -92,7 +92,7 @@ describe("the profile colour mode", () => {
         const paint: Record<string, Record<string, unknown>> = {};
         const h: MapHandle = { setVisibility: () => {}, setPaint: (l, p, v) => { (paint[l] ??= {})[p] = v; },
                                setFeatureState: () => {}, clearFeatureStates: () => {} };
-        const a = baseAdapter("web");
+        const a = baseAdapter();
         const modes = { stream: "profile", lake: "profile", lake_flowing: "profile", wetland_flowing: "profile" };
         for (const [l, m] of Object.entries(modes)) a.setLayerMode(h, l, m, theme);
         a.setChannel(h, "status", d, theme);
