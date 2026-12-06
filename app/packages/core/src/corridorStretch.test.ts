@@ -31,6 +31,8 @@ describe("(T1411 pick A) the river as one line, mouth first", () => {
     const r = riverLine(pieces, at(21))!;
     expect(r.pts[0]).toEqual(at(20));
     expect(snapKm(r, at(15))).toBeCloseTo(5, 1);
+    // (review 3) no mouth handed in: km 0 is one end, said so (the words then never say "from the mouth")
+    expect([r.fromMouth, riverLine(pieces, null)!.fromMouth]).toEqual([true, false]);
   });
 
   it("a gap in the tiles is bridged straight, never a river cut in two", () => {
@@ -54,6 +56,17 @@ describe("(T1411 pick A) a ring on the river", () => {
     expect(pointAtKm(r, 7.5)[0]).toBeCloseTo(at(7.5)[0], 4);   // within 10 m
   });
 
+  it("(review 5) a dragged ring follows the river round a tight bend, never jumps across it", () => {
+    // a hairpin: east 10 km along 49° N, back west 10 km 300 m north of it
+    const N = 49.0027;
+    const hairpin = riverLine([[...run(0, 10), ...run(10, 0).map(([x]) => [x, N] as LonLat)]], at(0))!;
+    const finger: LonLat = [at(4)[0], N - 0.0005];   // nearer the far side of the bend (km 16) than this side (km 4)
+    expect(snapKm(hairpin, finger)).toBeCloseTo(16, 0);          // the whole river looked at: across the bend
+    expect(snapKm(hairpin, finger, 4.5)).toBeCloseTo(4, 0);      // from the ring's km: this side
+    // a finger far along is followed over a few moves, three steps at a time
+    expect(snapKm(r, at(15), 5)).toBeCloseTo(8, 1);
+  });
+
   it("holds to whole km (tenths under 10 km); within half a step of the top it is the top", () => {
     expect([stretchStep(39.3), stretchStep(3.8)]).toEqual([1, 0.1]);
     expect([stretchKm(7.4, 39.3), stretchKm(7.6, 39.3), stretchKm(38.9, 39.3), stretchKm(-1, 39.3), stretchKm(2.34, 3.8)])
@@ -65,6 +78,19 @@ describe("(T1411 pick A) a ring on the river", () => {
     expect(moveRing([12, 20], 0, 30, 39.3)).toEqual([19, 20]);
     expect(moveRing([12, 20], 1, 3, 39.3)).toEqual([12, 13]);
     expect(moveRing([12, 20], 1, 50, 39.3)).toEqual([12, 39.3]);
+  });
+
+  it("(review 4) under the top the lower ring stops on a whole km, so the km it shows is the km it cuts at", () => {
+    expect(moveRing([0, 39.37], 0, 39, 39.37)).toEqual([38, 39.37]);
+    expect(moveRing([0, 3.84], 0, 3.84, 3.84)).toEqual([3.7, 3.84]);
+  });
+
+  it("(review 8) a river shorter than one step: the rings stay at its two ends", () => {
+    expect(moveRing([0, 0.06], 0, 0.05, 0.06)).toEqual([0, 0.06]);
+    expect(moveRing([0, 0.06], 1, 0, 0.06)).toEqual([0, 0.06]);
+    expect(stepRing([0, 0.06], 0, 1, 0.06)).toEqual([0, 0.06]);
+    expect(stepRing([0, 0.06], 1, -1, 0.06)).toEqual([0, 0.06]);
+    expect(stretchWords([0, 0.06], 0.06, "creek")).toMatchObject({ range: "Whole creek: 0 km to 0.1 km", length: "0.1 km of 0.1 km" });
   });
 
   it("a screen reader steps a ring a step at a time, off the top too", () => {
@@ -109,7 +135,8 @@ describe("(T1411 pick A) the words, whole", () => {
   it("from x km to y km, n km of N km, the rings named", () => {
     expect(stretchWords([8, 21], 39.3, "river")).toEqual({
       range: "From 8 km to 21 km", length: "13 km of 39 km", hint: "Drag the two rings along the river on the map.",
-      rings: ["Start of the part, 8 km from the mouth", "End of the part, 21 km from the mouth"] });
+      rings: ["Start of the part", "End of the part"], values: ["8 km from the mouth", "21 km from the mouth"] });
+    expect(stretchWords([8, 21], 39.3, "river", false).values).toEqual(["8 km", "21 km"]);
     expect(stretchWords([0, 39.3], 39.3, "river").range).toBe("Whole river: 0 km to 39 km");
     expect(stretchWords([0, 3.84], 3.84, "creek")).toMatchObject({ range: "Whole creek: 0 km to 3.8 km", length: "3.8 km of 3.8 km" });
     expect([kmText(12.6, 40), kmText(2.25, 4)]).toEqual(["13", "2.3"]);

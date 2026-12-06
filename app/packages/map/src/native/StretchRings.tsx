@@ -9,8 +9,8 @@
  * the river (`@app/core/corridor-save` `snapKm`) and hands back the rings' new places. One ask of the map at a time; the
  * finger's latest place is asked next, the ones between are dropped (the ring follows the finger, never a queue behind it).
  *
- * A SCREEN READER cannot drag: each ring is an adjustable control, named with its km ("Start of the part, 8 km from the
- * mouth"); swiping up or down moves it a step (`MapStretch.step`).
+ * A SCREEN READER cannot drag: each ring is an adjustable control, named ("Start of the part") with its km as its value
+ * ("8 km from the mouth", said again after each step); swiping up or down moves it a step (`MapStretch.step`).
  *
  * A phone's only (`native/`): the web has no corridors (owner 2026-12-05).
  */
@@ -75,6 +75,7 @@ export function StretchRings({ map, stretch, rest }: { map: RefObject<MapViewHan
       {at.map((p, i) => p && (
         <View key={i} {...hold.current![i]!.panHandlers} testID={`corridor-ring-${i}`}
               accessible accessibilityRole="adjustable" accessibilityLabel={stretch.labels[i]}
+              accessibilityValue={{ text: stretch.values[i] }}
               accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
               onAccessibilityAction={(e) => now.current.step(i as 0 | 1, e.nativeEvent.actionName === "increment" ? 1 : -1)}
               style={{ position: "absolute", left: p[0] - HOLD / 2, top: p[1] - HOLD / 2, width: HOLD, height: HOLD }} />

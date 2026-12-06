@@ -34,6 +34,9 @@ export interface RiverLine {
   readonly rest: readonly { readonly line: readonly LonLat[]; readonly at: number }[];
   /** every line handed in: the whole river's corridor is made of these, exactly as before the rings */
   readonly all: readonly (readonly LonLat[])[];
+  /** km 0 is the mouth (a mouth was handed in); false: km 0 is one end, which may be the top (the words then never say
+   *  "from the mouth"; the release has no height along a line to tell the ends apart) */
+  readonly fromMouth: boolean;
 }
 
 type XY = readonly [number, number];
@@ -203,19 +206,30 @@ export function riverLine(lines: readonly (readonly LonLat[])[], mouth: LonLat |
     const stem = { pts, cum, km: cum[cum.length - 1]! };
     const rest = runs.filter((_, q) => !used.has(q)).map(runPts)
       .map((line) => ({ line, at: snapKm(stem, line[Math.floor(line.length / 2)]!) }));
-    return { ...stem, rest, all: lines };
+    return { ...stem, rest, all: lines, fromMouth: mouth !== null };
   }
 }
 
-/** The km along the stem of the point of it nearest `p`: where a ring dragged to `p` sits. */
-export function snapKm(r: Pick<RiverLine, "pts" | "cum">, p: LonLat): number {
+/** How far a dragged ring may go along the river from where it is, at one move, km: three steps. A finger near a tight
+ *  bend is nearer the river's other side of it; the ring follows the river round the bend, never jumps across it. */
+export const snapWithin = (total: number): number => 3 * stretchStep(total);
+
+/** The km along the stem of the point of it nearest `p`: where a ring dragged to `p` sits. `near`: the ring's km now; only
+ *  the stem within `snapWithin` of it is looked at (a fast finger is followed over a few moves). */
+export function snapKm(r: Pick<RiverLine, "pts" | "cum">, p: LonLat, near?: number): number {
   const { xy } = frame(p[1]);
   const q = xy(p);
+  const w = near === undefined ? Infinity : snapWithin(r.cum[r.cum.length - 1]!);
+  const lo = near === undefined ? -Infinity : near - w, hi = near === undefined ? Infinity : near + w;
   let best = Infinity, km = 0;
   for (let i = 1; i < r.pts.length; i++) {
+    const c0 = r.cum[i - 1]!, c1 = r.cum[i]!;
+    if (c1 < lo || c0 > hi) continue;
     const a = xy(r.pts[i - 1]!), b = xy(r.pts[i]!);
     const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
-    const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l2));
+    // the part of this piece inside the window
+    const t0 = c1 > c0 ? Math.max(0, (lo - c0) / (c1 - c0)) : 0, t1 = c1 > c0 ? Math.min(1, (hi - c0) / (c1 - c0)) : 1;
+    const t = l2 === 0 ? t0 : Math.max(t0, Math.min(t1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l2));
     const d = Math.hypot(a[0] + t * dx - q[0], a[1] + t * dy - q[1]);
     if (d < best) { best = d; km = r.cum[i - 1]! + t * (r.cum[i]! - r.cum[i - 1]!); }
   }
@@ -257,10 +271,13 @@ export function stretchKm(km: number, total: number): number {
 /** The stretch chosen: km from the mouth, `from` < `to`. */
 export type Stretch = readonly [from: number, to: number];
 
-/** Ring `i` (0: the lower, 1: the upper) moved to `km`: held to the step and never past the other ring (a step apart). */
+/** Ring `i` (0: the lower, 1: the upper) moved to `km`: held to the step and never past the other ring (a step apart). The
+ *  lower ring stops on a whole step below the upper (the top itself is no whole step: 39.37 km), so the km it shows and
+ *  the km it cuts at are one. */
 export function moveRing(s: Stretch, i: 0 | 1, km: number, total: number): Stretch {
   const step = stretchStep(total), k = stretchKm(km, total);
-  return i === 0 ? [Math.max(0, Math.min(k, tenth(s[1] - step))), s[1]] : [s[0], Math.min(total, Math.max(k, tenth(s[0] + step)))];
+  const lowMax = tenth(Math.floor(tenth((s[1] - step) / step)) * step);
+  return i === 0 ? [Math.max(0, Math.min(k, lowMax)), s[1]] : [s[0], Math.min(total, Math.max(k, tenth(s[0] + step)))];
 }
 
 /** Ring `i` moved one step down (-1) or up (1) the river: a screen reader's way to move it (the ring's adjust actions). */
@@ -312,10 +329,15 @@ export const STRETCH_WORDS = {
   range: (from: string, to: string) => `From ${from} km to ${to} km`,
   length: (n: string, total: string) => `${n} km of ${total} km`,
   hint: "Drag the two rings along the river on the map.",
-  /** the rings, to a screen reader (each moves a step with the adjust gestures) */
+  /** the rings, to a screen reader (each moves a step with the adjust gestures): its name, and its value (said again after
+   *  each step) */
   ring: {
-    start: (km: string) => `Start of the part, ${km} km from the mouth`,
-    end: (km: string) => `End of the part, ${km} km from the mouth`,
+    start: "Start of the part",
+    end: "End of the part",
+    /** km 0 is the mouth */
+    fromMouth: (km: string) => `${km} km from the mouth`,
+    /** km 0 is one end, not known to be the mouth */
+    at: (km: string) => `${km} km`,
   },
 } as const;
 
@@ -330,15 +352,18 @@ export interface StretchWords {
   readonly hint: string;
   /** the two rings' names for a screen reader */
   readonly rings: readonly [string, string];
+  /** the two rings' values for a screen reader: "8 km from the mouth" (or "8 km" when km 0 is not known to be the mouth) */
+  readonly values: readonly [string, string];
 }
 
-export function stretchWords(s: Stretch, total: number, noun: string): StretchWords {
-  const W = STRETCH_WORDS, t = (km: number) => kmText(km, total);
+export function stretchWords(s: Stretch, total: number, noun: string, fromMouth = true): StretchWords {
+  const W = STRETCH_WORDS, t = (km: number) => kmText(km, total), v = fromMouth ? W.ring.fromMouth : W.ring.at;
   const n = Math.max(stretchStep(total), s[1] - s[0]);
   return {
     range: isWhole(s, total) ? W.whole(noun, t(total)) : W.range(t(s[0]), t(s[1])),
     length: W.length(t(n), t(total)),
     hint: W.hint,
-    rings: [W.ring.start(t(s[0])), W.ring.end(t(s[1]))],
+    rings: [W.ring.start, W.ring.end],
+    values: [v(t(s[0])), v(t(s[1]))],
   };
 }
