@@ -80,15 +80,15 @@ function SpotsBody({ palette, vm, onOpen, onShow, onAdd, onRefresh, refreshing, 
   return (
     <View testID="spots-screen" style={{ flex: 1, backgroundColor: palette.card }}>
       <View style={{ paddingHorizontal: GUTTER, paddingTop: 16, paddingBottom: 12, flexDirection: "row", alignItems: "center",
-                     gap: 12, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
-        <Text accessibilityRole="header" style={{ ...TYPE.screen, color: palette.ink, flex: 1 }}>{vm.title}</Text>
-        {/* (T819 item 11) ADD, ALWAYS IN SIGHT: a square in the header; (T1315) it opens the add page and moves no row of the
+                     flexWrap: "wrap", gap: 12, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
+        <Text accessibilityRole="header" style={{ ...TYPE.screen, color: palette.ink, flexGrow: 1, flexShrink: 0, maxWidth: "100%" }}>{vm.title}</Text>
+        {/* (T1418: at the largest text the row wraps, so the button drops under the title; its height grows with its label) (T819 item 11) ADD, ALWAYS IN SIGHT: a square in the header; (T1315) it opens the add page and moves no row of the
             list (with no spots yet the empty page's own button is the same one) */}
         {vm.add !== null && (
           <CoachSpot k="spots:pick">
           <Pressable {...hitProps({ w: 44, h: 44 })} onPress={onAdd} accessibilityRole="button"
                      accessibilityLabel={vm.add.a11yLabel} testID="spots-add"
-                     style={({ pressed }) => ({ minWidth: 44, height: 44, paddingHorizontal: 12, flexDirection: "row",
+                     style={({ pressed }) => ({ minWidth: 44, minHeight: 44, paddingHorizontal: 12, flexDirection: "row",
                                                 alignItems: "center", justifyContent: "center", gap: 6,
                                                 borderWidth: 1.5, borderColor: palette.ink, borderRadius: palette.r.box,
                                                 backgroundColor: pressed ? palette.wash : palette.card })}>

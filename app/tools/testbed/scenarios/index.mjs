@@ -58,6 +58,7 @@ import { tabContent } from './tab-content.mjs';
 import { flowsIntoBand } from './flows-into-band.mjs';
 import { depthFoot } from './depth-foot.mjs';
 import { t1417 } from './t1417.mjs';
+import { largestText } from './largest-text.mjs';
 import { spotTap } from './spot-tap.mjs';
 import { parkingMenu } from './parking-menu.mjs';
 import { spotZoom } from './spot-zoom.mjs';
@@ -66,4 +67,4 @@ import { corridors } from './corridors.mjs';
 import { mapBottom } from './map-bottom.mjs';
 import { corridorLayers, corridorProbe, corridorSave } from './corridor-save.mjs';
 
-export const SCENARIOS = [install, feeds, bigUpdate, offline, spots, savedSpots, newScreens, twoDays, routeScroll, report, crash, crashBed, nearCold, satellite, pan, perf, regsOpen, updateFreeze, bgInstall, bgUpdate, bgUpdateMinimized, locate, gestures, walkthrough, gaugeOffline, gaugeLevel, memory, waterNav, heapprof, edge, feel, partSteps, tabSwitch, glide, photoZoom, stepShots, paneOpen, mapIdle, switchPan, regsSwitch, retireSwap, zoomFlick, zoomPinch, tapStalls, backFlash, openRace, troutTable, oldAppGate, modeSwitch, pushAbsent, notifyFire, smallLooks, startLand, releaseFollow, tabContent, flowsIntoBand, depthFoot, t1417, infoPan, spotTap, spotZoom, corridors, parkingMenu, mapBottom, corridorSave, corridorProbe, corridorLayers];
+export const SCENARIOS = [install, feeds, bigUpdate, offline, spots, savedSpots, newScreens, twoDays, routeScroll, report, crash, crashBed, nearCold, satellite, pan, perf, regsOpen, updateFreeze, bgInstall, bgUpdate, bgUpdateMinimized, locate, gestures, walkthrough, gaugeOffline, gaugeLevel, memory, waterNav, heapprof, edge, feel, partSteps, tabSwitch, glide, photoZoom, stepShots, paneOpen, mapIdle, switchPan, regsSwitch, retireSwap, zoomFlick, zoomPinch, tapStalls, backFlash, openRace, troutTable, oldAppGate, modeSwitch, pushAbsent, notifyFire, smallLooks, startLand, releaseFollow, tabContent, flowsIntoBand, depthFoot, t1417, infoPan, spotTap, spotZoom, corridors, parkingMenu, mapBottom, corridorSave, corridorProbe, corridorLayers, largestText];
