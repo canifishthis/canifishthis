@@ -15,6 +15,10 @@ const Q = process.env.CORRIDOR_Q ?? 'Mamquam';
 const ROW = process.env.CORRIDOR_ROW ?? '.*Mamquam River.*';
 const KEY = /^Satellite (saved|still downloading)/;
 // a point on the river for the camera (the default: on the Mamquam, the `corridors` scenario's [corridor] line)
+// a second river, for the no-connection pictures (never opened on the test phone, so no picture of it is cached)
+// (the query is not the whole name: the row's text must not match the search box's own text, which the flow would tap first)
+const OTHER_Q = process.env.CORRIDOR_Q2 ?? 'Cowichan Riv';
+const OTHER_ROW = process.env.CORRIDOR_ROW2 ?? '.*Cowichan River.*';
 const ON = (process.env.CORRIDOR_AT ?? '-122.926884,49.702973').split(',').map(Number);
 
 export const corridorSave = {
@@ -61,6 +65,7 @@ export const corridorSave = {
     await ctx.step('the window: Whole river / Part of it, Standard / Close-up with pictures, the size, Download (light, dark)', async () => {
       ctx.flow('tap-id', { ID: 'corridor-save-open' });
       await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the window\'s size line' });
+      await d.sleep(8000);                                         // the two pictures: the river live from Mapbox
       shot('window-light');
       const size = text().find((w) => /^About .* on this device$/.test(w));
       const notes = text().filter((w) => /about .* MB$/.test(w));
@@ -161,6 +166,24 @@ export const corridorSave = {
       await openWater(ctx, { q: Q, row: ROW, view: 'map' }); await d.sleep(2000);
       link('canifishthis://testbed/corridor?clear=1'); await d.sleep(1500);
       return row;
+    });
+
+    await ctx.step('no connection: a river never looked at, its window\'s pictures say they did not load (never a blank)', async () => {
+      try {
+        await d.net('wifi'); await d.sleep(3000);
+        await openWater(ctx, { q: OTHER_Q, row: OTHER_ROW, view: 'map' });         // found while online (search needs the network)
+        await ctx.until(() => ctx.hasId('corridor-save-open'), { ms: 30_000, what: 'the save row (corridor-save-open)' });
+        await d.net('offline'); await d.sleep(5000);                               // cut now: the window's pictures are not yet asked for
+        ctx.flow('tap-id', { ID: 'corridor-save-open' });
+        await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the window\'s size line' });
+        await d.sleep(12_000);
+        shot('pictures-offline');
+        const said = text().filter((w) => /^The picture did not load/.test(w));
+        if (said.length !== 2) throw new Error(`expected both pictures to say they did not load, read ${said.length}`);
+        return said.join(' | ');
+      } finally {
+        await d.net('wifi');
+      }
     });
 
     await ctx.step('put back: Wi-Fi, the Map base, light', async () => {

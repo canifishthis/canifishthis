@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { IMAGERY_ATTRIBUTION, IMAGERY_KEPT_PRIVACY, IMAGERY_KEPT_SOURCES, LICENCE_ROWS, MENU_WORDS } from "@app/core";
+import { IMAGERY_ATTRIBUTION, IMAGERY_KEPT_PRIVACY, IMAGERY_KEPT_SOURCES, IMAGERY_SAVED_PRIVACY, LICENCE_ROWS, MENU_WORDS } from "@app/core";
 import { privacyBody } from "./seo/html";
 
 const APP = fileURLToPath(new URL("..", import.meta.url));
@@ -41,7 +41,8 @@ describe("T1148 satellite pictures and the map's device cache", () => {
     const page = text(privacyBody({ name: "Can I Fish This", origin: "https://example.invalid", contact: null, verification: { google: null, bing: null } }, "2026-11-26"));
     expect(IMAGERY_KEPT_PRIVACY).toBe(
       "Satellite pictures you have looked at may be kept on your device so they load faster; they are not sent anywhere else.");
-    expect(page).toContain(`so Esri sees those tile requests and your IP address. Imagery is shown only while online. ${IMAGERY_KEPT_PRIVACY}Sharing and directions`);
+    expect(page).toContain(`so Esri sees those tile requests and your IP address. Imagery is shown only while online. ${IMAGERY_KEPT_PRIVACY} ${IMAGERY_SAVED_PRIVACY}Sharing and directions`);
+    expect(IMAGERY_SAVED_PRIVACY).toBe("Satellite areas you save for offline use stay on your phone until you remove them.");
     expect(page).not.toMatch(/imagery[^.]*\b(not|never) stored/i);
   });
 

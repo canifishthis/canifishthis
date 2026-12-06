@@ -5,7 +5,8 @@
  * nothing until you see the ramp, and a reader deciding what to put on a map is deciding
  * what the map will LOOK like — so the control shows it before they commit.
  */
-import { Image, View, type ImageSourcePropType } from "react-native";
+import type { ReactNode } from "react";
+import { View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { LABEL_SCALE, TYPE } from "./type";
@@ -18,8 +19,9 @@ export interface Option {
   t: string;
   /** Three colours, drawn as stacked lines or a row of squares; absent: none (a choice with a picture, or words alone). */
   swatch?: readonly [string, string, string];
-  /** (T1411) a picture of what the choice gives, full width over its words (the save window's Standard / Close-up). */
-  picture?: ImageSourcePropType;
+  /** (T1411) a picture of what the choice gives, full width over its words (the save window's Standard / Close-up: a live
+   *  map, `corridors/native/LivePicture.tsx`); its own 5:3 box. */
+  picture?: ReactNode;
   /** Greyed and not pressable; said to a screen reader (`aria-disabled`, AGENTS 34). The row says why beside it. */
   disabled?: boolean;
   /** A small line under the label ("Drawn · works offline"). */
@@ -59,10 +61,7 @@ export function OptionRow({ palette, options, value, onChange, shape, label }: {
                               backgroundColor: on ? palette.tint : "transparent" }}>
             {o.picture && (
               // its box's width, less a margin each side: never the file's own width (a 480 px picture spilled out)
-              <View style={{ alignSelf: "stretch", paddingHorizontal: SPACE.s2 }}>
-                <Image source={o.picture} resizeMode="cover" accessibilityIgnoresInvertColors
-                       style={{ width: "100%", height: undefined, aspectRatio: 5 / 3, opacity: off ? 0.45 : 1 }} />
-              </View>
+              <View style={{ alignSelf: "stretch", paddingHorizontal: SPACE.s2, opacity: off ? 0.45 : 1 }}>{o.picture}</View>
             )}
             {!o.swatch ? null : shape === "line" ? (
               <View style={{ width: 26, gap: 3, opacity: off ? 0.45 : 1 }}>

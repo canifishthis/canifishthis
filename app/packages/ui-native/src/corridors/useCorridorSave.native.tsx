@@ -17,6 +17,7 @@ import { Sheet } from "../Sheet";
 import { Text } from "../Text";
 import { TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
+import { LivePicture } from "./native/LivePicture";
 import { CORRIDORS, saver } from "./native/store";
 import type { CorridorSaveUI, CorridorWater } from "./useCorridorSave";
 
@@ -28,14 +29,6 @@ import type { CorridorSaveUI, CorridorWater } from "./useCorridorSave";
 const seedLink: typeof import("./native/bench").seedLink | null =
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   process.env.EXPO_PUBLIC_PAN_PROBE === "1" ? require("./native/bench").seedLink : null;
-
-/** The two details' pictures: the same spot at each (`../../assets/README.md`). */
-const PICTURES: Record<CorridorDetail, number> = {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  standard: require("../../assets/corridor-standard.jpg"),
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  closeup: require("../../assets/corridor-closeup.jpg"),
-};
 
 /** Where the reader is in choosing: the window, or the first or second end being tapped on the map. */
 type Stage = "closed" | "window" | "first" | "second";
@@ -142,7 +135,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
                      }} />
           <SectionHead palette={palette}>{vm.detailHead}</SectionHead>
           <OptionRow palette={palette} shape="square" label={vm.detailHead} value={detail}
-                     options={vm.details.map((o) => ({ k: o.k, t: o.t, note: o.note, picture: PICTURES[o.k] }))}
+                     options={vm.details.map((o) => ({ k: o.k, t: o.t, note: o.note, picture: piece ? <LivePicture key={`${o.k}-${piece.at.join(",")}`} at={piece.at} detail={o.k} palette={palette} /> : undefined }))}
                      onChange={(k) => setDetail(k as CorridorDetail)} />
           <Card palette={palette} testID="corridor-save-size">
             <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.size.line}</Text>

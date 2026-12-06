@@ -10,7 +10,8 @@
     ".": "./src/index.ts",
     "./colours": "./src/colours.ts",
     "./corridors": "./src/native/corridorLines.ts",
-    "./corridor-packs": "./src/native/mapbox/corridorPacks.ts"
+    "./corridor-packs": "./src/native/mapbox/corridorPacks.ts",
+    "./corridor-picture": "./src/native/mapbox/CorridorPicture.tsx"
   },
   "dependencies": {
     "@app/core": "workspace:*",
