@@ -75,16 +75,16 @@ export function squeezed(n, { minPerChar = 8, lineMax = 70 } = {}) {
 }
 
 /**
- * (T1418) A ONE-LINE text given less width than its characters need AT ITS FONT SIZE. `minFontPx` is the smallest type the app
- * draws (12 sp times the OS font scale times the density); a node no taller than 1.7 of its line is one line, and its words
- * need at least `len * minFontPx * perEm` px (0.42 em a character: narrower than the app's narrowest tabular figures, so a
- * whole label is never flagged). `squeezed` above takes a fixed 8 px a character, which passes "5 k…" at the largest size
- * (80 px for 4 characters); this one scales with the text.
+ * (T1418) A SHORT text (up to `maxLen` characters: a distance, a tab, a chip, a button's word) given less width than its
+ * characters need AT ITS FONT SIZE. The size is read off the node: a line box is about 1.3 times the font, so a node's own
+ * height gives it (a word broken over two lines is twice as tall, so it reads as twice the size and fails too). The words
+ * need `len * fontPx * perEm` px, 0.42 em a character: narrower than the app's narrowest tabular figures, so a whole label
+ * is never flagged. `squeezed` above takes a fixed 8 px a character, which passes "5 k…" at the largest size (80 px for 4
+ * characters); this one scales with the text. Longer texts are left to `squeezed` (they wrap, and their height is not one line).
  */
-export function cutShort(n, { minFontPx, perEm = 0.42 } = {}) {
+export function cutShort(n, { perEm = 0.42, maxLen = 8 } = {}) {
   const len = [...n.text].length;
-  const oneLine = h(n) <= minFontPx * 1.25 * 1.7;
-  return len >= 4 && oneLine && w(n) < len * minFontPx * perEm;
+  return len >= 4 && len <= maxLen && w(n) < len * (h(n) / 1.3) * perEm;
 }
 
 /** Why a label is "missing or cut off", or null when it reads whole: empty, not drawn, off the screen's sides, squeezed. */
