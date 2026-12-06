@@ -28,10 +28,8 @@ head-to-head report is `docs/app-integration/T1155-files/head-to-head.md` (#570)
 "Token plan"): `~/.canifishthis/mapbox-token` and the Actions secret `MAPBOX_PUBLIC_TOKEN`.
 - (Merged #597; T1433 later removed the switch) Release builds use Mapbox on Android and iPhone: map-engine.js
   `RELEASE_MAP_ENGINE`, exported by build-apk.sh and build-ios-testflight.sh; a production config must name its engine;
-  the satellite is Mapbox Satellite with its own credit row (`imagery_mapbox`), the web stays Esri. Was:
-  Release builds use Mapbox on Android and iPhone. Bring from `exp/T1155-play-internal` what a Mapbox release needs:
-  the R8 floors for Mapbox builds (`app/tools/r8-report.mjs` MAPBOX_FLOORS 60; measured 62.4-62.7, MapLibre 76) and
-  skipping the `libmaplibre.so` check on a Mapbox build. The CI bundle job names the engine; `build-apk.sh` checks it.
+  the satellite is Mapbox Satellite with its own credit row (`imagery_mapbox`), the web stays Esri. Brought
+  from `exp/T1155-play-internal`: the R8 floors for Mapbox builds (`r8-report.mjs` MAPBOX_FLOORS 60; measured 62.4-62.7).
 - Satellite from Mapbox: today both engines draw Esri World_Imagery (`app/packages/map/style/layers.source.json`, `app/packages/core/src/imagery.ts`).
   The owner on build 51: "why does the satellite on mapbox build still say powered by esri?" Mapbox builds use
   `mapbox://mapbox.satellite`; the credits chip names Mapbox / Maxar. Finds from 2026-11-26 that go with it: the
@@ -137,8 +135,9 @@ Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's b
   should test map libre code inherently if we ever need to switch back." — the phones drop MapLibre (a separate lane
   deletes `native/maplibre/` and the engine switch); phone = Mapbox = the whole of B, proved on Mapbox; the web has no
   corridor (its Layers row too) by file (34a); no engine gate, no MapLibre test path, no "saved satellite is gone" notice.
-- [ ] 2026-12-05 — step 2 PR 2: six look questions, `T1411-files/corridors-save.md` "Look questions"; 2026-12-06
-  four answered, 2 (new words) and 5 (detail pictures) open: 1 → "A: Count row"; 3 → "A: Stop deletes it"; 4 → "we
+- [x] 2026-12-05 — step 2 PR 2: six look questions, `T1411-files/corridors-save.md` "Look questions"; 2026-12-06
+  all answered: 2 and the saved-satellite privacy sentence → "A: All three as written"; 5 → "A: The chosen river,
+  live"; 1 → "A: Count row"; 3 → "A: Stop deletes it"; 4 → "we
   should have the slider logic like eaple i sent where you can slide a thing along the river for start and end (it runs
   up and down it? then displays km x to y?" (the prototype's two rings dragged along the river; proposal first); 6 → "A
   except we need it to be able to show the detail difference instead of zoomed out? Also the map card i dont like the
