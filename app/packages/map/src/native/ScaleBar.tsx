@@ -18,10 +18,12 @@ export function ScaleBar({ at, row, furniture }: {
   furniture: MapChrome;
 }) {
   const scale = metricScale(at.lat, at.zoom, SCALE_MAX_WIDTH);
-  // (T1418) at the largest text size the label ("5 km") is wider than a short ruler and was cut ("5 k…"): the box is as wide as
-  // its label needs, the RULER under it stays the measured length (the bar's length is the measurement)
+  // (T1418) past the default text size the label ("5 km") is wider than a short ruler and was cut ("5 k…"): then, and only then,
+  // the box is as wide as its label needs (the label's own size scales with the OS text size); the RULER under it stays the
+  // measured length (the bar's length is the measurement). At the default size the box is the ruler, as before.
   useWindowDimensions();   // re-read when the OS text size changes
-  const labelWidth = Math.ceil([...scale.label].length * 8.5 * Math.max(PixelRatio.getFontScale() || 1, 1)) + 8;
+  const fontScale = Math.max(PixelRatio.getFontScale() || 1, 1);
+  const labelWidth = fontScale > 1 ? Math.ceil([...scale.label].length * 7.2 * fontScale) + 8 : 0;
   const ruler = Math.round(scale.width);
   return (
     // THE WEB'S SCALE BAR (controls.css `.maplibregl-ctrl-scale`): bottom-left (T424), a RULER — a hairline with a tick at

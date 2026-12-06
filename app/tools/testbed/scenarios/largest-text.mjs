@@ -1,15 +1,17 @@
 // (T1418) THE KEY SCREENS AT THE PHONE'S LARGEST TEXT SIZE, shot and read. Android font scale at its top (2.0) and
 // display size "large" (density x1.1) are set for the walk and PUT BACK in `finally` (the kept emulator is shared:
 // the next lane must find the default size). Each screen is opened as a reader would, one picture (`T1418-<tag>-<n>-<name>.png`)
-// and a read of the screen's nodes: a word run off the screen's side, a one-line label given less width than its
-// words need, or a button under the 44 px press target FAILS the step, so a later change cannot break a screen unseen.
+// and a read of the screen's nodes: a word run off the screen's side, or a one-line text given less width than its
+// characters need at the text size (`cutShort`, the whole screen but the status and navigation bars) FAILS the step, so a
+// later change cannot break a screen unseen. The 44 px press target is NOT read here (a pressable's drawn box is smaller than its
+// hit area where it has a hit slop): `tools/a11y-walk.mjs` checks it.
 //
 //   node app/tools/testbed/run.mjs largest-text      (LARGEST_TAG=before|after names the pictures; LARGEST_FONT=2.0,
 //                                                     LARGEST_DENSITY=1.1 the sizes; LARGEST_ONLY=map,search narrows)
 // Not in `all`: it changes the device's text size, so it runs on its own, in its own heavy batch.
 import path from 'node:path';
 import { coldStart, closeWaters, openWater, toMap } from './common.mjs';
-import { find, look, scrollTo, shown, squeezed, tap } from '../lib/screen.mjs';
+import { cutShort, find, look, scrollTo, shown, tap } from '../lib/screen.mjs';
 
 const TAG = process.env.LARGEST_TAG ?? 'run';
 const FONT = process.env.LARGEST_FONT ?? '2.0';
@@ -28,6 +30,7 @@ export const largestText = {
     const base = { font: d.sh('settings get system font_scale').trim(), density: (/Override density: (\d+)/.exec(d.sh('wm density')) ?? [])[1] ?? null,
                    physical: (/Physical density: (\d+)/.exec(d.sh('wm density')) ?? [])[1] };
     const problems = [];
+    const density = () => (/Override density: (\d+)/.exec(d.sh('wm density')) ?? /Physical density: (\d+)/.exec(d.sh('wm density')))[1];
     /** one picture and the read of the screen: a word run off the screen's side, or a one-line label given less width than its
      *  words need (not a node cut by the scroll edge). Recorded here; the step fails after ITS pictures are all taken. */
     const seen = async (name) => {
@@ -36,12 +39,16 @@ export const largestText = {
       let ns;
       try { ns = await look(d); } catch (e) { problems.push(`${name}: the screen could not be read (${e.message.slice(0, 60)})`); return path.basename(file); }
       const [W, H] = d.sh('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number);
+      // only the system bars are left out (24 dp each: the status bar above, the gesture bar below); the app's own top bar and tab bar are read
+      const dp = Number(density()) / 160;
+      const bars = { top: Math.round(24 * dp), bottom: H - Math.round(24 * dp) };
+      const minFontPx = 12 * Number(FONT) * dp;   // the smallest type the app draws (12 sp), at the OS font scale
       const bad = [];
       for (const x of ns) {
         if (!shown(x) || !(x.text || x.desc)) continue;
         const w = x.box.x1 - x.box.x0;
         if (x.box.x0 < -1 || x.box.x1 > W + 1) bad.push(`"${(x.text || x.desc).slice(0, 40)}" runs off the side ${JSON.stringify(x.box)}`);
-        else if (x.text && w >= 24 && x.box.y0 > H * 0.07 && x.box.y1 < H * 0.93 && squeezed(x, { minPerChar: 8 })) bad.push(`"${x.text.slice(0, 40)}" is squeezed (${w} px)`);
+        else if (x.text && x.box.y0 >= bars.top && x.box.y1 <= bars.bottom && cutShort(x, { minFontPx })) bad.push(`"${x.text.slice(0, 40)}" is cut short (${w} px)`);
       }
       if (bad.length) problems.push(`${name}: ${bad.slice(0, 6).join('; ')}`);
       return path.basename(file);

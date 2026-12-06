@@ -1,7 +1,7 @@
 // (T603) node --test app/tools/testbed/lib/screen.test.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { all, bcDay, blankShare, BLANK_AT, chipProblem, find, idOf, inside, labelProblem, parse, shown, squeezed, wayTo, within } from './screen.mjs';
+import { all, bcDay, blankShare, BLANK_AT, chipProblem, find, idOf, inside, labelProblem, parse, shown, squeezed, cutShort, wayTo, within } from './screen.mjs';
 
 const node = (id, cls, text, desc, b) => `<node index="0" text="${text}" resource-id="${id}" class="android.widget.${cls}" content-desc="${desc}" bounds="[${b[0]},${b[1]}][${b[2]},${b[3]}]" />`;
 const XML = `<hierarchy>${[
@@ -114,4 +114,20 @@ test('wayTo: a node outside its scroll view comes back inside out; below it is d
   assert.equal(wayTo(at(2100, 2190), band), 1, 'cut by the foot');
   assert.equal(wayTo(at(250, 320), band), -1, 'cut by the head');
   assert.equal(wayTo(null, band), null, 'not in the tree: the caller keeps its way');
+});
+
+test('(T1418) cutShort: a one-line text narrower than its characters need at its size FAILS; whole ones do not', () => {
+  // font scale 2.0, density 3.025 (the test phone at "large"): the smallest type is 12 sp = 73 px, a line 91 px
+  const minFontPx = 12 * 2 * 3.025;
+  const ns = parse(`<hierarchy>${[
+    node('', 'TextView', '5 km', '', [48, 2150, 128, 2235]),            // the pre-fix scale bar: 80 px for 4 characters (20 px each passes squeezed's 8)
+    node('', 'TextView', '5 km', '', [48, 2150, 190, 2235]),            // whole: the box grown to its label
+    node('', 'TextView', 'Conditions', '', [260, 300, 760, 385]),
+    node('', 'TextView', 'Recent searches', '', [54, 900, 600, 990]),   // cut by a neighbour: 546 px for 15 characters is fine, this one is not:
+    node('', 'TextView', 'Recent searches and more', '', [54, 1000, 400, 1090]),
+    node('', 'TextView', 'Wraps over two lines and so is not tested', '', [54, 1100, 1000, 1290]),
+  ].join('')}</hierarchy>`);
+  const bad = ns.filter((x) => cutShort(x, { minFontPx })).map((x) => `${x.text}@${x.box.x1 - x.box.x0}`);
+  assert.deepEqual(bad, ['5 km@80', 'Recent searches and more@346']);
+  assert.equal(squeezed(ns[0]), false, 'the old 8 px a character check passes the very box this one fails');
 });

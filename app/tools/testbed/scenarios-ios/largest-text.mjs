@@ -72,12 +72,24 @@ export const largestTextIos = {
     const set = (v) => d.simctl(['ui', d.udid(), 'content_size', v]);
     const was = d.simctl(['ui', d.udid(), 'content_size']).toString().trim().split(/\s+/).pop() || 'large';
     let n = 0;
-    const seen = async (name) => {
+    const problems = [];
+    /** one picture, and the screen's word list read: a known label missing from it (a word cut off the screen's tree, a
+     *  screen not reached) FAILS the step once its pictures are taken. The iOS tree gives no boxes, so no squeeze test. */
+    const seen = async (name, labels = []) => {
       await d.sleep(900);
       const f = path.join(ctx.dir, `T1418-ios-${TAG}-${String(++n).padStart(2, '0')}-${name}.png`);
       d.screenshot(f);
+      const words = d.screenText();
+      for (const l of labels) if (!words.some((x) => (l instanceof RegExp ? l.test(x) : x === l))) problems.push(`${name}: no "${l}" on the screen`);
       return path.basename(f);
     };
+    const check = (title, fn) => ctx.step(title, async () => {
+      const m = problems.length;
+      const r = await fn();
+      if (problems.length > m) throw new Error(problems.slice(m).join(' | '));
+      return r;
+    });
+    const TAB_BAR = ['Rules', 'Conditions', 'Facts', 'Spots', 'More'];
     const want = (k) => !ONLY || ONLY.includes(k);
     const down = () => ctx.swipe([200, 700], [200, 250], 500);
     try {
@@ -88,14 +100,14 @@ export const largestTextIos = {
         await ctx.ios.coldStart(ctx, { ms: 600_000 });
         return `was ${was}`;
       });
-      if (want('map')) await ctx.step('the map: top bar, rail, tab bar', async () => { await d.sleep(3000); return seen('map'); });
-      if (want('search')) await ctx.step('search: a query and its results', async () => {
+      if (want('map')) await check('the map: top bar, rail, tab bar', async () => { await d.sleep(3000); return seen('map', [...TAB_BAR, 'Search waters and towns', 'My location', 'Choose layers']); });
+      if (want('search')) await check('search: a query and its results', async () => {
         await find(ctx, Q);
         await d.sleep(2000);
-        return seen('search-results');
+        return seen('search-results', [Q, 'Close search', 'Clear search text']);
       });
       if (want('water')) for (const [view, tab] of Object.entries(TABS)) {
-        await ctx.step(`a water's page, ${view} tab (${Q})`, async () => {
+        await check(`a water's page, ${view} tab (${Q})`, async () => {
           await ctx.ios.toMap(ctx);
           closeSearch(ctx); await d.sleep(800);
           await find(ctx, Q);
@@ -104,24 +116,24 @@ export const largestTextIos = {
           await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: 'the water page (water-back)' });
           ctx.flow('tab', { TAB: tab });
           await d.sleep(view === 'regs' ? 2500 : 6000);
-          const out = [await seen(`water-${view}`)];
+          const out = [await seen(`water-${view}`, ['Rules', 'Conditions', 'Facts', 'Map'])];
           for (let i = 1; i <= 2; i++) { down(); await d.sleep(900); out.push(await seen(`water-${view}-down${i}`)); }
           return out.join(', ');
         });
       }
-      if (want('spots')) await ctx.step('Spots tab', async () => {
+      if (want('spots')) await check('Spots tab', async () => {
         await ctx.ios.toMap(ctx);
         closeSearch(ctx); await d.sleep(800);
         ctx.flow('tab', { TAB: 'Spots' });
         await d.sleep(2000);
-        return seen('spots');
+        return seen('spots', [/^Spots$/, /^Add/, ...TAB_BAR]);
       });
-      if (want('more')) await ctx.step('More', async () => {
+      if (want('more')) await check('More', async () => {
         await ctx.ios.toMap(ctx);
         closeSearch(ctx); await d.sleep(800);
         ctx.flow('tab', { TAB: 'More' });
         await d.sleep(2000);
-        const out = [await seen('more')];
+        const out = [await seen('more', [/^More$/, /^Back$/, ...TAB_BAR])];
         down(); await d.sleep(900); out.push(await seen('more-down1'));
         return out.join(', ');
       });
