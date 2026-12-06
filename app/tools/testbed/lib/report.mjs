@@ -3,13 +3,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-/** (T1419) An iOS run names its build: the simulator app's commit (build-ios-sim.sh writes `sha` / `sha-mapbox`) and its map engine. */
-export function iosBuildName(run, root = new URL('../../../dist/ios-sim/', import.meta.url), engine = process.env.TESTBED_ENGINE) {
+/** (T1419) An iOS run names its build: the simulator app's commit (build-ios-sim.sh writes `sha-mapbox`; T1433: Mapbox only). */
+export function iosBuildName(run, root = new URL('../../../dist/ios-sim/', import.meta.url)) {
   if (!String(run.apk ?? '').includes('ios-sim')) return null;
-  const mapbox = engine === 'mapbox';
   try {
-    const sha = fs.readFileSync(new URL(`sha${mapbox ? '-mapbox' : ''}`, root), 'utf8').trim();
-    return `iOS Simulator ${mapbox ? 'MAPBOX' : 'MapLibre'} build at commit ${sha.slice(0, 9)}`;
+    const sha = fs.readFileSync(new URL('sha-mapbox', root), 'utf8').trim();
+    return `iOS Simulator MAPBOX build at commit ${sha.slice(0, 9)}`;
   } catch { return null; }
 }
 

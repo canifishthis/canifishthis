@@ -72,7 +72,7 @@ describe("(T1154) the imagery provider", () => {
   it("the provider in use is Esri's: drawn by both map engines from the style's `imagery` source, kept for no offline use, its badge and words whole", () => {
     expect({ id: IMAGERY.id, engines: IMAGERY.engines, source: IMAGERY.source, offline: IMAGERY.offline, badge: IMAGERY.badge,
              note: IMAGERY.words.note, sources: IMAGERY.words.sources })
-      .toEqual({ id: "esri", engines: ["maplibre-native", "maplibre-gl"], source: "imagery", offline: "none",
+      .toEqual({ id: "esri", engines: ["maplibre-gl"], source: "imagery", offline: "none",
                  badge: "Powered by Esri", note: "Photo map · needs internet", sources: "Shown only while online." });
   });
 });

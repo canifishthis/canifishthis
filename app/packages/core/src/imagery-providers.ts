@@ -1,6 +1,6 @@
 /**
  * (T1154, T1411) THE SATELLITE IMAGERY PROVIDERS, as data (`ImageryProvider`, `./imagery.ts`). Which one a build draws is
- * its map engine's (`./engine-imagery/`): the web and a MapLibre phone build draw Esri's, a Mapbox phone build Mapbox's.
+ * its platform's (`./engine-imagery/`, split by file): the web draws Esri's, the phone (Mapbox, T1433) Mapbox's.
  */
 import type { ImageryProvider } from "./imagery";
 import { CREDITS, LICENCES } from "./sources.generated";
@@ -33,7 +33,7 @@ const ONLINE_ONLY_WORDS = {
  */
 export const ESRI: ImageryProvider = {
   id: "esri",
-  engines: ["maplibre-native", "maplibre-gl"],
+  engines: ["maplibre-gl"],
   source: "imagery",
   url: null,
   credit: "imagery",
@@ -47,9 +47,9 @@ export const ESRI: ImageryProvider = {
 };
 
 /**
- * (T1411) MAPBOX SATELLITE, on a Mapbox phone build (owner on build 51: "why does the satellite on mapbox build still say
+ * (T1411) MAPBOX SATELLITE, on the phone (owner on build 51: "why does the satellite on mapbox build still say
  * powered by esri?"). The Maps SDK reads `mapbox://mapbox.satellite` (a TileJSON url, with the build's token, which never
- * reaches the JavaScript: `apps/mobile/map-engine.js`), drawn by the same style source and layer as Esri's.
+ * reaches the JavaScript: `apps/mobile/mapbox-token.js`), drawn by the same style source and layer as Esri's.
  *  - attribution: the tileset's own (© Mapbox © OpenStreetMap © Maxar, "Improve this map") as Mapbox's attribution guide
  *    asks of a mobile map without its "i" button: in text, on the map (the credits chip's card, linked). The Mapbox
  *    wordmark is the engine's own (bottom left, `packages/map/src/chrome.ts` `wordmarkAt`), so there is no badge.

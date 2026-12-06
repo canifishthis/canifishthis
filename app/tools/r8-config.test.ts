@@ -7,19 +7,17 @@
  * Pinned through the real `expo config --type introspect` (every plugin's gradle.properties mod run, as prebuild runs
  * it). MUTATION-CHECKED: putting T749's production refusal back (app.config.js) fails "a production config is made with
  * R8 on"; putting the precheck's back (build-apk.sh) fails "the precheck refuses R8 off, never R8 on".
- * (T978 coupling) every production config built here gets a pinned MapLibre stand-in (`repoOf(pin.MLN_VERSION)`), or the
- * pinned plugin refuses it before R8 is reached.
+ * (T1433) the phone map is Mapbox: a config run needs the Mapbox public token (MAPBOX_PUBLIC_TOKEN or the Mac's
+ * ~/.canifishthis/mapbox-token, app/apps/mobile/mapbox-token.js), so the token variable passes through to it.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { FAKE_TOKEN } from "./check-built-plist.mjs";
 
 // @ts-expect-error -- plain CommonJS config plugin run by `expo prebuild` (no types)
 import plugin from "../apps/mobile/plugins/with-r8.js";
-// @ts-expect-error -- plain CommonJS config plugin (T978)
-import pinned from "../apps/mobile/plugins/with-pinned-maplibre.js";
 
 const MOBILE = resolve(process.cwd(), "apps/mobile");      // vitest runs from app/
 const EXPO = resolve(process.cwd(), "node_modules/.bin/expo");
@@ -27,13 +25,14 @@ type Prop = { type: string; key?: string; value?: string };
 
 /**
  * THE SPAWNED CONFIG SEES ONLY WHAT ITS CASE SETS, plus what a process needs to run at all. It must not inherit the
- * caller's build variables: a real `deploy/staging/build-apk.sh --play` exports MLN_LOCAL_MAVEN, EXPO_PUBLIC_*, … before
- * its quick tests run, and app.config.js reads every one of them. 2026-11-15: inside that build (and nowhere else) the
- * production case was refused for MLN_LOCAL_MAVEN before it reached the R8 refusal, and the build stopped on this test.
+ * caller's build variables: a real `deploy/staging/build-apk.sh --play` exports EXPO_PUBLIC_*, … before its quick tests
+ * run, and app.config.js reads every one of them. 2026-11-15: inside that build (and nowhere else) the production case
+ * was refused for a build variable (then MLN_LOCAL_MAVEN) before it reached the R8 refusal, and the build stopped here.
+ * (T1433) The token every phone config needs is a fake (`FAKE_TOKEN`, check-built-plist.mjs), never the caller's.
  */
 const RUNS_A_PROCESS = ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "USER", "SHELL"];
 function envFor(extra: Record<string, string | undefined>): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {};
+  const env: NodeJS.ProcessEnv = { ...FAKE_TOKEN };
   for (const k of RUNS_A_PROCESS) if (process.env[k] !== undefined) env[k] = process.env[k];
   for (const [k, v] of Object.entries(extra)) if (v !== undefined) env[k] = v;
   return env;
@@ -46,17 +45,7 @@ const config = (env: Record<string, string | undefined>) =>
 const props = (json: string): Prop[] => JSON.parse(json)._internal.modResults.android.gradleProperties;
 const minify = (ps: Prop[]) => ps.filter((p) => p.type === "property" && p.key === plugin.KEY);
 const ON = [{ type: "property", key: plugin.KEY, value: "true" }];
-// (T1411) a production config names its engine; these are MapLibre's (the switch back), whose pin and R8 rules they hold
-const PROD = { EXPO_PUBLIC_APP_ENV: "production", EXPO_PUBLIC_CONTACT: "support@canifishthis.ca", EXPO_PUBLIC_MAP_ENGINE: "maplibre" };
-const pin = pinned.readPin();
-/** a stand-in of the pinned MapLibre maven repo (T978): an empty AAR under the pinned version's path */
-function repoOf(version: string) {
-  const repo = mkdtempSync(join(tmpdir(), "t893-m2-"));
-  const dir = join(repo, "org", "maplibre", "gl", "android-sdk-vulkan", version);
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, `android-sdk-vulkan-${version}.aar`), "");
-  return repo;
-}
+const PROD = { EXPO_PUBLIC_APP_ENV: "production", EXPO_PUBLIC_CONTACT: "support@canifishthis.ca" };
 
 describe("T1003: R8 is on for every release build, production included", () => {
   const on = introspect({});
@@ -67,7 +56,7 @@ describe("T1003: R8 is on for every release build, production included", () => {
   });
 
   it("a production config is made with R8 on (the T749 refusal is gone)", () => {
-    const prod = config({ ...PROD, MLN_LOCAL_MAVEN: repoOf(pin.MLN_VERSION) });
+    const prod = config(PROD);
     expect(prod.stderr).not.toMatch(/CANIFISHTHIS_R8|is a trial/);
     expect(prod.status).toBe(0);
     expect(minify(props(prod.stdout))).toEqual(ON);
@@ -109,7 +98,7 @@ describe("T1003: the one escape, R8 off for a test-bed comparison build", () => 
     expect(() => plugin.r8OffReason({ CANIFISHTHIS_NO_R8: " " })).toThrow(/CANIFISHTHIS_NO_R8 needs a reason/);
     expect(plugin.r8OffReason({ CANIFISHTHIS_NO_R8: "why" })).toBe("why");
     expect(plugin.r8OffReason({})).toBeNull();
-    const prod = config({ ...PROD, MLN_LOCAL_MAVEN: repoOf(pin.MLN_VERSION), CANIFISHTHIS_NO_R8: "a comparison" });
+    const prod = config({ ...PROD, CANIFISHTHIS_NO_R8: "a comparison" });
     expect(prod.status).not.toBe(0);
     expect(prod.stderr).toMatch(/CANIFISHTHIS_NO_R8 \(R8 off\) is for a test-bed comparison build only/);
   });
@@ -123,15 +112,17 @@ describe("T1003: the one escape, R8 off for a test-bed comparison build", () => 
 });
 
 describe("T749: the config runs see only their own variables", () => {
-  it("nothing a build exported reaches a spawned config (MLN_LOCAL_MAVEN, EXPO_PUBLIC_*, EAS_*, the R8 escape)", () => {
-    const set = { MLN_LOCAL_MAVEN: "/a/local/maplibre", EXPO_PUBLIC_APP_ENV: "staging", EXPO_PUBLIC_MAP_LAB: "1",
+  it("nothing a build exported reaches a spawned config (EXPO_PUBLIC_*, EAS_*, the R8 escape)", () => {
+    const set = { EXPO_PUBLIC_APP_ENV: "staging", EXPO_PUBLIC_MAP_LAB: "1",
                   EXPO_PUBLIC_ENV_SWITCH: "1", EAS_BUILD_PROFILE: "production", CANIFISHTHIS_NO_R8: "x" };
     const was = Object.fromEntries(Object.keys(set).map((k) => [k, process.env[k]]));
     try {
       Object.assign(process.env, set);                       // as inside build-apk.sh --play
-      expect(Object.keys(envFor({})).filter((k) => !RUNS_A_PROCESS.includes(k))).toEqual([]);
+      expect(Object.keys(envFor({})).filter((k) => !RUNS_A_PROCESS.includes(k))).toEqual(["MAPBOX_PUBLIC_TOKEN"]);
+      expect(envFor({}).MAPBOX_PUBLIC_TOKEN).toBe(FAKE_TOKEN.MAPBOX_PUBLIC_TOKEN);   // never the caller's (T1433)
       expect(envFor({ CANIFISHTHIS_NO_R8: "y", EXPO_PUBLIC_CONTACT: undefined })).toMatchObject({ CANIFISHTHIS_NO_R8: "y" });
-      expect(Object.keys(envFor({ CANIFISHTHIS_NO_R8: "y" })).filter((k) => !RUNS_A_PROCESS.includes(k))).toEqual(["CANIFISHTHIS_NO_R8"]);
+      expect(Object.keys(envFor({ CANIFISHTHIS_NO_R8: "y" })).filter((k) => !RUNS_A_PROCESS.includes(k)))
+        .toEqual(["MAPBOX_PUBLIC_TOKEN", "CANIFISHTHIS_NO_R8"]);
     } finally {
       for (const [k, v] of Object.entries(was)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     }
@@ -279,39 +270,5 @@ describe("T1027: R8 skips the listed libraries' own keep rules (AGP ignoreFrom);
       expect(pkg[id], `${id} has no restated rule listed in this test`).toBeDefined();
       expect(rules.split("\n").some((l) => /^-keep/.test(l) && l.includes(pkg[id])), `${id}: no rule for ${pkg[id]}`).toBe(true);
     }
-  });
-});
-
-describe("T893/T978: every production Android config carries the pinned upstream MapLibre", () => {
-  it("production with the pinned repo is made, and MapLibre's plugin is told the pinned version", () => {
-    const prod = config({ ...PROD, MLN_LOCAL_MAVEN: repoOf(pin.MLN_VERSION) });
-    expect(prod.stderr).not.toMatch(/MLN_LOCAL_MAVEN|STOCK/);
-    expect(prod.status).toBe(0);
-    expect(prod.stdout).toContain(pin.MLN_VERSION);
-  });
-  it("production WITHOUT it (a bare prebuild, an EAS production build) is refused, the fix named", () => {
-    for (const env of [PROD, { EAS_BUILD_PROFILE: "production", EXPO_PUBLIC_CONTACT: "support@canifishthis.ca", EXPO_PUBLIC_MAP_ENGINE: "maplibre" }]) {
-      const r = config(env);
-      expect(r.status).not.toBe(0);
-      expect(r.stderr).toMatch(/production Android\): this Android build would use the STOCK MapLibre/);
-      expect(r.stderr).toContain(`MLN_LOCAL_MAVEN=<repo>/cache/maplibre/${pin.MLN_VERSION}`);
-    }
-  });
-  it("production with another MapLibre repo (the old lean AAR, an experiment) is refused", () => {
-    const r = config({ ...PROD, MLN_LOCAL_MAVEN: repoOf("13.6.1-fslean") });
-    expect(r.status).not.toBe(0);
-    expect(r.stderr).toMatch(new RegExp(`holds MapLibre 13\\.6\\.1-fslean, not the pinned ${pin.MLN_VERSION.replace(/\./g, "\\.")}`));
-  });
-  it("a dev / staging config without it is made, with a warning (chosen: never block `pnpm android`)", () => {
-    expect(config({}).status).toBe(0);
-    const p = pinned.maplibreProblem({ production: false, repo: null, version: null, pin });
-    expect(p).toMatchObject({ refuse: false });
-    expect(p.message).toMatch(/STOCK MapLibre/);
-    expect(pinned.maplibreProblem({ production: true, repo: null, version: null, pin })).toMatchObject({ refuse: true });
-    expect(pinned.maplibreProblem({ production: true, repo: "/r", version: pin.MLN_VERSION, pin })).toBeNull();
-  });
-  it("app.config.js adds the check to every config (an Android mod: the iPhone prebuild never meets it)", () => {
-    expect(readFileSync(resolve(MOBILE, "app.config.js"), "utf8")).toMatch(/\["\.\/plugins\/with-pinned-maplibre", \{ production \}\]/);
-    expect(readFileSync(resolve(MOBILE, "plugins/with-pinned-maplibre.js"), "utf8")).toMatch(/return withGradleProperties\(config/);
   });
 });

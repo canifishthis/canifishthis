@@ -851,7 +851,7 @@ for (const l of src.layers ?? []) {
         "text-field": lab.trimId ? trimmedName(lab.field)
           : lab.suffix !== undefined
             // a number: at most ONE decimal and no trailing ".0" ("15.24" -> "15.2", "3.048" -> "3", "10" -> "10"), then the unit.
-            // `number-format` is supported by maplibre-gl 6 (0.54.0) and by MapLibre Native (android 8.4.0, iOS), minus only its `unit` option, which is not used.
+            // `number-format` is supported by maplibre-gl 6 (0.54.0) and by MapLibre Native (android 8.4.0, iOS; the phone's engine before T1433), minus only its `unit` option, which is not used.
             ? ["concat", ["number-format", ["get", lab.field], { "max-fraction-digits": 1 }], lab.suffix,
                // `feetSuffix` (T1293): the same metres in whole feet after a slash, "12 m / 39 ft"; a feet chart's value was stored as metres to 0.1 mm, so it reads back as printed
                ...(lab.feetSuffix !== undefined
@@ -879,7 +879,7 @@ for (const l of src.layers ?? []) {
    * 2026-10-21, the Conditions map).
    *
    * A GLYPH, NOT AN IMAGE. The hatches and the gauge pill are pixels added with `addImage`,
-   * which MapLibre Native has no API for (N2-F1: they do not draw on a phone). A glyph comes
+   * which MapLibre Native (before T1433) had no API for (N2-F1: they did not draw on a phone). A glyph comes
    * from the font the labels already use, shipped with every release (`tiles/assets.py`
    * packs all 256 ranges), so the web and the phone draw the same arrow from one layer.
    *

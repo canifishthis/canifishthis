@@ -9,7 +9,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FLOORS, MAPBOX_FLOORS, PLAY_LINE, floorsFor, SKIPPED, belowFloors, broadRules, passesOff, scoreLine, scoresOf, shortSource, skippedRulesBack } from "./r8-report.mjs";
+import { FLOORS, PLAY_LINE, SKIPPED, belowFloors, broadRules, passesOff, scoreLine, scoresOf, shortSource, skippedRulesBack } from "./r8-report.mjs";
 // @ts-expect-error -- plain CommonJS config plugin
 import withR8 from "../apps/mobile/plugins/with-r8.js";
 
@@ -75,12 +75,14 @@ describe("T1009: the bundle's scores (r8.json) and the floors", () => {
   it("a category under its floor is named; at the floor passes", () => {
     const floors = { optimization: 50, shrinking: 60, obfuscation: 65 };
     expect(belowFloors(scoresOf(json), floors)).toEqual([{ kind: "obfuscation", got: 64.9, floor: 65 }]);
-    expect(belowFloors({ optimization: 76, shrinking: 76.4, obfuscation: 74.9 })).toEqual([{ kind: "obfuscation", got: 74.9, floor: FLOORS.obfuscation }]);
+    expect(belowFloors({ optimization: 62.4, shrinking: 62.6, obfuscation: 59.9 })).toEqual([{ kind: "obfuscation", got: 59.9, floor: FLOORS.obfuscation }]);
     expect(belowFloors({ optimization: 50, shrinking: 60, obfuscation: 65 }, floors)).toEqual([]);
   });
 
-  it("(T1027) the floors are the ones the narrowed rules earned: raised, never lowered (AGENTS rule 34b)", () => {
-    expect(FLOORS).toEqual({ optimization: 75, shrinking: 75, obfuscation: 75 });
+  it("(T1155, T1433) the floors are the Mapbox build's, measured 62.4 / 62.6 / 62.7: raised, never lowered (AGENTS rule 34b)", () => {
+    expect(FLOORS).toEqual({ optimization: 60, shrinking: 60, obfuscation: 60 });
+    expect(belowFloors({ optimization: 62.4, shrinking: 62.6, obfuscation: 62.7 })).toEqual([]);
+    expect(belowFloors({ optimization: 59, shrinking: 62.6, obfuscation: 62.7 })).toHaveLength(1);
   });
 
   it("the floors are at or over Play's alert line, every category", () => {
@@ -176,16 +178,5 @@ describe("T1027: a skipped library's package-wide rules never come back unseen",
 
   it("a narrow library rule in such a package (not `<pkg>.**`) is not counted", () => {
     expect(skippedRulesBack(`${CONFIG}${lib("io.legere:pdfiumandroid:1.0.32", "-keep class io.legere.pdfiumandroid.util.Size { *; }")}`)).toEqual([]);
-  });
-});
-
-describe("(T1155) a Mapbox build's own floors", () => {
-  it("the engine picks them; MapLibre keeps 75, Mapbox 60 (measured 62.4 on build 51)", () => {
-    expect(floorsFor({})).toBe(FLOORS);
-    expect(floorsFor({ EXPO_PUBLIC_MAP_ENGINE: "maplibre" })).toBe(FLOORS);
-    expect(floorsFor({ EXPO_PUBLIC_MAP_ENGINE: "mapbox" })).toBe(MAPBOX_FLOORS);
-    expect(FLOORS.shrinking).toBe(75);
-    expect(belowFloors({ optimization: 62.4, shrinking: 62.6, obfuscation: 62.7 }, MAPBOX_FLOORS)).toEqual([]);
-    expect(belowFloors({ optimization: 59, shrinking: 62.6, obfuscation: 62.7 }, MAPBOX_FLOORS)).toHaveLength(1);
   });
 });

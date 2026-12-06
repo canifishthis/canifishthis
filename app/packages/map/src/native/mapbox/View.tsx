@@ -1,6 +1,6 @@
 /**
- * (T1155) THE MAPBOX ENGINE'S MAP: `../maplibre/View.tsx`'s tree, element for element, in `@rnmapbox/maps` 10.3's
- * spelling. The shell decides every value and every handler (`EngineViewProps`, `../engine.ts`); this file names the
+ * (T1155) THE MAPBOX ENGINE'S MAP: the phone map's tree (once MapLibre's, element for element, until T1433), in
+ * `@rnmapbox/maps` 10.3's spelling. The shell decides every value and every handler (`EngineViewProps`, `../engine.ts`); this file names the
  * binding's elements and props and turns its events into the shell's shapes, nothing else.
  *
  * THE STYLE is handed whole as `styleJSON` (a change is a style swap, as on MapLibre). A source the style declares is

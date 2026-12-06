@@ -471,9 +471,6 @@ Terms: Mapbox terms of service, {LICENCES["Mapbox-Terms"].url} ; credit shown on
 What: forecast data fetched at run time; nothing is committed.
 Licence: CC BY 4.0 ({LICENCES["CC-BY-4.0"].url}), https://open-meteo.com/en/license ; credit shown in the app.""", ("CC-BY-4.0",)),
     NoticeSection("code", "Third-party code", """\
-- app/patches/@maplibre__maplibre-react-native@11.5.0.patch is a patch to MapLibre React Native (MIT,
-  https://github.com/maplibre/maplibre-react-native); the patch is derivative of that code and stays under its
-  licence.
 - npm and pip dependencies are not vendored. Each is installed from its registry under its own licence
   (see package.json, app/pnpm-lock.yaml, requirements.txt); there is no committed copy to list."""),
     NoticeSection("fonts", "Fonts", """\

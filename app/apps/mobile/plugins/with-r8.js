@@ -13,7 +13,7 @@
  *
  * THE ONE ESCAPE: `CANIFISHTHIS_NO_R8="<reason>"` builds with R8 off, for a test-bed comparison build only (the reason is
  * printed). app.config.js refuses it in a production config and deploy/staging/build-apk.sh refuses it for every build
- * it makes (each can reach a phone), as `--stock-maplibre`. A set-but-blank value is refused (no reason given).
+ * it makes (each can reach a phone). A set-but-blank value is refused (no reason given).
  *
  * (T1027) LIBRARY RULES R8 SKIPS: for the libraries in IGNORED_RULES (each shipped one whole-package `{ *; }` keep rule
  * that froze it from shrinking, optimization and renaming) the release build type gets AGP's

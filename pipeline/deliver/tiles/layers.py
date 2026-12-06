@@ -76,7 +76,7 @@ class LayerSpec:
     id, and ONLY there: the tile carries no `section_id` property (T202, owner 2026-10-27 — the
     copy was 18 MB of the archive). The layer FILE keeps it (the bundle's section access reads it).
 
-    MapLibre Native ignores the style's `promoteId` (N1 spike), so on a device a feature's
+    MapLibre Native (before T1433) ignored the style's `promoteId` (N1 spike), so on a device a feature's
     id is empty unless the tile carries one, and `setFeatureState` addresses nothing. GL JS
     reads the same MVT id as `feature.id` for a source-layer it does not promote, so the web
     style no longer promotes the sections either. MVT ids are unsigned integers, so only the

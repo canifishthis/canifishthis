@@ -1,6 +1,6 @@
 /**
- * (T1155) WHAT A MAPBOX BUILD NEEDS OF THE APP PROJECT, beside `@rnmapbox/maps`' own plugin. Added by app.config.js only
- * when EXPO_PUBLIC_MAP_ENGINE=mapbox (T1411: the release builds' engine, map-engine.js RELEASE_MAP_ENGINE). Applied by
+ * (T1155) WHAT A MAPBOX BUILD NEEDS OF THE APP PROJECT, beside `@rnmapbox/maps`' own plugin. Added by app.config.js to
+ * every phone build (T1433: Mapbox is the phone's only map engine). Applied by
  * `expo prebuild` (android/ and ios/ are generated, never edited).
  *
  * THE LOCAL TILE SERVER. Mapbox reads no PMTiles, so the app serves the installed archives to it over plain http on the
@@ -21,7 +21,7 @@
  * time anything Mapbox is made, so the token is there from the process's start, before any JavaScript runs: nothing in
  * the app has to set it first. (Setting it from JavaScript raced: rnmapbox's Android `setTelemetryEnabled` builds a
  * throwaway MapView, which threw MapboxConfigurationException on the first Mapbox APK, 2026-12-03.) The token is read
- * at prebuild by `map-engine.js` `mapboxToken` (the environment, else ~/.canifishthis/mapbox-token), never from the
+ * at prebuild by `mapbox-token.js` `mapboxToken` (the environment, else ~/.canifishthis/mapbox-token), never from the
  * Expo config, so the config Expo embeds in the app holds no token; android/ and ios/ are generated, never committed.
  *
  * TELEMETRY OFF (T1155's token plan). The app calls `Mapbox.setTelemetryEnabled(false)` before any map mounts, on every
@@ -33,7 +33,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { withAndroidManifest, withDangerousMod, withInfoPlist, AndroidConfig } = require("expo/config-plugins");
-const { mapboxToken } = require("../map-engine");
+const { mapboxToken } = require("../mapbox-token");
 
 /** The loopback address the tile server listens on (`modules/tile-server`): the one cleartext host. */
 const LOOPBACK = "127.0.0.1";

@@ -1,8 +1,8 @@
 /**
- * The native map: MapLibre Native through `@maplibre/maplibre-react-native` 11.5.0 (N1 → N2), behind the SAME `<Map>`
+ * The native map: Mapbox through `@rnmapbox/maps` (before T1433 MapLibre Native, N1 → N2), behind the SAME `<Map>`
  * contract as `Map.web.tsx` (`./Map.d.ts`, `MapProps`).
  *
- * (T1154) THIS FILE IS THE SHELL: everything that decides. The engine draws, in `native/maplibre/` (the component tree
+ * (T1154) THIS FILE IS THE SHELL: everything that decides. The engine draws, in `native/mapbox/` (the component tree
  * `View.tsx`, the element refs `handle.ts`, the per-tile event `tiles.ts`, the log, the held label layers, the style
  * dialect), reached only through `native/engine.ts`; this file names no SDK (`app/tools/check-boundaries.mjs`).
  *
@@ -12,14 +12,14 @@
  *                    and `file://` glyphs/sprites from the installed release (P11), where the web has the release URL.
  *   the renderer     `adapters/native.ts` (`MapRenderer`), the contract's platform half, held by `parity.test.ts` to
  *                    the web renderer's command log: feature-state (status, standing, `selected`) on the layer's own
- *                    source-layer by the section's NUMBER id — the tiles' MVT feature id, because MapLibre Native
- *                    ignores `promoteId` (N1 §2) — taps through the same 24 px box and `TAP_GROUPS` order, the id
+ *                    source-layer by the section's NUMBER id — the tiles' MVT feature id, the phone's style drops
+ *                    `promoteId` (`native/engineStyle.ts`) — taps through the same 24 px box and `TAP_GROUPS` order, the id
  *                    made a number by `sectionIdOf` (Android hands it back as a STRING, "311274", N1 §3), the
  *                    visible set, the fit.
  *   area values      a layer keyed by a property (the Conditions basin field, `basin_id`) has no id on a phone: its
  *                    values from `data` go into the style (`nativeStyle`'s `areaData`), a style swap per change.
- *   gestures         `nativeMapGestures()` — G1's one policy: pan, pinch, double-tap zoom; no rotate, no tilt, no
- *                    compass. The 8 px TAP SLOP is MapLibre Native's own here: the binding exposes no setting, its
+ *   gestures         `mapboxMapGestures()` — G1's one policy: pan, pinch, double-tap zoom; no rotate, no tilt, no
+ *                    compass. The 8 px TAP SLOP is the Maps SDK's own here: the binding exposes no setting, its
  *                    gesture detector (the system touch slop on Android) decides what is a tap and what is a pan.
  *
  * WHAT IS DIFFERENT, because of the binding:
@@ -156,7 +156,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const [styled, setStyled] = useState(false);
   /**
    * The map has DRAWN once (`onDidFinishRenderingMapFully`). Nothing touches feature-state or queries before it: the
-   * renderer does not exist yet, and MapLibre Native dereferences it — `setFeatureState` crashed the app with SIGSEGV
+   * renderer does not exist yet, and MapLibre Native (before T1433) dereferenced it — `setFeatureState` crashed the app with SIGSEGV
    * in `MapRenderer::actor()` when a remounted map was handed its status colours straight after its style loaded
    * (emulator, N2 review), exactly as `queryRenderedFeatures` did (N2).
    */
@@ -190,7 +190,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     // (T175) every state for one of the copy's sections is the copy's too: the one pathway, written twice
     const toCopy: CopyTarget = {
       set: (id, s) => { void copyRef.current?.setFeatureState({ id }, s as never).catch(report); },
-      // (T345) a key is unset by a null write, as on the atlas (`adapters/native.ts` `raw.remove`): MapLibre Native drops
+      // (T345) a key is unset by a null write, as on the atlas (`adapters/native.ts` `raw.remove`): MapLibre Native (before T1433) dropped
       // all but a frame's first per-feature removal in a source and applies removals after sets; (T826) a highlight key
       // is written `false` (`unsetValue`: iOS's bridge drops a null-valued key)
       remove: (id, key) => {
@@ -462,7 +462,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   }, [litText, selection, gen, styled, drawn, report, renderer]);
 
   /*
-   * NO QUERY BEFORE THE FIRST FULL RENDER. MapLibre Native's `queryRenderedFeatures` dereferences the renderer, which
+   * NO QUERY BEFORE THE FIRST FULL RENDER. MapLibre Native's (before T1433) `queryRenderedFeatures` dereferenced the renderer, which
    * does not exist until the map has drawn: asked straight after the style loaded, the app died with SIGSEGV in
    * `MapRenderer::actor()` (measured on the emulator, N2). `rendered` opens the gate on `onDidFinishRenderingMapFully`,
    * which is also this map's `idle`: the moment the tiles on screen are in, so the visible set is the whole one.
@@ -551,7 +551,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
       : hold.machine.isHeld() ? "labels" : null;
     if (drawnNow.current && (globalThis as { __openProbe?: boolean }).__openProbe)
       console.log(`[whole] ${JSON.stringify({ t: clockNow(), why: why ?? "whole", h: size.current.height })}`);
-    if (why) return;
+    // (T1433) said ONCE per lit + fit pair: Mapbox's one idle is both a full frame and the full render, and each asks
+    if (why || wholeSaid.current === wholeKey) return;
     wholeSaid.current = wholeKey;
     drawnNow.current?.();
   };
@@ -559,7 +560,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   styledNow.current = styled;
   useEffect(() => { if (onDrawn && wholeSaid.current === wholeKey) onDrawn(); }, [onDrawn, wholeKey]);
   /*
-   * (T508, emulator) MapLibre Native's "map fully rendered" (`onRendered`) came ONCE, at the map's first draw: the fit's
+   * (T508, emulator, MapLibre Native before T1433) its "map fully rendered" (`onRendered`) came ONCE, at the map's first draw: the fit's
    * glide and the lit sections after it drew frames with every tile in, but no second "map fully rendered" — a held
    * Fraser waited out its whole hold. So while someone waits (`onDrawn`, not yet said for these props) the map also hears
    * each frame (`lastFull`: whether the last one had every tile in), and a camera coming to rest after a full frame is
@@ -964,7 +965,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   }, [report, renderer, pressGaugeAt]);
 
   /**
-   * A LONG PRESS (owner 2026-10-21): MapLibre Native's own, decided by its gesture detector beside its pan and pinch, so
+   * A LONG PRESS (owner 2026-10-21): the SDK's own (`onLongPress`), decided by its gesture detector beside its pan and pinch, so
    * it cannot fight them; the tap it replaces is not reported. Only where the place under the finger is.
    */
   const onLongPressed = useCallback((e: PressEvent) => {

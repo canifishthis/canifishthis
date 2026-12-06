@@ -3,7 +3,7 @@
 // search, seeded on its Map tab by the test bed's link (`ui-native/src/corridors/native/bench.ts`), then the Rules map at z12 and
 // z8 on the river with the key open (the seeded store lives in memory: the next start is empty). Pictures:
 // T1411-ios-corridor-*.png (only the PICTURE shows the outline). Not in `all`.
-//   node app/tools/testbed/run-ios.mjs corridors-ios      (session-ios.sh --engine mapbox: n1_iphone_mapbox only)
+//   node app/tools/testbed/run-ios.mjs corridors-ios      (session-ios.sh; every build is Mapbox, T1433)
 import path from 'node:path';
 
 const WATER = process.env.CORRIDOR_Q ?? 'Mamquam';

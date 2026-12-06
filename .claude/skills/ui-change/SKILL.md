@@ -53,6 +53,7 @@ meanwhile; write his answer into the ticket's `## Owner` line the same turn.
 ## 5. Proof before review
 - `rtk proxy pnpm -C app check` (unfiltered; it runs `pnpm ui`).
 - Pictures before and after: phone 320 / 360 / 390 wide and web 900 / 1280; light, dark and cvd; text scale 1, 1.15,
-  1.3. Web: `bash scripts/app-dev.sh`, then http://localhost:39218. Phone checks in the Android emulator.
+  1.3. Web (MapLibre): `bash scripts/app-dev.sh`, then http://localhost:39218. Phone (Mapbox, the only phone engine since
+  T1433): the Android emulator and the iPhone simulator.
 - `tools/system-text-labels.test.ts` for any new label or key row; `tools/cvd.test.ts` for a new colour or mark.
 - Test anchors and testIDs stay; a reworded string updates its whole-string test in the same commit.

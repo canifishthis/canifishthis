@@ -8,15 +8,13 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { minimalEnv } from "./check-built-plist.mjs";
 
 const MOBILE = resolve(process.cwd(), "apps/mobile");
 const EXPO = resolve(process.cwd(), "node_modules/.bin/expo");
-const RUNS_A_PROCESS = ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "USER", "SHELL"];
-const config = (extra: Record<string, string>) => {
-  const env: NodeJS.ProcessEnv = {};
-  for (const k of RUNS_A_PROCESS) if (process.env[k] !== undefined) env[k] = process.env[k];
-  return spawnSync(EXPO, ["config", "--type", "introspect", "--json"], { cwd: MOBILE, encoding: "utf8", env: { ...env, ...extra } });
-};
+// the Mapbox token is a fake, never the caller's (T1433: the output prints it)
+const config = (extra: Record<string, string>) =>
+  spawnSync(EXPO, ["config", "--type", "introspect", "--json"], { cwd: MOBILE, encoding: "utf8", env: { ...minimalEnv(), ...extra } });
 const PROD = { EXPO_PUBLIC_APP_ENV: "production", EXPO_PUBLIC_CONTACT: "support@canifishthis.ca" };
 const REFUSED = "EXPO_PUBLIC_PAN_PROBE is for test-bed builds only";
 

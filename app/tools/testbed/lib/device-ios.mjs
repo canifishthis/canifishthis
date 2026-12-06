@@ -140,7 +140,7 @@ export function recordVideo(file) {
 }
 
 /** (T363) The app's memory as iOS counts it (`footprint`, the host's view of the simulator process; MB): the footprint
- *  (what iOS's memory limit reads), MALLOC (the native heap: Hermes' external bytes, MapLibre, SQLite), graphics
+ *  (what iOS's memory limit reads), MALLOC (the native heap: Hermes' external bytes, the map SDK, SQLite), graphics
  *  (IOSurface / IOAccelerator / Metal: on the simulator the Mac's GPU, so a lower bound), mapped files, RSS. */
 export function memory() {
   const pid = pidOf();
@@ -185,7 +185,7 @@ export function logcatClear() {
   if (!appLog) throw new Error('no app log: run-ios.mjs names it (device.useAppLog)');
   appLogMark = appLogSize();
 }
-/** Every app-log line (all subsystems: UIKit, MapLibre, RN) since the mark, or since `from` (a byte offset). */
+/** Every app-log line (all subsystems: UIKit, the map SDK, RN) since the mark, or since `from` (a byte offset). */
 export function appLogLines(from = appLogMark) {
   if (!appLog) throw new Error('no app log: run-ios.mjs names it (device.useAppLog)');
   try {

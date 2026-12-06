@@ -45,7 +45,7 @@ if (process.env.EXPO_PUBLIC_PAN_PROBE === "1" && globalThis.HermesInternal?.getI
 // (T716 item 3) An experiment build: a map tap's page shown at the finger's lift, not held for the click (measured for the
 // owner's decision, never a store build: EXPO_PUBLIC_TAP_AT_LIFT=1)
 if (process.env.EXPO_PUBLIC_TAP_AT_LIFT === "1") globalThis.__tapShowAtLift = true;
-// (T420) An experiment build: the map asks for no atlas tile events (`MLRNTileIds`), so the pan's cost without the colouring's
+// (T420) An experiment build: the map asks for no atlas tile events (the tile server's `onTileIds`), so the pan's cost without the colouring's
 // per-tile pipeline can be measured (the sections are then not coloured). Never a store build.
 if (process.env.EXPO_PUBLIC_TB_NO_TILE_EVENTS === "1") globalThis.__tbNoTileEvents = true;
 // (T287) The benchmark's "before": release files hashed and inflated in one go (EXPO_PUBLIC_T287_BEFORE=1).

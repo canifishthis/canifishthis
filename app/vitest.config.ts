@@ -79,6 +79,8 @@ const alias = [
   { find: "@app/map/corridor-packs", replacement: pkg("map", "src/native/mapbox/corridorPacks.ts") },
   { find: "@app/map", replacement: pkg("map") },
   { find: "@app/ui-native", replacement: pkg("ui-native") },
+  // (T1433) `expo` cannot load under vitest; the phone style's tile server is faked (tools/fake-expo.ts)
+  { find: /^expo$/, replacement: fileURLToPath(new URL("tools/fake-expo.ts", import.meta.url)) },
 ];
 
 /**

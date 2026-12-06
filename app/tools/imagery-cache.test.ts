@@ -1,8 +1,8 @@
 /**
  * (T1148, owner 2026-11-26 "Keep cache, reword the page") THE PRIVACY WORDS AND THE MAP'S DEVICE CACHE MOVE TOGETHER.
  *
- * MapLibre Native keeps http tiles (the Esri satellite pictures) in its own ambient cache on the phone, 50 MB by
- * default. The app never sets, sizes or clears that cache, so the privacy page and the Sources line say the pictures
+ * The phone's map SDK (MapLibre Native until T1433, Mapbox since) keeps the satellite pictures in its own ambient
+ * cache on the phone. The app never sets, sizes or clears that cache, so the privacy page and the Sources line say the pictures
  * "may be kept" on the device. Two halves, each failing without the other:
  *
  *   - the words: the privacy page and the app's Sources line carry core's sentences, whole, and neither says the
@@ -21,7 +21,7 @@ import { privacyBody } from "./seo/html";
 const APP = fileURLToPath(new URL("..", import.meta.url));
 const text = (html: string) => html.replace(/<[^>]+>/g, "");
 
-/** the engine's cache controls, by every name they have: the binding's JS, MapLibre Android, MapLibre iOS */
+/** the engine's cache controls, by the names they have had: the bindings' JS and the native SDKs (T1148, T1433) */
 const CACHE_CONTROLS = /ambientCache|AmbientCacheSize|setMaximumAmbientCache|invalidateAmbientCache|resetDatabase|MLNOfflineStorage|OfflineManager/i;
 const SOURCE = /\.(ts|tsx|js|mjs|kt|swift|m|mm|h|cpp|java|patch|pro)$/;
 const SKIP = new Set(["node_modules", "dist", ".expo", "build", ".gradle", ".cxx", "Pods"]);
@@ -55,7 +55,7 @@ describe("T1148 satellite pictures and the map's device cache", () => {
   it("nothing of ours sets, sizes or clears the engine's cache (change the words with it)", () => {
     const files = [...sources(join(APP, "packages")), ...sources(join(APP, "apps/mobile")), ...sources(join(APP, "patches"))];
     expect(files.length).toBeGreaterThan(200);
-    expect(files.some((f) => f.endsWith("@maplibre__maplibre-react-native@11.5.0.patch"))).toBe(true);
+    expect(files.some((f) => f.endsWith("react-native-pdf@7.0.5.patch")), "the patches are read").toBe(true);
     expect(files.some((f) => f.endsWith("MemoryTrimModule.kt")), "the shell's own native modules are read").toBe(true);
     const named = files.filter((f) => CACHE_CONTROLS.test(readFileSync(f, "utf8"))).map((f) => f.slice(APP.length));
     expect(named, "a file names the map engine's tile cache controls: the privacy words (core imagery.ts IMAGERY_KEPT_*) must change with it").toEqual([]);

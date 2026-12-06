@@ -1,4 +1,4 @@
-// (T452) A FLING'S GLIDE, MEASURED FRAME BY FRAME: the patched binding's camera probe (`adb shell setprop log.tag.CifCam D`,
+// (T452) A FLING'S GLIDE, MEASURED FRAME BY FRAME: the patched MapLibre binding's camera probe (before T1433) (`adb shell setprop log.tag.CifCam D`,
 // MLRNMapView `camProbe`: `m` each camera sample MapLibre makes — time, centre, zoom; `f` each frame rendered; `v` each
 // vsync while the camera moves; `u` the finger's lift; `d` each `onRegionDidChange` sent to JS) and SurfaceFlinger's
 // present times for the map's surface. Per fling:

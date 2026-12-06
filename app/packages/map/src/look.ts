@@ -1,7 +1,7 @@
 /**
  * THE LOOK, ONE SEQUENCE FOR BOTH MAPS (N2): the view, the Conditions wash, the gauge dots' scale, each layer's own mode,
  * the view's hidden layers, the user's groups and the ground, in that order, through the adapter. `Map.web.tsx` runs it against
- * the live map; `nativeStyle` runs it against a copy of the style JSON MapLibre Native is handed. One function, so a
+ * the live map; `nativeStyle` runs it against a copy of the style JSON the phone's engine is handed. One function, so a
  * step added for one renderer is a step the other takes too.
  *
  * A bad mode or group name is a CALLER bug. It is reported (`report`), never thrown: throwing from a render unmounts

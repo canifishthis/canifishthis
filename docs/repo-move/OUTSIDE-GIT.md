@@ -26,7 +26,6 @@ copied; the repo is public. Sources: the repo's scripts and docs read from `main
 | JDK | Android Studio's JBR, `JAVA_HOME` default | Android builds, keytool | install Android Studio | yes: build-apk.sh precheck says it |
 | Android Studio | `/Applications` | JDK, SDK manager | developer.android.com | partly: precheck text only |
 | Android SDK | `~/Library/Android/sdk` (`ANDROID_HOME`) | Android builds, emulator | SDK Manager | yes: build-apk.sh precheck |
-| NDK 28.2.13676358 + CMake 3.31.6 | in that SDK | the MapLibre AAR build | `sdkmanager --install` (maplibre README) | yes: maplibre-android/README.md |
 | NDK 27.0, 27.1; build-tools; platforms | in that SDK | the app's Gradle build, llvm-readelf | Expo/Gradle fetch what the app asks | partly: no list of versions |
 | Emulator AVDs `n1_pixel`, `n1_pixel_b` | `~/.android/avd` | test bed, emulator checks | made once in Android Studio (T50/T172) | partly: testbed README names, no steps |
 | Maestro | not installed here | test bed UI scenarios | testbed README says "Maestro" | partly: no install line |
@@ -69,7 +68,6 @@ copied; the repo is public. Sources: the repo's scripts and docs read from `main
 | DFO salmon pages, typed | `data/generated/` (ignored) | bundle | bootstrap runs `pipeline.regs.dfo_salmon.live` (a clone set up without bootstrap has none: the bundle stops until it runs, T1333) | yes: bootstrap.sh |
 | In-season resolution, feed copy | `data/generated/inseason/` (`resolved.json`, `feed/`; ignored) | the build's `inseason` stage, bundle | none: a bare machine's build makes a first-build resolution; a clone holding a live release in `data/release/` but no resolution is refused (it would resolve on that release, another atlas), so copy the folder (and `regs/dfo_salmon/`) from the machine that made the release (T1333, 2026-12-04) | yes: this row |
 | Map glyphs and sprites | `data/source/map-assets/` | tiles stage | the tiles stage, pinned to a commit | yes: fresh-machine.md |
-| Pinned MapLibre AAR (423 MB) | `cache/maplibre/13.7.1-main.3a6b955/` | every Android build | `bash app/tools/maplibre-android/build.sh <dir>` downloads it when `maplibre-android.lock.json` has `"published": true`; until then `scripts/heavy.sh mln-aar 30 -- bash app/tools/maplibre-android/build.sh --compile <dir>` (12 min) | yes: maplibre README, precheck |
 | Habitat model (6.7 GB); steelhead records | `data/source/bc/habitat_access.gpkg`; `data/source/bc/steelhead_observations*` | water facts, `known_waters` | model pinned (T1333); the records pinned too (T1414), `known_waters` re-fetches them when missing | yes: `source_pins fetch`; fresh-machine.md |
 | Official region PDFs, print check | `data/source/official/` | quota print tests (they skip) | gov.bc.ca; no fetch command found | partly: fresh-machine.md says nothing reads them |
 | Run-timing pages and tiles | `data/source/psf/run_timing/*.html`, `cu_tiles/` | run-timing refresh only | `pipeline.runtiming.fetch` | yes: data/.gitignore |
@@ -148,8 +146,7 @@ copied; the repo is public. Sources: the repo's scripts and docs read from `main
 4. **`fresh-machine.md` says "Secrets: none are needed to build"**, true for data, but a phone build needs the
    Android SDK/NDK/JDK or Xcode, which the page never lists (it stops at the data build). No page lists the
    mobile toolchain: JDK path default, SDK, NDK 28.2 + CMake 3.31.6 for MapLibre, AVD names, Xcode version, CocoaPods.
-5. **Pinned MapLibre AAR (`cache/`, ignored) is built, not fetched**: 12 minutes plus clone, on a heavy lane. Nothing
-   mirrors it. It is written down (maplibre README), but `fresh-machine.md` does not mention it.
+5. **Pinned MapLibre AAR (`cache/`, ignored) was built, not fetched.** Gone with T1433 (the phone map is Mapbox).
 6. **`gh` is needed by every build gate** (`scripts/ci_status.py`, `start-workflow.sh`, pre-push) and its install and
    login are named in no setup doc; only secrets.md lists the login.
 7. **`shellcheck` is not installed on this Mac** though `scripts/fast-fail.sh` and `sync-inputs.sh` call it; unknown
@@ -174,7 +171,7 @@ copied; the repo is public. Sources: the repo's scripts and docs read from `main
 16. **SSH:** the remote is `git@github.com-personal:…`, which works only through the alias in `~/.ssh/config` and the
     personal key; `fresh-machine.md` clones `git@github.com:…`. A fresh clone on another machine needs its own key.
 17. **Worktree builds:** `build-links.sh` prints fixes that link or copy from the main checkout; on a machine with no
-    main checkout the `.run-token*`, debug keystore and `cache/maplibre` come only from secrets or the build commands.
+    main checkout the `.run-token*` and debug keystore come only from secrets.
 
 ## Secrets for the owner to confirm he can restore
 
@@ -214,7 +211,7 @@ Disk: the clone is 4.2 GB after the installs and the two suites (`.venv` 0.9 GB,
 ### The 17 finds
 
 - Fixed here: 3 (installs, hooks, versions: `bootstrap.sh --setup-only`, fresh-machine.md sections 1-2), 4 and 5 (the mobile
-  toolchain and the MapLibre AAR are in sections 8-9), 6 (gh install and login, section 0), 8 (secrets.md: `.run-token.prod`,
+  toolchain is in sections 8-9; the MapLibre AAR went with T1433), 6 (gh install and login, section 0), 8 (secrets.md: `.run-token.prod`,
   `app-store-url`, the APNs line, the `.env` wording), 10 (the page now has Android, iPhone and deploy sections and the https
   clone URL), 16 (the clone command says the ssh alias and the https route).
 - Confirmed, still open: 1 (`CLAUDE.md` and `.claude/` are absent in the fresh clone, so the human-only parser rule lives in

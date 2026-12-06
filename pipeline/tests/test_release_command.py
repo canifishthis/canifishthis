@@ -1494,28 +1494,26 @@ def test_the_upload_runs_the_site_gate_before_anything_is_sent():
 
 
 def test_heavy_runs_a_scripts_precheck_before_it_takes_the_lock(tmp_path):
-    """caught (2026-11-09): `session.sh --build` with MLN_LOCAL_MAVEN and no TESTBED_APK_TAG failed only after waiting
-    for the heavy lock; heavy.sh now runs a `heavy-precheck: yes` script's checks first, unlocked."""
+    """caught (2026-11-09): `session.sh --build` with a bad environment failed only after waiting for the heavy lock;
+    heavy.sh now runs a `heavy-precheck: yes` script's checks first, unlocked. (T1433) the check run here: no Mapbox
+    public token (every test-bed APK is Mapbox)."""
     import os
     import subprocess
     lock = tmp_path / "heavy-job.lock"   # T536: only the two lane names exist; HEAVY_LANES_DIR keeps it off ~/.claude
-    # (T534/T661) session.sh refuses an MLN_LOCAL_MAVEN that does not hold exactly one AAR: a real check (the precheck
-    # finds it by name), so the experiment repo here holds one stand-in AAR
-    aar = tmp_path / "m2/org/maplibre/gl/android-sdk-vulkan/0-test/android-sdk-vulkan-0-test.aar"
-    aar.parent.mkdir(parents=True)
-    aar.write_bytes(b"")
-    env = {k: v for k, v in os.environ.items() if k not in ("TESTBED_APK_TAG", "HEAVY_HELD", "HEAVY_PRECHECK")}
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("TESTBED_APK_TAG", "HEAVY_HELD", "HEAVY_PRECHECK", "MAPBOX_PUBLIC_TOKEN")}
+    # HOME: no ~/.canifishthis/mapbox-token, so no token at all
     env.update(HEAVY_LOCK=str(lock), HEAVY_LANES_DIR=str(tmp_path), HEAVY_PAUSE=str(tmp_path / "no-pause"),
-               MLN_LOCAL_MAVEN=str(tmp_path / "m2"))
+               HOME=str(tmp_path))
     r = subprocess.run(["bash", "scripts/heavy.sh", "testbed", "30", "--", "bash", "app/tools/testbed/session.sh",
                         "--build", "--", "true"], cwd=R.REPO_ROOT, env=env, capture_output=True, text=True, timeout=60)
     assert r.returncode == 1, r.stdout + r.stderr
-    assert "needs TESTBED_APK_TAG" in r.stdout and "the lock was not taken" in r.stderr
+    assert "no usable Mapbox public token" in r.stdout and "the lock was not taken" in r.stderr
     assert not lock.exists()
     ok = subprocess.run(["bash", "app/tools/testbed/session.sh", "--build", "--", "false"], cwd=R.REPO_ROOT,
-                        env={**env, "HEAVY_PRECHECK": "1", "TESTBED_APK_TAG": "t"}, capture_output=True, text=True,
-                        timeout=60)
-    assert ok.returncode == 0 and "precheck ok" in ok.stdout
+                        env={**env, "HEAVY_PRECHECK": "1", "MAPBOX_PUBLIC_TOKEN": "pk.test"}, capture_output=True,
+                        text=True, timeout=60)
+    assert ok.returncode == 0 and "precheck ok" in ok.stdout, ok.stdout + ok.stderr
 
 
 def test_t786_a_wrong_save_stops_the_preflight_naming_the_place(world, capsys):

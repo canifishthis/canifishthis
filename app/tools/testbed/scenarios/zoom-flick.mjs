@@ -1,5 +1,5 @@
 // (T707, owner on build 29: "No zoom flick on map in app so zoom is clunky gesture wise") THE MAP'S ZOOM GESTURES, MEASURED
-// BY THE CAMERA, not by pixels: the patched binding's camera probe (`setprop log.tag.CifCam D`, MLRNMapView `camProbe`: an
+// BY THE CAMERA, not by pixels: the patched MapLibre binding's camera probe (before T1433) (`setprop log.tag.CifCam D`, MLRNMapView `camProbe`: an
 // `m <ns> lon lat zoom` line per camera move) read with logcat's monotonic stamps, and a `U` marker logged by the same
 // shell call right after the fingers lift. Every gesture is written to the emulator's touchscreen as raw input events
 // (multi-touch protocol B, `gestures.mjs` `touchscreen`; `touchFiles`), all of it in ONE shell call so its timing holds.

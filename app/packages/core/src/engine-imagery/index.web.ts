@@ -1,4 +1,4 @@
-/** (T1411) MapLibre's imagery (the web map and a MapLibre phone build): Esri World Imagery. Read through `./index.ts`. */
+/** (T1411) The web map's imagery (MapLibre GL JS): Esri World Imagery. Read through `./index` (`index.d.ts`). */
 import type { ImageryProvider } from "../imagery";
 import { ESRI } from "../imagery-providers";
 

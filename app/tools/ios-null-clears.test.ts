@@ -24,7 +24,7 @@ const evaluate = (expr: unknown, prop: string) => {
 const colourOf = (mode: string, state: State) => JSON.stringify(evaluate(colorExpression("stream", mode, t), "line-color")(state));
 const missing = (mode: string) => colourOf(mode, {});
 
-/** MapLibre Native's state per feature: each write merged in (what iOS hands it). */
+/** MapLibre Native's (before T1433) state per feature: each write merged in (what iOS hands it). */
 function atlas() {
   const cur = new Map<string, State>();
   return {

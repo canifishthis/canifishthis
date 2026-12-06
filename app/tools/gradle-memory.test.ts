@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { minimalEnv } from "./check-built-plist.mjs";
 
 // @ts-expect-error -- plain CommonJS config plugin run by `expo prebuild` (no types)
 import plugin from "../apps/mobile/plugins/with-gradle-memory.js";
@@ -15,9 +16,9 @@ import plugin from "../apps/mobile/plugins/with-gradle-memory.js";
 const MOBILE = resolve(process.cwd(), "apps/mobile");      // vitest runs from app/
 const EXPO = resolve(process.cwd(), "node_modules/.bin/expo");
 type Prop = { type: string; key?: string; value?: string };
-/** only what a process needs: a build's exported variables must not reach the config (r8-config.test.ts, T749) */
-const env = Object.fromEntries(["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "USER", "SHELL"]
-  .filter((k) => process.env[k] !== undefined).map((k) => [k, process.env[k]]));
+/** only what a process needs: a build's exported variables must not reach the config (r8-config.test.ts, T749); the Mapbox
+ *  token is a fake, never the caller's (T1433) */
+const env = minimalEnv();
 
 describe("T1058: the daemon's Metaspace in the generated gradle.properties", () => {
   it("prebuild writes the jvmargs once, with Metaspace 1024m and the heap at 2048m", () => {

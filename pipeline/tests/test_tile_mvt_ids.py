@@ -1,6 +1,6 @@
 """Section layers carry `section_id` as their OWN MVT feature id (P18 tile step, from the N1 spike).
 
-MapLibre Native ignores the style's `promoteId`, so on Android every feature's id came back
+MapLibre Native (before T1433) ignored the style's `promoteId`, so on Android every feature's id came back
 empty and `setFeatureState` addressed nothing. The fix is in the tile: the section layers
 (`stream`, `lake`, `wetland` — `lake_flowing` / `wetland_flowing` are style layers over the
 last two) write `section_id` as the feature id.

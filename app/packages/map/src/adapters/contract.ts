@@ -42,7 +42,7 @@ export interface MapHandle {
 /**
  * WHAT EACH RENDERER OWES THE CONTRACT (N2, audit F14): the platform half, behind one signature, so `Map.web.tsx` and
  * `Map.native.tsx` drive their SDKs through the same calls and `parity.test.ts` can run one op script against both and
- * compare what each SDK was asked to do. `./web.ts` (maplibre-gl) and `./native.ts` (MapLibre Native through the RN
+ * compare what each SDK was asked to do. `./web.ts` (maplibre-gl) and `./native.ts` (the phone's engine through its RN
  * binding) implement it; everything they share — the tap box, the tap order, the id conversion, where a layer's
  * feature-state lives — comes from `../sections.ts`, so the two cannot differ in what a section is.
  *

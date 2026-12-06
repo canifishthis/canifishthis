@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type * as maplibregl from "maplibre-gl";
 import { nativeStyle } from "../native-style";
-import { maplibreDialect } from "../native/maplibre/dialect";
+import { mapboxDialect } from "../native/mapbox/dialect";
 import { runtimeStyle } from "../runtime-style";
 import { PMTILES } from "../tile-access";
 import { EMPTY_FC } from "./ready";
@@ -76,7 +76,7 @@ describe("the phone gets the same style whole (its map is handed a new style whe
   it("the dark native style carries the dark ground and label ink the web restyle writes", () => {
     const base = { at: AT, view: "plain", modes: {}, hide: [], groups: {}, basemap: "map" as const, gauges: EMPTY_FC };
     for (const theme of ["light", "dark"]) {
-      const s = nativeStyle({ ...base, theme }, maplibreDialect).style as unknown as S;
+      const s = nativeStyle({ ...base, theme }, mapboxDialect).style as unknown as S;
       const fresh = made(theme);
       for (const id of ["outside-bc", "gauge-label"])
         expect(s.layers.find((l) => l.id === id)?.paint).toEqual(fresh.layers.find((l) => l.id === id)?.paint);

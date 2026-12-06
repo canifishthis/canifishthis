@@ -51,7 +51,6 @@ export const BUDGETS = {
 export const README_LONG = {
   "app/README.md": 84,
   "app/tools/README.md": 96,   // 87 (T1193: every top-level runnable named, grouped, one line each)
-  "app/tools/maplibre-android/README.md": 54,
   "app/tools/testbed/README.md": 92,
   "pipeline/README.md": 83,
   "pipeline/atlas/waters/added_lakes/README.md": 56,
@@ -81,8 +80,8 @@ export const PAGE_LONG = {
   "pipeline/docs/GOTCHAS.md": 230,                                 // the gotchas (T1177: the audit rulings' entries); the Province's list is its own page; +5 (T1177: the tributary walk, item 6); +4 (T1177: Kootenay's reading, the own stream, Upper Arrow) +4 (T1177: item 7, his Redsand question)
   "docs/agents/ROADMAP-after-0.9.0.md": 300,                              // the planning chat's live page (PAGE_ROOM: a cap, not its size)
   "docs/play-production-access/questionnaire-draft.md": 173,       // the Play production access record
-  "docs/repo-move/OUTSIDE-GIT.md": 238,                            // the repo-move chat's record, until that chat ends
-  "docs/repo-move/PREP.md": 262,                                   // the same
+  "docs/repo-move/OUTSIDE-GIT.md": 235,                            // the repo-move chat's record, until that chat ends
+  "docs/repo-move/PREP.md": 261,                                   // the same
   // held as they are while 0.10.0 ships from them (planning chat 2026-11-25): one release.md + a short by-hand page after its merge back
   "docs/runbooks/release-by-hand.md": 495,   // +2 (T1161): "lid open, on power", the line that would have saved 0.10.0 its 8.3 h asleep
   "docs/runbooks/release-gates-explained.md": 366,

@@ -1,7 +1,7 @@
 # (T749, T1003) R8 keep rules for Can I Fish This?, appended to android/app/proguard-rules.pro by plugins/with-r8.js for
 # every release build (R8 is always on since T1003). Each rule names what reaches the kept code by name (reflection, JNI, a class
 # name compared as a string) and what breaks without it. The libraries' own consumer rules (expo-modules-core, expo,
-# expo-location, react-native-svg, react-android, the MapLibre AAR, WorkManager, Room, Gson, OkHttp) still apply; these
+# expo-location, react-native-svg, react-android, the Mapbox SDK AARs, WorkManager, Room, Gson, OkHttp) still apply; these
 # cover what they miss. (T1027) expo-notifications, expo-task-manager, expo-background-task and pdfiumandroid are the
 # exception: R8 skips their own rules (whole-package keeps) and rules 8-10 below restate what they need.
 # (T1330) `reloadAppAsync` (the data update's restart, apps/mobile envStore.native.ts) needs no rule here: expo's own
@@ -27,23 +27,16 @@
 #     notices) never ran with the app closed.
 -keep class * extends androidx.work.InputMerger { <init>(); }
 
-# 2. MemoryTrim (modules/memory-trim, T360) finds MapLibre's map views by comparing class NAMES with
-#    "org.maplibre.android.maps.MapView" and calls `onLowMemory` by name (getMethod). Renamed: no map is told to drop its
-#    tiles on a trim (silent: the trim event says `maps: 0`).
--keep class org.maplibre.android.maps.MapView { public void onLowMemory(); }
+# 2. (removed, T1433) kept MapLibre's MapView.onLowMemory for MemoryTrim's by-name lookup: the phone map is Mapbox, no
+#    MapLibre class is linked. (The number stays, so rules 8-10 keep theirs.)
 
 # 3. MemoryTrim's `purge()` is a JNI method: the C++ symbol is Java_ca_canifishthis_memorytrim_MemoryTrimModule_purge, so
 #    the class and method names are part of the link. The default proguard-android-optimize.txt already keeps native
 #    method names with their classes; pinned here so a template change cannot drop it (UnsatisfiedLinkError on a trim).
 -keepclasseswithmembernames class ca.canifishthis.memorytrim.MemoryTrimModule { native <methods>; }
 
-# 4. maplibre-react-native's MLRNMapView installs a surface-view detach guard by reflection on MapLibreSurfaceView's
-#    private fields `detachedListener` and `renderThread` (getDeclaredField). Renamed: the reflection fails, is caught and
-#    logged, and the guard against the render-thread crash on detach is silently not installed.
--keepclassmembers class org.maplibre.android.maps.renderer.surfaceview.MapLibreSurfaceView {
-  *** detachedListener;
-  *** renderThread;
-}
+# 4. (removed, T1433) kept MapLibreSurfaceView's two fields for the MapLibre binding's detach guard: the binding and its
+#    patch are gone with the phone's MapLibre.
 
 # 5. react-native-gesture-handler looks up com.facebook.react.uimanager.HasChildPressedStateDelay and its setter by name
 #    (Class.forName + getMethod) to keep a scroll view's press-state delay. Renamed: caught, and a pressed row inside a
@@ -126,16 +119,16 @@
 -keep interface io.legere.pdfiumandroid.PdfWriteCallback { int WriteBlock(byte[]); }
 -keepclassmembers class * implements io.legere.pdfiumandroid.PdfWriteCallback { int WriteBlock(byte[]); }
 
-# 11. (T1155, rule 34b review; NO RULE) @rnmapbox/maps 10.3.19 and the Mapbox Maps SDK 11.33.0, linked only in a Mapbox
-#     trial build (EXPO_PUBLIC_MAP_ENGINE=mapbox). Read 2026-12-03: the binding ships no consumer rules and reaches nothing
+# 11. (T1155, rule 34b review; NO RULE) @rnmapbox/maps 10.3.19 and the Mapbox Maps SDK 11.33.0, the phone's only map
+#     since T1433. Read 2026-12-03: the binding ships no consumer rules and reaches nothing
 #     by name: no Class.forName, getMethod or getDeclaredField (resources by getIdentifier, and resource shrinking is
 #     off); its one JNI class (RNMBXMarkerViewContentTranslations, `external fun`) keeps its names under AGP's default
 #     `-keepclasseswithmembernames class * { native <methods>; }`, and the app draws no MarkerView. The SDK's AARs carry
 #     their own rules (maps android-ndk27: com.google.gson.**, com.mapbox.geojson.**, com.mapbox.bindgen.**,
 #     com.mapbox.maps.** but its extension and plugin packages, com.mapbox.common.**, com.mapbox.mapboxsdk.log/text.**;
 #     common-ndk27: bindgen, common, gson and a few gms classes), which cover its JNI bridge (bindgen). Those are
-#     whole-package keeps (34b): not skipped (T1027's ignoreFrom) for a trial, so a Mapbox AAB's r8-report floors
-#     drop; a go decides whether to restate them. MemoryTrim (rule 2) finds only MapLibre's MapView by name: a Mapbox
-#     map gets no low-memory trim (a trial gap). An R8 release walk of a Mapbox build must cover: the map drawn from the
+#     whole-package keeps (34b): not skipped (T1027's ignoreFrom), so the Mapbox AAB's scores sit lower (r8-report.mjs
+#     FLOORS 60, owner 2026-12-03). MemoryTrim tells no Mapbox map to drop its tiles on a low-memory trim (it looked for
+#     MapLibre's MapView by name, rule 2). An R8 release walk of a Mapbox build must cover: the map drawn from the
 #     tile server, setAccessToken, telemetry off, the tile events (colours), a cluster's zoom, a style swap, and
 #     `tools/r8-report.mjs` on the AAB.

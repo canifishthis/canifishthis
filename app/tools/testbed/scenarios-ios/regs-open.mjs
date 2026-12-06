@@ -9,7 +9,7 @@
 //     UIEvent …; type: 0;`), on the Mac's clock, which is also the simulator app's `Date.now()`. Android's `press` is from
 //     the device clock just after `input tap` returned (down and up sent back to back, i.e. the lift), so the iOS
 //     numbers are taken FROM THE LIFT (the last touches event before the press) to compare; `pressFromDown` is beside it.
-//   * WHY iOS MAY WAIT: the binding's single tap (`MLRNMapView.m` init: a UITapGestureRecognizer → `didTapMap:`)
+//   * WHY iOS MAY WAIT: the binding's single tap (MapLibre's `MLRNMapView.m` init, before T1433: a UITapGestureRecognizer → `didTapMap:`)
 //     `requireGestureRecognizerToFail:` every UITapGestureRecognizer MLNMapView already has, which includes MapLibre's
 //     double-tap zoom recogniser: so the click can only fire once UIKit has given up on a second tap. Before T719's
 //     iOS `onTapUp` (patch, `MLRNTapUpRecognizer`) the cue came with the click; with it, at the lift, as Android.

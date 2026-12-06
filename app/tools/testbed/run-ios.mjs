@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // (T313) THE TEST BED'S iOS TARGET — the basic scenarios on the iOS simulator (session-ios.sh boots it and installs
-// app/dist/ios-sim/canifishthis.app, a Release simulator build reading STAGING). Same Maestro flows and report as
+// app/dist/ios-sim/canifishthis-mapbox.app, a Release simulator build reading STAGING). Same Maestro flows and report as
 // run.mjs; the device is lib/device-ios.mjs (simctl). The simulator shares the Mac's network, so "offline" is the
 // app's own "Simulate offline" (Updates log, staging builds), said as such in the report.
 //
@@ -710,7 +710,7 @@ try {
   for (const [rt, ds] of Object.entries(j)) for (const d of ds) if (d.udid === simName) simName = `${d.name} · ${rt.split('.').pop()}`;
 } catch { /* the udid alone */ }
 const run = { id: stamp, started: new Date().toISOString(), device: `${device.udid()} · ${simName}`,
-  apk: 'app/dist/ios-sim/canifishthis.app (Release, iOS Simulator, staging, env switch on)', channel: 'staging', sync: 'local', scenarios: [] };
+  apk: 'app/dist/ios-sim/canifishthis-mapbox.app (Release, iOS Simulator, staging, env switch on)', channel: 'staging', sync: 'local', scenarios: [] };
 try {
   const prev = JSON.parse(fs.readFileSync(path.join(dir, 'report.json'), 'utf8'));
   run.id = prev.id; run.started = prev.started; run.scenarios.push(...prev.scenarios.filter((x) => !want.includes(x.id)));
@@ -792,7 +792,7 @@ function newCrashes() {
   }
   return out;
 }
-// (T313) the app's unified log (CFNetwork, RN errors, MapLibre) for the whole run, beside the report
+// (T313) the app's unified log (CFNetwork, RN errors, the map SDK) for the whole run, beside the report
 device.useAppLog(path.join(dir, 'app-os.log'));     // (T719) the scenarios' logcatClear / logcatJs read it
 const osLog = spawn(device.SIMCTL, ['spawn', device.udid(), 'log', 'stream', '--style', 'compact', '--level', 'debug',
   '--predicate', 'process == "CanIFish"'], { stdio: ['ignore', fs.openSync(path.join(dir, 'app-os.log'), 'a'), 'ignore'] });

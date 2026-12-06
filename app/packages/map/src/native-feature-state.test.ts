@@ -2,7 +2,7 @@
  * (T345) THE SELECTION MOVED ON A PHONE ENDS WHERE IT WAS SENT. The Coquitlam's Map view, part 3 → "Show all 3 parts" →
  * part 1 (Mary Hill → Lougheed, sections 316504 + 316505), lit only 316505 — the "sliver" — while the view model and
  * the highlight call both named the two (emulator, `getFeatureState` after the pick: 316504 {water}, 316505
- * {water, part}). The cause is MapLibre Native's feature-state queue (`SourceFeatureState`): within one frame it
+ * {water, part}). The cause is MapLibre Native's (before T1433) feature-state queue (`SourceFeatureState`): within one frame it
  * applies every set first and the removals after, and it keeps only the FIRST per-feature removal per source-layer.
  * The fake atlas below queues exactly so; the renderer must reach the state the highlight asked for through it.
  */
@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { nativeAdapter, nativeRenderer, type NativeRefs } from "./adapters/native";
 
 type State = Record<string, unknown>;
-/** An atlas source with MapLibre Native's per-frame queue (`source_feature_state.cpp`). */
+/** An atlas source with MapLibre Native's (before T1433) per-frame queue (`source_feature_state.cpp`). */
 function mbglAtlas() {
   const current = new Map<string, State>();
   let sets: [string, State][] = [];

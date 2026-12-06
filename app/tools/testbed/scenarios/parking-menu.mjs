@@ -5,7 +5,7 @@
 // records which of the three it saw (the screen's words) and keeps the picture; it FAILS if the spot page is still the
 // only thing on the screen. The spot is deleted again at the end, by its own title. Mapbox AVD: `install -r` only.
 //
-//   node app/tools/testbed/run.mjs parking-menu        (through session.sh --engine mapbox, heavy.sh, HEAVY_LOCK heavy-job-3)
+//   node app/tools/testbed/run.mjs parking-menu        (through session.sh, heavy.sh, HEAVY_LOCK heavy-job-3)
 import path from 'node:path';
 import { addAtMine, saveSpot } from './spots.mjs';
 import { coldStart, toMap, closeWaters } from './common.mjs';

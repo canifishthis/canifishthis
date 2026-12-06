@@ -1,6 +1,7 @@
 /**
  * (T424) Web and phone draw the SAME credits and the corners never meet — pinned on the sources: both maps draw the one
- * `MapCredits` from the one look, neither renderer's own attribution control is on, and (T1431) the scale, the © and Esri's
+ * `MapCredits` from the one look, the web renderer's own attribution control is off (the phone's Mapbox keeps its own (i),
+ * T1431, placed by the shell), and (T1431) the scale, the © and Esri's
  * badge stand in the one row over the foot on both, at the narrowest width with Esri's badge showing.
  */
 import { describe, expect, it } from "vitest";
@@ -10,16 +11,16 @@ import { footRow, GEOMETRY } from "../packages/map/src/chrome";
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 const web = read("packages/map/src/Map.web.tsx"), native = read("packages/map/src/Map.native.tsx");
-/** (T1154) the native map element itself: the engine's tree */
-const nativeView = read("packages/map/src/native/maplibre/View.tsx");
+/** (T1154, T1433) the native map element itself: the engine's tree (Mapbox's) */
+const nativeView = read("packages/map/src/native/mapbox/View.tsx");
 const instance = read("packages/map/src/web/useMapInstance.ts"), css = read("packages/map/src/controls.css");
 
 describe("web and phone draw the same credits, and the corners never meet (T424)", () => {
-  it("both maps draw MapCredits from the same look, and neither renderer's own attribution control is on", () => {
+  it("both maps draw MapCredits from the same look; the web's own attribution control is off, Mapbox's (i) only where the shell puts it", () => {
     expect(web).toContain("<MapCredits look={{ view, modes, groups, basemap }}");
     expect(native).toContain("<MapCredits look={{ view, modes, groups, basemap }}");
     expect(instance).toMatch(/attributionControl:\s*false/);
-    expect(nativeView).toMatch(/attribution=\{false\}/);
+    expect(nativeView).toMatch(/attributionEnabled=\{attributionAt !== null\}/);
     // the renderer's own control has no styling left, and nothing but the one component draws an Esri badge
     expect(css).not.toContain(".maplibregl-ctrl-attrib {");
     expect(web).not.toMatch(/IMAGERY\.badge|esri-badge/);
@@ -85,7 +86,7 @@ describe("(T1431) the © and the scale on one grid, in one row; + / − for wide
 
   it("the web has no Mapbox logo and no (i): only the phone's Mapbox engine is handed them", () => {
     expect(web).not.toMatch(/logoAt|attributionAt|MAPBOX_LOGO/);
-    expect(nativeView).not.toMatch(/logoAt|attributionAt/);
+    expect(nativeView).toMatch(/attributionPosition=\{attributionAt \?\? undefined\}/);
     expect(instance).not.toMatch(/logo|attributionAt/);
   });
 });
@@ -95,8 +96,8 @@ describe("(T1431 review) the phone's (i) lists the style's source attributions, 
   // `credits.test.ts` proves whole for every look (OpenStreetMap, the Province, ECCC, DFO, the imagery). The dialects
   // (`native/mapbox/dialect.ts` needs the Expo runtime, so it is read here, not run) only readdress tiles and swap image
   // names: a dialect that read or wrote `attribution` could drop a credit unseen by that test.
-  it("neither engine's dialect reads or writes a source's attribution", () => {
-    for (const f of ["native/mapbox/dialect.ts", "native/maplibre/dialect.ts", "native/engineStyle.ts"])
+  it("the phone's dialect reads or writes no source's attribution", () => {
+    for (const f of ["native/mapbox/dialect.ts", "native/engineStyle.ts"])
       expect(readFileSync(new URL(`../packages/map/src/${f}`, import.meta.url), "utf8")).not.toMatch(/attribution/);
   });
 });

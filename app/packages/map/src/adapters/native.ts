@@ -1,15 +1,15 @@
 /**
- * The MapLibre Native renderer behind the contract (`MapRenderer`), through `@maplibre/maplibre-react-native` 11.5.0.
+ * The phone's renderer behind the contract (`MapRenderer`), through the engine's RN binding (Mapbox; MapLibre Native before T1433).
  * Rendering lives here; the style never does.
  *
  * Typed against the SLICE of the binding's refs it uses (the map, the atlas `VectorSource`, the camera), read through
  * getters because the binding mounts them only once the map is ready and re-creates them on a re-render. No SDK import:
- * only the engine folder `native/maplibre/` does (layers.json, T1154), and `parity.test.ts` drives this with a recorder.
+ * only the engine folder `native/mapbox/` does (layers.json, T1154), and `parity.test.ts` drives this with a recorder.
  *
  * WHAT A PHONE DOES DIFFERENTLY, all of it here:
  *   - every call is async across the bridge, and a failure is reported once per pass rather than thrown;
  *   - the ids come back as STRINGS on Android (`"311274"`, N1 §3); `sectionIdOf` makes them numbers;
- *   - only the section source-layers take feature-state (MVT ids; MapLibre Native ignores `promoteId`): an area
+ *   - only the section source-layers take feature-state (MVT ids; MapLibre Native (before T1433) ignored `promoteId`): an area
  *     layer's values are written into the style instead (`nativeStyle`'s `areaData`);
  *   - a feature-state already pushed is not pushed again (`onceSink`; `forget()` after a style swap, which drops them
  *     all): each is one TurboModule call per (feature, source-layer), and the status set is re-sent on every settle;
@@ -63,7 +63,7 @@ export function nativeRenderer(refs: NativeRefs, report: (e: unknown) => void, m
       const src = refs.atlas();
       if (src && ours(t)) void src.setFeatureState({ id, sourceLayer: t.sourceLayer }, s).catch(fail);
     },
-    // (T345) a key is UNSET by writing it null, never by `removeFeatureState`: MapLibre Native queues a frame's
+    // (T345) a key is UNSET by writing it null, never by `removeFeatureState`: MapLibre Native (before T1433) queued a frame's
     // removals apart from its sets and applies them AFTER the sets, and keeps only the FIRST per-feature removal per
     // source-layer in a frame (`SourceFeatureState::removeFeatureState`) — so moving the selection (remove `part`
     // and `water` from the old ids, set them on the new) left 316504 at `water` and unlit, and 316505 lit AND

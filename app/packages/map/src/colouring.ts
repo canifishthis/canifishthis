@@ -365,7 +365,7 @@ export class Colouring {
   constructor(private readonly adapter: MapAdapter) {}
 
   /**
-   * The MAP dropped every feature-state (a style swap on MapLibre Native, T74): no section wears any label now, so every
+   * The MAP dropped every feature-state (a style swap on MapLibre Native, T74, before T1433): no section wears any label now, so every
    * channel forgets what it labelled — the next `label` of a tile labels all of it again. Nothing on the map to clear.
    */
   reset(): void {
