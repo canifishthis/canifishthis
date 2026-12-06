@@ -1,10 +1,10 @@
 # T1421 — The App Store screenshots show the map as the phone does, with the Mapbox logo and the credits
 
-Status: OPEN — filed 2026-12-04; for 0.12.0 (T1411); terms read and two ways costed 2026-12-06; waits for the owner's pick
+Status: OPEN — filed 2026-12-04; for 0.12.0 (T1411); terms read and two ways costed 2026-12-06; owner picked A (shoot from the phones); next step: build the phone capture after T1435
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1421 | The App Store screenshots show the map as the phone does, with the Mapbox logo and the credits | OPEN | — | the owner's pick (way A or B), then re-shoot, then owner uploads |
+| T1421 | The App Store screenshots show the map as the phone does, with the Mapbox logo and the credits | OPEN | — | build the phone capture after T1435 (printed credits line), re-shoot, owner uploads |
 
 Source: owner 2026-12-04: "make sure ... that the screenshot for apple contain proper watermarking".
 
@@ -98,4 +98,5 @@ Source: owner 2026-12-04: "make sure ... that the screenshot for apple contain p
   T1420's chip is hidden in this build or this state.
 
 ## Owner
-- [ ] 2026-12-06 — Pick way A or B (recommended A), and say whether the app should print its credits line on the map so a picture carries it.
+- [x] 2026-12-06 — how the store pictures are made (A shoot from the phones, B web shots drawing Mapbox) → "A: Shoot from the phones".
+  The shots wait for T1435 (a printed text-credit line beside the Mapbox logo): OSM says a picture must carry printed credits.
