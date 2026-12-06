@@ -271,7 +271,7 @@ describe("(T1435, owner 2026-12-06) the printed credit line on a Mapbox map", ()
   });
   it("(T1435) with the SDK's (i) off the card carries Mapbox's three links on streets, and on satellite too, with Maxar linked", () => {
     // https://docs.mapbox.com/help/getting-started/attribution/: "The text attribution contains at least three links: © Mapbox, © OpenStreetMap and Improve this map."
-    const links = (basemap: string) => creditLinesFor({ ...PLAIN, basemap }, MAPBOX).flatMap((c) => c.parts)
+    const links = (basemap: "map" | "satellite") => creditLinesFor({ ...PLAIN, basemap }, MAPBOX).flatMap((c) => c.parts)
       .filter((p): p is { text: string; href: string } => typeof p !== "string").map((p) => p.text);
     expect(links("map")).toEqual(expect.arrayContaining(["© Mapbox", "© OpenStreetMap", "Improve this map"]));
     expect(links("satellite")).toEqual(expect.arrayContaining(["© Mapbox", "© OpenStreetMap", "© Maxar", "Improve this map"]));
