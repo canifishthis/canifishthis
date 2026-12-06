@@ -143,6 +143,7 @@ export const offline = {
     await ctx.step('a slow line (EDGE speed, GPRS latency) → slow banner or "still loading"', async () => {
       ctx.device.link('edge', 'gprs');
       await ctx.device.net('wifi');
+      openLog(ctx);                                                          // (T1434) the log page may not be the screen any more
       ctx.flow('updates-log-action', { ACTION: 'force' });
       await toMap(ctx);
       ctx.flow('search', { Q: 'Chilliwack' });

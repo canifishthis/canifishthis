@@ -4,12 +4,14 @@ appId: ca.canifishthis.app
 ---
 - tapOn: { text: "Close search", optional: true }
 - waitForAnimationToEnd: { timeout: 3000 }
-- tapOn: { text: "MORE|More", index: 0 }
+# already on About (an earlier step left it open): the tab bar is hidden, so these three steps are optional
+- tapOn: { text: "MORE|More", index: 0, optional: true }
 - scrollUntilVisible:
     element: { id: "menu-item-about" }
     centerElement: true
-    timeout: 20000
-- tapOn: { id: "menu-item-about" }
+    timeout: 6000
+    optional: true
+- tapOn: { id: "menu-item-about", optional: true }
 - scrollUntilVisible:
     element: { id: "about-developer-way" }
     centerElement: true
