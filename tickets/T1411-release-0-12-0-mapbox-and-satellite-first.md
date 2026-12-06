@@ -110,7 +110,6 @@ for the owner. Depends: T1196 (in the phone-pass list) first; T1199. Size: L.
 - The cut, staging and production are the owner's (CONFIRM_PROD is his).
 - Not in 0.12.0: the regulation fixes, a later data release (T1140 HIGH, T1406, T1243, T1248, T1280, T795, then T1177
   and T1178 / T1179); T1046 (Play production access, from 12-07) and what it unblocks (T514, T1082, T1129).
-
 Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's binding diff, the phone passes, the cut.
 
 ## Owner
@@ -144,6 +143,8 @@ Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's b
   layout of now with the save satellit. so muhch white space everywhere and the save satellite is kind of hidden idk...
   needs to play nice with more offlineline maps too" (two details; pictures close enough to show the difference; the
   Map tab card re-laid out to match Offline maps; proposal first).
-- [x] 2026-12-04 — T1191 (the naming model, set for 0.12.0 on 12-01) against today's app-only scope: later data release,
-  keep in 0.12.0, or decide later? → "this seems obsolete? " (2026-12-04); shown it is half done (access tags built,
-  the composer never built): "Keep it in 0.12.0" (2026-12-04). Step 7 above.
+- [x] 2026-12-06 — the corridor picker, round 2 (`T1411-files/corridors-picker-v2.png`: A drag rings on the river,
+  B slide a bar, C tap twice) → "I like A drag the rings but also the closeup/ lower res toggles need example images";
+  round 3, the detail examples: "A: Side by side" (`T1411-files/corridors-picker-proposal.md` "Round 3").
+- [x] 2026-12-04 — T1191 (the naming model) against the app-only scope → "this seems obsolete? "; shown it is half
+  done (access tags built, the composer never built): "Keep it in 0.12.0" (2026-12-04). Step 7 above.

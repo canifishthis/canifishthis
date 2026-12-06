@@ -52,6 +52,7 @@ export const corridorSaveIos = {
       shot('bar');
       ctx.flow('tap-id', { ID: 'corridor-save-open' });
       await ctx.until(() => words(d).some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the window\'s size line' });
+      await d.sleep(8000);                                                     // the two pictures: the river live from Mapbox
       shot('window-light');
       d.appearance('dark'); await d.sleep(3000); shot('window-dark'); d.appearance('light'); await d.sleep(2000);
       return words(d).find((w) => /^About .* on this device$/.test(w));

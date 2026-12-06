@@ -52,6 +52,8 @@ export const CORRIDOR_SAVE_WORDS = {
   held: "It is already on this device.",
   /** NEW: the size is being found (the river's lines are read from the map) */
   sizing: "Finding the size…",
+  /** NEW (owner 2026-12-06 "A: the chosen river, live"): under a detail's picture when Mapbox's satellite cannot be reached */
+  pictureFailed: "The picture did not load. Check your internet.",
   /** NEW: its lines could not be read from the map (reported) */
   unread: "The app could not read this water from the map. This is an error in the app.",
   note: "Saved satellite works with no internet. Remove it any time in More, Offline maps.",
@@ -135,12 +137,31 @@ export interface CorridorPiece {
   readonly shape: MultiPolygonCoords;
   readonly box: Bbox;
   readonly km: number;
+  /** a point ON the river (the middle of its longest line): where the window's two pictures look */
+  readonly at: LonLat;
+}
+
+/** A point on the river: the middle vertex of the longest line (null: no line). */
+export function riverPoint(lines: readonly (readonly LonLat[])[]): LonLat | null {
+  let best: readonly LonLat[] | null = null, bestKm = -1;
+  for (const l of lines) {
+    const km = linesKm([l]);
+    if (l.length && km > bestKm) { best = l; bestKm = km; }
+  }
+  return best && best[Math.floor(best.length / 2)]!;
 }
 
 export function corridorPiece(lines: readonly (readonly LonLat[])[]): CorridorPiece | null {
-  const got = corridorShape(lines);
-  return got && { ...got, km: linesKm(lines) };
+  const got = corridorShape(lines), at = riverPoint(lines);
+  return got && at && { ...got, km: linesKm(lines), at };
 }
+
+/**
+ * The camera zoom the window's picture of a detail looks at: that detail's SHARPEST saved tile zoom (`CORRIDOR_ZOOMS`
+ * `maxZoom`), the zoom the saved picture is cut at. The phone's satellite source has 256 px tiles, and the engine draws a
+ * 256 px tile one camera zoom below its own (tile zoom = camera zoom + 1), so the camera is one less.
+ */
+export const corridorPictureZoom = (d: CorridorDetail): number => CORRIDOR_ZOOMS[d].maxZoom - 1;
 
 /** The corridor a Download starts: the piece, the water and the reader's choices; its size the whole of its packs. */
 export function corridorOf(p: CorridorPiece, i: { readonly id: string; readonly item: string; readonly name: string;
