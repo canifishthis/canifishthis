@@ -4,10 +4,12 @@
  * tile region of the `satellite-v9` style holds exactly that tileset, so the phone's map draws the saved tiles with no
  * connection.
  *
- * THE OUTLINE, NOT A BOX. The module's JavaScript takes only a box (`offlineManager.createPack({ bounds })`), but its
- * native half hands the TileStore any GeoJSON it is given that is not two points (Android `convertPointPairToBounds`, iOS
- * the same): so this calls the native module itself with the corridor's outline (`@app/core/corridors` `corridorShape`),
- * and a winding river fetches the packs along it, not its whole box.
+ * THE OUTLINE, NOT A BOX. The module's JavaScript `createPack` takes only a box (`bounds`), but its native half takes
+ * any GeoJSON (Android and iOS `convertPointPairToBounds`): so this calls the native module itself with the corridor's
+ * outline (`@app/core/corridors` `corridorShape`), and a winding river fetches the packs along it, not its whole box.
+ * The native half wraps any geometry but a point pair in a GeometryCollection, and a TileStore region of one loads
+ * NOTHING (measured on the test phone: 0 resources): `app/patches/@rnmapbox__maps@10.3.19.patch` passes one geometry
+ * as itself. Dropping the patch makes every corridor "kept" at 0 bytes.
  *
  * ONE SOURCE OF TRUTH. Each region carries its corridor's record in its own metadata (`corridor`): `list()` after an app
  * restart is everything the phone keeps, with no second list beside it.

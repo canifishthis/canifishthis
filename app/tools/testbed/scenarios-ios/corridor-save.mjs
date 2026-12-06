@@ -9,6 +9,12 @@ import path from 'node:path';
 const WATER = process.env.CORRIDOR_Q ?? 'Mamquam';
 const LINE = process.env.CORRIDOR_ROW ?? '.*Mamquam River.*';
 const words = (d) => [...d.screenText()];
+/** Remove on the first Satellite-by-area row, by its own testID (on iOS its name is its spoken words, not "Remove") */
+const removeFirst = (ctx, d) => {
+  const act = d.screenText().ids.find((i) => i.startsWith('offline-act-imagery-'));
+  if (!act) throw new Error('no Remove button (offline-act-imagery-…) on screen');
+  ctx.flow('tap-id', { ID: `offline-act-${act.slice('offline-act-'.length)}` });
+};
 
 export const corridorSaveIos = {
   id: 'corridor-save-ios',
@@ -33,7 +39,7 @@ export const corridorSaveIos = {
       ctx.flow('scroll-to', { TEXT: 'Offline maps' });
       ctx.flow('tap-text', { TEXT: 'Offline maps' }); await d.sleep(2000);
       ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' }); await d.sleep(1000);   // the page's foot: its area rows are above
-      for (let i = 0; i < 5 && d.hasId('offline-imagery'); i++) { ctx.flow('tap-id', { ID: 'offline-act-imagery-.*' }); await d.sleep(2500); }
+      for (let i = 0; i < 5 && d.hasId('offline-imagery'); i++) { removeFirst(ctx, d); await d.sleep(2500); }
       if (d.hasId('offline-imagery')) throw new Error('an earlier corridor could not be removed');
       await ctx.ios.coldStart(ctx, { ms: 300_000 }); await d.sleep(3000);      // the page hides the tab bar: back to the map
       ctx.flow('search', { Q: WATER });
@@ -72,7 +78,7 @@ export const corridorSaveIos = {
       await offlinePage();
       await ctx.until(() => words(d).some((w) => /^Kept on this device · /.test(w)), { ms: 60_000, what: 'the kept row after a restart' });
       shot('restart-list');
-      ctx.flow('tap-id', { ID: 'offline-act-imagery-.*' });                   // its name is its spoken words on iOS
+      removeFirst(ctx, d);
       await ctx.until(() => !d.hasId('offline-imagery'), { ms: 30_000, what: 'the Satellite by area rows gone' });
       shot('removed-list');
       return 'listed after a restart; removed';
