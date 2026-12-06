@@ -1,10 +1,10 @@
 # T1435 — The phone map's Mapbox logo and a text credit line look good together
 
-Status: IN REVIEW — built 2026-12-06 on branch feat/T1435-credit-line; owner picked A (printed line); phone proof in `T1435-files/`; left (Claude): review, then before_pr
+Status: IN PROGRESS — built 2026-12-06 on branch feat/T1435-credit-line; owner picked A (printed line); phone proof in `T1435-files/`; left (Claude): review, then before_pr
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1435 | The phone map's Mapbox logo and a text credit line look good together | IN REVIEW | feat/T1435-credit-line | built: printed line over the logo row, SDK (i) off, tap opens credits; LEFT: review, before_pr, the phone pictures checked by eye |
+| T1435 | The phone map's Mapbox logo and a text credit line look good together | IN PROGRESS | feat/T1435-credit-line | built: printed line over the logo row, SDK (i) off, tap opens credits; LEFT: review, before_pr, the phone pictures checked by eye |
 
 Source: owner 2026-12-06: "also for the mapbox watermark we need a text attribute too like we currently have. could
 we make the mapbox + attribute look better together? maybe change the mapbox text to have a different look etc? idk
