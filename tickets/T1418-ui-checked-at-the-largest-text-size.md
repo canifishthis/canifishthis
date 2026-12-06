@@ -33,7 +33,7 @@ Source: owner 2026-12-04: "add a ticket for testing ui with largest text size to
   line gets more lines past 1.3x instead of "…" (`water/WaterMapView.tsx`); the phone map's scale label "5 km" is whole
   (`map/src/native/ScaleBar.tsx`).
 - Lasting check: `run.mjs largest-text` (not in `all`; own heavy batch). It fails on a word off the screen's side or a one-line label
-  squeezed. iOS: not committed (knip: a file nothing imports): its scenario is kept in the PR thread until run-ios.mjs (another lane's file) can list it.
+  squeezed. iOS: `run-ios.mjs largest-text-ios` (listed in run-ios.mjs, by name only). It ran on n1_iphone_mapbox at the top size (map, search, Spots, More shot; the water pages not reached, see the last Owner item). Fixed from it: the Spots header (the Add button was cut at the top; the title broke inside its word). Pictures `T1418-ios-after-*` (03 = Spots after the fix).
 
 ## Owner
 - [ ] 2026-12-06 — Water Map tab at the largest size: "Downstream" / "Upstream" buttons break inside the word ("Upstrea" / "m"). Options: A stack the two buttons full width one over the other past 1.3x; B drop their arrow icon past 1.3x; C cap their label at 1.3x like the tab labels (Q160); D leave. Picture `T1418-files/`.
@@ -41,3 +41,5 @@ Source: owner 2026-12-04: "add a ticket for testing ui with largest text size to
 - [ ] 2026-12-06 — The day sheet's Earlier / Today / Later buttons sit under the fold at the largest size (the sheet scrolls to them). Options: A leave; B put them above the month grid past 1.3x.
 - [ ] 2026-12-06 — Water Rules tab at the largest size: the salmon head's tag "DFO + B.C. SYNOPSIS" runs off the right edge (T1207's owner rule keeps the wrap for the merged block alone). Options: A wrap the tag under the name everywhere; B leave.
 - [ ] 2026-12-06 — Water Map tab at the largest size: the part name "Mary Hill Bypass Bridge → Lougheed Hi…" is cut at its designed two lines (T214). Options: A allow 4 lines past 1.3x; B leave.
+- [ ] 2026-12-06 — iPhone, top text size, a selected search result: the water's name breaks inside the word ("Coquitla" / "m River") and the "Open <water>" button sits under the sticky "19,797 named waters" header, so the water page cannot be opened by the test (the iOS water pages are not looked at). Options: A the count header scrolls away with the list past 1.3x; B the Open button moves to the top of the selected row; C leave. Picture `T1418-files/T1418-ios-after-06-search-open-hidden.jpg`.
+
