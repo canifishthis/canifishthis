@@ -17,7 +17,7 @@ export function mockRow(row: FootRow, opt: Opt): FootRow {
 export function MockCredits({ opt, row, chrome, satellite, onCycle }: { opt: Opt; row: FootRow; chrome: MapChrome; satellite: boolean; onCycle: () => void }) {
   const { width } = useWindowDimensions();
   const text = `© Mapbox  © OpenStreetMap${satellite ? "  © Maxar" : ""}  ·  Province of BC`;
-  const cycle = <Pressable testID="mock-cycle" accessible accessibilityRole="button" accessibilityLabel="mock cycle" onPress={onCycle} style={{ position: "absolute", top: "42%", left: 60, width: 48, height: 48 }} />;
+  const cycle = <Pressable testID="mock-cycle" accessible accessibilityRole="button" accessibilityLabel="mock cycle" onPress={onCycle} style={{ position: "absolute", top: 500, left: 60, width: 48, height: 48 }} />;
   if (opt === "today") return cycle;
   const base = { fontFamily: SEMI, fontSize: 12, lineHeight: 15, color: chrome.ink };
   if (opt === "B") {

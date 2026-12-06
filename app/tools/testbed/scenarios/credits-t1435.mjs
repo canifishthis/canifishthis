@@ -10,7 +10,7 @@ export const creditsT1435 = {
     const round = async (look) => {
       for (const n of NAMES) {
         d.screenshot(path.join(ctx.dir, `credits-android-${look}-${n}.png`));
-        ctx.flow('tap-id', { ID: 'mock-cycle' }); await d.sleep(1500);
+        d.sh('input tap 220 1312'); await d.sleep(1500);
       }
     };
     await ctx.step('light + dark, map', async () => {
