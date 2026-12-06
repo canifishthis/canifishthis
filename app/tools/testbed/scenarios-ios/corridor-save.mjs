@@ -144,10 +144,12 @@ export const corridorSaveIos = {
       ctx.flow('tap-id', { ID: 'corridor-save-download' }); await d.sleep(3000);
       ctx.flow('tap-id', { ID: 'water-back' }); await d.sleep(2000);
       await offlinePage();
-      await ctx.until(() => { const rows = words(d).filter((w) => new RegExp(`^${WATER}[^·]* · `).test(w)); return rows.length === 1 && words(d).some((w) => /^Kept on this device · /.test(w)) && !words(d).some((w) => /Downloading|Waiting/.test(w)); },
-                      { ms: 15 * 60_000, every: 5000, what: 'one row of the river, kept (the old part removed)' });
+      // one area row (each has one Remove, offline-act-imagery-…), kept
+      const rows = () => d.screenText().ids.filter((i) => i.startsWith('offline-act-imagery-'));
+      await ctx.until(() => rows().length === 1 && words(d).some((w) => /^Kept on this device · /.test(w)) && !words(d).some((w) => /Downloading|Waiting/.test(w)),
+                      { ms: 15 * 60_000, every: 5000, what: 'one area row, kept (the old part removed)' });
       shot('replaced-list');
-      return `${line} → ${next} · ${words(d).filter((w) => new RegExp(`^${WATER}[^·]* · `).test(w)).join(' | ')}`;
+      return `${line} → ${next} · ${words(d).filter((w) => /^Kept on this device · /.test(w)).join(' | ')}`;
     });
 
     await ctx.step('closed and opened again: still listed; Remove: the row goes', async () => {

@@ -159,7 +159,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   // (owner 2026-12-06 "make sure users can get back to section picking map from download map in the map card") once a part
   // is saved, the card says which, and its button opens the rings on it again to choose another
   const bar = !w || !vm ? null : saved ? (
-    <View testID="corridor-saved" style={{ gap: SPACE.s1 }}>
+    <View testID="corridor-saved" style={{ gap: SPACE.s1, paddingBottom: SPACE.s3 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: 32 }}>
         <Icon name="check" colour={palette.accent} size={20} />
         <Text style={{ ...TYPE.body, flex: 1, color: palette.ink }} testID="corridor-saved-line">{saved.line}</Text>
@@ -194,6 +194,8 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
             <Text style={{ ...TYPE.lead, color: palette.ink }} testID="corridor-stretch-range">{vm.range}</Text>
             {vm.length && <Text style={{ ...TYPE.small, color: palette.sub }} testID="corridor-stretch-length">{vm.length}</Text>}
             {vm.hint && <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.hint}</Text>}
+            {/* in sight with the rings: what happens to the part saved */}
+            {vm.replaces && <Text style={{ ...TYPE.small, color: palette.ink }} testID="corridor-save-replaces">{vm.replaces}</Text>}
           </View>
         )}
         {/* (owner's pick A, 2026-12-06 "Side by side") the two details as two square pictures of the same spot; each
@@ -224,7 +226,6 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
           {vm.size.sub && <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.size.sub}</Text>}
         </Card>
         {vm.refused && <Text style={{ ...TYPE.small, color: palette.closed }} testID="corridor-save-refused">{vm.refused}</Text>}
-        {vm.replaces && <Text style={{ ...TYPE.small, color: palette.ink }} testID="corridor-save-replaces">{vm.replaces}</Text>}
         <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.note}</Text>
       </ScrollView>
       {/* Download stays in sight under what scrolls: the window is never scrolled to find it */}

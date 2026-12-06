@@ -166,10 +166,12 @@ export const corridorSave = {
       await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the new part\'s size line' });
       ctx.flow('tap-id', { ID: 'corridor-save-download' }); await d.sleep(3000);
       await offlinePage();
-      await ctx.until(() => { const rows = text().filter((w) => /^Mamquam River · /.test(w)); return rows.length === 1 && text().some((w) => /^Kept on this device · /.test(w)) && !text().some((w) => /Downloading|Waiting/.test(w)); },
+      // one row of the river (each row has one Remove, named for it), kept
+      const rows = () => text().filter((w) => /^Remove: Mamquam River · /.test(w));
+      await ctx.until(() => rows().length === 1 && text().some((w) => /^Kept on this device · /.test(w)) && !text().some((w) => /Downloading|Waiting/.test(w)),
                       { ms: 15 * 60_000, every: 5000, what: 'one Mamquam row, kept (the old part removed)' });
       shot('replaced-list');
-      return `${line} → ${next} · ${text().filter((w) => /^Mamquam River · /.test(w)).join(' | ')}`;
+      return `${line} → ${next} · ${rows().join(' | ')}`;
     });
 
     await ctx.step('airplane mode: the Rules map on the river, saved satellite inside the outline, plain outside', async () => {
