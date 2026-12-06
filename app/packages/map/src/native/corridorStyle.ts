@@ -8,7 +8,8 @@
  *                      (`CORRIDOR_MIN_ZOOM`); only while saved satellite is drawn (`CorridorDraw.plain`).
  *   corridor-outline   the ring round each kept corridor in the accent ("you chose this"), at every zoom: zoomed out the
  *                      ring closes on itself into a band under the river line. Under every water layer, so the river's
- *                      own colour stays on top.
+ *                      own colour stays on top. (Owner 2026-12-06: "bolder", to stand out on satellite) a thick accent
+ *   corridor-outline-case  line on a wider case of the card colour under it, as the stretch being chosen is drawn.
  *   corridor-pending   the same ring in the faint grey while its download is not finished.
  *
  * PHONES ONLY, and why not `layers.source.json` (AGENTS rule 28): that file builds the one style the web draws too, and
@@ -24,10 +25,14 @@ import { resolveTheme } from "../style";
 
 export const CORRIDOR_SOURCE = "corridors";
 export const CORRIDOR_PLAIN_SOURCE = "corridor-plain";
-export const CORRIDOR_LAYERS = { plain: "corridor-plain", outline: "corridor-outline", pending: "corridor-pending" } as const;
+export const CORRIDOR_LAYERS = { plain: "corridor-plain", outlineCase: "corridor-outline-case", outline: "corridor-outline",
+                                 pending: "corridor-pending" } as const;
 
 /** The ring's width by zoom, px: wide zoomed out, where it is the band under the river, a fine ring close in. */
 const RING_WIDTH = ["interpolate", ["linear"], ["zoom"], 5, 5, 10, 3, 13, 2];
+/** (owner 2026-12-06 "bolder") a kept corridor's ring, and the case under it: thick enough to stand out on satellite */
+export const KEPT_WIDTH = ["interpolate", ["linear"], ["zoom"], 5, 7, 10, 5, 13, 4];
+export const KEPT_CASE_WIDTH = ["interpolate", ["linear"], ["zoom"], 5, 10, 10, 8, 13, 7];
 
 type Json = Record<string, unknown>;
 type Style = { sources: Record<string, Json>; layers: { id: string; type?: string; source?: string; "source-layer"?: string }[] };
@@ -61,13 +66,15 @@ export function withCorridors<S extends object>(style: S, draw: CorridorDraw | n
     ...(draw.plain ? { [CORRIDOR_PLAIN_SOURCE]: { type: "geojson", data: { type: "Feature", properties: {},
                        geometry: { type: "MultiPolygon", coordinates: draw.plain } } } } : {}),
   };
-  const ring = (id: string, pending: boolean, colour: unknown) => ({
+  const ring = (id: string, pending: boolean, colour: unknown, width: unknown = RING_WIDTH) => ({
     id, type: "line", source: CORRIDOR_SOURCE, filter: ["==", ["get", "pending"], pending],
-    layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": colour, "line-width": RING_WIDTH },
+    layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": colour, "line-width": width },
   });
   const plain = draw.plain ? [{ id: CORRIDOR_LAYERS.plain, type: "fill", source: CORRIDOR_PLAIN_SOURCE, minzoom: CORRIDOR_MIN_ZOOM,
                                 paint: { "fill-color": t["color.ui.basemap.ground"], "fill-antialias": false } }] : [];
-  const rings = [ring(CORRIDOR_LAYERS.pending, true, t["color.ui.faint"]), ring(CORRIDOR_LAYERS.outline, false, t["color.ui.accent"])];
+  const rings = [ring(CORRIDOR_LAYERS.pending, true, t["color.ui.faint"]),
+                 ring(CORRIDOR_LAYERS.outlineCase, false, t["color.ui.card"], KEPT_CASE_WIDTH),
+                 ring(CORRIDOR_LAYERS.outline, false, t["color.ui.accent"], KEPT_WIDTH)];
   const layers = [...s.layers];
   layers.splice(raster + 1, 0, ...(plain as Style["layers"]));
   layers.splice(layers.findIndex(isWater), 0, ...(rings as Style["layers"]));

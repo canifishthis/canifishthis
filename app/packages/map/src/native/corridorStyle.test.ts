@@ -3,7 +3,7 @@ import { corridorShape, plainGround, type Corridor } from "@app/core/corridors";
 import { runtimeStyle } from "../runtime-style";
 import { resolveTheme } from "../style";
 import { PMTILES } from "../tile-access";
-import { CORRIDOR_LAYERS, CORRIDOR_PLAIN_SOURCE, CORRIDOR_SOURCE, withCorridors } from "./corridorStyle";
+import { CORRIDOR_LAYERS, KEPT_CASE_WIDTH, KEPT_WIDTH, CORRIDOR_PLAIN_SOURCE, CORRIDOR_SOURCE, withCorridors } from "./corridorStyle";
 import nativeSrc from "./usePhoneStyle.ts?raw";
 
 const style = () => runtimeStyle({ atlas: "a", basemap: "b", outside: "o" } as never, "light", {}, PMTILES) as
@@ -25,8 +25,8 @@ describe("(T1411, option B) the corridors in a phone's style", () => {
     const ids = s.layers.map((l) => l.id);
     const at = (id: string) => ids.indexOf(id);
     expect(ids.slice(at("imagery"), at("imagery") + 4)).toEqual(["imagery", CORRIDOR_LAYERS.plain, "basemap-wash", "outside"]);
-    expect(ids.slice(at(CORRIDOR_LAYERS.pending), at(CORRIDOR_LAYERS.pending) + 3))
-      .toEqual([CORRIDOR_LAYERS.pending, CORRIDOR_LAYERS.outline, "wetland"]);
+    expect(ids.slice(at(CORRIDOR_LAYERS.pending), at(CORRIDOR_LAYERS.pending) + 4))
+      .toEqual([CORRIDOR_LAYERS.pending, CORRIDOR_LAYERS.outlineCase, CORRIDOR_LAYERS.outline, "wetland"]);
   });
 
   it("the theme's tokens, never a literal: the drawn map's paper, the accent, the faint grey; plain from the first saved zoom", () => {
@@ -37,6 +37,9 @@ describe("(T1411, option B) the corridors in a phone's style", () => {
       expect([l(CORRIDOR_LAYERS.plain).paint!["fill-color"], l(CORRIDOR_LAYERS.outline).paint!["line-color"],
               l(CORRIDOR_LAYERS.pending).paint!["line-color"], l(CORRIDOR_LAYERS.plain).minzoom])
         .toEqual([t["color.ui.basemap.ground"], t["color.ui.accent"], t["color.ui.faint"], 11]);
+      // (owner 2026-12-06 "bolder") the kept ring thick on a wider case of the card colour, the pending one as before
+      expect([l(CORRIDOR_LAYERS.outlineCase).paint!["line-color"], l(CORRIDOR_LAYERS.outlineCase).paint!["line-width"],
+              l(CORRIDOR_LAYERS.outline).paint!["line-width"]]).toEqual([t["color.ui.card"], KEPT_CASE_WIDTH, KEPT_WIDTH]);
     }
   });
 
