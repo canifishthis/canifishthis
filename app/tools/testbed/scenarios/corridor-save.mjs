@@ -170,12 +170,12 @@ export const corridorSave = {
     await ctx.step('no connection: a river never looked at, its window\'s pictures say they did not load (never a blank)', async () => {
       try {
         await d.net('wifi'); await d.sleep(3000);
-        // found while online (search needs the network). One lone result leaves the keyboard up, and its "Open features
-        // menu" key then answers the flow's "Open …" tap: the keyboard is put away first.
+        // found while online (search needs the network). The flow's own "Open …" tap would answer to the keyboard's "Open
+        // features menu" key (one lone result leaves the keyboard up), so the row and its own arrow are tapped by name.
         await closeWaters(ctx); await toMap(ctx);
         ctx.flow('search', { Q: OTHER_Q });
-        if (/mInputShown=true/.test(d.sh('dumpsys input_method') ?? '')) { d.sh('input keyevent 4'); await d.sleep(1000); }
-        ctx.flow('open-result', { LINE: OTHER_ROW });
+        ctx.flow('tap-text', { TEXT: OTHER_ROW }); await d.sleep(3000);
+        ctx.flow('tap-text', { TEXT: `Open ${OTHER_Q}.*` });
         await ctx.until(() => ctx.hasId('water-view-regs'), { ms: 20_000, what: `the water screen of ${OTHER_Q} (water-view-regs)` });
         ctx.flow('tap-id', { ID: 'water-view-map' });
         await ctx.until(() => ctx.hasId('corridor-save-open'), { ms: 30_000, what: 'the save row (corridor-save-open)' });
