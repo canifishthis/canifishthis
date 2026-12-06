@@ -11,8 +11,9 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * (T360) WHEN ANDROID ASKS FOR MEMORY BACK (`onTrimMemory`), nothing in the app answered: React Native only runs a Hermes
  * GC. On a trim this module (1) asks the allocator to give freed pages back to the OS (`memorytrim.cpp`, mallopt
  * M_PURGE_ALL / M_PURGE) and (2) sends the level to JS as a `trim` event (`src/memoryTrim.ts`: the release's SQLite page
- * caches are shrunk). (T1433) The map's own trim is the Maps SDK's: it was MapLibre's MapView, told here by class name,
- * until MapLibre left the phones.
+ * caches are shrunk). (T1433) Until MapLibre left the phones this module also told MapLibre's MapView to trim, by class
+ * name; Mapbox builds already reported `maps: 0` (no such view). Whether the Maps SDK trims itself on this signal is not
+ * verified.
  */
 class MemoryTrimModule : Module() {
   private var callbacks: ComponentCallbacks2? = null

@@ -147,7 +147,9 @@ jobs:
       # `!cancelled()`: it runs even when the web bundle failed, so one run lists both.
       # (T1433) the phone map is Mapbox in every build: each bundle is proved to carry the phone map's files (Mapbox and
       # its imagery, picked by platform) and none of the web map's (tools/bundle-engine.mjs, from the source maps). A JS
-      # bundle needs no Mapbox token: only prebuild writes it into a native project (plugins/with-mapbox-trial.js).
+      # `expo export` needs no Mapbox token: a JS bundle never holds it. (The config's plugins do read it, when prebuild or
+      # `expo config --type introspect` runs them: plugins/with-mapbox-trial.js. Tests that run introspect pass a fake,
+      # tools/check-built-plist.mjs FAKE_TOKEN; no job here is given the secret.)
       - name: Native bundles build (iOS + Android JS), the phone map checked
         if: ${{ !cancelled() }}
         run: |

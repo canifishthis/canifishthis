@@ -11,7 +11,7 @@ here too: Expo web is a platform of this project, not a second app.
 - `src/*.native.ts` / `*.web.ts` / `*.d.ts`: the platform pairs (`systemBack`, `locate`, `notify`, `share`, `pickPhoto`,
   `appUpdater`, `startLink`, `replaced`, ...), checked by `pnpm platform` (app README "Web and native code").
 - `src/config.ts` + `src/env.ts`: the data environment (local / staging / production) and its URLs; `eas.json` the build profiles.
-- `app.json` + `app.config.js` (config), `plugins/` (Expo config plugins: R8 rules, signing, backup rules, pinned MapLibre),
+- `app.json` + `app.config.js` (config), `plugins/` (Expo config plugins: R8 rules, signing, backup rules, the Mapbox token),
   `modules/` (local native modules: `bg-download`, `exit-info`, `memory-trim`), `version-stamp.js` (run by `metro.config.js`).
 - `assets/`: fish pictures and thumbnails, icons, splash. Fish thumbs and sprites are generated (`pnpm fish`, `pnpm splash`).
 

@@ -14,6 +14,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { FAKE_TOKEN } from "./check-built-plist.mjs";
 
 // @ts-expect-error -- plain CommonJS config plugin run by `expo prebuild` (no types)
 import plugin from "../apps/mobile/plugins/with-r8.js";
@@ -27,11 +28,11 @@ type Prop = { type: string; key?: string; value?: string };
  * caller's build variables: a real `deploy/staging/build-apk.sh --play` exports EXPO_PUBLIC_*, … before its quick tests
  * run, and app.config.js reads every one of them. 2026-11-15: inside that build (and nowhere else) the production case
  * was refused for a build variable (then MLN_LOCAL_MAVEN) before it reached the R8 refusal, and the build stopped here.
- * (T1433) MAPBOX_PUBLIC_TOKEN passes: every phone config needs the token (CI's secret; HOME holds the Mac's file).
+ * (T1433) The token every phone config needs is a fake (`FAKE_TOKEN`, check-built-plist.mjs), never the caller's.
  */
-const RUNS_A_PROCESS = ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "USER", "SHELL", "MAPBOX_PUBLIC_TOKEN"];
+const RUNS_A_PROCESS = ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "USER", "SHELL"];
 function envFor(extra: Record<string, string | undefined>): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {};
+  const env: NodeJS.ProcessEnv = { ...FAKE_TOKEN };
   for (const k of RUNS_A_PROCESS) if (process.env[k] !== undefined) env[k] = process.env[k];
   for (const [k, v] of Object.entries(extra)) if (v !== undefined) env[k] = v;
   return env;
@@ -117,9 +118,11 @@ describe("T749: the config runs see only their own variables", () => {
     const was = Object.fromEntries(Object.keys(set).map((k) => [k, process.env[k]]));
     try {
       Object.assign(process.env, set);                       // as inside build-apk.sh --play
-      expect(Object.keys(envFor({})).filter((k) => !RUNS_A_PROCESS.includes(k))).toEqual([]);
+      expect(Object.keys(envFor({})).filter((k) => !RUNS_A_PROCESS.includes(k))).toEqual(["MAPBOX_PUBLIC_TOKEN"]);
+      expect(envFor({}).MAPBOX_PUBLIC_TOKEN).toBe(FAKE_TOKEN.MAPBOX_PUBLIC_TOKEN);   // never the caller's (T1433)
       expect(envFor({ CANIFISHTHIS_NO_R8: "y", EXPO_PUBLIC_CONTACT: undefined })).toMatchObject({ CANIFISHTHIS_NO_R8: "y" });
-      expect(Object.keys(envFor({ CANIFISHTHIS_NO_R8: "y" })).filter((k) => !RUNS_A_PROCESS.includes(k))).toEqual(["CANIFISHTHIS_NO_R8"]);
+      expect(Object.keys(envFor({ CANIFISHTHIS_NO_R8: "y" })).filter((k) => !RUNS_A_PROCESS.includes(k)))
+        .toEqual(["MAPBOX_PUBLIC_TOKEN", "CANIFISHTHIS_NO_R8"]);
     } finally {
       for (const [k, v] of Object.entries(was)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     }
