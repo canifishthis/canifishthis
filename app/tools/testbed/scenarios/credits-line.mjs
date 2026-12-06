@@ -13,7 +13,7 @@ export const creditsLine = {
       await coldStart(ctx, { ms: 120_000 }); await toMap(ctx); await d.sleep(10000);
       shot('light-map');
       ctx.flow('tap-id', { ID: 'map-credits-line' }); await d.sleep(1500); shot('light-map-card');
-      ctx.flow('tap-text', { TEXT: 'Close' }); await d.sleep(800);
+      ctx.flow('tap-id', { ID: 'map-credits-close' }); await d.sleep(800);
       night(true); await d.sleep(6000); shot('dark-map'); night(false); await d.sleep(4000);
       d.sh('settings put system font_scale 1.3'); await d.sleep(5000); shot('light-map-text1.3');
       d.sh('settings put system font_scale 1.0'); await d.sleep(4000);

@@ -10,7 +10,7 @@ export const creditsLineIos = {
       await ctx.ios.coldStart(ctx, { ms: 600_000 }); await ctx.ios.toMap(ctx); await d.sleep(10000);
       shot('light-map');
       ctx.flow('tap-id', { ID: 'map-credits-line' }); await d.sleep(1500); shot('light-map-card');
-      ctx.flow('tap-text', { TEXT: 'Close' }); await d.sleep(800);
+      ctx.flow('tap-id', { ID: 'map-credits-close' }); await d.sleep(800);
       d.appearance('dark'); await d.sleep(6000); shot('dark-map');
       return 'ok';
     });
