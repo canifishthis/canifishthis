@@ -1,10 +1,10 @@
 # T1437 — Thunderbird Creek (Squamish) shows two overlapping lines
 
-Status: OPEN — left (Claude): dry-run the fix over every added stream; pictures of the Trib overlaps and 360305166
+Status: IN PROGRESS — left (Claude): build the picked fix (rule, drop 145 m stub, 360305166 Newport only)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1437 | Thunderbird Creek (Squamish) shows two overlapping lines | OPEN | — | dry-run fix over all added streams + pictures for owner (Trib lines, 360305166) |
+| T1437 | Thunderbird Creek (Squamish) shows two overlapping lines | IN PROGRESS | — | build owner's 12-06 picks: rule, drop 145 m stub, 360305166 Newport only; Trib lines stay whole |
 
 Source: owner, 2026-12-06: "thunderbird creek is very weird it has 2 streams that overlap each other and one is
 unnamed but is clearly the same creek … we need to clean it up and make sure it is handled right … so next build can
@@ -26,10 +26,15 @@ generate correct data there". Investigation: `T1437-files/investigation.md`.
 3. Owner picks; then build the rule, a build check that fails on such overlaps, regenerate the added-streams file.
 
 ## Owner questions
-- Fix option: owner 12-06 "need to make sure it wont break other stream any option" — any option, once the dry run
-  shows no other stream breaks.
-- Trib lines same trimming? Owner 12-06: show me first.
-- 360305166 wrong name? Owner 12-06: show me first.
+- Fix option: owner 12-06 "need to make sure it wont break other stream any option". Dry run (pictures shown
+  in chat 12-06, not kept: the docs picture budget is full): the rule changes Thunderbird only. Owner 12-06 picked: build it.
+- Rule limits: named non-Trib added line on an unnamed FWA line; run ≥200 m within 30 m; under 30% covered; kept
+  reach ≥100 m and ≥15%; ≤200 m of own geometry thrown away (blocks Gray Creek, Little Stawamus Creek).
+- The 145 m leftover of -2100000127 on 360305166: owner 12-06 "Drop it".
+- 360305166 (really Newport Creek): owner 12-06 "Newport Creek only" (the 54 m and 114 m city pieces stop naming it).
+- Trib lines: owner 12-06 "this all feels too complicated maybe we should lean out added streams idk..." Not a
+  ruling; Trib lines stay whole in this ticket. Leaning out added streams is a separate question for him.
+- Build check (option C) flags 15 today, 14 after: not picked; not built here.
 
 ## Acceptance
 Next build: one Thunderbird Creek line (FWA reach named + added upper reach), no other stream changed beyond the
