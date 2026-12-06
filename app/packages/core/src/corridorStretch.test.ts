@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cutLine, isWhole, kmText, moveRing, pointAtKm, riverLine, snapKm, stepRing, stretchDraw, stretchKm, stretchLines,
+import { cutLine, isWhole, kmText, moveRing, pointAtKm, riverLine, snapKm, startStretch, stepRing, stretchDraw, stretchKm, stretchLines,
          stretchPart, stretchStep, stretchWords, type RiverLine } from "./corridorStretch";
 import type { LonLat } from "./corridors";
 
@@ -83,6 +83,12 @@ describe("(T1411 pick A) a ring on the river", () => {
   it("(review 4) under the top the lower ring stops on a whole km, so the km it shows is the km it cuts at", () => {
     expect(moveRing([0, 39.37], 0, 39, 39.37)).toEqual([38, 39.37]);
     expect(moveRing([0, 3.84], 0, 3.84, 3.84)).toEqual([3.7, 3.84]);
+  });
+
+  it("(owner 2026-12-06) \"Choose another part\" opens on the part saved, held to the river as read now; a whole one opens whole", () => {
+    const s = (saved: { from: number; to: number; total: number } | null) => startStretch(r, saved);
+    expect([s({ from: 4, to: 12, total: 20 }), s({ from: 4, to: 25, total: 25 }), s({ from: 30, to: 40, total: 40 }), s(null)])
+      .toEqual([[4, 12], [4, r.km], [0, r.km], [0, r.km]]);
   });
 
   it("(review 8) a river shorter than one step: the rings stay at its two ends", () => {

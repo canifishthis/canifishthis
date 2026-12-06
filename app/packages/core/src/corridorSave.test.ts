@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CORRIDOR_SAVE_WORDS, PACK_LIMIT, CORRIDOR_PICTURE_ZOOM, corridorPictureTiles, riverPoint, corridorEstimate, corridorFromRecord, corridorHeldBytes, corridorOf, corridorPacks,
-         corridorPartWords, corridorPiece, corridorRecord, corridorRegions, corridorSaveVM, corridorUnread, linesKm, wholeKm,
+         corridorPartWords, corridorPiece, corridorRecord, corridorRegions, corridorSaveVM, corridorSavedVM, corridorUnread, linesKm, wholeKm,
          type CorridorSaveInput } from "./corridorSave";
 import { corridorShape, corridorStore, type Corridor, type LonLat } from "./corridors";
 
@@ -106,7 +106,7 @@ describe("(T1411, owner 2026-12-06) the window's live pictures", () => {
 });
 
 const input = (over: Partial<CorridorSaveInput> = {}): CorridorSaveInput => ({
-  name: "Cowichan River", noun: "river", lake: false, stretch: { at: [0, 45.4], total: 45.4 }, detail: "standard",
+  name: "Cowichan River", noun: "river", lake: false, stretch: { at: [0, 45.4], total: 45.4, fromMouth: true }, replacing: false, detail: "standard",
   estimate: { standard: { packs: 4, bytes: 3_400_000, full: false }, closeup: { packs: 11, bytes: 26_000_000, full: false } },
   ...over });
 
@@ -116,8 +116,8 @@ describe("(T1411, pick A) the save window under the map", () => {
       open: "Save satellite for offline", head: "Save satellite for offline · Cowichan River", cancel: "Cancel",
       range: "Whole river: 0 km to 45 km", length: "45 km of 45 km",
       hint: "Drag the two rings along the river on the map.",
-      rings: ["Start of the part, 0 km from the mouth", "End of the part, 45 km from the mouth"],
-      detailHead: "Detail", pick: "The same spot, zoomed in. Tap one.",
+      rings: ["Start of the part", "End of the part"], ringValues: ["0 km from the mouth", "45 km from the mouth"],
+      replaces: null, detailHead: "Detail", pick: "The same spot, zoomed in. Tap one.",
       details: [{ k: "standard", t: "Standard", size: "about 3.4 MB", label: "Standard, about 3.4 MB. Bends, roads and trails" },
                 { k: "closeup", t: "Close-up", size: "about 26.0 MB", label: "Close-up, about 26.0 MB. Gravel bars and fast water" }],
       size: { line: "About 3.4 MB on this device", sub: "Parts you already saved are not downloaded again." },
@@ -128,16 +128,25 @@ describe("(T1411, pick A) the save window under the map", () => {
   });
 
   it("a stretch: from x km to y km, n km of N km, the rings named", () => {
-    const v = corridorSaveVM(input({ stretch: { at: [8, 21], total: 39.3 }, detail: "closeup" }));
-    expect([v.range, v.length, v.rings, v.size.line, v.download.enabled]).toEqual([
-      "From 8 km to 21 km", "13 km of 39 km",
-      ["Start of the part, 8 km from the mouth", "End of the part, 21 km from the mouth"], "About 26.0 MB on this device", true]);
+    const v = corridorSaveVM(input({ stretch: { at: [8, 21], total: 39.3, fromMouth: true }, detail: "closeup" }));
+    expect([v.range, v.length, v.rings, v.ringValues, v.size.line, v.download.enabled]).toEqual([
+      "From 8 km to 21 km", "13 km of 39 km", ["Start of the part", "End of the part"],
+      ["8 km from the mouth", "21 km from the mouth"], "About 26.0 MB on this device", true]);
     // the top end is the river's top
-    expect(corridorSaveVM(input({ stretch: { at: [30, 39.3], total: 39.3 } })).range).toBe("From 30 km to 39 km");
+    expect(corridorSaveVM(input({ stretch: { at: [30, 39.3], total: 39.3, fromMouth: true } })).range).toBe("From 30 km to 39 km");
+  });
+
+  it("(review 3) no mouth placed: km 0 may be the top, so the rings never say \"from the mouth\"", () => {
+    const v = corridorSaveVM(input({ stretch: { at: [8, 21], total: 39.3, fromMouth: false } }));
+    expect([v.range, v.ringValues]).toEqual(["From 8 km to 21 km", ["8 km", "21 km"]]);
+  });
+
+  it("(owner 2026-12-06) opened from \"Choose another part\": it says what happens to the part saved", () => {
+    expect(corridorSaveVM(input({ replacing: true })).replaces).toBe("When the new part is saved, the old part is removed.");
   });
 
   it("a short river says tenths", () => {
-    const v = corridorSaveVM(input({ noun: "creek", stretch: { at: [0.5, 2.3], total: 3.84 } }));
+    const v = corridorSaveVM(input({ noun: "creek", stretch: { at: [0.5, 2.3], total: 3.84, fromMouth: true } }));
     expect([v.range, v.length]).toEqual(["From 0.5 km to 2.3 km", "1.8 km of 3.8 km"]);
   });
 
@@ -177,7 +186,15 @@ describe("(T1411 PR 2) the record kept with the engine's region", () => {
   it("round-trips, its state and size the engine's", () => {
     const c = river({ of: 8_500_000 });
     const back = corridorFromRecord("a", JSON.parse(JSON.stringify(corridorRecord(c))), { state: "downloading", bytes: 10, progress: 0.5 });
-    expect(back).toEqual({ ...JSON.parse(JSON.stringify(c)), state: "downloading", bytes: 10, progress: 0.5 });
+    expect(back).toEqual({ ...JSON.parse(JSON.stringify(c)), stretch: null, replaces: null, state: "downloading", bytes: 10, progress: 0.5 });
+    // (owner 2026-12-06) the stretch saved and the part it replaces are kept with it
+    const part = river({ stretch: { from: 10, to: 28, total: 38.2 }, replaces: "old" });
+    const now = { state: "kept" as const, bytes: 1, progress: 1 };
+    expect(corridorFromRecord("a", JSON.parse(JSON.stringify(corridorRecord(part))), now))
+      .toMatchObject({ stretch: { from: 10, to: 28, total: 38.2 }, replaces: "old" });
+    // a record written before them reads as none
+    const { stretch: _s, replaces: _r, ...before } = corridorRecord(c);
+    expect(corridorFromRecord("a", before, now)).toMatchObject({ stretch: null, replaces: null });
   });
 
   it("refuses a record it cannot read, by name", () => {
@@ -189,6 +206,30 @@ describe("(T1411 PR 2) the record kept with the engine's region", () => {
     expect(() => corridorFromRecord("x", { ...rec, part: "top" }, now)).toThrow("corridor x: its record has part top");
     expect(() => corridorFromRecord("x", { ...rec, shape: [] }, now)).toThrow("corridor x: its record has no outline");
     expect(() => corridorFromRecord("x", { ...rec, km: undefined }, now)).toThrow("corridor x: its record has km undefined");
+    expect(() => corridorFromRecord("x", { ...rec, stretch: { from: 1 } }, now)).toThrow('corridor x: its record has stretch {"from":1}');
+    expect(() => corridorFromRecord("x", { ...rec, replaces: 3 }, now)).toThrow("corridor x: its record replaces 3");
+  });
+});
+
+describe("(T1411, owner 2026-12-06) the Map tab's card once a part is saved", () => {
+  it("none saved: none", () => {
+    expect(corridorSavedVM([river({ item: "other" }), river({ state: "failed" })], river().item)).toBeNull();
+  });
+  it("a part saved: its km, and the button that opens the rings on it", () => {
+    const c = river({ id: "p", part: "middle", km: 18, detail: "closeup", stretch: { from: 10, to: 28, total: 38.2 } });
+    expect(corridorSavedVM([c], c.item)).toEqual({ line: "Satellite saved: From 10 km to 28 km", again: "Choose another part",
+                                                   id: "p", detail: "closeup", start: { from: 10, to: 28, total: 38.2 } });
+  });
+  it("the newest is said: a new part still downloading over the one it replaces; a whole river; one saved before the km were kept", () => {
+    const old = river({ id: "o", part: "whole" });
+    const next = river({ id: "n", part: "lowest", km: 6, state: "downloading", stretch: { from: 0, to: 6, total: 38.2 }, replaces: "o" });
+    expect(corridorSavedVM([old, next], old.item)!.line).toBe("Satellite still downloading: From 0 km to 6 km");
+    expect(corridorSavedVM([old], old.item)!.line).toBe("Satellite saved: whole river");
+    expect(corridorSavedVM([river({ part: "lowest", km: 12 })], old.item)!.line).toBe("Satellite saved: lowest 12 km");
+  });
+  it("a lake: what is saved, no part to choose", () => {
+    const v = corridorSavedVM([river({ noun: "lake", km: null })], river().item);
+    expect([v!.line, v!.again]).toEqual(["Satellite saved: whole lake", null]);
   });
 });
 

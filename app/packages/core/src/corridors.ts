@@ -81,6 +81,19 @@ export interface Corridor {
   readonly shape: MultiPolygonCoords;
   /** (W46) a region whose record did not read (`corridorUnread`): a failed row to remove, no water, no outline */
   readonly unread?: true;
+  /** (T1411, owner 2026-12-06) the stretch saved, km from the mouth, and the river's length then: the Map tab's card says
+   *  it and opens the rings on it again. Absent: the whole water, a lake, or a corridor saved before it was kept */
+  readonly stretch?: CorridorStretch | null;
+  /** (T1411, owner 2026-12-06) the corridor of the same water this one takes the place of: removed once this one is kept
+   *  (the saver), never before, so the reader is never left with neither. Absent: none */
+  readonly replaces?: string | null;
+}
+
+/** A saved stretch: from and to, km from the mouth (or from one end, `RiverLine.fromMouth`), and the river's km then. */
+export interface CorridorStretch {
+  readonly from: number;
+  readonly to: number;
+  readonly total: number;
 }
 
 /** The key rows' words (plain, short: an English-second-language reader, owner 2026-11-30), picked whole with option B. */

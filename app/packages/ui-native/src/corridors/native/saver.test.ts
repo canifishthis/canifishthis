@@ -146,4 +146,31 @@ describe("(T1411 PR 2) a phone's corridor downloads", () => {
     expect([row(e), e.reports]).toEqual([[["a", "failed", 0, 0]],
       ["corridor a (River a): the download failed: Tile pack limit exceeded"]]);
   });
+
+  it("(owner 2026-12-06) a part chosen again takes the old part's place once it is kept, never before; a failed one leaves it", async () => {
+    const e = engine([{ id: "old", done: true, bytes: 5, record: corridorRecord(river("old")) }], { wifiOnly: false });
+    await e.saver.start();
+    await e.saver.save(river("new", { item: "item-old", replaces: "old" }));
+    e.tick({ id: "new", bytes: 3, progress: 0.5 });
+    await flush();
+    expect(e.calls).not.toContain("remove old");
+    e.tick({ id: "new", done: true, bytes: 6, progress: 1 });
+    await flush();
+    expect([row(e), e.calls.filter((c) => c.startsWith("remove"))]).toEqual([[["new", "kept", 6, 1]], ["remove old"]]);
+
+    const f = engine([{ id: "old", done: true, bytes: 5, record: corridorRecord(river("old")) }], { wifiOnly: false });
+    await f.saver.start();
+    await f.saver.save(river("new", { replaces: "old" }));
+    f.fail("new", "no connection");
+    await flush();
+    expect(row(f).map((r) => r.slice(0, 2))).toEqual([["old", "kept"], ["new", "failed"]]);
+  });
+
+  it("(owner 2026-12-06) a new part kept while the app was closed removes the old one after a restart", async () => {
+    const e = engine([{ id: "old", done: true, bytes: 5, record: corridorRecord(river("old")) },
+                      { id: "new", done: true, bytes: 6, record: corridorRecord(river("new", { replaces: "old" })) }], { wifiOnly: false });
+    await e.saver.start();
+    await flush();
+    expect([row(e).map((r) => r[0]), e.calls]).toEqual([["new"], ["remove old"]]);
+  });
 });

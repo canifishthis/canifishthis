@@ -1,9 +1,9 @@
 /** (T1411 step 2; the owner's pick A, 2026-12-06) Saving a satellite corridor on a phone. See `./useCorridorSave.d.ts`. */
 import { now, reportFailure } from "@app/core";
-import { corridorEstimate, corridorNoun, corridorOf, corridorPiece, corridorSaveVM, isWhole, moveRing, pointAtKm, riverLine, riverPoint,
-         snapKm, stepRing, stretchDraw, stretchLines, stretchPart, type CorridorPiece, type RiverLine,
+import { corridorEstimate, corridorNoun, corridorOf, corridorPiece, corridorSavedVM, corridorSaveVM, isWhole, moveRing, pointAtKm,
+         riverLine, riverPoint, snapKm, startStretch, stepRing, stretchDraw, stretchLines, stretchPart, type CorridorPiece, type RiverLine,
          type Stretch } from "@app/core/corridor-save";
-import type { CorridorDetail, LonLat } from "@app/core/corridors";
+import type { CorridorDetail, CorridorStretch, LonLat } from "@app/core/corridors";
 import type { MapStretch } from "@app/map";
 import { corridorLines } from "@app/map/corridors";
 import { useBackLayer } from "@app/ui";
@@ -14,7 +14,8 @@ import { Card } from "../Card";
 import { Icon } from "../icons";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
-import { TYPE } from "../type";
+import { LABEL_PROPS, TYPE } from "../type";
+import { detailMinWidth } from "./detailMinWidth";
 import { SPACE, type Palette } from "../theme";
 import { MIN_HIT } from "../regs/hit";
 import { LivePicture } from "./native/LivePicture";
@@ -42,6 +43,10 @@ const SIZE_AFTER_MS = 250;
 /** The window's share of the screen at most, under the map: the map above it keeps the rest to drag the rings on. */
 const PANEL_SHARE = 0.5;
 
+/** What the window opens on: the whole river (null), or (the Map tab's "Choose another part") the part saved, its detail,
+ *  and the corridor the new part replaces. */
+type Start = { readonly at: CorridorStretch | null; readonly detail: CorridorDetail; readonly replaces: string } | null;
+
 export function useCorridorSave(w: CorridorWater | null, palette: Palette): CorridorSaveUI {
   const snap = useSyncExternalStore(CORRIDORS.subscribe, CORRIDORS.get);
   const [open, setOpen] = useState(false);
@@ -49,6 +54,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const [read, setRead] = useState<Read | null>(null);
   const [range, setRange] = useState<Stretch | null>(null);
   const [sized, setSized] = useState<Sized | null>(null);
+  const [start, setStart] = useState<Start>(null);
   const { height } = useWindowDimensions();
 
   // the test bed's seed links (its build only)
@@ -62,7 +68,9 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
 
   // another water opened: start again
   const item = w?.item ?? null;
-  useEffect(() => { setOpen(false); setRead(null); setRange(null); setSized(null); }, [item]);
+  useEffect(() => { setOpen(false); setRead(null); setRange(null); setSized(null); setStart(null); }, [item]);
+  /** the window opened: on the whole river (Standard), or on the part saved (its detail) to choose another */
+  const begin = (s: Start) => { setStart(s); setDetail(s?.detail ?? "standard"); setOpen(true); };
 
   // THE WATER'S LINES, read from the map's tiles once the window opens (once per water); the river as one line, its km
   // counted from the mouth: the release's mouth, or else the lowest part's own lines (a river of one part with no mouth
@@ -77,13 +85,15 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
         : w.partSids.length > 1 ? riverPoint(await corridorLines(w.at, w.partSids[0]!, w.box)) : null;
       return { lines, river: lake ? null : riverLine(lines, mouth), at: riverPoint(lines) };
     })().then(
-      (r) => { if (live) { setRead({ key: w.item, ...r }); setRange(r.river ? [0, r.river.km] : null); } },
+      (r) => { if (live) { setRead({ key: w.item, ...r }); setRange(r.river ? startStretch(r.river, start?.at ?? null) : null); } },
       (e) => { reportFailure(e); if (live) setRead({ key: w.item, unread: true }); });
     return () => { live = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, item]);
   const got = read && read.key === item && "lines" in read ? read : null;
   const river = got?.river ?? null;
+  // (review 1) each time the window opens the rings start again: on the whole river, or on the part saved
+  useEffect(() => { if (open && river) setRange(startStretch(river, start?.at ?? null)); }, [open]);  // eslint-disable-line react-hooks/exhaustive-deps
   const at: Stretch | null = river && range ? range : null;
 
   // THE OUTLINE OF THE STRETCH, worked out once the rings rest
@@ -105,41 +115,62 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const unread = (read !== null && read.key === item && "unread" in read) || (sized !== null && sized.key === sizeKey && !piece);
 
   const held = snap.corridors;
-  const estimate = useMemo(() => piece && {
-    standard: corridorEstimate({ ...piece, detail: "standard" }, held),
-    closeup: corridorEstimate({ ...piece, detail: "closeup" }, held),
-  }, [piece, held]);
+  // the part a new one replaces is removed once it is kept: what it holds is not counted as already here
+  const replaces = open ? start?.replaces ?? null : null;
+  const estimate = useMemo(() => {
+    if (!piece) return null;
+    const stays = replaces ? held.filter((c) => c.id !== replaces) : held;
+    return { standard: corridorEstimate({ ...piece, detail: "standard" }, stays),
+             closeup: corridorEstimate({ ...piece, detail: "closeup" }, stays) };
+  }, [piece, held, replaces]);
   const vm = w && corridorSaveVM({
     name: w.name, noun: corridorNoun(w.kind), lake: w.kind !== "stream", detail,
-    stretch: river && at ? { at, total: river.km } : null,
+    stretch: river && at ? { at, total: river.km, fromMouth: river.fromMouth } : null,
+    replacing: start !== null,
     estimate: unread ? "unread" : estimate,
   });
+  const saved = w ? corridorSavedVM(held, w.item) : null;
 
   useBackLayer(open, () => setOpen(false));
 
   // THE MAP'S STRETCH: drawn, and its rings dragged (snapped to the river) or stepped
   const draw = useMemo(() => river && at ? stretchDraw(river, at) : null, [river, at]);
-  const labels = vm?.rings ?? null;
-  const stretch = useMemo((): MapStretch | null => !open || !river || !draw || !labels ? null : {
-    draw, labels,
+  const labels = vm?.rings ?? null, values = vm?.ringValues ?? null;
+  const stretch = useMemo((): MapStretch | null => !open || !river || !draw || !labels || !values ? null : {
+    draw, labels, values,
     drag: (i, p) => setRange((s) => {
-      const next = s && moveRing(s, i, snapKm(river, p), river.km);
+      const next = s && moveRing(s, i, snapKm(river, p, s[i]), river.km);
       return next && s && next[0] === s[0] && next[1] === s[1] ? s : next;
     }),
     step: (i, dir) => setRange((s) => s && stepRing(s, i, dir, river.km)),
-  }, [open, river, draw, labels?.[0], labels?.[1]]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, river, draw, labels?.[0], labels?.[1], values?.[0], values?.[1]]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const download = () => {
     if (!w || !piece) return;
     const c = corridorOf(piece, { id: `${w.item}-${now().toString(36)}`, item: w.item, name: w.name, kind: w.kind, detail,
                                   part: river && at ? stretchPart(at, river.km) : "whole",
-                                  ...(river && at ? { km: at[1] - at[0] } : {}) });
+                                  ...(river && at ? { km: at[1] - at[0] } : {}),
+                                  stretch: river && at && !isWhole(at, river.km) ? { from: at[0], to: at[1], total: river.km } : null,
+                                  replaces: start?.replaces ?? null });
     setOpen(false);
     void saver().save(c);
   };
 
-  const bar = !w || !vm ? null : (
-    <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={vm.open}
+  // (owner 2026-12-06 "make sure users can get back to section picking map from download map in the map card") once a part
+  // is saved, the card says which, and its button opens the rings on it again to choose another
+  const bar = !w || !vm ? null : saved ? (
+    <View testID="corridor-saved" style={{ gap: SPACE.s1 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: 32 }}>
+        <Icon name="check" colour={palette.accent} size={20} />
+        <Text style={{ ...TYPE.body, flex: 1, color: palette.ink }} testID="corridor-saved-line">{saved.line}</Text>
+      </View>
+      {saved.again && (
+        <Button palette={palette} kind="small" grow={false} icon="change" label={saved.again} testID="corridor-save-again"
+                onPress={() => begin({ at: saved.start, detail: saved.detail, replaces: saved.id })} />
+      )}
+    </View>
+  ) : (
+    <Pressable onPress={() => begin(null)} accessibilityRole="button" accessibilityLabel={vm.open}
                testID="corridor-save-open"
                style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
       <Icon name="download" colour={palette.accent} size={20} />
@@ -158,7 +189,8 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
       </View>
       <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: SPACE.s3, paddingHorizontal: SPACE.s3, paddingBottom: SPACE.s2 }}>
         {vm.range !== null && (
-          <View testID="corridor-stretch" accessibilityLiveRegion="polite">
+          // (review 2) no live region: it would speak on every move of a drag; a ring's own value is said after a step
+          <View testID="corridor-stretch">
             <Text style={{ ...TYPE.lead, color: palette.ink }} testID="corridor-stretch-range">{vm.range}</Text>
             {vm.length && <Text style={{ ...TYPE.small, color: palette.sub }} testID="corridor-stretch-length">{vm.length}</Text>}
             {vm.hint && <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.hint}</Text>}
@@ -174,12 +206,12 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
               return (
                 <Pressable key={o.k} onPress={() => setDetail(o.k)} accessibilityRole="radio" aria-checked={on}
                            accessibilityLabel={o.label} testID={`option-${o.k}`}
-                           style={{ flex: 1, minHeight: MIN_HIT, gap: SPACE.s1, padding: on ? 3 : 4, borderWidth: on ? 2 : 1,
+                           style={{ flex: 1, minHeight: MIN_HIT, minWidth: detailMinWidth(o.t), gap: SPACE.s1, padding: on ? 3 : 4, borderWidth: on ? 2 : 1,
                                     borderColor: on ? palette.accent : palette.line2, backgroundColor: on ? palette.tint : palette.card }}>
                   {spot ? <LivePicture key={`${o.k}-${spot.join(",")}`} at={spot} detail={o.k} palette={palette} />
                     : <View style={{ width: "100%", aspectRatio: 1, backgroundColor: palette.line2 }} />}
                   <View style={{ paddingHorizontal: SPACE.s1 }}>
-                    <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{o.t}</Text>
+                    <Text {...LABEL_PROPS} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{o.t}</Text>
                     {o.size !== "" && <Text style={{ ...TYPE.small, color: palette.sub }}>{o.size}</Text>}
                   </View>
                 </Pressable>
@@ -192,6 +224,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
           {vm.size.sub && <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.size.sub}</Text>}
         </Card>
         {vm.refused && <Text style={{ ...TYPE.small, color: palette.closed }} testID="corridor-save-refused">{vm.refused}</Text>}
+        {vm.replaces && <Text style={{ ...TYPE.small, color: palette.ink }} testID="corridor-save-replaces">{vm.replaces}</Text>}
         <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.note}</Text>
       </ScrollView>
       {/* Download stays in sight under what scrolls: the window is never scrolled to find it */}

@@ -25,8 +25,8 @@ import { waterNoun } from "./regs/words";
 import type { ImageryRegion } from "./offline";
 import { stretchWords, type Stretch } from "./corridorStretch";
 export * from "./corridorStretch";
-import { CORRIDOR_ZOOMS, corridorOnScreen, corridorShape, type Bbox, type Corridor, type CorridorDetail, type CorridorPart, type LonLat,
-         type MultiPolygonCoords } from "./corridors";
+import { CORRIDOR_ZOOMS, corridorOnScreen, corridorShape, type Bbox, type Corridor, type CorridorDetail, type CorridorPart,
+         type CorridorStretch, type LonLat, type MultiPolygonCoords } from "./corridors";
 
 // ---- the words ------------------------------------------------------------------------------------------------------
 
@@ -77,6 +77,16 @@ export const CORRIDOR_SAVE_WORDS = {
   km: (km: number) => `${km} km`,
   /** NEW: a saved area whose record the app cannot read (reported): its row's name, so it can be removed */
   unreadArea: "Unknown satellite area",
+  /** NEW (owner 2026-12-06 "make sure users can get back to section picking map from download map in the map card"): the
+   *  Map tab's card once a part of this water is saved */
+  saved: {
+    kept: (what: string) => `Satellite saved: ${what}`,
+    coming: (what: string) => `Satellite still downloading: ${what}`,
+    /** the button that opens the rings again on the part saved */
+    again: "Choose another part",
+    /** in the window opened by it: what happens to the part saved */
+    replaces: "When the new part is saved, the old part is removed.",
+  },
 } as const;
 
 // ---- a corridor's part and length -----------------------------------------------------------------------------------
@@ -105,6 +115,31 @@ export function corridorPartWords(c: Pick<Corridor, "noun" | "part" | "km">): st
   if (c.part === "whole") return W.whole(c.noun);
   if (c.km === null) return W.lake(c.noun);
   return W[c.part](c.km);
+}
+
+/** (T1411, owner 2026-12-06) The Map tab's card once satellite of this water is saved: what is saved, and the button that
+ *  opens the rings again on it. Of the water's corridors the newest one not failed (a new part downloading is said over
+ *  the one it replaces). Null: none saved. */
+export interface CorridorSavedVM {
+  /** "Satellite saved: From 10 km to 28 km", "Satellite still downloading: whole river" */
+  readonly line: string;
+  /** "Choose another part"; null: a lake (no part to choose) */
+  readonly again: string | null;
+  /** the corridor the rings open on, and its detail: the new part replaces it */
+  readonly id: string;
+  readonly detail: CorridorDetail;
+  /** where the rings open: the saved stretch, km; null: the whole river (saved whole, or before stretches were kept) */
+  readonly start: CorridorStretch | null;
+}
+
+export function corridorSavedVM(corridors: readonly Corridor[], item: string): CorridorSavedVM | null {
+  const c = [...corridors].reverse().find((x) => x.item === item && !x.unread && x.state !== "failed");
+  if (!c) return null;
+  const W = CORRIDOR_SAVE_WORDS.saved;
+  const st = c.stretch ?? null;
+  const what = st ? stretchWords([st.from, st.to], st.total, c.noun).range : corridorPartWords(c);
+  return { line: (c.state === "kept" ? W.kept : W.coming)(what), again: c.km === null ? null : W.again, id: c.id,
+           detail: c.detail, start: st };
 }
 
 /** What the water is called in a corridor's words ("river", "lake"): `waterNoun`'s page form. */
@@ -149,10 +184,11 @@ export const corridorPictureTiles = (d: CorridorDetail): number => CORRIDOR_ZOOM
  *  the river's length the reader was shown for it (the stretch between the rings, `./corridorStretch.ts`); absent, the
  *  piece's own lines' length. A lake has none. */
 export function corridorOf(p: CorridorPiece, i: { readonly id: string; readonly item: string; readonly name: string;
-    readonly kind: string; readonly part: CorridorPart; readonly detail: CorridorDetail; readonly km?: number }): Corridor {
+    readonly kind: string; readonly part: CorridorPart; readonly detail: CorridorDetail; readonly km?: number;
+    readonly stretch?: CorridorStretch | null; readonly replaces?: string | null }): Corridor {
   const c: Corridor = { id: i.id, item: i.item, name: i.name, detail: i.detail, noun: corridorNoun(i.kind), part: i.part,
                         km: i.kind === "stream" ? wholeKm(i.km ?? p.km) : null, state: "downloading", bytes: 0, of: null, progress: 0,
-                        shape: p.shape, box: p.box };
+                        shape: p.shape, box: p.box, stretch: i.stretch ?? null, replaces: i.replaces ?? null };
   return { ...c, of: corridorEstimate(c, []).bytes };
 }
 
@@ -244,7 +280,9 @@ export interface CorridorSaveInput {
   readonly lake: boolean;
   /** the stretch between the rings and the river's length, km; null: a lake (no rings: the whole of it), or a river whose
    *  line is not read yet */
-  readonly stretch: { readonly at: Stretch; readonly total: number } | null;
+  readonly stretch: { readonly at: Stretch; readonly total: number; readonly fromMouth: boolean } | null;
+  /** opened from the Map tab's "Choose another part": the new part takes the saved one's place */
+  readonly replacing: boolean;
   readonly detail: CorridorDetail;
   /** each detail's estimate for the stretch chosen; null: still being worked out; "unread": its lines could not be read */
   readonly estimate: Readonly<Record<CorridorDetail, CorridorEstimate>> | null | "unread";
@@ -264,6 +302,10 @@ export interface CorridorSaveVM {
   readonly hint: string | null;
   /** the rings' names for a screen reader; null: no rings */
   readonly rings: readonly [string, string] | null;
+  /** the rings' values for a screen reader ("8 km from the mouth"); null: no rings */
+  readonly ringValues: readonly [string, string] | null;
+  /** opened to replace a saved part: what happens to it; null: not */
+  readonly replaces: string | null;
   readonly detailHead: string;
   /** over the two pictures: "The same spot, zoomed in. Tap one." */
   readonly pick: string;
@@ -287,7 +329,7 @@ export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
     const e = all?.[d];
     return e ? W.about(megabytes(e.bytes)) : "";
   };
-  const sw = !lake && i.stretch ? stretchWords(i.stretch.at, i.stretch.total, i.noun) : null;
+  const sw = !lake && i.stretch ? stretchWords(i.stretch.at, i.stretch.total, i.noun, i.stretch.fromMouth) : null;
   return {
     open: W.open,
     head: W.head(i.name),
@@ -296,6 +338,8 @@ export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
     length: sw?.length ?? null,
     hint: sw?.hint ?? null,
     rings: sw?.rings ?? null,
+    ringValues: sw?.values ?? null,
+    replaces: i.replacing ? W.saved.replaces : null,
     detailHead: W.detail,
     pick: W.pick,
     details: (["standard", "closeup"] as const).map((k) => ({ k, t: W.details[k].name, size: about(k),
@@ -319,7 +363,7 @@ const RECORD_V = 1;
  *  which the engine itself says. */
 export function corridorRecord(c: Corridor): Record<string, unknown> {
   return { v: RECORD_V, item: c.item, name: c.name, detail: c.detail, noun: c.noun, part: c.part, km: c.km, of: c.of,
-           box: c.box, shape: c.shape };
+           box: c.box, shape: c.shape, stretch: c.stretch ?? null, replaces: c.replaces ?? null };
 }
 
 const PARTS: readonly CorridorPart[] = ["whole", "lowest", "highest", "middle"];
@@ -333,7 +377,7 @@ export function corridorFromRecord(id: string, rec: unknown,
   if (typeof rec !== "object" || rec === null) throw bad("is missing");
   const r = rec as Record<string, unknown>;
   if (r.v !== RECORD_V) throw bad(`is version ${String(r.v)}, not ${RECORD_V}`);
-  const { item, name, detail, noun, part, km, of, box, shape } = r;
+  const { item, name, detail, noun, part, km, of, box, shape, stretch, replaces } = r;
   if (typeof item !== "string" || typeof name !== "string" || typeof noun !== "string") throw bad("has no water");
   if (detail !== "standard" && detail !== "closeup") throw bad(`has detail ${String(detail)}`);
   if (!PARTS.includes(part as CorridorPart)) throw bad(`has part ${String(part)}`);
@@ -341,8 +385,13 @@ export function corridorFromRecord(id: string, rec: unknown,
   if (of !== null && !isNum(of)) throw bad(`has size ${String(of)}`);
   if (!Array.isArray(box) || box.length !== 4 || !box.every(isNum)) throw bad("has no box");
   if (!Array.isArray(shape) || !shape.length) throw bad("has no outline");
+  // (T1411, 2026-12-06) added to version 1: absent in a record written before, read as none
+  const st = stretch as Partial<CorridorStretch> | null | undefined;
+  if (st != null && !(isNum(st.from) && isNum(st.to) && isNum(st.total))) throw bad(`has stretch ${JSON.stringify(stretch)}`);
+  if (replaces != null && typeof replaces !== "string") throw bad(`replaces ${String(replaces)}`);
   return { id, item, name, detail, noun, part: part as CorridorPart, km: km as number | null, of: of as number | null,
-           box: box as unknown as Bbox, shape: shape as MultiPolygonCoords, ...now };
+           box: box as unknown as Bbox, shape: shape as MultiPolygonCoords, stretch: (st as CorridorStretch | null) ?? null,
+           replaces: (replaces as string | null) ?? null, ...now };
 }
 
 /** (W46) A region whose record does not read: listed as a failed row, named plainly, so the reader can remove it (it

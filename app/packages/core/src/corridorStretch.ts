@@ -295,6 +295,15 @@ export function stepRing(s: Stretch, i: 0 | 1, dir: 1 | -1, total: number): Stre
 
 export const isWhole = (s: Stretch, total: number): boolean => s[0] === 0 && s[1] === total;
 
+/** (owner 2026-12-06, the Map tab's "Choose another part") where the rings open: the whole river, or the part saved held to
+ *  the river as it is read now (its ends a step apart; a part off the river's end now opens the whole river). */
+export function startStretch(r: Pick<RiverLine, "km">, saved: { readonly from: number; readonly to: number; readonly total: number } | null): Stretch {
+  if (!saved) return [0, r.km];
+  const to = saved.to >= saved.total ? r.km : Math.min(r.km, stretchKm(saved.to, r.km));
+  const from = Math.min(stretchKm(saved.from, r.km), to);
+  return from < to ? moveRing([from, r.km], 1, to, r.km) : [0, r.km];
+}
+
 /** The lines the corridor of `s` is made of: the whole river's every line, or the stem cut at the two km and the side
  *  channels beside the part between. */
 export function stretchLines(r: RiverLine, s: Stretch): (readonly LonLat[])[] {
