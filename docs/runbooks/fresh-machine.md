@@ -134,11 +134,8 @@ Prerequisites: Xcode (the App Store; run it once for the licence and the simulat
 (`brew install cocoapods`), Node. No Apple account is needed for the simulator.
 
 `bash deploy/staging/build-ios-sim.sh --dry-run` prints the steps and builds nothing; without `--dry-run` it builds
-`app/dist/ios-sim/canifishthis-mapbox.app` (heavy.sh wraps it).
-
-Every phone build (Android or iPhone, test bed included) needs the Mapbox public token: the file
-`~/.canifishthis/mapbox-token` (the token alone, one line) or `MAPBOX_PUBLIC_TOKEN` (secrets.md). Without it the build
-stops at once and says so.
+`app/dist/ios-sim/canifishthis-mapbox.app` (heavy.sh wraps it). Every phone build (Android or iPhone, test bed included)
+needs the Mapbox public token, `~/.canifishthis/mapbox-token` (one line) or `MAPBOX_PUBLIC_TOKEN` (secrets.md); without it, it stops.
 
 The TestFlight build (`build-ios-testflight.sh --precheck` lists what it needs) is the owner's: it needs the App Store
 Connect key files in `~/.canifishthis/` (secrets.md).
