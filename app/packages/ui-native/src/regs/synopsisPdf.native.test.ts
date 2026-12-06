@@ -4,6 +4,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const files = new Map<string, { bytes: Uint8Array }>();
+/** (T1375) the install placing the verified book at its path (`synopsisPath`) while the open's own download runs */
+const BOOK = `doc/synopsis-${"ab".repeat(8)}.pdf`;
+/** the install's bytes are its own (this download writes 1 2 3 4), so a test can tell whose copy opened */
+const INSTALLS = [9, 8, 7, 6];
+const placeBook = () => files.set(BOOK, { bytes: new Uint8Array(INSTALLS) });
 let tasks = 0;
 const urls: string[] = [];
 
@@ -20,13 +25,18 @@ vi.mock("expo-file-system", () => {
     put(b: Uint8Array, o?: { append?: boolean }) { const was = o?.append ? files.get(this.uri)?.bytes ?? new Uint8Array() : new Uint8Array(); files.set(this.uri, { bytes: new Uint8Array([...was, ...b]) }); }
     async copy(to: File) { files.set(to.uri, { bytes: files.get(this.uri)!.bytes }); }
     delete() { files.delete(this.uri); }
-    move(to: File) { return later(() => { files.set(to.uri, files.get(this.uri)!); files.delete(this.uri); }); }
+    // (T1375) as SDK 58: a move onto an existing file is REFUSED unless asked to overwrite
+    move(to: File, o?: { overwrite?: boolean }) {
+      if (files.has(to.uri) && !o?.overwrite)
+        return Promise.reject(new Error("Call to function 'FileSystemFile.move' has been rejected.\n→ Caused by: Destination already exists"));
+      return later(() => { files.set(to.uri, files.get(this.uri)!); files.delete(this.uri); });
+    }
     async bytes() { return files.get(this.uri)!.bytes; }
   }
   class DownloadTask {
     constructor(private url: string, private to: File, private o: { onProgress?: (p: { bytesWritten: number | bigint; totalBytes: number | bigint }) => void }) {}
     // (T722) a url with "/ios/" reports as iOS does: Int64s, BigInt in JS
-    async downloadAsync() { tasks++; urls.push(this.url); if (this.url.includes("/gone/")) throw Object.assign(new Error("rejected"), { cause: "HTTP 404" }); const b = new Uint8Array([1, 2, 3, 4]); this.to.put(b); this.o.onProgress?.(this.url.includes("/ios/") ? { bytesWritten: 4n, totalBytes: 4n } : { bytesWritten: 4, totalBytes: 4 }); return this.to; }
+    async downloadAsync() { tasks++; urls.push(this.url); if (this.url.includes("/placed/")) placeBook(); if (this.url.includes("/placed-cut/")) throw new Error("the line dropped"); if (this.url.includes("/gone/")) throw Object.assign(new Error("rejected"), { cause: "HTTP 404" }); const b = new Uint8Array([1, 2, 3, 4]); this.to.put(b); this.o.onProgress?.(this.url.includes("/ios/") ? { bytesWritten: 4n, totalBytes: 4n } : { bytesWritten: 4, totalBytes: 4 }); return this.to; }
     release() {}
   }
   return { File, DownloadTask, Paths: { cache: "cache", document: "doc" } };
@@ -113,6 +123,27 @@ describe("synopsisPdf.native (T285, T354)", () => {
     await openHighlighted(gone, 9, BOX);
     expect(urls).toEqual([gone.url, "https://data.test/release/live/synopsis.pdf"]);
     expect(getPdfView()?.page).toBe(9);
+  });
+
+  // (T1375, kind 6ec2270d5d4ecda6) a reader opened the book while a first install was still streaming it to the same path
+  it("(T1375) the install places the book during this download: that copy opens, the move never meets it, no retry", async () => {
+    const warn = vi.mocked(console.warn);
+    const placed = { ...S, url: "https://data.test/placed/synopsis.pdf" };
+    await openHighlighted(placed, 9, BOX);
+    expect([tasks, warn.mock.calls.length]).toEqual([1, 0]);
+    expect(getPdfView()).toMatchObject({ uri: "cache/synopsis-open.pdf", page: 9, failed: null });
+    // the install's copy is what stays and what opens, never overwritten by this download's
+    expect([...files.get(BOOK)!.bytes]).toEqual(INSTALLS);
+    expect([...files.get("cache/synopsis-open.pdf")!.bytes.slice(0, 4)]).toEqual(INSTALLS);
+    expect([...files.keys()].filter((k) => k.endsWith(".part"))).toEqual([]);
+  });
+  it("(T1375) a try that failed while the install placed the book: the next try opens that copy, no second download", async () => {
+    const cut = { ...S, url: "https://data.test/placed-cut/placed/synopsis.pdf" };
+    await openHighlighted(cut, 9, BOX);
+    expect(tasks).toBe(1);
+    expect(getPdfView()).toMatchObject({ page: 9, failed: null });
+    expect([...files.get("cache/synopsis-open.pdf")!.bytes.slice(0, 4)]).toEqual(INSTALLS);
+    expect([...files.keys()].filter((k) => k.endsWith(".part"))).toEqual([]);
   });
 
   it("(T722) iOS's Int64 progress (BigInt in JS) reaches the hooks as numbers; Android's numbers pass as they are", async () => {

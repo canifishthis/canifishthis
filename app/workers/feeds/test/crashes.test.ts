@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import worker from "../src/index";
 import { compose } from "../src/events";
-import { classifyCrash, crashEvents, crashHash, handleCrash, listCrashes, listCrashesCounted, parseClasses, purgeCrashes, validateCrash, CRASH_PER_DAY, CRASH_TEST_PER_DAY } from "../src/crashes";
+import { classifyCrash, classifyKind, crashEvents, crashHash, handleCrash, listCrashes, listCrashesCounted, parseClasses, purgeCrashes, validateCrash, CRASH_PER_DAY, CRASH_TEST_PER_DAY, KIND_VERSIONS } from "../src/crashes";
 import type { R2BucketLike } from "../src/io";
 
 /** (T431) the required secret (a worker without it answers 503) */
@@ -393,6 +393,96 @@ describe("(T595) a class on each kind: defect / network / expected", () => {
     const ev = await crashEvents(BUCKET, () => false, at("2026-11-22T21:00:00Z"), "2026-11-22T21:00:00Z");
     expect(ev.filter((e) => e.key.startsWith("crash:")).map((e) => e.title)).toEqual([expect.stringMatching(/^TypeError: d is not a function/)]);
     expect(ev.find((e) => e.key.startsWith("crash-other:"))!.title).toMatch(/3 crawler/);
+  });
+
+  // (T1374) kind c920e3c59673b7ec: 142 reports, ONE install (a916f6f81cd61f75), the 49 from 0.9.0 on `web (crawler)`, the 93
+  // from 0.8.x builds (before the app named crawlers) plain `web`: the install named itself, so the kind is a crawler's.
+  // By who sent it, never by its text: a second install, a crash/1 version, or a full version list keeps it a defect
+  it("(T1374) a kind every report of which is ONE install that named itself a crawler is class crawler; any doubt keeps it a defect", async () => {
+    const BUCKET = new MemBucket();
+    const env = { BUCKET, REPORT_SALT: SALT };
+    let n = 0;
+    const send = async (message: string, app: string, platform: string, install = "a916f6f81cd61f75") => {
+      n++;
+      const r = post(crash2({ message, app, platform, install, env: "production", route: "map", water: null, view: null, part: null }),
+                     `198.51.100.${n}`);
+      r.headers.set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/141.0 Safari/537.36");
+      expect((await handleCrash(r, env, at(`2026-12-03T10:${String(n).padStart(2, "0")}:00Z`))).status).toBe(201);
+    };
+    const OLD = "0.8.1 (build 36, d0b7bf8, 2026-11-19)", NEW = "0.11.0 (build 47, 7e38a20, 2026-12-02)";
+    // the PMTiles kind as it stands: untagged reports from the old build, then a tagged one from the new, one install
+    await send("Wrong magic number for PMTiles archive", OLD, "web");
+    await send("Wrong magic number for PMTiles archive", OLD, "web");
+    await send("Wrong magic number for PMTiles archive", NEW, "web (crawler)");
+    // the same install, never tagged: nothing says it is a crawler
+    await send("Unable to parse the tile", OLD, "web");
+    // a reader met it too (a second install): a defect, whoever else sent it
+    await send("Unimplemented type", OLD, "web");
+    await send("Unimplemented type", NEW, "web (crawler)");
+    await send("Unimplemented type", NEW, "web", "0123456789abcdef");
+    // a version that sent crash/1 (no install id) reached the kind: `installs` may not hold every sender
+    await send("in a 0.4.0 version", "0.4.0 (build 7, 89ebd94, 2026-10-31)", "web");
+    await send("in a 0.4.0 version", NEW, "web (crawler)");
+    // ONE install that is sometimes a crawler (a tester's profile that also ran Lighthouse) and, on a build that can say
+    // so, sent an untagged report: a reader met it, a defect
+    await send("a mixed install", OLD, "web");
+    await send("a mixed install", NEW, "web (crawler)");
+    await send("a mixed install", NEW, "web");
+    const all = await listCrashesCounted(BUCKET, "2000-01-01", 500, false, false, ["defect", "crawler"]);
+    const by = Object.fromEntries(all.crashes.map((k) => [k.sample.message, k.class]));
+    expect(by).toEqual({ "Wrong magic number for PMTiles archive": "crawler", "Unable to parse the tile": "defect",
+                         "Unimplemented type": "defect", "in a 0.4.0 version": "defect", "a mixed install": "defect" });
+    expect(all.counts).toEqual({ defect: 4, network: 0, expected: 0, crawler: 1 });
+    // still stored, counted and reachable: the class is a label, never a deletion
+    expect(kinds(BUCKET)).toHaveLength(5);
+  });
+
+  it("(T1374) a kind whose version list is at its cap, or whose sender has no app version, stays a defect", () => {
+    const sample = { name: "Error", message: "Wrong magic number for PMTiles archive" } as never;
+    const versions = (k: number) => Object.fromEntries(Array.from({ length: k }, (_, i) => [`0.${10 + i}.0 (build ${i})`, 1]));
+    const one = { count: 60, crawler: 30, installs: ["a916f6f81cd61f75"], sample };
+    expect(classifyKind({ ...one, versions: versions(KIND_VERSIONS - 1) })).toBe("crawler");
+    expect(classifyKind({ ...one, versions: versions(KIND_VERSIONS) })).toBe("defect");
+    expect(classifyKind({ ...one, versions: { "gauge-page": 30 } })).toBe("defect");
+    expect(classifyKind({ ...one, versions: { "0.4.1 (build 8)": 30 } })).toBe("crawler");
+    expect(classifyKind({ ...one, versions: { "0.3.9 (build 6)": 30 } })).toBe("defect");
+    expect(classifyKind({ ...one, installs: undefined, versions: versions(1) })).toBe("defect");
+    expect(classifyKind({ ...one, crawler: 0, versions: versions(1) })).toBe("defect");
+    // every report from 0.9.0 on (the first build that names crawlers) must be a crawler's; 0.8.5 cannot say
+    const split = { "0.8.5 (build 42)": 40, "0.9.0 (build 44)": 20 };
+    expect(classifyKind({ ...one, crawler: 20, versions: split })).toBe("crawler");
+    expect(classifyKind({ ...one, crawler: 19, versions: split })).toBe("defect");
+  });
+
+  // (T1374) a crawler's kind a reader then meets is a NEW defect to the digest: told again under its own key, once
+  it("(T1374) a kind that leaves the crawler class is told again, on the day's pass, once", async () => {
+    const BUCKET = new MemBucket();
+    const env = { BUCKET, REPORT_SALT: SALT };
+    let n = 0;
+    const send = async (app: string, platform: string, install: string) => {
+      n++;
+      const r = post(crash2({ message: "Wrong magic number for PMTiles archive", app, platform, install, env: "production" }), `198.51.100.${n}`);
+      expect((await handleCrash(r, env, at(`2026-12-03T10:0${n}:00Z`))).status).toBe(201);
+    };
+    await send("0.8.1 (build 36)", "web", "a916f6f81cd61f75");
+    await send("0.11.0 (build 47)", "web (crawler)", "a916f6f81cd61f75");
+    const [key] = kinds(BUCKET);
+    const hash = /([0-9a-f]{16})\.json$/.exec(key!)![1]!;
+    const told = new Set([`crash:${hash}`]);                         // told long ago, as a defect, before it was classed
+    const day = (now: string, k: Set<string>) => crashEvents(BUCKET, (x) => k.has(x), at(now), now);
+    expect((await day("2026-12-04T09:00:00Z", told)).filter((e) => e.key.startsWith("crash:"))).toEqual([]);
+    expect(JSON.parse(BUCKET.m.get(key!)!).reopened).toBeUndefined();
+    await send("0.11.0 (build 47)", "web", "0123456789abcdef");        // a reader meets it
+    const kind = JSON.parse(BUCKET.m.get(key!)!);
+    expect(kind.reopened).toBe("2026-12-03T10:03:00.000Z");
+    // a run after the day's repeat pass skips the kinds told under their plain key; the next day's pass reads it again
+    // and tells it under its own key, saying why
+    expect((await day("2026-12-05T09:00:00Z", new Set([...told, "crash-repeats:2026-12-04"]))).filter((e) => e.key.startsWith("crash:"))).toEqual([]);
+    expect((await day("2026-12-05T09:00:00Z", told)).filter((e) => e.key.startsWith("crash:")).map((e) => [e.key, e.text.split("\n").find((l) => l.startsWith("Error kind"))]))
+      .toEqual([[`crash:${hash}:reopened:2026-12-03T10:03:00.000Z`, expect.stringMatching(/a crawler's until a reader .* met it on 2026-12-03/)]]);
+    // told once
+    told.add(`crash:${hash}:reopened:2026-12-03T10:03:00.000Z`);
+    expect((await day("2026-12-06T09:00:00Z", told)).filter((e) => e.key.startsWith("crash:"))).toEqual([]);
   });
 
   it("the digest: a line per new defect, the others counted in ONE line, told once", async () => {
