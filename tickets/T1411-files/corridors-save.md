@@ -87,8 +87,7 @@ Phones only (Mapbox, both). The web has none of it, by file (AGENTS 34a; `app/to
   side by side, each at its detail's sharpest saved zoom (`corridorPictureZoom`: tile zoom 13 and 15; a 256 px tile is
   drawn one camera zoom below its own, so the camera is 12 and 14), looking at the middle of the river's longest line
   (`riverPoint`). The owner: "we need it to be able to show the detail difference instead of zoomed out". When the
-  tiles cannot be had the box says "The picture did not load. Check your internet." (W46; new words, a proposal until he
-  says yes). They replace the bundled USGS Skagit pictures (files and README deleted; nothing else used them).
+  tiles cannot be had the box says "The picture did not load. Check your internet." (W46; the owner: "Yes, as written"). They replace the bundled USGS Skagit pictures (files and README deleted; nothing else used them).
 - Privacy: "Satellite areas you save for offline use stay on your phone until you remove them." (`IMAGERY_SAVED_PRIVACY`,
   `@app/core` imagery.ts, beside `IMAGERY_KEPT_PRIVACY`; the privacy page appends it, `tools/seo/html.ts`;
   `tools/imagery-cache.test.ts` pins both whole sentences). The other new corridor words: approved as written.

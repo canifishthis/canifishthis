@@ -4,7 +4,7 @@
  * each at its detail's sharpest zoom (`corridorPictureZoom`), so the reader sees what the choice gives.
  *
  * Live, never kept: it draws the same tileset the download keeps (`MAPBOX.url`), so it needs the connection. It says so
- * when the tiles cannot be had (`onFailed`; the caller words it, W46: never a silent blank). The SDK's own wordmark and
+ * when the tiles cannot be had (`onFailed`, for every kind of error, a bad token or style included; the caller words it, W46: never a silent blank). The SDK's own wordmark and
  * (i) stay on it (Mapbox's attribution terms). A phone's only (`@app/map/corridor-picture`, from `native` files alone).
  */
 import { MapView, Camera } from "@rnmapbox/maps";
@@ -26,7 +26,7 @@ export function CorridorPicture({ at, zoom, onFailed, testID }: {
     <MapView style={{ flex: 1 }} styleJSON={STYLE} testID={testID}
              scrollEnabled={false} zoomEnabled={false} rotateEnabled={false} pitchEnabled={false} compassEnabled={false}
              scaleBarEnabled={false} logoEnabled attributionEnabled
-             onMapLoadingError={(e) => { if (e?.type !== "style") onFailed(); }}>
+             onMapLoadingError={() => onFailed()}>
       <Camera defaultSettings={settings} centerCoordinate={[at[0], at[1]]} zoomLevel={zoom} animationDuration={0} />
     </MapView>
   );

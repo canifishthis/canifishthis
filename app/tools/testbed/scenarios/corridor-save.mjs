@@ -67,6 +67,7 @@ export const corridorSave = {
       await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the window\'s size line' });
       await d.sleep(8000);                                         // the two pictures: the river live from Mapbox
       shot('window-light');
+      if (text().some((w) => /^The picture did not load/.test(w))) throw new Error('a picture says it did not load while online');
       const size = text().find((w) => /^About .* on this device$/.test(w));
       const notes = text().filter((w) => /about .* MB$/.test(w));
       night(true); await d.sleep(4000);
