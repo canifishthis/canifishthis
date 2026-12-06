@@ -1,10 +1,10 @@
 # T1424 — Spots on the map: a tap opens the spot's menu, and the pins show only once zoomed in a bit
 
-Status: OPEN — part 2 built and proven on Mapbox Android and iPhone (owner's pick D: pins from zoom 9, a water's own map exempt; web draws no spots); in review; part 1 (the tap): cause unknown, not reproduced: the first tap opens the spot on all four engine/platform pairs and both maps (pin, P, unselected pin, after a zoom); group tap not verified on iPhone; no code change, regression proof added; part 2 (the zoom): proposal made, waiting for the owner's pick
+Status: DONE — part 2 (pick D: pins from zoom 9, a water's own map exempt, no spots on the web) merged 2026-12-05 in #635; part 1 (the tap) not reproduced, regression proof added
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1424 | Spots on the map: a tap opens the spot's menu, and the pins show only once zoomed in a bit | OPEN | part 1: #626 (f20379a88) | part 2: the owner picks from the zoom proposal (his step), then build on both engines and the phone pictures |
+| T1424 | Spots on the map: a tap opens the spot's menu, and the pins show only once zoomed in a bit | DONE | `320a42945` | nothing |
 
 Source: owner 2026-12-05: "also when a user clicks on spot on map it should open up the spot menu. also make spots
 only appear when zoomed in a bit so not visible at fullly zoomed out etc".

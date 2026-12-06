@@ -1,10 +1,10 @@
 # T1420 — The map's text credits sit well beside the Mapbox logo
 
-Status: IN PROGRESS — built on the web 2026-12-05, branch feat/T1428-map-bottom-fish, with T1428; Mapbox phone pictures taken 2026-12-05 (T1431-files/mapbox-android-*.png, mapbox-ios-*.png); left (Claude): the PR's gate and the owner's look answers
+Status: IN PROGRESS — built and merged 2026-12-05 in #633 with T1428; left: the owner's look answers
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1420 | The map's text credits sit well beside the Mapbox logo | IN PROGRESS | feat/T1428-map-bottom-fish | the Mapbox phones: where the SDK's (i) really stands (Android n1_pixel_mapbox, iPhone n1_iphone_mapbox) |
+| T1420 | The map's text credits sit well beside the Mapbox logo | IN PROGRESS | `c2d38fe26` | the owner's look answers: an open Key lifts the credits row (the proposal showed it covered; `T1431-files/after-web-360-key-open.png`); © now ink and underlined |
 
 Source: owner 2026-12-04: "make sure text attributions sit nice on map with the mapbox logo too".
 

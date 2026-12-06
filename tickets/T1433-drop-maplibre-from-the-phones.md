@@ -1,10 +1,10 @@
 # T1433 — Drop the MapLibre engine from the phones: Mapbox is the only phone map, the web stays MapLibre
 
-Status: IN PROGRESS — step 1 (the removal) merged (#636); step 2 (the re-layout) in review
+Status: DONE — step 1 the removal (#636, `ee2760eed`); step 2 the re-layout (#639, `17d768555`)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1433 | Drop the MapLibre engine from the phones: Mapbox is the only phone map, the web stays MapLibre | IN PROGRESS | `83d766f32` | step 1 the removal: merged (#636); step 2 the re-layout: in review (Claude) |
+| T1433 | Drop the MapLibre engine from the phones: Mapbox is the only phone map, the web stays MapLibre | DONE | `ee2760eed`, `17d768555` | nothing: follow-ups are T1434 (the phone's Developer card way in) |
 
 Source: owner 2026-12-05, asked "would it be better to just remove maplibre engine?", then "for mobile not web". Told the
 phone engine is chosen per build (`app/apps/mobile/map-engine.js`): release builds are Mapbox, every other build
