@@ -75,7 +75,7 @@ Flaky: T1300 (the 0.10.0 cut) · T1265 (the review-tool fork crash and memory).
 ## 4. Map speed (the rest)
 T1266 the web map ignores a first tap on a slow line · T1264 the map comes back to the same spot · T1091 a fresh
 Standard map fetches only what it needs, with T1104's refused-slice retry · T733 the Run timing tab switch · T1363
-the canal highlight on Info.
+the canal highlight on Info. Tile size (T1324, owner pick D, 434 -> 212 MB): T1438-T1448, order in T1324.
 
 ## 5. Small UI (`ui` agent)
 T1377 keyboard over search results · T1379 the tapped forecast day shows it is picked · T1380 glossary buttons and

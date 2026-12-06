@@ -14,3 +14,6 @@ Owner 2026-12-06, asked with web + phone pictures of today | A 317 | B 282 | C 2
 - Size option: "any reason to not choose D?"; told the costs (forest blur, per-theme rasters, brotli decoders for
   14 MB over C), then: "lets do D then the blur really didnt seem bad?". Picked D; tickets T1438-T1448.
 - Small creeks at z12: "Hide until z13 (Recommended)": the style hides small creeks below z13 as today; they stay in the file.
+Order: T1438 + T1439 in one release (z12 top, the style enlarges past it); then the trims T1440, T1441, T1442, T1444;
+T1443 (forest picture layer) then T1445 (brotli); T1446 (stable keys) then T1447 (patch updates); T1448 any time.
+Stack: ~243 MB on the phone (212 tiles + ~31 data). Under ~200 needs the small-creek trim (-29 MB): not asked.
