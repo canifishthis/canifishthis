@@ -52,6 +52,8 @@ A FeatureCollection of lon/lat `LineString`s. Per-feature properties:
 - Classify (`fwa_match.classify`): a line that hugs an FWA stream is a duplicate (dropped, FWA geometry wins);
   one genuinely longer is an extension (only the novel tail, on the FWA stream's own blk and WSC);
   anything else is novel. A differently named line that only partly hugs an FWA line stays novel.
+  A named, non-Trib line that runs ≥200 m on an UNNAMED FWA line (under 30 % covered) keeps only its own reach,
+  joined where they part, and names the FWA line (T1437; limits `fwa_match._OWN_REACH_*`).
 - WSC (`wsc.py`): receiver's WSC plus a 6-digit proportional-distance segment, assigned from the FWA root
   outward, so every added stream prefix-descends the stream it joins. The true length of a partly loaded
   river is recovered from its coded FWA children. No two different streams share a code (`_bump_wsc`);

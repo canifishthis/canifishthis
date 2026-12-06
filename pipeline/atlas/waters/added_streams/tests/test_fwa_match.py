@@ -1,5 +1,6 @@
 """fwa_match — fuzzy, FWA-favouring classification of municipal lines against FWA streams."""
 
+import pytest
 from shapely.geometry import LineString
 
 from pipeline.atlas.waters.added_streams.fwa_match import (_FwaIndex, classify, line_to_albers, match_features)
@@ -79,3 +80,55 @@ def test_unnamed_fwa_gets_display_candidate():
               "geometry": {"type": "LineString", "coordinates": [(-123.0, 49.205), (-123.0, 49.225)]}}]
     _, cands, _ = match_features(feats, [fwa_unnamed])
     assert cands and cands[0].display and not cands[0].conflict     # FWA unnamed -> municipal can label
+
+
+# T1437 (owner 2026-12-06): a named, non-Trib line that runs on an UNNAMED FWA line for part of its length keeps only
+# its own reach and puts its name on the FWA line, within the owner's limits (`fwa_match._OWN_REACH_*`). Shapes mirror
+# the dry run's cases: lon 0.001 deg is ~73 m here, lat 0.001 deg ~111 m.
+_UNNAMED = _chain("2000", "900-200000", [(-123.0, 49.20), (-123.0, 49.23)], gnis_name="", gnis_id="")
+
+
+def _hugging(west_leg_deg: float):
+    """Own course from the west (``west_leg_deg`` of longitude), ~890 m along the unnamed FWA line 6 m off it, then
+    ~2.5 km of its own course east. The FWA line runs on ~780 m past the point where they part (no extension)."""
+    return line_to_albers([(-122.99992 - west_leg_deg, 49.215), (-122.99992, 49.215),
+                           (-122.99992, 49.223), (-122.965, 49.223)])
+
+
+def test_thunderbird_keeps_its_own_reach_and_names_the_unnamed_fwa_line():
+    from pipeline.atlas.waters.added_streams.fwa_match import _longest_run, _OWN_REACH_MIN_RUN
+    line = _hugging(0.0027)                       # ~200 m lead, ~150 m of it off every FWA line (Thunderbird: 150 m)
+    m = classify(line, _FwaIndex([_UNNAMED]), tol=30.0, muni_name="Thunderbird Creek")
+    assert m.covered < 0.30 and _longest_run(line, _UNNAMED.geometry, 30.0) >= _OWN_REACH_MIN_RUN
+    assert m.klass == "novel" and m.name_blk == "2000"
+    assert m.clip3005 is not None and 2400 < m.clip3005.length < 2600, "only the eastern reach is kept"
+    assert m.clip3005.distance(_UNNAMED.geometry) <= 31.0, "the kept reach starts where it parts from the FWA line"
+
+
+@pytest.mark.parametrize("name, west_leg_deg", [("Gray Creek", 0.0093), ("Little Stawamus Creek", 0.0195)])
+def test_the_200m_cap_keeps_a_line_whole(name, west_leg_deg):
+    """Gray Creek (629 m) and Little Stawamus Creek (1,373 m) would lose that much of their own course: kept whole."""
+    m = classify(_hugging(west_leg_deg), _FwaIndex([_UNNAMED]), tol=30.0, muni_name=name)
+    assert m.klass == "novel" and m.name_blk == "" and m.clip3005 is None
+
+
+def test_a_trib_line_stays_whole():
+    m = classify(_hugging(0.0027), _FwaIndex([_UNNAMED]), tol=30.0, muni_name="Thunderbird Creek Trib 1")
+    assert m.klass == "novel" and m.name_blk == "" and m.clip3005 is None
+
+
+def test_a_named_fwa_line_is_not_renamed():
+    named = _chain("2000", "900-200000", [(-123.0, 49.20), (-123.0, 49.23)], gnis_name="Meighan Creek")
+    m = classify(_hugging(0.0027), _FwaIndex([named]), tol=30.0, muni_name="Thunderbird Creek")
+    assert m.name_blk == ""
+
+
+def test_match_features_emits_the_name_onto_the_unnamed_fwa_line():
+    from shapely.ops import transform
+    from pyproj import Transformer
+    back = Transformer.from_crs("EPSG:3005", "EPSG:4326", always_xy=True)
+    coords = list(transform(back.transform, _hugging(0.0027)).coords)
+    feats = [{"type": "Feature", "properties": {"name": "Thunderbird Creek"},
+              "geometry": {"type": "LineString", "coordinates": coords}}]
+    _, cands, _ = match_features(feats, [_UNNAMED], tol=30.0)
+    assert [(c.name, c.target_blk, c.display) for c in cands] == [("Thunderbird Creek", "2000", True)]

@@ -930,6 +930,11 @@ def resolve_and_mint(features: list[dict], fwa_chains: list[BlkChain], lake_inde
                                    fwa_by_blk[m.fwa_blk].gnis_id if m.fwa_blk in fwa_by_blk else "")
             if cand:
                 candidates.append(cand)
+        elif m.klass == "novel" and m.name_blk:         # T1437: a line trimmed to its own reach puts its name on
+            cand = _name_candidate(ch.name, "", m.name_blk,  # the unnamed FWA line it ran on
+                                   fwa_by_blk[m.name_blk].gnis_id if m.name_blk in fwa_by_blk else "")
+            if cand:
+                candidates.append(cand)
 
     # Nameless novels are dropped UNLESS dem kept them: dem already peels unnamed stubs and drops pure-
     # unnamed components, so a nameless piece dem KEPT is a real connector/outlet reach inside a NAMED
@@ -1049,6 +1054,17 @@ def resolve_and_mint(features: list[dict], fwa_chains: list[BlkChain], lake_inde
     _src = next((f.get("properties", {}).get("source") for f in features), "")   # curation receiver overrides
     from pipeline.atlas.waters.added_streams.clean import calls as _calls
     _apply_receiver_overrides(channels, receiver, geom, _calls().receiver_override.get(_src, {}))
+    # T1437: a line trimmed to its own reach joins the FWA line it was trimmed off, where they part (the end nearest
+    # that line), never a far same-name piece: topology alone once drew a 1,089 m straight connector over the FWA line.
+    for ch in channels:
+        m = cls[ch.blk]
+        if m.klass == "novel" and m.name_blk in fwa_by_blk:
+            fg = fwa_by_blk[m.name_blk].geometry
+            geom[ch.blk] = _orient_mouth_first(geom[ch.blk], fg)
+            if Point(geom[ch.blk].coords[0]).distance(fg) > connect_tol:
+                raise ValueError(f"T1437: {ch.name!r} (blk {ch.blk}) was trimmed off FWA {m.name_blk} but its own "
+                                 f"reach ends {Point(geom[ch.blk].coords[0]).distance(fg):.0f} m from it")
+            receiver[ch.blk] = ("fwa", m.name_blk)
 
     # Flow direction from the NAMES: a mainstem must never flow INTO its own tributary. If topology routed
     # a piece named "X" into a piece named "X Trib N" (e.g. a Little Stawamus mainstem section rooting
@@ -1080,8 +1096,9 @@ def resolve_and_mint(features: list[dict], fwa_chains: list[BlkChain], lake_inde
         if kind != "fwa" or rb not in fwa_by_blk:
             continue
         fwa = fwa_by_blk[rb]; g = geom[ch.blk]; mouth = Point(g.coords[0])
-        if not fwa.length_m:
-            continue
+        if not fwa.length_m or cls[ch.blk].name_blk:    # T1437: a trimmed line joins as a tributary where it parts
+            continue                                    # from the FWA line; as an extension it drew a 184 m connector
+                                                        # back along the FWA line's top
         prop = fwa.geometry.project(mouth) / fwa.length_m    # match mint_wsc's measure (rc.length_m)
         if prop >= _CONT_PROP and mouth.distance(fwa.geometry) <= connect_tol:
             ext_meta[ch.blk] = {"clip": g, "fwa_blk": rb, "fwa_wsc": fwa.fwa_watershed_code,

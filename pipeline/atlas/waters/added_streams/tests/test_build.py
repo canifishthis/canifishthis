@@ -573,3 +573,34 @@ def test_still_creek_ends_at_burnaby_lake():
     data = json.loads(under_test.curated().waters.added_streams.read_text(encoding="utf-8"))
     assert not [s for s in data["streams"] if s["name"] == "Still Creek"]
     assert {str(v["target_blk"]) for v in data["name_variants"] if v["name"] == "Still Creek"} <= {"356328804"}
+
+
+def test_a_line_trimmed_off_an_unnamed_fwa_line_joins_it_where_they_part_and_names_it():
+    """T1437: the trimmed reach is minted as a tributary of the FWA line it ran on, joined at the divergence (never an
+    extension drawn back along the FWA line's top, never a far same-name piece), and the FWA line takes its name."""
+    from shapely.geometry import Point
+    fwa = _chain("2000", "900-200000", [(-123.0, 49.20), (-123.0, 49.23)])
+    creek = _feat([(-123.00262, 49.215), (-122.99992, 49.215), (-122.99992, 49.223), (-122.965, 49.223)],
+                  "Thunderbird Creek")
+    streams, _, report = resolve_and_mint([creek], [fwa], LakeIndex([]), [])
+    (s,) = streams
+    assert (s["klass"], s["receiver_kind"], s["receiver_blk"]) == ("novel", "fwa", "2000")
+    line = LineString([c for seg in s["segments"] for c in seg["coords3005"]])
+    assert 2400 < line.length < 2700, "only the creek's own reach is minted"
+    assert Point(s["connector"]["mouth"]).distance(fwa.geometry) <= 31.0, "it joins where it parts from the FWA line"
+    assert {"kind": "duplicate", "name": "Thunderbird Creek", "target_blk": "2000", "target_gnis": ""} \
+        in report["name_variants"]
+
+
+def test_thunderbird_and_newport_in_the_frozen_artifact():
+    """T1437, owner 2026-12-06: Thunderbird Creek is FWA 360440012 (its name) plus one added upper reach joined to it;
+    FWA 360305166 is "Newport Creek only" (the 54 m and 114 m city pieces no longer name it), and the 145 m stub that
+    would sit on it is dropped ("Drop it")."""
+    import json
+    from pipeline.tests import under_test
+    data = json.loads(under_test.curated().waters.added_streams.read_text(encoding="utf-8"))
+    names_on = lambda blk: sorted(v["name"] for v in data["name_variants"] if str(v["target_blk"]) == blk)
+    assert names_on("360305166") == ["Newport Creek"]
+    assert names_on("360440012") == ["Thunderbird Creek"]
+    tb = [s for s in data["streams"] if s["source"] == "squamish" and s["name"] == "Thunderbird Creek"]
+    assert [(s["receiver_kind"], s["receiver_blk"]) for s in tb] == [("fwa", "360440012")]
