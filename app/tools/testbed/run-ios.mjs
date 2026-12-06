@@ -38,6 +38,7 @@ import { spotTapIos } from './scenarios-ios/spot-tap.mjs';
 import { parkingMenuIos } from './scenarios-ios/parking-menu.mjs';
 import { spotZoomIos } from './scenarios-ios/spot-zoom.mjs';
 import { infoPanIos } from './scenarios-ios/info-pan.mjs';
+import { creditsLineIos } from './scenarios-ios/credits-line.mjs';
 import { corridorsIos } from './scenarios-ios/corridors.mjs';
 import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
 import { mapBottomIos } from './scenarios-ios/map-bottom.mjs';
@@ -171,6 +172,7 @@ const shot = (ctx, name) => device.screenshot(path.join(ctx.dir, `T313-${name}.p
 
 // ---------- the scenarios ----------
 const SCENARIOS = [
+  creditsLineIos,
   { id: 'first-open', title: 'Install / first open: the app starts against staging and reaches the map',
     async run(ctx) {
       await ctx.step('launch; the first-run notice, the tour and the prompts closed; the map tab up', async () => {
