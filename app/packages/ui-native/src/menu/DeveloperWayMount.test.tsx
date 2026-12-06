@@ -34,12 +34,6 @@ function Host({ out }: { out: { menu?: ReturnType<typeof useMenu> } }) {
   );
 }
 
-function about() {
-  const out: { menu?: ReturnType<typeof useMenu> } = {};
-  render(<Host out={out} />);
-  act(() => { out.menu!.show("about", "more"); });
-}
-
 describe("T1434: the Developer card's mount", () => {
   it("is a child of the About page, not a sibling of it", () => {
     const out: { menu?: ReturnType<typeof useMenu> } = {};
