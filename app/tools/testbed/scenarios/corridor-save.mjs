@@ -9,7 +9,7 @@
 //   node app/tools/testbed/run.mjs corridor-save        (session.sh --engine mapbox: the Mapbox AVD only)
 //   CORRIDOR_Q / CORRIDOR_ROW: the water (default Mamquam River)
 import path from 'node:path';
-import { appUp, coldStart, openWater, toMap } from './common.mjs';
+import { appUp, closeWaters, coldStart, openWater, toMap } from './common.mjs';
 
 const Q = process.env.CORRIDOR_Q ?? 'Mamquam';
 const ROW = process.env.CORRIDOR_ROW ?? '.*Mamquam River.*';
@@ -170,7 +170,14 @@ export const corridorSave = {
     await ctx.step('no connection: a river never looked at, its window\'s pictures say they did not load (never a blank)', async () => {
       try {
         await d.net('wifi'); await d.sleep(3000);
-        await openWater(ctx, { q: OTHER_Q, row: OTHER_ROW, view: 'map' });         // found while online (search needs the network)
+        // found while online (search needs the network). One lone result leaves the keyboard up, and its "Open features
+        // menu" key then answers the flow's "Open …" tap: the keyboard is put away first.
+        await closeWaters(ctx); await toMap(ctx);
+        ctx.flow('search', { Q: OTHER_Q });
+        if (/mInputShown=true/.test(d.sh('dumpsys input_method') ?? '')) { d.sh('input keyevent 4'); await d.sleep(1000); }
+        ctx.flow('open-result', { LINE: OTHER_ROW });
+        await ctx.until(() => ctx.hasId('water-view-regs'), { ms: 20_000, what: `the water screen of ${OTHER_Q} (water-view-regs)` });
+        ctx.flow('tap-id', { ID: 'water-view-map' });
         await ctx.until(() => ctx.hasId('corridor-save-open'), { ms: 30_000, what: 'the save row (corridor-save-open)' });
         await d.net('offline'); await d.sleep(5000);                               // cut now: the window's pictures are not yet asked for
         ctx.flow('tap-id', { ID: 'corridor-save-open' });
