@@ -5,14 +5,11 @@ corridor stuff next) then etc etc this will ha[pen in the new repo". The plan an
 page says where to work and how to start.
 
 ## Where
-- The new clone `~/dev/personal/canifishthis` (the same GitHub repo, `canifishthis/canifishthis`). The T1333 chat
-  ended 2026-12-04; its main checkout stays on main: start every lane in a worktree off a fresh `origin/main`.
-- A fresh worktree: `pnpm -C app install --frozen-lockfile --prefer-offline`, link `.venv` to the
-  clone's (memory "worktree gate setup"), `git config core.hooksPath .githooks`. Run Python with `env -u VIRTUAL_ENV`
-  so the old checkout's venv is not picked up.
-- Push: the clone's `core.sshCommand` already names the personal key; elsewhere set `GIT_SSH_COMMAND="ssh -i
-  ~/.ssh/id_ed25519_personal -o ServerAliveInterval=30"`. Push a new `tickets/ids` claim at once (two chats raced
-  for T1402).
+- `~/dev/personal/canifishthis` (repo `canifishthis/canifishthis`); its main checkout stays on main: every lane in a
+  worktree off a fresh `origin/main`, with `pnpm -C app install --frozen-lockfile --prefer-offline`, `.venv` linked
+  to the clone's, `git config core.hooksPath .githooks`; Python with `env -u VIRTUAL_ENV`.
+- Push: the clone's `core.sshCommand` names the personal key (elsewhere `GIT_SSH_COMMAND="ssh -i
+  ~/.ssh/id_ed25519_personal"`). Push a new `tickets/ids` claim at once (two chats raced for T1402).
 
 ## Start
 1. Read `AGENTS.md`, `CLAUDE.md`, then T1411 whole.
@@ -21,11 +18,9 @@ page says where to work and how to start.
    (AGENTS W47; never `gh pr merge --auto` by hand). No cut or staging until 0.12 is complete; the cut is the owner's.
 
 ## State (2026-12-06 05:15 UTC, after the 12-05 picks chat)
-- Merged 12-05: the four picks, #632 (T1423 Parking C; spots and Parking off the web, by file), #633 (T1431 A, T1428
-  fish, T1420 credits row), #634 (corridors B drawn), #635 (T1424 spot zoom D); #637 corridors saving (T1411 step 2
-  done); T1433 done: #636 phone MapLibre removed, #639 each map in its own folder (`map/src/web/` MapLibre,
-  `map/src/native/` Mapbox), the phone map split into hooks by job, a test that no web file reaches a phone bundle
-  and no phone file the web; #638 files T1434. No cut, no staging.
+- Merged 12-05: the picks #632 (T1423 Parking C; spots off the web), #633 (T1431 A, T1428, T1420), #634 + #637
+  (corridors B drawn and saved: T1411 step 2 done), #635 (T1424 D); T1433 done: #636 phone MapLibre removed, #639
+  each map in its own folder (`map/src/web/`, `map/src/native/`), with a web/phone bundle test; #638 files T1434.
 - Device walks, known failures not yet fixed: the © long press is gone on Mapbox (T1434: no way into the Developer
   card; the iPhone "Simulate offline" steps ran online); the offline-banner steps expect the old words (T1343's text
   is right); the tap cue is about 330 ms against 150 (Mapbox confirms single taps late).

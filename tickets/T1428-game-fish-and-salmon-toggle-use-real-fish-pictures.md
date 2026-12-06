@@ -1,6 +1,6 @@
 # T1428 — The Game fish / Salmon toggle shows a real trout and a real salmon, not one generic fish
 
-Status: DONE — merged 2026-12-05 in #633 with T1420 (map bottom A, painted fish)
+Status: DONE — `c2d38fe26` merged 2026-12-05 in #633 with T1420 (map bottom A, painted fish)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

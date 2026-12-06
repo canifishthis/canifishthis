@@ -1,6 +1,6 @@
 # T1411 — Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work
 
-Status: OPEN — step 1 (Mapbox phones, #597, #600) and step 2 (corridors: drawing #634, saving #637) merged 2026-12-05; steps 3-7 left
+Status: OPEN — steps 1 (#597, #600) and 2 (corridors #634, #637) merged by 2026-12-05; steps 3-7 left
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -26,7 +26,7 @@ State: the build switch (T1154, #548) and the Mapbox engine (#567) are on main; 
 head-to-head report is `docs/app-integration/T1155-files/head-to-head.md` (#570); build 51 (branch
 `exp/T1155-play-internal`, never merged) is the owner's Mapbox phone build. The token `canifishthis` exists (T1155
 "Token plan"): `~/.canifishthis/mapbox-token` and the Actions secret `MAPBOX_PUBLIC_TOKEN`.
-- (Merged #597; the engine switch itself was removed by T1433 #636) Release builds use Mapbox on Android and iPhone: map-engine.js
+- (Merged #597; T1433 later removed the switch) Release builds use Mapbox on Android and iPhone: map-engine.js
   `RELEASE_MAP_ENGINE`, exported by build-apk.sh and build-ios-testflight.sh; a production config must name its engine;
   the satellite is Mapbox Satellite with its own credit row (`imagery_mapbox`), the web stays Esri. Was:
   Release builds use Mapbox on Android and iPhone. Bring from `exp/T1155-play-internal` what a Mapbox release needs:
@@ -65,8 +65,7 @@ evict the satellite cache.
   build: a proposal with pictures (how a corridor shows at each zoom, an outline where it is hidden or not yet
   loaded, download / progress / storage states), for his pick.
 - The proposal (web app, owner 12-05 "first wave uses webapp"): `T1411-files/corridors-proposal.md`, sheets
-  `corridors-proposal-map.png` and `corridors-proposal-save.png`. PR 1 (drawing) merged #634; PR 2 (saving, phones) merged #637: `T1411-files/corridors-save.md`, its six look
-  questions for the owner under "Look questions".
+  `corridors-proposal-map.png`, `corridors-proposal-save.png`. Merged #634, #637 (`T1411-files/corridors-save.md`).
 
 ## 3. Crashes and the flaky tests
 T1374 PMTiles "wrong magic number" still climbing (read the platform split first) · T1375 two new crash kinds ·

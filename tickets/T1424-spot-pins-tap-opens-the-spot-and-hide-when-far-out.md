@@ -1,6 +1,6 @@
 # T1424 — Spots on the map: a tap opens the spot's menu, and the pins show only once zoomed in a bit
 
-Status: DONE — part 2 (pick D: pins from zoom 9, a water's own map exempt, no spots on the web) merged 2026-12-05 in #635; part 1 (the tap) not reproduced, regression proof added
+Status: DONE — `320a42945` part 2 (pick D: pins from zoom 9, a water's own map exempt, no spots on the web) merged 2026-12-05 in #635; part 1 (the tap) not reproduced, regression proof added
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
