@@ -41,6 +41,9 @@ LATE_ATTR = "lt"
 #: stay on screen beside its z13 replacement (carrying `lt`). The style hides `lt` below z13 and `le` from z13: one rule for
 #: every layer. The two layers: `stream_name` (a name band's lines are cut for their zoom: band 12 ends at z12, band 13 is
 #: `lt`) and `depth_band` (a small lake's largest part, grown to stay a few pixels wide at z8-z12, then itself from z13).
+#: And `stream`, for a LAKE LINK only (T1438/T1439, owner 2026-12-07 option 2): the route through a lake the ladder first
+#: draws at z13 is drawn as the creek up to z12 (`export.lake_link_zooms`), so the creek does not break at the tiny lake;
+#: from z13 the lake (`lt`) and its `under_lake` thread replace it. A stream line itself never ends, so never carries it.
 END_ATTR = "le"
 
 
@@ -122,7 +125,7 @@ class LayerSpec:
 
 WATER: tuple[LayerSpec, ...] = (
     LayerSpec(
-        name="stream", geometry="line", ladder="magnitude", mvt_id=True,
+        name="stream", geometry="line", ladder="magnitude", mvt_id=True, end_marked=True,
         flows="mouth_to_source",
         attrs=("section_id", "name", "ord", "sc", "pz"),
         why="Every flowing reach, and the route through a polygon that is a STREAM's own (a "

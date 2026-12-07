@@ -8,7 +8,8 @@
         "ord",
         "sc",
         "pz",
-        "lt"
+        "lt",
+        "le"
       ],
       "featureId": "section_id",
       "decorative": false,

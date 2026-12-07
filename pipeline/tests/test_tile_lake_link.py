@@ -119,3 +119,41 @@ def test_the_lakes_take_a_gentler_pass_up_to_z10_and_ride_the_water_pass_above(t
         if gentle and f"z{z}-water.mbtiles" in runs:
             assert not [f for f in runs[f"z{z}-water.mbtiles"][1] if f["tippecanoe"]["layer"] == "lake"]
     assert tippe.STILL_WATER_SIMPLIFICATION < tippe.WATER_SIMPLIFICATION
+
+
+def test_a_link_ending_at_the_top_zoom_rides_the_top_pass_marked_le(tmp_path, monkeypatch):
+    """(T1438/T1439, owner 2026-12-07 option 2) a lake first drawn at z13 is stamped z12 and marked `lt`; its link ends
+    at z12, so it goes into the top pass (z12) with `le`, and the style draws it below z13 only. A link ending sooner
+    stays out of the top pass."""
+    d = tmp_path / "layers"
+    d.mkdir()
+    (d / "stream.geojsonl").write_bytes(_feature("stream", 8, section_id=11, ord=3))
+    (d / f"{L.LAKE_LINK}.geojsonl").write_bytes(
+        _feature("stream", 8, 9, section_id=21, ord=3)
+        + _feature("stream", 10, L.ladder.MAX_ZOOM, section_id=22, ord=2, le=1))
+    runs = {}
+
+    def fake_run(cmd):
+        runs[Path(cmd[cmd.index("-o") + 1]).name] = [orjson.loads(ln) for a in cmd if a.endswith(".geojsonl")
+                                                     for ln in Path(a).read_bytes().splitlines() if ln.strip()]
+        Path(cmd[cmd.index("-o") + 1]).write_bytes(b"")
+
+    monkeypatch.setattr(tippe, "_run", fake_run)
+    monkeypatch.setattr(tippe, "check", lambda: None)
+    tippe.build(d, tmp_path / "atlas.pmtiles")
+    top = {f["id"]: f for f in runs["high.mbtiles"]}
+    assert set(top) == {11, 22}
+    assert top[22]["properties"] == {"ord": 2, "le": 1}
+    assert L.END_ATTR in L.tile_attrs(L.BY_NAME["stream"])
+
+
+def test_the_export_marks_only_a_link_that_ends_at_the_top_zoom(tmp_path):
+    from pipeline.deliver.tiles.export import _writer
+    write, close = _writer(tmp_path, L.BY_NAME["stream"], L.LAKE_LINK)
+    line = {"type": "LineString", "coordinates": [[-123.0, 49.0], [-123.1, 49.1]]}
+    write(line, {"section_id": 1, "ord": 2}, 9, 12)            # its lake from z13
+    write(line, {"section_id": 2, "ord": 2}, 9, 11)            # its lake from z12
+    close()
+    feats = [orjson.loads(ln) for ln in (tmp_path / f"{L.LAKE_LINK}.geojsonl").read_bytes().splitlines()]
+    assert [(f["properties"]["section_id"], f["properties"].get("le"), f["tippecanoe"]["maxzoom"]) for f in feats] == \
+        [(1, 1, 12), (2, None, 11)]

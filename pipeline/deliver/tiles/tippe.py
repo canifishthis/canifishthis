@@ -446,9 +446,14 @@ def build(layer_dir: Path, out: Path, *, minzoom: int = 4, maxzoom: int = ladder
 
         top_dir = Path(tmp) / "top"
         top_dir.mkdir()
-        # (T493) a lake's link stops the zoom before its lake, so never at the top (no lake starts after it): left in,
-        # its vertices would pin the same route's in `under_lake` (see `_copy_layer`)
+        # (T493) a lake's link stops the zoom before its lake. (T1438/T1439, owner 2026-12-07 option 2) a lake the
+        # ladder first draws at z13 is stamped at the top zoom and marked `lt`, so ITS link ends at the top zoom: that
+        # link (and only that one, `max_minzoom=maxzoom` drops every link that stops sooner) goes into the top pass,
+        # marked `le` by the export, for the style to draw below z13 only. Its vertices are shared with the same
+        # route in `under_lake` (`lt`) in this pass and are kept on both: the two are one line, never drawn together.
         top_all, _ = _inputs([f for f in banded if f.stem not in DRAWN_INTO], top_dir, None)
+        top_links, _ = _inputs([f for f in banded if f.stem in DRAWN_INTO], top_dir, maxzoom)
+        top_all += top_links
         own = [f for f in top_all if f.stem in OWN_PASS]
         top_files = [f for f in top_all if f.stem not in OWN_PASS]
         alone_dir = Path(tmp) / "alone"
