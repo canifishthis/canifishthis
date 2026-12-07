@@ -29,19 +29,29 @@ function closeSearch(ctx) {
 `);
 }
 
-// The result row opened: tapped (the map frames it), then the sheet is swiped up to its "Open <water>" button, which at this
-// size sits under the fold (iOS's top size is about 3x; open-result's own tap finds no button on the screen).
+// The result row opened: tapped (the map frames it), then its "Open <water>" button tapped where it stands. (T1418, owner
+// 2026-12-06 "Fix both") the picked row scrolls to the list's top at this size, so the button is in view with no swipe:
+// this step is the proof (it swiped the sheet up to it before the fix).
 function openResult(ctx) {
   const r = runYaml(ctx.dir, `open-${Date.now()}`, `appId: ca.canifishthis.app
 ---
 - tapOn: { text: "${ROW}", index: 0 }
 - waitForAnimationToEnd: { timeout: 4000 }
-- swipe: { start: "50%, 90%", end: "50%, 40%", duration: 600 }
-- swipe: { start: "50%, 60%", end: "50%, 80%", duration: 600 }
 - tapOn: { text: "Open ([^s]|s[^p]|sp[^o]|spo[^t]|spot[^ ]).*", index: 0 }
 - waitForAnimationToEnd: { timeout: 4000 }
 `);
   if (!r.ok) throw new Error(`open ${ROW} failed: ${r.said}`);
+}
+
+// A sheet closed by its Done button.
+function closeSheet(ctx) {
+  runYaml(ctx.dir, `close-sheet-${Date.now()}`, `appId: ca.canifishthis.app
+---
+- runFlow:
+    when: { visible: "Done" }
+    commands:
+      - tapOn: "Done"
+`);
 }
 
 async function find(ctx, q) {
@@ -101,10 +111,27 @@ export const largestTextIos = {
         return `was ${was}`;
       });
       if (want('map')) await check('the map: top bar, rail, tab bar', async () => { await d.sleep(3000); return seen('map', [...TAB_BAR, 'Search waters and towns', 'My location', 'Choose layers']); });
-      if (want('search')) await check('search: a query and its results', async () => {
+      if (want('search')) await check('search: a query, its results, a picked row (its Open button in view)', async () => {
         await find(ctx, Q);
         await d.sleep(2000);
-        return seen('search-results', [Q, 'Close search', 'Clear search text']);
+        const a = await seen('search-results', [Q, 'Close search', 'Clear search text']);
+        const r = runYaml(ctx.dir, `pick-${Date.now()}`, `appId: ca.canifishthis.app
+---
+- tapOn: { text: "${ROW}", index: 0 }
+- waitForAnimationToEnd: { timeout: 4000 }
+`);
+        if (!r.ok) throw new Error(`tap ${ROW} failed: ${r.said}`);
+        const b = await seen('search-picked', [/^Open Coquitlam River/]);
+        return `${a}, ${b}`;
+      });
+      if (want('day')) await check('the day picker (Earlier / Today / Later in view)', async () => {
+        await ctx.ios.toMap(ctx);
+        closeSearch(ctx); await d.sleep(800);
+        ctx.flow('tap-id', { ID: 'map-day' });
+        await d.sleep(1500);
+        const f = await seen('day', [/^(Day before|One day earlier)$/, /^(Day after|One day later)$/]);
+        closeSheet(ctx);
+        return f;
       });
       if (want('water')) for (const [view, tab] of Object.entries(TABS)) {
         await check(`a water's page, ${view} tab (${Q})`, async () => {

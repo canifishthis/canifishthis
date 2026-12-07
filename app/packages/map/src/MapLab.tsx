@@ -7,6 +7,7 @@
 import { Switch, Text, View } from "react-native";
 import { LAB_DEFAULT, setLab, useLab, type Lab } from "./lab";
 import type { MapChrome } from "./map-props";
+import { TEXT_GROWTH_CAP } from "./textCap";
 
 const TEXT = "Archivo_400Regular", SEMI = "Archivo_600SemiBold";
 
@@ -38,14 +39,14 @@ export function MapLab({ chrome }: { chrome: MapChrome }) {
       {ROWS.map((r) => (
         <View key={r.key} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
           <View style={{ flexShrink: 1 }}>
-            <Text style={{ color: chrome.ink, fontFamily: SEMI, fontSize: 12, lineHeight: 15 }}>{r.label}</Text>
-            <Text style={{ color: chrome.sub, fontFamily: TEXT, fontSize: 12, lineHeight: 14 }}>{r.hint}</Text>
+            <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: SEMI, fontSize: 12, lineHeight: 15 }}>{r.label}</Text>
+            <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.sub, fontFamily: TEXT, fontSize: 12, lineHeight: 14 }}>{r.hint}</Text>
           </View>
           <Switch testID={`map-lab-${r.key}`} accessibilityLabel={r.label} value={lab[r.key] === r.on}
                   onValueChange={(v) => setLab({ [r.key]: v ? r.on : r.off } as Partial<Lab>)} />
         </View>
       ))}
-      <Text testID="map-lab-state" style={{ color: chrome.sub, fontFamily: TEXT, fontSize: 12, lineHeight: 14 }}>
+      <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} testID="map-lab-state" style={{ color: chrome.sub, fontFamily: TEXT, fontSize: 12, lineHeight: 14 }}>
         {changed.length ? `Differs from today: ${changed.join(", ")}. Resets when the app restarts.` : "Today's map."}
       </Text>
     </View>

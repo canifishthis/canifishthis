@@ -51,13 +51,14 @@ import { LoadingState } from "./LoadingState";
 import { Icon } from "./icons";
 import { NATIVE_DRIVER, useReducedMotion } from "./motion";
 import { TOP_BAR, searchPanelWidth } from "./TopBar";
-import { TYPE } from "./type";
+import { LABEL_SCALE, TYPE } from "./type";
+import { useCappedScale } from "./textScale";
 import type { Palette } from "./theme";
 import { sheetRows, type Row } from "./search/rows";
 import { SheetRow } from "./search/SheetRow";
 import { hitProps } from "./regs/hit";
 import { CoachScrollContext, useCoachScroller } from "./coachScroll";
-import { stopRow } from "./search/keys";
+import { pickedRow, stopRow } from "./search/keys";
 import { resultsProps, revealStop } from "./search/listKeys";
 
 /** How far down the sheet sits at HALF: this share of its full height goes below the screen's edge. */
@@ -180,6 +181,14 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
     const index = stopRow(rowsNow.current, pick, active);
     if (index >= 0) list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: false });
   }, [active, pick]);
+  // (T1418, owner 2026-12-06 "Fix both") at a large text size the picked row is tall and the half sheet short: the row is
+  // scrolled to the list's top, under the count, so its open action (›, "Open <water>") is in view and can be tapped.
+  // At or under LABEL_SCALE nothing moves, as before.
+  const grown = useCappedScale() > LABEL_SCALE;
+  const picked = open ? pickedRow(rows, pick) : -1;
+  useEffect(() => {
+    if (grown && picked >= 0) list.current?.scrollToIndex({ index: picked, viewPosition: 0, animated: false });
+  }, [grown, picked]);
   const listData = useMemo(() => ({ pick, active }), [pick, active]);
   if (!shown) return null;
   const drop = Math.round(height * HALF_DROP);

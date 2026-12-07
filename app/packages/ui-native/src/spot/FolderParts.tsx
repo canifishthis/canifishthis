@@ -12,7 +12,7 @@ import { useBackLayer, type FolderRow, type MoveInChoice } from "@app/ui";
 import { ErrorState } from "../ErrorState";
 import { Button } from "../Button";
 import { Icon } from "../icons";
-import { TYPE } from "../type";
+import { CAPPED_SCALE, TYPE } from "../type";
 import { GUTTER, type Palette } from "../theme";
 import { hitProps } from "../regs/hit";
 
@@ -61,7 +61,7 @@ export function FolderNameForm({ palette, initial, onSave, onCancel }: {
                           style={{ ...SCRIM, backgroundColor: palette.wash }}>
       <View accessibilityLabel={title} style={cardStyle(palette)}>
         <Text accessibilityRole="header" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{title}</Text>
-        <TextInput value={name} onChangeText={(t) => { setName(t); setRefused(null); }} autoFocus onSubmitEditing={save}
+        <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={name} onChangeText={(t) => { setName(t); setRefused(null); }} autoFocus onSubmitEditing={save}
                    returnKeyType="done" placeholder={W.form.placeholder} placeholderTextColor={palette.faint}
                    accessibilityLabel={W.form.nameLabel} testID="folder-name-input" maxLength={60}
                    style={{ ...TYPE.body, color: palette.ink, minHeight: 48, borderWidth: 1, borderColor: palette.line,

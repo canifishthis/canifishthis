@@ -27,8 +27,11 @@ export const GLANCE_WORDS = {
 export const SOURCE_WORDS = {
   /** a row's or a block's tag, by its rule source */
   tag: { dfo: "DFO", bc: "B.C." },
-  /** a salmon bar some of whose days are the rule book's (core `SalmonSourceBy`) */
-  salmonTag: { dfo: "DFO", both: `DFO + ${RULE_BOOK}`, book: RULE_BOOK },
+  /**
+   * The ONE merged block's tag (T1207). (T1418, owner 2026-12-06: "Change to dfo only for that tag always") the Salmon
+   * block's head is `tag.dfo` whoever's days its bar holds: "DFO + B.C. Synopsis" ran off the screen at large text.
+   */
+  salmonTag: { book: RULE_BOOK },
   /** the two blocks' names, the tag beside each */
   salmon: "Salmon",
   game: "Game fish",

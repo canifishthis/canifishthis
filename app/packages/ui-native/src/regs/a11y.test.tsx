@@ -262,9 +262,10 @@ describe("6. font scaling", () => {
     expect(header.map((t) => t.id)).toContain("Vedder River");
     // the tab chips are control labels: capped at LABEL_SCALE (1.3) like every label
     expect(header.filter((t) => t.mfm !== "2" && t.mfm !== "1.3")).toEqual([]);
-    // and nothing else is capped: the page's sentences grow as far as the reader asked
+    // and the page's sentences grow as far as the reader asked, up to the app's one cap: (T1418, owner 2026-12-06 "Cap 2x")
+    // 2x on both phones, Android's largest (`Text.tsx`)
     // (a `Badge`'s word is a control label: capped at `LABEL_SCALE` like every label, and its box grows instead, T1395)
-    expect(keep.filter((t) => !t.id.startsWith("n:") && !t.id.startsWith("kicker:badge") && !t.id.startsWith("kicker:tag") && t.mfm !== "")).toEqual([]);
+    expect(keep.filter((t) => !t.id.startsWith("n:") && !t.id.startsWith("kicker:badge") && !t.id.startsWith("kicker:tag") && t.mfm !== "2")).toEqual([]);
   });
 
   it("the header's place row grows with the text — as many lines as the name needs, never cut (T517: the Vedder's part " +

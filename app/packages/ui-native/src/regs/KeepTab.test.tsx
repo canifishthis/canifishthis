@@ -229,10 +229,14 @@ describe("(T879, owner 2026-11-18 \"Two headers, one table\") both blocks first,
     expect(screen.getAllByTestId("glance:salmon")).toHaveLength(1);
   });
 
-  it("(T907) a bar some of whose days are the B.C. Synopsis's says so on its block head only", () => {
-    render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={keepOf(vedder1010)} dateLabel="Oct 10" palette={LIGHT} actions={actions} salmonStrip={{ ...STRIP, by: "both" } as never} glance={{ salmon }} />);
-    expect([screen.getByTestId("salmon-strip-title:tag").textContent, within(screen.getByTestId("glance:salmon")).queryAllByText("DFO + B.C. Synopsis").length])
-      .toEqual(["DFO + B.C. Synopsis", 0]);
+  it("(T1418, owner 2026-12-06 \"dfo only for that tag always\") the Salmon block's head reads DFO whoever's days its bar holds", () => {
+    const tags = (["dfo", "both", "book"] as const).map((by) => {
+      render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={keepOf(vedder1010)} dateLabel="Oct 10" palette={LIGHT} actions={actions} salmonStrip={{ ...STRIP, by } as never} glance={{ salmon }} />);
+      const t = screen.getByTestId("salmon-strip-title:tag").textContent;
+      cleanup();
+      return t;
+    });
+    expect(tags).toEqual(["DFO", "DFO", "DFO"]);
   });
 
   it("(T907) one value column: every row of the list ends in ONE end slot of one width (›, the folds' arrow, or none)", () => {

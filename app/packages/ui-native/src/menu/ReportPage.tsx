@@ -19,7 +19,7 @@ import { contactVM, diagnosticRows, emailProblem, mailtoUrl, MENU_WORDS, PRIVACY
 import { useReportSend, type ReportSender } from "@app/ui";
 import { Button } from "../Button";
 import { Choice } from "../Sheet";
-import { TYPE } from "../type";
+import { CAPPED_SCALE, TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
 import { hitProps } from "../regs/hit";
 import { NoneLine } from "../EmptyState";
@@ -88,7 +88,7 @@ export function ReportPage({ diagnostics, contact, palette, sender = null }: {
       )}
       <View style={{ gap: SPACE.s2 }}>
         <Text style={{ ...TYPE.section, color: palette.sub }}>{ask.what}</Text>
-        <TextInput testID="report-what" value={what} onChangeText={setWhat} multiline placeholder={ask.hint}
+        <TextInput maxFontSizeMultiplier={CAPPED_SCALE} testID="report-what" value={what} onChangeText={setWhat} multiline placeholder={ask.hint}
                    accessibilityLabel={ask.what} placeholderTextColor={palette.faint} textAlignVertical="top"
                    style={{ ...TYPE.body, color: palette.ink, minHeight: 112, borderWidth: 1.5, borderColor: palette.ink,
                             borderRadius: palette.r.box, padding: SPACE.s3, backgroundColor: palette.card }} />
@@ -97,7 +97,7 @@ export function ReportPage({ diagnostics, contact, palette, sender = null }: {
       {tx.send && (
         <View style={{ gap: SPACE.s2 }}>
           <Text style={{ ...TYPE.section, color: palette.sub }}>{w.email}</Text>
-          <TextInput testID="report-email" value={email} onChangeText={setEmail} placeholder="name@example.com"
+          <TextInput maxFontSizeMultiplier={CAPPED_SCALE} testID="report-email" value={email} onChangeText={setEmail} placeholder="name@example.com"
                      accessibilityLabel={w.email} placeholderTextColor={palette.faint} autoCapitalize="none"
                      autoCorrect={false} keyboardType="email-address" inputMode="email" autoComplete="email"
                      style={{ ...TYPE.body, color: palette.ink, borderWidth: 1.5,

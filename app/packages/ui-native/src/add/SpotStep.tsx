@@ -12,7 +12,7 @@ import { MiniMap } from "../MiniMap";
 import { Icon } from "../icons";
 import { Block } from "../spot/parts";
 import { ParkingBlock } from "../spot/Parking";
-import { TYPE } from "../type";
+import { CAPPED_SCALE, TYPE } from "../type";
 import { hitProps } from "../regs/hit";
 import type { Palette } from "../theme";
 import type { TileEndpoints } from "@app/map";
@@ -77,11 +77,11 @@ export function SpotStep({ palette, add, tiles, theme, locate, onNext }: {
         </View>
       )}
       <Block palette={palette} title={W.name}>
-        <TextInput value={add.title} onChangeText={add.setTitle} inputAccessoryViewID={ADD_NEXT_BAR} placeholder={add.water?.name ?? W.nameHint}
+        <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={add.title} onChangeText={add.setTitle} inputAccessoryViewID={ADD_NEXT_BAR} placeholder={add.water?.name ?? W.nameHint}
                    placeholderTextColor={palette.faint} accessibilityLabel={W.name} testID="add-name" style={field} />
       </Block>
       <Block palette={palette} title={W.about}>
-        <TextInput value={add.about} onChangeText={add.setAbout} multiline inputAccessoryViewID={ADD_NEXT_BAR}
+        <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={add.about} onChangeText={add.setAbout} multiline inputAccessoryViewID={ADD_NEXT_BAR}
                    placeholder={W.aboutHint} placeholderTextColor={palette.faint} accessibilityLabel={W.about}
                    testID="add-about" style={{ ...field, minHeight: 96, textAlignVertical: "top" }} />
       </Block>

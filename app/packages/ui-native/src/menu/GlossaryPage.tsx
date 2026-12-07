@@ -26,7 +26,7 @@ import { SheetBlockView } from "../regs/SheetBody";
 import { openBook } from "../regs/openBook";
 import { hitProps } from "../regs/hit";
 import { Icon } from "../icons";
-import { TYPE } from "../type";
+import { CAPPED_SCALE, TYPE } from "../type";
 import { GUTTER, SPACE, type Palette } from "../theme";
 
 /** the rail's width: the strip a thumb lands on */
@@ -94,7 +94,7 @@ function SearchBox({ q, setQ, palette }: { q: string; setQ: (s: string) => void;
                      borderColor: focused ? palette.accent : palette.ink, borderRadius: palette.r.box,
                      paddingHorizontal: focused ? 11.5 : 12, backgroundColor: palette.card }}>
         <Icon name="search" colour={palette.sub} size={20} />
-        <TextInput value={q} onChangeText={setQ} placeholder={MENU_WORDS.glossary.search}
+        <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={q} onChangeText={setQ} placeholder={MENU_WORDS.glossary.search}
                    accessibilityLabel={MENU_WORDS.glossary.search} placeholderTextColor={palette.faint}
                    autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing"
                    onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}

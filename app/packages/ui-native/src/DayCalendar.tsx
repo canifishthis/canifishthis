@@ -22,6 +22,7 @@ import { Icon, type IconName } from "./icons";
 import type { Palette } from "./theme";
 import { TYPE, LABEL_PROPS, LABEL_SCALE } from "./type";
 import { hitProps } from "./regs/hit";
+import { useCappedScale } from "./textScale";
 
 /** A thumb's target: every button here is at least this tall and wide. */
 const TARGET = 44;
@@ -91,6 +92,9 @@ export function DayCalendar({ palette, day, onDay, range, now: nowProp }: {
 }) {
   const now = nowProp ?? bcNow();
   const shown = day ?? now;
+  // (T1418, owner 2026-12-06 "we fix day buttons") past LABEL_SCALE the month grid fills the sheet's first screen: Earlier /
+  // Today / Later move ABOVE it, so they are in view without a scroll. At or under it, under the grid as before.
+  const stepsFirst = useCappedScale() > LABEL_SCALE;
   const [view, setView] = useState({ year: shown.getFullYear(), month: shown.getMonth() });
   // the month follows the day when the day moves (a step, a key, Today) — IN THE SAME RENDER, not an effect after it:
   // the focus effect below must see the new month's cells in the commit the day lands, or a key across a month edge
@@ -147,9 +151,20 @@ export function DayCalendar({ palette, day, onDay, range, now: nowProp }: {
   const cellsShown = m.weeks.flat().filter((c) => c !== null);
   const tabStop = (cellsShown.find((c) => c!.chosen) ?? cellsShown.find((c) => !c!.disabled))?.iso;
 
+  // (T1203) the row wraps at a large text size: a button drops to the next line, never off the edge
+  const steps = (
+    <View testID="day-steps" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between",
+                                      ...(stepsFirst ? { marginBottom: 4 } : { marginTop: 4 }) }}>
+      <Btn palette={palette} text={DAY_PICKER.earlier} label={DAY_PICKER.earlierLabel} onPress={() => step(-1)} enabled={canEarlier} />
+      <Btn palette={palette} text={DAY_PICKER.today} label={DAY_PICKER.todayLabel} onPress={() => onDay(null)} strong />
+      <Btn palette={palette} text={DAY_PICKER.later} label={DAY_PICKER.laterLabel} onPress={() => step(1)} enabled={canLater} />
+    </View>
+  );
+
   return (
     <View testID="day-calendar" style={{ width: "100%", maxWidth: 380, alignSelf: "center", gap: 6 }}>
       <Text style={{ ...TYPE.small, color: palette.sub, textAlign: "center" }}>{showingLine(day, now)}</Text>
+      {stepsFirst && steps}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Btn palette={palette} icon="back" label={DAY_PICKER.prevMonth} onPress={() => moveMonth(-1)} enabled={m.prev} />
         <Text accessibilityRole="header" style={{ ...TYPE.bodyStrong, fontSize: 16, color: palette.ink }}>{m.title}</Text>
@@ -204,12 +219,7 @@ export function DayCalendar({ palette, day, onDay, range, now: nowProp }: {
           )}
         </View>
       )}
-      {/* (T1203) the row wraps at a large text size: a button drops to the next line, never off the edge */}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
-        <Btn palette={palette} text={DAY_PICKER.earlier} label={DAY_PICKER.earlierLabel} onPress={() => step(-1)} enabled={canEarlier} />
-        <Btn palette={palette} text={DAY_PICKER.today} label={DAY_PICKER.todayLabel} onPress={() => onDay(null)} strong />
-        <Btn palette={palette} text={DAY_PICKER.later} label={DAY_PICKER.laterLabel} onPress={() => step(1)} enabled={canLater} />
-      </View>
+      {!stepsFirst && steps}
     </View>
   );
 }
