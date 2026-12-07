@@ -41,6 +41,18 @@ river twice. Each 5 steps (4 with Standard, 2 for the whole river). Not shown: r
 rings on the river. The Standard / Close-up choice must show an example picture of each (what the map looks like at
 that detail) before he picks how that looks.
 
+## Round 3 (2026-12-06): the Standard / Close-up example pictures
+Mock branch `mock/T1411-picker-proposal` (never merged; the sheet `tickets/T1411-files/corridors-detail-examples.png`
+lives on that branch only, kept out of main for the pictures budget). Every example is live Mapbox satellite of the
+SAME spot at the SAME zoom (14), drawn only from the tiles that detail saves (Standard to tile zoom 13, Close-up to 15).
+Today (#646): two small pictures of different places at zooms 12 and 14. A two square pictures side by side, each
+picture is the button; B one large picture under a Standard / Close-up switch; C full-width rows with a picture and a
+line. Mamquam sizes: Standard about 22.6 MB, Close-up about 152.2 MB.
+
+## Owner answer 2026-12-06, round 3 (dialog, after `corridors-detail-examples.png`)
+"A: Side by side (Recommended)" — build A inside the ring picker: two square pictures of the same spot at the same
+zoom, side by side; each picture is the choice; its size under it.
+
 ## Built (2026-12-06, PR feat/T1411-corridor-rings): pick A, the rings, with the details side by side
 The rings are dragged on the map (snapped to the river line, whole km, mouth first); the download is the river line cut
 at the km. Standard / Close-up as two square pictures (the owner's "A: Side by side"). Proved with real drags on both
@@ -59,9 +71,11 @@ picture budget).
   - The link is in the saved record, so a new part that finishes while the app is closed still removes the old one at
     the next start.
   - What the old part holds is not counted as "already on this device" in the new size.
-  - New words (proposals until he says yes): the two card lines, "Choose another part", and the line about removing
-    the old part.
+  - New words, owner 2026-12-06 (dialog, after `corridors-rings-card.jpg`): "Keep them (Recommended)": the two card
+    lines, "Choose another part", and the line about removing the old part stay.
 - 2, the size card, the note and the "Detail" heading: keep them (kept).
 - 3, the saved part's outline: "bolder". Built: a thick accent edge (4 to 7 px by zoom) on a wider case in the card
   colour, so it stands out on satellite. A part still downloading keeps the thin grey edge.
+- A saved lake (no rings): its card shows only the "Satellite saved" line. Owner 2026-12-06 (dialog): "Line only
+  (Recommended)".
 Picture: `corridors-rings-card.jpg` (both phones: the card, the bolder outline, the rings opened on the part saved).

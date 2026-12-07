@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SPLASH_WORDS, splashLineFor } from "./uiWords";
+import { MAP_CREDIT_LINE_WORDS, mapCreditLine, SPLASH_WORDS, splashLineFor } from "./uiWords";
 
 describe("the splash line (T244, owner 2026-10-29)", () => {
   it("is short, and no line promises fish", () => {
@@ -10,5 +10,13 @@ describe("the splash line (T244, owner 2026-10-29)", () => {
     const n = SPLASH_WORDS.lines.length;
     expect([splashLineFor(0), splashLineFor(n), splashLineFor(-1), splashLineFor(Number.NaN)])
       .toEqual([SPLASH_WORDS.lines[0], SPLASH_WORDS.lines[0], SPLASH_WORDS.lines[1], SPLASH_WORDS.lines[0]]);
+  });
+});
+
+describe("the map's printed credit line (T1435, owner 2026-12-06)", () => {
+  it("says, whole, who is credited: Mapbox and OpenStreetMap, Maxar on satellite, and the Province", () => {
+    expect(mapCreditLine(false)).toBe("© Mapbox © OpenStreetMap · Province of BC");
+    expect(mapCreditLine(true)).toBe("© Mapbox © OpenStreetMap © Maxar · Province of BC");
+    expect(Object.keys(MAP_CREDIT_LINE_WORDS)).toEqual(["streets", "satellite"]);
   });
 });

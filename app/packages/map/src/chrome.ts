@@ -98,8 +98,12 @@ export interface FootRow {
  * own the credit button is ours (the ©). The web has no engine of that kind: `NO_ENGINE_CREDITS`. The shell reads these and
  * names no engine.
  */
-export interface EngineCredits { readonly logo: boolean; readonly sdkButton: boolean }
-export const NO_ENGINE_CREDITS: EngineCredits = { logo: false, sdkButton: false };
+export interface EngineCredits {
+  readonly logo: boolean; readonly sdkButton: boolean;
+  /** (T1435) our printed credit line stands over the row, and the row has no credit button (the SDK's (i) is off) */
+  readonly line: boolean;
+}
+export const NO_ENGINE_CREDITS: EngineCredits = { logo: false, sdkButton: false, line: false };
 /** The Mapbox logo's box: 85 x 21 (iOS `LogoView`, Regular); the SDK sets it and it is never restyled. */
 export const MAPBOX_LOGO = { width: 85, height: 21 } as const;
 const ROWS = new Map<string, FootRow>();
@@ -109,10 +113,12 @@ export interface FootRowOpts {
   readonly width?: number;
   /** is Esri's badge drawn (satellite with a provider that asks for one)? Absent: no */
   readonly badge?: boolean;
+  /** (T1435) the printed credit line stands over the row: no credit button in the row, the scale follows the logo */
+  readonly line?: boolean;
 }
 export function footRow(insetBottom: number, engineLogo: boolean, scaleShown: boolean, opts: FootRowOpts = {}): FootRow {
-  const { width = Infinity, badge = false } = opts;
-  const key = `${insetBottom}|${engineLogo}|${scaleShown}|${width}|${badge}`;
+  const { width = Infinity, badge = false, line = false } = opts;
+  const key = `${insetBottom}|${engineLogo}|${scaleShown}|${width}|${badge}|${line}`;
   let row = ROWS.get(key);
   if (!row) {
     const G = GEOMETRY;
@@ -120,7 +126,7 @@ export function footRow(insetBottom: number, engineLogo: boolean, scaleShown: bo
     const mid = foot + G.scaleTall / 2;                         // the row's middle line: the scale's centre
     const out = (G.target - G.chip) / 2;
     const credit = { left: G.scaleLeft + (engineLogo ? MAPBOX_LOGO.width : -out), bottom: insetBottom };
-    const scaleLeft = credit.left + out + G.chip + G.buttonGap;
+    const scaleLeft = line ? G.scaleLeft + (engineLogo ? MAPBOX_LOGO.width : 0) + G.buttonGap : credit.left + out + G.chip + G.buttonGap;
     const inRow = scaleShown ? scaleLeft + G.scaleMax + G.scaleRing + G.gap : scaleLeft;
     // THE MAPBOX LOGO + ESRI'S BADGE AT A PHONE'S WIDTH do not fit in one row (the logo's 85 px move everything right): the
     // badge then stands on its own line over the row, from the grid's left edge, and the row's top rises over it
@@ -151,5 +157,7 @@ export const GEOMETRY = {
   // scaleCard: how far its card stands out above it (native/ScaleBar.tsx, T1400)
   scaleLeft: 16, scaleMax: 92, scaleBottom: 8, scaleTall: 26, scaleCard: 5, scaleRing: 6, buttonGap: 14,
   right: 16, bottom: 10, chip: 28, target: 44, gap: 6, esriBadgeMax: 100, cardMax: 340,
+  // (T1435) the printed credit line: its words (12 px, the floor for words) and its card's height with the frame (14 + 2 x 4 + 2 x 1)
+  lineFont: 12, lineHeight: 14, lineCard: 24,
 } as const;
 

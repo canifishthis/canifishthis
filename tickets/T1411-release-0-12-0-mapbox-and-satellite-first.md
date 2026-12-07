@@ -75,7 +75,7 @@ Flaky: T1300 (the 0.10.0 cut) · T1265 (the review-tool fork crash and memory).
 ## 4. Map speed (the rest)
 T1266 the web map ignores a first tap on a slow line · T1264 the map comes back to the same spot · T1091 a fresh
 Standard map fetches only what it needs, with T1104's refused-slice retry · T733 the Run timing tab switch · T1363
-the canal highlight on Info.
+the canal highlight on Info. Tile size (T1324, owner pick D, 434 -> 212 MB): T1438-T1448, order in T1324.
 
 ## 5. Small UI (`ui` agent)
 T1377 keyboard over search results · T1379 the tapped forecast day shows it is picked · T1380 glossary buttons and
@@ -144,7 +144,7 @@ Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's b
   needs to play nice with more offlineline maps too" (two details; pictures close enough to show the difference; the
   Map tab card re-laid out to match Offline maps; proposal first).
 - [x] 2026-12-06 — the corridor picker, round 2 (`T1411-files/corridors-picker-v2.png`: A drag rings on the river,
-  B slide a bar, C tap twice) → "I like A drag the rings but also the closeup/ lower res toggles need example images".
-- [x] 2026-12-04 — T1191 (the naming model, set for 0.12.0 on 12-01) against today's app-only scope: later data release,
-  keep in 0.12.0, or decide later? → "this seems obsolete? " (2026-12-04); shown it is half done (access tags built,
-  the composer never built): "Keep it in 0.12.0" (2026-12-04). Step 7 above.
+  B slide a bar, C tap twice) → "I like A drag the rings but also the closeup/ lower res toggles need example images";
+  round 3, the detail examples: "A: Side by side" (`T1411-files/corridors-picker-proposal.md` "Round 3").
+- [x] 2026-12-04 — T1191 (the naming model) against the app-only scope → "this seems obsolete? "; shown it is half
+  done (access tags built, the composer never built): "Keep it in 0.12.0" (2026-12-04). Step 7 above.

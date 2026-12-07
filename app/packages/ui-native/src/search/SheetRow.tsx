@@ -76,8 +76,9 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, stat
        */
       <View testID="search-recents" style={{ borderTopWidth: 1, borderTopColor: palette.line, marginTop: 10,
                                              paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12, gap: 8 }}>
-        <View style={{ flexDirection: "row", alignItems: "baseline" }}>
-          <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.faint }}>{SEARCH_FIND.recent}</Text>
+        {/* (T1418) at the largest text size the heading and Clear are wider than the row: Clear drops under the heading, whole */}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 12 }}>
+          <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.faint, flexShrink: 1 }}>{SEARCH_FIND.recent}</Text>
           <Pressable {...hitProps({ w: 40, h: 14 })} testID="search-clear-recents" onPress={onClearRecents} accessibilityRole="button"
                      accessibilityLabel={SEARCH_FIND.clearLabel} style={{ marginLeft: "auto" }}>
             <Text style={{ ...TYPE.section, color: palette.accent }}>{SEARCH_FIND.clear}</Text>

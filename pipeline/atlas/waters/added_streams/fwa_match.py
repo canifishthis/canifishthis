@@ -20,6 +20,7 @@ from typing import Optional
 
 from pyproj import Transformer
 from shapely.geometry import LineString, Point
+from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
 from pipeline.common.models import BlkChain
@@ -33,6 +34,40 @@ _DUP = 0.80           # covered >= this -> duplicate (drop, favour FWA)
 _EXT = 0.30           # covered >= this -> overlaps FWA (partial) -> duplicate unless a real tail extends
 _MIN_TAIL_FRAC = 0.15  # the novel tail must be at least this fraction of the municipal line
 
+#: T1437 (owner 2026-12-06, "build it"): a NAMED line that is not a "… Trib" line and runs on an UNNAMED FWA line for
+#: part of its length keeps only its OWN reach, joined to the FWA line where they part, and its name goes onto the FWA
+#: line. Thunderbird Creek (Squamish) was minted whole on top of FWA 360440012 (~900 m within 6 m) because it was
+#: 29.2 % covered, just under `_EXT`. The limits are the owner's picks:
+_OWN_REACH_MIN_RUN = 200.0      # a contiguous run at least this long within tol of the unnamed FWA line ...
+_OWN_REACH_MIN_M = 100.0        # ... the kept own reach at least this long ...
+_OWN_REACH_MIN_FRAC = 0.15      # ... and at least this fraction of the line ...
+_OWN_REACH_MAX_DISCARD = 200.0  # ... and at most this much of the line's own geometry (off every FWA line by more
+                                # than `wide`) thrown away: the trim keeps one piece, so a mid-line overlap would drop
+                                # real creek. This cap blocks Gray Creek (629 m) and Little Stawamus Creek (1,373 m).
+
+
+def _longest_run(line: LineString, fwa_geom: LineString, tol: float) -> float:
+    """The longest contiguous stretch of ``line`` (measured along it) within ``tol`` of ``fwa_geom``. A gap out of
+    the buffer shorter than ``tol`` is bridged: a wobble is not a break."""
+    inter = line.intersection(fwa_geom.buffer(tol))
+    parts = ([inter] if inter.geom_type == "LineString"
+             else [g for g in getattr(inter, "geoms", []) if g.geom_type == "LineString"])
+    iv = sorted((min(a, b), max(a, b)) for p in parts if not p.is_empty and p.length > 0
+                for a, b in [(line.project(Point(p.coords[0])), line.project(Point(p.coords[-1])))])
+    if not iv:
+        return 0.0
+    best, (s0, e0) = 0.0, iv[0]
+    for s1, e1 in iv[1:]:
+        if s1 - e0 <= tol:
+            e0 = max(e0, e1)
+        else:
+            best, s0, e0 = max(best, e0 - s0), s1, e1
+    return max(best, e0 - s0)
+
+
+def _lines_of(g) -> list:
+    return [g] if g.geom_type == "LineString" else [p for p in getattr(g, "geoms", []) if p.geom_type == "LineString"]
+
 
 @dataclass
 class Match:
@@ -45,6 +80,7 @@ class Match:
     fwa_name: str = ""
     clip3005: Optional[LineString] = None   # extension: the novel tail only
     divergence: Optional[tuple] = None      # extension: (x, y) where the tail meets the FWA line
+    name_blk: str = ""                      # T1437: the unnamed FWA blk this novel was trimmed off; it takes the name
 
 
 @dataclass
@@ -129,7 +165,24 @@ def _longest_unique(line: LineString, fwa_geom: LineString, tol: float) -> Optio
     return max(parts, key=lambda p: p.length) if parts else None
 
 
-_NAME_TOL_M = 400.0    # a name-matched FWA stream this close is the same river even if offset (wide rivers)
+def _own_reach(line: LineString, index: "_FwaIndex", i: int, tol: float, wide: float) -> Optional[LineString]:
+    """T1437: the reach of ``line`` to keep when it runs on the unnamed FWA line ``i`` for part of its length, or None
+    when the owner's limits (`_OWN_REACH_*`) say keep it whole: the run is short, a tail continues past the FWA line's
+    end (an extension), the kept reach is too short, or the trim would throw away too much of the line's own course."""
+    g = index.geoms[i]
+    if _longest_run(line, g, tol) < _OWN_REACH_MIN_RUN or _tail_past_end(line, g, tol) is not None:
+        return None
+    uniq = _longest_unique(line, g, tol)
+    if uniq is None or uniq.length < max(_OWN_REACH_MIN_M, _OWN_REACH_MIN_FRAC * line.length):
+        return None
+    near = unary_union([index.geoms[j].buffer(wide) for j in index.candidates(line, wide)])
+    thrown = line.difference(uniq.buffer(1.0)).difference(g.buffer(tol)).difference(near)
+    if sum(p.length for p in _lines_of(thrown)) > _OWN_REACH_MAX_DISCARD:
+        return None
+    return uniq
+
+
+_NAME_TOL_M = 400.0   # a name-matched FWA stream this close is the same river even if offset (wide rivers)
 
 
 def _norm(s: str) -> str:
@@ -171,6 +224,12 @@ def classify(line3005: LineString, index: _FwaIndex, tol: float = _TOL_M, wide: 
                 return _dup_match(m, index, i)
     if best_i < 0:
         return m                                              # novel (nothing even in the wide band)
+    if muni_name and not _looks_like_trib(muni_name) and not _norm(index.name[best_i]) \
+            and best_covb < ext and best_covw < dup:
+        own = _own_reach(line3005, index, best_i, tol, wide)
+        if own is not None:                                   # T1437: novel, its own reach only; the name goes onto
+            m.clip3005, m.name_blk = own, index.blk[best_i]   # the unnamed FWA line (build_dataset emits it)
+            return m
     if muni_name and _looks_like_trib(muni_name) and not _norm(index.name[best_i]):
         return m                    # a tributary-named line hugging an UNNAMED FWA line is a DISTINCT
                                     # tributary -> novel (mints a sub-code below the mainstem that shares
@@ -210,7 +269,7 @@ def _name_candidate(m: Match) -> Optional[NameCandidate]:
     fwa = (m.fwa_name or "").strip()
     if fwa and key(fwa) == key(muni):
         return None                                          # same name, nothing to add
-    return NameCandidate(target_gnis=_fwa_gnis(m), target_blk=m.fwa_blk, name=muni,
+    return NameCandidate(target_gnis=_fwa_gnis(m), target_blk=m.fwa_blk or m.name_blk, name=muni,
                          display=not fwa, conflict=bool(fwa))
 
 
@@ -232,10 +291,10 @@ def match_features(features: list[dict], fwa_chains: list[BlkChain],
             continue
         m = classify(line, index, tol=tol, muni_name=ft.get("properties", {}).get("name", ""))
         m.feature = ft
-        setattr(m, "_fwa_gnis", gnis_by_blk.get(m.fwa_blk, ""))
+        setattr(m, "_fwa_gnis", gnis_by_blk.get(m.fwa_blk or m.name_blk, ""))
         counts[m.klass] += 1
         matches.append(m)
-        if m.klass in ("duplicate", "extension"):
+        if m.klass in ("duplicate", "extension") or m.name_blk:    # T1437: a trimmed novel names its FWA line
             cand = _name_candidate(m)
             if cand:
                 candidates.append(cand)

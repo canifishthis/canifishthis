@@ -114,6 +114,9 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
     if (st.cross) onCross(st.cross.item as ItemId, st.cross.part); else act({ type: dir });
   };
   const regsRing = useCoachTarget("map:regs");
+  // (T1418) the reader's text size: past LABEL_SCALE the "Flows into" line gets lines, not "…"
+  const textScale = useCappedScale();
+  const exitLines = textScale > LABEL_SCALE ? 3 : 1;
   // (T688) a wholly tidal water lists no part, so the map has no view model: it frames the water itself and says what is
   // true (a tidal water), instead of keeping the last water's camera under "not available"
   const td = useTidalWaterMap(store.value ?? null, item, !!store.value && wm.state === "ready" && vm === null);
@@ -272,14 +275,14 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                 {/* (T345) the mouth meets tidal water: the line is said, with no way into it */}
                 {dv.exit?.tidal && (
                   <View style={{ minHeight: EXIT_SLOT, justifyContent: "center" }} testID="water-map-exit">
-                    <Text numberOfLines={1} maxFontSizeMultiplier={CAPPED_SCALE} style={{ ...TYPE.body, color: palette.faint }}>{dv.exit.label}</Text>
+                    <Text numberOfLines={exitLines} maxFontSizeMultiplier={CAPPED_SCALE} style={{ ...TYPE.body, color: palette.faint }}>{dv.exit.label}</Text>
                   </View>
                 )}
                 {dv.exit && !dv.exit.tidal && (
                   <Pressable onPress={() => onOpenWater(dv.exit!.item as ItemId, dv.exit!.part)} accessibilityRole="link"
                              accessibilityLabel={dv.exit.label} testID="water-map-exit"
                              style={{ minHeight: EXIT_SLOT, flexDirection: "row", alignItems: "center", columnGap: SPACE.s1 }}>
-                    <Text numberOfLines={1} maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.bodyStrong, color: palette.accent, flexShrink: 1 }}>{dv.exit.label}</Text>
+                    <Text numberOfLines={exitLines} maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.bodyStrong, color: palette.accent, flexShrink: 1 }}>{dv.exit.label}</Text>
                     <Chevron kind="next" colour={palette.sub} />
                   </Pressable>
                 )}

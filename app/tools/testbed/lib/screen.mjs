@@ -74,6 +74,17 @@ export function squeezed(n, { minPerChar = 8, lineMax = 70 } = {}) {
   return len >= 4 && h(n) <= lineMax && w(n) / len < minPerChar;
 }
 
+/**
+ * (T1418) A text given less width than its characters need AT A KNOWN FONT SIZE (`fontPx`, in pixels): `len * fontPx * perEm`,
+ * 0.42 em a character, narrower than the app's narrowest tabular figures, so a whole label is never flagged. `squeezed` above
+ * takes a fixed 8 px a character, which passes "5 k…" at the largest size (80 px for 4 characters at a 73 px font); this one
+ * scales with the text. The caller names the font: only where it is known (the scale bar's label is 12 sp at the OS font scale).
+ */
+export function cutShort(n, { fontPx, perEm = 0.42 } = {}) {
+  const len = [...n.text].length;
+  return len >= 3 && w(n) < len * fontPx * perEm;
+}
+
 /** Why a label is "missing or cut off", or null when it reads whole: empty, not drawn, off the screen's sides, squeezed. */
 export function labelProblem(n, { screenW, what = n?.id || 'label' } = {}) {
   if (!n) return `${what}: not on screen`;

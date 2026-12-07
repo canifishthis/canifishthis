@@ -33,11 +33,14 @@ import { firstRelaunchIos } from './scenarios-ios/first-relaunch.mjs';
 import { t831Ios, t836Ios } from './scenarios-ios/l6-shots.mjs';
 import { t938Ios } from './scenarios-ios/t938.mjs';
 import { t1417Ios } from './scenarios-ios/t1417.mjs';
+import { largestTextIos } from './scenarios-ios/largest-text.mjs';
 import { pushIos } from './scenarios-ios/push.mjs';
 import { spotTapIos } from './scenarios-ios/spot-tap.mjs';
 import { parkingMenuIos } from './scenarios-ios/parking-menu.mjs';
 import { spotZoomIos } from './scenarios-ios/spot-zoom.mjs';
 import { infoPanIos } from './scenarios-ios/info-pan.mjs';
+import { creditsLineIos } from './scenarios-ios/credits-line.mjs';
+import { creditsSmallIos } from './scenarios-ios/credits-small.mjs';
 import { corridorsIos } from './scenarios-ios/corridors.mjs';
 import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
 import { mapBottomIos } from './scenarios-ios/map-bottom.mjs';
@@ -171,6 +174,8 @@ const shot = (ctx, name) => device.screenshot(path.join(ctx.dir, `T313-${name}.p
 
 // ---------- the scenarios ----------
 const SCENARIOS = [
+  creditsLineIos,
+  creditsSmallIos,
   { id: 'first-open', title: 'Install / first open: the app starts against staging and reaches the map',
     async run(ctx) {
       await ctx.step('launch; the first-run notice, the tour and the prompts closed; the map tab up', async () => {
@@ -671,6 +676,8 @@ const SCENARIOS = [
   conditionsIos,
   // (T832) a river that loses its standing at a horizon change shows none on iOS (the null-clear fix), pixels read
   nullClearsIos,
+  // (T1418) the key screens at the largest accessibility text size, by name only
+  largestTextIos,
   // (T884) the fish sheet's big number on iOS (Cultus Lake, Black crappie) at three text sizes
   t884Ios,
   // (T912) an update goes on with the app closed (Home, then the process ended): the T722 background session

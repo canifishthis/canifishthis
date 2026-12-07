@@ -37,3 +37,18 @@ export function splashLineFor(seed: number): string {
   const i = Number.isFinite(seed) ? Math.abs(Math.floor(seed)) % lines.length : 0;
   return lines[i]!;
 }
+
+/**
+ * (T1435, owner 2026-12-06 "A printed line") THE MAP'S PRINTED CREDIT LINE on a Mapbox phone map: the words stand on the map
+ * without a tap (Mapbox: text attribution on the map when the SDK's (i) is off; OpenStreetMap: legible, no tap needed), and a
+ * tap on them opens the credits card. Satellite adds Maxar, which Mapbox asks for with its satellite imagery.
+ */
+export const MAP_CREDIT_LINE_WORDS = {
+  streets: "© Mapbox © OpenStreetMap · Province of BC",
+  satellite: "© Mapbox © OpenStreetMap © Maxar · Province of BC",
+} as const;
+
+/** The printed credit line's words for the ground drawn. */
+export function mapCreditLine(satellite: boolean): string {
+  return satellite ? MAP_CREDIT_LINE_WORDS.satellite : MAP_CREDIT_LINE_WORDS.streets;
+}

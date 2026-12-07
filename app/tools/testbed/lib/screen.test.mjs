@@ -1,7 +1,7 @@
 // (T603) node --test app/tools/testbed/lib/screen.test.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { all, bcDay, blankShare, BLANK_AT, chipProblem, find, idOf, inside, labelProblem, parse, shown, squeezed, wayTo, within } from './screen.mjs';
+import { all, bcDay, blankShare, BLANK_AT, chipProblem, find, idOf, inside, labelProblem, parse, shown, squeezed, cutShort, wayTo, within } from './screen.mjs';
 
 const node = (id, cls, text, desc, b) => `<node index="0" text="${text}" resource-id="${id}" class="android.widget.${cls}" content-desc="${desc}" bounds="[${b[0]},${b[1]}][${b[2]},${b[3]}]" />`;
 const XML = `<hierarchy>${[
@@ -114,4 +114,17 @@ test('wayTo: a node outside its scroll view comes back inside out; below it is d
   assert.equal(wayTo(at(2100, 2190), band), 1, 'cut by the foot');
   assert.equal(wayTo(at(250, 320), band), -1, 'cut by the head');
   assert.equal(wayTo(null, band), null, 'not in the tree: the caller keeps its way');
+});
+
+test('(T1418) cutShort: a text narrower than its characters need at its known size FAILS; a whole one does not', () => {
+  // the scale bar's label: 12 sp at font scale 2.0 and density 3.025 is a 73 px font
+  const fontPx = 12 * 2 * 3.025;
+  const ns = parse(`<hierarchy>${[
+    node('', 'TextView', '5 km', '', [48, 2150, 128, 2241]),            // the pre-fix scale bar: 80 px for 4 characters (20 px each: squeezed's 8 passes it)
+    node('', 'TextView', '5 km', '', [48, 2150, 190, 2241]),            // whole: the box grown to its label
+    node('', 'TextView', '200 m', '', [48, 2150, 215, 2241]),
+  ].join('')}</hierarchy>`);
+  const bad = ns.filter((x) => cutShort(x, { fontPx })).map((x) => `${x.text}@${x.box.x1 - x.box.x0}`);
+  assert.deepEqual(bad, ['5 km@80']);
+  assert.equal(squeezed(ns[0]), false, 'the old 8 px a character check passes the very box this one fails');
 });

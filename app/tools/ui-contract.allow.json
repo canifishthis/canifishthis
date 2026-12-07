@@ -42,10 +42,6 @@
       }
     },
     "packages/map/src/native/MapOverlays.tsx": {
-      "U10": {
-        "count": 1,
-        "reason": "before T1401: a typed map edge (8, 10, 14); becomes MAP_EDGE in the UI sweep"
-      },
       "U3": {
         "count": 1,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
@@ -57,6 +53,10 @@
       "U9": {
         "count": 3,
         "reason": "before T1401: a Pressable with no visible hitProps / 44 (the a11y walk is the real check); moves in the UI sweep"
+      },
+      "U10": {
+        "count": 1,
+        "reason": "before T1401: a typed map edge (8, 10, 14); becomes MAP_EDGE in the UI sweep"
       }
     },
     "packages/map/src/native/ScaleBar.tsx": {
@@ -965,7 +965,7 @@
     },
     "packages/ui-native/src/regs/YearStrip.tsx": {
       "U3": {
-        "count": 14,
+        "count": 13,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       }
     },
