@@ -98,6 +98,7 @@ export function HelpPage({ palette, theme, onWalkthrough, onOffline }: {
   const F = HELP_WORDS.facts;
   return (
     <>
+      <Text testID="help-intro" style={{ ...TYPE.body, color: palette.ink }}>{HELP_WORDS.intro}</Text>
       {key.map((s) => <Section key={s.key} s={s} palette={palette} theme={theme} />)}
       {/* (T873) offline and updates as one-line facts, then what they open */}
       <View testID="help-facts" style={{ gap: SPACE.s2 }}>

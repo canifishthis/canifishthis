@@ -194,7 +194,7 @@ export interface HelpSection {
 export const HELP_MAP_KEY: readonly HelpSection["key"][] = ["colours", "lines", "salmon", "runs"];
 
 /** (T1214, owner 2026-11-28) how to zoom out without pinching: the switch's place, said once for both platforms */
-const ZOOM_LINE = "Turn on Zoom buttons in More > Settings > Display";
+const ZOOM_LINE = "To show Zoom buttons, go to More, then Settings, then Display.";
 
 /**
  * (T873, owner 2026-11-18: "This help page is way way to verbose it is not helpful...") A PAGE READ IN TEN SECONDS: the
@@ -204,6 +204,8 @@ const ZOOM_LINE = "Turn on Zoom buttons in More > Settings > Display";
  */
 export const HELP_WORDS = {
   title: "Help",
+  /** (T1292, owner 2026-12-07, pick A) the one line on top: each map's own Key button, and this page as the whole key */
+  intro: "Each map has a Key button. It shows that map's colours. This page shows them all.",
   /**
    * (T873) syncing, updates and offline in one-line facts, then the buttons (Offline maps, the walkthrough). The app's
    * and the web's differ where the platform does: a browser keeps no offline copy.
@@ -217,19 +219,18 @@ export const HELP_WORDS = {
       ZOOM_LINE,
     ],
     web: [
-      "This page needs a signal; the phone app works without one.",
-      "Spots are saved in the phone app only.",
+      "This page needs a signal. The phone app works without one.",
       ZOOM_LINE,
     ],
     /** the button to the Offline maps page (the app only) */
     offlineMaps: "Offline maps",
   },
   sections: {
-    colours: "Map colours (the day shown)",
-    lines: "Marks and areas",
-    salmon: "Salmon mode",
-    runs: "Runs tab",
-    badges: "Data badges (More tab)",
+    colours: "Rules map: Game fish",
+    lines: "Rules map: marks and areas",
+    salmon: "Rules map: Salmon",
+    runs: "Facts map: Runs",
+    badges: "Data badges (on More)",
     bell: "The bell",
     sync: "The refresh button",
   } satisfies Record<HelpSection["key"], string>,
@@ -324,8 +325,9 @@ export function helpVM(platform: "web" | "app" = "app"): readonly HelpSection[] 
       { key: "run-none", swatch: { kind: "run", state: "none", dotted: false }, name: RUN_WORDS.legend.none, note: HELP_WORDS.runs.none },
     ]),
     // (T873) the top bar's two, then the More tab's badges
-    sec("sync", SYNC_KINDS.map((k) => ({
-      key: `sync-${k}`, swatch: { kind: "sync", sync: SYNC_EXAMPLE[k]() }, name: SYNC_NAME[k], note: HELP_WORDS.sync[k] }))),
+    // (T1292) the web's top bar draws no refresh button (probed in the web build, 2026-12-07), so its Help names none
+    ...(platform === "web" ? [] : [sec("sync", SYNC_KINDS.map((k) => ({
+      key: `sync-${k}`, swatch: { kind: "sync", sync: SYNC_EXAMPLE[k]() }, name: SYNC_NAME[k], note: HELP_WORDS.sync[k] })))]),
     // (T909) the web's search bar draws no bell, so its Help names none
     ...(platform === "web" ? [] : [sec("bell", [{ key: "bell", swatch: { kind: "bell" }, name: HELP_WORDS.bell.name, note: HELP_WORDS.bell.note }])]),
     sec("badges", FRESH_KINDS.map((k) => ({
