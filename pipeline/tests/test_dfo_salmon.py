@@ -1780,11 +1780,11 @@ def test_the_shared_overrides_file_is_actually_loaded():
     returns [] — every match run did that until it was caught. The sentinel belongs to
     `reach.covered.make_matcher`."""
     from pipeline.regs.matching.matcher import load_overrides
-    from pipeline.atlas.reach.covered import DEFAULT_OVERRIDES
+    from pipeline.atlas.reach.covered import default_overrides
 
     assert load_overrides("__default__") == []
-    assert DEFAULT_OVERRIDES.exists()
-    assert len(load_overrides(DEFAULT_OVERRIDES)) > 400
+    assert default_overrides().exists()
+    assert len(load_overrides(default_overrides())) > 400
 
 
 def test_item_ids_is_a_list_so_one_name_can_be_several_waters():
@@ -1903,9 +1903,9 @@ def test_skip_overrides_are_ignored_on_the_dfo_side():
     the skip only suppressed a good match."""
     from pipeline.regs.dfo_salmon.match import drop_skips
     from pipeline.regs.matching.matcher import load_overrides
-    from pipeline.atlas.reach.covered import DEFAULT_OVERRIDES
+    from pipeline.atlas.reach.covered import default_overrides
 
-    allo = load_overrides(DEFAULT_OVERRIDES)
+    allo = load_overrides(default_overrides())
     kept = drop_skips(allo)
     # `skip` has since been removed from the file entirely (see
     # test_no_override_uses_skip_any_more), so this is now a no-op safety net that
@@ -1964,9 +1964,9 @@ def test_no_override_uses_skip_any_more():
     which should LINK) and "there is no correct item" (which should be `not_found`).
     Neither is a reason to refuse a name outright."""
     from pipeline.regs.matching.matcher import load_overrides
-    from pipeline.atlas.reach.covered import DEFAULT_OVERRIDES
+    from pipeline.atlas.reach.covered import default_overrides
 
-    ov = load_overrides(DEFAULT_OVERRIDES)
+    ov = load_overrides(default_overrides())
     assert ov, "overrides file should not be empty"
     assert [e for e in ov if e.get("not_found")], "not_found should now be in use"
     offenders = [(e.get("criteria") or {}).get("name_verbatim") for e in ov if e.get("skip")]
@@ -1982,12 +1982,12 @@ def test_not_found_does_not_fall_through_to_a_wrong_name_match():
     Redfern Lake. Falling through would bind the wrong lake."""
     from pipeline.regs.matching.matcher import (build_id_index, build_name_index,
                                            build_override_index, load_overrides, match_row)
-    from pipeline.atlas.reach.covered import DEFAULT_OVERRIDES
+    from pipeline.atlas.reach.covered import default_overrides
     from pipeline.atlas.registry.io import load_registry
 
     reg = load_registry(need(None, "atlas", under_test.atlas() / "registry.json", ATLAS_HINT))
     ni, ii = build_name_index(reg), build_id_index(reg)
-    ovx = build_override_index(load_overrides(DEFAULT_OVERRIDES))
+    ovx = build_override_index(load_overrides(default_overrides()))
 
     r = match_row(0, {"water": "REDFERN LAKE", "region": "REGION 5", "mu": ["5-15"]},
                   reg, ni, ii, ovx)
@@ -2000,12 +2000,12 @@ def test_not_found_does_not_fall_through_to_a_wrong_name_match():
 def test_a_renamed_water_links_instead_of_being_refused():
     from pipeline.regs.matching.matcher import (build_id_index, build_name_index,
                                            build_override_index, load_overrides, match_row)
-    from pipeline.atlas.reach.covered import DEFAULT_OVERRIDES
+    from pipeline.atlas.reach.covered import default_overrides
     from pipeline.atlas.registry.io import load_registry
 
     reg = load_registry(need(None, "atlas", under_test.atlas() / "registry.json", ATLAS_HINT))
     ni, ii = build_name_index(reg), build_id_index(reg)
-    ovx = build_override_index(load_overrides(DEFAULT_OVERRIDES))
+    ovx = build_override_index(load_overrides(default_overrides()))
     for name, region, item in [("ISHKHEENICKH RIVER", "REGION 6", "gnis:4069"),
                                ("TSEAX RIVER", "REGION 6", "gnis:3828"),
                                ("COPPER RIVER", "REGION 6", "gnis:3137")]:
