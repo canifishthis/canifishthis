@@ -25,7 +25,7 @@ import { createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, cr
 import { bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
 import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openCrashSettingStore, openZoomButtonsStore, openDepthUnitStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openMeteo } from "@app/data/spots";
-import { Button, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, type ThemeName,
+import { Button, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createZoomButtonsSetting, ZoomButtonsRoot, createDepthUnitSetting, DepthUnitRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
          loadRegsStore, reportFailure, resumeNoteOf, resumeNoteText, startNeedsRelease, startNoticeLine, takeResumeNote,
@@ -166,7 +166,7 @@ function BootNetLine({ colour }: { colour: string }) {
   const loaded = now.downloads.reduce((a, d) => a + d.loaded, 0);
   const total = now.downloads.every((d) => d.total !== null) ? now.downloads.reduce((a, d) => a + (d.total ?? 0), 0) : null;
   return (
-    <Text testID="boot-slow" style={{ color: colour, fontSize: 12, textAlign: "center", paddingHorizontal: 24 }}>
+    <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-slow" style={{ color: colour, fontSize: 12, textAlign: "center", paddingHorizontal: 24 }}>
       {[said, progressWords(loaded, total)].filter(Boolean).join(" · ")}
     </Text>
   );
@@ -181,7 +181,7 @@ function BootStillLine({ bytes, colour }: { bytes: number | null; colour: string
   const { mode } = useNet();
   if (!useDownloadStill(bytes)) return null;
   return (
-    <Text testID="boot-still" style={{ color: colour, fontSize: 13, textAlign: "center", paddingHorizontal: 24 }}>
+    <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-still" style={{ color: colour, fontSize: 13, textAlign: "center", paddingHorizontal: 24 }}>
       {stillLine(mode.offline)}
     </Text>
   );
@@ -217,10 +217,10 @@ function BootScreen({ palette, line, words, saying = false, children }: {
         <LoaderLine palette={palette}>
           {saying
             ? <SayingLine style={{ ...loaderLineText(palette), paddingHorizontal: 24 }} />
-            : <Text testID="boot-line" style={{ ...loaderLineText(palette), paddingHorizontal: 24 }}>{line}</Text>}
+            : <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-line" style={{ ...loaderLineText(palette), paddingHorizontal: 24 }}>{line}</Text>}
         </LoaderLine>
         {/* (T852) the step beneath, a step quieter than the line above it (as in the owner's pick B) */}
-        <Text testID="boot-words" style={{ ...TYPE.small, color: palette.sub, textAlign: "center", paddingHorizontal: 24 }}>{words}</Text>
+        <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-words" style={{ ...TYPE.small, color: palette.sub, textAlign: "center", paddingHorizontal: 24 }}>{words}</Text>
         {children}
       </View>
     </View>
@@ -698,7 +698,7 @@ export default function App() {
       {failed ? (
         <View testID="boot-failed" style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 32,
                        gap: 8 }}>
-          <Text style={{ color: palette.ink, fontSize: 16, textAlign: "center" }}>
+          <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.ink, fontSize: 16, textAlign: "center" }}>
             {INSTALL_WORDS.failed}
           </Text>
           {bootUpdateVM ? (
@@ -712,7 +712,7 @@ export default function App() {
                         onRetry={tooOld ? undefined : retryBoot} retryLabel={INSTALL_WORDS.retry} retryTestID="boot-retry" />
           )}
           {APP_ENV.env === "local" && (
-            <Text style={{ color: palette.faint, fontSize: 12, textAlign: "center" }}>
+            <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.faint, fontSize: 12, textAlign: "center" }}>
               {failed} {INSTALL_WORDS.serve}
             </Text>
           )}
@@ -721,7 +721,7 @@ export default function App() {
         <View style={{ flex: 1 }}>
         {/* (T369) a start that opened less than its link named says so (a place this release does not hold) */}
         {startNotice && (
-          <Text testID="start-notice" accessibilityRole="button" onPress={() => setNoticeShut(true)}
+          <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="start-notice" accessibilityRole="button" onPress={() => setNoticeShut(true)}
                 style={{ color: palette.sub, fontSize: 12, paddingVertical: 6, paddingHorizontal: 12 }}>
             {startNotice}
           </Text>
@@ -729,7 +729,7 @@ export default function App() {
         {/* (T1016) the page is older than what the server serves: one line, one action */}
         <ReplacedBanner palette={palette} notice={replacedNotice} />
         {rolledBack && (
-          <Text style={{ color: palette.sub, fontSize: 12, paddingVertical: 6, paddingHorizontal: 12 }}>
+          <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.sub, fontSize: 12, paddingVertical: 6, paddingHorizontal: 12 }}>
             {rolledBackLine(rolledBack)}
           </Text>
         )}
@@ -780,7 +780,7 @@ export default function App() {
           {/* (T298) on mobile data, asked once before the first download; the answer is kept as the setting */}
           {mobileAsk && (
             <View testID="boot-mobile-ask" style={{ alignItems: "center", gap: 10, paddingHorizontal: 24 }}>
-              <Text style={{ color: palette.ink, fontSize: 15, textAlign: "center" }}>{MOBILE_DATA_WORDS.prompt(mobileAsk.bytes)}</Text>
+              <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.ink, fontSize: 15, textAlign: "center" }}>{MOBILE_DATA_WORDS.prompt(mobileAsk.bytes)}</Text>
               <View style={{ flexDirection: "row", gap: 10 }}>
                 <Button palette={palette} label={MOBILE_DATA_WORDS.now} testID="boot-mobile-now" grow={false}
                         onPress={() => mobileAsk.answer("now")} />
@@ -790,19 +790,19 @@ export default function App() {
             </View>
           )}
           {askingNotify && (
-            <Text testID="boot-notify-why" style={{ color: palette.sub, fontSize: 13, textAlign: "center", paddingHorizontal: 24 }}>
+            <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-notify-why" style={{ color: palette.sub, fontSize: 13, textAlign: "center", paddingHorizontal: 24 }}>
               {DOWNLOAD_NOTE_WORDS.why}</Text>
           )}
           {stage === "wifi" && (
             <View testID="boot-wifi-wait" style={{ alignItems: "center", gap: 10, paddingHorizontal: 24 }}>
-              <Text style={{ color: palette.sub, fontSize: 13, textAlign: "center" }}>{
+              <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.sub, fontSize: 13, textAlign: "center" }}>{
                 Platform.select({ ios: MOBILE_DATA_WORDS.waitingIos, default: MOBILE_DATA_WORDS.waiting })}</Text>
               {wifiWait && <Button palette={palette} label={MOBILE_DATA_WORDS.now} kind="ghost" grow={false}
                                    testID="boot-wifi-now" onPress={wifiWait} />}
             </View>
           )}
           {mobileSaved && !setup && (
-            <Text testID="boot-mobile-saved" style={{ color: palette.faint, fontSize: 12, textAlign: "center" }}>{MOBILE_DATA_WORDS.saved}</Text>
+            <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-mobile-saved" style={{ color: palette.faint, fontSize: 12, textAlign: "center" }}>{MOBILE_DATA_WORDS.saved}</Text>
           )}
           {/* (T254) on a slow or missing line: said, and how far the map's first file has come */}
           {stage !== "install" && !setup && <BootNetLine colour={palette.faint} />}
@@ -810,10 +810,10 @@ export default function App() {
           {(stage === "install" || setup) && progress && progress.of > 0 && (
             <>
               <StageBar palette={palette} value={downloadFraction(progress)} testID="boot-download-bar" />
-              <Text style={{ color: palette.sub, fontSize: 13 }}>{installLine(progress)}</Text>
+              <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.sub, fontSize: 13 }}>{installLine(progress)}</Text>
               {/* (T298) with the system's downloader the download carries on with the app closed: said; (T722) iOS
                   says what its background session does not survive (a swipe away in the app switcher) */}
-              {!setup && <Text testID="boot-close-ok" style={{ color: palette.faint, fontSize: 12, textAlign: "center", paddingHorizontal: 24 }}>
+              {!setup && <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-close-ok" style={{ color: palette.faint, fontSize: 12, textAlign: "center", paddingHorizontal: 24 }}>
                 {backgroundDownloads ? Platform.select({ ios: MOBILE_DATA_WORDS.closeOkIos, default: MOBILE_DATA_WORDS.closeOk })
                   : INSTALL_WORDS.wifi}</Text>}
             </>
@@ -823,7 +823,7 @@ export default function App() {
           {setup && (
             <>
               <StageBar palette={palette} value={setupFraction(setup)} testID="boot-setup-bar" />
-              <Text style={{ color: palette.sub, fontSize: 13 }}>{setupLine(setup)}</Text>
+              <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.sub, fontSize: 13 }}>{setupLine(setup)}</Text>
             </>
           )}
         </BootScreen>

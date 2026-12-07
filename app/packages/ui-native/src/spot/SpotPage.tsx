@@ -19,7 +19,7 @@ import { ForecastRow } from "../shell/ForecastRow";
 import { Button } from "../Button";
 import { CoachSpot, useCoachTarget } from "../CoachMarks";
 import { Icon } from "../icons";
-import { TYPE } from "../type";
+import { CAPPED_SCALE, TYPE } from "../type";
 import { SectionHead } from "../SectionHead";
 import type { Palette } from "../theme";
 import { hitProps } from "../regs/hit";
@@ -112,11 +112,11 @@ export function SpotPage(p: SpotPageProps) {
       {p.edit ? (
         <View testID="spot-edit" style={{ gap: 22 }}>
           <CoachSpot k="spot:title">
-            <TextInput value={p.edit.title} onChangeText={p.onTitle} inputAccessoryViewID={BARS.title} placeholder={SPOT_WORDS.name}
+            <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={p.edit.title} onChangeText={p.onTitle} inputAccessoryViewID={BARS.title} placeholder={SPOT_WORDS.name}
                        placeholderTextColor={palette.faint} accessibilityLabel={SPOT_WORDS.name} style={{ ...TYPE.title, color: palette.ink }} />
           </CoachSpot>
           <Block palette={palette} title={W.about}>
-            <TextInput value={p.edit.about} onChangeText={p.onAbout} multiline inputAccessoryViewID={BARS.about} placeholder={SPOT_WORDS.aboutHint}
+            <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={p.edit.about} onChangeText={p.onAbout} multiline inputAccessoryViewID={BARS.about} placeholder={SPOT_WORDS.aboutHint}
                        placeholderTextColor={palette.faint} accessibilityLabel={W.about} style={inputStyle} />
           </Block>
           <ParkingBlock palette={palette} parking={p.edit.parking} editable notice={p.parkingNotice}

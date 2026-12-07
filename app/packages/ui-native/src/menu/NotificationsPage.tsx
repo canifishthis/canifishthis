@@ -23,7 +23,7 @@ import { Button } from "../Button";
 import { AlertEditor, AlertStatus, newAlert } from "../AlertMe";
 import { Fold } from "../regs/sheet/Fold";
 import { hitProps } from "../regs/hit";
-import { TYPE } from "../type";
+import { CAPPED_SCALE, TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
 import { errorTone } from "@app/core";
 import { toneColour } from "../tone";
@@ -107,7 +107,7 @@ function AddAlert({ palette, source, n, onDone, onCancel }: { palette: Palette; 
         : (
           <>
             <Text style={{ ...TYPE.metaBold, color: palette.sub }}>{A.step}</Text>
-            <TextInput testID="notify-add-search" value={q} onChangeText={setQ} accessibilityLabel={A.searchAloud}
+            <TextInput maxFontSizeMultiplier={CAPPED_SCALE} testID="notify-add-search" value={q} onChangeText={setQ} accessibilityLabel={A.searchAloud}
                        placeholder={A.search} placeholderTextColor={palette.faint} autoFocus
                        style={{ ...TYPE.body, color: palette.ink, borderWidth: 1.5, borderColor: palette.ink, minHeight: 44,
                                 borderRadius: palette.r.box, padding: SPACE.s2, backgroundColor: palette.card }} />

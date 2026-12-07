@@ -9,6 +9,7 @@
 import { createContext, forwardRef, useContext, type ForwardRefExoticComponent, type ReactNode, type RefAttributes } from "react";
 import { Text as RNText, type TextProps, type TextInstance } from "react-native";
 import { guardChildren } from "./textPresentation";
+import { CAPPED_SCALE } from "./type";
 
 /** undefined outside any pane: no opinion, the platform's own default (and unchanged markup) */
 const SelectableContext = createContext<boolean | undefined>(undefined);
@@ -21,5 +22,8 @@ export function Selectable({ on = true, children }: { on?: boolean; children?: R
 export const Text: ForwardRefExoticComponent<TextProps & RefAttributes<TextInstance>> = forwardRef<TextInstance, TextProps>(function Text(p, ref) {
   const on = useContext(SelectableContext);
   // (T723 item 7) on an iPhone a "↗" or "↩" is asked to draw as text, not as an emoji tile; elsewhere nothing changes
-  return <RNText ref={ref} {...p} selectable={p.selectable ?? on}>{guardChildren(p.children)}</RNText>;
+  // (T1418, owner 2026-12-06 "Cap 2x") text grows at most 2x on both phones: an iPhone's top Accessibility size (past 3x)
+  // draws like Android's largest (2.0); the default size is untouched. A lower cap on one Text (LABEL_SCALE) still wins.
+  return <RNText ref={ref} {...p} maxFontSizeMultiplier={p.maxFontSizeMultiplier ?? CAPPED_SCALE}
+                 selectable={p.selectable ?? on}>{guardChildren(p.children)}</RNText>;
 });

@@ -10,7 +10,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { Linking, Share, Text } from "react-native";
+import { Linking, PixelRatio, Share, Text } from "react-native";
 import { FISH_CREDITS, MENU_WORDS, regsReportWhere, waterReportWhere, type DataInput, type GlossaryTerm, type RegsPage } from "@app/core";
 import type { RegsLoader } from "@app/data/regs";
 import { BackLayerContext, CrashSettingRoot, createCrashSetting, ERROR_LOG, LayoutWidthContext, routeWhere, useBack, useMenu, useRoute, type Back, type BackLayers,
@@ -162,6 +162,19 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
     act(() => { out.menu!.show("about"); }); settle();
     act(() => { out.menu!.show("sources", undefined); }); settle();
     expect(names()).toEqual(["Back", "Back"]);
+  });
+
+  it("(T1418) past 1.3x a data row's status sits under its name, full width at the right; at 1 and 1.3 the row is as before", () => {
+    const at = (scale: number) => {
+      vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(scale);
+      render(<App out={{}} />);
+      const rows = screen.getAllByTestId(/^data-row-/) as HTMLElement[];
+      const shown = screen.getAllByTestId(/^data-shown-/) as HTMLElement[];
+      const out = [new Set(rows.map((r) => r.style.flexWrap)), new Set(shown.map((t) => t.style.width))];
+      cleanup(); vi.restoreAllMocks();
+      return out.map((x) => [...x].join(","));
+    };
+    expect([at(1), at(1.3), at(2)]).toEqual([["", ""], ["", ""], ["wrap", "100%"]]);
   });
 
   it("(T167) the Data block: one summary badge, the in-season warning, then EVERY source as one row — drawn compact, " +

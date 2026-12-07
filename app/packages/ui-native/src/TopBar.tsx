@@ -34,7 +34,8 @@ import { useCoachTarget } from "./CoachMarks";
 import { forwardRef, useState, type ForwardRefExoticComponent, type RefAttributes } from "react";
 import { TextInput, View, useWindowDimensions, type TextInputInstance } from "react-native";
 import { Pressable } from "./Pressable";
-import { SEARCH_BAR, type SyncVM } from "@app/core";
+import { SEARCH_BAR, fieldHint, type SyncVM } from "@app/core";
+import { useCappedScale } from "./textScale";
 import { Icon } from "./icons";
 import { BarControls, barHasControls } from "./BarControls";
 import { TOP_BAR } from "./barParts";
@@ -87,6 +88,7 @@ export const TopBar: ForwardRefExoticComponent<TopBarProps & RefAttributes<TextI
   const panel = searchPanelWidth(useWindowDimensions().width);
   // the field holds the focus (open, or focused but closed): its edge turns accent either way — its one focus mark
   const [focused, setFocused] = useState(false);
+  const textScale = useCappedScale();
   const coach = useCoachTarget("search");   // (T293) the walkthrough's first step points at it
   return (
     // drawn BEFORE the results sheet, so Tab reaches the bar before the panel under it (T69: the order the eye reads);
@@ -133,7 +135,8 @@ export const TopBar: ForwardRefExoticComponent<TopBarProps & RefAttributes<TextI
                      blurOnSubmit={!(CLOSE_KEEPS_FOCUS && panel !== null)}
                      // a click on the focused-but-closed field opens search again (web; the click is no fresh focus)
                      {...closedFieldClick(() => { if (!open) onOpen(); })}
-                     placeholder={placeholder}
+                     // (T1418) a line that would be cut at the reader's text size gives way to the short hint
+                     placeholder={fieldHint(placeholder, textScale)}
                      placeholderTextColor={palette.faint}
                      accessibilityLabel={SEARCH_BAR.label}
                      {...fieldA11y}

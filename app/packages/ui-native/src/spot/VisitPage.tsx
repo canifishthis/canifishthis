@@ -17,7 +17,7 @@ import { flowHoursFillable, needsRefresh, refreshReason, spotTraceLine, windowFi
 import { Button } from "../Button";
 import { Icon } from "../icons";
 import { LeadUpStrip } from "../LeadUpStrip";
-import { TYPE } from "../type";
+import { CAPPED_SCALE, TYPE } from "../type";
 import { SectionHead } from "../SectionHead";
 import type { Palette } from "../theme";
 import { hitProps } from "../regs/hit";
@@ -153,7 +153,7 @@ export function VisitPage(p: VisitPageProps) {
 
       <Block palette={palette} title={W.visit.notes}>
         {editing && p.onNotes ? (
-          <TextInput value={p.edit!.notes} onChangeText={p.onNotes} multiline inputAccessoryViewID={BARS.notes} placeholder={W.visit.notesHint}
+          <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={p.edit!.notes} onChangeText={p.onNotes} multiline inputAccessoryViewID={BARS.notes} placeholder={W.visit.notesHint}
                      placeholderTextColor={palette.faint} accessibilityLabel={W.visit.notes} style={inputStyle} />
         ) : vm.notes.trim() !== "" ? (
           <Text selectable testID="visit-notes" style={{ ...TYPE.body, color: palette.ink }}>{vm.notes}</Text>

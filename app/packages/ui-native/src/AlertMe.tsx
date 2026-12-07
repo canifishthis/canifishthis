@@ -26,7 +26,7 @@ import { Button } from "./Button";
 import { Chip } from "./Chip";
 import { DoneBar } from "./DoneBar";
 import { bringIntoView, CoachScrollContext, type Measurable } from "./coachScroll";
-import { TYPE } from "./type";
+import { CAPPED_SCALE, TYPE } from "./type";
 import { SPACE, type Palette } from "./theme";
 import { errorTone } from "@app/core";
 import { toneColour } from "./tone";
@@ -233,7 +233,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
       {lineKind === "value" && (
         <Field palette={palette} label={E.value(quantity)}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
-            <TextInput testID="alert-form-value" value={text} onChangeText={(t) => { typedByReader.current = true; setText(t); setBad(false); }}
+            <TextInput maxFontSizeMultiplier={CAPPED_SCALE} testID="alert-form-value" value={text} onChangeText={(t) => { typedByReader.current = true; setText(t); setBad(false); }}
                        accessibilityLabel={E.value(quantity)} placeholder={E.value(quantity)}
                        placeholderTextColor={palette.faint} keyboardType="decimal-pad" inputMode="decimal"
                        inputAccessoryViewID="alert-form-value-bar"
@@ -258,7 +258,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
                   onPress={() => { setPct("custom"); setBad(false); }} />
           </View>
           {pct === "custom" && (
-            <TextInput testID="alert-form-pct" value={pctText} onChangeText={(t) => { setPctText(t); setBad(false); }}
+            <TextInput maxFontSizeMultiplier={CAPPED_SCALE} testID="alert-form-pct" value={pctText} onChangeText={(t) => { setPctText(t); setBad(false); }}
                        accessibilityLabel={E.customLabel} placeholder={E.customLabel} placeholderTextColor={palette.faint}
                        keyboardType="number-pad" inputMode="numeric" inputAccessoryViewID="alert-form-pct-bar"
                        style={{ ...TYPE.body, color: palette.ink, borderWidth: 1.5, borderColor: toneColour(palette, errorTone(bad, "ink")),

@@ -11,6 +11,7 @@ import type { MapRenderer } from "../contract";
 import type { MapProps } from "../map-props";
 import { pressSpot } from "../spots";
 import type { Live } from "./live";
+import { TEXT_GROWTH_CAP } from "../textCap";
 
 export function MapOverlays({ live, renderer, spots, spotsSaid, marks, onPressMark, zoomControls, insetTop, furniture, callout }: {
   live: Live;
@@ -33,7 +34,7 @@ export function MapOverlays({ live, renderer, spots, spotsSaid, marks, onPressMa
           {spotsSaid.map((mk) => (
             <Pressable key={mk.key} testID={`spot-mark:${mk.key}`} accessibilityRole="button" aria-label={mk.a11y}
                        onPress={() => pressSpot(mk, spots, (c, o) => renderer.easeTo(c, o))}>
-              <Text>{mk.label ?? ""}</Text>
+              <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP}>{mk.label ?? ""}</Text>
             </Pressable>))}
         </View>) : null}
       {/* (T317) the marks' buttons, for a screen reader only: 1 px, out of the way, never moved with the map */}
@@ -41,7 +42,7 @@ export function MapOverlays({ live, renderer, spots, spotsSaid, marks, onPressMa
         <View style={{ position: "absolute", left: 0, top: 0, width: 1, height: 1, overflow: "hidden" }}>
           {marks.map((k, i) => (
             <Pressable key={i} onPress={() => onPressMark?.(i)} accessibilityRole="button" aria-label={k.a11y}>
-              <Text>{k.label ?? ""}</Text>
+              <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP}>{k.label ?? ""}</Text>
             </Pressable>))}
         </View>) : null}
       {zoomControls ? (
@@ -54,7 +55,7 @@ export function MapOverlays({ live, renderer, spots, spotsSaid, marks, onPressMa
                        style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center",
                                 borderTopWidth: dir === -1 ? 1.5 : 0, borderColor: furniture.ink }}
                        onPress={() => renderer.easeTo({ ...live.camNow.current, zoom: live.asked.current.next(live.camNow.current.zoom, dir, clockNow()) }, { duration: 250 })}>
-              <Text style={{ color: furniture.ink, fontSize: 20, lineHeight: 22, fontFamily: "Archivo_600SemiBold" }}>{glyph}</Text>
+              <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: furniture.ink, fontSize: 20, lineHeight: 22, fontFamily: "Archivo_600SemiBold" }}>{glyph}</Text>
             </Pressable>))}
         </View>) : null}
       {callout ? (
@@ -63,7 +64,7 @@ export function MapOverlays({ live, renderer, spots, spotsSaid, marks, onPressMa
               style={{ position: "absolute", left: Math.max(8, callout.x - 90), top: Math.max(8, callout.y - 64), width: 180,
                        paddingHorizontal: 8, paddingVertical: 5, backgroundColor: furniture.card,
                        borderWidth: 1.5, borderColor: furniture.ink }}>
-          <Text style={{ color: furniture.ink, fontSize: 12, lineHeight: 15, fontFamily: "Archivo_600SemiBold" }}>{callout.title}</Text>
+          <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: furniture.ink, fontSize: 12, lineHeight: 15, fontFamily: "Archivo_600SemiBold" }}>{callout.title}</Text>
         </View>) : null}
     </>
   );

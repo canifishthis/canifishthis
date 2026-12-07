@@ -279,6 +279,8 @@ export const SEARCH_BAR = {
     "Find your next fish spot",
     "Name a lake to fish",
   ],
+  /** (T1418, owner 2026-12-06 "Shorter hint") the hint at a large text size, where a line above would be cut (`fieldHint`) */
+  shortHint: "Lake or river",
 } as const;
 
 /**
@@ -287,6 +289,18 @@ export const SEARCH_BAR = {
  * keeps a margin for the widest glyphs (36-character lines were cut off on a phone).
  */
 export const PLACEHOLDER_MAX = 24;
+
+/**
+ * (T1418) HOW MUCH HINT FITS THE FIELD, in characters times the text scale: at 2x, 15 characters showed before the cut
+ * ("Find a creek to…", Android at its largest size, display size large), so 28 keeps a margin; at the default size every
+ * line fits (24 characters, `PLACEHOLDER_MAX`).
+ */
+export const HINT_FIT = 28;
+
+/** (T1418) The hint drawn in the field: this opening's line, or `shortHint` when that line would be cut at `scale` (the OS text size, capped). */
+export function fieldHint(line: string, scale: number): string {
+  return [...line].length * Math.max(scale, 1) <= HINT_FIT ? line : SEARCH_BAR.shortHint;
+}
 
 /** The placeholder for one opening: `seed` (any number; the app passes a random one, a test a fixed one) picks the line. */
 export function placeholderFor(seed: number): string {

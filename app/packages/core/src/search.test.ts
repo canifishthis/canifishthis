@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  describeBy, duplicateNames, matchTier, PLACEHOLDER_MAX, SEARCH_BAR, nextPlaceholder, placeholderFor, waterCaption,
+  describeBy, duplicateNames, fieldHint, HINT_FIT, matchTier, PLACEHOLDER_MAX, SEARCH_BAR, nextPlaceholder, placeholderFor, waterCaption,
   searchKey, rankWaters, wherePhrase,
   NEAR_KM, kmWords, nearCount, nearRowSub, spokenName, waterRowSub, watersNear, rankPointers, seeLine,
 } from "./search";
@@ -140,6 +140,7 @@ describe("(T48) the top bar's search field and its results sheet", () => {
         show: "Show Hope on the map",
         showPlace: "Show Hope, 5 km N of Hope, on the map",
         placeholders: 8,
+        shortHint: "Lake or river",
       });
   });
 
@@ -155,6 +156,17 @@ describe("(T48) the top bar's search field and its results sheet", () => {
       "Name a lake to fish",
     ]);
     expect(SEARCH_BAR.placeholders.filter((l) => /biting|catch|fish are/i.test(l))).toEqual([]);
+  });
+
+  it("(T1418) the hint at a large text size: each line as it is up to where it would be cut, then the short hint, whole at 2x", () => {
+    expect(SEARCH_BAR.shortHint).toBe("Lake or river");
+    expect([HINT_FIT, [...SEARCH_BAR.shortHint].length * 2 <= HINT_FIT]).toEqual([28, true]);
+    // the default size and 1.15: every line as today
+    expect([1, 1.15].map((s) => SEARCH_BAR.placeholders.map((l) => fieldHint(l, s)))).toEqual([SEARCH_BAR.placeholders, SEARCH_BAR.placeholders]);
+    expect(SEARCH_BAR.placeholders.map((l) => fieldHint(l, 1.3))).toEqual([
+      "Lake or river", "Lake or river", "Lake or river", "Lake or river", "Find a creek to fish", "Where to fish today?",
+      "Lake or river", "Name a lake to fish"]);
+    expect(new Set(SEARCH_BAR.placeholders.map((l) => fieldHint(l, 2)))).toEqual(new Set(["Lake or river"]));
   });
 
   it("every line fits the field at 390 px: at most PLACEHOLDER_MAX characters (measured in Chrome, T48-shots)", () => {

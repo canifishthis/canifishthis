@@ -42,6 +42,11 @@ function stopsAt(rows: readonly Row[], pick: SearchPick): { stop: string; row: n
   return stops;
 }
 
+/** (T1418) The row holding the picked water's (or place's) open action, or -1: what the sheet scrolls into view at a large text size. */
+export function pickedRow(rows: readonly Row[], pick: SearchPick): number {
+  return stopsAt(rows, pick).find((s) => s.stop.startsWith("go:"))?.row ?? -1;
+}
+
 export const goStop = (rowKey: string): string => `go:${rowKey}`;
 /** A pointer's water by its place in the pointer's list: two names in one pointer may lead to the same water. */
 export const seeStop = (rowKey: string, at: number): string => `see:${rowKey}:${at}`;

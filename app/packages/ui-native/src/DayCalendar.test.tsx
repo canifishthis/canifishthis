@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { dayRange } from "@app/core";
+import { PixelRatio } from "react-native";
 import { DayCalendar, MapDayStrip } from "./DayCalendar";
 import { LIGHT } from "./theme";
 
@@ -26,6 +27,23 @@ const btn = (name: string) => screen.getByRole("button", { name });
 const cells = () => screen.getByTestId("day-grid").querySelectorAll("[role=button]");
 
 describe("<DayCalendar>", () => {
+  it("(T1418) past 1.3x Earlier / Today / Later sit ABOVE the month grid, in view without a scroll; at 1 and 1.3, under it", () => {
+    const order = () => [...screen.getByTestId("day-calendar").querySelectorAll("[data-testid=day-steps],[data-testid=day-grid]")]
+      .map((e) => e.getAttribute("data-testid"));
+    const spy = vi.spyOn(PixelRatio, "getFontScale");
+    try {
+      const seen = [1, 1.3, 1.5, 2, 3.1].map((s) => {
+        spy.mockReturnValue(s);
+        mount(null);
+        const o = order().join(" > ");
+        cleanup();
+        return [s, o];
+      });
+      expect(seen).toEqual([[1, "day-grid > day-steps"], [1.3, "day-grid > day-steps"], [1.5, "day-steps > day-grid"],
+                            [2, "day-steps > day-grid"], [3.1, "day-steps > day-grid"]]);
+    } finally { spy.mockRestore(); }
+  });
+
   it("draws the month of the day shown: its line, the month, the week heads and every day in words", () => {
     mount(new Date(2026, 9, 10, 12));
     expect(screen.getByTestId("day-calendar").textContent).toBe(
