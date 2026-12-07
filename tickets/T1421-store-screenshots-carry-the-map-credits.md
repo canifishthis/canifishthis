@@ -1,10 +1,10 @@
 # T1421 — The App Store screenshots show the map as the phone does, with the Mapbox logo and the credits
 
-Status: OPEN — filed 2026-12-04; for 0.12.0 (T1411); terms read and two ways costed 2026-12-06; owner picked A (shoot from the phones); next: the owner picks T1435's option, Claude builds it, then Claude builds the phone capture and re-shoots; the owner uploads
+Status: OPEN — filed 2026-12-04; for 0.12.0 (T1411); owner picked A (shoot from the phones); T1435 is on main (ba5929ab4), so the phones print the credits; next (Claude): the phone capture and the re-shoot; then the owner uploads
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1421 | The App Store screenshots show the map as the phone does, with the Mapbox logo and the credits | OPEN | — | owner: T1435's pick; then Claude: T1435 built, the phone capture, the re-shoot; then owner: the upload |
+| T1421 | The App Store screenshots show the map as the phone does, with the Mapbox logo and the credits | OPEN | — | Claude: the phone capture, the re-shoot; then owner: the upload |
 
 Source: owner 2026-12-04: "make sure ... that the screenshot for apple contain proper watermarking".
 
