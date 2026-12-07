@@ -11,7 +11,8 @@ import { GLANCE_WORDS, OPEN, SALMON_ISSUE_WORDS, SOURCE_WORDS, WORDS, daylightOf
 import { Icon } from "../icons";
 import { Chevron } from "../Chevron";
 import { Badge, BadgeRow } from "../Badge";
-import { TYPE } from "../type";
+import { LABEL_SCALE, TYPE } from "../type";
+import { useCappedScale } from "../textScale";
 import { GUTTER, SPACE, type Palette } from "../theme";
 import { LineText, TermText, type KeepActions } from "./LineText";
 import { RegsPress } from "./RegsPress";
@@ -226,15 +227,16 @@ export function WhereNot({ whereNot, palette, actions }: { whereNot: WhereNotVM;
 }
 
 export function PossessionRow({ possession, palette, actions }: { possession: PossessionVM; palette: Palette; actions: KeepActions }) {
+  const stacked = useCappedScale() > LABEL_SCALE;
   return (
     <RegsPress testID="keep-possession" accessibilityRole="button" onPress={() => actions.onSheet(possession.open)} box={ROW}
                style={{ marginTop: 8, marginHorizontal: GUTTER, paddingVertical: 9, minHeight: 44, flexDirection: "row", alignItems: "center", borderTopWidth: 1.5, borderTopColor: palette.ink }}>
       <View style={{ flex: 1 }}>
-        {/* (T1418) the label and the value side by side when both fit (the default size, as before); at a large text size
-            the value drops under the label, still at the right, so no word breaks inside itself ("Possessio" / "n") */}
-        <View testID="keep-possession-line" style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 8 }}>
-          <Text style={[TYPE.regsBody, { color: palette.ink, flexGrow: 1, flexShrink: 1 }]}>{possession.label}</Text>
-          {!!possession.value && <Text style={[TYPE.regsBodyBold, { color: palette.ink, marginLeft: "auto" }]}>{possession.value}</Text>}
+        {/* (T1418) the label and the value side by side (the default size, as before); past LABEL_SCALE the value sits
+            under the label, at the right, so no word breaks inside itself ("Possessio" / "n" at 2x) */}
+        <View testID="keep-possession-line" style={stacked ? { alignItems: "stretch" } : { flexDirection: "row", alignItems: "center" }}>
+          <Text style={[TYPE.regsBody, { color: palette.ink }, stacked ? null : { flex: 1 }]}>{possession.label}</Text>
+          {!!possession.value && <Text style={[TYPE.regsBodyBold, { color: palette.ink }, stacked ? { textAlign: "right" } : null]}>{possession.value}</Text>}
         </View>
         {/* (T670 K1) the fish the value does not hold for, and the water's own possession limits: never only in the sheet */}
         {possession.also.map((t, i) => (

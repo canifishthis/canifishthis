@@ -109,8 +109,12 @@ export const largestText = {
         await d.sleep(2000);
         const c = await seen('search-picked');
         const H = Number(d.sh('wm size').match(/(\d+)x(\d+)/)[2]);
-        const go = (await look(d)).find((x) => x.desc === `Open ${Q}` && shown(x));
-        if (!go || go.box.y1 > H) problems.push(`search-picked: the "Open ${Q}" button is not on the screen`);
+        const ns = await look(d);
+        const go = ns.find((x) => (x.desc || x.text).startsWith(`Open ${Q}`) && shown(x));
+        if (!go || go.box.y1 > H) {
+          const seenOpen = ns.filter((x) => /^Open/.test(x.desc || x.text)).map((x) => `${x.desc || x.text} ${JSON.stringify(x.box)}`);
+          problems.push(`search-picked: the "Open ${Q}" button is not on the screen (H ${H}; Open nodes: ${seenOpen.join('; ') || 'none'})`);
+        }
         d.sh('input keyevent 4'); await d.sleep(500);
         return `${a}, ${b}, ${c}`;
       });

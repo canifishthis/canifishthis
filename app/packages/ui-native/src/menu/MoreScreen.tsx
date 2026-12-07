@@ -26,7 +26,8 @@ import { Pressable } from "../Pressable";
 import { useLayoutClass, useNotifications } from "@app/ui";
 import { labelled, menuVM, syncRowWords, WORDS, type DataInput, type MenuPageKey, type MoreVM, type SyncVM } from "@app/core";
 import { SyncButton, TOP_BAR } from "../TopBar";
-import { TYPE } from "../type";
+import { LABEL_SCALE, TYPE } from "../type";
+import { useCappedScale } from "../textScale";
 import { GUTTER, MORE_WIDE, SPACE, type Palette, type ThemeName } from "../theme";
 import { FreshDot, FreshBadge } from "./Fresh";
 import { Icon } from "../icons";
@@ -157,6 +158,9 @@ function DataBlock({ vm, palette, sync, onSync }: { vm: MoreVM["data"]; palette:
                                               sync: SyncVM | null; onSync?: () => void }) {
   // a wide row is long from name to date: a hairline between rows carries the eye across (a phone's rows are short)
   const ruled = useContext(Wide);
+  // (T1418, owner 2026-12-06 "a lot of menus sucks in larger text") past LABEL_SCALE a row's status sits under its name,
+  // at the right: beside the name it was squeezed to three lines ("24" / "min" / "ago")
+  const grown = useCappedScale() > LABEL_SCALE;
   return (
     <>
       <Kicker palette={palette}
@@ -202,14 +206,16 @@ function DataBlock({ vm, palette, sync, onSync }: { vm: MoreVM["data"]; palette:
             return (
               <View key={r.k} testID={`data-row-${r.k}`} accessible role="group" accessibilityLabel={r.label}
                     style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s3, minHeight: ruled ? 34 : 32,
+                             ...(grown ? { flexWrap: "wrap" as const } : null),
                              borderTopWidth: ruled && i ? 1 : 0, borderTopColor: palette.line }}>
                 <FreshDot palette={palette} kind={r.badge.kind} />
                 {/* (T1201) reading text, not a fixed-size label: at a large text size the name and its status WRAP, never cut */}
                 <Text style={{ ...TYPE.bodyStrong, fontSize: 14, color: palette.ink, flexShrink: 1 }}>
                   {r.name}
                 </Text>
-                <Text style={{ ...(stale ? TYPE.metaBold : TYPE.meta), color: stale ? palette.ink : palette.sub,
-                               flex: 1, textAlign: "right" }}>
+                <Text testID={`data-shown-${r.k}`}
+                      style={{ ...(stale ? TYPE.metaBold : TYPE.meta), color: stale ? palette.ink : palette.sub,
+                               ...(grown ? { width: "100%" } : { flex: 1 }), textAlign: "right" }}>
                   {r.shown}
                 </Text>
               </View>
