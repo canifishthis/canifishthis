@@ -1,10 +1,10 @@
 # T1075 — A lake's Gear line "Not allowed: Water insects and crayfish · Not on lakes." reads oddly
 
-Status: OPEN.
+Status: DONE (built 810d264aa, the owner's pick A of 2026-12-07; phone pictures not taken).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1075 | A lake's Gear line "Not allowed: Water insects and crayfish · Not on lakes." reads oddly | OPEN —  | | planning chat 2026-11-24 |
+| T1075 | A lake's Gear line "Not allowed: Water insects and crayfish · Not on lakes." reads oddly | DONE | 810d264aa, 42ebec078, 47db6b4dc | — (phone pictures not taken) |
 
 Source: the 0.9.1 chat, 2026-11-24, seen on Dick Lake while working T1051. Picture:
 `docs/app-integration/T1051-shots/report-now.png`.
@@ -23,3 +23,12 @@ the same code path. Model: Opus (rule wording from the cascade). Size: S. Owner:
 
 ## Owner (2026-12-07)
 - [x] Look (picture `T1411-files/step5-a/T1075-*.png`) → "A: no note on a lake": under "Not allowed" on a lake the row carries no note; streams keep "On streams.".
+
+## Built (2026-12-07, T1411 step 5 lane A)
+- Cause: the book's invertebrate bait ban holds at lakes; the gear frame says its reason `not_on_lakes` on the lake's ✕
+  row, which read "Not on lakes." under "Not allowed". `core/src/regs/bait.ts` `baitItems` now says nothing for that reason
+  on a ✕ row (`SILENT_ON_A_BAN`); a stream's ✓ "On streams." is unchanged. Test: `bait.test.ts` (whole notes, both kinds).
+- Count: in release r-cb33c6f1a341, 7,364 named lakes (every one a lake) and 49 unnamed-water keys carry a `not_on_lakes`
+  row on some day (393 gear frames); each loses the note.
+- Pictures (Dick Lake `wbk:328989582`, Gear, web 900 and 390, light and dark): `tickets/T1411-files/step5-built/before-T1075-*.png`,
+  `tickets/T1411-files/step5-built/after-T1075-*.png`. The phone draws the same `ui-native` list; phone pictures were not taken.

@@ -1,10 +1,10 @@
 # T797 — Printed rules the page never shows: "No angling from powered boats" (7 rules), dead fin fish as sturgeon bait, the Shuswap pier exemptions, "wild" on the Pitt Lake caveat
 
-Status: PARTIAL (item 1 merged 7c077fdef (e39bcfed6); items 2 and 4 landed 45fff5e63 (8d7f17709); item 2's one-`says`-per-allowance 6c82b6d53, both allowances shown per the owner (1d3789b08); item 3, the Shuswap pier exemption, fixed as T789 K8 (dbaa009b9); left (Claude): item 5 (size sub-limit hint on other-fish rows, the Cowichan boats line's "on parts", the Halfway and Stellako part labels))
+Status: PARTIAL (item 1 merged 7c077fdef (e39bcfed6); items 2 and 4 landed 45fff5e63 (8d7f17709); item 2's one-`says`-per-allowance 6c82b6d53, both allowances shown per the owner (1d3789b08); item 3, the Shuswap pier exemption, fixed as T789 K8 (dbaa009b9); item 5 E5 built 810d264aa, d827e1e5c (owner pick A 2026-12-07), E7 fixed in the data; left (Claude): E6, the Cowichan boats line's "on parts" (next data build))
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T797 | Printed rules the page never shows: "No angling from powered boats" (7 rules), dead fin fish as sturgeon bait, the Shuswap pier exemptions, "wild" on the Pitt Lake caveat | PARTIAL (items 1-4 landed: 7c077fdef, 45fff5e63, 6c82b6d53, dbaa009b9 (T789 K8); left (Claude): item 5) | e39bcfed6, 8d7f17709, 6c82b6d53 | general audit 2026-11-16, answers checker D1, B2, B3, B4, E5, E6 (its text: git history, the 2026-11-16 audit folder, a6d3bfcf6 (answers.md)) |
+| T797 | Printed rules the page never shows: "No angling from powered boats" (7 rules), dead fin fish as sturgeon bait, the Shuswap pier exemptions, "wild" on the Pitt Lake caveat | PARTIAL (items 1-4 landed: 7c077fdef, 45fff5e63, 6c82b6d53, dbaa009b9 (T789 K8); item 5 E5 810d264aa; left: E6, a data fix for the next data build) | e39bcfed6, 8d7f17709, 6c82b6d53, 810d264aa, d827e1e5c, 47db6b4dc | item 5 E6: a data fix for the next data build (main chat) |
 
 Source: general audit 2026-11-16, answers checker D1, B2, B3, B4, E5, E6 (its text: git history, the 2026-11-16 audit folder, a6d3bfcf6 (answers.md)).
 Owner 2026-11-16 go-ahead card: "Go on all (Recommended)". 2026-11-17 ~15:52, owner on item 2: "Show it (Recommended)" (the
@@ -31,3 +31,15 @@ Done:
 
 ## Owner (2026-12-07)
 - [x] Item 5 E5 look (`T1411-files/step5-proposals-b.md`, pictures `step5-b/T797-*.png`) → "A: line under name": the stored size limit in grey under the fish name ("Only 1 over 90 cm."). E6 stays a data fix for the next data build.
+
+## Built (2026-12-07, T1411 step 5 lane A): item 5 E5
+- `core/src/regs/others.ts` `sizeLines`: each size group the row's stored group holds (`buckets[].sizes`, the pipeline's
+  boxed size groups) that holds the row's fish, worded in core from its numbers (`WORDS.SIZE_ONLY` / `SIZE_NONE` /
+  `SIZE_BETWEEN` / `SIZE_AND`): "Only 1 over 90 cm.", "Only 1 over 40 cm between them.", "Smallmouth bass: none over 40 cm."
+  (a limit on only some of the row's fish names them). Drawn in grey under the name (`KeepBlocks.tsx` `SpeciesRows`,
+  `otherfish-size`); the "· size limit" hint stays only where no size group is stored. Tests: `others.test.ts` (whole
+  strings), `KeepTab.test.tsx` (drawn inside the row's one press).
+- Pictures (Williston Lake Zone B `wbk:-19`, Dec 7, web 900 and 390, light and dark): `tickets/T1411-files/step5-built/before-T797-*.png`,
+  `tickets/T1411-files/step5-built/after-T797-*.png`. Phone pictures not taken (same `ui-native` row). Not checked: a release-backed walk of the
+  3,106 rows proposal b counted.
+- Left: E6 (data, next build); the "What's new" line and the Nicomekl / Serpentine data note above.
