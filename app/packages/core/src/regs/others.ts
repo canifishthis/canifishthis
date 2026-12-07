@@ -21,7 +21,7 @@ import { parentRow, rowTitle } from "./grouphead";
 import { stampLine } from "./tree";
 import type { RegsInputs } from "./inputs";
 import type { OtherFishKeyVM, OtherFishRowVM } from "./model";
-import { cap, clean, Names } from "./names";
+import { cap, clean, lcNames, Names } from "./names";
 import { WORDS } from "./words";
 
 /** (T810 N) The rows-frame rows a trout table replaces (its `covers`, contract Q-D4). */
@@ -109,19 +109,27 @@ export function backOf(r: HydRow): OtherFishRowVM["back"] {
  * (T797 E5, owner 2026-12-07 "A: line under name") A ROW'S STORED SIZE LIMITS, one sentence each, said under its name:
  * the size groups the pipeline stored on the row's group (`buckets[].sizes`, `card.py` "a size cap is a BOXED GROUP")
  * that hold any of the row's fish. Zone B's "Northern pike: only 1 over 90 cm" reads "Only 1 over 90 cm." on the pike
- * row. The number, size, fish and nested limits are the store's; this only words them. A limit holding only some of the
- * row's fish names them. [] when the row's group stores none (then the `· size limit` hint still reads its tree).
+ * row. The number, size, fish, nested limits and the fish not counted are the store's; this only words them, every
+ * stored part. A limit whose fish are not exactly the row's names them. [] when the row's group stores none (then the
+ * `· size limit` hint still reads its tree).
  */
 export function sizeLines(r: HydRow, inp: RegsInputs): readonly string[] {
   const g = r.raw.group;
   if (!g) return [];
-  const mine = new Set(r.members);
+  const sp = inp.statics.exportSpecies, mine = new Set(r.members);
+  const same = (a: readonly string[], b: ReadonlySet<string>) => a.length === b.size && a.every((x) => b.has(x));
   const one = (n: number, cm: number) => (n === 0 ? WORDS.SIZE_NONE(cm) : WORDS.SIZE_ONLY(n, cm));
   return g.buckets.flatMap((b) => b.sizes ?? []).filter((s) => s.species.some((x) => mine.has(x))).map((s) => {
-    const all = r.members.every((x) => s.species.includes(x));
-    const says = one(s.n, s.over_cm) + (s.species.length > 1 ? WORDS.SIZE_BETWEEN : "")
-      + s.then.map((t) => WORDS.SIZE_AND + one(t.n, t.over_cm)).join("") + WORDS.SIZE_END;
-    return all ? cap(says) : Names(inp.statics.exportSpecies, s.species, WORDS.AND) + WORDS.COLON_SP + says;
+    const its = new Set(s.species);
+    // (review of #695) every stored part is said: a nested limit on only some of the group's fish names them, and the
+    // fish the limit does not count are named after it
+    const then = s.then.map((t) => WORDS.SIZE_AND + (same(t.species, its) ? one(t.n, t.over_cm)
+      : t.n === 0 ? WORDS.SIZE_NONE_OF(lcNames(sp, t.species, WORDS.OR), t.over_cm)
+        : WORDS.SIZE_ONLY_OF(t.n, lcNames(sp, t.species, WORDS.OR), t.over_cm)));
+    const says = one(s.n, s.over_cm) + (s.species.length > 1 ? WORDS.SIZE_BETWEEN : "") + then.join("")
+      + (s.not_counting.length ? WORDS.SIZE_NOT_COUNTING + lcNames(sp, s.not_counting, WORDS.AND) : "") + WORDS.SIZE_END;
+    // the limit's own fish are named unless they are exactly the row's
+    return same(s.species, mine) ? cap(says) : Names(sp, s.species, WORDS.AND) + WORDS.COLON_SP + says;
   });
 }
 

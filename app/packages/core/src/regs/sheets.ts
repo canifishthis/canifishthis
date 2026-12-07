@@ -130,7 +130,12 @@ function multiSheet(key: SheetKey, ctx: SheetCtx, rowIx: number): SheetVM | null
   const row = ctx.env?.card?.rows[rowIx], root = row?.raw.group?.tree[0];
   const scope = root && root.n != null && !root.whose ? / across (.+?)(?:, (?:lakes|streams) included)?$/.exec(root.says)?.[1] : null;
   if (!row || !root || root.n == null || !scope) return null;
-  const items: string[] = [WORDS.MULTI_PER_ANGLER, WORDS.MULTI_TOTAL(scope, root.n, lc(rowTitle(row, ctx.inp)))];
+  // (T1407, owner 2026-12-07) a total drawn from two regions' tables (the store's `scope.both`, RULINGS Z4) is each
+  // region's own quota over its own waters, never one limit across both: the sheet says this water's number only
+  const group = lc(rowTitle(row, ctx.inp)), both = !!row.raw.scope?.both;
+  const head = !both ? WORDS.MULTI_TOTAL(scope, root.n, group)
+    : ctx.inp.key?.kind === "lake" ? WORDS.MULTI_HERE_LAKE(root.n, group) : WORDS.MULTI_HERE_WATER(root.n, group);
+  const items: string[] = [head];
   const share = root.children.find((c): c is TreeTier => c.node === "tier" && c.tier === "share");
   const from = share ? /from (this stream|this lake|streams|lakes)/.exec(share.says)?.[0] : null;
   if (share && share.n != null && from) items.push(WORDS.MULTI_SHARE(share.n, from, root.n));
