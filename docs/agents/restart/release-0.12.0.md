@@ -13,29 +13,40 @@
    files, one review round each, then `scripts/before_pr.sh --enqueue` (AGENTS W47; never `gh pr merge --auto`).
    No cut or staging until 0.12 is complete; the cut is the owner's.
 
-## State (2026-12-07 07:45 UTC, after the fourth 12-06 chat)
-- Merged: #663 (T1418 layout C), #664, #666 (T1418 Report chips grow to 2x), #667 (T1450 emulator sync and
-  power-off, T1451 Help read through Maestro), #668 (T1436: not a bug in the app; the test's own taps hit a leftover
-  search list; `layers-tap` walks added).
-- #671 T1418 land notes scroll past 1.3x (his pick, "keep today but the land notes scroll"): in
-  `before_pr.sh --enqueue` from wt-T1418-land-notes. If it is not merged, read its log, rerun on a load flake. When
-  merged, remove wt-T1418-land-notes and wt-restart-1207. Branch mock/T1418-rules-header stays local, never merged.
-- Gates fail on vitest render timeouts when the 1-minute load is over about 16: start `before_pr.sh` below that.
-- Noted, not fixed: iOS `toMap` may hit the same hidden-tab-bar fault (T1436 ticket); session.sh INT/TERM traps do
-  not exit (T1450 ticket).
+## State (2026-12-07 17:10 UTC, after the first 12-07 chat)
+- Merged: #671 (T1418 land notes scroll), #672, #673 (T1453 each pytest chunk its own `--basetemp`), #674 (T1448 a
+  release refuses a changed basemap unless `--accept-basemap`), #675 (T1449 ring press targets wait out a camera
+  move), #676 (T1435 done: owner "D: Keep today", small maps draw no scale), #677 (T1112 `scripts/worktree-setup.sh`),
+  #678 (T1454 the overrides path follows the curated root at call time), #680 (T1456 the calendar gate's JS scan
+  skips hidden folders).
+- In the merge queue when this was written: #681 (T1066 HYDAT check and DFO cache readers; wt-T1066-feeds) and #679
+  (T1421 store shots from the phones; wt-T1421-phone-shots, gating). If either is not merged, read its log
+  (`gh pr checks`), rerun `before_pr.sh --enqueue` from its worktree on a load flake. When merged, remove the worktree
+  and its local branch, and wt-restart-1207b.
+- T1421: owner answers recorded (frame 06 kept as is; Lindell Beach and the Change chip kept). The framed set is on this
+  Mac only (gitignored, made by the T1421 lane). The upload is his (For the owner).
+- #669 (T1438) and #670 (T1439) belong to another chat (wt-T1438, wt-T1439, its side build on lock 3): leave them.
+- Filed, not started: T1455 (about 50 module-scope CURATED/GENERATED path constants fixed at import; review-app ones
+  first, then a scanner). A vitest suite (`tools/testbed-static.test.ts`) can also hit the `.t1058-*` temp copy race
+  that T1456 fixed in the pipeline scan: file it if it fails a gate.
+- Not proven: T1066's workflow edits have not run in Actions; the `hydat-check` notice sits in the email's Gauge
+  stations section.
+- Gates: start `before_pr.sh` when the 1-minute load is under 16; a vitest render timeout above that is load.
 
 ## For the owner (to ask)
-- Small maps (gauge, facts): scale, attribution and watermark "done proper" (his words). The scale is absent (T1297
-  his choice), so pictures of a scale on the small maps first, plus a gauge-map device shot, when a phone is free.
+- T1421 upload, his: the `appstore-screenshots-push.py` command in T1421's Built section, `--check` then `--commit`;
+  Play uses the `play-phone` folder of the same set.
 - A7, his: deploy the feeds worker to production (T1374 Owner block).
 - Open offer: a throwaway second emulator so two phone jobs run at once (costs one Mapbox user).
 
 ## Next, in order
-1. Land #671; ask the small-map question (pictures first).
-2. T1449 ring follow-ups; T1421 store shots from the phones.
-3. T1411 steps 4-6 (map speed incl. tile-size chain T1438-T1448 pick D; small UI; tooling, feeds worker, web).
-4. Step 7 T1191 naming with T1425 (a data build, diff to owner), after T1196.
-5. At the cut (owner's): release phone pass (T1073, T1196, T1338, T1354, T1317); release step 5 regs fixtures;
+1. Land #681 and #679 (above).
+2. T1411 step 4 map speed (T1266, T1264, T1091, T733, T1363; T1440-T1447 of the tile-size chain once the other
+   chat's T1438/T1439 land, order in T1324).
+3. Step 5 small UI: pictures and his pick before any look is built (web first).
+4. Step 6: tooling, feeds worker (T1130, T1166, T1353, T558), web and release; T1455.
+5. Step 7 T1191 naming with T1425 (a data build, diff to owner), after T1196.
+6. At the cut (owner's): release phone pass (T1073, T1196, T1338, T1354, T1317); release step 5 regs fixtures;
    T1414's cut list.
 
 ## Rules
