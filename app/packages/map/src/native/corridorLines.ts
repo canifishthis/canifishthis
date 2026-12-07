@@ -19,7 +19,7 @@ import { atlasTrace, readSections, readSectionsIn, tilesCovering, type Bbox as T
 
 /** Tiles the first read may take: a long river's box at a useful zoom, then deeper for its small sections. */
 const BUDGET = { first: 16, max: 80 };
-/** The zoom the corridor's lines are read at: the atlas's deepest, the river's own bends. Core's `ATLAS_MAX_ZOOM` (13, the
+/** The zoom the corridor's lines are read at: the atlas's deepest, the river's own bends. Core's `ATLAS_MAX_ZOOM` (12, the
  *  archive's own maxZoom and the style's `maxzoom`), not trace-geometry's `ATLAS_MAX_Z` (14: no tile exists there). */
 export const CORRIDOR_READ_Z = ATLAS_MAX_ZOOM;
 /** Around the first read's line, the tiles read at `CORRIDOR_READ_Z` (metres): wider than any bend that read smoothed. */

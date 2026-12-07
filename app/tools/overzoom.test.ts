@@ -17,7 +17,7 @@ import { existsSync, openSync, readSync, closeSync, readFileSync } from "node:fs
 import { fileURLToPath } from "node:url";
 import { join, resolve } from "node:path";
 import { createPropertyExpression, latest } from "@maplibre/maplibre-gl-style-spec";
-import { ATLAS_MAX_ZOOM, BASEMAP_MAX_ZOOM, CAMERA_MAX_ZOOM, FIT_MAX_ZOOM } from "@app/core";
+import { ATLAS_MAX_ZOOM, BASEMAP_MAX_ZOOM, CAMERA_MAX_ZOOM, FIT_MAX_ZOOM, MAGNITUDE_LADDER } from "@app/core";
 import { STYLE_META, runtimeStyle } from "@app/map";
 import { PMTILES } from "../packages/map/src/tile-access";
 import { nativeStyle } from "../packages/map/src/native/style";
@@ -49,7 +49,7 @@ describe("each source stops where its archive stops", () => {
       ladder: pyConst("pipeline/deliver/tiles/ladder.py", "MAX_ZOOM"),
       basemap: BASEMAP_MAX_ZOOM,
       basemapBuild: pyConst("pipeline/deliver/tiles/basemap.py", "MAX_ZOOM"),
-    }).toEqual({ atlas: 13, contract: 13, ladder: 13, basemap: 13, basemapBuild: 13 });
+    }).toEqual({ atlas: 12, contract: 12, ladder: 12, basemap: 12, basemapBuild: 12 });
   });
 
   for (const theme of THEMES)
@@ -81,8 +81,8 @@ describe("each source stops where its archive stops", () => {
         .toEqual({ atlas: true, basemap: true, basins: true, imagery: true });
     });
 
-  it("a fit stops at z14, one past the atlas's z13 (T85 kept the fits); the camera goes five past the atlas", () => {
-    expect({ fit: FIT_MAX_ZOOM - ATLAS_MAX_ZOOM, camera: CAMERA_MAX_ZOOM - ATLAS_MAX_ZOOM }).toEqual({ fit: 1, camera: 5 });
+  it("a fit stops at z14, two past the atlas's z12 (T85 kept the fits, T1438 the camera); the camera goes six past the atlas", () => {
+    expect({ fit: FIT_MAX_ZOOM - ATLAS_MAX_ZOOM, camera: CAMERA_MAX_ZOOM - ATLAS_MAX_ZOOM }).toEqual({ fit: 2, camera: 6 });
   });
 });
 
@@ -114,7 +114,11 @@ describe("what z14 draws, z15-18 draws too", () => {
 
   it("none of OUR layers waits for a zoom past the tiles (the basemap's own styling may)", () => {
     const ours = (runtimeStyle(AT, "light", {}, PMTILES).layers as Layer[]).filter((l) => l.source !== "basemap");
-    expect(ours.filter((l) => (l.minzoom ?? 0) > ATLAS_MAX_ZOOM).map((l) => l.id)).toEqual([]);
+    // (T1438) the archive stops at z12 and the ladder's last rung is z13: a layer may start at the rung (the z12 tile is
+    // overzoomed there and holds everything), never later than it (what the guard held when the archive stopped at z13)
+    const rung = MAGNITUDE_LADDER[MAGNITUDE_LADDER.length - 1]![1];
+    expect([rung, rung - ATLAS_MAX_ZOOM]).toEqual([13, 1]);
+    expect(ours.filter((l) => (l.minzoom ?? 0) > rung).map((l) => l.id)).toEqual([]);
   });
 
   /**

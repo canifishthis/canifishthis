@@ -397,8 +397,11 @@ def test_a_feet_sheet_s_layer_takes_its_zooms_and_index_from_feet(tmp_path, monk
     out.mkdir()
     export.export_contours(out, _reg(tmp_path), placings=_placings_file(tmp_path, rows), placed=placed)
     feats = [json.loads(l) for l in (out / "depth_contour.geojsonl").read_text().splitlines()]
-    got = {round(f["properties"]["depth_m"] / PC.FEET): (f["properties"].get("index"), f["tippecanoe"]["minzoom"])
+    # (T1438) the ladder's z13 is stamped z12 and marked: `ladder_zoom_of` reads the ladder's own zoom back
+    from pipeline.deliver.tiles.layers import ladder_zoom_of
+    got = {round(f["properties"]["depth_m"] / PC.FEET): (f["properties"].get("index"), ladder_zoom_of(f))
            for f in feats}
+    assert {f["tippecanoe"]["minzoom"] for f in feats} == {depth_zoom.DEPTH_START_ZOOM, 12}
     assert {ft for ft, (i, z) in got.items() if i == 1 and z == depth_zoom.DEPTH_START_ZOOM} == {20, 100, 200, 300}
     assert {ft for ft, (i, z) in got.items() if z == 12} == {50, 150, 250}
     assert {ft for ft, (i, z) in got.items() if z == 13} == {75, 125, 325}
@@ -447,7 +450,7 @@ def test_a_feet_depth_reads_back_as_printed():
 def test_the_contract_names_depth_contour_and_no_longer_contour():
     c = contract()["layers"]
     assert "contour" not in c
-    assert c["depth_contour"]["attrs"] == ["item", "depth_m", "index", "banded"] and c["depth_contour"]["featureId"] == "item"
+    assert c["depth_contour"]["attrs"] == ["item", "depth_m", "index", "banded", "lt"] and c["depth_contour"]["featureId"] == "item"
     assert c["depth_contour"]["minzoom"] == depth_zoom.DEPTH_START_ZOOM and c["depth_contour"]["geometry"] == "line"
 
 

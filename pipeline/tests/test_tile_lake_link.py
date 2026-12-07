@@ -103,13 +103,13 @@ def test_the_link_is_built_into_the_stream_layer_with_the_lakes_id(tmp_path, mon
     assert link["tippecanoe"] == {"layer": "stream", "minzoom": 8, "maxzoom": 9}
     assert link["properties"] == {"ord": 3}, "cut to the stream layer's tile properties, the id once"
     # past its last zoom the link is in NO pass's input: left in, its vertices would pin the same route in under_lake
-    for name in ("z10-water.mbtiles", "z12-water.mbtiles", "high.mbtiles"):
+    for name in ("z10-water.mbtiles", "z11-water.mbtiles", "high.mbtiles"):
         assert 21 not in {f.get("id") for f in runs[name][1]}, name
 
 
 def test_the_lakes_take_a_gentler_pass_up_to_z10_and_ride_the_water_pass_above(tmp_path, monkeypatch):
     runs = _runs(tmp_path, monkeypatch)
-    for z in range(6, 13):
+    for z in range(6, 12):  # z12 is the top pass, built from every feature
         gentle = z <= tippe.STILL_WATER_GENTLE_MAX_Z
         name = f"z{z}-still.mbtiles" if gentle else f"z{z}-water.mbtiles"
         cmd, feats = runs[name]

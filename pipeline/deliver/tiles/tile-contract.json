@@ -7,13 +7,14 @@
         "name",
         "ord",
         "sc",
-        "pz"
+        "pz",
+        "lt"
       ],
       "featureId": "section_id",
       "decorative": false,
       "mvtId": true,
       "minzoom": 4,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "magnitude",
       "flows": "mouth_to_source"
     },
@@ -21,13 +22,15 @@
       "geometry": "line",
       "attrs": [
         "name",
-        "ord"
+        "ord",
+        "lt",
+        "le"
       ],
       "featureId": null,
       "decorative": true,
       "mvtId": false,
       "minzoom": 4,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "none",
       "flows": null
     },
@@ -37,13 +40,14 @@
         "name",
         "water",
         "area_m2",
-        "lz"
+        "lz",
+        "lt"
       ],
       "featureId": "section_id",
       "decorative": false,
       "mvtId": true,
       "minzoom": 4,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "area",
       "flows": null
     },
@@ -63,12 +67,14 @@
     },
     "under_lake": {
       "geometry": "line",
-      "attrs": [],
+      "attrs": [
+        "lt"
+      ],
       "featureId": null,
       "decorative": true,
       "mvtId": false,
       "minzoom": 10,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "area",
       "flows": null
     },
@@ -77,26 +83,28 @@
       "attrs": [
         "name",
         "water",
-        "lz"
+        "lz",
+        "lt"
       ],
       "featureId": "section_id",
       "decorative": false,
       "mvtId": true,
       "minzoom": 9,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "area",
       "flows": null
     },
     "not_fishing_water": {
       "geometry": "polygon",
       "attrs": [
-        "kind"
+        "kind",
+        "lt"
       ],
       "featureId": null,
       "decorative": true,
       "mvtId": false,
       "minzoom": 9,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "area",
       "flows": null
     },
@@ -106,13 +114,14 @@
         "item",
         "depth_m",
         "index",
-        "banded"
+        "banded",
+        "lt"
       ],
       "featureId": "item",
       "decorative": false,
       "mvtId": false,
       "minzoom": 8,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "contour",
       "flows": null
     },
@@ -120,13 +129,15 @@
       "geometry": "polygon",
       "attrs": [
         "colour_m",
-        "fine"
+        "fine",
+        "lt",
+        "le"
       ],
       "featureId": null,
       "decorative": true,
       "mvtId": false,
       "minzoom": 8,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "none",
       "flows": null
     },
@@ -135,13 +146,14 @@
       "attrs": [
         "area_id",
         "name",
-        "kind"
+        "kind",
+        "lt"
       ],
       "featureId": "area_id",
       "decorative": false,
       "mvtId": false,
       "minzoom": 6,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "area",
       "flows": null
     },
@@ -149,13 +161,14 @@
       "geometry": "polygon",
       "attrs": [
         "area_id",
-        "name"
+        "name",
+        "lt"
       ],
       "featureId": "area_id",
       "decorative": false,
       "mvtId": false,
       "minzoom": 7,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "area",
       "flows": null
     },
@@ -164,13 +177,14 @@
       "attrs": [
         "area_id",
         "name",
-        "cuts"
+        "cuts",
+        "lt"
       ],
       "featureId": "area_id",
       "decorative": false,
       "mvtId": false,
       "minzoom": 9,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "area",
       "flows": null
     },
@@ -178,13 +192,14 @@
       "geometry": "polygon",
       "attrs": [
         "area_id",
-        "name"
+        "name",
+        "lt"
       ],
       "featureId": "area_id",
       "decorative": false,
       "mvtId": false,
       "minzoom": 7,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "area",
       "flows": null
     },
@@ -194,13 +209,14 @@
         "area_id",
         "name",
         "name_indigenous",
-        "group"
+        "group",
+        "lt"
       ],
       "featureId": "area_id",
       "decorative": false,
       "mvtId": false,
       "minzoom": 8,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "area",
       "flows": null
     },
@@ -209,13 +225,14 @@
       "attrs": [
         "area_id",
         "name",
-        "kind"
+        "kind",
+        "lt"
       ],
       "featureId": "area_id",
       "decorative": false,
       "mvtId": false,
       "minzoom": 9,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "area",
       "flows": null
     },
@@ -223,35 +240,40 @@
       "geometry": "polygon",
       "attrs": [
         "area_id",
-        "name"
+        "name",
+        "lt"
       ],
       "featureId": "area_id",
       "decorative": false,
       "mvtId": false,
       "minzoom": 9,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "none",
       "flows": null
     },
     "watershed": {
       "geometry": "polygon",
-      "attrs": [],
+      "attrs": [
+        "lt"
+      ],
       "featureId": null,
       "decorative": true,
       "mvtId": false,
       "minzoom": 5,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "area",
       "flows": null
     },
     "parcel": {
       "geometry": "polygon",
-      "attrs": [],
+      "attrs": [
+        "lt"
+      ],
       "featureId": null,
       "decorative": true,
       "mvtId": false,
       "minzoom": 11,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "none",
       "flows": null
     },
@@ -307,13 +329,14 @@
         "barrier",
         "habitat",
         "road",
-        "date"
+        "date",
+        "lt"
       ],
       "featureId": "obstacle_id",
       "decorative": false,
       "mvtId": false,
       "minzoom": 10,
-      "maxzoom": 13,
+      "maxzoom": 12,
       "ladder": "none",
       "flows": null
     }

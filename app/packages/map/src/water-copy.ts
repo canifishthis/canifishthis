@@ -261,7 +261,7 @@ export function pieceGridZoom(piece: unknown, extent = ATLAS_TILE_EXTENT): numbe
   return null;
 }
 
-/** The atlas's tile grid below z13: tippecanoe `--low-detail` 11 (`pipeline/deliver/tiles/tippe.py` LOW_DETAIL). */
+/** The atlas's tile grid, at every zoom since T1438: tippecanoe `--low-detail` 11 and the top zoom's `--full-detail` 11 (`pipeline/deliver/tiles/tippe.py` LOW_DETAIL, TOP_DETAIL; the z13 top had 10, 1,024 across). */
 export const ATLAS_TILE_EXTENT = 2048;
 
 /**

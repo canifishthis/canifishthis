@@ -35,3 +35,12 @@ web + phone pictures at z12/z13; the tile/data pairing check passes. Speed (emul
 z13 2.2% vs today 12.4%, first full draw z16 656 vs 408 ms (one cell; today ran first); iOS sim unchanged.
 
 Size: M. Depends: ships with T1439 (the style must enlarge past 12) in one release.
+
+## Built (lane A)
+- Atlas 148.57 MB (ticket 147.18; +1.4 MB), basemap 156.77 MB (ticket 170.23; -13.5 MB: clipping drops buffer
+  duplicates). Marker: `lt:1` on every feature the ladder first draws at z13 (1.07M streams, 266k lakes, ...), `le:1`
+  on stream_name/depth_band drawn up to z12 only; about 1.6 MB. Style rule for T1439: hide `lt` below z13, `le` from z13.
+- ids: new z12 holds every id of today's z13 (0 missing for stream, lake, wetland). The 3 stubs are 1.9-2.4 m lines
+  tippecanoe drops at z12 and the top pass (sub-grid), kept only in the z11 pass.
+- Seam: decoded z13 tiles carry buffers, re-tiling doubled fills (area sum/union 1.10-1.63). Fix: `basemap_top.py`
+  clips each tile to its box; now ~1.000.

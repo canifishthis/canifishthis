@@ -13,12 +13,14 @@ copy tiles they keep (the feature filter re-encodes the tiles it thins, at the s
        roughly a third of it. Tiles that do not touch the province are the largest single
        category of waste and the easiest to be sure about.
 
-    2. CAP AT z13 (T202, owner 2026-10-27; it was z14 until then). The camera overzooms the z13 tile
-       to z18. z14 was 274 of the 629 MB. Protomaps strips every minor-road, path and track NAME
-       below z14, so the z13 `roads` layer is REBUILT from the z14 roads (`basemap_roads`). The other
-       z14-only content is urban, and the owner accepted losing it: sidewalks, crossings, living
-       streets, subway, pedestrian areas, oneway arrows, three Vancouver labels. `audit_zoom_cap`
-       proves on six real extents that nothing else is lost, and the build refuses to run if it is.
+    2. CAP AT z12 (T1438, owner 2026-12-06; z13 from T202, z14 before). The camera overzooms the z12 tile
+       to z18. z14 was 274 of the 629 MB, z13 120 of 227. Protomaps strips every minor-road, path and track NAME
+       below z14, so the z13 `roads` layer is REBUILT from the z14 roads (`basemap_roads`), and Protomaps gives
+       paths, footways and cycleways no tile below z13, so the z12 tile of EVERY layer is rebuilt from that z13
+       build (`basemap_top`, on the grids z13 had). The other z14-only content is urban, and the owner accepted
+       losing it: sidewalks, crossings, living streets, subway, pedestrian areas, oneway arrows, three Vancouver
+       labels. `audit_zoom_cap` proves on real extents that nothing else is lost, and the build refuses to run if
+       it is.
 
     3. DROP LAYERS NOBODY LOOKS AT.  Buildings and points of interest. Not `landuse`:
        dropping that was a mistake — the Protomaps style draws ELEVEN layers from it, and
@@ -73,7 +75,7 @@ from pipeline.common.curated import CURATED, GENERATED, ROOTS, SOURCE
 
 KEEP = ("earth", "water", "landcover", "landuse", "roads", "places", "boundaries")
 DROP = ("buildings", "pois")
-MAX_ZOOM = 13
+MAX_ZOOM = 12
 # The source's own deepest zoom: the z13 roads are rebuilt from it, and the zoom-cap audit compares against it.
 SOURCE_ZOOM = 14
 # Keys no style layer reads (`@protomaps/basemaps` 5.7.2; checked by `app/tools/basemap-filter.test.ts`). Dropped from
@@ -164,7 +166,9 @@ def build(src: Path, out: Path, boundary: Path, maxzoom: int = MAX_ZOOM, provena
         print(f"  3. keeping only the landuse kinds, water lines and label points the style draws "
               f"(water lines dropped: {', '.join(WATER_LINES_DROPPED)}; keys dropped: {', '.join(UNREAD_KEYS)})")
         if maxzoom < SOURCE_ZOOM:
-            print(f"  4. rebuilding the z{maxzoom} roads from the z{maxzoom + 1} roads, names and all")
+            print(f"  4. rebuilding the z{min(maxzoom, SOURCE_ZOOM - 1)} roads from the z{SOURCE_ZOOM} roads, names and all"
+                  + (f", and every layer of z{maxzoom} from z{maxzoom + 1} (clipped to its tile)"
+                     if maxzoom < SOURCE_ZOOM - 1 else ""))
         from pipeline.deliver.tiles.basemap_grid import GRID_SHIFT
         print(f"  5. coarser grid for {', '.join(f'{k} {4096 >> v}' for k, v in GRID_SHIFT.items()) or 'nothing'}")
         from pipeline.deliver.tiles.basemap_grid import SIMPLIFY
@@ -194,6 +198,22 @@ def _trim(src: Path, out: Path, tmp: Path, clip: list[str], maxzoom: int, proven
 
     Below the source's own depth, the top zoom's `roads` are rebuilt from the next zoom's (`basemap_roads`). The
     archive is joined from three parts: z<top with every kept layer, z=top without roads, and the rebuilt roads."""
+    if maxzoom < SOURCE_ZOOM - 1:
+        # (T1438) the top zoom is more than one below the source's: build the zoom above it first, the whole build as it
+        # ships (roads rebuild, grid, simplification, names), then cut this zoom from that one, layer by layer
+        from pipeline.deliver.tiles.basemap_top import top_from_deeper
+        mid = tmp / f"mid-z{maxzoom + 1}"
+        mid.mkdir()
+        _trim(src, mid / "deeper.pmtiles", mid, clip, maxzoom + 1, provenance, names_inside)
+        top = tmp / f"top-z{maxzoom}.pmtiles"
+        top_from_deeper(mid / "deeper.pmtiles", top, tmp, maxzoom, _run, int(THREADS))
+        shutil.rmtree(mid, ignore_errors=True)
+        # the join leaves temp paths in the metadata: one plain re-encode (no grid, no simplification: the layers are
+        # already on theirs) sets the archive's own name, attribution and provenance
+        from pipeline.deliver.tiles.basemap_grid import requantize_archive
+        requantize_archive(top, out, tmp, workers=int(THREADS), extra_meta=source_meta(provenance), shifts={},
+                           simplify={})
+        return
     deep = min(maxzoom + 1, SOURCE_ZOOM)
     clipped = tmp / f"clipped-z{deep}.pmtiles"
     _run(["pmtiles", "extract", str(src), str(clipped), *clip, f"--maxzoom={deep}"])

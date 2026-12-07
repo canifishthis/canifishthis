@@ -95,9 +95,9 @@ def test_the_same_archive_is_lossless_at_its_own_depth(tmp_path):
     assert B.lossless(B.audit_zoom_cap(_archive(tmp_path, lossy), cap=14, extents={"fixture": BBOX}))
 
 
-def test_the_build_caps_at_z13_and_refuses_a_lossy_cap(tmp_path, monkeypatch):
-    # T202 (owner 2026-10-27): z13, with the roads rebuilt from the source's z14 ...
-    assert (B.MAX_ZOOM, B.SOURCE_ZOOM) == (13, 14)
+def test_the_build_caps_at_z12_and_refuses_a_lossy_cap(tmp_path, monkeypatch):
+    # T1438 (owner 2026-12-06): z12, cut from the z13 build, whose roads are rebuilt from the source's z14 (T202) ...
+    assert (B.MAX_ZOOM, B.SOURCE_ZOOM) == (12, 14)
     built = []
     monkeypatch.setattr(B, "build", lambda *a, **k: built.append(a))
     from pipeline.deliver.tiles import basemap_source
@@ -108,10 +108,55 @@ def test_the_build_caps_at_z13_and_refuses_a_lossy_cap(tmp_path, monkeypatch):
     lossy = {"x": {"kinds": {("landuse", "school", None): 1}, "names": [], "short": {}, "fragments": {}}}
     monkeypatch.setattr(B, "audit_zoom_cap", lambda src, cap, **k: lossy)
     # ... and the audit runs before every capped build: a loss refuses it before anything is built
-    with pytest.raises(SystemExit, match="z13 cap loses features"):
+    with pytest.raises(SystemExit, match="z12 cap loses features"):
         B.main(["--no-release", "--out", str(tmp_path / "b.pmtiles")])
     assert built == []
     assert B.main(["--audit-zoom", "13"]) == 1
     clean = {"x": {"kinds": {}, "names": [], "short": {}, "fragments": {}}}
     monkeypatch.setattr(B, "audit_zoom_cap", lambda src, cap, **k: clean)
     assert B.main(["--no-release", "--out", str(tmp_path / "b.pmtiles")]) == 0 and len(built) == 1
+
+
+# --- T1438: the z12 top is cut from the z13 build, and the seam bands are gone --------------------------------------
+
+def _wood(layer="landuse") -> dict:
+    ring = [[-123.20, 49.64], [-123.02, 49.64], [-123.02, 49.78], [-123.20, 49.78], [-123.20, 49.64]]
+    return {"type": "Feature", "properties": {"kind": "wood"}, "geometry": {"type": "Polygon", "coordinates": [ring]},
+            "tippecanoe": {"layer": layer, "minzoom": 8, "maxzoom": 14}}
+
+
+def _overlap_ratios(archive: Path, zoom: int) -> dict:
+    """Per (tile, layer): the sum of the polygons' areas over the area of their union. 1.0 = no point is in the tile twice."""
+    import json
+    from shapely.geometry import shape
+    from shapely.ops import unary_union
+    r = subprocess.run(["tippecanoe-decode", f"-Z{zoom}", f"-z{zoom}", str(archive)], capture_output=True, text=True, check=True)
+    out = {}
+    for tile in json.loads(r.stdout)["features"]:
+        tp = tile["properties"]
+        for layer in tile["features"]:
+            ps = [shape(f["geometry"]).buffer(0) for f in layer["features"] if "Polygon" in f["geometry"]["type"]]
+            if len(ps) > 1:
+                out[(tp["x"], tp["y"], layer["properties"]["layer"])] = sum(p.area for p in ps) / unary_union(ps).area
+    return out
+
+
+def test_the_z12_top_is_built_from_z13_and_has_no_seam_overlap(tmp_path):
+    """(T1438) The scratch z12 re-tiled the decoded z13 tiles AS THEY CAME, buffers included: every fill along an old z13
+    edge was in the tile twice (the polygons of a tile summed to 1.10-1.32 x their union), and a translucent fill drawn
+    twice is the light band along the tile edges in the T1324 pictures. Each tile's features are clipped to the tile
+    first (`basemap_top`), so the pieces abut and never overlap."""
+    src = _archive(tmp_path, CLEAN + [_wood()])
+    (tmp_path / "w").mkdir()
+    out = tmp_path / "z12.pmtiles"
+    B._trim(src, out, tmp_path / "w", ["--bbox=" + ",".join(str(v) for v in (-123.25, 49.60, -122.98, 49.82))], 12)
+    assert subprocess.run(["pmtiles", "show", str(out)], capture_output=True, text=True, check=True).stdout.count("max zoom: 12") == 1
+    # the fixture's z13 build, the same way: its tiles hold one wood polygon each (no overlap: the baseline)
+    ratios = _overlap_ratios(out, 12)
+    assert ratios, "no z12 tile holds more than one polygon: the fixture does not test the seam"
+    assert max(ratios.values()) < 1.0005, ratios
+
+
+def test_a_z12_cap_is_lossless_on_the_clean_fixture(tmp_path):
+    rep = B.audit_zoom_cap(_archive(tmp_path, CLEAN + [_wood()]), cap=12, extents={"fixture": BBOX})
+    assert B.lossless(rep), rep

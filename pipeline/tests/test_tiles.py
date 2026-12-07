@@ -45,7 +45,7 @@ def test_magnitude_ladder_measured_thresholds():
 def test_unmeasured_magnitude_is_drawn_last_never_dropped():
     """No magnitude is a headwater or an artifact — it belongs at z14, not nowhere."""
     for m in (None, 0):
-        assert ladder.zoom_for_magnitude(m) == ladder.MAX_ZOOM
+        assert ladder.zoom_for_magnitude(m) == ladder.LADDER_BOTTOM
 
 
 def test_layer_minzoom_floor_wins():
@@ -357,15 +357,20 @@ def test_stream_names_are_the_named_sections_merged_per_name_and_first_zoom(tmp_
     (tmp_path / "stream.geojsonl").write_text("\n".join(lines) + "\n")
     assert E.export_stream_names(tmp_path) == {"stream_name": 8}
     got = [_json.loads(x) for x in (tmp_path / "stream_name.geojsonl").read_text().splitlines()]
-    by = {(g["properties"]["name"], g["tippecanoe"]["minzoom"]): g for g in got}
+    # (T1438) the last band is the ladder's z13, past the archive's top: stamped z12 and marked `lt`; keyed here by its band
+    by = {(g["properties"]["name"], 13 if g["properties"].get("lt") else g["tippecanoe"]["minzoom"]): g for g in got}
     # one set of lines per zoom band, each holding only what that zoom draws; the last band serves to the top zoom
     assert sorted(by) == [("Hyland Creek", 11), ("Hyland Creek", 12), ("Hyland Creek", 13), ("Serpentine River", 9),
                           ("Serpentine River", 10), ("Serpentine River", 11), ("Serpentine River", 12),
                           ("Serpentine River", 13)]
+    assert by[("Serpentine River", 13)]["tippecanoe"]["minzoom"] == 12 and by[("Serpentine River", 12)]["properties"].get("lt") is None
+    # and the band that ENDS at the top zoom (z12: replaced at z13 by the marked one) says so: `le`; no other band does
+    assert [(z, g["properties"].get("le")) for (n, z), g in sorted(by.items()) if n == "Serpentine River"] == \
+        [(9, None), (10, None), (11, None), (12, 1), (13, None)]
     # merged, then smoothed for its zoom: a straight run keeps its two ends
     assert [by[("Serpentine River", z)]["geometry"]["coordinates"] for z in (9, 11)] == [[[0, 0], [2, 0]], [[0, 0], [3, 0]]]
     assert by[("Serpentine River", 9)]["tippecanoe"]["maxzoom"] == 9
-    assert by[("Serpentine River", 13)]["tippecanoe"]["maxzoom"] == 13
+    assert by[("Serpentine River", 13)]["tippecanoe"]["maxzoom"] == 12
     assert by[("Serpentine River", 9)]["properties"] == {"name": "Serpentine River", "ord": 4}
     assert all("section_id" not in g["properties"] for g in got)
 
@@ -379,8 +384,11 @@ def test_rivers_are_named_from_z4(tmp_path):
                      "tippecanoe": {"layer": "stream", "minzoom": 4, "maxzoom": 13}})
     (tmp_path / "stream.geojsonl").write_text(f + "\n")
     E.export_stream_names(tmp_path)
-    got = sorted(_json.loads(x)["tippecanoe"]["minzoom"] for x in (tmp_path / "stream_name.geojsonl").read_text().splitlines())
+    feats = [_json.loads(x) for x in (tmp_path / "stream_name.geojsonl").read_text().splitlines()]
+    # (T1438) z13, the ladder's last band, is stamped z12 and marked: the bands are z4..z12 and one marked z12 line
+    got = sorted(13 if g["properties"].get("lt") else g["tippecanoe"]["minzoom"] for g in feats)
     assert got == list(E.NAME_BANDS) and got[0] == 4
+    assert max(g["tippecanoe"]["minzoom"] for g in feats) == 12
 
 
 def test_lake_names_one_point_per_lake_water(tmp_path):
@@ -924,3 +932,28 @@ def test_every_layer_a_tile_reader_opens_is_one_the_key_names():
             seen.append(f.stem)
             assert names <= every, f"{f.name}:{node.lineno}: {sorted(names - every)} not in tiles.source_layers()"
     assert sorted(set(seen)) == ["basins", "export", "obstacles", "tidal"]      # the scan saw the readers it guards
+
+
+def test_a_feature_the_ladder_puts_at_z13_is_stamped_z12_and_marked(tmp_path):
+    """(T1438) The archive's top is z12. The ladder's bottom rung is still z13: a feature it puts there is written at the top
+    zoom with `lt: 1`, for the style to hide below z13; every other feature is as it was, with no marker."""
+    import json as _json
+    from pipeline.deliver.tiles import export as E
+    from pipeline.deliver.tiles.layers import LATE_ATTR, ladder_zoom_of
+    assert ladder.MAX_ZOOM == 12 and ladder.LADDER_BOTTOM == 13 and LATE_ATTR == "lt"
+    assert [BY_NAME[n].maxzoom for n in ("stream", "lake", "wetland", "stream_name", "under_lake")] == [12] * 5
+    write, close = E._writer(tmp_path, BY_NAME["stream"])
+    line = {"type": "LineString", "coordinates": [[0, 0], [1, 0]]}
+    write(line, {"section_id": 1, "ord": 1}, ladder.zoom_for_magnitude(0))          # the bottom rung
+    write(line, {"section_id": 2, "ord": 4}, ladder.zoom_for_magnitude(5))          # z12: the top, unmarked
+    write(line, {"section_id": 3, "ord": 9}, ladder.zoom_for_magnitude(20000))      # z4
+    close()
+    got = [_json.loads(x) for x in (tmp_path / "stream.geojsonl").read_text().splitlines()]
+    assert [(g["tippecanoe"]["minzoom"], g["tippecanoe"]["maxzoom"], g["properties"].get("lt")) for g in got] == \
+        [(12, 12, 1), (12, 12, None), (4, 12, None)]
+    # what reads a layer file back sees the ladder's own zoom again
+    assert [ladder_zoom_of(g) for g in got] == [13, 12, 4]
+    # every layer that reaches the top carries the marker in the tile (and the contract); one that stops short does not
+    from pipeline.deliver.tiles.layers import tile_attrs
+    assert all((LATE_ATTR in tile_attrs(s)) == s.marks_late for s in ALL)
+    assert LATE_ATTR in tile_attrs(BY_NAME["stream"]) and LATE_ATTR not in tile_attrs(BY_NAME["lake_name"])

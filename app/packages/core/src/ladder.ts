@@ -25,27 +25,40 @@ export const MAGNITUDE_LADDER: readonly (readonly [number, number])[] = [
 export const MIN_ZOOM = 4;
 
 /**
- * THE DEEPEST ZOOM THE ATLAS ARCHIVE HOLDS — the ladder's bottom rung (`MAGNITUDE_LADDER`), and the `maxzoom` the map
- * gives the atlas SOURCE. Read from the archive's own header and from `pipeline/deliver/tiles/tile-contract.json`;
- * `tools/overzoom.test.ts` holds this to both. z13 since T85 (decisions D32, 2026-10-24): z14 was 58% of the archive,
- * and the z13 tile is simplified at its top zoom to the old z14's ground error (`tippe.SIMPLIFICATION_AT_MAX`), so the
- * camera's overzoom draws it no coarser. AN ARCHIVE BUILT TO z14 STILL SERVES: the source asks for z13 and overzooms.
+ * THE LADDER'S LAST RUNG, z13: the zoom the smallest features are first drawn at (T85). Since T1438 it is one past the atlas's
+ * deepest zoom (`ATLAS_MAX_ZOOM`): such a feature is in the z12 tile, marked `lt`, and the style shows it from z13. Every zoom the
+ * tiles NAME (a stream polygon's `lz` and a stub's `pz`, `MAGNITUDE_LADDER`'s own rungs) is a ladder zoom, so what compares
+ * itself with one steps up to here, not to the atlas's top.
+ */
+export const LADDER_LAST_ZOOM = MAGNITUDE_LADDER[MAGNITUDE_LADDER.length - 1]![1];
+
+/**
+ * THE DEEPEST ZOOM THE ATLAS ARCHIVE HOLDS, and the `maxzoom` the map gives the atlas SOURCE. NOT the ladder's bottom
+ * rung any more (`MAGNITUDE_LADDER` still ends at z13): the z12 tile is the top pass and holds every feature, and what the
+ * ladder puts at z13 is stamped z12 and carries the tile property `lt` (`pipeline/deliver/tiles/layers.py` LATE_ATTR), for
+ * the style to hide below z13. Read from the archive's own header and from `pipeline/deliver/tiles/tile-contract.json`;
+ * `tools/overzoom.test.ts` holds this to both. z12 since T1438 (owner 2026-12-06: z13 was 256 of the 434 MB of tiles);
+ * z13 since T85 (decisions D32, 2026-10-24), when z14 was 58% of the archive. The top tile is cut on the ground grid the
+ * z13 one had (`tippe.TOP_DETAIL`), so the camera's overzoom draws it no coarser. AN ARCHIVE BUILT TO z13 STILL SERVES:
+ * the source asks for z12 and overzooms.
  *
  * There used to be one `MAX_ZOOM` here, used for the ladder, the camera and the fit alike. Those are three different
  * questions, and overzoom (owner 2026-10-21) is exactly where they come apart: the camera goes past the tiles, the
  * tiles do not. So there is no bare MAX_ZOOM any more — every caller names which ceiling it means.
  */
-export const ATLAS_MAX_ZOOM = 13;
+export const ATLAS_MAX_ZOOM = 12;
 
 /**
- * The basemap archive's deepest zoom (`basemap.pmtiles` header; `pipeline/deliver/tiles/basemap.py` MAX_ZOOM). z13 since
- * T202 (owner 2026-10-27): z14 was 274 of 629 MB. The z13 roads are rebuilt from the source's z14 so every trail and
- * forest-service-road name survives the overzoom. AN ARCHIVE BUILT TO z14 STILL SERVES: the source asks for z13.
+ * The basemap archive's deepest zoom (`basemap.pmtiles` header; `pipeline/deliver/tiles/basemap.py` MAX_ZOOM). z12 since
+ * T1438 (owner 2026-12-06): its z12 tile is rebuilt from the z13 one, every layer, so no road kind and no place name is
+ * lost. z13 since T202 (owner 2026-10-27), when z14 was 274 of 629 MB; the z13 roads are rebuilt from the source's z14
+ * so every trail and forest-service-road name survives the overzoom. AN ARCHIVE BUILT TO z13 STILL SERVES: the source
+ * asks for z12.
  */
-export const BASEMAP_MAX_ZOOM = 13;
+export const BASEMAP_MAX_ZOOM = 12;
 
 /**
- * HOW FAR THE CAMERA MAY GO — past the tiles (five zooms past the atlas's and the basemap's z13), which
+ * HOW FAR THE CAMERA MAY GO — past the tiles (six zooms past the atlas's and the basemap's z12), which
  * MapLibre OVERZOOMS: the deepest tile is drawn magnified
  * (vector geometry re-tessellated, so lines and labels stay sharp; rasters scaled), no tile past a source's own
  * `maxzoom` is ever requested. "Keeps the resolution of the lower zoom", as the owner asked.
@@ -139,7 +152,7 @@ export const CAMERA_BOUNDS: readonly [readonly [number, number],
 export function zoomForMagnitude(magnitude: number | null | undefined): number {
   const m = magnitude ?? 0;
   for (const [threshold, zoom] of MAGNITUDE_LADDER) if (m >= threshold) return zoom;
-  return ATLAS_MAX_ZOOM;
+  return LADDER_LAST_ZOOM;
 }
 
 /** Web Mercator, normalised to [0, 1] — the space tiles are cut in (and `panelCamera`'s in trace.ts). */
