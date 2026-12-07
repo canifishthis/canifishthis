@@ -1,0 +1,5 @@
+# (T1421) the page scrolled on a little: one finger drag down the middle, 58% to 40% of the height (Maestro checks swipe points before it fills ${...}: one literal flow per drag).
+appId: ca.canifishthis.app
+---
+- swipe: { start: "50%, 58%", end: "50%, 40%", duration: 900 }
+- waitForAnimationToEnd: { timeout: 3000 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs'; import path from 'node:path';
 // @ts-expect-error plain .mjs tool, no types
 // @ts-expect-error plain .mjs tool, no types
-import { borderDrawn } from '../testbed/lib/store-shots.mjs';
+import { borderDrawn, greyBand } from '../testbed/lib/store-shots.mjs';
 // @ts-expect-error plain .mjs tool, no types
 import { creditsProblem, cropProblems, cropOf, creditsBand, kindOf, KIND, RAW_SIZE } from './phone.mjs';
 
@@ -51,5 +51,12 @@ describe('phone store shots keep the credits', () => {
     for (let x = 20; x < 180; x++) { const i = (40 * W + x) * 3; px[i] = px[i + 1] = px[i + 2] = 20; }   // the card's top border
     expect(borderDrawn(img, box)).toBe(true);
     expect(borderDrawn(img, { x0: 20, x1: 180, y0: 98, y1: 120 })).toBe(false);  // off the picture
+  });
+  it('a map picture ending in the grey out-of-coverage slab is refused (the camera must move north)', () => {
+    const W = 100, H = 400, px = Buffer.alloc(W * H * 3);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = (y * W + x) * 3, grey = y >= 200; px[o] = grey ? 140 : 200; px[o + 1] = grey ? 146 : 215; px[o + 2] = grey ? 139 : 195; }
+    const img = { w: W, h: H, ch: 3, px };
+    expect(greyBand(img, 50, 399)).toEqual([200, 239]);
+    expect(greyBand(img, 50, 190)).toBeNull();                                    // a map with no slab above its credit row passes
   });
 });

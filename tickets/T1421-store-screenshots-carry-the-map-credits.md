@@ -97,6 +97,23 @@ Source: owner 2026-12-04: "make sure ... that the screenshot for apple contain p
   it, which is T1420's job: check why the chip is not on screen here), or the owner asks Mapbox. Not verified: whether
   T1420's chip is hidden in this build or this state.
 
+## Built (2026-12-07, Claude)
+- The phone capture path: `scripts/heavy.sh … session-ios.sh -- node app/tools/testbed/run-ios.mjs store-shots` (kept `n1_iphone_mapbox`) and
+  `… session.sh -- node app/tools/testbed/run.mjs store-shots --no-r2` (kept `n1_pixel_mapbox`) shoot the 7 scenes of `store-shots.json` from the real Mapbox app
+  (`app/tools/testbed/lib/store-shots.mjs` is the one scene list; status bar 9:41 / 12:00 in demo mode, put back after; light theme; the saved spot is made
+  through the add page at Cultus Lake, "Lindell Beach", 4 stars) into the gitignored `docs/app-integration/store/graphics/raw-phone/` with `frames.json`
+  (where each map's logo + printed credit row sits). `node app/tools/store-shots.mjs --phone` frames them with the same captions and frame code into the
+  gitignored `docs/app-integration/store/graphics/phone/light/<target>/`.
+- Sizes: no new device. The iPhone 17 simulator (1206x2622 = App Store 6.3") is the raw for all three App Store targets: 6.9" (1320x2868) has the same shape
+  (0.4600 vs 0.4603) and the card is drawn narrower than the raw, so nothing is enlarged. The Pixel emulator is 1080x2400, not 1080x1920: the Play frame is
+  1080x1920 with the card fitted to its height (Play's 20 % caption cap still holds, measured).
+- THE CREDITS GUARDS: a capture of a map must find the printed credit line (`map-credits-line`) with its ink border drawn in the picture (a card covered by a sheet or
+  the keyboard does not count); a map picture with the grey out-of-coverage slab is refused; a composed frame is refused when a part's crop cuts the logo +
+  credit row; a framed picture cut by its frame is refused. Tests: `app/tools/store-shots/phone.test.ts`.
+- Per frame: see the PR description for which are phone and which stayed web.
+- THE UPLOAD IS THE OWNER'S (after he looks at the pictures): `python3 deploy/staging/appstore-screenshots-push.py --shots docs/app-integration/store/graphics/phone/light --check`, then `--commit`.
+  Play: the `play-phone` folder of the same set.
+
 ## Owner
 - [x] 2026-12-06 — how the store pictures are made (A shoot from the phones, B web shots drawing Mapbox) → "A: Shoot from the phones".
   The shots wait for T1435 (a printed text-credit line beside the Mapbox logo): OSM says a picture must carry printed credits.

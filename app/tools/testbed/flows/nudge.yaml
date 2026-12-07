@@ -1,9 +1,0 @@
-# (T1421) The page moved by a finger drag down the middle, FROM% to TO% of the height (to a bigger % = the page scrolls back up).
-appId: ca.canifishthis.app
----
-- swipe:
-    start: "50%,${FROM}%"
-    end: "50%,${TO}%"
-    duration: 600
-- waitForAnimationToEnd:
-    timeout: 2000

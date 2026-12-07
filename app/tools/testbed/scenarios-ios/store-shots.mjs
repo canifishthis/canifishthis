@@ -22,7 +22,10 @@ export const storeShotsIos = {
         ctx.flow('tap-id', { ID: `water-view-${view}` });
       },
       addSpot: async (title) => {
-        d.geo(SPOT_AT.lon, SPOT_AT.lat); await addAtMineIos(ctx); ctx.flow('spot-name-nokb', { TITLE: title });
+        d.geo(SPOT_AT.lon, SPOT_AT.lat); await addAtMineIos(ctx);
+        // the software keyboard can stay up over Next on this simulator (seen 2026-12-07): the flow's own wait fails; Next is pressed by its words until step 3 shows
+        try { ctx.flow('spot-name-nokb', { TITLE: title }); } catch { /* step 2 still up: below */ }
+        for (let i = 0; i < 6 && !d.hasId('add-save'); i++) { try { ctx.flow('tap-text', { TEXT: 'Next' }); } catch { /* not there */ } await d.sleep(2000); }
         ctx.flow('tap-text', { TEXT: 'Yesterday' }); ctx.flow('tap-id', { ID: 'add-star-4' }); ctx.flow('tap-id', { ID: 'add-save' });
         for (let i = 0; i < 20 && !d.hasId('spot-title'); i++) await d.sleep(1500);
       },

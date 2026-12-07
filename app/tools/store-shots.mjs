@@ -140,7 +140,7 @@ h1 { font: ${6.6 * u}px/1.06 Head; color: ${c('ink')}; margin: 0; text-align: ce
 p { font: ${3.8 * u}px/1.25 Body; color: ${c('sub')}; margin: ${1.8 * u}px 0 ${3.6 * u}px; text-align: center; max-width: ${84 * u}px; }
 .card { flex: 1; min-height: 0; display: flex; align-items: flex-start; }
 /* the app's own look: square corners (theme radii are 0) and the hard offset shadow */
-img { display: block; max-width: ${86 * u}px; max-height: 100%; width: auto; height: auto; border-radius: 0;
+img { display: block; ${PHONE ? 'box-sizing: border-box; /* (T1421) the picture and its border fit the card: nothing of the phone screen is cut at the foot */' : ''} max-width: ${86 * u}px; max-height: 100%; width: auto; height: auto; border-radius: 0;
       border: ${0.4 * u}px solid ${c('ink')}; border-bottom: 0; box-shadow: ${1.4 * u}px ${1.4 * u}px 0 ${c('ink')}; }
 </style><div class="wrap"><h1>${esc(shot.title)}</h1><p>${esc(shot.line)}</p><div class="card"><img src="file://${img}"></div></div>`;
 }

@@ -24,6 +24,23 @@ export function borderDrawn(img, b) {
   return hit / n >= 0.9;
 }
 
+/**
+ * (as the web set's `band`) NO MAP FRAME MAY SHOW THE OUT-OF-COVERAGE BAND: south of the border the base map is a flat dark grey-green, which ends the frame
+ * with a blank slab. Rows of the map area (from `top` to `bottom`, px) whose sampled pixels are that grey; 40+ rows in a row is a band. Returns [y0, y1] or null.
+ */
+export function greyBand(img, top, bottom) {
+  const x0 = Math.round(img.w * 0.05), x1 = Math.round(img.w * 0.7), n = 24;
+  const grey = (r, g, b) => { const hi = Math.max(r, g, b), lo = Math.min(r, g, b), lum = (r + g + b) / 3; return hi - lo <= 34 && lum >= 112 && lum <= 152 && g >= r - 2; };
+  let run = 0;
+  for (let y = Math.max(0, Math.round(top)); y < Math.min(img.h, Math.round(bottom)); y++) {
+    let m = 0;
+    for (let i = 0; i < n; i++) { const x = x0 + Math.floor(i * (x1 - x0) / n), o = (y * img.w + x) * img.ch; if (grey(img.px[o], img.px[o + 1], img.px[o + 2])) m++; }
+    run = m >= n * 0.55 ? run + 1 : 0;
+    if (run >= 40) return [y - run + 1, y];
+  }
+  return null;
+}
+
 /** one capture: the picture into raw-phone, and where the map's Mapbox logo and printed credit row are (null: no map on this screen) */
 export async function capture(h, scene, { map }) {
   fs.mkdirSync(RAW_DIR, { recursive: true });
@@ -40,6 +57,8 @@ export async function capture(h, scene, { map }) {
     if (!band) throw new Error(`${scene}: a map frame, but the printed credit line (map-credits-line) is not on the screen`);
     // the row = the printed credit line + the SDK's logo row under it (about 0.106 of the width tall in every layout seen: 115 px of 1080)
     credits = creditsBand([{ y0: band.y0, y1: band.y1 + 0.106 * W }], H, 10);
+    const slab = greyBand(img, H * 0.15, band.y1 + 0.2 * W);
+    if (slab) throw new Error(`${scene}: the map shows the grey out-of-coverage band (rows ${slab.join('-')}): move the camera north`);
   }
   return capture.write(h, scene, credits, W, H, file);
 }
@@ -59,7 +78,7 @@ async function streets(h) {
   h.flow('tap-id', { ID: 'option-ground\\.map' }); await wait(h, 800);
   h.flow('tap-text', { TEXT: 'Done' }); await wait(h, 1500);
 }
-const FRASER_VALLEY = { lon: -121.95, lat: 49.15, zoom: 9 };
+const FRASER_VALLEY = { lon: -121.95, lat: 49.35, zoom: 9 };
 
 /** scene name -> what it does; each ends in `capture` */
 export const SCENES = {
@@ -68,10 +87,10 @@ export const SCENES = {
     h.flow('search', { Q: 'Vedder' }); await wait(h, 4000); h.flow('hide-keyboard'); await wait(h, 1500); return capture(h, '06-search', { map: 'auto' }); },
   '18-regs-trout': async (h) => { await h.openWater('Vedder River', 'regs'); await wait(h, 4000);
     h.flow('tap-text', { TEXT: 'What you can keep' }); await wait(h, 2500);
-    h.flow('scroll-to', { TEXT: 'Species and limits' }); h.flow('nudge', { FROM: 60, TO: 30 }); await wait(h, 1500); return capture(h, '18-regs-trout', { map: false }); },
+    h.flow('scroll-to', { TEXT: 'Species and limits' }); h.flow('nudge-up'); await wait(h, 1500); return capture(h, '18-regs-trout', { map: false }); },
   // 21 Conditions: a river's chart with the forecast, and the Conditions map (the day tiles at its foot)
   '11-cond-chart': async (h) => { await h.openWater('Coquitlam River', 'conditions'); await wait(h, 9000);
-    h.flow('scroll-to-id', { ID: 'chart-legend' }); h.flow('nudge', { FROM: 40, TO: 70 }); await wait(h, 2000); return capture(h, '11-cond-chart', { map: false }); },
+    h.flow('scroll-to-id', { ID: 'chart-legend' }); await wait(h, 2000); return capture(h, '11-cond-chart', { map: false }); },
   '12-cond-change': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'Conditions' }); await wait(h, 3000);
     await h.camera({ lon: -122.77, lat: 49.27, zoom: 9.5 }); await wait(h, 6000);   // the map's chips: Flow | Level | Temp | Change
     h.flow('tap-text', { TEXT: 'Change' }); await wait(h, 7000); return capture(h, '12-cond-change', { map: true }); },
