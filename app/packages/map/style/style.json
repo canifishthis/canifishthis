@@ -1596,26 +1596,7 @@
               "max-fraction-digits": 1
             }
           ],
-          " m",
-          " / ",
-          [
-            "number-format",
-            [
-              "round",
-              [
-                "/",
-                [
-                  "get",
-                  "depth_m"
-                ],
-                0.3048
-              ]
-            ],
-            {
-              "max-fraction-digits": 0
-            }
-          ],
-          " ft"
+          " m"
         ],
         "text-font": [
           "Noto Sans Regular"
@@ -1654,7 +1635,30 @@
             ]
           ]
         ]
-      ]
+      ],
+      "metadata": {
+        "app:text-field-feet": [
+          "concat",
+          [
+            "number-format",
+            [
+              "round",
+              [
+                "/",
+                [
+                  "get",
+                  "depth_m"
+                ],
+                0.3048
+              ]
+            ],
+            {
+              "max-fraction-digits": 0
+            }
+          ],
+          " ft"
+        ]
+      }
     },
     {
       "id": "contour_index__label",
@@ -1677,26 +1681,7 @@
               "max-fraction-digits": 1
             }
           ],
-          " m",
-          " / ",
-          [
-            "number-format",
-            [
-              "round",
-              [
-                "/",
-                [
-                  "get",
-                  "depth_m"
-                ],
-                0.3048
-              ]
-            ],
-            {
-              "max-fraction-digits": 0
-            }
-          ],
-          " ft"
+          " m"
         ],
         "text-font": [
           "Noto Sans Regular"
@@ -1732,7 +1717,30 @@
             "index"
           ]
         ]
-      ]
+      ],
+      "metadata": {
+        "app:text-field-feet": [
+          "concat",
+          [
+            "number-format",
+            [
+              "round",
+              [
+                "/",
+                [
+                  "get",
+                  "depth_m"
+                ],
+                0.3048
+              ]
+            ],
+            {
+              "max-fraction-digits": 0
+            }
+          ],
+          " ft"
+        ]
+      }
     },
     {
       "id": "mu__label",

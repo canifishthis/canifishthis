@@ -25,7 +25,7 @@ import { createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, cr
 import { bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
 import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openCrashSettingStore, openZoomButtonsStore, openDepthUnitStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openMeteo } from "@app/data/spots";
-import { Button, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, type ThemeName,
+import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createZoomButtonsSetting, ZoomButtonsRoot, createDepthUnitSetting, DepthUnitRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
          loadRegsStore, reportFailure, resumeNoteOf, resumeNoteText, startNeedsRelease, startNoticeLine, takeResumeNote,
@@ -695,6 +695,7 @@ export default function App() {
     <CrashSettingRoot setting={CRASH_URL ? crashSetting : null}>
     <ZoomButtonsRoot setting={zoomButtons}>
     <DepthUnitRoot setting={depthUnit}>
+    <DepthUnitMapRoot>
     <NotifyRoot controls={notifications}>
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.card }}>
       <StatusBar barStyle={name === "dark" ? "light-content" : "dark-content"} />
@@ -833,6 +834,7 @@ export default function App() {
       )}
     </SafeAreaView>
     </NotifyRoot>
+    </DepthUnitMapRoot>
     </DepthUnitRoot>
     </ZoomButtonsRoot>
     </CrashSettingRoot>

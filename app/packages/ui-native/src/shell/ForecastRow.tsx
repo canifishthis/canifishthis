@@ -92,8 +92,10 @@ function BandSwatch({ palette, band, pale = false }: { palette: Palette; band: S
 }
 
 /** one day: its name over a tile in the map's colour for its percentile; the lit day is ringed in ink */
-function DayTile({ tile, palette, onPick, testID, width }: {
+function DayTile({ tile, palette, onPick, testID, width, selectable }: {
   tile: ForecastTile; palette: Palette; onPick: (d: Horizon) => void; testID: string;
+  /** the spot page's picker (T1379): the ringed tile is also `aria-selected` for the screen reader */
+  selectable: boolean;
   /** a fixed width when the row scrolls (a next tile is cut by the edge); else the tile grows to share the row */
   width: number | null;
 }) {
@@ -106,7 +108,7 @@ function DayTile({ tile, palette, onPick, testID, width }: {
   const edge = ramp === null ? palette.line2 : ramp;
   const ink = ramp === null ? palette.sub : pale ? palette.ink : inkOn(ramp, palette);
   return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={tile.label} aria-pressed={tile.on}
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={tile.label} aria-pressed={tile.on} {...(selectable ? { "aria-selected": tile.on } : {})}
                onPress={() => onPick(tile.day)} {...hitProps({ w: CELL_MIN, h: MIN_HIT })}
                style={{ ...(width === null ? { flexGrow: 1, flexShrink: 0, flexBasis: "auto" } : { width, flexShrink: 0 }),
                         minWidth: width === null ? CELL_MIN : MIN_HIT, alignItems: "stretch", gap: 2, padding: 0, borderWidth: 2,
@@ -158,7 +160,8 @@ function Foot({ vm, palette, gaugeNote, tapHint }: { vm: ForecastRowVM; palette:
 export interface GaugeNote { readonly label: string; readonly fill: string; readonly ring: string }
 
 /** The forecast row for Flow or Level: every state a shown one (loading, failed, in no group, offline, no reading now, no forecast). */
-export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID = "forecast-row" }: {
+export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID = "forecast-row", selectable = false }: {
+  selectable?: boolean;
   state: ForecastRowState; palette: Palette; onPick: (d: Horizon) => void;
   /** (T1283) the ring's note ("Ring: gauge reports level"), in the key line's slot; null: not shown (gauge dots off, Temperature) */
   gaugeNote?: GaugeNote | null; testID?: string;
@@ -181,7 +184,7 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
         <ScrollView testID={`${testID}-days`} horizontal showsHorizontalScrollIndicator={false} role="group"
                     style={{ marginHorizontal: -ROW_BLEED }} contentContainerStyle={{ flexGrow: 1, alignItems: "flex-start" }}>
           {tiles.map((t) => (
-            <DayTile key={t.day} tile={t} palette={palette} onPick={onPick} testID={`${testID}-day-${t.day as DayHorizon}`}
+            <DayTile key={t.day} tile={t} palette={palette} onPick={onPick} selectable={selectable} testID={`${testID}-day-${t.day as DayHorizon}`}
                      width={vm.note !== null ? MIN_HIT : null} />
           ))}
           {vm.note !== null && (

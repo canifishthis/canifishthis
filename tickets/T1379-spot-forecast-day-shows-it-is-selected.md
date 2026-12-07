@@ -1,10 +1,10 @@
 # T1379 — On a spot's page, the tapped forecast day does not show it is selected
 
-Status: OPEN — 0.12.0 (UI)
+Status: IN PROGRESS — 0.12.0 (UI); left (Claude): the phone pictures, then review
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1379 | A spot's tapped forecast day shows it is selected | OPEN — 0.12.0 | — | mark the selected day as the Conditions day picker does (aria-selected too) |
+| T1379 | A spot's tapped forecast day shows it is selected | IN PROGRESS — 0.12.0 | — | the phone pictures, then review (Claude) |
 
 Source: staging report 89103ae9bb4ca2c3 (2026-12-02 20:44 UTC), first half: "For a spot viewing next days by clicking on
 them has no indication that it is selected." (The second half, satellite on the spot picker, is T1378.) The spot page is
@@ -19,3 +19,13 @@ The tapped day is visibly and audibly selected; a component test pins the state.
 
 ## Owner (2026-12-07)
 - [x] Look (pictures `T1411-files/step5-a/T1379-*.png`, `step5-proposals-a.md`) → "A: ring follows tap": the tapped day gets the ink ring and bold name (as the Conditions picker); before a tap the ring is on the best day; aria-selected too.
+
+## Built (2026-12-07, branch feat/T1379-T1403-spot-page)
+- `nextDaysState(view, water, picked)` puts the ring (`on`) on the tapped day, and on the best day until a tap; the spot
+  page passes its `openDay`. A second tap on the same day clears it (the ring goes back to the best day).
+- `ForecastRow` has a `selectable` prop (the spot page sets it): each tile also carries `aria-selected` (beside its
+  `aria-pressed`). Tests: `visitPage.test.ts` (the ring), `SpotPages.render.test.tsx` (ring and aria-selected).
+- Proof on the Android kept AVD (`n1_pixel_mapbox`, a real spot with a 4-star visit on the Fraser): before a tap the ring and
+  `selected=true` are on the best day (Today); a tap on Wed moves both to Wed and off Today. Pictures:
+  `/private/tmp/claude-502/s/347619679651/scratchpad/s5-spot/android-spot-{0-before-tap,1-tapped-day0,2-tapped-day2}.png`.
+  The iPhone pictures (`ios-spot-*.png` in the same folder) follow when the simulator build is done.

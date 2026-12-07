@@ -134,16 +134,16 @@ export function visitPageView(spot: Spot, id: string, now: number): VisitPageVM 
  * THE NEXT FEW DAYS as the Conditions forecast row's own state (`ForecastRow`, T1189): a tile a day in the flow ramp at how alike
  * the day looks to the visits (0-1), the best day lit, one sentence over them, no key (the tiles' colours are explained by the
  * caption the page puts over them). A day with nothing to compare is an empty tile. Nothing to compare at all (`note`): the
- * row's "none" line.
+ * row's "none" line. The ring (`on`) sits on the tapped day (`picked`, an index into the days: T1379), and on the best day until one is tapped.
  */
-export function nextDaysState(view: LikeVisitView | null, water: string): ForecastRowState | null {
+export function nextDaysState(view: LikeVisitView | null, water: string, picked: number | null = null): ForecastRowState | null {
   if (view === null) return null;
   if (!view.days) return { state: "none", line: view.note ?? SPOT_PAGE_WORDS.nextDaysNone };
   const chip = (d: LikeDayVM): string => (d.top === "Today" ? d.top : weekdayAbbr(new Date(`${d.date}T12:00:00`).getDay()));
   const tiles: ForecastTile[] = view.days.map((d, i) => {
     const p = d.fraction ?? null;
     return { day: i as DayHorizon, chip: chip(d), state: p === null ? "missing" : "sure", standing: p === null ? null : standing(p),
-             percentile: p, word: d.read, move: null, elsewhere: false, unweighed: false, label: d.label, on: d.best };
+             percentile: p, word: d.read, move: null, elsewhere: false, unweighed: false, label: d.label, on: picked === null ? d.best : i === picked };
   });
   const best = view.days.find((d) => d.best);
   const vm: ForecastRowVM = { quantity: "discharge", offline: false, tiles, key: [], note: null, paleKey: null, moves: false,

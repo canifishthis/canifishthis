@@ -89,6 +89,14 @@ describe("nextDaysState", () => {
     expect(s.vm.sentence).toBe("Wed looks most like your best days here: Flow 20% lower.");
   });
 
+  it("(T1379) the ring follows the tapped day, and sits on the best day until a tap", () => {
+    const v = view([day("2026-12-01", "Today", 0.4), day("2026-12-02", "Tomorrow", 0.9, true), day("2026-12-03", "Thu", 0.2)]);
+    const on = (picked: number | null) => { const s = nextDaysState(v, "x", picked); if (s?.state !== "ready") throw new Error("not ready"); return s.vm.tiles.map((t) => t.on); };
+    expect(on(null)).toEqual([false, true, false]);
+    expect(on(2)).toEqual([false, false, true]);
+    expect(on(0)).toEqual([true, false, false]);
+  });
+
   it("says why nothing can be compared, and draws nothing before the forecast is read", () => {
     expect(nextDaysState(view(null, { note: "Nothing recorded." }), "x")).toEqual({ state: "none", line: "Nothing recorded." });
     expect(nextDaysState(null, "x")).toBeNull();
