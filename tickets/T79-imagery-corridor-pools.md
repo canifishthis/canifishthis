@@ -1,6 +1,6 @@
 # T79 — Coming-soon layers: imagery corridor P0 and pools validation (audit N21, D26)
 
-Status: PARKED — the imagery corridor half is DONE (phones, #634, #637, #646, #656; the web has none); the pools study stays parked (owner 2026-12-07: "close corridor and pools parked. make sure no corridor layer in web too.")
+Status: POSTPONED — the imagery corridor half is DONE (phones, #634, #637, #646, #656; the web has none); the pools study stays parked (owner 2026-12-07: "close corridor and pools parked. make sure no corridor layer in web too.")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
