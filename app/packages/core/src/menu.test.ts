@@ -162,7 +162,7 @@ describe("sources and credits (T167: references apart — no dates, no freshness
     const vm = sourcesVM({ edition: EDITION, tiles: TILES });
     expect(vm.intro).toBe("Who publishes the data this app reads, and on what terms.");
     expect(vm).not.toHaveProperty("rows");
-    expect(vm.licences.groups.map((g) => g.publisher)).toEqual([...new Set(vm.licences.rows.map((r) => r.from))]);
+    expect(vm.licences.groups.map((g) => g.publisher)).toEqual([...new Set(vm.licences.rows.map((r) => r.heading))]);
     expect(vm.licences.groups.flatMap((g) => g.rows.map((r) => r.k)).sort()).toEqual(vm.licences.rows.map((r) => r.k).sort());
     const province = vm.licences.groups.find((g) => g.publisher === "Province of British Columbia")!;
     expect(province.rows.slice(0, 3).map((r) => r.name)).toEqual(

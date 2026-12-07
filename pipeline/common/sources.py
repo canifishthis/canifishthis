@@ -133,6 +133,12 @@ class Publisher:
     name: str
     #: the app writes "© <name>" (the licence asks for it so), else the bare name
     copyright: bool = False
+    #: (T1380) the plain name the Sources page groups its rows under, when `name` is a credit line or a citation
+    group: Optional[str] = None
+
+    @property
+    def heading(self) -> str:
+        return self.group or self.name
 
     @property
     def display(self) -> str:
@@ -151,15 +157,15 @@ _P = (
     Publisher("port_moody", "City of Port Moody"),
     Publisher("squamish", "District of Squamish"),
     Publisher("psf", "Pacific Salmon Foundation"),
-    Publisher("weller", "Weller, J.D. et al. (2023)"),
+    Publisher("weller", "Weller, J.D. et al. (2023)", group="J.D. Weller and others"),
     Publisher("cwf", "Canadian Wildlife Federation"),
     Publisher("open_meteo", "Open-Meteo.com"),
     Publisher("esri", "Esri"),
     Publisher("mapbox", "Mapbox"),
     Publisher("lucide", "Lucide Contributors"),
-    Publisher("fontawesome", "Fonticons, Inc. (Font Awesome)"),
-    Publisher("usfws", "U.S. Fish and Wildlife Service (Duane Raver; Timothy Knepp)"),
-    Publisher("mapzen", "Mapzen (Terrain Tiles, AWS Open Data)"),
+    Publisher("fontawesome", "Fonticons, Inc. (Font Awesome)", group="Fonticons, Inc."),
+    Publisher("usfws", "U.S. Fish and Wildlife Service (Duane Raver; Timothy Knepp)", group="U.S. Fish and Wildlife Service"),
+    Publisher("mapzen", "Mapzen (Terrain Tiles, AWS Open Data)", group="Mapzen"),
 )
 PUBLISHERS = {p.id: p for p in _P}
 
@@ -242,6 +248,11 @@ class Credit:
     @property
     def publisher_text(self) -> str:
         return "; ".join(PUBLISHERS[p].display + (f" ({q})" if q else "") for p, q in self.publisher)
+
+    @property
+    def heading(self) -> str:
+        """(T1380) the plain publisher name the Sources page groups this row under (no "©", no citation, no qualifier)"""
+        return " and ".join(PUBLISHERS[p].heading for p, _ in self.publisher)
 
     @property
     def licences(self) -> Tuple[str, ...]:
@@ -914,7 +925,7 @@ def compose_files(k: str, datasets=None) -> Tuple[Tuple[str, Optional[str]], ...
 
 def credit_rows() -> list:
     """THE CREDITS PAGE's licence list, whole, in its order: what `pipeline.tools.emit.sources` writes for the app."""
-    return [{"k": c.k, "name": c.name, "from": c.publisher_text, "shows": compose_shows(c.k), "licence": c.licence,
+    return [{"k": c.k, "name": c.name, "from": c.publisher_text, "heading": c.heading, "shows": compose_shows(c.k), "licence": c.licence,
              "wording": c.wording, "url": c.url, "files": compose_files(c.k),
              # a row spanning further licences carries each with its words and text, so the page credits every one
              "also": [{"licence": lic, "wording": words, "url": LICENCES[lic].url} for lic, words in c.also]}

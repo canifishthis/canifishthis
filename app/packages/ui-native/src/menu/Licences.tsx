@@ -9,12 +9,25 @@ import { Pressable } from "../Pressable";
 import { LICENCE_WORDS, WORDS, type LicencesVM } from "@app/core";
 import { TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
-import { SectionHead } from "../SectionHead";
+import { Divider } from "../Divider";
 import { hitProps } from "../regs/hit";
 import { openLink } from "../openLink";
 
 /** (T1203) a long id (the tile build) breaks wherever it must at a large text size, never runs off the screen */
-const BREAK_ANYWHERE = { overflowWrap: "anywhere" } as Record<string, unknown>;
+export const BREAK_ANYWHERE = { overflowWrap: "anywhere" } as Record<string, unknown>;
+/**
+ * (T1380, the owner's picture `T1380-sources-A.png`) A PUBLISHER'S HEADING: the section heading's size, in ink, a rule under it. The
+ * closest shared parts are `TYPE.sectionHead` and `Divider` (a `line` rule, not the picture's ink one); no shared part joins them.
+ */
+export function GroupHead({ palette, children }: { palette: Palette; children: string }) {
+  return (
+    <View style={{ gap: SPACE.s1 }}>
+      <Text accessibilityRole="header" style={{ ...TYPE.sectionHead, color: palette.ink }}>{children}</Text>
+      <Divider palette={palette} />
+    </View>
+  );
+}
+
 const open = (url: string) => { void openLink(url); };
 
 /** (T243) a link on its own line is a 44 px row (the touch-target floor), its words centred in it */
@@ -37,7 +50,7 @@ export function LicencesList({ vm, palette }: { vm: LicencesVM; palette: Palette
     <View testID="sources-licences" style={{ gap: SPACE.s4 }}>
       {vm.groups.map((g) => (
         <View key={g.publisher} testID={`publisher-${g.rows[0]!.k}`} style={{ gap: SPACE.s2 }}>
-          <SectionHead palette={palette}>{g.publisher}</SectionHead>
+          <GroupHead palette={palette}>{g.publisher}</GroupHead>
           <View style={{ borderBottomWidth: 1, borderBottomColor: palette.line }}>
         {g.rows.map((r) => (
           <View key={r.k} testID={`licence-${r.k}`}

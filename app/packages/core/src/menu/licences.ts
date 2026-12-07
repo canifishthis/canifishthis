@@ -37,6 +37,8 @@ export interface LicenceRow {
   readonly name: string;
   /** who publishes it */
   readonly from: string;
+  /** (T1380) the plain publisher name the Sources page groups the row under */
+  readonly heading: string;
   /** what the app shows from it: composed from the datasets the row credits (their `shows`) */
   readonly shows: string;
   readonly licence: LicenceKey;
@@ -63,7 +65,7 @@ const repoFile = (path: string, label: string | null): LicenceFile =>
 const NOT_DRAWN: ReadonlySet<string> = new Set(IMAGERY_PROVIDERS.map((p) => p.credit).filter((k) => k !== IMAGERY.credit));
 export const LICENCE_ROWS: readonly LicenceRow[] = CREDIT_ORDER.filter((k) => !NOT_DRAWN.has(k)).map((k) => {
   const c = CREDITS[k];
-  return { k, name: c.name, from: c.from, shows: c.shows, licence: c.licence, wording: c.wording, url: c.url,
+  return { k, name: c.name, from: c.from, heading: c.heading, shows: c.shows, licence: c.licence, wording: c.wording, url: c.url,
            files: c.files.map((f) => repoFile(f.path, f.label)),
            also: c.also.map((a) => ({ licence: a.licence, wording: a.wording })) };
 });
@@ -101,7 +103,7 @@ export interface LicenceRowVM extends Omit<LicenceRow, "also"> {
 export interface LicenceGroupVM { readonly publisher: string; readonly rows: readonly LicenceRowVM[] }
 export interface LicencesVM {
   readonly rows: readonly LicenceRowVM[];
-  /** the rows grouped by `from`, in the order the list reads (a publisher where its first row stands) */
+  /** the rows grouped by `heading`, in the order the list reads (a publisher where its first row stands) */
   readonly groups: readonly LicenceGroupVM[];
 }
 
@@ -126,8 +128,8 @@ export function licencesVM(s: LicencesInput = { edition: null, tiles: null }): L
   }));
   const groups: { publisher: string; rows: LicenceRowVM[] }[] = [];
   for (const r of rows) {
-    const g = groups.find((x) => x.publisher === r.from);
-    if (g) g.rows.push(r); else groups.push({ publisher: r.from, rows: [r] });
+    const g = groups.find((x) => x.publisher === r.heading);
+    if (g) g.rows.push(r); else groups.push({ publisher: r.heading, rows: [r] });
   }
   return { rows, groups };
 }

@@ -419,7 +419,13 @@ describe("a page", () => {
     expect(page.querySelector("[role=header], [role=heading]")?.textContent).toBe("Sources and licences");
     // (T1380) ONE list: a heading per publisher, the sources under it, the publisher not said again on a row
     const lists = screen.getAllByTestId(/^publisher-/);
-    expect(lists[0]!.textContent!.startsWith("PROVINCE OF BRITISH COLUMBIA") || lists[0]!.textContent!.startsWith("Province of British Columbia")).toBe(true);
+    expect(lists[0]!.textContent!.startsWith("Province of British Columbia")).toBe(true);
+    // plain publisher names: no "©", no citation (T1380)
+    const heads = lists.map((l) => l.querySelector("[role=heading], [role=header]")!.textContent);
+    expect(heads).toContain("OpenStreetMap contributors");
+    expect(heads).toContain("Protomaps");
+    expect(heads).toContain("J.D. Weller and others");
+    expect(heads.filter((h) => /©|et al/.test(h ?? ""))).toEqual([]);
     expect(screen.getAllByTestId(/^licence-(?!words-|files-|also-|detail-)/)).toHaveLength(LICENCE_ROWS.length);
     expect(screen.getAllByText("Province of British Columbia")).toHaveLength(1);
     // the edition and the tile build sit under their own rows

@@ -19,6 +19,9 @@ describe("the open-source notices on the Sources page (T1100)", () => {
       expect(r.url.startsWith(`${SITE_ORIGIN}/licences/`) && r.url.endsWith(".txt"), r.url).toBe(true);
     }
   });
+  it("says a two-licence package in plain words, not the raw SPDX", () => {
+    expect(noticesVM().rows.find((r) => r.name === "@expo-google-fonts/archivo")!.licence).toBe("MIT and OFL-1.1");
+  });
   it("names the libraries the owner found missing, and the three fonts (T1100)", () => {
     const names = noticesVM().rows.map((r) => r.name);
     for (const n of ["maplibre-gl", "react-native-pdf", "expo", "react-native", "fflate", "pmtiles", "@protomaps/basemaps",

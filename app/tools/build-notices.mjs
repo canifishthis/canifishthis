@@ -11,7 +11,10 @@
  * bundle, the packages they import. Dev tools are not listed (nothing of them ships). Each is read in the lockfile's
  * `importers` (name, version) and then from the INSTALLED package of that version (its `license`, its licence file). It FAILS,
  * and never guesses, on: a package not installed at the lockfile's version; a licence not in `ALLOWED`; a licence with no
- * text (no LICENSE file and no `author` to compose the standard text from).
+ * text (no LICENSE file, no upstream copy in tools/notices-upstream and no `author` to compose the standard text from).
+ *
+ * ONLY DIRECT DEPENDENCIES are listed (what the lockfile's importers name). The packages those bundle in turn (React Native's
+ * own tree, Expo's modules' dependencies) are not: a transitive list is a separate, much longer decision.
  *
  * THE TEXTS ARE OURS: `LICENSES/packages/<slug>.txt`, copied into the site by the SEO build and linked as
  * `<site>/licences/<slug>.txt` ("self-host everything"), never a third party's page.
@@ -23,6 +26,9 @@ import { fileURLToPath } from "node:url";
 const APP = fileURLToPath(new URL("..", import.meta.url));
 const OUT_TS = join(APP, "packages/core/src/notices.generated.ts");
 const OUT_DIR = join(APP, "LICENSES/packages");
+/** A package that ships no licence file: its upstream repository's own LICENSE, copied verbatim (checked on GitHub 2026-12-07:
+ *  protomaps/PMTiles `LICENSE`, protomaps/basemaps `LICENSE.md`). Without a file here the standard text is composed from `author`. */
+const UPSTREAM = join(APP, "tools/notices-upstream");
 
 /** The licences the app may ship. A package under any other is a decision for the owner, so it fails here. */
 const ALLOWED = new Set(["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "MIT AND OFL-1.1", "OFL-1.1", "0BSD"]);
@@ -82,6 +88,7 @@ function noticeOf(importerDir, name, version) {
   const files = readdirSync(dir).filter((f) => LICENCE_FILE.test(f)).sort();
   let text;
   if (files.length) text = files.map((f) => `${files.length > 1 ? `== ${f} ==\n\n` : ""}${readFileSync(join(dir, f), "utf8").trim()}\n`).join("\n");
+  else if (existsSync(join(UPSTREAM, `${slugOf(name)}.txt`))) text = readFileSync(join(UPSTREAM, `${slugOf(name)}.txt`), "utf8");
   else {
     const who = (typeof pkg.author === "string" ? pkg.author : pkg.author?.name ?? "").replace(/\s*[<(].*$/, "").trim();
     const compose = STANDARD[licence];
@@ -104,7 +111,7 @@ export function build() {
     }
   }
   if (!byName.size) throw new Error("notices: the lockfile names no shipped package");
-  const made = [...byName].sort(([a], [b]) => a.localeCompare(b)).map(([name, { version, importer }]) => noticeOf(join(APP, importer), name, version));
+  const made = [...byName].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([name, { version, importer }]) => noticeOf(join(APP, importer), name, version));
   const rows = made.map((m) => m.row);
   const texts = new Map(made.map((m) => [`${m.row.slug}.txt`, m.text]));
   const ts = `/**

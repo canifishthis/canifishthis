@@ -11,15 +11,12 @@ import { TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
 import { hitProps } from "../regs/hit";
 import { openLink } from "../openLink";
-import { SectionHead } from "../SectionHead";
-
-/** (T1203) a long package name breaks wherever it must at a large text size, never runs off the screen */
-const BREAK_ANYWHERE = { overflowWrap: "anywhere" } as Record<string, unknown>;
+import { BREAK_ANYWHERE, GroupHead } from "./Licences";
 
 export function NoticesList({ vm, palette }: { vm: NoticesVM; palette: Palette }) {
   return (
     <View testID="sources-notices" style={{ gap: SPACE.s2 }}>
-      <SectionHead palette={palette}>{vm.title}</SectionHead>
+      <GroupHead palette={palette}>{vm.title}</GroupHead>
       <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.intro}</Text>
       <View style={{ borderBottomWidth: 1, borderBottomColor: palette.line }}>
         {vm.rows.map((r) => (

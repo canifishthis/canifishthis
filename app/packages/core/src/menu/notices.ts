@@ -21,5 +21,5 @@ export interface NoticesVM { readonly title: string; readonly intro: string; rea
 
 export const noticesVM = (): NoticesVM => ({
   title: NOTICE_WORDS.title, intro: NOTICE_WORDS.intro,
-  rows: NOTICES.map((n) => ({ name: n.name, licence: n.licence, url: `${SITE_ORIGIN}/licences/${n.slug}.txt` })),
+  rows: NOTICES.map((n) => ({ name: n.name, licence: n.licence.replace(/ AND /g, " and "), url: `${SITE_ORIGIN}/licences/${n.slug}.txt` })),
 });
