@@ -1,10 +1,10 @@
 # T1379 — On a spot's page, the tapped forecast day does not show it is selected
 
-Status: IN PROGRESS — 0.12.0 (UI); left (Claude): the phone pictures, then review
+Status: IN PROGRESS — 0.12.0 (UI); left (Claude): the independent review, then the owner merges
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1379 | A spot's tapped forecast day shows it is selected | IN PROGRESS — 0.12.0 | — | the phone pictures, then review (Claude) |
+| T1379 | A spot's tapped forecast day shows it is selected | IN PROGRESS — 0.12.0 | — | the independent review, then merge (Claude) |
 
 Source: staging report 89103ae9bb4ca2c3 (2026-12-02 20:44 UTC), first half: "For a spot viewing next days by clicking on
 them has no indication that it is selected." (The second half, satellite on the spot picker, is T1378.) The spot page is
@@ -28,4 +28,4 @@ The tapped day is visibly and audibly selected; a component test pins the state.
 - Proof on the Android kept AVD (`n1_pixel_mapbox`, a real spot with a 4-star visit on the Fraser): before a tap the ring and
   `selected=true` are on the best day (Today); a tap on Wed moves both to Wed and off Today. Pictures:
   `/private/tmp/claude-502/s/347619679651/scratchpad/s5-spot/android-spot-{0-before-tap,1-tapped-day0,2-tapped-day2}.png`.
-  The iPhone pictures (`ios-spot-*.png` in the same folder) follow when the simulator build is done.
+  iPhone (kept simulator `n1_iphone_mapbox`, build of this commit): `ios-spot-{0-before-tap,1-tapped-day0,2-tapped-day3,3-tapped-day1}.png`; the ring moves Tue to Fri to Wed with the taps.
