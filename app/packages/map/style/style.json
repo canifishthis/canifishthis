@@ -6,6 +6,7 @@
     "atlas": {
       "type": "vector",
       "url": "pmtiles://atlas",
+      "maxzoom": 12,
       "$comment": "our pipeline's tiles: geometry, identity and administrative geography. No regulation data — see pipeline/deliver/tiles/layers.py."
     },
     "imagery": {
@@ -48,7 +49,27 @@
       "source-layer": "watershed",
       "layout": {
         "visibility": "visible"
-      }
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "parcel_private",
@@ -58,7 +79,27 @@
       "minzoom": 11,
       "layout": {
         "visibility": "none"
-      }
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "parcel_private__casing",
@@ -68,7 +109,27 @@
       "minzoom": 11,
       "layout": {
         "visibility": "none"
-      }
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "parcel_private__edge",
@@ -78,7 +139,27 @@
       "minzoom": 11,
       "layout": {
         "visibility": "none"
-      }
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "indigenous_land",
@@ -87,7 +168,27 @@
       "source-layer": "indigenous_land",
       "layout": {
         "visibility": "visible"
-      }
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "indigenous_land__casing",
@@ -97,7 +198,27 @@
       "layout": {
         "visibility": "visible"
       },
-      "minzoom": 11
+      "minzoom": 11,
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "indigenous_land__edge",
@@ -107,7 +228,27 @@
       "layout": {
         "visibility": "visible"
       },
-      "minzoom": 11
+      "minzoom": 11,
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "no_access",
@@ -118,12 +259,32 @@
         "visibility": "visible"
       },
       "filter": [
-        "==",
+        "all",
         [
-          "get",
-          "kind"
+          "==",
+          [
+            "get",
+            "kind"
+          ],
+          "closed"
         ],
-        "closed"
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -136,12 +297,32 @@
       },
       "minzoom": 10,
       "filter": [
-        "==",
+        "all",
         [
-          "get",
-          "kind"
+          "==",
+          [
+            "get",
+            "kind"
+          ],
+          "closed"
         ],
-        "closed"
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -153,12 +334,32 @@
         "visibility": "visible"
       },
       "filter": [
-        "==",
+        "all",
         [
-          "get",
-          "kind"
+          "==",
+          [
+            "get",
+            "kind"
+          ],
+          "permit"
         ],
-        "permit"
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -171,12 +372,32 @@
       },
       "minzoom": 10,
       "filter": [
-        "==",
+        "all",
         [
-          "get",
-          "kind"
+          "==",
+          [
+            "get",
+            "kind"
+          ],
+          "permit"
         ],
-        "permit"
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -186,7 +407,27 @@
       "source-layer": "eco_reserve",
       "layout": {
         "visibility": "visible"
-      }
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "eco_reserve__edge",
@@ -196,7 +437,27 @@
       "layout": {
         "visibility": "visible"
       },
-      "minzoom": 10
+      "minzoom": 10,
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "park",
@@ -207,12 +468,32 @@
         "visibility": "visible"
       },
       "filter": [
-        "==",
+        "all",
         [
-          "get",
-          "kind"
+          "==",
+          [
+            "get",
+            "kind"
+          ],
+          "provincial"
         ],
-        "provincial"
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -225,12 +506,32 @@
       },
       "minzoom": 11,
       "filter": [
-        "==",
+        "all",
         [
-          "get",
-          "kind"
+          "==",
+          [
+            "get",
+            "kind"
+          ],
+          "provincial"
         ],
-        "provincial"
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -242,16 +543,36 @@
         "visibility": "visible"
       },
       "filter": [
-        "in",
+        "all",
         [
-          "get",
-          "kind"
+          "in",
+          [
+            "get",
+            "kind"
+          ],
+          [
+            "literal",
+            [
+              "national",
+              "historic"
+            ]
+          ]
         ],
         [
-          "literal",
+          "any",
           [
-            "national",
-            "historic"
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
           ]
         ]
       ]
@@ -266,16 +587,36 @@
       },
       "minzoom": 10,
       "filter": [
-        "in",
+        "all",
         [
-          "get",
-          "kind"
+          "in",
+          [
+            "get",
+            "kind"
+          ],
+          [
+            "literal",
+            [
+              "national",
+              "historic"
+            ]
+          ]
         ],
         [
-          "literal",
+          "any",
           [
-            "national",
-            "historic"
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
           ]
         ]
       ]
@@ -288,7 +629,27 @@
       "minzoom": 9,
       "layout": {
         "visibility": "visible"
-      }
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "tidal_water__edge",
@@ -298,7 +659,27 @@
       "minzoom": 9,
       "layout": {
         "visibility": "visible"
-      }
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "basin__edge",
@@ -329,12 +710,32 @@
         "visibility": "visible"
       },
       "filter": [
-        "!=",
+        "all",
         [
-          "get",
-          "water"
+          "!=",
+          [
+            "get",
+            "water"
+          ],
+          "stream"
         ],
-        "stream"
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -346,12 +747,32 @@
         "visibility": "visible"
       },
       "filter": [
-        "==",
+        "all",
         [
-          "get",
-          "water"
+          "==",
+          [
+            "get",
+            "water"
+          ],
+          "stream"
         ],
-        "stream"
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -363,12 +784,32 @@
         "visibility": "visible"
       },
       "filter": [
-        "!=",
+        "all",
         [
-          "get",
-          "water"
+          "!=",
+          [
+            "get",
+            "water"
+          ],
+          "stream"
         ],
-        "stream"
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -380,12 +821,32 @@
         "visibility": "visible"
       },
       "filter": [
-        "==",
+        "all",
         [
-          "get",
-          "water"
+          "==",
+          [
+            "get",
+            "water"
+          ],
+          "stream"
         ],
-        "stream"
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -395,7 +856,27 @@
       "source-layer": "not_fishing_water",
       "layout": {
         "visibility": "visible"
-      }
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "not_fishing_water__edge",
@@ -404,7 +885,27 @@
       "source-layer": "not_fishing_water",
       "layout": {
         "visibility": "visible"
-      }
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "lake_uncharted",
@@ -414,7 +915,27 @@
       "minzoom": 8,
       "layout": {
         "visibility": "none"
-      }
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "depth_band",
@@ -426,12 +947,49 @@
         "visibility": "none"
       },
       "filter": [
-        "!",
+        "all",
         [
-          "to-boolean",
+          "!",
           [
-            "get",
-            "fine"
+            "to-boolean",
+            [
+              "get",
+              "fine"
+            ]
+          ]
+        ],
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ],
+        [
+          "any",
+          [
+            "<",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "le"
+            ]
           ]
         ]
       ]
@@ -446,10 +1004,47 @@
         "visibility": "none"
       },
       "filter": [
-        "to-boolean",
+        "all",
         [
-          "get",
-          "fine"
+          "to-boolean",
+          [
+            "get",
+            "fine"
+          ]
+        ],
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ],
+        [
+          "any",
+          [
+            "<",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "le"
+            ]
+          ]
         ]
       ]
     },
@@ -463,12 +1058,32 @@
         "visibility": "none"
       },
       "filter": [
-        "!",
+        "all",
         [
-          "to-boolean",
+          "!",
           [
-            "get",
-            "index"
+            "to-boolean",
+            [
+              "get",
+              "index"
+            ]
+          ]
+        ],
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
           ]
         ]
       ]
@@ -483,10 +1098,30 @@
         "visibility": "none"
       },
       "filter": [
-        "to-boolean",
+        "all",
         [
-          "get",
-          "index"
+          "to-boolean",
+          [
+            "get",
+            "index"
+          ]
+        ],
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
         ]
       ]
     },
@@ -498,7 +1133,27 @@
       "minzoom": 8,
       "layout": {
         "visibility": "none"
-      }
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "under_lake",
@@ -507,7 +1162,27 @@
       "source-layer": "under_lake",
       "layout": {
         "visibility": "visible"
-      }
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "region",
@@ -556,12 +1231,32 @@
         "visibility": "visible"
       },
       "filter": [
-        "!=",
+        "all",
         [
-          "get",
-          "water"
+          "!=",
+          [
+            "get",
+            "water"
+          ],
+          "stream"
         ],
-        "stream"
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -571,7 +1266,27 @@
       "source-layer": "sign_zone",
       "layout": {
         "visibility": "visible"
-      }
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "sign_zone__edge",
@@ -580,7 +1295,27 @@
       "source-layer": "sign_zone",
       "layout": {
         "visibility": "visible"
-      }
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "stream",
@@ -589,7 +1324,44 @@
       "source-layer": "stream",
       "layout": {
         "visibility": "visible"
-      }
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ],
+        [
+          "any",
+          [
+            "<",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "le"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "obstacle",
@@ -730,7 +1502,27 @@
           5,
           6
         ]
-      }
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            13
+          ],
+          [
+            "!",
+            [
+              "has",
+              "lt"
+            ]
+          ]
+        ]
+      ]
     },
     {
       "id": "stream__arrows",
@@ -771,6 +1563,43 @@
       "minzoom": 10,
       "filter": [
         "all",
+        [
+          "all",
+          [
+            "any",
+            [
+              ">=",
+              [
+                "zoom"
+              ],
+              13
+            ],
+            [
+              "!",
+              [
+                "has",
+                "lt"
+              ]
+            ]
+          ],
+          [
+            "any",
+            [
+              "<",
+              [
+                "zoom"
+              ],
+              13
+            ],
+            [
+              "!",
+              [
+                "has",
+                "le"
+              ]
+            ]
+          ]
+        ],
         [
           "any",
           [
@@ -942,6 +1771,26 @@
             "name"
           ],
           ""
+        ],
+        [
+          "all",
+          [
+            "any",
+            [
+              ">=",
+              [
+                "zoom"
+              ],
+              13
+            ],
+            [
+              "!",
+              [
+                "has",
+                "lt"
+              ]
+            ]
+          ]
         ]
       ]
     },
@@ -1052,12 +1901,32 @@
           ""
         ],
         [
-          "==",
+          "all",
           [
-            "get",
-            "kind"
+            "==",
+            [
+              "get",
+              "kind"
+            ],
+            "permit"
           ],
-          "permit"
+          [
+            "any",
+            [
+              ">=",
+              [
+                "zoom"
+              ],
+              13
+            ],
+            [
+              "!",
+              [
+                "has",
+                "lt"
+              ]
+            ]
+          ]
         ]
       ]
     },
@@ -1110,6 +1979,26 @@
             "name"
           ],
           ""
+        ],
+        [
+          "all",
+          [
+            "any",
+            [
+              ">=",
+              [
+                "zoom"
+              ],
+              13
+            ],
+            [
+              "!",
+              [
+                "has",
+                "lt"
+              ]
+            ]
+          ]
         ]
       ]
     },
@@ -1220,12 +2109,32 @@
           ""
         ],
         [
-          "==",
+          "all",
           [
-            "get",
-            "kind"
+            "==",
+            [
+              "get",
+              "kind"
+            ],
+            "closed"
           ],
-          "closed"
+          [
+            "any",
+            [
+              ">=",
+              [
+                "zoom"
+              ],
+              13
+            ],
+            [
+              "!",
+              [
+                "has",
+                "lt"
+              ]
+            ]
+          ]
         ]
       ]
     },
@@ -1336,12 +2245,32 @@
           ""
         ],
         [
-          "==",
+          "all",
           [
-            "get",
-            "kind"
+            "==",
+            [
+              "get",
+              "kind"
+            ],
+            "provincial"
           ],
-          "provincial"
+          [
+            "any",
+            [
+              ">=",
+              [
+                "zoom"
+              ],
+              13
+            ],
+            [
+              "!",
+              [
+                "has",
+                "lt"
+              ]
+            ]
+          ]
         ]
       ]
     },
@@ -1450,6 +2379,26 @@
             "name"
           ],
           ""
+        ],
+        [
+          "all",
+          [
+            "any",
+            [
+              ">=",
+              [
+                "zoom"
+              ],
+              13
+            ],
+            [
+              "!",
+              [
+                "has",
+                "lt"
+              ]
+            ]
+          ]
         ]
       ]
     },
@@ -1560,16 +2509,36 @@
           ""
         ],
         [
-          "in",
+          "all",
           [
-            "get",
-            "kind"
+            "in",
+            [
+              "get",
+              "kind"
+            ],
+            [
+              "literal",
+              [
+                "national",
+                "historic"
+              ]
+            ]
           ],
           [
-            "literal",
+            "any",
             [
-              "national",
-              "historic"
+              ">=",
+              [
+                "zoom"
+              ],
+              13
+            ],
+            [
+              "!",
+              [
+                "has",
+                "lt"
+              ]
             ]
           ]
         ]
@@ -1645,12 +2614,32 @@
           "depth_m"
         ],
         [
-          "!",
+          "all",
           [
-            "to-boolean",
+            "!",
             [
-              "get",
-              "index"
+              "to-boolean",
+              [
+                "get",
+                "index"
+              ]
+            ]
+          ],
+          [
+            "any",
+            [
+              ">=",
+              [
+                "zoom"
+              ],
+              13
+            ],
+            [
+              "!",
+              [
+                "has",
+                "lt"
+              ]
             ]
           ]
         ]
@@ -1726,10 +2715,30 @@
           "depth_m"
         ],
         [
-          "to-boolean",
+          "all",
           [
-            "get",
-            "index"
+            "to-boolean",
+            [
+              "get",
+              "index"
+            ]
+          ],
+          [
+            "any",
+            [
+              ">=",
+              [
+                "zoom"
+              ],
+              13
+            ],
+            [
+              "!",
+              [
+                "has",
+                "lt"
+              ]
+            ]
           ]
         ]
       ]
@@ -1843,12 +2852,32 @@
           ""
         ],
         [
-          "!=",
+          "all",
           [
-            "get",
-            "water"
+            "!=",
+            [
+              "get",
+              "water"
+            ],
+            "stream"
           ],
-          "stream"
+          [
+            "any",
+            [
+              ">=",
+              [
+                "zoom"
+              ],
+              13
+            ],
+            [
+              "!",
+              [
+                "has",
+                "lt"
+              ]
+            ]
+          ]
         ],
         [
           "any",
@@ -1978,6 +3007,43 @@
             "name"
           ],
           ""
+        ],
+        [
+          "all",
+          [
+            "any",
+            [
+              ">=",
+              [
+                "zoom"
+              ],
+              13
+            ],
+            [
+              "!",
+              [
+                "has",
+                "lt"
+              ]
+            ]
+          ],
+          [
+            "any",
+            [
+              "<",
+              [
+                "zoom"
+              ],
+              13
+            ],
+            [
+              "!",
+              [
+                "has",
+                "le"
+              ]
+            ]
+          ]
         ],
         [
           "any",
