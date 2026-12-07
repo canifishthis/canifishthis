@@ -43,13 +43,13 @@ import { open } from './regs-web/cdp.mjs';
 import { resolveSite } from './store-shots/site.mjs';
 import { needsBuild, NEEDS_STORE_BUILD } from './store-shots/scenes.mjs';
 import { captionProblems, setProblems, hasAlpha, captionShare, captionProblem } from './store-shots/rules.mjs';
-import { kindOf, cropOf, cropProblems, phoneName } from './store-shots/phone.mjs';
+import { kindOf, cropOf, cropProblems, phoneName, phoneEntry } from './store-shots/phone.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname), APP = path.resolve(HERE, '..');
 const STORE = process.env.STORE_SHOTS_DIR ? path.resolve(process.env.STORE_SHOTS_DIR) : path.resolve(APP, '../docs/app-integration/store/graphics');   // (T701) run.mjs points it at its own folder
 // (T1421, owner 2026-12-06 "A: Shoot from the phones") `--phone`: frame the raw shots of the REAL Mapbox app instead of the web's. They are taken by the
 // test bed's `store-shots` scenarios (run-ios.mjs / run.mjs) on the kept n1_iphone_mapbox (1206x2622: every App Store size is framed from it) and
-// n1_pixel_mapbox (1080x1920: Play) into <store>/raw-phone/<kind>-<scene>.png with frames.json (store-shots/phone.mjs); the same 7 frames, captions and
+// n1_pixel_mapbox (1080x2400: Play) into <store>/raw-phone/<kind>-<scene>.png with frames.json (store-shots/phone.mjs); the same 7 frames, captions and
 // framing code; the output goes to <store>/phone/<theme>/<target>/ (never the committed store/ folder: the owner copies or uploads from there).
 // A shot with no phone capture is the WEB frame, copied from store/<theme>/<target>/ and said so; a composed part's crop must hold the map's logo + credit row.
 const PHONE = process.argv.includes('--phone');
@@ -75,6 +75,7 @@ const onRaw = (raw) => usedBy(use.filter(([, t]) => t.raw === raw));
 const RAW_PRE = { phone: '', iphone69: 'iphone69-', iphone63: 'iphone63-', iphone67: 'iphone67-', iphone55: 'iphone55-', ipad13: 'ipad13-' };
 const rawFile = (raw, scene) => path.join(RAW, PHONE ? phoneName(kindOf(raw), scene) : `${RAW_PRE[raw] ?? `${raw}-`}${scene}.png`);
 const framesMeta = () => (fs.existsSync(path.join(RAW, 'frames.json')) ? JSON.parse(fs.readFileSync(path.join(RAW, 'frames.json'), 'utf8')) : {});
+const PHONE_META = PHONE ? framesMeta() : {};
 
 // every capture the list needs: a shot's own scene, or each part of a composed one
 const parts = (shot) => (shot.compose ?? [{ scene: shot.scene }]).map((p) => p.scene);
@@ -117,7 +118,7 @@ if (ruleProblems.length) throw new Error(`store-shots: the set breaks store rule
 // (T1072) with --scenes only the frames that use a re-shot scene are framed (the rest of each folder is left exactly as it is); otherwise every frame
 const redo = (shot) => !SCENES || parts(shot).some((sc) => needed.includes(sc));
 // (T1421) --phone: a shot with a missing phone capture is kept as the WEB frame (copied from the committed set) and said so; a part is missing when its file is
-const havePhone = (t, s) => parts(s).every((sc) => fs.existsSync(rawFile(t.raw, sc)));
+const havePhone = (t, s) => parts(s).every((sc) => fs.existsSync(rawFile(t.raw, sc)) && phoneEntry(PHONE_META, kindOf(t.raw), sc));   // the picture AND its frames.json entry
 const missing = PHONE ? [] : use.flatMap(([name, t]) => listFor(name).filter(redo).flatMap((s) => parts(s).map((sc) => rawFile(t.raw, sc)))).filter((f) => !fs.existsSync(f));
 if (missing.length) throw new Error(`store-shots: raw shots missing (run without --no-shoot):\n  ${missing.join('\n  ')}`);
 

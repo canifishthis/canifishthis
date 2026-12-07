@@ -1,4 +1,4 @@
-// (T1421) THE STORE SET FROM THE PIXEL EMULATOR: raw captures of the real Mapbox app, 1080x1920, into <store>/raw-phone/and-<scene>.png
+// (T1421) THE STORE SET FROM THE PIXEL EMULATOR: raw captures of the real Mapbox app, 1080x2400, into <store>/raw-phone/and-<scene>.png
 // (lib/store-shots.mjs has the scene list; store-shots.mjs --phone frames them). STORE_SCENES=01-map,06-search picks scenes (default all).
 //   scripts/heavy.sh … -- bash app/tools/testbed/session.sh -- node app/tools/testbed/run.mjs store-shots --no-r2
 import { addAtMine, saveSpot } from './spots.mjs';

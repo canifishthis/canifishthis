@@ -5,7 +5,7 @@ import fs from 'node:fs'; import path from 'node:path';
 // @ts-expect-error plain .mjs tool, no types
 import { borderDrawn, greyBand } from '../testbed/lib/store-shots.mjs';
 // @ts-expect-error plain .mjs tool, no types
-import { creditsProblem, cropProblems, cropOf, creditsBand, kindOf, KIND, RAW_SIZE } from './phone.mjs';
+import { creditsProblem, cropProblems, cropOf, creditsBand, kindOf, KIND, RAW_SIZE, phoneEntry } from './phone.mjs';
 
 describe('phone store shots keep the credits', () => {
   const map = { w: 1206, h: 2622, credits: [0.62, 0.66] };
@@ -58,5 +58,54 @@ describe('phone store shots keep the credits', () => {
     const img = { w: W, h: H, ch: 3, px };
     expect(greyBand(img, 50, 399)).toEqual([200, 239]);
     expect(greyBand(img, 50, 190)).toBeNull();                                    // a map with no slab above its credit row passes
+  });
+});
+
+describe('the capture says what a scene is (T1421 review)', () => {
+  const zlib = require('node:zlib'), os = require('node:os');
+  const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (b: Buffer) => { let c = 0xffffffff; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (t: string, d: Buffer) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]), c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
+  const png = (w: number, h: number, paint: (x: number, y: number) => number[]) => {
+    const raw = Buffer.alloc((w * 3 + 1) * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = y * (w * 3 + 1) + 1 + x * 3, p = paint(x, y); raw[o] = p[0]; raw[o + 1] = p[1]; raw[o + 2] = p[2]; }
+    const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 2;
+    return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ih), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+  };
+  // a light page; with a credit card (ink top border, light fill) at y 1500..1560 when `card`
+  const page = (card: boolean) => png(1206, 2622, (x, y) => (card && y === 1500 && x > 20 && x < 1180 ? [20, 20, 20] : [235, 240, 225]));
+  const box = { x0: 60, x1: 1140, y0: 1500, y1: 1560 };
+  async function run(scene: string, opts: { map: unknown }, node: unknown, card: boolean) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'phone-cap-'));
+    process.env.STORE_PHONE_RAW = dir;
+    const lib = await import('../testbed/lib/store-shots.mjs?' + Math.random());
+    const h = { kind: 'ios', d: { screenshot: (f: string) => fs.writeFileSync(f, page(card)) }, creditsBox: async () => node };
+    return { lib, h, dir, go: () => lib.capture(h, scene, opts) };
+  }
+  it('a map scene with no credits node, or a card not drawn in the picture, fails (W46)', async () => {
+    expect((await (await run('01-map', { map: true }, null, false)).go().catch((e: Error) => e.message))).toMatch(/not on the screen/);
+    expect((await (await run('01-map', { map: true }, box, false)).go().catch((e: Error) => e.message))).toMatch(/not on the screen/);   // node there, card covered
+    expect((await (await run('01-map', { map: true }, box, true)).go()).credits).not.toBeNull();
+  });
+  it('"auto" is gone; a no-map scene that shows a card is refused; covered and false take none', async () => {
+    expect((await (await run('x', { map: 'auto' }, null, false)).go().catch((e: Error) => e.message))).toMatch(/say whether it is a map frame/);
+    expect((await (await run('18', { map: false }, box, true)).go().catch((e: Error) => e.message))).toMatch(/not what it says/);
+    expect((await (await run('18', { map: false }, null, false)).go()).credits).toBeNull();
+    expect((await (await run('06', { map: 'covered' }, box, false)).go()).credits).toBeNull();
+  });
+  it('a dark map cannot fake the card: no light fill inside the border', () => {
+    const W = 200, H = 100, px = Buffer.alloc(W * H * 3, 20);
+    expect(borderDrawn({ w: W, h: H, ch: 3, px }, { x0: 20, x1: 180, y0: 40, y1: 60 })).toBe(false);
+  });
+  it('a failed scene leaves no old picture or entry, and --phone needs the entry', async () => {
+    const r = await run('01-map', { map: true }, box, true);
+    await r.go();
+    const f = path.join(r.dir, 'frames.json');
+    expect(JSON.parse(fs.readFileSync(f, 'utf8'))['ios-01-map']).toBeTruthy();
+    r.lib.forget(r.h, '01-map');
+    expect(fs.existsSync(path.join(r.dir, 'ios-01-map.png'))).toBe(false);
+    expect(JSON.parse(fs.readFileSync(f, 'utf8'))['ios-01-map']).toBeUndefined();
+    expect(phoneEntry({ 'ios-01-map': { w: 1 } }, 'ios', '01-map')).toBeTruthy();
+    expect(phoneEntry({}, 'ios', '01-map')).toBeUndefined();   // a picture with no entry is stale: not framed
   });
 });

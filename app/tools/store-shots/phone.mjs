@@ -11,6 +11,8 @@ export const RAW_SIZE = { ios: [1206, 2622], and: [1080, 2400] };
 /** the raw file's name for a scene: ios-01-map.png */
 export const phoneName = (kind, scene) => `${kind}-${scene}.png`;
 /** the target's phone kind, or a thrown reason (a target with no phone shot is never framed from the phone by accident) */
+/** a scene's frames.json entry (the capture's own record); a picture without one is a stale leftover, never framed */
+export const phoneEntry = (meta, kind, scene) => meta?.[phoneName(kind, scene).replace(/\.png$/, '')];
 export const kindOf = (raw) => { const k = KIND[raw]; if (!k) throw new Error(`store-shots --phone: raw size ${raw} has no phone kind (${Object.keys(KIND).join(', ')})`); return k; };
 /** the crop of a part, from..to fractions of its height: its own `at[kind]`, else `at[raw]` (the web's), else from..to */
 export const cropOf = (part, kind) => part.at?.[kind] ?? [part.from, part.to];

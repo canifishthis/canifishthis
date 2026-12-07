@@ -34,6 +34,8 @@ export const storeShotsIos = {
       creditsBox: async () => {
         const ns = d.nodes(), n = ns.find((x) => x.id === 'map-credits-line'), win = ns.find((x) => x.box.x0 === 0 && x.box.y0 === 0 && x.box.x1 > 0);
         if (!n || !win) return null;
+        // the window node must be the whole screen: its shape is the simulator's 1206x2622 (the points are scaled by it)
+        if (Math.abs(win.box.y1 / win.box.x1 - 2622 / 1206) > 0.01) throw new Error(`creditsBox: the window node is ${win.box.x1}x${win.box.y1}, not the iPhone's 1206x2622 shape`);
         const k = 1206 / win.box.x1;
         return { x0: n.box.x0 * k, x1: n.box.x1 * k, y0: n.box.y0 * k, y1: n.box.y1 * k };
       } };

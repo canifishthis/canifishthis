@@ -15,13 +15,19 @@ export const RAW_DIR = process.env.STORE_PHONE_RAW ?? path.join(REPO, 'docs/app-
 export const SPOT_AT = { lon: -121.9870, lat: 49.0535 };
 export const SPOT_TITLE = 'Lindell Beach';
 
-/** the printed credit card's 1-px ink border runs along its top edge in the picture (a covered card has none there): >= 90 % of the edge's sample columns have a dark pixel in its top 4 rows */
+/** the printed credit card's 1-px ink border runs along its top edge in the picture (a covered card has none there): >= 90 % of the edge's sample columns have a dark pixel in its top 4 rows,
+ * AND the card's own light fill sits just inside it (>= 70 % of the columns have a bright pixel 5-9 rows below the edge): a dark map is dark on both sides, so it cannot pass */
 export function borderDrawn(img, b) {
   const x0 = Math.round(b.x0) + 12, x1 = Math.round(b.x1) - 12, y0 = Math.round(b.y0);
   if (x1 <= x0 || y0 < 0 || y0 + 4 > img.h) return false;
-  let hit = 0, n = 0;
-  for (let x = x0; x < x1; x += 2) { n++; for (let y = y0 - 1; y < y0 + 4; y++) { const i = (y * img.w + x) * img.ch; if (img.px[i] + img.px[i + 1] + img.px[i + 2] < 270) { hit++; break; } } }
-  return hit / n >= 0.9;
+  const sum = (x, y) => { const i = (y * img.w + x) * img.ch; return img.px[i] + img.px[i + 1] + img.px[i + 2]; };
+  let hit = 0, fill = 0, n = 0;
+  for (let x = x0; x < x1; x += 2) {
+    n++;
+    for (let y = y0 - 1; y < y0 + 4; y++) if (sum(x, y) < 270) { hit++; break; }
+    for (let y = y0 + 5; y < Math.min(img.h, y0 + 10); y++) if (sum(x, y) >= 600) { fill++; break; }
+  }
+  return hit / n >= 0.9 && fill / n >= 0.7;
 }
 
 /**
@@ -41,28 +47,40 @@ export function greyBand(img, top, bottom) {
   return null;
 }
 
-/** one capture: the picture into raw-phone, and where the map's Mapbox logo and printed credit row are (null: no map on this screen) */
+/** a scene's map-ness, said by the scene itself: true = a map frame (the Mapbox logo and the printed credit line must be on the screen, drawn, with no grey slab above them);
+ * false = a page with no map (a credit card showing there is an error: the scene is not what it says); 'covered' = the map is up but a sheet covers its foot (06 search, owner 2026-12-07 "Keep as is") */
+export const MAP_KINDS = [true, false, 'covered'];
+/** forget a scene's old capture before it runs: a scene that fails must not leave its last good picture and entry for --phone to frame */
+export function forget(h, scene) {
+  fs.rmSync(path.join(RAW_DIR, phoneName(h.kind, scene)), { force: true });
+  const f = path.join(RAW_DIR, 'frames.json');
+  if (!fs.existsSync(f)) return;
+  const all = JSON.parse(fs.readFileSync(f, 'utf8'));
+  delete all[phoneName(h.kind, scene).replace(/\.png$/, '')];
+  fs.writeFileSync(f, JSON.stringify(all, null, 2) + '\n');
+}
+
+/** one capture: the picture into raw-phone, and where the map's Mapbox logo and printed credit row are (null: no credits on this screen, by the scene's own word) */
 export async function capture(h, scene, { map }) {
+  if (!MAP_KINDS.includes(map)) throw new Error(`${scene}: say whether it is a map frame (map: true, false or 'covered'), not ${JSON.stringify(map)}`);
   fs.mkdirSync(RAW_DIR, { recursive: true });
   const file = path.join(RAW_DIR, phoneName(h.kind, scene));
   h.d.screenshot(file);
   const img = readPng(file), [W, H] = RAW_SIZE[h.kind];
   if (img.w !== W || img.h !== H) throw new Error(`${scene}: the ${h.kind} capture is ${img.w}x${img.h}, the store set needs ${W}x${H}`);
+  let band = await h.creditsBox();
+  // the node is in the screen reader's tree even when a sheet or the keyboard covers it: the card must be DRAWN in the picture
+  if (band && !borderDrawn(img, band)) band = null;
   let credits = null;
-  if (map) {
-    let band = await h.creditsBox();
-    // the node is in the screen reader's tree even when a sheet or the keyboard covers it: the card's ink border must be in the PICTURE
-    if (band && !borderDrawn(img, band)) band = null;
-    if (!band && map === 'auto') return capture.noMap(h, scene, file, W, H);
+  if (map === true) {
     if (!band) throw new Error(`${scene}: a map frame, but the printed credit line (map-credits-line) is not on the screen`);
     // the row = the printed credit line + the SDK's logo row under it (about 0.106 of the width tall in every layout seen: 115 px of 1080)
     credits = creditsBand([{ y0: band.y0, y1: band.y1 + 0.106 * W }], H, 10);
     const slab = greyBand(img, H * 0.15, band.y1 + 0.2 * W);
     if (slab) throw new Error(`${scene}: the map shows the grey out-of-coverage band (rows ${slab.join('-')}): move the camera north`);
-  }
+  } else if (band) throw new Error(`${scene}: said to have ${map === false ? 'no map' : 'its map foot covered'}, but the printed credit line is drawn on the screen: the scene is not what it says`);
   return capture.write(h, scene, credits, W, H, file);
 }
-capture.noMap = (h, scene, file, W, H) => capture.write(h, scene, null, W, H, file);
 capture.write = (h, scene, credits, W, H, file) => {
   const f = path.join(RAW_DIR, 'frames.json');
   const all = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {};
@@ -84,7 +102,7 @@ const FRASER_VALLEY = { lon: -121.95, lat: 49.35, zoom: 9 };
 export const SCENES = {
   '01-map': async (h) => { await h.toMap(); await streets(h); await h.camera(FRASER_VALLEY); await wait(h, 10000); return capture(h, '01-map', { map: true }); },
   '06-search': async (h) => { await h.toMap(); await h.camera(FRASER_VALLEY); await wait(h, 6000);
-    h.flow('search', { Q: 'Vedder' }); await wait(h, 4000); h.flow('hide-keyboard'); await wait(h, 1500); return capture(h, '06-search', { map: 'auto' }); },
+    h.flow('search', { Q: 'Vedder' }); await wait(h, 4000); h.flow('hide-keyboard'); await wait(h, 1500); return capture(h, '06-search', { map: 'covered' }); },
   '18-regs-trout': async (h) => { await h.openWater('Vedder River', 'regs'); await wait(h, 4000);
     h.flow('tap-text', { TEXT: 'What you can keep' }); await wait(h, 2500);
     h.flow('scroll-to', { TEXT: 'Species and limits' }); h.flow('nudge-up'); await wait(h, 1500); return capture(h, '18-regs-trout', { map: false }); },
@@ -100,15 +118,17 @@ export const SCENES = {
   '15-split-rules': async (h) => { await h.openWater('Chilliwack River', 'map'); await wait(h, 6000);
     for (let i = 0; i < 2; i++) { h.flow('tap-id', { ID: 'water-map-step-up' }); await wait(h, 2500); }
     h.flow('tap-id', { ID: 'water-map-regs' }); await wait(h, 4000);
-    h.flow('scroll-to-id', { ID: 'keep-strip' }); await wait(h, 1500); return capture(h, '15-split-rules', { map: 'auto' }); },
+    h.flow('scroll-to-id', { ID: 'keep-strip' }); await wait(h, 1500); return capture(h, '15-split-rules', { map: false }); },
   // 22 salmon: the map in Salmon mode, and the Facts tab (the runs)
   '04-salmon': async (h) => { await h.toMap(); h.flow('tap-text', { TEXT: 'Salmon' }); await h.camera(FRASER_VALLEY); await wait(h, 9000); return capture(h, '04-salmon', { map: true }); },
-  '05-runs': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'Facts' }); await wait(h, 5000); return capture(h, '05-runs', { map: 'auto' }); },
+  '05-runs': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'Facts' }); await wait(h, 5000); return capture(h, '05-runs', { map: true }); },
   // 23 offline: a saved spot (made through the add page at Cultus Lake, 4 stars) and the Help page
   '07-saved-spot': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'Spots' }); await wait(h, 2500);
     if (!h.d.screenText().some((w) => /Lindell Beach/.test(w))) { await h.addSpot(SPOT_TITLE); await wait(h, 3000); h.flow('tab', { TAB: 'Spots' }); await wait(h, 2500); }
-    h.flow('tap-text', { TEXT: SPOT_TITLE }); await wait(h, 7000); return capture(h, '07-saved-spot', { map: 'auto' }); },
+    h.flow('tap-text', { TEXT: SPOT_TITLE }); await wait(h, 7000); return capture(h, '07-saved-spot', { map: false }); },
   '20-help': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'More' }); await wait(h, 2000);
     h.flow('scroll-to', { TEXT: 'Help' }); h.flow('tap-text', { TEXT: 'Help' }); await wait(h, 3000);
     h.flow('scroll-to', { TEXT: '.*Offline and updates.*' }); await wait(h, 1500); return capture(h, '20-help', { map: false }); },
 };
+// every scene forgets its old capture first (a failed scene leaves a hole, never last run's picture)
+for (const [name, fn] of Object.entries(SCENES)) SCENES[name] = async (h) => { forget(h, name); return fn(h); };
