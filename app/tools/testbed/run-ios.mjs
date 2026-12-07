@@ -46,6 +46,7 @@ import { corridorsIos } from './scenarios-ios/corridors.mjs';
 import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
 import { corridorRingsPanIos } from './scenarios-ios/corridor-rings-pan.mjs';
 import { mapBottomIos } from './scenarios-ios/map-bottom.mjs';
+import { storeShotsIos } from './scenarios-ios/store-shots.mjs';
 
 process.env.TESTBED_PLATFORM = 'ios';
 const HERE = path.dirname(new URL(import.meta.url).pathname);
@@ -177,6 +178,7 @@ const shot = (ctx, name) => device.screenshot(path.join(ctx.dir, `T313-${name}.p
 // ---------- the scenarios ----------
 const SCENARIOS = [
   creditsLineIos,
+  storeShotsIos,
   creditsSmallIos,
   { id: 'first-open', title: 'Install / first open: the app starts against staging and reaches the map',
     async run(ctx) {
