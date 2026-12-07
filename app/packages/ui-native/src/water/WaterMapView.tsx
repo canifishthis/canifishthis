@@ -55,6 +55,9 @@ const EXIT_SLOT = 44;
 /** (T1418 "C") the map's share of the Map tab under the short card (the owner's mock: about a third) */
 const GROWN_MAP = "34%";
 
+/** The part's (or a tidal water's) name under the map: one style for every bar */
+const NAME = { ...TYPE.name, fontSize: 19, lineHeight: 23, marginTop: 2 };
+
 /** (T1212) the ⤢ button's distance from the map's foot */
 const WHOLE_FOOT = 10;
 
@@ -265,19 +268,12 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
     <>
       {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
       {/* the part's name whole: never cut, the card scrolls instead */}
-      <Text style={{ ...TYPE.name, fontSize: 19, lineHeight: 23, color: palette.ink, marginTop: 2 }}
+      <Text style={{ ...NAME, color: palette.ink }}
             testID="water-map-name" accessibilityLabel={v.current.name}>{v.shown}</Text>
       {steps(v, true)}
-      <Pressable ref={regsRing} onPress={() => onShowRegs(v.regs.item as ItemId, v.regs.partIx)} accessibilityRole="button"
-                 accessibilityLabel={v.regs.label} testID="water-map-regs"
-                 style={{ minHeight: 52, marginTop: 8, alignItems: "center", justifyContent: "center",
-                          backgroundColor: palette.accent }}>
-        <Text style={{ ...TYPE.bodyStrong, fontFamily: TYPE.metaBold.fontFamily, color: palette.onAccent, textAlign: "center" }}>
-          {v.regs.label}
-        </Text>
-      </Pressable>
+      <RegsButton regs={v.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} centred />
       {/* (T1411, owner 2026-12-06) "Save satellite for offline" and the saved part's card stay on the short card */}
-      <View style={{ marginTop: 6 }}>{save.bar}</View>
+      <View style={{ marginTop: SPACE.s1 }}>{save.bar}</View>
       <MoreAbout open={moreOpen} palette={palette} onPress={() => { if (moreOpen && v.list?.open) d.act({ type: "list" }); setMore(!moreOpen); }} />
       {moreOpen && (
         <View testID="water-map-more">
@@ -314,17 +310,10 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
             <Text style={{ ...TYPE.section, color: palette.faint }} testID="water-map-where">{dv.where}</Text>
             {/* (T214 item 4) two lines are kept for the name at every part: a name that wraps in one part and not in the
                 next must not move the steps when the reader steps between them (a longer name is cut; its full words are the label) */}
-            <Text style={{ ...TYPE.name, fontSize: 19, lineHeight: 23, minHeight: 46, color: palette.ink, marginTop: 2 }}
+            <Text style={{ ...NAME, minHeight: 46, color: palette.ink }}
                   testID="water-map-name" numberOfLines={2} accessibilityLabel={dv.current.name}>{dv.shown}</Text>
             {!split && steps(dv)}
-            <Pressable ref={regsRing} onPress={() => onShowRegs(dv.regs.item as ItemId, dv.regs.partIx)} accessibilityRole="button"
-                       accessibilityLabel={dv.regs.label} testID="water-map-regs"
-                       style={{ minHeight: 52, marginTop: 8, alignItems: "center", justifyContent: "center",
-                                backgroundColor: palette.accent }}>
-              <Text style={{ ...TYPE.bodyStrong, fontFamily: TYPE.metaBold.fontFamily, color: palette.onAccent }}>
-                {dv.regs.label}
-              </Text>
-            </Pressable>
+            <RegsButton regs={dv.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} />
             {split && <Parts vm={dv} palette={palette} act={d.act} split />}
             {split && save.bar}
             {/* (T203, T214 item 4) LAST, in a place kept for it. The bar sits at the foot of the screen, so a line that
@@ -338,17 +327,10 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
         ) : dt ? (
           <>
             <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-tidal">{dt.title}</Text>
-            <Text style={{ ...TYPE.name, fontSize: 19, lineHeight: 23, color: palette.ink, marginTop: 2 }}
+            <Text style={{ ...NAME, color: palette.ink }}
                   testID="water-map-name" accessibilityLabel={dt.name}>{dt.name}</Text>
             <Text style={{ ...TYPE.body, color: palette.sub, marginTop: 6 }} testID="water-map-tidal-body">{dt.body}</Text>
-            <Pressable onPress={() => onShowRegs(dt.regs.item as ItemId, dt.regs.partIx)} accessibilityRole="button"
-                       accessibilityLabel={dt.regs.label} testID="water-map-regs"
-                       style={{ minHeight: 52, marginTop: 8, alignItems: "center", justifyContent: "center",
-                                backgroundColor: palette.accent }}>
-              <Text style={{ ...TYPE.bodyStrong, fontFamily: TYPE.metaBold.fontFamily, color: palette.onAccent }}>
-                {dt.regs.label}
-              </Text>
-            </Pressable>
+            <RegsButton regs={dt.regs} palette={palette} onShowRegs={onShowRegs} />
           </>
         ) : (
           <View style={{ gap: 12, alignItems: "flex-start" }}>
@@ -378,7 +360,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
             {dv ? (
               <View style={{ borderTopWidth: 1.5, borderTopColor: palette.ink }} testID="water-map-bar"
                     pointerEvents={kept ? "none" : "auto"} aria-busy={kept}>
-                <WaterInset column style={{ paddingTop: 10, paddingBottom: SPACE.s3 }}>{shortCard(dv)}</WaterInset>
+                <WaterInset column style={{ paddingTop: SPACE.s2, paddingBottom: SPACE.s3 }}>{shortCard(dv)}</WaterInset>
               </View>
             ) : bar}
           </ScrollView>
@@ -495,6 +477,25 @@ function Step({ dir, palette, label, aria, disabled, onPress, stacked = false }:
       <Text numberOfLines={stacked ? undefined : 2} ellipsizeMode="tail" maxFontSizeMultiplier={CAPPED_SCALE} testID={`water-map-step-${dir}`}
             style={{ ...TYPE.bodyStrong, fontFamily: disabled ? TYPE.bodyStrong.fontFamily : TYPE.metaBold.fontFamily,
                      flexShrink: 1, textAlign: "center", color: disabled ? palette.sub : palette.ink }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** "Show regulations for this part" (a tidal water's: "for this water"): the bar's one filled button. `centred`: its words
+ *  centred when they wrap (the short card's, T1418 "C"). */
+function RegsButton({ regs, palette, ring, onShowRegs, centred = false }: {
+  regs: { item: string; partIx: number; label: string }; palette: Palette; ring?: ReturnType<typeof useCoachTarget>;
+  onShowRegs: (item: ItemId, partIx: number) => void; centred?: boolean;
+}) {
+  return (
+    <Pressable ref={ring} onPress={() => onShowRegs(regs.item as ItemId, regs.partIx)} accessibilityRole="button"
+               accessibilityLabel={regs.label} testID="water-map-regs"
+               style={{ minHeight: 52, marginTop: 8, alignItems: "center", justifyContent: "center",
+                        backgroundColor: palette.accent }}>
+      <Text style={{ ...TYPE.bodyStrong, fontFamily: TYPE.metaBold.fontFamily, color: palette.onAccent,
+                     ...(centred ? { textAlign: "center" as const } : {}) }}>
+        {regs.label}
+      </Text>
     </Pressable>
   );
 }
