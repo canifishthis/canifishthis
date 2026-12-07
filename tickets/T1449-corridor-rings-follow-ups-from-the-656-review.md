@@ -37,5 +37,6 @@ were kept out of #656 on purpose; this ticket holds them.
   window open, the map panned from between the rings, each ring's target moved with the ring (Android 114 px of 114; iPhone
   25 pt of a 36 pt swipe, the touch slop), then a ring dragged from where it is now drawn: "From 10 km to 38 km", both
   devices PASS. Pictures: `T1449-files/android-dragged.jpg`, `T1449-files/ios-dragged.jpg`.
+- Both scenarios re-run after the review fixes (66f9fd1de, the squares' touch code changed): PASS on both devices.
 - Not proved on a device: a pan in motion (a fling) with a finger put on a ring at once (unit-tested only).
 - The drag test runs core's `dragRing`, the one function `useCorridorSave`'s drag calls.
