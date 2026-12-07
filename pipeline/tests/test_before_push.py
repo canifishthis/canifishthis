@@ -34,6 +34,7 @@ def _no_real_gh(monkeypatch):
 @pytest.fixture(autouse=True)
 def _an_interpreter(monkeypatch):
     """(T1112) main() stops when the pipeline's interpreter is missing; a test that moves ROOT has no .venv there."""
+    # a test that wants the missing-interpreter path must override this (monkeypatch BP.py again)
     monkeypatch.setattr(BP, "py", lambda: sys.executable)
 
 

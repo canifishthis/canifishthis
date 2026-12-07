@@ -12,7 +12,8 @@
 #   pnpm -C app install --frozen-lockfile --prefer-offline    (the commit-msg hook needs commitlint)
 #   git config core.hooksPath .githooks                       (set only when it differs)
 #   PIPELINE_PY                        not needed once .venv is linked; if it is set in your shell the line says so
-# and prints what it did. It refuses to run in the main checkout and writes nothing there (it only reads it). A path
+# and prints what it did. It refuses to run in the main checkout and writes nothing in it, except the shared git config's core.hooksPath (worktrees
+# share .git/config; written only when it differs; the value `.githooks` resolves per worktree). It otherwise only reads it. A path
 # that already exists and is not the right link is left alone and reported (exit 1): no silent fallback (AGENTS W46).
 # Each step runs on its own, so one failing step never skips the next; the exit code is 1 when any step failed.
 set -uo pipefail
@@ -20,6 +21,10 @@ set -uo pipefail
 here=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "worktree-setup: not inside a git checkout" >&2; exit 2; }
 main=$(git worktree list --porcelain | sed -n 's/^worktree //p;' | head -n 1)
 [[ -n $main ]] || { echo "worktree-setup: cannot find the main checkout (git worktree list)" >&2; exit 2; }
+if [[ $(git -C "$main" rev-parse --is-bare-repository 2>/dev/null) == true ]]; then
+  echo "worktree-setup: no main checkout: $main is a bare repository" >&2
+  exit 2
+fi
 here=$(cd "$here" && pwd -P); main=$(cd "$main" && pwd -P)
 if [[ $here == "$main" ]]; then
   echo "worktree-setup: this is the main checkout ($main); run it from inside a worktree (git worktree add ../wt-NAME ...)" >&2

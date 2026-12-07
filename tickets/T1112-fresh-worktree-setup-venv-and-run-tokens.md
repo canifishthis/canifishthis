@@ -43,7 +43,7 @@ Size: S. Owner: no.
 - `scripts/worktree-setup.sh`: run inside a worktree, it finds the main checkout (`git worktree list`), links `.venv`
   and the two feeds run tokens (only those that exist there; links, never copies, never printed), runs the pnpm
   install, sets `core.hooksPath`, says whether `PIPELINE_PY` is needed (not once `.venv` is linked), and prints each
-  step. It refuses in the main checkout, never writes there, leaves a wrong existing path alone (exit 1), and a second
+  step. It refuses in the main checkout and a bare main, writes nothing in the main checkout except the shared git config's `core.hooksPath` (only when it differs), leaves a wrong existing path alone (exit 1), and a second
   run changes nothing. Each step runs on its own (a failed one never skips the next).
 - `before_push.py` (missing interpreter, exit 2), `scripts/test-env.sh` (so `fast-fail.sh` and every runner) and
   `pipeline reports` (UNREAD line) name the command. START-HERE (step 0), START-HERE-ios, the roadmap's chat prompts

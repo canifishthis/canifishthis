@@ -136,3 +136,30 @@ def test_reports_names_the_setup_command_when_a_token_is_missing(tmp_path, monke
     monkeypatch.setitem(R.WORKERS, "prod", ("https://x.example", tmp_path / "t"))
     sec = R.worker_section("prod", "2026-11-01", {}, opener=lambda *a, **k: pytest.fail("no network"))
     assert sec.error and "no run token" in sec.error and "scripts/worktree-setup.sh" in sec.error
+
+
+def test_the_first_run_sets_the_hooks_path_and_the_second_leaves_the_shared_config_alone(repos):
+    main, wt, tmp = repos
+    cfg = lambda: subprocess.run(["git", "config", "--get", "core.hooksPath"], cwd=wt, capture_output=True,
+                                 text=True).stdout.strip()
+    assert cfg() == ""
+    rc, out = setup(wt, tmp)
+    assert rc == 0 and cfg() == ".githooks" and "set     core.hooksPath" in out
+    text = (main / ".git/config").read_text()
+    rc, out = setup(wt, tmp)
+    assert rc == 0 and "already core.hooksPath" in out and (main / ".git/config").read_text() == text
+
+
+def test_a_bare_main_is_refused(tmp_path):
+    bare = tmp_path / "bare.git"
+    git(tmp_path, "init", "-q", "--bare", str(bare))
+    seed = tmp_path / "seed"
+    git(tmp_path, "init", "-q", str(seed))
+    (seed / "f").write_text("x")
+    git(seed, "add", "f")
+    git(seed, "commit", "-q", "-m", "i")
+    git(seed, "push", "-q", str(bare), "HEAD:refs/heads/main")
+    wt = tmp_path / "wt"
+    git(bare, "worktree", "add", "-q", str(wt), "main")
+    rc, out = setup(wt, tmp_path)
+    assert rc == 2 and "is a bare repository" in out and "FAILED" not in out
