@@ -103,6 +103,7 @@ export function headersFile(): string {
     // (T1252) the web map's GL worker, in a folder named by GL's version (apps/mobile/gl-worker.js): a new GL is a new path
     block("/maplibre-gl-*", "Cache-Control: public, max-age=31536000, immutable"),
     block("/share/*", "Cache-Control: public, max-age=86400"),
+    block("/licences/*", "Content-Type: text/plain; charset=utf-8", "Cache-Control: public, max-age=86400"),
     block("/.well-known/assetlinks.json", "Content-Type: application/json", "Cache-Control: public, max-age=3600"),
     block("/.well-known/apple-app-site-association", "Content-Type: application/json", "Cache-Control: public, max-age=3600"),
     ...["/water/*", "/region/*", "/gauge/*", "/gauges", "/about", "/privacy", "/changes", "/sitemap.xml", "/sitemap-*.xml", "/robots.txt"].map((p) => block(p, HTML_CACHE)),

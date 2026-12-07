@@ -6,9 +6,10 @@ import { Platform, View } from "react-native";
 import { Chevron } from "../Chevron";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { CHANGELOG_WORDS, changelogVM, LICENCE_WORDS, licencesVM, MENU_WORDS, PRIVACY_URL, WORDS, type AboutEnvVM, type AboutVM, type SourcesVM } from "@app/core";
+import { CHANGELOG_WORDS, changelogVM, LICENCE_WORDS, MENU_WORDS, PRIVACY_URL, WORDS, type AboutEnvVM, type AboutVM, type SourcesVM } from "@app/core";
 import { Credits } from "../Credits";
 import { LicencesList } from "./Licences";
+import { NoticesList } from "./Notices";
 import { TYPE } from "../type";
 import { useCappedScale } from "../textScale";
 import { SPACE, type Palette } from "../theme";
@@ -99,34 +100,22 @@ function EnvBadge({ vm, palette }: { vm: AboutEnvVM; palette: Palette }) {
 }
 
 /**
- * (T167) SOURCES AND CREDITS: references only — each source's name and who publishes it (its licence where it has one),
- * and the exact edition or tile build in use. No dates and no freshness: those are the More tab's list, drawn once.
+ * (T167, T1380, T1100) SOURCES AND CREDITS: references only — ONE list, each publisher with its sources under it (licence,
+ * the words it asks for, the exact edition or tile build in use), the fish and icon credits, then the open-source software and
+ * fonts. No dates and no freshness: those are the More tab's list, drawn once.
  */
 export function SourcesPage({ vm, palette }: { vm: SourcesVM; palette: Palette }) {
   return (
     <>
       <Text style={{ ...TYPE.body, color: palette.sub }}>{vm.intro}</Text>
-      <View style={{ borderBottomWidth: 1, borderBottomColor: palette.line }}>
-        {vm.rows.map((r) => (
-          <View key={r.k} testID={`source-${r.k}`}
-                style={{ paddingVertical: SPACE.s3 - 2, gap: 1, borderTopWidth: 1, borderTopColor: palette.line }}>
-            <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.name}</Text>
-            <Text style={{ ...TYPE.small, color: palette.sub }}>{r.from}</Text>
-            {/* the edition in words; the tile build in figures (a hash is read character by character) */}
-            {r.detail !== null && (
-              <Text selectable testID={`source-detail-${r.k}`}
-                    style={r.k === "tiles" ? { ...TYPE.figure, fontSize: 12, color: palette.sub }
-                                            : { ...TYPE.small, fontStyle: "italic", color: palette.sub }}>{r.detail}</Text>
-            )}
-          </View>
-        ))}
-      </View>
+      {/* (T1380) ONE list: a heading per publisher, its sources under it (the first list and its duplicates are gone) */}
+      <LicencesList vm={vm.licences} palette={palette} />
       {/* (T43) every fish picture the app can show, credited once (the regs page's foot lists its own) */}
       <Credits palette={palette} ink={palette.sub} lines={vm.pictures.lines} label={vm.pictures.label} testID="sources-fish-credits" />
       {/* (N1) the icon set's ISC notice: the licence asks every copy to carry it */}
       <Credits palette={palette} ink={palette.sub} lines={vm.icons.lines} label={vm.icons.label} testID="sources-icon-credits" />
-      {/* (T235) every dataset's licence and the words it asks for */}
-      <LicencesList vm={licencesVM()} palette={palette} />
+      {/* (T1100) every shipped package and font, its licence and our copy of its text */}
+      <NoticesList vm={vm.notices} palette={palette} />
       <Pressable {...hitProps({ w: 120, h: 44 })} testID="sources-privacy" onPress={() => open(PRIVACY_URL)} accessibilityRole="link"
                  accessibilityLabel={MENU_WORDS.about.privacy} style={LINK_ROW}>
         <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{`${MENU_WORDS.about.privacy} ${WORDS.LINK_OUT}`}</Text>

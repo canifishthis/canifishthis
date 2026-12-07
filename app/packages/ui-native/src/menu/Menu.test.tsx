@@ -11,7 +11,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Linking, PixelRatio, Share, Text } from "react-native";
-import { FISH_CREDITS, MENU_WORDS, regsReportWhere, waterReportWhere, type DataInput, type GlossaryTerm, type RegsPage } from "@app/core";
+import { FISH_CREDITS, LICENCE_ROWS, MENU_WORDS, regsReportWhere, waterReportWhere, type DataInput, type GlossaryTerm, type RegsPage } from "@app/core";
 import type { RegsLoader } from "@app/data/regs";
 import { BackLayerContext, CrashSettingRoot, createCrashSetting, ERROR_LOG, LayoutWidthContext, routeWhere, useBack, useMenu, useRoute, type Back, type BackLayers,
          type MenuControls } from "@app/ui";
@@ -405,8 +405,8 @@ describe("a page", () => {
     expect(r).toBe(false);
   });
 
-  it("(T167) Sources and credits: every source by the More tab's name, who publishes it, the edition and the tile " +
-     "build — and no date or freshness anywhere on it", () => {
+  it("(T167, T1380) Sources and credits: one list by publisher, the edition and the tile build, the open-source list — and no date or " +
+     "freshness anywhere on it", () => {
     const loader = {
       release: "r-0efa5d05fc92",
       manifest: { data_release: "r-0efa5d05fc92", regulations: { valid_until: "2027-03-31", versions: null },
@@ -417,24 +417,20 @@ describe("a page", () => {
     pick("menu-item-sources");
     const page = screen.getByTestId("menu-page-sources");
     expect(page.querySelector("[role=header], [role=heading]")?.textContent).toBe("Sources and licences");
-    expect(screen.getAllByTestId(/^source-(?!detail-)/).map((e) => e.textContent)).toEqual([
-      "SynopsisProvince of British Columbia. The printed regulations this app reads."
-        + "2025–2027 BC Freshwater Fishing Regulations Synopsis",
-      "In-season changesProvince of British Columbia. Shown on the waters they apply to, as posted.",
-      "DFO salmonFisheries and Oceans Canada. The federal salmon limits and closures.",
-      "Freshwater AtlasProvince of British Columbia. Contains information licensed under the Open Government Licence – "
-        + "British Columbia.",
-      "Map tilesDrawn for this app from the Freshwater Atlas and the regulations.Version d768d6e135e62b99.c9f9604f12bf",
-      "Basemap© OpenStreetMap contributors. © Protomaps.",
-      "HYDATEnvironment and Climate Change Canada. Past river flow and level data, under the Open Government Licence – Canada.",
-      "Live gauge readingsEnvironment and Climate Change Canada. Live river flow and level data, under the Open Government "
-        + "Licence – Canada.",
-      "River forecastsBC River Forecast Centre. The CLEVER, COFFEE and ELF river forecasts, under the Province of British "
-        + "Columbia copyright terms.",
-      "WeatherWeather data by Open-Meteo.com, CC BY 4.0.",
-      "Satellite imageryPowered by Esri · Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community. "
-        + "Shown only while online. Pictures you have viewed may be kept on this device so they load faster.",
-    ]);
+    // (T1380) ONE list: a heading per publisher, the sources under it, the publisher not said again on a row
+    const lists = screen.getAllByTestId(/^publisher-/);
+    expect(lists[0]!.textContent!.startsWith("PROVINCE OF BRITISH COLUMBIA") || lists[0]!.textContent!.startsWith("Province of British Columbia")).toBe(true);
+    expect(screen.getAllByTestId(/^licence-(?!words-|files-|also-|detail-)/)).toHaveLength(LICENCE_ROWS.length);
+    expect(screen.getAllByText("Province of British Columbia")).toHaveLength(1);
+    // the edition and the tile build sit under their own rows
+    expect(screen.getByTestId("licence-detail-synopsis").textContent).toBe("2025–2027 BC Freshwater Fishing Regulations Synopsis");
+    expect(screen.getByTestId("licence-detail-protomaps").textContent).toMatch(/^Map tiles version [0-9a-f]{16}\.[0-9a-f]{12}$/);
+    expect(screen.getByTestId("licence-detail-imagery").textContent).toBe("Pictures you have viewed may be kept on this device so they load faster.");
+    // (T1100) the open-source list: a row for each shipped package, its licence, and "Licence text ↗" to our own copy
+    const notices = screen.getByTestId("sources-notices");
+    expect(notices.querySelector("[role=heading], [role=header]")?.textContent).toBe("Open-source software and fonts");
+    expect(screen.getByTestId("notice-maplibre-gl").textContent).toBe("maplibre-glLicence: BSD-3-ClauseLicence text ↗");
+    expect(screen.getAllByRole("link", { name: /^Licence text for / }).length).toBe(screen.getAllByTestId(/^notice-/).length);
     // references only: the More tab's dates and dots are not drawn a second time here
     expect([page.querySelectorAll("[data-testid^=fresh-]").length,
             /Up to date|out of date|Jul 15, 2026|Jul 17, 2026|Mar 31, 2027/.test(page.textContent ?? "")])
@@ -455,7 +451,7 @@ describe("a page", () => {
     for (const width of [390, 1279]) {
       render(<App out={{}} width={width} />);
       pick("menu-item-sources");
-      const col = screen.getByTestId("source-synopsis").parentElement!.parentElement as HTMLElement;
+      const col = screen.getByTestId("licence-synopsis").parentElement!.parentElement!.parentElement!.parentElement as HTMLElement;
       widths.push(col.style.maxWidth || null);
       cleanup();
     }
@@ -664,6 +660,13 @@ describe("the glossary page", () => {
     expect(text("glossary-term")!.startsWith("Anything an angler offers a fish to eat.")).toBe(true);
     rerender(page(null));
     expect(log).toEqual(["register", "unregister"]);
+  });
+
+  it("(T1380) a term's Synopsis page line is one text step bigger than the sheets' (owner 2026-12-07), still the inline link", () => {
+    render(<GlossaryPage glossary={ready} term="bait" onTerm={() => {}} onCloseTerm={() => {}} palette={LIGHT} />);
+    const link = screen.getByRole("link", { name: /Synopsis|page|p\./i });
+    const line = link.closest("div[dir=auto]") as HTMLElement;
+    expect([line.textContent!.startsWith("B.C. Synopsis"), line.style.fontSize]).toEqual([true, "14.5px"]);
   });
 
   it("says no release holds a glossary rather than drawing an empty list", () => {

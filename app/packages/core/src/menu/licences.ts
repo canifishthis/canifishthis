@@ -8,7 +8,7 @@
  */
 import { REPO, TRUNK } from "../repo";
 import { CREDIT_ORDER, CREDITS, LICENCES } from "../sources.generated";
-import { IMAGERY, IMAGERY_PROVIDERS } from "../imagery";
+import { IMAGERY, IMAGERY_KEPT_SOURCES, IMAGERY_PROVIDERS } from "../imagery";
 
 /**
  * (T1333) THE LICENCES, named and linked once: generated from the one source registry (`pipeline/common/sources.py`,
@@ -69,8 +69,6 @@ export const LICENCE_ROWS: readonly LicenceRow[] = CREDIT_ORDER.filter((k) => !N
 });
 
 export const LICENCE_WORDS = {
-  title: "Licences",
-  intro: "Every dataset the app shows, the licence it is used under, and the words that licence asks for.",
   shows: "Shows",
   licence: "Licence",
   /** a licence link's spoken name: one per row, so a screen reader can tell the rows' same-named links apart */
@@ -81,6 +79,8 @@ export const LICENCE_WORDS = {
   /** a file link's spoken name: per row, as `licenceFor` (two rows link the same LICENSE-ODbL.md) */
   filesFor: (name: string, file: string) => `Files for ${name}: ${file}`,
   open: "Open the publisher's page",
+  /** (T1380) the map tiles' build, said under the basemap's row (the exact build is read character by character) */
+  tiles: (v: string) => `Map tiles version ${v}`,
   /** the About page's link here */
   fromAbout: "Sources and licences",
   /** the About page's link, with its go mark */
@@ -94,20 +94,40 @@ export interface LicenceRowVM extends Omit<LicenceRow, "also"> {
   readonly licenceLabel: string;
   readonly licenceUrl: string | null;
   readonly also: readonly LicenceAlsoVM[];
+  /** (T1380) what is in use now, said under the row: the Synopsis edition, the map tiles' build, the satellite pictures kept */
+  readonly details: readonly string[];
 }
+/** (T1380, owner 2026-12-07: "one joined list, each publisher with its sources under it") one publisher and its rows. */
+export interface LicenceGroupVM { readonly publisher: string; readonly rows: readonly LicenceRowVM[] }
 export interface LicencesVM {
-  readonly title: string;
-  readonly intro: string;
   readonly rows: readonly LicenceRowVM[];
+  /** the rows grouped by `from`, in the order the list reads (a publisher where its first row stands) */
+  readonly groups: readonly LicenceGroupVM[];
 }
 
-export function licencesVM(): LicencesVM {
-  return {
-    title: LICENCE_WORDS.title, intro: LICENCE_WORDS.intro,
-    rows: LICENCE_ROWS.map((r) => ({
-      ...r, licenceLabel: LICENCES[r.licence].label, licenceUrl: LICENCES[r.licence].url,
-      also: r.also.map((a) => ({ licenceLabel: LICENCES[a.licence].label, licenceUrl: LICENCES[a.licence].url,
-                                 wording: a.wording !== null && r.wording?.includes(a.wording) ? null : a.wording })),
-    })),
+/** What the build uses now, which the page names under the row it belongs to (the first list's lines, joined here). */
+export interface LicencesInput {
+  /** the Synopsis edition's title, as the release states it; null: not known */
+  readonly edition: string | null;
+  /** the map tiles' build; null: not known */
+  readonly tiles: string | null;
+}
+
+export function licencesVM(s: LicencesInput = { edition: null, tiles: null }): LicencesVM {
+  const details: Record<string, readonly string[]> = {
+    synopsis: s.edition ? [s.edition] : [],
+    protomaps: s.tiles ? [LICENCE_WORDS.tiles(s.tiles)] : [],
+    [IMAGERY.credit]: [IMAGERY_KEPT_SOURCES],
   };
+  const rows = LICENCE_ROWS.map((r): LicenceRowVM => ({
+    ...r, licenceLabel: LICENCES[r.licence].label, licenceUrl: LICENCES[r.licence].url, details: details[r.k] ?? [],
+    also: r.also.map((a) => ({ licenceLabel: LICENCES[a.licence].label, licenceUrl: LICENCES[a.licence].url,
+                               wording: a.wording !== null && r.wording?.includes(a.wording) ? null : a.wording })),
+  }));
+  const groups: { publisher: string; rows: LicenceRowVM[] }[] = [];
+  for (const r of rows) {
+    const g = groups.find((x) => x.publisher === r.from);
+    if (g) g.rows.push(r); else groups.push({ publisher: r.from, rows: [r] });
+  }
+  return { rows, groups };
 }

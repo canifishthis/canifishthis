@@ -1,10 +1,10 @@
 # T1100 — More > Sources and licences: open-source notices are missing for the libraries and fonts the app ships
 
-Status: OPEN.
+Status: IN PROGRESS — built on feat/T1380-T1100-sources; left (Claude): review, merge; the same list on the website (work item 3)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1100 | More > Sources and licences: open-source notices missing for the shipped libraries and fonts | OPEN — 0.10.1 | | iOS chat 2026-11-24 |
+| T1100 | More > Sources and licences: open-source notices missing for the shipped libraries and fonts | IN PROGRESS — 0.12.0; left (Claude): review, merge, website list | feat/T1380-T1100-sources | iOS chat 2026-11-24; built: the list in Sources; website page not built |
 
 Source: iOS release chat 2026-11-24 ~23:40, its read of build 0.9.0 (45) at 65f84020c for T1071 (App Privacy and review risk). File: `app/packages/core/src/menu/licences.ts` lines 90–168.
 
@@ -25,3 +25,10 @@ Sonnet. Size: S–M. Owner: no.
 
 ## Owner (2026-12-07)
 - [x] Look (picture `T1411-files/step5-a/T1100-*.png`) → "A: in the page": under "Open-source software and fonts" in Sources, one row each (name, licence, "Licence text ↗"), generated from the lockfile with a build check.
+
+## Built (2026-12-07, branch feat/T1380-T1100-sources)
+- `app/tools/build-notices.mjs` (`pnpm notices` in `pnpm check`; `pnpm notices:build` writes): reads `pnpm-lock.yaml` importers (every non-`@app` `dependencies` entry of the phone app and packages: 33 packages incl. the three font packages), then each installed package at that version (its `license`, its LICENSE file). Writes `packages/core/src/notices.generated.ts` and `app/LICENSES/packages/<slug>.txt`. It FAILS on: a package not installed at the lockfile's version, a licence outside its allowed list, a licence with no text (W46: no guess). `--check` fails on a stale list or text. Test: `tools/notices.test.ts`.
+- Three packages ship no licence file (pmtiles, @protomaps/basemaps, expo-in-app-updates): their text is the standard MIT / BSD-3-Clause words with the copyright holder their `package.json` `author` names, and the text says so. Owner to confirm that is enough.
+- Self-hosted: the SEO build copies the texts to the site as `/licences/<slug>.txt` (`tools/seo/build.ts`, `_headers` in `hosting.ts`); the row's "Licence text ↗" opens `${SITE_ORIGIN}/licences/<slug>.txt`. They are live only after the next site deploy.
+- Sources page: "Open-source software and fonts" section after the credits, one row each (name, licence, "Licence text ↗"). Names are the packages' own names.
+- Left: work item 3 (the same list on the website as a page) is not built; the texts are on the site but no page lists them. Mapbox's SDK terms are the Mapbox row of the Sources list, not here.

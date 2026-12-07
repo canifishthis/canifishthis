@@ -70,7 +70,7 @@ const MEASURE = `(() => {
   // They are not skipped: the clamp must be that clamp (two lines at most), and every OTHER element is judged as any other.
   const DESIGNED = /water-map-(name|step-)|inbox-row/;
   // an id (a tile version, a release) breaks where it must; a hyphenated word may break at its hyphen
-  const ID_LIKE = /^[0-9A-Za-z._-]{12,}$/, HYPHENATED = /^\\p{L}{3,}-\\p{L}{3,}$/u;
+  const ID_LIKE = /^[0-9A-Za-z._@\\/-]{12,}$/, HYPHENATED = /^\\p{L}{3,}-\\p{L}{3,}$/u;
   for (const e of document.querySelectorAll('body *')) {
     if (gone(e) || !(e.textContent ?? '').trim()) continue;
     const s = getComputedStyle(e), tid = e.closest('[data-testid]')?.getAttribute('data-testid') ?? '';

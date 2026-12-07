@@ -1,6 +1,7 @@
 /**
- * (T235) THE LICENCES, at the foot of the Sources and licences page: each dataset, who publishes it, what the app shows
- * from it, its licence (linked) and the words the licence asks for. Draws core's `licencesVM` and decides nothing.
+ * (T235, T1380) THE ONE LIST of the Sources and licences page: a heading per publisher, and under it each dataset it
+ * publishes, what the app shows from it, its licence (linked) and the words the licence asks for. The publisher is said once,
+ * in the heading, never on a row. Draws core's `licencesVM` and decides nothing.
  */
 import { View } from "react-native";
 import { Text } from "../Text";
@@ -8,9 +9,12 @@ import { Pressable } from "../Pressable";
 import { LICENCE_WORDS, WORDS, type LicencesVM } from "@app/core";
 import { TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
+import { SectionHead } from "../SectionHead";
 import { hitProps } from "../regs/hit";
 import { openLink } from "../openLink";
 
+/** (T1203) a long id (the tile build) breaks wherever it must at a large text size, never runs off the screen */
+const BREAK_ANYWHERE = { overflowWrap: "anywhere" } as Record<string, unknown>;
 const open = (url: string) => { void openLink(url); };
 
 /** (T243) a link on its own line is a 44 px row (the touch-target floor), its words centred in it */
@@ -30,16 +34,19 @@ function LicenceLine({ name, label, url, palette }: { name: string; label: strin
 
 export function LicencesList({ vm, palette }: { vm: LicencesVM; palette: Palette }) {
   return (
-    <View testID="sources-licences" style={{ gap: SPACE.s2 }}>
-      <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{vm.title}</Text>
-      <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.intro}</Text>
-      <View style={{ borderBottomWidth: 1, borderBottomColor: palette.line }}>
-        {vm.rows.map((r) => (
+    <View testID="sources-licences" style={{ gap: SPACE.s4 }}>
+      {vm.groups.map((g) => (
+        <View key={g.publisher} testID={`publisher-${g.rows[0]!.k}`} style={{ gap: SPACE.s2 }}>
+          <SectionHead palette={palette}>{g.publisher}</SectionHead>
+          <View style={{ borderBottomWidth: 1, borderBottomColor: palette.line }}>
+        {g.rows.map((r) => (
           <View key={r.k} testID={`licence-${r.k}`}
                 style={{ paddingVertical: SPACE.s3 - 2, gap: 2, borderTopWidth: 1, borderTopColor: palette.line }}>
             <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.name}</Text>
-            <Text style={{ ...TYPE.small, color: palette.sub }}>{r.from}</Text>
             <Text style={{ ...TYPE.small, color: palette.sub }}>{`${LICENCE_WORDS.shows}: ${r.shows}`}</Text>
+            {r.details.map((d) => (
+              <Text key={d} selectable testID={`licence-detail-${r.k}`} style={{ ...TYPE.small, color: palette.sub, ...BREAK_ANYWHERE }}>{d}</Text>
+            ))}
             <LicenceLine name={r.name} label={r.licenceLabel} url={r.licenceUrl} palette={palette} />
             {r.wording !== null && (
               <Text selectable testID={`licence-words-${r.k}`} style={{ ...TYPE.small, fontStyle: "italic", color: palette.sub }}>
@@ -72,7 +79,9 @@ export function LicencesList({ vm, palette }: { vm: LicencesVM; palette: Palette
             )}
           </View>
         ))}
-      </View>
+          </View>
+        </View>
+      ))}
     </View>
   );
 }

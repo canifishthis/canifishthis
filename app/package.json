@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "check": "pnpm run check:fast && pnpm run test",
-    "check:fast": "pnpm run tickets && pnpm run anchors && pnpm run changelog && pnpm run boundaries && pnpm run platform && pnpm run style && pnpm run colours && pnpm run ui && pnpm run spinner && pnpm run coho && pnpm run adipose && pnpm run switch-fish && pnpm run splash && pnpm run gauge-policy && pnpm run calendar && pnpm run fish && pnpm run answers && pnpm run pack && pnpm run water-facts && pnpm run access-tags && pnpm run sources && pnpm run app-reads && pnpm run feed-formats && pnpm run deps && pnpm run knip && pnpm run typecheck && pnpm run typecheck:worker && pnpm run typecheck:seo && pnpm run promises && pnpm run no-render-throw && pnpm run inventories",
+    "check:fast": "pnpm run tickets && pnpm run anchors && pnpm run changelog && pnpm run boundaries && pnpm run platform && pnpm run style && pnpm run colours && pnpm run ui && pnpm run spinner && pnpm run coho && pnpm run adipose && pnpm run switch-fish && pnpm run splash && pnpm run gauge-policy && pnpm run calendar && pnpm run fish && pnpm run answers && pnpm run pack && pnpm run water-facts && pnpm run access-tags && pnpm run sources && pnpm run notices && pnpm run app-reads && pnpm run feed-formats && pnpm run deps && pnpm run knip && pnpm run typecheck && pnpm run typecheck:worker && pnpm run typecheck:seo && pnpm run promises && pnpm run no-render-throw && pnpm run inventories",
     "dev:web": "pnpm --filter @app/mobile run web",
     "dev:android": "pnpm --filter @app/mobile run android",
     "dev:ios": "pnpm --filter @app/mobile run ios",
@@ -51,6 +51,8 @@
     "pack": "cd .. && .venv/bin/python -m pipeline.tools.emit.pack --check",
     "water-facts": "cd .. && .venv/bin/python -m pipeline.tools.emit.water_facts --check",
     "access-tags": "cd .. && .venv/bin/python -m pipeline.tools.emit.access_vectors --check",
+    "notices": "node tools/build-notices.mjs --check",
+    "notices:build": "node tools/build-notices.mjs",
     "sources": "cd .. && .venv/bin/python -m pipeline.tools.emit.sources --check",
     "app-reads": "cd .. && .venv/bin/python -m pipeline.tools.emit.app_reads --check",
     "feed-formats": "cd .. && .venv/bin/python -m pipeline.tools.emit.feed_formats --check && .venv/bin/python scripts/check-format-pairs.py"
