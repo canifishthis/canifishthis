@@ -40,7 +40,8 @@ export const largestText = {
       const file = path.join(ctx.dir, `T1418-${TAG}-${String(++n).padStart(2, '0')}-${name}.png`);
       d.screenshot(file);
       let ns;
-      try { ns = await look(d); } catch (e) { problems.push(`${name}: the screen could not be read (${e.message.slice(0, 60)})`); return path.basename(file); }
+      // (T1451) a screen that moves by design (Help's spinning "Checking" example) is read through Maestro
+      try { ns = await look(d, { busyOk: true }); } catch (e) { problems.push(`${name}: the screen could not be read (${e.message.slice(0, 200)})`); return path.basename(file); }
       const [W, H] = d.sh('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number);
       // only the system bars are left out (24 dp each: the status bar above, the gesture bar below); the app's own top bar and tab bar are read
       const dp = Number(density()) / 160;
