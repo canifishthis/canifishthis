@@ -85,7 +85,7 @@ export function useLab(): Readonly<Lab> {
 }
 
 type Layer = { id: string; type?: string; source?: string; "source-layer"?: string; minzoom?: number;
-               layout?: Record<string, unknown> };
+               layout?: Record<string, unknown>; filter?: unknown };
 type Style = { layers: Layer[] } & Record<string, unknown>;
 
 /** One shared layout for every stream line layer (MapLibre's own line defaults: butt caps, miter joins). */
@@ -110,6 +110,9 @@ export function labStyle<S>(style: S, lab: Readonly<Lab>, values: ChannelValues 
   const s = style as unknown as Style;
   const kindsOff = LABEL_GROUPS.filter((g) => !lab[LABEL_SWITCH[g]]);
   if (!lab.streamsOneBucket && lab.roads && lab.landuse && lab.labels && !lab.hideInvisible && !kindsOff.length) return style;
+  // (T1439) the atlas stream line carries the markers' filter (`lt`/`le`: small creeks from z13); one bucket means every stream
+  // layer reads it, which changes nothing the eye sees: the casing and the glow are opaque only on a stream already drawn
+  const streamFilter = s.layers.find((l) => l.id === "stream")?.filter;
   const layers = s.layers.map((l) => {
     if (lab.hideInvisible && drawsNothing(l)) return hidden(l);
     if (!lab.labels && l.type === "symbol") return hidden(l);
@@ -120,7 +123,7 @@ export function labStyle<S>(style: S, lab: Readonly<Lab>, values: ChannelValues 
     if (lab.streamsOneBucket && l.type === "line" && l.source === "atlas" && l["source-layer"] === "stream") {
       const layout = Object.fromEntries(Object.entries(l.layout ?? {}).filter(([k]) => !STREAM_LAYOUT_KEYS.includes(k)));
       // `minzoom: 0` and no minzoom draw the same, but MapLibre keys a bucket on the number: one spelling for all
-      return { ...l, minzoom: l.minzoom ?? 0, layout: { ...layout, visibility: layout.visibility ?? "visible" } };
+      return { ...l, ...(streamFilter ? { filter: streamFilter } : {}), minzoom: l.minzoom ?? 0, layout: { ...layout, visibility: layout.visibility ?? "visible" } };
     }
     return l;
   });

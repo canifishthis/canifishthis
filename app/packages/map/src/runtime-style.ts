@@ -263,8 +263,6 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
     ];
     const casing = {
       id: SELECTION_CASING, type: "line" as const, source: "atlas", "source-layer": "stream",
-      // (T1439) the stream's own filter: a creek the tiles mark `lt` is not drawn below z13, so neither is its casing
-      ...((painted as { filter?: unknown[] }).filter ? { filter: (painted as { filter?: unknown[] }).filter } : {}),
       layout: { "line-cap": "round" as const, "line-join": "round" as const },
       paint: casingPaint(markWidth("casing", sMode, sw), tk),
     };
