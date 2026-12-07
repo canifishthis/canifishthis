@@ -33,7 +33,10 @@ export const rulesHeader = {
         }, { shot: false, stop: true });
         for (const L of ['today', 'A', 'B', 'C']) {
           await ctx.step(`${size}: look ${L}`, async () => {
-            link(`look=${L}`); await d.sleep(5000);
+            link(`look=${L}`); await d.sleep(3000);
+            // the page's top, as it opens: three flings up (a look switch keeps the scroll)
+            for (let i = 0; i < 3; i++) { d.sh('input swipe 540 900 540 2000 200'); await d.sleep(500); }
+            await d.sleep(2000);
             d.screenshot(path.join(ctx.dir, `rh-${size}-${L}.png`));
             // the reader scrolls into the rules: what stays fixed, and how much of the screen the rules get
             d.sh('input swipe 540 1700 540 1100 600'); await d.sleep(1800);
