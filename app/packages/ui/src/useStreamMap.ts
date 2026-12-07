@@ -31,23 +31,28 @@ export interface StreamMapModel {
   readonly key: string;
 }
 
-/** The water's sections as core measures a stem: those with a line (a lake or a river polygon has none). */
+/**
+ * The water's sections as core measures a stem: those with a line; and (T1363) `polys`, those with none — the water's own
+ * polygons (a canal, a wide reach), which core lists beside the stem (`mainStem`). A release without `lines`: neither.
+ */
 export async function stemSections(store: Pick<RegsStore, "navRows" | "partLengths">, lines: Pick<LineReads, "hasLines" | "sectionLine">,
-                                   ord: number): Promise<{ sections: StemSection[]; box: readonly [number, number, number, number] | null }> {
+                                   ord: number):
+    Promise<{ sections: StemSection[]; polys: number[]; box: readonly [number, number, number, number] | null }> {
   const nav = await store.navRows(ord);
   const boxes = nav.geo.flatMap((g) => (g.box ? [g.box] : []));
   const box = boxes.length ? [Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1])),
                               Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3]))] as const : null;
-  if (!(await lines.hasLines())) return { sections: [], box };
+  if (!(await lines.hasLines())) return { sections: [], polys: [], box };
   const lengths = new Map<number, number | null>();
   for (const ix of new Set(nav.sections.map((s) => s.partIx)))
     for (const [sid, m] of await store.partLengths(ord, ix)) lengths.set(sid, m);
-  const sections: StemSection[] = [];
+  const sections: StemSection[] = [], polys: number[] = [];
   for (const s of nav.sections) {
     const l = await lines.sectionLine(s.sid);
     if (l) sections.push({ sid: s.sid, blk: l.blk, from: l.from, to: l.to === LINE_OPEN ? null : l.to, length: lengths.get(s.sid) ?? null });
+    else polys.push(s.sid);
   }
-  return { sections, box };
+  return { sections, polys, box };
 }
 
 /**
@@ -64,8 +69,8 @@ export function useStreamMap(o: {
 }): Async<StreamMapModel | null> {
   const { store, lines, ord, facts, lakeName } = o;
   const read = useAsync(async () => {
-    const { sections, box } = await stemSections(store!, lines ?? { hasLines: async () => false, sectionLine: async () => null }, ord!);
-    return { stem: mainStem(sections), box };
+    const { sections, polys, box } = await stemSections(store!, lines ?? { hasLines: async () => false, sectionLine: async () => null }, ord!);
+    return { stem: mainStem(sections, polys), box };
   }, `stream-map:${store ? idOf(store) : ""}:${lines ? idOf(lines) : "none"}:${ord}`, ord !== null && store !== null && facts !== null);
   const got = read.state === "ready" ? read.value : null;
   const model = useMemo((): StreamMapModel | null => {
