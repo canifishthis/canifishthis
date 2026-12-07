@@ -122,6 +122,10 @@ says which flags it remembered. A flag given again replaces the remembered one; 
 a guard (`--no-fast-fail`, `--no-fresh-copy`, `--no-ci-check`, `--ship-stale-atlas`, `--no-follow-tests`) are never remembered: give the
 reason on each run that needs it.
 
+**The basemap changes rarely (T1448).** A change is a full ~212 MB download, so preflight (`basemap`) stops when the
+sidecar's basemap differs from the live release's, naming both: `--accept-basemap <new id>` (not remembered) goes on.
+An unreadable record on either side is a stop naming the cause.
+
 ## 3. A binding diff
 
 ```
@@ -180,21 +184,18 @@ CONFIRM_PROD=<r-id> .venv/bin/python -m pipeline release --prod <r-id>
 
 `--prod` refuses unless every one of these holds:
 
-- the ledger shows the release passed its checks and reached staging;
-- staging still serves it (a later staging release replaced it: ship that one);
+- the ledger shows it passed its checks and reached staging, and staging still serves it (a later one replaced it: ship that);
 - its tags are on GitHub: `data/<r-id>` at the commit it shipped from (missing: rerun `--staging`, which tags and skips
   the rest), and (T1062) the final `v<version>` at the newest rc's commit, which holds that commit (missing:
   `release --final <version>`). A version with no rc (tagged before T1062) keeps the old rule: `v<version>` at the
   shipped commit or before it;
-- the release folder is unchanged since then (content fingerprint; the upload stamps `published` and `minAppVersion`
-  are ignored);
-- `CONFIRM_PROD` names the release;
-- it runs in an interactive terminal, and you type the id again;
+- the release folder is unchanged since then (content fingerprint; the upload stamps are ignored);
+- `CONFIRM_PROD` names the release; it runs in an interactive terminal, and you type the id again;
 - there is no agent environment (`CLAUDECODE`, `AI_AGENT`, `CLAUDE_CODE_ENTRYPOINT`).
 
 It then runs `CONFIRM_PROD=canifishthis.ca deploy/prod/upload.sh <r-id>`: it refuses unless staging serves the same
 manifest bytes, copies the files (and staging's run timing for the same tiles), keeps the old pointer as
-`release/manifest.previous.json`, writes the manifest last and `data/release/PUBLISHED`. Undo: `deploy/prod/rollback.sh`.
+`release/manifest.previous.json`, writes the manifest last and `data/release/PUBLISHED`. Undo: see PRODUCTION.md.
 
 ## 5. The goldens, and the strict parity (T432, T666)
 
@@ -207,13 +208,12 @@ Outside a release (LATEST moved another way, e.g. a promote by hand):
 1. `node app/tools/regs-recut/sync.mjs` (T441: ONE step re-cuts every release-backed fixture — taps.json, hydrate.json,
    the fixture release `app/packages/data/dev/regs-release/`, `dev/section-lines.json`, the regs VM fixtures; it reads
    `--release <dir>`, else `RELEASE_DIR`, else LATEST), then
-   commit them with the release id in the message. No test types a section id (they name stream key + start metre, `sectionNames`), so a renumbering needs no test edit.
+   commit them with the release id in the message.
 2. `scripts/heavy.sh test-full 40 -- ./scripts/test-full.sh`. Its app step runs with `REGS_STORE_REQUIRED=1`, so a
    release that is not paired with the goldens FAILS there, naming the `sync.mjs` command, instead of passing on zero
    cases.
 
 ## Not in this command
 
-- **A new atlas.** Build and promote it first (`python -m pipeline build --atlas`, read the parity, then `--promote`).
-  The release then builds on it.
+- **A new atlas.** Build and promote it first (`python -m pipeline build --atlas`, read the parity, `--promote`).
 - **Run timing (T412).** Deliver stages only the binding base; the workflow publishes run timing, started by the staging upload.
