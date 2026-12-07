@@ -30,6 +30,15 @@ describe("baitItems (page v36 gearParts bait)", () => {
       { ok: true, name: "Water insects and crayfish", s: "allowed · not part of the fish or fish parts ban", rix: 7, element: "invertebrate", excepted: true },
     ]);
   });
+  it("(T1075, owner 2026-12-07 'A: no note on a lake') a lake's ✕ invertebrate says nothing under 'Not allowed'; a stream keeps 'on streams'", () => {
+    const lake: GearAnswer["bait"] = [{ element: "invertebrate", ok: false, by: [5, 0], why: "not_on_lakes" }];
+    const stream: GearAnswer["bait"] = [{ element: "invertebrate", ok: true, by: [5, 0], why: "on_streams" }];
+    expect([baitItems({ bait: lake } as GearAnswer), baitItems({ bait: stream } as GearAnswer)]).toEqual([
+      [{ ok: false, name: "Water insects and crayfish", s: "", rix: 5, element: "invertebrate", excepted: false }],
+      [{ ok: true, name: "Water insects and crayfish", s: "on streams", rix: 5, element: "invertebrate", excepted: false }]]);
+    // mutation: only that one reason goes quiet; a lake ban's carry limit still shows
+    expect(baitItems({ bait: [{ ...lake[0]!, carry_kg: 1 }] } as GearAnswer)[0]!.s).toBe("carry up to 1 kg");
+  });
 });
 
 describe("note2", () => {

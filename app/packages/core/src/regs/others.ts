@@ -21,7 +21,7 @@ import { parentRow, rowTitle } from "./grouphead";
 import { stampLine } from "./tree";
 import type { RegsInputs } from "./inputs";
 import type { OtherFishKeyVM, OtherFishRowVM } from "./model";
-import { clean } from "./names";
+import { cap, clean, Names } from "./names";
 import { WORDS } from "./words";
 
 /** (T810 N) The rows-frame rows a trout table replaces (its `covers`, contract Q-D4). */
@@ -105,6 +105,26 @@ export function backOf(r: HydRow): OtherFishRowVM["back"] {
   });
 }
 
+/**
+ * (T797 E5, owner 2026-12-07 "A: line under name") A ROW'S STORED SIZE LIMITS, one sentence each, said under its name:
+ * the size groups the pipeline stored on the row's group (`buckets[].sizes`, `card.py` "a size cap is a BOXED GROUP")
+ * that hold any of the row's fish. Zone B's "Northern pike: only 1 over 90 cm" reads "Only 1 over 90 cm." on the pike
+ * row. The number, size, fish and nested limits are the store's; this only words them. A limit holding only some of the
+ * row's fish names them. [] when the row's group stores none (then the `· size limit` hint still reads its tree).
+ */
+export function sizeLines(r: HydRow, inp: RegsInputs): readonly string[] {
+  const g = r.raw.group;
+  if (!g) return [];
+  const mine = new Set(r.members);
+  const one = (n: number, cm: number) => (n === 0 ? WORDS.SIZE_NONE(cm) : WORDS.SIZE_ONLY(n, cm));
+  return g.buckets.flatMap((b) => b.sizes ?? []).filter((s) => s.species.some((x) => mine.has(x))).map((s) => {
+    const all = r.members.every((x) => s.species.includes(x));
+    const says = one(s.n, s.over_cm) + (s.species.length > 1 ? WORDS.SIZE_BETWEEN : "")
+      + s.then.map((t) => WORDS.SIZE_AND + one(t.n, t.over_cm)).join("") + WORDS.SIZE_END;
+    return all ? cap(says) : Names(inp.statics.exportSpecies, s.species, WORDS.AND) + WORDS.COLON_SP + says;
+  });
+}
+
 /** prototype Other fish: one compact row per list row (`listRows`), opening its full row as a sheet; null when there is no list.
  *  (T892) `from`: the row's sheet names a deciding step "<that water> · its tributaries" for all its fish (`rowDown`: the
  *  sheet's own flow, built with the same `seams`). */
@@ -117,11 +137,14 @@ export function otherFishOf(card: CardModel, inp: RegsInputs, fish: FishManifest
     const hasSize = g ? SIZE_IN_GROUP.test(JSON.stringify(g.tree ?? g.kinds ?? [])) : sizeInItems(r);
     const from = downLine(rowDown(r, { card, settled, inp, seams }));
     const thumb = r.members.find((c) => (fish[c]?.length ?? 0) > 0) ?? null;
+    const sizes = r.kind === "keep" ? sizeLines(r, inp) : [];
     return {
       thumb,
       name: rowTitle(r, inp), value: shortValue(r.kind, r.daily), tone: r.kind,
       week: r.raw.week?.status ?? null,
-      sizeHint: hasSize && r.kind === "keep" ? WORDS.SIZE_HINT : null,
+      // (T797 E5) a stored size limit is said whole under the name; the hint stays only where none is stored
+      sizeHint: hasSize && r.kind === "keep" && !sizes.length ? WORDS.SIZE_HINT : null,
+      ...(sizes.length ? { sizes } : {}),
       open: `other:o${i}`,
       // (T1031) its picture opens the row's species sheet on Identification (the row, on Sources)
       ...(thumb !== null ? { id: `other:o${i}|id` as const } : {}),

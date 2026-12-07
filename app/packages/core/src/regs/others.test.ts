@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { HydRow } from "./card";
+import type { Row } from "../answers.generated";
 import type { FishManifest } from "./fish.generated";
 import type { Settled } from "./settle";
 import type { RegsInputs, RuleView } from "./inputs";
@@ -72,6 +73,30 @@ describe("otherFishOf", () => {
   it("shortValue: the stored kind in one word", () => {
     expect([shortValue("keep", 15), shortValue("nolimit", Infinity), shortValue("closed", null), shortValue("release", null)])
       .toEqual(["15 a day", "no limit", "closed", "release"]);
+  });
+});
+
+describe("(T797 E5, owner 2026-12-07 'A: line under name') a row's stored size limit, under its name", () => {
+  const sized = (members: string[], sizes: unknown[], kind: Row["kind"] = "keep") => rowOf({ kind, pool: 3, daily: kind === "keep" ? 3 : null,
+    members, all_members: members, group: GROUP({ buckets: [{ sizes } as never] }) });
+  const size = (n: number, over_cm: number, species: string[], then: { n: number; over_cm: number }[] = []) =>
+    ({ says: "stored words, never shown", n, over_cm, by: 3, species, not_counting: [], then: then.map((t) => ({ ...t, species })) });
+  const of = (rows: Row[]) => otherFishOf(cardOf([TROUT_ROW, ...rows]), INP(), FISH, [0], NONE, SEAMS)!.map((o) => [o.name, o.value, o.sizes ?? null, o.sizeHint]);
+  it("the whole sentence; the '· size limit' hint gives way to it; nothing on a row whose group stores none", () => {
+    expect(of([sized(["KO"], [size(5, 30, ["KO"])]), sized(["LMB", "SMB"], [size(1, 40, ["LMB", "SMB"])]), sized(["KO"], [])])).toEqual([
+      ["Kokanee", "3 a day", ["Only 5 over 30 cm."], null],
+      ["Bass", "3 a day", ["Only 1 over 40 cm between them."], null],
+      ["Kokanee", "3 a day", null, "· size limit"]]);   // GROUP's tree holds "50 cm or less": today's hint, as before
+  });
+  it("names the fish when the limit holds only some of the row's; none, and a smaller limit inside it", () => {
+    expect(of([sized(["LMB", "SMB"], [size(0, 40, ["SMB"])]), sized(["KO"], [size(2, 30, ["KO"], [{ n: 1, over_cm: 50 }])]),
+      sized(["KO"], [size(1, 90, ["LMB"])])])).toEqual([
+      ["Bass", "3 a day", ["Smallmouth bass: none over 40 cm."], null],
+      ["Kokanee", "3 a day", ["Only 2 over 30 cm, and only 1 over 50 cm."], null],
+      ["Kokanee", "3 a day", null, "· size limit"]]);                              // a limit on other fish is not this row's
+  });
+  it("only a keep row says it (a release or closed row keeps no fish to size)", () => {
+    expect(of([sized(["KO"], [size(5, 30, ["KO"])], "release"), BASS])).toEqual([["Kokanee", "release", null, null], ["Bass", "no limit", null, null]]);
   });
 });
 

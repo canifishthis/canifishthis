@@ -220,6 +220,11 @@ export const WORDS = Object.freeze({
   // ── T19 tail + other fish (tail.ts, others.ts: prototype nk, worked, Other fish; page v36 noRulesLine, rowsHtml) ──
   INTERPRET_EXAMPLES: "Examples of how to read the regulations", EXCEPTION_REGIONAL: "This water’s own limit", SEE_EVERY_LINE: "See every regulation line ›", OTHER_FISH: "Other fish",
   NO_LIMIT: "no limit", CLOSED_LC: "closed", RELEASE_LC: "release", SIZE_HINT: "· size limit", COLON: ":",
+  /** (T797 E5, owner 2026-12-07 "A: line under name") an other-fish row's stored size limit, under its name (others.ts
+   *  `sizeLines` joins them): "Only 1 over 90 cm." / "None over 30 cm." / "Only 1 over 40 cm between them." / "Smallmouth
+   *  bass: none over 40 cm." / "Only 2 over 30 cm, and only 1 over 50 cm." */
+  SIZE_ONLY: (n: number, cm: number) => `only ${n} over ${cm} cm`, SIZE_NONE: (cm: number) => `none over ${cm} cm`,
+  SIZE_BETWEEN: " between them", SIZE_AND: ", and ", SIZE_END: ".",
   CLOSED_MARK: "✕",
   /** (T829) the release group's shape mark (trout-table contract 2.4: the app draws the marks ↩ and ✕, never a rule) */
   RELEASE_MARK: "↩",

@@ -30,6 +30,11 @@ export interface BaitItem {
 
 const elemName = (e: string): string => ELEM[e] ?? e;
 
+/** (T1075, owner 2026-12-07 "A: no note on a lake") the reasons a ✕ item says nothing for: the item is only drawn on a
+ *  lake (the ban's rule holds at lakes: "any freshwater invertebrate ... at a lake"), where "Not allowed" already
+ *  says it — "Not on lakes." under it read as a double no. A stream's ✓ "On streams." is unchanged. */
+const SILENT_ON_A_BAN: ReadonlySet<string> = new Set(["not_on_lakes"]);
+
 /** page v36 gearParts bait: per element, its name and note — the ban it is excepted from, else why, else "allowed" —
  *  and "carry up to N kg". */
 export function baitItems(g: GearAnswer): BaitItem[] {
@@ -37,7 +42,7 @@ export function baitItems(g: GearAnswer): BaitItem[] {
     // (T922) roe reads as roe: no "not part of the fish or fish parts ban" note
     const excepted = !!b.excepted_from && b.element !== "roe";
     const sub = b.excepted_from && !excepted ? BAIT.ALLOWED : b.excepted_from ? BAIT.EXCEPTED(elemName(b.excepted_from.element).toLowerCase())
-      : b.by ? (b.why ? (BAIT.WHY[b.why] ?? b.why) : "") : BAIT.ALLOWED;
+      : b.by ? (b.why && !(!b.ok && SILENT_ON_A_BAN.has(b.why)) ? (BAIT.WHY[b.why] ?? b.why) : "") : BAIT.ALLOWED;
     return { ok: b.ok, name: elemName(b.element), s: [sub, b.carry_kg != null ? BAIT.CARRY(b.carry_kg) : ""].filter(Boolean).join(BAIT.SEP),
              rix: b.by?.[0] ?? null, element: b.element, excepted };
   });
