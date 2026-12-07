@@ -44,3 +44,8 @@ Size: M. Depends: ships with T1439 (the style must enlarge past 12) in one relea
   tippecanoe drops at z12 and the top pass (sub-grid), kept only in the z11 pass.
 - Seam: decoded z13 tiles carry buffers, re-tiling doubled fills (area sum/union 1.10-1.63). Fix: `basemap_top.py`
   clips each tile to its box; now ~1.000.
+
+## Owner answers 2026-12-07
+
+- Lake-link gap at z12: option 2. Tiny lakes stay hidden at z12; the lake_link pieces go back into the z12 tiles, tagged to show only below z13 (picture: T1439-files/lake-link-options.jpg).
+- Trails and minor roads now in the z12 basemap: keep them at z12 (no hiding rule).
