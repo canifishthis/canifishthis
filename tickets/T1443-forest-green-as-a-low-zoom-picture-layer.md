@@ -8,7 +8,8 @@ Status: OPEN — left (Claude): raster wash z0-10, served by our tile server
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in
-`T1324-files/size-report.md`, ids proof `T1324-files/ids-proof.md`, speed `T1324-files/speed-a-b.md`.
+`T1324-files/size-report.md`, ids proof `T1324-files/ids-proof.md`, speed `T1324-files/speed-a-b.md`,
+`T1324-files/speed-c-d.md`.
 
 ## Why
 The vector wood in the basemap is 64.4 MB; a z0-10 raster (256 px, 4-colour PNG) is 9.07 MB and is enlarged above
@@ -27,4 +28,5 @@ z10. Basemap 142.65 -> 77.87 MB. Owner on the blur: "the blur really didnt seem 
 
 ## Acceptance
 Forest green on web + Android + iOS from our own server, all themes; size measured; C/D phone speed recorded
-(being measured 2026-12-06). Size: M. Depends: none (works with or without T1438).
+(Android 2026-12-06, `T1324-files/speed-c-d.md`: D jank 4-5% vs today 8-13%, p95 ~20 vs 22-34 ms, first render
+unchanged; iOS after the Swift server change). Size: M. Depends: none (works with or without T1438).
