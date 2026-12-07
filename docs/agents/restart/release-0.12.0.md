@@ -2,8 +2,9 @@
 
 ## Where
 - `~/dev/personal/canifishthis` (repo `canifishthis/canifishthis`); its main checkout stays on main: every lane in a
-  worktree off a fresh `origin/main`, with `pnpm -C app install --frozen-lockfile --prefer-offline`, `.venv` linked
-  to the clone's, `git config core.hooksPath .githooks`; Python with `env -u VIRTUAL_ENV`.
+  worktree off a fresh `origin/main`, then `scripts/worktree-setup.sh` once inside it (links the clone's `.venv` and
+  the feeds run tokens, runs the pnpm install, sets the hooks; run it again any time, it changes nothing); Python with
+  `env -u VIRTUAL_ENV`.
 - Push: the clone's `core.sshCommand` names the personal key. Push a new `tickets/ids` claim at once.
 
 ## Start
