@@ -60,6 +60,9 @@ import { hitProps } from "./regs/hit";
 import { CoachScrollContext, useCoachScroller } from "./coachScroll";
 import { pickedRow, stopRow } from "./search/keys";
 import { resultsProps, revealStop } from "./search/listKeys";
+import { useKeyboardTop } from "./keyboardTop";
+import { footRoom } from "./guideLayout";
+import { windowRect } from "./windowRect";
 
 /** How far down the sheet sits at HALF: this share of its full height goes below the screen's edge. */
 export const HALF_DROP = 0.45;
@@ -108,6 +111,25 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   const lowered = useRef(new Animated.Value(0)).current;
   const [height, setHeight] = useState(0);
   const [shown, setShown] = useState(open);
+  /*
+   * (T1377, a tester: "the keyboard covers some of the search items") THE KEYBOARD OVER THE LIST'S FOOT. Android draws
+   * edge-to-edge (API 35): the window is not shrunk for the keyboard, so the sheet's lower rows sat under it and could not be
+   * scrolled clear. The list gets as much foot padding as the keyboard overlaps the sheet (`footRoom` against the sheet's own
+   * box: nothing where the platform already shrank the page), so the last row scrolls up above the keyboard.
+   */
+  const sheetBox = useRef<View | null>(null);
+  const keyboardTop = useKeyboardTop();
+  const [keyboardRoom, setKeyboardRoom] = useState(0);
+  useEffect(() => {
+    const node = sheetBox.current;
+    if (keyboardTop === null || !node || session.size === "half") { setKeyboardRoom(0); return; }
+    const take = (y: number, h: number) => setKeyboardRoom(Math.round(footRoom(0, keyboardTop, { y, h })));
+    const now = windowRect(node);
+    if (now) take(now.y, now.h);
+    else if (now === undefined) (node as unknown as { measureInWindow?: (f: (x: number, y: number, w: number, h: number) => void) => void })
+      .measureInWindow?.((_x, y, _w, h) => take(y, h));
+    else setKeyboardRoom(0);
+  }, [keyboardTop, height, session.size, open]);
   /*
    * (T730) THE SWIPE DOWN (a phone's sheet only; the wide panel has no bottom edge to pull it to). `pull` is how far the
    * finger has the sheet below where it stands; reset whenever search opens.
@@ -207,7 +229,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                               backgroundColor: palette.scrim,
                               opacity: Animated.multiply(gone.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
                                                          lowered.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })) }} />
-      <Animated.View testID={`search-sheet-${session.size}`} {...resultsProps()}
+      <Animated.View testID={`search-sheet-${session.size}`} {...resultsProps()} ref={sheetBox as never}
                      onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
                      style={{ position: "absolute", top: top + 8, bottom: 0,
                               ...(panel === null ? { left: 0, right: 0 }
@@ -267,7 +289,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                 simultaneousWith={listPull} bounces={false} scrollEventThrottle={16}
                 onScroll={(e) => { listTop.current = e.nativeEvent.contentOffset.y; coach.track(listTop.current); }}
                 // at half the sheet's lower part is below the screen's edge: the list ends where the screen does
-                contentContainerStyle={{ paddingBottom: half ? drop : 0 }}
+                contentContainerStyle={{ paddingBottom: half ? drop : keyboardRoom }}
                 extraData={listData}
                 // (T858) a highlighted row past what is drawn: near it by the rows' average height, then drawn and revealed
                 onScrollToIndexFailed={(f) => list.current?.scrollToOffset({ offset: f.averageItemLength * f.index, animated: false })}

@@ -1,10 +1,10 @@
 # T1111 — The More page refreshes by pulling down, like the other pages
 
-Status: OPEN.
+Status: PARTIAL — 0.12.0 (T1411 step 5: behaviour built). left (Claude): phone proof on the emulator and iPhone simulator, by the main chat
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1111 | The More page refreshes by pulling down, like the other pages | OPEN — 0.10.1 (proposed) | | owner 2026-11-25 |
+| T1111 | The More page refreshes by pulling down, like the other pages | PARTIAL — 0.12.0 | PR fix/T1411-step5-behaviour | phone check on the emulator (main chat) |
 
 Source: owner 2026-11-25 ~00:55 (planning chat), verbatim: "more page should have refresh by swipping down standard."
 
@@ -19,3 +19,11 @@ Source: owner 2026-11-25 ~00:55 (planning chat), verbatim: "more page should hav
 Pulling down on More runs the same refresh as elsewhere and shows its result; the list of pages is in the PR.
 
 Severity: low. Release: 0.9.2 (the planning chat's proposal). Model: Sonnet. Size: S. Owner: no.
+
+## Findings (T1411 step 5, behaviour lane)
+Item 2 (the list): NO page in the app has a pull-to-refresh today; the phrase "like the other pages" has nothing behind it.
+Spots has a refresh button (`onRefreshSpots`), the map and More's Data block have the sync button. Scrolling pages: More,
+Spots, spot and visit pages, water pages, Help, glossary, Offline, Notifications, Settings, Sources. Only More is asked for.
+Built: More's scroll view carries the system's `RefreshControl`, which runs the sync button's own action (`onSync`, one
+path) and spins while `sync.kind === "checking"`; the Data block says the result as it does for a tap. The control is phone-only (`menu/pullRefresh.native.tsx`; the web file returns none, since react-native-web wraps a scroll view that has a refresh control in a View that stops it scrolling) and uses the system's default look (owner: standard). No new words. Tests `menu/MoreRefresh.native.test.tsx`, `MoreRefresh.web.test.tsx`.
+Left: emulator/iPhone check that the pull reaches the refresh and the result shows. Owner may want the other pages (a choice).
