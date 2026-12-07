@@ -17,7 +17,7 @@ import type { Camera } from "@app/map";
 import type { ReleaseLoader } from "@app/data/release";
 import type { RegsStore } from "@app/data/regs";
 import { reportOnce } from "@app/core";
-import { mapSpotOf, pageRegion, parseStartLink, reportDropped, reportFailure, setRegsFirstStart, setStartRegion, WATER_PATH,
+import { mapSpotOf, pageRegion, spotDropped, parseStartLink, reportDropped, reportFailure, setRegsFirstStart, setStartRegion, WATER_PATH,
          type StartLink } from "@app/ui";
 import { placeReads, resolveStartLink } from "@app/ui/place";
 import { preloadParts } from "@app/ui-native";
@@ -71,6 +71,10 @@ export function startLink(): StartLink | null {
  */
 export function startCamera(link: StartLink | null): Camera | null {
   try {
+    // a winning link leaves the spot keys beside it unopened: said, as every dropped key is (T1049)
+    const dropped = spotDropped(window.location.search, link);
+    for (const d of dropped) console.error(d);
+    if (dropped.length) queueMicrotask(() => reportDropped({ dropped }));
     const s = mapSpotOf(window.location.search, link);
     return s ? { lat: s.lat, lon: s.lon, zoom: s.zoom } : null;
   } catch (e) {

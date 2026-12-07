@@ -42,11 +42,23 @@ describe("(T1083) the web start link's refusal is reported", () => {
 });
 
 describe("(T1264) the map's spot (?lat=&lon=&z=) is the camera, and a water link wins", () => {
-  it("a plain spot is the camera; beside a water link it is not", () => {
+  it("a plain spot is the camera; beside a water link it is not, and is said", async () => {
     at("?lat=49.1&lon=-121.9&z=11");
     expect(startCamera(startLink())).toEqual({ lat: 49.1, lon: -121.9, zoom: 11 });
-    at("?regs=wsc:100-019698-831000&lat=49.1&lon=-121.9&z=11");
-    expect(startCamera(startLink())).toBeNull();
+    const reported: unknown[] = [];
+    const off = setFailureSink((e) => reported.push(e));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      // a malformed spot (no z) beside a water is dropped and said, never parsed
+      at("?regs=wsc:100-019698-831000&lat=49.1&lon=-121.9");
+      expect(startCamera(startLink())).toBeNull();
+      await Promise.resolve();
+      expect(err.mock.calls.map((c) => String(c[0]))).toEqual([
+        "start link: lat= does nothing beside a water, place, box, gauge or spot: dropped",
+        "start link: lon= does nothing beside a water, place, box, gauge or spot: dropped"]);
+      expect(reported.map(String)).toEqual(["Error: start link: lat= does nothing beside a water, place, box, gauge or spot: dropped",
+        "Error: start link: lon= does nothing beside a water, place, box, gauge or spot: dropped"]);
+    } finally { off(); err.mockRestore(); }
     at("");
     expect(startCamera(startLink())).toBeNull();
   });

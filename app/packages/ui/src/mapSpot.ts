@@ -59,7 +59,19 @@ export const spotRoute = (r: Route): boolean => r.mode === "browse" && r.spot ==
  * a box (`fit`), `show`, a gauge, an open spot or a browse tab's own, all of which the start link has parsed into `link`
  * (null: the page names none of them, the spot alone applies). The water link wins.
  */
-export function mapSpotOf(search: string, link: { route: Route; place: unknown; arrive: unknown; fit?: unknown } | null): MapSpot | null {
-  if (link && (link.place || link.arrive || link.fit || !spotRoute(link.route))) return null;
+type SpotLink = { route: Route; place: unknown; arrive: unknown; fit?: unknown };
+const opensElsewhere = (l: SpotLink): boolean => !!(l.place || l.arrive || l.fit || !spotRoute(l.route));
+export function mapSpotOf(search: string, link: SpotLink | null): MapSpot | null {
+  if (link && opensElsewhere(link)) return null;
   return parseMapSpot(search);
+}
+
+/**
+ * (T1264 review, W46) What a winning link leaves unopened: the spot keys beside it, said like every other dropped key
+ * (`StartLink.dropped`, `reportDropped`; never dropped without a word), malformed or not.
+ */
+export function spotDropped(search: string, link: SpotLink | null): string[] {
+  if (!link || !opensElsewhere(link)) return [];
+  const q = new URLSearchParams(search);
+  return SPOT_KEYS.filter((k) => q.has(k)).map((k) => `start link: ${k}= does nothing beside a water, place, box, gauge or spot: dropped`);
 }
