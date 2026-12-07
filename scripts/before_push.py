@@ -75,6 +75,7 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -222,6 +223,20 @@ def pushed_title_check(lines: list[str], gh=None) -> tuple[int, list[str]]:
 def py() -> str:
     """The pipeline's interpreter (`scripts/test-env.sh`: PIPELINE_PY, else the repo's .venv)."""
     return os.environ.get("PIPELINE_PY") or str(ROOT / ".venv" / "bin" / "python")
+
+
+SETUP_CMD = "scripts/worktree-setup.sh"
+
+
+def interpreter_problem(interp: str | None = None) -> str | None:
+    """(T1112) The words for a missing pipeline interpreter, or None when it runs. A fresh worktree has no .venv: the
+    fix is the one setup command, named (AGENTS W46: no silent fallback, no bare traceback)."""
+    interp = interp or py()
+    if shutil.which(interp):     # a path or a bare name on PATH (CI's PIPELINE_PY is `python`)
+        return None
+    return (f"before-push: no pipeline interpreter at {interp}. In a fresh git worktree run `{SETUP_CMD}` (it links the "
+            f"main checkout's .venv, the run tokens, installs the app packages and sets the hooks); elsewhere run "
+            f"scripts/bootstrap.sh, or set PIPELINE_PY")
 
 
 #: (T995) the jobs every CI workflow has that check nothing: `changes` (which jobs a PR needs) and `ok` (the required check)
@@ -819,6 +834,11 @@ def main(argv=None, runner=run_step, stdin=sys.stdin, gh=None) -> int:
             return 2
         print(f"before-push: SKIPPED (nothing run): {skip}")
         return 0
+    if not a.list:
+        problem = interpreter_problem()
+        if problem:
+            print(problem, file=sys.stderr)
+            return 2
     areas, ranges, paths = None, None, None
     if a.remote_url:
         ssh_cmd = os.environ.get("GIT_SSH_COMMAND") or subprocess.run(
