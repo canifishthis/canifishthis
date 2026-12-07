@@ -3,7 +3,7 @@
 // test-bed build logs every JS-thread stall over 50 ms (`[stall]`, apps/mobile index.js) and every salmon composition
 // that held the thread 20 ms or more (`[work] dfo pick`); each step lists what it saw and FAILS on a stall of
 // STALL_MAX ms or more (default 300; before T716 the first DFO composition held the thread ~1.0 s). The first Fraser
-// open is `regs-open`'s.
+// open is `regs-open`'s. (T733) The Run timing switch is watched cold (first open) and warm (three more).
 //
 //   node app/tools/testbed/run.mjs tap-stalls
 import { coldStart, toMap } from './common.mjs';
@@ -51,6 +51,16 @@ export const tapStalls = {
       ctx.device.sh('input keyevent 4');
       await ctx.device.sleep(1500);
       return note;
+    });
+    // (T733) the Run timing tab again, warm (its feed read, its style built once): the switch the ticket measures
+    await ctx.step('the Run timing tab again, warm (3 switches)', async () => {
+      const notes = [];
+      for (let i = 0; i < 3; i++) {
+        ctx.flow('tab', { TAB: 'Rules' });
+        await ctx.device.sleep(3000);
+        notes.push(await watch(ctx, `Run timing warm ${i + 1}`, async () => { ctx.flow('tab', { TAB: 'Info' }); }, 6000));
+      }
+      return notes.join(' | ');
     });
     await ctx.step('the map back to Standard', async () => {
       await toMap(ctx);
