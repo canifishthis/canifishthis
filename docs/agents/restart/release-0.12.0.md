@@ -12,32 +12,30 @@
    files, one review round each, then `scripts/before_pr.sh --enqueue` (AGENTS W47; never `gh pr merge --auto`).
    No cut or staging until 0.12 is complete; the cut is the owner's.
 
-## State (2026-12-07 03:50 UTC, after the third 12-06 chat)
-- Merged 12-06: #649, #655, #656 (corridor rings, picker A), #660 (T1449 ring follow-ups filed), #661 (T1418 part 1),
-  #662 (T1450, T1451 filed). His answers on #656 (card words kept; a saved lake's card shows only "Satellite saved")
-  are in `tickets/T1411-files/corridors-picker-proposal.md`.
-- #663 T1418 layout C (wt-T1418-layout): main merged in, his answers recorded; in `before_pr.sh --enqueue`. When it
-  merges, remove wt-T1418-layout, wt-T1418-answers, wt-T1418-proof.
-- Lanes started in the third chat (read the branch or PR before starting any again):
-  - T1436 layers-sheet tap opens the water under it: ui, wt-T1436-layers-tap, fix/T1436-layers-tap.
-  - T1450 (sync before the emulator kill in session.sh) + T1451 (Help never idle on Android): wt-T1450-T1451-testbed,
-    fix/T1450-T1451-testbed.
-  - T1418 Report chips grow to 2x (his answer, build) + Rules-tab header at 2x: pictures of 2-3 looks only, on
-    mock/T1418-rules-header; nothing built until he picks. wt-T1418-rules-header, feat/T1418-rules-header-chips.
-- Each lane: check its work and pictures, one independent review, `gh pr ready`, then `before_pr.sh --enqueue` (the
-  chat runs it). The Rules header looks go to him as images, then a dialog.
+## State (2026-12-07 07:45 UTC, after the fourth 12-06 chat)
+- Merged: #663 (T1418 layout C), #664, #666 (T1418 Report chips grow to 2x), #667 (T1450 emulator sync and
+  power-off, T1451 Help read through Maestro), #668 (T1436: not a bug in the app; the test's own taps hit a leftover
+  search list; `layers-tap` walks added).
+- #671 T1418 land notes scroll past 1.3x (his pick, "keep today but the land notes scroll"): in
+  `before_pr.sh --enqueue` from wt-T1418-land-notes. If it is not merged, read its log, rerun on a load flake. When
+  merged, remove wt-T1418-land-notes and wt-restart-1207. Branch mock/T1418-rules-header stays local, never merged.
+- Gates fail on vitest render timeouts when the 1-minute load is over about 16: start `before_pr.sh` below that.
+- Noted, not fixed: iOS `toMap` may hit the same hidden-tab-bar fault (T1436 ticket); session.sh INT/TERM traps do
+  not exit (T1450 ticket).
 
 ## For the owner (to ask)
-- T1418 Rules-tab header at 2x: the lane's sheet of looks.
 - Small maps (gauge, facts): scale, attribution and watermark "done proper" (his words). The scale is absent (T1297
   his choice), so pictures of a scale on the small maps first, plus a gauge-map device shot, when a phone is free.
 - A7, his: deploy the feeds worker to production (T1374 Owner block).
+- Open offer: a throwaway second emulator so two phone jobs run at once (costs one Mapbox user).
 
 ## Next, in order
-1. Land #663 and the three lanes; ask the Rules header and small-map questions.
+1. Land #671; ask the small-map question (pictures first).
 2. T1449 ring follow-ups; T1421 store shots from the phones.
-3. T1411 steps 4-6 (map speed, small UI, tooling); step 7 T1191 naming with T1425 (a data build, diff to owner).
-4. At the cut (owner's): release step 5 regs fixtures; T1414's cut list.
+3. T1411 steps 4-6 (map speed incl. tile-size chain T1438-T1448 pick D; small UI; tooling, feeds worker, web).
+4. Step 7 T1191 naming with T1425 (a data build, diff to owner), after T1196.
+5. At the cut (owner's): release phone pass (T1073, T1196, T1338, T1354, T1317); release step 5 regs fixtures;
+   T1414's cut list.
 
 ## Rules
 - Phones are Mapbox only (T1433); the web gets only web features (corridors, spots, Parking phone-only, by file).
