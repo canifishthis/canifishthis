@@ -1,6 +1,6 @@
 # T1453 — Chunked pytest runs race on pytest's shared temp folder
 
-Status: IN PROGRESS — found 2026-12-07 on #671's gate; fix on branch fix/T1453-chunk-basetemp
+Status: IN PROGRESS — found 2026-12-07 on #671's gate; fix built; left (Claude): review, before_pr
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -24,3 +24,10 @@ chat's pytest can race it, and test temp files no longer pile up in `$TMPDIR`.
 ## Done looks like
 - The chunked runner passes `--basetemp` per chunk in both the pool and the one-at-a-time mode; a pipeline tier run
   passes; nothing new is left in `$TMPDIR/pytest-of-<user>/` by it.
+
+## Built (2026-12-07)
+- `scripts/pytest-chunked.sh`: one `pytest-chunks.XXXXXX` folder per run under `$TMPDIR`; chunk n runs with
+  `--basetemp <it>/n` (both modes) and removes it when it ends; the folder goes on exit, on a stop too.
+- Tried: `--files 2 --jobs 3` over five files that start child processes or use `tmp_path` (4 chunks, all passed);
+  the run's folder was gone afterwards and the run added nothing to `pytest-of-<user>/` (two folders that appeared
+  there were the #671 gate's, running at the same time on the old script).
