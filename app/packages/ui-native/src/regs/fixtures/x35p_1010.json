@@ -35,9 +35,7 @@
       {
        "mark": "✕",
        "name": "Water insects and crayfish",
-       "notes": [
-        "Not on lakes."
-       ],
+       "notes": [],
        "terms": []
       },
       {
@@ -491,7 +489,10 @@
     "id": "other:o2|id",
     "name": "Arctic grayling",
     "open": "other:o2",
-    "sizeHint": "· size limit",
+    "sizeHint": null,
+    "sizes": [
+     "Only 1 over 44 cm."
+    ],
     "stamps": [],
     "thumb": "GR",
     "tone": "keep",
@@ -515,7 +516,10 @@
     "id": "other:o4|id",
     "name": "Northern pike",
     "open": "other:o4",
-    "sizeHint": "· size limit",
+    "sizeHint": null,
+    "sizes": [
+     "Only 1 over 100 cm."
+    ],
     "stamps": [],
     "thumb": "NP",
     "tone": "keep",
