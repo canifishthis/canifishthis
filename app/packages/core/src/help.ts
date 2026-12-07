@@ -199,7 +199,7 @@ const ZOOM_LINE = "To show Zoom buttons, go to More, then Settings, then Display
 /**
  * (T873, owner 2026-11-18: "This help page is way way to verbose it is not helpful...") A PAGE READ IN TEN SECONDS: the
  * map's key first, each swatch with the legend's own name and a note only where the name alone would mislead; then two
- * or three one-line facts and the buttons. No intro, no section intros, one speaker ("I/me", never "we", T860). The long
+ * or three one-line facts and the buttons. One short line on top (T1292), no section intros, one speaker ("I/me", never "we", T860). The long
  * words this replaces are in `git show ee0e2ce46:app/packages/core/src/help.ts`.
  */
 export const HELP_WORDS = {
@@ -234,6 +234,8 @@ export const HELP_WORDS = {
     bell: "The bell",
     sync: "The refresh button",
   } satisfies Record<HelpSection["key"], string>,
+  /** (T1292) the web's refresh button is on More only, not in the top bar */
+  syncOnWeb: "The refresh button (on More)",
   /** a note per thing, or null (the name says it); keys are held exhaustive by help.test.ts */
   status: {
     closed: null,
@@ -325,9 +327,11 @@ export function helpVM(platform: "web" | "app" = "app"): readonly HelpSection[] 
       { key: "run-none", swatch: { kind: "run", state: "none", dotted: false }, name: RUN_WORDS.legend.none, note: HELP_WORDS.runs.none },
     ]),
     // (T873) the top bar's two, then the More tab's badges
-    // (T1292) the web's top bar draws no refresh button (probed in the web build, 2026-12-07), so its Help names none
-    ...(platform === "web" ? [] : [sec("sync", SYNC_KINDS.map((k) => ({
-      key: `sync-${k}`, swatch: { kind: "sync", sync: SYNC_EXAMPLE[k]() }, name: SYNC_NAME[k], note: HELP_WORDS.sync[k] })))]),
+    // (T1292) the web's TOP BAR draws no refresh button, but its More page does (probed in the web build, 390 and 900,
+    // 2026-12-07): the web's section says where to find it
+    { ...sec("sync", SYNC_KINDS.map((k) => ({
+      key: `sync-${k}`, swatch: { kind: "sync", sync: SYNC_EXAMPLE[k]() }, name: SYNC_NAME[k], note: HELP_WORDS.sync[k] }))),
+      ...(platform === "web" ? { title: HELP_WORDS.syncOnWeb } : {}) },
     // (T909) the web's search bar draws no bell, so its Help names none
     ...(platform === "web" ? [] : [sec("bell", [{ key: "bell", swatch: { kind: "bell" }, name: HELP_WORDS.bell.name, note: HELP_WORDS.bell.note }])]),
     sec("badges", FRESH_KINDS.map((k) => ({

@@ -126,7 +126,7 @@ describe("the Help page (T248)", () => {
   it("(T1292, owner 2026-12-07, pick A) one line on top and section names that say where each is seen, whole", () => {
     expect(HELP_WORDS.intro).toBe("Each map has a Key button. It shows that map's colours. This page shows them all.");
     expect(helpVM("web").map((s) => s.title)).toEqual(["Rules map: Game fish", "Rules map: marks and areas", "Rules map: Salmon",
-      "Facts map: Runs", "Data badges (on More)"]);
+      "Facts map: Runs", "The refresh button (on More)", "Data badges (on More)"]);
     expect(helpVM("app").map((s) => s.title)).toEqual(["Rules map: Game fish", "Rules map: marks and areas", "Rules map: Salmon",
       "Facts map: Runs", "The refresh button", "The bell", "Data badges (on More)"]);
     // spots are not a web feature: the web page says nothing of them

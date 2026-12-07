@@ -4,7 +4,7 @@
  * own resolvers) or the very glyph the app wears (`SyncGlyph`, `BellGlyph`, `FreshDot`), so the page cannot say a colour
  * the map no longer draws. (T873, owner 2026-11-18: "way way to verbose") Read in ten seconds: the map's key first (each
  * swatch with its name, and a note only where the name needs one), then a few one-line facts on offline and updates with
- * the Offline maps and walkthrough buttons, then the refresh button, the bell and the badges. No intro.
+ * the Offline maps and walkthrough buttons, then the refresh button, the bell and the badges. (T1292) One line on top says where each map's own key is.
  */
 import { Platform, View } from "react-native";
 import { phoneScreensOnWeb } from "../storeShots";
