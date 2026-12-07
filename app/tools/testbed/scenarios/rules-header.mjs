@@ -35,6 +35,10 @@ export const rulesHeader = {
           await ctx.step(`${size}: look ${L}`, async () => {
             link(`look=${L}`); await d.sleep(5000);
             d.screenshot(path.join(ctx.dir, `rh-${size}-${L}.png`));
+            // the reader scrolls into the rules: what stays fixed, and how much of the screen the rules get
+            d.sh('input swipe 540 1700 540 1100 600'); await d.sleep(1800);
+            d.screenshot(path.join(ctx.dir, `rh-${size}-${L}-down.png`));
+            d.sh('input swipe 540 900 540 2000 300'); await d.sleep(400); d.sh('input swipe 540 900 540 2000 300'); await d.sleep(1200);
             return L;
           }, { shot: false });
         }

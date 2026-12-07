@@ -27,6 +27,10 @@ export const rulesHeaderIos = {
         for (const L of ['today', 'A', 'B', 'C']) {
           look(`look=${L}`); await d.sleep(5000);
           d.screenshot(path.join(ctx.dir, `rh-ios-large-${L}.png`));
+          // the reader scrolls into the rules: what stays fixed, and how much of the screen the rules get
+          ctx.swipe([200, 650], [200, 350], 600); await d.sleep(1800);
+          d.screenshot(path.join(ctx.dir, `rh-ios-large-${L}-down.png`));
+          ctx.swipe([200, 300], [200, 750], 300); await d.sleep(400); ctx.swipe([200, 300], [200, 750], 300); await d.sleep(1200);
         }
         look('look=today');
         return 'ok';
