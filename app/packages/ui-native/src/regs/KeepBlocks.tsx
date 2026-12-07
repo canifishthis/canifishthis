@@ -451,7 +451,7 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
             {o.week && <Text style={[TYPE.metaSemi, { color: palette.sub, marginTop: 2 }]}>{o.week}</Text>}
             {/* (T797 E5, owner 2026-12-07 "A: line under name") the row's stored size limit, whole, in grey */}
             {o.sizes?.map((s, i) => (
-              <Text key={`size${i}`} testID="otherfish-size" style={[TYPE.meta, { color: palette.sub, marginTop: 2 }]}>{s}</Text>
+              <Text key={`size${i}`} testID="otherfish-size" style={[TYPE.meta, { color: palette.sub }]}>{s}</Text>
             ))}
             {/* (T892) another water's row carried down to its tributaries answers this row: said under the name */}
             {o.from && <Text testID="row-from" style={[TYPE.meta, { color: palette.sub, marginTop: 2 }]}>{o.from}</Text>}
