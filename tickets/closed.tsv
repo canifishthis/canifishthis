@@ -1110,3 +1110,11 @@ T1404	The Facts tab is lit but the screen still shows Conditions (phone, intermi
 T1405	The band joins both ways: a short mark before a seed is joined (the Morice's reserve gap)	DONE	cc1964594, 11292cb25 (#578)		—	closed-2026	
 T1408	The Conditions foot gives the map more room: less white space, the floating line not stacked	DONE	92c4548e5, 2c0ebd556, d1548d6c4, 8668fa496, dff9e872a		—	closed-2026	
 T1412	Ticket tidy 2026-12-04: close done and stale, merge overlaps, archive, then a fresh catalogue	DONE	a4a7f3f07, b4d8fd49c		—	closed-2026	
+T1420	The map's text credits sit well beside the Mapbox logo	DONE	`c2d38fe26`		nothing: the open Key lifts the row (owner 12-06); a printed credit line is T1435	closed-2026	
+T1422	Pull request cycle, quick wins (T1416 A: F1 F2 F3 F6 F7)	DONE	24634e09f		—	closed-2026	
+T1424	Spots on the map: a tap opens the spot's menu, and the pins show only once zoomed in a bit	DONE	`320a42945`		nothing	closed-2026	
+T1428	The Game fish / Salmon toggle shows a real trout and a real salmon, not one generic fish	DONE	`c2d38fe26`		nothing	closed-2026	
+T1429	Pull request cycle, PR first (T1416 B)	DONE	32b3cac1a		—	closed-2026	
+T1430	Pull request cycle, lighter merge queue (T1416 C)	DONE	07e2f0504		—	closed-2026	
+T1431	Where the map's layer switches sit: one place on every map, easy to find, small on screen	DONE	2fe196147		nothing: option A is built under T1428 (fish) and T1420 (credits row); the pictures of the build are `T1431-files/after-web-*.png`	closed-2026	
+T1433	Drop the MapLibre engine from the phones: Mapbox is the only phone map, the web stays MapLibre	DONE	`ee2760eed`, `17d768555`		nothing: follow-ups are T1434 (the phone's Developer card way in)	closed-2026	
