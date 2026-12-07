@@ -272,6 +272,20 @@ def maintenance_notices(*, release: str | None, latest: str | None, drift: dict 
     return sorted(out, key=lambda n: n["kind"])
 
 
+def check_hydat_release(lister=None) -> tuple[str | None, str | None]:
+    """(T1066) -> (latest release, None) when the HYDAT listing answered, (None, the cause) when the check FAILED. The
+    two are never one answer: "no newer HYDAT" is `latest == the envelope's release`, a failed check has no `latest`.
+    The run carries on either way (a 30-minute feed must not stop on one listing GET; `maintenance_notices` keeps a
+    standing HYDAT notice) and `main` prints the cause and `publish` writes it to `index.json` `hydat.checkError`."""
+    try:
+        if lister is None:
+            sys.path.insert(0, str(REPO_ROOT / "data"))      # (T1021) data/fetch_data.py, anchored at the repo root
+            from fetch_data import hydat_listing_release as lister   # noqa: PLC0415
+        return lister(), None
+    except Exception as exc:                                  # noqa: BLE001 — reported, never dropped
+        return None, f"{type(exc).__name__}: {exc}"
+
+
 def shown_parameter(envelope: dict, discharge: float | None, level: float | None) -> str:
     """Which quantity a station's reading shows — the `parameter` its `percentile` is about (T106).
 
@@ -787,6 +801,7 @@ def merge_daily(previous: list[list], fresh: dict[str, tuple[float | None, float
 
 def publish(out: Path, stations: list[str], clim: dict | None = None,
             forecast: dict | None = None, latest_release: str | None = None,
+            latest_error: str | None = None,
             now: datetime | None = None, listed: set[str] | None = None,
             drift: dict | None = None, roster: str = ROSTER_PATH) -> dict:
     """Fetch every station and write the feed. Returns a small summary for the caller.
@@ -1041,7 +1056,8 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
         "forecastIssuedAt": newest_forecast_issue(forecast),
         # `hydat` is this run's own check (kept for any reader of it); `maintenance` is what the owner must do — the
         # app's HYDAT line reads the notice, which survives a run whose listing check failed.
-        "hydat": {"release": release, "latest": latest_release, "stale": stale},
+        "hydat": {"release": release, "latest": latest_release, "stale": stale,
+                  **({"checkError": latest_error} if latest_error else {})},
         "maintenance": maintenance,
         # THE PROVINCE'S WORDS TRAVEL WITH ITS NUMBERS (T52): required verbatim wherever a forecast appears, so the app
         # reads them from the feed that carries the forecast rather than from a copy typed into the app. With the issue
@@ -1063,7 +1079,7 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
     # bundle's climatology, never from a second file that can fall out of step with it.
 
     return {"asked": len(stations), "answered": len(got), "release": release,
-            "stale": stale, "latest": latest_release, "maintenance": maintenance,
+            "stale": stale, "latest": latest_release, "latestError": latest_error, "maintenance": maintenance,
             "withPercentile": sum(1 for v in index.values() if v["percentile"] is not None),
             "archive": {"asked": len(gappy), "filled": sum(1 for v in backfill.values() if v)},
             "runArchive": archived,
@@ -1111,14 +1127,12 @@ def main() -> None:
     # THE CHEAP HALF OF THE YEARLY JOB. One HTML GET, no download. If HYDAT has moved on
     # since the envelope was built, every run says so — which is how a yearly task gets
     # noticed without anybody remembering to look for it.
-    latest = None
+    latest, latest_error = None, None
     if not args.no_release_check:
-        try:
-            sys.path.insert(0, str(REPO_ROOT / "data"))      # (T1021) data/fetch_data.py, anchored at the repo root
-            from fetch_data import hydat_latest_release       # noqa: PLC0415
-            latest = hydat_latest_release()
-        except Exception:
-            latest = None
+        latest, latest_error = check_hydat_release()
+        if latest_error:
+            print(f"  ⚠️  HYDAT release check FAILED: {latest_error}. The run carries on; the kept notice (if any) "
+                  "stands and index.json `hydat.checkError` says why.", file=sys.stderr)
 
     # THE FORECAST IS A DIFFERENT AGENCY AND A DIFFERENT KIND OF CLAIM — see
     # `pipeline.gauges.feed.forecast`. Three requests, seasonal, and frequently empty: outside
@@ -1152,7 +1166,7 @@ def main() -> None:
         except Exception as exc:                                # noqa: BLE001
             print(f"  forecast unavailable: {exc}", file=sys.stderr)
 
-    summary = publish(args.out, ids, clim=clim, forecast=fcast, latest_release=latest,
+    summary = publish(args.out, ids, clim=clim, forecast=fcast, latest_release=latest, latest_error=latest_error,
                       listed=listed, drift=drift, roster=shown)
     print(f"  ✅ {args.out}  {summary['answered']}/{summary['asked']} answered, "
           f"{summary['withPercentile']} with a percentile")

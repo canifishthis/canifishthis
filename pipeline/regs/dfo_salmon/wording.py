@@ -49,7 +49,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from pipeline.common.curated import CURATED, REPO_ROOT
-from pipeline.regs.dfo_salmon.fetch import DEFAULT_CACHE
+from pipeline.regs.dfo_salmon.fetch import DEFAULT_CACHE, require_cache_dir
 
 #: T332: /2 — the clause split changed (no section-title / species-list / "Single," / dash scraps), so a /1 registry's
 #: templates are not this split's: each reader REFUSES a registry of another format (T324: there is no compiled-in copy)
@@ -173,6 +173,8 @@ def saved_pages(repo: Path = REPO_ROOT) -> List[Tuple[Path, str]]:
     fix = repo / "pipeline/tests/fixtures/dfo_salmon"
     paths = sorted(glob.glob(str(fix / "region*.html")))
     cache = repo / DEFAULT_CACHE.relative_to(REPO_ROOT)       # (T1021) config.yaml `cache.dfo_salmon`, under `repo`
+    require_cache_dir(cache / "history", "the DFO page history")       # (T1066) a missing folder is no empty corpus
+    require_cache_dir(cache / "raw", "the DFO page cache")
     paths += sorted(glob.glob(str(cache / "history" / "region*_*.html")))
     paths += sorted(glob.glob(str(cache / "raw" / "region*-eng.html")))
     out = []
