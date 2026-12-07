@@ -25,7 +25,7 @@ new sheet words merged.
 
 ## Owner (2026-12-07)
 - [x] Words (picture `T1411-files/step5-a/T1407-*.png`) → "A: three lines": "In one day, you may keep up to 15 whitefish from all waters in Region 2 together." / "At each water, also keep to that water's own daily limit." / "Possession limits are a different rule." The facts check for the two cross-region kokanee rows is still owed before it ships.
-- [ ] 2026-12-07 — The facts check (below) finds line 1 false on a two-region total (Kinbasket Lake: "up to 10 kokanee from all waters in Regions 4 and 7A together"; Region 4 alone allows 15). How should the sheet read there: name the stricter region's number for this water, not show, or keep the three lines?
+- [x] 2026-12-07 — The facts check (below) finds line 1 false on a two-region total (Kinbasket Lake: "up to 10 kokanee from all waters in Regions 4 and 7A together"; Region 4 alone allows 15). How should the sheet read there: name the stricter region's number for this water, not show, or keep the three lines? → asked again more simply ("im confused here say it more simple"); answer: "A: Talk about this lake": on a two-region row, line 1 reads "On this lake: up to 10 kokanee a day." (the water's own number, nothing about other waters); lines 2 and 3 of the pick stay; one-region rows keep the picked three lines.
 
 ## Facts check (2026-12-07, T1411 step 5 lane A): the picked words are NOT shipped
 Release r-cb33c6f1a341, read with `pipeline.deliver.store.release.province_store` (rows → frames → part keys → waters):
