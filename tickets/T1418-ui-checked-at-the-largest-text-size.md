@@ -1,6 +1,6 @@
 # T1418 — Every screen checked at the phone's largest text size
 
-Status: IN PROGRESS — filed 2026-12-04; for 0.12.0 (T1411); first pass #649; owner answers Part 1 #661 (merged), layout C Part 2 #663; Report chips grow to 2x on feat/T1418-rules-header-chips; left (owner): his pick of the Rules-tab header looks at 2x (drawn); small-map scale/credit/mark in T1435; Help never idle on Android in T1451
+Status: IN PROGRESS — filed 2026-12-04; for 0.12.0 (T1411); first pass #649; owner answers Part 1 #661 (merged), layout C Part 2 #663; Report chips grow to 2x on feat/T1418-rules-header-chips; left (Claude): the land notes scroll past 1.3x (his pick); small-map scale/credit/mark in T1435; Help never idle on Android in T1451
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -94,4 +94,7 @@ Source: owner 2026-12-04: "add a ticket for testing ui with largest text size to
   wrap to two rows; the Report kind chips stay capped at 1.3x (picture: before at 2x, Android, sent in chat).
   → 2026-12-06 (dialog): Rules header "Draw options first (Recommended)": 2-3 whole looks at 2x on both phones, his pick,
   nothing built before. Settings "Leave it (Recommended)". Report chips "Let them grow (Recommended)": up to the 2x cap.
-- [ ] 2026-12-06 — Rules header at 2x: looks Today / A / B / C drawn on both phones (branch `mock/T1418-rules-header`, never merged; sheet sent in chat). His pick is the next line.
+- [x] 2026-12-06 — Rules header at 2x: looks Today / A / B / C drawn on both phones (branch `mock/T1418-rules-header`, never merged; sheet sent in chat). His pick is the next line.
+  → 2026-12-06 (dialog, after `T1418-rules-header-2x.jpg`): "keep today but the land notes scroll". The header stays as
+  today past 1.3x except the land notes ("Crosses Indigenous land" / "Crosses private land"), which scroll with the
+  rules; the default size unchanged. Built on feat/T1418-rules-land-notes after #666.
