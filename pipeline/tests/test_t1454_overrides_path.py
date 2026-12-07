@@ -44,5 +44,6 @@ def test_no_module_holds_the_overrides_path_as_a_constant():
     import pipeline.atlas.reach.covered as covered
     from pathlib import Path
 
-    pinned = [k for k, v in vars(covered).items() if isinstance(v, Path)]
+    pinned = [k for k, v in vars(covered).items()
+              if isinstance(v, Path) or (isinstance(v, str) and v.endswith("book_name_links.json"))]
     assert pinned == [], f"covered.py holds a path fixed at import: {pinned}"

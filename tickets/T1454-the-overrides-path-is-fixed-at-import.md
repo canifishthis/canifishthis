@@ -1,10 +1,10 @@
 # T1454 — The book-name overrides path is fixed when `covered.py` is first imported
 
-Status: IN PROGRESS — found 2026-12-07 by the T1066 lane's pre-push hook; fix built; left (Claude): review, before_pr
+Status: IN PROGRESS — found 2026-12-07 by the T1066 lane's pre-push hook; fix built; reviewed (no blockers); left (Claude): before_pr
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1454 | The book-name overrides path is fixed when `covered.py` is first imported | IN PROGRESS | fix/T1454-overrides-path-at-call | review, before_pr |
+| T1454 | The book-name overrides path is fixed when `covered.py` is first imported | IN PROGRESS | fix/T1454-overrides-path-at-call | before_pr |
 
 Source: the T1066 lane (2026-12-07) could not push: its pre-push hook ran `test_dfo_closures.py` and
 `test_dfo_salmon.py` together, and two tests failed (`test_the_shared_overrides_file_is_actually_loaded`,
@@ -36,3 +36,6 @@ so changing it is its own reviewed change (Opus), not this fix.
 - Proof: `test_dfo_closures.py` + `test_dfo_salmon.py` together: 2 failed before, 226 passed after. Mutation (the
   path fixed at import again behind the function): all 3 new tests and the 2 old ones fail; restored, all pass.
   Nearby suites (atlas inputs, data flow gates, review reaches, curated writer): 99 passed; Tier 1 smoke passed.
+- Review (independent, Opus, 2026-12-07): no blockers; one root gives the same path in every caller, so no answer
+  changes. Taken: the constant check also catches a string path. The other module constants that fix a path at
+  import are T1455.
