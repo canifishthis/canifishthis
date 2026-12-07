@@ -1,6 +1,6 @@
 # T1459 — ReelRegs in the competitor list
 
-Status: DONE
+Status: DONE (6c5c1fe7c)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
