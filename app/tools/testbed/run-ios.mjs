@@ -34,6 +34,7 @@ import { t831Ios, t836Ios } from './scenarios-ios/l6-shots.mjs';
 import { t938Ios } from './scenarios-ios/t938.mjs';
 import { t1417Ios } from './scenarios-ios/t1417.mjs';
 import { largestTextIos } from './scenarios-ios/largest-text.mjs';
+import { rulesHeaderIos } from './scenarios-ios/rules-header.mjs';
 import { pushIos } from './scenarios-ios/push.mjs';
 import { spotTapIos } from './scenarios-ios/spot-tap.mjs';
 import { parkingMenuIos } from './scenarios-ios/parking-menu.mjs';
@@ -677,7 +678,7 @@ const SCENARIOS = [
   // (T832) a river that loses its standing at a horizon change shows none on iOS (the null-clear fix), pixels read
   nullClearsIos,
   // (T1418) the key screens at the largest accessibility text size, by name only
-  largestTextIos,
+  largestTextIos, rulesHeaderIos,
   // (T884) the fish sheet's big number on iOS (Cultus Lake, Black crappie) at three text sizes
   t884Ios,
   // (T912) an update goes on with the app closed (Home, then the process ended): the T722 background session

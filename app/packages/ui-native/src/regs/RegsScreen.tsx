@@ -34,6 +34,7 @@ import { KeepTab } from "./KeepTab";
 import { TermTitles, type KeepActions } from "./LineText";
 import { createTabStore, type TabStore } from "./tabStore";
 import { RegsHeader } from "./RegsHeader";
+import { useHeaderLook } from "./rulesHeaderMock";
 import { ReadingColumn, RegsSide } from "./RegsWide";
 import { SheetHost } from "./SheetHost";
 import { SourceRow } from "../SourceRow";
@@ -327,8 +328,12 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   const hostPage = useMemo(() => ({ ...page, sheet: withSalmonSheets(withInSeason(page.sheet, inSeason), salmonCard) }), [page, inSeason, salmonCard]);
   // (T1167) the Keep tab's word of the notices (core): the pointer while one is in force and where, the year bars' marks
   const inSeasonKeep = useMemo(() => inSeasonKeepOf(page.keep, inSeason), [page.keep, inSeason]);
-  const head = <RegsHeader header={header} palette={palette} tabs={store} onDate={onDate} onTab={toTab} onTerm={(id) => openSheet(OPEN.terms([id]))}
-                           side={layout === "desktop"} nameSource={nameSource} sun={sun} onParts={onParts} />;
+  // (T1418 MOCK) past 1.3x, the look asked for by the test bed's link: A and C split the header, part of it scrolling with the rules
+  const look = useHeaderLook();
+  const split = layout !== "desktop" && (look === "A" || look === "C");
+  const headProps = { header, palette, tabs: store, onDate, onTab: toTab, onTerm: (id: string) => openSheet(OPEN.terms([id])),
+                      side: layout === "desktop", nameSource, sun, onParts, look } as const;
+  const head = <RegsHeader {...headProps} piece={split ? "pinned" : "whole"} />;
   const sec = (tab: "gear" | "methods" | "licence", slot: Slot) => {
     const node = typeof slot === "function" ? slot(keepActions) : slot;
     if (!node) return null;
@@ -341,6 +346,8 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   };
   const body = (
     <View ref={content} collapsable={false} testID="regs-content">
+      {split && <RegsHeader {...headProps} piece="scrolled" />}
+      {split && <AccessNoticeBlock access={access} palette={palette} />}
       {lapsed && (
         <WaterInset testID="regs-lapsed" style={{ paddingTop: 12, flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
           <View style={{ paddingTop: 4 }}><FreshDot palette={palette} kind="stale" /></View>
@@ -430,7 +437,7 @@ export function RegsScreen({ page, palette, images, actions, onDate,
     <View testID="regs-view" style={{ flex: 1, backgroundColor: palette.card }}>
       {swipe ? <ViewSwipe swipe={swipe} fill={false} still testId="view-swipe-regs-header">{head}</ViewSwipe> : head}
       {/* (T367) the access facts are pinned under the header, outside the scroll: one slim strip each */}
-      <AccessNoticeBlock access={access} palette={palette} />
+      {!split && <AccessNoticeBlock access={access} palette={palette} oneRow={look === "B"} />}
       {layout === "desktop" ? (
         <View testID="regs-columns" style={{ flex: 1, flexDirection: "row" }}>
           <RegsSide header={header} store={store} palette={palette} onDate={onDate} onTab={toTab} sun={sun} />

@@ -13,7 +13,8 @@
  * prototype's 56). The name row itself is the frame's `WaterTitle` (T44), the box every view's name sits in.
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
+import type { HeaderLook } from "./rulesHeaderMock";
 import { Text } from "../Text";
 import { WORDS, type ClassBadgeVM, type HeaderVM, type SunDay, type Tab } from "@app/core";
 import { CAPPED_SCALE, TYPE } from "../type";
@@ -49,7 +50,9 @@ export function pickPlace(place: { full: string; short: string }, measuredHeight
  * NO ACTION IN THE NAME ROW (owner call 3): T71 dropped the Map button (the view strip is the one Map entry), T150 the
  * Parts button (the water's Map view lists the parts). The place label below keeps the part's name.
  */
-export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, side = false, nameSource = null, sun = null, onParts }: {
+export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, side = false, nameSource = null, sun = null, onParts, piece = "whole", look = "today" }: {
+  /** (T1418 MOCK) which part of the header this is: all of it, the fixed part, or the part that scrolls with the rules */
+  piece?: "whole" | "pinned" | "scrolled"; look?: HeaderLook;
   header: HeaderVM; palette: Palette;
   /** (T1140) the line "Other parts of this water have different rules" pressed: the Map, its list of parts open (the
    *  water frame's `onParts`); absent, the line is said, not pressed */
@@ -72,12 +75,18 @@ export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, si
   sun?: SunDay | null;
 }) {
   const [dateInset, setDateInset] = useState(6);   // (T878) until the pill has laid out: its padding (the column's edge)
+  // (T1418 MOCK) the look's split: A keeps the name row alone fixed; C the name row and the chips; B (and today) all of it
+  const nameHere = piece !== "scrolled", restHere = piece !== "pinned";
+  const tabsHere = !side && (piece === "whole" || (piece === "pinned" && look === "C") || (piece === "scrolled" && look === "A"));
+  const oneRow = look === "B" || look === "C";
   return (
-    <View testID="regs-header" style={{ backgroundColor: palette.card, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
+    <View testID={piece === "scrolled" ? "regs-header-scrolled" : "regs-header"}
+          style={{ backgroundColor: palette.card, borderBottomWidth: 1.5, borderBottomColor: palette.ink, ...(piece === "scrolled" ? { paddingTop: 6 } : {}) }}>
       {/* THE NAME ROW is the water frame's (T44): the same box on every view of the water, the pill in it */}
-      <WaterTitle name={h.name} palette={palette} source={nameSource}>
+      {nameHere && <WaterTitle name={h.name} palette={palette} source={nameSource}>
         {!side && <DatePill h={h} palette={palette} onDate={onDate} onDateInset={setDateInset} />}
-      </WaterTitle>
+      </WaterTitle>}
+      {restHere && <>
       {/* the name row's right padding (8) + the date's inset in the pill (measured whether or not the sun has come yet: the
           point is read after the pill has laid out, and a layout fires once) */}
       {/* (T1004, owner 2026-11-22: "right under the water body name in the white space there") the class line sits under the name,
@@ -95,7 +104,8 @@ export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, si
       {!!h.place && <Place place={h.place} palette={palette} />}
       {/* (T1140) where other parts of the water have other rules, the line to the list of them */}
       {h.others && <PartsOthers words={h.others} palette={palette} onParts={onParts} />}
-      {!side && <TabRow h={h} tabs={tabs} palette={palette} onTab={onTab} />}
+      </>}
+      {tabsHere && <TabRow h={h} tabs={tabs} palette={palette} onTab={onTab} oneRow={oneRow} />}
     </View>
   );
 }
@@ -291,9 +301,19 @@ export function SectionList({ h, tabs, palette, onTab }: { h: HeaderVM; tabs: Ta
  */
 export const TAB_BOX = { w: 28, h: 34 } as const;
 
-function TabRow({ h, tabs, palette, onTab }: { h: HeaderVM; tabs: TabSource; palette: Palette; onTab: (t: Tab) => void }) {
+function TabRow({ h, tabs, palette, onTab, oneRow = false }: { h: HeaderVM; tabs: TabSource; palette: Palette; onTab: (t: Tab) => void; oneRow?: boolean }) {
   const selected = useSyncExternalStore(tabs.subscribe, tabs.getTab, tabs.getTab);
   const coach = useCoachTarget("regs:tabs");   // (T293) the walkthrough: Gear, Methods, Licence
+  // (T1418 MOCK, looks B and C) the four chips are one row that scrolls sideways
+  if (oneRow) return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={WORDS.TABS_LABEL}
+                style={{ flexGrow: 0, backgroundColor: palette.wash }}
+                contentContainerStyle={{ paddingHorizontal: GUTTER, paddingVertical: 4, columnGap: 8, flexDirection: "row" }}>
+      {h.tabs.map((t) => (
+        <Chip key={t.tab} palette={palette} look="toggle" role="tab" label={t.label} on={t.tab === selected} onPress={() => onTab(t.tab)} />
+      ))}
+    </ScrollView>
+  );
   return (
     // (T40) the row wraps: at 2× text the four tabs are wider than a phone (one row at 1×, as before)
     // (T1372 D, UI-SPEC 6.10) the lower of the two stacked bars: toggle chips on `wash`, no underline (the view strip above keeps the

@@ -12,7 +12,7 @@
  * not highlight the area only moved the reader.
  */
 import { useState } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { accessLabel, accessTagsLabel, ACCESS_TAGS_FAILED, type AccessDraw, type AccessFrame, type AccessNotice } from "@app/core";
@@ -30,9 +30,11 @@ import { useCappedScale } from "../textScale";
  * Only a release with no `access-tags` file arrives as `banner`: the 0.10 strips below, kept for it alone (said once, at
  * `regsAccessDraw`).
  */
-export function AccessNoticeBlock({ access, palette }: { access: AccessDraw; palette: Palette }) {
+export function AccessNoticeBlock({ access, palette, oneRow = false }: { access: AccessDraw; palette: Palette;
+  /** (T1418 MOCK, look B) the tags are one row that scrolls sideways */
+  oneRow?: boolean }) {
   if (access.kind === "failed") return <AccessFailed palette={palette} />;
-  if (access.kind === "tags") return access.frame.tags.length ? <TagRow frame={access.frame} palette={palette} /> : null;
+  if (access.kind === "tags") return access.frame.tags.length ? <TagRow frame={access.frame} palette={palette} oneRow={oneRow} /> : null;
   if (!access.notices.length) return null;
   return (
     <View testID="access-notices">
@@ -53,9 +55,33 @@ function AccessFailed({ palette }: { palette: Palette }) {
   );
 }
 
-function TagRow({ frame, palette }: { frame: AccessFrame; palette: Palette }) {
+function TagRow({ frame, palette, oneRow = false }: { frame: AccessFrame; palette: Palette; oneRow?: boolean }) {
   const [open, setOpen] = useState(false);
   const scale = useCappedScale();
+  const chips = frame.tags.map((t) => (
+    <View key={t.tier} testID={t.warn ? "access-tag-warn" : "access-tag"}
+          style={{ borderRadius: palette.r.pill, borderWidth: 1.5, paddingVertical: 4, paddingHorizontal: 10,
+                   borderColor: t.warn ? palette.warning : palette.sub,
+                   backgroundColor: t.warn ? palette.noAccessBand : palette.card }}>
+      <Text style={[TYPE.metaBold, { color: palette.ink }]}>{t.tag}</Text>
+    </View>
+  ));
+  const chevron = <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={TYPE.metaBold.fontSize * scale} />;
+  if (oneRow) return (
+    <View testID="access-notices" style={{ backgroundColor: palette.card, borderBottomWidth: 1, borderBottomColor: palette.line }}>
+      <View style={{ flexDirection: "row", alignItems: "center", minHeight: 44 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }}
+                    contentContainerStyle={{ paddingVertical: 8, paddingLeft: 14, paddingRight: 6, gap: 6, flexDirection: "row", alignItems: "center" }}>
+          {chips}
+        </ScrollView>
+        <Pressable testID="access-tags" onPress={() => setOpen((o) => !o)} accessibilityRole="button" aria-expanded={open}
+                   accessibilityLabel={accessTagsLabel(frame)} style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center", paddingRight: 8 }}>
+          {chevron}
+        </Pressable>
+      </View>
+      {open && <Text testID="access-text" style={[TYPE.meta, { color: palette.ink, marginHorizontal: 14, marginBottom: 8 }]}>{frame.text}</Text>}
+    </View>
+  );
   return (
     <View testID="access-notices">
       <Pressable testID="access-tags" onPress={() => setOpen((o) => !o)} accessibilityRole="button" aria-expanded={open}
