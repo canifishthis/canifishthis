@@ -13,38 +13,38 @@
    files, one review round each, then `scripts/before_pr.sh --enqueue` (AGENTS W47; never `gh pr merge --auto`).
    No cut or staging until 0.12 is complete; the cut is the owner's.
 
-## State (2026-12-07 17:10 UTC, after the first 12-07 chat)
-- Merged: #671 (T1418 land notes scroll), #672, #673 (T1453 each pytest chunk its own `--basetemp`), #674 (T1448 a
-  release refuses a changed basemap unless `--accept-basemap`), #675 (T1449 ring press targets wait out a camera
-  move), #676 (T1435 done: owner "D: Keep today", small maps draw no scale), #677 (T1112 `scripts/worktree-setup.sh`),
-  #678 (T1454 the overrides path follows the curated root at call time), #680 (T1456 the calendar gate's JS scan
-  skips hidden folders).
-- In the merge queue when this was written: #681 (T1066 HYDAT check and DFO cache readers; wt-T1066-feeds) and #679
-  (T1421 store shots from the phones; wt-T1421-phone-shots, gating). If either is not merged, read its log
-  (`gh pr checks`), rerun `before_pr.sh --enqueue` from its worktree on a load flake. When merged, remove the worktree
-  and its local branch, and wt-restart-1207b.
-- T1421: owner answers recorded (frame 06 kept as is; Lindell Beach and the Change chip kept). The framed set is on this
-  Mac only (gitignored, made by the T1421 lane). The upload is his (For the owner).
-- #669 (T1438) and #670 (T1439) belong to another chat (wt-T1438, wt-T1439, its side build on lock 3): leave them.
-- Filed, not started: T1455 (about 50 module-scope CURATED/GENERATED path constants fixed at import; review-app ones
-  first, then a scanner). A vitest suite (`tools/testbed-static.test.ts`) can also hit the `.t1058-*` temp copy race
-  that T1456 fixed in the pipeline scan: file it if it fails a gate.
-- Not proven: T1066's workflow edits have not run in Actions; the `hydat-check` notice sits in the email's Gauge
-  stations section.
-- Gates: start `before_pr.sh` when the 1-minute load is under 16; a vitest render timeout above that is load.
+## State (2026-12-07 20:05 UTC, after the second 12-07 chat)
+- Merged since the first chat: #679 (T1421 store shots), #681 (T1066), #683, #684 (T1264 map spot in the web address),
+  #686 (T1363 canal lit only when every answer is whole).
+- Gating or queued when this was written, one at a time (scratchpad logs `bp-*.log` are gone with the chat): #687
+  (T1091/T733, queued; wt-T1091), #685 (T1266 cause 1; wt-T1266), #689 (T1377, T1111, T552 items 5+8, review fixed;
+  wt-step5-c), #690 (step 5 proposals + the owner's picks; wt-step5-b), #688 (T1457 filed; wt-gap). Check each with
+  `gh pr view N`; not queued: rerun `scripts/before_pr.sh --enqueue` from its worktree when the load is under 16
+  (two gates at once at load 70 timed out vitest). When merged, remove the worktree and its local branch (also
+  wt-step5-a, branch proposal/T1411-step5-a, carried by #690).
+- T1421's framed set is copied into this checkout's gitignored `docs/app-integration/store/graphics/{phone,raw-phone}`.
+- Owner answers 12-07 (in the tickets): T1266 A (engine wasm through the gate, extras wait behind a tap's answer in
+  every mode; changes the pinned T254 "off low mode all at once" in `net.test.ts`) — build after #685 merges. T1363's
+  gap filed as T1457 (data build). Step 5 picks: T797 A, T1403 A + new T1458 (units chosen on first open, pictures
+  first), T1292 A, T1379 A, T1380 (glossary: today's inline link a bit bigger; Sources A), T1407 A (facts check of
+  the two cross-region kokanee rows still owed), T1075 A, T1100 A. T883 has no look; T1303 needs a device measure
+  and a waiting-colour look (pictures).
+- #687 nit: the `regs-switch`, `switch` and `release-follow` benches still tap "Info" (now "Facts"): fix in tooling.
+- #669 (T1438) and #670 (T1439) belong to another chat: leave them; T1440-T1447 wait for them.
+- Not proven: T1066's workflow edits in Actions; #689's T1377 / T1111 on a device (phone proof owed).
 
 ## For the owner (to ask)
-- T1421 upload, his: the `appstore-screenshots-push.py` command in T1421's Built section, `--check` then `--commit`;
-  Play uses the `play-phone` folder of the same set.
+- T1421 upload, his: `appstore-screenshots-push.py` in T1421's Built section, `--check` then `--commit`.
 - A7, his: deploy the feeds worker to production (T1374 Owner block).
 
 ## Next, in order
-1. Land #681 and #679 (above).
-2. T1411 step 4 map speed (T1266, T1264, T1091, T733, T1363; T1440-T1447 of the tile-size chain once the other
-   chat's T1438/T1439 land, order in T1324).
-3. Step 5 small UI: pictures and his pick before any look is built (web first).
-4. Step 6: tooling, feeds worker (T1130, T1166, T1353, T558), web and release; T1455.
-5. Step 7 T1191 naming with T1425 (a data build, diff to owner), after T1196.
+1. Land the five PRs above; phone proof of #689 (n1_pixel_mapbox / n1_iphone_mapbox, install over only).
+2. Build the picked looks (ui lanes, 3-4 at once on disjoint files, once #690 merges): T797 E5 + T1075 + T1407
+   (regs page), T1380 + T1100 (Sources), T1292 (Help), T1379 + T1403 item 4 (spot page, depth labels). T1266 A
+   after #685. Then T1458 pictures, T1303 pictures.
+3. Tile-size chain T1440-T1447 once #669/#670 land (order in T1324).
+4. Step 6: tooling (the bench "Info" taps), feeds worker (T1130, T1166, T1353, T558), web and release; T1455.
+5. Step 7 T1191 naming with T1425 (a data build, diff to owner), after T1196; T1457 and T797 E6 ride a data build.
 6. At the cut (owner's): release phone pass (T1073, T1196, T1338, T1354, T1317); release step 5 regs fixtures;
    T1414's cut list.
 
