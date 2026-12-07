@@ -547,6 +547,6 @@ export interface MapProps {
    * THE WEB MAP ONLY reports it: a phone holds the whole release, there is nothing to fetch ahead. Accepted on both,
    * so the two maps take the same props.
    */
-  onRegion?: (regionId: string | null) => void;
+  onRegion?: (regionId: string | null, from?: "tap") => void;
   style?: ViewStyle;
 }

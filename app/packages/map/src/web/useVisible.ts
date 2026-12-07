@@ -130,7 +130,7 @@ export function useRegion({ map }: WebMapRefs, onRegion: MapProps["onRegion"]) {
       if (told) return;
       const cb = regionCb.current;
       const id = cb ? regionAt(e.point) : null;
-      if (cb && id !== null) { told = true; cb(id); }
+      if (cb && id !== null) { told = true; cb(id, "tap"); }
     };
     m.on("idle", report);
     m.on("click", firstTap);
