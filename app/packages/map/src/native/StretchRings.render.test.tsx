@@ -7,16 +7,16 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
-import { moveRing, pointAtKm, riverLine, snapKm, stretchDraw, type Stretch } from "@app/core/corridor-save";
+import { dragRing, pointAtKm, riverLine, snapKm, stretchDraw, type Stretch } from "@app/core/corridor-save";
 import type { MapStretch } from "../map-props";
 import type { MapViewHandle } from "./mapbox/types";
 
 type Cfg = { onPanResponderGrant: () => void; onPanResponderMove: (e: unknown, g: { dx: number; dy: number }) => void;
-             onPanResponderTerminationRequest: () => boolean };
+             onPanResponderRelease: () => void; onPanResponderTerminationRequest: () => boolean };
 const configs: Cfg[] = [];
 vi.mock("react-native", async (orig) => ({
   ...(await orig<typeof import("react-native")>()),
-  PanResponder: { create: (c: Cfg) => { configs.push(c); return { panHandlers: {} }; } },
+  PanResponder: { create: (c: Cfg) => { configs.push(c); return { panHandlers: { nativeID: "takes-touch" } }; } },
 }));
 const { StretchRings } = await import("./StretchRings");
 
@@ -29,13 +29,13 @@ const view = (pan: { x: number }) => ({
   unproject: async (p: readonly number[]) => pointAtKm(river, (p[0]! - pan.x - 100) / PX_PER_KM),
 }) as unknown as MapViewHandle;
 
-/** the caller's side, as `useCorridorSave` does it */
+/** the caller's side: `useCorridorSave`'s own drag (`dragRing`, core) */
 function harness(start: Stretch) {
-  const out = { s: start, drags: 0 };
+  const out = { s: start, drags: 0, steps: [] as [number, number][] };
   const stretch = (): MapStretch => ({
     draw: stretchDraw(river, out.s), labels: ["a", "b"], values: ["a", "b"],
-    drag: (i, p) => { out.drags++; out.s = moveRing(out.s, i, snapKm(river, p, out.s[i]), river.km); },
-    step: () => {},
+    drag: (i, p) => { out.drags++; out.s = dragRing(river, out.s, i, p); },
+    step: (i, dir) => { out.steps.push([i, dir]); },
   });
   return { out, stretch };
 }
@@ -99,17 +99,41 @@ describe("(T1449) a ring dragged", () => {
 describe("(T1449) the squares follow the map", () => {
   const sq = (r: { container: HTMLElement }, i: number) => r.container.querySelector(`[data-testid="corridor-ring-${i}"]`) as HTMLElement | null;
   const left = (e: HTMLElement | null) => e ? Math.round(parseFloat(e.style.left) + 22) : NaN;
+  const takes = (e: HTMLElement | null) => e?.getAttribute("id") === "takes-touch";
 
-  it("a camera move takes them away; at rest they are where the map draws the rings now", async () => {
+  it("while the camera moves the squares take no new touch; at rest they are where the map draws the rings now", async () => {
     const m = await mount([5, 15]);
     expect([left(sq(m.r, 0)), left(sq(m.r, 1))]).toEqual([150, 250]);
+    expect([takes(sq(m.r, 0)), takes(sq(m.r, 1))]).toEqual([true, true]);
     await m.again(0, true);                                // the pan begins
-    expect(sq(m.r, 0)).toBeNull();
-    expect(sq(m.r, 1)).toBeNull();
+    expect([takes(sq(m.r, 0)), takes(sq(m.r, 1))]).toEqual([false, false]);
     m.pan.x = 70;                                          // …and ends 70 px along
     await m.again(1, false);
     expect([left(sq(m.r, 0)), left(sq(m.r, 1))]).toEqual([220, 320]);
+    expect([takes(sq(m.r, 0)), takes(sq(m.r, 1))]).toEqual([true, true]);
     await drag(1, PX_PER_KM);                              // grasped where it is drawn: 15 km + 1
     expect(m.out.s).toEqual([5, 16]);
+  });
+
+  it("a ring held when the camera starts moving keeps its touch to its release; the other does not", async () => {
+    const m = await mount([5, 15]);
+    await act(async () => { configs[1]!.onPanResponderGrant(); });
+    await m.again(0, true);                                // a second finger's pinch, a fit: the camera moves
+    expect(takes(sq(m.r, 1))).toBe(true);
+    expect(takes(sq(m.r, 0))).toBe(false);
+    await act(async () => { configs[1]!.onPanResponderMove({}, { dx: 2 * PX_PER_KM, dy: 0 }); });
+    await flush();
+    expect(m.out.s[1]).toBe(17);                           // the held drag went on
+    await act(async () => { configs[1]!.onPanResponderRelease(); });
+    expect(takes(sq(m.r, 1))).toBe(false);                 // released during the move: the rule is the camera's again
+  });
+
+  it("the screen reader's steps stay on through a camera move (a km step needs no screen point)", async () => {
+    const m = await mount([5, 15]);
+    await m.again(0, true);
+    const ring = sq(m.r, 1);
+    expect(ring).not.toBeNull();
+    expect(ring!.getAttribute("aria-label")).toBe("b");
+    expect(ring!.getAttribute("role")).toBe("slider");
   });
 });

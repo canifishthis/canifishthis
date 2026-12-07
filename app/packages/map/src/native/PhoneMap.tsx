@@ -212,8 +212,6 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   /** Where the camera is, for the scale bar: the latitude and zoom it last settled at. */
   const [scaleAt, setScaleAt] = useState({ lat: initial.lat, zoom: initial.zoom });
   /** (T674) What the map shows, for the spot marks' buttons: where the camera settled and the map's own size. */
-  /** (T1449) the camera is between a will-change and a did-change: the rings' squares wait for it */
-  const [camMoving, setCamMoving] = useState(false);
   const [seenAt, setSeenAt] = useState({ lon: initial.lon, lat: initial.lat, zoom: initial.zoom, width: 0, height: 0 });
   /** (T145) The spot marks drawn, and the zoom they were placed at: what a tap is checked against (`spotUnder`). */
   const spotsAt = useRef<{ marks: readonly SpotMarker[]; zoom: number }>({ marks: [], zoom: initial.zoom });
@@ -263,7 +261,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   /** (T420/T401) the pan probe's build (the test bed): frames full/partial and the camera's rest, for "streams drawn" */
   const PAN_PROBE = panProbe.on();
   const { labelAt, anchorMarks } = useMarkAnchors(live, { marks, marksNow, map: mapRef, drawn, report });
-  const { onRegionWillChange, onRegionDidChange, onStyle, onLayout } = useCameraEvents(live, {
+  const { camMoving, onRegionWillChange, onRegionDidChange, onStyle, onLayout } = useCameraEvents(live, {
     hold, holdOn, meNow, probe, looks, renderer, colouringSwapped, anchorMarks, reportVisible, settleAsk, copyDraw, setCallout,
     setScaleAt, setSeenAt, setStyled, setGen, report });
   const { spotsSaid, spotJson, spotLook, markJson, markLook, pinJson, pinLook, circleJson, circleLook } = useMapMarks({
@@ -290,9 +288,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         onPress={onPress}
         onTapUp={onPressStart && onPressFeature ? onTapUp : undefined}
         onLongPress={onLongPress ? onLongPressed : undefined}
-        onRegionDidChange={(e: RegionEvent) => { setCamMoving(false); onRegionDidChange(e); }}
+        onRegionDidChange={onRegionDidChange}
         // (T876) always: the label hold starts on it
-        onRegionWillChange={(e: RegionEvent) => { setCamMoving(true); probe?.moving(); panProbe.moving(); onRegionWillChange(e); }}
+        onRegionWillChange={(e: RegionEvent) => { probe?.moving(); panProbe.moving(); onRegionWillChange(e); }}
         // (T876) only while the hold is on: otherwise nothing reads a camera frame
         onRegionIsChanging={lab.holdLabels ? onRegionIsChanging : undefined}
         onFrame={probe || PAN_PROBE || wantWhole
