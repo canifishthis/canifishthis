@@ -34,14 +34,14 @@ import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, release
 import { onAppLink } from "./appLink";
 import { applyAppLink, shownNotice, type OpenRequest } from "./appLinkOpen";
 import { useSpotsApp } from "./spotsApp";
-import { routeAddress, routeLinks, routeUrl, systemBack } from "./systemBack";
+import { routeAddress, routeCamera, routeLinks, routeUrl, systemBack } from "./systemBack";
 import { locate } from "./locate";
 import type { ReadRange } from "@app/map";
 import { returnedFromBackground } from "./returnedFromBackground";
 import { share } from "./share";
 // (T390) the platform's way to a newer app: Play's in-app update, the App Store page, the staging APK page; none on the web
 import { makeAppUpdater } from "./appUpdater";
-import { resolveStart, startLink } from "./startLink";
+import { resolveStart, startCamera, startLink } from "./startLink";
 import { exitSource } from "./exitInfo";
 import { trimOnPressure } from "./memoryTrim";
 import { autoReload, dataReload, installReplaced, reloadPage } from "./replaced";
@@ -72,6 +72,8 @@ if (STORE_SHOTS) drawPhoneScreensOnWeb(true);   // only the web reads it: the ph
  * tab, sheet, angler and palette the browser tools put on screen. The angler is the session's profile (D8), set here.
  */
 const START = startLink();
+// (T1264) and the map's spot (`?lat=&lon=&z=`): the page's own, unless a water link opens; held as the camera the map opens on
+const START_CAMERA = startCamera(START);
 /**
  * (T50) WHERE THE READER WAS, outside React. Android recreates the activity on a configuration change the manifest does
  * not take in place (the system font size, the display size): the JS runtime lives on but the React tree is mounted
@@ -80,7 +82,8 @@ const START = startLink();
  * do not hear the change.) A cold start begins empty, from the start link.
  */
 const place: { route: Route | null; address: AddressState | null; cameras: NonNullable<ShellProps["cameraHold"]> } =
-  { route: null, address: null, cameras: {} };
+  { route: null, address: null, cameras: START_CAMERA ? { browse: { current: START_CAMERA } } : {} };
+if (START_CAMERA) routeCamera(START_CAMERA);
 // (T221) and on the web the address bar follows it, so a refresh opens where the reader was
 const holdPlace = (r: Route) => { place.route = r; routeUrl(r); };
 // (T369 D10/D12) the day and the Conditions horizon: the address keeps them, and so does a recreated activity
@@ -752,7 +755,7 @@ export default function App() {
                initialRoute={place.route ?? start?.route} onRoute={holdPlace} openRequest={openRequest} openUpdate={openUpdate}
                initialDay={place.address ? place.address.day : start?.day ?? null}
                initialHorizon={place.address ? place.address.horizon : start?.horizon ?? null} onAddress={holdAddress}
-               cameraHold={place.cameras} regsStart={start?.regs ?? null} arriveAt={start?.arrive ?? null} fitAt={start?.fit ?? null}
+               cameraHold={place.cameras} onCamera={routeCamera} regsStart={start?.regs ?? null} arriveAt={start?.arrive ?? null} fitAt={start?.fit ?? null}
                locate={locate} locationAsk={locationAsk} share={share}
                appUpdater={appUpdater} appUpdateStore={appUpdateStore}
                weather={weather}
