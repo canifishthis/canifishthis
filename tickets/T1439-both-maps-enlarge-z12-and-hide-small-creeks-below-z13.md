@@ -37,3 +37,7 @@ style tests pass. Size: S. Depends: T1438 (same release).
   tile to hide them by (only named lines carry `min_zoom`), so a style rule by road kind is the way if the owner wants it.
 - Not done: phone pictures (Mapbox, Android and iOS): the style is the same `style.json`, but a picture needs a new APK
   and an iOS build, each with the scratch archives on the device.
+- Lake link (coordinator check): `T1439-files/lake-link-options.jpg` (today | option 1 `lt` lakes shown at z12 | option 2 link
+  line back, mocked by drawing today's z12 link lines over the new tiles; rows z11/12/13; spot -121.654, 51.757, a creek
+  through tiny lakes near Helena Lake) and `lake-link-gap-z12.jpg` (zoomed). With lakes hidden and no link line the creek has a
+  gap of a few pixels at each tiny lake at z12 (today's 2-point link lines are not in the new atlas); both options close it.
