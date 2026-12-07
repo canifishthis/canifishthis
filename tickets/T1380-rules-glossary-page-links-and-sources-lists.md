@@ -24,3 +24,6 @@ Size: S. Owner: yes (the Sources pick).
 
 ## Owner
 - [x] 2026-12-03 — The Sources page's two lists (who publishes the data / the linked sources): A one list, each publisher with its sources under it; B keep two lists, each with a one-line heading saying why. Default: B. → "One joined list" (2026-12-03)
+
+## Owner (2026-12-07)
+- [x] Look (pictures `T1411-files/step5-a/T1380-*.png`) → "today is better maybe just making the page text a tiny bit bigger inline. for references it is A": the glossary keeps today's inline page link, its text one step bigger (no button); Sources is option A, the joined list grouped by publisher.

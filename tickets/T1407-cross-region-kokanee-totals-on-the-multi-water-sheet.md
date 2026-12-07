@@ -22,3 +22,6 @@ sheet says something false on any of them.
 ## Acceptance
 For each of those waters the sheet is either right with the book quoted, or not shown. Size: S. Depends: T1343's
 new sheet words merged.
+
+## Owner (2026-12-07)
+- [x] Words (picture `T1411-files/step5-a/T1407-*.png`) → "A: three lines": "In one day, you may keep up to 15 whitefish from all waters in Region 2 together." / "At each water, also keep to that water's own daily limit." / "Possession limits are a different rule." The facts check for the two cross-region kokanee rows is still owed before it ships.

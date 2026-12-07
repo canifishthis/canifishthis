@@ -22,3 +22,6 @@ The screen lists every shipped library and font with its licence text; the check
 
 Severity: low (licence hygiene; BSD and OFL ask for the notice to travel with the app). Release: 0.9.2. Model:
 Sonnet. Size: S–M. Owner: no.
+
+## Owner (2026-12-07)
+- [x] Look (picture `T1411-files/step5-a/T1100-*.png`) → "A: in the page": under "Open-source software and fonts" in Sources, one row each (name, licence, "Licence text ↗"), generated from the lockfile with a build check.

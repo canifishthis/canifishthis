@@ -77,3 +77,6 @@ of them); the real list is generated from the lockfile, with a build check. Show
 Light theme and web 900 px only (no dark, cvd, text scale, 320/360/390, 1280, no phone). No axe or tap-size check.
 `aria-selected`, the Synopsis highlight box, Sources edition lines and Map tiles version, the real notices list, and the
 T1407 facts check were not built or checked. Nothing passed `pnpm check` (no build made).
+
+## Owner picks (2026-12-07)
+T1379 A · T1380: glossary "today is better maybe just making the page text a tiny bit bigger inline. for references it is A" (Sources A) · T1407 A · T1075 A · T1100 A.
