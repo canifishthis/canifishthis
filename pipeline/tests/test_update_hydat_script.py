@@ -24,7 +24,7 @@ PYTHON_STUB = """#!/usr/bin/env bash
 here=$(pwd); echo "${here#$TREE}|$*" >> "$TREE/log"
 case "$*" in
   *"fetch_data.py --layers hydat"*) [ -n "$LANDS" ] && printf %s "$LANDS" > source/eccc/hydat.release ;;
-  *hydat_latest_release*) printf '%s\\n' "$LISTED" ;;
+  *hydat_listing_release*) if [ -n "$LISTED" ]; then printf '%s\\n' "$LISTED"; else echo 'RuntimeError: could not read the HYDAT listing: HTTP 503' >&2; exit 1; fi ;;
 esac
 exit 0
 """
@@ -71,8 +71,8 @@ def _run(tree: Path, lands: str, listed: str, *args: str, r2: bool = False, **en
 
 def _log(tree: Path) -> list[str]:
     lines = (tree / "log").read_text().splitlines()
-    # the listing check is a python -c one-liner: pin that it asks hydat_latest_release, not its exact text
-    return ["|-c <latest>" if "|-c " in ln and "hydat_latest_release" in ln else ln for ln in lines]
+    # the listing check is a python -c one-liner: pin that it asks hydat_listing_release, not its exact text
+    return ["|-c <latest>" if "|-c " in ln and "hydat_listing_release" in ln else ln for ln in lines]
 
 
 def test_a_new_hydat_reruns_every_consumer_in_order_on_the_served_feed(tree):
@@ -118,7 +118,7 @@ def test_an_unreadable_listing_stops_before_any_rebuild(tree):
     r = _run(tree, lands="", listed="")
     assert r.returncode != 0
     assert _log(tree) == ["/data|fetch_data.py --layers hydat", "|-c <latest>"]
-    assert "could not read the HYDAT listing" in r.stderr
+    assert "could not read the HYDAT listing: HTTP 503" in r.stderr         # (T1066) the cause is named
 
 
 # T994 #1: the script uploads nothing. Its old `--upload` sent the release to whatever R2_BUCKET named, past every

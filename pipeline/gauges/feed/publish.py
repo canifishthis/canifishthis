@@ -236,7 +236,8 @@ def never_seen(latest: object) -> list[str]:
 
 
 def maintenance_notices(*, release: str | None, latest: str | None, drift: dict | None,
-                        previous: list | None, at: str, roster: str = ROSTER_PATH) -> list[dict]:
+                        previous: list | None, at: str, roster: str = ROSTER_PATH,
+                        check_error: str | None = None) -> list[dict]:
     """The owner tasks due this run, sorted by kind: `[{kind, since, current, latest, action}]`; empty when none.
 
     `since` is the first run that saw the SAME notice (kind and latest), carried from the previous index; a different
@@ -249,6 +250,12 @@ def maintenance_notices(*, release: str | None, latest: str | None, drift: dict 
     `latest` their ids space-separated; known stations joining or leaving the list raise none. The worker tells each id
     once (`index.ts gaugeEvents`, key `roster:new:<id>`). A kept notice from before T847 (`+id`/`-id` tokens) keeps
     only its bare ids (`never_seen`): none, so it is dropped.
+
+    THE HYDAT-CHECK NOTICE (T1066): a run whose listing check FAILED (`check_error`, the cause) raises `hydat-check`:
+    `current` the release the feed holds ("none" without an envelope), `cause` the words, `since` the first run of this
+    failure (carried while it lasts), `latest` "failed <since day>" so the told-once key (`kind:latest`) is one per
+    failure, not one per changing cause. It is gone the first run the check answers. Mirrors `maintenanceNotices`
+    (app/workers/feeds/src/gauges/publish.ts); both read test/fixtures/hydat-check-cases.json.
     """
     prev = {n.get("kind"): n for n in previous or [] if isinstance(n, dict)}
 
@@ -264,6 +271,11 @@ def maintenance_notices(*, release: str | None, latest: str | None, drift: dict 
                 out.append(notice("hydat", release, latest, HYDAT_ACTION))
         elif (p := prev.get("hydat")) and p.get("latest") and p["latest"] != release:
             out.append(notice("hydat", release, p["latest"], HYDAT_ACTION))
+    if check_error:
+        p = prev.get("hydat-check")
+        since = p["since"] if p and p.get("since") else at
+        out.append({"kind": "hydat-check", "since": since, "current": release or "none", "latest": f"failed {since[:10]}",
+                    "cause": check_error, "action": HYDAT_ACTION})
     if drift is not None:
         if drift.get("unknown"):
             out.append(notice("roster", roster, " ".join(drift["unknown"]), roster_action(roster)))
@@ -282,6 +294,8 @@ def check_hydat_release(lister=None) -> tuple[str | None, str | None]:
             sys.path.insert(0, str(REPO_ROOT / "data"))      # (T1021) data/fetch_data.py, anchored at the repo root
             from fetch_data import hydat_listing_release as lister   # noqa: PLC0415
         return lister(), None
+    except RuntimeError as exc:                               # the listing's own words (fetch_data.hydat_listing_release)
+        return None, str(exc)
     except Exception as exc:                                  # noqa: BLE001 — reported, never dropped
         return None, f"{type(exc).__name__}: {exc}"
 
@@ -1047,7 +1061,8 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
     stale = bool(latest_release and release and latest_release != release)
     fetched_at = now.isoformat(timespec="seconds").replace("+00:00", "Z")
     maintenance = maintenance_notices(release=release, latest=latest_release, drift=drift,
-                                      previous=before, at=fetched_at, roster=roster)
+                                      previous=before, at=fetched_at, roster=roster,
+                                      check_error=latest_error)
     (out / "index.json").write_text(json.dumps({
         "format": FEED_FORMAT,
         "minAppVersion": MIN_APP,

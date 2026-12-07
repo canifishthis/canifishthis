@@ -1194,6 +1194,8 @@ def hydat_listing_release() -> str:
         req = urllib.request.Request(_HYDAT_DIR, headers={"User-Agent": _DOWNLOAD_USER_AGENT})
         with urllib.request.urlopen(req, timeout=60) as fh:
             html = fh.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"could not read the HYDAT listing {_HYDAT_DIR}: HTTP {exc.code}") from exc
     except Exception as exc:
         raise RuntimeError(f"could not read the HYDAT listing {_HYDAT_DIR}: {type(exc).__name__}: {exc}") from exc
     found = sorted(set(_HYDAT_RE.findall(html)))
@@ -1285,10 +1287,11 @@ def fetch_hydat(short_name: str, dest_path: Path) -> None:
     checked; the old sqlite replaced only by a checked extract), the same script CI's feeds-hydat.yml runs. The zip
     stays in `source/eccc/hydat-download/` so a rerun resumes it. An unreadable listing or a failed fetch RAISES.
     """
-    release = hydat_latest_release()
     marker = dest_path.with_suffix(".release")
-    if not release:
-        raise RuntimeError(f"{short_name}: could not read the HYDAT listing; nothing fetched")
+    try:
+        release = hydat_listing_release()
+    except RuntimeError as exc:                                   # (T1066) the cause travels, not a bare "could not read"
+        raise RuntimeError(f"{short_name}: {exc}; nothing fetched") from exc
     if dest_path.exists() and marker.exists() and marker.read_text().strip() == release:
         print(f"  ✓ {short_name}: already at release {release}")
         return

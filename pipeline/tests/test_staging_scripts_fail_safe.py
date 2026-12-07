@@ -162,7 +162,7 @@ def fetch_data(monkeypatch):
 
 def test_hydat_layer_uses_the_checked_downloader(fetch_data, tmp_path, monkeypatch):
     calls = []
-    monkeypatch.setattr(fetch_data, "hydat_latest_release", lambda: "20261020")
+    monkeypatch.setattr(fetch_data, "hydat_listing_release", lambda: "20261020")
     monkeypatch.setattr(subprocess, "run", lambda cmd, **k: calls.append((cmd, k)))
     fetch_data.fetch_hydat("hydat", tmp_path / "hydat.sqlite3")
     assert calls == [(["bash", str(ROOT / "scripts/hydat-fetch.sh"), "20261020", str(tmp_path / "hydat-download"),
@@ -170,8 +170,10 @@ def test_hydat_layer_uses_the_checked_downloader(fetch_data, tmp_path, monkeypat
 
 
 def test_hydat_layer_raises_on_an_unreadable_listing(fetch_data, tmp_path, monkeypatch):
-    monkeypatch.setattr(fetch_data, "hydat_latest_release", lambda: None)
-    with pytest.raises(RuntimeError, match="could not read the HYDAT listing"):
+    def down():
+        raise RuntimeError("could not read the HYDAT listing https://x/: HTTP 503")
+    monkeypatch.setattr(fetch_data, "hydat_listing_release", down)
+    with pytest.raises(RuntimeError, match="could not read the HYDAT listing https://x/: HTTP 503; nothing fetched"):
         fetch_data.fetch_hydat("hydat", tmp_path / "hydat.sqlite3")
 
 

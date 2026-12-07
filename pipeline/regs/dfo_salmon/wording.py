@@ -173,6 +173,10 @@ def saved_pages(repo: Path = REPO_ROOT) -> List[Tuple[Path, str]]:
     fix = repo / "pipeline/tests/fixtures/dfo_salmon"
     paths = sorted(glob.glob(str(fix / "region*.html")))
     cache = repo / DEFAULT_CACHE.relative_to(REPO_ROOT)       # (T1021) config.yaml `cache.dfo_salmon`, under `repo`
+    if not (cache / "history").is_dir() and not (cache / "raw").is_dir():
+        # (T1066) the cache is gitignored machine state: absent is allowed here (the tracked fixtures stand alone), said once
+        print(f"  note: no DFO page cache at {cache}; reading the tracked fixtures only "
+              "(make it with: .venv/bin/python -m pipeline.regs.dfo_salmon.fetch)", file=sys.stderr)
     paths += sorted(glob.glob(str(cache / "history" / "region*_*.html")))
     paths += sorted(glob.glob(str(cache / "raw" / "region*-eng.html")))
     out = []

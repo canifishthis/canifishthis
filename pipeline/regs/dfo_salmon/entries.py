@@ -38,7 +38,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Dict, List, NamedTuple, Optional
 
-from pipeline.regs.dfo_salmon.fetch import ALL_SLUGS, PAGES, normalize_slug
+from pipeline.regs.dfo_salmon.fetch import ALL_SLUGS, PAGES, normalize_slug, require_cache_dir
 from pipeline.regs.dfo_salmon.fetch import DEFAULT_CACHE as F_DEFAULT_CACHE
 from pipeline.regs.dfo_salmon.cascade import Scope, build_scopes, resolution_chain
 from pipeline.regs.parsing.entry_models import Extent
@@ -1161,7 +1161,7 @@ def seed_from_history(slug: str, ef: EntryFile, history_dir: Path) -> tuple[int,
     from pipeline.regs.dfo_salmon.parse import parse_region
     from pipeline.regs.dfo_salmon.untangle import untangle
 
-    files = sorted(Path(history_dir).glob(f"region{slug}_*.html"))
+    files = sorted(require_cache_dir(history_dir, "the DFO page history").glob(f"region{slug}_*.html"))   # (T1066)
     added = versions = 0
     for f in files:
         try:
