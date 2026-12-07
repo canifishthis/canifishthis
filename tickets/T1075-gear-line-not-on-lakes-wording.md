@@ -20,3 +20,6 @@ Before/after picture; a test on the wording; the count of waters whose line chan
 
 Severity: low (wording; the rule itself is not known to be wrong). Release: 0.9.2, or with T1051 in 0.9.1 if it is
 the same code path. Model: Opus (rule wording from the cascade). Size: S. Owner: no.
+
+## Owner (2026-12-07)
+- [x] Look (picture `T1411-files/step5-a/T1075-*.png`) → "A: no note on a lake": under "Not allowed" on a lake the row carries no note; streams keep "On streams.".

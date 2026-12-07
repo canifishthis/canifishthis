@@ -27,3 +27,6 @@ too wide to fold into that PR. Release: the one after T1401.
 `pnpm ui` allow list smaller by the removed overrides, no text size changed in the pictures (phone 360, web 1280, text
 1 and 1.3); depth line labels show one unit, the chosen one, on MapLibre web and phone. Depends: T1401 merged.
 Size: M. Owner: no new look, except 4's pictures.
+
+## Owner (2026-12-07)
+- [x] Item 4 (pictures `T1411-files/step5-b/T1403-*.png`) → "a chosen unit but maybe we should add a set up settings on first load to have user select units for app then in settings they could change it later": each depth line shows only the unit chosen in Depth units (option A); the first-open units choice is T1458 (pictures first).
