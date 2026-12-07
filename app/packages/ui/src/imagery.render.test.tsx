@@ -113,6 +113,29 @@ describe("useImageryReach", () => {
       expect([r.result.current.up, probe.mock.calls.length - before]).toEqual([true, 1]);
     });
 
+  it("(T1460) no probe for a no-status tile while the device says offline", async () => {
+    const d = webDevice(false);
+    const probe = vi.fn(async () => true);
+    const r = renderHook(() => useImageryReach({ wanted: true, connectivity: d.c, probe, recheckMs: 1000 }));
+    act(() => r.result.current.tileFailed(undefined));
+    await flush();
+    expect([r.result.current.up, probe.mock.calls.length]).toEqual([false, 0]);
+  });
+
+  it("(T1460) a probe sent before a tile failed outright does not bring satellite back over it", async () => {
+    const d = webDevice(true);
+    const r0 = { done: (_: boolean) => {} };
+    const probe = vi.fn(() => new Promise<boolean>((res) => { r0.done = res; }));
+    const r = renderHook(() => useImageryReach({ wanted: true, connectivity: d.c, probe, recheckMs: 1000 }));
+    await act(async () => { r0.done(true); });
+    await flush();
+    act(() => r.result.current.tileFailed(undefined));
+    act(() => r.result.current.tileFailed(503));
+    await act(async () => { r0.done(true); });
+    await flush();
+    expect([r.result.current.up, probe.mock.calls.length]).toEqual([false, 2]);
+  });
+
   it("phone without NetInfo: the probe is the signal — down when it fails, up when a later probe answers", async () => {
     let answers = false;
     const probe = vi.fn(async () => answers);

@@ -77,14 +77,18 @@ export function useImageryReach({ wanted, connectivity, probe, recheckMs = 30_00
   probeNow.current = probe;
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  /** (T1460) a probe is out: tiles failing together ask once */
+  /** (T1460) a probe is out: tiles failing together ask once (the shipped probe always settles: its own abort timeout) */
   const asking = useRef(false);
+  /** (T1460 review) counts the tiles that failed outright: a probe sent before one of them cannot answer "reached" over it */
+  const outages = useRef(0);
   const check = useCallback(() => {
     if (asking.current) return;
     asking.current = true;
+    const sentAt = outages.current;
     void probeNow.current().catch(() => false).then((ok) => {
       asking.current = false;
-      if (alive.current) dispatch({ type: ok ? "reached" : "failed" });
+      if (!alive.current || (ok && outages.current !== sentAt)) return;
+      dispatch({ type: ok ? "reached" : "failed" });
     });
   }, []);
 
@@ -98,10 +102,13 @@ export function useImageryReach({ wanted, connectivity, probe, recheckMs = 30_00
     return frontInterval(check, s.failed ? recheckMs : recheckMs * 4);
   }, [asks, s.failed, connectivity.probeWhileUp, recheckMs, check]);
 
+  const asksNow = useRef(asks);
+  asksNow.current = asks;
   const tileFailed = useCallback((status: number | undefined) => {
-    // (T1460) no status: a hole the browser hid (no CORS header on the 404) or the network; the probe tells which
-    if (status === undefined) { check(); return; }
-    if (IMAGERY.outage(status)) dispatch({ type: "failed" });
+    // (T1460) no status: a hole the browser hid (no CORS header on the 404) or the network; the probe tells which.
+    // Nothing is asked while the device says offline (its own word already holds satellite down).
+    if (status === undefined) { if (asksNow.current) check(); return; }
+    if (IMAGERY.outage(status)) { outages.current++; dispatch({ type: "failed" }); }
   }, [check]);
   return { up: imageryUp(s), tileFailed };
 }

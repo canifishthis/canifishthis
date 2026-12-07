@@ -27,3 +27,10 @@ The console lines stay: Chrome logs every 404 that has no CORS header.
 
 Rejected: B, capping the source at z18. It loses the town detail. A pre-check against Esri's tilemap was also rejected: it needs a custom loader to silence
 console lines only.
+
+Review notes:
+- A network that is gone while `navigator.onLine` still says online is now caught when the probe fails, between 1.5 s
+  and about 17 s later, not at the first failed tile.
+- A 5xx or 403 that comes without CORS headers also has no status. It counts only if the z0 probe fails too.
+- Nothing is probed while the device says offline.
+- A probe sent before a tile failed outright cannot answer "reached" over that failure.
