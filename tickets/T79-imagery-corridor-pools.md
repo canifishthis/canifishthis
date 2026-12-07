@@ -4,7 +4,7 @@ Status: POSTPONED — the imagery corridor half is DONE (phones, #634, #637, #64
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T79 | imagery corridor P0 + pools validation | OPEN | — | due: the imagery corridor half is the Mapbox trial's (T1155); the pools study stays parked |
+| T79 | imagery corridor P0 + pools validation | POSTPONED | — | corridor half done (#634, #637, #646, #656); the pools study parked (owner 2026-12-07) |
 
 Source: owner 2026-10-21: "No offline 10 m base (10m is useless)" — research/satellite/README.md still offers the 10 m T1
 tier and §12 has 8 open questions (10 m pack, buffer, sources, Province licence, server option, caps).
