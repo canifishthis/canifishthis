@@ -19,7 +19,8 @@
 PY=${PIPELINE_PY:-.venv/bin/python}
 command -v "$PY" >/dev/null 2>&1 || {
   echo "scripts/test-env.sh: no interpreter '$PY' ($([[ -n ${PIPELINE_PY:-} ]] && echo "from PIPELINE_PY" || echo "the local default; PIPELINE_PY is unset")):" \
-       "set PIPELINE_PY to the Python that runs the pipeline suite, or run scripts/bootstrap.sh to make .venv" >&2
+       "in a fresh git worktree run scripts/worktree-setup.sh (links the main checkout's .venv); else set PIPELINE_PY to the" \
+       "Python that runs the pipeline suite, or run scripts/bootstrap.sh to make .venv" >&2
   exit 1
 }
 

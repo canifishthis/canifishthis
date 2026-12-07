@@ -32,6 +32,12 @@ def _no_real_gh(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _an_interpreter(monkeypatch):
+    """(T1112) main() stops when the pipeline's interpreter is missing; a test that moves ROOT has no .venv there."""
+    monkeypatch.setattr(BP, "py", lambda: sys.executable)
+
+
+@pytest.fixture(autouse=True)
 def _own_lock(tmp_path, monkeypatch):
     """(T1144) a --pre-push main takes the machine's push lock: never the real one in a test."""
     monkeypatch.setattr(BP, "LOCK_FILE", tmp_path / "before-push.lock")
