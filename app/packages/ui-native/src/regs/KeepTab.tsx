@@ -108,7 +108,7 @@ export function KeepTab({ keep, dateLabel, palette, actions, images, glance = nu
     <View key="salmon-block" testID="salmon-block">
       {salmonStrip ? (
         <SalmonYearStrip strip={salmonStrip} todayAt={keep.strip?.todayAt ?? 0} dated
-                         dateLabel={dateLabel} palette={palette} head={{ text: SOURCE_WORDS.salmon, tag: SOURCE_WORDS.salmonTag[salmonStrip.by] }} />
+                         dateLabel={dateLabel} palette={palette} head={{ text: SOURCE_WORDS.salmon, tag: SOURCE_WORDS.tag.dfo }} />
       ) : (
         <View testID="salmon-bare" style={{ paddingTop: 10, paddingHorizontal: GUTTER, paddingBottom: 2 }}>
           <TaggedTitle text={SOURCE_WORDS.salmon} tag={SOURCE_WORDS.tag.dfo} palette={palette} testID="salmon-strip-title" />

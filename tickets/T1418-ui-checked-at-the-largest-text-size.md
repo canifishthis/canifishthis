@@ -1,10 +1,10 @@
 # T1418 — Every screen checked at the phone's largest text size
 
-Status: IN PROGRESS — filed 2026-12-04; for 0.12.0 (T1411); pass and after pictures done 2026-12-06; owner answered 2026-12-06 (## Owner); left (Claude): independent review; his answers built: Part 1 #661, layout C Part 2; small-map scale/credit/mark in T1435
+Status: IN PROGRESS — filed 2026-12-04; for 0.12.0 (T1411); first pass #649; owner answers Part 1 #661 (merged), layout C Part 2 #663; left (Claude): the Rules-tab header options at 2x (pictures, his pick), Report chips grow to 2x; small-map scale/credit/mark in T1435; Help never idle on Android in T1451
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1418 | Every screen checked at the phone's largest text size | IN PROGRESS | 04788b3d7 | independent review; build of his answers (incl. layout C) in the follow-up after #649 |
+| T1418 | Every screen checked at the phone's largest text size | IN PROGRESS | 04788b3d7, 835af8b88, ac1ad42ac, 7e3895cff, 89f2bdbaf, 094b40c6c | Rules-tab header options at 2x (his pick); Report chips grow to 2x |
 
 Source: owner 2026-12-04: "add a ticket for testing ui with largest text size too".
 
@@ -35,6 +35,27 @@ Source: owner 2026-12-04: "add a ticket for testing ui with largest text size to
 - Lasting check: `run.mjs largest-text` (not in `all`; own heavy batch). It fails on a word off the screen's side or a one-line label
   squeezed. iOS: `run-ios.mjs largest-text-ios` (listed in run-ios.mjs, by name only). It ran on n1_iphone_mapbox at the top size (map, search, Spots, More shot; the water pages not reached, see the last Owner item). Fixed from it: the Spots header (the Add button was cut at the top; the title broke inside its word). Pictures `T1418-ios-after-*` (03 = Spots after the fix).
 
+## Done so far: the owner's answers, Part 1 (2026-12-06, fix/T1418-owner-answers)
+- Text grows at most 2x on both phones (owner "Cap 2x"): the app's `Text`, every `TextInput`, the map's own phone words
+  and the boot screens; `tools/text-cap.test.ts` guards it. The default size is as before.
+- Search hint: "Lake or river" where this opening's line would be cut (`fieldHint`); the default size keeps the lines.
+- Day sheet: past 1.3x Earlier / Today / Later sit above the month grid, in view with no scroll.
+- The Salmon block's tag reads "DFO" at every size.
+- Search, a picked water: its name grows only as far as its longest word fits (`wholeWordScale`); past 1.3x the picked
+  row scrolls to the list's top, so "Open <water>" is in view (the iOS walk now opens the water with no swipe).
+- Menus at 2x (owner "a lot of menus sucks"): a spot page's menu widens with the text; past 1.3x the Possession value
+  ("Possessio" / "n") and More's data statuses ("24" / "min" / "ago") sit under their label. Seen whole at 2x on both
+  phones: More, Settings, Notifications, Offline maps, Help, Glossary, Sources, About, Report, Spots, the map key.
+- Proof: `run-ios.mjs largest-text-ios` passed at the top size (capped 2x) and at the default size (89f2bdbaf);
+  `run.mjs largest-text` on Android at 2x (7e3895cff): all screens pass but the picked-row check (the button is on the
+  picture; the check now names what it read) and a uiautomator idle flake on Help. Android re-run on #661's head
+  (47a0e9f1f): 18/19 at 2x and at the default size, the picked-row check passes; the one fail is More: Help, never idle
+  for uiautomator at every size (T1451). The kept emulator had lost the app (T1450); it was installed fresh (a new
+  Mapbox user, logged). Pictures: `T1418-files/T1418-answers-*.jpg` (befores: `T1418-after-01`, `-05`, `-06`, `T1418-ios-after-01`).
+- Not built, the look would change (for the owner): at 2x the water page's fixed header (name, day, part, tabs, chips,
+  land notes) fills about 60% of the screen on the Rules tab, so the page scrolls in a small window
+  (`T1418-answers-ios-possession.jpg`); Settings' "Download over mobile data" segments wrap to two rows.
+
 ## Done so far: layout C (Part 2, 2026-12-06)
 - From 1.3x up a phone's water Map tab is the owner's C (`water/WaterMapView.tsx`, `grown`). The map keeps 34%. The short
   card holds the part's name whole, ▼ / ▲ stacked full width (never cut), Show regulations, and "Save satellite for
@@ -61,4 +82,7 @@ Source: owner 2026-12-04: "add a ticket for testing ui with largest text size to
   → 2026-12-06 (dialog, after that picture): Layout: "Could we make android and iOS have the same max size look? Like limit iOS sizing to be same as androids max? Then it is easier? Then we choose the best one for it what you think?" When it applies: "From 1.3x only (Recommended)". Follow-up dialog ("cap iOS at Android's 2x, then C?"): "Cap 2x, new pictures". Both phones cap text growth at 2x; A-C are redrawn at 2x on both phones before he picks; the layout applies from 1.3x and the default size stays as today. (Pictures at the 2x cap were drawn; his pick is the next line.)
 - [x] 2026-12-06 — Water Map tab at the 2x cap, redrawn on both phones (sheet `T1418-map-layout-2x.png` on branch `mock/T1418-map-layout`): Today, A map 40%, B steps on the map, C short card + "More about this water".
   → 2026-12-06 (dialog): "Yes short card except we want the satellite thing on it too. Also make sure scale and attribution + watermark are done proper on these small maps too like this gauge and facts maps". That is C, with "Save satellite for offline" kept on the short card, not behind More. NOT built in #649: the 0.12.0 chat builds C in the T1418 follow-up after #649 merges; the small maps' scale, credit and Mapbox mark go to the T1435 work.
-
+- [x] 2026-12-06 — At 2x: the water Rules tab's fixed header fills about 60% of the screen; Settings' mobile-data choices
+  wrap to two rows; the Report kind chips stay capped at 1.3x (picture: before at 2x, Android, sent in chat).
+  → 2026-12-06 (dialog): Rules header "Draw options first (Recommended)": 2-3 whole looks at 2x on both phones, his pick,
+  nothing built before. Settings "Leave it (Recommended)". Report chips "Let them grow (Recommended)": up to the 2x cap.

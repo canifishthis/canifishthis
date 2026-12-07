@@ -12,7 +12,7 @@ import { Icon } from "../icons";
 import { KeyboardBar } from "../KeyboardBar";
 import { Block } from "../spot/parts";
 import { SpotPhotos } from "../spot/SpotPhotos";
-import { TYPE } from "../type";
+import { CAPPED_SCALE, TYPE } from "../type";
 import { hitProps } from "../regs/hit";
 import type { Palette } from "../theme";
 import { Drops, Stars } from "./Marks";
@@ -75,7 +75,7 @@ export function VisitStep({ palette, add, photoStore, saveLabel, onSave }: {
         <Drops palette={palette} value={add.clarity} onChange={add.setClarity} />
       </Block>
       <Block palette={palette} title={W.notes}>
-        <TextInput value={add.notes} onChangeText={add.setNotes} multiline inputAccessoryViewID={ADD_SAVE_BAR}
+        <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={add.notes} onChangeText={add.setNotes} multiline inputAccessoryViewID={ADD_SAVE_BAR}
                    placeholder={W.notesHint} placeholderTextColor={palette.faint} accessibilityLabel={W.notes}
                    testID="add-notes" style={{ ...fieldStyle(palette), minHeight: 96, textAlignVertical: "top" }} />
       </Block>

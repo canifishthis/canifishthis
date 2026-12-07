@@ -8,7 +8,7 @@ import { Button } from "../Button";
 import { ErrorState } from "../ErrorState";
 import { KeyboardBar } from "../KeyboardBar";
 import { MiniMap } from "../MiniMap";
-import { TYPE } from "../type";
+import { CAPPED_SCALE, TYPE } from "../type";
 import type { Palette } from "../theme";
 import { fieldStyle } from "./SpotStep";
 
@@ -20,7 +20,7 @@ export function CoordsView({ palette, add, tiles, theme }: { palette: Palette; a
     <View style={{ gap: 14 }}>
       <Text accessibilityRole="header" style={{ ...TYPE.name, color: palette.ink }}>{W.coordsTitle}</Text>
       <Text style={{ ...TYPE.small, color: palette.sub }}>{W.coordsHint}</Text>
-      <TextInput value={add.coordsText} onChangeText={add.setCoordsText} autoFocus autoCapitalize="characters" autoCorrect={false}
+      <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={add.coordsText} onChangeText={add.setCoordsText} autoFocus autoCapitalize="characters" autoCorrect={false}
                  inputAccessoryViewID={COORDS_BAR} accessibilityLabel={W.coordsField} testID="add-coords-field"
                  placeholder="49.0975, -121.9671" placeholderTextColor={palette.faint} style={fieldStyle(palette)} />
       {c && !c.ok && <ErrorState palette={palette} message={c.why} />}

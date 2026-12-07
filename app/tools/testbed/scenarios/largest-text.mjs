@@ -104,8 +104,19 @@ export const largestText = {
         ctx.flow('search', { Q });
         await d.sleep(1500);
         const b = await seen('search-results');
+        // (T1418) a picked row: it scrolls to the list's top, its "Open <water>" button in view
+        ctx.flow('tap-text', { TEXT: ROW });
+        await d.sleep(2000);
+        const c = await seen('search-picked');
+        const H = Number(d.sh('wm size').match(/(\d+)x(\d+)/)[2]);
+        const ns = await look(d);
+        const go = ns.find((x) => (x.desc || x.text).startsWith(`Open ${Q}`) && shown(x));
+        if (!go || go.box.y1 > H) {
+          const seenOpen = ns.filter((x) => /^Open/.test(x.desc || x.text)).map((x) => `${x.desc || x.text} ${JSON.stringify(x.box)}`);
+          problems.push(`search-picked: the "Open ${Q}" button is not on the screen (H ${H}; Open nodes: ${seenOpen.join('; ') || 'none'})`);
+        }
         d.sh('input keyevent 4'); await d.sleep(500);
-        return `${a}, ${b}`;
+        return `${a}, ${b}, ${c}`;
       });
       if (want('day')) await check('the day picker', async () => {
         await toMap(ctx);

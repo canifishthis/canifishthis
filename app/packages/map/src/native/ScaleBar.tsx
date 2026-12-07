@@ -7,6 +7,7 @@ import { PixelRatio, Text, View, useWindowDimensions } from "react-native";
 import { GEOMETRY, type footRow } from "../chrome";
 import type { MapChrome } from "../map-props";
 import { metricScale } from "./scale";
+import { TEXT_GROWTH_CAP } from "../textCap";
 
 /** The web's `ScaleControl({ maxWidth: 92 })`. */
 const SCALE_MAX_WIDTH = GEOMETRY.scaleMax;
@@ -22,7 +23,7 @@ export function ScaleBar({ at, row, furniture }: {
   // the box is as wide as its label needs (the label's own size scales with the OS text size); the RULER under it stays the
   // measured length (the bar's length is the measurement). At the default size the box is the ruler, as before.
   useWindowDimensions();   // re-read when the OS text size changes
-  const fontScale = Math.max(PixelRatio.getFontScale() || 1, 1);
+  const fontScale = Math.min(Math.max(PixelRatio.getFontScale() || 1, 1), TEXT_GROWTH_CAP);   // the label stops at the 2x cap
   const labelWidth = fontScale > 1 ? Math.ceil([...scale.label].length * 7.2 * fontScale) + 8 : 0;
   const ruler = Math.round(scale.width);
   return (
@@ -41,7 +42,7 @@ export function ScaleBar({ at, row, furniture }: {
       <View pointerEvents="none"
             style={{ position: "absolute", left: -6, right: -6, top: -5, bottom: -6, backgroundColor: furniture.card,
                      borderWidth: 1, borderColor: furniture.sub }} />
-      <Text numberOfLines={1}
+      <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} numberOfLines={1}
             style={{ color: furniture.ink, fontSize: 12, lineHeight: 15, letterSpacing: 0.2, paddingLeft: 4,
                      marginBottom: 2, fontFamily: "Archivo_600SemiBold", fontVariant: ["tabular-nums"],
                      textShadowColor: furniture.card, textShadowRadius: 2, textShadowOffset: { width: 0, height: 0 } }}>

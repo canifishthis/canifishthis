@@ -29,6 +29,7 @@ import { badgeShown, creditLines, linkAt, printedCredit, type CreditPart, type M
 import type { Look } from "./look";
 import type { MapChrome } from "./map-props";
 import { PrintedCredit } from "./PrintedCredit";
+import { TEXT_GROWTH_CAP } from "./textCap";
 
 const TEXT = "Archivo_400Regular", SEMI = "Archivo_600SemiBold";
 
@@ -54,8 +55,8 @@ function Parts({ parts, chrome, onOpenLink, where }: { parts: readonly CreditPar
   return (
     <>
       {parts.map((p, i) => typeof p === "string" || !onOpenLink
-        ? <Text key={i}>{typeof p === "string" ? p : p.text}</Text>
-        : <Text key={i} accessibilityRole="link" onPress={() => onOpenLink(linkAt(p.href, where ? where() : null))}
+        ? <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} key={i}>{typeof p === "string" ? p : p.text}</Text>
+        : <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} key={i} accessibilityRole="link" onPress={() => onOpenLink(linkAt(p.href, where ? where() : null))}
                 style={{ color: chrome.accent, textDecorationLine: "underline" }}>{p.text}</Text>)}
     </>
   );
@@ -137,7 +138,7 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, button = true, li
         <View testID="esri-badge" pointerEvents="none"
               style={{ position: "absolute", left: row.badgeLeft + insetLeft, bottom: row.badgeBottom, height: G.chip, justifyContent: "center",
                        paddingHorizontal: 6, backgroundColor: chrome.card, borderWidth: 1, borderColor: chrome.ink }}>
-          <Text style={{ color: chrome.ink, fontFamily: TEXT, fontSize: 12, lineHeight: 14 }}>{IMAGERY.badge}</Text>
+          <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: TEXT, fontSize: 12, lineHeight: 14 }}>{IMAGERY.badge}</Text>
         </View>
       )}
       {startup && !on && (
@@ -148,7 +149,7 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, button = true, li
                    style={{ position: "absolute", left: G.scaleLeft + insetLeft, bottom: row.top + G.gap,
                             maxWidth: startupMaxWidth(width, insetLeft), paddingHorizontal: 6,
                             paddingVertical: 3, backgroundColor: chrome.card, borderWidth: 1, borderColor: chrome.ink }}>
-          <Text style={{ color: chrome.ink, fontFamily: TEXT, fontSize: 12, lineHeight: 14 }}>{STARTUP_CREDIT}</Text>
+          <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: TEXT, fontSize: 12, lineHeight: 14 }}>{STARTUP_CREDIT}</Text>
         </Pressable>
       )}
       {on && (
@@ -171,17 +172,17 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, button = true, li
                            borderColor: chrome.ink, boxShadow: `2px 2px 0 ${chrome.shadow}` }}>
               <ScrollView contentContainerStyle={{ padding: 10, gap: 6 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                  <Text style={{ color: chrome.ink, fontFamily: SEMI, fontSize: 13, lineHeight: 16 }}>Map credits</Text>
+                  <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: SEMI, fontSize: 13, lineHeight: 16 }}>Map credits</Text>
                   <Pressable testID="map-credits-close" accessibilityRole="button" accessibilityLabel="Close the credits"
                              onPress={() => setOn(false)} hitSlop={10}
                              style={{ paddingHorizontal: 6, paddingVertical: 2, borderWidth: 1, borderColor: chrome.ink }}>
-                    <Text style={{ color: chrome.ink, fontFamily: SEMI, fontSize: 12, lineHeight: 15 }}>Close</Text>
+                    <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: SEMI, fontSize: 12, lineHeight: 15 }}>Close</Text>
                   </Pressable>
                 </View>
                 {lines.map((l) => (
-                  <Text key={l.id} testID={`map-credit-${l.id}`}
+                  <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} key={l.id} testID={`map-credit-${l.id}`}
                         style={{ color: chrome.sub, fontFamily: TEXT, fontSize: 12, lineHeight: 16 }}>
-                    <Text style={{ color: chrome.ink, fontFamily: SEMI }}>{`${l.label}: `}</Text>
+                    <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: SEMI }}>{`${l.label}: `}</Text>
                     <Parts parts={l.parts} chrome={chrome} onOpenLink={onOpenLink} where={where} />
                   </Text>
                 ))}

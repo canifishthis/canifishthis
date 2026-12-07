@@ -173,6 +173,19 @@ export const CAPPED_SCALE = 2;
  */
 export const LABEL_SCALE = 1.3;
 
+/**
+ * (T1418, owner 2026-12-06 "the name wraps between words only") THE TEXT SCALE AT WHICH A NAME'S LONGEST WORD STILL FITS
+ * `width` at `fontSize`: a line breaks between words, never inside one ("Coquitla" / "m River"). Each glyph is taken as
+ * `em` of the size (default 0.7, an over-estimate for the heavy display face), so the word gets a few px more than it
+ * needs. Given as the Text's `maxFontSizeMultiplier`: at most `CAPPED_SCALE`, never under 1 (the default size is as
+ * before); no width yet (before the first layout): `CAPPED_SCALE`.
+ */
+export function wholeWordScale(text: string, fontSize: number, width: number, em = 0.7): number {
+  const longest = Math.max(0, ...text.split(/\s+/).map((w) => [...w].length));
+  if (!(width > 0) || longest === 0) return CAPPED_SCALE;
+  return Math.max(1, Math.min(CAPPED_SCALE, Math.floor((width / (longest * em * fontSize)) * 100) / 100));
+}
+
 /** (T1201) the props every fixed-size-control label spreads: one line, whole, and the cap on its growth */
 export const LABEL_PROPS = { numberOfLines: 1, maxFontSizeMultiplier: LABEL_SCALE } as const;
 

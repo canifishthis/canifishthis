@@ -46,6 +46,18 @@ describe("<KeepTab> over the frozen pages", () => {
     expect(screen.getByTestId("keep-possession").textContent).toBe("Possession2 days’ quota");
   });
 
+  it("(T1418) the possession value beside its label up to 1.3x; past it under the label, at the right (\"Possessio\" / \"n\" at 2x)", () => {
+    const at = (scale: number) => {
+      vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(scale);
+      mount(keepOf(vedder1010));
+      const line = screen.getByTestId("keep-possession-line") as HTMLElement;
+      const out = [line.style.flexDirection || "column", (line.lastElementChild as HTMLElement).style.textAlign || "-"];
+      cleanup(); vi.restoreAllMocks();
+      return out;
+    };
+    expect([at(1), at(1.3), at(2)]).toEqual([["row", "-"], ["row", "-"], ["column", "right"]]);
+  });
+
   it("vedder_1010 (rows 32): the white sturgeon row's stored stamp drawn under it, its document a link to the Licence tab", () => {
     const tabs: string[] = [];
     render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={keepOf(vedder1010)} dateLabel="Oct 10" palette={LIGHT}
@@ -229,10 +241,14 @@ describe("(T879, owner 2026-11-18 \"Two headers, one table\") both blocks first,
     expect(screen.getAllByTestId("glance:salmon")).toHaveLength(1);
   });
 
-  it("(T907) a bar some of whose days are the B.C. Synopsis's says so on its block head only", () => {
-    render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={keepOf(vedder1010)} dateLabel="Oct 10" palette={LIGHT} actions={actions} salmonStrip={{ ...STRIP, by: "both" } as never} glance={{ salmon }} />);
-    expect([screen.getByTestId("salmon-strip-title:tag").textContent, within(screen.getByTestId("glance:salmon")).queryAllByText("DFO + B.C. Synopsis").length])
-      .toEqual(["DFO + B.C. Synopsis", 0]);
+  it("(T1418, owner 2026-12-06 \"dfo only for that tag always\") the Salmon block's head reads DFO whoever's days its bar holds", () => {
+    const tags = (["dfo", "both", "book"] as const).map((by) => {
+      render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={keepOf(vedder1010)} dateLabel="Oct 10" palette={LIGHT} actions={actions} salmonStrip={{ ...STRIP, by } as never} glance={{ salmon }} />);
+      const t = screen.getByTestId("salmon-strip-title:tag").textContent;
+      cleanup();
+      return t;
+    });
+    expect(tags).toEqual(["DFO", "DFO", "DFO"]);
   });
 
   it("(T907) one value column: every row of the list ends in ONE end slot of one width (›, the folds' arrow, or none)", () => {
