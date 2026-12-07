@@ -85,8 +85,14 @@ describe("useImageryReach", () => {
     await flush();
     act(() => r.result.current.tileFailed(404));
     expect(r.result.current.up).toBe(true);
+    act(() => r.result.current.tileFailed(503));
+    expect(r.result.current.up).toBe(false);
+    await act(async () => { vi.advanceTimersByTime(1000); });
+    await flush();
+    expect(r.result.current.up).toBe(true);
     answers = false;
     act(() => r.result.current.tileFailed(undefined));
+    await flush();
     expect(r.result.current.up).toBe(false);
     // it comes back by itself: the recheck probe answers
     answers = true;
@@ -94,6 +100,18 @@ describe("useImageryReach", () => {
     await flush();
     expect(r.result.current.up).toBe(true);
   });
+
+  it("(T1460) a tile failing with no status (Esri's 404 without a CORS header) is a hole while the probe answers; many ask once",
+    async () => {
+      const d = webDevice(true);
+      const probe = vi.fn(async () => true);
+      const r = renderHook(() => useImageryReach({ wanted: true, connectivity: d.c, probe, recheckMs: 1000 }));
+      await flush();
+      const before = probe.mock.calls.length;
+      act(() => { for (let i = 0; i < 3; i++) r.result.current.tileFailed(undefined); });
+      await flush();
+      expect([r.result.current.up, probe.mock.calls.length - before]).toEqual([true, 1]);
+    });
 
   it("phone without NetInfo: the probe is the signal — down when it fails, up when a later probe answers", async () => {
     let answers = false;

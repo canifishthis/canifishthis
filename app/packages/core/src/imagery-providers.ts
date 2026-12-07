@@ -20,7 +20,8 @@ const ONLINE_ONLY_WORDS = {
  * ESRI WORLD IMAGERY (the terms are in `./imagery.ts`).
  *  - outage: the source asks Esri with `blankTile=false`, so a place with no imagery at that zoom answers 404 — a hole
  *    the renderer fills from the parent tile, which is the imagery working. Everything else (no status: the network;
- *    401/403: a key; 5xx: the service) means the reader is not getting satellite.
+ *    401/403: a key; 5xx: the service) means the reader is not getting satellite. (T1460) Esri's 404 carries no CORS
+ *    header, so a browser shows it as no status: the web hook (`useImageryReach`) asks the probe before it counts one.
  *  - attribution: ESRI'S REQUIRED CREDIT while its imagery is on screen: "Powered by Esri" and the World Imagery
  *    service's `copyrightText` (read 2026-10-21 from services.arcgisonline.com/.../World_Imagery/MapServer?f=json; Esri
  *    says to take it from the service, and it changed from "Maxar" to "Vantor" in 2025): the imagery credit row's words,
