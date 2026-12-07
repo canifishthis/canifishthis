@@ -261,7 +261,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   /** (T420/T401) the pan probe's build (the test bed): frames full/partial and the camera's rest, for "streams drawn" */
   const PAN_PROBE = panProbe.on();
   const { labelAt, anchorMarks } = useMarkAnchors(live, { marks, marksNow, map: mapRef, drawn, report });
-  const { onRegionWillChange, onRegionDidChange, onStyle, onLayout } = useCameraEvents(live, {
+  const { camMoving, onRegionWillChange, onRegionDidChange, onStyle, onLayout } = useCameraEvents(live, {
     hold, holdOn, meNow, probe, looks, renderer, colouringSwapped, anchorMarks, reportVisible, settleAsk, copyDraw, setCallout,
     setScaleAt, setSeenAt, setStyled, setGen, report });
   const { spotsSaid, spotJson, spotLook, markJson, markLook, pinJson, pinLook, circleJson, circleLook } = useMapMarks({
@@ -327,7 +327,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
       />
       <MapOverlays live={live} renderer={renderer} spots={spots} spotsSaid={spotsSaid} marks={marks} onPressMark={onPressMark}
                    zoomControls={zoomControls} insetTop={insetTop} furniture={furniture} callout={callout} />
-      {stretch && <StretchRings map={mapRef} stretch={stretch} rest={seenAt} />}
+      {stretch && <StretchRings map={mapRef} stretch={stretch} rest={seenAt} moving={camMoving} />}
       {/* (T424, T1431) THE CREDITS: the web's own component, in the row over the foot (the © where the engine's own (i) stands
           on a Mapbox map, so none of ours there), Esri's "Powered by Esri" after the scale while its imagery is drawn */}
       {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} button={!MAPBOX_CREDITS.sdkButton && !MAPBOX_CREDITS.line} line={MAPBOX_CREDITS.line} mapWidth={seenAt.width} onOpenLink={onOpenLink} where={mapAt} useBackLayer={useBackLayer} modalBack={modalBack}

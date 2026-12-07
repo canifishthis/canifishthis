@@ -2,7 +2,10 @@
  * (T1411, owner's pick A 2026-12-06: "I like A drag the rings") THE TWO RINGS' TOUCH: what a finger takes hold of to drag a
  * ring along the river. The rings themselves are drawn by the map (`./corridorStretch.ts`), so they move with it exactly;
  * over each sits a square the finger can take (44 px, the app's least press target), placed where the map puts the ring
- * when the camera rests and after each move.
+ * when the camera rests and after each move. WHILE THE CAMERA MOVES (a pan, a fling, a zoom) the squares take no touch: a square
+ * kept where the ring was would part from the ring drawn (T1449), so a finger then goes to the map; they take touches again,
+ * at the rings' new places, once it rests. A ring already HELD keeps its touch to its release (a drag is never dropped), and
+ * the screen reader's steps (by km, no screen point) stay on through a move.
  *
  * A DRAG: the finger's place on the map (the ring's place when it was taken, plus how far the finger has gone) is turned
  * into a [lon, lat] by the map (`MapViewHandle.unproject`), and handed to the caller (`MapStretch.drag`), who snaps it to
@@ -25,9 +28,13 @@ const HOLD = 44;
 
 type Pt = readonly [number, number];
 
-export function StretchRings({ map, stretch, rest }: { map: RefObject<MapViewHandle | null>; stretch: MapStretch;
-                                                       /** changes each time the camera rests */ rest: unknown }) {
+export function StretchRings({ map, stretch, rest, moving = false }: {
+  map: RefObject<MapViewHandle | null>; stretch: MapStretch;
+  /** changes each time the camera rests */ rest: unknown;
+  /** the camera is moving (between the map's will-change and did-change): no new touch on a square, none to go stale */ moving?: boolean }) {
   const [at, setAt] = useState<readonly (Pt | null)[]>([null, null]);
+  /** the ring a finger holds now (it keeps its touch through a camera move) */
+  const [held, setHeld] = useState<0 | 1 | null>(null);
   const now = useRef(stretch);
   now.current = stretch;
   const placed = useRef(at);
@@ -37,13 +44,14 @@ export function StretchRings({ map, stretch, rest }: { map: RefObject<MapViewHan
   // WHERE THE MAP PUTS THE RINGS: asked when the camera rests and when a ring moves
   useEffect(() => {
     const m = map.current;
+    if (moving) return;
     if (!m) return;
     let live = true;
     Promise.all([a, b].map((c) => m.project([c[0], c[1]]))).then(
       (ps) => { if (live) setAt(ps.map((p) => [p[0]!, p[1]!] as Pt)); },
       reportFailure);
     return () => { live = false; };
-  }, [map, a[0], a[1], b[0], b[1], rest]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [map, a[0], a[1], b[0], b[1], rest, moving]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   // THE DRAG: the finger's latest place, one ask of the map at a time
   const busy = useRef(false);
@@ -65,15 +73,17 @@ export function StretchRings({ map, stretch, rest }: { map: RefObject<MapViewHan
       onMoveShouldSetPanResponder: () => true,
       // the map never takes a drag a ring has begun
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => { from = placed.current[i] ?? [0, 0]; },
+      onPanResponderGrant: () => { from = placed.current[i] ?? [0, 0]; setHeld(i); },
       onPanResponderMove: (_e, g) => { want.current = { i, x: from[0] + g.dx, y: from[1] + g.dy }; pump(); },
+      onPanResponderRelease: () => setHeld((h) => (h === i ? null : h)),
+      onPanResponderTerminate: () => setHeld((h) => (h === i ? null : h)),
     });
   });
 
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill} testID="corridor-rings">
       {at.map((p, i) => p && (
-        <View key={i} {...hold.current![i]!.panHandlers} testID={`corridor-ring-${i}`}
+        <View key={i} {...(!moving || held === i ? hold.current![i]!.panHandlers : {})} testID={`corridor-ring-${i}`}
               accessible accessibilityRole="adjustable" accessibilityLabel={stretch.labels[i]}
               accessibilityValue={{ text: stretch.values[i] }}
               accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
