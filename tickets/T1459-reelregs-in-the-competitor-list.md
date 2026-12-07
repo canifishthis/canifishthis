@@ -1,10 +1,10 @@
 # T1459 — ReelRegs in the competitor list
 
-Status: OPEN
+Status: DONE
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1459 | ReelRegs in the competitor list | OPEN | — | the row is added in this PR; close with its commit |
+| T1459 | ReelRegs in the competitor list | DONE | 6c5c1fe7c | — |
 
 Source: owner, 2026-12-07: "add this to competitiors list (https://reelregs.com/about)".
 
