@@ -131,8 +131,10 @@ export const offline = {
       ctx.flow('tap-text', { TEXT: 'Done' });
       await ctx.settle({ ms: 1500 });
       const stray = await closeWaters(ctx);                                 // (T1434) a water's page left up hides the tab bar: closed by its own ✕ (water-close), so the next step starts on the map
-      if (stray) {                                                          // the scenario opened no water here: the layers sheet's tap fell through to the map (suspected), a fault of the app
-        ctx.finding(`a water's page was open after the layers sheet closed (${stray} closed by its ✕): a tap meant for the sheet reached the map underneath`);
+      // the scenario opened no water here. (T1436) In T1434's runs it was a tab tapped through search's list (toMap, fixed),
+      // not the layers sheet: `layers-tap` (on Wi-Fi) found no sheet tap reaching the map. A water open here is a fault to find.
+      if (stray) {
+        ctx.finding(`a water's page was open after the layers sheet closed (${stray} closed by its ✕): a tap reached a water this step never tapped`);
         throw new Error(`a water's page was open where this step never opened one (${stray} closed by its ✕)`);
       }
       if (!said) throw new Error('Satellite on, offline: nothing says it needs a connection');
