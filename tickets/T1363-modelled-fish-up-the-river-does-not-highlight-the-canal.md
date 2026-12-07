@@ -27,11 +27,14 @@ The Vedder's modelled fish-up card draws the river and the whole canal in the hi
   only line sections, so the app's stem reader (`@app/ui` `stemSections`) dropped it: never on the stem, never in `off`,
   never lit, never read from the tiles. The tiles DO carry its route: the tile export writes a stream's own polygon's
   route to the `stream` layer under the polygon's section id (`pipeline/deliver/tiles/export.py`).
-- Cause: the app. Fix: `stemSections` keeps the line-less sections (`polys`); core `mainStem(sections, polys)` lists them
-  in `off`, so a "whole" answer lights them and the card draws their route line, the same line style. No new look.
+- Cause: the app. Fix: `stemSections` keeps the line-less sections (`polys`); core `mainStem(sections, polys)` carries
+  them as `Stem.polys`; `reachDraw` lights them only when EVERY answer is "whole" (dark), and the card draws their route
+  line, the same line style. No new look. (Review of #686: with mixed answers, e.g. salmon to 6 km and steelhead whole,
+  the first cut lit the canal "steelhead only" although salmon reach it too. The app has no measure for a polygon and a
+  stem gap may be a lake, so it cannot place one honestly: any answer but all-whole leaves it unlit, never a wrong shade.)
 - Second river: Sumas Lake Canal (`gnis:6015`, its own polygon 329707192): before, only the part below dam 2 was lit;
   after, the whole canal, both dam numbers on it.
-- Left (not this fix): with a "lower" limit, a river's own polygon has no measure in the release, so it stays unlit even
-  when the limit is above it (on r-cb33c6f1a341, 122 of 474 "lower" rivers checked have a gap in their main stem below
+- Left (not this fix): with a "lower" limit (or mixed answers), a river's own polygon has no measure in the release, so it
+  stays unlit even when the limit is above it (on r-cb33c6f1a341, 122 of 474 "lower" rivers checked have a gap in their main stem below
   the limit; some gaps are lakes, which are right to stay unlit). Placing a polygon needs its span on the blue line in
   the release (a pipeline change and a data release) or a geometry rule; the owner's call whether to file it.

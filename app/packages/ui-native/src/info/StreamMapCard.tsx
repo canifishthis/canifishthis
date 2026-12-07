@@ -76,7 +76,7 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, testID = 
   const { view, stem, box, key } = model;
   const camera = useMemo(() => (box ? fitCamera(box, FRAME_MAX_ZOOM, FRAME_W, STREAM_MAP_HEIGHT, FRAME_PAD) : null), [box]);
   const info = useMemo(() => ({ key, box, stem, reach: view.reach, marks: view.marks, access: null }), [key, box, stem, view]);
-  const sections = useMemo(() => [...(stem?.spans.map((s) => s.sid) ?? []), ...(stem?.off ?? [])], [stem]);
+  const sections = useMemo(() => [...(stem?.spans.map((s) => s.sid) ?? []), ...(stem?.off ?? []), ...(stem?.polys ?? [])], [stem]);
   const shade = reachKeyColours(theme);
   const { ink, paper } = infoMarkColours(theme);
   const showMap = view.map && !!tiles && !!camera;

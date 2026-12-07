@@ -57,7 +57,7 @@ describe("the stream's main stem, as the release holds it", () => {
     const lakeName = () => null;
     const { result } = renderHook(() => useStreamMap({ store: withCanal, lines, ord: ORD, facts: whole, lakeName }));
     await waitFor(() => expect(result.current.state).toBe("ready"));
-    expect(result.current.value!.stem!.off).toEqual([9, 12]);
+    expect([result.current.value!.stem!.off, result.current.value!.stem!.polys]).toEqual([[9], [12]]);
     expect(result.current.value!.view.reach!.dark).toEqual([1, 2, 3, 9, 12]);
     cleanup();
   });
