@@ -1,0 +1,177 @@
+{
+ "_about": "T1066 + AGENTS 40: ONE shared fixture for the HYDAT release check, read by pipeline/tests/test_t1066_hidden_failures.py (Python) and app/workers/feeds/test/gauges.hydat-check.test.ts (worker). `listing`: what hydat_listing_release / the worker's listing read answers for a served page; `notices`: maintenance_notices / maintenanceNotices.",
+ "listing": [
+  {
+   "name": "newest of several",
+   "status": 200,
+   "body": "<a href=\"Hydat_sqlite3_20250117.zip\">x</a><a href=\"Hydat_sqlite3_20251020.zip\">y</a><a href=\"Hydat_sqlite3_20250117.zip\">z</a>",
+   "want": {
+    "latest": "20251020"
+   }
+  },
+  {
+   "name": "http 500",
+   "status": 500,
+   "body": "oops",
+   "want": {
+    "errorStartsWith": "could not read the HYDAT listing https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/: ",
+    "errorContains": "HTTP 500"
+   }
+  },
+  {
+   "name": "network down",
+   "status": 0,
+   "body": "",
+   "want": {
+    "errorStartsWith": "could not read the HYDAT listing https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/: ",
+    "errorContains": ""
+   }
+  },
+  {
+   "name": "a page naming no release",
+   "status": 200,
+   "body": "<html>Index of /cmc/hydrometrics/www/</html>",
+   "want": {
+    "errorStartsWith": "the HYDAT listing https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/ named no Hydat_sqlite3_<date>.zip release",
+    "errorContains": ""
+   }
+  }
+ ],
+ "notices": [
+  {
+   "name": "a first run with a failed check raises the notice",
+   "input": {
+    "release": "20251020",
+    "latest": null,
+    "checkError": "could not read the HYDAT listing https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/: HTTP 500",
+    "previous": null,
+    "at": "2026-12-07T18:00:00Z"
+   },
+   "want": [
+    {
+     "kind": "hydat-check",
+     "since": "2026-12-07T18:00:00Z",
+     "current": "20251020",
+     "latest": "failed 2026-12-07",
+     "cause": "could not read the HYDAT listing https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/: HTTP 500",
+     "action": "scripts/update-hydat.sh"
+    }
+   ]
+  },
+  {
+   "name": "its since is carried while the failure lasts",
+   "input": {
+    "release": "20251020",
+    "latest": null,
+    "checkError": "could not read the HYDAT listing https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/: HTTP 500x",
+    "previous": [
+     {
+      "kind": "hydat-check",
+      "since": "2026-12-05T09:00:00Z",
+      "current": "20251020",
+      "latest": "failed 2026-12-05",
+      "cause": "could not read the HYDAT listing https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/: HTTP 500",
+      "action": "scripts/update-hydat.sh"
+     }
+    ],
+    "at": "2026-12-07T18:00:00Z"
+   },
+   "want": [
+    {
+     "kind": "hydat-check",
+     "since": "2026-12-05T09:00:00Z",
+     "current": "20251020",
+     "latest": "failed 2026-12-05",
+     "cause": "could not read the HYDAT listing https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/: HTTP 500x",
+     "action": "scripts/update-hydat.sh"
+    }
+   ]
+  },
+  {
+   "name": "it stands beside a kept hydat notice, hydat first",
+   "input": {
+    "release": "20251020",
+    "latest": null,
+    "checkError": "could not read the HYDAT listing https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/: HTTP 500",
+    "previous": [
+     {
+      "kind": "hydat",
+      "since": "2026-12-01T00:00:00Z",
+      "current": "20251020",
+      "latest": "20261020",
+      "action": "scripts/update-hydat.sh"
+     }
+    ],
+    "at": "2026-12-07T18:00:00Z"
+   },
+   "want": [
+    {
+     "kind": "hydat",
+     "since": "2026-12-01T00:00:00Z",
+     "current": "20251020",
+     "latest": "20261020",
+     "action": "scripts/update-hydat.sh"
+    },
+    {
+     "kind": "hydat-check",
+     "since": "2026-12-07T18:00:00Z",
+     "current": "20251020",
+     "latest": "failed 2026-12-07",
+     "cause": "could not read the HYDAT listing https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/: HTTP 500",
+     "action": "scripts/update-hydat.sh"
+    }
+   ]
+  },
+  {
+   "name": "no envelope: current is none",
+   "input": {
+    "release": null,
+    "latest": null,
+    "checkError": "could not read the HYDAT listing https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/: HTTP 500",
+    "previous": null,
+    "at": "2026-12-07T18:00:00Z"
+   },
+   "want": [
+    {
+     "kind": "hydat-check",
+     "since": "2026-12-07T18:00:00Z",
+     "current": "none",
+     "latest": "failed 2026-12-07",
+     "cause": "could not read the HYDAT listing https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/: HTTP 500",
+     "action": "scripts/update-hydat.sh"
+    }
+   ]
+  },
+  {
+   "name": "an answered check clears it",
+   "input": {
+    "release": "20251020",
+    "latest": "20251020",
+    "checkError": null,
+    "previous": [
+     {
+      "kind": "hydat-check",
+      "since": "2026-12-05T09:00:00Z",
+      "current": "20251020",
+      "latest": "failed 2026-12-05",
+      "cause": "could not read the HYDAT listing https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/: HTTP 500",
+      "action": "scripts/update-hydat.sh"
+     }
+    ],
+    "at": "2026-12-07T18:00:00Z"
+   },
+   "want": []
+  },
+  {
+   "name": "a skipped check is no failure",
+   "input": {
+    "release": "20251020",
+    "latest": null,
+    "checkError": null,
+    "previous": null,
+    "at": "2026-12-07T18:00:00Z"
+   },
+   "want": []
+  }
+ ]
+}

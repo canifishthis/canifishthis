@@ -84,10 +84,12 @@ jobs:
       - name: What staging is on, and what ECCC lists (a few KB; no download)
         id: now
         run: |
-          cur=$(curl -sSf "$DATA/feeds/live/index.json" | python3 -c 'import json,sys; print((json.load(sys.stdin).get("hydat") or {}).get("release") or "")' || true)
-          latest=$(curl -sSf -A "BC-FishRegs-DataFetch/1.0" https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/ \
-            | grep -oE 'Hydat_sqlite3_[0-9]{8}\.zip' | grep -oE '[0-9]{8}' | sort -u | tail -1 || true)
-          [ -n "$latest" ] || { echo "::error::could not read the HYDAT listing"; exit 1; }
+          # (T1066, W46) no `|| true`: a failed GET stops the step with curl's own error
+          cur=$(curl -sSf "$DATA/feeds/live/index.json" | python3 -c 'import json,sys; print((json.load(sys.stdin).get("hydat") or {}).get("release") or "")')
+          listing=$(curl -sSf -A "BC-FishRegs-DataFetch/1.0" https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/) \
+            || { echo "::error::could not read the HYDAT listing: curl failed (its error is above)"; exit 1; }
+          latest=$(printf '%s' "$listing" | grep -oE 'Hydat_sqlite3_[0-9]{8}\.zip' | grep -oE '[0-9]{8}' | sort -u | tail -1 || true)
+          [ -n "$latest" ] || { echo "::error::the HYDAT listing named no Hydat_sqlite3_<date>.zip release"; exit 1; }
           echo "HYDAT=$latest" >> "$GITHUB_ENV"
           echo "staging feed is on HYDAT ${cur:-unknown}; ECCC lists $latest"
           if [ "$cur" = "$latest" ] && [ "$FORCE" != "true" ]; then

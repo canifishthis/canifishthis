@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional
 
-from pipeline.regs.dfo_salmon.fetch import ALL_SLUGS, DEFAULT_CACHE, PAGES, load_cached, normalize_slug
+from pipeline.regs.dfo_salmon.fetch import ALL_SLUGS, DEFAULT_CACHE, PAGES, load_cached, normalize_slug, require_cache_dir
 from pipeline.regs.dfo_salmon.locations import extract
 from pipeline.regs.dfo_salmon.parse import N_COLS, ParsedRegion, parse_region
 from pipeline.regs.dfo_salmon.untangle import Untangled, untangle, verify
@@ -181,7 +181,7 @@ def validate_history(history_dir: Path) -> List[Finding]:
     """Re-parse every archived version. A parser change that only works on today's page
     is a regression, and the archive is the only place that shows it."""
     out: List[Finding] = []
-    for f in sorted(Path(history_dir).glob("region*_*.html")):
+    for f in sorted(require_cache_dir(history_dir, "the DFO page history").glob("region*_*.html")):   # (T1066)
         slug = f.name.split("_")[0].replace("region", "")
         if slug not in PAGES:
             continue

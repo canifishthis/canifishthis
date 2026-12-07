@@ -46,11 +46,11 @@ done
 
 echo "-- 1/4 HYDAT --------------------------------------------"
 (cd data && PYTHONPATH=.. ../$PY fetch_data.py --layers hydat)
-latest=$($PY -c 'import sys; sys.path.insert(0, "data"); from fetch_data import hydat_latest_release as f; print(f() or "")' || true)
-have=$(cat data/source/eccc/hydat.release 2>/dev/null || true)
-if [ -z "$latest" ]; then
-  echo "   could not read the HYDAT listing; nothing rebuilt. Run this again." >&2; exit 1
+# (T1066) the listing check names its cause: it raises, and the exception is printed, never swallowed
+if ! latest=$($PY -c 'import sys; sys.path.insert(0, "data"); from fetch_data import hydat_listing_release as f; print(f())'); then
+  echo "   the HYDAT listing check failed (cause above); nothing rebuilt. Run this again." >&2; exit 1
 fi
+have=$(cat data/source/eccc/hydat.release 2>/dev/null || true)
 if [ "$have" != "$latest" ]; then
   echo "   HYDAT $latest is listed but data/source holds ${have:-nothing}: the fetch failed (see above); nothing rebuilt." >&2
   exit 1

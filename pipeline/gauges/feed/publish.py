@@ -236,7 +236,8 @@ def never_seen(latest: object) -> list[str]:
 
 
 def maintenance_notices(*, release: str | None, latest: str | None, drift: dict | None,
-                        previous: list | None, at: str, roster: str = ROSTER_PATH) -> list[dict]:
+                        previous: list | None, at: str, roster: str = ROSTER_PATH,
+                        check_error: str | None = None) -> list[dict]:
     """The owner tasks due this run, sorted by kind: `[{kind, since, current, latest, action}]`; empty when none.
 
     `since` is the first run that saw the SAME notice (kind and latest), carried from the previous index; a different
@@ -249,6 +250,12 @@ def maintenance_notices(*, release: str | None, latest: str | None, drift: dict 
     `latest` their ids space-separated; known stations joining or leaving the list raise none. The worker tells each id
     once (`index.ts gaugeEvents`, key `roster:new:<id>`). A kept notice from before T847 (`+id`/`-id` tokens) keeps
     only its bare ids (`never_seen`): none, so it is dropped.
+
+    THE HYDAT-CHECK NOTICE (T1066): a run whose listing check FAILED (`check_error`, the cause) raises `hydat-check`:
+    `current` the release the feed holds ("none" without an envelope), `cause` the words, `since` the first run of this
+    failure (carried while it lasts), `latest` "failed <since day>" so the told-once key (`kind:latest`) is one per
+    failure, not one per changing cause. It is gone the first run the check answers. Mirrors `maintenanceNotices`
+    (app/workers/feeds/src/gauges/publish.ts); both read test/fixtures/hydat-check-cases.json.
     """
     prev = {n.get("kind"): n for n in previous or [] if isinstance(n, dict)}
 
@@ -264,12 +271,33 @@ def maintenance_notices(*, release: str | None, latest: str | None, drift: dict 
                 out.append(notice("hydat", release, latest, HYDAT_ACTION))
         elif (p := prev.get("hydat")) and p.get("latest") and p["latest"] != release:
             out.append(notice("hydat", release, p["latest"], HYDAT_ACTION))
+    if check_error:
+        p = prev.get("hydat-check")
+        since = p["since"] if p and p.get("since") else at
+        out.append({"kind": "hydat-check", "since": since, "current": release or "none", "latest": f"failed {since[:10]}",
+                    "cause": check_error, "action": HYDAT_ACTION})
     if drift is not None:
         if drift.get("unknown"):
             out.append(notice("roster", roster, " ".join(drift["unknown"]), roster_action(roster)))
     elif (p := prev.get("roster")) and (kept := never_seen(p.get("latest"))):
         out.append(notice("roster", roster, " ".join(kept), roster_action(roster)))
     return sorted(out, key=lambda n: n["kind"])
+
+
+def check_hydat_release(lister=None) -> tuple[str | None, str | None]:
+    """(T1066) -> (latest release, None) when the HYDAT listing answered, (None, the cause) when the check FAILED. The
+    two are never one answer: "no newer HYDAT" is `latest == the envelope's release`, a failed check has no `latest`.
+    The run carries on either way (a 30-minute feed must not stop on one listing GET; `maintenance_notices` keeps a
+    standing HYDAT notice) and `main` prints the cause and `publish` writes it to `index.json` `hydat.checkError`."""
+    try:
+        if lister is None:
+            sys.path.insert(0, str(REPO_ROOT / "data"))      # (T1021) data/fetch_data.py, anchored at the repo root
+            from fetch_data import hydat_listing_release as lister   # noqa: PLC0415
+        return lister(), None
+    except RuntimeError as exc:                               # the listing's own words (fetch_data.hydat_listing_release)
+        return None, str(exc)
+    except Exception as exc:                                  # noqa: BLE001 — reported, never dropped
+        return None, f"{type(exc).__name__}: {exc}"
 
 
 def shown_parameter(envelope: dict, discharge: float | None, level: float | None) -> str:
@@ -787,6 +815,7 @@ def merge_daily(previous: list[list], fresh: dict[str, tuple[float | None, float
 
 def publish(out: Path, stations: list[str], clim: dict | None = None,
             forecast: dict | None = None, latest_release: str | None = None,
+            latest_error: str | None = None,
             now: datetime | None = None, listed: set[str] | None = None,
             drift: dict | None = None, roster: str = ROSTER_PATH) -> dict:
     """Fetch every station and write the feed. Returns a small summary for the caller.
@@ -1032,7 +1061,8 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
     stale = bool(latest_release and release and latest_release != release)
     fetched_at = now.isoformat(timespec="seconds").replace("+00:00", "Z")
     maintenance = maintenance_notices(release=release, latest=latest_release, drift=drift,
-                                      previous=before, at=fetched_at, roster=roster)
+                                      previous=before, at=fetched_at, roster=roster,
+                                      check_error=latest_error)
     (out / "index.json").write_text(json.dumps({
         "format": FEED_FORMAT,
         "minAppVersion": MIN_APP,
@@ -1041,7 +1071,8 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
         "forecastIssuedAt": newest_forecast_issue(forecast),
         # `hydat` is this run's own check (kept for any reader of it); `maintenance` is what the owner must do — the
         # app's HYDAT line reads the notice, which survives a run whose listing check failed.
-        "hydat": {"release": release, "latest": latest_release, "stale": stale},
+        "hydat": {"release": release, "latest": latest_release, "stale": stale,
+                  **({"checkError": latest_error} if latest_error else {})},
         "maintenance": maintenance,
         # THE PROVINCE'S WORDS TRAVEL WITH ITS NUMBERS (T52): required verbatim wherever a forecast appears, so the app
         # reads them from the feed that carries the forecast rather than from a copy typed into the app. With the issue
@@ -1063,7 +1094,7 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
     # bundle's climatology, never from a second file that can fall out of step with it.
 
     return {"asked": len(stations), "answered": len(got), "release": release,
-            "stale": stale, "latest": latest_release, "maintenance": maintenance,
+            "stale": stale, "latest": latest_release, "latestError": latest_error, "maintenance": maintenance,
             "withPercentile": sum(1 for v in index.values() if v["percentile"] is not None),
             "archive": {"asked": len(gappy), "filled": sum(1 for v in backfill.values() if v)},
             "runArchive": archived,
@@ -1111,14 +1142,12 @@ def main() -> None:
     # THE CHEAP HALF OF THE YEARLY JOB. One HTML GET, no download. If HYDAT has moved on
     # since the envelope was built, every run says so — which is how a yearly task gets
     # noticed without anybody remembering to look for it.
-    latest = None
+    latest, latest_error = None, None
     if not args.no_release_check:
-        try:
-            sys.path.insert(0, str(REPO_ROOT / "data"))      # (T1021) data/fetch_data.py, anchored at the repo root
-            from fetch_data import hydat_latest_release       # noqa: PLC0415
-            latest = hydat_latest_release()
-        except Exception:
-            latest = None
+        latest, latest_error = check_hydat_release()
+        if latest_error:
+            print(f"  ⚠️  HYDAT release check FAILED: {latest_error}. The run carries on; the kept notice (if any) "
+                  "stands and index.json `hydat.checkError` says why.", file=sys.stderr)
 
     # THE FORECAST IS A DIFFERENT AGENCY AND A DIFFERENT KIND OF CLAIM — see
     # `pipeline.gauges.feed.forecast`. Three requests, seasonal, and frequently empty: outside
@@ -1152,7 +1181,7 @@ def main() -> None:
         except Exception as exc:                                # noqa: BLE001
             print(f"  forecast unavailable: {exc}", file=sys.stderr)
 
-    summary = publish(args.out, ids, clim=clim, forecast=fcast, latest_release=latest,
+    summary = publish(args.out, ids, clim=clim, forecast=fcast, latest_release=latest, latest_error=latest_error,
                       listed=listed, drift=drift, roster=shown)
     print(f"  ✅ {args.out}  {summary['answered']}/{summary['asked']} answered, "
           f"{summary['withPercentile']} with a percentile")
