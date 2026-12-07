@@ -53,3 +53,29 @@ line. Mamquam sizes: Standard about 22.6 MB, Close-up about 152.2 MB.
 "A: Side by side (Recommended)" — build A inside the ring picker: two square pictures of the same spot at the same
 zoom, side by side; each picture is the choice; its size under it.
 
+## Built (2026-12-06, PR feat/T1411-corridor-rings): pick A, the rings, with the details side by side
+The rings are dragged on the map (snapped to the river line, whole km, mouth first); the download is the river line cut
+at the km. Standard / Close-up as two square pictures (the owner's "A: Side by side"). Proved with real drags on both
+phones (Mamquam River, 10 to 28 km, 18 km part, 11.5 MB kept; listed after a restart; removed):
+`corridors-rings.jpg` (n1_pixel_mapbox; the iPhone's run passed the same steps, its pictures not kept: the docs
+picture budget).
+
+## Round 4 (2026-12-06): owner answers on #656
+- 1, words and the way back: "the words are good make sure users can get back to section picking map from download map
+  in the map card". The words stay. Built: once a part is saved, the Map tab's card says "Satellite saved: From x km
+  to y km" ("Satellite still downloading: ..." while it downloads), and its button "Choose another part" opens the
+  rings on the saved km with the saved detail. The window then says "When the new part is saved, the old part is
+  removed." Replacing works like this:
+  - The new part downloads beside the old one, and the old one is removed only once the new one is kept.
+  - If the new download fails or is stopped, the old part stays.
+  - The link is in the saved record, so a new part that finishes while the app is closed still removes the old one at
+    the next start.
+  - What the old part holds is not counted as "already on this device" in the new size.
+  - New words, owner 2026-12-06 (dialog, after `corridors-rings-card.jpg`): "Keep them (Recommended)": the two card
+    lines, "Choose another part", and the line about removing the old part stay.
+- 2, the size card, the note and the "Detail" heading: keep them (kept).
+- 3, the saved part's outline: "bolder". Built: a thick accent edge (4 to 7 px by zoom) on a wider case in the card
+  colour, so it stands out on satellite. A part still downloading keeps the thin grey edge.
+- A saved lake (no rings): its card shows only the "Satellite saved" line. Owner 2026-12-06 (dialog): "Line only
+  (Recommended)".
+Picture: `corridors-rings-card.jpg` (both phones: the card, the bolder outline, the rings opened on the part saved).

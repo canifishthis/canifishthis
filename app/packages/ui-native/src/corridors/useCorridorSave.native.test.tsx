@@ -1,0 +1,137 @@
+/**
+ * (T1411, owner's pick A 2026-12-06: "I like A drag the rings") A PHONE'S SAVE WINDOW (`./useCorridorSave.native.tsx`,
+ * imported by its own name: the tests run as the web). It opens on the whole river; a ring dragged (as the map hands it:
+ * a [lon, lat] beside the river) snaps to the river and the words follow; a screen reader's step moves a ring a km; the
+ * size is worked out for the stretch. The map's tile reader is a stub that hands a straight river back.
+ */
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { MapStretch } from "@app/map";
+import { LIGHT } from "../theme";
+
+// a straight river 20 km long running east along 49° N, its mouth at the west end
+const KM = 0.01 / 0.7303;
+const at = (km: number): [number, number] => [-123 + km * KM, 49];
+vi.mock("@app/map/corridors", () => ({
+  corridorLines: async () => [Array.from({ length: 21 }, (_, k) => at(k))],
+}));
+vi.mock("@app/map/corridor-picture", () => ({ CorridorPicture: () => null }));
+// the phone's store, a real one; its saver a spy (Download hands it the corridor)
+const saved = vi.hoisted(() => ({ list: [] as unknown[] }));
+vi.mock("./native/store", async () => {
+  const { corridorStore } = await import("@app/core/corridors");
+  return { CORRIDORS: corridorStore(), saver: () => ({ save: async (c: unknown) => { saved.list.push(c); } }) };
+});
+import { corridorPiece, riverLine, stretchLines } from "@app/core/corridor-save";
+import type { Corridor } from "@app/core/corridors";
+import { CORRIDORS } from "./native/store";
+import { useCorridorSave } from "./useCorridorSave.native";
+import { detailMinWidth } from "./detailMinWidth";
+import { SPACE } from "../theme";
+import type { CorridorWater } from "./useCorridorSave";
+
+const water: CorridorWater = { item: "item-a", name: "River A", kind: "stream", sections: [1, 2], partSids: [[1, 2]],
+                               box: [-123.01, 48.99, -122.7, 49.01], mouth: at(-0.5), at: {} as never };
+
+let map: MapStretch | null = null;
+function Harness() {
+  const s = useCorridorSave(water, LIGHT);
+  map = s.stretch;
+  return <>{s.bar}{s.panel}</>;
+}
+const text = (id: string) => screen.getByTestId(id).textContent;
+
+afterEach(() => { cleanup(); map = null; saved.list = []; CORRIDORS.set([]); });
+const open = async () => {
+  fireEvent.click(screen.getByTestId("corridor-save-open"));
+  await waitFor(() => expect(map).not.toBeNull());
+};
+const enabled = () => screen.getByTestId("corridor-save-download").getAttribute("aria-disabled") !== "true";
+
+describe("(T1411, pick A) the save window under the map", () => {
+  it("opens on the whole river, its rings at the two ends, named for a screen reader", async () => {
+    render(<Harness />);
+    expect(map).toBeNull();
+    fireEvent.click(screen.getByTestId("corridor-save-open"));
+    await waitFor(() => expect(text("corridor-stretch-range")).toBe("Whole river: 0 km to 20 km"));
+    expect(text("corridor-stretch-length")).toBe("20 km of 20 km");
+    expect([map!.labels, map!.values]).toEqual([["Start of the part", "End of the part"], ["0 km from the mouth", "20 km from the mouth"]]);
+    expect(map!.draw.rings[0][0]).toBeCloseTo(at(0)[0], 4);
+  });
+
+  it("a ring dragged beside the river snaps to it: from x km to y km; the size is found for the stretch", async () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByTestId("corridor-save-open"));
+    await waitFor(() => expect(map).not.toBeNull());
+    // a finger far along is followed over a few moves (three steps each: never across a bend, review 5)
+    act(() => map!.drag(0, [at(6.3)[0], 49.004]));
+    act(() => map!.drag(0, [at(6.3)[0], 49.004]));
+    act(() => map!.drag(1, [at(14.6)[0], 48.997]));
+    act(() => map!.drag(1, [at(14.6)[0], 48.997]));
+    expect([text("corridor-stretch-range"), text("corridor-stretch-length")]).toEqual(["From 6 km to 15 km", "9 km of 20 km"]);
+    expect(map!.draw.outside).toHaveLength(2);
+    await waitFor(() => expect(text("corridor-save-size")).toMatch(/^About .* on this device/));
+    // a screen reader's step: the start ring a km down the river
+    act(() => map!.step(0, -1));
+    expect(text("corridor-stretch-range")).toBe("From 5 km to 15 km");
+  });
+
+  it("(review 1) opened again, the rings start again on the whole river", async () => {
+    render(<Harness />);
+    await open();
+    act(() => map!.drag(0, at(6)));
+    expect(text("corridor-stretch-range")).toBe("From 3 km to 20 km");   // a drag moves at most three steps at once (review 5)
+    fireEvent.click(screen.getByTestId("corridor-save-cancel"));
+    await open();
+    expect(text("corridor-stretch-range")).toBe("Whole river: 0 km to 20 km");
+  });
+
+  it("(review 7) Download saves the stretch on screen: its outline, km and part are the river cut there; never while re-sizing", async () => {
+    render(<Harness />);
+    await open();
+    act(() => map!.drag(0, at(3)));
+    act(() => map!.drag(1, at(17)));
+    expect(text("corridor-stretch-range")).toBe("From 3 km to 17 km");
+    expect(enabled()).toBe(false);                     // the rings just moved: the size is found again first
+    await waitFor(() => expect(enabled()).toBe(true));
+    fireEvent.click(screen.getByTestId("corridor-save-download"));
+    await waitFor(() => expect(saved.list).toHaveLength(1));
+    const c = saved.list[0] as Corridor;
+    const river = riverLine([Array.from({ length: 21 }, (_, k) => at(k))], water.mouth)!;
+    const piece = corridorPiece(stretchLines(river, [3, 17]))!;
+    expect([c.shape, c.box, c.km, c.part, c.stretch, c.replaces]).toEqual([piece.shape, piece.box, 14, "middle",
+      { from: 3, to: 17, total: expect.closeTo(20, 2) }, null]);
+  });
+
+  it("(owner 2026-12-06) once a part is saved, the card says it and opens the rings on it again; the new part replaces it", async () => {
+    const river = riverLine([Array.from({ length: 21 }, (_, k) => at(k))], water.mouth)!;
+    const piece = corridorPiece(stretchLines(river, [4, 12]))!;
+    CORRIDORS.set([{ id: "old", item: water.item, name: water.name, noun: "river", detail: "closeup", part: "middle", km: 8,
+                     state: "kept", bytes: 1, of: 1, progress: 1, shape: piece.shape, box: piece.box,
+                     stretch: { from: 4, to: 12, total: river.km } }]);
+    render(<Harness />);
+    expect(text("corridor-saved-line")).toBe("Satellite saved: From 4 km to 12 km");
+    fireEvent.click(screen.getByText("Choose another part"));
+    await waitFor(() => expect(map).not.toBeNull());
+    expect([text("corridor-stretch-range"), text("corridor-save-replaces")])
+      .toEqual(["From 4 km to 12 km", "When the new part is saved, the old part is removed."]);
+    expect(screen.getByTestId("option-closeup").getAttribute("aria-checked")).toBe("true");
+    act(() => map!.drag(1, at(14)));
+    await waitFor(() => expect(enabled()).toBe(true));
+    fireEvent.click(screen.getByTestId("corridor-save-download"));
+    await waitFor(() => expect(saved.list).toHaveLength(1));
+    expect(saved.list[0]).toMatchObject({ replaces: "old", detail: "closeup", stretch: { from: 4, to: 14 } });
+  });
+
+  it("(review) each detail's name is whole at the largest text: the two fit side by side on a 320 px screen", () => {
+    expect(2 * Math.max(detailMinWidth("Standard"), detailMinWidth("Close-up")) + SPACE.s2 + 2 * SPACE.s3).toBeLessThanOrEqual(320);
+  });
+
+  it("Cancel closes it: no stretch on the map", async () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByTestId("corridor-save-open"));
+    await waitFor(() => expect(map).not.toBeNull());
+    fireEvent.click(screen.getByTestId("corridor-save-cancel"));
+    expect([map, screen.queryByTestId("corridor-save")]).toEqual([null, null]);
+  });
+});

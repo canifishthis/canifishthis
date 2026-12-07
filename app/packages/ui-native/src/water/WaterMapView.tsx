@@ -21,7 +21,7 @@ import { Pressable } from "../Pressable";
 import { PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { inSeasonSections, markTap, useAsync, useBackLayer, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useWaterMap,
+import { inSeasonSections, markTap, withLabelRoom, useAsync, useBackLayer, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useWaterMap,
          type WaterMapPartVM, type WaterMapVM, type WaterMapAction } from "@app/ui";
 import { MapScreen } from "../MapScreen";
 import { useSplitReport, useWaterMapSplit, WaterInset, WaterSplit } from "../WaterFrame";
@@ -150,14 +150,16 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   // (T1411) a phone's satellite corridor of this water: the whole water's sections and its parts' (the web: none, by file)
   const corridorWater = useMemo(() => dv && dv.wholeBounds
     ? { item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, box: dv.wholeBounds,
-        at: map.at } : null, [dv, item, map.at]);
+        mouth: dv.mouthAt, at: map.at } : null, [dv, item, map.at]);
   const save = useCorridorSave(corridorWater, palette);
 
   const mapPane = (
       <View style={split ? { flex: 1, minWidth: 0, minHeight: 0 } : { flex: 1 }}>
         <MapScreen palette={palette} {...map} onDrawn={onDrawn}
-                   // (T1411) while a satellite corridor's part is chosen, that part is lit
+                   // (T1411) while a satellite corridor's stretch is chosen, the whole water is lit under it
                    highlight={save.lit ?? dv?.selected ?? []}
+                   // (T1411, pick A) and the stretch is drawn on the river, its two rings dragged along it
+                   stretch={save.stretch}
                    inSeason={d.inSeason}
                    water={dv?.water ?? []}
                    // (T175) the whole water's line at every zoom, and it opens no further out than its first zoom
@@ -175,17 +177,22 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                      else if (t) d.act(t.act);
                    }}
                    // (T443) a part in its country, framed the same however it was reached (the first open, a step)
-                   fit={dv ? { key: dv.fitKey, bbox: dv.bounds, refine: false, maxZoom: PART_FIT_MAX_ZOOM }
+                   // (T1411, pick A) while a satellite corridor is chosen, the whole water with room round it: a ring
+                   // at an end is never at the map's edge or under its buttons
+                   fit={dv && save.panel && dv.wholeBounds ? { key: `${dv.fitKey}:save`, bbox: withLabelRoom(dv.wholeBounds, true),
+                                                               refine: false, maxZoom: PART_FIT_MAX_ZOOM }
+                     : dv ? { key: dv.fitKey, bbox: dv.bounds, refine: false, maxZoom: PART_FIT_MAX_ZOOM }
                      : dt ? { key: dt.fitKey, bbox: dt.bounds, refine: false, maxZoom: PART_FIT_MAX_ZOOM } : null}
                    onPressFeature={(_layer, id, lat, lon) => {
                      // (T731) the last water's map while the next is read: its sections are not this frame's to step on
                      if (kept) return;
                      const sid = Number(id);
-                     if (save.tap(sid)) return;   // (T1411) an end of a satellite corridor's part
+                     if (save.tap(sid)) return;   // (T1411) the river under a satellite corridor's rings
                      if (vm && (vm.selected.includes(sid) || vm.water.includes(sid))) act({ type: "section", sid });
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
                    }} />
-        {dv && (
+        {/* (T1411) not while a satellite corridor is chosen: the window is of the whole water, and a ring must never be under it */}
+        {dv && !save.panel && (
           <Pressable onPress={() => { if (!kept) d.act({ type: "whole" }); }} accessibilityRole="button"
                      accessibilityLabel={dv.whole.aria} testID="water-map-whole" aria-disabled={kept}
                      // (T1349, owner 2026-11-30 "A") the zoom buttons' size and look (MapRail): one 44 px square with an icon,
@@ -198,8 +205,6 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
         )}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}
         {!kept && vm?.pop && <MarkPop vm={vm} palette={palette} act={act} />}
-        {/* (T1411) a phone's satellite corridor of this water: its window, and the hint while a part's ends are tapped */}
-        {save.over}
       </View>
   );
   /*
@@ -317,7 +322,8 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
     return (
       <View style={{ flex: 1, backgroundColor: palette.card }} testID="water-map">
         {mapPane}
-        {bar}
+        {/* (T1411, pick A) while a satellite corridor is chosen, its window takes the bar's place under the map */}
+        {save.panel ?? bar}
       </View>
     );
   }
@@ -326,7 +332,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   return (
     <View style={{ flex: 1, backgroundColor: palette.card }} testID="water-map">
       <WaterSplit palette={palette} map={mapPane}
-                  text={<>{bar}<View style={{ paddingBottom: SPACE.s3 }}>{report}</View></>} />
+                  text={save.panel ?? <>{bar}<View style={{ paddingBottom: SPACE.s3 }}>{report}</View></>} />
     </View>
   );
 }

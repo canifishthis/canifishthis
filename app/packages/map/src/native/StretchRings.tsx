@@ -1,0 +1,85 @@
+/**
+ * (T1411, owner's pick A 2026-12-06: "I like A drag the rings") THE TWO RINGS' TOUCH: what a finger takes hold of to drag a
+ * ring along the river. The rings themselves are drawn by the map (`./corridorStretch.ts`), so they move with it exactly;
+ * over each sits a square the finger can take (44 px, the app's least press target), placed where the map puts the ring
+ * when the camera rests and after each move.
+ *
+ * A DRAG: the finger's place on the map (the ring's place when it was taken, plus how far the finger has gone) is turned
+ * into a [lon, lat] by the map (`MapViewHandle.unproject`), and handed to the caller (`MapStretch.drag`), who snaps it to
+ * the river (`@app/core/corridor-save` `snapKm`) and hands back the rings' new places. One ask of the map at a time; the
+ * finger's latest place is asked next, the ones between are dropped (the ring follows the finger, never a queue behind it).
+ *
+ * A SCREEN READER cannot drag: each ring is an adjustable control, named ("Start of the part") with its km as its value
+ * ("8 km from the mouth", said again after each step); swiping up or down moves it a step (`MapStretch.step`).
+ *
+ * A phone's only (`native/`): the web has no corridors (owner 2026-12-05).
+ */
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { PanResponder, StyleSheet, View, type PanResponderInstance } from "react-native";
+import { reportFailure } from "@app/core";
+import type { MapStretch } from "../map-props";
+import type { MapViewHandle } from "./mapbox/types";
+
+/** The square a finger takes a ring by, px: the app's least press target (`ui-native` `MIN_HIT`, AGENTS rule on 44 px). */
+const HOLD = 44;
+
+type Pt = readonly [number, number];
+
+export function StretchRings({ map, stretch, rest }: { map: RefObject<MapViewHandle | null>; stretch: MapStretch;
+                                                       /** changes each time the camera rests */ rest: unknown }) {
+  const [at, setAt] = useState<readonly (Pt | null)[]>([null, null]);
+  const now = useRef(stretch);
+  now.current = stretch;
+  const placed = useRef(at);
+  placed.current = at;
+  const [a, b] = stretch.draw.rings;
+
+  // WHERE THE MAP PUTS THE RINGS: asked when the camera rests and when a ring moves
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    let live = true;
+    Promise.all([a, b].map((c) => m.project([c[0], c[1]]))).then(
+      (ps) => { if (live) setAt(ps.map((p) => [p[0]!, p[1]!] as Pt)); },
+      reportFailure);
+    return () => { live = false; };
+  }, [map, a[0], a[1], b[0], b[1], rest]);  // eslint-disable-line react-hooks/exhaustive-deps
+
+  // THE DRAG: the finger's latest place, one ask of the map at a time
+  const busy = useRef(false);
+  const want = useRef<{ i: 0 | 1; x: number; y: number } | null>(null);
+  const pump = () => {
+    const w = want.current, m = map.current;
+    if (!w || !m || busy.current) return;
+    want.current = null;
+    busy.current = true;
+    m.unproject([w.x, w.y])
+      .then((c) => now.current.drag(w.i, [c[0]!, c[1]!]), reportFailure)
+      .finally(() => { busy.current = false; pump(); });
+  };
+  const hold = useRef<PanResponderInstance[] | null>(null);
+  hold.current ??= ([0, 1] as const).map((i) => {
+    let from: Pt = [0, 0];
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      // the map never takes a drag a ring has begun
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => { from = placed.current[i] ?? [0, 0]; },
+      onPanResponderMove: (_e, g) => { want.current = { i, x: from[0] + g.dx, y: from[1] + g.dy }; pump(); },
+    });
+  });
+
+  return (
+    <View pointerEvents="box-none" style={StyleSheet.absoluteFill} testID="corridor-rings">
+      {at.map((p, i) => p && (
+        <View key={i} {...hold.current![i]!.panHandlers} testID={`corridor-ring-${i}`}
+              accessible accessibilityRole="adjustable" accessibilityLabel={stretch.labels[i]}
+              accessibilityValue={{ text: stretch.values[i] }}
+              accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+              onAccessibilityAction={(e) => now.current.step(i as 0 | 1, e.nativeEvent.actionName === "increment" ? 1 : -1)}
+              style={{ position: "absolute", left: p[0] - HOLD / 2, top: p[1] - HOLD / 2, width: HOLD, height: HOLD }} />
+      ))}
+    </View>
+  );
+}

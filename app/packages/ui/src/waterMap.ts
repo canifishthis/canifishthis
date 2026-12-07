@@ -164,6 +164,9 @@ export interface WaterMapVM {
   readonly bounds: Bbox | null;
   /** (T1411) the whole water's box, whatever the camera frames: where its satellite corridor's lines are read */
   readonly wholeBounds: Bbox | null;
+  /** (T1411) where the water's mouth is, [lon, lat] (`NavExit.at`): its satellite corridor's km are counted from it. Null:
+   *  the release does not place it (a headwater, a lake, a release cut before T985) */
+  readonly mouthAt: readonly [number, number] | null;
   /** (T1411) each part's `part_section` sids, mouth first (`parts`' order): a satellite corridor's part is made of them */
   readonly partSids: readonly (readonly number[])[];
   /** (T1411) the kind of water ("stream", "lake", "wetland": `partKind`), for its corridor's words and length */
@@ -288,6 +291,7 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
     whole: { label: wholeLabel(g, at, s.whole), aria: wholeAria(g, at, s.whole), on: s.whole },
     bounds: withLabelRoom(s.whole ? groupBounds(g) : partBounds(g, at), words.size > 0),
     wholeBounds: groupBounds(g),
+    mouthAt: g.exit?.at ?? null,
     partSids: g.parts.map((p) => p.sids),
     kind: partKind(g, at),
     waterName: g.parts[at]!.itemName,

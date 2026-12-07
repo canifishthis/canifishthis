@@ -20,6 +20,9 @@
  *                        (iOS cancels two tasks per pause, each with its own error).
  *   UNREAD               a region whose record does not read is reported and listed as a failed row (`corridorUnread`),
  *                        so it can be removed and does not hold packs unseen.
+ *   REPLACE              (owner 2026-12-06) a part chosen again from the Map tab's card (`Corridor.replaces`): the old
+ *                        part is removed once the new one is kept, never before (a failed or stopped new part leaves the
+ *                        old one as it was). It is in the record, so a new part kept after a restart still removes it.
  */
 import { reportFailure } from "@app/core";
 import { CORRIDOR_ZOOMS, type Corridor, type CorridorStore } from "@app/core/corridors";
@@ -61,10 +64,17 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
   const find = (id: string) => d.store.get().corridors.find((c) => c.id === id);
   const waits = () => wifiOnly !== false && d.net.metered();
 
+  /** the part a kept one takes the place of, removed (once: it is gone from the store after) */
+  let removeOld: (id: string) => Promise<void> = async () => {};
+  const replaced = (c: Corridor) => {
+    if (c.state === "kept" && c.replaces && find(c.replaces) && !stopping.has(c.replaces)) void removeOld(c.replaces);
+  };
   const apply = (s: PackStatus) => {
     const c = find(s.id);
     if (!c || c.state === "waiting-wifi" || c.state === "failed") return;   // stopped, waiting or failed: a late tick
-    d.store.put({ ...c, state: s.done ? "kept" : "downloading", bytes: s.bytes, progress: s.done ? 1 : s.progress });
+    const next: Corridor = { ...c, state: s.done ? "kept" : "downloading", bytes: s.bytes, progress: s.done ? 1 : s.progress };
+    d.store.put(next);
+    replaced(next);
   };
   const progress = (s: PackStatus) => {
     const was = pending.get(s.id);
@@ -101,7 +111,7 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
     else await Promise.all(go.filter((c) => c.state === "waiting-wifi").map(resume));
   };
 
-  return {
+  const self: CorridorSaver = {
     start: () => started ??= (async () => {
       d.packs.watch({ progress, error: failed });
       d.net.watchMetered(() => { void follow(); });
@@ -117,6 +127,7 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
         }
       }
       d.store.set(kept);
+      kept.forEach(replaced);
       // a download the app was closed in goes on (or waits for Wi-Fi)
       if (!waits()) await Promise.all(kept.filter((c) => c.state === "waiting-wifi").map(resume));
     })().catch((e) => { started = null; report(e); }),
@@ -157,4 +168,6 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
       if (started) void follow();
     },
   };
+  removeOld = (id) => self.remove(id);
+  return self;
 }
