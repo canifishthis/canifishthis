@@ -72,7 +72,7 @@ designations, and some labels sit on the wrong FWA line. Do not drop or rename t
 - Not streams or odd spellings (Squamish): Mamquam Blind Channel Wetland; Logger's Lane Connector and Loggers Lane
   Creek; Mashiter Side Channel.
 - Labels on the wrong line: Evans Creek on the Squamish River; Dragonfly Creek on Still Creek; Lost Trib.1 on Austin
-  Creek; Stoney Trib.4 on Stoney Creek. Several names on one unnamed line: Thunderbird + Newport (`360305166`); Beaver
+  Creek; Stoney Trib.4 on Stoney Creek. Several names on one unnamed line: Beaver
   Creek + Beaver Creek BioPond North + Deer Lake Brook (`356297118`); Beecher + Sunken Engine (`356093488`). Tunnel,
   Turner and Capitol creeks were filed under the Seymour, Noons and "Squatters" creeks by a code fault (T1246).
 
