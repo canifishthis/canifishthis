@@ -147,7 +147,16 @@ export const largestTextIos = {
           // (T1418 "C") at an accessibility size (past 1.3x) the Map tab is the short card, its "More about this water" row on it
           if (view === 'map' && SIZE.startsWith('accessibility') && !d.hasId('water-map-more-toggle'))
             throw new Error('the Map tab has no "More about this water" row (layout C, from 1.3x)');
-          for (let i = 1; i <= 2; i++) { down(); await d.sleep(900); out.push(await seen(`water-${view}-down${i}`)); }
+          // (T1418, owner 2026-12-06 "keep today but the land notes scroll") at an accessibility size (past 1.3x) the land
+          // notes scroll away with the rules; at a smaller size they stay pinned under the header
+          const notesTop = view === 'regs' && d.hasId('access-tags');
+          if (view === 'regs' && !notesTop) ctx.finding(`${Q}: no land notes on the Rules tab's top (their scroll is not checked)`);
+          for (let i = 1; i <= 2; i++) {
+            down(); await d.sleep(900); out.push(await seen(`water-${view}-down${i}`));
+            if (notesTop && i === 1 && d.hasId('access-tags') === SIZE.startsWith('accessibility'))
+              throw new Error(SIZE.startsWith('accessibility') ? 'past 1.3x the land notes stay pinned: they should scroll with the rules'
+                : 'at or under 1.3x the land notes scrolled away: they should stay pinned under the header');
+          }
           return out.join(', ');
         });
       }

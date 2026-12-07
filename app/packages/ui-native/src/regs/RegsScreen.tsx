@@ -26,7 +26,8 @@ import { AccessNoticeBlock } from "./AccessNoticeBlock";
 import { FreshDot } from "../menu/Fresh";
 import { NO_SNIPPET, WaterInset } from "../WaterFrame";
 import { ReportLink } from "../menu/ReportLink";
-import { TYPE } from "../type";
+import { LABEL_SCALE, TYPE } from "../type";
+import { useCappedScale } from "../textScale";
 import { ViewSwipe, WaterViewsContext } from "../ViewSwipe";
 import { type Palette } from "../theme";
 import { ReferenceFold } from "./ReferenceFold";
@@ -339,8 +340,13 @@ export function RegsScreen({ page, palette, images, actions, onDate,
       </View>
     );
   };
+  // (T1418, owner 2026-12-06 "keep today but the land notes scroll") past LABEL_SCALE (1.3x) the land notes leave the fixed
+  // header and open the scrolled page, so the rules get the screen; at or under it they stay pinned under the header
+  const notesScroll = useCappedScale() > LABEL_SCALE;
+  const notes = <AccessNoticeBlock access={access} palette={palette} />;
   const body = (
     <View ref={content} collapsable={false} testID="regs-content">
+      {notesScroll && notes}
       {lapsed && (
         <WaterInset testID="regs-lapsed" style={{ paddingTop: 12, flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
           <View style={{ paddingTop: 4 }}><FreshDot palette={palette} kind="stale" /></View>
@@ -429,8 +435,8 @@ export function RegsScreen({ page, palette, images, actions, onDate,
     <TermTitles.Provider value={page.terms}>
     <View testID="regs-view" style={{ flex: 1, backgroundColor: palette.card }}>
       {swipe ? <ViewSwipe swipe={swipe} fill={false} still testId="view-swipe-regs-header">{head}</ViewSwipe> : head}
-      {/* (T367) the access facts are pinned under the header, outside the scroll: one slim strip each */}
-      <AccessNoticeBlock access={access} palette={palette} />
+      {/* (T367) the access facts are pinned under the header, outside the scroll: one slim strip each (T1418: past 1.3x, in it) */}
+      {!notesScroll && notes}
       {layout === "desktop" ? (
         <View testID="regs-columns" style={{ flex: 1, flexDirection: "row" }}>
           <RegsSide header={header} store={store} palette={palette} onDate={onDate} onTab={toTab} sun={sun} />
