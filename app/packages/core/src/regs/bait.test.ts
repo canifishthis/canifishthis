@@ -37,7 +37,8 @@ describe("baitItems (page v36 gearParts bait)", () => {
       [{ ok: false, name: "Water insects and crayfish", s: "", rix: 5, element: "invertebrate", excepted: false }],
       [{ ok: true, name: "Water insects and crayfish", s: "on streams", rix: 5, element: "invertebrate", excepted: false }]]);
     // mutation: only that one reason goes quiet; a lake ban's carry limit still shows
-    expect(baitItems({ bait: [{ ...lake[0]!, carry_kg: 1 }] } as GearAnswer)[0]!.s).toBe("carry up to 1 kg");
+    const carry: GearAnswer["bait"] = [{ ...lake[0]!, carry_kg: 1 }];
+    expect(baitItems({ bait: carry } as GearAnswer)[0]!.s).toBe("carry up to 1 kg");
   });
 });
 
