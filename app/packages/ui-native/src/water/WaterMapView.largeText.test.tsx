@@ -28,10 +28,12 @@ const COQ = "gnis:19986";
 const coqMouth = () => sections.part(COQ, "coquitlam_river__mary_hill_bypass_bridge", "coquitlam_river__lougheed_highway_bridge");
 const MAP = { at: { atlas: "a", basemap: "b" } as never, theme: "light", camera: { lon: -122, lat: 49, zoom: 8 }, view: "plain" };
 
-function mount(scale: number, part: number) {
+const view = (item: string, part: number | null, listOpen = false) => (
+  <WaterMapView loader={loader} item={item as ItemId} part={part} tapSid={null as SectionId | null} palette={LIGHT} listOpen={listOpen}
+                map={MAP} onOpenWater={() => {}} onShowRegs={() => {}} onOtherSection={() => {}} onCross={() => {}} />);
+function mount(scale: number, part: number, listOpen = false) {
   vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(scale);
-  render(<WaterMapView loader={loader} item={COQ as ItemId} part={part} tapSid={null as SectionId | null} palette={LIGHT}
-                       map={MAP} onOpenWater={() => {}} onShowRegs={() => {}} onOtherSection={() => {}} onCross={() => {}} />);
+  return render(view(COQ, part, listOpen));
 }
 const ready = () => waitFor(() => expect(screen.getByTestId("water-map-name")).toBeTruthy(), { timeout: 20_000 });
 
@@ -83,6 +85,26 @@ describe("<WaterMapView> at a large text size (T1418 C)", () => {
             more.contains(screen.getByTestId("water-map-exit"))]).toEqual(["true", true, true, true]);
     fireEvent.click(screen.getByTestId("water-map-more-toggle"));
     expect(screen.queryByTestId("water-map-more")).toBeNull();
+  });
+
+  it("another water opens with its More row shut (the view is not mounted again for it)", async () => {
+    const r = mount(2, await coqMouth());
+    await ready();
+    fireEvent.click(screen.getByTestId("water-map-more-toggle"));
+    expect(screen.getByTestId("water-map-more-toggle").getAttribute("aria-expanded")).toBe("true");
+    r.rerender(view("gnis:8634", 0));
+    await waitFor(() => expect(screen.getByTestId("water-map-more-toggle").getAttribute("aria-expanded")).toBe("false"), { timeout: 20_000 });
+    expect(screen.queryByTestId("water-map-more")).toBeNull();
+  });
+
+  it("(T1140) a list of parts opened from a head opens More with it, and More stays open when the list is closed", async () => {
+    mount(2, await coqMouth(), true);
+    await waitFor(() => expect(screen.getByTestId("water-map-parts-list")).toBeTruthy(), { timeout: 20_000 });
+    expect(screen.getByTestId("water-map-more-toggle").getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(screen.getByTestId("water-map-parts-toggle"));
+    await waitFor(() => expect(screen.queryByTestId("water-map-parts-list")).toBeNull());
+    expect([screen.getByTestId("water-map-more-toggle").getAttribute("aria-expanded"), !!screen.queryByTestId("water-map-parts-toggle")])
+      .toEqual(["true", true]);
   });
 
   it("C starts at 1.3x itself (the owner's \"from 1.3x\"); 1.25x is the default layout", async () => {

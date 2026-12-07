@@ -14,7 +14,7 @@
  * (`onPart`) — so the Regulations and Conditions views agree with the map.
  */
 import { LoadingState } from "../LoadingState";
-import { useMemo, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { ScrollView, View, type ViewInstance } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
@@ -125,6 +125,8 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   // "More about this water" row holding the parts, the where line, the exit and the report. The default size is as before.
   const grown = textScale >= LABEL_SCALE && !split;
   const [more, setMore] = useState(false);
+  // (review) another water opens with its More row shut (the view is not remounted for a new water)
+  useEffect(() => { setMore(false); }, [item]);
   // (T688) a wholly tidal water lists no part, so the map has no view model: it frames the water itself and says what is
   // true (a tidal water), instead of keeping the last water's camera under "not available"
   const td = useTidalWaterMap(store.value ?? null, item, !!store.value && wm.state === "ready" && vm === null);
@@ -255,7 +257,10 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   );
   // (T1418 "C") the short card's "More about this water": a 44 px toggle; open, what the default bar has under its name
   // (the parts row, the where line, the exit, the report). A list of parts opened from a head's line (T1140) opens it too.
-  const moreOpen = more || !!dv?.list?.open;
+  // An open list keeps More open after it closes again (a pick, its own toggle): the reader stays where they were.
+  const listShown = !!dv?.list?.open;
+  useEffect(() => { if (listShown) setMore(true); }, [listShown]);
+  const moreOpen = more || listShown;
   const shortCard = (v: WaterMapVM) => (
     <>
       {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
@@ -359,29 +364,25 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
       </View>
       </>
   );
-  if (grown && !save.panel) {
-    // (T1418 "C") the map keeps its share at the top; the card under it scrolls (a little) for what is below the steps
-    return (
-      <View style={{ flex: 1, backgroundColor: palette.card }} testID="water-map">
-        <View style={{ height: GROWN_MAP }} testID="water-map-pane">{mapPane}</View>
-        {/* a tidal water and the waiting words keep the bar they have (it has its own top line) */}
-        <ScrollView style={{ flex: 1 }} testID="water-map-scroll">
-          {dv ? (
-            <View style={{ borderTopWidth: 1.5, borderTopColor: palette.ink }} testID="water-map-bar"
-                  pointerEvents={kept ? "none" : "auto"} aria-busy={kept}>
-              <WaterInset column style={{ paddingTop: 10, paddingBottom: SPACE.s3 }}>{shortCard(dv)}</WaterInset>
-            </View>
-          ) : bar}
-        </ScrollView>
-      </View>
-    );
-  }
   if (!split) {
+    // (T1418 "C") from 1.3x the map keeps its share at the top and the card under it scrolls (a little) for what is below
+    // the steps. One tree whatever the size or the satellite window: the map is never mounted again by a switch between them.
+    const short = grown && !save.panel;
     return (
       <View style={{ flex: 1, backgroundColor: palette.card }} testID="water-map">
-        {mapPane}
+        <View style={short ? { height: GROWN_MAP } : { flex: 1 }} testID={short ? "water-map-pane" : undefined}>{mapPane}</View>
         {/* (T1411, pick A) while a satellite corridor is chosen, its window takes the bar's place under the map */}
-        {save.panel ?? bar}
+        {save.panel ?? (!short ? bar : (
+          // a tidal water and the waiting words keep the bar they have (it has its own top line)
+          <ScrollView style={{ flex: 1 }} testID="water-map-scroll">
+            {dv ? (
+              <View style={{ borderTopWidth: 1.5, borderTopColor: palette.ink }} testID="water-map-bar"
+                    pointerEvents={kept ? "none" : "auto"} aria-busy={kept}>
+                <WaterInset column style={{ paddingTop: 10, paddingBottom: SPACE.s3 }}>{shortCard(dv)}</WaterInset>
+              </View>
+            ) : bar}
+          </ScrollView>
+        ))}
       </View>
     );
   }
@@ -447,6 +448,8 @@ function PartsList({ list, palette, act, tall, place }: {
       {list.open && (
         <ScrollView style={{ maxHeight: tall ? 380 : 232, flexShrink: 1, minHeight: tall ? 132 : 0, marginBottom: 10, borderTopWidth: 1, borderTopColor: palette.line,
                              borderBottomWidth: 1.5, borderBottomColor: palette.ink }}
+                    // (T1418 "C") from 1.3x it scrolls inside the short card's scroll: Android hands it the drag
+                    nestedScrollEnabled
                     accessibilityRole="radiogroup" accessibilityLabel={list.title} testID="water-map-parts-list"
                     {...arrowFocusProps()}>
           {list.rows.map((r) => (
