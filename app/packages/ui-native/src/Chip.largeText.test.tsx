@@ -6,7 +6,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { createElement as h } from "react";
+import { createElement as h, Fragment } from "react";
 import { MENU_WORDS, REPORT_REASONS } from "@app/core";
 import { Chip } from "./Chip";
 import { Choice } from "./Sheet";
@@ -15,7 +15,7 @@ import { LIGHT } from "./theme";
 vi.mock("./Text", () => ({
   Text: ({ maxFontSizeMultiplier, children }: { maxFontSizeMultiplier?: number; children?: unknown }) =>
     h("span", { "data-cap": String(maxFontSizeMultiplier) }, children as never),
-  Selectable: ({ children }: { children?: unknown }) => children,
+  Selectable: ({ children }: { children?: unknown }) => h(Fragment, null, children as never),
 }));
 
 afterEach(() => { cleanup(); });
