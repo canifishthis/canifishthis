@@ -172,9 +172,12 @@ async function lay(list: readonly (readonly [number, number, Case])[]): Promise<
  */
 async function measure(): Promise<Record<string, M>> {
   const all = await cases();
-  // at 1×, at 150 % (a one-line pair still fits, beside one that wraps) and at the OS's 200 % text
+  // at 1×, at 150 % (a one-line pair still fits, beside one that wraps) and at the OS's 200 % text. (T1418, owner
+  // 2026-12-06 "C") the phone's bar is the short card from 1.3× (the name whole, the card scrolls): it holds the steps
+  // still only below that, at 1× and 125 %
+  const scales = (w: number) => (w === SIZES.phone[0] ? [1, 1.25] : [1, 1.5, 2]);
   const fresh = await lay(Object.values(SIZES).flatMap(([w, hgt]) =>
-    [1, 1.5, 2].flatMap((scale) => all.map((c) => [w, hgt, { ...c, scale }] as const))));
+    scales(w).flatMap((scale) => all.map((c) => [w, hgt, { ...c, scale }] as const))));
   const [pw, ph] = SIZES.phone, chw = fresh[`${pw} chilliwack-long`]!;
   const stepped = await lay([
     [pw, ph, { ...all[0]!, key: "vedder-from-chilliwack", floor: chw.barHeight }],
@@ -212,7 +215,7 @@ function moved(m: Record<string, M>): string[] {
 }
 
 describe("(T875) the ▼ / ▲ steps stay at one place on screen, part to part and water to water (T979: on the phone, a water with no exit one slot lower)", () => {
-  it("at 390 and 1280, 1× to 200 % text: one part, five parts, a two-line name, no exit and a floored bar put the steps on one pixel", async () => {
+  it("at 390 (1× to 125 %, T1418 C from 1.3×) and 1280 (1× to 200 %) text: one part, five parts, a two-line name, no exit and a floored bar put the steps on one pixel", async () => {
     const m = await measure();
     // the cases are what they say: the Vedder's name is one line and the Chilliwack's longest two (cut there), at both widths
     expect(Object.fromEntries(Object.entries(m).filter(([k]) => /^\d+ (vedder|chilliwack-long)$/.test(k)).map(([k, v]) => [k, v.lines])))
