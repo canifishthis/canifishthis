@@ -15,13 +15,13 @@ import { View } from "react-native";
 import { Text } from "./Text";
 import { Icon } from "./icons";
 import { Pressable } from "./Pressable";
-import { LABEL_SCALE, TYPE } from "./type";
+import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "./type";
 import { hitProps } from "./regs/hit";
 import { GUTTER, type Palette } from "./theme";
 
 export type ChipLook = "choice" | "day" | "toggle";
 
-export function Chip({ palette, look, label, on, onPress, role = "radio", testID, a11yLabel, hit, disabled = false, leading }: {
+export function Chip({ palette, look, label, on, onPress, role = "radio", testID, a11yLabel, hit, disabled = false, leading, grow = false }: {
   palette: Palette; look: ChipLook; label: string; on: boolean; onPress: () => void;
   /** "radio" in a group (aria-checked / aria-selected as the look had it), "button" for a quick pick */
   role?: "radio" | "button" | "checkbox" | "tab";
@@ -32,6 +32,10 @@ export function Chip({ palette, look, label, on, onPress, role = "radio", testID
   disabled?: boolean;
   /** (toggle) a mark before the words: a forecast model's dash swatch */
   leading?: ReactNode;
+  /** (T1418, owner 2026-12-06 "Let them grow") the words follow the text size to the app's 2x cap, not `LABEL_SCALE`, and
+   *  wrap between words when wider than the row: only for a chip in a row that wraps (Sheet `Choice` pills). The default size
+   *  is as before. */
+  grow?: boolean;
 }) {
   const box = hit ?? (look === "toggle" ? { w: 60, h: 44 } : { w: 60, h: 36 });
   const state = role === "tab" ? { "aria-selected": on } : look === "choice" ? { "aria-checked": on } : look === "toggle" ? { "aria-checked": on }
@@ -45,16 +49,17 @@ export function Chip({ palette, look, label, on, onPress, role = "radio", testID
         borderWidth: 1, borderColor: on ? palette.accent : palette.ink }
     : { paddingVertical: 9, paddingHorizontal: 14, borderRadius: palette.r.pill, borderWidth: 1,
         borderColor: on ? palette.accent : palette.line2, backgroundColor: on ? palette.accent : "transparent" };
+  const fit = grow ? [frame, { flexShrink: 1, maxWidth: "100%" } as const] : frame;
   const words = look === "toggle"
     ? { ...(on ? TYPE.metaBold : TYPE.meta), color: palette.ink } as const
     : { ...TYPE.micro, fontSize: 12.5, color: on ? palette.onAccent : look === "choice" ? palette.sub : palette.ink } as const;
   return (
     <Pressable {...hitProps(box)} testID={testID} onPress={disabled ? undefined : onPress} disabled={disabled}
                accessibilityRole={role} accessibilityLabel={a11yLabel ?? label}
-               {...state} {...(disabled ? { "aria-disabled": true } : {})} style={disabled ? [frame, { opacity: 0.45 }] : frame}>
+               {...state} {...(disabled ? { "aria-disabled": true } : {})} style={disabled ? [fit, { opacity: 0.45 }] : fit}>
       {look === "toggle" && on && <Icon name="check" colour={palette.ink} size={16} />}
       {leading}
-      <Text maxFontSizeMultiplier={LABEL_SCALE} style={words}>{label}</Text>
+      <Text maxFontSizeMultiplier={grow ? CAPPED_SCALE : LABEL_SCALE} style={words}>{label}</Text>
     </Pressable>
   );
 }

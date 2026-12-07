@@ -3,7 +3,7 @@
 // in `finally` (the kept simulator is shared). One picture per screen (`T1418-ios-<tag>-<n>-<name>.png`); the iOS tree
 // gives no pixel boxes here, so the pictures are the check: look at them. The step fails when a screen cannot be reached.
 // Registered in run-ios.mjs's SCENARIOS (not in `all`).
-//   node app/tools/testbed/run-ios.mjs largest-text-ios     (LARGEST_TAG=before|after, LARGEST_SIZE=<simctl size>, LARGEST_ONLY=map,search)
+//   node app/tools/testbed/run-ios.mjs largest-text-ios     (LARGEST_TAG=before|after, LARGEST_SIZE=<simctl size>, LARGEST_ONLY=map,search,day,water,spots,more,report)
 import fs from 'node:fs';
 import path from 'node:path';
 import { runYaml } from '../lib/ios-flow.mjs';
@@ -166,6 +166,14 @@ export const largestTextIos = {
         const out = [await seen('more', [/^More$/, /^Back$/, ...TAB_BAR])];
         down(); await d.sleep(900); out.push(await seen('more-down1'));
         return out.join(', ');
+      });
+      // (T1418, owner 2026-12-06 "Let them grow") Report a problem: its kind chips grow with the text and wrap onto new rows
+      if (want('report')) await check('More: Report a problem (the kind chips)', async () => {
+        await ctx.ios.toMap(ctx);
+        closeSearch(ctx); await d.sleep(800);
+        ctx.flow('report-open', {});
+        await ctx.until(() => d.hasId('menu-page-report'), { ms: 15_000, what: 'Report a problem (menu-page-report)' });
+        return seen('report', ['Wrong rule', 'Wrong place on the map', 'App bug']);
       });
     } finally {
       set(was);
