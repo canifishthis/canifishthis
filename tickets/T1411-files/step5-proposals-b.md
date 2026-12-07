@@ -103,3 +103,7 @@ shortest, but a reader with no map open loses the colours. C hides the answer be
 - T1403 A/B labels were made by editing the style compiler (`build-style.mjs`) for the picture. A real build needs the
   label to change with the setting on both engines (web restyle, phone style swap).
 - `pnpm -C app check` was not run: no code is committed.
+
+## Owner picks (2026-12-07)
+T797 A · T1403 A (depth lines one unit), plus "a set up settings on first load to have user select units for app then
+in settings they could change it later" (T1458, pictures first) · T1292 A. T883: no look.

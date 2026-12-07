@@ -16,3 +16,6 @@ Give the spot page's day row the same selected look as the other day pickers (on
 
 ## Acceptance
 The tapped day is visibly and audibly selected; a component test pins the state. Size: S. Owner: no.
+
+## Owner (2026-12-07)
+- [x] Look (pictures `T1411-files/step5-a/T1379-*.png`, `step5-proposals-a.md`) → "A: ring follows tap": the tapped day gets the ink ring and bold name (as the Conditions picker); before a tap the ring is on the best day; aria-selected too.
