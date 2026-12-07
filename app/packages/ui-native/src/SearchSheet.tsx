@@ -185,10 +185,15 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   // scrolled to the list's top, under the count, so its open action (›, "Open <water>") is in view and can be tapped.
   // At or under LABEL_SCALE nothing moves, as before.
   const grown = useCappedScale() > LABEL_SCALE;
+  // Keyed on the picked ROW (its key), not its index: another water picked at the same index scrolls too; the same pick
+  // re-rendered (a drag, a status update) does not move the list again under the reader.
   const picked = open ? pickedRow(rows, pick) : -1;
+  const pickedKey = picked >= 0 ? rows[picked]!.key : null;
+  const pickedAt = useRef(picked);
+  pickedAt.current = picked;
   useEffect(() => {
-    if (grown && picked >= 0) list.current?.scrollToIndex({ index: picked, viewPosition: 0, animated: false });
-  }, [grown, picked]);
+    if (grown && pickedKey !== null) list.current?.scrollToIndex({ index: pickedAt.current, viewPosition: 0, animated: false });
+  }, [grown, pickedKey]);
   const listData = useMemo(() => ({ pick, active }), [pick, active]);
   if (!shown) return null;
   const drop = Math.round(height * HALF_DROP);

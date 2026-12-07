@@ -45,6 +45,17 @@ describe("(T1418) a picked water at a large text size", () => {
       .toEqual([[], [], [{ index: 4, viewPosition: 0, animated: false }]]);
   });
 
+  it("the scroll follows the picked ROW: another water at once, the same pick re-rendered never again", () => {
+    vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(2);
+    const to = vi.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {});
+    const sheet = (pick: unknown) => <SearchSheet open top={0} palette={LIGHT} session={SESSION} pick={pick as never} onAct={() => {}}
+                                                  onOpenWater={() => {}} onClose={() => {}} statusIndex={null} />;
+    const r = render(sheet(PICK));
+    r.rerender(sheet({ ...(PICK as object) }));                                                         // the same pick, a new object
+    r.rerender(sheet({ selected: { kind: "water", item: "gnis:2", name: "Test Creek 2" }, town: null }));
+    expect(to.mock.calls.map((c) => c[0].index)).toEqual([4, 2]);
+  });
+
   it("the name grows only as far as its longest word fits its line: never broken inside a word", () => {
     // 290 px of line at 20 px: "Coquitlam" (9) fits at 2x; a 14-letter word is held to what fits; never under 1, never past 2
     expect([wholeWordScale("Coquitlam River", 20, 290), wholeWordScale("Similkameenish Creek", 20, 290),
