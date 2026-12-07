@@ -17,3 +17,5 @@ Work:
 
 Also seen on T1337 (not failures, cost time): a fresh worktree has no `.venv` or `app/workers/feeds/.run-token` (the feeds parity suite and `deploy/staging/feeds.sh` fail until linked; `deploy/lib/build-links.sh` prints the `ln -s`: the worktree setup should run it); and rclone's mixed `--include/--exclude` order is indeterminate (the old upload.sh let clim.json through; T1337 moved to `--filter`): a `bash -n`-level check cannot see it, so `fast-fail.sh` could run `rclone lsf` over a fixture dir with each upload script's filter flags.
 Depends: none. Size: S. Owner: none.
+
+Acceptance: items 1-3 built, each with a test or a run that failed before and passes after; item 4's review written here (the worktree part is done by T1112).

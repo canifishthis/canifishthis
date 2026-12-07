@@ -69,16 +69,16 @@ after 0.12; step 1 split into appearance (in) and performance (the pan lag "migh
 step 5 "all good to do"; step 6 "the super easy or essential items"; step 7 "needed just before release"; "group
 steps better too so we avoid pr churn ... like all small ui etc etc together". One PR per batch, batches on disjoint files.
 
-0.12.0:
+0.12.0 (each lane's brief, folders, gates, handoff: `T1411-files/batches.md`):
 1. App crashes (one PR): T1060, T1093, T1123, T1282, T1381, T1375 (owner: "All six in 0.12").
 2. Small UI (`ui` agent; in flight T1380/T1100 #694, T797/T1075/T1407 #695, T1379/T1403, T1292): left T1377, T1111,
-   T1303, T552's rest, T883's rest, T1148's privacy words.
-3. Map and satellite: T1378 (pick A, 2026-12-03, a switch on every map), T1264, T1091 with T1104, T733.
+   T552's rest, T1148's rest (the cache read on the phones).
+3. Map and satellite: T1378 (pick A, 2026-12-03, a switch on every map), T1264, T1091 with T1104, T733, T1303.
 4. One tile rebuild, after T1438 + T1439 (other chat): T1440-T1447 all in 0.12 (owner: "in 0.12 we did a lot of work
    making sure they were good already"), with T1394's label points in the same rebuild. Order as in T1324.
-5. Release and feeds essentials (all S): T1276, T1064, T1393, T1147, T1130, T1353, T1226, T1230, T1253, T1339, T1136,
+5. Release (5a) and feeds (5b) essentials, mostly S: T1276, T1064, T1393, T1147, T1130, T1353, T1226, T1230, T1253, T1339, T1136,
    T1161, T1114.
-6. Just before the cut: T1196, then T1191 + T1425 (data build, binding diff to the owner), T1199.
+6. Just before the cut: T1196, then T1191 + T1425 (data build, binding diff to the owner), T1199, T883's rest (Python's list).
 Then the cut (owner's): the phone pass (T1073, T1338, T1354, T1317), T1414's cut list.
 
 0.12.1 (the patch after): flaky T1300, T1265; performance T1376 (measured on Mapbox first) and T1154's bench; T1386;
