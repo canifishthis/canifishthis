@@ -1,4 +1,4 @@
-# Open a bottom-bar tab by its label (Rules | Conditions | Info | Spots | More): the tab's own label, upper-cased on screen.
+# Open a bottom-bar tab by its label (Rules | Conditions | Facts | Spots | More; Run timing is the Facts tab's first segment): the tab's own label, upper-cased on screen.
 appId: ca.canifishthis.app
 ---
 - tapOn: { text: "${TAB}", index: 0 }
