@@ -117,3 +117,6 @@ Source: owner 2026-12-04: "make sure ... that the screenshot for apple contain p
 ## Owner
 - [x] 2026-12-06 — how the store pictures are made (A shoot from the phones, B web shots drawing Mapbox) → "A: Shoot from the phones".
   The shots wait for T1435 (a printed text-credit line beside the Mapbox logo): OSM says a picture must carry printed credits.
+- [x] 2026-12-07 — frame 06 (search: the sheet covers the map's foot, so no logo or credit line) → "Keep as is".
+- [x] 2026-12-07 — the lane's content picks (saved spot "Lindell Beach", Cultus Lake; the river frame's map part is the
+  Conditions map's Change chip) → "Keep both".
