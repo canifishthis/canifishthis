@@ -147,15 +147,23 @@ export const largestTextIos = {
           // (T1418 "C") at an accessibility size (past 1.3x) the Map tab is the short card, its "More about this water" row on it
           if (view === 'map' && SIZE.startsWith('accessibility') && !d.hasId('water-map-more-toggle'))
             throw new Error('the Map tab has no "More about this water" row (layout C, from 1.3x)');
-          // (T1418, owner 2026-12-06 "keep today but the land notes scroll") at an accessibility size (past 1.3x) the land
-          // notes scroll away with the rules; at a smaller size they stay pinned under the header
-          const notesTop = view === 'regs' && d.hasId('access-tags');
-          if (view === 'regs' && !notesTop) ctx.finding(`${Q}: no land notes on the Rules tab's top (their scroll is not checked)`);
+          // (T1418, owner 2026-12-06 "keep today but the land notes scroll") past 1.3x (React Native's iOS scale: every
+          // accessibility size and extra-extra-extra-large, 1.353) the land notes scroll away with the rules; at or under
+          // it they stay pinned under the header. Read by the notes' box (Maestro's tree may list nodes scrolled out of view):
+          // pinned is the same box after the swipe.
+          const grownIos = /^(accessibility|extra-extra-extra-large)/.test(SIZE);
+          const notesBox = () => d.nodes().find((x) => x.id === 'access-tags')?.box ?? null;
+          const top = view === 'regs' ? notesBox() : null;
+          if (view === 'regs' && !top) ctx.finding(`${Q}: no land notes on the Rules tab's top (their scroll is not checked)`);
           for (let i = 1; i <= 2; i++) {
             down(); await d.sleep(900); out.push(await seen(`water-${view}-down${i}`));
-            if (notesTop && i === 1 && d.hasId('access-tags') === SIZE.startsWith('accessibility'))
-              throw new Error(SIZE.startsWith('accessibility') ? 'past 1.3x the land notes stay pinned: they should scroll with the rules'
-                : 'at or under 1.3x the land notes scrolled away: they should stay pinned under the header');
+            if (top && i === 1) {
+              const b = notesBox();
+              const pinned = !!b && Math.abs(b.y0 - top.y0) < 4;
+              if (pinned === grownIos)
+                throw new Error(grownIos ? 'past 1.3x the land notes stay pinned: they should scroll with the rules'
+                  : 'at or under 1.3x the land notes scrolled away: they should stay pinned under the header');
+            }
           }
           return out.join(', ');
         });
