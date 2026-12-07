@@ -1456,6 +1456,9 @@ def check_basemap(ctx: Ctx) -> Finding:
     try:
         m = json.loads(basemap_sidecar().read_text(encoding="utf-8"))
         new = {"id": m["basemap_version"], "sha256": m["sha256"], "bytes": m["bytes"]}
+        if not (isinstance(new["id"], str) and new["id"] and isinstance(new["sha256"], str) and new["sha256"]
+                and isinstance(new["bytes"], int) and not isinstance(new["bytes"], bool) and new["bytes"] > 0):
+            raise ValueError(f"the sidecar names {new!r}, not a basemap_version, sha256 and bytes")
     except (OSError, ValueError, KeyError, TypeError) as e:
         return Finding(False, f"cannot read the basemap this release would ship ({rel(basemap_sidecar())}): "
                        f"{type(e).__name__}: {e}", "release the basemap (`python -m pipeline.deliver.tiles.basemap "
@@ -1465,11 +1468,9 @@ def check_basemap(ctx: Ctx) -> Finding:
         if not isinstance(old, dict) or not all(old.get(k) for k in ("id", "sha256", "bytes")):
             raise ValueError(f"the manifest's basemap is {old!r}, not {{id, sha256, bytes}}")
     except (OSError, ValueError, TypeError) as e:
-        why = f"cannot read the basemap the live release {ctx.live} shipped: {type(e).__name__}: {e}"
-        if ctx.accept_basemap == new["id"]:
-            return Finding(True, f"{why}; {flag} {new['id']} given, so the basemap {_bm(new)} ships")
-        return Finding(False, why + f"; so whether the basemap {_bm(new)} changed is not known",
-                       f"if the full download is meant, rerun with {flag} {new['id']}")
+        return Finding(False, f"cannot read the basemap the live release {ctx.live} shipped: {type(e).__name__}: {e}; "
+                       f"so whether the basemap {_bm(new)} changed is not known",
+                       "fix the live release's manifest (a flag never covers a damaged record); do not guess")
     if (old["id"], old["sha256"], old["bytes"]) == (new["id"], new["sha256"], new["bytes"]):
         return Finding(True, f"the basemap is the live one, {_bm(new)}: not downloaded again")
     if ctx.accept_basemap == new["id"]:

@@ -195,7 +195,7 @@ CONFIRM_PROD=<r-id> .venv/bin/python -m pipeline release --prod <r-id>
 
 It then runs `CONFIRM_PROD=canifishthis.ca deploy/prod/upload.sh <r-id>`: it refuses unless staging serves the same
 manifest bytes, copies the files (and staging's run timing for the same tiles), keeps the old pointer as
-`release/manifest.previous.json`, writes the manifest last and `data/release/PUBLISHED`.
+`release/manifest.previous.json`, writes the manifest last and `data/release/PUBLISHED`. Undo: see PRODUCTION.md.
 
 ## 5. The goldens, and the strict parity (T432, T666)
 

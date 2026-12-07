@@ -2771,9 +2771,19 @@ def test_an_unreadable_basemap_record_stops_naming_the_cause(world, capsys, brea
     assert world["calls"] == []
 
 
-def test_the_flag_goes_on_past_an_unreadable_live_record_only_when_it_names_the_new_basemap(world, capsys):
+@pytest.mark.parametrize("sidecar", [
+    {"basemap_version": None, "sha256": "bb", "bytes": 213}, {"sha256": "bb", "bytes": 213},
+    {"basemap_version": "", "sha256": "bb", "bytes": 213}, {"basemap_version": "b-new", "sha256": None, "bytes": 213},
+    {"basemap_version": "b-new", "bytes": 213}, {"basemap_version": "b-new", "sha256": "bb", "bytes": None},
+    {"basemap_version": "b-new", "sha256": "bb", "bytes": 0}, {"basemap_version": "b-new", "sha256": "bb"}])
+def test_a_partial_new_basemap_record_stops_even_with_the_flag(world, capsys, sidecar):
+    """T1448 review: a null id must not equal a null --accept-basemap."""
+    world["sidecar"].write_text(json.dumps(sidecar))
+    assert _staging() == 1
+    assert "cannot read the basemap this release would ship" in capsys.readouterr().err and world["calls"] == []
+
+
+def test_a_flag_never_covers_a_damaged_live_record(world, capsys):
     _live_basemap(world, None)
-    assert _staging(accept_basemap="nope") == 1
-    capsys.readouterr()
-    assert _staging(accept_basemap="b-old") == 0
-    assert "--accept-basemap b-old given, so the basemap b-old (aa, 212 B) ships" in capsys.readouterr().out
+    assert _staging(accept_basemap="b-old") == 1
+    assert "cannot read the basemap the live release" in capsys.readouterr().err
