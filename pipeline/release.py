@@ -3,6 +3,7 @@
     python -m pipeline release --staging                      # build -> checks -> follows -> promote LATEST -> upload staging
     python -m pipeline release --staging --dry-run            # the REHEARSAL: every stage's checks, nothing built / committed / sent
 python -m pipeline release --staging --dry-run --rehearse-follows   # + (T680) re-cut + every test on the candidate, put back
+    python -m pipeline release --staging --accept-basemap ID  # (T1448) a basemap that differs from the live one's, on purpose
     python -m pipeline release --staging --accept-diff FILE   # go on past a binding diff you have read (FILE = its json)
     python -m pipeline release --staging --push               # the release pushes the commits IT made (matches, fixtures)
     python -m pipeline release --cut                          # (T998) at scope lock: the version the commits compute,
@@ -1257,6 +1258,7 @@ def diff_summary(rep: dict) -> str:
 class Ctx:
     accept_diff: Path | None = None
     no_fast_fail: str | None = None  # why scripts/fast-fail.sh is skipped (printed); None runs it
+    accept_basemap: str | None = None  # (T1448) the id of the changed basemap whose full download is meant; None stops
     stale_atlas: str | None = None   # (T547) why an atlas behind its curated inputs ships anyway (printed); None stops
     no_ci_check: str | None = None   # (T533) why CI's result is not asked (printed); None asks
     baseline: Path | None = None
@@ -1435,6 +1437,49 @@ def check_live(ctx: Ctx) -> Finding:
         return Finding(False, f"no {release_root() / 'LATEST'}: there is no live release to diff against",
                        "build the first release with `python -m pipeline build` (it writes LATEST)")
     return Finding(True, f"live release {ctx.live}")
+
+
+def basemap_sidecar() -> Path:
+    """The sidecar the basemap step wrote beside the tiles: what the next release names as its basemap."""
+    return Path(GENERATED.tiles) / "basemap.meta.json"
+
+
+def _bm(b: dict) -> str:
+    return f"{b.get('id') or b.get('basemap_version')} ({b.get('sha256')}, {b.get('bytes')} B)"
+
+
+def check_basemap(ctx: Ctx) -> Finding:
+    """(T1448) The basemap is ~212 MB and every change is a full download, so it changes rarely: a release whose
+    basemap differs from the live release's stops unless `--accept-basemap <new id>` names it. A record that cannot
+    be read is a refusal naming the cause, never "changed" or "unchanged" by default (W46)."""
+    flag = "--accept-basemap"
+    try:
+        m = json.loads(basemap_sidecar().read_text(encoding="utf-8"))
+        new = {"id": m["basemap_version"], "sha256": m["sha256"], "bytes": m["bytes"]}
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        return Finding(False, f"cannot read the basemap this release would ship ({rel(basemap_sidecar())}): "
+                       f"{type(e).__name__}: {e}", "release the basemap (`python -m pipeline.deliver.tiles.basemap "
+                       "--release-only`) so the sidecar names it")
+    try:
+        old = manifest_of(ctx.live).get("basemap")
+        if not isinstance(old, dict) or not all(old.get(k) for k in ("id", "sha256", "bytes")):
+            raise ValueError(f"the manifest's basemap is {old!r}, not {{id, sha256, bytes}}")
+    except (OSError, ValueError, TypeError) as e:
+        why = f"cannot read the basemap the live release {ctx.live} shipped: {type(e).__name__}: {e}"
+        if ctx.accept_basemap == new["id"]:
+            return Finding(True, f"{why}; {flag} {new['id']} given, so the basemap {_bm(new)} ships")
+        return Finding(False, why + f"; so whether the basemap {_bm(new)} changed is not known",
+                       f"if the full download is meant, rerun with {flag} {new['id']}")
+    if (old["id"], old["sha256"], old["bytes"]) == (new["id"], new["sha256"], new["bytes"]):
+        return Finding(True, f"the basemap is the live one, {_bm(new)}: not downloaded again")
+    if ctx.accept_basemap == new["id"]:
+        return Finding(True, f"the basemap CHANGED, {_bm(old)} -> {_bm(new)}, accepted ({flag} {new['id']}): "
+                       "every phone downloads it in full; say so in the release notes")
+    why = f"{flag} {ctx.accept_basemap} is not this basemap" if ctx.accept_basemap else ""
+    return Finding(False, f"the basemap changed since the live release {ctx.live}: {_bm(old)} -> {_bm(new)}; each "
+                   f"change is a full download for every phone (T1448){(' (' + why + ')') if why else ''}",
+                   f"if it is meant, rerun with {flag} {new['id']} and say so in the release notes; otherwise "
+                   "put the live basemap back")
 
 
 def built_candidate(ctx: Ctx) -> str | None:
@@ -1674,7 +1719,7 @@ def check_fresh_copy(ctx: Ctx) -> Finding:
 #: and last the fresh-copy test run (the whole no-data tier on a clean clone, once per release).
 PREFLIGHT = (("committed", check_committed), ("atlas", check_atlas), ("marks", check_marks),
              ("wrong-saves", check_wrong_saves), ("classified", check_classified), ("pushed", check_pushed),
-             ("version", check_version), ("ci", check_ci), ("live", check_live), ("min-app", check_min_app), ("site", check_site),
+             ("version", check_version), ("ci", check_ci), ("live", check_live), ("basemap", check_basemap), ("min-app", check_min_app), ("site", check_site),
              ("pieces", check_pieces), ("fast-fail", check_fast_fail),
              ("fresh-copy", check_fresh_copy))
 
@@ -3176,6 +3221,9 @@ def main(argv: list[str] | None = None) -> int:
                          "what the code's formats need, derived before the build)")
     ap.add_argument("--no-fast-fail", default=None, metavar="REASON",
                     help="skip scripts/fast-fail.sh (T483); the reason is required and printed")
+    ap.add_argument("--accept-basemap", default=None, metavar="ID",
+                    help="(T1448) the id of the changed basemap this release ships: every phone downloads it in full "
+                         "(~212 MB), so a basemap that differs from the live release's is refused without it")
     ap.add_argument("--no-ci-check", default=None, metavar="REASON",
                     help="(T533) do not ask GitHub whether CI is green on HEAD; the reason is required and printed")
     ap.add_argument("--ship-stale-atlas", default=None, metavar="REASON",
@@ -3234,7 +3282,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.build and not a.dry_run:
         ap.error("--build is the rehearsal's build step: give it with --dry-run (the real run builds anyway)")
     ctx = Ctx(rehearse_follows=a.rehearse_follows, build=a.build, accept_diff=a.accept_diff, baseline=a.baseline, min_app=a.min_app_version, jobs=a.jobs,
-              reupload=a.reupload, no_fast_fail=a.no_fast_fail, stale_atlas=a.ship_stale_atlas,
+              reupload=a.reupload, no_fast_fail=a.no_fast_fail, accept_basemap=a.accept_basemap, stale_atlas=a.ship_stale_atlas,
               no_ci_check=a.no_ci_check, accept_fixtures=a.accept_fixtures, push=a.push,
               no_follow_tests=a.no_follow_tests, forget=a.forget_flags, no_fresh_copy=a.no_fresh_copy)
     # (T1161) the long runs keep the Mac awake: --staging, --prod (in prod(), after its checks), and a rehearsal that builds (--build) or
