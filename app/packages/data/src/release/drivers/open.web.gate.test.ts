@@ -38,4 +38,27 @@ describe("open.web: the engine's wasm through the gate (T1266 A)", () => {
       expect(engine.wasm).toEqual(new Uint8Array([0, 97, 115, 109]));
     } finally { vi.unstubAllGlobals(); }
   });
+
+  it("a wasm download that fails is thrown to the tap (W46), lets the waiting extra through, and the next tap tries again", async () => {
+    const urls: string[] = [];
+    let answer = 404;
+    vi.stubGlobal("fetch", (async (u: string) => {
+      urls.push(u);
+      return answer === 404 ? new Response("gone", { status: 404 }) : new Response(new Uint8Array([0, 97, 115, 109]));
+    }) as typeof fetch);
+    try {
+      const net = createNet();
+      const order: string[] = [];
+      const opener = releaseOpener({ wasmBase: "https://r2.fail.test/", installed: () => null, net });
+      const first = opener("core-2", async () => new Uint8Array([1]));
+      const extra = net.gate.run("salmon-2", PRIORITY.extra, async () => { order.push("salmon-2"); });
+      await expect(first).rejects.toThrow("https://r2.fail.test/sql-wasm-browser.wasm: HTTP 404");
+      await extra;
+      expect(order).toEqual(["salmon-2"]);                        // a failed answer does not strand the colouring
+      expect(net.gate.state().running).toEqual([]);
+      answer = 200;
+      await opener("core-2", async () => new Uint8Array([1]));     // the failed engine was not kept
+      expect(urls).toEqual(["https://r2.fail.test/sql-wasm-browser.wasm", "https://r2.fail.test/sql-wasm-browser.wasm"]);
+    } finally { vi.unstubAllGlobals(); }
+  });
 });
