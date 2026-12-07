@@ -4,7 +4,7 @@ Status: OPEN.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1266 | Web: the map ignores a first tap for about 12 s on a slow line | OPEN | this PR | cause found, first tap 11.3 -> 9.7 s; what is left: the tap's sql.js engine shares the line with the Salmon colouring's files (9.7 -> 4.8 s without them): owner picks, see Findings |
+| T1266 | Web: the map ignores a first tap for about 12 s on a slow line | OPEN | this PR | cause found, first tap 11.3 -> 9.7 s; what is left: the tap's sql.js engine shares the line with the Salmon colouring's files (9.7 -> 4.8 s without them): owner picked A (12-07), see Options |
 
 Source: found by the T737 speed lane (2026-11-28) while measuring the first tap; not a tester report (no feedback-log row: that log is for outside feedback, this was found by Claude's own measurement).
 
@@ -24,7 +24,7 @@ Harness: `node app/tools/first-tap-slow.mjs --url <export> [--profile slow4g] [-
 - Cause 2 (open): the Salmon colouring's 10 files (1.3 MB) start ~2.4 s after the tap, as soon as the tap's `core-2` slice is in (they need core's handles), and share the line with the engine's wasm (659 kB; the local server sends it uncompressed, a CDN's gzip is half). Blocking them: card 4.8 s. A review asked whether the first-tap region report releases them (it counts as "first paint" in `useReleasePrefetch`): it was made not to (a tap only sets the loader focus, `onRegion(id, "tap")`, tested), and the card stayed at 9.4-9.5 s (3 runs) with the colouring still at +2.4 s: they are released by the map's own first `idle`, which lands right after the tap on this line (~13 s in), not by the tap. The wasm is not gated (`releaseOpener`), and off low mode every download starts at once (a pinned T254 rule, `net.test.ts`), so nothing makes the colouring wait for a tap.
 - A tap swallowed by the data-update / notices sheet that opens ~10 s in on a slow line is the sheet's: visible, not silent; the harness closes it first.
 - Not measured: production, a real phone, the pointer cue (it is drawn on the canvas).
-## Options for the rest (owner picks; nothing an angler sees changes in A or B)
+## Options for the rest (owner picked A, 2026-12-07: "A: tap first"; built after this PR)
 - A. The engine wasm through the gate at the answer's turn, and extras (the colouring) wait behind a tap's answer in every mode (changes the pinned "off low mode everything at once"; good lines lose nothing: answers are done in under 1 s).
 - B. Start the engine's wasm at the first idle moment after load (330 kB gzip in production), ahead of any tap; against T910's quiet spell for unasked files.
 - C. Leave it: 9.7 s here, about 5 s with a compressed wasm.
