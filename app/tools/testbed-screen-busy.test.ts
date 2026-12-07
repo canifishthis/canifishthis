@@ -69,8 +69,8 @@ describe("look: a screen that never goes idle", () => {
     await expect(look(fakeDevice({ dump: "ERROR: null root node returned by UiTestAutomationBridge." }), { busyOk: true }))
       .rejects.toThrow("uiautomator: ERROR: null root node returned by UiTestAutomationBridge.");
     await expect(look(fakeDevice({ dump: IDLE, hierarchy: () => { throw new Error("maestro: no device"); } }), { busyOk: true }))
-      .rejects.toThrow("uiautomator: ERROR: could not get idle state.; maestro hierarchy too: maestro: no device");
+      .rejects.toThrow("maestro hierarchy failed: maestro: no device (after uiautomator: ERROR: could not get idle state.)");
     await expect(look(fakeDevice({ dump: IDLE, hierarchy: () => ({ attributes: {} }) }), { busyOk: true }))
-      .rejects.toThrow("uiautomator: ERROR: could not get idle state.; maestro hierarchy gave no nodes");
+      .rejects.toThrow("maestro hierarchy gave no nodes (after uiautomator: ERROR: could not get idle state.)");
   });
 });

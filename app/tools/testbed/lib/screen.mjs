@@ -140,8 +140,9 @@ export async function look(device, { busyOk = false } = {}) {
   }
   if (!busyOk || !/idle state/.test(last.message)) throw last;
   let ns;
-  try { ns = parseHierarchy(device.hierarchy()); } catch (e) { throw new Error(`${last.message}; maestro hierarchy too: ${e.message.slice(0, 120)}`); }
-  if (!ns.length) throw new Error(`${last.message}; maestro hierarchy gave no nodes`);
+  // Maestro's cause first: a step's message is cut short, and uiautomator's part is always the same words
+  try { ns = parseHierarchy(device.hierarchy()); } catch (e) { throw new Error(`maestro hierarchy failed: ${e.message.slice(0, 160)} (after ${last.message})`); }
+  if (!ns.length) throw new Error(`maestro hierarchy gave no nodes (after ${last.message})`);
   console.log(`[screen] uiautomator: could not get idle state; read through maestro hierarchy (${ns.length} nodes)`);
   return ns;
 }

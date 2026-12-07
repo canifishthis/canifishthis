@@ -14,34 +14,39 @@ const LIB = resolve(__dirname, "testbed/lib/emu-stop.sh");
 const SESSION = resolve(__dirname, "testbed/session.sh");
 
 // the fake adb: logs each call; `reboot -p` powers the fake emulator off (FAKE_OFF=1), `emu kill` always kills it;
-// `shell sync` hangs when FAKE_SYNC_HANG=1
+// `shell sync` hangs when FAKE_SYNC_HANG=1, hangs ignoring TERM when FAKE_SYNC_DEAF=1, reads stdin when FAKE_SYNC_CAT=1
 const FAKE_ADB = `#!/bin/bash
 echo "$*" >>"$FAKE_DIR/calls"
 case "$*" in
-  *"shell sync") [[ -n \${FAKE_SYNC_HANG:-} ]] && exec sleep 60 ;;
+  *"shell sync")
+    [[ -n \${FAKE_SYNC_HANG:-} ]] && exec sleep 60
+    [[ -n \${FAKE_SYNC_DEAF:-} ]] && { trap '' TERM; sleep 60; }
+    [[ -n \${FAKE_SYNC_CAT:-} ]] && exec cat ;;
   *"shell reboot -p") [[ -n \${FAKE_OFF:-} ]] && kill "$(cat "$FAKE_DIR/pid")" ;;
   *"emu kill") kill "$(cat "$FAKE_DIR/pid")" ;;
 esac
 exit 0
 `;
 
-function stop(env: Record<string, string>) {
+function stop(env: Record<string, string>, { tty = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "emu-stop-"));
   writeFileSync(join(dir, "adb"), FAKE_ADB);
   chmodSync(join(dir, "adb"), 0o755);
   writeFileSync(join(dir, "calls"), "");
-  const script = `log() { echo "LOG $*"; }
+  const script = `${tty ? "set -m\n" : ""}log() { echo "LOG $*"; }
 source "${LIB}"
 sleep 120 & pid=$!
 echo $pid >"$FAKE_DIR/pid"
 emu_stop emulator-5580 $pid
 kill -0 $pid 2>/dev/null && { echo ALIVE; kill $pid; } || echo GONE`;
   const t0 = Date.now();
-  const r = spawnSync("bash", ["-c", script], {
-    encoding: "utf8", timeout: 60_000,
-    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, FAKE_DIR: dir, EMU_STOP_WAIT_S: "3", ...env },
+  // tty: bash under a pseudo-terminal with job control, as session.sh's cleanup on the owner's terminal
+  const [cmd, argv] = tty ? ["script", ["-q", "/dev/null", "bash", "-c", script]] : ["bash", ["-c", script]];
+  const r = spawnSync(cmd, argv as string[], {
+    encoding: "utf8", timeout: 60_000, stdio: ["ignore", "pipe", "pipe"],   // script(1) needs a stdin it can ioctl or /dev/null
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, FAKE_DIR: dir, EMU_STOP_WAIT_S: "3", EMU_STOP_KILL_S: "0", ...env },
   });
-  return { out: r.stdout, rc: r.status, ms: Date.now() - t0, calls: readFileSync(join(dir, "calls"), "utf8").trim().split("\n") };
+  return { out: r.stdout.replace(/\r/g, ""), rc: r.status, ms: Date.now() - t0, calls: readFileSync(join(dir, "calls"), "utf8").trim().split("\n") };
 }
 
 describe("emu_stop (T1450): sync, a clean power-off, the kill only as a fallback", () => {
@@ -49,7 +54,7 @@ describe("emu_stop (T1450): sync, a clean power-off, the kill only as a fallback
     const r = stop({ FAKE_OFF: "1" });
     expect(r.calls).toEqual(["-s emulator-5580 shell sync", "-s emulator-5580 shell reboot -p"]);
     expect(r.out).toMatch(/LOG disk sync: done\n/);
-    expect(r.out).toMatch(/LOG emulator powered off cleanly \(\d s\)\n/);
+    expect(r.out).toMatch(/LOG power-off asked \(reboot -p rc 0\)\nLOG emulator powered off cleanly \(\d s\)\n/);
     expect(r.out.trim().split("\n").at(-1)).toBe("GONE");
     expect(r.rc).toBe(0);
   });
@@ -57,7 +62,7 @@ describe("emu_stop (T1450): sync, a clean power-off, the kill only as a fallback
   it("an emulator still up after the power-off is killed, after the sync and the power-off", () => {
     const r = stop({});
     expect(r.calls).toEqual(["-s emulator-5580 shell sync", "-s emulator-5580 shell reboot -p", "-s emulator-5580 emu kill"]);
-    expect(r.out).toMatch(/LOG emulator still up 3 s after reboot -p: killing it \(adb emu kill\)\n/);
+    expect(r.out).toMatch(/LOG emulator still up 3 s after reboot -p: killing it \(adb emu kill\)\nLOG emulator stopped by the kill\n/);
     expect(r.out.trim().split("\n").at(-1)).toBe("GONE");
   });
 
@@ -68,13 +73,26 @@ describe("emu_stop (T1450): sync, a clean power-off, the kill only as a fallback
     expect(r.out.trim().split("\n").at(-1)).toBe("GONE");
     expect(r.ms).toBeLessThan(20_000);
   });
+
+  it("an adb that ignores TERM is KILLed at the cap", () => {
+    const r = stop({ FAKE_SYNC_DEAF: "1", EMU_STOP_SYNC_S: "1", FAKE_OFF: "1" });
+    expect(r.out).toMatch(/LOG disk sync: failed \(rc 124\)\n/);
+    expect(r.out.trim().split("\n").at(-1)).toBe("GONE");
+    expect(r.ms).toBeLessThan(20_000);
+  });
+
+  it("under job control on a terminal an adb that reads stdin never stops the cleanup (stdin is /dev/null)", () => {
+    const r = stop({ FAKE_SYNC_CAT: "1", EMU_STOP_SYNC_S: "5", FAKE_OFF: "1" }, { tty: true });
+    expect(r.out).toMatch(/LOG disk sync: done\n/);
+    expect(r.out.trim().split("\n").at(-1)).toBe("GONE");
+  });
 });
 
 describe("session.sh stops its emulator only through emu_stop", () => {
   const sh = readFileSync(SESSION, "utf8").split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
   it("cleanup calls emu_stop on the PID it started, and no bare `emu kill` is left", () => {
     expect(sh).toMatch(/source "\$HERE\/lib\/emu-stop\.sh"/);
-    expect(sh).toMatch(/cleanup\(\) \{[\s\S]*?if \[\[ -n \$EMU_PID \]\]; then\s+emu_stop "\$SERIAL" "\$EMU_PID"\s+EMU_PID=""/);
+    expect(sh).toMatch(/cleanup\(\) \{[\s\S]*?local pid=\$EMU_PID; EMU_PID=""\n\s+\[\[ -n \$pid \]\] && emu_stop "\$SERIAL" "\$pid"/);
     expect(sh).not.toMatch(/emu kill/);
   });
 });

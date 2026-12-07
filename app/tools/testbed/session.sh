@@ -83,10 +83,9 @@ EMU_PID=""
 cleanup() {
   log "shutting down"
   [[ -f $OUT/gradle-used ]] && (cd "$ROOT/app/apps/mobile/android" && ./gradlew "${GRADLE_OWN[@]}" --stop >/dev/null 2>&1; rm -f "$OUT/gradle-used")
-  if [[ -n $EMU_PID ]]; then
-    emu_stop "$SERIAL" "$EMU_PID"
-    EMU_PID=""   # a signal then EXIT runs cleanup twice: stop once
-  fi
+  # cleared BEFORE the stop: a second signal (or EXIT after one) re-enters cleanup while emu_stop waits; stop once
+  local pid=$EMU_PID; EMU_PID=""
+  [[ -n $pid ]] && emu_stop "$SERIAL" "$pid"
   rm -f "$OUT/SERIAL"
 }
 trap cleanup EXIT INT TERM
