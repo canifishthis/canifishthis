@@ -212,6 +212,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   /** Where the camera is, for the scale bar: the latitude and zoom it last settled at. */
   const [scaleAt, setScaleAt] = useState({ lat: initial.lat, zoom: initial.zoom });
   /** (T674) What the map shows, for the spot marks' buttons: where the camera settled and the map's own size. */
+  /** (T1449) the camera is between a will-change and a did-change: the rings' squares wait for it */
+  const [camMoving, setCamMoving] = useState(false);
   const [seenAt, setSeenAt] = useState({ lon: initial.lon, lat: initial.lat, zoom: initial.zoom, width: 0, height: 0 });
   /** (T145) The spot marks drawn, and the zoom they were placed at: what a tap is checked against (`spotUnder`). */
   const spotsAt = useRef<{ marks: readonly SpotMarker[]; zoom: number }>({ marks: [], zoom: initial.zoom });
@@ -288,9 +290,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         onPress={onPress}
         onTapUp={onPressStart && onPressFeature ? onTapUp : undefined}
         onLongPress={onLongPress ? onLongPressed : undefined}
-        onRegionDidChange={onRegionDidChange}
+        onRegionDidChange={(e: RegionEvent) => { setCamMoving(false); onRegionDidChange(e); }}
         // (T876) always: the label hold starts on it
-        onRegionWillChange={(e: RegionEvent) => { probe?.moving(); panProbe.moving(); onRegionWillChange(e); }}
+        onRegionWillChange={(e: RegionEvent) => { setCamMoving(true); probe?.moving(); panProbe.moving(); onRegionWillChange(e); }}
         // (T876) only while the hold is on: otherwise nothing reads a camera frame
         onRegionIsChanging={lab.holdLabels ? onRegionIsChanging : undefined}
         onFrame={probe || PAN_PROBE || wantWhole
@@ -327,7 +329,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
       />
       <MapOverlays live={live} renderer={renderer} spots={spots} spotsSaid={spotsSaid} marks={marks} onPressMark={onPressMark}
                    zoomControls={zoomControls} insetTop={insetTop} furniture={furniture} callout={callout} />
-      {stretch && <StretchRings map={mapRef} stretch={stretch} rest={seenAt} />}
+      {stretch && <StretchRings map={mapRef} stretch={stretch} rest={seenAt} moving={camMoving} />}
       {/* (T424, T1431) THE CREDITS: the web's own component, in the row over the foot (the © where the engine's own (i) stands
           on a Mapbox map, so none of ours there), Esri's "Powered by Esri" after the scale while its imagery is drawn */}
       {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} button={!MAPBOX_CREDITS.sdkButton && !MAPBOX_CREDITS.line} line={MAPBOX_CREDITS.line} mapWidth={seenAt.width} onOpenLink={onOpenLink} where={mapAt} useBackLayer={useBackLayer} modalBack={modalBack}

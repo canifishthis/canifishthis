@@ -44,6 +44,7 @@ import { creditsLineIos } from './scenarios-ios/credits-line.mjs';
 import { creditsSmallIos } from './scenarios-ios/credits-small.mjs';
 import { corridorsIos } from './scenarios-ios/corridors.mjs';
 import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
+import { corridorRingsPanIos } from './scenarios-ios/corridor-rings-pan.mjs';
 import { mapBottomIos } from './scenarios-ios/map-bottom.mjs';
 
 process.env.TESTBED_PLATFORM = 'ios';
@@ -703,6 +704,8 @@ const SCENARIOS = [
   corridorsIos,
   // (T1411 PR 2) saving a corridor: the window, the download, Offline maps, a restart, Remove (Mapbox)
   corridorSaveIos,
+  // (T1449) the rings' press targets follow a pan
+  corridorRingsPanIos,
   // (T1431) the bottom of the map on Mapbox: logo, (i), scale in one row; the switch's fish
   mapBottomIos,
 ];
