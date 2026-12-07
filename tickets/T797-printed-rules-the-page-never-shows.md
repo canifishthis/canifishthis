@@ -4,7 +4,7 @@ Status: PARTIAL (item 1 merged 7c077fdef (e39bcfed6); items 2 and 4 landed 45fff
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T797 | Printed rules the page never shows: "No angling from powered boats" (7 rules), dead fin fish as sturgeon bait, the Shuswap pier exemptions, "wild" on the Pitt Lake caveat | PARTIAL (items 1-4 landed: 7c077fdef, 45fff5e63, 6c82b6d53, dbaa009b9 (T789 K8); item 5 E5 810d264aa; left: E6, a data fix for the next data build) | e39bcfed6, 8d7f17709, 6c82b6d53, 810d264aa, d827e1e5c, 47db6b4dc | item 5 E6: a data fix for the next data build (main chat) |
+| T797 | Printed rules the page never shows: "No angling from powered boats" (7 rules), dead fin fish as sturgeon bait, the Shuswap pier exemptions, "wild" on the Pitt Lake caveat | PARTIAL (items 1-4 landed: 7c077fdef, 45fff5e63, 6c82b6d53, dbaa009b9 (T789 K8); item 5 E5 810d264aa; left: E6, a data fix for the next data build) | e39bcfed6, 8d7f17709, 6c82b6d53, 810d264aa, d827e1e5c, 47db6b4dc, 7de9af71e | item 5 E6: a data fix for the next data build (main chat) |
 
 Source: general audit 2026-11-16, answers checker D1, B2, B3, B4, E5, E6 (its text: git history, the 2026-11-16 audit folder, a6d3bfcf6 (answers.md)).
 Owner 2026-11-16 go-ahead card: "Go on all (Recommended)". 2026-11-17 ~15:52, owner on item 2: "Show it (Recommended)" (the
@@ -43,3 +43,13 @@ Done:
   `tickets/T1411-files/step5-built/after-T797-*.png`. Phone pictures not taken (same `ui-native` row). Not checked: a release-backed walk of the
   3,106 rows proposal b counted.
 - Left: E6 (data, next build); the "What's new" line and the Nicomekl / Serpentine data note above.
+
+## Review of #695 (2026-12-07), fixed in 7de9af71e
+- A size limit whose fish are not exactly the row's now names them ("Bass: only 1 over 40 cm between them." under one
+  bass). Chosen for `not_counting` and a nested limit on some fish (`then[].species`): WORDED, never dropped
+  (", not counting kokanee"; ", and only 1 smallmouth bass over 50 cm"). Release r-cb33c6f1a341, every stored keep row
+  with a size group holding its fish (29 distinct rows): 0 with fish other than the row's, 0 with `not_counting`, 0 with
+  a nested limit on other fish. So every live line reads as before; the new words are pinned by `others.test.ts` only.
+- The size line has no `marginTop: 2`, unlike its sibling lines: `pnpm ui` (check-ui) fails a new off-scale spacing (the
+  scale is SPACE 4, 8, …), and the siblings' 2 are old allowed offences; no margin is the closest the system allows.
+- Live release test: `conformance/src/regs/t1407.release.test.ts` (Williston Lake Zone B pike and walleye).

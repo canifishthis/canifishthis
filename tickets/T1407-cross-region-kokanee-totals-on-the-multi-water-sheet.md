@@ -1,9 +1,9 @@
 # T1407 — The "Fishing more than one water today?" sheet on the cross-region kokanee totals
-Status: BLOCKED (the facts check says the picked words are false on both cross-region rows; the owner is asked)
+Status: DONE (built 7de9af71e, the owner's pick A of 2026-12-07 with his two-region answer; phone pictures to come in the coordinator's batch)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1407 | The "Fishing more than one water today?" sheet on the cross-region kokanee totals | BLOCKED | — | the owner: how the sheet reads (or hides) on a two-region total; then the words (Claude) |
+| T1407 | The "Fishing more than one water today?" sheet on the cross-region kokanee totals | DONE | 7de9af71e | — (phone pictures: the coordinator's batch) |
 
 Source: the check behind T1343's rule questions 8-10, 2026-12-04 (the owner: "sometimes a water has a bigger total
 then the region think region 4 bass"). In release r-cb33c6f1a341 the sheet (`app/packages/core/src/regs/sheets.ts`
@@ -49,3 +49,14 @@ Release r-cb33c6f1a341, read with `pipeline.deliver.store.release.province_store
 - For the owner (to ask): on a total drawn from two regions' tables, should the sheet (a) say "On this water: up to 10
   kokanee a day, the stricter of Region 4's 15 and Region 7A's 10", (b) not show, or (c) keep the picked three lines
   everywhere? Then the words are built (`sheets.ts` `multiSheet`, `words.ts` `MULTI_*`), with a test on Kinbasket Lake.
+
+## Built (2026-12-07, after the owner's answer)
+- `core/src/regs/sheets.ts` `multiSheet`, `words.ts` `MULTI_*`: a one-region total reads the picked three lines (the share
+  line between, unchanged); a total drawn from two regions' tables (the store's `scope.both`) reads "On this lake: up to 10
+  kokanee a day." ("On this water: ..." off a lake), then lines 2 and 3. "Each person has one limit each day ..." is gone.
+- Tests: `t481.test.ts` (whole sheets: one region; two regions on a lake and on a wetland), and on the live release
+  `conformance/src/regs/t1407.release.test.ts` (Kinbasket Lake: "On this lake: up to 10 kokanee a day."; the Vedder:
+  "In one day, you may keep up to 15 whitefish from all waters in Region 2 together.").
+- Also two-region: Kinbasket Lake's whitefish row ("On this lake: up to 15 whitefish a day.").
+- Pictures (Kinbasket Lake, Kokanee sheet, Dec 7, web 900 and 390, light and dark): `tickets/T1411-files/step5-built/before-T1407-*.png`,
+  `tickets/T1411-files/step5-built/after-T1407-*.png`.

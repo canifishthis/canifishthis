@@ -95,7 +95,7 @@ describe("(T797 E5, owner 2026-12-07 'A: line under name') a row's stored size l
       ["Kokanee", "3 a day", ["Only 2 over 30 cm, and only 1 over 50 cm."], null],
       ["Kokanee", "3 a day", null, "· size limit"]]);                              // a limit on other fish is not this row's
   });
-  it("(review of #695) a limit also holding other fish names them all (a whole group by its name); nested limits on some fish and the fish not counted are said", () => {
+  it("(review of PR 695) a limit also holding other fish names them all (a whole group by its name); nested limits on some fish and the fish not counted are said", () => {
     const nested = { ...size(2, 30, ["LMB", "SMB"]), then: [{ n: 1, over_cm: 50, species: ["SMB"] }, { n: 0, over_cm: 60, species: ["LMB"] }],
       not_counting: ["KO"] };
     expect(of([sized(["SMB"], [size(1, 40, ["LMB", "SMB"])]), sized(["LMB", "SMB"], [nested])])).toEqual([
