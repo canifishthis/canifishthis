@@ -21,7 +21,8 @@ describe("Runs' day", () => {
 describe("(T552 item 5) Runs asks again for a new release", () => {
   it("the tiles changing (a release applied in the running app) or a sync epoch asks the source once more", async () => {
     let asks = 0;
-    const source = { latest: async () => { asks += 1; return null; } };
+    const args: unknown[] = [];
+    const source = { latest: async (a?: unknown) => { asks += 1; args.push(a); return null; } };
     const { rerender } = renderHook((p: { tiles: string; epoch: number }) =>
       useRunTiming({ source, wanted: true, paired: true, tiles: p.tiles, epoch: p.epoch, now: NOW }), { initialProps: { tiles: "a.1", epoch: 0 } });
     await act(async () => {});
@@ -33,5 +34,7 @@ describe("(T552 item 5) Runs asks again for a new release", () => {
     rerender({ tiles: "b.1", epoch: 1 });
     await act(async () => {});
     expect(asks).toBe(3);
+    // the asker names the handles of the tiles it holds (no parent effect), and a sync epoch asks fresh
+    expect(args).toEqual([{ handles: "a", fresh: false }, { handles: "b", fresh: false }, { handles: "b", fresh: true }]);
   });
 });

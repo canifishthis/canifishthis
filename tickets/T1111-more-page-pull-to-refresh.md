@@ -25,6 +25,5 @@ Item 2 (the list): NO page in the app has a pull-to-refresh today; the phrase "l
 Spots has a refresh button (`onRefreshSpots`), the map and More's Data block have the sync button. Scrolling pages: More,
 Spots, spot and visit pages, water pages, Help, glossary, Offline, Notifications, Settings, Sources. Only More is asked for.
 Built: More's scroll view carries the system's `RefreshControl`, which runs the sync button's own action (`onSync`, one
-path) and spins while `sync.kind === "checking"`; the Data block says the result as it does for a tap. The spinner is the
-phone's own (standard, owner's word); a browser draws none. No new words. Test `menu/MoreRefresh.test.tsx`.
+path) and spins while `sync.kind === "checking"`; the Data block says the result as it does for a tap. The control is phone-only (`menu/pullRefresh.native.tsx`; the web file returns none, since react-native-web wraps a scroll view that has a refresh control in a View that stops it scrolling) and uses the system's default look (owner: standard). No new words. Tests `menu/MoreRefresh.native.test.tsx`, `MoreRefresh.web.test.tsx`.
 Left: emulator/iPhone check that the pull reaches the refresh and the result shows. Owner may want the other pages (a choice).
