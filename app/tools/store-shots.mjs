@@ -43,16 +43,23 @@ import { open } from './regs-web/cdp.mjs';
 import { resolveSite } from './store-shots/site.mjs';
 import { needsBuild, NEEDS_STORE_BUILD } from './store-shots/scenes.mjs';
 import { captionProblems, setProblems, hasAlpha, captionShare, captionProblem } from './store-shots/rules.mjs';
+import { kindOf, cropOf, cropProblems, phoneName } from './store-shots/phone.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname), APP = path.resolve(HERE, '..');
 const STORE = process.env.STORE_SHOTS_DIR ? path.resolve(process.env.STORE_SHOTS_DIR) : path.resolve(APP, '../docs/app-integration/store/graphics');   // (T701) run.mjs points it at its own folder
-const RAW = path.join(STORE, 'raw');
+// (T1421, owner 2026-12-06 "A: Shoot from the phones") `--phone`: frame the raw shots of the REAL Mapbox app instead of the web's. They are taken by the
+// test bed's `store-shots` scenarios (run-ios.mjs / run.mjs) on the kept n1_iphone_mapbox (1206x2622: every App Store size is framed from it) and
+// n1_pixel_mapbox (1080x1920: Play) into <store>/raw-phone/<kind>-<scene>.png with frames.json (store-shots/phone.mjs); the same 7 frames, captions and
+// framing code; the output goes to <store>/phone/<theme>/<target>/ (never the committed store/ folder: the owner copies or uploads from there).
+// A shot with no phone capture is the WEB frame, copied from store/<theme>/<target>/ and said so; a composed part's crop must hold the map's logo + credit row.
+const PHONE = process.argv.includes('--phone');
+const RAW = path.join(STORE, PHONE ? 'raw-phone' : 'raw');
 const args = process.argv.slice(2), flag = (k) => args.includes(k), val = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
 const THEME = val('--theme', 'light');
 // the server lives in this process, so a child that needs it must run async (spawnSync would block the server)
 const runAsync = (cmd, argv, opts) => new Promise((ok, no) => { const c = spawn(cmd, argv, { stdio: 'inherit', ...opts }); c.once('error', no); c.once('exit', (code) => ok(code)); });
 const ONLY = val('--only', null)?.split(',');
-for (const a of args) if (a.startsWith('--') && !['--theme', '--only', '--scenes', '--no-shoot', '--site', '--reuse', '--web'].includes(a)) throw new Error(`store-shots: unknown flag ${a} (flags: --theme, --only, --scenes, --no-shoot, --site, --reuse, --web)`);
+for (const a of args) if (a.startsWith('--') && !['--theme', '--only', '--scenes', '--no-shoot', '--site', '--reuse', '--web', '--phone'].includes(a)) throw new Error(`store-shots: unknown flag ${a} (flags: --theme, --only, --scenes, --no-shoot, --site, --reuse, --web, --phone)`);
 const WEB = val('--web', process.env.STORE_SHOTS_WEB ?? null);   // (T1072) a deployed site to shoot every scene that does not need the store-shots build from
 if (WEB && !/^https?:\/\/[^/]+/.test(WEB)) throw new Error(`store-shots: --web ${WEB} is not an http(s) URL`);
 const SCENES = val('--scenes', null)?.split(',');   // (T1072) shoot only these scenes (a name or its two-digit number); the other raw shots stay as they are
@@ -66,7 +73,8 @@ const usedBy = (pairs) => shots.filter((s) => pairs.some(([name]) => listFor(nam
 const onRaw = (raw) => usedBy(use.filter(([, t]) => t.raw === raw));
 
 const RAW_PRE = { phone: '', iphone69: 'iphone69-', iphone63: 'iphone63-', iphone67: 'iphone67-', iphone55: 'iphone55-', ipad13: 'ipad13-' };
-const rawFile = (raw, scene) => path.join(RAW, `${RAW_PRE[raw] ?? `${raw}-`}${scene}.png`);
+const rawFile = (raw, scene) => path.join(RAW, PHONE ? phoneName(kindOf(raw), scene) : `${RAW_PRE[raw] ?? `${raw}-`}${scene}.png`);
+const framesMeta = () => (fs.existsSync(path.join(RAW, 'frames.json')) ? JSON.parse(fs.readFileSync(path.join(RAW, 'frames.json'), 'utf8')) : {});
 
 // every capture the list needs: a shot's own scene, or each part of a composed one
 const parts = (shot) => (shot.compose ?? [{ scene: shot.scene }]).map((p) => p.scene);
@@ -74,7 +82,7 @@ const allNeeded = [...new Set(usedBy(use).flatMap(parts))];
 const needed = SCENES ? allNeeded.filter((sc) => SCENES.includes(sc) || SCENES.includes(sc.slice(0, 2))) : allNeeded;
 if (SCENES && !needed.length) throw new Error(`store-shots: --scenes ${SCENES} matches no scene of the chosen targets (${allNeeded.join(', ')})`);
 // 0. the day's river (the chart and the change map open it), 1. the raw shots, one play-shots run for every raw size wanted
-if (!flag('--no-shoot')) {
+if (!flag('--no-shoot') && !PHONE) {
   // (T1076) the site first: a site that is not a store-shots build is refused before anything else runs
   // (T1072) the export is built / served ONLY when a scene that needs it is asked for (store-shots/scenes.mjs); with --web every other scene comes from that deployed site
   const buildScenes = WEB ? needed.filter(needsBuild) : needed;
@@ -108,7 +116,9 @@ const ruleProblems = [...shots.flatMap(captionProblems), ...use.flatMap(([name, 
 if (ruleProblems.length) throw new Error(`store-shots: the set breaks store rules:\n  ${ruleProblems.join('\n  ')}`);
 // (T1072) with --scenes only the frames that use a re-shot scene are framed (the rest of each folder is left exactly as it is); otherwise every frame
 const redo = (shot) => !SCENES || parts(shot).some((sc) => needed.includes(sc));
-const missing = use.flatMap(([name, t]) => listFor(name).filter(redo).flatMap((s) => parts(s).map((sc) => rawFile(t.raw, sc)))).filter((f) => !fs.existsSync(f));
+// (T1421) --phone: a shot with a missing phone capture is kept as the WEB frame (copied from the committed set) and said so; a part is missing when its file is
+const havePhone = (t, s) => parts(s).every((sc) => fs.existsSync(rawFile(t.raw, sc)));
+const missing = PHONE ? [] : use.flatMap(([name, t]) => listFor(name).filter(redo).flatMap((s) => parts(s).map((sc) => rawFile(t.raw, sc)))).filter((f) => !fs.existsSync(f));
 if (missing.length) throw new Error(`store-shots: raw shots missing (run without --no-shoot):\n  ${missing.join('\n  ')}`);
 
 // 2. the frame: the app's colours and faces
@@ -146,12 +156,16 @@ async function composeRaw(raw, shot) {
   // chosen to start and end on a whole line, and the label bands share the rest of the height equally (3-7 % each, refused outside that), so
   // nothing is rescaled and no crop has to be bent to make the sum come out
   // (T319) a part's crop may differ per raw size (`at: { phone: [from, to], ... }`): the layouts differ between a phone and a tablet
-  const fr = (p) => p.at?.[raw] ?? [p.from, p.to];
+  const fr = (p) => (PHONE ? cropOf(p, kindOf(raw)) : p.at?.[raw] ?? [p.from, p.to]);
   const band = (1 - cs.reduce((a, c) => a + (fr(c)[1] - fr(c)[0]), 0)) / cs.length, bandPx = Math.round(band * H);
   if (band < 0.03 || band > 0.07) throw new Error(`store-shots: ${shot.scene} at ${raw}: the crops leave ${(band * 100).toFixed(1)} % of the height for each label band, it must be 3-7 %`);
   let y = 0;
   const divs = cs.map((p, i) => { const last = i === cs.length - 1, n = last ? H - y - bandPx : Math.round((fr(p)[1] - fr(p)[0]) * H), top = y + bandPx; y = top + n;
     return `<div class="band" style="top:${top - bandPx}px">${esc(p.label ?? '')}</div><div style="position:absolute;left:0;top:${top}px;width:${W}px;height:${n}px;overflow:hidden"><img src="file://${files[i]}" style="position:absolute;left:0;top:${-Math.round(fr(p)[0] * H)}px;width:${W}px;height:${H}px"></div>`; });
+  // (T1421) the crops must hold every map part's Mapbox logo and printed credit row (frames.json, written by the phone capture)
+  if (PHONE) { const meta = framesMeta(), kind = kindOf(raw);
+    const bad = cropProblems(cs.map((p) => ({ label: `${shot.scene} at ${raw}: ${p.scene}`, crop: fr(p) })), cs.map((p) => meta[phoneName(kind, p.scene).replace(/\.png$/, '')]));
+    if (bad.length) throw new Error(`store-shots --phone: ${bad.join('; ')}`); }
   const html = `<!doctype html><meta charset="utf-8"><style>
 @font-face { font-family: Body; src: url("file://${font('Archivo_500Medium')}") format("woff2"); }
 html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; background: ${wash}; position: relative; }
@@ -168,14 +182,20 @@ html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; backgro
 }
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'store-shots-'));
-let n = 0; const shares = {};   // target -> the widest caption block's share of the height
+let n = 0; const shares = {}, kept = [];   // target -> the widest caption block's share of the height
 try {
-  for (const raw of new Set(use.map(([, t]) => t.raw))) for (const shot of onRaw(raw)) if (shot.compose && redo(shot)) await composeRaw(raw, shot);
+  for (const raw of new Set(use.map(([, t]) => t.raw))) for (const shot of onRaw(raw)) if (shot.compose && redo(shot) && (!PHONE || havePhone({ raw }, shot))) await composeRaw(raw, shot);
   for (const [name, t] of use) {
-    const out = path.join(STORE, 'store', THEME, name); fs.mkdirSync(out, { recursive: true });
+    const out = path.join(STORE, PHONE ? 'phone' : 'store', THEME, name); fs.mkdirSync(out, { recursive: true });
     if (!SCENES) { fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true }); }   // a shot left out of a set must not linger (a --scenes redo keeps the folder)
     for (const [i, shot] of listFor(name).entries()) {
       if (!redo(shot)) continue;
+      const f0 = path.join(out, `${String(i + 1).padStart(2, '0')}-${shot.scene}.png`);
+      if (PHONE && !havePhone(t, shot)) {
+        const web = path.join(STORE, 'store', THEME, name, path.basename(f0));
+        if (!fs.existsSync(web)) throw new Error(`store-shots --phone: ${name} ${shot.scene}: no phone capture and no web frame ${web} to keep`);
+        fs.copyFileSync(web, f0); kept.push(`${name} ${path.basename(f0)}`); console.log(`${f0} (WEB frame kept: no phone capture)`); continue;
+      }
       const html = path.join(tmp, `${name}-${i}.html`); fs.writeFileSync(html, page(t, shot, rawFile(t.raw, shot.scene)));
       const b = await open(`file://${html}`, { width: t.w, height: t.h, dpr: 1 });
       try {
@@ -183,6 +203,9 @@ try {
         const ok = await b.evaluate(`[...document.fonts].filter((f) => f.status === 'loaded').length === 2 && [...document.images].every((i) => i.naturalWidth > 0)`);
         if (!ok) throw new Error(`store-shots: ${name} ${shot.scene}: a font or the screenshot did not load`);
         // (T1072) Play's rule, measured on the render: the caption block's bottom edge is the card's top (title, line, and the padding above the card)
+        // (T1421) the picture is shown WHOLE (nothing cut off: the Mapbox logo and the credit line sit in it): its box lies inside the frame
+        const box = await b.evaluate(`(() => { const r = document.querySelector('img').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })()`);
+        if (box[0] < -0.5 || box[1] < -0.5 || box[2] > t.w + 0.5 || box[3] > t.h + 0.5) throw new Error(`store-shots: ${name} ${shot.scene}: the picture is cut by the frame (${box.map(Math.round)}), the credits would be lost`);
         const share = captionShare(await b.evaluate(`document.querySelector('.card').getBoundingClientRect().top`), t.h);
         shares[name] = Math.max(shares[name] ?? 0, share);
         const over = captionProblem(`${name} ${shot.scene}`, share); if (over) throw new Error(`store-shots: ${over}`);
@@ -195,4 +218,5 @@ try {
   }
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 for (const [name, v] of Object.entries(shares)) console.log(`store-shots: ${name}: widest caption block ${(v * 100).toFixed(1)} % of the height (Play allows 20 %)`);
-console.log(`store-shots: ${n} images (${THEME}) in ${path.join(STORE, 'store', THEME)}`);
+if (kept.length) console.log(`store-shots --phone: ${kept.length} frame(s) are still the WEB shot: ${kept.join(', ')}`);
+console.log(`store-shots: ${n} images (${THEME}) in ${path.join(STORE, PHONE ? 'phone' : 'store', THEME)}`);
