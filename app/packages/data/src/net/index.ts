@@ -8,7 +8,7 @@ import { createNetMeter, type NetMeter } from "./meter";
 import { netMode, NO_HINTS, type NetMode } from "./policy";
 
 export * from "./policy";
-export { createFetchGate, type FetchGate } from "./gate";
+export { createFetchGate, ENGINE_WASM_KEY, type FetchGate } from "./gate";
 export { pendingOf, type ActivitySnapshot, type NetActivity } from "./activity";
 export { createNetMeter, type NetMeter } from "./meter";
 export { fetchResilient, NetError } from "./fetch";
