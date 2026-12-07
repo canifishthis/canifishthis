@@ -138,7 +138,7 @@ real phones, keep MapLibre one setting away until the build ticket ships.
   Mapbox's id file unchanged, no new user. "river corridor isnt implement yet? this chat shouldnt implement those" ->
   "Skip it and remove my test-only code". Scope: "this chat is just to see general speed comparison"; his phone: "the
   internal test build with mapbox is very fast and feels faster then maplibre". "doesnt need second agent review".
-- [ ] 2026-11-25 — From the handoff, not ticketed yet, say when you want each: (a) our own corridor imagery (Sentinel-2 + LidarBC hillshade, offline, any engine); (b) a letter to GeoBC asking for orthophoto redistribution on river corridors (I draft, you send); (c) an application to Mapbox's nonprofit program. Default: none until the T1155 trial reports. (from T1108)
+- [x] 2026-11-25 — From the handoff, not ticketed yet, say when you want each: (a) our own corridor imagery (Sentinel-2 + LidarBC hillshade, offline, any engine); (b) a letter to GeoBC asking for orthophoto redistribution on river corridors (I draft, you send); (c) an application to Mapbox's nonprofit program. Default: none until the T1155 trial reports. (from T1108) → 2026-12-07: "we are on mapbox now so dont need the first 2 and the application to mapbox non profit can be postponed": (a) and (b) dropped; (c) after 0.12.
 
 ## Merged in 2026-12-04 (T1412)
 
