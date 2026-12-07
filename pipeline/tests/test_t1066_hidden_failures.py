@@ -16,7 +16,6 @@ import pytest
 from pipeline.gauges.feed import publish as pub
 from pipeline.regs.dfo_salmon import fetch as F
 from pipeline.regs.dfo_salmon import splitwork as SW
-from pipeline.regs.dfo_salmon import wording as W
 from pipeline.regs.review import dfo as RD
 
 NOW = datetime(2026, 12, 7, 18, 0, tzinfo=timezone.utc)
@@ -77,12 +76,6 @@ def test_wordings_of_an_empty_history_folder_is_an_honest_empty_answer(tmp_path)
     RD._wordings.cache_clear()
     (tmp_path / "history").mkdir()
     assert RD.wordings(tmp_path / "history") == {}
-
-
-def test_saved_pages_refuses_a_repo_with_no_cache(tmp_path):
-    with pytest.raises(FileNotFoundError) as e:
-        W.saved_pages(tmp_path)
-    assert F.FETCH_COMMAND in str(e.value)
 
 
 def test_split_pages_refuse_a_missing_cache(tmp_path, monkeypatch):

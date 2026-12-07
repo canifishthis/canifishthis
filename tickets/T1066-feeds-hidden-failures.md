@@ -24,6 +24,6 @@ Severity: medium. Release: 0.9.2. Model: Opus. Size: S. Owner: no.
   GET; `maintenance_notices` already keeps a standing HYDAT notice) and reports through the existing channel: a stderr
   line, `index.json` `hydat.checkError`, the summary's `latestError`. No new notice kind or worker change.
 - DFO cache readers: `fetch.require_cache_dir` (path + `.venv/bin/python -m pipeline.regs.dfo_salmon.fetch`) now guards
-  `load_cached`, `review.dfo.wordings`, `wording.saved_pages`, `splitwork._pages`. A present folder reads as before. The
+  `load_cached`, `review.dfo.wordings`, `splitwork._pages`. `wording.saved_pages` is left as is: its docstring and the tests read "the cache where present" (the cache is gitignored; tracked fixtures stand alone). A present folder reads as before. The
   feeds worker reads R2, not this cache: nothing to change there.
-- Tests: `pipeline/tests/test_t1066_hidden_failures.py`; 6 of 9 fail with the swallows put back.
+- Tests: `pipeline/tests/test_t1066_hidden_failures.py`; 5 of 8 fail with the swallows put back.
