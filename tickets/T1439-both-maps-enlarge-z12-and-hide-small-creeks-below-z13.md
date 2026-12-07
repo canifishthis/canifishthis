@@ -21,3 +21,19 @@ Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from
 ## Acceptance
 Both maps draw from z12 tiles at z13-z16 with no blank tiles; z12 creek density matches today's z12 in the pictures;
 style tests pass. Size: S. Depends: T1438 (same release).
+
+## Built (lane B, 2026-12-06)
+- `layers.source.json`: the `atlas` source has `maxzoom` 12 (`mus` 12, `basins` 7 as before; the basemap source takes
+  `BASEMAP_MAX_ZOOM` in `runtime-style.ts`). Every layer drawing an atlas source-layer that carries the T1438 markers
+  (23 layers) has `["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]` in its `filter` (joined with `all` to the layer's own
+  filter); `stream` (its names read `stream_name`), `depth_band` and `depth_band_fine` also have
+  `["any", ["<", ["zoom"], 13], ["!", ["has", "le"]]]`. The `style.json` this makes is the one both engines read.
+- Pictures `T1439-files/web-<spot>-z<11|12|13|16>.jpg`: left today (main, z13 tiles), right new (z12 tiles, this style), the
+  full runtime style in MapLibre (headless Chrome), 6 T1324 spots. `web-lakes-z12-*.jpg`: z12, `lt` lakes hidden (the rule)
+  against shown, for the owner to decide later.
+- Seen: z13 and z16 draw the same as today, no blank tile, no seam band; z12 creek density as today's z12 (the top pass is
+  cut on a finer grid, so a creek bends a little more). NOT the same as today at z12: the basemap (T1438 puts z13 content
+  in its z12 tile) draws trails and minor roads and their names that today first appear at z13; no marker in the basemap
+  tile to hide them by (only named lines carry `min_zoom`), so a style rule by road kind is the way if the owner wants it.
+- Not done: phone pictures (Mapbox, Android and iOS): the style is the same `style.json`, but a picture needs a new APK
+  and an iOS build, each with the scratch archives on the device.
