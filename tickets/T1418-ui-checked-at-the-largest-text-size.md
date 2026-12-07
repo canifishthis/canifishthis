@@ -1,10 +1,10 @@
 # T1418 — Every screen checked at the phone's largest text size
 
-Status: IN PROGRESS — filed 2026-12-04; for 0.12.0 (T1411); pass and after pictures done 2026-12-06; owner answered 2026-12-06 (## Owner); left (Claude): independent review; build of his answers (incl. layout C) in the follow-up after #649; small-map scale/credit/mark in T1435
+Status: IN PROGRESS — filed 2026-12-04; for 0.12.0 (T1411); first pass #649; the owner's 2026-12-06 answers, Part 1 built on fix/T1418-owner-answers (2026-12-06); left (Claude): Part 2, the Map tab layout C, after #656; Android after-proof of the last two menu fixes (the kept emulator lost its install, see Done so far)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1418 | Every screen checked at the phone's largest text size | IN PROGRESS | 04788b3d7 | independent review; build of his answers (incl. layout C) in the follow-up after #649 |
+| T1418 | Every screen checked at the phone's largest text size | IN PROGRESS | 04788b3d7, 835af8b88, ac1ad42ac, 7e3895cff, 89f2bdbaf, 094b40c6c | Part 2 (Map tab layout C) after #656; Android after-proof of the two menu fixes |
 
 Source: owner 2026-12-04: "add a ticket for testing ui with largest text size too".
 
@@ -34,6 +34,26 @@ Source: owner 2026-12-04: "add a ticket for testing ui with largest text size to
   (`map/src/native/ScaleBar.tsx`).
 - Lasting check: `run.mjs largest-text` (not in `all`; own heavy batch). It fails on a word off the screen's side or a one-line label
   squeezed. iOS: `run-ios.mjs largest-text-ios` (listed in run-ios.mjs, by name only). It ran on n1_iphone_mapbox at the top size (map, search, Spots, More shot; the water pages not reached, see the last Owner item). Fixed from it: the Spots header (the Add button was cut at the top; the title broke inside its word). Pictures `T1418-ios-after-*` (03 = Spots after the fix).
+
+## Done so far: the owner's answers, Part 1 (2026-12-06, fix/T1418-owner-answers)
+- Text grows at most 2x on both phones (owner "Cap 2x"): the app's `Text`, every `TextInput`, the map's own phone words
+  and the boot screens; `tools/text-cap.test.ts` guards it. The default size is as before.
+- Search hint: "Lake or river" where this opening's line would be cut (`fieldHint`); the default size keeps the lines.
+- Day sheet: past 1.3x Earlier / Today / Later sit above the month grid, in view with no scroll.
+- The Salmon block's tag reads "DFO" at every size.
+- Search, a picked water: its name grows only as far as its longest word fits (`wholeWordScale`); past 1.3x the picked
+  row scrolls to the list's top, so "Open <water>" is in view (the iOS walk now opens the water with no swipe).
+- Menus at 2x (owner "a lot of menus sucks"): a spot page's menu widens with the text; past 1.3x the Possession value
+  ("Possessio" / "n") and More's data statuses ("24" / "min" / "ago") sit under their label. Seen whole at 2x on both
+  phones: More, Settings, Notifications, Offline maps, Help, Glossary, Sources, About, Report, Spots, the map key.
+- Proof: `run-ios.mjs largest-text-ios` passed at the top size (capped 2x) and at the default size (89f2bdbaf);
+  `run.mjs largest-text` on Android at 2x (7e3895cff): all screens pass but the picked-row check (the button is on the
+  picture; the check now names what it read) and a uiautomator idle flake on Help. The Android re-run (89f2bdbaf,
+  094b40c6c) did not start: n1_pixel_mapbox had no app installed (twice, after boot), and a first install there is a new
+  Mapbox user, so it was not made. Pictures: `T1418-files/T1418-answers-*.jpg` (befores: `T1418-after-01`, `-05`, `-06`, `T1418-ios-after-01`).
+- Not built, the look would change (for the owner): at 2x the water page's fixed header (name, day, part, tabs, chips,
+  land notes) fills about 60% of the screen on the Rules tab, so the page scrolls in a small window
+  (`T1418-answers-ios-possession.jpg`); Settings' "Download over mobile data" segments wrap to two rows.
 
 ## Owner
 - [x] 2026-12-06 — Water Map tab at the largest size: "Downstream" / "Upstream" buttons break inside the word ("Upstrea" / "m"). Options: A stack the two buttons full width one over the other past 1.3x; B drop their arrow icon past 1.3x; C cap their label at 1.3x like the tab labels (Q160); D leave. Picture `T1418-files/`.
