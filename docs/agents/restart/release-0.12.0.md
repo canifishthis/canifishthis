@@ -37,7 +37,6 @@
 - T1421 upload, his: the `appstore-screenshots-push.py` command in T1421's Built section, `--check` then `--commit`;
   Play uses the `play-phone` folder of the same set.
 - A7, his: deploy the feeds worker to production (T1374 Owner block).
-- Open offer: a throwaway second emulator so two phone jobs run at once (costs one Mapbox user).
 
 ## Next, in order
 1. Land #681 and #679 (above).
@@ -51,6 +50,8 @@
 
 ## Rules
 - Phones are Mapbox only (T1433); the web gets only web features (corridors, spots, Parking phone-only, by file).
+- Second Android emulator (owner 12-07 "we want the second emulator extra user is okay"): `n1_pixel_b`,
+  `TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584`, lock `$HOME/.claude/heavy-job-4.lock`; its first install is a logged new user.
 - Kept devices `n1_pixel_mapbox`, `n1_iphone_mapbox`: reinstall only (never uninstall, `pm clear`, `simctl erase`,
   `--fresh`). The token (`~/.canifishthis/mapbox-token`) is never printed. Device locks (split 12-06): Android
   `$HOME/.claude/heavy-job-3.lock`, iOS `$HOME/.claude/heavy-job-2.lock`.

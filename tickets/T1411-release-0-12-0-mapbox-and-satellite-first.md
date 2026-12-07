@@ -47,9 +47,7 @@ head-to-head report is `docs/app-integration/T1155-files/head-to-head.md` (#570)
   T1376 the pan lag, measured on Mapbox first.
 - T1154's owed bench before it closes: the device bench before and after (`perf`, `pan`, `glide`, `zoom-pinch`,
   `switch`, `regs-open`, `offline`, `satellite`, `back-flash`, iOS `regs-open`) and same-place pictures.
-- Monthly users (owner: "make sure all the tests dont use up MAU for mapbox dev should only be a single user
-  ideally"): a Mapbox build only on the AVD `n1_pixel_mapbox`, `install -r` only, never uninstall or `pm clear` it,
-  never set `TESTBED_MAPBOX_NEW_USER` without his yes. The token is never printed, logged or committed.
+- Monthly users: the kept devices stay reinstall only; more users are OK (Owner, 12-07); the token is never printed.
 
 ## 2. Offline satellite corridors (next)
 T1155's corridor downloads as Mapbox offline tile regions (size per km by max zoom, time, airplane mode, the
@@ -146,5 +144,7 @@ Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's b
 - [x] 2026-12-06 — the corridor picker, round 2 (`T1411-files/corridors-picker-v2.png`: A drag rings on the river,
   B slide a bar, C tap twice) → "I like A drag the rings but also the closeup/ lower res toggles need example images";
   round 3, the detail examples: "A: Side by side" (`T1411-files/corridors-picker-proposal.md` "Round 3").
+- [x] 2026-12-07 — a throwaway second emulator so two phone jobs run at once (one more Mapbox user) → "we want the
+  second emulator extra user is okay": AVD `n1_pixel_b` (port 5584, `heavy-job-4.lock`), first install logged.
 - [x] 2026-12-04 — T1191 (the naming model) against the app-only scope → "this seems obsolete? "; shown it is half
   done (access tags built, the composer never built): "Keep it in 0.12.0" (2026-12-04). Step 7 above.
