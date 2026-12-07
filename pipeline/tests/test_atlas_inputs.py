@@ -227,7 +227,7 @@ def test_the_record_moves_only_the_meta_file(tmp_path):
 #: modules under pipeline/atlas that are not the build: promote reads the corpus to check the rules' boundary ids
 NOT_THE_BUILD = ("promote.py",)
 #: modules the atlas build imports from outside pipeline/atlas to read a curated file. (T1229) `pipeline/atlas/reach/` is
-#: the reach stage, skipped above; the atlas imports `covered` (its `DEFAULT_OVERRIDES`, `pinned_by_override`), `extent`,
+#: the reach stage, skipped above; the atlas imports `covered` (its `default_overrides()`, `pinned_by_override`), `extent`,
 #: `models` and the package from it, and only `covered` names a curated key. `test_stage_content_keys.py` scans every
 #: module the atlas really imports.
 INDIRECT = ("pipeline/tools/slough_calls.py", "pipeline/gauges/matches.py", "pipeline/gauges/review.py",
