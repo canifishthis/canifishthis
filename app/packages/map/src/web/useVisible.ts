@@ -106,20 +106,36 @@ export function useRegion({ map }: WebMapRefs, onRegion: MapProps["onRegion"]) {
   useEffect(() => {
     const m = map.current;
     if (!m || !onRegion) return;
+    let told = false;
+    const regionAt = (pt: { x: number; y: number }): string | null => {
+      if (!m.getLayer(REGION_LAYER)) return null;
+      const f = m.queryRenderedFeatures([pt.x, pt.y], { layers: [REGION_LAYER] })[0];
+      const v = f?.properties?.region_id as unknown;
+      return typeof v === "string" || typeof v === "number" ? String(v) : null;
+    };
     const report = () => {
       const cb = regionCb.current;
       if (!cb) return;
-      let id: string | null = null;
-      if (m.getLayer(REGION_LAYER)) {
-        const f = m.queryRenderedFeatures(m.project(m.getCenter()), { layers: [REGION_LAYER] })[0];
-        const v = f?.properties?.region_id as unknown;
-        id = typeof v === "string" || typeof v === "number" ? String(v) : null;
-      }
-      cb(id);
+      told = true;
+      cb(regionAt(m.project(m.getCenter())));
+    };
+    /*
+     * (T1266) A TAP BEFORE THE FIRST `idle` names the region too. `idle` waits for every tile and the label fade: on a slow
+     * line it came ~13 s in, and a tap before it opened its water with no region known, so the release loader read the whole
+     * 1.5 MB `core` (11 s at 1.6 Mbps) where the region's 0.2 MB slice would do (4.6 s). The tapped point's region is the
+     * slice that answers the tap. Only until the first report: after it the centre's region stands, as before.
+     * (Registered before the press handler, so the focus is set before the tap's open asks for a file.)
+     */
+    const firstTap = (e: { point: { x: number; y: number } }) => {
+      if (told) return;
+      const cb = regionCb.current;
+      const id = cb ? regionAt(e.point) : null;
+      if (cb && id !== null) { told = true; cb(id, "tap"); }
     };
     m.on("idle", report);
+    m.on("click", firstTap);
     if (m.isStyleLoaded() && m.loaded()) report();
-    return () => { m.off("idle", report); };
+    return () => { m.off("idle", report); m.off("click", firstTap); };
   }, [onRegion !== undefined]);
 }
 

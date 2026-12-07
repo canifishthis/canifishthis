@@ -68,7 +68,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   /** (T292) A tap on a sewage lagoon / tailings pond / dump (no water under it): its kind, for the not-fishing sheet. */
   onNotFishing?: (kind: NotFishingKind | null) => void;
   /** (T186) The region under the map's centre, for the web prefetch (`useReleasePrefetch`); absent on a phone. */
-  onRegion?: (regionId: string | null) => void;
+  onRegion?: (regionId: string | null, from?: "tap") => void;
   /** (T286) The regulations of the waters on screen, read while the map is still (`useRegsPrefetch`); null: none. */
   regsPrefetch?: RegsPrefetch | null;
   /** (T253) The regions the web's background prefetch holds for an unnamed-stream tap (More → Data); null: none runs. */
