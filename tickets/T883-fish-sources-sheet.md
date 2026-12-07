@@ -64,3 +64,5 @@ but not Region 2's "At most 2 hatchery trout and char a day from streams", the r
 the table's "All sources"); `steps` should hold every step of the answer, uncut; (3) the trout head ("Keep ·
 counts toward the 2") is not a sentence, so "So: …" reads oddly — `answer` should be one; (4) one shape lets one
 check prove both families (each step's rule holds for the fish; the answer equals the last deciding step's).
+
+Acceptance (the left part, batch 6's data build): Python emits one `decided` list per fish answer, the same shape for a rows-frame row and a trout row; the app draws it in Python's order; the 58 trout sheets still on the old Sources list draw the rail.

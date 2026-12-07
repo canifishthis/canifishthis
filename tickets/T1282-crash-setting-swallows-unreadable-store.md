@@ -25,3 +25,5 @@ Falling back to "on" when the choice cannot be read may send reports for someone
 default (likely "off" for the run, shown) and says why in the code and here.
 
 Depends: none. Size: S. Owner: no, unless the default flips to "off" (a privacy call for him).
+
+Acceptance: a test builds the setting over an unreadable store with no sink yet and sees one report once the root mounts; the write failure likewise; the run's default is named in the code and here ("off" only after the owner clears it).

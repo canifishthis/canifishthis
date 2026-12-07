@@ -18,3 +18,5 @@ Work: accept 200 as well as 204 (any other status stays a reported failure, `no-
 status. Optional, say in the PR whether it is worth it: ask for the run details and log the run id.
 
 Severity: low (nothing is wrong today). Release: 0.10.1. Model: Sonnet. Size: S. Owner: no.
+
+Acceptance: 200 and 204 both count as started; every other status is a reported failure; one test per status.

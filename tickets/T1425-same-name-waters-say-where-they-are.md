@@ -126,4 +126,6 @@ or 10 km: 2,016 or 1,961 names in several places instead of 1,971.
 Vancouver"; the nearest town can be across water (Beaver Lake in Stanley Park: "3 km SE of West Vancouver"); some
 villages are tiny OSM points (Nipit Lake, Duncan Bay).
 
+Acceptance: the "What done looks like" list above, each item checked off here.
+
 ## Owner
