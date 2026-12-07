@@ -195,19 +195,35 @@ export const deviceStamp = () => sh('date +%m-%d\\ %H:%M:%S').trim();
 const unxml = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&#10;/g, '\n');
 
+/** (T1451) Maestro's view of the screen (`maestro hierarchy`) as its JSON root. It reads a screen uiautomator refuses
+ *  (a looping animation: "could not get idle state"). `--platform android`: with another lane's iOS simulator booted,
+ *  `hierarchy` refused "Multiple devices connected" even with --host/--port (seen 2026-12-06). Throws when Maestro does
+ *  not answer. */
+export function hierarchy() {
+  const bin = process.env.MAESTRO_BIN ?? path.join(os.homedir(), '.maestro/maestro/bin/maestro');
+  let json;
+  try {
+    json = execFileSync(bin, ['--platform', 'android', ...maestroDeviceArgs(), 'hierarchy'], {
+      encoding: 'utf8', timeout: 60_000, maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, MAESTRO_CLI_NO_ANALYTICS: '1', JAVA_HOME: process.env.JAVA_HOME ?? '/Applications/Android Studio.app/Contents/jbr/Contents/Home' } });
+  } catch (e) {
+    // Maestro's own first word on it (its JVM WARNING lines and stack frames left out), so the step says why
+    const said = String(e.stderr ?? '').split('\n').map((l) => l.trim())
+      .find((l) => l && !/^(WARNING|at |\.\.\. \d+ more)/.test(l));
+    throw new Error(said ?? e.message);
+  }
+  return JSON.parse(json.slice(json.indexOf('{')));
+}
+
 function hierarchyText() {
   try {
-    const bin = process.env.MAESTRO_BIN ?? path.join(os.homedir(), '.maestro/maestro/bin/maestro');
-    const json = execFileSync(bin, [...maestroDeviceArgs(), 'hierarchy'], {
-      encoding: 'utf8', timeout: 60_000, maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'],
-      env: { ...process.env, MAESTRO_CLI_NO_ANALYTICS: '1', JAVA_HOME: process.env.JAVA_HOME ?? '/Applications/Android Studio.app/Contents/jbr/Contents/Home' } });
     const out = [];
     const walk = (n) => {
       const a = n.attributes ?? {};
       for (const k of ['text', 'accessibilityText', 'hintText']) if (a[k]) out.push(a[k]);
       (n.children ?? []).forEach(walk);
     };
-    walk(JSON.parse(json.slice(json.indexOf('{'))));
+    walk(hierarchy());
     return out;
   } catch { return []; }
 }
