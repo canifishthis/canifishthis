@@ -1,6 +1,6 @@
 # T1418 — Every screen checked at the phone's largest text size
 
-Status: IN PROGRESS — filed 2026-12-04; for 0.12.0 (T1411); pass and after pictures done 2026-12-06; owner answered 2026-12-06 (## Owner); left (Claude): independent review; build of his answers (incl. layout C) in the follow-up after #649; small-map scale/credit/mark in T1435
+Status: IN PROGRESS — filed 2026-12-04; for 0.12.0 (T1411); pass and after pictures done 2026-12-06; owner answered 2026-12-06 (## Owner); left (Claude): independent review; his answers built: Part 1 #661, layout C Part 2; small-map scale/credit/mark in T1435
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -34,6 +34,15 @@ Source: owner 2026-12-04: "add a ticket for testing ui with largest text size to
   (`map/src/native/ScaleBar.tsx`).
 - Lasting check: `run.mjs largest-text` (not in `all`; own heavy batch). It fails on a word off the screen's side or a one-line label
   squeezed. iOS: `run-ios.mjs largest-text-ios` (listed in run-ios.mjs, by name only). It ran on n1_iphone_mapbox at the top size (map, search, Spots, More shot; the water pages not reached, see the last Owner item). Fixed from it: the Spots header (the Add button was cut at the top; the title broke inside its word). Pictures `T1418-ios-after-*` (03 = Spots after the fix).
+
+## Done so far: layout C (Part 2, 2026-12-06)
+- From 1.3x up a phone's water Map tab is the owner's C (`water/WaterMapView.tsx`, `grown`). The map keeps 34%. The short
+  card holds the part's name whole, ▼ / ▲ stacked full width (never cut), Show regulations, and "Save satellite for
+  offline" or the saved-part card. A "More about this water" row (`WATER_MAP_WORDS.more`) holds the parts, the where
+  line, the exit and the report; back closes it, and another water opens it shut. The default size is unchanged.
+  `tools/water-map-steps-layout.test.ts` holds the phone's steps still below 1.3x only. `KNOWN_OPEN` is empty.
+- Proof (Part 1 + 2 merged locally): iOS 2x and default, Android 2x and default, `largest-text` on the kept phones.
+  Picture `T1418-files/T1418-layout-c.jpg`: Android 2x before | Android 2x after | iPhone 2x after | iPhone default.
 
 ## Owner
 - [x] 2026-12-06 — Water Map tab at the largest size: "Downstream" / "Upstream" buttons break inside the word ("Upstrea" / "m"). Options: A stack the two buttons full width one over the other past 1.3x; B drop their arrow icon past 1.3x; C cap their label at 1.3x like the tab labels (Q160); D leave. Picture `T1418-files/`.
