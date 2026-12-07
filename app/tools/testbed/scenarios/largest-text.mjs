@@ -17,9 +17,9 @@ const TAG = process.env.LARGEST_TAG ?? 'run';
 const FONT = process.env.LARGEST_FONT ?? '2.0';
 const DENSITY = Number(process.env.LARGEST_DENSITY ?? '1.1');
 const ONLY = process.env.LARGEST_ONLY ? process.env.LARGEST_ONLY.split(',') : null;
-// Words the owner has answered and the follow-up PR will fix (ticket T1418 ## Owner): seen, not failed, until that PR lands
-// (it then empties this list). "Upstream" / "Downstream": the Map tab's buttons break inside the word.
-const KNOWN_OPEN = ['Upstream', 'Downstream'];
+// Words the owner has answered and a follow-up PR will fix (ticket T1418 ## Owner): seen, not failed, until that PR lands
+// (it then empties this list). Empty since the Map tab's layout C (owner 2026-12-06): ▼ / ▲ stacked, their words whole.
+const KNOWN_OPEN = [];
 const Q = process.env.LARGEST_Q ?? 'Coquitlam River';
 const ROW = process.env.LARGEST_ROW ?? '.* · Region 2 · MU 2-8.*';
 
@@ -122,6 +122,9 @@ export const largestText = {
           await openWater(ctx, { q: Q, row: ROW, view });
           await d.sleep(view === 'regs' ? 2500 : 5000);
           const out = [await seen(`water-${view}`)];
+          // (T1418 "C") from 1.3x the Map tab is the short card: its "More about this water" row is on it
+          if (view === 'map' && Number(FONT) >= 1.3 && !find(await look(d), 'resource-id="water-map-more-toggle"'))
+            throw new Error('the Map tab has no "More about this water" row (layout C, from 1.3x)');
           // the page's length: two more screens down (the first picture is the top)
           for (let i = 1; i <= 2; i++) {
             d.sh('input swipe 16 1900 16 700 500'); await d.sleep(900);

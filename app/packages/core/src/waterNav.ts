@@ -547,6 +547,9 @@ export const WATER_MAP_WORDS = {
   /** (T150) The list's toggle, closed / open, with the count: "Show all 15 parts" / "Hide the list of parts". */
   partsShow: (n: number) => `Show all ${n} parts`,
   partsHide: "Hide the list of parts",
+  /** (T1418, owner 2026-12-06 "C") Past 1.3x text the bar is a short card: the parts, the where line, the exit and the
+   *  report go behind this row, so the map and the steps stay in view. */
+  more: "More about this water",
   /** (T875) A water of one part: the toggle's place held by a quiet line, so the bar is the same height on every water
    *  ("This river is one part"; the noun is `waterNoun`'s, as ⤢'s). */
   partsOne: (noun: string) => `This ${noun} is one part`,

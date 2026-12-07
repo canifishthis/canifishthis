@@ -117,6 +117,9 @@ export const largestTextIos = {
           ctx.flow('tab', { TAB: tab });
           await d.sleep(view === 'regs' ? 2500 : 6000);
           const out = [await seen(`water-${view}`, ['Rules', 'Conditions', 'Facts', 'Map'])];
+          // (T1418 "C") at an accessibility size (past 1.3x) the Map tab is the short card, its "More about this water" row on it
+          if (view === 'map' && SIZE.startsWith('accessibility') && !d.hasId('water-map-more-toggle'))
+            throw new Error('the Map tab has no "More about this water" row (layout C, from 1.3x)');
           for (let i = 1; i <= 2; i++) { down(); await d.sleep(900); out.push(await seen(`water-${view}-down${i}`)); }
           return out.join(', ');
         });
