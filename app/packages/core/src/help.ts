@@ -194,16 +194,18 @@ export interface HelpSection {
 export const HELP_MAP_KEY: readonly HelpSection["key"][] = ["colours", "lines", "salmon", "runs"];
 
 /** (T1214, owner 2026-11-28) how to zoom out without pinching: the switch's place, said once for both platforms */
-const ZOOM_LINE = "Turn on Zoom buttons in More > Settings > Display";
+const ZOOM_LINE = "To show Zoom buttons, go to More, then Settings, then Display.";
 
 /**
  * (T873, owner 2026-11-18: "This help page is way way to verbose it is not helpful...") A PAGE READ IN TEN SECONDS: the
  * map's key first, each swatch with the legend's own name and a note only where the name alone would mislead; then two
- * or three one-line facts and the buttons. No intro, no section intros, one speaker ("I/me", never "we", T860). The long
+ * or three one-line facts and the buttons. One short line on top (T1292), no section intros, one speaker ("I/me", never "we", T860). The long
  * words this replaces are in `git show ee0e2ce46:app/packages/core/src/help.ts`.
  */
 export const HELP_WORDS = {
   title: "Help",
+  /** (T1292, owner 2026-12-07, pick A) the one line on top: each map's own Key button, and this page as the whole key */
+  intro: "Each map has a Key button. It shows that map's colours. This page shows them all.",
   /**
    * (T873) syncing, updates and offline in one-line facts, then the buttons (Offline maps, the walkthrough). The app's
    * and the web's differ where the platform does: a browser keeps no offline copy.
@@ -217,22 +219,23 @@ export const HELP_WORDS = {
       ZOOM_LINE,
     ],
     web: [
-      "This page needs a signal; the phone app works without one.",
-      "Spots are saved in the phone app only.",
+      "This page needs a signal. The phone app works without one.",
       ZOOM_LINE,
     ],
     /** the button to the Offline maps page (the app only) */
     offlineMaps: "Offline maps",
   },
   sections: {
-    colours: "Map colours (the day shown)",
-    lines: "Marks and areas",
-    salmon: "Salmon mode",
-    runs: "Runs tab",
-    badges: "Data badges (More tab)",
+    colours: "Rules map: Game fish",
+    lines: "Rules map: marks and areas",
+    salmon: "Rules map: Salmon",
+    runs: "Facts map: Runs",
+    badges: "Data badges (on More)",
     bell: "The bell",
     sync: "The refresh button",
   } satisfies Record<HelpSection["key"], string>,
+  /** (T1292) the web's refresh button is on More only, not in the top bar */
+  syncOnWeb: "The refresh button (on More)",
   /** a note per thing, or null (the name says it); keys are held exhaustive by help.test.ts */
   status: {
     closed: null,
@@ -324,8 +327,11 @@ export function helpVM(platform: "web" | "app" = "app"): readonly HelpSection[] 
       { key: "run-none", swatch: { kind: "run", state: "none", dotted: false }, name: RUN_WORDS.legend.none, note: HELP_WORDS.runs.none },
     ]),
     // (T873) the top bar's two, then the More tab's badges
-    sec("sync", SYNC_KINDS.map((k) => ({
+    // (T1292) the web's TOP BAR draws no refresh button, but its More page does (probed in the web build, 390 and 900,
+    // 2026-12-07): the web's section says where to find it
+    { ...sec("sync", SYNC_KINDS.map((k) => ({
       key: `sync-${k}`, swatch: { kind: "sync", sync: SYNC_EXAMPLE[k]() }, name: SYNC_NAME[k], note: HELP_WORDS.sync[k] }))),
+      ...(platform === "web" ? { title: HELP_WORDS.syncOnWeb } : {}) },
     // (T909) the web's search bar draws no bell, so its Help names none
     ...(platform === "web" ? [] : [sec("bell", [{ key: "bell", swatch: { kind: "bell" }, name: HELP_WORDS.bell.name, note: HELP_WORDS.bell.note }])]),
     sec("badges", FRESH_KINDS.map((k) => ({
