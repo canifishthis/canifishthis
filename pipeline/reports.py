@@ -182,7 +182,8 @@ def worker_section(env: str, since: str, texts: dict[str, str], opener=None) -> 
     try:
         token = token_file.read_text(encoding="utf-8").strip()
     except OSError:
-        sec.error = f"no run token at {token_file.relative_to(REPO)}"
+        sec.error = (f"no run token at {token_file.relative_to(REPO)} (in a fresh git worktree run "
+                     f"scripts/worktree-setup.sh: it links the main checkout's tokens)")
         return sec
     if not token:
         sec.error = f"{token_file.relative_to(REPO)} is empty"

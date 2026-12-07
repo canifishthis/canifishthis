@@ -125,7 +125,7 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 ## Prompts to paste (one per chat)
 
 **P. Planning (background, keep it open)**
-> Start in a scratchpad worktree of origin/main and read everything from there (never touch the main checkout). Then
+> Start in a scratchpad worktree of origin/main and read everything from there (run `scripts/worktree-setup.sh` in it once) (never touch the main checkout). Then
 > docs/agents/START-HERE.md (step 0, reports first; link the git-ignored worker tokens from the main checkout into
 > the worktree's app/workers/feeds/ so both workers are read) and docs/agents/ROADMAP-after-0.9.0.md (row P, "Who is who",
 > "Release contents"). You are the planning chat: never write code, never run lanes, builds, emulators or heavy jobs.
@@ -145,7 +145,7 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 > next restart page.
 
 **2. 0.9.1 follow-ups (paste tonight; runs overnight)**
-> First make a scratchpad worktree of origin/main and read everything from it: the main checkout is on release/0.9.0
+> First make a scratchpad worktree of origin/main and read everything from it (run `scripts/worktree-setup.sh` in it once): the main checkout is on release/0.9.0
 > and has neither the roadmap nor the newest tickets. Then docs/agents/START-HERE.md (step 0) and
 > docs/agents/ROADMAP-after-0.9.0.md row 2. You orchestrate on Fable; scope frozen to row 2. I'm asleep: work
 > overnight unattended, at most 4 lanes, one ticket each (group the small ones), the model by task (Opus for
@@ -165,7 +165,7 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 > cut 0.9.1 to staging + Play Closed with the production commands for me.
 
 **3. Repo move + merge queue** (rewritten 2026-11-25; the owner: "we will work on all this. plus repo swap")
-> First make a scratchpad worktree of origin/main and read from it; never touch the main checkout (the 0.10.0
+> First make a scratchpad worktree of origin/main and read from it (run `scripts/worktree-setup.sh` in it once); never touch the main checkout (the 0.10.0
 > release runs from it). Then docs/agents/START-HERE.md (step 0), ROADMAP-after-0.9.0.md row 3, T1041's "Transfer
 > checklist", T1120, T1062, and docs/runbooks/fresh-machine.md and secrets.md. You orchestrate on Fable;
 > scope frozen to T1041's move, T1120 and T1062; one lane at a time (Sonnet for docs and the slug flip, Opus only for
@@ -185,7 +185,7 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 > the tickets. Keep T1120 and T1131 current.
 
 **5i. iOS full release (first after 0.9.1)**
-> First make a scratchpad worktree of origin/main and read from it. Then docs/agents/START-HERE.md (step 0),
+> First make a scratchpad worktree of origin/main and read from it (run `scripts/worktree-setup.sh` in it once). Then docs/agents/START-HERE.md (step 0),
 > docs/agents/ROADMAP-after-0.9.0.md row 5i, T1071, T727 and docs/ios/. You orchestrate on Fable; scope frozen to T1071;
 > docs and my clicks, no feature work; at most 2 lanes (Sonnet for the checklist and listing pages, Opus only where
 > a privacy or compliance answer needs the code read), one review round. Write one page under docs/ios/ I
@@ -196,7 +196,7 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 > restart page.
 
 **S. Store content (beside 5i)**
-> First make a scratchpad worktree of origin/main and read from it. Then docs/agents/START-HERE.md (step 0),
+> First make a scratchpad worktree of origin/main and read from it (run `scripts/worktree-setup.sh` in it once). Then docs/agents/START-HERE.md (step 0),
 > docs/agents/ROADMAP-after-0.9.0.md row S, T1072, T1076, T319. You orchestrate on Fable; scope frozen to T1072 + T1076; Sonnet
 > lanes, at most 2, one review round. First fix the reshoot tool (T1076) so it builds its own store-shots export.
 > Then show me 2–3 directions for the screenshot set as pictures, in chat, and wait for my pick. Then ONE new set
@@ -207,7 +207,7 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 > either store: hand me the files and the steps. New finds go to the planning chat.
 
 **2b. 0.9.2 hardening (after chat 3)**
-> First make a scratchpad worktree of origin/main and read from it. Then docs/agents/START-HERE.md (step 0) and
+> First make a scratchpad worktree of origin/main and read from it (run `scripts/worktree-setup.sh` in it once). Then docs/agents/START-HERE.md (step 0) and
 > docs/agents/ROADMAP-after-0.9.0.md row 2b. You orchestrate on Fable; scope frozen to row 2b, no features; the four lanes and
 > their models are in the row; one review round; PRs to main with auto-merge once the independent review is clean;
 > heavy jobs only through scripts/heavy.sh. New finds go to the planning chat, which numbers the tickets. When the
