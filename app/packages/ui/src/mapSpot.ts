@@ -1,0 +1,65 @@
+/**
+ * (T1264, owner 2026-11-27: "adress but as query params?") THE MAP'S SPOT IN THE PAGE ADDRESS, ON THE WEB ONLY:
+ * `?lat=<deg>&lon=<deg>&z=<zoom>` — the browse map's centre and zoom, so a reload (or a link copied from the address bar)
+ * opens the map at the same place. Written while the map settles (`apps/mobile` `systemBack.web.ts`, the History API's one
+ * file: it REPLACES the entry, never pushes, so the back rules are untouched) and read once at start (`startLink.web.ts`).
+ *
+ * A LINK THAT OPENS A WATER (or a box, `show`, a spot, a gauge) STILL WINS: the camera is the link's, never the address's
+ * (`mapSpotOf`); and a water on screen carries no spot (`withSpot` is given none there). A spot is a POSITION: never a
+ * section id or a dense id in an address (AGENTS 5) — it is three numbers.
+ */
+import type { Route } from "./route";
+
+/** The three query keys the spot owns, in the order they are written. */
+export const SPOT_KEYS = ["lat", "lon", "z"] as const;
+export interface MapSpot { lat: number; lon: number; zoom: number }
+
+/** Degrees to 5 places (about a metre, as `routeSearch` writes a point), zoom to 2: a reload lands where the map was. */
+const deg = (x: number): string => String(Math.round(x * 1e5) / 1e5);
+const zoomS = (z: number): string => String(Math.round(z * 100) / 100);
+const NUM = /^-?\d+(\.\d+)?$/;
+
+/**
+ * The spot named by a page's query, null when it names none. Throws, naming the key, on a part of one or a value that is
+ * not a place (the start link's rule: a typo never opens some other place silently).
+ */
+export function parseMapSpot(search: string): MapSpot | null {
+  const q = new URLSearchParams(search);
+  const got = SPOT_KEYS.filter((k) => q.has(k));
+  if (got.length === 0) return null;
+  const bad = (k: string, what: string): never => { throw new Error(`start link: ${k}=${q.get(k)} is not ${what}`); };
+  const missing = SPOT_KEYS.find((k) => !q.has(k));
+  if (missing) bad(got[0]!, `a map spot without ${missing} (lat, lon and z come together)`);
+  const num = (k: string, lo: number, hi: number, what: string): number => {
+    const v = q.get(k)!;
+    const n = NUM.test(v) ? Number(v) : NaN;
+    return n >= lo && n <= hi ? n : bad(k, what);
+  };
+  return { lat: num("lat", -90, 90, "a latitude (-90..90)"), lon: num("lon", -180, 180, "a longitude (-180..180)"),
+           zoom: num("z", 0, 24, "a zoom (0..24)") };
+}
+
+/**
+ * The query with the spot set (rounded) or, given null, removed; every other key stays. Returns "" or "?…".
+ * A point's comma and a number's dot read as typed.
+ */
+export function withSpot(search: string, spot: MapSpot | null): string {
+  const q = new URLSearchParams(search);
+  for (const k of SPOT_KEYS) q.delete(k);
+  if (spot) { q.set("lat", deg(spot.lat)); q.set("lon", deg(spot.lon)); q.set("z", zoomS(spot.zoom)); }
+  const out = q.toString().replace(/%3A/gi, ":").replace(/%2C/gi, ",");
+  return out ? `?${out}` : "";
+}
+
+/** The spot the address keeps for a route: only the browse map's (a water, a gauge or an open spot has its own place). */
+export const spotRoute = (r: Route): boolean => r.mode === "browse" && r.spot === null && r.adding === null;
+
+/**
+ * The camera the app opens on: the link's spot, unless the link opens something else — a water (`regs`, or a place `blk`+`m`),
+ * a box (`fit`), `show`, a gauge, an open spot or a browse tab's own, all of which the start link has parsed into `link`
+ * (null: the page names none of them, the spot alone applies). The water link wins.
+ */
+export function mapSpotOf(search: string, link: { route: Route; place: unknown; arrive: unknown; fit?: unknown } | null): MapSpot | null {
+  if (link && (link.place || link.arrive || link.fit || !spotRoute(link.route))) return null;
+  return parseMapSpot(search);
+}

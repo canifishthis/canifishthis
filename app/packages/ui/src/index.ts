@@ -101,6 +101,7 @@ export * from "./dataUpdate";
 // (T234) phone-only notifications: the settings, the permission asked when something is turned on, the schedule
 export * from "./notify";
 export * from "./startLink";
+export * from "./mapSpot";
 export * from "./appLink";
 export * from "./myLocation";
 export * from "./parkingHere";

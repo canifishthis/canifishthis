@@ -6,6 +6,7 @@
 import { BackHandler } from "react-native";
 import type { ReleaseLoader } from "@app/data/release";
 import type { RegsStore } from "@app/data/regs";
+import type { Camera } from "@app/map";
 import type { AddressState, Route, SystemBack } from "@app/ui";
 
 export const systemBack: SystemBack = (back) => {
@@ -21,3 +22,6 @@ export function routeAddress(_a: AddressState): void {}
 
 /** (T369) No address bar: no place to make. */
 export function routeLinks(_open: (() => Promise<RegsStore>) | null, _loader: ReleaseLoader | null): void {}
+
+/** (T1264) No address bar: the map's camera has nowhere to go. */
+export function routeCamera(_c: Camera): void {}
