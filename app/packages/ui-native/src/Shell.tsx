@@ -253,7 +253,7 @@ export function Shell(p: ShellProps) {
   const col = useMapColouring({ source, feed, status: statusHeld ? null : p.status ?? null, pairing: p.pairing ?? null, tiles,
                                 layerStore: p.layerStore, attribution: p.attribution, mapTab: nav.mapTab, mapDay,
                                 epoch: syncState.epoch, settled, gearSettled: settled && quietLine,
-                                salmonOnDemand: !!(p.prefetch && loader), dfoFeed: p.salmonFeed ?? null,
+                                salmonOnDemand: !!(p.prefetch && loader),
                                 runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0,
                                 // (T1189) the card's Info view asks the run timing the Info map asks: one load path

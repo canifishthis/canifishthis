@@ -11,8 +11,8 @@
  * The answer per chain and day was decided at deliver time (`pipeline/deliver/salmon.py`); nothing here reads a rule.
  */
 import { useMemo, useState } from "react";
-import { bookHalves, feedFinfishOn, salmonIssueItems, type MethodFacts, type SalmonFacts } from "@app/core";
-import type { SalmonFeedSource, WaterSource } from "@app/data";
+import { bookHalves, finfishDayLabels, salmonIssueItems, type MethodFacts, type SalmonFacts } from "@app/core";
+import type { WaterSource } from "@app/data";
 import { useAsync } from "./async";
 import { useFeedVersion } from "./feedVersion";
 import { sameFacts, sourceKey } from "./conditionsColour";
@@ -69,19 +69,20 @@ export function useSalmonColour(i: { source: WaterSource; paired: boolean; statu
 /**
  * (T796 A6, owner 2026-11-16: "Closes the whole page") THE WEB'S CUE TO READ THE SALMON FILES FOR THE STANDARD MAP. A DFO
  * "Finfish closure" closes all fishing, so the Standard map paints its stretch closed (map `statusInput`) — which needs
- * the salmon chains on the tiles, and the web reads the salmon files only on the first press of Salmon (`onDemand`). They
- * are read for Standard too (`useSalmonColour`'s `wanted`) only when this is true: the live DFO feed the app already
- * holds (`SalmonFeedSource.latest()`, the same capture the bell and the More tab's Data line read — no request of its
- * own) closes some place to all fishing on the map's day (@app/core `feedFinfishOn`). A day with none reads nothing
- * more. `latest()` never rejects (a failed fetch is reported there and the last capture answers); no feed ever read is
- * no cue — the release's own build day is the status index's to answer.
+ * the salmon chains on the tiles, and the web reads the salmon slices only on the first press of Salmon (`onDemand`). They
+ * are read for Standard too (`useSalmonColour`'s `wanted`) only when this is true: the salmon HEAD (`source.salmonHead`,
+ * no slice; the one `useBookHalves` reads) closes some chain to all fishing on the map's day (@app/core
+ * `finfishDayLabels`). (T1091) Asked of the head as the loader composes it with the live feed (`withLiveSalmon` →
+ * `pickSalmon`), the very answer the map paints from: the feed's capture where it is newer, the release's own salmon
+ * where its file is newer or no capture was ever read — never of the raw feed, which missed a closure the release itself
+ * carries until Salmon was visited. The head is `useSalmonHead`'s, the same read the book's halves use. A day with none
+ * reads nothing more.
  */
-export function useFinfishCue(i: { feed: SalmonFeedSource | null | undefined; day: Date | null; enabled: boolean }): boolean {
-  const dfo = useFeedVersion("dfo");   // a feed the update service took is asked again
-  const on = i.enabled && !!i.feed;
-  const a = useAsync(() => i.feed!.latest(), `finfish-cue:${dfo}:${i.feed?.version?.() ?? 0}`, on);
+export function useFinfishCue(i: { head: SalmonFacts | null; day: Date | null; enabled: boolean }): boolean {
   const today = useBcToday();
-  return on && a.state === "ready" && a.value !== null && feedFinfishOn(a.value, i.day ?? today);
+  const dayKey = wallIso(i.day ?? today);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the day's identity is its date, not the Date object
+  return useMemo(() => i.enabled && !!i.head && finfishDayLabels(i.head, i.day ?? today).length > 0, [i.enabled, i.head, dayKey]);
 }
 
 /** (T213) What the map is handed (`MapProps.method`): the release's bait ban / fly only profiles and the day — the
@@ -133,22 +134,36 @@ export function useIssueColour(i: { source: WaterSource; facts: SalmonFacts | nu
 }
 
 /**
- * (T1029 Q6, owner 2026-11-24: "Yes, stripe it too") THE RULE BOOK'S ONE-HALF CLOSURES for the Standard map: per section,
- * the side of the drawn line its closed half is on (@app/core `bookHalves`, the salmon head's `bs`). Read from the salmon
- * HEAD ALONE (`source.salmonHead`, no `salmon-<r>` slice): the web reads the slices only on the first Salmon press, and
- * these are the Standard map's — a cold Standard map draws them. Asked like the salmon (`useSalmonColour`): on the Map
- * tab, on a proven pair, once the day's status is in and the web has settled; kept per source. Null: none in the release,
- * no salmon, or a source with no head to read.
+ * (T1029 Q6, T1091) THE SALMON HEAD for the Standard map: `source.salmonHead`, no `salmon-<r>` slice (the web reads the
+ * slices only on the first Salmon press), as the loader composes it with the live feed (`withLiveSalmon`), so it is the
+ * very answer the map paints from. ONE read for what the Standard map draws from the salmon: the book's closed halves
+ * (`useBookHalves`) and the cue to read the slices for DFO's finfish closures (`useFinfishCue`). Asked like the salmon
+ * (`useSalmonColour`): on the Map tab, on a proven pair, once the day's status is in and the web has settled; kept per
+ * source, and composed again when the update service takes a new DFO feed. Null: no salmon, or a source with no head.
  */
-export interface HalvesFeedVM { readonly halves: ReadonlyMap<number, "L" | "R"> }
-export function useBookHalves(i: { source: WaterSource; paired: boolean; statusOk: boolean; mapTab: boolean;
-                                   settled?: boolean }): HalvesFeedVM | null {
+export function useSalmonHead(i: { source: WaterSource; paired: boolean; statusOk: boolean; mapTab: boolean;
+                                   settled?: boolean }): SalmonFacts | null {
   const on = i.paired && i.statusOk && i.mapTab && i.settled !== false && !!i.source.salmonHead;
   const [asked, setAsked] = useState<string | null>(null);
   const key = `salmonhead:${sourceKey(i.source)}`;
   if (on && asked !== key) setAsked(key);
-  const head = useAsync(() => i.source.salmonHead?.() ?? Promise.resolve(null), key, asked === key);
-  const halves = head.state === "ready" && head.value ? bookHalves(head.value) : null;
+  const dfo = useFeedVersion("dfo");
+  const head = useAsync(() => i.source.salmonHead?.() ?? Promise.resolve(null), `${key}#${dfo}`, asked === key,
+                        sameFacts("salmonhead", i.source) ?? key);
+  return head.state === "ready" ? head.value : null;
+}
+
+/**
+ * (T1029 Q6, owner 2026-11-24: "Yes, stripe it too") THE RULE BOOK'S ONE-HALF CLOSURES for the Standard map: per section,
+ * the side of the drawn line its closed half is on (@app/core `bookHalves`, the salmon head's `bs`), from the head alone
+ * (`useSalmonHead`), so a cold Standard map draws them. Fixed for the release: a new feed composes a new head over the
+ * same `bs`, and the map is handed the same halves. Null: none in the release, or no head.
+ */
+export interface HalvesFeedVM { readonly halves: ReadonlyMap<number, "L" | "R"> }
+export function useBookHalves(i: { head: SalmonFacts | null; paired: boolean; mapTab: boolean }): HalvesFeedVM | null {
+  const bs = i.head?.payload.bs;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the halves are the head's `bs`, kept by every composition
+  const halves = useMemo(() => (i.head ? bookHalves(i.head) : null), [bs]);
   return useMemo(() => (i.mapTab && i.paired && halves && halves.size ? { halves } : null), [i.mapTab, i.paired, halves]);
 }
 
