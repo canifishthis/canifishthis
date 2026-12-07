@@ -1,10 +1,10 @@
 # T1418 — Every screen checked at the phone's largest text size
 
-Status: IN PROGRESS — filed 2026-12-04; for 0.12.0 (T1411); first pass #649; owner answers Part 1 #661 (merged), layout C Part 2 #663; Report chips grow to 2x on feat/T1418-rules-header-chips; left (Claude): the land notes scroll past 1.3x (his pick); small-map scale/credit/mark in T1435; Help never idle on Android in T1451
+Status: IN PROGRESS — filed 2026-12-04; for 0.12.0 (T1411); first pass #649; owner answers Part 1 #661 (merged), layout C Part 2 #663; Report chips grow to 2x on feat/T1418-rules-header-chips; past 1.3x the Rules tab's land notes scroll (his pick) on feat/T1418-rules-land-notes; small-map scale/credit/mark in T1435; Help never idle on Android in T1451
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1418 | Every screen checked at the phone's largest text size | IN PROGRESS | 04788b3d7, 835af8b88, ac1ad42ac, 7e3895cff, 89f2bdbaf, 094b40c6c, 9e78e96e4, ee86a3c1d | the owner's pick of the Rules-tab header looks at 2x (drawn, mock/T1418-rules-header) |
+| T1418 | Every screen checked at the phone's largest text size | IN PROGRESS | 04788b3d7, 835af8b88, ac1ad42ac, 7e3895cff, 89f2bdbaf, 094b40c6c, 9e78e96e4, ee86a3c1d, 6aad8a002, e467c8706, 6c87ef5bc | the owner looks at the land-notes picture (`T1418-rules-land-notes.jpg`); T1435 small maps; T1451 Help |
 
 Source: owner 2026-12-04: "add a ticket for testing ui with largest text size too".
 
@@ -72,6 +72,16 @@ Source: owner 2026-12-04: "add a ticket for testing ui with largest text size to
 - Proof: `largest-text` on n1_pixel_mapbox (installed over) and `largest-text-ios` on n1_iphone_mapbox, each at 2x and at
   the default size: every screen passes but Android's More > Help (uiautomator idle, T1451). `pnpm -C app check` passed.
   Picture `T1418-files/T1418-report-chips.jpg`.
+
+## Done so far: the Rules tab's land notes (2026-12-07, feat/T1418-rules-land-notes)
+- The owner's pick "keep today but the land notes scroll": past 1.3x the land notes ("Crosses Indigenous land" /
+  "Crosses private land" and the expander) leave the fixed header and are the first thing in the scrolled page
+  (`regs/RegsScreen.tsx`); the rest of the header is as today. At or under 1.3x nothing changes. No new words. The web
+  shares the screen but its font scale is always 1 (react-native-web), so it never changes. Test: `AccessNotice.test.tsx`.
+- Both walks check it on the Rules tab (the notes' box before and after one swipe: pinned at or under 1.3x, gone past it).
+- Proof: `largest-text` (water pages) on n1_pixel_mapbox and `largest-text-ios` on n1_iphone_mapbox, installed over, at 2x
+  and at the default size: all pass. Picture `T1418-files/T1418-rules-land-notes.jpg` (2x before/after opened and scrolled,
+  both phones, then the default size after). Known: the notes' sentence, if open, closes when the OS text size crosses 1.3x.
 
 ## Owner
 - [x] 2026-12-06 — Water Map tab at the largest size: "Downstream" / "Upstream" buttons break inside the word ("Upstrea" / "m"). Options: A stack the two buttons full width one over the other past 1.3x; B drop their arrow icon past 1.3x; C cap their label at 1.3x like the tab labels (Q160); D leave. Picture `T1418-files/`.
