@@ -1,10 +1,10 @@
 # T1112 — A fresh worktree cannot pass the pre-push hook or read the workers' reports: one setup command
 
-Status: OPEN.
+Status: DONE (58b288da9).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1112 | A fresh worktree cannot pass the pre-push hook (no `.venv`) or read the workers' reports (no run tokens): one setup command | OPEN — 0.10.1, tooling | | store content chat 2026-11-24 |
+| T1112 | A fresh worktree cannot pass the pre-push hook (no `.venv`) or read the workers' reports (no run tokens): one setup command | DONE — 0.12.0, tooling | 58b288da9 | none |
 
 Source: store content chat 2026-11-24 23:50 (three of its lanes hit it), and the planning chat and the iOS chat the
 same day. Every chat now works in a scratchpad worktree of origin/main, so every chat hits both.
@@ -38,3 +38,17 @@ Size: S. Owner: no.
 - The T1083 lane's push failed its own hook (a stale entry in `tools/failures.test.ts`) and the lane ended without
   saying so; the orchestrator found it later. The lane brief template gains one line: a lane's last report states
   the push result and the PR number, or the exact failure.
+
+## Built (2026-12-07)
+- `scripts/worktree-setup.sh`: run inside a worktree, it finds the main checkout (`git worktree list`), links `.venv`
+  and the two feeds run tokens (only those that exist there; links, never copies, never printed), runs the pnpm
+  install, sets `core.hooksPath`, says whether `PIPELINE_PY` is needed (not once `.venv` is linked), and prints each
+  step. It refuses in the main checkout, never writes there, leaves a wrong existing path alone (exit 1), and a second
+  run changes nothing. Each step runs on its own (a failed one never skips the next).
+- `before_push.py` (missing interpreter, exit 2), `scripts/test-env.sh` (so `fast-fail.sh` and every runner) and
+  `pipeline reports` (UNREAD line) name the command. START-HERE (step 0), START-HERE-ios, the roadmap's chat prompts
+  and the 0.12.0 restart page "Where" name it too.
+- Tests: `pipeline/tests/test_worktree_setup.py` (a temp repo with a worktree and a fake `pnpm`); each message test and
+  each script behaviour was shown to fail with its guard removed.
+- Not done: the lane-brief line "a lane's last report states the push result and the PR number" (no lane-brief template
+  file exists in the repo; the brief is written per chat).
