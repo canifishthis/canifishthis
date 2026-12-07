@@ -227,6 +227,10 @@ describe("the group's parts, mouth first (the release's `part_ix`)", () => {
     expect([WATER_MAP_WORDS.parts, WORDS.PARTS_TITLE]).toEqual(["Parts of this water", "Parts of this water"]);
   });
 
+  it("(T1418, owner 2026-12-06 \"C\") the short card's row, whole", () => {
+    expect(WATER_MAP_WORDS.more).toBe("More about this water");
+  });
+
   it("Cowichan: four parts in a line, the marks as stored", () => {
     const g = waterGroup([COWICHAN], NO_ENDS);
     expect(order(g)).toEqual([

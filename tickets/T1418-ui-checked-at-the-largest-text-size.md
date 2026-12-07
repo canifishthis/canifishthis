@@ -1,10 +1,10 @@
 # T1418 — Every screen checked at the phone's largest text size
 
-Status: IN PROGRESS — filed 2026-12-04; for 0.12.0 (T1411); first pass #649; the owner's 2026-12-06 answers, Part 1 built on fix/T1418-owner-answers (2026-12-06); left (Claude): Part 2, the Map tab layout C, after #656; Android after-proof of the last two menu fixes (the kept emulator lost its install, see Done so far)
+Status: IN PROGRESS — filed 2026-12-04; for 0.12.0 (T1411); first pass #649; owner answers Part 1 #661 (merged), layout C Part 2 #663; left (Claude): the Rules-tab header options at 2x (pictures, his pick), Report chips grow to 2x; small-map scale/credit/mark in T1435; Help never idle on Android in T1451
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1418 | Every screen checked at the phone's largest text size | IN PROGRESS | 04788b3d7, 835af8b88, ac1ad42ac, 7e3895cff, 89f2bdbaf, 094b40c6c | Part 2 (Map tab layout C) after #656; Android after-proof of the two menu fixes |
+| T1418 | Every screen checked at the phone's largest text size | IN PROGRESS | 04788b3d7, 835af8b88, ac1ad42ac, 7e3895cff, 89f2bdbaf, 094b40c6c | Rules-tab header options at 2x (his pick); Report chips grow to 2x |
 
 Source: owner 2026-12-04: "add a ticket for testing ui with largest text size too".
 
@@ -48,12 +48,22 @@ Source: owner 2026-12-04: "add a ticket for testing ui with largest text size to
   phones: More, Settings, Notifications, Offline maps, Help, Glossary, Sources, About, Report, Spots, the map key.
 - Proof: `run-ios.mjs largest-text-ios` passed at the top size (capped 2x) and at the default size (89f2bdbaf);
   `run.mjs largest-text` on Android at 2x (7e3895cff): all screens pass but the picked-row check (the button is on the
-  picture; the check now names what it read) and a uiautomator idle flake on Help. The Android re-run (89f2bdbaf,
-  094b40c6c) did not start: n1_pixel_mapbox had no app installed (twice, after boot), and a first install there is a new
-  Mapbox user, so it was not made. Pictures: `T1418-files/T1418-answers-*.jpg` (befores: `T1418-after-01`, `-05`, `-06`, `T1418-ios-after-01`).
+  picture; the check now names what it read) and a uiautomator idle flake on Help. Android re-run on #661's head
+  (47a0e9f1f): 18/19 at 2x and at the default size, the picked-row check passes; the one fail is More: Help, never idle
+  for uiautomator at every size (T1451). The kept emulator had lost the app (T1450); it was installed fresh (a new
+  Mapbox user, logged). Pictures: `T1418-files/T1418-answers-*.jpg` (befores: `T1418-after-01`, `-05`, `-06`, `T1418-ios-after-01`).
 - Not built, the look would change (for the owner): at 2x the water page's fixed header (name, day, part, tabs, chips,
   land notes) fills about 60% of the screen on the Rules tab, so the page scrolls in a small window
   (`T1418-answers-ios-possession.jpg`); Settings' "Download over mobile data" segments wrap to two rows.
+
+## Done so far: layout C (Part 2, 2026-12-06)
+- From 1.3x up a phone's water Map tab is the owner's C (`water/WaterMapView.tsx`, `grown`). The map keeps 34%. The short
+  card holds the part's name whole, ▼ / ▲ stacked full width (never cut), Show regulations, and "Save satellite for
+  offline" or the saved-part card. A "More about this water" row (`WATER_MAP_WORDS.more`) holds the parts, the where
+  line, the exit and the report; back closes it, and another water opens it shut. The default size is unchanged.
+  `tools/water-map-steps-layout.test.ts` holds the phone's steps still below 1.3x only. `KNOWN_OPEN` is empty.
+- Proof (Part 1 + 2 merged locally): iOS 2x and default, Android 2x and default, `largest-text` on the kept phones.
+  Picture `T1418-files/T1418-layout-c.jpg`: Android 2x before | Android 2x after | iPhone 2x after | iPhone default.
 
 ## Owner
 - [x] 2026-12-06 — Water Map tab at the largest size: "Downstream" / "Upstream" buttons break inside the word ("Upstrea" / "m"). Options: A stack the two buttons full width one over the other past 1.3x; B drop their arrow icon past 1.3x; C cap their label at 1.3x like the tab labels (Q160); D leave. Picture `T1418-files/`.
@@ -72,4 +82,7 @@ Source: owner 2026-12-04: "add a ticket for testing ui with largest text size to
   → 2026-12-06 (dialog, after that picture): Layout: "Could we make android and iOS have the same max size look? Like limit iOS sizing to be same as androids max? Then it is easier? Then we choose the best one for it what you think?" When it applies: "From 1.3x only (Recommended)". Follow-up dialog ("cap iOS at Android's 2x, then C?"): "Cap 2x, new pictures". Both phones cap text growth at 2x; A-C are redrawn at 2x on both phones before he picks; the layout applies from 1.3x and the default size stays as today. (Pictures at the 2x cap were drawn; his pick is the next line.)
 - [x] 2026-12-06 — Water Map tab at the 2x cap, redrawn on both phones (sheet `T1418-map-layout-2x.png` on branch `mock/T1418-map-layout`): Today, A map 40%, B steps on the map, C short card + "More about this water".
   → 2026-12-06 (dialog): "Yes short card except we want the satellite thing on it too. Also make sure scale and attribution + watermark are done proper on these small maps too like this gauge and facts maps". That is C, with "Save satellite for offline" kept on the short card, not behind More. NOT built in #649: the 0.12.0 chat builds C in the T1418 follow-up after #649 merges; the small maps' scale, credit and Mapbox mark go to the T1435 work.
-
+- [x] 2026-12-06 — At 2x: the water Rules tab's fixed header fills about 60% of the screen; Settings' mobile-data choices
+  wrap to two rows; the Report kind chips stay capped at 1.3x (picture: before at 2x, Android, sent in chat).
+  → 2026-12-06 (dialog): Rules header "Draw options first (Recommended)": 2-3 whole looks at 2x on both phones, his pick,
+  nothing built before. Settings "Leave it (Recommended)". Report chips "Let them grow (Recommended)": up to the 2x cap.
