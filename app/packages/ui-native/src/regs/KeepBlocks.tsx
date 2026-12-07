@@ -230,9 +230,11 @@ export function PossessionRow({ possession, palette, actions }: { possession: Po
     <RegsPress testID="keep-possession" accessibilityRole="button" onPress={() => actions.onSheet(possession.open)} box={ROW}
                style={{ marginTop: 8, marginHorizontal: GUTTER, paddingVertical: 9, minHeight: 44, flexDirection: "row", alignItems: "center", borderTopWidth: 1.5, borderTopColor: palette.ink }}>
       <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <Text style={[TYPE.regsBody, { color: palette.ink, flex: 1 }]}>{possession.label}</Text>
-          {!!possession.value && <Text style={[TYPE.regsBodyBold, { color: palette.ink }]}>{possession.value}</Text>}
+        {/* (T1418) the label and the value side by side when both fit (the default size, as before); at a large text size
+            the value drops under the label, still at the right, so no word breaks inside itself ("Possessio" / "n") */}
+        <View testID="keep-possession-line" style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 8 }}>
+          <Text style={[TYPE.regsBody, { color: palette.ink, flexGrow: 1, flexShrink: 1 }]}>{possession.label}</Text>
+          {!!possession.value && <Text style={[TYPE.regsBodyBold, { color: palette.ink, marginLeft: "auto" }]}>{possession.value}</Text>}
         </View>
         {/* (T670 K1) the fish the value does not hold for, and the water's own possession limits: never only in the sheet */}
         {possession.also.map((t, i) => (

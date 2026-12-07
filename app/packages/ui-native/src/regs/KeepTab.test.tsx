@@ -44,6 +44,9 @@ describe("<KeepTab> over the frozen pages", () => {
     expect(drawn).toEqual(["keep-strip", "keep-trout", "keep-otherfish", "keep-possession", "keep-wherenot"]);
     expect(drawn).toEqual(keep.order.map(idOf));
     expect(screen.getByTestId("keep-possession").textContent).toBe("Possession2 days’ quota");
+    // (T1418) the value wraps under its label when both do not fit (at 2x "Possession" broke inside the word)
+    const line = screen.getByTestId("keep-possession-line") as HTMLElement;
+    expect([line.style.flexWrap, (line.lastElementChild as HTMLElement).style.marginLeft]).toEqual(["wrap", "auto"]);
   });
 
   it("vedder_1010 (rows 32): the white sturgeon row's stored stamp drawn under it, its document a link to the Licence tab", () => {
