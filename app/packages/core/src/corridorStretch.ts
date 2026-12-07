@@ -280,6 +280,13 @@ export function moveRing(s: Stretch, i: 0 | 1, km: number, total: number): Stret
   return i === 0 ? [Math.max(0, Math.min(k, lowMax)), s[1]] : [s[0], Math.min(total, Math.max(k, tenth(s[0] + step)))];
 }
 
+/** (T1449) Ring `i` dragged to the finger's place `p`: the river's point nearest it within `snapWithin` of the ring's km,
+ *  held by `moveRing`; the same stretch object when nothing moved (the caller's state then does not change). */
+export function dragRing(river: Pick<RiverLine, "pts" | "cum" | "km">, s: Stretch, i: 0 | 1, p: LonLat): Stretch {
+  const next = moveRing(s, i, snapKm(river, p, s[i]), river.km);
+  return next[0] === s[0] && next[1] === s[1] ? s : next;
+}
+
 /** Ring `i` moved one step down (-1) or up (1) the river: a screen reader's way to move it (the ring's adjust actions). */
 export function stepRing(s: Stretch, i: 0 | 1, dir: 1 | -1, total: number): Stretch {
   const step = stretchStep(total);
