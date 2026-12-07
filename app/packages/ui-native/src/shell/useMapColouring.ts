@@ -225,7 +225,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const runsOffered = !!runTiming;
   const runs = useRunTiming({ source: runTiming, wanted: mapTab === "runs" || infoAsked, paired, tiles: vintage.tiles,
-                              store: runSpeciesStore });
+                              store: runSpeciesStore, epoch });
   // (T1013) a phone reads the Runs feed ahead, idle after the map is paired: the tab's first open finds it read
   usePrewarmRuns(runTiming, paired);
   const runsShown = mapTab === "runs" && runs.feed !== null;

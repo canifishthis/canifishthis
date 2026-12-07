@@ -20,7 +20,7 @@
  * not copied: there is one list of these pages in the app (tools/one-menu.test.ts).
  */
 import { createContext, useContext, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { RefreshControl, ScrollView, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { useLayoutClass, useNotifications } from "@app/ui";
@@ -81,7 +81,14 @@ export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onP
     <Wide.Provider value={wide}>
       <View testID="more-screen" style={{ flex: 1, backgroundColor: palette.wash }}>
         <Head vm={vm} palette={palette} onBack={onBack} />
-        <ScrollView testID="more-scroll" {...arrowFocusProps()} contentContainerStyle={{ paddingBottom: SPACE.s4 * 2 }}>
+        {/* (T1111, owner 2026-11-25: "more page should have refresh by swipping down standard") a pull down runs the sync button's
+            own action (one refresh path); the system's spinner shows while it checks and the Data block says the result.
+            A browser draws no pull control: react-native-web's stub does nothing. */}
+        <ScrollView testID="more-scroll" {...arrowFocusProps()} contentContainerStyle={{ paddingBottom: SPACE.s4 * 2 }}
+                    refreshControl={sync && onSync
+                      ? <RefreshControl testID="more-refresh" refreshing={sync.kind === "checking"} onRefresh={onSync}
+                                        tintColor={palette.accent} colors={[palette.accent]} progressBackgroundColor={palette.card} />
+                      : undefined}>
           {wide
             ? (
               <View testID="more-columns"

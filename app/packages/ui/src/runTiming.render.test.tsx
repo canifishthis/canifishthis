@@ -17,3 +17,21 @@ describe("Runs' day", () => {
     expect(result.current.today).toBe(pentadOf(NOW));
   });
 });
+
+describe("(T552 item 5) Runs asks again for a new release", () => {
+  it("the tiles changing (a release applied in the running app) or a sync epoch asks the source once more", async () => {
+    let asks = 0;
+    const source = { latest: async () => { asks += 1; return null; } };
+    const { rerender } = renderHook((p: { tiles: string; epoch: number }) =>
+      useRunTiming({ source, wanted: true, paired: true, tiles: p.tiles, epoch: p.epoch, now: NOW }), { initialProps: { tiles: "a.1", epoch: 0 } });
+    await act(async () => {});
+    rerender({ tiles: "a.1", epoch: 0 });
+    await act(async () => {});
+    expect(asks).toBe(1);
+    rerender({ tiles: "b.1", epoch: 0 });
+    await act(async () => {});
+    rerender({ tiles: "b.1", epoch: 1 });
+    await act(async () => {});
+    expect(asks).toBe(3);
+  });
+});

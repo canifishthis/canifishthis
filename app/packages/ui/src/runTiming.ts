@@ -60,10 +60,14 @@ export const RUNS_PLAY_MS = 650;
  * version ("<handles>.<build>"), `paired` the release / tiles pair proven. `store` keeps the species chosen.
  */
 export function useRunTiming(i: { source: RunTimingSource | null | undefined; wanted: boolean; paired: boolean;
-                                  tiles: string | null; store?: RunSpeciesStore | null; now?: Date }): RunTimingVM {
+                                  tiles: string | null; store?: RunSpeciesStore | null; now?: Date;
+                                  /** (T552 item 5) the sync epoch: a feed check that found something new asks again */
+                                  epoch?: number }): RunTimingVM {
   const [asked, setAsked] = useState(false);
   if (i.wanted && i.source && !asked) setAsked(true);
-  const got = useAsync(() => i.source!.latest(), "runtiming", asked && !!i.source);
+  // (T552 item 5) ASKED AGAIN when the device takes another release (its tiles change) or a check finds something new
+  // (`epoch`): the source holds an hour, but re-reads at once for another atlas; the set on screen stays until the answer
+  const got = useAsync(() => i.source!.latest(), `runtiming:${i.tiles ?? ""}:${i.epoch ?? 0}`, asked && !!i.source, "runtiming");
   const data = got.state === "ready" ? got.value : null;
   const facts = data?.facts ?? null;
   const species = useMemo(() => (facts ? runSpecies(facts) : []), [facts]);

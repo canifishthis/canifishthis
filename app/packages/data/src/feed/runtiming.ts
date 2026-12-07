@@ -46,7 +46,7 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
                                       gate?: FeedGate } = {}): RunTimingSource {
   const root = base.replace(/\/$/, "");
   const ttl = opts.ttlMs ?? RUN_TIMING_TTL_MS, now = opts.now ?? Date.now;
-  let held: { at: number; p: Promise<RunTimingData | null> } | null = null;
+  let held: { at: number; p: Promise<RunTimingData | null>; handles: string | null } | null = null;
   const facts = (c: Captured): RunTimingFacts | null => {
     const index = parseRunTimingIndex(c.index);
     if (!index) return null;
@@ -110,9 +110,11 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
   };
   return {
     latest() {
-      if (!held || now() - held.at > ttl) {
+      // (T552 item 5) the device took another release (its tiles' handles moved): the hour's hold is for the old atlas
+      const handles = opts.handles?.() ?? null;
+      if (!held || now() - held.at > ttl || held.handles !== handles) {
         const p = get();
-        const h = { at: now(), p };
+        const h = { at: now(), p, handles };
         held = h;
         // (T552 item 5) a null answer is never held: the next ask tries again
         void p.then((v) => { if (v === null && held === h) held = null; });

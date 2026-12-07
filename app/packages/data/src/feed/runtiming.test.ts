@@ -110,4 +110,17 @@ describe("httpRunTiming", () => {
     expect(onNew?.facts.handles).toBe("h2");
     expect(store.text).not.toBe(kept);
   });
+
+  it("(T552 item 5) the hour's hold is for the atlas it read: the device taking another release asks again at once", async () => {
+    const calls: string[] = [];
+    let mine = "h";
+    const src = httpRunTiming("o", memStore(), serve({ "index.json": JSON.stringify(index), "runs-a.json.gz": runs,
+                                                       "paint-b.json.gz": paint }, calls), { handles: () => mine, ttlMs: 3_600_000 });
+    await src.latest();
+    await src.latest();
+    expect(calls.filter((c) => c === "index.json")).toHaveLength(1);
+    mine = "h2";
+    await src.latest();
+    expect(calls.filter((c) => c === "index.json")).toHaveLength(2);
+  });
 });
