@@ -1,10 +1,10 @@
 # T1437 — Thunderbird Creek (Squamish) shows two overlapping lines
 
-Status: IN REVIEW — owner: see ## Owner; left (Claude): second review, then merge
+Status: PARTIAL — merged #657; owner: see ## Owner (look at Thunderbird after the next data build)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1437 | Thunderbird Creek (Squamish) shows two overlapping lines | IN REVIEW | 8b0051cf0, e7ed4feda | second review + merge; next build shows one Thunderbird line |
+| T1437 | Thunderbird Creek (Squamish) shows two overlapping lines | PARTIAL | #657 | owner: next build shows one Thunderbird line |
 
 Source: owner, 2026-12-06: "thunderbird creek is very weird it has 2 streams that overlap each other and one is
 unnamed but is clearly the same creek … we need to clean it up and make sure it is handled right … so next build can
