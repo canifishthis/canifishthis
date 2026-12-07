@@ -3,7 +3,7 @@
  * Android and in the device's units, so it sat under the status bar in miles. Updated when the camera settles, not per
  * frame of a pinch.
  */
-import { Text, View } from "react-native";
+import { PixelRatio, Text, View, useWindowDimensions } from "react-native";
 import { GEOMETRY, type footRow } from "../chrome";
 import type { MapChrome } from "../map-props";
 import { metricScale } from "./scale";
@@ -18,6 +18,13 @@ export function ScaleBar({ at, row, furniture }: {
   furniture: MapChrome;
 }) {
   const scale = metricScale(at.lat, at.zoom, SCALE_MAX_WIDTH);
+  // (T1418) past the default text size the label ("5 km") is wider than a short ruler and was cut ("5 k…"): then, and only then,
+  // the box is as wide as its label needs (the label's own size scales with the OS text size); the RULER under it stays the
+  // measured length (the bar's length is the measurement). At the default size the box is the ruler, as before.
+  useWindowDimensions();   // re-read when the OS text size changes
+  const fontScale = Math.max(PixelRatio.getFontScale() || 1, 1);
+  const labelWidth = fontScale > 1 ? Math.ceil([...scale.label].length * 7.2 * fontScale) + 8 : 0;
+  const ruler = Math.round(scale.width);
   return (
     // THE WEB'S SCALE BAR (controls.css `.maplibregl-ctrl-scale`): bottom-left (T424), a RULER — a hairline with a tick at
     // each end, the distance above its left end, a paper halo and no box — so the bar's LENGTH is the measurement
@@ -27,7 +34,7 @@ export function ScaleBar({ at, row, furniture }: {
     // review; the unwrapped map does not)
     <View pointerEvents="none" accessibilityLabel="scale"
           style={{ position: "absolute", left: row.scaleLeft, bottom: row.foot,
-                   width: Math.round(scale.width) }}>
+                   width: Math.max(ruler, labelWidth) }}>
       {/* (T1400) THE CARD UNDER THE RULER, over the map: a gauge label ("1.4× today") is a symbol in the map and can sit
           where the scale is; the map cannot keep a symbol clear of this view, so this is opaque and hides it. The web's
           scale has the same card (controls.css), 5 px round the ruler and a muted frame. */}
@@ -41,7 +48,7 @@ export function ScaleBar({ at, row, furniture }: {
         {scale.label}
       </Text>
       <View style={{ height: 7, borderLeftWidth: 1.5, borderRightWidth: 1.5, borderBottomWidth: 1.5,
-                     borderColor: furniture.ink }} />
+                     borderColor: furniture.ink, width: ruler }} />
     </View>
   );
 }

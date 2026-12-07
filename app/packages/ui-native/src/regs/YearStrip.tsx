@@ -13,6 +13,7 @@ import { TaggedTitle } from "./SourceTag";
 import Svg, { Polygon, Rect } from "react-native-svg";
 import { CLOSED_STRIPES, FLIES_STRIPES, UPRIGHT_STRIPES, stripes, type StripeSet } from "./stripes";
 import { keepHeadWord, salmonStripAria, legendText, type SalmonDrawn, type SalmonStripVM, type StripVM } from "@app/core";
+import { useCappedScale } from "../textScale";
 import { TYPE } from "../type";
 import { GUTTER, type Palette } from "../theme";
 import { useCoachTarget } from "../CoachMarks";
@@ -103,9 +104,12 @@ function BarHead({ title, tag, one, word, wordID, tone, palette, titleID, meta, 
 /** the day's mark over the bar, once for the whole calendar block (the first bar draws it; `dated`) */
 function DateRow({ todayAt, dateLabel, palette, show }: { todayAt: number; dateLabel: string; palette: Palette;
   /** the bar's width is measured (as the tick's is): the row's room is there before, so the block does not jump */ show: boolean }) {
+  // (T1418) the label is read at the OS text size (up to the page's cap): its row, box and centring grow with it, so at the largest
+  // size "Dec 6" no longer lies over the bar's name and tag
+  const scale = useCappedScale();
   return (
-    <View testID="calendar-date" aria-hidden importantForAccessibility="no-hide-descendants" style={{ height: 16, marginBottom: 2 }}>
-      {show && <Text style={[TYPE.metaSemi, { position: "absolute", top: 0, left: `${todayAt * 100}%` as const, marginLeft: -41, width: 82, textAlign: "center",
+    <View testID="calendar-date" aria-hidden importantForAccessibility="no-hide-descendants" style={{ height: 16 * scale, marginBottom: 2 }}>
+      {show && <Text style={[TYPE.metaSemi, { position: "absolute", top: 0, left: `${todayAt * 100}%` as const, marginLeft: -41 * scale, width: 82 * scale, textAlign: "center",
                                      lineHeight: 12.48, color: palette.ink }]}>{dateLabel}</Text>}
     </View>
   );
