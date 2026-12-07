@@ -40,12 +40,19 @@ echo $pid >"$FAKE_DIR/pid"
 emu_stop emulator-5580 $pid
 kill -0 $pid 2>/dev/null && { echo ALIVE; kill $pid; } || echo GONE`;
   const t0 = Date.now();
-  // tty: bash under a pseudo-terminal with job control, as session.sh's cleanup on the owner's terminal
-  const [cmd, argv] = tty ? ["script", ["-q", "/dev/null", "bash", "-c", script]] : ["bash", ["-c", script]];
+  // tty: bash under a pseudo-terminal with job control, as session.sh's cleanup on the owner's terminal. script(1) differs:
+  // BSD/macOS takes the command as its trailing arguments; util-linux (CI's Linux runner) takes one string after -c (the
+  // script rides in the environment, so nothing is quoted twice) and -e returns the child's status
+  const [cmd, argv] = !tty ? ["bash", ["-c", script]]
+    : process.platform === "darwin" ? ["script", ["-q", "/dev/null", "bash", "-c", script]]
+    : ["script", ["-q", "-e", "-c", 'bash -c "$EMU_STOP_SCRIPT"', "/dev/null"]];
   const r = spawnSync(cmd, argv as string[], {
     encoding: "utf8", timeout: 60_000, stdio: ["ignore", "pipe", "pipe"],   // script(1) needs a stdin it can ioctl or /dev/null
-    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, FAKE_DIR: dir, EMU_STOP_WAIT_S: "3", EMU_STOP_KILL_S: "0", ...env },
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, FAKE_DIR: dir, EMU_STOP_WAIT_S: "3", EMU_STOP_KILL_S: "0",
+           EMU_STOP_SCRIPT: script, ...env },
   });
+  // the harness itself ran (a script(1) that refused its arguments prints nothing, which must not read as a stop that hung)
+  if (tty && r.signal === null && !/LOG /.test(r.stdout)) throw new Error(`script(1) harness did not run: ${r.stderr.trim()}`);
   return { out: r.stdout.replace(/\r/g, ""), rc: r.status, ms: Date.now() - t0, calls: readFileSync(join(dir, "calls"), "utf8").trim().split("\n") };
 }
 
