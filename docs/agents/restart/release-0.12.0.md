@@ -12,32 +12,30 @@
    files, one review round each, then `scripts/before_pr.sh --enqueue` (AGENTS W47; never `gh pr merge --auto`).
    No cut or staging until 0.12 is complete; the cut is the owner's.
 
-## State (2026-12-06 evening UTC, after the second 12-06 chat)
-- Merged 12-06: #646 (live Mapbox detail pictures in the corridor save window; "The picture did not load. Check your
-  internet." approved). #650 T1434 (About long press opens the Developer card, phones only) is in the merge queue.
-- Open (the PR body says what is left; worktree `~/dev/personal/wt-<ticket>`):
-  - T1418 #649 draft (largest text, wt-T1418): review fixes, an Android run, check, then `before_pr.sh --enqueue`.
-    Its ticket holds his 12-06 answers; a follow-up PR builds them after #649 merges: a shorter search hint, the day
-    sheet's Earlier/Today/Later in view, the salmon tag reads "DFO" always, the search pick name wraps between words
-    and its Open button scrolls clear of the sticky header. Menus at large text need a wider look (his words).
-  - T1435 #652 (owner pick A, wt-T1435-build): the SDK (i) off, a printed credit line by the logo, tap opens our card.
-    Review round done and fixed (1229b6451); left: the phone pictures in the PR body, then `before_pr.sh --enqueue`.
-    Close #648 (the proposal PR) once #652 merges.
-- Lanes in the 12-06 chat may still be finishing #649 and #652; read the PRs before starting either again.
+## State (2026-12-07 03:50 UTC, after the third 12-06 chat)
+- Merged 12-06: #649, #655, #656 (corridor rings, picker A), #660 (T1449 ring follow-ups filed), #661 (T1418 part 1),
+  #662 (T1450, T1451 filed). His answers on #656 (card words kept; a saved lake's card shows only "Satellite saved")
+  are in `tickets/T1411-files/corridors-picker-proposal.md`.
+- #663 T1418 layout C (wt-T1418-layout): main merged in, his answers recorded; in `before_pr.sh --enqueue`. When it
+  merges, remove wt-T1418-layout, wt-T1418-answers, wt-T1418-proof.
+- Lanes started in the third chat (read the branch or PR before starting any again):
+  - T1436 layers-sheet tap opens the water under it: ui, wt-T1436-layers-tap, fix/T1436-layers-tap.
+  - T1450 (sync before the emulator kill in session.sh) + T1451 (Help never idle on Android): wt-T1450-T1451-testbed,
+    fix/T1450-T1451-testbed.
+  - T1418 Report chips grow to 2x (his answer, build) + Rules-tab header at 2x: pictures of 2-3 looks only, on
+    mock/T1418-rules-header; nothing built until he picks. wt-T1418-rules-header, feat/T1418-rules-header-chips.
+- Each lane: check its work and pictures, one independent review, `gh pr ready`, then `before_pr.sh --enqueue` (the
+  chat runs it). The Rules header looks go to him as images, then a dialog.
 
-## For the owner (asked; answered 12-06, build or redraw now)
-- Corridor picker round 2 (`tickets/T1411-files/corridors-picker-v2.png`, mock branch mock/T1411-picker-proposal in
-  wt-T1411-corr-mock): A picked, drag two rings on the river ("From x km to y km" under the map, whole river first).
-  He also asked for an example picture of each detail (Standard / Close-up); show that look before building it.
-- T1418 water Map tab at large text (mock/T1418-map-layout in wt-T1418-mock): "Cap 2x, new pictures": both phones
-  cap text growth at 2x; redraw A (map 40%, card scrolls), B (steps on the map), C (short card + "More about this
-  water") at 2x on both phones, then ask; it applies from 1.3x, the default size unchanged.
+## For the owner (to ask)
+- T1418 Rules-tab header at 2x: the lane's sheet of looks.
+- Small maps (gauge, facts): scale, attribution and watermark "done proper" (his words). The scale is absent (T1297
+  his choice), so pictures of a scale on the small maps first, plus a gauge-map device shot, when a phone is free.
 - A7, his: deploy the feeds worker to production (T1374 Owner block).
 
 ## Next, in order
-1. Land #649 and #652. Build corridor A (ring drag) as a ui lane; pictures of the Standard / Close-up examples and
-   the T1418 2x layouts, then ask. T1436 (a tap on the layers sheet may open the water under it).
-2. Build those picks; T1421 store shots from the phones after T1435 is in.
+1. Land #663 and the three lanes; ask the Rules header and small-map questions.
+2. T1449 ring follow-ups; T1421 store shots from the phones.
 3. T1411 steps 4-6 (map speed, small UI, tooling); step 7 T1191 naming with T1425 (a data build, diff to owner).
 4. At the cut (owner's): release step 5 regs fixtures; T1414's cut list.
 
