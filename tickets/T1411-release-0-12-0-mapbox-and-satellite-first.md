@@ -1,10 +1,10 @@
 # T1411 — Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work
 
-Status: OPEN — steps 1 (#597, #600) and 2 (corridors #634, #637) merged by 2026-12-05; steps 3-7 left
+Status: OPEN — steps 1-2 merged (corridors #634, #637, #646, #656); scope split 2026-12-07 into 0.12.0 batches 1-6 and a 0.12.1 patch (below)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1411 | Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work | OPEN | — | steps 1-2 merged (#597, #600, #634, #637; corridor look questions in `T1411-files/corridors-save.md`); steps 3-7 (crashes, map speed, small UI, tooling, T1191 naming); the cut is the owner's |
+| T1411 | Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work | OPEN | — | steps 1-2 merged; batches 1-6 of "Scope split" left (crashes, small UI, map + satellite, one tile rebuild, release essentials, naming); then 0.12.1; the cut is the owner's |
 
 Source: owner 2026-12-04 (T1412 `## Owner`): "we want all the small app only stuff but also we want the offline
 satellite stuff too ... then later we can do correctness since that eats tokens so it can be a later data release";
@@ -62,6 +62,30 @@ evict the satellite cache.
   loaded, download / progress / storage states), for his pick.
 - The proposal (web app, owner 12-05 "first wave uses webapp"): `T1411-files/corridors-proposal.md`, sheets
   `corridors-proposal-map.png`, `corridors-proposal-save.png`. Merged #634, #637 (`T1411-files/corridors-save.md`).
+
+## Scope split (owner 2026-12-07, for credits; replaces the order of steps 3-6 below)
+Owner: "can we split this up into 0.12 and patch release following? we want to scope for credits here": flaky tests
+after 0.12; step 1 split into appearance (in) and performance (the pan lag "might be fixed by map box", patch);
+step 5 "all good to do"; step 6 "the super easy or essential items"; step 7 "needed just before release"; "group
+steps better too so we avoid pr churn ... like all small ui etc etc together". One PR per batch, batches on disjoint files.
+
+0.12.0:
+1. App crashes (one PR): T1060, T1093, T1123, T1282, T1381, T1375 (owner: "All six in 0.12").
+2. Small UI (`ui` agent; in flight T1380/T1100 #694, T797/T1075/T1407 #695, T1379/T1403, T1292): left T1377, T1111,
+   T1303, T552's rest, T883's rest, T1148's privacy words.
+3. Map and satellite: T1378 (pick A, 2026-12-03, a switch on every map), T1264, T1091 with T1104, T733.
+4. One tile rebuild, after T1438 + T1439 (other chat): T1440-T1447 all in 0.12 (owner: "in 0.12 we did a lot of work
+   making sure they were good already"), with T1394's label points in the same rebuild. Order as in T1324.
+5. Release and feeds essentials (all S): T1276, T1064, T1393, T1147, T1130, T1353, T1226, T1230, T1253, T1339, T1136,
+   T1161, T1114.
+6. Just before the cut: T1196, then T1191 + T1425 (data build, binding diff to the owner), T1199.
+Then the cut (owner's): the phone pass (T1073, T1338, T1354, T1317), T1414's cut list.
+
+0.12.1 (the patch after): flaky T1300, T1265; performance T1376 (measured on Mapbox first) and T1154's bench; T1386;
+T1164; tooling medium T1103, T1135, T1144, T1193, T560, T667, T1455, T558, T1174, T1141, T1074, T1166, T404/T240;
+T1413 as lanes pass. Postponed past 0.12: the Mapbox nonprofit application (T1155).
+Step 2 is closed: corridors built; T79's corridor half done, pools parked; the web has no corridor (tests
+`map-props-gate.test.ts`, `layers.test.ts`).
 
 ## 3. Crashes and the flaky tests
 T1374 PMTiles "wrong magic number" still climbing (read the platform split first) · T1375 two new crash kinds ·
@@ -148,3 +172,8 @@ Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's b
   second emulator extra user is okay": AVD `n1_pixel_b` (port 5584, `heavy-job-4.lock`), first install logged.
 - [x] 2026-12-04 — T1191 (the naming model) against the app-only scope → "this seems obsolete? "; shown it is half
   done (access tags built, the composer never built): "Keep it in 0.12.0" (2026-12-04). Step 7 above.
+- [x] 2026-12-07 — the 0.12.0 / 0.12.1 split ("Scope split" above). Tile chain T1440-T1447 → "in 0.12 we did a lot of
+  work making sure they were good already" (all in 0.12). Crashes → "All six in 0.12 (Recommended)". T79 → "close
+  corridor and pools parked. make sure no corridor layer in web too." (checked: none; two tests guard it). T1155's
+  handoff extras → "we are on mapbox now so dont need the first 2 and the application to mapbox non profit can be
+  postponed".

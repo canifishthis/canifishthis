@@ -43,9 +43,9 @@
 ## Next, in order
 1. Land T1459, T1460, then #695, #694 and the spot page PR (above). Phone pictures of the step 5 looks, one batch.
 2. T1458 pictures (units chosen on first open), T1303 pictures (device measure + a waiting colour); owner's pick.
-3. Tile-size chain T1440-T1447 once #669/#670 (another chat's) land (order in T1324).
-4. Step 6: tooling (benches regs-switch/switch/release-follow tap "Info", now "Facts"),
-   feeds worker (T1130, T1166, T1353, T558), web and release; T1455.
+3. From here, T1411 "Scope split" (owner 12-07) is the plan: 0.12.0 batches 1-6 (crashes; small UI; map + satellite
+   T1378; one tile rebuild T1440-T1447 + T1394 once #669/#670 land; release essentials; naming), one PR per batch.
+4. Moved to 0.12.1: flaky tests, T1376 pan lag + T1154 bench, T1386, T1164, medium tooling (T1166, T558, T1455 ...).
 5. Step 7 T1191 naming with T1425 (a data build, diff to owner), after T1196; T1457 and T797 E6 ride a data build.
    At the cut (owner's): phone pass (T1073, T1196, T1338, T1354, T1317); step 5 regs fixtures; T1414's cut list.
 
