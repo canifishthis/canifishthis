@@ -47,12 +47,13 @@ describe("T481 the region's total, said once: \"Fishing more than one water toda
     const two = (kind: string) => {
       const g = VEDDER({ tree: [{ ...ROOT, says: "4 a day per angler across Regions 2 and 8", children: [SHARE481, OWN481] }] });
       const ctx = headCtx(0, cardOf([{ ...TROUT_ROW, group: g, scope: { ...TROUT_ROW.scope!, both: "Regions 2 and 8" } }]), INP())!;
-      const inp = { ...ctx.inp, key: { kind } } as SheetCtx["inp"];
+      const inp = { ...ctx.inp, item: null, key: { kind } } as SheetCtx["inp"];
       return sheetLines(sheetOf({ inp, page: {} as SheetCtx["page"], today: { m: 10, d: 10 } as unknown as SheetCtx["today"],
         env: { card: ctx.card } as unknown as KeepEnv } as SheetCtx, "multi:r0")!).lines;
     };
-    const rest = ["No more than 2 of the 4 may come from streams.", "At each water, also keep to that water’s own daily limit.",
-      "Possession limits are a different rule.", "Who says so › B.C. Synopsis p.21 ↗"];
+    // (T1407 review) the share line talks about other waters, so a two-region row drops it: the owner's three lines only
+    const rest = ["At each water, also keep to that water’s own daily limit.", "Possession limits are a different rule.",
+      "Who says so › B.C. Synopsis p.21 ↗"];
     expect(two("lake")).toEqual(["On this lake: up to 4 trout and char a day.", ...rest]);
     expect(two("wetland")).toEqual(["On this water: up to 4 trout and char a day.", ...rest]);
   });

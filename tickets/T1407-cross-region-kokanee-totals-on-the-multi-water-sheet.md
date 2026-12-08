@@ -57,6 +57,7 @@ Release r-cb33c6f1a341, read with `pipeline.deliver.store.release.province_store
 - Tests: `t481.test.ts` (whole sheets: one region; two regions on a lake and on a wetland), and on the live release
   `conformance/src/regs/t1407.release.test.ts` (Kinbasket Lake: "On this lake: up to 10 kokanee a day."; the Vedder:
   "In one day, you may keep up to 15 whitefish from all waters in Region 2 together.").
-- Also two-region: Kinbasket Lake's whitefish row ("On this lake: up to 15 whitefish a day.").
+- A two-region row shows no share line ("No more than ... may come from ..."): it talks about other waters (review of
+  #695; no live row has one). The lake / water word reads the page's own kind (item, else key), as the page noun does.
 - Pictures (Kinbasket Lake, Kokanee sheet, Dec 7, web 900 and 390, light and dark): `tickets/T1411-files/step5-built/before-T1407-*.png`,
   `tickets/T1411-files/step5-built/after-T1407-*.png`.
