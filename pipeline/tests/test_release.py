@@ -290,7 +290,8 @@ def contract_problems(d: Path, tmp: Path, every_file: bool = True) -> list:
     answers section ALL OR NOTHING — its version in the manifest's `regulations.versions` and the water file's layout,
     its `cell` column and tables in every regs file (`contract.region_tables`), or none of them. `every_file` False: a
     file the release lacks is not counted (the mini release has no `salmon-x`: no section of it lies in no region)."""
-    from pipeline.deliver.release.contract import FILES, OPTIONAL, OPTIONAL_SECTION_TABLES, region_tables
+    from pipeline.deliver.release.contract import (ADDITIVE_TABLES, FILES, OPTIONAL, OPTIONAL_SECTION_TABLES,
+                                                   region_tables)
     m = json.loads((d / "manifest.json").read_text())
     out = []
     # (T823) `flow-small` and `cw-through`: optional to READ, always built; (T679 #8) `flow-own` while its flag is on.
@@ -311,6 +312,8 @@ def contract_problems(d: Path, tmp: Path, every_file: bool = True) -> list:
             got = {t: [r[1] for r in con.execute(f"PRAGMA table_info({t})")]
                    for (t,) in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             want = region_tables(sections) if name.startswith("regs-") and name != "regs-sid" else spec["tables"]
+            # (T1191) an ADDITIVE table a release cut before it lacks is not missing (`contract.ADDITIVE_TABLES`)
+            want = {t: c for t, c in want.items() if t in got or t not in ADDITIVE_TABLES.get(name, ())}
             if got != want:
                 out.append(f"{name}: tables {sorted(set(got) ^ set(want)) or 'columns'} differ")
             if name == "water":

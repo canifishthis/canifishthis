@@ -145,6 +145,10 @@ export const PACK_FILES: Record<string, PackFile> = {
         "place_id",
         "ckm"
       ],
+      "item_place": [
+        "item_ord",
+        "j"
+      ],
       "item_section": [
         "sid",
         "ord"
@@ -1808,6 +1812,11 @@ export const PACK_FILES: Record<string, PackFile> = {
         "confidence",
         "alt"
       ],
+      "part_place": [
+        "item_ord",
+        "part_ix",
+        "j"
+      ],
       "part_section": [
         "ord",
         "sid",
@@ -1934,6 +1943,11 @@ export const PACK_FILES: Record<string, PackFile> = {
         "confidence",
         "alt"
       ],
+      "part_place": [
+        "item_ord",
+        "part_ix",
+        "j"
+      ],
       "part_section": [
         "ord",
         "sid",
@@ -2025,6 +2039,11 @@ export const PACK_FILES: Record<string, PackFile> = {
         "up_parts",
         "confidence",
         "alt"
+      ],
+      "part_place": [
+        "item_ord",
+        "part_ix",
+        "j"
       ],
       "part_section": [
         "ord",
@@ -2118,6 +2137,11 @@ export const PACK_FILES: Record<string, PackFile> = {
         "confidence",
         "alt"
       ],
+      "part_place": [
+        "item_ord",
+        "part_ix",
+        "j"
+      ],
       "part_section": [
         "ord",
         "sid",
@@ -2209,6 +2233,11 @@ export const PACK_FILES: Record<string, PackFile> = {
         "up_parts",
         "confidence",
         "alt"
+      ],
+      "part_place": [
+        "item_ord",
+        "part_ix",
+        "j"
       ],
       "part_section": [
         "ord",
@@ -2302,6 +2331,11 @@ export const PACK_FILES: Record<string, PackFile> = {
         "confidence",
         "alt"
       ],
+      "part_place": [
+        "item_ord",
+        "part_ix",
+        "j"
+      ],
       "part_section": [
         "ord",
         "sid",
@@ -2393,6 +2427,11 @@ export const PACK_FILES: Record<string, PackFile> = {
         "up_parts",
         "confidence",
         "alt"
+      ],
+      "part_place": [
+        "item_ord",
+        "part_ix",
+        "j"
       ],
       "part_section": [
         "ord",
@@ -2486,6 +2525,11 @@ export const PACK_FILES: Record<string, PackFile> = {
         "confidence",
         "alt"
       ],
+      "part_place": [
+        "item_ord",
+        "part_ix",
+        "j"
+      ],
       "part_section": [
         "ord",
         "sid",
@@ -2578,6 +2622,11 @@ export const PACK_FILES: Record<string, PackFile> = {
         "confidence",
         "alt"
       ],
+      "part_place": [
+        "item_ord",
+        "part_ix",
+        "j"
+      ],
       "part_section": [
         "ord",
         "sid",
@@ -2669,6 +2718,11 @@ export const PACK_FILES: Record<string, PackFile> = {
         "up_parts",
         "confidence",
         "alt"
+      ],
+      "part_place": [
+        "item_ord",
+        "part_ix",
+        "j"
       ],
       "part_section": [
         "ord",
