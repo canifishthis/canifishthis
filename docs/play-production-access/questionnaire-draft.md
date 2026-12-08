@@ -14,7 +14,15 @@ Refresh this page right before applying (counts move every day of the test).
 
 ### Q1. How easy was it to recruit testers for your app? (single choice)
 
-**Draft pick:** TODO (owner): choose the form's option that fits. Facts for the choice:
+The form's own wording (owner, 2026-12-08): "How did you recruit users for your closed test? For example, did you ask
+friends and family, or use a paid testing provider?"
+
+**Owner's answer (2026-12-08, verbatim):** "iu asked friends and friends of friuends"
+
+**Ready to paste:** I asked friends, and friends of friends. I did not use a paid testing service. The website also has
+a "Join the test" button for anyone who wants to try the app.
+
+Facts behind it:
 - Testers came from the owner's own circle (friends and anglers he knows; T863: "a few friends to help me test"), by
   email list on the Closed track.
 - The website and web app have a "Join the test" button (an email popup, T911, shipped 0.8.3) and "Join the iPhone
@@ -23,7 +31,20 @@ Refresh this page right before applying (counts move every day of the test).
 
 ### Q2. Engagement: did testers use all of the app's features? Did their usage match what you expect in production? How did it differ?
 
-**Draft answer:**
+The form's own wording (owner, 2026-12-08): "Describe the engagement you received from testers during your closed test.
+Include whether or not testers utilized all of the features in your app, and whether tester usage was consistent with
+how you would expect a real user to use your app. If not, describe the differences you would expect to see."
+
+**Owner's answer (2026-12-08, verbatim):** "a couple users gave good constructive feedback but most people i didnt get
+much feedback from"
+
+**Ready to paste:** A few testers gave detailed, useful feedback, with screenshots, and used most of the app: the map,
+the fishing rules for a water, the day picker, river conditions and saved spots. Most testers sent little or no
+feedback. I expect real users to use the app the same way: look up a water before a trip, check if it is open and what
+they can keep, and check the river flow. The test ran in late November and December, outside the main fishing season,
+so I expect more use per person in spring and summer.
+
+**Earlier draft (facts to draw on):**
 Testers used the main parts of the app: the map, the regulations for a water (what you can keep, gear, licence), the
 day picker, river conditions (gauge charts and forecasts), and the guided tour. Their feedback touches each of these
 (`feedback-log.md`: regulations F02, F15, F16; map F03–F07, F25; conditions and gauges F08–F10, F12, F17, F20;
@@ -42,7 +63,19 @@ TODO (numbers): active testers per week and sessions (Play Console > Statistics,
 
 ### Q3. Summarise the feedback you received and how you collected it.
 
-**Draft answer:**
+The form's own wording (owner, 2026-12-08): "Provide a summary of the feedback that you received from testers. Include
+how you collected the feedback."
+
+**Owner's answer (2026-12-08, verbatim):** "feedback was colelcted from testflight through support email and through the
+report system in the app. some people directly texted me feedback too."
+
+**Ready to paste:** I collected feedback in four ways: the "Report a problem" button in the app, TestFlight feedback from
+iPhone testers, the support email, and text messages sent to me directly. Automatic crash reports came in as well. Most
+feedback was about words that were hard to read, how the map showed places and labels, and a few bugs (for example, a
+crash when adding a spot on Android). I logged every item with a ticket and the release that fixed it. 41 items are fixed
+in released versions so far, 12 more are fixed for the next version, and the rest are being worked on or planned.
+
+**Earlier draft:**
 We collected feedback through four channels, each logged with its ticket and the release that fixed it
 (`feedback-log.md`):
 1. **In the app:** "Report a problem" sends the screen, the water and the tester's words to our server; crash reports
@@ -160,10 +193,9 @@ plausible, not that it is met.
 
 ## Every TODO, in one list (for the owner)
 
-1. Q1: the recruiting-ease pick; asked vs opted-in counts; time to reach 12.
-2. Q2: features testers did not reach; where testers live and fish; active testers per week and sessions (Play Console Statistics, TestFlight
-   Sessions); share of testers who reported.
-3. Q3: the log is complete (owner 2026-12-08: all the feedback is in the repo's drafts; 2026-12-05: it came to him
+1. Q1: answered (owner 2026-12-08: friends and friends of friends). Optional: asked vs opted-in counts.
+2. Q2: answered (owner 2026-12-08). Optional: active testers per week (Play Console Statistics, TestFlight Sessions).
+3. Q3: answered (owner 2026-12-08: TestFlight, support email, the in-app report, texts). The log is complete (owner 2026-12-08: all the feedback is in the repo's drafts; 2026-12-05: it came to him
    directly or through the app / TestFlight). Counts as of 2026-12-08: 89 rows (`feedback-log.md` Counts).
 4. Q4: the target age group as set in Play Console > App content.
 5. Q5: the rule book's page count; the no-ads / no-account wording.
