@@ -5,7 +5,7 @@
  * the navigation is core's, over this stored graph. No geometry is read: the tiles draw the water; the release says
  * which sections are which part, and where each part's box is.
  */
-import { geoBounds, mergeNav, waterGroup, type AreasTable, type Bbox, type ItemNavRows, type WaterGroup } from "@app/core";
+import { geoBounds, kmSpans, mergeNav, waterGroup, type AreasTable, type Bbox, type ItemNavRows, type WaterGroup } from "@app/core";
 import type { RegsReads } from "./reads";
 import { RegsInputsError } from "./inputs";
 
@@ -22,11 +22,13 @@ async function rowsOf(store: GroupStore, ord: number): Promise<{ rows: ItemNavRo
   const ex = nav.exit;
   const tidal = !!ex && ex.part !== null && (await store.parts(ex.ord)).some((p) => p.partIx === ex.part && p.tidal);
   // (T1191) each part's place facts, where the release ships them (null: a release cut before `part_place`)
+  // (T1191 rule 3) each part's km span, carried with the facts (an older release reads exactly as before)
+  const spans = kmSpans(parts.map((p) => p.facts?.km ?? null));
   const placeOf = (partIx: number) => {
     if (!places) return {};
     const f = places.parts.get(partIx);
     if (!f) throw new RegsInputsError(`water map: ${item.id} part ${partIx} has no place facts in a release that ships them`);
-    return { place: f };
+    return { place: f, km: spans[parts.findIndex((p) => p.partIx === partIx)] ?? null };
   };
   return { areas: places ? places.areas : null, rows: {
     ord, item: item.id, name: item.name, kind: item.kind,

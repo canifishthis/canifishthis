@@ -66,6 +66,9 @@ export interface NavPart {
   /** (T1191) its place facts (`part_place`), where the release ships them; a joined entry's are its pieces' joined
    *  (`joinFacts`). Present on every part of a release that has them, absent on every part of one that does not. */
   readonly place?: PlaceFact;
+  /** (T1191 rule 3) its km span from the mouth (`kmSpans`), where the release ships the place facts and the part is on the
+   *  main stem: tells alike entries apart ("Inside Skeena River Eco Reserve (km 63.5–66.6)") */
+  readonly km?: readonly [number, number] | null;
   /** (T517) Its rule-set group and connected run: parts sharing both are one run the DFO salmon chain cuts, which the
    *  map joins where the live salmon reads them alike (`mergeNav`). */
   readonly grp: number;
@@ -148,7 +151,9 @@ export interface ItemNavRows {
                               /** (T1140) a part with no ends: the release's words for its runs (`NavPart.said`) */
                               readonly said?: string;
                               /** (T1191) its place facts (`NavPart.place`) */
-                              readonly place?: PlaceFact }[];
+                              readonly place?: PlaceFact;
+                              /** (T1191 rule 3) its km span (`NavPart.km`) */
+                              readonly km?: readonly [number, number] | null }[];
   /** (T278) the item's TIDAL pieces (no key, never listed): left out of `parts`, and a mark reaching one goes with it */
   readonly tidal: readonly number[];
   readonly geo: readonly { readonly partIx: number; readonly box: Bbox | null;
@@ -213,7 +218,7 @@ export function waterGroup(all: readonly ItemNavRows[], ends: EndsTable, areas?:
       parts.push({ item: i.item, itemName: i.name, kind: i.kind, partIx: p.partIx, pieces: [p.partIx], label: p.label,
                    lo: p.lo, hi: p.hi, grp: p.grp, run: p.run, ...(p.side ? { side: true } : {}),
                    ...(p.outside ? { outside: true } : {}), ...(p.said ? { said: p.said } : {}),
-                   ...(p.place ? { place: p.place } : {}),
+                   ...(p.place ? { place: p.place, km: p.km ?? null } : {}),
                    box: g.box, mid: g.mid, sids: [...own].sort((a, b) => a - b) });
     }
   }
@@ -311,12 +316,14 @@ export function mergeNav(g: WaterGroup, salmonKey: ((sid: number) => string) | n
     const lo = gr.map((i) => g.parts[i]!.lo).find((t) => t !== null) ?? null;
     const hi = [...gr].reverse().map((i) => g.parts[i]!.hi).find((t) => t !== null) ?? null;
     const side = gr.every((i) => g.parts[i]!.side);
-    const { side: _s, said: _w, place: _p, ...rest } = p;
-    // (T1191) the joined entry's facts: its pieces' joined, by the code a shipped part's go through
+    const { side: _s, said: _w, place: _p, km: _k, ...rest } = p;
+    // (T1191) the joined entry's facts and km: its pieces' joined, by the code a shipped part's go through
     const facts = gr.map((i) => g.parts[i]!.place);
-    const place = facts.every((f) => f) ? joinFacts(gr.map((i, k) => ({ fact: facts[k]!, lo: g.parts[i]!.lo, hi: g.parts[i]!.hi }))).fact
-      : undefined;
-    return { ...rest, box, sids, pieces, lo, hi, ...(side ? { side: true } : {}), ...(place ? { place } : {}) };
+    const joined = facts.every((f) => f)
+      ? joinFacts(gr.map((i, k) => ({ fact: facts[k]!, lo: g.parts[i]!.lo, hi: g.parts[i]!.hi, km: g.parts[i]!.km ?? null })))
+      : null;
+    return { ...rest, box, sids, pieces, lo, hi, ...(side ? { side: true } : {}),
+             ...(joined ? { place: joined.fact, km: joined.km ?? null } : {}) };
   });
   const marks: NavMark[] = [];
   const had = new Set<string>();
@@ -439,7 +446,8 @@ function placeName(g: WaterGroup, i: number): string | null {
   if (!mine.every(([q]) => q.place)) {
     throw new Error(`water map: ${p.itemName} has a part with no place facts in a release that ships them`);
   }
-  const { names } = composeNames(p.itemName, mine.map(([q]) => ({ fact: q.place!, lo: q.lo, hi: q.hi })), g.ends, g.areas);
+  const { names } = composeNames(p.itemName, mine.map(([q]) => ({ fact: q.place!, lo: q.lo, hi: q.hi, km: q.km ?? null })),
+                                 g.ends, g.areas);
   return names[mine.findIndex(([, k]) => k === i)]!;
 }
 

@@ -166,3 +166,33 @@ describe("(T1191) the group's rows carry the place facts", () => {
     await expect(loadRawWaterGroup(store("one missing"), "gnis:1")).rejects.toThrow("has no place facts");
   });
 });
+
+// (T1191 rule 3) two parts inside one reserve read alike: the group carries each part's km span (`kmSpans` over
+// `part.km`), so the composer tells them apart by km on the map. MUTATION: drop `km:` from `placeOf` -> both read
+// "Inside Skeena River Eco Reserve".
+describe("(T1191 rule 3) alike parts are told apart by their km", () => {
+  const facts = (lo: string, hi: string, km: number) => ({ order: 0, label: "", lo, hi, runs: "", place: null, km,
+                                                           closed_all_year: true, paper_licence: [] });
+  const inside = { v: 1, shape: "stem", ch: 0, areas: [{ a: "er:s", in: "whole", binds: "closes" }],
+                   why: [{ kind: "area", a: "er:s" }], rb: { lo: null, hi: null } };
+  const store: GroupStore = {
+    itemOrd: async () => 1, siblingOrds: async () => [1],
+    item: async () => ({ id: "gnis:1", name: "Skeena River", kind: "stream" }) as never,
+    parts: async () => [facts("mouth", "er", 63.5), facts("er", "er", 66.6), facts("er", "er", 72.25)]
+      .map((f, p) => ({ itemOrd: 1, partIx: p, akey: 1, facts: f, sections: 1, grp: p, run: 0, tidal: false })) as never,
+    navRows: async () => ({ geo: [0, 1, 2].map((p) => ({ partIx: p, midSid: 10 + p, mid: [0, 0], box: null })),
+                            marks: [{ lon: 0, lat: 0, token: "er", down: 0, up: [1] }, { lon: 1, lat: 0, token: "er", down: 1, up: [2] }],
+                            sections: [0, 1, 2].map((p) => ({ sid: 10 + p, partIx: p })), exit: null,
+                            continuesAs: null, continuesFrom: null }),
+    statics: async () => ({ ends: { mouth: ["Mouth"], er: ["Skeena River Eco Reserve boundary"] } }) as never,
+    partPlaces: async () => ({
+      areas: { "er:s": { kind: "eco_reserve", long: "Skeena River Ecological Reserve", short: "Skeena River Eco Reserve" } },
+      parts: new Map([[0, { ...inside, areas: [], why: [] }], [1, inside], [2, inside]]),
+    }) as never,
+  };
+  it("names them by their km spans", async () => {
+    const g = await loadRawWaterGroup(store, "gnis:1");
+    expect(g.parts.map((_, i) => partName(g, i))).toEqual(["Mouth → Skeena River Eco Reserve boundary",
+      "Inside Skeena River Eco Reserve (km 63.5–66.6)", "Inside Skeena River Eco Reserve (km 66.6–72.3)"]);
+  });
+});

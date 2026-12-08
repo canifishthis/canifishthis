@@ -3,7 +3,7 @@
  * `naming-model-design`, round 2-3), each pinning the finished words (AGENTS 33).
  */
 import { describe, expect, it } from "vitest";
-import { closureLine, composeNames, joinFacts, PlaceError, placeChips, sameNameLines, type PlacePiece } from "./compose";
+import { closureLine, composeNames, joinFacts, PlaceError, placeChips, kmSpans, sameNameLines, sameNameOfIndex, type PlacePiece } from "./compose";
 import type { AreasTable, PlaceFact } from "./types";
 
 const AREAS: AreasTable = {
@@ -156,5 +156,28 @@ describe("sameNameLines: waters that share a name say where they are (T1425 pick
     expect(sameNameLines([w("a", ["5"], null, 52.2, -121.98), w("b", ["5"], null, 51.9, -122.4)], towns).get("a")).not.toContain("of Moose Lake");
     expect(() => sameNameLines([w("a", ["5"], null, 1, 1), { item: "b", name: "Moose Lake", regions: ["5"], town: null, pt: null }], towns))
       .toThrow(PlaceError);
+  });
+});
+
+// MUTATION: read the point as [lat, lon] -> the two Cariboo waters fall back to the wrong side of Williams Lake; drop the
+// empty-points guard -> the old release throws (its alike waters have no point).
+describe("sameNameOfIndex: the release's lines from the search index (T1425 pick B)", () => {
+  const places = [{ name: "Williams Lake", kind: "city", lat: 52.13, lon: -122.14 }];
+  const ix = [{ item: "a", name: "Moose Lake", regions: ["5"], near: { name: "Williams Lake" } },
+              { item: "b", name: "Moose Lake", regions: ["5"], near: { name: "Williams Lake" } },
+              { item: "c", name: "Elk River", regions: ["4"], near: null }];
+  it("the near town from the index; the km line from item_place's [lon, lat] where they read alike", () => {
+    const got = sameNameOfIndex(ix, new Map([["a", [-122.14, 52.4] as const], ["b", [-122.14, 51.9] as const]]), places);
+    expect(Object.fromEntries(got)).toEqual({ a: "Cariboo · 30 km N of Williams Lake", b: "Cariboo · 26 km S of Williams Lake" });
+  });
+  it("a release cut before item_place says nothing", () => {
+    expect(sameNameOfIndex(ix, new Map(), places).size).toBe(0);
+  });
+});
+
+// MUTATION: take the lowest other km (not the next lower) -> the third part spans from 12, not 30.
+describe("kmSpans: each part's km from the mouth (T1191 rule 3)", () => {
+  it("from the next lower part's top to its own; 0 for the lowest; none for a side channel", () => {
+    expect(kmSpans([12, null, 30, 41.5])).toEqual([[0, 12], null, [12, 30], [30, 41.5]]);
   });
 });

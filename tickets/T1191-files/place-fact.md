@@ -37,8 +37,16 @@ write a second one"); the region set is the search row's `regions`.
 
 ## The closure line names the area (T1199 pick D, 2026-12-07)
 A province closure rule shown on a card ("No fishing — in national parks") gets the area: rule→area link per part,
-from `areas[].binds == "closes"`; the composer says "No fishing — in national parks (Yoho National Park)".
+from `areas[].binds == "closes"`. A national park line keeps its words and names the park after them: "Closed unless
+opened by Parks Canada — a national park fishing permit is required. (Yoho National Park)"; an eco reserve's "No
+fishing." takes the reserve in place of the kind: "No fishing in Skeena River Eco Reserve." (owner 2026-12-08).
+
+## Shared names (T1425 pick B, owner 2026-12-08)
+Every water of a shared name says its region and the town it is near (the search row's `describeBy` town): "Cariboo ·
+near 100 Mile House"; where those words still read alike, the km line from the nearest town (`tellApart`) takes the
+town's place. No count, no same-name badge (`sameNameLines`).
 
 ## Checks Python keeps (a failure stops the build by name)
-every part has a row and a shape; every area id is in display.areas; a side part has `ch >= 1` and a non-empty `why`
-(or it was folded, T1240); every shared-name search item has an `item_place` row.
+every part has a row and a shape; every area id is in display.areas; a side part has `ch >= 1`; every shared-name
+search item has an `item_place` row. A side part with an empty `why` is a WARNING listing every such part, and the
+build goes on (owner 2026-12-08; T1240 folds them).

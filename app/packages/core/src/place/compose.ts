@@ -141,6 +141,20 @@ function scopeName(water: string, e: PlacePiece, all: readonly PlacePiece[], end
 }
 
 /**
+ * (T1191 rule 3) Each part's km span from the mouth, from the release's `part.km` (km from the mouth to the part's top on
+ * the main stem; null: a side channel or a part off the stem): from the next lower part's top (0 for the lowest) to its
+ * own. Null where the part has no km.
+ */
+export function kmSpans(kms: readonly (number | null)[]): readonly (readonly [number, number] | null)[] {
+  return kms.map((k) => {
+    if (k === null) return null;
+    let lo = 0;
+    for (const o of kms) if (o !== null && o < k && o > lo) lo = o;
+    return [lo, k] as const;
+  });
+}
+
+/**
  * (T1191) THE NAMES of a water's entries, all at once so alike ones are told apart (rule 3). One entry: the water's name
  * (no locator line, `locator` false).
  */
@@ -257,4 +271,23 @@ export function sameNameLines(waters: readonly NamedWater[],
     }
   }
   return out;
+}
+
+/**
+ * (T1425 pick B) THE SHARED-NAME LINES OF A RELEASE, from what search already reads: each search water's regions and the
+ * town it is described by (`IndexWater.near`, `describeBy`), its point (`item_place`, `WaterSource.itemPoints`) and the
+ * index's places. One map, item -> line; every surface (card, search row, web title) reads it. A release cut before
+ * `item_place` (no points at all) says nothing: an empty map, as before T1425.
+ */
+export function sameNameOfIndex(
+    waters: readonly { readonly item: string; readonly name: string; readonly regions: readonly string[];
+                       readonly near: { readonly name: string } | null }[],
+    points: ReadonlyMap<string, readonly [number, number]>,
+    places: readonly { name: string; kind: string; lat: number; lon: number }[]): ReadonlyMap<string, string> {
+  if (!points.size) return new Map();
+  return sameNameLines(waters.map((w): NamedWater => {
+    const p = points.get(w.item);
+    return { item: w.item, name: w.name, regions: w.regions, town: w.near?.name ?? null,
+             pt: p ? { lon: p[0], lat: p[1] } : null };
+  }), places);
 }
