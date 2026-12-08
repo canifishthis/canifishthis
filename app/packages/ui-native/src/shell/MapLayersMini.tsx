@@ -14,7 +14,7 @@ import { useMapGround } from "./MapGround";
 
 /** drawn size, px: about two thirds of the rail's 44 */
 export const MINI_LAYERS_SIZE = 28;
-const ON_WEB = Platform.OS === "web";
+const ON_WEB = Platform.select({ web: true, default: false });
 
 export function MapLayersMini({ palette, testID = "map-layers-mini" }: { palette: Palette; testID?: string }) {
   const open = useMapGround()?.open;
