@@ -378,9 +378,10 @@ export function corridorScene(i: CorridorSceneInput): CorridorScene {
 
 // ---- one map's view -------------------------------------------------------------------------------------------------
 
-/** The maps that draw corridors: the browse map (every tab's) and a water's Map tab. The browse map stays mounted under a
- *  water's page, so each keeps its own camera, and the one in front decides the scene. */
-export type CorridorMap = "browse" | "water";
+/** The maps that draw corridors: the browse map (every tab's), a water's Map tab, and (T1378) the spot location picker,
+ *  which is a full screen over them. The browse map stays mounted under a water's page, so each keeps its own camera, and
+ *  the one in front decides the scene. */
+export type CorridorMap = "browse" | "water" | "pick";
 
 /** A map's camera at rest. */
 export interface CorridorCamera {

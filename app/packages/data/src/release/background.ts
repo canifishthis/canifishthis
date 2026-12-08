@@ -369,7 +369,7 @@ export function createBackgroundPrefetch(o: BackgroundOptions): BackgroundPrefet
       const was = prefetchHold(net);
       net = { ...net, ...s };
       // the end of a hold is a fresh chance for what failed under it
-      if (was && !prefetchHold(net)) failed.clear();
+      if (was && !prefetchHold(net)) { failed.clear(); loader.forgetRefused?.(); }
       pump();
     },
     others(busy) {

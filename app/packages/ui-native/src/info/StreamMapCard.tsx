@@ -20,6 +20,7 @@ import { infoMarkColours, reachKeyColours } from "@app/map/colours";
 import type { MapProps, TileEndpoints } from "@app/map";
 import { Text } from "../Text";
 import { MiniMap } from "../MiniMap";
+import { MapLayersMini } from "../shell/MapLayersMini";
 import { round, SPACE, type Palette } from "../theme";
 import { LABEL_SCALE, TYPE } from "../type";
 import { Badge, BadgeRow } from "../Badge";
@@ -95,6 +96,7 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, testID = 
               style={{ height: STREAM_MAP_HEIGHT, borderBottomWidth: 1, borderBottomColor: palette.line }}>
           <MiniMap at={tiles!} palette={palette} theme={theme} camera={camera!} height={STREAM_MAP_HEIGHT} bare creditsChip zoomControls
                    view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} lockTo={lock} />
+          <MapLayersMini palette={palette} testID={`${testID}-layers`} />
         </View>
       )}
       {showMap && failed && <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.mapFailed} testID={`${testID}-map-failed`} />}

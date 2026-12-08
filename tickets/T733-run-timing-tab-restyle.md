@@ -4,7 +4,7 @@ Status: IN PROGRESS (b012/3)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T733 | Switching to the Run timing tab holds the screen for about a quarter second (the tab's own restyle; every other switch is 0 ms after T716) | OPEN — measured 2026-12-07: Run timing is still the worst switch on its FIRST open (135, 224 ms), warm it is 0-61 ms in a quiet run; left (Claude): attribute the first-open stalls (a `[work]` probe on the phone style compose and the Facts tab's first mount), then fix | — | from T716's measurements 2026-11-14 (262 ms); lane 2026-12-07 |
+| T733 | Switching to the Run timing tab holds the screen for about a quarter second (the tab's own restyle; every other switch is 0 ms after T716) | IN PROGRESS (b012/3) — measured 2026-12-07: Run timing is still the worst switch on its FIRST open (135, 224 ms), warm it is 0-61 ms in a quiet run; left (Claude): attribute the first-open stalls (a `[work]` probe on the phone style compose and the Facts tab's first mount), then fix | — | from T716's measurements 2026-11-14 (262 ms); lane 2026-12-07 |
 
 Source: T716's measurements, 2026-11-14 (`T716-stream-tap-slow-no-feedback.md`, "Run timing 262 ms: the tab's own
 restyle, no salmon work in it"). Carried as a loose note until the 2026-11-14 tidy-up; tickets are the sole source.

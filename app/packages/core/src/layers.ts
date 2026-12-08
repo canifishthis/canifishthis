@@ -363,6 +363,11 @@ export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): L
 
 /** A tap on a tile or a switch: the new choice (an unavailable entry is never chosen). */
 /** (T1411) The page a row opens instead of being chosen (`LayerEntry.opens`); null: it is chosen. */
+/** (T1378) The sheet's view model with only the ground rows: no switches (overlays, this tab's). The spot location picker's
+ *  sheet: that map draws no overlays, so a switch there would do nothing. */
+export const groundOnly = (vm: LayersVM): LayersVM =>
+  ({ ...vm, overlays: { ...vm.overlays, rows: [] }, tab: { ...vm.tab, rows: [] } });
+
 export const layerOpens = (id: string): "offline" | null => byId(id)?.opens ?? null;
 
 export function chooseLayer(choice: LayerChoice, id: string, f: LayerFacts): LayerChoice {

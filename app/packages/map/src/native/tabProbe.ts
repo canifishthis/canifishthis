@@ -5,9 +5,10 @@
  * of synchronous work that held the JS thread 5 ms or more (the style compose, the Facts tab's first mount).
  */
 import { now as clockNow } from "@app/core";
+
 type G = { __openProbe?: boolean };
 const g = globalThis as G;
-const now = (): number => globalThis.performance?.now?.() ?? Date.now();
+const now = (): number => globalThis.performance?.now?.() ?? clockNow();
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
 const last: Record<string, Record<string, string>> = {};
@@ -16,7 +17,7 @@ export const tabProbe = {
   on: (): boolean => !!g.__openProbe,
   /** one step: `ev` and any facts */
   ev(ev: string, more: Record<string, unknown> = {}): void {
-    if (g.__openProbe) console.log(`[tab] ${JSON.stringify({ at: Date.now(), ev, ...more })}`);
+    if (g.__openProbe) console.log(`[tab] ${JSON.stringify({ at: clockNow(), ev, ...more })}`);
   },
   /** which of the named parts changed since this label's last call (by value), as one `[tab]` line: what made a compose */
   why(label: string, parts: Record<string, string>): void {
@@ -35,7 +36,7 @@ export const tabProbe = {
       return k;
     };
     const changed = was ? Object.keys(parts).filter((k) => parts[k] !== was[k]).map(sub) : ["first"];
-    console.log(`[tab] ${JSON.stringify({ at: Date.now(), ev: label, changed: changed.join("+") || "none" })}`);
+    console.log(`[tab] ${JSON.stringify({ at: clockNow(), ev: label, changed: changed.join("+") || "none" })}`);
   },
   /** time synchronous work; a `[work]` line from 5 ms (the openProbe's own is from 20) */
   work<T>(label: string, f: () => T): T {

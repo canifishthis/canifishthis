@@ -1,6 +1,6 @@
 /**
- * (T566) THE KEY UNDER THE MAP, as the map last drew it (`@app/ui` `HeldLookStore`): only this subtree re-renders when the
- * map says a new colouring is drawn, so the key changes with the map instead of after a whole-screen render.
+ * (T566, T1303 B) THE KEY UNDER THE MAP (`@app/ui` `HeldLookStore`): the newest key, shown at once (owner 2026-12-07 "B: key
+ * moves at once"); the wait is the pressed button's busy, told by the map's own word.
  */
 import type { ReactNode } from "react";
 import { useHeldLook, type HeldLookStore } from "@app/ui";

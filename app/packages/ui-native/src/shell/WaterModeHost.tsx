@@ -44,7 +44,7 @@ export function waterMapStatus<S extends { only?: unknown }>(s: S | null): S | n
 }
 
 function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, feed, rail, spotLayer, camera,
-                                waterCamera, fishImages, mapDay, onDay, onShowBox, start, onStarted }: {
+                                waterCamera, fishImages, mapDay, onDay, onShowBox, start, onStarted, onLayers }: {
   frame: NonNullable<ReturnType<typeof waterFrame>>; nav: ShellNav; col: MapColouring; source: WaterSource;
   palette: Palette; loader: ReleaseLoader | null; tiles: TileEndpoints; theme: string;
   feed?: import("@app/data").GaugeFeed; rail: MapRail; spotLayer: MapSpots | undefined;
@@ -58,6 +58,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
   mapDay: Date | null; onDay: (d: Date | null) => void;
   /** (T1297) frame the browse map on a water's box and leave the water for its Info tab (the Shell's `landOnBox`, the app's one way) */
   onShowBox: (box: readonly [number, number, number, number]) => void;
+  /** (T1378) the water map's Layers button: the Shell's sheet, the ground rows (the water map draws the app's one ground) */
+  onLayers: () => void;
   start: RegsStart | null; onStarted: (spent: RegsStart) => void;
 }) {
   const { go, back, opener } = nav;
@@ -101,6 +103,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                         listOpen={frame.parts === true}
                         map={{ at: tiles, theme, camera: waterCamera.current ?? camera.current,
                                basemap: mm.basemap, status: waterMapStatus(mapStatus),
+                               // (T1378) the same switch the browse maps have: the rail's Layers button, and a failed imagery tile falls back
+                               onLayers, onImageryError: col.imagery.tileFailed,
                                // (T1424) a water's own map shows its spots at any zoom (the browse maps: from zoom 9)
                                spots: spotLayer && { ...spotLayer, ownMap: true },
                                // (T1411) a phone's saved satellite corridors (none on the web)

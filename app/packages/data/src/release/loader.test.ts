@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { sha256Hex } from "../sha256";
 import { parseManifest, type Manifest } from "../manifest";
+import { NetError } from "../net/fetch";
 import { releaseLoader, ReleaseError, type DbName } from "./loader";
 import { heldFrom, heldPath, install, POINTER, prune, type ReleaseFs } from "./install";
 import type { Db } from "../sql/db";
@@ -354,5 +355,41 @@ describe("the basemap (T75): installed with the release, kept until its id moves
                          disk(fs, streamed, () => ground("WRONG")))).rejects.toThrow(/sha mismatch/);
     const now = (await heldFrom(fs))!;
     expect([now.release, now.basemap]).toEqual(["r-1", "basemap-aaa"]);
+  });
+});
+
+describe("(T1104) a refused salmon slice is asked for once per session leg", () => {
+  const hx = Array.from({ length: 8 }, (_, i) => parseInt(H.slice(2 * i, 2 * i + 2), 16));
+  const head = (() => {
+    const body = enc(JSON.stringify({
+      format: "salmon/4", credit: "x", default: 0, shards: ["2"], regions: {},
+      verdicts: [{ s: "closed", t: "closed" }], gears: [[]],
+      chains: [{ r: [], w: "", l: [], sp: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], g: [0, -1], m: [0, 0] }], unmapped: [] }));
+    return new Uint8Array([0x42, 0x43, 0x53, 0x41, 4, ...hx, body.length & 255, (body.length >> 8) & 255, 0, 0, ...body]);
+  })();
+  const m = manifest({ core: "c", salmon: "s", "salmon-2": "s2" });
+  const make = () => {
+    const asked: string[] = [];
+    const reported: unknown[] = [];
+    let refuse = true;
+    const src = { bytes: async (n: string) => {
+      asked.push(n);
+      if (n === "salmon") return head;
+      if (refuse) throw new NetError(`${n}: HTTP 404`, "http", 404);
+      return new Uint8Array();
+    } };
+    const L = releaseLoader(m, src, fakeOpen());
+    return { L, asked, reported, allow: () => { refuse = false; } };
+  };
+  it("N callers (salmon reads and the prefetch) ask a refused slice once; a resume asks again", async () => {
+    const { L, asked } = make();
+    const calls = [L.salmon(["2" as never]), L.salmon(["2" as never]), L.prefetch("salmon-2" as never), L.salmon(["2" as never])];
+    const done = await Promise.allSettled(calls);
+    expect(done.map((d) => d.status)).toEqual(["rejected", "rejected", "rejected", "rejected"]);
+    await Promise.allSettled([L.salmon(["2" as never]), L.prefetch("salmon-2" as never)]);   // later callers too
+    expect(asked.filter((n) => n === "salmon-2")).toHaveLength(1);
+    L.forgetRefused?.();
+    await Promise.allSettled([L.salmon(["2" as never])]);
+    expect(asked.filter((n) => n === "salmon-2")).toHaveLength(2);
   });
 });
