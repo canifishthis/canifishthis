@@ -1,6 +1,6 @@
 # T1462 — Tiles compatibility lists the tile builds published releases named, not the local folders
 
-Status: OPEN — owner picked 2026-12-07; follow-up to T1276 after #705 merges
+Status: OPEN — owner picked 2026-12-07; 0.12.1 (owner 2026-12-08: 0.12.0 ships tiles and data together, so the local-folder id only matters for a later data-only release)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

@@ -89,6 +89,8 @@ just before the cut. At most 3-4 lanes at once.
   data build). Model: Opus.
 - Gates: T1199's open park-naming question; T1425's proposal with pictures (the owner picks the words); the binding
   diff of the data build, shown to the owner before the cut.
+- Last, after all of 0.12.0's changes: T1276's data-only release rehearsal on staging (owner 2026-12-08: "staging
+  rehersal should be in batch 6 mybe after all changes"). A Claude chat may run it: staging only, never prod.
 - Folders: the pipeline naming and reach code, `app/packages/core/src` names and composer, search.
 - Never run the parser or anything that calls `claude -p` (CLAUDE.md): give the owner the command instead.
 
