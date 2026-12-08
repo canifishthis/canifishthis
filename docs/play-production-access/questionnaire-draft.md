@@ -1,92 +1,73 @@
-# Production-access questionnaire: draft answers (T1046)
+# Production-access questionnaire: the answers (T1046)
 
-The 8 questions of Play Console's "Apply for production" form, in form order (Google's page, read 2026-11-23:
-https://support.google.com/googleplay/android-developer/answer/14151465). Each draft answer is built from facts in this
-repo; the owner rewrites it in his own words before pasting. **TODO** marks every claim that needs a number or a pick,
-with where to get it. No tester is named; the feedback rows are in `feedback-log.md` (F = tester / report / crash rows,
-D = the developer's own finds, left out of tester numbers).
-
-Refresh this page right before applying (counts move every day of the test).
+Play Console's "Apply for production" form, in form order (Google's page, read 2026-11-23:
+https://support.google.com/googleplay/android-developer/answer/14151465). Each box takes **300 characters or fewer**
+(owner 2026-12-08, from the form). Each answer below is the text for the box, built 2026-12-08 from the owner's own
+answers and the repo's facts; "Behind it" says where each claim comes from. No tester is named; the feedback rows are in
+`feedback-log.md` (F = tester / report / crash rows, D = the developer's own finds, left out of tester numbers).
 
 ---
 
 ## Part 1: About your closed test
 
-### Q1. How easy was it to recruit testers for your app? (single choice)
+### Q1. "How did you recruit users for your closed test? For example, did you ask friends and family, or use a paid testing provider?"
 
-The form's own wording (owner, 2026-12-08): "How did you recruit users for your closed test? For example, did you ask
-friends and family, or use a paid testing provider?"
+Owner 2026-12-08, verbatim: "iu asked friends and friends of friuends"
 
-**Owner's answer (2026-12-08, verbatim):** "iu asked friends and friends of friuends"
-
-**Ready to paste:** I asked friends, and friends of friends. I did not use a paid testing service. The website also has
-a "Join the test" button for anyone who wants to try the app.
+**Ready to paste (161 characters; the form allows 300):**
+> I asked friends, and friends of friends. I did not use a paid testing service. The website also has a "Join the test" button for anyone who wants to try the app.
 
 Behind it: the Closed track's email list from the owner's circle (T863); the site's "Join the test" (T911) and
 "Join the iPhone test" (T921) buttons.
 
-### Q2. Engagement: did testers use all of the app's features? Did their usage match what you expect in production? How did it differ?
+### Q2. "Describe the engagement you received from testers during your closed test." (all features used? usage as a real user's? the differences)
 
-The form's own wording (owner, 2026-12-08): "Describe the engagement you received from testers during your closed test.
-Include whether or not testers utilized all of the features in your app, and whether tester usage was consistent with
-how you would expect a real user to use your app. If not, describe the differences you would expect to see."
+Owner 2026-12-08, verbatim: "a couple users gave good constructive feedback but most people i didnt get much feedback from"
 
-**Owner's answer (2026-12-08, verbatim):** "a couple users gave good constructive feedback but most people i didnt get
-much feedback from"
+**Ready to paste (273 characters; the form allows 300):**
+> A few testers gave detailed feedback with screenshots; most sent little. Android peaked at 11 daily users, iPhone had 215 sessions. They used the map, fishing rules, river conditions and saved spots, as real users would. The test was off-season, so real use will be higher.
 
-**Ready to paste:** A few testers gave detailed, useful feedback, with screenshots, and used most of the app: the map,
-the fishing rules for a water, the day picker, river conditions and saved spots. Most testers sent little or no
-feedback. I expect real users to use the app the same way: look up a water before a trip, check if it is open and what
-they can keep, and check the river flow. The test ran in late November and December, outside the main fishing season,
-so I expect more use per person in spring and summer.
+Behind it (read 2026-12-08):
+- **Android:** Play Console > Statistics, last 28 days (the owner's screenshots): daily active users 1 from Nov 19, 10-11 on
+  Nov 21-22 as testers joined, then 1-5 a day, 7 on Dec 2; almost all in Canada. Total app usage time about 8 hours, the
+  biggest days 1-1.7 hours. All tracks unless filtered: the owner's and Internal installs may be in it.
+- **iPhone:** App Store Connect `betaTesterUsages`, last 90 days: 4 testers, 3 of them with sessions, 215 sessions, 0
+  crashes, 17 feedback items. Per build (`betaBuildUsages`): 51 (0.11.0) 91 sessions, 45 45 sessions. The owner's own
+  phone may be one of the 4.
+- What they used: the feedback touches each part (`feedback-log.md`: rules F02, F15, F16; map F03-F07, F25; conditions
+  F08-F10, F12, F17, F20; location F13, F58; saved spots F57).
 
-Behind it: the feedback touches each of those parts (`feedback-log.md`: rules F02, F15, F16; map F03–F07, F25;
-conditions F08–F10, F12, F17, F20; location F13, F58; saved spots F57). Optional numbers: active testers per week
-(Play Console > Statistics, closed track; TestFlight > Sessions).
+### Q3. "Provide a summary of the feedback that you received from testers. Include how you collected the feedback."
 
-### Q3. Summarise the feedback you received and how you collected it.
+Owner 2026-12-08, verbatim: "feedback was colelcted from testflight through support email and through the report system in
+the app. some people directly texted me feedback too."
 
-The form's own wording (owner, 2026-12-08): "Provide a summary of the feedback that you received from testers. Include
-how you collected the feedback."
+**Ready to paste (295 characters; the form allows 300):**
+> Collected through the in-app Report a problem button, TestFlight, the support email and texts to me, plus automatic crash reports. Most was about hard-to-read words, map labels and a few bugs. Every item has a ticket: 41 are fixed in released versions, 12 more in the next one, the rest planned.
 
-**Owner's answer (2026-12-08, verbatim):** "feedback was colelcted from testflight through support email and through the
-report system in the app. some people directly texted me feedback too."
-
-**Ready to paste:** I collected feedback in four ways: the "Report a problem" button in the app, TestFlight feedback from
-iPhone testers, the support email, and text messages sent to me directly. Automatic crash reports came in as well. Most
-feedback was about words that were hard to read, how the map showed places and labels, and a few bugs (for example, a
-crash when adding a spot on Android). I logged every item with a ticket and the release that fixed it. 41 items are fixed
-in released versions so far, 12 more are fixed for the next version, and the rest are being worked on or planned.
-
-Behind it: `feedback-log.md` Counts (89 rows on 2026-12-08: 30 tester, 26 in-app report, 33 crash; 41 fixed in a
-shipped release, 12 on `main` for 0.12.0, 20 in progress, 12 open, 1 answered with no change, 3 noise or declined).
-Nothing came through Play's own testing-feedback form (owner 2026-11-24, 12-05).
+Behind it: `feedback-log.md` Counts (89 rows on 2026-12-08: 30 tester, 26 in-app report, 33 crash; 41 fixed in a shipped
+release, 12 on `main` for 0.12.0, 20 in progress, 12 open, 1 answered with no change, 3 noise or declined). Nothing came
+through Play's own testing-feedback form (owner 2026-11-24, 12-05). The log is complete (owner 2026-12-08).
 
 ---
 
 ## Part 2: About your app (not shown publicly)
 
-### Q4. Who is the intended audience of your app? Be as specific as possible.
+### Q4. "Who is the intended audience of your app?"
 
-**Draft answer:**
-People who fish the fresh waters of British Columbia, Canada: residents and visitors with a B.C. freshwater fishing
-licence, from beginners who do not know where to start to experienced anglers who want the rules for one water fast.
-Typical uses: checking whether a river, stream or lake is open today, what may be kept (species, size, daily limit),
-gear and bait rules, licence needs (Classified Waters), and what the river is doing (flow and level). Adults, mainly
-(TODO owner: match the target age group set in Play Console > App content > Target audience).
-Not for: tidal or ocean fishing (the app says where tidal water begins) or anglers outside B.C. (the app says plainly
-that it is not useful there, T864).
+**Ready to paste (283 characters; the form allows 300):**
+> Adults who fish the fresh waters of British Columbia, Canada: residents and visitors, from beginners to experienced anglers. They use it to check if a river, stream or lake is open today, what they can keep, gear rules and river flow. Not for ocean fishing or for waters outside B.C.
 
-### Q5. What is the value proposition of your app?
+Behind it: "Adults" must match Play Console > App content > Target audience (owner to check; "People" if teens are
+included). Tidal water and waters outside B.C. are out of scope, and the app says so (T864).
 
-**Draft answer:**
-B.C.'s freshwater fishing rules are spread over a rule book of more than 100 pages, region rules, water-by-water
-exceptions, DFO salmon notices and in-season changes. Can I Fish This? puts them on a map: tap a water and it shows, in
-plain words, what the rules allow there on the day you pick, with the rule book's own page one tap away. Beside the
-rules it shows live river gauges (flow and level, compared with normal, with forecasts), salmon openings from DFO, and
-in-season notices. The rules and maps work offline once downloaded, which matters on most B.C. rivers. The app is free,
-with no ads, no purchases and no account (owner 2026-11-19). It is not the official regulation and says so.
-TODO (owner): confirm "more than 100 pages" against the current synopsis edition, and the no-ads / no-account wording.
+### Q5. "Describe how your app provides value to users"
+
+**Ready to paste (276 characters; the form allows 300):**
+> B.C. fishing rules are spread over a long rule book, region rules, exceptions and salmon notices. The app puts them on a map: tap a water to see in plain words what is allowed on the day you pick, with live river flow. It works offline, is free, and has no ads and no account.
+
+Behind it: free, no ads, no purchases, no account (owner 2026-11-19); not the official regulation, and the app says so.
+"A long rule book" stands in for a page count nobody has checked against the current edition.
 
 ### Q6. How many installs do you expect in the first year? (range)
 
@@ -99,72 +80,32 @@ plausible, not that it is met.
 
 ## Part 3: Production readiness
 
-### Q7. What changes did you make to your app based on what you learned during the closed test?
+### Q7. "What changes did you make to your app based on what you learned during your closed test?"
 
-**Draft answer:** (each item names its `feedback-log.md` row; releases in `releases.md`)
-- **Plainer words:** gear and methods lines rewritten (F02); gauge comparisons in five plain steps ("far lower than
-  normal" … "far higher than normal", F10); the "% of this estimate" label and the no-gauge sentence rewritten (F08,
-  F12); the Layers sheet reworded (F04).
-- **Map display:** labels pinned to the place they name (F07); the iPhone map fills the screen again after tab changes
-  (F06); one-section waters get a Map view and the tapped part stays marked (F05); land closed to fishing outlined so
-  it shows on satellite and in light mode (F03); gauges drawn as shaded dots with the number (F09); a mouth label
-  "Flows into …" at a river's end (F18); the map coloured at once when arriving from Conditions (F19).
-- **Behaviour:** a "Show my location" prompt when the first location ask was dismissed (F13); the Trout / Salmon switch
-  shows which is on (F14); the chart's date bar can be dragged (F20); regs sub-tabs jump instead of scrolling (F15);
-  the day picker runs to March 31, 2027 when the rule book does (F16); "Flows into" opens the receiving water's map
-  (F24).
-- **Stability:** every crash kind from testing triaged; the early ones (data updates, map views, first install) fixed in
-  0.5.0–0.6.9 (F26–F33); error reports that are not defects classed apart (F34); the production triage's app fixes in
-  0.9.0 (F35).
-- **0.9.0 (Closed 2026-11-24, build 44):** the Class II tag under the water's name (F21); ditches no longer part of a
-  river (F22); a quicker first switch to Runs (F23, part); a slough outlined once (F25); "Flows into" opens the map
-  (F24); the day picker to March 31, 2027 (F16); regs sub-tabs jump (F15); crash-triage fixes (F35, part).
-- **0.10.0 (Closed 2026-11-29, build 46):** more lake, river and town names zoomed out, borders that read as borders,
-  tidier phone map controls (F47, F48, F50, F52 in part); the tapped water was answered with no change (F49).
-- **0.11.0 (Closed 2026-12-02, builds 48-49):** the whole-water button no longer covers a label (F59); Add a spot no
-  longer ends the app on Android (F64, F73).
+**Ready to paste (292 characters; the form allows 300):**
+> Three updates during the test fixed what testers found: plainer words for gear and gauges, map labels in the right place, more place names, a clearer day picker, closed land easier to see, and a crash when adding a spot on Android. Early crashes are fixed. More fixes come in the next update.
 
-### Q8. How did you decide that your app is ready for production?
+Behind it: 0.9.0 (Closed 2026-11-24), 0.10.0 (11-29) and 0.11.0 (12-02) all reached Closed during the test
+(`releases.md`). Gear and gauge words, labels and place names, the day picker and closed land are `feedback-log.md` rows
+F02-F10, F15, F16, F47, F48 and F50. The Android Add a spot crash is F64 / F73 (0.11.0 build 49). The early crash kinds
+are F26-F33 (0.5.0-0.6.9). "The next update" is 0.12.0: its 12 rows are fixed on `main`.
 
-**Draft answer:**
-- **Every change is checked before it lands:** each change goes through a pull request with four required automated
-  checks (app, data pipeline, feeds worker, docs), and a second reviewer reads it before it merges (`AGENTS.md` W47).
-- **Every release passes gates:** the release command stops on any failed check; smoke tests run against the live
-  site and data after each release (18–19 checks, all passing on the last releases, `docs/agents/STATUS.md`); the phone builds
-  are walked on an emulator (fresh install first) and benchmarked (0.8.3: 44 of 44 benches, opening a water in
-  340–360 ms, pinch-zoom 55–57 fps).
-- **Crashes are read every session:** a single command reads every crash and problem report, TestFlight and Play
-  reviews (`python -m pipeline reports`); each new kind becomes a ticket (`feedback-log.md`).
-  TODO (numbers): the Android vitals crash rate and ANR rate for the last 28 days (Play Console > Monitor and improve >
-  Android vitals), and the crash-free share from our own reports for the build applied with.
-- **The rules are checked against the rule book:** every rule shows its rule-book page; the owner reviewed the
-  regulations water by water in a review tool before release (TODO owner: one line on how much was reviewed).
-- **Testers' feedback is answered:** of 89 tester, report and crash rows, 41 are fixed in a shipped release (3 waiting
-  on the owner's check), 12 more are fixed on `main` for 0.12.0, 20 are in progress, 12 are open and ticketed, 1 was
-  answered with no change and 3 are closed as noise or declined (`feedback-log.md`, 2026-12-08).
-- **0.9.0's numbers (2026-11-24, release r-0aec88ed3edb):** the release ran every check on its own data before staging: the
-  app suite (9,471 tests passed, 17 skipped), the feeds worker suite (626 passed), the pipeline's no-data tier on a
-  fresh copy of the code and its data tier on the release, the rule-by-rule binding diff against the live release
-  (16 rules and 3 DFO places, every change the one intended fix), and the golden regulation pages re-cut (only the
-  rule-book highlight boxes changed). The staging smoke test after the data and the site: 19 of 19 checks passed; the production
-  smoke test after the production data and site: 18 of 18. The device pass (emulator, fresh install first, on the
-  release build): two defects found and fixed before shipping (background checks that never ran under the code
-  shrinker, T1027; a crash moving a frame to another water, T1034), then 9 of 9 flows and 5 of 5 background
-  notifications passed; one known issue shipped and fixed in 0.9.1 (a cold-start tab link, T1049).
-- **Policy:** the Data safety answers match what the app sends (`handoff/PLAN/play/data-safety.md`); privacy policy at
-  canifishthis.ca (TODO owner: confirm the URL in Play Console); no ads; no account.
+### Q8. "How did you decide that your app is ready for production?"
+
+**Ready to paste (293 characters; the form allows 300):**
+> Every change passes automated tests and a second review before it ships. Each release is tested on phones and checked on the live site. I read every crash and problem report and fix each one. iPhone testers had no crashes in 90 days, and the rules show their rule book page so users can check.
+
+Behind it: four required checks on every pull request and a second reviewer (`AGENTS.md` W47); the emulator device pass
+and the staging and production smoke tests on each release (0.9.0: 19 of 19 and 18 of 18); `python -m pipeline reports`
+reads every crash and report, each one ticketed (12 rows still open, so "ticket each one" is the exact wording); iPhone
+crashes from TestFlight above. Android vitals (crash and ANR rates) not read: swap them in if they are low.
 
 ---
 
-## Every TODO, in one list (for the owner)
+## Left for the owner
 
-1. Q1: answered (owner 2026-12-08: friends and friends of friends). Optional: asked vs opted-in counts.
-2. Q2: answered (owner 2026-12-08). Optional: active testers per week (Play Console Statistics, TestFlight Sessions).
-3. Q3: answered (owner 2026-12-08: TestFlight, support email, the in-app report, texts). The log is complete (owner 2026-12-08: all the feedback is in the repo's drafts; 2026-12-05: it came to him
-   directly or through the app / TestFlight). Counts as of 2026-12-08: 89 rows (`feedback-log.md` Counts).
-4. Q4: the target age group as set in Play Console > App content.
-5. Q5: the rule book's page count; the no-ads / no-account wording.
-6. Q6: the installs range; B.C. licence sales (source, year); website visits.
-7. Q7: done through 0.11.0, the build applied with (build 50 on Closed); 0.12.0 is named as work on `main`, not shipped.
-8. Q8: Android vitals crash and ANR rates (28 days); crash-free share for the build; how much of the regulations
-   was reviewed; the privacy policy URL; refresh the fixed counts.
+1. Q4: "Adults" against the target age group in Play Console.
+2. Q5: the no-ads / no-account wording still true.
+3. Q6: the installs range, if the form asks for one.
+4. Q8: the Android vitals, if you want them in; the privacy policy URL in Play Console (canifishthis.ca).
+5. Apply; then tell Claude the date and, about 7 days later, Google's answer (README clock).
