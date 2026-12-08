@@ -103,6 +103,13 @@ UNREAD_KEYS = ("sort_rank",)
 #             Of the label points (T202), only the sea's stay (`water_label_ocean`: sea, ocean, bay,
 #             strait, fjord). Lake and river points (kind `water` / `lake`) feed only `water_label_lakes`,
 #             which the app removes because we name water from the FWA.
+#             (T1440, owner 2026-12-06: T1324 option D) the INLAND LAKE POLYGONS go too: kind `water` / `lake`
+#             (`WATER_POLYGONS_DROPPED`), unless `kind_detail` is `river` (`WATER_POLYGONS_KEPT_DETAIL`). They are ~58 MB
+#             of this layer and mostly sit under our own FWA lakes, which the atlas draws on top; -27.6 MB on the z12
+#             build. KEPT: the river areas (wide rivers as polygons: 85% of the OSM water our atlas does not cover, since
+#             it draws rivers as lines), the ocean, reefs and every other kind. Lost: OSM-only ponds and reservoirs, ~3%
+#             of OSM lake area (`tickets/T1324-files/measure/cover.py`); our lakes read a little paler where OSM water
+#             sat under them. The owner picked it with that cost in the option text.
 #    earth    (T202) its polygons and island label points stay; its lines (cliffs) have no style layer.
 #
 #    `app/tools/basemap-filter.test.ts` holds these lists to what the app's style draws: a Protomaps
@@ -115,13 +122,17 @@ LANDUSE_STANDIN = ()
 WATER_LINES_KEPT = ("river",)
 WATER_LINES_DROPPED = ("stream",)
 WATER_POINTS_DROPPED = ("water", "lake")
+WATER_POLYGONS_DROPPED = ("water", "lake")
+WATER_POLYGONS_KEPT_DETAIL = ("river",)
 
 
 def feature_filter() -> dict:
     """The per-layer `tile-join -j` filter (cut 4): what the style draws, and nothing else."""
     return {
         "landuse": ["in", "kind", *LANDUSE_DRAWN, *LANDUSE_STANDIN],
-        "water": ["any", ["==", "$type", "Polygon"],
+        "water": ["any", ["all", ["==", "$type", "Polygon"],
+                          ["any", ["!in", "kind", *WATER_POLYGONS_DROPPED],
+                           ["in", "kind_detail", *WATER_POLYGONS_KEPT_DETAIL]]],
                   ["all", ["==", "$type", "LineString"], ["in", "kind", *WATER_LINES_KEPT]],
                   ["all", ["==", "$type", "Point"], ["!in", "kind", *WATER_POINTS_DROPPED]]],
         "earth": ["!=", "$type", "LineString"],

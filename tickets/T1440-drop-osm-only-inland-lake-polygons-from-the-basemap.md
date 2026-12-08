@@ -1,10 +1,10 @@
 # T1440 — Drop OSM-only inland lake polygons from the basemap (rivers and ocean kept)
 
-Status: OPEN — left (Claude): basemap build trim
+Status: IN PROGRESS (b012/4) — filter built; left: the rebuild's numbers and pictures
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1440 | Drop OSM-only inland lake polygons from the basemap (rivers and ocean kept) | OPEN | — | basemap build trim |
+| T1440 | Drop OSM-only inland lake polygons from the basemap (rivers and ocean kept) | IN PROGRESS (b012/4) | — | the rebuild's numbers and pictures |
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in
