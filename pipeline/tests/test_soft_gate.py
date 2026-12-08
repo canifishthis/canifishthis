@@ -71,7 +71,8 @@ def _tree(tmp_path: Path):
         shutil.copy2(ROOT / rel, t / rel)
     log = tmp_path / "calls.log"
     _exe(t / ".venv/bin/python", f'#!/usr/bin/env bash\n[[ $1 == -c ]] && exit 0\n'
-         f'[[ "$*" == *--max-version-code* ]] && {{ echo 5; exit 0; }}\necho "play $*" >> "{log}"\n')
+         f'[[ "$*" == *--max-version-code* ]] && {{ echo 5; exit 0; }}\n'
+         f'[[ "$*" == *--rc-check* ]] && {{ echo "rc-check" >> "{log}"; echo "HEAD is v9.9.9-rc.1"; exit 0; }}\necho "play $*" >> "{log}"\n')
     _exe(tmp_path / "bin/npx", f'#!/usr/bin/env bash\n[[ "$*" == *whoami* ]] && {{ echo "You are logged in"; exit 0; }}\n'
          f'echo "wrangler $*" >> "{log}"\n')
     _exe(tmp_path / "bin/curl", f'#!/usr/bin/env bash\ncase "$*" in *play.json*) echo \'{{"version":"9.0.0","build":5}}\' ;;\n'
@@ -147,7 +148,7 @@ def test_continue_kept_still_stops_on_a_hard_check_and_a_moved_head(tmp_path):
     run = _tree(tmp_path)
     r, log = run("--continue-kept=why", KEY_SHA="CC:DD")         # not signed by the upload key
     assert r.returncode == 1 and "not signed by the upload key" in r.stderr
-    assert not any(ln.startswith(("play", "email")) for ln in log)
+    assert not any(ln.startswith(("play", "email")) for ln in log) and "rc-check" in log   # (T1147) a store build asks
     assert "versionCode 7" not in subprocess.run(["git", "log", "-1", "--format=%s"], cwd=run.tree,
                                                  capture_output=True, text=True).stdout
     (run.tree / "x").write_text("1")
@@ -170,3 +171,40 @@ def test_the_play_path_sorts_r8_soft_from_hard():
     code = "\n".join(ln for ln in (ROOT / "deploy/staging/build-apk.sh").read_text().splitlines() if not ln.lstrip().startswith("#"))
     assert "(( r8_rc != 0 && r8_rc != 3 ))" in code and "exit 1; fi" in code
     assert code.index("play_hard_checks \"$AAB\" || exit 1") < code.index("play_keep \"$SOFT_DETAIL\"") < code.index("soft_gate build-apk")
+
+
+# ── (T1147) a build that goes to a store track always answers the rc check, whatever the branch ────────────────────────
+def _rc_gate(tmp_path: Path, checkout: list[str], store: str, **env: str) -> subprocess.CompletedProcess:
+    """Real git: a scratch repo, HEAD on `checkout`; build_check_rc <store> with a stub `.venv/bin/python` that logs the ask."""
+    t = tmp_path / "r"
+    (t / "deploy/lib").mkdir(parents=True)
+    shutil.copy2(ROOT / "deploy/lib/build-links.sh", t / "deploy/lib/build-links.sh")
+    _exe(t / ".venv/bin/python", f'#!/usr/bin/env bash\necho asked >> "{tmp_path}/asked"\necho "HEAD is v1-rc.1"\nexit ${{RC_RC:-0}}\n')
+    git = ["git", "-c", "user.email=t@t", "-c", "user.name=t"]
+    subprocess.run([*git, "init", "-q", "-b", "main"], cwd=t, check=True)
+    subprocess.run([*git, "add", "-A"], cwd=t, check=True)
+    subprocess.run([*git, "commit", "-qm", "one", "--allow-empty"], cwd=t, check=True)
+    if checkout:
+        subprocess.run([*git, "checkout", "-q", *checkout], cwd=t, check=True)
+    (tmp_path / "asked").unlink(missing_ok=True)
+    script = ('source deploy/lib/build-links.sh; NORC=${TEST_NORC:-}; ok() { echo "ok $*"; }; bad() { echo "FAIL $*"; }; '
+              f'build_check_rc {store}')
+    return subprocess.run(["bash", "-c", script], cwd=t, capture_output=True, text=True, timeout=30,
+                          env={**os.environ, **env})
+
+
+def test_a_store_build_asks_the_rc_check_on_a_detached_head_and_a_topic_branch(tmp_path):
+    for n, co in enumerate((["--detach"], ["-b", "topic/x"])):
+        r = _rc_gate(tmp_path / str(n), co, "1")
+        assert (tmp_path / str(n) / "asked").exists(), r.stdout + r.stderr
+        assert "ok release candidate: HEAD is v1-rc.1 (asked on" in r.stdout and "T1147" in r.stdout, r.stdout
+    # a refusal there is a failed item naming the escape; the escape's reason goes on
+    r = _rc_gate(tmp_path / "x", ["--detach"], "1", RC_RC="1")
+    assert "FAIL release candidate: HEAD is v1-rc.1 (asked on" in r.stdout and "--no-rc-check=<reason> goes on" in r.stdout
+    r = _rc_gate(tmp_path / "y", ["--detach"], "1", RC_RC="1", TEST_NORC="the owner's hotfix")
+    assert "ok release candidate: SKIPPED (--no-rc-check): the owner's hotfix" in r.stdout
+
+
+def test_a_build_that_uploads_nothing_still_skips_the_rc_check_off_a_release_branch(tmp_path):
+    r = _rc_gate(tmp_path, ["-b", "topic/y"], "")
+    assert "ok release candidate: not asked on topic/y" in r.stdout and not (tmp_path / "asked").exists(), r.stdout

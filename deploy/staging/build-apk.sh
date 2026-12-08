@@ -199,7 +199,7 @@ if [[ -z ${BUILD_APK_INNER:-} ]]; then
   [[ -d $ANDROID_HOME ]] && ok "Android SDK ($ANDROID_HOME)" || bad "no Android SDK at ANDROID_HOME=$ANDROID_HOME: Android Studio's SDK Manager, or set ANDROID_HOME"
   VER0=$(node -p "require('./$M/app.json').expo.version")
   build_check_changelog
-  build_check_rc
+  build_check_rc "$([[ -n $PLAY && -z $NOUP ]] && echo 1)"   # (T1147) a Play build that uploads asks on any branch
   if [[ -n $PLAY && -z $PROD ]]; then
     PUB=$(curl -fsS -A bc-fishing-build-apk "$BASE/play.json" | python3 -c 'import json,sys;print(json.load(sys.stdin)["version"])') \
       || PUB=""

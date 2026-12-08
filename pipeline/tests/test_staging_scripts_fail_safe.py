@@ -734,7 +734,7 @@ def test_a_store_build_on_a_release_branch_is_the_newest_release_candidate(gate_
     its `bad`: this fails."""
     r, log = gate_tree(build)
     assert r.returncode == 0 and "rc-check" not in log
-    assert "  ok   release candidate: not asked on " in r.stdout and "(only on an app release branch, T1062)" in r.stdout
+    assert "  ok   release candidate: not asked on " in r.stdout and "(only on an app release branch, T1062; nothing goes to a store track)" in r.stdout
     subprocess.run(["git", "checkout", "-q", "-b", "release/9.9.9"], cwd=gate_tree.tree, check=True)
     said = "HEAD is v9.9.9-rc.2 (abc) apart from the build numbers"
     r, log = gate_tree(build, RC_SAID=said)
