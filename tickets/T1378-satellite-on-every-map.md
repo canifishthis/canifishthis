@@ -4,7 +4,7 @@ Status: IN PROGRESS (b012/3)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1378 | Satellite on every map (tabs and the spot location picker) | OPEN — 0.12.0 | — | list where satellite can be turned on and where it is stuck; one question to the owner; build |
+| T1378 | Satellite on every map (tabs and the spot location picker) | IN PROGRESS (b012/3) | 16feed48b | built; phone pictures from the device walk, check, merge |
 
 Source: production report 7e481cb78639028b (2026-12-03 03:12 UTC, bug): "Need a way to toggle satellite on all tabs or
 auto switch back to basemap if no way to toggle layers"; staging report 89103ae9bb4ca2c3 (2026-12-02 20:44 UTC), second
