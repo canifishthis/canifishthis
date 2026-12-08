@@ -91,6 +91,8 @@ def test_the_release_refuses_tiles_whose_table_does_not_extend_the_live_one():
     assert TK.release_problems(mine, {"tile_keys_table": "t1"}) == []
     assert TK.release_problems(mine, {"tile_keys_table": "t2"}) == []          # the same tiles' table
     assert TK.release_problems(mine, {"tile_version": "t1.abcdefabcdef"}) == []  # pre-T1446 live tiles: their handles
+    # (the first keyed release) unkeyed live tiles on another handle table: no phone holds a key, any first table
+    assert TK.release_problems({**mine, "tile_keys_parent": None}, {"tile_version": "t9.abcdefabcdef"}) == []
     assert TK.release_problems(mine, {"tile_keys_table": "t0"})
     assert TK.release_problems(mine, None) == []
 

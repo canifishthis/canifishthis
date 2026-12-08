@@ -173,15 +173,26 @@ def ensure(release_root: Path, frm: str, to: str) -> Optional[Path]:
     return p
 
 
-def patches_block(release_root: Path, to: str, froms: Iterable[str]) -> List[dict]:
+#: a patch bigger than this share of the new archive is not named: it saves little and costs the phone a rebuild (the
+#: first keyed tiles over handle-keyed ones rewrite nearly every tile's ids)
+MAX_SHARE = 0.5
+
+
+def patches_block(release_root: Path, to: str, froms: Iterable[str], max_share: float = MAX_SHARE) -> List[dict]:
     """`tiles.patches`: [{from, url, bytes, sha256}] for each earlier tile version in `froms` (a recent release's) that
-    has its archive here; the url is release-relative like every tile url."""
+    has its archive here and whose patch is at most `max_share` of the new archive; the url is release-relative like
+    every tile url."""
     out = []
+    new_bytes = (Path(release_root) / "tiles" / to / f"atlas-{to}.pmtiles").stat().st_size if froms else 0
     for frm in dict.fromkeys(froms):
         p = ensure(release_root, frm, to)
         if p is None:
             continue
         raw = p.read_bytes()
+        if len(raw) > max_share * new_bytes:
+            print(f"tiles: no patch from {frm}: {len(raw):,} bytes is over {max_share:.0%} of the new archive's "
+                  f"{new_bytes:,} (the whole archive downloads)")
+            continue
         out.append({"from": frm, "url": f"tiles/patches/{p.name}", "bytes": len(raw),
                     "sha256": hashlib.sha256(raw).hexdigest()})
     return out

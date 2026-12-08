@@ -36,7 +36,7 @@ taps resolve to the same section on web + phone. Size: M. Depends: none.
   `tile_keys.json` and `tile_keys.txt.gz` (the table the next build extends; ~6 MB gz, uploaded with the tiles).
 - Release file `tile-keys/1` (contract, OPTIONAL, gate 20 kB): key -> handle as runs, with the release's handles.
 - Guards: (1) append-only (`check_extends`); (2) the release refuses tiles whose table is not the live release's tiles'
-  table nor extends it (`release_problems`, `previous` = LATEST); (3) exact pairing: `tiles_block` refuses a key map of
+  table nor extends it (`release_problems`, `previous` = LATEST; live tiles from before T1446 hold no key, so the first keyed table may start anywhere — the 0.11 releases' handle tables were never kept); (3) exact pairing: `tiles_block` refuses a key map of
   other handles or whose digest is not the version prefix, `compatible` = `["<keys16>.*"]`; the app refuses the pair the
   same way (`tilesPaired` in `pair()` and in the phone's open). `app_gate.MUST_KNOW`: a release that ships `tile-keys`
   needs an app that reads it (0.12.0): an older app would read a key as a handle. App version bumped to 0.12.0 with a

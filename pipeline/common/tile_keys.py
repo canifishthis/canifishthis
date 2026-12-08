@@ -287,7 +287,12 @@ def release_problems(tiles_meta: Mapping, live_meta: Optional[Mapping]) -> List[
         return []
     if live_meta is None:
         return []
-    live_table = live_meta.get("tile_keys_table") or str(live_meta.get("tile_version", "")).split(".")[0]
+    # live tiles from before T1446 (ids = handles): no phone holds a key yet, and the new tiles pair only with their own
+    # `tile-keys` file (guard 3; `app_gate.MUST_KNOW` keeps older apps off), so the FIRST table may start anywhere. Their
+    # handle table is often gone (the 0.11 releases never kept it); starting on it only makes the first patch smaller.
+    if not live_meta.get("tile_keys_table"):
+        return []
+    live_table = live_meta["tile_keys_table"]
     mine, parent = tiles_meta.get("tile_keys_table"), tiles_meta.get("tile_keys_parent")
     if mine == live_table or parent == live_table:
         return []

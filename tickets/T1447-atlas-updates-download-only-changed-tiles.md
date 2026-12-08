@@ -30,6 +30,8 @@ overlay archives (~248 MB peak; tile-server change on both platforms).
   is written (`ensure`), immutable by name: `tiles/patches/atlas-<from>-<to>.patch`.
 - Release: `tiles.patches = [{from, url, bytes, sha256}]` for the live release's tiles and the versions its own patches
   came from (`recent_froms`, the last 3). Absent: no patch (an older app ignores the field).
+  A patch over half the new archive is not named (`MAX_SHARE`): the first keyed release over handle-keyed tiles
+  rewrites nearly every tile's ids, so its phones download the whole atlas once.
 - Phone (`app/packages/data/src/release/patch.ts`, `install.ts`): when `tiles.patches` names the held tile version,
   the system downloader is handed the patch in place of the atlas (`queueItems`), the install downloads it (verified),
   rebuilds the new atlas into `<atlas>.part` from the held archive (bounded reads, 1 MB writes, native sha256 when the

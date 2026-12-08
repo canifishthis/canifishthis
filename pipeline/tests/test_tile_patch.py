@@ -80,12 +80,17 @@ def test_the_release_names_a_patch_from_the_live_tiles(pair, tmp_path):
                                                               "patches": [{"from": "zzzz.000000000000"}]}}))
     froms = PATCH.recent_froms(prev)
     assert froms == ["aaaa.111111111111", "zzzz.000000000000"]
-    got = PATCH.patches_block(root, "bbbb.222222222222", froms)     # zzzz's archive is not here: no patch from it
+    share = 1 + 1e-9                                                  # the small test pair's patch is most of it
+    got = PATCH.patches_block(root, "bbbb.222222222222", froms, share)  # zzzz's archive is not here: no patch from it
     assert [p["from"] for p in got] == ["aaaa.111111111111"]
     p = root / got[0]["url"]
     assert got[0]["url"] == "tiles/patches/atlas-aaaa.111111111111-bbbb.222222222222.patch"
     assert got[0]["sha256"] == hashlib.sha256(p.read_bytes()).hexdigest() and got[0]["bytes"] == p.stat().st_size
     assert PATCH.patches_block(root, "aaaa.111111111111", ["aaaa.111111111111"]) == [], "no patch to itself"
+    # a patch that saves little (over MAX_SHARE of the new archive) is not named: the whole archive downloads
+    ratio = got[0]["bytes"] / (root / "tiles" / "bbbb.222222222222" / "atlas-bbbb.222222222222.pmtiles").stat().st_size
+    assert PATCH.patches_block(root, "bbbb.222222222222", froms, ratio * 0.99) == []
+    assert len(PATCH.patches_block(root, "bbbb.222222222222", froms, ratio * 1.01)) == 1
 
 
 def test_the_app_fixture_is_what_the_patcher_writes(pair):
