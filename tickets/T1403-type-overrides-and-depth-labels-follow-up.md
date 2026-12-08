@@ -1,9 +1,9 @@
 # T1403 — Text sizes from tokens, not overrides; map depth lines follow the Depth units setting
-Status: PARTIAL — 0.12.0; left (Claude): items 1-3; item 4 is built, in review
+Status: PARTIAL — 0.12.0; item 4 DONE (6a7558ee3, 1db523b1e, 01172dccc); left (Claude): items 1-3
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1403 | Text sizes from tokens, not overrides; map depth lines follow the Depth units setting | PARTIAL — item 4 in review | — | items 1-3 (Claude); item 4: the owner's review and merge |
+| T1403 | Text sizes from tokens, not overrides; map depth lines follow the Depth units setting | PARTIAL — item 4 DONE | 6a7558ee3, 1db523b1e, 01172dccc | items 1-3 (Claude) |
 
 Source: the independent review of T1401 (`feat/ui-sweep`), 2026-12-04. Items it found that are real but not bugs, and
 too wide to fold into that PR. Release: the one after T1401.
@@ -41,3 +41,5 @@ Size: M. Owner: no new look, except 4's pictures.
   metres and feet, light and dark, `before-` and `after-`; phone: `android-depth-1-metres.png`, `android-depth-2-feet.png`, one unit each,
   the label swapped by the setting with no restart; the iPhone depth pictures were not made: the sim's Settings page could not be scrolled by the test bed).
 - Not in this change: items 1-3, and T1458 (units on first open).
+
+Independent review of item 4 (2026-12-07): no blocker. The phone's composed style got a feet test (01172dccc). Still untested: the web hook `useDepthLabels` against a mocked map and `DepthUnitMapRoot`'s context hand-over (verified by the pictures only).
