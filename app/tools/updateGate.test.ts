@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 // the app's own version on every platform, the web included, so a release asking for a newer app is not applied in-session.
 describe("(T1064) the web gates the in-session apply of a release on its app version", () => {
   it("createUpdateService gets APP_VERSION, never null on the web", () => {
-    const src = readFileSync(join(__dirname, "App.tsx"), "utf8");
+    const src = readFileSync(join(__dirname, "..", "apps", "mobile", "src", "App.tsx"), "utf8");
     const at = src.indexOf("createUpdateService({");
     expect(at).toBeGreaterThan(-1);
     const call = src.slice(at, src.indexOf("feeds: [", at));
