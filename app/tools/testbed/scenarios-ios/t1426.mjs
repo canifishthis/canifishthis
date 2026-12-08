@@ -108,7 +108,8 @@ export const t1426Ios = {
       must('t1426-name', `- tapOn: { id: "add-name" }\n- eraseText: 30\n- inputText: "${title}"\n`
         + '- swipe: { start: "50%, 62%", end: "50%, 75%", duration: 400 }\n- waitForAnimationToEnd: { timeout: 2000 }\n');
       shot('save-step2-typed');
-      for (let i = 0; i < 3 && !d.hasId('add-save'); i++) { ctx.flow('tap-id', { ID: d.hasId('add-next-bar-next') ? 'add-next-bar-next' : 'add-next' });   // the keyboard hides the page's Next; its bar has one await d.sleep(2500); }
+      // the keyboard hides the page's Next; its bar has one
+      for (let i = 0; i < 3 && !d.hasId('add-save'); i++) { ctx.flow('tap-id', { ID: d.hasId('add-next-bar-next') ? 'add-next-bar-next' : 'add-next' }); await d.sleep(2500); }
       if (!d.hasId('add-save')) throw new Error(`Next did not open step 3 (saw: ${d.screenText().slice(0, 10).join(' | ').slice(0, 300)})`);
       must('t1426-stars', '- tapOn: { id: "add-rating" }\n');
       shot('save-step3');
