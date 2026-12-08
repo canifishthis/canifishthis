@@ -1,6 +1,6 @@
 # T1378 — Satellite on every map: a switch on every tab's map and on the spot location picker, or back to the basemap
 
-Status: OPEN — 0.12.0 (UI); ask the owner one whole-options question before building
+Status: IN PROGRESS (b012/3)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -23,3 +23,38 @@ Size: M. Owner: yes (the A/B/C pick).
 
 ## Owner
 - [x] 2026-12-03 — Satellite on every map: A the layer switch on every map; B one app-wide satellite choice, shown on each map; C maps with no switch always open on the basemap. Default: A. → "Switch on every map (Recommended)" (2026-12-03)
+
+## Surfaces (Claude, 2026-12-07; b012/3 batch 3)
+Satellite is ONE app-wide choice (`layerChoice.ground`, the Layers sheet's Map / Satellite). Every map that draws from
+`mm.basemap` shows it; a map that is handed no ground never shows it. So "stuck" means: drawn from `mm.basemap`, no Layers button.
+
+| surface | file | drew satellite? | Layers button before | now |
+|---|---|---|---|---|
+| Map tab, Rules (Standard, Salmon) | BrowseHost -> MapScreen | yes | yes (rail) | yes |
+| Conditions tab | BrowseHost -> MapScreen | yes | yes (rail; sheet has "This tab") | yes |
+| Facts tab (Runs, Depth) | BrowseHost -> MapScreen | yes | yes (rail; ground + shared switches) | yes |
+| A water's Map view | WaterModeHost -> WaterMapView -> MapScreen | yes | NO: stuck on | rail button, the Shell's sheet |
+| A water's Facts view: Depth map, stream map card | WaterViews -> DepthMap / StreamMapCard (MiniMap) | yes | NO: stuck on | NOT BUILT: a small inline map, no pattern covers it; options B-pictures, owner picks (below) |
+| Spot location picker (add page "pick on the map") | add/PickView -> MapScreen | never (no ground handed) | none | rail button, satellite online or over a saved corridor, own sheet |
+| Parking picker (spot edit) | spot/ParkingPick -> MapScreen | never | none | same as above |
+| Other small maps: gauge route map, donor map, add-page small maps (SpotStep, CoordsView) | MiniMap, no `basemap` | never (always the plain map) | none | unchanged: they are never satellite, so nothing is stuck |
+
+Satellite stays stuck only where a map is drawn from `mm.basemap` with no button: the water Map (fixed) and the two Facts small maps (open).
+
+## Built (b012/3, branch `b3lane/T1378`)
+- `shell/MapGround.tsx`: one context the Shell fills (`ground`: the drawn ground, its imagery-failed handler, the saved corridors'
+  draw, the ground-only sheet model, the choose handler). `useGroundSheet` gives a picker the ground, the rail's Layers button and its own sheet,
+  and tells the Shell it is the map in front.
+- Water Map: `onLayers` + `onImageryError` handed to its map (`WaterModeHost`); the Shell opens its one Layers sheet with the ground rows (`infoLayers`).
+- Pickers (`PickView`, `ParkingPick`): `{...ground.map}` and `{ground.sheet}`. Their sheet is `groundOnly(layersVM("info"...))`: Map and Satellite, no
+  switches (the picker draws no overlays) and no Corridors row (it opens a menu page the picker has no room for).
+- Offline satellite in the picker: `CorridorMap` gets `"pick"` (core `corridors.ts`); the Shell's front map is `"pick"` while a picker is open and the picker's
+  camera at rest is told to the corridors' scene, so saved satellite counts as "on screen" there as on the browse map.
+- No new words: the rail's own "Choose layers", the sheet's own rows. No new look.
+- Tests: `shell/MapGround.test.tsx` (the picker draws the app's ground, has the button, is the map in front while open, its sheet holds Map and Satellite
+  only, a press chooses through the one choice, its camera reaches the scene, no Shell: no button). `map-props-gate.test.ts` unchanged and passing.
+- Walks: `scenarios/layer-switch.mjs` (Android) and `scenarios-ios/layer-switch.mjs` (iPhone), not in `all`.
+
+## Open: the two Facts small maps (needs the owner)
+A small inline map has no place for the Layers button in any existing pattern. Options in the picture `T1378-facts-map-options.png` (web): A the same square
+Layers button inside the map, top right (recommended); B the same button in the card's title row; C no switch, small maps always draw the plain map. Not built.
