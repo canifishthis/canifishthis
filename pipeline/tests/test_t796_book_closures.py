@@ -89,7 +89,7 @@ def test_the_owners_raises_for_the_book_closures():
     from pipeline.deliver.release.contract import WEB_BUDGET
     assert SIZE_GATES["salmon-6"] == 460_000
     assert (WEB_BUDGET["first_tap"]["gate"], WEB_BUDGET["first_tap_low"]["gate"],
-            WEB_BUDGET["first_tap_unnamed"]["gate"]) == (4_400_000, 3_600_000, 6_200_000)
+            WEB_BUDGET["first_tap_unnamed"]["gate"]) == (4_800_000, 3_600_000, 6_200_000)   # first_tap: T1136
 
 
 def test_the_static_year_composes_like_the_live_feed():
