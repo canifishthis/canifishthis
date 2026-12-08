@@ -62,3 +62,14 @@ taps resolve to the same section on web + phone. Size: M. Depends: none.
   trims, plus phone proof of the patch update path)? Answer: "Ship in 0.12.0".
 - [x] 2026-12-08 — Where the key table lives → "A: R2, with tiles": the gzipped table uploads with each tile release
   beside the archive, plus a copy beside the promoted tiles on the Mac; not in git.
+
+## Review (independent, 2026-12-08)
+- Fixed (6decf7a74): the regs store and Runs read the tile version's prefix as section_handles, which keyed tiles
+  no longer carry (every Regulations page refused, Runs never painted); `tilesHandles` now names the handles the
+  tiles stand for. Tests: regs.fixture (keyed manifest), tileKeys, runTiming; mutation-checked.
+- Left, small: `useDrawn` `copyDraw` (test-bed probe only) reads `COPY_LINE` handles as keys; corridorLines and
+  trace-geometry decode with the module-wide key map, not the call's (safe while every map sets the same keys);
+  `tile_keys.live_meta` treats live keyed tiles with no local `tile_keys.json` as pre-T1446 (the per-release pairing
+  stays exact).
+- DEPLOY ORDER: keyed data needs app 0.12.0 (`MUST_KNOW`): a fresh 0.11 install says the app is too old once LATEST
+  names a keyed release. Never promote keyed data to prod before 0.12.0 is in both stores.
