@@ -1,9 +1,9 @@
 # T1394 — Far too many "tidal water" labels on the phone map
-Status: IN PROGRESS (b012/4) — label points built (tiles + style); left: the rebuild, pictures, the owner's look
+Status: IN PROGRESS (b012/4) — rebuilt, web pictures; left: the owner's look, phone pictures
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1394 | Far too many "tidal water" labels on the phone map | IN PROGRESS (b012/4) | — | the rebuild's pictures; the owner sees the look before it merges; plus T1396 (merged) |
+| T1394 | Far too many "tidal water" labels on the phone map | IN PROGRESS (b012/4) | — | the owner's look (web pictures taken), phone pictures; plus T1396 (merged) |
 
 Source: owner, 2026-12-03, on Mapbox trial build 51 (Play internal): "another ticket to add to the ui changes for next
 version is SOOO many tidal water labels...". 0.12.0 UI scope (T1373).
@@ -47,3 +47,8 @@ zooms, noting which layer draws each copy; fix at the source (`layers.source.jso
 per-name list; a test that one feature gets one label in view at those zooms.
 Acceptance: pictures before and after at the reported places; the test; T1372 item 11 says "moved to T1396".
 Depends: nothing. Size M. Owner: no. Default: one label per feature in view. Owner lines: none.
+
+## Built (b012/4, 2026-12-08)
+- Built (3330e4338, da8209ef2): point layers `lake_label` (7,601), `park_label` (797), `tidal_water_label` (69, the tidal pieces dissolved into one area), from the written polygon files (`export.export_area_labels`): one point per feature in its biggest piece, plus one per z8 tile a feature fills >= 10% of. `lake`, `park`, `park_closed`, `tidal_water` labels read them (`label.sourceLayer`). +1.5 MB atlas. Tests: `test_tile_area_labels.py` (3 mutants fail), `tools/T1394.area-labels.test.ts` (fails on the old style), the style golden re-recorded.
+- Seen (`labels.json` beside the pictures): "Tidal water" no longer repeats (coast z11: 3 -> 0 in view); Helena Lake named once. COST for the owner's look: a big lake or the sea is named only where its point is, so zoomed in on part of it no name shows (lake district z12: 6 -> 3 names; Lac la Hache unnamed there). Also: this style draws no lake/park/tidal names on tiles built before it, so the app with it must ship with these tiles.
+- Rebuilt with every b012/4 trim (T1440, T1441, T1444, T1394) through heavy.sh into the worktree's `data/generated/tiles-trim`: atlas 148.88 -> 144.53 MB ("tiles and bundle agree", tile version `70ae251e968ca3b2.06ae56442ec6`), basemap 156.77 -> 118.46 MB (`basemap-48cccbd0ef77`, sidecar by `--release-only`); pair 305.65 -> 262.99 MB (target 212: T1443 + T1445 still to come). ids proof vs the live z12: stream 1,269,790, lake 387,483, wetland 55, 0 missing, 0 new. Per-layer MB (each layer gzipped alone): `/private/tmp/claude-502/s/090537757410/scratchpad/trims/stats/`. Web pictures today | trims at the six T1324 spots, z11/12/13/16: `/private/tmp/claude-502/s/090537757410/scratchpad/trims/web-<spot>-z<zoom>.jpg`.
