@@ -443,9 +443,8 @@ describe("(T1317 E) 'Save spot only': a new spot saved with no visit", () => {
   it("(T1426 items 1+2) the picked day chip is lit; after Pick a day, the other days still answer and light", async () => {
     await toStep3();
     const lit = () => ["Today", "Yesterday", "2 days ago", "Pick a day…"].filter((n) => {
-      const c = screen.getByLabelText(n);
-      return getComputedStyle(c).backgroundColor !== "" && getComputedStyle(c).backgroundColor !== "transparent"
-        && getComputedStyle(c).backgroundColor !== "rgba(0, 0, 0, 0)";
+      const c = getComputedStyle(screen.getByLabelText(n)).backgroundColor;
+      return c !== "" && c !== "transparent" && !(c.startsWith("rgba") && c.endsWith(", 0)")); // an alpha-0 fill is not lit
     });
     expect(lit()).toEqual(["Today"]);
     press("Yesterday");
@@ -467,7 +466,7 @@ describe("(T1317 E) 'Save spot only': a new spot saved with no visit", () => {
     await settle();
     const lit = () => ["Today", "Yesterday", "2 days ago", "Pick a day…"].filter((n) => {
       const b = getComputedStyle(screen.getByLabelText(n)).backgroundColor;
-      return b !== "" && b !== "transparent" && b !== "rgba(0, 0, 0, 0)";
+      return b !== "" && b !== "transparent" && !(b.startsWith("rgba") && b.endsWith(", 0)")); // an alpha-0 fill is not lit
     });
     expect(lit()).toEqual(["Today"]);
     press("Pick a day…");
