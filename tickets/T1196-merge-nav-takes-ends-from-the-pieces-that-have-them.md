@@ -4,7 +4,7 @@ Status: IN PROGRESS (b012/6-naming) — the app change done (b012/6); the pipeli
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1196 | `mergeNav` takes a joined span's ends from the pieces that have them; then Klinaklini p1 and MacMillan p2 stop reading "Mouth → Source" | OPEN — app first, then the one-line pipeline follow-up | — | the app change (waterNav.ts, ends.ts), its tests, then the pipeline line |
+| T1196 | `mergeNav` takes a joined span's ends from the pieces that have them; then Klinaklini p1 and MacMillan p2 stop reading "Mouth → Source" | IN PROGRESS — the app change done (50e449c8f); the pipeline line waits for an installed app | 50e449c8f | the app change (waterNav.ts, ends.ts), its tests, then the pipeline line |
 
 Source: the owner, 2026-11-26 (planning chat), on the #312 final table, verbatim: Klinaklini / MacMillan "Mouth →
 Source": "Plain \"Side channel\" / \"3 side channels\" (Recommended)". #312's round 4 did not build it: the reviewer
