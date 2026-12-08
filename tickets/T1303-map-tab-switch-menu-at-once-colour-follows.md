@@ -55,3 +55,9 @@ numbers move 2x between runs.
 - Next lead for B: the swap relabel and `setFeatureStates` (10-160 ms JS after the style loads), and the three composes in the
   Run timing first open.
 Reports: `/private/tmp/claude-502/s/742984418384/scratchpad/T1303/` (before / after `tab-times` report + json).
+
+## Owner
+- [x] 2026-12-07 — While a new tab's colours load (menu shows in ~0.1 s, colours 0.2-0.7 s after): A keep today (new key
+  with the new colours, the button busy meanwhile); B the new key shows at once while the map keeps the old colours for
+  about 0.5 s; C the new key at once plus a thin loader line until the colours land. Default: A. → "B: key moves at once"
+  (2026-12-07 23:04 MST). Next: pictures of B, web first, then build on both engines.
