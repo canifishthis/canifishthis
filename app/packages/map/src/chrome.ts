@@ -65,31 +65,34 @@ export function mapChrome(theme: string): MapChrome {
 }
 
 /**
- * (T1431 pick A, T1428, T1420; owner 2026-12-05) THE ROW OVER THE FOOT LINE: one row of the map's own furniture, `rowFoot` over
- * the foot block (`insetBottom`: the floating line, a sheet), from the left: the Mapbox logo (Mapbox maps only), the credit
- * button, the scale, then Esri's badge (while its imagery is drawn). On a Mapbox map the credit button is the SDK's own (i)
- * (a button of ours would need Mapbox's approval; the logo "may not be styled", so it keeps the SDK's size and its two
- * margins are all that is set); everywhere else it is our ©. The button is a 44 px press (`target`) round a `chip`-wide
- * glyph, and the scale stands `buttonGap` after the glyph (its card reaches 6 px out and the press box 8, so nothing is
- * covered). One function, so the web's CSS, the phone's views and both engines' props read the same numbers.
- * dp from the map's bottom-left corner (the web adds its nav rail's `insetLeft`).
+ * (T1462 pick C, owner 2026-12-07; before it T1431 pick A, T1428, T1420) THE ROW OVER THE FOOT LINE: one row of the map's own
+ * furniture, `rowBottom` over the foot block (`insetBottom`: the floating line, a sheet). From the left: the Mapbox logo (Mapbox
+ * maps only; the SDK's size, never styled), then Esri's badge (while its imagery is drawn); at the RIGHT edge the credit words,
+ * bare (`PrintedCredit`), bottom on the logo's middle line, growing up as they wrap. The scale is not in this row: it stands at
+ * the top under the day chip (`scaleAt`). With `line` false (no printed words) a "©" button of ours stands after the logo (a
+ * test-only path, no engine uses it). One function, so the web's CSS, the phone's views and both engines' props read the same
+ * numbers. dp from the map's bottom-left corner (the web adds its nav rail's `insetLeft`).
  */
 export interface FootRow {
   /** the engine's logo: its left and bottom margins (Mapbox's; a map with no engine logo never reads them) */
   readonly logo: { readonly left: number; readonly bottom: number };
-  /** the credit button's 44 px press box: its left and bottom edges */
+  /** the credit button's 44 px press box: its left and bottom edges (the "©" path only) */
   readonly credit: { readonly left: number; readonly bottom: number };
-  /** where the scale's left edge stands (it is where the scale would be, on a map with none) */
-  readonly scaleLeft: number;
-  /** the scale's own foot: the row's foot (its card reaches `scaleRing` out all round) */
+  /** the row's foot: `rowBottom` over the foot block */
   readonly foot: number;
-  /** where Esri's badge begins: after the widest scale, or in the scale's place on a map with none */
+  /** where the row's left furniture ends: the printed words keep right of it (the words' own widest is the width less this and `right`) */
+  readonly wordsLeft: number;
+  /** where the words' right edge stands: the grid's `right`, or clear of a small map's own button */
+  readonly wordsRight: number;
+  /** the credit words' foot: on the logo's middle line, one line of them */
+  readonly wordsBottom: number;
+  /** where Esri's badge begins: after the logo (or the ©) */
   readonly badgeLeft: number;
-  /** the badge's foot, centred on the scale */
+  /** the badge's foot, centred on the row's middle line */
   readonly badgeBottom: number;
-  /** the row's top: the scale's card's top, over which a line of words (the opening credit) stands */
+  /** the row's top (one line of words, the logo): over it stand the opening credit (the "©" path) and a stacked badge */
   readonly top: number;
-  /** the badge stands on its own line over the row (a Mapbox logo plus Esri's badge, at a narrow width): `badgeLeft` / `badgeBottom` say where */
+  /** the badge stands on its own line over the row (a narrow window: the badge would leave the words under 140 px): `badgeLeft` / `badgeBottom` say where */
   readonly stacked: boolean;
 }
 /**
@@ -100,42 +103,48 @@ export interface FootRow {
  */
 export interface EngineCredits {
   readonly logo: boolean; readonly sdkButton: boolean;
-  /** (T1435) our printed credit line stands over the row, and the row has no credit button (the SDK's (i) is off) */
+  /** (T1435, T1462) our printed credit words stand at the row's right edge, and the row has no credit button */
   readonly line: boolean;
 }
-export const NO_ENGINE_CREDITS: EngineCredits = { logo: false, sdkButton: false, line: false };
+/** (T1462) the web draws no engine logo or button of the engine's; its credit is our printed words (same as the phone's, other words) */
+export const NO_ENGINE_CREDITS: EngineCredits = { logo: false, sdkButton: false, line: true };
 /** The Mapbox logo's box: 85 x 21 (iOS `LogoView`, Regular); the SDK sets it and it is never restyled. */
 export const MAPBOX_LOGO = { width: 85, height: 21 } as const;
 const ROWS = new Map<string, FootRow>();
-/** What `footRow` needs beyond the engine's logo and the scale: the window's width, and whether Esri's badge is drawn. */
+/** What `footRow` needs beyond the engine's logo: the window's width, and whether Esri's badge is drawn. */
 export interface FootRowOpts {
-  /** the window's width (px); a row whose badge cannot end inside it puts the badge on its own line above (`stacked`) */
+  /** the window's width (px); a row whose badge would leave the words under `wordsMin` puts the badge on its own line above (`stacked`) */
   readonly width?: number;
   /** is Esri's badge drawn (satellite with a provider that asks for one)? Absent: no */
   readonly badge?: boolean;
-  /** (T1435) the printed credit line stands over the row: no credit button in the row, the scale follows the logo */
+  /** (T1435) the printed credit words stand at the right: no credit button in the row. Absent: the "©" button after the logo */
   readonly line?: boolean;
+  /** (T1462) a small map in a card (`creditsChip`): its own 44 px button (the ⤢ of a water's map) stands at the right foot, so the words end before it */
+  readonly small?: boolean;
 }
-export function footRow(insetBottom: number, engineLogo: boolean, scaleShown: boolean, opts: FootRowOpts = {}): FootRow {
-  const { width = Infinity, badge = false, line = false } = opts;
-  const key = `${insetBottom}|${engineLogo}|${scaleShown}|${width}|${badge}|${line}`;
+export function footRow(insetBottom: number, engineLogo: boolean, opts: FootRowOpts = {}): FootRow {
+  const { width = Infinity, badge = false, line = false, small = false } = opts;
+  const key = `${insetBottom}|${engineLogo}|${width}|${badge}|${line}|${small}`;
   let row = ROWS.get(key);
   if (!row) {
     const G = GEOMETRY;
-    const foot = insetBottom + G.scaleBottom;
-    const mid = foot + G.scaleTall / 2;                         // the row's middle line: the scale's centre
+    const foot = insetBottom + G.rowBottom;
+    const mid = foot + MAPBOX_LOGO.height / 2;                  // the row's middle line: the logo's centre
     const out = (G.target - G.chip) / 2;
     const credit = { left: G.scaleLeft + (engineLogo ? MAPBOX_LOGO.width : -out), bottom: insetBottom };
-    const scaleLeft = line ? G.scaleLeft + (engineLogo ? MAPBOX_LOGO.width : 0) + G.buttonGap : credit.left + out + G.chip + G.buttonGap;
-    const inRow = scaleShown ? scaleLeft + G.scaleMax + G.scaleRing + G.gap : scaleLeft;
-    // THE MAPBOX LOGO + ESRI'S BADGE AT A PHONE'S WIDTH do not fit in one row (the logo's 85 px move everything right): the
-    // badge then stands on its own line over the row, from the grid's left edge, and the row's top rises over it
-    const stacked = badge && inRow + G.esriBadgeMax > width - G.scaleLeft;
-    const top = foot + G.scaleTall + G.scaleCard;
+    const wordsRight = small ? G.cornerButton : G.right;
+    const afterLogo = G.scaleLeft + (engineLogo ? MAPBOX_LOGO.width + G.buttonGap : 0);
+    const badgeLeft0 = line ? afterLogo : credit.left + out + G.chip + G.buttonGap;
+    // THE BADGE BESIDE THE WORDS needs the words their least (`wordsMin`); a window too narrow for both stands the badge on its own line over the row
+    const stacked = badge && badgeLeft0 + G.esriBadgeMax + G.gap + G.wordsMin + wordsRight > width;
+    const top = foot + MAPBOX_LOGO.height;
     ROWS.set(key, row = Object.freeze({
       logo: Object.freeze({ left: G.scaleLeft, bottom: Math.round(mid - MAPBOX_LOGO.height / 2) }),
-      credit: Object.freeze(credit), scaleLeft, foot, stacked,
-      badgeLeft: stacked ? G.scaleLeft : inRow,
+      credit: Object.freeze(credit), foot, stacked,
+      wordsRight,
+      wordsLeft: badge && !stacked ? badgeLeft0 + G.esriBadgeMax + G.gap : afterLogo,
+      wordsBottom: Math.round(mid - G.lineHeight / 2),
+      badgeLeft: stacked ? G.scaleLeft : badgeLeft0,
       badgeBottom: stacked ? top + G.gap : Math.round(mid - G.chip / 2),
       top: stacked ? top + G.gap + G.chip : top,
     }));
@@ -143,21 +152,27 @@ export function footRow(insetBottom: number, engineLogo: boolean, scaleShown: bo
   return row;
 }
 
-/** (T275) The scale control, lifted above the foot block with the credits. One line: `false` drops it, web and native. */
+/**
+ * (T1462) WHERE THE SCALE STANDS: at the top, under the day chip, on the grid's left edge, no box (a line and its label with a
+ * light halo). `top` is dp under the app's bar (`insetTop`): the corner's own 8, the chip's 44 press and 8 more
+ * (`GEOMETRY.scaleTop`). The same numbers for the phone's `ScaleBar` and the web's CSS.
+ */
+export function scaleAt(insetTop: number): { left: number; top: number } {
+  return { left: GEOMETRY.scaleLeft, top: insetTop + GEOMETRY.scaleTop };
+}
+
+/** (T275) The scale control: one line, `false` drops it, web and native. */
 export const SHOW_SCALE = true;
 
 /**
- * (T424, T1431) THE MAP'S FURNITURE, one geometry for the web and the phone: the row over the foot (`footRow` above) holds the
- * credit button, the scale and Esri's badge, all bottom-LEFT, on the one grid (`scaleLeft` = 16 px = `MAP_EDGE`, the search
- * field's, the rail's and the key chip's edge); the © is a `chip` = 28 px glyph in a `target` = 44 px press (its box is
- * `(target - chip) / 2` further out, so the glyph itself sits on the grid). A test checks the row at the narrowest width.
+ * (T424, T1431, T1462) THE MAP'S FURNITURE, one geometry for the web and the phone: the row over the foot (`footRow` above) holds
+ * the logo, Esri's badge and (at the right) the credit words on the one grid (`scaleLeft` = 16 px = `MAP_EDGE`, the search
+ * field's, the rail's and the key chip's edge); the scale stands at the top (`scaleAt`).
  */
 export const GEOMETRY = {
-  // scaleTall: the scale's own height (its label's 15 + 2 px line, the 7 px ruler and its 1.5 px stroke, rounded up);
-  // scaleCard: how far its card stands out above it (native/ScaleBar.tsx, T1400)
-  scaleLeft: 16, scaleMax: 92, scaleBottom: 8, scaleTall: 26, scaleCard: 5, scaleRing: 6, buttonGap: 14,
-  right: 16, bottom: 10, chip: 28, target: 44, gap: 6, esriBadgeMax: 100, cardMax: 340,
-  // (T1435) the printed credit line: its words (12 px, the floor for words) and its card's height with the frame (14 + 2 x 4 + 2 x 1)
-  lineFont: 12, lineHeight: 14, lineCard: 24,
+  // scaleTop: from the bar's foot to the scale's top: the corner's 8, the day chip's 44, 8 more
+  scaleLeft: 16, scaleMax: 92, rowBottom: 8, scaleTop: 60, buttonGap: 14,
+  right: 16, cornerButton: 60, bottom: 10, chip: 28, target: 44, gap: 6, esriBadgeMax: 100, cardMax: 340,
+  // (T1435) the printed credit words: 12 px (the floor for words) on a 14 px line; `wordsMin` the least width they are given before the badge stacks
+  lineFont: 12, lineHeight: 14, wordsMin: 140,
 } as const;
-

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAP_CREDIT_LINE_WORDS, mapCreditLine, SPLASH_WORDS, splashLineFor } from "./uiWords";
+import { MAP_CREDIT_LINE_WORDS, WEB_CREDIT_LINE_WORDS, mapCreditLine, SPLASH_WORDS, splashLineFor } from "./uiWords";
 
 describe("the splash line (T244, owner 2026-10-29)", () => {
   it("is short, and no line promises fish", () => {
@@ -18,5 +18,11 @@ describe("the map's printed credit line (T1435, owner 2026-12-06)", () => {
     expect(mapCreditLine(false)).toBe("© Mapbox © OpenStreetMap · Province of BC");
     expect(mapCreditLine(true)).toBe("© Mapbox © OpenStreetMap © Maxar · Province of BC");
     expect(Object.keys(MAP_CREDIT_LINE_WORDS)).toEqual(["streets", "satellite"]);
+  });
+});
+
+describe("the web map's printed credit words (T1462, owner 2026-12-07 pick C)", () => {
+  it("says, whole, OpenStreetMap contributors and the Province, with no Mapbox on the web", () => {
+    expect(WEB_CREDIT_LINE_WORDS).toBe("© OpenStreetMap contributors · Province of BC");
   });
 });

@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { footRow, GEOMETRY } from "../packages/map/src/chrome";
+import { footRow, GEOMETRY, MAPBOX_LOGO } from "../packages/map/src/chrome";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -30,32 +30,33 @@ describe("web and phone draw the same credits, and the corners never meet (T424)
     expect(nativeView).not.toMatch(/IMAGERY\.badge|esri-badge/);
   });
 
-  it("the scale bar is bottom-LEFT on both, after the © in the one row (T1431)", () => {
-    expect(instance).toMatch(/ScaleControl\([^)]*\),\s*"bottom-left"/);
-    expect(native).toMatch(/left: row\.scaleLeft/);
+  it("the scale bar is at the TOP under the day chip on both, no box (T1462)", () => {
+    expect(instance).toMatch(/ScaleControl\([^)]*\),\s*"top-left"/);
+    expect(native).toMatch(/left: place\.left, top: place\.top/);
     expect(native).not.toMatch(/right: 10, bottom: 24/);
-    expect(web).toContain('"--map-scale-left": `${row.scaleLeft}px`');
-    expect(css).toMatch(/\.maplibregl-ctrl-bottom-left \.maplibregl-ctrl\.maplibregl-ctrl-scale \{ margin-left: var\(--map-scale-left, 58px\); \}/);
+    expect(web).toContain('"--map-scale-top": `${scaleAt(insetTop).top}px`');
+    expect(web).toContain('"--map-scale-left": `${scaleAt(insetTop).left}px`');
+    expect(css).toMatch(/\.maplibregl-ctrl-top-left \{ top: var\(--map-scale-top, 60px\);/);
+    expect(css).not.toMatch(/maplibregl-ctrl-bottom-left/);
   });
 
   it("at the narrowest width (320) and wider, on every engine path, the row's furniture ends inside the window (a badge that cannot stands on its own line)", () => {
     const G = GEOMETRY;
     for (const width of [320, 360, 390, 1440]) for (const logo of [false, true]) {
-      const row = footRow(0, logo, true, { width, badge: true });
-      // the widest scale ends before anything after it, and everything ends inside the window less the grid
-      expect(row.scaleLeft + G.scaleMax + G.scaleRing).toBeLessThan(width - G.scaleLeft);
+      const row = footRow(0, logo, { width, badge: true, line: true });
       expect(row.badgeLeft + G.esriBadgeMax).toBeLessThanOrEqual(width - G.scaleLeft);
       if (row.stacked) {
-        // on its own line: from the grid's left edge, clear over the scale's card; the opening line rises over it
-        expect([row.badgeLeft, row.badgeBottom >= row.foot + G.scaleTall + G.scaleCard, row.top > row.badgeBottom + G.chip - 1]).toEqual([G.scaleLeft, true, true]);
+        // on its own line: from the grid's left edge, clear over the row; the words keep the whole width after the logo
+        expect([row.badgeLeft, row.badgeBottom >= row.foot + MAPBOX_LOGO.height, row.top > row.badgeBottom + G.chip - 1]).toEqual([G.scaleLeft, true, true]);
       } else {
-        expect(row.scaleLeft + G.scaleMax + G.scaleRing).toBeLessThan(row.badgeLeft);
+        // beside the badge the words keep at least `wordsMin` to its right
+        expect(width - G.right - row.wordsLeft).toBeGreaterThanOrEqual(G.wordsMin);
       }
     }
     // the Mapbox logo + Esri's badge cannot share a 320-wide row; the web (no logo) can
-    expect([footRow(0, true, true, { width: 320, badge: true }).stacked, footRow(0, false, true, { width: 320, badge: true }).stacked]).toEqual([true, false]);
+    expect([footRow(0, true, { width: 320, badge: true, line: true }).stacked, footRow(0, false, { width: 320, badge: true, line: true }).stacked]).toEqual([true, false]);
     // no badge drawn: never stacked
-    expect(footRow(0, true, true, { width: 320 }).stacked).toBe(false);
+    expect(footRow(0, true, { width: 320, line: true }).stacked).toBe(false);
   });
 });
 
@@ -66,17 +67,20 @@ describe("(T1401) the scale's words are 12 px, the floor, on both maps", () => {
   });
 });
 
-describe("(T1431) the © and the scale on one grid, in one row; + / − for wide windows only", () => {
+describe("(T1431, T1462) the credit words and the scale on one grid; + / − for wide windows only", () => {
   it("both maps hand MapCredits the row over the foot (footRow of insetBottom), and the web its nav rail's insetLeft", () => {
     expect(web).toContain("row={row}");
     expect(native).toContain("row={row}");
     expect(web).toContain("insetLeft={insetLeft}");
-    expect(web).toContain("footRow(insetBottom, NO_ENGINE_CREDITS.logo, !bare && SHOW_SCALE)");
-    expect(native).toContain("footRow(insetBottom, MAPBOX_CREDITS.logo, !bare && SHOW_SCALE, { width: windowWidth, badge: badgeShown(basemap), line: MAPBOX_CREDITS.line })");
+    expect(web).toContain("footRow(insetBottom, NO_ENGINE_CREDITS.logo, { width: windowWidth, badge: badgeShown(basemap), line: NO_ENGINE_CREDITS.line, small: !!creditsChip })");
+    expect(native).toContain("footRow(insetBottom, MAPBOX_CREDITS.logo, { width: windowWidth, badge: badgeShown(basemap), line: MAPBOX_CREDITS.line, small: !!creditsChip })");
+    // (T1462) the credit words are bare at the foot's right on both: the web's in core's `WEB_CREDIT_LINE_WORDS`, the phone's `mapCreditLine`
+    expect(web).toContain("words={printedCreditWeb()}");
+    expect(native).toContain("words={printedCredit(basemap)}");
     expect(`${web}${native}`).not.toMatch(/insetCredits/);
   });
 
-  it("the web's scale is on the row's grid: GEOMETRY.scaleLeft is 16, the css reads the row's own number", () => {
+  it("the web's scale is on the grid: GEOMETRY.scaleLeft is 16, the css reads the scale's own numbers", () => {
     expect(GEOMETRY.scaleLeft).toBe(16);
   });
 

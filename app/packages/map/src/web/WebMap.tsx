@@ -23,7 +23,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { mapUnavailableWords, now, type MapUnavailableReason } from "@app/core";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./controls.css";
-import { footRow, mapChrome, NO_ENGINE_CREDITS, SHOW_SCALE } from "../chrome";
+import { footRow, mapChrome, NO_ENGINE_CREDITS, scaleAt } from "../chrome";
+import { badgeShown, printedCreditWeb } from "../credits";
 import { MapCredits } from "../MapCredits";
 import { LAB_ON } from "../lab";
 import { setReducedMotion } from "../motion";
@@ -151,7 +152,14 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
    * make the last one to mount win.
    */
   // (T1431) the row over the foot: our © first (the web draws no Mapbox logo), the scale after it, Esri's badge after that
-  const row = footRow(insetBottom, NO_ENGINE_CREDITS.logo, !bare && SHOW_SCALE);
+  // the window's width, for the badge's stacking (`footRow`): a resize re-plans the row
+  const [windowWidth, setWindowWidth] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const on = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  const row = footRow(insetBottom, NO_ENGINE_CREDITS.logo, { width: windowWidth, badge: badgeShown(basemap), line: NO_ENGINE_CREDITS.line, small: !!creditsChip });
   const vars = useMemo(() => ({
     "--map-ink": furniture.ink,
     "--map-card": furniture.card,
@@ -164,9 +172,10 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
     // (T275) a block over the map's foot: the credits and the scale sit above it
     "--map-inset-bottom": `${insetBottom}px`,
     "--map-inset-left": `${insetLeft}px`,
-    // (T1431) where the scale stands in the row: after the © (controls.css)
-    "--map-scale-left": `${row.scaleLeft}px`,
-  } as React.CSSProperties), [furniture, insetTop, insetBottom, insetLeft, row.scaleLeft]);
+    // (T1462) where the scale stands: at the top under the day chip (controls.css), on the grid's left edge
+    "--map-scale-top": `${scaleAt(insetTop).top}px`,
+    "--map-scale-left": `${scaleAt(insetTop).left}px`,
+  } as React.CSSProperties), [furniture, insetTop, insetBottom, insetLeft]);
 
   // (T1424) the web draws no spot: spots are phone-only (owner 2026-12-05), so `MapProps.spots` is read by the native map alone
   return <>
@@ -192,7 +201,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
       </div>) : null}
     {/* (T424, T1431) THE CREDITS: our own chip and card, the phone's component, first in the row over the foot (Esri's "Powered
         by Esri" after the scale while its imagery is drawn); the renderer's own attribution control is off */}
-    {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} insetLeft={insetLeft} onOpenLink={onOpenLink} useBackLayer={useBackLayer} modalBack={modalBack}
+    {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} insetLeft={insetLeft} button={false} line={NO_ENGINE_CREDITS.line} words={printedCreditWeb()} onOpenLink={onOpenLink} useBackLayer={useBackLayer} modalBack={modalBack}
                          onLongPress={LAB_ON ? onOpenLab : undefined} />}
   </>;
 }

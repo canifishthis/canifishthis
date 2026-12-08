@@ -329,7 +329,7 @@ function keyOverCredits(): Record<string, { card: Box; badge: Box; face: Box; w:
     SCALE.v = scale; WIN.w = w;
     resetStartupCredit();
     // the opening credit line is its own five seconds; this page is the settled map
-    const row = footRow(0, false, true);
+    const row = footRow(0, false);
     const first = render(h(MapCredits, { look, chrome: mapChrome("light"), row })); first.unmount();
     render(h(View, { style: { height: 915, width: w, justifyContent: "flex-end", overflow: "hidden" } },
              h(View, { style: { position: "relative" } },

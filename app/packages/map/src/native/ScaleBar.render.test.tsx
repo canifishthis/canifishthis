@@ -5,17 +5,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import { PixelRatio } from "react-native";
-import { footRow } from "../chrome";
-import { mapChrome } from "../chrome";
+import { mapChrome, scaleAt } from "../chrome";
 import { metricScale } from "./scale";
 import { ScaleBar } from "./ScaleBar";
 
 const furniture = mapChrome("light");
-const row = footRow(0, false, true);
 const boxWidth = (zoom: number, fontScale: number): { box: number; ruler: number; label: string } => {
   vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(fontScale);
   const at = { lat: 49.2, zoom };
-  const { container } = render(<ScaleBar at={at} row={row} furniture={furniture} />);
+  const { container } = render(<ScaleBar at={at} insetTop={62} furniture={furniture} />);
   const el = container.querySelector('[aria-label="scale"]') as HTMLElement;
   const m = metricScale(at.lat, at.zoom, 92);
   const out = { box: parseFloat(el.style.width), ruler: Math.round(m.width), label: m.label };
@@ -45,5 +43,15 @@ describe("(T1418) the scale bar's box", () => {
       seen.push(w.label);
     }
     expect(seen.some((l) => l.length <= 5)).toBe(true);
+  });
+});
+
+describe("(T1462 pick C) the scale stands at the top under the day chip, no box", () => {
+  it("at the bar's foot + 60, on the grid's left edge, with no card behind the ruler (T1400's card is gone)", () => {
+    const { container } = render(<ScaleBar at={{ lat: 49.2, zoom: 9 }} insetTop={62} furniture={furniture} />);
+    const el = container.querySelector('[aria-label="scale"]') as HTMLElement;
+    expect([el.style.left, el.style.top, el.style.bottom]).toEqual([`${scaleAt(62).left}px`, `${62 + 60}px`, ""]);
+    expect(el.children).toHaveLength(2);                               // the label and the ruler: nothing under them
+    expect(el.innerHTML).not.toContain("background-color");
   });
 });

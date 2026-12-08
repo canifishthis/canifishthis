@@ -238,7 +238,7 @@ describe("<WaterMapView>", () => {
     const whole = screen.getByTestId("water-map-whole");
     // the button's left edge at 320 wide: 10 px in and 44 across; the row's widest end (scale, then Esri's badge) is left of it
     const wholeLeft = 320 - Number.parseFloat(getComputedStyle(whole).right) - 44;
-    const row = footRow(0, false, true);
+    const row = footRow(0, false);
     expect(row.badgeLeft + MAP_GEOMETRY.esriBadgeMax).toBeLessThanOrEqual(wholeLeft);
   }, 30_000);
 

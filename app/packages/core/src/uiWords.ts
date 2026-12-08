@@ -52,3 +52,10 @@ export const MAP_CREDIT_LINE_WORDS = {
 export function mapCreditLine(satellite: boolean): string {
   return satellite ? MAP_CREDIT_LINE_WORDS.satellite : MAP_CREDIT_LINE_WORDS.streets;
 }
+
+/**
+ * (T1462, owner 2026-12-07 pick C) THE WEB MAP'S PRINTED CREDIT WORDS: bare at the foot's right, in place of the "©" control. The
+ * web draws no Mapbox tiles and no Mapbox logo, so these are the open data's own words (ODbL's) and the Province; Esri's
+ * "Powered by Esri" badge stays beside them on satellite. A tap on them opens the credits card.
+ */
+export const WEB_CREDIT_LINE_WORDS = "© OpenStreetMap contributors · Province of BC";

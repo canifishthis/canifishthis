@@ -18,7 +18,7 @@ import type { MapProps } from "./map-props";
 import type { StatusIndex } from "@app/core";
 import { maplibreGestures } from "./web/gestures";
 import { mapboxMapGestures } from "./native/gestures";
-import { colour, footRow, SHOW_SCALE } from "./chrome";
+import { colour, footRow, scaleAt } from "./chrome";
 import { requestMapZoom } from "./zoom-request";
 import { MARK_LABEL, MARK_RING, MARK_SOURCE, PIN_DOT, PIN_SOURCE } from "./point-marks";
 import { SPOT_SOURCE } from "./native/spot-marks";
@@ -568,15 +568,15 @@ describe("(T1155) the Mapbox engine's own wiring", () => {
     expect({ setup: sdk.setup, atlas: style.sources.atlas!.url!.replace(/\/\d+\.json/, "/N.json") })
       .toEqual({ setup: ["telemetry false"], atlas: `http://127.0.0.1:8123/N.json?${AT.atlas}` });
   });
-  it("(T1435) the Mapbox logo is on, the SDK's own (i) is OFF, the scale follows the logo; our © is not drawn, the printed line is", async () => {
+  it("(T1435) the Mapbox logo is on, the SDK's own (i) is OFF; our © is not drawn, the printed words are (bare, at the right)", async () => {
     render(<NativeMap {...base({ data: undefined })} />);
     await waitFor(() => expect(native.props).toBeTruthy());
-    const row = footRow(0, true, SHOW_SCALE, { line: true });
+    const row = footRow(0, true, { line: true });
     expect({ logo: [native.props!.logoEnabled, native.props!.logoPosition], attribution: native.props!.attributionEnabled })
       .toEqual({ logo: [true, row.logo], attribution: false });
-    expect(row.scaleLeft).toBe(16 + 85 + 14);
+    expect(row.wordsLeft).toBe(16 + 85 + 14);
     expect(screen.queryByTestId("map-credits-chip")).toBeNull();
-    expect(screen.getByTestId("map-credits-line").textContent).toBe("© Mapbox © OpenStreetMap · Province of BC");
+    expect(screen.getByTestId("map-credits-line").lastElementChild!.textContent).toBe("© Mapbox © OpenStreetMap · Province of BC");
   });
   it("(T1431) a bare map with no credits chip has the logo and no (i)", async () => {
     render(<NativeMap {...base({ data: undefined, bare: true })} />);
@@ -1364,13 +1364,12 @@ it("no listener, no long press: the binding is handed no handler (its long press
                                      highlight: undefined, data: { basin: { "B-1": { standing: 70 } } } })} />);
     await waitFor(() => expect(fill()).toContain('["literal",{"B-1":70}]'));
   });
-  it("draws the web's scale bar — metric, bottom-LEFT — not the binding's, after the SDK's logo in the one row (T424, T1431, T1435)", async () => {
+  it("draws the web's scale bar — metric, at the TOP under the day chip, no box — not the binding's (T424, T1462)", async () => {
     const r = render(<NativeMap {...base()} />);
     await waitFor(() => expect(native.props).toBeTruthy());
-    // (T1431) one row: the logo, the SDK's (i), then the scale (the Mapbox engine's credits, `footRow`)
-    const row = footRow(0, true, SHOW_SCALE, { line: true });
+    // (T1462) the scale stands under the day chip (`scaleAt`), the logo and the printed words in the row at the foot
     const scale = getComputedStyle(r.getByLabelText("scale"));
-    expect([scale.left, scale.right, scale.bottom]).toEqual([`${row.scaleLeft}px`, "auto", `${row.foot}px`]);
+    expect([scale.left, scale.right, scale.top]).toEqual([`${scaleAt(0).left}px`, "auto", `${scaleAt(0).top}px`]);
     // the binding's own scale bar is off
     expect(native.props!.scaleBarEnabled).toBe(false);
     // z9 at 49°N: 92 px ≈ 9.2 km → "5 km" (`metricScale`), and it follows the camera

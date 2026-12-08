@@ -9,12 +9,12 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { Dimensions } from "react-native";
 import { footRow, GEOMETRY, mapChrome } from "./chrome";
 import { MAPBOX } from "@app/core";
-import { creditLines, creditLinesFor, lineText, partsHtml, MAP_CREDITS_DRAWN, ATLAS_CREDIT, BASEMAP_CREDIT } from "./credits";
+import { creditLines, creditLinesFor, lineText, partsHtml, printedCredit, printedCreditWeb, MAP_CREDITS_DRAWN, ATLAS_CREDIT, BASEMAP_CREDIT } from "./credits";
 import { MapCredits, STARTUP_CREDIT, STARTUP_MS, resetStartupCredit, startupMaxWidth } from "./MapCredits";
 
 afterEach(cleanup);
 /** the row over a foot of 0 (a map with no block over it), no engine logo, the scale drawn */
-const ROW = footRow(0, false, true);
+const ROW = footRow(0, false);
 const PLAIN = { view: "plain", modes: {}, groups: {}, basemap: "map" } as const;
 const ids = (l: Parameters<typeof creditLines>[0]) => creditLines(l).map((c) => c.id);
 
@@ -93,7 +93,7 @@ describe("the credits chip and card (T424)", () => {
   it("(T1431) stands first in the row over the foot, where the (i) stands: the 28 px chip on the 16 px grid, in a 44 x 44 press", () => {
     for (const [inset, left] of [[0, 0], [120, 0], [0, 56]] as const) {
       cleanup();
-      render(<MapCredits row={footRow(inset, false, true)} insetLeft={left} look={PLAIN} chrome={chrome} />);
+      render(<MapCredits row={footRow(inset, false)} insetLeft={left} look={PLAIN} chrome={chrome} />);
       const s = getComputedStyle(screen.getByTestId("map-credits"));
       const press = getComputedStyle(screen.getByTestId("map-credits-chip")), face = getComputedStyle(screen.getByTestId("map-credits-face"));
       // the press reaches (44 - 28) / 2 = 8 px past the chip each way, so the chip itself stands on the grid (16 px in)
@@ -105,18 +105,18 @@ describe("the credits chip and card (T424)", () => {
 
   it("(T1431) a Mapbox map draws no © of ours (the SDK's (i) stands there); the opening line and Esri's badge still show", () => {
     resetStartupCredit();
-    render(<MapCredits row={footRow(0, true, true)} look={PLAIN} chrome={chrome} button={false} />);
+    render(<MapCredits row={footRow(0, true)} look={PLAIN} chrome={chrome} button={false} />);
     expect(screen.queryByTestId("map-credits-chip")).toBeNull();
     expect(screen.getByTestId("map-credits-startup").textContent).toBe(STARTUP_CREDIT);
   });
 
-  it("(T1431) Esri's badge stands in the same row, after the widest scale, centred on it", () => {
-    render(<MapCredits row={footRow(54, false, true)} look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} />);
+  it("(T1431, T1462) Esri's badge stands in the same row, after the © (the scale is at the top now), centred on the row", () => {
+    render(<MapCredits row={footRow(54, false)} look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} />);
     const badge = getComputedStyle(screen.getByTestId("esri-badge")), chip = getComputedStyle(screen.getByTestId("map-credits"));
-    const row = footRow(54, false, true);
-    // the scale begins 14 px after the chip's glyph: 16 + 28 + 14 = 58; its card reaches 6 out, the gap is 6
-    expect([row.scaleLeft, row.badgeLeft]).toEqual([58, 58 + 92 + 6 + 6]);
-    expect([badge.left, parseFloat(badge.bottom) + 14, parseFloat(chip.bottom) + 22]).toEqual([`${row.badgeLeft}px`, row.foot + 13, row.foot + 13 + 1]);
+    const row = footRow(54, false);
+    // it begins 14 px after the chip's glyph: 16 + 28 + 14 = 58
+    expect(row.badgeLeft).toBe(58);
+    expect([badge.left, parseFloat(badge.bottom) + 14, parseFloat(chip.bottom) + 22]).toEqual([`${row.badgeLeft}px`, row.foot + 11, row.foot + 13 + 1]);
     // at 320 wide the badge (at most `esriBadgeMax`) ends inside the window
     expect(row.badgeLeft + GEOMETRY.esriBadgeMax).toBeLessThan(320 - GEOMETRY.scaleLeft);
   });
@@ -224,7 +224,7 @@ describe("T1431 the opening credit line stands over the row and wraps whole (320
     for (const foot of [0, 54, 106]) {   // no block; the key chip's row; with the isolate row over it
       resetStartupCredit();
       cleanup();
-      const row = footRow(foot, false, true);
+      const row = footRow(foot, false);
       render(<MapCredits row={row} look={look} chrome={mapChrome("light")} />);
       const s = getComputedStyle(screen.getByTestId("map-credits-startup"));
       expect([foot, s.left, parseFloat(s.bottom), parseFloat(s.maxWidth)])
@@ -235,24 +235,28 @@ describe("T1431 the opening credit line stands over the row and wraps whole (320
 
 describe("(T1435, owner 2026-12-06) the printed credit line on a Mapbox map", () => {
   const chrome = mapChrome("light");
-  const MB = footRow(0, true, true, { line: true });
+  const MB = footRow(0, true, { line: true });
+  const WORDS = printedCredit("map");
   const line = () => screen.getByTestId("map-credits-line");
-  it("reads the owner's words on the map without a tap, whole, over the row from the grid's left edge; no © chip, no opening line", () => {
+  it("reads the owner's words on the map without a tap, whole, bare at the row's right edge; no © chip, no opening line", () => {
     resetStartupCredit();
-    render(<MapCredits row={MB} look={PLAIN} chrome={chrome} button={false} line />);
-    expect(line().textContent).toBe("© Mapbox © OpenStreetMap · Province of BC");
+    render(<MapCredits row={MB} look={PLAIN} chrome={chrome} button={false} line words={WORDS} />);
+    expect(line().lastElementChild!.textContent).toBe("© Mapbox © OpenStreetMap · Province of BC");
     expect(screen.queryByTestId("map-credits-chip")).toBeNull();
     expect(screen.queryByTestId("map-credits-startup")).toBeNull();
     const s = line().style;
-    // the card's foot stands ON the row's top plus the gap, at the grid's left edge; the 44 px press is a slop, never a layout input
-    expect([s.left, parseFloat(s.bottom)]).toEqual(["16px", MB.top + GEOMETRY.gap]);
+    // (T1462) BARE: no frame, no ground; right edge on the 16 px grid, the foot on the logo's middle line; the 44 px press is a slop, never a layout input
+    expect([s.right, parseFloat(s.bottom), s.left]).toEqual(["16px", MB.wordsBottom, ""]);
+    const words = line().lastElementChild as HTMLElement;
+    expect([words.style.backgroundColor, words.style.borderWidth]).toEqual(["", ""]);
+    expect(words.getAttribute("style")).toContain("text-align: right");
   });
   it("satellite adds Maxar", () => {
-    render(<MapCredits row={MB} look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} button={false} line />);
-    expect(line().textContent).toBe("© Mapbox © OpenStreetMap © Maxar · Province of BC");
+    render(<MapCredits row={MB} look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} button={false} line words={printedCredit("satellite")} />);
+    expect(line().lastElementChild!.textContent).toBe("© Mapbox © OpenStreetMap © Maxar · Province of BC");
   });
   it("a tap opens the credits card (what the (i) opened); a second closes it", () => {
-    render(<MapCredits row={MB} look={PLAIN} chrome={chrome} button={false} line />);
+    render(<MapCredits row={MB} look={PLAIN} chrome={chrome} button={false} line words={WORDS} />);
     expect(screen.queryByTestId("map-credits-card")).toBeNull();
     fireEvent.click(line());
     expect(screen.getByTestId("map-credits-card")).toBeTruthy();
@@ -263,10 +267,10 @@ describe("(T1435, owner 2026-12-06) the printed credit line on a Mapbox map", ()
     const get = Dimensions.get.bind(Dimensions);
     const spy = vi.spyOn(Dimensions, "get").mockImplementation((k) => (k === "window" ? { width: 320, height: 640, scale: 2, fontScale: 1.3 } : get(k)));
     try {
-      render(<MapCredits row={MB} look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} button={false} line />);
+      render(<MapCredits row={MB} look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} button={false} line words={printedCredit("satellite")} />);
       const s = line().style;
-      expect([s.left, parseFloat(s.bottom), s.maxWidth]).toEqual(["16px", MB.top + GEOMETRY.gap, `${startupMaxWidth(320)}px`]);
-      expect(line().firstElementChild!.firstElementChild!.getAttribute("style")).toContain("line-height: 19px");
+      expect([s.right, parseFloat(s.bottom), s.maxWidth]).toEqual(["16px", MB.wordsBottom, `${320 - MB.wordsLeft - GEOMETRY.right}px`]);
+      expect(line().lastElementChild!.getAttribute("style")).toContain("line-height: 19px");
     } finally { spy.mockRestore(); }
   });
   it("(T1435) with the SDK's (i) off the card carries Mapbox's three links on streets, and on satellite too, with Maxar linked", () => {
@@ -278,7 +282,13 @@ describe("(T1435, owner 2026-12-06) the printed credit line on a Mapbox map", ()
     expect(creditLinesFor(PLAIN, MAPBOX).map((c) => c.id)).toEqual(["mapbox", "basemap", "atlas", "gauges"]);
     expect(creditLinesFor({ ...PLAIN, basemap: "satellite" }, MAPBOX).map((c) => c.id)).toEqual(["imagery", "atlas", "gauges"]);
   });
-  it("a map with no line (the web) draws none", () => {
+  it("(T1462) the web's words: OpenStreetMap contributors and the Province, bare at the right, no Mapbox", () => {
+    render(<MapCredits row={footRow(0, false, { line: true })} look={PLAIN} chrome={chrome} button={false} line words={printedCreditWeb()} />);
+    expect(line().lastElementChild!.textContent).toBe("© OpenStreetMap contributors · Province of BC");
+    expect(line().style.right).toBe("16px");
+    expect(screen.queryByTestId("map-credits-chip")).toBeNull();
+  });
+  it("a map with no line draws none", () => {
     render(<MapCredits row={ROW} look={PLAIN} chrome={chrome} />);
     expect(screen.queryByTestId("map-credits-line")).toBeNull();
   });

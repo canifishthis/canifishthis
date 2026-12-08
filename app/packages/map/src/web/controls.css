@@ -27,14 +27,16 @@
  * compass) starts under it rather than behind it. `--map-inset-top` is always set by the map (0 when no bar).
  */
 .maplibregl-ctrl-top-right { top: var(--map-inset-top); }
-/* (T275) the credits and the scale stay above a block drawn over the map's foot */
-.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { bottom: var(--map-inset-bottom, 0px); }
 /* (T1212) no + / − on a phone-wide window (MapProps.zoomButtons): the stack is hidden, the keys still zoom */
 [data-zoom-buttons="off"] .maplibregl-ctrl-top-right .maplibregl-ctrl-group { display: none; }
-/* (T1431) the scale after the credit button in the one row over the foot (MapLibre's own corner margin is 10): `footRow`'s scaleLeft */
-.maplibregl-ctrl-bottom-left .maplibregl-ctrl.maplibregl-ctrl-scale { margin-left: var(--map-scale-left, 58px); }
-/* (T856) the desktop nav rail floats over the map's left edge: the scale bar sits right of it */
-.maplibregl-ctrl-bottom-left { left: var(--map-inset-left, 0px); }
+/*
+ * (T1462) THE SCALE AT THE TOP, under the day chip (the app's own overlay): MapLibre's top-left corner starts `--map-scale-top` down
+ * (`scaleAt`, chrome.ts: the bar's foot + the corner's 8, the chip's 44, 8 more) and the scale stands on the grid's left edge
+ * (`--map-scale-left`; MapLibre's own corner margin is 10). (T856) the desktop nav rail floats over the map's left edge: the
+ * scale sits right of it.
+ */
+.maplibregl-ctrl-top-left { top: var(--map-scale-top, 60px); left: var(--map-inset-left, 0px); }
+.maplibregl-ctrl-top-left .maplibregl-ctrl.maplibregl-ctrl-scale { margin: 0 0 0 var(--map-scale-left, 16px); }
 
 .maplibregl-ctrl-group {
   border-radius: 0;
@@ -63,13 +65,14 @@
 .maplibregl-ctrl-group button:active { background: var(--map-tint); }
 
 /*
- * THE SCALE BAR: A RULER ON A SMALL CARD (owner 2026-10-22: "make the scale bar nicer"; owner 2026-12-04 "A: small white card", T1400).
+ * THE SCALE BAR: A RULER, NO BOX (owner 2026-10-22: "make the scale bar nicer"; T1400 a card under it; owner 2026-12-07 pick C, T1462: at the
+ * top under the day chip, "no background").
  *
  * It was OpenStreetMap's default squared off: a translucent card with a 2px rule on three sides and the distance
- * centred inside — a little framed panel, the heaviest object in the map's corner after the controls. Every consumer
- * map draws the scale as a RULER instead: a hairline with a tick at each end, the distance written above its left
- * end, and (T1400) a card of the map's own paper behind it, so a gauge label cannot run under it. The LENGTH is the measurement and the number names it,
- * exactly as before; the frame was never information.
+ * centred inside. Every consumer map draws the scale as a RULER instead: a hairline with a tick at each end and the
+ * distance written above its left end. The LENGTH is the measurement and the number names it; the frame was never information.
+ * (T1400's card of the map's paper, which kept a gauge label from running under the scale, is gone: with the scale at the top
+ * only the halo keeps it readable.)
  *
  * Drawn from background gradients (the rule and two 7px ticks) so MapLibre's control keeps sizing the element's width
  * to the distance through every frame of a pinch — the ruler IS the element. One halo (`drop-shadow` in the card
@@ -90,18 +93,11 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
   padding: 0 0 5px 4px;
-  margin: 0 0 8px;
+  margin: 0;
   text-align: left;
   white-space: nowrap;
   box-sizing: border-box;
-  /*
-   * (T1400) A CARD UNDER THE RULER, drawn over the map: a gauge label ("1.4× today") is a symbol in the map's canvas and
-   * can sit where the scale is; MapLibre cannot keep a symbol clear of a DOM control, so the control is opaque and the
-   * label is hidden behind it, never under the ruler's words. The card is the box-shadow's rings (card fill, then a
-   * muted frame), so the element's own box, and the ruler's length, stay the measurement.
-   */
-  background-color: var(--map-card);
-  box-shadow: 0 0 0 5px var(--map-card), 0 0 0 6px var(--map-sub);
+  filter: drop-shadow(0 0 1px var(--map-card)) drop-shadow(0 0 2px var(--map-card)) drop-shadow(0 0 2px var(--map-card));
 }
 
 /*

@@ -142,17 +142,13 @@ export function useMapInstance(refs: WebMapRefs,
         showCompass: compassShown() && !bare, visualizePitch: false,
       }), "top-right");
     /*
-     * BOTTOM-LEFT (T424, T1431): the scale stands in the one row over the foot, after the credit button (`footRow`, chrome.ts).
-     *
-     * It was top-left, which is also where the date pill sits — so the two stacked in the
-     * same corner, the scale clipped against the top edge of the screen, and the one thing
-     * that qualifies every distance on the map was the least legible thing on it. Bottom
-     * corners are where every map a reader has used puts a scale, and the top-left is now
-     * the date's alone: WHEN is the app's own question, and it deserves the corner.
+     * TOP-LEFT (T1462, owner pick C 2026-12-07): the scale stands at the top UNDER the day chip (`scaleAt`, chrome.ts), no box
+     * (controls.css moves MapLibre's top-left corner down past the chip). It was bottom-left in the foot row (T424, T1431), and
+     * before that top-left over the date pill, clipped against the screen's edge; it is clear of the chip now.
      */
     if (!bare && SHOW_SCALE)
       m.addControl(new maplibregl.ScaleControl({ maxWidth: GEOMETRY.scaleMax, unit: "metric" }),
-                   "bottom-left");
+                   "top-left");
     // A map that fails silently is the worst outcome this app can produce: an empty map
     // looks exactly like water with no regulations on it. Surface every renderer error.
     //

@@ -25,7 +25,7 @@ import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { IMAGERY, LICENCES } from "@app/core";
 import { GEOMETRY, type FootRow } from "./chrome";
-import { badgeShown, creditLines, linkAt, printedCredit, type CreditPart, type MapAt } from "./credits";
+import { badgeShown, creditLines, linkAt, type CreditPart, type MapAt } from "./credits";
 import type { Look } from "./look";
 import type { MapChrome } from "./map-props";
 import { PrintedCredit } from "./PrintedCredit";
@@ -66,7 +66,7 @@ const ownBack = (_open: boolean, close: () => void) => close;
 /** No platform back around the card (the map alone): its children as they are. */
 function NoWrap({ children }: { onBack: () => void; children: ReactNode }) { return <>{children}</>; }
 
-export function MapCredits({ look, chrome, row, insetLeft = 0, button = true, line = false, mapWidth, onOpenLink, where, onLongPress, useBackLayer = ownBack, modalBack: Back = NoWrap }: {
+export function MapCredits({ look, chrome, row, insetLeft = 0, button = true, line = false, words = "", mapWidth, onOpenLink, where, onLongPress, useBackLayer = ownBack, modalBack: Back = NoWrap }: {
   look: Pick<Look, "view" | "modes" | "groups" | "basemap">; chrome: MapChrome;
   /** (T1431) the row over the foot line this draws in (`footRow`) */
   row: FootRow;
@@ -76,6 +76,8 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, button = true, li
   button?: boolean;
   /** (T1435) a Mapbox map: our printed credit line over the row (the SDK's (i) is off); a tap on it opens the card */
   line?: boolean;
+  /** (T1462) the printed words (core's, per engine and ground), bare at the row's right edge when `line` */
+  words?: string;
   /** (T1435) the map's own width when it is narrower than the window (a small map in a card): the line wraps inside it */
   mapWidth?: number | undefined;
   onOpenLink?: ((url: string) => void) | undefined;
@@ -130,8 +132,9 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, button = true, li
         </View>
       )}
       {line && (
-        <PrintedCredit words={printedCredit(look.basemap)} chrome={chrome} left={G.scaleLeft + insetLeft} foot={row.top + G.gap}
-                       maxWidth={startupMaxWidth(mapWidth || width, insetLeft)} open={on} onPress={() => setOn((v) => !v)} onLongPress={onLongPress} />
+        <PrintedCredit words={words} chrome={chrome} right={row.wordsRight} foot={row.wordsBottom}
+                       maxWidth={Math.max(G.wordsMin, (mapWidth || width) - insetLeft - row.wordsLeft - row.wordsRight)}
+                       open={on} onPress={() => setOn((v) => !v)} onLongPress={onLongPress} />
       )}
       {badge && (
         // Esri's required credit, in the row after the scale (it reads, it takes no press)

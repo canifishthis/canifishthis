@@ -55,7 +55,7 @@ import { useWindowDimensions } from "react-native";
 import { profileLabel, type SpotMarker } from "@app/core";
 import { mapChrome, footRow, SHOW_SCALE } from "../chrome";
 import { baseAdapter } from "../contract";
-import { badgeShown } from "../credits";
+import { badgeShown, printedCredit } from "../credits";
 import { LAB_ON } from "../lab";
 import { ACCESS_CLUSTER, NUMBER_CLUSTER } from "../info-marks";
 import type { MapProps } from "../map-props";
@@ -118,7 +118,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const adapter = useRef(baseAdapter());
   /** (T1431) the row over the foot: the engine's logo and (i) or our ©, the scale, Esri's badge */
   const { width: windowWidth } = useWindowDimensions();
-  const row = footRow(insetBottom, MAPBOX_CREDITS.logo, !bare && SHOW_SCALE, { width: windowWidth, badge: badgeShown(basemap), line: MAPBOX_CREDITS.line });
+  const row = footRow(insetBottom, MAPBOX_CREDITS.logo, { width: windowWidth, badge: badgeShown(basemap), line: MAPBOX_CREDITS.line, small: !!creditsChip });
   /** (T1154) the binding's element handles (`mapbox/handle.ts`); (T175) `copyRef`: the water copy's GeoJSON source. */
   const mapRefs = useMapRefs();
   const { map: mapRef, camera: camRef, copy: copyRef } = mapRefs;
@@ -330,9 +330,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
       {stretch && <StretchRings map={mapRef} stretch={stretch} rest={seenAt} moving={camMoving} />}
       {/* (T424, T1431) THE CREDITS: the web's own component, in the row over the foot (the © where the engine's own (i) stands
           on a Mapbox map, so none of ours there), Esri's "Powered by Esri" after the scale while its imagery is drawn */}
-      {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} button={!MAPBOX_CREDITS.sdkButton && !MAPBOX_CREDITS.line} line={MAPBOX_CREDITS.line} mapWidth={seenAt.width} onOpenLink={onOpenLink} where={mapAt} useBackLayer={useBackLayer} modalBack={modalBack}
+      {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} button={!MAPBOX_CREDITS.sdkButton && !MAPBOX_CREDITS.line} line={MAPBOX_CREDITS.line} words={printedCredit(basemap)} mapWidth={seenAt.width} onOpenLink={onOpenLink} where={mapAt} useBackLayer={useBackLayer} modalBack={modalBack}
                             onLongPress={LAB_ON ? onOpenLab : undefined} />}
-      {bare || !SHOW_SCALE ? null : <ScaleBar at={scaleAt} row={row} furniture={furniture} />}
+      {bare || !SHOW_SCALE ? null : <ScaleBar at={scaleAt} insetTop={insetTop} furniture={furniture} />}
     </>
   );
 }
