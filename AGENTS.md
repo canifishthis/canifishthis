@@ -123,6 +123,8 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
       run as `scripts/heavy.sh <label> <min free %> -- <cmd>`; it decides how many run from free memory (a spike
       pauses, then stops, the newest job; `HEAVY_LOCK=<slot>` pins one lane). Ask `scripts/heavy.sh --status` before
       deciding a job died or starting it again; an identical job is refused while one waits (`--again` to mean it).
+    - **Release day (T1161):** while a release holds the main checkout, no other chat runs a heavy job, an emulator or a hook
+      test run on the Mac, or changes the repo or infrastructure; the release is the one job on the machine.
 19. **Determinism is a precondition.** Sorted iteration everywhere; no clocks in output. The reach builder's digest
     and the atlas build are identical across runs; a diff between two builds is real signal.
 20. **Bump `pipeline.atlas.reach.cache.POLICY_VERSION`, with a changelog line, when `classify.py` changes an

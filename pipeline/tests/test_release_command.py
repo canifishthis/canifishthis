@@ -2787,3 +2787,27 @@ def test_a_flag_never_covers_a_damaged_live_record(world, capsys):
     _live_basemap(world, None)
     assert _staging(accept_basemap="b-old") == 1
     assert "cannot read the basemap the live release" in capsys.readouterr().err
+
+
+def test_the_ledger_records_the_start_and_end_of_every_stage(world):
+    """(T1161) the next release's timeline is read from the ledger: every stage, then the upload and the smoke inside the
+    staging stage, each with its start, end, seconds and status; the stages before the build named the release wait and
+    move under it."""
+    assert _staging() == 0
+    led = json.loads(R.LEDGER.read_text())
+    times = led["releases"][NEW]["stage_times"]
+    assert [t["stage"] for t in times] == ["preflight", "baseline", "build", "checks", "follows", "promote",
+                                           "upload", "smoke", "staging"]
+    assert all(t["status"] == "ok" and t["start"] <= t["end"] and isinstance(t["seconds"], int) for t in times)
+    assert "pending_stage_times" not in led
+
+
+def test_a_stopped_stage_keeps_its_time_and_a_rerun_adds_to_it(world):
+    world["staging_prechecks"] = ["the bucket is full"]
+    assert _staging() == 1
+    first = json.loads(R.LEDGER.read_text())["releases"][NEW]["stage_times"]
+    assert [(t["stage"], t["status"]) for t in first][-1] == ("staging", "stopped")
+    world["staging_prechecks"] = []
+    assert _staging() == 0
+    again = json.loads(R.LEDGER.read_text())["releases"][NEW]["stage_times"]
+    assert again[:len(first)] == first and [t["stage"] for t in again].count("staging") == 2

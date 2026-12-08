@@ -153,12 +153,14 @@ CONFIRM_PROD=<r-id> in the environment, an interactive terminal where the id is 
 (CLAUDECODE / AI_AGENT). Otherwise it prints the exact commands and refuses (exit 2).
 
 The ledger is data/generated/release/ledger.json: per release id, the commit, the checks, what followed it (`follows`),
-when it was promoted, staged and published; `fast_fail` (the tree content it last passed on); `run` (the flags of the
+when it was promoted, staged and published; `stage_times` (T1161: each stage's start, end and seconds, per run, and the
+upload and the smoke inside the staging stage); `fast_fail` (the tree content it last passed on); `run` (the flags of the
 release in flight).
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -1282,6 +1284,32 @@ def rec(ctx: Ctx, rid: str) -> dict:
     return ctx.led["releases"].setdefault(rid, {})
 
 
+@contextlib.contextmanager
+def timed(ctx: Ctx, name: str):
+    """(T1161) The start and end of a stage, kept in the ledger (`releases[rid].stage_times`, one entry per run of it, so
+    a rerun after a stop adds to the first run's time and never replaces it): the next release's timeline is read from
+    the ledger, not inferred from the log. A stage that runs before the build has named the release (preflight,
+    baseline) waits in `pending_stage_times` and moves under the release once it is named. status: ok / stopped (a
+    `Stop`, the run's own plain stop) / error (anything else)."""
+    t0, start = time.time(), now()
+    status = "ok"
+    try:
+        yield
+    except Stop:
+        status = "stopped"
+        raise
+    except BaseException:
+        status = "error"
+        raise
+    finally:
+        pend = ctx.led.setdefault("pending_stage_times", [])
+        pend.append({"stage": name, "start": start, "end": now(), "seconds": round(time.time() - t0), "status": status})
+        if ctx.rid:
+            rec(ctx, ctx.rid).setdefault("stage_times", []).extend(pend)
+            ctx.led.pop("pending_stage_times")
+        save_ledger(ctx.led)
+
+
 def baseline_dir(live: str) -> Path:
     return HOME / "baseline" / live
 
@@ -2337,7 +2365,8 @@ def stage_staging(ctx: Ctx) -> str:
     env = {**({"MIN_APP_VERSION": ctx.min_app} if ctx.min_app else {}),
            **({"CI_CHECK_SKIP": f"release --no-ci-check: {ctx.no_ci_check}"} if ctx.no_ci_check is not None else {}),
            "SMOKE": "0"}                   # (T537) the smoke runs on its own below, so a smoke failure reruns only it
-    rc = run_cmd(upload_cmd(rid), env=env)
+    with timed(ctx, "upload"):               # (T1161) inside the staging stage: the upload, then the smoke
+        rc = run_cmd(upload_cmd(rid), env=env)
     if rc == RC_WORKFLOW_NOT_STARTED:
         # (T666 item 6) only the workflow START failed, after the upload's own bounded retries; no pointer moved
         raise Stop("staging", f"GitHub did not start the run-timing workflow for {rid} (the upload retried the start "
@@ -2365,7 +2394,8 @@ def stage_staging(ctx: Ctx) -> str:
 
 
 def smoke(ctx: Ctx, rid: str, r: dict) -> str:
-    rc = run_cmd(smoke_cmd())
+    with timed(ctx, "smoke"):
+        rc = run_cmd(smoke_cmd())
     if rc:
         raise Stop("staging", f"the staging smoke test failed (rc={rc}) after {rid} was uploaded",
                    "read its FAIL lines and screenshots above; fix the cause and rerun — only the smoke runs again "
@@ -2502,12 +2532,14 @@ def staging(ctx: Ctx) -> int:
         if s == "checks" and ctx.min_app is None:
             ctx.min_app = resume_min_app(ctx.led, ctx.rid, ctx.live)
         try:
-            msg = RUNNERS[s](ctx)
+            with timed(ctx, s):
+                msg = RUNNERS[s](ctx)
         except Stop as e:
             print_stop(i, s, e)
             return 1
         print(f"[{i}/{n}] {s} ok ({round(time.time() - t)}s): {msg}", flush=True)
     ctx.led.pop("run", None)                 # on staging: the next release starts with no remembered flag
+    ctx.led.pop("pending_stage_times", None)
     save_ledger(ctx.led)
     secs = round(time.time() - t0)
     print(f"\nrelease: {ctx.rid} is LATEST and on staging ({secs // 60}m{secs % 60:02d}s).\n{after_chores(ctx.rid)}"
