@@ -123,6 +123,7 @@ def test_the_release_ships_lakes_only_when_handed_a_file(monkeypatch, tmp_path):
     monkeypatch.setattr(B, "gate_problems", lambda d: [])
     monkeypatch.setattr(M, "tiles_block", lambda *a: None)
     monkeypatch.setattr(M, "basemap_block", lambda *a: None)
+    monkeypatch.setattr(M, "forest_block", lambda *a: None)          # (T1443)
     st = ["--store", str(tmp_path / "regs.sqlite")]          # required: no regs.sqlite is kept (P20)
     # (T777) a release no device installs, cut in the test's own folders: no synopsis cache written into
     # data/generated/synopsis (it was, by every run), no live release root or DFO rules read

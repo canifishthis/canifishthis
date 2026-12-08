@@ -79,7 +79,7 @@ AREAS: dict[str, list[str]] = {
             # app/tools/regs-recut/pins.test.ts finds by its import of the pin helper
             "docs/seo/outreach/**", "docs/app-integration/store/graphics/store/light/appstore-creative/**", "README.md",
             "pipeline/tests/test_answers_26.py",
-            "pipeline/deliver/tiles/basemap.py", "pipeline/deliver/tiles/ladder.py", "pipeline/deliver/tiles/layers.py",
+            "pipeline/deliver/tiles/basemap.py", "pipeline/deliver/tiles/forest.py", "pipeline/deliver/tiles/ladder.py", "pipeline/deliver/tiles/layers.py",
             "pipeline/deliver/tiles/tile-contract.json", "pipeline/gauges/consume/panel.py",
             "pipeline/gauges/feed/climatology.py", "pipeline/gauges/feed/publish.py", "scripts/test-full.sh",
             ".githooks/commit-msg",

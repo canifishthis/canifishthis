@@ -179,6 +179,7 @@ def test_the_release_cli_dates_the_sources_from_the_fetched_data_dir(monkeypatch
     monkeypatch.setattr(MAN, "sources_block", sources)
     monkeypatch.setattr(MAN, "tiles_block", lambda *a: None)
     monkeypatch.setattr(MAN, "basemap_block", lambda *a: seen.setdefault("basemap", True))
+    monkeypatch.setattr(MAN, "forest_block", lambda *a: None)        # (T1443)
     import sqlite3
     b = tmp_path / "b.sqlite"
     sqlite3.connect(b).executescript("CREATE TABLE meta (k, v); INSERT INTO meta VALUES ('section_handles', 'x');")

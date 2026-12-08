@@ -42,7 +42,7 @@ def _archive(tmp_path: Path, features: list[dict]) -> Path:
 
 CLEAN = [
     _line("roads", 10, kind="major_road", kind_detail="primary", name="Highway 99"),
-    _line("landuse", 10, x=-123.12, kind="wood"),
+    _line("landuse", 10, x=-123.12, kind="scrub"),
     # an OSM stream line: the build's filter drops it at every zoom, so it can never be "lost" by the cap
     _line("water", 14, x=-123.10, kind="stream", name="Some Creek"),
 ]
@@ -72,11 +72,11 @@ def test_the_roads_rebuild_carries_a_z14_only_name_and_drops_the_urban_kinds(tmp
 def test_a_kind_and_a_name_kept_for_z14_outside_roads_are_reported_lost(tmp_path):
     lossy = CLEAN + [
         _line("landuse", 14, x=-123.13, kind="school"),
-        _line("landuse", 14, x=-123.11, kind="wood", name="Some Grove"),
+        _line("landuse", 14, x=-123.11, kind="scrub", name="Some Grove"),
     ]
     rep = B.audit_zoom_cap(_archive(tmp_path, lossy), cap=13, extents={"fixture": BBOX})["fixture"]
     assert set(rep["kinds"]) == {("landuse", "school", None)}
-    assert rep["names"] == [("landuse", "wood", "Some Grove", None)]
+    assert rep["names"] == [("landuse", "scrub", "Some Grove", None)]
     assert not B.lossless({"fixture": rep})
 
 
@@ -121,7 +121,7 @@ def test_the_build_caps_at_z12_and_refuses_a_lossy_cap(tmp_path, monkeypatch):
 
 def _wood(layer="landuse") -> dict:
     ring = [[-123.20, 49.64], [-123.02, 49.64], [-123.02, 49.78], [-123.20, 49.78], [-123.20, 49.64]]
-    return {"type": "Feature", "properties": {"kind": "wood"}, "geometry": {"type": "Polygon", "coordinates": [ring]},
+    return {"type": "Feature", "properties": {"kind": "scrub"}, "geometry": {"type": "Polygon", "coordinates": [ring]},
             "tippecanoe": {"layer": layer, "minzoom": 8, "maxzoom": 14}}
 
 
