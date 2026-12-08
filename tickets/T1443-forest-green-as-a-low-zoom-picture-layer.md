@@ -30,3 +30,9 @@ z10. Basemap 142.65 -> 77.87 MB. Owner on the blur: "the blur really didnt seem 
 Forest green on web + Android + iOS from our own server, all themes; size measured; C/D phone speed recorded
 (Android 2026-12-06, `T1324-files/speed-c-d.md`: D jank 4-5% vs today 8-13%, p95 ~20 vs 22-34 ms, first render
 unchanged; iOS after the Swift server change). Size: M. Depends: none (works with or without T1438).
+
+## Owner
+- [x] 2026-12-08 — Dark theme for the forest picture layer (web pictures Today | A | B | C at the lake district and lower
+  Fraser, z11/z14, light / dark / colour-blind, shown in chat, batch 4) → "A: one file, dimmed (Recommended)": one 9 MB
+  picture file; in dark the map engine greys and dims it to today's dark wood colour (raster-saturation -1,
+  raster-brightness-max) on web and both phones. Light and colour-blind draw it as baked.
