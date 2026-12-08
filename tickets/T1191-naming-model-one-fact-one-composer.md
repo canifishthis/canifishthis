@@ -1,10 +1,10 @@
 # T1191 — The naming model: one `part_place` fact, one composer, names and chips for every part
 
-Status: OPEN — design done; the access tags are built (T1357, T1358, 0.11.0); the rest is 0.12.0 step 7 of T1411 (owner 2026-12-04: "Keep it in 0.12.0"); left (Claude): the facts step and the composer, after the 0.12.0 app work; his naming answers of 2026-11-27 are recorded (Q4 settled 2026-11-27, below).
+Status: IN PROGRESS (b012/6-naming) — facts (b012/6-facts, merged 0950db265), composer core/place (16490836f), map names and page inputs on it (cfe0c9c4b, 734324a5d); left: header chips (P3, a ui lane), search part rows, SEO without names, legacy projection, hand lists, the data build and binding diff
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1191 | The naming model: one `part_place` fact, one composer, names and chips for every part | OPEN | — | 0.12.0 step 7 (T1411): a Python facts step and one TypeScript composer, every surface on it, the hand lists deleted; a data build and the owner's binding diff |
+| T1191 | The naming model: one `part_place` fact, one composer, names and chips for every part | IN PROGRESS (b012/6-naming) | 16490836f, cfe0c9c4b, 0950db265, 734324a5d | chips UI, search rows, SEO, projection, hand lists, data build + binding diff |
 
 Source: the owner's naming rulings, 2026-11-26 (planning chat), verbatim; the notes `naming-pathway-audit` (the audit),
 `naming-model-design` (README rounds 1-3 and the sheets P1..P3-6). Related: #312 and T1172 (the words already built),

@@ -1,10 +1,10 @@
 # T1425 — Waters that share a name ("Moose Lake") say so, and say where they are
 
-Status: OPEN — filed 2026-12-05; for 0.12.0 (T1411); counted 2026-12-05; with T1191 (the naming composer)
+Status: IN PROGRESS (b012/6-naming) — proposal A-D with web pictures (tickets/T1425-files/proposal/, 3caf29483) for the owner's pick; composer sameNameLines on proposal A (e3a4bd8b5); points in core item_place; left: his pick, the badge UI, web titles (app/tools/seo/site.ts already says "near <town>")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1425 | Waters that share a name ("Moose Lake") say so, and say where they are | OPEN | — | counted 2026-12-05; a proposal with pictures (owner's next chat), build in the composer, web titles |
+| T1425 | Waters that share a name ("Moose Lake") say so, and say where they are | IN PROGRESS (b012/6-naming) | 3caf29483, e3a4bd8b5 | his pick; badge UI; web titles |
 
 Source: owner 2026-12-05: "we should add a warning badge for waterbodies that have a name with many options like moose
 lake that there are other waterbodies with same name. also the name should say the region in it on the card. if that

@@ -1,10 +1,10 @@
 # T1199 — Reserve and park cut rule: cut at real crossings, a 50 m edge band, no piece under 100 m, a stream that never crosses is never inside
 
-Status: OPEN — ruled by the owner; the opens list answered 2026-11-27 ("Merge with the list; close both edge stretches (Recommended)"); merged in #372 (2026-11-27); left: the deliver fix for parts named "inside" after the cut (owner 2026-11-28: one rule across the board, ## Owner), in the 0.10.0 re-cut.
+Status: IN PROGRESS (b012/6-naming) — pick D built: the closed banner names the park or reserve that closes the part (6b68a661a, 734324a5d); shows after the data build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1199 | Reserve and park cut rule: cut at real crossings, a 50 m edge band, no piece under 100 m, a stream that never crosses is never inside | OPEN — merged (#372); in the 0.10.0 re-cut | — | the deliver fix (`fix/T1199-reviewed-inside-after-the-cut-rule`) with the across-the-board proof; the re-cut's area-cut gate proves the two accepted calls |
+| T1199 | Reserve and park cut rule: cut at real crossings, a 50 m edge band, no piece under 100 m, a stream that never crosses is never inside | IN PROGRESS (b012/6-naming) | 6b68a661a, 734324a5d | the data build |
 
 Source: the owner, 2026-11-26 (planning chat), verbatim. On the cut rule: "we need to figure out a way that everything
 get simplified a lot.... like the skeena river er example is crazy... we want to maybe do braid simplification here
