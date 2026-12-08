@@ -3,7 +3,7 @@
  * style composer (`runtime-style.ts`, the first frame) and the adapter (`contract.ts`, every frame after it)
  * share. One module, so the first frame and every frame after it are painted the same way.
  */
-import { ATLAS_MAX_ZOOM, type GearMark } from "@app/core";
+import { LADDER_LAST_ZOOM, type GearMark } from "@app/core";
 import { MAP_STYLE, NO_VALUES, SALMON_LABEL_KEY, STYLE_META, colorExpression, shadeHex, finfishOver, profileChannel, profileDay, salmonLabelIn,
          type ChannelValues, type ColorMode, type Tokens } from "./style";
 
@@ -77,10 +77,12 @@ const edgeLook = (tokens: Tokens): boolean => Number(tokens["flag.selection.edge
 export const SELECTION_GLOW = "selection-glow";
 export const hasGlow = (tokens: Tokens): boolean => Number(tokens["opacity.selection.glow"]) > 0;
 
-/** A paint value per TILE ZOOM: `at(z)` for z = 0..ATLAS_MAX_ZOOM as one top-level step (`["zoom"]` may only be the
- *  input of a top-level step in a paint property). The camera's zoom floored is the tile's (512 px tiles). */
+/** A paint value per ZOOM: `at(z)` for z = 0..LADDER_LAST_ZOOM as one top-level step (`["zoom"]` may only be the
+ *  input of a top-level step in a paint property). The camera's zoom floored is the tile's (512 px tiles); the steps go to the
+ *  ladder's last rung, z13 (T1438: the atlas's tiles stop at z12, but `lz` and `pz` name ladder zooms, and a line marked `lt`
+ *  is drawn from z13), and the last one holds past it. */
 const perTileZoom = (at: (z: number) => unknown) =>
-  ["step", ["zoom"], at(0), ...Array.from({ length: ATLAS_MAX_ZOOM }, (_, i) => [i + 1, at(i + 1)]).flat()];
+  ["step", ["zoom"], at(0), ...Array.from({ length: LADDER_LAST_ZOOM }, (_, i) => [i + 1, at(i + 1)]).flat()];
 
 /**
  * (T1024, the #81 review) A STUB'S CASING GIVES WAY TO ITS POLYGON'S RING. A stream polygon whose route is a stub

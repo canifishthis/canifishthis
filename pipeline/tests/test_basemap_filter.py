@@ -50,7 +50,7 @@ def _mock(tmp_path, monkeypatch):
 
 def test_the_build_passes_the_filter_and_the_unread_keys_to_every_tile_join(tmp_path, monkeypatch):
     src, calls = _mock(tmp_path, monkeypatch)
-    B.build(src, tmp_path / "basemap.pmtiles", tmp_path / "bc_boundary.geojson")
+    B.build(src, tmp_path / "basemap.pmtiles", tmp_path / "bc_boundary.geojson", maxzoom=13)
     filtered = [c for c in calls if c[0] == "tile-join" and "-j" in c]
     assert len(filtered) == 2                                    # z<13 with every layer, z13 without roads
     for c in filtered:
@@ -65,7 +65,7 @@ def test_the_build_passes_the_filter_and_the_unread_keys_to_every_tile_join(tmp_
 def test_the_z13_cap_rebuilds_the_roads_from_z14_and_joins_three_parts(tmp_path, monkeypatch):
     src, calls = _mock(tmp_path, monkeypatch)
     out = tmp_path / "basemap.pmtiles"
-    B.build(src, out, tmp_path / "bc_boundary.geojson")
+    B.build(src, out, tmp_path / "bc_boundary.geojson", maxzoom=13)
     extract = next(c for c in calls if c[0] == "pmtiles")
     assert "--maxzoom=14" in extract                            # the roads come from z14
     tippe = next(c for c in calls if c[0] == "tippecanoe")

@@ -20,7 +20,7 @@ import pickle
 from pathlib import Path
 
 from pipeline.deliver.tiles import ladder
-from pipeline.deliver.tiles.layers import BY_NAME, LAKE_LINK, LayerSpec
+from pipeline.deliver.tiles.layers import BY_NAME, END_ATTR, LAKE_LINK, LATE_ATTR, LayerSpec, ladder_zoom_of
 from pipeline.deliver.tiles.stream_polygon_lines import INSIDE_M, is_stub
 from pipeline.deliver.bundle.place_names import area_display, area_name_uncleaned, is_shouting
 from pipeline.deliver.tiles.names import display
@@ -38,7 +38,7 @@ def _writer(out_dir: Path, spec: LayerSpec, file: str | None = None):
     """Features of `spec`'s tile layer, written to `<file or spec.name>.geojsonl` (`file`: a layer file drawn INTO
     another tile layer, `layers.DRAWN_INTO`)."""
     fh = (out_dir / f"{file or spec.name}.geojsonl").open("w")
-    allowed = set(spec.attrs)
+    allowed = {*spec.attrs, LATE_ATTR, END_ATTR}
     n = 0
     shouting: list[str] = []
     uncleaned: list[str] = []
@@ -56,11 +56,20 @@ def _writer(out_dir: Path, spec: LayerSpec, file: str | None = None):
         # `place_names.area_display` of it — never the OpenStreetMap id or the source's cut-off word.
         if "area_id" in clean and isinstance(clean.get("name"), str) and area_name_uncleaned(clean["name"]):
             uncleaned.append(clean["name"])
+        # (T1438) THE LADDER'S z13 IS STAMPED AT THE TOP ZOOM, z12, AND MARKED: what a zoom calculation hands in is a ladder
+        # zoom (up to `ladder.LADDER_BOTTOM`); the tile feature starts no later than the archive's top, and one that the
+        # ladder put past it says so (`LATE_ATTR`), for the style to hide below z13.
+        ladder_z = max(spec.minzoom, min(minzoom, spec.ladder_max))
+        if spec.marks_late and ladder_z > spec.maxzoom:
+            clean[LATE_ATTR] = 1
+        # ...and one that the ladder ends AT the top zoom (a zoom-only version, replaced at z13) says that too
+        if spec.end_marked and maxzoom == spec.maxzoom:
+            clean[END_ATTR] = 1
         fh.write(json.dumps({
             "type": "Feature", "geometry": geom, "properties": clean,
             "tippecanoe": {"layer": spec.name,
-                           "minzoom": max(spec.minzoom, min(minzoom, spec.maxzoom)),
-                           "maxzoom": spec.maxzoom if maxzoom is None else maxzoom},
+                           "minzoom": min(ladder_z, spec.maxzoom),
+                           "maxzoom": spec.maxzoom if maxzoom is None else min(maxzoom, spec.maxzoom)},
         }, separators=(",", ":")) + "\n")
         n += 1
 
@@ -216,7 +225,7 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
     poly_routes: list[str] = []
 
     def write(props: dict, minzoom: int, sec: str) -> None:
-        drawn_z[sec] = max(spec.minzoom, min(minzoom, spec.maxzoom))
+        drawn_z[sec] = max(spec.minzoom, min(minzoom, spec.ladder_max))
         pending.append((sec, props))
 
     ul_spec = BY_NAME["under_lake"]
@@ -292,7 +301,7 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
             if (pl is not None and not pl.is_empty and sec not in owners.ghosts
                     and not getattr(node, "not_fishing", "")
                     and (_kind(node) != "wetland" or wetland_is_drawn(sec, node, owners))):
-                poly_z[sec] = max(p_spec.minzoom, min(ladder.zoom_for_area(pl.area, p_spec.minzoom), p_spec.maxzoom))
+                poly_z[sec] = max(p_spec.minzoom, min(ladder.zoom_for_area(pl.area, p_spec.minzoom), p_spec.ladder_max))
             # (T1024, the #81 review) ...and a stub INSIDE its polygon (within INSIDE_M of it) says from which zoom the
             # polygon is drawn (`pz`): from there the polygon's ring is the selection's outline and the app draws no casing
             # round the stub inside it (two outlines again); below it the stub is all there is of the water, and its casing
@@ -330,7 +339,7 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
                 if (pl is not None and not pl.is_empty and sec not in owners.ghosts
                         and not getattr(node, "not_fishing", "")):
                     lake_z[sec] = max(lake_spec.minzoom, min(ladder.zoom_for_area(pl.area, lake_spec.minzoom),
-                                                             lake_spec.maxzoom))
+                                                             lake_spec.ladder_max))
             continue
         write({
             # THE HANDLE, not the string — the bundle keys every section table by it, and
@@ -588,7 +597,7 @@ def export_stream_names(out_dir: Path) -> dict:
             name = (f.get("properties") or {}).get("name")
             if not name:
                 continue
-            z = int(f.get("tippecanoe", {}).get("minzoom", 0))
+            z = ladder_zoom_of(f)
             g = shape(f["geometry"])
             o = int(f["properties"].get("ord") or 0)
             for p in (g.geoms if g.geom_type == "MultiLineString" else [g]):
@@ -600,8 +609,9 @@ def export_stream_names(out_dir: Path) -> dict:
     write, close = _writer(out_dir, spec)
     for name, parts in pieces.items():
         for i, band in enumerate(NAME_BANDS):
-            top = NAME_BANDS[i + 1] - 1 if i + 1 < len(NAME_BANDS) else spec.maxzoom
-            drawn = [p for z, p in parts if z <= (band if top < spec.maxzoom else spec.maxzoom)]
+            # (T1438) in LADDER zooms: the last band is z13, past the archive's top; `write` stamps it z12 and marks it
+            top = NAME_BANDS[i + 1] - 1 if i + 1 < len(NAME_BANDS) else spec.ladder_max
+            drawn = [p for z, p in parts if z <= (band if top < spec.ladder_max else spec.ladder_max)]
             if not drawn:
                 continue
             merged = line_merge(MultiLineString([p.coords for p in drawn])) if len(drawn) > 1 else drawn[0]
@@ -673,7 +683,7 @@ def export_lake_names(out_dir: Path) -> dict:
             if not p.get("name") or p.get("water") == "stream":
                 continue
             by_name[lake_water_name(p["name"]) if LAKE_NAME_JOINS_PARTS else p["name"]].append(
-                (shape(f["geometry"]).buffer(0), float(p.get("area_m2") or 0), int(f.get("tippecanoe", {}).get("minzoom", 0))))
+                (shape(f["geometry"]).buffer(0), float(p.get("area_m2") or 0), ladder_zoom_of(f)))
     found: list[tuple[float, str, list[float], int]] = []
     for name in sorted(by_name):
         parts = by_name[name]
@@ -961,7 +971,7 @@ def _calm_short_ends(graph, sid: dict[str, int], owners: "Owners", wb_polys: dic
         if wet and not wetland_is_drawn(s, node, owners):
             return None
         spec = BY_NAME["wetland" if wet else "lake"]
-        return max(spec.minzoom, min(ladder.zoom_for_area(pl.area, spec.minzoom), spec.maxzoom))
+        return max(spec.minzoom, min(ladder.zoom_for_area(pl.area, spec.minzoom), spec.ladder_max))
     short, breaks, lakes = C.short_ends(graph, {s: z for s, (_p, z) in raised.items()}, drawn_z.get,
                                         calm_water_at(drawn_z, poly_z, lake_z, links, polygon_zoom),
                                         lambda s: s in graph.nodes and is_side_channel_piece(graph.nodes[s]))
@@ -1224,8 +1234,9 @@ def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: P
             # each line's zoom and index: the per-sheet ladder on its NATIVE unit (`ladder.sheet_ladder`), decided once
             # by the placed-lines step from the whole sheet's levels; (T1301 B) an index line from the depth layers'
             # first zoom, and no line before it is a pixel long (`depth_zoom.line_zoom`)
+            # (T1438) in LADDER zooms (`ladder_max`, z13): `_writer` stamps a line the ladder puts at z13 at z12 and marks it
             z = depth_zoom.line_zoom(int(p["minzoom"]), bool(p["index"]), line.length, geo["coordinates"][0][1],
-                                     spec.maxzoom)
+                                     spec.ladder_max)
             write(geo, {"item": p["item"], "depth_m": p["depth_m"], "index": 1 if p["index"] else None,
                         # (T1289) 1 on a line whose chart's colour bands are drawn: the map does not stroke it
                         "banded": 1 if p["banded"] else None}, z)
@@ -1254,7 +1265,7 @@ def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: P
     # (T1296) a lake's largest part at every zoom from the first, grown where tippecanoe would drop it
     # (`depth_zoom.largest_part_zooms`). `item` is not a tile attribute of the bands (`_writer` cuts it); it is passed
     # so a measurement that adds it to the spec can tell which lake a drawn band belongs to
-    for item, colour, g, lo, hi in depth_zoom.band_features(by_item, band_spec.maxzoom):
+    for item, colour, g, lo, hi in depth_zoom.band_features(by_item, band_spec.ladder_max):
         write(_to4326(g, tf), {"colour_m": colour, "fine": 1 if item in fine else None, "item": item}, lo, hi)
     nb = close()
     print(f"  {'depth_band':<16} <- {'placed_contours (bands)':<26} {nb:>6,}  ({nbytes / 1e6:,.1f} MB placed)")

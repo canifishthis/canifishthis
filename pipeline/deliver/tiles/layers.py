@@ -31,6 +31,22 @@ from . import ladder
 from .depth_zoom import DEPTH_START_ZOOM
 
 
+#: (T1438) THE MARKER: a tile feature the ladder first draws at z13 (`ladder.LADDER_BOTTOM`) is stamped at the archive's
+#: top zoom, z12, and carries `lt: 1`; every other feature has no such property. The style hides a marked feature below
+#: z13 (the small creeks, owner 2026-12-06: "Hide until z13"), which is how the z12 tile can hold everything and the
+#: map still look as it did. Only a layer that reaches the top zoom carries it (`LayerSpec.marks_late`).
+LATE_ATTR = "lt"
+#: (T1438) THE OTHER MARKER, on the layers that keep a feature for ONE ZOOM and replace it at the next (`LayerSpec.end_marked`):
+#: `le: 1` on a feature the ladder draws up to z12 only. The z12 tile is overzoomed from z13, so a z12-only feature would
+#: stay on screen beside its z13 replacement (carrying `lt`). The style hides `lt` below z13 and `le` from z13: one rule for
+#: every layer. The two layers: `stream_name` (a name band's lines are cut for their zoom: band 12 ends at z12, band 13 is
+#: `lt`) and `depth_band` (a small lake's largest part, grown to stay a few pixels wide at z8-z12, then itself from z13).
+#: And `stream`, for a LAKE LINK only (T1438/T1439, owner 2026-12-07 option 2): the route through a lake the ladder first
+#: draws at z13 is drawn as the creek up to z12 (`export.lake_link_zooms`), so the creek does not break at the tiny lake;
+#: from z13 the lake (`lt`) and its `under_lake` thread replace it. A stream line itself never ends, so never carries it.
+END_ATTR = "le"
+
+
 @dataclass(frozen=True)
 class LayerSpec:
     name: str
@@ -83,6 +99,8 @@ class LayerSpec:
     section layers can do this; the area layers' ids are strings and keep property-based
     styling. `tippe.py` stamps it per feature and cuts the property (`tile_attrs`).
     """
+    end_marked: bool = False
+    """(T1438) A feature may be drawn up to z12 only and replaced at z13 by a `LATE_ATTR` one (`END_ATTR`)."""
     own_pass: bool = False
     """Built in a tippecanoe pass of its own, z9 to this layer's `maxzoom`, so that maxzoom is
     the pass's TOP zoom and keeps the finer top-zoom tolerance (`tippe.OWN_PASS`). For a layer
@@ -93,10 +111,21 @@ class LayerSpec:
     pass `--no-simplification-of-shared-nodes` would read its vertices as shared with the layer it
     repeats and pin theirs, changing how the regulated water itself is simplified."""
 
+    @property
+    def marks_late(self) -> bool:
+        """The layer reaches the archive's top zoom, so a feature the ladder puts past it carries `LATE_ATTR`."""
+        return self.maxzoom == ladder.MAX_ZOOM and not self.own_pass
+
+    @property
+    def ladder_max(self) -> int:
+        """The last zoom a ZOOM CALCULATION on this layer may reach: the ladder's bottom rung for a layer that reaches the
+        archive's top (its features past the top are stamped at the top and marked), else the layer's own `maxzoom`."""
+        return ladder.LADDER_BOTTOM if self.marks_late else self.maxzoom
+
 
 WATER: tuple[LayerSpec, ...] = (
     LayerSpec(
-        name="stream", geometry="line", ladder="magnitude", mvt_id=True,
+        name="stream", geometry="line", ladder="magnitude", mvt_id=True, end_marked=True,
         flows="mouth_to_source",
         attrs=("section_id", "name", "ord", "sc", "pz"),
         why="Every flowing reach, and the route through a polygon that is a STREAM's own (a "
@@ -122,7 +151,7 @@ WATER: tuple[LayerSpec, ...] = (
             "bundle's — so they are gone, 2026-10-03; containment is the bundle's `area:` items.)",
     ),
     LayerSpec(
-        name="stream_name", geometry="line", ladder="none", minzoom=4, decorative=True, alone=True,
+        name="stream_name", geometry="line", ladder="none", minzoom=4, decorative=True, alone=True, end_marked=True,
         attrs=("name", "ord"),
         why="(T299) WHERE A STREAM'S NAME IS WRITTEN — the named `stream` sections of one water, MERGED into "
             "the longest lines they make (`export.export_stream_names`), drawn by nothing but the along-the-line "
@@ -224,7 +253,7 @@ WATER: tuple[LayerSpec, ...] = (
             "(retired, T1268) and those apps draw no depth lines.",
     ),
     LayerSpec(
-        name="depth_band", geometry="polygon", ladder="none", minzoom=DEPTH_START_ZOOM, decorative=True,
+        name="depth_band", geometry="polygon", ladder="none", minzoom=DEPTH_START_ZOOM, decorative=True, end_marked=True,
         attrs=("colour_m", "fine"),
         why="(T1289, owner 2026-11-28: \"a color spectrum for depth then the fills for each band are on the spectrum "
             "showing depth\"; option A, a blue ramp, darker = deeper) THE DEPTH COLOUR BANDS: each placed chart's own "
@@ -514,10 +543,21 @@ assert not set(DRAWN_INTO) & set(BY_NAME), "a file drawn into another layer must
 assert len({s.name for s in ALL}) == len(ALL), "layer names must be unique"
 
 
+def ladder_zoom_of(feature: dict) -> int:
+    """(T1438) The LADDER zoom of a written layer-file feature: its stamped `minzoom`, or the ladder's bottom rung when it
+    carries `LATE_ATTR` (it is stamped at the top zoom, z12, but the ladder first draws it at z13). What the work that
+    reads the layer files back (a name band, a lake's name) compares against, so it sees the zooms it always saw."""
+    t = (feature.get("tippecanoe") or {}).get("minzoom", 0)
+    return ladder.LADDER_BOTTOM if (feature.get("properties") or {}).get(LATE_ATTR) else int(t)
+
+
 def tile_attrs(spec: LayerSpec) -> tuple[str, ...]:
     """The properties a TILE feature of this layer may carry: `attrs`, less the section id on an MVT-id layer (it is
     the feature's own id there, `LayerSpec.mvt_id`). `attrs` stays the layer FILE's list, which keeps it."""
-    return spec.attrs[1:] if spec.mvt_id else spec.attrs
+    attrs = spec.attrs[1:] if spec.mvt_id else spec.attrs
+    if spec.marks_late:
+        attrs = (*attrs, LATE_ATTR, *((END_ATTR,) if spec.end_marked else ()))
+    return attrs
 
 
 def contract() -> dict:

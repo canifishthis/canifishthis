@@ -19,6 +19,7 @@ from shapely.geometry import LineString, box
 
 from pipeline.common.models import NodeKind, StreamGraph, StreamNode
 from pipeline.deliver.tiles.export import export_streams, export_waterbodies
+from pipeline.deliver.tiles.layers import ladder_zoom_of
 from pipeline.deliver.tiles.stream_polygon_lines import check, offenders
 
 #: section id -> its handle (the line number in section_handles.txt)
@@ -70,18 +71,18 @@ def test_the_exporters_write_lz_from_the_route_as_written(tmp_path):
     export_streams(tmp_path, out, reaches=None, route_zooms=route_zooms)
     export_waterbodies(tmp_path, out, route_zooms=route_zooms)
     lake, stream = (_features(out / f"{n}.geojsonl") for n in ("lake", "stream"))
-    assert route_zooms == {"lake:1": stream["lake:1"]["tippecanoe"]["minzoom"], "lake:2": None, "lake:4": None,
+    assert route_zooms == {"lake:1": ladder_zoom_of(stream["lake:1"]), "lake:2": None, "lake:4": None,
                            "lake:5": None}
     # the polygon with a route says the zoom its line is first in `stream`; the one with none says nothing; a lake neither
     assert {k: (f["properties"]["water"], f["properties"].get("lz")) for k, f in lake.items()} == {
-        "lake:1": ("stream", stream["lake:1"]["tippecanoe"]["minzoom"]), "lake:2": ("stream", None),
+        "lake:1": ("stream", ladder_zoom_of(stream["lake:1"])), "lake:2": ("stream", None),
         "lake:3": ("lake", None), "lake:4": ("stream", None), "lake:5": ("stream", None)}
     # the stub still draws as the creek; it only does not stand for its polygon, which stays ringed
     assert "lake:2" not in stream and "lake:4" in stream
     # ...and the stub INSIDE its polygon alone says its polygon's first zoom (`pz`): no casing round it where the ring
     # is drawn; the stub outside its polygon (lake:5) says nothing, so the tapped line stays cased
     assert {k: f["properties"].get("pz") for k, f in stream.items()} == {
-        "A:0": None, "lake:1": None, "lake:4": lake["lake:4"]["tippecanoe"]["minzoom"], "lake:5": None}
+        "A:0": None, "lake:1": None, "lake:4": ladder_zoom_of(lake["lake:4"]), "lake:5": None}
     (out / "wetland.geojsonl").touch()        # this atlas has no wetland, so the export opened no wetland file
     assert check(out) == 4                                  # every stream polygon, each telling the truth
 
