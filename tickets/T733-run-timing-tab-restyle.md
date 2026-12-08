@@ -1,10 +1,10 @@
 # T733 — Switching to the Run timing tab holds the screen for about a quarter second
 
-Status: OPEN — the first open of Run timing still holds 170-220 ms (goal under 100). Batch 3 (b012/3) removed one needless style compose (d8756f499). Round 2 (2026-12-08): the runs feed is not read ahead before the first tap; a fix attempt did not change that and was not shipped. Next: find whether usePrewarmRuns runs at all before the first tap (see the 2026-12-08 round 2 section).
+Status: OPEN — 0.12.1 (owner 2026-12-08: moved with the other speed work). The first open of Run timing still holds 170-220 ms (goal under 100). Batch 3 (b012/3) removed one needless style compose (d8756f499). Round 2 (2026-12-08): the runs feed is not read ahead before the first tap; a fix attempt did not change that and was not shipped. Next: find whether usePrewarmRuns runs at all before the first tap (see the 2026-12-08 round 2 section).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T733 | Switching to the Run timing tab holds the screen for about a quarter second (the tab's own restyle; every other switch is 0 ms after T716) | OPEN — first open still 170-220 ms; one compose removed (d8756f499); next: the Facts tab mount and the flow decodes read ahead | 85f6c8d62, d8756f499, 1735b7138 | left (Claude): probe the Facts tab first mount; read flow files ahead |
+| T733 | Switching to the Run timing tab holds the screen for about a quarter second (the tab's own restyle; every other switch is 0 ms after T716) | OPEN — 0.12.1; first open still 170-220 ms; one compose removed (d8756f499); next: the Facts tab mount and the flow decodes read ahead | 85f6c8d62, d8756f499, 1735b7138 | left (Claude): probe the Facts tab first mount; read flow files ahead |
 
 Source: T716's measurements, 2026-11-14 (`T716-stream-tap-slow-no-feedback.md`, "Run timing 262 ms: the tab's own
 restyle, no salmon work in it"). Carried as a loose note until the 2026-11-14 tidy-up; tickets are the sole source.

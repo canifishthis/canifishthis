@@ -1,10 +1,10 @@
 # T1374 — "Wrong magic number for PMTiles archive": the crash kind is still climbing and now on 0.11.0
 
-Status: IN REVIEW — crawler only (one install, read 2026-12-06); classed (9a4627458); left (Claude): review, merge; owner: see ## Owner
+Status: IN REVIEW — the crawler classing merged a8c35feeb (#643); owner: see ## Owner (A7, the feeds worker to production; then the kinds read `crawler` on /crashes)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1374 | "Wrong magic number for PMTiles archive" crash kind, still climbing, now on 0.11.0 | IN REVIEW | 9a4627458, 34b5d34ab | Claude: independent review, merge; owner: deploy the feeds worker to production (A7); then the kinds read `crawler` on /crashes |
+| T1374 | "Wrong magic number for PMTiles archive" crash kind, still climbing, now on 0.11.0 | IN REVIEW | 9a4627458, 34b5d34ab, a8c35feeb | owner: A7 feeds worker to production; then read /crashes |
 
 Source: production crash kind c920e3c59673b7ec ("Wrong magic number for PMTiles archive", x128 on 2026-12-03, versions
 0.8.1, 0.8.3, 0.8.4 and 0.11.0; it was x47 on 2026-11-22) and its sibling be0617731470214c ("Unable to parse the tile …

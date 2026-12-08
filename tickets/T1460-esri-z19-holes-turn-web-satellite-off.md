@@ -1,10 +1,10 @@
 # T1460 — A z19 hole outside town turns the web's satellite off
 
-Status: OPEN
+Status: DONE — 35f77937a (#700). Not verified: a check on the live web (the shell test stands in). (tidy 2026-12-08: merged, ticket left open)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1460 | A z19 hole outside town turns the web's satellite off | OPEN | — | review, merge, check on the live web |
+| T1460 | A z19 hole outside town turns the web's satellite off | DONE | 35f77937a | — |
 
 Source: the owner, 2026-12-07. The live site's console showed "blocked by CORS policy" for
 `World_Imagery/MapServer/tile/19/179187/84435?blankTile=false` and its neighbours. The owner asked "couldnt we fall back to 18 when no 19 is
