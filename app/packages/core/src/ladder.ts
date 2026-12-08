@@ -33,14 +33,17 @@ export const MIN_ZOOM = 4;
 export const LADDER_LAST_ZOOM = MAGNITUDE_LADDER[MAGNITUDE_LADDER.length - 1]![1];
 
 /**
- * THE DEEPEST ZOOM THE ATLAS ARCHIVE HOLDS, and the `maxzoom` the map gives the atlas SOURCE. NOT the ladder's bottom
+ * THE DEEPEST ZOOM THE ATLAS ARCHIVE THE PIPELINE BUILDS HOLDS. (T1438 review) NOT a number the map's sources or reads
+ * use: the atlas source states no `maxzoom` and the corridor reads its archive's header, so the app draws a z13-top
+ * archive (before T1438) and a z12-top one alike (`runtime-style.ts`); the last zoom every feature is drawn by, on
+ * either, is `LADDER_LAST_ZOOM`. NOT the ladder's bottom
  * rung any more (`MAGNITUDE_LADDER` still ends at z13): the z12 tile is the top pass and holds every feature, and what the
  * ladder puts at z13 is stamped z12 and carries the tile property `lt` (`pipeline/deliver/tiles/layers.py` LATE_ATTR), for
  * the style to hide below z13. Read from the archive's own header and from `pipeline/deliver/tiles/tile-contract.json`;
  * `tools/overzoom.test.ts` holds this to both. z12 since T1438 (owner 2026-12-06: z13 was 256 of the 434 MB of tiles);
  * z13 since T85 (decisions D32, 2026-10-24), when z14 was 58% of the archive. The top tile is cut on the ground grid the
- * z13 one had (`tippe.TOP_DETAIL`), so the camera's overzoom draws it no coarser. AN ARCHIVE BUILT TO z13 STILL SERVES:
- * the source asks for z12 and overzooms.
+ * z13 one had (`tippe.TOP_DETAIL`), so the camera's overzoom draws it no coarser. AN ARCHIVE BUILT TO z13 STILL SERVES,
+ * to its own z13: the source reads the header.
  *
  * There used to be one `MAX_ZOOM` here, used for the ladder, the camera and the fit alike. Those are three different
  * questions, and overzoom (owner 2026-10-21) is exactly where they come apart: the camera goes past the tiles, the
@@ -49,11 +52,12 @@ export const LADDER_LAST_ZOOM = MAGNITUDE_LADDER[MAGNITUDE_LADDER.length - 1]![1
 export const ATLAS_MAX_ZOOM = 12;
 
 /**
- * The basemap archive's deepest zoom (`basemap.pmtiles` header; `pipeline/deliver/tiles/basemap.py` MAX_ZOOM). z12 since
+ * The basemap archive's deepest zoom as the pipeline builds it (`basemap.pmtiles` header; `pipeline/deliver/tiles/basemap.py`
+ * MAX_ZOOM); the basemap source, like the atlas's, takes its archive's header (T1438 review). z12 since
  * T1438 (owner 2026-12-06): its z12 tile is rebuilt from the z13 one, every layer, so no road kind and no place name is
  * lost. z13 since T202 (owner 2026-10-27), when z14 was 274 of 629 MB; the z13 roads are rebuilt from the source's z14
- * so every trail and forest-service-road name survives the overzoom. AN ARCHIVE BUILT TO z13 STILL SERVES: the source
- * asks for z12.
+ * so every trail and forest-service-road name survives the overzoom. AN ARCHIVE BUILT TO z13 STILL SERVES, to its own
+ * z13: the source reads the header.
  */
 export const BASEMAP_MAX_ZOOM = 12;
 

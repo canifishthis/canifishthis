@@ -6,8 +6,8 @@
  * overzooms from there. Three things break that, all silently, and this file pins each:
  *
  *   a source's maxzoom raised to the camera's — it asks for z15-18 tiles that do not exist: a BLANK map, which reads
- *     exactly like water with no rules on it. A tiled source with no maxzoom at all defaults to 22: the same, plus a
- *     404 per tile for a raster.
+ *     exactly like water with no rules on it. A `tiles` source with no maxzoom at all defaults to 22: the same, plus a
+ *     404 per tile for a raster. (A `url` source with none takes its TileJSON's: the atlas and the basemap, T1438 review.)
  *   a source's maxzoom BELOW its archive's — it throws away detail the archive holds. So each number is held to what
  *     the pipeline writes (its constants and, with TILES_DIR, the archive headers themselves).
  *   a layer that stops drawing past z14, or a size that shrinks — the closer view loses what the z14 view showed.
@@ -53,7 +53,7 @@ describe("each source stops where its archive stops", () => {
   });
 
   for (const theme of THEMES)
-    it(`every tiled source declares a maxzoom short of the camera's, on both maps (${theme})`, () => {
+    it(`every tiled source stops short of the camera's, on both maps; the atlas and basemap where their header says (${theme})`, () => {
       const web = runtimeStyle(AT, theme, {}, PMTILES).sources as Record<string, Src>;
       const phone = nativeStyle({ at: AT, theme, view: "plain", modes: {}, basemap: "satellite",
                                   gauges: AT.gauges }).style.sources as Record<string, Src>;
@@ -70,16 +70,29 @@ describe("each source stops where its archive stops", () => {
       // builder: `mu` maxzoom in the tile contract), so their z12 edge is overzoomed to the camera's z18.
       const mus = (JSON.parse(read("pipeline/deliver/tiles/tile-contract.json")) as
         { layers: Record<string, { maxzoom: number }> }).layers.mu!.maxzoom;
-      const want = { atlas: ATLAS_MAX_ZOOM, basemap: BASEMAP_MAX_ZOOM, basins, mus, imagery };
+      // (T1438 review) THE ATLAS AND THE BASEMAP DECLARE NONE: a url source with no `maxzoom` takes its TileJSON's, which
+      // is the archive's own header (the web's `pmtiles://` protocol; the phone's tile server, below), so the app draws a
+      // z13-top archive (before T1438) and a z12-top one each to its own top. A stated number is wrong for one of them.
+      const want = { atlas: "none", basemap: "none", basins, mus, imagery };
       expect({ web: tiled(web), phone: tiled(phone) }).toEqual({ web: want, phone: want });
       // OUR ARCHIVES stop short of the camera. The satellite imagery is Esri's live service (owner 2026-10-21), not an
       // archive of ours: its maxzoom is Esri's (z19; its tiles are 256 px, so the z18 camera asks for z19 tiles —
       // measured in the web check, 2026-10-21; Esri notes in the header of core/src/imagery.ts), and where it has none the source's `blankTile=false` answers 404 and MapLibre overzooms the parent
       // (tools/imagery.test.ts pins the URL).
-      expect({ atlas: want.atlas < CAMERA_MAX_ZOOM, basemap: want.basemap < CAMERA_MAX_ZOOM,
+      expect({ atlas: ATLAS_MAX_ZOOM < CAMERA_MAX_ZOOM, basemap: BASEMAP_MAX_ZOOM < CAMERA_MAX_ZOOM,
                basins: basins < STYLE_META.field!.handover, imagery: imagery >= CAMERA_MAX_ZOOM })
         .toEqual({ atlas: true, basemap: true, basins: true, imagery: true });
     });
+
+  it("the phone's tile server answers each archive's TileJSON with its header's max_zoom (byte 101), on both platforms", () => {
+    // what the phone's atlas and basemap sources stop at, now the style states none (above): Mapbox reads the TileJSON
+    const mod = "app/apps/mobile/modules/tile-server";
+    const kt = read(`${mod}/android/src/main/java/ca/canifishthis/tileserver/PmTilesReader.kt`);
+    const swift = read(`${mod}/ios/PmTilesReader.swift`);
+    expect({ kt: [/maxZoom = h\[101\]/.test(kt), /json\.put\("maxzoom", maxZoom\)/.test(kt)],
+             swift: [/"maxzoom": Int\(h\[101\]\)/.test(swift)] })
+      .toEqual({ kt: [true, true], swift: [true] });
+  });
 
   it("a fit stops at z14, two past the atlas's z12 (T85 kept the fits, T1438 the camera); the camera goes six past the atlas", () => {
     expect({ fit: FIT_MAX_ZOOM - ATLAS_MAX_ZOOM, camera: CAMERA_MAX_ZOOM - ATLAS_MAX_ZOOM }).toEqual({ fit: 2, camera: 6 });
@@ -95,10 +108,11 @@ function header(path: string): { magic: string; min: number; max: number } {
 }
 const TILES = process.env.TILES_DIR ? resolve(ROOT, process.env.TILES_DIR) : null;
 describe.skipIf(!TILES || !existsSync(TILES!))("the live archives' headers (Tier 2: TILES_DIR)", () => {
-  it("atlas.pmtiles and basemap.pmtiles end at the zooms the sources declare", () => {
-    expect({ atlas: header(join(TILES!, "atlas.pmtiles")), basemap: header(join(TILES!, "basemap.pmtiles")) })
-      .toEqual({ atlas: { magic: "PMTiles", min: 4, max: ATLAS_MAX_ZOOM },
-                 basemap: { magic: "PMTiles", min: 0, max: BASEMAP_MAX_ZOOM } });
+  it("atlas.pmtiles and basemap.pmtiles end at the pipeline's zooms, or the generation before T1438's (z13)", () => {
+    // (T1438 review) the sources read the header, so either generation draws; the live one may predate the z12 rebuild
+    const a = header(join(TILES!, "atlas.pmtiles")), b = header(join(TILES!, "basemap.pmtiles"));
+    expect({ atlas: [a.magic, a.min, [ATLAS_MAX_ZOOM, 13].includes(a.max)], basemap: [b.magic, b.min, [BASEMAP_MAX_ZOOM, 13].includes(b.max)] })
+      .toEqual({ atlas: ["PMTiles", 4, true], basemap: ["PMTiles", 0, true] });
   });
 });
 
