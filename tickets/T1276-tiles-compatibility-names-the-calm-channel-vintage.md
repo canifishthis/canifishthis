@@ -1,10 +1,10 @@
 # T1276 — Tiles compatibility must name the calm-channel vintage
 
-Status: DONE (b012/5a) — built and tested; the data-only release rehearsal is owed (below)
+Status: DONE — 77b57ea34 (b012/5a). built and tested; the data-only release rehearsal is owed (below)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1276 | Tiles compatibility must name the calm-channel vintage | DONE (b012/5a) | b012/5a-release | a data-only release rehearsal (the owner's release) |
+| T1276 | Tiles compatibility must name the calm-channel vintage | DONE (b012/5a) | 77b57ea34 | a data-only release rehearsal (the owner's release) |
 
 Source: T1241's second review (the main chat, 2026-11-28), a Medium finding. Related: T1241 (calm side channels),
 T1240, P18.
