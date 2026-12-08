@@ -45,8 +45,10 @@ export const PLACE_WORDS = {
   drainsTo: (water: string) => `Drains to ${water}`,
   /** (T1199 pick D, owner 2026-12-07: "D: name the area in the line") */
   closureArea: (line: string, areas: readonly string[]) => `${line} (${areas.join(" and ")})`,
-  /** (T1425, proposal A, waiting for the owner's pick of the words) */
-  sameName: (n: number, name: string) => `${n} waters in B.C. are called ${name}.`,
+  /** (T1199 pick D on a reserve, owner 2026-12-08: "'No fishing in <reserve>.' (Recommended)") */
+  closureIn: (line: string, areas: readonly string[]) => `${line.replace(/\.$/, "")} in ${areas.join(" and ")}.`,
+  /** (T1425 pick B, owner 2026-12-08: "the region + near town is good"; no same-name badge) */
+  nearTown: (town: string) => `near ${town}`,
   whichOne: (region: string, line: string | null) => (line ? `${region} · ${line}` : region),
 } as const;
 
@@ -179,32 +181,40 @@ export function placeChips(fact: PlaceFact, areas: AreasTable, closedAllYear: bo
   return out.map((c, i) => [c, i] as const).sort((x, y) => x[0].rank - y[0].rank || x[1] - y[1]).map(([c]) => c);
 }
 
-/** The rule place words (`rule.parts.where`) that close a kind of area, and the area kind each is. */
-const CLOSURE_KINDS: readonly (readonly [RegExp, AreaWords["kind"]])[] = [
-  [/^in national parks$/i, "national_park"],
-  [/^in ecological reserves$/i, "eco_reserve"],
+/** The rule place words (`rule.parts.where`) that close a kind of area, the area kind each is, and how the line says it:
+ *  a reserve's "No fishing." takes the reserve in place of the kind ("No fishing in Skeena River Eco Reserve."); a
+ *  park's line has its own words (the permit), so the park follows in brackets. */
+const CLOSURE_KINDS: readonly (readonly [RegExp, AreaWords["kind"], "in" | "after"])[] = [
+  [/^in national parks$/i, "national_park", "after"],
+  [/^in ecological reserves$/i, "eco_reserve", "in"],
 ];
 
 /**
  * (T1199 pick D, owner 2026-12-07: "D: name the area in the line") A closure line whose rule closes a KIND of area (its
  * place words `where`: "in national parks", "in ecological reserves") names the area of that kind that closes this
- * part: "Closed unless opened by Parks Canada — a national park fishing permit is required. (Yoho National Park)". The
- * line as it is where no area of that kind closes the part, or with no facts.
+ * part: "Closed unless opened by Parks Canada — a national park fishing permit is required. (Yoho National Park)"; a
+ * reserve's "No fishing." reads "No fishing in Skeena River Eco Reserve." The line as it is where no area of that kind
+ * closes the part, or with no facts.
  */
 export function closureLine(line: string, where: string | null | undefined, fact: PlaceFact | null, areas: AreasTable): string {
   if (!fact || !where) return line;
-  const kind = CLOSURE_KINDS.find(([re]) => re.test(where.trim()))?.[1];
-  if (!kind) return line;
+  const hit = CLOSURE_KINDS.find(([re]) => re.test(where.trim()));
+  if (!hit) return line;
+  const [, kind, form] = hit;
   const names = fact.areas.filter((a) => a.binds === "closes").map((a) => area(areas, a.a))
     .filter((w) => w.kind === kind).map((w) => w.short);
-  return names.length ? PLACE_WORDS.closureArea(line, names) : line;
+  if (!names.length) return line;
+  return form === "in" && line.endsWith(".") ? PLACE_WORDS.closureIn(line, names) : PLACE_WORDS.closureArea(line, names);
 }
 
-/** A search water with its point (`item_place.pt`), for `sameNameLines`. */
+/** A search water of a shared name: its regions, the town it is described by (`describeBy`, the search row's), its point. */
 export interface NamedWater {
   readonly item: string;
   readonly name: string;
   readonly regions: readonly string[];
+  /** the town it is best described by (`describeBy` over `item_near`), or null (no town near) */
+  readonly town: string | null;
+  /** `item_place.pt`: needed only where region and town still read alike */
   readonly pt: { readonly lat: number; readonly lon: number } | null;
 }
 
@@ -217,30 +227,34 @@ function regionWords(regions: readonly string[]): string {
 }
 
 /**
- * (T1425, proposal A pending the owner's pick) Each water of one shared name, told apart by the plainest that is unique:
- * its region; where two share a region, the region and the line from the nearest town (`tellApart`, the one way places
- * are told apart). A water whose name no other shares gets nothing (absent from the map). The towns: the search index's
- * places (city, town, village), never one of the water's own name.
+ * (T1425 pick B, owner 2026-12-08: "B but we should dont the same name banner the region + near town is good") Every water
+ * of a shared name says its region and the town it is near: "Cariboo · near 100 Mile House" (the region alone where no
+ * town is near). Where those words still read alike (two Peace Moose Lakes near one town), the km line from the nearest
+ * town (`tellApart`, the one way places are told apart) takes the town's place: "Peace · 12 km NE of Fort Nelson". A water
+ * whose name no other shares gets nothing (absent from the map); no count, no badge.
  */
 export function sameNameLines(waters: readonly NamedWater[],
                               towns: readonly { name: string; kind: string; lat: number; lon: number }[]):
-    ReadonlyMap<string, { readonly count: number; readonly line: string }> {
+    ReadonlyMap<string, string> {
   const groups = new Map<string, NamedWater[]>();
   for (const w of waters) {
     const k = searchKey(w.name).replace(/\s+/g, " ");
     (groups.get(k) ?? groups.set(k, []).get(k)!).push(w);
   }
-  const out = new Map<string, { count: number; line: string }>();
+  const out = new Map<string, string>();
   for (const [k, g] of groups) {
     if (g.length < 2) continue;
-    const reg = g.map((w) => w.regions.join("|"));
-    const clash = g.map((_, i) => reg.some((r, j) => j !== i && r === reg[i]));
-    const need = g.filter((_, i) => clash[i]);
-    if (need.some((w) => !w.pt)) throw new PlaceError(`place: a water called ${need[0]!.name} has no point to tell it apart`);
-    const lines = need.length ? tellApart(need.map((w) => w.pt!), towns, k) : [];
-    let n = 0;
-    g.forEach((w, i) => out.set(w.item, { count: g.length,
-      line: PLACE_WORDS.whichOne(regionWords(w.regions), clash[i] ? lines[n++] || null : null) }));
+    const said = g.map((w) => PLACE_WORDS.whichOne(regionWords(w.regions), w.town ? PLACE_WORDS.nearTown(w.town) : null));
+    const alike = new Map<string, number[]>();
+    said.forEach((s, i) => (alike.get(s) ?? alike.set(s, []).get(s)!).push(i));
+    for (const ix of alike.values()) {
+      if (ix.length < 2) { out.set(g[ix[0]!]!.item, said[ix[0]!]!); continue; }
+      const need = ix.map((i) => g[i]!);
+      const lost = need.find((w) => !w.pt);
+      if (lost) throw new PlaceError(`place: a water called ${lost.name} has no point to tell it apart`);
+      const lines = tellApart(need.map((w) => w.pt!), towns, k);
+      need.forEach((w, n) => out.set(w.item, PLACE_WORDS.whichOne(regionWords(w.regions), lines[n] || null)));
+    }
   }
   return out;
 }

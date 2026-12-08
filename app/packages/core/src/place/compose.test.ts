@@ -112,12 +112,17 @@ describe("placeChips: ranked, the state first in the words (T1191 P3)", () => {
   });
 });
 
-// MUTATION: drop the kind check (`.filter((w) => w.kind === kind)`) -> the reserve closure line names Yoho.
+// MUTATION: drop the kind check (`.filter((w) => w.kind === kind)`) -> the reserve closure line names Yoho; give the
+// reserve the "after" form -> "No fishing. (Skeena River Eco Reserve)".
 describe("closureLine: the closure names its area (T1199 pick D)", () => {
   const yoho = fact({ areas: [{ a: "np:yoho", in: "whole", binds: "closes" }] });
   const PC = "Closed unless opened by Parks Canada — a national park fishing permit is required.";
   it("a national park closure names the park that closes this part", () => {
     expect(closureLine(PC, "in national parks", yoho, AREAS)).toBe(`${PC} (Yoho National Park)`);
+  });
+  it("a reserve closure reads 'No fishing in <reserve>.' (owner 2026-12-08)", () => {
+    const skeena = fact({ areas: [{ a: "er:skeena", in: "whole", binds: "closes" }] });
+    expect(closureLine("No fishing.", "in ecological reserves", skeena, AREAS)).toBe("No fishing in Skeena River Eco Reserve.");
   });
   it("a closure of another kind, another rule, or no fact: the line as it is", () => {
     expect(closureLine("No fishing.", "in ecological reserves", yoho, AREAS)).toBe("No fishing.");
@@ -126,23 +131,30 @@ describe("closureLine: the closure names its area (T1199 pick D)", () => {
   });
 });
 
-// MUTATION: give every member the town line (not only those sharing a region) -> Moose Lake in Region 3 gains one.
-describe("sameNameLines: waters that share a name say where they are (T1425, proposal A)", () => {
+// MUTATION: run tellApart on every member (not only those whose B words are alike) -> the Kamloops Moose Lake loses
+// "near Kamloops"; drop the town (region alone) -> "Cariboo · near Williams Lake" fails.
+describe("sameNameLines: waters that share a name say where they are (T1425 pick B)", () => {
   const towns = [{ name: "Williams Lake", kind: "city", lat: 52.13, lon: -122.14 },
                  { name: "Kamloops", kind: "city", lat: 50.67, lon: -120.33 },
                  { name: "Moose Lake", kind: "village", lat: 52.2, lon: -122.0 }];
-  const w = (item: string, regions: string[], lat: number, lon: number) => ({ item, name: "Moose Lake", regions, pt: { lat, lon } });
-  it("the region where it alone is there; the region and the nearest town's line where two share it", () => {
-    const got = sameNameLines([w("a", ["5"], 52.2, -121.98), w("b", ["5"], 51.9, -122.4), w("c", ["3"], 50.8, -120.3),
-                               { item: "d", name: "Elk River", regions: ["4"], pt: null }], towns);
-    expect(got.get("c")).toEqual({ count: 3, line: "Thompson-Nicola" });
-    expect(got.get("a")!.line).toMatch(/^Cariboo · \d+ km (N|NE|E) of Williams Lake$/);
-    expect(got.get("b")!.line).toMatch(/^Cariboo · \d+ km \w+ of Williams Lake$/);
-    expect(got.get("a")!.line).not.toBe(got.get("b")!.line);
-    expect(got.has("d")).toBe(false);
+  const w = (item: string, regions: string[], town: string | null, lat: number, lon: number) =>
+    ({ item, name: "Moose Lake", regions, town, pt: { lat, lon } });
+  it("every one says its region and the town it is near; the region alone where no town is near; no count", () => {
+    const got = sameNameLines([w("a", ["5"], "Williams Lake", 52.2, -121.98), w("b", ["3"], "Kamloops", 50.8, -120.3),
+                               w("c", ["7B"], null, 58.8, -122.7), { item: "d", name: "Elk River", regions: ["4"], town: "Fernie", pt: null }], towns);
+    expect(Object.fromEntries(got)).toEqual({ a: "Cariboo · near Williams Lake", b: "Thompson-Nicola · near Kamloops", c: "Peace" });
   });
-  it("never placed from a town of its own name; a water to tell apart with no point throws", () => {
-    expect(sameNameLines([w("a", ["5"], 52.2, -121.98), w("b", ["5"], 51.9, -122.4)], towns).get("a")!.line).not.toContain("of Moose Lake");
-    expect(() => sameNameLines([w("a", ["5"], 1, 1), { item: "b", name: "Moose Lake", regions: ["5"], pt: null }], towns)).toThrow(PlaceError);
+  it("where region and town still read alike, the km line from the nearest town tells them apart", () => {
+    const got = sameNameLines([w("a", ["5"], "Williams Lake", 52.2, -121.98), w("b", ["5"], "Williams Lake", 51.9, -122.4),
+                               w("c", ["3"], "Kamloops", 50.8, -120.3)], towns);
+    expect(got.get("c")).toBe("Thompson-Nicola · near Kamloops");
+    expect(got.get("a")).toMatch(/^Cariboo · \d+ km (N|NE|E) of Williams Lake$/);
+    expect(got.get("b")).toMatch(/^Cariboo · \d+ km \w+ of Williams Lake$/);
+    expect(got.get("a")).not.toBe(got.get("b"));
+  });
+  it("never placed from a town of its own name; alike waters with no point throw", () => {
+    expect(sameNameLines([w("a", ["5"], null, 52.2, -121.98), w("b", ["5"], null, 51.9, -122.4)], towns).get("a")).not.toContain("of Moose Lake");
+    expect(() => sameNameLines([w("a", ["5"], null, 1, 1), { item: "b", name: "Moose Lake", regions: ["5"], town: null, pt: null }], towns))
+      .toThrow(PlaceError);
   });
 });

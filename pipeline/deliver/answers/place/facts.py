@@ -35,8 +35,12 @@ decimals — ONLY for the search waters (`pieces > 0`) whose display name, case-
 search water shares. The app tells them apart itself (`tellPlacesApart`, T1425: never a second one here).
 
 THE CHECKS (`PlaceFactError`, each by name, the release stops): every part has a row and a shape (`no_row`,
-`no_shape`); every area id a row names is in display.areas (`area_unknown`); a side part has `ch >= 1` and a non-empty
-`why` (`side_channels`, `side_why`); every shared-name search water has its `item_place` row (`item_place_missing`).
+`no_shape`); every area id a row names is in display.areas (`area_unknown`); a side part has `ch >= 1`
+(`side_channels`); every shared-name search water has its `item_place` row (`item_place_missing`).
+
+THE WARNING (owner 2026-12-08: "side_why = warn, the build goes on"): a side part with an empty `why` (no nameable
+reason it is apart; T1240 folds them) is listed by `side_why_warnings` and printed by `write_part_place`, every part,
+and the release is written.
 """
 from __future__ import annotations
 
@@ -269,18 +273,30 @@ def check_part_place(con, rows: Sequence[tuple], areas: Dict[str, dict]) -> List
         if f.get("shape") == "side":
             if not (f.get("ch") or 0) >= 1:
                 bad.append(f"side_channels: item {o} part {p} is a side part of {f.get('ch')} channels")
-            if not f.get("why"):
-                bad.append(f"side_why: item {o} part {p} is a side part with no nameable reason (fold it, T1240)")
     return bad
+
+
+def side_why_warnings(rows: Sequence[tuple]) -> List[str]:
+    """(owner 2026-12-08: a warning, the build goes on) Every side part with no nameable reason it is apart, by name."""
+    out: List[str] = []
+    for o, p, j in sorted(rows, key=lambda r: (r[0], r[1])):
+        f = json.loads(j)
+        if f.get("shape") == "side" and not f.get("why"):
+            out.append(f"side_why: item {o} part {p} is a side part with no nameable reason (fold it, T1240)")
+    return out
 
 
 def write_part_place(con, b: str = "b") -> int:
     """Write `part_place` and the static `display.areas` into the water file (main), after the checks; returns the
-    rows written. Raises `PlaceFactError` naming every failed check."""
+    rows written. Raises `PlaceFactError` naming every failed check; prints the side_why warning, every part."""
     rows, areas = part_place_rows(con, b)
     bad = check_part_place(con, rows, areas)
     if bad:
         raise PlaceFactError(f"place facts: {len(bad)} check(s) failed (T1191):\n  " + "\n  ".join(bad[:40]))
+    warn = side_why_warnings(rows)
+    if warn:
+        print(f"WARNING (T1191, T1240): {len(warn)} side part(s) with no nameable reason; the build goes on:\n  "
+              + "\n  ".join(warn))
     con.execute(PART_PLACE_DDL)
     con.executemany("INSERT INTO part_place VALUES (?, ?, ?)", rows)
     con.execute("INSERT INTO static (k, j) VALUES (?, ?)", (AREAS_STATIC, _dumps(areas).encode()))

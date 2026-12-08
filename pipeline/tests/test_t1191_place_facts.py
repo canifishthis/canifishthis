@@ -207,16 +207,31 @@ def test_check_side_channels():
                                                                           if k == (1, 2) else v))
 
 
-# mutation: drop the empty-`why` test in check_part_place -> this test fails
-def test_check_side_why():
-    assert any(b.startswith("side_why: item 3 part 1") for b in _bad(lambda k, v: {**v, "why": []}
-                                                                     if k == (3, 1) else v))
+# (owner 2026-12-08: "side_why = warn, the build goes on") mutation: drop the empty-`why` test in side_why_warnings
+# -> the first test fails; put side_why back among check_part_place's stops -> the second and third fail
+def test_side_why_is_a_warning_listing_the_parts():
+    f, areas, rows, con = _facts()
+    rows = [(o, p, json.dumps({**json.loads(j), "why": []}) if (o, p) == (3, 1) else j) for o, p, j in rows]
+    assert F.side_why_warnings(rows) == [
+        "side_why: item 3 part 1 is a side part with no nameable reason (fold it, T1240)"]
+    assert F.check_part_place(con, rows, areas) == []
 
 
-def test_a_failed_check_stops_the_write_by_name():
+def test_a_side_part_with_no_reason_warns_and_the_write_goes_on(capsys):
     con = _world()
     con.execute("DELETE FROM b.ruleset WHERE set_id = 14")       # Theodosia's channel loses its reason
-    with pytest.raises(F.PlaceFactError, match="side_why: item 3 part 1"):
+    assert F.write_part_place(con, "b") > 0
+    out = capsys.readouterr().out
+    assert "WARNING (T1191, T1240): 1 side part(s) with no nameable reason; the build goes on:" in out
+    assert "side_why: item 3 part 1" in out
+    assert con.execute("SELECT COUNT(*) FROM part_place").fetchone()[0] > 0
+
+
+def test_a_failed_check_stops_the_write_by_name(monkeypatch):
+    con = _world()
+    real = F.part_place_rows
+    monkeypatch.setattr(F, "part_place_rows", lambda c, b="b": (lambda r: ([x for x in r[0] if (x[0], x[1]) != (1, 0)], r[1]))(real(c, b)))
+    with pytest.raises(F.PlaceFactError, match="no_row: item 1 part 0"):
         F.write_part_place(con, "b")
 
 
