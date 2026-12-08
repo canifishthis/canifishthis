@@ -1,28 +1,28 @@
 # Batch 4 state (b012/4-tiles)
 
-- Updated: 2026-12-08 13:20 MST
-- Taken by: batch 4 lane chat (Opus), started 2026-12-08 12:19 MST
-- Merged in: local docs/T1426-T1427-triage (18d84dcc2, never pushed) for the "Extended" block.
-- Sub-branches (merge into this one): b012/4-units (T1458 build, owner pick B), b012/4-swipe (T1427 items 1+2),
-  b012/4-trims (T1440, T1441, T1442, T1444, T1394 + one rebuild into its own data/generated/tiles-trim). An iPhone repro
-  agent commits T1426 1/2/4/5 fixes straight on this branch.
+Updated 15:10 MST 2026-12-08. Taken by: batch 4 lane chat (Opus), started 12:19.
 
-## Done (on this branch)
-- T1292 ZOOM_LINE: Help drops the Zoom line on wide web windows; a tablet-wide phone app keeps the switch (02827e12a).
-- T1403 items 1-3: tokens for the 12/12.5 overrides, BasinDays dash as a mark, SCALE_RULER (1ea0d4230).
-- T1426 item 5 first half: phone Game fish | Salmon strip drawn at once (e84b6d49f). Item 3: owner said "no change".
-- Owner picks 2026-12-08 recorded in T1426 / T1458.
+Rule now (owner 12-08): ONE PR; lanes commit locally, never push; the parent merges on this Mac; one push at PR time.
 
-- T1438: z12 pair built, ids proof clean, PROMOTED into the main checkout's tiles dir (960664206); z13 pair kept in
-  data/generated/tiles-z13-live.
+## Done (merged here)
+- T1292 Help zoom line (02827e12a); T1403 items 1-3 (1ea0d4230); T1426 item 5 (e84b6d49f, seen on iPhone)
+- T1438 promoted z12 (960664206); T1427 swipe + spot dot (merge of b012/4-swipe)
+- T1458 units (merge of b012/4-units); trims T1440/T1441/T1444/T1394 (merge of b012/4-trims); T1442 stopped (options in ticket)
+- Trimmed archives promoted to data/generated/tiles (atlas 144.5 + basemap 118.5 = 263 MB, basemap-48cccbd0ef77);
+  rollback copy = data/generated/tiles-z12/
+- T1443 forest + T1445 brotli moved to 0.12.1 (owner); forest code on local branch b012/4-forest (keep it!)
 
 ## In hand
-Trims (sub-lane) -> promote its tiles-trim pair; then T1443, T1445, T1446, T1447; then the device run.
+- b012/4-keys (T1446+T1447, owner: ship in 0.12.0): merge, then the final keyed atlas build from this branch, promote
+- b012/4-scroll: T1426 items 1, 2, 4 on the iPhone (item 4 = endless scroll on the visit page)
 
-## Proof owed
-Tile sizes; ids proof; same-place pictures web + both phones; airplane mode; pictures for T1292/T1403; device repro of
-T1426 1/2/4/5 (items 1+2 pass in jsdom on the add-visit chips); T1427 + T1458 phones; step 5 phone pictures.
+## Next
+firstDownloadMB (listing.json + testflight-external.md x2) from the final build; one phone run both phones
+(T1439 same place, airplane mode, T1427, T1458, step 5 pictures T1075/T1407/T1292/T1380); feedback-log F79-F85;
+W46 self-check; one Opus review; delete this file; push; before_pr.sh --enqueue.
 
 ## Traps
-- rtk's git push filter swallows the result: push with `rtk proxy git push` and check `git status -sb`.
-- The basemap changed: batch 6's release needs `--accept-basemap <new id>` (T1448).
+- rtk push filter hides results: rtk proxy git push. Never edit the worktree mid-gate.
+- Batch 6 release needs --accept-basemap basemap-48cccbd0ef77 (T1448).
+- T1394 label points: on a big lake zoomed in, no name when its point is off screen: owner look owed.
+- T1458: the data prints "(20 in)" already; the owner's "(19.7 in)" only lands on unbracketed numbers: owner call.
