@@ -15,6 +15,7 @@ import { useBackLayer, type Horizon, type HorizonChipVM } from "@app/ui";
 import { CornerStrip, type CornerSegment } from "./CornerStrip";
 import { useCoachTarget } from "./CoachMarks";
 import { hitProps } from "./regs/hit";
+import { SwipeShield } from "./ViewSwipe";
 import { LABEL_SCALE, TYPE, labelMinWidth } from "./type";
 import type { Palette } from "./theme";
 
@@ -54,7 +55,9 @@ export function HorizonPicker({ palette, chips, onPick, testID, coach, cellHeigh
       <CornerStrip palette={palette} testID={testID} segments={segments} cellHeight={cellHeight} />
       {/* (T367, owner 2026-11-04: "big shift here") ONE ROW of days under the strip, as wide as the strip, scrolling
           sideways — the three-row grid pushed the page down and pulled the heading beside it off its line */}
+      {/* (T1427) inside a water's view swipe (the Conditions body) a sideways drag on the row is the row's own scroll */}
       {open && (
+        <SwipeShield style={{ alignSelf: "stretch" }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ alignSelf: "stretch", flexGrow: 0 }}
                     contentContainerStyle={{ gap: 4 }}>
         <View testID={`${testID}-list`} accessibilityRole="menu" accessibilityLabel={HORIZON_PICK.list}
@@ -72,6 +75,7 @@ export function HorizonPicker({ palette, chips, onPick, testID, coach, cellHeigh
           ))}
         </View>
         </ScrollView>
+        </SwipeShield>
       )}
     </View>
   );
