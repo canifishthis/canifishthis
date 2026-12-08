@@ -1,6 +1,6 @@
 # T1093 — "Location request failed due to unsatisfied device settings" is an unhandled crash on 0.9.0
 
-Status: IN PROGRESS (b012/1) — code and tests written; emulator check with Location off still owed.
+Status: IN PROGRESS (b012/1) — built, tested, checked on the emulator with Location off (2026-12-07).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -52,3 +52,9 @@ next press or a tap on it closes it. The watch says the same line for Location o
 Worker class `expected` for kind f7cb406a97ce7436. Tests: `locate.native.test.ts`, `myLocation.render.test.tsx`,
 `failure.test.ts`, `workers/feeds/test/crashes.test.ts`. Web: `locate.web.ts` leaves code 2 (position unavailable) as it
 came on purpose (T1163 test); every web caller catches it, so no crash, but `addSpot`'s distance read reports it.
+
+Emulator check, 2026-12-07, `n1_pixel_b`, scenario `location-off` (`app/tools/testbed/scenarios/location-off.mjs`, 5/5 PASS):
+permission held, Location off, tap My location -> the system's own prompt ("For a better experience, turn on device
+location...", OK / No thanks) comes first (`tickets/T1411-files/b1-shots/T1093-prompt.png`); No thanks -> the existing note
+and no crash (`T1093-declined-note.png`); a tap puts the note away (`T1093-note-closed.png`); tap again, OK -> Location
+comes on and the button turns to Follow (`T1093-accepted.png`).
