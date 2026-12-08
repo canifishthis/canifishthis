@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { IMAGERY_ATTRIBUTION, IMAGERY_KEPT_PRIVACY, IMAGERY_KEPT_SOURCES, IMAGERY_SAVED_PRIVACY, LICENCE_ROWS, MENU_WORDS } from "@app/core";
+import { IMAGERY_ATTRIBUTION, IMAGERY_KEPT_PRIVACY, IMAGERY_KEPT_SOURCES, IMAGERY_SAVED_PRIVACY, LICENCE_ROWS, licencesVM } from "@app/core";
 import { privacyBody } from "./seo/html";
 
 const APP = fileURLToPath(new URL("..", import.meta.url));
@@ -47,9 +47,11 @@ describe("T1148 satellite pictures and the map's device cache", () => {
   });
 
   it("the app's Sources line and licences table say the same, and never 'never stored'", () => {
-    expect(MENU_WORDS.sources.from.imagery).toBe(
-      `${IMAGERY_ATTRIBUTION}. Shown only while online. Pictures you have viewed may be kept on this device so they load faster.`);
-    expect(MENU_WORDS.sources.from.imagery.endsWith(IMAGERY_KEPT_SOURCES)).toBe(true);
+    // (T1380) the Sources page is ONE list: the satellite row says where it is shown and what may be kept, under its own words
+    const row = licencesVM().rows.find((s) => s.k === "imagery")!;
+    expect(row.wording).toContain(IMAGERY_ATTRIBUTION);
+    expect(row.details).toEqual([IMAGERY_KEPT_SOURCES]);
+    expect(IMAGERY_KEPT_SOURCES).toBe("Pictures you have viewed may be kept on this device so they load faster.");
     expect(LICENCE_ROWS.find((s) => s.k === "imagery")!.shows).toBe("The Satellite view, online only.");
   });
 

@@ -196,6 +196,9 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   files.set(".well-known/assetlinks.json", assetLinksFile());
   if (a.iosTeamId) files.set(".well-known/apple-app-site-association", appSiteAssociationFile(a.iosTeamId));
   withFavicon(files, binary);
+  // (T1100) the open-source licence texts, served by us at /licences/<slug>.txt (the Sources page links them; `pnpm notices` keeps them current)
+  const NOTICE_DIR = join(APP, "LICENSES/packages");
+  for (const f of readdirSync(NOTICE_DIR)) files.set(`licences/${f}`, readFileSync(join(NOTICE_DIR, f), "utf8"));
   files.set("_redirects", redirectsFile(build.removed, build.regions));
   files.set("redirects.json", `${JSON.stringify(hostRules(config, config.alsoHosts), null, 1)}\n`);
   files.set("host-worker.js", hostWorker(config, build.removed, build.regions));

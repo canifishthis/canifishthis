@@ -1,6 +1,5 @@
 /** THE MENU'S WORDS — every word its pages draw, in one table (AGENTS 33: a test pins the finished strings). */
-import { IMAGERY, IMAGERY_KEPT_SOURCES } from "../imagery";
-import { CREDITS, LICENCES, PUBLISHERS } from "../sources.generated";
+import { CREDITS, PUBLISHERS } from "../sources.generated";
 
 /**
  * (T1163 G15) THE NON-AFFILIATION SENTENCE: said on About (`about.notOfficial`) and on the first-run notice
@@ -28,11 +27,10 @@ export const INSEASON_URL = CREDITS.inseason.url;
 
 /**
  * (T180) WHO PUBLISHES WHAT, named once: generated from the one source registry (T1333, `sources.generated.ts`). The
- * Sources and credits page (`MENU_WORDS.sources.from`), the map's credit lines (`MAP_CREDITS`, sources.ts) and the
+ * Sources page's groups, the map's credit lines (`MAP_CREDITS`, sources.ts) and the
  * Sources and licences page all read these, so a publisher's name cannot drift between them.
  */
 export { PUBLISHERS };
-const P = PUBLISHERS;
 
 export const MENU_WORDS = {
   /** The More tab's name and its page's title (T48: the menu lives in the bottom bar). */
@@ -119,8 +117,7 @@ export const MENU_WORDS = {
   },
   /**
    * (T167, owner 2026-10-23: "separate out references to a separate thing") THE SOURCES — one name each, the same on
-   * the More tab's freshness list and on the Sources and credits page (the owner's own names) — and who publishes
-   * each, on what terms. Dates and freshness are the More tab's alone (more.ts `dataVM`); this page carries none.
+   * the More tab's freshness list (the owner's own names). Dates and freshness are the More tab's alone (more.ts `dataVM`); this page carries none.
    */
   sources: {
     intro: "Who publishes the data this app reads, and on what terms.",
@@ -130,24 +127,6 @@ export const MENU_WORDS = {
       tiles: "Map tiles", basemap: "Basemap", hydat: "HYDAT", feed: "Live gauge readings",
       forecast: "River forecasts", weather: "Weather", imagery: "Satellite imagery",
     },
-    from: {
-      synopsis: `${P.province}. The printed regulations this app reads.`,
-      inseason: `${P.province}. Shown on the waters they apply to, as posted.`,
-      dfo: `${P.dfo}. The federal salmon limits and closures.`,
-      fwa: `${P.province}. ${LICENCES.oglBc.attribution}`,
-      tiles: "Drawn for this app from the Freshwater Atlas and the regulations.",
-      basemap: `${P.osm}. ${P.protomaps}.`,
-      // (owner 2026-10-23, decisions.md, "Gauges and flow") ECCC's hydrometric data — HYDAT and the real-time
-      // readings — are under the Open Government Licence – Canada; (owner 2026-11-30, T1333: "settle as listed") the BC
-      // River Forecast Centre's forecasts (CLEVER, COFFEE, ELF) are under the Province's copyright terms
-      hydat: `${P.eccc}. Past river flow and level data, under the ${LICENCES.oglCanada.label}.`,
-      feed: `${P.eccc}. Live river flow and level data, under the ${LICENCES.oglCanada.label}.`,
-      forecast: `${P.rfc}. The CLEVER, COFFEE and ELF river forecasts, under the ${LICENCES.bcCopyright.label}.`,
-      weather: `Weather data by ${P.open_meteo}, ${LICENCES.ccBy.short}.`,
-      imagery: `${IMAGERY.attribution}. ${IMAGERY.words.sources} ${IMAGERY_KEPT_SOURCES}`,
-    },
-    /** the map tiles' build, exact — here and nowhere else (the More tab gives the tiles' state, never the hash) */
-    version: (v: string) => `Version ${v}`,
   },
   contact: {
     title: "Contact",
