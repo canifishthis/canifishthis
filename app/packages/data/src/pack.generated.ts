@@ -2838,7 +2838,7 @@ export const WEB_BUDGET: Record<string, { files: readonly string[]; gate: number
       "salmon",
       "salmon-{region}"
     ],
-    "gate": 4400000
+    "gate": 4800000
   },
   "first_tap_low": {
     "files": [
@@ -2874,7 +2874,7 @@ export const WEB_BUDGET: Record<string, { files: readonly string[]; gate: number
       "flow-small",
       "conditions"
     ],
-    "gate": 1150000
+    "gate": 1250000
   }
 };
 

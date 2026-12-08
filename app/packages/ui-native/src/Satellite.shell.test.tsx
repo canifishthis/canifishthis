@@ -91,14 +91,21 @@ describe("satellite, online-only, through the Shell", () => {
     expect(document.body.textContent?.includes(ESRI)).toBe(false);
   });
 
-  it("an imagery tile that fails with no response draws the map; a 404 hole does not", async () => {
+  it("a 404 hole keeps satellite; (T1460) a tile with no response asks the probe: answered, a hole; failed, the map", async () => {
     mount();
     act(() => { fireEvent.click(screen.getByLabelText("Choose layers")); });
     act(() => { fireEvent.click(screen.getByRole("radio", { name: "Satellite" })); });
     await flush();
     act(() => map.imageryError?.(404));
     expect(look().ground).toBe("ground satellite");
+    // Esri's z19 404 carries no CORS header, so the browser gives no status: the probe still answers, a hole
     act(() => map.imageryError?.(undefined));
+    await flush();
+    expect(look()).toEqual({ ground: "ground satellite", chosen: "Satellite", note: null, showing: false });
+    // the network gone while the device says online: the probe fails too
+    probe.reachable = false;
+    act(() => map.imageryError?.(undefined));
+    await flush();
     expect(look()).toEqual({ ground: "ground map", chosen: "Satellite", note: NOTE, showing: true });
   });
 

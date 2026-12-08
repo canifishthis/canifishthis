@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ItemId } from "@app/data";
 import type { NavRows, RegsStore } from "@app/data/regs";
+import { setFailureSink } from "@app/core";
 import { useFrameView, type FrameKey } from "./frameView";
 
 afterEach(cleanup);
@@ -66,5 +67,28 @@ describe("(T1034) a frame moved to another water waits for that water's nav", ()
       await waitFor(() => expect(r.result.current.state).toBe("ready"));
       expect(() => r.rerender({ f: frame(B, 9) })).toThrow("frame: part 9 has no part_geo row");
     } finally { quiet.mockRestore(); }
+  });
+
+  it("(T1060 item 2) A's nav read FAILED, then the frame moves to B: no render says 'unavailable' for B; B's nav is then drawn", async () => {
+    let arrive!: (rows: NavRows) => void;
+    const late = new Promise<NavRows>((res) => { arrive = res; });
+    const store = {
+      itemOrd: async (i: string) => (i === A ? 1 : 2),
+      navRows: (ord: number) => (ord === 1 ? Promise.reject(new Error("A's nav read fell over")) : late),
+    } as unknown as RegsStore;
+    const reports: unknown[] = [];
+    const unsink = setFailureSink((e) => { reports.push(e); });
+    const seen: ReturnType<typeof useFrameView>[] = [];
+    const r = renderHook(({ f }) => { const v = useFrameView(store, f); seen.push(v); return v; }, { initialProps: { f: frame(A, 0) } });
+    await waitFor(() => expect(r.result.current.state).toBe("failed"));
+    seen.length = 0;
+    r.rerender({ f: frame(B, 1) });
+    const beforeB = seen.splice(0);
+    await act(async () => { arrive(nav(3, 300)); });
+    unsink();
+    expect(beforeB.length).toBeGreaterThan(0);
+    expect(beforeB.map((v) => v.state)).toEqual(beforeB.map(() => "loading"));
+    expect(seen.at(-1)?.state).toBe("ready");
+    expect(reports.map((e) => (e as Error).message)).toEqual(["A's nav read fell over"]);   // reported once, as before
   });
 });

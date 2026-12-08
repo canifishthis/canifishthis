@@ -20,3 +20,5 @@ build disagree" on that day's main, so lanes needed a scratch harness for small 
    small build should do instead. Retire the scratch harness if it is no longer needed.
 
 Target: after 0.10.0 (hardening). Depends: none. Size: S. Owner: no.
+
+Acceptance: the bbox build command and its message are recorded here; then either the areas check is scoped to the bbox, with a test, or the reason it should not be and what a small build does instead.

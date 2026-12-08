@@ -251,6 +251,9 @@ export function RegsScreen({ page, palette, images, actions, onDate,
       if (step.do === "jump") {
         store.selectTab(start.tab);
         startAsked.current.push(step.y);
+        // (T1060 item 4) the end this jump may clamp to is kept NOW (its section is drawn): the size event that laid it out came
+        // before the section was drawn and kept none, and the page may grow before the jump's own scroll event arrives
+        recordStartEnd(contentH.current);
         startLog("jump", { y: step.y, drawn: s.drawn, tops: store.getSections(), ch: contentH.current, vh: viewH.current, sy: scrollY.current, coming: comingNow.current });
         scroll.current?.scrollTo({ y: step.y, animated: false });
         return;

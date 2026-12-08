@@ -20,7 +20,7 @@ export interface ParkingHere {
 
 export async function parkingHere(locate: Locate): Promise<ParkingHere> {
   try {
-    const f = await locate.here();
+    const f = await locate.here({ ask: true });
     // (T864) parking far outside B.C. would send directions across the continent: said, nothing set
     if (!nearBC(f)) return { parking: null, notice: MY_LOCATION.far };
     return { parking: { lat: f.lat, lon: f.lon }, notice: roughFixLine(f.accuracy) };
