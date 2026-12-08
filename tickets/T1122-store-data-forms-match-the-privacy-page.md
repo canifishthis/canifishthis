@@ -1,10 +1,10 @@
 # T1122 — The stores' data forms say what the privacy page now says
 
-Status: IN REVIEW — Claude's half built on b012/2 (page words, Play draft, manifest, App Store doc); owner: see ## Owner
+Status: IN REVIEW — repo half built on b012/2 (09b11782e, 0f412c247); owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1122 | The stores' data forms say what the privacy page now says (Play Data Safety, the iOS submission page) | IN REVIEW | | owner: see ## Owner (Play form, Performance Data purpose) |
+| T1122 | The stores' data forms say what the privacy page now says (Play Data Safety, the iOS submission page) | IN REVIEW | ff79b20a8, 09b11782e, 0f412c247 | owner: see ## Owner (Play form, Performance Data purpose) |
 
 Source: the 0.9.1 chat's T1098 lane, sent to the planning chat 2026-11-25. Related: T1098 (privacy page), T1099
 (iPhone privacy manifest), T1071 (App Store submission), T1046 (Play production access).

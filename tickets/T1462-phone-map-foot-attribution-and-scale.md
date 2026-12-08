@@ -1,10 +1,10 @@
 # T1462 — Phone map foot: the credit line is awkward, the scale goes to the top with no background
 
-Status: IN PROGRESS (b012/2) — left (Claude): build option C on both engines, proof
+Status: DONE (6055fcb0d, 2c3532342, 0f412c247) — 0.12.0, owner's pick C
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1462 | Phone map foot: the credit line is awkward, the scale goes to the top with no background | IN PROGRESS (b012/2) | | build C on both engines, proof |
+| T1462 | Phone map foot: the credit line is awkward, the scale goes to the top with no background | DONE — 0.12.0 | 6055fcb0d, 2c3532342, 0f412c247 | — |
 
 Source: owner 2026-12-07 20:20 MST (batch 2 chat), on an iPhone shot of the Mapbox map foot (credit box "© Mapbox ©
 OpenStreetMap © Maxar · Province of BC", the mapbox logo, a white "3 km" scale box, then ☰ / Game fish / Salmon),
