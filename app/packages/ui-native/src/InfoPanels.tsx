@@ -147,7 +147,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
         <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={height} style={fill ? { flex: 1 } : undefined} bare creditsChip zoomControls={zoomControls} view="plain"
                  basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
                  waterLine={{ sections }} highlight={sections} veil info={info} onError={onError} lockTo={lockTo} />
-        <MapLayersMini palette={palette} testID={`${testID}-layers`} />
+        <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={zoomControls} />
         {framed && name !== "" && (
           // (T1362) THE NAME ON THE MAP: a framed chip at the top-left, MAP_EDGE in, the card's fill, ink text, an ink border and the
           // map cards' hard shadow; the page's heading for a screen reader

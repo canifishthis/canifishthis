@@ -58,13 +58,9 @@ export const layerSwitch = {
       ctx.flow('tab', { TAB: 'Spots' });
       await ctx.until(() => ctx.hasId('spots-add'), { ms: 15_000, what: 'Add on the Spots list' });
       ctx.flow('tap-id', { ID: 'spots-add' });
-      await ctx.until(() => ctx.hasId('add-mine'), { ms: 15_000, what: 'At my location' });
-      ctx.flow('tap-id', { ID: 'add-mine' });
-      const up = await ctx.until(() => {
-        if (d.screenText().some((x) => /Allow .* location/.test(x))) { ctx.flow('tap-text', { TEXT: 'While using the app' }); return false; }
-        return ctx.hasId('add-pick-use');
-      }, { ms: 30_000, soft: true });
-      if (!up) throw new Error('the picker did not open');
+      await ctx.until(() => ctx.hasId('add-pick'), { ms: 15_000, what: 'Pick on the map (the emulator is outside B.C., so not At my location)' });
+      ctx.flow('tap-id', { ID: 'add-pick' });
+      await ctx.until(() => ctx.hasId('add-pick-use'), { ms: 30_000, what: 'the picker (add-pick-use)' });
       await ctx.settle({ ms: 8000, frame: true });
       shot('picker-online');
       needButton('the spot picker');

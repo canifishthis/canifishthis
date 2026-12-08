@@ -60,12 +60,8 @@ export const layerSwitchIos = {
       await sleep(1500);
       ctx.flow('tap-id', { ID: 'spots-add' });
       await sleep(1500);
-      ctx.flow('tap-id', { ID: 'add-mine' });
-      for (let i = 0; i < 10 && !d.hasId('add-pick-use'); i++) {
-        if (d.screenText().some((x) => /Allow .* to use your location/.test(x))) ctx.flow('ios-alert', { BUTTON: 'Allow While Using App' });
-        await sleep(1500);
-      }
-      if (!d.hasId('add-pick-use')) throw new Error('the picker did not open');
+      ctx.flow('tap-id', { ID: 'add-pick' });
+      await ctx.until(() => d.hasId('add-pick-use'), { ms: 30_000, what: 'the picker (add-pick-use)' });
       await ctx.settle({ ms: 8000, frame: true });
       shot('picker');
       needButton('the spot picker');
