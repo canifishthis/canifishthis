@@ -46,7 +46,7 @@ export const PLACE_WORDS = {
   /** (T1199 pick D, owner 2026-12-07: "D: name the area in the line") */
   closureArea: (line: string, areas: readonly string[]) => `${line} (${areas.join(" and ")})`,
   /** (T1425, proposal A, waiting for the owner's pick of the words) */
-  sameName: (n: number, name: string) => `There are ${n} waters called ${name} in B.C.`,
+  sameName: (n: number, name: string) => `${n} waters in B.C. are called ${name}.`,
   whichOne: (region: string, line: string | null) => (line ? `${region} · ${line}` : region),
 } as const;
 
@@ -211,7 +211,7 @@ export interface NamedWater {
 function regionWords(regions: readonly string[]): string {
   if (regions.length === 1) {
     const n = REGION_NAMES[regions[0]!.toLowerCase()];
-    return n ? `Region ${regions[0]} ${n}` : areaPhrase(regions, []);
+    return n ?? areaPhrase(regions, []);
   }
   return areaPhrase(regions, []);
 }

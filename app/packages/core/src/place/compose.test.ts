@@ -135,9 +135,9 @@ describe("sameNameLines: waters that share a name say where they are (T1425, pro
   it("the region where it alone is there; the region and the nearest town's line where two share it", () => {
     const got = sameNameLines([w("a", ["5"], 52.2, -121.98), w("b", ["5"], 51.9, -122.4), w("c", ["3"], 50.8, -120.3),
                                { item: "d", name: "Elk River", regions: ["4"], pt: null }], towns);
-    expect(got.get("c")).toEqual({ count: 3, line: "Region 3 Thompson-Nicola" });
-    expect(got.get("a")!.line).toMatch(/^Region 5 Cariboo · \d+ km (N|NE|E) of Williams Lake$/);
-    expect(got.get("b")!.line).toMatch(/^Region 5 Cariboo · \d+ km \w+ of Williams Lake$/);
+    expect(got.get("c")).toEqual({ count: 3, line: "Thompson-Nicola" });
+    expect(got.get("a")!.line).toMatch(/^Cariboo · \d+ km (N|NE|E) of Williams Lake$/);
+    expect(got.get("b")!.line).toMatch(/^Cariboo · \d+ km \w+ of Williams Lake$/);
     expect(got.get("a")!.line).not.toBe(got.get("b")!.line);
     expect(got.has("d")).toBe(false);
   });
