@@ -1,6 +1,6 @@
 # T1439 — Both maps enlarge z12 past its top and keep small creeks hidden below z13
 
-Status: OPEN — left (Claude): style change on web MapLibre + phone Mapbox
+Status: OPEN — left (batch 4, `b012/4-tiles`): same-place pictures on web MapLibre and both Mapbox phones once the z12-top archives are built; the style (#670) is done
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
