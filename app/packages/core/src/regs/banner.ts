@@ -15,6 +15,7 @@
  * prototype buildKeep's "say each sentence once" pass and the closechain rewrite (with its integration-1 fix: a sentence
  * the rewrite would leave with no words is kept whole).
  */
+import { closureLine } from "../place";
 import { ruleBookLine } from "./book";
 import { partNameOf } from "./header";
 import { describe } from "./describe";
@@ -136,7 +137,12 @@ export function rawBanner(inp: RegsInputs, settled: Settled): RawBanner | null {
   const sp = inp.statics.exportSpecies, day = inp.day;
   const reopen = nextOpen(inp, day);
   const { rules, unless, run } = chainOf(inp, settled, day, reopen);
-  const closeTxt = (r: RuleView) => unless.has(r.rix) ? (r.facts?.unless_opened || WORDS.NO_WORDS(r.key)) : describe(r, sp) + ".";
+  // (T1199 pick D) a closure of a kind of area names the area closing this part, where the release ships the facts
+  const pp = inp.partPlace;
+  const closeTxt = (r: RuleView) => {
+    const t = unless.has(r.rix) ? (r.facts?.unless_opened || WORDS.NO_WORDS(r.key)) : describe(r, sp) + ".";
+    return pp ? closureLine(t, r.export.parts?.where, pp.fact, pp.areas) : t;
+  };
   const list = (rules.length ? rules : [b])
     .filter((r, i, a) => a.findIndex((x) => describe(x, sp) === describe(r, sp) && x.rank === r.rank) === i);
   return {

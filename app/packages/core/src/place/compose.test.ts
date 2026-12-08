@@ -112,15 +112,17 @@ describe("placeChips: ranked, the state first in the words (T1191 P3)", () => {
   });
 });
 
+// MUTATION: drop the kind check (`.filter((w) => w.kind === kind)`) -> the reserve closure line names Yoho.
 describe("closureLine: the closure names its area (T1199 pick D)", () => {
   const yoho = fact({ areas: [{ a: "np:yoho", in: "whole", binds: "closes" }] });
-  it("'No fishing — in national parks' names the park that closes this part", () => {
-    expect(closureLine("No fishing — in national parks", yoho, AREAS)).toBe("No fishing — in national parks (Yoho National Park)");
+  const PC = "Closed unless opened by Parks Canada — a national park fishing permit is required.";
+  it("a national park closure names the park that closes this part", () => {
+    expect(closureLine(PC, "in national parks", yoho, AREAS)).toBe(`${PC} (Yoho National Park)`);
   });
-  it("another kind of line, no area of that kind, or no fact: the line as it is", () => {
-    expect(closureLine("No fishing — in ecological reserves", yoho, AREAS)).toBe("No fishing — in ecological reserves");
-    expect(closureLine("Release all trout", yoho, AREAS)).toBe("Release all trout");
-    expect(closureLine("No fishing — in national parks", null, AREAS)).toBe("No fishing — in national parks");
+  it("a closure of another kind, another rule, or no fact: the line as it is", () => {
+    expect(closureLine("No fishing.", "in ecological reserves", yoho, AREAS)).toBe("No fishing.");
+    expect(closureLine("No fishing.", null, yoho, AREAS)).toBe("No fishing.");
+    expect(closureLine(PC, "in national parks", null, AREAS)).toBe(PC);
   });
 });
 

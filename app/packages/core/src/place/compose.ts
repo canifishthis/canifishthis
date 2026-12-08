@@ -179,20 +179,21 @@ export function placeChips(fact: PlaceFact, areas: AreasTable, closedAllYear: bo
   return out.map((c, i) => [c, i] as const).sort((x, y) => x[0].rank - y[0].rank || x[1] - y[1]).map(([c]) => c);
 }
 
-/** The closure kinds a card's place words name, and the area kind each is. */
+/** The rule place words (`rule.parts.where`) that close a kind of area, and the area kind each is. */
 const CLOSURE_KINDS: readonly (readonly [RegExp, AreaWords["kind"]])[] = [
-  [/\bin national parks$/i, "national_park"],
-  [/\bin ecological reserves$/i, "eco_reserve"],
+  [/^in national parks$/i, "national_park"],
+  [/^in ecological reserves$/i, "eco_reserve"],
 ];
 
 /**
- * (T1199 pick D, owner 2026-12-07: "D: name the area in the line") A rule line whose place is a kind of area ("No
- * fishing — in national parks") names the area that closes this part: "… in national parks (Yoho National Park)". The
- * line as it is where no area of that kind closes the part.
+ * (T1199 pick D, owner 2026-12-07: "D: name the area in the line") A closure line whose rule closes a KIND of area (its
+ * place words `where`: "in national parks", "in ecological reserves") names the area of that kind that closes this
+ * part: "Closed unless opened by Parks Canada — a national park fishing permit is required. (Yoho National Park)". The
+ * line as it is where no area of that kind closes the part, or with no facts.
  */
-export function closureLine(line: string, fact: PlaceFact | null, areas: AreasTable): string {
-  if (!fact) return line;
-  const kind = CLOSURE_KINDS.find(([re]) => re.test(line))?.[1];
+export function closureLine(line: string, where: string | null | undefined, fact: PlaceFact | null, areas: AreasTable): string {
+  if (!fact || !where) return line;
+  const kind = CLOSURE_KINDS.find(([re]) => re.test(where.trim()))?.[1];
   if (!kind) return line;
   const names = fact.areas.filter((a) => a.binds === "closes").map((a) => area(areas, a.a))
     .filter((w) => w.kind === kind).map((w) => w.short);
