@@ -79,9 +79,12 @@ export function useReleasePrefetch(loader: ReleaseLoader | null, onIdle?: () => 
     runPrefetch(loader, plan, (name) => { try { g.performance?.mark?.(name); } catch { /* no marks: nothing lost */ } });
   }, [loader]);
 
-  const onRegion = useCallback((regionId: unknown) => {
+  const onRegion = useCallback((regionId: unknown, from?: "tap") => {
     if (!loader) return;
     const r = regionOfTile(regionId);
+    // (T1266) a tap before the first idle only says which region's slices its open reads: it is NOT first paint, so it
+    // releases nothing (the colourings, the idle tier) ahead of the map's own first report
+    if (from === "tap") { if (r) { s.current.region = r; loader.focus?.(r); } return; }
     // a settle over no region (the sea, outside B.C., a view that hides the region layer) forgets nothing
     // (T256) and the reader's region: a tap there reads its answer slices (`core-<r>`, `water-<r>`), not the whole files
     if (r) { s.current.region = r; bg.current?.view([r]); loader.focus?.(r); }

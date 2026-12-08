@@ -77,15 +77,15 @@ fi
 # or env (above) fails at once (T483; caught 2026-11-09: a bad env failed only after the wait)
 [[ -n ${HEAVY_PRECHECK:-} ]] && { log "precheck ok (flags + env)"; exit 0; }
 source "$HERE/lib/xcrun-shim.sh"   # (T313) Maestro's startup `xcrun simctl list -j` must not hang on Xcode's first launch
+source "$HERE/lib/emu-stop.sh"     # (T1450) sync and a clean power-off before any kill: a bare kill lost the kept AVD's app
 
 EMU_PID=""
 cleanup() {
   log "shutting down"
   [[ -f $OUT/gradle-used ]] && (cd "$ROOT/app/apps/mobile/android" && ./gradlew "${GRADLE_OWN[@]}" --stop >/dev/null 2>&1; rm -f "$OUT/gradle-used")
-  if [[ -n $EMU_PID ]]; then
-    adb -s "$SERIAL" emu kill >/dev/null 2>&1; sleep 5
-    kill -0 "$EMU_PID" 2>/dev/null && kill "$EMU_PID"
-  fi
+  # cleared BEFORE the stop: a second signal (or EXIT after one) re-enters cleanup while emu_stop waits; stop once
+  local pid=$EMU_PID; EMU_PID=""
+  [[ -n $pid ]] && emu_stop "$SERIAL" "$pid"
   rm -f "$OUT/SERIAL"
 }
 trap cleanup EXIT INT TERM

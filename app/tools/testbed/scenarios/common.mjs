@@ -97,11 +97,34 @@ export async function checkNow(ctx, re, ms = 60_000) {
   return ctx.waitText(re, ms);
 }
 
-/** Back to the map tab from wherever: system back until the tab bar shows (never past it), then the Rules tab (the first tab; it was Map). */
-export async function toMap(ctx) {
+/**
+ * (T1436) Search's result list is on screen (`search-list`), from a dump made now: a refused dump (a screen that never goes
+ * idle) is an error, never a stale file read as "no list" (that tapped the tabs through the list) or "a list" (Back at the map root).
+ */
+async function listUp(ctx) {
+  let r = '';
   for (let i = 0; i < 5; i++) {
+    r = ctx.device.sh('rm -f /sdcard/tb-list.xml; uiautomator dump /sdcard/tb-list.xml 2>&1');
+    if (/dumped to/.test(r)) return ctx.device.sh('cat /sdcard/tb-list.xml').includes('resource-id="search-list"');
+    await ctx.device.sleep(700);                               // not idle yet: tried again, 5 times
+  }
+  throw new Error(`toMap: uiautomator could not read the screen (${r.trim().slice(0, 120)})`);
+}
+
+/**
+ * Back to the map tab from wherever: system back until the tab bar shows (never past it), then the Rules tab (the first tab; it was Map).
+ * (T1436) Search's result list (`search-list`) is drawn OVER the tab bar, which stays in the accessibility tree: its words
+ * are no proof the tab bar can be tapped. A tab tapped there lands on the list's bottom row (T1434's offline runs: RULES,
+ * then MORE at y 2287 px opened "Liumchen Creek" from the list of waters near Cultus Lake), so the list is backed out of first.
+ */
+export async function toMap(ctx) {
+  const tabsUp = async () => {
     const w = ctx.device.screenText();
-    if (w.includes('MORE') && w.includes('RULES')) break;
+    return w.includes('MORE') && w.includes('RULES') && !(await listUp(ctx));
+  };
+  for (let i = 0; i < 5; i++) {
+    if (await tabsUp()) break;
+    const w = ctx.device.screenText();
     if (w.some((x) => /^(At a glance|Google search)$/.test(x))) {
       await appUp(ctx);                                        // left the app: back in
       break;
@@ -109,8 +132,7 @@ export async function toMap(ctx) {
     ctx.device.sh('input keyevent 4');
     await ctx.device.sleep(800);
   }
-  const w = ctx.device.screenText();
-  if (!(w.includes('MORE') && w.includes('RULES'))) await coldStart(ctx);       // lost: start over (data stays)
+  if (!(await tabsUp())) await coldStart(ctx);                         // lost (or the list would not go): start over (data stays)
   ctx.flow('tab', { TAB: 'Rules' });
 }
 

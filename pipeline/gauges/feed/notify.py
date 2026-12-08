@@ -42,6 +42,10 @@ def message(n: dict) -> str:
     """The notification's text: one line, what is due and the command that clears it."""
     if n["kind"] == "hydat":
         return f"HYDAT {n['latest']} is out; the gauge feed is on {n['current']}. Run: {n['action']}"
+    if n["kind"] == "hydat-check":
+        # (T1066) the release check failed: the gauge feed is fine, the newer-HYDAT question is unanswered
+        return (f"The HYDAT release check failed ({n['cause']}); the gauge feed is on {n['current']}. "
+                f"Run: {n['action']} (it names the cause)")
     if n["kind"] == "roster":
         # T847: the roster notice names only stations the roster has never seen (`publish.maintenance_notices`)
         return (f"ECCC lists stations {n['current']} has never seen ({n['latest']}): refresh it, match them, "

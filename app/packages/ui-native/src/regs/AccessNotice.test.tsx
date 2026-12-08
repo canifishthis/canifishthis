@@ -3,8 +3,9 @@
  * the scroll: the no-access banner in the warning amber, the gentle note in the accent, both when both apply. Words are
  * core's (`pageAccessNotices`), pinned whole there; this pins where they land, their colours, and that a tap opens the text.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { PixelRatio } from "react-native";
 import { pageAccessNotices, type AccessFrame, type RegsPage } from "@app/core";
 import vectors from "../../../../fixtures/access/expected.json";
 import { LIGHT, NO_ACCESS_BAND, laid } from "../theme";
@@ -12,7 +13,7 @@ import { RegsScreen } from "./RegsScreen";
 import vedder1010 from "./fixtures/vedder_1010.json";
 import { TEST_SOURCES, TEST_TROUT_SOURCES } from "./testing/sources";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const page = { ...(vedder1010 as unknown as RegsPage), sheet: () => null } as RegsPage;
 /** a release with no access-tags file: the 0.10 strips (the only path that still words them) */
@@ -106,5 +107,29 @@ describe("T1358: the tags, drawn as Python wrote them (the shared vectors' frame
   it("no tags: nothing drawn", () => {
     draw({ tags: [], text: "" });
     expect(screen.queryByTestId("access-notices")).toBeNull();
+  });
+});
+
+describe("(T1418, owner 2026-12-06 \"keep today but the land notes scroll\") the land notes at a large text size", () => {
+  const COQUITLAM = (vectors.cases.find((c) => c.name === "coquitlam-part-4")!.frame) as AccessFrame;
+  const drawAt = (scale: number) => {
+    vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(scale);
+    render(<RegsScreen troutSources={TEST_TROUT_SOURCES} sources={TEST_SOURCES} page={page} palette={LIGHT} actions={NOOP}
+                       onDate={() => {}} access={{ kind: "tags", frame: COQUITLAM }} />);
+  };
+  it.each([1, 1.3])("%sx: pinned under the header, outside the scroll (as before)", (scale) => {
+    drawAt(scale);
+    const notes = screen.getByTestId("access-notices");
+    expect(screen.getByTestId("regs-scroll").contains(notes)).toBe(false);
+    expect(screen.getByTestId("regs-view").contains(notes)).toBe(true);
+  });
+  it("2x: the first thing in the scrolled page, and drawn once", () => {
+    drawAt(2);
+    expect(screen.getAllByTestId("access-notices")).toHaveLength(1);
+    const notes = screen.getByTestId("access-notices");
+    expect(screen.getByTestId("regs-content").firstElementChild).toBe(notes);
+    // still opens its sentence where it now sits
+    fireEvent.click(screen.getByTestId("access-tags"));
+    expect(screen.getByTestId("access-text").textContent).toBe(COQUITLAM.text);
   });
 });

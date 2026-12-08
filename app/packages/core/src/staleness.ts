@@ -42,8 +42,8 @@ const DAILY_FEED_STALE_MS = 30 * HOUR;
 
 export const STALE_AFTER = {
   /**
-   * The gauge feed's index, by its own `fetchedAt`. pipeline/gauges/feed/publish.py runs every 30 minutes over ECCC's
-   * hourly real-time CSVs: 2 h is four missed runs (two missed ECCC hours). Also a reading's own line (P02).
+   * The gauge feed's index, by its own `fetchedAt`. The feeds worker (`app/workers/feeds`, a cron every
+   * 30 minutes) publishes it over ECCC's hourly real-time CSVs: 2 h is four missed runs (two missed ECCC hours). Also a reading's own line (P02).
    */
   feed: { by: "age", ms: 2 * HOUR },
   /**

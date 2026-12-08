@@ -114,6 +114,10 @@ export function gaugeEvents(maintenance: any[], at: string): FeedEvent[] {
           at,
           data: { station: id, current: n.current, action: n.action, since: n.since },
         }; })
+      : n.kind === "hydat-check"
+      ? [{ key: `hydat-check:${n.latest}`, kind: "roster" as const, title: "The HYDAT release check is failing",
+           text: `The HYDAT listing could not be checked (${n.cause}); the gauge feed is on ${n.current}, so a newer HYDAT would go unnoticed.\n\nRun ${n.action}: it names the cause. Failing since ${n.since}.`,
+           at, data: { cause: n.cause, current: n.current, since: n.since } }]
       : n.kind === "hydat"
       ? [{
           // (T554 item 4) the envelope in use is in the key: an older clim.json put back over a newer one is told again

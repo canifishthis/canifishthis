@@ -29,6 +29,21 @@ export function parse(xml) {
   return out;
 }
 
+/** (T1451) Maestro's hierarchy (`maestro hierarchy`, its JSON root) → nodes in the shape `parse` gives, in document order.
+ *  Android: `text` is the node's text, `accessibilityText` its content-desc, `bounds` "[x0,y0][x1,y1]" in pixels. */
+export function parseHierarchy(root) {
+  const out = [];
+  const walk = (n) => {
+    const a = n.attributes ?? {};
+    const b = /^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$/.exec(a.bounds ?? '');
+    if (b) out.push({ id: a['resource-id'] ?? '', cls: (a.class ?? '').split('.').pop(), text: a.text ?? '', desc: a.accessibilityText ?? '',
+                      checked: a.checked === 'true', box: { x0: +b[1], y0: +b[2], x1: +b[3], y1: +b[4] } });
+    (n.children ?? []).forEach(walk);
+  };
+  walk(root);
+  return out;
+}
+
 /** 'resource-id="x"' → 'x' (the one selector form; anything else is a mistake in the scenario). */
 export function idOf(sel) {
   const m = /^resource-id="([^"]+)"$/.exec(sel);
@@ -115,13 +130,21 @@ export function nodes(device) {
   if (!/dumped to/.test(r)) throw new Error(`uiautomator: ${r.trim().slice(0, 120)}`);
   return parse(device.sh('cat /sdcard/tb-screen.xml'));
 }
-/** `nodes`, tried again while the screen will not go idle (5 tries, 700 ms apart). */
-export async function look(device) {
+/** `nodes`, tried again while the screen will not go idle (5 tries, 700 ms apart). `busyOk` (T1451): a screen that keeps
+ *  moving by design (Help's "Checking" example spins for as long as it is shown) is then read through Maestro's
+ *  hierarchy instead, said in the log; without it, or when Maestro cannot read it either, the error is thrown. */
+export async function look(device, { busyOk = false } = {}) {
   let last;
   for (let i = 0; i < 5; i++) {
     try { return nodes(device); } catch (e) { last = e; await device.sleep(700); }   // poll interval
   }
-  throw last;
+  if (!busyOk || !/idle state/.test(last.message)) throw last;
+  let ns;
+  // Maestro's cause first: a step's message is cut short, and uiautomator's part is always the same words
+  try { ns = parseHierarchy(device.hierarchy()); } catch (e) { throw new Error(`maestro hierarchy failed: ${e.message.slice(0, 160)} (after ${last.message})`); }
+  if (!ns.length) throw new Error(`maestro hierarchy gave no nodes (after ${last.message})`);
+  console.log(`[screen] uiautomator: could not get idle state; read through maestro hierarchy (${ns.length} nodes)`);
+  return ns;
 }
 
 export function screenSize(device) {

@@ -28,7 +28,7 @@ import re
 from pathlib import Path
 
 from pipeline.regs.dfo_salmon.dossier import ENTRIES, item_pin, osm_link
-from pipeline.regs.dfo_salmon.fetch import DEFAULT_CACHE
+from pipeline.regs.dfo_salmon.fetch import DEFAULT_CACHE, require_cache_dir
 from pipeline.common.curated import GENERATED, SOURCE
 from pipeline.common.names import key as name_key
 from pipeline.common.utils import wsc as _wsc
@@ -103,6 +103,8 @@ def _pages(slug: str) -> list[tuple[str, str]]:
     """
     if slug in _PAGES:
         return _PAGES[slug]
+    require_cache_dir(RAW)                                          # (T1066) a missing cache is not "no page carried it"
+    require_cache_dir(HISTORY, "the DFO page history")
     sources = [("LIVE", RAW / f"region{slug}-eng.html")]
     sources += [(f.stem.split("_")[-1], f) for f in sorted(HISTORY.glob(f"region{slug}_*.html"))]
     out: list[tuple[str, str]] = []

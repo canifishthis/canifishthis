@@ -364,7 +364,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
 
     from pipeline.regs.matching.matcher import build_id_index, build_name_index, load_overrides
-    from pipeline.atlas.reach.covered import DEFAULT_OVERRIDES
+    from pipeline.atlas.reach.covered import default_overrides
     from pipeline.atlas.registry.io import load_registry
 
     registry = load_registry(str(args.registry))
@@ -376,9 +376,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     # its seven ambiguous waters.
     # source="dfo" also pulls in overrides tagged as DFO-only — answers to a question only this
     # matcher asks, which the provincial matcher must never see.
-    overrides = load_overrides(DEFAULT_OVERRIDES if DEFAULT_OVERRIDES.exists() else None, source="dfo")
+    overrides_path = default_overrides()
+    overrides = load_overrides(overrides_path if overrides_path.exists() else None, source="dfo")
     overrides = drop_skips(overrides)
-    logger.info("loaded %d usable overrides from %s", len(overrides), DEFAULT_OVERRIDES)
+    logger.info("loaded %d usable overrides from %s", len(overrides), overrides_path)
 
     totals = collections.Counter()
     for slug in slugs:

@@ -110,4 +110,41 @@ describe("httpRunTiming", () => {
     expect(onNew?.facts.handles).toBe("h2");
     expect(store.text).not.toBe(kept);
   });
+
+  it("(T552 item 5) the hour's hold is for the atlas it read: the device taking another release asks again at once", async () => {
+    const calls: string[] = [];
+    let mine = "h";
+    const src = httpRunTiming("o", memStore(), serve({ "index.json": JSON.stringify(index), "runs-a.json.gz": runs,
+                                                       "paint-b.json.gz": paint }, calls), { handles: () => mine, ttlMs: 3_600_000 });
+    await src.latest();
+    await src.latest();
+    expect(calls.filter((c) => c === "index.json")).toHaveLength(1);
+    mine = "h2";
+    await src.latest();
+    expect(calls.filter((c) => c === "index.json")).toHaveLength(2);
+  });
+
+  it("(T552 item 5) the asker's handles win over a late parent: the new atlas is read, not the held old one", async () => {
+    const store = memStore();
+    await httpRunTiming("o", store, serve({ "index.json": JSON.stringify(index), "runs-a.json.gz": runs, "paint-b.json.gz": paint })).latest();
+    const paint2 = enc.encode(new TextDecoder().decode(paint).replace('"section_handles":"h"', '"section_handles":"h2"'));
+    const index2 = { ...index, section_handles: "h2",
+      files: { ...index.files, paint: { url: "paint-c.json.gz", bytes: paint2.length, sha256: sha256Hex(paint2) } } };
+    const newer = { "index.json": JSON.stringify(index2), "runs-a.json.gz": runs, "paint-c.json.gz": paint2 };
+    // the source's own `handles` still says the old atlas (the parent's effect has not run yet); the asker says the new one
+    const src = httpRunTiming("o", store, serve(newer), { handles: () => "h", ttlMs: 3_600_000 });
+    expect((await src.latest({ handles: "h" }))?.facts.handles).toBe("h");
+    expect((await src.latest({ handles: "h2" }))?.facts.handles).toBe("h2");
+  });
+
+  it("(T552 item 5) a sync that found something new (`fresh`) asks again inside the hour, on an unchanged atlas too", async () => {
+    const calls: string[] = [];
+    const src = httpRunTiming("o", memStore(), serve({ "index.json": JSON.stringify(index), "runs-a.json.gz": runs,
+                                                       "paint-b.json.gz": paint }, calls), { ttlMs: 3_600_000 });
+    await src.latest();
+    await src.latest();
+    expect(calls.filter((c) => c === "index.json")).toHaveLength(1);
+    await src.latest({ fresh: true });
+    expect(calls.filter((c) => c === "index.json")).toHaveLength(2);
+  });
 });

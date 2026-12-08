@@ -112,10 +112,9 @@ describe("the Help page (T248)", () => {
     });
     expect(HELP_WORDS.facts.app).toEqual(["Regulations, the map and your spots work with no signal.",
                                           "Gauges and weather need a connection.", "Big updates wait for Wi-Fi.",
-                                          "Turn on Zoom buttons in More > Settings > Display"]);
-    expect(HELP_WORDS.facts.web).toEqual(["This page needs a signal; the phone app works without one.",
-                                          "Spots are saved in the phone app only.",
-                                          "Turn on Zoom buttons in More > Settings > Display"]);
+                                          "To show Zoom buttons, go to More, then Settings, then Display."]);
+    expect(HELP_WORDS.facts.web).toEqual(["This page needs a signal. The phone app works without one.",
+                                          "To show Zoom buttons, go to More, then Settings, then Display."]);
     for (const t of [...HELP_WORDS.facts.app, ...HELP_WORDS.facts.web]) expect(t.split(/\s+/).length, t).toBeLessThanOrEqual(12);
     // the map's key leads the page; every section title is short
     expect(helpVM().slice(0, HELP_MAP_KEY.length).map((s) => s.key)).toEqual([...HELP_MAP_KEY]);
@@ -123,6 +122,15 @@ describe("the Help page (T248)", () => {
     // (T860) one speaker: the app is "I", never "we"
     const all = JSON.stringify([HELP_WORDS, helpVM().map((s) => s.rows.map((r) => [r.name, r.note]))]);
     expect(all).not.toMatch(/\b(we|we're|we've|our|us)\b/i);
+  });
+  it("(T1292, owner 2026-12-07, pick A) one line on top and section names that say where each is seen, whole", () => {
+    expect(HELP_WORDS.intro).toBe("Each map has a Key button. It shows that map's colours. This page shows them all.");
+    expect(helpVM("web").map((s) => s.title)).toEqual(["Rules map: Game fish", "Rules map: marks and areas", "Rules map: Salmon",
+      "Facts map: Runs", "The refresh button (on More)", "Data badges (on More)"]);
+    expect(helpVM("app").map((s) => s.title)).toEqual(["Rules map: Game fish", "Rules map: marks and areas", "Rules map: Salmon",
+      "Facts map: Runs", "The refresh button", "The bell", "Data badges (on More)"]);
+    // spots are not a web feature: the web page says nothing of them
+    expect(JSON.stringify(HELP_WORDS.facts.web)).not.toMatch(/spot/i);
   });
   it("the sync rows carry the icon's own label, kind for kind", () => {
     const sync = rows.filter((r) => r.swatch.kind === "sync").map((r) => r.swatch.kind === "sync" ? r.swatch.sync.kind : null);

@@ -326,7 +326,13 @@ def _js_sources() -> dict[str, str]:
         for p in sorted(root.rglob("*")):
             if p.suffix not in (".ts", ".tsx", ".js", ".mjs") or ".generated." in p.name:
                 continue
-            if {"node_modules", "dist", ".expo", "build"} & set(p.relative_to(REPO_ROOT).parts):
+            parts = p.relative_to(REPO_ROOT).parts
+            if {"node_modules", "dist", ".expo", "build"} & set(parts):
+                continue
+            # (T1456) a hidden folder is never source: the app suite's tests make temp copies there
+            # (`gradle-memory.test.ts`'s `apps/.t1058-*`), and before_pr runs both suites at once, so one vanished
+            # between this walk and its read
+            if any(part.startswith(".") for part in parts[:-1]):
                 continue
             rel = str(p.relative_to(REPO_ROOT))
             if rel not in CALENDAR_JS_EXEMPT:

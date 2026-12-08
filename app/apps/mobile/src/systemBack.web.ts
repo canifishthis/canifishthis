@@ -3,9 +3,10 @@
  * holds is a history entry, kept in step by `@app/ui` `historySync` — so the browser's back pops exactly one frame,
  * the ‹ button leaves no stranded entry, and back at the browse root is the browser's own (it leaves the app).
  */
+import type { Camera } from "@app/map";
 import type { ReleaseLoader } from "@app/data/release";
 import type { RegsStore } from "@app/data/regs";
-import { addressKept, historySync, reportFailure, routeSearch, waterFrame, waterPageAddress, type AddressState, type HistoryPort, type Route,
+import { addressKept, historySync, reportFailure, routeSearch, spotRoute, withSpot, waterFrame, waterPageAddress, type AddressState, type HistoryPort, type Route,
          type SystemBack } from "@app/ui";
 import { linkSearch, placeReads, type PlaceReads } from "@app/ui/place";
 import { slugKnown, slugOf } from "./waterSlugs";
@@ -40,6 +41,8 @@ export const systemBack: SystemBack = (back) => historySync(port, back);
 let last: Route | null = null;
 /** (T369 D10) the day and horizon on screen (`routeAddress`); null until the Shell says them (the start link's stand) */
 let extra: AddressState | null = null;
+/** (T1264) the browse map's camera at rest (`routeCamera`): in the address while the route is the browse map, out of it elsewhere */
+let spot: Camera | null = null;
 let listening = false;
 /** (T369) How to open the release's reads a place is made from (`routeLinks`); null until the release is open. */
 let opener: { open: () => Promise<RegsStore>; loader: ReleaseLoader } | null = null;
@@ -96,6 +99,8 @@ function put(asked: Route, q: string): void {
   const f = waterFrame(asked);
   const item = f?.item ?? null;
   const slug = item ? slugKnown(item) : null;
+  // (T1264) the browse map's spot is in the address; a water, a gauge or an open spot has its own place (a water link wins)
+  q = withSpot(q, spot && f === null && spotRoute(asked) ? { lat: spot.lat, lon: spot.lon, zoom: spot.zoom } : null);
   let path = "/", next = q;
   if (slug) {
     const addr = waterPageAddress(q, slug), at = addr.indexOf("?");
@@ -105,6 +110,12 @@ function put(asked: Route, q: string): void {
     void slugOf(item).then((s) => { if (s && last === asked) void write(); });
   }
   if (next !== search || path !== pathname) window.history.replaceState(window.history.state, "", `${path}${next}${hash}`);
+}
+
+/** (T1264) The browse map's camera at rest: the address says it at once (a replace) when the route is the browse map. */
+export function routeCamera(c: Camera): void {
+  spot = c;
+  if (last !== null) queueMicrotask(() => void write());
 }
 
 export function routeUrl(r: Route): void {

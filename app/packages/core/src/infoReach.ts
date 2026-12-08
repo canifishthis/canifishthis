@@ -111,14 +111,24 @@ export interface Stem {
   readonly spans: readonly StemSpan[];
   /** the water's other line sections (side channels, forks): no place on the stem */
   readonly off: readonly number[];
+  /** (T1363) the water's own polygons (`mainStem`'s `polys`): no line, no measure, so no place on the stem */
+  readonly polys: readonly number[];
 }
 
 /**
  * THE WATER'S MAIN STEM: the stream key carrying the most of the water's length (ties: the lower key), its sections
  * measured from the mouth. Null: no section, or a main-stem section whose end is not known (open, with no length) — the
  * stem is then not measured, and nothing is placed on it (said, never guessed).
+ *
+ * (T1363) `polys`: the water's sections with NO line in `lines`, its own polygons (a canal, a river's wide reach: the
+ * registry folds them into their river, AGENTS 55). The Vedder Canal is one: 4.7 km of the Vedder River's own blue line
+ * inside a manmade waterbody, which `lines` does not hold, so the reach line stopped at both ends of it. The release has
+ * no measure for a polygon (and a gap in the stem may be a lake), so it has no place on the stem and is never placed by
+ * guess: `reachDraw` lights it only when EVERY answer is "whole" (any shade else would claim a fish it cannot place), and
+ * the map draws the route the tiles carry under its id (`pipeline/deliver/tiles/export.py` writes a stream's own polygon's
+ * route to the `stream` layer under the polygon's section id).
  */
-export function mainStem(sections: readonly StemSection[]): Stem | null {
+export function mainStem(sections: readonly StemSection[], polys: readonly number[] = []): Stem | null {
   const end = (s: StemSection): number | null => s.to ?? (s.length !== null ? s.from + s.length : null);
   const total = new Map<number, number>();
   for (const s of sections) total.set(s.blk, (total.get(s.blk) ?? 0) + (s.length ?? (s.to !== null ? s.to - s.from : 0)));
@@ -129,7 +139,7 @@ export function mainStem(sections: readonly StemSection[]): Stem | null {
   if (main.some((s) => end(s) === null)) return null;
   const mouth = Math.min(...main.map((s) => s.from));
   const spans = main.map((s) => ({ sid: s.sid, lo: s.from - mouth, hi: end(s)! - mouth })).sort((a, b) => a.lo - b.lo);
-  return { blk, spans, off: sections.filter((s) => s.blk !== blk).map((s) => s.sid) };
+  return { blk, spans, off: sections.filter((s) => s.blk !== blk).map((s) => s.sid), polys: [...polys] };
 }
 
 /** A place on the stem: the section and the fraction of its measured span from its downstream end (0..1). */
@@ -203,7 +213,8 @@ export function reachDraw(r: ReachRow | null, stem: Stem): ReachDraw | null {
     part("dark", 0, D);
     part("light", D, L);
   }
-  if (D === Infinity) dark.push(...stem.off);
+  // (T1363) every answer "whole" (the nearer is): the water's own polygons too; any other answer leaves them unlit (no measure)
+  if (D === Infinity) dark.push(...stem.off, ...stem.polys);
   else if (L === Infinity) light.push(...stem.off);
   const lit = (shade: ReachShade) => (shade === "dark" ? dark.length : light.length) + pieces.filter((p) => p.shade === shade).length > 0;
   const G = R.legend;

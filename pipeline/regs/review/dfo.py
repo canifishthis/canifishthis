@@ -440,8 +440,9 @@ def _wordings(d: str, _stamp_key: tuple) -> dict[str, dict]:
 def wordings(history_dir: Path | None = None) -> dict[str, dict]:
     """EVERY WORDING DFO EVER PRINTED, from the saved pages (`cache/dfo_salmon/history`): fingerprint
     -> {waters, specific_area, dates: the page dates it was on}. ~1 s, cached per the dir's files."""
-    d = Path(history_dir or default_history_dir())
-    st = tuple((p.name, p.stat().st_mtime_ns) for p in sorted(d.glob("region*_*.html"))) if d.exists() else ()
+    from pipeline.regs.dfo_salmon.fetch import require_cache_dir
+    d = require_cache_dir(Path(history_dir or default_history_dir()), "the DFO page history")   # (T1066)
+    st = tuple((p.name, p.stat().st_mtime_ns) for p in sorted(d.glob("region*_*.html")))
     return _wordings(str(d), st)
 
 

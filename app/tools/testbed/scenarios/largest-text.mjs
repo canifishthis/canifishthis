@@ -40,7 +40,8 @@ export const largestText = {
       const file = path.join(ctx.dir, `T1418-${TAG}-${String(++n).padStart(2, '0')}-${name}.png`);
       d.screenshot(file);
       let ns;
-      try { ns = await look(d); } catch (e) { problems.push(`${name}: the screen could not be read (${e.message.slice(0, 60)})`); return path.basename(file); }
+      // (T1451) a screen that moves by design (Help's spinning "Checking" example) is read through Maestro
+      try { ns = await look(d, { busyOk: true }); } catch (e) { problems.push(`${name}: the screen could not be read (${e.message.slice(0, 200)})`); return path.basename(file); }
       const [W, H] = d.sh('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number);
       // only the system bars are left out (24 dp each: the status bar above, the gesture bar below); the app's own top bar and tab bar are read
       const dp = Number(density()) / 160;
@@ -136,10 +137,23 @@ export const largestText = {
           // (T1418 "C") from 1.3x the Map tab is the short card: its "More about this water" row is on it
           if (view === 'map' && Number(FONT) >= 1.3 && !find(await look(d), 'resource-id="water-map-more-toggle"'))
             throw new Error('the Map tab has no "More about this water" row (layout C, from 1.3x)');
+          // (T1418, owner 2026-12-06 "keep today but the land notes scroll") the land notes are on the Rules tab's top; past
+          // 1.3x they scroll away with the rules, at or under it they stay pinned under the header. Read by the notes' box
+          // (uiautomator still lists a node scrolled out of view): pinned is the same box after the swipe.
+          const notesBox = async () => find(await look(d), 'resource-id="access-tags"')?.box ?? null;
+          const top = view === 'regs' ? await notesBox() : null;
+          if (view === 'regs' && !top) ctx.finding(`${Q}: no land notes on the Rules tab's top (their scroll is not checked)`);
           // the page's length: two more screens down (the first picture is the top)
           for (let i = 1; i <= 2; i++) {
             d.sh('input swipe 16 1900 16 700 500'); await d.sleep(900);
             out.push(await seen(`water-${view}-down${i}`));
+            if (top && i === 1) {
+              const b = await notesBox();
+              const pinned = !!b && Math.abs(b.y0 - top.y0) < 4 && b.y1 - b.y0 > 4;
+              if (pinned === Number(FONT) > 1.3)
+                throw new Error(Number(FONT) > 1.3 ? 'past 1.3x the land notes stay pinned: they should scroll with the rules'
+                  : 'at or under 1.3x the land notes scrolled away: they should stay pinned under the header');
+            }
           }
           return out.join(', ');
         });

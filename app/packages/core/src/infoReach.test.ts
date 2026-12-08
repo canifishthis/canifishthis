@@ -70,6 +70,14 @@ describe("the main stem", () => {
     expect(s.off).toEqual([21, 22]);
   });
 
+  it("(T1363) the water's own polygons (no line: a canal, a wide reach) go after the side lines, never on the stem", () => {
+    const s = mainStem(ENGLISHMAN_LINES, [31])!;
+    expect(s.spans).toEqual(mainStem(ENGLISHMAN_LINES)!.spans);
+    expect([s.off, s.polys]).toEqual([[21, 22], [31]]);
+    expect(mainStem(ENGLISHMAN_LINES)!.polys).toEqual([]);
+    expect(mainStem([], [31])).toBeNull();                       // a polygon alone measures no stem
+  });
+
   it("a water whose mouth is part-way up its line measures from there; an open section ends at its length", () => {
     const s = mainStem([{ sid: 3, blk: 7, from: 2500, to: null, length: 7300 }])!;
     expect(s.spans).toEqual([{ sid: 3, lo: 0, hi: 7300 }]);
@@ -123,6 +131,24 @@ describe("drawing the reach (R3)", () => {
       [[11, 12, 13, 14, 15, 16, 21, 22], [], [], [{ shade: "dark", words: "salmon and steelhead" }]]);
     const st = reachDraw(reach({ salmon: "lower", salmon_km: 4.306, steelhead: "whole" }), stem)!;
     expect([st.dark, st.light]).toEqual([[11, 12], [13, 14, 15, 16, 21, 22]]);
+  });
+
+  it("(T1363, Vedder Canal) the water's own polygon is lit only when every answer is whole; else unlit (no measure to place it)", () => {
+    // the Vedder River's measures as the 0.11.0 release holds them (this test's own section numbers): its own blue line
+    // 0-79 m and 4,738-12,950 m, a side line, and the canal (a manmade waterbody on the river's line, 79-4,738 m) as a
+    // polygon section with no line
+    const stem = mainStem([{ sid: 1, blk: 356363467, from: 0, to: 79, length: 80 },
+                           { sid: 2, blk: 356363467, from: 4738, to: 12723, length: 7968 },
+                           { sid: 3, blk: 356363467, from: 12723, to: 12950, length: 226 },
+                           { sid: 4, blk: 355999181, from: 0, to: null, length: 276 }], [9])!;
+    const whole = reachDraw(reach({ salmon: "whole", steelhead: "whole" }), stem)!;
+    expect([whole.dark, whole.light, whole.pieces]).toEqual([[1, 2, 3, 4, 9], [], []]);
+    expect(reachDraw(reach({ steelhead: "whole" }), stem)!.dark).toEqual([1, 2, 3, 4, 9]);   // one fish, whole
+    // salmon to 6 km reach the canal (79-4,738 m) too, but the app cannot place it: never the light "steelhead only" shade
+    const mixed = reachDraw(reach({ salmon: "lower", salmon_km: 6, steelhead: "whole" }), stem)!;
+    expect([mixed.dark, mixed.light]).toEqual([[1], [3, 4]]);
+    const lower = reachDraw(reach({ salmon: "lower", salmon_km: 6, steelhead: "lower", steelhead_km: 12.9 }), stem)!;
+    expect([...lower.dark, ...lower.light, ...lower.pieces.map((p) => p.sid)]).not.toContain(9);
   });
 
   it("one fish answered: its reach dark, named alone; salmon none: all light, steelhead only", () => {

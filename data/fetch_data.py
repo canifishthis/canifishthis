@@ -1182,8 +1182,9 @@ _HYDAT_DIR = "https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/"
 _HYDAT_RE = re.compile(r"Hydat_sqlite3_(\d{8})\.zip")
 
 
-def hydat_latest_release() -> "str | None":
-    """The date of the newest HYDAT release, from the directory listing. No download.
+def hydat_listing_release() -> str:
+    """The date of the newest HYDAT release, from the directory listing. No download. RAISES RuntimeError with the cause
+    (the GET failed, or the page named no release) so a caller can say why; a quiet `None` hid both (T1066).
 
     A cheap HTTP GET of one HTML page. This is what makes the 266 MB pull avoidable: the
     30-minute feed job compares this against the release its envelope was built from and
@@ -1193,10 +1194,24 @@ def hydat_latest_release() -> "str | None":
         req = urllib.request.Request(_HYDAT_DIR, headers={"User-Agent": _DOWNLOAD_USER_AGENT})
         with urllib.request.urlopen(req, timeout=60) as fh:
             html = fh.read().decode("utf-8", errors="replace")
-    except Exception:
-        return None
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"could not read the HYDAT listing {_HYDAT_DIR}: HTTP {exc.code}") from exc
+    except Exception as exc:
+        raise RuntimeError(f"could not read the HYDAT listing {_HYDAT_DIR}: {type(exc).__name__}: {exc}") from exc
     found = sorted(set(_HYDAT_RE.findall(html)))
-    return found[-1] if found else None
+    if not found:
+        raise RuntimeError(f"the HYDAT listing {_HYDAT_DIR} named no Hydat_sqlite3_<date>.zip release")
+    return found[-1]
+
+
+def hydat_latest_release() -> "str | None":
+    """`hydat_listing_release()` for the callers that treat an unreadable listing as "unknown" (`None`) and say so
+    themselves (`fetch_hydat` raises; `scripts/update-hydat.sh` stops on an empty answer). The feed run uses the
+    raising one, to report the cause."""
+    try:
+        return hydat_listing_release()
+    except RuntimeError:
+        return None
 
 
 _BATHY_WFS = "https://openmaps.gov.bc.ca/geo/pub/WHSE_FISH.BATH_SURVEY_MAP_SHEETS_SVW/ows"
@@ -1272,10 +1287,11 @@ def fetch_hydat(short_name: str, dest_path: Path) -> None:
     checked; the old sqlite replaced only by a checked extract), the same script CI's feeds-hydat.yml runs. The zip
     stays in `source/eccc/hydat-download/` so a rerun resumes it. An unreadable listing or a failed fetch RAISES.
     """
-    release = hydat_latest_release()
     marker = dest_path.with_suffix(".release")
-    if not release:
-        raise RuntimeError(f"{short_name}: could not read the HYDAT listing; nothing fetched")
+    try:
+        release = hydat_listing_release()
+    except RuntimeError as exc:                                   # (T1066) the cause travels, not a bare "could not read"
+        raise RuntimeError(f"{short_name}: {exc}; nothing fetched") from exc
     if dest_path.exists() and marker.exists() and marker.read_text().strip() == release:
         print(f"  ✓ {short_name}: already at release {release}")
         return

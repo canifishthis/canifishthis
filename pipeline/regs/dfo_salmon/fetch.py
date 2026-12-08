@@ -391,9 +391,25 @@ def _write_manifest(cache_dir: Path, manifest: dict) -> None:
     os.replace(tmp, p)
 
 
+FETCH_COMMAND = ".venv/bin/python -m pipeline.regs.dfo_salmon.fetch"
+
+
+def require_cache_dir(d: Path, what: str = "the DFO page cache") -> Path:
+    """(T1066) A reader of the page cache REFUSES a folder that is not there, with its path and the command that makes
+    it. An absent folder used to read as "no pages": an empty wording list, a shorter corpus, a dormant locator with
+    no dates, each looking like an honest answer. A folder that is there and holds no page is a real answer."""
+    d = Path(d)
+    if not d.is_dir():
+        raise FileNotFoundError(f"{what} is missing: {d} is not a folder. Make it with: {FETCH_COMMAND}")
+    return d
+
+
 def load_cached(region, cache_dir: Path = DEFAULT_CACHE) -> str:
-    """Read a region's cached HTML. Raises FileNotFoundError if never fetched."""
+    """Read a region's cached HTML. Raises FileNotFoundError if never fetched (the message names the path and the
+    command that fetches it)."""
     p = Path(cache_dir) / "raw" / f"region{normalize_slug(region)}-eng.html"
+    if not p.is_file():
+        raise FileNotFoundError(f"region {region} has no cached page: {p} is missing. Make it with: {FETCH_COMMAND}")
     return p.read_text(encoding="utf-8")
 
 

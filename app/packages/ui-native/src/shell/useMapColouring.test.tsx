@@ -9,7 +9,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { wallIso, type SalmonFacts, type StatusIndex } from "@app/core";
+import { finfishDayLabels, salmonDayIndex, wallIso, type SalmonFacts, type StatusIndex } from "@app/core";
 import { parseManifest } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { PairingInput, StatusSource } from "@app/ui";
@@ -97,7 +97,8 @@ describe("the book's closed halves on a cold Standard map (T1029 Q6)", () => {
   afterEach(() => { cleanup(); });
   it("are handed to the map from the salmon head alone: no Salmon press, no slice read", async () => {
     const asked: string[] = [];
-    const head = { handles: H, chains: 1, chainOf: () => 0, payload: { bs: { "1234098": -1, "7": 1 } } } as unknown as SalmonFacts;
+    const head = { handles: H, chains: 1, chainOf: () => 0,
+                   payload: { bs: { "1234098": -1, "7": 1 }, verdicts: [{ s: "closed", t: "Not opened by DFO", d: 1 }], chains: [{ sp: [[0, 0]] }] } } as unknown as SalmonFacts;
     const src = { ...makeFixtureSource(),
                   salmonHead: async () => { asked.push("salmonHead"); return head; },
                   salmonFacts: async () => { asked.push("salmonFacts"); return head; } };
@@ -107,6 +108,64 @@ describe("the book's closed halves on a cold Standard map (T1029 Q6)", () => {
     expect(result.current.regsLayer).toBe("standard");
     expect([...result.current.halvesFeed!.halves]).toEqual([[7, "R"], [1234098, "L"]]);
     expect(asked).toEqual(["salmonHead"]);
+  });
+});
+
+/**
+ * (T1091) A COLD STANDARD MAP DRAWS EVERYTHING IT DRAWS FROM THE SALMON FACTS, AND THE SAME AFTER A SALMON VISIT. The web
+ * reads the salmon slices on the first Salmon press only (`salmonOnDemand`); what the Standard map draws from the salmon
+ * is (step 1 of the ticket): DFO's finfish closures (T796 A6, the status channel's `finfish`, which also holds the dots
+ * and fades off those sections) and the book's closed halves (T1029 Q6, from the head). The one-bank cue, the issue
+ * stripe and its key row are the Salmon map's. The finfish closures paint from the COMPOSED answer (`pickSalmon`: the
+ * release's own salmon where its file is newer than the feed's last capture, or no capture was ever read), so the cue
+ * to read the slices is asked of that answer's head, never of the raw feed: with no capture, a closure the release
+ * itself carries on the map's day was missing until Salmon had been visited (the cold-open defect this pins).
+ */
+describe("(T1091) a cold Standard map: what it draws from the salmon, and the same after a Salmon visit", () => {
+  afterEach(() => { cleanup(); });
+  const DAY = new Date(2026, 6, 20, 12);
+  const d = salmonDayIndex(DAY);
+  // chain 0 the unlisted water; chain 1 a DFO place under a "Finfish closure" on DAY only; one book half on section 7
+  const facts = { handles: H, chains: 2, chainOf: (sid: number) => (sid === 7 ? 1 : 0),
+                  payload: { bs: { "7": 1 }, verdicts: [{ s: "closed", t: "Not opened by DFO", d: 1 },
+                                                        { s: "closed", t: "Finfish closure", f: 1 }],
+                             chains: [{ sp: [[0, 0]] }, { sp: [[0, 0, d, 1, d + 1, 0]] }] } } as unknown as SalmonFacts;
+  /** the web: slices on demand; the source's salmon is the loader's composed answer (here the release's own: no capture) */
+  const mountCold = (asked: string[]) => {
+    const src = { ...makeFixtureSource(),
+                  salmonHead: async () => { asked.push("salmonHead"); return facts; },
+                  salmonFacts: async () => { asked.push("salmonFacts"); return facts; } };
+    return renderHook(() => useMapColouring({ source: src, status: STATUS, pairing: PAIRING, tiles: TILES, mapTab: "map",
+                                              mapDay: DAY, epoch: 0, salmonOnDemand: true }));
+  };
+  /** what the Standard map is drawn from: the status day, the finfish labels over it (`statusInput`), the halves */
+  const standard = (c: ReturnType<typeof useMapColouring>) => ({
+    layer: c.regsLayer, day: c.mapStatus && wallIso(c.mapStatus.day),
+    finfish: c.salmonFeed ? finfishDayLabels(c.salmonFeed.facts, c.mapStatus!.day) : "no salmon handed to the map",
+    halves: c.halvesFeed ? [...c.halvesFeed.halves] : "no halves",
+  });
+
+  it("the release's own finfish closure on the map's day paints closed with no Salmon press (no feed capture)", async () => {
+    const asked: string[] = [];
+    const { result } = mountCold(asked);
+    await waitFor(() => expect(result.current.salmonFeed).not.toBeNull());
+    expect(standard(result.current)).toEqual({ layer: "standard", day: "2026-07-20", finfish: ["s1"], halves: [[7, "R"]] });
+    expect(asked.filter((a) => a === "salmonFacts")).toEqual(["salmonFacts"]);
+  });
+
+  it("is the same map before and after a visit to the Salmon map", async () => {
+    const asked: string[] = [];
+    const { result } = mountCold(asked);
+    // settled cold: the head is in (the halves drawn) and whatever it cues is read, with no Salmon press
+    await waitFor(() => expect(result.current.halvesFeed).not.toBeNull());
+    await act(async () => { await new Promise((res) => setTimeout(res, 50)); });
+    const before = standard(result.current), handed = result.current.salmonFeed?.facts;
+    act(() => result.current.setRegsLayer("salmon"));
+    await waitFor(() => expect(result.current.regsLayer).toBe("salmon"));
+    act(() => result.current.setRegsLayer("standard"));
+    await waitFor(() => expect(result.current.regsLayer).toBe("standard"));
+    expect([standard(result.current), result.current.salmonFeed?.facts === handed, asked.filter((a) => a === "salmonFacts")])
+      .toEqual([before, true, ["salmonFacts"]]);
   });
 });
 

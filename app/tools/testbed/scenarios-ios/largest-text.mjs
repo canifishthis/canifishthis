@@ -3,7 +3,7 @@
 // in `finally` (the kept simulator is shared). One picture per screen (`T1418-ios-<tag>-<n>-<name>.png`); the iOS tree
 // gives no pixel boxes here, so the pictures are the check: look at them. The step fails when a screen cannot be reached.
 // Registered in run-ios.mjs's SCENARIOS (not in `all`).
-//   node app/tools/testbed/run-ios.mjs largest-text-ios     (LARGEST_TAG=before|after, LARGEST_SIZE=<simctl size>, LARGEST_ONLY=map,search)
+//   node app/tools/testbed/run-ios.mjs largest-text-ios     (LARGEST_TAG=before|after, LARGEST_SIZE=<simctl size>, LARGEST_ONLY=map,search,day,water,spots,more,report)
 import fs from 'node:fs';
 import path from 'node:path';
 import { runYaml } from '../lib/ios-flow.mjs';
@@ -147,7 +147,24 @@ export const largestTextIos = {
           // (T1418 "C") at an accessibility size (past 1.3x) the Map tab is the short card, its "More about this water" row on it
           if (view === 'map' && SIZE.startsWith('accessibility') && !d.hasId('water-map-more-toggle'))
             throw new Error('the Map tab has no "More about this water" row (layout C, from 1.3x)');
-          for (let i = 1; i <= 2; i++) { down(); await d.sleep(900); out.push(await seen(`water-${view}-down${i}`)); }
+          // (T1418, owner 2026-12-06 "keep today but the land notes scroll") past 1.3x (React Native's iOS scale: every
+          // accessibility size and extra-extra-extra-large, 1.353) the land notes scroll away with the rules; at or under
+          // it they stay pinned under the header. Read by the notes' box (Maestro's tree may list nodes scrolled out of view):
+          // pinned is the same box after the swipe.
+          const grownIos = /^(accessibility|extra-extra-extra-large)/.test(SIZE);
+          const notesBox = () => d.nodes().find((x) => x.id === 'access-tags')?.box ?? null;
+          const top = view === 'regs' ? notesBox() : null;
+          if (view === 'regs' && !top) ctx.finding(`${Q}: no land notes on the Rules tab's top (their scroll is not checked)`);
+          for (let i = 1; i <= 2; i++) {
+            down(); await d.sleep(900); out.push(await seen(`water-${view}-down${i}`));
+            if (top && i === 1) {
+              const b = notesBox();
+              const pinned = !!b && Math.abs(b.y0 - top.y0) < 4;
+              if (pinned === grownIos)
+                throw new Error(grownIos ? 'past 1.3x the land notes stay pinned: they should scroll with the rules'
+                  : 'at or under 1.3x the land notes scrolled away: they should stay pinned under the header');
+            }
+          }
           return out.join(', ');
         });
       }
@@ -166,6 +183,14 @@ export const largestTextIos = {
         const out = [await seen('more', [/^More$/, /^Back$/, ...TAB_BAR])];
         down(); await d.sleep(900); out.push(await seen('more-down1'));
         return out.join(', ');
+      });
+      // (T1418, owner 2026-12-06 "Let them grow") Report a problem: its kind chips grow with the text and wrap onto new rows
+      if (want('report')) await check('More: Report a problem (the kind chips)', async () => {
+        await ctx.ios.toMap(ctx);
+        closeSearch(ctx); await d.sleep(800);
+        ctx.flow('report-open', {});
+        await ctx.until(() => d.hasId('menu-page-report'), { ms: 15_000, what: 'Report a problem (menu-page-report)' });
+        return seen('report', ['Wrong rule', 'Wrong place on the map', 'App bug']);
       });
     } finally {
       set(was);

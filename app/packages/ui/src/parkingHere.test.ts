@@ -1,5 +1,5 @@
 /** (T1163 G5 / G6) the parking pin's "Use my location": what it sets and what it says, whole strings (AGENTS 33). */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { environmentError, MY_LOCATION, setFailureSink } from "@app/core";
 import type { Locate } from "./mapRail";
 import { parkingHere } from "./parkingHere";
@@ -7,6 +7,11 @@ import { parkingHere } from "./parkingHere";
 const make = (here: Locate["here"]): Locate => ({ permission: async () => "granted", here });
 
 describe("parkingHere", () => {
+  it("(T1093) asks the system's turn-on-location prompt (a tap's own read)", async () => {
+    const here = vi.fn<Locate["here"]>(async () => ({ lat: 49.1, lon: -122.3, accuracy: 30 }));
+    await parkingHere(make(here));
+    expect(here).toHaveBeenCalledWith({ ask: true });
+  });
   it("a good fix sets the pin and says nothing", async () => {
     expect(await parkingHere(make(async () => ({ lat: 49.1, lon: -122.3, accuracy: 30 }))))
       .toEqual({ parking: { lat: 49.1, lon: -122.3 }, notice: null });

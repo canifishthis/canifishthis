@@ -7,9 +7,17 @@
 import type { WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import type { RegsStore } from "@app/data/regs";
+import type { Camera } from "@app/map";
 import type { StartLink } from "@app/ui";
 
 export declare function startLink(): StartLink | null;
+
+/**
+ * (T1264) The camera the page's address names (`?lat=&lon=&z=`, `@app/ui` `mapSpotOf`), read once at start, after `startLink`:
+ * null when it names none, or when the link opens a water (or a box, `show`, a gauge, a spot) — that link wins. A bad value
+ * is a console error, reported once, and the map opens as usual. Native: always null (no address).
+ */
+export declare function startCamera(link: StartLink | null): Camera | null;
 
 /**
  * (T369) The start link resolved in the open release (`@app/ui/place` `resolveStartLink`, web-only: a place → its

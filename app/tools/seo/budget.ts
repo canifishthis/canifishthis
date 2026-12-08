@@ -14,7 +14,9 @@ export const BUDGET = {
   /** the inlined critical CSS, raw */ criticalCssBytes: 2 * 1024,
   /** (T406) one water's share card, PNG (Facebook takes up to 8 MB, X 5 MB; a card is ~30 KB) */ sharePngBytes: 100 * 1024,
   /** (T1039) the gauge page's deferred chart script, gzip: the app's own chart (owner Q183, "~260 KB"); measured 292 KB on
-   *  2026-11-23, this leaves ~10 % headroom. Raise it only with the measured figure, in the ticket that grows it */ chartJsGzipBytes: 320 * 1024,
+   *  2026-11-23, this leaves ~10 % headroom. Raise it only with the measured figure, in the ticket that grows it.
+   *  (T1060, 2026-12-07) 326 580 B on main (macOS zlib), 326 736 B with T1060's held answers and the failure kinds (+156 B);
+   *  CI's zlib measured 327 800 B, 120 B over 320 KiB: raised to 330 KiB */ chartJsGzipBytes: 330 * 1024,
   /** lab targets, mobile profile, 4G throttled */ lcpMs: 1800, cls: 0.05, tbtMs: 200, performance: 0.95, seo: 1, accessibility: 0.95,
 } as const;
 
