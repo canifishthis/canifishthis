@@ -17,7 +17,7 @@ Every scenario, in run order, is in `scenarios/index.mjs`; each file's header sa
 | crashes and notifications | `crash`, `crash-bed` (needs `session.sh --crash-stub`, run with `--no-r2`), `notify-fire`, `push-absent` |
 | map and gestures | `spot-tap`, `pan`, `gestures`, `glide`, `zoom-flick`, `zoom-pinch`, `satellite`, `photo-zoom`, `part-steps`, `route-scroll` |
 | water page and navigation | `regs-open`, `regs-switch`, `water-nav`, `back-flash`, `two-days`, `start-land`, `mode-switch`, `trout-table` |
-| performance and memory | `perf`, `near-cold`, `tap-stalls`, `memory`, `heapprof`, `open-race`, `pane` |
+| performance and memory | `perf`, `near-cold`, `tap-stalls`, `tab-times`, `memory`, `heapprof`, `open-race`, `pane` |
 
 Gesture scenarios send
 raw touch events as root (`adb root`, put back after). `pan` takes `PAN_AT=lon,lat,zoom`, `PAN_COLD=1`, `PAN_MS`.

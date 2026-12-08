@@ -271,10 +271,10 @@ export function Shell(p: ShellProps) {
     open: (kind) => { setSheetKind(kind); setLayersOpen(true); }, noteCamera: (at) => col.corridors.noteCamera("pick", at), pick: setPicking,
   }), [col.mm.basemap, col.imagery.tileFailed, col.corridors]);
   /*
-   * (T566) THE KEY FOLLOWS THE MAP (`useHeldUntilDrawn`): a Trout / Salmon / Runs press re-lays out every tile on screen,
-   * and the map draws the previous colouring until it has (`MapProps.onLookDrawn`). So the key under the map — and which
-   * tab's key it is — stays on the colouring the map last said it drew, and moves with the map; meanwhile the pressed
-   * button says it is busy (`painting`).
+   * (T566, changed by T1303 B; owner 2026-12-07 "B: key moves at once") THE KEY MOVES AT ONCE, THE BUTTON WAITS. A Trout /
+   * Salmon / Runs press re-lays out every tile on screen, and the map draws the previous colouring until it has
+   * (`MapProps.onLookDrawn`). T566 held the key at the last drawn colouring; now the new tab's key shows in the tap's own
+   * render and the map keeps the old colours until its word, while the pressed button says it is busy (`painting`, W46).
    */
   const lookStore = useHeldLookStore<{ col: typeof col; tab: typeof tab }>();
   // (T717) the colouring the browse map was last handed on the browse screen (below, `look`)
@@ -693,7 +693,7 @@ export function Shell(p: ShellProps) {
     ), search.closeToField, "top"),
     foot: screen("key", "foot", (
       <>
-          {/* (T566) the key the map is drawn in (`look`): a tab or colouring the map has not drawn yet keeps the last one */}
+          {/* (T1303 B) the key of the tab asked for, shown at once; the busy button (`look`) is the wait */}
           <HeldKey store={lookStore}>{({ col: keyCol, tab: keyTab }) => (
             <MapFoot col={keyCol} tab={keyTab} legend={showLegendFor(keyTab, keyCol)}
                      info={route.mode === "browse" && mapTabShown && keyTab === "runs" && !searching}
