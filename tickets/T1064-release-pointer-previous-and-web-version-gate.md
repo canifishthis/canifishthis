@@ -1,6 +1,6 @@
 # T1064 — T1016 follow-ups: the release pointer names its previous release; the web applies new data only when the app version can read it
 
-Status: OPEN.
+Status: IN PROGRESS (b012/5a): item 1 DONE (the probe reads `manifest.previous.json`, no new manifest field, so manifest.py stays the parent's; proof `replaced.test.ts` T1064 block, fails without the change); item 2 NOT DONE: the gate is one line in `app/apps/mobile/src/App.tsx:394` (`appVersion: WEB && … ? null : APP_VERSION`), batch 1's folder. Pick it up after batch 1 merges.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
