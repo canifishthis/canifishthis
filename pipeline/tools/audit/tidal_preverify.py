@@ -30,12 +30,12 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import re
 import sqlite3
 from collections import defaultdict
 from pathlib import Path
 
 from pipeline.common.curated import GENERATED, SOURCE
+from pipeline.common.names import key as _key
 
 import numpy as np
 
@@ -66,8 +66,6 @@ CONF = {"high": 3, "medium": 2, "low": 1}
 AGREE = {"agree": 3, "text unlocated": 2, "polygon only": 1, "disagree": 0}
 
 
-def _key(s: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", (s or "").casefold()).strip()
 
 
 def load_lines(con, blks: set[int], top: dict[int, float]) -> dict[int, list[dict]]:

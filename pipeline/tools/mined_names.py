@@ -58,7 +58,7 @@ NOT_APPLIED = ("accepted, but NOT written: the atlas applies a found name to blu
 
 
 #: T806 (2026-11-17): A FOUND NAME CURATION ALREADY GIVES IS NOT WRITTEN. When `name_variants.json` gives the same name
-#: (`names.key`) to every blue line a found name targets, that record is the name's one source: it is a GRAPH name, so it
+#: (`names.id_slug`) to every blue line a found name targets, that record is the name's one source: it is a GRAPH name, so it
 #: groups the line with the rest of its water (a found name never does, `registry.mined`). Sheldens Creek moved there so
 #: the FWA line and its hand-drawn estuary channel are one item; the owner's accept call stays as it was. False is the
 #: mutation pin (the found name is written beside the curated one again).
@@ -73,7 +73,7 @@ def _curated_line_names(name_variants: list[dict]) -> set[tuple[str, str]]:
         blks = [str(b) for b in t.get("blks") or ()] + ([str(t["blk"])] if t.get("blk") else [])
         for n in (e or {}).get("names") or ():
             if isinstance(n, dict) and n.get("name"):
-                out |= {(b, N.key(n["name"])) for b in blks}
+                out |= {(b, N.id_slug(n["name"])) for b in blks}
     return out
 
 
@@ -81,7 +81,7 @@ def not_curated(blks, recs: list[dict], curated: set[tuple[str, str]]) -> list[d
     """`recs` without every name `name_variants.json` already gives on ALL of `blks` (`CURATED_NAME_IS_THE_ONE_SOURCE`)."""
     if not CURATED_NAME_IS_THE_ONE_SOURCE:
         return list(recs)
-    return [r for r in recs if not all((str(b), N.key(r["name"])) in curated for b in blks)]
+    return [r for r in recs if not all((str(b), N.id_slug(r["name"])) in curated for b in blks)]
 
 
 def build(decided, skipped: list | None = None) -> list[dict]:

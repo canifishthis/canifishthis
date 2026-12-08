@@ -34,10 +34,6 @@ LOCATOR = re.compile(
 TYPE_TAIL = re.compile(r"\s+(river|rivers|creek|lake|slough)\s*$", re.I)
 
 
-def _norm(s: Optional[str]) -> str:
-    return " ".join(re.sub(r"[^a-z0-9 ]", " ", (s or "").lower()).split())
-
-
 def why_not(loc: Mapping, water: Optional[Mapping], places_on_water: int) -> Optional[str]:
     """None when the place is a whole water to auto-approve; else the reason it is not."""
     st = loc.get("source_text") or {}
