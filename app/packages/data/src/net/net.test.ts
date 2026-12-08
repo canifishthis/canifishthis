@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { gzipSync } from "fflate";
 import { sha256Hex } from "../sha256";
 import {
-  backoffMs, createFetchGate, createNet, createNetMeter, DEFERRAL_ORDER, etaSeconds, fetchResilient, fetchVerifiedVia,
+  backoffMs, createFetchGate, createNet, createNetMeter, DEFERRAL_ORDER, ENGINE_WASM_KEY, etaSeconds, fetchResilient, fetchVerifiedVia,
   HIGH_BPS, isAnswerFile, LOW_BPS, NetError, netMode, NO_HINTS, PRIORITY, priorityOf, timeoutsFor, type NetHints,
 } from "./index";
 
@@ -79,11 +79,43 @@ describe("timeouts per size, backoff", () => {
 
 describe("the gate", () => {
   const deferred = () => { let ok!: () => void, fail!: (e: unknown) => void; const p = new Promise<void>((a, b) => { ok = a; fail = b; }); return { p, ok, fail }; };
-  it("off low mode: everything starts at once", () => {
+  // (T1266 A, owner 2026-12-07: "A: tap first") was T254's "off low mode everything starts at once": now, in EVERY mode,
+  // an extra or an ahead download waits while an answer is running or waiting; the others still start together
+  it("off low mode: the answer goes first, then the rest start together (T1266 A)", async () => {
     const g = createFetchGate({ low: () => false });
     const started: string[] = [];
-    for (const [k, pr] of [["salmon", 1], ["water", 0], ["regs-3", 2]] as const) void g.run(k, pr, () => { started.push(k); return new Promise(() => {}); });
-    expect(started).toEqual(["salmon", "water", "regs-3"]);
+    const d: Record<string, ReturnType<typeof deferred>> = {};
+    const go = (k: string, pr: 0 | 1 | 2) => { d[k] = deferred(); void g.run(k, pr, () => { started.push(k); return d[k]!.p; }); };
+    go("salmon", 1); go("water", 0); go("regs-3", 2);
+    expect(started).toEqual(["salmon", "water"]);            // salmon asked before the answer: never stopped; regs-3 waits
+    go("salmon-2", 1);
+    expect(started).toEqual(["salmon", "water"]);            // an extra asked while the answer runs waits
+    d.water!.ok(); await Promise.resolve(); await Promise.resolve();
+    expect(started).toEqual(["salmon", "water", "salmon-2", "regs-3"]);   // the answer is in: the rest start at once, the extra first
+  });
+  it("the engine's wasm is an answer: the colouring's files wait for it in every mode (T1266 A)", async () => {
+    for (const low of [false, true]) {
+      const g = createFetchGate({ low: () => low });
+      const started: string[] = [];
+      const wasm = deferred();
+      void g.run(ENGINE_WASM_KEY, PRIORITY.answer, () => { started.push("sql-wasm"); return wasm.p; });
+      void g.run("salmon-2", PRIORITY.extra, () => { started.push("salmon-2"); return Promise.resolve(); });
+      expect(started).toEqual(["sql-wasm"]);
+      wasm.ok(); await new Promise((r) => setTimeout(r, 0));
+      expect(started).toEqual(["sql-wasm", "salmon-2"]);
+    }
+  });
+  it("a good line loses nothing: with no answer to wait for, extras start at once; an extra asked beside an answer starts the moment it is in (T1266 A)", async () => {
+    const g = createFetchGate({ low: () => false });
+    const started: string[] = [];
+    void g.run("salmon", 1, () => { started.push("salmon"); return Promise.resolve(); });
+    void g.run("access", 1, () => { started.push("access"); return Promise.resolve(); });
+    expect(started).toEqual(["salmon", "access"]);           // nothing asked as an answer: no wait at all
+    const answer = deferred();
+    void g.run("core-2", 0, () => { started.push("core-2"); return answer.p; });
+    void g.run("near", 1, () => { started.push("near"); return Promise.resolve(); });
+    answer.ok(); await new Promise((r) => setTimeout(r, 0));   // the answer is done (under 1 s on a good line)
+    expect(started).toEqual(["salmon", "access", "core-2", "near"]);
   });
   it("low: the answer first, then the extras, then one ahead at a time", async () => {
     const g = createFetchGate({ low: () => true });
@@ -125,8 +157,9 @@ describe("the gate", () => {
     void g.run("near", 1, () => { started.push("near"); return new Promise(() => {}); });
     expect(started).toEqual(["water"]);
     low = false; g.changed();
-    expect(started).toEqual(["water", "salmon", "near"]);
+    expect(started).toEqual(["water"]);                      // (T1266 A) off low the extras still wait for the answer…
     a.fail(new Error("cut")); await expect(answer).rejects.toThrow("cut");
+    expect(started).toEqual(["water", "salmon", "near"]);    // …and a failed answer lets them through, together
   });
 });
 

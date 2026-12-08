@@ -1,10 +1,10 @@
 # T1377 — On Android the keyboard covers some search results
 
-Status: PARTIAL — 0.12.0 (T1411 step 5: behaviour built). left (Claude): phone proof on the emulator and iPhone simulator, by the main chat
+Status: DONE (1d38a0e6d) — 0.12.0
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1377 | On Android the keyboard covers some search results | PARTIAL — 0.12.0 | PR fix/T1411-step5-behaviour | phone proof on the emulator and the iPhone simulator (main chat) |
+| T1377 | On Android the keyboard covers some search results | DONE — 0.12.0 | 1d38a0e6d (#689) | — |
 
 Source: production report 1a9685d7495d8267 (2026-12-03 03:15 UTC, bug): "In search on Android keyboard covers some of the
 search items when it is open". The search sheet's behaviour was T730.
@@ -23,3 +23,9 @@ keyboard; the search sheet is `bottom: 0` and its lower rows sat under the keybo
 list's foot by what the keyboard overlaps the sheet (`footRoom` against the sheet's own box, `useKeyboardTop`): nothing where
 the platform already shrank the page, nothing at half size. Both platforms share the file; iPhone gets the same padding.
 Test `SearchSheet.keyboard.test.tsx` (fails before). Left: emulator + iPhone shots with a long list, keyboard up, last row tapped.
+
+## Phone proof (2026-12-07, main chat, #689 build installed over on the kept devices)
+- n1_pixel_mapbox: with the keyboard up, the search list scrolls clear of it: the last row can be read and tapped, and
+  the keyboard stays up while the list scrolls. Passes.
+- n1_iphone_mapbox: the keyboard never covered the rows on iOS before the change either (not an iOS bug); the change
+  leaves it as it was.
