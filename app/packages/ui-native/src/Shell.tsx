@@ -268,7 +268,7 @@ export function Shell(p: ShellProps) {
   /** (T1378) the app's one ground, offered to the maps with no Layers button of their own (the spot location picker) */
   const ground = useMemo<MapGround>(() => ({
     basemap: col.mm.basemap, onImageryError: col.imagery.tileFailed, corridors: col.corridors.draw, vm: col.groundLayers,
-    choose: col.onChooseLayer, noteCamera: (at) => col.corridors.noteCamera("pick", at), pick: setPicking,
+    choose: col.onChooseLayer, open: () => { setGroundOnly(true); setLayersOpen(true); }, noteCamera: (at) => col.corridors.noteCamera("pick", at), pick: setPicking,
   }), [col.mm.basemap, col.imagery.tileFailed, col.corridors, col.groundLayers, col.onChooseLayer]);
   /*
    * (T566) THE KEY FOLLOWS THE MAP (`useHeldUntilDrawn`): a Trout / Salmon / Runs press re-lays out every tile on screen,

@@ -23,6 +23,7 @@ Size: M. Owner: yes (the A/B/C pick).
 
 ## Owner
 - [x] 2026-12-03 — Satellite on every map: A the layer switch on every map; B one app-wide satellite choice, shown on each map; C maps with no switch always open on the basemap. Default: A. → "Switch on every map (Recommended)" (2026-12-03)
+- [x] 2026-12-07 — The Layers switch on the two Facts small maps (Depth map, stream map card): A the same square Layers button inside the map, top right (recommended); B the same button in the card's title row; C no switch, small maps always draw the plain map. → (picture `T1378-facts-map-options.png`) the owner: "a button but much smaller then normal map" (2026-12-07). Built as A's place, drawn 28 px against the rail's 44, press area still 44.
 
 ## Surfaces (Claude, 2026-12-07; b012/3 batch 3)
 Satellite is ONE app-wide choice (`layerChoice.ground`, the Layers sheet's Map / Satellite). Every map that draws from
@@ -34,12 +35,12 @@ Satellite is ONE app-wide choice (`layerChoice.ground`, the Layers sheet's Map /
 | Conditions tab | BrowseHost -> MapScreen | yes | yes (rail; sheet has "This tab") | yes |
 | Facts tab (Runs, Depth) | BrowseHost -> MapScreen | yes | yes (rail; ground + shared switches) | yes |
 | A water's Map view | WaterModeHost -> WaterMapView -> MapScreen | yes | NO: stuck on | rail button, the Shell's sheet |
-| A water's Facts view: Depth map, stream map card | WaterViews -> DepthMap / StreamMapCard (MiniMap) | yes | NO: stuck on | NOT BUILT: a small inline map, no pattern covers it; options B-pictures, owner picks (below) |
+| A water's Facts view: Depth map, stream map card | WaterViews -> DepthMap / StreamMapCard (MiniMap) | yes | NO: stuck on | small button inside the map, top right (owner's pick, below) |
 | Spot location picker (add page "pick on the map") | add/PickView -> MapScreen | never (no ground handed) | none | rail button, satellite online or over a saved corridor, own sheet |
 | Parking picker (spot edit) | spot/ParkingPick -> MapScreen | never | none | same as above |
 | Other small maps: gauge route map, donor map, add-page small maps (SpotStep, CoordsView) | MiniMap, no `basemap` | never (always the plain map) | none | unchanged: they are never satellite, so nothing is stuck |
 
-Satellite stays stuck only where a map is drawn from `mm.basemap` with no button: the water Map (fixed) and the two Facts small maps (open).
+Every map drawn from `mm.basemap` now has a Layers button.
 
 ## Built (b012/3, branch `b3lane/T1378`)
 - `shell/MapGround.tsx`: one context the Shell fills (`ground`: the drawn ground, its imagery-failed handler, the saved corridors'
@@ -55,6 +56,7 @@ Satellite stays stuck only where a map is drawn from `mm.basemap` with no button
   only, a press chooses through the one choice, its camera reaches the scene, no Shell: no button). `map-props-gate.test.ts` unchanged and passing.
 - Walks: `scenarios/layer-switch.mjs` (Android) and `scenarios-ios/layer-switch.mjs` (iPhone), not in `all`.
 
-## Open: the two Facts small maps (needs the owner)
-A small inline map has no place for the Layers button in any existing pattern. Options in the picture `T1378-facts-map-options.png` (web): A the same square
-Layers button inside the map, top right (recommended); B the same button in the card's title row; C no switch, small maps always draw the plain map. Not built.
+## Facts small maps (built after the owner's answer, 2026-12-07)
+`shell/MapLayersMini.tsx`: the rail's icon and the same Layers sheet (the Shell's, ground rows) at 28 px, inside the map top right (under MapLibre's zoom
+stack on the web); the press keeps 44 px by `hitProps`. On both Facts small maps (`InfoPanels` DepthMap, `info/StreamMapCard`); a MiniMap is the same
+component on both engines, so the phone's Mapbox map has it too. Test in `shell/MapGround.test.tsx`.

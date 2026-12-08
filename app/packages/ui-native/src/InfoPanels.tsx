@@ -21,6 +21,7 @@ import { ErrorState } from "./ErrorState";
 import { type Camera, type MapProps, type TileEndpoints } from "@app/map";
 import { accessKey, accessKeyLabel, accessPrivateIcons, accessPrivateKey, FACTS_MAP_PIECE, FACTS_MAP_WORDS, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
 import { AccessSwatch } from "./info/AccessSwatch";
+import { MapLayersMini } from "./shell/MapLayersMini";
 
 const card = (palette: Palette) => ({ borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box,
                                       backgroundColor: palette.card, overflow: "hidden" }) as const;
@@ -146,6 +147,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
         <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={height} style={fill ? { flex: 1 } : undefined} bare creditsChip zoomControls={zoomControls} view="plain"
                  basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
                  waterLine={{ sections }} highlight={sections} veil info={info} onError={onError} lockTo={lockTo} />
+        <MapLayersMini palette={palette} testID={`${testID}-layers`} />
         {framed && name !== "" && (
           // (T1362) THE NAME ON THE MAP: a framed chip at the top-left, MAP_EDGE in, the card's fill, ink text, an ink border and the
           // map cards' hard shadow; the page's heading for a screen reader

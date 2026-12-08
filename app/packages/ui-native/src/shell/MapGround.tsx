@@ -26,6 +26,8 @@ export interface MapGround {
   readonly choose: (id: string) => void;
   /** the picker's camera at rest, so the scene (saved satellite on screen, offline) follows the picker's own view */
   readonly noteCamera: (at: Camera) => void;
+  /** (T1378) open the Shell's Layers sheet (the ground rows): the small maps' button */
+  readonly open: () => void;
   /** the picker is the map in front (true) or has closed (false) */
   readonly pick: (on: boolean) => void;
 }

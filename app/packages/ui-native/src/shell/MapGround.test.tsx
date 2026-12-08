@@ -21,7 +21,7 @@ afterEach(cleanup);
 
 const vm = groundOnly(layersVM("info", LAYER_DEFAULTS, { carries: { stocked: false }, online: true, corridors: false }));
 const ground = (over: Record<string, unknown> = {}) => ({
-  basemap: "satellite" as const, onImageryError: vi.fn(), corridors: null, vm, choose: vi.fn(), noteCamera: vi.fn(), pick: vi.fn(), ...over });
+  basemap: "satellite" as const, onImageryError: vi.fn(), corridors: null, vm, choose: vi.fn(), open: vi.fn(), noteCamera: vi.fn(), pick: vi.fn(), ...over });
 const PROPS = { palette: LIGHT, tiles: { atlas: "a", basemap: "b" } as never, theme: "light", camera: { lon: -122, lat: 49, zoom: 8 } as never,
                 point: null, onPoint: () => {}, onUse: () => {}, onCancel: () => {} };
 
@@ -56,6 +56,22 @@ describe("the spot location picker's ground (T1378)", () => {
   it("with no ground given (no Shell) it draws its own ground and shows no button", () => {
     render(<ParkingPick {...PROPS} />);
     expect(mapProps.last!.basemap).toBeUndefined();
+    expect(screen.queryByRole("button", { name: "Choose layers" })).toBeNull();
+  });
+});
+
+describe("the small maps' Layers button (T1378, owner: a button, much smaller than the normal map's)", () => {
+  it("is 28 px drawn, still reaches 44 px, opens the Shell's sheet, and is absent without a Shell", async () => {
+    const { MapLayersMini, MINI_LAYERS_SIZE } = await import("./MapLayersMini");
+    const g = ground();
+    const { unmount } = render(<MapGroundProvider value={g}><MapLayersMini palette={LIGHT} /></MapGroundProvider>);
+    const b = screen.getByRole("button", { name: "Choose layers" });
+    expect(MINI_LAYERS_SIZE).toBeLessThan(44);
+    expect(b.getAttribute("data-hitslop")).toBe(`${MINI_LAYERS_SIZE} ${MINI_LAYERS_SIZE} 8 8 8 8`);
+    fireEvent.click(b);
+    expect(g.open).toHaveBeenCalledTimes(1);
+    unmount();
+    render(<MapLayersMini palette={LIGHT} />);
     expect(screen.queryByRole("button", { name: "Choose layers" })).toBeNull();
   });
 });

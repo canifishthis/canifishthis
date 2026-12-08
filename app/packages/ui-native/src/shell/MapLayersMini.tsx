@@ -1,0 +1,32 @@
+/**
+ * (T1378, owner 2026-12-07: "a button but much smaller then normal map") THE LAYERS BUTTON OF A SMALL MAP (the Facts view's Depth
+ * map and stream map card): the same icon and the same sheet as the big maps' rail button (`MapRail`), drawn at 28 px (the rail's is
+ * 44) inside the map, top right. The press stays finger-sized (`hitProps`: the slop grows it to 44). On the web, under MapLibre's
+ * zoom stack (28 px buttons from 10 px in) as the rail is; on a phone, `MAP_EDGE` in. Absent where no Shell offers the ground.
+ */
+import { MAP_RAIL } from "@app/core";
+import { Platform } from "react-native";
+import { Pressable } from "../Pressable";
+import { Icon } from "../icons";
+import { MAP_EDGE, type Palette } from "../theme";
+import { hitProps } from "../regs/hit";
+import { useMapGround } from "./MapGround";
+
+/** drawn size, px: about two thirds of the rail's 44 */
+export const MINI_LAYERS_SIZE = 28;
+const ON_WEB = Platform.OS === "web";
+
+export function MapLayersMini({ palette, testID = "map-layers-mini" }: { palette: Palette; testID?: string }) {
+  const open = useMapGround()?.open;
+  if (!open) return null;
+  return (
+    <Pressable testID={testID} onPress={open} accessibilityRole="button" accessibilityLabel={MAP_RAIL.layersLabel}
+               {...hitProps({ w: MINI_LAYERS_SIZE, h: MINI_LAYERS_SIZE })}
+               style={({ pressed }) => ({ position: "absolute", right: ON_WEB ? 10 : MAP_EDGE, top: ON_WEB ? 76 : MAP_EDGE, width: MINI_LAYERS_SIZE,
+                                          height: MINI_LAYERS_SIZE, alignItems: "center", justifyContent: "center", borderWidth: 1,
+                                          borderColor: palette.line2, borderRadius: palette.r.box, backgroundColor: pressed ? palette.tint : palette.card,
+                                          ...palette.lift })}>
+      <Icon name="layers" colour={palette.ink} size={16} />
+    </Pressable>
+  );
+}
