@@ -9,13 +9,18 @@
  * file decides nothing: it groups the stored items by the level their rule speaks at (story.ts's levels), orders a level's
  * items by role (story.ts orderOf), and words them. The trout sheet does NOT draw it (review 1): its `FishSheet.src` has
  * no roles; it keeps its Sources list until the pipeline's `steps[]` (T883 data spec) carry them.
+ *
+ * (T883 rest) Python now builds the rail itself (`pipeline/deliver/answers/decided_steps.py`): `FishSheet.decided` and
+ * `Decided.decided`, one shape for both families. Where a release carries it, `flowOfDecided` draws it AS GIVEN — each
+ * step one line, in Python's order, never sorted, cut, merged or re-worded. A release without it (every release before
+ * the T883 data build) keeps the path below, unchanged.
  */
 import { ruleBook } from "./book";
 import type { LadderItem } from "./decided";
 import { DECIDE as D } from "./decidedWords";
 import type { RuleIndex, RuleView } from "./inputs";
-import type { Decided } from "../answers.generated";
-import { plain, type Line, type Run } from "./line";
+import type { Decided, DecidedFlow, Step } from "../answers.generated";
+import { plain, text, type Line, type Run } from "./line";
 import type { FlowStepVM, FlowVM } from "./model";
 import { orderOf, regionName } from "./story";
 
@@ -216,4 +221,25 @@ export function withNotes(f: FlowVM, notes: ReadonlyMap<string, readonly string[
     return { ...s, notes: [...(s.notes ?? []), ...notes.get(s.rule)!] };
   };
   return { ...f, steps: f.steps.map(put), other: f.other.map(put) };
+}
+
+/** (T883) A Python step's tone: a replaced or lifted rule is greyed; one that changed nothing is quiet; else it holds. */
+const toneOf = (role: Step["role"]): FlowStepVM["tone"] =>
+  role === "replaced" || role === "lifted" ? "lost" : role === "agrees" || role === "moot" || role === "falls" ? "quiet" : "won";
+
+/**
+ * (T883) Python's "How this was decided" (`decided`: `FishSheet.decided`, `Decided.decided`) as the rail, drawn as given:
+ * one step per entry in its order, its words, its level as the kicker, its effect as the tag; the answer under it
+ * ("So: …"). Only the rule's page and key are looked up (`rules`, the page's rule index); nothing is sorted, cut or
+ * decided here. A kicker said twice running is drawn once (`once`: drawing, not data).
+ */
+export function flowOfDecided(d: DecidedFlow, rules: Pick<RuleIndex, "get">): FlowVM {
+  const step = (s: Step): FlowStepVM => {
+    const r = rules.get(s.rule) as RuleView;
+    return { kicker: s.level, says: [text(s.words)], tag: s.effect, tone: toneOf(s.role), book: r.missing ? [] : bareBook(r),
+             rule: r.missing ? null : r.key };
+  };
+  const quiet = d.aside.map(step);
+  return { steps: once(d.steps.map(step)), result: D.RESULT + d.answer, other: d.other.map(step), otherHead: D.OTHER,
+           quiet, quietHead: D.QUIET(quiet.length) };
 }
