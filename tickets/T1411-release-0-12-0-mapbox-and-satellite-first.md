@@ -18,8 +18,8 @@ satellite stuff too ... then later we can do correctness since that eats tokens 
   `docs/agents/restart/release-0.12.0.md`.
 - 3-4 disjoint lanes at a time, one review round each, then the gate and one batch build. UI lanes run as the `ui`
   agent type and prove the change on both engines (AGENTS 34c): the web map stays MapLibre.
-- In flight in the new clone, landing before the cut: T1333 (the source split, its last steps) and T1382 (the source
-  files into publisher folders). Their chat's restart page is `docs/agents/restart/split-sources.md`.
+- Landed before the cut: T1333 (the source split) and T1382 (the source files into publisher folders), both DONE
+  2026-12-08; step 3's two typed credits are T1466. The old checkout is deleted (owner 2026-12-08).
 
 ## 1. Mapbox becomes the phone engine (first)
 State: the build switch (T1154, #548) and the Mapbox engine (#567) are on main; MapLibre is still the default; the
