@@ -371,7 +371,10 @@ def _tables(rel: Path, name: str, tmp: Path) -> dict:
         c.close()
 
 
-FIXTURE = REPO / "app/fixtures/trout/regs-release/r-2a30e04c6dd2"
+# the trout fixture's one release, found by its folder (a pinned id goes stale when the fixture is re-cut: test_test_anchors)
+_FIXTURES = sorted((REPO / "app/fixtures/trout/regs-release").glob("r-*"))
+assert len(_FIXTURES) == 1, _FIXTURES
+FIXTURE = _FIXTURES[0]
 
 
 def test_a_release_with_the_facts_is_the_old_release_plus_the_added_tables(tmp_path):
