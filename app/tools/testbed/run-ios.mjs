@@ -35,6 +35,7 @@ import { t938Ios } from './scenarios-ios/t938.mjs';
 import { t1417Ios } from './scenarios-ios/t1417.mjs';
 import { layersTapIos } from './scenarios-ios/layers-tap.mjs';
 import { layerSwitchIos } from './scenarios-ios/layer-switch.mjs';
+import { b3ProofIos } from './scenarios-ios/b3-proof.mjs';
 import { largestTextIos } from './scenarios-ios/largest-text.mjs';
 import { pushIos } from './scenarios-ios/push.mjs';
 import { spotTapIos } from './scenarios-ios/spot-tap.mjs';
@@ -696,6 +697,7 @@ const SCENARIOS = [
   t938Ios,
   t1417Ios,
   layerSwitchIos,   // (T1378) the layer switch on every map
+  b3ProofIos,       // (0.12.0 batch 3) key-at-once frames, from a recording
   layersTapIos,   // (T1436) a tap on the layers sheet never reaches the map under it
   // (T739 T822) the push token registers and unregisters against the local crash stub; the Notifications intro + line
   pushIos,
