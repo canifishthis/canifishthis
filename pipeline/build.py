@@ -787,6 +787,15 @@ def prepare_side(build_dir: Path) -> None:
         (h.release / "basemap").symlink_to(bm.resolve(), target_is_directory=True)
 
 
+def check_side_tiles(tiles: Path, no_tiles: bool) -> None:
+    """(T1226) A side run with `--no-tiles` builds no tiles, yet deliver reads `<side>/tiles` (its section access is
+    measured against the tiles' polygons): refuse up front, naming the fix, not an hour in at the bundle step."""
+    if no_tiles and not (tiles / "atlas.meta.json").exists():
+        raise SystemExit(f"build: --side with --no-tiles, but {tiles} has no atlas.meta.json — deliver measures section "
+                         f"access against the tiles' polygons. Build the tiles (run without --no-tiles), or run "
+                         f"without --side (the live tiles)")
+
+
 def load_manifest() -> dict:
     if not MANIFEST.exists():               # the first run: every stage is out of date
         return {"stages": {}, "runs": []}
@@ -1229,6 +1238,7 @@ def main(argv: list[str] | None = None) -> int:
         MANIFEST = SIDE / "build-manifest.json"
         SIDE.mkdir(parents=True, exist_ok=True)
         prepare_side(build_dir)
+        check_side_tiles(Homes.of(build_dir, SIDE).tiles, a.no_tiles)
     m = load_manifest()
     run = {"started": time.strftime("%Y-%m-%dT%H:%M:%S"), "stages": [], "status": "running",
            "argv": sys.argv[1:]}

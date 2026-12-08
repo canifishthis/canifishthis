@@ -1,6 +1,6 @@
 # T1226 — A side build with `--no-tiles` hands the bundle an empty tiles folder, and the failure reads as no message
 
-Status: OPEN.
+Status: DONE (b012/5a): a side run with `--no-tiles` and no `<side>/tiles/atlas.meta.json` is refused up front naming both fixes (`check_side_tiles`); `deliver`'s entry flushes stdout before a refusal leaves. Proof: `test_a_side_run_without_tiles_is_refused_up_front`, `test_deliver_refusal_flush_t1226.py` (both fail with the change reverted).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
