@@ -27,6 +27,7 @@ import { traceLayers, traceSources } from "./trace-overlay";
 import { COPY_CASING, COPY_FILL, COPY_LINE, COPY_SOURCE, EMPTY_COPY, copyFilter } from "./water-copy";
 import { BASEMAP_LABELS, basemapLabelPaint, placesByImportance, WATER_NAMES } from "./labels";
 import { ATLAS_CREDIT, BASEMAP_CREDIT, creditLayers, creditSources } from "./credits";
+import { withMarkers } from "./markers";
 import { lakeNamesLayer, lookASources, OUR_TOWN_NAMES, quieterGround, regionBandLayer, regionNamesLayer, TOWNS_UNTIL, townDotsLayer, townLayers } from "./look-a";
 
 /** The basemap's layers, cut at its first symbol layer so ours can be placed first. */
@@ -458,7 +459,8 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
       // (T1208, T1209) the region label points and the towns, inline (`look-a.ts`)
       ...lookASources(),
     },
-    layers: [
+    // (T1439) every atlas layer, generated or built here, takes its source-layer's tile-marker clauses (`markers.ts`)
+    layers: withMarkers([
       /**
        * A flat ground under everything, so no tile gap ever shows as bare canvas.
        *
@@ -662,6 +664,6 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
        * a frame nothing and a route never needs the style rebuilt to appear.
        */
       ...traceLayers(theme),
-    ],
+    ]),
   };
 }

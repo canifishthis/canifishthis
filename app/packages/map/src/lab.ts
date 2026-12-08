@@ -120,6 +120,7 @@ export function labStyle<S>(style: S, lab: Readonly<Lab>, values: ChannelValues 
     if (lab.streamsOneBucket && l.type === "line" && l.source === "atlas" && l["source-layer"] === "stream") {
       const layout = Object.fromEntries(Object.entries(l.layout ?? {}).filter(([k]) => !STREAM_LAYOUT_KEYS.includes(k)));
       // `minzoom: 0` and no minzoom draw the same, but MapLibre keys a bucket on the number: one spelling for all
+      // (T1439) the tile markers' clauses are already on every stream layer (`markers.ts`), the same for each: no copy here
       return { ...l, minzoom: l.minzoom ?? 0, layout: { ...layout, visibility: layout.visibility ?? "visible" } };
     }
     return l;

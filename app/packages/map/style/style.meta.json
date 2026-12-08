@@ -1,5 +1,64 @@
 {
   "$comment": "GENERATED. The runtime reads this to build the layer/view UI and apply themes.",
+  "markers": {
+    "stream": [
+      "lt",
+      "le"
+    ],
+    "stream_name": [
+      "lt",
+      "le"
+    ],
+    "lake": [
+      "lt"
+    ],
+    "under_lake": [
+      "lt"
+    ],
+    "wetland": [
+      "lt"
+    ],
+    "not_fishing_water": [
+      "lt"
+    ],
+    "depth_contour": [
+      "lt"
+    ],
+    "depth_band": [
+      "lt",
+      "le"
+    ],
+    "park": [
+      "lt"
+    ],
+    "eco_reserve": [
+      "lt"
+    ],
+    "sign_zone": [
+      "lt"
+    ],
+    "wma": [
+      "lt"
+    ],
+    "indigenous_land": [
+      "lt"
+    ],
+    "no_access": [
+      "lt"
+    ],
+    "tidal_water": [
+      "lt"
+    ],
+    "watershed": [
+      "lt"
+    ],
+    "parcel": [
+      "lt"
+    ],
+    "obstacle": [
+      "lt"
+    ]
+  },
   "groups": [
     {
       "id": "water",

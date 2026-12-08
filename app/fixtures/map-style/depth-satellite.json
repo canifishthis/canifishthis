@@ -228,12 +228,32 @@
     "visibility": "visible"
    },
    "filter": [
-    "!=",
+    "all",
     [
-     "get",
-     "water"
+     "!=",
+     [
+      "get",
+      "water"
+     ],
+     "stream"
     ],
-    "stream"
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
    ],
    "paint": {
     "fill-color": [
@@ -435,12 +455,32 @@
     "visibility": "visible"
    },
    "filter": [
-    "!=",
+    "all",
     [
-     "get",
-     "water"
+     "!=",
+     [
+      "get",
+      "water"
+     ],
+     "stream"
     ],
-    "stream"
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
    ],
    "paint": {
     "line-color": "#0B6987",
@@ -853,7 +893,27 @@
      0
     ],
     "fill-pattern": "lake_uncharted-hatch.cvd"
-   }
+   },
+   "filter": [
+    "all",
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
+   ]
   },
   "lake_uncharted__edge": {
    "id": "lake_uncharted__edge",
@@ -901,7 +961,27 @@
      1,
      0
     ]
-   }
+   },
+   "filter": [
+    "all",
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
+   ]
   }
  },
  "phone · plain · cvd · satellite": {
@@ -1032,12 +1112,32 @@
     "visibility": "visible"
    },
    "filter": [
-    "!=",
+    "all",
     [
-     "get",
-     "water"
+     "!=",
+     [
+      "get",
+      "water"
+     ],
+     "stream"
     ],
-    "stream"
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
    ],
    "paint": {
     "fill-color": "#94C9E0",
@@ -1138,12 +1238,32 @@
     "visibility": "visible"
    },
    "filter": [
-    "!=",
+    "all",
     [
-     "get",
-     "water"
+     "!=",
+     [
+      "get",
+      "water"
+     ],
+     "stream"
     ],
-    "stream"
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
    ],
    "paint": {
     "line-color": "#0B6987",
@@ -1556,7 +1676,27 @@
      0
     ],
     "fill-pattern": "lake_uncharted-hatch.cvd"
-   }
+   },
+   "filter": [
+    "all",
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
+   ]
   },
   "lake_uncharted__edge": {
    "id": "lake_uncharted__edge",
@@ -1604,7 +1744,27 @@
      1,
      0
     ]
-   }
+   },
+   "filter": [
+    "all",
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
+   ]
   }
  },
  "phone · depth · dark · satellite": {
@@ -1836,12 +1996,32 @@
     "visibility": "visible"
    },
    "filter": [
-    "!=",
+    "all",
     [
-     "get",
-     "water"
+     "!=",
+     [
+      "get",
+      "water"
+     ],
+     "stream"
     ],
-    "stream"
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
    ],
    "paint": {
     "fill-color": [
@@ -2043,12 +2223,32 @@
     "visibility": "visible"
    },
    "filter": [
-    "!=",
+    "all",
     [
-     "get",
-     "water"
+     "!=",
+     [
+      "get",
+      "water"
+     ],
+     "stream"
     ],
-    "stream"
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
    ],
    "paint": {
     "line-color": "#38B6DE",
@@ -2461,7 +2661,27 @@
      0
     ],
     "fill-pattern": "lake_uncharted-hatch.dark"
-   }
+   },
+   "filter": [
+    "all",
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
+   ]
   },
   "lake_uncharted__edge": {
    "id": "lake_uncharted__edge",
@@ -2509,7 +2729,27 @@
      1,
      0
     ]
-   }
+   },
+   "filter": [
+    "all",
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
+   ]
   }
  },
  "phone · plain · dark · satellite": {
@@ -2640,12 +2880,32 @@
     "visibility": "visible"
    },
    "filter": [
-    "!=",
+    "all",
     [
-     "get",
-     "water"
+     "!=",
+     [
+      "get",
+      "water"
+     ],
+     "stream"
     ],
-    "stream"
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
    ],
    "paint": {
     "fill-color": "#205579",
@@ -2746,12 +3006,32 @@
     "visibility": "visible"
    },
    "filter": [
-    "!=",
+    "all",
     [
-     "get",
-     "water"
+     "!=",
+     [
+      "get",
+      "water"
+     ],
+     "stream"
     ],
-    "stream"
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
    ],
    "paint": {
     "line-color": "#38B6DE",
@@ -3164,7 +3444,27 @@
      0
     ],
     "fill-pattern": "lake_uncharted-hatch.dark"
-   }
+   },
+   "filter": [
+    "all",
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
+   ]
   },
   "lake_uncharted__edge": {
    "id": "lake_uncharted__edge",
@@ -3212,7 +3512,27 @@
      1,
      0
     ]
-   }
+   },
+   "filter": [
+    "all",
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
+   ]
   }
  },
  "phone · depth · light · satellite": {
@@ -3444,12 +3764,32 @@
     "visibility": "visible"
    },
    "filter": [
-    "!=",
+    "all",
     [
-     "get",
-     "water"
+     "!=",
+     [
+      "get",
+      "water"
+     ],
+     "stream"
     ],
-    "stream"
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
    ],
    "paint": {
     "fill-color": [
@@ -3651,12 +3991,32 @@
     "visibility": "visible"
    },
    "filter": [
-    "!=",
+    "all",
     [
-     "get",
-     "water"
+     "!=",
+     [
+      "get",
+      "water"
+     ],
+     "stream"
     ],
-    "stream"
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
    ],
    "paint": {
     "line-color": "#4A90E2",
@@ -4069,7 +4429,27 @@
      0
     ],
     "fill-pattern": "lake_uncharted-hatch.light"
-   }
+   },
+   "filter": [
+    "all",
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
+   ]
   },
   "lake_uncharted__edge": {
    "id": "lake_uncharted__edge",
@@ -4117,7 +4497,27 @@
      1,
      0
     ]
-   }
+   },
+   "filter": [
+    "all",
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
+   ]
   }
  },
  "phone · plain · light · satellite": {
@@ -4248,12 +4648,32 @@
     "visibility": "visible"
    },
    "filter": [
-    "!=",
+    "all",
     [
-     "get",
-     "water"
+     "!=",
+     [
+      "get",
+      "water"
+     ],
+     "stream"
     ],
-    "stream"
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
    ],
    "paint": {
     "fill-color": "#64B5F6",
@@ -4354,12 +4774,32 @@
     "visibility": "visible"
    },
    "filter": [
-    "!=",
+    "all",
     [
-     "get",
-     "water"
+     "!=",
+     [
+      "get",
+      "water"
+     ],
+     "stream"
     ],
-    "stream"
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
    ],
    "paint": {
     "line-color": "#4A90E2",
@@ -4772,7 +5212,27 @@
      0
     ],
     "fill-pattern": "lake_uncharted-hatch.light"
-   }
+   },
+   "filter": [
+    "all",
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
+   ]
   },
   "lake_uncharted__edge": {
    "id": "lake_uncharted__edge",
@@ -4820,7 +5280,27 @@
      1,
      0
     ]
-   }
+   },
+   "filter": [
+    "all",
+    [
+     "any",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ],
+     [
+      "!",
+      [
+       "has",
+       "lt"
+      ]
+     ]
+    ]
+   ]
   }
  }
 }
