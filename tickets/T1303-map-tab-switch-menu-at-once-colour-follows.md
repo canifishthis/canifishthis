@@ -67,3 +67,5 @@ B on the web: `heldLook.ts` (`@app/ui`) now shows the newest key at once; `drawn
 for the map's word. The T566 pin (`heldLook.test.ts`: "key stays old until the map draws") is rewritten to the T1303 B rule, citing the
 owner's words; comments in `Shell.tsx` and `HeldKey.tsx` updated. Pictures (web, screen slowed 6x): scratchpad `T1303B/`. The phone
 (Mapbox) shares this code path (Shell + store); still to check on `n1_pixel_mapbox`.
+- [x] 2026-12-07 — B built on the web (pictures: key at once over the old colours, the button busy until they land). Build
+  it the same on the phone? → "Yes, same on phone (Recommended)" (2026-12-07 23:25 MST).
