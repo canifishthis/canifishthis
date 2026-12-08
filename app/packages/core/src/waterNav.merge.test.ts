@@ -132,3 +132,34 @@ describe("the salmon key is the regulations' content (T228 follow-up)", () => {
     expect(pieces(salmonFacts([OPEN2, OPEN2, OPEN2], chainOf))).toEqual([[1, 2, 3, 4], [5, 6]]);
   });
 });
+
+// (T1196, owner 2026-11-26: Klinaklini / MacMillan "Plain \"Side channel\" / \"3 side channels\" (Recommended)") a
+// joined span takes its ends from the pieces that HAVE them; side channels with no end at all, joined, read as the
+// plain count. A null end threw in installed apps. MUTATION: take `hi` from the last piece alone (the old code) -> the
+// first test reads "Klinaklini River", not its ends; drop the `plain` words -> the second reads the water's name.
+describe("mergeNav joins pieces with a null end (T1196)", () => {
+  const sidePiece = (partIx: number) => ({ partIx, label: "", short: null, grp: 0, run: 0, lo: null, hi: null, side: true });
+  const river = (parts: ItemNavRows["parts"], marks: ItemNavRows["marks"]): ItemNavRows => ({
+    ord: 1, item: "gnis:2", name: "Klinaklini River", kind: "stream", tidal: [], parts,
+    geo: parts.map((p) => ({ partIx: p.partIx, box: [p.partIx, 0, p.partIx + 1, 1] as const, mid: [p.partIx + 0.5, 0.5] as const })),
+    marks, sections: parts.map((p) => ({ sid: p.partIx + 1, partIx: p.partIx })), exit: null,
+  });
+  const alike = () => "closed";
+
+  it("a piece with both ends joined to a side channel with none keeps its ends, and never throws", () => {
+    const g = mergeNav(waterGroup([river([piece(0, "mouth", "cb"), sidePiece(1), { ...piece(2, "cb", "source"), grp: 1 }],
+      [{ lon: 1, lat: 0.5, token: null, down: 0, up: [1] }, { lon: 2, lat: 0.5, token: "cb", down: 0, up: [2] }])], ENDS), alike);
+    expect(g.parts.map((p) => p.pieces)).toEqual([[0, 1], [2]]);
+    expect([0, 1].map((i) => partName(g, i))).toEqual(["Mouth → Canyon Bridge", "Canyon Bridge → Source"]);
+    expect(g.parts[0]!.side).toBeUndefined();
+  });
+
+  it("side channels with no ends, joined: the plain count, not a throw", () => {
+    const g = mergeNav(waterGroup([river([{ ...piece(0, "mouth", "source"), grp: 1 }, sidePiece(1), sidePiece(2), sidePiece(3)],
+      [{ lon: 1, lat: 0.5, token: null, down: 0, up: [1] }, { lon: 2, lat: 0.5, token: null, down: 1, up: [2] },
+       { lon: 3, lat: 0.5, token: null, down: 2, up: [3] }])], ENDS), alike);
+    expect(g.parts.map((p) => p.pieces)).toEqual([[0], [1, 2, 3]]);
+    expect([0, 1].map((i) => partName(g, i))).toEqual(["Mouth → Source", "3 side channels"]);
+    expect(entryNames(g, "gnis:2").get(2)).toBe("3 side channels");
+  });
+});

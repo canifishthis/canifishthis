@@ -1,6 +1,6 @@
 # T1196 — `mergeNav` takes a joined span's ends from the pieces that have them; then Klinaklini and MacMillan stop reading "Mouth → Source"
 
-Status: OPEN — ship order: the app change first, the pipeline follow-up after.
+Status: IN PROGRESS (b012/6-naming) — the app change done (b012/6); the pipeline line waits until an app with it is installed (not in 0.12.0's data).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

@@ -296,8 +296,14 @@ export function mergeNav(g: WaterGroup, salmonKey: ((sid: number) => string) | n
     }
     const sids = [...new Set(gr.flatMap((i) => g.parts[i]!.sids))].sort((a, b) => a - b);
     const pieces = [...new Set(gr.flatMap((i) => g.parts[i]!.pieces))].sort((a, b) => a - b);
-    // the span's name: the first piece's lower end to the last piece's upper end (`spanName`)
-    return { ...p, box, sids, pieces, hi: g.parts[gr[gr.length - 1]!]!.hi };
+    // (T1196) the span's name: its lowest piece's lower end to its highest piece's upper end (`spanName`), each from the
+    // pieces that HAVE one (a side channel joined to its main-stem part has none; null only when no piece has one);
+    // a side channel only if every piece is one (`entryName` then counts them)
+    const lo = gr.map((i) => g.parts[i]!.lo).find((t) => t !== null) ?? null;
+    const hi = [...gr].reverse().map((i) => g.parts[i]!.hi).find((t) => t !== null) ?? null;
+    const side = gr.every((i) => g.parts[i]!.side);
+    const { side: _s, said: _w, ...rest } = p;
+    return { ...rest, box, sids, pieces, lo, hi, ...(side ? { side: true } : {}) };
   });
   const marks: NavMark[] = [];
   const had = new Set<string>();
@@ -417,8 +423,10 @@ function entryName(g: WaterGroup, i: number): string {
   // (T1140, owner 2026-11-25 17:31: "The data's own label (Recommended)") a part with no ends of its own (side channels
   // only, in no one area): the release's own words for it — never the bare water name, never a number
   if (p.lo === null && p.hi === null && p.pieces.length === 1 && p.said) return p.said;
-  // a joined entry is a span (`last`: it must have both ends); one part, its own
-  return spanName(g.ends, p.itemName, p, p.pieces.length > 1 ? p : undefined);
+  // a joined entry is a span (`last`); one part, its own. (T1196, owner 2026-11-26) a joined span with no end of its own
+  // (side channels only): the plain count, "3 side channels"
+  if (p.pieces.length < 2) return spanName(g.ends, p.itemName, p);
+  return spanName(g.ends, p.itemName, p, p, p.side ? WATER_MAP_WORDS.sideChannels(p.pieces.length) : undefined);
 }
 
 /** Entry `i` of the group; an index it does not have throws (a caller's defect, never a guessed part). */
@@ -555,6 +563,9 @@ export const WATER_MAP_WORDS = {
   partsOne: (noun: string) => `This ${noun} is one part`,
   /** (T1140, owner 2026-11-25: "\"<water> outside B.C.\" (Recommended)") a part of the water outside B.C. */
   outside: (water: string) => `${water} outside B.C.`,
+  /** (T1196, owner 2026-11-26: "Plain \"Side channel\" / \"3 side channels\" (Recommended)") side channels with no
+   *  named end, joined into one entry: the plain count. */
+  sideChannels: (n: number) => (n === 1 ? "Side channel" : `${n} side channels`),
   /** (T1140, proposed words for the owner) Under the Regulations and Conditions heads of a part whose water has others with
    *  other rules (`entryPlaces` `differs`): opens the Map with the list of parts open. No part is ever numbered (owner
    *  2026-11-25: "there should be no partt x of n nameas anywhewre in the app"). */
