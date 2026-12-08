@@ -1,10 +1,10 @@
 # T1148 — Satellite tiles are very likely kept on the phone; the privacy page says "not stored"
 
-Status: IN PROGRESS (b012/2) — left (Claude): the cache read on both kept phones, T1122's table
+Status: DONE (2023da018) — phones read; sentence stays "may be kept"; the store-form rows live in T1122
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1148 | Satellite tiles are very likely kept on the phone; the privacy page says "not stored" | IN PROGRESS (b012/2) | | the device check (step 1: what MapLibre's cache holds on an Android phone and an iPhone, how long, how big) when the Mac and phones are free; T1122's table (planning chat) |
+| T1148 | Satellite tiles are very likely kept on the phone; the privacy page says "not stored" | DONE — 0.12.0 | 2023da018 | — (store forms: T1122) |
 
 Source: T1108's second scoping pass, 2026-11-25 (read-only). MapLibre Native keeps an ambient tile cache on disk, 50 MB
 by default (upstream `include/mln/util/constants.hpp:53`), and the app never sets it (no call in `app/packages`

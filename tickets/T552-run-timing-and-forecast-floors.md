@@ -1,10 +1,10 @@
 # T552 — Run timing and forecasts: floor checks, error bodies read as errors, a new NuSEDS really rebuilds, age rule for old surveys
 
-Status: IN PROGRESS (b012/2) — left (Claude): items 5, 7, 8
+Status: DONE (3cfe44e53, 0c0fc849b, f25fbedff, 1e71ff652, d52149c30, 305117089, 09553ef9d, 683f2d7d2, a334b3573, efd912c37, bc4af36b1) — items 5 and 8 landed in #689, item 7 in b012/2
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T552 | Run timing and forecasts: floor checks, error bodies read as errors, a new NuSEDS really rebuilds, age rule for old surveys | IN PROGRESS (b012/2) | 3cfe44e53, 0c0fc849b, f25fbedff, 1e71ff652, d52149c30, 305117089, 09553ef9d, 683f2d7d2 | item 4 worker half done 683f2d7d2 (lane L5); left (Claude): update-service refresh + Runs hook re-ask (5), review/tidal name keys (7), staleness.ts:45 wording (8); PSF pages untracked (owner Q163, 9be342976) |
+| T552 | Run timing and forecasts: floor checks, error bodies read as errors, a new NuSEDS really rebuilds, age rule for old surveys | DONE | 3cfe44e53, 0c0fc849b, f25fbedff, 1e71ff652, d52149c30, 305117089, 09553ef9d, 683f2d7d2, a334b3573, efd912c37, bc4af36b1 | — |
 
 Source: data pipeline review 2026-11-09 (owner-led; 14 areas + a gap check, every finding re-read against the code and release data by a second reviewer). Rank 8 of 17; highest severity 4 of 5.
 
