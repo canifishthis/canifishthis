@@ -118,6 +118,8 @@ def test_answer_sentences():
     assert DS.answer_of([("hatchery", k(4)), ("wild", k(4))]) == "Keep up to 4 a day here."
     assert DS.answer_of([("hatchery", k(4)), ("wild", k(1))]) == "Keep up to 4 a day here if hatchery, up to 1 if wild."
     assert DS.answer_of([("hatchery", RB_W), ("wild", k(1))]) == "Keep up to 1 a day here, wild only."
+    nolimit = dec("no_limit", 0, (0, "governs", None))
+    assert DS.answer_of([("hatchery", k(4)), ("wild", nolimit)]) == "Keep up to 4 a day here if hatchery, no daily limit if wild."
     assert DS.answer_of([(None, dec("closed", 0, (0, "governs", None)))]) == "Closed here."
     assert DS.answer_of([(None, dec("no_limit", 0, (0, "governs", None)))]) == "No daily limit here."
 

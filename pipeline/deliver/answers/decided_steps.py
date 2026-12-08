@@ -189,6 +189,9 @@ def answer_of(cells: Sequence[Tuple[Optional[str], Mapping]], hatchery_only: boo
         if any(s == "no_limit" for s in st.values()):
             return RES_NOLIMIT
         return RES_CLOSED if all(s == "closed" for s in st.values()) else RES_RELEASE
+    if len(keeps) == 1 and len(cells) > 1 and "no_limit" in st.values():
+        o, n = keeps[0]
+        return f"Keep up to {n} a day here if {o}, no daily limit if {'wild' if o == 'hatchery' else 'hatchery'}."
     if len(keeps) == 1 or len({n for _, n in keeps}) == 1:
         o, n = keeps[0]
         only = hatchery_only or (len(cells) > 1 and len(keeps) == 1 and o == "hatchery")
