@@ -46,7 +46,7 @@ beforeEach(async () => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 /** (T1375) a browser's Worker: reads `type` off the options, then raises the `error` event a failed load raises */
-function stubWorker(ev: { message: string; filename: string; lineno: number } | null) {
+function stubWorker(ev: Event | null) {
   const made: string[] = [];
   vi.stubGlobal("Worker", class {
     onerror: ((e: unknown) => void) | null = null;
@@ -82,7 +82,7 @@ describe("T1252 the GL 6 map", () => {
   });
 
   it("GL's worker failing to load: the map says so in its own words' reason, reported through onError ONCE (a pool of 3), naming the worker's own error and module-worker support (T1375)", async () => {
-    const made = stubWorker({ message: "SyntaxError: import.meta", filename: "https://x.example/maplibre-gl-worker.mjs", lineno: 7 });
+    const made = stubWorker(new ErrorEvent("error", { message: "SyntaxError: import.meta", filename: "https://x.example/maplibre-gl-6.19.0/maplibre-gl-worker.mjs", lineno: 7 }));
     const errors: Error[] = [];
     const said: (string | null)[] = [];
     const m = mount((e) => { errors.push(e); }, said);
@@ -93,8 +93,17 @@ describe("T1252 the GL 6 map", () => {
     expect(made).toEqual(["/maplibre-gl-6.19.0/maplibre-gl-worker.mjs module"]);
     expect(errors.map((e) => `${e.name}: ${e.message}`)).toEqual([
       "MapWorkerMissing: GL's worker failed to load (/maplibre-gl-6.19.0/maplibre-gl-worker.mjs): module workers read; " +
-      "worker error event \"SyntaxError: import.meta\" at https://x.example/maplibre-gl-worker.mjs:7"]);
+      "worker error event \"SyntaxError: import.meta\" at /maplibre-gl-6.19.0/maplibre-gl-worker.mjs:7"]);
     expect(errors[0]!.cause).toBe(workerMissing.error);
+  });
+
+  it("(T1375) a worker that failed to load or parse fires a plain Event: the report says so, never 'undefined at undefined'", async () => {
+    stubWorker(new Event("error"));
+    const errors: Error[] = [];
+    mount((e) => { errors.push(e); }).fire("error", workerMissing);
+    await vi.waitFor(() => expect(errors).toHaveLength(1));
+    expect(errors[0]!.message).toBe("GL's worker failed to load (/maplibre-gl-6.19.0/maplibre-gl-worker.mjs): module workers read; " +
+      "worker error event with no details: the file did not load or parse");
   });
 
   it("(T1375) a browser with no Worker, or one that refuses `type: module`, says so in the report", async () => {

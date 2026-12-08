@@ -15,6 +15,19 @@ export const glWorkerUrl = (version: string) => `/maplibre-gl-${version}/maplibr
 /** GL's words when its worker file did not load (maplibre-gl `src/util/actor.ts` `createActors`). */
 export const isGlWorkerMissing = (e: Error) => /^Worker failed to load\b/.test(e.message);
 
+/** A file's PATH only (never its origin or host): one GL version stays one crash kind whichever origin served the page. */
+const pathOf = (file: string): string => new URL(file, "https://x.invalid").pathname;
+
+/**
+ * What a worker's `error` event says. A script that threw fires an `ErrorEvent` (message, file, line); a file that did not load
+ * or parse fires a plain `Event` with none of them. The crash kind hashes the message with numbers out, so the file is its path.
+ */
+export function workerEventWords(ev: Event): string {
+  const E = (globalThis as { ErrorEvent?: typeof ErrorEvent }).ErrorEvent;
+  if (typeof E === "function" && ev instanceof E) return `worker error event "${ev.message}" at ${pathOf(ev.filename)}:${ev.lineno}`;
+  return "worker error event with no details: the file did not load or parse";
+}
+
 /**
  * (T1375) WHY IT DID NOT LOAD. GL fires "Worker failed to load" for any `error` event of its worker and drops the event, so
  * the report could not tell a blocked or failed load, a browser that cannot run a module worker (GL 6 starts one), or an
@@ -40,7 +53,7 @@ export function probeGlWorker(url: string, ms = 4000): Promise<string> {
       done(`Worker constructor threw ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`);
       return;
     }
-    w.onerror = (ev: ErrorEvent) => done(`worker error event "${ev.message}" at ${ev.filename}:${ev.lineno}`);
+    w.onerror = (ev: Event) => done(workerEventWords(ev));
     timer = setTimeout(() => done(`no worker error event in ${ms} ms`), ms);
   });
 }
