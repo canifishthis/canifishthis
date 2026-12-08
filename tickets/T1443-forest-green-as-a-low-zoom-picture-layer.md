@@ -1,10 +1,10 @@
 # T1443 — Forest green as a low-zoom picture layer on both maps (the Windy way)
 
-Status: OPEN — left (Claude): raster wash z0-10, served by our tile server
+Status: OPEN — later (0.12.1, owner 2026-12-08); built on local branch b012/4-forest (61090690f, 1e8784f64), not merged
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1443 | Forest green as a low-zoom picture layer on both maps (the Windy way) | OPEN | — | raster wash z0-10, served by our tile server |
+| T1443 | Forest green as a low-zoom picture layer on both maps (the Windy way) | OPEN | — | later (0.12.1): merge b012/4-forest |
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in
@@ -36,3 +36,7 @@ unchanged; iOS after the Swift server change). Size: M. Depends: none (works wit
   Fraser, z11/z14, light / dark / colour-blind, shown in chat, batch 4) → "A: one file, dimmed (Recommended)": one 9 MB
   picture file; in dark the map engine greys and dims it to today's dark wood colour (raster-saturation -1,
   raster-brightness-max) on web and both phones. Light and colour-blind draw it as baked.
+
+## Moved to 0.12.1 (owner 2026-12-08)
+
+Owner: "if we pushed forest picture layer back to 0-.12.1 could we speed this up? because i think we could wait on it since it isnt perfect anyways". The build is done on branch `b012/4-forest` (61090690f layer on both maps, wood leaves the basemap; 1e8784f64 golden style); it was not merged into batch 4. 0.12.0 keeps the vector wood, so the first download stays above 212 MB. See T1468 for a sharper look in less space.
