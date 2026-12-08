@@ -1,13 +1,17 @@
 /**
- * T1397 (owner 2026-12-04, "A: a More setting") DEPTH IN METRES OR FEET, NEVER BOTH: the "Depth units" row on More > Settings > Display
- * (Metres | Feet), metres to begin with, kept on the device; a depth on the Facts view follows it.
+ * T1458 (owner 2026-12-08, "B: its own step") ONE UNITS CHOICE: "Choose your units" as the first-run sheet's second step
+ * (after "I understand"; Metric already chosen; Continue), and the "Units" row on More > Settings > Display (Metric |
+ * Imperial), which replaced T1397's "Depth units". Kept on the device; an older stored "feet" reads as Imperial; every
+ * depth follows it (`useDepthUnit`).
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { DEPTH_UNIT_WORDS, setFailureSink, type DataInput } from "@app/core";
-import { createDepthUnitSetting, DepthUnitRoot, LayoutWidthContext, useDepthUnit } from "@app/ui";
+import type { ReactNode } from "react";
+import { FIRST_RUN_VERSION, LEGAL_WORDS, setFailureSink, UNITS_WORDS, type DataInput } from "@app/core";
+import { createUnitsSetting, UnitsRoot, LayoutWidthContext, useDepthUnit, useUnits, type UnitsSetting } from "@app/ui";
 import { LIGHT } from "./theme";
 import { MoreScreen } from "./menu/MoreScreen";
+import { FirstRunNotice, useFirstRun, type FirstRunStore } from "./FirstRunNotice";
 
 afterEach(cleanup);
 const NOW = Date.now();
@@ -17,57 +21,103 @@ const DATA: DataInput = {
   feedFetchedAt: new Date(NOW - 3.6e6).toISOString(), now: NOW, newRelease: null, forecastIssuedAt: new Date(NOW - 3.6e6).toISOString(),
 };
 const mem = (v: string | null = null) => { const m = { v }; return { m, store: { read: () => m.v, write: (t: string) => { m.v = t; } } }; };
+const radio = (name: string) => screen.getByRole("radio", { name: `${UNITS_WORDS.label}: ${name}` });
+const checked = () => [radio(UNITS_WORDS.choices.metric), radio(UNITS_WORDS.choices.imperial)].map((r) => r.getAttribute("aria-checked"));
+function Seen() { return <span data-testid="seen">{`${useUnits()} ${useDepthUnit()}`}</span>; }
 
-describe("(T1397) the Depth units setting", () => {
-  it("an absent saved value reads as metres; a saved \"feet\" reads back as feet after a restart", () => {
+describe("(T1458) the stored choice", () => {
+  it("absent reads Metric; Imperial is kept across a restart; T1397's \"feet\" is Imperial, \"metres\" Metric", () => {
     const { store } = mem();
-    expect(createDepthUnitSetting(store).get()).toBe("metres");
-    createDepthUnitSetting(store).set("feet");
-    expect(createDepthUnitSetting(store).get()).toBe("feet");
-    expect(createDepthUnitSetting(mem("garbage").store).get()).toBe("metres");
+    expect(createUnitsSetting(store).get()).toBe("metric");
+    createUnitsSetting(store).set("imperial");
+    expect(createUnitsSetting(store).get()).toBe("imperial");
+    expect([createUnitsSetting(mem("garbage").store).get(), createUnitsSetting(mem("feet").store).get(),
+            createUnitsSetting(mem("metres").store).get()]).toEqual(["metric", "imperial", "metric"]);
   });
 
-  it("an unreadable store reads as metres and a refused write keeps the choice: both are reported, never silent (W46)", () => {
+  it("an unreadable store reads as Metric and a refused write keeps the choice: both are reported, never silent (W46)", () => {
     const got: unknown[] = [];
     const undo = setFailureSink((e) => got.push(e));
     try {
-      expect(createDepthUnitSetting({ read: () => { throw new Error("unreadable"); }, write: () => {} }).get()).toBe("metres");
-      const s = createDepthUnitSetting({ read: () => null, write: () => { throw new Error("refused"); } });
-      s.set("feet");
-      expect(s.get()).toBe("feet");
+      expect(createUnitsSetting({ read: () => { throw new Error("unreadable"); }, write: () => {} }).get()).toBe("metric");
+      const s = createUnitsSetting({ read: () => null, write: () => { throw new Error("refused"); } });
+      s.set("imperial");
+      expect(s.get()).toBe("imperial");
     } finally { undo(); }
     expect(got.map((e) => (e as Error).message)).toEqual(["unreadable", "refused"]);
   });
+});
 
-  it("More > Settings > Display holds the row, Metres chosen to begin with; Feet is one press, kept by the store", () => {
+describe("(T1458) More > Settings > Display: one Units row", () => {
+  it("replaces Depth units; Metric chosen to begin with; Imperial is one press, kept by the store, and depths follow", () => {
     const { m, store } = mem();
-    const setting = createDepthUnitSetting(store);
-    function Seen() { return <span data-testid="seen">{useDepthUnit()}</span>; }
     render(
       <LayoutWidthContext.Provider value={null}>
-        <DepthUnitRoot setting={setting}>
+        <UnitsRoot setting={createUnitsSetting(store)}>
           <Seen />
           <MoreScreen palette={LIGHT} data={DATA} onBack={() => {}} contact={null} theme="light" onTheme={() => {}} onPick={() => {}} />
-        </DepthUnitRoot>
+        </UnitsRoot>
       </LayoutWidthContext.Provider>);
     fireEvent.click(screen.getByTestId("menu-item-settings"));
-    const row = screen.getByTestId("display-depth-unit");
+    const row = screen.getByTestId("display-units");
     expect(screen.getByTestId("display-palette").contains(row)).toBe(true);
-    expect(row.textContent).toBe(`${DEPTH_UNIT_WORDS.label}${DEPTH_UNIT_WORDS.hint}MetresFeet`);
-    const radio = (name: string) => screen.getByRole("radio", { name: `${DEPTH_UNIT_WORDS.label}: ${name}` });
-    expect([radio("Metres").getAttribute("aria-checked"), radio("Feet").getAttribute("aria-checked")]).toEqual(["true", "false"]);
-    act(() => { fireEvent.click(radio("Feet")); });
-    expect([radio("Metres").getAttribute("aria-checked"), radio("Feet").getAttribute("aria-checked"), m.v, screen.getByTestId("seen").textContent])
-      .toEqual(["false", "true", "feet", "feet"]);
-    act(() => { fireEvent.click(radio("Metres")); });
-    expect([m.v, screen.getByTestId("seen").textContent]).toEqual(["metres", "metres"]);
+    expect(screen.queryByTestId("display-depth-unit")).toBeNull();
+    expect(row.textContent).toBe(`${UNITS_WORDS.label}${UNITS_WORDS.hint}${UNITS_WORDS.choices.metric}${UNITS_WORDS.choices.imperial}`);
+    expect(checked()).toEqual(["true", "false"]);
+    act(() => { fireEvent.click(radio(UNITS_WORDS.choices.imperial)); });
+    expect([...checked(), m.v, screen.getByTestId("seen").textContent]).toEqual(["false", "true", "imperial", "imperial feet"]);
+    act(() => { fireEvent.click(radio(UNITS_WORDS.choices.metric)); });
+    expect([m.v, screen.getByTestId("seen").textContent]).toEqual(["metric", "metric metres"]);
   });
 
-  it("no setting kept (a screen mounted alone): no row, and depths are metres", () => {
-    function Seen() { return <span data-testid="seen">{useDepthUnit()}</span>; }
+  it("no setting kept (a screen mounted alone): no row, and everything is Metric", () => {
     render(<LayoutWidthContext.Provider value={null}><Seen />
       <MoreScreen palette={LIGHT} data={DATA} onBack={() => {}} contact={null} theme="light" onTheme={() => {}} onPick={() => {}} /></LayoutWidthContext.Provider>);
     fireEvent.click(screen.getByTestId("menu-item-settings"));
-    expect([screen.queryByTestId("display-depth-unit"), screen.getByTestId("seen").textContent]).toEqual([null, "metres"]);
+    expect([screen.queryByTestId("display-units"), screen.getByTestId("seen").textContent]).toEqual([null, "metric metres"]);
+  });
+});
+
+describe("(T1458) first open: \"Choose your units\" after \"I understand\"", () => {
+  const memory = (v: string | null = null): FirstRunStore & { v: string | null } => {
+    const s = { v, read: () => s.v, write: (t: string) => { s.v = t; } };
+    return s;
+  };
+  function Notice({ store }: { store: FirstRunStore }) {
+    const state = useFirstRun(store);
+    return <><FirstRunNotice state={state} palette={LIGHT} /><span data-testid="open">{String(state.open)}</span></>;
+  }
+  function App({ store, setting, children }: { store: FirstRunStore; setting: UnitsSetting | null; children?: ReactNode }) {
+    return <UnitsRoot setting={setting}><Notice store={store} />{children}</UnitsRoot>;
+  }
+
+  it("I understand opens step 2, Metric already chosen; Imperial then Continue keeps Imperial and closes the sheet", () => {
+    const store = memory(), units = mem();
+    render(<App store={store} setting={createUnitsSetting(units.store)}><Seen /></App>);
+    act(() => { fireEvent.click(screen.getByText(LEGAL_WORDS.firstRun.accept)); });
+    expect(store.v).toBe(FIRST_RUN_VERSION);
+    expect(screen.getByTestId("first-run-units").textContent).toBe(`${UNITS_WORDS.step.lead}${UNITS_WORDS.step.later}`
+      + `${UNITS_WORDS.choices.metric}${UNITS_WORDS.choices.imperial}${UNITS_WORDS.step.done}`);
+    expect(screen.getByText(UNITS_WORDS.step.title)).toBeTruthy();
+    expect([...checked(), screen.getByTestId("open").textContent]).toEqual(["true", "false", "true"]);
+    act(() => { fireEvent.click(radio(UNITS_WORDS.choices.imperial)); });
+    act(() => { fireEvent.click(screen.getByTestId("first-run-units-done")); });
+    expect([screen.getByTestId("open").textContent, units.m.v, screen.getByTestId("seen").textContent])
+      .toEqual(["false", "imperial", "imperial feet"]);
+  });
+
+  it("Continue with nothing changed: Metric, the sheet down, the notice accepted", () => {
+    const store = memory(), units = mem();
+    render(<App store={store} setting={createUnitsSetting(units.store)}><Seen /></App>);
+    act(() => { fireEvent.click(screen.getByText(LEGAL_WORDS.firstRun.accept)); });
+    act(() => { fireEvent.click(screen.getByTestId("first-run-units-done")); });
+    expect([screen.getByTestId("open").textContent, store.v, units.m.v, screen.getByTestId("seen").textContent])
+      .toEqual(["false", FIRST_RUN_VERSION, null, "metric metres"]);
+  });
+
+  it("no units choice kept (a screen alone): I understand closes the sheet, as before", () => {
+    render(<App store={memory()} setting={null} />);
+    act(() => { fireEvent.click(screen.getByText(LEGAL_WORDS.firstRun.accept)); });
+    expect([screen.getByTestId("open").textContent, screen.queryByTestId("first-run-units")]).toEqual(["false", null]);
   });
 });

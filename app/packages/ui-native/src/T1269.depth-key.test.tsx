@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { depthLineWords } from "@app/core";
-import { createDepthUnitSetting, DepthUnitRoot } from "@app/ui";
+import { createUnitsSetting, UnitsRoot } from "@app/ui";
 import { resolveTheme } from "@app/map";
 import { MapLegend } from "./shell/MapLegend";
 import { LIGHT } from "./theme";
@@ -20,9 +20,9 @@ const col = (depth: boolean) => ({
   layers: { water: { drawn: "regulations" }, effective: { groups: { depth } } },
 }) as never;
 const open = (depth: boolean, saved: string | null = null) => {
-  render(<DepthUnitRoot setting={createDepthUnitSetting({ read: () => saved, write: () => {} })}>
+  render(<UnitsRoot setting={createUnitsSetting({ read: () => saved, write: () => {} })}>
     <MapLegend col={col(depth)} conditions={false} palette={LIGHT} theme="light" mapDay={null} />
-  </DepthUnitRoot>);
+  </UnitsRoot>);
   fireEvent.click(screen.getByTestId("map-key-chip"));
 };
 
