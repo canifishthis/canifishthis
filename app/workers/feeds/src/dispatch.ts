@@ -92,7 +92,8 @@ export async function dispatchOnce(
       },
       body: JSON.stringify({ ref, inputs: env.FEEDS_ENV === "production" ? { ...inputs, target: "production" } : inputs }),
     });
-    out = r.status === 204
+    // (T1130) 204 is GitHub's default answer; 200 is what it sends with run details. Both mean it started the run.
+    out = r.status === 204 || r.status === 200
       ? { state: "started", at, workflow, ref, ...(starts ? { starts: starts + 1, first: first! } : {}) }
       : { state: "failed", at, workflow, ref, error: `GitHub answered ${r.status}: ${(await r.text()).slice(0, 300)}`, ...(starts ? { starts, first } : {}) };
   } catch (e) {
