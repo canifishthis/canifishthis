@@ -19,7 +19,7 @@ import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "r
 import { accessNeedsWeights, buildRegsPage, offlineAs, reported, headerOf, methodClassOn, pageAccessNotices as coreAccessNotices, partAccess, reportFailure, NO_ACCESS_DRAW, ACCESS_FAILED_DRAW, type AccessDraw,
          salmonCardLive, tapDay, type AccessNotice, type Day, type RegsInputs,
          type PartPlaces, type RegsPage, type RegsTarget, type SalmonCardLiveVM,
-         type Weekday, type Who, bcNow, now as clockNow } from "@app/core";
+         type Weekday, type Who, bcNow, now as clockNow, pagePlaceChips, placeDrainIds, type PlaceChip } from "@app/core";
 import { downstreamWater, openProbe, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 /** a bundle region, as the loader names it */
@@ -32,6 +32,7 @@ import { askOnce, peekAnswer } from "./answers";
 /** (T286) The test bed's "before" build (`EXPO_PUBLIC_REGS_ONE_BY_ONE=1`): no page held, every open read afresh. */
 const oneByOne = (): boolean => (globalThis as { __regsOneByOne?: boolean }).__regsOneByOne === true;
 import { useFeedVersion } from "./feedVersion";
+import { searchIndexOf } from "./hooks/water";
 import { useBcToday } from "./today";
 import type { MapEntries } from "./waterMap";
 
@@ -376,6 +377,31 @@ export function useAccessNotices(loader: Pick<ReleaseLoader, "paint" | "access" 
   // `sameAs` = the page: a join changing the pieces is a REFRESH, the row on screen stays until the new one is in
   return useAsync(async () => (asks ? regsAccessDraw(loader!, store!, subject!, pieces) : NO_ACCESS_DRAW),
                   `${page}:${pieces?.join(",") ?? ""}`, asks, page);
+}
+
+/**
+ * (T1191, owner P3) THE PAGE'S PLACE CHIPS (core `pagePlaceChips`), for the entry the map draws right now (`entries`, as
+ * `useAccessNotices`: the part alone until a live salmon reading joins it). A side part's "Drains to <water>" names its water
+ * from the search index (`searchIndexOf`), read only when a chip needs a name; a name the index lacks fails the hook (the
+ * one reporter, `useAsync`) and no place chip is drawn. A release without the facts: none.
+ */
+export function usePlaceChips(source: WaterSource, inputs: RegsInputs | null,
+                              entries: Pick<MapEntries, "pieces"> | null = null): Async<readonly PlaceChip[]> {
+  const pieces = inputs?.item ? entries?.pieces.get(inputs.partIx) ?? null : null;
+  const asks = !!inputs?.partPlace && !!inputs.item;
+  // a new day's inputs (or a join) is a REFRESH of the same page: the chips on screen stay until the new ones are in
+  const page = `place-chips:${idOf(source)}:${inputs?.item?.id ?? ""}:${inputs?.partIx ?? ""}`;
+  const key = `${page}:${inputs ? idOf(inputs) : ""}:${pieces?.join(",") ?? ""}`;
+  return useAsync(async () => {
+    if (!asks) return [];
+    const ids = placeDrainIds(inputs!, pieces);
+    const names = ids.length ? new Map((await searchIndexOf(source)).waters.map((w) => [w.item, w.name] as const)) : null;
+    return pagePlaceChips(inputs!, pieces, (id) => {
+      const n = names?.get(id);
+      if (n === undefined) throw new Error(`place chips: the water ${id} a part drains to is not in the search index`);
+      return n;
+    });
+  }, key, true, page);
 }
 
 /** (T387) `pageSubjectOf`, held by its key: a new object only when the page's subject changes. */
