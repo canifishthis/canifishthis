@@ -1,10 +1,10 @@
 # T1444 — Coarser basemap fills at z12 (water and earth 6 m, landuse 12 m)
 
-Status: OPEN — left (Claude): basemap build grid
+Status: IN PROGRESS (b012/4) — grid built; left: the rebuild's numbers and pictures
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1444 | Coarser basemap fills at z12 (water and earth 6 m, landuse 12 m) | OPEN | — | basemap build grid |
+| T1444 | Coarser basemap fills at z12 (water and earth 6 m, landuse 12 m) | IN PROGRESS (b012/4) | — | the rebuild's numbers and pictures |
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in
