@@ -1,8 +1,8 @@
 /**
  * (T1397, owner 2026-12-04 "A: a More setting") DEPTH IN METRES OR FEET, NEVER BOTH. One choice, kept on the device
  * (More > Settings > Display), and every depth the reader sees is written in it: the Facts tiles, the depth chart's
- * figures, the depth colours' key. Metres until the reader picks feet; a saved value that is absent or unknown reads as
- * metres. The conversion and the strings are here and nowhere else (rules 24-25).
+ * figures, the depth colours' key. (T1458) The choice is now the app's one Units choice (`units.ts`): Imperial writes
+ * depths in feet (`depthUnitOf`). The conversion and the strings are here and nowhere else (rules 24-25).
  */
 import { grouped } from "./grouped";
 
@@ -11,18 +11,6 @@ export const DEFAULT_DEPTH_UNIT: DepthUnit = "metres";
 
 /** Feet in one metre (1 ft = 0.3048 m exactly). */
 const FT_PER_M = 1 / 0.3048;
-
-/** The saved text of the choice: "metres" or "feet". An absent or unknown value is metres. */
-export function parseDepthUnit(saved: string | null | undefined): DepthUnit {
-  return (saved ?? "").trim() === "feet" ? "feet" : DEFAULT_DEPTH_UNIT;
-}
-
-/** More > Settings > Display, "Depth units": plain words for a reader with English as a second language. */
-export const DEPTH_UNIT_WORDS = {
-  label: "Depth units",
-  hint: "Show every depth in metres or in feet.",
-  choices: { metres: "Metres", feet: "Feet" },
-} as const satisfies { readonly label: string; readonly hint: string; readonly choices: Readonly<Record<DepthUnit, string>> };
 
 /** A number of metres as whole feet (the key's steps; a depth's own text is `depthText`). */
 export const feetOf = (m: number): number => Math.round(m * FT_PER_M);

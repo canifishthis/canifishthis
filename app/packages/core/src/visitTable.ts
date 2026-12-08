@@ -15,6 +15,7 @@
 import { bcFields, bcWeekdayAbbr, leadUpDays, pad2 } from "./day";
 import { SPOT_PAGE_WORDS } from "./spotPageWords";
 import { figure } from "./standing";
+import { weatherCell, weatherMark, type Units } from "./units";
 
 interface DayAir { date: string; maxC: number | null; minC: number | null; precipMm: number | null; windMaxKph: number | null }
 interface DayFlowCell { date: string; discharge: number | null }
@@ -74,7 +75,6 @@ export interface VisitTable {
 }
 
 const round0 = (v: number | null | undefined): string => (v === null || v === undefined || !Number.isFinite(v) ? "" : String(Math.round(v)));
-const round1 = (v: number | null | undefined): string => (v === null || v === undefined || !Number.isFinite(v) ? "" : String(Math.round(v * 10) / 10));
 
 /** A readings row's cell for a day of the week, as text ("" when the record holds none). */
 const weekOf = (r: TableRecord, row: "cloud" | "pressure", date: string): string => {
@@ -87,26 +87,26 @@ const hourOf = (r: TableRecord, row: "flow" | "rain" | "wind", h: HourKey): numb
 /** Each row's day cell: from that day's air or flow entry of the week before (null: the record has none). */
 const ROW = SPOT_PAGE_WORDS.visit.rows;
 const DAY_CELLS: readonly { key: string; label: string; unit: string;
-                            of: (r: TableRecord, date: string) => string }[] = [
+                            of: (r: TableRecord, date: string, u: Units) => string }[] = [
   { key: "flow", ...ROW.flow,
     of: (r, d) => { const g = r.leadUp?.gauge?.find((x) => x.date === d)?.discharge; return g === null || g === undefined ? "" : figure(g); } },
   { key: "air", ...ROW.air,
-    of: (r, d) => { const w = r.leadUp?.weather?.find((x) => x.date === d);
-                    return w && w.maxC !== null && w.minC !== null ? `${round0(w.maxC)}/${round0(w.minC)}` : ""; } },
-  { key: "rain", ...ROW.rain, of: (r, d) => round1(r.leadUp?.weather?.find((x) => x.date === d)?.precipMm) },
-  { key: "wind", ...ROW.wind, of: (r, d) => round0(r.leadUp?.weather?.find((x) => x.date === d)?.windMaxKph) },
+    of: (r, d, u) => { const w = r.leadUp?.weather?.find((x) => x.date === d);
+                       return w && w.maxC !== null && w.minC !== null ? `${weatherCell("air", w.maxC, u)}/${weatherCell("air", w.minC, u)}` : ""; } },
+  { key: "rain", ...ROW.rain, of: (r, d, u) => weatherCell("rain", r.leadUp?.weather?.find((x) => x.date === d)?.precipMm, u) },
+  { key: "wind", ...ROW.wind, of: (r, d, u) => weatherCell("wind", r.leadUp?.weather?.find((x) => x.date === d)?.windMaxKph, u) },
   // the day's mean cloud and pressure (T1317 step 4): blank on a visit saved before they were kept
   { key: "cloud", ...ROW.cloud, of: (r, d) => weekOf(r, "cloud", d) },
   { key: "pressure", ...ROW.pressure, of: (r, d) => weekOf(r, "pressure", d) },
 ];
 
 /** Each row's hour cell: before / at / after the visit. The visit's own hour also has the observation at capture. */
-const HOUR_CELLS: Record<string, (r: TableRecord, h: HourKey) => string> = {
+const HOUR_CELLS: Record<string, (r: TableRecord, h: HourKey, u: Units) => string> = {
   // the feed's hour (`flowHours`), else the reading taken on the day for the visit's own hour; never a day's mean
   flow: (r, h) => { const v = hourOf(r, "flow", h) ?? (h === "at" ? r.flowAt ?? null : null); return v === null ? "" : figure(v); },
-  air: (r, h) => round0(r.weather?.window?.[h]?.tempC ?? (h === "at" ? r.weather?.tempC : null)),
-  rain: (r, h) => round1(hourOf(r, "rain", h)),
-  wind: (r, h) => round0(hourOf(r, "wind", h) ?? (h === "at" ? r.weather?.windKph : null)),
+  air: (r, h, u) => weatherCell("air", r.weather?.window?.[h]?.tempC ?? (h === "at" ? r.weather?.tempC : null), u),
+  rain: (r, h, u) => weatherCell("rain", hourOf(r, "rain", h), u),
+  wind: (r, h, u) => weatherCell("wind", hourOf(r, "wind", h) ?? (h === "at" ? r.weather?.windKph : null), u),
   cloud: (r, h) => round0(r.weather?.window?.[h]?.cloudPct),
   pressure: (r, h) => round0(r.weather?.window?.[h]?.pressureHpa ?? (h === "at" ? r.weather?.pressureHpa : null)),
 };
@@ -117,7 +117,8 @@ const HOUR = 3_600_000;
 const clock = (ms: number): string => { const f = bcFields(ms); return `${f.hour}:${pad2(f.minute)}`; };
 
 /** The visit's table. Seven days, then three hours; every row has a cell under every column. */
-export function visitTable(r: TableRecord, opts: { hours?: boolean } = {}): VisitTable {
+export function visitTable(r: TableRecord, opts: { hours?: boolean; /** (T1458) air, rain and wind in °F, in, mph */ units?: Units } = {}): VisitTable {
+  const u = opts.units ?? "metric";
   const W = SPOT_PAGE_WORDS.visit;
   const dates = leadUpDays(r.visitedAt);
   const cols: TableCol[] = [
@@ -136,9 +137,10 @@ export function visitTable(r: TableRecord, opts: { hours?: boolean } = {}): Visi
   const hours = opts.hours ?? true;
   if (!hours) cols.splice(dates.length);
   const rows = DAY_CELLS.map((row): TableRow => {
-    const cells = [...dates.map((d) => row.of(r, d)), ...(hours ? (["before", "at", "after"] as const).map((h) => HOUR_CELLS[row.key]!(r, h)) : [])];
-    return { key: row.key, label: row.label, unit: row.unit, cells,
-             said: cells.map((c, i) => `${row.label}, ${cols[i]!.said}: ${c === "" ? W.notRecorded : `${c} ${row.unit}`}`) };
+    const cells = [...dates.map((d) => row.of(r, d, u)), ...(hours ? (["before", "at", "after"] as const).map((h) => HOUR_CELLS[row.key]!(r, h, u)) : [])];
+    const unit = row.key === "air" || row.key === "rain" || row.key === "wind" ? weatherMark(row.key, u) : row.unit;
+    return { key: row.key, label: row.label, unit, cells,
+             said: cells.map((c, i) => `${row.label}, ${cols[i]!.said}: ${c === "" ? W.notRecorded : `${c} ${unit}`}`) };
   });
   return { cols, rows, opensAt: "end", days: dates.length };
 }

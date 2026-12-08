@@ -191,3 +191,15 @@ describe("likeBiggest (T819)", () => {
       .toEqual(["Air temperature: 8° cooler", "Flow: 30 points lower", "Much the same as your visit", null]);
   });
 });
+
+describe("(T1458) the comparison's weather in the reader's units", () => {
+  it("Imperial: °F, inches and mph, a difference in °F without the offset; Metric unchanged", () => {
+    const line = (over: Partial<LikeConditions>, key: string) =>
+      likeDay(THEN, same(over), { today: true, units: "imperial" }).factors.find((f) => f.key === key)!.line;
+    expect(line({ tempC: 8 }, "temp")).toBe("Air temperature: 57°F then, 46°F forecast. 11° cooler: 50% similar, 10% of the score.");
+    expect(line({ rainMm: 9.5 }, "rain")).toBe("Rain in the 3 days before: 0.08 in then, 0.37 in forecast. 0.3 in wetter: 50% similar, 25% of the score.");
+    expect(line({ windKph: 20.5 }, "wind")).toBe("Wind: 5 mph then, 13 mph forecast. 8 mph windier: 50% similar, 10% of the score.");
+    expect(likeDay(THEN, same(), { units: "imperial" }).factors.map((f) => f.plain).slice(4))
+      .toEqual(["Air temperature: the same", "Wind: the same"]);
+  });
+});
