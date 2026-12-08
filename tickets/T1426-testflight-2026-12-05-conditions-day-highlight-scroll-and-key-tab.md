@@ -38,3 +38,5 @@ selected one and stay tappable; emulator and iPhone proof on both engines. Size:
   (Recommended)". Item 5 → "recheck fix if slow. but make sure that we want all the ui buttons and menus to
   automatically switch as soon as you click on the new tab then the map will follow after" (on a tab tap the buttons,
   menus and key switch at once; the map's restyle follows; the arrangement stays).
+- [x] 2026-12-08 — Item 3 look (web pictures Today | A row lit | B row lit + scroll | C one cell, shown in chat, batch 4)
+  → "Today: no change": tapping a condition tile does nothing; item 3 is not built.

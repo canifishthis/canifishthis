@@ -23,3 +23,10 @@ On first open the reader picks metric or imperial (or skips, getting the named d
 changes it later; web and both phones (Mapbox).
 
 Severity: low. Depends: T1403 item 4. Size: M. Owner: the look (pictures first).
+
+## Owner
+- [x] 2026-12-08 — Where the choice sits (web pictures Today | A in "Before you fish" | B its own step | C a card on the
+  first map, shown in chat, batch 4) → "B: its own step": a "Choose your units" sheet after "I understand", then Continue;
+  one "Units" row in Settings (Metric: m, cm, km, °C | Imperial: ft, in, mi, °F) replaces "Depth units"; skipping keeps Metric.
+- [x] 2026-12-08 — Size limits under Imperial → "cm, inches in brackets (Recommended)": "50 cm (19.7 in)", the legal cm
+  number first and never rounded.
