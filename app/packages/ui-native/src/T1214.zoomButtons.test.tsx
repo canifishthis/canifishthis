@@ -51,6 +51,12 @@ describe("the Zoom buttons switch", () => {
     expect(screen.queryByTestId("map-rail-zoom")).toBeNull();
   });
 
+  it("(T1292) a phone app on a tablet-wide window draws no MapLibre stack, so the switch holds there too", () => {
+    (Platform as { OS: string }).OS = "android";
+    render(rail(1200, createZoomButtonsSetting(mem("on").store)));
+    expect(screen.getByTestId("map-rail-zoom")).toBeTruthy();
+  });
+
   it("with no setting kept (a screen mounted alone) nothing is drawn", () => {
     render(rail(390, null));
     expect(screen.queryByTestId("map-rail-zoom")).toBeNull();

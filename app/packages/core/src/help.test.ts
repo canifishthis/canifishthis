@@ -7,7 +7,7 @@ import { GEAR_LEGEND } from "./method";
 import { RUN_STATES } from "./runTiming";
 import { SALMON_MAP_STATUSES } from "./salmon";
 import { WATER_STATUSES } from "./status";
-import { HELP_MAP_KEY, HELP_WORDS, SYNC_KINDS, WALKTHROUGH_VERSION, guideResumeAt, guideSteps, helpVM,
+import { HELP_MAP_KEY, HELP_WORDS, helpFacts, SYNC_KINDS, WALKTHROUGH_VERSION, guideResumeAt, guideSteps, helpVM,
          walkthroughSeen, withGuideAt, withSeen, WALKTHROUGH_WORDS, type GuideStepWords } from "./help";
 
 describe("the walkthrough (T293, T984)", () => {
@@ -140,5 +140,12 @@ describe("the Help page (T248)", () => {
   it("no access is drawn dotted and the rest solid, as the map draws them", () => {
     const dotted = rows.filter((r) => r.swatch.kind === "status" && r.swatch.dotted).map((r) => r.key);
     expect(dotted).toEqual(["status-no_access"]);
+  });
+
+  it("(T1292) the Zoom buttons line goes where the web map draws its own + / − (a wide window); it stays on a phone-wide one", () => {
+    const zoom = "To show Zoom buttons, go to More, then Settings, then Display.";
+    expect(helpFacts("web", true)).toEqual(["This page needs a signal. The phone app works without one."]);
+    expect(helpFacts("web", false)).toContain(zoom);
+    expect(helpFacts("app", false)).toContain(zoom);
   });
 });

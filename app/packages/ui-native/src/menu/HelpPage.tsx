@@ -8,8 +8,10 @@
  */
 import { Platform, View } from "react-native";
 import { phoneScreensOnWeb } from "../storeShots";
+import { useLayoutClass } from "@app/ui";
+import { zoomButtonsShown } from "../MapRail";
 import { Text } from "../Text";
-import { HELP_MAP_KEY, HELP_WORDS, WALKTHROUGH_WORDS, helpRowAloud, helpVM, type HelpRow, type HelpSection,
+import { HELP_MAP_KEY, HELP_WORDS, WALKTHROUGH_WORDS, helpFacts, helpRowAloud, helpVM, type HelpRow, type HelpSection,
          type HelpSwatch } from "@app/core";
 import { gearEdgeColour, notFishingColours, runStateColour, salmonCasingColour, salmonStatusColour, tidalColours } from "@app/map/colours";
 import { Button } from "../Button";
@@ -96,6 +98,8 @@ export function HelpPage({ palette, theme, onWalkthrough, onOffline }: {
   const key = sections.filter((s) => HELP_MAP_KEY.includes(s.key));
   const rest = sections.filter((s) => !HELP_MAP_KEY.includes(s.key));
   const F = HELP_WORDS.facts;
+  // (T1292) a wide web window draws MapLibre's own + / −, always: the Zoom buttons line does not apply there
+  const zoomStack = where === "web" && zoomButtonsShown(useLayoutClass());
   return (
     <>
       <Text testID="help-intro" style={{ ...TYPE.body, color: palette.ink }}>{HELP_WORDS.intro}</Text>
@@ -103,7 +107,7 @@ export function HelpPage({ palette, theme, onWalkthrough, onOffline }: {
       {/* (T873) offline and updates as one-line facts, then what they open */}
       <View testID="help-facts" style={{ gap: SPACE.s2 }}>
         <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{F.title}</Text>
-        {F[where].map((t, i) => <Text key={i} style={{ ...TYPE.body, color: palette.ink }}>{t}</Text>)}
+        {helpFacts(where, zoomStack).map((t, i) => <Text key={i} style={{ ...TYPE.body, color: palette.ink }}>{t}</Text>)}
         {onOffline && where === "app" && (
           <View testID="help-offline">
             <Button palette={palette} kind="ghost" label={F.offlineMaps} onPress={onOffline} />

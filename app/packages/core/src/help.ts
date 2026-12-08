@@ -301,6 +301,15 @@ const FRESH_KINDS: readonly SourceFreshness[] = ["fresh", "stale", "unknown", "l
  * only where that word needs one.
  * The Run timing and Salmon sections are the legends those modes draw; the colours section is the Standard map's.
  */
+/**
+ * (T1292, batch 4) THE FACTS SHOWN: the platform's lines, without the Zoom buttons line where the map draws its own + / −
+ * (a web window wider than a phone, `zoomStack`): there the switch changes nothing, so the line would be wrong.
+ */
+export function helpFacts(platform: "web" | "app", zoomStack: boolean): readonly string[] {
+  const lines = HELP_WORDS.facts[platform];
+  return zoomStack ? lines.filter((t) => t !== ZOOM_LINE) : lines;
+}
+
 export function helpVM(platform: "web" | "app" = "app"): readonly HelpSection[] {
   const sec = (key: HelpSection["key"], rows: readonly HelpRow[]): HelpSection =>
     ({ key, title: HELP_WORDS.sections[key], rows });

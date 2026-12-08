@@ -43,8 +43,6 @@ export const RAIL_BELOW_ZOOM = 84;
 /** Its right edge: `MAP_EDGE` (16 px), the search field's edge; under the zoom stack, that stack's (MapLibre's 10 px control margin). */
 export const RAIL_RIGHT = MAP_EDGE;
 export const RAIL_RIGHT_ZOOM = 10;
-/** is the web's zoom stack drawn above the rail? Only the web draws one, and only where `zoomButtonsShown` */
-const ZOOM_STACK_HERE = Platform.select({ web: true, default: false });
 
 export function MapRail({ palette, onLayers, top = 0, me }: {
   palette: Palette;
@@ -69,12 +67,14 @@ export function MapRail({ palette, onLayers, top = 0, me }: {
   ].filter((b): b is Exclude<typeof b, undefined | null> => !!b);
   const coach = useCoachRefs();   // (T293) the walkthrough points at the layers button (`layers`)
   const wide = zoomButtonsShown(useLayoutClass());
-  const underZoom = ZOOM_STACK_HERE && wide;
+  // is the web's zoom stack drawn above the rail? Only the web draws one, and only where `zoomButtonsShown`
+  const underZoom = Platform.OS === "web" && wide;
   // (T1214) the "Zoom buttons" switch: + / − at the TOP of the rail on a phone-wide window (wide ones have MapLibre's own stack)
   const column = useRef<HostInstance>(null);
   /** where the press is in the window: the map under it is the one that zooms (`@app/map` `requestMapZoom`) */
   const zoomBy = (dir: 1 | -1) => column.current?.measureInWindow((x, y, w, h) => { void requestMapZoom(dir, { x: x + w / 2, y: y + h / 2 }); });
-  const zoomOn = !!useZoomButtonsSetting()?.on && !wide;
+  // (T1292) only where the web's own stack is drawn: a phone app on a tablet-wide window has none, so the switch holds there
+  const zoomOn = !!useZoomButtonsSetting()?.on && !underZoom;
   if (buttons.length === 0 && !zoomOn) return null;
   return (
     <View ref={column} testID="map-rail-column" pointerEvents="box-none"
