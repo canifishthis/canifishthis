@@ -131,6 +131,8 @@ export interface MapProps {
    * (the Info card's pinned lake map) credits them behind the same button as every other map, never in a written line.
    */
   creditsChip?: boolean;
+  /** (T1464) the screen puts its own 44 px button (the water Map view's ⤢) at the map's right foot: the credit words end before it, as on a `creditsChip` map */
+  cornerButton?: boolean;
   /**
    * The zoom buttons, even on a `bare` map. For a small map a reader is invited to EXPLORE
    * — the Conditions route map (owner 2026-10-21: "the gauge map should have the ability to
@@ -430,6 +432,12 @@ export interface MapProps {
    * web map's own controls (zoom, compass — top-right) start under it. 0 when absent. A phone's map draws none there.
    */
   insetTop?: number;
+  /**
+   * (T1464) How tall the top-left corner's stack is under the bar (the Map tab's day chip; 0 on Conditions, Runs and while
+   * searching), measured by the screen that draws it: the scale stands under it, or in its place when it is 0. Absent (not yet
+   * measured): one day chip.
+   */
+  cornerHeight?: number;
   /**
    * (T275) How much of the map's bottom a block drawn over it covers (the legend), in px: the credits (attribution) and the
    * scale are lifted above it. Only those two move: the map's size and camera never do. 0 when absent.

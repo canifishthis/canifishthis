@@ -43,6 +43,7 @@ import { parkingMenuIos } from './scenarios-ios/parking-menu.mjs';
 import { spotZoomIos } from './scenarios-ios/spot-zoom.mjs';
 import { infoPanIos } from './scenarios-ios/info-pan.mjs';
 import { creditsLineIos } from './scenarios-ios/credits-line.mjs';
+import { scaleTopIos } from './scenarios-ios/scale-top.mjs';
 import { creditsSmallIos } from './scenarios-ios/credits-small.mjs';
 import { corridorsIos } from './scenarios-ios/corridors.mjs';
 import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
@@ -180,6 +181,7 @@ const shot = (ctx, name) => device.screenshot(path.join(ctx.dir, `T313-${name}.p
 // ---------- the scenarios ----------
 const SCENARIOS = [
   creditsLineIos,
+  scaleTopIos,
   storeShotsIos,
   creditsSmallIos,
   { id: 'first-open', title: 'Install / first open: the app starts against staging and reaches the map',

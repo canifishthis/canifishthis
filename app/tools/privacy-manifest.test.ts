@@ -2,7 +2,7 @@
  * (T1099) THE iPHONE PRIVACY MANIFEST SAYS WHAT THE APP STORE CONNECT LABELS SAY. `app.json` `ios.privacyManifests`
  * (what ships inside the app) is compared with the labels table of `docs/ios/APP-STORE-SUBMISSION.md` (what the
  * owner pastes into App Store Connect): the same data types, the same purposes, the same linked answer, no tracking.
- * The owner's pick of 2026-11-24 is "Strict: linked" (every type linked except Coarse Location). Apple does not compare
+ * The owner's pick of 2026-11-24 is "Strict: linked" (every type linked except Coarse Location; Performance Data not linked, owner 2026-12-07). Apple does not compare
  * the two at review; this test is what keeps them from drifting.
  */
 import { readFileSync } from "node:fs";
@@ -48,11 +48,11 @@ describe("the iPhone privacy manifest matches the App Privacy labels (T1099)", (
     expect(shipped()).toEqual(labels());
   });
 
-  it("the owner's pick (2026-11-24, strict: linked): every type linked, Coarse Location the one that is not", () => {
+  it("the owner's pick (2026-11-24, strict: linked): every type linked, Coarse Location and Performance Data not", () => {
     const s = shipped();
     expect(Object.keys(s).sort()).toEqual(["CoarseLocation", "CrashData", "DeviceID", "EmailAddress", "OtherDiagnosticData",
-      "OtherUserContent", "PreciseLocation", "ProductInteraction"]);
-    for (const [k, r] of Object.entries(s)) expect(r.linked, k).toBe(k !== "CoarseLocation");
+      "OtherUserContent", "PerformanceData", "PreciseLocation", "ProductInteraction"]);
+    for (const [k, r] of Object.entries(s)) expect(r.linked, k).toBe(k !== "CoarseLocation" && k !== "PerformanceData");
     expect(s.DeviceID!.purposes).toEqual(["Analytics", "AppFunctionality"]);
   });
 

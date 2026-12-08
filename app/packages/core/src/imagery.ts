@@ -137,8 +137,10 @@ export const IMAGERY_CREDIT = imageryCredit(IMAGERY);
 
 /**
  * (T1148, owner 2026-11-26) WHAT THE PHONE KEEPS. The phone's engine keeps the tiles it fetched over http in its own
- * ambient cache on the device (50 MB by default; the app never sets or clears it, held by tools/imagery-cache.test.ts),
+ * ambient cache on the device (the SDK's default size; the app never sets or clears it, held by tools/imagery-cache.test.ts),
  * so satellite pictures a reader has looked at may stay on the phone; a browser's own cache does the same on the web.
+ * Read on both kept phones 2026-12-07 (T1148): Mapbox keeps imagery tiles in `.mapbox/map_data/map_data.db` for
+ * Mapbox's offline TTL (30 days), not the 12 h max-age a browser obeys; hence "may be kept", true on both.
  * Owner: "Keep cache, reword the page". Nothing is packaged, exported or drawn while offline (the terms below). These
  * are the words for it: the privacy page (tools/seo/html.ts) and the Sources line (menu/words.ts) read them from here.
  */

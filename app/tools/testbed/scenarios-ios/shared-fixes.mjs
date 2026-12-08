@@ -40,7 +40,7 @@ export const sharedFixesIos = {
       ctx.flow('open-result', { LINE: row });
       await ctx.until(() => has(ctx, 'water-back'), { ms: 20_000, what: `the page of ${q} (water-back)` });
     };
-    const chip = async () => { ctx.flow('tap-id', { ID: 'map-credits-chip' }); await sleep(1200); return has(ctx, 'map-credits-card'); };
+    const chip = async () => { ctx.flow('tap-id', { ID: 'map-credits-line' }); await sleep(1200); return has(ctx, 'map-credits-card'); };
 
     for (const L of LOOKS) {
       look = L;

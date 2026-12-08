@@ -18,7 +18,7 @@ import type { MapProps } from "./map-props";
 import type { StatusIndex } from "@app/core";
 import { maplibreGestures } from "./web/gestures";
 import { mapboxMapGestures } from "./native/gestures";
-import { colour, footRow, SHOW_SCALE } from "./chrome";
+import { colour, footRow, GEOMETRY, scaleAt } from "./chrome";
 import { requestMapZoom } from "./zoom-request";
 import { MARK_LABEL, MARK_RING, MARK_SOURCE, PIN_DOT, PIN_SOURCE } from "./point-marks";
 import { SPOT_SOURCE } from "./native/spot-marks";
@@ -568,15 +568,14 @@ describe("(T1155) the Mapbox engine's own wiring", () => {
     expect({ setup: sdk.setup, atlas: style.sources.atlas!.url!.replace(/\/\d+\.json/, "/N.json") })
       .toEqual({ setup: ["telemetry false"], atlas: `http://127.0.0.1:8123/N.json?${AT.atlas}` });
   });
-  it("(T1435) the Mapbox logo is on, the SDK's own (i) is OFF, the scale follows the logo; our © is not drawn, the printed line is", async () => {
+  it("(T1435) the Mapbox logo is on, the SDK's own (i) is OFF; our © is not drawn, the printed words are (bare, at the right)", async () => {
     render(<NativeMap {...base({ data: undefined })} />);
     await waitFor(() => expect(native.props).toBeTruthy());
-    const row = footRow(0, true, SHOW_SCALE, { line: true });
+    const row = footRow(0, true);
     expect({ logo: [native.props!.logoEnabled, native.props!.logoPosition], attribution: native.props!.attributionEnabled })
       .toEqual({ logo: [true, row.logo], attribution: false });
-    expect(row.scaleLeft).toBe(16 + 85 + 14);
-    expect(screen.queryByTestId("map-credits-chip")).toBeNull();
-    expect(screen.getByTestId("map-credits-line").textContent).toBe("© Mapbox © OpenStreetMap · Province of BC");
+    expect(row.wordsLeft).toBe(16 + 85 + 14);
+    expect(screen.getByTestId("map-credits-line").lastElementChild!.textContent).toBe("© Mapbox © OpenStreetMap · Province of BC");
   });
   it("(T1431) a bare map with no credits chip has the logo and no (i)", async () => {
     render(<NativeMap {...base({ data: undefined, bare: true })} />);
@@ -591,6 +590,40 @@ describe("(T1155) the Mapbox engine's own wiring", () => {
 });
 
 describe("web only", () => {
+  it("(T1464) a screen's own corner button (the water Map view's ⤢) keeps the credit words clear of it: they end GEOMETRY.cornerButton from the right edge", async () => {
+    render(<WebMap {...base({ data: undefined, cornerButton: true })} />);
+    await waitFor(() => expect(web.map).toBeTruthy());
+    expect(screen.getByTestId("map-credits-line").style.right).toBe(`${GEOMETRY.cornerButton}px`);
+    cleanup();
+    render(<WebMap {...base({ data: undefined })} />);
+    await waitFor(() => expect(web.map).toBeTruthy());
+    expect(screen.getByTestId("map-credits-line").style.right).toBe(`${GEOMETRY.right}px`);
+  });
+  it("(T1464) the credit line with satellite on draws Esri's required 'Powered by Esri' (Esri's terms), and the words stay right of it", async () => {
+    render(<WebMap {...base({ data: undefined, basemap: "satellite" })} />);
+    await waitFor(() => expect(web.map).toBeTruthy());
+    expect(screen.getByTestId("esri-badge").textContent).toBe("Powered by Esri");
+    expect(screen.getByTestId("map-credits-line")).toBeTruthy();
+    cleanup();
+    render(<WebMap {...base({ data: undefined })} />);
+    await waitFor(() => expect(web.map).toBeTruthy());
+    expect(screen.queryByTestId("esri-badge")).toBeNull();            // streets: Esri's imagery is not drawn, so is not credited
+  });
+  it("(T1464) a ~330 px map in a wide window (a water pane's small map) wraps the credit words inside the MAP, never over 'Powered by Esri' or past its left edge", async () => {
+    const box = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 330, height: 300, x: 0, y: 0, left: 0, top: 0, right: 330, bottom: 300, toJSON: () => ({}) });
+    try {
+      render(<WebMap {...base({ data: undefined, basemap: "satellite" })} />);
+      await waitFor(() => expect(web.map).toBeTruthy());
+      const row = footRow(0, false, { width: 330, badge: true });
+      const words = screen.getByTestId("map-credits-line").style, badge = screen.getByTestId("esri-badge").style;
+      expect(window.innerWidth).toBeGreaterThan(330);
+      // the words' widest is the map's own width less the badge's end and the right grid: 330 - 122 - 16 (not the window's)
+      expect(parseFloat(words.maxWidth)).toBe(330 - row.wordsLeft - row.wordsRight);
+      // so their left end (right edge less width) cannot pass the badge's end, and the badge starts inside the map
+      expect(330 - parseFloat(words.right) - parseFloat(words.maxWidth)).toBeGreaterThanOrEqual(parseFloat(badge.left) + GEOMETRY.esriBadgeMax);
+      expect(parseFloat(badge.left)).toBeGreaterThanOrEqual(0);
+    } finally { box.mockRestore(); }
+  });
   it("a finger held still 500 ms drops it; its click is not a tap; a pan or a second finger drops nothing", async () => {
     vi.useFakeTimers();
     try {
@@ -1365,13 +1398,12 @@ it("no listener, no long press: the binding is handed no handler (its long press
                                      highlight: undefined, data: { basin: { "B-1": { standing: 70 } } } })} />);
     await waitFor(() => expect(fill()).toContain('["literal",{"B-1":70}]'));
   });
-  it("draws the web's scale bar — metric, bottom-LEFT — not the binding's, after the SDK's logo in the one row (T424, T1431, T1435)", async () => {
+  it("draws the web's scale bar — metric, at the TOP under the day chip, no box — not the binding's (T424, T1464)", async () => {
     const r = render(<NativeMap {...base()} />);
     await waitFor(() => expect(native.props).toBeTruthy());
-    // (T1431) one row: the logo, the SDK's (i), then the scale (the Mapbox engine's credits, `footRow`)
-    const row = footRow(0, true, SHOW_SCALE, { line: true });
+    // (T1464) the scale stands under the day chip (`scaleAt`), the logo and the printed words in the row at the foot
     const scale = getComputedStyle(r.getByLabelText("scale"));
-    expect([scale.left, scale.right, scale.bottom]).toEqual([`${row.scaleLeft}px`, "auto", `${row.foot}px`]);
+    expect([scale.left, scale.right, scale.top]).toEqual([`${scaleAt(0).left}px`, "auto", `${scaleAt(0).top}px`]);
     // the binding's own scale bar is off
     expect(native.props!.scaleBarEnabled).toBe(false);
     // z9 at 49°N: 92 px ≈ 9.2 km → "5 km" (`metricScale`), and it follows the camera

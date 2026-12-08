@@ -55,7 +55,7 @@ import { useWindowDimensions } from "react-native";
 import { profileLabel, type SpotMarker } from "@app/core";
 import { mapChrome, footRow, SHOW_SCALE } from "../chrome";
 import { baseAdapter } from "../contract";
-import { badgeShown } from "../credits";
+import { badgeShown, printedCredit } from "../credits";
 import { LAB_ON } from "../lab";
 import { ACCESS_CLUSTER, NUMBER_CLUSTER } from "../info-marks";
 import type { MapProps } from "../map-props";
@@ -108,9 +108,9 @@ type Data = NonNullable<MapProps["data"]>;
 
 export function Map({ at, theme, view, modes, groups, hide, show, initial, data, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, chrome, onError,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
-                      onVisible, onDepthFine, pins, bare, creditsChip, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, veil, near,
+                      onVisible, onDepthFine, pins, bare, creditsChip, cornerButton, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, veil, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
-                      onRegion: _noPrefetch, insetBottom = 0, insetTop = 0, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch }: MapProps) {
+                      onRegion: _noPrefetch, insetBottom = 0, insetTop = 0, cornerHeight, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch }: MapProps) {
   // `onRegion` is accepted and never called: it feeds the WEB's prefetch, and a phone holds the release installed.
   // `onImageryError` is accepted and never called: the binding has no per-tile error event. A phone learns the imagery
   // is unreachable from `useImageryReach`'s probe instead (satellite is online-only, owner 2026-10-21).
@@ -119,7 +119,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const adapter = useRef(baseAdapter());
   /** (T1431) the row over the foot: the engine's logo and (i) or our ©, the scale, Esri's badge */
   const { width: windowWidth } = useWindowDimensions();
-  const row = footRow(insetBottom, MAPBOX_CREDITS.logo, !bare && SHOW_SCALE, { width: windowWidth, badge: badgeShown(basemap), line: MAPBOX_CREDITS.line });
+  const row = footRow(insetBottom, MAPBOX_CREDITS.logo, { width: windowWidth, badge: badgeShown(basemap), small: !!(creditsChip || cornerButton) });
   /** (T1154) the binding's element handles (`mapbox/handle.ts`); (T175) `copyRef`: the water copy's GeoJSON source. */
   const mapRefs = useMapRefs();
   const { map: mapRef, camera: camRef, copy: copyRef } = mapRefs;
@@ -305,7 +305,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         onFail={() => report(new Error("map failed to load"))}
         // (T1431) the engine's own logo and credit button (Mapbox's) in the row over the foot, before the scale drawn below
         logoAt={row.logo}
-        attributionAt={MAPBOX_CREDITS.sdkButton && (!bare || creditsChip) ? row.credit : null}
+        attributionAt={null}
         // (T876) the label layers adopted by id under their sources, for the hold
         held={{ store: hold, ids: adopted, now: heldNow }}
         images={images}
@@ -329,9 +329,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
       {stretch && <StretchRings map={mapRef} stretch={stretch} rest={seenAt} moving={camMoving} />}
       {/* (T424, T1431) THE CREDITS: the web's own component, in the row over the foot (the © where the engine's own (i) stands
           on a Mapbox map, so none of ours there), Esri's "Powered by Esri" after the scale while its imagery is drawn */}
-      {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} button={!MAPBOX_CREDITS.sdkButton && !MAPBOX_CREDITS.line} line={MAPBOX_CREDITS.line} mapWidth={seenAt.width} onOpenLink={onOpenLink} where={mapAt} useBackLayer={useBackLayer} modalBack={modalBack}
+      {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} words={printedCredit(basemap)} mapWidth={seenAt.width} onOpenLink={onOpenLink} where={mapAt} useBackLayer={useBackLayer} modalBack={modalBack}
                             onLongPress={LAB_ON ? onOpenLab : undefined} />}
-      {bare || !SHOW_SCALE ? null : <ScaleBar at={scaleAt} row={row} furniture={furniture} />}
+      {bare || !SHOW_SCALE ? null : <ScaleBar at={scaleAt} insetTop={insetTop} cornerHeight={cornerHeight} furniture={furniture} />}
     </>
   );
 }

@@ -36,6 +36,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from pipeline.common.curated import CURATED, GENERATED, SOURCE
+from pipeline.common.names import key as _name_key
 
 import numpy as np
 import shapely
@@ -186,8 +187,6 @@ def _to_albers():
     return Transformer.from_crs(4326, 3005, always_xy=True).transform
 
 
-def _name_key(s: str | None) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", (s or "").casefold()).strip()
 
 
 # --------------------------------------------------------------------------- the census
