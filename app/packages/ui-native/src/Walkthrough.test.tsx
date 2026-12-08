@@ -285,6 +285,7 @@ describe("the Help page (T248)", () => {
     const order = screen.getAllByTestId(/^help-(section-|facts$)/).map((e) => e.getAttribute("data-testid"));
     expect(order).toEqual(["help-section-colours", "help-section-lines", "help-section-salmon", "help-section-runs",
                            "help-facts", "help-section-sync", "help-section-badges"]);
+    expect(screen.getByTestId("help-intro").textContent).toBe(HELP_WORDS.intro);
     for (const t of HELP_WORDS.facts.web) expect(screen.getByText(t)).toBeTruthy();
     expect(screen.queryByTestId("help-offline")).toBeNull();            // a browser has no Offline maps page
     expect(screen.queryByTestId(/^help-tour-/)).toBeNull();               // (owner 2026-11-08) the old mode hints are gone

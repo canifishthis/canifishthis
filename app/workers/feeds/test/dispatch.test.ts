@@ -12,7 +12,7 @@ const gh = (status: number) => {
   const calls: { url: string; init?: RequestInit }[] = [];
   const f = async (url: string, init?: RequestInit) => {
     calls.push({ url, init });
-    return new Response(status === 204 ? null : "nope", { status });
+    return new Response(status === 204 ? null : status === 200 ? "{}" : "nope", { status });
   };
   return { calls, f };
 };
@@ -60,6 +60,19 @@ describe("dispatchOnce", () => {
     await dispatchOnce(env, g.f, s, "feeds-hydat.yml", "20261019", {}, new Date(T0.getTime() + RETRY_MS + 1));
     expect(g.calls).toHaveLength(2);
   });
+  // (T1130) GitHub answers 204 by default and 200 (with run details) when asked; both started the run.
+  for (const status of [200, 204]) {
+    it(`(T1130) HTTP ${status} counts as a started workflow`, async () => {
+      const out = await dispatchOnce({ GITHUB_DISPATCH_TOKEN: "t" }, gh(status).f, mem(), "feeds-hydat.yml", "20261019", {}, T0);
+      expect(out.state).toBe("started");
+    });
+  }
+  for (const status of [202, 404, 422, 500]) {
+    it(`(T1130) HTTP ${status} is a reported failure`, async () => {
+      const out = await dispatchOnce({ GITHUB_DISPATCH_TOKEN: "t" }, gh(status).f, mem(), "feeds-hydat.yml", "20261019", {}, T0);
+      expect(out).toMatchObject({ state: "failed", error: expect.stringContaining(String(status)) });
+    });
+  }
 });
 
 // T554 item 5: GitHub's 204 is "accepted", not "the run succeeded". The record said `started` for that HYDAT forever, so a

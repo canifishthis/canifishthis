@@ -41,3 +41,4 @@ manifest + app pairing + tests on both sides). Model: Opus.
   - with `--jobs 1` the stages write no logs of their own, so it may quote an older run's;
   - with `--jobs` > 1, a stage still running may be newer than the one that failed.
 
+Acceptance: a pipeline test where the calm list differs from an older tile build's sees `compatible` name the exact build; an app test sees `pair()` refuse the old tiles (`tiles-incompatible`) and fetch; an unchanged calm list keeps the wildcard (no re-download).

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { MY_LOCATION } from "@app/core";
+import { MY_LOCATION, setFailureSink } from "@app/core";
 import type { Locate } from "./mapRail";
 import { useMyLocation, useOpenAtMe } from "./myLocation";
 
@@ -29,6 +29,42 @@ describe("(T303) my location", () => {
     act(() => result.current!.press());
     expect(result.current).toMatchObject({ on: true, following: false });
     expect(stop).not.toHaveBeenCalled(); // (T308) the dot keeps moving; only unmount stops the watch
+  });
+
+  it("(T1093) the phone's Location switched off: a press says the existing line; a later press clears it", async () => {
+    const off = Object.assign(new Error("Location request failed due to unsatisfied device settings"), { code: "ERR_LOCATION_SETTINGS_UNSATISFIED" });
+    const here = vi.fn<Locate["here"]>().mockRejectedValueOnce(off).mockResolvedValueOnce(fix);
+    const { result } = renderHook(() => useMyLocation(make(here)));
+    await act(async () => { result.current!.press(); });
+    expect(result.current!.notice).toBe(MY_LOCATION.noFix);
+    await act(async () => { result.current!.press(); });
+    expect(result.current).toMatchObject({ on: true, notice: null });
+  });
+
+  it("(T1093) the watch: Location switched off is said in the same line; any other failure is reported once, not dropped", async () => {
+    let fail: (e: unknown) => void = () => {};
+    const loc: Locate = { ...make(async () => fix), watch: vi.fn((_on, failed) => { fail = failed; return () => {}; }) };
+    const { result } = renderHook(() => useMyLocation(loc));
+    await act(async () => { result.current!.press(); });
+    act(() => fail(new Error("Location is currently unavailable.")));
+    expect(result.current!.notice).toBe(MY_LOCATION.noFix);
+    const seen: unknown[] = [];
+    const un = setFailureSink((e) => { seen.push(e); });
+    const odd = new Error("the watch broke in its own way");
+    act(() => { fail(odd); fail(odd); });
+    un();
+    expect(seen).toEqual([odd]);
+  });
+
+  it("(T1093) a press asks the system's prompt (ask: true); the open's own centring does not", async () => {
+    const here = vi.fn<Locate["here"]>(async () => fix);
+    const loc: Locate = { permission: async () => "granted", here, watch: vi.fn(() => () => {}) };
+    const { result } = renderHook(() => useMyLocation(loc));
+    await act(async () => { result.current!.open(); });
+    act(() => result.current!.press());   // on, not following: this press follows, no read
+    const r2 = renderHook(() => useMyLocation(loc));
+    await act(async () => { r2.result.current!.press(); });
+    expect(here.mock.calls.map((c) => c[0]?.ask)).toEqual([false, true]);
   });
 
   it("(T308) the dot moves with every fix without following; unmount stops the watch", async () => {

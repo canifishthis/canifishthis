@@ -6,7 +6,7 @@
  * costs nothing next to its download.
  */
 import initSqlJs, { type Database } from "sql.js";
-import { fetchResilient } from "../../net";
+import { ENGINE_WASM_KEY, fetchResilient, PRIORITY } from "../../net";
 import type { Db, Row } from "../../sql/db";
 import type { Opener } from "../loader";
 import type { OpenAt } from "./open";
@@ -46,8 +46,11 @@ export function releaseOpener(at: OpenAt): Opener {
       // (T256) its deadline is sized by the RAW wasm (659 kB): a host that sends it uncompressed (the local data server)
       // cut every 2G try at the 330 kB gzip size's deadline; a moving download is never cut either way
       const sql = net
-        ? fetchResilient(`${at.wasmBase}sql-wasm-browser.wasm`, { wireBytes: 660_000, meter: net.meter, isOnline: net.online,
-                                                                   waitOnline: net.waitOnline })
+        // (T1266 A) through the fetch gate at the answer's turn: it is what the tap's card waits on, and the extras (the
+        // Salmon colouring) wait behind it
+        ? net.gate.run(ENGINE_WASM_KEY, PRIORITY.answer,
+                       () => fetchResilient(`${at.wasmBase}sql-wasm-browser.wasm`, { wireBytes: 660_000, meter: net.meter,
+                                                                                    isOnline: net.online, waitOnline: net.waitOnline }))
             .then((b) => initSqlJs({ wasmBinary: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer }))
         : initSqlJs({ locateFile: (f: string) => `${at.wasmBase}${f}` });
       const mine = { base: at.wasmBase, sql };
