@@ -1,10 +1,10 @@
 # T1064 — T1016 follow-ups: the release pointer names its previous release; the web applies new data only when the app version can read it
 
-Status: DONE — dc3654fb5 (b012/5a); item 1 DONE earlier (9554a7dd6: the probe reads `manifest.previous.json`; proof `replaced.test.ts` T1064 block); item 2 DONE: `createUpdateService` gets `APP_VERSION` on the web too, test `updateGate.test.ts` "createUpdateService gets APP_VERSION, never null on the web" (fails with the old `null` line).
+Status: DONE — 8d8ce5371 (b012/5a); item 1 DONE earlier (9554a7dd6: the probe reads `manifest.previous.json`; proof `replaced.test.ts` T1064 block); item 2 DONE: `createUpdateService` gets `APP_VERSION` on the web too, test `updateGate.test.ts` "createUpdateService gets APP_VERSION, never null on the web" (fails with the old `null` line).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1064 | T1016 follow-ups: the release pointer names its previous release; the web applies new data only when the app version can read it | DONE (b012/5a) | 9554a7dd6, dc3654fb5 | planning chat 2026-11-24 | —
+| T1064 | T1016 follow-ups: the release pointer names its previous release; the web applies new data only when the app version can read it | DONE (b012/5a) | 9554a7dd6, 8d8ce5371 | planning chat 2026-11-24 | —
 
 Source: the 0.9.1 chat's finds on T1016 (its restart page of 2026-11-24, in git history).
 
