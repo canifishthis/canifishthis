@@ -1844,15 +1844,27 @@ def built_by_this_release(ctx: Ctx) -> tuple[str, str] | None:
 def failed_stage_tail(n: int = 12) -> str:
     """(T1241 review) THE FAILED STAGE'S OWN LAST LINES, for the Stop: the build runs its stages with logs of their own
     (`build-logs/<run>/<stage>.log`, `--jobs` > 1), so a refusal's command (the calm side channels' `REBUILD_TILES`)
-    would otherwise sit in a log the operator is only pointed at. The newest log of the newest run; none: said so."""
+    would otherwise sit in a log the operator is only pointed at.
+
+    (T1276 nits) The stage is the one the build's LAST RUN names as failed (`build-manifest.json`, "failed at
+    <stage>"), and its log is read from that run's folder only: never the newest log (with `--jobs` > 1 a stage still
+    running when another failed is newer), never an older run's (with `--jobs 1` the stages write no log of their own;
+    their lines are in the build output above)."""
     from pipeline import build as B
-    root = B.MANIFEST.parent / "build-logs"
-    runs = sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
-    logs = sorted(runs[-1].glob("*.log"), key=lambda p: p.stat().st_mtime) if runs else []
-    if not logs:
-        return f"; no stage log under {root} to quote"
-    tail = logs[-1].read_text(encoding="utf-8", errors="replace").splitlines()[-n:]
-    return f"; the last lines of {logs[-1]}:\n      " + "\n      ".join(tail)
+    runs = B.load_manifest().get("runs") or []
+    if not runs:
+        return f"; no stage log to quote (no build run recorded in {B.MANIFEST})"
+    last = runs[-1]
+    status = last.get("status") or ""
+    m = re.match(r"failed at ([\w-]+)", status)
+    if not m:
+        return f"; the last build run ({last.get('started')}) names no failed stage ({status or 'no status'})"
+    log = B.MANIFEST.parent / "build-logs" / str(last.get("started", "")).replace(":", "") / f"{m.group(1)}.log"
+    if not log.is_file():
+        return (f"; {m.group(1)} failed and wrote no log of its own (`--jobs 1`, or it failed before its stage ran): "
+                "its lines are in the build output above")
+    tail = log.read_text(encoding="utf-8", errors="replace").splitlines()[-n:]
+    return f"; the last lines of {log}:\n      " + "\n      ".join(tail)
 
 
 def stage_build(ctx: Ctx) -> str:

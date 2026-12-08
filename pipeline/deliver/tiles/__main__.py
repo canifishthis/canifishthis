@@ -189,7 +189,8 @@ def _version_and_release(build_dir: Path, out_dir: Path, archive: Path, no_relea
     print(f"tile version {v}")
     _write_sidecar(build_dir, out_dir, v)
     if not no_release:
-        d = V.to_release(archive, v, Path(release_root), drawing_copy(SOURCE))
+        from pipeline.deliver.tiles.calm import CALM_FILE
+        d = V.to_release(archive, v, Path(release_root), drawing_copy(SOURCE), calm=out_dir / "layers" / CALM_FILE)
         print(f"released: {d}")
 
 

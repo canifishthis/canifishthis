@@ -1,10 +1,10 @@
 # T1276 — Tiles compatibility must name the calm-channel vintage
 
-Status: OPEN — must land before the first data-only release after 0.10.0
+Status: DONE (b012/5a) — built and tested; the data-only release rehearsal is owed (below)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1276 | Tiles compatibility must name the calm-channel vintage | OPEN — before the first data-only release after 0.10.0 | — | the fix below, its test, a data-only release rehearsal |
+| T1276 | Tiles compatibility must name the calm-channel vintage | DONE (b012/5a) | b012/5a-release | a data-only release rehearsal (the owner's release) |
 
 Source: T1241's second review (the main chat, 2026-11-28), a Medium finding. Related: T1241 (calm side channels),
 T1240, P18.
@@ -42,3 +42,24 @@ manifest + app pairing + tests on both sides). Model: Opus.
   - with `--jobs` > 1, a stage still running may be newer than the one that failed.
 
 Acceptance: a pipeline test where the calm list differs from an older tile build's sees `compatible` name the exact build; an app test sees `pair()` refuse the old tiles (`tiles-incompatible`) and fetch; an unchanged calm list keeps the wildcard (no re-download).
+
+## Built (b012/5a, 2026-12-07)
+- Each released tile build keeps `calm-hidden.json` in its version folder (`tiles/calm.py` `RECORD`, written by
+  `version.to_release`): the pieces it hides zoomed out.
+- `release/manifest.py` `tiles_compatible`: the wildcard stays when every tile build of the sid space under the release
+  root hides only pieces the bundle proved (the set beside `atlas.meta.json`, read by `bundle.calm.load`); else
+  `compatible` names the exact builds that do, the current one first. A build with no record proves nothing. A current
+  folder whose record differs from the proven layers is refused.
+- A narrowed list is part of the release id (`build.ship`, `rebase.said_of`); the wildcard is not, so every older
+  release recomputes to its own id. `slices` passes a narrowed list through.
+- App: `pair()` already refused an exact list it is not in; a test now pins it (`release.test.ts`, T1276).
+- Not known, answered: a phone installs data and tiles as one set (`install.ts` swaps the pointer after both), so it
+  pairs new data with old tiles only when a manifest names no current tiles. A tile build pruned from the release
+  root (production prunes them) is outside what a release can judge.
+- First release after this: tile folders released before it have no record, so it names the exact current build.
+  No phone re-downloads for that (it pairs the manifest's current tiles); it is the safe default.
+- Nits fixed: `failed_stage_tail` reads the stage the last build run names as failed, from that run's folder only.
+- Proof: `pipeline/tests/test_release_calm_vintage_t1276.py` (8), `test_tiles_calm.py` (two stage-tail tests),
+  `app/packages/data/src/release.test.ts` (T1276). Mutations: narrowing off (3 fail), the id without the list
+  (1 fails), a build with no record taken as proven (1 fails), exact ids read as the sid space (app, 1 fails), the old
+  `failed_stage_tail` (2 fail).

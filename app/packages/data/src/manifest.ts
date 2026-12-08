@@ -5,7 +5,9 @@
  *   loadManifest   refuses any format but app-manifest/2.
  *   diff           per file by sha256: a data-only release lists only the changed files; the tiles are listed only
  *                  when `tiles.current.id` moves, the basemap only when its id moves, the map assets only when theirs do.
- *   pair           data pairs with tiles when `tiles.compatible` holds the tile version's sid space ("<handles16>.*").
+ *   pair           data pairs with tiles when `tiles.compatible` holds the tile version's sid space ("<handles16>.*"),
+ *                  or names it exactly: (T1276) a release lists exact builds when an older tile build of its atlas
+ *                  hides a side channel the release did not prove (`pipeline/deliver/release/manifest.py`).
  *                  On a mismatch, or a manifest that cannot be read, the LAST GOOD PAIR is kept and said so; tiles are
  *                  never coloured from an incompatible file.
  */

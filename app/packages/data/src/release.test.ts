@@ -107,4 +107,18 @@ describe("manifest", () => {
                                        keep: { tiles: HELD.tiles, release: "r-1" } });
     expect(pair(null, HELD)).toEqual({ ok: false, reason: "offline", keep: { tiles: HELD.tiles, release: "r-1" } });
   });
+  it("(T1276) a release naming exact tile builds refuses an older build of the same atlas and fetches its own", () => {
+    const CUR = "d768d6e135e62b99.cccccccccccc";
+    const tiles = (current: { id: string; url: string } | null) =>
+      ({ tiles: { compatible: [CUR], current, assets: { id: "map-assets-1", url: "a" }, mask: null } });
+    // no current named: the held older build hides what this release did not prove, so it is not paired
+    expect(pair(M(tiles(null)), HELD)).toEqual({ ok: false, reason: "tiles-incompatible",
+                                                 keep: { tiles: HELD.tiles, release: "r-1" } });
+    // the current build named: paired with it, and the install fetches it
+    const m = M(tiles({ id: CUR, url: "t" }));
+    expect(pair(m, HELD)).toEqual({ ok: true, tiles: CUR, release: "r-2" });
+    expect(diff(HELD, m).tiles).toBe(true);
+    // the wildcard (an unchanged calm list) pairs the held build: no re-download
+    expect(pair(M({ tiles: { ...tiles(null).tiles, compatible: ["d768d6e135e62b99.*"] } }), HELD).ok).toBe(true);
+  });
 });
