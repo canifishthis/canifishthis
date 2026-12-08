@@ -15,9 +15,8 @@
 | T1375 MapWorkerMissing: report the worker's own error (book fix landed #643) | done (IN PROGRESS b012/1) | 494f140ef |
 
 ## In hand / next
-Nothing in hand. Left: T1123 iPhone simulator picture (needs an iOS sim build, not run); T1060 a phone shot of a throwing
-screen (optional, the boundary is T1164's) and item 4's rest (late fonts or images). Then self-check, an Opus review, delete
-this file, `before_pr.sh --enqueue`.
+Review fixes done (opt-in prompt, plain Event, off default, held wrapper, anchored worker class, docs). Left: T1123 iPhone
+picture (not taken). Then delete this file in the last commit and `before_pr.sh --enqueue`.
 
 ## Proof owed
 T1123 iPhone settings picture. Pictures so far: `tickets/T1411-files/b1-shots/` (T1093 four, T1381 two).
@@ -29,4 +28,5 @@ T1123 iPhone settings picture. Pictures so far: `tickets/T1411-files/b1-shots/` 
 - T1123 and T1060 item 1 were already built (T888/T1073, T1164): the tickets were stale.
 
 ## Owner
-- T1282: an unreadable crash-setting store keeps "on" for the run (now reported). Flip to "off" (no reports from someone who may have chosen off)? Privacy call, not flipped.
+Answered 2026-12-07 (in the tickets): T1282 "off" for an unreadable store (built); T1381 closed as the system shade; T1060 item 4's rest is T1461; T1093 web code 2 stays reported.
+Note: a failed crash-setting WRITE is reported only (no new surface drawn).

@@ -186,7 +186,7 @@ const EXPECTED = [
   // injected widget): no fix of ours reaches it. Only the bare message is matched, never a real message that merely contains it
   /^(Error|ErrorEvent): Script error\.?$/,
   /Database deleted by request of the user/,       // (T1092, kind 790ae7cc172f9424) the browser cleared this site's saved data under an open tab: the reader's own act
-  /Location request failed due to unsatisfied device settings/,   // (T1093, kind f7cb406a97ce7436) the phone's Location setting is off: a device setting
+  /^\w+: Location request failed due to unsatisfied device settings\.?$/,   // (T1093, kind f7cb406a97ce7436) the phone's Location setting is off: a device setting
   /Failed to initialize WebGL/,                     // (T1005) a browser with no WebGL: the app says the map cannot draw (MapUnavailable)
   // (T1016) a browser tab older than what the server serves: a file of a release the live pointer no longer names (404),
   // or a code chunk gone after a site deploy. The app tells these from a defect (a file the LIVE release names stays a
