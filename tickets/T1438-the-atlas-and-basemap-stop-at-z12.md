@@ -1,10 +1,10 @@
 # T1438 — The atlas and basemap archives stop at z12 (the map enlarges z12 beyond it)
 
-Status: OPEN — left (batch 4, `b012/4-tiles`): build both archives z12-top beside the live ones (commands below), then promote the pmtiles + sidecar; the app (#669) reads each archive's top zoom, so it needs no change at the promote
+Status: IN PROGRESS (b012/4) — built z12-top, ids proof clean, promoted; left: phone pictures (T1439), first-download number
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1438 | The atlas and basemap archives stop at z12 (the map enlarges z12 beyond it) | OPEN | — | build both archives z12-top, beside the live ones |
+| T1438 | The atlas and basemap archives stop at z12 (the map enlarges z12 beyond it) | IN PROGRESS (b012/4) | — | phone pictures (T1439); first-download number after the trims |
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in
@@ -71,3 +71,16 @@ Owner 2026-12-07 (batch 5a, asked as a dialog): the App Store first download sta
 release: basemap 225 + atlas 213 + data 58 MB) until this rebuild. This rebuild measures the new first download and sets
 `app/store-listing/listing.json` `firstDownloadMB` and `docs/ios/store/testflight-external.md` (two places) to it in
 the same PR.
+
+## Rebuilt and promoted (batch 4, 2026-12-08)
+- Built beside the live pair through heavy.sh into `data/generated/tiles-z12` (main checkout; tile code = origin/main):
+  atlas 148.9 MB (44 min; "tiles and bundle agree", tile version `70ae251e968ca3b2.3691a5feb146`), basemap 156.8 MB
+  (`basemap-81982bece16a`, sidecar by `--release-only`). Live before: atlas 207.3 MB + basemap 226.8 MB = 434 MB; now 305.7 MB.
+  The 212 MB target needs the trims (T1440, T1441, T1442, T1444, T1443, T1445) still to come in this batch.
+- ids proof (the pipeline's own PMTiles reader; `T1324-files/measure/ids.py` needs the `pmtiles` module, absent from the
+  venv): today's z13 vs the new z12: stream 1,248,309 vs 1,269,790, lake 387,483 vs 387,483, wetland 55 vs 55; 0 missing
+  in each. The 21,481 extra stream ids are the lake_link pieces put back at z12 (owner option 2).
+- Promoted: pmtiles + sidecar only (`atlas.pmtiles`, `atlas.meta.json`, `basemap.pmtiles`, `basemap.meta.json`) into the
+  tiles dir; the z13 pair is kept at `data/generated/tiles-z13-live/` for rollback and before pictures.
+- The basemap changed: the next release needs `--accept-basemap basemap-81982bece16a` (T1448) unless the trims rebuild it.
+- Left: same-place pictures on both phones (T1439), the store first-download number (after the trims).
