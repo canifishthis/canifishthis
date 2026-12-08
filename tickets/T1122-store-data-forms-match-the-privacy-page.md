@@ -42,17 +42,19 @@ repo draft `docs/play/data-safety.md`; the live form is not in the repo: "owner 
 | Crash reports | on by default, switch More > Settings > Privacy (`crashReport.ts:182`) | said | Crash Data, linked | Crash Data, linked | Crash logs, optional / owner reads |
 | Report text, email, diagnostics, screen | only on Send; screen + water id also in a crash | said | Other User Content, Email, Other Diagnostic, Product Interaction, all linked | same four rows | same types in draft / owner reads |
 | IP address | every server sees it; our worker keeps only a salted hash (`reports.ts:14`, `crashes.ts:12`) | said (Cloudflare, Esri, Open-Meteo, Apple, Google Play) | not a type | not a type | draft row 10 / owner reads |
-| Imagery, data, feeds, update servers | Esri tiles only when Satellite is on; our R2 GETs carry app version; store's own update check (`appUpdate.ts`) | said, incl. update check | none | Coarse (Esri area) | Approximate shared with Esri / owner reads |
+| Imagery, data, feeds, update servers | Satellite on: the PHONE asks Mapbox (Maxar tiles, telemetry off, `with-mapbox-trial.js:27`), the WEB asks Esri; our R2 GETs carry app version; store's own update check (`appUpdate.ts`) | ✗ names Esri only (`seo/html.ts:241`, `:292`), not Mapbox | none | ✗ Coarse (Esri area): phone shares with Mapbox | ✗ Approximate shared with Esri: phone shares with Mapbox / owner reads |
 | Satellite tile cache on the device | engine keeps viewed tiles; saved areas until removed (`imagery.ts` `IMAGERY_KEPT_*`, `IMAGERY_SAVED_PRIVACY`); never sent | said, both lines | n/a (not collected) | n/a | n/a (kept on device) |
 | Spots, photos, notes | on device only (`spots/store.native.ts`) | said | none | none ("stay on the phone") | none / owner reads |
 | Settings, recent searches | on device (`core/recentSearches.ts`: file or localStorage) | ✗ silent on recent searches (local only) | UserDefaults reason CA92.1 | none | none / owner reads |
 | Labels vs manifest | Performance Data ticked on the live label, "ahead of the app" (section 3) | | ✗ not in manifest | ticked | n/a |
 
-Fixes (5 rows disagree):
+Fixes (6 rows disagree):
 1. Play, Open-Meteo place and report map centre: the draft table and the 11-04 owner answer disagree, and the App Store
    says Coarse for the spot. Owner picks one answer (Play form, console); Claude then makes the draft match.
 2. Install id: owner ticks or drops the Analytics purpose in Play (console); the App Store entries already say both.
 3. Page: Claude adds one plain sentence that recent searches stay on the device (the owner clears the words, rule 33).
 4. Performance Data: owner unticks it in App Store Connect, or Claude adds it to the manifest with its test.
-5. Item 2 of this ticket (build 45 "not linked") is already correct in `docs/ios/APP-STORE-SUBMISSION.md` section 7 (line
+5. Satellite provider (batch 2 chat, from T1148's phone read): the page, App Store label and Play draft name Esri;
+   phones ask Mapbox. Claude rewords the page by engine (owner clears the words); owner changes the two store forms.
+6. Item 2 of this ticket (build 45 "not linked") is already correct in `docs/ios/APP-STORE-SUBMISSION.md` section 7 (line
    134); nothing was edited there.

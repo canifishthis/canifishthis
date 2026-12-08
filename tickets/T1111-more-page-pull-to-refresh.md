@@ -32,3 +32,14 @@ Left: emulator/iPhone check that the pull reaches the refresh and the result sho
 - n1_pixel_mapbox: pulling down the More page refreshes, and the Refresh data row shows its check mark. Passes.
 - n1_iphone_mapbox: NOT proven. Maestro's scripted pull showed no change, which may be Maestro's swipe on a
   ScrollView rather than the app. Left: one pull by hand on the simulator (Simulator's mouse drag), on heavy-job-2.lock.
+
+## Phone proof (b012/2, 2026-12-07 20:23)
+n1_iphone_mapbox (iOS 26.5), the installed build, the More page opened by its tab. Passes: a pull refreshes it.
+- The earlier miss was the tool, not the app. A Maestro swipe of 350 ms does not pull the list far enough to start the
+  system's refresh. The same Maestro swipe over 2500 ms (50%,25% to 50%,75%) starts it. The Simulator has no window on
+  this Mac (no Simulator.app; Xcode's DeviceHub gives none), so a mouse drag was not possible; no cliclick or idb.
+- Before (`T1111-files/ios-pull-1-before.jpg`): More at rest, Data block "All up to date", "Refresh data" row with its icon.
+- While (`ios-pull-2-while.jpg`): the page pulled down, the system spinner shown at the top, the Refresh data row shows its check mark.
+- After (`ios-pull-3-after.jpg`): the page back at rest, the row back to its icon, "All up to date", the times on the
+  rows unchanged (nothing newer to fetch, so "up to date" is the right result).
+- Not seen: a refresh that finds a new release (staging had none).

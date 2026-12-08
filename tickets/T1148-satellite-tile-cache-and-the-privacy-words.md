@@ -40,3 +40,28 @@ Acceptance (the left part): what the cache keeps on both kept phones (what, how 
 
 - [x] 2026-11-25 — Satellite tile cache → "Keep cache, reword the page" and "Only the cache rewording" (2026-11-25).
 - [x] 2026-11-25 — Clear the reworded privacy sentence about the satellite tile cache when it is drafted. → "Shortest": "Imagery is shown only while online. Satellite pictures you have looked at may be kept on your device so they load faster; they are not sent anywhere else."; the two app lines that said "never stored" → "Fix both now (Recommended)" (2026-11-26, map engine chat dialog).
+
+## Phone proof (b012/2, 2026-12-07 20:23)
+Both kept phones, satellite on (Layers, Satellite), online, panned a little, then the engine's cache read with sqlite3.
+The phones run Mapbox's engine (not MapLibre), and the phone satellite is Mapbox Satellite (Maxar), not Esri.
+Pictures: `T1148-files/ios-satellite-on.jpg`, `android-satellite-on.jpg`.
+- Where: `.mapbox/map_data/map_data.db` (SQLite) in the app's private data: iOS `Library/Application Support/.mapbox`,
+  Android `files/.mapbox` (the build is not debuggable, so `run-as` was refused; read with `adb root`).
+- Yes, imagery is stored. Table `tiles`, url_template `mapbox://tiles/mapbox.satellite/{z}/{x}/{y}{ratio}.png` (z4-12) and
+  `.../{z}/{x}/{y}.webp` (z0-15, low zoom). The tile pictures are in the `data` column.
+  iPhone: 60 imagery tiles, 2.4 MB. Android: 119 imagery tiles, 5.2 MB. The pan on the iPhone added new rows
+  (accessed times of the run); on Android the rows were already there and the count did not change.
+- How long: the `expires` column is about 30 days after the fetch (min 28 days, max 30 days = 2592000 s), `must_revalidate` = 1 on every
+  imagery row. This matches the server: one tile fetched (`api.mapbox.com/v4/mapbox.satellite/8/40/87@2x.png`)
+  answered `cache-control: max-age=43200,s-maxage=2592000` and `x-mapbox-offline-ttl: 2592000`, with an ETag and Last-Modified.
+  So the SDK keeps a tile on disk for the offline-ttl (30 days), not the 12 h max-age.
+- How big: the whole file is 54 to 57 MB (iPhone 56.6 MB plus a 1.1 MB wal; Android 54.2 MB). Of that, about 46 to 49 MB is the
+  app's own map data (3400 to 4000 `http://127.0.0.1:port/...mvt` tiles from its local server); imagery is 2 to 5 MB.
+  The limit was not read: the app sets none (no cache size, clear or ambient call in app/apps or app/packages; the
+  only Mapbox store it uses is the corridor TileStore regions). The file is already above MapLibre's 50 MB default, so the
+  old "50 MB" in imagery.ts line 140 does not describe Mapbox; the SDK's own default applies. The `regions` table is empty.
+- Web browser (Esri on the web; for Mapbox's headers): a browser HTTP cache obeys `max-age` (12 h; `s-maxage` is for shared
+  caches only), stores the tile on disk until it is evicted, and after 12 h asks again with the ETag (a 304 if unchanged).
+  No `no-store` is sent. So the web keeps a picture about 12 h, the phones 30 days.
+- Not checked: Esri's headers (web only); the iPhone/Android expiry after a real 30-day wait; Android's `accessed` stamp.
+Sentence: keep "may be kept": the phones do keep imagery (up to 30 days), but the web differs (12 h, Esri headers not read) and the engine decides, so "may" stays true everywhere; "are kept" would only be sure on the phones.
