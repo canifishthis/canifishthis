@@ -11,7 +11,8 @@ import { TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
 import { hitProps } from "../regs/hit";
 import { openLink } from "../openLink";
-import { BREAK_ANYWHERE, GroupHead } from "./Licences";
+import { GroupHead } from "./Licences";
+import { BREAK_ANYWHERE } from "../breakAnywhere";
 
 export function NoticesList({ vm, palette }: { vm: NoticesVM; palette: Palette }) {
   return (

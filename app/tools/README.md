@@ -30,6 +30,7 @@ Node scripts and their tests for the app workspace, run from `app/`. Every top-l
 |---|---|
 | `build-style.mjs` | `layers.source.json` + tokens + themes to `style.json` (`style`, `style:build`) |
 | `build-spinner.mjs` | the loading fish baked into a sprite strip (`spinner`, `spinner:build`, `spinner:view`) |
+| `build-notices.mjs` | the open-source list and licence texts from the lockfile (`notices`, `notices:build`) |
 | `build-coho.mjs` | the coho loader's sprite sheets (`coho`, `coho:build`) |
 | `build-adipose.mjs` | the "hatchery or wild?" sheet's two drawings (`adipose`, `adipose:build`) |
 | `build-switch-fish.mjs` | the map switch's two painted fish, cut from the originals by `switch_fish_cut.py` (`switch-fish`, `switch-fish:build`) |

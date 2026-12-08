@@ -10,6 +10,7 @@ import { CHANGELOG_WORDS, changelogVM, LICENCE_WORDS, MENU_WORDS, PRIVACY_URL, W
 import { Credits } from "../Credits";
 import { LicencesList } from "./Licences";
 import { NoticesList } from "./Notices";
+import { BREAK_ANYWHERE } from "../breakAnywhere";
 import { TYPE } from "../type";
 import { useCappedScale } from "../textScale";
 import { SPACE, type Palette } from "../theme";
@@ -23,8 +24,6 @@ const open = (url: string) => { void openLink(url); };
 const officialAt = (url: string) => () => openOfficial(url);
 
 /** (T243) a link on its own line is a 44 px row (the touch-target floor), its words centred in it */
-/** (T1203) a long id (a tile version, a release) breaks wherever it must at a large text size, never runs off the screen (the web's `overflow-wrap`; a phone breaks a long word itself) */
-const BREAK_ANYWHERE = { overflowWrap: "anywhere" } as Record<string, unknown>;
 const LINK_ROW = { minHeight: 44, justifyContent: "center" } as const;
 
 export function AboutPage({ vm, palette, onSources, onReport, onChangelog, onDeveloper }: { vm: AboutVM; palette: Palette;

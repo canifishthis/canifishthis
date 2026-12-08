@@ -12,9 +12,8 @@ import { SPACE, type Palette } from "../theme";
 import { Divider } from "../Divider";
 import { hitProps } from "../regs/hit";
 import { openLink } from "../openLink";
+import { BREAK_ANYWHERE } from "../breakAnywhere";
 
-/** (T1203) a long id (the tile build) breaks wherever it must at a large text size, never runs off the screen */
-export const BREAK_ANYWHERE = { overflowWrap: "anywhere" } as Record<string, unknown>;
 /**
  * (T1380, the owner's picture `T1380-sources-A.png`) A PUBLISHER'S HEADING: the section heading's size, in ink, a rule under it. The
  * closest shared parts are `TYPE.sectionHead` and `Divider` (a `line` rule, not the picture's ink one); no shared part joins them.
