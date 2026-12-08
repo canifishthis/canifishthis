@@ -45,6 +45,12 @@ export interface WaterSource {
    * none (a core cut before `item_area`).
    */
   searchIndex(): Promise<SearchIndexData<IndexWater, PlaceHit>>;
+  /**
+   * (T1425) The point of every search water whose display name another shares (core `item_place`, pipeline
+   * `answers/place/facts.py`): item id -> [lon, lat], the app's `pointOfGeoRows` to 6 decimals, for `tellPlacesApart`.
+   * Empty: no such water, or a core cut before the table (ADDITIVE in core/1) — never a made-up point.
+   */
+  itemPoints(): Promise<ReadonlyMap<string, readonly [number, number]>>;
   /** The group names that only point (`PointerHit`) whose name is, or starts with, `q` — ordered by `rankPointers`. */
   searchPointers(q: string, limit: number): Promise<readonly PointerHit[]>;
   /**

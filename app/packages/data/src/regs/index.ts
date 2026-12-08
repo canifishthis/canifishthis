@@ -5,6 +5,7 @@
 export * from "./blob";
 export * from "./store";
 export * from "./reads";
+export * from "./placeFacts";
 export * from "./inputs";
 export * from "./waterGroup";
 export * from "./visible";
