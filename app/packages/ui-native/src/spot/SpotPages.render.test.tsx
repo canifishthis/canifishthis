@@ -297,6 +297,15 @@ describe("the next few days on a spot page (T1317)", () => {
     expect(screen.queryByTestId("spot-day-why")).toBeNull();
     expect(best.getAttribute("aria-label")).toContain("Wed");
   });
+  it("(T1379) the ring and aria-selected follow the tapped day; before a tap they sit on the best day", () => {
+    render(spotPage(spot([visit(1)]), LIGHT, { like: LIKE }));
+    const sel = () => [0, 1].map((i) => screen.getByTestId(`spot-forecast-day-${i}`).getAttribute("aria-selected"));
+    expect(sel()).toEqual(["false", "true"]);
+    fireEvent.click(screen.getByTestId("spot-forecast-day-0"));
+    expect(sel()).toEqual(["true", "false"]);
+    fireEvent.click(screen.getByTestId("spot-forecast-day-0"));
+    expect(sel()).toEqual(["false", "true"]);
+  });
   it("says the note, and nothing else, when no day can be compared", () => {
     render(spotPage(spot([visit(1)]), LIGHT, { like: { ...(LIKE as object), days: null, note: "Nothing was recorded to compare with." } as never }));
     expect(screen.getByTestId("spot-forecast-none").textContent).toBe("Nothing was recorded to compare with.");

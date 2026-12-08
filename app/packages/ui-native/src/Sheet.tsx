@@ -23,6 +23,7 @@ import { hitProps } from "./regs/hit";
 import { BottomInset } from "./WindowInset";
 import { Chip } from "./Chip";
 import { ModalBack } from "./ModalBack";
+import { BREAK_ANYWHERE } from "./breakAnywhere";
 import { CoachScrollContext, useCoachScroller } from "./coachScroll";
 
 /**
@@ -34,7 +35,6 @@ const DONE_HIT = hitProps({ w: 34, h: TYPE.bodyStrong.lineHeight });
  *  the app (map and regs alike). It was "DONE", 11 px caps — the only all-caps control on a regs sheet, against the
  *  prototype's own rule (#7: caps only on section kickers; `.done { text-transform: none }`) and the smallest word in it. */
 const DONE_WORD = TYPE.bodyStrong;
-const BREAK_ANYWHERE = { overflowWrap: "anywhere" } as Record<string, unknown>;
 const OPTION_HIT = hitProps({ w: 44, h: 44 });
 /**
  * (T82 O5, Claude 2026-10-23) THE SHEET'S TITLE: the screen face at 19 px on a 23 px line. It spread TYPE.screen (23 on

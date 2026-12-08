@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  ATLAS_MAX_ZOOM, BASEMAP_MAX_ZOOM, CAMERA_MAX_ZOOM, FIT_MAX_ZOOM, MAGNITUDE_LADDER, MIN_ZOOM, fitAtMost,
+  ATLAS_MAX_ZOOM, BASEMAP_MAX_ZOOM, CAMERA_MAX_ZOOM, FIT_MAX_ZOOM, LADDER_LAST_ZOOM, MAGNITUDE_LADDER, MIN_ZOOM, fitAtMost,
   zoomForMagnitude,
 } from "./ladder";
 import * as core from "./index";
@@ -24,20 +24,22 @@ function fitZoom(b: readonly [number, number, number, number], w: number, h: num
 }
 
 describe("the zoom ceilings", () => {
-  it("the camera goes five zooms past the tiles; the sources stop where their archives stop", () => {
+  it("the camera goes six zooms past the tiles; the sources stop where their archives stop", () => {
     expect({ min: MIN_ZOOM, atlas: ATLAS_MAX_ZOOM, basemap: BASEMAP_MAX_ZOOM, camera: CAMERA_MAX_ZOOM,
              fit: FIT_MAX_ZOOM })
-      .toEqual({ min: 4, atlas: 13, basemap: 13, camera: 18, fit: 14 });
+      .toEqual({ min: 4, atlas: 12, basemap: 12, camera: 18, fit: 14 });
   });
 
   it("no source's deepest zoom is the camera's — a source raised to it fetches tiles that do not exist", () => {
     expect([ATLAS_MAX_ZOOM, BASEMAP_MAX_ZOOM].map((z) => z < CAMERA_MAX_ZOOM)).toEqual([true, true]);
   });
 
-  it("the ladder's bottom rung is the atlas's deepest zoom, not the camera's", () => {
-    // every reach exists at z13 (T85); a gauge on an unnumbered creek appears with it, not five zooms later
-    expect([MAGNITUDE_LADDER[MAGNITUDE_LADDER.length - 1], zoomForMagnitude(0), zoomForMagnitude(null)])
-      .toEqual([[0, 13], 13, 13]);
+  it("the ladder's bottom rung is z13, one past the atlas's deepest zoom (T1438), and not the camera's", () => {
+    // every reach has its rung at z13 (T85); the tile holds it from z12, marked `lt`, and the style shows it from z13: a
+    // gauge on an unnumbered creek appears with it, not five zooms later
+    expect([MAGNITUDE_LADDER[MAGNITUDE_LADDER.length - 1], zoomForMagnitude(0), zoomForMagnitude(null),
+            zoomForMagnitude(0) - ATLAS_MAX_ZOOM, LADDER_LAST_ZOOM])
+      .toEqual([[0, 13], 13, 13, 1, 13]);
   });
 
   it("there is no bare MAX_ZOOM to reach for: every caller names which ceiling it means", () => {

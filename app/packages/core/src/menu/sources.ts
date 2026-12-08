@@ -7,6 +7,8 @@ import { ICON_CREDIT } from "../iconSet";
 import { WORDS } from "../regs/words";
 import type { HydatNotice } from "../staleness";
 import { CREDITS, LICENCES } from "../sources.generated";
+import { licencesVM, type LicencesInput, type LicencesVM } from "./licences";
+import { noticesVM, type NoticesVM } from "./notices";
 import { MENU_WORDS, PUBLISHERS } from "./words";
 
 /** One source's last update as the release states it (`sources.<key>`, pack.generated.ts `SourceFact`). */
@@ -62,13 +64,6 @@ export interface SourcesInput {
 
 export type SourceDateKey = keyof typeof MENU_WORDS.sources.names;
 
-/** (T167) One source on the Sources and credits page: its name, who publishes it, and its exact edition or build. */
-export interface SourceCreditVM {
-  readonly k: SourceDateKey; readonly name: string; readonly from: string;
-  /** the synopsis's edition title, the map tiles' version — the exact thing in use, or null */
-  readonly detail: string | null;
-}
-
 /** The order the screen lists them: the regulations, the map, the water, the sky. */
 export const SOURCE_ORDER: readonly SourceDateKey[] =
   ["synopsis", "inseason", "dfo", "fwa", "tiles", "basemap", "hydat", "feed", "forecast", "weather", "imagery"];
@@ -78,7 +73,10 @@ export interface SourcesPicturesVM { readonly label: string; readonly lines: rea
 
 export interface SourcesVM {
   readonly intro: string;
-  readonly rows: readonly SourceCreditVM[];
+  /** (T1380) the ONE list: every source grouped by publisher, its licence and wording (the registry's rows) */
+  readonly licences: LicencesVM;
+  /** (T1100) the shipped packages and fonts, generated from the lockfile */
+  readonly notices: NoticesVM;
   /** (T43) every fish picture the app can show, credited once */
   readonly pictures: SourcesPicturesVM;
   /** (N1) the icon set's credit: Lucide's ISC notice, which every copy must carry */
@@ -86,17 +84,15 @@ export interface SourcesVM {
 }
 
 /**
- * (T167) THE SOURCES AND CREDITS PAGE: each source's name and who publishes it, in the More tab's order; the exact
- * edition (the synopsis's title, as the release states it) and the map tiles' build version where known. No dates, no
- * freshness: those are the More tab's list (more.ts `dataVM`), drawn there once.
+ * (T167, T1380) THE SOURCES AND CREDITS PAGE: one list, each publisher with its sources under it (the registry's rows, with
+ * the Synopsis edition and the map tiles' build said under the row they belong to), then the fish and icon credits, then the
+ * open-source software and fonts. No dates, no freshness: those are the More tab's list (more.ts `dataVM`), drawn there once.
  */
-export function sourcesVM(s: { edition: string | null; tiles: string | null }): SourcesVM {
-  const w = MENU_WORDS.sources;
-  const detail = (k: SourceDateKey): string | null =>
-    k === "synopsis" ? s.edition : k === "tiles" && s.tiles ? w.version(s.tiles) : null;
+export function sourcesVM(s: LicencesInput): SourcesVM {
   return {
-    intro: w.intro,
-    rows: SOURCE_ORDER.map((k) => ({ k, name: w.names[k], from: w.from[k], detail: detail(k) })),
+    intro: MENU_WORDS.sources.intro,
+    licences: licencesVM(s),
+    notices: noticesVM(),
     // (T43) the regs page's foot lists only its own pictures' lines; this is the whole list, once
     pictures: { label: WORDS.FISH_PICTURES, lines: FISH_CREDITS },
     icons: ICON_CREDIT,

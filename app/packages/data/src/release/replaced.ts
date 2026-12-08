@@ -9,6 +9,9 @@
  *
  *   live       the live manifest names this path (or the folder it is in): the file is missing from the release the
  *              server serves now — a DEFECT, reported as it is (W46: never quieted)
+ *   previous   (T1064) the live pointer does not name it but the previous pointer (`manifest.previous.json`, the release
+ *              production keeps for a rollback) does: a file the server promised to keep is gone — a pruned-too-early
+ *              DEFECT, reported as it is; without this a page opened on the previous release would read as "replaced"
  *   replaced   the manifest this page opened names it and the live one does not: the page is older than what is served
  *              (a KNOWN state: said to the reader with one action, reported as `expected`)
  *   not-ours   neither names it, or it is not under the release root: reported as it is
@@ -17,7 +20,7 @@
  */
 import type { Manifest } from "../manifest";
 
-export type ReplacedVerdict = "live" | "replaced" | "not-ours";
+export type ReplacedVerdict = "live" | "previous" | "replaced" | "not-ours";
 
 type Named = Pick<Manifest, "data_release" | "files" | "tiles" | "basemap"> & { synopsis?: { url?: string } | null };
 
@@ -50,10 +53,12 @@ export function releasePath(url: string, base: string): string | null {
  * Which of the three a 404 on `url` is, given every manifest this page has opened (`opened`: a read made on a set the
  * page has since replaced by an apply is judged against that set, T1016 review) and the live one (see the head).
  */
-export function replacedVerdict(url: string, base: string, opened: readonly Named[], live: Named): ReplacedVerdict {
+export function replacedVerdict(url: string, base: string, opened: readonly Named[], live: Named,
+                                previous: Named | null = null): ReplacedVerdict {
   const path = releasePath(url, base);
   if (path === null) return "not-ours";
   if (names(live, path)) return "live";
+  if (previous && names(previous, path)) return "previous";
   return opened.some((m) => names(m, path)) ? "replaced" : "not-ours";
 }
 
@@ -91,6 +96,23 @@ export function createReplacedProbe(o: { manifestUrl: string; releaseBase: strin
       return m;
     } finally { clearTimeout(timer); }
   })().finally(() => { reading = null; }));
+  // (T1064) the kept previous release's pointer: none on the first promote (a 404: no previous); a read that fails otherwise
+  // throws, as the live pointer's does (the caller reports the 404 as it is)
+  const previousUrl = o.manifestUrl.replace(/manifest\.json(?=$|[?#])/, "manifest.previous.json");
+  let readingPrev: Promise<Named | null> | null = null;
+  const previous = (): Promise<Named | null> => (readingPrev ??= readPrevious().finally(() => { readingPrev = null; }));
+  const readPrevious = async (): Promise<Named | null> => {
+    if (previousUrl === o.manifestUrl) return null;
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), o.timeoutMs ?? POINTER_MS);
+    try {
+      const r = await f(previousUrl, { cache: "no-store", signal: stop.signal });
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(`manifest.previous.json: HTTP ${r.status}`);
+      const m = JSON.parse(await r.text()) as Named;
+      return m && typeof m.data_release === "string" && m.files ? m : null;
+    } finally { clearTimeout(timer); }
+  };
   const covers = (url: string) => releasePath(url, o.releaseBase) !== null;
   return Object.assign(async (url: string) => {
     const opened = o.opened();
@@ -98,7 +120,9 @@ export function createReplacedProbe(o: { manifestUrl: string; releaseBase: strin
     if (!opened.length || !covers(url)) return { verdict: "not-ours" as const, live: inUse, opened: null };
     const live = await pointer();
     const path = releasePath(url, o.releaseBase)!;
-    return { verdict: replacedVerdict(url, o.releaseBase, opened, live), live: live.data_release,
+    // only asked when the live pointer does not name it: the common defect (live) needs no second read
+    const prev = names(live, path) ? null : await previous();
+    return { verdict: replacedVerdict(url, o.releaseBase, opened, live, prev), live: live.data_release,
              opened: opened.find((m) => names(m, path))?.data_release ?? null };
   }, { covers });
 }

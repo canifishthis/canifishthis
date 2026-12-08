@@ -1,9 +1,9 @@
 # T1403 — Text sizes from tokens, not overrides; map depth lines follow the Depth units setting
-Status: OPEN
+Status: PARTIAL — 0.12.0; item 4 DONE (6a7558ee3, 1db523b1e, 01172dccc); left (Claude): items 1-3
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1403 | Text sizes from tokens, not overrides; map depth lines follow the Depth units setting | OPEN | — | all (Claude) |
+| T1403 | Text sizes from tokens, not overrides; map depth lines follow the Depth units setting | PARTIAL — item 4 DONE | 6a7558ee3, 1db523b1e, 01172dccc | items 1-3 (Claude) |
 
 Source: the independent review of T1401 (`feat/ui-sweep`), 2026-12-04. Items it found that are real but not bugs, and
 too wide to fold into that PR. Release: the one after T1401.
@@ -30,3 +30,16 @@ Size: M. Owner: no new look, except 4's pictures.
 
 ## Owner (2026-12-07)
 - [x] Item 4 (pictures `T1411-files/step5-b/T1403-*.png`) → "a chosen unit but maybe we should add a set up settings on first load to have user select units for app then in settings they could change it later": each depth line shows only the unit chosen in Depth units (option A); the first-open units choice is T1458 (pictures first).
+
+## Built: item 4 (2026-12-07, branch feat/T1379-T1403-spot-page)
+- `layers.source.json` `label.feetSuffix` now builds the feet text into layer metadata `app:text-field-feet`; the style's
+  `text-field` is metres only ("22 m"). `depth-unit.ts` (`@app/map`) writes the feet text ("72 ft") from the Depth units
+  setting: the web restyles live (`web/useDepthLabels.ts`, `setLayoutProperty`), the phone's style is composed with it
+  (`composePhoneStyle` `depthUnit`, a style swap). `DepthUnitMapRoot` (ui-native, in App.tsx) hands the setting to the map.
+- Style golden re-recorded (`STYLE_GOLDEN=write`): only the two `__label` layers move. Tests: `tools/depth-unit.test.ts`,
+  `tools/depth-lines.test.ts`. Pictures: `/private/tmp/claude-502/s/347619679651/scratchpad/s5-spot/` (web 900 and 390,
+  metres and feet, light and dark, `before-` and `after-`; phone: `android-depth-1-metres.png`, `android-depth-2-feet.png`, one unit each,
+  the label swapped by the setting with no restart; the iPhone depth pictures were not made: the sim's Settings page could not be scrolled by the test bed).
+- Not in this change: items 1-3, and T1458 (units on first open).
+
+Independent review of item 4 (2026-12-07): no blocker. The phone's composed style got a feet test (01172dccc). Still untested: the web hook `useDepthLabels` against a mocked map and `DepthUnitMapRoot`'s context hand-over (verified by the pictures only).

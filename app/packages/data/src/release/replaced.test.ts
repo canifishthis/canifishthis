@@ -54,13 +54,13 @@ describe("createReplacedProbe", () => {
     const asked: unknown[] = [];
     let answer: Response = new Response(JSON.stringify(C));
     const probe = createReplacedProbe({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, opened: () => [A],
-      fetch: (async (u: RequestInfo | URL, i?: RequestInit) => { asked.push([String(u), i?.cache]); return answer; }) as typeof fetch });
+      fetch: (async (u: RequestInfo | URL, i?: RequestInit) => { asked.push([String(u), i?.cache]); return answer.clone(); }) as typeof fetch });
     const both = await Promise.all([probe(`${BASE}r-a/core-aaaa.sqlite.gz`), probe(`${BASE}tiles/t.1/bc_outside.geojson`)]);
     expect(both).toEqual([{ verdict: "replaced", live: "r-c", opened: "r-a" }, { verdict: "replaced", live: "r-c", opened: "r-a" }]);
-    expect(asked).toEqual([[`${BASE}manifest.json`, "no-store"]]);
+    expect(asked).toEqual([[`${BASE}manifest.json`, "no-store"], [`${BASE}manifest.previous.json`, "no-store"]]);
     expect(probe.covers("https://data.test/feeds/live/x.json")).toBe(false);
     expect(await probe("https://data.test/feeds/live/x.json")).toEqual({ verdict: "not-ours", live: "r-a", opened: null });
-    expect(asked).toHaveLength(1);
+    expect(asked).toHaveLength(2);
     answer = new Response("nope", { status: 503 });
     await expect(probe(`${BASE}r-a/core-aaaa.sqlite.gz`)).rejects.toThrow(`the release pointer could not be read: ${BASE}manifest.json: HTTP 503`);
   });
@@ -87,5 +87,34 @@ describe("(T1016 review) every opened set, and a stalled pointer", () => {
     expect((await first as Error).name).toBe("AbortError");
     void probe(`${BASE}r-a/core-aaaa.sqlite.gz`).catch(() => {});
     expect(asks).toBe(2);
+  });
+});
+
+describe("(T1064) a file the kept previous release names is a defect, not `replaced`", () => {
+  const B = man("r-b", "t.2");
+  it("the verdict is `previous` when the previous pointer names it and the live one does not", () => {
+    expect(replacedVerdict(`${BASE}r-b/core-aaaa.sqlite.gz`, BASE, [B], C, B)).toBe("previous");
+    // two releases behind (the previous pointer does not name it): still the known `replaced`
+    expect(replacedVerdict(`${BASE}r-a/core-aaaa.sqlite.gz`, BASE, [A], C, B)).toBe("replaced");
+    // no previous pointer: as before
+    expect(replacedVerdict(`${BASE}r-b/core-aaaa.sqlite.gz`, BASE, [B], C, null)).toBe("replaced");
+  });
+  it("the probe reads manifest.previous.json: a 404 on the kept release is `previous`; no previous pointer (404) changes nothing; one that cannot be read (bad JSON, any status but 404) throws", async () => {
+    const asked: string[] = [];
+    let prev: Response = new Response(JSON.stringify(B));
+    const probe = createReplacedProbe({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, opened: () => [B],
+      fetch: (async (u: RequestInfo | URL) => { asked.push(String(u));
+        return String(u).endsWith("manifest.previous.json") ? prev.clone() : new Response(JSON.stringify(C)); }) as typeof fetch });
+    expect(await probe(`${BASE}r-b/core-aaaa.sqlite.gz`)).toMatchObject({ verdict: "previous", live: "r-c" });
+    expect(asked).toEqual([`${BASE}manifest.json`, `${BASE}manifest.previous.json`]);
+    prev = new Response("gone", { status: 404 });
+    expect(await probe(`${BASE}r-b/core-aaaa.sqlite.gz`)).toMatchObject({ verdict: "replaced" });
+    prev = new Response("{", { status: 200 });
+    await expect(probe(`${BASE}r-b/core-aaaa.sqlite.gz`)).rejects.toThrow();
+    // (review) any status but 404 is a read that failed, not "no previous": a 503 or 403 throws too
+    for (const status of [503, 403, 500]) {
+      prev = new Response("down", { status });
+      await expect(probe(`${BASE}r-b/core-aaaa.sqlite.gz`)).rejects.toThrow(String(status));
+    }
   });
 });

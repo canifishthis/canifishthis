@@ -10,6 +10,7 @@
  * style spec can express belongs in the style, not here.
  */
 export { Map } from "./Map";
+export { MapDepthUnitContext } from "./depth-unit";
 export type { MapProps, Camera, MapSpots, MapStretch } from "./map-props";
 export { type TileEndpoints, type ReadRange } from "./endpoints";
 export { runtimeStyle } from "./runtime-style";

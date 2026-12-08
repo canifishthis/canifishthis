@@ -24,9 +24,21 @@ held before, and never the list.
 curation-review tool can tell that a release IS the bundle beside it (and so carries each entry's digest, the bundle's
 `entry_digests`) without opening a shipped file. The app ignores it.
 
-A data release built on an atlas is compatible with EVERY tile build of that atlas: `compatible` names the sid space
-only. `tiles.current` is filled from the tile version folder when one exists (P18; the tile rebuild is human-run), else
-null: the app then keeps the tiles it holds when their handles match.
+A data release built on an atlas is compatible with EVERY tile build of that atlas (`compatible` names the sid space
+only), unless a tile build hides what the release did not prove (T1276, `tiles_compatible`). `tiles.current` is filled
+from the tile version folder when one exists (P18; the tile rebuild is human-run), else null: the app then keeps the
+tiles it holds when they match `compatible`.
+
+(T1276) THE CALM VINTAGE. A tile build first draws some side channels only zoomed in (`tiles/calm.py`); the bundle build
+proves those pieces against its own answers (`bundle/calm.check`), for the CURRENT tile build only. An older tile build
+of the same atlas, cut from an older reach run, may hide a piece this release answers otherwise (a channel that since
+gained its own closure). So `compatible` stays `["<handles16>.*"]` only when every tile build of this sid space under
+the release root hides nothing outside the proven set (`calm.RECORD` in its folder); else it names the exact ids that
+do (the current one first), and the app refuses any other pairing (`tiles-incompatible`) and fetches the current
+tiles. A build with no record proves nothing. A narrowed list is part of the release id (`rebase.said_of`); the
+wildcard is not, so every release cut before T1276 keeps its id. A build pruned from the release root is outside what
+a release can judge; a phone installs data and tiles as one set (`install.ts`), so it never pairs new data with old
+tiles while the manifest names current ones.
 """
 from __future__ import annotations
 
@@ -50,13 +62,14 @@ SOURCE_KEYS = sources.RELEASE_KEYS
 def manifest(data_release: str, files: Dict[str, dict], handles16: str, *, tiles: Optional[dict] = None,
              basemap: Optional[dict] = None, valid_until: Optional[str] = None,
              regs_versions: Optional[dict] = None, sources: Optional[dict] = None,
-             bundle: Optional[dict] = None, synopsis: Optional[dict] = None) -> dict:
+             bundle: Optional[dict] = None, synopsis: Optional[dict] = None,
+             compatible: Optional[List[str]] = None) -> dict:
     # (T1269) THE RETIRED NAME IS REFUSED AT RUN TIME, not only by a test over the contract: apps up to 0.9.0 read `lakes`
     # and would light their Depth colouring from it with no depth credit. The lake facts ship as `lake-facts`.
     if LF.RETIRED_FILE in files:
         raise ValueError(f"release {data_release}: a file named `{LF.RETIRED_FILE}` is retired (apps up to 0.9.0 read it "
                          f"and colour Depth with no depth credit); the lake facts ship as `{LF.RELEASE_FILE}`")
-    t = {"compatible": [f"{handles16}.*"], "current": None, "assets": None, "mask": None, **(tiles or {})}
+    t = {"compatible": compatible or [f"{handles16}.*"], "current": None, "assets": None, "mask": None, **(tiles or {})}
     out = {"format": FORMAT, "data_release": data_release, "tiles": t, "basemap": basemap, "files": files,
            "regulations": {"valid_until": valid_until, "versions": regs_versions}}
     if sources is not None:
@@ -208,8 +221,30 @@ def sources_block(data_dir, *, synopsis_title: str, dfo_rules) -> dict:
             "hydat": {"date": _day(hydat.read_text()) if hydat.exists() else None}}
 
 
+def narrowed(compatible) -> Optional[List[str]]:
+    """(T1276) `tiles.compatible` when it names exact tile ids, None when it is the one sid-space wildcard (the
+    default, `manifest`): only a narrowed list is part of the release id."""
+    c = list(compatible or ())
+    return None if not c or (len(c) == 1 and c[0].endswith(".*")) else c
+
+
+def tiles_compatible(release_root, handles16: str, current: str, proven: frozenset) -> Optional[List[str]]:
+    """(T1276) Which tile builds a release proved against `proven` (the pieces its bundle checked, `bundle.calm.check`)
+    may pair with: None (the wildcard) when every build of this sid space under `release_root` hides nothing else, else
+    the exact ids that do, `current` first. A build with no record (`calm.read_record`) proves nothing."""
+    from pipeline.deliver.tiles.calm import read_record
+    ok, bad = [current], []
+    for d in sorted((Path(release_root) / "tiles").glob(f"{handles16}.*")):
+        if d.name == current or not d.is_dir():
+            continue
+        hidden = read_record(d)
+        (ok if hidden is not None and hidden <= proven else bad).append(d.name)
+    return ok if bad else None
+
+
 def tiles_block(release_root, handles16: str, tiles_meta) -> Optional[dict]:
-    """`tiles.current/assets/mask` from the tile set the PROMOTED tiles are, or None (unstamped or not built yet).
+    """`tiles.current/assets/mask` from the tile set the PROMOTED tiles are, or None (unstamped or not built yet); and
+    `compatible` when it must name exact tile builds (T1276, `tiles_compatible`).
 
     Which set is current is what `tiles_meta` (data/generated/tiles/atlas.meta.json) says it is, never "the last folder
     by name": the build half of a version is a hash, so name order is arbitrary. A stamped version from another sid
@@ -236,6 +271,17 @@ def tiles_block(release_root, handles16: str, tiles_meta) -> Optional[dict]:
         return {"url": f"tiles/{v.name}/{p.relative_to(v)}", "bytes": p.stat().st_size,
                 "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
     out = {"current": {"id": v.name, **entry(v / f"atlas-{v.name}.pmtiles")}, "mask": entry(v / "bc_outside.geojson")}
+    # (T1276) the pieces the bundle proved are the ones the tiles beside `tiles_meta` hide (the build reads that set)
+    from pipeline.deliver.bundle.calm import load as calm_of
+    from pipeline.deliver.tiles.calm import read_record
+    proven = frozenset(p for p, _r, _z in calm_of(meta.parent)[0])
+    kept = read_record(v)
+    if kept is not None and kept != proven:
+        raise SystemExit(f"release: {v} records other hidden side channels than {meta.parent}/layers holds — the "
+                         "promoted tiles are not the build the bundle was proved against; rebuild the tiles")
+    narrow = tiles_compatible(release_root, handles16, version, proven)
+    if narrow is not None:
+        out["compatible"] = narrow
     assets = sorted(v.glob("map-assets-*/assets.json"))
     if assets:
         from pipeline.deliver.tiles.assets import ensure_pack, files_sha256, unpacked_bytes

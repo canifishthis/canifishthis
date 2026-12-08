@@ -47,7 +47,9 @@ export function SheetBlockView(p: { b: SheetBlock; layout?: LayoutClass;
   /** (T868) the sheet's first block: a group card there sits under the sheet's title rule and draws no rule of its own */
   first?: boolean;
   /** (T1031 item 3) the sheet's title: what its Source line's links are spoken for (T60) */
-  title: string } & SheetBodyProps) {
+  title: string;
+  /** (T1380) the Glossary page's term: its Synopsis page line one text step bigger (owner 2026-12-07), still the one inline link */
+  bigPages?: boolean } & SheetBodyProps) {
   const { b, palette } = p, actions = actionsOf(p);
   const body = (bs: readonly SheetBlock[]) => bs.map((x, i) => <SheetBlockView key={i} {...p} first={false} b={x} />);
   switch (b.k) {
@@ -76,7 +78,8 @@ export function SheetBlockView(p: { b: SheetBlock; layout?: LayoutClass;
     case "source":
       return <SourceRow vm={lineSourcesOf(b.line, p.title)} palette={palette} onBook={actions.onBook} onSheet={actions.onSheet} testID="sheet-source" />;
     case "pages": case "link":
-      return <View style={{ marginTop: 8 }}><LineText line={b.line} style={TYPE.meta} color={palette.sub} palette={palette} actions={actions} linkStyle={TYPE.metaBold} /></View>;
+      return <View style={{ marginTop: 8 }}><LineText line={b.line} style={p.bigPages ? TYPE.body : TYPE.meta} color={palette.sub} palette={palette} actions={actions}
+                                                      linkStyle={p.bigPages ? TYPE.bodyStrong : TYPE.metaBold} /></View>;
     case "group": return <View style={{ marginHorizontal: -GUTTER }}><GroupCard g={b.group} titled={b.titled} ruled={!p.first} more={b.more !== false} palette={palette} actions={actions} images={p.fish} /></View>;
     case "rowTitle":
       return (

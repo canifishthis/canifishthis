@@ -984,6 +984,10 @@ def ship(work: Path, files: Dict[str, Path], handles: str, out_root: Path, *, da
     stated in the manifest (`manifest.bundle_block`, T133) and are part of what the id covers."""
     from pipeline.deliver.release import manifest as MAN
     said_bundle = MAN.bundle_block(bundle) if bundle is not None else None
+    # (T1276) a `compatible` naming exact tile builds is said on its own (`rebase.said_of`); the wildcard is the default
+    compatible = MAN.narrowed((tiles or {}).get("compatible"))
+    if compatible:
+        tiles = {k: v for k, v in tiles.items() if k != "compatible"}
     entries = {}
     for name, raw in sorted(files.items()):
         sha = _sha(raw)
@@ -1010,7 +1014,8 @@ def ship(work: Path, files: Dict[str, Path], handles: str, out_root: Path, *, da
     # The id covers EVERYTHING the manifest says, not only the files: an app keeps a release by its id, so a
     # manifest-only change (valid_until, a source date, the tiles pairing) under the same id would never be fetched.
     said = {"tiles": tiles, "basemap": basemap, "valid_until": valid_until, "regs_versions": regs_versions,
-            "sources": sources, "synopsis": said_synopsis, **({"bundle": said_bundle} if said_bundle is not None else {})}
+            "sources": sources, "synopsis": said_synopsis, **({"bundle": said_bundle} if said_bundle is not None else {}),
+            **({"compatible": compatible} if compatible else {})}
     from pipeline.deliver.release.rebase import id_of            # (T435) the one formula; rebase recomputes with it
     rid = data_release or id_of(entries, said)
     for e in entries.values():
@@ -1018,7 +1023,8 @@ def ship(work: Path, files: Dict[str, Path], handles: str, out_root: Path, *, da
     if said_synopsis is not None:
         said_synopsis = {**said_synopsis, "url": f"{rid}/{said_synopsis['url']}"}
     man = MAN.manifest(rid, entries, handles, tiles=tiles, basemap=basemap, valid_until=valid_until,
-                       regs_versions=regs_versions, sources=sources, bundle=bundle, synopsis=said_synopsis)
+                       regs_versions=regs_versions, sources=sources, bundle=bundle, synopsis=said_synopsis,
+                       compatible=compatible)
     (work / "manifest.json").write_text(json.dumps(man, indent=1, sort_keys=True) + "\n")
     final = out_root / rid
     if final.exists():

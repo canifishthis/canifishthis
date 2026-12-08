@@ -23,12 +23,13 @@
  * (T1433) Before, a phone map engine was handed in as a `StyleDialect` (two engines, MapLibre Native and Mapbox, shared
  * `phoneFinish`); Mapbox is the phone's one engine, so its addresses and spelling are written here directly.
  */
-import { IMAGERY } from "@app/core";
+import { IMAGERY, type DepthUnit } from "@app/core";
 import { baseAdapter, type MapHandle } from "../contract";
 import { applyLook, type Look } from "../look";
 import { creditId, groundCreditParts, MAP_CREDITS_DRAWN } from "../credits";
 import type { TileEndpoints } from "../endpoints";
 import { themedImageRefs } from "./images";
+import { withDepthUnit } from "../depth-unit";
 import { runtimeStyle } from "../runtime-style";
 import { ATLAS_SOURCES, SECTION_SOURCE_LAYERS, stateTarget } from "../sections";
 import { NO_VALUES, STYLE_META, type ChannelValues } from "../style";
@@ -74,6 +75,8 @@ export interface NativeStyleInput extends Look {
   areaData?: AreaData;
   /** The colouring engine's style-borne channel values (`useNativeColouring`); absent: none installed. */
   values?: ChannelValues;
+  /** (T1403) the Depth units setting: the depth lines' numbers in that one unit; absent: metres. */
+  depthUnit?: DepthUnit;
 }
 
 /** The adapter's handle over a style JSON: paint, visibility and zoom range written into the layers. */
@@ -117,6 +120,7 @@ export function composePhoneStyle(o: NativeStyleInput): { style: Json; errors: E
   // a deep copy: runtimeStyle shares the generated layers' objects with MAP_STYLE, which the web reads too
   const s = JSON.parse(JSON.stringify(runtimeStyle({ ...o.at, gauges: o.gauges }, o.theme, known, PHONE_TILES))) as Composed;
   const errors: Error[] = [];
+  withDepthUnit(s.layers as never, o.depthUnit ?? "metres");
   const h = jsonHandle(s.layers);
   const ids = new Set(s.layers.map((l) => l.id));
   // a fresh adapter per style: it holds the modes and channel values it painted, and this style is all of them

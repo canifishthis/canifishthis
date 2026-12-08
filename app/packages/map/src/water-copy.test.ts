@@ -86,11 +86,11 @@ describe("WaterCopy: kept from the tiles, the first time a zoom has them", () =>
     c.reset([501, 502, 700, 900]);
     c.take([RIVER], 9.4);
     c.take([CREEK_A, CREEK_A2], 13.2);
-    c.take([CREEK_B], 16.5);                                   // past the atlas's deepest (z13) tiles: those, overzoomed
+    c.take([CREEK_B], 16.5);                                   // past the ladder's last rung (z13): the rung
     c.take([LAKE], 8);
     const until = (floors?: Parameters<WaterCopy["collection"]>[0]) =>
       Object.fromEntries(c.collection(floors).features.map((f) => [f.id, f.properties[COPY_UNTIL]]));
-    expect(until()).toEqual({ 501: 13, 502: 13, 700: 8, 900: 9 });
+    expect(until()).toEqual({ 501: 13, 502: 13, 700: 8, 900: 9 });          // (T1438 review) z13 draws every feature, z12- or z13-top archive
     // the view's floor for the layer (Conditions stands the rivers down below z9): carried on to it, per kind
     expect(until((l) => (l === "stream" ? 11 : 10))).toEqual({ 501: 13, 502: 13, 700: 10, 900: 11 });
   });
@@ -151,8 +151,8 @@ describe("WaterCopy: kept from the tiles, the first time a zoom has them", () =>
 describe("probeZoom: where no zoom has shown the water, step in", () => {
   const ask = (o: Partial<Parameters<typeof probeZoom>[0]>) =>
     probeZoom({ zoom: 8, found: false, kept: 0, rounds: 0, touched: false, ...o });
-  it("one whole zoom at a time, until the tiles carry it, and no further than the atlas's z13 (T85)", () => {
-    expect([ask({}), ask({ zoom: 8.6 }), ask({ zoom: 12.2 }), ask({ zoom: 13 })]).toEqual([9, 9, 13, null]);
+  it("one whole zoom at a time, until the tiles carry it, and no further than the ladder's z13 (T85; T1438 review: either archive)", () => {
+    expect([ask({}), ask({ zoom: 8.6 }), ask({ zoom: 11.2 }), ask({ zoom: 12.2 }), ask({ zoom: 13 })]).toEqual([9, 9, 12, 13, null]);
   });
   it("never once it is found or kept, against the reader's own move, or past the budget", () => {
     expect([ask({ found: true }), ask({ kept: 1 }), ask({ touched: true }), ask({ rounds: 10 }), ask({ rounds: 9 })])

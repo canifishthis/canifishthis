@@ -354,6 +354,32 @@ def write(out_dir: Path, raised: dict[str, tuple[str, int]], sid: dict[str, int]
     return len(rows)
 
 
+#: (T1276) THE RECORD A RELEASED TILE BUILD KEEPS OF WHAT IT HIDES ZOOMED OUT, in its version folder
+#: (`data/release/tiles/<version>/`): {"$about", "reach_digest", "hidden": [piece handle, ...]}, sorted. A data release
+#: may pair with an older tile build only when that build hides nothing the release did not prove
+#: (`release.manifest.tiles_compatible`); a build with no record (released before T1276) proves nothing.
+RECORD = "calm-hidden.json"
+
+
+def write_record(version_dir: Path, layers_calm: Path) -> None:
+    """Write `RECORD` into a tile version folder from the build's `layers/calm.json` (absent: the build hid nothing)."""
+    got = json.loads(Path(layers_calm).read_text(encoding="utf-8")) if Path(layers_calm).exists() else {}
+    (Path(version_dir) / RECORD).write_text(json.dumps({
+        "$about": "T1276: the side-channel pieces this tile build first draws later (tiles/calm.py); a data release "
+                  "pairs with this build only when it proved every one (release/manifest.py)",
+        "reach_digest": got.get("reach_digest"),
+        "hidden": sorted({int(r[0]) for r in got.get("pieces") or ()})}, separators=(",", ":")) + "\n",
+        encoding="utf-8")
+
+
+def read_record(version_dir: Path) -> frozenset[int] | None:
+    """The pieces a released tile build hides (`RECORD`), or None when it keeps no record."""
+    p = Path(version_dir) / RECORD
+    if not p.exists():
+        return None
+    return frozenset(int(x) for x in json.loads(p.read_text(encoding="utf-8"))["hidden"])
+
+
 def _report(reach_dir: Path) -> dict:
     """The reach run's `report.json`. RAISES when the run has none: a run with no report is not a run."""
     p = Path(reach_dir) / "report.json"

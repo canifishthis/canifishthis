@@ -87,11 +87,14 @@ source deploy/lib/build-links.sh
 source deploy/lib/gradle-watch.sh
 # (T993 plan 5) --no-fast-fail= / --no-ci-check= / --no-notes= are the shared escapes (build-links.sh build_reasons)
 build_reasons build-apk "$@"
-SAMEVER=; UNCOMMITTED=; PRECHECK_ONLY=; PUBLISH_ONLY=
+SAMEVER=; UNCOMMITTED=; PRECHECK_ONLY=; PUBLISH_ONLY=; CONTINUE_KEPT=
 for a in "$@"; do
   case $a in
     --precheck) PRECHECK_ONLY=1 ;;
     --publish-only) PUBLISH_ONLY=1 ;;
+    --continue-kept) echo "build-apk: $a needs a reason: $a=\"<why>\"" >&2; exit 2 ;;
+    --continue-kept=*) CONTINUE_KEPT=${a#--continue-kept=}; [[ -n ${CONTINUE_KEPT// /} ]] || { echo "build-apk: --continue-kept= needs a reason" >&2; exit 2; }
+      [[ -n $PLAY ]] || { echo "build-apk: --continue-kept is for a --play build (the kept AAB)" >&2; exit 2; } ;;
     --same-version|--uncommitted) echo "build-apk: $a needs a reason: $a=\"<why>\"" >&2; exit 2 ;;
     --same-version=*) SAMEVER=${a#--same-version=}; [[ -n ${SAMEVER// /} ]] || { echo "build-apk: --same-version= needs a reason" >&2; exit 2; } ;;
     --uncommitted=*) UNCOMMITTED=${a#--uncommitted=}; [[ -n ${UNCOMMITTED// /} ]] || { echo "build-apk: --uncommitted= needs a reason" >&2; exit 2; } ;;
@@ -196,7 +199,7 @@ if [[ -z ${BUILD_APK_INNER:-} ]]; then
   [[ -d $ANDROID_HOME ]] && ok "Android SDK ($ANDROID_HOME)" || bad "no Android SDK at ANDROID_HOME=$ANDROID_HOME: Android Studio's SDK Manager, or set ANDROID_HOME"
   VER0=$(node -p "require('./$M/app.json').expo.version")
   build_check_changelog
-  build_check_rc
+  build_check_rc "$([[ -n $PLAY && -z $NOUP ]] && echo 1)"   # (T1147) a Play build that uploads asks on any branch
   if [[ -n $PLAY && -z $PROD ]]; then
     PUB=$(curl -fsS -A bc-fishing-build-apk "$BASE/play.json" | python3 -c 'import json,sys;print(json.load(sys.stdin)["version"])') \
       || PUB=""
@@ -257,7 +260,116 @@ if [[ -z ${BUILD_APK_INNER:-} ]]; then
   # (T533) CI on HEAD, before the lock: red (or the newest finished run red when HEAD has none) stops; running / no run
   # warns (scripts/ci_status.py); (T995 review) production: --strict (no finished green run at HEAD, or unchanged since
   # one, stops). Then fast-fail, here: heavy.sh runs none (T661). Both escapes print their reason (build-links.sh).
-  build_gates build-apk ${PROD:+--strict}
+  # (T1393) --continue-kept goes on from a build that already passed these gates at this very HEAD (checked below)
+  [[ -n $CONTINUE_KEPT ]] || build_gates build-apk ${PROD:+--strict}
+fi
+bump() {   # bump <app.json>: android.versionCode = ios.buildNumber = $NEXT
+  N=$NEXT node -e '
+    const fs=require("fs"),p=process.argv[1],n=process.env.N;let s=fs.readFileSync(p,"utf8");
+    const a=s.replace(/("versionCode":\s*)\d+/,"$1"+n).replace(/("buildNumber":\s*")\d+(")/,"$1"+n+"$2");
+    if(a===s||!/"versionCode":\s*\d+/.test(a))throw new Error("versionCode not found");fs.writeFileSync(p,a);' "$1"
+}
+commit_bump() {   # after the artifact passed its checks: the same bump in the repo, app.json only
+  (cd "$REPO" && bump "$M/app.json" && git commit -q -m "chore(release): versionCode $NEXT for Google Play $TRACK, built from ${SHA_FULL:0:12}
+
+$ENVWORD; build-apk.sh --play. (T998: a Conventional Commits subject, read by the commit-msg hook and the PR's check.)
+
+Co-Authored-By: Claude <noreply@anthropic.com>" -- "$M/app.json") || { echo "build-apk: the versionCode $NEXT commit failed" >&2; exit 1; }
+  echo "committed versionCode $NEXT (app.json only)"
+}
+# (T1393) THE PLAY BUILD'S TAIL, once, for a build that just passed its checks and for --continue-kept. The checks sort into
+# HARD (never continued: the upload signature, the map library, R8's configuration, a secret) and SOFT (a score under a
+# floor: R8's FLOORS, r8-report.mjs exit 3). A soft failure keeps the AAB beside its mapping and kept.json, and prints the
+# one command that goes on from them (soft_gate, build-links.sh); the reason it is overridden goes to the run log and the email.
+play_hard_checks() {   # play_hard_checks <aab>: the upload signature and the map library
+  local aab=$1 KT="$JAVA_HOME/bin/keytool" got
+  want=$("$KT" -printcert -file "$SECRETS/upload_certificate.pem" | awk '/SHA256:/{print $2; exit}')
+  got=$("$KT" -printcert -jarfile "$aab" | awk '/SHA256:/{print $2; exit}')
+  [[ -n $want && $want == "$got" ]] || { echo "AAB is not signed by the upload key (got '$got', want '$want'); refusing" >&2; return 1; }
+  # (T1411, T1433) the AAB carries Mapbox's map library and no MapLibre, before anything is committed or uploaded
+  map_check "$aab" base/lib/arm64-v8a || return 1
+}
+play_keep() {   # play_keep <detail>: the AAB and everything --continue-kept needs, beside it
+  mkdir -p "$OUT"; cp "$AAB" "$OUT/$NAME"
+  NAME=$NAME CODE=$CODE VER=$VER SHA=$SHA SHA_FULL=$SHA_FULL DATE=$DATE NOTES=$NOTES ENVWORD=$ENVWORD DETAIL=$1 R8_SCORES=$R8_SCORES TRACK=$TRACK \
+    KEPT_R8_MAP=$KEPT_R8_MAP AABSUM=$(shasum -a 256 "$OUT/$NAME" | awk '{print $1}') python3 -c '
+import json,os
+e=os.environ
+print(json.dumps({"name":e["NAME"],"code":int(e["CODE"]),"version":e["VER"],"sha":e["SHA"],"sha_full":e["SHA_FULL"],"date":e["DATE"],
+  "notes":json.loads(e["NOTES"]),"env":e["ENVWORD"],"detail":e["DETAIL"],"r8_scores":e["R8_SCORES"],"r8_mapping":e["KEPT_R8_MAP"],"track":e["TRACK"],
+  "aab_sha256":e["AABSUM"]}))' > "$OUT/kept.json"
+  echo "build-apk: KEPT $OUT/$NAME (versionCode $CODE) with R8's mapping $KEPT_R8_MAP and $OUT/kept.json: nothing was committed or uploaded"
+}
+play_finish() {   # the AAB is $OUT/$NAME, checked: bump commit, upload, version files, email
+  commit_bump
+  cp "$OUT/$NAME" "$OUT/latest.aab"
+  rm -f "$OUT/kept.json"
+  echo "$CODE" > "$SECRETS/play-last-version-code"
+  SIZE=$(wc -c < "$OUT/$NAME" | tr -d " "); MB=$(awk "BEGIN{printf \"%.1f\", $SIZE/1048576}")
+  echo "built $OUT/$NAME (versionCode $CODE, $MB MB, signed by upload key $want)"
+  [[ -n ${SOFT_REASON:-} ]] && echo "build-apk: SOFT CHECK OVERRIDDEN ($SOFT_DETAIL): $SOFT_REASON"
+  [[ -n $NOUP ]] && exit 0
+  # (T538) Play's release notes = this version's changelog bullets (never commit subjects; Play caps them at 500)
+  CH="$BULLETS"
+  PNOTES=$OUT/notes-$CODE.txt; { echo "$NOTES_HEAD $VER ($CODE)"; echo "$CH" | sed 's/^/- /'; } | cut -c1-500 > "$PNOTES"
+  # (T234 v1.1) what a Play build reads to learn of this version (its background check + the bell's "What's new");
+  # written BEFORE the upload so --publish-only can redo the put + email if a later step fails
+  python3 -c 'import json,sys;v=json.loads(sys.argv[1]);v["env"]=sys.argv[2];v["engine"]="mapbox";print(json.dumps(v))' "$VERSION_JSON" "$ENVWORD" > "$OUT/play.json"
+  "$REPO/.venv/bin/python" "$REPO/deploy/staging/play-upload.py" --aab "$OUT/$NAME" --mapping "$KEPT_R8_MAP" --package $PKG --track "$TRACK" --notes-file "$PNOTES"
+  mkdir -p "$REPO/app/dist/apk"; echo "$SHA_FULL" > "$REPO/app/dist/apk/last-play-sha"   # (T533) the FAST_FAIL_BASE of the next --play build
+  # (T894) the build's own file first: a Play build reads the file of the versionCode Play offers it (any track, after a
+  # promotion too); then play.json, the last upload (0.8.1 installs read it; the precheck and --publish-only compare with it)
+  $WR r2 object put --remote "$BUCKET/app/android/play/$CODE.json" --file "$OUT/play.json" \
+    --content-type "application/json" --cache-control "no-cache" \
+    || { echo "build-apk: play/$CODE.json was NOT published (the build IS on Play): fix wrangler, then build-apk.sh --play --publish-only" >&2; exit 1; }
+  $WR r2 object put --remote "$BUCKET/app/android/play.json" --file "$OUT/play.json" \
+    --content-type "application/json" --cache-control "no-cache" \
+    || { echo "build-apk: play.json was NOT published (the build IS on Play): fix wrangler, then build-apk.sh --play --publish-only" >&2; exit 1; }
+  TEST_URL=$(tr -d '\n' < "$SECRETS/play-test-url" 2>/dev/null || echo "$PLAY_STORE_URL")
+  if [[ -n $EMAIL ]]; then
+    CH="$CH
+$MAP_NOTE"
+    CH="$CH
+Code shrinker (R8): on; ${R8_SCORES#R8 }"
+    [[ -n ${SOFT_REASON:-} ]] && CH="$CH
+Soft check overridden ($SOFT_DETAIL): $SOFT_REASON"
+    export V=$VER B=$CODE S=$SHA D=$DATE SZ="$MB MB" U="$TEST_URL" CH
+    BODY=$(python3 -c 'import json,os;e=os.environ;print(json.dumps({"channel":"play","version":e["V"],"build":e["B"],"sha":e["S"],"date":e["D"],"size":e["SZ"],"url":e["U"],"changes":e["CH"].splitlines()}))')
+    TOK=$(tr -d '\n' < "$REPO/$TOKF" 2>/dev/null || true)   # the REPO's: the build worktree has no gitignored token
+    code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $TOK" -H "Content-Type: application/json" \
+      -d "$BODY" "$FEEDS/notify/apk" || true)
+    echo "email: HTTP $code (200 = sent)"
+  fi
+  echo "uploaded versionCode $CODE ($ENVWORD) to Play track $TRACK ($TEST_URL)"
+  exit 0
+}
+# (T1393) --continue-kept="<why>": go on from the AAB a soft check kept (no rebuild): the same HEAD, the same environment, the
+# same bytes, the hard checks again, then the bump commit and the upload as a build does them
+if [[ -n $CONTINUE_KEPT ]]; then
+  KJ=$REPO/app/dist/aab/kept.json
+  [[ -f $KJ ]] || { echo "build-apk --continue-kept: no $KJ: no build was kept (a soft check writes it)" >&2; exit 1; }
+  kget() { python3 -c 'import json,sys;v=json.load(open(sys.argv[1]))[sys.argv[2]];print(json.dumps(v) if isinstance(v,list) else v)' "$KJ" "$1"; }
+  [[ $(kget env) == "$ENVWORD" ]] || { echo "build-apk --continue-kept: $KJ is a $(kget env) build, this is $ENVWORD; refused" >&2; exit 1; }
+  SHA_FULL=$(kget sha_full)
+  [[ $(git rev-parse HEAD) == "$SHA_FULL" ]] || { echo "build-apk --continue-kept: HEAD is not ${SHA_FULL:0:12}, the commit the kept build was made from; refused (the kept build is of that commit only)" >&2; exit 1; }
+  NAME=$(kget name); CODE=$(kget code); VER=$(kget version); SHA=$(kget sha); DATE=$(kget date)
+  OUT=$REPO/app/dist/aab; AAB=$OUT/$NAME
+  [[ -f $AAB && $(shasum -a 256 "$AAB" | awk '{print $1}') == "$(kget aab_sha256)" ]] \
+    || { echo "build-apk --continue-kept: $AAB is missing or is not the kept build's bytes; refused" >&2; exit 1; }
+  KEPT_R8_MAP=$(kget r8_mapping); [[ -f $KEPT_R8_MAP ]] || { echo "build-apk --continue-kept: R8's mapping $KEPT_R8_MAP is gone; refused (Play wants it with the AAB)" >&2; exit 1; }
+  NOTES=$(python3 -c 'import json,sys;print(json.dumps(json.load(open(sys.argv[1]))["notes"]))' "$KJ")
+  BULLETS=$(python3 -c 'import json,sys;print("\n".join(json.loads(sys.argv[1])))' "$NOTES")
+  VERSION_JSON=$(printf '{"version":"%s","build":%s,"sha":"%s","date":"%s","notes":%s}' "$VER" "$CODE" "$SHA" "$DATE" "$NOTES")
+  R8_SCORES=$(kget r8_scores); SOFT_DETAIL=$(kget detail); SOFT_REASON=$CONTINUE_KEPT; NEXT=$CODE
+  # (T1393 review) the kept build goes to the track it was built for; a PLAY_TRACK naming another is refused
+  KTRACK=$(kget track 2>/dev/null) && [[ -n $KTRACK ]] || { echo "build-apk --continue-kept: $KJ names no Play track; refused (build again)" >&2; exit 1; }
+  [[ -z ${PLAY_TRACK:-} || $PLAY_TRACK == "$KTRACK" ]] \
+    || { echo "build-apk --continue-kept: $KJ was built for Play track $KTRACK, PLAY_TRACK says $PLAY_TRACK; refused" >&2; exit 1; }
+  TRACK=$KTRACK
+  echo "build-apk --continue-kept: $NAME (versionCode $CODE) built from ${SHA_FULL:0:12}; soft check: $SOFT_DETAIL; reason: $SOFT_REASON"
+  if [[ -n $DRY ]]; then echo "[dry-run] hard checks (signature, map library), commit the versionCode $CODE bump, upload $NAME to Play track $TRACK with R8's mapping, version files, email"; exit 0; fi
+  play_hard_checks "$AAB" || exit 1
+  play_finish
 fi
 if [[ -z ${BUILD_APK_INNER:-} && -z $DRY ]]; then
   export BUILD_APK_INNER=1 BUILD_PRECHECK_SHA=$(git rev-parse HEAD)
@@ -287,20 +399,6 @@ if [[ -n $PLAY ]]; then
   echo "versionCode: app.json $CUR, last Play build $LAST, on Play $ONPLAY -> $NEXT"
   # (T538) the bump is made in the build's worktree (below) and committed only after the AAB passed its checks
 fi
-bump() {   # bump <app.json>: android.versionCode = ios.buildNumber = $NEXT
-  N=$NEXT node -e '
-    const fs=require("fs"),p=process.argv[1],n=process.env.N;let s=fs.readFileSync(p,"utf8");
-    const a=s.replace(/("versionCode":\s*)\d+/,"$1"+n).replace(/("buildNumber":\s*")\d+(")/,"$1"+n+"$2");
-    if(a===s||!/"versionCode":\s*\d+/.test(a))throw new Error("versionCode not found");fs.writeFileSync(p,a);' "$1"
-}
-commit_bump() {   # after the artifact passed its checks: the same bump in the repo, app.json only
-  (cd "$REPO" && bump "$M/app.json" && git commit -q -m "chore(release): versionCode $NEXT for Google Play $TRACK, built from ${SHA_FULL:0:12}
-
-$ENVWORD; build-apk.sh --play. (T998: a Conventional Commits subject, read by the commit-msg hook and the PR's check.)
-
-Co-Authored-By: Claude <noreply@anthropic.com>" -- "$M/app.json") || { echo "build-apk: the versionCode $NEXT commit failed" >&2; exit 1; }
-  echo "committed versionCode $NEXT (app.json only)"
-}
 SHA_FULL=$(git rev-parse HEAD)
 [[ -n $DRY ]] || build_same_head build-apk "$SHA_FULL"
 echo "building committed HEAD $SHA_FULL (uncommitted working-tree edits are NOT included)"
@@ -387,51 +485,22 @@ if [[ -n $PLAY ]]; then
   cd "$WT"
   keep_map
   AAB=$M/android/app/build/outputs/bundle/release/app-release.aab
-  R8_SCORES=$(r8_check --aab "$AAB") || { echo "$R8_SCORES" >&2; echo "build-apk: R8's check failed (above); nothing was committed or uploaded" >&2; exit 1; }
+  R8_ERR=$(mktemp); r8_rc=0
+  R8_SCORES=$(r8_check --aab "$AAB" 2>"$R8_ERR") || r8_rc=$?
+  cat "$R8_ERR" >&2
+  if (( r8_rc != 0 && r8_rc != 3 )); then rm -f "$R8_ERR"; echo "$R8_SCORES" >&2; echo "build-apk: R8's check failed (above); nothing was committed or uploaded" >&2; exit 1; fi
   echo "$R8_SCORES"
-  KT="$JAVA_HOME/bin/keytool"
-  want=$("$KT" -printcert -file "$SECRETS/upload_certificate.pem" | awk '/SHA256:/{print $2; exit}')
-  got=$("$KT" -printcert -jarfile "$AAB" | awk '/SHA256:/{print $2; exit}')
-  [[ -n $want && $want == "$got" ]] || { echo "AAB is not signed by the upload key (got '$got', want '$want'); refusing" >&2; exit 1; }
-  # (T1411, T1433) the AAB carries Mapbox's map library and no MapLibre, before anything is committed or uploaded
-  map_check "$AAB" base/lib/arm64-v8a || exit 1
-  commit_bump
-  cp "$AAB" "$OUT/$NAME"; cp "$OUT/$NAME" "$OUT/latest.aab"
-  echo "$CODE" > "$SECRETS/play-last-version-code"
-  SIZE=$(stat -f%z "$OUT/$NAME"); MB=$(awk "BEGIN{printf \"%.1f\", $SIZE/1048576}")
-  echo "built $OUT/$NAME (versionCode $CODE, $MB MB, signed by upload key $want)"
-  [[ -n $NOUP ]] && exit 0
-  # (T538) Play's release notes = this version's changelog bullets (never commit subjects; Play caps them at 500)
-  CH="$BULLETS"
-  PNOTES=$OUT/notes-$CODE.txt; { echo "$NOTES_HEAD $VER ($CODE)"; echo "$CH" | sed 's/^/- /'; } | cut -c1-500 > "$PNOTES"
-  # (T234 v1.1) what a Play build reads to learn of this version (its background check + the bell's "What's new");
-  # written BEFORE the upload so --publish-only can redo the put + email if a later step fails
-  python3 -c 'import json,sys;v=json.loads(sys.argv[1]);v["env"]=sys.argv[2];v["engine"]="mapbox";print(json.dumps(v))' "$VERSION_JSON" "$ENVWORD" > "$OUT/play.json"
-  "$REPO/.venv/bin/python" "$REPO/deploy/staging/play-upload.py" --aab "$OUT/$NAME" --mapping "$KEPT_R8_MAP" --package $PKG --track "$TRACK" --notes-file "$PNOTES"
-  echo "$SHA_FULL" > "$REPO/app/dist/apk/last-play-sha"   # (T533) the FAST_FAIL_BASE of the next --play build
-  # (T894) the build's own file first: a Play build reads the file of the versionCode Play offers it (any track, after a
-  # promotion too); then play.json, the last upload (0.8.1 installs read it; the precheck and --publish-only compare with it)
-  $WR r2 object put --remote "$BUCKET/app/android/play/$CODE.json" --file "$OUT/play.json" \
-    --content-type "application/json" --cache-control "no-cache" \
-    || { echo "build-apk: play/$CODE.json was NOT published (the build IS on Play): fix wrangler, then build-apk.sh --play --publish-only" >&2; exit 1; }
-  $WR r2 object put --remote "$BUCKET/app/android/play.json" --file "$OUT/play.json" \
-    --content-type "application/json" --cache-control "no-cache" \
-    || { echo "build-apk: play.json was NOT published (the build IS on Play): fix wrangler, then build-apk.sh --play --publish-only" >&2; exit 1; }
-  TEST_URL=$(tr -d '\n' < "$SECRETS/play-test-url" 2>/dev/null || echo "$PLAY_STORE_URL")
-  if [[ " $* " != *" --no-email "* ]]; then
-    CH="$CH
-$MAP_NOTE"
-    CH="$CH
-Code shrinker (R8): on; ${R8_SCORES#R8 }"
-    export V=$VER B=$CODE S=$SHA D=$DATE SZ="$MB MB" U="$TEST_URL" CH
-    BODY=$(python3 -c 'import json,os;e=os.environ;print(json.dumps({"channel":"play","version":e["V"],"build":e["B"],"sha":e["S"],"date":e["D"],"size":e["SZ"],"url":e["U"],"changes":e["CH"].splitlines()}))')
-    TOK=$(tr -d '\n' < "$REPO/$TOKF" 2>/dev/null || true)   # the REPO's: the build worktree has no gitignored token
-    code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $TOK" -H "Content-Type: application/json" \
-      -d "$BODY" "$FEEDS/notify/apk" || true)
-    echo "email: HTTP $code (200 = sent)"
+  SOFT_DETAIL=$(sed -n 's/^r8-report: //p' "$R8_ERR" | paste -sd';' - | sed 's/;/; /g'); rm -f "$R8_ERR"
+  # the hard checks always run: a soft failure never excuses them
+  play_hard_checks "$AAB" || exit 1
+  OUT=$REPO/app/dist/aab
+  if (( r8_rc == 3 )); then
+    play_keep "$SOFT_DETAIL"
+    soft_gate build-apk "$SOFT_DETAIL" "${PROD:+CONFIRM_PROD=canifishthis.ca }deploy/staging/build-apk.sh --play${PROD:+ --production}${NOUP:+ --no-upload}$([[ -n $EMAIL ]] || echo " --no-email") --continue-kept=\"<why>\"" \
+      || exit 1
   fi
-  echo "uploaded versionCode $CODE ($ENVWORD) to Play track $TRACK ($TEST_URL)"
-  exit 0
+  cp "$AAB" "$OUT/$NAME"
+  play_finish
 fi
 gradle_watched android assembleRelease -PreactNativeArchitectures=arm64-v8a --max-workers=4 -Dorg.gradle.workers.max=4
 cd "$WT"
@@ -442,7 +511,7 @@ APKF=$M/android/app/build/outputs/apk/release/app-release.apk
 map_check "$APKF" lib/arm64-v8a || exit 1
 cp "$APKF" "$OUT/$NAME"
 cp "$OUT/$NAME" "$OUT/latest.apk"
-SIZE=$(stat -f%z "$OUT/$NAME"); MB=$(awk "BEGIN{printf \"%.1f\", $SIZE/1048576}")
+SIZE=$(wc -c < "$OUT/$NAME" | tr -d " "); MB=$(awk "BEGIN{printf \"%.1f\", $SIZE/1048576}")
 cat > "$OUT/index.html" <<HTML
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>canifishthis Android (staging)</title>

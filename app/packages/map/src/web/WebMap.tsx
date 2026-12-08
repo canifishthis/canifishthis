@@ -34,6 +34,7 @@ import { useMapLayer } from "../map-layer";
 import type { MapProps } from "../map-props";
 import { useMapInstance } from "./useMapInstance";
 import { useLabelsInBC, useOutsideMask } from "./outsideMask";
+import { useDepthLabels } from "./useDepthLabels";
 import { useLook, usePushedData } from "./useLook";
 import { useHoverCursor, useLongPress, useMapPoint, useMoved, usePressFeature } from "./useInput";
 import { useMarks, usePins } from "./markers";
@@ -113,6 +114,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   }), [bare, refs, layer]);
   useLabelsInBC(refs.map, outsideData);
   useLook(refs, { at, view, theme, modes, groups, hide, show, basemap, focus, veil }, { lookKey, onLookDrawn });
+  useDepthLabels(refs);
   usePushedData(refs, data);
   useMoved(refs, onMoved);
   useLongPress(refs, onLongPress, at);
