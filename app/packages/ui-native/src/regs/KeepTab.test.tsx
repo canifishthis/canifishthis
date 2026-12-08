@@ -476,6 +476,19 @@ describe("(T892, owner 2026-11-19 \"The table should say if it came from tributa
   });
 });
 
+describe("(T797 E5, owner 2026-12-07 \"A: line under name\") an Other fish row's stored size limit", () => {
+  const actions: KeepActions = { onSheet() {}, onTab() {}, onBook() {} };
+  const salmon = { row: { source: "dfo", thumb: "CO", name: SALMON_WORDS.title, value: null, tone: "keep" }, card: () => <span>salmon card</span> } as const;
+  it("the sentence under the name, inside the row's one press; no line on a row without one", () => {
+    const keep = keepOf(vedder1010), SIZE = "Only 5 over 30 cm.";
+    const k = { ...keep, otherFish: keep.otherFish!.map((o, i) => (i === 0 ? { ...o, sizes: [SIZE] } : o)) };
+    render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={k} dateLabel="Oct 10" palette={LIGHT} actions={actions} glance={{ salmon }} />);
+    expect(screen.getAllByTestId("otherfish-size").map((e) => e.textContent)).toEqual([SIZE]);
+    expect(screen.getByText("Kokanee").closest("[role=button]")!.textContent).toBe(`Kokanee${SIZE}${keep.otherFish![0]!.value}`);
+    expect(screen.getByText("Whitefish").closest("[role=button]")!.querySelector("[data-testid=otherfish-size]")).toBeNull();
+  });
+});
+
 describe("(T1207, owner 2026-11-26) the one status block, drawn from core's `banner.schedule`", () => {
   const STRIP = { title: "Salmon (DFO)", by: "book", status: "closed", mark: "✕", word: "Closed", when: "today", soon: null,
     generalTitle: "Game fish (B.C. rules)", legend: [{ drawn: "closed", label: "✕ closed" }], runs: [{ drawn: "closed", days: 365 }] } as const;

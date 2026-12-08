@@ -21,7 +21,7 @@ import { parentRow, rowTitle } from "./grouphead";
 import { stampLine } from "./tree";
 import type { RegsInputs } from "./inputs";
 import type { OtherFishKeyVM, OtherFishRowVM } from "./model";
-import { clean } from "./names";
+import { cap, clean, lcNames, Names } from "./names";
 import { WORDS } from "./words";
 
 /** (T810 N) The rows-frame rows a trout table replaces (its `covers`, contract Q-D4). */
@@ -105,6 +105,34 @@ export function backOf(r: HydRow): OtherFishRowVM["back"] {
   });
 }
 
+/**
+ * (T797 E5, owner 2026-12-07 "A: line under name") A ROW'S STORED SIZE LIMITS, one sentence each, said under its name:
+ * the size groups the pipeline stored on the row's group (`buckets[].sizes`, `card.py` "a size cap is a BOXED GROUP")
+ * that hold any of the row's fish. Zone B's "Northern pike: only 1 over 90 cm" reads "Only 1 over 90 cm." on the pike
+ * row. The number, size, fish, nested limits and the fish not counted are the store's; this only words them, every
+ * stored part. A limit whose fish are not exactly the row's names them. [] when the row's group stores none (then the
+ * `· size limit` hint still reads its tree).
+ */
+export function sizeLines(r: HydRow, inp: RegsInputs): readonly string[] {
+  const g = r.raw.group;
+  if (!g) return [];
+  const sp = inp.statics.exportSpecies, mine = new Set(r.members);
+  const same = (a: readonly string[], b: ReadonlySet<string>) => a.length === b.size && a.every((x) => b.has(x));
+  const one = (n: number, cm: number) => (n === 0 ? WORDS.SIZE_NONE(cm) : WORDS.SIZE_ONLY(n, cm));
+  return g.buckets.flatMap((b) => b.sizes ?? []).filter((s) => s.species.some((x) => mine.has(x))).map((s) => {
+    const its = new Set(s.species);
+    // (review of #695) every stored part is said: a nested limit on only some of the group's fish names them, and the
+    // fish the limit does not count are named after it
+    const then = s.then.map((t) => WORDS.SIZE_AND + (same(t.species, its) ? one(t.n, t.over_cm)
+      : t.n === 0 ? WORDS.SIZE_NONE_OF(lcNames(sp, t.species, WORDS.OR), t.over_cm)
+        : WORDS.SIZE_ONLY_OF(t.n, lcNames(sp, t.species, WORDS.OR), t.over_cm)));
+    const says = one(s.n, s.over_cm) + (s.species.length > 1 ? WORDS.SIZE_BETWEEN : "") + then.join("")
+      + (s.not_counting.length ? WORDS.SIZE_NOT_COUNTING + lcNames(sp, s.not_counting, WORDS.AND) : "") + WORDS.SIZE_END;
+    // the limit's own fish are named unless they are exactly the row's
+    return same(s.species, mine) ? cap(says) : Names(sp, s.species, WORDS.AND) + WORDS.COLON_SP + says;
+  });
+}
+
 /** prototype Other fish: one compact row per list row (`listRows`), opening its full row as a sheet; null when there is no list.
  *  (T892) `from`: the row's sheet names a deciding step "<that water> · its tributaries" for all its fish (`rowDown`: the
  *  sheet's own flow, built with the same `seams`). */
@@ -117,11 +145,14 @@ export function otherFishOf(card: CardModel, inp: RegsInputs, fish: FishManifest
     const hasSize = g ? SIZE_IN_GROUP.test(JSON.stringify(g.tree ?? g.kinds ?? [])) : sizeInItems(r);
     const from = downLine(rowDown(r, { card, settled, inp, seams }));
     const thumb = r.members.find((c) => (fish[c]?.length ?? 0) > 0) ?? null;
+    const sizes = r.kind === "keep" ? sizeLines(r, inp) : [];
     return {
       thumb,
       name: rowTitle(r, inp), value: shortValue(r.kind, r.daily), tone: r.kind,
       week: r.raw.week?.status ?? null,
-      sizeHint: hasSize && r.kind === "keep" ? WORDS.SIZE_HINT : null,
+      // (T797 E5) a stored size limit is said whole under the name; the hint stays only where none is stored
+      sizeHint: hasSize && r.kind === "keep" && !sizes.length ? WORDS.SIZE_HINT : null,
+      ...(sizes.length ? { sizes } : {}),
       open: `other:o${i}`,
       // (T1031) its picture opens the row's species sheet on Identification (the row, on Sources)
       ...(thumb !== null ? { id: `other:o${i}|id` as const } : {}),
