@@ -100,6 +100,9 @@ def province_store(release: Optional[Path] = None, *, verify: bool = True) -> St
             con.execute("DETACH src")
     for t in sorted(ADDITIVE_TABLES - held):
         con.execute(f"DROP TABLE {t}")
+    # (T1191) a static only the RELEASE writes (`answers.place.facts`, beside the store's own): never the store's
+    from pipeline.deliver.answers.place.facts import AREAS_STATIC
+    con.execute("DELETE FROM static WHERE k = ?", (AREAS_STATIC,))
     if "store_meta" in water_meta:
         meta = json.loads(water_meta["store_meta"])
     else:

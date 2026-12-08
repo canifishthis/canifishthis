@@ -56,9 +56,11 @@ CORE_SLICE_TABLES: Dict[str, str | None] = {"item": "ord", "item_section": "ord"
 #: water tables a slice carries; the column a covered water is keyed by, "*" = special (below)
 WATER_SLICE_TABLES: Dict[str, str] = {
     "item": "item_ord", "part": "item_ord", "part_section": "ord", "part_line": "ord", "part_mark": "ord",
-    "water_exit": "ord", "water_continue": "*", "xpart": "*", "picker": "*", "str": "*"}
+    "water_exit": "ord", "water_continue": "*", "xpart": "*", "picker": "*", "str": "*",
+    # (T1191) the place facts, one row per part: the water's rows, by item_ord, as `part`
+    "part_place": "item_ord"}
 #: tables a water cut before them lacks: a slice of it has none either (water_continue; T388 part_line)
-WATER_SLICE_ADDITIVE = ("water_continue", "part_line")
+WATER_SLICE_ADDITIVE = ("water_continue", "part_line", "part_place")
 #: (T370) the water tables every region reads whole: in `water-shared` only, never in a slice
 WATER_SHARED_TABLES = ("akey", "akey_region", "ruleset", "seglist", "segmom", "rule", "display_rule", "lic", "static",
                        "place", "zdict")
