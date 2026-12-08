@@ -3,6 +3,8 @@
  * were typed in their components (T60's `KNOWN_COPY`). One table each, so no component types a word of its own.
  */
 
+import { LICENCES } from "./sources.generated";
+
 /** (T41 Q4) ONE close word for every sheet, and the scrim's name aloud. */
 export const SHEET_WORDS = { done: "Done", close: "Close" } as const;
 
@@ -58,4 +60,4 @@ export function mapCreditLine(satellite: boolean): string {
  * web draws no Mapbox tiles and no Mapbox logo, so these are the open data's own words (ODbL's) and the Province; Esri's
  * "Powered by Esri" badge stays beside them on satellite. A tap on them opens the credits card.
  */
-export const WEB_CREDIT_LINE_WORDS = "© OpenStreetMap contributors · Province of BC";
+export const WEB_CREDIT_LINE_WORDS = `${LICENCES.odbl.attribution} · Province of BC`;
