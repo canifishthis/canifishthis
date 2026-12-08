@@ -62,7 +62,7 @@ export const keySlotHeight = (fontScale: number, rowWidth: number, ringNote = fa
 const CELL_MIN = 32;
 const ARROW = 16;
 /** (T1401, owner 2026-12-04 "A: arrows") THE DAY NAMES' size: words are never under 12 px (owner 2026-11-30) */
-const DAY_NAME = { ...TYPE.pill, fontSize: 12, lineHeight: 14, letterSpacing: 0, textTransform: "none" } as const;
+const DAY_NAME = { ...TYPE.pill, lineHeight: 14, letterSpacing: 0, textTransform: "none" } as const;
 
 /**
  * (T1401, "A: arrows") A MOVE, AS ARROWS: an arrow up for a little more water, two for much more, an arrow down for less, two for much

@@ -68,7 +68,7 @@ export function MapRail({ palette, onLayers, top = 0, me }: {
   const coach = useCoachRefs();   // (T293) the walkthrough points at the layers button (`layers`)
   const wide = zoomButtonsShown(useLayoutClass());
   // is the web's zoom stack drawn above the rail? Only the web draws one, and only where `zoomButtonsShown`
-  const underZoom = Platform.OS === "web" && wide;
+  const underZoom = Platform.select({ web: true, default: false }) && wide;
   // (T1214) the "Zoom buttons" switch: + / − at the TOP of the rail on a phone-wide window (wide ones have MapLibre's own stack)
   const column = useRef<HostInstance>(null);
   /** where the press is in the window: the map under it is the one that zooms (`@app/map` `requestMapZoom`) */

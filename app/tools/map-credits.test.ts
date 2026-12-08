@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { footRow, GEOMETRY, MAPBOX_LOGO } from "../packages/map/src/chrome";
+import { SCALE_RULER } from "../packages/map/src/geometry";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -63,7 +64,14 @@ describe("web and phone draw the same credits, and the corners never meet (T424)
 describe("(T1401) the scale's words are 12 px, the floor, on both maps", () => {
   it("the web ruler's font is 12 px and the phone's Text is 12", () => {
     expect(css).toMatch(/\.maplibregl-ctrl-scale \{[^}]*font: 12px\/1 Archivo/);
-    expect(native).toMatch(/fontSize: 12, lineHeight: 15, letterSpacing: 0\.2, paddingLeft: 4/);
+    // (T1403) the phone's ruler reads its numbers from SCALE_RULER; the web's CSS types the same ones
+    expect(native).toMatch(/fontSize: R\.font, lineHeight: R\.line, letterSpacing: R\.track, paddingLeft: R\.padLeft/);
+    expect(SCALE_RULER.font).toBe(12);
+    const rule = css.match(/\n\.maplibregl-ctrl-scale \{[^}]*\}/)![0];
+    expect(rule).toContain(`font: ${SCALE_RULER.font}px/1 Archivo`);
+    expect(rule).toContain(`padding: 0 0 5px ${SCALE_RULER.padLeft}px`);
+    expect(rule.match(/(\d+(?:\.\d+)?)px (\d+)px no-repeat/g)).toEqual(Array(2).fill(`${SCALE_RULER.rule}px ${SCALE_RULER.tick}px no-repeat`));
+    expect(rule).toContain(`100% ${SCALE_RULER.rule}px no-repeat`);
   });
 });
 

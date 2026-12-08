@@ -56,7 +56,7 @@ export function Button({ palette, label, onPress, kind = "solid", grow, style, b
   const off = onPress === undefined || busy;
   if (kind === "small" || kind === "link") {
     const small = kind === "small";
-    const words = small ? { ...TYPE.micro, fontSize: 12.5 } : size === "meta" ? TYPE.metaBold : TYPE.bodyStrong;
+    const words = small ? { ...TYPE.microMid } : size === "meta" ? TYPE.metaBold : TYPE.bodyStrong;
     return (
       <Pressable testID={testID} nativeID={nativeID} onPress={onPress} disabled={off} accessibilityRole="button" accessibilityLabel={a11yLabel ?? label}
                  aria-disabled={off} aria-busy={busy || undefined}

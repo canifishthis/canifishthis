@@ -33,7 +33,7 @@ export function NetBanner({ palette, onPress }: { palette: Palette; onPress?: ()
         <Text numberOfLines={2} style={{ ...TYPE.small, color: palette.ink, flex: 1 }}>{text}</Text>
         {press && (
           <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
-            <Text style={{ ...TYPE.metaBold, fontSize: 12.5, color: palette.accent }}>{NET_WORDS.banner.settingsLink}</Text>
+            <Text style={{ ...TYPE.metaBold, color: palette.accent }}>{NET_WORDS.banner.settingsLink}</Text>
             <Chevron kind="next" colour={palette.accent} size={16} />
           </View>
         )}

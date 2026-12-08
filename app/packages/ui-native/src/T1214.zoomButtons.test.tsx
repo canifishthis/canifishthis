@@ -52,7 +52,7 @@ describe("the Zoom buttons switch", () => {
   });
 
   it("(T1292) a phone app on a tablet-wide window draws no MapLibre stack, so the switch holds there too", () => {
-    (Platform as { OS: string }).OS = "android";
+    vi.spyOn(Platform, "select").mockImplementation(((o: Record<string, unknown>) => ("android" in o ? o.android : o.default)) as typeof Platform.select);
     render(rail(1200, createZoomButtonsSetting(mem("on").store)));
     expect(screen.getByTestId("map-rail-zoom")).toBeTruthy();
   });

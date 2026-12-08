@@ -1,5 +1,5 @@
 # T1403 — Text sizes from tokens, not overrides; map depth lines follow the Depth units setting
-Status: PARTIAL — 0.12.0; item 4 DONE (6a7558ee3, 1db523b1e, 01172dccc); left (Claude): items 1-3
+Status: IN PROGRESS (b012/4) — items 1-3 built; left: the before/after pictures (web 1280, phone 360, text 1 and 1.3)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -43,3 +43,16 @@ Size: M. Owner: no new look, except 4's pictures.
 - Not in this change: items 1-3, and T1458 (units on first open).
 
 Independent review of item 4 (2026-12-07): no blocker. The phone's composed style got a feet test (01172dccc). Still untested: the web hook `useDepthLabels` against a mocked map and `DepthUnitMapRoot`'s context hand-over (verified by the pictures only).
+
+## Built: items 1-3 (2026-12-08, batch 4, `b012/4-tiles`)
+- Item 1: every `...TYPE.<x>, fontSize: 12` / `12.5` override in `ui-native/src` is gone (25 files). Where the token already
+  had the size (`micro`, `caption`, `pill`, `month` at 12) the override was dropped; `small` at 12 is `caption` (same face,
+  size, line); the rest are four new tokens with the same numbers: `figureSmall` (12/17), `figureMid` (12.5/17),
+  `metaBoldSmall` (12/15), `microMid` (12.5/15). `metaBold` at 12.5 is now the token's 12.48 (0.02 px). `ui-contract.allow.json`
+  shrank (U4 counts down; `check-ui --update`). Left on purpose: `Chrome.tsx` `bodyStrong` at 12.5 (not in this list) and the
+  sizes other than 12/12.5 (13, 14, 16...), which are T1372's sweep.
+- Item 2: `BasinDays` no-reading "—" is a drawn 10x2 ink bar in the swatch (`basin-days-day-<n>-dash`), not a glyph: no text
+  size can clip it. `BasinDays.test.tsx` pins it.
+- Item 3: T1464 had already removed the `-6`/`-5` offsets. The ruler's numbers (12 px on 15, 4 px in, 2 px above, 7 px
+  ticks, 1.5 px rule) are one `SCALE_RULER` in `packages/map/src/geometry.ts`; `native/ScaleBar.tsx` reads it; the web CSS
+  types the same values and `tools/map-credits.test.ts` holds the two together.

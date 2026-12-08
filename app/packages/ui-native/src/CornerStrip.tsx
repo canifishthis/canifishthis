@@ -96,7 +96,7 @@ export function CornerStrip({ palette, segments, testID, label, radio = false, c
                   </Text>
                 ) : null}
                 {h.note && (
-                  <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.micro, fontSize: 12, lineHeight: 15, letterSpacing: 0, color: palette.sub }}>
+                  <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.micro, lineHeight: 15, letterSpacing: 0, color: palette.sub }}>
                     {h.note}
                   </Text>
                 )}

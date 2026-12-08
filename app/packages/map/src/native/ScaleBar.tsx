@@ -5,6 +5,7 @@
  */
 import { PixelRatio, Text, View, useWindowDimensions } from "react-native";
 import { GEOMETRY, scaleAt } from "../chrome";
+import { SCALE_RULER as R } from "../geometry";
 import type { MapChrome } from "../map-props";
 import { metricScale } from "./scale";
 import { TEXT_GROWTH_CAP } from "../textCap";
@@ -28,7 +29,7 @@ export function ScaleBar({ at, insetTop, cornerHeight, furniture }: {
   // measured length (the bar's length is the measurement). At the default size the box is the ruler, as before.
   useWindowDimensions();   // re-read when the OS text size changes
   const fontScale = Math.min(Math.max(PixelRatio.getFontScale() || 1, 1), TEXT_GROWTH_CAP);   // the label stops at the 2x cap
-  const labelWidth = fontScale > 1 ? Math.ceil([...scale.label].length * 7.2 * fontScale) + 8 : 0;
+  const labelWidth = fontScale > 1 ? Math.ceil([...scale.label].length * 7.2 * fontScale) + 2 * R.padLeft : 0;
   const ruler = Math.round(scale.width);
   return (
     // THE WEB'S SCALE BAR (controls.css `.maplibregl-ctrl-scale`): at the TOP under the day chip (T1464), a RULER — a hairline with a tick at
@@ -41,12 +42,12 @@ export function ScaleBar({ at, insetTop, cornerHeight, furniture }: {
           style={{ position: "absolute", left: place.left, top: place.top,
                    width: Math.max(ruler, labelWidth) }}>
       <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} numberOfLines={1}
-            style={{ color: furniture.ink, fontSize: 12, lineHeight: 15, letterSpacing: 0.2, paddingLeft: 4,
-                     marginBottom: 2, fontFamily: "Archivo_600SemiBold", fontVariant: ["tabular-nums"],
+            style={{ color: furniture.ink, fontSize: R.font, lineHeight: R.line, letterSpacing: R.track, paddingLeft: R.padLeft,
+                     marginBottom: R.above, fontFamily: "Archivo_600SemiBold", fontVariant: ["tabular-nums"],
                      textShadowColor: furniture.card, textShadowRadius: 3, textShadowOffset: { width: 0, height: 0 } }}>
         {scale.label}
       </Text>
-      <View style={{ height: 7, borderLeftWidth: 1.5, borderRightWidth: 1.5, borderBottomWidth: 1.5,
+      <View style={{ height: R.tick, borderLeftWidth: R.rule, borderRightWidth: R.rule, borderBottomWidth: R.rule,
                      borderColor: furniture.ink, width: ruler,
                      // (T1464) the paper halo round the ruler: no box (a gauge label may run under it; the owner's trade for the top)
                      boxShadow: `0 0 2px 1px ${furniture.card}` }} />
