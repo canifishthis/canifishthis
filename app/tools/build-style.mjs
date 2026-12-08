@@ -837,6 +837,12 @@ for (const l of src.layers ?? []) {
       // would keep drawing "3" across a valley the reader is looking at unit 3-17 in.
       ...(lab.maxzoom !== undefined ? { maxzoom: lab.maxzoom } : {}),
       filter,
+      // `feetSuffix` (T1293, T1403 item 4): the SAME depth in whole feet, " ft", is kept beside the metres text as layer metadata
+      // (`app:text-field-feet`). The style draws metres; the reader's Depth units setting (T1397) swaps the text on the web
+      // (`setLayoutProperty`) and in the phone's style (`depth-unit.ts`): one unit at a time, never "12 m / 39 ft".
+      ...(lab.feetSuffix !== undefined
+        ? { metadata: { "app:text-field-feet": ["concat", ["number-format", ["round", ["/", ["get", lab.field], 0.3048]], { "max-fraction-digits": 0 }], lab.feetSuffix] } }
+        : {}),
       layout: {
         ...geom.layout,
         "symbol-placement": lab.placement,
@@ -852,10 +858,7 @@ for (const l of src.layers ?? []) {
           : lab.suffix !== undefined
             // a number: at most ONE decimal and no trailing ".0" ("15.24" -> "15.2", "3.048" -> "3", "10" -> "10"), then the unit.
             // `number-format` is supported by maplibre-gl 6 (0.54.0) and by MapLibre Native (android 8.4.0, iOS; the phone's engine before T1433), minus only its `unit` option, which is not used.
-            ? ["concat", ["number-format", ["get", lab.field], { "max-fraction-digits": 1 }], lab.suffix,
-               // `feetSuffix` (T1293): the same metres in whole feet after a slash, "12 m / 39 ft"; a feet chart's value was stored as metres to 0.1 mm, so it reads back as printed
-               ...(lab.feetSuffix !== undefined
-                 ? [" / ", ["number-format", ["round", ["/", ["get", lab.field], 0.3048]], { "max-fraction-digits": 0 }], lab.feetSuffix] : [])]
+            ? ["concat", ["number-format", ["get", lab.field], { "max-fraction-digits": 1 }], lab.suffix]
             : ["get", lab.field],
         "text-font": lab.font ?? ["Noto Sans Regular"],
         "text-size": size,

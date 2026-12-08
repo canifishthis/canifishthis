@@ -202,13 +202,16 @@ export const WORDS = Object.freeze({
   // the card head's link under the region total, and its sheet (sheets.ts multiSheet: the water's own numbers)
   MULTI_LINK: "Fishing more than one water today? ›",
   MULTI_TITLE: "Fishing more than one water today",
-  MULTI_PER_ANGLER: "Each person has one limit each day. Fish you keep from every water that day count toward that limit.",
+  // (T1407, owner 2026-12-07 "A: three lines"; on a two-region total "A: Talk about this lake") the sheet's lines
   MULTI_TOTAL: (scope: string, total: number, group: string) =>
-    `This water uses ${scope}’s limit: ${total} ${group} a day, counted across your whole day in ${scope}.`,
+    `In one day, you may keep up to ${total} ${group} from all waters in ${scope} together.`,
+  /** a total drawn from two regions' tables (RULINGS Z4): only this water's own number, nothing about other waters */
+  MULTI_HERE_LAKE: (total: number, group: string) => `On this lake: up to ${total} ${group} a day.`,
+  MULTI_HERE_WATER: (total: number, group: string) => `On this water: up to ${total} ${group} a day.`,
   MULTI_SHARE: (share: number, from: string, total: number) =>
     `No more than ${share} of the ${total} may come ${from}.`,
-  MULTI_OWN: "At any water, do not have more fish with you than that water’s daily limit.",
-  MULTI_POSSESSION: "Possession limits are separate.",
+  MULTI_OWN: "At each water, also keep to that water’s own daily limit.",
+  MULTI_POSSESSION: "Possession limits are a different rule.",
   // ── T18 tree (tree.ts: prototype buildKeep kt, dutyWords, fishBtn) ──
   STEELHEAD_STAMP: "Steelhead stamp ›",
   // (T480) the steelhead size definition's words before its chip ("rainbow trout over 50 cm (20 in)")
@@ -220,6 +223,14 @@ export const WORDS = Object.freeze({
   // ── T19 tail + other fish (tail.ts, others.ts: prototype nk, worked, Other fish; page v36 noRulesLine, rowsHtml) ──
   INTERPRET_EXAMPLES: "Examples of how to read the regulations", EXCEPTION_REGIONAL: "This water’s own limit", SEE_EVERY_LINE: "See every regulation line ›", OTHER_FISH: "Other fish",
   NO_LIMIT: "no limit", CLOSED_LC: "closed", RELEASE_LC: "release", SIZE_HINT: "· size limit", COLON: ":",
+  /** (T797 E5, owner 2026-12-07 "A: line under name") an other-fish row's stored size limit, under its name (others.ts
+   *  `sizeLines` joins them): "Only 1 over 90 cm." / "None over 30 cm." / "Only 1 over 40 cm between them." / "Smallmouth
+   *  bass: none over 40 cm." / "Only 2 over 30 cm, and only 1 over 50 cm." */
+  SIZE_ONLY: (n: number, cm: number) => `only ${n} over ${cm} cm`, SIZE_NONE: (cm: number) => `none over ${cm} cm`,
+  SIZE_BETWEEN: " between them", SIZE_AND: ", and ", SIZE_END: ".", SIZE_NOT_COUNTING: ", not counting ",
+  /** a nested limit on only some of the group's fish names them: ", and only 1 brown trout over 50 cm" */
+  SIZE_ONLY_OF: (n: number, who: string, cm: number) => `only ${n} ${who} over ${cm} cm`,
+  SIZE_NONE_OF: (who: string, cm: number) => `no ${who} over ${cm} cm`,
   CLOSED_MARK: "✕",
   /** (T829) the release group's shape mark (trout-table contract 2.4: the app draws the marks ↩ and ✕, never a rule) */
   RELEASE_MARK: "↩",

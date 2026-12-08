@@ -101,11 +101,15 @@ def stamp(archive: Path, build_dir: Path) -> str:
     return version
 
 
-def to_release(archive: Path, version: str, release_root: Path, boundary: Path) -> Path:
+def to_release(archive: Path, version: str, release_root: Path, boundary: Path, calm: Path | None = None) -> Path:
     """`data/release/tiles/<version>/`: `atlas-<version>.pmtiles` + `bc_outside.geojson`. A version folder is immutable
     (its URL is published), so it is never overwritten. The version IS the tiles' content hash (`version_id`), so an
     existing folder whose archive carries the same stamp already holds these tiles: it is reused (T349: a rebuild that
-    drew the same tiles failed here). One carrying another stamp is refused."""
+    drew the same tiles failed here). One carrying another stamp is refused.
+
+    (T1276) `calm` is the build's `layers/calm.json`: the folder keeps the record of what this build hides zoomed out
+    (`calm.RECORD`), which a later data release reads to decide whether it may pair with these tiles. A reused folder
+    is left as it is (immutable): with no record, no later release pairs with it but by its exact id."""
     from pipeline.deliver.tiles import boundary as B
     final = release_root / "tiles" / version
     if final.exists():
@@ -122,6 +126,9 @@ def to_release(archive: Path, version: str, release_root: Path, boundary: Path) 
         B.build(boundary, stage / "bc_outside.geojson")
         from pipeline.deliver.tiles import assets
         assets.write(stage)                                  # map-assets-<n>/: self-hosted glyphs + sprites
+        if calm is not None:
+            from pipeline.deliver.tiles import calm as CALM
+            CALM.write_record(stage, calm)                   # (T1276) what this build hides zoomed out
         stage.rename(final)
     finally:
         shutil.rmtree(stage, ignore_errors=True)

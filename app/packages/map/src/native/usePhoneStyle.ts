@@ -8,6 +8,7 @@
  * style, so every change here is a style swap, which drops every feature-state (`PhoneMap.tsx` `onStyle` re-applies).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMapDepthUnit } from "../depth-unit";
 import type { ChannelValues } from "../style";
 import type { MapChrome } from "../map-props";
 import { nativeImages } from "./images";
@@ -45,6 +46,7 @@ export function usePhoneStyle(p: StyleProps & {
 }) {
   const { at, theme, view, modes, hide, show, groups, basemap, focus, veil, gauges, trace, spots, info, corridors, lookKey,
           onLookDrawn, values: cv, valuesKey, areaKey, traceLines, furniture, report } = p;
+  const depthUnit = useMapDepthUnit();   // (T1403) the depth lines' numbers: a change is a style swap
   const gaugesNow = useRef(gauges);
   gaugesNow.current = gauges;
   // (T831) the route map's pins and lines likewise: in each style it is handed, then to the `trace-pins` / `trace` sources
@@ -55,10 +57,10 @@ export function usePhoneStyle(p: StyleProps & {
   const look = useMemo(
     () => nativeStyle({ at, theme, view, modes, hide, show, groups, basemap: basemap ?? "map", focus: !!focus, veil: !!veil,
                         gauges: gaugesNow.current ?? EMPTY_FC, tracePins: tracePinsNow.current,
-                        traceLines: traceLinesNow.current, areaData: JSON.parse(areaKey) as Data, values: cv }),
+                        traceLines: traceLinesNow.current, areaData: JSON.parse(areaKey) as Data, values: cv, depthUnit }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [at.atlas, at.basemap, at.glyphs, at.sprite, at.assets, at.outside, theme, view, JSON.stringify(modes ?? {}),
-     JSON.stringify(hide ?? []), JSON.stringify(show ?? []), JSON.stringify(groups ?? {}), basemap, areaKey, valuesKey, !!focus, !!veil]);
+     JSON.stringify(hide ?? []), JSON.stringify(show ?? []), JSON.stringify(groups ?? {}), basemap, areaKey, valuesKey, !!focus, !!veil, depthUnit]);
   // (T317) and the boundary mark label's box, named by its colours (the binding adds a name once and never replaces it)
   const markBoxName = `${MARK_BOX_IMAGE}.${furniture.card}.${furniture.ink}`.replace(/#/g, "");
   // (T316) and the spot faces and their name strip, named by the spot colours

@@ -66,3 +66,8 @@ The app no longer states the atlas's or basemap's top zoom: both sources take th
 the web's `pmtiles://` TileJSON, the phone's tile server TileJSON), the corridor reads at its archive's header zoom
 (`corridorLines.ts`), and the water copy and probes stop at the ladder's z13 (`water-copy.ts`). So main draws today's
 z13-top archives and the z12-top ones alike; no app change rides with the promotion. `tools/overzoom.test.ts` holds it.
+
+Owner 2026-12-07 (batch 5a, asked as a dialog): the App Store first download stays "about 500 MB" (true for the live
+release: basemap 225 + atlas 213 + data 58 MB) until this rebuild. This rebuild measures the new first download and sets
+`app/store-listing/listing.json` `firstDownloadMB` and `docs/ios/store/testflight-external.md` (two places) to it in
+the same PR.

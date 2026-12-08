@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Set
 
 from pipeline.deliver.release import contract as C
+from pipeline.deliver.release import manifest as MAN
 from pipeline.deliver.release import shards as SH
 
 # (T517) the slices' formats are the CONTRACT's, never a second copy (a hand-kept "water-slice/2" shipped beside a
@@ -293,7 +294,7 @@ def add_to_release(src: Path, out_root: Path) -> Path:
             syn = work / ".synopsis.pdf"
             shutil.copyfile(src.parent / m["synopsis"]["url"], syn)
         handles = next(iter(m["files"].values()))["section_handles"]
-        final = B.ship(work, files, handles, out_root, tiles={k: v for k, v in m["tiles"].items() if k != "compatible"},
+        final = B.ship(work, files, handles, out_root, tiles={k: v for k, v in m["tiles"].items() if k != "compatible" or MAN.narrowed(v)},
                        basemap=m.get("basemap"), valid_until=(m.get("regulations") or {}).get("valid_until"),
                        regs_versions=(m.get("regulations") or {}).get("versions"), sources=m.get("sources"),
                        bundle=m.get("bundle"), synopsis=syn)

@@ -194,6 +194,7 @@ else
     "boundaries|node app/tools/check-boundaries.mjs"
     "size and ticket tests|pnpm -C app exec vitest run tools/check-size.test.ts tools/check-tickets.test.ts"
     "readmes, source registry, DFO wording|\"$PY\" -m pytest -q -p no:cacheprovider -m \"$markers\" pipeline/tests/test_readmes_name_every_tool.py pipeline/tests/test_source_registry.py pipeline/tests/test_dfo_wording.py"
+    "the hook's changed-area steps (T1339: cheap failures before the long tier; heavy.sh, AGENTS 18)|bash scripts/heavy.sh \"before-pr-changed-$here\" 30 -- \"$PY\" scripts/before_push.py --changed --no-tier"
   )
 fi
 red=()
@@ -222,6 +223,10 @@ for pair in "app suite:$app_rc:$app_log" "pipeline tier:$tier_rc:$tier_log"; do
   IFS=: read -r what rc log <<<"$pair"
   if (( rc )); then echo "── $what FAILED (rc=$rc): the last lines of $log"; tail -40 "$log"; fi
 done
+# (T1339 item 3) the first failing test of each suite and the line that reruns only it, at the top of the FAIL line
+first=""
+(( tier_rc )) && f=$(python3 scripts/first_failure.py tier "$tier_log") && first+="; first failing in the tier: $f"
+(( app_rc )) && f=$(python3 scripts/first_failure.py app "$app_log") && first+="; first failing in the app suite: $f"
 secs=$((SECONDS - t0))
 if (( app_rc == 0 && tier_rc == 0 )); then
   rm -rf "$logs"
@@ -237,5 +242,5 @@ if (( app_rc == 0 && tier_rc == 0 )); then
   passed "before-pr: PASS (title ${#title}/$title_max ok, app suite rc=0, pipeline tier rc=0, $secs s)"
 fi
 note_run full FAIL "$secs" "app=$app_rc tier=$tier_rc"
-echo "before-pr: FAIL (app suite rc=$app_rc, pipeline tier rc=$tier_rc, $secs s) — logs: $app_log $tier_log" >&2
+echo "before-pr: FAIL (app suite rc=$app_rc, pipeline tier rc=$tier_rc, $secs s$first) — logs: $app_log $tier_log" >&2
 exit 1

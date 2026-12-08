@@ -90,7 +90,8 @@ build_links_frontend() {
 #   build_check_rc                (in the precheck, T1062) on an app release branch (release/x.y.z), HEAD is the newest
 #                                 release candidate's tree apart from the store build numbers (`python -m pipeline
 #                                 release --rc-check`): a `bad` naming the command that tags a new rc, unless
-#                                 --no-rc-check=<why>, which is printed; on any other branch it says none is asked
+#                                 --no-rc-check=<why>, which is printed; (T1147) `build_check_rc 1` (a build that goes to a
+#                                 store track) asks on ANY branch, a detached HEAD too; else on another branch none is asked
 #   build_ff_base <who> <sha> <what>  FAST_FAIL_BASE = <sha> (the commit the last build of this kind was made from) when
 #                                 it is a commit here, said, FFB set; else FFB empty and fast-fail's own default is said
 #   build_gates <who> [--strict]  after the precheck, before the lock: CI on HEAD (scripts/ci_status.py; --strict for a
@@ -117,12 +118,16 @@ build_check_changelog() {
   else bad "$out (--no-notes=<reason> goes on)"; fi
 }
 build_check_rc() {
-  local out branch
+  # (T1147) $1 = 1 when this build goes to a store track (an uploading Play AAB, an uploading TestFlight build): it ALWAYS
+  # answers the rc check, whatever the branch (a detached HEAD, a topic branch), or names its reason (--no-rc-check=)
+  local store=${1:-} out branch why=""
   branch=$(git rev-parse --abbrev-ref HEAD)
-  if [[ ! $branch =~ ^release/[0-9]+\.[0-9]+\.[0-9]+$ ]]; then ok "release candidate: not asked on $branch (only on an app release branch, T1062)"
-  elif out=$(.venv/bin/python -m pipeline release --rc-check 2>&1); then ok "release candidate: $out"
+  if [[ $branch =~ ^release/[0-9]+\.[0-9]+\.[0-9]+$ ]]; then why=""
+  elif [[ -n $store ]]; then why=" (asked on $branch: this build goes to a store track, T1147)"
+  else ok "release candidate: not asked on $branch (only on an app release branch, T1062; nothing goes to a store track)"; return 0; fi
+  if out=$(.venv/bin/python -m pipeline release --rc-check 2>&1); then ok "release candidate: $out$why"
   elif [[ -n $NORC ]]; then ok "release candidate: SKIPPED (--no-rc-check): $NORC — $out"
-  else bad "release candidate: $out (--no-rc-check=<reason> goes on)"; fi
+  else bad "release candidate: $out$why (--no-rc-check=<reason> goes on)"; fi
 }
 #   build_same_head <who> <sha>   (T1062 review) the inner run (past the heavy lock) builds the commit the precheck
 #                                 checked (BUILD_PRECHECK_SHA, exported before the lock), or stops: HEAD can move while
@@ -151,4 +156,28 @@ build_gates() {
   elif [[ -n ${DRY:-} ]]; then echo "[dry-run] scripts/fast-fail.sh"
   else scripts/fast-fail.sh || { echo "$who: scripts/fast-fail.sh failed (above) — nothing was built" >&2; exit 1; }
   fi
+}
+
+# ── (T1393) SOFT CHECKS: a threshold (R8's floors, r8-report.mjs exit 3), not a safety check. A build that fails one KEEPS its
+# work (the caller wrote the kept files first) instead of throwing it away. HARD checks (the upload signature, a secret in the
+# bundle, the release candidate, R8's configuration) never come here: they stop the build.
+#   soft_gate <who> <detail> <continue command>   0 = go on (SOFT_REASON holds the stated reason); 1 = stop, the command printed.
+#                                 In a terminal (stdin and stderr are ttys) it asks "<detail>. Upload anyway? [y/N]" and, on yes, for
+#                                 the reason. With no tty (heavy.sh in the background, a pipe, CI) it NEVER waits: it prints the command.
+#                                 The reason goes where --no-fast-fail's does: the run log and the email.
+SOFT_REASON=
+soft_gate() {
+  local who=$1 detail=$2 cmd=$3 ans="" why=""
+  SOFT_REASON=
+  if [[ -t 0 && -t 2 ]]; then
+    read -r -p "$who: $detail. Upload anyway? [y/N] " ans || ans=
+    if [[ $ans == [yY]* ]]; then
+      read -r -p "$who: reason (goes in the run log and the email): " why || why=
+      if [[ -n ${why// /} ]]; then SOFT_REASON=$why; return 0; fi
+      echo "$who: no reason given" >&2
+    fi
+  fi
+  echo "$who: $detail; the build is KEPT (nothing was committed or uploaded). To go on from it:" >&2
+  echo "  $cmd" >&2
+  return 1
 }
