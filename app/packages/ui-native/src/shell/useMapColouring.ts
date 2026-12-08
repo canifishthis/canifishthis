@@ -183,10 +183,13 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its facts are the deps
     [layerChoice, carried.stocked, lakeFile, imagery.up, corridorsKept]);
   const sheetLayers = mapTab === "runs" ? infoLayers : layers;
-  // (T1378) the ground alone, with no Corridors row: the sheet of the spot location picker (a screen with no menu to open)
-  const groundLayers = useMemo(() => layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, corridors: false }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its facts are the deps
-    [layerChoice, carried.stocked, lakeFile, imagery.up]);
+  // (T1378) the ground alone, no Corridors row and no switches: the sheet of the spot location picker (it draws no overlays, and has no
+  // menu to open)
+  const groundLayers = useMemo(() => {
+    const vm = layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, corridors: false });
+    return { ...vm, overlays: { ...vm.overlays, rows: [] }, tab: { ...vm.tab, rows: [] } };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its facts are the deps
+  }, [layerChoice, carried.stocked, lakeFile, imagery.up]);
   const flowParam: FlowParam = layers.effective.show;
   // THE HORIZON THIS QUANTITY CAN ANSWER (T1189): Level and Temperature have no forecast, so they answer as Now while the held day is
   // kept; going back to Flow returns to it

@@ -37,11 +37,11 @@ describe("the spot location picker's ground (T1378)", () => {
     expect(g.pick).toHaveBeenLastCalledWith(false);
   });
 
-  it("its Layers button opens a sheet with Map and Satellite, and a press chooses through the app's one choice", () => {
+  it("its Layers button opens a sheet with Map and Satellite only, and a press chooses through the app's one choice", () => {
     const g = ground();
     render(<MapGroundProvider value={g}><ParkingPick {...PROPS} /></MapGroundProvider>);
     fireEvent.click(screen.getByRole("button", { name: "Choose layers" }));
-    expect(screen.queryByText("Corridors")).toBeNull();
+    expect([screen.queryByText("Corridors"), screen.queryByText("Spots"), screen.queryByText("Fish obstacles")]).toEqual([null, null, null]);
     fireEvent.click(screen.getByText("Satellite"));
     expect(g.choose).toHaveBeenCalledWith("ground.satellite");
   });

@@ -5,7 +5,7 @@
  * ground and open the SAME Layers sheet through the SAME rail button (`MapRail`): nothing new is designed.
  *
  * The picker is a full screen with no Shell sheets around it, so it opens its own sheet (`useGroundSheet`): the ground rows
- * alone (Map, Satellite), no Corridors row (it opens a menu page the picker has no room for).
+ * alone (Map, Satellite), no switches and no Corridors row (it opens a menu page the picker has no room for).
  */
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { LayersVM } from "@app/core";
@@ -20,7 +20,7 @@ export interface MapGround {
   readonly onImageryError: MapProps["onImageryError"];
   /** a phone's saved satellite corridors (null on the web and where none are drawn) */
   readonly corridors: CorridorDraw | null;
-  /** the ground rows alone, no Corridors row */
+  /** the ground rows alone: no Corridors row, no switches (the picker draws no overlays) */
   readonly vm: LayersVM;
   /** a ground row was pressed (`chooseLayer`) */
   readonly choose: (id: string) => void;
