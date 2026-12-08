@@ -7,6 +7,7 @@
  */
 import { LoadingState } from "./LoadingState";
 import { View } from "react-native";
+import { GEOMETRY as MAP_GEOMETRY } from "@app/map/geometry";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { useCoachTarget } from "./CoachMarks";
@@ -18,7 +19,7 @@ import type { Palette } from "./theme";
 
 /** a segment: at least 46 wide and 33 tall by its style (8 + 17 + 8), grown to 44 × 44 to the touch */
 /** (T1212, owner 2026-11-26 option A "Tidy") the map's top-row cell: 42 inside the 1 px edge, a 44 px control like the rail's */
-export const MAP_CELL = 42;
+export const MAP_CELL = MAP_GEOMETRY.dayChip - 2;
 const SEGMENT_HIT = hitProps({ w: 44, h: 33 });
 /** a segment's side padding: 10, or `TIGHT_PAD` in a `tight` strip (T1401: the Conditions picker beside the Key chip on a 360 px phone) */
 export const SEGMENT_PAD = 10;

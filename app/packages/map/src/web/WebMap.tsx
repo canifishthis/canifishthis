@@ -23,7 +23,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { mapUnavailableWords, now, type MapUnavailableReason } from "@app/core";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./controls.css";
-import { footRow, mapChrome, NO_ENGINE_CREDITS, SHOW_SCALE } from "../chrome";
+import { footRow, mapChrome, NO_ENGINE_CREDITS, scaleAt } from "../chrome";
+import { badgeShown, printedCreditWeb } from "../credits";
 import { MapCredits } from "../MapCredits";
 import { LAB_ON } from "../lab";
 import { setReducedMotion } from "../motion";
@@ -66,8 +67,8 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
                      chrome,
                       onError, onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker,
                       style,
-                      gauges, onVisible, onDepthFine, pins, bare, creditsChip, fit, basemap, trace, info, onImageryError, lockTo,
-                      zoomControls, zoomButtons = true, status, standing, lakes, salmon, method, issue, halves, runs, marks, onPressMark, me, insetTop = 0, insetBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, veil, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
+                      gauges, onVisible, onDepthFine, pins, bare, creditsChip, cornerButton, fit, basemap, trace, info, onImageryError, lockTo,
+                      zoomControls, zoomButtons = true, status, standing, lakes, salmon, method, issue, halves, runs, marks, onPressMark, me, insetTop = 0, cornerHeight, insetBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, veil, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
   const refs = useWebMapRefs(onError);
   // (T243) the camera's own glides jump while the OS asks for reduced motion (`motion.ts`)
   useEffect(() => {
@@ -153,7 +154,21 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
    * make the last one to mount win.
    */
   // (T1431) the row over the foot: our © first (the web draws no Mapbox logo), the scale after it, Esri's badge after that
-  const row = footRow(insetBottom, NO_ENGINE_CREDITS.logo, !bare && SHOW_SCALE);
+  // the MAP'S OWN width (the host's box, not the window's: a water pane's small map is ~330 px in a 1280 window), for the badge's
+  // stacking and the credit words' wrap (`footRow`, `MapCredits mapWidth`): a resize of the box re-plans the row. Not yet measured
+  // (no layout, a test's jsdom): the window's.
+  const [boxWidth, setBoxWidth] = useState(0);
+  useEffect(() => {
+    const el = refs.host.current;
+    const read = () => setBoxWidth(Math.round(el?.getBoundingClientRect().width ?? 0));
+    read();
+    if (!el || typeof ResizeObserver === "undefined") { window.addEventListener("resize", read); return () => window.removeEventListener("resize", read); }
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [refs.host]);
+  const mapWidth = boxWidth || window.innerWidth;
+  const row = footRow(insetBottom, NO_ENGINE_CREDITS.logo, { width: mapWidth - insetLeft, badge: badgeShown(basemap), small: !!(creditsChip || cornerButton) });
   const vars = useMemo(() => ({
     "--map-ink": furniture.ink,
     "--map-card": furniture.card,
@@ -166,9 +181,10 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
     // (T275) a block over the map's foot: the credits and the scale sit above it
     "--map-inset-bottom": `${insetBottom}px`,
     "--map-inset-left": `${insetLeft}px`,
-    // (T1431) where the scale stands in the row: after the © (controls.css)
-    "--map-scale-left": `${row.scaleLeft}px`,
-  } as React.CSSProperties), [furniture, insetTop, insetBottom, insetLeft, row.scaleLeft]);
+    // (T1464) where the scale stands: at the top under the day chip (controls.css), on the grid's left edge
+    "--map-scale-top": `${scaleAt(insetTop, cornerHeight).top}px`,
+    "--map-scale-left": `${scaleAt(insetTop, cornerHeight).left}px`,
+  } as React.CSSProperties), [furniture, insetTop, cornerHeight, insetBottom, insetLeft]);
 
   // (T1424) the web draws no spot: spots are phone-only (owner 2026-12-05), so `MapProps.spots` is read by the native map alone
   return <>
@@ -194,7 +210,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
       </div>) : null}
     {/* (T424, T1431) THE CREDITS: our own chip and card, the phone's component, first in the row over the foot (Esri's "Powered
         by Esri" after the scale while its imagery is drawn); the renderer's own attribution control is off */}
-    {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} insetLeft={insetLeft} onOpenLink={onOpenLink} useBackLayer={useBackLayer} modalBack={modalBack}
+    {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} insetLeft={insetLeft} mapWidth={mapWidth} words={printedCreditWeb()} onOpenLink={onOpenLink} useBackLayer={useBackLayer} modalBack={modalBack}
                          onLongPress={LAB_ON ? onOpenLab : undefined} />}
   </>;
 }

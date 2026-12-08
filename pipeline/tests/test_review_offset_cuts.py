@@ -105,3 +105,12 @@ def test_the_rest_is_the_water_minus_the_union_of_the_other_placed_extents():
         got, _d = B._build_rest(entry, rules[0], B._rest_of(rules[0]), None, None, covered=None, clip=None,
                                 outside=None, shared=None, regional=False)
         assert set(got.sections) == {"s2", "s3"}                         # fewer placed: a bigger rest
+
+
+def test_same_proposal_reads_a_name_by_the_one_name_key():
+    """T552 item 7: two unlocated cuts naming one water are the same cut by `pipeline.common.names.key`
+    (case, spaces, accents and punctuation do not tell names apart)."""
+    base = dict(ref="w", anchor="lake")
+    a, b = M.NewSplit(**dict(base, name="Barrière  Creek")), M.NewSplit(**dict(base, name="barriere creek"))
+    assert M.same_anchor(a, b)
+    assert not M.same_anchor(a, M.NewSplit(**dict(base, name="Barriere Lake")))

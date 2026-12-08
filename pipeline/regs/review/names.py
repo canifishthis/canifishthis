@@ -71,7 +71,10 @@ def owner_calls() -> dict:
     return _owner_calls(str(p), p.stat().st_mtime)
 
 
-def key(s: str) -> str:
+def id_slug(s: str) -> str:
+    """FROZEN: the slug a candidate id is made of (`cid`). Ids are stored in the owner's calls, so this never changes;
+    it is NOT the pipeline name key (`pipeline.common.names.key`: accents folded). Only `cid` here
+    and `pipeline/tools/mined_names.py` (the second allowed caller) call it."""
     s = (s or "").lower().replace("’", "").replace("'", "").replace('"', "")
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
@@ -81,7 +84,7 @@ def tkey(t: dict) -> str:
 
 
 def cid(c: dict) -> str:
-    return f"{tkey(c['target'])}~{key(c['proposed']).replace(' ', '-')}"
+    return f"{tkey(c['target'])}~{id_slug(c['proposed']).replace(' ', '-')}"
 
 
 def _path() -> Path:

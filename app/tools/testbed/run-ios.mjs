@@ -34,6 +34,8 @@ import { t831Ios, t836Ios } from './scenarios-ios/l6-shots.mjs';
 import { t938Ios } from './scenarios-ios/t938.mjs';
 import { t1417Ios } from './scenarios-ios/t1417.mjs';
 import { layersTapIos } from './scenarios-ios/layers-tap.mjs';
+import { layerSwitchIos } from './scenarios-ios/layer-switch.mjs';
+import { b3ProofIos } from './scenarios-ios/b3-proof.mjs';
 import { largestTextIos } from './scenarios-ios/largest-text.mjs';
 import { pushIos } from './scenarios-ios/push.mjs';
 import { spotTapIos } from './scenarios-ios/spot-tap.mjs';
@@ -41,6 +43,7 @@ import { parkingMenuIos } from './scenarios-ios/parking-menu.mjs';
 import { spotZoomIos } from './scenarios-ios/spot-zoom.mjs';
 import { infoPanIos } from './scenarios-ios/info-pan.mjs';
 import { creditsLineIos } from './scenarios-ios/credits-line.mjs';
+import { scaleTopIos } from './scenarios-ios/scale-top.mjs';
 import { creditsSmallIos } from './scenarios-ios/credits-small.mjs';
 import { corridorsIos } from './scenarios-ios/corridors.mjs';
 import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
@@ -178,6 +181,7 @@ const shot = (ctx, name) => device.screenshot(path.join(ctx.dir, `T313-${name}.p
 // ---------- the scenarios ----------
 const SCENARIOS = [
   creditsLineIos,
+  scaleTopIos,
   storeShotsIos,
   creditsSmallIos,
   { id: 'first-open', title: 'Install / first open: the app starts against staging and reaches the map',
@@ -694,6 +698,8 @@ const SCENARIOS = [
   // (T938) the browse map drawn whole after search → water → Back
   t938Ios,
   t1417Ios,
+  layerSwitchIos,   // (T1378) the layer switch on every map
+  b3ProofIos,       // (0.12.0 batch 3) key-at-once frames, from a recording
   layersTapIos,   // (T1436) a tap on the layers sheet never reaches the map under it
   // (T739 T822) the push token registers and unregisters against the local crash stub; the Notifications intro + line
   pushIos,

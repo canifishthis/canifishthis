@@ -165,8 +165,8 @@ export interface UpdateOptions {
   /**
    * (T251) THE RELEASE GATE: this app's version. A manifest whose `minAppVersion` is newer is not staged — the data in
    * use is kept and the release reads `phase: "app-too-old"` ("Update the app to get new regulations"). Omitted: no
-   * gate — the web, whose app code is deployed WITH its data (the site and the release go out together), so it is never
-   * older than the release it reads; a store build can lag, so a phone passes its version.
+   * gate. Every app passes its version: a store build can lag, and so can a web tab left open across a site deploy
+   * (T1064 item 2).
    */
   appVersion?: AppVersion | null;
   /**

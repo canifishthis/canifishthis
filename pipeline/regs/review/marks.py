@@ -27,6 +27,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Iterable, Literal, Mapping, Optional, Sequence, Union
 
+from pipeline.common.names import key as name_key
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
@@ -1211,10 +1212,6 @@ def health(marks: Iterable[Mark], *, entries: Mapping[str, Mapping], ctx,
 SAME_CUT_M = 10.0
 
 
-def _norm(s: Optional[str]) -> str:
-    return " ".join((s or "").casefold().split())
-
-
 def _ground_m(a, b) -> float:
     import math
     (x1, y1), (x2, y2) = a, b
@@ -1231,7 +1228,7 @@ def same_anchor(a: NewSplit, b: NewSplit) -> bool:
     if (a.offset_m or 0) != (b.offset_m or 0):
         return False
     if a.anchor == b.anchor == "area_boundary":
-        return _norm(a.area) == _norm(b.area) and a.area_end == b.area_end and (
+        return name_key(a.area) == name_key(b.area) and a.area_end == b.area_end and (
             (a.area_layer or "provincial_parks") == (b.area_layer or "provincial_parks")) and (
             not a.on_item or not b.on_item or a.on_item == b.on_item)
     if a.anchor == b.anchor == "border":                 # one water crosses the border at one place
@@ -1241,7 +1238,7 @@ def same_anchor(a: NewSplit, b: NewSplit) -> bool:
         if a.item_id and b.item_id:
             return a.item_id == b.item_id and (not a.on_item or not b.on_item
                                                or a.on_item == b.on_item)
-        if not a.item_id and not b.item_id and _norm(a.name) and _norm(a.name) == _norm(b.name):
+        if not a.item_id and not b.item_id and name_key(a.name) and name_key(a.name) == name_key(b.name):
             return True
     if a.anchor == b.anchor == "split" and a.split_id == b.split_id:
         return True
