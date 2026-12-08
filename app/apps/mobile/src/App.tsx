@@ -389,9 +389,9 @@ export default function App() {
     fetch: DATA_FETCH,
     outbox: reportOutbox,
     onEvent: updateLog ? updateLog.append : undefined,
-    // (T251) a store build can lag behind the data: a release asking for a newer app is not applied. The web's code ships
-    // with its data, so it is never gated — save `EXPO_PUBLIC_RELEASE_GATE=1`, the browser test's way to see the gate
-    appVersion: WEB && process.env.EXPO_PUBLIC_RELEASE_GATE !== "1" ? null : APP_VERSION,
+    // (T251, T1064) a build can lag behind the data: a release asking for a newer app is not applied, on the web too (an
+    // open tab keeps its old code until it reloads)
+    appVersion: APP_VERSION,
     feedGate,
     feeds: [
       { id: "gauges", url: ENDPOINTS.checks.gauges,
