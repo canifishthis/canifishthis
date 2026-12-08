@@ -128,9 +128,13 @@ export async function loadRegsInputs(store: InputsStore, target: RegsTarget, day
     // (T672) a key-less part is outside B.C., or the release's tidal piece: the store says which (`part.tidal`)
     return { ...base, notes, mayNeed, item, partIx, place: null, ...outside(ruleIndex(stored, new Map(), sp)), tidalPart: part.tidal };
 
-  const key = await store.akey(part.akey);
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- a store cut before `part_place` (test stores)
+  const [key, places] = await Promise.all([store.akey(part.akey), store.partPlaces ? store.partPlaces(ord) : null]);
   const k = await keyed(store, key, day, weekday, calendarYear);
-  return { ...base, notes, mayNeed, item, partIx, place: null, key, s: k.s, cell: k.cell, frames: k.frames, year: k.year, ruleset: k.ruleset,
+  // (T1191, T1199 pick D) the page's part's place facts, where the release ships them (the closed banner names its area)
+  const fact = places?.parts.get(partIx) ?? null;
+  if (places && !fact) throw new RegsInputsError(`regs: ${target.item} part ${partIx} has no place facts in a release that ships them`);
+  return { ...base, notes, mayNeed, item, partIx, place: null, partPlace: places && fact ? { fact, areas: places.areas } : null, key, s: k.s, cell: k.cell, frames: k.frames, year: k.year, ruleset: k.ruleset,
            ...k.trout, rules: ruleIndex(stored, viaOf(k.ruleset), sp),
            mergedParts: await mergedParts(store, stored, sp, parts, picker, partIx, day, weekday, calendarYear) };
 }

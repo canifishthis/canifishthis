@@ -133,3 +133,36 @@ describe("(T517, T1140) the group's rows: an UNKEYED part is '<water> outside B.
     expect(g.marks.map((m) => markLabel(g, m))).toEqual(["B.C. border"]);
   });
 });
+
+// (T1191) where the release ships the place facts (`partPlaces`), the group's names are the one place composer's; a
+// release cut before them (null) names parts as before; a part missing its fact in one that ships them is refused.
+// MUTATION: drop `...placeOf(p.partIx)` from `rowsOf` -> the first expectation reads the old end-token name and the
+// third does not throw.
+describe("(T1191) the group's rows carry the place facts", () => {
+  const facts = (lo: string, hi: string) => ({ order: 0, label: "", lo, hi, runs: "", place: null, km: 1,
+                                               closed_all_year: true, paper_licence: [] });
+  const fact = (x: object = {}) => ({ v: 1, shape: "stem", ch: 0, areas: [], why: [], rb: { lo: null, hi: null }, ...x });
+  const store = (places: "all" | "none" | "one missing"): GroupStore => ({
+    itemOrd: async () => 1, siblingOrds: async () => [1],
+    item: async () => ({ id: "gnis:1", name: "Skeena River", kind: "stream" }) as never,
+    parts: async () => [0, 1].map((p) => ({ itemOrd: 1, partIx: p, akey: 1, facts: p ? facts("er", "source") : facts("mouth", "er"),
+                                            sections: 1, grp: p, run: 0, tidal: false })) as never,
+    navRows: async () => ({ geo: [0, 1].map((p) => ({ partIx: p, midSid: 10 + p, mid: [0, 0], box: null })),
+                            marks: [{ lon: 0, lat: 0, token: "er", down: 0, up: [1] }],
+                            sections: [0, 1].map((p) => ({ sid: 10 + p, partIx: p })), exit: null,
+                            continuesAs: null, continuesFrom: null }),
+    statics: async () => ({ ends: { mouth: ["Mouth"], er: ["Skeena River Eco Reserve boundary"], source: ["Source"] } }) as never,
+    partPlaces: async () => (places === "none" ? null : {
+      areas: { "er:s": { kind: "eco_reserve", long: "Skeena River Ecological Reserve", short: "Skeena River Eco Reserve" } },
+      parts: new Map([[0, fact()], ...(places === "all"
+        ? [[1, fact({ areas: [{ a: "er:s", in: "whole", binds: "closes" }], why: [{ kind: "area", a: "er:s" }] })] as const] : [])]),
+    }) as never,
+  });
+  it("names by the composer where the release ships them, as before where it does not; a missing fact is refused", async () => {
+    const g = await loadRawWaterGroup(store("all"), "gnis:1");
+    expect(g.parts.map((_, i) => partName(g, i))).toEqual(["Mouth → Skeena River Eco Reserve boundary", "Inside Skeena River Eco Reserve"]);
+    const old = await loadRawWaterGroup(store("none"), "gnis:1");
+    expect(partName(old, 1)).toBe("Skeena River Eco Reserve boundary → Source");
+    await expect(loadRawWaterGroup(store("one missing"), "gnis:1")).rejects.toThrow("has no place facts");
+  });
+});
