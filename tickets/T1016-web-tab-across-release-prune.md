@@ -33,6 +33,12 @@ Depends: none. Size: M. Owner: no.
   `ReplacedRefreshNotMade` (a DEFECT, pinned in `tools/wire.test.ts`).
 - Review #125 81b177cdd: every reloaded entry kept, at most `RELOADS_PER_SESSION` (3) reloads a session; `sent()` bounded
   by `SENT_WAIT_MS` (5 s).
+- 2026-12-08 (owner: "I fix 2 now", T1411 chat), from production crash b99224ef706d45c9 (web 0.11.0, 12-05, one
+  install, page opening, release none): a chunk that answers 2xx when asked again went out as it was, a `defect`.
+  `siteProbe` now says `present` and `replacedTriage` sends it with the line's words (`loadsNow`: "fetch failed, then the
+  chunk loaded when asked again"), classed `network` by the worker's existing pattern (no worker deploy). The load is
+  already tried again by the part itself (`part.tsx`). Tests: `replaced.test.ts` (mutation-proved), worker
+  `crashes.test.ts`. Not verified in a real browser.
 
 ## Work (left)
 1. Feeds worker deploy with the batch (its `expected` class for the two names).

@@ -467,12 +467,26 @@ describe("a chunk that is gone after a site deploy (AsyncRequireError)", () => {
     expect([refreshes, state.get()]).toEqual([[], null]);
   });
 
-  it("the chunk loads now (a passing fault): reported as it is; no answer: reported as the line's, the part's error untouched", async () => {
+  // mutation-proved 2026-12-08: without siteProbe's `if (r.ok) return "present"` this test fails (the report goes out as it is)
+  it("(crash b99224ef706d45c9) the chunk loads now (a passing fault): reported as the line's; no answer: the line's too; the part's error untouched", async () => {
     install(site({ chunk: 200, page: "" }));
     const e = chunkError();
+    const was = { message: e.message, name: e.name };
     reportFailure(e);
     await settle();
-    expect(reported).toEqual([e]);
+    expect(reported).toHaveLength(1);
+    const now = reported[0] as Error;
+    expect([now.name, now.message, now.cause]).toEqual(["AsyncRequireError",
+      `fetch failed, then the chunk loaded when asked again (the line, not this app): ${e.message}`, e]);
+    expect({ message: e.message, name: e.name }).toEqual(was);   // derived, never written
+    // another answer (a 5xx, a 403): not told apart here, reported as it is
+    for (const u of undo.splice(1)) u();
+    install(site({ chunk: 503, page: "" }));
+    const odd = chunkError();
+    reportFailure(odd);
+    await settle();
+    expect(reported[1]).toBe(odd);
+    reported.splice(1);
     for (const u of undo.splice(1)) u();
     install(site({ chunk: "down", page: "" }));
     const down = chunkError();

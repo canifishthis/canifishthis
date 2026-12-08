@@ -26,6 +26,12 @@ Staging, 0.11.0 build 46, release r-cb33c6f1a341:
 - 2a38ba13645968dc, `Script error.`: **expected**. A cross-origin script's withheld error; all our scripts are same-origin, so it is a foreign script's (an extension). Classed `expected` (exact message only); no fix of ours.
 ## Left
 - f80d4555: reproduce in a browser (a mode switch during a tile burst on staging) and file the MapLibre issue or the guard, or watch 7 days for a repeat (acceptance).
+- 2026-12-08, the same family again (owner: "1 joins T1365"): production crash ecc016c1680d42a1 (web 0.11.0 build 47,
+  release r-cb33c6f1a341, 2026-12-07 22:44 UTC, one install, route map, not fatal): `TypeError
+  this.expression.interpolationFactor is not a function`, stack `setUniform <- setUniforms <- draw <- line <- renderLayer
+  <- render <- _render` (MapLibre drawing a LINE layer: a paint value whose expression object is not the kind the
+  program's uniform binder expects). With f80d4555 and T1017's f529f965 that is three one-offs of a style value of the
+  wrong kind; one reproduction should cover all three. Worked after 0.12.0 with the web items.
 - Check `GET /crashes?class=all` after the feeds worker is deployed (staging first): the owner deploys production.
 ## Acceptance
 Each of the four has a class and a line in this ticket; none of the "ours" kinds comes back in the next 7 days of reports.

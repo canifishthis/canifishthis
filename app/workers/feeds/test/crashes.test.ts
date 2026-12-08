@@ -339,6 +339,9 @@ describe("(T595) a class on each kind: defect / network / expected", () => {
     expect(c("TypeError", "x is undefined (SiteReplaced: …)")).toBe("defect");
     // (T1016 review) a chunk asked again with no answer is the line's
     expect(c("AsyncRequireError", "no answer when asked again (Failed to fetch): Loading module … failed.")).toBe("network");
+    // (T1016, crash b99224ef706d45c9) a chunk that loads when asked again is the line's too: the words the web sends
+    // (ui `replaced.ts` loadsNow), as they arrive scrubbed
+    expect(c("AsyncRequireError", "fetch failed, then the chunk loaded when asked again (the line, not this app): Loading module … failed. (error: …)")).toBe("network");
   });
 
   it("?class: absent = defects; all; a list; anything else refused", () => {
