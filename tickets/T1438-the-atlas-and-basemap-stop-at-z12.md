@@ -1,6 +1,6 @@
 # T1438 — The atlas and basemap archives stop at z12 (the map enlarges z12 beyond it)
 
-Status: OPEN — left (Claude): build both archives z12-top, beside the live ones
+Status: OPEN — left (batch 4, `b012/4-tiles`): build both archives z12-top beside the live ones (commands below), then promote the pmtiles + sidecar; the app (#669) reads each archive's top zoom, so it needs no change at the promote
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
