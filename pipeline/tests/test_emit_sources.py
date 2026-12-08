@@ -119,3 +119,13 @@ def test_the_scan_finds_a_retyped_licence_but_not_a_comment(tmp_path):
                               f'export const U = "{R.OGL_BC_URL}";\n', encoding="utf-8")
     (src / "x.test.ts").write_text(f'const U = "{R.OGL_BC_URL}";\n', encoding="utf-8")
     assert typed_twice(tmp_path, ("app/packages",)) == [f"app/packages/x.ts: {R.OGL_BC_URL[:60]}"]
+
+
+def test_the_satellite_rows_say_which_app_and_that_the_phone_saves_offline():
+    """(owner 2026-12-08) The phones save satellite for offline (the corridors, T1411); the web's Esri view is still
+    online only. AGENTS 33: the whole words, as the Sources and licences page shows them.
+    Mutation: put back "on the phone apps, online only" in pipeline/common/sources.py -> this test fails."""
+    a = E.render()
+    assert '"shows": "The Satellite view on the web app, online only.",' in a
+    assert '"shows": "The Satellite view on the phone apps, and the satellite areas you save for offline use.",' in a
+    assert "phone apps, online only" not in a
