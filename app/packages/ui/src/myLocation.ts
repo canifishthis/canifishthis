@@ -22,7 +22,7 @@
  * dot is on, a far reading from the watch (a GPS glitch) is dropped and the dot stays at the last good one.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MY_LOCATION, nearBC, reportFailure, type LatLon } from "@app/core";
+import { isLocationSettingsOff, MY_LOCATION, nearBC, reportFailure, reportOnce, type LatLon } from "@app/core";
 import type { Locate } from "./mapRail";
 import type { Route } from "./route";
 
@@ -82,8 +82,14 @@ export function useMyLocation(locate: Locate | null): MyLocation | null {
   const watchNow = () => {
     unwatch();
     stop.current = locate?.watch?.((f) => { if (alive.current && nearBC(f)) setFix(f); },
-                                   // a missed reading while following is not worth a line (the dot stays at the last one); a refusal is
-                                   (e) => { if (alive.current && refusedLine(e) === MY_LOCATION.denied) setNotice(MY_LOCATION.denied); }) ?? null;
+                                   // a missed reading while following is not worth a line (the dot stays at the last one); a refusal, or
+                                   // Location switched off (T1093), is said in the existing lines; any other failure is reported, once (W46)
+                                   (e) => {
+                                     if (!alive.current) return;
+                                     if (isLocationSettingsOff(e)) setNotice(MY_LOCATION.noFix);
+                                     else if (refusedLine(e) === MY_LOCATION.denied) setNotice(MY_LOCATION.denied);
+                                     else reportOnce("location-watch", e);
+                                   }) ?? null;
   };
 
   /** off → on: read the fix (the platform may ask), centre on it at `z` (null: a press's zoom), then keep the dot moving */
