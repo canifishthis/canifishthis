@@ -440,12 +440,15 @@ describe("(T1317 E) 'Save spot only': a new spot saved with no visit", () => {
     expect([saved[0]!.title, saved[0]!.visits, JSON.stringify(saved[0]).includes("pink jig")]).toEqual(["Crossing tailout", [], false]);
   });
 
+  /** a computed background with alpha 0: no fill (a pattern, so no colour literal sits in the test, `pnpm colours`) */
+  const CLEAR = /^rgba\(.*,\s*0\)$/;
+
   it("(T1426 items 1+2) the picked day chip is lit; after Pick a day, the other days still answer and light", async () => {
     await toStep3();
     const lit = () => ["Today", "Yesterday", "2 days ago", "Pick a day…"].filter((n) => {
       const c = screen.getByLabelText(n);
       return getComputedStyle(c).backgroundColor !== "" && getComputedStyle(c).backgroundColor !== "transparent"
-        && getComputedStyle(c).backgroundColor !== "rgba(0, 0, 0, 0)";
+        && !CLEAR.test(getComputedStyle(c).backgroundColor);
     });
     expect(lit()).toEqual(["Today"]);
     press("Yesterday");
@@ -467,7 +470,7 @@ describe("(T1317 E) 'Save spot only': a new spot saved with no visit", () => {
     await settle();
     const lit = () => ["Today", "Yesterday", "2 days ago", "Pick a day…"].filter((n) => {
       const b = getComputedStyle(screen.getByLabelText(n)).backgroundColor;
-      return b !== "" && b !== "transparent" && b !== "rgba(0, 0, 0, 0)";
+      return b !== "" && b !== "transparent" && !CLEAR.test(b);
     });
     expect(lit()).toEqual(["Today"]);
     press("Pick a day…");
