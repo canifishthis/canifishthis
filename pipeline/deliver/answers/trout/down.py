@@ -33,6 +33,7 @@ from __future__ import annotations
 import re
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from pipeline.common import entry_id as EID
 from pipeline.deliver.answers.common import AnswersError
 from pipeline.deliver.answers.trout import words as W
 
@@ -49,10 +50,14 @@ class DownRule:
     `name` its entry's name (`provenance.entry_name`); `kind` its display kind (`RuleFacts.kind`) and `says` its one line
     on the rail (`RuleFacts.title`), both read only when asked (`fact`: (kind, title), or a thunk giving them): most rows
     end at the first setter that is no tributary rule, and never need a title."""
-    __slots__ = ("key", "rank", "part", "name", "_fact")
+    __slots__ = ("key", "rank", "part", "name", "_fact", "region", "species", "except_", "origin")
 
-    def __init__(self, key: str, rank: int, part: Optional[str], name: Optional[str], fact):
+    def __init__(self, key: str, rank: int, part: Optional[str], name: Optional[str], fact, region: Optional[str] = None,
+                 species=(), except_=(), origin: Optional[str] = None):
         self.key, self.rank, self.part, self.name, self._fact = key, rank, part, name, fact
+        # (T883, `decided_steps.py`) the book region of its entry ("2"), its fish scope (expanded; empty: every fish),
+        # its excepted fish and its origin: the level words and the check that each step holds for the fish
+        self.region, self.species, self.except_, self.origin = region, tuple(species or ()), tuple(except_ or ()), origin
 
     def _facts(self) -> Tuple[Optional[str], str]:
         if callable(self._fact):
@@ -110,7 +115,8 @@ def reader(rules: Callable[[int], object], trib: frozenset, fact: Callable[[str]
         if got is None:
             R = rules(ix)
             got = cache[ix] = DownRule(R.key, rank_on(R.x.get("_rank", 0), R.key in trib), R.f.get("undrawn_part") or None,
-                                       R.x.get("entry_name"), lambda k=R.key: fact(k))
+                                       R.x.get("entry_name"), lambda k=R.key: fact(k), EID.region_of(R.key.split("::", 1)[0]),
+                                       getattr(R, "species", ()), getattr(R, "except_", ()), R.f.get("origin") or None)
         return got
     return rule
 
