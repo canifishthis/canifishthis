@@ -8,7 +8,7 @@
  *
  * https://open-meteo.com — CC-BY-4.0, attribution carried in the Layers panel.
  */
-import { bcMidnight, localDate, reportFailure, now } from "@app/core";
+import { bcMidnight, localDate, reportFailure, now, WEATHER_CREDIT } from "@app/core";
 import type { DailyWeather, SpotWeather, WeatherSample } from "./model";
 import type { WeatherSource } from "./capture";
 import type { WeatherAhead } from "./likeVisit";
@@ -261,5 +261,5 @@ function read(c: Record<string, number | string>, at: string,
   };
 }
 
-export const OPEN_METEO_ATTRIBUTION =
-  "Weather from Open-Meteo.com (CC BY 4.0)";
+/** (T1466) the weather credit, from the source registry (core `WEATHER_CREDIT`); typed nowhere else */
+export const OPEN_METEO_ATTRIBUTION = WEATHER_CREDIT;
