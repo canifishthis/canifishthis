@@ -2,7 +2,7 @@
  * WHAT EVERY MAP IS COLOURED BY: the layers choice, the tiles/data pair, the day's status, the lake values, the
  * Conditions colouring and its horizon — decided in `@app/ui` hooks and only gathered here for the Shell (T62 3.4).
  */
-import { chooseLayer, chooseShow, IMAGERY, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
+import { chooseLayer, chooseShow, groundOnly, IMAGERY, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
          type SectionKey, type WaterStatus } from "@app/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { GaugeFeed, RunTimingSource, WaterSource, SectionId } from "@app/data";
@@ -185,11 +185,9 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const sheetLayers = mapTab === "runs" ? infoLayers : layers;
   // (T1378) the ground alone, no Corridors row and no switches: the sheet of the spot location picker (it draws no overlays, and has no
   // menu to open)
-  const groundLayers = useMemo(() => {
-    const vm = layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, corridors: false });
-    return { ...vm, overlays: { ...vm.overlays, rows: [] }, tab: { ...vm.tab, rows: [] } };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its facts are the deps
-  }, [layerChoice, carried.stocked, lakeFile, imagery.up]);
+  const groundLayers = useMemo(() => groundOnly(layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, corridors: false })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its facts are the deps
+    [layerChoice, carried.stocked, lakeFile, imagery.up]);
   const flowParam: FlowParam = layers.effective.show;
   // THE HORIZON THIS QUANTITY CAN ANSWER (T1189): Level and Temperature have no forecast, so they answer as Now while the held day is
   // kept; going back to Flow returns to it

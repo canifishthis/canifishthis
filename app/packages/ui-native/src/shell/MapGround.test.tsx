@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { layersVM, LAYER_DEFAULTS } from "@app/core";
+import { groundOnly, layersVM, LAYER_DEFAULTS } from "@app/core";
 import { LIGHT } from "../theme";
 
 const mapProps: { last: Record<string, unknown> | null } = { last: null };
@@ -19,7 +19,7 @@ const { ParkingPick } = await import("../spot/ParkingPick");
 
 afterEach(cleanup);
 
-const vm = layersVM("info", LAYER_DEFAULTS, { carries: { stocked: false }, online: true, corridors: false });
+const vm = groundOnly(layersVM("info", LAYER_DEFAULTS, { carries: { stocked: false }, online: true, corridors: false }));
 const ground = (over: Record<string, unknown> = {}) => ({
   basemap: "satellite" as const, onImageryError: vi.fn(), corridors: null, vm, choose: vi.fn(), noteCamera: vi.fn(), pick: vi.fn(), ...over });
 const PROPS = { palette: LIGHT, tiles: { atlas: "a", basemap: "b" } as never, theme: "light", camera: { lon: -122, lat: 49, zoom: 8 } as never,
