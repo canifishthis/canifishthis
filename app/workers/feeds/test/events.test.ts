@@ -7,7 +7,7 @@ import { compose, deliver, mime, NOTIFY_STATE, readState, type FeedEvent, type N
 import { dfoEvents, gaugeEvents, healthEvents } from "../src/index";
 import { rosterDrift, type RosterRow } from "../src/gauges/liveness";
 import { maintenanceNotices } from "../src/gauges/publish";
-import { buildFeed, diff, effectiveDates, undatedEvent, undatableEvent, NOT_ONE_RANGE, matchedWaters, parseChange, parseInSeason, regionOf, rowId, runInSeason, type InSeasonFeed } from "../src/inseason";
+import { curatedDated, rowIdsOf, buildFeed, diff, effectiveDates, undatedEvent, undatableEvent, NOT_ONE_RANGE, matchedWaters, parseChange, parseInSeason, regionOf, rowId, runInSeason, type InSeasonFeed } from "../src/inseason";
 import { repoData } from "../../../conformance/src/repoData";
 import { MemStore } from "./dfo.scenario";
 import { FEED_MIN_APP } from "../../../packages/core/src/feedFormats.generated";
@@ -483,6 +483,34 @@ describe("the published in-season feed (feeds/inseason/index.json, inseason-feed
     expect(undatableEvent([fraser], "t")[0]!.key).not.toBe(e!.key);
     const f = buildFeed([{ section: "Region 2 - Lower Mainland", water: "A", change: "No fishing", effective: "" }], null, "2026-10-28T00:00:00Z", "h", true);
     expect(f.rows[0]!.status).toBe("unchanged"); // the first feed has no "new"
+    // (T1353) a row the published links give a curated from / to is not listed (nor in the key); one without still is
+    const [fid, lid] = [rowId("2", fraser.water, fraser.change), rowId("2", lardeau.water, lardeau.change)];
+    const links = JSON.stringify({ format: INSEASON_LINKS_FORMAT, notices: { [fid]: { from: "2025-09-16", waters: {} }, [lid]: { waters: { "gnis:1": { all: true } } } } });
+    const dated = curatedDated(links);
+    expect([...dated]).toEqual([fid]);
+    const [e2] = undatableEvent([fraser, lardeau, late], "t", dated);
+    expect((e2!.data as { undatable: { water: string }[] }).undatable.map((r) => r.water)).toEqual(["Lardeau River", "Granby River"]);
+    expect(e2!.key).not.toBe(undatableEvent([fraser, lardeau, late], "t")[0]!.key);
+    expect(undatableEvent([fraser], "t", dated)).toEqual([]);
+    expect(() => curatedDated(JSON.stringify({ format: "inseason-links/3", notices: {} }))).toThrow();
+  });
+  it("(T1353) a run lists no curated-dated undatable row; unreadable links list them all", async () => {
+    const page = readFileSync(join(__dirname, "fixtures/inseason/page-2026-10-28.html"), "utf-8");
+    const run = async (links: string) => {
+      const feed = new MemStore();
+      feed.m.set("matches.json", links);
+      return runInSeason({ fetch: okFetch, priv: new MemStore(), feed, html: page, now: T("2026-10-28T12:00:00Z") }).then((r) => r, (e) => e as Error);
+    };
+    const undatable = (r: unknown) => ((r as { events?: { key: string; data: unknown }[] }).events ?? []).find((e) => e.key.startsWith("inseason-undatable:"))?.data as { undatable: { water: string }[] } | undefined;
+    const base = await run(JSON.stringify({ format: INSEASON_LINKS_FORMAT, notices: {} }));
+    const all = undatable(base)!.undatable;
+    expect(all.length).toBeGreaterThan(0);
+    const row = parseInSeason(page).find((r) => r.water === all[0]!.water && r.change === all[0]!.change)!;
+    const withDate = await run(JSON.stringify({ format: INSEASON_LINKS_FORMAT, notices: { [rowIdsOf([row])[0]!]: { from: "2025-09-16", waters: {} } } }));
+    expect(undatable(withDate)?.undatable.map((r) => r.water) ?? []).toEqual(all.slice(1).map((r) => r.water));
+    // links of another format: every row listed as before, and the run fails on the same links (nothing silent)
+    const bad = await run(JSON.stringify({ format: "inseason-links/3", notices: {} }));
+    expect(bad).toBeInstanceOf(Error);
   });
 });
 

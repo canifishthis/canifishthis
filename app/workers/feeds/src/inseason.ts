@@ -187,7 +187,14 @@ export async function runInSeason(deps: {
   }] : [];
   if (collapsed.dups.length) log(`in-season: ${collapsed.dups.length} row(s) printed twice, collapsed`);
   dupEvents.push(...undatedEvent(rows, (deps.now ?? new Date()).toISOString()));
-  dupEvents.push(...undatableEvent(rows, (deps.now ?? new Date()).toISOString()));
+  // (T1353) a notice the owner already dated is in the published links with its curated from / to: not listed. Links that do
+  // not read (bad format / not JSON) list every undatable row as before — the publish step below fails that run on the same
+  // links, so nothing is silently dropped or skipped; no feed store = no links = every row listed.
+  let dated: ReadonlySet<string> | undefined;
+  if (deps.feed) {
+    try { dated = curatedDated(await deps.feed.get("matches.json")); } catch { dated = undefined; }
+  }
+  dupEvents.push(...undatableEvent(rows, (deps.now ?? new Date()).toISOString(), dated));
   const sha = contentHash(JSON.stringify(rows));
   // (T558) absent = the first run; a failed read fails the run (readStored): read as "no snapshot", the changes since the
   // last one would be taken for a baseline and never told
@@ -388,8 +395,10 @@ export const NOT_ONE_RANGE = "its text prints dates the feed does not read as on
  *  copy), or dates the feed reads as no one range: shown until the page drops them, never ended by a guess — said to the
  *  owner ONCE per set (keyed by them), so each gets a curated `effective`. A rescind's or a clarification's quoted dates
  *  are not its own. */
-export function undatableEvent(rows: readonly Row[], at: string): FeedEvent[] {
-  const bad = rows.flatMap((r) => {
+export function undatableEvent(rows: readonly Row[], at: string, dated: ReadonlySet<string> = new Set()): FeedEvent[] {
+  const ids = rowIdsOf(rows);
+  const bad = rows.flatMap((r, i) => {
+    if (dated.has(ids[i]!)) return []; // (T1353) the owner dated it (curated from / to in the published links)
     const parsed = parseChange(r.change);
     if (parsed?.kinds.includes("rescind") || parsed?.kinds.includes("clarification")) return [];
     const d = inSeasonDating({ ...effectiveDates(r.effective), parsed });
@@ -454,6 +463,13 @@ export function rowId(region: string, water: string, change: string, effective: 
 /** (T520) The curated links' matched waters per row id (`matches.json`, the app's `INSEASON_LINKS_FORMAT` — one constant,
  *  so the worker cannot fall behind a format bump again, as it did at T517's /3): what fills `waters`. */
 export type MatchedWaters = ReadonlyMap<string, readonly string[]>;
+/** (T1353) the row ids the curated links give a `from` or `to` (the owner's date, as the app reads it); null text = none. */
+export function curatedDated(text: string | null): ReadonlySet<string> {
+  if (text === null) return new Set();
+  matchedWaters(text); // the same format guard: another format throws
+  const j = JSON.parse(text) as { notices: Record<string, { from?: unknown; to?: unknown }> };
+  return new Set(Object.entries(j.notices).filter(([, n]) => n?.from || n?.to).map(([id]) => id));
+}
 export function matchedWaters(text: string | null): MatchedWaters | null {
   if (text === null) return null;
   const j = JSON.parse(text) as { format?: string; notices?: Record<string, { waters?: Record<string, unknown> }> };
@@ -475,6 +491,14 @@ export function collapseDuplicates(rows: Row[]): { rows: Row[]; dups: Row[] } {
   return { rows: out, dups };
 }
 
+/** (T520) each row's id; `effective` joins only for rows sharing region + water + change. Rows already collapsed. */
+export function rowIdsOf(rows: readonly Row[]): string[] {
+  const keyOf = (r: Row) => `${regionOf(r.section)}\u0000${changeKey(r.water)}\u0000${changeKey(r.change)}`;
+  const n = new Map<string, number>();
+  for (const r of rows) n.set(keyOf(r), (n.get(keyOf(r)) ?? 0) + 1);
+  return rows.map((r) => rowId(regionOf(r.section), r.water, r.change, n.get(keyOf(r))! > 1 ? r.effective : null));
+}
+
 export function buildFeed(rows: Row[], prev: InSeasonFeed | null, now: string, pageHash: string, pageChanged: boolean,
                           matched: MatchedWaters | null = null): InSeasonFeed {
   const prevById = new Map((prev?.rows ?? []).map((r) => [r.id, r] as const));
@@ -488,8 +512,7 @@ export function buildFeed(rows: Row[], prev: InSeasonFeed | null, now: string, p
     if (g.length > 1 && new Set(g.map((r) => changeKey(r.effective))).size < g.length)
       throw new SourceError("parse", `in-season: ${g.length} rows of ${g[0]!.water} (${regionOf(g[0]!.section)}) differ only `
         + "in how they are printed, so they would share an id — nothing written", "inseason-page");
-  const ids = rows.map((r) => rowId(regionOf(r.section), r.water, r.change,
-                                    same.get(keyOf(r))!.length > 1 ? r.effective : null));
+  const ids = rowIdsOf(rows);
   const idSet = new Set(ids);
   // (T675) A RE-KEY IS NOT A CHANGE AND NOT A REMOVAL: a row gone under one id whose content (region, water, change,
   // effective — as the id reads them) is a live row under another id is the same notice (the id scheme moved, as at

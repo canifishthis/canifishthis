@@ -1,10 +1,10 @@
 # T1353 — The feeds worker's undatable check lists notices the owner has already dated
 
-Status: OPEN
+Status: IN PROGRESS (b012/5b)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1353 | The feeds worker's undatable check lists notices the owner has already dated | OPEN | — | build: the worker skips a row the shipped matches date; worker tests; staging deploy |
+| T1353 | The feeds worker's undatable check lists notices the owner has already dated | IN PROGRESS (b012/5b) | — | build: the worker skips a row the shipped matches date; worker tests; staging deploy |
 
 Source: T1325 (2026-11-30). The worker's `undatableEvent` (`app/workers/feeds/src/inseason.ts`) reads only the page;
 it never sees a curated `effective` in `data/curated/inseason/notice_waters.json`. T1325 dated its six notices (owner:
