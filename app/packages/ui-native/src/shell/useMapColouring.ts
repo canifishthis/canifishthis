@@ -183,6 +183,10 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its facts are the deps
     [layerChoice, carried.stocked, lakeFile, imagery.up, corridorsKept]);
   const sheetLayers = mapTab === "runs" ? infoLayers : layers;
+  // (T1378) the ground alone, with no Corridors row: the sheet of the spot location picker (a screen with no menu to open)
+  const groundLayers = useMemo(() => layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, corridors: false }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its facts are the deps
+    [layerChoice, carried.stocked, lakeFile, imagery.up]);
   const flowParam: FlowParam = layers.effective.show;
   // THE HORIZON THIS QUANTITY CAN ANSWER (T1189): Level and Temperature have no forecast, so they answer as Now while the held day is
   // kept; going back to Flow returns to it
@@ -310,7 +314,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T1029 Q6) the rule book's one-half closures: the salmon head alone, so a cold Standard map draws them (no slice read)
   const halvesFeed = useBookHalves({ head: salmonHead, paired, mapTab: mapTab === "map" });
   // (T1038) `setHorizon`: the horizon set as a start sets it (`initialHorizon`), not a chip's pick (which may move the quantity)
-  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, infoDepth, chooseInfo: setInfoPick, imagery, layers, sheetLayers,
+  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, infoDepth, chooseInfo: setInfoPick, imagery, layers, sheetLayers, infoLayers, groundLayers,
            flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, gearMarked,
            regsLayer: salmonLoading ? "salmon" as RegsLayer : regsShown,

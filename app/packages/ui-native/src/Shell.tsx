@@ -59,6 +59,7 @@ import { NetBanner } from "./NetBanner";
 import { ShellSheets } from "./shell/ShellSheets";
 import { useSpotEdit } from "./shell/useSpotEdit";
 import { WaterModeHost } from "./shell/WaterModeHost";
+import { MapGroundProvider, type MapGround } from "./shell/MapGround";
 import { GaugeScreen } from "./GaugeScreen";
 import { PaneReadyContext, useBrowseKept, usePaneHold } from "./shell/paneReveal";
 import { holdsView } from "./shell/holdViews";
@@ -149,7 +150,7 @@ export function Shell(p: ShellProps) {
    * anywhere in it registers with the one back (`useBackLayer`) instead of falling back to its own close, which the
    * system back would go under.
    */
-  const layered = (n: React.ReactNode) => <BackLayerContext.Provider value={backLayers}>{n}</BackLayerContext.Provider>;
+  const layered = (n: React.ReactNode) => <BackLayerContext.Provider value={backLayers}><MapGroundProvider value={ground}>{n}</MapGroundProvider></BackLayerContext.Provider>;
   /** The day the map's status colours answer for; null is today. */
   const [mapDay, setMapDay] = useState<Date | null>(p.initialDay ?? null);
   // (T286) the waters on screen, their regulations read while the map is still (the Map tab, zoomed in)
@@ -160,6 +161,10 @@ export function Shell(p: ShellProps) {
   const [startFor, setStartFor] = useState<ItemId | null>(null);
   const [dayOpen, setDayOpen] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
+  /** (T1378) the sheet is the ground rows alone (a water's map): the browse maps' own sheets hold their entries */
+  const [groundOnly, setGroundOnly] = useState(false);
+  /** (T1378) the spot location picker is up over the maps: it is the map in front for the saved satellite's scene */
+  const [picking, setPicking] = useState(false);
   /** (T173) The tapped fish obstacle mark's tile properties, while its sheet is up. */
   const [obstacle, setObstacle] = useState<Readonly<Record<string, unknown>> | null>(null);
   /** (T166) Whether the tidal water sheet is up (a tap on tidal water, no water under it). */
@@ -259,7 +264,12 @@ export function Shell(p: ShellProps) {
                                 // (T1189) the card's Info view asks the run timing the Info map asks: one load path
                                 infoAsked: frame?.view === "info",
                                 // (T1411) the corridors' scene follows the map in front (a water's page over the browse map)
-                                frontMap: route.mode === "water" ? "water" : "browse" });
+                                frontMap: picking ? "pick" : route.mode === "water" ? "water" : "browse" });
+  /** (T1378) the app's one ground, offered to the maps with no Layers button of their own (the spot location picker) */
+  const ground = useMemo<MapGround>(() => ({
+    basemap: col.mm.basemap, onImageryError: col.imagery.tileFailed, corridors: col.corridors.draw, vm: col.groundLayers,
+    choose: col.onChooseLayer, noteCamera: (at) => col.corridors.noteCamera("pick", at), pick: setPicking,
+  }), [col.mm.basemap, col.imagery.tileFailed, col.corridors, col.groundLayers, col.onChooseLayer]);
   /*
    * (T566) THE KEY FOLLOWS THE MAP (`useHeldUntilDrawn`): a Trout / Salmon / Runs press re-lays out every tile on screen,
    * and the map draws the previous colouring until it has (`MapProps.onLookDrawn`). So the key under the map — and which
@@ -591,6 +601,8 @@ export function Shell(p: ShellProps) {
                      mapDay={mapDay} onDay={setMapDay}
                      // (T1297) the Info tab's "Show on map": the browse map framed on a box, as a region page's "Open the map" does (line ~419)
                      onShowBox={(box) => { go({ type: "close" }); nav.toTab("runs"); search.landOnBox(box); }}
+                     // (T1378) the water map's Layers button: the ground rows alone (Map, Satellite, Corridors)
+                     onLayers={() => { setGroundOnly(true); setLayersOpen(true); }}
                      start={startForFrame(start, startFor, frame.item)} onStarted={(spent) => setStart((held) => startSpent(held, spent))} />, back)
     : null;
   /*
@@ -616,7 +628,7 @@ export function Shell(p: ShellProps) {
                   onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} me={me} photos={photos}
                   loader={loader} syncState={syncState} dfoCheckedAt={dfoCheckedAt} sync={sync} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
                   onDay={setMapDay} onOpenDay={() => setDayOpen(true)}
-                  onSaveSpot={onSaveSpot} onLayers={() => setLayersOpen(true)} onRegion={onRegion}
+                  onSaveSpot={onSaveSpot} onLayers={() => { setGroundOnly(false); setLayersOpen(true); }} onRegion={onRegion}
                   offline={background.scheduler ? background.status : null}
                   onObstacle={setObstacle} onNotFishing={setNotFishing}
                   lookKey={look.lookKey} look={lookStore as HeldLookStore<unknown>} cue={tapCue} tap={tapOpen}
@@ -771,7 +783,7 @@ export function Shell(p: ShellProps) {
       <PdfViewer palette={palette} />
       {/* G1: an open sheet is a back layer — every platform's back closes it before it pops the route */}
       <LayersSheet open={layersOpen} onClose={() => setLayersOpen(false)} palette={palette}
-                   vm={col.sheetLayers}
+                   vm={groundOnly ? col.infoLayers : col.sheetLayers}
                    // (T1411) the Corridors row opens More > Offline maps, where the saved satellite is listed
                    onChoose={(id) => {
                      if (layerOpens(id) === null) { col.onChooseLayer(id); return; }
