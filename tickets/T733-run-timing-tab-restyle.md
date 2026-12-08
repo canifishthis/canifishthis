@@ -1,10 +1,10 @@
 # T733 — Switching to the Run timing tab holds the screen for about a quarter second
 
-Status: IN PROGRESS (b012/3)
+Status: OPEN — the first open of Run timing still holds 170-220 ms (goal under 100). Batch 3 (b012/3) found and removed one needless style compose (d8756f499) and listed its probe (1735b7138); the compose is 5-12 ms, not the main cost. Next: probe the Facts tab's first mount; read the flow-area / flow-small files ahead.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T733 | Switching to the Run timing tab holds the screen for about a quarter second (the tab's own restyle; every other switch is 0 ms after T716) | IN PROGRESS (b012/3) — measured 2026-12-07: Run timing is still the worst switch on its FIRST open (135, 224 ms), warm it is 0-61 ms in a quiet run; left (Claude): attribute the first-open stalls (a `[work]` probe on the phone style compose and the Facts tab's first mount), then fix | — | from T716's measurements 2026-11-14 (262 ms); lane 2026-12-07 |
+| T733 | Switching to the Run timing tab holds the screen for about a quarter second (the tab's own restyle; every other switch is 0 ms after T716) | OPEN — first open still 170-220 ms; one compose removed (d8756f499); next: the Facts tab mount and the flow decodes read ahead | 85f6c8d62, d8756f499, 1735b7138 | left (Claude): probe the Facts tab first mount; read flow files ahead |
 
 Source: T716's measurements, 2026-11-14 (`T716-stream-tap-slow-no-feedback.md`, "Run timing 262 ms: the tab's own
 restyle, no salmon work in it"). Carried as a loose note until the 2026-11-14 tidy-up; tickets are the sole source.

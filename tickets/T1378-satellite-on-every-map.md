@@ -1,10 +1,10 @@
 # T1378 — Satellite on every map: a switch on every tab's map and on the spot location picker, or back to the basemap
 
-Status: IN PROGRESS (b012/3)
+Status: DONE (32c4c052b, b81121f30, 22a121831, 6f4402729, 093497ec8, 16feed48b, c9aa90573, 61408dc95, e558805d7, d4132f91c, afef6f4f4). Proof: web pictures and both phones (layer-switch and b3-proof walks, n1_pixel_mapbox + n1_iphone_mapbox). Not shot: text scale, dark/colour-blind, the parking picker, the offline picker over a saved corridor (unit logic only).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1378 | Satellite on every map (tabs and the spot location picker) | IN PROGRESS (b012/3) | 16feed48b | built; phone pictures from the device walk, check, merge |
+| T1378 | Satellite on every map (tabs and the spot location picker) | DONE — the Layers switch on every map: tabs, water map, spot and parking pickers, and a small 28 px button on the Facts small maps (owner) | 32c4c052b, b81121f30, 22a121831, 6f4402729, 093497ec8, 16feed48b, c9aa90573, 61408dc95, e558805d7, d4132f91c, afef6f4f4 | — |
 
 Source: production report 7e481cb78639028b (2026-12-03 03:12 UTC, bug): "Need a way to toggle satellite on all tabs or
 auto switch back to basemap if no way to toggle layers"; staging report 89103ae9bb4ca2c3 (2026-12-02 20:44 UTC), second

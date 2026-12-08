@@ -1,9 +1,9 @@
 # T1303 — Switching map tab: the menu shows at once, the colour follows; faster colouring
-Status: IN PROGRESS (b012/3)
+Status: DONE (85f6c8d62, 7ab279995, 963c20c61). Measured on the phone: the menu shows 20-120 ms after the tap; the colours follow 0.2-0.7 s later (the phone's own style load). Owner picked B (the key moves at once), built on both engines and seen on both phones. Faster colouring (B of the work list): not claimed, the gain is inside the noise; the look cache cuts the warm switch's JS to 0.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1303 | Switching map tab: the menu shows at once, the colour follows; faster colouring | IN PROGRESS (b012/3) | — | STOPPED in step 5: measure on a device first; A may need a look choice |
+| T1303 | Switching map tab: the menu shows at once, the colour follows; faster colouring | DONE — the key moves at once, the button busy until the colours land (owner B); kept looks for a tab switched back to | 85f6c8d62, 7ab279995, 963c20c61 | — |
 
 Owner 2026-11-29 (for a future release): "when switching map tab. The menu should load instantly then the color could
 follow right now fresh cache it takes a long time to switch over and it is jarring. We could also work on speeding
