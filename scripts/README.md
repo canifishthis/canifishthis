@@ -19,6 +19,8 @@ fails when one is not).
 | `related_tests.py` | the tests a change reaches (the hook and the mutation report use it) |
 | `mutation_report.py` | the PR mutation report, report only; `mutation-requirements.txt` pins its tools |
 | `fast-fail.sh` | the cheap checks that stop a doomed long job in a minute or two (AGENTS 20a) |
+| `check-plain-imports.mjs` | (T1339) every relative import of a deploy/ plain-JS file resolves as node would; `fast-fail.sh` runs it |
+| `first_failure.py` | (T1339) the first failing test of a `before_pr.sh` suite log and the line that reruns only it |
 
 ## Tests (AGENTS 18)
 | script | what |

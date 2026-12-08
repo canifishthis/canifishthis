@@ -18,3 +18,6 @@ was re-made (14:22); a production dry run of 0.9.0 would refuse today.
 
 Acceptance: a real-git test for each case, failing without the change. Severity: low. Model: Sonnet. Size: S.
 Owner: no.
+
+Owner 2026-12-07, asked as a dialog: item 2 is built in a small follow-up PR after #705 merges (the release.py edit
+and its real-git test), not in #705.

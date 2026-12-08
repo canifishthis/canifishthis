@@ -32,3 +32,5 @@ with the docs lean-out (T1081). Model: Sonnet. Size: S. Owner: no.
 2. One size figure: `firstDownloadMB` (500) in `app/store-listing/listing.json`, printed by `--appstore`; the page's review notes, `docs/play/listing.md` and the description all say 500. The 480 in `docs/ios/store/testflight-external.md` (twice) was the stale copy: now 500, the source's value. The category was already settled in the source (Navigation, secondary Sports); the page now says "from the output".
 3. `pipeline/tests/test_appstore_page_from_one_source.py`: the page copies no listing field (or the category), and no page quotes a size other than the source's. Mutation-proved (a pasted subtitle and a 480 both fail it).
 4. No older listing draft is left to delete: `docs/ios/store/listing.md` is a pointer to the source and `docs/play/listing.md` a fact sheet that says the words live in `listing.json`.
+
+Owner 2026-12-07: 500 MB stays until the tile rebuild (T1438), which sets the new figure.

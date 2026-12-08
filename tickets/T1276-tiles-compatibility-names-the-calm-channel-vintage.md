@@ -68,4 +68,4 @@ Review note (batch 5a review, owner's call): the narrowed `compatible` list come
 building machine (`release/manifest.py` `tiles_compatible`), and a narrowed list is part of the release id. The same
 inputs on a machine holding other tile folders give another id (AGENTS 19), and tile folders released before T1276
 carry no record, so releases stay narrowed until those folders are deleted. The app pairs either form correctly. Left
-as built; the choice is between this and listing the tile builds from the published release root instead.
+as built in this PR. Owner 2026-12-07: list them from the published releases instead, as T1462 (after #705).
