@@ -73,7 +73,7 @@ describe("web: a cold start is the manifest and paint, then each file on first n
     expect(log).toEqual([`${BASE}manifest.json`, `${BASE}${m.files.paint!.url}`, `${BASE}${m.files.core!.url}`]);
     expect(log.filter((u) => DEV_PATH.test(u))).toEqual([]);
     // no tile version folder in the fixture: the map keeps the development endpoints
-    expect(releaseTiles(b, DEV_TILES)).toEqual(DEV_TILES);
+    expect(releaseTiles(b, DEV_TILES)).toEqual({ ...DEV_TILES, keys: null });     // (T1446) an unkeyed release: ids are handles
   });
 
   it("(T256) a Regulations-first start (paintFirst false) draws before paint: the manifest alone; paint on the map's ask", async () => {
@@ -143,13 +143,13 @@ describe("web: a cold start is the manifest and paint, then each file on first n
       mask: { url: "tiles/v1/bc_outside.geojson", bytes: 1, sha256: "y" } } } };
     expect(releaseTiles(named, DEV_TILES)).toEqual({
       atlas: `${BASE}tiles/v1/atlas-v1.pmtiles`, basemap: DEV_TILES.basemap, outside: `${BASE}tiles/v1/bc_outside.geojson`,
-      assets: DEV_TILES.assets });
+      assets: DEV_TILES.assets, keys: null });
     // the map assets (glyphs + sprites) from the release url on the web
     const assets = { ...named, manifest: { ...named.manifest, tiles: { ...named.manifest.tiles,
       assets: { id: "map-assets-1", url: "tiles/v1/map-assets-1/", files_sha256: "z" } } } };
     expect(releaseTiles(assets, DEV_TILES)).toEqual({
       atlas: `${BASE}tiles/v1/atlas-v1.pmtiles`, basemap: DEV_TILES.basemap, outside: `${BASE}tiles/v1/bc_outside.geojson`,
-      assets: `${BASE}tiles/v1/map-assets-1/` });
+      assets: `${BASE}tiles/v1/map-assets-1/`, keys: null });
   });
 
   it("N2: a release that names its map assets gives the map their folder (glyphs + sprites, no CDN)", async () => {
@@ -161,7 +161,7 @@ describe("web: a cold start is the manifest and paint, then each file on first n
       assets: { id: "map-assets-1", url: "tiles/v1/map-assets-1/", files_sha256: "z", pin: "p" } } } };
     expect(releaseTiles(named as never, DEV_TILES)).toEqual({
       atlas: `${BASE}tiles/v1/atlas-v1.pmtiles`, basemap: DEV_TILES.basemap, outside: DEV_TILES.outside,
-      assets: `${BASE}tiles/v1/map-assets-1/` });
+      assets: `${BASE}tiles/v1/map-assets-1/`, keys: null });
   });
 });
 
@@ -672,7 +672,7 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect(releaseTiles(first, DEV_TILES)).toEqual({
         atlas: `file:///doc/release/tiles/${v1}/atlas-${v1}.pmtiles`, basemap: DEV_TILES.basemap,
         outside: `file:///doc/release/tiles/${v1}/bc_outside.geojson`,
-        assets: `file:///doc/release/tiles/${v1}/map-assets-1/` });
+        assets: `file:///doc/release/tiles/${v1}/map-assets-1/`, keys: null });
     });
 
   it("(T919 c) a release that names the assets PACK installs them from it: one request, every file verified, the pack gone after the swap",
