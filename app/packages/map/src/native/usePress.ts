@@ -6,7 +6,7 @@
  * READ THE EVENT BEFORE ANY await: React Native recycles it, and `nativeEvent` is null afterwards (N1 §3).
  */
 import { useCallback, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
-import { spotUnder, type SpotMarker, now as clockNow } from "@app/core";
+import { SPOT_PIN, spotUnder, type SpotMarker, now as clockNow } from "@app/core";
 import type { MapRenderer } from "../contract";
 import { queryGauge, type GaugeFeature } from "../gauge-hit";
 import { CLUSTER_TAP, INFO_CLUSTER_LAYERS, clusterTap } from "../info-marks";
@@ -14,8 +14,9 @@ import type { MapProps } from "../map-props";
 import { cameraMs } from "../motion";
 import { MARK_LABEL, MARK_RING, PIN_DOT, markBox, markHit, titledPin } from "../point-marks";
 import { tapBox, tapRing } from "../sections";
-import { pressSpot } from "../spots";
+import { pressSpot, spotDrawnUnder } from "../spots";
 import type { Live } from "./live";
+import { SPOT_FACE, SPOT_TEXT } from "./spot-marks";
 import type { ClusterSource, MapRefs, PressEvent } from "./mapbox/types";
 import { liftFor, type Lift, type LiftAnswer } from "./tapLift";
 
@@ -46,6 +47,18 @@ export function usePress(live: Live, p: {
     return queryGauge((box, layer) => m.queryRenderedFeatures(box, { layers: [layer] })
       .catch((e: unknown) => { report(e); return []; }) as Promise<readonly GaugeFeature[]>, x, y, [lon, lat]);
   }, [report]);
+  /**
+   * (T1427) THE SPOT UNDER A TAP: the dot the map drew there (its face or its count / P, in the 44 px box), else the marks'
+   * own 44 px measure (`spotUnder`). Asked only while there are marks; a failed query is reported and the measure answers.
+   */
+  const pressSpotAt = useCallback(async (x: number, y: number, lon: number, lat: number): Promise<SpotMarker | null> => {
+    const { marks, zoom } = spotsAt.current;
+    if (marks.length === 0) return null;
+    const drawn = await mapRef.current?.queryRenderedFeatures(tapRing(x, y, SPOT_PIN.hit / 2), { layers: [SPOT_FACE, SPOT_TEXT] })
+      .catch((e: unknown) => { report(e); return []; }) ?? [];
+    // the marks NOW: a settle during the query may have regrouped them (the drawn keys are the source's latest)
+    return spotDrawnUnder(drawn, spotsAt.current.marks) ?? spotUnder(marks, lat, lon, zoom);
+  }, [report]);
   /** (T716) the last tap's lift and what it found (`onTapUp`), for that tap's click */
   const lift = useRef<Lift<PressHit> | null>(null);
   /** A tap: the 24 px box, streams first, the section as a number (`MapRenderer.press`). */
@@ -66,8 +79,9 @@ export function usePress(live: Live, p: {
     lift.current = null;
     // (T145) a tap on a spot is the spot's: never ALSO the map's — no water opens under it, and the off-spot tap that
     // clears the selection does not clear the one this tap makes. (T316) the marks are map layers: their 44 px target is
-    // `spotUnder` at the zoom they were placed at, and the press is `pressSpot`
-    const spotHit = spotUnder(spotsAt.current.marks, lat, lon, spotsAt.current.zoom);
+    // `spotUnder` at the zoom they were placed at, and the press is `pressSpot`; (T1427) the dot DRAWN under the finger is
+    // asked first (`pressSpotAt`): a camera not yet at rest since a zoom left the measure's zoom stale and the dot untappable
+    const spotHit = await pressSpotAt(x, y, lon, lat);
     if (spotHit) {
       const sp = spotsNow.current;
       if (sp) pressSpot(spotHit, sp, (c, o) => renderer.easeTo(c, o));
@@ -123,7 +137,7 @@ export function usePress(live: Live, p: {
       const nf = notFishing ? await renderer.pressNotFishing(x, y) : null;
       if (nf) notFishing!(nf.kind);
     } catch (err) { report(err); }
-  }, [report, renderer, pressGaugeAt]);
+  }, [report, renderer, pressGaugeAt, pressSpotAt]);
 
   /**
    * (T716) A TAP'S LIFT (the patched binding's `onTapUp`, Android; iOS T719): what the tap would open, said at once
