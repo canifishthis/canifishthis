@@ -1,6 +1,6 @@
 # T1230 — constraints.txt pins pymupdf but none of the packages it pulls in
 
-Status: OPEN.
+Status: DONE (b012/5a): the six pinned at the installed versions; `pipeline/tests/test_constraints_closure_t1230.py` walks the installed metadata's closure of requirements.txt (offline) and fails when a pin is missing (it failed before the pins; a second test removes onnxruntime's pin and sees it named).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
