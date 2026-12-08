@@ -129,7 +129,10 @@ SIZE_GATES = {"paint": 1_000_000, "access": 300_000, "core": 1_650_000, LF.RELEA
               # r-b86b60ca533b → ~2.49 MB, too close to 2.5 MB) → 2,650,000
               # (T985 #2) + `water_exit.lon/lat`, the mouth's place (two microdegree ints on 17,854 rows): water 2,594,027 in
               # r-fec3fab4c5aa → 2,734,935 on the 0.8.5 candidate (+140,908; T686 took ~2.25 MB off near/down/climate) → 2,850,000
-              "water": 2_850_000, "near": 1_000_000, "down": 700_000, "climate": 1_100_000, "regs-sid": 1_400_000, "conditions": 1_060_000, "geo": 700_000, "flow-area": 220_000,
+              # (T1136, 2026-12-07; shown to the owner) 2,850,000 → 3,050,000: r-cb33c6f1a341's water is 2,733,333 (4.1 %
+              # under; 0.9.0's r-0aec88ed3edb 2,746,020, so nothing grew since 0.9.0: the 2026-11-12 gate left 3.7 %).
+              # 3,050,000 = 10.4 % headroom. The cut (a column or the dictionaries) is a pipeline job, a release each.
+              "water": 3_050_000, "near": 1_000_000, "down": 700_000, "climate": 1_100_000, "regs-sid": 1_400_000, "conditions": 1_060_000, "geo": 700_000, "flow-area": 220_000,
               # (T823) `flow-small`: one bitmask varint per paint section, measured 2026-11-16 on the live bundle (141,189
               # sections): 21,396 B gz at x50 (x200: 27,444)
               "flow-small": 32_000,

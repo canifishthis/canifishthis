@@ -392,7 +392,11 @@ WEB_BUDGET = {
                   # (owner 2026-11-16 ~14:55, T796 A5: "but yes you can do the raise"; RULINGS O5, O10) 4,200,000 →
                   # 4,400,000: the book closures in the salmon head (+59,968) and salmon-6 (+53,225) on r-46e4355a7277's
                   # 4,198,757 → ~4,312,000
-                  "gate": 4_400_000},
+                  # (T1136, 2026-12-07; shown to the owner) 4,400,000 → 4,800,000: r-cb33c6f1a341 measures 4,263,101 (3.1 %
+                  # under; 0.9.0's r-0aec88ed3edb 4,268,390, so NOTHING GREW since 0.9.0: the 2026-11-16 raise was cut
+                  # too close to the release it priced). 4,800,000 = 11.2 % headroom. A cut is core/water/regs/salmon
+                  # bytes (pipeline work, one release each: T905 salmon, T1332 water facts), not this batch's.
+                  "gate": 4_800_000},
     # (T256) THE TAP WITH NOTHING AHEAD OF IT — Save-Data or the low-bandwidth mode (T254): no idle prefetch of core, the
     # Bait & fly marks (`method`) come with the tap; the tap reads its region's `core-{region}` + `water-{region}`, never the
     # whole files. Priced as the largest region (R6): ~3,090,000 (it was core + water + … ≈ 5,300,000)
@@ -421,5 +425,8 @@ WEB_BUDGET = {
     # (T823) + `flow-small` (21,396 B gz on the 2026-11-16 bundle, ~1,095,000 with it): the app reads it with flow-area
     # (the map's classes and the sheet's panel carry the small-water warning), and the walk's pin says so
     # (`app/tools/release-budget.test.ts` holds the pin to this list); under the 1,150,000 gate as it stands
-    "conditions_open": {"files": ["flow-area", "flow-small", "conditions"], "gate": 1_150_000},
+    # (T1136, 2026-12-07; shown to the owner) 1,150,000 → 1,250,000: r-cb33c6f1a341 measures 1,112,908 (3.2 % under; 0.9.0's
+    # r-0aec88ed3edb 1,118,086, so nothing grew since 0.9.0: gauges' `conditions` 965,768 + flow-area 126,535 + flow-small
+    # 20,605 is the whole page's data and has no slack to cut without dropping a gauge field). 1,250,000 = 11.0 % headroom.
+    "conditions_open": {"files": ["flow-area", "flow-small", "conditions"], "gate": 1_250_000},
 }
