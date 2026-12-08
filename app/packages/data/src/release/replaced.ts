@@ -96,7 +96,8 @@ export function createReplacedProbe(o: { manifestUrl: string; releaseBase: strin
       return m;
     } finally { clearTimeout(timer); }
   })().finally(() => { reading = null; }));
-  // (T1064) the kept previous release's pointer: best effort (none on the first promote, or not readable: no previous)
+  // (T1064) the kept previous release's pointer: none on the first promote (a 404: no previous); a read that fails otherwise
+  // throws, as the live pointer's does (the caller reports the 404 as it is)
   const previousUrl = o.manifestUrl.replace(/manifest\.json(?=$|[?#])/, "manifest.previous.json");
   let readingPrev: Promise<Named | null> | null = null;
   const previous = (): Promise<Named | null> => (readingPrev ??= readPrevious().finally(() => { readingPrev = null; }));
@@ -109,7 +110,7 @@ export function createReplacedProbe(o: { manifestUrl: string; releaseBase: strin
       if (!r.ok) return null;
       const m = JSON.parse(await r.text()) as Named;
       return m && typeof m.data_release === "string" && m.files ? m : null;
-    } catch { return null; } finally { clearTimeout(timer); }
+    } finally { clearTimeout(timer); }
   };
   const covers = (url: string) => releasePath(url, o.releaseBase) !== null;
   return Object.assign(async (url: string) => {

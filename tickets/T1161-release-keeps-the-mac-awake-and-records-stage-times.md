@@ -1,12 +1,12 @@
 # T1161 — A release run keeps the Mac awake, records the start and end of every stage, and other chats stay off the Mac on release day
 
-Status: DONE (b012/5a) for items 1-3; item 4 stays advice; the phone build scripts' stage times and T1142's clean-up are not done here (see Left). Item 1 was already built (118d8e4f8, 99b8a606d: `caffeinate -i -s` in the release and heavy.sh, an unattended run refused on battery). Item 2: `release.py timed()` writes every stage's start, end, seconds and status to the ledger (`releases[rid].stage_times`, plus the upload and smoke inside the staging stage); proof `test_the_ledger_records_the_start_and_end_of_every_stage` and `test_a_stopped_stage_keeps_its_time_and_a_rerun_adds_to_it` (fail with release.py reverted). Item 3: AGENTS rule 18, the Release day bullet.
+Status: DONE — 0a39e0b30; phone build scripts' stage times (lane B's files), T1142's clean-up, the owner's closed-lid test (b012/5a). for items 1-3; item 4 stays advice; the phone build scripts' stage times and T1142's clean-up are not done here (see Left). Item 1 was already built (118d8e4f8, 99b8a606d: `caffeinate -i -s` in the release and heavy.sh, an unattended run refused on battery). Item 2: `release.py timed()` writes every stage's start, end, seconds and status to the ledger (`releases[rid].stage_times`, plus the upload and smoke inside the staging stage); proof `test_the_ledger_records_the_start_and_end_of_every_stage` and `test_a_stopped_stage_keeps_its_time_and_a_rerun_adds_to_it` (fail with release.py reverted). Item 3: AGENTS rule 18, the Release day bullet.
 
 Holds the Mac upkeep family since 2026-12-04 (T1412).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1161 | A release run keeps the Mac awake, records the start and end of every stage, and other chats stay off the Mac on release day | OPEN — the first patch after 0.10.0 (tooling) | — | a build lane: `caffeinate -i` inside the release command and heavy.sh, refuse an unattended run on battery, stage times in the release ledger and the phone build scripts, the AGENTS release-day line; S; plus T1142 (merged) |
+| T1161 | A release run keeps the Mac awake, records the start and end of every stage, and other chats stay off the Mac on release day | DONE (b012/5a) | 0a39e0b30 | phone build scripts' stage times (lane B's files), T1142's clean-up, the owner's closed-lid test |
 
 Source: the release-timeline pass of 2026-11-25 night (notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `release-timeline.md`, with the PR and
 run data it measured from). Avoidable stops it found: the Mac was asleep for 8.3 h during 0.10.0 and nothing in the

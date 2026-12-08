@@ -54,7 +54,7 @@ describe("createReplacedProbe", () => {
     const asked: unknown[] = [];
     let answer: Response = new Response(JSON.stringify(C));
     const probe = createReplacedProbe({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, opened: () => [A],
-      fetch: (async (u: RequestInfo | URL, i?: RequestInit) => { asked.push([String(u), i?.cache]); return answer; }) as typeof fetch });
+      fetch: (async (u: RequestInfo | URL, i?: RequestInit) => { asked.push([String(u), i?.cache]); return answer.clone(); }) as typeof fetch });
     const both = await Promise.all([probe(`${BASE}r-a/core-aaaa.sqlite.gz`), probe(`${BASE}tiles/t.1/bc_outside.geojson`)]);
     expect(both).toEqual([{ verdict: "replaced", live: "r-c", opened: "r-a" }, { verdict: "replaced", live: "r-c", opened: "r-a" }]);
     expect(asked).toEqual([[`${BASE}manifest.json`, "no-store"], [`${BASE}manifest.previous.json`, "no-store"]]);
@@ -99,7 +99,7 @@ describe("(T1064) a file the kept previous release names is a defect, not `repla
     // no previous pointer: as before
     expect(replacedVerdict(`${BASE}r-b/core-aaaa.sqlite.gz`, BASE, [B], C, null)).toBe("replaced");
   });
-  it("the probe reads manifest.previous.json: a 404 on the kept release is `previous`; an unreadable previous pointer changes nothing", async () => {
+  it("the probe reads manifest.previous.json: a 404 on the kept release is `previous`; no previous pointer (404) changes nothing; one that cannot be read throws", async () => {
     const asked: string[] = [];
     let prev: Response = new Response(JSON.stringify(B));
     const probe = createReplacedProbe({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, opened: () => [B],
@@ -109,5 +109,7 @@ describe("(T1064) a file the kept previous release names is a defect, not `repla
     expect(asked).toEqual([`${BASE}manifest.json`, `${BASE}manifest.previous.json`]);
     prev = new Response("gone", { status: 404 });
     expect(await probe(`${BASE}r-b/core-aaaa.sqlite.gz`)).toMatchObject({ verdict: "replaced" });
+    prev = new Response("{", { status: 200 });
+    await expect(probe(`${BASE}r-b/core-aaaa.sqlite.gz`)).rejects.toThrow();
   });
 });

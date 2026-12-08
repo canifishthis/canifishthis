@@ -1,10 +1,10 @@
 # T1253 — A bbox (small-area) atlas build fails at "areas.json and this build disagree"
 
-Status: DONE (b012/5a): reproduced and scoped (see Reproduction); proof `pipeline/tests/test_small_build_checks_t1253.py` (fails with the change reverted) and the bbox build below running to the end (rc 0). The scratch harness was not found in the repo: nothing to retire. NOTE: the change is in `pipeline/atlas/` code, so the atlas's recorded code changes: `atlas.inputs.CHECK` may say the atlas wants a rebuild before the release (the full build's behaviour is unchanged).
+Status: DONE — 7fbed2546 (b012/5a). reproduced and scoped (see Reproduction); proof `pipeline/tests/test_small_build_checks_t1253.py` (fails with the change reverted) and the bbox build below running to the end (rc 0). The scratch harness was not found in the repo: nothing to retire. NOTE: the change is in `pipeline/atlas/` code, so the atlas's recorded code changes: `atlas.inputs.CHECK` may say the atlas wants a rebuild before the release (the full build's behaviour is unchanged).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1253 | A bbox (small-area) atlas build fails at "areas.json and this build disagree" | OPEN | — | reproduce on main; say whether the areas check should be scoped to the bbox; after 0.10.0 (hardening) |
+| T1253 | A bbox (small-area) atlas build fails at "areas.json and this build disagree" | DONE (b012/5a) | 7fbed2546 | — |
 
 Source: the data and release chat, 2026-11-27, while building T1246. A bbox atlas build fails at "areas.json and this
 build disagree" on that day's main, so lanes needed a scratch harness for small side builds.
