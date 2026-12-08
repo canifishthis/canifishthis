@@ -22,12 +22,8 @@ friends and family, or use a paid testing provider?"
 **Ready to paste:** I asked friends, and friends of friends. I did not use a paid testing service. The website also has
 a "Join the test" button for anyone who wants to try the app.
 
-Facts behind it:
-- Testers came from the owner's own circle (friends and anglers he knows; T863: "a few friends to help me test"), by
-  email list on the Closed track.
-- The website and web app have a "Join the test" button (an email popup, T911, shipped 0.8.3) and "Join the iPhone
-  test" (the public TestFlight link, T921).
-- TODO (owner): how many people were asked versus how many opted in, and how long it took to reach 12.
+Behind it: the Closed track's email list from the owner's circle (T863); the site's "Join the test" (T911) and
+"Join the iPhone test" (T921) buttons.
 
 ### Q2. Engagement: did testers use all of the app's features? Did their usage match what you expect in production? How did it differ?
 
@@ -44,22 +40,9 @@ feedback. I expect real users to use the app the same way: look up a water befor
 they can keep, and check the river flow. The test ran in late November and December, outside the main fishing season,
 so I expect more use per person in spring and summer.
 
-**Earlier draft (facts to draw on):**
-Testers used the main parts of the app: the map, the regulations for a water (what you can keep, gear, licence), the
-day picker, river conditions (gauge charts and forecasts), and the guided tour. Their feedback touches each of these
-(`feedback-log.md`: regulations F02, F15, F16; map F03–F07, F25; conditions and gauges F08–F10, F12, F17, F20;
-settings and photos F04, F11; location F13, F58; adding a saved spot F57).
-TODO (owner): features testers did NOT reach, if any (likely: saved spots with photos, gauge alerts, offline use away from
-signal, Runs).
-
-Usage matched what we expect in production in kind: people look up a water before or while fishing, check whether it
-is open today and what they may keep, and look at the river's flow. It differed in two ways:
-- **Season:** the test runs in late November and December, outside the main open-water season; most anglers fish
-  spring to fall, so we expect more use per person, more lake searches and more salmon checks in production.
-- **Place:** TODO (owner): where testers live and fish. The waters named in their feedback are mostly in the Lower
-  Mainland, the Fraser Valley and the Sea-to-Sky; production users will be spread across B.C.
-TODO (numbers): active testers per week and sessions (Play Console > Statistics, filtered to the closed track; TestFlight
-> the build's Sessions); the share of testers who sent at least one report.
+Behind it: the feedback touches each of those parts (`feedback-log.md`: rules F02, F15, F16; map F03–F07, F25;
+conditions F08–F10, F12, F17, F20; location F13, F58; saved spots F57). Optional numbers: active testers per week
+(Play Console > Statistics, closed track; TestFlight > Sessions).
 
 ### Q3. Summarise the feedback you received and how you collected it.
 
@@ -75,27 +58,9 @@ feedback was about words that were hard to read, how the map showed places and l
 crash when adding a spot on Android). I logged every item with a ticket and the release that fixed it. 41 items are fixed
 in released versions so far, 12 more are fixed for the next version, and the rest are being worked on or planned.
 
-**Earlier draft:**
-We collected feedback through four channels, each logged with its ticket and the release that fixed it
-(`feedback-log.md`):
-1. **In the app:** "Report a problem" sends the screen, the water and the tester's words to our server; crash reports
-   arrive automatically (no personal data; see `handoff/PLAN/play/data-safety.md`).
-2. **TestFlight feedback** from iPhone testers (screenshots with comments).
-3. **Messages and in person:** testers sent the owner screenshots and screen recordings, which he passed on.
-4. **Email:** the "Join the test" address.
-
-No feedback came through Google Play's own testing-feedback form (owner 2026-11-24, 12-05: testers send theirs to him
-directly, or it comes through the app or TestFlight), so the in-app report is the channel we pointed testers to.
-
-What it said, in short (counts as of 2026-12-08, 89 rows): 30 pieces of tester feedback from 11
-tags (some may be one person), 26 in-app reports and 33 crash rows. Most were about wording that was hard to read (gear
-lines, gauge words), map display (labels off their place, an iPhone map at two thirds width, land closed to fishing hard
-to see, too few names zoomed out, badges that read "min-max" on iPhone), and a few behaviours (the day picker stopping at
-December, sub-tabs scrolling, "Flows into" opening the rules, a slow first switch to Runs, an Add a spot crash on
-Android). Crash reports were mostly early (0.4.0-0.6.x) and are fixed; the late ones were mostly one search engine's page
-renderer running the website. Testers also said the app was clear (F15, F47). Of the 89 rows: 41 are fixed in a shipped
-release (3 awaiting the owner's read), 12 more are fixed on `main` for 0.12.0, 1 was answered with no change (F49), 3 are
-closed as noise or declined, 20 are in progress and 12 are open and ticketed.
+Behind it: `feedback-log.md` Counts (89 rows on 2026-12-08: 30 tester, 26 in-app report, 33 crash; 41 fixed in a
+shipped release, 12 on `main` for 0.12.0, 20 in progress, 12 open, 1 answered with no change, 3 noise or declined).
+Nothing came through Play's own testing-feedback form (owner 2026-11-24, 12-05).
 
 ---
 
