@@ -81,7 +81,9 @@ export const CORE_INLINE: readonly (readonly [file: string, names: readonly stri
   // (T1039, owner 2026-11-23: "could add other almanac info too?") the app's sunrise and sunset (the water page's sun line)
   // and its weather figures and words (a spot's record and weather window)
   ["sun.ts", ["RAD", "J2000", "UNIX_JD", "DAY_MS", "sunTimes", "SUN_WORDS", "bare", "short", "sunLine"]],
-  ["weatherFigure.ts", ["round1", "weatherFigure"]],
+  // (T1458) the weather figure's units: the page is the website's, always Metric, but the figure is written by the same functions
+  ["units.ts", ["CM_PER_IN", "KM_PER_MI", "round", "fahrenheitOf", "airText", "rainText", "windText"]],
+  ["weatherFigure.ts", ["weatherFigure"]],
   ["spotWords.ts", ["SPOT_WINDOW"]],
   ["flow.ts", ["MONTHS", "monthAbbr", "WEEKDAY_NAMES", "weekdayAbbr"]],
   // (T1194) the reading, standing and colour bar are the shared piece's now (gaugeChart.tsx): only the day, time and weather words stay

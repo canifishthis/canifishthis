@@ -1,17 +1,10 @@
-/** (T1397, owner 2026-12-04 "A: a More setting") Depth in metres or feet, never both: the saved value, the words, the conversion. */
+/** (T1397, owner 2026-12-04 "A: a More setting") Depth in metres or feet, never both: the words, the conversion. */
 import { describe, expect, it } from "vitest";
-import { DEFAULT_DEPTH_UNIT, DEPTH_UNIT_WORDS, depthText, depthUnitMark, parseDepthUnit } from "./depthUnits";
+import { DEFAULT_DEPTH_UNIT, depthText, depthUnitMark } from "./depthUnits";
 
-describe("(T1397) the depth unit choice", () => {
-  it("an absent saved value reads as metres; so does anything unknown; only \"feet\" is feet", () => {
+describe("(T1397) the depth unit", () => {
+  it("metres by default; the key's marks", () => {
     expect(DEFAULT_DEPTH_UNIT).toBe("metres");
-    expect([parseDepthUnit(null), parseDepthUnit(undefined), parseDepthUnit(""), parseDepthUnit("fathoms"), parseDepthUnit("metres")])
-      .toEqual(["metres", "metres", "metres", "metres", "metres"]);
-    expect([parseDepthUnit("feet"), parseDepthUnit(" feet\n")]).toEqual(["feet", "feet"]);
-  });
-  it("the More row's words, whole (plain words for an English-second-language reader)", () => {
-    expect(DEPTH_UNIT_WORDS).toEqual({ label: "Depth units", hint: "Show every depth in metres or in feet.",
-                                       choices: { metres: "Metres", feet: "Feet" } });
     expect([depthUnitMark("metres"), depthUnitMark("feet")]).toEqual(["m", "ft"]);
   });
   it("a depth is written in the one unit: whole metres from 10 m, one decimal under; whole feet, grouped", () => {

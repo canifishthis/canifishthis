@@ -107,3 +107,17 @@ describe("visitTable", () => {
     });
   });
 });
+
+describe("(T1458) the table in the reader's units", () => {
+  it("Imperial: air in °F, rain in inches, wind in mph, in the cells, the row's mark and what is said; flow, cloud and pressure as they are", () => {
+    const t = visitTable(full, { units: "imperial" });
+    expect([row(t, "air").unit, row(t, "rain").unit, row(t, "wind").unit, row(t, "flow").unit, row(t, "pressure").unit])
+      .toEqual(["°F", "in", "mph", "m³/s", "hPa"]);
+    expect(row(t, "air").cells.slice(0, 2)).toEqual(["43/32", "45/34"]);
+    expect(row(t, "air").cells.slice(7)).toEqual(["39", "43", "45"]);
+    expect(row(t, "rain").cells.slice(0, 2)).toEqual(["0.32", "0"]);
+    expect(row(t, "wind").cells.slice(7)).toEqual(["", "5", ""]);
+    expect(row(t, "rain").said[0]).toBe("Rain, Sat 21: 0.32 in");
+    expect(row(t, "flow").cells).toEqual(row(visitTable(full), "flow").cells);
+  });
+});

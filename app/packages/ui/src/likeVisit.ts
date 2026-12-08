@@ -6,10 +6,11 @@
  * Every word and every number is core's (`likeDay` and its words); the inputs are `@app/data/spots`'. This only
  * chooses which, in order.
  */
+import { useUnits } from "./units";
 import { useEffect, useMemo, useState } from "react";
 import { isRating, RATING, LIKE_WORDS, likeAgeLine, likeBiggest, likeDay, localDate, likeDayHead, likeDayLabel, likeDays, likeNothingThen, likeScoreText,
          likeVisitHead, PREDICT_WORDS, predictDay, predictLabel, predictReasons, predictText, ratingWord, starsText,
-         visitDateText } from "@app/core";
+         visitDateText, type Units } from "@app/core";
 import { comingConditions, fetchLike, latestVisitId, NOTHING_FETCHED, readLike, spotVisits, visitConditions, visitHour,
          visitSpot, writeLike, type LikeFetched, type LikeSources, type LikeStore, type Spot,
          type VisitSpot } from "@app/data/spots";
@@ -72,26 +73,26 @@ const oldest = (f: LikeFetched): number | null => {
  * from their ratings (`predictView`); with none, it compares the days with visit `shown` (default the latest), as before.
  */
 export function likeVisitView(spot: Spot, f: LikeFetched, offline: boolean, now: number,
-                              shown?: string | null): LikeVisitView {
+                              shown?: string | null, /** (T1458) the reader's units */ units: Units = "metric"): LikeVisitView {
   // (T1317 E) NO VISIT: nothing to compare the days with, said plainly (the forecast row's "none" line); never a made-up day
   const latest = latestVisitId(spot);
   if (latest === null) return { mode: "like", heading: LIKE_WORDS.heading, intro: LIKE_WORDS.intro, best: LIKE_WORDS.best,
                                 hint: null, visit: null, days: null, note: LIKE_WORDS.noVisit, age: null };
   const visits = spotVisits(spot).map((v) => visitSpot(spot, v.id));
   const rated = visits.filter((v) => isRating(v.rating) && !likeNothingThen(visitConditions(v)));
-  if (rated.length) return predictView(rated, visits.length - rated.length, f, offline, now);
-  const one = likeOne(visitSpot(spot, shown ?? latest), f, offline, now);
+  if (rated.length) return predictView(rated, visits.length - rated.length, f, offline, now, units);
+  const one = likeOne(visitSpot(spot, shown ?? latest), f, offline, now, units);
   return { ...one, hint: PREDICT_WORDS.rateToPredict };
 }
 
 /** (T294) The coming days predicted from the rated visits, each scored with T284's `likeDay` at its own hour. */
-function predictView(rated: VisitSpot[], unrated: number, f: LikeFetched, offline: boolean, now: number): LikeVisitView {
+function predictView(rated: VisitSpot[], unrated: number, f: LikeFetched, offline: boolean, now: number, units: Units): LikeVisitView {
   const list = rated.map((v) => `${starsText(v.rating!)} ${visitDateText(v.visitedAt, now)}`).join(" · ");
   const scored = comingDays(now, rated.map((v) => v.visitedAt)).map((date) => predictDay(date, rated.map((v) => {
     const hour = visitHour(v);
     const that = comingConditions(f, [date], hour)[0]!;
     return { id: v.visitId, visitedAt: v.visitedAt, rating: v.rating!,
-             day: likeDay(visitConditions(v), that, { today: !!f.flowNow && date === f.flowNow, hour }) };
+             day: likeDay(visitConditions(v), that, { today: !!f.flowNow && date === f.flowNow, hour, units }) };
   })));
   const top = scored.reduce<number | null>((m, d) => (d.value !== null && (m === null || d.value > m) ? d.value : m), null);
   const bestDate = top === null ? null : scored.find((d) => d.value === top)!.date;
@@ -124,7 +125,7 @@ function comingDays(now: number, visits: readonly number[]): string[] {
 }
 
 /** One visit against the coming days (T51 / T284). */
-function likeOne(spot: VisitSpot, f: LikeFetched, offline: boolean, now: number): LikeVisitView {
+function likeOne(spot: VisitSpot, f: LikeFetched, offline: boolean, now: number, units: Units): LikeVisitView {
   const then = visitConditions(spot);
   const v = likeVisitHead(spot.visitedAt, now);
   const visit = { ...v, label: `${v.top}, ${v.sub}: the day the others are compared with.` };
@@ -134,7 +135,7 @@ function likeOne(spot: VisitSpot, f: LikeFetched, offline: boolean, now: number)
   const hour = visitHour(spot);
   const days = comingDays(now, [spot.visitedAt]);
   // "now" only for the day the gauge's reading is for — never a forecast for today read off yesterday's feed
-  const scored = comingConditions(f, days, hour).map((c) => likeDay(then, c, { today: !!f.flowNow && c.date === f.flowNow, hour }));
+  const scored = comingConditions(f, days, hour).map((c) => likeDay(then, c, { today: !!f.flowNow && c.date === f.flowNow, hour, units }));
   const top = scored.reduce<number | null>((m, d) => (d.score !== null && (m === null || d.score > m) ? d.score : m), null);
   const bestDate = top === null ? null : scored.find((d) => d.score === top)!.date;
   const vms = scored.map((d): LikeDayVM => {
@@ -192,6 +193,7 @@ export function useLikeVisit(spot: Spot | null, sources: LikeSources, store?: Li
     // a spot's place, station and record do not change while it is open; its id is what a new fetch is for, and its first
     // visit (one added to a spot that had none: now there is something to compare with)
   }, [id, bare, weather, feed, store, retry]);
-  return useMemo(() => (spot && state.id === spot.id ? likeVisitView(spot, state.f, state.offline, now(), shown) : null),
-                 [spot, state, shown]);
+  const units = useUnits();   // (T1458) the comparison's weather in the reader's units
+  return useMemo(() => (spot && state.id === spot.id ? likeVisitView(spot, state.f, state.offline, now(), shown, units) : null),
+                 [spot, state, shown, units]);
 }

@@ -14,14 +14,15 @@
 import { Platform, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { useCrashSetting, useNet, useNetBps, useZoomButtonsSetting, useDepthUnitSetting } from "@app/ui";
-import { labelled, CRASH_WORDS, DEPTH_UNIT_WORDS, dataModeLine, MENU_WORDS, MOBILE_DATA_WORDS, NET_WORDS, ZOOM_BUTTONS_WORDS, WATER_STATUS_LINE, WATER_STATUSES, type MobileDataSetting } from "@app/core";
+import { useCrashSetting, useNet, useNetBps, useZoomButtonsSetting, useUnitsSetting } from "@app/ui";
+import { labelled, CRASH_WORDS, UNITS_WORDS, dataModeLine, MENU_WORDS, MOBILE_DATA_WORDS, NET_WORDS, ZOOM_BUTTONS_WORDS, WATER_STATUS_LINE, WATER_STATUSES, type MobileDataSetting } from "@app/core";
 import { TYPE } from "../type";
 import { SPACE, THEMES, type Palette, type ThemeName, round } from "../theme";
 import { DottedSwatch } from "../Chrome";
 import { hitProps } from "../regs/hit";
 import { MenuPage } from "./MenuPage";
 import { SwitchControl } from "../Switch";
+import { UnitsChoice } from "../UnitsChoice";
 
 /** (T298) The mobile-data setting as Settings shows it: the choice, and how to change it. */
 export interface MobileDataControl { value: MobileDataSetting; set: (s: MobileDataSetting) => void }
@@ -51,7 +52,7 @@ export function SettingsPage({ open, onBack, palette, theme, onTheme, metered = 
   const W = MENU_WORDS.settings;
   const crash = useCrashSetting();
   const zoom = useZoomButtonsSetting();
-  const depthUnit = useDepthUnitSetting();
+  const units = useUnitsSetting();
   const { net } = useNet();
   // (T298, owner 2026-10-30) the low-bandwidth mode is a website setting: on a phone every regulation is on the device, and
   // large downloads are the "Download over mobile data" setting's
@@ -74,7 +75,7 @@ export function SettingsPage({ open, onBack, palette, theme, onTheme, metered = 
           <Section title={W.sections.display} palette={palette} testID="display-palette">
             <DisplayTiles palette={palette} theme={theme} onTheme={onTheme} />
             {zoom && <ZoomRow palette={palette} zoom={zoom} />}
-            {depthUnit && <DepthUnitRow palette={palette} depth={depthUnit} />}
+            {units && <UnitsRow palette={palette} units={units} />}
           </Section>
         </View>
       ) : null}
@@ -176,29 +177,17 @@ function ZoomRow({ palette, zoom }: { palette: Palette; zoom: NonNullable<Return
   );
 }
 
-/** (T1397, owner 2026-12-04 "A: a More setting") THE DEPTH UNITS CHOICE: Metres | Feet, metres by default; every depth follows it. Not drawn with no setting kept (a screen mounted alone). */
-function DepthUnitRow({ palette, depth }: { palette: Palette; depth: NonNullable<ReturnType<typeof useDepthUnitSetting>> }) {
-  const W = DEPTH_UNIT_WORDS;
+/**
+ * (T1458, owner 2026-12-08 "B: its own step") THE UNITS CHOICE: Metric | Imperial, the same two choices as the first-open
+ * step (`UnitsChoice`). Replaced T1397's "Depth units" row: depth now follows it, with fish size and weather.
+ */
+function UnitsRow({ palette, units }: { palette: Palette; units: NonNullable<ReturnType<typeof useUnitsSetting>> }) {
+  const W = UNITS_WORDS;
   return (
-    <View testID="display-depth-unit" style={ROW(palette, false)}>
+    <View testID="display-units" style={ROW(palette, false)}>
       <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{W.label}</Text>
       <Text style={{ ...TYPE.small, color: palette.sub }}>{W.hint}</Text>
-      <View accessibilityRole="radiogroup" accessibilityLabel={W.label}
-            style={{ flexDirection: "row", gap: SPACE.s2, marginTop: SPACE.s1, flexWrap: "wrap" }}>
-        {(["metres", "feet"] as const).map((k) => {
-          const on = depth.unit === k;
-          return (
-            <Pressable {...hitProps({ w: 64, h: 40 })} key={k} testID={`display-depth-unit-${k}`} onPress={() => depth.set(k)} accessibilityRole="radio"
-                       aria-checked={on} accessibilityLabel={labelled(W.label, W.choices[k])}
-                       style={({ pressed }) => ({ minHeight: 40, minWidth: 64, paddingHorizontal: SPACE.s3, justifyContent: "center",
-                                                  alignItems: "center", borderWidth: 1.5,
-                                                  borderColor: on ? palette.accent : palette.line,
-                                                  backgroundColor: on || pressed ? palette.tint : palette.card })}>
-              <Text style={{ ...(on ? TYPE.metaBold : TYPE.meta), color: on ? palette.accent : palette.ink }}>{W.choices[k]}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <UnitsChoice palette={palette} units={units} idPrefix="display-units" />
     </View>
   );
 }
