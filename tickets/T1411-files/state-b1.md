@@ -12,7 +12,7 @@
 | T1123 iPhone "New app version" toggle | to do | |
 | T1282 crash setting unreadable store (default "off" = owner's call) | done (IN PROGRESS b012/1) | 14e86f2df |
 | T1381 update download shade blocks Done (reproduce first) | to do | |
-| T1375 MapWorkerMissing: report the worker's own error (book fix landed #643) | done (IN PROGRESS b012/1) | pending |
+| T1375 MapWorkerMissing: report the worker's own error (book fix landed #643) | done (IN PROGRESS b012/1) | 494f140ef |
 
 ## In hand / next
 T1093 next.
