@@ -265,6 +265,12 @@ def test_item_place_only_for_shared_names_at_the_apps_point():
     assert F.write_item_place(con, "b") == 2
 
 
+# MUTATION: casefold and collapse spaces only (the old key) -> the accent and apostrophe pairs are two names.
+def test_same_name_key_is_the_apps_search_key():
+    assert F.same_name_key("Trépanier  Creek") == F.same_name_key("Trepanier Creek") == "trepanier creek"
+    assert F.same_name_key("O\u2019Brien Lake") == F.same_name_key("O'Brien Lake") == F.same_name_key("OBrien lake")
+
+
 def test_point_of_geo_rows_is_the_mid_nearest_the_box_middle_first_on_a_tie():
     rows = [(-121_000_000, 51_000_000, -121_500_000, 50_500_000, -120_500_000, 51_500_000),
             (-121_010_000, 51_010_000, None, None, None, None)]

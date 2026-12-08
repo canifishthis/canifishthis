@@ -1,6 +1,6 @@
 # Batch 6 state (b012/6-naming)
 
-- Updated: 2026-12-08 12:53 MST
+- Updated: 2026-12-08 13:30 MST
 - Taken by: the batch-6 second-half chat (Opus), from 2026-12-08 11:56 MST
 - Done (first half): T1196 app half (its pipeline line stays OUT of 0.12.0's data); T1191 facts + composer + map
   names + page inputs; T1199 pick D; T1425 proposal; T883 rest. See each ticket.
@@ -18,12 +18,13 @@
   - Riders (owner 2026-12-08): T797 E6 taken (977956692, curated cowichan_river.r8, rides this data build). T1457
     NOT taken: a new release column plus app placement on three platforms (M) would grow the PR past one review; its
     Status says it waits for the next data build after 0.12.0.
-- Waiting on the owner: (1) the shared-name search row, options A-D (pictures `row-options-*`); (2) the closed place
-  chip's frame, red (A) or muted (B) (pictures `head-*`). Asked 2026-12-08.
+- Owner picks 2026-12-08 (recorded in T1425 / T1191): search row A, closed chip red frame A; both as built.
+- Independent Opus review done 2026-12-08 13:30 MST: four fixes (stem-only km spans, Python same-name key = the app's
+  searchKey, card hook keyed by release, SEO description says the line once); two left on purpose (T1191 Decisions).
 - Owed: the data build when batch 4 (b012/4-tiles, started 2026-12-08) has merged: merge main, scripts/heavy.sh from
   the bundle on, then show the owner the binding diff (with E6), before/after names (~4,200 subtitles, ~330 names) and
   the side_why warning list BEFORE the cut; check a 0.11.x app reads the built release; phone pictures on it. Then the
-  self-check (W46), one independent Opus review, delete this file in the last commit, before_pr.sh --enqueue only if
+  self-check (W46), delete this file in the last commit, before_pr.sh --enqueue only if
   nothing new needs his pick.
 - Not done on purpose: data build (batch 4 not merged), parser, staging, rc tag, uploads, enqueue. No release to the
   internal testing tracks in batch 6 (owner 2026-12-08: that comes later).

@@ -60,7 +60,7 @@ export function partNameOf(inp: RegsInputs, partIx: number, names: PartNames | n
 function composedName(inp: RegsInputs, partIx: number): string | null {
   const it = inp.item!, pp = inp.partPlace;
   if (!pp?.parts) return null;
-  const spans = kmSpans(it.parts.map((q) => q?.km ?? null));
+  const spans = kmSpans(it.parts.map((q, k) => ({ km: q?.km ?? null, shape: pp.parts!.get(k)?.shape ?? null })));
   const entries: { ix: number; piece: PlacePiece }[] = [];
   it.parts.forEach((q, k) => {
     const fact = pp.parts!.get(k);

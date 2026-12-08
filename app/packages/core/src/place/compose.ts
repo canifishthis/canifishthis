@@ -21,7 +21,7 @@ import { endWords, spanName, type EndsTable } from "../ends";
 import { REGION_NAMES } from "../offline";
 import { areaPhrase, tellApart } from "../searchIndex";
 import { searchKey } from "../searchKey";
-import type { AreasTable, AreaWords, PlaceArea, PlaceFact, PlaceWhy } from "./types";
+import type { AreasTable, AreaWords, PlaceArea, PlaceFact, PlaceShape, PlaceWhy } from "./types";
 
 export class PlaceError extends Error {}
 
@@ -142,10 +142,13 @@ function scopeName(water: string, e: PlacePiece, all: readonly PlacePiece[], end
 
 /**
  * (T1191 rule 3) Each part's km span from the mouth, from the release's `part.km` (km from the mouth to the part's top on
- * the main stem; null: a side channel or a part off the stem): from the next lower part's top (0 for the lowest) to its
- * own. Null where the part has no km.
+ * the main stem): from the next lower stem part's top (0 for the lowest) to its own. ONLY A STEM PART HAS ONE: the
+ * release gives a side channel (or a lake piece) a km too, where it meets the stem (`part_km`'s fallback), and counted as
+ * a stem point it would cut a stem part's span short (review 2026-12-08). Null where the part has none.
  */
-export function kmSpans(kms: readonly (number | null)[]): readonly (readonly [number, number] | null)[] {
+export function kmSpans(parts: readonly { readonly km: number | null; readonly shape: PlaceShape | null }[]):
+    readonly (readonly [number, number] | null)[] {
+  const kms = parts.map((p) => (p.shape === "stem" ? p.km : null));
   return kms.map((k) => {
     if (k === null) return null;
     let lo = 0;

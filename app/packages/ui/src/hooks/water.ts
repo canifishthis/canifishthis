@@ -107,6 +107,14 @@ export function searchIndexOf(source: WaterSource): Promise<WaterIndex> {
  * name another shares (`sameNameOfIndex` over the search index and `itemPoints`). A water of its own name is absent. A
  * failed read is not cached (as the index).
  */
+/** a source's number in a hook's key: a new source (another release) asks again */
+const SOURCE_IDS = new WeakMap<WaterSource, number>();
+let nextSourceId = 0;
+export const idOfSource = (s: WaterSource): number => {
+  let i = SOURCE_IDS.get(s);
+  if (i === undefined) SOURCE_IDS.set(s, i = ++nextSourceId);
+  return i;
+};
 const SAME_NAMES = new WeakMap<WaterSource, Promise<ReadonlyMap<string, string>>>();
 export function sameNameLinesOf(source: WaterSource): Promise<ReadonlyMap<string, string>> {
   let p = SAME_NAMES.get(source);
@@ -120,7 +128,7 @@ export function sameNameLinesOf(source: WaterSource): Promise<ReadonlyMap<string
 /** (T1425 pick B) The line under a water's name where its name is shared, else null (`sameNameLinesOf`). */
 export function useSameNameLine(source: WaterSource, item: ItemId | null): Async<string | null> {
   return useAsync(() => (item ? sameNameLinesOf(source).then((m) => m.get(item) ?? null) : Promise.resolve(null)),
-                  `same-name:${item ?? ""}`, item !== null);
+                  `same-name:${idOfSource(source)}:${item ?? ""}`, item !== null);
 }
 /** Start building the index before the reader types (search opens): the first keystroke then finds it ready. */
 export function warmSearchIndex(source: WaterSource): void {

@@ -178,8 +178,14 @@ describe("sameNameOfIndex: the release's lines from the search index (T1425 pick
 });
 
 // MUTATION: take the lowest other km (not the next lower) -> the third part spans from 12, not 30.
+// MUTATION: count every part's km, not only a stem part's -> the side channel's km 20 cuts the stem part's span to 20–30.
 describe("kmSpans: each part's km from the mouth (T1191 rule 3)", () => {
-  it("from the next lower part's top to its own; 0 for the lowest; none for a side channel", () => {
-    expect(kmSpans([12, null, 30, 41.5])).toEqual([[0, 12], null, [12, 30], [30, 41.5]]);
+  const stem = (km: number | null) => ({ km, shape: "stem" as const });
+  it("from the next lower part's top to its own; 0 for the lowest; none for a part with no km", () => {
+    expect(kmSpans([stem(12), stem(null), stem(30), stem(41.5)])).toEqual([[0, 12], null, [12, 30], [30, 41.5]]);
+  });
+  it("a side channel's km (where it meets the stem) is no stem point: no span of its own, none cut short", () => {
+    expect(kmSpans([stem(12), { km: 20, shape: "side" }, stem(30), { km: 25, shape: "piece" }, { km: 5, shape: null }]))
+      .toEqual([[0, 12], null, [12, 30], null, null]);
   });
 });

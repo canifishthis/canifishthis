@@ -214,7 +214,7 @@ describe("(T1425) the web titles say the composer's shared-name line", () => {
     const ws = b.build.pages.filter((p) => p.kind === "water");
     const withLine = ws.filter((p) => / \(L\d+\) /.test(p.title));
     expect(withLine.length).toBeGreaterThan(0);
-    for (const p of withLine) expect(p.description, p.path).toMatch(/\(L\d+, Regions? [\d, A-Z]+\): /);
+    for (const p of withLine) expect(p.description, p.path).toMatch(/\(L\d+\): /);   // the line holds the region: said once
     expect(ws.filter((p) => !/ \(L\d+\) /.test(p.title)).every((p) => !/\(L\d+/.test(p.description))).toBe(true);
   }, 120_000);
 });

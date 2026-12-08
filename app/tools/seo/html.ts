@@ -176,7 +176,7 @@ export function factsOf(m: Pick<WaterModel, "parts">): string[] {
 export function descriptionOf(m: WaterModel, label: string = m.name, town: string | null = null,
                               sameName: string | null = null): string {
   // (T1425 pick B) a shared name says the composer's line ("Cariboo · near 100 Mile House"), unique among its namesakes
-  const where = sameName ? `${sameName}, ${waterRegions(m)}` : town ? `near ${town}, ${waterRegions(m)}` : waterRegions(m);
+  const where = sameName ? sameName : town ? `near ${town}, ${waterRegions(m)}` : waterRegions(m);
   const heads = [`${label} fishing regulations, B.C. (${where}): `, `${label}, B.C. (${where}): `, `${label} (${where}): `];
   const facts = factsOf(m);
   for (const head of heads) {

@@ -113,8 +113,20 @@ Depends: T1196 (first), T1199 (an eco-reserve part is wholly inside). Severity: 
   `MOUTH_WORDS` is the `mouth:<item>` end's words the composer reads through `display.ends`: both are live inputs of
   the new path, kept. `REVIEWED_INSIDE` feeds only the old name columns 0.11 reads: deleted when 0.11.x is retired
   (with the old columns).
+- **Review (one independent Opus review, 2026-12-08), fixed:**
+  - only a stem part has a km span: the release gives a side channel the km where it meets the stem, which cut a stem
+    part's span short (`kmSpans`);
+  - the release's same-name key is the app's `searchKey` (an accent and an apostrophe pair: one name);
+  - the card's line hook is keyed by the release;
+  - the web description says the shared-name line once, not the region twice.
+- **Review, left as is:** the lowest stem part's span starts at km 0 even where a tidal piece or the FWA mouth lies
+  below it, and two stem parts with the same top km would read alike. Both show only where two entries already read
+  alike; the binding diff shows any.
 
 ## Owner
+- [x] 2026-12-08 — A closed area on the page's place chips (pictures `head-*`): red frame (A) or muted (B)? → "A: red
+  frame (Recommended)" (2026-12-08). Reading: a chip for an area closed to fishing has the red frame; built in the ui
+  lane (5846fb5ca), as picked.
 - [x] 2026-12-04 — (T1414, the West Road after T1399) "something is nice about the labels also saying if a cut is
   a region boundary (even if in brackets next to other label? ...)": a part end that is also a region line says so,
   e.g. "Side channel below Euchiniko River (Region 7A boundary)". Build it in the composer; the look to him.

@@ -23,7 +23,7 @@ async function rowsOf(store: GroupStore, ord: number): Promise<{ rows: ItemNavRo
   const tidal = !!ex && ex.part !== null && (await store.parts(ex.ord)).some((p) => p.partIx === ex.part && p.tidal);
   // (T1191) each part's place facts, where the release ships them (null: a release cut before `part_place`)
   // (T1191 rule 3) each part's km span, carried with the facts (an older release reads exactly as before)
-  const spans = kmSpans(parts.map((p) => p.facts?.km ?? null));
+  const spans = kmSpans(parts.map((p) => ({ km: p.facts?.km ?? null, shape: places?.parts.get(p.partIx)?.shape ?? null })));
   const placeOf = (partIx: number) => {
     if (!places) return {};
     const f = places.parts.get(partIx);

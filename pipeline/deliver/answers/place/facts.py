@@ -46,6 +46,7 @@ from __future__ import annotations
 
 import json
 import math
+import unicodedata
 from collections import defaultdict
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -306,8 +307,13 @@ def write_part_place(con, b: str = "b") -> int:
 # ---- item_place (T1425) ----------------------------------------------------------------------------------------------
 
 def same_name_key(name: str) -> str:
-    """T1425's same name: the display name case-folded, spaces collapsed."""
-    return " ".join(str(name or "").casefold().split())
+    """T1425's same name: the app's `searchKey` (core/src/searchKey.ts), which groups the shared names the app reads
+    these points for: accents off (NFD, combining marks U+0300-U+036F dropped), lower case, apostrophes (' and U+2019)
+    dropped, spaces collapsed. A key unlike the app's left a pair the app calls one name ("Trepanier Creek" with an
+    accent and without) with no point, and the app's lines threw (review 2026-12-08)."""
+    s = unicodedata.normalize("NFD", str(name or ""))
+    s = "".join(c for c in s if not 0x300 <= ord(c) <= 0x36F).lower()
+    return " ".join(s.replace("\u2019", "").replace("'", "").split())
 
 
 def point_of_geo_rows(rows: Iterable[tuple]) -> Optional[Tuple[float, float]]:
