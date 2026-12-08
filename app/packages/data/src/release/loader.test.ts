@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { sha256Hex } from "../sha256";
 import { parseManifest, type Manifest } from "../manifest";
 import { NetError } from "../net/fetch";
+import { isEnvironment } from "@app/core";
 import { releaseLoader, ReleaseError, type DbName } from "./loader";
 import { heldFrom, heldPath, install, POINTER, prune, type ReleaseFs } from "./install";
 import type { Db } from "../sql/db";
@@ -368,14 +369,14 @@ describe("(T1104) a refused salmon slice is asked for once per session leg", () 
     return new Uint8Array([0x42, 0x43, 0x53, 0x41, 4, ...hx, body.length & 255, (body.length >> 8) & 255, 0, 0, ...body]);
   })();
   const m = manifest({ core: "c", salmon: "s", "salmon-2": "s2" });
-  const make = () => {
+  const make = (status = 404) => {
     const asked: string[] = [];
     const reported: unknown[] = [];
     let refuse = true;
     const src = { bytes: async (n: string) => {
       asked.push(n);
       if (n === "salmon") return head;
-      if (refuse) throw new NetError(`${n}: HTTP 404`, "http", 404);
+      if (refuse) throw new NetError(`${n}: HTTP ${status}`, "http", status);
       return new Uint8Array();
     } };
     const L = releaseLoader(m, src, fakeOpen());
@@ -389,6 +390,23 @@ describe("(T1104) a refused salmon slice is asked for once per session leg", () 
     await Promise.allSettled([L.salmon(["2" as never]), L.prefetch("salmon-2" as never)]);   // later callers too
     expect(asked.filter((n) => n === "salmon-2")).toHaveLength(1);
     L.forgetRefused?.();
+    await Promise.allSettled([L.salmon(["2" as never])]);
+    expect(asked.filter((n) => n === "salmon-2")).toHaveLength(2);
+  });
+  it("every caller gets the refusal marked shown-not-reported (the loader reported it once)", async () => {
+    const { L } = make();
+    const done = await Promise.allSettled([L.salmon(["2" as never]), L.salmon(["2" as never])]);
+    for (const d of done) {
+      expect(d.status).toBe("rejected");
+      const e = (d as PromiseRejectedResult).reason as NetError;
+      expect(e).toBeInstanceOf(NetError);
+      expect(e.status).toBe(404);
+      expect(isEnvironment(e)).toBe(true);
+    }
+  });
+  it.each([408, 425, 429])("a %i is a \"try later\", not a refusal: asked again", async (status) => {
+    const { L, asked } = make(status);
+    await Promise.allSettled([L.salmon(["2" as never])]);
     await Promise.allSettled([L.salmon(["2" as never])]);
     expect(asked.filter((n) => n === "salmon-2")).toHaveLength(2);
   });

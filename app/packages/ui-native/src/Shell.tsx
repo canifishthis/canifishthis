@@ -614,7 +614,7 @@ export function Shell(p: ShellProps) {
                      mapDay={mapDay} onDay={setMapDay}
                      // (T1297) the Info tab's "Show on map": the browse map framed on a box, as a region page's "Open the map" does (line ~419)
                      onShowBox={(box) => { go({ type: "close" }); nav.toTab("runs"); search.landOnBox(box); }}
-                     // (T1378) the water map's Layers button: the ground rows alone (Map, Satellite, Corridors)
+                     // (T1378) the water map's Layers button: the water's own sheet (the ground rows, Map / Satellite / Corridors, and the water's switches: Spots, Private, Obstacles)
                      onLayers={() => { setSheetKind("water"); setLayersOpen(true); }}
                      start={startForFrame(start, startFor, frame.item)} onStarted={(spent) => setStart((held) => startSpent(held, spent))} />, back)
     : null;

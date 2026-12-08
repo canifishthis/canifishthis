@@ -14,7 +14,7 @@ import { openProbe } from "../openProbe";
 import { oneShot } from "../sha256";
 import { decodeAccessFile, decodeAccessTags, type AccessTagsFile, decodeLakeFacts, decodeWaterFacts, WATER_FACTS_FILE, type WaterFacts, decodeMethod, decodeMethodAsync, decodePaint, decodePaintAsync, decodeFlowArea, decodeFlowSmall, decodeFlowOwn,
          decodeSalmonHead, decodeSalmonShard, decodeSalmonShardAsync, salmonFacts, type LakeFacts, type MethodFacts, type Paint, type SalmonFacts, type SalmonShard,
-         type SectionAccess, now, reportFailure } from "@app/core";
+         type SectionAccess, now, reportFailure, environmentError } from "@app/core";
 import { NetError } from "../net/fetch";
 import type { Db } from "../sql/db";
 import type { Manifest } from "../manifest";
@@ -142,7 +142,7 @@ export interface ReleaseLoader {
    * cache the later open reads (web; a phone's files are installed and never prefetched). Once per file per loader.
    */
   prefetch(name: FileName): Promise<void>;
-  /** (T1104) A resume: the files the server refused are asked for again (until then a refusal is kept, whoever asks). Optional: a fake loader has none. */
+  /** (T1104) A resume: the files the server refused are asked for again (until then a refusal is kept, whoever asks). The web's: a phone reads installed files, so no refusal arises there. Optional: a fake loader has none. */
   forgetRefused?(): void;
   /** Whether a file was prefetched or opened already. */
   prefetched(name: FileName): boolean;
@@ -180,15 +180,23 @@ export function releaseLoader(m: Manifest, source: ReleaseSource, open: Opener,
   let method: Promise<MethodFacts | null> | null = null;
   let access: Promise<SectionAccess | null> | null = null;
   let regions: Promise<Map<number, Region[]>> | null = null;
-  /** (T1104) files the server REFUSED (HTTP 4xx), held for this session leg: whoever asks next gets the same refusal
-   *  with no request. Reported once, at the first. `forgetRefused` (a resume) clears it. */
+  /** (T1104) files the server REFUSED (HTTP 4xx but 408 / 425 / 429, which are "try later" and retry like a 5xx), held
+   *  for this session leg: whoever asks next gets the same refusal with no request. Reported once, here, at the first;
+   *  every caller (the first too) gets a copy marked shown-not-reported, so a caller's own `reportFailure` adds no second
+   *  report. `forgetRefused` (a resume) clears it. */
   const refused = new Map<FileName, unknown>();
-  const isRefusal = (e: unknown) => e instanceof NetError && e.kind === "http" && e.status !== null && e.status >= 400 && e.status < 500;
+  const isRefusal = (e: unknown) => e instanceof NetError && e.kind === "http" && e.status !== null && e.status >= 400 && e.status < 500
+    && e.status !== 408 && e.status !== 425 && e.status !== 429;
   const fetchBytes = (name: FileName, o?: { ahead?: boolean }): Promise<Uint8Array> => {
     if (refused.has(name)) return Promise.reject(refused.get(name));
     return source.bytes(name, o).catch((e: unknown) => {
-      if (isRefusal(e) && !refused.has(name)) { refused.set(name, e); reportFailure(e); }
-      throw e;
+      if (!isRefusal(e)) throw e;
+      if (!refused.has(name)) {
+        const n = e as NetError;
+        reportFailure(n);
+        refused.set(name, environmentError(new NetError(n.message, n.kind, n.status, n.attempts)));
+      }
+      throw refused.get(name);
     });
   };
   const touch = (n: FileName) => { if (!order.includes(n)) order.push(n); };

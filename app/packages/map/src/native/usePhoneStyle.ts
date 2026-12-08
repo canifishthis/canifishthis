@@ -76,7 +76,7 @@ export function usePhoneStyle(p: StyleProps & {
   const look = useMemo(() => {
     const key = JSON.stringify([at.atlas, at.basemap, at.glyphs, at.sprite, at.assets, at.outside, theme, view, modes ?? {}, hide ?? [], show ?? [],
                                 groups ?? {}, basemap, areaKey, valuesKey, !!focus, !!veil]);
-    tabProbe.why("compose why", { atlas: String(at.atlas), assets: JSON.stringify(at.assets ?? null), theme, view: String(view), modes: JSON.stringify(modes ?? {}),
+    if (tabProbe.on()) tabProbe.why("compose why", { atlas: String(at.atlas), assets: JSON.stringify(at.assets ?? null), theme, view: String(view), modes: JSON.stringify(modes ?? {}),
       hide: JSON.stringify(hide ?? []), show: JSON.stringify(show ?? []), groups: JSON.stringify(groups ?? {}), basemap: String(basemap), area: areaKey, values: valuesKey,
       focus: String(!!focus), veil: String(!!veil) });
     const gaugesIn = gaugesNow.current, pinsIn = tracePinsNow.current, linesIn = traceLinesNow.current;

@@ -58,7 +58,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
   mapDay: Date | null; onDay: (d: Date | null) => void;
   /** (T1297) frame the browse map on a water's box and leave the water for its Info tab (the Shell's `landOnBox`, the app's one way) */
   onShowBox: (box: readonly [number, number, number, number]) => void;
-  /** (T1378) the water map's Layers button: the Shell's sheet, the ground rows (the water map draws the app's one ground) */
+  /** (T1378) the water map's Layers button: the Shell's sheet, the water's kind (the ground rows and the water's switches; the water map draws the app's one ground) */
   onLayers: () => void;
   start: RegsStart | null; onStarted: (spent: RegsStart) => void;
 }) {
