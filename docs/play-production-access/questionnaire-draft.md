@@ -54,15 +54,15 @@ We collected feedback through four channels, each logged with its ticket and the
 No feedback came through Google Play's own testing-feedback form (owner 2026-11-24, 12-05: testers send theirs to him
 directly, or it comes through the app or TestFlight), so the in-app report is the channel we pointed testers to.
 
-What it said, in short (counts as of 2026-12-05, 86 rows; recount before applying): 30 pieces of tester feedback from 11
-tags (some may be one person), 25 in-app reports and 31 crash rows. Most were about wording that was hard to read (gear
+What it said, in short (counts as of 2026-12-08, 89 rows): 30 pieces of tester feedback from 11
+tags (some may be one person), 26 in-app reports and 33 crash rows. Most were about wording that was hard to read (gear
 lines, gauge words), map display (labels off their place, an iPhone map at two thirds width, land closed to fishing hard
 to see, too few names zoomed out, badges that read "min-max" on iPhone), and a few behaviours (the day picker stopping at
 December, sub-tabs scrolling, "Flows into" opening the rules, a slow first switch to Runs, an Add a spot crash on
 Android). Crash reports were mostly early (0.4.0-0.6.x) and are fixed; the late ones were mostly one search engine's page
-renderer running the website. Testers also said the app was clear (F15, F47). Of the 86 rows: 40 are fixed in a shipped
-release (3 awaiting the owner's read), 3 more are fixed on `main` for 0.12.0, 1 was answered with no change (F49), 2 are
-closed as noise or declined, 7 are in progress and 33 are open and ticketed.
+renderer running the website. Testers also said the app was clear (F15, F47). Of the 89 rows: 41 are fixed in a shipped
+release (3 awaiting the owner's read), 12 more are fixed on `main` for 0.12.0, 1 was answered with no change (F49), 3 are
+closed as noise or declined, 19 are in progress and 13 are open and ticketed.
 
 ---
 
@@ -141,9 +141,9 @@ plausible, not that it is met.
   Android vitals), and the crash-free share from our own reports for the build applied with.
 - **The rules are checked against the rule book:** every rule shows its rule-book page; the owner reviewed the
   regulations water by water in a review tool before release (TODO owner: one line on how much was reviewed).
-- **Testers' feedback is answered:** of 86 tester, report and crash rows, 40 are fixed in a shipped release (3 waiting
-  on the owner's check), 3 more are fixed on `main` for 0.12.0, 7 are in progress, 33 are open and ticketed, 1 was
-  answered with no change and 2 are closed as noise (`feedback-log.md`, 2026-12-05).
+- **Testers' feedback is answered:** of 89 tester, report and crash rows, 41 are fixed in a shipped release (3 waiting
+  on the owner's check), 12 more are fixed on `main` for 0.12.0, 19 are in progress, 13 are open and ticketed, 1 was
+  answered with no change and 3 are closed as noise or declined (`feedback-log.md`, 2026-12-08).
 - **0.9.0's numbers (2026-11-24, release r-0aec88ed3edb):** the release ran every check on its own data before staging: the
   app suite (9,471 tests passed, 17 skipped), the feeds worker suite (626 passed), the pipeline's no-data tier on a
   fresh copy of the code and its data tier on the release, the rule-by-rule binding diff against the live release
@@ -163,11 +163,11 @@ plausible, not that it is met.
 1. Q1: the recruiting-ease pick; asked vs opted-in counts; time to reach 12.
 2. Q2: features testers did not reach; where testers live and fish; active testers per week and sessions (Play Console Statistics, TestFlight
    Sessions); share of testers who reported.
-3. Q3: recount before applying (owner 2026-12-05: all feedback came to him directly
-   or through the app / TestFlight).
+3. Q3: the log is complete (owner 2026-12-08: all the feedback is in the repo's drafts; 2026-12-05: it came to him
+   directly or through the app / TestFlight). Counts as of 2026-12-08: 89 rows (`feedback-log.md` Counts).
 4. Q4: the target age group as set in Play Console > App content.
 5. Q5: the rule book's page count; the no-ads / no-account wording.
 6. Q6: the installs range; B.C. licence sales (source, year); website visits.
-7. Q7: done through 0.11.0; add 0.12.0.
+7. Q7: done through 0.11.0, the build applied with (build 50 on Closed); 0.12.0 is named as work on `main`, not shipped.
 8. Q8: Android vitals crash and ANR rates (28 days); crash-free share for the build; how much of the regulations
    was reviewed; the privacy policy URL; refresh the fixed counts.

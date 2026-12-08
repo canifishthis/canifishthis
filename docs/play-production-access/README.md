@@ -45,8 +45,8 @@ changes the numbers).
 |---|---|
 | Closed track opened | 2026-11-19: build 39 (0.8.3, production) rolled out to Closed (STATUS 2026-11-19 evening) |
 | All testers opted in (owner, 2026-11-23) | **2026-11-23**, day 1 of 14 |
-| Earliest apply date | **2026-12-07** (14 full days after 2026-11-23), only if ≥12 stayed opted in the whole time. Passed; the plan is to apply with 0.12.0 on Closed (checklist below) |
-| Opted-in count today | OWNER: check in Play Console (Testing > Closed testing > Testers) that ≥12 are opted in: ____ |
+| Earliest apply date | **2026-12-07** (14 full days after 2026-11-23), only if ≥12 stayed opted in the whole time. Passed. Owner 2026-12-08: more than 12 opted in for over 14 days. Claude recommended (2026-12-08) applying now with 0.11.0 (build 50, on Closed) rather than waiting for 0.12.0: the application is about the closed test, and approval does not choose the build |
+| Opted-in count today | More than 12, opted in for over 14 days (owner, 2026-12-08) |
 | Exact opt-in time of the 12th tester | OWNER: from Play Console: ____ |
 | Anyone opted out and back in? | OWNER: ____ (their 14 days restart; move the earliest apply date) |
 | Applied on | OWNER: ____ |
@@ -60,14 +60,14 @@ itself, which is a pointer page).
 
 Owner-only steps are marked **[you]**; everything else Claude keeps ready.
 
-- [ ] ≥12 testers opted in continuously since 2026-11-23 (or the later restart date) **[you, Play Console]**
-- [ ] 14 days passed: on or after 2026-12-07 **[you]**
+- [x] ≥12 testers opted in continuously since 2026-11-23 (or the later restart date) **[you, Play Console]** (owner 2026-12-08: more than 12, over 14 days)
+- [x] 14 days passed: on or after 2026-12-07 **[you]**
 - [ ] `feedback-log.md` current: all tester feedback reaches the owner directly (relayed in chat, or TestFlight / iOS); a
       Play Console testing-feedback item, if one ever comes, is logged too **[Claude writes the rows]**
-- [ ] `feedback-log.md` current for the automatic sources: `.venv/bin/python -m pipeline reports` read, every NEW item a
-      row plus a ticket **[Claude]**
+- [x] `feedback-log.md` current for the automatic sources: `.venv/bin/python -m pipeline reports` read, every NEW item a
+      row plus a ticket **[Claude]** (2026-12-08: one staging report was unticketed, now F89 / T1427 #3; the TestFlight ids cited in T1426)
 - [ ] `releases.md` current through the last release on Closed, each feedback row with its "Fixed in" **[Claude]**
-- [ ] The newest production build is on Closed testing (0.12.0 when it ships), so testers are on the build we apply with
+- [x] The newest production build is on Closed testing (0.11.0, build 50, since 2026-12-05; 0.12.0 goes to Closed when it ships), so testers are on the build we apply with
       **[you: promote; Claude may run the promote, see `runbooks/release-by-hand.md` Step 6]**
 - [ ] Android vitals: crash rate and ANR rate under Google's bad-behaviour thresholds for the last 28 days
       (Play Console > Monitor and improve > Android vitals) **[you read; Claude notes the numbers in the draft]**
