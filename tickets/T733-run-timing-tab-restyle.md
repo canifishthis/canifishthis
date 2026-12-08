@@ -1,6 +1,6 @@
 # T733 — Switching to the Run timing tab holds the screen for about a quarter second
 
-Status: OPEN — the first open of Run timing still holds 170-220 ms (goal under 100). Batch 3 (b012/3) found and removed one needless style compose (d8756f499) and listed its probe (1735b7138); the compose is 5-12 ms, not the main cost. Next: probe the Facts tab's first mount; read the flow-area / flow-small files ahead.
+Status: OPEN — the first open of Run timing still holds 170-220 ms (goal under 100). Batch 3 (b012/3) removed one needless style compose (d8756f499). Round 2 (2026-12-08): the runs feed is not read ahead before the first tap; a fix attempt did not change that and was not shipped. Next: find whether usePrewarmRuns runs at all before the first tap (see the 2026-12-08 round 2 section).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -70,3 +70,18 @@ Numbers (first-open worst stall, ms): before 0, 130, 141, 437 (loaded machine); 
 5-12 ms in these runs. The stall did not drop and cannot be told from noise: the remaining cost is not the compose.
 Next: the Facts tab's mount and the decodes (flow-area, flow-small) in the first open.
 Tests: `valuesKey.test.ts`; `vitest packages/map tools/testbed tools/clock.test.ts` green; tsc map clean.
+
+## Lane b012/3b, 2026-12-08 round 2 (read-ahead not happening; attempt not shipped)
+Probe runs p1, p2 (n1_pixel_b, `tab-times`, probe build): the runs feed is NOT read ahead. No `[tab] runs latest` line
+comes before the first tap; the first `latest()` call is the tab's own (53 ms after the style is asked). Feed and facts
+arrive 459-729 ms after the ask, which brings the second compose (`basin` mode, `values[4]`) and the late stalls. Colours
+drawn at 1042 ms on the first open; warm laps have the feed at about 35 ms and no stall.
+Attempt (not shipped): `usePrewarmRuns` (`prewarm.native.ts`) waited 1500 ms not 4000, bounded the idle wait
+(`requestIdleCallback` timeout 2000 ms), and asked `latest({ handles, epoch })` with the tab's own handles
+(`vintage.tiles`). In 8 runs with it (f1-f3, g1-g3, d1-d2) there was still no read-ahead line, and not even the
+hook's own first probe line (`prewarm runs effect`). First-open colours were 534-964 ms, the same noisy range as before. No gain, so
+it was reverted.
+Open question for the next round: does `usePrewarmRuns` (mounted in `useMapColouring.ts`) run before the first tap at
+all, or does the test bed's app log only keep lines from the tap on? Settle that first (a log line at app start that
+the report must show), then retry the read-ahead.
+
