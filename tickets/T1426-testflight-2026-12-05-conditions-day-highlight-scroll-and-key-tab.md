@@ -1,10 +1,10 @@
 # T1426 — TestFlight 2026-12-05: five iPhone items (day buttons not highlighted, a table cell to highlight, endless scroll, a late key tab)
 
-Status: OPEN — WAITS ON THE OWNER'S TRIAGE (owner 2026-12-05: "feedback goes through me before anything"): no work until he picks which items to act on; filed from `pipeline reports` 2026-12-05; none reproduced yet
+Status: OPEN — triaged by the owner 2026-12-08: all five items in 0.12.0 (lane `b012/4-tiles`); item 3 pictures first
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1426 | TestFlight 2026-12-05: five iPhone items (day buttons, table highlight, endless scroll, key tab) | OPEN — 0.12.0 | — | reproduce each on iPhone (0.11.0 build 51); fix; prove on both engines |
+| T1426 | TestFlight 2026-12-05: five iPhone items (day buttons, table highlight, endless scroll, key tab) | OPEN — 0.12.0 | — | 1, 2, 4: reproduce on main, fix; 3: web pictures, his pick, build; 5: measure on Mapbox, fix; both engines |
 
 Source: five TestFlight feedback items from one tester on 0.11.0 (51), iOS 26, 2026-12-05 (six with the "min max" one,
 which is T1417). The items, in the tester's order:
@@ -30,5 +30,11 @@ Each item is fixed or answered on its row in `docs/play-production-access/feedba
 selected one and stay tappable; emulator and iPhone proof on both engines. Size: M. Owner: yes for 3 and 5.
 
 ## Owner
-- [ ] 2026-12-05 — which of these items to act on, and when: "not all that feedback will be used but a lot is
+- [x] 2026-12-05 — which of these items to act on, and when: "not all that feedback will be used but a lot is
   important. feedback goes through me before anything." Show each item with its screenshot, one row at a time.
+  → 2026-12-08 (dialog, no screenshots: they are in TestFlight): items 1+2 → "Fix in 0.12.0 (Recommended)" (reproduce
+  on main first; T1379 #698 may have fixed the spot page's half; the Pick a day lock-up is its own bug). Item 3 →
+  "Pictures now, build in 0.12.0" (web pictures A-D, his pick, then build on both engines). Item 4 → "Fix in 0.12.0
+  (Recommended)". Item 5 → "recheck fix if slow. but make sure that we want all the ui buttons and menus to
+  automatically switch as soon as you click on the new tab then the map will follow after" (on a tab tap the buttons,
+  menus and key switch at once; the map's restyle follows; the arrangement stays).

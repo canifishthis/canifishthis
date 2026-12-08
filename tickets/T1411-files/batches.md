@@ -73,6 +73,13 @@ just before the cut. At most 3-4 lanes at once.
 - Proof: the size before and after (target 212 MB of tiles); side-build checks; same-place pictures on web and both
   phones; offline in airplane mode.
 
+- **Extended (owner 2026-12-08): "a single agent will do it and then send in a single pr".** Batch 4 also takes the
+  step 5 tail and the triaged tester feedback, after the tile chain, as a `ui` part (load the ui-change skill):
+  T1403 items 1-3; Help's ZOOM_LINE on wide web windows (T1292); T1458 web pictures, pick, build; the step 5 phone
+  pictures (T1075, T1407, T1292, T1380) in one emulator run; T1426 items 1-5 and T1427 items 1-2 (his triage answers
+  are in their `## Owner`). Not here: T733 (0.12.1 candidate), T1380's highlight box and T1100 item 3 (later).
+  The PR may split at the tiles / UI boundary if one review cannot hold it; say so in the state file.
+
 ## Batch 5a: release scripts (`b012/5a-release`)
 - Tickets: T1276 (M, Opus: a closure could be hidden), T1064, T1393, T1147, T1226, T1230, T1253, T1339, T1161, T1114.
   Model: Sonnet except T1276.
