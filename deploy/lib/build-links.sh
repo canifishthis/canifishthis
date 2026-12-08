@@ -152,3 +152,27 @@ build_gates() {
   else scripts/fast-fail.sh || { echo "$who: scripts/fast-fail.sh failed (above) — nothing was built" >&2; exit 1; }
   fi
 }
+
+# ── (T1393) SOFT CHECKS: a threshold (R8's floors, r8-report.mjs exit 3), not a safety check. A build that fails one KEEPS its
+# work (the caller wrote the kept files first) instead of throwing it away. HARD checks (the upload signature, a secret in the
+# bundle, the release candidate, R8's configuration) never come here: they stop the build.
+#   soft_gate <who> <detail> <continue command>   0 = go on (SOFT_REASON holds the stated reason); 1 = stop, the command printed.
+#                                 In a terminal (stdin and stderr are ttys) it asks "<detail>. Upload anyway? [y/N]" and, on yes, for
+#                                 the reason. With no tty (heavy.sh in the background, a pipe, CI) it NEVER waits: it prints the command.
+#                                 The reason goes where --no-fast-fail's does: the run log and the email.
+SOFT_REASON=
+soft_gate() {
+  local who=$1 detail=$2 cmd=$3 ans="" why=""
+  SOFT_REASON=
+  if [[ -t 0 && -t 2 ]]; then
+    read -r -p "$who: $detail. Upload anyway? [y/N] " ans || ans=
+    if [[ $ans == [yY]* ]]; then
+      read -r -p "$who: reason (goes in the run log and the email): " why || why=
+      if [[ -n ${why// /} ]]; then SOFT_REASON=$why; return 0; fi
+      echo "$who: no reason given" >&2
+    fi
+  fi
+  echo "$who: $detail; the build is KEPT (nothing was committed or uploaded). To go on from it:" >&2
+  echo "  $cmd" >&2
+  return 1
+}

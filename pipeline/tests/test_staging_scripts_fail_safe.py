@@ -287,8 +287,12 @@ def test_build_apk_checks_before_the_lock_and_commits_the_bump_after_the_artifac
                   "$TOKF", "mapbox-token.js", "git status --porcelain --untracked-files=all -- app/"):
         assert code.index(probe) < lock, probe
     assert "--format=%s" not in code                                   # no commit subjects as notes
-    assert code.index('map_check "$AAB"') < code.index("commit_bump\n") < code.index("play-upload.py\" --aab")
-    assert 'map_check "$AAB"' in code and 'map_check "$APKF"' in code and code.count("map_check() {") == 1
+    # (T1393) the checks live in play_hard_checks; the build calls it before play_finish, which bumps, then uploads
+    fin = code[code.index("play_finish() {"):]
+    assert fin.index("commit_bump\n") < fin.index("play-upload.py\" --aab")
+    assert code.index('map_check "$aab" base/lib') < code.index("play_finish() {")
+    assert code.index('play_hard_checks "$AAB" || exit 1') < code.rindex("  play_finish\n")
+    assert 'map_check "$APKF"' in code and code.count("map_check() {") == 1
 
 
 def _formatted(tree: Path, fmt: str, served: str | None) -> subprocess.CompletedProcess:

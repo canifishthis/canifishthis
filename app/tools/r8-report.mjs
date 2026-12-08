@@ -184,6 +184,7 @@ function main(argv) {
     fails.push(`R8 read ${b.id}'s own package-wide rule, which plugins/with-r8.js skips (IGNORED_RULES: did its coordinates ` +
       `move?): ${b.rule.slice(0, 120)}  (from ${b.source})`);
   }
+  const soft = [];
   const aab = opt("--aab");
   let line = "R8 configuration ok (no -dontoptimize / -dontshrink / -dontobfuscate)";
   if (aab) {
@@ -195,10 +196,14 @@ function main(argv) {
       const dex = list.split("\n").filter((l) => /\sbase\/dex\/classes\d*\.dex$/.test(l))
         .reduce((s, l) => s + Number(l.trim().split(/\s+/)[0]), 0);
       line = scoreLine(scores, dex);
-      for (const b of belowFloors(scores)) fails.push(`R8 ${b.kind} ${pct(b.got)} is under its floor ${b.floor}% (app/tools/r8-report.mjs FLOORS)`);
+      for (const b of belowFloors(scores)) soft.push(`R8 ${b.kind} ${pct(b.got)} is under its floor ${b.floor}% (app/tools/r8-report.mjs FLOORS)`);
     }
   }
-  if (fails.length) { for (const f of fails) console.error(`r8-report: ${f}`); console.error(line); return 1; }
+  // (T1393) exit 1 = a HARD failure (a pass turned off, no mapping, no scores): never continued. Exit 3 = only a SOFT one,
+  // a score under its floor: the build script keeps the build and may go on with a stated reason. The scores line is
+  // on stdout for 3 (the email carries it), the reasons on stderr.
+  if (fails.length) { for (const f of [...fails, ...soft]) console.error(`r8-report: ${f}`); console.error(line); return 1; }
+  if (soft.length) { for (const f of soft) console.error(`r8-report: ${f}`); console.log(line); return 3; }
   console.log(line);
   return 0;
 }
