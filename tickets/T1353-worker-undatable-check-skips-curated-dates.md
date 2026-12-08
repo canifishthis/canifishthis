@@ -1,10 +1,10 @@
 # T1353 — The feeds worker's undatable check lists notices the owner has already dated
 
-Status: IN PROGRESS (b012/5b)
+Status: DONE (5d9ea97+d4b9ca244) in batch 5b (b012/5b-feeds, 2026-12-07)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1353 | The feeds worker's undatable check lists notices the owner has already dated | IN PROGRESS (b012/5b) | — | build: the worker skips a row the shipped matches date; worker tests; staging deploy |
+| T1353 | The feeds worker's undatable check lists notices the owner has already dated | DONE | 5d9ea97+d4b9ca244 | Alexander Creek: its curated date is on a gone id (Staging proof, below) |
 
 Source: T1325 (2026-11-30). The worker's `undatableEvent` (`app/workers/feeds/src/inseason.ts`) reads only the page;
 it never sees a curated `effective` in `data/curated/inseason/notice_waters.json`. T1325 dated its six notices (owner:

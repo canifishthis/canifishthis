@@ -1,10 +1,10 @@
 # T1130 — The feeds worker counts only HTTP 204 as "workflow started"
 
-Status: IN PROGRESS (b012/5b)
+Status: DONE (f6a1a10aa) in batch 5b (b012/5b-feeds, 2026-12-07)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1130 | The feeds worker counts only HTTP 204 as "workflow started" | IN PROGRESS (b012/5b) | | repo-move chat 2026-11-25 |
+| T1130 | The feeds worker counts only HTTP 204 as "workflow started" | DONE | f6a1a10aa | — |
 
 Source: the repo-move chat's read of the worker's token path, 2026-11-25. Not checked by the planning chat. Related:
 T1041 (the move re-issues the token this call uses), T1066.

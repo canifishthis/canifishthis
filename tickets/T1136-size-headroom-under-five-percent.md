@@ -1,10 +1,10 @@
 # T1136 — Size budgets with under 5% headroom: web conditions_open, web first_tap, water
 
-Status: IN PROGRESS (b012/5b)
+Status: DONE (503b8e593) in batch 5b (b012/5b-feeds, 2026-12-07)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1136 | Size budgets with under 5% headroom: web conditions_open, web first_tap, water | IN PROGRESS (b012/5b) | | 0.10.0 chat 2026-11-25 |
+| T1136 | Size budgets with under 5% headroom: web conditions_open, web first_tap, water | DONE | 503b8e593 | — |
 
 Source: the 0.10.0 chat, 2026-11-25 14:50 (the 0.10.0 release's size gates). Related: T905, T914, T1027.
 
