@@ -73,7 +73,7 @@ steps better too so we avoid pr churn ... like all small ui etc etc together". O
 1. App crashes (one PR): T1060, T1093, T1123, T1282, T1381, T1375 (owner: "All six in 0.12").
 2. Small UI (`ui` agent; in flight T1380/T1100 #694, T797/T1075/T1407 #695, T1379/T1403, T1292): left T1377, T1111,
    T552's rest, T1148's rest (the cache read on the phones).
-3. Map and satellite: T1378 (pick A, 2026-12-03, a switch on every map), T1264, T1091 with T1104, T733, T1303.
+3. Map and satellite: T1378 (pick A, 2026-12-03, a switch on every map), T1264, T1091 with T1104, T733 (moved to 0.12.1, owner 2026-12-08), T1303.
 4. One tile rebuild, after T1438 + T1439 (other chat): T1440-T1447 all in 0.12 (owner: "in 0.12 we did a lot of work
    making sure they were good already"), with T1394's label points in the same rebuild. Order as in T1324.
 5. Release (5a) and feeds (5b) essentials, mostly S: T1276, T1064, T1393, T1147, T1130, T1353, T1226, T1230, T1253, T1339, T1136,
@@ -81,7 +81,7 @@ steps better too so we avoid pr churn ... like all small ui etc etc together". O
 6. Just before the cut: T1196, then T1191 + T1425 (data build, binding diff to the owner), T1199, T883's rest (Python's list); last, after all changes, T1276's data-only staging rehearsal, then tag `v0.12.0-rc.1` and upload it to Play internal and TestFlight internal, not Play closed until the owner has tested internal (owner 2026-12-08).
 Then the cut (owner's): the phone pass (T1073, T1338, T1354, T1317), T1414's cut list.
 
-0.12.1 (the patch after): flaky T1300, T1265; performance T1376 (measured on Mapbox first) and T1154's bench; T1386;
+0.12.1 (the patch after): flaky T1300, T1265; performance T1376 (measured on Mapbox first), T733 (owner 2026-12-08) and T1154's bench; T1386;
 T1164; tooling medium T1103, T1135, T1144, T1193, T560, T667, T1455, T558, T1174, T1141, T1074, T1166, T404/T240;
 T1413 as lanes pass; T1462 (owner 2026-12-08). Postponed past 0.12: the Mapbox nonprofit application (T1155).
 Step 2 is closed: corridors built; T79's corridor half done, pools parked; the web has no corridor (tests

@@ -1,10 +1,10 @@
 # T1451 — Android: the More → Help screen never goes idle, so uiautomator cannot read it
 
-Status: IN PROGRESS — filed 2026-12-06 for 0.12.0 (T1411); left (Claude): the PR's checks, then the merge queue
+Status: DONE — 8ae75ffc1 (#667): Help read via Maestro. (tidy 2026-12-08: merged, ticket left open)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1451 | Android: the More → Help screen never goes idle, so uiautomator cannot read it | IN PROGRESS | cb5742558, dbfc5ea26 | PR checks + merge |
+| T1451 | Android: the More → Help screen never goes idle, so uiautomator cannot read it | DONE | cb5742558, dbfc5ea26, 8ae75ffc1 | — |
 
 Source: Claude, 2026-12-06, from the T1418 follow-up (#661) runs on n1_pixel_mapbox. The `largest-text` scenario's
 "More: help" step fails with "uiautomator: could not get idle state" at 2x AND at the default size, in every run (a1,

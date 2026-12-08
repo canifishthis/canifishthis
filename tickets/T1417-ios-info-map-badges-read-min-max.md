@@ -1,10 +1,10 @@
 # T1417 — iOS: the Info map's numbered badges read "min-max" instead of their numbers
 
-Status: OPEN — filed 2026-12-04 from tester feedback (iOS, 0.11 MapLibre build); for 0.12.0 (T1411); fix written 2026-12-05 (MapLibre native reduce form); reproduced on iOS (tickets/T1417-files/ios-maplibre-before.png); proving on iOS, Android, Mapbox, web
+Status: DONE — 493f6fc3c (#622); MapLibre native reduce form; the phones are Mapbox since T1433. (tidy 2026-12-08: merged, ticket left open)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1417 | iOS: the Info map's numbered badges read "min-max" instead of their numbers | OPEN | — | independent review done 2026-12-05; web not pictured; merge |
+| T1417 | iOS: the Info map's numbered badges read "min-max" instead of their numbers | DONE | 493f6fc3c | — |
 
 Source: owner 2026-12-04: "I got sent feedback on iOS from a tester on current 0.11 maplibre build. Not sure how to
 reproduce but this is an issue in the markers where it says min max. Add as a ticket for 0.12". Screenshot:
