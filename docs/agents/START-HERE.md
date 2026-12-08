@@ -2,7 +2,8 @@
 
 A new chat reads, in order:
 
-0. **Reports first, every chat.** `.venv/bin/python -m pipeline reports` (`--since YYYY-MM-DD`, `--only
+0. **Reports first, every chat.** In a fresh git worktree run `scripts/worktree-setup.sh` first (it links `.venv` and
+   the run tokens). `.venv/bin/python -m pipeline reports` (`--since YYYY-MM-DD`, `--only
    worker-prod,worker-staging,testflight,play`, `--no-save`, `--json`; read-only) reads both feeds workers' reports and
    crashes, TestFlight feedback and review state, and Play reviews; each item names the ticket that cites it, or NEW.
    Play closed-testing feedback has no API: ask the owner. **Every new piece of feedback (a report, a crash kind, a

@@ -1,10 +1,10 @@
 # T1264 — The map comes back to the same spot after a reload
 
-Status: OPEN.
+Status: IN PROGRESS — built 2026-12-07 (PR open); left (Claude): the PR's checks, then the merge queue.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1264 | The map comes back to the same spot after a reload | OPEN | — | web: the map's centre and zoom in the page address as query parameters, read back on load; not assigned to a release |
+| T1264 | The map comes back to the same spot after a reload | IN PROGRESS | — | PR checks + merge; web: `?lat=&lon=&z=` written on each settle, read on load; not assigned to a release |
 
 Source: the owner, 2026-11-27 (planning chat), verbatim: "when you reload a webpage at a location it should be able to go back to
 same spot in map." Asked where the position lives (the page address / the browser only / both), his answer, verbatim: "adress but as

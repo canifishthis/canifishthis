@@ -19,7 +19,7 @@
 import type { RegsTarget } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import { targetFor, type NavRows, type RegsLoader, type RegsStore } from "@app/data/regs";
-import { useAsync, useAsyncQuiet, type Async } from "./async";
+import { answerFor, askedFor, useAsync, useAsyncQuiet, type Async } from "./async";
 import { loadRegsStore, useRegsTarget } from "./regs";
 import type { LatLon, WaterFrame } from "./route";
 
@@ -92,13 +92,10 @@ function readFrame(store: RegsStore | null, f: FrameKey, ask: typeof useAsync): 
   // the last key's answer, so a switch from a water of 6 parts to the Skeena's part 10 (a "Flows into", a link over
   // another water) met the Skeena's part with the Zymoetz's `part_geo` and threw. The answer is tagged with the
   // question it answers (as `useWaterGroups`, T444); another water's is loading here, never paired with this part.
-  const asked = ask(async () => {
+  const nav: Async<NavRows | null> = answerFor(ask(askedFor(navKey, async () => {
     const ord = await store!.itemOrd(f.item!);
-    return { key: navKey, rows: ord === null ? null : await store!.navRows(ord) };
-  }, navKey, !!store && f.item !== null);
-  const nav: Async<NavRows | null> = asked.state !== "ready" ? asked
-    : asked.value.key === navKey ? { state: "ready", value: asked.value.rows, error: null }
-      : { state: "loading", value: null, error: null };
+    return ord === null ? null : await store!.navRows(ord);
+  }), navKey, !!store && f.item !== null), navKey);
   if (store && f.part === null && f.item !== null && found.state !== "ready")
     return found.state === "failed" ? { state: "failed", value: null, error: found.error } : { state: "loading", value: null, error: null };
   if (store && f.item !== null && nav.state !== "ready")

@@ -21,6 +21,7 @@
  */
 import { createContext, useContext, useState } from "react";
 import { ScrollView, View } from "react-native";
+import { pullRefresh } from "./pullRefresh";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { useLayoutClass, useNotifications } from "@app/ui";
@@ -81,7 +82,11 @@ export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onP
     <Wide.Provider value={wide}>
       <View testID="more-screen" style={{ flex: 1, backgroundColor: palette.wash }}>
         <Head vm={vm} palette={palette} onBack={onBack} />
-        <ScrollView testID="more-scroll" {...arrowFocusProps()} contentContainerStyle={{ paddingBottom: SPACE.s4 * 2 }}>
+        {/* (T1111, owner 2026-11-25: "more page should have refresh by swipping down standard") a phone's pull down runs the
+            sync button's own action (one refresh path), with the system's own spinner; the Data block says the result. A
+            browser gets none (`pullRefresh.web.ts`). */}
+        <ScrollView testID="more-scroll" {...arrowFocusProps()} contentContainerStyle={{ paddingBottom: SPACE.s4 * 2 }}
+                    refreshControl={pullRefresh(sync?.kind === "checking", sync ? onSync : undefined)}>
           {wide
             ? (
               <View testID="more-columns"

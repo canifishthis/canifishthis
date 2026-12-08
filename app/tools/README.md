@@ -70,6 +70,7 @@ Node scripts and their tests for the app workspace, run from `app/`. Every top-l
 | `smoke-rulebook.mjs` | the smoke's rule-book step, split out so it is testable without a browser |
 | `request-walk.mjs` | what a web visitor fetches, moment by moment, checked against `request-walk.pin.json` |
 | `map-tap.mjs` | shared tap targets for the tools that tap the map on a first view |
+| `first-tap-slow.mjs` | the time from one first map tap to its water card on a throttled line (T1266) |
 | `regs-census.mjs` | the palette census on the rendered Regulations page (layer D, manual, by hand; `docs/app-integration/tests.md`) |
 | `regs-walk.mjs` | every golden state of the Regulations page, light and dark, with no console error |
 | `basemap-shots.mjs` | the basemap render gate: does a rebuilt basemap look like the one it replaces |

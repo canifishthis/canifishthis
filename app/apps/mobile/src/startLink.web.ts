@@ -13,10 +13,11 @@
  * (reported once the module has run: the crash reporter is installed after the start link is read).
  */
 import type { WaterSource } from "@app/data";
+import type { Camera } from "@app/map";
 import type { ReleaseLoader } from "@app/data/release";
 import type { RegsStore } from "@app/data/regs";
 import { reportOnce } from "@app/core";
-import { pageRegion, parseStartLink, reportDropped, reportFailure, setRegsFirstStart, setStartRegion, WATER_PATH,
+import { mapSpotOf, pageRegion, spotDropped, parseStartLink, reportDropped, reportFailure, setRegsFirstStart, setStartRegion, WATER_PATH,
          type StartLink } from "@app/ui";
 import { placeReads, resolveStartLink } from "@app/ui/place";
 import { preloadParts } from "@app/ui-native";
@@ -59,6 +60,26 @@ export function startLink(): StartLink | null {
     // the phone's is (`appLink.native.ts`): production lost its `wsc:` links with only a console line to say so
     console.error(e instanceof Error ? e.message : String(e));
     queueMicrotask(() => reportOnce("start-link-refused", e));
+    return null;
+  }
+}
+
+/**
+ * (T1264, owner 2026-11-27: "adress but as query params?") THE MAP'S SPOT, beside the link's parameters: `?lat=&lon=&z=` (`@app/ui`
+ * `mapSpot`) is the camera the map opens on, read once, before the default one. A link that opens a water still wins (the water's
+ * own framing); a bad value is a console error and a report, and the map opens as usual.
+ */
+export function startCamera(link: StartLink | null): Camera | null {
+  try {
+    // a winning link leaves the spot keys beside it unopened: said, as every dropped key is (T1049)
+    const dropped = spotDropped(window.location.search, link);
+    for (const d of dropped) console.error(d);
+    if (dropped.length) queueMicrotask(() => reportDropped({ dropped }));
+    const s = mapSpotOf(window.location.search, link);
+    return s ? { lat: s.lat, lon: s.lon, zoom: s.zoom } : null;
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    queueMicrotask(() => reportOnce("start-camera-refused", e));
     return null;
   }
 }

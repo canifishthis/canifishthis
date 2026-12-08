@@ -1,0 +1,7 @@
+# (T1421) The software keyboard closed (the search results stay), as a store picture shows them. Where none is up it does nothing.
+appId: ca.canifishthis.app
+---
+- hideKeyboard:
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000

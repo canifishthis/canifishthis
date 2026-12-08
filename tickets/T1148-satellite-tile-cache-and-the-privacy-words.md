@@ -34,6 +34,8 @@ words whole and fails when any source of ours names the engine's cache controls 
 by the planning chat: the privacy page's script list names the /gauges search and the gauge page's chart script.
 Owed: step 1 on real phones (the sentence says "may be kept" until then); step 3, T1122's table.
 
+Acceptance (the left part): what the cache keeps on both kept phones (what, how long, how big) is written here; the sentence stays "may be kept" or becomes "are kept" from that; T1122's table matches.
+
 ## Owner
 
 - [x] 2026-11-25 — Satellite tile cache → "Keep cache, reword the page" and "Only the cache rewording" (2026-11-25).

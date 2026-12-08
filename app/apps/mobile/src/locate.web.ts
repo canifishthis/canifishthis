@@ -23,7 +23,7 @@ export const locate: Locate | null = geo ? {
       return "prompt";
     }
   },
-  here: () => new Promise((resolve, reject) => {
+  here: (_o) => new Promise((resolve, reject) => {   // (T1093) `ask`: the browser has no turn-on prompt of its own
     geo.getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }),
                            // (T1163) a refusal (code 1) or no fix in time (code 3) is the environment's: shown, never reported
                            (e) => reject(e.code === e.PERMISSION_DENIED || e.code === e.TIMEOUT

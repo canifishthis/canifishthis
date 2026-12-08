@@ -17,7 +17,7 @@ should bind gets its `matched` stamped (`backfill_matched`, or the review app), 
 
 `make_matcher` stays: `reparse_candidates` uses it to FIND entries worth curating, which is a
 report, not a binding. (The DFO matcher does not: it builds its own indices and reads only this
-module's `DEFAULT_OVERRIDES`.)
+module's `default_overrides()`.)
 """
 
 from __future__ import annotations
@@ -35,7 +35,10 @@ from pipeline.common.curated import CURATED, SOURCE
 #: disambiguates ("Yakoun River" -> gnis:3485), the builder loses those items, and the
 #: bundle silently disagrees with the review app about which water a rule is even on.
 #: Passing None here cost 82 rules before it was caught.
-DEFAULT_OVERRIDES = CURATED.regulations.book_name_links
+#: (T1454) A function, never a module constant: a constant fixed the path at FIRST IMPORT, so a process whose curated
+#: root moved after that (the review app's sandbox, a test's `curated_root`) read the other tree's file.
+def default_overrides() -> Path:
+    return CURATED.regulations.book_name_links
 
 
 def make_matcher(registry, overrides_path="__default__"):
@@ -45,7 +48,7 @@ def make_matcher(registry, overrides_path="__default__"):
     the returned function rather than rebuilding per entry.
     """
     if overrides_path == "__default__":
-        overrides_path = DEFAULT_OVERRIDES          # curated: a missing file raises (P2)
+        overrides_path = default_overrides()        # curated: a missing file raises (P2)
         if not overrides_path.exists():
             raise FileNotFoundError(f"{overrides_path} not found")
     overrides = load_overrides(overrides_path)

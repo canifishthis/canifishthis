@@ -5,3 +5,5 @@ quick/
 # (scripts/heavy.sh store-shots 30 -- node app/tools/store-shots.mjs --theme light). Any other theme stays ignored.
 store/*
 !store/light/
+raw-phone/
+phone/

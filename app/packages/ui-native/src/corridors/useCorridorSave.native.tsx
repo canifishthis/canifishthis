@@ -1,7 +1,7 @@
 /** (T1411 step 2; the owner's pick A, 2026-12-06) Saving a satellite corridor on a phone. See `./useCorridorSave.d.ts`. */
 import { now, reportFailure } from "@app/core";
-import { corridorEstimate, corridorNoun, corridorOf, corridorPiece, corridorSavedVM, corridorSaveVM, isWhole, moveRing, pointAtKm,
-         riverLine, riverPoint, snapKm, startStretch, stepRing, stretchDraw, stretchLines, stretchPart, type CorridorPiece, type RiverLine,
+import { corridorEstimate, corridorNoun, corridorOf, corridorPiece, corridorSavedVM, corridorSaveVM, dragRing, isWhole, pointAtKm,
+         riverLine, riverPoint, startStretch, stepRing, stretchDraw, stretchLines, stretchPart, type CorridorPiece, type RiverLine,
          type Stretch } from "@app/core/corridor-save";
 import type { CorridorDetail, CorridorStretch, LonLat } from "@app/core/corridors";
 import type { MapStretch } from "@app/map";
@@ -138,10 +138,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const labels = vm?.rings ?? null, values = vm?.ringValues ?? null;
   const stretch = useMemo((): MapStretch | null => !open || !river || !draw || !labels || !values ? null : {
     draw, labels, values,
-    drag: (i, p) => setRange((s) => {
-      const next = s && moveRing(s, i, snapKm(river, p, s[i]), river.km);
-      return next && s && next[0] === s[0] && next[1] === s[1] ? s : next;
-    }),
+    drag: (i, p) => setRange((s) => s && dragRing(river, s, i, p)),
     step: (i, dir) => setRange((s) => s && stepRing(s, i, dir, river.km)),
   }, [open, river, draw, labels?.[0], labels?.[1], values?.[0], values?.[1]]);  // eslint-disable-line react-hooks/exhaustive-deps
 

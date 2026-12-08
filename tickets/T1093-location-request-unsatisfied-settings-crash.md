@@ -1,10 +1,10 @@
 # T1093 — "Location request failed due to unsatisfied device settings" is an unhandled crash on 0.9.0
 
-Status: OPEN.
+Status: DONE (d5654248e, bf0f5cd5e, 31fc56be3) — the turn-on-location prompt is asked only on a tap (locate, At my location, parking); a refusal is expected, not a crash; checked on the emulator with Location off (2026-12-07). Not stopped: expo's own getCurrentPositionAsync may still show the system prompt when no fix is cached.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1093 | "Location request failed due to unsatisfied device settings" is an unhandled crash on 0.9.0 (kind `f7cb406a97ce7436`) | OPEN — 0.12.0 (UI; with report 38544c0b1c58c944) | | planning chat 2026-11-24; T1373: the locate-me note stays on screen, ask for Settings instead |
+| T1093 | "Location request failed due to unsatisfied device settings" is an unhandled crash on 0.9.0 (kind `f7cb406a97ce7436`) | DONE | d5654248e, bf0f5cd5e, 31fc56be3 | — |
 
 Source: production feeds worker, crash kind `f7cb406a97ce7436`, 1 report, 2026-11-24 23:08Z, app 0.9.0 (the first
 crash kind seen on 0.9.0). The message is the Android location library's refusal when the phone's Location setting
@@ -42,3 +42,23 @@ caller. Emulator check with Location switched off in quick settings. Fails witho
 
 Severity: medium (a tap on a core button can end in an unhandled error on the newest build). Release: 0.9.2 (0.9.1 if
 the 0.9.1 chat has a free app lane before its build; it decides). Model: Sonnet. Size: S. Owner: no.
+
+## 2026-12-07 (b012/1)
+Built: `locate.native.ts` `here()` asks Android's own turn-on-location prompt FIRST (`enableNetworkProviderAsync`, a no-op
+on iPhone and where the provider is on); declined or any refusal of the fix or the watch is marked the environment's
+(`isLocationSettingsOff`, reused from the old branch; shown by the callers' existing lines, never reported). No new words
+(the old branch's `deviceOff` line is not used): the existing `MY_LOCATION.noFix` note shows only after a decline, and the
+next press or a tap on it closes it. The watch says the same line for Location off and reports any other failure once.
+Worker class `expected` for kind f7cb406a97ce7436. Tests: `locate.native.test.ts`, `myLocation.render.test.tsx`,
+`failure.test.ts`, `workers/feeds/test/crashes.test.ts`. Web: `locate.web.ts` leaves code 2 (position unavailable) as it
+came on purpose (T1163 test); every web caller catches it, so no crash, but `addSpot`'s distance read reports it.
+
+Emulator check, 2026-12-07, `n1_pixel_b`, scenario `location-off` (`app/tools/testbed/scenarios/location-off.mjs`, 5/5 PASS):
+permission held, Location off, tap My location -> the system's own prompt ("For a better experience, turn on device
+location...", OK / No thanks) comes first (`tickets/T1411-files/b1-shots/T1093-prompt.png`); No thanks -> the existing note
+and no crash (`T1093-declined-note.png`); a tap puts the note away (`T1093-note-closed.png`); tap again, OK -> Location
+comes on and the button turns to Follow (`T1093-accepted.png`).
+
+## Owner
+- [x] 2026-12-07 — web code 2 (position unavailable) keeps a report while codes 1 and 3 do not (A leave it, B treat
+  like 1 and 3) → "A: Leave it": code 2 stays reported (T1163's test pins it).

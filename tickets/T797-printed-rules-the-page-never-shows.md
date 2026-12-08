@@ -28,3 +28,6 @@ Done:
 - For the main chat (data): the Nicomekl / Serpentine powered-boat rule reaches 27 side streams (Anderson Creek,
   Cloverdale Canal, …) with the words "upstream of dyke gates"; worth a look whether the book means the two rivers only.
 - A "What's new" line with the next app version (item 1).
+
+## Owner (2026-12-07)
+- [x] Item 5 E5 look (`T1411-files/step5-proposals-b.md`, pictures `step5-b/T797-*.png`) → "A: line under name": the stored size limit in grey under the fish name ("Only 1 over 90 cm."). E6 stays a data fix for the next data build.

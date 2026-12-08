@@ -43,6 +43,24 @@ function Probe({ loader, out, onIdle, settle }: { loader: ReleaseLoader | null; 
 }
 
 describe("useReleasePrefetch", () => {
+  it("(T1266) a tap before the first idle focuses the region and releases nothing: no idle tier, no colourings; the first idle report still does", () => {
+    const idle: (() => void)[] = [];
+    const focus: unknown[] = [];
+    const { loader, asked } = fakeLoader();
+    (loader as unknown as { focus: (r: unknown) => void }).focus = (r) => { focus.push(r); };
+    withGlobals(idle, { effectiveType: "4g", saveData: false }, () => {
+      const out: { cb?: (r: unknown, from?: "tap") => void } = {};
+      const onIdle = vi.fn();
+      function P() { out.cb = useReleasePrefetch(loader, onIdle) as never; return null; }
+      render(<P />);
+      out.cb!("2", "tap");
+      expect([focus, asked, idle.length, onIdle.mock.calls.length]).toEqual([["2"], [], 0, 0]);
+      out.cb!("2");                                           // the map's own first report: first paint, as before
+      expect([asked, idle.length]).toEqual([["fetch regs-2"], 1]);
+      idle[0]!();
+      expect(onIdle).toHaveBeenCalledTimes(1);
+    });
+  });
   it("after first paint: the region's file now, core when idle; a new region's file as the view moves", async () => {
     const idle: (() => void)[] = [];
     const { loader, asked } = fakeLoader();

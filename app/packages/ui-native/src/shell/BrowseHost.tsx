@@ -35,13 +35,13 @@ const MoreScreen = part(() => import("../later").then((m) => m.MoreScreen));
 const NONE: readonly SectionKey[] = [];
 const NONE_PINS: readonly never[] = [];
 
-export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, insetTop, insetBottom,
+export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, onCamera, insetTop, insetBottom,
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
                              photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
                              offline = null, onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
                              lookKey, look, railOver = false, cue, tap }: {
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
-  themeName: ThemeName; onTheme: (t: ThemeName) => void; tiles: TileEndpoints; camera: MutableRefObject<Camera>;
+  themeName: ThemeName; onTheme: (t: ThemeName) => void; tiles: TileEndpoints; camera: MutableRefObject<Camera>; onCamera?: (c: Camera) => void;
   insetTop: number; insetBottom: number;
   spots: readonly Spot[]; spotsShown: boolean; spotLayer: MapSpots | undefined;
   spotsError?: string | null; onRefreshSpots?: () => void | Promise<void>; refreshing?: boolean;
@@ -68,7 +68,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   /** (T292) A tap on a sewage lagoon / tailings pond / dump (no water under it): its kind, for the not-fishing sheet. */
   onNotFishing?: (kind: NotFishingKind | null) => void;
   /** (T186) The region under the map's centre, for the web prefetch (`useReleasePrefetch`); absent on a phone. */
-  onRegion?: (regionId: string | null) => void;
+  onRegion?: (regionId: string | null, from?: "tap") => void;
   /** (T286) The regulations of the waters on screen, read while the map is still (`useRegsPrefetch`); null: none. */
   regsPrefetch?: RegsPrefetch | null;
   /** (T253) The regions the web's background prefetch holds for an unnamed-stream tap (More → Data); null: none runs. */
@@ -244,6 +244,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      developer={menuInfo ? { info: menuInfo, release: loader?.release ?? null } : undefined}
                      onMoved={(at) => {
                        camera.current = at;
+                       onCamera?.(at);   // (T1264) the web's address keeps it
                        // (T376, T417) the group most on screen, asked at rest by the map's bounds (on Conditions
                        // only; a ref otherwise)
                        col.noteView(at);

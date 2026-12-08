@@ -40,13 +40,31 @@ describe("the stream's main stem, as the release holds it", () => {
     expect(await stemSections(store, lines, ORD)).toEqual({
       sections: [{ sid: 1, blk: 7, from: 0, to: 4000, length: 4000 }, { sid: 2, blk: 7, from: 4000, to: 15000, length: 11000 },
                  { sid: 3, blk: 7, from: 15000, to: null, length: 20000 }, { sid: 9, blk: 8, from: 0, to: null, length: 3000 }],
+      polys: [],
       box: [-124.6, 49.2, -124.26, 49.33],
     });
   });
 
+  it("(T1363) a section with no line (the water's own polygon: a canal) is a poly, and the stem lists it beside the lines", async () => {
+    const withCanal = { ...store, navRows: async (ord: number) => {
+      const nav = await store.navRows(ord) as { sections: { sid: number; partIx: number }[] };
+      return { ...nav, sections: [...nav.sections, { sid: 12, partIx: 0 }] } as never;
+    } };
+    const got = await stemSections(withCanal, lines, ORD);
+    expect([got.sections.map((s) => s.sid), got.polys]).toEqual([[1, 2, 3, 9], [12]]);
+    const whole = facts({ reach: { salmon: "whole", salmon_km: null, salmon_dam_below: false, steelhead: "whole", steelhead_km: null,
+                                   steelhead_dam_below: false } });
+    const lakeName = () => null;
+    const { result } = renderHook(() => useStreamMap({ store: withCanal, lines, ord: ORD, facts: whole, lakeName }));
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    expect([result.current.value!.stem!.off, result.current.value!.stem!.polys]).toEqual([[9], [12]]);
+    expect(result.current.value!.view.reach!.dark).toEqual([1, 2, 3, 9, 12]);
+    cleanup();
+  });
+
   it("a release without `lines`: no sections, the box still", async () => {
     expect(await stemSections(store, { hasLines: async () => false, sectionLine: async () => null }, ORD))
-      .toEqual({ sections: [], box: [-124.6, 49.2, -124.26, 49.33] });
+      .toEqual({ sections: [], polys: [], box: [-124.6, 49.2, -124.26, 49.33] });
   });
 });
 

@@ -125,6 +125,8 @@ export interface ShellProps {
   /** (T369 D10/D11) the day and horizon on screen, told on every change: the address keeps them, and an app whose
    *  activity Android recreates reopens on them. */
   onAddress?: (a: { day: Date | null; horizon: Horizon }) => void;
+  /** (T1264) the browse map's camera at rest, told on every settle: the web keeps it in the address (`systemBack.web`); the phone has none. */
+  onCamera?: (c: Camera) => void;
   /**
    * (T369 D12) THE CAMERAS, held by the app across a recreated activity: the Shell keeps the browse map's and the
    * water map's camera in these refs (made on first mount, then reused), so a reader put back on a water by Android

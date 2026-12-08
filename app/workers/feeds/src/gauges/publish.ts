@@ -106,6 +106,22 @@ async function get(fetch: Fetch, url: string, ua = UA, ms = 30_000): Promise<str
   }
 }
 
+/** (T1066) fetch_data.hydat_listing_release: the newest release the listing names, or the CAUSE of a failed check (a GET that
+ * did not answer, or a page naming no `Hydat_sqlite3_<date>.zip`). Same words as Python; test/fixtures/hydat-check-cases.json. */
+export async function hydatListing(fetch: Fetch): Promise<{ latest: string } | { error: string }> {
+  let html: string;
+  try {
+    const r = await fetch(HYDAT_DIR, { headers: { "User-Agent": HYDAT_UA }, signal: timeout(60_000) });
+    if (!r.ok) return { error: `could not read the HYDAT listing ${HYDAT_DIR}: HTTP ${r.status}` };
+    html = await r.text();
+  } catch (e) {
+    return { error: `could not read the HYDAT listing ${HYDAT_DIR}: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}` };
+  }
+  const found = [...new Set([...html.matchAll(/Hydat_sqlite3_(\d{8})\.zip/g)].map((m) => m[1]!))].sort();
+  if (!found.length) return { error: `the HYDAT listing ${HYDAT_DIR} named no Hydat_sqlite3_<date>.zip release` };
+  return { latest: found[found.length - 1]! };
+}
+
 /** publish._parse_hourly */
 export function parseHourly(station: string, text: string): Reading | null {
   const rows = dictRows(text).filter((r) => truthy(r.Date));
@@ -166,6 +182,8 @@ export interface Notice {
   current: string;
   latest: string;
   action: string;
+  /** (T1066) a `hydat-check` notice's cause */
+  cause?: string;
 }
 
 /** publish.never_seen (T847): the ids a `roster` notice's `latest` names; a pre-T847 `+id`/`-id` token is dropped */
@@ -174,7 +192,7 @@ export function neverSeen(latest: unknown): string[] {
 }
 
 /** publish.maintenance_notices. The roster notice (T847) is `drift.unknown` alone, ids space-separated. */
-export function maintenanceNotices(o: { release: string | null; latest: string | null; drift: RosterDrift | null; previous: unknown; at: string; roster?: string }): Notice[] {
+export function maintenanceNotices(o: { release: string | null; latest: string | null; drift: RosterDrift | null; previous: unknown; at: string; roster?: string; checkError?: string | null }): Notice[] {
   const roster = o.roster ?? ROSTER_PATH;
   const prev = new Map<unknown, Record<string, any>>();
   if (Array.isArray(o.previous)) for (const n of o.previous) if (n && typeof n === "object" && !Array.isArray(n)) prev.set((n as any).kind ?? null, n);
@@ -191,6 +209,13 @@ export function maintenanceNotices(o: { release: string | null; latest: string |
       const p = prev.get("hydat");
       if (p && truthy(p.latest) && p.latest !== o.release) out.push(notice("hydat", o.release, p.latest, HYDAT_ACTION));
     }
+  }
+  // (T1066) a failed listing check is its own notice (publish.maintenance_notices): since carried while it lasts, `latest`
+  // "failed <since day>" so the told-once key is one per failure
+  if (o.checkError) {
+    const p = prev.get("hydat-check");
+    const since = p && truthy(p.since) ? p.since : o.at;
+    out.push({ kind: "hydat-check", since, current: o.release ?? "none", latest: `failed ${since.slice(0, 10)}`, cause: o.checkError, action: HYDAT_ACTION });
   }
   if (o.drift !== null) {
     if (o.drift.unknown.length) out.push(notice("roster", roster, o.drift.unknown.join(" "), rosterAction(roster)));
@@ -433,6 +458,7 @@ export interface GaugeSummary {
   release: string | null;
   stale: boolean;
   latest: string | null;
+  latestError: string | null;
   maintenance: Notice[];
   withPercentile: number;
   /** (T550) index entries whose reading is older than `READING_MAX_AGE_MS`: written unranked (`ageGate`) */
@@ -586,6 +612,7 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
   }
 
   let latest: string | null = null;
+  let latestError: string | null = null;
   // owner 2026-10-28: the HYDAT listing is asked once a DAY (change-aware), not every run — the last answer stands between
   let hydatCheck: { latest: string | null; at: number } | null = null;
   if ((deps.changeAware ?? true) && !deps.noReleaseCheck) {
@@ -597,10 +624,13 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
   }
   if (hydatCheck && now - hydatCheck.at < (deps.hydatCheckMs ?? DAY_MS)) latest = hydatCheck.latest;
   else if (!deps.noReleaseCheck) {
-    const html = await get(fetch, HYDAT_DIR, HYDAT_UA, 60_000);
-    if (html) {
-      const found = [...new Set([...html.matchAll(/Hydat_sqlite3_(\d{8})\.zip/g)].map((m) => m[1]!))].sort();
-      latest = found.length ? found[found.length - 1]! : null;
+    const got = await hydatListing(fetch);
+    if ("error" in got) {
+      // (T1066) a failed check is REPORTED (a `hydat-check` notice) and NOT cached as "no release": the next run asks again
+      latestError = got.error;
+      log(`  ⚠️  HYDAT release check FAILED: ${got.error}. The run carries on; the next run asks again.`);
+    } else {
+      latest = got.latest;
       if (deps.changeAware ?? true) await priv.put(HYDAT_CHECK, JSON.stringify({ latest, at: now }));
     }
   }
@@ -681,7 +711,7 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
     }
   }
 
-  const summary = await publish({ partial: !!deps.limit, fetch, feed, priv, ids, clim, forecast: fcast, latest, now, listed: listed_, drift: drift_, roster: rosterName, log, sleep, stationFile, shards, aware, reuse, meter: deps.meter });
+  const summary = await publish({ partial: !!deps.limit, fetch, feed, priv, ids, clim, forecast: fcast, latest, latestError, now, listed: listed_, drift: drift_, roster: rosterName, log, sleep, stationFile, shards, aware, reuse, meter: deps.meter });
   const runs = Object.values(fcast).reduce((n, v) => n + Object.keys(v).length, 0);
   log(`  ✅ ${summary.answered}/${summary.asked} answered, ${summary.withPercentile} with a rank in the record; ${runs} model runs across ${Object.keys(fcast).length} stations`);
   for (const n of summary.maintenance) if (n.kind === "hydat") log(`  ⚠️  A NEWER HYDAT IS OUT: ${n.latest} (envelope is on ${n.current}, noticed ${n.since}). Refresh with: ${n.action}`);
@@ -744,6 +774,8 @@ interface PublishArgs {
   clim: Record<string, any> | null;
   forecast: Summary;
   latest: string | null;
+  /** (T1066) why the HYDAT listing check failed this run, null when it answered or was skipped */
+  latestError?: string | null;
   now: number;
   listed: Set<string> | null;
   drift: RosterDrift | null;
@@ -1155,7 +1187,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
   log(`  runs     ${archived.added ?? 0} new run(s) archived for scoring${archived.error ? ` (${archived.error})` : ""}`);
 
   const staleRelease = Boolean(a.latest && release && a.latest !== release);
-  const maintenance = maintenanceNotices({ release, latest: a.latest, drift: a.drift, previous: before, at: fetchedAt, roster: a.roster });
+  const maintenance = maintenanceNotices({ release, latest: a.latest, drift: a.drift, previous: before, at: fetchedAt, roster: a.roster, checkError: a.latestError ?? null });
   if (!indexKept) await feed.put("index.json", JSON.stringify({
     format: GAUGE_FEED_FORMAT,
     minAppVersion: FEED_MIN_APP.gaugeFeed,   // (T676 item 2) the oldest app that reads it (publish.py's MIN_APP)
@@ -1164,7 +1196,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     // runs with a `change` block) silently replaced the first; the app's Forecasts line (T68) means the newest run
     // feed-wide, which is what this is.
     forecastIssuedAt: newestForecastIssue(forecast),
-    hydat: { release, latest: a.latest, stale: staleRelease },
+    hydat: { release, latest: a.latest, stale: staleRelease, ...(a.latestError ? { checkError: a.latestError } : {}) },
     maintenance,
     ...(newest ? { forecastAttribution: ATTRIBUTION } : {}),
     stations: index,
@@ -1184,7 +1216,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
   if (!indexKept) await feed.put(OBS_FILE, JSON.stringify({ format: GAUGE_FEED_FORMAT, minAppVersion: FEED_MIN_APP.gaugeFeed, fetchedAt, windowHours: OBS_WINDOW_MS / 3_600_000, stations: obs }), JSON_CT);
 
   return {
-    asked: a.ids.length, answered: got.length, release, stale: staleRelease, latest: a.latest, maintenance,
+    asked: a.ids.length, answered: got.length, release, stale: staleRelease, latest: a.latest, latestError: a.latestError ?? null, maintenance,
     withPercentile: Object.values(index).filter((v) => v.percentile !== null).length,
     oldReadings: Object.values(index).filter((v) => !readingCurrent(v.observedAt, now)).length,
     archive: { asked: deferred ? 0 : gappy.length, filled, ...(deferred ? { deferred } : {}) },

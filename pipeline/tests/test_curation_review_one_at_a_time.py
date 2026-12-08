@@ -73,6 +73,10 @@ def test_every_wording_on_a_live_water_is_its_own_place_and_group_marks_are_flag
     # the water view: one place per location, never folded together
     monkeypatch.setattr(dfo, "_locations", lambda: {LOC: ("2", live, None), LOC + "~2": ("2", older, None)})
     monkeypatch.setattr(dfo, "_rows", lambda: [{"id": LOC, "verify": "unmarked"}, {"id": LOC + "~2", "verify": "verified"}])
+    # (T1066) the page history is a folder the test makes, holding no page: a missing one is refused, by design
+    from pipeline.regs.review import dfo as D
+    (hist := env["tmp"] / "dfo_history").mkdir(exist_ok=True)
+    monkeypatch.setattr(D, "default_history_dir", lambda: hist)
     assert [(p["id"], p["members"]) for p in dfo.water_places("w1", LOC)] == [(LOC, [LOC]), (LOC + "~2", [LOC + "~2"])]
     # a mark a group save wrote: flagged with its group and date; any other mark is not
     mk = lambda **kw: M.Mark.model_construct(scope="dfo", target=LOC, date="2026-11-14", **kw)  # noqa: E731

@@ -7,7 +7,7 @@
  *   style loaded  a new style dropped every feature-state: all sent again (`gen`)
  *   layout        the map's size, for the fit (T443: a fit framed in the old size is framed again)
  */
-import { useCallback, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
+import { useCallback, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import type { LayoutChangeEvent } from "react-native";
 import { now as clockNow } from "@app/core";
 import type { NativeRenderer } from "./renderer";
@@ -48,13 +48,17 @@ export function useCameraEvents(live: Live, p: {
           setScaleAt, setSeenAt, setStyled, setGen, report } = p;
   /** (test bed only) the pending `[target]` search (`useFindTarget.ts`) */
   const targetAt = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** (T1449) the camera is between a will-change and a did-change: the corridor rings' squares take no new touch */
+  const [camMoving, setCamMoving] = useState(false);
   const onRegionWillChange = useCallback((e: RegionEvent) => {
+    setCamMoving(true);
     const ne = e.nativeEvent;
     // (T876) not for a fit: it glides behind a held pane, and the labels would only delay "drawn whole" (`label-hold.ts`)
     if (holdOn.current && !live.fitMoving.current) hold.machine.start(ne?.zoom);
     if (ne?.userInteraction && meNow.current?.following) meNow.current.onRelease?.();
   }, [hold]);
   const onRegionDidChange = useCallback((e: RegionEvent) => {
+    setCamMoving(false);
     hold.machine.rest();
     // (T508) the fit's glide at its end (not the camera it started from), and the last frame drawn had every tile in
     if (live.fitMoving.current && clockNow() - live.fitSentAt.current >= live.fitGlide.current * 0.8) live.fitMoving.current = false;
@@ -123,5 +127,5 @@ export function useCameraEvents(live: Live, p: {
     }
   }, []);
 
-  return { onRegionWillChange, onRegionDidChange, onStyle, onLayout };
+  return { camMoving, onRegionWillChange, onRegionDidChange, onStyle, onLayout };
 }

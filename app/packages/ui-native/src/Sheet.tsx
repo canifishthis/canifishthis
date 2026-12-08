@@ -393,13 +393,14 @@ export function Choice<T extends string>({ palette, options, value, onChange, la
         })}
       </View>
     );
+  // (T1418, owner 2026-12-06 "Let them grow") the pills follow the text to the 2x cap; the row wraps them onto new rows
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label}
           style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: flush ? 0 : 18 }}>
       {options.map((o) => {
         const on = o.k === value;
         return (
-          <Chip key={o.k} palette={palette} look="choice" label={o.t} on={on} onPress={() => onChange(o.k)} />
+          <Chip key={o.k} palette={palette} look="choice" label={o.t} on={on} onPress={() => onChange(o.k)} grow />
         );
       })}
     </View>

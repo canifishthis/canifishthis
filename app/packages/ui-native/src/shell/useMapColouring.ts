@@ -5,11 +5,11 @@
 import { chooseLayer, chooseShow, IMAGERY, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
          type SectionKey, type WaterStatus } from "@app/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { GaugeFeed, RunTimingSource, SalmonFeedSource, WaterSource, SectionId } from "@app/data";
+import type { GaugeFeed, RunTimingSource, WaterSource, SectionId } from "@app/data";
 import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore } from "@app/ui";
 import { viewBasinAsk, useForecastRow, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
          useStatusIndex, statusFeed, useHorizon, flowHorizon, useImageryReach,
-         useBookHalves, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, type PairingInput, type RegsLayer, type RunSpeciesStore,
+         useBookHalves, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, useSalmonHead, type PairingInput, type RegsLayer, type RunSpeciesStore,
          type StatusSource } from "@app/ui";
 import type { Camera, TileEndpoints } from "@app/map";
 import { FIELD_HANDOVER_Z, imageryTiles } from "@app/map/colours";
@@ -34,7 +34,7 @@ export const HOME: Camera = { lon: -121.85, lat: 49.15, zoom: 10 };
 export const HANDOVER_Z = FIELD_HANDOVER_Z;
 
 export function useMapColouring({ source, feed, status, pairing, tiles, layerStore, attribution, mapTab, mapDay,
-                                  epoch, settled = true, gearSettled = settled, salmonOnDemand = false, dfoFeed = null,
+                                  epoch, settled = true, gearSettled = settled, salmonOnDemand = false,
                                   runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, frontMap = "browse" }: {
   /** (T369 D10) the Conditions horizon it opens on (the address's, a recreated activity's); Now when absent. */
   initialHorizon?: Horizon;
@@ -52,9 +52,6 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   gearSettled?: boolean;
   /** (T182, owner 2026-10-28) The web: the salmon file is read on the first press of Salmon, not up front (a phone: false). */
   salmonOnDemand?: boolean;
-  /** (T796 A6) The live DFO feed (`httpSalmonFeed`, the one the bell reads): with `salmonOnDemand`, a day it closes some
-   *  place to all fishing on reads the salmon file for the Standard map too (`useFinfishCue`). */
-  dfoFeed?: SalmonFeedSource | null;
   /** (T199) The run-timing feed (its own stream, not the release): read the first time the Runs tab is opened. */
   runTiming?: RunTimingSource | null;
   /** (T1411) the map in front: a water's page over the browse map ("water"), else the browse map; each map's corridor
@@ -209,10 +206,12 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   /*
    * (T796 A6) A DFO "FINFISH CLOSURE" CLOSES THE STANDARD MAP TOO (all fishing, trout included): the map paints those
    * stretches closed by their salmon chains, so the web — which reads the salmon file on the first Salmon press — reads it
-   * for Standard as well, but ONLY on a day the live DFO feed it already holds closes some place so (`useFinfishCue`). A
-   * phone hands the salmon over whatever the toggle says; it needs no cue.
+   * for Standard as well, but ONLY on a day the salmon head closes some chain so (`useFinfishCue`; T1091: the head as
+   * composed with the live feed, the answer the map paints). A phone hands the salmon over whatever the toggle says.
    */
-  const finfishCue = useFinfishCue({ feed: dfoFeed, day: mapDay,
+  // (T1029 Q6, T1091) the salmon head, read once for both: the book's halves and this cue
+  const salmonHead = useSalmonHead({ source, paired, statusOk, mapTab: mapTab === "map", settled });
+  const finfishCue = useFinfishCue({ head: salmonHead, day: mapDay,
                                      enabled: salmonOnDemand && mapTab === "map" && layers.effective.water === "regulations" });
   const salmon = useSalmonColour({ source, paired, statusOk, mapTab: mapTab === "map", day: mapDay, settled,
                                    onDemand: salmonOnDemand, wanted: regsLayer === "salmon" || finfishCue });
@@ -225,7 +224,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const runsOffered = !!runTiming;
   const runs = useRunTiming({ source: runTiming, wanted: mapTab === "runs" || infoAsked, paired, tiles: vintage.tiles,
-                              store: runSpeciesStore });
+                              store: runSpeciesStore, epoch });
   // (T1013) a phone reads the Runs feed ahead, idle after the map is paired: the tab's first open finds it read
   usePrewarmRuns(runTiming, paired);
   const runsShown = mapTab === "runs" && runs.feed !== null;
@@ -309,7 +308,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T759) the stripe's labels ride the salmon facts already held; the map draws them in the Salmon view only
   const issueFeed = useIssueColour({ source, facts: salmon.facts, mapTab: mapTab === "map" });
   // (T1029 Q6) the rule book's one-half closures: the salmon head alone, so a cold Standard map draws them (no slice read)
-  const halvesFeed = useBookHalves({ source, paired, statusOk, mapTab: mapTab === "map", settled });
+  const halvesFeed = useBookHalves({ head: salmonHead, paired, mapTab: mapTab === "map" });
   // (T1038) `setHorizon`: the horizon set as a start sets it (`initialHorizon`), not a chip's pick (which may move the quantity)
   return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, infoDepth, chooseInfo: setInfoPick, imagery, layers, sheetLayers,
            flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,

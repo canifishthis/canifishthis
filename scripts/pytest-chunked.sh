@@ -97,20 +97,28 @@ left_out_total() {
 # figure macOS kills by, compressed pages included) is printed beside its time, then the five biggest at the end. Where
 # there is no BSD time (Linux) it says so instead; nothing is guessed.
 peaks=(); tf=$(mktemp "${TMPDIR:-/tmp}/chunk-time.XXXXXX")
+# (T1453) each chunk's own pytest temp root, removed when the chunk ends. On pytest's shared default
+# (`pytest-of-<user>/`) two sessions ending together both unlink its `pytest-current` link and the second one fails
+# its run after every test passed: the pool races itself, and any other pytest on the machine races it too.
+# A failed chunk keeps its folder (pytest.ini keeps a failed test's tmp_path) and the run names it at the end.
+bt=$(mktemp -d "${TMPDIR:-/tmp}/pytest-chunks.XXXXXX") || { echo "pytest-chunked: cannot make a temp folder under ${TMPDIR:-/tmp}" >&2; exit 1; }
+[[ -d $bt ]] || { echo "pytest-chunked: the temp folder '$bt' is not a folder" >&2; exit 1; }
+trap 'rm -rf "$bt"' EXIT
 [[ $(uname) == Darwin ]] && bsd_time=1 || bsd_time=0
 t0=$SECONDS; failed=()
 # one chunk, its output on stdout; sets rc and peak
 run_chunk() {  # <n> <time file> <files…>
   local n=$1 tfile=$2; shift 2
   if (( bsd_time )); then
-    /usr/bin/time -l -o "$tfile" "$PY" -m pytest -q -p no:cacheprovider ${args[@]+"${args[@]}"} "$@"
+    /usr/bin/time -l -o "$tfile" "$PY" -m pytest -q -p no:cacheprovider --basetemp "$bt/$n" ${args[@]+"${args[@]}"} "$@"
     rc=$?
     gb=$(awk '/peak memory footprint/ {printf "%.1f", $1 / 1e9}' "$tfile")
     peak="peak ${gb:-?} GB"
   else
-    "$PY" -m pytest -q -p no:cacheprovider ${args[@]+"${args[@]}"} "$@"
+    "$PY" -m pytest -q -p no:cacheprovider --basetemp "$bt/$n" ${args[@]+"${args[@]}"} "$@"
     rc=$?; gb=""; peak="peak not measured (no BSD time)"
   fi
+  if (( rc == 0 || rc == 5 )); then rm -rf "$bt/$n"; fi
 }
 head_line() {  # <n> <files…>
   local n=$1; shift; local cf=("$@")
@@ -134,7 +142,7 @@ else
   # ("rc seconds gb") under $held; the parent prints a chunk whole when its .end appears, in the order they end.
   held=$(mktemp -d "${TMPDIR:-/tmp}/chunks.XXXXXX")
   # a stopped run (Ctrl-C, heavy.sh) stops its chunks too and leaves no held output behind
-  trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$held"' EXIT
+  trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$held" "$bt"' EXIT
   trap 'exit 130' INT TERM
   running=(); pids=(); next=0; total=${#chunks[@]}
   alone_chunk() { [[ ${1##*/} == test_curation_review* ]]; }
@@ -173,7 +181,8 @@ else
   wait
   rm -rf "$held"; trap - EXIT INT TERM
 fi
-rm -f "$tf"
+rm -f "$tf"; trap - EXIT
+if (( ${#failed[@]} )); then echo "pytest-chunked: the failed chunks' temp folders are kept: $bt/<chunk>"; else rm -rf "$bt"; fi
 echo "pytest-chunked: ${#chunks[@]} chunks in $((SECONDS - t0)) s"
 if (( ${#peaks[@]} )); then
   echo "pytest-chunked: biggest peak footprints:"; printf '%s\n' "${peaks[@]}" | sort -rn | head -5 | sed 's/^/  /; s/ chunk/ GB  chunk/'

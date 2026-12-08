@@ -28,8 +28,10 @@ export type LocatePermission = "granted" | "prompt" | "denied" | "unavailable";
 export interface Locate {
   /** What the platform says now — no prompt is raised by asking this. */
   permission(): Promise<LocatePermission>;
-  /** Where the device is. May raise the platform's own prompt: called only from the reader's own tap. */
-  here(): Promise<LatLon & { accuracy?: number }>;
+  /** Where the device is. May raise the platform's own prompt: called only from the reader's own tap.
+   *  (T1093) `ask: true` (the locate button, "At my location", parking) also asks the system's "turn on location" prompt when
+   *  Location is off; without it (the open's centring, the distance read) that prompt is not asked by us. */
+  here(o?: { ask?: boolean }): Promise<LatLon & { accuracy?: number }>;
   /**
    * (T303) Keep telling where the device is (the map's following). Called only after `here()` has been allowed; returns the
    * stop. Absent: the map follows by `here()` alone.

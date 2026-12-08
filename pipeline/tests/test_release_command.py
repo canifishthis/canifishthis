@@ -14,17 +14,20 @@ from pipeline import release as R
 from pipeline import release_version as RV
 
 LIVE, NEW = "r-live00000000", "r-new000000000"
+#: (T1448) the basemap the live release shipped, and the one the sidecar beside the tiles names
+BASEMAP = {"id": "b-old", "url": "basemap/b-old/b-old.pmtiles", "bytes": 212, "sha256": "aa"}
 
 
 def _release(root: Path, rid: str, reach: str, data: bytes = b"data", extra: dict | None = None,
-             stamp: str | None = "0.5.0") -> None:
+             stamp: str | None = "0.5.0", basemap: dict | None = BASEMAP) -> None:
     d = root / rid
     d.mkdir(parents=True)
     (d / "water.bin.gz").write_bytes(data)
     (d / "manifest.json").write_text(json.dumps({
         "format": "app-manifest/2", "data_release": rid, **({"minAppVersion": stamp} if stamp else {}),
         "files": {"water": {"url": f"{rid}/water.bin.gz", "gz": len(data), "format": "water/1"}, **(extra or {})},
-        "bundle": {"entries_digest": "e", "reach_digest": reach}}))
+        "bundle": {"entries_digest": "e", "reach_digest": reach},
+        **({"basemap": basemap} if basemap else {})}))
 
 
 def _reach(d: Path, digest: str) -> None:
@@ -166,6 +169,11 @@ def world(tmp_path: Path, monkeypatch):
     w["classified_problems"] = ""
     monkeypatch.setattr(R, "classified_problems", lambda rid: w["classified_problems"])
     w["atlas_behind"] = []
+    # (T1448) the basemap sidecar beside the tiles: the live one's by default (the guard has its own tests below)
+    w["sidecar"] = tmp_path / "tiles" / "basemap.meta.json"
+    w["sidecar"].parent.mkdir()
+    w["sidecar"].write_text(json.dumps({"basemap_version": "b-old", "sha256": "aa", "bytes": 212}))
+    monkeypatch.setattr(R, "basemap_sidecar", lambda: w["sidecar"])
     monkeypatch.setattr(R, "atlas_behind", lambda: list(w["atlas_behind"]))
     # (T777) the dry run's informational review line reads the served atlas's registry and the corpus on disk
     # (`pending.pending_on_disk`, pinned in test_curation_review_vintage.py): this world has nothing waiting on a rebuild
@@ -1223,7 +1231,7 @@ def test_the_rehearsal_and_the_run_read_one_preflight_table(world, capsys):
     """By construction: a check added to PREFLIGHT is in both. Every check's failure shows in the rehearsal with the
     words the real run stops with."""
     assert [n for n, _ in R.PREFLIGHT] == ["committed", "atlas", "marks", "wrong-saves", "classified", "pushed",
-                                           "version", "ci", "live", "min-app", "site", "pieces", "fast-fail",
+                                           "version", "ci", "live", "basemap", "min-app", "site", "pieces", "fast-fail",
                                            "fresh-copy"]
     world["pushed"], world["site_problems"], world["fast_fail_rc"] = False, ["site 0.6.9 < 0.7.0"], 1
     assert _staging() == 1
@@ -2708,3 +2716,74 @@ def test_an_unattended_prod_run_on_battery_gets_the_human_only_refusal(staged, m
     staged["caffeinated"].clear()
     assert R.main(["--prod", NEW]) == 2
     assert "no interactive terminal" in capsys.readouterr().err and staged["caffeinated"] == []
+
+
+def _sidecar(w, vid="b-new", sha="bb", size=213):
+    w["sidecar"].write_text(json.dumps({"basemap_version": vid, "sha256": sha, "bytes": size}))
+
+
+def test_a_changed_basemap_stops_naming_old_new_and_the_flag(world, capsys):
+    """T1448: the basemap is ~212 MB and each change is a full download: a release whose basemap differs from the live
+    release's stops at preflight until --accept-basemap <new id> names it; the stop names old, new and the flag."""
+    _sidecar(world)
+    assert _staging() == 1
+    err = capsys.readouterr().err
+    assert "STOPPED at preflight" in err and "b-old (aa, 212 B) -> b-new (bb, 213 B)" in err
+    assert "--accept-basemap b-new" in err
+    assert world["calls"] == [] and _latest(world) == LIVE
+    assert _staging(accept_basemap="b-other") == 1          # a stale accept names another basemap: still stopped
+    assert "--accept-basemap b-other is not this basemap" in capsys.readouterr().err
+    assert _staging(accept_basemap="b-new") == 0
+    assert "the basemap CHANGED, b-old (aa, 212 B) -> b-new (bb, 213 B), accepted" in capsys.readouterr().out
+
+
+def test_an_unchanged_basemap_ships_without_the_flag(world, capsys):
+    assert _staging() == 0
+    assert "the basemap is the live one, b-old (aa, 212 B): not downloaded again" in capsys.readouterr().out
+
+
+def test_same_id_other_bytes_is_a_change(world, capsys):
+    _sidecar(world, vid="b-old", sha="cc")
+    assert _staging() == 1
+    assert "b-old (aa, 212 B) -> b-old (cc, 213 B)" in capsys.readouterr().err
+
+
+def _live_basemap(w, value):
+    p = w["root"] / LIVE / "manifest.json"
+    m = json.loads(p.read_text())
+    m.pop("basemap", None) if value == "drop" else m.update(basemap=value)
+    p.write_text(json.dumps(m))
+
+
+@pytest.mark.parametrize("break_it, cause", [
+    (lambda w: w["sidecar"].write_text("{not json"), "cannot read the basemap this release would ship"),
+    (lambda w: w["sidecar"].unlink(), "cannot read the basemap this release would ship"),
+    (lambda w: _live_basemap(w, "drop"), "the manifest's basemap is None"),
+    (lambda w: _live_basemap(w, None), "the manifest's basemap is None"),
+    (lambda w: _live_basemap(w, {"id": "b-old"}), "the manifest's basemap is {'id': 'b-old'}"),
+])
+def test_an_unreadable_basemap_record_stops_naming_the_cause(world, capsys, break_it, cause):
+    """W46: neither "changed" nor "unchanged" by default: the cause, and nothing runs."""
+    break_it(world)
+    assert _staging() == 1
+    err = capsys.readouterr().err
+    assert "STOPPED at preflight" in err and cause in err
+    assert world["calls"] == []
+
+
+@pytest.mark.parametrize("sidecar", [
+    {"basemap_version": None, "sha256": "bb", "bytes": 213}, {"sha256": "bb", "bytes": 213},
+    {"basemap_version": "", "sha256": "bb", "bytes": 213}, {"basemap_version": "b-new", "sha256": None, "bytes": 213},
+    {"basemap_version": "b-new", "bytes": 213}, {"basemap_version": "b-new", "sha256": "bb", "bytes": None},
+    {"basemap_version": "b-new", "sha256": "bb", "bytes": 0}, {"basemap_version": "b-new", "sha256": "bb"}])
+def test_a_partial_new_basemap_record_stops_even_with_the_flag(world, capsys, sidecar):
+    """T1448 review: a null id must not equal a null --accept-basemap."""
+    world["sidecar"].write_text(json.dumps(sidecar))
+    assert _staging() == 1
+    assert "cannot read the basemap this release would ship" in capsys.readouterr().err and world["calls"] == []
+
+
+def test_a_flag_never_covers_a_damaged_live_record(world, capsys):
+    _live_basemap(world, None)
+    assert _staging(accept_basemap="b-old") == 1
+    assert "cannot read the basemap the live release" in capsys.readouterr().err
