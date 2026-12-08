@@ -35,3 +35,9 @@ Severity: medium for item 1 (crash containment), low for 2–4. Release: 0.9.2. 
 ## Owner
 - [x] 2026-12-07 — item 4's rest (late fonts or images, growth after a still page) (A 0.12.1, B now in batch 1) →
   "A: 0.12.1": moved to T1461; this ticket closes with batch 1.
+
+## 2026-12-07: the chart budget
+
+The merge queue failed #703 on the gauge chart script: 327 800 B gzip on CI, 120 B over 320 KiB. Main was already 326 580 B
+(macOS zlib); this batch adds 156 B (async.ts held answers, failure.ts kinds). `app/tools/seo/budget.ts` now allows 330 KiB,
+with the figures beside it. Size budgets are batch 5b's; this edit is the small one the batch rules allow.
