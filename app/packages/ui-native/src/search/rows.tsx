@@ -9,7 +9,8 @@ export type Row =
       /** Drawn on the places band — the heading of the places group. */
       band?: boolean }
   | { t: "place"; key: string; place: PlaceHit }
-  | { t: "water"; key: string; hit: NameHit; dup: boolean }
+  /** (T1425) `same`: the water's shared-name line, where another water has its name (null: none, or not read yet) */
+  | { t: "water"; key: string; hit: NameHit; dup: boolean; same: string | null }
   /** (T927) a boundary place on a water: where its rules change */
   | { t: "cut"; key: string; cut: CutHit }
   | { t: "near"; key: string; near: NearHit }
@@ -49,7 +50,8 @@ export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly 
         for (const p of g.pointers) rows.push({ t: "see", key: `s:${p.hit.entry}`, line: p.line, see: p.hit.see });
       } else {
         rows.push({ t: "head", key: "wh", label: g.title });
-        for (const w of g.waters) rows.push({ t: "water", key: `w:${w.hit.item}`, hit: w.hit, dup: w.dup });
+        for (const w of g.waters) rows.push({ t: "water", key: `w:${w.hit.item}`, hit: w.hit, dup: w.dup,
+                                                same: s.sameNames?.get(w.hit.item) ?? null });
       }
     }
     if (s.none) rows.push({ t: "note", key: "none", text: SEARCH_BAR.none });

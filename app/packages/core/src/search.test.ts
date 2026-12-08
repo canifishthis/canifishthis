@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   describeBy, duplicateNames, fieldHint, HINT_FIT, matchTier, PLACEHOLDER_MAX, SEARCH_BAR, nextPlaceholder, placeholderFor, waterCaption,
   searchKey, rankWaters, wherePhrase,
-  NEAR_KM, kmWords, nearCount, nearRowSub, spokenName, waterRowSub, watersNear, rankPointers, seeLine,
+  NEAR_KM, kmWords, nearCount, nearRowSub, spokenName, waterRowSub, waterRowWords, watersNear, rankPointers, seeLine,
 } from "./search";
 import {
   bboxOfGeometry, boxAround, boxOfParts, distanceKm, extentOf, fixOf, outlineOf, refineFit, trilaterate, type Bbox,
@@ -322,6 +322,19 @@ describe("distance words (P12): the search rows' sub-lines, composed whole in co
     expect(waterRowSub("lake", { name: "Hope", km: 0 }, true)).toBe("Lake · at Hope");
     expect(waterRowSub("stream", null, true)).toBe("Stream · no town within 25 km");
     expect(waterRowSub("stream", null, false)).toBe("Stream");
+  });
+
+  // (T1425 pick B) a water whose name another shares: the card's line, the region and the town said once, the MUs after.
+  // MUTATION (run 2026-12-08): ignore `same` in `waterRowWords` -> the shared rows read "Lake · Region 5 · MU 5-2 · near
+  // 100 Mile House · 20 km" and the first two expectations fail; drop the MUs from `sharedRowSub` -> the first fails.
+  it("(T1425) a shared-name water's row: kind, the card's line, its MUs; a name of its own reads as before", () => {
+    const moose = { name: "Moose Lake", kind: "lake", near: { name: "100 Mile House", km: 20.4 }, regions: ["5"], mus: ["5-2"] };
+    expect(waterRowWords(moose, true, "Cariboo · near 100 Mile House"))
+      .toEqual({ sub: "Lake · Cariboo · near 100 Mile House · MU 5-2", spoken: "Moose Lake, Cariboo, near 100 Mile House, MU 5-2" });
+    expect(waterRowWords({ ...moose, mus: [] }, true, "Peace · 12 km NE of Fort Nelson"))
+      .toEqual({ sub: "Lake · Peace · 12 km NE of Fort Nelson", spoken: "Moose Lake, Peace, 12 km NE of Fort Nelson" });
+    expect(waterRowWords(moose, false, null))
+      .toEqual({ sub: "Lake · Region 5 · MU 5-2 · near 100 Mile House · 20 km", spoken: "Moose Lake, Region 5, MU 5-2, near 100 Mile House, 20 km" });
   });
 
   it("a searched water's name, as spoken", () => {

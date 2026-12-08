@@ -15,11 +15,12 @@ import { useState } from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { accessLabel, accessTagsLabel, ACCESS_TAGS_FAILED, type AccessDraw, type AccessFrame, type AccessNotice } from "@app/core";
+import { accessLabel, accessTagsLabel, ACCESS_TAGS_FAILED, type AccessDraw, type AccessFrame, type AccessNotice, type PlaceChip } from "@app/core";
 import { TYPE } from "../type";
 import { NO_ACCESS_BAND, laid, type Palette } from "../theme";
 import { Icon } from "../icons";
 import { useCappedScale } from "../textScale";
+import { MIN_HIT } from "./hit";
 
 /**
  * (T1358, owner 2026-12-01, T1191 option A) THE TAGS: a chip row pinned in the sticky header, drawn exactly as Python wrote
@@ -30,13 +31,50 @@ import { useCappedScale } from "../textScale";
  * Only a release with no `access-tags` file arrives as `banner`: the 0.10 strips below, kept for it alone (said once, at
  * `regsAccessDraw`).
  */
-export function AccessNoticeBlock({ access, palette }: { access: AccessDraw; palette: Palette }) {
-  if (access.kind === "failed") return <AccessFailed palette={palette} />;
-  if (access.kind === "tags") return access.frame.tags.length ? <TagRow frame={access.frame} palette={palette} /> : null;
-  if (!access.notices.length) return null;
+export function AccessNoticeBlock({ access, palette, place = [] }: { access: AccessDraw; palette: Palette;
+  /** (T1191, owner P3: "area names plus ranked chips") the page's place chips (`@app/ui` `usePlaceChips`), drawn AFTER the
+   *  access tags in the same row; none: a release without the place facts */
+  place?: readonly PlaceChip[];
+}) {
+  if (access.kind === "failed") return <><AccessFailed palette={palette} />{place.length > 0 && <PlaceRow place={place} palette={palette} />}</>;
+  if (access.kind === "tags") return access.frame.tags.length ? <TagRow frame={access.frame} palette={palette} place={place} />
+    : place.length ? <PlaceRow place={place} palette={palette} /> : null;
+  if (!access.notices.length) return place.length ? <PlaceRow place={place} palette={palette} /> : null;
   return (
     <View testID="access-notices">
       {access.notices.map((n) => <Strip key={n.tier} notice={n} palette={palette} />)}
+      {place.length > 0 && <PlaceRow place={place} palette={palette} />}
+    </View>
+  );
+}
+
+/** One chip of the row: the access tags' geometry (T1358), its frame by what it says — the warning amber on its tint for
+ *  `No public access`, the closed red for a closed place chip, the muted frame otherwise. Not pressable (the row is). */
+function TagChip({ text, look, palette, testID }: { text: string; look: "warn" | "closed" | "plain"; palette: Palette; testID: string }) {
+  return (
+    <View testID={testID}
+          style={{ borderRadius: palette.r.pill, borderWidth: 1.5, paddingVertical: 4, paddingHorizontal: 10,
+                   borderColor: look === "warn" ? palette.warning : look === "closed" ? palette.closed : palette.sub,
+                   backgroundColor: look === "warn" ? palette.noAccessBand : palette.card }}>
+      <Text style={[TYPE.metaBold, { color: palette.ink }]}>{text}</Text>
+    </View>
+  );
+}
+
+/** The chip row's box (the tags' row, T1358) and its chips' wrap: one shape for the tags and the place chips alone. */
+const rowStyle = (palette: Palette) => ({ backgroundColor: palette.card, borderBottomWidth: 1, borderBottomColor: palette.line,
+                                          minHeight: MIN_HIT, paddingVertical: 8, paddingHorizontal: 14, justifyContent: "center" as const });
+const CHIPS = { flexDirection: "row" as const, flexWrap: "wrap" as const, alignItems: "center" as const, gap: 6 };
+
+const placeChipViews = (place: readonly PlaceChip[], palette: Palette) => place.map((c) => (
+  <TagChip key={`p:${c.text}`} testID={`place-chip-${c.tone}`} text={c.text} look={c.tone === "closed" ? "closed" : "plain"} palette={palette} />
+));
+
+/** (T1191) The place chips alone (a part on no land with tags): the same row, said, not pressed (it opens no sentence). */
+function PlaceRow({ place, palette }: { place: readonly PlaceChip[]; palette: Palette }) {
+  return (
+    <View testID="place-chips" accessible accessibilityLabel={place.map((c) => c.text).join(", ")} style={rowStyle(palette)}>
+      <View style={CHIPS}>{placeChipViews(place, palette)}</View>
     </View>
   );
 }
@@ -53,24 +91,20 @@ function AccessFailed({ palette }: { palette: Palette }) {
   );
 }
 
-function TagRow({ frame, palette }: { frame: AccessFrame; palette: Palette }) {
+function TagRow({ frame, palette, place }: { frame: AccessFrame; palette: Palette; place: readonly PlaceChip[] }) {
   const [open, setOpen] = useState(false);
   const scale = useCappedScale();
   return (
     <View testID="access-notices">
       <Pressable testID="access-tags" onPress={() => setOpen((o) => !o)} accessibilityRole="button" aria-expanded={open}
-                 accessibilityLabel={accessTagsLabel(frame)}
-                 style={{ backgroundColor: palette.card, borderBottomWidth: 1, borderBottomColor: palette.line, minHeight: 44,
-                          paddingVertical: 8, paddingHorizontal: 14, justifyContent: "center" }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+                 accessibilityLabel={accessTagsLabel(frame, place.map((c) => c.text))}
+                 style={{ ...rowStyle(palette), minHeight: MIN_HIT }}>
+        <View style={CHIPS}>
             {frame.tags.map((t) => (
-              <View key={t.tier} testID={t.warn ? "access-tag-warn" : "access-tag"}
-                    style={{ borderRadius: palette.r.pill, borderWidth: 1.5, paddingVertical: 4, paddingHorizontal: 10,
-                             borderColor: t.warn ? palette.warning : palette.sub,
-                             backgroundColor: t.warn ? palette.noAccessBand : palette.card }}>
-                <Text style={[TYPE.metaBold, { color: palette.ink }]}>{t.tag}</Text>
-              </View>
+              <TagChip key={t.tier} testID={t.warn ? "access-tag-warn" : "access-tag"} text={t.tag} look={t.warn ? "warn" : "plain"} palette={palette} />
             ))}
+            {/* (T1191 P3) the place chips after the access tags */}
+            {placeChipViews(place, palette)}
           {/* the chevron follows the last chip, on its line, as big as the chips' words */}
           <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={TYPE.metaBold.fontSize * scale} />
         </View>

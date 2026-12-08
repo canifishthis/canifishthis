@@ -144,6 +144,7 @@ export const ACCESS_FAILED_DRAW: AccessDraw = { kind: "failed" };
 
 /**
  * A chip row's name for a screen reader: the chips, then the sentence (T1191 option A). The chips' own words, joined as
- * they are drawn; nothing composed here but the join.
+ * they are drawn — the access tags, then (T1191 P3) the place chips' words (`place`); nothing composed here but the join.
  */
-export const accessTagsLabel = (f: AccessFrame): string => `${f.tags.map((t) => t.tag).join(", ")}. ${f.text}`;
+export const accessTagsLabel = (f: AccessFrame, place: readonly string[] = []): string =>
+  `${[...f.tags.map((t) => t.tag), ...place].join(", ")}. ${f.text}`;

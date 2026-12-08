@@ -20,7 +20,7 @@ import { WEEKDAYS } from "../calendar.generated";
 import { classBadgeOf } from "./classBadge";
 import { nameUnder, WATER_MAP_WORDS, type PartPlaces } from "../waterNav";
 import { reportOnce } from "../failure";
-import { composeNames, kmSpans, type PlacePiece } from "../place";
+import { composeNames, joinFacts, kmSpans, placeChips, type PlaceChip, type PlacePiece } from "../place";
 
 /** (T517) Each part's name as the water map names the entry holding it, by part index: `@app/core` `entryNames` over
  *  the SAME `mergeNav(group, live salmon key)` the map draws (`@app/ui` `useMapEntries`), so the header, the Parts sheet
@@ -76,7 +76,11 @@ const nParts = (inp: RegsInputs) => inp.item?.parts.filter(Boolean).length ?? 0;
 const choiceOf = (inp: RegsInputs) => inp.item?.picker?.choices.find((c) => c.parts.includes(inp.partIx)) ?? null;
 
 /** page v36's subtitle: "<kind> · N section(s)", then " · closed all year" for a closed choice of stretches, else
- *  " · <place> · <runs or label>" (cut at 150) — only for a water of more than one part. */
+ *  " · <place> · <runs or label>" (cut at 150) — only for a water of more than one part.
+ *
+ *  (T1191) WHERE THE RELEASE SHIPS THE PLACE FACTS the part is said by the one composer (`partNameOf`, its name with no
+ *  map joins): " · <the part's name>", Python's `place` and `runs` no longer said, so the subtitle and the place row never
+ *  resolve the part's ends two ways. A release without the facts reads exactly as before (pinned in header.test.ts). */
 export function subtitleOf(inp: RegsInputs): string {
   const it = inp.item;
   if (!it) return "";
@@ -87,9 +91,43 @@ export function subtitleOf(inp: RegsInputs): string {
   let tail = "";
   if (many) {
     if (g && g.closed && g.parts.length > 1) tail = WORDS.DOT + WORDS.SUB_CLOSED_ALL_YEAR;
+    else if (dp && inp.partPlace?.parts) tail = WORDS.DOT + cutWords(partNameOf(inp, inp.partIx, null), SUB_MAX);
     else if (dp) tail = WORDS.DOT + (dp.place ? dp.place + WORDS.DOT : "") + cutWords(dp.runs || dp.label || "", SUB_MAX);
   }
   return `${it.kind}${WORDS.DOT}${n} ${n > 1 ? WORDS.SECTIONS : WORDS.SECTION}${tail}`;
+}
+
+/**
+ * (T1191, owner P3: "area names plus ranked chips") THE PAGE'S PLACE CHIPS, drawn after the access tags: `placeChips` over
+ * the page's entry — its part, or the span `mergeNav` joined (`pieces`, the map's: the same row the access tags read), its
+ * facts joined (`joinFacts`). "Closed all year" where every piece is (`closed_all_year`). `waterName` says the water a side
+ * part drains to (`drainsTo`: the ids are `placeDrainIds`). None: a release without the facts, or a page with no named water.
+ * A piece the facts do not hold, in a release that ships them, throws (a release defect, never a guess).
+ */
+export function pagePlaceChips(inp: RegsInputs, pieces: readonly number[] | null,
+                               waterName: (item: string) => string): readonly PlaceChip[] {
+  const at = pageFact(inp, pieces);
+  return at ? placeChips(at.fact, inp.partPlace!.areas, at.closed, waterName) : [];
+}
+
+/** (T1191) The waters the page's place chips name (a side part's "Drains to"): the ids `pagePlaceChips` asks `waterName`. */
+export function placeDrainIds(inp: RegsInputs, pieces: readonly number[] | null): readonly string[] {
+  const at = pageFact(inp, pieces);
+  return at ? [...new Set(at.fact.why.flatMap((w) => (w.kind === "drains" ? [w.w] : [])))] : [];
+}
+
+/** The page's entry's facts, joined, and whether every piece of it is closed all year; null: no facts or no named water. */
+function pageFact(inp: RegsInputs, pieces: readonly number[] | null) {
+  const it = inp.item, pp = inp.partPlace;
+  if (!it || !pp) return null;
+  const ix = pieces?.length ? pieces : [inp.partIx];
+  const joined = joinFacts(ix.map((k): PlacePiece => {
+    const fact = pp.parts?.get(k) ?? (k === inp.partIx ? pp.fact : undefined);
+    if (!fact) throw new Error(`regs: ${it.id} part ${k} has no place facts in a release that ships them`);
+    const p = it.parts[k];
+    return { fact, lo: p?.lo ?? null, hi: p?.hi ?? null };
+  }));
+  return { fact: joined.fact, closed: ix.every((k) => it.parts[k]?.closed_all_year === true) };
 }
 
 /**
