@@ -1,10 +1,10 @@
 # T1441 — No under_lake layer at the top zoom
 
-Status: OPEN — left (Claude): atlas build trim
+Status: IN PROGRESS (b012/4) — trim built; left: the rebuild's numbers
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1441 | No under_lake layer at the top zoom | OPEN | — | atlas build trim |
+| T1441 | No under_lake layer at the top zoom | IN PROGRESS (b012/4) | — | the rebuild's numbers |
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in

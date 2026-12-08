@@ -391,9 +391,21 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
     for sec in sorted(links, key=lambda s: sid[s]):                     # DETERMINISM
         link_write(_to4326(geom_of[sec], tf), {"section_id": sid[sec], "ord": neighbour_weight(sec)[0]},
                    links[sec], lake_z[sec] - 1)
+    ul_top_cut = 0
     for sec, g, z in routes:
         # the dotted thread through a lake is drawn only where the lake is (a link draws the route below it)
-        ul_write(_to4326(g, tf), {}, max(z, lake_z[sec]) if sec in links else z)
+        first = max(z, lake_z[sec]) if sec in links else z
+        # (T1441, owner 2026-12-06: T1324 option D) ...and not in the archive's TOP tile where the lake is drawn: there the
+        # lake's own fill carries the water on, and the thread's top copy, overzoomed to z18, was 5.0 MB of the z12 archive.
+        # A lake drawn with no polygon (`lake_z` lacks it) keeps its thread to the top: there it is the only line joining
+        # the creek's two ends, and dropping it would open the gap T493 closed.
+        if sec in lake_z:
+            if first >= ul_spec.maxzoom:
+                ul_top_cut += 1
+                continue
+            ul_write(_to4326(g, tf), {}, first, ul_spec.maxzoom - 1)
+            continue
+        ul_write(_to4326(g, tf), {}, first)
     n, n_ul, n_link = close(), ul_close(), link_close()
     if reaches is not None:
         from pipeline.deliver.tiles import calm as _calm_mod
@@ -409,7 +421,9 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
           + (f"  ({dropped_tidal:,} tidal, not drawn)" if dropped_tidal else ""))
     print(f"  under_lake     {n_ul:>9,}"
           + (f"  ({dropped_routes:,} dropped: longer than "
-             f"{_MAX_ROUTE_OVER_DIAGONAL:g}x their own waterbody)" if dropped_routes else ""))
+             f"{_MAX_ROUTE_OVER_DIAGONAL:g}x their own waterbody)" if dropped_routes else "")
+          + f"  (T1441: {ul_top_cut:,} first drawn at the top zoom, cut; the rest stop at z{ul_spec.maxzoom - 1} where "
+            f"their lake is drawn)")
     return {"stream": n, "under_lake": n_ul, LAKE_LINK: n_link}
 
 
