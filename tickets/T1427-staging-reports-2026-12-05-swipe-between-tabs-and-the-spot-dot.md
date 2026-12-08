@@ -1,10 +1,10 @@
 # T1427 — Staging reports 2026-12-05: swiping does not change tabs; the new spot's dot cannot be tapped on the map
 
-Status: OPEN — WAITS ON THE OWNER'S TRIAGE (owner 2026-12-05: "feedback goes through me before anything"): no work until he picks which items to act on; filed from `pipeline reports` 2026-12-05; not reproduced yet
+Status: OPEN — triaged by the owner 2026-12-08: both items in 0.12.0 (lane `b012/4-tiles`)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1427 | Staging reports 2026-12-05: swipe between tabs does nothing; the new spot's dot cannot be tapped | OPEN — 0.12.0 | — | reproduce on a phone; fix; prove on both engines |
+| T1427 | Staging reports 2026-12-05: swipe between tabs does nothing; the new spot's dot cannot be tapped | OPEN — 0.12.0 | — | 1: add the tab swipe on the phones; 2: a tap on a saved spot's dot opens its page; proof on both phones |
 
 Source: two staging reports, 2026-12-05 (the staging worker; the same tester wrote the TestFlight items in T1426):
 1. report 3dfa68a4967fece4 (bug, on water gnis:12595): swiping left or right does not switch between the water's tabs
@@ -21,5 +21,8 @@ Each fixed or answered on its row in `docs/play-production-access/feedback-log.m
 Owner: only if 1 is a new gesture.
 
 ## Owner
-- [ ] 2026-12-05 — which of these items to act on, and when: "not all that feedback will be used but a lot is
+- [x] 2026-12-05 — which of these items to act on, and when: "not all that feedback will be used but a lot is
   important. feedback goes through me before anything." Show each item with its screenshot, one row at a time.
+  → 2026-12-08 (dialog): item 1 → "Add the swipe in 0.12.0" (a left/right swipe switches a water's tabs on the phones,
+  whether or not one existed before; it must not fight the map's pan or the edge-back gesture). Item 2 → "Fix in 0.12.0
+  (Recommended)" (a tap on a saved spot's dot opens its page, on both phones).
