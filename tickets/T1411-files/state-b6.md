@@ -19,6 +19,10 @@
   name, NO same-name badge; side_why = warn, the build goes on; T883 trout sentence = keep; T1199 D on a reserve =
   "No fishing in <reserve>." (the park line as built). To build: sameNameLines on B and drop sameName; the
   side_why check to a warning in pipeline/deliver/answers/place/facts.py; closureLine's reserve form.
+- Also in batch 6 (owner 2026-12-08): the licence list still says satellite is "online only"
+  (`app/packages/core/src/sources.generated.ts` "The Satellite view, online only." and "… on the phone apps,
+  online only."), but the phones now save satellite for offline (corridors). Fix the words at their source,
+  `pipeline/common/sources.py`, then regenerate the file with its generator (never hand-edit it).
 - Owed: the data build after batches 2-4 merge (bundle -> release, the binding diff to the owner); the batch's
   self-check and one independent Opus review; delete this file in the last commit.
 - Not done on purpose: data build, parser, staging, rc tag, uploads, enqueue.
