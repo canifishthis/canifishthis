@@ -23,6 +23,7 @@
  */
 import { sizeSignal } from "./near";
 import { searchKey } from "./searchKey";
+import { areaPhrase } from "./searchIndex";
 import { waterNoun } from "./regs/words";
 import type { LatLon } from "./searchGeometry";
 
@@ -188,6 +189,37 @@ export function waterRowSub(kind: string, near: { name: string; km: number } | n
 export function spokenName(name: string, near: { name: string; km: number } | null, area: string = ""): string {
   const where = wherePhrase(near);
   return [name, area ? area.replace(/ · /g, ", ") : null, where ? where.replace(" · ", ", ") : null].filter(Boolean).join(", ");
+}
+
+/**
+ * (T1425 pick B) The line under a searched water whose name another shares: its kind, the card's line (core
+ * `sameNameLines`: "Cariboo · near 100 Mile House"), then its management units (`mus`, `areaPhrase([], mus)`): "Lake ·
+ * Cariboo · near 100 Mile House · MU 5-2". The region and the town are said once, by the card's words, never "Region 5"
+ * and "near 100 Mile House · 20 km" beside them (a proposal: the owner picks how the row reads).
+ */
+function sharedRowSub(kind: string, line: string, mus: string): string {
+  return [kindWord(kind), line, mus || null].filter(Boolean).join(" · ");
+}
+
+/** (T1425) `sharedRowSub` as spoken: "Moose Lake, Cariboo, near 100 Mile House, MU 5-2". */
+function sharedSpokenName(name: string, line: string, mus: string): string {
+  return [name, line.replace(/ · /g, ", "), mus ? mus.replace(/ · /g, ", ") : null].filter(Boolean).join(", ");
+}
+
+/**
+ * A searched water's row words, whole: the line under its name (`sub`) and its name as spoken (`spoken`). (T1425) Where
+ * another water has its name (`same`, its `sameNameLines` line) the card's line says where it is (`sharedRowSub`); else
+ * the where words as before (`waterRowSub`, `spokenName`).
+ */
+export function waterRowWords(h: { name: string; kind: string; near: { name: string; km: number } | null;
+                                   regions?: readonly string[] | null; mus?: readonly string[] | null },
+                              dup: boolean, same: string | null): { sub: string; spoken: string } {
+  if (same) {
+    const mus = areaPhrase([], h.mus ?? []);
+    return { sub: sharedRowSub(h.kind, same, mus), spoken: sharedSpokenName(h.name, same, mus) };
+  }
+  const area = areaPhrase(h.regions ?? [], h.mus ?? []);
+  return { sub: waterRowSub(h.kind, h.near, dup, area), spoken: spokenName(h.name, h.near, area) };
 }
 
 /** The near-list header's count: "12 within 25 km". */

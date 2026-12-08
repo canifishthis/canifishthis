@@ -17,7 +17,7 @@ import {
   type AreaAsk, type Bbox, type Extent, type LatLon, type StatusIndex, type WaterStatus } from "@app/core";
 import type { ItemId, NameHit, NearHit, PlaceHit, PointerHit, WaterSource, SectionId } from "@app/data";
 import { useAsync, type Async } from "./async";
-import { useSearch, warmSearchIndex, type CutHit, type SearchResults } from "./hooks";
+import { sameNameLinesOf, useSearch, warmSearchIndex, type CutHit, type SearchResults } from "./hooks";
 
 /** (T927) How far round a boundary place's mark the map opens, km: the place and the water on each side of it. */
 export const CUT_BOX_KM = 1.5;
@@ -378,6 +378,9 @@ export interface SearchSession {
   /** The open town's list. */
   town: Async<TownView | null>;
   size: SearchSheetSize;
+  /** (T1425 pick B) the lines of the waters whose name another shares (`sameNameLinesOf`): item -> "Cariboo · near 100 Mile
+   *  House"; null until read (a row then reads as before) */
+  sameNames: ReadonlyMap<string, string> | null;
 }
 
 /**
@@ -397,8 +400,10 @@ export function useSearchSession(source: WaterSource, memory: SearchMemory, open
   // until then an older answer is on screen and "nothing found" is not yet true
   const answered = hits.state === "ready" && hits.value.query === q.trim();
   const { focus, town } = useSearchView(source, open ? pick : NO_PICK);
+  // (T1425) read once per source, when search opens (the index it reads is being built then too)
+  const same = useAsync(() => sameNameLinesOf(source), `same-names:${idOfSource(source)}`, open);
   return {
-    results, typed, town, focus,
+    results, typed, town, focus, sameNames: same.value ?? null,
     busy: typed && !answered && hits.state !== "failed" && !last.current.waters.length && !last.current.places.length
       && !last.current.pointers.length && !last.current.cuts?.length,
     failed: typed && hits.state === "failed",
@@ -409,6 +414,14 @@ export function useSearchSession(source: WaterSource, memory: SearchMemory, open
 }
 
 const EMPTY_RESULTS: SearchResults = { waters: [], places: [], pointers: [] };
+/** a source's number in a hook's key: a new source (another release) asks again */
+const SOURCE_IDS = new WeakMap<WaterSource, number>();
+let nextSourceId = 0;
+const idOfSource = (s: WaterSource): number => {
+  let i = SOURCE_IDS.get(s);
+  if (i === undefined) SOURCE_IDS.set(s, i = ++nextSourceId);
+  return i;
+};
 
 /**
  * THE STATUS A RESULT ROW WEARS — a water in the search results or in the list of water near a
