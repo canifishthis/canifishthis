@@ -1,10 +1,10 @@
 # T1122 — The stores' data forms say what the privacy page now says
 
-Status: OPEN.
+Status: IN PROGRESS (b012/2) — left (Claude): page words, Play draft, manifest Performance Data; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1122 | The stores' data forms say what the privacy page now says (Play Data Safety, the iOS submission page) | OPEN — before the App Store submission (item 2) and the Play application (item 1) | | owner reads out the Data Safety form |
+| T1122 | The stores' data forms say what the privacy page now says (Play Data Safety, the iOS submission page) | IN PROGRESS (b012/2) | | owner reads out the Data Safety form |
 
 Source: the 0.9.1 chat's T1098 lane, sent to the planning chat 2026-11-25. Related: T1098 (privacy page), T1099
 (iPhone privacy manifest), T1071 (App Store submission), T1046 (Play production access).
@@ -25,6 +25,11 @@ policy strike). Release: before the App Store submission for item 2; item 1 befo
 ## Owner
 
 - [ ] 2026-11-25 — Read out Play Console's Data safety answers so they can be checked against the new privacy page (about 10 minutes, before the Play application).
+- [x] 2026-12-07 — Privacy page words → "Both fixes (Recommended)": "When you turn satellite imagery on, the app asks for picture tiles of the area you are looking at. The phone app asks Mapbox; the website asks Esri. That company sees those requests and your IP address." + Mapbox in the services list + "Your recent searches stay on your device." (2026-12-07, batch 2 chat dialog).
+- [x] 2026-12-07 — Play location → "Both Precise (Recommended)": spot place (~1 km) and report map centre (~100 m) are Precise in Play (Google's 3 km² line); App Store keeps Coarse for the spot (2026-12-07, batch 2 chat dialog).
+- [x] 2026-12-07 — Install id in Play → "Tick Analytics (Recommended)": App functionality + Analytics, as the App Store (2026-12-07, batch 2 chat dialog).
+- [x] 2026-12-07 — Performance Data → "Keep it, add to manifest": Claude adds it to the iPhone privacy manifest with its test (2026-12-07, batch 2 chat dialog).
+- [ ] 2026-12-07 — Play Console Data safety: spot place and report map centre to Precise location, Analytics ticked for the install id, imagery shared with Mapbox (phone), then read the form out so the table's Play column closes.
 
 ## Table (b012/2)
 
