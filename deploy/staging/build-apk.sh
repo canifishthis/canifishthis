@@ -305,7 +305,7 @@ play_finish() {   # the AAB is $OUT/$NAME, checked: bump commit, upload, version
   cp "$OUT/$NAME" "$OUT/latest.aab"
   rm -f "$OUT/kept.json"
   echo "$CODE" > "$SECRETS/play-last-version-code"
-  SIZE=$(stat -f%z "$OUT/$NAME"); MB=$(awk "BEGIN{printf \"%.1f\", $SIZE/1048576}")
+  SIZE=$(wc -c < "$OUT/$NAME" | tr -d " "); MB=$(awk "BEGIN{printf \"%.1f\", $SIZE/1048576}")
   echo "built $OUT/$NAME (versionCode $CODE, $MB MB, signed by upload key $want)"
   [[ -n ${SOFT_REASON:-} ]] && echo "build-apk: SOFT CHECK OVERRIDDEN ($SOFT_DETAIL): $SOFT_REASON"
   [[ -n $NOUP ]] && exit 0
@@ -511,7 +511,7 @@ APKF=$M/android/app/build/outputs/apk/release/app-release.apk
 map_check "$APKF" lib/arm64-v8a || exit 1
 cp "$APKF" "$OUT/$NAME"
 cp "$OUT/$NAME" "$OUT/latest.apk"
-SIZE=$(stat -f%z "$OUT/$NAME"); MB=$(awk "BEGIN{printf \"%.1f\", $SIZE/1048576}")
+SIZE=$(wc -c < "$OUT/$NAME" | tr -d " "); MB=$(awk "BEGIN{printf \"%.1f\", $SIZE/1048576}")
 cat > "$OUT/index.html" <<HTML
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>canifishthis Android (staging)</title>
