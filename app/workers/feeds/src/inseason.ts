@@ -188,11 +188,15 @@ export async function runInSeason(deps: {
   if (collapsed.dups.length) log(`in-season: ${collapsed.dups.length} row(s) printed twice, collapsed`);
   dupEvents.push(...undatedEvent(rows, (deps.now ?? new Date()).toISOString()));
   // (T1353) a notice the owner already dated is in the published links with its curated from / to: not listed. Links that do
-  // not read (bad format / not JSON) list every undatable row as before — the publish step below fails that run on the same
-  // links, so nothing is silently dropped or skipped; no feed store = no links = every row listed.
+  // not read (bad format / not JSON) list every undatable row as before, logged — the publish step below fails that run on
+  // the same links, so nothing is silently dropped or skipped; no feed store = no links = every row listed. A store read
+  // that fails throws here, as the links read below would.
   let dated: ReadonlySet<string> | undefined;
   if (deps.feed) {
-    try { dated = curatedDated(await deps.feed.get("matches.json")); } catch { dated = undefined; }
+    const links = await deps.feed.get("matches.json");
+    try { dated = curatedDated(links); } catch (e) {
+      log(`in-season: the links do not read (${String(e)}): every undatable row listed; the publish below fails on them`);
+    }
   }
   dupEvents.push(...undatableEvent(rows, (deps.now ?? new Date()).toISOString(), dated));
   const sha = contentHash(JSON.stringify(rows));

@@ -501,7 +501,7 @@ describe("the published in-season feed (feeds/inseason/index.json, inseason-feed
       feed.m.set("matches.json", links);
       return runInSeason({ fetch: okFetch, priv: new MemStore(), feed, html: page, now: T("2026-10-28T12:00:00Z") }).then((r) => r, (e) => e as Error);
     };
-    const undatable = (r: unknown) => ((r as { events?: { key: string; data: unknown }[] }).events ?? []).find((e) => e.key.startsWith("inseason-undatable:"))?.data as { undatable: { water: string }[] } | undefined;
+    const undatable = (r: unknown) => ((r as { events?: { key: string; data: unknown }[] }).events ?? []).find((e) => e.key.startsWith("inseason-undatable:"))?.data as { undatable: { water: string; change: string }[] } | undefined;
     const base = await run(JSON.stringify({ format: INSEASON_LINKS_FORMAT, notices: {} }));
     const all = undatable(base)!.undatable;
     expect(all.length).toBeGreaterThan(0);
