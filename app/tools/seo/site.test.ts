@@ -204,6 +204,21 @@ const sameAsFull = (b: Built) => {
     legacy: b.legacy, problems: b.problems,
   };
 };
+// (T1425 pick B) a water with a shared-name line (the composer's, `sameNameOfIndex`) says it in its title and its
+// description in place of site.ts's own "near <town>" / "no. k". MUTATION: compute `line` as undefined always (the old
+// qualifier) -> the title has no line and the description says "near <town>".
+describe("(T1425) the web titles say the composer's shared-name line", () => {
+  it("title and description carry the line; a water without one has none", async () => {
+    const lines = { size: 1, get: (id: string) => (id.endsWith("1") ? `L${id.replace(/\D/g, "").slice(-4)}` : undefined) } as unknown as ReadonlyMap<string, string>;
+    const b = await buildAll({ loader: openRegsFixture(), on: TODAY, bare: true, sameNames: { lines } });
+    const ws = b.build.pages.filter((p) => p.kind === "water");
+    const withLine = ws.filter((p) => / \(L\d+\) /.test(p.title));
+    expect(withLine.length).toBeGreaterThan(0);
+    for (const p of withLine) expect(p.description, p.path).toMatch(/\(L\d+, Regions? [\d, A-Z]+\): /);
+    expect(ws.filter((p) => !/ \(L\d+\) /.test(p.title)).every((p) => !/\(L\d+/.test(p.description))).toBe(true);
+  }, 120_000);
+});
+
 describe("(T866) a bare build", () => {
   it("is the full build without the water panes and the share pictures: every page but a water page's HTML, the snapshot, hubs, redirects, sitemap and other files are equal", async () => {
     const bare = await buildAll({ loader: openRegsFixture(), on: TODAY, bare: true });
