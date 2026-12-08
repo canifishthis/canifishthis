@@ -2,7 +2,8 @@
 
 Cuts the atlas into the map the app draws: `atlas.pmtiles` (the water, z4-13), `atlas.meta.json` (a sidecar recording which atlas and
 registry it was cut from) and the `layers/*.geojsonl` files, with tippecanoe + pmtiles (`brew install tippecanoe pmtiles`). The OSM basemap
-(`basemap.py`, `basemap_roads.py`) is built separately, by hand, and is never replaced by a tiles run.
+(`basemap.py`, `basemap_roads.py`) and its forest picture layer (`forest.py`, T1443: `python -m pipeline.deliver.tiles.forest`)
+are built separately, by hand, and are never replaced by a tiles run.
 
 - Entry: `python -m pipeline.deliver.tiles --build data/generated/atlas/full` (the `tiles` stage of `python -m pipeline build`).
 - Reads: the atlas and its registry; writes `data/generated/tiles/` (`atlas.pmtiles`, `atlas.meta.json`, `layers/`, `layers/undrawn.json` listing

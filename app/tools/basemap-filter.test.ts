@@ -11,7 +11,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { STYLE_META, runtimeStyle } from "@app/map";
+import { layers as basemapLayers, namedFlavor } from "@protomaps/basemaps";
+import { STYLE_META, resolveTheme, runtimeStyle } from "@app/map";
 import { PMTILES } from "../packages/map/src/tile-access";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -80,5 +81,33 @@ describe("the basemap filter keeps every kind the style draws", () => {
     const keep = new Set(pyTuple("LANDUSE_DRAWN"));
     expect(["national_park", "park", "protected_area", "nature_reserve", "military", "naval_base"]
       .filter((k) => keep.has(k))).toEqual([]);
+  });
+});
+
+/*
+ * (T1443) THE FOREST PICTURE'S BAKED COLOUR (`pipeline/deliver/tiles/forest.py` COLOUR) is the light flavour's wood, and
+ * dark's grey-and-dim (`shade.forest.*`, option A) lands it on the dark flavour's wood: one file serves every theme.
+ */
+describe("the forest picture's colour is the wood it replaces", () => {
+  const FOREST_SRC = readFileSync(join(ROOT, "pipeline/deliver/tiles/forest.py"), "utf8");
+  const baked = /^COLOUR = "(#[0-9a-f]{6})"/m.exec(FOREST_SRC)?.[1];
+  const woodOf = (flavour: string) => {
+    const park = (basemapLayers("b", namedFlavor(flavour), { lang: "en" }) as unknown as
+                  { id: string; paint: { "fill-color": unknown[] } }[]).find((l) => l.id === "landuse_park")!;
+    const c = park.paint["fill-color"];
+    return String(c[c.findIndex((e) => Array.isArray(e) && e[0] === "==" && e[2] === "wood") + 1]);
+  };
+
+  it("light (and colour-blind, on the light ground) draw it as baked: the light flavour's wood", () => {
+    expect(baked).toBe(woodOf("light"));
+    for (const t of ["light", "cvd"]) expect([resolveTheme(t)["shade.forest.saturation"], resolveTheme(t)["shade.forest.brightness"]])
+      .toEqual([0, 1]);
+  });
+
+  it("dark greys it to its mean and scales that onto the dark flavour's wood", () => {
+    const mean = [1, 3, 5].reduce((a, i) => a + parseInt(baked!.slice(i, i + 2), 16), 0) / 3;
+    const t = resolveTheme("dark");
+    expect(t["shade.forest.saturation"]).toBe(-1);
+    expect(Math.round(mean * Number(t["shade.forest.brightness"]))).toBe(parseInt(woodOf("black").slice(1, 3), 16));
   });
 });

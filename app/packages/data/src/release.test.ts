@@ -4,6 +4,8 @@ import { gzipSync } from "fflate";
 import { Sha256, sha256Hex, sha256HexAsync } from "./sha256";
 import { fetchVerified, ungzipAsync, verify, verifyAsync, VerifyError } from "./fetchVerified";
 import { diff, pair, parseManifest, type Held, type Manifest } from "./manifest";
+import { bigFiles, pointerFor, sameSet } from "./release/install";
+import { offlineSizes } from "./release/offline";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
@@ -92,13 +94,28 @@ describe("manifest", () => {
     expect(M({ water_digests: { url: "r-2/water-digests.json.gz" } } as unknown as Partial<Manifest>).data_release).toBe("r-2");
   });
   it("a data-only release lists only the changed files and no tiles", () => {
-    expect(diff(HELD, M())).toEqual({ files: ["core"], tiles: false, basemap: false, assets: false, synopsis: false });
+    expect(diff(HELD, M())).toEqual({ files: ["core"], tiles: false, basemap: false, forest: false, assets: false,
+                                      synopsis: false });
   });
   it("a geometry release lists the tiles with the data; the basemap only when its id moves", () => {
     const geo = M({ tiles: { compatible: ["ffffffffffffffff.*"], current: { id: "ffffffffffffffff.bbbbbbbbbbbb", url: "t" },
                              assets: { id: "map-assets-1", url: "a" }, mask: null } });
-    expect(diff(HELD, geo)).toEqual({ files: ["core"], tiles: true, basemap: false, assets: false, synopsis: false });
+    expect(diff(HELD, geo)).toEqual({ files: ["core"], tiles: true, basemap: false, forest: false, assets: false,
+                                      synopsis: false });
     expect(diff(HELD, M({ basemap: { id: "protomaps-2026-01-01", url: "b" } })).basemap).toBe(true);
+  });
+  it("(T1443) the forest picture is fetched only when its id moves, and a set holding it is not the same as one without", () => {
+    const wood = (id: string) => M({ forest: { id, url: `forest/${id}/${id}.pmtiles`, bytes: 10, sha256: "f".repeat(64) } });
+    expect(diff(HELD, wood("forest-aaaaaaaaaaaa")).forest).toBe(true);
+    expect(diff({ ...HELD, forest: "forest-aaaaaaaaaaaa" }, wood("forest-aaaaaaaaaaaa")).forest).toBe(false);
+    expect(diff({ ...HELD, forest: "forest-aaaaaaaaaaaa" }, wood("forest-bbbbbbbbbbbb")).forest).toBe(true);
+    expect(diff({ ...HELD, forest: "forest-aaaaaaaaaaaa" }, M()).forest).toBe(false);    // a release naming none
+    expect(bigFiles(wood("forest-aaaaaaaaaaaa"), { ...HELD, files: {} }).filter((b) => b.file === "forest"))
+      .toEqual([{ file: "forest", url: "forest/forest-aaaaaaaaaaaa/forest-aaaaaaaaaaaa.pmtiles",
+                  path: "release/forest/forest-aaaaaaaaaaaa/forest-aaaaaaaaaaaa.pmtiles", e: { bytes: 10, sha256: "f".repeat(64) } }]);
+    expect(pointerFor(wood("forest-aaaaaaaaaaaa")).forest).toBe("forest-aaaaaaaaaaaa");
+    expect(sameSet(pointerFor(wood("forest-aaaaaaaaaaaa")), pointerFor(M()))).toBe(false);
+    expect(offlineSizes(wood("forest-aaaaaaaaaaaa")).map.basemap - offlineSizes(M()).map.basemap).toBe(10);
   });
   it("same tiles + new data pairs; incompatible tiles keep the last good pair", () => {
     expect(pair(M(), HELD)).toEqual({ ok: true, tiles: HELD.tiles, release: "r-2" });

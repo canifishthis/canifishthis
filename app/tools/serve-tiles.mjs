@@ -23,6 +23,8 @@ const ARCHIVES = {
   // the manifest names no tile set of its own.
   "/atlas.meta.json": `${repo}data/generated/tiles/atlas.meta.json`,
   "/basemap.pmtiles": `${repo}data/generated/tiles/basemap.pmtiles`,
+  // (T1443) the forest picture layer (`python -m pipeline.deliver.tiles.forest`); missing, the map draws no forest
+  "/forest.pmtiles": `${repo}data/generated/tiles/forest.pmtiles`,
   // The outside-BC mask. A file rather than a tile layer so changing how it looks does
   // not need a fifteen-minute rebuild — see pipeline/deliver/tiles/boundary.py.
   "/bc_outside.geojson": `${repo}data/generated/outline/bc_outside.geojson`,

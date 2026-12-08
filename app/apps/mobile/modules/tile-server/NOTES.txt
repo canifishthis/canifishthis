@@ -10,7 +10,7 @@ ids each served tile holds (the colouring paints sections by MVT feature id). It
 - `archive(path): { url, tag }` starts the server on the first call (127.0.0.1 only, an OS-chosen port, a random 128-bit hex
   secret per process), opens the PMTiles file at `path` (`file://` URI or absolute path) and returns its TileJSON url
   `http://127.0.0.1:<port>/<secret>/<tag>.json` and a small positive `tag`. The same path again gives the same answer (a
-  file whose size or mtime changed is re-opened under the same tag). A missing, unreadable, non-v3, non-MVT or
+  file whose size or mtime changed is re-opened under the same tag). A missing, unreadable, non-v3, not MVT / PNG / WebP or
   unsupported-compression file **throws**, naming the path and the reason (AGENTS W46).
 - `watch(tag, sourceLayers)` from then on every tile of that archive served sends one `onTileIds` event (every request, no
   memory of repeats; a later call replaces the list; an unknown tag throws), AND every tile of it served before (the last
@@ -23,6 +23,9 @@ ids each served tile holds (the colouring paints sections by MVT feature id). It
 
 HTTP: GET only. `/<secret>/<tag>.json` TileJSON 3.0.0 (header bounds/center/zooms, `vector_layers` from the archive
 metadata). `/<secret>/<tag>/{z}/{x}/{y}.mvt` the tile **decompressed**, `application/x-protobuf`, `Cache-Control: no-store`;
+(T1443) an image archive (tile type 2 PNG / 4 WebP: the forest picture) is served at `{y}.png` / `{y}.webp` as
+`image/png` / `image/webp`, its TileJSON naming that extension; another extension is a 404; its tiles carry no ids, so
+they are never reported or kept for a replay;
 204 and no body when the archive has no such tile (or the zoom is outside its range); 404 for a wrong secret, unknown tag or
 bad path; 405 for other methods; 500 (counted, logged) when a read fails. One request per connection (`Connection: close`),
 a pool of 4. Offline: only loopback is used.

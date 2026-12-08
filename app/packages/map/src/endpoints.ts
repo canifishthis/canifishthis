@@ -11,6 +11,11 @@ export interface TileEndpoints {
   atlas: string;
   basemap: string;
   /**
+   * (T1443) The forest picture archive (`forest.pmtiles`, z0-10 PNG: the basemap's wood and forest as one picture layer,
+   * `forest.ts`). Absent, no forest is drawn: a release that names none, and tests.
+   */
+  forest?: string;
+  /**
    * Label glyphs and icons. a shipped app serves its own copy (never a third-party CDN), since
    * a map that silently loses every label when offline is worse than one with no labels.
    */

@@ -15,7 +15,7 @@ import type { FileName, ReleaseLoader } from "./loader";
 export interface OfflineSizes {
   /** every data file the release names: the regulations and answers for all of B.C. */
   readonly regs: number;
-  /** the map: tiles (+ their mask) and the basemap, one file each for the whole province */
+  /** the map: tiles (+ their mask) and the basemap (+ its forest picture, T1443), one file each for the whole province */
   readonly map: { readonly tiles: number; readonly basemap: number };
   /** (owner 2026-10-29) the synopsis PDF: part of a phone's install set */
   readonly book: number | null;
@@ -27,7 +27,7 @@ export function offlineSizes(m: Manifest): OfflineSizes {
     // (T256) not the answer slices: a subset of core / water for the web, never kept beside them on a phone
     // (T369) nor the web-only files (`lines`)
     regs: Object.values(m.files).reduce((n, f) => n + (f && phoneHolds(f) ? f.bytes : 0), 0),
-    map: { tiles: (m.tiles.current?.bytes ?? 0) + (m.tiles.mask?.bytes ?? 0), basemap: m.basemap?.bytes ?? 0 },
+    map: { tiles: (m.tiles.current?.bytes ?? 0) + (m.tiles.mask?.bytes ?? 0), basemap: (m.basemap?.bytes ?? 0) + (m.forest?.bytes ?? 0) },
     book: m.synopsis?.bytes ?? null,
   };
 }

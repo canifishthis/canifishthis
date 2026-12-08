@@ -15,7 +15,9 @@ def test_the_filter_keeps_drawn_landuse_and_river_lines_and_drops_the_wetland():
     f = B.feature_filter()
     assert f["landuse"][:2] == ["in", "kind"]
     kept = set(f["landuse"][2:])
-    assert {"wood", "glacier", "forest"} <= kept
+    assert {"glacier", "scrub"} <= kept
+    # T1443: wood and forest are drawn from the forest picture layer (`forest.py`), not shipped as vectors
+    assert not kept & {"wood", "forest"}
     # T202 (owner 2026-10-27): the undrawn wetland stand-in is dropped; see LANDUSE_STANDIN for how to bring it back
     assert "wetland" not in kept and B.LANDUSE_STANDIN == ()
     assert not kept & {"park", "national_park", "nature_reserve", "military", "residential", "farmland"}

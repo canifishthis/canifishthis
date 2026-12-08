@@ -103,6 +103,9 @@ rclone copy "$R/$(q "m['tiles']['assets']['url']")" "$D/map-assets/v1" --s3-no-c
 rclone copy "$R/$(q "m['tiles']['assets']['url']")" "$D/map-assets/v1" --s3-no-check-bucket --transfers 16 --header-upload "$IMM" \
   --include "*.pbf" --header-upload "Content-Type: application/x-protobuf"
 BM=$(q "m['basemap']['url']"); cp_ "$R/$BM" "release/$BM" --header-upload "$IMM"
+# (T1443) the forest picture, beside the basemap, when the release names one (and spared by the clear below)
+FOREST=$(q "(m.get('forest') or {}).get('url', '')"); KEEP_FOREST=()
+if [[ -n $FOREST ]]; then cp_ "$R/$FOREST" "release/$FOREST" --header-upload "$IMM"; KEEP_FOREST=(--exclude "release/$FOREST"); fi
 rclone copy "$R/$REL" "$D/release/$REL" --s3-no-check-bucket --transfers 16 --include "*.gz" --header-upload "$IMM" \
   --header-upload "Content-Encoding: gzip" --header-upload "Content-Type: application/octet-stream"
 SYN=$(q "m['synopsis']['url']"); cp_ "$R/$SYN" "release/$SYN" --header-upload "$IMM" --header-upload "Content-Type: application/pdf"
@@ -153,7 +156,7 @@ cp_ "$M" release/manifest.json --header-upload "Cache-Control: no-cache" --heade
 echo "clear $D of what $REL does not name (except feeds/, private/, runtiming/, test/, app/android/, app/ios/)"
 rclone delete "$D" --s3-no-check-bucket --exclude "feeds/**" --exclude "private/**" --exclude "runtiming/**" --exclude "test/**" --exclude "app/android/**" --exclude "app/ios/**" \
   --exclude "release/manifest.json" --exclude "release/tiles/$TILES/**" --exclude "release/$REL/**" --exclude "release/$BM" \
-  --exclude "release/$SYN" --exclude "map-assets/v1/**" --exclude "/*.wasm"
+  --exclude "release/$SYN" ${KEEP_FOREST[@]+"${KEEP_FOREST[@]}"} --exclude "map-assets/v1/**" --exclude "/*.wasm"
 # (T442) test/ is spared, but its manifest names the release just cleared: pointed at this one, or a test-channel
 # build's fresh install 404s on every file ("The map data could not be loaded"; walk-063)
 # (T537) a failed reset STOPS (it was a WARNING: a fresh test-channel install then 404s — no silent fallbacks)

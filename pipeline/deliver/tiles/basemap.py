@@ -107,10 +107,12 @@ UNREAD_KEYS = ("sort_rank",)
 #
 #    `app/tools/basemap-filter.test.ts` holds these lists to what the app's style draws: a Protomaps
 #    upgrade that draws a new kind fails there before it ships blank ground.
-LANDUSE_DRAWN = ("aerodrome", "airfield", "allotments", "beach", "cemetery", "college", "dam", "forest",
+#    (T1443, owner 2026-12-06) `wood` and `forest` (59 MB of the z12 build) are not kept: the map draws them from the
+#    picture layer `forest.pmtiles` (`forest.py`), which reads them from the source extract.
+LANDUSE_DRAWN = ("aerodrome", "airfield", "allotments", "beach", "cemetery", "college", "dam",
                  "glacier", "golf_course", "grass", "grassland", "hospital", "industrial", "pedestrian", "pier",
                  "playground", "runway", "sand", "school", "scrub", "taxiway", "university", "village_green",
-                 "wood", "zoo")
+                 "zoo")
 LANDUSE_STANDIN = ()
 WATER_LINES_KEPT = ("river",)
 WATER_LINES_DROPPED = ("stream",)

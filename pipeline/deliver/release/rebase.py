@@ -32,6 +32,8 @@ def said_of(m: dict) -> dict:
             "regs_versions": m["regulations"]["versions"], "sources": m.get("sources"), "synopsis": syn}
     if m.get("bundle") is not None:
         said["bundle"] = m["bundle"]
+    if m.get("forest") is not None:                              # (T1443) said only when named (`build.ship`)
+        said["forest"] = m["forest"]
     from pipeline.deliver.release.manifest import narrowed
     if narrowed(m["tiles"].get("compatible")):                   # (T1276) only a list of exact tile builds is said
         said["compatible"] = m["tiles"]["compatible"]

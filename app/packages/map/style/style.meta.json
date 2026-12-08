@@ -67,6 +67,13 @@
       "defaultVisible": true
     },
     {
+      "id": "ground",
+      "label": "Map ground",
+      "toggleable": false,
+      "defaultVisible": true,
+      "$comment": "(T1443) Our own pictures of the basemap's ground (the forest). Not a choice a reader makes: drawn whenever the drawn map is, under everything of ours."
+    },
+    {
       "id": "depth",
       "label": "Lake depth",
       "toggleable": true,
@@ -445,6 +452,7 @@
   },
   "layerGroup": {
     "imagery": "imagery",
+    "forest": "ground",
     "watershed": "admin",
     "parcel_private": "ownership",
     "indigenous_land": "access",
@@ -3652,6 +3660,8 @@
       "color.ui.basemap.ground": "#E5E2DB",
       "color.ui.basemap.water": "#82CDD6",
       "opacity.ground.cover": 0.65,
+      "shade.forest.saturation": 0,
+      "shade.forest.brightness": 1,
       "color.water.mapped": "#0B6987",
       "color.water.unmapped": "#7F8C99",
       "color.highlight": "#C04400",
@@ -3933,6 +3943,8 @@
       "color.ui.basemap.ground": "#121618",
       "color.ui.basemap.water": "#31353F",
       "opacity.ground.cover": 1,
+      "shade.forest.saturation": -1,
+      "shade.forest.brightness": 0.145,
       "color.water.mapped": "#38B6DE",
       "color.water.unmapped": "#93A0AB",
       "color.highlight": "#ff77b8",
@@ -4214,6 +4226,8 @@
       "color.ui.basemap.ground": "#E5E2DB",
       "color.ui.basemap.water": "#82CDD6",
       "opacity.ground.cover": 0.65,
+      "shade.forest.saturation": 0,
+      "shade.forest.brightness": 1,
       "color.water.mapped": "#4A90E2",
       "color.water.unmapped": "#7F8C99",
       "color.highlight": "#c2187a",
@@ -5657,6 +5671,16 @@
       "type": "number",
       "themeable": true,
       "$comment": "(T1208) The basemap's land cover (to z7) and woods: quieter in the light theme so the water leads; 1 = the flavour's own."
+    },
+    "shade.forest.saturation": {
+      "type": "number",
+      "themeable": true,
+      "$comment": "(T1443) The forest picture layer's `raster-saturation`. Its colour is baked (Protomaps' light wood, pipeline/deliver/tiles/forest.py COLOUR): light and colour-blind draw it as it is (0); dark greys it (-1) on the map engine, both maps (owner 2026-12-08, option A: one file for every theme)."
+    },
+    "shade.forest.brightness": {
+      "type": "number",
+      "themeable": true,
+      "$comment": "(T1443) The forest picture layer's `raster-brightness-max`: 1 draws the baked colour; dark scales the greyed green (179/255) down to its flavour's wood, #1a1a1a (26/179 = 0.145)."
     }
   },
   "enums": {

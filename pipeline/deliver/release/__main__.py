@@ -22,7 +22,7 @@ def live_root(out_root: Path) -> bool:
 def main(argv=None) -> int:
     from pipeline.deliver.release import build as B
     from pipeline.deliver.answers.common import BOOK_TITLE
-    from pipeline.deliver.release.manifest import basemap_block, sources_block, tiles_block
+    from pipeline.deliver.release.manifest import basemap_block, forest_block, sources_block, tiles_block
     from pipeline.deliver.export.contract import OUT as EXPORT
     ap = argparse.ArgumentParser(prog="pipeline.deliver.release", description=__doc__.split("\n\n")[0])
     ap.add_argument("--bundle", type=Path, default=GENERATED.bundle / "bundle.sqlite")
@@ -89,6 +89,8 @@ def main(argv=None) -> int:
                 tiles=tiles_block(a.tiles_release_root, handles, a.tiles / "atlas.meta.json"),
                 # T75: the released basemap (its sidecar beside the tiles), so a native install can fetch the ground
                 basemap=None if a.no_basemap else basemap_block(a.tiles_release_root, a.tiles / "basemap.meta.json"),
+                # (T1443) and its forest picture (the basemap carries no wood), named and refused the same way
+                forest=None if a.no_basemap else forest_block(a.tiles_release_root, a.tiles / "forest.meta.json"),
                 # the date each source was last updated, read from the fetched inputs (the app's Data sources screen)
                 sources=sources_block(a.source, synopsis_title=BOOK_TITLE, dfo_rules=a.dfo_rules))
     sz = B.sizes(d)

@@ -414,7 +414,10 @@ for (const l of src.layers ?? []) {
   if (l.geometry === "raster") {
     const s = src.sources?.[l.source];
     if (s && s.type !== "raster") err(`${where}: a raster layer must draw a raster source`);
-    if (s && !s.external) err(`${where}: a raster source is imagery we did not make — mark it external`);
+    // (T1443) or a `ground` raster of ours (the forest picture), read from one of our archives like the atlas
+    if (s && !s.external && !s.ground) err(`${where}: a raster source is imagery we did not make — mark it external`);
+    if (s && s.ground && (s.external || !/^pmtiles:\/\/[a-z]+$/.test(s.url ?? "")))
+      err(`${where}: a ground raster is ours, read from our own archive (\`pmtiles://<name>\`), never external`);
     for (const k of ["colorModes", "sourceLayer", "featureIdProperty", "highlightable",
                      "label", "outline", "width", "opacity"])
       if (l[k] !== undefined && l[k] !== false)

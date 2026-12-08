@@ -22,6 +22,8 @@ export type TileVersion = string;
 export interface Held {
   tiles: TileVersion | null;
   basemap: string | null;
+  /** (T1443) the forest picture archive's id (`manifest.forest`): fetched again only when it moves; absent: none held. */
+  forest?: string | null;
   assets?: string | null;
   /** (owner 2026-10-29) the sha256 of the synopsis PDF installed with the set (native): replaced only when it moves. */
   synopsis?: string | null;
@@ -145,13 +147,15 @@ export function withoutSlices(m: Manifest): Manifest {
 }
 
 export function diff(held: Held, m: Manifest):
-  { files: FileName[]; tiles: boolean; basemap: boolean; assets: boolean; synopsis: boolean } {
+  { files: FileName[]; tiles: boolean; basemap: boolean; forest: boolean; assets: boolean; synopsis: boolean } {
   const files = Object.keys(m.files).filter((k) => phoneHolds(m.files[k]!) && held.files[k] !== m.files[k]!.sha256).sort();
   const tileId = m.tiles.current?.id ?? null;
   return {
     files,
     tiles: tileId !== null && tileId !== held.tiles,
     basemap: (m.basemap?.id ?? null) !== null && m.basemap!.id !== held.basemap,
+    // (T1443) the forest picture, like the basemap: only when its id moves
+    forest: (m.forest?.id ?? null) !== null && m.forest!.id !== (held.forest ?? null),
     assets: (m.tiles.assets?.id ?? null) !== null && m.tiles.assets!.id !== (held.assets ?? null),
     // (owner 2026-10-29) the rule book rides in the install set: fetched again only when its bytes move
     synopsis: (m.synopsis?.sha256 ?? null) !== null && m.synopsis!.sha256 !== (held.synopsis ?? null),

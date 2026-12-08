@@ -129,12 +129,25 @@ enum PmTiles {
   }
 }
 
+/// (T1443) The PMTiles tile types served: type -> (url extension, Content-Type).
+let TILE_TYPES: [Int: (ext: String, contentType: String)] = [
+  1: ("mvt", "application/x-protobuf"), 2: ("png", "image/png"), 4: ("webp", "image/webp"),
+]
+
 final class PmTilesReader {
   let path: String
   let size: UInt64
   let mtime: Double
   let minZoom: Int
   let maxZoom: Int
+  /// (T1443) the header's tile type: 1 vector (MVT), 2 PNG, 4 WebP. An image archive (the forest picture) is served as its
+  /// image; only a vector archive's tiles carry feature ids.
+  let tileType: Int
+  /// (T1443) A vector archive: its tiles carry the feature ids the colouring reads (`watch`).
+  var isVector: Bool { tileType == 1 }
+  /// (T1443) The tile url's extension (`mvt`, `png`, `webp`) and the Content-Type a tile is served with.
+  var ext: String { TILE_TYPES[tileType]!.ext }
+  var contentType: String { TILE_TYPES[tileType]!.contentType }
   private let fd: Int32
   private let rootOffset: UInt64
   private let rootLength: UInt64
@@ -170,7 +183,8 @@ final class PmTilesReader {
     let metaLength = u64(32)
     let ic = Int(h[97])
     let tc = Int(h[98])
-    guard h[99] == 1 else { throw fail("tile type \(h[99]) is not MVT (vector tiles)") }
+    guard TILE_TYPES[Int(h[99])] != nil else { throw fail("tile type \(h[99]) is not MVT, PNG or WebP") }
+    self.tileType = Int(h[99])
     for (what, c) in [("internal", ic), ("tile", tc)] where !(0...2).contains(c) {
       throw fail("\(what) compression \(c) is not supported (none or gzip only)")
     }

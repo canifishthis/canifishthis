@@ -105,12 +105,19 @@ object PmTiles {
     }
 }
 
+/** (T1443) The PMTiles tile types served: type -> (url extension, Content-Type). */
+val TILE_TYPES: Map<Int, Pair<String, String>> = mapOf(
+    1 to ("mvt" to "application/x-protobuf"), 2 to ("png" to "image/png"), 4 to ("webp" to "image/webp"))
+
 class PmTilesReader(val path: String) {
     private val file: RandomAccessFile
     val size: Long
     val mtime: Long
     val minZoom: Int
     val maxZoom: Int
+    /** (T1443) the header's tile type: 1 vector (MVT), 2 PNG, 4 WebP. An image archive (the forest picture) is served
+     *  as its image; only a vector archive's tiles carry feature ids. */
+    val tileType: Int
     private val rootOffset: Long
     private val rootLength: Long
     private val leafOffset: Long
@@ -138,7 +145,8 @@ class PmTilesReader(val path: String) {
             val h = readRange(0, 127)
             if (String(h, 0, 7, Charsets.ISO_8859_1) != "PMTiles") throw fail("not a PMTiles archive (wrong magic)")
             if (h[7].toInt() != 3) throw fail("PMTiles spec version ${h[7]}, only 3 is supported")
-            if (h[99].toInt() != 1) throw fail("tile type ${h[99]} is not MVT (vector tiles)")
+            tileType = h[99].toInt()
+            if (tileType !in TILE_TYPES) throw fail("tile type ${h[99]} is not MVT, PNG or WebP")
             internalCompression = h[97].toInt() and 0xff
             tileCompression = h[98].toInt() and 0xff
             for ((what, c) in listOf("internal" to internalCompression, "tile" to tileCompression)) {
@@ -178,6 +186,13 @@ class PmTilesReader(val path: String) {
     }
 
     fun close() = file.close()
+
+    /** (T1443) A vector archive: its tiles carry the feature ids the colouring reads (`watch`). */
+    val isVector: Boolean get() = tileType == 1
+    /** (T1443) The tile url's extension: `mvt`, `png` or `webp`. */
+    val ext: String get() = TILE_TYPES.getValue(tileType).first
+    /** (T1443) The Content-Type a tile is served with. */
+    val contentType: String get() = TILE_TYPES.getValue(tileType).second
 
     /** TileJSON 3.0.0 for this archive, its tiles at `tilesTemplate` (with {z}/{x}/{y}). */
     fun tileJson(tilesTemplate: String): ByteArray {

@@ -154,6 +154,8 @@ export function endpointsFor(base: string, channel: UpdateChannel = "live") {
     tiles: {
       atlas: `${base}/atlas.pmtiles`,
       basemap: `${base}/basemap.pmtiles`,
+      /** (T1443) the forest picture layer, when the release names none (a dev tile server serves it when built) */
+      forest: `${base}/forest.pmtiles`,
       outside: `${base}/bc_outside.geojson`,
       /** (T270) our glyphs + sprites, when the release names no assets folder */
       assets: `${base}/map-assets/v1/`,

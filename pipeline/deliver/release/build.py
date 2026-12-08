@@ -711,7 +711,7 @@ def bundle_section_measure(b: sqlite3.Connection) -> List[tuple]:
 
 def build(*, bundle: Path, store: Path, status_index: Path, export_dir: Path, out_root: Path,
           data_release: Optional[str] = None, tiles: Optional[dict] = None, basemap: Optional[dict] = None,
-          lakes: Optional[Path] = None, sources: Optional[dict] = None, synopsis: Optional[Path] = None,
+          forest: Optional[dict] = None, lakes: Optional[Path] = None, sources: Optional[dict] = None, synopsis: Optional[Path] = None,
           reports: Optional[Path] = None, previous: Optional[Path] = None, water_facts: Optional[Path] = None) -> Path:
     """Write the release; return its directory (only the shipped files + manifest.json). `tiles`/`basemap`/`sources`
     are the manifest's blocks (manifest.py); `lakes` the lakes/2 file (pipeline/deliver/lake_facts.py, `deliver all`'s
@@ -865,7 +865,7 @@ def build(*, bundle: Path, store: Path, status_index: Path, export_dir: Path, ou
         files["method"] = p
 
         final = ship(work, files, base["section_handles"], out_root, data_release=data_release, tiles=tiles,
-                     basemap=basemap, valid_until=bmeta.get("valid_until") or None, sources=sources, synopsis=synopsis,
+                     basemap=basemap, forest=forest, valid_until=bmeta.get("valid_until") or None, sources=sources, synopsis=synopsis,
                      bundle=bmeta, regs_versions=json.loads(smeta["layout"]).get("versions") if "layout" in smeta else None)
         # T517 (owner 2026-11-08: the parts and the painted colours "can never diverge"): held on the SHIPPED files,
         # before any pointer names the release
@@ -978,7 +978,7 @@ def bundle_files(work: Path, bundle: Path, b: sqlite3.Connection, base: Dict[str
 def ship(work: Path, files: Dict[str, Path], handles: str, out_root: Path, *, data_release: Optional[str] = None,
          tiles: Optional[dict] = None, basemap: Optional[dict] = None, valid_until: Optional[str] = None,
          regs_versions: Optional[dict] = None, sources: Optional[dict] = None,
-         bundle: Optional[dict] = None, synopsis: Optional[Path] = None) -> Path:
+         bundle: Optional[dict] = None, synopsis: Optional[Path] = None, forest: Optional[dict] = None) -> Path:
     """Gzip + sha-name every file, write the manifest, and move `work` to `out_root/<release id>`; the id is the
     content's digest unless one is given. `bundle` is the bundle's `meta`: its corpus and reach-run digests are
     stated in the manifest (`manifest.bundle_block`, T133) and are part of what the id covers."""
@@ -1015,14 +1015,16 @@ def ship(work: Path, files: Dict[str, Path], handles: str, out_root: Path, *, da
     # manifest-only change (valid_until, a source date, the tiles pairing) under the same id would never be fetched.
     said = {"tiles": tiles, "basemap": basemap, "valid_until": valid_until, "regs_versions": regs_versions,
             "sources": sources, "synopsis": said_synopsis, **({"bundle": said_bundle} if said_bundle is not None else {}),
-            **({"compatible": compatible} if compatible else {})}
+            **({"compatible": compatible} if compatible else {}),
+            # (T1443) said only when named, so a release without a forest keeps the id it always had
+            **({"forest": forest} if forest is not None else {})}
     from pipeline.deliver.release.rebase import id_of            # (T435) the one formula; rebase recomputes with it
     rid = data_release or id_of(entries, said)
     for e in entries.values():
         e["url"] = f"{rid}/{e['url']}"
     if said_synopsis is not None:
         said_synopsis = {**said_synopsis, "url": f"{rid}/{said_synopsis['url']}"}
-    man = MAN.manifest(rid, entries, handles, tiles=tiles, basemap=basemap, valid_until=valid_until,
+    man = MAN.manifest(rid, entries, handles, tiles=tiles, basemap=basemap, forest=forest, valid_until=valid_until,
                        regs_versions=regs_versions, sources=sources, bundle=bundle, synopsis=said_synopsis,
                        compatible=compatible)
     (work / "manifest.json").write_text(json.dumps(man, indent=1, sort_keys=True) + "\n")

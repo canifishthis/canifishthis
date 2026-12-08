@@ -346,23 +346,28 @@ final class TileServer {
     lock.unlock()
     if parts.count == 3, parts[2].hasSuffix(".json"), let tag = Int(parts[2].dropLast(5)), let r = reader(tag) {
       do {
-        let tmpl = "http://127.0.0.1:\(port)/\(secret)/\(tag)/{z}/{x}/{y}.mvt"
+        let tmpl = "http://127.0.0.1:\(port)/\(secret)/\(tag)/{z}/{x}/{y}.\(r.ext)"
         return (200, "application/json", try r.tileJson(tilesTemplate: tmpl))
       } catch {
         return fail("tilejson of \(r.path): \(error)")
       }
     }
-    guard parts.count == 6, let tag = Int(parts[2]), let z = Int(parts[3]), let x = Int(parts[4]), parts[5].hasSuffix(".mvt"),
-      let y = Int(parts[5].dropLast(4)), z >= 0, z <= 26, x >= 0, y >= 0, x < 1 << z, y < 1 << z, let r = reader(tag)
+    // (T1443) `{y}.mvt` for a vector archive, `{y}.png` / `{y}.webp` for an image one (the forest picture)
+    let file = parts.count == 6 ? parts[5].split(separator: ".", omittingEmptySubsequences: false).map(String.init) : []
+    guard file.count == 2, let tag = Int(parts[2]), let z = Int(parts[3]), let x = Int(parts[4]),
+      let y = Int(file[0]), z >= 0, z <= 26, x >= 0, y >= 0, x < 1 << z, y < 1 << z, let r = reader(tag), file[1] == r.ext
     else { return (404, "text/plain", Data()) }
     do {
       guard let tile = try r.tile(z, x, y) else { return (204, "", Data()) }
-      remember(tag, z, x, y)
-      lock.lock()
-      let layers = watched[tag]
-      lock.unlock()
-      if let layers { report(tag, r, z, x, y, tile, layers) }
-      return (200, "application/x-protobuf", Data(tile))
+      // a picture has no feature ids to report, now or on a later `watch`
+      if r.isVector {
+        remember(tag, z, x, y)
+        lock.lock()
+        let layers = watched[tag]
+        lock.unlock()
+        if let layers { report(tag, r, z, x, y, tile, layers) }
+      }
+      return (200, r.contentType, Data(tile))
     } catch {
       return fail("\(r.path) \(z)/\(x)/\(y): \(error)")
     }

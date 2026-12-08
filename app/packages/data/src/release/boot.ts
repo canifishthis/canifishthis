@@ -347,6 +347,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       paint = await loader.paint();
     }
     const held: Held = { tiles: m.tiles.current?.id ?? null, basemap: m.basemap?.id ?? null,
+                         ...(m.forest?.id ? { forest: m.forest.id } : {}),
                          assets: m.tiles.assets?.id ?? null, release: m.data_release, files: {} };
     const stage = async (next: Manifest, onProgress?: (p: Progress) => void): Promise<StageOutcome> => {
       if (sameSet(pointerFor(next), pointerFor(m))) return { kind: "in-use" };
@@ -645,13 +646,15 @@ export function bootSaid(i: { booted: Pick<Booted, "manifest" | "held" | "rolled
  * never fall back to some other environment's host.
  */
 export function releaseTiles(b: Pick<Booted, "manifest" | "locate">,
-                             dev: { atlas: string; basemap: string; outside: string; assets: string }):
-    { atlas: string; basemap: string; outside: string; assets: string } {
+                             dev: { atlas: string; basemap: string; outside: string; assets: string; forest?: string }):
+    { atlas: string; basemap: string; outside: string; assets: string; forest?: string } {
   const t = b.manifest.tiles;
   const assets = t.assets ? b.locate(t.assets.url).replace(/\/?$/, "/") : null;
   return {
     atlas: t.current ? b.locate(t.current.url) : dev.atlas,
     basemap: b.manifest.basemap ? b.locate(b.manifest.basemap.url) : dev.basemap,
+    // (T1443) the forest picture: the release's, else the development endpoint's (absent: no forest drawn)
+    ...(b.manifest.forest ? { forest: b.locate(b.manifest.forest.url) } : dev.forest ? { forest: dev.forest } : {}),
     outside: t.mask ? b.locate(t.mask.url) : dev.outside,
     // the glyphs and sprites: the installed folder on a phone, the release url on the web (the style's CDN otherwise)
     assets: assets ?? dev.assets,

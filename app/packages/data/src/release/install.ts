@@ -279,6 +279,7 @@ const manifestPath = (m: Manifest, bytes: Uint8Array) => `${dirOf(m.data_release
 export function pointerFor(m: Manifest, manifest?: string): Held {
   m = withoutSlices(m);
   return { release: m.data_release, tiles: m.tiles.current?.id ?? null, basemap: m.basemap?.id ?? null,
+           ...(m.forest?.id ? { forest: m.forest.id } : {}),
            assets: m.tiles.assets?.id ?? null, synopsis: m.synopsis?.sha256 ?? null,
            files: Object.fromEntries(Object.entries(m.files).map(([k, v]) => [k, v.sha256])),
            ...(manifest ? { manifest } : {}) };
@@ -288,7 +289,8 @@ export function pointerFor(m: Manifest, manifest?: string): Held {
 export function sameSet(a: Held, b: Held): boolean {
   const fa = Object.keys(a.files).sort(), fb = Object.keys(b.files).sort();
   return (a.release ?? null) === (b.release ?? null) && (a.tiles ?? null) === (b.tiles ?? null)
-    && (a.basemap ?? null) === (b.basemap ?? null) && (a.assets ?? null) === (b.assets ?? null)
+    && (a.basemap ?? null) === (b.basemap ?? null) && (a.forest ?? null) === (b.forest ?? null)
+    && (a.assets ?? null) === (b.assets ?? null)
     && (a.synopsis ?? null) === (b.synopsis ?? null)
     && fa.length === fb.length && fa.every((k, i) => k === fb[i] && a.files[k] === b.files[k]);
 }
@@ -312,7 +314,7 @@ export async function writeHeld(fs: ReleaseFs, path: string, h: Held): Promise<v
 
 /** (T298) One of the big files a set needs: streamed to disk, never held (`DownloadTo`). `url` is release-relative.
  *  (T919 c) `assets`: the map assets' pack, unpacked into their folder once it is down. */
-export interface BigFile { file: "tiles" | "mask" | "basemap" | "synopsis" | "assets"; url: string; path: string;
+export interface BigFile { file: "tiles" | "mask" | "basemap" | "forest" | "synopsis" | "assets"; url: string; path: string;
                            e: { bytes: number; sha256: string } }
 
 /**
@@ -324,15 +326,19 @@ export interface BigFile { file: "tiles" | "mask" | "basemap" | "synopsis" | "as
  */
 export function bigFiles(m: Manifest, held: Held | null): BigFile[] {
   m = withoutSlices(m);
-  const d = held ? diff(held, m) : { tiles: true, basemap: true, synopsis: true, assets: true };
+  const d = held ? diff(held, m) : { tiles: true, basemap: true, forest: true, synopsis: true, assets: true };
   const big: BigFile[] = [];
   const t = m.tiles.current, mask = m.tiles.mask, bm = m.basemap, book = m.synopsis, pack = m.tiles.assets?.pack;
+  const wood = m.forest;
   if (d.tiles && t?.sha256 && t.bytes)
     big.push({ file: "tiles", url: t.url, path: `release/${t.url}`, e: { bytes: t.bytes, sha256: t.sha256 } });
   if (d.tiles && mask?.sha256 && mask.bytes)
     big.push({ file: "mask", url: mask.url, path: `release/${mask.url}`, e: { bytes: mask.bytes, sha256: mask.sha256 } });
   if (d.basemap && bm?.sha256 && bm.bytes)
     big.push({ file: "basemap", url: bm.url, path: `release/${bm.url}`, e: { bytes: bm.bytes, sha256: bm.sha256 } });
+  // (T1443) the forest picture: part of the map's ground, fetched like the basemap
+  if (d.forest && wood?.sha256 && wood.bytes)
+    big.push({ file: "forest", url: wood.url, path: `release/${wood.url}`, e: { bytes: wood.bytes, sha256: wood.sha256 } });
   if (d.synopsis && book?.sha256 && book.bytes)
     big.push({ file: "synopsis", url: book.url, path: synopsisPath(book.sha256), e: { bytes: book.bytes, sha256: book.sha256 } });
   if (d.assets && pack?.sha256 && pack.bytes)
@@ -426,7 +432,7 @@ async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string
                           beforeSwap: (() => Promise<void>) | undefined, raw: RawFetch | undefined,
                           look: LookBytes | undefined): Promise<Held> {
   m = withoutSlices(m);                          // (T256) the answer slices are the web's: a phone holds the whole files
-  const d = held ? diff(held, m) : { files: Object.keys(m.files).sort(), tiles: true, basemap: true, assets: true,
+  const d = held ? diff(held, m) : { files: Object.keys(m.files).sort(), tiles: true, basemap: true, forest: true, assets: true,
                                      synopsis: true };
   const names = Object.keys(m.files).sort();
   const big = bigFiles(m, held);
@@ -542,7 +548,7 @@ async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string
 
 /** The big files a manifest names, as install puts them: `release/<url>` (an assets url is a folder). */
 const bigPaths = (m: Manifest | null): string[] =>
-  !m ? [] : [...[m.tiles.current?.url, m.tiles.mask?.url, m.basemap?.url, m.tiles.assets?.url]
+  !m ? [] : [...[m.tiles.current?.url, m.tiles.mask?.url, m.basemap?.url, m.forest?.url, m.tiles.assets?.url]
     .filter((u): u is string => !!u).map((u) => `release/${u.replace(/\/$/, "")}`),
     ...(m.synopsis?.sha256 ? [synopsisPath(m.synopsis.sha256)] : [])];
 

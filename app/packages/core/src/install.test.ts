@@ -113,6 +113,8 @@ describe("(T298) the first download: mobile data, the notification, the fish say
     expect(MOBILE_DATA_WORDS.saved).toBe("Saved. Change this any time in More → Settings.");
     expect(Object.values(MOBILE_DATA_WORDS.choices)).toEqual(["Always", "Ask", "Wi-Fi only"]);
     expect(DOWNLOAD_NOTE_WORDS.text(DOWNLOAD_NOTE_WORDS.files.basemap, 274_500_000)).toBe("Base map · 274.5 MB");
+    // (T1443) the forest picture is named as the base map it belongs to
+    expect(DOWNLOAD_NOTE_WORDS.text(DOWNLOAD_NOTE_WORDS.files.forest, 10_690_000)).toBe("Base map · 10.7 MB");
   });
 
   it("the sayings take turns, wrap both ways, and never promise fish", () => {

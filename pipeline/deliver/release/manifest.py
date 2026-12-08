@@ -5,6 +5,7 @@
                (T919 c) `assets`: {id, url (the folder), files_sha256, pin, pack: {url, bytes, sha256, unpacked} (the folder as one file;
                `unpacked`: the bytes its members take on disk)}
      "basemap": {id, url, bytes, sha256} | null,
+     "forest": {id, url, bytes, sha256},          (T1443: the forest picture; absent on a release built before it)
      "files":   {"<name>": {url, bytes, gz, sha256, format, section_handles}, …},
      "regulations": {"valid_until": "<date>" | null, "versions": {…}},
      "synopsis": {id, url, bytes, sha256} | null,   (T215: OUR copy of the synopsis PDF, raw, beside the data files)
@@ -63,7 +64,7 @@ def manifest(data_release: str, files: Dict[str, dict], handles16: str, *, tiles
              basemap: Optional[dict] = None, valid_until: Optional[str] = None,
              regs_versions: Optional[dict] = None, sources: Optional[dict] = None,
              bundle: Optional[dict] = None, synopsis: Optional[dict] = None,
-             compatible: Optional[List[str]] = None) -> dict:
+             compatible: Optional[List[str]] = None, forest: Optional[dict] = None) -> dict:
     # (T1269) THE RETIRED NAME IS REFUSED AT RUN TIME, not only by a test over the contract: apps up to 0.9.0 read `lakes`
     # and would light their Depth colouring from it with no depth credit. The lake facts ship as `lake-facts`.
     if LF.RETIRED_FILE in files:
@@ -72,6 +73,8 @@ def manifest(data_release: str, files: Dict[str, dict], handles16: str, *, tiles
     t = {"compatible": compatible or [f"{handles16}.*"], "current": None, "assets": None, "mask": None, **(tiles or {})}
     out = {"format": FORMAT, "data_release": data_release, "tiles": t, "basemap": basemap, "files": files,
            "regulations": {"valid_until": valid_until, "versions": regs_versions}}
+    if forest is not None:
+        out["forest"] = forest
     if sources is not None:
         out["sources"] = sources
     if synopsis is not None:
@@ -292,6 +295,30 @@ def tiles_block(release_root, handles16: str, tiles_meta) -> Optional[dict]:
                          # it: a new file beside the folder); an app that predates `pack` reads `url` as before
                          "pack": {**entry(ensure_pack(a.parent)), "unpacked": unpacked_bytes(a.parent)}}
     return out
+
+
+def forest_block(release_root, forest_meta) -> dict:
+    """(T1443) `forest`: `{id, url, bytes, sha256}` of the released forest picture (`tiles.forest.to_release`), named
+    like the basemap (`basemap_block`) and refused like it: the basemap no longer carries the wood, so a release without
+    the forest would ship a map with none. Its released copy is hashed again here."""
+    import json
+    from pipeline.deliver.tiles.version import sha256_file
+    meta = Path(forest_meta)
+    fix = "python -m pipeline.deliver.tiles.forest --out <tiles>/forest.pmtiles (or --release-only)"
+    if not meta.exists():
+        raise SystemExit(f"release: no released forest picture ({meta} is missing) — the basemap carries no wood; {fix}")
+    m = json.loads(meta.read_text())
+    vid = m.get("forest_version")
+    if not vid:
+        raise SystemExit(f"release: {meta} names no forest_version — {fix}")
+    p = Path(release_root) / "forest" / vid / f"{vid}.pmtiles"
+    if not p.exists():
+        raise SystemExit(f"release: the forest is {vid} but {p} is missing — "
+                         "python -m pipeline.deliver.tiles.forest --release-only")
+    sha = sha256_file(p)
+    if sha != m.get("sha256") or p.stat().st_size != m.get("bytes"):
+        raise SystemExit(f"release: {p} is not the forest {meta} describes — re-run the forest release")
+    return {"id": vid, "url": f"forest/{vid}/{vid}.pmtiles", "bytes": p.stat().st_size, "sha256": sha}
 
 
 def basemap_block(release_root, basemap_meta) -> dict:

@@ -10,6 +10,8 @@
     "color.ui.basemap.ground": "#121618",
     "color.ui.basemap.water": "#31353F",
     "opacity.ground.cover": 1,
+    "shade.forest.saturation": -1,
+    "shade.forest.brightness": 0.145,
     "color.water.mapped": "#38B6DE",
     "color.water.unmapped": "#93A0AB",
     "color.highlight": "#ff77b8",

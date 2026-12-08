@@ -22,7 +22,8 @@ import type { Manifest } from "../manifest";
 
 export type ReplacedVerdict = "live" | "previous" | "replaced" | "not-ours";
 
-type Named = Pick<Manifest, "data_release" | "files" | "tiles" | "basemap"> & { synopsis?: { url?: string } | null };
+type Named = Pick<Manifest, "data_release" | "files" | "tiles" | "basemap"> & { synopsis?: { url?: string } | null;
+  forest?: { url?: string } | null };
 
 /** The paths (relative to the release root) a manifest names, and the folders it names (ending "/"). */
 function namedBy(m: Named): { paths: Set<string>; folders: string[] } {
@@ -34,6 +35,7 @@ function namedBy(m: Named): { paths: Set<string>; folders: string[] } {
   add(m.tiles?.assets?.url);
   add(m.tiles?.assets?.pack?.url);
   add(m.basemap?.url);
+  add(m.forest?.url);                       // (T1443)
   add(m.synopsis?.url);
   return { paths, folders };
 }

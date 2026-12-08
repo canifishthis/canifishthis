@@ -779,12 +779,14 @@ def prepare_side(build_dir: Path) -> None:
     h = Homes.of(build_dir, SIDE)
     for d in (h.tiles, h.release, h.reaches.parent):
         d.mkdir(parents=True, exist_ok=True)
-    live_meta = Path(GENERATED.tiles) / "basemap.meta.json"
-    if live_meta.exists() and not (h.tiles / "basemap.meta.json").exists():
-        (h.tiles / "basemap.meta.json").write_bytes(live_meta.read_bytes())
-    bm = Path(ROOTS.release) / "basemap"
-    if bm.is_dir() and not (h.release / "basemap").exists():
-        (h.release / "basemap").symlink_to(bm.resolve(), target_is_directory=True)
+    # (T1443) and the forest picture the same way: a release names both (`release.manifest.forest_block`)
+    for kind in ("basemap", "forest"):
+        live_meta = Path(GENERATED.tiles) / f"{kind}.meta.json"
+        if live_meta.exists() and not (h.tiles / f"{kind}.meta.json").exists():
+            (h.tiles / f"{kind}.meta.json").write_bytes(live_meta.read_bytes())
+        rel = Path(ROOTS.release) / kind
+        if rel.is_dir() and not (h.release / kind).exists():
+            (h.release / kind).symlink_to(rel.resolve(), target_is_directory=True)
 
 
 def check_side_tiles(tiles: Path, no_tiles: bool) -> None:

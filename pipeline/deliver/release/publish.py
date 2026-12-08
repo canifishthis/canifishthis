@@ -61,6 +61,12 @@ def plan(release: Path, root: Path) -> List[Put]:
         if not p.exists():
             raise SystemExit(f"publish: {p} is the manifest's basemap but missing")
         out.append(Put(bm["url"], p, _type(p), None, IMMUTABLE))
+    wood = m.get("forest")
+    if wood:                                 # (T1443) the forest picture, part of the ground: beside the basemap
+        p = root / wood["url"]
+        if not p.exists():
+            raise SystemExit(f"publish: {p} is the manifest's forest but missing")
+        out.append(Put(wood["url"], p, _type(p), None, IMMUTABLE))
     for name, e in sorted(m["files"].items()):
         p = root / e["url"]
         if not p.exists():

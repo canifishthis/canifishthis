@@ -83,6 +83,9 @@ cpr "$R/$ASSETS" "$D/map-assets/v1" --transfers 16 --header-upload "$IMM" --excl
 cpr "$R/$ASSETS" "$D/map-assets/v1" --transfers 16 --header-upload "$IMM" --include "*.pbf" \
   --header-upload "Content-Type: application/x-protobuf"
 cp_ "$R/$BM" "release/$BM" --header-upload "$IMM"
+# (T1443) the forest picture, beside the basemap, when the release names one (prod_prune never lists release/forest/)
+FOREST=$(q "(m.get('forest') or {}).get('url', '')")
+[[ -z $FOREST ]] || cp_ "$R/$FOREST" "release/$FOREST" --header-upload "$IMM"
 cpr "$R/$REL" "$D/release/$REL" --transfers 16 --include "*.gz" --header-upload "$IMM" \
   --header-upload "Content-Encoding: gzip" --header-upload "Content-Type: application/octet-stream"
 cp_ "$R/$SYN" "release/$SYN" --header-upload "$IMM" --header-upload "Content-Type: application/pdf"

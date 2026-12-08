@@ -18,6 +18,7 @@
           "tileSize": { "type": "number" },
           "maxzoom": { "type": "number" },
           "external": { "type": "boolean", "description": "not produced by our pipeline" },
+          "ground": { "type": "boolean", "description": "(T1443) a raster of ours drawn IN the basemap's ground (the forest), not imagery" },
           "attribution": { "type": "string", "description": "REQUIRED when external is true" }
         }
       }
@@ -47,7 +48,7 @@
           "source": { "type": "string" },
           "sourceLayer": { "type": "string" },
           "geometry": { "enum": ["line", "polygon", "point", "raster"],
-                        "description": "raster: imagery from an external raster source; no colour modes, no source-layer" },
+                        "description": "raster: imagery from an external raster source, or a `ground` raster of ours; no colour modes, no source-layer" },
           "minzoom": { "type": "number" },
           "maxzoom": { "type": "number" },
           "featureIdProperty": {

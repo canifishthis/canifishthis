@@ -28,6 +28,7 @@ import { COPY_CASING, COPY_FILL, COPY_LINE, COPY_SOURCE, EMPTY_COPY, copyFilter 
 import { BASEMAP_LABELS, basemapLabelPaint, placesByImportance, WATER_NAMES } from "./labels";
 import { ATLAS_CREDIT, BASEMAP_CREDIT, creditLayers, creditSources } from "./credits";
 import { withMarkers } from "./markers";
+import { FOREST_KINDS, forestSources, isGroundSource, withForest } from "./forest";
 import { lakeNamesLayer, lookASources, OUR_TOWN_NAMES, quieterGround, regionBandLayer, regionNamesLayer, TOWNS_UNTIL, townDotsLayer, townLayers } from "./look-a";
 
 /** The basemap's layers, cut at its first symbol layer so ours can be placed first. */
@@ -67,7 +68,9 @@ function splitBasemap(flavor: Parameters<typeof basemapLayers>[1], tokens: Token
    */
   const BASEMAP_NAMES_DROPPED = new Set(["places_region"]);
   const OURS_NOW = ["national_park", "park", "protected_area", "nature_reserve",
-                    "military", "naval_base"];
+                    "military", "naval_base",
+                    // (T1443) and the wood and forest, which the basemap no longer ships: the forest picture draws them
+                    ...FOREST_KINDS];
   const all = (basemapLayers("basemap", flavor, { lang: "en" }) as
                { id: string; type?: string; filter?: unknown[] }[])
     .filter((l) => !BASEMAP_NAMES_WATER.has(l.id) && !BASEMAP_NAMES_DROPPED.has(l.id))
@@ -118,7 +121,7 @@ function splitBasemap(flavor: Parameters<typeof basemapLayers>[1], tokens: Token
  */
 function externalRasters(imagery?: string): Record<string, Record<string, unknown>> {
   return Object.fromEntries(Object.entries(MAP_STYLE.sources)
-    .filter(([, v]) => (v as { type?: string }).type === "raster")
+    .filter(([id, v]) => (v as { type?: string }).type === "raster" && !isGroundSource(id))   // (T1443) the forest is ours
     .map(([id, v]) => {
       const own = Object.fromEntries(Object.entries(v as Record<string, unknown>)
         .filter(([k]) => k !== "external" && !k.startsWith("$")));
@@ -161,6 +164,8 @@ const shownIn = <L extends Record<string, unknown>>(shown: boolean, layout: L): 
 
 /** Raster layers (imagery) go UNDER everything of ours; see the layer list below. */
 const isRaster = (l: { type?: string }) => l.type === "raster";
+/** (T1443) The satellite rasters: every raster layer but a ground picture of ours (the forest, `withForest`). */
+const isImagery = (l: { type?: string; source?: string }) => isRaster(l) && !isGroundSource(l.source);
 
 /** The last geometry layer (not a name) drawing a source-layer: where a selection ring over its polygons goes. */
 const lastDrawing = (sourceLayer: string): string | undefined =>
@@ -418,6 +423,8 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
       // (T235) ODbL's credit, linked — `credits.ts` holds every credit the map shows
       basemap: { type: "vector" as const, url: tiles.archive(at.basemap), attribution: BASEMAP_CREDIT },
       ...externalRasters(at.imagery),
+      // (T1443) the forest picture, when the app names its archive (`forest.ts`)
+      ...forestSources(at, tiles),
       // `outside` IS a URL — the mask is fetched. `gauges` is not: it is the GeoJSON
       // itself, so it has to be parsed. See `geojsonData` (gaugeDots.ts) for why that distinction
       // cost us an error on every map mount.
@@ -487,14 +494,14 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
       // Ours are the ones that carry a consequence: which water is closed, which land you
       // may not cross, which river you are standing on. They go first; the basemap's
       // decorative labels fill in around them.
-      ...baseBelowLabels,
+      ...withForest(baseBelowLabels, resolveTheme(theme), at),
       /*
        * THE SATELLITE GROUND, directly over the drawn one and under everything else: the
        * Conditions wash, the outside-BC mask (so the province still reads as the place we
        * answer for), our water, and every label. Hidden until the map's `basemap` prop asks
        * for it — see `setBasemap` in the adapter contract.
        */
-      ...(MAP_STYLE.layers as { id: string; type?: string }[]).filter(isRaster),
+      ...(MAP_STYLE.layers as { id: string; type?: string; source?: string }[]).filter(isImagery),
       /**
        * A SHEET OF PAPER OVER THE GROUND, for the Conditions view only.
        *

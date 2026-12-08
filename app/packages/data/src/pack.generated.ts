@@ -2955,6 +2955,9 @@ export interface Manifest {
                      pack?: TileRef & { unpacked?: number } }) | null;
            mask: TileRef | null };
   basemap: TileRef | null;
+  /** (T1443) the forest picture archive (`forest.pmtiles`: the basemap's wood and forest as one z0-10 picture layer),
+   *  fetched like the basemap, only when its id moves; absent on a release built before it: no forest is drawn. */
+  forest?: TileRef | null;
   /** (T215) OUR copy of the synopsis PDF (url relative to the release root, raw bytes); absent on a release built before it.
    *  (T354) `append`: the page index the in-place highlight append needs (absent before it: the book opens the old way). */
   synopsis?: (TileRef & { append?: SynopsisAppend | null }) | null;
