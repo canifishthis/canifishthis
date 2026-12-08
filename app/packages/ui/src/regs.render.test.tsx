@@ -88,7 +88,7 @@ describe("useRegsTarget / useRegulations (through the T09 seam)", () => {
     const st = await fixtureStore();
     let arrive!: (t: RegsTarget) => void;
     const late = new Promise<RegsTarget>((res) => { arrive = res; });
-    const targetFor = async (_s: RegsStore, item: string): Promise<RegsTarget> => (item === "gnis:1" ? { kind: "part", item, partIx: 3 } : late);
+    const targetFor = async (_s: RegsStore, item: string): Promise<RegsTarget> => (item === "gnis:1" ? { kind: "part", item, partIx: 0 } : late);
     const seen: ReturnType<typeof useRegsTarget>[] = [];
     const r = renderHook(({ item }) => { const v = useRegsTarget(st, item as ItemId, null, targetFor); seen.push(v); return v; },
                          { initialProps: { item: "gnis:1" } });

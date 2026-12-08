@@ -211,6 +211,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/ui-native/src/regs/useAnchors.ts": { n: 1, why: "not laid out yet" },
   "packages/ui-native/src/shell/prewarm.native.ts": { n: 1, why: WARM },
   "packages/ui/src/chart.ts": { n: 2, why: `${WARM} (askOnce keeps no failure; the chart's own ask shows and reports)` },
+  "packages/map/src/web/glWorker.ts": { n: 1, why: "(T1375) the probe's Worker constructor that throws is not dropped: its name and message ARE the words of the MapWorkerMissing report it is made for" },
   "packages/ui/src/crashReport.ts": { n: 14, why: "the reporter's own guards: reporting cannot report itself (T1282: the setting's read and write failures are held or reported, no longer listed)" },
   "packages/ui/src/errorLog.ts": { n: 2, why: "logging never breaks logging" },
   "packages/ui/src/hooks/water.ts": { n: 2, why: `${UNCACHE}; ${WARM}` },
