@@ -64,7 +64,7 @@ sheet was checked against (0.7.7, versionCode 29).
 - Notifications are made on the phone; nothing is sent to a server for them. Android may check less often while the phone is idle (about every 15 minutes at best).
 
 ### Settings (More -> Settings) (next build; build 29 has the same controls on the More tab, T703)
-- Data: "Download over mobile data": Always / Ask / Wi-Fi only (phone). The first download is about 500 MB and updates can be hundreds of MB. Wi-Fi only waits for Wi-Fi, then starts by itself.
+- Data: "Download over mobile data": Always / Ask / Wi-Fi only (phone). The first download is about 300 MB and updates can be hundreds of MB. Wi-Fi only waits for Wi-Fi, then starts by itself.
 - Data: "Low-bandwidth mode": Automatic / On / Off. It is a website setting only; it is not drawn on the phone.
 - Privacy: "Send crash reports": on by default; off sends nothing.
 - Display: the colour palette (Light, Dark, Colour-blind).
@@ -74,7 +74,7 @@ sheet was checked against (0.7.7, versionCode 29).
 - A Share button on a water sends a canifishthis.ca link (the same address the website opens) through the phone's share sheet: it carries the water, the view and the place, and the day when it is not today.
 
 ### Offline and updates
-- The phone downloads the data release (regulations, map tiles, basemap, about 500 MB first time); after that the rules and the map work without a connection.
+- The phone downloads the data release (regulations, map tiles, basemap, about 300 MB first time); after that the rules and the map work without a connection.
 - Needs a connection: live gauge readings, in-season and salmon feeds, weather, satellite imagery, sending reports.
 - Updates: a newer data release is offered with the app's update check; large ones follow the mobile-data setting. The More tab lists each source with its date and a freshness dot.
 - Offline, the app says "Offline - showing what's saved on this device".

@@ -30,6 +30,8 @@ Severity: low. Depends: T1403 item 4. Size: M. Owner: the look (pictures first).
   one "Units" row in Settings (Metric: m, cm, km, °C | Imperial: ft, in, mi, °F) replaces "Depth units"; skipping keeps Metric.
 - [x] 2026-12-08 — Size limits under Imperial → "cm, inches in brackets (Recommended)": "50 cm (19.7 in)", the legal cm
   number first and never rounded.
+- [x] 2026-12-08 — Inches the regulations already print ("50 cm (20 in)", Vedder picture) → "A: keep printed": the book's
+  "(20 in)" stays word for word in Metric and Imperial; "(19.7 in)" only where the book gives no inches.
 
 ## Built (b012/4-units, 2026-12-08)
 - One stored choice, `Units` = Metric | Imperial (core `units.ts`; @app/ui `createUnitsSetting` / `UnitsRoot` / `useUnits`;

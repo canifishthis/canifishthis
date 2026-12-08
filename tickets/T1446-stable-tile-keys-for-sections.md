@@ -60,3 +60,5 @@ taps resolve to the same section on web + phone. Size: M. Depends: none.
 
 - [x] 2026-12-08 — ship in 0.12.0 or move to 0.12.1 like the forest (cost: one more full atlas build on top of the
   trims, plus phone proof of the patch update path)? Answer: "Ship in 0.12.0".
+- [x] 2026-12-08 — Where the key table lives → "A: R2, with tiles": the gzipped table uploads with each tile release
+  beside the archive, plus a copy beside the promoted tiles on the Mac; not in git.

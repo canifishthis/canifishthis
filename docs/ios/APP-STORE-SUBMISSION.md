@@ -93,7 +93,7 @@ Can I Fish This? is a reference app for British Columbia (Canada) freshwater fis
 
 LOGIN: none. There are no accounts. Every feature is open when the app starts.
 
-FIRST OPEN: the app downloads its data (regulations, map tiles, basemap), about 500 MB (`firstDownloadMB` in the listing source, the one figure every page quotes), once, so it works offline afterwards. A progress screen shows meanwhile. It takes a few minutes on Wi-Fi and continues if you switch apps. Please review on Wi-Fi. Then a short "Before you fish" notice and a short walkthrough, then the map.
+FIRST OPEN: the app downloads its data (regulations, map tiles, basemap), about 300 MB (`firstDownloadMB` in the listing source, the one figure every page quotes), once, so it works offline afterwards. A progress screen shows meanwhile. It takes a few minutes on Wi-Fi and continues if you switch apps. Please review on Wi-Fi. Then a short "Before you fish" notice and a short walkthrough, then the map.
 
 DATA SOURCES: government information. Rules are compiled from the BC Freshwater Fishing Regulations Synopsis and in-season changes (Province of BC), federal salmon notices (Fisheries and Oceans Canada), and river data from the Water Survey of Canada and the BC River Forecast Centre. The app is NOT an official source and is not affiliated with, endorsed by or sponsored by the Province of British Columbia or Fisheries and Oceans Canada. It says so on first open, under More > About, at the foot of each regulations page, and in the store description, with links to the official sources. Licences: More > Sources and licences.
 
