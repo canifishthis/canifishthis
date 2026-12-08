@@ -140,8 +140,9 @@ export function rawBanner(inp: RegsInputs, settled: Settled): RawBanner | null {
   // (T1199 pick D) a closure of a kind of area names the area closing this part, where the release ships the facts
   const pp = inp.partPlace;
   const closeTxt = (r: RuleView) => {
-    const t = unless.has(r.rix) ? (r.facts?.unless_opened || WORDS.NO_WORDS(r.key)) : describe(r, sp) + ".";
-    return pp ? closureLine(t, r.export.parts?.where, pp.fact, pp.areas) : t;
+    const u = unless.has(r.rix);
+    const t = u ? (r.facts?.unless_opened || WORDS.NO_WORDS(r.key)) : describe(r, sp) + ".";
+    return pp ? closureLine(t, r.export.parts?.where, pp.fact, pp.areas, u) : t;
   };
   const list = (rules.length ? rules : [b])
     .filter((r, i, a) => a.findIndex((x) => describe(x, sp) === describe(r, sp) && x.rank === r.rank) === i);

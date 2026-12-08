@@ -122,7 +122,9 @@ describe("closureLine: the closure names its area (T1199 pick D)", () => {
   });
   it("a reserve closure reads 'No fishing in <reserve>.' (owner 2026-12-08)", () => {
     const skeena = fact({ areas: [{ a: "er:skeena", in: "whole", binds: "closes" }] });
-    expect(closureLine("No fishing.", "in ecological reserves", skeena, AREAS)).toBe("No fishing in Skeena River Eco Reserve.");
+    expect(closureLine("No fishing for any game fish.", "in ecological reserves", skeena, AREAS)).toBe("No fishing in Skeena River Eco Reserve.");
+    expect(closureLine("Closed unless opened.", "in ecological reserves", skeena, AREAS, true))
+      .toBe("Closed unless opened. (Skeena River Eco Reserve)");
   });
   it("a closure of another kind, another rule, or no fact: the line as it is", () => {
     expect(closureLine("No fishing.", "in ecological reserves", yoho, AREAS)).toBe("No fishing.");

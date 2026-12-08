@@ -20,6 +20,7 @@ import { WEEKDAYS } from "../calendar.generated";
 import { classBadgeOf } from "./classBadge";
 import { nameUnder, WATER_MAP_WORDS, type PartPlaces } from "../waterNav";
 import { reportOnce } from "../failure";
+import { composeNames, kmSpans, type PlacePiece } from "../place";
 
 /** (T517) Each part's name as the water map names the entry holding it, by part index: `@app/core` `entryNames` over
  *  the SAME `mergeNav(group, live salmon key)` the map draws (`@app/ui` `useMapEntries`), so the header, the Parts sheet
@@ -44,10 +45,31 @@ export function partNameOf(inp: RegsInputs, partIx: number, names: PartNames | n
     if (own === undefined) throw new Error(`regs: the map names no part ${partIx} of ${it.id}`);
     return own;
   }
+  // (T1191) where the release ships the place facts: the one place composer over the water's UNJOINED parts (no map
+  // joins them here), its tidal pieces left out as the map leaves them
+  const composed = composedName(inp, partIx);
+  if (composed !== null) return composed;
   // (T1140, owner 2026-11-25 17:31: "The data's own label") a part with no ends of a water of several: the release's
   // own words for it, as the map names it (`waterNav` `partName`); a water of one part is its water
   if (p.lo === null && p.hi === null && p.runs && nParts(inp) > 1) return p.runs;
   return spanName(inp.statics.ends, it.name, p);
+}
+
+/** (T1191) Part `partIx`'s name by `composeNames` over every part of its water but the tidal ones, each with its ends and
+ *  km span (`kmSpans`); null: a release without the facts. A part with no fact in one that ships them throws. */
+function composedName(inp: RegsInputs, partIx: number): string | null {
+  const it = inp.item!, pp = inp.partPlace;
+  if (!pp?.parts) return null;
+  const spans = kmSpans(it.parts.map((q) => q?.km ?? null));
+  const entries: { ix: number; piece: PlacePiece }[] = [];
+  it.parts.forEach((q, k) => {
+    const fact = pp.parts!.get(k);
+    if (!fact) throw new Error(`regs: ${it.id} part ${k} has no place facts in a release that ships them`);
+    if (fact.shape !== "tidal") entries.push({ ix: k, piece: { fact, lo: q?.lo ?? null, hi: q?.hi ?? null, km: spans[k] ?? null } });
+  });
+  const at = entries.findIndex((e) => e.ix === partIx);
+  if (at < 0) return null;
+  return composeNames(it.name, entries.map((e) => e.piece), inp.statics.ends, pp.areas).names[at]!;
 }
 const SUB_MAX = 150;
 const nParts = (inp: RegsInputs) => inp.item?.parts.filter(Boolean).length ?? 0;

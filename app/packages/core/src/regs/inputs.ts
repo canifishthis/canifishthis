@@ -54,8 +54,10 @@ export interface RegsInputs {
                    readonly picker: Picker | null; readonly steelhead: 1 | 2 | null } | null;
   readonly partIx: number;
   /** (T1191) the page's part's place facts and the release's `display.areas`, where the release ships them; absent: an
-   *  older release (nothing composed from them) */
-  readonly partPlace?: { readonly fact: PlaceFact; readonly areas: AreasTable } | null;
+   *  older release (nothing composed from them). `parts`: every part's facts by part index (a name asked with no map
+   *  composes the water's unjoined parts, `partNameOf`). */
+  readonly partPlace?: { readonly fact: PlaceFact; readonly areas: AreasTable;
+                         readonly parts?: ReadonlyMap<number, PlaceFact> } | null;
   readonly place: { readonly label: string; readonly name: string } | null;   // an unnamed section: place label + names[kind]
   readonly key: AkeyRow | null;                             // null = outside B.C. (or an item with no rule set on this part)
   /** (T672) the tapped part has no key because it is the release's TIDAL piece (the store's `part.tidal`: its `xpart`

@@ -248,3 +248,28 @@ describe("(T1140) headerOf: the line to the other parts, never a count", () => {
     } finally { undo(); }
   });
 });
+
+// (T1191) SEO and a page before its map is read name a part with NO map names: where the release ships the place facts,
+// the one place composer over the water's unjoined parts (tidal pieces out), with each part's km span.
+// MUTATION: return null first in `composedName` -> the eco reserve parts read by their ends; keep the tidal piece ->
+// the one-part water gains a locator ("Mouth → Source").
+describe("(T1191) partNameOf with no map names composes the unjoined parts", () => {
+  const AREAS = { "er:s": { kind: "eco_reserve", long: "Skeena River Ecological Reserve", short: "Skeena River Eco Reserve" } } as const;
+  const f = (x: object = {}) => ({ v: 1, shape: "stem", ch: 0, areas: [], why: [], rb: { lo: null, hi: null }, ...x });
+  const ins = f({ areas: [{ a: "er:s", in: "whole", binds: "closes" }], why: [{ kind: "area", a: "er:s" }] });
+  const page = (parts: (PartFacts | null)[], facts: object[], partIx: number) =>
+    ({ ...inputs({ parts, partIx, name: "Skeena River" }),
+       partPlace: { fact: facts[partIx], areas: AREAS, parts: new Map(facts.map((x, k) => [k, x])) } }) as unknown as RegsInputs;
+  it("alike parts by their km; the names are the composer's", async () => {
+    const { partNameOf } = await import("./header");
+    const inp = page([part("", "mouth", "b", { km: 63.5 }), part("", "b", "b", { km: 66.6 }), part("", "b", "b", { km: 72.25 })],
+                     [f(), ins, ins], 1);
+    expect([0, 1, 2].map((k) => partNameOf(inp, k, null))).toEqual(["Mouth → B", "Inside Skeena River Eco Reserve (km 63.5–66.6)",
+                                                                    "Inside Skeena River Eco Reserve (km 66.6–72.3)"]);
+  });
+  it("a tidal piece is left out, as the map leaves it: a water of one other part is its own name (no locator)", async () => {
+    const { partNameOf } = await import("./header");
+    const inp = page([part("", "mouth", "source", { km: 10 }), null], [f(), f({ shape: "tidal" })], 0);
+    expect(partNameOf(inp, 0, null)).toBe("Skeena River");
+  });
+});

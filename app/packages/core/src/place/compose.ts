@@ -46,7 +46,7 @@ export const PLACE_WORDS = {
   /** (T1199 pick D, owner 2026-12-07: "D: name the area in the line") */
   closureArea: (line: string, areas: readonly string[]) => `${line} (${areas.join(" and ")})`,
   /** (T1199 pick D on a reserve, owner 2026-12-08: "'No fishing in <reserve>.' (Recommended)") */
-  closureIn: (line: string, areas: readonly string[]) => `${line.replace(/\.$/, "")} in ${areas.join(" and ")}.`,
+  noFishingIn: (areas: readonly string[]) => `No fishing in ${areas.join(" and ")}.`,
   /** (T1425 pick B, owner 2026-12-08: "the region + near town is good"; no same-name badge) */
   nearTown: (town: string) => `near ${town}`,
   whichOne: (region: string, line: string | null) => (line ? `${region} · ${line}` : region),
@@ -196,8 +196,9 @@ export function placeChips(fact: PlaceFact, areas: AreasTable, closedAllYear: bo
 }
 
 /** The rule place words (`rule.parts.where`) that close a kind of area, the area kind each is, and how the line says it:
- *  a reserve's "No fishing." takes the reserve in place of the kind ("No fishing in Skeena River Eco Reserve."); a
- *  park's line has its own words (the permit), so the park follows in brackets. */
+ *  the reserve rule ("No fishing in ecological reserves") closes ALL fishing, so its line is the owner's sentence with the
+ *  reserve in place of the kind ("No fishing in Skeena River Eco Reserve."); a park's line has its own words (the
+ *  permit), so the park follows in brackets. An "unless opened" line keeps its words either way. */
 const CLOSURE_KINDS: readonly (readonly [RegExp, AreaWords["kind"], "in" | "after"])[] = [
   [/^in national parks$/i, "national_park", "after"],
   [/^in ecological reserves$/i, "eco_reserve", "in"],
@@ -207,10 +208,11 @@ const CLOSURE_KINDS: readonly (readonly [RegExp, AreaWords["kind"], "in" | "afte
  * (T1199 pick D, owner 2026-12-07: "D: name the area in the line") A closure line whose rule closes a KIND of area (its
  * place words `where`: "in national parks", "in ecological reserves") names the area of that kind that closes this
  * part: "Closed unless opened by Parks Canada — a national park fishing permit is required. (Yoho National Park)"; a
- * reserve's "No fishing." reads "No fishing in Skeena River Eco Reserve." The line as it is where no area of that kind
- * closes the part, or with no facts.
+ * reserve closure reads "No fishing in Skeena River Eco Reserve." (`unless`: the line is the rule's "unless opened"
+ * words, kept). The line as it is where no area of that kind closes the part, or with no facts.
  */
-export function closureLine(line: string, where: string | null | undefined, fact: PlaceFact | null, areas: AreasTable): string {
+export function closureLine(line: string, where: string | null | undefined, fact: PlaceFact | null, areas: AreasTable,
+                            unless = false): string {
   if (!fact || !where) return line;
   const hit = CLOSURE_KINDS.find(([re]) => re.test(where.trim()));
   if (!hit) return line;
@@ -218,7 +220,7 @@ export function closureLine(line: string, where: string | null | undefined, fact
   const names = fact.areas.filter((a) => a.binds === "closes").map((a) => area(areas, a.a))
     .filter((w) => w.kind === kind).map((w) => w.short);
   if (!names.length) return line;
-  return form === "in" && line.endsWith(".") ? PLACE_WORDS.closureIn(line, names) : PLACE_WORDS.closureArea(line, names);
+  return form === "in" && !unless ? PLACE_WORDS.noFishingIn(names) : PLACE_WORDS.closureArea(line, names);
 }
 
 /** A search water of a shared name: its regions, the town it is described by (`describeBy`, the search row's), its point. */

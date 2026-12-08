@@ -134,7 +134,7 @@ export async function loadRegsInputs(store: InputsStore, target: RegsTarget, day
   // (T1191, T1199 pick D) the page's part's place facts, where the release ships them (the closed banner names its area)
   const fact = places?.parts.get(partIx) ?? null;
   if (places && !fact) throw new RegsInputsError(`regs: ${target.item} part ${partIx} has no place facts in a release that ships them`);
-  return { ...base, notes, mayNeed, item, partIx, place: null, partPlace: places && fact ? { fact, areas: places.areas } : null, key, s: k.s, cell: k.cell, frames: k.frames, year: k.year, ruleset: k.ruleset,
+  return { ...base, notes, mayNeed, item, partIx, place: null, partPlace: places && fact ? { fact, areas: places.areas, parts: places.parts } : null, key, s: k.s, cell: k.cell, frames: k.frames, year: k.year, ruleset: k.ruleset,
            ...k.trout, rules: ruleIndex(stored, viaOf(k.ruleset), sp),
            mergedParts: await mergedParts(store, stored, sp, parts, picker, partIx, day, weekday, calendarYear) };
 }
