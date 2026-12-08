@@ -1,9 +1,9 @@
 # T1339 — Catch before the PR what T1337's first `before_pr.sh` only found after 19 minutes
-Status: IN PROGRESS (b012/5a)
+Status: DONE — 7cd013df5 (b012/5a). Plain-node import check in fast-fail, a deploy node test the change reaches runs in the hook (2.7 s to fail), before_pr names the first failing test; mutation-proved.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1339 | Catch before the PR what T1337's first `before_pr.sh` only found after 19 minutes | OPEN | — | build: items 1-3 below (a cheap check in fast-fail / the pre-push hook, a path-to-test rule) |
+| T1339 | Catch before the PR what T1337's first `before_pr.sh` only found after 19 minutes | DONE (b012/5a) | 7cd013df5 | the hook step and import check failed in 2.7 s on a reintroduced extensionless import |
 
 Found 2026-11-30 on T1337 (perf/T1337-gauge-shards). The first `scripts/before_pr.sh` ran 31 min (app suite plus pipeline tier) and failed on ONE chunk, `pipeline/tests/test_trout_vectors.py::test_the_staging_side_scenario_reaches_test_release_and_writes_test_only` (chunk 103, 8 s): it runs `node --test deploy/staging/test-updates.test.mjs`, which loads `deploy/staging/data-worker.js` under plain node, and the worker had gained `import ... "app/packages/core/src/gaugeShards"` (no extension: node cannot resolve a TypeScript import). The pre-push hook had passed the same change in 179 s ("CHANGED AREAS (--changed): 12 steps"): it did not reach that test. Fixing it cost a second 19-minute run.
 
