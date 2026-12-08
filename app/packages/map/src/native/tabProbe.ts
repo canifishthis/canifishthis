@@ -4,16 +4,18 @@
  * map, style composed, style handed, style loaded, full frame, look said drawn), and `[work] <label> <ms>` for a piece
  * of synchronous work that held the JS thread 5 ms or more (the style compose, the Facts tab's first mount).
  */
+import { now as clockNow } from "@app/core";
+
 type G = { __openProbe?: boolean };
 const g = globalThis as G;
-const now = (): number => globalThis.performance?.now?.() ?? Date.now();
+const now = (): number => globalThis.performance?.now?.() ?? clockNow();
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
 export const tabProbe = {
   on: (): boolean => !!g.__openProbe,
   /** one step: `ev` and any facts */
   ev(ev: string, more: Record<string, unknown> = {}): void {
-    if (g.__openProbe) console.log(`[tab] ${JSON.stringify({ at: Date.now(), ev, ...more })}`);
+    if (g.__openProbe) console.log(`[tab] ${JSON.stringify({ at: clockNow(), ev, ...more })}`);
   },
   /** time synchronous work; a `[work]` line from 5 ms (the openProbe's own is from 20) */
   work<T>(label: string, f: () => T): T {
