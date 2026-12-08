@@ -71,6 +71,11 @@ def parser() -> argparse.ArgumentParser:
                     help="(T667 slice 8, the mini release) write the layer files and an atlas.meta.json that names NO "
                          "tile version, and run no tippecanoe: a tile set a bundle can be measured against (access, "
                          "T54) that no app can draw. Needs --no-release; refused for the live tiles directory")
+    ap.add_argument("--keys-parent", default="auto", metavar="auto|none|DIR|FILE",
+                    help="(T1446) the key table this build extends (`common/tile_keys.py`). auto (default): the tiles "
+                         "promoted in data/generated/tiles when --out is in data/generated (a live or side build), "
+                         "else those already in --out; none: a first table (key == handle); DIR: a tiles dir whose "
+                         "atlas.meta.json names its tiles; FILE: a tile_keys.txt[.gz] or section_handles.txt")
     ap.add_argument("--write-contract", action="store_true",
                     help="regenerate pipeline/deliver/tiles/tile-contract.json and stop. The app's "
                          "style is checked against it, so a layer rename cannot silently "
@@ -118,7 +123,8 @@ def main() -> None:
         # (T1210) and the lake names, from the lake layer file alone
         print(f"  lake_name      {export.export_lake_names(layer_dir)['lake_name']:>9,}")
         out = tippe.build(layer_dir, out_dir / "atlas.pmtiles",
-                          minzoom=a.minzoom, maxzoom=a.maxzoom, verbose=a.verbose)
+                          minzoom=a.minzoom, maxzoom=a.maxzoom, verbose=a.verbose,
+                          keys=_tile_keys(build_dir, out_dir, a.keys_parent, a.release_root))
         print(f"\n{out}  {out.stat().st_size / 1e6:,.1f} MB   "
               f"tiles took {time.time() - t0:,.0f}s")
         _version_and_release(build_dir, out_dir, out, a.no_release, a.release_root)
@@ -172,11 +178,37 @@ def main() -> None:
         print(f"layers in {layer_dir}")
         return
     out = tippe.build(layer_dir, out_dir / "atlas.pmtiles",
-                      minzoom=a.minzoom, maxzoom=a.maxzoom, verbose=a.verbose)
+                      minzoom=a.minzoom, maxzoom=a.maxzoom, verbose=a.verbose,
+                      keys=_tile_keys(build_dir, out_dir, a.keys_parent, a.release_root))
     mb = out.stat().st_size / 1e6
     print(f"\n{out}  {mb:,.1f} MB   total {time.time() - t0:,.0f}s")
     _version_and_release(build_dir, out_dir, out, a.no_release, a.release_root)
     _check_vintage(out_dir, a.bundle)
+
+
+def keys_parent(spec: str, out_dir: Path, release_root: Path):
+    """(T1446) The parent key table `--keys-parent` names: (table, digest) or None (a first table)."""
+    from pipeline.common import tile_keys as TK
+    if spec == "none":
+        return None
+    if spec == "auto":
+        gen = Path(GENERATED.tiles).resolve().parent
+        inside = Path(out_dir).resolve().is_relative_to(gen)
+        d = Path(GENERATED.tiles) if inside else Path(out_dir)
+    else:
+        d = Path(spec)
+    if d.is_file():
+        table = TK.read_table(d)
+        return table, TK.table_digest(table)
+    builds = sorted(p for p in Path(GENERATED.atlas).glob("*") if p.is_dir())
+    return TK.parent_of_tiles(d, release_root, builds)
+
+
+def _tile_keys(build_dir: Path, out_dir: Path, spec: str, release_root: Path) -> dict[int, int]:
+    """(T1446) Write the key table + `tile-keys` into `out_dir` (read from the parent BEFORE anything is replaced) and
+    return the {handle: key} map the archive's ids are written with."""
+    from pipeline.common import tile_keys as TK
+    return TK.prepare(build_dir, out_dir, keys_parent(spec, out_dir, release_root))
 
 
 def _version_and_release(build_dir: Path, out_dir: Path, archive: Path, no_release: bool,
@@ -185,12 +217,15 @@ def _version_and_release(build_dir: Path, out_dir: Path, archive: Path, no_relea
     `data/release/tiles/<version>/` (the shipped set). The archive in `out_dir` stays where the dev server reads it."""
     from pipeline.atlas.splits.bc_boundary import drawing_copy
     from pipeline.deliver.tiles import version as V
-    v = V.stamp(archive, build_dir)
+    from pipeline.common import tile_keys as TK
+    keys = TK.read_meta(out_dir)                        # (T1446) written by `_tile_keys` before the archive was cut
+    v = V.stamp(archive, build_dir, keys)
     print(f"tile version {v}")
-    _write_sidecar(build_dir, out_dir, v)
+    _write_sidecar(build_dir, out_dir, v, keys)
     if not no_release:
         from pipeline.deliver.tiles.calm import CALM_FILE
-        d = V.to_release(archive, v, Path(release_root), drawing_copy(SOURCE), calm=out_dir / "layers" / CALM_FILE)
+        d = V.to_release(archive, v, Path(release_root), drawing_copy(SOURCE), calm=out_dir / "layers" / CALM_FILE,
+                         keys_dir=out_dir if keys is not None else None)
         print(f"released: {d}")
 
 
@@ -211,7 +246,7 @@ def _check_vintage(out_dir: Path, bundle: Path = GENERATED.bundle / "bundle.sqli
               "--build <this build>")
 
 
-def _write_sidecar(build_dir: Path, out_dir: Path, tile_version: str) -> None:
+def _write_sidecar(build_dir: Path, out_dir: Path, tile_version: str, keys: dict | None = None) -> None:
     """`atlas.meta.json` — the vintage the bundle has to match.
 
     A SEPARATE FILE AND NOT PMTILES METADATA, because the app has to read it on both
@@ -227,6 +262,8 @@ def _write_sidecar(build_dir: Path, out_dir: Path, tile_version: str) -> None:
             "registry": registry_digest_for(build_dir)}     # P2: names and kinds too (informational, P18)
     if tile_version is not None:                            # None: --no-archive, a set with no archive to name
         meta["tile_version"] = tile_version                 # P18: also stamped inside the archive
+    if keys is not None and tile_version is not None:       # (T1446) the ids are keys: the table, its parent
+        meta |= {"tile_keys": keys["tile_keys"], "tile_keys_table": keys["table"], "tile_keys_parent": keys["parent"]}
     # T64: how many sections each layer left out on purpose (`layers/undrawn.json`); the bundle
     # build requires that file whenever this says anything was left out
     from pipeline.deliver.tiles.export import UNDRAWN_FILE

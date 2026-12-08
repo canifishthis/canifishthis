@@ -185,6 +185,16 @@ export function accessTagsFixture(): { bin: Uint8Array; input: { cases: { name: 
   return { bin: new Uint8Array(readFileSync(join(root, "access-tags.bin"))), input: json("input.json"), expected: json("expected.json") };
 }
 
+/**
+ * (T1446) THE TILE KEYS SHARED FIXTURE (`app/fixtures/tile-keys/`, written by the pipeline's encoder and held to it by
+ * `pipeline/tests/test_tile_keys.py`, never by hand): the `tile-keys/1` bytes and `expected.json` (handle by key).
+ */
+export function tileKeysFixture(): { bin: Uint8Array; expected: { section_handles: string; keys16: string; handle_by_key: number[] } } {
+  const root = resolve(__dirname, "../../../../../fixtures/tile-keys");
+  return { bin: new Uint8Array(readFileSync(join(root, "tile-keys.bin"))),
+           expected: JSON.parse(readFileSync(join(root, "expected.json"), "utf8")) as never };
+}
+
 /** (T369) One stream section's line as the fixture lists it: [handle, stream key, from m, to m). */
 export type LineRow = readonly [number, number, number, number];
 

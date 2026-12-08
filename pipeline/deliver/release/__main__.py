@@ -83,10 +83,14 @@ def main(argv=None) -> int:
     import sqlite3
     handles = dict(sqlite3.connect(f"file:{a.bundle}?mode=ro", uri=True).execute("SELECT k, v FROM meta"))[
         "section_handles"]
+    tiles = tiles_block(a.tiles_release_root, handles, a.tiles / "atlas.meta.json")
+    from pipeline.common import tile_keys as TK         # (T1446) keyed tiles ship their key map beside the data
+    keys = (Path(a.tiles_release_root) / "tiles" / tiles["current"]["id"] / TK.BIN) if tiles else None
     d = B.build(bundle=a.bundle, store=a.store, status_index=a.status_index, export_dir=a.export_dir,
                 out_root=a.out_root, data_release=a.data_release, lakes=a.lake_facts, water_facts=a.water_facts,
                 synopsis=syn if syn is not None and syn.exists() else None, reports=a.reports, previous=a.previous,
-                tiles=tiles_block(a.tiles_release_root, handles, a.tiles / "atlas.meta.json"),
+                tiles=tiles, tile_keys=keys if keys is not None and keys.exists() else None,
+                tiles_release_root=a.tiles_release_root,
                 # T75: the released basemap (its sidecar beside the tiles), so a native install can fetch the ground
                 basemap=None if a.no_basemap else basemap_block(a.tiles_release_root, a.tiles / "basemap.meta.json"),
                 # the date each source was last updated, read from the fetched inputs (the app's Data sources screen)

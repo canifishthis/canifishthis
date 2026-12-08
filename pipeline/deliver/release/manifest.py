@@ -1,7 +1,7 @@
 """THE MANIFEST (`app-manifest/2`, MINIMAL-PACKAGING §6.2): what an app reads first, on every launch.
 
     {"format": "app-manifest/2", "data_release": "<id>",
-     "tiles":   {"compatible": ["<handles16>.*"], "current": {id, url, bytes, sha256} | null, "assets": …, "mask": …},
+     "tiles":   {"compatible": ["<handles16>.*" | "<keys16>.*"], "current": {id, url, bytes, sha256} | null, "assets": …, "mask": …},
                (T919 c) `assets`: {id, url (the folder), files_sha256, pin, pack: {url, bytes, sha256, unpacked} (the folder as one file;
                `unpacked`: the bytes its members take on disk)}
      "basemap": {id, url, bytes, sha256} | null,
@@ -260,9 +260,13 @@ def tiles_block(release_root, handles16: str, tiles_meta) -> Optional[dict]:
     version = json.loads(meta.read_text()).get("tile_version")
     if not version:
         return None
-    if not version.startswith(handles16 + "."):
-        raise SystemExit(f"release: the promoted tiles are {version}, not this sid space ({handles16}.*)")
     v = Path(release_root) / "tiles" / version
+    # (T1446) KEYED TILES: their ids are tile keys, and their folder's `tile-keys` maps them to THIS release's handles.
+    # The tile version's prefix is that file's digest, so the pair stays exact: tiles <-> tile-keys <-> data.
+    from pipeline.common import tile_keys as TK
+    space = TK.check_release_file(v / TK.BIN, handles16, version) if (v / TK.BIN).exists() else handles16
+    if not version.startswith(space + "."):
+        raise SystemExit(f"release: the promoted tiles are {version}, not this sid space ({space}.*)")
     if not (v / f"atlas-{version}.pmtiles").exists():
         raise SystemExit(f"release: the promoted tiles are {version} but {v} holds no atlas — "
                          "run the tile step's release copy (python -m pipeline.deliver.tiles) first")
@@ -279,9 +283,11 @@ def tiles_block(release_root, handles16: str, tiles_meta) -> Optional[dict]:
     if kept is not None and kept != proven:
         raise SystemExit(f"release: {v} records other hidden side channels than {meta.parent}/layers holds — the "
                          "promoted tiles are not the build the bundle was proved against; rebuild the tiles")
-    narrow = tiles_compatible(release_root, handles16, version, proven)
+    narrow = tiles_compatible(release_root, space, version, proven)
     if narrow is not None:
         out["compatible"] = narrow
+    elif space != handles16:
+        out["compatible"] = [f"{space}.*"]              # (T1446) every build of this key table, as for handles
     assets = sorted(v.glob("map-assets-*/assets.json"))
     if assets:
         from pipeline.deliver.tiles.assets import ensure_pack, files_sha256, unpacked_bytes

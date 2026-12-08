@@ -12,6 +12,7 @@
 import type { MapHandle } from "./contract";
 import { notFishingKind, type NotFishingKind, type SectionKey } from "@app/core";
 import { MAP_STYLE, STYLE_META } from "./style";
+import { sectionIdOf, sectionOfFeature } from "./tile-keys";
 
 /** The layers whose features ARE sections: the highlightable ones (`featureIdProperty: section_id`). */
 export const SECTION_LAYERS: readonly string[] = STYLE_META.highlightable.map((h) => h.id);
@@ -109,20 +110,12 @@ export const VISIBLE_LAYERS: readonly string[] = ["stream", "lake", "lake_flowin
  *  whether the map DRAWS any of it on screen (`MapProps.onDepthFine`), never the lake file, so the key says what the map shows. */
 export const DEPTH_FINE_LAYERS: readonly string[] = ["depth_band_fine"];
 
-/** A rendered feature's id as a section id: an integer ≥ 0 from a number or a numeric string; else null. */
-export function sectionIdOf(id: unknown): number | null {
-  if (typeof id === "number") return Number.isSafeInteger(id) && id >= 0 ? id : null;
-  if (typeof id === "string" && /^\d+$/.test(id)) {
-    const n = Number(id);
-    return Number.isSafeInteger(n) ? n : null;
-  }
-  return null;
-}
+export { sectionIdOf };
 
-/** The first feature that names a section. */
+/** The first ATLAS feature that names a section, as its handle (`tile-keys.ts`). */
 export function firstSection(features: readonly { id?: unknown }[]): number | null {
   for (const f of features) {
-    const id = sectionIdOf(f.id);
+    const id = sectionOfFeature(f.id);
     if (id !== null) return id;
   }
   return null;
@@ -139,14 +132,14 @@ export function firstSection(features: readonly { id?: unknown }[]): number | nu
 export function isTapTarget(hit: { id: number } | null, lit: ReadonlySet<number>,
                             stillUnder: readonly { id?: unknown }[] | null): boolean {
   if (!hit || !lit.has(Number(hit.id)) || stillUnder === null) return false;
-  return stillUnder.every((f) => { const id = sectionIdOf(f.id); return id !== null && lit.has(id); });
+  return stillUnder.every((f) => { const id = sectionOfFeature(f.id); return id !== null && lit.has(id); });
 }
 
-/** Every section named, once, in the order first seen. */
+/** Every section named by these ATLAS features, once, in the order first seen, as handles (`tile-keys.ts`). */
 export function visibleSections(features: readonly { id?: unknown }[]): number[] {
   const seen = new Set<number>();
   for (const f of features) {
-    const id = sectionIdOf(f.id);
+    const id = sectionOfFeature(f.id);
     if (id !== null) seen.add(id);
   }
   return [...seen];

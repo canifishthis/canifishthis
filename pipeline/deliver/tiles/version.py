@@ -1,9 +1,12 @@
 """THE TILE VERSION (P18, MINIMAL-PACKAGING §6.2): tiles are geometry only and versioned on their own.
 
-    version = "<handles16>.<tilebuild12>"
+    version = "<handles16>.<tilebuild12>"       (tiles whose feature ids are handles, before T1446)
+    version = "<keys16>.<tilebuild12>"          (T1446: tiles whose feature ids are keys, `common/tile_keys.py`)
 
 `handles16` is the atlas's `section_handles` digest: the sid space, which is the ONLY thing a data file must agree on with
-the tiles. `tilebuild12` is the sha256 of the archive's bytes as tippecanoe wrote them, BEFORE this module stamps the
+the tiles. (T1446) A keyed build's prefix is `keys16`, the digest of its `tile-keys` file (key -> handle, which itself
+carries `handles16`): tiles <-> tile-keys <-> data is one exact chain, and the release ships `tile-keys` beside the data.
+`tilebuild12` is the sha256 of the archive's bytes as tippecanoe wrote them, BEFORE this module stamps the
 version into the metadata (a version cannot contain the hash of the bytes that contain it). Two tile builds of one atlas
 are two versions with one `handles16`, and a data release declares `tiles.compatible: ["<handles16>.*"]`.
 
@@ -14,6 +17,7 @@ layer (owner, MINIMAL-PACKAGING §1).
 """
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import re
@@ -37,9 +41,14 @@ def version_id(handles16: str, tilebuild12: str) -> str:
     return f"{handles16}.{tilebuild12}"
 
 
-def stamped_metadata(meta: dict, version: str, handles16: str, labels_registry: str | None) -> dict:
-    """The archive's metadata with the version keys set (and nothing else changed)."""
-    return {**meta, "tile_version": version, "section_handles": handles16, "labels_registry": labels_registry}
+def stamped_metadata(meta: dict, version: str, handles16: str, labels_registry: str | None,
+                     keys: dict | None = None) -> dict:
+    """The archive's metadata with the version keys set (and nothing else changed). (T1446) `keys`: the key table's
+    record (`tile_keys.json`), stamped as `tile_keys` (the version prefix), `tile_keys_table` and `tile_keys_parent`."""
+    out = {**meta, "tile_version": version, "section_handles": handles16, "labels_registry": labels_registry}
+    if keys is not None:
+        out |= {"tile_keys": keys["tile_keys"], "tile_keys_table": keys["table"], "tile_keys_parent": keys["parent"]}
+    return out
 
 
 def _pmtiles(*args: str) -> str:
@@ -84,16 +93,19 @@ def _edit_metadata(archive: Path, meta: dict) -> None:
         Path(fh.name).unlink(missing_ok=True)
 
 
-def stamp(archive: Path, build_dir: Path) -> str:
+def stamp(archive: Path, build_dir: Path, keys: dict | None = None) -> str:
     """Stamp the version into `archive` (in place) and return it. The temp path tippecanoe recorded is normalised
-    first (T305), so the same tiles always hash to the same version."""
+    first (T305), so the same tiles always hash to the same version. (T1446) `keys`: the key table's record the archive's
+    ids were written with (`tile_keys.json`); its `tile_keys` is the version's prefix. Its handles must be this atlas's."""
     from pipeline.common.section_handles import digest_for, registry_digest_for
     handles16 = digest_for(build_dir)
+    if keys is not None and keys.get("section_handles") != handles16:
+        raise SystemExit(f"tiles: the key table maps handles {keys.get('section_handles')}, the atlas is {handles16}")
     raw = read_metadata(archive)
     if normalised_metadata(raw, archive) != raw:
         _edit_metadata(archive, normalised_metadata(raw, archive))
-    version = version_id(handles16, sha256_file(archive, 12))
-    meta = stamped_metadata(read_metadata(archive), version, handles16, registry_digest_for(build_dir))
+    version = version_id(keys["tile_keys"] if keys is not None else handles16, sha256_file(archive, 12))
+    meta = stamped_metadata(read_metadata(archive), version, handles16, registry_digest_for(build_dir), keys)
     _edit_metadata(archive, meta)
     got = read_metadata(archive)
     if got.get("tile_version") != version:
@@ -101,7 +113,8 @@ def stamp(archive: Path, build_dir: Path) -> str:
     return version
 
 
-def to_release(archive: Path, version: str, release_root: Path, boundary: Path, calm: Path | None = None) -> Path:
+def to_release(archive: Path, version: str, release_root: Path, boundary: Path, calm: Path | None = None,
+               keys_dir: Path | None = None) -> Path:
     """`data/release/tiles/<version>/`: `atlas-<version>.pmtiles` + `bc_outside.geojson`. A version folder is immutable
     (its URL is published), so it is never overwritten. The version IS the tiles' content hash (`version_id`), so an
     existing folder whose archive carries the same stamp already holds these tiles: it is reused (T349: a rebuild that
@@ -109,7 +122,11 @@ def to_release(archive: Path, version: str, release_root: Path, boundary: Path, 
 
     (T1276) `calm` is the build's `layers/calm.json`: the folder keeps the record of what this build hides zoomed out
     (`calm.RECORD`), which a later data release reads to decide whether it may pair with these tiles. A reused folder
-    is left as it is (immutable): with no record, no later release pairs with it but by its exact id."""
+    is left as it is (immutable): with no record, no later release pairs with it but by its exact id.
+
+    (T1446) `keys_dir`: the tile build's out dir holding its key table: the folder keeps `tile-keys.bin` (the release
+    file a data release ships beside these tiles), `tile_keys.json` (its record) and `tile_keys.txt.gz` (the table the
+    next tile build extends; never read by the app)."""
     from pipeline.deliver.tiles import boundary as B
     final = release_root / "tiles" / version
     if final.exists():
@@ -129,6 +146,11 @@ def to_release(archive: Path, version: str, release_root: Path, boundary: Path, 
         if calm is not None:
             from pipeline.deliver.tiles import calm as CALM
             CALM.write_record(stage, calm)                   # (T1276) what this build hides zoomed out
+        if keys_dir is not None:
+            from pipeline.common import tile_keys as TK
+            shutil.copy2(Path(keys_dir) / TK.BIN, stage / TK.BIN)
+            shutil.copy2(Path(keys_dir) / TK.META, stage / TK.META)
+            (stage / TK.TABLE_GZ).write_bytes(gzip.compress((Path(keys_dir) / TK.FILENAME).read_bytes(), 9, mtime=0))
         stage.rename(final)
     finally:
         shutil.rmtree(stage, ignore_errors=True)

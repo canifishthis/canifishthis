@@ -1,10 +1,10 @@
 # T1446 — Stable tile keys for sections, so a rebuild changes only the tiles that changed
 
-Status: OPEN — left (Claude): append-only keys in tiles; bundle unchanged
+Status: IN PROGRESS (b012/4) — built keys, pairing, both engines; left: full-atlas churn number, review
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1446 | Stable tile keys for sections, so a rebuild changes only the tiles that changed | OPEN | — | append-only keys in tiles; bundle unchanged |
+| T1446 | Stable tile keys for sections, so a rebuild changes only the tiles that changed | IN PROGRESS (b012/4) | — | full-atlas churn number, review |
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in
@@ -23,3 +23,31 @@ Guards: an append-only check against the last release's keys, a parent-digest ch
 ## Acceptance
 Two rebuilds with a section added change only the tiles around it; the pairing check refuses a mismatched pair;
 taps resolve to the same section on web + phone. Size: M. Depends: none.
+
+## Built (b012/4-keys)
+- Keys: `pipeline/common/tile_keys.py`. The table is one section id per line, key = line number, append-only: a new
+  table keeps every parent line (`check_extends`), new sections go at the end in water order, a retired key is never
+  given to another section (a section that comes back gets its own key back). The first table is the handle order, so
+  the live tiles (whose ids are handles) are the first parent (`parent_of_tiles` finds their `section_handles.txt`).
+- Tile step: `tippe._copy_layer` writes the key as the MVT id (the layer files keep the handle, so the bundle, calm and
+  undrawn readers are unchanged); a handle with no key stops the build. `--keys-parent auto|none|DIR|FILE`.
+- Version: `"<keys16>.<build>"`, keys16 = the first 16 hex of the `tile-keys` file's sha256. Stamped in the archive and
+  `atlas.meta.json`: `tile_keys`, `tile_keys_table`, `tile_keys_parent`. The release folder keeps `tile-keys.bin`,
+  `tile_keys.json` and `tile_keys.txt.gz` (the table the next build extends; ~6 MB gz, uploaded with the tiles).
+- Release file `tile-keys/1` (contract, OPTIONAL, gate 20 kB): key -> handle as runs, with the release's handles.
+- Guards: (1) append-only (`check_extends`); (2) the release refuses tiles whose table is not the live release's tiles'
+  table nor extends it (`release_problems`, `previous` = LATEST); (3) exact pairing: `tiles_block` refuses a key map of
+  other handles or whose digest is not the version prefix, `compatible` = `["<keys16>.*"]`; the app refuses the pair the
+  same way (`tilesPaired` in `pair()` and in the phone's open). `app_gate.MUST_KNOW`: a release that ships `tile-keys`
+  needs an app that reads it (0.12.0): an older app would read a key as a handle. App version bumped to 0.12.0 with a
+  draft changelog entry, because `app_reads --check` requires it for a new format.
+- App: `@app/data` `tileKeys.ts` decodes it (held to the pipeline's bytes by `app/fixtures/tile-keys/`); the boot reads
+  it while the set opens (web: beside paint) into `Booted.tileKeys`; `releaseTiles` hands it with the atlas
+  (`TileEndpoints.keys`). `@app/map` `tile-keys.ts` is the one boundary: reads (tap, visible, lit shapes, web per-tile
+  ids, the phone's tile event, the MVT decoder) go key -> handle; atlas feature-state writes (both renderers, the web
+  colouring target, the phone's batch) go handle -> key. Keyed tiles with no map read resolve nothing.
+- Proof (small build, real tippecanoe, `test_tile_keys.py`): 96 streams z4-z10, one section added before all others:
+  286 of 286 tiles change with handles, 8 with keys (only the tiles the new line is drawn in).
+- Tests fail without the change (mutations: key not written; MUST_KNOW off; pairing check off; append-only check off;
+  map read/write identity; app pairing off). Not covered by a test: the phone colouring hook's call into the helpers
+  (`keyedBatch`, `tileSections` are tested).
