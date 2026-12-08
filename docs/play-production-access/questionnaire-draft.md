@@ -95,7 +95,7 @@ December, sub-tabs scrolling, "Flows into" opening the rules, a slow first switc
 Android). Crash reports were mostly early (0.4.0-0.6.x) and are fixed; the late ones were mostly one search engine's page
 renderer running the website. Testers also said the app was clear (F15, F47). Of the 89 rows: 41 are fixed in a shipped
 release (3 awaiting the owner's read), 12 more are fixed on `main` for 0.12.0, 1 was answered with no change (F49), 3 are
-closed as noise or declined, 19 are in progress and 13 are open and ticketed.
+closed as noise or declined, 20 are in progress and 12 are open and ticketed.
 
 ---
 
@@ -175,7 +175,7 @@ plausible, not that it is met.
 - **The rules are checked against the rule book:** every rule shows its rule-book page; the owner reviewed the
   regulations water by water in a review tool before release (TODO owner: one line on how much was reviewed).
 - **Testers' feedback is answered:** of 89 tester, report and crash rows, 41 are fixed in a shipped release (3 waiting
-  on the owner's check), 12 more are fixed on `main` for 0.12.0, 19 are in progress, 13 are open and ticketed, 1 was
+  on the owner's check), 12 more are fixed on `main` for 0.12.0, 20 are in progress, 12 are open and ticketed, 1 was
   answered with no change and 3 are closed as noise or declined (`feedback-log.md`, 2026-12-08).
 - **0.9.0's numbers (2026-11-24, release r-0aec88ed3edb):** the release ran every check on its own data before staging: the
   app suite (9,471 tests passed, 17 skipped), the feeds worker suite (626 passed), the pipeline's no-data tier on a

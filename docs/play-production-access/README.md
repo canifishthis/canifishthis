@@ -65,7 +65,7 @@ Owner-only steps are marked **[you]**; everything else Claude keeps ready.
 - [ ] `feedback-log.md` current: all tester feedback reaches the owner directly (relayed in chat, or TestFlight / iOS); a
       Play Console testing-feedback item, if one ever comes, is logged too **[Claude writes the rows]**
 - [x] `feedback-log.md` current for the automatic sources: `.venv/bin/python -m pipeline reports` read, every NEW item a
-      row plus a ticket **[Claude]** (2026-12-08: one staging report was unticketed, now F89 / T1427 #3; the TestFlight ids cited in T1426)
+      row plus a ticket **[Claude]** (2026-12-08: one staging report was unticketed, now F89, the owner's T1419; the TestFlight ids cited in T1426)
 - [ ] `releases.md` current through the last release on Closed, each feedback row with its "Fixed in" **[Claude]**
 - [x] The newest production build is on Closed testing (0.11.0, build 50, since 2026-12-05; 0.12.0 goes to Closed when it ships), so testers are on the build we apply with
       **[you: promote; Claude may run the promote, see `runbooks/release-by-hand.md` Step 6]**

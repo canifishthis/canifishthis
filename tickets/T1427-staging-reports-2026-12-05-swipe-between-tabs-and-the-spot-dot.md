@@ -11,8 +11,9 @@ Source: two staging reports, 2026-12-05 (the staging worker; the same tester wro
    (from Rules to Conditions and back).
 2. report ca7db5b634cb4124 (feature): after saving a spot, going back to the map, the spot's dot cannot be tapped.
 3. report 84eb26b5df349e8a (filed as a rule report, 2026-12-05 08:32, on water gnis:24496): "Trying to pan map here
-   causes entire screen to scroll". Found unticketed 2026-12-08 by `pipeline reports`; feedback-log F89. Likely the same
-   gesture conflict item 1's swipe must avoid (the map's pan against the page's scroll); not yet triaged by the owner.
+   causes entire screen to scroll". Found unticketed 2026-12-08 by `pipeline reports`; feedback-log F89. Owner
+   2026-12-08: "this was alreayd fixed? it was the pan on small map caused scrolling issue": it is T1419 (the Info tab's
+   small map; slow drags fixed in #625, a fast Android flick still open there). Nothing to do here.
 
 ## Work
 Reproduce both on an iPhone and on Android. For 1, check whether a swipe between tabs ever existed (then it is a bug) or
@@ -29,6 +30,3 @@ Owner: only if 1 is a new gesture.
   → 2026-12-08 (dialog): item 1 → "Add the swipe in 0.12.0" (a left/right swipe switches a water's tabs on the phones,
   whether or not one existed before; it must not fight the map's pan or the edge-back gesture). Item 2 → "Fix in 0.12.0
   (Recommended)" (a tap on a saved spot's dot opens its page, on both phones).
-- [ ] 2026-12-08 — item 3 (report 84eb26b5df349e8a, panning the map scrolls the whole screen, staging iPhone 0.11.0):
-  fix with item 1 in 0.12.0? Default: reproduce on main with item 1's swipe work and fix it there (the swipe must not
-  fight the map's pan already).
