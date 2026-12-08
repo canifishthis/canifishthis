@@ -23,3 +23,8 @@ Guards: an append-only check against the last release's keys, a parent-digest ch
 ## Acceptance
 Two rebuilds with a section added change only the tiles around it; the pairing check refuses a mismatched pair;
 taps resolve to the same section on web + phone. Size: M. Depends: none.
+
+## Owner
+
+- [x] 2026-12-08 — ship in 0.12.0 or move to 0.12.1 like the forest (cost: one more full atlas build on top of the
+  trims, plus phone proof of the patch update path)? Answer: "Ship in 0.12.0".

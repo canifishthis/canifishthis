@@ -21,3 +21,8 @@ Fixed-size chunks were measured and dropped (a full re-download at every size); 
 An update from the previous release downloads the patch, not the atlas; a corrupt patch falls back to a full
 download; web keeps loading tiles by range. Size: M. Depends: T1446. Later, only if space is a complaint: base +
 overlay archives (~248 MB peak; tile-server change on both platforms).
+
+## Owner
+
+- [x] 2026-12-08 — ship in 0.12.0 or move to 0.12.1 like the forest (cost: one more full atlas build on top of the
+  trims, plus phone proof of the patch update path)? Answer: "Ship in 0.12.0".
