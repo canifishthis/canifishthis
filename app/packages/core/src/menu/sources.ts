@@ -100,6 +100,16 @@ export function sourcesVM(s: LicencesInput): SourcesVM {
 }
 
 const P = PUBLISHERS;
+
+/**
+ * (T1466) THE GAUGE AND WEATHER CREDITS, composed once from the registry (`CREDITS.hydat`, `CREDITS.weather`, their
+ * publisher and licence): the map's credit lines below, the gauges source's attribution (@app/map gaugeDots.ts) and the
+ * spot's weather line (@app/data spots/weather.ts) all read these, none types them again. CC BY 4.0 asks for the
+ * licence named, so the weather line names it.
+ */
+export const GAUGE_CREDIT = `Hydrometric data: ${CREDITS.hydat.from}`;
+export const WEATHER_CREDIT = `Weather from ${CREDITS.weather.from} (${LICENCES[CREDITS.weather.licence].short})`;
+
 /**
  * (T180) THE MAP'S CREDIT LINES (the Shell's `attribution`, drawn at the foot of the Conditions fold), naming the same
  * publishers the Sources and credits page does (`PUBLISHERS`). NO satellite line here: Esri's credit is added by the
@@ -108,10 +118,10 @@ const P = PUBLISHERS;
  */
 export const MAP_CREDITS: readonly string[] = [
   `Basemap ${P.osm} · ${P.protomaps}`,
-  `Hydrometric data: ${P.eccc}`,
+  GAUGE_CREDIT,
   // REQUIRED VERBATIM by the Province wherever a forecast appears — confirmed with the River Forecast Centre: the
   // forecast credit row's words, typed once in `pipeline/common/sources.py` (FORECAST_WORDS)
   CREDITS.forecast.wording,
   `Stocking: ${P.province}, Fisheries Inventory Data Queries`,
-  `Weather from ${P.open_meteo} (${LICENCES.ccBy.short})`,
+  WEATHER_CREDIT,
 ];
