@@ -28,17 +28,12 @@ column keeps its meaning, an installed 0.11.x app reads the release as before.
 Ecological Reserve", "short": "Skeena River Eco Reserve"}}` — `short` is the one place the short form is made
 ("[name] Eco Reserve" everywhere, owner 2026-11-26; "WMA"; "of Canada" dropped).
 
-## `item_place(item_ord, j)` (water file; one row per item that is a search row; T1425)
-```jsonc
-{"v": 1,
- "same": ["<item id>", ...], // the OTHER items with the same display name (case-folded, spaces collapsed); [] when unique
- "regions": ["5"],           // the item's region set (item_area), as areaPhrase reads it
- "town": "<place id>",       // nearest core place of kind city/town/village (never one of the water's own name)
- "km": 12.3,                 // straight line from the town to the water's point (pointOfGeoRows), metres / 1000
- "dir": "NE",                // 8-point bearing from the town to the water
- "tell": "region"}           // the plainest qualifier that is unique among `same`: region | town | line | none
-```
-Only `same` non-empty items need `town` / `km` / `dir` / `tell`; others carry `{"v":1,"same":[],"regions":[...]}`.
+## `item_place(item_ord, j)` (CORE file, beside `item` / `item_area` / `place`; T1425)
+`{"v": 1, "pt": [lon, lat]}`: the water's point as `pointOfGeoRows` defines it (of its parts' midpoints, the one
+nearest the centre of the water's box), written only for search items whose display name (case-folded, spaces
+collapsed) is shared with another. Python ships the point only: the qualifier ("12 km NE of Williams Lake") is
+composed by the app's `tellPlacesApart` (T972, `searchIndex.ts`), the one implementation (T1425: "Reuse it, do not
+write a second one"); the region set is the search row's `regions`.
 
 ## The closure line names the area (T1199 pick D, 2026-12-07)
 A province closure rule shown on a card ("No fishing — in national parks") gets the area: rule→area link per part,
@@ -46,4 +41,4 @@ from `areas[].binds == "closes"`; the composer says "No fishing — in national 
 
 ## Checks Python keeps (a failure stops the build by name)
 every part has a row and a shape; every area id is in display.areas; a side part has `ch >= 1` and a non-empty `why`
-(or it was folded, T1240); `tell` is unique among its `same` (or "none", listed).
+(or it was folded, T1240); every shared-name search item has an `item_place` row.
