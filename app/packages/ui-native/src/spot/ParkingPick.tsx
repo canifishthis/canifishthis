@@ -6,6 +6,7 @@ import type { Camera, TileEndpoints } from "@app/map";
 import { useBackLayer } from "@app/ui";
 import { MapScreen } from "../MapScreen";
 import { Button } from "../Button";
+import { useGroundMap } from "../shell/MapGround";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
 
@@ -14,9 +15,11 @@ export function ParkingPick({ palette, tiles, theme, camera, point, onPoint, onU
   onPoint: (p: { lat: number; lon: number }) => void; onUse: () => void; onCancel: () => void;
 }) {
   useBackLayer(true, onCancel);
+  // (T1378) satellite online, or over a saved corridor offline: the app's one ground and its Layers button
+  const ground = useGroundMap();
   return (
     <View style={{ flex: 1 }}>
-      <MapScreen at={tiles} palette={palette} theme={theme} camera={camera} view="plain"
+      <MapScreen at={tiles} palette={palette} theme={theme} camera={camera} view="plain" {...ground}
                  onMapPoint={(lat, lon) => onPoint({ lat, lon })} marker={point} />
       <View style={{ backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.line, padding: 16, gap: 12 }}>
         <View style={{ gap: 3 }}>
