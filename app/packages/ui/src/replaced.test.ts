@@ -376,8 +376,12 @@ describe("a chunk that is gone after a site deploy (AsyncRequireError)", () => {
   /** Expo's own error for a script that would not load (expo/src/async-require/fetchThenEval.web.ts) */
   const chunkError = () => Object.assign(new Error(`Loading module ${CHUNK} failed.\n(error: ${CHUNK})`),
                                          { name: "AsyncRequireError", type: "error", request: CHUNK });
-  const site = (o: { chunk: number | "down"; page: string }) => siteProbe((async (u: RequestInfo | URL) => {
-    if (String(u) === CHUNK) { if (o.chunk === "down") throw new TypeError("Failed to fetch"); return new Response("", { status: o.chunk }); }
+  const site = (o: { chunk: number | "down" | "html"; page: string }) => siteProbe((async (u: RequestInfo | URL) => {
+    if (String(u) === CHUNK) {
+      if (o.chunk === "down") throw new TypeError("Failed to fetch");
+      if (o.chunk === "html") return new Response("<!doctype html>", { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+      return new Response("", { status: o.chunk, headers: { "content-type": "application/javascript" } });
+    }
     if (String(u) === SITE) return new Response(o.page, { status: 200 });
     return new Response("", { status: 404 });
   }) as typeof fetch, ENTRY, SITE);
@@ -479,15 +483,17 @@ describe("a chunk that is gone after a site deploy (AsyncRequireError)", () => {
     expect([now.name, now.message, now.cause]).toEqual(["AsyncRequireError",
       `fetch failed, then the chunk loaded when asked again (the line, not this app): ${e.message}`, e]);
     expect({ message: e.message, name: e.name }).toEqual(was);   // derived, never written
-    // another answer (a 5xx, a 403): not told apart here, reported as it is
-    for (const u of undo.splice(1)) u();
-    install(site({ chunk: 503, page: "" }));
-    const odd = chunkError();
-    reportFailure(odd);
-    await settle();
-    expect(reported[1]).toBe(odd);
-    reported.splice(1);
-    for (const u of undo.splice(1)) u();
+    // another answer (a 5xx, or a 200 that is an HTML page in the chunk's place): not told apart here, reported as it is
+    for (const chunk of [503, "html"] as const) {
+      for (const u of undo.splice(1).reverse()) u();
+      install(site({ chunk, page: "" }));
+      const odd = chunkError();
+      reportFailure(odd);
+      await settle();
+      expect(reported[1]).toBe(odd);
+      reported.splice(1);
+    }
+    for (const u of undo.splice(1).reverse()) u();
     install(site({ chunk: "down", page: "" }));
     const down = chunkError();
     const before = { ...down, message: down.message, name: down.name };

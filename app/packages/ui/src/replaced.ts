@@ -160,8 +160,8 @@ export type SiteProbe = (chunkUrl: string | null) => Promise<"replaced" | "live"
  * The site probe over `f`: `entry`, this page's entry script's path (null: none known, a dev server — nothing can be
  * told); `site`, the site's own page (`/`). The chunk is asked for again, fresh: a 404, and the site's page (fresh) no
  * longer names this page's entry — `replaced` (the site was deployed since this page opened); a 404 while it still names
- * it — `live` (the chunk is missing from the live deploy: a defect); (T1016, crash b99224ef706d45c9) a 2xx — `present`
- * (the chunk is there: the first load failed on the line); any other answer — `unknown`. No answer at all: the fetch's
+ * it — `live` (the chunk is missing from the live deploy: a defect); (T1016, crash b99224ef706d45c9) a 2xx that is not an
+ * HTML page — `present` (the chunk is there: the first load failed on the line); any other answer — `unknown`. No answer at all: the fetch's
  * own failure (the line's), thrown; (T1016 review) both asks are aborted after `timeoutMs`.
  */
 export function siteProbe(f: typeof fetch, entry: string | null, site: string, timeoutMs = LOOK_MS): SiteProbe {
@@ -171,7 +171,8 @@ export function siteProbe(f: typeof fetch, entry: string | null, site: string, t
     const timer = setTimeout(() => stop.abort(), timeoutMs);
     try {
       const r = await f(chunkUrl, { cache: "no-store", signal: stop.signal });
-      if (r.ok) return "present";
+      // (review) a page in its place (an SPA fallback, a captive portal) is not the chunk: told apart by its type
+      if (r.ok) return /text\/html/i.test(r.headers.get("content-type") ?? "") ? "unknown" : "present";
       if (r.status !== 404) return "unknown";
       const page = await f(site, { cache: "no-store", signal: stop.signal });
       if (!page.ok) throw new Error(`the site's page could not be read to explain a missing chunk: ${site}: HTTP ${page.status}`);
