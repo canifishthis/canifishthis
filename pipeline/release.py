@@ -680,8 +680,10 @@ class CloneLacksCommit(RuntimeError):
     """(T1147) this clone does not hold a commit the release needs and `git fetch` could not bring it: the words say what
     to do, not that the data is missing. `args[0]` = the commit id."""
 
-    def __init__(self, rev: str):
-        super().__init__(f"this clone does not have commit {rev}: git fetch origin --tags")
+    def __init__(self, rev: str, why: str = ""):
+        # a branch (`origin/<name>`) is not a tag: plain `git fetch origin` brings it
+        fix = "git fetch origin" if "/" in rev else "git fetch origin --tags"
+        super().__init__(f"this clone does not have commit {rev}: {fix}" + (f" (git said: {why})" if why else ""))
 
 
 def beyond_build_numbers(a: str, b: str) -> list[str]:
@@ -690,8 +692,10 @@ def beyond_build_numbers(a: str, b: str) -> list[str]:
     raises `CloneLacksCommit`."""
     for rev in (a, b):
         if not git_has_commit(rev):
-            if subprocess.run(["git", "fetch", "-q", GH_REMOTE, rev], cwd=REPO_ROOT, capture_output=True).returncode:
-                raise CloneLacksCommit(rev)
+            got = subprocess.run(["git", "fetch", "-q", GH_REMOTE, rev], cwd=REPO_ROOT, capture_output=True)
+            if got.returncode:
+                lines = got.stderr.decode(errors="replace").strip().splitlines()
+                raise CloneLacksCommit(rev, lines[-1] if lines else "")
     names = [x for x in _git("diff", "--name-only", a, b).decode().splitlines() if x]
     out = [x for x in names if x != APP_JSON_REL]
     if APP_JSON_REL in names:

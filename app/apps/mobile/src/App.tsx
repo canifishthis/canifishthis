@@ -248,8 +248,8 @@ export default function App() {
   // (T315) and every station's last week kept on the phone (each station file read, and the publisher's feed-wide
   // newest rows on each feed update): offline, a Conditions chart still draws its measured line, "as of" its age
   // (T676 item 2) ONE FEED GATE, the release gate's version rule: an index stamped for a newer app is refused by its
-  // reader (the capture answers) and raises the update prompt (`updates.needsApp`). The web is never gated (its code
-  // ships with its data), as for the release
+  // reader (the capture answers) and raises the update prompt (`updates.needsApp`). The web's feeds are not gated yet:
+  // the release's in-session apply is (T1064 item 2); the feed gate and the web's boot follow in T1465
   const feedGate = useMemo(() => createFeedGate(WEB && process.env.EXPO_PUBLIC_RELEASE_GATE !== "1" ? null : APP_VERSION), []);
   const feed = useMemo(() => httpFeed(FEED, liveFetch(SHARED_FETCH), {
     indexHeld: true, history: gaugeHistory(openGaugeHistoryStore()),
@@ -333,8 +333,8 @@ export default function App() {
     salmonFeed, deferUpdate: true, net: NET, background: backgroundDownloads, mobileData: mobileGate, beforeBackground,
     // (T722 F6) iOS: the release is kept out of the device's backup (null on Android and the web)
     noBackup: excludeFromBackup,
-    // (T251) a phone's requests name the app; its first install is gated by the release's minAppVersion (the web's app
-    // ships with its data: never gated)
+    // (T251) a phone's requests name the app; its first install is gated by the release's minAppVersion (the web's boot
+    // is not gated yet: a fresh load runs the site's newest code; T1465)
     ...(WEB ? {} : { fetch: DATA_FETCH, appVersion: APP_VERSION }),
   }), [feed, salmonFeed, mobileGate, beforeBackground]), tries.attempt, tries.quiet);
   const settleTries = tries.settle;

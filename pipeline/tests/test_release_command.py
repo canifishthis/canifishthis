@@ -2855,5 +2855,5 @@ def test_a_clone_lacking_the_rc_commit_says_so_when_the_fetch_fails(tmp_path, mo
     monkeypatch.setattr(R, "REPO_ROOT", str(here))
     with pytest.raises(R.CloneLacksCommit) as e:
         R.beyond_build_numbers(c1, c2)
-    assert str(e.value) == f"this clone does not have commit {c2}: git fetch origin --tags"
+    assert str(e.value).startswith(f"this clone does not have commit {c2}: git fetch origin --tags (git said: ")
     assert isinstance(e.value, RuntimeError)
