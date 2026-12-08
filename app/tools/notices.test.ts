@@ -39,4 +39,10 @@ describe("the committed list is the lockfile's now (the check `pnpm notices` run
       expect(readFileSync(f, "utf8").length, n.name).toBeGreaterThan(200);
     }
   });
+  it("the three packages with no licence file: upstream texts as they are, and the standard MIT text with its holder", () => {
+    const text = (slug: string) => readFileSync(join(APP, "LICENSES/packages", `${slug}.txt`), "utf8");
+    for (const slug of ["pmtiles", "protomaps__basemaps"])
+      expect(text(slug), slug).toBe(readFileSync(join(APP, "tools/notices-upstream", `${slug}.txt`), "utf8"));
+    expect(text("expo-in-app-updates").startsWith("MIT License\n\nCopyright (c) SohelIslamImran\n")).toBe(true);
+  });
 });

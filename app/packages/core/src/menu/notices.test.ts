@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { NOTICES } from "../notices.generated";
 import { SITE_ORIGIN } from "../share";
-import { NOTICE_WORDS, noticesVM } from "./notices";
+import { NOTICE_LICENCE_NAMES, NOTICE_WORDS, noticesVM } from "./notices";
 
 describe("the open-source notices on the Sources page (T1100)", () => {
   it("says its words whole", () => {
@@ -20,7 +20,11 @@ describe("the open-source notices on the Sources page (T1100)", () => {
     }
   });
   it("says a two-licence package in plain words, not the raw SPDX", () => {
-    expect(noticesVM().rows.find((r) => r.name === "@expo-google-fonts/archivo")!.licence).toBe("MIT and OFL-1.1");
+    expect(noticesVM().rows.find((r) => r.name === "@expo-google-fonts/archivo")!.licence).toBe("MIT licence and SIL Open Font Licence 1.1");
+  });
+  it("gives every licence in the list a plain name", () => {
+    for (const n of NOTICES) expect(NOTICE_LICENCE_NAMES[n.licence], n.name).toBeDefined();
+    expect(NOTICE_LICENCE_NAMES["BSD-3-Clause"]).toBe("BSD 3-clause licence");
   });
   it("names the libraries the owner found missing, and the three fonts (T1100)", () => {
     const names = noticesVM().rows.map((r) => r.name);

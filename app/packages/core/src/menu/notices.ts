@@ -16,10 +16,22 @@ export const NOTICE_WORDS = {
   textFor: (name: string) => `Licence text for ${name}`,
 } as const;
 
+/** the licence ids the list may hold (build-notices.mjs ALLOWED), each in plain words */
+export const NOTICE_LICENCE_NAMES: Readonly<Record<string, string>> = {
+  "MIT": "MIT licence",
+  "ISC": "ISC licence",
+  "BSD-2-Clause": "BSD 2-clause licence",
+  "BSD-3-Clause": "BSD 3-clause licence",
+  "Apache-2.0": "Apache licence 2.0",
+  "0BSD": "Zero-clause BSD licence",
+  "OFL-1.1": "SIL Open Font Licence 1.1",
+  "MIT AND OFL-1.1": "MIT licence and SIL Open Font Licence 1.1",
+};
+
 export interface NoticeRowVM { readonly name: string; readonly licence: string; readonly url: string }
 export interface NoticesVM { readonly title: string; readonly intro: string; readonly rows: readonly NoticeRowVM[] }
 
 export const noticesVM = (): NoticesVM => ({
   title: NOTICE_WORDS.title, intro: NOTICE_WORDS.intro,
-  rows: NOTICES.map((n) => ({ name: n.name, licence: n.licence.replace(/ AND /g, " and "), url: `${SITE_ORIGIN}/licences/${n.slug}.txt` })),
+  rows: NOTICES.map((n) => ({ name: n.name, licence: NOTICE_LICENCE_NAMES[n.licence] ?? n.licence, url: `${SITE_ORIGIN}/licences/${n.slug}.txt` })),
 });

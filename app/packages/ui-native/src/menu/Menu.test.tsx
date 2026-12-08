@@ -435,7 +435,7 @@ describe("a page", () => {
     // (T1100) the open-source list: a row for each shipped package, its licence, and "Licence text ↗" to our own copy
     const notices = screen.getByTestId("sources-notices");
     expect(notices.querySelector("[role=heading], [role=header]")?.textContent).toBe("Open-source software and fonts");
-    expect(screen.getByTestId("notice-maplibre-gl").textContent).toBe("maplibre-glLicence: BSD-3-ClauseLicence text ↗");
+    expect(screen.getByTestId("notice-maplibre-gl").textContent).toBe("maplibre-glLicence: BSD 3-clause licenceLicence text ↗");
     expect(screen.getAllByRole("link", { name: /^Licence text for / }).length).toBe(screen.getAllByTestId(/^notice-/).length);
     // references only: the More tab's dates and dots are not drawn a second time here
     expect([page.querySelectorAll("[data-testid^=fresh-]").length,

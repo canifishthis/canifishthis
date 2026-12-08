@@ -1,6 +1,6 @@
 # T1380 — Rules words: glossary page-reference buttons are hard to tap; Sources shows two lists the reader does not understand
 
-Status: IN PROGRESS — 0.12.0 (UI); built on feat/T1380-T1100-sources; left (Claude): review, merge, the glossary highlight box (terms carry no box), phone pictures
+Status: IN PROGRESS — 0.12.0 (UI); glossary page link and Sources pick A built (PR #694: 6dfc67df6, a3f6f7ec4); open on purpose: the Synopsis highlight box (needs the pipeline to emit a row box per term; terms carry none) and phone pictures
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
