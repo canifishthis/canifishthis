@@ -20,6 +20,23 @@ export function pressSpot(m: SpotMarker, spots: Pick<MapSpots, "onOpen" | "onLis
   else spots.onList(p.ids);
 }
 
+/**
+ * (T1427, staging report 2026-12-05: "the spot's dot cannot be tapped") THE MARK A TAP LANDED ON, BY WHAT THE MAP DREW under
+ * the finger: the spot layers' features in the tap's 44 px box (`SPOT_PIN.hit`), each carrying its mark's `key`
+ * (`spotsData`). The nearest-first order is the engine's; the first one whose mark is still drawn wins. Null: none drawn
+ * there (the caller then measures, `spotUnder`). The drawn dot is the truth: the marks' own hit test measures at the zoom
+ * the camera last SETTLED at, which a map that has not come to rest since a zoom has not reported.
+ */
+export function spotDrawnUnder(features: readonly { properties?: Record<string, unknown> | null }[],
+                               marks: readonly SpotMarker[]): SpotMarker | null {
+  for (const f of features) {
+    const key = f.properties?.key;
+    const m = typeof key === "string" ? marks.find((k) => k.key === key) : undefined;
+    if (m) return m;
+  }
+  return null;
+}
+
 /** What the marks are made of: every spot's id, place and name, and the selected one. "" for none. */
 export function spotsKey(points: readonly SpotPoint[] | undefined, selected: string | null): string {
   return points ? JSON.stringify([points.map((p) => [p.id, p.lat, p.lon, p.title, p.parking ?? false]), selected]) : "";
