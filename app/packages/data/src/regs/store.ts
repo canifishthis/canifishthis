@@ -35,6 +35,7 @@ import {
 import { PACK_OPTIONAL_SECTION_TABLES } from "../pack.generated";
 import type { Cell, Db } from "../sql/db";
 import { ReleaseError, type ReleaseLoader } from "../release/loader";
+import { tilesHandles } from "../tileKeys";
 import { unpackBlob } from "./blob";
 import { asBytes, RegsStoreError } from "./errors";
 import { makeReads, type RegsReads } from "./reads";
@@ -164,7 +165,7 @@ export async function openRegsStore(loader: RegsLoader, expect: RegsExpect = {})
   // 7: paired with the tiles drawn (P10): the tile version's sid space is the water's
   const handles = need("section_handles"), reach = need("reach_digest"), ruleIds = need("rule_ids_sha256");
   const tiles = expect.tiles === undefined ? loader.manifest.tiles?.current?.id ?? null : expect.tiles;
-  if (tiles !== null && tiles.split(".")[0] !== handles)
+  if (tiles !== null && tilesHandles(loader.manifest, tiles) !== handles)
     throw new RegsStoreError("digest", `regs store: built for atlas ${handles}, the map is ${tiles} — refused`);
 
   // the others, on first open: same build as water, or the whole store is refused

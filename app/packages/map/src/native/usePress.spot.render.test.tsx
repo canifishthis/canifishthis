@@ -54,6 +54,29 @@ describe("a tap on a spot's dot (phone map)", () => {
     expect(r.asked[0]).toEqual([SPOT_FACE, SPOT_TEXT]);
   });
 
+  it("the lift (the tap's early cue) asks the same: a drawn dot cues no water under it; with none drawn the water is cued", async () => {
+    const lift = async (drawn: (layers: readonly string[]) => object[]) => {
+      const cued: unknown[] = [];
+      const map = { current: { queryRenderedFeatures: async (_b: unknown, o?: { layers?: string[] }) => drawn(o?.layers ?? []) } };
+      const live = { cb: { current: { onPressStart: (...a: unknown[]) => cued.push(a), onPressFeature: () => {} } },
+                     rendered: { current: true } } as unknown as Live;
+      const { result } = renderHook(() => usePress(live, {
+        map: map as never, report: () => {},
+        renderer: { easeTo: vi.fn(), press: async () => ({ layer: "stream", id: 7 }), pressObstacle: async () => false } as never,
+        spotsAt: { current: { marks: spotMarkers([SPOT], 18, null), zoom: 18 } },
+        spotsNow: { current: { points: [SPOT], selected: null, colours: { mark: "a", ground: "b" }, onOpen: () => {}, onList: () => {} } },
+        infoMarked: { current: false }, numberSource: { current: null }, accessSource: { current: null },
+        marksNow: { current: undefined }, pressMarkNow: { current: undefined }, pinsNow: { current: undefined },
+        setCallout: () => {},
+      }));
+      await act(async () => { result.current.onTapUp({ nativeEvent: { point: [200, 300], lngLat: [NEAR.lon, NEAR.lat] } } as never); });
+      await act(async () => {});
+      return cued.length;
+    };
+    expect(await lift((layers) => (layers.includes(SPOT_FACE) ? [{ properties: { key: "spot:s1" } }] : []))).toBe(0);
+    expect(await lift(() => [])).toBe(1);
+  });
+
   it("nothing drawn there: the measure answers — on the mark it opens; off it the tap is the map's", async () => {
     const on = rig(() => [], 12);
     await on.tap(SPOT.lon, SPOT.lat);

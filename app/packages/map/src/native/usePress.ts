@@ -153,7 +153,6 @@ export function usePress(live: Live, p: {
     const [x, y] = Array.isArray(ne.point) ? ne.point : [ne.point.x, ne.point.y];
     const [lon, lat] = ne.lngLat;
     const ask = async (): Promise<LiftAnswer<PressHit> | null> => {
-      if (spotUnder(spotsAt.current.marks, lat, lon, spotsAt.current.zoom)) return null;
       try {
         if (marksNow.current?.length) {
           const mk = markHit(await mapRef.current?.queryRenderedFeatures(markBox(x, y), { layers: [MARK_RING, MARK_LABEL] })
@@ -162,16 +161,19 @@ export function usePress(live: Live, p: {
         }
         // the three asked together: the cue waits on one round trip, not two. (T1194) a gauge under the finger (its pill, or its dot's
         // 44 px box) is the gauge's: no water is said, the click opens the gauge
-        const [g, ob, hit] = await Promise.all([live.cb.current.onPressGauge ? pressGaugeAt(x, y, lon, lat) : null,
+        // (T1427) and the spot dot DRAWN there, as the click asks (`pressSpotAt`): the marks' own measure alone misses one
+        // after a zoom with no rest, and the lift would cue the water under a spot
+        const [sp, g, ob, hit] = await Promise.all([pressSpotAt(x, y, lon, lat),
+                                                live.cb.current.onPressGauge ? pressGaugeAt(x, y, lon, lat) : null,
                                                 live.cb.current.onPressObstacle ? renderer.pressObstacle(x, y) : null, renderer.press(x, y)]);
-        if (g !== null || ob) return null;
+        if (sp !== null || g !== null || ob) return null;
         if (hit) start(hit.layer, hit.id, lat, lon);
         return { hit };
       } catch (err) { report(err); return null; }
     };
     // (T716) the click of this same tap reads this answer (`liftFor`) instead of asking again
     lift.current = { x, y, at: clockNow(), answer: ask() };
-  }, [report, renderer, pressGaugeAt]);
+  }, [report, renderer, pressGaugeAt, pressSpotAt]);
 
   /**
    * A LONG PRESS (owner 2026-10-21): the SDK's own (`onLongPress`), decided by its gesture detector beside its pan and pinch, so

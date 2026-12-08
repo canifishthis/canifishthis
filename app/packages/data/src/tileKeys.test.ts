@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { tileKeysFixture } from "./sql/drivers/releaseDir";
-import { decodeTileKeys, tilesPaired, TileKeysError } from "./tileKeys";
+import { decodeTileKeys, tilesHandles, tilesPaired, TileKeysError } from "./tileKeys";
 import { pair, type Manifest } from "./manifest";
 
 const { bin, expected: want } = tileKeysFixture();
@@ -47,6 +47,17 @@ describe("tilesPaired (the pairing check)", () => {
     // a manifest that says the tiles are compatible is still refused when its tile-keys are not theirs
     const wrong = m({ core: { sha256: "a" }, "tile-keys": { sha256: "1".repeat(64) } }, [`${want.keys16}.*`]);
     expect(pair(wrong, { tiles: `${want.keys16}.abcdefabcdef`, basemap: null, files: {} }).ok).toBe(false);
+  });
+
+  it("(T1446) tilesHandles: keyed tiles stand for the release's handles; unkeyed tiles for their prefix", () => {
+    const keyed = m({ core: { sha256: "a" }, "tile-keys": { sha256: sha } }, [`${want.keys16}.*`]);
+    expect(tilesHandles(keyed, `${want.keys16}.abcdefabcdef`)).toBe(H);
+    expect(tilesHandles(keyed, `${H}.abcdefabcdef`)).toBe(H);
+    const plain = m({ core: { sha256: "a" } }, [`${H}.*`]);
+    expect(tilesHandles(plain, `${H}.abcdefabcdef`)).toBe(H);
+    // keys not cut by this release: the prefix, which pairs with nothing (never the release's handles)
+    expect(tilesHandles(plain, `${want.keys16}.abcdefabcdef`)).toBe(want.keys16);
+    expect(tilesHandles(null, `${want.keys16}.abcdefabcdef`)).toBe(want.keys16);
   });
 
   it("a release with no tile-keys pairs only with tiles whose ids are its handles", () => {

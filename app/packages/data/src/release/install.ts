@@ -442,7 +442,7 @@ async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string
   // (T1447) what each big file downloads: its patch when the device can rebuild from one, else the file itself
   const byPatch = (b: BigFile) => !!(b.patch && toDisk && rebuild && held);
   const got = (b: BigFile) => (byPatch(b) ? b.patch! : b);
-  const of = d.files.reduce((n, k) => n + (m.files[k]?.bytes ?? 0), 0) + big.reduce((n, b) => n + got(b).e.bytes, 0);
+  let of = d.files.reduce((n, k) => n + (m.files[k]?.bytes ?? 0), 0) + big.reduce((n, b) => n + got(b).e.bytes, 0);
   let done = 0;
   const total = names.length + big.length;
   // (T738) THE FIGURE: every file's bytes had. The big files are already downloading (the system downloader holds them
@@ -520,6 +520,9 @@ async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string
   const runs = await Promise.allSettled(big.map(async (b, i) => {
     const patched = byPatch(b) && await tilesByPatch(fs, held!, b, b.patch!, base, toDisk!, rebuild!,
                                                      (n) => { tally.set(bigKey(i), n, b.patch!.e.bytes); report(b.file); });
+    // (T1447) a patch that could not be used: the whole archive follows under the same count, so the figure to reach
+    // becomes the archive's instead of the patch's (the bar never runs past 100%, nor stops short of it)
+    if (!patched && byPatch(b)) { const by = b.e.bytes - b.patch!.e.bytes; of += by; tally.grow(by); }
     if (patched) { /* rebuilt from the held archive and verified (`patch.ts`) */ }
     else if (toDisk) await toDisk(`${base}${b.url}`, b.path, b.e, (n) => { tally.set(bigKey(i), n, b.e.bytes); report(b.file); },
                                   (n) => { hashed[i] = n; report(b.file); });

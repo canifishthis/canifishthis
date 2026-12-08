@@ -121,9 +121,10 @@ async function updated(served: Uint8Array, manifestPatch: Uint8Array = PATCH) {
   const h1 = await install(m1, fs, s.dl, "https://r2.test/", null, () => {}, s.toDisk(fs));
   log.length = 0;
   const m2 = manifest("r-2", B, NEW, manifestPatch);
-  const h2 = await install(m2, fs, s.dl, "https://r2.test/", h1, () => {}, s.toDisk(fs), undefined, undefined, undefined,
-                           patchRebuild(fs));
-  return { fs, log, h1, h2, m2 };
+  const progress: { bytes?: number; of?: number }[] = [];
+  const h2 = await install(m2, fs, s.dl, "https://r2.test/", h1, (p) => progress.push(p as never), s.toDisk(fs), undefined,
+                           undefined, undefined, patchRebuild(fs));
+  return { fs, log, h1, h2, m2, progress };
 }
 
 describe("install (T1447): an update downloads the patch for the tiles it holds", () => {
@@ -158,9 +159,13 @@ describe("install (T1447): an update downloads the patch for the tiles it holds"
   });
 
   it("a patch download that fails (bytes not the manifest's) falls back to the whole archive", async () => {
-    const { fs, log } = await updated(enc("not the patch"));
+    const { fs, log, progress } = await updated(enc("not the patch"));
     expect(log.filter((u) => u.includes("atlas-"))).toEqual([PATCH_URL.split("/").pop(), `atlas-${B}.pmtiles`]);
     expect(fs.files.get(`release/${tileUrl(B)}`)).toEqual(NEW);
+    // the bar follows the archive that came instead: never past its figure, and that figure is the archive's
+    const counted = progress.filter((p) => p.bytes !== undefined && p.of !== undefined);
+    expect(counted.filter((p) => p.bytes! > p.of!)).toEqual([]);
+    expect(counted.at(-1)!.of).toBeGreaterThanOrEqual(NEW.length);
   });
 
   it("without a rebuild (the web, an old device) the whole archive downloads", async () => {
