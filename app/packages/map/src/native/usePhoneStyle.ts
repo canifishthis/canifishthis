@@ -31,6 +31,15 @@ import { nativeStyle } from "./style";
 /** (T1303 B) how many composed looks are kept for a tab switched back to */
 const LOOK_KEEP = 6;
 
+/**
+ * (T733) THE STYLE-BORNE VALUES BY CONTENT, only those the style reads. The lake channels (`stocked`, `survey`) are
+ * labels in feature-state and the style reads nothing from them (`ChannelValues`, `profileChannel`): the lake facts
+ * arriving a moment after a Run timing switch composed and swapped the whole style for nothing (a second compose).
+ */
+export function valuesKeyOf(cv: ChannelValues): string {
+  return JSON.stringify([cv.status, cv.salmon, cv.method, cv.standing?.basins ?? null, cv.runs?.key ?? null]);
+}
+
 /** An empty source, so the gauge layers exist before the first feed tick arrives (as on the web). */
 export const EMPTY_FC = '{"type":"FeatureCollection","features":[]}';
 
@@ -67,6 +76,9 @@ export function usePhoneStyle(p: StyleProps & {
   const look = useMemo(() => {
     const key = JSON.stringify([at.atlas, at.basemap, at.glyphs, at.sprite, at.assets, at.outside, theme, view, modes ?? {}, hide ?? [], show ?? [],
                                 groups ?? {}, basemap, areaKey, valuesKey, !!focus, !!veil]);
+    tabProbe.why("compose why", { atlas: String(at.atlas), assets: JSON.stringify(at.assets ?? null), theme, view: String(view), modes: JSON.stringify(modes ?? {}),
+      hide: JSON.stringify(hide ?? []), show: JSON.stringify(show ?? []), groups: JSON.stringify(groups ?? {}), basemap: String(basemap), area: areaKey, values: valuesKey,
+      focus: String(!!focus), veil: String(!!veil) });
     const gaugesIn = gaugesNow.current, pinsIn = tracePinsNow.current, linesIn = traceLinesNow.current;
     const had = kept.current.get(key, [gaugesIn, pinsIn, linesIn]);
     if (had) { tabProbe.ev("look kept"); return had; }

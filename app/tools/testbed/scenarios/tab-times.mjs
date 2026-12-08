@@ -51,7 +51,7 @@ export const tabTimes = {
       const rel = (x, y) => (x !== undefined && y !== undefined ? Math.round(x - y) : null);
       const st = parse(js, 'stall').filter((x) => x.ms >= 50).map((x) => `${x.ms}@${Math.round((x.at - (a ?? x.at)))}`);
       const row = { what, stallsAt: st, tapToAsked: t ? rel(a, t) : null, askedToHanded: rel(h, a), askedToLoaded: rel(l, a), askedToFull: rel(f, a), askedToSaid: rel(s, a),
-                    stalls, work, events: ev.map((e) => e.ev).join('>') };
+                    stalls, work, events: ev.map((e) => (e.changed ? `${e.ev}(${e.changed})` : e.ev)).join('>') };
       rows.push(row);
       return row;
     }
