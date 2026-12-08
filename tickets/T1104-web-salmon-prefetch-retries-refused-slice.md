@@ -1,6 +1,6 @@
 # T1104 — Web: the salmon prefetch asked for a refused slice up to 4 times in a minute
 
-Status: OPEN.
+Status: IN PROGRESS (b012/3).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -21,3 +21,15 @@ The test fails without the change; the network panel shows one request per refus
 
 Related: T1091 (the salmon head and the full facts), T1016. Severity: low. Release: 0.9.2. Model: Opus (with T1091,
 same code). Size: S. Owner: no.
+
+## Findings / Built (b012/3 lane)
+- Cause: the loader dropped a failed slice's promise (`slices.delete`, `ahead.delete`) so the refusal was forgotten at once;
+  every caller after it (the Salmon map's reads, a page card, the background prefetch of the same `salmon-<r>`) went back
+  to the network. The background's own `failed` set only covered its own pump.
+- Fix: `app/packages/data/src/release/loader.ts` keeps a `refused` map (HTTP 4xx from `source.bytes`: the salmon head, the
+  slices and the prefetch). A refused file answers every later caller with the same error and no request, and is reported
+  once (`reportFailure`) at the first. `forgetRefused()` (the resume) clears it; `background.ts` calls it where it clears
+  its own `failed` set (the end of a hold). A 5xx / offline failure is not remembered (it still retries).
+- Test: `loader.test.ts` "(T1104) a refused salmon slice is asked for once per session leg": 4 callers + 2 later, one
+  request; a resume asks again. Fails without the fix (checked by stash), passes with it. Data package 1072 pass; tsc -b clean.
+- Commits: see git log of b3lane/T1104.
