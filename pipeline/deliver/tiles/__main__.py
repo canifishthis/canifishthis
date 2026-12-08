@@ -200,7 +200,7 @@ def keys_parent(spec: str, out_dir: Path, release_root: Path):
     if d.is_file():
         table = TK.read_table(d)
         return table, TK.table_digest(table)
-    builds = sorted(p for p in Path(GENERATED.atlas).glob("*") if p.is_dir())
+    builds = sorted(p for p in Path(GENERATED.atlas.builds).glob("*") if p.is_dir())
     return TK.parent_of_tiles(d, release_root, builds)
 
 

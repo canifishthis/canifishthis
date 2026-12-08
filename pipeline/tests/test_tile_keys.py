@@ -8,6 +8,7 @@ with handles every tile changes, with keys only the tiles the new section is dra
 """
 from __future__ import annotations
 
+import json
 import shutil
 from pathlib import Path
 
@@ -219,3 +220,17 @@ def test_the_app_fixture_is_what_the_encoder_writes():
     raw = TK.encode(t, handles(want["now"]), want["section_handles"])
     assert raw == (d / "tile-keys.bin").read_bytes()
     assert TK.file_digest(raw) == want["keys16"] and TK.decode(raw)["keys"] == want["handle_by_key"]
+
+
+def test_keys_parent_reads_the_table_beside_a_keyed_tiles_dir(tmp_path):
+    """`--keys-parent DIR` (and `auto`): the table of the keyed tiles promoted there (the full proof build died here)."""
+    from pipeline.deliver.tiles.__main__ import keys_parent
+    table = ["w:1:0", "w:2:0"]
+    d = tmp_path / "tiles"
+    d.mkdir()
+    (d / TK.FILENAME).write_bytes(TK.table_bytes(table))
+    (d / "atlas.meta.json").write_text(json.dumps({"tile_version": "k" * 16 + ".abcdefabcdef", "tile_keys": "k" * 16,
+                                                   "tile_keys_table": TK.table_digest(table)}))
+    assert keys_parent(str(d), tmp_path / "out", tmp_path / "release") == (table, TK.table_digest(table))
+    assert keys_parent("none", tmp_path / "out", tmp_path / "release") is None
+    assert keys_parent(str(tmp_path / "empty"), tmp_path / "out", tmp_path / "release") is None
