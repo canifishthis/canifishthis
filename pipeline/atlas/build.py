@@ -704,7 +704,9 @@ def add_waters(b: _Build) -> None:
         n = apply_name_variants(graph, _nv_now)
         print(f"  named {len(_nv_now)} variant entries before the prune -> {n} node attachments")
     # (T1259) the line owners, at the same step and by the same mechanism (the water's own name tuple, its gnis)
-    from pipeline.atlas.graph.names import apply_line_owners
+    from pipeline.atlas.graph.names import apply_line_owners, owners_in_graph
+    if b.bbox is not None:      # (T1253) a small build has only the lines inside its box
+        b._owners = owners_in_graph(graph, b._owners)
     n = apply_line_owners(graph, b._owners, _nv_all)
     print(f"  line owners: {len(b._owners)} entr(ies) -> {n} piece(s) named to their water")
     # A waterbody becomes a graph node because stream fids pass THROUGH it. Two kinds of named,
@@ -962,7 +964,7 @@ def _small_loops(b: _Build, graph, geoms, fwa_main) -> None:
     # A NAMED EXEMPTION THE ATLAS NO LONGER HAS IS AN ERROR, never a silent no-op: the row must be fixed or deleted
     blks_here = {n.blk for n in graph.nodes.values() if n.blk}
     missing = sorted({b for b, rs in reasons.items() if b not in blks_here and any(r.startswith("named:") for r in rs)})
-    if missing:
+    if missing and b.bbox is None:      # (T1253) a small build has only the lines inside its box
         raise SystemExit(f"waters/loop_exemptions.json lists blue line(s) the atlas does not have: {missing[:10]} — "
                          "fix or delete those rows")
     keep = set(reasons)
@@ -1851,12 +1853,12 @@ def water_registry(b: _Build, graph, *, areas: bool = True) -> tuple[dict, dict]
     # Which curated lake PART belongs to which lake (`item.part_of` in the bundle): written here,
     # once, from the polygons the ingest read; refused when they and this build disagree. A lake
     # with parts owns no section of its own (`add_lake_parts`).
-    registry = add_lake_parts(registry, b.added_lake_parts)
+    registry = add_lake_parts(registry, b.added_lake_parts, subset=b.bbox is not None)
     # A water the book's geography puts OUTSIDE an area its polygon touches (Kennedy Lake and
     # Pacific Rim, user ruling 2026-10-03): stated once on the area definition, applied to the
     # registry's area item, so every reader of that item agrees (`registry.outside_area_items`).
     if areas:
-        registry = outside_area_items(registry, b.area_defs)
+        registry = outside_area_items(registry, b.area_defs, subset=b.bbox is not None)
     return registry, info
 
 

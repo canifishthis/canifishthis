@@ -20,10 +20,10 @@ trader**.
 
 | Field | Answer |
 |---|---|
-| Name (30), Subtitle (30) | PASTE `Can I Fish This?`, `BC fishing rules, by the water` (exactly 30) |
+| Name (30), Subtitle (30) | PASTE from the `--appstore` output (top of the page) |
 | Primary language | PICK English (Canada) |
 | Bundle ID | already `ca.canifishthis.app` |
-| Category | PICK Primary: Navigation. Secondary: Sports. |
+| Category | PICK the Category line of the `--appstore` output |
 | Content Rights | PICK "Yes, it contains, shows, or accesses third-party content", tick the rights (section 5) |
 | License Agreement | leave Apple's standard one |
 
@@ -66,10 +66,7 @@ The version number must equal the build's (`0.10.0` for the 0.10.0 iPhone build)
 | What's New | not asked for a first version; if shown, PASTE below |
 | Build | section 7 |
 
-What's New (only if asked):
-```
-First release on the App Store. Tap any lake, river or stream in British Columbia to see its fishing regulations for the day you pick. Also in this version: river conditions and forecasts, salmon limits and run timing, flow alerts, saved spots with photos and notes, and offline use after the first download. The official regulations always take precedence; check them before you fish.
-```
+What's New (only if asked): PASTE the What's New line of the `--appstore` output.
 
 ## 5. Age rating (App Information, Age Rating) and content rights
 
@@ -96,7 +93,7 @@ Can I Fish This? is a reference app for British Columbia (Canada) freshwater fis
 
 LOGIN: none. There are no accounts. Every feature is open when the app starts.
 
-FIRST OPEN: the app downloads its data (regulations, map tiles, basemap), about 500 MB, once, so it works offline afterwards. A progress screen shows meanwhile. It takes a few minutes on Wi-Fi and continues if you switch apps. Please review on Wi-Fi. Then a short "Before you fish" notice and a short walkthrough, then the map.
+FIRST OPEN: the app downloads its data (regulations, map tiles, basemap), about 500 MB (`firstDownloadMB` in the listing source, the one figure every page quotes), once, so it works offline afterwards. A progress screen shows meanwhile. It takes a few minutes on Wi-Fi and continues if you switch apps. Please review on Wi-Fi. Then a short "Before you fish" notice and a short walkthrough, then the map.
 
 DATA SOURCES: government information. Rules are compiled from the BC Freshwater Fishing Regulations Synopsis and in-season changes (Province of BC), federal salmon notices (Fisheries and Oceans Canada), and river data from the Water Survey of Canada and the BC River Forecast Centre. The app is NOT an official source and is not affiliated with, endorsed by or sponsored by the Province of British Columbia or Fisheries and Oceans Canada. It says so on first open, under More > About, at the foot of each regulations page, and in the store description, with links to the official sources. Licences: More > Sources and licences.
 

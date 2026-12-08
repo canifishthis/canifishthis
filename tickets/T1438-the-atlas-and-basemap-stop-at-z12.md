@@ -35,3 +35,8 @@ web + phone pictures at z12/z13; the tile/data pairing check passes. Speed (emul
 z13 2.2% vs today 12.4%, first full draw z16 656 vs 408 ms (one cell; today ran first); iOS sim unchanged.
 
 Size: M. Depends: ships with T1439 (the style must enlarge past 12) in one release.
+
+Owner 2026-12-07 (batch 5a, asked as a dialog): the App Store first download stays "about 500 MB" (true for the live
+release: basemap 225 + atlas 213 + data 58 MB) until this rebuild. This rebuild measures the new first download and sets
+`app/store-listing/listing.json` `firstDownloadMB` and `docs/ios/store/testflight-external.md` (two places) to it in
+the same PR.

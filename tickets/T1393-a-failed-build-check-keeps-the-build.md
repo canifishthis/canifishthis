@@ -1,9 +1,9 @@
 # T1393 — A failed build check keeps the build and asks to go on, instead of throwing the work away
-Status: OPEN
+Status: DONE — d45e2ec44 (b012/5a). r8-report exits 3 for a floor-only failure; build-apk keeps the AAB + kept.json and asks (tty) or prints `--continue-kept="<why>"` (no tty); tests pipeline/tests/test_soft_gate.py + r8-report.test.ts, mutation-proved
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1393 | A failed build check keeps the build and asks to go on, instead of throwing the work away | OPEN | — | all |
+| T1393 | A failed build check keeps the build and asks to go on, instead of throwing the work away | DONE (b012/5a) | d45e2ec44 | the phone build itself was not run (owner: no real build); the sort is proved by r8 exit codes + the continue path against stubs |
 
 Source: owner, 2026-12-03 (T1155's Mapbox build 51 for Play internal, stopped after a whole build by R8's floor):
 "maybe instead if the threshold fails it shoul dsend a prompt if the user wants to continue so it doesnt throw away
