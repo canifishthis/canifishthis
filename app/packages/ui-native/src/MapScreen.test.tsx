@@ -102,7 +102,7 @@ describe("<MapScreen> rail (owner 2026-10-21, Fish Washington style; T48: Layers
   });
 });
 
-describe("<MapScreen> the screen's own corner button (T1462)", () => {
+describe("<MapScreen> the screen's own corner button (T1464)", () => {
   it("is handed to the map so the credit words end before it; absent otherwise", () => {
     render(<MapScreen {...BASE} cornerButton />);
     expect(mapProps.last!.cornerButton).toBe(true);

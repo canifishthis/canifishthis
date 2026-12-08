@@ -1,5 +1,5 @@
 /**
- * (T424, T1462) THE MAP'S CREDITS, ONE COMPONENT FOR BOTH MAPS: our printed credit words (`words`, core's, bare, at the right
+ * (T424, T1464) THE MAP'S CREDITS, ONE COMPONENT FOR BOTH MAPS: our printed credit words (`words`, core's, bare, at the right
  * edge of the row over the foot line, `PrintedCredit`); a tap on them opens a card naming every source drawn (`creditLines(look)`,
  * credits.ts, the only list). Neither renderer's own attribution control is on (the web's HTML one and the binding's "i"
  * differed in what they listed), so the wording, order and look are the same on the web and the phone, and the licences'
@@ -46,7 +46,7 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
   row: FootRow;
   /** how far the map's left edge is covered (the web's desktop nav rail, MapProps.insetLeft): the row starts after it */
   insetLeft?: number;
-  /** (T1462) the printed words (core's, per engine and ground), bare at the row's right edge; a tap on them opens the card */
+  /** (T1464) the printed words (core's, per engine and ground), bare at the row's right edge; a tap on them opens the card */
   words: string;
   /** (T1435) the map's own width when it is narrower than the window (a small map in a card): the line wraps inside it */
   mapWidth?: number | undefined;

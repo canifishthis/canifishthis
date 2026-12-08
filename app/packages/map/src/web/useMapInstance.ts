@@ -142,7 +142,7 @@ export function useMapInstance(refs: WebMapRefs,
         showCompass: compassShown() && !bare, visualizePitch: false,
       }), "top-right");
     /*
-     * TOP-LEFT (T1462, owner pick C 2026-12-07): the scale stands at the top UNDER the day chip (`scaleAt`, chrome.ts), no box
+     * TOP-LEFT (T1464, owner pick C 2026-12-07): the scale stands at the top UNDER the day chip (`scaleAt`, chrome.ts), no box
      * (controls.css moves MapLibre's top-left corner down past the chip). It was bottom-left in the foot row (T424, T1431), and
      * before that top-left over the date pill, clipped against the screen's edge; it is clear of the chip now.
      */

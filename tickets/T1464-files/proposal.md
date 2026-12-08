@@ -1,4 +1,4 @@
-# T1462: phone map foot, a lighter credit and the scale at the top (proposal)
+# T1464: phone map foot, a lighter credit and the scale at the top (proposal)
 
 Whole options. Nothing is built. The owner picks. Web first, then the phone frame (the same three options on both).
 

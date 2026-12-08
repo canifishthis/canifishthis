@@ -31,7 +31,7 @@ export function ScaleBar({ at, insetTop, cornerHeight, furniture }: {
   const labelWidth = fontScale > 1 ? Math.ceil([...scale.label].length * 7.2 * fontScale) + 8 : 0;
   const ruler = Math.round(scale.width);
   return (
-    // THE WEB'S SCALE BAR (controls.css `.maplibregl-ctrl-scale`): at the TOP under the day chip (T1462), a RULER — a hairline with a tick at
+    // THE WEB'S SCALE BAR (controls.css `.maplibregl-ctrl-scale`): at the TOP under the day chip (T1464), a RULER — a hairline with a tick at
     // each end, the distance above its left end, a paper halo and no box — so the bar's LENGTH is the measurement
     // and the number only names it.
     // A SIBLING of the map, positioned in the map's own container — NOT a wrapper View around the map: wrapped,
@@ -48,7 +48,7 @@ export function ScaleBar({ at, insetTop, cornerHeight, furniture }: {
       </Text>
       <View style={{ height: 7, borderLeftWidth: 1.5, borderRightWidth: 1.5, borderBottomWidth: 1.5,
                      borderColor: furniture.ink, width: ruler,
-                     // (T1462) the paper halo round the ruler: no box (a gauge label may run under it; the owner's trade for the top)
+                     // (T1464) the paper halo round the ruler: no box (a gauge label may run under it; the owner's trade for the top)
                      boxShadow: `0 0 2px 1px ${furniture.card}` }} />
     </View>
   );

@@ -179,7 +179,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
     // (T275) a block over the map's foot: the credits and the scale sit above it
     "--map-inset-bottom": `${insetBottom}px`,
     "--map-inset-left": `${insetLeft}px`,
-    // (T1462) where the scale stands: at the top under the day chip (controls.css), on the grid's left edge
+    // (T1464) where the scale stands: at the top under the day chip (controls.css), on the grid's left edge
     "--map-scale-top": `${scaleAt(insetTop, cornerHeight).top}px`,
     "--map-scale-left": `${scaleAt(insetTop, cornerHeight).left}px`,
   } as React.CSSProperties), [furniture, insetTop, cornerHeight, insetBottom, insetLeft]);

@@ -1,5 +1,5 @@
 /**
- * (T1435, owner 2026-12-06 "A printed line"; T1462 pick C, 2026-12-07 "bare words at the right") THE PRINTED CREDIT WORDS of a map: bare
+ * (T1435, owner 2026-12-06 "A printed line"; T1464 pick C, 2026-12-07 "bare words at the right") THE PRINTED CREDIT WORDS of a map: bare
  * (no box, no frame), 12 px, ink with a paper halo, at the row's RIGHT edge on the logo's middle line (`row.wordsBottom`),
  * growing up as they wrap, so the credit shows without a tap (Mapbox: text attribution on the map once the SDK's (i) is off;
  * OpenStreetMap: legible, no tap). A tap opens the credits card. The words are core's (`mapCreditLine`, `WEB_CREDIT_LINE_WORDS`);

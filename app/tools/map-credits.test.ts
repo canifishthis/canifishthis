@@ -30,7 +30,7 @@ describe("web and phone draw the same credits, and the corners never meet (T424)
     expect(nativeView).not.toMatch(/IMAGERY\.badge|esri-badge/);
   });
 
-  it("the scale bar is at the TOP under the day chip on both, no box (T1462)", () => {
+  it("the scale bar is at the TOP under the day chip on both, no box (T1464)", () => {
     expect(instance).toMatch(/ScaleControl\([^)]*\),\s*"top-left"/);
     expect(native).toMatch(/left: place\.left, top: place\.top/);
     expect(native).not.toMatch(/right: 10, bottom: 24/);
@@ -67,14 +67,14 @@ describe("(T1401) the scale's words are 12 px, the floor, on both maps", () => {
   });
 });
 
-describe("(T1431, T1462) the credit words and the scale on one grid; + / − for wide windows only", () => {
+describe("(T1431, T1464) the credit words and the scale on one grid; + / − for wide windows only", () => {
   it("both maps hand MapCredits the row over the foot (footRow of insetBottom), and the web its nav rail's insetLeft", () => {
     expect(web).toContain("row={row}");
     expect(native).toContain("row={row}");
     expect(web).toContain("insetLeft={insetLeft}");
     expect(web).toContain("footRow(insetBottom, NO_ENGINE_CREDITS.logo, { width: mapWidth - insetLeft, badge: badgeShown(basemap), small: !!creditsChip })");
     expect(native).toContain("footRow(insetBottom, MAPBOX_CREDITS.logo, { width: windowWidth, badge: badgeShown(basemap), small: !!creditsChip })");
-    // (T1462) the credit words are bare at the foot's right on both: the web's in core's `WEB_CREDIT_LINE_WORDS`, the phone's `mapCreditLine`
+    // (T1464) the credit words are bare at the foot's right on both: the web's in core's `WEB_CREDIT_LINE_WORDS`, the phone's `mapCreditLine`
     expect(web).toContain("words={printedCreditWeb()}");
     expect(native).toContain("words={printedCredit(basemap)}");
     expect(`${web}${native}`).not.toMatch(/insetCredits/);

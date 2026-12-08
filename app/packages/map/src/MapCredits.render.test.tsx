@@ -1,6 +1,6 @@
 /**
  * (T424) THE MAP'S CREDITS: one list (`creditLines`), one component (`MapCredits`) on the web and the phone, and the
- * row kept whole. The renderers' own attribution controls are off, so the two cannot list or look different; (T1462) the logo,
+ * row kept whole. The renderers' own attribution controls are off, so the two cannot list or look different; (T1464) the logo,
  * Esri's badge and the printed words stand in ONE row over the foot.
  */
 import type { ReactNode } from "react";
@@ -91,7 +91,7 @@ describe("the credits card (T424)", () => {
     expect(screen.getByTestId("esri-badge").textContent).toBe("Powered by Esri");
   });
 
-  it("(T1431, T1462) Esri's badge stands in the same row, after the logo (the scale is at the top now), centred on the row", () => {
+  it("(T1431, T1464) Esri's badge stands in the same row, after the logo (the scale is at the top now), centred on the row", () => {
     const row = footRow(54, true, { badge: true });
     render(<MapCredits words={W0} row={row} look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} />);
     const badge = getComputedStyle(screen.getByTestId("esri-badge"));
@@ -175,7 +175,7 @@ describe("(T1435, owner 2026-12-06) the printed credit line on a Mapbox map", ()
     render(<MapCredits row={MB} look={PLAIN} chrome={chrome} words={WORDS} />);
     expect(line().lastElementChild!.textContent).toBe("© Mapbox © OpenStreetMap · Province of BC");
     const s = line().style;
-    // (T1462) BARE: no frame, no ground; right edge on the 16 px grid, the foot on the logo's middle line; the 44 px press is a slop, never a layout input
+    // (T1464) BARE: no frame, no ground; right edge on the 16 px grid, the foot on the logo's middle line; the 44 px press is a slop, never a layout input
     expect([s.right, parseFloat(s.bottom), s.left]).toEqual(["16px", MB.wordsBottom, ""]);
     const words = line().lastElementChild as HTMLElement;
     expect([words.style.backgroundColor, words.style.borderWidth]).toEqual(["", ""]);
@@ -212,7 +212,7 @@ describe("(T1435, owner 2026-12-06) the printed credit line on a Mapbox map", ()
     expect(creditLinesFor(PLAIN, MAPBOX).map((c) => c.id)).toEqual(["mapbox", "basemap", "atlas", "gauges"]);
     expect(creditLinesFor({ ...PLAIN, basemap: "satellite" }, MAPBOX).map((c) => c.id)).toEqual(["imagery", "atlas", "gauges"]);
   });
-  it("(T1462) the web's words: OpenStreetMap contributors and the Province, bare at the right, no Mapbox", () => {
+  it("(T1464) the web's words: OpenStreetMap contributors and the Province, bare at the right, no Mapbox", () => {
     render(<MapCredits row={footRow(0, false)} look={PLAIN} chrome={chrome} words={printedCreditWeb()} />);
     expect(line().lastElementChild!.textContent).toBe("© OpenStreetMap contributors · Province of BC");
     expect(line().style.right).toBe("16px");

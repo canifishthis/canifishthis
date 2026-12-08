@@ -590,7 +590,7 @@ describe("(T1155) the Mapbox engine's own wiring", () => {
 });
 
 describe("web only", () => {
-  it("(T1462) a screen's own corner button (the water Map view's ⤢) keeps the credit words clear of it: they end GEOMETRY.cornerButton from the right edge", async () => {
+  it("(T1464) a screen's own corner button (the water Map view's ⤢) keeps the credit words clear of it: they end GEOMETRY.cornerButton from the right edge", async () => {
     render(<WebMap {...base({ data: undefined, cornerButton: true })} />);
     await waitFor(() => expect(web.map).toBeTruthy());
     expect(screen.getByTestId("map-credits-line").style.right).toBe(`${GEOMETRY.cornerButton}px`);
@@ -599,7 +599,7 @@ describe("web only", () => {
     await waitFor(() => expect(web.map).toBeTruthy());
     expect(screen.getByTestId("map-credits-line").style.right).toBe(`${GEOMETRY.right}px`);
   });
-  it("(T1462) the credit line with satellite on draws Esri's required 'Powered by Esri' (Esri's terms), and the words stay right of it", async () => {
+  it("(T1464) the credit line with satellite on draws Esri's required 'Powered by Esri' (Esri's terms), and the words stay right of it", async () => {
     render(<WebMap {...base({ data: undefined, basemap: "satellite" })} />);
     await waitFor(() => expect(web.map).toBeTruthy());
     expect(screen.getByTestId("esri-badge").textContent).toBe("Powered by Esri");
@@ -609,7 +609,7 @@ describe("web only", () => {
     await waitFor(() => expect(web.map).toBeTruthy());
     expect(screen.queryByTestId("esri-badge")).toBeNull();            // streets: Esri's imagery is not drawn, so is not credited
   });
-  it("(T1462) a ~330 px map in a wide window (a water pane's small map) wraps the credit words inside the MAP, never over 'Powered by Esri' or past its left edge", async () => {
+  it("(T1464) a ~330 px map in a wide window (a water pane's small map) wraps the credit words inside the MAP, never over 'Powered by Esri' or past its left edge", async () => {
     const box = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 330, height: 300, x: 0, y: 0, left: 0, top: 0, right: 330, bottom: 300, toJSON: () => ({}) });
     try {
       render(<WebMap {...base({ data: undefined, basemap: "satellite" })} />);
@@ -1397,10 +1397,10 @@ it("no listener, no long press: the binding is handed no handler (its long press
                                      highlight: undefined, data: { basin: { "B-1": { standing: 70 } } } })} />);
     await waitFor(() => expect(fill()).toContain('["literal",{"B-1":70}]'));
   });
-  it("draws the web's scale bar — metric, at the TOP under the day chip, no box — not the binding's (T424, T1462)", async () => {
+  it("draws the web's scale bar — metric, at the TOP under the day chip, no box — not the binding's (T424, T1464)", async () => {
     const r = render(<NativeMap {...base()} />);
     await waitFor(() => expect(native.props).toBeTruthy());
-    // (T1462) the scale stands under the day chip (`scaleAt`), the logo and the printed words in the row at the foot
+    // (T1464) the scale stands under the day chip (`scaleAt`), the logo and the printed words in the row at the foot
     const scale = getComputedStyle(r.getByLabelText("scale"));
     expect([scale.left, scale.right, scale.top]).toEqual([`${scaleAt(0).left}px`, "auto", `${scaleAt(0).top}px`]);
     // the binding's own scale bar is off

@@ -178,7 +178,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                    // (T175) the whole water's line at every zoom, and it opens no further out than its first zoom
                    waterLine={dv ? { sections: [...dv.selected, ...dv.water] } : undefined}
                    selection="dim"
-                   // (T1462) the ⤢ below stands at the right foot: the credit words end before it
+                   // (T1464) the ⤢ below stands at the right foot: the credit words end before it
                    cornerButton={!!dv && !save.panel}
                    // (T459) step mode: every other water grey, the receiving water kept
                    focus near={d.near ?? NO_NEAR}

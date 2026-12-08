@@ -1,5 +1,5 @@
 /**
- * (T1462 pick C, owner 2026-12-07; T1431 pick A, T1420) THE ROW OVER THE FOOT LINE: the Mapbox logo at the left, Esri's badge after it and
+ * (T1464 pick C, owner 2026-12-07; T1431 pick A, T1420) THE ROW OVER THE FOOT LINE: the Mapbox logo at the left, Esri's badge after it and
  * the bare credit words at the RIGHT edge stand in ONE row (`chrome.ts` `footRow`) over the foot block, on every map; the scale is
  * at the TOP under the day chip (`scaleAt`). The numbers, and that the shell and each engine read them.
  */
@@ -9,7 +9,7 @@ import { footRow, GEOMETRY, MAPBOX_LOGO, scaleAt } from "../packages/map/src/chr
 
 const read = (p: string) => readFileSync(new URL(`../packages/map/src/${p}`, import.meta.url), "utf8");
 
-describe("(T1462) the row over the foot, the scale at the top", () => {
+describe("(T1464) the row over the foot, the scale at the top", () => {
   it("stands GEOMETRY.rowBottom (8 px) over the foot block; its top is the logo's height over it", () => {
     for (const inset of [0, 54, 106, 182]) {
       const row = footRow(inset, false);

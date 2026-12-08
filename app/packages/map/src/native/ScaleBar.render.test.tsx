@@ -46,7 +46,7 @@ describe("(T1418) the scale bar's box", () => {
   });
 });
 
-describe("(T1462 pick C) the scale stands at the top under the day chip, no box", () => {
+describe("(T1464 pick C) the scale stands at the top under the day chip, no box", () => {
   it("at the bar's foot + 60, on the grid's left edge, with no card behind the ruler (T1400's card is gone)", () => {
     const { container } = render(<ScaleBar at={{ lat: 49.2, zoom: 9 }} insetTop={62} furniture={furniture} />);
     const el = container.querySelector('[aria-label="scale"]') as HTMLElement;

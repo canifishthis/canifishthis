@@ -66,7 +66,7 @@ export function mapChrome(theme: string): MapChrome {
 }
 
 /**
- * (T1462 pick C, owner 2026-12-07; before it T1431 pick A, T1428, T1420) THE ROW OVER THE FOOT LINE: one row of the map's own
+ * (T1464 pick C, owner 2026-12-07; before it T1431 pick A, T1428, T1420) THE ROW OVER THE FOOT LINE: one row of the map's own
  * furniture, `rowBottom` over the foot block (`insetBottom`: the floating line, a sheet). From the left: the Mapbox logo (Mapbox
  * maps only; the SDK's size, never styled), then Esri's badge (while its imagery is drawn); at the RIGHT edge the credit words,
  * bare (`PrintedCredit`), bottom on the logo's middle line, growing up as they wrap. The scale is not in this row: it stands at
@@ -98,7 +98,7 @@ export interface FootRow {
  * The shell reads these and names no engine.
  */
 export interface EngineCredits { readonly logo: boolean }
-/** (T1462) the web draws no engine logo; its credit is our printed words (same as the phone's, other words) */
+/** (T1464) the web draws no engine logo; its credit is our printed words (same as the phone's, other words) */
 export const NO_ENGINE_CREDITS: EngineCredits = { logo: false };
 /** The Mapbox logo's box: 85 x 21 (iOS `LogoView`, Regular); the SDK sets it and it is never restyled. */
 export const MAPBOX_LOGO = { width: 85, height: 21 } as const;
@@ -109,7 +109,7 @@ export interface FootRowOpts {
   readonly width?: number;
   /** is Esri's badge drawn (satellite with a provider that asks for one)? Absent: no */
   readonly badge?: boolean;
-  /** (T1462) a small map in a card (`creditsChip`): its own 44 px button (the ⤢ of a water's map) stands at the right foot, so the words end before it */
+  /** (T1464) a small map in a card (`creditsChip`): its own 44 px button (the ⤢ of a water's map) stands at the right foot, so the words end before it */
   readonly small?: boolean;
 }
 export function footRow(insetBottom: number, engineLogo: boolean, opts: FootRowOpts = {}): FootRow {
@@ -140,7 +140,7 @@ export function footRow(insetBottom: number, engineLogo: boolean, opts: FootRowO
 }
 
 /**
- * (T1462) WHERE THE SCALE STANDS: at the top, on the grid's left edge, no box (a line and its label with a light halo), under
+ * (T1464) WHERE THE SCALE STANDS: at the top, on the grid's left edge, no box (a line and its label with a light halo), under
  * the top-left corner's stack (the day chip) or, where the corner is empty (Conditions, Runs, while searching), in the chip's
  * place. `top` is dp under the app's bar (`insetTop`): the corner starts `cornerTop` down; the stack under it is
  * `cornerHeight` tall (`MapScreen` measures it and says it as `MapProps.cornerHeight`; before a measure, one day chip,

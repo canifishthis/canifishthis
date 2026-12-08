@@ -1,10 +1,10 @@
-# T1462 — Phone map foot: the credit line is awkward, the scale goes to the top with no background
+# T1464 — Phone map foot: the credit line is awkward, the scale goes to the top with no background
 
 Status: DONE (6055fcb0d, 2c3532342, 0f412c247) — 0.12.0, owner's pick C
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1462 | Phone map foot: the credit line is awkward, the scale goes to the top with no background | DONE — 0.12.0 | 6055fcb0d, 2c3532342, 0f412c247 | — |
+| T1464 | Phone map foot: the credit line is awkward, the scale goes to the top with no background | DONE — 0.12.0 | 6055fcb0d, 2c3532342, 0f412c247 | — |
 
 Source: owner 2026-12-07 20:20 MST (batch 2 chat), on an iPhone shot of the Mapbox map foot (credit box "© Mapbox ©
 OpenStreetMap © Maxar · Province of BC", the mapbox logo, a white "3 km" scale box, then ☰ / Game fish / Salmon),
@@ -24,8 +24,8 @@ Map screen (batch 3's folders), but the owner put it in batch 2 (below); batch 2
 
 ## Owner
 
-- [x] 2026-12-07 — Where T1462 goes → "Batch 2 does it (Recommended)": pictures after batch 1 merges, web first, then phone (2026-12-07, batch 2 chat dialog).
-- [x] 2026-12-07 — T1462 look (pictures `T1462-files/`, web first) → "C": mapbox logo at the left, bare credit words at the right of the same foot row; scale at the top under the Today chip, a bare line with a light halo and no box (changes the T367/T1202 top rule; the T1400 scale card goes) (2026-12-07, batch 2 chat dialog).
+- [x] 2026-12-07 — Where T1464 goes → "Batch 2 does it (Recommended)": pictures after batch 1 merges, web first, then phone (2026-12-07, batch 2 chat dialog).
+- [x] 2026-12-07 — T1464 look (pictures `T1464-files/`, web first) → "C": mapbox logo at the left, bare credit words at the right of the same foot row; scale at the top under the Today chip, a bare line with a light halo and no box (changes the T367/T1202 top rule; the T1400 scale card goes) (2026-12-07, batch 2 chat dialog).
 
 ## Built (b012/2)
 
@@ -46,13 +46,13 @@ chip, bare ruler with a halo, both engines.
 - Left alone: the "©" button path and opening credit in `MapCredits` (no engine uses them now); remove in a follow-up.
 - Tests: footrow-place, map-credits, MapCredits.render, ScaleBar.render, adapter-contract, uiWords updated or added.
 - The words' paper halo is eight paper copies of the words under them (one `textShadow` was too faint on satellite in light theme).
-- Shots: `T1462-files/built-web-{light,dark}-{1280,390}.jpg` (MapLibre, headless Chrome), `built-android-{light,dark}-{map,sat}.jpg`
+- Shots: `T1464-files/built-web-{light,dark}-{1280,390}.jpg` (MapLibre, headless Chrome), `built-android-{light,dark}-{map,sat}.jpg`
   (n1_pixel_mapbox, reinstalled), `built-ios-{light,dark}-{map,sat}.jpg` (n1_iphone_mapbox, reinstalled; built from a stash commit
   of the tree, since the iOS build takes committed HEAD only). Phone shots come from the `credits-line` scenarios.
 - Review fixes (b012/2): scale top is `scaleAt(insetTop, cornerHeight)` from `GEOMETRY.cornerTop/cornerGap/dayChip` (MapScreen and CornerStrip import them; `MapScreen` measures its corner with onLayout and tells the map `cornerHeight`: a wrapped corner pushes the scale down, an empty one (Conditions, Runs, search) puts it in the chip's place); `scaleTop` 60 is gone.
 - Review fix: water Map view: `MapScreen cornerButton` -> `MapProps.cornerButton`: the words end `GEOMETRY.cornerButton` from the right, clear of the ⤢ (shot `fix-web-watermap.jpg`; render test).
 - Review fixes: web credit words and badge stack by the MAP's measured width (`WebMap` host box), not the window's; render tests at 330 wide and "Powered by Esri" with the credit line on.
 - Review fixes: dead code deleted: the (c) button, startup credit (`STARTUP_*`, `resetStartupCredit`, `startupMaxWidth`), `FootRow.credit/top`, `sdkButton`/`line` flags, `button`/`line` props; `MapCredits.words` is required. Knip clean. The "Left alone" note above no longer applies.
-- Review-fix shots: `T1462-files/fix-web-pane-sat.jpg` (web 1280, Facts-tab small map on satellite), `fix-android-{map,conditions}.jpg` (n1_pixel_mapbox, reinstalled over), `fix-ios-{map,conditions}.jpg` (n1_iphone_mapbox, reinstalled over; built from a snapshot commit in a temporary worktree, removed). Scenarios `scale-top` / `scale-top-ios`.
+- Review-fix shots: `T1464-files/fix-web-pane-sat.jpg` (web 1280, Facts-tab small map on satellite), `fix-android-{map,conditions}.jpg` (n1_pixel_mapbox, reinstalled over), `fix-ios-{map,conditions}.jpg` (n1_iphone_mapbox, reinstalled over; built from a snapshot commit in a temporary worktree, removed). Scenarios `scale-top` / `scale-top-ios`.
 - Not shot: 320 wide, text scale 1.15/1.3 (the Android scenario took 1.3 but it is not kept), cvd. Store-shot tooling
   (`lib/store-shots.mjs`, T1421) still looks for `map-credits-line` and may assume its old left position: not checked.

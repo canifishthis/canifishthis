@@ -1,5 +1,5 @@
 /**
- * (T1462) THE SCALE STANDS UNDER THE MAP'S TOP-LEFT CORNER, whatever it holds: the screen measures its corner (`map-corner`) and tells
+ * (T1464) THE SCALE STANDS UNDER THE MAP'S TOP-LEFT CORNER, whatever it holds: the screen measures its corner (`map-corner`) and tells
  * the map (`cornerHeight`); the map's scale takes `scaleAt(insetTop, cornerHeight)`. With the day chip (Map tab), with a corner that
  * wrapped to two rows (a picked day, 320 wide, large text), and with no chip at all (Conditions, Runs, search), where the scale takes
  * the chip's place. The renderer is not under test (as in MapScreen.test.tsx).

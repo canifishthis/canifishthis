@@ -90,7 +90,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   onLongPress?: MapProps["onLongPress"];
   /** (T213) The Map tab's day strip, in the corner the horizons use on Conditions (`MapDayStrip`). */
   corner?: ReactNode;
-  /** (T1462) the screen's own 44 px button stands at the map's right foot (the water Map view's ⤢): the credit words end before it (MapProps.cornerButton) */
+  /** (T1464) the screen's own 44 px button stands at the map's right foot (the water Map view's ⤢): the credit words end before it (MapProps.cornerButton) */
   cornerButton?: boolean;
   onError?: (e: Error) => void;
   /** Send the camera to a chosen water — see MapProps.fit. */
@@ -132,7 +132,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   const coachTarget = useCoachTarget("map");
   // (T420, T476) a development or staging build's Developer card: the map says the long press, this screen owns the card and its back
   const [devOpen, setDevOpen] = useState(false);
-  // (T1462) the corner's measured height (one day chip, two rows, or nothing on Conditions and Runs): the map's scale stands under it
+  // (T1464) the corner's measured height (one day chip, two rows, or nothing on Conditions and Runs): the map's scale stands under it
   const [cornerHeight, setCornerHeight] = useState<number | undefined>(undefined);
   // (T1212) the web map's + / −: wide windows only; a phone pinches and double-taps (the phone app's map draws none at all)
   const zoomButtons = zoomButtonsShown(useLayoutClass());

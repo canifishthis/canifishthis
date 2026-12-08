@@ -131,7 +131,7 @@ export interface MapProps {
    * (the Info card's pinned lake map) credits them behind the same button as every other map, never in a written line.
    */
   creditsChip?: boolean;
-  /** (T1462) the screen puts its own 44 px button (the water Map view's ⤢) at the map's right foot: the credit words end before it, as on a `creditsChip` map */
+  /** (T1464) the screen puts its own 44 px button (the water Map view's ⤢) at the map's right foot: the credit words end before it, as on a `creditsChip` map */
   cornerButton?: boolean;
   /**
    * The zoom buttons, even on a `bare` map. For a small map a reader is invited to EXPLORE
@@ -433,7 +433,7 @@ export interface MapProps {
    */
   insetTop?: number;
   /**
-   * (T1462) How tall the top-left corner's stack is under the bar (the Map tab's day chip; 0 on Conditions, Runs and while
+   * (T1464) How tall the top-left corner's stack is under the bar (the Map tab's day chip; 0 on Conditions, Runs and while
    * searching), measured by the screen that draws it: the scale stands under it, or in its place when it is 0. Absent (not yet
    * measured): one day chip.
    */

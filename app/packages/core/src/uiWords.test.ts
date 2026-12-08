@@ -21,7 +21,7 @@ describe("the map's printed credit line (T1435, owner 2026-12-06)", () => {
   });
 });
 
-describe("the web map's printed credit words (T1462, owner 2026-12-07 pick C)", () => {
+describe("the web map's printed credit words (T1464, owner 2026-12-07 pick C)", () => {
   it("says, whole, OpenStreetMap contributors and the Province, with no Mapbox on the web", () => {
     expect(WEB_CREDIT_LINE_WORDS).toBe("© OpenStreetMap contributors · Province of BC");
   });
