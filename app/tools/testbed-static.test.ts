@@ -52,6 +52,7 @@ export const literalPieces = (src: string): string[] =>
  */
 const NOT_IN_APP_SOURCE: Record<string, string> = {
   "While using the app": "Android's own location permission dialog",
+  "No thanks": "(T1093) the system's own \"turn on location\" prompt (Google Play services), declined in the location-off scenario",
   "Lindell Beach": "a place name from the release data (the Cultus Lake result line)",
   "near Lindell Beach": "a place name from the release data (the Cultus Lake result line)",
   "edited offline by the test bed": "the text the scenario itself types into a spot",
