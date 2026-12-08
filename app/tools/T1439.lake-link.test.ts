@@ -2,19 +2,23 @@
  * T1439 — THE CREEK THROUGH A TINY LAKE AT z12 (owner 2026-12-07, option 2).
  *
  * A lake the ladder first draws at z13 is in the z12 tile marked `lt`; its route, drawn as the creek up to z12 (a lake
- * link), is in the `stream` layer marked `le`. Pinned through MapLibre's own evaluator on the built style: the link is
+ * link), is in the `stream` layer marked `le`. Pinned through MapLibre's own evaluator on the composed style: the link is
  * drawn below z13 and hidden from z13, where the lake and its thread take over; an ordinary stream line is drawn at both.
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { featureFilter } from "@maplibre/maplibre-gl-style-spec";
+import { runtimeStyle } from "@app/map";
+import { PMTILES } from "../packages/map/src/tile-access";
 
-const style = JSON.parse(readFileSync(new URL("../packages/map/style/style.json", import.meta.url), "utf8")) as
-  { layers: { id: string; "source-layer"?: string; filter?: unknown }[] };
+// the composed style both maps draw (the markers are applied there, `markers.ts`), not the generated style.json
+const style = runtimeStyle({ atlas: "https://example.invalid/atlas.pmtiles", basemap: "https://example.invalid/basemap.pmtiles" },
+                          "light", {}, PMTILES) as unknown as
+  { layers: { id: string; source?: string; "source-layer"?: string; filter?: unknown }[] };
 const contract = JSON.parse(readFileSync(new URL("../../pipeline/deliver/tiles/tile-contract.json", import.meta.url), "utf8")) as
   { layers: Record<string, { attrs: string[] }> };
 
-const streamLayers = style.layers.filter((l) => l["source-layer"] === "stream" && l.filter !== undefined);
+const streamLayers = style.layers.filter((l) => l.source === "atlas" && l["source-layer"] === "stream" && l.filter !== undefined);
 const drawn = (id: string, zoom: number, props: Record<string, unknown>) =>
   featureFilter(style.layers.find((l) => l.id === id)!.filter as never, `layers.${id}.filter`)
     .filter({ zoom } as never, { type: 2, properties: props, geometry: [] } as never);

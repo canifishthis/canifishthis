@@ -41,3 +41,13 @@ style tests pass. Size: S. Depends: T1438 (same release).
   line back, mocked by drawing today's z12 link lines over the new tiles; rows z11/12/13; spot -121.654, 51.757, a creek
   through tiny lakes near Helena Lake) and `lake-link-gap-z12.jpg` (zoomed). With lakes hidden and no link line the creek has a
   gap of a few pixels at each tiny lake at z12 (today's 2-point link lines are not in the new atlas); both options close it.
+
+## Review fixes (2026-12-07)
+- The source `maxzoom` 12 and the 23 hand-written filter clauses are gone from `layers.source.json`. Both sources take
+  their archive's header (T1438 review: main must draw today's z13-top archives and the z12-top ones), and one step,
+  `app/packages/map/src/markers.ts` `withMarkers`, ANDs the `lt`/`le` clauses into EVERY atlas layer in `runtimeStyle`,
+  by source-layer as `tile-contract.json` lists them (`STYLE_META.markers`, from `build-style.mjs`, which refuses a hand
+  copy). The runtime-built layers (selection rings, gear marks, closed cue, issue, no-access, runs, bank halves, veil,
+  route arrows) missed them before. `lab.ts` no longer copies the stream filter.
+- `app/tools/T1439.markers.test.ts`: every atlas layer of `runtimeStyle` and `nativeStyle` hides an `lt` feature below
+  z13 and an `le` one from z13, and draws it otherwise as the same feature unmarked (a generated-only mutation fails it).

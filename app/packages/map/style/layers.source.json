@@ -5,7 +5,6 @@
     "atlas": {
       "type": "vector",
       "url": "pmtiles://atlas",
-      "maxzoom": 12,
       "$comment": "our pipeline's tiles: geometry, identity and administrative geography. No regulation data — see pipeline/deliver/tiles/layers.py."
     },
     "imagery": {
@@ -99,7 +98,6 @@
       "group": "admin",
       "source": "atlas",
       "sourceLayer": "watershed",
-      "filter": ["all", ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
       "geometry": "polygon",
       "highlightable": false,
       "colorModes": {
@@ -121,7 +119,6 @@
       "group": "ownership",
       "source": "atlas",
       "sourceLayer": "parcel",
-      "filter": ["all", ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
       "geometry": "polygon",
       "highlightable": false,
       "minzoom": 11,
@@ -182,7 +179,6 @@
       "group": "access",
       "source": "atlas",
       "sourceLayer": "indigenous_land",
-      "filter": ["all", ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
       "geometry": "polygon",
       "featureIdProperty": "area_id",
       "highlightable": false,
@@ -318,14 +314,14 @@
           "token": "opacity.closure.edge"
         }
       },
-      "filter": ["all", [
+      "filter": [
         "==",
         [
           "get",
           "kind"
         ],
         "closed"
-      ], ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
+      ],
       "opacity": {
         "token": "opacity.closure",
         "ramp": [
@@ -398,14 +394,14 @@
       "geometry": "polygon",
       "featureIdProperty": "area_id",
       "highlightable": false,
-      "filter": ["all", [
+      "filter": [
         "==",
         [
           "get",
           "kind"
         ],
         "permit"
-      ], ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
+      ],
       "colorModes": {
         "plain": {
           "label": "Permission needed",
@@ -513,7 +509,6 @@
       "group": "protected",
       "source": "atlas",
       "sourceLayer": "eco_reserve",
-      "filter": ["all", ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
       "geometry": "polygon",
       "featureIdProperty": "area_id",
       "highlightable": false,
@@ -636,14 +631,14 @@
           }
         }
       },
-      "filter": ["all", [
+      "filter": [
         "==",
         [
           "get",
           "kind"
         ],
         "provincial"
-      ], ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
+      ],
       "opacity": {
         "token": "opacity.park"
       },
@@ -718,7 +713,7 @@
       "geometry": "polygon",
       "featureIdProperty": "area_id",
       "highlightable": false,
-      "filter": ["all", [
+      "filter": [
         "in",
         [
           "get",
@@ -731,7 +726,7 @@
             "historic"
           ]
         ]
-      ], ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
+      ],
       "colorModes": {
         "plain": {
           "label": "No fishing",
@@ -839,7 +834,6 @@
       "group": "water",
       "source": "atlas",
       "sourceLayer": "tidal_water",
-      "filter": ["all", ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
       "geometry": "polygon",
       "featureIdProperty": "area_id",
       "highlightable": false,
@@ -1173,14 +1167,14 @@
         "weight": 1.2,
         "cross": false
       },
-      "filter": ["all", [
+      "filter": [
         "!=",
         [
           "get",
           "water"
         ],
         "stream"
-      ], ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]]
+      ]
     },
     {
       "id": "wetland_flowing",
@@ -1190,14 +1184,14 @@
       "geometry": "polygon",
       "featureIdProperty": "section_id",
       "highlightable": true,
-      "filter": ["all", [
+      "filter": [
         "==",
         [
           "get",
           "water"
         ],
         "stream"
-      ], ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
+      ],
       "colorModes": {
         "plain": {
           "label": "Plain (a stream's polygon)",
@@ -1782,14 +1776,14 @@
         "$comment": "BIG LAKES GET NAMED EARLIER, and win collisions when they compete. `showAbove` is v1's area ladder — 5 km2 at z8, 1 km2 at z9, 0.1 km2 at z10, everything from z11 — and `sortBy: area_m2` becomes a NEGATED symbol-sort-key, so a cluster of ponds can no longer crowd out the lake somebody actually came looking for. Both read the same `area_m2` the outline width does, which is why that attribute survives.",
         "priority": 1
       },
-      "filter": ["all", [
+      "filter": [
         "!=",
         [
           "get",
           "water"
         ],
         "stream"
-      ], ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
+      ],
       "$comment_water": "`filter`: only polygons whose `water` (the registry's kind) is not `stream` — a stream's polygon is `lake_flowing`'s, in stream colours."
     },
     {
@@ -1800,14 +1794,14 @@
       "geometry": "polygon",
       "featureIdProperty": "section_id",
       "highlightable": true,
-      "filter": ["all", [
+      "filter": [
         "==",
         [
           "get",
           "water"
         ],
         "stream"
-      ], ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
+      ],
       "colorModes": {
         "plain": {
           "label": "Plain (a stream's polygon)",
@@ -2020,7 +2014,6 @@
       "group": "water",
       "source": "atlas",
       "sourceLayer": "not_fishing_water",
-      "filter": ["all", ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
       "geometry": "polygon",
       "highlightable": false,
       "colorModes": {
@@ -2068,7 +2061,6 @@
       "group": "depth",
       "source": "atlas",
       "sourceLayer": "lake",
-      "filter": ["all", ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
       "geometry": "polygon",
       "minzoom": 8,
       "highlightable": false,
@@ -2099,7 +2091,7 @@
       "sourceLayer": "depth_band",
       "geometry": "polygon",
       "minzoom": 8,
-      "filter": ["all", ["!", ["to-boolean", ["get", "fine"]]], ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]], ["any", ["<", ["zoom"], 13], ["!", ["has", "le"]]]],
+      "filter": ["!", ["to-boolean", ["get", "fine"]]],
       "highlightable": false,
       "colorModes": {
         "plain": {
@@ -2133,7 +2125,7 @@
       "sourceLayer": "depth_band",
       "geometry": "polygon",
       "minzoom": 8,
-      "filter": ["all", ["to-boolean", ["get", "fine"]], ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]], ["any", ["<", ["zoom"], 13], ["!", ["has", "le"]]]],
+      "filter": ["to-boolean", ["get", "fine"]],
       "highlightable": false,
       "colorModes": {
         "plain": {
@@ -2162,7 +2154,7 @@
       "geometry": "line",
       "minzoom": 8,
       "strokeOffWhere": "banded",
-      "filter": ["all", ["!", ["to-boolean", ["get", "index"]]], ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
+      "filter": ["!", ["to-boolean", ["get", "index"]]],
       "featureIdProperty": "item",
       "highlightable": false,
       "width": {
@@ -2213,7 +2205,7 @@
       "geometry": "line",
       "minzoom": 8,
       "strokeOffWhere": "banded",
-      "filter": ["all", ["to-boolean", ["get", "index"]], ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
+      "filter": ["to-boolean", ["get", "index"]],
       "featureIdProperty": "item",
       "highlightable": false,
       "width": {
@@ -2261,7 +2253,6 @@
       "group": "water",
       "source": "atlas",
       "sourceLayer": "under_lake",
-      "filter": ["all", ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
       "geometry": "line",
       "highlightable": false,
       "width": {
@@ -2468,7 +2459,6 @@
       "group": "access",
       "source": "atlas",
       "sourceLayer": "sign_zone",
-      "filter": ["all", ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
       "geometry": "polygon",
       "featureIdProperty": "area_id",
       "highlightable": false,
@@ -2520,7 +2510,6 @@
       "group": "water",
       "source": "atlas",
       "sourceLayer": "stream",
-      "filter": ["all", ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]], ["any", ["<", ["zoom"], 13], ["!", ["has", "le"]]]],
       "geometry": "line",
       "featureIdProperty": "section_id",
       "highlightable": true,
@@ -3000,7 +2989,6 @@
       "group": "obstacles",
       "source": "atlas",
       "sourceLayer": "obstacle",
-      "filter": ["all", ["any", [">=", ["zoom"], 13], ["!", ["has", "lt"]]]],
       "geometry": "point",
       "featureIdProperty": "obstacle_id",
       "highlightable": false,

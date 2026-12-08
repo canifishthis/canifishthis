@@ -20,6 +20,7 @@ import { createPropertyExpression, latest } from "@maplibre/maplibre-gl-style-sp
 import { runtimeStyle } from "../packages/map/src/runtime-style";
 import { PMTILES } from "../packages/map/src/tile-access";
 import { SELECTION_CASING, SELECTION_GLOW, SELECTION_RINGS } from "../packages/map/src/paint";
+import { markerClauses } from "../packages/map/src/markers";
 
 type Layer = { id: string; type: string; "source-layer"?: string; filter?: unknown; paint?: Record<string, unknown> };
 const THEMES = ["light", "dark", "cvd"] as const;
@@ -50,8 +51,9 @@ describe("(T1024) a stream's polygon is ringed only where its line is not drawn"
     const ls = layersOf(theme);
     for (const [ring, kind] of [[SELECTION_RINGS.lake, "lake"], [SELECTION_RINGS.wetland, "wetland"]] as const) {
       const r = layer(ls, ring);
-      it(`${theme} ${ring}: on the ${kind} source-layer, every polygon (no filter: the opacity decides)`, () => {
-        expect([r["source-layer"], r.filter ?? null]).toEqual([kind, null]);
+      it(`${theme} ${ring}: on the ${kind} source-layer, every polygon (no filter of its own: the opacity decides)`, () => {
+        // (T1439) only the tile markers' clauses, which every atlas layer takes (`markers.ts`)
+        expect([r["source-layer"], r.filter ?? null]).toEqual([kind, ["all", ...markerClauses("atlas", kind)]]);
       });
       for (const state of STATES) {
         const lit = Object.keys(state)[0];
@@ -77,8 +79,10 @@ describe("(T1024) a stream's polygon is ringed only where its line is not drawn"
     // (T735) look C's glow is drawn by the dark theme only (a theme with no glow has no such layer)
     for (const l of [layer(ls, SELECTION_CASING), ...ls.filter((x) => x.id === SELECTION_GLOW)]) {
       it(`${theme} ${l.id}: every line on \`stream\`, but a stub from its polygon's zoom (the ring is its outline)`, () => {
-        // no filter: the casing stays in one bucket with the stream (the map lab's switch); the opacity decides
-        expect([l["source-layer"], l.filter ?? null]).toEqual(["stream", null]);
+        // no filter of its own: the casing stays in one bucket with the stream (the map lab's switch); the opacity decides.
+        // (T1439) the tile markers' clauses only, the very filter the `stream` line has
+        expect([l["source-layer"], l.filter ?? null]).toEqual(["stream", layer(ls, "stream").filter]);
+        expect(l.filter).toEqual(["all", ...markerClauses("atlas", "stream")]);
         expect({
           // where the ring stops the line's casing lights the water: any line with no `pz`, at every zoom
           line: takenAlong(l, { ord: 3 }),
