@@ -1,10 +1,10 @@
 # T1266 — Web: the map ignores a first tap for about 12 s on a slow line
 
-Status: OPEN.
+Status: DONE (a5d45a812 #685, 10c69d46c + be5d578e4 #692). Not verified: production or a real phone (the local slow-4G harness stands in: first tap's card 11.3 -> 4.6 s).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1266 | Web: the map ignores a first tap for about 12 s on a slow line | OPEN | this PR | first tap 11.3 -> 9.5 -> 4.6 s on slow 4G (option A built here); left: review + merge, then a production / real-phone look (not measured) |
+| T1266 | Web: the map ignores a first tap for about 12 s on a slow line | DONE — first tap 11.3 -> 9.5 -> 4.6 s on slow 4G (region on first tap, then option A); not measured on production or a real phone | a5d45a812, 10c69d46c, be5d578e4 | — |
 
 Source: found by the T737 speed lane (2026-11-28) while measuring the first tap; not a tester report (no feedback-log row: that log is for outside feedback, this was found by Claude's own measurement).
 
