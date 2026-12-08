@@ -246,18 +246,18 @@ describe("the reporter (T242)", () => {
     expect(createCrashSetting(st).get()).toBe(false);
     expect(createCrashSetting({ read: () => "garbage", write: () => {} }).get()).toBe(true);
   });
-  it("(T1282) an unreadable store is held, kept 'on' for the run, and reported once when the root mounts; a failed write is reported", () => {
+  it("(T1282) an unreadable store is held, 'off' for the run (owner 2026-12-07), and reported once when the root mounts; a failed write is reported", () => {
     const failures: unknown[] = [];
     const bad = new Error("store unreadable");
     // built BEFORE any sink exists (module scope in App.tsx): nothing may be lost
     const setting = createCrashSetting({ read: () => { throw bad; }, write: () => { throw new Error("store unwritable"); } });
-    expect(setting.get()).toBe(true);
+    expect(setting.get()).toBe(false);
     const unsink = setFailureSink((e) => { failures.push(e); });
     setting.reportLoadFailure();
     setting.reportLoadFailure();
     expect(failures).toEqual([bad]);
-    setting.set(false);
-    expect(setting.get()).toBe(false);
+    setting.set(true);
+    expect(setting.get()).toBe(true);
     expect(failures.map((e) => (e as Error).message)).toEqual(["store unreadable", "store unwritable"]);
     unsink();
   });

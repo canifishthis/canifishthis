@@ -195,15 +195,15 @@ interface TextStore { read(): string | null; write(text: string): void }
 
 /**
  * Default ON (anonymous, owner 2026-10-28); only the word "off" turns it off.
- * (T1282) A store that cannot be read keeps that default ("on") for the run. That is kept on purpose: flipping it to "off"
- * is a privacy call that is the owner's (open question in T1282). The failure is not dropped: it is HELD and said once by
+ * (T1282, owner 2026-12-07) A store that cannot be read means "off" for that run: the reader may have chosen off, and a report
+ * is never sent on a guess. The next run reads the store again. The failure is not dropped: it is HELD and said once by
  * `reportLoadFailure` when the root mounts, as the zoom setting does, because the setting is built at module scope, before
  * the failure sink exists. A write that fails is reported at once (the sink exists by then; the choice stays for this run).
  */
 export function createCrashSetting(store?: TextStore | null): CrashSetting {
   let on = true;
   let loadFailure: unknown = null;
-  try { on = (store?.read() ?? "").trim() !== "off"; } catch (e) { loadFailure = e; }
+  try { on = (store?.read() ?? "").trim() !== "off"; } catch (e) { loadFailure = e; on = false; }
   const subs = new Set<() => void>();
   return {
     reportLoadFailure() { const e = loadFailure; loadFailure = null; if (e !== null) reportFailure(e); },
