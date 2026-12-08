@@ -1,10 +1,10 @@
 # T1282 — The crash-reports setting swallows an unreadable store
 
-Status: OPEN — not started; release: after 0.10.0 unless small.
+Status: DONE (14e86f2df, bfaf204e3) — an unreadable store is reported once the root mounts and the switch reads off for that run (owner B, 2026-12-07); a failed write is reported.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1282 | The crash-reports setting swallows an unreadable store | OPEN — after 0.10.0 | — | the held-failure fix, its test and failures.test.ts entry |
+| T1282 | The crash-reports setting swallows an unreadable store | DONE | 14e86f2df, bfaf204e3 | — |
 
 Source: second review of PR #418 (T1214), 2026-11-28. There the same pattern in the Zoom buttons setting was fixed: the
 read failure is held and reported once the root mounts (`reportLoadFailure`, `app/packages/ui/src/zoomButtons.ts` on
@@ -21,9 +21,15 @@ Hold the read failure and report it once the root mounts (as `reportLoadFailure`
 that builds the setting with no sink at construction and sees the report later; its entry in `app/tools/failures.test.ts`.
 
 ## Open point
-Falling back to "on" when the choice cannot be read may send reports for someone who chose "off". The fix decides the safe
-default (likely "off" for the run, shown) and says why in the code and here.
+Falling back to "on" when the choice cannot be read may send reports for someone who chose "off". Decided (owner
+2026-12-07): an unreadable stored choice means "off" for that run; the read failure is reported once when the root mounts; the
+next run reads the store again. Said in the code (`createCrashSetting`) and pinned by `crashReport.test.ts` and
+`crashSetting.render.test.tsx`. A failed write is reported (no new surface is drawn).
 
 Depends: none. Size: S. Owner: no, unless the default flips to "off" (a privacy call for him).
 
-Acceptance: a test builds the setting over an unreadable store with no sink yet and sees one report once the root mounts; the write failure likewise; the run's default is named in the code and here ("off" only after the owner clears it).
+Acceptance: a test builds the setting over an unreadable store with no sink yet and sees one report once the root mounts; the write failure likewise; the run's default ("off", owner 2026-12-07) is named in the code and here.
+
+## Owner
+- [x] 2026-12-07 — the run's default when the stored choice cannot be read (A keep "on", B "off" for that run) →
+  "B: "Off" for that run". The read failure is reported either way; the next run reads the store again.

@@ -252,7 +252,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
       setMineBusy(true);
       const mine = moved.current;
       try {
-        const f = await locate.here();
+        const f = await locate.here({ ask: true });
         if (moved.current !== mine) return;
         // (T864) a fix far outside B.C. starts no spot there (the map cannot show it): said, the other two ways still work
         if (!nearBC(f)) { setMineError(MY_LOCATION.far); return; }

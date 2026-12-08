@@ -3,10 +3,11 @@
  * allow one) is SAID on the page and reported, never a press that does nothing (AGENTS W46). The drawn flow is
  * `ui-native/src/add/AddSpot.test.tsx`.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
 import { setFailureSink } from "@app/core";
 import type { WaterSource } from "@app/data";
+import type { Locate } from "./mapRail";
 import { useAddSpot, type AddSpotApi } from "./addSpot";
 
 afterEach(cleanup);
@@ -29,5 +30,22 @@ describe("useAddSpot: a save with no point", () => {
     expect([out.api!.noPoint, reported.map((e) => (e as Error).message)]).toEqual([
       "This spot has no place yet, so it was not saved. Go back to step 1 and say where it is.",
       ["add: a spot was asked to be saved with no point set"]]);
+  });
+});
+
+describe("(T1093) the add page's reads of where the phone is", () => {
+  it("the distance read (granted, no last fix) never asks the system prompt; the At my location row does", async () => {
+    const here = vi.fn<Locate["here"]>(async () => ({ lat: 49.1, lon: -122.3, accuracy: 20 }));
+    const locate: Locate = { permission: async () => "granted", here };
+    const out: { api?: AddSpotApi } = {};
+    function P() {
+      out.api = useAddSpot({ source: {} as WaterSource, at: null, visitOf: null, spots: [], locate, onSaved: () => {}, onCancel: () => {}, onAllSpots: () => {} });
+      return null;
+    }
+    render(<P />);
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(here.mock.calls.map((c) => c[0]?.ask)).toEqual([undefined]);
+    await act(async () => { await out.api!.atMine(); });
+    expect(here.mock.calls.map((c) => c[0]?.ask)).toEqual([undefined, true]);
   });
 });
