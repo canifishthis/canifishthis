@@ -43,7 +43,21 @@ beforeEach(async () => {
   ({ setFailureSink } = await import("@app/core"));
 });
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+/** (T1375) a browser's Worker: reads `type` off the options, then raises the `error` event a failed load raises */
+function stubWorker(ev: { message: string; filename: string; lineno: number } | null) {
+  const made: string[] = [];
+  vi.stubGlobal("Worker", class {
+    onerror: ((e: unknown) => void) | null = null;
+    constructor(url: string, o?: { type?: string }) {
+      made.push(`${url} ${o?.type}`);
+      if (ev) setTimeout(() => this.onerror?.(ev), 0);
+    }
+    terminate() {}
+  });
+  return made;
+}
 
 const at = { atlas: "a", basemap: "b", glyphs: "g", sprite: "s", assets: "x" } as unknown as MapProps["at"];
 const refs = () => ({ host: { current: document.createElement("div") }, map: { current: null }, renderer: { current: null },
@@ -67,18 +81,38 @@ describe("T1252 the GL 6 map", () => {
     expect(m.opts.zoomLevelsToOverscale).toBeUndefined();
   });
 
-  it("GL's worker failing to load: the map says so in its own words' reason, reported through onError ONCE (a pool of 3)", () => {
+  it("GL's worker failing to load: the map says so in its own words' reason, reported through onError ONCE (a pool of 3), naming the worker's own error and module-worker support (T1375)", async () => {
+    const made = stubWorker({ message: "SyntaxError: import.meta", filename: "https://x.example/maplibre-gl-worker.mjs", lineno: 7 });
     const errors: Error[] = [];
     const said: (string | null)[] = [];
     const m = mount((e) => { errors.push(e); }, said);
     for (let i = 0; i < 3; i++) m.fire("error", workerMissing);   // GL subscribes each worker of its pool (3 on Safari)
     expect(said).toEqual([null, "worker", "worker", "worker"]);
-    expect(errors.map((e) => `${e.name}: ${e.message}`))
-      .toEqual(["MapWorkerMissing: GL's worker failed to load (/maplibre-gl-6.19.0/maplibre-gl-worker.mjs)"]);
+    await vi.waitFor(() => expect(errors).toHaveLength(1));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(made).toEqual(["/maplibre-gl-6.19.0/maplibre-gl-worker.mjs module"]);
+    expect(errors.map((e) => `${e.name}: ${e.message}`)).toEqual([
+      "MapWorkerMissing: GL's worker failed to load (/maplibre-gl-6.19.0/maplibre-gl-worker.mjs): module workers read; " +
+      "worker error event \"SyntaxError: import.meta\" at https://x.example/maplibre-gl-worker.mjs:7"]);
     expect(errors[0]!.cause).toBe(workerMissing.error);
   });
 
-  it("a map with no onError (MiniMap) says so and reports it, once a page with every other map", () => {
+  it("(T1375) a browser with no Worker, or one that refuses `type: module`, says so in the report", async () => {
+    const errors: Error[] = [];
+    mount((e) => { errors.push(e); }).fire("error", workerMissing);   // jsdom has no Worker
+    await vi.waitFor(() => expect(errors).toHaveLength(1));
+    expect(errors[0]!.message).toBe("GL's worker failed to load (/maplibre-gl-6.19.0/maplibre-gl-worker.mjs): this browser has no Worker");
+    vi.stubGlobal("Worker", class { constructor() { throw new TypeError("module workers unsupported"); } });
+    vi.resetModules();
+    ({ useMapInstance } = await import("./useMapInstance"));
+    const errors2: Error[] = [];
+    mount((e) => { errors2.push(e); }).fire("error", workerMissing);
+    await vi.waitFor(() => expect(errors2).toHaveLength(1));
+    expect(errors2[0]!.message).toContain("module workers not read; Worker constructor threw TypeError: module workers unsupported");
+  });
+
+  it("a map with no onError (MiniMap) says so and reports it, once a page with every other map", async () => {
+    stubWorker(null);
     const failures: unknown[] = [];
     const said: (string | null)[] = [];
     const unsink = setFailureSink((e) => { failures.push(e); });
@@ -86,11 +120,13 @@ describe("T1252 the GL 6 map", () => {
     mount(undefined, said).fire("error", workerMissing);
     const errors: Error[] = [];
     mount((e) => { errors.push(e); }).fire("error", workerMissing);   // the screen map, on the same page
-    unsink();
     expect(said).toEqual([null, "worker", null, "worker"]);
+    await vi.waitFor(() => expect(failures).toHaveLength(1), { timeout: 6000 });
+    unsink();
     expect(failures.map((e) => (e as Error).name)).toEqual(["MapWorkerMissing"]);
+    expect((failures[0] as Error).message).toContain("no worker error event in 4000 ms");
     expect(errors).toEqual([]);
-  });
+  }, 10000);
 
   it("a context GL cannot restore is the browser: the map says it is unavailable, reported as MapUnavailable", () => {
     const errors: Error[] = [];

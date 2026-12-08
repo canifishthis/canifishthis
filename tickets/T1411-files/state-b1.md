@@ -1,6 +1,6 @@
 # Batch 1 state (b012/1-crashes)
 
-- Updated: 2026-12-07 17:20 MST.
+- Updated: 2026-12-07 17:27 MST.
 - Taken by: chat "0.12.0 batch 1" (main chat + one Sonnet lane in ~/dev/personal/wt-b012-1).
 - Brief: `tickets/T1411-files/batches.md` "Batch 1".
 
@@ -12,10 +12,10 @@
 | T1123 iPhone "New app version" toggle | to do | |
 | T1282 crash setting unreadable store (default "off" = owner's call) | done (IN PROGRESS b012/1) | 14e86f2df |
 | T1381 update download shade blocks Done (reproduce first) | to do | |
-| T1375 MapWorkerMissing: report the worker's own error (book fix landed #643) | to do | |
+| T1375 MapWorkerMissing: report the worker's own error (book fix landed #643) | done (IN PROGRESS b012/1) | pending |
 
 ## In hand / next
-T1375 next.
+T1093 next.
 
 ## Proof owed
 A test per crash kind; T1060 error view on one phone; T1093 emulator with Location off; T1123 iPhone picture; T1381

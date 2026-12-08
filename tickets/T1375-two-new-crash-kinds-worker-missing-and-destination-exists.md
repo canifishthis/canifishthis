@@ -1,10 +1,10 @@
 # T1375 — Two new crash kinds: the web map's worker failed to load (0.11.0), and "Destination already exists" (native)
 
-Status: PARTIAL — 6ec2270d5d4ecda6 fixed (5632565fd); left (Claude): review + merge it; adbb8b303d571506 needs a report that names its cause
+Status: IN PROGRESS (b012/1) — adbb8b303d571506: the web report now names the worker's own error and module-worker support (see "Left"); 6ec2270d5d4ecda6 fixed (5632565fd).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1375 | Two new crash kinds: MapWorkerMissing on web 0.11.0, "Destination already exists" on native | PARTIAL | 5632565fd, 1aa032c3b | Claude: review + merge the book fix; MapWorkerMissing: a report that names the worker's own failure, or a second hit (see below) |
+| T1375 | Two new crash kinds: MapWorkerMissing on web 0.11.0, "Destination already exists" on native | IN PROGRESS (b012/1) | 5632565fd, 1aa032c3b | Claude: review + merge the book fix; MapWorkerMissing: a report that names the worker's own failure, or a second hit (see below) |
 
 Source: `pipeline reports` read in the T1373 close-out (2026-12-03):
 - adbb8b303d571506 (production, x1, 0.11.0): `MapWorkerMissing` GL's worker failed to load
@@ -59,3 +59,10 @@ staging x1 2026-11-14, Android 37, 0.7.9, install c909e6055bc129f6). Route map, 
 - Both changes are in the app: they reach phones only with the next app release. Until then a 0.10.0 / 0.11.0 phone
   can still send the old kind.
 
+
+## 2026-12-07 (b012/1)
+MapWorkerMissing: when GL says "Worker failed to load", the page starts the same worker once itself as a module
+(`probeGlWorker`, `app/packages/map/src/web/glWorker.ts`) and the report's message now names the worker's own `error`
+event (message, file, line) or "no worker error event in 4000 ms", and whether the browser read `type: "module"` (or had
+no Worker / threw). The message changed, so the next hit is a new kind id carrying its cause. Tests in
+`useMapInstance.errors.render.test.tsx`. Reaches readers with the next web release.

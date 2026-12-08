@@ -15,9 +15,39 @@ export const glWorkerUrl = (version: string) => `/maplibre-gl-${version}/maplibr
 /** GL's words when its worker file did not load (maplibre-gl `src/util/actor.ts` `createActors`). */
 export const isGlWorkerMissing = (e: Error) => /^Worker failed to load\b/.test(e.message);
 
-/** The failure reported for it: one stable name and message per GL version, GL's error kept as the cause. */
-export function glWorkerMissingError(cause: Error, version: string): Error {
-  const e = new Error(`GL's worker failed to load (${glWorkerUrl(version)})`, { cause });
+/**
+ * (T1375) WHY IT DID NOT LOAD. GL fires "Worker failed to load" for any `error` event of its worker and drops the event, so
+ * the report could not tell a blocked or failed load, a browser that cannot run a module worker (GL 6 starts one), or an
+ * error inside the worker. When GL says it, the page starts the same worker once itself, as a module, and says what the
+ * worker's own `error` event holds (message, file, line) and whether the browser took the `type: "module"` option.
+ * Resolves with those words; never throws, never waits longer than `ms`.
+ */
+export function probeGlWorker(url: string, ms = 4000): Promise<string> {
+  const W = (globalThis as { Worker?: typeof Worker }).Worker;
+  if (typeof W !== "function") return Promise.resolve("this browser has no Worker");
+  let module = false;
+  return new Promise((resolve) => {
+    let w: Worker | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const done = (said: string) => {
+      if (timer !== null) clearTimeout(timer);
+      w?.terminate();
+      resolve(`module workers ${module ? "read" : "not read"}; ${said}`);
+    };
+    try {
+      w = new W(url, { get type() { module = true; return "module" as const; } });
+    } catch (e) {
+      done(`Worker constructor threw ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`);
+      return;
+    }
+    w.onerror = (ev: ErrorEvent) => done(`worker error event "${ev.message}" at ${ev.filename}:${ev.lineno}`);
+    timer = setTimeout(() => done(`no worker error event in ${ms} ms`), ms);
+  });
+}
+
+/** The failure reported for it: one stable name per GL version, GL's error kept as the cause, `why` (`probeGlWorker`) in the words. */
+export function glWorkerMissingError(cause: Error, version: string, why?: string): Error {
+  const e = new Error(`GL's worker failed to load (${glWorkerUrl(version)})${why ? `: ${why}` : ""}`, { cause });
   e.name = "MapWorkerMissing";
   return e;
 }

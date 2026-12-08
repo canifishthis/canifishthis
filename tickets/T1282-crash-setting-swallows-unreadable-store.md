@@ -4,7 +4,7 @@ Status: IN PROGRESS (b012/1) — fix and test written; the "off" default is the 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1282 | The crash-reports setting swallows an unreadable store | OPEN — after 0.10.0 | — | the held-failure fix, its test and failures.test.ts entry |
+| T1282 | The crash-reports setting swallows an unreadable store | IN PROGRESS (b012/1) | — | the held-failure fix, its test and failures.test.ts entry |
 
 Source: second review of PR #418 (T1214), 2026-11-28. There the same pattern in the Zoom buttons setting was fixed: the
 read failure is held and reported once the root mounts (`reportLoadFailure`, `app/packages/ui/src/zoomButtons.ts` on
