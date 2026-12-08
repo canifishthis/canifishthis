@@ -676,12 +676,22 @@ def rc_number(version: str, ref: str) -> int | None:
 BUILD_NUMBERS = (("android", "versionCode"), ("ios", "buildNumber"))
 
 
+class CloneLacksCommit(RuntimeError):
+    """(T1147) this clone does not hold a commit the release needs and `git fetch` could not bring it: the words say what
+    to do, not that the data is missing. `args[0]` = the commit id."""
+
+    def __init__(self, rev: str):
+        super().__init__(f"this clone does not have commit {rev}: git fetch origin --tags")
+
+
 def beyond_build_numbers(a: str, b: str) -> list[str]:
     """(T1062) what differs between commits `a` and `b` other than app.json's store build numbers: [] when `b` is `a`'s
-    tree apart from them. A commit this clone does not hold is fetched from origin first; a git failure raises."""
+    tree apart from them. A commit this clone does not hold is fetched from origin first; a failed fetch
+    raises `CloneLacksCommit`."""
     for rev in (a, b):
         if not git_has_commit(rev):
-            subprocess.run(["git", "fetch", "-q", GH_REMOTE, rev], cwd=REPO_ROOT, check=True)
+            if subprocess.run(["git", "fetch", "-q", GH_REMOTE, rev], cwd=REPO_ROOT, capture_output=True).returncode:
+                raise CloneLacksCommit(rev)
     names = [x for x in _git("diff", "--name-only", a, b).decode().splitlines() if x]
     out = [x for x in names if x != APP_JSON_REL]
     if APP_JSON_REL in names:

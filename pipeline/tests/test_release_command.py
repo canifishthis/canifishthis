@@ -2827,3 +2827,33 @@ def test_an_abandoned_attempt_s_stage_times_never_join_the_next_release(world):
     assert _staging() == 0
     times = json.loads(R.LEDGER.read_text())["releases"][NEW]["stage_times"]
     assert all(t["start"] != "abandoned" for t in times) and times[0]["stage"] == "preflight"
+
+
+def test_a_clone_lacking_the_rc_commit_says_so_when_the_fetch_fails(tmp_path, monkeypatch):
+    """(T1147) on real git: the rc's commit is on origin only, origin's path is then gone, so the fetch fails: the refusal
+    is `CloneLacksCommit` reading "this clone does not have commit <id>: git fetch origin --tags", not a bare
+    CalledProcessError. Mutation: `check=True` on the fetch again: this fails."""
+    import shutil
+    import subprocess
+    git = ["git", "-c", "user.email=t@t", "-c", "user.name=t", "-c", "init.defaultBranch=main"]
+    origin, there, here = tmp_path / "origin.git", tmp_path / "there", tmp_path / "here"
+    subprocess.run([*git, "init", "-q", "--bare", str(origin)], check=True)
+    subprocess.run([*git, "init", "-q", str(there)], check=True)
+    run = lambda d, *a: subprocess.run([*git, *a], cwd=d, check=True, capture_output=True, text=True).stdout.strip()  # noqa: E731
+    (there / "x.txt").write_text("1")
+    run(there, "add", "-A")
+    run(there, "commit", "-qm", "c1")
+    c1 = run(there, "rev-parse", "HEAD")
+    run(there, "remote", "add", "origin", str(origin))
+    run(there, "push", "-q", "origin", "HEAD:refs/heads/main")
+    subprocess.run([*git, "clone", "-q", str(origin), str(here)], check=True)       # the clone holds c1 only
+    (there / "x.txt").write_text("2")
+    run(there, "commit", "-qam", "c2")
+    c2 = run(there, "rev-parse", "HEAD")
+    run(there, "push", "-q", "origin", "HEAD:refs/heads/main")                       # c2 (the rc) is on origin only
+    shutil.rmtree(origin)
+    monkeypatch.setattr(R, "REPO_ROOT", str(here))
+    with pytest.raises(R.CloneLacksCommit) as e:
+        R.beyond_build_numbers(c1, c2)
+    assert str(e.value) == f"this clone does not have commit {c2}: git fetch origin --tags"
+    assert isinstance(e.value, RuntimeError)
