@@ -1,0 +1,23 @@
+# T1462 — Tiles compatibility lists the tile builds published releases named, not the local folders
+
+Status: OPEN — owner picked 2026-12-07; follow-up to T1276 after #705 merges
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1462 | Tiles compatibility lists the tile builds published releases named, not the local folders | OPEN | — | build it, with a test |
+
+Source: the batch 5a independent review of T1276, asked of the owner 2026-12-07. T1276's narrowed `tiles.compatible`
+comes from `release/manifest.py` `tiles_compatible`, which globs the tile folders on the building machine, and a
+narrowed list is part of the release id. The same inputs on another machine, or after old folders are deleted, give
+another id (AGENTS 19). Deleting a folder also drops a build phones may still hold. Tile folders released before T1276
+carry no record, so releases stay narrowed until those folders are deleted.
+
+Owner 2026-12-07, asked as a dialog: A "Published releases": read the tile builds that published releases named (their
+manifests), not the local folders. The same id on any machine, and a build phones may still hold is never dropped by a
+local clean-up. A follow-up change after #705.
+
+Work: `tiles_compatible` takes the tile ids from the published releases' manifests (the release root's kept manifests /
+the published record), checks each one's `calm-hidden.json` record against the proven set, and a build with no record
+counts as unproven, as today. Proof: the same release root with an extra or missing local tile folder gives the same id;
+mutation-proved.
+Size: S. Owner: picked. Default: n/a.

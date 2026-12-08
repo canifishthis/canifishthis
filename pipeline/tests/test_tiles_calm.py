@@ -617,18 +617,56 @@ def test_every_listed_piece_was_drawn_before_z12_and_now_is_not(request):
     assert len({s for s, _r, _z in pieces}) == len(pieces)
 
 
+def _build_runs(tmp_path, monkeypatch, *runs):
+    """A build manifest whose runs are `runs` ([(started, status)]), oldest first."""
+    import json
+    from pipeline import build as B
+    monkeypatch.setattr(B, "MANIFEST", tmp_path / "build-manifest.json")
+    B.MANIFEST.write_text(json.dumps({"stages": {}, "runs": [{"started": a, "status": b} for a, b in runs]}))
+
+
 def test_a_failed_release_build_quotes_the_failed_stage_s_last_lines(tmp_path, monkeypatch):
-    """(Second review) The release's Stop carries the refusal's own lines (its command), from the newest stage log."""
+    """(Second review; T1276 nit) The release's Stop carries the refusal's own lines (its command), from the log of the
+    stage the build names as failed, even when a stage still running wrote later (`--jobs` > 1)."""
     import os
     import time
     from pipeline import build as B
     from pipeline import release as R
     monkeypatch.setattr(B, "MANIFEST", tmp_path / "build-manifest.json")
     assert "no stage log" in R.failed_stage_tail()
+    _build_runs(tmp_path, monkeypatch, ("2026-11-28T05:00", "failed at deliver: SystemExit: calm: 1 side-channel"))
     run = tmp_path / "build-logs" / "2026-11-28T0500"
     run.mkdir(parents=True)
-    (run / "tiles.log").write_text("tiles ok\n")
     (run / "deliver.log").write_text("bundle\ncalm: 1 side-channel piece(s) ...\n" + BC.REBUILD_TILES + "\n")
-    os.utime(run / "tiles.log", (time.time() - 60, time.time() - 60))
+    (run / "tiles.log").write_text("tiles still running\n")
+    os.utime(run / "deliver.log", (time.time() - 60, time.time() - 60))       # the running stage wrote last
     got = R.failed_stage_tail()
     assert "deliver.log" in got and "--force tiles --hold-latest, then rerun the release" in got
+    assert "still running" not in got
+
+
+def test_a_jobs_1_failure_never_quotes_an_older_run_s_log(tmp_path, monkeypatch):
+    """(T1276 nit) With `--jobs 1` the stages write no log of their own: an older run's log is never quoted."""
+    from pipeline import release as R
+    _build_runs(tmp_path, monkeypatch, ("2026-11-27T05:00", "failed at deliver: SystemExit: old"),
+                ("2026-11-28T05:00", "failed at deliver: SystemExit: new"))
+    old = tmp_path / "build-logs" / "2026-11-27T0500"
+    old.mkdir(parents=True)
+    (old / "deliver.log").write_text("an older run's refusal\n")
+    got = R.failed_stage_tail()
+    assert "older run" not in got and "wrote no log of its own" in got
+    _build_runs(tmp_path, monkeypatch, ("2026-11-28T05:00", "ok"))
+    assert "names no failed stage" in R.failed_stage_tail()
+
+
+def test_a_build_refused_before_its_run_never_quotes_the_last_run_s_log(tmp_path, monkeypatch):
+    """(Review) a build refused up front (before it records a run) leaves the last run an older failed one: its log is
+    never quoted as this failure."""
+    from pipeline import release as R
+    _build_runs(tmp_path, monkeypatch, ("2026-11-28T05:00", "failed at deliver: SystemExit: old"))
+    run = tmp_path / "build-logs" / "2026-11-28T0500"
+    run.mkdir(parents=True)
+    (run / "deliver.log").write_text("an older run's refusal\n")
+    got = R.failed_stage_tail(runs_before=1)
+    assert "older run" not in got and "recorded no run of its own" in got
+    assert "older run" in R.failed_stage_tail(runs_before=0)     # a run this build recorded is still quoted

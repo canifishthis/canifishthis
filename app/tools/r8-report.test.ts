@@ -130,11 +130,20 @@ describe("T1009: check --aab reads the bundle itself (r8.json, proguard.map, the
     expect(r.stderr).toContain(`r8-report: the bundle has no ${R8} (R8's scores, what Play reads): did R8 run?`);
   });
 
-  it("a bundle under a floor: refused, the category named", () => {
+  it("a bundle under a floor: a SOFT failure (exit 3, the scores line on stdout), the category named (T1393)", () => {
     const low = { ...good, stats: { ...good.stats, noObfuscationPercentage: 99 } };
     const r = run("check", "--config", file(CONFIG), "--aab", aab({ ...dex, [MAP]: "a -> b:\n", [R8]: JSON.stringify(low) }));
-    expect(r.status).toBe(1);
+    expect(r.status).toBe(3);
     expect(r.stderr).toContain(`r8-report: R8 obfuscation 1% is under its floor ${FLOORS.obfuscation}%`);
+    expect(r.stdout).toContain("R8 optimization 76%");
+  });
+
+  it("a floor failure beside a HARD one (no mapping) stays hard: exit 1, both named (T1393)", () => {
+    const low = { ...good, stats: { ...good.stats, noObfuscationPercentage: 99 } };
+    const r = run("check", "--config", file(CONFIG), "--aab", aab({ ...dex, [R8]: JSON.stringify(low) }));
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("the bundle carries no R8 mapping");
+    expect(r.stderr).toContain("is under its floor");
   });
 });
 

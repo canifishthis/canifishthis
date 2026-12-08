@@ -108,6 +108,8 @@ AREAS: dict[str, list[str]] = {
                  # (T1291) two pipeline tests rglob every *.py in the repo, so a code file under docs/ or tickets/ is read
                  "docs/**/*.py", "tickets/**/*.py",
                   "docs/app-integration/store/graphics/store/light/**",   # (T1127) test_store_push_pictures reads the committed set
+                  # (T1114) test_appstore_page_from_one_source reads the pages that must point at the listing source
+                  "docs/ios/APP-STORE-SUBMISSION.md", "docs/ios/store/testflight-external.md", "docs/play/listing.md",
                   *_SHARED],
 }
 

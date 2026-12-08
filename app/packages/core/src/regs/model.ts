@@ -360,6 +360,8 @@ export interface OtherFishKeyVM { readonly status: "release" | "closed"; readonl
 export interface OtherFishRowVM{ readonly thumb: string | null; readonly name: string; readonly value: string;
   readonly tone: "keep" | "release" | "closed" | "nolimit";   // decided in core, never the component
   readonly week: string | null; readonly sizeHint: string | null; readonly open: SheetKey;   // open = `other:o${i}`
+  /** (T797 E5) the row's stored size limits, each a whole sentence drawn under its name ("Only 1 over 90 cm."); absent: none */
+  readonly sizes?: readonly string[];
   /** (T1031) what the row's picture opens: its species sheet on Identification (`other:o${i}|id`); absent: no picture */
   readonly id?: SheetKey;
   /** (rows 32) the row's stored `stamps`, each a tree.ts stampLine ("You need <document ›> <when>"), drawn under the row */

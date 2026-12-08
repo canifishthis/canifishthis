@@ -116,6 +116,7 @@ SKIP_ENV = "BEFORE_PUSH_SKIP"
 COMMITS = "commit messages (Conventional Commits: node app/tools/check-commits.mjs)"
 #: (T1041) the --changed steps that run the tests the change reaches
 APP_RELATED = "app: related tests + tree scanners (vitest related)"
+NODE_RELATED = "the pipeline's deploy plain-node tests (node --test, T1339)"
 PY_RELATED = "the pipeline's related tests (importers, one level up, as CI runs them)"
 SCANNERS = "app tree scanners (app/tools tests that read the tree)"
 NO_TIER = "the pipeline's source scanners (--no-tier)"
@@ -364,6 +365,10 @@ def related_steps(paths: list[str], markers: str, app: bool = True, py: bool = T
         out["app"] = Step(APP_RELATED, ("pnpm", "-C", "app", "exec", "vitest", "related", "--run", "--passWithNoTests",
                                         *files, *scan),
                           note=(f"{len(files)} changed app code file(s) + {len(scan)} tree scanner(s)", *app_said))
+    node = RT.node_tests_reaching(paths, ROOT)             # (T1339) plain node, seconds: the import check, then the node tests
+    if node:
+        out["node"] = Step(NODE_RELATED, ("bash", "-e"), "node scripts/check-plain-imports.mjs\nnode --test " + " ".join(node),
+                           note=(f"{len(node)} plain-node test(s) under deploy/ import a changed file: {', '.join(node)}",))
     if not py:
         return out
     tests, said = RT.pytest_related(paths, ROOT)
@@ -396,6 +401,8 @@ def plan(tier: bool = True, app_suite: bool = False, steps: list[dict] | None = 
             out.append(rel["app"] if s.name == SCANNERS and app_rel else s)
             if s.name == NO_TIER:
                 out.append(rel["pipeline"])
+                if "node" in rel:
+                    out.append(rel["node"])
         return out
     steps = workflow_steps() if steps is None else steps
     out: list[Step] = [commits_step(ranges)]
@@ -425,7 +432,7 @@ def plan(tier: bool = True, app_suite: bool = False, steps: list[dict] | None = 
 
 
 #: (T1422) the steps whose tests are all inside before_pr's two suites (the whole app suite; the no-data tier)
-IN_BEFORE_PR = (APP_RELATED, SCANNERS, "docs: the ticket guard's tests and the start-here page (docs-ci)")
+IN_BEFORE_PR = (APP_RELATED, SCANNERS, NODE_RELATED, "docs: the ticket guard's tests and the start-here page (docs-ci)")
 #: (T1422) the files pytest-chunked leaves out unless asked (T1409), so before_pr proves nothing about them
 NOT_IN_TIER = "/test_curation_review"
 

@@ -552,3 +552,19 @@ def test_the_live_releases_atlas_is_read_off_its_manifest(tmp_path, monkeypatch)
     assert B.live_release_handles() == "abc"
     monkeypatch.setattr(R, "release_is_live", lambda root=None: False)
     assert B.live_release_handles() is None
+
+
+# ------------------------------------------------------------------ T1226: --side with --no-tiles, no tiles to read
+
+def test_a_side_run_without_tiles_is_refused_up_front(world, monkeypatch, tmp_path):
+    """T1226: the bundle step died at `<side>/tiles/atlas.meta.json not found` after the earlier stages had run."""
+    _main_world(world, monkeypatch, tmp_path)
+    monkeypatch.setattr(B, "prepare_side", lambda build_dir: None)
+    side = tmp_path / "side"
+    with pytest.raises(SystemExit, match=r"--no-tiles.*atlas\.meta\.json.*without --no-tiles.*without --side"):
+        B.main(["--side", str(side), "--no-tiles"])
+    # tiles there, or tiles being built: nothing to refuse
+    B.check_side_tiles(side / "tiles", no_tiles=False)
+    (side / "tiles").mkdir(parents=True)
+    (side / "tiles" / "atlas.meta.json").write_text("{}")
+    B.check_side_tiles(side / "tiles", no_tiles=True)

@@ -1,0 +1,51 @@
+/**
+ * T1407 (owner 2026-12-07 "A: three lines", and on a two-region total "A: Talk about this lake") and T797 item 5 E5
+ * (owner 2026-12-07 "A: line under name") on the LIVE release. The "Fishing more than one water today" sheet: Kinbasket
+ * Lake's kokanee total is drawn from Region 4's and Region 7A's tables (RULINGS Z4), so it says the lake's own number
+ * only; the Vedder's whitefish total is Region 2's and keeps the three picked lines. Williston Lake Zone B's pike and
+ * walleye rows say their stored size limits under the name. Skipped, by name, when this machine has no release.
+ */
+import { beforeAll, describe, expect, it } from "vitest";
+import { buildRegsPage, sheetLines, type RegsInputs, type RegsPage, type SheetKey } from "@app/core";
+import { loadRegsInputs, openRegsStore, type RegsStore } from "@app/data/regs";
+import { liveReleaseAt, openReleaseDir } from "../fixtureRelease";
+
+const at = liveReleaseAt();
+
+it(`T1407 runs against the live release${at.dir ? "" : ` — SKIPPED: ${at.reason}`}`, () => {
+  if (!at.dir) console.warn(`T1407 skipped: ${at.reason}`);
+});
+
+describe.skipIf(!at.dir)(`T1407 / T797 E5 on the live release (${at.dir ?? at.reason})`, () => {
+  let st: RegsStore;
+  beforeAll(async () => { st = await openRegsStore(openReleaseDir(at.dir!)); });
+  const page = async (item: string, partIx: number, month: number, day: number, weekday: RegsInputs["weekday"]): Promise<RegsPage> => {
+    const inp = await loadRegsInputs(st, { kind: "part", item, partIx }, { month, day }, weekday, 2026);
+    return buildRegsPage(inp, { today: { month, day }, who: { age: "adult", residency: "resident" } });
+  };
+  /** every "Fishing more than one water today" sheet the page links, its lines in order */
+  const multi = (p: RegsPage): string[][] => {
+    // the link sits under the total: on a group's card, or in an Other fish row's sheet
+    const others = (p.keep.otherFish ?? []).map((o) => JSON.stringify(p.sheet(o.open)));
+    const keys = [...new Set([JSON.stringify(p.keep), ...others].join(" ").match(/multi:r\d+/g) ?? [])];
+    return keys.map((k) => sheetLines(p.sheet(k as SheetKey)!).lines);
+  };
+
+  it("Kinbasket Lake (Regions 4 and 7A): the lake's own 10 kokanee, nothing about other waters", async () => {
+    expect(multi(await page("wbk:328961767", 0, 7, 15, "Wednesday")).filter((l) => /kokanee/.test(l[0]!)).map((l) => l.slice(0, 3)))
+      .toEqual([["On this lake: up to 10 kokanee a day.", "At each water, also keep to that water’s own daily limit.",
+        "Possession limits are a different rule."]]);
+  });
+
+  it("the Vedder (Region 2 only): the whitefish total over every Region 2 water, the three picked lines", async () => {
+    expect(multi(await page("gnis:3062", 0, 7, 15, "Wednesday")).filter((l) => /whitefish/.test(l[0]!)).map((l) => l.slice(0, 3)))
+      .toEqual([["In one day, you may keep up to 15 whitefish from all waters in Region 2 together.",
+        "At each water, also keep to that water’s own daily limit.", "Possession limits are a different rule."]]);
+  });
+
+  it("Williston Lake Zone B: the pike and walleye rows say their stored size limit under the name", async () => {
+    const rows = (await page("wbk:-19", 0, 12, 7, "Monday")).keep.otherFish ?? [];
+    expect(rows.filter((o) => o.sizes).map((o) => [o.name, o.value, o.sizes, o.sizeHint])).toEqual([
+      ["Northern pike", "3 a day", ["Only 1 over 90 cm."], null], ["Walleye", "3 a day", ["Only 1 over 70 cm."], null]]);
+  });
+});
