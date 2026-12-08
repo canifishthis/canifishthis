@@ -543,5 +543,15 @@ def main(argv=None) -> int:
     return 0
 
 
+def entry() -> int:
+    """(T1226) `main`, with stdout flushed before a refusal leaves: a step's stdout is block-buffered into the build's log
+    while stderr is not, so the refusal's words landed at the top of the log, above the output that came before them."""
+    try:
+        return main()
+    except SystemExit:
+        sys.stdout.flush()
+        raise
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(entry())

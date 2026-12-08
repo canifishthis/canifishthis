@@ -125,6 +125,11 @@ conflict_markers() {
 }
 step "no conflict markers" conflict_markers
 
+# caught (T1339, 2026-11-30): data-worker.js gained an import with no extension; vitest bundles that, plain node cannot resolve it,
+# and only a Python-wrapped node test 18 minutes into before_pr.sh said so. Every plain-JS file under deploy/ and what it
+# imports is resolved the way node does (no module is run); 0.2 s
+step "deploy/ plain-JS imports resolve under node (T1339)" node scripts/check-plain-imports.mjs
+
 # caught (T1417, 2026-12-05): build-ios-sim.sh was edited while a build ran (bash reads a script as it goes), died of
 # "line 70: syntax error" and heavy.sh still said "done rc=0": no app, a green-looking job. A deploy/ or scripts/ shell
 # script that does not parse fails here, before any long job starts.

@@ -77,6 +77,11 @@ export interface TileSource {
   tile(z: number, x: number, y: number): Promise<Uint8Array | null>;
 }
 
+/** (T1438 review) A whole archive as a `TileSource`, which also says its deepest zoom: its own header's max_zoom. */
+export interface ArchiveSource extends TileSource {
+  maxZoom(): Promise<number>;
+}
+
 /* ------------------------------------------------------------------ tile math ---- */
 
 const clampLat = (lat: number) => Math.max(-85.05112878, Math.min(85.05112878, lat));
@@ -500,7 +505,7 @@ export function collectionBbox(fc: TraceCollection): Bbox | null {
 
 /* ------------------------------------------------------------- the archive ---- */
 
-const archives = new Map<string, { src: TileSource; cache: TraceCache }>();
+const archives = new Map<string, { src: ArchiveSource; cache: TraceCache }>();
 
 /**
  * (T831) A `pmtiles` archive source over a byte-range reader (`TileEndpoints.readRange`): a phone's installed `file://`
@@ -523,15 +528,18 @@ export function rangeSource(path: string, read: ReadRange): Source {
  * map's own `pmtiles://` source reads (an HTTP cache shared with it on the web). (T831) With `read`, through that reader
  * (a phone's installed file) instead of `fetch`.
  */
-export function atlasTrace(url: string, read?: ReadRange): { src: TileSource; cache: TraceCache } {
+export function atlasTrace(url: string, read?: ReadRange): { src: ArchiveSource; cache: TraceCache } {
   let a = archives.get(url);
   if (!a) {
     const pm = new PMTiles(read ? rangeSource(url, read) : url);
     a = {
-      src: { tile: async (z, x, y) => {
-        const r = await pm.getZxy(z, x, y);
-        return r ? new Uint8Array(r.data) : null;
-      } },
+      src: {
+        tile: async (z, x, y) => {
+          const r = await pm.getZxy(z, x, y);
+          return r ? new Uint8Array(r.data) : null;
+        },
+        maxZoom: async () => (await pm.getHeader()).maxZoom,
+      },
       cache: newTraceCache(),
     };
     archives.set(url, a);

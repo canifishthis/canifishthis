@@ -39,6 +39,8 @@ import numpy as np
 from shapely.geometry import shape
 from shapely.ops import transform
 
+from pipeline.deliver.tiles.layers import ladder_zoom_of
+
 #: (T1024) a route shorter than this share of its polygon's long side (its minimum rotated rectangle's) is a stub
 STUB_RATIO = 0.3
 #: the check's allowance either side of STUB_RATIO: it measures the written WGS84 geometry, the export BC Albers
@@ -100,7 +102,7 @@ def stream_polygons(layer_dir: Path) -> tuple[dict[int, dict], list[int]]:
                 props = t["properties"]
                 if props.get("water") == "stream":
                     out[props["section_id"]] = {**props, "_geom": json.loads(line)["geometry"],
-                                                "_z": t["tippecanoe"]["minzoom"]}
+                                                "_z": ladder_zoom_of(t)}
                 elif "lz" in props:
                     standing_lz.append(props["section_id"])
     return out, sorted(standing_lz)
@@ -121,7 +123,7 @@ def line_zooms(layer_dir: Path, wanted: set[int]) -> tuple[dict[int, tuple[int, 
                 if sid in wanted or pz is not None:
                     pzs.setdefault(sid, []).append(pz)
                 if sid in wanted:
-                    z = t["tippecanoe"]["minzoom"]
+                    z = ladder_zoom_of(t)
                     g = shape(json.loads(line)["geometry"])
                     z0, n0, gs = out.get(sid, (z, 0.0, ()))
                     out[sid] = (min(z, z0), n0 + _metres(g).length, (*gs, g))

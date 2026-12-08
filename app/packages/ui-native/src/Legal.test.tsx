@@ -69,8 +69,9 @@ describe("the first-run notice (T236)", () => {
 describe("Sources and licences (T235)", () => {
   it("lists every dataset with its licence and the words it asks for", () => {
     render(<LicencesList vm={licencesVM()} palette={LIGHT} />);
-    expect(screen.getAllByTestId(/^licence-(?!words-|files-|also-)/).map((e) => e.getAttribute("data-testid")))
-      .toEqual(LICENCE_ROWS.map((r) => `licence-${r.k}`));
+    expect(screen.getAllByTestId(/^licence-(?!words-|files-|also-|detail-)/).map((e) => e.getAttribute("data-testid")))
+      .toEqual(licencesVM().groups.flatMap((g) => g.rows.map((r) => `licence-${r.k}`)));   // (T1380) by publisher
+    expect(screen.getAllByTestId(/^licence-(?!words-|files-|also-|detail-)/)).toHaveLength(LICENCE_ROWS.length);
     expect(screen.getByTestId("licence-words-osm").textContent).toBe("© OpenStreetMap contributors");
     expect(screen.queryByTestId("sources-odbl")).toBeNull();
     // (owner 2026-10-28) the ODbL rows link their files in the public repository

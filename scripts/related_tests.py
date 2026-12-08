@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import ast
 import configparser
+import os
 import re
 import sys
 from pathlib import Path
@@ -94,6 +95,39 @@ def import_graph(root: Path = ROOT) -> tuple[dict[str, str], dict[str, set[str]]
     return mods, rev
 
 
+# (T1339 item 2) a plain-node test under deploy/ (`*.test.mjs`) runs files under PLAIN node (no bundler): the ones it imports,
+# and what those import, are what a change reaches. caught (T1337): data-worker.js gained an import plain node could not
+# resolve and no cheap tier ran the node test that loads it (it sat in the full pipeline tier, 18 minutes in).
+_NODE_IMPORT = re.compile(r"""(?:^|[\n;])\s*(?:import(?!\s+type\b)(?:[\s\S]*?\sfrom)?|export(?!\s+type\b)[^;'"`]*?\sfrom)\s*["']([^"']+)["']"""
+                          r"""|\bimport\(\s*["']([^"']+)["']\s*\)""")
+
+
+def node_closure(rel: str, root: Path = ROOT) -> set[str]:
+    """Every repo file `rel` reaches through relative imports (itself included), as repo-relative paths."""
+    seen: set[str] = set()
+    todo = [rel]
+    while todo:
+        cur = todo.pop()
+        if cur in seen:
+            continue
+        seen.add(cur)
+        f = root / cur
+        if not f.is_file() or f.suffix not in (".js", ".mjs", ".ts", ".mts"):
+            continue
+        for m in _NODE_IMPORT.finditer(f.read_text(encoding="utf-8")):
+            spec = m.group(1) or m.group(2)
+            if spec.startswith("."):
+                todo.append(Path(os.path.normpath(f.parent / spec)).relative_to(root).as_posix())
+    return seen
+
+
+def node_tests_reaching(paths: list[str], root: Path = ROOT) -> list[str]:
+    """The plain-node tests under deploy/ (`*.test.mjs`) that are, or import (through any depth), a changed path."""
+    changed = set(paths)
+    return sorted(t.relative_to(root).as_posix() for t in (root / "deploy").rglob("*.test.mjs")
+                  if node_closure(t.relative_to(root).as_posix(), root) & changed)
+
+
 def pytest_related(paths: list[str], root: Path = ROOT, cap: int = PY_CAP, depth: int = 2,
                    up_cap: int = PY_UP_CAP) -> tuple[list[str], list[str]]:
     """(the test files to run, what was chosen and why, one line each) for these changed paths. `depth` 2 (the hook):
@@ -130,6 +164,10 @@ def pytest_related(paths: list[str], root: Path = ROOT, cap: int = PY_CAP, depth
             said.append(f"{p}: read by {', '.join(readers) or 'no pipeline module that names it'}")
         else:
             said.append(f"{p}: deleted — its readers' tests run in the tier (scripts/before_pr.sh, CI)")
+    for nt in node_tests_reaching(paths, root):          # (T1339) a plain-node test the change reaches, and its pytest wrappers
+        readers = sorted(rel for m, rel in mods.items() if _is_test(rel, tps) and Path(nt).name in (root / rel).read_text(encoding="utf-8"))
+        named |= set(readers)
+        said.append(f"{nt}: a plain-node test the change reaches; named by {len(readers)} pipeline test file(s)")
     importers = sorted(({mods[i] for s in sources for i in rev.get(s, ()) if _is_test(mods[i], tps)} | named)
                        - set(changed_tests))
     picked = changed_tests + importers

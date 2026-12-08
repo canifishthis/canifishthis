@@ -917,7 +917,7 @@ def write_wbk_variant_report(rep: dict, out_dir, log=print) -> None:
 
 
 def add_lake_parts(registry: dict[str, RegistryItem],
-                   part_of: dict[str, str]) -> dict[str, RegistryItem]:
+                   part_of: dict[str, str], *, subset: bool = False) -> dict[str, RegistryItem]:
     """`RegistryItem.part_of` for every curated lake PART: `part_of` is {part wbk: parent wbk}, the
     relation `added_lakes.geojson` carries on each part (`added_lakes.ingest.merge` reports it).
 
@@ -929,11 +929,14 @@ def add_lake_parts(registry: dict[str, RegistryItem],
     REFUSED, not skipped, when the polygons and this build disagree: a part that is not an item
     here was drawn after the graph was built; a parent that is not a water here names a lake this
     atlas does not have. Either way a reader grouping by `part_of` would show a lake with a rung
-    missing, and nothing would say so. Mutates + returns."""
+    missing, and nothing would say so. (T1253) `subset`: a small build (--bbox / --gnis) has only the lakes inside its
+    box, so a part or parent it does not have is outside it, not a disagreement. Mutates + returns."""
     bad: list[str] = []
     parents: set[str] = set()
     for child_wbk, parent_wbk in sorted(part_of.items()):
         child, parent = f"wbk:{child_wbk}", f"wbk:{parent_wbk}"
+        if subset and (child not in registry or parent not in registry):
+            continue
         if child not in registry:
             bad.append(f"{child} is not in this build's registry")
         elif parent not in registry:
@@ -957,7 +960,7 @@ def add_lake_parts(registry: dict[str, RegistryItem],
 
 
 def outside_area_items(registry: dict[str, RegistryItem],
-                       area_defs: list[dict]) -> dict[str, RegistryItem]:
+                       area_defs: list[dict], *, subset: bool = False) -> dict[str, RegistryItem]:
     """A WATER THE BOOK'S GEOGRAPHY PUTS OUTSIDE AN AREA ITS POLYGON TOUCHES (user ruling
     2026-10-03: Kennedy Lake is OUTSIDE Pacific Rim National Park Reserve, as Kootenay Lake is
     outside the Creston Valley WMA).
@@ -983,13 +986,16 @@ def outside_area_items(registry: dict[str, RegistryItem],
     item would take the whole creek out. Only that section leaves the area.
 
     REFUSED when the file and this build disagree: an area, item or lake section the registry does not have.
-    Mutates + returns."""
+    (T1253) `subset`: a small build (--bbox / --gnis) has only the areas, items and lakes inside its box, so one it
+    does not have is outside it, not a disagreement: skipped. Mutates + returns."""
     bad: list[str] = []
     known: set[str] | None = None
     for ad in area_defs or []:
         for slug, items in sorted((ad.get("outside_items") or {}).items()):
             aid = f"area:{ad['id']}:{slug}"
             area = registry.get(aid)
+            if area is None and subset:
+                continue
             if area is None:
                 bad.append(f"{aid} is not an area of this build (`{ad['id']}` / {slug!r})")
                 continue
@@ -1000,10 +1006,14 @@ def outside_area_items(registry: dict[str, RegistryItem],
                 if it is None and str(item).startswith("lake:"):
                     if known is None:
                         known = {s for x in registry.values() for s in x.section_ids}
+                    if item not in known and subset:
+                        continue
                     if item not in known:
                         bad.append(f"{aid}: outside lake section {item} is no section of this build")
                         continue
                     gone |= {item} & held               # none: already outside (idempotent)
+                    continue
+                if it is None and subset:
                     continue
                 if it is None:
                     bad.append(f"{aid}: outside item {item} is not in this build's registry")

@@ -47,7 +47,7 @@ def credits() -> dict:
     """Every credit row by its key, as `credit_rows()` composes it; its licences by their app keys."""
     out = {}
     for r in R.credit_rows():
-        out[r["k"]] = {"name": r["name"], "from": r["from"], "shows": r["shows"], "licence": _app(r["licence"]),
+        out[r["k"]] = {"name": r["name"], "from": r["from"], "heading": r["heading"], "shows": r["shows"], "licence": _app(r["licence"]),
                        "wording": r["wording"], "url": r["url"],
                        "files": [{"path": p, "label": label} for p, label in r["files"]],
                        "also": [{"licence": _app(a["licence"]), "wording": a["wording"]} for a in r["also"]]}

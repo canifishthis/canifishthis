@@ -6,7 +6,6 @@
 import { describe, expect, it } from "vitest";
 import { CONDITIONS_WORDS, FLOW_LEGEND } from "./conditions";
 import { MAP_CREDITS } from "./menu/sources";
-import { MENU_WORDS } from "./menu/words";
 import { SPOT_CAPTURE_WORDS, SPOT_CONFIRM_WORDS } from "./spotWords";
 import { TRACE_WORDS } from "./trace";
 
@@ -20,20 +19,6 @@ describe("(T180) words moved from components to core, composed whole", () => {
         + "information on this website with caution and at their own risk.",
       "Stocking: Province of British Columbia, Fisheries Inventory Data Queries",
       "Weather from Open-Meteo.com (CC BY 4.0)",
-    ]);
-  });
-
-  it("the Sources page's publisher lines read the same publishers, unchanged", () => {
-    const f = MENU_WORDS.sources.from;
-    expect([f.synopsis, f.inseason, f.fwa, f.basemap, f.hydat, f.feed, f.forecast, f.weather]).toEqual([
-      "Province of British Columbia. The printed regulations this app reads.",
-      "Province of British Columbia. Shown on the waters they apply to, as posted.",
-      "Province of British Columbia. Contains information licensed under the Open Government Licence – British Columbia.",
-      "© OpenStreetMap contributors. © Protomaps.",
-      "Environment and Climate Change Canada. Past river flow and level data, under the Open Government Licence – Canada.",
-      "Environment and Climate Change Canada. Live river flow and level data, under the Open Government Licence – Canada.",
-      "BC River Forecast Centre. The CLEVER, COFFEE and ELF river forecasts, under the Province of British Columbia copyright terms.",
-      "Weather data by Open-Meteo.com, CC BY 4.0.",
     ]);
   });
 

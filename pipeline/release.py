@@ -153,12 +153,14 @@ CONFIRM_PROD=<r-id> in the environment, an interactive terminal where the id is 
 (CLAUDECODE / AI_AGENT). Otherwise it prints the exact commands and refuses (exit 2).
 
 The ledger is data/generated/release/ledger.json: per release id, the commit, the checks, what followed it (`follows`),
-when it was promoted, staged and published; `fast_fail` (the tree content it last passed on); `run` (the flags of the
+when it was promoted, staged and published; `stage_times` (T1161: each stage's start, end and seconds, per run, and the
+upload and the smoke inside the staging stage); `fast_fail` (the tree content it last passed on); `run` (the flags of the
 release in flight).
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -1282,6 +1284,32 @@ def rec(ctx: Ctx, rid: str) -> dict:
     return ctx.led["releases"].setdefault(rid, {})
 
 
+@contextlib.contextmanager
+def timed(ctx: Ctx, name: str):
+    """(T1161) The start and end of a stage, kept in the ledger (`releases[rid].stage_times`, one entry per run of it, so
+    a rerun after a stop adds to the first run's time and never replaces it): the next release's timeline is read from
+    the ledger, not inferred from the log. A stage that runs before the build has named the release (preflight,
+    baseline) waits in `pending_stage_times` and moves under the release once it is named. status: ok / stopped (a
+    `Stop`, the run's own plain stop) / error (anything else)."""
+    t0, start = time.time(), now()
+    status = "ok"
+    try:
+        yield
+    except Stop:
+        status = "stopped"
+        raise
+    except BaseException:
+        status = "error"
+        raise
+    finally:
+        pend = ctx.led.setdefault("pending_stage_times", [])
+        pend.append({"stage": name, "start": start, "end": now(), "seconds": round(time.time() - t0), "status": status})
+        if ctx.rid:
+            rec(ctx, ctx.rid).setdefault("stage_times", []).extend(pend)
+            ctx.led.pop("pending_stage_times")
+        save_ledger(ctx.led)
+
+
 def baseline_dir(live: str) -> Path:
     return HOME / "baseline" / live
 
@@ -1813,18 +1841,33 @@ def built_by_this_release(ctx: Ctx) -> tuple[str, str] | None:
     return cand, f"built {r['built_at']} at {c[:12]}"
 
 
-def failed_stage_tail(n: int = 12) -> str:
+def failed_stage_tail(n: int = 12, runs_before: int | None = None) -> str:
     """(T1241 review) THE FAILED STAGE'S OWN LAST LINES, for the Stop: the build runs its stages with logs of their own
     (`build-logs/<run>/<stage>.log`, `--jobs` > 1), so a refusal's command (the calm side channels' `REBUILD_TILES`)
-    would otherwise sit in a log the operator is only pointed at. The newest log of the newest run; none: said so."""
+    would otherwise sit in a log the operator is only pointed at.
+
+    (T1276 nits) The stage is the one the build's LAST RUN names as failed (`build-manifest.json`, "failed at
+    <stage>"), and its log is read from that run's folder only: never the newest log (with `--jobs` > 1 a stage still
+    running when another failed is newer), never an older run's (with `--jobs 1` the stages write no log of their own;
+    their lines are in the build output above). `runs_before` (the run count before this build started): a build
+    refused before it recorded a run (a refusal up front) leaves the last run an older one, never quoted (review)."""
     from pipeline import build as B
-    root = B.MANIFEST.parent / "build-logs"
-    runs = sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
-    logs = sorted(runs[-1].glob("*.log"), key=lambda p: p.stat().st_mtime) if runs else []
-    if not logs:
-        return f"; no stage log under {root} to quote"
-    tail = logs[-1].read_text(encoding="utf-8", errors="replace").splitlines()[-n:]
-    return f"; the last lines of {logs[-1]}:\n      " + "\n      ".join(tail)
+    runs = B.load_manifest().get("runs") or []
+    if not runs:
+        return f"; no stage log to quote (no build run recorded in {B.MANIFEST})"
+    if runs_before is not None and len(runs) <= runs_before:
+        return "; the build recorded no run of its own (refused before its stages ran): its lines are in the build output above"
+    last = runs[-1]
+    status = last.get("status") or ""
+    m = re.match(r"failed at ([\w-]+)", status)
+    if not m:
+        return f"; the last build run ({last.get('started')}) names no failed stage ({status or 'no status'})"
+    log = B.MANIFEST.parent / "build-logs" / str(last.get("started", "")).replace(":", "") / f"{m.group(1)}.log"
+    if not log.is_file():
+        return (f"; {m.group(1)} failed and wrote no log of its own (`--jobs 1`, or it failed before its stage ran): "
+                "its lines are in the build output above")
+    tail = log.read_text(encoding="utf-8", errors="replace").splitlines()[-n:]
+    return f"; the last lines of {log}:\n      " + "\n      ".join(tail)
 
 
 def stage_build(ctx: Ctx) -> str:
@@ -1833,9 +1876,11 @@ def stage_build(ctx: Ctx) -> str:
         ctx.rid = done[0]
         return (f"release {ctx.rid} ({done[1]}): nothing a build reads was committed since — not rebuilt (T788 #10; "
                 "`python -m pipeline build --hold-latest` rebuilds by hand)")
+    from pipeline import build as B
+    before = len(B.load_manifest().get("runs") or [])
     rc = run_cmd(build_cmd(jobs=ctx.jobs))
     if rc:
-        raise Stop("build", f"`pipeline build` failed (rc={rc})" + failed_stage_tail(),
+        raise Stop("build", f"`pipeline build` failed (rc={rc})" + failed_stage_tail(runs_before=before),
                    "read the build output above (`python -m pipeline build --status` lists each stage and its log), "
                    "do what its last lines say (a refusal names its command), commit, rerun: finished stages are "
                    "skipped")
@@ -2337,7 +2382,8 @@ def stage_staging(ctx: Ctx) -> str:
     env = {**({"MIN_APP_VERSION": ctx.min_app} if ctx.min_app else {}),
            **({"CI_CHECK_SKIP": f"release --no-ci-check: {ctx.no_ci_check}"} if ctx.no_ci_check is not None else {}),
            "SMOKE": "0"}                   # (T537) the smoke runs on its own below, so a smoke failure reruns only it
-    rc = run_cmd(upload_cmd(rid), env=env)
+    with timed(ctx, "upload"):               # (T1161) inside the staging stage: the upload, then the smoke
+        rc = run_cmd(upload_cmd(rid), env=env)
     if rc == RC_WORKFLOW_NOT_STARTED:
         # (T666 item 6) only the workflow START failed, after the upload's own bounded retries; no pointer moved
         raise Stop("staging", f"GitHub did not start the run-timing workflow for {rid} (the upload retried the start "
@@ -2365,7 +2411,8 @@ def stage_staging(ctx: Ctx) -> str:
 
 
 def smoke(ctx: Ctx, rid: str, r: dict) -> str:
-    rc = run_cmd(smoke_cmd())
+    with timed(ctx, "smoke"):
+        rc = run_cmd(smoke_cmd())
     if rc:
         raise Stop("staging", f"the staging smoke test failed (rc={rc}) after {rid} was uploaded",
                    "read its FAIL lines and screenshots above; fix the cause and rerun — only the smoke runs again "
@@ -2460,8 +2507,11 @@ def remember_flags(ctx: Ctx, save: bool = True) -> None:
     run = json.loads(json.dumps(ctx.led.get("run") or {}))      # a copy: `save=False` leaves the ledger as it was
     if ctx.forget and run.get("flags"):
         print("    --forget-flags: dropped " + ", ".join(_flag(k) for k in sorted(run["flags"])), flush=True)
-    if ctx.forget or not (run.get("live") == live or (run.get("promoted") and run.get("promoted") == live)):
+    new_cycle = not (run.get("live") == live or (run.get("promoted") and run.get("promoted") == live))
+    if ctx.forget or new_cycle:
         run = {"live": live, "flags": {}}
+    if new_cycle and save:                   # (T1161 review) an abandoned attempt's stage times never join this release
+        ctx.led.pop("pending_stage_times", None)
     flags = run.setdefault("flags", {})
     for k in REMEMBERED:
         v = getattr(ctx, k)
@@ -2502,12 +2552,14 @@ def staging(ctx: Ctx) -> int:
         if s == "checks" and ctx.min_app is None:
             ctx.min_app = resume_min_app(ctx.led, ctx.rid, ctx.live)
         try:
-            msg = RUNNERS[s](ctx)
+            with timed(ctx, s):
+                msg = RUNNERS[s](ctx)
         except Stop as e:
             print_stop(i, s, e)
             return 1
         print(f"[{i}/{n}] {s} ok ({round(time.time() - t)}s): {msg}", flush=True)
     ctx.led.pop("run", None)                 # on staging: the next release starts with no remembered flag
+    ctx.led.pop("pending_stage_times", None)
     save_ledger(ctx.led)
     secs = round(time.time() - t0)
     print(f"\nrelease: {ctx.rid} is LATEST and on staging ({secs // 60}m{secs % 60:02d}s).\n{after_chores(ctx.rid)}"

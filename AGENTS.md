@@ -123,6 +123,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
       run as `scripts/heavy.sh <label> <min free %> -- <cmd>`; it decides how many run from free memory (a spike
       pauses, then stops, the newest job; `HEAVY_LOCK=<slot>` pins one lane). Ask `scripts/heavy.sh --status` before
       deciding a job died or starting it again; an identical job is refused while one waits (`--again` to mean it).
+    - **Release day (T1161):** while a release holds the main checkout, no other chat runs heavy jobs, emulators or hook tests, or edits the repo.
 19. **Determinism is a precondition.** Sorted iteration everywhere; no clocks in output. The reach builder's digest
     and the atlas build are identical across runs; a diff between two builds is real signal.
 20. **Bump `pipeline.atlas.reach.cache.POLICY_VERSION`, with a changelog line, when `classify.py` changes an
@@ -428,8 +429,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     files. `test_curation_review_safety` pins the app to `POST /api/marks` and `writes.py` as its only file writer.
     Never add a write route. The one exception is the in-season matches file
     (`data/curated/inseason/notice_waters.json`), written only through `writes.commit` by its two routes; the
-    ranges it resolves to are generated, never committed. The verdict, tiers and coverage strip are one function
-    each.
+    ranges it resolves to are generated, never committed. Verdict, tiers and coverage strip are one function each.
 67. **The review queue has one order and one reader of the run.** The order is `tiers.queue_rank`. Entries only: a
     split is checked on the map of each entry whose rules name it, never as a review target. The run reaches the
     review side only through `regs/review/runfacts.py`, and a run without `report.json` is refused, never read as

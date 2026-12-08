@@ -105,7 +105,7 @@ if [[ -z ${BUILD_IOS_INNER:-} ]]; then
   build_links_common
   build_links_frontend "$FFB"
   if has --unsigned; then ok "changelog: not asked (--unsigned: nothing is uploaded)"; else build_check_changelog; fi
-  if has --unsigned; then ok "release candidate: not asked (--unsigned: nothing is uploaded)"; else build_check_rc; fi
+  if has --unsigned; then ok "release candidate: not asked (--unsigned: nothing is uploaded)"; else build_check_rc "$(has --no-upload || echo 1)"; fi
   if ! has --unsigned; then
     for f in ios-team-id asc-api-key.json; do
       [[ -s $SECRETS/$f ]] && ok "$SECRETS/$f" || bad "no $SECRETS/$f (this script's header says what it holds)"

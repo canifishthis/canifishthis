@@ -1,10 +1,10 @@
 # T1064 — T1016 follow-ups: the release pointer names its previous release; the web applies new data only when the app version can read it
 
-Status: OPEN.
+Status: PARTIAL — 9554a7dd6; left (Claude): item 2 — the web's appVersion gate (`app/apps/mobile/src/App.tsx:394`, batch 1's folder) (b012/5a). item 1 DONE (the probe reads `manifest.previous.json`, no new manifest field, so manifest.py stays the parent's; proof `replaced.test.ts` T1064 block, fails without the change); item 2 NOT DONE: the gate is one line in `app/apps/mobile/src/App.tsx:394` (`appVersion: WEB && … ? null : APP_VERSION`), batch 1's folder. Pick it up after batch 1 merges.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1064 | T1016 follow-ups: the release pointer names its previous release; the web applies new data only when the app version can read it | OPEN —  | | planning chat 2026-11-24 |
+| T1064 | T1016 follow-ups: the release pointer names its previous release; the web applies new data only when the app version can read it | PARTIAL (b012/5a) — item 2 left: the web's appVersion gate (`app/apps/mobile/src/App.tsx:394`, batch 1's folder) | 9554a7dd6 | planning chat 2026-11-24 |
 
 Source: the 0.9.1 chat's finds on T1016 (its restart page of 2026-11-24, in git history).
 

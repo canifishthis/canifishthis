@@ -80,7 +80,7 @@ export function SpotPage(p: SpotPageProps) {
   const [confirm, setConfirm] = useState<"delete" | "discard" | null>(null);
   const [openDay, setOpenDay] = useState<number | null>(null);
   const coachDays = useCoachTarget("spot:days");
-  const days = useMemo(() => nextDaysState(p.like, vm.title), [p.like, vm.title]);
+  const days = useMemo(() => nextDaysState(p.like, vm.title, openDay), [p.like, vm.title, openDay]);
   const shown = confirm ?? (p.askToDiscard ? "discard" : null);
   const keep = () => { setConfirm(null); if (!confirm) p.onKeepEditing(); };
   const leaveEdit = () => (p.dirty ? setConfirm("discard") : p.onDiscard());
@@ -164,7 +164,7 @@ export function SpotPage(p: SpotPageProps) {
             <View testID="spot-next-days" ref={coachDays} collapsable={false} style={{ gap: 8 }}>
               <Section palette={palette} title={W.nextDays} testID="spot-next-days-section">
                 <Text style={{ ...TYPE.caption, color: palette.faint }}>{W.nextDaysKey}</Text>
-                <ForecastRow state={days} palette={palette} testID="spot-forecast"
+                <ForecastRow state={days} palette={palette} testID="spot-forecast" selectable
                              onPick={(h) => setOpenDay(typeof h === "number" && h !== openDay ? h : null)} />
                 {pickedDay && (
                   <View testID="spot-day-why" style={{ gap: 2 }}>

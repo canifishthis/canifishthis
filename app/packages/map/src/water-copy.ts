@@ -28,7 +28,7 @@
  *
  * Pure apart from what the renderers hand in: `water-copy.test.ts` drives every rule as plain code.
  */
-import { ATLAS_MAX_ZOOM, bboxOfGeometry, unionBbox, type Bbox, type SectionKey } from "@app/core";
+import { LADDER_LAST_ZOOM, bboxOfGeometry, unionBbox, type Bbox, type SectionKey } from "@app/core";
 import type { StateSink } from "./sections";
 import { SECTION_SOURCE_LAYERS, perSectionLayers, sectionIdOf, type PerSectionLayer } from "./sections";
 
@@ -208,8 +208,9 @@ export class WaterCopy {
 
   /**
    * The kept sections as the copy source's data. (T399) Each carries `COPY_UNTIL`, ITS OWN ceiling: the zoom the atlas
-   * draws that section from (the shallowest tile zoom a pass found it at; past the atlas's deepest tiles, those
-   * overzoomed), or the view's floor for its layer (`floorOf`), whichever is deeper. The copy layers' filter reads it,
+   * draws that section from (the shallowest tile zoom a pass found it at; past the ladder's last rung, z13, where the
+   * atlas draws every feature whatever its archive's top zoom (T1438 review: a z13-top archive holds them in its z13
+   * tiles, a z12-top one shows its `lt` features from z13), the rung), or the view's floor for its layer (`floorOf`), whichever is deeper. The copy layers' filter reads it,
    * so a section is drawn from the copy only where the atlas does not draw it.
    * One ceiling for the whole copy (the deepest kept zoom) drew a section kept at z9 — z9's coarse tile line — on top
    * of the atlas's own line up to the zoom some other section was first seen at: the casing zigzagged across the river.
@@ -224,7 +225,7 @@ export class WaterCopy {
       features: [...this.held].sort((a, b) => a[0] - b[0]).map(([id, h]) => ({
         type: "Feature" as const, id,
         properties: { ...h.properties, layer: h.layer,
-                      [COPY_UNTIL]: Math.max(Math.min(h.until, ATLAS_MAX_ZOOM), floorOf(h.layer)) },
+                      [COPY_UNTIL]: Math.max(Math.min(h.until, LADDER_LAST_ZOOM), floorOf(h.layer)) },
         geometry: { type: h.layer === "stream" ? "MultiLineString" as const : "MultiPolygon" as const,
                     coordinates: h.pieces },
       })),
@@ -254,14 +255,14 @@ export function pieceGridZoom(piece: unknown, extent = ATLAS_TILE_EXTENT): numbe
   const pts = pointsOf(piece);
   if (!pts.length) return null;
   const on = (v: number, n: number) => Math.abs(v * n - Math.round(v * n)) < 0.02;
-  for (let k = 0; k <= ATLAS_MAX_ZOOM; k++) {
+  for (let k = 0; k <= LADDER_LAST_ZOOM; k++) {
     const n = extent * 2 ** k;
     if (pts.every(([lon, lat]) => on(toX(lon), n) && on(toY(lat), n))) return k;
   }
   return null;
 }
 
-/** The atlas's tile grid below z13: tippecanoe `--low-detail` 11 (`pipeline/deliver/tiles/tippe.py` LOW_DETAIL). */
+/** The atlas's tile grid, at every zoom since T1438: tippecanoe `--low-detail` 11 and the top zoom's `--full-detail` 11 (`pipeline/deliver/tiles/tippe.py` LOW_DETAIL, TOP_DETAIL; the z13 top had 10, 1,024 across). */
 export const ATLAS_TILE_EXTENT = 2048;
 
 /**
@@ -293,13 +294,14 @@ function piecesOf(layer: CopyLayer, g: { type: string; coordinates?: unknown }):
 /**
  * THE NEXT ZOOM TO TRY, or null: only while NO zoom has shown the water (nothing kept, nothing found now), the reader
  * has not moved the map, the probes are not spent and the atlas holds deeper tiles. One whole zoom in at a time — the
- * first tile zoom deeper than the camera's.
+ * first tile zoom deeper than the camera's, up to the ladder's last rung (z13: the zoom every feature is drawn by, on a
+ * z13-top archive and on a z12-top one alike, T1438 review).
  */
 export function probeZoom(o: { zoom: number; found: boolean; kept: number; rounds: number; touched: boolean }):
     number | null {
   if (o.found || o.kept > 0 || o.touched || o.rounds >= MAX_PROBES) return null;
   const next = Math.floor(o.zoom) + 1;
-  return next > ATLAS_MAX_ZOOM ? null : next;
+  return next > LADDER_LAST_ZOOM ? null : next;
 }
 
 /** Web Mercator, normalised to [0, 1]. */

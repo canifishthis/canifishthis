@@ -15,11 +15,11 @@ while keeping whole big rivers, which is the picture people expect.
     features          101   1,122   4,569  11,947  24,049  59,906 114,251 217,568 2,053,299
     zoom                4       6       7       8       9      10      11      12      13
 
-THE ARCHIVE STOPS AT z13 (T85, decisions D32, 2026-10-24): every reach is drawn from z13, the
-bottom rung, and MapLibre overzooms the z13 tile to the camera's z18. z14 was 58% of the atlas
-(315.7 of 548.3 MB, measured on the live archive; the new z13 takes on most of its content, see
-`tippe.SIMPLIFICATION_AT_MAX`); the z13 tile is simplified at the top zoom with
-`tippe.SIMPLIFICATION_AT_MAX`, which holds the ground error of the old z14 (about 4 m).
+THE ARCHIVE STOPS AT z12 (T1438, owner 2026-12-06, option D of T1324; before: z13 since T85, z14 before that): the z12
+tile is the top pass and carries EVERY feature, and the map overzooms it to the camera's z18. The ladder above still has
+its bottom rung at z13 (`LADDER_BOTTOM`): what it puts there is cut to z12 in the tile and carries the marker
+`layers.LATE_ATTR`, so the style keeps hiding it below z13 exactly as before. The top pass is cut on
+`tippe.TOP_DETAIL`, the same ~3 m ground grid the z13 pass had.
 
 POLYGONS use area against the size of a pixel at that zoom, so a lake appears when
 it is big enough to see rather than when a hand-picked hectare threshold says so.
@@ -29,16 +29,22 @@ from __future__ import annotations
 
 import math
 
+#: The zoom the LADDER puts its smallest features at (a creek of magnitude < 5, a small lake, a depth line that is neither
+#: index nor middle). Since T1438 it is past the archive's top: such a feature is stamped `MAX_ZOOM` in the tile and
+#: carries `layers.LATE_ATTR`; every zoom the pipeline works out (a link's, a name band's, a hole's) is still in these
+#: ladder zooms, so the picture the style draws from the marker is the one z13 drew.
+LADDER_BOTTOM = 13
+
 # (minimum magnitude, zoom the feature first appears at). Descending.
 MAGNITUDE_LADDER: tuple[tuple[int, int], ...] = (
     (20000, 4), (5000, 5), (1000, 6), (250, 7), (100, 8),
-    (50, 9), (20, 10), (10, 11), (5, 12), (0, 13),
+    (50, 9), (20, 10), (10, 11), (5, 12), (0, LADDER_BOTTOM),
 )
 
 MIN_ZOOM = 4
-#: The archive's deepest zoom (T85: was 14). `app/packages/core/src/ladder.ts` ATLAS_MAX_ZOOM is held to
+#: The archive's deepest zoom (T1438: was 13, T85: 14). `app/packages/core/src/ladder.ts` ATLAS_MAX_ZOOM is held to
 #: it (`test_tiles.py`, `tools/overzoom.test.ts`).
-MAX_ZOOM = 13
+MAX_ZOOM = 12
 
 # Web-mercator ground resolution at the equator, metres per pixel at z0 (256 px tiles).
 _EQUATOR_M_PER_PX_Z0 = 156543.03392804097
@@ -64,7 +70,7 @@ def zoom_for_magnitude(magnitude: int | None, floor: int = MIN_ZOOM) -> int:
     for threshold, zoom in MAGNITUDE_LADDER:
         if m >= threshold:
             return max(zoom, floor)
-    return max(MAX_ZOOM, floor)
+    return max(LADDER_BOTTOM, floor)
 
 
 def zoom_for_area(area_m2: float | None, floor: int = MIN_ZOOM,
@@ -76,12 +82,12 @@ def zoom_for_area(area_m2: float | None, floor: int = MIN_ZOOM,
     """
     a = area_m2 or 0.0
     if a <= 0:
-        return max(MAX_ZOOM, floor)
+        return max(LADDER_BOTTOM, floor)
     side = math.sqrt(a)
-    for z in range(MIN_ZOOM, MAX_ZOOM + 1):
+    for z in range(MIN_ZOOM, LADDER_BOTTOM + 1):
         if side >= visible_px * metres_per_pixel(z):
             return max(z, floor)
-    return max(MAX_ZOOM, floor)
+    return max(LADDER_BOTTOM, floor)
 
 
 #: (T1268) THE DEPTH-LINE LADDER, decided PER SHEET from the sheet's own levels in its NATIVE unit (the values printed on

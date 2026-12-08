@@ -272,7 +272,7 @@ def test_the_loop_pass_runs_after_the_leaf_prune(tmp_path, tail_mode):
     ex.write_text(_json.dumps(_doc([])))
     args = SimpleNamespace(simplify_braids=True, no_leaf_prune=False, drop_small_loops=100.0)
     b = SimpleNamespace(args=args, graph=g, geoms=geoms, fids=[], tick=lambda *_: None, out=tmp_path,
-                        loop_keep_paths=(ex, {}))
+                        loop_keep_paths=(ex, {}), bbox=None)
     prune_graph(b)
     assert "H1:0" in b.graph.nodes, "the creek's headwater survives: the loop pass ran after the leaf prune"
     assert "H2:0" not in b.graph.nodes
@@ -335,7 +335,7 @@ def test_a_named_exemption_the_atlas_lacks_stops_the_build(tmp_path):
     ex.write_text(_json.dumps(_doc([_row("gone", ["111111111"], "x")])))
     args = SimpleNamespace(simplify_braids=True, no_leaf_prune=False, drop_small_loops=float("inf"))
     b = SimpleNamespace(args=args, graph=g, geoms=geoms, fids=[], tick=lambda *_: None, out=tmp_path,
-                        loop_keep_paths=(ex, {}))
+                        loop_keep_paths=(ex, {}), bbox=None)
     with pytest.raises(SystemExit, match="does not have"):
         prune_graph(b)
 
@@ -364,7 +364,7 @@ def _b(tmp_path, g, geoms, **kw):
     ex.write_text(_json.dumps(_doc([])))
     args = SimpleNamespace(simplify_braids=True, no_leaf_prune=False, drop_small_loops=float("inf"))
     return SimpleNamespace(args=args, graph=g, geoms=geoms, fids=[], tick=lambda *_: None, out=tmp_path,
-                           loop_keep_paths=(ex, {}), **kw)
+                           loop_keep_paths=(ex, {}), **{"bbox": None, **kw})
 
 
 def test_a_loop_an_accepted_found_name_labels_stays(tmp_path):

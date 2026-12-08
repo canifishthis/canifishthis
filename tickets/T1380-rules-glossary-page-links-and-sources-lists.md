@@ -1,10 +1,10 @@
 # T1380 — Rules words: glossary page-reference buttons are hard to tap; Sources shows two lists the reader does not understand
 
-Status: OPEN — 0.12.0 (UI)
+Status: IN PROGRESS — 0.12.0 (UI); glossary page link and Sources pick A built (PR #694: 6dfc67df6, a3f6f7ec4); open on purpose: the Synopsis highlight box (needs the pipeline to emit a row box per term; terms carry none) and phone pictures
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1380 | Glossary page-reference buttons easier to tap; Sources' two lists explained or joined | OPEN — 0.12.0 | — | bigger tap targets (and a highlight) for the glossary's synopsis-page links; one owner question on the Sources lists |
+| T1380 | Glossary page-reference buttons easier to tap; Sources' two lists explained or joined | IN PROGRESS — 0.12.0 (UI); left (Claude): review, merge, glossary box, phone pictures | feat/T1380-T1100-sources | glossary page link a step bigger and Sources one list built; the highlight box is not passed (no term holds one); phone pictures not made |
 
 Source: two production reports of 2026-12-03, likely one reader minutes apart:
 - e37d95432370ff63 (03:18 UTC, rule): "Make buttons for synopsis page references in glossary easier to click also maybe add
@@ -27,3 +27,8 @@ Size: S. Owner: yes (the Sources pick).
 
 ## Owner (2026-12-07)
 - [x] Look (pictures `T1411-files/step5-a/T1380-*.png`) → "today is better maybe just making the page text a tiny bit bigger inline. for references it is A": the glossary keeps today's inline page link, its text one step bigger (no button); Sources is option A, the joined list grouped by publisher.
+
+## Built (2026-12-07, branch feat/T1380-T1100-sources)
+- Glossary: the term's "B.C. Synopsis p.N" line is one text step bigger (`TYPE.body` / `bodyStrong`, was `meta`), still the one inline link, no button (`SheetBlockView` `bigPages`, set by `GlossaryPage` only; the regs sheets are unchanged).
+- Sources, pick A: ONE list, a heading per publisher (`SectionHead`), its sources under it, the publisher line not repeated (`licencesVM().groups`, `LicencesList`). The first list, its `MENU_WORDS.sources.from` lines and `version` are gone. Homes: the Synopsis edition is the Synopsis row's detail line; the map tiles' build is the Protomaps basemap row's ("Map tiles version ..."); the "pictures may be kept on this device" line is the satellite row's. Fish pictures credits, icon credit and the Privacy link stay.
+- Not done: the Synopsis highlight `box` for the glossary. `GlossaryTerm` (generated from `pipeline/deliver/answers/glossary.py`) holds printed pages only, no row boxes; passing a box needs the pipeline to emit one. Left open.

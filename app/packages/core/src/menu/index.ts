@@ -15,7 +15,8 @@
  *   sourcesVM       every source the app reads, who publishes it and its licence, the edition / tile build in use —
  *                   references only; each source's date and freshness (`sourceFreshness`) are the More tab's
  *   contactVM       the ONE contact value (app config), or a placeholder until the owner supplies it
- *   licencesVM      (T235) every dataset, its licence (linked) and the words it asks for — the Sources page's foot
+ *   licencesVM      (T235) every dataset, its licence (linked) and the words it asks for, grouped by publisher (T1380) — the Sources page's list
+ *   noticesVM       (T1100) every package and font the app ships, its licence and our copy of the text, generated from the lockfile
  *   asOfLine / LEGAL_WORDS   (T236) the regs page's foot: not legal advice, and how current its sources are; the
  *                   first-run notice's words
  *   diagnosticRows / reportMessage / mailtoUrl   a problem report: what the user wrote plus the diagnostics they can
@@ -30,4 +31,5 @@ export * from "./freshness";
 export * from "./contact";
 export * from "./report";
 export * from "./licences";
+export * from "./notices";
 export * from "./legal";

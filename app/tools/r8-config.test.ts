@@ -147,11 +147,17 @@ describe("T1003: every release build keeps R8's mapping, checks R8, and sends th
 
   it("mapping kept and R8 checked before the AAB is committed, copied or uploaded, and before the APK is copied", () => {
     const play = code.indexOf("keep_map\n  AAB=");
-    const check = code.indexOf('R8_SCORES=$(r8_check --aab "$AAB")');
+    const check = code.indexOf('R8_SCORES=$(r8_check --aab "$AAB" ');
     expect(play).toBeGreaterThan(0);
     expect(check).toBeGreaterThan(play);
-    expect(check).toBeLessThan(code.indexOf("commit_bump\n  cp"));
-    expect(check).toBeLessThan(code.indexOf('play-upload.py" --aab'));
+    // (T1393) the commit, copy and upload live in play_finish (and a soft failure's keep in play_keep): both run
+    // only after the check, and the commit and upload are inside play_finish
+    const finish = code.indexOf('cp "$AAB" "$OUT/$NAME"\n  play_finish\n');
+    expect(check).toBeLessThan(finish);
+    expect(check).toBeLessThan(code.indexOf('    play_keep "$SOFT_DETAIL"'));
+    const body = code.slice(code.indexOf("play_finish() {"), code.indexOf("\n}\n", code.indexOf("play_finish() {")));
+    expect(body).toContain("commit_bump\n");
+    expect(body).toContain('play-upload.py" --aab');
     const apk = code.lastIndexOf("keep_map\nr8_check ||");
     expect(apk).toBeGreaterThan(0);
     expect(apk).toBeLessThan(code.indexOf('cp "$APKF" "$OUT/$NAME"'));

@@ -106,6 +106,7 @@ def print_appstore() -> None:
         print(f"=== {field}: {n}{'/' + str(limit) if limit else ''} characters {'(OVER)' if limit and n > limit else ''}\n{value}\n")
     c = src["categories"]["appStore"]
     print(f"=== Category: {c['primary']}, secondary {c['secondary']}")
+    print(f"=== First download size (App Review notes, T1114): about {src['firstDownloadMB']} MB")
     print("nothing sent: this prints the one source (app/store-listing/listing.json) for App Store Connect.")
 
 

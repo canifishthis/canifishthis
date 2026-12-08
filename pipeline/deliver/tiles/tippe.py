@@ -92,6 +92,7 @@ from pathlib import Path
 import orjson
 
 from pipeline.deliver.tiles import smooth
+from pipeline.deliver.tiles import ladder
 from pipeline.deliver.tiles.layers import ALL, BY_NAME, DRAWN_INTO, LAKE_LINK, tile_attrs
 
 #: The last zoom at which the own-pass layers (`OWN_PASS`) ride the per-zoom passes; above it they are built in their
@@ -175,23 +176,19 @@ SMOOTH_STREAMS = True
 #: tolerance is counted in grid units. Measured -10% at z11-12 on the Fraser Valley bbox, about -7 MB province-wide.
 LOW_DETAIL = 11
 
-#: THE ARCHIVE'S TOP ZOOM IS OVERZOOMED NOW (T85, D32: the archive stops at z13 and the camera goes to
-#: z18), so the paragraph above no longer holds at the top: there the tolerance is magnified 2x-32x.
-#: 5 units of a z13 tile (4,096 across, ~3.2 km at 49 N) is ~4 m on the ground — the same ground
-#: error the old z14 top zoom had at 10 units — so overzoomed z13 draws no coarser than z14 did.
-#: Every OTHER zoom keeps `SIMPLIFICATION`. NOT FREE, AND NOT -315 MB: the z13 tile now holds every
-#: reach (magnitude 0-1 drew from z14 only), at the old z14's ground tolerance, so it grows toward the
-#: old z14's content; ESTIMATED (unmeasured until the build) at 0.8-0.9x of it — net about -140 MB on
-#: top of T64's wetland cut. The -S curve above says tolerance moves bytes little (10 -> 4: +16%).
+#: THE ARCHIVE'S TOP ZOOM IS OVERZOOMED (T85, D32; T1438 moved it from z13 to z12, and the camera goes to z18), so the
+#: paragraph above does not hold at the top: there the tolerance is magnified 2x-64x. `SIMPLIFICATION_AT_MAX` is counted
+#: in grid units of the top zoom's own grid (`TOP_DETAIL`): 1.25 units is ~3.9 m on the ground at 49 N, the same ground
+#: tolerance the z13 top pass had. Every OTHER zoom keeps `SIMPLIFICATION`. The top tile holds every feature (the ladder's
+#: z13 rung is stamped z12 and marked, `layers.LATE_ATTR`), so it is the heaviest tile of the archive.
 SIMPLIFICATION_AT_MAX = 1.25
 
-#: THE TOP ZOOM'S GRID (T202, owner 2026-10-27: "the ~5.5 m line"): 2^10 = 1,024 units across a z13 tile (3.1 m at
-#: 49 N), with the tolerance cut to 1.25 units to match. The worst-case ground error is tolerance + half a grid unit:
-#: 1.25 x 3.13 + 1.57 = ~5.5 m, against ~4.3 m at the old 4,096 / 5. At any given error a coarser grid beats a larger
-#: tolerance (the T202 regulation audit, round 2 §6, cut in T1081: detail 12 at the same 5.5 m saves ~6%, this
-#: ~16% of z13, ~27 MB). Every shared node is still pinned, so sections still meet. TO GO BACK: TOP_DETAIL = 12 and
-#: SIMPLIFICATION_AT_MAX = 5 (the T85 line, ~4.3 m).
-TOP_DETAIL = 10
+#: THE TOP ZOOM'S GRID: 2^11 = 2,048 units across a z12 tile (3.1 m at 49 N: the ground grid the z13 pass had at 2^10, T202
+#: owner 2026-10-27 "the ~5.5 m line", T1438 keeps it), with the tolerance 1.25 units to match. The worst-case ground
+#: error is tolerance + half a grid unit: 1.25 x 3.13 + 1.57 = ~5.5 m. A 2^10 grid on a z12 tile would be ~6 m, which lost
+#: 160 stream sections and 1,109 tiny lakes in the T1324 measure (123 MB against 147 MB). TO GO BACK TO THE z13 TOP: build with
+#: `maxzoom=13`, TOP_DETAIL = 10, `ladder.MAX_ZOOM` 13, and the style/app constants with it.
+TOP_DETAIL = 11
 
 
 def check() -> None:
@@ -387,7 +384,7 @@ def zoom_pass_flags(z: int, tol: float, verbose: bool = False) -> list[str]:
     return _common(z, z, tol, verbose, full_detail=LOW_DETAIL, simplification=tol)
 
 
-def build(layer_dir: Path, out: Path, *, minzoom: int = 4, maxzoom: int = 13,
+def build(layer_dir: Path, out: Path, *, minzoom: int = 4, maxzoom: int = ladder.MAX_ZOOM,
           name: str = "atlas", verbose: bool = False) -> Path:
     check()
     files = [layer_dir / f"{n}.geojsonl" for n in [s.name for s in ALL] + list(DRAWN_INTO)]
@@ -449,9 +446,14 @@ def build(layer_dir: Path, out: Path, *, minzoom: int = 4, maxzoom: int = 13,
 
         top_dir = Path(tmp) / "top"
         top_dir.mkdir()
-        # (T493) a lake's link stops the zoom before its lake, so never at the top (no lake starts after it): left in,
-        # its vertices would pin the same route's in `under_lake` (see `_copy_layer`)
+        # (T493) a lake's link stops the zoom before its lake. (T1438/T1439, owner 2026-12-07 option 2) a lake the
+        # ladder first draws at z13 is stamped at the top zoom and marked `lt`, so ITS link ends at the top zoom: that
+        # link (and only that one, `max_minzoom=maxzoom` drops every link that stops sooner) goes into the top pass,
+        # marked `le` by the export, for the style to draw below z13 only. Its vertices are shared with the same
+        # route in `under_lake` (`lt`) in this pass and are kept on both: the two are one line, never drawn together.
         top_all, _ = _inputs([f for f in banded if f.stem not in DRAWN_INTO], top_dir, None)
+        top_links, _ = _inputs([f for f in banded if f.stem in DRAWN_INTO], top_dir, maxzoom)
+        top_all += top_links
         own = [f for f in top_all if f.stem in OWN_PASS]
         top_files = [f for f in top_all if f.stem not in OWN_PASS]
         alone_dir = Path(tmp) / "alone"

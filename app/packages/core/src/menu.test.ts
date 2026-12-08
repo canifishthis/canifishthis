@@ -155,43 +155,39 @@ describe("about", () => {
   });
 });
 
-describe("sources and credits (T167: references apart — no dates, no freshness)", () => {
-  it("names every source as the More tab does, says who publishes it and on what terms, whole", () => {
-    const vm = sourcesVM({ edition: "2025–2027 BC Freshwater Fishing Regulations Synopsis",
-                           tiles: "d768d6e135e62b99.c9f9604f12bf" });
+describe("sources and credits (T167: references apart — no dates, no freshness; T1380: ONE list by publisher)", () => {
+  const EDITION = "2025–2027 BC Freshwater Fishing Regulations Synopsis", TILES = "d768d6e135e62b99.c9f9604f12bf";
+
+  it("is ONE list: a heading per publisher, each source once under it, the publisher never repeated on a row", () => {
+    const vm = sourcesVM({ edition: EDITION, tiles: TILES });
     expect(vm.intro).toBe("Who publishes the data this app reads, and on what terms.");
-    expect(vm.rows).toEqual([
-      { k: "synopsis", name: "Synopsis", from: "Province of British Columbia. The printed regulations this app reads.",
-        detail: "2025–2027 BC Freshwater Fishing Regulations Synopsis" },
-      { k: "inseason", name: "In-season changes", from: "Province of British Columbia. Shown on the waters they apply to, as posted.", detail: null },
-      { k: "dfo", name: "DFO salmon", from: "Fisheries and Oceans Canada. The federal salmon limits and closures.",
-        detail: null },
-      { k: "fwa", name: "Freshwater Atlas", from: "Province of British Columbia. Contains information licensed under the "
-        + "Open Government Licence – British Columbia.", detail: null },
-      { k: "tiles", name: "Map tiles", from: "Drawn for this app from the Freshwater Atlas and the regulations.",
-        detail: "Version d768d6e135e62b99.c9f9604f12bf" },
-      { k: "basemap", name: "Basemap", from: "© OpenStreetMap contributors. © Protomaps.", detail: null },
-      { k: "hydat", name: "HYDAT", from: "Environment and Climate Change Canada. Past river flow and level data, under the "
-        + "Open Government Licence – Canada.", detail: null },
-      { k: "feed", name: "Live gauge readings", from: "Environment and Climate Change Canada. Live river flow and level data, "
-        + "under the Open Government Licence – Canada.", detail: null },
-      { k: "forecast", name: "River forecasts",
-        from: "BC River Forecast Centre. The CLEVER, COFFEE and ELF river forecasts, under the Province of British Columbia copyright terms.", detail: null },
-      { k: "weather", name: "Weather", from: "Weather data by Open-Meteo.com, CC BY 4.0.", detail: null },
-      { k: "imagery", name: "Satellite imagery", from: "Powered by Esri · Source: Esri, Vantor, Earthstar Geographics, "
-        + "and the GIS User Community. Shown only while online. "
-        + "Pictures you have viewed may be kept on this device so they load faster.", detail: null },
-    ]);
+    expect(vm).not.toHaveProperty("rows");
+    expect(vm.licences.groups.map((g) => g.publisher)).toEqual([...new Set(vm.licences.rows.map((r) => r.heading))]);
+    expect(vm.licences.groups.flatMap((g) => g.rows.map((r) => r.k)).sort()).toEqual(vm.licences.rows.map((r) => r.k).sort());
+    const province = vm.licences.groups.find((g) => g.publisher === "Province of British Columbia")!;
+    expect(province.rows.slice(0, 3).map((r) => r.name)).toEqual(
+      ["Freshwater Fishing Regulations Synopsis", "In-season regulation changes", "Freshwater Atlas"]);
+  });
+
+  it("(T1380) the Synopsis edition, the map tiles' build and the kept satellite pictures sit under their own rows", () => {
+    const rows = sourcesVM({ edition: EDITION, tiles: TILES }).licences.rows;
+    const details = Object.fromEntries(rows.filter((r) => r.details.length).map((r) => [r.k, r.details]));
+    expect(details).toEqual({
+      synopsis: [EDITION],
+      protomaps: ["Map tiles version d768d6e135e62b99.c9f9604f12bf"],
+      imagery: ["Pictures you have viewed may be kept on this device so they load faster."],
+    });
+    // no edition, no tile version: nothing said, never a placeholder
+    expect(Object.keys(Object.fromEntries(sourcesVM({ edition: null, tiles: null }).licences.rows
+      .filter((r) => r.details.length).map((r) => [r.k, 1])))).toEqual(["imagery"]);
   });
 
   it("carries no date and no freshness word — those are the More tab's, drawn once", () => {
     const vm = sourcesVM({ edition: null, tiles: null });
-    const text = JSON.stringify(vm.rows);
+    const text = JSON.stringify(vm.licences.groups);
     expect([/\b20\d\d-\d\d-\d\d\b|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d+, 20\d\d\b/.test(text),
-            /Up to date|[Oo]ut of date|Unknown|Newer data is available/.test(text), "badge" in vm.rows[0]!, "when" in vm.rows[0]!])
-      .toEqual([false, false, false, false]);
-    // no edition, no tile version: nothing said, never a placeholder
-    expect(vm.rows.filter((r) => r.detail !== null)).toEqual([]);
+            /Up to date|[Oo]ut of date|Unknown|Newer data is available/.test(text)])
+      .toEqual([false, false]);
   });
 
   it("(T43) credits every fish picture the app can show, once: the manifest's own lines (FISH_CREDITS), under \"Fish pictures\"", () => {
@@ -204,8 +200,8 @@ describe("sources and credits (T167: references apart — no dates, no freshness
   });
 
   it("the imagery credit is the map's own (Esri's required words, IMAGERY_CREDIT), never a second wording", () => {
-    expect(sourcesVM({ edition: null, tiles: null }).rows.find((r) => r.k === "imagery")!.from
-      .startsWith(`${IMAGERY_ATTRIBUTION}.`)).toBe(true);
+    expect(sourcesVM({ edition: null, tiles: null }).licences.rows.find((r) => r.k === "imagery")!.wording)
+      .toContain(IMAGERY_ATTRIBUTION);
   });
 });
 

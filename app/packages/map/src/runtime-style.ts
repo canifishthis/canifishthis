@@ -16,7 +16,7 @@
  * real URL.
  */
 import { layers as basemapLayers, namedFlavor } from "@protomaps/basemaps";
-import { ATLAS_MAX_ZOOM, BASEMAP_MAX_ZOOM, GEAR_LEGEND, IMAGERY } from "@app/core";
+import { GEAR_LEGEND, IMAGERY } from "@app/core";
 import { MAP_STYLE, NO_VALUES, STYLE_META, defaultView, resolveTheme, withFollowers, type Tokens } from "./style";
 import { NO_ASSETS, type TileEndpoints } from "./endpoints";
 import type { TileAccess } from "./tile-access";
@@ -406,13 +406,16 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
     glyphs: at.glyphs ?? `${at.assets ?? NO_ASSETS}fonts/{fontstack}/{range}.pbf`,
     sprite: at.sprite ?? `${at.assets ?? NO_ASSETS}sprites/v4/${theme === "dark" ? "dark" : "light"}`,
     sources: {
-      // EACH SOURCE STOPS WHERE ITS ARCHIVE STOPS, so the camera can go past it (CAMERA_MAX_ZOOM, z18) and MapLibre
-      // overzooms the last real tile instead of asking the archive for tiles it does not hold — a blank map. Stated
-      // rather than left to the archive's header because a style's own `maxzoom` wins over the header's (GL JS
-      // `loadTileJson`), and `tools/overzoom.test.ts` holds both numbers to the archives the pipeline writes.
+      // EACH SOURCE STOPS WHERE ITS ARCHIVE STOPS, so the camera can go past it (CAMERA_MAX_ZOOM, z18) and the map
+      // overzooms the last real tile instead of asking the archive for tiles it does not hold — a blank map. (T1438
+      // review) THE ARCHIVE'S OWN HEADER SAYS WHERE: the atlas and the basemap declare NO `maxzoom`, so the TileJSON each
+      // engine reads decides (the web's `pmtiles://` protocol and the phone's tile server both answer the header's
+      // max_zoom). A style's own `maxzoom` would win over the header's (GL JS `loadTileJson`), and the app is shipped
+      // against archives of two generations: z13-top (before T1438) and z12-top. A stated 12 overzoomed a z13 archive's
+      // z12 tile and lost every feature first drawn at z13; a stated 13 asked a z12 archive for z13 tiles it does not
+      // hold. `tools/overzoom.test.ts` holds this. (`ATLAS_MAX_ZOOM` / `BASEMAP_MAX_ZOOM` name what the pipeline builds.)
       // (T235) ODbL's credit, linked — `credits.ts` holds every credit the map shows
-      basemap: { type: "vector" as const, url: tiles.archive(at.basemap), maxzoom: BASEMAP_MAX_ZOOM,
-                 attribution: BASEMAP_CREDIT },
+      basemap: { type: "vector" as const, url: tiles.archive(at.basemap), attribution: BASEMAP_CREDIT },
       ...externalRasters(at.imagery),
       // `outside` IS a URL — the mask is fetched. `gauges` is not: it is the GeoJSON
       // itself, so it has to be parsed. See `geojsonData` (gaugeDots.ts) for why that distinction
@@ -422,7 +425,7 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
       atlas: {
         type: "vector" as const,
         url: tiles.archive(at.atlas),
-        maxzoom: ATLAS_MAX_ZOOM,
+        // no `maxzoom`: the archive's header decides (the basemap's comment above)
         // Every reach, lake and boundary in this archive is derived from the Province's
         // Freshwater Atlas, and the rules painted over them from the Province's synopsis.
         // Both are open data with an attribution condition, and the map is where they are

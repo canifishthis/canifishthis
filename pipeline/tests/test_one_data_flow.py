@@ -99,7 +99,9 @@ def test_the_tiles_carry_only_what_is_read():
     assert BY_NAME["wetland"].attrs == ("section_id", "name", "water", "lz")
     on_disk = json.loads((REPO_ROOT / "pipeline/deliver/tiles/tile-contract.json").read_text())
     # the TILE carries the section id once, as the MVT id (T202): the contract lists the properties without it
-    assert on_disk["layers"]["stream"]["attrs"] == list(BY_NAME["stream"].attrs[1:])
+    # ... and the late marker (T1438) on a layer that reaches the archive's top; `le` on a lake link that ends at z12
+    # (T1438/T1439, owner 2026-12-07 option 2)
+    assert on_disk["layers"]["stream"]["attrs"] == [*BY_NAME["stream"].attrs[1:], "lt", "le"]
     assert on_disk == contract()
     export = (REPO_ROOT / "pipeline/deliver/tiles/export.py").read_text()
     water_features = export[export.index("def export_streams"):export.index("def _kind(node)")]
