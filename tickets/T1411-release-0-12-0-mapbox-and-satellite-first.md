@@ -78,7 +78,7 @@ steps better too so we avoid pr churn ... like all small ui etc etc together". O
    making sure they were good already"), with T1394's label points in the same rebuild. Order as in T1324.
 5. Release (5a) and feeds (5b) essentials, mostly S: T1276, T1064, T1393, T1147, T1130, T1353, T1226, T1230, T1253, T1339, T1136,
    T1161, T1114.
-6. Just before the cut: T1196, then T1191 + T1425 (data build, binding diff to the owner), T1199, T883's rest (Python's list); last, after all changes, T1276's data-only staging rehearsal (owner 2026-12-08).
+6. Just before the cut: T1196, then T1191 + T1425 (data build, binding diff to the owner), T1199, T883's rest (Python's list); last, after all changes, T1276's data-only staging rehearsal, then tag `v0.12.0-rc.1` and upload it to Play internal and TestFlight internal, not Play closed until the owner has tested internal (owner 2026-12-08).
 Then the cut (owner's): the phone pass (T1073, T1338, T1354, T1317), T1414's cut list.
 
 0.12.1 (the patch after): flaky T1300, T1265; performance T1376 (measured on Mapbox first) and T1154's bench; T1386;
