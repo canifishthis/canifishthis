@@ -1,7 +1,7 @@
 # Batch 6 state (b012/6-naming)
 
 - Updated: 2026-12-08 03:21 MST
-- Taken by: (free) — the night chat's first half is done; the second half picks up here
+- Taken by: the batch-6 second-half chat (Opus), from 2026-12-08 11:56 MST
 - Done (first half):
   - T1196 app half (50e449c8f). Its pipeline line waits until an app with it is installed: NOT in 0.12.0's data.
   - T1191: spec `tickets/T1191-files/place-fact.md`; Python facts `part_place`, `display.areas`, core `item_place`,
