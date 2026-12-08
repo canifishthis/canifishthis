@@ -1,10 +1,10 @@
 # T1375 — Two new crash kinds: the web map's worker failed to load (0.11.0), and "Destination already exists" (native)
 
-Status: IN PROGRESS (b012/1) — adbb8b303d571506: the web report now names the worker's own error and module-worker support (see "Left"); 6ec2270d5d4ecda6 fixed (5632565fd).
+Status: DONE (5632565fd, 1aa032c3b, 494f140ef, 0252662c0) — adbb8b303d571506: the web report names the worker's own error, a plain Event in words, the file as its path only; 6ec2270d5d4ecda6 fixed (5632565fd).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1375 | Two new crash kinds: MapWorkerMissing on web 0.11.0, "Destination already exists" on native | IN PROGRESS (b012/1) | 5632565fd, 1aa032c3b | Claude: review + merge the book fix; MapWorkerMissing: a report that names the worker's own failure, or a second hit (see below) |
+| T1375 | Two new crash kinds: MapWorkerMissing on web 0.11.0, "Destination already exists" on native | DONE | 5632565fd, 1aa032c3b, 494f140ef, 0252662c0 | a second MapWorkerMissing hit gets its own ticket |
 
 Source: `pipeline reports` read in the T1373 close-out (2026-12-03):
 - adbb8b303d571506 (production, x1, 0.11.0): `MapWorkerMissing` GL's worker failed to load

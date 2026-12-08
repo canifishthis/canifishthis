@@ -1,10 +1,10 @@
 # T1093 — "Location request failed due to unsatisfied device settings" is an unhandled crash on 0.9.0
 
-Status: IN PROGRESS (b012/1) — built, tested, checked on the emulator with Location off (2026-12-07).
+Status: DONE (d5654248e, bf0f5cd5e, 31fc56be3) — the turn-on-location prompt is asked only on a tap (locate, At my location, parking); a refusal is expected, not a crash; checked on the emulator with Location off (2026-12-07). Not stopped: expo's own getCurrentPositionAsync may still show the system prompt when no fix is cached.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1093 | "Location request failed due to unsatisfied device settings" is an unhandled crash on 0.9.0 (kind `f7cb406a97ce7436`) | IN PROGRESS (b012/1) | | planning chat 2026-11-24; T1373: the locate-me note stays on screen, ask for Settings instead |
+| T1093 | "Location request failed due to unsatisfied device settings" is an unhandled crash on 0.9.0 (kind `f7cb406a97ce7436`) | DONE | d5654248e, bf0f5cd5e, 31fc56be3 | — |
 
 Source: production feeds worker, crash kind `f7cb406a97ce7436`, 1 report, 2026-11-24 23:08Z, app 0.9.0 (the first
 crash kind seen on 0.9.0). The message is the Android location library's refusal when the phone's Location setting

@@ -1,10 +1,10 @@
 # T1282 — The crash-reports setting swallows an unreadable store
 
-Status: IN PROGRESS (b012/1) — fix and test written; the "off" default is the owner's call (kept "on").
+Status: DONE (14e86f2df, bfaf204e3) — an unreadable store is reported once the root mounts and the switch reads off for that run (owner B, 2026-12-07); a failed write is reported.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1282 | The crash-reports setting swallows an unreadable store | IN PROGRESS (b012/1) | — | the held-failure fix, its test and failures.test.ts entry |
+| T1282 | The crash-reports setting swallows an unreadable store | DONE | 14e86f2df, bfaf204e3 | — |
 
 Source: second review of PR #418 (T1214), 2026-11-28. There the same pattern in the Zoom buttons setting was fixed: the
 read failure is held and reported once the root mounts (`reportLoadFailure`, `app/packages/ui/src/zoomButtons.ts` on

@@ -1,10 +1,10 @@
 # T1381 — While a new app version downloads, the notification shade blocks the Done button
 
-Status: IN PROGRESS (b012/1) — not an app defect on the emulator; stopped, no fix guessed (reason below).
+Status: DONE (no code change; ab1f1ec7c, 0720aaace) — the shade is Android's own; closed as the system's (owner A, 2026-12-07).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1381 | While an update downloads, the notification shade blocks Done | IN PROGRESS (b012/1) | — | reproduce on the emulator: which Done, which notification; fix so the shade closes or Done stays reachable |
+| T1381 | While an update downloads, the notification shade blocks Done | DONE | ab1f1ec7c, 0720aaace | — |
 
 Source: staging report 539f5cfec94a15fe (2026-12-02 20:40 UTC, bug): "When new app version is downloading and you have
 notifications open you can't click done. You have to drag down to close the notification." Probably the in-app update

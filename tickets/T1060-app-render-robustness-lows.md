@@ -1,10 +1,10 @@
 # T1060 — App robustness: no React error boundary, and three one-render stale states
 
-Status: IN PROGRESS (b012/1) — items 2, 3 and 4's first part fixed with tests; item 1 was T1164's; item 4's rest is T1461.
+Status: DONE (e88644b50, 44a5fb230) — items 2, 3 and 4's first part fixed with tests; item 1 was T1164's; item 4's rest moved to T1461 (0.12.1, owner 2026-12-07).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1060 | App robustness: no React error boundary, and three one-render stale states | IN PROGRESS (b012/1) | | planning chat 2026-11-24 |
+| T1060 | App robustness: no React error boundary, and three one-render stale states | DONE | e88644b50, 44a5fb230 | item 4's rest is T1461 |
 
 Source: review lows from PRs #107 and #115, handed over by the 0.9.0 and 0.9.1 chats 2026-11-24.
 
