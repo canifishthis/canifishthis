@@ -1,7 +1,8 @@
 """THE MANIFEST (`app-manifest/2`, MINIMAL-PACKAGING §6.2): what an app reads first, on every launch.
 
     {"format": "app-manifest/2", "data_release": "<id>",
-     "tiles":   {"compatible": ["<handles16>.*" | "<keys16>.*"], "current": {id, url, bytes, sha256} | null, "assets": …, "mask": …},
+     "tiles":   {"compatible": ["<handles16>.*" | "<keys16>.*"], "current": {id, url, bytes, sha256} | null, "assets": …, "mask": …,
+                "patches": [{from, url, bytes, sha256}] (T1447, absent: none)},
                (T919 c) `assets`: {id, url (the folder), files_sha256, pin, pack: {url, bytes, sha256, unpacked} (the folder as one file;
                `unpacked`: the bytes its members take on disk)}
      "basemap": {id, url, bytes, sha256} | null,

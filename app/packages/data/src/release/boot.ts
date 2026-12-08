@@ -33,6 +33,7 @@ import type { SourceOptions } from "./source";
 import { bigFiles, dataFiles, dropSpentPack, heldFrom, heldManifest, heldPath, install, installBytes, pointerFor, POINTER as POINTER_PATH, prune, readHeld, roomBytes, sameSet,
          synopsisPath, writeHeld, type LookBytes, type Progress, type ReleaseFs } from "./install";
 import { rawFetch } from "./assets";
+import type { Rebuild } from "./patch";
 import type { BackgroundNative, BgItem, BgJob } from "./bgDownload";
 import { withLiveSalmon, type SalmonFeedSource } from "../feed/salmon";
 import { releaseLoader, ReleaseError, type DbName, type Opener, type ReleaseLoader,
@@ -58,6 +59,8 @@ export interface ReleasePlatform {
     /** (T738) what the device holds of each big file now: the bar counts them from the first moment (`tally.ts`) */
     look?: LookBytes;
     space?: DeviceSpace;
+    /** (T1447) rebuild an update's tiles from the held archive and a patch (`patch.ts`) */
+    rebuild?: Rebuild;
   } | null;
 }
 
@@ -206,7 +209,8 @@ export interface StageOptions {
 export function queueItems(m: Manifest, held: Held | null, base: string): BgItem[] {
   return [
     ...dataFiles(m, held).map((f) => ({ url: `${base}${f.url}`, file: "data", bytes: f.e.bytes, path: f.path, whole: true })),
-    ...bigFiles(m, held).map((b) => ({ url: `${base}${b.url}`, file: b.file, bytes: b.e.bytes, path: b.path })),
+    // (T1447) the tiles' patch in place of the archive when one rebuilds it from the held tiles
+    ...bigFiles(m, held).map((b) => { const q = b.patch ?? b; return { url: `${base}${q.url}`, file: b.file, bytes: q.e.bytes, path: q.path }; }),
   ];
 }
 
@@ -428,7 +432,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     await handOver(latest, old, metered);
     o.onStage?.("install");
     held = await install(latest, dev.fs, dev.download, o.releaseBase, old, (p) => o.onProgress?.(p), dev.toDisk,
-                         () => writeHeld(dev.fs, PREVIOUS, old), rawFetch(f), dev.look);
+                         () => writeHeld(dev.fs, PREVIOUS, old), rawFetch(f), dev.look, dev.rebuild);
   }
   if (!held) {
     if (!latest) throw new BootError(`first run: the manifest could not be read (${unread ?? "no answer"})`, true);
@@ -459,7 +463,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       if (!downAt && p.of > 0 && p.bytes >= p.of) { downAt = clockNow(); console.info(`[setup] downloaded in ${downAt - t0} ms`); }
       last = p;
       o.onProgress?.(p);
-    }, dev.toDisk, undefined, rawFetch(f), dev.look);
+    }, dev.toDisk, undefined, rawFetch(f), dev.look, dev.rebuild);
     console.info(`[setup] installed ${clockNow() - (downAt || t0)} ms after the last byte`);
     // (T272) THE SECOND STAGE goes on through opening the set: the manifest, paint, core (the steps below)
     const p = last as Progress | null;    // set by the callback above
@@ -587,7 +591,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       while (remetered !== null && remetered !== rule) { rule = remetered; await handOver(next, now, rule); }
       stagingOf = next;
       const h = await install(next, dev.fs, dev.download, o.releaseBase, now, onProgress, dev.toDisk,
-                              () => writeHeld(dev.fs, PREVIOUS, now), rawFetch(f), dev.look);
+                              () => writeHeld(dev.fs, PREVIOUS, now), rawFetch(f), dev.look, dev.rebuild);
       // (T722 F6) after each install: what it made (a new tile folder, the new rule book) is marked with the rest
       await outOfBackup(o.noBackup, dev, next);
       staged = h;

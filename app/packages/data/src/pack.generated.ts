@@ -2959,7 +2959,10 @@ export interface Manifest {
                       *  file); absent on a release built before it, whose folder is fetched file by file. `unpacked`: the
                       *  bytes its members take on disk once unpacked (the room an install needs beside the pack) */
                      pack?: TileRef & { unpacked?: number } }) | null;
-           mask: TileRef | null };
+           mask: TileRef | null;
+           /** (T1447) the patches that rebuild `current` from a recent tile version a phone may hold
+            *  (pipeline/deliver/tiles/patch.py); absent: a full download only */
+           patches?: (TileRef & { from: string; bytes: number; sha256: string })[] };
   basemap: TileRef | null;
   /** (T215) OUR copy of the synopsis PDF (url relative to the release root, raw bytes); absent on a release built before it.
    *  (T354) `append`: the page index the in-place highlight append needs (absent before it: the book opens the old way). */

@@ -195,6 +195,16 @@ export function tileKeysFixture(): { bin: Uint8Array; expected: { section_handle
            expected: JSON.parse(readFileSync(join(root, "expected.json"), "utf8")) as never };
 }
 
+/**
+ * (T1447) THE TILE PATCH SHARED FIXTURE (`app/fixtures/tile-patch/`, written by the pipeline's `patch.build` and held to it
+ * by `pipeline/tests/test_tile_patch.py`): two small archives and the patch that rebuilds the second from the first.
+ */
+export function tilePatchFixture(): { old: Uint8Array; new: Uint8Array; patch: Uint8Array } {
+  const root = resolve(__dirname, "../../../../../fixtures/tile-patch");
+  const at = (f: string) => new Uint8Array(readFileSync(join(root, f)));
+  return { old: at("old.bin"), new: at("new.bin"), patch: at("patch.bin") };
+}
+
 /** (T369) One stream section's line as the fixture lists it: [handle, stream key, from m, to m). */
 export type LineRow = readonly [number, number, number, number];
 

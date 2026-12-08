@@ -84,6 +84,11 @@ def main(argv=None) -> int:
     handles = dict(sqlite3.connect(f"file:{a.bundle}?mode=ro", uri=True).execute("SELECT k, v FROM meta"))[
         "section_handles"]
     tiles = tiles_block(a.tiles_release_root, handles, a.tiles / "atlas.meta.json")
+    if tiles:                                           # (T1447) a phone holding a recent atlas downloads a patch
+        from pipeline.deliver.tiles import patch as PATCH
+        got = PATCH.patches_block(a.tiles_release_root, tiles["current"]["id"], PATCH.recent_froms(a.previous))
+        if got:
+            tiles["patches"] = got
     from pipeline.common import tile_keys as TK         # (T1446) keyed tiles ship their key map beside the data
     keys = (Path(a.tiles_release_root) / "tiles" / tiles["current"]["id"] / TK.BIN) if tiles else None
     d = B.build(bundle=a.bundle, store=a.store, status_index=a.status_index, export_dir=a.export_dir,
