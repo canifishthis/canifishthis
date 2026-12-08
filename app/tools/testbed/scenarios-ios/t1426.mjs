@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { addAtMineIos, softKeyboard, TABS } from './keyboard.mjs';
 import { runYaml } from '../lib/ios-flow.mjs';
-import { changed, readPng } from '../lib/png.mjs';
+import { changed, count, readPng } from '../lib/png.mjs';
 
 const APP = 'ca.canifishthis.app';
 const LAKE = { lon: -121.9870, lat: 49.0535 };
@@ -53,6 +53,44 @@ export const t1426Ios = {
         n++;
       }
       return n;
+    };
+    /** the spot page's "+ Add a visit", tapped clear of the tab bar: Maestro calls it visible while the bar covers it, and a tap
+     *  there opened More (run ios-2026-12-08T22-03-22) */
+    const addVisit = async () => {
+      if (!d.hasId('spot-title')) await toSpot();
+      ctx.flow('scroll-to-id', { ID: 'visit-add' });
+      ctx.swipe([200, 600], [200, 400], 400);
+      await d.sleep(800);
+      const b = node((n) => n.id === 'visit-add');
+      if (!b) throw new Error('no "+ Add a visit" (visit-add) on the spot page');
+      tapNode(b);
+      for (let i = 0; i < 10 && !d.hasId('add-pick-day'); i++) await d.sleep(1000);
+      if (!d.hasId('add-pick-day')) throw new Error(`Add a visit did not open step 3 (saw: ${d.screenText().slice(0, 8).join(' | ').slice(0, 200)})`);
+    };
+    /** back to the test spot's page from wherever a failed step left the app */
+    const toSpot = async () => {
+      await ctx.ios.toMap(ctx);
+      ctx.flow('tab', { TAB: 'Spots' });
+      await d.sleep(1500);
+      const row = d.screenText().find((w) => w.startsWith(MINE));
+      if (row) { ctx.flow('tap-text', { TEXT: row }); await d.sleep(1500); }
+      if (!d.hasId('spot-title')) throw new Error('the test spot\'s page did not open');
+    };
+    /** the visit page's notes field while editing: by its id, or its label "Notes" on a box taller than the heading; a few drags down to it */
+    const notesField = async () => {
+      for (let i = 0; i < 5; i++) {
+        // Maestro's iOS tree may give a multiline field neither its id nor its label: then the field's own box, as wide as the page
+        // and about 96 high, under the NOTES heading
+        const head = node((n) => /^notes$/i.test(label(n)) && n.box && n.box.y1 - n.box.y0 < 40);
+        const f = node((n) => n.id === 'visit-notes-field') || node((n) => label(n) === 'Notes' && n.box && n.box.y1 - n.box.y0 > 60)
+          || (head && node((n) => n.box && n.box.y0 >= head.box.y1 && n.box.y0 < head.box.y1 + 40 && n.box.x1 - n.box.x0 > 300
+                                  && n.box.y1 - n.box.y0 > 60 && n.box.y1 - n.box.y0 < 200));
+        if (head && !f) console.log(`notes heading at ${JSON.stringify(head.box)}; nodes below: ${d.nodes().filter((n) => n.box && n.box.y0 >= head.box.y1).slice(0, 8).map((n) => `${n.id || '-'}:${label(n).slice(0, 20)}@${JSON.stringify(n.box)}`).join(' / ')}`);
+        if (f) return f;
+        ctx.swipe([200, 600], [200, 350], 400);
+        await d.sleep(700);
+      }
+      throw new Error(`no notes field on the visit page (saw: ${d.screenText().slice(0, 10).join(' | ').slice(0, 200)})`);
     };
     let saved = false;
     const need = () => { if (!saved) ctx.skip('the spot was not saved'); };
@@ -143,6 +181,40 @@ export const t1426Ios = {
       });
     }
 
+    if (ITEMS.includes('2p')) {
+      // a probe: do the quick-day chips answer BEFORE Pick a day, and what is on top of them after it
+      await ctx.step('item 2 probe: quick chips before and after Pick a day, and the nodes under the tap', async () => {
+        need();
+        await addVisit();
+        const at = (n) => [Math.round((n.box.x0 + n.box.x1) / 2), Math.round((n.box.y0 + n.box.y1) / 2)];
+        const under = (p) => d.nodes().filter((n) => n.box && n.box.x0 <= p[0] && p[0] <= n.box.x1 && n.box.y0 <= p[1] && p[1] <= n.box.y1)
+          .map((n) => `${n.id || '-'}:${label(n).slice(0, 20)}@${n.box.x0},${n.box.y0}-${n.box.x1},${n.box.y1}`).join(' / ');
+        const out = [];
+        let y = node((n) => label(n) === 'Yesterday');
+        out.push(`before: under ${at(y)}: ${under(at(y))}`);
+        tapNode(y); await d.sleep(1200); shot('2p-a-yesterday-no-pick');
+        out.push(`a: day=${node((n) => n.id === 'add-hour') ? 'row' : '?'}`);
+        y = node((n) => label(n) === '2 days ago');
+        tapNode(y); await d.sleep(1200); shot('2p-b-2days-no-pick');
+        ctx.flow('tap-id', { ID: 'add-pick-day' }); await d.sleep(1200); shot('2p-c-picking');
+        y = node((n) => label(n) === 'Yesterday');
+        out.push(`picking: under ${at(y)}: ${under(at(y))}`);
+        tapNode(y); await d.sleep(1200); shot('2p-d-yesterday-after-pick');
+        out.push(`d: day row ${d.hasId('add-day') ? 'STILL UP' : 'gone'}`);
+        try { must('t1426-p-text', '- tapOn: { text: "Today" }\n'); } catch (e) { out.push(`tapOn text failed ${e.message}`); }
+        await d.sleep(1200); shot('2p-e-today-maestro-text');
+        out.push(`e: day row ${d.hasId('add-day') ? 'STILL UP' : 'gone'}`);
+        return out.join(' | ');
+      });
+      await ctx.step('item 2 probe: leave (Back, discard)', async () => {
+        ctx.flow('tap-id', { ID: 'add-back' });
+        await d.sleep(1500);
+        const discard = node((n) => /^Discard/i.test(label(n)));
+        if (discard) { tapNode(discard); await d.sleep(1500); }
+        return d.hasId('spot-title') ? 'back on the spot page' : 'not on the spot page';
+      });
+    }
+
     if (ITEMS.includes('2')) {
       const pickYes = async (name, before, quick) => {
         ctx.flow('tap-id', { ID: 'add-pick-day' });
@@ -161,10 +233,7 @@ export const t1426Ios = {
       };
       await ctx.step('item 2: + Add a visit → Pick a day… → Today / Yesterday / 2 days ago', async () => {
         need();
-        ctx.flow('scroll-to-id', { ID: 'visit-add' });
-        ctx.flow('tap-id', { ID: 'visit-add' });
-        for (let i = 0; i < 10 && !d.hasId('add-pick-day'); i++) await d.sleep(1000);
-        if (!d.hasId('add-pick-day')) throw new Error('Add a visit did not open step 3');
+        await addVisit();
         shot('2-open');
         const out = [];
         out.push(await pickYes('plain-yesterday', null, 'Yesterday'));
@@ -202,25 +271,56 @@ export const t1426Ios = {
           prev = f;
         }
         const f = shot(`4-${name}-end`);
-        const words = d.screenText().filter((w) => !/^(RULES|CONDITIONS|INFO|SPOTS|MORE|Rules|Conditions|Info|Spots|More|Edit)$/.test(w));
-        return { f, swipes: n, words };
+        // the header (the back link names the spot) and the tab bar stay on screen however far the page goes: not the page's words
+        const words = d.screenText().filter((w) => !/^(RULES|CONDITIONS|INFO|SPOTS|MORE|Rules|Conditions|Info|Spots|More|Edit)$/.test(w) && !w.startsWith(MINE));
+        // the words are the page's whole tree (off-screen too), so the picture says whether the end is blank: the share of the body
+        // (under the header, over the tab bar) that is not the page's own ground colour (the left margin's pixel)
+        const img = readPng(f);
+        const at = (img.h * 0.5 | 0) * img.w * img.ch + 6 * img.ch;
+        const ground = [img.px[at], img.px[at + 1], img.px[at + 2]];
+        const band = { x: 0, y: img.h * 0.2 | 0, w: img.w, h: img.h * 0.6 | 0 };
+        const inked = count(img, band, (r, g, b) => Math.abs(r - ground[0]) + Math.abs(g - ground[1]) + Math.abs(b - ground[2]) > 60) / (band.w * band.h);
+        return { f, swipes: n, words, blank: inked < 0.005, inked };
       };
+      // the tester's way in: a visit added with its notes typed, saved from the keyboard's bar, then opened and scrolled
+      await ctx.step('item 4: + Add a visit → notes typed → Save on the keyboard bar → open the visit → scroll to the end', async () => {
+        need();
+        await addVisit();
+        must('t1426-add-notes', '- scrollUntilVisible:\n    element: { id: "add-notes" }\n    timeout: 10000\n'
+          + '- tapOn: { id: "add-notes" }\n- inputText: "abyss probe from the add page"\n');
+        await d.sleep(1200);
+        shot('4-add-typing');
+        const bar = node((n) => n.id === 'add-save-bar-save');
+        if (!bar) throw new Error('no Save on the keyboard bar (add-save-bar-save): is the software keyboard up?');
+        tapNode(bar);
+        for (let i = 0; i < 20 && !d.hasId('spot-title'); i++) await d.sleep(1500);
+        if (!d.hasId('spot-title')) throw new Error(`the spot's page did not come back (saw: ${d.screenText().slice(0, 10).join(' | ').slice(0, 300)})`);
+        must('t1426-open-added', '- scrollUntilVisible:\n    element: { text: "Open this visit: .*" }\n    timeout: 15000\n- tapOn: { text: "Open this visit: .*", index: 0 }\n');
+        for (let i = 0; i < 8 && !d.hasId('visit-title'); i++) await d.sleep(1000);
+        shot('4-added-open');
+        const r = await toEnd('after-addsave');
+        if (r.blank) ctx.finding(`item 4: a visit added through the keyboard bar's Save scrolls into a blank page (${path.basename(r.f)})`);
+        await back();
+        return `${r.swipes} swipes to the end; the end ${r.blank ? 'BLANK' : 'drawn'} (${(r.inked * 100).toFixed(1)} % inked, ${path.basename(r.f)})`;
+      });
       await ctx.step('item 4: the visit page scrolled to its end (no edit yet)', async () => {
         need();
-        if (!d.hasId('spot-title')) throw new Error('not on the spot page');
+        if (!d.hasId('spot-title')) await toSpot();
         must('t1426-open-visit', '- scrollUntilVisible:\n    element: { text: "Open this visit: .*" }\n    timeout: 15000\n- tapOn: { text: "Open this visit: .*", index: 0 }\n');
         for (let i = 0; i < 8 && !d.hasId('visit-title'); i++) await d.sleep(1000);
         shot('4-open');
         const r = await toEnd('plain');
+        if (r.blank) ctx.finding(`item 4: the visit page scrolls into a blank page (${path.basename(r.f)})`);
         return `${r.swipes} swipes to the end; words at the end: ${r.words.slice(0, 8).join(' | ').slice(0, 200)}`;
       });
       await ctx.step('item 4: Edit → notes typed → Save on the keyboard bar → scroll to the end', async () => {
         need();
         must('t1426-top', '- swipe: { start: "50%, 30%", end: "50%, 90%", duration: 200 }\n- swipe: { start: "50%, 30%", end: "50%, 90%", duration: 200 }\n- swipe: { start: "50%, 30%", end: "50%, 90%", duration: 200 }\n');
-        ctx.flow('tap-text', { TEXT: 'Edit' });
+        must('t1426-edit', '- tapOn: { text: "Edit visit" }\n');
         await d.sleep(1500);
-        must('t1426-edit-notes', '- scrollUntilVisible:\n    element: { text: "What happened, what you used, what the water looked like" }\n    timeout: 15000\n'
-          + '- tapOn: { text: "What happened, what you used, what the water looked like" }\n- inputText: "abyss probe"\n');
+        tapNode(await notesField());
+        await d.sleep(800);
+        must('t1426-edit-notes', '- inputText: " abyss probe"\n');
         await d.sleep(1200);
         shot('4-typing');
         const bar = node((n) => n.id === 'visit-save-bar-notes-save');
@@ -229,24 +329,70 @@ export const t1426Ios = {
         await d.sleep(2500);
         shot('4-saved');
         const r = await toEnd('after-kbsave');
-        if (r.words.length === 0) ctx.finding(`item 4: after Save from the keyboard bar the visit page scrolls into a blank page (${path.basename(r.f)})`);
-        return `${r.swipes} swipes to the end; words at the end: ${r.words.slice(0, 8).join(' | ').slice(0, 200) || 'NONE (blank)'}`;
+        if (r.blank) ctx.finding(`item 4: after Save from the keyboard bar the visit page scrolls into a blank page (${path.basename(r.f)})`);
+        return `${r.swipes} swipes to the end; the end ${r.blank ? 'BLANK' : 'drawn'} (${(r.inked * 100).toFixed(1)} % inked, ${path.basename(r.f)})`;
       });
       await ctx.step('item 4: Edit → notes typed → keyboard put away by a drag → Save → scroll to the end', async () => {
         need();
         must('t1426-top2', '- swipe: { start: "50%, 30%", end: "50%, 90%", duration: 200 }\n- swipe: { start: "50%, 30%", end: "50%, 90%", duration: 200 }\n- swipe: { start: "50%, 30%", end: "50%, 90%", duration: 200 }\n');
-        ctx.flow('tap-text', { TEXT: 'Edit' });
+        must('t1426-edit2', '- tapOn: { text: "Edit visit" }\n');
         await d.sleep(1500);
-        must('t1426-edit-notes2', '- scrollUntilVisible:\n    element: { text: "abyss probe.*" }\n    timeout: 15000\n'
-          + '- tapOn: { text: "abyss probe.*", index: 0 }\n- inputText: " again"\n');
+        tapNode(await notesField());
+        await d.sleep(800);
+        must('t1426-edit-notes2', '- inputText: " again"\n');
         await d.sleep(1000);
         ctx.swipe([200, 300], [200, 500], 300);
         await d.sleep(1200);
         ctx.flow('tap-id', { ID: 'page-save' });
         await d.sleep(2500);
         const r = await toEnd('after-dragsave');
-        if (r.words.length === 0) ctx.finding(`item 4: after drag + Save the visit page scrolls into a blank page (${path.basename(r.f)})`);
-        return `${r.swipes} swipes to the end; words at the end: ${r.words.slice(0, 8).join(' | ').slice(0, 200) || 'NONE (blank)'}`;
+        if (r.blank) ctx.finding(`item 4: after drag + Save the visit page scrolls into a blank page (${path.basename(r.f)})`);
+        return `${r.swipes} swipes to the end; the end ${r.blank ? 'BLANK' : 'drawn'} (${(r.inked * 100).toFixed(1)} % inked, ${path.basename(r.f)})`;
+      });
+      // the tester's 11:34 -> 11:37: the visit page, then a water found by the search on the map (its keyboard), then the visit again
+      const toVisit = async () => {
+        if (d.hasId('visit-title')) return;
+        await toSpot();
+        must('t1426-open-visit-again', '- scrollUntilVisible:\n    element: { text: "Open this visit: .*" }\n    timeout: 15000\n- tapOn: { text: "Open this visit: .*", index: 0 }\n');
+        for (let i = 0; i < 8 && !d.hasId('visit-title'); i++) await d.sleep(1000);
+        if (!d.hasId('visit-title')) throw new Error('the visit page did not open');
+      };
+      await ctx.step('item 4: the visit page → Rules tab → search a water (keyboard) → open it → Spots tab → the visit → scroll to the end', async () => {
+        need();
+        await toVisit();
+        ctx.flow('tap-point', { POINT: TABS.map });
+        await d.sleep(2500);
+        ctx.flow('search', { Q: 'Capilano River' });
+        await d.sleep(2500);
+        shot('4-search-typed');
+        const hit = node((n) => /^Capilano River/.test(label(n)) && n.box && n.box.y0 > 120);
+        if (hit) { tapNode(hit); await d.sleep(4000); }
+        shot('4-search-water');
+        ctx.flow('tap-point', { POINT: TABS.spots });
+        await d.sleep(2500);
+        await toVisit();
+        const r = await toEnd('after-search');
+        if (r.blank) ctx.finding(`item 4: after a search on another tab the visit page scrolls into a blank page (${path.basename(r.f)})`);
+        return `water ${hit ? 'opened' : 'NOT found in the results'}; ${r.swipes} swipes to the end; the end ${r.blank ? 'BLANK' : 'drawn'} (${(r.inked * 100).toFixed(1)} % inked, ${path.basename(r.f)})`;
+      });
+      await ctx.step('item 4: the visit page → ⋯ → Report a problem → words typed → closed → scroll to the end', async () => {
+        need();
+        await toVisit();
+        ctx.flow('tap-id', { ID: 'page-more' });
+        await d.sleep(1200);
+        must('t1426-report', '- tapOn: { text: "Report a problem.*", index: 0 }\n');
+        await d.sleep(2000);
+        must('t1426-report-type', '- tapOn: { id: "report-what" }\n- inputText: "abyss probe"\n');
+        await d.sleep(1200);
+        shot('4-report-typing');
+        await back();
+        const discard = node((n) => /^Discard/i.test(label(n)));
+        if (discard) { tapNode(discard); await d.sleep(1500); }
+        for (let i = 0; i < 4 && !d.hasId('visit-title'); i++) { await back(); }
+        if (!d.hasId('visit-title')) await toVisit();
+        const r = await toEnd('after-report');
+        if (r.blank) ctx.finding(`item 4: after the report page the visit page scrolls into a blank page (${path.basename(r.f)})`);
+        return `${r.swipes} swipes to the end; the end ${r.blank ? 'BLANK' : 'drawn'} (${(r.inked * 100).toFixed(1)} % inked, ${path.basename(r.f)})`;
       });
     }
 
