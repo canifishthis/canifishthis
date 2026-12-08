@@ -194,7 +194,7 @@ else
     "boundaries|node app/tools/check-boundaries.mjs"
     "size and ticket tests|pnpm -C app exec vitest run tools/check-size.test.ts tools/check-tickets.test.ts"
     "readmes, source registry, DFO wording|\"$PY\" -m pytest -q -p no:cacheprovider -m \"$markers\" pipeline/tests/test_readmes_name_every_tool.py pipeline/tests/test_source_registry.py pipeline/tests/test_dfo_wording.py"
-    "the hook's changed-area steps (T1339: cheap failures before the long tier)|\"$PY\" scripts/before_push.py --changed"
+    "the hook's changed-area steps (T1339: cheap failures before the long tier)|\"$PY\" scripts/before_push.py --changed --no-tier"
   )
 fi
 red=()
