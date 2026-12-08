@@ -32,4 +32,4 @@ same code). Size: S. Owner: no.
   its own `failed` set (the end of a hold). A 5xx / offline failure is not remembered (it still retries).
 - Test: `loader.test.ts` "(T1104) a refused salmon slice is asked for once per session leg": 4 callers + 2 later, one
   request; a resume asks again. Fails without the fix (checked by stash), passes with it. Data package 1072 pass; tsc -b clean.
-- Commits: see git log of b3lane/T1104.
+- Commits: cc7bcca97.
