@@ -75,7 +75,7 @@ def test_the_hook_runs_the_import_check_and_the_node_test_for_such_a_change():
 def test_the_first_failing_test_and_its_rerun_line_are_named(tmp_path):
     tier = "....\nFAILED pipeline/tests/test_a.py::test_one - assert 1 == 2\nFAILED pipeline/tests/test_b.py::test_two\n"
     assert FF.first_failure("tier", tier) == ("pipeline/tests/test_a.py::test_one",
-                                              ".venv/bin/python -m pytest -q -p no:cacheprovider pipeline/tests/test_a.py::test_one")
+                                              ".venv/bin/python -m pytest -q -p no:cacheprovider --with-data pipeline/tests/test_a.py::test_one")
     app = " ✓ |logic| tools/ok.test.ts (3 tests)\n FAIL  |logic| tools/r8-report.test.ts > T1009 > a bundle\n"
     assert FF.first_failure("app", app) == ("tools/r8-report.test.ts", "pnpm -C app exec vitest run tools/r8-report.test.ts")
     assert FF.first_failure("tier", "all passed\n") is None

@@ -19,7 +19,7 @@ VITEST = re.compile(r"^\s*(?:FAIL|×|❯)\s+(?:\|[\w-]+\|\s+)?(\S+\.(?:test|spec
 def first_failure(kind: str, text: str) -> tuple[str, str] | None:
     if kind == "tier":
         m = PYTEST.search(text)
-        return (m[1], f".venv/bin/python -m pytest -q -p no:cacheprovider {m[1]}") if m else None
+        return (m[1], f".venv/bin/python -m pytest -q -p no:cacheprovider --with-data {m[1]}") if m else None
     m = VITEST.search(text)
     return (m[1], f"pnpm -C app exec vitest run {m[1]}") if m else None
 
