@@ -20,11 +20,16 @@ import { MARK_BOX_IMAGE, markBoxImage } from "../point-marks";
 import { pngDataUri } from "../png";
 import type { TraceCollection } from "../trace-geometry";
 import { withCorridors } from "./corridorStyle";
+import { LookCache } from "./lookCache";
 import { holdStore, useAdoptedIds } from "./labelHold";
 import type { RegionEvent } from "./mapbox/types";
 import { panProbe } from "./panProbe";
+import { tabProbe } from "./tabProbe";
 import { spotBoxImage, spotBoxName, spotImages } from "./spot-marks";
 import { nativeStyle } from "./style";
+
+/** (T1303 B) how many composed looks are kept for a tab switched back to */
+const LOOK_KEEP = 6;
 
 /** An empty source, so the gauge layers exist before the first feed tick arrives (as on the web). */
 export const EMPTY_FC = '{"type":"FeatureCollection","features":[]}';
@@ -52,10 +57,24 @@ export function usePhoneStyle(p: StyleProps & {
   tracePinsNow.current = trace?.pins;
   const traceLinesNow = useRef(traceLines);
   traceLinesNow.current = traceLines;
-  const look = useMemo(
-    () => nativeStyle({ at, theme, view, modes, hide, show, groups, basemap: basemap ?? "map", focus: !!focus, veil: !!veil,
-                        gauges: gaugesNow.current ?? EMPTY_FC, tracePins: tracePinsNow.current,
-                        traceLines: traceLinesNow.current, areaData: JSON.parse(areaKey) as Data, values: cv }),
+  const askedKey = useRef<string | undefined>(undefined);
+  if (lookKey !== askedKey.current) { askedKey.current = lookKey; tabProbe.ev("asked", { key: String(lookKey).slice(0, 40), view: String(view) }); }
+  /*
+   * (T1303 B) A TAB SWITCHED BACK TO IS NOT COMPOSED AGAIN (`lookCache.ts`): the last few looks are kept under what makes
+   * them (the memo's key), valid while the gauge, route pin and route line inputs read through refs are the same objects.
+   */
+  const kept = useRef(new LookCache<ReturnType<typeof nativeStyle>, ReturnType<typeof nativeStyle>["style"]>(LOOK_KEEP));
+  const look = useMemo(() => {
+    const key = JSON.stringify([at.atlas, at.basemap, at.glyphs, at.sprite, at.assets, at.outside, theme, view, modes ?? {}, hide ?? [], show ?? [],
+                                groups ?? {}, basemap, areaKey, valuesKey, !!focus, !!veil]);
+    const gaugesIn = gaugesNow.current, pinsIn = tracePinsNow.current, linesIn = traceLinesNow.current;
+    const had = kept.current.get(key, [gaugesIn, pinsIn, linesIn]);
+    if (had) { tabProbe.ev("look kept"); return had; }
+    const made = tabProbe.work("phone style compose", () => nativeStyle({ at, theme, view, modes, hide, show, groups, basemap: basemap ?? "map", focus: !!focus, veil: !!veil,
+                        gauges: gaugesIn ?? EMPTY_FC, tracePins: pinsIn, traceLines: linesIn, areaData: JSON.parse(areaKey) as Data, values: cv }));
+    kept.current.put(key, [gaugesIn, pinsIn, linesIn], made);
+    return made;
+  },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [at.atlas, at.basemap, at.glyphs, at.sprite, at.assets, at.outside, theme, view, JSON.stringify(modes ?? {}),
      JSON.stringify(hide ?? []), JSON.stringify(show ?? []), JSON.stringify(groups ?? {}), basemap, areaKey, valuesKey, !!focus, !!veil]);
@@ -85,8 +104,13 @@ export function usePhoneStyle(p: StyleProps & {
   // (T903) keyed on the LOOK, never on `cv`'s object: equal values handed in new objects must not rebuild the style
   // (the same rule as `valuesKey`, T287); `look` is rebuilt whenever the values' content changes, so `cv` here is its own
   // (T1411) the satellite corridors over it (`corridorStyle.ts`): a new list or the plain ground on / off is a style swap
-  const shown = useMemo(() => withCorridors(labStyle(look.style, lab, cv), corridors, theme),
-    [look, lab, corridors, theme]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = useMemo(() => {
+    const had = kept.current.shownFor(look, lab, corridors, theme);
+    if (had) return had;
+    const value = tabProbe.work("phone style shown", () => withCorridors(labStyle(look.style, lab, cv), corridors, theme));
+    kept.current.keepShown(look, lab, corridors, theme, value);
+    return value;
+  }, [look, lab, corridors, theme]);  // eslint-disable-line react-hooks/exhaustive-deps
   /*
    * (T876) LABELS WAIT WHILE THE ZOOM MOVES (`label-hold.ts`): the camera's reports drive the hold; the style's label
    * layers are adopted under their sources (`mapbox/HeldLabels.tsx`) and only they re-render when it changes.
@@ -96,7 +120,7 @@ export function usePhoneStyle(p: StyleProps & {
   holdOn.current = lab.holdLabels;
   useEffect(() => { if (!lab.holdLabels) hold.machine.reset(); }, [lab.holdLabels, hold]);
   useEffect(() => () => hold.machine.reset(), [hold]);
-  const heldNow = useMemo(() => heldLayers(shown as unknown as Parameters<typeof heldLayers>[0]), [shown]);
+  const heldNow = useMemo(() => tabProbe.work("phone style held layers", () => heldLayers(shown as unknown as Parameters<typeof heldLayers>[0])), [shown]);
   const adopted = useAdoptedIds(heldNow);
   const onRegionIsChanging = useCallback((e: RegionEvent) => {
     if (holdOn.current) hold.machine.moving(e.nativeEvent?.zoom);
@@ -115,7 +139,7 @@ export function usePhoneStyle(p: StyleProps & {
   const lookTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** `handed`: a key was just handed (its wait starts afresh); a frame or a load only keeps the wait it has */
   const sayLook = useCallback((key: string | null, handed = false) => {
-    if (key !== null) lookSaid.current?.(key);
+    if (key !== null) { tabProbe.ev("look said", { key: key.slice(0, 40) }); lookSaid.current?.(key); }
     const waiting = looks.current.waiting();
     setLookWaiting(waiting);
     if (lookTimer.current && (handed || !waiting)) { clearTimeout(lookTimer.current); lookTimer.current = null; }
@@ -123,9 +147,10 @@ export function usePhoneStyle(p: StyleProps & {
   }, []);
   useEffect(() => () => { if (lookTimer.current) clearTimeout(lookTimer.current); }, []);
   // (T1404) "a new style" by content: the binding loads an equal style once (`look-drawn.ts`)
-  const shownSig = useMemo(() => JSON.stringify(shown), [shown]);
+  const shownSig = useMemo(() => tabProbe.work("phone style signature", () => JSON.stringify(shown)), [shown]);
   useEffect(() => {
     if (lookKey === undefined) return;
+    tabProbe.ev("style handed", { key: lookKey.slice(0, 40), view: String(view) });
     sayLook(looks.current.handedStyle(lookKey, shownSig), true);
   }, [shownSig, lookKey, sayLook]);
   // (T451, the pan probe's build) each style handed to the binding, and what changed since the last one

@@ -75,6 +75,7 @@ import { mapboxTiles } from "./mapbox/tiles";
 import type { AtlasHandle, RegionEvent } from "./mapbox/types";
 import { MAPBOX_CREDITS, MapboxView } from "./mapbox/View";
 import { panProbe } from "./panProbe";
+import { tabProbe } from "./tabProbe";
 import { colourProbe } from "./probe";
 import { nativeRenderer } from "./renderer";
 import { ScaleBar } from "./ScaleBar";
@@ -299,7 +300,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         // waits for this map to be drawn whole, each such frame is asked whether it is the whole one
         onFrameFull={PAN_PROBE || wantWhole || lookWaiting
           ? () => { live.lastFull.current = true; if (PAN_PROBE) panProbe.frame(true); if (PAN_PROBE || wantWhole) live.whole.current();
-                    if (looks.waiting()) sayLook(looks.fullFrame()); } : undefined}
+                    if (looks.waiting()) { tabProbe.ev("full frame"); sayLook(looks.fullFrame()); } } : undefined}
         onStyleLoaded={onStyle}
         onRenderedFully={onRendered}
         // an empty map and a map whose tiles failed look the same: say so

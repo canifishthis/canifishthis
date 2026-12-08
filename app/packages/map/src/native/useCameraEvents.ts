@@ -18,6 +18,7 @@ import type { holdStore } from "./labelHold";
 import type { Live } from "./live";
 import type { RegionEvent } from "./mapbox/types";
 import { panProbe } from "./panProbe";
+import { tabProbe } from "./tabProbe";
 import type { colourProbe } from "./probe";
 
 /** (T348) How long a settled camera waits for a full render before it asks what is on screen itself. */
@@ -105,8 +106,9 @@ export function useCameraEvents(live: Live, p: {
   const onStyle = useCallback(() => {
     panProbe.styleLoaded();
     looks.styleLoaded();
+    tabProbe.ev("style loaded");
     renderer.forget();
-    colouringSwapped();
+    tabProbe.work("onStyle colouringSwapped", () => colouringSwapped());
     live.copy.current.forgetStates();
     live.stale.current = true;
     live.copyStale.current = true;
