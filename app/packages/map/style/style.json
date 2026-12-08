@@ -1065,7 +1065,7 @@
       "id": "tidal_water__label",
       "type": "symbol",
       "source": "atlas",
-      "source-layer": "tidal_water",
+      "source-layer": "tidal_water_label",
       "minzoom": 9,
       "layout": {
         "visibility": "visible",
@@ -1233,7 +1233,7 @@
       "id": "park__label",
       "type": "symbol",
       "source": "atlas",
-      "source-layer": "park",
+      "source-layer": "park_label",
       "layout": {
         "visibility": "visible",
         "symbol-placement": "point",
@@ -1457,7 +1457,7 @@
       "id": "park_closed__label",
       "type": "symbol",
       "source": "atlas",
-      "source-layer": "park",
+      "source-layer": "park_label",
       "layout": {
         "visibility": "visible",
         "symbol-placement": "point",
@@ -1796,7 +1796,7 @@
       "id": "lake__label",
       "type": "symbol",
       "source": "atlas",
-      "source-layer": "lake",
+      "source-layer": "lake_label",
       "layout": {
         "visibility": "visible",
         "symbol-placement": "point",

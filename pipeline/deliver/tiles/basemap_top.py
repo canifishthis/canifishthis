@@ -29,9 +29,15 @@ from pathlib import Path
 
 from pipeline.deliver.tiles.basemap_roads import MERGE_UP, _to_lonlat, tiles_at
 
-#: layer -> tippecanoe `--full-detail` (and `--low-detail`) of the z12 tile: the z13 grid's ground size, one bit finer.
-#: landcover stops at z7 in the source and is not here.
-TOP_DETAIL: dict[str, int] = {"roads": 13, "boundaries": 13, "places": 13, "water": 12, "earth": 12, "landuse": 11}
+#: layer -> tippecanoe `--full-detail` (and `--low-detail`) of the z12 tile. The lines and points keep the z13 grid's ground
+#: size (one bit finer than z13's, the tile being twice as wide). landcover stops at z7 in the source and is not here.
+#:
+#: (T1444, owner 2026-12-06: T1324 option D) THE FILLS ON A COARSER GRID than z13 had: water and earth 1024 units (~6.2 m
+#: on the ground at 49 N, from 4096 = 1.6 m), landuse 512 (~12.5 m, from 2048 = 3.1 m). An edge moves by at most half a
+#: unit when overzoomed to z18; the T1324 pictures at z11-z14 showed no change. -12.3 MB on the z12 build with the OSM
+#: lakes off (T1440), -4.1 MB once the forest is a picture layer (T1443). Roads, boundaries and places are untouched: a
+#: road or a trail is drawn as a line an angler follows, and a name sits on a point.
+TOP_DETAIL: dict[str, int] = {"roads": 13, "boundaries": 13, "places": 13, "water": 10, "earth": 10, "landuse": 9}
 
 #: tiles per worker job (consecutive in Hilbert order, so whole blocks of 4**MERGE_UP) and jobs in flight
 _BLOCKS_PER_JOB = 4

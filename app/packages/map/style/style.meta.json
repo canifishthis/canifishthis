@@ -55,6 +55,15 @@
     "parcel": [
       "lt"
     ],
+    "lake_label": [
+      "lt"
+    ],
+    "park_label": [
+      "lt"
+    ],
+    "tidal_water_label": [
+      "lt"
+    ],
     "obstacle": [
       "lt"
     ]

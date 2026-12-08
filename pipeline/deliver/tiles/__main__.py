@@ -117,6 +117,8 @@ def main() -> None:
         print(f"  stream_name    {export.export_stream_names(layer_dir)['stream_name']:>9,}")
         # (T1210) and the lake names, from the lake layer file alone
         print(f"  lake_name      {export.export_lake_names(layer_dir)['lake_name']:>9,}")
+        # (T1394) and the area labels, from their polygon layer files alone
+        print("  area labels    " + ", ".join(f"{k} {v:,}" for k, v in export.export_area_labels(layer_dir).items()))
         out = tippe.build(layer_dir, out_dir / "atlas.pmtiles",
                           minzoom=a.minzoom, maxzoom=a.maxzoom, verbose=a.verbose)
         print(f"\n{out}  {out.stat().st_size / 1e6:,.1f} MB   "
@@ -156,6 +158,7 @@ def main() -> None:
         from pipeline.deliver.tiles.stream_polygon_lines import check as _check_lz
         print(f"  stream polygons {_check_lz(layer_dir):>8,}  (each `lz` its line's first zoom, or no line, T1024)")
         counts |= _tidal.export_tidal(layer_dir, tgeoms, source=a.source)
+    counts |= export.export_area_labels(layer_dir)               # (T1394) from the lake, park and tidal files just written
 
     print(f"\nfeatures: {sum(counts.values()):,}")
     for k in sorted(counts):                    # (T1268) a size line per layer: its features and its layer file
