@@ -472,7 +472,7 @@ export function curatedDated(text: string | null): ReadonlySet<string> {
   if (text === null) return new Set();
   matchedWaters(text); // the same format guard: another format throws
   const j = JSON.parse(text) as { notices: Record<string, { from?: unknown; to?: unknown }> };
-  return new Set(Object.entries(j.notices).filter(([, n]) => n?.from || n?.to).map(([id]) => id));
+  return new Set(Object.entries(j.notices).filter(([, n]) => typeof n?.from === "string" || typeof n?.to === "string").map(([id]) => id));
 }
 export function matchedWaters(text: string | null): MatchedWaters | null {
   if (text === null) return null;
