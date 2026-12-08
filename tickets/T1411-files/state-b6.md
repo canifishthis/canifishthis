@@ -1,6 +1,6 @@
 # Batch 6 state (b012/6-naming)
 
-- Updated: see the commit time (night of 2026-12-08)
+- Updated: 2026-12-08 03:21 MST
 - Taken by: (free) — the night chat's first half is done; the second half picks up here
 - Done (first half):
   - T1196 app half (50e449c8f). Its pipeline line waits until an app with it is installed: NOT in 0.12.0's data.
