@@ -211,7 +211,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/ui-native/src/regs/useAnchors.ts": { n: 1, why: "not laid out yet" },
   "packages/ui-native/src/shell/prewarm.native.ts": { n: 1, why: WARM },
   "packages/ui/src/chart.ts": { n: 2, why: `${WARM} (askOnce keeps no failure; the chart's own ask shows and reports)` },
-  "packages/ui/src/crashReport.ts": { n: 15, why: "the reporter's own guards: reporting cannot report itself" },
+  "packages/ui/src/crashReport.ts": { n: 14, why: "the reporter's own guards: reporting cannot report itself (T1282: the setting's read and write failures are held or reported, no longer listed)" },
   "packages/ui/src/errorLog.ts": { n: 2, why: "logging never breaks logging" },
   "packages/ui/src/hooks/water.ts": { n: 2, why: `${UNCACHE}; ${WARM}` },
   "packages/ui/src/spotFolders.ts": { n: 3, why: "T1334: an unreadable folders file is kept as the `cause` and reported once in an effect, and shown; a refused folder name (empty, taken) is the reader's input, answered as the form's own line; a failed spot patch was already reported (and its error set) by the spots hook that threw it, and is said here" },

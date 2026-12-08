@@ -1,6 +1,6 @@
 # T1282 — The crash-reports setting swallows an unreadable store
 
-Status: OPEN — not started; release: after 0.10.0 unless small.
+Status: IN PROGRESS (b012/1) — fix and test written; the "off" default is the owner's call (kept "on").
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
