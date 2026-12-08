@@ -1173,7 +1173,9 @@ it("no listener, no long press: the binding is handed no handler (its long press
     PLATFORMS.native.tap(200, 400, -122, 49);          // on the mark
     PLATFORMS.native.tap(220, 400, east(20), 49);      // in its target (half 22)
     await act(async () => {});
-    const onSpot = { point: point.mock.calls.length, press: press.mock.calls.length, queries: log.length };
+    // (T1427) the one thing a spot tap asks is the spot dot drawn under the finger (the spot layers), never the water under it
+    const onSpot = { point: point.mock.calls.length, press: press.mock.calls.length,
+                     queries: log.filter((l) => !l.endsWith(" t316-spots-face,t316-spots-text")).length };
     PLATFORMS.native.tap(230, 400, east(30), 49);      // off it
     await waitFor(() => expect(press.mock.calls.length).toBe(1));
     expect([onSpot, point.mock.calls, open.mock.calls]).toEqual([{ point: 0, press: 0, queries: 0 }, [[49, east(30)]],
