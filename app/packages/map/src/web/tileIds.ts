@@ -16,6 +16,8 @@
  * Web only: the native binding has no per-tile event at all (T436: its empty twin was deleted; nothing on the phone imported it).
  */
 
+import { sectionOfFeature } from "../tile-keys";
+
 /** The maplibre-gl minor these internals were read from (T1252: re-read on 6.19 — the names and the order are 5.24's). */
 export const GL_INTERNALS = "6.19";
 
@@ -39,7 +41,8 @@ export function tileIds(tile: unknown, layers: readonly string[]): Record<string
     const ids: number[] = [];
     for (let i = 0; i < l.length; i++) {
       const id = l.feature(i).id;
-      if (typeof id === "number") ids.push(id);
+      const h = typeof id === "number" ? sectionOfFeature(id) : null;     // (T1446) the tile's key -> its handle
+      if (h !== null) ids.push(h);
     }
     out[name] = ids;
   }

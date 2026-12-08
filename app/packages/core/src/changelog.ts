@@ -36,6 +36,13 @@ export function notesOn(e: ChangelogEntry, os: "android" | "ios" | "web"): reado
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    // (T1446/T1447, b012/4) opened by the first 0.12.0 change a 0.11.0 app cannot read (the release file `tile-keys`,
+    // app_reads.json); a draft for the owner: the 0.12.0 lanes add their bullets here
+    version: "0.12.0", date: null, draft: true, notes: [
+      "Map updates: when the map changes, the app downloads only the parts that changed, not the whole map again",
+    ],
+  },
+  {
     // (T1351, owner 2026-12-01: "you can do the bullets for me I trust") the anglers' bullets, written from the release's
     // commits; draft cleared. The Access bullet needs T1358 on this branch; without it the Map bullet goes back
     version: "0.11.0", date: "2026-12-02", draft: false, notes: [

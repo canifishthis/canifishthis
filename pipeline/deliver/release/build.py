@@ -144,6 +144,8 @@ SIZE_GATES = {"paint": 1_000_000, "access": 300_000, "core": 1_650_000, LF.RELEA
               # (T1357) `access-tags`: 3,907 frames, 21,082 part / span rows, 104,514 unnamed sections, measured
               # 200,315 B gz on the 2026-12-01 bundle with its section_land (side copy)
               "access-tags": 260_000,
+              # (T1446) `tile-keys`: key -> handle as runs; 408 runs, 1.1 KB gz simulated over three releases (T1324)
+              "tile-keys": 20_000,
               # (T369) `lines`: ~0.99-1.08 MB gz estimated 2026-11-03 on the atlas's handles (ends proxied from the FWA
               # stream extents; the build measures the real one); (T386) phone-held too since 2026-11-04 (in the offline
               # total), fetched once a page is drawn (its place in the address) or when a link with a place is opened
@@ -712,7 +714,8 @@ def bundle_section_measure(b: sqlite3.Connection) -> List[tuple]:
 def build(*, bundle: Path, store: Path, status_index: Path, export_dir: Path, out_root: Path,
           data_release: Optional[str] = None, tiles: Optional[dict] = None, basemap: Optional[dict] = None,
           lakes: Optional[Path] = None, sources: Optional[dict] = None, synopsis: Optional[Path] = None,
-          reports: Optional[Path] = None, previous: Optional[Path] = None, water_facts: Optional[Path] = None) -> Path:
+          reports: Optional[Path] = None, previous: Optional[Path] = None, water_facts: Optional[Path] = None,
+          tile_keys: Optional[Path] = None, tiles_release_root: Optional[Path] = None) -> Path:
     """Write the release; return its directory (only the shipped files + manifest.json). `tiles`/`basemap`/`sources`
     are the manifest's blocks (manifest.py); `lakes` the lakes/2 file (pipeline/deliver/lake_facts.py, `deliver all`'s
     lake_facts step), shipped as the file `lake-facts` (T1269; never `lakes`); None ships none. Reads nothing past the bundle: the continuation
@@ -721,8 +724,20 @@ def build(*, bundle: Path, store: Path, status_index: Path, export_dir: Path, ou
     `previous` (T1030): the release this one replaces (`deliver all`: the one LATEST names) — its per-water digest list
     is what `manifest.changed_waters` counts against (`water_digests.py`); None, or one that wrote no list: no count.
     `water_facts` (T1332): the directory `deliver all`'s water_facts step wrote `water-facts.bin` into; None ships
-    none."""
+    none.
+    (T1446) `tile_keys`: the promoted tiles' `tile-keys` file (key -> handle; `common/tile_keys.py`), shipped as
+    `tile-keys` when the tiles are keyed. Refused when its tiles' key table does not extend the one the live release's
+    tiles were cut with (`previous`'s tiles, in `tiles_release_root`, default `out_root`): a phone that updates would
+    read a key of the new tiles through a table it never had."""
     from pipeline.deliver.answers.card_check import STAMP_NAME, stamp_problems
+    if tile_keys is not None:
+        from pipeline.common import tile_keys as TK
+        mine = json.loads((Path(tile_keys).parent / TK.META).read_text())
+        bad = TK.release_problems({"tile_keys": mine["tile_keys"], "tile_keys_table": mine["table"],
+                                   "tile_keys_parent": mine["parent"]},
+                                  TK.live_meta(previous, Path(tiles_release_root or out_root)))
+        if bad:
+            raise ReleaseError("release: " + "; ".join(bad))
     from pipeline.deliver.release import water_digests as WD
     # (T1030) read BEFORE anything is written: a rebuild into the root `previous` lies in replaces that folder
     before = WD.previous_state(previous)
@@ -863,6 +878,10 @@ def build(*, bundle: Path, store: Path, status_index: Path, export_dir: Path, ou
         p = work / "method.bin"
         p.write_bytes(METHOD.encode(METHOD.compute(st)))
         files["method"] = p
+        if tile_keys is not None:                       # (T1446) the map from the tiles' keys to this release's handles
+            p = work / "tile-keys.bin"
+            shutil.copyfile(tile_keys, p)
+            files["tile-keys"] = p
 
         final = ship(work, files, base["section_handles"], out_root, data_release=data_release, tiles=tiles,
                      basemap=basemap, valid_until=bmeta.get("valid_until") or None, sources=sources, synopsis=synopsis,

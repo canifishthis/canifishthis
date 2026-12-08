@@ -31,6 +31,8 @@ def test_the_codes_formats_are_a_built_releases_files():
     code = RB.built_formats()
     assert {k: code[k] for k in built} == built
     extra = set(code) - set(built)
+    # (T1446) `tile-keys` is written beside KEYED tiles only; the mini release cuts no tile archive
+    extra -= {"tile-keys"}
     assert extra <= {k for k in code if k.startswith("salmon-")} and {code[k] for k in extra} <= set(built.values())
 
 
@@ -45,7 +47,10 @@ def test_mutation_the_contract_alone_is_not_what_the_build_writes(monkeypatch):
 def test_the_derived_min_app_is_what_a_built_release_needs():
     """The code's derivation answers what the app gate would answer on the built release (no gap, T993 item 2)."""
     from pipeline.deliver.release.app_gate import oldest_reader
-    assert R.derived_min_app() == oldest_reader(_mini_manifest()) is not None
+    # (T1446) a release beside keyed tiles ships `tile-keys` (the mini release cuts no tile archive, so it has none)
+    m = _mini_manifest()
+    m["files"]["tile-keys"] = {"format": RB.FORMATS["tile-keys"]}
+    assert R.derived_min_app() == oldest_reader(m) is not None
 
 
 def test_the_default_is_the_stamp_raised_never_lowered(monkeypatch):

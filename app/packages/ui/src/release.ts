@@ -136,7 +136,7 @@ export type MapTiles = ReturnType<typeof releaseTiles>;
  * tiles — `atlasUrl` is the atlas drawn, so when the manifest names no tile set the pair is proven by the dev atlas's
  * stamped `tile_version` (`pairingOf`), never assumed.
  */
-export function releaseMapInput(b: Pick<Booted, "manifest" | "held" | "locate">,
+export function releaseMapInput(b: Pick<Booted, "manifest" | "held" | "locate"> & Partial<Pick<Booted, "tileKeys">>,
                                  dev: { atlas: string; basemap: string; outside: string; assets: string }):
     { tiles: MapTiles; pairing: PairingInput } {
   const tiles = releaseTiles(b, dev);

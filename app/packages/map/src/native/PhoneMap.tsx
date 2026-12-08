@@ -95,6 +95,7 @@ import { usePhoneStyle, valuesKeyOf } from "./usePhoneStyle";
 import { usePress } from "./usePress";
 import { useWaterCopyKeep } from "./useWaterCopyKeep";
 import { useZoomButtons } from "./useZoomButtons";
+import { setTileKeys } from "../tile-keys";
 
 /** (T831) The route map's pins before a style has loaded (`trace-pins`): none pushed, the style holds them. */
 const NO_PINS = pinCollection([]);
@@ -111,6 +112,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
                       onVisible, onDepthFine, pins, bare, creditsChip, cornerButton, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, veil, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
                       onRegion: _noPrefetch, insetBottom = 0, insetTop = 0, cornerHeight, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch }: MapProps) {
+  // (T1446) the atlas's key map in force BEFORE any effect reads or writes a feature (`tile-keys.ts`, the one boundary)
+  setTileKeys(at.keys);
   // `onRegion` is accepted and never called: it feeds the WEB's prefetch, and a phone holds the release installed.
   // `onImageryError` is accepted and never called: the binding has no per-tile error event. A phone learns the imagery
   // is unreachable from `useImageryReach`'s probe instead (satellite is online-only, owner 2026-10-21).

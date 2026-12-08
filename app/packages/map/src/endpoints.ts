@@ -4,11 +4,18 @@
  */
 import type { ImageryProvider } from "@app/core";
 import { MAP_STYLE } from "./style";
+import type { TileKeys } from "./tile-keys";
 
 
 export interface TileEndpoints {
   /** Where the two archives are served from, with byte-range support. */
   atlas: string;
+  /**
+   * (T1446) THE ATLAS'S KEY MAP: its section features carry tile keys, and this maps them to the release's handles
+   * (`@app/data` `tile-keys`; read at `tile-keys.ts`, the one boundary). Handed WITH the atlas it belongs to. Absent or
+   * null: the atlas's ids are the handles themselves.
+   */
+  keys?: TileKeys | null;
   basemap: string;
   /**
    * Label glyphs and icons. a shipped app serves its own copy (never a third-party CDN), since

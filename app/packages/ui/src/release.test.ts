@@ -111,7 +111,7 @@ describe("releaseMapInput: what App hands the Shell on the release path (the til
     async () => {
       const b = { manifest: M(null), held: held(null), locate };
       const got = releaseMapInput(b, DEV);
-      expect(got.tiles).toEqual(DEV);
+      expect(got.tiles).toEqual({ ...DEV, keys: null });     // (T1446) no tile-keys: the ids are handles
       expect(got.pairing).toEqual({ kind: "release", manifest: b.manifest, held: b.held, atlasUrl: DEV.atlas });
       const s = sidecar({ section_handles: H, tile_version: STAMP });
       expect(await pairingOf(got.pairing, s.fetcher)).toEqual({ ok: true, data: "r-2", tiles: STAMP, unproven: false });

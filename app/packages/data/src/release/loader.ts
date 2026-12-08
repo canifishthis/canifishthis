@@ -12,6 +12,7 @@
  */
 import { openProbe } from "../openProbe";
 import { oneShot } from "../sha256";
+import { decodeTileKeys, TILE_KEYS_FILE, type TileKeysMap } from "../tileKeys";
 import { decodeAccessFile, decodeAccessTags, type AccessTagsFile, decodeLakeFacts, decodeWaterFacts, WATER_FACTS_FILE, type WaterFacts, decodeMethod, decodeMethodAsync, decodePaint, decodePaintAsync, decodeFlowArea, decodeFlowSmall, decodeFlowOwn,
          decodeSalmonHead, decodeSalmonShard, decodeSalmonShardAsync, salmonFacts, type LakeFacts, type MethodFacts, type Paint, type SalmonFacts, type SalmonShard,
          type SectionAccess, now, reportFailure, environmentError } from "@app/core";
@@ -24,7 +25,7 @@ import { covers, routedDb, sliceKeys, type SliceKeys, type Sliced } from "./focu
 /** (T211) the DFO salmon: a head (`salmon/4`) and one slice per bundle region (`salmon-<r>`, `x`: a section in none —
  *  owner 2026-10-28); (T213) bait ban / fly only per day (`method/1`) */
 export type SalmonSlice = `salmon-${Region}` | "salmon-x";
-type BinName = "salmon" | SalmonSlice | "method" | "water-facts" | "access-tags";
+type BinName = "salmon" | SalmonSlice | "method" | "water-facts" | "access-tags" | "tile-keys";
 
 export type FileName = "paint" | "flow-area" | "flow-small" | "flow-own" | "lake-facts" | "access" | "core" | "near" | "water" | `regs-${Region}` | "regs-sid" | "cw-through"
   | `core-${Region}` | `water-${Region}` | "water-shared"
@@ -90,6 +91,12 @@ export interface ReleaseLoader {
    * decode fails the read.
    */
   accessTags(): Promise<AccessTagsFile | null>;
+  /**
+   * (T1446) THE TILE KEYS (`tile-keys`, format `tile-keys/1`): the tiles' feature key -> this release's handle, checked
+   * against the release's handles (`decodeTileKeys`). Null when the manifest names no such file: tiles whose ids are
+   * the handles themselves. A file that is there and does not decode fails the read (the map then resolves nothing).
+   */
+  tileKeys(): Promise<TileKeysMap | null>;
   /** (T211) The DFO salmon (`salmon` + slices), checked against the release's handles; null when the manifest names none.
    *  `regions`: the bundle regions whose slices to read (a page's card: its own — owner 2026-10-28); none given: every
    *  slice (the Salmon map). Each file is fetched once and shared by every answer that reads it. */
@@ -174,6 +181,7 @@ export function releaseLoader(m: Manifest, source: ReleaseSource, open: Opener,
   let lakes: Promise<LakeFacts | null> | null = null;
   let facts: Promise<WaterFacts | null> | null = null;
   let tags: Promise<AccessTagsFile | null> | null = null;
+  let keys: Promise<TileKeysMap | null> | null = null;
   let salmonHead: Promise<SalmonFacts["payload"]> | null = null;
   const slices = new Map<string, Promise<SalmonShard>>();
   const salmonMemo = new Map<string, { head: SalmonFacts["payload"]; read: SalmonShard[]; facts: SalmonFacts }>();
@@ -382,6 +390,16 @@ const WATER_SHARED: DbName = "water-shared";
         tags.catch(() => { tags = null; });
       }
       return tags;
+    },
+    tileKeys() {
+      if (!keys) {
+        const f = m.files[TILE_KEYS_FILE];
+        if (!f) return Promise.resolve(null);
+        touch(TILE_KEYS_FILE);
+        keys = fetchBytes(TILE_KEYS_FILE).then((b) => decodeTileKeys(b, { handles, id: f.sha256.slice(0, 16) }));
+        keys.catch(() => { keys = null; });
+      }
+      return keys;
     },
     async salmon(want) {
       if (!m.files.salmon) return null;

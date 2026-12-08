@@ -10,6 +10,7 @@ import { camProbe } from "./camProbe";
 import type { Live } from "./live";
 import type { MapRefs } from "./mapbox/types";
 import type { nativeStyle } from "./style";
+import { featureOfSection } from "../tile-keys";
 
 export function useWaterCopyKeep(live: Live, p: Pick<MapProps, "at" | "highlight" | "water" | "waterLine"> & {
   copy: MapRefs["copy"];
@@ -66,7 +67,9 @@ export function useWaterCopyKeep(live: Live, p: Pick<MapProps, "at" | "highlight
         if (fresh.length) {
           // what the atlas features hold now goes on the copy first (later writes are mirrored as they are made)
           for (const id of fresh) {
-            const held = await live.atlas.current?.getFeatureState({ id, sourceLayer: c.layerOf(id)! }).catch(() => null);
+            const key = featureOfSection(id);               // (T1446) the handle's atlas feature: its key
+            const held = key === null ? null
+              : await live.atlas.current?.getFeatureState({ id: key, sourceLayer: c.layerOf(id)! }).catch(() => null);
             const st = c.fresh(id, (held ?? {}) as Record<string, unknown>);
             if (st) void copyRef.current?.setFeatureState({ id }, st as never).catch(report);
           }
