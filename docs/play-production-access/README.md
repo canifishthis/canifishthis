@@ -45,7 +45,7 @@ changes the numbers).
 |---|---|
 | Closed track opened | 2026-11-19: build 39 (0.8.3, production) rolled out to Closed (STATUS 2026-11-19 evening) |
 | All testers opted in (owner, 2026-11-23) | **2026-11-23**, day 1 of 14 |
-| Earliest apply date | **2026-12-07** (14 full days after 2026-11-23), only if ≥12 stayed opted in the whole time |
+| Earliest apply date | **2026-12-07** (14 full days after 2026-11-23), only if ≥12 stayed opted in the whole time. Passed; the plan is to apply with 0.12.0 on Closed (checklist below) |
 | Opted-in count today | OWNER: check in Play Console (Testing > Closed testing > Testers) that ≥12 are opted in: ____ |
 | Exact opt-in time of the 12th tester | OWNER: from Play Console: ____ |
 | Anyone opted out and back in? | OWNER: ____ (their 14 days restart; move the earliest apply date) |
@@ -73,6 +73,8 @@ Owner-only steps are marked **[you]**; everything else Claude keeps ready.
       (Play Console > Monitor and improve > Android vitals) **[you read; Claude notes the numbers in the draft]**
 - [ ] Policy: Data safety form matches `handoff/PLAN/play/data-safety.md`; privacy policy URL live; content rating and
       target audience forms done; no policy warnings in the Console inbox **[you]**
+      - 2026-12-08: Data safety form and App Store privacy answers done (T1122); the Location permissions declaration
+        sent for Google's review (T1467: check its Policy status when Google answers)
 - [ ] `questionnaire-draft.md`: every TODO filled, answers read and put in the owner's own words **[you, Claude drafts]**
 - [ ] Apply: Dashboard > "Apply for production"; paste the answers **[you]**
 - [ ] Record the date applied and Google's answer in the clock table and T1046 **[you tell; Claude writes]**
