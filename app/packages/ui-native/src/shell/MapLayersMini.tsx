@@ -20,7 +20,7 @@ export function MapLayersMini({ palette, testID = "map-layers-mini" }: { palette
   const open = useMapGround()?.open;
   if (!open) return null;
   return (
-    <Pressable testID={testID} onPress={open} accessibilityRole="button" accessibilityLabel={MAP_RAIL.layersLabel}
+    <Pressable testID={testID} onPress={() => open("water")} accessibilityRole="button" accessibilityLabel={MAP_RAIL.layersLabel}
                {...hitProps({ w: MINI_LAYERS_SIZE, h: MINI_LAYERS_SIZE })}
                style={({ pressed }) => ({ position: "absolute", right: ON_WEB ? 10 : MAP_EDGE, top: ON_WEB ? 76 : MAP_EDGE, width: MINI_LAYERS_SIZE,
                                           height: MINI_LAYERS_SIZE, alignItems: "center", justifyContent: "center", borderWidth: 1,

@@ -4,15 +4,15 @@
  * the same switch. The Shell holds the choice and offers it here, so a water's map and the spot location picker draw the
  * ground and open the SAME Layers sheet through the SAME rail button (`MapRail`): nothing new is designed.
  *
- * The picker is a full screen with no Shell sheets around it, so it opens its own sheet (`useGroundSheet`): the ground rows
- * alone (Map, Satellite), no switches and no Corridors row (it opens a menu page the picker has no room for).
+ * The Shell mounts ONE Layers sheet for every screen it returns; the picker's holds the ground rows alone (Map, Satellite):
+ * no switches (it draws no overlays) and no Corridors row (it opens a menu page the picker has no room for).
  */
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { LayersVM } from "@app/core";
+import { createContext, useContext, useEffect, useMemo } from "react";
 import type { CorridorDraw } from "@app/core/corridors";
 import type { Camera, MapProps } from "@app/map";
-import { LayersSheet } from "../LayersSheet";
-import type { Palette } from "../theme";
+
+/** which entries the one Layers sheet holds: a browse map's own, a water's small maps and map (ground + shared switches), the picker's (ground alone) */
+export type MapGroundKind = "browse" | "water" | "picker";
 
 export interface MapGround {
   /** the ground the maps draw (`mm.basemap`): satellite while it is chosen and can be reached (or a saved corridor holds it) */
@@ -20,14 +20,10 @@ export interface MapGround {
   readonly onImageryError: MapProps["onImageryError"];
   /** a phone's saved satellite corridors (null on the web and where none are drawn) */
   readonly corridors: CorridorDraw | null;
-  /** the ground rows alone: no Corridors row, no switches (the picker draws no overlays) */
-  readonly vm: LayersVM;
-  /** a ground row was pressed (`chooseLayer`) */
-  readonly choose: (id: string) => void;
   /** the picker's camera at rest, so the scene (saved satellite on screen, offline) follows the picker's own view */
   readonly noteCamera: (at: Camera) => void;
   /** (T1378) open the Shell's Layers sheet (the ground rows): the small maps' button */
-  readonly open: () => void;
+  readonly open: (kind: MapGroundKind) => void;
   /** the picker is the map in front (true) or has closed (false) */
   readonly pick: (on: boolean) => void;
 }
@@ -37,26 +33,14 @@ export const MapGroundProvider = Ground.Provider;
 /** null where no Shell holds the choice (a test of the picker alone): the map keeps its drawn ground and shows no button */
 export const useMapGround = (): MapGround | null => useContext(Ground);
 
-/** What a map screen is handed to draw the app's ground and offer the switch. */
-export interface GroundSheet {
-  /** spread onto the `MapScreen` */
-  readonly map: { basemap?: MapProps["basemap"]; onImageryError?: MapProps["onImageryError"]; corridors?: CorridorDraw | null;
-                  onLayers?: () => void; onMoved?: (at: Camera) => void };
-  /** render beside the map: the sheet the rail button opens */
-  readonly sheet: ReactNode;
-}
+/** What the spot location picker is handed to draw the app's ground and offer the switch (spread onto its `MapScreen`). */
+export type GroundMap = { basemap?: MapProps["basemap"]; onImageryError?: MapProps["onImageryError"]; corridors?: CorridorDraw | null;
+                          onLayers?: () => void; onMoved?: (at: Camera) => void };
 
-/** The spot location picker's ground: the app's choice, the rail's Layers button, its own sheet; it is the map in front while mounted. */
-export function useGroundSheet(palette: Palette): GroundSheet {
+/** The spot location picker's ground: the app's choice and the rail's Layers button (the Shell's one sheet, the ground rows alone); it is the map in front while mounted. */
+export function useGroundMap(): GroundMap {
   const g = useMapGround();
-  const [open, setOpen] = useState(false);
   const pick = g?.pick;
   useEffect(() => { pick?.(true); return () => pick?.(false); }, [pick]);
-  return useMemo(() => {
-    if (!g) return { map: {}, sheet: null };
-    return {
-      map: { basemap: g.basemap, onImageryError: g.onImageryError, corridors: g.corridors, onLayers: () => setOpen(true), onMoved: g.noteCamera },
-      sheet: <LayersSheet open={open} onClose={() => setOpen(false)} palette={palette} vm={g.vm} onChoose={g.choose} />,
-    };
-  }, [g, open, palette]);
+  return useMemo(() => g ? { basemap: g.basemap, onImageryError: g.onImageryError, corridors: g.corridors, onLayers: () => g.open("picker"), onMoved: g.noteCamera } : {}, [g]);
 }

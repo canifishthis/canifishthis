@@ -21,7 +21,7 @@ afterEach(cleanup);
 
 const vm = groundOnly(layersVM("info", LAYER_DEFAULTS, { carries: { stocked: false }, online: true, corridors: false }));
 const ground = (over: Record<string, unknown> = {}) => ({
-  basemap: "satellite" as const, onImageryError: vi.fn(), corridors: null, vm, choose: vi.fn(), open: vi.fn(), noteCamera: vi.fn(), pick: vi.fn(), ...over });
+  basemap: "satellite" as const, onImageryError: vi.fn(), corridors: null, open: vi.fn(), noteCamera: vi.fn(), pick: vi.fn(), ...over });
 const PROPS = { palette: LIGHT, tiles: { atlas: "a", basemap: "b" } as never, theme: "light", camera: { lon: -122, lat: 49, zoom: 8 } as never,
                 point: null, onPoint: () => {}, onUse: () => {}, onCancel: () => {} };
 
@@ -37,13 +37,12 @@ describe("the spot location picker's ground (T1378)", () => {
     expect(g.pick).toHaveBeenLastCalledWith(false);
   });
 
-  it("its Layers button opens a sheet with Map and Satellite only, and a press chooses through the app's one choice", () => {
+  it("its Layers button asks the Shell's one sheet for the picker's rows: Map and Satellite only, no switches, no Corridors row", () => {
     const g = ground();
     render(<MapGroundProvider value={g}><ParkingPick {...PROPS} /></MapGroundProvider>);
     fireEvent.click(screen.getByRole("button", { name: "Choose layers" }));
-    expect([screen.queryByText("Corridors"), screen.queryByText("Spots"), screen.queryByText("Fish obstacles")]).toEqual([null, null, null]);
-    fireEvent.click(screen.getByText("Satellite"));
-    expect(g.choose).toHaveBeenCalledWith("ground.satellite");
+    expect(g.open).toHaveBeenCalledWith("picker");
+    expect([vm.ground.tiles.map((t) => t.id), vm.overlays.rows, vm.tab.rows]).toEqual([["ground.map", "ground.satellite"], [], []]);
   });
 
   it("the picker's own camera, at rest, is told to the corridors' scene (saved satellite on screen, offline)", () => {
@@ -69,7 +68,7 @@ describe("the small maps' Layers button (T1378, owner: a button, much smaller th
     expect(MINI_LAYERS_SIZE).toBeLessThan(44);
     expect(b.getAttribute("data-hitslop")).toBe(`${MINI_LAYERS_SIZE} ${MINI_LAYERS_SIZE} 8 8 8 8`);
     fireEvent.click(b);
-    expect(g.open).toHaveBeenCalledTimes(1);
+    expect(g.open).toHaveBeenCalledWith("water");
     unmount();
     render(<MapLayersMini palette={LIGHT} />);
     expect(screen.queryByRole("button", { name: "Choose layers" })).toBeNull();
