@@ -102,6 +102,18 @@ describe("useRegsTarget / useRegulations (through the T09 seam)", () => {
     expect(seen.at(-1)).toEqual({ state: "ready", error: null, value: { kind: "part", item: "gnis:2", partIx: 0 } });
   });
 
+  it("(T1060 review) a target held from before is the SAME object on every render (T286: no new answer each render)", async () => {
+    const st = await fixtureStore();
+    const first = renderHook(() => useRegsTarget(st, "gnis:3062" as ItemId, null));
+    await waitFor(() => expect(first.result.current.state).toBe("ready"));
+    const seen: ReturnType<typeof useRegsTarget>[] = [];
+    const again = renderHook(() => { const v = useRegsTarget(st, "gnis:3062" as ItemId, null); seen.push(v); return v; });
+    again.rerender(); again.rerender(); again.rerender();
+    expect(seen.length).toBeGreaterThan(2);
+    expect(seen[0]!.state).toBe("ready");
+    expect(new Set(seen).size).toBe(1);
+  });
+
   it("useRegsTarget hands the store, item and tapped section to targetFor; disabled without a store or item", async () => {
     const st = await fixtureStore();
     const seen: unknown[] = [];

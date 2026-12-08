@@ -183,6 +183,16 @@ export const regsTargetKey = (t: RegsTarget): string => (t.kind === "part" ? `pa
  * item) is answered by its section: the target is `{kind: "section", handle}` (the store's `section_akey` →
  * `section_place`, T09's section branch), never a part.
  */
+/** (T1060 review) one wrapper per held answer: `useAsync` tells a peeked answer by identity, and a new wrapper each render handed out a new Async each render (T286). */
+const WRAPPED = new WeakMap<object, { key: string; w: { key: string; v: RegsTarget } }>();
+function wrapHeld(key: string, v: RegsTarget): { key: string; v: RegsTarget } {
+  const had = WRAPPED.get(v);
+  if (had && had.key === key) return had.w;
+  const w = { key, v };
+  WRAPPED.set(v, { key, w });
+  return w;
+}
+
 export function useRegsTarget(store: RegsStore | null, item: ItemId | null, section: SectionId | null,
                               targetForPart: TargetFor = targetFor, ask: typeof useAsync = useAsync): Async<RegsTarget | null> {
   const key = `regs-target:${store ? idOf(store) : ""}:${item ?? ""}:${section ?? ""}`;
@@ -193,7 +203,7 @@ export function useRegsTarget(store: RegsStore | null, item: ItemId | null, sect
   const got = ask(askedFor(key, async () => (!store ? null : item
     ? (fresh && !oneByOne() ? askOnce(store, key, () => targetForPart(store, item, section), Infinity) : targetForPart(store, item, section))
     : section !== null ? { kind: "section", handle: section } as RegsTarget : null)), key, asks, undefined,
-    () => { const p = store && item && fresh && !oneByOne() ? peekAnswer<RegsTarget>(store, key, Infinity) : null; return p ? { value: { key, v: p.value } } : null; });
+    () => { const p = store && item && fresh && !oneByOne() ? peekAnswer<RegsTarget>(store, key, Infinity) : null; return p ? { value: wrapHeld(key, p.value) } : null; });
   return useMemo(() => answerFor(got, key), [got, key]);
 }
 
