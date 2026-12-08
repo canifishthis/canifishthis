@@ -27,3 +27,7 @@ default (likely "off" for the run, shown) and says why in the code and here.
 Depends: none. Size: S. Owner: no, unless the default flips to "off" (a privacy call for him).
 
 Acceptance: a test builds the setting over an unreadable store with no sink yet and sees one report once the root mounts; the write failure likewise; the run's default is named in the code and here ("off" only after the owner clears it).
+
+## Owner
+- [x] 2026-12-07 — the run's default when the stored choice cannot be read (A keep "on", B "off" for that run) →
+  "B: "Off" for that run". The read failure is reported either way; the next run reads the store again.

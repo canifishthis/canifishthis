@@ -42,3 +42,7 @@ Severity: medium for item 1 (crash containment), low for 2–4. Release: 0.9.2. 
   scroll event no longer reads as the reader's scroll (test in `RegsScreen.test.tsx`). NOT done: late fonts or images
   resizing a page after it held still with nothing coming. That needs a longer follow with a new "when is it done" rule
   (core `startTick`) and a device to tune it on: left open.
+
+## Owner
+- [x] 2026-12-07 — item 4's rest (late fonts or images, growth after a still page) (A 0.12.1, B now in batch 1) →
+  "A: 0.12.1": moved to T1461; this ticket closes with batch 1.

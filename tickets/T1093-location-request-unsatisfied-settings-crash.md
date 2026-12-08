@@ -58,3 +58,7 @@ permission held, Location off, tap My location -> the system's own prompt ("For 
 location...", OK / No thanks) comes first (`tickets/T1411-files/b1-shots/T1093-prompt.png`); No thanks -> the existing note
 and no crash (`T1093-declined-note.png`); a tap puts the note away (`T1093-note-closed.png`); tap again, OK -> Location
 comes on and the button turns to Follow (`T1093-accepted.png`).
+
+## Owner
+- [x] 2026-12-07 — web code 2 (position unavailable) keeps a report while codes 1 and 3 do not (A leave it, B treat
+  like 1 and 3) → "A: Leave it": code 2 stays reported (T1163's test pins it).

@@ -27,3 +27,7 @@ collapsed Done closes the sheet). So on the emulator the cause is the system sha
 opens it. What could not be tried: Play in-app updates need a Play install, and the staging APK's own download (the
 DownloadManager notification) was not run to the end; the report does not say which Done or which build. No fix is guessed.
 If a tester shows a screenshot of the Done under a notification that is NOT the pulled-down shade, reopen.
+
+## Owner
+- [x] 2026-12-07 — the shade is Android's own window over the whole app; the heads-up banner does not cover Done (A
+  close it, B check at the phone pass) → "A: Close it": closed as the system's, with the emulator pictures.
