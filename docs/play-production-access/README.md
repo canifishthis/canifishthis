@@ -60,7 +60,7 @@ itself, which is a pointer page).
 
 Owner-only steps are marked **[you]**; everything else Claude keeps ready.
 
-- [x] ≥12 testers opted in continuously since 2026-11-23 (or the later restart date) **[you, Play Console]** (owner 2026-12-08: more than 12, over 14 days)
+- [x] ≥12 testers opted in for 14 days **[you, Play Console]** (owner 2026-12-08: "more then 12 opt in for over 14 days"; whether anyone opted out and back in is still the clock table's blank)
 - [x] 14 days passed: on or after 2026-12-07 **[you]**
 - [ ] `feedback-log.md` current: all tester feedback reaches the owner directly (relayed in chat, or TestFlight / iOS); a
       Play Console testing-feedback item, if one ever comes, is logged too **[Claude writes the rows]**
