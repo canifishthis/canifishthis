@@ -1,6 +1,6 @@
 # T797 — Printed rules the page never shows: "No angling from powered boats" (7 rules), dead fin fish as sturgeon bait, the Shuswap pier exemptions, "wild" on the Pitt Lake caveat
 
-Status: PARTIAL (item 1 merged 7c077fdef (e39bcfed6); items 2 and 4 landed 45fff5e63 (8d7f17709); item 2's one-`says`-per-allowance 6c82b6d53, both allowances shown per the owner (1d3789b08); item 3, the Shuswap pier exemption, fixed as T789 K8 (dbaa009b9); item 5 E5 built 810d264aa, d827e1e5c (owner pick A 2026-12-07), E7 fixed in the data; left (Claude): E6, the Cowichan boats line's "on parts" (next data build))
+Status: PARTIAL (item 1 merged 7c077fdef (e39bcfed6); items 2 and 4 landed 45fff5e63 (8d7f17709); item 2's one-`says`-per-allowance 6c82b6d53, both allowances shown per the owner (1d3789b08); item 3, the Shuswap pier exemption, fixed as T789 K8 (dbaa009b9); item 5 E5 built 810d264aa, d827e1e5c (owner pick A 2026-12-07), review fixes 7de9af71e, E7 fixed in the data; left (Claude): E6, the Cowichan boats line's "on parts" (next data build))
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

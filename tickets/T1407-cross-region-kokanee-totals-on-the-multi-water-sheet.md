@@ -1,9 +1,9 @@
 # T1407 — The "Fishing more than one water today?" sheet on the cross-region kokanee totals
-Status: DONE (built 7de9af71e, the owner's pick A of 2026-12-07 with his two-region answer; phone pictures to come in the coordinator's batch)
+Status: DONE (7de9af71e, 5c56b5b0b; built 7de9af71e, the owner's pick A of 2026-12-07 with his two-region answer; phone pictures to come in the coordinator's batch)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1407 | The "Fishing more than one water today?" sheet on the cross-region kokanee totals | DONE | 7de9af71e | — (phone pictures: the coordinator's batch) |
+| T1407 | The "Fishing more than one water today?" sheet on the cross-region kokanee totals | DONE | 7de9af71e, 5c56b5b0b | — (phone pictures: the coordinator's batch) |
 
 Source: the check behind T1343's rule questions 8-10, 2026-12-04 (the owner: "sometimes a water has a bigger total
 then the region think region 4 bass"). In release r-cb33c6f1a341 the sheet (`app/packages/core/src/regs/sheets.ts`
