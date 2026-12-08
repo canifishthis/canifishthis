@@ -56,7 +56,7 @@ are short and neutral, in our words; no quotes that identify anyone (the tickets
 | F78 | 2026-12-04 | in person | T-6 | 0.11 iPhone (MapLibre) | On a water's Info map, two numbered badges showed the words "min-max" instead of their numbers (a screenshot was relayed to the owner; the same item came again as a TestFlight note on 2026-12-05) | T1417 | open | 0.12.0 (pending) |
 | F79 | 2026-12-05 | TestFlight | TF-2 | 0.11.0 iPhone | The other days did not look selected when tapped, though their text changed | T1426 #1 | open | — |
 | F80 | 2026-12-05 | TestFlight | TF-2 | 0.11.0 iPhone | After "Pick a day", the other day buttons could no longer be tapped or looked selected | T1426 #2 | open | — |
-| F81 | 2026-12-05 | TestFlight | TF-2 | 0.11.0 iPhone | Asked that the matching parameter in the table ("that day", "last week") be highlighted when a condition is tapped | T1426 #3 | open (owner look) | — |
+| F81 | 2026-12-05 | TestFlight | TF-2 | 0.11.0 iPhone | Asked that the matching parameter in the table ("that day", "last week") be highlighted when a condition is tapped | T1426 #3 | declined (owner 2026-12-08: pictures A-C shown, picked "no change") | — |
 | F82 | 2026-12-05 | TestFlight | TF-2 | 0.11.0 iPhone | A screen scrolls on without end (a screenshot was sent) | T1426 #4 | open | — |
 | F83 | 2026-12-05 | TestFlight | TF-2 | 0.11.0 iPhone | On opening, the fish icons take a moment to appear (only the key tab shows at first); the tester also preferred the earlier arrangement | T1426 #5 | open (owner look) | — |
 

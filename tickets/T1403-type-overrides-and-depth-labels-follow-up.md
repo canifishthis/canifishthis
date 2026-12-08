@@ -3,7 +3,7 @@ Status: IN PROGRESS (b012/4) — items 1-3 built; left: the before/after picture
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1403 | Text sizes from tokens, not overrides; map depth lines follow the Depth units setting | PARTIAL — item 4 DONE | 6a7558ee3, 1db523b1e, 01172dccc | items 1-3 (Claude) |
+| T1403 | Text sizes from tokens, not overrides; map depth lines follow the Depth units setting | IN PROGRESS (b012/4) | 6a7558ee3, 1db523b1e, 01172dccc | items 1-3 built; before/after pictures |
 
 Source: the independent review of T1401 (`feat/ui-sweep`), 2026-12-04. Items it found that are real but not bugs, and
 too wide to fold into that PR. Release: the one after T1401.

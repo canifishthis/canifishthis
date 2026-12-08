@@ -461,6 +461,21 @@ describe("(T1317 E) 'Save spot only': a new spot saved with no visit", () => {
     expect(lit()).toEqual(["Today"]);
   });
 
+  it("(T1426 item 2) '+ Add a visit' on a saved spot: after Pick a day, the quick days still answer and light", async () => {
+    const bare: Spot = { ...NEAR, visits: [], gauge: { members: null, station: null, trace: null } };
+    mount({ visitOf: "near", spots: [FAR, bare] });
+    await settle();
+    const lit = () => ["Today", "Yesterday", "2 days ago", "Pick a day…"].filter((n) => {
+      const b = getComputedStyle(screen.getByLabelText(n)).backgroundColor;
+      return b !== "" && b !== "transparent" && b !== "rgba(0, 0, 0, 0)";
+    });
+    expect(lit()).toEqual(["Today"]);
+    press("Pick a day…");
+    press("Earlier day");
+    press("Yesterday");
+    expect(lit()).toEqual(["Yesterday"]);
+  });
+
   it("the day moved from its default counts as put in: Skip asks first (the day would not be saved)", async () => {
     const { saved } = await toStep3();
     press("Yesterday");
