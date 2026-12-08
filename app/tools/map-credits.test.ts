@@ -72,8 +72,8 @@ describe("(T1431, T1464) the credit words and the scale on one grid; + / − for
     expect(web).toContain("row={row}");
     expect(native).toContain("row={row}");
     expect(web).toContain("insetLeft={insetLeft}");
-    expect(web).toContain("footRow(insetBottom, NO_ENGINE_CREDITS.logo, { width: mapWidth - insetLeft, badge: badgeShown(basemap), small: !!creditsChip })");
-    expect(native).toContain("footRow(insetBottom, MAPBOX_CREDITS.logo, { width: windowWidth, badge: badgeShown(basemap), small: !!creditsChip })");
+    expect(web).toContain("footRow(insetBottom, NO_ENGINE_CREDITS.logo, { width: mapWidth - insetLeft, badge: badgeShown(basemap), small: !!(creditsChip || cornerButton) })");
+    expect(native).toContain("footRow(insetBottom, MAPBOX_CREDITS.logo, { width: windowWidth, badge: badgeShown(basemap), small: !!(creditsChip || cornerButton) })");
     // (T1464) the credit words are bare at the foot's right on both: the web's in core's `WEB_CREDIT_LINE_WORDS`, the phone's `mapCreditLine`
     expect(web).toContain("words={printedCreditWeb()}");
     expect(native).toContain("words={printedCredit(basemap)}");
