@@ -56,3 +56,17 @@ mount is not probed (ui-native, not this lane's files); what it adds is whatever
 - Fix shipped: kept looks (`lookCache.ts`, see T1303). Warm Run timing worst stall: before 0 / 0 / 542 (noise), after 72 / 99 /
   192: no better, not told from noise; the first-open stall is what the ticket's goal is about and it is untouched.
 Commits: see T1303 (same change). Reports: `/private/tmp/claude-502/s/742984418384/scratchpad/T1303/before-tab-times-report.md`, `after-tab-times-report.md`.
+
+## Lane b012/3, 2026-12-08 (one compose fewer; the stall NOT fixed)
+Cause of the three composes (probe `tabProbe.why` in `tab-times`, n1_pixel_b): a Run timing first open composes the style in
+stages as its inputs arrive: (1) the tab's modes, with the status / salmon / method values cleared; (2) the lake facts
+arrive and change `valuesKey` through `stocked` and `survey`; (3) the runs feed arrives (the `basin` mode and `runs.key`).
+Stage 2 was needless: the lake channels are feature-state labels and the style reads nothing from them (`ChannelValues`;
+a test composes the same style with and without them in the lake modes).
+Change: `valuesKeyOf` (`usePhoneStyle.ts`) leaves `stocked` / `survey` out of the style's values key (`PhoneMap.tsx`). Run
+timing first open now composes 2 times, not 3 (3 of 3 runs after, 4 of 4 before). Stage 3 stays: it is the runs feed
+arriving after the switch (the decode of flow-area / flow-small in the data package is not read ahead; not changed).
+Numbers (first-open worst stall, ms): before 0, 130, 141, 437 (loaded machine); after 172, 213, 217. Compose itself is
+5-12 ms in these runs. The stall did not drop and cannot be told from noise: the remaining cost is not the compose.
+Next: the Facts tab's mount and the decodes (flow-area, flow-small) in the first open.
+Tests: `valuesKey.test.ts`; `vitest packages/map tools/testbed tools/clock.test.ts` green; tsc map clean.
