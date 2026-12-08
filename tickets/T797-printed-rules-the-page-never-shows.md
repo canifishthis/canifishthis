@@ -1,10 +1,10 @@
 # T797 — Printed rules the page never shows: "No angling from powered boats" (7 rules), dead fin fish as sturgeon bait, the Shuswap pier exemptions, "wild" on the Pitt Lake caveat
 
-Status: PARTIAL (item 1 merged 7c077fdef (e39bcfed6); items 2 and 4 landed 45fff5e63 (8d7f17709); item 2's one-`says`-per-allowance 6c82b6d53, both allowances shown per the owner (1d3789b08); item 3, the Shuswap pier exemption, fixed as T789 K8 (dbaa009b9); item 5 E5 built 810d264aa, d827e1e5c (owner pick A 2026-12-07), review fixes 7de9af71e, E7 fixed in the data; left (Claude): E6, the Cowichan boats line's "on parts" (next data build))
+Status: PARTIAL (item 1 merged 7c077fdef (e39bcfed6); items 2 and 4 landed 45fff5e63 (8d7f17709); item 2's one-`says`-per-allowance 6c82b6d53, both allowances shown per the owner (1d3789b08); item 3, the Shuswap pier exemption, fixed as T789 K8 (dbaa009b9); item 5 E5 built 810d264aa, d827e1e5c (owner pick A 2026-12-07), review fixes 7de9af71e, E7 fixed in the data; E6 built 977956692 in batch 6 (b012/6-naming: cowichan_river.r8's verbatim is the book's whole sentence, so the speed row says "on parts"); it shows after batch 6's data build)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T797 | Printed rules the page never shows: "No angling from powered boats" (7 rules), dead fin fish as sturgeon bait, the Shuswap pier exemptions, "wild" on the Pitt Lake caveat | PARTIAL (items 1-4 landed: 7c077fdef, 45fff5e63, 6c82b6d53, dbaa009b9 (T789 K8); item 5 E5 810d264aa; left: E6, a data fix for the next data build) | e39bcfed6, 8d7f17709, 6c82b6d53, 810d264aa, d827e1e5c, 47db6b4dc, 7de9af71e | item 5 E6: a data fix for the next data build (main chat) |
+| T797 | Printed rules the page never shows: "No angling from powered boats" (7 rules), dead fin fish as sturgeon bait, the Shuswap pier exemptions, "wild" on the Pitt Lake caveat | PARTIAL (items 1-4 landed: 7c077fdef, 45fff5e63, 6c82b6d53, dbaa009b9 (T789 K8); item 5 E5 810d264aa; E6 977956692, shows after batch 6's data build) | e39bcfed6, 8d7f17709, 6c82b6d53, 810d264aa, d827e1e5c, 47db6b4dc, 7de9af71e | batch 6's data build (E6 in its binding diff) |
 
 Source: general audit 2026-11-16, answers checker D1, B2, B3, B4, E5, E6 (its text: git history, the 2026-11-16 audit folder, a6d3bfcf6 (answers.md)).
 Owner 2026-11-16 go-ahead card: "Go on all (Recommended)". 2026-11-17 ~15:52, owner on item 2: "Show it (Recommended)" (the

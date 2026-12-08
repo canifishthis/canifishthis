@@ -1,6 +1,6 @@
 # T1425 — Waters that share a name ("Moose Lake") say so, and say where they are
 
-Status: IN PROGRESS (b012/6-naming) — proposal A-D with web pictures (tickets/T1425-files/proposal/, 3caf29483) for the owner's pick; composer sameNameLines on proposal A (e3a4bd8b5); points in core item_place; left: his pick, the badge UI, web titles (app/tools/seo/site.ts already says "near <town>")
+Status: IN PROGRESS (b012/6-naming) — proposal A-D with web pictures (tickets/T1425-files/proposal/, 3caf29483) for the owner's pick; composer sameNameLines on proposal A (e3a4bd8b5); points in core item_place; owner pick B 2026-12-08 built: sameNameLines on B (fe52e6f71; where B still reads alike, as the two Peace Moose Lakes near one town, tellApart's km line takes the town's place), the release's map sameNameOfIndex + ui hook (b2e61e30d), web titles on it (4fbb737e6); card line and search rows in a ui lane; no badge (dropped); left: the data build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

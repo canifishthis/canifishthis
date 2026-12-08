@@ -1,6 +1,6 @@
 # T1191 — The naming model: one `part_place` fact, one composer, names and chips for every part
 
-Status: IN PROGRESS (b012/6-naming) — facts (b012/6-facts, merged 0950db265), composer core/place (16490836f), map names and page inputs on it (cfe0c9c4b, 734324a5d); left: header chips (P3, a ui lane), search part rows, SEO without names, legacy projection, hand lists, the data build and binding diff
+Status: IN PROGRESS (b012/6-naming) — facts (b012/6-facts, merged 0950db265), composer core/place (16490836f), map names and page inputs on it (cfe0c9c4b, 734324a5d); SEO names on the composer and the reserve banner (28ff5636b), alike parts told apart by km on the map (b2e61e30d); header chips + subtitle and search part rows in a ui lane; legacy projection: none (see Decisions); left: the data build and binding diff
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -103,6 +103,16 @@ Every part with an area that binds it says so in its name or chip on every surfa
 fact; a feed change still re-joins neighbouring sections cleanly (the live-join sheet's states pass as tests).
 
 Depends: T1196 (first), T1199 (an eco-reserve part is wholly inside). Severity: medium. Model: Opus. Size: L.
+
+## Decisions (batch 6, 2026-12-08)
+- **Legacy projection for 0.11 apps: none.** The release keeps every old column as Python writes it today (display
+  version 20, ADDITIVE), so an installed 0.11.x app reads its old names and subtitles until it updates. A projection
+  of the composer's words into the old columns would need a second composer (Python) or a Node step in the data build,
+  against "one fact, one composer"; 0.11 users get the new words by updating.
+- **The hand lists:** `AREA_SHORT` is now the source of `display.areas`' short form ("WMA"; `area_place_words`) and
+  `MOUTH_WORDS` is the `mouth:<item>` end's words the composer reads through `display.ends`: both are live inputs of
+  the new path, kept. `REVIEWED_INSIDE` feeds only the old name columns 0.11 reads: deleted when 0.11.x is retired
+  (with the old columns).
 
 ## Owner
 - [x] 2026-12-04 — (T1414, the West Road after T1399) "something is nice about the labels also saying if a cut is
