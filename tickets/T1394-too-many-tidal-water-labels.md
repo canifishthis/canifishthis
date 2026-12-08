@@ -1,9 +1,9 @@
 # T1394 — Far too many "tidal water" labels on the phone map
-Status: OPEN — cause found in T1401; left (Claude): label points in the tiles (needs a tile rebuild)
+Status: IN PROGRESS (b012/4) — label points built (tiles + style); left: the rebuild, pictures, the owner's look
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1394 | Far too many "tidal water" labels on the phone map | OPEN | — | one label point per feature in the tiles (tile rebuild); a padding fix was tried and reverted; plus T1396 (merged) |
+| T1394 | Far too many "tidal water" labels on the phone map | IN PROGRESS (b012/4) | — | the rebuild's pictures; the owner sees the look before it merges; plus T1396 (merged) |
 
 Source: owner, 2026-12-03, on Mapbox trial build 51 (Play internal): "another ticket to add to the ui changes for next
 version is SOOO many tidal water labels...". 0.12.0 UI scope (T1373).
