@@ -20,7 +20,7 @@ import { sourceTiles, tileIds } from "./tileIds";
 import { atlasTarget, copyTarget, publicSections } from "./handles";
 import { addImages, isGeneratedImage } from "./images";
 import { followPixelRatio, webPixelRatio } from "./pixelRatio";
-import { glWorkerMissingError, isGlWorkerMissing } from "./glWorker";
+import { glWorkerMissingError, glWorkerUrl, isGlWorkerMissing, probeGlWorker } from "./glWorker";
 import { devCost, EMPTY_FC, forcePublic, registerPMTiles, styledOnce } from "./ready";
 import type { WebMapRefs } from "./refs";
 import { markStyledIn } from "./restyle";
@@ -44,11 +44,16 @@ function reportPageFailure(e: Error, onError: MapProps["onError"]): void {
  * (T1252) GL's worker failing is reported ONCE A PAGE from every map, `onError` or not: GL subscribes every worker of its
  * pool (up to 3 on Safari, worker_pool.ts) and every map of the page meets the same missing file.
  */
-function reportWorkerOnce(e: Error, onError: MapProps["onError"]): void {
-  if (reportedOnce.has(e.name)) return;
-  reportedOnce.add(e.name);
-  if (onError) onError(e);
-  else reportFailure(e);
+function reportWorkerOnce(cause: Error, version: string, onError: MapProps["onError"]): void {
+  const name = "MapWorkerMissing";
+  if (reportedOnce.has(name)) return;
+  reportedOnce.add(name);
+  // (T1375) the report waits for the page's own probe of the worker, so its words name the cause
+  void probeGlWorker(glWorkerUrl(version)).then((why) => {
+    const e = glWorkerMissingError(cause, version, why);
+    if (onError) onError(e);
+    else reportFailure(e);
+  });
 }
 
 export function useMapInstance(refs: WebMapRefs,
@@ -168,7 +173,7 @@ export function useMapInstance(refs: WebMapRefs,
       // map in its own words, reported once a page
       if (isGlWorkerMissing(err)) {
         onUnavailable?.("worker");
-        reportWorkerOnce(glWorkerMissingError(err, maplibregl.getVersion()), onError);
+        reportWorkerOnce(err, maplibregl.getVersion(), onError);
         return;
       }
       onError?.(err);
