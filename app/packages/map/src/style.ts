@@ -147,6 +147,8 @@ export const MAP_STYLE = style as unknown as {
   version: number; sources: Record<string, unknown>; layers: { id: string }[];
 };
 export const STYLE_META = meta as unknown as {
+  /** (T1438, T1439) source-layer -> the tile markers it carries (`lt`, `le`; tile-contract.json); applied by `markers.ts`. */
+  markers: Record<string, ("lt" | "le")[]>;
   groups: LayerGroup[];
   views: MapView[];
   layerGroup: Record<string, string>;

@@ -75,6 +75,7 @@ import { mapboxTiles } from "./mapbox/tiles";
 import type { AtlasHandle, RegionEvent } from "./mapbox/types";
 import { MAPBOX_CREDITS, MapboxView } from "./mapbox/View";
 import { panProbe } from "./panProbe";
+import { tabProbe } from "./tabProbe";
 import { colourProbe } from "./probe";
 import { nativeRenderer } from "./renderer";
 import { ScaleBar } from "./ScaleBar";
@@ -90,7 +91,7 @@ import { useMapMarks } from "./useMapMarks";
 import { useMapReport, useReducedMotion } from "./useMapReport";
 import { useMarkAnchors } from "./useMarkAnchors";
 import { useMe } from "./useMe";
-import { usePhoneStyle } from "./usePhoneStyle";
+import { usePhoneStyle, valuesKeyOf } from "./usePhoneStyle";
 import { usePress } from "./usePress";
 import { useWaterCopyKeep } from "./useWaterCopyKeep";
 import { useZoomButtons } from "./useZoomButtons";
@@ -195,11 +196,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   /*
    * (T287) THE STYLE-BORNE VALUES BY CONTENT, not by object: an applied update (or a channel re-set) hands equal values
    * in new objects, and a style swap drops every feature-state and relabels the map (~150 ms on the JS thread, then the
-   * map's own rebuild) for nothing. A few kB of label lists.
+   * map's own rebuild) for nothing. A few kB of label lists. (T733) Only the values the STYLE reads (`valuesKeyOf`).
    */
-  const valuesKey = useMemo(() => JSON.stringify([cv.status, cv.salmon, cv.method, cv.stocked, cv.survey,
-                                                   cv.standing?.basins ?? null, cv.runs?.key ?? null]),
-    [cv.status, cv.salmon, cv.method, cv.stocked, cv.survey, cv.standing?.basins, cv.runs?.key]);
+  const valuesKey = useMemo(() => valuesKeyOf(cv), [cv.status, cv.salmon, cv.method, cv.standing?.basins, cv.runs?.key]);
 
   /** (T831) the route lines copied out of the atlas for the current routes (`trace.key`), empty until they are in */
   const [traceLines, setTraceLines] = useState<TraceCollection>(EMPTY_TRACE);
@@ -299,7 +298,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         // waits for this map to be drawn whole, each such frame is asked whether it is the whole one
         onFrameFull={PAN_PROBE || wantWhole || lookWaiting
           ? () => { live.lastFull.current = true; if (PAN_PROBE) panProbe.frame(true); if (PAN_PROBE || wantWhole) live.whole.current();
-                    if (looks.waiting()) sayLook(looks.fullFrame()); } : undefined}
+                    if (looks.waiting()) { tabProbe.ev("full frame"); sayLook(looks.fullFrame()); } } : undefined}
         onStyleLoaded={onStyle}
         onRenderedFully={onRendered}
         // an empty map and a map whose tiles failed look the same: say so

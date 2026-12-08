@@ -2,7 +2,7 @@
 import type { Basemap } from "@app/core";
 import { corridorView, frontCamera, type CorridorCamera, type CorridorMap, type CorridorView } from "@app/core/corridors";
 import type { Camera } from "@app/map";
-import { useCallback, useMemo, useReducer, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useSyncExternalStore } from "react";
 import { CORRIDORS } from "./native/store";
 import type { CorridorsVM } from "./useCorridors";
 
@@ -28,6 +28,14 @@ export function useCorridors({ chosen, imageryUp, front }: { chosen: Basemap; im
     return (last.current = v);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewFor, moved]);
+  // (T1378 review) the picker's camera is its session's: once it is no longer in front it is dropped, so the next picker
+  // (another spot) does not draw the corridor scene for the last one's view until its own map comes to rest
+  useEffect(() => {
+    if (front === "pick" || !cameras.current.pick) return;
+    const next = { ...cameras.current };
+    delete next.pick;
+    cameras.current = next;
+  }, [front]);
   const noteCamera = useCallback((map: CorridorMap, at: Camera) => {
     cameras.current = { ...cameras.current, [map]: { zoom: at.zoom, bounds: at.bounds ?? null } };
     if (map !== front) return;
