@@ -1,10 +1,10 @@
 # T1446 — Stable tile keys for sections, so a rebuild changes only the tiles that changed
 
-Status: IN PROGRESS (b012/4) — built keys, pairing, both engines; left: full-atlas churn number, review
+Status: IN PROGRESS (b012/4) — built keys, pairing, both engines, full-atlas proof; left: review, device run
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1446 | Stable tile keys for sections, so a rebuild changes only the tiles that changed | IN PROGRESS (b012/4) | — | full-atlas churn number, review |
+| T1446 | Stable tile keys for sections, so a rebuild changes only the tiles that changed | IN PROGRESS (b012/4) | — | review, device run |
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in
@@ -48,6 +48,10 @@ taps resolve to the same section on web + phone. Size: M. Depends: none.
   colouring target, the phone's batch) go handle -> key. Keyed tiles with no map read resolve nothing.
 - Proof (small build, real tippecanoe, `test_tile_keys.py`): 96 streams z4-z10, one section added before all others:
   286 of 286 tiles change with handles, 8 with keys (only the tiles the new line is drawn in).
+- Proof (full atlas, 2026-12-08, `data/generated/tiles-keys-a` -> `tiles-keys` in the b012/4-keys worktree): A = the
+  12-04am atlas (`full.prev`, first table), B = the 12-04pm atlas (`full`) on A's table. Of B's 57,247 tiles 11 change
+  with keys (one per zoom z5-z10, 3 at z11, 2 at z12) against 38,730 with handles (B cut again with handle ids). The
+  T1447 patch A->B is 187,009 bytes for a 148,947,939-byte atlas (handles: 141,866,515), and rebuilds B exactly.
 - Tests fail without the change (mutations: key not written; MUST_KNOW off; pairing check off; append-only check off;
   map read/write identity; app pairing off). Not covered by a test: the phone colouring hook's call into the helpers
   (`keyedBatch`, `tileSections` are tested).
