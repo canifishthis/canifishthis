@@ -1,10 +1,10 @@
 # T1114 — The App Store submission page carries its own copy of the listing words: print them from the one source
 
-Status: DONE — 33d48b5b3 (b012/5a). The page prints the words from the source; one size figure (500, firstDownloadMB); guard test mutation-proved.
+Status: DONE — 80784ec09 (b012/5a). The page prints the words from the source; one size figure (500, firstDownloadMB); guard test mutation-proved.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1114 | The App Store submission page carries its own copy of the listing words: print them from the one source | DONE (b012/5a) | 33d48b5b3 | store content chat 2026-11-24 |
+| T1114 | The App Store submission page carries its own copy of the listing words: print them from the one source | DONE (b012/5a) | 80784ec09 | store content chat 2026-11-24 |
 
 Source: store content chat 2026-11-24 23:50: `app/store-listing/listing.json` is now the one source of the listing
 words (PR #170), and `python3 deploy/staging/play-listing-push.py --appstore` prints the App Store fields. The iOS
