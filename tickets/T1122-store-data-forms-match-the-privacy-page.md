@@ -25,3 +25,34 @@ policy strike). Release: before the App Store submission for item 2; item 1 befo
 ## Owner
 
 - [ ] 2026-11-25 — Read out Play Console's Data safety answers so they can be checked against the new privacy page (about 10 minutes, before the Play application).
+
+## Table (b012/2)
+
+Read 2026-12-07. Page = `app/tools/seo/html.ts` `privacyBody`. Manifest = `app/apps/mobile/app.json` `ios.privacyManifests` (no
+`PrivacyInfo.xcprivacy` file in the repo; Expo builds it). Labels = `docs/ios/APP-STORE-SUBMISSION.md` section 3. Play = the
+repo draft `docs/play/data-safety.md`; the live form is not in the repo: "owner reads" (open Owner line).
+
+| Data type | What the app does (code) | Page | Manifest | App Privacy labels | Play form (draft / live) |
+|---|---|---|---|---|---|
+| Phone GPS | centres map, pins a spot; never sent (`locate.native.ts`, `myLocation.ts:10`) | not sent | none | none | none / owner reads |
+| Spot place to Open-Meteo | 0.01 deg (~1 km) + date (`spots/weather.ts`) | "rounded to about 1 km" | Coarse, not linked | Coarse, not linked | ✗ draft table says Precise shared; owner answer 11-04 says Approximate only / owner reads |
+| Map centre in a problem report | 3 decimals (~100 m), only on Send (`menu/report.ts:110`) | ~100 m, said | Precise, linked | Precise, linked | ✗ draft table has it under Approximate; owner answer 11-04 says Approximate (open since 11-14) / owner reads |
+| Install id (device id) | 16 random hex, in crash + report (`crashReport.ts:158`) | said | Device ID, linked, Analytics + Functionality | same | ✗ draft: Analytics purpose still "owner picks" / owner reads |
+| Apple push token | iPhone only, when a notification is on (T739) | said | Device ID (same entry) | Device ID row names it | none: no Android push / owner reads |
+| Crash reports | on by default, switch More > Settings > Privacy (`crashReport.ts:182`) | said | Crash Data, linked | Crash Data, linked | Crash logs, optional / owner reads |
+| Report text, email, diagnostics, screen | only on Send; screen + water id also in a crash | said | Other User Content, Email, Other Diagnostic, Product Interaction, all linked | same four rows | same types in draft / owner reads |
+| IP address | every server sees it; our worker keeps only a salted hash (`reports.ts:14`, `crashes.ts:12`) | said (Cloudflare, Esri, Open-Meteo, Apple, Google Play) | not a type | not a type | draft row 10 / owner reads |
+| Imagery, data, feeds, update servers | Esri tiles only when Satellite is on; our R2 GETs carry app version; store's own update check (`appUpdate.ts`) | said, incl. update check | none | Coarse (Esri area) | Approximate shared with Esri / owner reads |
+| Satellite tile cache on the device | engine keeps viewed tiles; saved areas until removed (`imagery.ts` `IMAGERY_KEPT_*`, `IMAGERY_SAVED_PRIVACY`); never sent | said, both lines | n/a (not collected) | n/a | n/a (kept on device) |
+| Spots, photos, notes | on device only (`spots/store.native.ts`) | said | none | none ("stay on the phone") | none / owner reads |
+| Settings, recent searches | on device (`core/recentSearches.ts`: file or localStorage) | ✗ silent on recent searches (local only) | UserDefaults reason CA92.1 | none | none / owner reads |
+| Labels vs manifest | Performance Data ticked on the live label, "ahead of the app" (section 3) | | ✗ not in manifest | ticked | n/a |
+
+Fixes (5 rows disagree):
+1. Play, Open-Meteo place and report map centre: the draft table and the 11-04 owner answer disagree, and the App Store
+   says Coarse for the spot. Owner picks one answer (Play form, console); Claude then makes the draft match.
+2. Install id: owner ticks or drops the Analytics purpose in Play (console); the App Store entries already say both.
+3. Page: Claude adds one plain sentence that recent searches stay on the device (the owner clears the words, rule 33).
+4. Performance Data: owner unticks it in App Store Connect, or Claude adds it to the manifest with its test.
+5. Item 2 of this ticket (build 45 "not linked") is already correct in `docs/ios/APP-STORE-SUBMISSION.md` section 7 (line
+   134); nothing was edited there.
