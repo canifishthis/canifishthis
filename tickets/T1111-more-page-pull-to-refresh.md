@@ -1,10 +1,10 @@
 # T1111 — The More page refreshes by pulling down, like the other pages
 
-Status: PARTIAL — 0.12.0 (T1411 step 5: behaviour built). left (Claude): a pull by hand on the iPhone simulator
+Status: IN PROGRESS (b012/2) — left (Claude): a pull by hand on the iPhone simulator
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1111 | The More page refreshes by pulling down, like the other pages | PARTIAL — 0.12.0 | 1d38a0e6d (#689) | a pull by hand on the iPhone simulator |
+| T1111 | The More page refreshes by pulling down, like the other pages | IN PROGRESS (b012/2) | 1d38a0e6d (#689) | a pull by hand on the iPhone simulator |
 
 Source: owner 2026-11-25 ~00:55 (planning chat), verbatim: "more page should have refresh by swipping down standard."
 
