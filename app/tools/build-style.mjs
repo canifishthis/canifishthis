@@ -1211,8 +1211,22 @@ const style = {
   version: 8, name: "canifishthis", sources: src.sources ?? {}, layers: outLayers,
 };
 
+/*
+ * (T1438, T1439) THE TILE MARKERS, per source-layer: `lt` (first drawn at z13, in the z12 tile) and `le` (drawn up to z12
+ * only), as the tile contract lists them. `runtimeStyle` (packages/map/src/markers.ts) ANDs their visibility clauses into
+ * EVERY layer drawing that source-layer from the atlas, generated and runtime-built alike, in one step; so no layer here
+ * spells them (a hand copy is how the runtime layers were missed, T1439 review).
+ */
+const MARKERS = ["lt", "le"];
+const markers = Object.fromEntries(Object.entries(tileContract.layers)
+  .map(([sl, l]) => [sl, MARKERS.filter((m) => l.attrs.includes(m))]).filter(([, ms]) => ms.length));
+for (const l of src.layers ?? [])
+  if (l.filter !== undefined && MARKERS.some((m) => JSON.stringify(l.filter).includes(`["has","${m}"]`)))
+    err(`${l.id}: its filter spells a tile marker (${MARKERS.join("/")}); runtimeStyle adds those to every atlas layer (markers.ts)`);
+
 const meta = {
   $comment: "GENERATED. The runtime reads this to build the layer/view UI and apply themes.",
+  markers,
   groups: src.groups ?? [],
   views: src.views ?? [],
   runtimeLayers: [...(src.$runtimeLayers ?? [])],

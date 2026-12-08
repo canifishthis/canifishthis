@@ -6,11 +6,12 @@
  */
 import { describe, expect, it } from "vitest";
 import type { LadderItem } from "./decided";
-import { downLine, flowOf, type DownScope, partStep, restateStep, withNotes, withWeek } from "./flow";
+import { downLine, flowOf, flowOfDecided, type DownScope, partStep, restateStep, withNotes, withWeek } from "./flow";
 import type { RuleIndex, RuleView } from "./inputs";
 import type { TroutRowVM, TroutVM } from "./model";
-import type { FishAnswer } from "../answers.generated";
-import { troutFlow, troutFrom } from "./sheets/trout";
+import type { DecidedFlow, FishAnswer } from "../answers.generated";
+import { troutFishSheet, troutFlow, troutFrom } from "./sheets/trout";
+import type { SheetKey } from "./sheetKey";
 import { plain, text } from "./line";
 
 const rule = (key: string, rank: number, entry: string, region: string | null, says: string, page: number): RuleView => ({
@@ -285,5 +286,64 @@ describe("(T892) troutFrom: the trout fold's tributary line", () => {
     // a twin row covers its own origin only
     const twin = { ...trow("RB/hatchery", [1]), origin: "hatchery" } as TroutRowVM;
     expect(troutFrom(table(twin), () => half, rules, "Shamrock Creek")).toBe("Bella Coola River’s rule for its tributaries");
+  });
+});
+
+describe("(T883 rest) flowOfDecided: Python's rail (`FishSheet.decided`, `Decided.decided`) drawn as given", () => {
+  const HK = rule("hk", 3, "Region 2", "2", "Keep up to 4 trout and char a day", 21);
+  const H2 = rule("h2", 3, "Region 2", "2", "At most 2 hatchery trout and char a day from streams", 22);
+  const MR = rule("mr", 0, "Mamquam River", "2", "Release wild trout and char", 23);
+  const RS = new Map([[1, HK], [2, H2], [3, MR], [4, R2_POS]]);
+  const rules = { get: (ix: number) => RS.get(ix)! } as unknown as Pick<RuleIndex, "get">;
+  const st = (rule: number, role: string, level: string, words: string, effect: string | null, by: number | null = null) =>
+    ({ rule, role, level, words, effect, by }) as DecidedFlow["steps"][number];
+  // Mamquam River's rainbow as `decided_steps.flow_of` builds it (pipeline/tests/test_decided_steps.py, the same case)
+  const MAMQUAM: DecidedFlow = {
+    answer: "Keep up to 2 a day here, hatchery only.",
+    steps: [st(1, "sets", "Region 2 · base rule", "Keep up to 4 trout and char a day", "Hatchery ones"),
+      st(2, "narrows", "Region 2 · base rule", "At most 2 hatchery trout and char a day from streams", "Hatchery ones: Lowers the limit"),
+      st(3, "sets", "Mamquam River · this water’s rule", "Release wild trout and char", "Wild ones")],
+    other: [st(4, "possession", "Region 2 · base rule", "Possession: 2 days’ quota.", null)],
+    aside: [st(1, "moot", "Region 2 · base rule", "Keep up to 4 trout and char a day", "Wild ones: Not used today", 3)],
+  };
+  it("each step one line in Python's order, its level the kicker, its effect the tag; the answer under it", () => {
+    const f = flowOfDecided(MAMQUAM, rules);
+    expect(f.steps.map((s) => [s.kicker, plain(s.says), s.tag, s.tone, plain(s.book), s.rule, !!s.repeat])).toEqual([
+      ["Region 2 · base rule", "Keep up to 4 trout and char a day", "Hatchery ones", "won", "p.21 ↗", "hk", false],
+      ["Region 2 · base rule", "At most 2 hatchery trout and char a day from streams", "Hatchery ones: Lowers the limit", "won", "p.22 ↗", "h2", true],
+      ["Mamquam River · this water’s rule", "Release wild trout and char", "Wild ones", "won", "p.23 ↗", "mr", false]]);
+    expect(f.result).toBe("So: Keep up to 2 a day here, hatchery only.");
+    expect(f.other.map((s) => [s.rule, s.tag])).toEqual([["r2pos", null]]);
+    expect(f.quiet.map((s) => [s.rule, s.tag, s.tone])).toEqual([["hk", "Wild ones: Not used today", "quiet"]]);
+    expect([f.otherHead, f.quietHead]).toEqual(["Other rules", "Rules that don’t apply here (1)"]);
+  });
+  // MUTATION: sort `d.steps` in flowOfDecided (lost first, or by level as flowOf does) -> the steps come back re-ordered
+  // and this test fails. MUTATION: drop a step (`.slice(0, 2)`) -> the uncut list fails.
+  it("never sorts, merges or cuts: a list in any order, a repeat, a lost step after a deciding one, comes back as given", () => {
+    const odd: DecidedFlow = { ...MAMQUAM, steps: [MAMQUAM.steps[2]!, st(3, "replaced", "Mamquam River · this water’s rule", "Release wild trout and char", "Replaced", 1),
+      MAMQUAM.steps[0]!, MAMQUAM.steps[0]!, MAMQUAM.steps[1]!] };
+    const f = flowOfDecided(odd, rules);
+    expect(f.steps.map((s) => [s.rule, s.tone])).toEqual([["mr", "won"], ["mr", "lost"], ["hk", "won"], ["hk", "won"], ["h2", "won"]]);
+  });
+  const row = (sheet: object) => ({ key: "RB", fish: "RB", name: "Rainbow trout", origin: null, label: "Hatchery only", split: false,
+    src: [1, 3, 4, 2], coming: [], sheet: { head: "Keep · counts toward the 2", here: [], src: [1, 3, 4, 2], ...sheet } });
+  const table = (sheet: object) => ({ boxes: [{ label: null, rows: [row(sheet)] }], src: [1, 2, 3, 4] }) as unknown as TroutVM;
+  const flowBlock = (t: TroutVM, answers?: (fish: string) => FishAnswer | null) =>
+    troutFishSheet("tf:RB" as SheetKey, t, "RB", rules, {}, answers, "Mamquam River")!.blocks.find((b) => b.k === "flow");
+  // MUTATION: in sheets/trout.ts draw `troutFlow` only (drop the `s.decided ?` branch) -> a sheet whose answers do not pair
+  // with its list (one of the 58) keeps the plain list, and this test fails.
+  it("the trout sheet draws the release's `decided` on every row, the 58 that kept the plain list too", () => {
+    const got = flowBlock(table({ decided: MAMQUAM }), () => null);       // no stored answer to pair: today, no rail
+    expect(got?.k === "flow" && got.flow.result).toBe("So: Keep up to 2 a day here, hatchery only.");
+    expect(got?.k === "flow" && got.flow.steps.map((s) => s.rule)).toEqual(["hk", "h2", "mr"]);
+  });
+  it("a release without `decided` (today's data) keeps today's rail, unchanged", () => {
+    const a = { lead: "hatchery", hatchery: { roles: [[1, "governs", null], [2, "narrows", null], [4, "possession", null]] },
+      wild: { roles: [[3, "governs", null], [1, "moot", 3], [4, "possession", null]] } } as unknown as FishAnswer;
+    const got = flowBlock(table({}), () => a);
+    const today = troutFlow(row({}) as unknown as TroutRowVM, a, rules, "Mamquam River");
+    expect(got?.k === "flow" && got.flow).toEqual(today);
+    expect(got?.k === "flow" && got.flow.result).toBe("So: Keep · counts toward the 2");
+    expect(flowBlock(table({}), () => null)).toBeUndefined();
   });
 });

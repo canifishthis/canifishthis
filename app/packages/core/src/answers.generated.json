@@ -4434,6 +4434,17 @@
        ],
        "title": "Daily"
       },
+      "decided": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/DecidedFlow"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
       "lift_notes": {
        "items": {
         "maxItems": 2,
@@ -4597,6 +4608,46 @@
       "lift_notes"
      ],
      "title": "Decided",
+     "type": "object"
+    },
+    "DecidedFlow": {
+     "additionalProperties": false,
+     "properties": {
+      "answer": {
+       "minLength": 1,
+       "title": "Answer",
+       "type": "string"
+      },
+      "aside": {
+       "items": {
+        "$ref": "#/$defs/Step"
+       },
+       "title": "Aside",
+       "type": "array"
+      },
+      "other": {
+       "items": {
+        "$ref": "#/$defs/Step"
+       },
+       "title": "Other",
+       "type": "array"
+      },
+      "steps": {
+       "items": {
+        "$ref": "#/$defs/Step"
+       },
+       "minItems": 1,
+       "title": "Steps",
+       "type": "array"
+      }
+     },
+     "required": [
+      "answer",
+      "steps",
+      "other",
+      "aside"
+     ],
+     "title": "DecidedFlow",
      "type": "object"
     },
     "Elsewhere": {
@@ -7622,6 +7673,80 @@
      "title": "Stamp",
      "type": "object"
     },
+    "Step": {
+     "additionalProperties": false,
+     "properties": {
+      "by": {
+       "anyOf": [
+        {
+         "minimum": 0,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "By"
+      },
+      "effect": {
+       "anyOf": [
+        {
+         "minLength": 1,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Effect"
+      },
+      "level": {
+       "minLength": 1,
+       "title": "Level",
+       "type": "string"
+      },
+      "role": {
+       "enum": [
+        "sets",
+        "counts",
+        "narrows",
+        "caps",
+        "size",
+        "also",
+        "replaced",
+        "lifted",
+        "possession",
+        "duty",
+        "yearly",
+        "agrees",
+        "moot",
+        "falls"
+       ],
+       "title": "Role",
+       "type": "string"
+      },
+      "rule": {
+       "minimum": 0,
+       "title": "Rule",
+       "type": "integer"
+      },
+      "words": {
+       "minLength": 1,
+       "title": "Words",
+       "type": "string"
+      }
+     },
+     "required": [
+      "rule",
+      "role",
+      "level",
+      "words",
+      "effect",
+      "by"
+     ],
+     "title": "Step",
+     "type": "object"
+    },
     "SubGroup": {
      "additionalProperties": false,
      "description": "ROUND14 3: a count over SOME of a bucket's kinds, nested in it with those kinds and their own\nsizes \u2014 \"Cutthroat trout or rainbow trout: 1 between them\" (the Bella Coola mainstem, Apr 1-May 31);\n`by` the count's rule; the gate proves the kinds together keep exactly `n`.",
@@ -9357,9 +9482,60 @@
      "title": "DateSet",
      "type": "object"
     },
+    "DecidedFlow": {
+     "additionalProperties": false,
+     "properties": {
+      "answer": {
+       "minLength": 1,
+       "title": "Answer",
+       "type": "string"
+      },
+      "aside": {
+       "items": {
+        "$ref": "#/$defs/Step"
+       },
+       "title": "Aside",
+       "type": "array"
+      },
+      "other": {
+       "items": {
+        "$ref": "#/$defs/Step"
+       },
+       "title": "Other",
+       "type": "array"
+      },
+      "steps": {
+       "items": {
+        "$ref": "#/$defs/Step"
+       },
+       "minItems": 1,
+       "title": "Steps",
+       "type": "array"
+      }
+     },
+     "required": [
+      "answer",
+      "steps",
+      "other",
+      "aside"
+     ],
+     "title": "DecidedFlow",
+     "type": "object"
+    },
     "FishSheet": {
      "additionalProperties": false,
      "properties": {
+      "decided": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/DecidedFlow"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
       "head": {
        "minLength": 1,
        "title": "Head",
@@ -9434,6 +9610,80 @@
       "bold"
      ],
      "title": "SheetLine",
+     "type": "object"
+    },
+    "Step": {
+     "additionalProperties": false,
+     "properties": {
+      "by": {
+       "anyOf": [
+        {
+         "minimum": 0,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "By"
+      },
+      "effect": {
+       "anyOf": [
+        {
+         "minLength": 1,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Effect"
+      },
+      "level": {
+       "minLength": 1,
+       "title": "Level",
+       "type": "string"
+      },
+      "role": {
+       "enum": [
+        "sets",
+        "counts",
+        "narrows",
+        "caps",
+        "size",
+        "also",
+        "replaced",
+        "lifted",
+        "possession",
+        "duty",
+        "yearly",
+        "agrees",
+        "moot",
+        "falls"
+       ],
+       "title": "Role",
+       "type": "string"
+      },
+      "rule": {
+       "minimum": 0,
+       "title": "Rule",
+       "type": "integer"
+      },
+      "words": {
+       "minLength": 1,
+       "title": "Words",
+       "type": "string"
+      }
+     },
+     "required": [
+      "rule",
+      "role",
+      "level",
+      "words",
+      "effect",
+      "by"
+     ],
+     "title": "Step",
      "type": "object"
     },
     "TRow": {
@@ -10049,9 +10299,60 @@
      "title": "DateSet",
      "type": "object"
     },
+    "DecidedFlow": {
+     "additionalProperties": false,
+     "properties": {
+      "answer": {
+       "minLength": 1,
+       "title": "Answer",
+       "type": "string"
+      },
+      "aside": {
+       "items": {
+        "$ref": "#/$defs/Step"
+       },
+       "title": "Aside",
+       "type": "array"
+      },
+      "other": {
+       "items": {
+        "$ref": "#/$defs/Step"
+       },
+       "title": "Other",
+       "type": "array"
+      },
+      "steps": {
+       "items": {
+        "$ref": "#/$defs/Step"
+       },
+       "minItems": 1,
+       "title": "Steps",
+       "type": "array"
+      }
+     },
+     "required": [
+      "answer",
+      "steps",
+      "other",
+      "aside"
+     ],
+     "title": "DecidedFlow",
+     "type": "object"
+    },
     "FishSheet": {
      "additionalProperties": false,
      "properties": {
+      "decided": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/DecidedFlow"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
       "head": {
        "minLength": 1,
        "title": "Head",
@@ -10126,6 +10427,80 @@
       "bold"
      ],
      "title": "SheetLine",
+     "type": "object"
+    },
+    "Step": {
+     "additionalProperties": false,
+     "properties": {
+      "by": {
+       "anyOf": [
+        {
+         "minimum": 0,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "By"
+      },
+      "effect": {
+       "anyOf": [
+        {
+         "minLength": 1,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Effect"
+      },
+      "level": {
+       "minLength": 1,
+       "title": "Level",
+       "type": "string"
+      },
+      "role": {
+       "enum": [
+        "sets",
+        "counts",
+        "narrows",
+        "caps",
+        "size",
+        "also",
+        "replaced",
+        "lifted",
+        "possession",
+        "duty",
+        "yearly",
+        "agrees",
+        "moot",
+        "falls"
+       ],
+       "title": "Role",
+       "type": "string"
+      },
+      "rule": {
+       "minimum": 0,
+       "title": "Rule",
+       "type": "integer"
+      },
+      "words": {
+       "minLength": 1,
+       "title": "Words",
+       "type": "string"
+      }
+     },
+     "required": [
+      "rule",
+      "role",
+      "level",
+      "words",
+      "effect",
+      "by"
+     ],
+     "title": "Step",
      "type": "object"
     },
     "TRowWire": {

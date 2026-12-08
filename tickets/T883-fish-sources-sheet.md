@@ -1,10 +1,10 @@
 # T883 — every fish's "How this was decided": one readable layout, trout and every other fish alike
 
-Status: PARTIAL (app chat) — left (Claude): pipeline steps[] with the main chat. Merged into 0.8.2 (app/integrate-082, 2026-11-19 ~00:06).
+Status: IN PROGRESS (b012/6-naming) — code done on b012/6-t883 (Python `decided` + check, app draws it); left: the batch 6 data build (a release carrying `decided`), then the rows-frame sheets' switch (below). Merged into 0.8.2 (app/integrate-082, 2026-11-19 ~00:06).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T883 | Every fish's "How this was decided" sheet: one readable layout (answer, then the steps that made it, each with its source), trout and other fish alike (owner) | PARTIAL — left (Claude): pipeline steps[] with the main chat; merged into 0.8.2 | 8b4943387, e4e98a35c, 3e1412fdf, a80a8e6a3 | owner 2026-11-18 ~21:30; approved ~22:58 |
+| T883 | Every fish's "How this was decided" sheet: one readable layout (answer, then the steps that made it, each with its source), trout and other fish alike (owner) | IN PROGRESS (b012/6-naming) — code on b012/6-t883; left: the batch 6 data build | 8b4943387, e4e98a35c, 3e1412fdf, a80a8e6a3, de4d73da3, e969825bd | owner 2026-11-18 ~21:30; approved ~22:58 |
 
 Owner 2026-11-18 ~22:58 (app chat), on the re-sent proposal pictures, verbatim: "all are good ( T878 … T879 … T881 …
 T883 … T886 … ) except sunrise/set should be a bit better in same spot" — T883 approved for 0.8.2.
@@ -66,3 +66,27 @@ counts toward the 2") is not a sentence, so "So: …" reads oddly — `answer` s
 check prove both families (each step's rule holds for the fish; the answer equals the last deciding step's).
 
 Acceptance (the left part, batch 6's data build): Python emits one `decided` list per fish answer, the same shape for a rows-frame row and a trout row; the app draws it in Python's order; the 58 trout sheets still on the old Sources list draw the rail.
+
+## Done (b012/6-t883, 2026-12-08, lane of 0.12.0 batch 6; built on origin/main, b012/6-naming did not exist yet)
+- Python `pipeline/deliver/answers/decided_steps.py` (`flow_of`, `check`, `with_decided`, `with_rows_decided`); shape
+  `model/steps.py` (`DecidedFlow`, `Step`), optional and absent where unset on `FishSheet.decided` and `Decided.decided`
+  (rows 34 / trout 5 unchanged; installed 0.11.x apps ignore the key). Rows frames: ONE flow per fish (hatchery and wild
+  together, as a trout row), carried on each of its answers (the wire's fish answer is an index triple: no room there).
+  Wired in `answers._trout_compose_key` (trout rows) and a per-key pass after the cutover (rows frames).
+- The check stops the build by name (`DecidedStepsError`): each step's (rule, role) is the answer's, its fish scope and
+  origin hold the fish; for each covered answer the last "sets"/"narrows" step it holds is `narrow` else `win`, and a
+  kept number is in the answer sentence. Pins `A_CHECK_HOLDS`, `A_CHECK_LAST_DECIDING`, `A_SETTER_SURVIVES_UNIQUE`.
+- App: `flow.ts` `flowOfDecided` draws it as given; `sheets/trout.ts` uses it when `row.sheet.decided` is present, else
+  today's `troutFlow` (gate: the key's presence, per sheet). `troutFrom` (the fold's tributary line) is unchanged.
+- Tests: `pipeline/tests/test_decided_steps.py` (Mamquam rainbow, Cultus kokanee in miniature; the mini release end to
+  end), `app/packages/core/src/regs/flow.test.ts` (draw as given; the 58-sheet case; the old path unchanged).
+
+## Left
+1. The data build: every rows answer and trout sheet carries `decided` and the build passes the check. If it stops, the
+   message names the key, fish and rule; a step's rule "for other fish" or a last deciding step that is not the setter
+   is a case to look at, not to switch off. Watch the regs file size (rows_decided grows with the words).
+2. The Other fish sheets (`decided.ts` `ladderOf` → `flowOf`) still build their rail app-side: a row covers several fish
+   and has weekday parts (`withWeek`) and restates notes; switching it to `Decided.decided` changes the step words (the
+   ladder's per-fish subset sentences → the rule's title) and waits for the owner's look at the data build.
+3. Open: "this water's rule" is decided per key (a rule of any of the key's waters); the app compared with the one water
+   shown. A key shared by two named waters now says "this water's rule" for the other's rule too.
