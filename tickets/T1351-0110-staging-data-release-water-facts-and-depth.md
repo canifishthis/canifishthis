@@ -1,10 +1,10 @@
 # T1351 — The 0.11.0 staging data release: water facts and the new depth data, in one release
 
-Status: OPEN — on staging 2026-12-01: r-cb33c6f1a341, v0.11.0-rc.1 (smoke 18/0); release/0.11.0 also carries T1342 + T1358; staging website up 2026-12-01 on r-cb33c6f1a341 at efb76802a (smoke 19/0); the release chat is paused (owner): a NEW chat does the rest; left: T1299 cherry-picked onto release/0.11.0 (owner: A) + feeds worker to staging, then the batch APK to Play internal, the phone checks (step 5), the merge-back PR; production is the owner's (`CONFIRM_PROD=r-cb33c6f1a341 python -m pipeline release --prod r-cb33c6f1a341`); owner: see ## Owner
+Status: DONE — v0.11.0 tagged (after rc.1-rc.3; 7e38a20e3, e781b9fab, 89a32784a), data/r-cb33c6f1a341; release/0.11.0 merged back into main; production serves it (production crash reports 12-05/12-07 read web 0.11.0 build 47 on r-cb33c6f1a341, env production). Every ## Owner line ticked (tidy 2026-12-08: the Status line was never moved)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1351 | The 0.11.0 staging data release: water facts and the new depth data, in one release | OPEN — on staging | data/r-cb33c6f1a341, v0.11.0-rc.1 | (new chat) T1299 onto release/0.11.0, then batch APK (Play internal), phone checks (step 5), the merge-back PR (release/0.11.0 -> main); production is the owner's (command in Status) |
+| T1351 | The 0.11.0 staging data release: water facts and the new depth data, in one release | DONE | data/r-cb33c6f1a341, v0.11.0 | — |
 
 Source: owner 2026-11-30, asked in the T1332 Info UI chat: water facts alone first, or with the depth data? → "A: one
 release, both". The Info tab (T1332 stage C) shows nothing to anglers until this release ships the `water-facts` file.
