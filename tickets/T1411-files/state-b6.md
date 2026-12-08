@@ -15,14 +15,10 @@
 - Next (second half): header chips for P3 (a `ui` lane, ui-native), search part rows, SEO `partNameOf` without
   names (compose the unjoined parts), T1425 badge UI + web titles after his pick (replace site.ts's own
   "near <town>"), legacy projection decision, the hand lists (REVIEWED_INSIDE, AREA_SHORT, MOUTH_WORDS).
-- Morning questions (dialogs, pictures first):
-  1. T1425 words: A / B / C / D (proposal/overview.png; A recommended).
-  2. T1191 `side_why` check: 7 side parts with no nameable reason today (Burman, Bedwell, Rees, Comox, Thelwood:
-     the Strathcona fold T1149; Robertson p1; MacMillan p2). Stop the build (as built) or warn until T1240 folds them?
-  3. T883: the trout "So:" is now a sentence ("Keep up to 2 a day here, hatchery only."); the Other fish sheets
-     still build their rail in the app (switching changes their step words): his look at the data build first.
-  4. T1199 D on a reserve: "No fishing. (Skeena River Eco Reserve)" reads oddly; national parks read
-     "…permit is required. (Yoho National Park)" ("of Canada" dropped). A picture before the cut.
+- Owner answers 2026-12-08 (recorded in each ticket's ## Owner): T1425 = B, region + near town on every shared
+  name, NO same-name badge; side_why = warn, the build goes on; T883 trout sentence = keep; T1199 D on a reserve =
+  "No fishing in <reserve>." (the park line as built). To build: sameNameLines on B and drop sameName; the
+  side_why check to a warning in pipeline/deliver/answers/place/facts.py; closureLine's reserve form.
 - Owed: the data build after batches 2-4 merge (bundle -> release, the binding diff to the owner); the batch's
   self-check and one independent Opus review; delete this file in the last commit.
 - Not done on purpose: data build, parser, staging, rc tag, uploads, enqueue.

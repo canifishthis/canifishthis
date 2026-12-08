@@ -129,3 +129,4 @@ villages are tiny OSM points (Nipit Lake, Duncan Bay).
 Acceptance: the "What done looks like" list above, each item checked off here.
 
 ## Owner
+- [x] 2026-12-08 — Which words tell same-name waters apart (proposal A-D, `T1425-files/proposal/overview.png`; A recommended)? → "B but we should dont the same name banner the region + near town is good i think" (2026-12-08). Reading: option B, the region and the nearest town on every shared name ("Cariboo · near 100 Mile House"), and NO same-name badge / banner. Build B's words in the composer (`sameNameLines`), the card, search and web titles; drop the badge and its list.

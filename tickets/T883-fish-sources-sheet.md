@@ -90,3 +90,6 @@ Acceptance (the left part, batch 6's data build): Python emits one `decided` lis
    ladder's per-fish subset sentences → the rule's title) and waits for the owner's look at the data build.
 3. Open: "this water's rule" is decided per key (a rule of any of the key's waters); the app compared with the one water
    shown. A key shared by two named waters now says "this water's rule" for the other's rule too.
+
+## Owner
+- [x] 2026-12-08 — The trout sheet's last line as a sentence (Mamquam rainbow: "So: Keep · counts toward the 2" → "So: Keep up to 2 a day here, hatchery only.") → "Keep the sentence (Recommended)" (2026-12-08).
