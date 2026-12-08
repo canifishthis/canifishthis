@@ -1,10 +1,10 @@
 # T1060 — App robustness: no React error boundary, and three one-render stale states
 
-Status: OPEN.
+Status: IN PROGRESS (b012/1) — items 2, 3, 4 (first part) fixed with tests; item 1 was built by T1164; item 4 rest and phone shot owed.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1060 | App robustness: no React error boundary, and three one-render stale states | OPEN —  | | planning chat 2026-11-24 |
+| T1060 | App robustness: no React error boundary, and three one-render stale states | IN PROGRESS (b012/1) | | planning chat 2026-11-24 |
 
 Source: review lows from PRs #107 and #115, handed over by the 0.9.0 and 0.9.1 chats 2026-11-24.
 
@@ -18,3 +18,27 @@ Source: review lows from PRs #107 and #115, handed over by the 0.9.0 and 0.9.1 c
 a thrown render in a test shows the boundary and files a report; each stale state has a test that fails before the fix.
 
 Severity: medium for item 1 (crash containment), low for 2–4. Release: 0.9.2. Model: Opus. Size: M. Owner: no (the boundary's words: default to the existing failure card).
+
+## 2026-12-07 (b012/1)
+- Item 1: already built by T1164 (`ScreenBoundary.tsx`, mounted by `Shell.tsx` and `MenuHost.tsx`; `ScreenBoundary.test.tsx`
+  shows a throwing screen's line and one `reportFailure`; `tools/screen-boundary.test.ts` fails an unwrapped screen).
+- Items 2 and 3: `useAsync` holds the last key's answer for one render after a key change; a failed one drew "unavailable",
+  a ready one was paired with the next water. `askedFor` / `answerFor` (`async.ts`) tag the answer and the failure with their
+  question; `readFrame`'s nav and `useRegsTarget` read through them. Tests: `frameView.render.test.tsx` (item 2),
+  `regs.render.test.tsx` (item 3); each fails without the change.
+- Item 4: the end a jump may clamp to is now kept at the jump (`RegsScreen.tsx`), so a page that grows before the jump's
+  scroll event no longer reads as the reader's scroll (test in `RegsScreen.test.tsx`). NOT done: late fonts or images
+  resizing a page after it held still with nothing coming. That needs a longer follow with a new "when is it done" rule
+  (core `startTick`) and a device to tune it on: left open.
+
+## 2026-12-07 (b012/1)
+- Item 1: already built by T1164 (`ScreenBoundary.tsx`, mounted by `Shell.tsx` and `MenuHost.tsx`; `ScreenBoundary.test.tsx`
+  shows a throwing screen's line and one `reportFailure`; `tools/screen-boundary.test.ts` fails an unwrapped screen).
+- Items 2 and 3: `useAsync` holds the last key's answer for one render after a key change; a failed one drew "unavailable",
+  a ready one was paired with the next water. `askedFor` / `answerFor` (`async.ts`) tag the answer and the failure with their
+  question; `readFrame`'s nav and `useRegsTarget` read through them. Tests: `frameView.render.test.tsx` (item 2),
+  `regs.render.test.tsx` (item 3); each fails without the change.
+- Item 4: the end a jump may clamp to is now kept at the jump (`RegsScreen.tsx`), so a page that grows before the jump's
+  scroll event no longer reads as the reader's scroll (test in `RegsScreen.test.tsx`). NOT done: late fonts or images
+  resizing a page after it held still with nothing coming. That needs a longer follow with a new "when is it done" rule
+  (core `startTick`) and a device to tune it on: left open.

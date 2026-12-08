@@ -26,7 +26,7 @@ import type { ReleaseLoader } from "@app/data/release";
 type Region = Awaited<ReturnType<ReleaseLoader["regionsOf"]>>[number];
 import { itemsOfSections, loadRegsInputs, openRegsStore, RegsStoreError, siblingItems, targetFor, warmRegsStore, type RegsExpect,
          type RegsLoader, type RegsStore } from "@app/data/regs";
-import { useAsync, useAsyncQuiet, type Async } from "./async";
+import { answerFor, askedFor, useAsync, useAsyncQuiet, type Async } from "./async";
 import { askOnce, peekAnswer } from "./answers";
 
 /** (T286) The test bed's "before" build (`EXPO_PUBLIC_REGS_ONE_BY_ONE=1`): no page held, every open read afresh. */
@@ -189,10 +189,12 @@ export function useRegsTarget(store: RegsStore | null, item: ItemId | null, sect
   const asks = !!store && (item !== null || section !== null);
   // (T286) asked once per store and held (`askOnce`): a water opened again has its target in the very first render
   const fresh = targetForPart === targetFor;
-  return ask(async () => (!store ? null : item
+  // (T1060 item 3) the answer names its question: the render after the key changes never holds the last water's target
+  const got = ask(askedFor(key, async () => (!store ? null : item
     ? (fresh && !oneByOne() ? askOnce(store, key, () => targetForPart(store, item, section), Infinity) : targetForPart(store, item, section))
-    : section !== null ? { kind: "section", handle: section } as RegsTarget : null), key, asks, undefined,
-    () => (store && item && fresh && !oneByOne() ? peekAnswer<RegsTarget>(store, key, Infinity) : null));
+    : section !== null ? { kind: "section", handle: section } as RegsTarget : null)), key, asks, undefined,
+    () => { const p = store && item && fresh && !oneByOne() ? peekAnswer<RegsTarget>(store, key, Infinity) : null; return p ? { value: { key, v: p.value } } : null; });
+  return useMemo(() => answerFor(got, key), [got, key]);
 }
 
 /**

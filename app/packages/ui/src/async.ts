@@ -130,6 +130,30 @@ export function useAsync<T>(
 }
 
 /**
+ * (T1060 items 2-3) AN ANSWER THAT NAMES ITS QUESTION. For the one render after a key changes, `useAsync` still holds the last
+ * key's answer: a READY one paired with the new key's inputs (T1034's throw), a FAILED one drawn as "unavailable" for a
+ * frame. A hook that must never show another question's answer asks through `askedFor` (the answer, and the failure, carry
+ * the key) and reads through `answerFor` (another key's answer, ready or failed, is "loading"). The failure is still reported
+ * once, by `useAsync`, when it happens.
+ */
+const FAILED_FOR = new WeakMap<Error, string>();
+export function askedFor<T>(key: string, run: () => Promise<T>): () => Promise<{ key: string; v: T }> {
+  return async () => {
+    try { return { key, v: await run() }; }
+    catch (e) {
+      const err = e instanceof Error ? e : new Error(String(e));
+      FAILED_FOR.set(err, key);
+      throw err;
+    }
+  };
+}
+export function answerFor<T>(a: Async<{ key: string; v: T }>, key: string): Async<T> {
+  if (a.state === "ready") return a.value.key === key ? { state: "ready", value: a.value.v, error: null } : LOADING as Async<T>;
+  if (a.state === "failed") { const k = FAILED_FOR.get(a.error); return k === undefined || k === key ? a : LOADING as Async<T>; }
+  return a;
+}
+
+/**
  * (T1342) `useAsync` THAT DOES NOT REPORT ITS FAILURE: for a read made beside the views that read the same thing themselves (the
  * water view strip's fit), whose own hook is the one reporter ("one fault, one report"). The failure is still the returned state
  * (`failed`, with its error): not hidden, only not reported a second time. Its key is its own (`quiet:`), so a prerender's answer

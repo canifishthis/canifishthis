@@ -543,6 +543,25 @@ describe("<RegsScreen>", () => {
         expect({ back, after: p.onStarted.mock.calls.length }).toEqual({ back: 0, after: 1 });
       } finally { spy.mockRestore(); vi.useRealTimers(); }
     });
+    it("(T1060 item 4) a jump clamped at an end that was laid out BEFORE its section was drawn is still the start's own when the page grows before the event", () => {
+      vi.useFakeTimers();
+      try {
+        const size = (content: number, view: number) => {
+          Object.defineProperty(scrollEl(), "scrollHeight", { configurable: true, value: content });
+          Object.defineProperty(scrollEl(), "offsetHeight", { configurable: true, value: view });
+        };
+        const a = setup({ coming: true });
+        act(() => { scrollProp("onLayout")({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 584 } } }); });
+        act(() => { scrollProp("onContentSizeChange")(390, 2584); });        // the end (2000) is laid out, its section is not drawn yet: not kept
+        act(() => { a.store.setSections(S); vi.advanceTimersByTime(100); });   // the jump to 2702 is asked and lands clamped at 2000
+        act(() => { scrollProp("onContentSizeChange")(390, 2884); });          // the page grows before the clamped jump's event arrives
+        size(2884, 584);
+        act(() => { fireEvent.scroll(scrollEl(), { target: { scrollTop: 2000 } }); });   // the event of the jump, late
+        act(() => { a.store.setSections(grown(100)); vi.advanceTimersByTime(500); });
+        expect({ tops: [...new Set(a.tops())], spent: a.onStarted.mock.calls.length }).toEqual({ tops: [2702, 2802], spent: 0 });
+      } finally { vi.useRealTimers(); }
+    });
+
     it("a jump clamped at a page end the page has since grown past is the start's own; an early layout's end (0) never is", () => {
       vi.useFakeTimers();
       try {

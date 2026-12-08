@@ -84,6 +84,24 @@ describe("useRegsTarget / useRegulations (through the T09 seam)", () => {
       .toEqual([VEDDER, { month: 6, day: 15 }, "Vedder River"]);
   });
 
+  it("(T1060 item 3) a frame moved to another water never holds the water before's target, not even for one render", async () => {
+    const st = await fixtureStore();
+    let arrive!: (t: RegsTarget) => void;
+    const late = new Promise<RegsTarget>((res) => { arrive = res; });
+    const targetFor = async (_s: RegsStore, item: string): Promise<RegsTarget> => (item === "gnis:1" ? { kind: "part", item, partIx: 3 } : late);
+    const seen: ReturnType<typeof useRegsTarget>[] = [];
+    const r = renderHook(({ item }) => { const v = useRegsTarget(st, item as ItemId, null, targetFor); seen.push(v); return v; },
+                         { initialProps: { item: "gnis:1" } });
+    await waitFor(() => expect(r.result.current.state).toBe("ready"));
+    seen.length = 0;
+    r.rerender({ item: "gnis:2" });
+    const beforeB = seen.splice(0);
+    await act(async () => { arrive({ kind: "part", item: "gnis:2", partIx: 0 }); });
+    expect(beforeB.length).toBeGreaterThan(0);
+    expect(beforeB.map((v) => v.state)).toEqual(beforeB.map(() => "loading"));
+    expect(seen.at(-1)).toEqual({ state: "ready", error: null, value: { kind: "part", item: "gnis:2", partIx: 0 } });
+  });
+
   it("useRegsTarget hands the store, item and tapped section to targetFor; disabled without a store or item", async () => {
     const st = await fixtureStore();
     const seen: unknown[] = [];
