@@ -22,7 +22,7 @@ on:
     paths: ["pipeline/**", "data/**", "config.yaml", "project_config.py", "requirements.txt", "constraints.txt",
             "tools/curation-review/**", "scripts/**", ".github/**", ".githooks/**", "deploy/**", "app/**", "README.md",
             "pytest.ini", "conftest.py", ".gitignore", "docs/runbooks/**",
-            "docs/**/*.py", "tickets/**/*.py", "docs/app-integration/store/graphics/store/light/**", ".github/actions/changes/**", "scripts/ci_paths.py"]
+            "docs/**/*.py", "tickets/**/*.py", "docs/app-integration/store/graphics/store/light/**", "docs/ios/APP-STORE-SUBMISSION.md", "docs/ios/store/testflight-external.md", "docs/play/listing.md", ".github/actions/changes/**", "scripts/ci_paths.py"]
   # (T995) EVERY pull request runs this workflow, with no path filter: a required check from a workflow that did not
   # run stays pending forever. Its `changes` job asks scripts/ci_paths.py whether the PR touched this area; the jobs
   # run only then (`if:`, a skip counts as a pass), and `pipeline ok`, the required check, always reports.

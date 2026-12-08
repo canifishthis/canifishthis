@@ -368,10 +368,13 @@ def line_owner_blks(owners) -> set[str]:
 def owners_in_graph(graph: StreamGraph, owners: list[dict]) -> list[dict]:
     """(T1253) The line owners a SUBSET build (--bbox / --gnis) has: those whose water a graph node carries and whose
     lines it has at all. A curated entry about a water outside the box is not a disagreement, so a small build drops it
-    (the whole-province build keeps every entry, and refuses a missing one)."""
+    (the whole-province build keeps every entry, and refuses a missing one). An entry the box edge cuts keeps only its
+    lines (and accepted inflows) inside the box (review: its outside lines would read as "not in the graph")."""
     waters = {f"gnis:{n.gnis_id}" for n in graph.nodes.values() if n.gnis_id}
     blks = {str(n.blk) for n in graph.nodes.values() if n.kind == NodeKind.stream and n.blk}
-    return [e for e in owners if e["water"] in waters and any(str(b) in blks for b in e["blks"])]
+    inside = lambda bs: [b for b in bs if str(b) in blks]
+    return [{**e, "blks": inside(e["blks"]), "inflows": {**e["inflows"], "blks": inside(e["inflows"].get("blks", []))}}
+            for e in owners if e["water"] in waters and inside(e["blks"])]
 
 
 def apply_line_owners(graph: StreamGraph, owners: list[dict], name_variants: list[dict] = ()) -> int:

@@ -63,3 +63,9 @@ Acceptance: a pipeline test where the calm list differs from an older tile build
   `app/packages/data/src/release.test.ts` (T1276). Mutations: narrowing off (3 fail), the id without the list
   (1 fails), a build with no record taken as proven (1 fails), exact ids read as the sid space (app, 1 fails), the old
   `failed_stage_tail` (2 fail).
+
+Review note (batch 5a review, owner's call): the narrowed `compatible` list comes from the tile folders on the
+building machine (`release/manifest.py` `tiles_compatible`), and a narrowed list is part of the release id. The same
+inputs on a machine holding other tile folders give another id (AGENTS 19), and tile folders released before T1276
+carry no record, so releases stay narrowed until those folders are deleted. The app pairs either form correctly. Left
+as built; the choice is between this and listing the tile builds from the published release root instead.

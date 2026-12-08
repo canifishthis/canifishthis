@@ -114,7 +114,7 @@ def _tree(tmp_path: Path):
     (aab.parent / "kept.json").write_text(json.dumps({
         "name": aab.name, "code": 7, "version": "9.9.9", "sha": "abc1234", "sha_full": head, "date": "2026-12-07",
         "notes": ["A change"], "env": "staging", "detail": "R8 shrinking 62.6% is under its floor 75%",
-        "r8_scores": "R8 optimization 62%, shrinking 62.6%", "r8_mapping": str(mapping),
+        "r8_scores": "R8 optimization 62%, shrinking 62.6%", "r8_mapping": str(mapping), "track": "alpha",
         "aab_sha256": hashlib.sha256(aab.read_bytes()).hexdigest()}))
     env = {k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "HEAVY_HELD")}
     env.update(HOME=str(home), JAVA_HOME=str(tmp_path / "jdk"), ANDROID_HOME=str(tmp_path / "sdk"),
@@ -156,6 +156,27 @@ def test_continue_kept_still_stops_on_a_hard_check_and_a_moved_head(tmp_path):
     subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "two"], cwd=run.tree, check=True)
     r, _ = run("--continue-kept=why")
     assert r.returncode == 1 and "HEAD is not" in r.stderr
+
+
+def test_continue_kept_goes_to_the_track_the_build_was_kept_for(tmp_path):
+    """(T1393 review) PLAY_TRACK=alpha, a soft failure, then the printed command (no PLAY_TRACK): the upload and the
+    versionCode commit name alpha, not the default internal. A PLAY_TRACK naming another track, or a kept.json naming
+    none, is refused before anything is committed or uploaded."""
+    run = _tree(tmp_path)
+    r, log = run("--continue-kept=why", PLAY_TRACK="internal")
+    assert r.returncode == 1 and "built for Play track alpha, PLAY_TRACK says internal" in r.stderr
+    assert not any(ln.startswith(("play", "email")) for ln in log)
+    kj = run.tree / "app/dist/aab/kept.json"
+    k = json.loads(kj.read_text())
+    kj.write_text(json.dumps({x: v for x, v in k.items() if x != "track"}))
+    r, log = run("--continue-kept=why")
+    assert r.returncode == 1 and "names no Play track" in r.stderr and not any(ln.startswith("play") for ln in log)
+    kj.write_text(json.dumps(k))
+    r, log = run("--continue-kept=why")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert any(ln.startswith("play") and "--track alpha" in ln for ln in log), log
+    subject = subprocess.run(["git", "log", "-1", "--format=%s"], cwd=run.tree, capture_output=True, text=True).stdout
+    assert "Google Play alpha" in subject
 
 
 def test_continue_kept_needs_a_reason_and_a_kept_build(tmp_path):

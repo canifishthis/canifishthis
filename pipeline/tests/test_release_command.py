@@ -690,6 +690,7 @@ def test_after_a_pass_only_what_changed_since_is_checked(world, capsys):
     # a file that was uncommitted at that pass and is back at the commit's content was never checked there: ship base
     led = json.loads(R.LEDGER.read_text())
     led["fast_fail"]["dirty"] = ["app/x.ts"]
+    R.LEDGER.parent.mkdir(parents=True, exist_ok=True)
     R.LEDGER.write_text(json.dumps(led))
     world["tree"] = "t3"
     assert _staging() == 0 and world["fast_fail_base"] == "abc123"            # NEW is live now: the commit it was built from
@@ -699,6 +700,7 @@ def test_after_a_pass_only_what_changed_since_is_checked(world, capsys):
     world["tree"], world["changed_since"] = "t4", {"app/x.ts", "docs.md"}     # still different from that commit: usable
     led = json.loads(R.LEDGER.read_text())
     led["fast_fail"]["dirty"] = ["app/x.ts"]
+    R.LEDGER.parent.mkdir(parents=True, exist_ok=True)
     R.LEDGER.write_text(json.dumps(led))
     assert _staging() == 0 and world["fast_fail_base"] == "abc123"
     assert "the commit it last passed on" in capsys.readouterr().out
@@ -816,6 +818,7 @@ def test_a_ledger_row_from_before_content_keys_still_takes_its_own_json(world):
     assert _staging() == 1
     led = json.loads(R.LEDGER.read_text())
     del led["releases"][NEW]["binding_diff"]["content"]       # written by the byte-compare version
+    R.LEDGER.parent.mkdir(parents=True, exist_ok=True)
     R.LEDGER.write_text(json.dumps(led))
     assert _staging(accept_diff=R.HOME / "checks" / NEW / "binding_diff.json") == 0
 
@@ -2811,3 +2814,16 @@ def test_a_stopped_stage_keeps_its_time_and_a_rerun_adds_to_it(world):
     assert _staging() == 0
     again = json.loads(R.LEDGER.read_text())["releases"][NEW]["stage_times"]
     assert again[:len(first)] == first and [t["stage"] for t in again].count("staging") == 2
+
+
+def test_an_abandoned_attempt_s_stage_times_never_join_the_next_release(world):
+    """(T1161 review) times waiting from an attempt against another live release (it stopped before naming its release
+    and was never rerun) are dropped when a new release cycle starts; this run's own are kept."""
+    led = R.load_ledger()
+    led["run"] = {"live": "r-gone", "flags": {}}
+    led["pending_stage_times"] = [{"stage": "preflight", "start": "abandoned", "end": "abandoned", "seconds": 1,
+                                   "status": "stopped"}]
+    R.save_ledger(led)
+    assert _staging() == 0
+    times = json.loads(R.LEDGER.read_text())["releases"][NEW]["stage_times"]
+    assert all(t["start"] != "abandoned" for t in times) and times[0]["stage"] == "preflight"

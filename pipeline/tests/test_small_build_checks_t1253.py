@@ -16,6 +16,10 @@ def test_line_owners_keeps_only_the_waters_and_lines_the_box_has():
     assert N.owners_in_graph(g, _owners()) == _owners()
     assert N.owners_in_graph(g, _owners(water="gnis:1")) == []          # the water is outside the box
     assert N.owners_in_graph(g, _owners(blks=["999"])) == []            # none of its lines is in it
+    # (review) an entry the box edge cuts: only its lines inside are kept, so applying it does not refuse the rest
+    cut = N.owners_in_graph(g, _owners(blks=["360222216", "999"], inflows={"blks": ["998"], "words": {}}))
+    assert cut[0]["blks"] == ["360222216"] and cut[0]["inflows"]["blks"] == []
+    N.apply_line_owners(g, cut)
     with pytest.raises(ValueError, match="is not in the graph"):        # the whole-province build still refuses
         N.apply_line_owners(g, _owners(water="gnis:1"))
 

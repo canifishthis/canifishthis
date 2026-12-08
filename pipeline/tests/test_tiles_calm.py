@@ -657,3 +657,16 @@ def test_a_jobs_1_failure_never_quotes_an_older_run_s_log(tmp_path, monkeypatch)
     assert "older run" not in got and "wrote no log of its own" in got
     _build_runs(tmp_path, monkeypatch, ("2026-11-28T05:00", "ok"))
     assert "names no failed stage" in R.failed_stage_tail()
+
+
+def test_a_build_refused_before_its_run_never_quotes_the_last_run_s_log(tmp_path, monkeypatch):
+    """(Review) a build refused up front (before it records a run) leaves the last run an older failed one: its log is
+    never quoted as this failure."""
+    from pipeline import release as R
+    _build_runs(tmp_path, monkeypatch, ("2026-11-28T05:00", "failed at deliver: SystemExit: old"))
+    run = tmp_path / "build-logs" / "2026-11-28T0500"
+    run.mkdir(parents=True)
+    (run / "deliver.log").write_text("an older run's refusal\n")
+    got = R.failed_stage_tail(runs_before=1)
+    assert "older run" not in got and "recorded no run of its own" in got
+    assert "older run" in R.failed_stage_tail(runs_before=0)     # a run this build recorded is still quoted

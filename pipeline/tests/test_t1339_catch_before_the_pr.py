@@ -84,3 +84,10 @@ def test_the_first_failing_test_and_its_rerun_line_are_named(tmp_path):
     r = subprocess.run([sys.executable, str(ROOT / "scripts/first_failure.py"), "tier", str(log)], capture_output=True, text=True)
     assert r.returncode == 0 and r.stdout.startswith("pipeline/tests/test_a.py::test_one :: ")
     assert 'first failing in the tier: $f' in (ROOT / "scripts/before_pr.sh").read_text()
+
+
+def test_the_changed_area_guard_runs_through_heavy_sh():
+    """(T1339 review) the guard runs pytest chunks and vitest: a heavy job, so it waits for heavy.sh like the suites
+    (AGENTS 18). Mutation: the bare `before_push.py --changed --no-tier` guard fails this."""
+    guards = [ln for ln in (ROOT / "scripts/before_pr.sh").read_text().splitlines() if "before_push.py --changed --no-tier" in ln]
+    assert guards and all("scripts/heavy.sh" in ln.split("before_push.py")[0] for ln in guards), guards

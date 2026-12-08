@@ -99,7 +99,7 @@ describe("(T1064) a file the kept previous release names is a defect, not `repla
     // no previous pointer: as before
     expect(replacedVerdict(`${BASE}r-b/core-aaaa.sqlite.gz`, BASE, [B], C, null)).toBe("replaced");
   });
-  it("the probe reads manifest.previous.json: a 404 on the kept release is `previous`; no previous pointer (404) changes nothing; one that cannot be read throws", async () => {
+  it("the probe reads manifest.previous.json: a 404 on the kept release is `previous`; no previous pointer (404) changes nothing; one that cannot be read (bad JSON, any status but 404) throws", async () => {
     const asked: string[] = [];
     let prev: Response = new Response(JSON.stringify(B));
     const probe = createReplacedProbe({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, opened: () => [B],
@@ -111,5 +111,10 @@ describe("(T1064) a file the kept previous release names is a defect, not `repla
     expect(await probe(`${BASE}r-b/core-aaaa.sqlite.gz`)).toMatchObject({ verdict: "replaced" });
     prev = new Response("{", { status: 200 });
     await expect(probe(`${BASE}r-b/core-aaaa.sqlite.gz`)).rejects.toThrow();
+    // (review) any status but 404 is a read that failed, not "no previous": a 503 or 403 throws too
+    for (const status of [503, 403, 500]) {
+      prev = new Response("down", { status });
+      await expect(probe(`${BASE}r-b/core-aaaa.sqlite.gz`)).rejects.toThrow(String(status));
+    }
   });
 });

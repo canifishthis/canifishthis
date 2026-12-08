@@ -51,7 +51,7 @@ export function unresolved(files) {
 function main(argv) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const files = argv.length ? argv
-    : execFileSync("git", ["ls-files", "deploy/**/*.js", "deploy/**/*.mjs"], { cwd: root, encoding: "utf8" })
+    : execFileSync("git", ["ls-files", "deploy/*.js", "deploy/*.mjs"], { cwd: root, encoding: "utf8" })
       .split("\n").filter(Boolean).map((f) => resolve(root, f));
   const bad = unresolved(files);
   for (const b of bad) {

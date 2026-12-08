@@ -107,7 +107,8 @@ export function createReplacedProbe(o: { manifestUrl: string; releaseBase: strin
     const timer = setTimeout(() => stop.abort(), o.timeoutMs ?? POINTER_MS);
     try {
       const r = await f(previousUrl, { cache: "no-store", signal: stop.signal });
-      if (!r.ok) return null;
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(`manifest.previous.json: HTTP ${r.status}`);
       const m = JSON.parse(await r.text()) as Named;
       return m && typeof m.data_release === "string" && m.files ? m : null;
     } finally { clearTimeout(timer); }

@@ -1841,7 +1841,7 @@ def built_by_this_release(ctx: Ctx) -> tuple[str, str] | None:
     return cand, f"built {r['built_at']} at {c[:12]}"
 
 
-def failed_stage_tail(n: int = 12) -> str:
+def failed_stage_tail(n: int = 12, runs_before: int | None = None) -> str:
     """(T1241 review) THE FAILED STAGE'S OWN LAST LINES, for the Stop: the build runs its stages with logs of their own
     (`build-logs/<run>/<stage>.log`, `--jobs` > 1), so a refusal's command (the calm side channels' `REBUILD_TILES`)
     would otherwise sit in a log the operator is only pointed at.
@@ -1849,11 +1849,14 @@ def failed_stage_tail(n: int = 12) -> str:
     (T1276 nits) The stage is the one the build's LAST RUN names as failed (`build-manifest.json`, "failed at
     <stage>"), and its log is read from that run's folder only: never the newest log (with `--jobs` > 1 a stage still
     running when another failed is newer), never an older run's (with `--jobs 1` the stages write no log of their own;
-    their lines are in the build output above)."""
+    their lines are in the build output above). `runs_before` (the run count before this build started): a build
+    refused before it recorded a run (a refusal up front) leaves the last run an older one, never quoted (review)."""
     from pipeline import build as B
     runs = B.load_manifest().get("runs") or []
     if not runs:
         return f"; no stage log to quote (no build run recorded in {B.MANIFEST})"
+    if runs_before is not None and len(runs) <= runs_before:
+        return "; the build recorded no run of its own (refused before its stages ran): its lines are in the build output above"
     last = runs[-1]
     status = last.get("status") or ""
     m = re.match(r"failed at ([\w-]+)", status)
@@ -1873,9 +1876,11 @@ def stage_build(ctx: Ctx) -> str:
         ctx.rid = done[0]
         return (f"release {ctx.rid} ({done[1]}): nothing a build reads was committed since — not rebuilt (T788 #10; "
                 "`python -m pipeline build --hold-latest` rebuilds by hand)")
+    from pipeline import build as B
+    before = len(B.load_manifest().get("runs") or [])
     rc = run_cmd(build_cmd(jobs=ctx.jobs))
     if rc:
-        raise Stop("build", f"`pipeline build` failed (rc={rc})" + failed_stage_tail(),
+        raise Stop("build", f"`pipeline build` failed (rc={rc})" + failed_stage_tail(runs_before=before),
                    "read the build output above (`python -m pipeline build --status` lists each stage and its log), "
                    "do what its last lines say (a refusal names its command), commit, rerun: finished stages are "
                    "skipped")
@@ -2502,8 +2507,11 @@ def remember_flags(ctx: Ctx, save: bool = True) -> None:
     run = json.loads(json.dumps(ctx.led.get("run") or {}))      # a copy: `save=False` leaves the ledger as it was
     if ctx.forget and run.get("flags"):
         print("    --forget-flags: dropped " + ", ".join(_flag(k) for k in sorted(run["flags"])), flush=True)
-    if ctx.forget or not (run.get("live") == live or (run.get("promoted") and run.get("promoted") == live)):
+    new_cycle = not (run.get("live") == live or (run.get("promoted") and run.get("promoted") == live))
+    if ctx.forget or new_cycle:
         run = {"live": live, "flags": {}}
+    if new_cycle and save:                   # (T1161 review) an abandoned attempt's stage times never join this release
+        ctx.led.pop("pending_stage_times", None)
     flags = run.setdefault("flags", {})
     for k in REMEMBERED:
         v = getattr(ctx, k)

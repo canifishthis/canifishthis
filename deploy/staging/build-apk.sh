@@ -291,12 +291,12 @@ play_hard_checks() {   # play_hard_checks <aab>: the upload signature and the ma
 }
 play_keep() {   # play_keep <detail>: the AAB and everything --continue-kept needs, beside it
   mkdir -p "$OUT"; cp "$AAB" "$OUT/$NAME"
-  NAME=$NAME CODE=$CODE VER=$VER SHA=$SHA SHA_FULL=$SHA_FULL DATE=$DATE NOTES=$NOTES ENVWORD=$ENVWORD DETAIL=$1 R8_SCORES=$R8_SCORES \
+  NAME=$NAME CODE=$CODE VER=$VER SHA=$SHA SHA_FULL=$SHA_FULL DATE=$DATE NOTES=$NOTES ENVWORD=$ENVWORD DETAIL=$1 R8_SCORES=$R8_SCORES TRACK=$TRACK \
     KEPT_R8_MAP=$KEPT_R8_MAP AABSUM=$(shasum -a 256 "$OUT/$NAME" | awk '{print $1}') python3 -c '
 import json,os
 e=os.environ
 print(json.dumps({"name":e["NAME"],"code":int(e["CODE"]),"version":e["VER"],"sha":e["SHA"],"sha_full":e["SHA_FULL"],"date":e["DATE"],
-  "notes":json.loads(e["NOTES"]),"env":e["ENVWORD"],"detail":e["DETAIL"],"r8_scores":e["R8_SCORES"],"r8_mapping":e["KEPT_R8_MAP"],
+  "notes":json.loads(e["NOTES"]),"env":e["ENVWORD"],"detail":e["DETAIL"],"r8_scores":e["R8_SCORES"],"r8_mapping":e["KEPT_R8_MAP"],"track":e["TRACK"],
   "aab_sha256":e["AABSUM"]}))' > "$OUT/kept.json"
   echo "build-apk: KEPT $OUT/$NAME (versionCode $CODE) with R8's mapping $KEPT_R8_MAP and $OUT/kept.json: nothing was committed or uploaded"
 }
@@ -361,6 +361,11 @@ if [[ -n $CONTINUE_KEPT ]]; then
   BULLETS=$(python3 -c 'import json,sys;print("\n".join(json.loads(sys.argv[1])))' "$NOTES")
   VERSION_JSON=$(printf '{"version":"%s","build":%s,"sha":"%s","date":"%s","notes":%s}' "$VER" "$CODE" "$SHA" "$DATE" "$NOTES")
   R8_SCORES=$(kget r8_scores); SOFT_DETAIL=$(kget detail); SOFT_REASON=$CONTINUE_KEPT; NEXT=$CODE
+  # (T1393 review) the kept build goes to the track it was built for; a PLAY_TRACK naming another is refused
+  KTRACK=$(kget track 2>/dev/null) && [[ -n $KTRACK ]] || { echo "build-apk --continue-kept: $KJ names no Play track; refused (build again)" >&2; exit 1; }
+  [[ -z ${PLAY_TRACK:-} || $PLAY_TRACK == "$KTRACK" ]] \
+    || { echo "build-apk --continue-kept: $KJ was built for Play track $KTRACK, PLAY_TRACK says $PLAY_TRACK; refused" >&2; exit 1; }
+  TRACK=$KTRACK
   echo "build-apk --continue-kept: $NAME (versionCode $CODE) built from ${SHA_FULL:0:12}; soft check: $SOFT_DETAIL; reason: $SOFT_REASON"
   if [[ -n $DRY ]]; then echo "[dry-run] hard checks (signature, map library), commit the versionCode $CODE bump, upload $NAME to Play track $TRACK with R8's mapping, version files, email"; exit 0; fi
   play_hard_checks "$AAB" || exit 1
