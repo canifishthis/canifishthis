@@ -75,7 +75,7 @@ copied; the repo is public. Sources: the repo's scripts and docs read from `main
 | Bathymetry PDFs | `data/source/bc/bathymetry_pdfs/` | nothing in the build (`pipeline.bathymetry.compress`, by hand) | pinned, one pin per PDF (T1414, owner 2026-12-04) | yes: `source_pins fetch` |
 | `temp_bc_data/`, old `hydat.20260717.sqlite3` | `data/source/` | nothing (leftovers) | none | not needed |
 | BC outline cache | `data/generated/outline/bc_boundary.exact.*` | atlas splits | rebuilt on demand from the gpkg | yes: data/.gitignore |
-| HYDAT zip download | `data/source/hydat-download/` | `update-hydat.sh` only | `scripts/hydat-fetch.sh` | yes: data/.gitignore |
+| HYDAT zip download | `data/source/eccc/hydat-download/` | `update-hydat.sh` only | `scripts/hydat-fetch.sh` | yes: data/.gitignore |
 | Release set (4 GB) | `data/release/` (+ `LATEST`) | release baseline, staging uploads | R2 staging, or the first build | partly: fresh-machine.md ("fetch or accept first diff") |
 
 ## 4. Built by a command
