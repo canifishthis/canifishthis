@@ -1,31 +1,33 @@
 # Batch 6 state (b012/6-naming)
 
-- Updated: 2026-12-08 03:21 MST
+- Updated: 2026-12-08 12:53 MST
 - Taken by: the batch-6 second-half chat (Opus), from 2026-12-08 11:56 MST
-- Done (first half):
-  - T1196 app half (50e449c8f). Its pipeline line waits until an app with it is installed: NOT in 0.12.0's data.
-  - T1191: spec `tickets/T1191-files/place-fact.md`; Python facts `part_place`, `display.areas`, core `item_place`,
-    bundle `area_place` / `part_area` (b012/6-facts, merged 0950db265); composer `app/packages/core/src/place/`;
-    map names (`waterGroup`/`mergeNav`) and the page inputs (`partPlace`) on it (734324a5d). An older release reads
-    as before; a release with facts and a part without one is refused by name.
-  - T1199 pick D: the closed banner names the park / reserve (`closureLine`, keyed on the rule's `parts.where`).
-  - T1425: proposal A-D, web pictures, `tickets/T1425-files/proposal/` (overview.png + proposal.md with the dialog).
-    Composer `sameNameLines` built on A's words; the point ships in core `item_place`.
-  - T883 rest (b012/6-t883, merged 2e3ec58a8): Python `decided` per fish answer, the check, `flowOfDecided`.
-- Next (second half): header chips for P3 (a `ui` lane, ui-native), search part rows, SEO `partNameOf` without
-  names (compose the unjoined parts), T1425 badge UI + web titles after his pick (replace site.ts's own
-  "near <town>"), legacy projection decision, the hand lists (REVIEWED_INSIDE, AREA_SHORT, MOUTH_WORDS).
-- Owner answers 2026-12-08 (recorded in each ticket's ## Owner): T1425 = B, region + near town on every shared
-  name, NO same-name badge; side_why = warn, the build goes on; T883 trout sentence = keep; T1199 D on a reserve =
-  "No fishing in <reserve>." (the park line as built). To build: sameNameLines on B and drop sameName; the
-  side_why check to a warning in pipeline/deliver/answers/place/facts.py; closureLine's reserve form.
-- Also in batch 6 (owner 2026-12-08): the licence list still says satellite is "online only"
-  (`app/packages/core/src/sources.generated.ts` "The Satellite view, online only." and "… on the phone apps,
-  online only."), but the phones now save satellite for offline (corridors). Fix the words at their source,
-  `pipeline/common/sources.py`, then regenerate the file with its generator (never hand-edit it).
-- Owed: the data build after batches 2-4 merge (bundle -> release, the binding diff to the owner); the batch's
-  self-check and one independent Opus review; delete this file in the last commit.
-- Not done on purpose: data build, parser, staging, rc tag, uploads, enqueue.
+- Done (first half): T1196 app half (its pipeline line stays OUT of 0.12.0's data); T1191 facts + composer + map
+  names + page inputs; T1199 pick D; T1425 proposal; T883 rest. See each ticket.
+- Done (second half, 2026-12-08):
+  - Owner answers: T1425 B in `sameNameLines` (fe52e6f71; sameName gone; where B still reads alike, tellApart's km
+    line); side_why a printed warning, the build goes on; T1199 D on a reserve "No fishing in <reserve>." (28ff5636b).
+  - Shared-name lines for every screen (`sameNameOfIndex`, ui `useSameNameLine`), km spans so alike parts read apart
+    on the map (b2e61e30d); SEO part names on the composer + banner-level T1199 test (28ff5636b); web titles on the
+    composer (4fbb737e6).
+  - UI lane (b012/6-ui, merged): P3 place chips after the access tags, subtitle on the composer, the T1425 line under
+    the name and on search rows (5846fb5ca, 0707f980e). Web pictures; phone pictures wait for a release with the facts.
+  - Licence list: the phones save satellite for offline (7b64098e8; NOTICE + sources.generated.ts regenerated).
+  - Decisions recorded in T1191: no legacy projection (0.11 reads the old columns); AREA_SHORT and MOUTH_WORDS are
+    live inputs of the new path (kept); REVIEWED_INSIDE goes when 0.11 is retired.
+  - Riders (owner 2026-12-08): T797 E6 taken (977956692, curated cowichan_river.r8, rides this data build). T1457
+    NOT taken: a new release column plus app placement on three platforms (M) would grow the PR past one review; its
+    Status says it waits for the next data build after 0.12.0.
+- Waiting on the owner: (1) the shared-name search row, options A-D (pictures `row-options-*`); (2) the closed place
+  chip's frame, red (A) or muted (B) (pictures `head-*`). Asked 2026-12-08.
+- Owed: the data build when batch 4 (b012/4-tiles, started 2026-12-08) has merged: merge main, scripts/heavy.sh from
+  the bundle on, then show the owner the binding diff (with E6), before/after names (~4,200 subtitles, ~330 names) and
+  the side_why warning list BEFORE the cut; check a 0.11.x app reads the built release; phone pictures on it. Then the
+  self-check (W46), one independent Opus review, delete this file in the last commit, before_pr.sh --enqueue only if
+  nothing new needs his pick.
+- Not done on purpose: data build (batch 4 not merged), parser, staging, rc tag, uploads, enqueue. No release to the
+  internal testing tracks in batch 6 (owner 2026-12-08: that comes later).
 - Traps: the commit-msg hook fails silently under `rtk git commit` before `scripts/worktree-setup.sh`; the pre-push
-  hook waits on a machine-wide lock (minutes) and a network drop after the checks loses the push (exit 141): retry.
-  The mini release is regenerated, never hand-merged (`python -m pipeline.tools.mini_release --write`).
+  hook waits on a machine-wide lock (10-15 min) and fails if knip finds an export with no caller; a network drop after
+  the checks loses the push: retry. The mini release is regenerated, never hand-merged
+  (`python -m pipeline.tools.mini_release --write`); it moves whenever facts.py or main's data code does.
