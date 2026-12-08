@@ -3,7 +3,7 @@ Status: IN PROGRESS (b012/3)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1303 | Switching map tab: the menu shows at once, the colour follows; faster colouring | OPEN | — | STOPPED in step 5: measure on a device first; A may need a look choice |
+| T1303 | Switching map tab: the menu shows at once, the colour follows; faster colouring | IN PROGRESS (b012/3) | — | STOPPED in step 5: measure on a device first; A may need a look choice |
 
 Owner 2026-11-29 (for a future release): "when switching map tab. The menu should load instantly then the color could
 follow right now fresh cache it takes a long time to switch over and it is jarring. We could also work on speeding
@@ -61,3 +61,9 @@ Reports: `/private/tmp/claude-502/s/742984418384/scratchpad/T1303/` (before / af
   with the new colours, the button busy meanwhile); B the new key shows at once while the map keeps the old colours for
   about 0.5 s; C the new key at once plus a thin loader line until the colours land. Default: A. → "B: key moves at once"
   (2026-12-07 23:04 MST). Next: pictures of B, web first, then build on both engines.
+
+## Lane b012/3 B, 2026-12-07 (web half built)
+B on the web: `heldLook.ts` (`@app/ui`) now shows the newest key at once; `drawn !== want` (the pressed button busy, W46) still waits
+for the map's word. The T566 pin (`heldLook.test.ts`: "key stays old until the map draws") is rewritten to the T1303 B rule, citing the
+owner's words; comments in `Shell.tsx` and `HeldKey.tsx` updated. Pictures (web, screen slowed 6x): scratchpad `T1303B/`. The phone
+(Mapbox) shares this code path (Shell + store); still to check on `n1_pixel_mapbox`.
