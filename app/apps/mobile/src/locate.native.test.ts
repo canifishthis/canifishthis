@@ -21,15 +21,22 @@ describe("locate.native, the phone's Location off (T1093)", () => {
     const { locate } = await import("./locate.native");
     mocks.calls.length = 0;
     mocks.enable.mockResolvedValueOnce(undefined); mocks.last.mockResolvedValueOnce(null); mocks.current.mockResolvedValueOnce(fix);
-    expect(await locate!.here()).toMatchObject({ lat: 49.1, lon: -122.3 });
+    expect(await locate!.here({ ask: true })).toMatchObject({ lat: 49.1, lon: -122.3 });
     expect(mocks.calls).toEqual(["enable", "last", "current"]);
   });
   it("here(): declined, no fix is read and the refusal is the environment's (shown, never reported)", async () => {
     const { locate } = await import("./locate.native");
     mocks.calls.length = 0;
     mocks.enable.mockRejectedValueOnce(new Error("Location settings are not satisfied."));
-    const e = await locate!.here().catch((x: unknown) => x);
+    const e = await locate!.here({ ask: true }).catch((x: unknown) => x);
     expect([isEnvironment(e), mocks.calls]).toEqual([true, ["enable"]]);
+  });
+  it("here() without ask (the open's centring, the distance read) never asks the system's prompt", async () => {
+    const { locate } = await import("./locate.native");
+    mocks.calls.length = 0;
+    mocks.last.mockResolvedValueOnce(fix);
+    await locate!.here();
+    expect(mocks.calls).toEqual(["last"]);
   });
   it("here(): a refused last-known or current fix is the environment's", async () => {
     const { locate } = await import("./locate.native");

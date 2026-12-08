@@ -25,14 +25,15 @@ export const locate: Locate | null = {
       return "unavailable";
     }
   },
-  here: async () => {
+  here: async (o) => {
     // (T1330 review) the permission dialog is the phone's own flow: its return is not a return from the background
     const p = await duringExternalFlow(() => Location.requestForegroundPermissionsAsync());
     // (T368) a refusal is the environment's: shown (the rail's line), never reported
     if (!p.granted) throw environmentError(new Error("location permission refused"));
     // (T1093) Location switched off or on "device only": the system's own "turn on location" prompt comes FIRST (Android; the
     // call does nothing on iPhone and where the provider is already on). Only if the reader declines does the caller show its note.
-    await duringExternalFlow(() => Location.enableNetworkProviderAsync())
+    // OPT-IN (`ask`): the open's centring and the distance read never ask; their refusal stays the environment's.
+    if (o?.ask) await duringExternalFlow(() => Location.enableNetworkProviderAsync())
       .catch((e: unknown) => { throw environmentError(e instanceof Error ? e : new Error(String(e))); });
     // a recent fix is good enough to pin a spot by (as the web's maximumAge 60 s); otherwise a fresh one
     const last = await Location.getLastKnownPositionAsync({ maxAge: 60_000, requiredAccuracy: 100 }).catch((e: unknown) => { throw deviceOff(e); });

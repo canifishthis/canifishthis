@@ -96,7 +96,7 @@ export function useMyLocation(locate: Locate | null): MyLocation | null {
   const start = (z: number | null) => {
     if (!locate) return;
     setBusy(true);
-    locate.here().then((f) => {
+    locate.here({ ask: z !== OPEN_ZOOM }).then((f) => {
       if (!alive.current) return;
       // (T864) nowhere this app can show: said, and nothing moves (the dot stays off, the button can try again)
       if (!nearBC(f)) { setOn(false); setFollowing(false); setBusy(false); setNotice(MY_LOCATION.far); return; }

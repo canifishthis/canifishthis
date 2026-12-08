@@ -56,6 +56,17 @@ describe("(T303) my location", () => {
     expect(seen).toEqual([odd]);
   });
 
+  it("(T1093) a press asks the system's prompt (ask: true); the open's own centring does not", async () => {
+    const here = vi.fn<Locate["here"]>(async () => fix);
+    const loc: Locate = { permission: async () => "granted", here, watch: vi.fn(() => () => {}) };
+    const { result } = renderHook(() => useMyLocation(loc));
+    await act(async () => { result.current!.open(); });
+    act(() => result.current!.press());   // on, not following: this press follows, no read
+    const r2 = renderHook(() => useMyLocation(loc));
+    await act(async () => { r2.result.current!.press(); });
+    expect(here.mock.calls.map((c) => c[0]?.ask)).toEqual([false, true]);
+  });
+
   it("(T308) the dot moves with every fix without following; unmount stops the watch", async () => {
     const stop = vi.fn();
     let push: (f: typeof fix) => void = () => {};
