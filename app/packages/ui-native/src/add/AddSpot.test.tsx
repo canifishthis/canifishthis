@@ -440,6 +440,27 @@ describe("(T1317 E) 'Save spot only': a new spot saved with no visit", () => {
     expect([saved[0]!.title, saved[0]!.visits, JSON.stringify(saved[0]).includes("pink jig")]).toEqual(["Crossing tailout", [], false]);
   });
 
+  it("(T1426 items 1+2) the picked day chip is lit; after Pick a day, the other days still answer and light", async () => {
+    await toStep3();
+    const lit = () => ["Today", "Yesterday", "2 days ago", "Pick a day…"].filter((n) => {
+      const c = screen.getByLabelText(n);
+      return getComputedStyle(c).backgroundColor !== "" && getComputedStyle(c).backgroundColor !== "transparent"
+        && getComputedStyle(c).backgroundColor !== "rgba(0, 0, 0, 0)";
+    });
+    expect(lit()).toEqual(["Today"]);
+    press("Yesterday");
+    expect(lit()).toEqual(["Yesterday"]);
+    press("Pick a day…");
+    expect(lit()).toEqual(["Pick a day…"]);
+    press("Earlier day");
+    expect(id("add-day").textContent).toBeTruthy();
+    press("2 days ago");
+    expect(lit()).toEqual(["2 days ago"]);
+    press("Pick a day…");
+    press("Today");
+    expect(lit()).toEqual(["Today"]);
+  });
+
   it("the day moved from its default counts as put in: Skip asks first (the day would not be saved)", async () => {
     const { saved } = await toStep3();
     press("Yesterday");

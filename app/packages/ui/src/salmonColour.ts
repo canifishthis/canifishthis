@@ -36,9 +36,9 @@ export interface SalmonFeedVM {
  * fetched after first paint, never with it; a phone (its release installed) leaves it out.
  *
  * (T182, owner 2026-10-28) `onDemand` (the web): the file is read only once the reader first chooses Salmon (`wanted`) —
- * not on every visit; `loading` is true while that first read is on its way, and `offered` (the toggle is drawn) holds
- * from the start, until a read says the release ships no salmon. Without it (a phone) the file is read up front and
- * `offered` waits for it. Once read it is kept either way, so later toggles are instant.
+ * not on every visit; `loading` is true while that first read is on its way. `offered` (the toggle is drawn) holds from the
+ * start on both, until a read says the release ships no salmon (T1426). Without `onDemand` (a phone) the file is read up
+ * front. Once read it is kept either way, so later toggles are instant.
  */
 export function useSalmonColour(i: { source: WaterSource; paired: boolean; statusOk: boolean; mapTab: boolean;
                                      day: Date | null; settled?: boolean; onDemand?: boolean; wanted?: boolean }):
@@ -61,8 +61,10 @@ export function useSalmonColour(i: { source: WaterSource; paired: boolean; statu
   const day = useMemo(() => i.day ?? today, [dayKey]);
   const feed = useMemo(() => (f && i.paired ? { facts: f, day } : null), [f, day, i.paired]);
   const loading = asked === key && facts.state === "loading";
-  const offered = i.onDemand ? i.paired && facts.state !== "failed" && !(facts.state === "ready" && f === null)
-    : feed !== null;
+  // (T1426 item 5, owner 2026-12-08: "the ui buttons and menus switch as soon as you click ... the map will follow after") the
+  // toggle is drawn from the start on BOTH platforms, while the file is read: a phone's strip no longer pops in after the Key
+  // chip. It goes only when a read says the release ships no salmon; a press meanwhile is `loading` (the map follows).
+  const offered = i.paired && facts.state !== "failed" && !(facts.state === "ready" && f === null);
   return { feed, facts: f, loading, offered };
 }
 
