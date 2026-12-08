@@ -11,6 +11,7 @@ import { Text } from "../Text";
 import { Button } from "../Button";
 import { ErrorState } from "../ErrorState";
 import { MapScreen } from "../MapScreen";
+import { useGroundMap } from "../shell/MapGround";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
 
@@ -21,6 +22,8 @@ export function PickView({ palette, add, only, source, tiles, theme, camera }: {
   const wantsWater = only !== "point";
   const wantsPoint = only !== "water";
   const p = add.point;
+  // (T1378) satellite online, or over a saved corridor offline: the app's one ground and its Layers button
+  const ground = useGroundMap();
   const start: Camera = p ? { lat: p.lat, lon: p.lon, zoom: Math.max(camera.zoom, 14) } : camera;
   const title = only === "point" ? W.pickPointMove : add.water === null && wantsWater ? W.pickWater : W.pickPoint;
   const ready = (!wantsWater || add.water !== null) && (!wantsPoint || p !== null);
@@ -34,7 +37,7 @@ export function PickView({ palette, add, only, source, tiles, theme, camera }: {
   };
   return (
     <View style={{ flex: 1 }}>
-      <MapScreen at={tiles} palette={palette} theme={theme} camera={start} view="plain"
+      <MapScreen at={tiles} palette={palette} theme={theme} camera={start} view="plain" {...ground}
                  onPressFeature={onFeature}
                  onMapPoint={wantsPoint ? (lat, lon) => add.pickPoint({ lat, lon }) : undefined}
                  highlight={add.water ? add.water.lit : []} marker={p} />

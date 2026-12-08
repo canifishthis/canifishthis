@@ -27,6 +27,7 @@ import type { CopyTarget, WaterCopy } from "../water-copy";
 import { readingDayOf, salmonDayIndex } from "@app/core";
 import { useLab } from "../lab";
 import { panProbe } from "./panProbe";
+import { tabProbe } from "./tabProbe";
 import type { TileFeed } from "./mapbox/types";
 
 /** What the engine asks of the patched atlas `VectorSource` (`VectorSourceRef`, deps.md). */
@@ -161,9 +162,10 @@ export function useNativeColouring(o: {
     lastFlush.current = performance.now();   // a gap between flushes, not a time of day: the frame timer
     const src = ref.current.atlas();
     if (!src || !ready.current || !alive.current) return;
-    for (const [layer, ids, states] of queue.current.drain()) {
+    for (const [layer, ids, states] of tabProbe.work("colour flush drain", () => queue.current.drain())) {
       const sent = panProbe.send();
-      void src.setFeatureStates(layer, ids, states)
+      tabProbe.ev("states sent", { layer, n: ids.length });
+      void tabProbe.work(`colour setFeatureStates ${layer} x${ids.length}`, () => src.setFeatureStates(layer, ids, states))
         .then(() => {
           sent();
           for (const id of ids) ack(Number(id));
@@ -266,7 +268,7 @@ export function useNativeColouring(o: {
     c.reset();
     queue.current.forget();
     acked.current = new Uint8Array(0);
-    if (c.active) for (const t of hold.current.all()) c.label(target, t);
+    if (c.active) tabProbe.work("colour relabel after swap", () => { for (const t of hold.current.all()) c.label(target, t); });
   }, [target]);
 
   /*
@@ -292,7 +294,7 @@ export function useNativeColouring(o: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [lakes?.facts, lakes?.day, o.atlasUrl]);
   const salmonDay = salmon ? salmonDayIndex(salmon.day) : -1;
-  const salmonIn = useMemo(() => (salmon ? salmonInput(salmon) : null),
+  const salmonIn = useMemo(() => (salmon ? tabProbe.work("salmon input", () => salmonInput(salmon)) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [salmon?.facts, salmonDay, salmon?.only, o.atlasUrl]);
   // (T1029) the one-bank cue's labels: the salmon feed's bank places, fixed for the facts (the day is the salmon's)
@@ -313,11 +315,12 @@ export function useNativeColouring(o: {
     [issue?.sections, o.atlasUrl]);
   // (T199) the run timing: the state IS the label, a species or month change relabels
   const runsKey = runsKeyOf(runs);
-  const runsIn = useMemo(() => (runs ? runsInput(runs) : null),
+  const runsIn = useMemo(() => (runs ? tabProbe.work("runs input", () => runsInput(runs)) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [runs?.facts, runsKey, o.atlasUrl]);
   const toChannel = (channel: Channel, input: ChannelInput | null) =>
-    engine.current!.set({} as never, target, renderer, channel, input, ref.current.theme);
+    tabProbe.work(`colour channel ${channel}${input ? "" : " off"}`, () =>
+      engine.current!.set({} as never, target, renderer, channel, input, ref.current.theme));
   useEffect(() => toChannel("status", statusIn), [statusIn]);        // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => toChannel("standing", standingIn), [standingIn]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => toChannel("survey", surveyIn), [surveyIn]);        // eslint-disable-line react-hooks/exhaustive-deps

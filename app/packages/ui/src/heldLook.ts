@@ -1,14 +1,13 @@
 /**
- * (T566) THE KEY FOLLOWS THE MAP. The owner (Pixel 9, build 24) pressed Trout / Salmon / Runs and saw the new key over
- * the old colours "for half a second or so": a colouring change re-lays out every tile on screen, and until it has, the
- * renderer draws the previous colouring (`@app/map` `look-drawn.ts`). So what the key describes is HELD at the look the
- * map last said it drew (`MapProps.lookKey` / `onLookDrawn`), and moves to the new one when the map says so — while it
- * waits, `painting` is true (the pressed button says it is busy). Nothing is faked: a look the map never says it drew
- * keeps the key on the colours that ARE on screen.
+ * (T566, changed by T1303 B) THE KEY MOVES AT ONCE; THE BUTTON SAYS IT WAITS. T566 held the key at the colouring the map
+ * last said it drew, so a new key never sat over old colours. The owner changed that on 2026-12-07 (T1303, "B: key moves
+ * at once"): a colouring change re-lays out every tile on screen (about 0.5 s) and the map draws the previous colours until
+ * it has (`@app/map` `look-drawn.ts`), but the new tab's key shows in the same render as the tap. The wait stays shown (W46):
+ * while the map has not said it drew the asked look (`MapProps.lookKey` / `onLookDrawn`), `painting` is true and the
+ * pressed button says it is busy. Nothing is faked: `drawn` still moves only on the map's word.
  *
  * `heldLook` is the pure step (tested as plain code, `heldLook.test.ts`). `HeldLookStore` holds it for a screen: the
- * screen ASKS on each render (`ask`), the map's word (`drawn`) notifies ONLY the subscribers (`useHeldLook`: the key and
- * the button) — the emulator showed a whole-screen re-render on the map's word putting the key ~100 ms behind the map.
+ * screen ASKS on each render (`ask`), the map's word (`drawn`) notifies ONLY the subscribers (`usePainting`: the button).
  */
 import { useMemo, useSyncExternalStore } from "react";
 
@@ -17,7 +16,7 @@ export interface HeldLook<T> {
   readonly want: string;
   /** the look the map last said it drew (null: none of `want` yet) */
   readonly drawn: string | null;
-  /** what the key shows: the value that went with the look the map drew */
+  /** what the key shows: always the newest value (T1303 B: the key moves at once) */
   readonly shown: T;
   /** the newest value for `want` */
   readonly latest: T;
@@ -28,15 +27,14 @@ export const heldLook = {
   /** A render asking for `key` with `value` (the same state back when nothing moved). */
   asked<T>(s: HeldLook<T>, value: T, key: string): HeldLook<T> {
     if (key === s.want) {
-      const shown = s.drawn === key ? value : s.shown;
-      return value === s.latest && shown === s.shown ? s : { ...s, latest: value, shown };
+      return value === s.latest ? s : { ...s, latest: value, shown: value };
     }
-    // a new look: the key keeps what is on screen — the last drawn look's value — until the map says it drew this one
-    return { want: key, drawn: null, latest: value, shown: s.drawn === s.want ? s.latest : s.shown };
+    // a new look: the key shows its value at once (T1303 B); `drawn` null says the map is still painting it
+    return { want: key, drawn: null, latest: value, shown: value };
   },
   /** The map said it drew `key`. */
   drawn<T>(s: HeldLook<T>, key: string): HeldLook<T> {
-    return key === s.want && s.drawn !== key ? { ...s, drawn: key, shown: s.latest } : s;
+    return key === s.want && s.drawn !== key ? { ...s, drawn: key } : s;
   },
 };
 
