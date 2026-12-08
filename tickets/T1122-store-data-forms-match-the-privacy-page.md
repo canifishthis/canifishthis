@@ -1,10 +1,10 @@
 # T1122 — The stores' data forms say what the privacy page now says
 
-Status: IN PROGRESS (b012/2) — left (Claude): page words, Play draft, manifest Performance Data; owner: see ## Owner
+Status: IN REVIEW — Claude's half built on b012/2 (page words, Play draft, manifest, App Store doc); owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1122 | The stores' data forms say what the privacy page now says (Play Data Safety, the iOS submission page) | IN PROGRESS (b012/2) | | owner reads out the Data Safety form |
+| T1122 | The stores' data forms say what the privacy page now says (Play Data Safety, the iOS submission page) | IN REVIEW | | owner: see ## Owner (Play form, Performance Data purpose) |
 
 Source: the 0.9.1 chat's T1098 lane, sent to the planning chat 2026-11-25. Related: T1098 (privacy page), T1099
 (iPhone privacy manifest), T1071 (App Store submission), T1046 (Play production access).
@@ -30,6 +30,7 @@ policy strike). Release: before the App Store submission for item 2; item 1 befo
 - [x] 2026-12-07 — Install id in Play → "Tick Analytics (Recommended)": App functionality + Analytics, as the App Store (2026-12-07, batch 2 chat dialog).
 - [x] 2026-12-07 — Performance Data → "Keep it, add to manifest": Claude adds it to the iPhone privacy manifest with its test (2026-12-07, batch 2 chat dialog).
 - [ ] 2026-12-07 — Play Console Data safety: spot place and report map centre to Precise location, Analytics ticked for the install id, imagery shared with Mapbox (phone), then read the form out so the table's Play column closes.
+- [ ] 2026-12-07 — App Store Connect: check the live label's Performance Data purpose; the manifest now says App Functionality, not linked, not tracking (no source in the repo said the purpose).
 
 ## Table (b012/2)
 
@@ -40,18 +41,18 @@ repo draft `docs/play/data-safety.md`; the live form is not in the repo: "owner 
 | Data type | What the app does (code) | Page | Manifest | App Privacy labels | Play form (draft / live) |
 |---|---|---|---|---|---|
 | Phone GPS | centres map, pins a spot; never sent (`locate.native.ts`, `myLocation.ts:10`) | not sent | none | none | none / owner reads |
-| Spot place to Open-Meteo | 0.01 deg (~1 km) + date (`spots/weather.ts`) | "rounded to about 1 km" | Coarse, not linked | Coarse, not linked | ✗ draft table says Precise shared; owner answer 11-04 says Approximate only / owner reads |
-| Map centre in a problem report | 3 decimals (~100 m), only on Send (`menu/report.ts:110`) | ~100 m, said | Precise, linked | Precise, linked | ✗ draft table has it under Approximate; owner answer 11-04 says Approximate (open since 11-14) / owner reads |
-| Install id (device id) | 16 random hex, in crash + report (`crashReport.ts:158`) | said | Device ID, linked, Analytics + Functionality | same | ✗ draft: Analytics purpose still "owner picks" / owner reads |
+| Spot place to Open-Meteo | 0.01 deg (~1 km) + date (`spots/weather.ts`) | "rounded to about 1 km" | Coarse, not linked | Coarse, not linked | draft: Precise, shared (owner 12-07) / owner reads |
+| Map centre in a problem report | 3 decimals (~100 m), only on Send (`menu/report.ts:110`) | ~100 m, said | Precise, linked | Precise, linked | draft: Precise (owner 12-07) / owner reads |
+| Install id (device id) | 16 random hex, in crash + report (`crashReport.ts:158`) | said | Device ID, linked, Analytics + Functionality | same | draft: App functionality + Analytics (owner 12-07) / owner reads |
 | Apple push token | iPhone only, when a notification is on (T739) | said | Device ID (same entry) | Device ID row names it | none: no Android push / owner reads |
 | Crash reports | on by default, switch More > Settings > Privacy (`crashReport.ts:182`) | said | Crash Data, linked | Crash Data, linked | Crash logs, optional / owner reads |
 | Report text, email, diagnostics, screen | only on Send; screen + water id also in a crash | said | Other User Content, Email, Other Diagnostic, Product Interaction, all linked | same four rows | same types in draft / owner reads |
 | IP address | every server sees it; our worker keeps only a salted hash (`reports.ts:14`, `crashes.ts:12`) | said (Cloudflare, Esri, Open-Meteo, Apple, Google Play) | not a type | not a type | draft row 10 / owner reads |
-| Imagery, data, feeds, update servers | Satellite on: the PHONE asks Mapbox (Maxar tiles, telemetry off, `with-mapbox-trial.js:27`), the WEB asks Esri; our R2 GETs carry app version; store's own update check (`appUpdate.ts`) | ✗ names Esri only (`seo/html.ts:241`, `:292`), not Mapbox | none | ✗ Coarse (Esri area): phone shares with Mapbox | ✗ Approximate shared with Esri: phone shares with Mapbox / owner reads |
+| Imagery, data, feeds, update servers | Satellite on: the PHONE asks Mapbox (Maxar tiles, telemetry off, `with-mapbox-trial.js:27`), the WEB asks Esri; our R2 GETs carry app version; store's own update check (`appUpdate.ts`) | phone asks Mapbox, website Esri; Mapbox in the services list (fixed) | none | Coarse (phone: Mapbox; web: Esri) (fixed) | draft: Approximate, Mapbox (phone) / Esri (web) / owner reads |
 | Satellite tile cache on the device | engine keeps viewed tiles; saved areas until removed (`imagery.ts` `IMAGERY_KEPT_*`, `IMAGERY_SAVED_PRIVACY`); never sent | said, both lines | n/a (not collected) | n/a | n/a (kept on device) |
 | Spots, photos, notes | on device only (`spots/store.native.ts`) | said | none | none ("stay on the phone") | none / owner reads |
-| Settings, recent searches | on device (`core/recentSearches.ts`: file or localStorage) | ✗ silent on recent searches (local only) | UserDefaults reason CA92.1 | none | none / owner reads |
-| Labels vs manifest | Performance Data ticked on the live label, "ahead of the app" (section 3) | | ✗ not in manifest | ticked | n/a |
+| Settings, recent searches | on device (`core/recentSearches.ts`: file or localStorage) | "Your recent searches stay on your device." (fixed, Privacy page, Saved spots section end) | UserDefaults reason CA92.1 | none | none / owner reads |
+| Labels vs manifest | Performance Data ticked on the live label, "ahead of the app" (section 3) | | Performance Data, not linked (fixed) | ticked, in table | n/a |
 
 Fixes (6 rows disagree):
 1. Play, Open-Meteo place and report map centre: the draft table and the 11-04 owner answer disagree, and the App Store

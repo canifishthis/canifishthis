@@ -151,7 +151,7 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
     expect(text(pv.html)).toContain("The app sends me three things: a problem report, only when you press Send; unless you switch "
       + "it off, a short error report when the app itself fails; and, on an iPhone with notifications on, a push token so I can "
       + "tell the app to check for new data.");
-    expect(text(pv.html)).toContain("The services named above (Cloudflare, Open-Meteo, Esri, Apple for push and for the App Store version check, and Google Play for its update check) receive only "
+    expect(text(pv.html)).toContain("The services named above (Cloudflare, Open-Meteo, Esri, Mapbox, Apple for push and for the App Store version check, and Google Play for its update check) receive only "
       + "the requests described here.");
     // (T1098) the page's claims pinned to the code where it is cheap: the map app per platform, the headers sent, the install id with an email
     const t = text(pv.html);

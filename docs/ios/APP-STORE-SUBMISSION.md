@@ -36,12 +36,13 @@ Privacy Policy URL: PASTE `https://canifishthis.ca/privacy`. "Do you or your thi
 |---|---|---|---|---|
 | Contact Info → Email Address | App Functionality | **Yes** | No | the optional email on a problem report |
 | Location → Precise Location | App Functionality | **Yes** | No | a problem report's map centre, 3 decimals (about 100 m; Apple calls 3 or more "precise") |
-| Location → Coarse Location | App Functionality | No | No | weather for a saved spot (2 decimals, about 1 km, to Open-Meteo); the area on screen when Satellite is on (Esri) |
+| Location → Coarse Location | App Functionality | No | No | weather for a saved spot (2 decimals, about 1 km, to Open-Meteo); the area on screen when Satellite is on (the phone asks Mapbox) |
 | User Content → Other User Content | App Functionality | **Yes** | No | the text typed in a problem report |
 | Identifiers → Device ID | App Functionality, Analytics | **Yes** | No | the random install id in crash and problem reports; the Apple push token (kept while notifications are on) |
 | Usage Data → Product Interaction | App Functionality | **Yes** | No | a crash or report names the screen, the open water and the tab |
 | Diagnostics → Crash Data | App Functionality | **Yes** | No | crash reports (on by default; switch under More, Settings, Privacy) |
 | Diagnostics → Other Diagnostic Data | App Functionality | **Yes** | No | the diagnostic rows and recent error lines on a problem report |
+| Diagnostics → Performance Data | App Functionality | No | No | ticked ahead of the app: nothing sends it yet (owner 2026-12-07: keep it) |
 
 Not collected: Name, Phone, Address, Health, Fitness, Financial, Sensitive Info, Contacts, Emails or Text Messages,
 Photos or Videos (they stay on the phone), Audio, Gameplay, Customer Support, Browsing and Search History (search runs on
@@ -49,9 +50,8 @@ the phone), User ID, Purchases, Advertising Data, Other Usage Data, Surroundings
 nothing (no ads, no advertising id, no analytics kit).
 
 The answers are "Strict: linked" (owner): a problem report is stored whole, so the email, text, map centre, diagnostic
-rows and install id sit in one record for 180 days, and the same install id is on crash records (90 days). Diagnostics →
-Performance Data is also ticked on the live label (not linked) ahead of the app; it stays out of the table because
-`app/tools/privacy-manifest.test.ts` holds the iPhone privacy manifest (`app.json` `ios.privacyManifests`) to it.
+rows and install id sit in one record for 180 days, and the same install id is on crash records (90 days). Performance
+Data is in the manifest too (owner 2026-12-07); `app/tools/privacy-manifest.test.ts` holds it (`app.json` `ios.privacyManifests`) to this table.
 
 ## 4. The version page (Distribution, iOS App, the version)
 
@@ -108,7 +108,7 @@ NOTIFICATIONS: optional, off until the user turns one on (More > Notifications):
 
 BACKGROUND MODES: remote-notification is for that silent push. fetch and processing are declared by the background-task module, so that, when iOS allows, the app runs a short check of our small alert feed and data manifest and raises a local notification if a river the user chose crossed their line or new data exists. A silent push can start a data download through iOS background transfer, only if the app is already running and the user's download setting allows it. Otherwise the app raises a "new data" notice and downloads when opened. An update is applied the next time the app is used.
 
-PRIVACY: no tracking, no ads, no analytics SDK. Crash reports (on by default; switch: More > Settings > Privacy) and problem reports (only when the user presses Send) go to our own server. Weather for a saved spot comes from Open-Meteo. Satellite tiles come from Esri only if the user picks Satellite. Policy: https://canifishthis.ca/privacy
+PRIVACY: no tracking, no ads, no analytics SDK. Crash reports (on by default; switch: More > Settings > Privacy) and problem reports (only when the user presses Send) go to our own server. Weather for a saved spot comes from Open-Meteo. Satellite tiles come from Mapbox (on the phone) only if the user picks Satellite. Policy: https://canifishthis.ca/privacy
 
 HOW TO REACH EACH FEATURE (bottom bar: Map, Conditions, Runs, Spots, More):
 - Regulations: Map tab, tap any water; its rules open in a panel. The Trout / Salmon switch on the map changes which rules colour it.
