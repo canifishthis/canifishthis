@@ -83,7 +83,7 @@ sheet was checked against (0.7.7, versionCode 29).
 - No account, no ads, no analytics SDK, no purchases, no background location.
 - Location (GPS) goes to the map only, foreground only.
 - Weather: a saved spot's position, rounded to about 1 km, goes to Open-Meteo (api.open-meteo.com).
-- Satellite imagery: loaded from Esri, only if the reader picks Satellite.
+- Satellite imagery: phone from Mapbox (Maxar), website from Esri; only if the reader picks Satellite. The Mapbox SDK also tells Mapbox, at each map start, a per-install random id.
 - Problem report: sent only when the reader presses Send; shows every line first; carries the diagnostics rows left on, a random install id and the map centre (about 100 m); an email only if typed.
 - Crash report: on by default, switch in Settings; carries the error, app version, kind of screen, open water's id and the random install id; never location, spots or photos.
 - Install id: 16 random hex characters made once on the phone.
@@ -99,7 +99,7 @@ sheet was checked against (0.7.7, versionCode 29).
 
 ### Platform and limits
 - Android now (Play internal testing, build 29). iOS not yet (benched, owner 2026-11-06). Web at canifishthis.ca.
-- Data sources: BC Freshwater Fishing Regulations Synopsis, DFO notices (salmon), BC in-season changes, Water Survey of Canada / ECCC gauges and HYDAT, BC River Forecast Centre forecasts, BC Freshwater Atlas (dated 2024-03-26), OpenStreetMap and Protomaps basemap, Open-Meteo weather, Esri imagery.
+- Data sources: BC Freshwater Fishing Regulations Synopsis, DFO notices (salmon), BC in-season changes, Water Survey of Canada / ECCC gauges and HYDAT, BC River Forecast Centre forecasts, BC Freshwater Atlas (dated 2024-03-26), OpenStreetMap and Protomaps basemap, Open-Meteo weather, Mapbox Satellite (Maxar, phone) and Esri imagery (website).
 
 ## Graphics (already made by T244; nothing new drawn here)
 All files are in `docs/app-integration/store/graphics/`.

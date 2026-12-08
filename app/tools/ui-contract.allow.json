@@ -3,15 +3,15 @@
   "files": {
     "packages/map/src/MapCredits.tsx": {
       "U3": {
-        "count": 7,
+        "count": 5,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       },
       "U4": {
-        "count": 6,
+        "count": 4,
         "reason": "before T1401: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       },
       "U9": {
-        "count": 4,
+        "count": 2,
         "reason": "before T1401: a Pressable with no visible hitProps / 44 (the a11y walk is the real check); moves in the UI sweep"
       },
       "U10": {
@@ -25,7 +25,7 @@
         "reason": "before T1401: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       }
     },
-    "packages/map/src/chrome.ts": {
+    "packages/map/src/geometry.ts": {
       "U3": {
         "count": 1,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"

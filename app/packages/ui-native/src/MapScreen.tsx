@@ -10,7 +10,7 @@ import { useCoachTarget } from "./CoachMarks";
 import type { SectionKey } from "@app/core";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
-import { LAB_ON, Map, type Camera, type MapProps, type TileEndpoints } from "@app/map";
+import { LAB_ON, MAP_GEOMETRY, Map, type Camera, type MapProps, type TileEndpoints } from "@app/map";
 import { DeveloperModal } from "./DeveloperModal";
 import { ModalBack } from "./ModalBack";
 import type { MenuInfo } from "./menu/MenuHost";
@@ -24,7 +24,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
                             onLayers, onLongPress, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onMoved, onMapPoint,
                             highlight, inSeason, marker, pins, status, standing, lakes, salmon, method, issue, halves, runs, gauges, onVisible, onDepthFine, onError,
                             fit, basemap, onImageryError, corridors, stretch, water, waterLine, selection, focus, near, marks, onPressMark, spots,
-                            insetTop = 0, insetBottom = 0, insetLeft = 0, onRegion, corner, me = null, developer, onDrawn, lookKey, onLookDrawn }: {
+                            insetTop = 0, insetBottom = 0, insetLeft = 0, onRegion, corner, cornerButton, me = null, developer, onDrawn, lookKey, onLookDrawn }: {
   at: TileEndpoints; palette: Palette; theme: string; view: string;
   groups?: Record<string, boolean>;
   /** Layers this view does not draw — see `hiddenLayers`. Not a user toggle. */
@@ -90,6 +90,8 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   onLongPress?: MapProps["onLongPress"];
   /** (T213) The Map tab's day strip, in the corner the horizons use on Conditions (`MapDayStrip`). */
   corner?: ReactNode;
+  /** (T1462) the screen's own 44 px button stands at the map's right foot (the water Map view's ⤢): the credit words end before it (MapProps.cornerButton) */
+  cornerButton?: boolean;
   onError?: (e: Error) => void;
   /** Send the camera to a chosen water — see MapProps.fit. */
   fit?: MapProps["fit"];
@@ -130,6 +132,8 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   const coachTarget = useCoachTarget("map");
   // (T420, T476) a development or staging build's Developer card: the map says the long press, this screen owns the card and its back
   const [devOpen, setDevOpen] = useState(false);
+  // (T1462) the corner's measured height (one day chip, two rows, or nothing on Conditions and Runs): the map's scale stands under it
+  const [cornerHeight, setCornerHeight] = useState<number | undefined>(undefined);
   // (T1212) the web map's + / −: wide windows only; a phone pinches and double-taps (the phone app's map draws none at all)
   const zoomButtons = zoomButtonsShown(useLayoutClass());
   return (
@@ -137,7 +141,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
       <Map at={at} theme={theme} me={me ? { on: me.on, fix: me.fix, following: me.following, centre: me.centre, zoom: me.zoom, onRelease: me.release } : null} view={view} modes={modes} groups={groups} hide={hide} show={show}
            initial={camera}
            onPressFeature={onPressFeature} onPressStart={onPressStart} onPressObstacle={onPressObstacle} onPressNotFishing={onPressNotFishing} onPressGauge={onPressGauge} onMoved={onMoved} onMapPoint={onMapPoint} onLongPress={onLongPress}
-           highlight={highlight} inSeason={inSeason} pins={pins} spots={spots} insetTop={insetTop} insetBottom={insetBottom} insetLeft={insetLeft}
+           highlight={highlight} inSeason={inSeason} pins={pins} spots={spots} insetTop={insetTop} cornerHeight={cornerHeight} cornerButton={cornerButton} insetBottom={insetBottom} insetLeft={insetLeft}
            zoomButtons={zoomButtons} onOpenLink={openLink} useBackLayer={useBackLayer} modalBack={ModalBack} water={water} waterLine={waterLine} selection={selection} focus={focus} near={near} marks={marks} onPressMark={onPressMark} marker={marker} status={status} standing={standing} lakes={lakes} salmon={salmon} method={method} issue={issue} halves={halves} runs={runs}
            gauges={gauges}
            onVisible={onVisible} onDepthFine={onDepthFine} onError={onError ?? mapError} fit={fit} basemap={basemap} onImageryError={onImageryError} corridors={corridors} stretch={stretch}
@@ -161,8 +165,9 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
         NO satellite button here either: the choice is the Layers sheet's Basemap — two controls for one setting is one
         too many.
       */}
-      <View testID="map-corner" style={{ position: "absolute", top: insetTop + 8, left: 14 + insetLeft, right: 72, flexDirection: "column",
-                                          gap: 8, alignItems: "flex-start" }} pointerEvents="box-none">
+      <View testID="map-corner" style={{ position: "absolute", top: insetTop + MAP_GEOMETRY.cornerTop, left: 14 + insetLeft, right: 72, flexDirection: "column",
+                                          gap: MAP_GEOMETRY.cornerGap, alignItems: "flex-start" }} pointerEvents="box-none"
+            onLayout={(e) => setCornerHeight(Math.round(e.nativeEvent.layout.height))}>
       {/* (T213) the Map tab's day, the same strip in the same corner (`MapDayStrip`) */}
       {corner}
       </View>

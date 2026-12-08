@@ -64,7 +64,7 @@ For each type Play asks: collected? shared? processed ephemerally? required or o
 | App activity → In-app search history, installed apps, other actions | No | | | | | search runs on the phone |
 | App info and performance → **Crash logs** | Yes | No | No | Optional (**OWNER**: it is on by default with an off switch; Play counts that as optional only if users can turn it off, which they can) | App functionality; Analytics | row 1 |
 | App info and performance → **Diagnostics** | Yes | No | No | Optional | App functionality | row 2: version, platform, release, recent errors |
-| **Device or other IDs** | **Yes** | No | No | Optional (crash switch off and the report's Install id row off: nothing sent) | App functionality; Analytics (counting distinct installs per error; owner 2026-12-07: tick both, as the App Store) | row 3. **OWNER: changed from "No" (10-29), because T352 added the install id.** |
+| **Device or other IDs** | **Yes** | **Yes: Mapbox (phone app SDK, a per-install id at each map start)** | No | Mapbox's collection: required (no switch); ours: optional (crash switch off and the report's Install id row off: nothing sent) | App functionality; Analytics (counting distinct installs per error; Mapbox counts its users, owner 2026-12-08; owner 2026-12-07: tick both, as the App Store) | row 3 and the Mapbox SDK (T1155; privacy page 2026-12-08). **OWNER: changed from "No" (10-29), because T352 added the install id.** |
 | Photos and videos | No | | | | | row 7: on the phone only |
 | Audio, files and docs, calendar, contacts, messages, health and fitness, financial info, web browsing | No | | | | | none read or sent |
 
@@ -92,7 +92,7 @@ one small code change plus a weather test. It would be a new ticket. Nothing has
 - **Problem reports keep the map centre** (~100 m): precise location (2026-12-07), collected, user-initiated (the report is
   sent only when the reader sends it).
 - **Device or other IDs: Yes** (the install id, T352) — and OPTIONAL: More → Settings → Privacy → "Send crash reports" (T703) turns crash
-  reports (and the id with them) off; on by default.
+  reports (and our copy of the id) off; on by default. The phone map's SDK also sends Mapbox a per-install id at each map start (no switch).
 - **App interactions: Yes** (the screen / last steps in a crash report) — optional the same way.
 - **App name:** "Can I Fish This?" (web tab: app.json `web.name`; permission prompts; the SEO pages already). The
   Android launcher label is "Can I Fish?" (owner 2026-11-06: the short name only where the icon shows it).

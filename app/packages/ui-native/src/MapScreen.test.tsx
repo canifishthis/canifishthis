@@ -102,6 +102,16 @@ describe("<MapScreen> rail (owner 2026-10-21, Fish Washington style; T48: Layers
   });
 });
 
+describe("<MapScreen> the screen's own corner button (T1462)", () => {
+  it("is handed to the map so the credit words end before it; absent otherwise", () => {
+    render(<MapScreen {...BASE} cornerButton />);
+    expect(mapProps.last!.cornerButton).toBe(true);
+    cleanup();
+    render(<MapScreen {...BASE} />);
+    expect(mapProps.last!.cornerButton).toBeUndefined();
+  });
+});
+
 describe("<MapScreen> the credits card's way back (T723, T729 follow-up)", () => {
   it("hands the map the app's ModalBack, so the iOS edge swipe is the open credits card's one back", async () => {
     const { ModalBack } = await import("./ModalBack");

@@ -29,8 +29,15 @@ policy strike). Release: before the App Store submission for item 2; item 1 befo
 - [x] 2026-12-07 — Play location → "Both Precise (Recommended)": spot place (~1 km) and report map centre (~100 m) are Precise in Play (Google's 3 km² line); App Store keeps Coarse for the spot (2026-12-07, batch 2 chat dialog).
 - [x] 2026-12-07 — Install id in Play → "Tick Analytics (Recommended)": App functionality + Analytics, as the App Store (2026-12-07, batch 2 chat dialog).
 - [x] 2026-12-07 — Performance Data → "Keep it, add to manifest": Claude adds it to the iPhone privacy manifest with its test (2026-12-07, batch 2 chat dialog).
-- [ ] 2026-12-07 — Play Console Data safety: spot place and report map centre to Precise location, Analytics ticked for the install id, imagery shared with Mapbox (phone), then read the form out so the table's Play column closes.
+- [x] 2026-12-08 — Mapbox on the privacy page (independent review: the phone SDK tells Mapbox at every map start with a per-install id, T1155) → "Add Mapbox paragraph (Recommended)": "The phone app's map is made by Mapbox. Each time the map opens, the app tells Mapbox, with a random number for this install, so Mapbox can count its users. Mapbox's own location data collection is turned off. Saving a satellite area for offline use downloads it from Mapbox."; "Imagery is shown only while online." → "Satellite imagery needs the internet, except areas you save for offline use."; store forms: the install id is also collected by Mapbox (Play: Device or other IDs, App functionality; App Store: the SDK's own manifest) (2026-12-08, batch 2 chat dialog).
+- [ ] 2026-12-07 — Play Console Data safety: spot place and report map centre to Precise location, Analytics ticked for the install id, imagery shared with Mapbox (phone), Device or other IDs collected by Mapbox (App functionality), then read the form out so the table's Play column closes.
 - [ ] 2026-12-07 — App Store Connect: check the live label's Performance Data purpose; the manifest now says App Functionality, not linked, not tracking (no source in the repo said the purpose).
+
+## Built (b012/2)
+
+- Review fixes: store docs say the phone's Satellite is Mapbox (Maxar) and the website's is Esri (`docs/play/listing.md`, `docs/ios/APP-STORE-SUBMISSION.md` content rights).
+- Privacy page (`tools/seo/html.ts`): the owner's 2026-12-08 Mapbox sentences and "Satellite imagery needs the internet, except areas you save for offline use." (pinned in `imagery-cache.test.ts`, `seo/site.test.ts`). The app's More > Sources imagery line said "Shown only while online." (core `imagery-providers.ts`); it now says the same new sentence (before/after in the report; tests updated).
+- `docs/play/data-safety.md`: Device or other IDs is also collected by Mapbox's SDK (App functionality; no switch for that part), rows and the settled note updated.
 
 ## Table (b012/2)
 

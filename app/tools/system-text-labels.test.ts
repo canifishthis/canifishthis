@@ -48,8 +48,9 @@ const { MapKeyChip } = await import("../packages/ui-native/src/shell/MapKey");
 const { MapLegend } = await import("../packages/ui-native/src/shell/MapLegend");
 const { MAP_KEY, SALMON_WORDS, CONDITIONS_PICKER } = await import("@app/core");
 const { CornerStrip, MAP_CELL } = await import("../packages/ui-native/src/CornerStrip");
-const { MapCredits, resetStartupCredit } = await import("../packages/map/src/MapCredits");
+const { MapCredits } = await import("../packages/map/src/MapCredits");
 const { mapChrome, footRow } = await import("../packages/map/src/index");
+const { printedCreditWeb } = await import("../packages/map/src/credits");
 const { MIN_HIT } = await import("../packages/ui-native/src/regs/hit");
 const { ForecastRow, keySlotHeight } = await import("../packages/ui-native/src/shell/ForecastRow");
 const { forecastRowVM } = await import("@app/core");
@@ -309,13 +310,13 @@ function paleSlot(): Record<string, { slot: Box; hint: Box; pale: Box; w: number
 
 /**
  * (T1189 review P3-7, T1431) ATTRIBUTION IS NEVER COVERED: on satellite the open key card must not reach Esri's "Powered by Esri" badge or the
- * ©'s chip, at 390 and 360 wide (and 320), text 1x and 1.3x. The page holds the real Rules foot (MapLegend, the key opened) and the map's
+ * printed credit words, at 390 and 360 wide (and 320), text 1x and 1.3x. The page holds the real Rules foot (MapLegend, the key opened) and the map's
  * own credits row (`MapCredits`, the badge on) placed as the Shell places it: over the WHOLE foot block, the card included
  * (`insetBottom` is the foot's height: here an anchor on the foot's top edge, `bottom: 100%`).
  */
 const CREDITS = `JSON.stringify((() => { const q = (id) => document.querySelector('[data-testid="' + id + '"]');
   const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
-  return { card: box(q("map-key-card")), badge: box(q("esri-badge")), face: box(q("map-credits-face")), w: innerWidth }; })())`;
+  return { card: box(q("map-key-card")), badge: box(q("esri-badge")), face: box(q("map-credits-line")), w: innerWidth }; })())`;
 writeFileSync(join(dir, "credits.js"), CREDITS);
 function keyOverCredits(): Record<string, { card: Box; badge: Box; face: Box; w: number }> {
   const jobs: { page: string; size: [number, number]; measure: string }[] = [];
@@ -327,15 +328,12 @@ function keyOverCredits(): Record<string, { card: Box; badge: Box; face: Box; w:
                   regsLayer: "standard", salmonOffered, statusOk: true, salmonFacts: null, setRegsLayer() {}, isolated: null,
                   isolate() {}, layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: true } } } };
     SCALE.v = scale; WIN.w = w;
-    resetStartupCredit();
-    // the opening credit line is its own five seconds; this page is the settled map
-    const row = footRow(0, false);
-    const first = render(h(MapCredits, { look, chrome: mapChrome("light"), row })); first.unmount();
+    const row = footRow(0, false, { badge: true });
     render(h(View, { style: { height: 915, width: w, justifyContent: "flex-end", overflow: "hidden" } },
              h(View, { style: { position: "relative" } },
                h(MapLegend, { col: col as never, conditions: false, palette: LIGHT, theme: "light", mapDay: null }),
                h(View, { style: { position: "absolute", left: 0, right: 0, bottom: "100%", height: 0 } },
-                 h(MapCredits, { look, chrome: mapChrome("light"), row })))));
+                 h(MapCredits, { look, chrome: mapChrome("light"), row, words: printedCreditWeb() })))));
     fireEvent.click(screen.getByTestId("map-key-chip"));
     const file = join(dir, `credits-${w}-${scale}-${salmonOffered}.html`);
     writeFileSync(file, snapshot());
@@ -463,7 +461,7 @@ describe("T1211 the floating Map key's chip (T1201's rule)", () => {
     expect(bad).toEqual([]);
   }, 120_000);
 
-  it("on satellite the open key card never covers Esri's badge or the © (390, 360 and 320 wide, text 1x and 1.3x; measured)", () => {
+  it("on satellite the open key card never covers Esri's badge or the credit words (390, 360 and 320 wide, text 1x and 1.3x; measured)", () => {
     const m = keyOverCredits();
     if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
     const over = (a: Box, b: Box) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
@@ -471,7 +469,7 @@ describe("T1211 the floating Map key's chip (T1201's rule)", () => {
     for (const [k, r] of Object.entries(m)) {
       if (!(r.card.w > 0 && r.badge.w > 0)) { bad.push(`${k}: card or badge not drawn`); continue; }
       if (over(r.card, r.badge)) bad.push(`${k}: the card reaches the Esri badge (card ${r.card.l}-${r.card.r} x ${r.card.t}-${r.card.b}, badge ${r.badge.l}-${r.badge.r} x ${r.badge.t}-${r.badge.b})`);
-      if (over(r.card, r.face)) bad.push(`${k}: the card reaches the © chip`);
+      if (over(r.card, r.face)) bad.push(`${k}: the card reaches the credit words`);
     }
     expect(bad).toEqual([]);
   }, 120_000);

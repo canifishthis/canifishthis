@@ -12,15 +12,17 @@ import { TEXT_GROWTH_CAP } from "../textCap";
 /** The web's `ScaleControl({ maxWidth: 92 })`. */
 const SCALE_MAX_WIDTH = GEOMETRY.scaleMax;
 
-export function ScaleBar({ at, insetTop, furniture }: {
+export function ScaleBar({ at, insetTop, cornerHeight, furniture }: {
   /** where the camera last settled */
   at: { lat: number; zoom: number };
   /** the app's bar's foot (`MapProps.insetTop`): the scale stands under the day chip (`scaleAt`) */
   insetTop: number;
+  /** the corner's measured height (`MapProps.cornerHeight`); absent: one day chip */
+  cornerHeight?: number | undefined;
   furniture: MapChrome;
 }) {
   const scale = metricScale(at.lat, at.zoom, SCALE_MAX_WIDTH);
-  const place = scaleAt(insetTop);
+  const place = scaleAt(insetTop, cornerHeight);
   // (T1418) past the default text size the label ("5 km") is wider than a short ruler and was cut ("5 k…"): then, and only then,
   // the box is as wide as its label needs (the label's own size scales with the OS text size); the RULER under it stays the
   // measured length (the bar's length is the measurement). At the default size the box is the ruler, as before.

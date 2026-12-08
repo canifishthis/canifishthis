@@ -219,7 +219,7 @@ async function browser() {
     let standard = null;
     await step('phone: the map paints', async () => { last = '01-map'; const r = await mapPaints(b, '01-map'); standard = r.shot; return r.detail; });
     await step('phone: attribution names OpenStreetMap', async () => {
-      await b.evaluate(`document.querySelector('[data-testid=map-credits-chip]')?.click()`);
+      await b.evaluate(`document.querySelector('[data-testid=map-credits-line]')?.click()`);
       const t = await b.evaluate(`document.querySelector('[data-testid=map-credits-card]')?.textContent ?? ''`);
       must(/OpenStreetMap/.test(t), `attribution text: ${JSON.stringify(t.slice(0, 160))}`);
       // (T729) done reading: close it, and the card AND its scrim must be gone, or the next map tap lands on the scrim

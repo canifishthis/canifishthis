@@ -78,8 +78,8 @@ Access (links open Safari), User-Generated Content, Social Media, Messaging, Sha
 on the phone), Advertising, Mature themes, Medical, Sexuality, Violence, Chance. Made for Kids: **No** (cannot be undone).
 Age Suitability URL: empty.
 
-Content rights rest on the sources credited in the app (More, Sources and licences); Esri World Imagery is used through
-the public tile address with no key, and whether that fits Esri's terms is YOURS (`app/packages/core/src/imagery.ts`).
+Content rights rest on the sources credited in the app (More, Sources and licences); the phone's Satellite is Mapbox Satellite (Maxar), under Mapbox's terms with our token; the website's Esri World
+Imagery is used through the public tile address with no key, and whether that fits Esri's terms is YOURS (`app/packages/core/src/imagery.ts`).
 
 ## 6. Pricing and App Review Information
 

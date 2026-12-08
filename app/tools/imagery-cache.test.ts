@@ -41,7 +41,7 @@ describe("T1148 satellite pictures and the map's device cache", () => {
     const page = text(privacyBody({ name: "Can I Fish This", origin: "https://example.invalid", contact: null, verification: { google: null, bing: null } }, "2026-11-26"));
     expect(IMAGERY_KEPT_PRIVACY).toBe(
       "Satellite pictures you have looked at may be kept on your device so they load faster; they are not sent anywhere else.");
-    expect(page).toContain(`The phone app asks Mapbox; the website asks Esri. That company sees those requests and your IP address. Imagery is shown only while online. ${IMAGERY_KEPT_PRIVACY} ${IMAGERY_SAVED_PRIVACY}Sharing and directions`);
+    expect(page).toContain(`The phone app asks Mapbox; the website asks Esri. That company sees those requests and your IP address. Satellite imagery needs the internet, except areas you save for offline use. The phone app's map is made by Mapbox. Each time the map opens, the app tells Mapbox, with a random number for this install, so Mapbox can count its users. Mapbox's own location data collection is turned off. Saving a satellite area for offline use downloads it from Mapbox. ${IMAGERY_KEPT_PRIVACY} ${IMAGERY_SAVED_PRIVACY}Sharing and directions`);
     expect(IMAGERY_SAVED_PRIVACY).toBe("Satellite areas you save for offline use stay on your phone until you remove them.");
     expect(page).not.toMatch(/imagery[^.]*\b(not|never) stored/i);
     // (T1122) the owner's words 2026-12-07: both engines named, Mapbox in the services list, recent searches stay local
@@ -52,7 +52,7 @@ describe("T1148 satellite pictures and the map's device cache", () => {
 
   it("the app's Sources line and licences table say the same, and never 'never stored'", () => {
     expect(MENU_WORDS.sources.from.imagery).toBe(
-      `${IMAGERY_ATTRIBUTION}. Shown only while online. Pictures you have viewed may be kept on this device so they load faster.`);
+      `${IMAGERY_ATTRIBUTION}. Satellite imagery needs the internet, except areas you save for offline use. Pictures you have viewed may be kept on this device so they load faster.`);
     expect(MENU_WORDS.sources.from.imagery.endsWith(IMAGERY_KEPT_SOURCES)).toBe(true);
     expect(LICENCE_ROWS.find((s) => s.k === "imagery")!.shows).toBe("The Satellite view, online only.");
   });

@@ -13,7 +13,7 @@ export const imageryProbeUrl = (template: string): string =>
 const ONLINE_ONLY_WORDS = {
   offline: "Satellite needs a connection. Showing the map until you are back online; satellite returns by itself.",
   note: "Photo map · needs internet",
-  sources: "Shown only while online.",
+  sources: "Satellite imagery needs the internet, except areas you save for offline use.",
 } as const;
 
 /**

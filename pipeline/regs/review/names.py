@@ -73,7 +73,8 @@ def owner_calls() -> dict:
 
 def id_slug(s: str) -> str:
     """FROZEN: the slug a candidate id is made of (`cid`). Ids are stored in the owner's calls, so this never changes;
-    it is NOT the pipeline name key (`pipeline.common.names.key`: accents folded) and nothing else should call it."""
+    it is NOT the pipeline name key (`pipeline.common.names.key`: accents folded). Only `cid` here
+    and `pipeline/tools/mined_names.py` (the second allowed caller) call it."""
     s = (s or "").lower().replace("’", "").replace("'", "").replace('"', "")
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
