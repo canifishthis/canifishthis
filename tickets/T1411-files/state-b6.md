@@ -1,7 +1,7 @@
 # Batch 6 state (b012/6-naming)
 
 - Updated: 2026-12-08 22:05 MST
-- Taken by: (free) — the batch 4 chat hands this to a new chat (owner 22:00, "start a new chat to finish everything
+- Taken by: Claude (handover chat, 2026-12-09); before: the batch 4 chat handed this to a new chat (owner 22:00, "start a new chat to finish everything
   out"). PR #709 is draft, pushed, CI 29/29 green (16:20).
 - Batch 4: PR #721 (b012/4-tiles), in the merge queue since 22:45 at c082b8cfa (main merged in: the feedback log
   took main's rows plus batch 4's F79-F85). Push check 13/13, before_pr PASS, independent review no defect. Watch it
