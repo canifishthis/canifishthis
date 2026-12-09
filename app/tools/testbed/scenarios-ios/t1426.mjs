@@ -74,6 +74,7 @@ export const t1426Ios = {
       await d.sleep(1500);
       const row = d.screenText().find((w) => w.startsWith(MINE));
       if (row) { ctx.flow('tap-text', { TEXT: row }); await d.sleep(1500); }
+      if (d.hasId('visit-title')) await back();   // the tab kept the visit open: its spot is one back
       if (!d.hasId('spot-title')) throw new Error('the test spot\'s page did not open');
     };
     /** the visit page's notes field while editing: by its id, or its label "Notes" on a box taller than the heading; a few drags down to it */
@@ -224,6 +225,9 @@ export const t1426Ios = {
         shot(`2-${name}-picking`);
         const chip = node((n) => label(n) === quick);
         if (!chip) throw new Error(`${name}: no "${quick}" chip`);
+        // typing the notes scrolls the page to the field: the chips are then under the header, not on screen to tap
+        const header = node((n) => n.id === 'add-steps');
+        if (header && (chip.box.y0 + chip.box.y1) / 2 < header.box.y1) return `${name}: "${quick}" is scrolled under the header (not tapped)`;
         tapNode(chip);
         await d.sleep(1200);
         const f = shot(`2-${name}-after`);
@@ -351,6 +355,8 @@ export const t1426Ios = {
       });
       // the tester's 11:34 -> 11:37: the visit page, then a water found by the search on the map (its keyboard), then the visit again
       const toVisit = async () => {
+        // the Spots tab brings the open visit back as it was (scrolled): its top first, where its title is
+        must('t1426-visit-top', '- swipe: { start: "50%, 30%", end: "50%, 90%", duration: 200 }\n- swipe: { start: "50%, 30%", end: "50%, 90%", duration: 200 }\n');
         if (d.hasId('visit-title')) return;
         await toSpot();
         must('t1426-open-visit-again', '- scrollUntilVisible:\n    element: { text: "Open this visit: .*" }\n    timeout: 15000\n- tapOn: { text: "Open this visit: .*", index: 0 }\n');
