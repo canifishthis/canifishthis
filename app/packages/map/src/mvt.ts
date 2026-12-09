@@ -13,6 +13,7 @@
  *
  * Pure bytes in, coordinates out: no DOM, no renderer, the same on every platform.
  */
+import { sectionOfFeature } from "./tile-keys";
 
 /** A feature's geometry in tile units (0..extent), before projection. */
 export interface TileFeature {
@@ -124,7 +125,7 @@ function unpack(r: Reader): number[] {
 }
 
 /**
- * The layers of a tile, with only the features `want` accepts decoded.
+ * The layers of an ATLAS tile, with only the features `want` accepts decoded, each id the section's handle.
  *
  * `layers` limits which layers are read at all (the rest are skipped by length, unparsed);
  * `want` is asked about each feature's id BEFORE its geometry is decoded, so a z12 tile of
@@ -154,9 +155,11 @@ export function decodeTile(bytes: Uint8Array, layers: ReadonlySet<string>,
     const features: TileFeature[] = [];
     for (const fr of raw) {
       const f = readFeature(fr);
-      if (f.id === null || !want(f.id)) continue;
+      // (T1446) an atlas tile's id is a KEY: read as the section HANDLE it names (`tile-keys.ts`); none, not wanted
+      const id = f.id === null ? null : sectionOfFeature(f.id);
+      if (id === null || !want(id)) continue;
       if ((f.type !== 1 && f.type !== 2 && f.type !== 3) || !f.geometry) continue;
-      features.push({ id: f.id, type: f.type, rings: decodeGeometry(unpack(f.geometry)) });
+      features.push({ id, type: f.type, rings: decodeGeometry(unpack(f.geometry)) });
     }
     out.push({ name, extent, features });
   }

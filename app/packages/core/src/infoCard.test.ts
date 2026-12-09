@@ -153,12 +153,17 @@ describe("fish seen here", () => {
 
 describe("(T1397) depth in the reader's one unit, never both", () => {
   it("feet: the Deepest and See down to tiles and the average depth say feet alone; the year and band follow", () => {
-    expect(infoTiles(BREWSTER, "feet")!.tiles.slice(0, 3).map((t) => [t.question, t.answer, t.sub])).toEqual([
+    expect(infoTiles(BREWSTER, "imperial")!.tiles.slice(0, 3).map((t) => [t.question, t.answer, t.sub])).toEqual([
       ["Deepest", "185 ft", "1960"], ["Size", "500 ha", "1,236 acres"], ["See down to", "30 ft", "clear · 1978"]]);
-    expect(infoTiles(BREWSTER, "feet")!.tiles[0]!.label).toBe("Deepest. 185 ft. 1960.");
-    const m = moreAbout(BREWSTER, "feet")!;
-    expect(m.summary).toBe("Average 80 ft · shoal 6% · elevation 187 m · shoreline 16.8 km · survey report");
+    expect(infoTiles(BREWSTER, "imperial")!.tiles[0]!.label).toBe("Deepest. 185 ft. 1960.");
+    const m = moreAbout(BREWSTER, "imperial")!;
+    expect(m.summary).toBe("Average 80 ft · shoal 6% · elevation 187 m · shoreline 10 mi · survey report");
     expect(m.rows[0]!.value).toBe("80 ft");
+  });
+  it("(T1458) Imperial: a river's length in miles and its August water in °F", () => {
+    const t = infoTiles({ kind: "stream", areaHa: null, facts: facts({
+      stream: streamRow({ size_word: "creek", length: 7.3, aug_temp_mouth: 14.6, aug_temp_warmest: 2.2 }) }) }, "imperial")!;
+    expect(t.tiles.map((x) => [x.answer, x.sub])).toEqual([["Creek", "4.5 mi long"], ["59 °F", "at the mouth · warmest 63 °F"]]);
   });
   it("no unit given reads as metres", () => {
     expect(infoTiles(BREWSTER)!.tiles[0]!.answer).toBe("56 m");

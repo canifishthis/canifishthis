@@ -5,7 +5,7 @@
 import { chooseLayer, chooseShow, groundOnly, IMAGERY, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
          type SectionKey, type WaterStatus } from "@app/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { GaugeFeed, RunTimingSource, WaterSource, SectionId } from "@app/data";
+import { tilesHandles, type GaugeFeed, type RunTimingSource, type WaterSource, type SectionId } from "@app/data";
 import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore } from "@app/ui";
 import { viewBasinAsk, useForecastRow, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
          useStatusIndex, statusFeed, useHorizon, flowHorizon, useImageryReach,
@@ -229,6 +229,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const runsOffered = !!runTiming;
   const runs = useRunTiming({ source: runTiming, wanted: mapTab === "runs" || infoAsked, paired, tiles: vintage.tiles,
+                              handles: vintage.tiles ? tilesHandles(pairing?.manifest, vintage.tiles) : null,
                               store: runSpeciesStore, epoch });
   // (T1013) a phone reads the Runs feed ahead, idle after the map is paired: the tab's first open finds it read
   usePrewarmRuns(runTiming, paired);

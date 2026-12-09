@@ -24,6 +24,7 @@ import { VerifyError } from "../fetchVerified";
 import { assetsDir, installAssets, unpackAssets, type RawFetch } from "./assets";
 import { now as clockNow, reportFailure, reportOnce } from "@app/core";
 import { downloadTally, lookHad, type Look } from "./tally";
+import type { Rebuild } from "./patch";
 
 export interface ReleaseFs {
   exists(path: string): Promise<boolean>;
@@ -313,7 +314,11 @@ export async function writeHeld(fs: ReleaseFs, path: string, h: Held): Promise<v
 /** (T298) One of the big files a set needs: streamed to disk, never held (`DownloadTo`). `url` is release-relative.
  *  (T919 c) `assets`: the map assets' pack, unpacked into their folder once it is down. */
 export interface BigFile { file: "tiles" | "mask" | "basemap" | "synopsis" | "assets"; url: string; path: string;
-                           e: { bytes: number; sha256: string } }
+                           e: { bytes: number; sha256: string };
+                           /** (T1447) the tiles as a patch over the held archive: `tiles.patches` names one from the
+                            *  held tile version. Downloaded in place of the archive and rebuilt beside the old one
+                            *  (`patch.ts`); any failure downloads the archive itself. */
+                           patch?: { from: string; url: string; path: string; e: { bytes: number; sha256: string } } }
 
 /**
  * The big files `m` needs beside `held` (all of them when `held` is null): the tiles and their mask, the basemap and
@@ -327,8 +332,11 @@ export function bigFiles(m: Manifest, held: Held | null): BigFile[] {
   const d = held ? diff(held, m) : { tiles: true, basemap: true, synopsis: true, assets: true };
   const big: BigFile[] = [];
   const t = m.tiles.current, mask = m.tiles.mask, bm = m.basemap, book = m.synopsis, pack = m.tiles.assets?.pack;
-  if (d.tiles && t?.sha256 && t.bytes)
-    big.push({ file: "tiles", url: t.url, path: `release/${t.url}`, e: { bytes: t.bytes, sha256: t.sha256 } });
+  if (d.tiles && t?.sha256 && t.bytes) {
+    const p = held?.tiles ? m.tiles.patches?.find((x) => x.from === held.tiles && x.bytes > 0 && !!x.sha256) : undefined;
+    big.push({ file: "tiles", url: t.url, path: `release/${t.url}`, e: { bytes: t.bytes, sha256: t.sha256 },
+               ...(p ? { patch: { from: p.from, url: p.url, path: `release/${p.url}`, e: { bytes: p.bytes, sha256: p.sha256 } } } : {}) });
+  }
   if (d.tiles && mask?.sha256 && mask.bytes)
     big.push({ file: "mask", url: mask.url, path: `release/${mask.url}`, e: { bytes: mask.bytes, sha256: mask.sha256 } });
   if (d.basemap && bm?.sha256 && bm.bytes)
@@ -401,8 +409,9 @@ export function dropSpentPack(fs: ReleaseFs, h: Held, m: Manifest): Promise<void
  */
 export function install(m: Manifest, fs: ReleaseFs, dl: Download, base: string, held: Held | null = null,
                         onProgress: (p: Progress) => void = () => {}, toDisk?: DownloadTo,
-                        beforeSwap?: () => Promise<void>, raw?: RawFetch, look?: LookBytes): Promise<Held> {
-  return exclusively(() => installNow(m, fs, dl, base, held, onProgress, toDisk, beforeSwap, raw, look));
+                        beforeSwap?: () => Promise<void>, raw?: RawFetch, look?: LookBytes,
+                        rebuild?: Rebuild): Promise<Held> {
+  return exclusively(() => installNow(m, fs, dl, base, held, onProgress, toDisk, beforeSwap, raw, look, rebuild));
 }
 
 /**
@@ -424,13 +433,16 @@ async function exclusively<T>(work: () => Promise<T>): Promise<T> {
 async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string, held: Held | null,
                           onProgress: (p: Progress) => void, toDisk: DownloadTo | undefined,
                           beforeSwap: (() => Promise<void>) | undefined, raw: RawFetch | undefined,
-                          look: LookBytes | undefined): Promise<Held> {
+                          look: LookBytes | undefined, rebuild: Rebuild | undefined): Promise<Held> {
   m = withoutSlices(m);                          // (T256) the answer slices are the web's: a phone holds the whole files
   const d = held ? diff(held, m) : { files: Object.keys(m.files).sort(), tiles: true, basemap: true, assets: true,
                                      synopsis: true };
   const names = Object.keys(m.files).sort();
   const big = bigFiles(m, held);
-  const of = d.files.reduce((n, k) => n + (m.files[k]?.bytes ?? 0), 0) + big.reduce((n, b) => n + b.e.bytes, 0);
+  // (T1447) what each big file downloads: its patch when the device can rebuild from one, else the file itself
+  const byPatch = (b: BigFile) => !!(b.patch && toDisk && rebuild && held);
+  const got = (b: BigFile) => (byPatch(b) ? b.patch! : b);
+  let of = d.files.reduce((n, k) => n + (m.files[k]?.bytes ?? 0), 0) + big.reduce((n, b) => n + got(b).e.bytes, 0);
   let done = 0;
   const total = names.length + big.length;
   // (T738) THE FIGURE: every file's bytes had. The big files are already downloading (the system downloader holds them
@@ -439,8 +451,8 @@ async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string
   // transfers report — never counted only from their turn, which read low by all of them (T722's proof).
   const tally = downloadTally(of);
   const bigKey = (i: number) => `big:${i}`;
-  const stopLooking = lookAt(look, big.map((b) => ({ url: `${base}${b.url}`, path: b.path, bytes: b.e.bytes })), (ls) => {
-    ls.forEach((l, i) => tally.set(bigKey(i), lookHad(l, big[i]!.e.bytes), big[i]!.e.bytes));
+  const stopLooking = lookAt(look, big.map((b) => ({ url: `${base}${got(b).url}`, path: got(b).path, bytes: got(b).e.bytes })), (ls) => {
+    ls.forEach((l, i) => tally.set(bigKey(i), lookHad(l, got(big[i]!).e.bytes), got(big[i]!).e.bytes));
     onProgress({ done, total, file: "download", bytes: tally.shown(), of, had: tally.real() });
   });
   const dataFiles = async () => {
@@ -498,16 +510,25 @@ async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string
   // (queued before the install began, so they go on with the app closed); the bar counts the bytes of all of them
   const hashed = big.map(() => 0);
   const sum = (a: number[]) => a.reduce((n, x) => n + x, 0);
+  // (T1447) a patch still to rebuild may yet fall back to its whole archive: until each has, the last byte is not down
+  let patchesOpen = big.filter((b) => byPatch(b)).length;
   const report = (file: string) => {
     // (T272) the last byte down: the second stage (the hashes' catch-up) stays on screen, never back to the download line
     // (T738) decided on the sum as it is (`real`), never on the held-up figure the bar shows
-    onProgress(tally.real() >= of && toDisk
+    onProgress(tally.real() >= of && toDisk && patchesOpen === 0
       ? { done, total, file, bytes: of, of, setup: { step: "verify", done: sum(hashed), of: verifyOf } }
       : { done, total, file, bytes: tally.shown(), of, had: tally.real() });
   };
   const runs = await Promise.allSettled(big.map(async (b, i) => {
-    if (toDisk) await toDisk(`${base}${b.url}`, b.path, b.e, (n) => { tally.set(bigKey(i), n, b.e.bytes); report(b.file); },
-                             (n) => { hashed[i] = n; report(b.file); });
+    const patched = byPatch(b) && await tilesByPatch(fs, held!, b, b.patch!, base, toDisk!, rebuild!,
+                                                     (n) => { tally.set(bigKey(i), n, b.patch!.e.bytes); report(b.file); });
+    // (T1447) a patch that could not be used: the whole archive follows under the same count, so the figure to reach
+    // becomes the archive's instead of the patch's (the bar never runs past 100%, nor stops short of it)
+    if (!patched && byPatch(b)) { const by = b.e.bytes - b.patch!.e.bytes; of += by; tally.grow(by); }
+    if (byPatch(b)) patchesOpen--;
+    if (patched) { /* rebuilt from the held archive and verified (`patch.ts`) */ }
+    else if (toDisk) await toDisk(`${base}${b.url}`, b.path, b.e, (n) => { tally.set(bigKey(i), n, b.e.bytes); report(b.file); },
+                                  (n) => { hashed[i] = n; report(b.file); });
     else await fetchInto(fs, dl, `${base}${b.url}`, b.path, b.e);
     tally.set(bigKey(i), b.e.bytes, b.e.bytes);
     hashed[i] = b.e.bytes;
@@ -538,6 +559,32 @@ async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string
   // before the swap finds it down and unpacks it again). A failed remove is reported; the set stands.
   if (packed) await fs.remove(packed.path).catch((e: unknown) => { reportFailure(e); });
   return next;
+}
+
+/**
+ * (T1447) THE TILES FROM A PATCH: download the patch (`toDisk`, verified like any big file), rebuild the new archive
+ * beside the held one (`rebuild`: into `<path>.part`, its sha256 held to the manifest's, then renamed), and drop the
+ * patch. True when the tiles are in place; false, reported, when the patch could not be used (no held archive of that
+ * version, a failed download, a rebuild the sha gate refused): the caller then downloads the whole archive. An archive
+ * already in place (an attempt stopped after it) is left to the whole-file path, which verifies it without a download.
+ */
+async function tilesByPatch(fs: ReleaseFs, held: Held, b: BigFile, p: NonNullable<BigFile["patch"]>, base: string,
+                            toDisk: DownloadTo, rebuild: Rebuild, onBytes: (n: number) => void): Promise<boolean> {
+  if (await fs.exists(b.path)) return false;
+  try {
+    const cur = (await heldManifest(fs, held)).tiles.current;
+    if (!cur || cur.id !== p.from) throw new Error(`the held tiles are ${cur?.id ?? "none"}, not ${p.from}`);
+    await toDisk(`${base}${p.url}`, p.path, p.e, onBytes);
+    await rebuild(`release/${cur.url}`, p.path, b.path, b.e);
+    console.info(`[setup] tiles ${b.url} rebuilt from ${p.url} (${p.e.bytes} bytes in place of ${b.e.bytes})`);
+    return true;
+  } catch (e) {
+    reportFailure(new Error(`[patch] ${p.url}: ${e instanceof Error ? e.message : String(e)}; downloading the whole archive`));
+    return false;
+  } finally {
+    await fs.remove(p.path).catch(() => {});
+    await fs.remove(`${p.path}.part`).catch(() => {});
+  }
 }
 
 /** The big files a manifest names, as install puts them: `release/<url>` (an assets url is a folder). */

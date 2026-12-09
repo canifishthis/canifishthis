@@ -16,7 +16,7 @@ export * from "./frontTimer";
 export * from "./answers";
 export * from "./chartPrefs";
 export * from "./zoomButtons";
-export * from "./depthUnit";
+export * from "./units";
 export * from "./heldHeight";
 export * from "./heldLook";
 export * from "./hooks";

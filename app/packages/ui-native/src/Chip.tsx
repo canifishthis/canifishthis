@@ -52,7 +52,7 @@ export function Chip({ palette, look, label, on, onPress, role = "radio", testID
   const fit = grow ? [frame, { flexShrink: 1, maxWidth: "100%" } as const] : frame;
   const words = look === "toggle"
     ? { ...(on ? TYPE.metaBold : TYPE.meta), color: palette.ink } as const
-    : { ...TYPE.micro, fontSize: 12.5, color: on ? palette.onAccent : look === "choice" ? palette.sub : palette.ink } as const;
+    : { ...TYPE.microMid, color: on ? palette.onAccent : look === "choice" ? palette.sub : palette.ink } as const;
   return (
     <Pressable {...hitProps(box)} testID={testID} onPress={disabled ? undefined : onPress} disabled={disabled}
                accessibilityRole={role} accessibilityLabel={a11yLabel ?? label}

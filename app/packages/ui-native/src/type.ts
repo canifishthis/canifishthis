@@ -61,12 +61,18 @@ const TYPE_RAW = {
   /** (T260) the line under a row or a control: `small` at 12 (T1401; was 11.5; what eighteen screens typed out as `...TYPE.small, fontSize: 11.5`). */
   caption:  { fontFamily: FACE.text, fontSize: 12, lineHeight: 18 },
   micro:    { fontFamily: FACE.textMedium, fontSize: 12, lineHeight: 15, letterSpacing: 0.3 },
+  /** (T1403) `micro` at 12.5: a small button's and a chip's word */
+  microMid: { fontFamily: FACE.textMedium, fontSize: 12.5, lineHeight: 15, letterSpacing: 0.3 },
   /** The word in a status pill. Never smaller than this — it is the answer. */
   pill:     { fontFamily: FACE.textBold, fontSize: 12, lineHeight: 14, letterSpacing: 0.7,
               textTransform: "uppercase" },
   /** Readings, percentiles, coordinates. */
   figure:   { fontFamily: FACE.figure, fontSize: 13, lineHeight: 17 },
   figureBig:{ fontFamily: FACE.figure, fontSize: 19, lineHeight: 23 },
+  /** (T1403) `figure` at 12 on its own 17 px line: the update log's and the report's small readings */
+  figureSmall: { fontFamily: FACE.figure, fontSize: 12, lineHeight: 17 },
+  /** (T1403) `figure` at 12.5 on its own 17 px line: a value beside its name (the Developer card, the info pages) */
+  figureMid: { fontFamily: FACE.figure, fontSize: 12.5, lineHeight: 17 },
   /**
    * The tab label. UPPERCASE AND TRACKED, at the app's heaviest text weight.
    *
@@ -110,6 +116,8 @@ const TYPE_RAW = {
   meta:        { fontFamily: FACE.text,      fontSize: 12.48, lineHeight: 17.72 },
   metaSemi:    { fontFamily: FACE.textSemi,  fontSize: 12.48, lineHeight: 16.22 },
   metaBold:    { fontFamily: FACE.textBold,  fontSize: 12.48, lineHeight: 16.22 },
+  /** (T1403) `metaBold` at 12 on a 15 px line: the count in the bell's badge and the "!" mark */
+  metaBoldSmall: { fontFamily: FACE.textBold, fontSize: 12, lineHeight: 15 },
   metaHeavy:   { fontFamily: FACE.textHeavy, fontSize: 12.48, lineHeight: 14.98 },  // the date pill's "Today"/"Fri" (1.2)
   /** ALL-CAPS kickers only (.lab, .scope, .bkh, .tkick, .nofish h3): --t4 700, tracking 1. */
   kicker:      { fontFamily: FACE.textBold, fontSize: 12.48, lineHeight: 16.22, letterSpacing: 1, textTransform: "uppercase" },

@@ -134,7 +134,7 @@ function SpotsBody({ palette, vm, onOpen, onShow, onAdd, onRefresh, refreshing, 
                    {...(book && vm.folders ? { onMove: () => setLayer({ move: r.id, from: null }) } : {})} />
         ))}
         {backupLine && vm.count > 0 ? (
-          <Text testID="spots-backup" style={{ ...TYPE.small, fontSize: 12, color: palette.sub, paddingHorizontal: 20,
+          <Text testID="spots-backup" style={{ ...TYPE.caption, color: palette.sub, paddingHorizontal: 20,
                                                paddingTop: 10, paddingBottom: 6 }}>{backupLine}</Text>
         ) : null}
       </ScrollView>

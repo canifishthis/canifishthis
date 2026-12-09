@@ -9,7 +9,8 @@
  *
  * SAME LOOK as `@app/ui-native` `SpotPin`: a small square of the spot mark framed in the spot ground; selected, ringed
  * in the mark after a 2 px gap; a group larger with its count; parking a P; the name above on a ground strip. Every size
- * is `SPOT_PIN` / `spotFace`. Taps are `spotUnder` (the 44 px target, platform-free) → `pressSpot`.
+ * is `SPOT_PIN` / `spotFace`. Taps are the dot drawn under the finger (`spotDrawnUnder`, T1427), else `spotUnder` (the 44 px
+ * target, platform-free) → `pressSpot`.
  *
  * Platform-free (both maps read it): the source data, the layer specs, the face images as RGBA.
  */

@@ -20,9 +20,10 @@ import { unionBbox, bboxOfGeometry, type Bbox } from "@app/core";
 import type { MapRenderer } from "../contract";
 import {
   NOT_FISHING_LAYERS, OBSTACLE_LAYERS, SECTION_SOURCE_LAYERS, VISIBLE_LAYERS, WATER_SOURCE_LAYERS, firstNotFishing, firstObstacle, pickSection,
-  onceSink, sectionIdOf, stateHandle, unsetValue,
+  onceSink, stateHandle, unsetValue,
   tapBox, visibleSections,
 } from "../sections";
+import { featureOfSection, sectionOfFeature } from "../tile-keys";
 import { mirrorSink, type CopyMirror, type LitFeature } from "../water-copy";
 
 type Feature = { id?: unknown; geometry?: unknown; properties?: unknown };
@@ -54,10 +55,12 @@ export function nativeRenderer(refs: NativeRefs, report: (e: unknown) => void, m
   const fail = (e: unknown) => { if (!failed) { failed = true; report(e); } };
   const ours = (t: { source: string; sourceLayer: string }) =>
     t.source === "atlas" && SECTION_SOURCE_LAYERS.includes(t.sourceLayer);
+  // (T1446) a section's state goes to its atlas feature's KEY (`tile-keys.ts`); a handle no feature has is not sent
   const raw = {
     set: (t: { source: string; sourceLayer: string }, id: string | number, s: Record<string, unknown>) => {
       const src = refs.atlas();
-      if (src && ours(t)) void src.setFeatureState({ id, sourceLayer: t.sourceLayer }, s).catch(fail);
+      const f = featureOfSection(id);
+      if (src && ours(t) && f !== null) void src.setFeatureState({ id: f, sourceLayer: t.sourceLayer }, s).catch(fail);
     },
     // (T345) a key is UNSET by writing it null, never by `removeFeatureState`: MapLibre Native (before T1433) queued a frame's
     // removals apart from its sets and applies them AFTER the sets, and keeps only the FIRST per-feature removal per
@@ -68,7 +71,9 @@ export function nativeRenderer(refs: NativeRefs, report: (e: unknown) => void, m
     // (T826) a highlight key is written `false`, not null: iOS's bridge drops a null-valued key (`unsetValue`)
     remove: (t: { source: string; sourceLayer: string }, id: string | number, key: string) => {
       const src = refs.atlas();
-      if (src && ours(t)) void src.setFeatureState({ id, sourceLayer: t.sourceLayer }, { [key]: unsetValue(key) }).catch(fail);
+      const f = featureOfSection(id);
+      if (src && ours(t) && f !== null)
+        void src.setFeatureState({ id: f, sourceLayer: t.sourceLayer }, { [key]: unsetValue(key) }).catch(fail);
     },
   };
   // (T175) every state for one of the water copy's sections goes to the copy as well — the one pathway, twice written
@@ -77,9 +82,10 @@ export function nativeRenderer(refs: NativeRefs, report: (e: unknown) => void, m
     const src = refs.atlas();
     const out: LitFeature[] = [];
     if (!src || !ids.length) return out;
+    const keys = ids.map((h) => featureOfSection(h)).filter((k): k is number => k !== null);    // (T1446)
     for (const sourceLayer of WATER_SOURCE_LAYERS)
-      for (const f of await src.querySourceFeatures({ sourceLayer, filter: ["in", ["id"], ["literal", [...ids]]] })) {
-        const id = sectionIdOf(f.id);     // Android hands ids back as strings (N1 §3)
+      for (const f of await src.querySourceFeatures({ sourceLayer, filter: ["in", ["id"], ["literal", keys]] })) {
+        const id = sectionOfFeature(f.id);     // Android hands ids back as strings (N1 §3); the key -> its handle
         if (id !== null && ids.includes(id))
           out.push({ id, layer: sourceLayer, geometry: (f.geometry ?? null) as LitFeature["geometry"],
                      properties: (f.properties ?? null) as LitFeature["properties"] });

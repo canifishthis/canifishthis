@@ -139,8 +139,8 @@ export function openZoomButtonsStore(): { read(): string | null; write(text: str
   return keyStore("canifishthis.zoomButtons.v1");
 }
 
-/** (T1397) The "Depth units" choice ("metres" | "feet"; nothing stored = metres), one key of its own. */
-export function openDepthUnitStore(): { read(): string | null; write(text: string): void } {
+/** (T1458) The "Units" choice ("metric" | "imperial"; nothing stored = metric), one key of its own: T1397's Depth units key, so an older "feet" reads as imperial. */
+export function openUnitsStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.depthUnit.v1");
 }
 

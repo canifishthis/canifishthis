@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { footRow, GEOMETRY, MAPBOX_LOGO, scaleAt } from "../packages/map/src/chrome";
+import { SCALE_RULER } from "../packages/map/src/geometry";
 
 const read = (p: string) => readFileSync(new URL(`../packages/map/src/${p}`, import.meta.url), "utf8");
 
@@ -63,8 +64,9 @@ describe("(T1464) the row over the foot, the scale at the top", () => {
   });
   it("the scale's height is the one the shell draws (label 15 + 2, ruler 7 + 1.5), with no card behind it on either engine", () => {
     const shell = read("native/ScaleBar.tsx"), css = read("web/controls.css");
-    expect(shell).toMatch(/lineHeight: 15, letterSpacing: 0\.2, paddingLeft: 4,\s+marginBottom: 2,/);
-    expect(shell).toMatch(/height: 7, borderLeftWidth: 1\.5, borderRightWidth: 1\.5, borderBottomWidth: 1\.5/);
+    expect(shell).toMatch(/lineHeight: R\.line, letterSpacing: R\.track, paddingLeft: R\.padLeft,\s+marginBottom: R\.above,/);
+    expect(shell).toMatch(/height: R\.tick, borderLeftWidth: R\.rule, borderRightWidth: R\.rule, borderBottomWidth: R\.rule/);
+    expect([SCALE_RULER.line, SCALE_RULER.above, SCALE_RULER.tick, SCALE_RULER.rule]).toEqual([15, 2, 7, 1.5]);
     expect(shell).not.toMatch(/backgroundColor/);                  // no box under the ruler (T1400's card is gone)
     expect(css).not.toMatch(/\.maplibregl-ctrl-scale \{[^}]*(background-color|box-shadow)/);
     expect(css).toMatch(/\.maplibregl-ctrl-scale \{[^}]*filter: drop-shadow/);

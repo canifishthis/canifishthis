@@ -304,6 +304,50 @@
       "ladder": "none",
       "flows": null
     },
+    "lake_label": {
+      "geometry": "point",
+      "attrs": [
+        "name",
+        "area_m2",
+        "lt"
+      ],
+      "featureId": null,
+      "decorative": true,
+      "mvtId": false,
+      "minzoom": 8,
+      "maxzoom": 12,
+      "ladder": "none",
+      "flows": null
+    },
+    "park_label": {
+      "geometry": "point",
+      "attrs": [
+        "name",
+        "kind",
+        "lt"
+      ],
+      "featureId": null,
+      "decorative": true,
+      "mvtId": false,
+      "minzoom": 6,
+      "maxzoom": 12,
+      "ladder": "none",
+      "flows": null
+    },
+    "tidal_water_label": {
+      "geometry": "point",
+      "attrs": [
+        "name",
+        "lt"
+      ],
+      "featureId": null,
+      "decorative": true,
+      "mvtId": false,
+      "minzoom": 9,
+      "maxzoom": 12,
+      "ladder": "none",
+      "flows": null
+    },
     "basin": {
       "geometry": "polygon",
       "attrs": [

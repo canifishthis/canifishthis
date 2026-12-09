@@ -3,33 +3,41 @@
  * once per device, before anything else opens by itself (the Shell holds the in-season notice back while it is up).
  * "I understand" stores the notice's version (core `FIRST_RUN_VERSION`); closing it any other way shows it again on the
  * next start. Words are core's (`LEGAL_WORDS.firstRun`); About carries the same disclaimer for good.
+ *
+ * (T1458, owner 2026-12-08 "B: its own step") STEP 2, "Choose your units": after "I understand" the same sheet asks for the
+ * units (Metric already chosen; `UNITS_WORDS.step`), then "Continue". Closing it any other way keeps what is chosen. Where
+ * the app keeps no units choice (a screen alone in a test) "I understand" closes the sheet, as before.
  */
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 import { Text } from "./Text";
-import { FIRST_RUN_VERSION, firstRunAccepted, LEGAL_WORDS } from "@app/core";
+import { FIRST_RUN_VERSION, firstRunAccepted, LEGAL_WORDS, UNITS_WORDS } from "@app/core";
+import { useUnitsSetting } from "@app/ui";
 import { Button } from "./Button";
 import { Sheet } from "./Sheet";
 import { TYPE } from "./type";
 import { SPACE, type Palette } from "./theme";
+import { UnitsChoice } from "./UnitsChoice";
 
 /** Where the accepted version is kept (`@app/data` `openFirstRunStore`: localStorage on the web, a file on a phone). */
 export interface FirstRunStore { read(): string | null; write(text: string): void }
 
-export interface FirstRun { readonly open: boolean; accept(): void; close(): void }
+/** `units`: the sheet is on its second step, the units (T1458). */
+export interface FirstRun { readonly open: boolean; readonly units?: boolean; accept(): void; close(): void }
 
-/** Open until accepted (stored) or closed (this run only). No store (a test, a screen alone): never opens. */
+/** Open until accepted (stored) and the units step passed, or closed (this run only). No store (a test, a screen alone): never opens. */
 export function useFirstRun(store: FirstRunStore | null): FirstRun {
-  const [open, setOpen] = useState(() => {
-    if (!store) return false;
-    try { return !firstRunAccepted(store.read()); } catch { return true; }
+  const hasUnits = useUnitsSetting() !== null;
+  const [step, setStep] = useState<"notice" | "units" | null>(() => {
+    if (!store) return null;
+    try { return firstRunAccepted(store.read()) ? null : "notice"; } catch { return "notice"; }
   });
   const accept = useCallback(() => {
     try { store?.write(FIRST_RUN_VERSION); } catch { /* a refused write: shown again next start, no harm */ }
-    setOpen(false);
-  }, [store]);
-  const close = useCallback(() => setOpen(false), []);
-  return { open, accept, close };
+    setStep((s) => (s === "notice" && hasUnits ? "units" : null));
+  }, [store, hasUnits]);
+  const close = useCallback(() => setStep(null), []);
+  return { open: step !== null, units: step === "units", accept, close };
 }
 
 /**
@@ -38,6 +46,8 @@ export function useFirstRun(store: FirstRunStore | null): FirstRun {
  */
 export function FirstRunNotice({ state, palette, onSources }: { state: FirstRun; palette: Palette; onSources?: () => void }) {
   const w = LEGAL_WORDS.firstRun;
+  const units = useUnitsSetting();
+  if (state.units && units) return <UnitsStep state={state} palette={palette} units={units} />;
   return (
     <Sheet open={state.open} onClose={state.close} title={w.title} sub={null} palette={palette} scroll dialog>
       <View testID="first-run-notice" style={{ paddingTop: SPACE.s4, paddingBottom: SPACE.s2, gap: SPACE.s4 }}>
@@ -61,6 +71,25 @@ export function FirstRunNotice({ state, palette, onSources }: { state: FirstRun;
             <Button palette={palette} kind="link" label={w.sources} onPress={onSources} testID="first-run-sources"
                     style={{ alignSelf: "center" }} />
           )}
+        </View>
+      </View>
+    </Sheet>
+  );
+}
+
+/** (T1458) Step 2: the units, Metric already chosen; "Continue" (or any other close) keeps what is chosen. */
+function UnitsStep({ state, palette, units }: {
+  state: FirstRun; palette: Palette; units: NonNullable<ReturnType<typeof useUnitsSetting>>;
+}) {
+  const w = UNITS_WORDS.step;
+  return (
+    <Sheet open={state.open} onClose={state.close} title={w.title} sub={null} palette={palette} scroll dialog>
+      <View testID="first-run-units" style={{ paddingTop: SPACE.s4, paddingBottom: SPACE.s2, gap: SPACE.s4 }}>
+        <Text style={{ ...TYPE.body, color: palette.sub }}>{w.lead}</Text>
+        <Text style={{ ...TYPE.small, color: palette.sub }}>{w.later}</Text>
+        <UnitsChoice palette={palette} units={units} idPrefix="first-run-units" />
+        <View style={{ marginTop: SPACE.s2 }}>
+          <Button palette={palette} label={w.done} onPress={state.accept} testID="first-run-units-done" />
         </View>
       </View>
     </Sheet>

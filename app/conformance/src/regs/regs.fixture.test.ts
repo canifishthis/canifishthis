@@ -28,6 +28,16 @@ describe("the fixture release itself", () => {
     expect(await refusalOf(openRegsStore(openRegsFixture(), { tiles: `${st.meta.sectionHandles}.000000000000` }))).toBeNull();
   });
 
+  it("(T1446) keyed tiles: the store pairs on the release's own handles, never on the tiles' key prefix", async () => {
+    const K = "0123456789abcdef";
+    const keyed = openRegsFixture();
+    (keyed.manifest.files as Record<string, unknown>)["tile-keys"] =
+      { url: "tile-keys", bytes: 1, gz: 1, format: "tile-keys/1", sha256: `${K}${"0".repeat(48)}` };
+    expect(await refusalOf(openRegsStore(keyed, { tiles: `${K}.000000000000` }))).toBeNull();
+    // the same prefix with no tile-keys of this release: a key would be read as a handle — refused
+    expect((await refusalOf(openRegsStore(openRegsFixture(), { tiles: `${K}.000000000000` })))?.why).toBe("digest");
+  });
+
   it("the Vedder (its akey from taps.json vedder_515; Region 2) opens regs-2 and nothing else", async () => {
     const loader = openRegsFixture();
     const st = await openRegsStore(loader);

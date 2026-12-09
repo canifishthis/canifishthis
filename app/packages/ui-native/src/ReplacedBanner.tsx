@@ -21,7 +21,7 @@ export function ReplacedBanner({ palette, notice }: { palette: Palette; notice: 
                      paddingHorizontal: SPACE.s3, backgroundColor: palette.tint, borderLeftWidth: 3,
                      borderLeftColor: palette.attention, borderBottomWidth: 1, borderBottomColor: palette.line }}>
         <Text numberOfLines={2} style={{ ...TYPE.small, color: palette.ink, flex: 1 }}>{notice.line}</Text>
-        <Text style={{ ...TYPE.metaBold, fontSize: 12.5, color: palette.accent }}>{notice.action}</Text>
+        <Text style={{ ...TYPE.metaBold, color: palette.accent }}>{notice.action}</Text>
       </View>
     </Pressable>
   );

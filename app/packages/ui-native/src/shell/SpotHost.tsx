@@ -12,7 +12,7 @@ import type { MutableRefObject } from "react";
 import { useState } from "react";
 import { View } from "react-native";
 import { nextRating, parkingHere, rereadVisit, reportFailure, spotPageView, spotSaveFailed, tabsAsRail, useBackLayer, useLayoutClass,
-         useSpotShare, visitPageView, type SharePort, type SpotPhotos, type useDayFlow, type useLikeVisit } from "@app/ui";
+         useSpotShare, useUnits, visitPageView, type SharePort, type SpotPhotos, type useDayFlow, type useLikeVisit } from "@app/ui";
 import { folderOf, isUntitled, moveSpot, removeVisit, spotLabel, visitSpot, withVisit, type FolderStore, type Spot } from "@app/data/spots";
 import type { AddVisitOptions } from "@app/ui";
 import type { Camera, TileEndpoints } from "@app/map";
@@ -65,6 +65,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   /** Share (the phone's sheet, the web's share or clipboard): absent: no Share */
   sharePort?: SharePort | null;
 }) {
+  const units = useUnits();   // (T1458) the visit's weather in the reader's units
   const { edit, setEdit, visitEdit, setVisitEdit, photoEdit, spotError, setSpotError, pendingTab, setPendingTab, shownVisit,
           setShownVisit } = spotEdit;
   const { route, tab, back, toTab } = nav;
@@ -199,7 +200,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   );
 
   const visitPage = openId !== null && shown !== null && (
-    <VisitPage palette={palette} theme={theme} vm={visitPageView(viewing, openId, ts)} record={shown} names={names}
+    <VisitPage palette={palette} theme={theme} vm={visitPageView(viewing, openId, ts, units)} record={shown} names={names}
                photoStore={photos?.store} back={spotLabel(viewing)} onBack={() => setShownVisit(null)}
                dayFlow={dayFlow} onRefresh={onRefreshSpots && (() => onRefreshSpots())} refreshing={refreshing}
                // (T1317 E) the last visit too: the spot stays, with no visit (`removeVisit`)

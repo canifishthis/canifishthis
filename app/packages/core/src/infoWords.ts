@@ -47,10 +47,10 @@ export const INFO_CARD_WORDS = {
     chartLine: "deepest chart line",
     /** (T1401) the Secchi depth said as a band: under 2 m, 2 to 5 m, over 5 m */
     clarity: { cloudy: "cloudy", fairly: "fairly clear", clear: "clear" },
-    lengthKm: (km: string) => `${km} km long`,
+    lengthKm: (km: string, mark = "km") => `${km} ${mark} long`,
     atMouth: "at the mouth",
     /** NEW: the warmest reach's modelled August temperature, beside the mouth's */
-    warmest: (c: number) => `warmest ${c} °C`,
+    warmest: (temp: string) => `warmest ${temp}`,
     publicLaunches: (n: number) => `${grouped(n)} public`,
     /** NEW: a public dock / marina at the water, said under the launches */
     dockToo: "dock too",
@@ -171,7 +171,7 @@ export const INFO_CARD_WORDS = {
       mean: (depth: string) => `Average ${depth}`,
       shoal: (pct: number) => `shoal ${pct}%`,
       elevation: (m: string) => `elevation ${m} m`,
-      shoreline: (km: string) => `shoreline ${km} km`,
+      shoreline: (km: string, mark = "km") => `shoreline ${km} ${mark}`,
       report: "survey report",
       dock: "public dock",
       marina: "public marina",

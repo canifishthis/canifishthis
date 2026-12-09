@@ -10,6 +10,7 @@
 import type { Download, DownloadTo, LookBytes, ReleaseFs } from "../install";
 import type { BackgroundNative, BgItem } from "../bgDownload";
 import type { DeviceSpace } from "../boot";
+import type { Rebuild } from "../patch";
 
 export interface Device {
   fs: ReleaseFs;
@@ -33,6 +34,8 @@ export interface Device {
   look?: LookBytes;
   /** (T722 F9) free bytes and what a file holds: the space check before a release download */
   space?: DeviceSpace;
+  /** (T1447) rebuild the new tile archive from the held one and a patch, held to the manifest's sha256 (`patch.ts`) */
+  rebuild?: Rebuild;
 }
 
 export declare function device(fetchImpl?: typeof fetch, bg?: BackgroundNative | null): Device | null;

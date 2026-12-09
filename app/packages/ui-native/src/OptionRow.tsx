@@ -76,10 +76,10 @@ export function OptionRow({ palette, options, value, onChange, shape, label }: {
                 ))}
               </View>
             )}
-            <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.micro, fontSize: 12, fontWeight: "600", opacity: off ? 0.55 : 1,
+            <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.micro, fontWeight: "600", opacity: off ? 0.55 : 1,
                            color: on ? palette.ink : palette.sub }}>{o.t}</Text>
             {o.note && (
-              <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.small, fontSize: 12, lineHeight: 15, color: palette.sub, textAlign: "center",
+              <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.caption, lineHeight: 15, color: palette.sub, textAlign: "center",
                              paddingHorizontal: 4, opacity: off ? 0.55 : 1 }}>{o.note}</Text>
             )}
             {o.tag && (

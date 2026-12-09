@@ -2,7 +2,7 @@
  * THE GAUGE DOTS: the live feed's runtime source and the two layers drawn from it (`gauge-dot`, `gauge-label`), and the
  * colour a dot takes for a mode — composed into the style by `runtime-style.ts`, repainted on a view change by `look.ts`.
  */
-import { reportFailure, TEMP_BANDS } from "@app/core";
+import { GAUGE_CREDIT, reportFailure, TEMP_BANDS } from "@app/core";
 import { STYLE_META, resolveTheme, tempBandColour } from "./style";
 
 /**
@@ -115,7 +115,7 @@ function rampExpression(theme: string): unknown {
  */
 export function gaugeSource(raw: string) {
   return { type: "geojson" as const, data: geojsonData(raw),
-           attribution: "Hydrometric data: Environment and Climate Change Canada" };
+           attribution: GAUGE_CREDIT };
 }
 
 /** (T636, T1313) the ring round a dot whose gauge reports LEVEL (every view; a flow-only gauge has none), px (the others' paper stroke is 2) */

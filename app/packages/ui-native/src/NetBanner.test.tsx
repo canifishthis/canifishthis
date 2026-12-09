@@ -7,9 +7,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NET_WORDS, type DataInput } from "@app/core";
 import { createNet, type Net } from "@app/data";
-import { installCrashHandlers, NetContext, type NetState } from "@app/ui";
+import { installCrashHandlers, NetContext, resetOfflineBanner, type NetState } from "@app/ui";
 import { NetBanner } from "./NetBanner";
 import { LIGHT } from "./theme";
+import { hitArea } from "./regs/hit";
 import { MoreScreen } from "./menu/MoreScreen";
 import { PartPending, RegsWaiting } from "./regs/NetWaiting";
 import { SynopsisLoading } from "./regs/SynopsisLoading";
@@ -18,7 +19,7 @@ import { getSynopsisLoad, cancelSynopsisLoad, declineSynopsisOffer } from "./reg
 import { setSynopsisNet, setSynopsisSource } from "./regs/synopsisSource";
 import { hintsFrom, netInfoConnectivity, type NetInfoLike, type NetInfoStateLike } from "./netInfoConnectivity";
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); setSynopsisNet(null); setSynopsisSource(null); declineSynopsisOffer(); cancelSynopsisLoad(); });
+afterEach(() => { cleanup(); resetOfflineBanner(); vi.restoreAllMocks(); setSynopsisNet(null); setSynopsisSource(null); declineSynopsisOffer(); cancelSynopsisLoad(); });
 
 const state = (net: Net | null, mode: NetState["mode"], over: Partial<NetState> = {}): NetState =>
   ({ net, mode, setting: "auto", setSetting: () => {}, ...over });
@@ -40,6 +41,33 @@ describe("<NetBanner>", () => {
     cleanup();
     banner(state(null, { low: true, why: "setting", offline: false }));
     expect(screen.queryByTestId("net-status")).toBeNull();
+  });
+});
+
+describe("<NetBanner> close while offline (T1470)", () => {
+  const view = (v: NetState) => <NetContext.Provider value={v}><NetBanner palette={LIGHT} onPress={() => {}} /></NetContext.Provider>;
+  it("offline: a Close button (44 px, named) hides the bar and it stays hidden while offline", () => {
+    const { rerender } = render(view(state(null, OFFLINE)));
+    const close = screen.getByTestId("net-status-close");
+    expect(close.getAttribute("aria-label")).toBe(NET_WORDS.banner.close);
+    expect(hitArea(close.getAttribute("data-hitslop")!)!.w).toBeGreaterThanOrEqual(44);
+    expect(hitArea(close.getAttribute("data-hitslop")!)!.h).toBeGreaterThanOrEqual(44);
+    fireEvent.click(close);
+    expect(screen.queryByTestId("net-status")).toBeNull();
+    rerender(view(state(null, { ...OFFLINE })));              // still offline (a new state object): still closed
+    expect(screen.queryByTestId("net-status")).toBeNull();
+    rerender(view(state(null, GOOD)));                        // back online, then offline again: said once more
+    rerender(view(state(null, OFFLINE)));
+    expect(screen.getByTestId("net-status")).toBeTruthy();
+  });
+  it("a slow line has no Close button; the settings link still opens More", () => {
+    const press = vi.fn();
+    const { unmount } = render(<NetContext.Provider value={state(null, SLOW)}><NetBanner palette={LIGHT} onPress={press} /></NetContext.Provider>);
+    expect(screen.queryByTestId("net-status-close")).toBeNull();
+    unmount();
+    render(<NetContext.Provider value={state(null, OFFLINE)}><NetBanner palette={LIGHT} onPress={press} /></NetContext.Provider>);
+    fireEvent.click(screen.getByTestId("net-status"));
+    expect(press).toHaveBeenCalled();
   });
 });
 

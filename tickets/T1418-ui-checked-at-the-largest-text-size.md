@@ -1,10 +1,10 @@
 # T1418 — Every screen checked at the phone's largest text size
 
-Status: IN PROGRESS — filed 2026-12-04; for 0.12.0 (T1411); first pass #649; owner answers Part 1 #661 (merged), layout C Part 2 #663; Report chips grow to 2x on feat/T1418-rules-header-chips; past 1.3x the Rules tab's land notes scroll (his pick) on feat/T1418-rules-land-notes; small-map scale/credit/mark in T1435; Help never idle on Android in T1451
+Status: DONE — 9fc3609cb (#649), 2e8aefc70 (#661), 590185e9c (#663), 149278f3d (#666), 2d0ea6c3d (#671, the land-notes pick); small maps in T1435 (ba5929ab4 #652, 8962292d7 #676); Help in T1451 (#667). (tidy 2026-12-08: merged, ticket left open)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1418 | Every screen checked at the phone's largest text size | IN PROGRESS | 04788b3d7, 835af8b88, ac1ad42ac, 7e3895cff, 89f2bdbaf, 094b40c6c, 9e78e96e4, ee86a3c1d, 6aad8a002, e467c8706, 6c87ef5bc | the owner looks at the land-notes picture (`T1418-rules-land-notes.jpg`); T1435 small maps; T1451 Help |
+| T1418 | Every screen checked at the phone's largest text size | DONE | 04788b3d7, 835af8b88, ac1ad42ac, 7e3895cff, 89f2bdbaf, 094b40c6c, 9e78e96e4, ee86a3c1d, 6aad8a002, e467c8706, 6c87ef5bc | — |
 
 Source: owner 2026-12-04: "add a ticket for testing ui with largest text size too".
 

@@ -57,4 +57,4 @@ Official sources:
 • Fisheries and Oceans Canada, freshwater salmon regulations: https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/index-eng.html
 • Water Survey of Canada, river flow and level data: https://wateroffice.ec.gc.ca
 
-Important: The app's initial download includes a large data package (approximately 500 MB). For the best experience, I recommend downloading and setting up the app while connected to Wi-Fi.
+Important: The app's initial download includes a large data package (approximately 300 MB). For the best experience, I recommend downloading and setting up the app while connected to Wi-Fi.

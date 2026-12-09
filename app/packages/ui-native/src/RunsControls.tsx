@@ -217,7 +217,7 @@ export function RunDaySlider({ pentad, today, playing, onPentad, onPlay, season,
         </View>
         <View pointerEvents="none" style={{ height: 16 }}>
           {w > 0 && MONTH_PENTADS.map((p, m) => (
-            <Text key={m} style={{ ...TYPE.month, fontSize: 12, lineHeight: 15, position: "absolute", left: x(p), color: palette.sub }}>
+            <Text key={m} style={{ ...TYPE.month, lineHeight: 15, position: "absolute", left: x(p), color: palette.sub }}>
               {MONTH_LETTER[m]}
             </Text>
           ))}

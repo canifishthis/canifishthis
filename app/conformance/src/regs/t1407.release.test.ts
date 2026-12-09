@@ -37,6 +37,16 @@ describe.skipIf(!at.dir)(`T1407 / T797 E5 on the live release (${at.dir ?? at.re
         "Possession limits are a different rule."]]);
   });
 
+  it("Kinbasket Lake's kokanee \"How this was decided\" ends on the lake's own 10, never a total across both regions", async () => {
+    // (T1407 follow-up, Android proof 2026-12-08) the fish sheet's answer line said "10 a day here, for all of Regions 4
+    // and 7A together.": the same false claim the multi sheet had, on another screen
+    const p = await page("wbk:328961767", 0, 7, 15, "Wednesday");
+    const keys = [...new Set([...JSON.stringify(p).matchAll(/"open":"([^"]+)"/g)].map((m) => m[1]!))];
+    const sheets = keys.map((k) => JSON.stringify(p.sheet(k as SheetKey) ?? null));
+    expect(sheets.filter((t) => /kokanee/i.test(t) && /10 a day here/.test(t)).length).toBeGreaterThan(0);
+    expect(sheets.filter((t) => /Regions 4 and 7A together/.test(t))).toEqual([]);
+  });
+
   it("the Vedder (Region 2 only): the whitefish total over every Region 2 water, the three picked lines", async () => {
     expect(multi(await page("gnis:3062", 0, 7, 15, "Wednesday")).filter((l) => /whitefish/.test(l[0]!)).map((l) => l.slice(0, 3)))
       .toEqual([["In one day, you may keep up to 15 whitefish from all waters in Region 2 together.",

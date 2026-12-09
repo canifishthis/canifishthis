@@ -37,4 +37,12 @@ describe("(T552 item 5) Runs asks again for a new release", () => {
     // the asker names the handles of the tiles it holds (no parent effect), and a sync epoch asks fresh
     expect(args).toEqual([{ handles: "a", fresh: false }, { handles: "b", fresh: false }, { handles: "b", fresh: true }]);
   });
+
+  it("(T1446) keyed tiles: it asks for the handles the caller names (the release's), never the tiles' key prefix", async () => {
+    const args: unknown[] = [];
+    const source = { latest: async (a?: unknown) => { args.push(a); return null; } };
+    renderHook(() => useRunTiming({ source, wanted: true, paired: true, tiles: "ab12cd34ef56ab12.1", handles: "70ae251e968ca3b2", now: NOW }));
+    await act(async () => {});
+    expect(args).toEqual([{ handles: "70ae251e968ca3b2", fresh: false }]);
+  });
 });

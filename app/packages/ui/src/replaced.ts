@@ -154,14 +154,15 @@ export function reloadOnce(o: { store: () => SessionStore; entry: string | null;
 }
 
 /** The web's look at the site: is a chunk that would not load gone because the site was deployed since this page opened? */
-export type SiteProbe = (chunkUrl: string | null) => Promise<"replaced" | "live" | "unknown">;
+export type SiteProbe = (chunkUrl: string | null) => Promise<"replaced" | "live" | "present" | "unknown">;
 
 /**
  * The site probe over `f`: `entry`, this page's entry script's path (null: none known, a dev server — nothing can be
  * told); `site`, the site's own page (`/`). The chunk is asked for again, fresh: a 404, and the site's page (fresh) no
  * longer names this page's entry — `replaced` (the site was deployed since this page opened); a 404 while it still names
- * it — `live` (the chunk is missing from the live deploy: a defect); any other answer (it loads now) — `unknown`. No
- * answer at all: the fetch's own failure (the line's), thrown; (T1016 review) both asks are aborted after `timeoutMs`.
+ * it — `live` (the chunk is missing from the live deploy: a defect); (T1016, crash b99224ef706d45c9) a 2xx that is not an
+ * HTML page — `present` (the chunk is there: the first load failed on the line); any other answer — `unknown`. No answer at all: the fetch's
+ * own failure (the line's), thrown; (T1016 review) both asks are aborted after `timeoutMs`.
  */
 export function siteProbe(f: typeof fetch, entry: string | null, site: string, timeoutMs = LOOK_MS): SiteProbe {
   return async (chunkUrl) => {
@@ -170,6 +171,8 @@ export function siteProbe(f: typeof fetch, entry: string | null, site: string, t
     const timer = setTimeout(() => stop.abort(), timeoutMs);
     try {
       const r = await f(chunkUrl, { cache: "no-store", signal: stop.signal });
+      // (review) a page in its place (an SPA fallback, a captive portal) is not the chunk: told apart by its type
+      if (r.ok) return /text\/html/i.test(r.headers.get("content-type") ?? "") ? "unknown" : "present";
       if (r.status !== 404) return "unknown";
       const page = await f(site, { cache: "no-store", signal: stop.signal });
       if (!page.ok) throw new Error(`the site's page could not be read to explain a missing chunk: ${site}: HTTP ${page.status}`);
@@ -201,6 +204,16 @@ function unanswered(e: unknown, x: unknown): Error {
   return out;
 }
 
+/** (T1016, crash b99224ef706d45c9, owner 2026-12-08) A chunk that loads when asked again: the first load failed on the
+ *  line, not in this app. Said with the crash server's `network` words ("fetch failed"), as a NEW error (the part's own
+ *  error is never written). The part loads it again on its next ask (`part.tsx`: a failed load is forgotten). */
+function loadsNow(e: unknown): Error {
+  const was = e instanceof Error ? e : new Error(String(e));
+  const out = new Error(`fetch failed, then the chunk loaded when asked again (the line, not this app): ${was.message}`, { cause: e });
+  out.name = was.name;
+  return out;
+}
+
 /**
  * The second look (core `setFailureTriage`). A probe's failure: a data 404 is reported as it is (the server answered it;
  * a pointer that does not answer leaves it unexplained); a chunk asked again with no answer is reported as the line's
@@ -213,6 +226,7 @@ export function replacedTriage(o: { state: ReplacedState; data: ReplacedProbe | 
   return (e) => {
     const chunk = o.site ? missingChunk(e) : null;
     if (chunk) return within(o.site!(chunk.url).then((v): unknown => {
+      if (v === "present") return loadsNow(e);
       if (v !== "replaced") return e;
       o.state.raise({ kind: "code", release: null });
       return replacedError("code", { opened: null, live: null, cause: e });

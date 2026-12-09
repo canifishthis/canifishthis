@@ -27,11 +27,13 @@ import { VerifyError } from "../fetchVerified";
 import { fetchResilient, NetError, type Net } from "../net";
 import { compatible, loadManifest, ManifestError, parseManifestText, readsRelease, type Held, type Manifest, type StageOutcome } from "../manifest";
 import { sha256Hex } from "../sha256";
+import { tilesPaired, TILE_KEYS_FILE, type TileKeysMap } from "../tileKeys";
 import type { WaterSource } from "../index";
 import type { SourceOptions } from "./source";
 import { bigFiles, dataFiles, dropSpentPack, heldFrom, heldManifest, heldPath, install, installBytes, pointerFor, POINTER as POINTER_PATH, prune, readHeld, roomBytes, sameSet,
          synopsisPath, writeHeld, type LookBytes, type Progress, type ReleaseFs } from "./install";
 import { rawFetch } from "./assets";
+import type { Rebuild } from "./patch";
 import type { BackgroundNative, BgItem, BgJob } from "./bgDownload";
 import { withLiveSalmon, type SalmonFeedSource } from "../feed/salmon";
 import { releaseLoader, ReleaseError, type DbName, type Opener, type ReleaseLoader,
@@ -57,6 +59,8 @@ export interface ReleasePlatform {
     /** (T738) what the device holds of each big file now: the bar counts them from the first moment (`tally.ts`) */
     look?: LookBytes;
     space?: DeviceSpace;
+    /** (T1447) rebuild an update's tiles from the held archive and a patch (`patch.ts`) */
+    rebuild?: Rebuild;
   } | null;
 }
 
@@ -144,6 +148,12 @@ export interface Booted {
   loader: ReleaseLoader;
   /** Paint, decoded — null on a web start that did not wait for it (`paintFirst: false`; `loader.paint()` has it). */
   paint: Paint | null;
+  /**
+   * (T1446) The tiles' key map (`tile-keys`), read and checked while the set opens, so the map never draws keyed tiles
+   * without it: null when the release ships none (the tiles' ids are its handles). A file that does not decode fails
+   * the open, as a release that cannot be paired does.
+   */
+  tileKeys: TileKeysMap | null;
   source: WaterSource;
   /** Where the map reads a release-relative path from: a local file on native, the release root on the web. */
   locate(path: string): string;
@@ -199,7 +209,8 @@ export interface StageOptions {
 export function queueItems(m: Manifest, held: Held | null, base: string): BgItem[] {
   return [
     ...dataFiles(m, held).map((f) => ({ url: `${base}${f.url}`, file: "data", bytes: f.e.bytes, path: f.path, whole: true })),
-    ...bigFiles(m, held).map((b) => ({ url: `${base}${b.url}`, file: b.file, bytes: b.e.bytes, path: b.path })),
+    // (T1447) the tiles' patch in place of the archive when one rebuilds it from the held tiles
+    ...bigFiles(m, held).map((b) => { const q = b.patch ?? b; return { url: `${base}${q.url}`, file: b.file, bytes: q.e.bytes, path: q.path }; }),
   ];
 }
 
@@ -342,10 +353,13 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     if (o.focus) loader.focus(o.focus);
     // (T256) a Regulations-first start draws its page before paint: the map asks for it when it is shown
     let paint: Paint | null = null;
+    const keys = loader.tileKeys();               // (T1446) a few kB, fetched beside paint; the map needs it to draw
+    keys.catch(() => {});
     if (o.paintFirst !== false) {
       o.onStage?.("paint");
       paint = await loader.paint();
     }
+    const tileKeys = await keys;
     const held: Held = { tiles: m.tiles.current?.id ?? null, basemap: m.basemap?.id ?? null,
                          assets: m.tiles.assets?.id ?? null, release: m.data_release, files: {} };
     const stage = async (next: Manifest, onProgress?: (p: Progress) => void): Promise<StageOutcome> => {
@@ -365,7 +379,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       }
       return { kind: "staged", held: pointerFor(next) };
     };
-    return { manifest: m, held, loader, paint, source: makeReleaseSource(loader, { feed: o.feed }),
+    return { manifest: m, held, loader, paint, tileKeys, source: makeReleaseSource(loader, { feed: o.feed }),
              locate: (path) => `${o.releaseBase}${path}`, update: Promise.resolve(null), rolledBack: null, applied: null,
              stage, latest: m };
   }
@@ -418,7 +432,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     await handOver(latest, old, metered);
     o.onStage?.("install");
     held = await install(latest, dev.fs, dev.download, o.releaseBase, old, (p) => o.onProgress?.(p), dev.toDisk,
-                         () => writeHeld(dev.fs, PREVIOUS, old), rawFetch(f), dev.look);
+                         () => writeHeld(dev.fs, PREVIOUS, old), rawFetch(f), dev.look, dev.rebuild);
   }
   if (!held) {
     if (!latest) throw new BootError(`first run: the manifest could not be read (${unread ?? "no answer"})`, true);
@@ -449,7 +463,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       if (!downAt && p.of > 0 && p.bytes >= p.of) { downAt = clockNow(); console.info(`[setup] downloaded in ${downAt - t0} ms`); }
       last = p;
       o.onProgress?.(p);
-    }, dev.toDisk, undefined, rawFetch(f), dev.look);
+    }, dev.toDisk, undefined, rawFetch(f), dev.look, dev.rebuild);
     console.info(`[setup] installed ${clockNow() - (downAt || t0)} ms after the last byte`);
     // (T272) THE SECOND STAGE goes on through opening the set: the manifest, paint, core (the steps below)
     const p = last as Progress | null;    // set by the callback above
@@ -472,6 +486,8 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     const t = m.tiles.current;
     if (t && !(t.id && compatible(m.tiles.compatible, t.id)))
       throw new ReleaseError(`release ${m.data_release}: tiles ${t.id ?? "(no id)"} are not in ${m.tiles.compatible}`);
+    const unpaired = t?.id ? tilesPaired(m, t.id) : null;      // (T1446) keyed tiles: by its own tile-keys, exactly
+    if (unpaired) throw new ReleaseError(unpaired);
     const dir = `release/${h.release}`;
     const loader = releaseLoader(m,
       o.platform.releaseSource(m, { base: o.releaseBase, cache, held: h, fetch: f, net: o.net ?? null }),
@@ -488,9 +504,10 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     openStep(2);
     const tPaint = clockNow();
     await loader.db("core");                      // opened in place on a phone: the first file any question needs
+    const keys = await loader.tileKeys();         // (T1446) the tiles' key map: a few kB, checked against the handles
     openStep(3);
     console.info(`[setup] opened ${h.release}: manifest + paint ${tPaint - t0} ms, core ${clockNow() - tPaint} ms`);
-    return { m, loader, paint };
+    return { m, loader, paint, keys };
   };
 
   let set: Awaited<ReturnType<typeof openSet>>;
@@ -574,7 +591,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       while (remetered !== null && remetered !== rule) { rule = remetered; await handOver(next, now, rule); }
       stagingOf = next;
       const h = await install(next, dev.fs, dev.download, o.releaseBase, now, onProgress, dev.toDisk,
-                              () => writeHeld(dev.fs, PREVIOUS, now), rawFetch(f), dev.look);
+                              () => writeHeld(dev.fs, PREVIOUS, now), rawFetch(f), dev.look, dev.rebuild);
       // (T722 F6) after each install: what it made (a new tile folder, the new rule book) is marked with the rest
       await outOfBackup(o.noBackup, dev, next);
       staged = h;
@@ -602,7 +619,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   update.catch(() => {});        // a failed update leaves the held set in force (install never swapped)
 
   const loader = withLiveSalmon(set.loader, o.salmonFeed);
-  return { manifest: set.m, held: now, loader, paint: set.paint,
+  return { manifest: set.m, held: now, loader, paint: set.paint, tileKeys: set.keys,
            source: makeReleaseSource(loader, { feed: o.feed }),
            locate: (path) => dev.fileUri(`release/${path}`), update, rolledBack, applied, stage,
            ...(dev.background ? { remeter } : {}), latest };
@@ -636,6 +653,9 @@ export function bootSaid(i: { booted: Pick<Booted, "manifest" | "held" | "rolled
   return { kind: "nothing" };
 }
 
+/** (T1446) Keyed tiles whose map was not read: no feature resolves to a section, no section's state reaches a feature. */
+const UNREAD_KEYS: TileKeysMap = { id: "unread", handle: () => null, key: () => null };
+
 /**
  * The map's three files from the release when the manifest names them, else the development endpoints (`ENDPOINTS.tiles`)
  * — until the human-run tile rebuild writes a tile version folder (P18), the release names no tiles and no mask.
@@ -644,12 +664,15 @@ export function bootSaid(i: { booted: Pick<Booted, "manifest" | "held" | "rolled
  * (T404) `dev.assets` is REQUIRED: the caller passes its environment's folder (`ENDPOINTS.tiles.assets`), so the map can
  * never fall back to some other environment's host.
  */
-export function releaseTiles(b: Pick<Booted, "manifest" | "locate">,
+export function releaseTiles(b: Pick<Booted, "manifest" | "locate"> & Partial<Pick<Booted, "tileKeys">>,
                              dev: { atlas: string; basemap: string; outside: string; assets: string }):
-    { atlas: string; basemap: string; outside: string; assets: string } {
+    { atlas: string; basemap: string; outside: string; assets: string; keys: TileKeysMap | null } {
   const t = b.manifest.tiles;
   const assets = t.assets ? b.locate(t.assets.url).replace(/\/?$/, "/") : null;
   return {
+    // (T1446) the key map of KEYED tiles (the release ships `tile-keys`), handed with the atlas it belongs to. Null: the
+    // tiles' ids are the release's handles. Keyed tiles with no map read resolve NOTHING (never a key read as a handle).
+    keys: b.manifest.files[TILE_KEYS_FILE] ? (b.tileKeys ?? UNREAD_KEYS) : null,
     atlas: t.current ? b.locate(t.current.url) : dev.atlas,
     basemap: b.manifest.basemap ? b.locate(b.manifest.basemap.url) : dev.basemap,
     outside: t.mask ? b.locate(t.mask.url) : dev.outside,

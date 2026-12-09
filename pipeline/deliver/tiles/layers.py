@@ -431,7 +431,30 @@ _RETIRED_LABELS: tuple[LayerSpec, ...] = (
     ),
 )
 
-LABELS: tuple[LayerSpec, ...] = ()
+_AREA_LABEL_WHY = (
+    "(T1394, T1396; T1401's finding) WHERE AN AREA'S NAME IS WRITTEN: one point per feature of the polygon layer it names, "
+    "derived from that written layer file alone (`export.export_area_labels`). A point label on a POLYGON is placed once per "
+    "polygon piece per tile, so an area cut by tile edges and by its own islands was named once per piece: \"Tidal water\" "
+    "over and over along the coast, \"Stave Lake\" three times, \"Say Nuth Khaw Yum Park\" twice. The style's label of the "
+    "polygon layer reads this one instead (`label.sourceLayer`, layers.source.json), with the polygon layer's own filter, so "
+    "the point carries what that filter and the label read and nothing else. Inside the feature's biggest piece (pole of "
+    "inaccessibility), plus one per wide tile it fills (`export.label_points`).\n\n"
+    "DECORATIVE: no identity, not tapped (a tap is the polygon's). Built in a pass of its own (`alone`), no point thinned.")
+
+#: (T1394) the area labels: {point layer: the polygon layer it names} is `export.AREA_LABELS`
+LABELS: tuple[LayerSpec, ...] = (
+    LayerSpec(name="lake_label", geometry="point", ladder="none", minzoom=8, decorative=True, alone=True,
+              attrs=("name", "area_m2"),
+              why=_AREA_LABEL_WHY + " A lake (not a stream's polygon) from z8, where `lake_name` hands over; `area_m2` the "
+                  "lake's own, which the label's zoom ladder and sort key read; first drawn at its lake's first zoom."),
+    LayerSpec(name="park_label", geometry="point", ladder="none", minzoom=6, decorative=True, alone=True,
+              attrs=("name", "kind"),
+              why=_AREA_LABEL_WHY + " A park; `kind` is what splits `park` from `park_closed`."),
+    LayerSpec(name="tidal_water_label", geometry="point", ladder="none", minzoom=9, decorative=True, alone=True,
+              attrs=("name",),
+              why=_AREA_LABEL_WHY + " The tidal water, read as ONE area (its pieces dissolved): the open sea and the "
+                  "estuaries join, so a river mouth is not named once per removed stream piece."),
+)
 
 # NOT BUILT ANY MORE — kept as a record of a decision, not as a layer.
 #

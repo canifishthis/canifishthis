@@ -32,7 +32,7 @@ describe("the Facts tiles' plain words", () => {
     expect([1.5, 2, 3.3, 5, 5.1, 9].map((m) => clear(m).sub)).toEqual([
       "cloudy · 1987", "fairly clear · 1987", "fairly clear · 1987", "fairly clear · 1987", "clear · 1987", "clear · 1987"]);
     expect(clear(4, null).sub).toBe("fairly clear");
-    expect([1.5, 3.3, 9].map((m) => infoTiles(lake(m, 1987), "feet")!.tiles[0]!.answer)).toEqual(["5 ft", "11 ft", "30 ft"]);
+    expect([1.5, 3.3, 9].map((m) => infoTiles(lake(m, 1987), "imperial")!.tiles[0]!.answer)).toEqual(["5 ft", "11 ft", "30 ft"]);
     expect([1.5, 3.3, 9].map((m) => clear(m).answer)).toEqual(["1.5 m", "3.3 m", "9 m"]);
   });
   it("each road class says what it means", () => {

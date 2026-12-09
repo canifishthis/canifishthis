@@ -1,10 +1,10 @@
 # T1450 — The kept Android emulator can lose the app when it shuts down soon after an install
 
-Status: IN PROGRESS — filed 2026-12-06 for 0.12.0 (T1411); left (Claude): the PR's checks, then the merge queue
+Status: DONE — 8ae75ffc1 (#667). (tidy 2026-12-08: merged, ticket left open)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1450 | The kept Android emulator can lose the app when it shuts down soon after an install | IN PROGRESS | 986c81eed, dbfc5ea26 | PR checks + merge |
+| T1450 | The kept Android emulator can lose the app when it shuts down soon after an install | DONE | 986c81eed, dbfc5ea26, 8ae75ffc1 | — |
 
 Source: Claude, 2026-12-06, from the T1418 follow-up (#661) and the T1324 chat. On n1_pixel_mapbox,
 t1324-speed-check ran `install -r` (18:38:16), `adb root` / unroot, and the session shut the emulator down at 18:38:41.

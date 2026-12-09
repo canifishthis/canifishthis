@@ -106,9 +106,9 @@ export function UpdatesLogPage({ c, palette }: { c: UpdatesLogControls; palette:
     <>
       <Text style={{ ...TYPE.body, color: palette.sub }}>{W.intro}</Text>
       <View testID="updates-log-head" style={{ gap: 2, borderTopWidth: 1, borderTopColor: palette.line, paddingTop: SPACE.s2 }}>
-        <Text selectable style={{ ...TYPE.figure, fontSize: 12, color: palette.ink }}>{headApp}</Text>
-        <Text selectable style={{ ...TYPE.figure, fontSize: 12, color: palette.sub }}>{headData}</Text>
-        <Text testID="updates-log-status" selectable style={{ ...TYPE.figure, fontSize: 12, color: palette.sub }}>
+        <Text selectable style={{ ...TYPE.figureSmall, color: palette.ink }}>{headApp}</Text>
+        <Text selectable style={{ ...TYPE.figureSmall, color: palette.sub }}>{headData}</Text>
+        <Text testID="updates-log-status" selectable style={{ ...TYPE.figureSmall, color: palette.sub }}>
           {status.join("\n")}
         </Text>
         {r?.phase === "app-too-old" && (
@@ -156,18 +156,18 @@ export function UpdatesLogPage({ c, palette }: { c: UpdatesLogControls; palette:
           <View key={row.key} testID="updates-log-row" accessibilityLabel={row.label}
                 style={{ paddingVertical: SPACE.s2 - 2, borderTopWidth: 1, borderTopColor: palette.line, gap: 1 }}>
             <View style={{ flexDirection: "row", gap: SPACE.s2 }}>
-              <Text style={{ ...TYPE.figure, fontSize: 12, color: palette.sub, width: 64 }}>{row.time}</Text>
+              <Text style={{ ...TYPE.figureSmall, color: palette.sub, width: 64 }}>{row.time}</Text>
               <Text style={{ ...TYPE.bodyStrong, fontSize: 13, color: palette.ink, width: 84 }}>{row.source}</Text>
               <Text style={{ ...TYPE.bodyStrong, fontSize: 13, flex: 1,
                              color: toneColour(palette, errorTone(row.kind === "failed" || row.kind === "app-too-old", "ink")) }}>
                 {row.result}
               </Text>
             </View>
-            <Text selectable style={{ ...TYPE.figure, fontSize: 12, color: palette.sub }}>
+            <Text selectable style={{ ...TYPE.figureSmall, color: palette.sub }}>
               {[row.detail, row.change].filter(Boolean).join("   ")}
             </Text>
             {row.problem && (
-              <Text selectable style={{ ...TYPE.figure, fontSize: 12, color: palette.closed }}>{row.problem}</Text>
+              <Text selectable style={{ ...TYPE.figureSmall, color: palette.closed }}>{row.problem}</Text>
             )}
           </View>
         ))}

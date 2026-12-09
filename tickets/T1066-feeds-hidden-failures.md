@@ -1,10 +1,10 @@
 # T1066 — Two hidden failures in the feeds code: the HYDAT release check and the DFO cache readers
 
-Status: IN PROGRESS (lane wt-T1066-feeds, branch fix/T1066-feeds-hidden-failures; built, PR open).
+Status: DONE — 67e8cc5df (#681). Not proven: the workflow edits in a live Actions run. (tidy 2026-12-08: merged, ticket left open)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1066 | Two hidden failures in the feeds code: the HYDAT release check and the DFO cache readers | IN PROGRESS — wt-T1066-feeds | | merge the PR |
+| T1066 | Two hidden failures in the feeds code: the HYDAT release check and the DFO cache readers | DONE | 67e8cc5df | — |
 
 Source: the 0.9.1 chat's finds on T1021 (its restart page of 2026-11-24, in git history). Owner rule `no-silent-fallbacks`.
 

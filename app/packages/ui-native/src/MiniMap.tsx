@@ -86,7 +86,7 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
                        paddingVertical: 7, paddingHorizontal: 13,
                        backgroundColor: palette.card, borderWidth: 1,
                        borderColor: palette.line, ...palette.lift }}>
-          <Text style={{ ...TYPE.micro, fontSize: 12, color: palette.sub }}>{hint}</Text>
+          <Text style={{ ...TYPE.micro, color: palette.sub }}>{hint}</Text>
         </View>
       )}
     </View>

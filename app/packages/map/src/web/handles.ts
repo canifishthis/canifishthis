@@ -7,6 +7,7 @@ import type { MapHandle, MapRenderer } from "../contract";
 import type { WebRenderer } from "./renderer";
 import { LABEL_SOURCE_LAYERS, type LabelTarget, type TileSections } from "../colouring";
 import { COPY_SOURCE, type CopyTarget, type WaterCopy } from "../water-copy";
+import { featureOfSection, sectionOfFeature } from "../tile-keys";
 
 /**
  * Feature-state on the atlas, by source-layer: the target the profile colouring writes to. The labels go straight to
@@ -15,7 +16,8 @@ import { COPY_SOURCE, type CopyTarget, type WaterCopy } from "../water-copy";
  */
 export const atlasTarget = (m: maplibregl.Map, r: WebRenderer, copy: WaterCopy, to: CopyTarget): LabelTarget => ({
   setState: (sourceLayer, id, s) => {
-    m.setFeatureState({ source: "atlas", sourceLayer, id }, s);
+    const f = featureOfSection(id);                 // (T1446) the handle's atlas feature: its key
+    if (f !== null) m.setFeatureState({ source: "atlas", sourceLayer, id: f }, s);
     // (T175) a label for one of the water copy's sections is the copy's label too — the one pathway
     const fresh = copy.fresh(id, s);
     if (fresh) to.set(id, fresh);
@@ -43,8 +45,10 @@ export function publicSections(m: maplibregl.Map): TileSections {
   const out: Record<string, number[]> = {};
   for (const layer of LABEL_SOURCE_LAYERS) {
     const ids: number[] = [];
-    for (const f of m.querySourceFeatures("atlas", { sourceLayer: layer }))
-      if (typeof f.id === "number") ids.push(f.id);
+    for (const f of m.querySourceFeatures("atlas", { sourceLayer: layer })) {
+      const h = typeof f.id === "number" ? sectionOfFeature(f.id) : null;     // (T1446) the key -> its handle
+      if (h !== null) ids.push(h);
+    }
     out[layer] = ids;
   }
   return out;

@@ -20,8 +20,14 @@
  * SHIELDS (`useSwipeShield`): on a body that also holds things a finger works on (the Conditions view's route map, gauge
  * minimap and chart), those things wear a shield. A press that lands on one claims the drag for it: the swipe does not
  * follow and does not move, however sideways the drag. The text, the estimate and the reading around them still swipe.
+ * (T1427) A row that scrolls sideways inside a body (the forecast days under `HorizonPicker`) wears one too: its own drag.
+ *
+ * (T1427) ACTIVATION ON A PHONE: a detector with no shield under it (the Rules body, the headers) goes active on the
+ * recogniser's own offsets, natively, so the page's vertical scroll cannot take a sideways swipe while JS answers; one
+ * with a shield under it activates by hand (T300, `swipeActivation.native.ts`). The thresholds are `@app/core` `SWIPE`
+ * and the offsets below: active past 15 px sideways, failed past 12 px up or down first, never from a 24 px edge zone.
  */
-import { createContext, useContext, useMemo, useRef, type ComponentProps } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { Animated, View, useWindowDimensions } from "react-native";
 import { GestureDetector, usePanGesture, type PanGestureConfig } from "react-native-gesture-handler";
 import type { ConditionsFit, WaterView } from "@app/core";
@@ -46,7 +52,14 @@ export function ViewSwipe({ swipe, children, style, testId = "view-swipe", fill 
   const x = useContext(SwipeOffsetContext) ?? own;
   // when a shielded thing was last pressed (see useSwipeShield) — a drag that began on one is that thing's
   const heldAt = useRef(-Infinity);
-  const shield = useRef<Shield>(() => { heldAt.current = now(); }).current;
+  // (T1427) how many shielded things are mounted under this detector: none, and a phone activates the pan natively (no JS
+  // round trip for the page's scroll to win: swipeActivation.native.ts); one or more, by hand so a shielded press fails it
+  const [shields, setShields] = useState(0);
+  const shield = useRef<Shield>({
+    hold: () => { heldAt.current = now(); },
+    mount: () => { setShields((n) => n + 1); return () => setShields((n) => n - 1); },
+  }).current;
+  const shielded = shields > 0;
   // the edge zones are the SCREEN's (the system's edge gestures), so a start is measured against the window
   const width = useRef(0);
   width.current = useWindowDimensions().width;
@@ -65,14 +78,14 @@ export function ViewSwipe({ swipe, children, style, testId = "view-swipe", fill 
       runOnJS: true, disableReanimated: true, enabled: swipe.enabled, testID: testId,
       activeOffsetX: [-15, 15], failOffsetY: [-12, 12],
       // (T300) a phone activates the pan by hand, so a shielded press fails it before it takes the touch (swipeActivation)
-      ...activateByHand(held),
+      ...activateByHand(held, shielded),
       onBegin: (e) => { begun = now(); live = swipe.starts(e.absoluteX, width.current); },
       onUpdate: (e) => { if (live && held()) live = false; if (live) x.setValue(swipe.offset(e.translationX)); },
       // `canceled` when the system cancelled the swipe after it went active: that is not a release
       onDeactivate: (e) => { if (live && !e.canceled && !held()) swipe.release(e.translationX, e.translationY, e.velocityX); },
       onFinalize: () => { live = false; home(); },
     } satisfies PanGestureConfig, WEB_PAGE_PROPS);
-  }, [swipe, x, testId]);
+  }, [swipe, x, testId, shielded]);
   const gesture = usePanGesture(config);
   return (
     <GestureDetector gesture={gesture} {...WEB_PAGE_PROPS}>
@@ -107,17 +120,20 @@ export function SwipeFollow({ children }: { children: React.ReactNode }) {
   return <Animated.View style={[{ flex: 1 }, x ? { transform: [{ translateX: x }] } : null]}>{children}</Animated.View>;
 }
 
-type Shield = () => void;
+/** A detector's shield: `hold` marks a press on a shielded thing; `mount` counts one mounted (returns its unmount). */
+type Shield = { hold: () => void; mount: () => () => void };
 const SHIELD_MS = 400;
 const ShieldContext = createContext<Shield | null>(null);
 
 /**
- * Props for the root View of something a finger works on (a map canvas, a chart): a press on it keeps the view swipe
- * off for that drag. Outside a `ViewSwipe` it is nothing. Touch for fingers; pointer for a mouse on the web.
+ * Props for the root View of something a finger works on (a map canvas, a chart, a row that scrolls sideways): a press on
+ * it keeps the view swipe off for that drag. Outside a `ViewSwipe` it is nothing. Touch for fingers; pointer for a mouse
+ * on the web. (T1427) Mounted, it also tells its detector a shielded thing is there (see `activateByHand`).
  */
 export function useSwipeShield(): { onTouchStart?: () => void; onPointerDown?: () => void } {
-  const hold = useContext(ShieldContext);
-  return hold ? { onTouchStart: hold, onPointerDown: hold } : {};
+  const shield = useContext(ShieldContext);
+  useEffect(() => shield?.mount(), [shield]);
+  return shield ? { onTouchStart: shield.hold, onPointerDown: shield.hold } : {};
 }
 
 /**
@@ -156,7 +172,8 @@ export interface WaterViews {
 
 export const WaterViewsContext = createContext<WaterViews | null>(null);
 
-/** A plain wrapper wearing the shield, for a thing that cannot take the props itself (the chart). */
-export function SwipeShield({ children }: { children: React.ReactNode }) {
-  return <View {...useSwipeShield()}>{children}</View>;
+/** A plain wrapper wearing the shield, for a thing that cannot take the props itself (the chart, a sideways scroll row). */
+export function SwipeShield({ children, style }: { children: React.ReactNode;
+  style?: import("react-native").StyleProp<import("react-native").ViewStyle> }) {
+  return <View {...useSwipeShield()} style={style}>{children}</View>;
 }

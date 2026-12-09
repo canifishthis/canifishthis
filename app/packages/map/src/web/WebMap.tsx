@@ -50,6 +50,7 @@ import { useDepthFine, useDrawn, useRegion, useVisible } from "./useVisible";
 import { useWebMapRefs } from "./refs";
 import { useMe } from "./useMe";
 import { useFirstSeen } from "./firstSeen";
+import { setTileKeys } from "../tile-keys";
 
 /**
  * (T409, owner 2026-11-05) BUILT WHEN FIRST SEEN: until the map's box is seen (`web/firstSeen.ts`: under the Shell's
@@ -69,6 +70,8 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
                       style,
                       gauges, onVisible, onDepthFine, pins, bare, creditsChip, cornerButton, fit, basemap, trace, info, onImageryError, lockTo,
                       zoomControls, zoomButtons = true, status, standing, lakes, salmon, method, issue, halves, runs, marks, onPressMark, me, insetTop = 0, cornerHeight, insetBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, veil, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
+  // (T1446) the atlas's key map in force BEFORE any effect reads or writes a feature (`tile-keys.ts`, the one boundary)
+  setTileKeys(at.keys);
   const refs = useWebMapRefs(onError);
   // (T243) the camera's own glides jump while the OS asks for reduced motion (`motion.ts`)
   useEffect(() => {

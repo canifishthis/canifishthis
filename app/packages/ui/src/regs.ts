@@ -16,7 +16,7 @@
  * default to T09's two functions (T21 bound them when it drew the page).
  */
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { accessNeedsWeights, buildRegsPage, offlineAs, reported, headerOf, methodClassOn, pageAccessNotices as coreAccessNotices, partAccess, reportFailure, NO_ACCESS_DRAW, ACCESS_FAILED_DRAW, type AccessDraw,
+import { accessNeedsWeights, buildRegsPage, imperialDeep, offlineAs, reported, headerOf, methodClassOn, pageAccessNotices as coreAccessNotices, partAccess, reportFailure, NO_ACCESS_DRAW, ACCESS_FAILED_DRAW, type AccessDraw,
          salmonCardLive, tapDay, type AccessNotice, type Day, type RegsInputs,
          type PartPlaces, type RegsPage, type RegsTarget, type SalmonCardLiveVM,
          type Weekday, type Who, bcNow, now as clockNow, pagePlaceChips, placeDrainIds, type PlaceChip } from "@app/core";
@@ -34,6 +34,7 @@ const oneByOne = (): boolean => (globalThis as { __regsOneByOne?: boolean }).__r
 import { useFeedVersion } from "./feedVersion";
 import { searchIndexOf } from "./hooks/water";
 import { useBcToday } from "./today";
+import { useUnits } from "./units";
 import type { MapEntries } from "./waterMap";
 
 // ── the store ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -356,7 +357,9 @@ export function useSalmonCard(loader: SalmonLoader | null, store: Pick<RegsStore
   const dfo = useFeedVersion("dfo");
   const key = `salmon:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${pageSubjectKey(page?.subject ?? null)}:`
     + `${page?.akey ?? ""}:${dayKey}` + (retry ? `:r${retry}` : "");
-  return useAsync(async () => (asks ? salmonCardFor(loader!, store!, page!, on) : null), `${key}#${dfo}`, asks, key);
+  const card = useAsync(async () => (asks ? salmonCardFor(loader!, store!, page!, on) : null), `${key}#${dfo}`, asks, key);
+  const units = useUnits();   // (T1458) the card's size limits, as the page's: "50 cm (19.7 in)" under Imperial
+  return useMemo(() => (units === "metric" || !card.value ? card : { ...card, value: imperialDeep(card.value, units) } as typeof card), [card, units]);
 }
 
 /**
@@ -442,14 +445,15 @@ export function useRegsPage(inputs: RegsInputs | null, who: Who, today: Day, dow
   // (T53) `downstream`: an unnamed reach's named water down its flow — the header's label slot (core `downstreamLabel`);
   // (T517) `names`: the parts as the water's map names them (`useMapEntries`) — the header's and the Parts sheet's;
   // (T1140) `places`: whether another part has other rules — the header's line to the parts (`useMapEntries`)
+  const units = useUnits();   // (T1458) Imperial: every legal number with its imperial figure in brackets
   return useMemo(() => {
     if (!inputs) return null;
     const t = openProbe.on() ? performance.now() : 0;
-    const page = buildRegsPage(inputs, { today, who, downstream, names, places });
+    const page = buildRegsPage(inputs, { today, who, downstream, names, places, units });
     if (t) openProbe.span("build", performance.now() - t);
     return page;
   },
-    [inputs, who, today.month, today.day, downstream, names, places]);
+    [inputs, who, today.month, today.day, downstream, names, places, units]);
 }
 
 // ── (T286) the waters on screen, read before they are tapped ─────────────────────────────────────────────────────────────

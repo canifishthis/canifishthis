@@ -61,3 +61,9 @@ Release r-cb33c6f1a341, read with `pipeline.deliver.store.release.province_store
   #695; no live row has one). The lake / water word reads the page's own kind (item, else key), as the page noun does.
 - Pictures (Kinbasket Lake, Kokanee sheet, Dec 7, web 900 and 390, light and dark): `tickets/T1411-files/step5-built/before-T1407-*.png`,
   `tickets/T1411-files/step5-built/after-T1407-*.png`.
+
+## Follow-up (2026-12-08, batch 4 Android proof)
+The fish sheet's "How this was decided" answer line still said "So: 10 a day here, for all of Regions 4 and 7A
+together." on Kinbasket Lake (picture from the Android run): the same false claim, built by `decided.ts` `poolResult`.
+On a two-region total (`scope.both`) it now says the water's number only ("So: 10 a day here."), as the owner's
+"A: Talk about this lake". Test on the live release: `t1407.release.test.ts` (fails without the fix).

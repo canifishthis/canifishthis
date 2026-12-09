@@ -19,8 +19,10 @@ def test_the_filter_keeps_drawn_landuse_and_river_lines_and_drops_the_wetland():
     # T202 (owner 2026-10-27): the undrawn wetland stand-in is dropped; see LANDUSE_STANDIN for how to bring it back
     assert "wetland" not in kept and B.LANDUSE_STANDIN == ()
     assert not kept & {"park", "national_park", "nature_reserve", "military", "residential", "farmland"}
-    # every water polygon stays; of its lines only the rivers; of its label points only the sea's
-    assert f["water"] == ["any", ["==", "$type", "Polygon"],
+    # (T1440) of the water polygons the inland lakes go, river areas and the sea stay; of its lines only the rivers; of
+    # its label points only the sea's
+    assert f["water"] == ["any", ["all", ["==", "$type", "Polygon"],
+                                  ["any", ["!in", "kind", "water", "lake"], ["in", "kind_detail", "river"]]],
                           ["all", ["==", "$type", "LineString"], ["in", "kind", "river"]],
                           ["all", ["==", "$type", "Point"], ["!in", "kind", "water", "lake"]]]
     assert set(B.WATER_LINES_DROPPED) == {"stream"}
@@ -128,3 +130,37 @@ def test_the_grid_rewrites_only_its_layers():
     assert out["landuse"]["extent"] == 1024 and out["landuse"]["features"][0]["properties"] == {"kind": "wood"}
     assert out["roads"]["extent"] == 4096
     assert out["roads"]["features"][0]["geometry"]["coordinates"] == [[1, 1], [403, 7]]
+
+
+def test_tile_join_keeps_river_areas_and_the_sea_and_drops_the_inland_lakes(tmp_path):
+    """(T1440) The filter as tile-join itself reads it: OSM inland lake polygons (kind water / lake, any detail but
+    river) are gone, river areas, the ocean, reefs, river lines and the sea's label points stay."""
+    import subprocess
+
+    import mapbox_vector_tile
+    sq = lambda x: {"type": "Polygon", "coordinates": [[[x, 49.0], [x + 0.01, 49.0], [x + 0.01, 49.01],
+                                                         [x, 49.01], [x, 49.0]]]}
+    feats = [
+        ({"kind": "water"}, sq(-123.00), False),                               # untagged natural=water: a pond
+        ({"kind": "water", "kind_detail": "lake"}, sq(-122.98), False),
+        ({"kind": "lake"}, sq(-122.96), False),
+        ({"kind": "water", "kind_detail": "reservoir"}, sq(-122.94), False),
+        ({"kind": "water", "kind_detail": "river"}, sq(-122.92), True),         # a wide river as an area
+        ({"kind": "ocean"}, sq(-122.90), True),
+        ({"kind": "reef"}, sq(-122.88), True),
+        ({"kind": "river"}, {"type": "LineString", "coordinates": [[-122.86, 49.0], [-122.85, 49.01]]}, True),
+        ({"kind": "sea", "name": "Strait"}, {"type": "Point", "coordinates": [-122.84, 49.005]}, True),
+        ({"kind": "lake", "name": "Pond"}, {"type": "Point", "coordinates": [-122.83, 49.005]}, False),
+    ]
+    src = tmp_path / "water.geojsonl"
+    src.write_text("\n".join(json.dumps({"type": "Feature", "properties": {**p, "id": i}, "geometry": g})
+                             for i, (p, g, _) in enumerate(feats)))
+    raw, out = tmp_path / "raw.pmtiles", tmp_path / "out.pmtiles"
+    subprocess.run(["tippecanoe", "-q", "-f", "-o", str(raw), "-Z10", "-z10", "-l", "water", "--no-feature-limit",
+                    "--no-tile-size-limit", "--no-tiny-polygon-reduction", str(src)], check=True)
+    subprocess.run(["tile-join", "-q", "-f", "-o", str(out), "-j", json.dumps(B.feature_filter()), str(raw)],
+                   check=True)
+    from pipeline.deliver.tiles.basemap_roads import tiles_at
+    kept = {f["properties"]["id"] for *_, t in tiles_at(out, 10)
+            for f in mapbox_vector_tile.decode(t).get("water", {}).get("features", [])}
+    assert kept == {i for i, (_, _, keep) in enumerate(feats) if keep}

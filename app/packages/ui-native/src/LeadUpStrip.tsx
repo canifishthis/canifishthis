@@ -34,7 +34,7 @@ export function LeadUpStrip({ view, palette }: { view: LeadUpView; palette: Pale
 
       {view.gauge ? (
         <View style={{ gap: 6 }}>
-          <Text testID="leadup-unit" style={{ ...TYPE.micro, fontSize: 12, color: palette.faint }}>
+          <Text testID="leadup-unit" style={{ ...TYPE.micro, color: palette.faint }}>
             {view.gauge.unit}
           </Text>
           <View>
@@ -71,13 +71,13 @@ function WeatherTable({ days, palette }: { days: NonNullable<LeadUpView["weather
   const R = LEAD_UP_WORDS.rows;
   const cell = (h: number) => ({ height: h, justifyContent: "center", alignItems: "center" } as const);
   const rowLine = { borderTopWidth: 1, borderTopColor: palette.line } as const;
-  const num = { ...TYPE.figure, fontSize: 12, color: palette.ink } as const;
+  const num = { ...TYPE.figureSmall, color: palette.ink } as const;
   return (
     <View testID="leadup-table" style={{ flexDirection: "row" }}>
       <View testID="leadup-rows" style={{ width: LABEL }}>
         {[[R.day, DAY], [R.sky, ROW], [R.temp, TEMP], [R.rain, ROW], [R.wind, ROW]].map(([t, h], i) => (
           <View key={String(t)} style={{ height: h as number, justifyContent: "center", ...(i ? rowLine : {}) }}>
-            <Text style={{ ...TYPE.micro, fontSize: 12, color: palette.faint }}>{t}</Text>
+            <Text style={{ ...TYPE.micro, color: palette.faint }}>{t}</Text>
           </View>
         ))}
       </View>
@@ -85,8 +85,8 @@ function WeatherTable({ days, palette }: { days: NonNullable<LeadUpView["weather
         <View key={d.day} testID="leadup-day" accessible role="group" accessibilityLabel={d.label}
               style={{ flex: 1, minWidth: 0 }}>
           <View style={cell(DAY)}>
-            <Text style={{ ...TYPE.small, fontSize: 12, color: palette.ink }}>{d.weekday}</Text>
-            <Text style={{ ...TYPE.small, fontSize: 12, color: palette.faint }}>{d.date}</Text>
+            <Text style={{ ...TYPE.caption, color: palette.ink }}>{d.weekday}</Text>
+            <Text style={{ ...TYPE.caption, color: palette.faint }}>{d.date}</Text>
           </View>
           <View style={{ ...cell(ROW), ...rowLine }}>
             {d.icon ? <Icon name={d.icon} colour={palette.ink} size={20} /> : <Text style={{ ...TYPE.small, color: palette.faint }}>{d.sky}</Text>}

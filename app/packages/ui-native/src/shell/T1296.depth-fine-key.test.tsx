@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { createDepthUnitSetting, DepthUnitRoot, LayoutWidthContext } from "@app/ui";
+import { createUnitsSetting, UnitsRoot, LayoutWidthContext } from "@app/ui";
 import { InfoFoot } from "./InfoFoot";
 import { LIGHT } from "../theme";
 
@@ -22,7 +22,7 @@ const info = (fine: boolean) => ({
 // (T1401) the key is the card the one Key chip opens
 const show = (fine: boolean, saved: string | null = null) => {
   const r = render(<LayoutWidthContext.Provider value={390}>
-    <DepthUnitRoot setting={createDepthUnitSetting({ read: () => saved, write: () => {} })}><InfoFoot col={info(fine)} palette={LIGHT} theme="light" /></DepthUnitRoot>
+    <UnitsRoot setting={createUnitsSetting({ read: () => saved, write: () => {} })}><InfoFoot col={info(fine)} palette={LIGHT} theme="light" /></UnitsRoot>
   </LayoutWidthContext.Provider>);
   fireEvent.click(screen.getByTestId("map-key-chip"));
   return r;

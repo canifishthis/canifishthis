@@ -37,7 +37,7 @@ export function SpotRow({ row, palette, onOpen, onShow, onMove, photoStore }: {
                    resizeMode="cover" accessibilityLabel="" />
           ) : (
             <Text maxFontSizeMultiplier={LABEL_SCALE}
-                  style={{ ...TYPE.micro, fontSize: 12, fontWeight: "700", letterSpacing: 0, width: "100%", textAlign: "center",
+                  style={{ ...TYPE.micro, fontWeight: "700", letterSpacing: 0, width: "100%", textAlign: "center",
                            color: palette.faint }}>{SPOTS_LIST_WORDS.noPhoto}</Text>
           )}
         </View>
@@ -45,7 +45,7 @@ export function SpotRow({ row, palette, onOpen, onShow, onMove, photoStore }: {
           <Text style={{ ...TYPE.name, fontSize: 17, color: palette.ink }} numberOfLines={1}>{row.title}</Text>
           {/* The reading is what it WAS, not what it is. A spot is a record of a day. */}
           <Text testID={`spot-row-${row.id}`}
-                style={{ ...TYPE.small, fontSize: 12, lineHeight: 17, color: palette.sub, marginTop: 3 }}>
+                style={{ ...TYPE.caption, lineHeight: 17, color: palette.sub, marginTop: 3 }}>
             {row.lines}
           </Text>
         </View>
@@ -57,7 +57,7 @@ export function SpotRow({ row, palette, onOpen, onShow, onMove, photoStore }: {
                    backgroundColor: pressed ? palette.wash : palette.card,
                  })}>
         <Icon name="map" colour={palette.accent} size={20} />
-        <Text style={{ ...TYPE.micro, fontSize: 12, fontWeight: "600", color: palette.accent }}>
+        <Text style={{ ...TYPE.micro, fontWeight: "600", color: palette.accent }}>
           {SPOTS_MENU.show}
         </Text>
       </Pressable>
