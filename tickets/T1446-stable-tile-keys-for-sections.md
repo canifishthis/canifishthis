@@ -65,9 +65,11 @@ taps resolve to the same section on web + phone. Size: M. Depends: none.
 - [x] 2026-12-08 — Keyed tiles were never on a phone (no release named them; Android ran on the old tiles). How to prove them: local release first, prove in batch 6, staging release now, or hold? → "C: Staging release now" (2026-12-08). Done as: a local `build --hold-latest` in the batch 4 worktree with the promoted keyed tiles, the staging site at 0.12.0, `deploy/staging/upload.sh` with MIN_APP_VERSION=0.12.0 (no release branch, no rc tag), then both phones against staging.
 - [x] 2026-12-08 — The staging upload republishes run timing for the new tiles, and upload.sh runs that workflow only from
   origin's release/0.12.0, which the cut makes: phones on local data, push release/0.12.0 now, or wait for the cut?
-  → "B: Push release/0.12.0 now". Done as: release/0.12.0 pushed at batch 4's commit for the upload, then deleted
-  from origin once the run-timing workflow finished, so `pipeline release --cut` makes it properly (it refuses a
-  branch that exists).
+  → "B: Push release/0.12.0 now". Pushed at a13b4eed1; the upload was never sent (answer below).
+- [x] 2026-12-08 — Owner: "cant we just merge this untested megre both then cut and do test?" → yes: the staging
+  detour stops; batch 4 and batch 6 merge on their checks, the keyed tiles are proven in the phone pass after the cut.
+- [x] 2026-12-08 — release/0.12.0 could not be deleted (a repository rule protects release/*), and `release --cut`
+  refuses a branch that exists → "A: You delete it": the owner deletes it on GitHub before the cut.
 
 ## Review (independent, 2026-12-08)
 - Fixed (6decf7a74): the regs store and Runs read the tile version's prefix as section_handles, which keyed tiles
