@@ -1,6 +1,6 @@
 # T1480 — Layers: the ground cards' tags spill out ("Needs a connection" over Corridors, "None saved" over its text)
 
-Status: OPEN — owner 2026-12-09 to place: 0.12.0 before the cut, or 0.12.1
+Status: OPEN — 0.12.0, before the cut (owner 2026-12-09)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -9,6 +9,9 @@ Status: OPEN — owner 2026-12-09 to place: 0.12.0 before the cut, or 0.12.1
 Source: owner 2026-12-09 screenshot (an iPhone, Layers sheet, offline), "make sure current version on ios doesnt look
 like this too". Checked the same day on `n1_iphone_mapbox`, 0.12.0 build 50, offline: the same
 (`T1480-files/ios-0.12.0-b50-layers-offline.png`).
+
+## Owner
+- [x] 2026-12-09 — Fix in 0.12.0 before the cut, or 0.12.1? → "0.12.0, before the cut (Recommended)" (2026-12-09)
 
 ## What is wrong
 With three ground cards (Map, Satellite, Corridors: Corridors is new in 0.12.0, T1411) each card is a third of the
