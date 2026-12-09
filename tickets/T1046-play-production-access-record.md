@@ -52,7 +52,10 @@ the closed test running and the log current; apply on 2026-12-07 if ≥12 stayed
 
 ## Owner
 
-- [ ] 2026-11-23 — In Play Console (Testing > Closed testing > Testers) check that at least 12 testers are opted in; write the count, the 12th tester's opt-in time and any opt-out in the clock table of `docs/play-production-access/README.md` (or tell Claude). Every tester opted in on 2026-11-23, so the earliest application is 2026-12-07.
+- [x] 2026-11-23 — In Play Console (Testing > Closed testing > Testers) check that at least 12 testers are opted in; write the count, the 12th tester's opt-in time and any opt-out in the clock table of `docs/play-production-access/README.md` (or tell Claude). Every tester opted in on 2026-11-23, so the earliest application is 2026-12-07.
+  → 2026-12-08: "i already have more then 12 opt in for over 14 days now. the feedback is all in the draf ts we have in
+  repo here." Recorded in the README clock. Claude's recommendation the same day: apply now with 0.11.0 (build 50 on
+  Closed), not wait for 0.12.0.
 - [ ] 2026-11-23 — When Play Console > Monitor and improve > Ratings and reviews > Testing feedback shows anything, tell Claude (no API): it is logged in `feedback-log.md` and ticketed.
 - [ ] 2026-11-23 — Fill the TODOs at the end of `docs/play-production-access/questionnaire-draft.md` (recruiting pick, usage numbers, age group, installs range, vitals crash / ANR rates).
 - [ ] 2026-12-07 — On or after this date: Play Console > Dashboard > "Apply for production", pasting the answers in your own words; then tell Claude the date and, within about 7 days, Google's answer.

@@ -89,6 +89,7 @@ are short and neutral, in our words; no quotes that identify anyone (the tickets
 | F72 | 2026-12-03 | in-app report (prod) | R-15 | production (0.11.0 era) | The map lags when panning around | T1376 | open (planned for 0.12.1; measured on the Mapbox map first, T1376) | — |
 | F84 | 2026-12-05 | in-app report (staging) | R-16 | 0.11.0 staging iPhone | On a water's page, swiping left or right did not change tabs | T1427 #1 | in progress (owner picked 0.12.0 on 2026-12-08; batch 4 builds it) | — |
 | F85 | 2026-12-05 | in-app report (staging) | R-16 | 0.11.0 staging iPhone | A feature ask: after saving a spot, its dot on the map could not be tapped | T1427 #2 | in progress (owner picked 0.12.0 on 2026-12-08; batch 4 builds it) | — |
+| F89 | 2026-12-05 | in-app report (staging) | R-16 | 0.11.0 staging iPhone | Trying to pan the map made the whole screen scroll (the Info tab's small map) | T1419 | in progress (fixed in main for slow drags, #625, shipping in 0.12.0; a fast flick on Android still scrolls the page, T1419's open pick) | — |
 
 ## Crash reports (automatic)
 
@@ -136,12 +137,12 @@ The D rows are in `developer-finds.md` (same columns; left out of the questionna
 
 ## Counts (refresh before applying)
 
-As of 2026-12-08: 88 rows. 30 tester rows (tags T-1 … T-6, TF-1, TF-2, CT-1 … CT-3; some may be the same person), 25 in-app
+As of 2026-12-08: 89 rows. 30 tester rows (tags T-1 … T-6, TF-1, TF-2, CT-1 … CT-3; some may be the same person), 26 in-app
 report rows (tags R-1 … R-16), 33 crash rows, plus the developer rows in `developer-finds.md`. By status: 53 fixed (41 in a
 shipped release or worker deploy, 3 of them with the owner's read pending: F21, F25, F34; 12 fixed on `main` for 0.12.0: F42,
 F61, F62, F65, F67, F68, F69, F70, F76, F77, F78, F86), 1 answered with no change by the owner's pick (F49), 3 closed as
-noise or declined (F55, F60, F66), 19 in progress, 12 open. Rows added 2026-12-08: F87 (a web code file that loaded when asked
-again, T1016) and F88 (a one-off web map line error, T1365). Rows moved 2026-12-08: F79–F85 (the owner put T1426 and T1427 in
+noise or declined (F55, F60, F66), 20 in progress, 12 open. Rows added 2026-12-08: F87 (a web code file that loaded when asked
+again, T1016) F88 (a one-off web map line error, T1365) and F89 (panning the Info tab's small map scrolled the page, the owner's own T1419). Rows moved 2026-12-08: F79–F85 (the owner put T1426 and T1427 in
 0.12.0), the rows whose ticket closed on `main` (listed above), F66 (declined), F75 (feeds worker on production), F71 (part in
 0.12.0), F72 (0.12.1). **When 0.12.0 reaches testers:** each `0.12.0 (pending)` becomes `0.12.0` and its status `fixed`
 (F71: `0.12.0 (part)`), and the batch 4 rows F79–F85 get the same once batch 4 has merged. Play Console testing feedback:
