@@ -13,6 +13,9 @@
   T1437 Newport Creek), E6 in the build, names (229 part names, 1,179 subtitles, 1 water name; dump tool in the chat's
   scratchpad: zz-names-dump.test.ts, never committed), side_why 7. Owner: "Within" wording as built + T1473; binding
   diff "B: maps of the big ones first" (Cheslatta, Rainbow, West Road, Liard) -> ask again before --accept-diff.
+  Maps shown (T1474-files): West Road right; Cheslatta, Rainbow, Liard pieces, an R2 tributary wrongly get a
+  neighbour's base rules. Owner: "Ship and ticket this for 0.12.1 ..." -> T1474; the binding diff is ACCEPTED for
+  0.12.0 (the real staging run takes --accept-diff on the diff it writes).
   Defects to fix: doubled "(Region N boundary)" in 66 part names; Will Creek "km 17.6 -> km 17.6". Then 23 candidate
   app failures, 11 golden pages, pipeline data tier, fast-fail rerun alone.
 - Taken by: Claude (handover chat, 2026-12-09); before: the batch 4 chat handed this to a new chat (owner 22:00, "start a new chat to finish everything
