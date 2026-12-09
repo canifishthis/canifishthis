@@ -330,6 +330,9 @@ def test_no_format_moves_so_every_0_11_app_still_reads_the_release():
     v011 = max((v for v in apps if v.startswith("0.11.")), key=app_gate.ver)
     m = {"files": {n: {"format": f} for n, f in built_formats().items()}}
     need = app_gate.needs(m, apps)
+    # T1446 (batch 4) raised tile-keys/1 to 0.12.0 on purpose (keyed tiles, MUST_KNOW): not a T1191 format move.
+    raised_elsewhere = {"tile-keys/1"}
+    need = {k: v for k, v in need.items() if k not in raised_elsewhere}
     assert all(v is not None and app_gate.ver(v) <= app_gate.ver(v011) for v in need.values()), need
 
 

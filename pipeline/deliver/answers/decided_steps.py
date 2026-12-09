@@ -35,6 +35,7 @@ from __future__ import annotations
 import re
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from pipeline.deliver.answers import engine as E
 from pipeline.deliver.answers.common import AnswersError
 from pipeline.deliver.answers.trout.down import OTHER, QUIET, _order
 
@@ -297,7 +298,10 @@ def check(flow: Mapping, fish: str, cells: Sequence[Tuple[Optional[str], Mapping
             if not holds:
                 raise DecidedStepsError(f"{at}{fish}: step {r.key} ({s['role']}) is no role the answer gives it")
             spp, exc, ro = getattr(r, "species", None), getattr(r, "except_", None), getattr(r, "origin", None)
-            if (spp and fish not in spp) or (exc and fish in exc):
+            # the engine's own test (`engine._covers`): a size-free rainbow rule holds a steelhead too (T623 S12/S15;
+            # the 2026-12-09 build refused the Similkameen's "Rainbow and cutthroat trout catch and release" on ST)
+            covers = E._covers(r, fish) if getattr(r, "x", None) is not None else fish in spp
+            if (spp and not covers) or (exc and fish in exc):
                 raise DecidedStepsError(f"{at}{fish}: step {r.key} ({s['role']}) is a rule for other fish")
             if ro and not any(o in (None, ro) for o in holds):
                 raise DecidedStepsError(f"{at}{fish}: step {r.key} ({s['role']}) holds for {ro} fish only")

@@ -163,6 +163,21 @@ def test_the_check_stops_a_step_whose_rule_does_not_hold_for_the_fish():
         DS.check(DS.flow_of([(None, d)], rule, CULTUS), "RB", [(None, d)], rule)
 
 
+def test_a_size_free_rainbow_rule_holds_for_a_steelhead_as_the_engine_says():
+    """The 2026-12-09 build: the Similkameen's "Rainbow and cutthroat trout catch and release" (RB, CT, no size band) sets
+    the steelhead row where no steelhead rule applies; the check asks the engine's `_covers`, not the literal list."""
+    sim = DownRule("similkameen::r1", 0, None, "Similkameen River", ("quota", "Rainbow and cutthroat trout catch and "
+                   "release"), "8", ("RB", "CT"), (), None, x={"species": ["RB", "CT"], "take": 0})
+    banded = DownRule("z8::rb_band", 0, None, "Region 8", ("quota", "Rainbow trout 30-50 cm"), "8", ("RB",), (), None,
+                      x={"species": ["RB"], "lengths": [{"min_cm": 30, "max_cm": 50, "take": 1}]})
+    rules = {0: sim, 1: banded}.__getitem__
+    d = dec("release", 0, (0, "governs", None))
+    DS.check(DS.flow_of([(None, d)], rules, ("Similkameen River",)), "ST", [(None, d)], rules)
+    d = dec("release", 1, (1, "governs", None))
+    with pytest.raises(DS.DecidedStepsError, match=r"step z8::rb_band \(sets\) is a rule for other fish"):
+        DS.check(DS.flow_of([(None, d)], rules, ("Region 8",)), "ST", [(None, d)], rules)
+
+
 @pytest.mark.parametrize("pin", ["A_CHECK_HOLDS", "A_CHECK_LAST_DECIDING", "A_SETTER_SURVIVES_UNIQUE"])
 def test_each_pin_off_silences_its_proof(monkeypatch, pin):
     monkeypatch.setattr(DS, pin, False)
