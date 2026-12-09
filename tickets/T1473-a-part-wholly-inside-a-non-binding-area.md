@@ -19,3 +19,6 @@ composer says "Inside <area>" only where the area is why the part exists (`namin
 List every part, over the whole release, whose two ends are the same area's boundary (or that lies wholly inside any
 area that does not bind it): how many, which areas, what each reads now. Propose the wording as options A-D with
 pictures (web first), the owner picks. Size: S-M.
+
+Also seen in the same review: Will Creek part 2 reads "km 17.6 → km 17.6" (both ends river-polygon ends at one km); one
+case, look at it with these.

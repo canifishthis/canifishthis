@@ -119,7 +119,12 @@ function namingArea(e: PlacePiece, areas: AreasTable): AreaWords | null {
 
 function endSaid(ends: EndsTable, token: string, side: "lo" | "hi", rb: string | null): string {
   const w = endWords(ends, token, side);
-  return rb ? `${w} ${PLACE_WORDS.regionLine(rb.split("|"))}` : w;
+  if (!rb) return w;
+  const codes = rb.split("|");
+  // an end whose own words already name the region line ("Region 5 boundary") says it once: the 0.12.0 names review
+  // (2026-12-09) found 66 "Mouth → Region 5 boundary (Region 5 boundary)"
+  if (codes.every((c) => new RegExp(`\\bRegion ${c}\\b`, "i").test(w))) return w;
+  return `${w} ${PLACE_WORDS.regionLine(codes)}`;
 }
 
 /** One entry's scope words (rule 2), before telling alike entries apart. */

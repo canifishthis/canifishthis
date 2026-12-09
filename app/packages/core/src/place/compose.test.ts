@@ -15,7 +15,8 @@ const AREAS: AreasTable = {
   "na:slesse": { kind: "no_access", long: "Slesse RTA", short: "Slesse RTA" },
 };
 const ENDS = { mouth: ["Mouth"], source: ["Source", "to:the source"], exch: ["Exchamsiks River confluence"],
-               euch: ["Euchiniko River confluence"], bridge: ["Canyon Bridge"] };
+               euch: ["Euchiniko River confluence"], bridge: ["Canyon Bridge"], r5: ["Region 5 boundary"],
+               r3a: ["Region 3 boundary (km 14.7)"], r3b: ["Region 3 boundary (km 19.2)"] };
 const fact = (f: Partial<PlaceFact> = {}): PlaceFact =>
   ({ v: 1, shape: "stem", ch: 0, areas: [], why: [], rb: { lo: null, hi: null }, ...f });
 const stem = (lo: string | null, hi: string | null, f: Partial<PlaceFact> = {}, km?: [number, number]): PlacePiece =>
@@ -33,6 +34,13 @@ describe("composeNames: the grammar (T1191)", () => {
       .toEqual(["Mouth → Euchiniko River confluence (Region 7A boundary)", "Euchiniko River confluence → Source"]);
     expect(names("Fraser River", [stem("mouth", "bridge", { rb: { lo: null, hi: "3|5" } }), stem("bridge", "source")]).names[0])
       .toBe("Mouth → Canyon Bridge (Regions 3 and 5 boundary)");
+  });
+
+  it("rule 2, stem: an end whose words already name the region line says it once (names review 2026-12-09)", () => {
+    expect(names("Willow River", [stem("mouth", "r5", { rb: { lo: null, hi: "5" } }), stem("r5", "source")]).names)
+      .toEqual(["Mouth → Region 5 boundary", "Region 5 boundary → Source"]);
+    expect(names("Shrimpton Creek", [stem("r3a", "r3b", { rb: { lo: "3", hi: "3" } }), stem("mouth", "r3a")]).names[0])
+      .toBe("Region 3 boundary (km 14.7) → Region 3 boundary (km 19.2)");
   });
 
   it("rule 2, side: plain 'Side channel' / 'N side channels' (Q9); 'Main channel' for mouth → source beside them (Q10)", () => {
