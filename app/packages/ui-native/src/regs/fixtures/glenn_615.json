@@ -377,10 +377,7 @@
   "dayWord": "Mon",
   "dot": "open",
   "name": "Glenn Creek",
-  "place": {
-   "full": "Mouth → Source",
-   "short": "Mouth → Source"
-  },
+  "place": null,
   "tabs": [
    {
     "label": "What you can keep",
@@ -604,6 +601,47 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here.",
+         "aside": [
+          {
+           "by": 3147,
+           "effect": "Replaced by Region 4",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 4 · base rule",
+           "role": "possession",
+           "rule": 3147,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 4 · base rule",
+           "role": "sets",
+           "rule": 3138,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "Lowers the limit",
+           "level": "Region 4 · base rule",
+           "role": "narrows",
+           "rule": 3140,
+           "words": "At most 2 trout and char a day from streams"
+          }
+         ]
+        },
         "head": "Keep · 2 total from these 4 · counts toward the 5",
         "here": [
          {
@@ -646,6 +684,47 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here.",
+         "aside": [
+          {
+           "by": 3147,
+           "effect": "Replaced by Region 4",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 4 · base rule",
+           "role": "possession",
+           "rule": 3147,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 4 · base rule",
+           "role": "sets",
+           "rule": 3138,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "Lowers the limit",
+           "level": "Region 4 · base rule",
+           "role": "narrows",
+           "rule": 3140,
+           "words": "At most 2 trout and char a day from streams"
+          }
+         ]
+        },
         "head": "Keep · 2 total from these 4 · counts toward the 5",
         "here": [
          {
@@ -688,6 +767,47 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here.",
+         "aside": [
+          {
+           "by": 3147,
+           "effect": "Replaced by Region 4",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 4 · base rule",
+           "role": "possession",
+           "rule": 3147,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 4 · base rule",
+           "role": "sets",
+           "rule": 3138,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "Lowers the limit",
+           "level": "Region 4 · base rule",
+           "role": "narrows",
+           "rule": 3140,
+           "words": "At most 2 trout and char a day from streams"
+          }
+         ]
+        },
         "head": "Keep · 2 total from these 4 · counts toward the 5",
         "here": [
          {
@@ -732,6 +852,55 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here.",
+         "aside": [
+          {
+           "by": 3147,
+           "effect": "Replaced by Region 4",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 4 · base rule",
+           "role": "possession",
+           "rule": 3147,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 4 · base rule",
+           "role": "sets",
+           "rule": 3138,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "Lowers the limit",
+           "level": "Region 4 · base rule",
+           "role": "narrows",
+           "rule": 3140,
+           "words": "At most 2 trout and char a day from streams"
+          },
+          {
+           "by": null,
+           "effect": "A limit inside the total",
+           "level": "Region 4 · base rule",
+           "role": "caps",
+           "rule": 3139,
+           "words": "At most 1 rainbow trout or cutthroat trout over 50 cm (20 in) a day"
+          }
+         ]
+        },
         "head": "Keep · 2 total from these 4 · counts toward the 5",
         "here": [
          {
@@ -780,6 +949,63 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 5 a day here.",
+         "aside": [
+          {
+           "by": 3147,
+           "effect": "Replaced by Region 4",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 4 · base rule",
+           "role": "possession",
+           "rule": 3147,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": 1275,
+           "effect": "Lifted by Duncan River",
+           "level": "Region 4 · base rule",
+           "role": "lifted",
+           "rule": 3139,
+           "words": "At most 1 rainbow trout or cutthroat trout over 50 cm (20 in) a day"
+          },
+          {
+           "by": 1275,
+           "effect": "Lifted by Duncan River",
+           "level": "Region 4 · base rule",
+           "role": "lifted",
+           "rule": 3140,
+           "words": "At most 2 trout and char a day from streams"
+          },
+          {
+           "by": null,
+           "effect": "Counts toward this total",
+           "level": "Region 4 · base rule",
+           "role": "counts",
+           "rule": 3138,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": null,
+           "level": "Lardeau River · its tributaries",
+           "role": "sets",
+           "rule": 1412,
+           "words": "Keep up to 5 rainbow trout a day"
+          }
+         ]
+        },
         "head": "Keep · counts toward the 5",
         "here": [
          {
@@ -833,6 +1059,71 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Release every one here.",
+         "aside": [
+          {
+           "by": 3147,
+           "effect": "Replaced by Region 4",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 4 · base rule",
+           "role": "possession",
+           "rule": 3147,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": 1573,
+           "effect": "Replaced by Trout Lake",
+           "level": "Region 4 · base rule",
+           "role": "replaced",
+           "rule": 3138,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": 1573,
+           "effect": "Replaced by Trout Lake",
+           "level": "Region 4 · base rule",
+           "role": "replaced",
+           "rule": 3140,
+           "words": "At most 2 trout and char a day from streams"
+          },
+          {
+           "by": 1573,
+           "effect": "Replaced by Trout Lake",
+           "level": "Region 4 · base rule",
+           "role": "replaced",
+           "rule": 3141,
+           "words": "At most 1 Dolly Varden/bull trout a day"
+          },
+          {
+           "by": 1573,
+           "effect": "Replaced by Trout Lake",
+           "level": "Duncan River · its tributaries",
+           "role": "replaced",
+           "rule": 1276,
+           "words": "Keep up to 2 Dolly Varden/bull trout a day"
+          },
+          {
+           "by": null,
+           "effect": null,
+           "level": "Trout Lake · its tributaries",
+           "role": "sets",
+           "rule": 1573,
+           "words": "Release all Dolly Varden/bull trout in tributaries"
+          }
+         ]
+        },
         "head": "Put it back",
         "here": [],
         "src": [
