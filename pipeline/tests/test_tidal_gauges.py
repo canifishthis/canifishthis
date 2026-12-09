@@ -142,7 +142,7 @@ def test_the_live_record_flags_mission_and_port_mann_and_not_hope(request):
     """WHOLE VALUE against the live HYDAT (review 2026-10-22): the 7 lower-Fraser roster stations plus the 4 the
     record calls tidal outside the roster (08MH025 a DFO tide station; 10LC002, 10LC021, 10MC011 Mackenzie delta).
     A HYDAT refresh that adds a tidal remark fails here, so the new flag is looked at before it ships."""
-    hydat = need(request, "source", Path(SOURCE) / "hydat.sqlite3", "python data/fetch_data.py --layers hydat")
+    hydat = need(request, "source", SOURCE.hydat, "python data/fetch_data.py --layers hydat")
     got = tidal_stations(hydat)            # the bundle's own call: the authored list by default
     assert sorted(got) == ["08MH024", "08MH025", "08MH028", "08MH032", "08MH035", "08MH044", "08MH053", "08MH126",
                            "10LC002", "10LC021", "10MC011"]
@@ -263,7 +263,7 @@ def test_a_missing_backwater_list_or_hydat_raises(tmp_path):
 @pytest.mark.needs_source
 def test_the_live_record_states_comox_lakes_backwater(request):
     """The real row against the live HYDAT — the bundle's own call."""
-    hydat = need(request, "source", Path(SOURCE) / "hydat.sqlite3", "python data/fetch_data.py --layers hydat")
+    hydat = need(request, "source", SOURCE.hydat, "python data/fetch_data.py --layers hydat")
     got = T.backwater_stations(hydat)
     assert sorted(got) == ["08HB074"] and got["08HB074"].startswith("Comox Lake (HYDAT: STATION SUBJECT TO VARIABLE")
     assert not set(got) & set(tidal_stations(hydat))

@@ -173,6 +173,10 @@ export function makeFixtureSource(now = Date.parse("2026-08-30T12:00:00Z")): Wat
     async searchPointers(): Promise<readonly PointerHit[]> {
       return [];
     },
+    // (T1425) the fixture's two waters have different names: no shared-name point
+    async itemPoints() {
+      return new Map<string, readonly [number, number]>();
+    },
     async watersNear(p): Promise<readonly NearHit[]> {
       return p === "12"
         ? [{ item: id<ItemId>(CHILLIWACK.item), name: CHILLIWACK.name, kind: "stream", km: 1.8,

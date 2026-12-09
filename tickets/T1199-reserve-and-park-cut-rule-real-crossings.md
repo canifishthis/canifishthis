@@ -1,10 +1,10 @@
 # T1199 — Reserve and park cut rule: cut at real crossings, a 50 m edge band, no piece under 100 m, a stream that never crosses is never inside
 
-Status: OPEN — ruled by the owner; the opens list answered 2026-11-27 ("Merge with the list; close both edge stretches (Recommended)"); merged in #372 (2026-11-27); left: the deliver fix for parts named "inside" after the cut (owner 2026-11-28: one rule across the board, ## Owner), in the 0.10.0 re-cut.
+Status: IN PROGRESS (b012/6-naming) — pick D built: the closed banner names the park or reserve that closes the part (6b68a661a, 734324a5d); shows after the data build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1199 | Reserve and park cut rule: cut at real crossings, a 50 m edge band, no piece under 100 m, a stream that never crosses is never inside | OPEN — merged (#372); in the 0.10.0 re-cut | — | the deliver fix (`fix/T1199-reviewed-inside-after-the-cut-rule`) with the across-the-board proof; the re-cut's area-cut gate proves the two accepted calls |
+| T1199 | Reserve and park cut rule: cut at real crossings, a 50 m edge band, no piece under 100 m, a stream that never crosses is never inside | IN PROGRESS (b012/6-naming) | 6b68a661a, 734324a5d | the data build |
 
 Source: the owner, 2026-11-26 (planning chat), verbatim. On the cut rule: "we need to figure out a way that everything
 get simplified a lot.... like the skeena river er example is crazy... we want to maybe do braid simplification here
@@ -78,3 +78,4 @@ rivers). Model: Opus. Size: M (about one lane-day plus the build). Built by the 
 - [x] 2026-11-28 — The Beaverfoot / Yoho wording: two open stretches outside Yoho labelled "within Yoho" since #372. → "do the recommended the app should auto join them later i think assuming same rules" (2026-11-28 01:23). The recommended = "Outside <area> (between its boundaries)" as the general rule, with a test and the release refusal extended to "within" (RULINGS E36; PR 2). Planning chat's reading: the later auto-join assumes the same rules on both sides.
 - [x] 2026-11-28 — PR 2's reach (planning chat's call, he can reverse it; told in the morning list): the wording he picked covers 17 parts on 10 waters, not only the Beaverfoot (he was shown only the Beaverfoot). No rule changes; every row is open water that today says "Within <park / reserve>". Merged on his pick after second review (told to -c9 at 02:07).
 - [x] 2026-11-28 — the wider park naming. Today the card says closed and the kind of area, never which park. A name every part inside an area (323 parts) / B only whole waters inside an area (105) / C leave the names / D leave the names, the closure line names the area ("No fishing — in national parks (Yoho National Park of Canada)", 366 cards; needs a ~13 KB table and app code). Default: C until the next app build, then D. → 2026-12-07: "D: name the area in the line (Recommended)": names stay; the closure line names the area; built in 0.12.0 batch 6 (T1411).
+- [x] 2026-12-08 — Pick D on an eco reserve closure ("No fishing. (Skeena River Eco Reserve)" read oddly) → "'No fishing in <reserve>.' (Recommended)" (2026-12-08). Reading: the reserve line reads "No fishing in Skeena River Eco Reserve."; the national park line stays "… permit is required. (Yoho National Park)".

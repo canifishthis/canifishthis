@@ -3,7 +3,7 @@
  * app/conformance/src/regs/header.parity.test.ts (retired, T439).
  */
 import { describe, expect, it } from "vitest";
-import { headerOf, partLabels, partsOthersOf, subtitleOf } from "./header";
+import { headerOf, pagePlaceChips, partLabels, partsOthersOf, placeDrainIds, subtitleOf } from "./header";
 import { setFailureSink } from "../failure";
 import type { Choice, PartFacts, RegsInputs } from "./inputs";
 import type { Day } from "./model";
@@ -246,5 +246,90 @@ describe("(T1140) headerOf: the line to the other parts, never a count", () => {
       expect(headerOf(tidal, { today, status: "tidal", places: listed }).others).toBeUndefined();
       expect(got).toEqual([]);
     } finally { undo(); }
+  });
+});
+
+// (T1191) SEO and a page before its map is read name a part with NO map names: where the release ships the place facts,
+// the one place composer over the water's unjoined parts (tidal pieces out), with each part's km span.
+// MUTATION: return null first in `composedName` -> the eco reserve parts read by their ends; keep the tidal piece ->
+// the one-part water gains a locator ("Mouth → Source").
+describe("(T1191) partNameOf with no map names composes the unjoined parts", () => {
+  const AREAS = { "er:s": { kind: "eco_reserve", long: "Skeena River Ecological Reserve", short: "Skeena River Eco Reserve" } } as const;
+  const f = (x: object = {}) => ({ v: 1, shape: "stem", ch: 0, areas: [], why: [], rb: { lo: null, hi: null }, ...x });
+  const ins = f({ areas: [{ a: "er:s", in: "whole", binds: "closes" }], why: [{ kind: "area", a: "er:s" }] });
+  const page = (parts: (PartFacts | null)[], facts: object[], partIx: number) =>
+    ({ ...inputs({ parts, partIx, name: "Skeena River" }),
+       partPlace: { fact: facts[partIx], areas: AREAS, parts: new Map(facts.map((x, k) => [k, x])) } }) as unknown as RegsInputs;
+  it("alike parts by their km; the names are the composer's", async () => {
+    const { partNameOf } = await import("./header");
+    const inp = page([part("", "mouth", "b", { km: 63.5 }), part("", "b", "b", { km: 66.6 }), part("", "b", "b", { km: 72.25 })],
+                     [f(), ins, ins], 1);
+    expect([0, 1, 2].map((k) => partNameOf(inp, k, null))).toEqual(["Mouth → B", "Inside Skeena River Eco Reserve (km 63.5–66.6)",
+                                                                    "Inside Skeena River Eco Reserve (km 66.6–72.3)"]);
+  });
+  it("a tidal piece is left out, as the map leaves it: a water of one other part is its own name (no locator)", async () => {
+    const { partNameOf } = await import("./header");
+    const inp = page([part("", "mouth", "source", { km: 10 }), null], [f(), f({ shape: "tidal" })], 0);
+    expect(partNameOf(inp, 0, null)).toBe("Skeena River");
+  });
+});
+
+// (T1191) THE SUBTITLE ON THE COMPOSER: where the release ships the place facts, the part is said by its composed name
+// (`partNameOf`, no map joins), never Python's `place` and `runs`; a release without them reads exactly as before.
+// MUTATION (run 2026-12-08): disable the `inp.partPlace?.parts` branch in `subtitleOf` -> the faceted page reads Python's
+// words and the first and third tests fail; take that branch with no facts (`else if (dp)`) -> 7 tests fail, the
+// older-release one and the original subtitle tests among them.
+describe("(T1191) subtitleOf on the place composer", () => {
+  const AREAS = { "er:s": { kind: "eco_reserve", long: "Skeena River Ecological Reserve", short: "Skeena River Eco Reserve" } } as const;
+  const f = (x: object = {}) => ({ v: 1, shape: "stem", ch: 0, areas: [], why: [], rb: { lo: null, hi: null }, ...x });
+  const ins = f({ areas: [{ a: "er:s", in: "whole", binds: "closes" }], why: [{ kind: "area", a: "er:s" }] });
+  const parts = [part("From the mouth up to the falls", "mouth", "falls", { runs: "From the mouth up to the falls", place: "Upstream of X" }),
+                 part("From the falls up to the lake", "falls", "lake", { runs: "From the falls up to the lake" })];
+  const faceted = (facts: object[], partIx: number) =>
+    ({ ...inputs({ parts, partIx }), partPlace: { fact: facts[partIx], areas: AREAS, parts: new Map(facts.map((x, k) => [k, x])) } }) as unknown as RegsInputs;
+  it("the part's composed name, Python's place and runs not said", () => {
+    expect(subtitleOf(faceted([f(), f()], 0))).toBe("stream · 4 sections · Mouth → falls");
+    expect(subtitleOf(faceted([f(), ins], 1))).toBe("stream · 5 sections · Inside Skeena River Eco Reserve");
+  });
+  it("a release without the facts reads exactly as before", () => {
+    expect(subtitleOf(inputs({ parts }))).toBe("stream · 4 sections · Upstream of X · From the mouth up to the falls");
+  });
+  it("partLabels: the choice's words are the full label only where the subtitle says them", () => {
+    // the subtitle now says the composed name, never the choice's words, so the place row says the one name
+    expect(partLabels(faceted([f(), f()], 0))).toEqual({ full: "Mouth → falls", short: "Mouth → falls" });
+  });
+});
+
+// (T1191, owner P3: "area names plus ranked chips") THE PAGE'S PLACE CHIPS: the part's, or the span the map joined; closed
+// all year only where every piece is; a side part names the water it drains to; none in a release without the facts.
+// MUTATION (run 2026-12-08, each fails the test named): `ix.some` for `ix.every` in `pageFact` -> the joined open + closed
+// span says "Closed all year" (second); `[inp.partIx]` always for `ix` -> the joined span keeps "Creston Valley WMA rules"
+// whole (second); the fact's `why` emptied before `placeChips` -> "Drains to Powell Lake" is missing (third).
+describe("(T1191) pagePlaceChips", () => {
+  const AREAS = {
+    "er:s": { kind: "eco_reserve", long: "Skeena River Ecological Reserve", short: "Skeena River Eco Reserve" },
+    "wma:c": { kind: "wma", long: "Creston Valley Wildlife Management Area", short: "Creston Valley WMA" },
+    "pp:s": { kind: "provincial_park", long: "Strathcona Park", short: "Strathcona Park" },
+  } as const;
+  const f = (x: object = {}) => ({ v: 1, shape: "stem", ch: 0, areas: [], why: [], rb: { lo: null, hi: null }, ...x });
+  const page = (facts: object[], partIx: number, closed: boolean[] = facts.map(() => false)) =>
+    ({ ...inputs({ parts: facts.map((_x, k) => part("", k ? "falls" : "mouth", k ? "lake" : "falls", { closed_all_year: closed[k] })), partIx }),
+       partPlace: { fact: facts[partIx], areas: AREAS, parts: new Map(facts.map((x, k) => [k, x])) } }) as unknown as RegsInputs;
+  const nm = (id: string) => ({ "gnis:9": "Powell Lake" }[id] ?? `?${id}`);
+  const text = (inp: RegsInputs, pieces: number[] | null = null) => pagePlaceChips(inp, pieces, nm).map((c) => c.text);
+  it("the part's own: closed by an area first, then wholly in a park", () => {
+    const p = page([f({ areas: [{ a: "pp:s", in: "whole", binds: null }, { a: "er:s", in: "whole", binds: "closes" }] }), f()], 0, [true, false]);
+    expect(text(p)).toEqual(["Closed: Skeena River Eco Reserve", "In Strathcona Park"]);
+  });
+  it("a joined span: an area whole in one piece only is 'partly in'; closed all year only where every piece is", () => {
+    const p = page([f({ areas: [{ a: "wma:c", in: "whole", binds: "rules" }] }), f()], 0, [true, false]);
+    expect(text(p)).toEqual(["Closed all year", "Creston Valley WMA rules"]);
+    expect(text(p, [0, 1])).toEqual(["Partly in Creston Valley WMA"]);
+  });
+  it("a side part says the water it drains to (the name asked by id); a release without the facts: none", () => {
+    const p = page([f(), f({ shape: "side", ch: 2, why: [{ kind: "drains", w: "gnis:9" }] })], 1);
+    expect(placeDrainIds(p, null)).toEqual(["gnis:9"]);
+    expect(text(p)).toEqual(["Drains to Powell Lake"]);
+    expect(pagePlaceChips(inputs(), null, nm)).toEqual([]);
   });
 });

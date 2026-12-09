@@ -884,7 +884,8 @@ def test_every_segment_of_the_named_waters_is_proved(request):
     BUNDLE = under_test.path("bundle")
     live = _Live(request)
     m = live.model
-    keys = sorted({m.parts[item][part] for item, part, _md in CASES.values()})
+    # a case may pin its part by its upper end's token (the Fraser below the Chilcotin): `live.part` reads it
+    keys = sorted({m.parts[item][live.part(name)] for name, (item, _part, _md) in CASES.items()})
     m.sections["trout"] = [[None] * len(s) for s in m.segments]
     for k in keys:
         got = T.compose_key(m.sections["rows"][k], m.sections["display"][k], m.segments[k], m.moments[k], live.rules,
@@ -929,7 +930,9 @@ FOUND = {
     "A_APART_SAYS_THE_BOX_MOST": ("blk:356370187", 0, "the top line says"),
     "A_WILD_QUOTA_FROM_EVERY_ROW": ("gnis:2046", 0, "RB wild at"),
     "A_KIND_NUMBER_IS_SHARED": ("blk:356196726", 0, "the engine refuses it"),
-    "A_KIND_SIZE_CAP_IS_SHARED": ("gnis:39325", 19, "the engine refuses it"),
+    # the Fraser below the Chilcotin, by its upper end (as test_trout_table's FRASER_BELOW_CHILCOTIN): 0.12.0 cut it at
+    # Alkali Creek and at Mary Ann Creek below, so the part that shows the fault moved 19 -> 21
+    "A_KIND_SIZE_CAP_IS_SHARED": ("gnis:39325", "fraser_river__chilcotin_river_into_fraser_river", "the engine refuses it"),
     # RE-PINNED (T931 A): since T854 (RULINGS C2 refined 2026-11-18) Region 6's "1 trout from streams Jul 1-Oct 31" holds
     # brook and lake trout too, and the Kitimat's part 0 no longer shows the fault with the flag off (measured: parts 1
     # and 3 do, Jul 1's basket of a wild rainbow beside another kept trout); pinned on part 1
@@ -966,6 +969,10 @@ def _found_problems(found, item, part) -> list:
     model, data, rules, bundle = found(item)
     m = copy.copy(model)
     m.sections = dict(model.sections)
+    if isinstance(part, str):           # a part pinned by its upper end's token, as `test_trout_table.CASES` pins one
+        hits = [i for i, p in enumerate(data["waters"][item]["parts"]) if any(run[0] == part for run in p[3])]
+        assert len(hits) == 1, f"{item}: {len(hits)} parts have their upper end at {part!r}: {hits}"
+        part = hits[0]
     k = m.parts[item][part]
     m.sections["trout"] = [[None] * len(s) for s in m.segments]
     got = T.compose_key(m.sections["rows"][k], m.sections["display"][k], m.segments[k], m.moments[k], rules,

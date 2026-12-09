@@ -475,7 +475,8 @@ What: tiles loaded at run time while satellite is on; nothing is committed.
 Terms: Esri master agreement, {LICENCES["Esri-Terms"].url} ; credit shown on
        the map.""", ("Esri-Terms",)),
     NoticeSection("mapbox", "Mapbox Satellite (satellite basemap on the phone apps)", f"""\
-What: tiles loaded at run time by the Mapbox Maps SDK while satellite is on; nothing is committed.
+What: tiles loaded at run time by the Mapbox Maps SDK while satellite is on, and kept on the phone for the
+      areas saved offline; nothing is committed.
 Terms: Mapbox terms of service, {LICENCES["Mapbox-Terms"].url} ; credit shown on
        the map.""", ("Mapbox-Terms",)),
     NoticeSection("open_meteo", "Open-Meteo (weather)", f"""\
@@ -775,10 +776,10 @@ _D = (
     Dataset("open_meteo_archive", LIVE, "https://archive-api.open-meteo.com/v1/", "CC-BY-4.0", "open_meteo",
             ("weather",), "open_meteo", shows=("the last few days of weather",)),
     Dataset("esri_imagery", LIVE, "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/",
-            "Esri-Terms", "esri", ("imagery",), "esri", shows=("the Satellite view, online only",)),
+            "Esri-Terms", "esri", ("imagery",), "esri", shows=("the Satellite view on the web app, online only",)),
     # (T1411) the Maps SDK reads mapbox://mapbox.satellite from Mapbox's API host (the app's probe asks that host)
     Dataset("mapbox_satellite", LIVE, "https://api.mapbox.com/", "Mapbox-Terms", "mapbox",
-            ("imagery_mapbox",), "mapbox", shows=("the Satellite view on the phone apps, online only",)),
+            ("imagery_mapbox",), "mapbox", shows=("the Satellite view on the phone apps, and the satellite areas you save for offline use",)),
     Dataset("lucide_icons", BUILD, "https://lucide.dev (lucide-static v0.460.0, app/LICENSES/lucide.txt)", "ISC",
             "lucide", ("icons",), "lucide", shows=("the app's icons",)),
     Dataset("fontawesome_icons", BUILD, "https://fontawesome.com (Font Awesome Free v7, app/LICENSES/fontawesome.txt)", "CC-BY-4.0",

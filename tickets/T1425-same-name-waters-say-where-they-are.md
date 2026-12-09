@@ -1,10 +1,10 @@
 # T1425 — Waters that share a name ("Moose Lake") say so, and say where they are
 
-Status: OPEN — filed 2026-12-05; for 0.12.0 (T1411); counted 2026-12-05; with T1191 (the naming composer)
+Status: IN PROGRESS (b012/6-naming) — proposal A-D with web pictures (tickets/T1425-files/proposal/, 3caf29483) for the owner's pick; composer sameNameLines on proposal A (e3a4bd8b5); points in core item_place; owner pick B 2026-12-08 built: sameNameLines on B (fe52e6f71; where B still reads alike, as the two Peace Moose Lakes near one town, tellApart's km line takes the town's place), the release's map sameNameOfIndex + ui hook (b2e61e30d), web titles on it (4fbb737e6); card line and search rows in a ui lane; no badge (dropped); left: the data build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1425 | Waters that share a name ("Moose Lake") say so, and say where they are | OPEN | — | counted 2026-12-05; a proposal with pictures (owner's next chat), build in the composer, web titles |
+| T1425 | Waters that share a name ("Moose Lake") say so, and say where they are | IN PROGRESS (b012/6-naming) | 3caf29483, e3a4bd8b5 | his pick; badge UI; web titles |
 
 Source: owner 2026-12-05: "we should add a warning badge for waterbodies that have a name with many options like moose
 lake that there are other waterbodies with same name. also the name should say the region in it on the card. if that
@@ -129,3 +129,7 @@ villages are tiny OSM points (Nipit Lake, Duncan Bay).
 Acceptance: the "What done looks like" list above, each item checked off here.
 
 ## Owner
+- [x] 2026-12-08 — Which words tell same-name waters apart (proposal A-D, `T1425-files/proposal/overview.png`; A recommended)? → "B but we should dont the same name banner the region + near town is good i think" (2026-12-08). Reading: option B, the region and the nearest town on every shared name ("Cariboo · near 100 Mile House"), and NO same-name badge / banner. Build B's words in the composer (`sameNameLines`), the card, search and web titles; drop the badge and its list.
+- [x] 2026-12-08 — How a shared-name water reads in the search rows (options A-D, web pictures `row-options-*`)? → "A
+  (Recommended)" (2026-12-08). Reading: the row says "Lake · Cariboo · near 100 Mile House · MU 5-2", the B line
+  between the kind and the management unit. Built in the ui lane (5846fb5ca), as picked.

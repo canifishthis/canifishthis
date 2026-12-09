@@ -283,8 +283,8 @@ describe("<WaterMapView>", () => {
     await ready();
     const name = () => screen.getByTestId("water-map-name").textContent;
     const where = () => screen.getByTestId("water-map-where").textContent;
-    expect(name()).toBe(
-      "Skeena River Eco Reserve boundary (km 63.5) → Skeena River Eco Reserve boundary near the Exchamsiks River confluence");
+    // (T1191) the Reserve's main stem part is named by the area it lies wholly inside, whose rule binds it
+    expect(name()).toBe("Inside Skeena River Eco Reserve");
     // (T768) what the bar says is the group's own for the Reserve and the entries one and two steps above it
     const [reserve, stem, side] = await Promise.all([said("skeenaReserve"), said("skeenaReserve", 1), said("skeenaReserve", 2)]);
     expect(where()).toBe(reserve.where);
@@ -293,11 +293,11 @@ describe("<WaterMapView>", () => {
       "Skeena River Eco Reserve boundary near the Exchamsiks River confluence → Exchamsiks River confluence", stem.where]);
     fireEvent.click(screen.getByRole("button", { name: "Upstream" }));
     // (T1140, owner 2026-11-25 17:31) the side channel, with no ends of its own, by the release's own words for it; since
-    // T1199 (PR 391, the 0.10.0 cut) the cut puts it inside the Reserve, so it is named by that area, and the bar under the
-    // water's name drops the repeat (T1140 "Drop the repeat"), its full name the label
+    // T1199 (PR 391, the 0.10.0 cut) the cut puts it inside the Reserve, so it is named by that area; (T1191) as a side
+    // channel, so it never reads like the main stem's "Inside …" part below it; its full name the label
     expect([screen.queryByRole("dialog"), name(), where(), screen.getByTestId("water-map-name").getAttribute("aria-label")])
-      .toEqual([null, "Inside Skeena River Eco Reserve", side.where, side.name]);
-    expect(side.name).toBe("Skeena River inside Skeena River Eco Reserve");
+      .toEqual([null, "Side channel inside Skeena River Eco Reserve", side.where, side.name]);
+    expect(side.name).toBe("Side channel inside Skeena River Eco Reserve");
     fireEvent.click(screen.getByRole("button", { name: "Downstream" }));
     fireEvent.click(screen.getByRole("button", { name: "Downstream" }));
     expect([screen.queryByRole("dialog"), where()]).toEqual([null, reserve.where]);

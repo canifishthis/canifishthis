@@ -1064,19 +1064,22 @@ describe.skipIf(!LIVE || !existsSync(LIVE!))("the Vedder on the live release (Ti
     const log: string[] = [];
     const b = await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "",
                                   platform: web, fetch: releaseFetch(BASE, LIVE!, log) });
-    expect(log.map((u) => u.split("/").pop()!.split("-")[0])).toEqual(["manifest.json", "paint"]);
+    // (T1446) a release with keyed tiles ships `tile-keys`: the web boot reads it beside paint
+    const keyed = "tile-keys" in (JSON.parse(readFileSync(join(LIVE!, "manifest.json"), "utf8")) as Manifest).files;
+    const atOpen = keyed ? ["tile-keys", "paint"] : ["paint"];
+    expect(log.map((u) => u.split("/").pop()!.split("-")[0])).toEqual(["manifest.json", ...(keyed ? ["tile"] : []), "paint"]);
     // through the source the Shell is handed (`Booted.source`): the read a water's page makes
     expect((await b.source.regulationKeys("gnis:3062" as ItemId)).length).toBeGreaterThan(0);
-    expect(b.loader.opened()).toEqual(["paint", "core", "water", "regs-2"]);
-    expect(log.length).toBe(5);                                        // fetched, not only opened: one each
+    expect(b.loader.opened()).toEqual([...atOpen, "core", "water", "regs-2"]);
+    expect(log.length).toBe(atOpen.length + 4);                        // fetched, not only opened: one each
     const water = await b.loader.db("water"), core = await b.loader.db("core");
     const five = await water.get(
       "SELECT p.item_ord FROM part p JOIN akey_region a ON a.akey = p.akey WHERE a.region = '5' AND p.akey NOT IN " +
       "(SELECT akey FROM akey_region WHERE region <> '5') ORDER BY p.item_ord LIMIT 1");
     const item = await core.get("SELECT item_id FROM item WHERE ord = ?", Number(five!.item_ord));
     await b.source.regulationKeys(String(item!.item_id) as ItemId);
-    expect(b.loader.opened()).toEqual(["paint", "core", "water", "regs-2", "regs-5"]);
-    expect(log.length).toBe(6);
+    expect(b.loader.opened()).toEqual([...atOpen, "core", "water", "regs-2", "regs-5"]);
+    expect(log.length).toBe(atOpen.length + 5);
     expect(log.filter((u) => DEV_PATH.test(u))).toEqual([]);
   });
 });

@@ -48,12 +48,12 @@ describe.skipIf(!at.dir)("(T1140) a part of a water of several is named, never n
 
   it("the Squamish and the Gordon: their side channels named by the area they lie inside, head and map alike", async () => {
     const [sq, go] = [await lead(SQUAMISH), await lead(GORDON)];
-    // the map lists the full name; the head, under the water's name, its words alone (owner: "Drop the repeat"), the full
-    // name for a screen reader
-    expect([sq.map, sq.h.place?.short, sq.h.place?.aria, sq.h.others]).toEqual(["Squamish River inside Baynes Island Eco Reserve",
-      "Inside Baynes Island Eco Reserve", "Squamish River inside Baynes Island Eco Reserve", WATER_MAP_WORDS.partsOthers]);
-    expect([go.map, go.h.place?.short]).toEqual(["Gordon River inside Pacific Rim National Park Reserve",
-      "Inside Pacific Rim National Park Reserve"]);
+    // (T1191) side channels are named as such by the one place composer, map and head alike: no water's name to drop
+    // under the water's name (owner: "Drop the repeat"), so no separate screen-reader name
+    expect([sq.map, sq.h.place?.short, sq.h.place?.aria, sq.h.others]).toEqual(["Side channels inside Baynes Island Eco Reserve",
+      "Side channels inside Baynes Island Eco Reserve", undefined, WATER_MAP_WORDS.partsOthers]);
+    expect([go.map, go.h.place?.short]).toEqual(["Side channel inside Pacific Rim National Park Reserve",
+      "Side channel inside Pacific Rim National Park Reserve"]);
   }, 60_000);
 
   it("a side channel in no one area is said by the release's own words for it (owner 17:31: \"The data's own label\")", async () => {
@@ -109,8 +109,9 @@ describe.skipIf(!at.dir)("(T1140) a part of a water of several is named, never n
     const built = await buildAll({ loader: openReleaseDir(at.dir!), on: DAY, only: new Set([SQUAMISH, CAPILANO]), gauges: null });
     const text = (html: string) => html.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ");
-    for (const [item, name] of [[SQUAMISH, "Inside Baynes Island Eco Reserve"],
-                                [CAPILANO, "From the CN Railway Bridge (tidal boundary) up to the Cable Pool Bridge footbridge"]] as const) {
+    for (const [item, name] of [[SQUAMISH, "Side channels inside Baynes Island Eco Reserve"],
+                                // (T1191) the page's head says a part as the app does, by the one place composer
+                                [CAPILANO, "CN Railway Bridge (tidal boundary) → Cable Pool Bridge footbridge"]] as const) {
       const page = built.build.pages.find((p) => p.path === `/water/${built.build.slugMap.waters[item]!.slug}`)!;
       const body = text(page.html);
       expect([item, body.includes(name), body.includes(WATER_MAP_WORDS.partsOthers), COUNT.test(body)]).toEqual([item, true, true, false]);

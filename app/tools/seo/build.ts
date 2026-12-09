@@ -24,8 +24,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openRegsStore } from "@app/data/regs";
 import { openRegsFixture, openReleaseDir, regsFixtureDir } from "@app/data/release/node";
-import { bcNow, type IndexPlace, type IndexWater, type SearchIndexData } from "@app/core";
-import type { ItemId } from "@app/data";
+import { bcNow, sameNameOfIndex, type IndexPlace, type IndexWater, type SearchIndexData } from "@app/core";
+import type { ItemId, WaterSource } from "@app/data";
 import { makeReleaseSource } from "@app/data/release";
 import type { FishImages } from "@app/ui-native";
 import { readAppExport, type AppExport } from "./appExport";
@@ -35,6 +35,12 @@ import { FACES_REQUIRED, fontFaceCss, paneCss as paneCss_, PaneRenderer, type Pa
 import { PanePool } from "./panePool";
 import type { WaterModel } from "./model";
 import { appDocument } from "./prerender";
+
+/** (T1425 pick B) the composer's shared-name lines over the release's own search read and its item_place points. */
+async function sameNamesOf(source: WaterSource): Promise<{ readonly lines: ReadonlyMap<string, string> }> {
+  const ix = await source.searchIndex();
+  return { lines: sameNameOfIndex(ix.waters, await source.itemPoints(), ix.places) };
+}
 import { drawSharePngs, SHARE_CARD } from "./share";
 import { JobPool } from "./jobs";
 import { threadCounts, type ThreadCounts } from "./threads";
@@ -97,6 +103,8 @@ export interface BuildArgs {
   readonly gaugeClim?: ReadonlyMap<string, readonly StationClim[]> | null;
   /** (T1107) the release's whole search index data for the /gauges search; absent: read from the release, unless the gauges were given too (then none: no search) */
   readonly gaugeSearch?: SearchIndexData<IndexWater, IndexPlace> | null;
+  /** (T1425) the shared-name lines (site.ts `sameNames`); absent: read from the release */
+  readonly sameNames?: { readonly lines: ReadonlyMap<string, string> } | null;
 }
 /** The app document a test builds into when no web export is given: the export's shape, no script. */
 export const BARE_APP = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" /><title>canifishthis</title>` +
@@ -168,12 +176,14 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   const gaugeClim = a.gaugeClim !== undefined ? a.gaugeClim : gaugeRows ? await readGaugeClim(a.loader) : null;
   // (T1107) the main search's own read of the release (`WaterSource.searchIndex`), for the /gauges search
   const gaugeSearch = a.gaugeSearch !== undefined ? a.gaugeSearch : a.gauges === undefined && gaugeRows ? await makeReleaseSource(a.loader).searchIndex() : null;
+  // (T1425 pick B) the composer's shared-name lines, from the release's own search read and item_place points
+  const sameNames = a.sameNames !== undefined ? a.sameNames : await sameNamesOf(makeReleaseSource(a.loader));
   try {
     try {
       build = await buildSite({
         store, site: config, release: { id: store.meta.release, validUntil: a.loader.manifest.regulations.valid_until },
         on: a.on, slugMap: a.slugMap ?? EMPTY_SLUG_MAP, previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}),
-        waterPage, ...(a.only ? { only: a.only } : {}), gauges: gaugeRows, gaugeClim, gaugeSearch, gaugeFonts: fonts.css || null,
+        waterPage, ...(a.only ? { only: a.only } : {}), gauges: gaugeRows, gaugeClim, gaugeSearch, gaugeFonts: fonts.css || null, sameNames,
       });
       parts = await cssParts();
     } finally { await pool?.close(); }

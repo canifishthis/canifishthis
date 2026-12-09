@@ -7,7 +7,8 @@ import { useContext, type ComponentProps, type MutableRefObject, type ReactNode 
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, useConditionsFit, useFrameViewQuiet, useRegsStoreQuiet,
-         waterFrame, type MapRail, mapError, type RegsStart } from "@app/ui";
+         waterFrame, type MapRail, mapError, type RegsStart, useSameNameLine } from "@app/ui";
+import { WaterWhereContext } from "../waterWhere";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
 import type { WaterScreen as WaterScreenType } from "../WaterScreen";
 import { WaterPageLoading } from "../WaterPageLoading";
@@ -65,7 +66,10 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
   const { go, back, opener } = nav;
   const item: ItemId | null = nav.item;
   const { credits, horizon, pickDay, mm, mapStatus } = col;
-  return frame.view === "conditions"
+  // (T1425 pick B, owner 2026-12-08) where the water's name is shared, the line under it on every view ("Cariboo · near 100 Mile
+  // House"); null: a name no other water has, or not read yet (nothing drawn)
+  const where = useSameNameLine(source, item).value ?? null;
+  return <WaterWhereContext.Provider value={where}>{frame.view === "conditions"
     // THE ONE CONDITIONS PANEL OF A SECTION, from either map (a frame with no item is an unnamed reach).
     ? <WaterConditions source={source} item={item} tapSid={frame.tapSid} palette={palette} loader={loader}
                        // (T369 D1) the frame's part: the reach shown is the frame's (`frameView.ts`)
@@ -135,7 +139,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                      // swipe away, is where a water's numbers are.
                      // (T221, a try) the Keep tab's at-a-glance table, in the app (a screen mounted alone keeps the cards)
                      glance
-                     onBack={back} />;
+                     onBack={back} />}</WaterWhereContext.Provider>;
 }
 
 /**

@@ -5,21 +5,32 @@
  * the navigation is core's, over this stored graph. No geometry is read: the tiles draw the water; the release says
  * which sections are which part, and where each part's box is.
  */
-import { geoBounds, mergeNav, waterGroup, type Bbox, type ItemNavRows, type WaterGroup } from "@app/core";
+import { geoBounds, kmSpans, mergeNav, waterGroup, type AreasTable, type Bbox, type ItemNavRows, type WaterGroup } from "@app/core";
 import type { RegsReads } from "./reads";
 import { RegsInputsError } from "./inputs";
 
-export type GroupStore = Pick<RegsReads, "itemOrd" | "siblingOrds" | "item" | "parts" | "navRows" | "statics">;
+export type GroupStore = Pick<RegsReads, "itemOrd" | "siblingOrds" | "item" | "parts" | "navRows" | "statics">
+  & Partial<Pick<RegsReads, "partPlaces">>;
 
 /** One item's rows for the group. */
-async function rowsOf(store: GroupStore, ord: number): Promise<ItemNavRows> {
-  const [item, parts, nav] = await Promise.all([store.item(ord), store.parts(ord), store.navRows(ord)]);
+async function rowsOf(store: GroupStore, ord: number): Promise<{ rows: ItemNavRows; areas: AreasTable | null }> {
+  const [item, parts, nav, places] = await Promise.all([store.item(ord), store.parts(ord), store.navRows(ord),
+                                                        store.partPlaces ? store.partPlaces(ord) : Promise.resolve(null)]);
   // (T345) the part the mouth meets, when it is TIDAL (the receiving water's tidal cut piece, never a listed part): the
   // exit says so, and the map says the line instead of opening the receiver at a part its map does not have (the
   // Coquitlam into the Fraser's part 16 opened the Fraser on its first listed part)
   const ex = nav.exit;
   const tidal = !!ex && ex.part !== null && (await store.parts(ex.ord)).some((p) => p.partIx === ex.part && p.tidal);
-  return {
+  // (T1191) each part's place facts, where the release ships them (null: a release cut before `part_place`)
+  // (T1191 rule 3) each part's km span, carried with the facts (an older release reads exactly as before)
+  const spans = kmSpans(parts.map((p) => ({ km: p.facts?.km ?? null, shape: places?.parts.get(p.partIx)?.shape ?? null })));
+  const placeOf = (partIx: number) => {
+    if (!places) return {};
+    const f = places.parts.get(partIx);
+    if (!f) throw new RegsInputsError(`water map: ${item.id} part ${partIx} has no place facts in a release that ships them`);
+    return { place: f, km: spans[parts.findIndex((p) => p.partIx === partIx)] ?? null };
+  };
+  return { areas: places ? places.areas : null, rows: {
     ord, item: item.id, name: item.name, kind: item.kind,
     // (T278; owner T166 2026-10-28: no parts on tidal water) a tidal piece is never listed; `waterGroup` drops it and the
     // marks that reach it (`tidal`)
@@ -33,11 +44,12 @@ async function rowsOf(store: GroupStore, ord: number): Promise<ItemNavRows> {
                                                          // (T1140) no facts, not tidal: outside B.C.
                                                          : { label: item.name, lo: null, hi: null, outside: true }),
                                                        // (T460) a side channel has no km: a fork's branch, never a skip
-                                                       ...(p.facts && p.facts.km === null ? { side: true } : {}) })),
+                                                       ...(p.facts && p.facts.km === null ? { side: true } : {}),
+                                                       ...placeOf(p.partIx) })),
     tidal: parts.filter((p) => p.tidal).map((p) => p.partIx),
     geo: nav.geo, marks: nav.marks, sections: nav.sections, exit: ex && tidal ? { ...ex, tidal: true } : ex,
     continuesAs: nav.continuesAs, continuesFrom: nav.continuesFrom,
-  };
+  } };
 }
 
 /** The group of the water `item` (its durable id): itself first, then a split lake's other closure areas. (T517) The
@@ -59,7 +71,9 @@ export async function loadRawWaterGroup(store: GroupStore, item: string): Promis
   // area listed and stepped the parts in another order than a step into it from its sibling)
   const [all, statics] = await Promise.all([
     Promise.all([...new Set([ord, ...ords])].sort((a, b) => a - b).map((o) => rowsOf(store, o))), store.statics()]);
-  return waterGroup(all, statics.ends);
+  // (T1191) the names are the place composer's only where EVERY item of the group ships the facts
+  const areas = all.every((a) => a.areas) ? all[0]!.areas! : undefined;
+  return waterGroup(all.map((a) => a.rows), statics.ends, areas);
 }
 
 /**

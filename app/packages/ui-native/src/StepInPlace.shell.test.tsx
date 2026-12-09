@@ -131,7 +131,7 @@ describe("(T731) a step on a water's map changes the bar in place", () => {
     const g = await loadWaterGroup(await openRegsStore(openRegsFixtureWithLines()), "gnis:2936");
     expect([g.parts[1]!.lo, g.parts[3]!.lo, partName(g, 3), g.parts.length > 5])
       .toEqual(["area:SKEENA RIVER ECOLOGICAL RESERVE@km63.5", "near:inside:area:SKEENA RIVER ECOLOGICAL RESERVE",
-                "Skeena River inside Skeena River Eco Reserve", true]);
+                "Side channel inside Skeena River Eco Reserve", true]);
     const out = await stepsDraw(reduce(HOME, openWater({ item: "gnis:2936" as ItemId, part: g.parts[0]!.partIx, view: "map" })),
                                 ["up", "up", "up", "up", "down", "down", "down", "down"]);
     const walk = [1, 2, 3, 4, 3, 2, 1, 0];

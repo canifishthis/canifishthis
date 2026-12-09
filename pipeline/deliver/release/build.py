@@ -846,6 +846,10 @@ def build(*, bundle: Path, store: Path, status_index: Path, export_dir: Path, ou
                             sorted((a, r) for a, rs in regions.items() for r in rs))
             # (T388) each part's own stretch of stream (part_line.py): a named link's place, without `lines`
             PART_LINE.write(con, part_lines)
+            # (T1191) the place facts, one row per part, and `display.areas` (answers/place/facts.py): ADDITIVE, the
+            # checks stop the release by name
+            from pipeline.deliver.answers.place import facts as PLACE
+            PLACE.write_part_place(con, "b")
         water_meta = {**regs, "format": FORMATS["water"], "card_check": json.dumps(stamp, sort_keys=True),
                       **{k: smeta[k] for k in ("layout", "about_bundle", "blob_codec", "answers_sha256")},
                       # the store's own meta, whole: the store is put back together from the release and held to its
@@ -955,6 +959,9 @@ def bundle_files(work: Path, bundle: Path, b: sqlite3.Connection, base: Dict[str
             con.execute(SECTION_NOTE_DDL)
         if ends is not None:
             core_cut_place(con, ends)
+        # (T1425) the point of every search water whose name another shares (answers/place/facts.py): ADDITIVE
+        from pipeline.deliver.answers.place import facts as PLACE
+        PLACE.write_item_place(con, "b")
     files["core"] = copy_file(work / "core.sqlite", {"b": bundle},
                               [("b", t, None) for t in CORE_TABLES
                                if (t != "name_source" or _has_ns) and (t != "section_note" or _has_sn)],

@@ -1898,14 +1898,15 @@ def _hours_guard(frames, displays, starts, moments) -> None:
 def compose_key(rows: Sequence[dict], displays: Sequence[dict], starts: Sequence[int],
                 moments: Optional[Sequence[dict]], rules: Rules, *, licences: Sequence[dict],
                 validate: bool = True, noun: Optional[str] = None,
-                down: Optional[Callable] = None) -> List[Optional[dict]]:
+                down: Optional[Callable] = None, names: Sequence[str] = ()) -> List[Optional[dict]]:
     """THE WHOLE-KEY COMPOSE (contract 2.2): one answer key's post-pass rows, display and licence frames (one per
     segment), its segment starts and moments -> per segment the `TroutFrame` (as a dict, validated by
     `model.trout.TroutFrame`) or None (Q-D3). Adds no day cut: its value is a function of the rows, display and licence
     values (the licence answer's only for the fish sheets' stamps, ticket H).
     `down` (T892, `trout/down.py` `reader`): the key's rules as its rule set holds them; each row a tributary rule sets
     then carries `down`, its line. The release build always passes it; None (a caller with no rule set: the audit over
-    a built release, the builder's own tests) leaves every row without one."""
+    a built release, the builder's own tests) leaves every row without one. With it, (T883) each row's fish sheet also
+    carries `decided`, its "How this was decided" (`decided_steps.with_decided`; `names` the key's waters)."""
     from pipeline.deliver.answers.model.trout import TroutFrame
     n = len(starts)
     if not (len(rows) == len(displays) == len(licences) == n):
@@ -1950,6 +1951,8 @@ def compose_key(rows: Sequence[dict], displays: Sequence[dict], starts: Sequence
         if down is not None:
             from pipeline.deliver.answers.trout import down as TD
             t = TD.with_down(t, rows[j], down)
+            from pipeline.deliver.answers import decided_steps as DS
+            t = DS.with_decided(t, rows[j], down, names)
         frame = {"table": t, "dates": dates, "covers": tuple(split[j][1])}
         if validate:
             TroutFrame.model_validate(frame)

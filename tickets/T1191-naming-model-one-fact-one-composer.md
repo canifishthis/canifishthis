@@ -1,10 +1,10 @@
 # T1191 — The naming model: one `part_place` fact, one composer, names and chips for every part
 
-Status: OPEN — design done; the access tags are built (T1357, T1358, 0.11.0); the rest is 0.12.0 step 7 of T1411 (owner 2026-12-04: "Keep it in 0.12.0"); left (Claude): the facts step and the composer, after the 0.12.0 app work; his naming answers of 2026-11-27 are recorded (Q4 settled 2026-11-27, below).
+Status: IN PROGRESS (b012/6-naming) — facts (b012/6-facts, merged 0950db265), composer core/place (16490836f), map names and page inputs on it (cfe0c9c4b, 734324a5d); SEO names on the composer and the reserve banner (28ff5636b), alike parts told apart by km on the map (b2e61e30d); header chips + subtitle and search part rows in a ui lane; legacy projection: none (see Decisions); left: the data build and binding diff
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1191 | The naming model: one `part_place` fact, one composer, names and chips for every part | OPEN | — | 0.12.0 step 7 (T1411): a Python facts step and one TypeScript composer, every surface on it, the hand lists deleted; a data build and the owner's binding diff |
+| T1191 | The naming model: one `part_place` fact, one composer, names and chips for every part | IN PROGRESS (b012/6-naming) | 16490836f, cfe0c9c4b, 0950db265, 734324a5d | chips UI, search rows, SEO, projection, hand lists, data build + binding diff |
 
 Source: the owner's naming rulings, 2026-11-26 (planning chat), verbatim; the notes `naming-pathway-audit` (the audit),
 `naming-model-design` (README rounds 1-3 and the sheets P1..P3-6). Related: #312 and T1172 (the words already built),
@@ -104,7 +104,30 @@ fact; a feed change still re-joins neighbouring sections cleanly (the live-join 
 
 Depends: T1196 (first), T1199 (an eco-reserve part is wholly inside). Severity: medium. Model: Opus. Size: L.
 
+## Decisions (batch 6, 2026-12-08)
+- **Legacy projection for 0.11 apps: none.** The release keeps every old column as Python writes it today (display
+  version 20, ADDITIVE), so an installed 0.11.x app reads its old names and subtitles until it updates. A projection
+  of the composer's words into the old columns would need a second composer (Python) or a Node step in the data build,
+  against "one fact, one composer"; 0.11 users get the new words by updating.
+- **The hand lists:** `AREA_SHORT` is now the source of `display.areas`' short form ("WMA"; `area_place_words`) and
+  `MOUTH_WORDS` is the `mouth:<item>` end's words the composer reads through `display.ends`: both are live inputs of
+  the new path, kept. `REVIEWED_INSIDE` feeds only the old name columns 0.11 reads: deleted when 0.11.x is retired
+  (with the old columns).
+- **Review (one independent Opus review, 2026-12-08), fixed:**
+  - only a stem part has a km span: the release gives a side channel the km where it meets the stem, which cut a stem
+    part's span short (`kmSpans`);
+  - the release's same-name key is the app's `searchKey` (an accent and an apostrophe pair: one name);
+  - the card's line hook is keyed by the release;
+  - the web description says the shared-name line once, not the region twice.
+- **Review, left as is:** the lowest stem part's span starts at km 0 even where a tidal piece or the FWA mouth lies
+  below it, and two stem parts with the same top km would read alike. Both show only where two entries already read
+  alike; the binding diff shows any.
+
 ## Owner
+- [x] 2026-12-09 — 12 parts wholly inside an area whose rule does not bind them (Camp Chilcoten, Naval Radio Section Aldergrove, Codd Wetland, Blaney Bog, CFB Esquimalt Heals Rifle Range): 0.11 "Within Camp Chilcoten", the build "Camp Chilcoten boundary (km 42.5) → Camp Chilcoten boundary (km 43)" → "As built but add as ticket to investigate this across all streams like this" (2026-12-09): T1473.
+- [x] 2026-12-08 — A closed area on the page's place chips (pictures `head-*`): red frame (A) or muted (B)? → "A: red
+  frame (Recommended)" (2026-12-08). Reading: a chip for an area closed to fishing has the red frame; built in the ui
+  lane (5846fb5ca), as picked.
 - [x] 2026-12-04 — (T1414, the West Road after T1399) "something is nice about the labels also saying if a cut is
   a region boundary (even if in brackets next to other label? ...)": a part end that is also a region line says so,
   e.g. "Side channel below Euchiniko River (Region 7A boundary)". Build it in the composer; the look to him.
@@ -117,3 +140,4 @@ Depends: T1196 (first), T1199 (an eco-reserve part is wholly inside). Severity: 
 - [x] 2026-12-01 — After the pick, his words (verbatim): "make surew when sections merge in front end because of same rulkes etc thatr the tags are handled well". Reading: where the map joins neighbouring parts (`mergeNav`: same item, rule-set group and run, live salmon alike), the joined stretch shows ONE tag set, its own, written by Python for every span that can join (68 chains, 161 parts, max 5 today) and looked up by the app; never the tapped piece's. In T1357 / T1358.
 - [x] 2026-12-04 — (T1412 / T1411) Where does the rest go now that 0.12.0 is Mapbox + app work? → "this seems obsolete? ";
   shown it is half done: "Keep it in 0.12.0" (2026-12-04). It is T1411 step 7.
+- [x] 2026-12-08 — The data build's `side_why` check on the 7 side parts with no nameable reason today (Burman, Bedwell, Rees, Comox, Thelwood: the Strathcona fix T1149; Robertson p1; MacMillan p2) → "Warn, build goes on (Recommended)" (2026-12-08). Reading: the check lists them and the build carries on; they read plain "Side channel" until T1240 / T1149 fold them.

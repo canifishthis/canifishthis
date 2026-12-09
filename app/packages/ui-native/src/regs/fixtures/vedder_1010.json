@@ -798,6 +798,87 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here, hatchery only.",
+         "aside": [
+          {
+           "by": 3098,
+           "effect": "Replaced by Region 2",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          },
+          {
+           "by": 3085,
+           "effect": "Wild ones: Not needed here",
+           "level": "Region 2 · base rule",
+           "role": "falls",
+           "rule": 3087,
+           "words": "At most 2 trout or char over 50 cm (20 in) a day"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 2 · base rule",
+           "role": "possession",
+           "rule": 3098,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": 3086,
+           "effect": "Hatchery ones: Replaced",
+           "level": "Region 2 · base rule",
+           "role": "replaced",
+           "rule": 3087,
+           "words": "At most 2 trout or char over 50 cm (20 in) a day"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones",
+           "level": "Region 2 · base rule",
+           "role": "sets",
+           "rule": 3085,
+           "words": "Keep up to 4 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "Wild ones",
+           "level": "Region 2 · base rule",
+           "role": "sets",
+           "rule": 3091,
+           "words": "Release wild trout and char from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Lowers the limit",
+           "level": "Region 2 · base rule",
+           "role": "narrows",
+           "rule": 3088,
+           "words": "At most 2 hatchery trout and char a day from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Size rule",
+           "level": "Region 2 · base rule",
+           "role": "size",
+           "rule": 3094,
+           "words": "No hatchery trout or char under 30 cm (12 in) from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: A limit inside the total",
+           "level": "Region 2 · base rule",
+           "role": "caps",
+           "rule": 3086,
+           "words": "At most 1 trout or char (not steelhead) over 50 cm (20 in) a day"
+          }
+         ]
+        },
         "head": "Keep · 2 total from these 6 · counts toward the 4",
         "here": [
          {
@@ -856,6 +937,87 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here, hatchery only.",
+         "aside": [
+          {
+           "by": 3098,
+           "effect": "Replaced by Region 2",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          },
+          {
+           "by": 3085,
+           "effect": "Wild ones: Not needed here",
+           "level": "Region 2 · base rule",
+           "role": "falls",
+           "rule": 3087,
+           "words": "At most 2 trout or char over 50 cm (20 in) a day"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 2 · base rule",
+           "role": "possession",
+           "rule": 3098,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": 3086,
+           "effect": "Hatchery ones: Replaced",
+           "level": "Region 2 · base rule",
+           "role": "replaced",
+           "rule": 3087,
+           "words": "At most 2 trout or char over 50 cm (20 in) a day"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones",
+           "level": "Region 2 · base rule",
+           "role": "sets",
+           "rule": 3085,
+           "words": "Keep up to 4 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "Wild ones",
+           "level": "Region 2 · base rule",
+           "role": "sets",
+           "rule": 3091,
+           "words": "Release wild trout and char from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Lowers the limit",
+           "level": "Region 2 · base rule",
+           "role": "narrows",
+           "rule": 3088,
+           "words": "At most 2 hatchery trout and char a day from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Size rule",
+           "level": "Region 2 · base rule",
+           "role": "size",
+           "rule": 3094,
+           "words": "No hatchery trout or char under 30 cm (12 in) from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: A limit inside the total",
+           "level": "Region 2 · base rule",
+           "role": "caps",
+           "rule": 3086,
+           "words": "At most 1 trout or char (not steelhead) over 50 cm (20 in) a day"
+          }
+         ]
+        },
         "head": "Keep · 2 total from these 6 · counts toward the 4",
         "here": [
          {
@@ -914,6 +1076,87 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here, hatchery only.",
+         "aside": [
+          {
+           "by": 3098,
+           "effect": "Replaced by Region 2",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          },
+          {
+           "by": 3085,
+           "effect": "Wild ones: Not needed here",
+           "level": "Region 2 · base rule",
+           "role": "falls",
+           "rule": 3087,
+           "words": "At most 2 trout or char over 50 cm (20 in) a day"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 2 · base rule",
+           "role": "possession",
+           "rule": 3098,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": 3086,
+           "effect": "Hatchery ones: Replaced",
+           "level": "Region 2 · base rule",
+           "role": "replaced",
+           "rule": 3087,
+           "words": "At most 2 trout or char over 50 cm (20 in) a day"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones",
+           "level": "Region 2 · base rule",
+           "role": "sets",
+           "rule": 3085,
+           "words": "Keep up to 4 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "Wild ones",
+           "level": "Region 2 · base rule",
+           "role": "sets",
+           "rule": 3091,
+           "words": "Release wild trout and char from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Lowers the limit",
+           "level": "Region 2 · base rule",
+           "role": "narrows",
+           "rule": 3088,
+           "words": "At most 2 hatchery trout and char a day from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Size rule",
+           "level": "Region 2 · base rule",
+           "role": "size",
+           "rule": 3094,
+           "words": "No hatchery trout or char under 30 cm (12 in) from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: A limit inside the total",
+           "level": "Region 2 · base rule",
+           "role": "caps",
+           "rule": 3086,
+           "words": "At most 1 trout or char (not steelhead) over 50 cm (20 in) a day"
+          }
+         ]
+        },
         "head": "Keep · 2 total from these 6 · counts toward the 4",
         "here": [
          {
@@ -974,6 +1217,111 @@
         "Steelhead are known to be in this water."
        ],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here, hatchery only.",
+         "aside": [
+          {
+           "by": 3098,
+           "effect": "Replaced by Region 2",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          },
+          {
+           "by": 3091,
+           "effect": "Wild ones: Says the same",
+           "level": "Region 2 · base rule",
+           "role": "agrees",
+           "rule": 3092,
+           "words": "Release wild steelhead"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": "Hatchery ones: Yearly limit",
+           "level": "All of B.C.",
+           "role": "yearly",
+           "rule": 3380,
+           "words": "Up to 10 hatchery steelhead a licence year"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Must do",
+           "level": "Region 2 · base rule",
+           "role": "duty",
+           "rule": 3096,
+           "words": "Stop fishing after your daily limit of hatchery steelhead"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Must do",
+           "level": "All of B.C.",
+           "role": "duty",
+           "rule": 3384,
+           "words": "Write each hatchery steelhead on your licence right away"
+          },
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 2 · base rule",
+           "role": "possession",
+           "rule": 3098,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": 3092,
+           "effect": "Wild ones: Replaced by Region 2",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3382,
+           "words": "Release wild steelhead"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones",
+           "level": "Region 2 · base rule",
+           "role": "sets",
+           "rule": 3085,
+           "words": "Keep up to 4 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "Wild ones",
+           "level": "Region 2 · base rule",
+           "role": "sets",
+           "rule": 3091,
+           "words": "Release wild trout and char from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Lowers the limit",
+           "level": "Region 2 · base rule",
+           "role": "narrows",
+           "rule": 3088,
+           "words": "At most 2 hatchery trout and char a day from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Size rule",
+           "level": "Region 2 · base rule",
+           "role": "size",
+           "rule": 3094,
+           "words": "No hatchery trout or char under 30 cm (12 in) from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: A limit inside the total",
+           "level": "Region 2 · base rule",
+           "role": "caps",
+           "rule": 3087,
+           "words": "At most 2 trout or char over 50 cm (20 in) a day"
+          }
+         ]
+        },
         "head": "Keep · 2 total from these 6 · counts toward the 4",
         "here": [
          {
@@ -1047,6 +1395,103 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here, hatchery only.",
+         "aside": [
+          {
+           "by": 3098,
+           "effect": "Replaced by Region 2",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          },
+          {
+           "by": 3085,
+           "effect": "Wild ones: Not needed here",
+           "level": "Region 2 · base rule",
+           "role": "falls",
+           "rule": 3087,
+           "words": "At most 2 trout or char over 50 cm (20 in) a day"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 2 · base rule",
+           "role": "possession",
+           "rule": 3098,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": 3086,
+           "effect": "Hatchery ones: Replaced",
+           "level": "Region 2 · base rule",
+           "role": "replaced",
+           "rule": 3087,
+           "words": "At most 2 trout or char over 50 cm (20 in) a day"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones",
+           "level": "Region 2 · base rule",
+           "role": "sets",
+           "rule": 3085,
+           "words": "Keep up to 4 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "Wild ones",
+           "level": "Region 2 · base rule",
+           "role": "sets",
+           "rule": 3091,
+           "words": "Release wild trout and char from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Lowers the limit",
+           "level": "Region 2 · base rule",
+           "role": "narrows",
+           "rule": 3088,
+           "words": "At most 2 hatchery trout and char a day from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Size rule",
+           "level": "Region 2 · base rule",
+           "role": "size",
+           "rule": 3090,
+           "words": "No Dolly Varden/bull trout or lake trout under 60 cm (24 in)"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Size rule",
+           "level": "Region 2 · base rule",
+           "role": "size",
+           "rule": 3094,
+           "words": "No hatchery trout or char under 30 cm (12 in) from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: A limit inside the total",
+           "level": "Region 2 · base rule",
+           "role": "caps",
+           "rule": 3089,
+           "words": "At most 1 Dolly Varden/bull trout or lake trout a day"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: A limit inside the total",
+           "level": "Region 2 · base rule",
+           "role": "caps",
+           "rule": 3086,
+           "words": "At most 1 trout or char (not steelhead) over 50 cm (20 in) a day"
+          }
+         ]
+        },
         "head": "Keep · 2 total from these 6 · counts toward the 4",
         "here": [
          {
@@ -1110,6 +1555,103 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here, hatchery only.",
+         "aside": [
+          {
+           "by": 3098,
+           "effect": "Replaced by Region 2",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          },
+          {
+           "by": 3085,
+           "effect": "Wild ones: Not needed here",
+           "level": "Region 2 · base rule",
+           "role": "falls",
+           "rule": 3087,
+           "words": "At most 2 trout or char over 50 cm (20 in) a day"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 2 · base rule",
+           "role": "possession",
+           "rule": 3098,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": 3086,
+           "effect": "Hatchery ones: Replaced",
+           "level": "Region 2 · base rule",
+           "role": "replaced",
+           "rule": 3087,
+           "words": "At most 2 trout or char over 50 cm (20 in) a day"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones",
+           "level": "Region 2 · base rule",
+           "role": "sets",
+           "rule": 3085,
+           "words": "Keep up to 4 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "Wild ones",
+           "level": "Region 2 · base rule",
+           "role": "sets",
+           "rule": 3091,
+           "words": "Release wild trout and char from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Lowers the limit",
+           "level": "Region 2 · base rule",
+           "role": "narrows",
+           "rule": 3088,
+           "words": "At most 2 hatchery trout and char a day from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Size rule",
+           "level": "Region 2 · base rule",
+           "role": "size",
+           "rule": 3090,
+           "words": "No Dolly Varden/bull trout or lake trout under 60 cm (24 in)"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Size rule",
+           "level": "Region 2 · base rule",
+           "role": "size",
+           "rule": 3094,
+           "words": "No hatchery trout or char under 30 cm (12 in) from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: A limit inside the total",
+           "level": "Region 2 · base rule",
+           "role": "caps",
+           "rule": 3089,
+           "words": "At most 1 Dolly Varden/bull trout or lake trout a day"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: A limit inside the total",
+           "level": "Region 2 · base rule",
+           "role": "caps",
+           "rule": 3086,
+           "words": "At most 1 trout or char (not steelhead) over 50 cm (20 in) a day"
+          }
+         ]
+        },
         "head": "Keep · 2 total from these 6 · counts toward the 4",
         "here": [
          {
@@ -1173,6 +1715,71 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 4 a day here, hatchery only.",
+         "aside": [
+          {
+           "by": 3098,
+           "effect": "Replaced by Region 2",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 2 · base rule",
+           "role": "possession",
+           "rule": 3098,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": 530,
+           "effect": "Hatchery ones: Lifted by Chilliwack River",
+           "level": "Region 2 · base rule",
+           "role": "lifted",
+           "rule": 3088,
+           "words": "At most 2 hatchery trout and char a day from streams"
+          },
+          {
+           "by": 530,
+           "effect": "Hatchery ones: Lifted by Chilliwack River",
+           "level": "Region 2 · base rule",
+           "role": "lifted",
+           "rule": 3094,
+           "words": "No hatchery trout or char under 30 cm (12 in) from streams"
+          },
+          {
+           "by": null,
+           "effect": "Wild ones",
+           "level": "Region 2 · base rule",
+           "role": "sets",
+           "rule": 3091,
+           "words": "Release wild trout and char from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Counts toward this total",
+           "level": "Region 2 · base rule",
+           "role": "counts",
+           "rule": 3085,
+           "words": "Keep up to 4 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones",
+           "level": "Chilliwack River · listed water",
+           "role": "sets",
+           "rule": 530,
+           "words": "Keep up to 4 hatchery rainbow trout a day, Jul 1–Apr 30"
+          }
+         ]
+        },
         "head": "Keep · counts toward the 4",
         "here": [
          {

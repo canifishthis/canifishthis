@@ -97,13 +97,15 @@ const PINNED: Record<string, Record<string, number[]>> = {
  * (T1031, trout per-row pages) ADDED on top of the base: each trout row sheet's Source line (`tf:<row>`, was "All sources ›"
  * alone, no page) cites the pages of every rule behind its row (`TRow.src`, uncut), one run per rule in Python's order,
  * repeats as the runs hold them (the line draws each page once): a page beside the zone's where a rule printed there
- * decides the row (glenn DV p.40, vedder RB p.22, x15p2 ST p.23, the Vedder steelhead's p.6 licence duties).
+ * decides the row (glenn DV p.40, vedder RB p.22, x15p2 ST p.23, the Vedder steelhead's p.6 licence duties). (T883, the
+ * 0.12.0 re-cut) a sheet with "How this was decided" draws two blocks more before its Source line: its index moves, its
+ * pages are the same.
  */
 const ROW_PAGES: Record<string, Record<string, number[]>> = {
   klwa_1010: { "sheet:tf:CT#9": [37, 34, 34], "sheet:tf:DV#9": [37, 37, 34], "sheet:tf:EB#8": [37, 34], "sheet:tf:GB#8": [37, 34], "sheet:tf:LT#8": [37, 34], "sheet:tf:RB#9": [37, 34, 34] },
   klwa_1012: { "sheet:tf:CT#9": [37, 34, 34], "sheet:tf:DV#9": [37, 37, 34], "sheet:tf:EB#8": [37, 34], "sheet:tf:GB#8": [37, 34], "sheet:tf:LT#8": [37, 34], "sheet:tf:RB#9": [37, 34, 34] },
-  vedder_1010: { "sheet:tf:CT#10": [21, 21, 21, 21, 21, 21], "sheet:tf:DV#11": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:EB#10": [21, 21, 21, 21, 21, 21], "sheet:tf:GB#10": [21, 21, 21, 21, 21, 21], "sheet:tf:LT#11": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:RB#10": [22, 21, 21, 21], "sheet:tf:ST#13": [21, 21, 6, 21, 6, 21, 21, 21, 21] },
-  vedder_515: { "sheet:tf:CT#7": [22, 21, 21], "sheet:tf:DV#12": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:EB#11": [21, 21, 21, 21, 21, 21], "sheet:tf:GB#11": [21, 21, 21, 21, 21, 21], "sheet:tf:LT#12": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:RB#7": [22, 21, 21], "sheet:tf:ST#12": [21, 21, 6, 21, 6, 21, 21, 21, 21] },
+  vedder_1010: { "sheet:tf:CT#12": [21, 21, 21, 21, 21, 21], "sheet:tf:DV#13": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:EB#12": [21, 21, 21, 21, 21, 21], "sheet:tf:GB#12": [21, 21, 21, 21, 21, 21], "sheet:tf:LT#13": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:RB#10": [22, 21, 21, 21], "sheet:tf:ST#15": [21, 21, 6, 21, 6, 21, 21, 21, 21] },
+  vedder_515: { "sheet:tf:CT#7": [22, 21, 21], "sheet:tf:DV#12": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:EB#11": [21, 21, 21, 21, 21, 21], "sheet:tf:GB#11": [21, 21, 21, 21, 21, 21], "sheet:tf:LT#12": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:RB#7": [22, 21, 21], "sheet:tf:ST#14": [21, 21, 6, 21, 6, 21, 21, 21, 21] },
   x15p2_1010: { "sheet:tf:CT#10": [21, 21, 21, 21, 21, 21], "sheet:tf:DV#11": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:EB#10": [21, 21, 21, 21, 21, 21], "sheet:tf:GB#10": [21, 21, 21, 21, 21, 21], "sheet:tf:LT#11": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:RB#9": [21, 21, 21, 21, 21], "sheet:tf:ST#8": [23, 21] },
   x35p_1010: { "sheet:tf:CT#9": [49, 49, 49], "sheet:tf:DV#10": [49, 49, 49, 49], "sheet:tf:EB#9": [49, 49, 49], "sheet:tf:GB#9": [49, 49, 49], "sheet:tf:LT#12": [50, 50, 49, 49, 50, 50], "sheet:tf:RB#9": [49, 49, 49] },
 };

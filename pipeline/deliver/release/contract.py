@@ -77,6 +77,12 @@ def region_tables(sections=()) -> dict:
 OPTIONAL = frozenset({LF.RELEASE_FILE, "flow-small", "flow-own", "cw-through", *WF.FILES, ACCESS_TAGS.FILE,
                       TILE_KEYS.RELEASE_FILE})
 
+#: (T1191 + T1425) THE ADDITIVE TABLES a release cut before them lacks, {file: tables}: every release built from now
+#: carries them (columns exactly as `FILES` says); one cut before (a committed fixture, the live release) is read as it
+#: was, and the app asks for each by its presence (`sqlite_master`), never by catching an error
+ADDITIVE_TABLES = {"water": frozenset({"part_place"}), "core": frozenset({"item_place"}),
+                   **{f"water-{r}": frozenset({"part_place"}) for r in SH.REGIONS}}
+
 #: {file: {"format", "kind": "sqlite" | "bin", "tables": {table: [columns]}}}
 FILES = {
     # (T679 #16) paint/6 (+ the one access flag); (T975) the only paint form a release writes
@@ -151,7 +157,12 @@ FILES = {
         # water, its words, other names, whether the words name nothing of their own, and its PLACE (stream key +
         # metres, AGENTS 5; a map mark's microdegrees where one stands). ADDITIVE, so still core/1: a core without it
         # finds no places (the app asks `HAS_CUT_PLACE` first)
-        "cut_place": ["ord", "words", "alt", "generic", "blk", "m", "lon", "lat"]}},
+        "cut_place": ["ord", "words", "alt", "generic", "blk", "m", "lon", "lat"],
+        # (T1425) the point of every search water whose display name another shares (case-folded, spaces collapsed):
+        # j = {"v": 1, "pt": [lon, lat]}, the app's `pointOfGeoRows` to 6 decimals; the app tells them apart itself
+        # (`tellPlacesApart`). ADDITIVE, so still core/1: a core without it has no points, and the app says nothing new
+        # (answers/place/facts.py)
+        "item_place": ["item_ord", "j"]}},
     # (T686) near/2: one row per town, its waters packed (`packed.py`: ords ascending as gaps, then ckm as byte planes).
     # near/1 was (place_id, ckm, ord), one row per town and water; (T975) no longer written or read
     "near": {"format": PACKED.NEAR_FORMAT, "kind": "sqlite", "tables": {
@@ -215,6 +226,11 @@ FILES = {
         "part_line": ["ord", "part_ix", "blk", "m0", "m1"],
         # `m` (T387: the section's length along the water, metres; NULL unmeasured)
         "part_section": ["ord", "sid", "part_ix", "m"],
+        # (T1191) THE PLACE FACT, one row per part (spec tickets/T1191-files/place-fact.md, v1): j = {v, shape, ch,
+        # areas, why, rb}, the composer's (`app/packages/core/src/place/`) only input for a part's place words; its areas'
+        # words are the static `display.areas` ({area id: {kind, long, short}}). ADDITIVE, so still water/3 and display
+        # 20: every old table and column keeps its meaning; an app before it reads neither (answers/place/facts.py)
+        "part_place": ["item_ord", "part_ix", "j"],
         "picker": _FRAME,
         "place": ["place", "regions", "label", "names"],
         "rule": ["rix", "j"],
@@ -256,7 +272,9 @@ FILES = {
         "part_section": ["ord", "sid", "part_ix", "m"], "picker": _FRAME, "str": ["id", "text"],
         "water_continue": ["ord", "part", "next_ord", "next_part"],
         # (T985) ADDITIVE, still water-slice/4: the whole file's rows, columns and all (slices.py copies them)
-        "water_exit": ["ord", "down_ord", "down_part", "lon", "lat"], "xpart": _FRAME}} for r in SH.REGIONS},
+        "water_exit": ["ord", "down_ord", "down_part", "lon", "lat"], "xpart": _FRAME,
+        # (T1191) ADDITIVE, still water-slice/4: the covered waters' place facts (slices.py)
+        "part_place": ["item_ord", "part_ix", "j"]}} for r in SH.REGIONS},
     # (T370) THE REGION-WIDE WATER TABLES, ONE WEB FILE: byte-identical in all nine water slices before (623 of ~780 kB
     # gz each, 2026-11-04); fetched once, a second region then costs only its own rows. Web-only (`slice_of` water).
     "water-shared": {"format": "water-shared/1", "kind": "sqlite", "tables": {
@@ -415,7 +433,10 @@ WEB_BUDGET = {
                                 "salmon-{region}", "method"],
                       # (owner 2026-11-16 ~14:55, T796 A5; RULINGS O5, O10) 3,400,000 → 3,600,000: the same +113 kB on
                       # r-46e4355a7277's 3,359,382 → ~3,472,600
-                      "gate": 3_600_000},
+                      # (T883, owner 2026-12-09 question dialog: "A: raise gate"; RULINGS O11, O5 again) 3,600,000 →
+                      # 3,950,000: the 0.12.0 build measures 3,687,967 (live r-cb33c6f1a341 3,407,887): regs-6 303,491 →
+                      # 552,938, "How this was decided" on every fish answer. 7.1 % headroom. Shrinking is T1472.
+                      "gate": 3_950_000},
     # the first tap on an UNNAMED stream (most streams): + its key (regs-sid) and the flow pointers (down) the header's
     # "Tributary of ..." walks — no longer all of conditions (8,590,503 → 5,892,308, regs-6)
     # (T182, 2026-10-28) + salmon for the page's Salmon card, as the named tap (6,282,328)

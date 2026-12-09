@@ -661,6 +661,47 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here.",
+         "aside": [
+          {
+           "by": 3147,
+           "effect": "Replaced by Region 4",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 4 · base rule",
+           "role": "possession",
+           "rule": 3147,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": 1367,
+           "effect": "Replaced by Kootenay Lake — Lower West Arm",
+           "level": "Region 4 · base rule",
+           "role": "replaced",
+           "rule": 3138,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": null,
+           "level": "Kootenay Lake — Lower West Arm · this water’s rule",
+           "role": "sets",
+           "rule": 1367,
+           "words": "Keep up to 2 trout and char a day"
+          }
+         ]
+        },
         "head": "Keep · counts toward the 2",
         "here": [
          {
@@ -697,6 +738,47 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here.",
+         "aside": [
+          {
+           "by": 3147,
+           "effect": "Replaced by Region 4",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 4 · base rule",
+           "role": "possession",
+           "rule": 3147,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": 1367,
+           "effect": "Replaced by Kootenay Lake — Lower West Arm",
+           "level": "Region 4 · base rule",
+           "role": "replaced",
+           "rule": 3138,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": null,
+           "level": "Kootenay Lake — Lower West Arm · this water’s rule",
+           "role": "sets",
+           "rule": 1367,
+           "words": "Keep up to 2 trout and char a day"
+          }
+         ]
+        },
         "head": "Keep · counts toward the 2",
         "here": [
          {
@@ -733,6 +815,47 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here.",
+         "aside": [
+          {
+           "by": 3147,
+           "effect": "Replaced by Region 4",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 4 · base rule",
+           "role": "possession",
+           "rule": 3147,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": 1367,
+           "effect": "Replaced by Kootenay Lake — Lower West Arm",
+           "level": "Region 4 · base rule",
+           "role": "replaced",
+           "rule": 3138,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": null,
+           "level": "Kootenay Lake — Lower West Arm · this water’s rule",
+           "role": "sets",
+           "rule": 1367,
+           "words": "Keep up to 2 trout and char a day"
+          }
+         ]
+        },
         "head": "Keep · counts toward the 2",
         "here": [
          {
@@ -769,6 +892,55 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here.",
+         "aside": [
+          {
+           "by": 3147,
+           "effect": "Replaced by Region 4",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 4 · base rule",
+           "role": "possession",
+           "rule": 3147,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": 1367,
+           "effect": "Replaced by Kootenay Lake — Lower West Arm",
+           "level": "Region 4 · base rule",
+           "role": "replaced",
+           "rule": 3138,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": null,
+           "level": "Kootenay Lake — Lower West Arm · this water’s rule",
+           "role": "sets",
+           "rule": 1367,
+           "words": "Keep up to 2 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "A limit inside the total",
+           "level": "Kootenay Lake — Lower West Arm · this water’s rule",
+           "role": "caps",
+           "rule": 1368,
+           "words": "At most 1 Dolly Varden/bull trout a day"
+          }
+         ]
+        },
         "head": "Keep · only 1 · counts toward the 2",
         "here": [
          {
@@ -811,6 +983,55 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here.",
+         "aside": [
+          {
+           "by": 3147,
+           "effect": "Replaced by Region 4",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 4 · base rule",
+           "role": "possession",
+           "rule": 3147,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": 1367,
+           "effect": "Replaced by Kootenay Lake — Lower West Arm",
+           "level": "Region 4 · base rule",
+           "role": "replaced",
+           "rule": 3138,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "A limit inside the total",
+           "level": "Region 4 · base rule",
+           "role": "caps",
+           "rule": 3139,
+           "words": "At most 1 rainbow trout or cutthroat trout over 50 cm (20 in) a day"
+          },
+          {
+           "by": null,
+           "effect": null,
+           "level": "Kootenay Lake — Lower West Arm · this water’s rule",
+           "role": "sets",
+           "rule": 1367,
+           "words": "Keep up to 2 trout and char a day"
+          }
+         ]
+        },
         "head": "Keep · only 1 over 50 cm (20 in) between them · counts toward the 2",
         "here": [
          {
@@ -853,6 +1074,55 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here.",
+         "aside": [
+          {
+           "by": 3147,
+           "effect": "Replaced by Region 4",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 4 · base rule",
+           "role": "possession",
+           "rule": 3147,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": 1367,
+           "effect": "Replaced by Kootenay Lake — Lower West Arm",
+           "level": "Region 4 · base rule",
+           "role": "replaced",
+           "rule": 3138,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "A limit inside the total",
+           "level": "Region 4 · base rule",
+           "role": "caps",
+           "rule": 3139,
+           "words": "At most 1 rainbow trout or cutthroat trout over 50 cm (20 in) a day"
+          },
+          {
+           "by": null,
+           "effect": null,
+           "level": "Kootenay Lake — Lower West Arm · this water’s rule",
+           "role": "sets",
+           "rule": 1367,
+           "words": "Keep up to 2 trout and char a day"
+          }
+         ]
+        },
         "head": "Keep · only 1 over 50 cm (20 in) between them · counts toward the 2",
         "here": [
          {
