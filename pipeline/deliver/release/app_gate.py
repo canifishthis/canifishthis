@@ -33,6 +33,12 @@ def table() -> dict[str, dict[str, list[str]]]:
     return {v: row["reads"] for v, row in load()["apps"].items()}
 
 
+#: (T1446) THE FILES AN APP MUST KNOW to apply a release that ships them. Every other unknown file is a newer release's
+#: and passes; `tile-keys` does not: it says the tiles' ids are KEYS, and an app that does not know it reads a key as a
+#: handle and colours (and opens) another section. A release that ships it is held to the apps that read it.
+MUST_KNOW = frozenset({"tile-keys"})
+
+
 def needs(manifest: dict, apps: dict[str, dict[str, list[str]]]) -> dict[str, str | None]:
     """{format: the oldest recorded app from which EVERY recorded app reads it} for each format the manifest ships —
     None where the newest recorded app does not read it. The rule is the app's `readsRelease`: a file an app's contract
@@ -42,7 +48,7 @@ def needs(manifest: dict, apps: dict[str, dict[str, list[str]]]) -> dict[str, st
     for name, f in sorted(manifest["files"].items()):
         fmt, need = f["format"], None
         for v in reversed(order):
-            if name in apps[v] and fmt not in apps[v][name]:
+            if (name in apps[v] and fmt not in apps[v][name]) or (name in MUST_KNOW and name not in apps[v]):
                 break
             need = v
         # several files share a format (the regional slices): the format needs the newest of their answers

@@ -20,14 +20,14 @@ import { useFonts } from "expo-font";
 import { FONT_SOURCES } from "./fonts";
 import { applyLine, DOWNLOAD_NOTE_WORDS, downloadFraction, failedStartLine, restartsByItself, INSTALL_WORDS, stillLine, MAP_CREDITS, MOBILE_DATA_WORDS, mobileDataDecision, installLine, SETUP_WORDS, setupFraction, setupLine, netBanner, progressWords, rolledBackLine, splashLineFor, startStage, updatedToast, UPDATE_LOG_WORDS, UPDATE_WORDS, versionHeaders,
          versionLine, createFeedGate, duringExternalFlow, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
-import { createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpSalmonFeed, manifestDate, noteHeld, openRunTimingStore,
+import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpSalmonFeed, manifestDate, noteHeld, openRunTimingStore,
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
 import { bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
-import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openCrashSettingStore, openZoomButtonsStore, openDepthUnitStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openMeteo } from "@app/data/spots";
+import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openCrashSettingStore, openZoomButtonsStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openMeteo } from "@app/data/spots";
 import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
-import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createZoomButtonsSetting, ZoomButtonsRoot, createDepthUnitSetting, DepthUnitRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
+import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
          loadRegsStore, reportFailure, resumeNoteOf, resumeNoteText, startNeedsRelease, startNoticeLine, takeResumeNote,
          type AddressState, type PairingInput, type Route, type StartLink, type StatusSource,
          useAppUpdate } from "@app/ui";
@@ -119,8 +119,8 @@ const DATA_FETCH: typeof fetch = Object.keys(VERSION_HEADERS).length
 const crashSetting = createCrashSetting(openCrashSettingStore());
 /** (T1214) the "Zoom buttons" switch: off by default, kept on the device */
 const zoomButtons = createZoomButtonsSetting(openZoomButtonsStore());
-/** (T1397) the "Depth units" choice: metres by default, kept on the device */
-const depthUnit = createDepthUnitSetting(openDepthUnitStore());
+/** (T1458) the "Units" choice: Metric by default, kept on the device (T1397's stored "feet" reads as Imperial) */
+const units = createUnitsSetting(openUnitsStore());
 const crashContext = { release: "none" };
 /** (T352) the random install id, made once on this device: crash reports and problem reports carry the same one */
 const INSTALL = installId(openInstallIdStore());
@@ -576,7 +576,7 @@ export default function App() {
              tiles: { ...m.tiles, imagery: IMAGERY_TILES, ...(readRange ? { readRange } : {}) },
              loader: b.loader };
   }, [boot]);
-  useEffect(() => { drawnHandles.current = data?.pairing.manifest.tiles.current?.id?.split(".")[0] ?? null; }, [data]);
+  useEffect(() => { const t = data?.pairing.manifest.tiles.current?.id; drawnHandles.current = t ? tilesHandles(data!.pairing.manifest, t) : null; }, [data]);
 
   // (T369) THE START LINK, resolved in the release now open (web-only: `./startLink` `resolveStart`: a place → the section of the
   // stream that spans it → its water and part HERE; a water of one part named alone → that part) before the Shell
@@ -694,7 +694,7 @@ export default function App() {
     <NetRoot net={NET} connectivity={connectivity} store={dataModeStore}>
     <CrashSettingRoot setting={CRASH_URL ? crashSetting : null}>
     <ZoomButtonsRoot setting={zoomButtons}>
-    <DepthUnitRoot setting={depthUnit}>
+    <UnitsRoot setting={units}>
     <DepthUnitMapRoot>
     <NotifyRoot controls={notifications}>
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.card }}>
@@ -835,7 +835,7 @@ export default function App() {
     </SafeAreaView>
     </NotifyRoot>
     </DepthUnitMapRoot>
-    </DepthUnitRoot>
+    </UnitsRoot>
     </ZoomButtonsRoot>
     </CrashSettingRoot>
     </NetRoot>

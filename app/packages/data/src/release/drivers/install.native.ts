@@ -13,6 +13,7 @@ import { Directory, DownloadTask, File, FileMode, Paths } from "expo-file-system
 import { VerifyError } from "../../fetchVerified";
 import { fetchVerifiedResilient } from "../../net/verified";
 import { partDownload, type PartFill, type PartFs, type ReleaseFs } from "../install";
+import { patchRebuild } from "../patch";
 import { background, type BackgroundNative } from "../bgDownload";
 import type { Device } from "./install";
 
@@ -194,5 +195,7 @@ export function device(fetchImpl: typeof fetch = fetch, bg?: BackgroundNative | 
     // (T722 F9) the volume's free bytes (iOS: systemFreeSize; Android: usableSpace; null when it will not say) and what
     // a file already holds, for the space check before a release download (`checkRoom`)
     space: { free: async () => Paths.availableDiskSpace, size: fs.size },
+    // (T1447) an update's tiles rebuilt from the held archive and a patch (the native hash when the module is there)
+    rebuild: patchRebuild({ ...partFs, readAt: fs.readAt! }),
   };
 }

@@ -32,7 +32,7 @@ export function EnvBlock({ vm, palette, onEnv }: { vm: AboutEnvVM; palette: Pale
       <View style={{ flexDirection: "row", gap: SPACE.s3, paddingVertical: 6, borderTopWidth: 1, borderTopColor: palette.line }}>
         <Text style={{ ...TYPE.small, color: palette.sub, width: 104 }}>{vm.label}</Text>
         <Text selectable testID="dev-env-value"
-              style={{ ...TYPE.figure, fontSize: 12.5, color: palette.ink, flex: 1 }}>{vm.value}</Text>
+              style={{ ...TYPE.figureMid, color: palette.ink, flex: 1 }}>{vm.value}</Text>
       </View>
       {vm.choose && onEnv && (
         <View accessibilityRole="radiogroup" accessibilityLabel={vm.choose.title} style={{ gap: SPACE.s2 }}>
@@ -91,7 +91,7 @@ function BuildInfo({ info, release, palette }: { info: MenuInfo; release: string
       {rows.map(([k, label, value]) => (
         <View key={k} style={{ flexDirection: "row", gap: SPACE.s3, paddingVertical: 6, borderTopWidth: 1, borderTopColor: palette.line }}>
           <Text style={{ ...TYPE.small, color: palette.sub, width: 104 }}>{label}</Text>
-          <Text selectable testID={`dev-build-${k}`} style={{ ...TYPE.figure, fontSize: 12.5, color: palette.ink, flex: 1 }}>{value}</Text>
+          <Text selectable testID={`dev-build-${k}`} style={{ ...TYPE.figureMid, color: palette.ink, flex: 1 }}>{value}</Text>
         </View>
       ))}
     </View>

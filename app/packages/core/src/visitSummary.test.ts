@@ -45,3 +45,12 @@ describe("the page's words", () => {
     expect(W.visits(20)).toBe("Visits · 20");
   });
 });
+
+describe("(T1458) the tiles in the reader's units", () => {
+  it("Imperial: air in °F, rain in inches, wind in mph; cloud and pressure as they are", () => {
+    const s = visitSummary(rec, "imperial");
+    expect(s.tiles.map((t) => [t.top, t.sub])).toEqual([["43°", "80% cloud"], ["0.39 in", "3 days"], ["1012", "rising"], ["5", "mph"]]);
+    expect([s.tiles[1]!.said, s.tiles[3]!.said]).toEqual(["Rain over the 3 days before: 0.39 in", "Wind 5 mph"]);
+    expect(s.flow!.head).toBe("Flow 42 m³/s");
+  });
+});

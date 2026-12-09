@@ -61,7 +61,9 @@ export function BasinDays({ state, palette, theme, onPick, testID = "basin-days"
       <Text style={{ ...TYPE.small, width: 56, color: d.on ? palette.ink : palette.sub }}>{d.chip}</Text>
       <View style={{ width: 22, height: 12, backgroundColor: fill(d.standing),
                      alignItems: "center", justifyContent: "center" }}>
-        {d.standing === null && <Text style={{ ...TYPE.caption, fontSize: 12, lineHeight: 12, color: palette.ink }}>—</Text>}
+        {/* (T1403) no forecast: a drawn dash, a mark and not a glyph, so no text size can clip it in the 12 px swatch */}
+        {d.standing === null && <View testID={`${testID}-day-${d.day}-dash`} aria-hidden
+                                      style={{ width: 10, height: 2, backgroundColor: palette.ink }} />}
       </View>
       <Text style={{ ...TYPE.small, flex: 1, color: d.standing === null ? palette.sub : palette.ink }}>{d.word}</Text>
     </Pressable>

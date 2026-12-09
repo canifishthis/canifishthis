@@ -28,7 +28,9 @@ describe("BasinDays", () => {
     const swatch = (d: number) => screen.getByTestId(`basin-days-day-${d}`).querySelectorAll("div")[1] as HTMLElement;
     expect(swatch(0).style.backgroundColor).toBe(rgb(rampAt(flowRampStops("light"), 0.05)));
     expect(swatch(1).style.backgroundColor).toBe(rgb(rampAt(flowRampStops("light"), 0.5)));
-    expect(screen.getByTestId("basin-days-day-2").textContent).toBe("Thu 5—No gauge reading");
+    expect(screen.getByTestId("basin-days-day-2").textContent).toBe("Thu 5No gauge reading");
+    // (T1403) the no-reading dash is a drawn mark in the swatch, not a glyph a text size can clip
+    expect(screen.getByTestId("basin-days-day-2-dash")).toBeTruthy();
     expect(screen.getByText("— no gauge in this watershed has a reading for that day")).toBeTruthy();
   });
 

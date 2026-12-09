@@ -1,10 +1,10 @@
 # T1445 — Brotli-compressed tiles, decoded by our tile server before the map sees them
 
-Status: OPEN — left (Claude): decode on Android, iOS and web
+Status: OPEN — later (0.12.1): follows T1443, moved there by the owner 2026-12-08
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1445 | Brotli-compressed tiles, decoded by our tile server before the map sees them | OPEN | — | decode on Android, iOS and web |
+| T1445 | Brotli-compressed tiles, decoded by our tile server before the map sees them | OPEN | — | later (0.12.1), after T1443 |
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in
@@ -23,3 +23,7 @@ Brotli q11 instead of gzip: 226.3 -> 216.8 MB on the forest-raster stack; with T
 
 ## Acceptance
 All three platforms draw brotli archives; decode cost measured; MB measured. Size: M. Depends: T1438, T1443.
+
+## Moved to 0.12.1 (2026-12-08)
+
+It depends on T1443, which the owner moved to 0.12.1 the same day to finish batch 4 sooner. Without the forest picture the saving is about 10 MB of 263 MB, for a new decoder on three platforms (one a new Android library). It ships with T1443.

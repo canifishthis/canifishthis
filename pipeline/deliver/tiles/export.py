@@ -391,9 +391,21 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
     for sec in sorted(links, key=lambda s: sid[s]):                     # DETERMINISM
         link_write(_to4326(geom_of[sec], tf), {"section_id": sid[sec], "ord": neighbour_weight(sec)[0]},
                    links[sec], lake_z[sec] - 1)
+    ul_top_cut = 0
     for sec, g, z in routes:
         # the dotted thread through a lake is drawn only where the lake is (a link draws the route below it)
-        ul_write(_to4326(g, tf), {}, max(z, lake_z[sec]) if sec in links else z)
+        first = max(z, lake_z[sec]) if sec in links else z
+        # (T1441, owner 2026-12-06: T1324 option D) ...and not in the archive's TOP tile where the lake is drawn: there the
+        # lake's own fill carries the water on, and the thread's top copy, overzoomed to z18, was 5.0 MB of the z12 archive.
+        # A lake drawn with no polygon (`lake_z` lacks it) keeps its thread to the top: there it is the only line joining
+        # the creek's two ends, and dropping it would open the gap T493 closed.
+        if sec in lake_z:
+            if first >= ul_spec.maxzoom:
+                ul_top_cut += 1
+                continue
+            ul_write(_to4326(g, tf), {}, first, ul_spec.maxzoom - 1)
+            continue
+        ul_write(_to4326(g, tf), {}, first)
     n, n_ul, n_link = close(), ul_close(), link_close()
     if reaches is not None:
         from pipeline.deliver.tiles import calm as _calm_mod
@@ -409,7 +421,9 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
           + (f"  ({dropped_tidal:,} tidal, not drawn)" if dropped_tidal else ""))
     print(f"  under_lake     {n_ul:>9,}"
           + (f"  ({dropped_routes:,} dropped: longer than "
-             f"{_MAX_ROUTE_OVER_DIAGONAL:g}x their own waterbody)" if dropped_routes else ""))
+             f"{_MAX_ROUTE_OVER_DIAGONAL:g}x their own waterbody)" if dropped_routes else "")
+          + f"  (T1441: {ul_top_cut:,} first drawn at the top zoom, cut; the rest stop at z{ul_spec.maxzoom - 1} where "
+            f"their lake is drawn)")
     return {"stream": n, "under_lake": n_ul, LAKE_LINK: n_link}
 
 
@@ -708,6 +722,110 @@ def export_lake_names(out_dir: Path) -> dict:
         write({"type": "Point", "coordinates": at}, {"name": name, "area_m2": int(area)},
               max(first, lake_name_zoom(rank)), spec.maxzoom)
     return {"lake_name": close()}
+
+
+#: (T1394, T1396) THE AREA LABEL POINTS: {point layer: the polygon layer whose names it writes} (`layers.LABELS`). The tidal
+#: water is read as ONE area: its pieces (the DFO polygon and each removed stream piece's footprint, `tidal.py`) dissolved.
+AREA_LABELS: dict[str, str] = {"lake_label": "lake", "park_label": "park", "tidal_water_label": "tidal_water"}
+_DISSOLVED = frozenset({"tidal_water_label"})
+#: A WIDE FEATURE IS NAMED ONCE PER WIDE TILE IT FILLS: beside the point in its biggest piece, one in its piece of each
+#: z`LABEL_CELL_ZOOM` tile (~100 km wide at 49 N; a phone at z9 shows about half of one) it covers at least
+#: `LABEL_CELL_SHARE` of (~1,000 km2): the open sea, the biggest parks. Never two in one such tile. A lake, a town park or
+#: an estuary is named once.
+LABEL_CELL_ZOOM = 8
+LABEL_CELL_SHARE = 0.10
+
+
+def _cell_box(z: int, x: int, y: int):
+    from shapely.geometry import box
+    n = 2 ** z
+    lat = lambda t: math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * t / n))))  # noqa: E731
+    return box(x / n * 360 - 180, lat(y + 1), (x + 1) / n * 360 - 180, lat(y))
+
+
+def _cell_of(lon: float, lat: float, z: int) -> tuple[int, int]:
+    n = 2 ** z
+    x = int((lon + 180) / 360 * n)
+    y = int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
+    return min(n - 1, max(0, x)), min(n - 1, max(0, y))
+
+
+def _pole(poly) -> list[float]:
+    """The pole of inaccessibility of `poly` (lon/lat), worked where a degree of longitude is as long as one of latitude
+    (as `export_lake_names` places a lake's name)."""
+    from shapely import affinity
+    from shapely.ops import polylabel
+    k = math.cos(math.radians(poly.centroid.y))
+    pt = polylabel(affinity.scale(poly, xfact=k, yfact=1.0, origin=(0, 0)), tolerance=0.0005)
+    return [round(pt.x / k, _ROUND), round(pt.y, _ROUND)]
+
+
+def label_points(g) -> list[list[float]]:
+    """Where one area's name is written (lon/lat): inside its biggest piece, and inside its biggest piece in each other
+    z`LABEL_CELL_ZOOM` tile it covers `LABEL_CELL_SHARE` of. Pure: one geometry, one answer."""
+    parts = [p for p in getattr(g, "geoms", [g]) if p.geom_type == "Polygon" and not p.is_empty and p.area > 0]
+    if not parts:
+        return []
+    out = [_pole(max(parts, key=lambda p: (p.area, p.bounds)))]
+    home = _cell_of(*out[0], LABEL_CELL_ZOOM)
+    minx, miny, maxx, maxy = g.bounds
+    (x0, y1), (x1, y0) = _cell_of(minx, miny, LABEL_CELL_ZOOM), _cell_of(maxx, maxy, LABEL_CELL_ZOOM)
+    if (x0, y0) == (x1, y1):
+        return out
+    for x in range(x0, x1 + 1):
+        for y in range(y0, y1 + 1):
+            if (x, y) == home:
+                continue
+            cell = _cell_box(LABEL_CELL_ZOOM, x, y)
+            piece = g.intersection(cell)
+            if piece.area < LABEL_CELL_SHARE * cell.area:
+                continue
+            best = max((p for p in getattr(piece, "geoms", [piece]) if p.geom_type == "Polygon"),
+                       key=lambda p: (p.area, p.bounds), default=None)
+            if best is not None:
+                out.append(_pole(best))
+    return out
+
+
+def export_area_labels(out_dir: Path) -> dict:
+    """(T1394, T1396) The `AREA_LABELS` point layers, each DERIVED FROM ITS WRITTEN POLYGON LAYER FILE and nothing else: one
+    point per named feature (`label_points`), carrying the label layer's attributes from the feature, first drawn at the
+    feature's own first zoom (`ladder_zoom_of`: a lake the ladder first draws at z13 is `lt` here too). A lake layer file's
+    stream polygons are not named by the lake label (its filter), so they get no point. Sorted: two runs, the same bytes."""
+    from shapely import make_valid, unary_union
+    from shapely.geometry import shape
+
+    counts = {}
+    for name, polys in AREA_LABELS.items():
+        spec = BY_NAME[name]
+        src = out_dir / f"{BY_NAME[polys].name}.geojsonl"
+        found: list[tuple[list[float], dict, int]] = []
+        dissolve: list = []
+        if src.exists():
+            with src.open() as fh:
+                for line in fh:
+                    if '"name"' not in line:
+                        continue
+                    f = json.loads(line)
+                    p = f.get("properties") or {}
+                    if not p.get("name") or p.get("water") == "stream":
+                        continue
+                    g = shape(f["geometry"])
+                    g = g if g.is_valid else make_valid(g)
+                    if name in _DISSOLVED:
+                        dissolve.append((g, p, ladder_zoom_of(f)))
+                        continue
+                    props = {k: p[k] for k in spec.attrs if k in p}
+                    found += [(at, props, ladder_zoom_of(f)) for at in label_points(g)]
+        if dissolve:
+            g = unary_union([d[0] for d in dissolve])
+            props = {k: dissolve[0][1][k] for k in spec.attrs if k in dissolve[0][1]}
+            found += [(at, props, min(d[2] for d in dissolve)) for at in label_points(g)]
+        write, close = _writer(out_dir, spec)
+        for at, props, z in sorted(found, key=lambda t: (t[0], json.dumps(t[1], sort_keys=True), t[2])):
+            write({"type": "Point", "coordinates": at}, props, z)
+        counts[name] = close()
+    return counts
 
 
 #: THE UNDRAWN LIST (T64): the section handles the tile export left out on purpose, by layer, in

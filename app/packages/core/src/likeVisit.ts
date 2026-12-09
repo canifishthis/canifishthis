@@ -30,6 +30,7 @@ import { shiftDay, spotDay, spotIsoDay, wallIso } from "./day";
 import { agoWords } from "./freshness";
 import { CHANGE_LOW_WATER, CHANGE_LOW_WATER_MARK } from "./change";
 import { weatherFigure } from "./weatherFigure";
+import { rainText, windText, type Units } from "./units";
 
 /** The factors, in the order a day's working lists them. */
 export type LikeFactorKey = "flow" | "rain" | "cloud" | "pressure" | "temp" | "wind";
@@ -114,7 +115,6 @@ export interface LikeDay {
   factors: LikeFactor[];
 }
 
-const round1 = (v: number) => Math.round(v * 10) / 10;
 const pct = (f: number) => `${Math.round(f * 100)}%`;
 
 /** A factor's likeness: 1 identical, 0 a span or more apart. Exported so the arithmetic is pinned alone. */
@@ -163,15 +163,15 @@ export const LIKE_WORDS = {
 } as const;
 
 /** One value in its unit: "6 in 10 days higher", "14°C", "2.5 mm", "8 km/h", "40%". */
-function said(key: LikeFactorKey, v: number): string {
+function said(key: LikeFactorKey, v: number, u: Units): string {
   switch (key) {
     case "flow": return daysShort(v);
-    case "temp": case "rain": case "wind": case "cloud": case "pressure": return weatherFigure(key, v);
+    case "temp": case "rain": case "wind": case "cloud": case "pressure": return weatherFigure(key, v, u);
   }
 }
 
 /** How far apart, in words that say which way: "13 points higher", "5° cooler", "the same". */
-function apart(key: LikeFactorKey, then: number, that: number): string {
+function apart(key: LikeFactorKey, then: number, that: number, u: Units): string {
   const d = that - then;
   const n = (v: number) => Math.abs(v);
   switch (key) {
@@ -180,16 +180,16 @@ function apart(key: LikeFactorKey, then: number, that: number): string {
       return pts === 0 ? "the same" : `${pts} points ${d > 0 ? "higher" : "lower"}`;
     }
     case "temp": {
-      const deg = Math.round(n(d));
+      const deg = Math.round(n(d) * (u === "imperial" ? 9 / 5 : 1));   // a difference: °F are 9/5 of °C, no offset
       return deg === 0 ? "the same" : `${deg}° ${d > 0 ? "warmer" : "cooler"}`;
     }
     case "rain": {
-      const mm = round1(n(d));
-      return mm === 0 ? "the same" : `${mm} mm ${d > 0 ? "wetter" : "drier"}`;
+      const r = rainText(n(d), u);
+      return /^0(\.0+)? /.test(r) ? "the same" : `${r} ${d > 0 ? "wetter" : "drier"}`;
     }
     case "wind": {
-      const k = Math.round(n(d));
-      return k === 0 ? "the same" : `${k} km/h ${d > 0 ? "windier" : "calmer"}`;
+      const k = windText(n(d), u);
+      return /^0 /.test(k) ? "the same" : `${k} ${d > 0 ? "windier" : "calmer"}`;
     }
     case "pressure": {
       const h = Math.round(n(d));
@@ -207,7 +207,8 @@ function apart(key: LikeFactorKey, then: number, that: number): string {
  * the visit's hour of day, "09:00", which the weather values are at.
  */
 export function likeDay(then: LikeConditions, that: LikeConditions & { date: string },
-                        o: { today?: boolean; hour?: string } = {}): LikeDay {
+                        o: { today?: boolean; hour?: string; /** (T1458) the weather's words in °F, in, mph */ units?: Units } = {}): LikeDay {
+  const u = o.units ?? "metric";
   const val = (c: LikeConditions, k: LikeFactorKey): number | null =>
     k === "flow" ? c.flow : k === "temp" ? c.tempC : k === "rain" ? c.rainMm : k === "wind" ? c.windKph
     : k === "pressure" ? c.pressureHpa ?? null : c.cloudPct;
@@ -229,8 +230,8 @@ export function likeDay(then: LikeConditions, that: LikeConditions & { date: str
     // a low-water day names its model: "5th percentile forecast by ELF" (T171)
     const flowWhen = that.flowCarried ? LIKE_WORDS.carriedWhen : o.today ? "now" : that.flowLowWater ? `forecast by ${that.flowModel ?? "a low-water model"}` : "forecast";
     const when = k === "flow" ? flowWhen : k === "rain" ? "forecast" : `forecast${at}`;
-    return { key: k, likeness: l, share, plain: `${label}: ${apart(k, a, b)}`,
-             line: `${label}: ${said(k, a)} then, ${said(k, b)} ${when}. ${cap(apart(k, a, b))}: ${pct(l)} similar, `
+    return { key: k, likeness: l, share, plain: `${label}: ${apart(k, a, b, u)}`,
+             line: `${label}: ${said(k, a, u)} then, ${said(k, b, u)} ${when}. ${cap(apart(k, a, b, u))}: ${pct(l)} similar, `
                + `${pct(share)} of the score.` };
   });
   if (!known.length)

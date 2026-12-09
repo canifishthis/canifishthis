@@ -125,8 +125,8 @@ export function openZoomButtonsStore(): { read(): string | null; write(text: str
   return fileStore("zoom-buttons.txt");
 }
 
-/** (T1397) The "Depth units" choice ("metres" | "feet"; nothing stored = metres), a small file of its own. */
-export function openDepthUnitStore(): { read(): string | null; write(text: string): void } {
+/** (T1458) The "Units" choice ("metric" | "imperial"; nothing stored = metric), a small file of its own: T1397's Depth units file, so an older "feet" reads as imperial. */
+export function openUnitsStore(): { read(): string | null; write(text: string): void } {
   return fileStore("depth-unit.txt");
 }
 

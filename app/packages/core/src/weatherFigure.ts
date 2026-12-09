@@ -3,15 +3,16 @@
  * the list row, the "like your visit" comparison, the public gauge page's weather (T1039). A 13.6 °C visit is "14°C" on every one of them (it was "13.6°C" in the
  * record and "14°C" beside it). Temperature, wind, cloud and pressure are whole numbers; rain keeps one decimal.
  */
+import { airText, rainText, windText, type Units } from "./units";
+
 export type WeatherKind = "temp" | "rain" | "wind" | "cloud" | "pressure" | "humidity";
 
-const round1 = (v: number) => Math.round(v * 10) / 10;
-
-export function weatherFigure(kind: WeatherKind, v: number): string {
+/** (T1458) temperature, rain and wind follow the Units choice (°F, in, mph); cloud, pressure (hPa) and humidity do not. */
+export function weatherFigure(kind: WeatherKind, v: number, units: Units = "metric"): string {
   switch (kind) {
-    case "temp": return `${Math.round(v)}°C`;
-    case "rain": return `${round1(v)} mm`;
-    case "wind": return `${Math.round(v)} km/h`;
+    case "temp": return airText(v, units);
+    case "rain": return rainText(v, units);
+    case "wind": return windText(v, units);
     case "cloud": return `${Math.round(v)}%`;
     case "pressure": return `${Math.round(v)} hPa`;
     // (T1039) the relative humidity a spot's weather window shows, whole, as the gauge page says it

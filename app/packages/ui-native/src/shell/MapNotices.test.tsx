@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { NetContext, type NetState } from "@app/ui";
 import { NET_WORDS } from "@app/core";
+import { MAP_GEOMETRY as G } from "@app/map";
 import { LIGHT } from "../theme";
-import { MapNotices } from "./MapNotices";
+import { MapNotices, NOTICES_BELOW_BAR } from "./MapNotices";
 
 afterEach(cleanup);
 const col = { mixedPair: false, unproven: false, vintage: {}, runsProblem: "stale" } as never;
@@ -19,5 +20,9 @@ describe("<MapNotices>", () => {
     expect(screen.getByTestId("runs-problem")).toBeTruthy();
     expect(screen.getByTestId("net-status").textContent).toContain(NET_WORDS.banner.slow);
     expect(strip.contains(screen.getByTestId("runs-problem")) && strip.contains(screen.getByTestId("net-status"))).toBe(true);
+  });
+  it("(T1470) starts below the day chip and the scale under it, never over them", () => {
+    const chipBottom = G.cornerTop + G.dayChip;                 // from the search bar's edge: the corner's first row
+    expect(NOTICES_BELOW_BAR).toBeGreaterThan(chipBottom + G.cornerGap + 24);
   });
 });

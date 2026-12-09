@@ -18,7 +18,7 @@ export function StepBar({ palette, step }: { palette: Palette; step: 1 | 2 | 3 }
           <View key={name} testID={`add-step-${i + 1}`} role="listitem" accessibilityLabel={W.stepLabel(i + 1, name, on)}
                 aria-current={on ? "step" : undefined} style={{ flex: 1, gap: 6 }}>
             <View style={{ height: 3, backgroundColor: on || done ? palette.accent : palette.line2 }} />
-            <Text style={{ ...TYPE.micro, fontSize: 12, color: on ? palette.accent : palette.sub,
+            <Text style={{ ...TYPE.micro, color: on ? palette.accent : palette.sub,
                            fontWeight: on ? "700" : "500" }}>{name}</Text>
           </View>
         );

@@ -96,7 +96,7 @@ export function SpotStep({ palette, add, tiles, theme, locate, onNext }: {
       </View>
       <FolderPick palette={palette} add={add} />
       <KeyboardBar id={ADD_NEXT_BAR} palette={palette}>
-        <Button palette={palette} label={W.next} onPress={onNext} testID={`${ADD_NEXT_BAR}-next`} />
+        <Button palette={palette} label={W.next} onPress={onNext} testID="add-next-bar-next" />
       </KeyboardBar>
     </View>
   );

@@ -23,7 +23,7 @@ import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { capFirst, infoDepthSummary, infoAboutSummary, waterNoun, areaWords, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey } from "@app/core";
 import type { ItemId, Parameter, WaterSource, SectionId } from "@app/data";
-import { useDepthUnit, type Horizon, type PanelFeed } from "@app/ui";
+import { useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
 import { frameBasinAsk, useBasinDays, useFrameView, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBox,
          useWaterLine, useWaterName, useWaterPlace, useWaterStreamMap } from "@app/ui";
@@ -254,9 +254,10 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   // (T1332 U-map, M2 + R3) A STREAM'S MAP CARD: its sea-run reach and what is along it, on the release's own lines
   const lines = useReleaseLines(loader);
   const streamMap = useWaterStreamMap({ store: waterKind === "stream" ? store.value ?? null : null, lines, item, facts: facts ?? null });
-  const answers = useMemo(() => infoTiles({ kind: waterKind, areaHa, facts }, depthUnit), [waterKind, areaHa, facts, depthUnit]);
+  const units = useUnits();   // (T1458) a river's length and August temperature follow the Units choice too
+  const answers = useMemo(() => infoTiles({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
   const fish = useMemo(() => fishSeen(facts?.species), [facts]);
-  const more = useMemo(() => moreAbout({ kind: waterKind, areaHa, facts }, depthUnit), [waterKind, areaHa, facts, depthUnit]);
+  const more = useMemo(() => moreAbout({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
   const vm = useMemo(() => (runs.facts && !runs.problem && section !== null && runs.chosen.length
     ? runSheet(runs.facts, Number(section), runs.chosen, runs.pentad) : null),
     [runs.facts, runs.problem, section, runs.chosen, runs.pentad]);

@@ -440,6 +440,41 @@ describe("(T1317 E) 'Save spot only': a new spot saved with no visit", () => {
     expect([saved[0]!.title, saved[0]!.visits, JSON.stringify(saved[0]).includes("pink jig")]).toEqual(["Crossing tailout", [], false]);
   });
 
+  it("(T1426 items 1+2) the picked day chip is lit; after Pick a day, the other days still answer and light", async () => {
+    await toStep3();
+    const lit = () => ["Today", "Yesterday", "2 days ago", "Pick a day…"].filter((n) => {
+      const c = getComputedStyle(screen.getByLabelText(n)).backgroundColor;
+      return c !== "" && c !== "transparent" && !(c.startsWith("rgba") && c.endsWith(", 0)")); // an alpha-0 fill is not lit
+    });
+    expect(lit()).toEqual(["Today"]);
+    press("Yesterday");
+    expect(lit()).toEqual(["Yesterday"]);
+    press("Pick a day…");
+    expect(lit()).toEqual(["Pick a day…"]);
+    press("Earlier day");
+    expect(id("add-day").textContent).toBeTruthy();
+    press("2 days ago");
+    expect(lit()).toEqual(["2 days ago"]);
+    press("Pick a day…");
+    press("Today");
+    expect(lit()).toEqual(["Today"]);
+  });
+
+  it("(T1426 item 2) '+ Add a visit' on a saved spot: after Pick a day, the quick days still answer and light", async () => {
+    const bare: Spot = { ...NEAR, visits: [], gauge: { members: null, station: null, trace: null } };
+    mount({ visitOf: "near", spots: [FAR, bare] });
+    await settle();
+    const lit = () => ["Today", "Yesterday", "2 days ago", "Pick a day…"].filter((n) => {
+      const b = getComputedStyle(screen.getByLabelText(n)).backgroundColor;
+      return b !== "" && b !== "transparent" && !(b.startsWith("rgba") && b.endsWith(", 0)")); // an alpha-0 fill is not lit
+    });
+    expect(lit()).toEqual(["Today"]);
+    press("Pick a day…");
+    press("Earlier day");
+    press("Yesterday");
+    expect(lit()).toEqual(["Yesterday"]);
+  });
+
   it("the day moved from its default counts as put in: Skip asks first (the day would not be saved)", async () => {
     const { saved } = await toStep3();
     press("Yesterday");

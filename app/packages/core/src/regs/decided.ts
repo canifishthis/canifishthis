@@ -227,7 +227,9 @@ export function ladderOf(row: HydRow, env: LadderEnv, members?: readonly string[
 
 /** page v36 ladderHtml's pool result: "<daily> a day here", and the region total it counts toward (T17 scopeOf). */
 function poolResult(row: HydRow, env: LadderEnv): string {
-  const s = env.seams.scopeOf?.(row, env.inp) ?? null, take = env.inp && row.pool ? (row.pool.f.take as number | undefined) : undefined;
+  // (T1407, owner 2026-12-07 "A: Talk about this lake") a total drawn from two regions' tables (`scope.both`, RULINGS Z4)
+  // is this water's own number, never a total across both regions: the answer says the water's number only
+  const s = row.raw.scope?.both ? null : env.seams.scopeOf?.(row, env.inp) ?? null, take = env.inp && row.pool ? (row.pool.f.take as number | undefined) : undefined;
   return WORDS.RES_POOL(String(row.daily))
     + (s && take !== row.daily ? WORDS.RES_COUNT_TOWARD(String(take), s) : s ? WORDS.RES_ALL_OF(s) : "") + ".";
 }

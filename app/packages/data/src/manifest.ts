@@ -12,6 +12,7 @@
  *                  never coloured from an incompatible file.
  */
 import { KNOWN_VERSIONS, OPTIONAL_VERSIONS, PAINT_READS, SECTION_NAMES } from "@app/core";
+import { tilesPaired } from "./tileKeys";
 import { MANIFEST_FORMAT, PACK_FILES, PACK_OPTIONAL, PACK_WEB_ONLY, type Manifest, type ManifestFile } from "./pack.generated";
 
 export type { Manifest, SynopsisAppend } from "./pack.generated";
@@ -175,6 +176,8 @@ export function pair(m: Manifest | null, held: Held, why: "format" | "offline" =
   const keep = held.tiles && held.release ? { tiles: held.tiles, release: held.release } : null;
   if (m === null) return { ok: false, reason: why, keep };
   const tiles = m.tiles.current?.id ?? held.tiles;
-  if (tiles && compatible(m.tiles.compatible, tiles)) return { ok: true, tiles, release: m.data_release };
+  // (T1446) and EXACTLY: keyed tiles by this release's own tile-keys, else tiles whose ids are its handles
+  if (tiles && compatible(m.tiles.compatible, tiles) && tilesPaired(m, tiles) === null)
+    return { ok: true, tiles, release: m.data_release };
   return { ok: false, reason: "tiles-incompatible", keep };
 }

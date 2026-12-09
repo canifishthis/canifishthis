@@ -51,7 +51,7 @@ import { MenuContext } from "./menu/MenuContext";
 import { BrowseHost } from "./shell/BrowseHost";
 import { ScreenBoundary } from "./ScreenBoundary";
 import { mapFootInset, PairBanner } from "./shell/MapLegend";
-import { MapNotices } from "./shell/MapNotices";
+import { MapNotices, NOTICES_BELOW_BAR } from "./shell/MapNotices";
 import { MapFoot } from "./shell/MapFoot";
 import { mapBottomInset } from "./shell/FootLine";
 import { HeldKey } from "./shell/HeldKey";
@@ -753,7 +753,7 @@ export function Shell(p: ShellProps) {
       {/* (T254) a slow or missing line, said once over everything: "Slow connection — showing what we have" */}
       {!topBar && <View style={railOver ? { marginLeft: NAV_RAIL.width } : undefined}><NetBanner palette={palette} onPress={() => nav.toTab("more")} /></View>}
       <View style={{ flex: 1 }}>
-        {topBar && <MapNotices col={col} palette={palette} top={barBottom} left={railOver ? NAV_RAIL.width : 0} onNet={() => nav.toTab("more")} />}
+        {topBar && <MapNotices col={col} palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={railOver ? NAV_RAIL.width : 0} onNet={() => nav.toTab("more")} />}
         <EdgeBack drag={nav.edge}>
           <WaterViewsContext.Provider value={nav.waterViews && share ? { ...nav.waterViews, share } : nav.waterViews}>
             {/* Regulations and Conditions take the swipe anywhere on them (the Conditions maps and chart shielded),

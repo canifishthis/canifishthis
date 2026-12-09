@@ -49,11 +49,12 @@ describe("the native map applies the gesture policy and feature-state by id", ()
     expect([src.includes("nativeRenderer({"),
             src.includes("renderer.states("),
             adapter.includes("stateHandle(sink, lit)"),
-            adapter.includes("src.setFeatureState({ id, sourceLayer: t.sourceLayer }, s)"),
+            // (T1446) to the feature's tile KEY (`featureOfSection`), never the handle itself
+            adapter.includes("src.setFeatureState({ id: f, sourceLayer: t.sourceLayer }, s)"),
             // (T345) a key is unset by a WRITE, never by a per-feature removeFeatureState (Native drops all but
             // the first removal per source-layer in a frame); (T826) of `unsetValue(key)`: false for a highlight key, as
             // iOS's bridge drops a null-valued key
-            adapter.includes("src.setFeatureState({ id, sourceLayer: t.sourceLayer }, { [key]: unsetValue(key) })")
+            adapter.includes("src.setFeatureState({ id: f, sourceLayer: t.sourceLayer }, { [key]: unsetValue(key) })")
               && !adapter.includes("src.removeFeatureState("),
             // only where a phone has an id: the section source-layers (MVT ids); area values go into the style
             adapter.includes("SECTION_SOURCE_LAYERS.includes(t.sourceLayer)"),

@@ -228,12 +228,12 @@ async function browser() {
       const left = await b.evaluate(`['map-credits-card','map-credits-scrim'].filter((i) => document.querySelector('[data-testid='+i+']'))`);
       must(left.length === 0, `the credits card is still in the page after Close: ${JSON.stringify(left)}`);
     });
-    for (const [label, id, file, re, tab] of [['Salmon', 'regs-paint-salmon', '02-salmon', /salmon/i, null], ['Run timing', null, '03-run-timing', /\/runtiming\/index\.json/, 'Info']]) {
+    for (const [label, id, file, re, tab] of [['Salmon', 'regs-paint-salmon', '02-salmon', /salmon/i, null], ['Run timing', null, '03-run-timing', /\/runtiming\/index\.json/, 'Facts']]) {
       await step(`phone: ${label} mode paints`, async () => {
         last = file;
         must(standard, 'no standard map to compare against');
         const before = b.requests.length;
-        if (tab) must(await press(b, tab), `no ${tab} tab`);   // T261: Run timing is the Info (key runs) bottom tab
+        if (tab) must(await press(b, tab), `no ${tab} tab`);   // T261: Run timing is the Facts (key runs) bottom tab (T1401 renamed Info)
         else {
           must(await b.evaluate(`(() => { const e = ${tidQ(id)}; if (!e) return false; e.click(); return true; })()`), `no ${id} control`);
           await until(b, `(() => { const e = ${tidQ(id)}; return e && (e.getAttribute('aria-selected') === 'true' || e.getAttribute('aria-checked') === 'true' || e.getAttribute('aria-pressed') === 'true'); })()`, 15000, `${label} selected`).catch(() => {});

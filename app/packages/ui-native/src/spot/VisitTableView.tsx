@@ -21,7 +21,7 @@ export function VisitTableView({ table, palette }: { table: VisitTable; palette:
   const k = useScaleUpTo(LABEL_SCALE);
   const NAME = Math.round(NAME_W * k), CELL = Math.round(CELL_W * k), ROW = Math.round(ROW_H * k);
   const scroller = useRef<ScrollViewInstance | null>(null);
-  const head = { ...TYPE.caption, fontSize: 12, textAlign: "center", color: palette.sub } as const;
+  const head = { ...TYPE.caption, textAlign: "center", color: palette.sub } as const;
   return (
     <View testID="visit-table" role="group" accessibilityLabel={W.visit.tableLabel} style={{ gap: 6 }}>
       <View style={{ flexDirection: "row", borderTopWidth: 1, borderBottomWidth: 1, borderColor: palette.line }}>

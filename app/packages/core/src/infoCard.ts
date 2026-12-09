@@ -14,7 +14,8 @@
  * just before the OSM credit, says they may be private.
  */
 import { areaWords } from "./lakeFacts";
-import { DEFAULT_DEPTH_UNIT, depthText, feetOf, type DepthUnit } from "./depthUnits";
+import { depthText, feetOf, type DepthUnit } from "./depthUnits";
+import { DEFAULT_UNITS, depthUnitOf, kmFigure, kmMark, waterTempText, type Units } from "./units";
 import { INFO_CARD_WORDS } from "./infoWords";
 import { grouped } from "./grouped";
 import { kmText } from "./format";
@@ -147,16 +148,20 @@ function lakeTiles(l: LakeRow | null, areaHa: number | null, unit: DepthUnit): I
   return out;
 }
 
-function streamTiles(s: StreamRow | null): InfoTile[] {
+function streamTiles(s: StreamRow | null, units: Units): InfoTile[] {
   const T = W.tiles;
   const out: InfoTile[] = [];
-  const len = s?.length ? T.lengthKm(s.length < 10 ? kmText(s.length) : grouped(Math.round(s.length))) : null;
+  // (T1458) a river's length in km, or in miles under Imperial
+  const len = !s?.length ? null : units === "imperial" ? T.lengthKm(kmFigure(s.length, units), kmMark(units))
+    : T.lengthKm(s.length < 10 ? kmText(s.length) : grouped(Math.round(s.length)));
   if (s?.size_word) out.push(tile("big", T.big, s.size_word.charAt(0).toUpperCase() + s.size_word.slice(1), len));
   else if (len) out.push(tile("big", T.big, len, null));
   if (s?.aug_temp_mouth !== null && s?.aug_temp_mouth !== undefined) {
     const mouth = Math.round(s.aug_temp_mouth);
     const warm = s.aug_temp_warmest !== null ? Math.round(s.aug_temp_mouth + s.aug_temp_warmest) : mouth;
-    out.push(tile("august", T.august, `${mouth} °C`, join([T.atMouth, warm > mouth && T.warmest(warm)]), true));
+    // (T1458) °F under Imperial: the mouth's and the warmest part's
+    const said = (c: number) => (units === "imperial" ? waterTempText(c, units) : `${c} °C`);
+    out.push(tile("august", T.august, said(mouth), join([T.atMouth, warm > mouth && T.warmest(said(warm))]), true));
   }
   return out;
 }
@@ -168,7 +173,8 @@ function streamTiles(s: StreamRow | null): InfoTile[] {
  * tile and no caption at all (no facts, or a kind the card does not word). (T1354) No tile but a caption: the water's one
  * access fact is a possibly private point, said in the caption alone.
  */
-export function infoTiles(w: InfoWater, unit: DepthUnit = DEFAULT_DEPTH_UNIT): InfoTiles | null {
+export function infoTiles(w: InfoWater, units: Units = DEFAULT_UNITS): InfoTiles | null {
+  const unit: DepthUnit = depthUnitOf(units);
   const f = w.facts;
   if (!f && !(w.kind === "lake" && w.areaHa)) return null;
   const acc = accessTiles(f?.access ?? null, f?.access_osm ?? null, f?.access_points ?? []);
@@ -179,7 +185,7 @@ export function infoTiles(w: InfoWater, unit: DepthUnit = DEFAULT_DEPTH_UNIT): I
   } else if (w.kind === "stream") {
     const noun = infoNoun(w.kind, f?.stream ?? null);
     const reach = reachTile(f?.reach ?? null, noun);
-    tiles = [...streamTiles(f?.stream ?? null), ...(reach ? [reach] : []), ...acc.tiles];
+    tiles = [...streamTiles(f?.stream ?? null, units), ...(reach ? [reach] : []), ...acc.tiles];
     const rw = reach ? reachWords(f?.reach ?? null, noun) : null;
     if (rw) captions.push(rw.dam ?? rw.note);
   } else {
@@ -274,7 +280,8 @@ const metresFeet = (m: number): string => `${grouped(Math.round(m))} m · ${feet
  * (each with its survey year where the data has one), and a public dock / marina no launch tile carried; a stream's
  * drainage area, elevation mouth → source and named rapids. Null: none of these held.
  */
-export function moreAbout(w: InfoWater, unit: DepthUnit = DEFAULT_DEPTH_UNIT): MoreFold | null {
+export function moreAbout(w: InfoWater, units: Units = DEFAULT_UNITS): MoreFold | null {
+  const unit: DepthUnit = depthUnitOf(units);
   const f = w.facts;
   if (!f) return null;
   const M = W.more, S = M.summary;
@@ -295,8 +302,9 @@ export function moreAbout(w: InfoWater, unit: DepthUnit = DEFAULT_DEPTH_UNIT): M
       sum.push(S.elevation(grouped(l.elevation)));
     }
     if (l?.shoreline) {
-      rows.push(row("shoreline", M.shoreline, `${kmText(l.shoreline)} km`));
-      sum.push(S.shoreline(kmText(l.shoreline)));
+      const km = units === "imperial" ? kmFigure(l.shoreline, units) : kmText(l.shoreline), mark = kmMark(units);
+      rows.push(row("shoreline", M.shoreline, `${km} ${mark}`));
+      sum.push(S.shoreline(km, mark));
     }
     const acc = accessTiles(f.access, f.access_osm, f.access_points);
     if (acc.dock) {

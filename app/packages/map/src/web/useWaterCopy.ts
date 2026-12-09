@@ -13,6 +13,7 @@ import { copyTarget } from "./handles";
 import { whenCopy } from "./ready";
 import type { WebMapRefs } from "./refs";
 import { cameraMs } from "../motion";
+import { featureOfSection } from "../tile-keys";
 
 export function useWaterCopy({ map, renderer, copy }: WebMapRefs,
                              { highlight, water, waterLine, at, onError }:
@@ -69,7 +70,8 @@ export function useWaterCopy({ map, renderer, copy }: WebMapRefs,
         if (fresh.length) {
           // what the atlas features hold now (the engine labelled them as their tiles arrived) goes on the copy first
           for (const id of fresh) {
-            const st = c.fresh(id, m.getFeatureState({ source: "atlas", sourceLayer: c.layerOf(id)!, id }) ?? {});
+            const key = featureOfSection(id);               // (T1446) the handle's atlas feature: its key
+            const st = c.fresh(id, (key === null ? null : m.getFeatureState({ source: "atlas", sourceLayer: c.layerOf(id)!, id: key })) ?? {});
             if (st) to.set(id, st);
           }
           pending(); pending = draw();

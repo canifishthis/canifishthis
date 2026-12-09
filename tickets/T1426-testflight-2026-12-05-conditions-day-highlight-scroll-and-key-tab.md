@@ -1,10 +1,10 @@
 # T1426 — TestFlight 2026-12-05: five iPhone items (day buttons not highlighted, a table cell to highlight, endless scroll, a late key tab)
 
-Status: OPEN — triaged by the owner 2026-12-08: all five items in 0.12.0 (lane `b012/4-tiles`); item 3 pictures first
+Status: PARTIAL (left (Claude): item 4, the endless scroll, after 0.12.0; its lead is under ## Result) — 0.12.0 carries 1, 2, 5; 3 declined
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1426 | TestFlight 2026-12-05: five iPhone items (day buttons, table highlight, endless scroll, key tab) | OPEN — 0.12.0 | — | 1, 2, 4: reproduce on main, fix; 3: web pictures, his pick, build; 5: measure on Mapbox, fix; both engines |
+| T1426 | TestFlight 2026-12-05: five iPhone items (day buttons, table highlight, endless scroll, key tab) | PARTIAL | c37703d40, e84b6d49f | left (Claude): item 4 (endless scroll), after 0.12.0 |
 
 Source: five TestFlight feedback items from one tester on 0.11.0 (51), iOS 26, 2026-12-05 (six with the "min max" one,
 which is T1417). The items, in the tester's order:
@@ -42,3 +42,15 @@ selected one and stay tappable; emulator and iPhone proof on both engines. Size:
   (Recommended)". Item 5 → "recheck fix if slow. but make sure that we want all the ui buttons and menus to
   automatically switch as soon as you click on the new tab then the map will follow after" (on a tab tap the buttons,
   menus and key switch at once; the map's restyle follows; the arrangement stays).
+- [x] 2026-12-08 — Item 3 look (web pictures Today | A row lit | B row lit + scroll | C one cell, shown in chat, batch 4)
+  → "Today: no change": tapping a condition tile does nothing; item 3 is not built.
+
+## Result (batch 4, 2026-12-08)
+- Items 1 and 2: the iPhone keyboard bar (`KeyboardBar.native.tsx`) sat over the day buttons and took their taps after
+  "Pick a day"; it now sits in a zero-size holder that takes no touches (c37703d40, test mutation-checked; iPhone
+  checked 2026-12-08).
+- Item 5: the Game fish | Salmon strip draws at once, not after the salmon read (e84b6d49f); the arrangement stays.
+- Item 3: declined by the owner (no change).
+- Item 4 is NOT fixed in 0.12.0 (the owner merged the batch without more phone runs, 2026-12-08). The iPhone run saw
+  the visit page scroll on into blank space; the lead is the ScrollView's keyboard inset
+  (`automaticallyAdjustKeyboardInsets` in `PageFrame.tsx`) left after the keyboard closes. Feedback F82 stays open.

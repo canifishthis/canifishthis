@@ -26,9 +26,12 @@ import { makePlace } from "./place";
 import { settle } from "./settle";
 import { sheetOf } from "./sheets";
 import type { SheetKey } from "./sheetKey";
+import { imperialDeep, type Units } from "../units";
 
 export interface RegsPageOpts {
   readonly today: Day; readonly who: Who;
+  /** (T1458) the reader's units: Imperial brackets every legal number ("50 cm (19.7 in)"); Metric, or absent: as printed */
+  readonly units?: Units;
   /** the group head form (decisions D12): "a" (default) the share leads, "b" the total leads */
   readonly tot?: "a" | "b";
   /** the fish manifest (T20); default the generated one */
@@ -78,7 +81,9 @@ export function buildRegsPage(inp: RegsInputs, opts: RegsPageOpts): RegsPage {
     terms: Object.fromEntries(inp.statics.glossary.terms.map((t) => [t.id, t.term])),   // (T40) the ⓘ's spoken title
   };
   // T36: lazy and pure over the same inputs (a sheet is built when it is opened)
-  return { ...page, sheet: (key: SheetKey) => sheetOf({ inp, page, today: opts.today, env }, key) };
+  const units = opts.units ?? "metric";
+  return { ...imperialDeep(page, units),
+           sheet: (key: SheetKey) => imperialDeep(sheetOf({ inp, page, today: opts.today, env }, key), units) };
 }
 
 /**

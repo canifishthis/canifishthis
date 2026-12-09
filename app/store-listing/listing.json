@@ -22,7 +22,7 @@
     "marketing": "https://canifishthis.ca",
     "privacy": "https://canifishthis.ca/privacy"
   },
-  "firstDownloadMB": 500,
+  "firstDownloadMB": 300,
   "contactEmail": "support@canifishthis.ca",
   "websiteHomeDescription": "Your pocket guide to BC fishing regulations: tap any lake, river or stream on an interactive map to view its fishing regulations and river conditions.",
   "whatsNew": {

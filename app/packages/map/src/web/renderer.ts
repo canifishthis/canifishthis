@@ -7,8 +7,9 @@
 import { bboxOfGeometry, unionBbox, type Bbox, type SectionKey } from "@app/core";
 import type { MapRenderer } from "../contract";
 import {
-  NOT_FISHING_LAYERS, OBSTACLE_LAYERS, VISIBLE_LAYERS, WATER_SOURCE_LAYERS, firstNotFishing, firstObstacle, pickSection, onceSink, sectionIdOf, stateHandle, tapBox, visibleSections,
+  NOT_FISHING_LAYERS, OBSTACLE_LAYERS, VISIBLE_LAYERS, WATER_SOURCE_LAYERS, firstNotFishing, firstObstacle, pickSection, onceSink, stateHandle, tapBox, visibleSections,
 } from "../sections";
+import { featureOfSection, sectionOfFeature } from "../tile-keys";
 import { mirrorSink, type CopyMirror, type LitFeature } from "../water-copy";
 
 type Target = { source: string; sourceLayer: string; id: string | number };
@@ -39,11 +40,17 @@ export interface WebRenderer extends MapRenderer {
 export function webRenderer(m: GlMapSlice, maxZoom: number, mirror?: CopyMirror): WebRenderer {
   const present = (ids: readonly string[]) => ids.filter((id) => m.getLayer(id) !== undefined);
   // GL JS keeps feature-state for the life of the map (the style is never replaced), so nothing is ever forgotten
+  // (T1446) a section's state goes to its ATLAS feature's key (`tile-keys.ts`); a handle no feature has is not sent
+  const feature = (t: { source: string }, id: string | number) => (t.source === "atlas" ? featureOfSection(id) : id);
   const raw = {
-    set: (t: { source: string; sourceLayer: string }, id: string | number, s: Record<string, unknown>) =>
-      m.setFeatureState({ ...t, id }, s),
-    remove: (t: { source: string; sourceLayer: string }, id: string | number, key: string) =>
-      m.removeFeatureState({ ...t, id }, key),
+    set: (t: { source: string; sourceLayer: string }, id: string | number, s: Record<string, unknown>) => {
+      const f = feature(t, id);
+      if (f !== null) m.setFeatureState({ ...t, id: f }, s);
+    },
+    remove: (t: { source: string; sourceLayer: string }, id: string | number, key: string) => {
+      const f = feature(t, id);
+      if (f !== null) m.removeFeatureState({ ...t, id: f }, key);
+    },
   };
   const sink = onceSink(mirror ? mirrorSink(raw, mirror.copy, mirror.target) : raw);
   const litFeatures = async (ids: readonly number[]): Promise<LitFeature[]> => {
@@ -52,7 +59,7 @@ export function webRenderer(m: GlMapSlice, maxZoom: number, mirror?: CopyMirror)
     if (!want.size) return out;
     for (const sourceLayer of WATER_SOURCE_LAYERS)
       for (const f of m.querySourceFeatures("atlas", { sourceLayer })) {
-        const id = sectionIdOf(f.id);
+        const id = sectionOfFeature(f.id);
         if (id !== null && want.has(id))
           out.push({ id, layer: sourceLayer, geometry: (f.geometry ?? null) as LitFeature["geometry"],
                      properties: (f.properties ?? null) as LitFeature["properties"] });

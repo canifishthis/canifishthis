@@ -7,7 +7,7 @@
  */
 import { localDate, recordOfOtherDay, standing, CLARITY, isClarity, isRating, RATING, SPOT_PAGE_WORDS, visitDateText, visitSummary, visitTable, visitTitle,
          flowSummary, type VisitSummary, type VisitTable } from "@app/core";
-import { type ForecastRowVM, type ForecastTile, type DayHorizon, weekdayAbbr } from "@app/core";
+import { type Units, type ForecastRowVM, type ForecastTile, type DayHorizon, weekdayAbbr } from "@app/core";
 import type { ForecastRowState } from "./forecastRow";
 import type { LikeDayVM, LikeVisitView } from "./likeVisit";
 import { readingIsTheDays, skyIcon, spotLabel, spotReadingFigure, spotVisits, visitReadings, visitSpot, type SkyIcon, type Spot,
@@ -108,7 +108,7 @@ export interface VisitPageVM {
 }
 
 /** One visit's page from the spot, newest or not: "visit 3 of 3" counts oldest first. */
-export function visitPageView(spot: Spot, id: string, now: number): VisitPageVM {
+export function visitPageView(spot: Spot, id: string, now: number, /** (T1458) the reader's units */ units: Units = "metric"): VisitPageVM {
   const v = visitSpot(spot, id);
   const all = spotVisits(spot);
   const n = all.findIndex((x) => x.id === v.visitId) + 1;
@@ -116,7 +116,7 @@ export function visitPageView(spot: Spot, id: string, now: number): VisitPageVM 
   const other = recordOfOtherDay(v);
   const summary = visitSummary({ visitedAt: v.visitedAt, flow: flow && { discharge: flow.discharge, percentile: flow.percentile },
                                  flowBefore: flowBefore(v), weather: v.weather,
-                                 weekRain: v.leadUp?.weather?.map((d) => ({ date: d.date, precipMm: d.precipMm })) ?? null });
+                                 weekRain: v.leadUp?.weather?.map((d) => ({ date: d.date, precipMm: d.precipMm })) ?? null }, units);
   return {
     title: visitTitle(v.visitedAt, now),
     subtitle: SPOT_PAGE_WORDS.visit.subtitle(spot.waterName, n, all.length),
@@ -125,7 +125,7 @@ export function visitPageView(spot: Spot, id: string, now: number): VisitPageVM 
     summary: { ...summary, tileIcons: { air: skyIcon(v.weather?.code ?? null) } },
     table: visitTable({ visitedAt: v.visitedAt, weather: v.weather, leadUp: v.leadUp ?? null,
                         flowAt: flow?.atHour ? flow.discharge : null,
-                        readings: visitReadings(v) }, { hours: other === null }),
+                        readings: visitReadings(v) }, { hours: other === null, units }),
     notes: v.notes, photos: v.photos,
   };
 }

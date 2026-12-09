@@ -72,7 +72,7 @@ export function AboutPage({ vm, palette, onSources, onReport, onChangelog, onDev
               {/* (T1201) 104 wide at the default size; a larger text size widens every row's alike so "Regulations" is never broken in two */}
               <Text style={{ ...TYPE.small, color: palette.sub, width: 104 * scale, flexShrink: 0 }}>{v.label}</Text>
               <Text selectable={!way} testID={`about-version-${v.label}`}
-                    style={{ ...TYPE.figure, fontSize: 12.5, color: palette.ink, flex: 1, ...BREAK_ANYWHERE } as never}>{v.value}</Text>
+                    style={{ ...TYPE.figureMid, color: palette.ink, flex: 1, ...BREAK_ANYWHERE } as never}>{v.value}</Text>
             </View>
           );
           return way

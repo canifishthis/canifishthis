@@ -1713,6 +1713,11 @@ export const PACK_FILES: Record<string, PackFile> = {
     "kind": "bin",
     "tables": {}
   },
+  "tile-keys": {
+    "format": "tile-keys/1",
+    "kind": "bin",
+    "tables": {}
+  },
   "water": {
     "format": "water/3",
     "kind": "sqlite",
@@ -2782,7 +2787,7 @@ export const PACK_FILES: Record<string, PackFile> = {
 };
 
 /** (T403) The files a release may omit (contract OPTIONAL); every other file is in every published release. */
-export const PACK_OPTIONAL: readonly string[] = ["access-tags", "cw-through", "flow-own", "flow-small", "lake-facts", "water-facts"];
+export const PACK_OPTIONAL: readonly string[] = ["access-tags", "cw-through", "flow-own", "flow-small", "lake-facts", "tile-keys", "water-facts"];
 
 /**
  * (T810 ticket I, trout table contract 2.1) THE OPTIONAL ANSWERS SECTIONS: per section, the `cell` columns and the tables
@@ -2915,6 +2920,7 @@ export const PACK_UNITS: Record<string, string> = {
   "salmon-7b": "salmon-shard/1: 'BCSR', u8 1, 8 bytes section_handles, u8 region length + region, LEB128 run count, then per run LEB128 sid gap, count, chain (pipeline/deliver/salmon.py)",
   "salmon-8": "salmon-shard/1: 'BCSR', u8 1, 8 bytes section_handles, u8 region length + region, LEB128 run count, then per run LEB128 sid gap, count, chain (pipeline/deliver/salmon.py)",
   "salmon-x": "salmon-shard/1: 'BCSR', u8 1, 8 bytes section_handles, u8 region length + region, LEB128 run count, then per run LEB128 sid gap, count, chain (pipeline/deliver/salmon.py)",
+  "tile-keys": "tile-keys/1: 'BCTK', u8 1, 8 bytes section_handles, 8 bytes the key table's digest, then LEB128 handles, keys, runs, and per run its length and first handle (0: retired keys); key 1 starts the first run, a run's keys name consecutive handles, every handle exactly once; its sha256's first 16 hex are the tile version's prefix (pipeline/common/tile_keys.py)",
   "water-facts": "water-facts/1: 'BCWF', u8 1, 8 bytes section_handles, 8 bytes core's meta.items_digest, LEB128 n_items, the string table, then per table (its id in the file) the ord column and every column in its least-gzip coding; the layout and every table's columns and units: pipeline/atlas/water_facts/schema.py (pipeline/deliver/water_facts.py)",
   "water.part_mark.lat": "microdegrees",
   "water.part_mark.lon": "microdegrees",
@@ -2953,7 +2959,10 @@ export interface Manifest {
                       *  file); absent on a release built before it, whose folder is fetched file by file. `unpacked`: the
                       *  bytes its members take on disk once unpacked (the room an install needs beside the pack) */
                      pack?: TileRef & { unpacked?: number } }) | null;
-           mask: TileRef | null };
+           mask: TileRef | null;
+           /** (T1447) the patches that rebuild `current` from a recent tile version a phone may hold
+            *  (pipeline/deliver/tiles/patch.py); absent: a full download only */
+           patches?: (TileRef & { from: string; bytes: number; sha256: string })[] };
   basemap: TileRef | null;
   /** (T215) OUR copy of the synopsis PDF (url relative to the release root, raw bytes); absent on a release built before it.
    *  (T354) `append`: the page index the in-place highlight append needs (absent before it: the book opens the old way). */

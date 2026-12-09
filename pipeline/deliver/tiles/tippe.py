@@ -88,6 +88,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from typing import Mapping
 
 import orjson
 
@@ -251,7 +252,7 @@ def _tile_props(spec, props: dict) -> dict:
 
 
 def _copy_layer(src: Path, dst: Path, *, max_minzoom: int | None, id_attr: str | None,
-                spec=None) -> int:
+                spec=None, keys: Mapping[int, int] | None = None) -> int:
     """Copy a layer file's features into `dst`. Returns how many were written.
 
     `max_minzoom`: keep only the features DRAWN at or below it (None keeps all). A feature
@@ -268,6 +269,10 @@ def _copy_layer(src: Path, dst: Path, *, max_minzoom: int | None, id_attr: str |
     `spec`: the properties are cut to what the TILE carries (`_tile_props`). The layer FILE keeps everything the
     export wrote — `section_id` above all, which the bundle's section access reads (`deliver/bundle/access.py`) —
     and the tile carries the id once, as the MVT id (T202: the property copy was 18 MB of the archive).
+
+    (T1446) `keys`: {handle: tile key} (`common/tile_keys.py`). The MVT id is the section's KEY, append-only across
+    builds, so a section added renumbers no other tile's features; the layer file keeps the handle. A handle the table
+    does not key stops the build (a feature nobody could colour, or one coloured as another section).
     """
     kept = 0
     with src.open("rb") as fin, dst.open("wb") as fout:
@@ -287,6 +292,10 @@ def _copy_layer(src: Path, dst: Path, *, max_minzoom: int | None, id_attr: str |
                 if not isinstance(v, int) or isinstance(v, bool) or v < 0:
                     raise SystemExit(f"{src.name}: a feature's {id_attr} is {v!r}; an MVT id "
                                      f"must be a non-negative integer")
+                if keys is not None:
+                    if v not in keys:
+                        raise SystemExit(f"{src.name}: section handle {v} has no tile key (T1446)")
+                    v = keys[v]
                 f["id"] = v
             if spec is not None:
                 f["properties"] = _tile_props(spec, f.get("properties") or {})
@@ -304,7 +313,7 @@ def _inputs(files: list[Path], tmp: Path, max_minzoom: int | None) -> tuple[list
         spec = BY_NAME[DRAWN_INTO.get(f.stem, f.stem)]      # (T493) a file drawn into another layer takes its spec
         id_attr = spec.attrs[0] if spec.mvt_id else None
         dst = tmp / f.name
-        n = _copy_layer(f, dst, max_minzoom=max_minzoom, id_attr=id_attr, spec=spec)
+        n = _copy_layer(f, dst, max_minzoom=max_minzoom, id_attr=id_attr, spec=spec, keys=_KEYS)
         total += n
         if n:
             out.append(dst)
@@ -384,8 +393,14 @@ def zoom_pass_flags(z: int, tol: float, verbose: bool = False) -> list[str]:
     return _common(z, z, tol, verbose, full_detail=LOW_DETAIL, simplification=tol)
 
 
+#: (T1446) the {handle: key} map of the build running (`build`'s `keys`), read by `_inputs`: set by every `build` call.
+_KEYS: Mapping[int, int] | None = None
+
+
 def build(layer_dir: Path, out: Path, *, minzoom: int = 4, maxzoom: int = ladder.MAX_ZOOM,
-          name: str = "atlas", verbose: bool = False) -> Path:
+          name: str = "atlas", verbose: bool = False, keys: Mapping[int, int] | None = None) -> Path:
+    global _KEYS
+    _KEYS = keys                # (T1446) None: the MVT id is the handle (a test's build, a scratch layer set)
     check()
     files = [layer_dir / f"{n}.geojsonl" for n in [s.name for s in ALL] + list(DRAWN_INTO)]
     files = [f for f in files if f.exists() and f.stat().st_size > 0]

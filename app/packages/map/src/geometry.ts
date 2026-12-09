@@ -12,3 +12,10 @@ export const GEOMETRY = {
   // (T1435) the printed credit words: 12 px (the floor for words) on a 14 px line; `wordsMin` the least width they are given before the badge stacks
   lineFont: 12, lineHeight: 14, wordsMin: 140,
 } as const;
+
+/**
+ * (T1403) THE SCALE RULER'S OWN NUMBERS, one place for both maps: the label (12 px, the floor for words, on a 15 px line, 4 px in
+ * from the ruler's left tick, 2 px above it) and the ruler (a 1.5 px line, 7 px ticks). The phone's `ScaleBar` draws from these;
+ * the web's `controls.css` `.maplibregl-ctrl-scale` types the same values (`tools/map-credits.test.ts` holds the two together).
+ */
+export const SCALE_RULER = { font: 12, line: 15, track: 0.2, padLeft: 4, above: 2, tick: 7, rule: 1.5 } as const;

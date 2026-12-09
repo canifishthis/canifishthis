@@ -160,3 +160,19 @@ def test_the_z12_top_is_built_from_z13_and_has_no_seam_overlap(tmp_path):
 def test_a_z12_cap_is_lossless_on_the_clean_fixture(tmp_path):
     rep = B.audit_zoom_cap(_archive(tmp_path, CLEAN + [_wood()]), cap=12, extents={"fixture": BBOX})
     assert B.lossless(rep), rep
+
+
+def test_the_z12_fills_are_on_the_coarser_grid_and_the_lines_are_not(tmp_path):
+    """(T1444, owner 2026-12-06: T1324 option D) the z12 tile's water and earth on 1024 units (~6 m), landuse on 512
+    (~12 m); roads keep 8192 (the z13 grid's ground size): what an angler follows is a line, and lines are untouched."""
+    import mapbox_vector_tile
+    from pipeline.deliver.tiles.basemap_roads import tiles_at
+    src = _archive(tmp_path, CLEAN + [_wood(), _wood("earth"), {**_wood("water"), "properties": {"kind": "ocean"}}])
+    (tmp_path / "w").mkdir()
+    out = tmp_path / "z12.pmtiles"
+    B._trim(src, out, tmp_path / "w", ["--bbox=" + ",".join(str(v) for v in (-123.25, 49.60, -122.98, 49.82))], 12)
+    extents: dict[str, set] = {}
+    for *_, raw in tiles_at(out, 12):
+        for name, layer in mapbox_vector_tile.decode(raw).items():
+            extents.setdefault(name, set()).add(layer["extent"])
+    assert extents == {"roads": {8192}, "water": {1024}, "earth": {1024}, "landuse": {512}}

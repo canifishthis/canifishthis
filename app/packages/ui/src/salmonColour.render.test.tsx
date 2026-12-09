@@ -101,6 +101,18 @@ describe("useSalmonColour: fetched once, before the toggle, and the same feed wh
     await waitFor(() => expect(result.current.offered).toBe(false));
   });
 
+  it("(T1426 item 5) a phone draws the toggle at once, while the file is still being read; a release with none drops it", async () => {
+    let release!: (f: SalmonFacts | null) => void;
+    const slow = { salmonFacts: () => new Promise<SalmonFacts | null>((r) => { release = r; }) } as unknown as WaterSource;
+    const { result } = renderHook(() => useSalmonColour({ source: slow, paired: true, statusOk: true, mapTab: true, day: DAY }));
+    expect([result.current.offered, result.current.feed]).toEqual([true, null]);
+    await act(async () => { release(FACTS); });
+    expect([result.current.offered, result.current.feed?.facts]).toEqual([true, FACTS]);
+    const none = { salmonFacts: async () => null } as unknown as WaterSource;
+    const gone = renderHook(() => useSalmonColour({ source: none, paired: true, statusOk: true, mapTab: true, day: DAY }));
+    await waitFor(() => expect(gone.result.current.offered).toBe(false));
+  });
+
   it("leaving the Map tab keeps what was read: coming back asks nothing", async () => {
     const asked: string[] = [];
     const src = source(asked);

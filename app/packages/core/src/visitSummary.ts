@@ -9,6 +9,7 @@ import { SPOT_PAGE_WORDS } from "./spotPageWords";
 import { figureIn, bandShort } from "./standing";
 import { standing } from "./flow";
 import { GAUGE_PAGE_WORDS, observedTrend } from "./gaugePage";
+import { weatherCell, weatherMark, type Units } from "./units";
 
 type TrendKey = keyof typeof GAUGE_PAGE_WORDS.trend;
 
@@ -77,28 +78,31 @@ export function flowSummary(r: Pick<SummaryRecord, "visitedAt" | "flow" | "flowB
   };
 }
 
-export function visitSummary(r: SummaryRecord): VisitSummary {
+/** (T1458) `units`: the air, rain and wind tiles in °F, in and mph under Imperial; cloud (%) and pressure (hPa) as they are. */
+export function visitSummary(r: SummaryRecord, units: Units = "metric"): VisitSummary {
   const w = r.weather;
   const cloud = w?.window?.at?.cloudPct ?? null;
-  const air = num(w?.tempC) ? `${r0(w!.tempC!)}°` : null;
+  const air = num(w?.tempC) ? `${weatherCell("air", w!.tempC!, units)}°` : null;
   // the 3 days before the visit: every one of them must be recorded, or the tile is not recorded (a partial sum is a guess)
   const last3 = r.weekRain?.slice(-3) ?? [];
-  const rain = last3.length === 3 && last3.every((d) => num(d.precipMm))
-    ? Math.round(last3.reduce((a, d) => a + d.precipMm!, 0)) : null;
+  const rainMm = last3.length === 3 && last3.every((d) => num(d.precipMm)) ? last3.reduce((a, d) => a + d.precipMm!, 0) : null;
+  // whole mm, as before; inches keep two decimals (12 mm is 0.47 in)
+  const rain = rainMm === null ? null : units === "imperial" ? weatherCell("rain", rainMm, units) : String(Math.round(rainMm));
+  const rainMark = weatherMark("rain", units), windMark = weatherMark("wind", units);
   const pB = w?.window?.before?.pressureHpa ?? null, pA = w?.window?.after?.pressureHpa ?? null;
   const pNow = w?.window?.at?.pressureHpa ?? w?.pressureHpa ?? null;
   const pTrend = num(pB) && num(pA) ? (pA - pB > PRESSURE_STEADY_HPA ? PRESSURE_WORDS.rising
     : pA - pB < -PRESSURE_STEADY_HPA ? PRESSURE_WORDS.falling : PRESSURE_WORDS.steady) : null;
-  const wind = num(w?.windKph) ? r0(w!.windKph!) : null;
+  const wind = num(w?.windKph) ? weatherCell("wind", w!.windKph!, units) : null;
   const tiles: SummaryTile[] = [
     { key: "air", top: air ?? W.blank, sub: num(cloud) ? `${r0(cloud)}% cloud` : W.notRecorded,
       said: air === null ? `Air: ${W.notRecorded}` : `Air ${air}${num(cloud) ? `, ${r0(cloud)}% cloud` : ""}` },
-    { key: "rain", top: rain === null ? W.blank : `${rain} mm`, sub: rain === null ? W.notRecorded : "3 days",
-      said: rain === null ? `Rain over the 3 days before: ${W.notRecorded}` : `Rain over the 3 days before: ${rain} mm` },
+    { key: "rain", top: rain === null ? W.blank : `${rain} ${rainMark}`, sub: rain === null ? W.notRecorded : "3 days",
+      said: rain === null ? `Rain over the 3 days before: ${W.notRecorded}` : `Rain over the 3 days before: ${rain} ${rainMark}` },
     { key: "pressure", top: num(pNow) ? r0(pNow) : W.blank, sub: pTrend ?? (num(pNow) ? "hPa" : W.notRecorded),
       said: num(pNow) ? `Pressure ${r0(pNow)} hPa${pTrend ? `, ${pTrend}` : ""}` : `Pressure: ${W.notRecorded}` },
-    { key: "wind", top: wind ?? W.blank, sub: wind === null ? W.notRecorded : "km/h",
-      said: wind === null ? `Wind: ${W.notRecorded}` : `Wind ${wind} km/h` },
+    { key: "wind", top: wind ?? W.blank, sub: wind === null ? W.notRecorded : windMark,
+      said: wind === null ? `Wind: ${W.notRecorded}` : `Wind ${wind} ${windMark}` },
   ];
   return { flow: flowSummary(r), noFlow: W.flowNone, tiles };
 }

@@ -23,6 +23,7 @@ import type { MapProps } from "../map-props";
 import type { ChannelValues } from "../style";
 import { TileHold, type TileIdsEvent } from "./tile-hold";
 import { unsetValue } from "../sections";
+import { keyedBatch, tileSections } from "../tile-keys";
 import type { CopyTarget, WaterCopy } from "../water-copy";
 import { readingDayOf, salmonDayIndex } from "@app/core";
 import { useLab } from "../lab";
@@ -162,13 +163,15 @@ export function useNativeColouring(o: {
     lastFlush.current = performance.now();   // a gap between flushes, not a time of day: the frame timer
     const src = ref.current.atlas();
     if (!src || !ready.current || !alive.current) return;
-    for (const [layer, ids, states] of tabProbe.work("colour flush drain", () => queue.current.drain())) {
+    for (const [layer, handles, all] of tabProbe.work("colour flush drain", () => queue.current.drain())) {
+      // (T1446) each section's state goes to its atlas feature's KEY (`tile-keys.ts`); one no feature has is not sent
+      const { ids, states, sent: sentFor } = keyedBatch(handles, all);
       const sent = panProbe.send();
       tabProbe.ev("states sent", { layer, n: ids.length });
       void tabProbe.work(`colour setFeatureStates ${layer} x${ids.length}`, () => src.setFeatureStates(layer, ids, states))
         .then(() => {
           sent();
-          for (const id of ids) ack(Number(id));
+          for (const id of sentFor) ack(Number(id));
           if (panProbe.on() && ids.length) {
             lastAck.current = { layer, id: ids[0]! };
             if (swapPending.current) { swapPending.current = false; panProbe.acked(); }
@@ -236,7 +239,8 @@ export function useNativeColouring(o: {
         return;
       }
       resyncing.current = false;
-      const t = hold.current.put(e as TileIdsEvent & { layers: Record<string, readonly number[]> });
+      // (T1446) the tile's ids are KEYS: held, and labelled, as the handles they name
+      const t = hold.current.put({ ...e, layers: tileSections(e.layers) });
       const c = engine.current!;
       const before = labelled.current;
       if (c.active) c.label(target, t);

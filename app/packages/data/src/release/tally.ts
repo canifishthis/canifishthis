@@ -50,7 +50,8 @@ export function lookHad(l: Look, size: number): Bytes {
  * (what decides the last byte is down); `shown` is what the bar says: never above `of`, and never back within the run
  * (a transfer that starts a file again holds the figure until it has caught up).
  */
-export function downloadTally(of: number) {
+export function downloadTally(total: number) {
+  let of = total;
   const files = new Map<string, { n: Bytes; size: number }>();
   let high = 0;
   const real = () => bytesHad([...files.values()], of);
@@ -62,6 +63,8 @@ export function downloadTally(of: number) {
       files.set(key, { n, size });
     },
     real,
+    /** (T1447) the sum to reach grew: a patch that failed is followed by its whole archive */
+    grow(by: number): void { of += by; },
     shown(): number { high = Math.max(high, real()); return high; },
   };
 }
