@@ -1,6 +1,6 @@
 # Batch 6 state (b012/6-naming)
 
-- Updated: 2026-12-09 05:10 MST
+- Updated: 2026-12-09 10:34 MST
 - 2026-12-09 (handover chat): #721 MERGED 2026-12-08 22:48 MST. Main merged into b6 (clean). Data builds run in the MAIN
   checkout, detached at this branch's head (the worktree has no data). Dry-run 1 (03:14-04:25) stopped 8 times:
   (a) answers refused the Similkameen ST trout row: the T883 check compared species literally; fixed 509398bda (engine
@@ -45,7 +45,7 @@
   (v0.11.0, remove when done). Before dump + the change list from this chat were in its scratchpad (may be gone).
   Defects to fix: doubled "(Region N boundary)" in 66 part names; Will Creek "km 17.6 -> km 17.6". Then 23 candidate
   app failures, 11 golden pages, pipeline data tier, fast-fail rerun alone.
-- Taken by: Claude (handover chat, 2026-12-09); before: the batch 4 chat handed this to a new chat (owner 22:00, "start a new chat to finish everything
+- Taken by: Claude (finishing chat, 2026-12-09 10:34); before: the handover chat (10:30); before that: the batch 4 chat handed this to a new chat (owner 22:00, "start a new chat to finish everything
   out"). PR #709 is draft, pushed, CI 29/29 green (16:20).
 - Batch 4: PR #721 (b012/4-tiles), in the merge queue since 22:45 at c082b8cfa (main merged in: the feedback log
   took main's rows plus batch 4's F79-F85). Push check 13/13, before_pr PASS, independent review no defect. Watch it
