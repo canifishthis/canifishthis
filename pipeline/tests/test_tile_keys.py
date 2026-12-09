@@ -9,7 +9,6 @@ with handles every tile changes, with keys only the tiles the new section is dra
 from __future__ import annotations
 
 import json
-import shutil
 from pathlib import Path
 
 import orjson
@@ -119,7 +118,6 @@ def test_the_tile_step_writes_the_key_as_the_mvt_id_and_stops_on_a_handle_with_n
     assert [orjson.loads(x)["id"] for x in dst.read_bytes().splitlines()] == [1, 2], "no keys: the handle"
 
 
-@pytest.mark.skipif(not (shutil.which("tippecanoe") and shutil.which("tile-join")), reason="needs tippecanoe")
 def test_two_builds_with_a_section_added_change_only_the_tiles_it_is_drawn_in(tmp_path):
     """The acceptance (T1446): a section added BEFORE every other in the water's order moves every handle. With the
     handle as the tile id every tile changes; with keys only the tiles the new line is drawn in."""

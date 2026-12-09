@@ -16,7 +16,6 @@ import pytest
 
 from pipeline.deliver.tiles import patch as PATCH
 
-pytestmark = pytest.mark.skipif(not (shutil.which("tippecanoe") and shutil.which("tile-join")), reason="needs tippecanoe")
 
 
 @pytest.fixture(scope="module")

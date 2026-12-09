@@ -135,13 +135,9 @@ def test_the_grid_rewrites_only_its_layers():
 def test_tile_join_keeps_river_areas_and_the_sea_and_drops_the_inland_lakes(tmp_path):
     """(T1440) The filter as tile-join itself reads it: OSM inland lake polygons (kind water / lake, any detail but
     river) are gone, river areas, the ocean, reefs, river lines and the sea's label points stay."""
-    import shutil
     import subprocess
 
     import mapbox_vector_tile
-    import pytest
-    if not all(shutil.which(t) for t in ("tippecanoe", "tile-join", "tippecanoe-decode")):
-        pytest.skip("tippecanoe / tile-join not on $PATH")
     sq = lambda x: {"type": "Polygon", "coordinates": [[[x, 49.0], [x + 0.01, 49.0], [x + 0.01, 49.01],
                                                          [x, 49.01], [x, 49.0]]]}
     feats = [
