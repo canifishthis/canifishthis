@@ -1,11 +1,11 @@
 # T1046 — Play production access: closed-test record, feedback log linked to releases, questionnaire
 
-Status: OPEN — the record is set up (`docs/play-production-access/`); stays open until Google approves production
+Status: OPEN — applied 2026-12-08 (owner), waiting for Google's answer; the record is `docs/play-production-access/`; stays open until Google approves production
 access. Clock: all testers opted in 2026-11-23, earliest apply 2026-12-07.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-|  T1046 | Play production access: closed-test record, feedback log linked to releases, questionnaire | OPEN — until Google approves (apply on/after 2026-12-07) | T371, T863 | owner 2026-11-23; record in `docs/play-production-access/` ; plus T371 (merged) |
+|  T1046 | Play production access: closed-test record, feedback log linked to releases, questionnaire | OPEN — applied 2026-12-08; waiting for Google's answer | T371, T863 | owner 2026-11-23; record in `docs/play-production-access/` ; plus T371 (merged) |
 
 Source: owner 2026-11-23, verbatim: "can we add stuff to handoff and as a general ticket we now have all users opted
 into closed testing so 14 days start now. we want to make sure all feedback is recording and formatted and linked to new
@@ -52,10 +52,15 @@ the closed test running and the log current; apply on 2026-12-07 if ≥12 stayed
 
 ## Owner
 
-- [ ] 2026-11-23 — In Play Console (Testing > Closed testing > Testers) check that at least 12 testers are opted in; write the count, the 12th tester's opt-in time and any opt-out in the clock table of `docs/play-production-access/README.md` (or tell Claude). Every tester opted in on 2026-11-23, so the earliest application is 2026-12-07.
+- [x] 2026-11-23 — In Play Console (Testing > Closed testing > Testers) check that at least 12 testers are opted in; write the count, the 12th tester's opt-in time and any opt-out in the clock table of `docs/play-production-access/README.md` (or tell Claude). Every tester opted in on 2026-11-23, so the earliest application is 2026-12-07.
+  → 2026-12-08: "i already have more then 12 opt in for over 14 days now. the feedback is all in the draf ts we have in
+  repo here." Recorded in the README clock. Claude's recommendation the same day: apply now with 0.11.0 (build 50 on
+  Closed), not wait for 0.12.0.
 - [ ] 2026-11-23 — When Play Console > Monitor and improve > Ratings and reviews > Testing feedback shows anything, tell Claude (no API): it is logged in `feedback-log.md` and ticketed.
 - [ ] 2026-11-23 — Fill the TODOs at the end of `docs/play-production-access/questionnaire-draft.md` (recruiting pick, usage numbers, age group, installs range, vitals crash / ANR rates).
-- [ ] 2026-12-07 — On or after this date: Play Console > Dashboard > "Apply for production", pasting the answers in your own words; then tell Claude the date and, within about 7 days, Google's answer.
+- [x] 2026-12-07 — On or after this date: Play Console > Dashboard > "Apply for production", pasting the answers in your own words; then tell Claude the date and, within about 7 days, Google's answer.
+  → 2026-12-08: "i clicked apply for google prod" (with 0.11.0 build 50 on Closed; the answers in `questionnaire-draft.md`).
+- [ ] 2026-12-08 — Tell Claude Google's answer (approved, or keep testing and why) and its date; expected by about 2026-12-15.
 - [ ] 2026-11-24 — After production access is granted: Play Production staged rollout of the newest Closed build (Test and release > Production > Create new release > Add from library; start at 20%, raise it from the same page once the crash numbers look clean). The App Store half is T1071.
 - [x] 2026-11-24 — Play Closed testing feedback? → "no play closed testing feedback all was through the app pathway. users dont know how to use play one and I dont either." (2026-11-24).
 

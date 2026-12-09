@@ -1,10 +1,10 @@
 # T1434 — The phone's Developer card has no way in: the map's © chip it hung on is gone on Mapbox
 
-Status: IN PROGRESS — a long press on More > About's version row opens the card (development and staging only); left (Claude): the independent review, then merge
+Status: DONE — 829f33f9b (#650): a long press on More > About's version row opens the card (development and staging only). (tidy 2026-12-08: merged, ticket left open)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1434 | The phone's Developer card has no way in: the map's © chip it hung on is gone on Mapbox | IN PROGRESS | — | the PR's independent review, then merge |
+| T1434 | The phone's Developer card has no way in: the map's © chip it hung on is gone on Mapbox | DONE | 829f33f9b | — |
 
 Source: Claude, 2026-12-05, found by the T1433 step 1 device walks (#636). Since T1431 (map bottom A, #633) a Mapbox map
 draws the SDK's own (i) for its credits, not our © chip. The Developer card (T476: the Updates log's levers, the map

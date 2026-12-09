@@ -1,10 +1,10 @@
 # T1374 — "Wrong magic number for PMTiles archive": the crash kind is still climbing and now on 0.11.0
 
-Status: IN REVIEW — crawler only (one install, read 2026-12-06); classed (9a4627458); left (Claude): review, merge; owner: see ## Owner
+Status: DONE — 9a4627458, 34b5d34ab, a8c35feeb (#643); the owner deployed the feeds worker to production (A7) 2026-12-08; read back the same day: production /crashes counts 13 crashes as crawler and none of the three hashes is a defect
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1374 | "Wrong magic number for PMTiles archive" crash kind, still climbing, now on 0.11.0 | IN REVIEW | 9a4627458, 34b5d34ab | Claude: independent review, merge; owner: deploy the feeds worker to production (A7); then the kinds read `crawler` on /crashes |
+| T1374 | "Wrong magic number for PMTiles archive" crash kind, still climbing, now on 0.11.0 | DONE | 9a4627458, 34b5d34ab, a8c35feeb | — |
 
 Source: production crash kind c920e3c59673b7ec ("Wrong magic number for PMTiles archive", x128 on 2026-12-03, versions
 0.8.1, 0.8.3, 0.8.4 and 0.11.0; it was x47 on 2026-11-22) and its sibling be0617731470214c ("Unable to parse the tile …
@@ -55,5 +55,6 @@ version; a version list at its cap of 20). Still stored, counted (`counts.crawle
 
 ## Owner
 
-- [ ] 2026-12-06 — Once this ticket's pull request has merged: deploy the feeds worker to production (A7). Then
+- [x] 2026-12-06 — Once this ticket's pull request has merged: deploy the feeds worker to production (A7). Then
   `GET /crashes` lists c920e3c59673b7ec, be0617731470214c and 240b0d41d6fc2c88 under `crawler`, not as defects.
+  → 2026-12-08 "okay i did worker to prod"; Claude read `pipeline reports --only worker-prod`: crawler 13, defect 27, expected 8, network 8; none of the three hashes among the defects.

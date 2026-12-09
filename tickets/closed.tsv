@@ -1063,6 +1063,7 @@ T1325	Six in-season notices need a curated effective date	DONE	c719e93d5 (#510),
 T1326	The pinned MapLibre on iPhone too, behind a swappable map backend	DONE	a59819f71		—	closed-2026	
 T1328	Agent pages cleaned: stale facts, history and dead pages out of AGENTS.md and docs/agents	DONE	99371fb5f (#444), e09751f83 (#449) (0.11.0)	0.11.0	—	closed-2026	
 T1332	Every fact an angler wants about a water: gather the data first, streams first	DONE	ad27c8298, e265b8214		—	closed-2026	8Vrkx2TS9BSnKWAMCAM28S JDQPoL1s52532ofanigXuM
+T1333	Split the big GeoPackage: every source and licence in its own file, handled on its own	DONE	aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971, 8dc53521f, 4e2623c2b, d2310e93f, e64b858d0, 09cb943e4, 884c07e3c, 965f3fbe8, 650314ad5, b9b7ac996, bd0dee5ba, d69f7ac55, 0350113d9, 7a5ac9f4e, bffcc3706, 754596053, 1bb179161, 91186ec3b, 5ff409996, 58b1b927f, dbf31a53a, 6f2a06b32, b648dc8e7, 7e75c5d2d, 15447b75d		— (step 3's two typed credits: T1466)	closed-2026	
 T1334	Spots: organize saved spots in folders (phone app; a spot in one folder, folders on the spot list)	DROPPED	—		— (in T1317)	closed-2026	
 T1335	Brotli or zstd for the release files: measure what a second decoder would save across the app	DROPPED	—		— (in T1271)	closed-2026	
 T1336	Stage keys miss bc_boundary.geojson and the synopsis PDF; book_name_links admin_targets is read by nothing	DROPPED	—		— (in T1171)	closed-2026	
@@ -1091,6 +1092,7 @@ T1369	Info -> Spots -> back to Conditions: the Info tab shows for a second first
 T1370	saved-spots step "the Spots list: the row, its lines and Show" fails: no `spots-screen` in 10 s	DONE	44b63a14d 89a32784a		none	closed-2026	T1370-testbed-spots-list-back
 T1371	Conditions arrows' key: plain words for how the flow changed	DONE	59c14bcef (#577)		—	closed-2026	
 T1372	One UI-cleanup pass: Conditions legend and pins, map key, controls, badges, chevrons, names	DONE	4fa1296c2, af9fc5efb, 59c14bcef, 37e653c82, 45b3455d8, e624345bc, 42ff40a64, 4ab0508d5, 9bdf91214, 5a7c6a560, 35dc88b92, 05de07cee, abcf3d919, f15a23f29 (#577)		— (item 11: T1396)	closed-2026	
+T1382	Move the loose `data/source/` files into their publisher folders (one PR)	DONE	51575a171, 93f9a0bcb, 9a8c025d6, edd586cbd, f7d7768b1, 0f0f72031, 27e7ecec2		—	closed-2026	
 T1383	One rule for how source files arrive: upstream by one command, our own small files in git	DONE	55d6fefed		—	closed-2026	
 T1384	heavy.sh runs as many jobs as memory allows, and pauses or stops the newest when memory spikes	DONE	7274fd3e3, 41bf7c3fb, 192426f1d, 066d97b85, 349526316 (#551)		— (before_pr.sh's app suite joined the pool in the follow-up)	closed-2026	
 T1385	Close out the old checkout's unfinished branches before it is deleted	DONE	62518b2a9, 219f0cdac, 5f1777937, d5d78b953, 16fd4a2ca, 482fad4ab (#549); #546; #552		—	closed-2026	T1092-web-db-cleared T1092-web-db-deleted T1093-location-settings T1105-yielded-closure-detail T1140-single-section-mouth T1317-testbed-first-run T1352-selflobe-areas

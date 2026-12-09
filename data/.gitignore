@@ -96,17 +96,3 @@ source/official/
 # (T352) source maps per build (app/tools/sourcemaps.mjs): kept on this machine, never committed or served
 sourcemaps/
 
-# (T1382) RETIRED old locations, kept ignored until no machine holds the files there any more (as T1333 did for
-# source/bathymetry_vectors): a checkout made before the move still has them, and `git add data/source` must not
-# stage 1.2 GB of hydat or 2,600 PDFs. Drop these lines once every checkout has deleted its old copies.
-source/bathymetry_pdfs
-source/hydat.sqlite3
-source/hydat.*.sqlite3
-source/hydat-download/
-source/*.pmtiles
-source/runtiming/*.html
-source/runtiming/cu_tiles/
-source/runtiming/dfo/
-source/runtiming/fetched.json
-source/steelhead/*
-source/bc_boundary.exact.*

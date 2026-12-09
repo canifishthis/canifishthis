@@ -1,10 +1,10 @@
 # T1380 — Rules words: glossary page-reference buttons are hard to tap; Sources shows two lists the reader does not understand
 
-Status: IN PROGRESS — 0.12.0 (UI); glossary page link and Sources pick A built (PR #694: 6dfc67df6, a3f6f7ec4); open on purpose: the Synopsis highlight box (needs the pipeline to emit a row box per term; terms carry none) and phone pictures
+Status: PARTIAL — 0.12.0 (UI); glossary page link and Sources pick A built (PR #694: 6dfc67df6, a3f6f7ec4); open on purpose: the Synopsis highlight box (needs the pipeline to emit a row box per term; terms carry none) and phone pictures; merged in #694 (7ef076c55); left (Claude): after 0.12.0, the Synopsis highlight box (the pipeline must emit a row box per term) (owner 2026-12-08)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1380 | Glossary page-reference buttons easier to tap; Sources' two lists explained or joined | IN PROGRESS — 0.12.0 (UI); left (Claude): review, merge, glossary box, phone pictures | feat/T1380-T1100-sources | glossary page link a step bigger and Sources one list built; the highlight box is not passed (no term holds one); phone pictures not made |
+| T1380 | Glossary page-reference buttons easier to tap; Sources' two lists explained or joined | PARTIAL — rest after 0.12.0 | 7ef076c55 | glossary page link a step bigger and Sources one list built; the highlight box is not passed (no term holds one); phone pictures not made |
 
 Source: two production reports of 2026-12-03, likely one reader minutes apart:
 - e37d95432370ff63 (03:18 UTC, rule): "Make buttons for synopsis page references in glossary easier to click also maybe add

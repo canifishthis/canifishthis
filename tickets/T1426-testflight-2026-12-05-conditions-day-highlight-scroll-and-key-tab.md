@@ -20,6 +20,10 @@ which is T1417). The items, in the tester's order:
    tester also thinks the earlier arrangement was better (the second sentence is cut off in the report list: read it in
    TestFlight).
 
+TestFlight feedback ids (cited so `python -m pipeline reports` reads them as ticketed): 1 `ANYWiuepbITJPrcQDL5aRaM`,
+2 `ADWt4DbbW5a79EWhHAdbyOk`, 3 `ALGn42p_ecETCPDGWjNorQ0`, 4 `AAha1hop39fKx6BpJc-VMtI`, 5 `ADgDThy5BwNJIyHAnhfxBHU`; the
+"min max" one, `ADg-iSAQxzEOrsBHPZQQntA`, is T1417's (feedback-log F78).
+
 ## Work
 Read the five items and screenshots in App Store Connect > TestFlight > Feedback (the list view cuts long lines). Reproduce
 1, 2 and 4 on an iPhone build; 3 and the second half of 5 are owner looks (ask with pictures, whole options). Rule 34
