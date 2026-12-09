@@ -1,6 +1,6 @@
 # T1484 — The "Flows into …" tag is cut at the map's edge and sits on the scale bar at phone width
 
-Status: OPEN — 0.12.1 (to ask)
+Status: OPEN — 0.12.1 (owner 2026-12-09)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -13,7 +13,7 @@ tag draws over the "2 km" scale (`T1484-files/android-vedder-map-tag-on-scale.jp
 "Flows into the tidal Fraser River" tag is cut at the map's bottom edge.
 
 ## Owner
-- [ ] 2026-12-09 — Fix in 0.12.1?
+- [x] 2026-12-09 — Fix in 0.12.1? → "maybe they should go into 0.12.1" (2026-12-09, for all the sweep's finds); "so maybe just ticket for 0.12.1" (2026-12-09)
 
 ## Work
 Keep the mouth tag inside the map (clamp it to the map's edges, or fit the view so the mouth is not at the edge) and

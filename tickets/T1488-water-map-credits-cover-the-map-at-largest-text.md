@@ -1,6 +1,6 @@
 # T1488 — A water's Map tab: the map credits grow with text size and cover the map
 
-Status: OPEN — 0.12.1 (to ask)
+Status: OPEN — 0.12.1 (owner 2026-12-09)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -12,7 +12,9 @@ Province of BC" wraps onto three lines across the middle of the small map, over 
 button. At normal size it sits as one line at the bottom.
 
 ## Owner
-- [ ] 2026-12-09 — Fix in 0.12.1?
+- 2026-12-09, owner (on this sweep's water-map picture): "the expand button is also huge maybe we should only have the largest map size possilbe always and remove that button". Note: that corner button is the "whole water"
+  button (T1349, owner "A" 2026-11-30: zooms out to the whole water), not a map-size toggle; the 0.12.1 fixing chat shows him the choice in pictures (web first) before building.
+- [x] 2026-12-09 — Fix in 0.12.1? → "maybe they should go into 0.12.1" (2026-12-09, for all the sweep's finds); "so maybe just ticket for 0.12.1" (2026-12-09)
 
 ## Work
 Cap the credits' text size (they need not grow with the reader's text size) or move them under the map, on the

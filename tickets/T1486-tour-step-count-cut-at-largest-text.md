@@ -1,6 +1,6 @@
 # T1486 — Tour card: the step count is cut to ".." at largest text
 
-Status: OPEN — 0.12.1 (to ask)
+Status: OPEN — 0.12.1 (owner 2026-12-09)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -11,7 +11,7 @@ Source: T1481 UI sweep, 2026-12-09, Android (n1_pixel_b, 0.12.0 batch 4) at font
 "1 OF 5" is cut away to make room for Skip. At normal size it reads "FIND A WATER · 1 OF 5".
 
 ## Owner
-- [ ] 2026-12-09 — Fix in 0.12.1?
+- [x] 2026-12-09 — Fix in 0.12.1? → "maybe they should go into 0.12.1" (2026-12-09, for all the sweep's finds); "so maybe just ticket for 0.12.1" (2026-12-09)
 
 ## Work
 Let the card's top line wrap (title and count on one line, Skip on its own or the count on a second line) instead of
