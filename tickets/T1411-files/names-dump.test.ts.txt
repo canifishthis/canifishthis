@@ -1,0 +1,29 @@
+// THROWAWAY (T1411 batch 6, owner review of name changes): never committed.
+// NAMES_REL=<release dir> NAMES_ITEMS=<file: one item id per line> NAMES_OUT=<tsv> vitest run zz-names-dump
+import { it } from "vitest";
+import { readFileSync, writeFileSync } from "node:fs";
+import { partNameOf, subtitleOf } from "@app/core";
+import { loadRegsInputs, openRegsStore } from "@app/data/regs";
+import { openReleaseDir } from "../fixtureRelease";
+
+it("dump names", async () => {
+  const st = await openRegsStore(openReleaseDir(process.env.NAMES_REL!));
+  const ids = readFileSync(process.env.NAMES_ITEMS!, "utf8").split("\n").filter(Boolean);
+  const out: string[] = [];
+  let errs = 0;
+  for (const item of ids) {
+    let first;
+    try { first = await loadRegsInputs(st, { kind: "part", item, partIx: 0 }, { month: 7, day: 15 }, "Wednesday", 2026); }
+    catch { errs++; continue; }
+    const n = Math.max(1, first.item?.parts?.length ?? 1);
+    for (let p = 0; p < n; p++) {
+      try {
+        const inp = p === 0 ? first : await loadRegsInputs(st, { kind: "part", item, partIx: p }, { month: 7, day: 15 }, "Wednesday", 2026);
+        const clean = (s: string) => s.replace(/[\t\n]/g, " ");
+        out.push([item, p, clean(inp.item?.name ?? ""), clean(partNameOf(inp, p, null)), clean(subtitleOf(inp))].join("\t"));
+      } catch { errs++; }
+    }
+  }
+  writeFileSync(process.env.NAMES_OUT!, out.join("\n") + "\n");
+  console.log(`names dump: ${out.length} rows, ${errs} errors`);
+}, 3_600_000);

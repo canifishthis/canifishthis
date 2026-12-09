@@ -16,6 +16,33 @@
   Maps shown (T1474-files): West Road right; Cheslatta, Rainbow, Liard pieces, an R2 tributary wrongly get a
   neighbour's base rules. Owner: "Ship and ticket this for 0.12.1 ..." -> T1474; the binding diff is ACCEPTED for
   0.12.0 (the real staging run takes --accept-diff on the diff it writes).
+- 2026-12-09 10:30 HANDOVER (this chat is long). Branch b012/6-naming is 107 commits ahead of origin (main merged in + 13 of its own), NOT pushed (push
+  once, at the end). Main checkout ~/dev/personal/canifishthis is DETACHED at 52179b145 (an older b6 head) for the data
+  builds: `git switch --detach b012/6-naming` before the next build; `git switch main` when batch 6 is done. Candidate
+  on disk: r-5fdc1a49235d (data/release/CANDIDATE; LATEST stays r-cb33c6f1a341); the atlas was promoted 12-09.
+  Fixed since dry-run 2 (needs the next dry-run to show): the doubled "(Region N boundary)" (27d1c3d0f).
+  LEFT, in order:
+  1. 21 app failures on the candidate (reports: data/generated/release/checks/r-5fdc1a49235d/tests/app.json):
+     a. batch 4 keyed tiles: release-boot ("tile" fetched at open), release-budget x2 ("tile-keys" + "paint" at cold
+        open), store.release (tile id pin d196885c... vs deb54c0d...): read T1446, intended -> update; else fix.
+     b. names moved by T1191 (check each new string reads right, then update): stretch-names x2, seo/t1140.release x2,
+        waterGroup.fixture (Chilliwack), ui waterMap x2, StepInPlace.shell (Skeena), WaterMapView ("Inside Skeena River
+        Eco Reserve" is right now), Edges (label slot), sourceLine.fixture (glenn pins), regs-text-scale snapshot.
+     c. likely defects: part-end-proof ("gnis:8634 part 5 has no place facts": the mutant needs place facts),
+        release-tributary-lines (tagOf on null), twoRegions.fixture x2 ("gnis:26104 has 0 parts from region_line:5 to
+        region_line:7A" in fixture release r-b9041ff01e9e: West Road's ends moved with the atlas; see T1474).
+     d. check-size: one exception-map entry no longer needed.
+  2. 11 golden pages change (list in the dry-run log; token f06c4369f58c will change after fixes): read each diff;
+     only names/E6/decided steps may move; the real run takes --accept-fixtures <token>.
+  3. pipeline data tier rc=1: data/generated/release/checks/r-5fdc1a49235d/tests/pipeline-data-tier.log.
+  4. fast-fail alone (dry-run 2's vitest step timed out under load: 1,230 s vs 96 s alone at 04:33).
+  5. Dry-run 3 (same command; deliver reruns ~20 min, atlas/reach/tiles cached), until only "no release/0.12.0" and
+     the accepted binding diff are left. Show the owner the 66 fixed names if he asks.
+  6. Self-check (W46), delete this file in the last commit (and names-dump.test.ts.txt), ONE push, before_pr.sh
+     --enqueue; report; then the cut command, staging, internal tracks, phone pass as above.
+  Names tool: tickets/T1411-files/names-dump.test.ts.txt -> copy as app/conformance/src/regs/zz-names-dump.test.ts
+  (never commit it), run with NAMES_REL/NAMES_ITEMS/NAMES_OUT; "before" uses worktree ~/dev/personal/wt-names-011
+  (v0.11.0, remove when done). Before dump + the change list from this chat were in its scratchpad (may be gone).
   Defects to fix: doubled "(Region N boundary)" in 66 part names; Will Creek "km 17.6 -> km 17.6". Then 23 candidate
   app failures, 11 golden pages, pipeline data tier, fast-fail rerun alone.
 - Taken by: Claude (handover chat, 2026-12-09); before: the batch 4 chat handed this to a new chat (owner 22:00, "start a new chat to finish everything
