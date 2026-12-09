@@ -1,0 +1,18 @@
+# T1486 — Tour card: the step count is cut to ".." at largest text
+
+Status: OPEN — 0.12.1 (to ask)
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1486 | Tour card: the step count is cut to ".." at largest text | OPEN | — | all (Claude): the card's top line whole at every text size |
+
+Source: T1481 UI sweep, 2026-12-09, Android (n1_pixel_b, 0.12.0 batch 4) at font scale 2.0, display size large
+(`T1486-files/android-font2-tour-header-cut.jpg`). The first-run tour card's top line reads "FIND A WATER · .. Skip":
+"1 OF 5" is cut away to make room for Skip. At normal size it reads "FIND A WATER · 1 OF 5".
+
+## Owner
+- [ ] 2026-12-09 — Fix in 0.12.1?
+
+## Work
+Let the card's top line wrap (title and count on one line, Skip on its own or the count on a second line) instead of
+cutting it; check iOS at the largest content size too. Size: XS.
