@@ -3,10 +3,12 @@
 - Updated: 2026-12-08 22:05 MST
 - Taken by: (free) — the batch 4 chat hands this to a new chat (owner 22:00, "start a new chat to finish everything
   out"). PR #709 is draft, pushed, CI 29/29 green (16:20).
-- Batch 4: PR #721 (b012/4-tiles, 757d87f4c), pushed once, push check 13/13, independent review no defect;
-  `scripts/before_pr.sh --enqueue` started 22:02 in ~/dev/personal/wt-b012-4 (log
-  /private/tmp/claude-502/s/504461582071/scratchpad/bpr-b4.log). Watch it merge (`gh pr view 721`); tell the owner
-  when it does. If the gate failed, fix in wt-b012-4, one more push, enqueue again.
+- Batch 4: PR #721 (b012/4-tiles), in the merge queue since 22:45 at c082b8cfa (main merged in: the feedback log
+  took main's rows plus batch 4's F79-F85). Push check 13/13, before_pr PASS, independent review no defect. Watch it
+  merge (`gh pr view 721`) and tell the owner. If the queue drops it: fix in ~/dev/personal/wt-b012-4, push (first
+  `gh pr merge 721 --disable-auto`; the hook refuses a push while it is armed), wait until `gh pr view 721 --json
+  headRefOid` shows the new head, then `scripts/before_pr.sh --enqueue`. One flake seen: WaterMapSplit.shell.test
+  "regs fixture holds 0 releases" under load, the folder untouched; a rerun passed.
 - Owner decisions 2026-12-08 evening (recorded in T1446 ## Owner):
   - "merge both then cut and do test": batch 4 and batch 6 merge without more phone runs; every phone picture and
     proof moves to the 0.12.0 phone pass after the cut (T1438-T1440, T1444, T1446, T1447, T1470, T1427 each say so).
