@@ -12,8 +12,8 @@ tage that a user could click to see when bigger like this? idk...". "Crosses Ind
 land" each take a full-width box under the water's name on every tab.
 
 ## Owner
-- 2026-12-09 — the ask above (an idea, not yet a pick); release: "maybe they should go into 0.12.1", "so maybe just ticket for 0.12.1" (2026-12-09).
-- [ ] Which design? Asked by the 0.12.1 fixing chat, pictures first (web, then phone).
+- [x] 2026-12-09 — Which release? → "maybe they should go into 0.12.1", "so maybe just ticket for 0.12.1" (2026-12-09)
+- [ ] 2026-12-09 — Which design for the folded tags? Asked by the 0.12.1 fixing chat, pictures first (web, then phone).
 
 ## Work
 Find the tags' component (water page header, shared by every tab). Options to show: at large text (or always when

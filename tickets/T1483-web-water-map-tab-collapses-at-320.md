@@ -11,8 +11,9 @@ Map tab, the map is about 60 px tall: the scale ("30 km"), the credits, a place 
 draw over each other. At 360 and wider the map has room.
 
 ## Owner
-- 2026-12-09, owner (on this sweep's water-map picture): "the expand button is also huge maybe we should only have the largest map size possilbe always and remove that button". Note: that corner button is the "whole water"
-  button (T1349, owner "A" 2026-11-30: zooms out to the whole water), not a map-size toggle; the 0.12.1 fixing chat shows him the choice in pictures (web first) before building.
+- [ ] 2026-12-09 — Owner, on the sweep's water-map picture: "the expand button is also huge maybe we should only have the largest map size possilbe always and remove that button". The corner button is the whole-water
+  button (T1349, owner "A" 2026-11-30), not a map-size toggle; the 0.12.1 fixing chat shows him the choice in
+  pictures (web first) before building.
 - [x] 2026-12-09 — Fix in 0.12.1? → "maybe they should go into 0.12.1" (2026-12-09, for all the sweep's finds); "so maybe just ticket for 0.12.1" (2026-12-09)
 
 ## Work
