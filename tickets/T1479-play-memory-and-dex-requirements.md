@@ -4,7 +4,7 @@ Status: OPEN — before 2027-02-15 (owner 2026-12-09 asked to look at the Play d
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1479 | Play memory + DEX requirements (2027-02-15): check we pass | OPEN | — | Claude: Mapbox-build memory measure; owner: read Android vitals Memory + bundle explorer DEX |
+| T1479 | Play memory + DEX requirements (2027-02-15): check we pass | OPEN | — | measured 12-09: peak 426 MB fg, 330 MB bg (limits 2048 / 1024); left: bitmaps on a phone (Claude); owner: Android vitals Memory + bundle explorer DEX |
 
 Source: Play developer update email (2026-12-09) and its pages: blog "app-broader-memory-limits" (2026-08-19) and Play
 help answer 18852573 ("Preview: Memory Usage Optimization"). From 2027-02-15 an app over the limits may lose
@@ -26,6 +26,16 @@ visibility, get update limits or paused installs.
   the 2 GB foreground limit. Not measured since the phone moved to Mapbox (T1433), and never as anon RSS + swap, nor in
   the background (the 1 GB / 200 MB bitmap limits). `modules/memory-trim` answers onTrimMemory (allocator purge +
   SQLite shrink); whether Mapbox frees its caches on that signal is not verified.
+
+## Measured 2026-12-09 (Claude, step 1)
+0.12.0 batch 4 test-bed APK (6decf7a74, Mapbox 11.33.0), emulator n1_pixel (Android 15), clean install, run
+`out/runs/2026-12-09T20-47-06` (branch t1479-memory-measure). Anon RSS + swap (RssAnon + VmSwap), MB:
+boot 285 · 10 pans 300 · zoom +4 328 · satellite 334 · water page **426 (peak)** · Conditions 359-381 · Salmon 364 ·
+after critical trim 331 · **home, 60 s in the background 330**. PSS peak 441 (water page).
+Against the smallest limits (4 GB phone): foreground 426 of 2048 MB (21%), background 330 of 1024 MB (32%).
+Not measured: bitmaps (this emulator's meminfo lists no Bitmap rows: read on a real phone or Android 16+), GPU memory
+(the emulator reads Graphics 0). The rule-book steps failed (a search result opens the water on its Map view: T360
+work item 3), so the rule-book viewer's memory is not in this run.
 
 ## Work
 1. Claude: on `n1_pixel_mapbox` (via `scripts/heavy.sh`), `dumpsys meminfo` (anon RSS + swap, Graphics) at map, water
