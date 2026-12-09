@@ -1,6 +1,14 @@
 # Batch 6 state (b012/6-naming)
 
-- Updated: 2026-12-08 22:05 MST
+- Updated: 2026-12-09 05:10 MST
+- 2026-12-09 (handover chat): #721 MERGED 2026-12-08 22:48 MST. Main merged into b6 (clean). Data builds run in the MAIN
+  checkout, detached at this branch's head (the worktree has no data). Dry-run 1 (03:14-04:25) stopped 8 times:
+  (a) answers refused the Similkameen ST trout row: the T883 check compared species literally; fixed 509398bda (engine
+  `_covers`: size-free rainbow holds steelhead) + test; (b) fresh-copy: T1191's 0.11 test vs batch 4's tile-keys/1 (0.12.0
+  on purpose): test leaves it out; (c) atlas stale since 12-04 (main's inputs only): `build --atlas --promote` rebuilt
+  through heavy.sh; (d) fast-fail vitest + 84 candidate failures: main checkout lacked polygon-clipping (pnpm install
+  done) and the candidate was the old 12-04 r-b2770f72b495; (e) no release/0.12.0 (expected before the cut).
+  Next: dry-run 2 after the atlas, then the owner stop (binding diff with E6, names, side_why).
 - Taken by: Claude (handover chat, 2026-12-09); before: the batch 4 chat handed this to a new chat (owner 22:00, "start a new chat to finish everything
   out"). PR #709 is draft, pushed, CI 29/29 green (16:20).
 - Batch 4: PR #721 (b012/4-tiles), in the merge queue since 22:45 at c082b8cfa (main merged in: the feedback log
