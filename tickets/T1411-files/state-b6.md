@@ -8,7 +8,13 @@
   on purpose): test leaves it out; (c) atlas stale since 12-04 (main's inputs only): `build --atlas --promote` rebuilt
   through heavy.sh; (d) fast-fail vitest + 84 candidate failures: main checkout lacked polygon-clipping (pnpm install
   done) and the candidate was the old 12-04 r-b2770f72b495; (e) no release/0.12.0 (expected before the cut).
-  Next: dry-run 2 after the atlas, then the owner stop (binding diff with E6, names, side_why).
+  Dry-run 2 (09:09-10:03): build OK, candidate r-5fdc1a49235d. Owner 2026-12-09: size gate "A: raise gate" (O11,
+  T1472). Shown: binding diff (377 rules; 170 re-cut only, 207 on 20 gained / 7 lost lines, all main's atlas inputs +
+  T1437 Newport Creek), E6 in the build, names (229 part names, 1,179 subtitles, 1 water name; dump tool in the chat's
+  scratchpad: zz-names-dump.test.ts, never committed), side_why 7. Owner: "Within" wording as built + T1473; binding
+  diff "B: maps of the big ones first" (Cheslatta, Rainbow, West Road, Liard) -> ask again before --accept-diff.
+  Defects to fix: doubled "(Region N boundary)" in 66 part names; Will Creek "km 17.6 -> km 17.6". Then 23 candidate
+  app failures, 11 golden pages, pipeline data tier, fast-fail rerun alone.
 - Taken by: Claude (handover chat, 2026-12-09); before: the batch 4 chat handed this to a new chat (owner 22:00, "start a new chat to finish everything
   out"). PR #709 is draft, pushed, CI 29/29 green (16:20).
 - Batch 4: PR #721 (b012/4-tiles), in the merge queue since 22:45 at c082b8cfa (main merged in: the feedback log

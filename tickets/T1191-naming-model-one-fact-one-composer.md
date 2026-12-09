@@ -124,6 +124,7 @@ Depends: T1196 (first), T1199 (an eco-reserve part is wholly inside). Severity: 
   alike; the binding diff shows any.
 
 ## Owner
+- [x] 2026-12-09 — 12 parts wholly inside an area whose rule does not bind them (Camp Chilcoten, Naval Radio Section Aldergrove, Codd Wetland, Blaney Bog, CFB Esquimalt Heals Rifle Range): 0.11 "Within Camp Chilcoten", the build "Camp Chilcoten boundary (km 42.5) → Camp Chilcoten boundary (km 43)" → "As built but add as ticket to investigate this across all streams like this" (2026-12-09): T1473.
 - [x] 2026-12-08 — A closed area on the page's place chips (pictures `head-*`): red frame (A) or muted (B)? → "A: red
   frame (Recommended)" (2026-12-08). Reading: a chip for an area closed to fishing has the red frame; built in the ui
   lane (5846fb5ca), as picked.
