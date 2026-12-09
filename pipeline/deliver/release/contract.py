@@ -433,7 +433,10 @@ WEB_BUDGET = {
                                 "salmon-{region}", "method"],
                       # (owner 2026-11-16 ~14:55, T796 A5; RULINGS O5, O10) 3,400,000 → 3,600,000: the same +113 kB on
                       # r-46e4355a7277's 3,359,382 → ~3,472,600
-                      "gate": 3_600_000},
+                      # (T883, owner 2026-12-09 question dialog: "A: raise gate"; RULINGS O11, O5 again) 3,600,000 →
+                      # 3,950,000: the 0.12.0 build measures 3,687,967 (live r-cb33c6f1a341 3,407,887): regs-6 303,491 →
+                      # 552,938, "How this was decided" on every fish answer. 7.1 % headroom. Shrinking is T1472.
+                      "gate": 3_950_000},
     # the first tap on an UNNAMED stream (most streams): + its key (regs-sid) and the flow pointers (down) the header's
     # "Tributary of ..." walks — no longer all of conditions (8,590,503 → 5,892,308, regs-6)
     # (T182, 2026-10-28) + salmon for the page's Salmon card, as the named tap (6,282,328)

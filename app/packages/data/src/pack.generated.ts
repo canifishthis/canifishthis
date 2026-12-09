@@ -2911,7 +2911,7 @@ export const WEB_BUDGET: Record<string, { files: readonly string[]; gate: number
       "salmon-{region}",
       "method"
     ],
-    "gate": 3600000
+    "gate": 3950000
   },
   "first_tap_unnamed": {
     "files": [

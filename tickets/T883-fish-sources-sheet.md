@@ -92,4 +92,5 @@ Acceptance (the left part, batch 6's data build): Python emits one `decided` lis
    shown. A key shared by two named waters now says "this water's rule" for the other's rule too.
 
 ## Owner
+- [x] 2026-12-09 — The 0.12.0 build is over the low-bandwidth first-tap gate (3,687,967 / 3,600,000; the steps double every regs file) → "A: raise gate (Recommended)" (2026-12-09): gate 3,950,000 (RULINGS O11), shrink in T1472.
 - [x] 2026-12-08 — The trout sheet's last line as a sentence (Mamquam rainbow: "So: Keep · counts toward the 2" → "So: Keep up to 2 a day here, hatchery only.") → "Keep the sentence (Recommended)" (2026-12-08).
