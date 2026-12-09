@@ -1,8 +1,34 @@
 # Batch 6 state (b012/6-naming)
 
-- Updated: 2026-12-08 16:57 MST
-- Taken by: (free) — the owner hands batch 4 and batch 6 to ONE new chat (word from the batch 4 chat,
-  2026-12-08 16:50): batch 4 first, then this file. PR #709 is draft, pushed, CI 29/29 green (16:20).
+- Updated: 2026-12-08 22:05 MST
+- Taken by: (free) — the batch 4 chat hands this to a new chat (owner 22:00, "start a new chat to finish everything
+  out"). PR #709 is draft, pushed, CI 29/29 green (16:20).
+- Batch 4: PR #721 (b012/4-tiles, 757d87f4c), pushed once, push check 13/13, independent review no defect;
+  `scripts/before_pr.sh --enqueue` started 22:02 in ~/dev/personal/wt-b012-4 (log
+  /private/tmp/claude-502/s/504461582071/scratchpad/bpr-b4.log). Watch it merge (`gh pr view 721`); tell the owner
+  when it does. If the gate failed, fix in wt-b012-4, one more push, enqueue again.
+- Owner decisions 2026-12-08 evening (recorded in T1446 ## Owner):
+  - "merge both then cut and do test": batch 4 and batch 6 merge without more phone runs; every phone picture and
+    proof moves to the 0.12.0 phone pass after the cut (T1438-T1440, T1444, T1446, T1447, T1470, T1427 each say so).
+  - The staging detour is dropped. release/0.12.0 was pushed for it, then deleted by the owner (ruleset 27831606
+    is active again). The cut makes it fresh from main.
+  - 22:00 the owner asked this chat to take it "all the way to cut then do staging release and internal releases":
+    the old "no rc tag, no uploads, no internal track in batch 6" is lifted. The order:
+    1. batch 4 merges; 2. batch 6 as below (the stop to show him the binding diff, names, side_why stays);
+    3. both on main: give the owner the cut command, he runs it and types the version
+       (`.venv/bin/python -m pipeline release --cut --dry-run` first, then `--cut`; docs/runbooks/release.md);
+    4. from release/0.12.0: staging data release (`pipeline release --staging ... --accept-basemap
+       basemap-48cccbd0ef77`, stage 7 runs deploy/staging/upload.sh + the smoke), the staging site;
+    5. Play internal + TestFlight internal (docs/runbooks/release-by-hand.md, secrets.md); Play closed and prod
+       stay the owner's;
+    6. the 0.12.0 phone pass: every ticket's "left (Claude)" pictures and proofs; the review's one note: the offline
+       banner after going online then offline while the app is in the background (T1470).
+- Known from tonight: data/generated/gauges/hydat_daily exists (made from data/source/eccc/hydat.sqlite3 + the
+  staging feeds index; upload.sh needs it). app/tools/smoke-staging.mjs presses Facts (fixed in batch 4). `rtk git
+  commit` prints "ok" when the commit-msg hook refused: check `git log`. Push check: no tippecanoe skips, ui-native
+  may not import react-dom, IN REVIEW needs a non-Claude step, headers <= 100 chars.
+- Left local, not in 0.12.0: b012/4-forest (T1443/T1445, 0.12.1): push when the queue is quiet. Remove the
+  wt-b012-4-banner and wt-b012-4-scroll worktrees after #721 merges (check their status first).
 - Done (first half): T1196 app half (its pipeline line stays OUT of 0.12.0's data); T1191 facts + composer + map
   names + page inputs; T1199 pick D; T1425 proposal; T883 rest. See each ticket.
 - Done (second half, 2026-12-08):
