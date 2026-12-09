@@ -510,10 +510,12 @@ async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string
   // (queued before the install began, so they go on with the app closed); the bar counts the bytes of all of them
   const hashed = big.map(() => 0);
   const sum = (a: number[]) => a.reduce((n, x) => n + x, 0);
+  // (T1447) a patch still to rebuild may yet fall back to its whole archive: until each has, the last byte is not down
+  let patchesOpen = big.filter((b) => byPatch(b)).length;
   const report = (file: string) => {
     // (T272) the last byte down: the second stage (the hashes' catch-up) stays on screen, never back to the download line
     // (T738) decided on the sum as it is (`real`), never on the held-up figure the bar shows
-    onProgress(tally.real() >= of && toDisk
+    onProgress(tally.real() >= of && toDisk && patchesOpen === 0
       ? { done, total, file, bytes: of, of, setup: { step: "verify", done: sum(hashed), of: verifyOf } }
       : { done, total, file, bytes: tally.shown(), of, had: tally.real() });
   };
@@ -523,6 +525,7 @@ async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string
     // (T1447) a patch that could not be used: the whole archive follows under the same count, so the figure to reach
     // becomes the archive's instead of the patch's (the bar never runs past 100%, nor stops short of it)
     if (!patched && byPatch(b)) { const by = b.e.bytes - b.patch!.e.bytes; of += by; tally.grow(by); }
+    if (byPatch(b)) patchesOpen--;
     if (patched) { /* rebuilt from the held archive and verified (`patch.ts`) */ }
     else if (toDisk) await toDisk(`${base}${b.url}`, b.path, b.e, (n) => { tally.set(bigKey(i), n, b.e.bytes); report(b.file); },
                                   (n) => { hashed[i] = n; report(b.file); });

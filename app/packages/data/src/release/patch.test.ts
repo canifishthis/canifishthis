@@ -105,11 +105,14 @@ function manifest(release: string, id: string, bytes: Uint8Array, patch: Uint8Ar
 function server(served: Uint8Array, log: string[]) {
   const body = (url: string) => url.endsWith(".patch") ? served : url.includes(A) ? OLD : url.includes(B) ? NEW : CORE;
   const dl = async (url: string) => { log.push(url.replace(/^.*\//, "")); return body(url); };
-  const toDisk = (fs: ReturnType<typeof memFs>): DownloadTo => async (url, path, e) => {
+  // the bytes are reported as the phone's transfer does, so the bar's stages are exercised (T272, T1447)
+  const toDisk = (fs: ReturnType<typeof memFs>): DownloadTo => async (url, path, e, onBytes) => {
     log.push(url.replace(/^.*\//, ""));
     const b = body(url);
+    onBytes?.(Math.floor(b.length / 2));
     if (sha256Hex(b) !== e.sha256) throw new Error(`${url}: sha`);
     fs.files.set(path, b);
+    onBytes?.(b.length);
   };
   return { dl, toDisk };
 }
@@ -121,7 +124,7 @@ async function updated(served: Uint8Array, manifestPatch: Uint8Array = PATCH) {
   const h1 = await install(m1, fs, s.dl, "https://r2.test/", null, () => {}, s.toDisk(fs));
   log.length = 0;
   const m2 = manifest("r-2", B, NEW, manifestPatch);
-  const progress: { bytes?: number; of?: number }[] = [];
+  const progress: { bytes?: number; of?: number; setup?: { step: string } }[] = [];
   const h2 = await install(m2, fs, s.dl, "https://r2.test/", h1, (p) => progress.push(p as never), s.toDisk(fs), undefined,
                            undefined, undefined, patchRebuild(fs));
   return { fs, log, h1, h2, m2, progress };
@@ -156,6 +159,14 @@ describe("install (T1447): an update downloads the patch for the tiles it holds"
     expect(fs.files.get(`release/${tileUrl(B)}`)).toEqual(NEW);
     expect([...fs.files.keys()].filter((k) => k.endsWith(".part") || k.endsWith(".patch"))).toEqual([]);
     expect(h2.tiles).toBe(B);
+  });
+
+  it("the bar never goes back from the second stage to the download line when a downloaded patch will not rebuild", async () => {
+    const bad = withBytes(PATCH, PATCH.length - 1, PATCH[PATCH.length - 1]! ^ 0xff);
+    const { progress } = await updated(bad, bad);
+    const verifyAt = progress.findIndex((p) => p.setup?.step === "verify");
+    expect(verifyAt).toBeGreaterThanOrEqual(0);
+    expect(progress.slice(verifyAt).filter((p) => p.setup === undefined)).toEqual([]);
   });
 
   it("a patch download that fails (bytes not the manifest's) falls back to the whole archive", async () => {

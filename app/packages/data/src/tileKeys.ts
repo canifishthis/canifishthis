@@ -75,11 +75,6 @@ export function decodeTileKeys(b: Uint8Array, o: { handles: string; id: string }
 }
 
 /**
- * THE EXACT PAIRING of a manifest's data with a tile version (`<prefix>.<build>`), on top of `tiles.compatible`: tiles
- * keyed by THIS release's `tile-keys` (its sha256 begins with the prefix), or, a release with none, tiles whose ids are
- * this release's handles (the prefix is its section_handles). Null when paired; else why not.
- */
-/**
  * THE SECTION NUMBERING the tiles' ids stand for (what every reader pairs on): tiles keyed by this release's
  * `tile-keys` stand for the release's own section_handles (the keys map onto them at the map's boundary); tiles with
  * no keys carry the handles themselves, as their version's prefix. A keyed prefix is never a handles value.
@@ -91,6 +86,11 @@ export function tilesHandles(m: Pick<Manifest, "files"> | null | undefined, tile
   return Object.values(m.files)[0]?.section_handles ?? prefix;
 }
 
+/**
+ * THE EXACT PAIRING of a manifest's data with a tile version (`<prefix>.<build>`), on top of `tiles.compatible`: tiles
+ * keyed by THIS release's `tile-keys` (its sha256 begins with the prefix), or, a release with none, tiles whose ids are
+ * this release's handles (the prefix is its section_handles). Null when paired; else why not.
+ */
 export function tilesPaired(m: Pick<Manifest, "files" | "data_release">, tiles: string): string | null {
   const prefix = tiles.split(".")[0] ?? "";
   const keys = m.files[TILE_KEYS_FILE];
