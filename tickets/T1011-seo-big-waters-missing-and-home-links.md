@@ -40,5 +40,5 @@ About and Privacy; the pages stay reachable that way.
 
 ## Owner
 
-- [ ] 2026-11-22 — Request indexing for the pages in `docs/seo/index-requests-top-100.md` in Search Console, about 10 a day.
+- [ ] 2026-11-22 — Request indexing for the pages in `docs/seo/index-requests-top-100.md` in Search Console, about 10 a day. 2026-12-09: ranks 1-40 checked in URL Inspection, all already "on Google" (sitemap found them); next: export Pages > "Discovered/Crawled - currently not indexed" and request those instead.
 - [ ] 2026-10-27 — Add the new sitemap beside the old one once the site is live, and for two months watch Pages > Not found (404) and Redirect error (the 19,331 old `/waterbody/` URLs should show as "Page with redirect").

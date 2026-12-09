@@ -17,6 +17,7 @@
 - **Outreach drafts:** `docs/seo/outreach/` holds five templates, a README and a tracker, drafts only; the owner sends
   every message by hand (`app/tools/seo/outreach.test.ts` pins the folder).
 - **Index requests:** `index-requests-top-100.md` is the ordered list of URLs to submit by hand in Search Console.
+- **Search Console exports:** `search-console/` keeps each Pages-report export by date, with what each reason was.
 
 Findings for production: the Cloudflare managed `robots.txt` (a zone setting) is prepended to ours, opens with
 `Allow: /` and blocks AI crawlers, so it is the owner's call whether to keep it; Cloudflare's injected bot and RUM scripts
