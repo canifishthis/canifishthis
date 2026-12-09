@@ -43,8 +43,7 @@ Never cite a PDF page without writing "PDF p.".
 - **⚠ NOT ENFORCED**: nothing in code or tests holds the ruling.
 - **◐ PARTIAL**: something holds part of the ruling, or only the curated data holds it and no test
   pins it.
-- **⚡ CONFLICT**: the ruling disagrees with another ruling or with the code. The full list is in
-  §15.
+- **⚡ CONFLICT**: the ruling disagrees with another ruling or with the code. The full list is in §15.
 
 ---
 

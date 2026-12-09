@@ -245,8 +245,9 @@ describe("(T750) no fork: the Skeena's Ecological Reserve steps up one line", ()
     const g = await loadWaterGroup(st, "gnis:2936");
     const ix = (partIx: number) => waterMapStartIx(g, "gnis:2936", partIx);
     const reserve = waterMapStart(ix(SK_RESERVE));
+    // (T1191) a part wholly inside an area whose rule binds it is named by the area; its two ends keep their words
     expect([view(g, reserve).current.name, view(g, reserve).up]).toEqual([
-      "Skeena River Eco Reserve boundary (km 63.5) → Skeena River Eco Reserve boundary near the Exchamsiks River confluence",
+      "Inside Skeena River Eco Reserve",
       { label: "Upstream", aria: "Upstream", disabled: false, cross: null }]);
     const ups = [run(g, reserve, { type: "up" }), run(g, reserve, { type: "up" }, { type: "up" }),
                  run(g, reserve, { type: "up" }, { type: "up" }, { type: "up" })];
@@ -255,8 +256,9 @@ describe("(T750) no fork: the Skeena's Ecological Reserve steps up one line", ()
       "Skeena River Eco Reserve boundary near the Exchamsiks River confluence → Exchamsiks River confluence",
       // (T1140, owner 2026-11-25 17:31: "The data's own label") the side channel, which has no ends of its own, by the
       // release's own words for it — since T1199 (PR 391, the 0.10.0 cut) the cut puts it inside the Reserve, so it is named
-      // by the area it lies inside; (T768) the third is the run above the Exchamsiks, whatever part end it runs up to
-      "Skeena River inside Skeena River Eco Reserve",
+      // by the area it lies inside (T1191: as a side channel, apart from the main stem's "Inside …" part); (T768) the
+      // third is the run above the Exchamsiks, whatever part end it runs up to
+      "Side channel inside Skeena River Eco Reserve",
       partName(g, ix(SK_EXCHAMSIKS_UP))]);
     expect(partName(g, ix(SK_EXCHAMSIKS_UP))).toMatch(/^Exchamsiks River confluence → /);
     // and back down the same line
@@ -596,6 +598,7 @@ describe("(T997 round 2, owner 2026-11-22: \"Only need boundaries for highlighte
 
   it("every part of the Chilliwack, Fraser, Skeena and Cowichan, framed on the part and on the whole: its two ends, read as its name", async () => {
     let both = 0;
+    const inside = new Set<string>();
     for (const id of ["gnis:8634", "gnis:39325", "gnis:2936", "gnis:12227"]) {
       const g = await loadWaterGroup(st, id);
       for (let i = 0; i < g.parts.length; i++)
@@ -606,12 +609,16 @@ describe("(T997 round 2, owner 2026-11-22: \"Only need boundaries for highlighte
           expect([id, i, whole, ls.length]).toEqual([id, i, whole, Number(has(g, i, "lo")) + Number(has(g, i, "hi"))]);
           expect([lo.length, hi.length]).toEqual([Number(has(g, i, "lo")), Number(has(g, i, "hi"))]);
           // the two labels ARE the halves of the part's name in the bar, whole (AGENTS rule 33)
-          if (lo.length && hi.length && !lo[0]!.mouth) { both++; expect(`${lo[0]!.label} → ${hi[0]!.label}`).toBe(partName(g, i)); }
+          // (T1191) a part wholly inside an area whose rule binds it is named by that area ("Inside <area>"), not its ends
+          const byArea = partName(g, i).startsWith("Inside ");
+          if (byArea) inside.add(`${id} ${partName(g, i)}`);
+          if (lo.length && hi.length && !lo[0]!.mouth && !byArea) { both++; expect(`${lo[0]!.label} → ${hi[0]!.label}`).toBe(partName(g, i)); }
           // every ring keeps its words for a screen reader
           expect(view(g, waterMapStart(i)).marks.every((m) => m.a11y.length > 0)).toBe(true);
         }
     }
     expect(both).toBeGreaterThan(20);   // the name check is not vacuous
+    expect([...inside]).toContain("gnis:2936 Inside Skeena River Eco Reserve");   // the area exemption is the reserve's
   });
 
   it("the Nicomekl's Part 2: a boundary 23 m from the part's lower end with OTHER words is a ring, not a second label", async () => {

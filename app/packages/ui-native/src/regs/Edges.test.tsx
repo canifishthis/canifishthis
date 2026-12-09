@@ -95,8 +95,10 @@ describe("10. an unnamed section (D11 a)", () => {
       cleanup();
       return s;
     };
-    // a named water whose name fits one line ("Mouth → Source"; the Vedder's part name now wraps: T517): its one line
-    const named = style(asPage(glenn501).header), none = style(h);
+    // a named water whose place fits one line: its one line. (T1191) no fixture page has one now (a one-part water such as
+    // the Glenn has no place line, the Vedder's part name wraps: T517), so the Glenn's head is given a short one
+    const place = { full: "Mouth → Tamihi Rapids Bridge", short: "Mouth → Tamihi Rapids Bridge" };
+    const named = style({ ...asPage(glenn501).header, place }), none = style(h);
     expect([named, none]).toEqual(["16.22px", null]);
   });
 });

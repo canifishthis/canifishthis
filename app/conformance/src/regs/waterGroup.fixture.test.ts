@@ -33,7 +33,8 @@ describe("the water map's group from the fixture release", () => {
       `${ORANGE} → Tamihi Rapids Bridge`,
       "Tamihi Rapids Bridge → 100 m below the Slesse Creek confluence",
       "100 m below the Slesse Creek confluence → Chilliwack River Eco Reserve boundary",
-      "Chilliwack River Eco Reserve boundary → Source"]);
+      // (T1191) the top part lies wholly inside the reserve, whose rule closes it: named by the area
+      "Inside Chilliwack River Eco Reserve"]);
     expect(marks(g)).toEqual([
       `${ORANGE}: 0 → 1`, "Tamihi Rapids Bridge: 1 → 2", "100 m below the Slesse Creek confluence: 2 → 3",
       "Chilliwack River Eco Reserve boundary: 3 → 4"]);

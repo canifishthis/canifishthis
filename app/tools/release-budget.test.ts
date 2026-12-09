@@ -186,6 +186,9 @@ function price(dir: string, files: readonly string[]): { bytes: number; files: s
 }
 
 const LIVE = liveRelease();
+/** (T1446) a release with keyed tiles ships `tile-keys`, which the web boot reads beside paint. */
+const AT_OPEN = LIVE && "tile-keys" in (JSON.parse(readFileSync(join(LIVE, "manifest.json"), "utf8")) as Manifest).files
+  ? ["tile-keys", "paint"] : ["paint"];
 const BASE = "https://r2.test/release/";
 const web: ReleasePlatform = {
   releaseOpener: () => nodeOpener(),
@@ -230,7 +233,7 @@ describe.skipIf(!LIVE)("the live release is under every web gate", () => {
     const before = log.length;
     expect((await b.source.regulationKeys(REGION_WATERS[2] as ItemId)).length).toBeGreaterThan(0);
     // the open fetched water alone: regs-2 came from the prefetch's cached bytes, core was already open
-    expect([log.length - before, b.loader.opened()]).toEqual([1, ["paint", "core", "water", "regs-2"]]);
+    expect([log.length - before, b.loader.opened()]).toEqual([1, [...AT_OPEN, "core", "water", "regs-2"]]);
   }, 120_000);
 
   it("a cold open of a water in each region fetches core + water + that region's file, nothing more", async () => {
@@ -239,8 +242,8 @@ describe.skipIf(!LIVE)("the live release is under every web gate", () => {
       const b = await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "",
                                     platform: web, fetch: releaseFetch(BASE, LIVE!, log) });
       expect((await b.source.regulationKeys(item as ItemId)).length).toBeGreaterThan(0);
-      expect([region, b.loader.opened()]).toEqual([region, ["paint", "core", "water", `regs-${region}`]]);
-      expect(log.length).toBe(5);
+      expect([region, b.loader.opened()]).toEqual([region, [...AT_OPEN, "core", "water", `regs-${region}`]]);
+      expect(log.length).toBe(AT_OPEN.length + 4);
     }
   }, 120_000);
 });

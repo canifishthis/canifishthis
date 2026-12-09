@@ -27,7 +27,7 @@ describe.skipIf(!at.dir)("(T517) every part is one connected run, named by its o
   let store: RegsStore;
   const open = async () => (store ??= await openRegsStore(openReleaseDir(at.dir!)));
 
-  it("the Fraser's lowest part: Mission → Landstrom Bar, then Landstrom Bar → the Hope bridge → Spuzzum Creek", async () => {
+  it("the Fraser's lowest part: Mission → Landstrom Bar, then Landstrom Bar → the Hope bridge → Mary Ann Creek", async () => {
     const g = await loadWaterGroup(await open(), "gnis:39325");
     const n = names(g);
     // (T517) the split's raw wording is cleaned ("The CPR Bridge…" → "CPR Bridge at Mission"); the zone's two ends are
@@ -40,17 +40,21 @@ describe.skipIf(!at.dir)("(T517) every part is one connected run, named by its o
     const HOPE = "fraser_river__highway_1_bridge_at_hope_bill_hartley_fraser_hope";
     const below = g.parts.findIndex((p) => p.hi === HOPE), above = g.parts.findIndex((p) => p.lo === HOPE);
     expect([below > 0, above]).toEqual([true, below + 1]);
-    expect([n[below]!.startsWith("Landstrom Bar sign zone boundary (km 156.5) → "), n[above]!.endsWith(" → Spuzzum Creek confluence")])
+    // (T1414, T1399) from Mary Ann Creek up to Spuzzum Creek the Fraser is in Regions 2 and 3 (14.7 km along the line):
+    // the part above the bridge ends at Mary Ann Creek now (was Spuzzum Creek)
+    expect([n[below]!.startsWith("Landstrom Bar sign zone boundary (km 156.5) → "), n[above]!.endsWith(" → Mary Ann Creek confluence")])
       .toEqual([true, true]);
     expect(spanName(g.ends, "Fraser River", g.parts[below]!, g.parts[above]!))
-      .toBe("Landstrom Bar sign zone boundary (km 156.5) → Spuzzum Creek confluence");
+      .toBe("Landstrom Bar sign zone boundary (km 156.5) → Mary Ann Creek confluence");
   }, 60_000);
 
   it("formerly bare or counted stretches are parts with their own ends: the Fort Nelson, Kanaka Creek", async () => {
     const [fn, kanaka] = await Promise.all(["gnis:11819", "gnis:11318"].map(async (id) => loadWaterGroup(await open(), id)));
     expect(names(fn!)).toEqual(["Mouth → Fort Nelson River Eco Reserve boundary (km 155.2)",
-      "Fort Nelson River Eco Reserve boundary (km 155.2) → Fort Nelson River Eco Reserve boundary (km 158)",
-      "Fort Nelson River Eco Reserve boundary (km 158) → Source"]);
+      // (T1414) the upper end reads km 158.1 (158.03 -> 158.10: the river re-measured; the reserve's outline and its
+      // rules' bindings the same, not in the 0.12.0 binding diff)
+      "Fort Nelson River Eco Reserve boundary (km 155.2) → Fort Nelson River Eco Reserve boundary (km 158.1)",
+      "Fort Nelson River Eco Reserve boundary (km 158.1) → Source"]);
     expect(names(kanaka!)).toEqual(["CPR Bridge (tidal boundary) → 112 Avenue bridge", "112 Avenue bridge → Cliff Park Falls",
       "Cliff Park Falls → Source"]);
   }, 60_000);
