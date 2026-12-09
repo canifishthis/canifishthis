@@ -181,3 +181,21 @@ export function useNetQuiet(ms: number): boolean {
   }, [mode.low, busy, ms, quiet]);
   return !mode.low || quiet;
 }
+
+/**
+ * (T1470, owner 2026-12-08) THE OFFLINE BANNER, CLOSED FOR AS LONG AS THE DEVICE STAYS OFFLINE: kept outside the banner so a
+ * tab change (the banner is mounted in another place) does not bring it back. It resets when the device is online again,
+ * so the next time it goes offline the banner is said once more. `offline` false resets; true leaves the choice as it is.
+ */
+let offlineClosed = false;
+const closedListeners = new Set<() => void>();
+const setOfflineClosed = (v: boolean) => { if (offlineClosed !== v) { offlineClosed = v; closedListeners.forEach((l) => l()); } };
+/** test hook: forget a close */
+export const resetOfflineBanner = (): void => setOfflineClosed(false);
+/** `[closed, close]`: closed is true only while `offline` stays true after `close()` */
+export function useOfflineBannerClosed(offline: boolean): readonly [boolean, () => void] {
+  const closed = useSyncExternalStore((l) => { closedListeners.add(l); return () => { closedListeners.delete(l); }; },
+                                      () => offlineClosed, () => false);
+  useEffect(() => { if (!offline) setOfflineClosed(false); }, [offline]);
+  return [offline && closed, useCallback(() => setOfflineClosed(true), [])];
+}

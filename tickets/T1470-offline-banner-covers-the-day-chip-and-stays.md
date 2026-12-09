@@ -1,10 +1,10 @@
 # T1470 — Offline banner covers the day chip, and stays up the whole time out of service
 
-Status: OPEN — 0.12.0 (owner 2026-12-08: fix wherever fastest)
+Status: BUILT (local commit, branch b012/4-banner; phone and web pictures with the coordinator) — 0.12.0
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1470 | Offline banner covers the day chip, and stays up the whole time out of service | OPEN | — | all (Claude): banner clear of the day chip; dismissible offline |
+| T1470 | Offline banner covers the day chip, and stays up the whole time out of service | BUILT | b012/4-banner (fix(T1470)) | pictures on the phone and web |
 
 Source: batch 4 Android proof run, 2026-12-08 (`T1470-files/android-banner-over-today.jpg`, airplane mode, cold start):
 "Offline. Showing data saved on this device" lies over the Today chip. In today's app; not caused by batch 4.
@@ -21,3 +21,12 @@ Source: batch 4 Android proof run, 2026-12-08 (`T1470-files/android-banner-over-
 
 ## Acceptance
 Pictures show the day chip clear and the banner gone after dismiss, offline. Size: S.
+
+## Built (2026-12-08)
+- `MapNotices` strip now starts at `NOTICES_BELOW_BAR` under the search bar: below the day chip and the scale ruler
+  (`GEOMETRY`/`SCALE_RULER`), so no notice covers the search row, the chip or the scale. Shell is shared by web and phone.
+- Offline, `NetBanner` shows a 44 px Close button (`net-status-close`, name `NET_WORDS.banner.close` = "Close"). The close lives in
+  `@app/ui` `useOfflineBannerClosed` (module store): it holds while offline, across tabs, and resets once online again.
+  A slow-line bar has no Close. Settings link unchanged.
+- Tests: `NetBanner.test.tsx`, `shell/MapNotices.test.tsx`, `core/net.test.ts`; each fails with its fix reverted.
+- Pre-existing, not ours: `pnpm anchors` fails on `conformance/src/regs/regs.fixture.test.ts:32` (also on a clean tree).
