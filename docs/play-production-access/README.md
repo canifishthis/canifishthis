@@ -49,8 +49,8 @@ changes the numbers).
 | Opted-in count today | More than 12, opted in for over 14 days (owner, 2026-12-08) |
 | Exact opt-in time of the 12th tester | OWNER: from Play Console: ____ |
 | Anyone opted out and back in? | OWNER: ____ (their 14 days restart; move the earliest apply date) |
-| Applied on | OWNER: ____ |
-| Google's answer | OWNER: ____ (approved / keep testing; date) |
+| Applied on | **2026-12-08** (owner: "i clicked apply for google prod"), with 0.11.0 build 50 on Closed; the answers are `questionnaire-draft.md` |
+| Google's answer | OWNER: ____ (approved / keep testing; date). Expected by about 2026-12-15 (7 days or less) |
 
 If a tester drops out and the count goes under 12, the 14 days start again from the day it is back at 12: write the new
 date in the table and in the owner to-do: a new item file in `handoff/PLAN/owner-todo/` (T1041; never `OWNER-TODO.md`
@@ -76,7 +76,7 @@ Owner-only steps are marked **[you]**; everything else Claude keeps ready.
       - 2026-12-08: Data safety form and App Store privacy answers done (T1122); the Location permissions declaration
         sent for Google's review (T1467: check its Policy status when Google answers)
 - [ ] `questionnaire-draft.md`: every TODO filled, answers read and put in the owner's own words **[you, Claude drafts]**
-- [ ] Apply: Dashboard > "Apply for production"; paste the answers **[you]**
+- [x] Apply: Dashboard > "Apply for production"; paste the answers **[you]** (2026-12-08)
 - [ ] Record the date applied and Google's answer in the clock table and T1046 **[you tell; Claude writes]**
 - [ ] If refused: keep Closed running, read the reason, ticket it, re-apply when fixed
 
