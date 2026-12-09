@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { dataModeLine, duration, NET_WORDS, netBanner, partLine, progressWords, rateWords, waitingLine } from "./net";
 
 describe("bad connections in words", () => {
+  it("the offline bar's close button is named Close (T1470)", () => { expect(NET_WORDS.banner.close).toBe("Close"); });
   it("durations and rates", () => {
     expect([duration(0.2), duration(40), duration(500), duration(4800)]).toEqual(["1 s", "40 s", "8 min", "1 h 20 min"]);
     expect([rateWords(50_000), rateWords(1_025_000)]).toEqual(["400 kbit/s", "8.2 Mbit/s"]);
