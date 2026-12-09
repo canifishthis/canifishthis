@@ -62,6 +62,7 @@ taps resolve to the same section on web + phone. Size: M. Depends: none.
   trims, plus phone proof of the patch update path)? Answer: "Ship in 0.12.0".
 - [x] 2026-12-08 — Where the key table lives → "A: R2, with tiles": the gzipped table uploads with each tile release
   beside the archive, plus a copy beside the promoted tiles on the Mac; not in git.
+- [x] 2026-12-08 — Keyed tiles were never on a phone (no release named them; Android ran on the old tiles). How to prove them: local release first, prove in batch 6, staging release now, or hold? → "C: Staging release now" (2026-12-08). Done as: a local `build --hold-latest` in the batch 4 worktree with the promoted keyed tiles, the staging site at 0.12.0, `deploy/staging/upload.sh` with MIN_APP_VERSION=0.12.0 (no release branch, no rc tag), then both phones against staging.
 
 ## Review (independent, 2026-12-08)
 - Fixed (6decf7a74): the regs store and Runs read the tile version's prefix as section_handles, which keyed tiles
