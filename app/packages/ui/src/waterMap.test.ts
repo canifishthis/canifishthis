@@ -618,7 +618,8 @@ describe("(T997 round 2, owner 2026-11-22: \"Only need boundaries for highlighte
         }
     }
     expect(both).toBeGreaterThan(20);   // the name check is not vacuous
-    expect([...inside]).toContain("gnis:2936 Inside Skeena River Eco Reserve");   // the area exemption is the reserve's
+    // the area exemption is exactly these two reserves: any other part named "Inside …" fails here
+    expect([...inside].sort()).toEqual(["gnis:2936 Inside Skeena River Eco Reserve", "gnis:8634 Inside Chilliwack River Eco Reserve"]);
   });
 
   it("the Nicomekl's Part 2: a boundary 23 m from the part's lower end with OTHER words is a ring, not a second label", async () => {

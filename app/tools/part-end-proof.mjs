@@ -127,7 +127,15 @@ function splitAtTheLake(water, geo, item = WATER) {
       : c === "xruns" ? runId([upper]) : p[c]));
   water.prepare("UPDATE part SET hi_s = ?, km = ?, sections = ?, xruns = ? WHERE item_ord = ? AND part_ix = ?")
     .run(strId(water, outlet), lowTop, secs.length - upSecs.length, runId([lower]), ord, k);
-  // the upper piece's place facts are the part's own (the lake cut leaves both pieces in the same areas)
+  // the upper piece's place facts are a copy of the part's own: right only while they say nothing that a cut would
+  // split (no area, no region-line end); anything else would give both pieces the wrong facts, so the proof refuses it
+  if (placed) {
+    const facts = water.prepare("SELECT j FROM part_place WHERE item_ord = ? AND part_ix = ?").all(ord, k)
+      .map((r) => JSON.parse(String(r.j)));
+    const plain = facts.every((f) => (f.areas ?? []).length === 0 && f.rb?.lo == null && f.rb?.hi == null);
+    if (!plain) throw new Error(`part-end-proof: part ${k} of item ${ord} has place facts a split would change `
+      + `(${JSON.stringify(facts)}); copy them per piece before splitting it`);
+  }
   if (placed) water.prepare("INSERT INTO part_place (item_ord, part_ix, j) SELECT item_ord, ?, j FROM part_place " +
     "WHERE item_ord = ? AND part_ix = ?").run(k + 1, ord, k);
   for (const sid of upSecs) water.prepare("UPDATE part_section SET part_ix = ? WHERE ord = ? AND sid = ?").run(k + 1, ord, sid);
