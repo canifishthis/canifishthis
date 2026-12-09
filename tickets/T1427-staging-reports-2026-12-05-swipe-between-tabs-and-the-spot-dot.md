@@ -1,10 +1,10 @@
 # T1427 — Staging reports 2026-12-05: swiping does not change tabs; the new spot's dot cannot be tapped on the map
 
-Status: IN PROGRESS (b012/4) — both items built on `b012/4-swipe`; left: phone proof
+Status: IN PROGRESS (left (Claude): iPhone proof in the 0.12.0 phone pass) — both items built, Android checked 2026-12-08
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1427 | Staging reports 2026-12-05: swipe between tabs does nothing; the new spot's dot cannot be tapped | IN PROGRESS (b012/4) | b012/4-swipe | left: phone proof (both items, both phones; see `## Built`) |
+| T1427 | Staging reports 2026-12-05: swipe between tabs does nothing; the new spot's dot cannot be tapped | IN PROGRESS | b012/4-swipe | left (Claude): iPhone proof in the 0.12.0 phone pass |
 
 Source: two staging reports, 2026-12-05 (the staging worker; the same tester wrote the TestFlight items in T1426):
 1. report 3dfa68a4967fece4 (bug, on water gnis:12595): swiping left or right does not switch between the water's tabs

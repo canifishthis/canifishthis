@@ -1,10 +1,10 @@
 # T1439 — Both maps enlarge z12 past its top and keep small creeks hidden below z13
 
-Status: OPEN — left (batch 4, `b012/4-tiles`): same-place pictures on web MapLibre and both Mapbox phones once the z12-top archives are built; the style (#670) is done
+Status: IN PROGRESS (left (Claude): same-place pictures on web MapLibre and both Mapbox phones in the 0.12.0 phone pass, after the cut) — the style (#670) is done, the z12-top archives are built and promoted
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1439 | Both maps enlarge z12 past its top and keep small creeks hidden below z13 | OPEN | — | style change on web MapLibre + phone Mapbox |
+| T1439 | Both maps enlarge z12 past its top and keep small creeks hidden below z13 | IN PROGRESS | — | left (Claude): same-place pictures in the 0.12.0 phone pass, after the cut |
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in

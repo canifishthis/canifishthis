@@ -1,10 +1,10 @@
 # T1441 — No under_lake layer at the top zoom
 
-Status: IN PROGRESS (b012/4) — rebuilt + measured; left: promote
+Status: DONE — a7f508976; rebuilt, measured and promoted in batch 4 (25cc6da8a)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1441 | No under_lake layer at the top zoom | IN PROGRESS (b012/4) | — | promote |
+| T1441 | No under_lake layer at the top zoom | DONE | a7f508976 | promoted in batch 4 |
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in

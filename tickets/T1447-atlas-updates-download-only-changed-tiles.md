@@ -1,10 +1,10 @@
 # T1447 — Atlas updates download only the changed tiles (a patch file)
 
-Status: IN PROGRESS (b012/4) — built pipeline patch + phone rebuild/fallback; left: staging release proof, device run, review
+Status: IN PROGRESS (left (Claude): a patch update on both phones from a staging release in the 0.12.0 phone pass, after the cut) — built pipeline patch + phone rebuild/fallback; reviewed
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1447 | Atlas updates download only the changed tiles (a patch file) | IN PROGRESS (b012/4) | — | staging release proof, device run, review |
+| T1447 | Atlas updates download only the changed tiles (a patch file) | IN PROGRESS | — | left (Claude): patch update on both phones in the 0.12.0 phone pass, after the cut |
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in

@@ -1,10 +1,10 @@
 # T1470 — Offline banner covers the day chip, and stays up the whole time out of service
 
-Status: IN PROGRESS (left (Claude): phone and web pictures in the batch 4 phone run) — 0.12.0
+Status: IN PROGRESS (left (Claude): phone and web pictures in the 0.12.0 phone pass, after the cut) — 0.12.0
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1470 | Offline banner covers the day chip, and stays up the whole time out of service | IN PROGRESS | 95013add1 | left (Claude): pictures on the phone and web |
+| T1470 | Offline banner covers the day chip, and stays up the whole time out of service | IN PROGRESS | 95013add1 | left (Claude): pictures in the 0.12.0 phone pass |
 
 Source: batch 4 Android proof run, 2026-12-08 (`T1470-files/android-banner-over-today.jpg`, airplane mode, cold start):
 "Offline. Showing data saved on this device" lies over the Today chip. In today's app; not caused by batch 4.

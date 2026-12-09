@@ -1,10 +1,10 @@
 # T1438 — The atlas and basemap archives stop at z12 (the map enlarges z12 beyond it)
 
-Status: IN PROGRESS (b012/4) — built z12-top, ids proof clean, promoted; left: phone pictures (T1439), first-download number
+Status: IN PROGRESS (left (Claude): phone pictures (T1439) and the first-download number in the 0.12.0 phone pass, after the cut) — built z12-top, ids proof clean, promoted
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1438 | The atlas and basemap archives stop at z12 (the map enlarges z12 beyond it) | IN PROGRESS (b012/4) | — | phone pictures (T1439); first-download number after the trims |
+| T1438 | The atlas and basemap archives stop at z12 (the map enlarges z12 beyond it) | IN PROGRESS | — | left (Claude): phone pictures, first-download number in the 0.12.0 phone pass, after the cut |
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in

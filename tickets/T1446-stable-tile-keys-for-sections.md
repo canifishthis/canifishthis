@@ -1,10 +1,10 @@
 # T1446 — Stable tile keys for sections, so a rebuild changes only the tiles that changed
 
-Status: IN PROGRESS (b012/4) — built keys, pairing, both engines, full-atlas proof; left: review, device run
+Status: IN PROGRESS (left (Claude): the keyed tiles on both phones in the 0.12.0 phone pass, after the cut) — built keys, pairing, both engines, full-atlas proof; reviewed
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1446 | Stable tile keys for sections, so a rebuild changes only the tiles that changed | IN PROGRESS (b012/4) | — | review, device run |
+| T1446 | Stable tile keys for sections, so a rebuild changes only the tiles that changed | IN PROGRESS | — | left (Claude): keyed tiles on both phones in the 0.12.0 phone pass, after the cut |
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in
@@ -72,6 +72,9 @@ taps resolve to the same section on web + phone. Size: M. Depends: none.
   refuses a branch that exists → "A: You delete it": the owner deletes it on GitHub before the cut.
 
 ## Review (independent, 2026-12-08)
+- Fixed (b7c9b7b99, second review): the install bar went back from the second stage (verify) to the download line
+  when a downloaded patch would not rebuild and fell back to the full archive; the verify stage now waits until every
+  patch has resolved. Test in patch.test.ts, mutation-checked.
 - Fixed (6decf7a74): the regs store and Runs read the tile version's prefix as section_handles, which keyed tiles
   no longer carry (every Regulations page refused, Runs never painted); `tilesHandles` now names the handles the
   tiles stand for. Tests: regs.fixture (keyed manifest), tileKeys, runTiming; mutation-checked.
