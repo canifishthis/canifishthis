@@ -6,13 +6,24 @@
  * what the map will LOOK like — so the control shows it before they commit.
  */
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import { LABEL_SCALE, TYPE } from "./type";
-import { Badge, BadgeRow } from "./Badge";
+import { LABEL_SCALE, TYPE, labelMinWidth } from "./type";
+import { Badge, BadgeRow, fitBadgeWidth } from "./Badge";
 import { SPACE, type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
+
+/** room round the tag inside a card: its 1.5 border each side and a little air */
+const TAG_ROOM = 3 + 4;
+
+/** The width of the longest word of `text` at the label text size (lower case runs about 0.6 em); card side room included. */
+function wordFloor(text: string | undefined, t: { fontSize: number; letterSpacing?: number }, fontScale: number): number {
+  if (!text) return 0;
+  const scale = Math.min(Math.max(fontScale || 1, 1), LABEL_SCALE);
+  const word = text.split(/\s+/).reduce((a, w) => (w.length > a.length ? w : a), "");
+  return labelMinWidth(word, t, scale, 2 * 4 + 3, 0.6);
+}
 
 export interface Option {
   k: string;
@@ -36,18 +47,24 @@ export function OptionRow({ palette, options, value, onChange, shape, label }: {
   palette: Palette; options: readonly Option[]; value: string;
   onChange: (k: string) => void; shape: "line" | "square"; label: string;
 }) {
+  const { fontScale } = useWindowDimensions();
   return (
+    // (T1480) a card that cannot hold its tag's longest word does not shrink further: the row wraps, the card grows to a
+    // whole row, so a tag never leaves its card at any phone width or text size
     <View accessibilityRole="radiogroup" accessibilityLabel={label}
-          style={{ flexDirection: "row", gap: 8 }}>
+          style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
       {options.map((o) => {
         const on = o.k === value;
         const off = o.disabled === true;
+        // the card's floor: its longest unbreakable word, tag included, at the reader's text size (no word is cut)
+        const minW = Math.max(o.tag ? fitBadgeWidth(o.tag, fontScale, TAG_ROOM) : 0,
+                              wordFloor(o.note, TYPE.caption, fontScale), wordFloor(o.t, TYPE.micro, fontScale));
         return (
           <Pressable {...hitProps({ w: 60, h: 51 })} key={o.k} onPress={off ? undefined : () => onChange(o.k)} disabled={off}
                      accessibilityRole={o.opens ? "button" : "radio"} aria-checked={o.opens ? undefined : on}
                      aria-disabled={off} accessibilityLabel={o.t}
                      testID={`option-${o.k}`}
-                     style={{ flex: 1, alignItems: "center", gap: 7, borderRadius: palette.r.box,
+                     style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: Math.max(minW, 0), alignItems: "center", gap: 7, borderRadius: palette.r.box,
                               // greyed as the app's other disabled controls are (Button: 0.4)
                               opacity: off && !o.tag ? 0.4 : 1,
                               paddingTop: 11, paddingBottom: 9,
@@ -83,7 +100,7 @@ export function OptionRow({ palette, options, value, onChange, shape, label }: {
                              paddingHorizontal: 4, opacity: off ? 0.55 : 1 }}>{o.note}</Text>
             )}
             {o.tag && (
-              <BadgeRow><Badge palette={palette} look={on ? "strong" : "quiet"} label={o.tag} /></BadgeRow>
+              <BadgeRow><Badge palette={palette} look={on ? "strong" : "quiet"} label={o.tag} fit /></BadgeRow>
             )}
           </Pressable>
         );
