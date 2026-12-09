@@ -260,8 +260,9 @@ def _check_text_decided(data, model):
     """Everything the text decides (module docstring), on Aug 15 and Dec 1."""
     # roles are compared as a set: their order follows entry-key order, which the zone daily-quota merge (6335f73d,
     # z6:trout_char_quota -> z6:daily_quotas) moved without changing one role
+    # (T883) the answer's `decided` rail is its roles said as words (pinned by the T883 tests): the text decides the rest
     def _unordered(x):
-        return {**x, "roles": sorted(map(repr, x["roles"]))}
+        return {**{k: v for k, v in x.items() if k != "decided"}, "roles": sorted(map(repr, x["roles"]))}
     for md, want in EXPECTED.items():
         for (fish, origin), answer in want.items():
             assert _unordered(_answer(data, model, md, fish, origin)) == _unordered(answer), (md, fish, origin)

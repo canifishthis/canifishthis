@@ -148,7 +148,10 @@ describe.skipIf(!REL && !TIER2)("Tier 2 (T892): every table row's tributary line
           const rows = trows.map((r) => railSetters(flowOf(page, `tf:${r.key}`), r.origin));
           // (T892) each trout row's own line (Python's) against its own sheet's rail
           trows.forEach((r, k) => {
-            const f = flowOf(page, `tf:${r.key}`), ev = rows[k]!, down = f?.down ?? [];
+            // (T883) a sheet drawing Python's decided rail as given (`flowOfDecided`) carries no `down`: its waters are
+            // the tributary rules that set the rail it draws, which the row's line must name, no more and no fewer
+            const f = flowOf(page, `tf:${r.key}`), ev = rows[k]!;
+            const down = f?.down ?? (r.sheet.decided && ev.setByDown ? ev.names : []);
             if (r.tag) tags++;
             if (r.down && !untagged && r.tag !== tagOf(down))
               bad.push(`${at} trout row ${r.key}: line "${r.down}" but tag ${JSON.stringify(r.tag ?? null)}`);
@@ -156,7 +159,7 @@ describe.skipIf(!REL && !TIER2)("Tier 2 (T892): every table row's tributary line
             if (r.down) {
               rowLines++;
               if (!ev.setByDown || !ev.names.every((x) => down.includes(x)) || !down.every((x) => ev.mentions.includes(x))
-                  || r.down !== (untagged ? oldLine(down) : downLine(down)) || troutElsewhere(inp, [r], [f]))
+                  || r.down !== (untagged ? oldLine(down) : downLine(down)) || (!r.sheet.decided && troutElsewhere(inp, [r], [f])))
                 bad.push(`${at} trout row ${r.key}: "${r.down}" vs rail setters ${ev.setByDown ? ev.names.join(", ") : "(not all tributary)"}`);
             } else if (ev.mentions.length) {
               if (ev.setByDown && !troutElsewhere(inp, [r], [f])) missing.push(`${at} trout row ${r.key}: no line, rail set by ${ev.names.join(", ")}`);
@@ -169,7 +172,12 @@ describe.skipIf(!REL && !TIER2)("Tier 2 (T892): every table row's tributary line
           if (page.keep.troutFrom) {
             folds++;
             const names = all ? rows[0]!.names : [], line = page.keep.troutFrom;
-            if (!all || !names.every((x) => line.includes(x)) || troutElsewhere(inp, trows, trows.map((r) => flowOf(page, `tf:${r.key}`))))
+            // (T883, owner 2026-12-09 "A: Keep line") a decided rail draws every step as given, a non-tributary "Lowers the
+            // limit" too (Nygaard Creek's Region 5 "2 from streams"): where Python gives the line, those steps do not take
+            // it away; a row with no line is still proved partial by them (T892 review 3)
+            const given = trows.every((r) => r.sheet.decided);
+            if (!all || !names.every((x) => line.includes(x))
+                || (!given && troutElsewhere(inp, trows, trows.map((r) => flowOf(page, `tf:${r.key}`)))))
               bad.push(`${at} trout fold: "${page.keep.troutFrom}" vs rows ${rows.map((x) => (x.setByDown ? x.names.join("+") : "-")).join(" | ")}`);
           } else if (rows.some((x) => x.mentions.length)) {
             if (all && !troutElsewhere(inp, trows, trows.map((r) => flowOf(page, `tf:${r.key}`)))) bad.push(`${at} trout fold: no line, every row set by ${rows[0]!.names.join(", ")}`);

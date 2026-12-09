@@ -18,6 +18,7 @@ import pytest
 
 from pipeline.deliver.release import build as B
 from pipeline.deliver.release import paint as P
+from pipeline.deliver.answers.place import facts as PF
 from pipeline.deliver.release import shards as SH
 
 
@@ -228,6 +229,8 @@ def test_water_regions_and_sid_files_reproduce_the_regs_store(rel, tmp_path):
         for f in files.values():
             if f.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (t,)).fetchone():
                 got |= set(f.execute(f"SELECT * FROM {t}"))
+        if t == "static":       # (T1191) the release writes the place facts' area words into water itself (`write_part_place`)
+            got = {r for r in got if r[0] != PF.AREAS_STATIC}
         assert got == want, f"{t}: {len(want - got)} store rows missing, {len(got - want)} extra"
     regions = SH.akey_regions(st)
     for r in SH.REGIONS:
