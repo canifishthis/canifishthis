@@ -1,10 +1,16 @@
-# The first-run notice ("Before you fish": its pages, then I understand) and the tour (Skip), when they are up.
+# The first-run notice ("Before you fish": its pages, then I understand, then "Choose your units": Done) and the tour (Skip), when they are up.
 appId: ca.canifishthis.app
 ---
 - repeat:
     times: 6
     commands:
       - tapOn: { text: "I understand", optional: true }
+      # (T1458, T1479) the notice's step 2, "Choose your units" (metric already chosen): closed with Done
+      - runFlow:
+          when:
+            visible: "Choose your units"
+          commands:
+            - tapOn: { text: "Done", optional: true }
       - tapOn: { text: "Skip", optional: true }
       # (T313) the walkthrough card's Skip by its id: on iOS its accessibility label replaces the word
       - tapOn: { id: "guide-skip", optional: true }
