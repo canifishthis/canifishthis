@@ -51,7 +51,8 @@ staging and put a build on Play internal, each with one obvious command that pri
 5. **One command for a fresh worktree:** `scripts/new-worktree.sh <branch> <base>` (git worktree add, `pnpm
    install`, `.venv` link, hooksPath). A fresh worktree's first commit fails on the commitlint hook without it.
    `requirements.txt` must name every tool's package: the 0.12.0 Play precheck failed on `google.auth` (pinned in
-   `constraints.txt`, no longer pulled in; installed by hand 2026-12-09).
+   `constraints.txt`, no longer pulled in; installed by hand 2026-12-09). The Play precheck passes a worktree with no
+   `android/app/debug.keystore`; the build then stops 3 min in (12-09). `make setup` links it; the precheck checks it.
 6. **The release catches missing inputs in preflight:** `hydat_daily` (and every other stage-7 input) is checked at
    stage 1. The site's own refusals (SEO duplicate titles) run in the follows stage. A rerun resumes at the stage
    that stopped, not at preflight.
