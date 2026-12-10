@@ -78,7 +78,7 @@ a file in that list needs its gzip delta measured first.
 
 **Before a push** (T993 item 7): `.venv/bin/python scripts/before_push.py` runs what GitHub's runs ask (every
 pipeline-ci step read from the workflow, the no-data tier in chunks, `check:fast`, the app tree scanners, the feeds
-worker suite) and lists every failure. The versioned pre-push hook runs `--changed` (T995: on once a clone says
+worker suite) and lists every failure. The versioned pre-push hook runs `--t0` (T1493 step 3: the cheap checks only, CI runs the suites; `CI_OUTAGE="<reason>"` brings back `--changed`; T995: on once a clone says
 `git config core.hooksPath .githooks`; `--hook` prints that line).
 
 ## 2. Run it

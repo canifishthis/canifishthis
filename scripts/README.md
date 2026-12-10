@@ -15,9 +15,10 @@ fails when one is not).
 ## Before a push or a pull request
 | script | what |
 |---|---|
-| `before_push.py` | what the PR's required checks ask, asked here first (`--list`, `--changed`); the pre-push hook runs it |
-| `gate_proof.py` | the tree `before_pr.sh` passed on, so the pre-push hook does not run those tests again |
-| `before_pr.sh` | `--enqueue` on an open PR (or `--title "<title>"`): the PR title with its merge suffix, then the two suites the hook leaves to the PR, enqueued on PASS (a docs-only diff runs check-tickets and the docs tests instead, T1281) |
+| `before_push.py` | what the PR's required checks ask, asked here first (`--list`, `--changed`, `--t0`); the pre-push hook runs `--t0` (T1493 step 3: commits, tickets, format, secrets, < 30 s) |
+| `secrets_scan.py` | (T1493 step 3) the pre-push hook's scan of the pushed diff's added lines for keys and tokens; never prints a value |
+| `gate_proof.py` | the tree `before_pr.sh` passed on, so the old (`CI_OUTAGE`) pre-push hook does not run those tests again |
+| `before_pr.sh` | `--enqueue` on an open PR (or `--title "<title>"`): the PR title with its merge suffix, then auto-merge armed at once, no local suite (T1493 step 3; a DIRTY PR is refused); `CI_OUTAGE="<reason>"` runs the two suites first, enqueued on PASS (a docs-only diff runs check-tickets and the docs tests instead, T1281) |
 | `related_tests.py` | the tests a change reaches (the hook and the mutation report use it) |
 | `mutation_report.py` | the PR mutation report, report only; `mutation-requirements.txt` pins its tools |
 | `fast-fail.sh` | the cheap checks that stop a doomed long job in a minute or two (AGENTS 20a) |

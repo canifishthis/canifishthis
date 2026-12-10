@@ -5,8 +5,13 @@
 #
 #   scripts/before_pr.sh --enqueue
 #                               (T1429, owner 2026-12-04) THE USUAL WAY: open the PR first, then run this beside its CI.
-#                               The title and number are the PR's; it refuses unless HEAD (clean) is the PR's head, and
-#                               runs `gh pr merge --merge --auto` only after the PASS line.
+#                               The title and number are the PR's; it refuses unless HEAD (clean) is the PR's head.
+#                               (T1493 step 3, G18) CI is the authority: it runs NO local suite and arms
+#                               `gh pr merge --merge --auto` at once; GitHub queues the PR when `ci ok` is green. A
+#                               DIRTY PR (a conflict) is refused (make sync). Seconds, not the old 30 minutes.
+#   CI_OUTAGE="<reason>" scripts/before_pr.sh --enqueue
+#                               GitHub's CI is down: the old local gate below (the two suites, or the docs-only run)
+#                               runs first and arms the merge only on its PASS. An empty reason is refused.
 #
 #   scripts/before_pr.sh --title "<the PR title>" [--number N]
 #                               FIRST (T1144) the title, as its merge commit "<title> (#N)" (what CI checks: at most 100
@@ -45,7 +50,7 @@
 # test_before_pr.py proves the verdict line with it; nothing else sets it).
 set -uo pipefail
 cd "$(dirname "$0")/.."
-title="" number="" enqueue=0
+title="" number="" enqueue=0 started=$SECONDS
 while (( $# )); do
   case $1 in
     --title) title=${2:-}; shift $(( $# > 1 ? 2 : 1 )) ;;
@@ -63,6 +68,11 @@ at_pr_head() {  # prints why not; true when HEAD is the PR's head and nothing is
   tree=$(python3 scripts/gate_proof.py tree) || { echo "the working tree has uncommitted or untracked files"; return 1; }
   [[ $now_head == "$pr_head" ]] || { echo "HEAD ${now_head:0:12} is not the PR's head ${pr_head:0:12}: push (or pull) first"; return 1; }
 }
+outage=0
+if [[ -n ${CI_OUTAGE+x} ]]; then   # (T1493 step 3) the local full gate behind one flag, its reason printed
+  [[ -n ${CI_OUTAGE// /} ]] || { echo "before-pr: CI_OUTAGE needs a reason (CI_OUTAGE=\"<why CI cannot run>\"), which is printed" >&2; exit 2; }
+  outage=1; echo "before-pr: CI_OUTAGE: $CI_OUTAGE (the local gate runs, as before step 3)"
+fi
 if (( enqueue )); then
   [[ -z $title && -z $number ]] || { echo "before-pr: --enqueue takes the title and number from the open PR: drop --title / --number" >&2; exit 2; }
   # the tests' stand-ins run no real suite, so with one set a real gh is never asked to merge
@@ -72,12 +82,13 @@ if (( enqueue )); then
     [[ -n $gh ]] || { echo "before-pr: --enqueue is refused with BEFORE_PR_SELFTEST / BEFORE_PR_PATHS / BEFORE_PR_BASE set" >&2; exit 2; }
   fi
   trunk=$(python3 scripts/ci_paths.py trunk) || exit 2
-  pr=$("$gh" pr view --json number,state,headRefOid,baseRefName,autoMergeRequest,title \
-       --jq '[.number, .state, .headRefOid, .baseRefName, (.autoMergeRequest != null), .title] | @tsv') \
+  pr=$("$gh" pr view --json number,state,headRefOid,baseRefName,autoMergeRequest,title,mergeStateStatus \
+       --jq '[.number, .state, .headRefOid, .baseRefName, (.autoMergeRequest != null), .title, .mergeStateStatus] | @tsv') \
     || { echo "before-pr: --enqueue: gh found no pull request for this branch: open it first (gh pr create)" >&2; exit 2; }
-  IFS=$'\t' read -r number state pr_head base armed title <<<"$pr"
+  IFS=$'\t' read -r number state pr_head base armed title merge_state <<<"$pr"
   [[ $state == OPEN ]] || { echo "before-pr: --enqueue: PR #$number is $state, not OPEN" >&2; exit 2; }
   [[ $base == "$trunk" ]] || { echo "before-pr: --enqueue: PR #$number goes into $base, not $trunk: no merge queue guards it" >&2; exit 2; }
+  [[ $merge_state != DIRTY ]] || { echo "before-pr: --enqueue: PR #$number has a conflict with $trunk (DIRTY): make sync, push, then run this again (nothing was run)" >&2; exit 2; }
   # an auto-merge armed by an earlier PASS would merge this commit before this gate says anything: off first
   if [[ $armed == true ]]; then
     "$gh" pr merge "$number" --disable-auto \
@@ -134,6 +145,15 @@ note_run() {  # <mode> <PASS|FAIL> <seconds> <what ran, rc by rc>
 }
 find "${TMPDIR:-/tmp}/" -maxdepth 1 -type d -name 'before-pr.*' -mtime +3 -exec rm -rf {} + \
   || echo "before-pr: WARNING: old before-pr.* log folders were not all removed" >&2
+# (T1493 step 3, G18) CI is the authority: the PR's checks are the gate, the queue merges only on a green `ci ok`
+if (( enqueue && ! outage )); then
+  why=$(at_pr_head) || { echo "before-pr: NOT enqueued: $why" >&2; exit 1; }
+  "$gh" pr merge "$number" --merge --auto --match-head-commit "$pr_head" \
+    || { echo "before-pr: NOT enqueued: gh pr merge #$number failed (above)" >&2; exit 1; }
+  note_run enqueue PASS "$((SECONDS - started))" "armed, no local suite"
+  echo "before-pr: enqueued #$number at ${pr_head:0:12}: GitHub merges it when ci ok passes (make why-red PR=$number if it turns red)"
+  exit 0
+fi
 docs_rc=0
 docs_why=$(python3 scripts/ci_paths.py docs-only 2>&1) || docs_rc=$?
 if (( docs_rc == 0 )); then

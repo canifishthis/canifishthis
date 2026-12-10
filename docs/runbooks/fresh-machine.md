@@ -44,13 +44,13 @@ setting but needs its own installs, or `PIPELINE_PY` for the pre-push hook.
 
 ```bash
 git commit …                                     # commit-msg: Conventional Commits `type(Tnnn): subject`, commitlint from app/node_modules
-git push -u origin HEAD                          # pre-push: scripts/before_push.py --changed (a docs push is seconds)
+git push -u origin HEAD                          # pre-push: scripts/before_push.py --t0 (T0, under 30 s: commits, tickets, format, secrets; CI runs the suites)
 bash scripts/heavy.sh app-suite 30 -- pnpm -C app exec vitest run                                 # the whole app suite (heavy; 5 min)
 . scripts/test-env.sh && test_env_pycache; markers=$(no_data_markers)
 bash scripts/heavy.sh tier 30 -- bash scripts/pytest-chunked.sh -- -q -m "$markers"                # the pipeline's no-data tier (heavy; 14 min, 94 chunks)
 ```
 
-`scripts/before_pr.sh --title "<the PR title>"` checks the title with its ` (#N)` suffix, then runs the last two at once on two heavy lanes, and is what to run before opening a PR. Tests that
+`scripts/before_pr.sh --title "<the PR title>"` checks the title with its ` (#N)` suffix, then runs the last two at once on two heavy lanes (the hand-run local gate; the usual way is the PR's CI, then `before_pr.sh --enqueue`, which runs no suite). Tests that
 need a data release are marked `needs_bundle`. The region PDFs are not kept: the book is
 `data/source/bc_copyright/fishing_synopsis.pdf`; validate against nothing else.
 
