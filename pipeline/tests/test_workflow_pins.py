@@ -136,8 +136,12 @@ def test_app_vitest_is_sharded_and_every_file_runs_in_exactly_one_leg():
     assert runs == [f"node tools/vitest-shards.mjs {n}",
                     f"pnpm run test --shard=${{{{ matrix.shard }}}}/{n} --reporter=default --reporter=json"
                     " --outputFile.json=../vitest-shard.json",
-                    f"node tools/vitest-shards.mjs {n} --ran ${{{{ matrix.shard }}}} ../vitest-shard.json"], runs
-    assert job["steps"][-1]["if"] == "${{ !cancelled() }}"                  # it reports after a red test step too
+                    f"node tools/vitest-shards.mjs {n} --ran ${{{{ matrix.shard }}}} ../vitest-shard.json",
+                    # (T1493 step 0) the leg's slowest tests on its summary (measurement only)
+                    "python3 ../scripts/gate_log.py slowest ../vitest-shard.json"], runs
+    ran = [s for s in job["steps"] if "--ran" in s.get("run", "")]
+    assert ran and ran[0]["if"] == "${{ !cancelled() }}"                     # it reports after a red test step too
+    assert all(s.get("if") == "${{ !cancelled() }}" for s in job["steps"][job["steps"].index(ran[0]):])
     # (T866 review) a red leg is a red job: `continue-on-error` on the job or a step would make a failed leg "success"
     # in `needs`, and `app ok` would pass over it
     assert "continue-on-error" not in job and not [s for s in job["steps"] if "continue-on-error" in s]
@@ -252,7 +256,7 @@ def test_every_ci_workflow_runs_on_every_pr_and_ends_in_one_required_check():
         ok = jobs["ok"]
         assert list(jobs)[-1] == "ok" and ok["name"] == CP.REQUIRED[area], name
         assert ok["if"] == "always()" and ok["needs"] == ["changes", *real], name
-        last = ok["steps"][1 if not long_jobs else -3]
+        last = ok["steps"][1]             # the verdict right after the checkout; (T1493 step 0) the gate log after it
         if long_jobs:                     # (T1430) the passed tree is left only after the verdict, only by a PR run
             mark, up = ok["steps"][-2:]
             assert mark["if"] == "github.event_name == 'pull_request' && needs.changes.outputs.suites == 'true'", name
