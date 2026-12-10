@@ -65,6 +65,7 @@ const isLog = (p) => LOGS.some((l) => (l.endsWith("/") ? p.startsWith(l) : p ===
  *  A prefix ending in "/" is a folder. */
 export const LOOKUP = [
   "CHANGELOG.md",                              // written by the release from the commits; the release keeps its newest versions (T1490)
+  "docs/archive/changelog/",                   // the changelog's older versions, moved out by the release (T1493)
   "docs/app-integration/T1140-files/multi-part-waters.md",   // a record a program printed once (T1140 step 1), read by no one whole
   "tools/curation-review/API.md",                    // generated: tools/curation-review/api_routes.py --write
   "data/LICENSE-ODbL.md",                      // a licence text

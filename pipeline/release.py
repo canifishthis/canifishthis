@@ -595,6 +595,9 @@ def version_commit(version: str, d: "RV.Decision", base: str | None = None, day:
         raise RuntimeError(f"{base} has no {CHANGELOG_TS}")
     files[CHANGELOG_TS] = with_changelog_entry(ts, version, day)
     files[CHANGELOG_MD] = RV.changelog_with(_show(base_sha, CHANGELOG_MD), RV.changelog_section(version, day, d), version)
+    # (T1493 step 6) the newest versions stay; each older one moves to its own archive file (`RV.changelog_window`)
+    files[CHANGELOG_MD], archived = RV.changelog_window(files[CHANGELOG_MD])
+    files.update(archived)
     with tempfile.TemporaryDirectory(prefix="release-cut-") as td:
         env = {**os.environ, "GIT_INDEX_FILE": str(Path(td) / "index")}
 
@@ -787,7 +790,15 @@ def app_check_steps() -> list[str]:
 TIERS = ("pipeline data tier", "pipeline slow tier")
 
 
-def follow_tests_cmds(py: list[str], out: Path, tiers_only: bool = False) -> list[tuple[str, list[str], Path | None]]:
+def site_build_cmd(release: Path) -> list[str]:
+    """(T1493 step 6) the staging site's own build on the candidate, no deploy (`site-all.sh --build-only`): its
+    refusals (duplicate titles, budgets, a page that differs from the app) stop the release before the upload. It runs
+    heavy.sh itself, so it is not wrapped again."""
+    return ["bash", "deploy/staging/site-all.sh", "--build-only", "--release", str(release)]
+
+
+def follow_tests_cmds(py: list[str], out: Path, tiers_only: bool = False,
+                      release: Path | None = None) -> list[tuple[str, list[str], Path | None]]:
     """(label, command, its report file or None) for every check run on the candidate after the re-cut: the pipeline
     tests found by rule, then (T680) the WHOLE app check — the app suite and the worker suite (through heavy.sh: they
     read the whole release) and each `check:fast` gate on its own — so every failure is found in one pass; last
@@ -804,6 +815,7 @@ def follow_tests_cmds(py: list[str], out: Path, tiers_only: bool = False) -> lis
         + [("app", heavy("app") + RF.app_suite_cmd(out / "app.json"), out / "app.json"),
            ("worker", heavy("worker") + RF.worker_suite_cmd(out / "worker.json"), out / "worker.json")] \
         + [(f"app gate {s}", RF.app_check_cmd(s), None) for s in app_check_steps()] \
+        + ([("site SEO build", site_build_cmd(release), None)] if release is not None else []) \
         + tiers
 
 
@@ -830,7 +842,7 @@ def candidate_failures(rid: str, env: dict, tiers_only: bool = False) -> list[st
     shutil.rmtree(out, ignore_errors=True)       # last run's reports must not speak for this one
     out.mkdir(parents=True, exist_ok=True)
     py, _app = follow_tests()
-    cmds = follow_tests_cmds(py, out, tiers_only=tiers_only)
+    cmds = follow_tests_cmds(py, out, tiers_only=tiers_only, release=release_root() / rid)
 
     def lane(checks: list) -> dict:
         """(T1409) one lane's checks in order, each one's output held in its own log; {label: rc}."""
@@ -2611,8 +2623,10 @@ def after_chores(rid: str) -> str:
                                   "NOT cut from LATEST — the follows stage should have (fast-fail is red in every lane "
                                   "until then):\n      node app/tools/regs-recut/sync.mjs && git diff --stat app/fixtures "
                                   "app/packages && git commit -- <the re-cut files>"))
-    lines.append("  site:    the staging site serves an app at least the release's min app (checked in preflight); "
-                 "after app changes: deploy/staging/site-all.sh")
+    lines.append("  site:    the staging site serves an app at least the release's min app (checked in preflight); the "
+                 "follows stage (stage 5) built the SEO pages on this release unless --no-follow-tests (T1493), so: "
+                 "deploy/staging/site-all.sh --relink (it refuses pages built on another release: "
+                 "then run it without --relink, which builds them again)")
     lines.append("  feeds:   the feeds worker goes with the app (staging any time: deploy/staging/feeds.sh; the production worker is the owner's, release-by-hand.md)")
     lines.append(f"  prod (the owner's): CONFIRM_PROD={rid} python -m pipeline release --prod {rid}")
     return "\n".join(lines)
