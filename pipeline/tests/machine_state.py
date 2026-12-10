@@ -27,7 +27,8 @@ THE RUN'S OWN TEMP FOLDER (T777, the pipeline twin of the app's T764). Tests mak
 never removes its own (T777: 3,265 `fixture-release-*`, 2.1 GB of `pytest-of-*`; the disk filled twice). At configure
 `TMPDIR` (and `tempfile.tempdir`) point at `<system temp>/pyt-<pid>`, which every child process inherits and which is
 removed when the run ends; each start removes the folders of runs whose process is gone. pytest's own `tmp_path` root
-stays where it was (`PYTEST_DEBUG_TEMPROOT`), kept for FAILED tests only (`tmp_path_retention_policy` in pytest.ini).
+is the checkout's own (`PYTEST_DEBUG_TEMPROOT`, `worktree_temproot`, T1493: two worktrees' gates side by side), kept
+for FAILED tests only (`tmp_path_retention_policy` in pytest.ini).
 The curated sandbox lives in the run's folder.
 
 A directory LISTING is not refused: it reads no content, and two kinds of code list the real trees by design (the code
@@ -165,6 +166,18 @@ def run_temp(system: Path) -> Path:
     return run
 
 
+def worktree_temproot(system: Path, root: Path = ROOT) -> Path:
+    """(T1493 B1) `<system>/pytest-wt-<checkout name>-<8 hex of its path>`, made: pytest's `tmp_path` root for THIS
+    checkout. On the shared default (`<system>/pytest-of-<user>`) two worktrees' gates at once race on its numbered
+    folders and its `pytest-current` link (T1453: a run failed after every test passed); one root per checkout keeps
+    each gate's runs apart, and the retention rule (failed tests, last 3 runs) holds inside each."""
+    import hashlib
+    digest = hashlib.sha1(str(root).encode()).hexdigest()[:8]
+    temproot = system / f"pytest-wt-{root.name}-{digest}"
+    temproot.mkdir(exist_ok=True)
+    return temproot
+
+
 def _setenv(name: str, value: str) -> None:
     STATE.saved_env.setdefault(name, os.environ.get(name))
     os.environ[name] = value
@@ -290,7 +303,7 @@ def pytest_configure(config):
     STATE.tracked = frozenset(tracked)
     STATE.live_env = os.environ.get(C.ROOT_ENV)
     system = Path(tempfile.gettempdir())
-    _setenv("PYTEST_DEBUG_TEMPROOT", os.environ.get("PYTEST_DEBUG_TEMPROOT") or str(system))
+    _setenv("PYTEST_DEBUG_TEMPROOT", os.environ.get("PYTEST_DEBUG_TEMPROOT") or str(worktree_temproot(system)))
     STATE.run_tmp = run_temp(system)
     _setenv("TMPDIR", str(STATE.run_tmp))
     STATE.saved_env["tempfile.tempdir"] = tempfile.tempdir

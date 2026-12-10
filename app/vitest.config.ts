@@ -19,6 +19,16 @@ import { fileURLToPath } from "node:url";
  */
 process.env.TZ = "America/Vancouver";
 
+/** (T1493 B1) the worker cap: VITEST_MAX_WORKERS when set, else 2 on CI (above), else a third of the cores, at least 2. */
+function workers(): number {
+  const set = process.env.VITEST_MAX_WORKERS;
+  if (set !== undefined) {
+    if (!/^[1-9][0-9]*$/.test(set)) throw new Error(`VITEST_MAX_WORKERS must be a whole number above 0, got '${set}'`);
+    return Number(set);
+  }
+  return process.env.CI ? 2 : Math.max(2, Math.floor(availableParallelism() / 3));
+}
+
 const pkg = (name: string, entry = "src/index.ts") =>
   fileURLToPath(new URL(`packages/${name}/${entry}`, import.meta.url));
 
@@ -127,7 +137,11 @@ export default defineConfig({
     // other lanes' jobs shared it: the whole suite exited 1 with every test passed (L21, L22, L23; reproduced with 16
     // CPU hogs beside it, load average 62). Half leaves the main process and the machine room; a real failure, and any
     // other unhandled error, still fails the run.
-    maxWorkers: process.env.CI ? 2 : Math.max(2, Math.floor(availableParallelism() / 2)),
+    // (T1493 B1, 2026-12-09) A THIRD OF THE CORES PER GATE, so two gates run side by side. Half each (9 + 9 on this
+    // 18-core Mac) reproduced the same "Timeout calling onTaskUpdate" with all 10,906 tests passed in one of two whole
+    // suites run at once (two worktrees); a third (6 + 6) passed both, beside other lanes' tests (load average 85-116). VITEST_MAX_WORKERS (a
+    // whole number) sets it for one run, e.g. a lone suite on an idle machine.
+    maxWorkers: workers(),
     projects: [
       {
         // 30 s, not vitest's 5: the regs parity suites walk all 134 golden states over the live release in one test,
@@ -140,7 +154,9 @@ export default defineConfig({
         resolve: { alias, extensions },
       },
       {
-        test: { name: "render", environment: "jsdom", server: { deps: { inline } },
+        // (T1493 B1) 30 s, as the logic tier (vitest's 5 s timed a palette test out at 5108 ms under a gate's load, T1300 E);
+        // a test over 60 s outside the slow tier is its own fault (audit2.md), not the machine's
+        test: { name: "render", environment: "jsdom", server: { deps: { inline } }, testTimeout: 30_000,
                 setupFiles: ["./tools/render-setup.ts"],
                 // @app/ui is arithmetic and runs in node, EXCEPT its hooks: a hook has to be
                 // mounted to be proved, and the one bug that reached a browser was a render
