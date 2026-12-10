@@ -17,16 +17,15 @@ workflow, run, same repo; old/foreign/missing runs), G5 (ci_status reads the que
 docs-ci / feeds-worker-ci: push 199 / 60 runs, 1.2 / 2.1 min; no suites, nothing to cut.
 Read: the queue's exact-tree rule already skips the suites on 15 of 40 groups (37 %, when the PR's tree equals the
 group's: one PR in the queue). Every main push is the queue's own commit and re-ran everything: ~55 job-minutes of
-suites per code push that a green queue run of the same sha had just covered. The release preflight's code re-test is
-`check_fresh_copy` (whole no-data tier on a clean clone); not measured in minutes here (no release log read).
+suites per code push that a green queue run of the same sha had just covered. The preflight's `fresh-copy` stays a full Mac run (it proves the Mac clone);
+its saving is left out of step 7.
 
 ## What changed
 - `scripts/ci_paths.py`: `suites` also answers a push to main; `run_proof` / `tree_proof` read the run behind a proof
-  (workflow file, event, green, same repo, under 24 h); `said` names workflow, run and age. `release/**` never skips.
+  (whole workflow path, event, green, same repo, under 24 h); `said` names workflow, run and age. `release/**` never skips.
 - `.github/actions/changes/action.yml`: HEAD_SHA falls back to `github.sha` (a push to main).
 - `scripts/ci_status.py`: a green finished merge-queue run at the sha stands in for a running/cancelled push run (G5).
-- `pipeline/release.py`: `head_proof()`; `check_fresh_copy` runs only `test_answers_26` on a proof, all on none.
-- Tests: `test_ci_suites.py` (rewritten), `test_ci_status.py`, `test_release_command.py`, `test_workflow_pins.py`.
+- Tests: `test_ci_suites.py` (rewritten), `test_ci_status.py`, `test_workflow_pins.py`.
 
 ## Unverified
 - The squash-merged main commit is the queue group's own commit (125/125 shas matched, so yes by data); the push run's
@@ -34,4 +33,3 @@ suites per code push that a green queue run of the same sha had just covered. Th
   very tree" in the `Gate log` / `What changed` step).
 - A queue group holding several PRs has no PR artifact for its tree; the push run then relies on the queue run (rule b),
   which needs the queue run's `path` field (read from `actions/workflows/<wf>/runs`); fake-tested only.
-- The preflight skip was only unit-tested; no release was run (release day).

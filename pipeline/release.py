@@ -467,25 +467,9 @@ def head_tree() -> str:
     return _git("rev-parse", "HEAD^{tree}").decode().strip()
 
 
-def run_fresh_copy(only: str | None = None) -> int:
-    """(T666) `scripts/fresh-copy-tests.sh` through heavy.sh: HEAD in a temp clone, the no-data tier as CI runs it.
-    `only` (T1493 step 7): just the test files whose path matches this regex."""
-    return run_cmd(["bash", "scripts/heavy.sh", "release-fresh-copy", "30", "--", "bash", "scripts/fresh-copy-tests.sh",
-                    *(["--only", only] if only else [])])
-
-
-#: (T1493 step 7, G4) the date-sensitive tier (the regs year rolls 2027-01-01): runs at every release, proof or not
-DATE_SENSITIVE_TESTS = "test_answers_26"
-
-
-def head_proof() -> tuple[dict | None, str]:
-    """(T1493 step 7) (a fresh green full run of pipeline-ci at HEAD's commit, or None; why not). A push to a `release/**`
-    branch always runs the whole workflow (G7). An old, foreign or unreadable proof is none: the tests run (G4)."""
-    try:
-        p = CP.run_proof(CP.REPO, "pipeline", git_head(), ("push", "merge_group"))
-    except (KeyError, TypeError, ValueError, OSError, RuntimeError, subprocess.SubprocessError) as e:
-        return None, f"CI could not be asked ({e!r})"
-    return (p, "") if p else (None, "no green pipeline-ci run under a day old at this commit")
+def run_fresh_copy() -> int:
+    """(T666) `scripts/fresh-copy-tests.sh` through heavy.sh: HEAD in a temp clone, the no-data tier as CI runs it."""
+    return run_cmd(["bash", "scripts/heavy.sh", "release-fresh-copy", "30", "--", "bash", "scripts/fresh-copy-tests.sh"])
 
 
 def git_unpushed() -> list[str]:
@@ -1870,14 +1854,7 @@ def check_fresh_copy(ctx: Ctx) -> Finding:
                            "since touch only what the release refreshes (fixtures, matches): not rerun")
         print(f"    fresh-copy: {len(other)} path(s) committed since its pass at {done['head'][:12]} "
               f"({', '.join(other[:3])}{' …' if len(other) > 3 else ''}): it runs again", flush=True)
-    proof, why = head_proof()
-    if proof:
-        # (T1493 step 7) CI ran the no-data tier on this very commit, on a clean clone: only what CI cannot say runs here
-        print(f"    fresh-copy: {CP.said(proof)} passed this commit's no-data tier; only {DATE_SENSITIVE_TESTS} runs "
-              "here (G4: the regs year rolls)", flush=True)
-    else:
-        print(f"    fresh-copy: no proof to lean on ({why}): the whole tier runs", flush=True)
-    rc = run_fresh_copy(DATE_SENSITIVE_TESTS if proof else None)
+    rc = run_fresh_copy()
     if rc:
         return Finding(False, f"the fresh-copy test run failed (rc={rc}): on a clean clone of HEAD {head[:12]} the "
                        "pipeline's no-data tests do not pass as they do here",
@@ -1887,8 +1864,7 @@ def check_fresh_copy(ctx: Ctx) -> Finding:
                        "and prints the reason")
     ctx.led["fresh_copy"] = {"tree": tree, "head": head, "at": now()}
     save_ledger(ctx.led)
-    return Finding(True, f"fresh-copy test run passed on a clean clone of HEAD {head[:12]}"
-                   + (f" (the rest by {CP.said(proof)})" if proof else ""))
+    return Finding(True, f"fresh-copy test run passed on a clean clone of HEAD {head[:12]}")
 
 
 #: every preflight check, in order: (name, check). The instant ones first; then the two that take minutes: fast-fail,

@@ -318,7 +318,7 @@ def run_proof(repo: str, area: str, sha: str, events: tuple[str, ...], api=gh_ap
     wf = WORKFLOWS[area]
     for r in api(f"repos/{repo}/actions/workflows/{wf}/runs", head_sha=sha, status="success", per_page=30)["workflow_runs"]:
         age = _age(r["created_at"], now)
-        if (r["head_sha"] == sha and r["event"] in events and r["conclusion"] == "success" and r["path"].endswith(wf)
+        if (r["head_sha"] == sha and r["event"] in events and r["conclusion"] == "success" and r["path"] == f".github/workflows/{wf}"
                 and r["head_repository"]["id"] == r["repository"]["id"] and 0 <= age < PROOF_MAX_AGE_S):
             return {"workflow": wf, "run": r["id"], "event": r["event"], "age_s": int(age)}
     return None
@@ -334,7 +334,7 @@ def tree_proof(repo: str, area: str, tree: str, artifacts=list_artifacts, api=gh
             continue
         r = api(f"repos/{repo}/actions/runs/{a['workflow_run']['id']}")
         age = _age(r["created_at"], now)
-        if (r["event"] == "pull_request" and r["conclusion"] == "success" and r["path"].endswith(wf)
+        if (r["event"] == "pull_request" and r["conclusion"] == "success" and r["path"] == f".github/workflows/{wf}"
                 and r["head_repository"]["id"] == r["repository"]["id"] and 0 <= age < PROOF_MAX_AGE_S):
             return {"workflow": wf, "run": r["id"], "event": "pull_request", "age_s": int(age)}
     return None
