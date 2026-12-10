@@ -143,6 +143,7 @@ def remove_worktree(wt: Path) -> None:
         shutil.copytree(maps, Path(REPO_ROOT) / "data" / "sourcemaps", dirs_exist_ok=True)
         print(f"make pr-build: kept the builds' source maps in {Path(REPO_ROOT) / 'data' / 'sourcemaps'}")
     subprocess.run(["git", "worktree", "remove", "--force", str(wt)], cwd=REPO_ROOT, check=True)
+    wt.parent.rmdir()   # the mkdtemp folder around it, empty now
 
 
 def app_version(wt: Path) -> str:

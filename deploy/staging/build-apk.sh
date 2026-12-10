@@ -449,7 +449,7 @@ trap cleanup EXIT
 step git worktree add --detach "$WT" "$SHA_FULL"
 [[ -n $DRY ]] || cd "$WT"
 if [[ -n $PLAY ]]; then
-  if [[ -n $DRY ]]; then echo "[dry-run] set android.versionCode=$NEXT ios.buildNumber=$NEXT in the worktree; commit app.json after the AAB's checks"
+  if [[ -n $DRY ]]; then echo "[dry-run] set android.versionCode=$NEXT ios.buildNumber=$NEXT in the worktree$([[ -n $PR_LABEL ]] && echo " (never committed: a PR build)" || echo "; commit app.json after the AAB's checks")"
   else bump "$M/app.json"; fi
 fi
 VER=$(node -p "require('./$M/app.json').expo.version")
@@ -503,7 +503,8 @@ if [[ -n $DRY && -n $PLAY ]]; then
   echo "[dry-run] $ENVWORD build: EXPO_PUBLIC_APP_ENV=$EXPO_PUBLIC_APP_ENV, switch ${EXPO_PUBLIC_ENV_SWITCH:-off}, map lab ${EXPO_PUBLIC_MAP_LAB:-off}"
   if [[ -n $PR_LABEL ]]; then echo "[dry-run] PR build $PR_LABEL (EXPO_PUBLIC_APP_RC, versionName): NO versionCode commit, no play.json, no last-play-sha, no email, no tag; notes: $NOTES"
   else echo "[dry-run] commit the versionCode $NEXT bump (app.json only) once the AAB passed both checks"; fi
-  echo "[dry-run] upload to Play track $TRACK with this version's changelog bullets as notes and R8's mapping in the same edit (unless --no-upload); email the same via $FEEDS/notify/apk (unless --no-email)"
+  if [[ -n $PR_LABEL ]]; then echo "[dry-run] upload to Play track $TRACK with the notes above and R8's mapping in the same edit (unless --no-upload)"
+  else echo "[dry-run] upload to Play track $TRACK with this version's changelog bullets as notes and R8's mapping in the same edit (unless --no-upload); email the same via $FEEDS/notify/apk (unless --no-email)"; fi
   echo "[dry-run] publish $BUCKET/app/android/play/$NEXT.json (read at $BASE/play/$NEXT.json by a Play build Play offers versionCode $NEXT)${PR_LABEL:+ only}$([[ -n $PR_LABEL ]] || echo ", then $BUCKET/app/android/play.json (the last upload, read by 0.8.1 installs)"): $VERSION_JSON"
   exit 0
 fi
