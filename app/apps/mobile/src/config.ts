@@ -52,6 +52,9 @@ export const APP_VERSION = resolveAppVersion({
   build: Platform.select({ ios: process.env.EXPO_PUBLIC_APP_BUILD_NUMBER_IOS, default: process.env.EXPO_PUBLIC_APP_BUILD_NUMBER_ANDROID }),
   sha: process.env.EXPO_PUBLIC_GIT_SHA,
   date: process.env.EXPO_PUBLIC_BUILD_DATE,
+  // (T1493 step 8) the rc and the data release it shipped with: data for Settings once the owner picks how (AGENTS 34d)
+  rc: process.env.EXPO_PUBLIC_APP_RC,
+  dataRid: process.env.EXPO_PUBLIC_DATA_RID,
 });
 
 /** (T251) Live, or the staging test channel (`test/`) a tester opts into. Read once at start, like the environment. */
