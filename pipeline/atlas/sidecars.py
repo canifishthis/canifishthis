@@ -128,10 +128,22 @@ FOLD_INPUTS = ("curated:waters.slough_calls", "curated:waters.pond_calls", "cura
 
 def fold_inputs_behind(build: Path) -> list[str]:
     """(T1493 lane K) each fold input (`FOLD_INPUTS`) whose digest now differs from the one `build` records, named."""
+    return _inputs_behind(build, FOLD_INPUTS)
+
+
+#: (T1493 lane K) the curated input of the one-water and name passes (`merge_one_waters`, `finish_names`): unchanged
+#: since the build, their reports are the build's; changed, a sidecar run writes them fresh
+NAME_INPUTS = ("curated:waters.name_variants",)
+
+
+def _inputs_behind(build: Path, keys) -> list[str]:
+    """Each of `keys` whose digest now differs from the one `build` records, named. A key the build recorded as
+    `not read (…)` (a pass switched off, e.g. FOLD_CONFIRMED) is no input of it and is skipped."""
     from pipeline.atlas import inputs as I
     rec = I.recorded(build)
-    return [f"{I.default_path(k).name} ({k})" for k in FOLD_INPUTS
-            if rec.get(k) != I.digest(k, I.default_path(k))]
+    return [f"{I.default_path(k).name} ({k})" for k in keys
+            if not str(rec.get(k, "")).startswith("not read")
+            and rec.get(k) != I.digest(k, I.default_path(k))]
 
 
 def _keep_build_report(build: Path, dest: Path, name: str) -> None:
@@ -146,6 +158,32 @@ def _keep_build_report(build: Path, dest: Path, name: str) -> None:
     if target.is_symlink():
         target.unlink()
     target.write_bytes(src.read_bytes())
+
+
+def name_passes(registry: dict, nv: list, build: Path, dest: Path, log=print) -> dict:
+    """(T1493 lane K) the one-water merge and the last name step (`finish_names`) on the build's registry, their
+    reports into `dest`. The passes change the registry IN PLACE, so "did it change" is no test (review of #782): the
+    build's reports stand exactly when the names they read are the ones the atlas was built from (`NAME_INPUTS`); after
+    a name_variants edit they are written fresh, so a newly skipped name shows."""
+    import tempfile
+
+    from pipeline.atlas.registry.build import SHOWN_NAME_REPORT, WBK_VARIANT_REPORT, finish_names
+    from pipeline.atlas.registry.one_water import merge_one_waters, one_water_names, one_water_takes
+    names_as_built = not _inputs_behind(build, NAME_INPUTS)
+    owrep: dict = {}
+    registry = merge_one_waters(registry, one_water_names(nv), owrep, one_water_takes(nv))
+    if names_as_built:
+        _keep_build_report(build, dest, "one_water_report.json")
+    else:
+        (Path(dest) / "one_water_report.json").write_text(json.dumps(owrep, indent=1) + "\n", encoding="utf-8")
+    with tempfile.TemporaryDirectory() as tmp:
+        registry = finish_names(registry, nv, tmp, log)
+        for name in (SHOWN_NAME_REPORT, WBK_VARIANT_REPORT):
+            if names_as_built:
+                _keep_build_report(build, dest, name)
+            else:
+                (Path(dest) / name).write_bytes((Path(tmp) / name).read_bytes())
+    return registry
 
 
 def write_sidecars(build: Path, out: Path | None = None, *, log=print) -> Path:
@@ -186,28 +224,7 @@ def write_sidecars(build: Path, out: Path | None = None, *, log=print) -> Path:
     registry = outside_area_items(registry, load_area_split_defs())
     # T664: one water across codes — the same pass the atlas build runs (after its MUs, which this registry has)
     from pipeline.atlas.graph.names import load_name_variants
-    from pipeline.atlas.registry.one_water import merge_one_waters, one_water_names, one_water_takes
-    owrep: dict = {}
-    _nv = load_name_variants(CURATED.waters.name_variants)
-    was = registry
-    registry = merge_one_waters(registry, one_water_names(_nv), owrep, one_water_takes(_nv))
-    if registry == was:                  # the build's merge stands: its report is the record
-        _keep_build_report(build, dest, "one_water_report.json")
-    else:
-        (dest / "one_water_report.json").write_text(json.dumps(owrep, indent=1) + "\n", encoding="utf-8")
-    # (T926) THE LAST NAME STEP, the one helper the atlas build runs last too: wbk variants, then lettered shown names.
-    # A run that changes no name keeps the build's reports (a name the build lettered is lettered already here)
-    import tempfile
-
-    from pipeline.atlas.registry.build import SHOWN_NAME_REPORT, WBK_VARIANT_REPORT, finish_names
-    was = registry
-    with tempfile.TemporaryDirectory() as tmp:
-        registry = finish_names(registry, _nv, tmp, log)
-        for name in (SHOWN_NAME_REPORT, WBK_VARIANT_REPORT):
-            if registry == was:
-                _keep_build_report(build, dest, name)
-            else:
-                (dest / name).write_bytes((Path(tmp) / name).read_bytes())
+    registry = name_passes(registry, load_name_variants(CURATED.waters.name_variants), build, dest, log)
     write_registry(registry, dest / "registry.json")
     log(f"  registry.json: {n_parts} lake part(s) carry part_of; their lakes own no section")
     pins_path = build / "item_points.json"
