@@ -44,13 +44,14 @@ try {
   // the environment session.sh builds with (staging, test channel, env switch, pan probe, map lab, test reports tag)
   const env = { ...process.env, NODE_ENV: 'production', EXPO_PUBLIC_APP_ENV: 'staging', EXPO_PUBLIC_ENV_SWITCH: '1', EXPO_PUBLIC_UPDATE_CHANNEL: 'test',
                 EXPO_PUBLIC_PAN_PROBE: process.env.TESTBED_PROBE ?? '1', EXPO_PUBLIC_MAP_LAB: '1', EXPO_PUBLIC_TEST_REPORTS: '1', EXPO_PUBLIC_GIT_SHA: sha };
-  const js = path.join(tmp, 'index.android.bundle.js'), hbc = path.join(tmp, 'index.android.bundle');
+  // the file names are Gradle's own: the bundle ends with `//# sourceMappingURL=<map's name>` and a debugId, so a byte-identical result needs them
+  const js = path.join(tmp, 'index.android.bundle'), hbc = path.join(tmp, 'index.android.bundle.hbc');
   const expo = path.join(ROOT, 'app/node_modules/.bin/expo');
   log('bundling (expo export:embed)');
-  run(expo, ['export:embed', '--platform', 'android', '--dev', 'false', '--minify', 'false', '--entry-file', 'index.js', '--bundle-output', js, '--assets-dest', path.join(tmp, 'res'), '--reset-cache'], { cwd: MOBILE, env });
+  run(expo, ['export:embed', '--platform', 'android', '--dev', 'false', '--minify', 'false', '--entry-file', 'index.js', '--bundle-output', js, '--assets-dest', path.join(tmp, 'res'), '--sourcemap-output', path.join(tmp, 'index.android.bundle.packager.map'), '--reset-cache'], { cwd: MOBILE, env });
   const hermesc = path.join(ROOT, 'app/node_modules/hermes-compiler/hermesc/osx-bin/hermesc');
   log('compiling to Hermes bytecode');
-  run(hermesc, ['-emit-binary', '-max-diagnostic-width=80', '-out', hbc, js, '-O'], { env });
+  run(hermesc, ['-w', '-emit-binary', '-max-diagnostic-width=80', '-out', hbc, js, '-O', '-output-source-map'], { env });
   const sum = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 16);
   if (VERIFY) {
     const old = path.join(tmp, 'base.bundle');
