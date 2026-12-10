@@ -12,6 +12,10 @@ stave lake shows runs but the dam clearly stops runs now."
 What happens: Stave Lake (Region 2) shows salmon runs on its Facts / Runs, but Stave Falls and Ruskin dams block fish
 passage today. The runs come from a source that does not model dams.
 
+A river already says it: Stave River → Facts (owner screenshot 12-09) prints "There is a dam on this river. Fish may
+not get past the dam. The app's fish map does not include dams." twice (under the cards and under "How far fish can
+swim up"). So: reuse that one line for lakes (one source of the words), and say it once per page, not twice.
+
 What to do:
 1. A plain line wherever a lake shows runs (Facts, the Runs key): e.g. "These runs do not take dams into account."
    Short words for ESL readers; the owner picks the words (options A-D). Same on the web.

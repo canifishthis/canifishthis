@@ -18,6 +18,9 @@ printed credits line (T1497).
 Owner 2026-12-09, later, verbatim: "The gauge map should use same map functions as the other small maps like in
 facts or map cards right now it is different unify them ideally for 0.12.1".
 
+Owner 2026-12-09, a third screenshot (Stave River → Facts, the fish-runs map), verbatim: "Small map here has +/-
+buttons". That map draws "+" and "-" on the right, under the layers button: the same rule applies to it.
+
 What to do:
 0. ONE small-map component (W46: one path): the Conditions gauge map draws through the same component and functions
    as the Facts map (T1507) and the Map-tab card (the water's own map): the same camera fit, gestures, buttons (none
