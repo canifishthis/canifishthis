@@ -18,11 +18,18 @@ What the Facts screenshot shows (Android, Depth mode, Chehalis/Harrison area):
   line) run out of the box, down over the mode switch (menu, Runs, Depth), the map and the bottom tab bar.
 - A stray letter ("R") shows behind the switch, and map text ("000", a "+") shows through the overflow.
 
+Owner 2026-12-09, later, verbatim: "The key symbol for each map tab should say key next to the color symbol. Also
+maybe color symbol should use colors of current map showing to be more obvious." (The key's button, `MapKeyChip` in
+`ui-native/src/shell/MapKey.tsx`: today a colour square alone, e.g. one blue square on Conditions and Facts.)
+
 What to do:
 1. Reproduce both on the phone (kept `n1_pixel_mapbox`) and on the web, every tab and mode with a key (Rules,
    Conditions: Flow, Level, Temp, Change; Facts: Runs, Depth; Map).
 2. One key layout for all of them (W46: one path): a width that fits its longest label on one or two lines, a box
    that grows to hold every item or scrolls inside itself, never drawn over the switch or the tab bar. A failed read
    shows and reports (never an empty key). At the largest text size too (T1418).
-3. A test per key: words present, every item inside the box, the box clear of the switch; before/after pictures as
+3. The key's button on every map tab: the word "Key" beside its symbol, and the symbol drawn in the colours the map
+   shows now (e.g. Game fish yellow/blue, Salmon its colours, Flow its scale, Depth its blues), changing with the mode.
+   Options built in the app per AGENTS 34d (2-4, A-D, web first).
+4. A test per key: words present, every item inside the box, the box clear of the switch; before/after pictures as
    options A-D if the look changes (web first). Rides with T1497 (the credits row under the key and switch).
