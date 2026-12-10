@@ -99,14 +99,14 @@ and when it is safe). "Never" means there is no escape, or you should not use it
 
 ### Stage 1: preflight (fourteen checks, all listed together)
 
-**committed**
+#### committed
 - Protects: a release built from code or curated data that is not in git cannot be rebuilt or traced.
 - Stops when: a path the build reads (`pipeline/`, `scripts/`, `deploy/`, `data/curated/`, the config) has uncommitted
   changes. The review log `marks.jsonl` and `closed.json` may stay dirty.
 - Do: commit them (on `main`, then cherry-pick onto the release branch).
 - Go past: never.
 
-**atlas** (the atlas is current)
+#### atlas (the atlas is current)
 - Protects: the map was built from its curated inputs (cuts, names, areas, added waters, tidal limits). An input edited
   after the atlas build would not be in the map.
 - Stops when: such an input changed after the atlas build. It names each one.
@@ -114,26 +114,26 @@ and when it is safe). "Never" means there is no escape, or you should not use it
 - Go past: `--ship-stale-atlas "<reason>"`, only when the edit cannot change geometry (a wording-only change) and you
   agree to ship the old map.
 
-**marks** (review marks have landed)
+#### marks (review marks have landed)
 - Protects: a review mark you saved is in its curated file, so the release ships what you reviewed.
 - Stops when: a mark in force is not yet in its file.
 - Do: `python -m pipeline.regs.review.apply`, then commit the file it names.
 - Go past: a mark that must wait goes on the dated `NOT_LANDED_OK` list in `pipeline/regs/review/apply.py`. Your call.
 
-**wrong-saves**
+#### wrong-saves
 - Protects: no place ships while its latest review save says "wrong" or "unsure" with no fix (owner 2026-11-17).
 - Stops when: such a save exists.
 - Do: fix the place and re-save it in the review app.
 - Go past: a dated row on `WRONG_SAVE_OK` in `pipeline/regs/review/wrong_saves.py`, when you say it ships as it is.
 
-**classified** (classified waters, also asked again in stage 4)
+#### classified (classified waters, also asked again in stage 4)
 - Protects: every Classified Water the book prints is in the data as printed (its classes, tributaries, licence).
 - Stops when: one is missing or different.
 - Do: read the printed page. A parse defect is fixed in the corpus (you re-run the parser); a changed book is fixed in
   `BOOK` (`pipeline/regs/classified_waters.py`).
 - Go past: never.
 
-**pushed** (on the release branch)
+#### pushed (on the release branch)
 - Protects: the release ships exactly what its branch on GitHub holds; the staging upload starts a GitHub workflow that
   runs GitHub's copy.
 - Stops when: there is no `release/<version>` branch yet, HEAD is not on it, or HEAD has commits GitHub does not.
@@ -141,7 +141,7 @@ and when it is safe). "Never" means there is no escape, or you should not use it
   `git push origin release/<version>` (after a Play build, which commits its versionCode).
 - Go past: never.
 
-**version**
+#### version
 - Protects: the app version means something (SemVer from the commit messages, T998).
 - Stops when: `app.json`'s version is not the one the commits compute, or a commit not in the commit format joined the
   history before the format check existed, or a data-only branch carries an app change.
@@ -149,7 +149,7 @@ and when it is safe). "Never" means there is no escape, or you should not use it
   `app/tools/versioning.json` `exempt` with why (history is never rewritten).
 - Go past: never.
 
-**ci** (T992's list: "CI")
+#### ci (T992's list: "CI")
 - Protects: GitHub's checks on this exact commit. 0.8.4's stops and 0.8.5's stops 1 and 4 were all red on GitHub hours
   before the release found them.
 - Stops when: a workflow is red on HEAD, or HEAD has no run and the newest finished run is red
@@ -158,11 +158,11 @@ and when it is safe). "Never" means there is no escape, or you should not use it
 - Go past: `--no-ci-check "<reason>"`, only when the red is a known flake you reran green elsewhere, or a red in an area
   this release does not ship. Never for a real failure.
 
-**live**
+#### live
 - Protects: there is a live release to compare with.
 - Stops when: `data/release/LATEST` is missing. Do: build the first release. Go past: never.
 
-**min-app** (T992's list: "the app-version gate", asked here before the build)
+#### min-app (T992's list: "the app-version gate", asked here before the build)
 - Protects: a release in a data format an app cannot read would break that app. The release is stamped with the oldest
   app allowed to apply it; older apps keep what they hold and say "Update the app to get new regulations".
 - Stops when: the code writes a format no recorded app reads, or a `--min-app-version` you gave is lower than the
@@ -174,7 +174,7 @@ and when it is safe). "Never" means there is no escape, or you should not use it
   (`python -m pipeline.tools.emit.app_reads`).
 - Go past: never lower. `--min-app-version X.Y.Z` may only raise it.
 
-**site** (T992's list: "the staging site's app version")
+#### site (T992's list: "the staging site's app version")
 - Protects: the staging website runs an app too. If it is older than the release's minimum app, the website refuses the
   new data ("The map data could not be loaded"), found only after the upload.
 - Stops when: the live staging site's version is below the minimum app (0.8.5's stop 5: a 0.8.3 site under a 0.8.4
@@ -183,14 +183,14 @@ and when it is safe). "Never" means there is no escape, or you should not use it
 - Go past: `SITE_CHECK_SKIP=<reason>` in front of the command (printed; the upload honours it too). Never for a
   release the site will serve.
 
-**pieces** (also asked again in stage 4)
+#### pieces (also asked again in stage 4)
 - Protects: closed areas inside a salmon place are drawn by the feeds worker. A release that binds a piece the worker
   does not serve would show it open.
 - Stops when: the staging feeds worker does not serve every piece the release binds (asked of LATEST before a build,
   of the candidate after).
 - Do: `deploy/staging/feeds.sh`, then rerun. Go past: never.
 
-**fast-fail** (T992's list)
+#### fast-fail (T992's list)
 - Protects: the cheap checks (a minute or two: conflict markers, the ticket ledger, typecheck, changed tests, the
   committed mini release, …; the list is `scripts/fast-fail.sh`) catch a doomed run before the long build.
 - Stops when: any step fails. It lists every failed step (0.8.5's stop 6 was a fast-fail step itself handing worker
@@ -199,7 +199,7 @@ and when it is safe). "Never" means there is no escape, or you should not use it
 - Do: read each failed step; one alone: `FAST_FAIL_ONLY='<part of its name>' scripts/fast-fail.sh`.
 - Go past: `--no-fast-fail "<reason>"`, only for a failure in something this release does not ship, and say so.
 
-**fresh-copy** (T992's list)
+#### fresh-copy (T992's list)
 - Protects: a test that passes here only because this folder holds something git does not (a build, a cache, an
   uncommitted file). It clones HEAD into a clean folder and runs the pipeline's no-data tests there, as CI does
   (`scripts/fresh-copy-tests.sh`).

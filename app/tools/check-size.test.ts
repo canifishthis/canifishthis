@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { AGENTS_DIR, BUDGETS, DOCS_DIR, LOOKUP, checkRepo, checkSize, keptProblems, lineCount, packageDirs } from "./check-size.mjs";
+import { AGENTS_DIR, BUDGETS, DOCS_DIR, LOGS, LOOKUP, checkRepo, checkSize, keptProblems, lineCount, longestEntry, packageDirs, totals } from "./check-size.mjs";
 import { TICKETS_DIR } from "./ledger.mjs";
 
 type F = { path: string; lines?: number; bytes?: number };
@@ -16,7 +16,7 @@ const max = (k: keyof typeof BUDGETS) => BUDGETS[k][0];
 /** A lean tree: every required page, one package of each kind with its README, one open ticket, one picture. */
 const lean = (): F[] => [
   md("README.md", 10), md("AGENTS.md", 100),
-  md(`${AGENTS_DIR}/START-HERE.md`, 20), md(`${AGENTS_DIR}/STATUS.md`, 30), md(`${DOCS_DIR}/app-integration/decisions.md`, 200),
+  md(`${AGENTS_DIR}/START-HERE.md`, 20), md(`${AGENTS_DIR}/STATUS.md`, 30), md(DECISIONS, 200),
   md(`${AGENTS_DIR}/restart/chat.md`, 30),
   md("app/conformance/README.md"), md("app/tools/README.md"), { path: "app/packages/core/package.json" }, md("app/packages/core/README.md", 30),
   { path: "app/apps/mobile/package.json" }, md("app/apps/mobile/README.md"), { path: "app/workers/feeds/package.json" }, md("app/workers/feeds/README.md"),
@@ -24,13 +24,12 @@ const lean = (): F[] => [
   md(`${TICKETS_DIR}/T9-small.md`, 100), md(`${TICKETS_DIR}/README.md`, 90), { path: `${TICKETS_DIR}/closed.tsv` },
   { path: `${DOCS_DIR}/shots/a.png`, bytes: 1000 },
 ];
-type Maps = { readmeLong?: Record<string, number>; ticketOver?: Record<string, number>; markdownLong?: Record<string, number>;
-              pageLong?: Record<string, number>; workingPages?: Record<string, string>; readingBudget?: number };
-/** the guard on a made-up tree, with no exception maps unless the test gives its own (the real ones name real files) */
+const DECISIONS = `${DOCS_DIR}/app-integration/decisions.md`;
+type Maps = { readmeLong?: Record<string, number>; workingPages?: Record<string, string>; logs?: string[] };
+/** the guard on a made-up tree, with the lists empty unless the test gives its own (the real ones name real files) */
 const run = (files: F[], extra: { closedIds?: string[]; kept?: Record<string, string> } & Maps = {}) =>
-  checkSize({ files, closedIds: extra.closedIds ?? [], kept: extra.kept ?? {}, readmeLong: extra.readmeLong ?? {}, ticketOver: extra.ticketOver ?? {},
-             markdownLong: extra.markdownLong ?? {}, pageLong: extra.pageLong ?? {}, workingPages: extra.workingPages ?? {},
-             readingBudget: extra.readingBudget ?? 1e9 });
+  checkSize({ files, closedIds: extra.closedIds ?? [], kept: extra.kept ?? {}, readmeLong: extra.readmeLong ?? {},
+             workingPages: extra.workingPages ?? {}, logs: extra.logs ?? [DECISIONS] });
 const grow = (files: F[], path: string, lines: number) => files.map((f) => (f.path === path ? { ...f, lines } : f));
 const without = (files: F[], path: string) => files.filter((f) => f.path !== path);
 /** the message names the file, its size, the budget and the way out */
@@ -39,7 +38,7 @@ const says = (problems: string[], path: string, size: number | string, budget: n
   expect(hit).toHaveLength(1);
   expect(hit[0]).toContain(`${size} `);
   expect(hit[0]).toContain(`budget ${budget}`);
-  expect(hit[0]).toContain("cut it, or raise the budget in the same PR with a reason");
+  expect(hit[0]).toContain("the number is never raised for growth");
 };
 
 describe("the made-up lean tree", () => {
@@ -54,7 +53,7 @@ describe("the made-up lean tree", () => {
 describe("required reading", () => {
   const cases: [string, string, keyof typeof BUDGETS][] = [
     ["README.md", "README.md", "readme"], ["START-HERE.md", `${AGENTS_DIR}/START-HERE.md`, "startHere"], ["AGENTS.md", "AGENTS.md", "agents"],
-    ["STATUS.md", `${AGENTS_DIR}/STATUS.md`, "status"], ["the decisions page", `${DOCS_DIR}/app-integration/decisions.md`, "decisions"],
+    ["STATUS.md", `${AGENTS_DIR}/STATUS.md`, "status"],
     ["a restart page", `${AGENTS_DIR}/restart/chat.md`, "restart"],
   ];
   for (const [label, path, key] of cases) {
@@ -64,7 +63,7 @@ describe("required reading", () => {
     });
   }
   it("the budgets are the owner's numbers", () => {
-    expect([max("readme"), max("startHere"), max("agents"), max("status"), max("restart"), max("decisions")]).toEqual([80, 30, 450, 60, 60, 650]);
+    expect([max("readme"), max("startHere"), max("agents"), max("status"), max("restart"), max("ticket"), max("page"), max("logEntry"), max("anyMarkdown")]).toEqual([80, 30, 450, 60, 60, 150, 150, 80, 700]);
   });
   it("a required page that is not tracked fails (a moved page does not slip the budget)", () => {
     expect(run(without(lean(), "AGENTS.md")).join("\n")).toContain("AGENTS.md: not tracked");
@@ -116,13 +115,9 @@ describe("open tickets", () => {
   it("README.md and other non-ticket pages in the folder are not tickets", () => {
     expect(run(grow(lean(), t("README.md"), 400)).filter((p) => p.includes("README.md: 400"))).toEqual([]);
   });
-  it("a grandfathered ticket holds its own size and can only shrink; the map keeps no stale entry", () => {
-    const name = "T77-long.md", own = 200, ticketOver = { [name]: own };
-    expect(run([...lean(), md(t(name), own)], { ticketOver }).filter((p) => p.startsWith(t(name)) || p.includes(`lists ${name}`))).toEqual([]);
-    says(run([...lean(), md(t(name), own + 1)], { ticketOver }), t(name), own + 1, own);
-    expect(run([...lean(), md(t(name), max("ticket"))], { ticketOver }).join("\n")).toContain(`TICKET_OVER lists ${name}, now ${max("ticket")} lines`);
-    expect(run([...lean(), md(t(name), own - 1)], { ticketOver }).join("\n")).toContain(`TICKET_OVER holds ${name} at ${own} but it is ${own - 1} lines`);
-    expect(run(lean(), { ticketOver }).join("\n")).toContain(`TICKET_OVER lists ${name}, which is not an open ticket file`);
+  it("no ticket is an exception: a long one fails whatever its name (its history goes to Tnnn-files/)", () => {
+    for (const name of ["T1029-one-bank-stripe.md", "T77-long.md"]) says(run([...lean(), md(t(name), max("ticket") + 1)]), t(name), max("ticket") + 1, max("ticket"));
+    expect(run([...lean(), md(t("T77-files/history.md"), 600)])).toEqual([]);
   });
 });
 
@@ -132,12 +127,36 @@ describe("any markdown file", () => {
     expect(run([...lean(), md(notes, max("anyMarkdown"))])).toEqual([]);
     says(run([...lean(), md(notes, max("anyMarkdown") + 1)]), notes, max("anyMarkdown") + 1, max("anyMarkdown"));
   });
-  it("a listed file holds its own budget; a stale or lowered entry fails", () => {
-    const path = "data/ref/API.md", own = 900, markdownLong = { [path]: own };
-    says(run([...lean(), md(path, own + 1)], { markdownLong }), path, own + 1, own);
-    expect(run([...lean(), md(path, own)], { markdownLong })).toEqual([]);
-    expect(run([...lean(), md(path, max("anyMarkdown"))], { markdownLong }).join("\n")).toContain(`MARKDOWN_LONG lists ${path}, now ${max("anyMarkdown")} lines`);
-    expect(run(lean(), { markdownLong }).join("\n")).toContain(`MARKDOWN_LONG lists ${path}, which is not tracked`);
+  it("a look-up file (a program's) has no line cap; a log is held by the same cap as the rest", () => {
+    expect(run([...lean(), md("CHANGELOG.md", 5000), md("pipeline/regs/parsing/prompts/BIG.md", 5000)])).toEqual([]);
+    says(run([...lean(), md(`${DOCS_DIR}/runbooks/long.md`, max("anyMarkdown") + 1)], { logs: [DECISIONS, `${DOCS_DIR}/runbooks/long.md`] }), `${DOCS_DIR}/runbooks/long.md`, max("anyMarkdown") + 1, max("anyMarkdown"));
+  });
+});
+
+describe("growing logs (T1493): per entry, never per total", () => {
+  const log = (entry: number) => ({ path: DECISIONS, lines: 400, entry: { lines: entry, title: "4. Waters" } });
+  const withLog = (entry: number) => [...without(lean(), DECISIONS), log(entry)];
+  it(`a log may be far past the page budget (up to ${max("anyMarkdown")} lines): only its entries are held`, () => {
+    expect(run(withLog(max("logEntry")))).toEqual([]);
+    expect(max("anyMarkdown")).toBeGreaterThan(max("page"));
+  });
+  it("one entry a line over the entry budget fails, naming the entry and the way out", () => {
+    const hit = run(withLog(max("logEntry") + 1)).join("\n");
+    expect(hit).toContain(`${DECISIONS}: the entry "4. Waters" is ${max("logEntry") + 1} lines, budget ${max("logEntry")}`);
+    expect(hit).toContain("add sub-headings, or split the page by subject");
+  });
+  it("a log that is not tracked fails: take it off the list", () => {
+    const hit = run(lean(), { logs: [DECISIONS, "docs/gone.md", "docs/gone-dir/"] }).join("\n");
+    expect(hit).toContain("LOGS lists docs/gone.md, which is not tracked");
+    expect(hit).toContain("LOGS lists docs/gone-dir/, which holds no tracked file");
+  });
+  it("longestEntry counts a heading's block, ignores a heading inside a fence, and counts the lines before the first heading", () => {
+    const text = ["intro", "## A", "a1", "a2", "```", "# not a heading", "```", "## B", "b1"].join("\n");
+    expect(longestEntry(text)).toEqual({ lines: 6, title: "A" });
+    expect(longestEntry(["x", "y", "z", "## A", "a"].join("\n"))).toEqual({ lines: 3, title: "(the top of the file)" });
+  });
+  it("the real list names real logs, each entry within budget (the repo test below reads them)", () => {
+    expect(LOGS.length).toBeGreaterThan(5);
   });
 });
 
@@ -148,18 +167,10 @@ describe("the page standards outside the tickets folder (the second cut)", () =>
     says(run([...lean(), md(page, max("page") + 1)]), page, max("page") + 1, max("page"));
     says(run([...lean(), md("deploy/NOTES.md", max("page") + 1)]), "deploy/NOTES.md", max("page") + 1, max("page"));
   });
-  it("a listed page holds its size and only shrinks; a stale entry fails", () => {
-    const pageLong = { [page]: 300 };
-    expect(run([...lean(), md(page, 300)], { pageLong })).toEqual([]);
-    says(run([...lean(), md(page, 301)], { pageLong }), page, 301, 300);
-    expect(run([...lean(), md(page, 200)], { pageLong }).join("\n")).toContain(`PAGE_LONG holds ${page} at 300 but it is 200 lines`);
-    expect(run([...lean(), md(page, max("page"))], { pageLong }).join("\n")).toContain(`PAGE_LONG lists ${page}, now ${max("page")} lines`);
-    expect(run(lean(), { pageLong }).join("\n")).toContain(`PAGE_LONG lists ${page}, which is not tracked`);
-  });
   it("tickets, look-up files and pages with their own budget are not held to the page budget", () => {
     // every LOOKUP entry (a file, or a folder ending in "/"), read from the guard's own table
     expect(LOOKUP.length).toBeGreaterThan(3);
-    expect(run([...lean(), ...LOOKUP.map((l: string) => md(l.endsWith("/") ? `${l}x.md` : l, 600))])).toEqual([]);
+    expect(run([...lean(), ...LOOKUP.map((l: string) => md(l.endsWith("/") ? `${l}x.md` : l, 5000))])).toEqual([]);
     expect(run(grow(lean(), "AGENTS.md", max("agents")))).toEqual([]);
   });
   it("a page named for a day fails, in the docs folder only", () => {
@@ -179,42 +190,19 @@ describe("the page standards outside the tickets folder (the second cut)", () =>
     // a folder keyed to a ticket but not named as a ticket's folder outlives the ticket
     expect(run([...lean(), md(`${DOCS_DIR}/research/t9-hard-cases/NOTES.md`)]).join("\n")).toContain("a ticket's page outside its ticket's folder");
   });
-  it("the reading total: every markdown line outside tickets, look-up files and restart pages, at the budget passes, one over fails", () => {
-    const total = lean().filter((f) => f.path.endsWith(".md") && !f.path.startsWith(`${TICKETS_DIR}/`) && !f.path.startsWith(`${AGENTS_DIR}/restart/`)).reduce((n, f) => n + (f.lines ?? 0), 0);
-    expect(run([...lean(), md("CHANGELOG.md", 500)], { readingBudget: total })).toEqual([]);
-    says(run([...lean(), md("deploy/NOTES.md", 1)], { readingBudget: total }), "markdown outside the tickets folder", total + 1, total);
-  });
-  it("(T1144) a restart page is outside the reading total and still held by its own cap", () => {
-    const total = lean().filter((f) => f.path.endsWith(".md") && !f.path.startsWith(`${TICKETS_DIR}/`) && !f.path.startsWith(`${AGENTS_DIR}/restart/`)).reduce((n, f) => n + (f.lines ?? 0), 0);
+  it("a restart page keeps its own cap", () => {
     const page = `${AGENTS_DIR}/restart/another-chat.md`;
-    // a full restart page at a reading total with no room left: passes (mutation: count it -> "markdown outside the tickets folder")
-    expect(run([...lean(), md(page, max("restart"))], { readingBudget: total })).toEqual([]);
-    // one line over its own cap still fails, by its own rule
-    says(run([...lean(), md(page, max("restart") + 1)], { readingBudget: total }), page, max("restart") + 1, max("restart"));
-    // and any other page still counts
-    says(run([...lean(), md(`${DOCS_DIR}/NOTES.md`, 1)], { readingBudget: total }), "markdown outside the tickets folder", total + 1, total);
+    expect(run([...lean(), md(page, max("restart"))])).toEqual([]);
+    says(run([...lean(), md(page, max("restart") + 1)]), page, max("restart") + 1, max("restart"));
   });
-  it("the real budget is set (never the 0 it is written with before a measure)", () => expect(max("readingLines")).toBeGreaterThan(1000));
 });
 
-describe("the docs tree's totals", () => {
-  /** `total` markdown lines in files of 600 (under the one-file budget), in the tickets folder (outside it a page is 150 at most) */
-  const many = (_n: number, total: number): F[] => Array.from({ length: Math.ceil(total / 600) }, (_, i) => md(`${TICKETS_DIR}/pages/p${i}.md`, Math.min(600, total - i * 600)));
-  it("markdown lines: at the budget passes, one over fails, and it counts docs + tickets once", () => {
-    const base = lean();
-    const have = base.filter((f) => [DOCS_DIR, TICKETS_DIR].some((d) => f.path.startsWith(`${d}/`))).reduce((n, f) => n + (f.lines ?? 0), 0);
-    const files = [...base, ...many(1, max("treeLines") - have)];
+describe("the docs tree's totals: report-only, except the pictures", () => {
+  it("reading, tree lines and tree files are counted for the report and never fail a tree, however big", () => {
+    const files = [...lean(), ...Array.from({ length: 3000 }, (_, i) => md(`${TICKETS_DIR}/pages/p${i}.md`, 600)), md("CHANGELOG.md", 9)];
     expect(run(files)).toEqual([]);
-    const bad = run([...base, ...many(1, max("treeLines") - have + 1)]);
-    expect(bad.some((p) => p.includes(`${max("treeLines")} (`) || p.includes(`budget ${max("treeLines")}`))).toBe(true);
-    expect(bad.join("\n")).toContain("tracked markdown lines");
-  });
-  it("tracked files: one over the count fails", () => {
-    const base = lean();
-    const have = base.filter((f) => [DOCS_DIR, TICKETS_DIR].some((d) => f.path.startsWith(`${d}/`))).length;
-    const pad = (n: number): F[] => Array.from({ length: n }, (_, i) => ({ path: `${DOCS_DIR}/pad/f${i}.json` }));
-    expect(run([...base, ...pad(max("treeFiles") - have)])).toEqual([]);
-    expect(run([...base, ...pad(max("treeFiles") - have + 1)]).join("\n")).toContain("tracked files, budget");
+    const t = totals([md("README.md", 10), md("docs/a.md", 7), md("CHANGELOG.md", 99), md(`${AGENTS_DIR}/restart/c.md`, 5), md(`${TICKETS_DIR}/T1-x.md`, 20), { path: "docs/x.json" }, { path: "app/a.ts" }]);
+    expect(t).toEqual({ readingLines: 17, treeLines: 32, treeFiles: 4, pictureBytes: 0 });   // reading: README 10 + a 7 (look-up, restart, tickets left out); tree: docs + tickets
   });
   it("picture bytes: one byte over fails; a picture outside the tree does not count", () => {
     const base = lean().filter((f) => !f.path.endsWith(".png"));
@@ -266,7 +254,7 @@ describe("KEPT_ASSETS cannot rot (keptProblems)", () => {
 });
 
 describe("the real repo", () => {
-  it("the real exception maps hold nothing the real tree no longer needs, and every entry is reported by name", () => {
+  it("every budget holds on the real tree: no ticket over, no log entry over, no stale list entry", () => {
     const problems = checkRepo(repoRoot);
     // the only failures allowed here are leftover picture folders of closed tickets that the cleanup deletes; every budget passes
     expect(problems.filter((p) => !/: its ticket .* is closed \(closed\.tsv\)/.test(p))).toEqual([]);
@@ -276,8 +264,9 @@ describe("the real repo", () => {
     checkRepo(repoRoot);
     expect(Date.now() - t0).toBeLessThan(5000);
   });
-  it("--measure prints the three totals and each exception map", () => {
+  it("--measure prints the report-only totals, each log's longest entry and the README list", () => {
     const out = execFileSync("node", ["tools/check-size.mjs", "--measure"], { cwd: new URL("..", import.meta.url).pathname, encoding: "utf8" });
-    for (const k of ["treeLines:", "treeFiles:", "treePictureBytes:", "README_LONG = {", "TICKET_OVER = {", "MARKDOWN_LONG = {"]) expect(out).toContain(k);
+    for (const k of ["readingLines ", "treeFiles ", "pictureBytes ", "growing logs", "pipeline/docs/RULINGS.md", "README_LONG"]) expect(out).toContain(k);
+    expect(out).not.toContain("TICKET_OVER");
   });
 });
