@@ -24,7 +24,7 @@
 - Help: ZOOM_LINE is wrong on wide web windows (always zoom buttons). Retake its stale web "after" pictures.
 
 ## Next, in order
-1. The ship order below. 0.12.1 starts with T1493 (a fast, obvious path, owner 12-09), then T1494 + T1495 (Rules page looks), then: flaky tests, T1376 pan
+1. The ship order below. 0.12.1 starts with T1493 (a fast, obvious path, owner 12-09), then T1494 + T1495 + T1496 (Rules page looks), then: flaky tests, T1376 pan
    lag + T1154 bench, T1386, T1164, medium tooling (T1166, T558, T1455 ...). T1191 naming rides a data build.
 
 ## The ship order (owner 2026-12-09)
