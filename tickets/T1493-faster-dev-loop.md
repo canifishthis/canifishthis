@@ -1,14 +1,20 @@
-# T1493 — A faster, cheaper dev loop (first in 0.12.1)
+# T1493 — A fast, obvious dev and release path a person can follow (first in 0.12.1)
 
 Status: OPEN — 0.12.1, first (owner 2026-12-09)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1493 | faster dev loop: one test run per tree, gates that run side by side, fewer manual steps | OPEN | — | all 9 items |
+| T1493 | faster dev loop: one test run per tree, gates that run side by side, fewer manual steps | OPEN | — | all 10 items |
 
 Source: owner 2026-12-09, verbatim: "Anything else that would be token saving with minimal impact? Ideally make top
 of 0.12.1 list making workflow more efficient. Like we should be able to develop much faster right now so many
 things make development super slow". T1492 (reviews only when sensitive or large, AGENTS W69) was the first step.
+
+## The goal (owner 2026-12-09)
+
+"All of this should become super streamline and easy so that a human could code and release too. Obvious paths etc
+etc". Done means a person with the repo and the README, no agent, can make a change, check it, merge it, ship
+staging and put a build on Play internal, each with one obvious command that prints the next one.
 
 ## Measured (~/.cache/canifishthis/gate-history.tsv, 2026-12-05 to 12-09, 174 runs)
 
@@ -54,4 +60,12 @@ things make development super slow". T1492 (reviews only when sensitive or large
 8. **The docs budgets stop costing a turn per rule.** AGENTS.md sits at 450/450 (W69 needed a reflow); CHANGELOG is
    T1490. Ask the owner: a new rule replaces an old one, or archive old rules to a page.
 
-Each item ships on its own, with its gate; item 0's table first, then items 1 and 2.
+9. **One front door: `make`.** Today about 160 entry points: 28 in `scripts/`, 24 `deploy/**/*.sh`, 58
+   `app/tools/*.mjs`, 52 package.json scripts; the Makefile has 15 targets (setup ... release, prod). The path a person
+   follows is a handful of targets: `make setup` (a fresh clone or worktree), `make check` (the one gate, item 0),
+   `make pr` (open + gate + merge queue, main or a release branch), `make release-staging` (data, site, smoke, rc),
+   `make play-internal`, `make testflight`. Each prints what it did and the next command; each failure names its
+   fix. Everything else stays callable, but a person never needs it. One page, `docs/SHIPPING.md`, under 60 lines,
+   is that path. Prod stays the owner's (A7), behind its own target.
+
+Each item ships on its own, with its gate; item 0's table first, then items 1, 2 and 9.
