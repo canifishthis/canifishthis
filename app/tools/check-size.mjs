@@ -70,6 +70,7 @@ export const TICKET_OVER = {
 export const MARKDOWN_LONG = {
   "docs/app-integration/T1140-files/multi-part-waters.md": 840,   // 763
   "pipeline/regs/parsing/prompts/CATALOGUE_PARSE_PROMPT.md": 777,   // 706
+  "CHANGELOG.md": 1200,   // 1074; release/0.12.0 only (owner 2026-12-09, "Raise budget on release"): the cut's 368-commit entry. Main keeps 700; the generator fix (keep the newest versions, archive the rest) is a follow-up
 };
 
 /** Markdown outside the tickets folder allowed over BUDGETS.page: path -> its own budget (its size when listed). A page

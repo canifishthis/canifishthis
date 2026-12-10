@@ -271,13 +271,19 @@ export function sameNameLines(waters: readonly NamedWater[],
     const said = g.map((w) => PLACE_WORDS.whichOne(regionWords(w.regions), w.town ? PLACE_WORDS.nearTown(w.town) : null));
     const alike = new Map<string, number[]>();
     said.forEach((s, i) => (alike.get(s) ?? alike.set(s, []).get(s)!).push(i));
+    // (T1425, 0.12.0 site build 2026-12-09) every water that needs a km line is told apart in ONE run per region words, never
+    // one run per alike set: two sets of one region (the Wild Goose Lakes near Spilmouse 4 and those with no town near) each
+    // came out unique inside, and "38.2 km W of 70 Mile House" twice across them (8 such pairs; the web build refused them)
+    const byRegion = new Map<string, NamedWater[]>();
     for (const ix of alike.values()) {
       if (ix.length < 2) { out.set(g[ix[0]!]!.item, said[ix[0]!]!); continue; }
-      const need = ix.map((i) => g[i]!);
+      for (const i of ix) { const r = regionWords(g[i]!.regions); (byRegion.get(r) ?? byRegion.set(r, []).get(r)!).push(g[i]!); }
+    }
+    for (const [r, need] of byRegion) {
       const lost = need.find((w) => !w.pt);
       if (lost) throw new PlaceError(`place: a water called ${lost.name} has no point to tell it apart`);
       const lines = tellApart(need.map((w) => w.pt!), towns, k);
-      need.forEach((w, n) => out.set(w.item, PLACE_WORDS.whichOne(regionWords(w.regions), lines[n] || null)));
+      need.forEach((w, n) => out.set(w.item, PLACE_WORDS.whichOne(r, lines[n] || null)));
     }
   }
   return out;
