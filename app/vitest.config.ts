@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 /**
  * Two projects, because the packages have different needs and one global environment
@@ -115,6 +115,13 @@ const inline = [
 ];
 
 /**
+ * (T1493 step 1) THE SLOW TIER: the `slow` project, files named `*.slow.test.{ts,tsx}` (the six system-text sweeps, 70-163 s
+ * each, and the T1042 year of descriptions). Out of `logic` and `render`, whose tests fail past 60 s (tools/test-time-cap.ts).
+ * A plain `pnpm run test` still runs all three projects; CI is to run it as a job of its own, `--project slow`.
+ */
+const SLOW = "**/*.slow.test.{ts,tsx}";
+
+/**
  * `.web.js` FIRST — this is platform-extension resolution, the thing every react-native-web
  * bundler does and vite does not.
  *
@@ -151,14 +158,16 @@ export default defineConfig({
         test: { name: "logic", environment: "node", server: { deps: { inline } }, testTimeout: 30_000,
                 include: ["packages/core/**/*.test.ts", "packages/data/**/*.test.ts",
                           "packages/ui/**/*.test.ts", "packages/map/**/*.test.ts",
-                          "conformance/**/*.test.ts", "tools/**/*.test.ts"] },
+                          "conformance/**/*.test.ts", "tools/**/*.test.ts"],
+                exclude: [...configDefaults.exclude, SLOW], setupFiles: ["./tools/test-time-cap.ts"] },
         resolve: { alias, extensions },
       },
       {
         // (T1493 B1) 30 s, as the logic tier (vitest's 5 s timed a palette test out at 5108 ms under a gate's load, T1300 E);
         // a test over 60 s outside the slow tier is its own fault (audit2.md), not the machine's
         test: { name: "render", environment: "jsdom", server: { deps: { inline } }, testTimeout: 30_000,
-                setupFiles: ["./tools/render-setup.ts"],
+                setupFiles: ["./tools/render-setup.ts", "./tools/test-time-cap.ts"],
+                exclude: [...configDefaults.exclude, SLOW],
                 // @app/ui is arithmetic and runs in node, EXCEPT its hooks: a hook has to be
                 // mounted to be proved, and the one bug that reached a browser was a render
                 // loop no unit test could see.
@@ -168,6 +177,12 @@ export default defineConfig({
                           "packages/map/**/*.render.test.tsx",
                           // back, everywhere: the app's own wiring (systemBack.native / .web) driving the real Shell
                           "apps/mobile/**/*.test.{ts,tsx}"] },
+        resolve: { alias, extensions },
+      },
+      {
+        // (T1493 step 1) the slow tier: no 60 s cap; each file sets its own environment (the sweeps are jsdom + Chrome)
+        test: { name: "slow", environment: "node", server: { deps: { inline } }, testTimeout: 30_000,
+                include: ["tools/" + SLOW] },
         resolve: { alias, extensions },
       },
     ],

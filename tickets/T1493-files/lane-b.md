@@ -82,13 +82,24 @@ floor (4) is a trade to weigh with step 0's numbers.
   `.then` read one await early under load (#746's first gate); now awaits the prefetch's own promise.
 - #746's first gate (branch before #745) failed on the corridor flake #745 fixed: it occurs in real gates.
 
+## B3 — the slow tier and the 60 s cap
+
+- Tier name: vitest project **`slow`**, files `app/tools/**/*.slow.test.{ts,tsx}`: the six `system-text-sweep.*`
+  shards and `tools/seo/site.days.slow.test.ts` (the T1042 year of descriptions, split out of `site.test.ts`).
+- `logic` and `render` exclude it and load `tools/test-time-cap.ts`: a test over 60 s there fails, naming the way out.
+  Proved with a 61 s scratch test (failed at 61.0 s; a 1 s one beside it passed).
+  Whole suite at load ~40: 1068 files passed; the tier's tests 32-113 s; nothing outside it over 30 s.
+  Not pytest's `slow` marker (never run in CI): the vitest tier is to run on every PR.
+- For lane A: a plain `vitest run` (before_pr, app-ci `--shard=i/6`) still runs all three projects, so nothing drops
+  until a CI job runs `pnpm run test --project slow` and the shards pass `--project logic --project render`.
+- Margin: under a gate's load `water-view-tabs` ran 41 s and `water-map-steps-layout` 46 s; heavier load could tip them
+  over 60 s. Watch step 0's slowest list; move them to the tier by name if they near the cap.
+
 ## Left from step 1 (not done by lane B, with what was found)
 
 - Quarantine marker that opens a ticket and refuses G14's list: not built. Needs a pytest marker and a vitest wrapper
   that still run the test, report it non-blocking with its ticket id, and refuse `test_answers_26.py`, DFO wording,
   goldens and follows by path; the CI reading is lane A's.
-- "Over 60 s outside the slow tier fails": needs a vitest slow project first (six tests run 70-163 s: the
-  system-text sweeps and `tools/seo/site.test.ts`) and CI running it (lane A); then `testTimeout` 60 s elsewhere.
 - T1300 B (PROJ fork crash; OS_ACTIVITY_MODE), C/E (`scripts/tests/heavy.test.sh` cases 29/31 under load), D
   (`chart.render.test.tsx` fixed wait), T1265 (review-tool fork crash, memory, CI blob fetch): not started.
 - heavy.sh admits on memory only (coordinator files it): four gates at once put ~40 busy processes on 18 cores.
