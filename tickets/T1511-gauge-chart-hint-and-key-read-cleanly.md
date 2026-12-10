@@ -1,0 +1,26 @@
+# T1511 — The gauge chart's hint, buttons and key read cleanly (no cut-off text)
+
+Status: OPEN — 0.12.1
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1511 | gauge chart: the "Pinch to zoom" hint whole; the 72 h label true to the span; the two range swatches told apart | OPEN | — | pictures, build |
+
+Source: owner 2026-12-09, phone screenshot of Stave River → Conditions → Flow, 72 h (0.12.0 Play internal,
+versionCode 52), verbatim: "Text cut off here" (marked: the hint above the chart).
+
+What the screenshot shows (Android):
+- The hint "Pinch to zoom. Tap or drag ..." beside "m³/s" wraps; its second line is cut off behind the next row, and
+  the hint shares its row with three square buttons ("-", "+", expand) drawn very faint.
+- "72 h" is picked, yet the chart runs 8 Dec to 19 Dec (the reading, then "CLEVER · 10d"): the label and the span
+  disagree.
+- The key's "normal range" and "10th–90th" swatches are two near-identical dark greys.
+
+What to do:
+1. The hint on one line at 360 dp and large text (T1418), or moved under the chart; never clipped.
+2. The chart's buttons: the map rule says no +/- (owner T367, T1202): ask whether a chart is an exception; if they
+   stay, they read clearly (contrast) and do not crowd the hint.
+3. The span label tells the truth: "72 h" shows 72 h, or the button says what it shows (e.g. the forecast's days).
+4. The two range swatches differ visibly (and pass contrast on the dark theme), matching the chart's bands.
+5. Before/after pictures (phone and web: one chart path); the ui-change skill. Rides with T1509 (the same chart
+   family's key).

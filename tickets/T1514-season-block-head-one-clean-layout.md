@@ -1,0 +1,24 @@
+# T1514 — A season block's head keeps one clean layout when its name is long
+
+Status: OPEN — 0.12.1
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1514 | the Rules season block head: name, source tag, date and the Open/Closed answer in a fixed layout at any name length | OPEN | — | pictures, owner pick, build |
+
+Source: owner 2026-12-09, phone screenshot of Pitt River (Garibaldi Park boundary → Source) → Rules (0.12.0 Play
+internal, versionCode 52), verbatim: "Formatting here is ugly." (marked: the "SALMON AND GAME FISH  B.C. SYNOPSIS"
+row and the "✕Closed" under it).
+
+What the screenshot shows (Android): "Dec 9" alone at the top right; the row "SALMON AND GAME FISH" + the outlined tag
+"B.C. SYNOPSIS" fills the width, so the large "✕Closed" wraps to its own line at the right; "today" sits on another
+line at the left; then the in-season pointer, the year bar. With a short name (Chehalis: "SALMON [DFO]" and
+"✓ Open" on one row, earlier screenshot) the same head fits, so the layout only works for short names.
+
+What to do:
+1. One fixed head for every block, at any name length, at 360 dp and large text (T1418): e.g. line 1 the block's
+   name with its source tag (wrapping inside its own column), line 2 the answer (✓ Open / ✕ Closed) with "today ·
+   Dec 9" beside it, always in the same place. No floating date, no answer wrapping under the tag.
+2. The tag's words checked against the source (T1512: a local closure is not "B.C. SYNOPSIS").
+3. Pictures as options A-D (web first, then the phone); the ui-change skill; a layout test with the longest block
+   name and tag. Rides with T1494 (the same Rules page clean-up) and T1513 (the notice above it).
