@@ -104,6 +104,32 @@ The owner answered all ten questions on 2026-12-09: plan.md § 7.
 
 Each item ships on its own, with its gate; item 0's table first, then items 1, 2 and 9.
 
+## Progress (coordinator)
+
+- 2026-12-10, wave 1 merged: #741 two gates side by side (969 s, 1044 s, both PASS); #744 pipeline shards by time
+  (spread 46 % → 11 %, slowest Tests step 340 → 209 s); #742 step 0 baseline (baseline.md); #743 step 2 part 1 (PR CI
+  −15 %, 9.1 min; target −40 % missed: runner queueing and unbalanced vitest legs); #737 front door; #740 per-unit
+  line budgets (README cap 130); #738 phone-shot; #745 dropped-click flakes (10/224 → 0/168); #746 RPC-timeout
+  rerun tool; #747 lane B notes. #739 claim refs in the queue.
+- Merge queue: wait 0 → 1 min (ruleset 14082789; groups were already max 5 / min 1). `ci ok` becomes the required
+  check, replacing the four `… ok`, when its PR merges (coordinator does it).
+- Red-then-green: ≤19.4 % (25/129 gates 12-05..12-09, upper bound: gate-history has no tree hash). Measured by tree
+  from gate-log.jsonl from now on; step 3 waits for <5 % over a week.
+
+## Finds (open)
+
+- heavy.sh admits on memory only; under load average 30-39 the vitest cap falls to 2 workers (one suite 1384 s).
+  Admit on CPU/load too; weigh a floor of 4 against step 0's numbers.
+- `web-preview.sh` leaves an untracked `data/release` symlink that blocks `before_pr.sh`.
+- `pr-shots/` in staging R2 has no 14-day cleanup.
+- The release preflight stages and non-required workflows write no gate-log line (lane E / lane A).
+- `make pr`, `sync`, `why-red`, `note` are proved only against a fake `gh` / local bare repo, not real GitHub.
+- Post-merge regen `--apply` runs only from `make sync`, not from the plain post-merge / post-rewrite hooks.
+- Not proved on CI: that the shared mini-chain build is shared across xdist workers.
+- CodeQL (#738): `app/tools/testbed/lib/native-crash.mjs:16` builds a RegExp from the app id with only `.` escaped;
+  use `includes` (dev tool, fixed input, no real risk).
+- Unproved: whether #745's wait fix also covers other dropped-click flakes.
+
 ## Owner
 
 - [ ] 2026-11-25 — Tell the repo-move chat the production worker's check result with the new token (still owed since 15:25), and revoke the old token. (from T1041)
