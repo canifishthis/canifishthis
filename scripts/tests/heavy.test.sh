@@ -40,6 +40,11 @@ echo "Filesystem 1024-blocks Used Available Capacity Mounted on"
 echo "/dev/stub1 999999999 1 \$a 1% /System/Volumes/Data"
 echo "/dev/stub2 999999999 1 \$b 1% /private/tmp-vol"
 EOF
+# (T1493) a fake `uptime`: the 1-minute load average is whatever $T/load holds (reset puts a quiet 0.10 back)
+cat > "$T/bin/uptime" <<EOF
+#!/bin/bash
+echo " 10:00  up 3 days,  2 users,  load averages: \$(cat "$T/load") 1.00 1.00"
+EOF
 # (T1161) a fake `caffeinate`: records its arguments, holds nothing (the real one would hold this Mac awake)
 cat > "$T/bin/caffeinate" <<EOF
 #!/bin/bash
@@ -56,7 +61,7 @@ sleep "\${HOLD:-30}" & wait
 echo "end \$1" >> "$T/events"
 EOF
 chmod +x "$T/bin/"* "$T/job.sh"
-echo 80 > "$T/free"; echo 1000 > "$T/fp"; echo $((100 * 1048576)) > "$T/disk"
+echo 80 > "$T/free"; echo 1000 > "$T/fp"; echo $((100 * 1048576)) > "$T/disk"; echo 0.10 > "$T/load"
 
 # $T/H = heavy.sh with the scratch lanes and fast timings. A script that EXECs (a function would run in a subshell
 # when backgrounded), so `"$T/H" … &` puts heavy.sh's own pid in $! and a signal to it reaches the wrapper.
@@ -95,7 +100,7 @@ bad() { echo "  FAIL $1"; fails=$((fails + 1)); }
 check() { local name=$1; shift; if "$@"; then ok "$name"; else bad "$name"; fi; }
 alive() { kill -0 "$1" 2>/dev/null; }
 reset() { rm -rf "$T"/heavy-job*.lock* "$T"/heavy-last-* "$T"/heavy-pool.queue "$T"/*.pid "$T/events" "$T"/*.out "$T"/go.* "$T/disk_tmp" "$T/caffeinate.args"; echo 80 > "$T/free"; echo 1000 > "$T/fp"
-          echo $((100 * 1048576)) > "$T/disk"; }
+          echo $((100 * 1048576)) > "$T/disk"; echo 0.10 > "$T/load"; }
 L=$T/heavy-job.lock
 
 echo "heavy.sh test: $HEAVY"
@@ -607,6 +612,28 @@ reset
 rm -f "$T/heavy-history.tsv"
 H hist 10 -- bash -c "exit 7" > "$T/hist.out" 2>&1
 check "one line, rc 7, never paused" bash -c "[ \$(wc -l < '$T/heavy-history.tsv') -eq 1 ] && awk -F'\t' '\$2 == \"hist\" && \$3 ~ /^[0-9]+\$/ && \$4 ~ /^[0-9]+\$/ && \$5 == 7 && \$6 == 0 {f=1} END {exit !f}' '$T/heavy-history.tsv'"
+
+echo "34. (T1493) admission waits on load per core too: a pool job and an explicit lane wait, then start; 0 turns it off"
+reset; echo 99999 > "$T/load"
+LANE=pool "$T/H" busy 10 -- "$T/hold.sh" ld > "$T/ld.out" 2>&1 & lp=$!
+until_ "grep -q 'per core > 2.0' $T/ld.out" 50
+check "pool: says the load is over the limit and holds no slot" bash -c "grep -q 'pool: load .* per core > 2.0 (HEAVY_MAX_LOAD_PER_CORE)' '$T/ld.out' && ! ls -d '$T'/heavy-job*.lock >/dev/null 2>&1"
+echo 0.10 > "$T/load"
+started_ ld
+check "pool: starts once the load settles" grep -q ' busy ' "$S1/owner"
+go ld; wait "$lp"
+reset; echo 99999 > "$T/load"
+"$T/H" lane 10 -- "$T/hold.sh" ll > "$T/ll.out" 2>&1 & lp=$!
+until_ "grep -q 'waiting for the machine to settle' $T/ll.out" 50
+check "lane: waits while the load is over the limit (no start)" bash -c "grep -q 'per core > 2.0' '$T/ll.out' && ! grep -q 'start (free' '$T/ll.out'"
+echo 0.10 > "$T/load"
+started_ ll
+go ll; wait "$lp"
+reset; echo 99999 > "$T/load"
+HEAVY_MAX_LOAD_PER_CORE=0 "$T/H" off 10 -- "$T/hold.sh" lo > "$T/lo.out" 2>&1 & lp=$!
+started_ lo
+check "HEAVY_MAX_LOAD_PER_CORE=0 admits at any load" grep -q 'start (free' "$T/lo.out"
+go lo; wait "$lp"
 
 echo "heavy.test: $fails failed in $((SECONDS - t0)) s"
 (( fails == 0 ))

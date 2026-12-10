@@ -52,7 +52,7 @@ fails when one is not).
 ## Machine and data
 | script | what |
 |---|---|
-| `heavy.sh` | run ONE memory-heavy job at a time per lane, with a free-memory guard; every build goes through it (AGENTS 18, A5). Waiters are served first come, first served (T1225). `--status` shows the lanes and marks a holder past an hour as a long holder: a server that never ends (`expo start`, a dev server) does not belong on a heavy lock |
+| `heavy.sh` | run ONE memory-heavy job at a time per lane, with a free-memory guard and a load-per-core wait (T1493, HEAVY_MAX_LOAD_PER_CORE); every build goes through it (AGENTS 18, A5). Waiters are served first come, first served (T1225). `--status` shows the lanes and marks a holder past an hour as a long holder: a server that never ends (`expo start`, a dev server) does not belong on a heavy lock |
 | `release-gate.sh` | (T1367) the Android release gate: the release APK (R8 on) walks saved-spots, spots, new-screens, explore and crash through `heavy.sh`; prints `release-gate: PASS` or `FAIL` (a FATAL EXCEPTION, an ANR or a recorded app death stops the Play upload); `docs/runbooks/android-release-gate.md` |
 | `start-workflow.sh` | start a GitHub workflow and print its run id (never a schedule) |
 | `hydat-fetch.sh` | one HYDAT release, downloaded resumably and checked, then extracted |
