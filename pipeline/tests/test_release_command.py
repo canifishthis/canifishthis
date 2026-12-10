@@ -94,6 +94,19 @@ def world(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(R, "git_dirty", lambda: list(w["dirty"]))
     monkeypatch.setattr(R, "git_head", lambda: w.get("head", "abc123"))
     monkeypatch.setattr(R, "run_cmd", run_cmd)
+    # (T1493) a rehearsal puts the re-cut paths back by REMOVING and copying them (`snapshot` / `restore`). On the
+    # checkout itself that emptied app/packages/data/dev/regs-release for a moment, under the app suite of another
+    # gate on the same tree (#756). The world's re-cut writes nothing (`run_cmd`), so on the checkout nothing is kept;
+    # a test that points REPO_ROOT at its own folder gets the real snapshot.
+    real_snapshot, checkout = R.snapshot, Path(R.REPO_ROOT).resolve()
+    w["snapshots"] = []
+
+    def snapshot(roots, into):
+        if Path(R.REPO_ROOT).resolve() != checkout:
+            return real_snapshot(roots, into)
+        w["snapshots"].append(tuple(roots))
+        return []
+    monkeypatch.setattr(R, "snapshot", snapshot)
 
     def fast_fail(base=None, env=None):
         w["fast_fails"] += 1
@@ -1902,6 +1915,20 @@ def test_the_rehearsal_on_a_candidate_with_rehearse_follows_leaves_them_to_it(wo
     world["tree"] = "t2"
     assert R.main(["--staging", "--dry-run", "--rehearse-follows"]) == 0
     assert world["fast_fail_env"].get(R.FOLLOWS_NEXT) == "1"
+
+
+def test_a_world_rehearsal_leaves_the_checkouts_fixtures_in_place(world):
+    """(T1493) the world's rehearsal never removes and re-copies the checkout's re-cut paths: the committed regs
+    fixture keeps its inode (a gate beside this run read the folder empty, #756)."""
+    from pipeline import release_follows as RF
+    fixture = Path(R.REPO_ROOT) / "app/packages/data/dev/regs-release"
+    inodes = lambda: sorted(p.stat().st_ino for p in fixture.rglob("*"))
+    before = inodes()
+    world["differs"] = True
+    assert _staging() == 1
+    world["tree"] = "t2"
+    assert R.main(["--staging", "--dry-run", "--rehearse-follows"]) == 0
+    assert world["snapshots"] == [RF.paths_of(RF.RECUT)] and inodes() == before
 
 
 def test_the_live_data_tier_runs_once_on_the_candidate_in_chunks(world):
