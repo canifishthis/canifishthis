@@ -139,8 +139,8 @@ def test_app_vitest_is_sharded_and_every_file_runs_in_exactly_one_leg():
     runs = [s["run"] for s in job["steps"] if "run" in s]
     n = "${{ strategy.job-total }}"
     assert runs == [f"node tools/vitest-shards.mjs {n}",
-                    f"pnpm run test --shard=${{{{ matrix.shard }}}}/{n} --reporter=default --reporter=json"
-                    " --outputFile.json=../vitest-shard.json",
+                    # (T1493 A item 4) one rerun only for the worker RPC timeout with every test passed (G14)
+                    f"node tools/vitest-rpc-rerun.mjs --shard=${{{{ matrix.shard }}}}/{n} --json-out ../vitest-shard.json",
                     f"node tools/vitest-shards.mjs {n} --ran ${{{{ matrix.shard }}}} ../vitest-shard.json",
                     # (T1493 step 0) the leg's slowest tests on its summary (measurement only)
                     "python3 ../scripts/gate_log.py slowest ../vitest-shard.json"], runs
