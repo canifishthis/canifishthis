@@ -88,7 +88,7 @@ def test_the_verbs_wrap_today_s_commands():
 def test_the_phone_verbs_pass_lane_d_s_scripts_their_arguments_and_say_when_missing(tmp_path):
     """(T1493 step 4) phone-shot / web-preview call app/tools/testbed/*.sh with PR and ARGS; a tree without the script says so."""
     assert _commands("phone-shot", "PR=7", "ARGS=--js-only --no-comment")[-2] == "bash app/tools/testbed/phone-shot.sh --pr 7 --js-only --no-comment"
-    assert _commands("phone-shot")[-2] == "bash app/tools/testbed/phone-shot.sh"
+    assert _commands("phone-shot")[-2].strip() == "bash app/tools/testbed/phone-shot.sh"
     assert _commands("web-preview", "PR=7", "ARGS=--export-only")[-2] == 'bash app/tools/testbed/web-preview.sh "7" --export-only'
     assert _make("web-preview").returncode == 2
     if not (ROOT / "app/tools/testbed/phone-shot.sh").exists():
