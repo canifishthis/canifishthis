@@ -7,13 +7,20 @@
 The counter is `~/.canifishthis/build-counter`: one integer, the last number handed out. A claim is max(the counter,
 app.json's android.versionCode and ios.buildNumber, the last Play and TestFlight uploads (`play-last-version-code`,
 `testflight-last-build`, which the build scripts write), `--floor`: what the caller read live, e.g. Play's
-`--max-version-code`) + 1, under a lock. One rc build takes ONE number for both stores (`make rc`, pipeline/rc.py).
+`--max-version-code`, and App Store Connect's highest CFBundleVersion) + 1, under a lock. One rc build takes ONE
+number for both stores (`make rc`, pipeline/rc.py); so does one PR build (`make pr-build`, pipeline/pr_build.py).
 Refused, never repaired: a counter file that is not one positive integer. A missing one is seeded (said in one line).
+
+The stores' live highest (the floor), asked by `make rc` and `make pr-build` before a claim: `play_highest` (Play's
+highest versionCode on any track, deploy/staging/play-upload.py --max-version-code) and `asc_highest` (App Store
+Connect's highest build of the app, deploy/staging/testflight-distribute.mjs --max-build). A store that cannot be asked
+is Refused, naming why: never read as 0. The iPhone's escape is the caller's `--no-asc-floor=<reason>`, printed.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -85,6 +92,30 @@ def check(n: int, platform: str, secrets: Path, floor: int = 0) -> None:
     if n <= max(store, floor):
         raise Refused(f"build number {n} is not above {platform}'s last ({STORE_LAST[platform]} {store}, "
                       f"live {floor}): build numbers only go up (W48)")
+
+
+PKG = "ca.canifishthis.app"
+
+
+def _ask(argv: list[str], store: str) -> int:
+    """One store's live highest build number, printed alone on stdout by `argv`; anything else is Refused."""
+    got = subprocess.run(argv, cwd=REPO_ROOT, capture_output=True, text=True)
+    out = got.stdout.strip()
+    if got.returncode != 0 or not out.isdigit():
+        raise Refused(f"could not ask {store} for its highest build number (exit {got.returncode}: "
+                      f"{(got.stderr.strip() or out)[-300:]})")
+    return int(out)
+
+
+def play_highest(py: str) -> int:
+    """Play's highest versionCode on any track (deploy/staging/play-upload.py --max-version-code)."""
+    return _ask([py, "deploy/staging/play-upload.py", "--package", PKG, "--max-version-code"], "Play")
+
+
+def asc_highest(node: str = "node") -> int:
+    """App Store Connect's highest CFBundleVersion of the app, any version, expired builds too
+    (deploy/staging/testflight-distribute.mjs --max-build; ~/.canifishthis/asc-api-key.json). 0: the app has no build."""
+    return _ask([node, "deploy/staging/testflight-distribute.mjs", "--max-build"], "App Store Connect")
 
 
 def main(argv: list[str] | None = None) -> int:

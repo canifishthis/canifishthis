@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { test } from 'node:test';
-import { ascClient, AscError, distribute, isRcNotes, setInternalNotes, makeJwt, parseArgs, pickGroup, whatToTestFor } from './testflight-distribute.mjs';
+import { ascClient, AscError, distribute, isRcNotes, setInternalNotes, makeJwt, maxBuildNumber, parseArgs, pickGroup, whatToTestFor } from './testflight-distribute.mjs';
 
 const dec = (s) => JSON.parse(Buffer.from(s, 'base64url').toString());
 
@@ -240,4 +240,19 @@ test('the internal notes are set on the build and touch no group or review; only
   await setInternalNotes({ asc: f.asc, version: '0.8.3', build: '39', text: RC, sleep: async () => {}, log: () => {} });
   assert.deepEqual(writes(f.calls), ['PATCH /v1/betaBuildLocalizations/l1']);
   await assert.rejects(setInternalNotes({ asc: f.asc, version: '0.8.3', build: '39', text: 'Version 1', log: () => {} }), /takes the rc list/);
+});
+
+test('(T1493) --max-build: the highest build number of the app over every version and page; 0 with none; a non-digit one refused', async () => {
+  const seen = [];
+  const asc = (builds) => ({
+    get: async (p) => { seen.push(p); return { data: [{ id: 'app1', attributes: { bundleId: 'ca.canifishthis.app' } }] }; },
+    all: async (p) => { seen.push(p); return builds.map((v, i) => ({ id: `b${i}`, attributes: { version: v } })); },
+  });
+  assert.equal(await maxBuildNumber({ asc: asc(['9', '51', '50', '7']) }), 51);   // numeric, never string order ('9' > '51')
+  assert.match(seen[1], /^\/v1\/builds\?filter\[app\]=app1&/);
+  assert.equal(await maxBuildNumber({ asc: asc([]) }), 0);
+  await assert.rejects(maxBuildNumber({ asc: asc(['51', '1.2']) }), /build b1 has build number "1\.2", not whole digits/);
+  const none = { get: async () => ({ data: [] }), all: async () => [] };
+  await assert.rejects(maxBuildNumber({ asc: none }), /no app with bundle id/);
+  assert.equal(parseArgs(['--max-build']).maxBuild, true);
 });

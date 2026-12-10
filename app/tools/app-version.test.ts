@@ -51,6 +51,14 @@ describe("the app's version", () => {
     expect(cfg).toMatch(/rc: process\.env\.EXPO_PUBLIC_APP_RC,\n\s*dataRid: process\.env\.EXPO_PUBLIC_DATA_RID,/);
   });
 
+  // (T1493 § 7.7) a PR build (make pr-build) sets its label in EXPO_PUBLIC_APP_RC; the PR head carries no tag
+  it("the stamp: a PR build's label from the environment, validated; the version stays app.json's", () => {
+    const day = new Date("2026-12-10T12:00:00Z");
+    const s = versionStamp(app, { EXPO_PUBLIC_APP_RC: `${app.version}-pr735.1` }, () => "", day, () => "");
+    const v = resolveAppVersion({ version: s.EXPO_PUBLIC_APP_VERSION, rc: s.EXPO_PUBLIC_APP_RC, dataRid: s.EXPO_PUBLIC_DATA_RID });
+    expect([v.version, v.rc, v.dataRid]).toEqual([app.version, `${app.version}-pr735.1`, null]);
+  });
+
   it("what the stamp sets is what About says", () => {
     const s = versionStamp(app, {}, () => "abcdef1234567890", new Date("2026-10-28T12:00:00Z"));
     const v = resolveAppVersion({ version: s.EXPO_PUBLIC_APP_VERSION, build: s.EXPO_PUBLIC_APP_BUILD_NUMBER_ANDROID,

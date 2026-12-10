@@ -14,6 +14,10 @@
 //               replaces it. A file that is itself the rc list is refused.
 //   --internal-notes FILE   alone (no group, no review): set the build's "What to Test" to FILE (make rc's list, internal testers)
 //   --dry-run   reads App Store Connect (GET only, it still waits for processing) and prints every change it would make
+//   --max-build alone (T1493 § 7.7): print App Store Connect's highest CFBundleVersion of the app (every version, expired
+//               builds too; 0 when it has none) and change nothing: the iPhone's floor for the build counter
+//               (pipeline/build_counter.py asc_highest; build-ios-testflight.sh). A build number that is not whole digits
+//               is refused, named (a floor read wrongly would let a number be used twice)
 //
 // Steps (App Store Connect API v1, an ES256 JWT signed here with node:crypto, no dependency):
 //   1. the app by bundle id ca.canifishthis.app; the build by app + version + build number;
@@ -63,6 +67,21 @@ export class AscError extends Error {}
 
 /** `make rc`'s what-to-test list starts with this (pipeline/rc.py NOTES_HEAD); it is for internal testers only. */
 export const isRcNotes = (t) => /^\s*What to test \(/.test(t ?? '');
+
+/** (T1493 § 7.7) App Store Connect's highest build number (CFBundleVersion) of the app, any version; 0 when none. */
+export async function maxBuildNumber({ asc }) {
+  const apps = await asc.get(`/v1/apps?filter[bundleId]=${encodeURIComponent(BUNDLE_ID)}&limit=2`);
+  const app = apps?.data?.find((a) => a.attributes?.bundleId === BUNDLE_ID);
+  if (!app) throw new AscError(`App Store Connect has no app with bundle id ${BUNDLE_ID} (or the key cannot see it)`);
+  const builds = await asc.all(`/v1/builds?filter[app]=${app.id}&fields[builds]=version&limit=200`);
+  let max = 0;
+  for (const b of builds) {
+    const v = String(b?.attributes?.version ?? '');
+    if (!/^\d+$/.test(v)) throw new AscError(`App Store Connect build ${b?.id} has build number "${v}", not whole digits: the highest cannot be read`);
+    max = Math.max(max, Number(v));
+  }
+  return max;
+}
 
 /** (internal only) the build's "What to Test" := text, once the build is processed; the group and Beta App Review are never touched. */
 export async function setInternalNotes({ asc, version, build, text, maxWaitMs = 45 * 60_000, pollMs = 30_000, now = () => Date.now(),
@@ -321,6 +340,7 @@ export function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--dry-run') o.dryRun = true;
+    else if (a === '--max-build') o.maxBuild = true;
     else if (['--version', '--build', '--group', '--max-wait-min', '--poll-s', '--notes-file', '--internal-notes'].includes(a)) {
       if (argv[i + 1] == null) throw new AscError(`${a} needs a value`);
       const v = (o[a.slice(2)] = argv[++i]);
@@ -340,7 +360,6 @@ async function main() {
   const appJson = JSON.parse(readFileSync(join(REPO, 'app/apps/mobile/app.json'), 'utf8')).expo;
   const version = o.version ?? appJson.version;
   const build = o.build ?? readTrim(join(SECRETS, 'testflight-last-build'));
-  if (!/^\d+$/.test(build)) throw new AscError(`no build number: pass --build N (${join(SECRETS, 'testflight-last-build')} is missing or not a number)`);
   const groupName = o.group ?? (readTrim(join(SECRETS, 'testflight-external-group')) || null);
   const keyFile = join(SECRETS, 'asc-api-key.json');
   if (!existsSync(keyFile)) throw new AscError(`missing ${keyFile} (build-ios-testflight.sh's header)`);
@@ -353,6 +372,9 @@ async function main() {
     if (!tok || Date.now() - tokAt > 10 * 60_000) { tok = makeJwt({ keyId: k.key_id, issuerId: k.issuer_id, privateKeyPem: pem }); tokAt = Date.now(); }
     return tok;
   };
+  // (T1493) --max-build prints only the number on stdout: its retry notes go to stderr
+  if (o.maxBuild) { console.log(await maxBuildNumber({ asc: ascClient({ token, log: console.error }) })); return; }
+  if (!/^\d+$/.test(build)) throw new AscError(`no build number: pass --build N (${join(SECRETS, 'testflight-last-build')} is missing or not a number)`);
   const asc0 = () => ascClient({ token, log: console.log });
   if (o['internal-notes']) {
     const f = o['internal-notes'];

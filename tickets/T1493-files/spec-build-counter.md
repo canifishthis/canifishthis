@@ -30,8 +30,22 @@ numbers only go up), 34b (R8 stays in build-apk.sh, untouched), 34d (no UI in th
 
 - `python -m pipeline.build_counter peek|claim [--floor N]`, `check N --platform android|ios [--floor N]`.
 - `build-apk.sh --play`: `BUILD_NUMBER` set → `check` it, else `claim --floor $ONPLAY` (dry run: `peek`).
-- `build-ios-testflight.sh`: the same, no live floor (App Store Connect is not asked yet: next).
+- `build-ios-testflight.sh`: the same, its live floor App Store Connect's highest build (lane P:
+  `testflight-distribute.mjs --max-build`, every version, expired too); cannot ask = stop, `--no-asc-floor=<reason>`
+  goes on, printed. `make rc` and `make pr-build` claim above max(Play's, App Store Connect's) (`NO_ASC_FLOOR="<why>"`).
 - The store files (`play-last-version-code`, `testflight-last-build`) stay: the scripts write them after an upload.
+
+## PR builds (lane P, § 7.7: `make pr-build PR=<n>`, `pipeline/pr_build.py`)
+
+Open PR into main, not a fork, CI green on its head (`ci_status.py --strict`) → a detached temp worktree at the head
+(`worktree-setup.sh`) → claim ONE number → label `<app.json version>-pr<N>.<k>` (k from the PR's own build comments:
+`<!-- pr-build label=… build=… sha=… -->`, posted at the claim, edited at the end) → `build-apk.sh --play --pr-build=<label>`
+→ `build-ios-testflight.sh --no-distribute --pr-build=<label>` → comment "on both" → TestFlight internal What to Test.
+The label rides `EXPO_PUBLIC_APP_RC` (core accepts `v<x.y.z>-rc.<n>` or `<x.y.z>-pr<n>.<k>`; About shows `pr735.1`) and
+is the AAB's versionName; CFBundleShortVersionString and app.json's version stay x.y.z. `--pr-build` never commits,
+tags, emails, or writes play.json / app/ios/*.json / last-sha files, and skips the changelog and rc checks (said); it
+writes play/<versionCode>.json and both store counters. Reruns: `FROM=android|ios|done|notes BUILD_NUMBER=<n>` (the
+label from the comment; refused when the PR head moved). Notes: `lane-p.md`.
 
 ## Fails closed
 

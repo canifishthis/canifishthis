@@ -42,6 +42,7 @@ def repo(tmp_path: Path, monkeypatch) -> Path:
     monkeypatch.setattr(bc.claim, "__defaults__", (app, 0))
     monkeypatch.setattr(bc.peek, "__defaults__", (app, 0))
     monkeypatch.setattr(rc, "play_highest", lambda py: 0)
+    monkeypatch.setattr(bc, "asc_highest", lambda node="node": 0)
     monkeypatch.setattr(rc, "app_version", lambda: "0.12.0")
     return r
 
@@ -215,3 +216,23 @@ def test_the_claim_is_above_play_s_live_highest_and_stops_when_play_cannot_be_as
         rc.rc(start="claim", py=_fake_py(tmp_path, "echo 'no service account' >&2; exit 1"), runner=Runner())
     assert counter.read_text() == "71\n"
     assert rc.rc(dry=True, start="claim", py=_fake_py(tmp_path, "exit 9"), runner=Runner()) == 0   # a dry run asks nobody
+
+
+def test_the_claim_is_above_app_store_connect_s_highest_too_and_its_escape_is_said(repo, tmp_path, monkeypatch, capsys):
+    """(T1493 § 7.7) the iPhone's floor: App Store Connect's highest build, any machine's upload; not asked = stop."""
+    _tag_rc(repo)
+    monkeypatch.setattr(bc, "asc_highest", lambda node="node": 80)
+    run = Runner()
+    assert rc.rc(start="claim", runner=run) == 0
+    assert [e["BUILD_NUMBER"] for n, e in run.calls if n in ("android", "ios")] == ["81", "81"]
+
+    def refused(node="node"):
+        raise bc.Refused("could not ask App Store Connect for its highest build number (exit 1: no key)")
+    monkeypatch.setattr(bc, "asc_highest", refused)
+    with pytest.raises(rc.Stop, match=r"could not ask App Store Connect.*nothing claimed.*NO_ASC_FLOOR.*FROM=claim"):
+        rc.rc(start="claim", runner=Runner())
+    assert (bc.secrets_dir() / "build-counter").read_text() == "81\n"
+    run = Runner()
+    assert rc.rc(start="claim", runner=run, no_asc_floor="Apple is down") == 0
+    assert "App Store Connect NOT asked for its highest build (--no-asc-floor): Apple is down" in capsys.readouterr().out
+    assert rc.plan(False, "py", "Apple is down")["ios"][-1] == "--no-asc-floor=Apple is down"

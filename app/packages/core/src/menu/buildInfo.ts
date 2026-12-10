@@ -14,8 +14,8 @@ export const BUILD_INFO_WORDS = {
 /** One row of About's versions table. */
 export interface AboutVersionRow { readonly label: string; readonly value: string }
 
-/** "v0.12.0-rc.3" -> "rc.3" */
-const rcShort = (rc: string) => rc.replace(/^v\d+\.\d+\.\d+-/, "");
+/** "v0.12.0-rc.3" -> "rc.3"; (T1493 § 7.7) a PR build's "0.12.1-pr735.1" -> "pr735.1" */
+const rcShort = (rc: string) => rc.replace(/^v?\d+\.\d+\.\d+-/, "");
 
 /**
  * About's app and data rows. `version`: the build's facts (absent: today's rows); `base`: today's Version value
