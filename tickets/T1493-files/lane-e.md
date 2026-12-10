@@ -15,8 +15,8 @@ read LATEST); (2) checks stopped (the binding diff); (3) follows 1297 s, then st
 
 - `release.STAGE7_INPUTS` + `check_inputs` (preflight row `inputs`): HYDAT daily, the gauge feeds and clim.json,
   the DFO feed folder, sql.js's two wasm files, the basemap file at the sidecar's bytes, `gh auth`, rclone `r2:`.
-  In a fresh worktree it names four missing inputs in under a second; 0.12.0 found the first after ~36 min of
-  stages (run 3: preflight 13 s + checks + follows 1297 s). `test_release_inputs.py` reads upload.sh: a new local
+  In a fresh worktree it names four missing inputs in under a second; 0.12.0 found the first after 1321 s of
+  stages (run 3: preflight 13 s, checks 10 s, follows 1297 s). PR #751. `test_release_inputs.py` reads upload.sh: a new local
   input there without a preflight row fails (mutation-checked: dropping the HYDAT row fails it).
 - The run-timing base is left to stage 7 (`staging_prechecks`): the build writes it, so preflight would stop a
   first build wrongly.
@@ -30,3 +30,18 @@ read LATEST); (2) checks stopped (the binding diff); (3) follows 1297 s, then st
   vacuous test assertion. Left, said: six `ci` steps run tests with `--with-data` (smoke set, silent skips, curated
   writer, mini chain, test-env contract, make verbs); nothing found reads local state, but their `ci` tag rests on
   those tests staying tree-only. Step 7 should re-read them before any proof skips them.
+
+## E2: resume, summary lines, follows keyed on the candidate, G6 tiers
+
+- `run.stopped` (stage, at, what, head, rid) is written on a stop and dropped once that stage passes; a rerun opens
+  with "resuming: the last run stopped at …". `summary.txt` beside the ledger: one line per stage of the latest run
+  (9 lines on a stop at stage 7). One gate-log line per stage, `release:<stage>`, written once at the run's end (one
+  `du`, not seven); never this Mac's log under pytest.
+- The follows tests' pass: `{fingerprint, head, at, scope, tiers}`; it stands only for the same content, under 24 h,
+  with nothing moved since but docs-only paths or the release's own refreshed paths. Before: the r-id alone, so a fix
+  committed after the pass (0.12.0 runs 4-5) never ran on the candidate.
+- G6: `pipeline slow tier` (`pytest-chunked.sh -- -m slow`, heavy.sh) runs beside the data tier, both even under
+  `--no-follow-tests`; the promote refuses without both. Not measured here: the slow tier's wall on real data
+  (97 chunks; it runs in parallel with the app suite, so it adds to follows only past the app suite's ~20 min).
+- Quiet: a passing check prints one line; a failed one its last 60 lines. The chunked tiers are named by test from
+  each chunk's `FAILED`/`ERROR` summary line.

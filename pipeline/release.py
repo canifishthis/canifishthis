@@ -114,7 +114,12 @@ already done for this release):
                all of them on a built candidate and puts the fixtures back). (d) THE PUSH GATE: the commits the release made must be on GitHub before the upload — it
                stops ONCE with the one push command, or pushes them itself with `--push` (only when every unpushed
                commit is its own). The upload's sync-inputs.sh only verifies the matches.
-  6 promote    LATEST := the candidate (CANDIDATE removed). Only here does the live release pointer move, so a failed
+               (T1493 step 6) The tests' pass is keyed on the candidate's content and the code, under 24 h old
+               (`tests_still_good`); the `slow` tier runs beside the data tier, and both run even under
+               `--no-follow-tests` (G6). A passing check prints one line; a failed one its last lines; every log stays
+               under checks/<r-id>/tests/. Each stage's line goes to data/generated/release/summary.txt.
+  6 promote    (T1493 G6) refused unless the data tier and the slow tier passed on this candidate. Then
+               LATEST := the candidate (CANDIDATE removed). Only here does the live release pointer move, so a failed
                check leaves LATEST untouched.
   7 staging    the upload's own first refusals asked up front (`staging_prechecks`: the run-timing base names the
                release's tiles, `gh` is logged in, the rclone remote is there), then
@@ -772,18 +777,32 @@ def app_check_steps() -> list[str]:
     return RF.app_check_steps()
 
 
-def follow_tests_cmds(py: list[str], out: Path) -> list[tuple[str, list[str], Path | None]]:
+#: (T1493 step 6, G6) the two data tiers' labels: run on every candidate, even under --no-follow-tests; the promote
+#: refuses without both passing for this candidate (`tiers_passed`)
+TIERS = ("pipeline data tier", "pipeline slow tier")
+
+
+def follow_tests_cmds(py: list[str], out: Path, tiers_only: bool = False) -> list[tuple[str, list[str], Path | None]]:
     """(label, command, its report file or None) for every check run on the candidate after the re-cut: the pipeline
     tests found by rule, then (T680) the WHOLE app check — the app suite and the worker suite (through heavy.sh: they
-    read the whole release) and each `check:fast` gate on its own — so every failure is found in one pass."""
+    read the whole release) and each `check:fast` gate on its own — so every failure is found in one pass; last
+    (G6) the two data tiers, `TIERS`. `tiers_only` (--no-follow-tests): the tiers alone."""
     def heavy(name: str) -> list[str]:          # (T1409) one heavy.sh label per suite: they run side by side
         return ["bash", "scripts/heavy.sh", f"release-follow-{name}", "30", "--"]
+    tiers = [(TIERS[0], heavy("data-tier") + data_tier_cmd(), None),
+             (TIERS[1], heavy("slow-tier") + RF.slow_tier_cmd(), None)]
+    if tiers_only:
+        return tiers
     return ([("pipeline", heavy("pipeline") + RF.pipeline_tests_cmd(py, out / "pipeline.xml"), out / "pipeline.xml")]
             if py else []) \
         + [("app", heavy("app") + RF.app_suite_cmd(out / "app.json"), out / "app.json"),
            ("worker", heavy("worker") + RF.worker_suite_cmd(out / "worker.json"), out / "worker.json")] \
         + [(f"app gate {s}", RF.app_check_cmd(s), None) for s in app_check_steps()] \
-        + [("pipeline data tier", heavy("data-tier") + data_tier_cmd(), None)]
+        + tiers
+
+
+#: (T1493 step 6) the lines of a failed check's log printed under its command (the whole log stays on disk)
+FAILED_TAIL = 60
 
 
 def _log_of(out: Path, label: str) -> Path:
@@ -797,7 +816,7 @@ def _lanes(cmds: list) -> list[list]:
     return [[c] for c in cmds if not c[0].startswith("app gate ")] + ([gates] if gates else [])
 
 
-def candidate_failures(rid: str, env: dict) -> list[str]:
+def candidate_failures(rid: str, env: dict, tiers_only: bool = False) -> list[str]:
     """(T680) run every check of `follow_tests_cmds` on the candidate `rid` — each one, whatever the one before did —
     and return EVERY failure, one line each (a test by name where its report says so; else the check and its rc: a
     failure is never dropped for want of a report)."""
@@ -805,7 +824,7 @@ def candidate_failures(rid: str, env: dict) -> list[str]:
     shutil.rmtree(out, ignore_errors=True)       # last run's reports must not speak for this one
     out.mkdir(parents=True, exist_ok=True)
     py, _app = follow_tests()
-    cmds = follow_tests_cmds(py, out)
+    cmds = follow_tests_cmds(py, out, tiers_only=tiers_only)
 
     def lane(checks: list) -> dict:
         """(T1409) one lane's checks in order, each one's output held in its own log; {label: rc}."""
@@ -823,10 +842,15 @@ def candidate_failures(rid: str, env: dict) -> list[str]:
         for f in as_completed(futs):
             got = f.result()
             for label, cmd, _report in futs[f]:
-                print(f"    $ {' '.join(rel(c) if c.startswith(str(REPO_ROOT)) else c for c in cmd)}", flush=True)
                 log = _log_of(out, label)
-                print(log.read_text(errors="replace") if log.is_file() else "", end="", flush=True)
-                print(f"    [{label}: rc={got[label]}]", flush=True)
+                # (T1493 step 6) QUIET: a check that passed is one line, its log kept on disk; a failed one shows its
+                # command and its last lines (the 0.12.0 log ran to 555 KB, most of it passing suites' output)
+                if got[label]:
+                    print(f"    $ {' '.join(rel(c) if c.startswith(str(REPO_ROOT)) else c for c in cmd)}", flush=True)
+                    tail = log.read_text(errors="replace").splitlines()[-FAILED_TAIL:] if log.is_file() else []
+                    print("".join(f"      {ln}\n" for ln in tail), end="", flush=True)
+                print(f"    [{label}: rc={got[label]}] {'passed' if not got[label] else 'FAILED'}, log {rel(log)}",
+                      flush=True)
             rcs.update(got)
     fails: list[str] = []
     for label, cmd, report in cmds:
@@ -834,6 +858,8 @@ def candidate_failures(rid: str, env: dict) -> list[str]:
         if not rc:
             continue
         named: list[str] = []
+        if report is None and label in TIERS and _log_of(out, label).is_file():
+            named = RF.log_failures(_log_of(out, label))     # (T1493 step 6) a chunked tier, named by test
         if report is not None and report.is_file():
             try:
                 named = RF.report_failures(report)
@@ -1745,8 +1771,8 @@ def follows_run_them(ctx: Ctx) -> bool:
     cand = built_candidate(ctx)
     if ctx.rehearsal:
         return ctx.rehearse_follows and (cand is not None or ctx.build)
-    tests = ((((ctx.led.get("releases") or {}).get(cand or "") or {}).get("follows") or {}).get("tests") or {})
-    return not (cand and tests.get("release") == cand)
+    r = ((ctx.led.get("releases") or {}).get(cand or "") or {})
+    return not (cand and tests_still_good(r, cand)[0])
 
 
 def check_fast_fail(ctx: Ctx) -> Finding:
@@ -2177,26 +2203,78 @@ def stage_recut(ctx: Ctx, rid: str, r: dict) -> str:
     return f"fixtures re-cut on {rid}: {len(changed)} path(s) committed {head[:12]} ({kind})"
 
 
+#: (T1493 step 6, G4) a pass of the tests on the candidate is good this long; older, they run again
+TESTS_MAX_AGE_H = 24
+
+
+def tests_still_good(r: dict, rid: str, tiers_only: bool = False) -> tuple[bool, str]:
+    """(T1493 step 6) FOLLOWS KEYED ON THE CANDIDATE: may the recorded pass of the tests on `rid` stand for this run?
+    Only when it is for this candidate's content (`fingerprint`, recorded by the checks stage), under 24 h old (G4), and
+    HEAD has moved since it only by what the release refreshes itself (`RF.row_of`) or by docs-only paths
+    (`ci_paths.docs_only`), with nothing else uncommitted. A pass of the tiers alone (--no-follow-tests) never stands
+    for a full run. (False, why) names what moved, so the rerun says why it runs them again."""
+    t = ((r.get("follows") or {}).get("tests")) or {}
+    if t.get("release") != rid:
+        return False, f"no pass recorded on {rid}"
+    if t.get("scope", "all") != "all" and not tiers_only:
+        return False, "the last pass ran the data tiers alone (--no-follow-tests)"
+    if not t.get("fingerprint") or t.get("fingerprint") != r.get("fingerprint"):
+        return False, f"{rid}'s content is not the content the last pass ran on (fingerprint)"
+    try:
+        age_h = (time.time() - time.mktime(time.strptime(t.get("at", ""), "%Y-%m-%dT%H:%M:%S"))) / 3600
+    except ValueError:
+        return False, f"the last pass's time {t.get('at')!r} cannot be read"
+    if age_h > TESTS_MAX_AGE_H:
+        return False, f"the last pass is {age_h:.0f} h old (more than {TESTS_MAX_AGE_H} h: G4)"
+    head = t.get("head")
+    if head != git_head():
+        if not head or not git_has_commit(head):
+            return False, f"the commit of the last pass ({(head or '?')[:12]}) is not in this clone"
+        moved = sorted(x for x in committed_since(head) | set(dirty_paths())
+                       if RF.row_of(x) is None and not CP.docs_only([x])[0])
+        if moved:
+            return False, (f"{len(moved)} path(s) moved since the last pass at {head[:12]}: "
+                           + ", ".join(moved[:4]) + (" …" if len(moved) > 4 else ""))
+    return True, f"passed on {rid} ({t.get('at')}, at {(head or '')[:12]}; nothing they read moved since)"
+
+
+def tiers_passed(r: dict, rid: str) -> tuple[bool, str]:
+    """(G6) did the data tier and the slow tier pass for this candidate (`tests_still_good`, tiers alone allowed)?"""
+    good, why = tests_still_good(r, rid, tiers_only=True)
+    t = ((r.get("follows") or {}).get("tests")) or {}
+    if good and sorted(t.get("tiers") or []) != sorted(TIERS):
+        return False, f"the recorded pass on {rid} names no data tiers ({', '.join(TIERS)})"
+    return good, why
+
+
 def stage_follow_tests(ctx: Ctx, rid: str, r: dict) -> str:
     """(T666 item 2) the tests that ask for the release under test, run on the CANDIDATE (RELEASE_DIR), after the
-    re-cut — so nothing compares with LATEST before the promote. Once per release and re-cut."""
+    re-cut — so nothing compares with LATEST before the promote. (T1493 step 6) Keyed on the candidate and the code
+    (`tests_still_good`), never on the r-id alone. `--no-follow-tests` skips all of them but the two data tiers (G6)."""
     f = r.setdefault("follows", {})
-    if ctx.no_follow_tests is not None:
-        print(f"    tests on the candidate SKIPPED (--no-follow-tests): {ctx.no_follow_tests}", flush=True)
-        return "tests on the candidate skipped (--no-follow-tests)"
-    if (f.get("tests") or {}).get("release") == rid:
-        return f"tests passed on {rid} ({f['tests'].get('at')})"
+    only = ctx.no_follow_tests is not None
+    if only:
+        print(f"    tests on the candidate SKIPPED (--no-follow-tests): {ctx.no_follow_tests}; the data tier and the "
+              "slow tier still run (G6)", flush=True)
+    good, why = tests_still_good(r, rid, tiers_only=only)
+    if good:
+        return f"tests {why}"
+    if f.get("tests"):
+        print(f"    the tests on the candidate run again: {why}", flush=True)
     py, _app = follow_tests()
-    bad = candidate_failures(rid, RF.test_env(release_root() / rid))
+    bad = candidate_failures(rid, RF.test_env(release_root() / rid), tiers_only=only)
     if bad:
         raise Stop("follows", failures_said(rid, bad) + "; LATEST was not moved, nothing was pushed",
                    f"fix them together, commit, rerun; one check alone: {RF.RELEASE_ENV}={rel(release_root() / rid)} "
-                   "REGS_STORE_REQUIRED=1 in front of its command (above). --no-follow-tests REASON skips them and "
-                   "prints the reason")
-    f["tests"] = {"release": rid, "at": now(), "pipeline": len(py), "app": "all", "gates": len(app_check_steps()),
-                  "data_tier": True}
+                   "REGS_STORE_REQUIRED=1 in front of its command (above). --no-follow-tests REASON skips them (not "
+                   "the data tiers) and prints the reason")
+    f["tests"] = {"release": rid, "at": now(), "fingerprint": r.get("fingerprint"), "head": git_head(),
+                  "scope": "tiers" if only else "all", "tiers": list(TIERS),
+                  **({} if only else {"pipeline": len(py), "app": "all", "gates": len(app_check_steps())})}
     save_ledger(ctx.led)
-    return f"{len(py)} pipeline test file(s) + the whole app check + the pipeline data tier passed on {rid}"
+    if only:
+        return f"the pipeline data tier and slow tier passed on {rid} (the other tests skipped: --no-follow-tests)"
+    return f"{len(py)} pipeline test file(s) + the whole app check + the pipeline data and slow tiers passed on {rid}"
 
 
 def failures_said(rid: str, bad: list[str], cap: int = 80) -> str:
@@ -2319,6 +2397,11 @@ def stage_follows(ctx: Ctx) -> str:
 def stage_promote(ctx: Ctx) -> str:
     from pipeline.deliver.release.manifest import write_latest
     rid = ctx.rid
+    # (T1493 step 6, G6) the slow and needs_* tiers passed on THIS candidate, or nothing is promoted
+    ok, why = tiers_passed(rec(ctx, rid), rid)
+    if not ok:
+        raise Stop("promote", f"the data tier and the slow tier have no pass for {rid} ({why}); LATEST was not moved",
+                   "rerun: the follows stage runs them on the candidate (G6); nothing skips them")
     if read_pointer("LATEST") != rid:
         write_latest(release_root(), rid)
     if read_pointer("CANDIDATE") == rid:
@@ -2617,27 +2700,99 @@ def print_stop(i: int, s: str, e: Stop) -> None:
     print("\n".join(lines), file=sys.stderr, flush=True)
 
 
+def summary_file() -> Path:
+    """(T1493 step 6) one line per stage of the latest run: what a chat reads instead of the console."""
+    return HOME / "summary.txt"
+
+
+def _one_line(text: str, cap: int = 200) -> str:
+    first = " ".join(str(text).split())
+    return first if len(first) <= cap else first[:cap - 1] + "…"
+
+
+def say_summary(line: str, new: bool = False) -> None:
+    """Write (new run) or add one line to the summary file; a summary that cannot be written is said, never a stop."""
+    try:
+        HOME.mkdir(parents=True, exist_ok=True)
+        with open(summary_file(), "w" if new else "a", encoding="utf-8") as fh:
+            fh.write(line.rstrip() + "\n")
+    except OSError as e:
+        print(f"    summary: could not write {rel(summary_file())}: {e}", flush=True)
+
+
+def log_stages(rows: list[tuple[str, int, str, str]]) -> None:
+    """(T1493 step 6; spec-gate-log.md) one gate-log line per stage of this run, `release:<stage>`, written once at the
+    run's end (one `du` of $TMPDIR, not one per stage). Measurement only: a failure is said and changes nothing. Under
+    pytest it writes only where GATE_LOG points (a test never writes this Mac's log)."""
+    if not rows or ("PYTEST_CURRENT_TEST" in os.environ and not os.environ.get("GATE_LOG")):
+        return
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("gate_log", Path(REPO_ROOT) / "scripts" / "gate_log.py")
+        gl = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gl)
+        path = gl.log_path()
+        if path is None:
+            return
+        base = gl.local_line("release:run", 0, "PASS", "", [])
+        gl.append(path, [{**base, "stage": f"release:{st}", "seconds": secs, "result": res, "detail": det,
+                          "rerun": gl.is_rerun(path, f"release:{st}", base["tree"])} for st, secs, res, det in rows])
+    except Exception as e:      # noqa: BLE001 — measuring never changes the release's verdict
+        print(f"    gate-log: WARNING could not write the release's lines: {type(e).__name__}: {e}", flush=True)
+
+
 def staging(ctx: Ctx) -> int:
     ctx.led = load_ledger()
     remember_flags(ctx)
     t0 = time.time()
     n = len(STAGES)
-    for i, s in enumerate(STAGES, 1):
-        print(f"\n[{i}/{n}] {s} …", flush=True)
-        t = time.time()
-        if s == "checks" and ctx.min_app is None:
-            ctx.min_app = resume_min_app(ctx.led, ctx.rid, ctx.live)
-        try:
-            with timed(ctx, s):
-                msg = RUNNERS[s](ctx)
-        except Stop as e:
-            print_stop(i, s, e)
-            return 1
-        print(f"[{i}/{n}] {s} ok ({round(time.time() - t)}s): {msg}", flush=True)
+    run = ctx.led.setdefault("run", {})
+    say_summary(f"release --staging {now()} at {git_head()[:12]}, live {ctx.live}", new=True)
+    stopped = run.get("stopped")
+    if stopped:
+        # (T1493 step 6) a RESUME: say where the last run stopped; each stage then says in one line if it is done
+        said = (f"resuming: the last run stopped at {stopped.get('stage')} ({stopped.get('at')}): "
+                f"{_one_line(stopped.get('what', ''), 160)}")
+        print(f"release: {said}", flush=True)
+        say_summary(said)
+    rows: list[tuple[str, int, str, str]] = []
+    try:
+        for i, s in enumerate(STAGES, 1):
+            print(f"\n[{i}/{n}] {s} …", flush=True)
+            t = time.time()
+            if s == "checks" and ctx.min_app is None:
+                ctx.min_app = resume_min_app(ctx.led, ctx.rid, ctx.live)
+            try:
+                with timed(ctx, s):
+                    msg = RUNNERS[s](ctx)
+            except Stop as e:
+                secs = round(time.time() - t)
+                rows.append((s, secs, "FAIL", _one_line(e.what)))
+                say_summary(f"[{i}/{n}] {s} STOPPED ({secs}s): {_one_line(e.what)}")
+                say_summary(f"  next: {_one_line(e.todo)}")
+                ctx.led.setdefault("run", {})["stopped"] = {"stage": s, "at": now(), "what": e.what,
+                                                            "head": git_head(), "rid": ctx.rid}
+                save_ledger(ctx.led)
+                print_stop(i, s, e)
+                return 1
+            except BaseException as e:
+                rows.append((s, round(time.time() - t), "FAIL", f"{type(e).__name__}"))
+                say_summary(f"[{i}/{n}] {s} ERROR: {type(e).__name__}: {_one_line(e, 160)}")
+                raise
+            secs = round(time.time() - t)
+            rows.append((s, secs, "PASS", _one_line(msg)))
+            say_summary(f"[{i}/{n}] {s} ok ({secs}s): {_one_line(msg)}")
+            if (ctx.led.get("run") or {}).get("stopped", {}).get("stage") == s:
+                ctx.led["run"].pop("stopped")        # the stage that stopped the last run has passed
+                save_ledger(ctx.led)
+            print(f"[{i}/{n}] {s} ok ({secs}s): {msg}", flush=True)
+    finally:
+        log_stages(rows)
     ctx.led.pop("run", None)                 # on staging: the next release starts with no remembered flag
     ctx.led.pop("pending_stage_times", None)
     save_ledger(ctx.led)
     secs = round(time.time() - t0)
+    say_summary(f"release: {ctx.rid} is LATEST and on staging ({secs // 60}m{secs % 60:02d}s)")
     print(f"\nrelease: {ctx.rid} is LATEST and on staging ({secs // 60}m{secs % 60:02d}s).\n{after_chores(ctx.rid)}"
           f"\n  merge back (T995): the release branch's commits go back into {TRUNK} by a PR:\n      "
           f"{merge_back_cmd(release_branch())}")
