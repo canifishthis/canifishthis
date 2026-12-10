@@ -110,12 +110,14 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: node tools/check-commits.mjs --range "$BASE_SHA..$HEAD_SHA" --title "$PR_TITLE" --number "$PR_NUMBER"
 
-  # (T1493 A3, G1) THE FAST-FAIL STEPS NO OTHER CI JOB RUNS, on every pull request whatever it touched (a conflict
+  # (T1493 A3, G1) THE FAST-FAIL STEPS NO OTHER CI JOB RUNS, on every pull request and merge group whatever it touched (a conflict
   # marker or a tracked node_modules can sit in any file): scripts/fast-fail.sh itself, one definition, limited by name
   # to the CI-provable steps with no CI twin (the G1 / G2 table: tickets/T1493-files/lane-a.md). The rest each have a
   # twin (app-ci's check:fast, pipeline-ci's tier and steps, feeds-worker-ci) or read this Mac's state (G2: never here).
+  # (T1493 A3 review, G3) on the merge group too: two PRs green alone can together hold a conflict marker or a stale
+  # generated file, and only the group's tree shows it; "changed" is then the group's base..head
   ci-fast:
-    if: github.event_name == 'pull_request'
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -125,20 +127,21 @@ jobs:
       - uses: ./.github/actions/py-setup
       # the review app's frontend typecheck needs its own packages, installed only when the PR changed the frontend
       - name: The review frontend's packages (only when it changed)
-        env: { BASE_SHA: "${{ github.event.pull_request.base.sha }}" }
+        env: { BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}" }
         run: |
           if git diff --name-only "$BASE_SHA" HEAD | grep -qE '^tools/curation-review/frontend/'; then
             npm ci --prefix tools/curation-review/frontend
           else echo "(the review frontend did not change)"; fi
       - name: fast-fail, the steps with no CI twin
         env:
-          FAST_FAIL_BASE: ${{ github.event.pull_request.base.sha }}
+          FAST_FAIL_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           PIPELINE_PY: python
           FAST_FAIL_ALL: "1"
           FAST_FAIL_ONLY: ${{ env.CI_FAST_STEPS }}
         run: bash scripts/fast-fail.sh
       # (T1493 lane C, #739) generated files are regenerated, never hand-merged: GitHub's queue never runs the local
-      # `merge=regen` driver, so CI is the authority (scripts/regen-merge.sh --check; it runs once #739 has landed)
+      # `merge=regen` driver, so CI is the authority (scripts/regen-merge.sh --check). The presence guard exists only
+      # until #739 lands; test_workflow_pins.py fails once the script is on the tree and the guard is still here
       - name: Generated files match a regeneration (the merge=regen driver's check)
         if: ${{ !cancelled() }}
         env: { PIPELINE_PY: python }

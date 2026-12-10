@@ -249,10 +249,10 @@ def test_every_ci_workflow_runs_on_every_pr_and_ends_in_one_required_check():
         assert ch["steps"][0]["with"]["fetch-depth"] == 0, name                # the PR's merge base is in the clone
         real = [j for j in jobs if j not in ("changes", "ok")]
         assert real, name
-        every = CP.EVERY_PR.get(area, [])
+        every = CP.EVERY_PR.get(area, {})
         for j in real:
-            if j in every:                    # (T998) runs on every pull request, whatever it touched
-                assert "needs" not in jobs[j] and jobs[j]["if"] == "github.event_name == 'pull_request'", (name, j)
+            if j in every:                    # (T998) runs on every pull request (or group), whatever it touched
+                assert "needs" not in jobs[j] and jobs[j]["if"] == every[j], (name, j)
                 continue
             # the guards run whenever the area changed; only the long suites may be skipped for an already-passed tree
             asked = "suites" if j in long_jobs else "run"
@@ -509,7 +509,10 @@ def test_ci_fast_runs_each_named_fast_fail_step_and_only_ci_provable_ones():
     job = doc["jobs"]["ci-fast"]
     run = [s for s in job["steps"] if s.get("run") == "bash scripts/fast-fail.sh"]
     assert len(run) == 1 and run[0]["env"]["FAST_FAIL_ONLY"] == "${{ env.CI_FAST_STEPS }}"
-    assert run[0]["env"]["FAST_FAIL_BASE"] == "${{ github.event.pull_request.base.sha }}"
+    # (G3) on the merge group too, its base being the group's
+    assert job["if"] == "github.event_name != 'push'"
+    assert run[0]["env"]["FAST_FAIL_BASE"] == \
+        "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}"
     assert run[0]["env"]["FAST_FAIL_ALL"] == "1"                            # every failure listed, not the first
 
 
@@ -526,3 +529,14 @@ def test_the_venv_cache_is_one_rule_in_both_setups():
         assert not [s for s in steps if s.get("uses", "").startswith("actions/cache@")]
         return key, run, len(save)
     assert rule(app) == rule(py) and rule(py)[2] == 1 and "hashFiles('requirements.txt', 'constraints.txt')" in rule(py)[0][0]
+
+
+def test_the_regen_check_guard_goes_once_the_script_is_on_the_tree():
+    """(T1493 A3 review) ci-fast's `[ -f scripts/regen-merge.sh ]` guard only bridges the time before lane C's #739
+    lands; once the script is on the tree a guard would pass silently if it were ever removed. Whichever of #739 /
+    #743 merges second deletes the guard (this fails on that tree until it does)."""
+    steps = _load("docs-ci.yml")["jobs"]["ci-fast"]["steps"]
+    regen = [s for s in steps if "regen-merge.sh --check" in s.get("run", "")]
+    assert len(regen) == 1
+    if (WF.parents[1] / "scripts" / "regen-merge.sh").exists():
+        assert "[ -f scripts/regen-merge.sh ]" not in regen[0]["run"], "drop the guard: run it as `bash scripts/regen-merge.sh --check`"

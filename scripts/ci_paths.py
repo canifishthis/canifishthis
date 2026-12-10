@@ -115,7 +115,9 @@ AREAS: dict[str, list[str]] = {
 
 #: (T998) area -> the jobs of its workflow that run on EVERY pull request, whatever it touched (no `changes` gate):
 #: docs-ci's Conventional Commits check of the PR's commits and title (app/tools/check-commits.mjs)
-EVERY_PR = {"docs": ["commits", "ci-fast"]}
+#: job -> its `if:`. (T1493 A3) docs-ci's `ci-fast` (fast-fail's steps no other CI job runs) runs on the merge group
+#: too (G3: two PRs green alone can clash only in the group's tree); `commits` reads the PR's commits and title only
+EVERY_PR = {"docs": {"commits": "github.event_name == 'pull_request'", "ci-fast": "github.event_name != 'push'"}}
 #: (T998) the pull_request event types docs-ci runs on: the defaults, and `edited` (a re-run reads the old title)
 PR_TYPES = {"docs": ["opened", "synchronize", "reopened", "edited"]}
 

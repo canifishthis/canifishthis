@@ -69,7 +69,11 @@ itself, limited by name: `CI_FAST_STEPS`, pinned in `test_workflow_pins.py`).
 - **Caches**: `.github/actions/py-setup` restores a `.venv` keyed on OS + exact Python + hash(requirements,
   constraints); on a miss it installs and saves at once (mutation.yml adds its tools to `.venv` later: a plain
   end-of-job save would have cached them). Used by pipeline-ci `check` / `tests` and docs-ci `ci-fast`; app-setup writes the same steps out (app/tools/feeds-gate.test.ts reads the venv build in that file), pinned equal by `test_the_venv_cache_is_one_rule_in_both_setups`.
-- **Lane C's regen check** (#739): ci-fast runs `scripts/regen-merge.sh --check` once that script is on the tree. The
+- **Lane C's regen check** (#739): ci-fast runs `scripts/regen-merge.sh --check` once that script is on the tree.
+  Whichever of #739 / #743 merges SECOND deletes the `[ -f … ]` guard in docs-ci.yml (one line);
+  `test_the_regen_check_guard_goes_once_the_script_is_on_the_tree` fails on that tree until it does.
+- **ci-fast on the merge group too** (review, G3): two PRs green alone can clash only in the group's tree;
+  its base there is `merge_group.base_sha`. `EVERY_PR` now maps each such job to its `if:`. The
   pnpm store was already cached (setup-node); pytest/vitest result caches change only ordering: left out.
 - **Concurrency**: a superseded PR run is cancelled; a merge group or a push to main / release is its own group (run
   id), never cancelled or queued (G7). Before, main pushes shared one group and cancelled each other.
