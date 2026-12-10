@@ -26,6 +26,11 @@ deploy script against industry practice (trunk-based flow, one test run per comm
 builds, release automation, staged rollout), adds its finds here, and writes the plan as `T1493-files/plan.md`
 with options for the owner. It changes no code that night.
 
+## The plan (2026-12-09)
+
+`T1493-files/plan.md`: the gate table, the target pipeline, branching options A-D (recommends A: trunk + small PRs,
+CI the one authority), the migration steps in order and the owner's open questions.
+
 ## Measured (~/.cache/canifishthis/gate-history.tsv, 2026-12-05 to 12-09, 174 runs)
 
 - A full `before_pr.sh` takes 656 s on a PASS and 715 s on a FAIL, on average. A docs-only one takes 16 s.
