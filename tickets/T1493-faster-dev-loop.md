@@ -65,7 +65,8 @@ with options for the owner. It changes no code that night.
    `android/app/debug.keystore`; the build then stops 3 min in (12-09). `make setup` links it; the precheck checks it.
 6. **The release catches missing inputs in preflight:** `hydat_daily` (and every other stage-7 input) is checked at
    stage 1. The site's own refusals (SEO duplicate titles) run in the follows stage. A rerun resumes at the stage
-   that stopped, not at preflight.
+   that stopped, not at preflight. `site-all.sh`'s smoke read the old `/site-release.json` right after the upload (12-09 18:46;
+   the live file was right a minute later): it waits for the new file before it judges.
 7. **Short summaries instead of long logs.** A release log ran to 555 KB (release-3). Each stage writes one summary
    line to a small file the chat reads; the full log is for a failure only.
 8. **The docs budgets stop costing a turn per rule.** AGENTS.md sits at 450/450 (W69 needed a reflow); CHANGELOG is
