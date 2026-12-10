@@ -1,10 +1,14 @@
-# T1493 — The CI/CD plan, v2 (2026-12-09)
+# T1493 — The CI/CD plan, v3 (2026-12-09)
 
 Goal (owner 12-09): "super streamline and easy so that a human could code and release too. Obvious paths". One
 pipeline, `make` the front door, much faster churn. v2 adds: every open CI/CD ticket folded in (`folded.md`, 18
 dropped, 8 in part), a greenfield design to check against (`greenfield.md`), rc and internal testing, rollback.
 The gate-by-gate audit and the folded tickets' facts are in `gates.md`; two independent reviews' findings are
-`guards.md` (G1-G19), rules every step below honours.
+`guards.md` (G1-G19), rules every step below honours. v3 adds `audit2.md` (test speed, the Mac, ticket overhead,
+feeds worker, prod signals: notes on each step), `budgets.md` (line budgets) and `estimates.md` (gains per kind of PR).
+
+**Order (owner 12-09): "ci/cd first then the data build right after then 0.12.1"**: steps 0-10, then step 13 (data
+build), then 0.12.1, whose prod release carries step 11.
 
 ## 1. The finding
 
@@ -61,14 +65,17 @@ second-agent review where W69 says (G17). "Proof" is a number against step 0's b
 3. **CI is the authority; hook = T0.** `before_pr.sh --enqueue` waits for CI and enqueues, keeping G8's behaviours; no
    local suites; the hook keeps commitlint, ledger, format, secrets scan (<30 s). Lands only when step 1's rate holds.
    Removes ~2.5-3 h/day plus ~9 min a push. Proof: median PR lead time down; red queue runs not up.
-4. **Phone look on the PR.** `make phone-shot`: the PR's Mapbox APK on the testbed emulator (session.sh), one fixed
-   scenario (spots, map, a water), screenshots + short video to staging R2, linked by `gh pr comment`; part of the
-   ui-change proof step. Then a dev-client APK installed once so a JS-only PR needs a bundle, not a 10 min Gradle
-   build. Play internal app sharing for a real-phone install on demand. Proof: UI PRs carry phone pictures.
+4. **Phone and web look on the PR.** `make phone-shot`: the PR's Mapbox APK on the testbed emulator (session.sh),
+   one fixed scenario (spots, map, a water), screenshots + short video to staging R2, linked by `gh pr comment`; part
+   of the ui-change proof step. Then a dev-client APK installed once, so a JS-only PR needs a bundle, not a 10 min
+   Gradle build. Play internal app sharing for your phone on demand; a Cloudflare preview URL for web UI PRs (staging
+   data). Proof: UI PRs carry phone pictures and a web link.
 5. **One front door.** `make setup` (worktree; links .venv, keystore, `.env`, run-token, cache; pnpm install; prunes old
    worktrees; installs the `merge=regen` driver), `check`, `pr` (main or release branch, G7), `why-red <PR>`, `rc`,
    `prod`, `rollback-data`; `docs/SHIPPING.md` <60 lines; docs budgets on main with fix-forward (G15); tickets their
-   own budget. Proof: a person follows SHIPPING.md in a fresh clone to Play internal with no agent.
+   own budget; every line budget per file or per entry, growth archived by a program, totals report-only (`budgets.md`);
+   `make clean` / `make doctor` for disk, $TMPDIR and worktrees; ticket claims as refs, restart notes off main
+   (audit2.md). Proof: a person follows SHIPPING.md in a fresh clone to Play internal with no agent.
 6. **Release resumable, quiet and honest.** Every stage-7 input (`hydat_daily`, basemap) at preflight; fast-fail
    steps tagged CI-provable or machine-state (G2); a rerun resumes at the stopped stage; one summary line per stage;
    follows keyed on the candidate hash; slow/`needs_*` tiers at the candidate (G6); one command lists and re-cuts
@@ -91,6 +98,9 @@ second-agent review where W69 says (G17). "Proof" is a number against step 0's b
 12. **Later, on a trigger:** `inputs.lock` + mirrored inputs after a licence check (G16) when a second machine or a
     disk loss makes it matter; provenance attestations for runner-built web/worker; mutation daily via the worker;
     vitest 4 (T1174) in its own lane; a self-hosted OTA update channel for the phone (Q7 C) if step 4 is not enough.
+13. **Data build speed (T1410, folded; right after step 10).** Per-output keys for deliver, per-region pools for the
+    slow atlas steps, input-hash pickles; each built beside the live atlas, proved byte-identical (build_parity.py).
+    Planned when we get there, from step 0's stage times (audit2.md lists its open items).
 
 ## 5. Branching: "do single-ticket PRs make sense?"
 
@@ -134,3 +144,7 @@ second-agent review where W69 says (G17). "Proof" is a number against step 0's b
    and the Mapbox token).
 8. A7 and workflows: **A** prod stays on the Mac, typed CONFIRM_PROD (rec. for now) / **B** a GitHub Environment
    approval counts as CONFIRM_PROD for site/worker only / **C** for site, worker and data / **D** for everything.
+9. AGENTS.md at 450 lines (budgets.md 5): **A** a new rule replaces an old one (rec.) / **B** a core page plus topic
+   pages read on demand / **C** archive old rules to a page / **D** raise the cap.
+10. Ticket claims and restart notes (audit2.md): **A** claims as git refs, restart notes on a `notes` branch: no PRs
+   (rec.) / **B** one daily docs PR / **C** A + B / **D** as today.
