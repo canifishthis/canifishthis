@@ -36,11 +36,11 @@ describe("the time cut (T1493)", () => {
     expect([...leg.values()].filter((l: number) => l === 0).length).toBe(1 + 5);
     expect(Math.abs(load[0] - load[1])).toBeLessThan(2);
   });
-  it("reads CI's reports: the key is the path after the checkout's app/, times summed and rounded", () => {
+  it("reads CI's reports: the key is the path after the checkout's app/, each file's mean over the runs, rounded", () => {
     const r = (name: string, s: number, e: number) => ({ name, startTime: s, endTime: e });
     expect(fileTimes([{ testResults: [r("/home/runner/work/x/x/app/tools/a.test.ts", 0, 1234),
                                       r("/home/runner/work/x/x/app/packages/core/src/b.test.ts", 5, 105)] },
                       { testResults: [r("/elsewhere/c.test.ts", 0, 1), r("/w/app/tools/a.test.ts", 0, 1000)] }]))
-      .toEqual({ "packages/core/src/b.test.ts": 0.1, "tools/a.test.ts": 2.2 });
+      .toEqual({ "packages/core/src/b.test.ts": 0.1, "tools/a.test.ts": 1.1 });
   });
 });
