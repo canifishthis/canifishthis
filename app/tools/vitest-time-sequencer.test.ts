@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { fileTimes } from "./vitest-shards.mjs";
-import { loadTimes, plan } from "./vitest-time-sequencer.mjs";
+import { loadTimes, PER_FILE, plan } from "./vitest-time-sequencer.mjs";
 
 describe("the time cut (T1493)", () => {
   it("puts each file in one leg, longest first to the least-loaded leg, ties to the lowest", () => {
@@ -24,8 +24,17 @@ describe("the time cut (T1493)", () => {
   it("the committed times cut 6 legs within 15 % of each other (the plan's balance target)", () => {
     const times = loadTimes();
     expect(Object.keys(times).length).toBeGreaterThan(500);
-    const { load } = plan(Object.keys(times), 6, (k: string) => times[k]);
+    const { load } = plan(Object.keys(times), 6, (k: string) => times[k], PER_FILE);
     expect((Math.max(...load) - Math.min(...load)) / Math.max(...load)).toBeLessThan(0.15);
+  });
+  it("counts each file's own start-up, so many small files do not pile into one leg (PR 753's first run: 675 files, 548 s)", () => {
+    const keys = ["big", ...Array.from({ length: 20 }, (_, i) => `small${i}`)];
+    const time = (k: string) => (k === "big" ? 10 : 0.01);
+    expect(plan(keys, 2, time).leg.get("small0")).toBe(1);                      // report times alone: all 20 in leg 2
+    const { leg, load } = plan(keys, 2, time, 1);
+    // big costs 11 s, each small 1.01 s: 31.2 s in all, so big + 5 small beside 15 small
+    expect([...leg.values()].filter((l: number) => l === 0).length).toBe(1 + 5);
+    expect(Math.abs(load[0] - load[1])).toBeLessThan(2);
   });
   it("reads CI's reports: the key is the path after the checkout's app/, times summed and rounded", () => {
     const r = (name: string, s: number, e: number) => ({ name, startTime: s, endTime: e });
