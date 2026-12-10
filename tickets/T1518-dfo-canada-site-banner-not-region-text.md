@@ -38,3 +38,7 @@ What to do:
   review step.
 - Tests: `pipeline/tests/test_dfo_site_notice_t1518.py`, `app/workers/feeds/test/dfo.site.test.ts`, the vectors'
   `site_banner` case (both languages, `dfo-text:` / `dfo-site:` notices now pinned).
+- Second review (Sonnet): a container that never closes swallowed the prose to the table; now it is no notice (fixed,
+  both sides, tested). Residual risk, by the owner's design: DFO fishing words put in an `alert-warning` box would
+  leave the card and ride the quiet line, quoted in full; on 2026-12-10 every such box (live and commented) was a
+  site notice.

@@ -459,15 +459,16 @@ _RE_DIV = re.compile(r"<(/?)div\b[^>]*>", re.I)
 
 
 def _site_spans(fragment: str) -> List[Tuple[int, int]]:
-    """(T1518) Each site-notice container of a (comment-free) fragment as (start, end), its nested <div>s counted; one
-    left open runs to the end of the fragment."""
+    """(T1518) Each site-notice container of a (comment-free) fragment as (start, end), its nested <div>s counted. One
+    that never closes is NOT a notice: its words stay page text (a hand-edit slip must not swallow DFO's prose; if the
+    text changed, `_read_texts` tells it)."""
     out: List[Tuple[int, int]] = []
     i = 0
     while True:
         m = _RE_SITE_NOTICE.search(fragment, i)
         if not m:
             return out
-        depth, end, j = 1, len(fragment), m.end()
+        depth, end, j = 1, None, m.end()
         while True:
             t = _RE_DIV.search(fragment, j)
             if not t:
@@ -477,6 +478,8 @@ def _site_spans(fragment: str) -> List[Tuple[int, int]]:
             if depth == 0:
                 end = j
                 break
+        if end is None:
+            return out
         out.append((m.start(), end))
         i = end
 

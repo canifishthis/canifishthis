@@ -247,15 +247,15 @@ export function tableHidden(html: string, tableStart: number): boolean {
 const RE_SITE_NOTICE = pyRe("<div\\b[^>]*\\bclass=[\"'][^\"']*\\balert-warning\\b[^\"']*[\"'][^>]*>", "i");
 const RE_DIV = pyRe("<(/?)div\\b[^>]*>", "i");
 
-/** (T1518) each site-notice container of a (comment-free) fragment as [start, end), its nested <div>s counted; one left
- *  open runs to the end of the fragment (`parse._site_spans`) */
+/** (T1518) each site-notice container of a (comment-free) fragment as [start, end), its nested <div>s counted; one that
+ *  never closes is NOT a notice: its words stay page text (`parse._site_spans`) */
 function siteSpans(fragment: string): [number, number][] {
   const out: [number, number][] = [];
   let i = 0;
   for (;;) {
     const m = search(RE_SITE_NOTICE, fragment, i);
     if (!m) return out;
-    let depth = 1, end = fragment.length, j = m.index + m[0].length;
+    let depth = 1, end: number | null = null, j = m.index + m[0].length;
     for (;;) {
       const t = search(RE_DIV, fragment, j);
       if (!t) break;
@@ -266,6 +266,7 @@ function siteSpans(fragment: string): [number, number][] {
         break;
       }
     }
+    if (end === null) return out;
     out.push([m.index, end]);
     i = end;
   }

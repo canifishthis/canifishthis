@@ -35,6 +35,11 @@ describe("T1518: the site banner", () => {
     expect(siteNotices(odd)).toEqual(["Odd words more"]);
     expect(parseHeader(odd, "1")).toEqual(parseHeader(clean, "1"));
     expect(pageTexts(clean, "1").some((t) => t.startsWith("Unless otherwise stated in the table below"))).toBe(true);
+    // a container that never closes is no site notice: DFO's prose is not swallowed (the Python's test too)
+    const open = clean.replace(h1, `${h1}<div class="alert alert-warning"><p>Odd words</p>`);
+    expect(siteNotices(open)).toEqual([]);
+    expect(pageTexts(open, "1")).toContain("Odd words");
+    expect(pageTexts(clean, "1").every((t) => pageTexts(open, "1").includes(t))).toBe(true);
   });
   it("is one quiet line for every region that carries it, keyed by the regions and the words", () => {
     const on = Object.fromEntries(["1", "3", "4", "5a", "5b", "7", "8"].map((s) => [s, [BANNER]]));
@@ -49,6 +54,7 @@ describe("T1518: the site banner", () => {
     const [ev] = dfoEvents([line!], "2026-12-10T18:00:00Z");
     expect(ev!.urgent).toBe(false);
     expect(ev!.text).toBe(line!.text);
+    expect(ev!.title).toBe("Canada.ca site notice on 7 regions (not a fishing rule)");
     const [m] = compose([ev!], false);
     expect(m!.subject).toContain("DFO: Canada.ca site notice on 7 regions (not a fishing rule)");
     expect(m!.text).not.toContain("header text changed");

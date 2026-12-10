@@ -58,6 +58,15 @@ def test_a_header_sentence_in_the_banner_container_is_left_out_and_told_by_its_w
     assert H.parse_header(page, "1") == H.parse_header(clean, "1")
 
 
+def test_a_container_that_never_closes_is_no_site_notice():
+    """A hand-edit slip (no </div>) must not swallow DFO's prose: the words stay page text."""
+    clean, _ = _pages()
+    page = clean.replace(V.R1_H1, V.R1_H1 + '<div class="alert alert-warning"><p>Odd words</p>')
+    assert P.site_notices(page) == []
+    assert "Odd words" in L.page_texts(page, "1")
+    assert set(L.page_texts(clean, "1")) <= set(L.page_texts(page, "1"))
+
+
 def _run(tmp: Path, pages: list[str]) -> dict:
     tmp.mkdir(parents=True, exist_ok=True)
     ents = tmp / "entries"

@@ -172,7 +172,7 @@ export function dfoEvents(notices: { key: string; text: string; urgent?: boolean
     return {
       key: n.key,
       kind: "dfo" as const,
-      title: n.text.split(";")[0]!.slice(0, 200),
+      title: n.text.split("\n")[0]!.split(";")[0]!.slice(0, 200), // (T1518) the first line: a site line quotes on the next
       // (T366, live.py) a rule-row change on a known place is the DIGEST (`urgent: false`); every other DFO notice urgent
       urgent: n.urgent !== false,
       // (T321) a new wording is not a place to review: its own text says what to do; (T366) nor is a row change; (T549
