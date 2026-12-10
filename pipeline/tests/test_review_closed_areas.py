@@ -147,7 +147,12 @@ def _tree(d: Path) -> dict:
 
 
 def _area(client, row, pick):
-    c = client.get(f"/api/dfo/locations/{row}").json()["closure"]
+    # (T1519) the place's view must answer: a 404 (no such place) or a 503 (a missing input, `app._missing_file`) has
+    # no `closure` key, and a bare KeyError hid which one it was. Say the status and the app's own words.
+    r = client.get(f"/api/dfo/locations/{row}")
+    assert r.status_code == 200, f"GET /api/dfo/locations/{row}: {r.status_code} {r.text[:500]}"
+    c = r.json()["closure"]
+    assert c is not None, f"{row} has no closed-areas entry (dfo_closure_entries.json has no {row}#closed)"
     assert not c.get("error"), c
     return next(a for a in c["areas"] if pick(a))
 

@@ -77,3 +77,17 @@ read LATEST); (2) checks stopped (the binding diff); (3) follows 1297 s, then st
   wall: 20509 pages (19777 waters), "passed every refusal; nothing deployed". The refusals now run before the
   upload, not after the promote. Cost: about 20 min in the follows stage (under heavy.sh, beside the other lanes);
   `site-all.sh --relink` afterwards then skips the rebuild.
+
+## T1519: not reproduced on main; findings in `tickets/T1519-data-tier-closure-keyerror-thompson.md`
+
+## Step 6's proof and the G11 rehearsal: blocked on the owner (2026-12-10)
+
+- `release --staging` ships from `origin/release/<app.json's version>` (preflight `git_pushed`, T995) or a data-only
+  branch. app.json on main is 0.12.0; `origin/release/0.12.0` (tip 7cbd7de7f, 12-09) has none of lane E's code (#751,
+  #760, #762 not ancestors), so a run there proves nothing of step 6 and its upload keeps no `manifest.previous.json`
+  (G11 needs #762's upload.sh). A data-only cut is refused (app commits since the last `v*` tag), and
+  `--cut --dry-run` computes 0.12.0 again (no `v0.12.0` tag yet: only `v0.12.0-rc.1`).
+- Needs the owner, one of: (A) cherry-pick #751/#760/#762 onto release/0.12.0 and run there; (B) `--final 0.12.0`,
+  then cut 0.12.1 (his version confirm; memory's order puts 0.12.1 after T1410); (C) wait for the 0.12.1 cut as planned.
+  Then the run in one go, its stage times and summary.txt against the 0.12.0 "before" above, then
+  `make rollback-data GO=1`, the smoke, and the upload again to return.
