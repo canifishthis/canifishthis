@@ -222,7 +222,7 @@ jobs:
       # the Mac keeps the chunked runner (scripts/pytest-chunked.sh, T792 B: on macOS a child process forked after
       # pyproj loaded crashes, so a file that starts one never shares a process there).
       - name: Tests
-        run: python -m pytest -q --durations=25 -n auto --dist loadfile -m "not slow and not needs_bundle and not needs_atlas and not needs_reach_run and not needs_tiles and not needs_source and not needs_cache" --shard ${{ matrix.shard }}/${{ strategy.job-total }} --junitxml="$RUNNER_TEMP/junit.xml"
+        run: python -m pytest -q --durations=25 -n auto --dist loadfile -m "not slow and not needs_bundle and not needs_atlas and not needs_reach_run and not needs_tiles and not needs_source and not needs_cache" --junitxml="$RUNNER_TEMP/junit.xml" --shard ${{ matrix.shard }}/${{ strategy.job-total }}
       # (T1493 step 0) every test's time, kept per shard for balancing (step 2) and the 15 slowest on the job's summary;
       # after a red Tests step too. Measurement only (scripts/gate_log.py warns, never fails, when it cannot read them).
       - name: Slowest tests on the summary

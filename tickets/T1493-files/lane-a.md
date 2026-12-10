@@ -23,3 +23,6 @@ Lane A owns `.github/workflows/**`, `scripts/ci_paths.py`, `fast-fail.sh`, `befo
 - Baseline finds: CI red-then-green is ~0 % (2 of 2140 runs re-run to green; people push again instead) while the
   Mac's is 79 % (30 of 38 full FAILs passed within the hour): the flakes are the Mac's load, not CI's. Docs-only PR
   CI already meets "<2 min" at the median. The PR wall is the slowest app vitest leg.
+- Found in my own first push: `test_gate_proof.py` runs `before_pr.sh` with a test `GATE_HISTORY`, and its gate-log
+  line went to this Mac's real log; a test's `GATE_HISTORY` now keeps the line beside it. `test_ci_shards.py` pins
+  `--shard` as the Tests line's last flag, so `--junitxml` goes before it.
