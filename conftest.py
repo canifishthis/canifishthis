@@ -21,6 +21,9 @@ named by its node id (`file.py::test_x`) runs whatever its markers: naming it is
 TESTS NEVER READ MACHINE STATE (T777, `pipeline/tests/machine_state.py`, registered below for every run): the curated
 tree a run sees is a session sandbox (the tracked files, review empty), a no-data test that touches the real curated
 tree or an untracked generated path fails naming the marker to add, and the run's temp files go in a folder of its own.
+
+QUARANTINE (T1493 step 1, `pipeline/tests/quarantine.py`, registered below): `@pytest.mark.quarantine("Tnnn")` makes a
+flaky test non-blocking under a claimed open ticket, never one of guard 14's tests.
 """
 from __future__ import annotations
 
@@ -31,7 +34,7 @@ import pytest
 
 from pipeline.tests import shard, smoke, tiers
 
-pytest_plugins = ("pipeline.tests.machine_state",)
+pytest_plugins = ("pipeline.tests.machine_state", "pipeline.tests.quarantine")
 
 _NO_DATA: list[bool] = []
 #: (T1193) the no-data expression this run applies itself (no `-m` given), else "" (the run's `-m` decides)

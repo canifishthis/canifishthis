@@ -140,6 +140,7 @@ const ALLOW: Record<string, { n: number; why: string }> = {
   "tools/fish-looks-shots.test.ts": { n: 1, why: `${SHOTS} (T46_SHOTS=1)` },
   "tools/inseason-shots.test.ts": { n: 1, why: `${SHOTS} (T1167_SHOTS=1)` },
   "tools/handover.test.ts": { n: 1, why: PY },
+  "tools/quarantine-it.ts": { n: 1, why: "(T1493) the quarantine: a quarantined test that fails is skipped with its ticket in the reason, only under a claimed open ticket, never a guard-14 test" },
   "tools/one-formula.test.ts": { n: 4, why: PY },
   "tools/overzoom.test.ts": { n: 1, why: `${TIER2} (TILES_DIR)` },
   "tools/regs-fixture.test.ts": { n: 1, why: `${LIVE}: the fixture rebuilt from it, byte for byte` },

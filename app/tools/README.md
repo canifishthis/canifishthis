@@ -21,6 +21,7 @@ Node scripts and their tests for the app workspace, run from `app/`. Every top-l
 | `check-commits.mjs` | Conventional Commits: the commit-msg hook, `before_push.py`, docs-ci (config: `commitlint.config.mjs`) |
 | `vitest-shards.mjs` | every test file runs in exactly one of CI's vitest shards |
 | `vitest-rpc-rerun.mjs` | the whole vitest suite, run once more only when every test passed and the one error was the worker RPC timeout (T1493 step 1) |
+| `quarantine.mjs` | `open`: opens the ticket a flaky test is quarantined under (`ledger.mjs --claim`); refuses guard 14's tests (T1493 step 1) |
 | `check-built-plist.mjs` | the built `Info.plist` declares what the app config declares (the TestFlight build runs it) |
 | `check-store-pages.mjs` | the store-button flags match the public store pages (by hand, needs the network: `pnpm store-pages`) |
 | `r8-report.mjs` | R8's scores for an Android release build (`deploy/staging/build-apk.sh` runs it) |
