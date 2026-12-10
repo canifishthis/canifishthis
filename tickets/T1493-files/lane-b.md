@@ -96,6 +96,34 @@ floor (4) is a trade to weigh with step 0's numbers.
 - Margin: under a gate's load `water-view-tabs` ran 41 s and `water-map-steps-layout` 46 s; heavier load could tip them
   over 60 s. Watch step 0's slowest list; move them to the tier by name if they near the cap.
 
+## B10 — T1300 B, T1265 and the rate (2026-12-10; a measurement, no code)
+
+- **PROJ fork crash (T1300 B, T1265 1): fixed at the cause in d1bd08cf6** (`pipeline/common/git_spawn.py`: git by
+  posix_spawn, no fork handler runs; pinned by `test_git_spawn.py`). Checked on main: `test_review_closed_areas.py`
+  needs_atlas set, 4 runs (3 with the atlas loaded, one more) and 1 run of the write-through file: no SIGSEGV. The crash
+  itself no longer reproduces even through the old path: pyproj Transformer loaded, then `subprocess.run(["git","init"],
+  cwd=...)` (fork path) 8 processes at once x 150 = 1200 spawns, 0 failed; the git_spawn path 1200, 0 failed. So there is no
+  before/after number to show on this OS (Darwin 27.2, PROJ 9.5.1); the fix stays, its pin is the proof.
+- **Memory never released (T1265 2): not real any more.** Peak resident of the three needs_atlas tests in one process:
+  12.4, 14.4, 13.0 GB over 3 runs (the ticket saw 12 -> 20 -> 27 GB). One atlas copy, no growth per test. A try that dropped
+  the build caches (`reuse.invalidate_caches()` + `gc.collect()`) in the `wt` teardown gave 13.4 and 13.7 GB: no change,
+  so not committed.
+- **CI blob fetch (T1265 3): done** (#758, frozen copies).
+- **Open find, not mine:** with the atlas symlinked from the main checkout, `test_a_stretch_end_placed_by_hand_is_resolved_on_the_water_and_stamped`
+  FAILS in every run (4 of 4; the other two pass). Another chat (T1519) is on this file; I left it.
+- **`system-text-labels.test.ts` "the floating line ... touch targets" (ETIMEDOUT 120 s at load ~45, #753): not reproduced.**
+  Alone 1.5-2 s (3 of 3); 14 vitest processes at once x 3 rounds = 42 of 42 pass, none slow. A child that takes 2 s alone and
+  120 s once is a hang (headless Chrome start or a CDP wait: `tools/regs-web/cdp.mjs` `open` has no timeout on the "DevTools
+  listening" line), not slowness, so the slow tier would not help. Left: give `cdp.mjs open` a launch deadline that names
+  the stage, so a hang fails in 20 s with its reason.
+
+## Red-then-green from gate-log.jsonl (84 lines, 2026-12-10 05:12Z to 17:06Z: under one day)
+
+Trees with a FAIL and a later PASS of the same stage: `before-pr:full` 3 of 24 trees (12.5 %; 6 trees had a FAIL; both
+FAILs `app=1`); `pre-push` 5 of 42 trees (11.9 %; 9 had a FAIL). A same-tree FAIL then PASS is a flake or the machine,
+never a fix. Window too short: the target (<5 % over a week) is judged from 2026-12-17 on; today's rate is above it.
+Recompute: group lines by (stage, tree minus `dirty:`), count trees with FAIL before PASS, over all trees of that stage.
+
 ## Left from step 1 (not done by lane B, with what was found)
 
 - Quarantine marker that opens a ticket and refuses G14's list: not built. Needs a pytest marker and a vitest wrapper
