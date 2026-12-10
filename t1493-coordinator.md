@@ -28,6 +28,10 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
 - Lane O (Sonnet, wt-t1493-o, ci/T1493-fewer-jobs): GitHub Free = 20 concurrent jobs; a PR head starts 44 jobs, test
   legs wait 100-240 s for a runner. Folding docs jobs, mutation off PRs, CodeQL c-cpp if no C. Then re-measure step 2.
 
+- Lane P (Opus, wt-t1493-p, ci/T1493-pr-builds; started 12-10): Next 1, PR builds `x.y.z-prN.k` to Play internal +
+  TestFlight internal from the counter, no tag, PR comment; ASC highest as the iOS floor. No real builds in the lane;
+  coordinator reviews (sensitive: second review) and enqueues.
+
 ## Owner answers 12-10
 - #770 lands despite local red-then-green 16.7 %/12.5 % (CI 0.15 %): "Land now".
 - 7 Google API keys in public history (Jan 2026 parser scripts): "Already revoked"; allowlisted in .gitleaks.toml.
@@ -41,5 +45,5 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
 4. Then T1410 (data build speed), then 0.12.1.
 
 ## Worktrees
-wt-t1493-o (lane O):
+wt-t1493-o (lane O), wt-t1493-p (lane P):
 remove each after its PR merges and `git status` is clean.
