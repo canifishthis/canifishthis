@@ -4,7 +4,7 @@ Status: OPEN — first, before 0.12.1 (owner 2026-12-09: "ci/cd first then the d
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1493 | faster dev loop: one test run per tree, gates that run side by side, fewer manual steps | OPEN | — | plan.md steps 0-13; owner Q1-Q10 |
+| T1493 | faster dev loop: one test run per tree, gates that run side by side, fewer manual steps | OPEN | — | plan.md steps 0-13; owner answered Q1-Q10 (plan § 7) |
 
 Source: owner 2026-12-09, verbatim: "Anything else that would be token saving with minimal impact? Ideally make top
 of 0.12.1 list making workflow more efficient. Like we should be able to develop much faster right now so many
@@ -31,7 +31,8 @@ with options for the owner. It changes no code that night.
 `T1493-files/plan.md` (steps 0-12, branching A-D, questions Q1-Q8), `gates.md` (every gate), `guards.md` (two
 independent reviews: G1-G19, rules every step honours), `greenfield.md` (the from-nothing design it was checked
 against), `folded.md` (19 tickets dropped into this one incl. T1410, 8 in part; owner decisions that still hold),
-`audit2.md` (second audit + T1410), `budgets.md` (line budgets, owner 12-09), `estimates.md` (gains per kind of PR).
+`audit2.md` (second audit + T1410), `budgets.md` (line budgets, owner 12-09), `estimates.md` (gains per kind of PR), `parallel.md` (many agents at once).
+The owner answered all ten questions on 2026-12-09: plan.md § 7.
 
 ## Measured (~/.cache/canifishthis/gate-history.tsv, 2026-12-05 to 12-09, 174 runs)
 

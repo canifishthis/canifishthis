@@ -35,9 +35,10 @@ finding below is a rule for the step named; a step's PR quotes the rules it meet
 10. **Prod order:** the data pointer flips LAST, only when both stores are at 100 % or the data stamp's
     `min_app_version` (release.py:121-130) is met by every build in rollout. `make prod` refuses otherwise.
 11. **Rollback-data refuses** when the live app's minimum data format is above the target's (release.py:1763 min-app).
-12. **A7 stands:** an environment approval click is not a typed CONFIRM_PROD. Prod site, data, worker and store
-    builds stay on the Mac until the owner amends A7 (plan Q8). Play signing key and Mapbox token stay off GitHub.
-13. **rc cadence:** on demand only until the build-number counter and the heavy-job release lock exist (AGENTS 18
+12. **A7, as the owner answered (plan § 7.8):** site and worker prod by a GitHub Environment approval, once step 9
+    amends A7; data prod stays on the Mac behind typed CONFIRM_PROD. Keys and the Mapbox token may live only in the
+    protected `staging` / `prod` Environments, never in a PR run's reach.
+13. **rc cadence:** on demand (owner) at least until the build-number counter and the heavy-job release lock exist (AGENTS 18
     release day); never dispatches the `claude` parser: parse output is an input, never rebuilt; Play closed track
     only after the owner tests internal.
 14. **Never quarantined, never auto-rerun to green:** regs answers (`test_answers_26.py`), DFO wording, goldens,
