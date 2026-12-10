@@ -76,8 +76,17 @@ gate_line() {  # <PASS|FAIL|PARTIAL> <detail>
   gate_logged=1
   python3 scripts/gate_log.py line --stage fast-fail --seconds "$((SECONDS - t0))" --result "$1" --detail "$2"
 }
-# a step that stops the run under `set -e` (no FAST_FAIL_ALL) never reaches finish(): its line is written on the way out
-trap 'rc=$?; (( rc )) && [[ -z ${gate_logged:-} ]] && gate_line FAIL "stopped at: ${current_step:-before the first step} (rc=$rc)"; exit $rc' EXIT
+# a step that stops the run under `set -e` (no FAST_FAIL_ALL) never reaches finish(): its line is written on the way out.
+# test-env.sh's own EXIT trap (it removes this run's PYTHONPYCACHEPREFIX) still runs after it: a second `trap` replaces
+# the first, so its command is read and called here
+ff_prev_exit=$(trap -p EXIT | sed -E "s/^trap -- '(.*)' EXIT\$/\1/")
+ff_on_exit() {
+  local rc=$1
+  (( rc )) && [[ -z ${gate_logged:-} ]] && gate_line FAIL "stopped at: ${current_step:-before the first step} (rc=$rc)"
+  [[ -n $ff_prev_exit ]] && eval "$ff_prev_exit"
+  return 0
+}
+trap 'ff_on_exit $?' EXIT
 finish() {
   local f
   [[ -n ${FAST_FAIL_REPORT:-} ]] && printf '%s\n' ${failed[@]+"${failed[@]}"} > "$FAST_FAIL_REPORT"
