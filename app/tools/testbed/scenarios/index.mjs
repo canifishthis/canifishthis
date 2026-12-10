@@ -41,6 +41,7 @@ import { switchPan } from './switch-pan.mjs';
 import { regsSwitch } from './regs-switch.mjs';
 import { savedSpots } from './saved-spots.mjs';
 import { newScreens } from './new-screens.mjs';
+import { t1481Sweep } from './t1481-sweep.mjs';
 import { twoDays } from './two-days.mjs';
 import { routeScroll } from './route-scroll.mjs';
 import { zoomFlick } from './zoom-flick.mjs';
@@ -78,4 +79,4 @@ import { layersTap } from './layers-tap.mjs';
 import { layerSwitch } from './layer-switch.mjs';
 import { b3Proof } from './b3-proof.mjs';
 
-export const SCENARIOS = [install, feeds, bigUpdate, offline, spots, savedSpots, newScreens, twoDays, routeScroll, report, crash, crashBed, nearCold, satellite, pan, perf, regsOpen, updateFreeze, bgInstall, bgUpdate, bgUpdateMinimized, locate, locationOff, shadeDone, gestures, walkthrough, gaugeOffline, gaugeLevel, memory, waterNav, heapprof, edge, feel, partSteps, tabSwitch, glide, photoZoom, stepShots, paneOpen, mapIdle, switchPan, regsSwitch, retireSwap, zoomFlick, zoomPinch, tapStalls, tabTimes, backFlash, openRace, troutTable, oldAppGate, modeSwitch, pushAbsent, notifyFire, smallLooks, startLand, releaseFollow, tabContent, flowsIntoBand, depthFoot, t1417, infoPan, spotTap, spotZoom, corridors, parkingMenu, mapBottom, creditsLine, scaleTop, storeShots, creditsSmall, corridorSave, corridorRingsPan, corridorProbe, corridorLayers, largestText, layersTap, layerSwitch, b3Proof];
+export const SCENARIOS = [install, feeds, bigUpdate, offline, spots, savedSpots, newScreens, twoDays, routeScroll, report, crash, crashBed, nearCold, satellite, pan, perf, regsOpen, updateFreeze, bgInstall, bgUpdate, bgUpdateMinimized, locate, locationOff, shadeDone, gestures, walkthrough, gaugeOffline, gaugeLevel, memory, waterNav, heapprof, edge, feel, partSteps, tabSwitch, glide, photoZoom, stepShots, paneOpen, mapIdle, switchPan, regsSwitch, retireSwap, zoomFlick, zoomPinch, tapStalls, tabTimes, backFlash, openRace, troutTable, oldAppGate, modeSwitch, pushAbsent, notifyFire, smallLooks, startLand, releaseFollow, tabContent, flowsIntoBand, depthFoot, t1417, infoPan, spotTap, spotZoom, corridors, parkingMenu, mapBottom, creditsLine, scaleTop, storeShots, creditsSmall, corridorSave, corridorRingsPan, corridorProbe, corridorLayers, largestText, layersTap, layerSwitch, b3Proof, t1481Sweep];
