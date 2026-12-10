@@ -1,9 +1,9 @@
 # T1432 — Pull request cycle, next improvements (after 0.12)
-Status: POSTPONED — until 0.12.0 is out (owner 2026-12-05).
+Status: DROPPED — folded into T1493 (owner 2026-12-09: "kill all other cicd tickets and combine them"); its open work is in tickets/T1493-files/folded.md.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1432 | Pull request cycle, next improvements (after 0.12) | POSTPONED | — | after 0.12.0: re-measure, then put the options to the owner |
+| T1432 | Pull request cycle, next improvements (after 0.12) | DROPPED | — | folded into T1493 (T1493-files/folded.md) |
 
 Source: owner 2026-12-05: "make ticket for future improvements to make on the pr development sysle (after 0.12)".
 Background: T1416 (the audit, `T1416-files/audit.md`, and what A, B and C measured).

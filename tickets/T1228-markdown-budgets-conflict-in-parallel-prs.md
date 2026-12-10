@@ -1,10 +1,10 @@
 # T1228 — The two markdown line budgets make parallel docs PRs conflict on one line
 
-Status: OPEN.
+Status: DROPPED — folded into T1493 (owner 2026-12-09: "kill all other cicd tickets and combine them"); its open work is in tickets/T1493-files/folded.md.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1228 | The two markdown line budgets make parallel docs PRs conflict on one line | OPEN | — | build (b): the two line budgets are checked on main only, not inside each PR (owner 2026-11-27) |
+| T1228 | The two markdown line budgets make parallel docs PRs conflict on one line | DROPPED | — | folded into T1493 (T1493-files/folded.md) |
 
 Source: repo clean chat, 2026-11-27. Evidence, the night of 2026-11-26: nearly every PR that added a ticket or a README
 line conflicted with the next on `readingLines` or `treeLines` in `app/tools/check-size.mjs` (both sat at zero slack;

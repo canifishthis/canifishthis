@@ -4,7 +4,7 @@ Status: OPEN — 0.12.1, first (owner 2026-12-09)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1493 | faster dev loop: one test run per tree, gates that run side by side, fewer manual steps | OPEN | — | all 11 items |
+| T1493 | faster dev loop: one test run per tree, gates that run side by side, fewer manual steps | OPEN | — | plan.md steps 0-12; owner Q1-Q8 |
 
 Source: owner 2026-12-09, verbatim: "Anything else that would be token saving with minimal impact? Ideally make top
 of 0.12.1 list making workflow more efficient. Like we should be able to develop much faster right now so many
@@ -26,10 +26,11 @@ deploy script against industry practice (trunk-based flow, one test run per comm
 builds, release automation, staged rollout), adds its finds here, and writes the plan as `T1493-files/plan.md`
 with options for the owner. It changes no code that night.
 
-## The plan (2026-12-09)
+## The plan (2026-12-09, v2)
 
-`T1493-files/plan.md`: the gate table, the target pipeline, branching options A-D (recommends A: trunk + small PRs,
-CI the one authority), the migration steps in order and the owner's open questions.
+`T1493-files/plan.md` (steps 0-12, branching A-D, questions Q1-Q8), `gates.md` (every gate), `guards.md` (two
+independent reviews: G1-G19, rules every step honours), `greenfield.md` (the from-nothing design it was checked
+against), `folded.md` (18 CI/CD tickets dropped into this one, 8 in part; owner decisions that still hold).
 
 ## Measured (~/.cache/canifishthis/gate-history.tsv, 2026-12-05 to 12-09, 174 runs)
 
@@ -100,3 +101,11 @@ CI the one authority), the migration steps in order and the owner's open questio
    ticket-id-per-commit (not per PR title) keeps tickets traceable. T1411's 12-07 "one PR per batch" is the start.
 
 Each item ships on its own, with its gate; item 0's table first, then items 1, 2 and 9.
+
+## Owner
+
+- [ ] 2026-11-25 — Tell the repo-move chat the production worker's check result with the new token (still owed since 15:25), and revoke the old token. (from T1041)
+- [ ] 2026-11-25 — The worker token `GITHUB_DISPATCH_TOKEN` expires 2027-11-25 (you: "365 days away is expiry"; your token page says 1 year): re-issue it on the org and put it on both workers before then; the planning chat reminds you two weeks before. (from T1041)
+- [ ] 2026-11-23 — Keep the push connection alive: in the main checkout `git config core.sshCommand "ssh -i ~/.ssh/id_ed25519_personal -o ServerAliveInterval=15 -o ServerAliveCountMax=8"` (or `ServerAliveInterval 15` under `Host github.com-personal` in ~/.ssh/config). (from T1041)
+- [ ] 2026-12-03 — Pick a shape after the exploration. (from T1388)
+- [ ] 2026-11-25 — Create the agents' GitHub identity and the scoped tokens when the steps are handed to you; turn Dependabot security updates and CodeQL back on (repo and org switches). Default until then: nothing changes and production stays behind CONFIRM_PROD. (from T1160)

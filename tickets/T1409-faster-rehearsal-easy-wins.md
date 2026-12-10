@@ -1,9 +1,9 @@
 # T1409 — Faster rehearsal and tests: run the test chunks and suites side by side, skip a repeat fresh copy
-Status: PARTIAL — 4e09f5671: all four steps built; left (Claude): the before/after wall time of a real rehearsal.
+Status: DROPPED — folded into T1493 (owner 2026-12-09: "kill all other cicd tickets and combine them"); its open work is in tickets/T1493-files/folded.md.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1409 | Faster rehearsal and tests: run the test chunks and suites side by side, skip a repeat fresh copy | PARTIAL | 4e09f5671 | before/after rehearsal time (Claude) |
+| T1409 | Faster rehearsal and tests: run the test chunks and suites side by side, skip a repeat fresh copy | DROPPED | 4e09f5671 | folded into T1493 (T1493-files/folded.md) |
 
 Source: owner 2026-12-04, while the T1333 rehearsal ran: "so slow we will never finish", "look for easy ways to speed up
 the build and rehearsal stuff", "the atlas build and stuff was super slow before too". Answer: "File both, do easy now"

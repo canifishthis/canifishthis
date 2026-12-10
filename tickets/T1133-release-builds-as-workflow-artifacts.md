@@ -1,10 +1,10 @@
 # T1133 — Releases built by GitHub workflows as artifacts, then uploaded from them
 
-Status: OPEN — after the repo move and T1062's build; a plan page first, then in stages
+Status: DROPPED — folded into T1493 (owner 2026-12-09: "kill all other cicd tickets and combine them"); its open work is in tickets/T1493-files/folded.md.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1133 | Releases built by GitHub workflows as artifacts, then uploaded from them | OPEN — after the repo move and T1062's build; a plan page first, then in stages | | owner 2026-11-25; the plan says what each stage costs and which secrets move |
+| T1133 | Releases built by GitHub workflows as artifacts, then uploaded from them | DROPPED | | folded into T1493 (T1493-files/folded.md) |
 
 Source: owner 2026-11-25 (planning chat), verbatim: "after repo move maybe we should have the releases built and
 released as gha artifacts? which are then uploaded? artifacts will use current store info and everything in the

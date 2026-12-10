@@ -62,7 +62,7 @@ export const README_LONG = {
  *  cut (T1081) takes them off this list as it shortens them; an entry that is gone or under the cap fails ("take it off"). */
 export const TICKET_OVER = {
   "T1029-one-bank-stripe.md": 396,
-  "T1041-faster-ci-feedback.md": 324,
+  "T1041-faster-ci-feedback.md": 321,
   "T1072-store-screenshots-and-marketing-content.md": 165,
 };
 

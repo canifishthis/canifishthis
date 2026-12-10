@@ -1,144 +1,136 @@
-# T1493 — The CI/CD plan (audit 2026-12-09, docs only)
+# T1493 — The CI/CD plan, v2 (2026-12-09)
 
-Goal (owner 12-09): one obvious path a person can follow, `make` as the front door, one pipeline, industry standard.
-Numbers come from T1493 "Measured"; nothing was re-measured. "~" = from T1493 or a script's own comment; "?" = not timed.
+Goal (owner 12-09): "super streamline and easy so that a human could code and release too. Obvious paths". One
+pipeline, `make` the front door, much faster churn. v2 adds: every open CI/CD ticket folded in (`folded.md`, 18
+dropped, 8 in part), a greenfield design to check against (`greenfield.md`), rc and internal testing, rollback.
+The gate-by-gate audit and the folded tickets' facts are in `gates.md`; two independent reviews' findings are
+`guards.md` (G1-G19), rules every step below honours.
 
-## 1. Every gate today
+## 1. The finding
 
-| # | Stage | Runs | Time | Proves that nothing else does | Verdict |
-|---|---|---|---|---|---|
-| 1 | `commit-msg` hook | commitlint on the message | <1 s | nothing (CI `commits` job checks the same) | keep (instant, local feedback) |
-| 2 | `pre-push` hook (`before_push.py --changed --no-tier`) | CI's pipeline steps + tests the change reaches + ticket guard | ~9 min on #729 | nothing: a subset of 3 and 4 | merge into `make check`; hook becomes the 30 s lint/ticket subset |
-| 3 | `before_pr.sh` (full) | changed-area steps again, then whole vitest + pipeline no-data tier | 656 s PASS / 715 s FAIL | nothing CI does not also run; it is a local copy of CI | merge into PR CI; keep as optional `make check` |
-| 4 | `before_pr.sh` docs-only | docs checks | 16 s | nothing (docs-ci) | merge into `make check` |
-| 5 | PR CI: `app-ci` (changes, gates, vitest, bundles, ok) | app gates, vitest, bundle build | ? (≤25 min timeouts) | the authority for app code | **keep: the one authority**, add caching |
-| 6 | PR CI: `pipeline-ci` (changes, check, tests sharded) | pipeline steps, no-data tier, path scanners | ? (≤30 min) | the authority for pipeline code | **keep**, add caching |
-| 7 | PR CI: `docs-ci` (ledger, commits) | ticket ledger, Conventional Commits, title ≤100 | ? (≤8 min) | ticket ledger integrity | **keep** |
-| 8 | PR CI: `feeds-worker-ci` | worker tests | ? (≤15 min) | the worker (`REPORT_SALT`) | **keep** |
-| 9 | `mutation.yml` (PR, report-only) | mutation report, 900 s budget | ~15 min, not required | test strength | keep, report-only; nightly-able |
-| 10 | merge queue (`merge_group` on 5-8) | the same jobs on the merged result | same as 5-8 | main stays green after a merge | **keep**; it makes 3 redundant |
-| 11 | push to `main` / `release/**` (5-8 again, path-filtered) | the same jobs on the merge commit | same as 5-8 | nothing the queue did not (same tree) | cut: skip when the tree already passed the queue |
-| 12 | release stage 1 preflight: instant checks + `fast-fail.sh` (43 steps) + fresh-copy test run | checks + no-data tier in a temp clone | min-~15 min | inputs on this machine (`data:` steps), a clean clone builds | keep the `data:` and input checks; cut the code re-tests (tree passed CI) |
-| 13 | release follows stage (`*.release.test.ts`) | release tests on the candidate | 1297 s (12-09) | the candidate data against the app | keep; key by candidate hash so a rerun skips |
-| 14 | release goldens / fixtures re-cut | fixtures on the candidate | ? | data goldens | **keep** (risk list) |
-| 15 | `site-all.sh` smoke | the live staging site | ? | SEO titles, the uploaded site | keep; its refusals (dup titles) move into stage 13 |
-| 16 | `release-gate.sh` | R8 release APK walked on the emulator | ≤90 min | device: crash/ANR on a real release build | **keep** (only device proof) |
-| 17 | `build-apk.sh` / `build-ios-testflight.sh` prechecks | rc tag, changelog, keystore, token, 16 KB alignment | ? | store-bound artefact shape | keep; tag/changelog checks move to the tag step |
-| 18 | `feeds-hydat`, `feeds-runtiming`, `store-shots` | dispatch-only jobs (started by the worker) | — | feeds data / screenshots | keep (not gates) |
+One code change runs the same suites 4-5 times: push hook (~9 min), `before_pr.sh` (656 s), PR CI, the merge queue,
+the push to main, then the release preflight and fresh-copy run. Gates ran 4-6.5 h a day; 36 of 123 full runs were
+red, 24 of them green again on the same branch within the hour. The PR count is not the cost; the re-runs are.
 
-Today one code change passes 2 → 3 → 5-8 → 10 → 11 → 12 → 13 → 16 → 17: the same suites run 4-5 times.
+## 2. Principles (each step below follows them)
 
-## 2. Target pipeline
+1. **CI is the one authority for code.** Nothing local is required beyond a 30 s hook.
+2. **Each hash is proved once.** A tree that passed is not re-tested after the merge (the queue's merged tree is a new
+   hash, so it always runs: the saving is the push to main and the release preflight); a data candidate is proved
+   once per inputs + code hash; each later stage proves only what is new to it: data, then device. Proofs expire (G4).
+3. **One artefact, promoted.** The rc build testers install is the build that ships; data is promoted by pointer.
+4. **Every command prints the next one**; every failure names its test and its fix, in one line.
+5. Kept from the owner: no GitHub schedules (the worker starts workflows), no self-hosted runner on the Mac, heavy
+   jobs through heavy.sh, prod only by CONFIRM_PROD (A7), the merge queue, mutation report-only.
+
+## 3. Target pipeline
 
 ```
- local   make check          lint + typecheck + tests the change reaches (≤3 min); optional, never required
-   │     (pre-push hook = the 30 s subset: commitlint, ticket ledger, format)
-   ▼
- PR      CI = THE ONE AUTHORITY: app-ci + pipeline-ci + docs-ci + feeds-worker-ci, required, cached
-   │     (pnpm store, pip, vitest/pytest caches, keyed on lockfiles); result recorded by git tree hash
-   ▼
- queue   merge queue runs the same required jobs on the merged tree (batch size 2-5)
-   ▼
- main    always green; a push re-runs nothing whose tree the queue passed
-   ▼
- release make release-staging  → tag vX.Y.Z-rc.N on a main commit (or release/x.y for a fix)
-   │     tag-driven, reproducible: pinned inputs, digest per stage, no re-test of code the tree passed;
-   │     only NEW proofs: data inputs → build → goldens/follows on the candidate → site + smoke
-   │     → release-gate (device) → Play internal + TestFlight internal, automatically
-   ▼
- prod    owner only: CONFIRM_PROD (A7), behind `make prod` → Play staged rollout 10% → 50% → 100%,
-         halt on crash-rate / ANR from Play vitals; TestFlight → App Store phased release
+ local   make check     T1: typecheck + tests the change reaches (≤3 min), optional
+         pre-push hook  T0 (<30 s): commitlint, ticket ledger, format, secrets scan
+   │
+ PR      CI = THE AUTHORITY: app-ci, pipeline-ci, docs-ci, worker-ci → one required `ci ok`
+   │     cached (pnpm store, pip/uv, vitest/pytest), sharded by measured time, superseded runs cancelled,
+   │     docs-only in <2 min; web preview URL for UI changes; PASS recorded by tree hash
+ queue   merge queue: the same jobs on the merged tree (exact-tree rule, G3)
+ main    always green; the push to main re-runs nothing the queue proved
+   │
+ rc      make rc   (on the Mac, on demand: GitHub cannot start a Mac build, G9)
+   │     data candidate built if inputs/code moved (keyed by candidate hash; slow + needs_* tiers, G6)
+   │     → staging R2 pointer → site + smoke → AAB + IPA built once → release-gate (T4) → Play internal +
+   │     TestFlight internal, "What to test" from commits; then the rc tag (an output). A failed stage uploads nothing.
+ prod    make prod (owner, CONFIRM_PROD, on the Mac): the same AAB/IPA promoted; Play staged, iOS phased; the data
+         pointer flips LAST, once every build in rollout meets min_app (G10). Rollback: data back if formats allow
+         (G11); app roll-forward hotfix.
 ```
 
-Rule of the whole: **each stage proves only what is new to it** (code once in CI; data once in the release; the device
-once in release-gate). A tree that passed is never re-tested.
+## 4. Migration, in order (measure, make CI trustworthy, then cut)
 
-## 3. Branching: "do single-ticket PRs make sense?"
+Each step is one release-sized PR with its own gate, a spec first where it builds a custom piece (G18), and a
+second-agent review where W69 says (G17). "Proof" is a number against step 0's baseline (G19).
 
-Measured (T1493 item 10): ~27 PRs/day, 102 of 186 docs-only, median 114 lines; each code PR pays ~11 min gate + hook + CI.
-The cost is the duplicated local gate, not the PR count. Industry practice (trunk-based, DORA) is small PRs on a trunk
-with fast CI and a merge queue.
+0. **Baseline.** Each gate and CI job appends one JSONL line (stage, tree, seconds, result, rerun); `$GITHUB_STEP_SUMMARY`
+   on every job; DORA numbers and red-then-green rate recorded. Proof: a weekly table exists before step 1 ships.
+1. **Flakes out.** Count red-then-green trees; fix the named ones (T1493 item 2, T1300 A-E, T1265); vitest worker cap,
+   per-test timeouts, `--basetemp` per worktree; the RPC timeout with every test passed reruns once; a quarantine label
+   opens a ticket, never for G14's tests. Two gates run side by side again. Proof: red-then-green <5 % over a week.
+2. **Fast, complete CI.** Lockfile-keyed caches; shards balanced by measured time; superseded PR runs cancelled; one
+   required `ci ok` that reports on a skip; a merge-queue batch size chosen from step 0; a `ci-fast` job running every
+   fast-fail step that had no CI twin (G1); docs paths a pipeline test reads route to it. Proof: PR CI wall −40 %,
+   docs-only <2 min, no 30-run queues.
+3. **CI is the authority; hook = T0.** `before_pr.sh --enqueue` waits for CI and enqueues, keeping G8's behaviours; no
+   local suites; the hook keeps commitlint, ledger, format, secrets scan (<30 s). Lands only when step 1's rate holds.
+   Removes ~2.5-3 h/day plus ~9 min a push. Proof: median PR lead time down; red queue runs not up.
+4. **Phone look on the PR.** `make phone-shot`: the PR's Mapbox APK on the testbed emulator (session.sh), one fixed
+   scenario (spots, map, a water), screenshots + short video to staging R2, linked by `gh pr comment`; part of the
+   ui-change proof step. Then a dev-client APK installed once so a JS-only PR needs a bundle, not a 10 min Gradle
+   build. Play internal app sharing for a real-phone install on demand. Proof: UI PRs carry phone pictures.
+5. **One front door.** `make setup` (worktree; links .venv, keystore, `.env`, run-token, cache; pnpm install; prunes old
+   worktrees; installs the `merge=regen` driver), `check`, `pr` (main or release branch, G7), `why-red <PR>`, `rc`,
+   `prod`, `rollback-data`; `docs/SHIPPING.md` <60 lines; docs budgets on main with fix-forward (G15); tickets their
+   own budget. Proof: a person follows SHIPPING.md in a fresh clone to Play internal with no agent.
+6. **Release resumable, quiet and honest.** Every stage-7 input (`hydat_daily`, basemap) at preflight; fast-fail
+   steps tagged CI-provable or machine-state (G2); a rerun resumes at the stopped stage; one summary line per stage;
+   follows keyed on the candidate hash; slow/`needs_*` tiers at the candidate (G6); one command lists and re-cuts
+   pins, and the data tier names its failing test; SEO refusals before upload; changelog archives itself;
+   `rollback-data` with G11's refusal, rehearsed on staging. Proof: the next staging release in one run.
+7. **Re-runs cut, by measurement.** First measure what the merge queue with the exact-tree rule (G3) already saves;
+   then skip the push-to-main run and the preflight's code re-tests on a proved tree; `release/**` always full (G7);
+   ci_status reads the queue run (G5); proofs carry age and workflow (G4). Proof: preflight on a green tree runs only
+   machine-state steps.
+8. **Build number and continuous rc.** First one counter that only rises, shared by both stores, and Settings shows
+   version, rc, commit and data r-id (cheap; tester feedback and rollback need it). Then `make rc` per § 3, on demand
+   (G13): one AAB/IPA built on the Mac (16 KB, R8, release-gate stay with the one uploaded build), "What to test" from
+   commits, feedback "Fixed in" reads the tag. Proof: an rc reaches both internal tracks from one command.
+9. **Staging deploys from tags.** Web, site and worker staging deploy in workflows from the rc tag; prod stays on the
+   Mac (G12) until Q8. Proof: staging site/worker match the tag with no hand step.
+10. **Supply chain.** Actions pinned by SHA with Dependabot; actionlint + zizmor; gitleaks; `v*` tag ruleset; unused
+    secrets deleted; GitHub Environments for staging. CodeQL later (T1160, T1141).
+11. **Prod order and staged rollout** at the first prod release after 0.12.1: Play 10/50/100 %, iOS phased, halt on a
+    named signal (Play vitals crash rate above the last release's), data flips last (G10). Owner's step.
+12. **Later, on a trigger:** `inputs.lock` + mirrored inputs after a licence check (G16) when a second machine or a
+    disk loss makes it matter; provenance attestations for runner-built web/worker; mutation daily via the worker;
+    vitest 4 (T1174) in its own lane; a self-hosted OTA update channel for the phone (Q7 C) if step 4 is not enough.
 
-- **A. Trunk + small PRs, CI the only gate (recommended).** Keep one PR per change; drop the local full gate (3) and the
-  hook's suites (2); CI + merge queue decide. Docs/ticket edits ride the code PR. Cheapest per PR; no new process.
-- **B. Batch branches per lane** (T1411's "one PR per batch"): one branch, many tickets, one gate. Fewer gates but large
-  reviews, late conflicts, and one flake blocks the whole batch.
-- **C. A + a daily docs PR:** as A, plus ticket-only edits collect on one `docs/daily` PR merged once a day. Cuts ~100
-  PRs/week of pure docs churn, at the cost of tickets lagging main by up to a day.
-- **D. Keep today's flow**, only add caching and tree-hash skips (items 1-2). Least change, keeps 4-6.5 h/day of gates.
+## 5. Branching: "do single-ticket PRs make sense?"
 
-Recommendation: **A**, with C later if docs PRs still crowd the queue. Traceability stays per commit (ticket id in the
-scope, W48), not per PR.
+186 PRs in 7 days, 102 docs-only, median 114 lines. Once steps 1-5 land, a code PR costs CI time, not the owner's.
 
-## 4. Migration, ordered by hours saved per day
+- **A. Trunk + small PRs, CI the only gate (recommended).** One PR per change; ticket and docs edits ride the code
+  PR; traceability per commit scope (W48). Industry standard (trunk-based, DORA).
+- **B. Batch branches per lane.** Fewer PRs, large reviews, late conflicts, one flake blocks the batch.
+- **C. A + one daily docs PR** for ticket-only edits. Fewer queue runs; tickets lag main up to a day.
+- **D. Today's flow** with caching only. Keeps hours of gates a day.
 
-Each step is one release-sized PR, ships with its own check, and changes nothing else.
+## 6. Risks: what must not be lost (the full list with evidence: `guards.md`)
 
-1. **CI is the authority; `before_pr.sh --enqueue` becomes "wait for CI, then enqueue".** Removes stage 3's suites
-   (656 s × ~15 code PRs/day ≈ 2.5-3 h/day of machine and wait). Branch protection already requires `* ok`.
-   Proof: a week of `gate-history.tsv` shows no local full runs and no rise in red merge-queue runs.
-2. **Cache CI.** `actions/setup-node` pnpm cache + `actions/cache` for vitest/pytest/.venv keyed on lockfiles; pip
-   cache is already on. Proof: CI wall time per PR before/after (from `gh run list`), target −40%.
-3. **Tree-hash skip (T1493 item 1).** Record every PASS by tree hash (`gate_proof.py` exists); push-to-main (11),
-   release preflight code re-tests (12) and `make check` skip a passed tree. Removes the per-merge re-run on main and the
-   preflight's fresh-copy tier on an unchanged tree. Proof: a release preflight on a CI-green tree runs only `data:` steps.
-4. **Flakes out (item 2).** Count reruns in `gate-history.tsv`; fix the two named tests; cap vitest workers; quarantine
-   label for a known flake with a ticket. Removes ~24 of 36 reds. Proof: <5% red-then-green on the same tree over a week.
-5. **Hook slimmed to the 30 s subset.** Removes ~9 min per push and the ssh keepalive problem. Proof: hook median <30 s.
-6. **`make` front door (item 9) + `docs/SHIPPING.md` (<60 lines):** `setup` (makes the worktree, links keystore + .venv,
-   pnpm install), `check`, `pr`, `release-staging`, `play-internal`, `testflight`, `prod` (prints the owner's command).
-   Each prints the next. Proof: a person follows SHIPPING.md in a fresh clone to Play internal with no agent.
-7. **Release is tag-driven and resumable (item 6):** every stage-7 input checked in preflight, a rerun resumes at the
-   stopped stage, one summary line per stage (item 7), store prechecks read the tag. Removes 3 of the 4 staging reruns
-   seen on 0.12.0. Proof: next staging release in one run.
-8. **Release-branch PRs through the same `make pr` (item 3)** and ticket ids resolved from `origin/main` (item 4).
-   Proof: no hand `gh pr merge --match-head-commit`.
-9. **Staged rollout:** Play production as a staged rollout with a halt rule; App Store phased release. Owner's step.
+- **Data goldens, fixtures, follows on the candidate:** never skipped by a tree hash; keyed on the candidate hash.
+- **DFO wording and regs answers** (`test_answers_26.py`, follows): required in CI and the release.
+- **Keyed data never on prod before both stores carry the build:** the rc/prod order keeps it; `make prod` refuses.
+- **16 KB page alignment, R8 on (34b), release-gate on the emulator:** stay in the AAB build and before every upload.
+- **Mapbox token never printed;** summary lines keep redaction; no secrets on PR runs.
+- **Determinism (19):** caches key on inputs; never reuse a build across different inputs.
+- **`data:` fast-fail steps** read this Mac's data: release only, not CI.
+- **Ticket ledger and title checks** stay required (docs-ci).
+- **Folded tickets' open work** lives in `folded.md` until each step closes it.
 
-## 4a. RC releases and testing on internal builds (owner 12-09, added mid-audit)
+## 7. Open questions for the owner
 
-Today an rc is a hand-run release ending in a local Gradle/Xcode build; testers see a new build a few times a week.
-Industry practice is continuous delivery to the internal tracks: every green main is installable by testers.
-
-- **One artefact, promoted, never rebuilt.** The rc build (APK/AAB + IPA) is made once from the tag; internal → closed
-  → production promotes the same build number (Play track promotion, TestFlight → App Store). What testers tried is
-  what ships.
-- **rc on a schedule or on demand, not per hand-run release:** `make rc` (or nightly when main changed) tags
-  `vX.Y.Z-rc.N`, build number = a counter that only goes up (W48), changelog = the Conventional Commit subjects since
-  the last tag, pushed to Play internal + TestFlight internal with the "What to test" text filled from it.
-- **Per-PR test builds when wanted:** Play *internal app sharing* takes any signed build with no version bump; a
-  `make share-apk` on a PR branch gives the owner a link to install that branch on his phone before merge. Same for an
-  iOS build to a TestFlight internal group named for the PR (optional, slower).
-- **Testers can tell builds apart:** Settings shows version + rc + short commit; tester feedback names it, and the
-  feedback-log "Fixed in" column (tester-feedback rule) reads the rc tag.
-- **release-gate (emulator, R8) runs before every internal upload**, as today; a failed rc is never uploaded.
-- **Staging data per rc:** the rc points at staging R2; prod data stays the owner's (A7).
-
-Proof: an rc reaches both internal tracks from one command with no hand step; the build number on the phone matches the tag.
-
-## 5. Risks: what must not be lost
-
-- **Data goldens and fixtures re-cut on the candidate** (release, 14): the only data proof; never skipped by a tree hash
-  (key it on the candidate's data hash instead).
-- **DFO wording / regs answers** (pipeline tests incl. `test_answers_26.py`, follows stage): stay required in CI and the
-  release; mutation stays report-only.
-- **Keyed data never on prod before both stores carry the build** (release stage ordering): the tag-driven release
-  keeps this order check; `make prod` refuses otherwise.
-- **16 KB page alignment** (APK build check, T1261) and **R8 on** (34b): stay in `build-apk.sh`; release-gate (16) stays.
-- **Mapbox token never printed** and no secret in logs: summary-line logging (step 7) must keep the redaction; CI
-  secrets only on dispatch/release jobs, never on PRs from forks.
-- **Determinism** (rule 19): caching must key on inputs, never reuse a build across different inputs.
-- **`data:` fast-fail steps** read this machine's data: they stay in the release preflight, not CI.
-- **Docs budgets / ledger** (docs-ci): stay required.
-
-## 6. Open questions for the owner
-
-1. Branching: **A** trunk + small PRs, CI only gate (rec.) / **B** batch branches / **C** A + daily docs PR / **D** today's flow.
+1. Branching: **A** trunk + small PRs (rec.) / **B** batch branches / **C** A + daily docs PR / **D** today's flow.
 2. Local gate: **A** none required, `make check` optional (rec.) / **B** `make check` required before `make pr` /
-   **C** keep `before_pr.sh` full for code PRs only / **D** keep as today.
-3. Prod rollout: **A** Play staged 10/50/100 % over 3 days, auto-halt on vitals (rec.) / **B** 20/100 % / **C** 100 % at
-   once as today / **D** decide at 1.0.0.
-4. CI cost (paid minutes if caching is not enough): **A** stay on free runners, cache only (rec.) / **B** larger
-   runners for app-ci / **C** a self-hosted runner on this Mac / **D** shard further on free runners.
-5. rc cadence: **A** `make rc` on demand + nightly when main changed (rec.) / **B** every merge to main / **C** on demand
-   only / **D** per release only, as today. And per-PR phone builds via Play internal app sharing: wanted or not?
+   **C** full `before_pr.sh` for code PRs only / **D** as today.
+3. rc cadence: **A** on demand, any time main has app changes (rec.; G13) / **B** daily, once the counter and the
+   release lock exist / **C** every merge to main / **D** per release, as today.
+4. Where store builds run: **A** both on the Mac, one authoritative build (rec.: keeps 16 KB, R8 and release-gate on
+   the uploaded build; no keys on GitHub) / **B** Android on GitHub Linux runners / **C** both on GitHub / **D** later.
+5. Prod rollout: **A** Play 10/50/100 % over 3 days with a halt rule (rec.) / **B** 20/100 % / **C** 100 % at once /
+   **D** decide at 1.0.0.
+6. Proving the full build (T1388): **A** nothing beyond the release's own data stage until a second machine needs it
+   (rec.) / **B** the Mac posts a signed stamp CI checks / **C** a large GitHub runner (~$2-5, disk-bound) / **D** step 12.
+7. Phone look per PR (owner 12-09: "see what mobile looks like with spots etc"): **A** emulator shots + video on the
+   PR, then a JS-only dev-client fast path (rec.; the testbed has it all but the posting) / **B** A + Play internal app
+   sharing for your phone on demand / **C** a self-hosted update channel: your phone pulls each PR's JS (needs
+   expo-updates added and a worker; ~3-5 days) / **D** a streamed-device service (not rec.: third party gets the app
+   and the Mapbox token).
+8. A7 and workflows: **A** prod stays on the Mac, typed CONFIRM_PROD (rec. for now) / **B** a GitHub Environment
+   approval counts as CONFIRM_PROD for site/worker only / **C** for site, worker and data / **D** for everything.

@@ -1,10 +1,10 @@
 # T1174 — Upgrade vitest 3 to 4 (Dependabot PR #305 closed)
 
-Status: OPEN — the hardening release (tooling); its own lane, per the major-version rule of T1141
+Status: DROPPED — folded into T1493 (owner 2026-12-09: "kill all other cicd tickets and combine them"); its open work is in tickets/T1493-files/folded.md.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1174 | Upgrade vitest 3 to 4 (Dependabot PR #305 closed) | OPEN — hardening (tooling) | — | a lane: why `tools/seo/gaugeChart.bundle.test.ts` fails with ERR_MODULE_NOT_FOUND under vitest 4; fix; the whole app tier green |
+| T1174 | Upgrade vitest 3 to 4 (Dependabot PR #305 closed) | DROPPED | — | folded into T1493 (T1493-files/folded.md) |
 
 Source: Dependabot PR #305 (vitest 3 to 4), closed by the planning chat on 2026-11-26. On it, one test failed:
 `app/tools/seo/gaugeChart.bundle.test.ts`, "builds when the command starts at the repo root", with
