@@ -540,3 +540,23 @@ def test_the_regen_check_guard_goes_once_the_script_is_on_the_tree():
     assert len(regen) == 1
     if (WF.parents[1] / "scripts" / "regen-merge.sh").exists():
         assert "[ -f scripts/regen-merge.sh ]" not in regen[0]["run"], "drop the guard: run it as `bash scripts/regen-merge.sh --check`"
+
+
+def test_ci_ok_follows_the_four_ci_workflows_and_never_runs_pr_code():
+    """(T1493 A3b, spec-ci-ok.md) `ci ok` runs when any of the four CI workflows starts (a re-run at a green commit turns it pending) or finishes, named by their `name:`
+    (a renamed workflow would silently drop out and leave `ci ok` pending); only for pull requests and merge groups;
+    one evaluation per commit at a time, never cancelling one; it checks out main's two scripts only (a `workflow_run`
+    has a write token: never the PR's code) and posts through scripts/ci_ok.py. Mutation: drop a workflow from the
+    list, drop `requested`, add `pull_request` to `on`, check out the whole tree, or set cancel-in-progress -> fails."""
+    doc = _load("ci-ok.yml")
+    on = _on(doc)
+    assert list(on) == ["workflow_run"] and on["workflow_run"]["types"] == ["requested", "completed"]
+    assert on["workflow_run"]["workflows"] == [_load(f)["name"] for f in CP.WORKFLOWS.values()]
+    assert doc["concurrency"] == {"group": "ci-ok-${{ github.event.workflow_run.head_sha }}", "cancel-in-progress": False}
+    (job,) = doc["jobs"].values()
+    assert job["if"] == ("github.event.workflow_run.event == 'pull_request' || "
+                         "github.event.workflow_run.event == 'merge_group'")
+    assert job["permissions"] == {"contents": "read", "actions": "read", "statuses": "write"}
+    checkout, step = job["steps"]
+    assert checkout["with"] == {"sparse-checkout": "scripts/ci_paths.py\nscripts/ci_ok.py", "sparse-checkout-cone-mode": False}
+    assert "ref" not in checkout["with"] and step["run"] == "python3 scripts/ci_ok.py"

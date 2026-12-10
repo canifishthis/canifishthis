@@ -1,0 +1,45 @@
+name: ci ok
+
+# (T1493 A3b) THE ONE REQUIRED CHECK, `ci ok`: a commit STATUS on a pull request's head and on a merge group's commit,
+# green only when the four CI workflows (docs, app, feeds worker, pipeline) are all green there. Each time one of them
+# starts or finishes, this reads the four's newest runs at that commit and posts the status (scripts/ci_ok.py; spec:
+# tickets/T1493-files/spec-ci-ok.md). A docs-only PR's four pass with their jobs skipped, so `ci ok` reports for it too.
+# Not one merged workflow (a job's `needs` reaches only its own workflow) and not a job that waits (it would hold a
+# runner for the whole CI). Fails closed: no status, or a pending one, blocks the ruleset.
+#
+# SAFETY: `workflow_run` runs main's copy of this file with a write token, so it checks out main's two scripts (never
+# the pull request's code) and takes the event's fields only through env.
+
+on:
+  workflow_run:
+    # the four workflows' `name:` (test_workflow_pins.py pins this list to scripts/ci_paths.py WORKFLOWS' files).
+    # `requested` too: a run that STARTS at a commit already green (a re-run, docs-ci's `edited`) turns `ci ok` back
+    # to pending at once, instead of leaving the old green until it finishes (W69 review)
+    workflows: [docs, app, feeds worker, pipeline]
+    types: [requested, completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  # one evaluation of a commit at a time, the running one never cancelled: the last one queued reads the final state
+  group: ci-ok-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  ci-ok:
+    # a push to main or a release branch gets no status: the ruleset and the queue read pull requests and merge groups
+    if: github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'merge_group'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, actions: read, statuses: write }
+    steps:
+      - uses: actions/checkout@v5
+        with: { sparse-checkout: "scripts/ci_paths.py\nscripts/ci_ok.py", sparse-checkout-cone-mode: false }
+      - name: Post `ci ok` (every CI workflow green on this commit)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          EVENT: ${{ github.event.workflow_run.event }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 scripts/ci_ok.py
