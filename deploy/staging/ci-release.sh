@@ -15,12 +15,31 @@ rclone copy "$D/release/$REL" "data/release/$REL" --s3-no-check-bucket --transfe
 cp "$M" "data/release/$REL/manifest.json"
 printf '%s\n' "$REL" > data/release/LATEST
 python3 - "data/release/$REL" <<'PY'
-import json, os, sys
+import gzip, hashlib, json, os, sys
 d = sys.argv[1]
 m = json.load(open(os.path.join(d, "manifest.json")))
-bad = [f"{k}: {v['url']}" for k, v in m["files"].items()
-       if not os.path.exists(os.path.join("data/release", v["url"])) or os.path.getsize(os.path.join("data/release", v["url"])) != v["gz"]]
-if bad:
-    sys.exit("ci-release: files missing or the wrong size against the manifest:\n  " + "\n  ".join(bad))
-print(f"ci-release: {m['data_release']}, {len(m['files'])} files match the manifest")
+bad = []
+def path(e): return os.path.join("data/release", e["url"])
+def check(name, e, gz):
+    """the file is here, with the manifest's size and the sha256 of its content (gunzipped when `gz`)"""
+    p = path(e)
+    if not os.path.isfile(p): bad.append(f"{name}: {e['url']} is missing"); return
+    raw = open(p, "rb").read()
+    if gz and "gz" in e and len(raw) != e["gz"]: bad.append(f"{name}: {e['url']} is {len(raw)} bytes, the manifest says {e['gz']}"); return
+    try: data = gzip.decompress(raw) if gz else raw
+    except OSError as x: bad.append(f"{name}: {e['url']} does not gunzip ({x})"); return
+    if len(data) != e["bytes"]: bad.append(f"{name}: {e['url']} holds {len(data)} bytes, the manifest says {e['bytes']}")
+    elif hashlib.sha256(data).hexdigest() != e["sha256"]: bad.append(f"{name}: {e['url']} sha256 differs from the manifest")
+for k, e in m["files"].items(): check(k, e, True)
+check("water_digests", m["water_digests"], True)
+check("synopsis", m["synopsis"], False)
+if bad: sys.exit("ci-release: the release folder does not match its manifest:\n  " + "\n  ".join(bad))
+print(f"ci-release: {m['data_release']}, {len(m['files'])} files + water_digests + synopsis match the manifest (size, sha256)")
+print(m["basemap"]["url"], m["basemap"]["bytes"], file=open(os.path.join(d, ".basemap"), "w"))
 PY
+# the basemap (hundreds of MB, not read by the site build) is checked in place: it is there at the manifest's size
+read -r BURL BBYTES < "data/release/$REL/.basemap"; rm -f "data/release/$REL/.basemap"
+got=$(rclone lsjson --stat "$D/release/$BURL" --s3-no-check-bucket | python3 -c 'import json,sys;print(json.load(sys.stdin)["Size"])') \
+  || { echo "ci-release: the basemap $BURL is not on $D (rclone, above)" >&2; exit 1; }
+[[ $got == "$BBYTES" ]] || { echo "ci-release: basemap $BURL is $got bytes on R2, the manifest says $BBYTES" >&2; exit 1; }
+echo "ci-release: basemap $BURL ok"

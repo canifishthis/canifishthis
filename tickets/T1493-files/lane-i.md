@@ -2,22 +2,20 @@
 
 Spec: `spec-staging-tags.md`. Workflow: `.github/workflows/staging-deploy.yml` (tag `v*-rc.*` + `workflow_dispatch` tag input;
 jobs `tag` -> `feeds-worker` -> `site`). New `deploy/staging/ci-release.sh` (rebuilds `data/release/<r-id>` + LATEST from
-staging R2, checks sizes against the manifest). `deploy/staging/site-all.sh`: on a runner (`GITHUB_ACTIONS=true`) its two
+staging R2, checks size and sha256 of every file, water digests, synopsis; the basemap's size on R2). `deploy/staging/site-all.sh`: on a runner (`GITHUB_ACTIONS=true`) its two
 builds skip `scripts/heavy.sh` (macOS `memory_pressure`), said once; on the Mac unchanged. Test:
 `pipeline/tests/test_staging_deploy_workflow.py` (+ test_workflow_pins, test_deploy_gates green).
 
-## Owner steps (nothing here was done by the lane)
-1. GitHub > Settings > Environments > New `staging`. Deployment branches and tags: "Selected", add tag rule `v*-rc.*`
-   (and no branch rule), so no branch or PR run can read its secrets (G12). No required reviewer (staging is automatic).
-2. Put these secrets in `staging` (names only): `CLOUDFLARE_API_TOKEN` (Workers Scripts edit, Workers R2 storage read for
-   staging, the account's workers.dev), `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (staging
-   bucket `bc-fishing-regulations-staging`, object read), `STAGING_RUN_TOKEN` (the value in
-   `app/workers/feeds/.run-token`). REPORT_SALT and NOTIFY_EMAIL_TO stay Cloudflare worker secrets; feeds.sh refuses
-   when either is missing.
-3. Step 10: move `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` out of repo secrets (feeds-hydat /
-   feeds-runtiming use them today) into Environments, so PR runs cannot read them; those two workflows then name `environment:`.
-4. Later (A7 amendment, plan § 7.8): a `prod` Environment with required reviewers and its own secrets for site/worker prod;
-   a prod job needs `environment: prod`. Data prod stays on the Mac behind CONFIRM_PROD. Not made here.
+## Owner steps
+Done by the coordinator: Environment `staging` (deployment tag rule `v*-rc.*`) and its secret `STAGING_RUN_TOKEN`.
+Left:
+1. Secrets still repo-level (the env job can read them): `CLOUDFLARE_API_TOKEN` (Workers Scripts edit, staging R2 read),
+   `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (staging bucket, read). Moving them into `staging`
+   (and out of repo secrets, so PR runs cannot read them; feeds-hydat / feeds-runtiming then name `environment:`) is step 10.
+2. A tag ruleset on `refs/tags/v*` restricting creation, update and deletion, admins as bypass (NOT created: permission was
+   denied). Without it anyone with push can move an rc tag; the `tag` job pins one sha per run, but not a moved tag.
+3. REPORT_SALT and NOTIFY_EMAIL_TO stay Cloudflare worker secrets; feeds.sh refuses when either is missing.
+4. Later (A7 amendment, plan 7.8): a `prod` Environment with required reviewers and its own secrets for site/worker prod.
 5. First proof: after the next rc tag (or `gh workflow run staging-deploy.yml -f tag=vX.Y.Z-rc.N`), staging
    `/site-release.json` and the worker's version equal the tag. NOT RUN: no deploy was triggered.
 
