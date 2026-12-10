@@ -1,0 +1,23 @@
+# T1500 — The two rings for saving satellite offline are easy to grab and drag
+
+Status: OPEN — 0.12.1
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1500 | the corridor rings get a large grab area (at least 48 dp) and drag smoothly | OPEN | — | all |
+
+Source: owner 2026-12-09, on a phone screenshot of Chehalis River → Map → "Save satellite for offline" (0.12.0 Play
+internal, versionCode 52), verbatim: "The items for downloading satellite are hard to drag here Hot box small".
+("Hot box" read as the hit box: the area a finger can grab.)
+
+What the screenshot shows (Android, 300 m scale): "From 6 km to 17 km, 11 km of 43 km. Drag the two rings along the
+river on the map." The map shows one ring (a small circle) on a yellow band across the river; the second ring is
+not clearly separate at this zoom.
+
+What to do:
+1. Each ring's grab area at least 48 x 48 dp (Android) / 44 pt (iOS), larger than the drawn ring, with a drag that
+   starts on first touch (no long press) and does not pan the map instead. Start: `app/packages/core/src/
+   corridorStretch.ts` (the ring logic) and the phone component that draws and drags the rings (Mapbox, T1433).
+2. Two rings that sit close together stay two separate grab areas (the nearer one wins), at every zoom.
+3. Proof on `n1_pixel_mapbox` (reinstall only): a scripted drag of each ring from its edge moves it; a test of the
+   grab size; before/after pictures. Bad eyes and big fingers: AGENTS app words rules apply to the hint text too.
