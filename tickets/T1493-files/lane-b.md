@@ -5,9 +5,11 @@ Lane B of the T1493 CI/CD work (2026-12-09). Finds and proofs per PR; the ticket
 ## B1 — two gates side by side (branch test/T1493-b1-side-by-side)
 
 What changed:
-- `app/vitest.config.ts`: the local worker cap is a third of the cores (6 on this 18-core Mac), was half (9);
-  `VITEST_MAX_WORKERS` sets it for one run (a whole number, else the config throws); CI stays at 2. The render
-  project has an explicit 30 s per-test timeout, as the logic project (it had vitest's 5 s).
+- `app/vitest.config.ts`: the local worker cap is a third of the cores (6 on this 18-core Mac; was half, 9), fewer
+  under load (cores minus the 1-minute load average, at least 2: the push hook's rule, now every local run's); CI
+  stays at 2; vitest's own VITEST_MAX_FORKS still wins. The render project has an explicit 30 s per-test timeout,
+  as the logic project (it had vitest's 5 s). `scripts/before_push.py` `config_workers` mirrors it (cores // 3) and
+  the two string pins follow (coordinator's yes, 2026-12-09: lane A's files, those three lines only).
 - `pipeline/tests/machine_state.py`: pytest's `tmp_path` root is per checkout (`<tmp>/pytest-wt-<name>-<8 hex>`,
   `worktree_temproot`), no longer the shared `pytest-of-<user>` two gates raced on (T1453). Pinned by
   `test_each_checkout_has_its_own_tmp_path_root`. `pytest-chunked.sh` already gives each chunk its own `--basetemp`.
@@ -21,7 +23,12 @@ Measured (whole vitest suite, two worktrees at once through heavy.sh, other lane
 
 The second baseline suite started 60 s after the first (heavy.sh's ramp); the capped pair started together.
 
-Proof, two full gates at once: see "B1 gates" below.
+Two full `before_pr.sh` gates at once with the fixed third (6 + 6), while lanes A, D and budgets ran gates too (heavy.sh
+admits on memory only: ~4 gates on 18 cores): both FAIL, 1142 s and 1240 s. One app suite: `Timeout calling
+"onTaskUpdate"`, all tests passed; the other: `WaterScreen.sources.test.tsx` "gnis:12227" past its 40 s (17 s alone). Both
+tiers: the old pin of the half-cores line. Hence the load-following cap above. Heavy.sh CPU admission: the coordinator files it.
+
+B1 gates (load-following cap): see the PR comment.
 
 ## For other lanes (snippets, not edited here)
 

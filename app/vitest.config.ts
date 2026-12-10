@@ -9,7 +9,7 @@ import { defineConfig } from "vitest/config";
  * at it here exercises the tree a browser actually runs — not a stub of it. Native-only
  * behaviour remains unproven by tests, which is a known gap rather than a covered one.
  */
-import { availableParallelism } from "node:os";
+import { availableParallelism, loadavg } from "node:os";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -19,14 +19,15 @@ import { fileURLToPath } from "node:url";
  */
 process.env.TZ = "America/Vancouver";
 
-/** (T1493 B1) the worker cap: VITEST_MAX_WORKERS when set, else 2 on CI (above), else a third of the cores, at least 2. */
+/**
+ * (T1493 B1) THE WORKER CAP: 2 on CI; locally a third of the cores, fewer when the machine is busy (the cores minus the
+ * 1-minute load average, at least 2: the rule the push hook already used, `scripts/before_push.py` vitest_workers, now every
+ * local run's). vitest's own VITEST_MAX_FORKS / VITEST_MAX_THREADS still win over this for one run.
+ */
 function workers(): number {
-  const set = process.env.VITEST_MAX_WORKERS;
-  if (set !== undefined) {
-    if (!/^[1-9][0-9]*$/.test(set)) throw new Error(`VITEST_MAX_WORKERS must be a whole number above 0, got '${set}'`);
-    return Number(set);
-  }
-  return process.env.CI ? 2 : Math.max(2, Math.floor(availableParallelism() / 3));
+  if (process.env.CI) return 2;
+  const cores = availableParallelism();
+  return Math.min(Math.max(2, Math.floor(cores / 3)), Math.max(2, Math.floor(cores - loadavg()[0]!)));
 }
 
 const pkg = (name: string, entry = "src/index.ts") =>
@@ -137,10 +138,10 @@ export default defineConfig({
     // other lanes' jobs shared it: the whole suite exited 1 with every test passed (L21, L22, L23; reproduced with 16
     // CPU hogs beside it, load average 62). Half leaves the main process and the machine room; a real failure, and any
     // other unhandled error, still fails the run.
-    // (T1493 B1, 2026-12-09) A THIRD OF THE CORES PER GATE, so two gates run side by side. Half each (9 + 9 on this
-    // 18-core Mac) reproduced the same "Timeout calling onTaskUpdate" with all 10,906 tests passed in one of two whole
-    // suites run at once (two worktrees); a third (6 + 6) passed both, beside other lanes' tests (load average 85-116). VITEST_MAX_WORKERS (a
-    // whole number) sets it for one run, e.g. a lone suite on an idle machine.
+    // (T1493 B1, 2026-12-09) A THIRD OF THE CORES, FEWER UNDER LOAD (`workers` above), so gates run side by side. Half each
+    // (9 + 9 on this 18-core Mac) reproduced the same "Timeout calling onTaskUpdate" with all 10,906 tests passed in one of
+    // two whole suites run at once; a third passed both alone, but two full gates beside other lanes' gates (load 85-116)
+    // still starved a main process and timed a 40 s test out: the cap follows the load, as the push hook's did.
     maxWorkers: workers(),
     projects: [
       {

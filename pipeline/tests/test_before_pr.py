@@ -67,13 +67,15 @@ def test_it_runs_the_whole_suites_through_heavy_sh():
     assert os.access(SCRIPT, os.X_OK)
 
 
-def test_the_app_suite_takes_half_the_cores_on_a_laptop():
+def test_the_app_suite_takes_a_third_of_the_cores_fewer_under_load():
     """(T1041) with cores - 1 workers the whole suite exited 1 with every test passed when other lanes shared the Mac
-    ("[vitest-worker]: Timeout calling onTaskUpdate", L21/L22/L23 2026-11-23); half the cores ran clean under the same
-    load and heavier. CI keeps its 2. Mutation: back to the default (`{}` off CI) -> fails."""
+    ("[vitest-worker]: Timeout calling onTaskUpdate", L21/L22/L23 2026-11-23). (T1493 B1) half the cores did the same with
+    two gates side by side: a third, and fewer under load (cores minus the 1-minute load average, at least 2). CI keeps its
+    2. Mutation: back to the default (`{}` off CI) -> fails."""
     text = (Path(REPO_ROOT) / "app" / "vitest.config.ts").read_text()
-    assert "maxWorkers: process.env.CI ? 2 : Math.max(2, Math.floor(availableParallelism() / 2))," in text
-    assert 'import { availableParallelism } from "node:os";' in text
+    assert "maxWorkers: workers()," in text and "if (process.env.CI) return 2;" in text
+    assert "return Math.min(Math.max(2, Math.floor(cores / 3)), Math.max(2, Math.floor(cores - loadavg()[0]!)));" in text
+    assert 'import { availableParallelism, loadavg } from "node:os";' in text
     assert "dangerouslyIgnoreUnhandledErrors" not in text            # an unhandled error still fails the run
 
 
