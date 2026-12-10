@@ -65,3 +65,32 @@ def test_apply_with_nothing_pending_does_nothing_and_a_missing_python_keeps_the_
     out = subprocess.run(["bash", "scripts/regen-merge.sh", "--apply"], cwd=r, capture_output=True, text=True,
                          env={**os.environ, "PIPELINE_PY": str(tmp_path / "none")})
     assert out.returncode == 1 and "make setup" in out.stderr and pending.exists()
+
+
+def test_the_post_merge_and_post_rewrite_hooks_apply_the_pending_regen(tmp_path):
+    """A plain `git merge` (no `make sync`) regenerates: the hooks call --apply, and it stays quiet when nothing is pending."""
+    root = SCRIPT.parents[1]
+    r = _repo(tmp_path)
+    hooks = r / ".githooks"
+    (hooks / "lib").mkdir(parents=True)
+    for h in ("post-merge", "post-rewrite", "lib/regen-apply.sh", "lib/ledger-views.sh"):
+        (hooks / h).write_text((root / ".githooks" / h).read_text())
+        (hooks / h).chmod(0o755)
+    _git(r, "config", "core.hooksPath", ".githooks")
+    _git(r, "checkout", "-qb", "side")
+    (r / "out.generated.json").write_text("side\n")
+    _git(r, "commit", "-qam", "side")
+    _git(r, "checkout", "-q", "main")
+    (r / "out.generated.json").write_text("main\n")
+    _git(r, "commit", "-qam", "main")
+    env = {**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, "PIPELINE_PY": str(r / "gen.sh")}
+    m = subprocess.run(["git", "-C", str(r), "-c", "user.email=t@t", "-c", "user.name=t", "merge", "-q", "--no-edit", "side"],
+                       capture_output=True, text=True, env=env)
+    assert m.returncode == 0, m.stdout + m.stderr
+    assert (r / "out.generated.json").read_text() == "base\n"      # the generator ran on the merged sources
+    assert not (Path(_git(r, "rev-parse", "--absolute-git-dir").strip()) / "regen-pending").exists()
+    # post-rewrite: a pending list left by a rebase is applied the same way
+    (Path(_git(r, "rev-parse", "--absolute-git-dir").strip()) / "regen-pending").write_text("out.generated.json\n")
+    (r / "source.txt").write_text("edited\n")
+    pr = subprocess.run(["bash", ".githooks/post-rewrite", "amend"], cwd=r, capture_output=True, text=True, env=env)
+    assert pr.returncode == 0 and (r / "out.generated.json").read_text() == "edited\n"
