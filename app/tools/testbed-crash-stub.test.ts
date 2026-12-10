@@ -24,8 +24,10 @@ const on: CrashSetting = { get: () => true, set: () => {}, subscribe: () => () =
 
 describe("the crash stub (test bed)", () => {
   it("answers the app's exit record (am crash) 201 and stores it under crashes-test/", async () => {
-    const port = await freePort();
-    const stub = await startCrashStub({ dir: mkdtempSync(join(tmpdir(), "crash-stub-")), port });
+    // (T1493) port 0: the stub takes a free port and says which (a fixed or pre-picked one met another gate's server)
+    const stub = await startCrashStub({ dir: mkdtempSync(join(tmpdir(), "crash-stub-")) });
+    const port = stub.port;
+    expect(port).toBeGreaterThan(0);
     try {
       const reporter = createCrashReporter({
         url: `http://localhost:${port}/crash`, setting: on, online: () => true, test: true,
