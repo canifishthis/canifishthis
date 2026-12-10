@@ -20,6 +20,7 @@ fails when one is not).
 | `mutation_report.py` | the PR mutation report, report only; `mutation-requirements.txt` pins its tools |
 | `fast-fail.sh` | the cheap checks that stop a doomed long job in a minute or two (AGENTS 20a) |
 | `check-plain-imports.mjs` | (T1339) every relative import of a deploy/ plain-JS file resolves as node would; `fast-fail.sh` runs it |
+| `gate_log.py` | (T1493) one JSONL line per gate or CI job (tree, seconds, result, rerun, free disk, $TMPDIR); `slowest` prints a shard's slowest tests |
 | `first_failure.py` | (T1339) the first failing test of a `before_pr.sh` suite log and the line that reruns only it |
 
 ## Tests (AGENTS 18)

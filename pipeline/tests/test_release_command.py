@@ -53,15 +53,19 @@ def world(tmp_path: Path, monkeypatch):
 
     def run_cmd(cmd, env=None, log=None):
         name = "inseason" if "pipeline.regs.inseason.resolve" in cmd else \
+            "slow-tier" if any("pytest-chunked" in c for c in cmd) and cmd[cmd.index("-m") + 1] == "slow" else \
             "data-tier" if any("pytest-chunked" in c for c in cmd) else \
             "recut" if any("regs-recut/sync.mjs" in c for c in cmd) else \
             "taps" if any("regs-recut/taps.py" in c for c in cmd) else \
             "follow-py" if "pytest" in cmd else "follow-worker" if "workers/feeds" in cmd else \
             "follow-app" if "vitest" in cmd else "app-gate" if cmd[:4] == ["pnpm", "-C", "app", "run"] else \
+            "site-seo" if any("site-all.sh" in c for c in cmd) else \
             "build" if "build" in cmd else \
             "upload" if any("upload.sh" in c for c in cmd) else "smoke" if any("smoke-staging" in c for c in cmd) else \
             "publish" if any("publish" in c for c in cmd) else " ".join(cmd)
         w["calls"].append((name, env))
+        if log is not None and name in w.get("logs", {}):     # (T1493) a side-by-side check's own output
+            Path(log).write_text(w["logs"][name])
         for c in cmd:                       # (T680) a check's report, as the real tool would write it
             if name in w.get("reports", {}) and c.startswith(("--outputFile.json=", "--junitxml=")):
                 Path(c.split("=", 1)[1]).write_text(w["reports"][name])
@@ -101,6 +105,8 @@ def world(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(R, "tree_key", lambda: "key-" + w["tree"])
     w["dirt"], w["changed_since"] = [], set()
     monkeypatch.setattr(R, "dirty_paths", lambda: list(w["dirt"]))
+    w["untracked"] = []
+    monkeypatch.setattr(R, "untracked_paths", lambda: list(w["untracked"]))
     monkeypatch.setattr(R, "changed_since", lambda rev: set(w["changed_since"]))
     # (T666) the fresh-copy test run: a clean clone of HEAD, the no-data tier (heavy: stood in for)
     w["fresh_copies"], w["fresh_copy_rc"], w["committed_since"] = 0, 0, set()
@@ -263,6 +269,9 @@ def world(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(R, "git_push", push)
     w["staging_prechecks"] = []
     monkeypatch.setattr(R, "staging_prechecks", lambda rid: list(w["staging_prechecks"]))
+    # (T1493 step 6) stage 7's local inputs and tools, asked in preflight (pinned in test_release_inputs.py)
+    w["inputs"] = []
+    monkeypatch.setattr(R, "inputs_problems", lambda: list(w["inputs"]))
     w["inseason_check"] = ("same", "in-season matches on r-x: unchanged")
     monkeypatch.setattr(R, "inseason_check", lambda rid: w["inseason_check"])
     w["goldens_paired"] = True
@@ -292,12 +301,12 @@ def _latest(w) -> str:
     return (w["root"] / "LATEST").read_text().strip()
 
 
-ALL = ["build", "inseason", "recut", "follow-py", "follow-app", "follow-worker", "app-gate", "data-tier", "upload",
-       "smoke"]
+ALL = ["build", "inseason", "recut", "follow-py", "follow-app", "follow-worker", "app-gate", "site-seo", "data-tier",
+       "slow-tier", "upload", "smoke"]
 
 
 #: (T1409) the follows checks run side by side, so they are recorded as they start; read back in ALL's order
-_SIDE_BY_SIDE = ("follow-py", "follow-app", "follow-worker", "app-gate", "data-tier")
+_SIDE_BY_SIDE = ("follow-py", "follow-app", "follow-worker", "app-gate", "site-seo", "data-tier", "slow-tier")
 
 
 def _names(w) -> list:
@@ -1196,6 +1205,128 @@ def test_the_uploads_first_refusals_are_asked_before_it_starts(world, capsys):
     assert "upload" not in _names(world) and _latest(world) == NEW
 
 
+def test_a_missing_stage_7_input_stops_preflight_before_the_build(world, capsys):
+    """(T1493 step 6) 0.12.0's third run found `hydat_daily` missing at the upload, after a 21-minute follows stage.
+    Every local input the upload reads is asked at stage 1: nothing is built, followed or sent."""
+    world["inputs"] = ["HYDAT daily means: data/generated/gauges/hydat_daily is missing — scripts/update-hydat.sh"]
+    assert _staging() == 1
+    out, err = capsys.readouterr()
+    assert "STOP: 1 input(s) the staging upload reads are not ready:" in out and "hydat_daily is missing" in out
+    assert "[1/7] preflight FAILED" in err and _names(world) == [] and _latest(world) == LIVE
+    world["inputs"] = []
+    assert _staging() == 0 and "upload" in _names(world)
+    world["inputs"] = ["`gh auth status` failed (rc=1)"]          # (review) a rerun after the upload asks none of them
+    assert _staging() == 0 and "not asked, the release is uploaded already" in capsys.readouterr().out
+
+
+def test_the_follows_tests_are_keyed_on_the_candidate_not_the_release_id(world, capsys):
+    """(T1493 step 6) a pass on the candidate stands for a rerun only while the candidate's content and the code the
+    tests read are the same: a code commit since runs them again (said, with the path); a docs-only commit or the
+    release's own fixtures do not. Before, the r-id alone skipped them, so a fix committed after the pass was never
+    tested on the candidate."""
+    world["fail"] = {"upload"}
+    assert _staging() == 1 and _names(world).count("slow-tier") == 1
+    world["commits"] = {"abc123"}
+    world["head"], world["committed_since"] = "d0cs000", {"tickets/T0000-a-note.md"}
+    world["calls"].clear()
+    assert _staging() == 1 and "slow-tier" not in _names(world)                    # docs only: the pass stands
+    world["head"], world["committed_since"] = "f1x0000", {"tickets/T0000-a-note.md", "pipeline/build.py"}
+    world["calls"].clear()
+    capsys.readouterr()
+    assert _staging() == 1 and _names(world).count("follow-py") == 1 and _names(world).count("slow-tier") == 1
+    assert "the tests on the candidate run again: 1 path(s) moved since the last pass at abc123 (committed or not): " \
+        "pipeline/build.py" in capsys.readouterr().out
+    world["commits"] = {"abc123", "f1x0000"}
+    world["committed_since"], world["dirt"] = set(), ["pipeline/release.py"]      # (review) uncommitted, same HEAD
+    world["calls"].clear()
+    assert _staging() == 1 and _names(world).count("slow-tier") == 1
+    world["dirt"], world["untracked"] = [], ["pipeline/new_module.py"]
+    world["calls"].clear()
+    assert _staging() == 1 and _names(world).count("slow-tier") == 1
+    world["untracked"] = ["app/packages/ui-native/src/regs/fixtures/x.json"]    # a golden page by hand: never exempt
+    world["calls"].clear()
+    assert _staging() == 1 and _names(world).count("slow-tier") == 1
+    world["untracked"] = []
+    led = json.loads(R.LEDGER.read_text())
+    led["releases"][NEW]["follows"]["tests"]["at"] = "2026-01-01T00:00:00"               # G4: a proof has an age
+    R.LEDGER.write_text(json.dumps(led))
+    world["calls"].clear()
+    assert _staging() == 1 and "h old (not within 0-24 h: G4)" in capsys.readouterr().out
+    assert _names(world).count("slow-tier") == 1
+
+
+def test_no_follow_tests_still_runs_the_data_tiers_and_the_promote_refuses_without_them(world, capsys):
+    """(T1493 step 6, G6) the slow and needs_* tiers run on the candidate whatever escape is given; the promote
+    refuses without their pass for this candidate."""
+    assert _staging(no_follow_tests="the owner said so") == 0
+    names = _names(world)
+    assert "data-tier" in names and "slow-tier" in names and "follow-py" not in names and "follow-app" not in names
+    tier = R.follow_tests_cmds(["pipeline/tests/test_x.py"], Path("/tmp/x"), tiers_only=True)[0][1]
+    assert not any(c.startswith("--deselect=") for c in tier)          # (review) alone, the data tier runs every file
+    tests = json.loads(R.LEDGER.read_text())["releases"][NEW]["follows"]["tests"]
+    assert tests["scope"] == "tiers" and tests["tiers"] == list(R.TIERS)
+    r = {"fingerprint": "fp", "follows": {"tests": {**tests, "fingerprint": "fp", "tiers": ["pipeline data tier"]}}}
+    assert R.tiers_passed(r, NEW)[0] is False                         # one tier is not both
+    assert "data tiers alone" in R.tests_still_good({**r, "follows": {"tests": {**tests, "fingerprint": "fp"}}}, NEW)[1]
+
+
+def test_the_promote_stops_when_the_tiers_have_not_passed(world, capsys, monkeypatch):
+    """Mutation: with the tiers' pass missing from the record, nothing is promoted."""
+    monkeypatch.setattr(R, "tiers_passed", lambda r, rid: (False, "no pass recorded"))
+    assert _staging() == 1
+    err = capsys.readouterr().err
+    assert "[6/7] promote FAILED: the data tier and the slow tier have no pass for" in err and _latest(world) == LIVE
+
+
+def test_a_failed_data_tier_is_named_by_test_and_a_passing_check_is_one_line(world, capsys):
+    """(T1493 step 6) the chunked tiers write no report file: their failures are read from each chunk's pytest short
+    summary, never only `rc=3`. A check that passed prints one line, its log kept on disk (0.12.0: a 555 KB log)."""
+    world["fail"] = {"data-tier"}
+    world["logs"] = {"data-tier": "chunk 1 ...\nFAILED pipeline/tests/test_x.py::test_pins - AssertionError: 3 != 4\n"
+                                  "ERROR pipeline/tests/test_y.py::test_z\n",
+                     "follow-app": "a passing suite's thousand lines\n"}
+    assert _staging() == 1
+    out, err = capsys.readouterr()
+    assert "pipeline data tier: pipeline/tests/test_x.py::test_pins" in err
+    assert "pipeline data tier: pipeline/tests/test_y.py::test_z (error)" in err
+    assert "pipeline data tier: rc=3; a chunk that died before its summary is not named above" in err
+    assert "a passing suite's thousand lines" not in out and "[app: rc=0] passed, log " in out
+    assert "      FAILED pipeline/tests/test_x.py::test_pins" in out                # a failed check shows its tail
+
+
+def test_each_stage_writes_one_summary_line_and_a_rerun_says_where_it_stopped(world, capsys):
+    """(T1493 step 6) the summary file holds one line per stage of the latest run; a rerun starts by saying where the
+    last run stopped, and the stopped record goes once that stage passes."""
+    world["fail"] = {"upload"}
+    assert _staging() == 1
+    lines = R.summary_file().read_text().splitlines()
+    assert lines[0].startswith("release --staging ") and len(lines) == 1 + 7 + 1
+    assert [ln.split()[1] for ln in lines[1:8]] == list(R.STAGES)
+    assert lines[7].startswith("[7/7] staging STOPPED") and lines[8].startswith("  next: ")
+    assert json.loads(R.LEDGER.read_text())["run"]["stopped"]["stage"] == "staging"
+    world["fail"] = set()
+    capsys.readouterr()
+    assert _staging() == 0
+    assert "release: resuming: the last run stopped at staging (" in capsys.readouterr().out
+    lines = R.summary_file().read_text().splitlines()
+    assert lines[1].startswith("resuming: the last run stopped at staging") and "STOPPED" not in "".join(lines)
+    assert lines[-1].startswith(f"release: {NEW} is LATEST and on staging")
+    assert "run" not in json.loads(R.LEDGER.read_text())
+
+
+def test_the_gate_log_gets_one_line_per_stage_and_never_this_macs_log_from_a_test(world, monkeypatch, tmp_path):
+    log = tmp_path / "gate.jsonl"
+    monkeypatch.setenv("GATE_LOG", str(log))
+    world["fail"] = {"upload"}
+    assert _staging() == 1
+    rows = [json.loads(x) for x in log.read_text().splitlines()]
+    assert [r["stage"] for r in rows] == [f"release:{s}" for s in R.STAGES]
+    assert [r["result"] for r in rows] == ["PASS"] * 6 + ["FAIL"]
+    monkeypatch.delenv("GATE_LOG")
+    log.unlink()
+    assert _staging() == 1 and not log.exists()      # under pytest with no GATE_LOG: nothing written anywhere
+
+
 def test_the_rehearsal_walks_every_stages_checks_and_lists_the_stops(world, capsys):
     """T666 item 6: `--dry-run` predicts the stops. It reads the SAME preflight table as the real run."""
     assert R.main(["--staging", "--dry-run"]) == 0           # before the build: preflight, baseline, the build's plan
@@ -1234,7 +1365,8 @@ def test_the_rehearsal_and_the_run_read_one_preflight_table(world, capsys):
     """By construction: a check added to PREFLIGHT is in both. Every check's failure shows in the rehearsal with the
     words the real run stops with."""
     assert [n for n, _ in R.PREFLIGHT] == ["committed", "atlas", "marks", "wrong-saves", "classified", "pushed",
-                                           "version", "ci", "live", "basemap", "min-app", "site", "pieces", "fast-fail",
+                                           "version", "ci", "live", "basemap", "inputs", "min-app", "site", "pieces",
+                                           "fast-fail",
                                            "fresh-copy"]
     world["pushed"], world["site_problems"], world["fast_fail_rc"] = False, ["site 0.6.9 < 0.7.0"], 1
     assert _staging() == 1
@@ -1380,7 +1512,7 @@ def test_the_inseason_resolve_makes_no_commit_and_the_run_stops_once_for_the_pus
     assert world["recuts_committed"] == [(NEW, "renumber only")]
     assert "STOPPED at follows" in io.err and "1 commit(s) are not on origin/release/0.9.0: 1 the release made" in io.err
     assert "next: git push origin HEAD:release/0.9.0, then rerun" in io.err and "--push" in io.err
-    assert _latest(world) == LIVE and _names(world) == ALL[:8]
+    assert _latest(world) == LIVE and _names(world) == ALL[:10]
     world["pushed"], world["unpushed"] = True, []                                    # the human pushed
     assert _staging() == 0                                     # resolved, re-cut and tested for NEW: none run again
     names = _names(world)
@@ -1780,7 +1912,7 @@ def test_the_live_data_tier_runs_once_on_the_candidate_in_chunks(world):
     assert len(tier) == 1 and tier[0]["RELEASE_DIR"] == str(world["root"] / NEW)
     cmd = R.data_tier_cmd()
     assert "scripts/pytest-chunked.sh" in cmd and "--deselect=pipeline/tests/test_x.py" in cmd
-    assert json.loads(R.LEDGER.read_text())["releases"][NEW]["follows"]["tests"]["data_tier"] is True
+    assert json.loads(R.LEDGER.read_text())["releases"][NEW]["follows"]["tests"]["tiers"] == list(R.TIERS)
     assert "data-tier" in [r.name for r in R.RF.FOLLOWS]
 
 
@@ -1898,6 +2030,7 @@ def test_a_data_tag_on_another_commit_stops_and_a_failed_tag_push_reruns_only_th
     assert _staging() == 1 and "only the tags are left" in capsys.readouterr().err
     assert world["remote_tags"] == {}                                        # made here, never assumed pushed
     world["rc"]["push-tags"], world["head"] = 0, "n3whead"                   # (T995 review) HEAD moved since the upload
+    world["commits"] = {"abc123"}            # (T1493) … by nothing the follows tests read: their pass on NEW stands
     world["calls"].clear()
     assert _staging() == 0 and _names(world) == ["build"]   # no second upload or smoke
     assert world["pushed_tags"][-1] == [f"data/{NEW}", "v0.9.0-rc.1"]       # the tags made before are pushed now
@@ -2857,3 +2990,16 @@ def test_a_clone_lacking_the_rc_commit_says_so_when_the_fetch_fails(tmp_path, mo
         R.beyond_build_numbers(c1, c2)
     assert str(e.value).startswith(f"this clone does not have commit {c2}: git fetch origin --tags (git said: ")
     assert isinstance(e.value, RuntimeError)
+
+
+def test_the_sites_refusals_stop_the_release_before_the_upload(world, capsys):
+    """(T1493 step 6) 0.12.0: eight pairs of duplicate web titles were refused by deploy/staging/site-all.sh only after
+    the promote. The follows stage builds the site's pages on the candidate (no deploy): its refusal stops the run before
+    LATEST moves or anything is sent."""
+    world["fail"] = {"site-seo"}
+    assert _staging() == 1
+    err = capsys.readouterr().err
+    assert "site SEO build: rc=3" in err and "LATEST was not moved" in err
+    assert "upload" not in _names(world) and _latest(world) == LIVE
+    cmd = R.site_build_cmd(world["root"] / NEW)
+    assert cmd[:4] == ["bash", "deploy/staging/site-all.sh", "--build-only", "--release"]

@@ -49,7 +49,24 @@ TRUNK=$(python3 scripts/ci_paths.py trunk)
 test_env_pycache
 t0=$SECONDS
 ran=0; not_run=0; data_left=0; failed=()
+# (T1493 step 6, G2) EVERY STEP HAS A KIND. CI-provable (`ci`): it reads only the tree, so a CI run of the same tree
+# proves it. Machine-state (`machine`): it reads THIS Mac (its data, LATEST, the corpus on disk, macOS tools), so no
+# tree proof ever stands in for it. Every `data: …` step is machine-state; the others are named here. Only a `ci` step
+# may ever be skipped by a proof (plan step 7). `FAST_FAIL_KINDS=1 scripts/fast-fail.sh` prints `<kind><TAB><step>`
+# for every step, runs none and exits 3 (never a pass); pipeline/tests/test_fast_fail_kinds.py pins this list.
+MACHINE_STATE=(
+  "heavy.sh shell test (heavy.sh changed)"                              # memory_pressure, sysctl: macOS only
+  "every curated cut label names a place"                               # --with-data: the live atlas on this Mac
+  "every classified water the book prints is in the corpus as printed"  # this Mac's corpus state
+)
+step_kind() {
+  local m
+  [[ $1 == "data: "* ]] && { echo machine; return 0; }
+  for m in "${MACHINE_STATE[@]}"; do [[ $1 == "$m" ]] && { echo machine; return 0; }; done
+  echo ci
+}
 step() {
+  if [[ -n ${FAST_FAIL_KINDS:-} ]]; then printf '%s\t%s\n' "$(step_kind "$1")" "$1"; return 0; fi
   if [[ -n ${FAST_FAIL_ONLY:-} && ! $1 =~ $FAST_FAIL_ONLY ]]; then not_run=$((not_run + 1)); return 0; fi
   # (T978) a data-state step runs only for the data release (FAST_FAIL_DATA=1); elsewhere it says so, by name
   if [[ $1 == "data: "* && ${FAST_FAIL_DATA:-} != 1 ]]; then
@@ -57,7 +74,7 @@ step() {
     echo "   (left to the data release: it reads this machine's data, not the code; FAST_FAIL_DATA=1 runs it)"
     return 0
   fi
-  local s=$SECONDS name=$1 rc; ran=$((ran + 1)); echo "── $1"; shift
+  local s=$SECONDS name=$1 rc; ran=$((ran + 1)); current_step=$1; echo "── $1"; shift
   if [[ -n ${FAST_FAIL_ALL:-} ]]; then
     # a subshell OUTSIDE any `if` / `||`, so `set -e` still stops the step at its own first failing command
     set +e; ( set -e; "$@" ); rc=$?; set -e
@@ -70,19 +87,41 @@ step() {
   fi
   echo "   ok ($((SECONDS - s)) s)"
 }
+# (T1493 step 0) the run as one gate-log line (scripts/gate_log.py says its own failure); never under the selftest
+gate_line() {  # <PASS|FAIL|PARTIAL> <detail>
+  [[ -n ${FAST_FAIL_SELFTEST:-}${FAST_FAIL_KINDS:-} ]] && return 0
+  gate_logged=1
+  python3 scripts/gate_log.py line --stage fast-fail --seconds "$((SECONDS - t0))" --result "$1" --detail "$2"
+}
+# a step that stops the run under `set -e` (no FAST_FAIL_ALL) never reaches finish(): its line is written on the way out.
+# test-env.sh's own EXIT trap (it removes this run's PYTHONPYCACHEPREFIX) still runs after it: a second `trap` replaces
+# the first, so its command is read and called here
+ff_prev_exit=$(trap -p EXIT | sed -E "s/^trap -- '(.*)' EXIT\$/\1/")
+ff_on_exit() {
+  local rc=$1
+  (( rc )) && [[ -z ${gate_logged:-} ]] && gate_line FAIL "stopped at: ${current_step:-before the first step} (rc=$rc)"
+  [[ -n $ff_prev_exit ]] && eval "$ff_prev_exit"
+  return 0
+}
+trap 'ff_on_exit $?' EXIT
 finish() {
   local f
+  # (G2) the kinds were listed and NOTHING RAN: exit 3, so a caller that inherited FAST_FAIL_KINDS never reads a pass
+  [[ -n ${FAST_FAIL_KINDS:-} ]] && { echo "fast-fail: FAST_FAIL_KINDS: kinds listed, no step ran (exit 3: never a pass)" >&2; exit 3; }
   [[ -n ${FAST_FAIL_REPORT:-} ]] && printf '%s\n' ${failed[@]+"${failed[@]}"} > "$FAST_FAIL_REPORT"
   if (( ${#failed[@]} )); then
+    gate_line FAIL "$ran run; failed: $(IFS=';'; echo "${failed[*]}")"
     echo "fast-fail: ${#failed[@]} step(s) FAILED of $ran run ($((SECONDS - t0)) s) — each one's output is above:" >&2
     for f in "${failed[@]}"; do echo "  - $f" >&2; done
     echo "  rerun one: FAST_FAIL_ONLY='<part of its name>' ./scripts/fast-fail.sh" >&2
     exit 1
   fi
   if [[ -n ${FAST_FAIL_ONLY:-} ]]; then
+    gate_line PARTIAL "only=$FAST_FAIL_ONLY; $ran run"
     echo "fast-fail: PARTIAL (FAST_FAIL_ONLY=$FAST_FAIL_ONLY): $ran step(s) passed, $not_run not run — not a full pass, $((SECONDS - t0)) s"
     exit 0
   fi
+  gate_line PASS "$ran run; $data_left data-state left"
   if (( data_left )); then
     echo "fast-fail: all passed in $((SECONDS - t0)) s ($data_left data-state step(s) left to the data release: FAST_FAIL_DATA=1)"
   else
