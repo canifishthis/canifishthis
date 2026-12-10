@@ -5,9 +5,9 @@ predates them.
     python -m pipeline.atlas.sidecars --build data/generated/atlas/full --out /tmp/full_p1
 
 Writes, from the atlas's own artifacts and the curated files the build read:
-  registry.json             `registry.flowing.merge_flowing_polygons` — ONE flowing water, lines and
-                            polygons: a river's polygons in its item, every flowing polygon
-                            `stream`-kind, absorbed ids in `aliases` (`merge_report.json` beside it);
+  registry.json             the build's registry, its FOLDS as the build made them (merge, sloughs, widening
+                            ponds, lake loops: never run again here, their reports copied, refused when a
+                            fold's curated input changed, T1493 lane K); then
                             `registry.add_lake_parts` — `part_of` on every curated lake part
                             (`added_lakes.geojson`; the parts and their lakes must be items here),
                             and a lake with parts owns no section
@@ -119,6 +119,73 @@ def enrich_resolved(rows: list[dict], curated_defs, *, strict: bool = True) -> l
     return out
 
 
+#: (T1493 lane K) the reports of the registry FOLDS (merge, confirmed sloughs, widening ponds, lake loops): written by
+#: the atlas build only; a sidecar run copies them (`write_sidecars`), it never folds
+FOLD_REPORTS = ("merge_report.json", "slough_fold_report.json", "widening_fold_report.json", "lake_loop_report.json")
+#: the curated inputs of those folds (`atlas.inputs` keys): changed since the build, a sidecar run is refused
+FOLD_INPUTS = ("curated:waters.slough_calls", "curated:waters.pond_calls", "curated:waters.areas")
+
+
+def fold_inputs_behind(build: Path) -> list[str]:
+    """(T1493 lane K) each fold input (`FOLD_INPUTS`) whose digest now differs from the one `build` records, named."""
+    return _inputs_behind(build, FOLD_INPUTS)
+
+
+#: (T1493 lane K) the curated input of the one-water and name passes (`merge_one_waters`, `finish_names`): unchanged
+#: since the build, their reports are the build's; changed, a sidecar run writes them fresh
+NAME_INPUTS = ("curated:waters.name_variants",)
+
+
+def _inputs_behind(build: Path, keys) -> list[str]:
+    """Each of `keys` whose digest now differs from the one `build` records, named. A key the build recorded as
+    `not read (…)` (a pass switched off, e.g. FOLD_CONFIRMED) is no input of it and is skipped."""
+    from pipeline.atlas import inputs as I
+    rec = I.recorded(build)
+    return [f"{I.default_path(k).name} ({k})" for k in keys
+            if not str(rec.get(k, "")).startswith("not read")
+            and rec.get(k) != I.digest(k, I.default_path(k))]
+
+
+def _keep_build_report(build: Path, dest: Path, name: str) -> None:
+    """The build's report `name`, as the sidecar's: COPIED (never a link: a later write would go through it into the
+    source atlas, T679 #15). Nothing to do when writing in place."""
+    if Path(dest) == Path(build):
+        return
+    src = Path(build) / name
+    if not src.is_file():
+        raise SystemExit(f"sidecars: {src} is missing — an atlas built before this report: rebuild the atlas")
+    target = Path(dest) / name
+    if target.is_symlink():
+        target.unlink()
+    target.write_bytes(src.read_bytes())
+
+
+def name_passes(registry: dict, nv: list, build: Path, dest: Path, log=print) -> dict:
+    """(T1493 lane K) the one-water merge and the last name step (`finish_names`) on the build's registry, their
+    reports into `dest`. The passes change the registry IN PLACE, so "did it change" is no test (review of #782): the
+    build's reports stand exactly when the names they read are the ones the atlas was built from (`NAME_INPUTS`); after
+    a name_variants edit they are written fresh, so a newly skipped name shows."""
+    import tempfile
+
+    from pipeline.atlas.registry.build import SHOWN_NAME_REPORT, WBK_VARIANT_REPORT, finish_names
+    from pipeline.atlas.registry.one_water import merge_one_waters, one_water_names, one_water_takes
+    names_as_built = not _inputs_behind(build, NAME_INPUTS)
+    owrep: dict = {}
+    registry = merge_one_waters(registry, one_water_names(nv), owrep, one_water_takes(nv))
+    if names_as_built:
+        _keep_build_report(build, dest, "one_water_report.json")
+    else:
+        (Path(dest) / "one_water_report.json").write_text(json.dumps(owrep, indent=1) + "\n", encoding="utf-8")
+    with tempfile.TemporaryDirectory() as tmp:
+        registry = finish_names(registry, nv, tmp, log)
+        for name in (SHOWN_NAME_REPORT, WBK_VARIANT_REPORT):
+            if names_as_built:
+                _keep_build_report(build, dest, name)
+            else:
+                (Path(dest) / name).write_bytes((Path(tmp) / name).read_bytes())
+    return registry
+
+
 def write_sidecars(build: Path, out: Path | None = None, *, log=print) -> Path:
     """Write the three sidecars for `build` into `out` (a symlink farm over `build`) or in place."""
     from pipeline.atlas.registry import add_lake_parts, load_registry, regions, write_registry
@@ -136,39 +203,18 @@ def write_sidecars(build: Path, out: Path | None = None, *, log=print) -> Path:
                 continue
             os.symlink(p, link)
         log(f"  {dest}: every other artifact of {build.name} linked")
-    from pipeline.atlas.registry.flowing import merge_flowing_polygons
-    from pipeline.common.io.serialize import read_artifact
-
     registry = load_registry(str(build / "registry.json"))
-    # ONE FLOWING WATER (`registry.flowing`): the same pass the atlas build runs, over the same
-    # graph and outlines; the handles are untouched (membership and kind change, no section).
-    graph = read_artifact(str(build / "graph.pkl"))
-    polys = read_artifact(str(build / "waterbody_polys.pkl"))
-    rep: dict = {}
-    before = len(registry)
-    registry = merge_flowing_polygons(registry, graph, polys, rep)
-    (dest / "merge_report.json").write_text(json.dumps(rep, indent=1) + "\n", encoding="utf-8")
-    log(f"  registry.json: {before:,} -> {len(registry):,} items; {rep['absorbed']} folded into "
-        f"{len(rep['merged'])} stream(s) + {len(rep['own_items'])} of their own; "
-        f"{sum(len(x['polygons']) for x in rep['unnamed_polygons'])} unnamed polygon(s) taken "
-        f"by a slough -> merge_report.json")
-    from pipeline.atlas.registry import flowing as _flowing
-    if _flowing.FOLD_CONFIRMED:                       # T322: the same pass the atlas build runs
-        from pipeline.tools.slough_calls import load as load_slough_calls
-        srep: dict = {}
-        registry = _flowing.fold_confirmed_sloughs(registry, graph, load_slough_calls(), srep)
-        (dest / "slough_fold_report.json").write_text(json.dumps(srep, indent=1) + "\n", encoding="utf-8")
-        log(f"  confirmed sloughs (T322): {srep['counts']} -> slough_fold_report.json")
-    wrep: dict = {}                                  # T679 #5: the same pass the atlas build runs
-    registry = _flowing.fold_widening_ponds(registry, graph, wrep, kept_lakes=_flowing.load_pond_calls())
-    (dest / "widening_fold_report.json").write_text(json.dumps(wrep, indent=1) + "\n", encoding="utf-8")
-    log(f"  widening ponds (T679 #5): {wrep['counts']} -> widening_fold_report.json")
-    from pipeline.atlas.registry.lake_loops import move_lake_loops     # T753: the same pass the atlas build runs
-    from pipeline.atlas.splits.area_splits import load_area_split_defs
-    lrep: dict = {}
-    registry = move_lake_loops(registry, graph, lrep, area_defs=load_area_split_defs())
-    (dest / "lake_loop_report.json").write_text(json.dumps(lrep, indent=1) + "\n", encoding="utf-8")
-    log(f"  lake loops (T753): {lrep['counts']} -> lake_loop_report.json")
+    # THE FOLDS ARE THE BUILD'S (T1493 lane K): the registry read here is the build's FINISHED one, every fold already in
+    # it, and a fold run again over it is no fold — the widening pass folded 32 more ponds into 18 streams the build had
+    # left apart, and every report came out empty. So no fold runs here: their inputs must be the ones the atlas was
+    # built from (`fold_inputs_behind`, else rebuild the atlas), and their reports are the build's own, copied.
+    behind = fold_inputs_behind(build)
+    if behind:
+        raise SystemExit("sidecars: a fold's input changed since this atlas was built — a fold is an atlas build, "
+                         "never a sidecar run: " + "; ".join(behind))
+    for name in FOLD_REPORTS:
+        _keep_build_report(build, dest, name)
+    log(f"  folds: the build's own ({', '.join(FOLD_REPORTS)} copied)")
     registry = add_lake_parts(registry, lake_parts(load_added_lakes()))
     n_parts = sum(1 for it in registry.values() if it.part_of)
     # A water outside an area its polygon touches (`areas.json` `outside_items`): the same pass
@@ -178,14 +224,7 @@ def write_sidecars(build: Path, out: Path | None = None, *, log=print) -> Path:
     registry = outside_area_items(registry, load_area_split_defs())
     # T664: one water across codes — the same pass the atlas build runs (after its MUs, which this registry has)
     from pipeline.atlas.graph.names import load_name_variants
-    from pipeline.atlas.registry.one_water import merge_one_waters, one_water_names, one_water_takes
-    owrep: dict = {}
-    _nv = load_name_variants(CURATED.waters.name_variants)
-    registry = merge_one_waters(registry, one_water_names(_nv), owrep, one_water_takes(_nv))
-    (dest / "one_water_report.json").write_text(json.dumps(owrep, indent=1) + "\n", encoding="utf-8")
-    # (T926) THE LAST NAME STEP, the one helper the atlas build runs last too: wbk variants, then lettered shown names
-    from pipeline.atlas.registry.build import finish_names
-    registry = finish_names(registry, _nv, dest, log)
+    registry = name_passes(registry, load_name_variants(CURATED.waters.name_variants), build, dest, log)
     write_registry(registry, dest / "registry.json")
     log(f"  registry.json: {n_parts} lake part(s) carry part_of; their lakes own no section")
     pins_path = build / "item_points.json"
@@ -200,7 +239,6 @@ def write_sidecars(build: Path, out: Path | None = None, *, log=print) -> Path:
         (dest / "item_points.json").write_text(json.dumps(pins, separators=(",", ":")),
                                                encoding="utf-8")
         log(f"  item_points.json: {len(pins):,} pins")
-    del graph, polys
     # geometry from the atlas, the file into `dest`: a promoted atlas is never written into
     homes = regions.write_homes(build, registry, out_dir=dest)
     log(f"  {regions.HOME_FILE}: {len(homes):,} straddling section(s)")
