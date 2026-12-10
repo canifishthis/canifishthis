@@ -188,9 +188,9 @@ def dropped_rows(path: Path, text: str) -> dict[str, str]:
 
 
 def _git(*args: str):
-    import subprocess
+    from pipeline.common.git_spawn import git
     from pipeline.regs.review import proposals as P
-    return subprocess.run(["git", *args], cwd=P.REPO, capture_output=True, text=True)
+    return git(P.REPO, *args)   # (T1265) posix_spawn, not fork: PROJ's at-fork handler crashed the child
 
 
 def not_committable(path: Path) -> Optional[str]:
