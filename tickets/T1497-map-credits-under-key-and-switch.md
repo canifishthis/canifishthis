@@ -14,7 +14,11 @@ What the screenshot shows (Android): the Mapbox wordmark and the credits line ("
 of BC" plus a cut-off "Fishtoc… water…" chip) float in the middle of the map, above the key box (bottom left) and the
 switch row (menu, Flow, Level, Temp, Change). The credits line runs into the logo and off the right edge.
 The 0.12.0 Android store shots (12-09 ~18:58) agree: scene 12-cond-change FAILED "a map frame, but the printed
-credit line (map-credits-line) is not on the screen".
+credit line (map-credits-line) is not on the screen". The whole run (12-09 ~19:05, 15 min, from 9217a08fd): ALL 5 map frames
+(01-map, 04-salmon, 05-runs, 12-cond-change, 14-split-map) failed the same way; 6 non-map frames passed; 20-help hit
+"uiautomator: could not get idle state". The owner's screenshots DO show a printed line on the map, so the line is
+drawn but not as the `map-credits-line` view the guard looks for (likely the map's own ornament since T1433). The
+new row must be our own view with that testID, so the store shots (T1421) pass from 0.12.1.
 
 What to do:
 1. Put the logo and the credits line in one row below the key and the switch, on every map screen (Rules,
