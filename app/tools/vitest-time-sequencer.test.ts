@@ -4,7 +4,7 @@
  * `tools/vitest-shards.mjs N` on every CI leg); here, the cut's own rules and the committed times' balance.
  */
 import { describe, expect, it } from "vitest";
-import { fileTimes } from "./vitest-shards.mjs";
+import { fileTimes, splitProjects } from "./vitest-shards.mjs";
 import { loadTimes, PER_FILE, plan } from "./vitest-time-sequencer.mjs";
 
 describe("the time cut (T1493)", () => {
@@ -42,5 +42,17 @@ describe("the time cut (T1493)", () => {
                                       r("/home/runner/work/x/x/app/packages/core/src/b.test.ts", 5, 105)] },
                       { testResults: [r("/elsewhere/c.test.ts", 0, 1), r("/w/app/tools/a.test.ts", 0, 1000)] }]))
       .toEqual({ "packages/core/src/b.test.ts": 0.1, "tools/a.test.ts": 1.1 });
+  });
+  it("cuts the slow tier's own files on 2 legs within 15 %, and every slow file has a time", () => {
+    const times = loadTimes();
+    const slow = Object.keys(times).filter((k: string) => k.endsWith(".slow.test.ts"));
+    expect(slow.length).toBe(7);
+    const { load } = plan(slow, 2, (k: string) => times[k], PER_FILE);
+    expect((Math.max(...load) - Math.min(...load)) / Math.max(...load)).toBeLessThan(0.15);
+  });
+  it("takes --project NAME pairs out of the arguments, in order", () => {
+    expect(splitProjects(["6", "--project", "logic", "--ran", "2", "r.json", "--project", "render"]))
+      .toEqual({ argv: ["6", "--ran", "2", "r.json"], project: ["logic", "render"] });
+    expect(() => splitProjects(["6", "--project"])).toThrow(/needs a name/);
   });
 });

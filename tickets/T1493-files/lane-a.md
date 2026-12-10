@@ -112,3 +112,11 @@ pass". Bigger groups save little while groups are green, and a red group with 5 
   from 3 runs (main 48503623181, PR 753's 48514722423 and 48526343503): 1092 files, 1970 s. In-sample replay of
   each run on the new cut: legs 296-341 s (spread 4-12 %), against 190-408 s on the hash cut.
 
+
+- Re-cut on main after #752 (slow tier): `vitest` legs run `--project logic --project render` (6 legs), a new job
+  `vitest-slow` runs `--project slow` on 2 legs (7 `*.slow.test.ts` files, 47-144 s each); both prove their own partition
+  (`vitest-shards.mjs N --project …`, repeatable, also on `--ran`), both are in `app ok`'s `needs` (so `ci ok` needs
+  nothing new: it reads the workflow's verdict). Pinned in `test_workflow_pins.py` (both jobs' steps, timeouts, the
+  three project names). Times: the six sweep entries renamed to `.slow.test.ts`; `site.days.slow.test.ts` is an
+  ESTIMATE (120 s of the old `site.test.ts` 137 s; the rest 17 s): refresh with `--write-times` after the first runs.
+  Plan on those times: fast legs 6 x 398 (load; ~257 s wall with 58 s setup), slow legs 314 / 362 (~239 s wall).
