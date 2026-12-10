@@ -11,11 +11,12 @@
  * One component tree for the web and the phone. A menu page (`MenuPage`): a back layer, so the ‹, Android's back and the
  * browser's back all return to More. Decides nothing: the choices and their words are core's.
  */
+import { useState } from "react";
 import { Platform, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { useCrashSetting, useNet, useNetBps, useZoomButtonsSetting, useUnitsSetting } from "@app/ui";
-import { labelled, CRASH_WORDS, UNITS_WORDS, dataModeLine, MENU_WORDS, MOBILE_DATA_WORDS, NET_WORDS, ZOOM_BUTTONS_WORDS, WATER_STATUS_LINE, WATER_STATUSES, type MobileDataSetting } from "@app/core";
+import { buildInfoVM, BUILD_INFO_WORDS, labelled, CRASH_WORDS, UNITS_WORDS, dataModeLine, MENU_WORDS, MOBILE_DATA_WORDS, NET_WORDS, ZOOM_BUTTONS_WORDS, WATER_STATUS_LINE, WATER_STATUSES, type MobileDataSetting, type BuildInfoInput, type BuildInfoLook, type BuildInfoVM } from "@app/core";
 import { TYPE } from "../type";
 import { SPACE, THEMES, type Palette, type ThemeName, round } from "../theme";
 import { DottedSwatch } from "../Chrome";
@@ -23,6 +24,10 @@ import { hitProps } from "../regs/hit";
 import { MenuPage } from "./MenuPage";
 import { SwitchControl } from "../Switch";
 import { UnitsChoice } from "../UnitsChoice";
+import { Badge } from "../Badge";
+import { Button } from "../Button";
+import { Disclosure } from "../Disclosure";
+import { BUILD_COPY_WAY, copyBuild } from "./copyBuild";
 
 /** (T298) The mobile-data setting as Settings shows it: the choice, and how to change it. */
 export interface MobileDataControl { value: MobileDataSetting; set: (s: MobileDataSetting) => void }
@@ -36,19 +41,28 @@ export interface SettingsPageProps {
   onTheme: (t: ThemeName) => void;
   /** the mobile-data setting: a phone only (the web downloads no large set); absent: no row */
   metered?: MobileDataControl | null;
+  /** (T1493 lane M, PROPOSAL) the build's facts and the look to draw them in; absent: no section */
+  build?: BuildInfoProps | null;
 }
 
+/** (T1493 lane M) the build's facts (core `buildInfoVM`'s input) and the look this build draws them in. */
+export interface BuildInfoProps extends BuildInfoInput { look: BuildInfoLook }
+
 /** A heading over its square card. */
-function Section({ title, palette, testID, children }: { title: string; palette: Palette; testID: string; children: React.ReactNode }) {
+function Section({ title, palette, testID, children, badge }: { title: string; palette: Palette; testID: string; children: React.ReactNode;
+                                                               badge?: string | null }) {
   return (
     <View style={{ gap: SPACE.s2 }}>
-      <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{title}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
+        <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{title}</Text>
+        {badge ? <Badge palette={palette} label={badge} /> : null}
+      </View>
       <View testID={testID} style={{ backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line }}>{children}</View>
     </View>
   );
 }
 
-export function SettingsPage({ open, onBack, palette, theme, onTheme, metered = null }: SettingsPageProps) {
+export function SettingsPage({ open, onBack, palette, theme, onTheme, metered = null, build = null }: SettingsPageProps) {
   const W = MENU_WORDS.settings;
   const crash = useCrashSetting();
   const zoom = useZoomButtonsSetting();
@@ -77,6 +91,7 @@ export function SettingsPage({ open, onBack, palette, theme, onTheme, metered = 
             {zoom && <ZoomRow palette={palette} zoom={zoom} />}
             {units && <UnitsRow palette={palette} units={units} />}
           </Section>
+          {build && <BuildSection palette={palette} build={build} />}
         </View>
       ) : null}
     </MenuPage>
@@ -240,6 +255,81 @@ function DisplayTiles({ palette, theme, onTheme }: { palette: Palette; theme: Th
         })}
       </View>
       <Text style={{ ...TYPE.small, color: palette.sub }}>{d.cvd}</Text>
+    </View>
+  );
+}
+
+/**
+ * (T1493 lane M, PROPOSAL: AGENTS 34d) THE BUILD'S FACTS, last on Settings, in the look this build was made with (core
+ * buildInfo.ts says each): A one line; B labelled rows and Copy (a phone: Share); C "Build details" opening in place; D the
+ * rows in a test build only. Only the owner's pick ships.
+ */
+function BuildSection({ palette, build }: { palette: Palette; build: BuildInfoProps }) {
+  const W = BUILD_INFO_WORDS;
+  const vm = buildInfoVM(build);
+  const [open, setOpen] = useState(false);
+  switch (build.look) {
+    case "A": return (
+      <Section title={W.title} palette={palette} testID="settings-build">
+        <View testID="settings-build-line" style={ROW(palette, true)}>
+          <Text selectable style={{ ...TYPE.body, color: palette.ink }}>{vm.line}</Text>
+          {vm.moved && <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.moved}</Text>}
+        </View>
+      </Section>
+    );
+    case "B": return (
+      <Section title={W.title} palette={palette} testID="settings-build">
+        <BuildRows palette={palette} vm={vm} />
+        <CopyRow palette={palette} text={vm.text} />
+      </Section>
+    );
+    case "C": return (
+      <Section title={W.title} palette={palette} testID="settings-build">
+        <View style={{ paddingHorizontal: SPACE.s3 }}>
+          <Disclosure palette={palette} title={W.details} look="strong" open={open} onToggle={() => setOpen((o) => !o)}
+                      testID="settings-build-details" />
+        </View>
+        {open && <BuildRows palette={palette} vm={vm} />}
+      </Section>
+    );
+    case "D": return vm.test ? (
+      <Section title={W.testTitle} palette={palette} testID="settings-build" badge={vm.test}>
+        <BuildRows palette={palette} vm={vm} />
+      </Section>
+    ) : null;
+  }
+}
+
+/** The facts as label / value rows, ruled between; the values selectable. */
+function BuildRows({ palette, vm }: { palette: Palette; vm: BuildInfoVM }) {
+  return (
+    <View testID="settings-build-rows">
+      {vm.rows.map((r, i) => (
+        <View key={r.k} testID={`settings-build-${r.k}`}
+              style={{ ...ROW(palette, i === 0), flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap", columnGap: SPACE.s3 }}>
+          <Text style={{ ...TYPE.meta, color: palette.sub }}>{r.label}</Text>
+          <Text selectable style={{ ...TYPE.metaBold, color: palette.ink }}>{r.value}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** B's Copy (a phone: Share): the rows as text; then "Copied", or that it could not (the words stay selectable above). */
+function CopyRow({ palette, text }: { palette: Palette; text: string }) {
+  const W = BUILD_INFO_WORDS;
+  const share = BUILD_COPY_WAY === "share";
+  const [said, setSaid] = useState<"copied" | "failed" | null>(null);
+  return (
+    <View testID="settings-build-copy" style={{ ...ROW(palette, false), gap: SPACE.s2 }}>
+      <Text style={{ ...TYPE.small, color: palette.sub }}>{W.copyHint}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s3 }}>
+        <Button palette={palette} kind="small" icon={share ? "share" : undefined} label={share ? W.share : W.copy}
+                a11yLabel={share ? W.shareLabel : W.copyLabel} testID="settings-build-copy-button"
+                onPress={() => { void copyBuild(text).then((ok) => setSaid(share ? (ok ? null : "failed") : ok ? "copied" : "failed")); }} />
+        {said && <Text testID="settings-build-copied" style={{ ...TYPE.small, color: said === "copied" ? palette.ink : palette.sub }}>
+          {said === "copied" ? W.copied : W.copyFailed}</Text>}
+      </View>
     </View>
   );
 }

@@ -34,7 +34,7 @@ import { FreshDot, FreshBadge } from "./Fresh";
 import { Icon } from "../icons";
 import { hitProps } from "../regs/hit";
 import { linkTo } from "../openLink";
-import { SettingsPage, type MobileDataControl } from "./SettingsPage";
+import { SettingsPage, type BuildInfoProps, type MobileDataControl } from "./SettingsPage";
 import { arrowFocusProps } from "../arrowFocus";
 
 export type { MobileDataControl };
@@ -60,12 +60,14 @@ export interface MoreScreenProps {
    * downloads no large set); absent: no row
    */
   metered?: MobileDataControl | null;
+  /** (T1493 lane M, PROPOSAL) the build's facts for Settings, in the look picked; absent: none */
+  build?: BuildInfoProps | null;
 }
 
 /** A wide screen: the blocks are boxed cards in columns, not edge-to-edge bands. */
 const Wide = createContext(false);
 
-export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onPick, metered = null, sync = null, onSync }: MoreScreenProps) {
+export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onPick, metered = null, build = null, sync = null, onSync }: MoreScreenProps) {
   // (T234) a phone that can notify lists More → Notifications
   const vm = menuVM({ data, contact, notifications: useNotifications() !== null });
   const wide = useLayoutClass() !== "phone";
@@ -99,7 +101,7 @@ export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onP
             : <>{dataBlock}{rest}</>}
         </ScrollView>
         <SettingsPage open={settings} onBack={() => setSettings(false)} palette={palette} theme={theme} onTheme={onTheme}
-                      metered={metered} />
+                      metered={metered} build={build} />
       </View>
     </Wide.Provider>
   );

@@ -190,6 +190,9 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                     metered={syncState.updates && syncState.setMobileData && Platform.OS !== "web"
                       ? { value: syncState.updates.mobileData, set: syncState.setMobileData } : null}
                     onBack={back}
+                    // (T1493 lane M) Settings' build facts: the build's own, the data release held now, the data source
+                    build={menuInfo?.build?.look ? { version: menuInfo.build.version, look: menuInfo.build.look,
+                                                     live: loader?.release ?? null, env: menuInfo.env?.about ?? null } : null}
                     contact={menuInfo?.contact ?? null} sync={sync} onSync={onSync}
                     theme={themeName} onTheme={onTheme}
                     onPick={(k) => (k === "report" ? menu.report(routeWhere(route, mapDay ? dayLabel(mapDay) : null), "more")
