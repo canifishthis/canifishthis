@@ -593,20 +593,22 @@ export function tellPlacesApart<P extends { name: string; kind: string; lat: num
  * (T972; T1425 shares it) THE ONE WAY a point is told from others of the same name: each member's line from the nearest
  * city, town or village of `anchors` ("12 km NE of Williams Lake"), never a town whose name is `own` (a search key);
  * where lines collide, the colliding ones read finer (tenths of a km, tens of metres, the metre) and then from the next
- * town out. One line per member, in order; "" where no anchor is known.
+ * town out, read the same way. One line per member, in order; "" where no anchor is known.
  */
 export function tellApart(members: readonly { lat: number; lon: number }[],
                           anchors: readonly { name: string; kind: string; lat: number; lon: number }[],
                           own: string): readonly string[] {
   const pool = anchors.filter((a) => ANCHOR_KINDS.has(a.kind) && searchKey(a.name) !== own);
-  // each member's readings, plainest first: the nearest town whole km, tenths, tens of m, then the next towns out
+  // each member's readings, plainest first: the nearest town whole km, tenths, tens of m, then each next town out read the same way
   const readings = members.map((p) => {
     const near = pool.map((a) => ({ a, d: metresApart(p, a) })).sort((x, y) => x.d - y.d).slice(0, NEAREST_TOWNS);
     const lines: string[] = [];
     near.forEach(({ a, d }, n) => {
       const bearing = (Math.atan2((p.lon - a.lon) * Math.cos((p.lat * Math.PI) / 180), p.lat - a.lat) * 180) / Math.PI;
       const dir = COMPASS[Math.round(((bearing + 360) % 360) / 45) % 8]!;
-      for (const fine of (n === 0 ? [0, 1, 2, 3] : [0]) as (0 | 1 | 2 | 3)[]) lines.push(`${distanceWords(d, fine)} ${dir} of ${a.name}`);
+      // (T1425, 0.12.0 site build) the next towns out read finer too: 72 Jennings Lakes ran out of readings with two still
+      // "191 km N of Telegraph Creek" (alike to the metre from the nearest town, and to the km from the next three)
+      for (const fine of [0, 1, 2, 3] as const) lines.push(`${distanceWords(d, fine)} ${dir} of ${a.name}`);
     });
     return lines;
   });
