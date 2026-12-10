@@ -37,7 +37,7 @@ Each folder, pipeline stage and app package has its own `README.md`.
 pnpm 9, tippecanoe + pmtiles (the whole path: `docs/runbooks/fresh-machine.md`). Heavy verbs run through `scripts/heavy.sh`, macOS-only.
 
 ```bash
-make setup         # once per clone: git hooks, .venv, the app's install; fetches nothing (about 35 s)
+make setup         # once per clone: git hooks, .venv, the app's install; fetches nothing (about 35 s); then docs/SHIPPING.md is the path
 make test          # CI's no-data tier, green on a fresh clone: pipeline in chunks (~14 min), app vitest (~5 min)
 make test-py ARGS="<file>"   # a part: plain pytest is the no-data tier, its NOT RUN line counts the data tests; --with-data adds them
 make build-first   # the first data build, after `make fetch-data` (a 16 GB download): ~1h15, ~24 GB free memory; later: make build
