@@ -95,6 +95,27 @@ Each step is one release-sized PR, ships with its own check, and changes nothing
    Proof: no hand `gh pr merge --match-head-commit`.
 9. **Staged rollout:** Play production as a staged rollout with a halt rule; App Store phased release. Owner's step.
 
+## 4a. RC releases and testing on internal builds (owner 12-09, added mid-audit)
+
+Today an rc is a hand-run release ending in a local Gradle/Xcode build; testers see a new build a few times a week.
+Industry practice is continuous delivery to the internal tracks: every green main is installable by testers.
+
+- **One artefact, promoted, never rebuilt.** The rc build (APK/AAB + IPA) is made once from the tag; internal → closed
+  → production promotes the same build number (Play track promotion, TestFlight → App Store). What testers tried is
+  what ships.
+- **rc on a schedule or on demand, not per hand-run release:** `make rc` (or nightly when main changed) tags
+  `vX.Y.Z-rc.N`, build number = a counter that only goes up (W48), changelog = the Conventional Commit subjects since
+  the last tag, pushed to Play internal + TestFlight internal with the "What to test" text filled from it.
+- **Per-PR test builds when wanted:** Play *internal app sharing* takes any signed build with no version bump; a
+  `make share-apk` on a PR branch gives the owner a link to install that branch on his phone before merge. Same for an
+  iOS build to a TestFlight internal group named for the PR (optional, slower).
+- **Testers can tell builds apart:** Settings shows version + rc + short commit; tester feedback names it, and the
+  feedback-log "Fixed in" column (tester-feedback rule) reads the rc tag.
+- **release-gate (emulator, R8) runs before every internal upload**, as today; a failed rc is never uploaded.
+- **Staging data per rc:** the rc points at staging R2; prod data stays the owner's (A7).
+
+Proof: an rc reaches both internal tracks from one command with no hand step; the build number on the phone matches the tag.
+
 ## 5. Risks: what must not be lost
 
 - **Data goldens and fixtures re-cut on the candidate** (release, 14): the only data proof; never skipped by a tree hash
@@ -119,3 +140,5 @@ Each step is one release-sized PR, ships with its own check, and changes nothing
    once as today / **D** decide at 1.0.0.
 4. CI cost (paid minutes if caching is not enough): **A** stay on free runners, cache only (rec.) / **B** larger
    runners for app-ci / **C** a self-hosted runner on this Mac / **D** shard further on free runners.
+5. rc cadence: **A** `make rc` on demand + nightly when main changed (rec.) / **B** every merge to main / **C** on demand
+   only / **D** per release only, as today. And per-PR phone builds via Play internal app sharing: wanted or not?
