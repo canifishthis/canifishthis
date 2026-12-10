@@ -4,7 +4,7 @@ Status: OPEN — 0.12.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1520 | a 5-7 m piece across a region line is held by no region and stamped `out_of_bc` | OPEN | (this PR) | the next data release carries it (atlas rebuild); then `test_no_slivers` goes green |
+| T1520 | a 5-7 m piece across a region line is held by no region and stamped `out_of_bc` | OPEN | (this PR: `regions.unheld_claim`, `border._claim_unheld_pieces`) | the next data release carries it (atlas rebuild) and its binding diff; then `test_no_slivers` goes green |
 
 Source: T1493 lane K, 2026-12-10, from the release slow tier's first run on r-5fdc1a49235d (0.12.0, staging and
 Play internal). `test_no_slivers::test_no_strip_inside_bc_reads_as_outside` names three pieces:
