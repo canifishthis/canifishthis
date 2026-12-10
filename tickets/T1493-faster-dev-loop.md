@@ -16,6 +16,16 @@ things make development super slow". T1492 (reviews only when sensitive or large
 etc". Done means a person with the repo and the README, no agent, can make a change, check it, merge it, ship
 staging and put a build on Play internal, each with one obvious command that prints the next one.
 
+## The CI/CD audit chat (owner 2026-12-09)
+
+"the final credits we have tonight will be starting a new chat which will audit out ci/CD to look more more
+improvements on that ticket too basically we want to mature our ci/cd stuff. And this new chat will design a plan
+with our remaining credits tonight on how we will do that. Make it industry standard." That chat starts after the
+0.12.0 ship order (restart page `release-0.12.0.md`), reads this ticket, audits every gate, hook, workflow and
+deploy script against industry practice (trunk-based flow, one test run per commit, cached CI, reproducible
+builds, release automation, staged rollout), adds its finds here, and writes the plan as `T1493-files/plan.md`
+with options for the owner. It changes no code that night.
+
 ## Measured (~/.cache/canifishthis/gate-history.tsv, 2026-12-05 to 12-09, 174 runs)
 
 - A full `before_pr.sh` takes 656 s on a PASS and 715 s on a FAIL, on average. A docs-only one takes 16 s.
@@ -48,8 +58,8 @@ staging and put a build on Play internal, each with one obvious command that pri
    `gh pr merge --match-head-commit <headRefOid>` (a wrong SHA cost a turn on 12-09).
 4. **A PR title's ticket id resolves from `origin/main`.** #724 and #725 failed their commits check (two gates)
    because T1480's file was on main but not on their branch.
-5. **One command for a fresh worktree:** `scripts/new-worktree.sh <branch> <base>` (git worktree add, `pnpm
-   install`, `.venv` link, hooksPath). A fresh worktree's first commit fails on the commitlint hook without it.
+5. **One command for a fresh worktree:** `scripts/worktree-setup.sh` exists (links, pnpm install, hooks) but is
+   easy to miss and links no debug keystore; it becomes `make setup` and also makes the worktree. A fresh worktree's first commit fails on the commitlint hook without it.
    `requirements.txt` must name every tool's package: the 0.12.0 Play precheck failed on `google.auth` (pinned in
    `constraints.txt`, no longer pulled in; installed by hand 2026-12-09). The Play precheck passes a worktree with no
    `android/app/debug.keystore`; the build then stops 3 min in (12-09). `make setup` links it; the precheck checks it.
