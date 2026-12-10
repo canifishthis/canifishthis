@@ -90,15 +90,3 @@ Spots are device-local today. The `spots` scenario asks the sync adapter (`sync/
 `sync/fake-server.mjs` on the host (the emulator reaches it at `10.0.2.2:39255`) and SKIPs until the app has
 accounts. Then: point the app's sync client at the fake server in `session.sh`'s build line, add a `sign-in` flow
 called from `accountAdapter.setup`, and add account-only cases as `scenarios/account-*.mjs`.
-
-## Phone shots on a PR (T1493 step 4)
-
-`app/tools/testbed/phone-shot.sh [--pr N] [--full | --js-only] [--no-comment] [--no-upload]` (spec:
-`tickets/T1493-files/spec-phone-shot.md`): the checkout's Mapbox APK on the kept emulator, the fixed `phone-shot` scenario (map,
-a spot added and deleted, Cultus Lake's rules / conditions / map), six pictures + a short video to staging R2
-(`pr-shots/pr<N>/<sha>/`, every link probed for HTTP 200), one PR comment edited in place, and a red run on a native crash or ANR
-in the whole logcat (`lib/native-crash.mjs`). A JS-only change (`lib/js-only.mjs`) swaps the Hermes bundle of the last full
-build kept in `~/.cache/canifishthis/phone-shot-base` (`js-repack.mjs`, byte-identical to Gradle's bundle, about 13 s instead of
-a Gradle build); anything native falls back to the full build. `PHONE_SHOT_SLOT=b` uses the second emulator.
-`web-preview.sh <pr>`: the web export for staging data on a Cloudflare Pages preview (needs the owner's Pages project and token).
-A failed `adb install` ends a session batch; a downgrade over a newer versionCode on the kept emulator is retried with `-d`.
