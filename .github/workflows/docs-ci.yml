@@ -56,7 +56,7 @@ jobs:
     outputs: { run: "${{ steps.c.outputs.run }}" }
     steps:
       # full history, no file contents: the PR's merge base must be in the clone
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, filter: "blob:none" }
       - id: c
         uses: ./.github/actions/changes
@@ -72,7 +72,7 @@ jobs:
         working-directory: app
     steps:
       # full history, no old file contents (a partial clone): the guard reads commit subjects
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, filter: "blob:none" }
       # no venv: the guard and its two test files read text and git only
       - uses: ./.github/actions/app-setup
@@ -102,7 +102,7 @@ jobs:
     timeout-minutes: 10
     steps:
       # full history, no old file contents: the PR's base must be in the clone ("changed" = base..head)
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, filter: "blob:none" }
       - uses: ./.github/actions/py-setup
       # (T1493 lane O) commitlint's packages, for the commits step below (a pull request only)
@@ -171,7 +171,7 @@ jobs:
     # (T1493 step 0) actions: read, for the gate log's job times (scripts/gate_log.py ci-run)
     permissions: { contents: read, actions: read }
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { sparse-checkout: "scripts/ci_paths.py\nscripts/gate_log.py", sparse-checkout-cone-mode: false }
       - name: Every job passed or was skipped
         env: { NEEDS: "${{ toJSON(needs) }}" }
@@ -183,6 +183,6 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: GATE_TREE=$(git rev-parse 'HEAD^{tree}') python3 scripts/gate_log.py ci-run docs
       - if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "gate-log-docs-${{ github.run_id }}-${{ github.run_attempt }}", path: "${{ runner.temp }}/gate-log.jsonl",
                 retention-days: 90, if-no-files-found: warn, overwrite: true }
