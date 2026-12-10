@@ -1,10 +1,10 @@
 # T1144 — CI on the new org: few runners, five workflows per pull request; clean up the workflows
 
-Status: OPEN — the hardening release (tooling); after 0.10.0 is out
+Status: DROPPED — folded into T1493 (owner 2026-12-09: "kill all other cicd tickets and combine them"); its open work is in tickets/T1493-files/folded.md.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1144 | CI on the new org: few runners, five workflows per pull request; clean up the workflows | OPEN — the hardening release (tooling); after 0.10.0 is out | | repo-move chat 2026-11-25; owner: "clean up workflows after too" |
+| T1144 | CI on the new org: few runners, five workflows per pull request; clean up the workflows | DROPPED | | folded into T1493 (T1493-files/folded.md) |
 
 Source: the repo-move chat, 2026-11-25, after the move to canifishthis/canifishthis: the new org runs only a few CI jobs at
 a time (2 running and 32 waiting at the worst; #217 spent 32 minutes in the merge queue, all of it waiting for

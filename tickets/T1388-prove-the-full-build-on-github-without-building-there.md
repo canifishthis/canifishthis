@@ -1,10 +1,10 @@
 # T1388 — Prove the full build on GitHub without building there
 
-Status: OPEN.
+Status: DROPPED — folded into T1493 (owner 2026-12-09: "kill all other cicd tickets and combine them"); its open work is in tickets/T1493-files/folded.md. Open owner lines moved to T1493 "Owner" on 2026-12-09.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1388 | Prove the full build on GitHub without building there | OPEN | — | the exploration below, then the owner picks a shape |
+| T1388 | Prove the full build on GitHub without building there | DROPPED | — | folded into T1493 (T1493-files/folded.md) |
 
 Source: owner 2026-12-03, during T1333 step 6: "is it viable to have gha run full builds or would that be bad then the
 artifact can store the full build which would make it able to run gates etc on gha? im not sure what is the right idea
@@ -40,7 +40,6 @@ this exact commit".
 6. Write the options as whole choices (A-D, cost, what it proves, what it costs the owner per PR) for the owner.
 
 ## Owner
-- [ ] 2026-12-03 — Pick a shape after the exploration.
 
 ## Acceptance
 The exploration is written here with numbers; the owner has picked one option (or none); follow-up tickets name it.

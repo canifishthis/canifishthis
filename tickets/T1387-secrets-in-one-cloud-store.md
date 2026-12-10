@@ -1,6 +1,7 @@
 # T1387 — All the app's secrets in one cloud store, so a new Mac or a restart is one step
 
 Status: OPEN — back in the catalogue (owner 2026-12-04, T1412: "secrets store … could maybe get a different state?"); was: OPEN — future (owner 2026-12-03); not before the Mapbox trial ends
+CI/CD part folded into T1493 (owner 2026-12-09): new Mac / restart in one step (`make setup`); see tickets/T1493-files/folded.md. The rest stays here.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

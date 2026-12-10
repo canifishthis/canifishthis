@@ -1,12 +1,12 @@
 # T1265 — Review-tool data tests: an intermittent fork crash and memory that is never released
 
-Status: OPEN.
+Status: DROPPED — folded into T1493 (owner 2026-12-09: "kill all other cicd tickets and combine them"); its open work is in tickets/T1493-files/folded.md.
 
 Holds the test flakes family since 2026-12-04 (T1412).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1265 | Review-tool data tests: an intermittent fork crash and memory that is never released | OPEN | — | the fork crash (posix_spawn or the repo made before PROJ loads); the fixtures release the atlas caches; the CI tests fetch the blobs they read; plus T1272, T1274, T1275 (merged) |
+| T1265 | Review-tool data tests: an intermittent fork crash and memory that is never released | DROPPED | — | folded into T1493 (T1493-files/folded.md) |
 
 Source: T1258's lane (2026-11-27; its hand-back in the planning chat's night notes `T1258/REPORT.md`, candidate fixes there and in
 T1258's "Not done here"), and the CI failure on PR #366.

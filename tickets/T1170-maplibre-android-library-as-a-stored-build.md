@@ -1,10 +1,10 @@
 # T1170 — The pinned MapLibre Android library becomes a stored build: built once per pin on GitHub, kept with its checksum, downloaded by every build
 
-Status: OPEN — the speed work (owner 2026-11-25); prerequisite for Android builds off the Mac (T1133)
+Status: DROPPED — folded into T1493 (owner 2026-12-09: "kill all other cicd tickets and combine them"); its open work is in tickets/T1493-files/folded.md.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1170 | The pinned MapLibre Android library becomes a stored build: built once per pin on GitHub, kept with its checksum, downloaded by every build | OPEN — the speed work (owner 2026-11-25); prerequisite for Android builds off the Mac (T1133) | — | a build lane: a workflow keyed by pin commit + build settings that builds only when the stored file is missing; a GitHub Release asset + sha256 in the repo; the Mac build script downloads and verifies; S–M |
+| T1170 | The pinned MapLibre Android library becomes a stored build: built once per pin on GitHub, kept with its checksum, downloaded by every build | DROPPED | — | folded into T1493 (T1493-files/folded.md) |
 
 Source: owner 2026-11-25 night (planning chat), verbatim: "i thought we use maplibre main pegged library? couldnt
 we put this into an artifact or something on github so it can use that build then we can move it? or onto r2? or

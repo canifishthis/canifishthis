@@ -1,10 +1,10 @@
 # T1041 — A red CI run or a review finding stops costing an hour or two
 
-Status: PARTIAL — 0a44b1c75, 4ed75f4a1, de8268ac1, 49081552b, 0dfb92695 (items 1-7, for 0.9.0), 3d06be883 (review lows, 0.9.1), 43cec978d, 1583fe40c, e4004679f (one file per ledger row / owner item, 0.9.1: PR open, merges after release/0.9.0 is back on main); owner: see ## Owner (after 0.9.0), then Claude: the slug flip and the merge-queue rule; left (Claude): `node app/tools/ledger.mjs --merge origin/main` on chore/T1041-one-file-per-row once release/0.9.0 has merged back, then merge it
+Status: DROPPED — folded into T1493 (owner 2026-12-09: "kill all other cicd tickets and combine them"); its open work is in tickets/T1493-files/folded.md. Open owner lines moved to T1493 "Owner" on 2026-12-09.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1041 | A red CI run or a review finding stops costing an hour or two: related tests on push, `scripts/before_pr.sh`, a report-only mutation job, merge-queue-ready workflows; the org move after 0.9.0 | PARTIAL — owner: see ## Owner (after 0.9.0); then the slug flip + merge-queue rule | 0a44b1c75, 4ed75f4a1, de8268ac1, 49081552b, 0dfb92695, 3d06be883, 43cec978d, 1583fe40c, e4004679f | owner 2026-11-23; one-file-per-row PR: `ledger.mjs --merge origin/main` after release/0.9.0 merges back |
+| T1041 | A red CI run or a review finding stops costing an hour or two: related tests on push, `scripts/before_pr.sh`, a report-only mutation job, merge-queue-ready workflows; the org move after 0.9.0 | DROPPED | 0a44b1c75, 4ed75f4a1, de8268ac1, 49081552b, 0dfb92695, 3d06be883, 43cec978d, 1583fe40c, e4004679f | folded into T1493 (T1493-files/folded.md) |
 
 Source: owner 2026-11-23 (the 0.9.0 batch chat): a red CI run or a bug found in review cost an hour or two each.
 
@@ -316,9 +316,6 @@ killed; 14 of `check-tickets.mjs`, all killed. Round trip re-run on today's main
 ## Owner
 
 - [x] 2026-11-25 — Repo move to `canifishthis/canifishthis` (org made 2026-11-25 13:11) → done by you, the transfer and the rename at about 15:15, before the staging run ended (repo-move chat's 15:25 report); the new `GITHUB_DISPATCH_TOKEN` is set on both workers and staging answers ok.
-- [ ] 2026-11-25 — Tell the repo-move chat the production worker's check result with the new token (still owed since 15:25), and revoke the old token.
-- [ ] 2026-11-25 — The worker token `GITHUB_DISPATCH_TOKEN` expires 2027-11-25 (you: "365 days away is expiry"; your token page says 1 year): re-issue it on the org and put it on both workers before then; the planning chat reminds you two weeks before.
 - [x] 2026-11-25 — After the move: your OK on the merge-queue ruleset change → "Queue + restore bypass" (your pick in the dialog; the merge queue is ON, the main ruleset's admin bypass put back, 2026-11-25 about 15:24).
-- [ ] 2026-11-23 — Keep the push connection alive: in the main checkout `git config core.sshCommand "ssh -i ~/.ssh/id_ed25519_personal -o ServerAliveInterval=15 -o ServerAliveCountMax=8"` (or `ServerAliveInterval 15` under `Host github.com-personal` in ~/.ssh/config).
 - [x] 2026-11-25 — Rename the repo too → "Rename now (Recommended)" (2026-11-25); second collaborator account → "Drop it"; org settings → "I set them as listed".
 - [x] 2026-11-25 — When to move → "Yes, move now, re-cut 0.10.0 after" (2026-11-25 15:14). Earlier (2026-11-23): merge queue "Merge queue (Recommended)", free org "Move to a free org (Recommended)", "i think we should do repo move after m0.9.0".

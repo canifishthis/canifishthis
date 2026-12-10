@@ -1,9 +1,9 @@
 # T1416 — Speed audit: where a pull request's time goes, and what to change
-Status: OPEN — A, B and C merged 12-05 (24634e09f, 32b3cac1a, 07e2f0504); under 20 min is not shown yet.
+Status: DROPPED — folded into T1493 (owner 2026-12-09: "kill all other cicd tickets and combine them"); its open work is in tickets/T1493-files/folded.md.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1416 | Speed audit: where a pull request's time goes, and what to change | OPEN | 24634e09f 32b3cac1a 07e2f0504 | time an ordinary code PR; if over 20 min, put the next fix to the owner |
+| T1416 | Speed audit: where a pull request's time goes, and what to change | DROPPED | 24634e09f 32b3cac1a 07e2f0504 | folded into T1493 (T1493-files/folded.md) |
 
 Source: owner 2026-12-04: "what makes everythign take so slow could I have another agent look at speeding stuff up
 development speed is at a crawl currently...". Measure and propose only; nothing is changed by this ticket.

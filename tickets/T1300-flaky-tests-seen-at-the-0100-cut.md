@@ -1,9 +1,9 @@
 # T1300 — Fix the flaky tests seen at the 0.10.0 cut
-Status: OPEN
+Status: DROPPED — folded into T1493 (owner 2026-12-09: "kill all other cicd tickets and combine them"); its open work is in tickets/T1493-files/folded.md.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1300 | Fix the flaky tests seen at the 0.10.0 cut | OPEN | — | A, B, C, D below; plus T1356, T1360 (merged) |
+| T1300 | Fix the flaky tests seen at the 0.10.0 cut | DROPPED | — | folded into T1493 (T1493-files/folded.md) |
 
 Source: owner, 2026-11-29, after a CI rerun at the 0.10.0 release run: "Add ticket to fix flaky tests like that".
 Each one stopped the release run once; A and C passed untouched on a rerun, B needed a setting. See also T1274 (B: WaterScreen timeouts).

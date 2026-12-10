@@ -1,6 +1,7 @@
 # T1131 — The store pictures are made by a GitHub workflow started by hand
 
 Status: IN PROGRESS — the workflow is written; the Linux render proof is the next step
+CI/CD part folded into T1493 (owner 2026-12-09): the Linux render proof; see tickets/T1493-files/folded.md. The rest stays here.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
