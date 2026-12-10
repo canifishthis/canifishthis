@@ -104,3 +104,23 @@ read LATEST); (2) checks stopped (the binding diff); (3) follows 1297 s, then st
   GO=1`), its smoke and the return upload. Even after a pass, this release is already on staging: stage 7 says
   "already on staging; --reupload", and a reupload of the same r-id rehearses only a rollback to itself.
 - The main checkout is back on main. The ledger keeps the stop for r-5fdc1a49235d.
+
+## Step 6's proof, run 1: the 5 slow-tier failures read (lane K, 2026-12-10)
+
+- How the slow tier reads data: `pipeline/tests/under_test.py` takes the atlas, bundle, reach run and tiles from
+  `data/generated` (`GENERATED`), not from `RELEASE_DIR`; only `release()` follows `RELEASE_DIR`. On this machine
+  they are the release's own build: atlas `data/generated/atlas/full` (12-09 05:15-05:17, handles d196885c, = every
+  manifest file's `section_handles`), bundle `data/generated/bundle/bundle.sqlite` (12-09 09:38, reach 04effcc4 =
+  manifest `bundle.reach_digest`), reach run `data/generated/reaches/full` (05:27), tiles `data/generated/tiles`
+  (05:46, tile_version deb54c0d…, = `data/release/tiles/deb54c0d7e11b146.16c39578ec8b/`), WMU source sha256 55abec6a
+  (= the atlas's recorded input). No input was older or newer than the release.
+- The 5 tests run alone (`-m slow`, heavy.sh, RELEASE_DIR=r-5fdc1a49235d) fail the same way on origin/main and on
+  release/0.12.0 (36749ff06); the code under them does not differ between the two.
+
+| test | verdict | evidence | fix (not built) |
+|---|---|---|---|
+| `test_no_slivers::test_no_strip_inside_bc_reads_as_outside` | (c), shipped as (a) | 356251607:0 (5.5 m, upper bound "Region 3 – Region 5 boundary"), 360559326:1436 (5.1 m, "Region 5 – Region 6") and 356400308:0 (7.4 m, 1.3 m in from the outline): no region in `in_areas`, `out_of_bc` True, in the bundle's `outside_bc`. A region holds a line piece only with more than `SLIVER_M` (5 m) inside it (`registry/regions.py:256`, `border._edge_member`); a 5-7 m piece across a region line has under 5 m on each side, so `border.mark_regionless` (border.py:210) stamps it outside B.C. | A piece inside the outline that no region holds goes to the region holding most of it (or both), never regionless; then an atlas rebuild. Angler: three unnamed 5-7 m bits of creek (Region 3/5 line, Region 5/6 line, one by the border) read "outside B.C.", no rules, on a tap. |
+| `test_sidecars_agree` | (c), tool only | The build adds `waters/tidal_limits.json` `cut` rows as curated cuts (`atlas/build.py:1024-1032`; Sheldens Creek since 998b4e6ab, San Juan side channel); `atlas/sidecars.py:200,231` hand `enrich_resolved` only `cuts.json`, so it refuses the tidal cut (sidecars.py:105). The build's own `splits.resolved.json` is right (`source: curated`). | Give the sidecar the same defs as the build (`cuts.json` + `tidal.cut_defs`), one shared function. No angler impact: the label-only tool refuses loudly. |
+| `test_tile_mvt_ids` (archive) | (b) | `pmtiles show`: max zoom 12 since T1438 (9b5239fef); the test still asks for z13/1311/2807. | Ask z12/655/1403 (the same place). |
+| `test_tiles` (archive version) | (b) | T1446 (c88ac020b) made the version `<tile_keys16>.<build12>` (`deliver/tiles/version.py:4,107`); the test still wants the handles prefix. Release folder holds archive + `bc_outside.geojson`. | Compare with `side["tile_keys"]`. |
+| `test_unnamed_trib_sweep` | (b) | Pinned to the 11-20 bundle (handles 4ae7b629); now unexplained 0, by_rule {}, every mu_group 0/0/0 (summer closure stamped_not_member 3 → 0). | `python -m pipeline.tools.audit.unnamed_trib_sweep --write-result` through heavy.sh; note the moves in T57. |
