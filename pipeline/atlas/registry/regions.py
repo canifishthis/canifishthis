@@ -277,8 +277,9 @@ def unheld_claim(shares: Mapping[str, float], midpoint_inside: bool) -> tuple[st
     the caller asks only for a piece no region holds."""
     if not UNHELD_PIECE_TO_LARGEST_SHARE or not midpoint_inside:
         return ()
-    top = max((m for m in shares.values() if m > 0), default=0.0)
-    return tuple(sorted(k for k, m in shares.items() if m == top)) if top > 0 else ()
+    rounded = {k: round(m, 12) for k, m in shares.items()}     # a tie as `home_of` reads one
+    top = max((m for m in rounded.values() if m > 0), default=0.0)
+    return tuple(sorted(k for k, m in rounded.items() if m == top)) if top > 0 else ()
 
 
 def region_items(registry) -> list[str]:

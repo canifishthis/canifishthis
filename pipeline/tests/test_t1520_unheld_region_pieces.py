@@ -66,6 +66,26 @@ def test_a_tie_goes_to_both_regions():
     assert regions.unheld_claim({"area:region:5": 2.0}, False) == ()
 
 
+def test_a_piece_already_outside_bc_stays_outside_even_with_its_midpoint_on_the_outline():
+    """Review of #780: `mark_out_of_bc` tests `contains`, the claim `covers`. A midpoint exactly on the outline
+    (x = 2000) is covered by Region 5 but not contained: the piece is out_of_bc and must not take a region too."""
+    from dataclasses import replace
+    g, geoms = StreamGraph(), {}
+    line = LineString([(1997.0, 700), (2003.0, 700)])                   # 6 m, 3 m each side, midpoint on the edge
+    g.nodes["888:0"] = replace(StreamNode(node_id="888:0", kind=NodeKind.stream, blk="888", wsc="100", down_m=0.0,
+                                          up_m=6.0, length_m=6.0, stream_order=1), out_of_bc=True)
+    geoms["888:0"] = line
+    assert regions.unheld_claim({"area:region:5": 3.0}, POLYS["area:region:5"].covers(line.interpolate(0.5,
+                                                                                         normalized=True)))
+    border.mark_inside_areas(g, geoms, POLYS)
+    assert _regions_of(g) == {"888:0": ()}
+
+
+def test_a_tie_is_read_at_12_places_as_home_of_reads_one():
+    assert regions.unheld_claim({"area:region:3": 2.5, "area:region:5": 2.5 + 1e-14}, True) == \
+        ("area:region:3", "area:region:5")
+
+
 def test_mutation_without_the_claim_the_three_read_outside_again(monkeypatch):
     monkeypatch.setattr(regions, "UNHELD_PIECE_TO_LARGEST_SHARE", False)
     g, geoms = _world()

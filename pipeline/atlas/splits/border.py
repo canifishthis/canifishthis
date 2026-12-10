@@ -655,7 +655,10 @@ def _claim_unheld_pieces(graph: StreamGraph, nids: list, gs: list, polys_by_name
     n = 0
     for i, g in enumerate(gs):
         node = graph.nodes[nids[i]]
-        if node.kind != NodeKind.stream or not _lineal(g) or any(_regions.is_region(a) for a in node.in_areas):
+        # a piece already outside B.C. (`mark_out_of_bc`) stays outside: a midpoint ON the outline is covered by a
+        # region but not contained in the outline, and must not end up in a region and out of B.C. at once
+        if node.kind != NodeKind.stream or node.out_of_bc or not _lineal(g) \
+                or any(_regions.is_region(a) for a in node.in_areas):
             continue
         hits = [int(j) for j in rtree.query(g, predicate="intersects")]
         mid = _midpoint(g)
