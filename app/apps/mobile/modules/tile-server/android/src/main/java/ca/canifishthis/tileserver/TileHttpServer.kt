@@ -256,22 +256,27 @@ class TileServer(
             val tag = parts[2].dropLast(5).toIntOrNull() ?: return notFound()
             val r = reader(tag) ?: return notFound()
             return try {
-                Reply(200, "application/json", r.tileJson("http://127.0.0.1:$port/$secret/$tag/{z}/{x}/{y}.mvt"))
+                Reply(200, "application/json", r.tileJson("http://127.0.0.1:$port/$secret/$tag/{z}/{x}/{y}.${r.ext}"))
             } catch (e: Exception) { fail("tilejson of ${r.path}: ${e.message}") }
         }
-        if (parts.size != 6 || !parts[5].endsWith(".mvt")) return notFound()
+        val dot = if (parts.size == 6) parts[5].lastIndexOf('.') else -1
+        if (parts.size != 6 || dot < 0 || parts[5].substring(dot + 1) !in setOf("mvt", "png", "webp")) return notFound()
         val tag = parts[2].toIntOrNull() ?: return notFound()
         val z = parts[3].toIntOrNull() ?: return notFound()
         val x = parts[4].toIntOrNull() ?: return notFound()
-        val y = parts[5].dropLast(4).toIntOrNull() ?: return notFound()
+        val y = parts[5].substring(0, dot).toIntOrNull() ?: return notFound()
         if (z < 0 || z > 26 || x < 0 || y < 0 || x >= (1 shl z) || y >= (1 shl z)) return notFound()
         val r = reader(tag) ?: return notFound()
+        if (parts[5].substring(dot + 1) != r.ext) return notFound()
         try {
             val tile = r.tile(z, x, y) ?: return Reply(204, "", ByteArray(0))
-            remember(tag, z, x, y)
-            val layers = synchronized(lock) { watched[tag] }
-            if (layers != null) report(tag, r, z, x, y, tile, layers)
-            return Reply(200, "application/x-protobuf", tile)
+            // (T1324, scratch) a raster archive (the forest wash) has no feature ids to report or replay
+            if (r.tileType == 1) {
+                remember(tag, z, x, y)
+                val layers = synchronized(lock) { watched[tag] }
+                if (layers != null) report(tag, r, z, x, y, tile, layers)
+            }
+            return Reply(200, r.contentType, tile)
         } catch (e: Exception) {
             return fail("${r.path} $z/$x/$y: ${e.message}")
         }

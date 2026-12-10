@@ -386,6 +386,7 @@
   },
   "layerGroup": {
     "imagery": "imagery",
+    "forest": "water",
     "watershed": "admin",
     "parcel_private": "ownership",
     "indigenous_land": "access",

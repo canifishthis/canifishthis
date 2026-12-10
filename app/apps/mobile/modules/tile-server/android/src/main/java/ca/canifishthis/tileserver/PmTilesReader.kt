@@ -111,6 +111,9 @@ class PmTilesReader(val path: String) {
     val mtime: Long
     val minZoom: Int
     val maxZoom: Int
+    /** (T1324, scratch) the header's tile type: 1 vector (MVT), 2 PNG, 4 WebP; a raster archive is served as its image */
+    val tileType: Int
+    private val tileSize: Int
     private val rootOffset: Long
     private val rootLength: Long
     private val leafOffset: Long
@@ -138,7 +141,8 @@ class PmTilesReader(val path: String) {
             val h = readRange(0, 127)
             if (String(h, 0, 7, Charsets.ISO_8859_1) != "PMTiles") throw fail("not a PMTiles archive (wrong magic)")
             if (h[7].toInt() != 3) throw fail("PMTiles spec version ${h[7]}, only 3 is supported")
-            if (h[99].toInt() != 1) throw fail("tile type ${h[99]} is not MVT (vector tiles)")
+            tileType = h[99].toInt()
+            if (tileType != 1 && tileType != 2 && tileType != 4) throw fail("tile type ${h[99]} is not MVT, PNG or WebP")
             internalCompression = h[97].toInt() and 0xff
             tileCompression = h[98].toInt() and 0xff
             for ((what, c) in listOf("internal" to internalCompression, "tile" to tileCompression)) {
@@ -161,14 +165,18 @@ class PmTilesReader(val path: String) {
             json.put("maxzoom", maxZoom)
             json.put("bounds", org.json.JSONArray(listOf(i32(h, 102) / 1e7, i32(h, 106) / 1e7, i32(h, 110) / 1e7, i32(h, 114) / 1e7)))
             json.put("center", org.json.JSONArray(listOf(i32(h, 119) / 1e7, i32(h, 123) / 1e7, h[118].toInt() and 0xff)))
+            var ts = 256
             try {
                 if (metaLength > 0) {
                     val meta = JSONObject(String(PmTiles.decompress(readRange(metaOffset, metaLength.toInt()), internalCompression), Charsets.UTF_8))
                     if (meta.has("vector_layers")) json.put("vector_layers", meta.get("vector_layers"))
+                    ts = meta.optInt("tile_size", 256)
                 }
             } catch (e: Exception) {
                 throw fail("unreadable metadata: ${e.message}")
             }
+            tileSize = ts
+            if (tileType != 1) json.put("tileSize", ts)
             tileJsonBase = json
             try { directory(rootOffset, rootLength) } catch (e: Exception) { throw fail("unreadable root directory: ${e.message}") }
             ok = true
@@ -178,6 +186,10 @@ class PmTilesReader(val path: String) {
     }
 
     fun close() = file.close()
+
+    /** the tile url's extension: `mvt`, `png` or `webp` */
+    val ext: String get() = when (tileType) { 2 -> "png"; 4 -> "webp"; else -> "mvt" }
+    val contentType: String get() = when (tileType) { 2 -> "image/png"; 4 -> "image/webp"; else -> "application/x-protobuf" }
 
     /** TileJSON 3.0.0 for this archive, its tiles at `tilesTemplate` (with {z}/{x}/{y}). */
     fun tileJson(tilesTemplate: String): ByteArray {

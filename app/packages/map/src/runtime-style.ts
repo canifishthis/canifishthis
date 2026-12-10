@@ -22,6 +22,7 @@ import { NO_ASSETS, type TileEndpoints } from "./endpoints";
 import type { TileAccess } from "./tile-access";
 import { gaugeLayers, gaugeSource } from "./gaugeDots";
 import { landOutline } from "./on-imagery";
+import { lookVariant } from "./look-variant";
 import { BANK_CUE_LAYERS, BANK_LAYERS, BANK_MINZOOM, BANK_MODES, bankCuePaint, bankHalfPaint, GEAR_BANK_LAYERS, gearBankPaint, SALMON_CASING_LAYER, salmonCasingPaint, ISSUE_LAYERS, issuePaint, CLOSED_CUE_LAYER, closedCuePaint, casingPaint, glowPaint, hasGlow, copyFillPaint, copyLinePaint, GEAR_LAYERS, gearPaint, markShownIn, markWidth, NOACCESS_LAYER, noaccessPaint, nobaselineOpacity, paintFor, ringPaint, RUNS_PASS_LAYER, runsPassPaint, VEIL_LAYER, veilPaint, SELECTION_CASING, SELECTION_GLOW, SELECTION_RINGS, splitStream, STREAM_HEAVY, streamWidths } from "./paint";
 import { traceLayers, traceSources } from "./trace-overlay";
 import { COPY_CASING, COPY_FILL, COPY_LINE, COPY_SOURCE, EMPTY_COPY, copyFilter } from "./water-copy";
@@ -117,7 +118,7 @@ function splitBasemap(flavor: Parameters<typeof basemapLayers>[1], tokens: Token
  */
 function externalRasters(imagery?: string): Record<string, Record<string, unknown>> {
   return Object.fromEntries(Object.entries(MAP_STYLE.sources)
-    .filter(([, v]) => (v as { type?: string }).type === "raster")
+    .filter(([id, v]) => (v as { type?: string }).type === "raster" && id !== FOREST)
     .map(([id, v]) => {
       const own = Object.fromEntries(Object.entries(v as Record<string, unknown>)
         .filter(([k]) => k !== "external" && !k.startsWith("$")));
@@ -157,6 +158,18 @@ function fieldSources(atlasUrl: string, tiles: TileAccess): Record<string, Recor
 /** (T848 fix 2) A mark's layout: hidden (`visibility: none`, no bucket) in a mode that never shows it. */
 const shownIn = <L extends Record<string, unknown>>(shown: boolean, layout: L): L =>
   (shown ? layout : { ...layout, visibility: "none" as const });
+
+/** (T1324) the forest wash: a raster layer and source of the tile-size variants C and D (`look-variant.ts`), never today's */
+const FOREST = "forest";
+/** The forest raster, over the basemap's own `landuse_park` and under its water and roads, fading in as the wood did. */
+function withForest<L extends { id: string }>(below: L[], tokens: Tokens): L[] {
+  const f = (MAP_STYLE.layers as { id: string }[]).find((l) => l.id === FOREST);
+  if (!lookVariant()?.forest || !f) return below;
+  const cover = Number((tokens as Record<string, unknown>)["opacity.ground.cover"]);
+  const i = below.findIndex((l) => l.id === "landuse_park");
+  const wash = { ...f, paint: { "raster-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0, 11, cover], "raster-fade-duration": 0 } } as unknown as L;
+  return i < 0 ? [...below, wash] : [...below.slice(0, i + 1), wash, ...below.slice(i + 1)];
+}
 
 /** Raster layers (imagery) go UNDER everything of ours; see the layer list below. */
 const isRaster = (l: { type?: string }) => l.type === "raster";
@@ -411,8 +424,10 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
       // rather than left to the archive's header because a style's own `maxzoom` wins over the header's (GL JS
       // `loadTileJson`), and `tools/overzoom.test.ts` holds both numbers to the archives the pipeline writes.
       // (T235) ODbL's credit, linked — `credits.ts` holds every credit the map shows
-      basemap: { type: "vector" as const, url: tiles.archive(at.basemap), maxzoom: BASEMAP_MAX_ZOOM,
+      basemap: { type: "vector" as const, url: tiles.archive(at.basemap), maxzoom: lookVariant()?.maxzoom ?? BASEMAP_MAX_ZOOM,
                  attribution: BASEMAP_CREDIT },
+      ...(lookVariant()?.forest ? { [FOREST]: { type: "raster" as const, url: tiles.archive(lookVariant()!.forest!.url),
+                                                tileSize: 256, maxzoom: lookVariant()!.forest!.maxzoom } } : {}),
       ...externalRasters(at.imagery),
       // `outside` IS a URL — the mask is fetched. `gauges` is not: it is the GeoJSON
       // itself, so it has to be parsed. See `geojsonData` (gaugeDots.ts) for why that distinction
@@ -422,7 +437,7 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
       atlas: {
         type: "vector" as const,
         url: tiles.archive(at.atlas),
-        maxzoom: ATLAS_MAX_ZOOM,
+        maxzoom: lookVariant()?.maxzoom ?? ATLAS_MAX_ZOOM,
         // Every reach, lake and boundary in this archive is derived from the Province's
         // Freshwater Atlas, and the rules painted over them from the Province's synopsis.
         // Both are open data with an attribution condition, and the map is where they are
@@ -482,14 +497,14 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
       // Ours are the ones that carry a consequence: which water is closed, which land you
       // may not cross, which river you are standing on. They go first; the basemap's
       // decorative labels fill in around them.
-      ...baseBelowLabels,
+      ...withForest(baseBelowLabels, resolveTheme(theme)),
       /*
        * THE SATELLITE GROUND, directly over the drawn one and under everything else: the
        * Conditions wash, the outside-BC mask (so the province still reads as the place we
        * answer for), our water, and every label. Hidden until the map's `basemap` prop asks
        * for it — see `setBasemap` in the adapter contract.
        */
-      ...(MAP_STYLE.layers as { id: string; type?: string }[]).filter(isRaster),
+      ...(MAP_STYLE.layers as { id: string; type?: string }[]).filter((l) => isRaster(l) && l.id !== FOREST),
       /**
        * A SHEET OF PAPER OVER THE GROUND, for the Conditions view only.
        *
