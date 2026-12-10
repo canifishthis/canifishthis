@@ -11,6 +11,7 @@ import { defineConfig } from "vitest/config";
  */
 import { availableParallelism, loadavg } from "node:os";
 import { fileURLToPath } from "node:url";
+import TimeSequencer from "./tools/vitest-time-sequencer.mjs";
 
 /**
  * (T80 item 6) Every test runs in BC time, whatever the machine's zone: the date/time tests (a spot's "at 09:00", the
@@ -143,6 +144,9 @@ export default defineConfig({
     // two whole suites run at once; a third passed both alone, but two full gates beside other lanes' gates (load 85-116)
     // still starved a main process and timed a 40 s test out: the cap follows the load, as the push hook's did.
     maxWorkers: workers(),
+    // (T1493 lane A) CI's `--shard=i/N` legs are cut by measured time (tools/vitest-times.json), not by file count:
+    // tools/vitest-time-sequencer.mjs. Only the shard cut changes; a run without --shard is untouched
+    sequence: { sequencer: TimeSequencer },
     projects: [
       {
         // 30 s, not vitest's 5: the regs parity suites walk all 134 golden states over the live release in one test,

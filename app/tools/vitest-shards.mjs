@@ -11,10 +11,16 @@
  *                                                     file in exactly one, none empty (each CI leg runs it first)
  *   node tools/vitest-shards.mjs N --ran I report.json  the files leg I actually ran (vitest's json reporter) are the
  *                                                     ones this file says shard I holds (each CI leg runs it last)
+ *   node tools/vitest-shards.mjs --write-times report.json...   (T1493) tools/vitest-times.json from CI's per-leg
+ *                                                     reports (the `timings-app-<i>-<run>` artifacts): seconds per
+ *                                                     file, which tools/vitest-time-sequencer.mjs cuts the legs by
+ *
+ * (T1493) The legs are cut by measured time (vitest.config.ts `sequence.sequencer`: tools/vitest-time-sequencer.mjs);
+ * both checks read the sequencer from the config, so they prove whatever cut the config names.
  *
  * Exit 1 names every file that is missing, doubled or unexpected.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -75,10 +81,35 @@ async function shardKeys(n) {
   }
 }
 
+/**
+ * (T1493) Seconds per file (app-relative, sorted, 0.1 s) from vitest JSON reports. A report's `name` is the runner's
+ * absolute path (`/home/runner/work/<repo>/<repo>/app/tools/x.test.ts`): the key is what follows the checkout's `app/`.
+ */
+export function fileTimes(reports) {
+  const out = {};
+  for (const report of reports) {
+    for (const r of report.testResults ?? []) {
+      const m = /^(?:.*?\/)?app\/((?:apps|packages|tools|conformance|workers)\/.+)$/.exec(r.name);
+      if (!m || typeof r.startTime !== "number" || typeof r.endTime !== "number") continue;
+      out[m[1]] = (out[m[1]] ?? 0) + (r.endTime - r.startTime) / 1000;
+    }
+  }
+  return Object.fromEntries(Object.keys(out).sort().map((k) => [k, Math.round(out[k] * 10) / 10]));
+}
+
 async function main(argv) {
+  if (argv[0] === "--write-times") {
+    if (argv.length < 2) { console.error("usage: node tools/vitest-shards.mjs --write-times report.json..."); return 2; }
+    const times = fileTimes(argv.slice(1).map((f) => JSON.parse(readFileSync(f, "utf8"))));
+    const { TIMES } = await import("./vitest-time-sequencer.mjs");
+    writeFileSync(TIMES, JSON.stringify(times, null, 1) + "\n");
+    const total = Object.values(times).reduce((a, b) => a + b, 0);
+    console.log(`vitest-shards: wrote ${relative(APP, TIMES)}: ${Object.keys(times).length} files, ${Math.round(total)} s`);
+    return 0;
+  }
   const n = Number(argv[0]);
   if (!Number.isInteger(n) || n < 1 || (argv.length !== 1 && !(argv.length === 4 && argv[1] === "--ran"))) {
-    console.error("usage: node tools/vitest-shards.mjs N [--ran I report.json]");
+    console.error("usage: node tools/vitest-shards.mjs N [--ran I report.json] | --write-times report.json...");
     return 2;
   }
   const { all, shards } = await shardKeys(n);

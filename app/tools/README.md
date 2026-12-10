@@ -19,7 +19,8 @@ Node scripts and their tests for the app workspace, run from `app/`. Every top-l
 | `check-tickets.mjs` | the ticket ledger and the docs guard (`pnpm tickets`; AGENTS W49); runs `check-size.mjs` |
 | `check-size.mjs` | the docs size budgets, with their exception maps (run by `check-tickets.mjs`) |
 | `check-commits.mjs` | Conventional Commits: the commit-msg hook, `before_push.py`, docs-ci (config: `commitlint.config.mjs`) |
-| `vitest-shards.mjs` | every test file runs in exactly one of CI's vitest shards |
+| `vitest-shards.mjs` | every test file runs in exactly one of CI's vitest shards; `--write-times` writes `vitest-times.json` from CI's leg reports |
+| `vitest-time-sequencer.mjs` | (T1493) cuts CI's vitest legs by measured time (`vitest-times.json`), longest file first to the least-loaded leg |
 | `vitest-rpc-rerun.mjs` | the whole vitest suite, run once more only when every test passed and the one error was the worker RPC timeout (T1493 step 1) |
 | `check-built-plist.mjs` | the built `Info.plist` declares what the app config declares (the TestFlight build runs it) |
 | `check-store-pages.mjs` | the store-button flags match the public store pages (by hand, needs the network: `pnpm store-pages`) |

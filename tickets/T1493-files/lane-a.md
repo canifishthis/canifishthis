@@ -89,14 +89,18 @@ From `baseline.md`: 189 groups a week, 0 red, 3.0 min median wall; ~27 PRs a day
 27 × 3 min ≈ 80 queue-minutes a day, serial. Recommended: max group size 5, min 1, wait 1 min, "all entries must
 pass". Bigger groups save little while groups are green, and a red group with 5 bisects slower than it saves.
 
-### For the owner of app/tools/vitest-shards.mjs (time-balanced vitest legs)
-
-Read the step-0 artifacts `timings-app-<i>-<run>` (vitest JSON: per file `endTime - startTime`), commit
-`app/tools/vitest-times.json`, and replace `--shard=i/N` by the LPT plan's file list for leg i
-(`pipeline/tests/shard.py` `plan()` is the same rule in Python); `vitest-shards.mjs` keeps its partition proof.
-
 ## Step 2 rest (wt-t1493-a4)
 
 - **shard_times.json regenerated** from main's push run 48500164350 (after #743/#744): 623 files, 1478 s (was 619,
   1254 s, from before #744's splits). That run, on the old times: Tests step 177-252 s, jobs 204-295 s (spread 31 %,
   slowest over 270 s); the per-shard JUnit sums were 417/280/317/464 s (40 %). The new plan puts 370 s on each.
+
+## Step 2: vitest legs by measured time (wt-t1493-a7)
+
+- vitest's `--shard` gives each leg the same NUMBER of files (sorted by path hash). Main's run 48503623181: 6 legs
+  190-408 s (spread 53 %); summed file time per leg 148-466 s; the slowest files are 70-132 s (the system-text sweeps,
+  `tools/seo/site.test.ts`, `WaterScreen.sources`), so a leg's floor is ~132 s.
+- `vitest.config.ts` `sequence.sequencer` = `tools/vitest-time-sequencer.mjs` (one line in lane B's config: only the
+  shard cut changes). LPT on `tools/vitest-times.json` (1091 files, 1855 s): 309 s summed on each of 6 legs. The
+  partition proof and `--ran` go through the config's sequencer, unchanged. Refresh: `--write-times` (above).
+
