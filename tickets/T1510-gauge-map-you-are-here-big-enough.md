@@ -1,10 +1,10 @@
-# T1510 — The gauge map's "you are here" mark is big enough to find
+# T1510 — The gauge map is the same small map as Facts and the map cards (one component), with a findable "you are here"
 
 Status: OPEN — 0.12.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1510 | the Conditions gauge map: a larger "you are here" pin; no +/- buttons; the printed credits line | OPEN | — | pictures, build |
+| T1510 | one small-map component for the gauge map, Facts and the map cards; a larger "you are here"; no +/-; credits | OPEN | — | pictures, build |
 
 Source: owner 2026-12-09, phone screenshot of Stave River → Conditions, the gauge map under "Alert me" (0.12.0 Play
 internal, versionCode 52), verbatim: "You are here icon is tiny for this".
@@ -15,7 +15,14 @@ the gauge circle and the arrows, so it is hard to find. Also on this map (owner 
 and "-" zoom buttons (the map UI rule says no +/-: owner T367 11-04, T1202 11-26) and the Mapbox logo with no
 printed credits line (T1497).
 
+Owner 2026-12-09, later, verbatim: "The gauge map should use same map functions as the other small maps like in
+facts or map cards right now it is different unify them ideally for 0.12.1".
+
 What to do:
+0. ONE small-map component (W46: one path): the Conditions gauge map draws through the same component and functions
+   as the Facts map (T1507) and the Map-tab card (the water's own map): the same camera fit, gestures, buttons (none
+   of +/-), credits row (T1497), key (T1498) and marks. List what the gauge map does differently today and move each
+   difference into the shared one or drop it.
 1. The "you are here" pin at least as easy to see as the gauge circle: a larger pin with a ring or halo that reads
    on both the cyan and pink line and on the dark map; its words not overlapping the line. Same pin wherever this
    map is drawn (phone and web).
