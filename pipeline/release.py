@@ -1536,7 +1536,7 @@ STAGE7_INPUTS = (
      "pnpm -C app install --frozen-lockfile"),
 )
 #: what stage 7 reads that the build itself writes (checked against the candidate at stage 7, `staging_prechecks`)
-BUILT_FOR_STAGE7 = ("data/generated/runtiming/feed/release",)  # path-label: the text upload.sh names, matched by test_release_inputs.py
+BUILT_FOR_STAGE7 = (Path(GENERATED.runtiming) / "feed" / "release",)
 
 
 def tools_problems() -> list[str]:
