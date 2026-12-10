@@ -32,7 +32,7 @@ jobs:
     steps:
       # full history, no old file contents: the PR's merge base and its diff. The PR's HEAD, not GitHub's merge
       # commit: the diff's line numbers are the head's
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none", ref: "${{ github.event.pull_request.head.sha }}" }
       - name: Is there a changed pipeline line to mutate? (before any setup)
         id: gate
@@ -59,7 +59,7 @@ jobs:
     timeout-minutes: 25
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none", ref: "${{ github.event.pull_request.head.sha }}" }
       - name: Is there a changed app line to mutate? (before any setup)
         id: gate

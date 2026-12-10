@@ -1,0 +1,15 @@
+# (T1493 J) gitleaks config: the default rules, plus paths whose hits are known test fixtures / data (tree scan of
+# 2026-12-10: 9 hits, none a live secret). Never allowlist a real key: rotate it.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "test fixtures and curated data that look like keys"
+paths = [
+  '''app/packages/core/src/paint\.fixture\.ts''',
+  '''app/workers/feeds/test/''',
+  '''app/workers/feeds/src/runtiming\.ts''',
+  '''data/generated/review/''',
+  '''pipeline/tests/test_dfo_closure''',
+  '''app/design/riffle\.html''',
+]

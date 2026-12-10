@@ -22,7 +22,8 @@ on:
             # (T1081) the size guard reads every markdown file's length and each package's README / manifest
             "*.md", "**/*.md", "pipeline/*/__init__.py", "app/apps/*/package.json", "app/packages/*/package.json",
             "app/workers/*/package.json", ".github/workflows/docs-ci.yml",
-            ".github/actions/app-setup/**", ".github/actions/py-setup/**", ".github/actions/changes/**", "scripts/ci_paths.py"]
+            ".github/actions/app-setup/**", ".github/actions/py-setup/**", ".github/actions/changes/**", "scripts/ci_paths.py",
+            ".github/workflows/**", ".github/actions/**", ".github/zizmor.yml", ".github/dependabot.yml", "scripts/ci-supply-chain.sh"]
   # (T995) EVERY pull request runs this workflow, with no path filter: a required check from a workflow that did not
   # run stays pending forever. Its `changes` job asks scripts/ci_paths.py whether the PR touched this area; the jobs
   # run only then (`if:`, a skip counts as a pass), and `docs ok`, the required check, always reports.
@@ -55,7 +56,7 @@ jobs:
     outputs: { run: "${{ steps.c.outputs.run }}" }
     steps:
       # full history, no file contents: the PR's merge base must be in the clone
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none" }
       - id: c
         uses: ./.github/actions/changes
@@ -71,7 +72,7 @@ jobs:
         working-directory: app
     steps:
       # full history, no old file contents (a partial clone): the guard reads commit subjects
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none" }
       # no venv: the guard and its two test files read text and git only
       - uses: ./.github/actions/app-setup
@@ -98,7 +99,7 @@ jobs:
         working-directory: app
     steps:
       # full history, no old file contents: the PR's commits and the cutover must be in the clone
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none" }
       - uses: ./.github/actions/app-setup
         with: { python: "false" }
@@ -122,14 +123,14 @@ jobs:
     timeout-minutes: 10
     steps:
       # full history, no old file contents: the PR's base must be in the clone ("changed" = base..head)
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none" }
       - uses: ./.github/actions/py-setup
       # the review app's frontend typecheck needs its own packages, installed only when the PR changed the frontend
       - name: The review frontend's packages (only when it changed)
         env: { BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}" }
         run: |
-          if git diff --name-only "$BASE_SHA" HEAD | grep -qE '^tools/curation-review/frontend/'; then
+          if grep -qE '^tools/curation-review/frontend/' <<<"$(git diff --name-only "$BASE_SHA" HEAD)"; then
             npm ci --prefix tools/curation-review/frontend
           else echo "(the review frontend did not change)"; fi
       - name: fast-fail, the steps with no CI twin
@@ -146,18 +147,44 @@ jobs:
         env: { PIPELINE_PY: python }
         run: bash scripts/regen-merge.sh --check
 
+  # (T1493 step 10, spec-supply-chain.md) actionlint + zizmor over .github, only when a workflow, action or their config
+  # changed (the docs area lists them); one pinned download each (scripts/ci-supply-chain.sh)
+  workflow-lint:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - run: bash scripts/ci-supply-chain.sh lint
+
+  # (T1493 step 10) gitleaks over the commits this pull request or merge group adds, whatever it touched: the push hook's
+  # own scan (scripts/secrets_scan.py) is skipped by `git push --no-verify`, and gitleaks has the wider rule set
+  secrets:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { fetch-depth: 0, filter: "blob:none" }
+      - name: gitleaks, the commits base..head
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+        run: bash scripts/ci-supply-chain.sh secrets "$BASE_SHA" "$HEAD_SHA"
+
   # (T995) THE REQUIRED CHECK for main's branch protection (scripts/ci_paths.py REQUIRED): it always runs, and passes
   # only when every job above passed or was skipped by its `if:` (a failed or cancelled one fails it)
   ok:
     name: docs ok
     if: always()
-    needs: [changes, ledger, commits, ci-fast]
+    needs: [changes, ledger, commits, ci-fast, workflow-lint, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # (T1493 step 0) actions: read, for the gate log's job times (scripts/gate_log.py ci-run)
     permissions: { contents: read, actions: read }
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { sparse-checkout: "scripts/ci_paths.py\nscripts/gate_log.py", sparse-checkout-cone-mode: false }
       - name: Every job passed or was skipped
         env: { NEEDS: "${{ toJSON(needs) }}" }
@@ -169,6 +196,6 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: GATE_TREE=$(git rev-parse 'HEAD^{tree}') python3 scripts/gate_log.py ci-run docs
       - if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with: { name: "gate-log-docs-${{ github.run_id }}-${{ github.run_attempt }}", path: "${{ runner.temp }}/gate-log.jsonl",
                 retention-days: 90, if-no-files-found: warn, overwrite: true }
