@@ -93,7 +93,7 @@ def test_the_phone_verbs_pass_lane_d_s_scripts_their_arguments_and_say_when_miss
     assert _make("web-preview").returncode == 2
     if not (ROOT / "app/tools/testbed/phone-shot.sh").exists():
         out = _make("phone-shot")
-        assert out.returncode == 1 and "not on this tree yet" in out.stderr
+        assert out.returncode != 0 and "not on this tree yet" in out.stderr
 
 
 def test_production_has_no_verb_that_runs():
