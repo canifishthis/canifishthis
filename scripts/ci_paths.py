@@ -287,34 +287,90 @@ def green_artifact(area: str, tree: str) -> str:
     return f"green-{area}-{tree}"
 
 
-def list_artifacts(repo: str, name: str) -> list[dict]:
-    """The repo's artifacts of this name (`gh api`, the job's token with actions: read); a failure raises."""
-    got = subprocess.run(["gh", "api", f"repos/{repo}/actions/artifacts?name={name}&per_page=100"],
+def gh_api(path: str, **fields) -> dict:
+    """`gh api` as JSON (the job's token, actions: read); a failure raises RuntimeError."""
+    got = subprocess.run(["gh", "api", "-X", "GET", path, *[x for k, v in fields.items() for x in ("-f", f"{k}={v}")]],
                          capture_output=True, text=True, timeout=60)
     if got.returncode:
         raise RuntimeError(f"gh api rc={got.returncode}: {got.stderr.strip()[-300:]}")
-    return json.loads(got.stdout)["artifacts"]
+    return json.loads(got.stdout)
 
 
-def suites(area: str, env=os.environ, tree_of=None, artifacts=list_artifacts) -> tuple[bool, str]:
-    """(T1430, owner 2026-12-04) (do the long suites run, why), asked once the area's jobs run at all. Only a MERGE
-    QUEUE group can answer no, and only when its tree is, file for file, one a pull request run of this repository
-    (never a fork's) passed: the same code, already tested. Anything else, an unanswered question included, runs them."""
-    if env.get("EVENT_NAME", "") != "merge_group":
-        return True, "not a merge group: the suites run"
+def list_artifacts(repo: str, name: str) -> list[dict]:
+    return gh_api(f"repos/{repo}/actions/artifacts", name=name, per_page=100)["artifacts"]
+
+
+#: (T1493 step 7, G4) a proof is good for a day: the code is the same by construction, the installed packages may not be
+PROOF_MAX_AGE_S = 24 * 3600
+
+
+def _age(stamp: str, now: float | None = None) -> float:
+    import time
+    from datetime import datetime, timezone
+    then = datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+    return (time.time() if now is None else now) - then
+
+
+def run_proof(repo: str, area: str, sha: str, events: tuple[str, ...], api=gh_api, now: float | None = None) -> dict | None:
+    """(T1493 step 7, G4/G5) a finished GREEN run of the area's own workflow AT this commit, of one of `events`, of this
+    repository, under PROOF_MAX_AGE_S old: {"workflow", "run", "event", "age_s"}. None when there is none. A read that
+    fails raises: the caller runs the suites."""
+    wf = WORKFLOWS[area]
+    for r in api(f"repos/{repo}/actions/workflows/{wf}/runs", head_sha=sha, status="success", per_page=30)["workflow_runs"]:
+        age = _age(r["created_at"], now)
+        if (r["head_sha"] == sha and r["event"] in events and r["conclusion"] == "success" and r["path"] == f".github/workflows/{wf}"
+                and r["head_repository"]["id"] == r["repository"]["id"] and 0 <= age < PROOF_MAX_AGE_S):
+            return {"workflow": wf, "run": r["id"], "event": r["event"], "age_s": int(age)}
+    return None
+
+
+def tree_proof(repo: str, area: str, tree: str, artifacts=list_artifacts, api=gh_api, now: float | None = None) -> dict | None:
+    """(T1430, T1493 step 7, G4) the pull request run that passed this very tree: its `green-<area>-<tree>` artifact (this
+    repository's, unexpired), and the run behind it re-read: the area's own workflow, a `pull_request`, green, under
+    PROOF_MAX_AGE_S old. None when there is none (a fork's artifact, another workflow's run, an old one)."""
+    wf, name = WORKFLOWS[area], green_artifact(area, tree)
+    for a in artifacts(repo, name):
+        if a["name"] != name or a["expired"] or a["workflow_run"]["head_repository_id"] != a["workflow_run"]["repository_id"]:
+            continue
+        r = api(f"repos/{repo}/actions/runs/{a['workflow_run']['id']}")
+        age = _age(r["created_at"], now)
+        if (r["event"] == "pull_request" and r["conclusion"] == "success" and r["path"] == f".github/workflows/{wf}"
+                and r["head_repository"]["id"] == r["repository"]["id"] and 0 <= age < PROOF_MAX_AGE_S):
+            return {"workflow": wf, "run": r["id"], "event": "pull_request", "age_s": int(age)}
+    return None
+
+
+def said(p: dict) -> str:
+    return f"{p['workflow']} run {p['run']} ({p['event']}, {p['age_s'] // 60} min old)"
+
+
+def suites(area: str, env=os.environ, tree_of=None, artifacts=list_artifacts, api=gh_api, now: float | None = None) -> tuple[bool, str]:
+    """(T1430, owner 2026-12-04; T1493 step 7) (do the long suites run, why), asked once the area's jobs run at all.
+    Only two runs can answer no, each only on a tree already proved (G3, G4): a MERGE QUEUE group whose tree, file for
+    file, a pull request run of this repository passed; a PUSH TO MAIN (the queue's own commit) whose tree such a run
+    passed, or whose very commit a green merge-queue run passed (G5). A `release/**` push never skips (G7): its tree
+    is a cherry-pick no pull request saw. Anything else, an unanswered question or an old, foreign or missing proof
+    included, runs them (G4)."""
+    event = env.get("EVENT_NAME", "")
+    if event == "merge_group":
+        queue = False
+    elif event == "push" and env.get("GITHUB_REF", "") == f"refs/heads/{TRUNK}":
+        queue = True
+    else:
+        return True, f"{event or 'no event'} on {env.get('GITHUB_REF', '') or 'no ref'}: the suites run"
+    repo = env.get("GITHUB_REPOSITORY", "")
     try:
-        tree = (tree_of or (lambda sha: _git("rev-parse", f"{sha}^{{tree}}").strip()))(env["HEAD_SHA"])
-        name = green_artifact(area, tree)
-        mine = [a for a in artifacts(env["GITHUB_REPOSITORY"], name)
-                if a["name"] == name and not a["expired"]
-                and a["workflow_run"]["head_repository_id"] == a["workflow_run"]["repository_id"]]
+        sha = env["HEAD_SHA"]
+        tree = (tree_of or (lambda sha: _git("rev-parse", f"{sha}^{{tree}}").strip()))(sha)
+        proof = tree_proof(repo, area, tree, artifacts, api, now) or (
+            run_proof(repo, area, sha, ("merge_group",), api, now) if queue else None)
     except (KeyError, TypeError, ValueError, OSError, RuntimeError, SystemExit, subprocess.SubprocessError) as e:
         print(f"::warning title=Suites run::could not ask whether this tree already passed: {e!r}")
         return True, "the question could not be answered (the warning above): the suites run"
-    if not mine:
-        return True, f"no pull request run passed this tree ({tree[:12]}): main moved or the group holds more: the suites run"
-    return False, (f"run {mine[0]['workflow_run']['id']} passed this very tree ({tree[:12]}): the guards run, the long "
-                   "suites are not run again")
+    if proof is None:
+        return True, (f"no fresh, same-repository green run proves this tree ({tree[:12]}) or commit: main moved, the "
+                      "group holds more, or the proof is over a day old: the suites run")
+    return False, f"{said(proof)} proved this very tree ({tree[:12]}): the guards run, the long suites are not run again"
 
 
 def verdict(needs: dict) -> tuple[bool, list[str]]:

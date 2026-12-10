@@ -284,7 +284,9 @@ def test_the_changes_action_reads_ci_paths_and_takes_no_event_field_through_shel
     assert step["run"] == 'python3 scripts/ci_paths.py github "$AREA"'
     # (T1041) a merge queue's group: its own base / head (each expression is empty on the other event)
     assert step["env"]["BASE_SHA"] == "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}"
-    assert step["env"]["HEAD_SHA"] == "${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}"
+    # (T1493 step 7) a push to main: its own commit (the queue's run of it is a proof)
+    assert step["env"]["HEAD_SHA"] == ("${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha "
+                                       "|| github.sha }}")
     assert set(CP.FILTERED) == {"pull_request", "merge_group"}
     assert doc["outputs"]["run"]["value"] == "${{ steps.c.outputs.run }}"
     # no third-party action anywhere in it (T995: plain git diff)
