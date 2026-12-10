@@ -37,15 +37,17 @@ numbers only go up), 34b (R8 stays in build-apk.sh, untouched), 34d (no UI in th
 
 ## PR builds (lane P, § 7.7: `make pr-build PR=<n>`, `pipeline/pr_build.py`)
 
-Open PR into main, not a fork, CI green on its head (`ci_status.py --strict`) → a detached temp worktree at the head
+Open PR into main, not a fork, not release/*, not a bot's, CI green on its head (`ci_status.py --strict`) → a detached temp worktree at the head
 (`worktree-setup.sh`) → claim ONE number → label `<app.json version>-pr<N>.<k>` (k from the PR's own build comments:
-`<!-- pr-build label=… build=… sha=… -->`, posted at the claim, edited at the end) → `build-apk.sh --play --pr-build=<label>`
+`<!-- pr-build label=… build=… sha=… -->` by our gh login only, posted at the claim, edited at the end; a head whose
+scripts lack `--pr-build` is refused) → `build-apk.sh --play --pr-build=<label>`
 → `build-ios-testflight.sh --no-distribute --pr-build=<label>` → comment "on both" → TestFlight internal What to Test.
 The label rides `EXPO_PUBLIC_APP_RC` (core accepts `v<x.y.z>-rc.<n>` or `<x.y.z>-pr<n>.<k>`; About shows `pr735.1`) and
 is the AAB's versionName; CFBundleShortVersionString and app.json's version stay x.y.z. `--pr-build` never commits,
 tags, emails, or writes play.json / app/ios/*.json / last-sha files, and skips the changelog and rc checks (said); it
 writes play/<versionCode>.json and both store counters. Reruns: `FROM=android|ios|done|notes BUILD_NUMBER=<n>` (the
-label from the comment; refused when the PR head moved). Notes: `lane-p.md`.
+label from the comment; refused when the PR head moved, or when no comment names the number unless
+`UNRECORDED_BUILD="<why>"`). Notes: `lane-p.md`.
 
 ## Fails closed
 

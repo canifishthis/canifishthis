@@ -245,7 +245,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--from", dest="start", choices=STEPS, default="feeds", help="start at this step (a rerun)")
     ap.add_argument("--build-number", type=int, help="with --from android|ios|notes: the number claimed before")
     ap.add_argument("--python", default=os.environ.get("PIPELINE_PY") or ".venv/bin/python")
-    ap.add_argument("--no-asc-floor", metavar="REASON", help="claim without App Store Connect's highest (printed)")
+    ap.add_argument("--no-asc-floor", metavar="REASON", default=os.environ.get("NO_ASC_FLOOR") or None,
+                    help="claim without App Store Connect's highest (printed); NO_ASC_FLOOR (make passes it so)")
     a = ap.parse_args(argv)
     if a.no_asc_floor is not None and not a.no_asc_floor.strip():
         ap.error("--no-asc-floor needs a reason")

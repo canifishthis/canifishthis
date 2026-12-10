@@ -24,6 +24,19 @@ named like `0.12.1-pr735.1`, no git tag, the PR comment records build and commit
   `NO_ASC_FLOOR=` escape, printed.
 - Core: `resolveAppVersion` takes the pr form; About's "Test version" row shows `pr735.1` (value only, no new row).
 
+## Review round (second review of #789, no blockers; fixed)
+
+- A PR head whose build scripts lack the `--pr-build=*)` arm is refused before the claim (they would drop the flag and
+  make a normal staging upload); so are heads named `release/*` and bot authors (`is_bot`, `[bot]`, `app/…`).
+- Build comments count only when written by the gh login running it (`gh api user`); comments are read as raw pages.
+- `FROM=` takes only a number the PR's own comments record, unless `UNRECORDED_BUILD="<why>"`.
+- The worktree's removal never raises (WARNING + `git worktree prune`); stale `$TMPDIR/pr-build-*` over a day go at
+  the next start; TestFlight notes live in the temp folder. `NO_ASC_FLOOR` / `UNRECORDED_BUILD` reach Python through
+  the environment (`export` in the Makefile), never a shell line.
+- Tests now run both scripts' PR path past the lock under stand-ins (no commit, no tag, only `play/<code>.json` put,
+  no play.json, no app/ios put, no email, no last-sha), the real git fetch / sha check / worktree, and the real
+  comment parsing with a stand-in `gh`.
+
 ## Not verified here (no store build, no upload)
 
 - No real PR build, no Play or App Store Connect call. `--max-build` is tested with a mocked API only: its first real
