@@ -1,0 +1,21 @@
+# T1508 — A lake's fish runs say that dams are not taken into account
+
+Status: OPEN — 0.12.1
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1508 | lake runs carry a plain line: dams are not counted (Stave Lake shows runs a dam blocks) | OPEN | — | wording pick, build; data fix later |
+
+Source: owner 2026-12-09, verbatim: "also runs in lake should say the runs do not consider dams on the lake. like
+stave lake shows runs but the dam clearly stops runs now."
+
+What happens: Stave Lake (Region 2) shows salmon runs on its Facts / Runs, but Stave Falls and Ruskin dams block fish
+passage today. The runs come from a source that does not model dams.
+
+What to do:
+1. A plain line wherever a lake shows runs (Facts, the Runs key): e.g. "These runs do not take dams into account."
+   Short words for ESL readers; the owner picks the words (options A-D). Same on the web.
+2. Find the runs source and say in the ticket why it ignores dams (the data's own note, quoted), so the line is true.
+3. Later, not in 0.12.1 unless the owner says so: use the fish-obstacle data (the Layers "Fish obstacles": dams,
+   culverts) to mark runs above a dam with no passage. Never drop or hide runs without the owner (ask before
+   filtering content, owner 10-28).
