@@ -26,6 +26,5 @@ were docs-only, many only to file a claim or a restart page.
 
 ## Owner steps
 
-- A branch ruleset must allow `refs/claim/*` pushes (a ruleset on `refs/heads/*` does not touch `refs/claim/*`, so
-  likely nothing) and `notes` must not be protected by the PR rule (no required PRs, owner § 7.10).
+None: probed on the real origin 2026-12-09 (no ruleset covers `refs/claim/*` or `notes`; a second non-force push to a claim ref is rejected).
 - Test: two clones of a local bare repo claim the same id; exactly one succeeds.

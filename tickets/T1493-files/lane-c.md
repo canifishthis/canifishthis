@@ -24,8 +24,7 @@
 - `scripts/regen-merge.sh` + `.gitattributes` `merge=regen` on generated files; `make setup` installs the driver.
   Proof: a merge of two branches that both changed a generated file has no markers; `--apply` regenerates and clears.
 - Proof (numbers): 4 new ledger tests (2 clones race, --next, bad id, notes round trip), 2 regen tests; 29 ledger tests pass.
-- Owner steps: none needed if no ruleset covers `refs/claim/*` or `notes`; a branch ruleset that blocks non-PR pushes to
-  `notes` must exempt it. Delete a stale claim with `git push origin :refs/claim/Tnnn`.
+- Owner steps: none. The coordinator probed the real origin (12-09): no ruleset covers `refs/claim/*` or `notes` (rulesets: main, release/**, the old dev branch); a claim-ref push worked and a second non-force push was rejected. Delete a stale claim with `git push origin :refs/claim/Tnnn`.
 - For lane A: `ci-fast` step `bash scripts/regen-merge.sh --check` (PIPELINE_PY=python); the claim check in check-tickets
   (a ticket file needs a ref or an ids file) is NOT changed: the ids file still rides the ticket's PR.
 - Unverified: `make note` against the real origin (the tests use a local bare repo); `make doctor` does not yet list stale claims.
