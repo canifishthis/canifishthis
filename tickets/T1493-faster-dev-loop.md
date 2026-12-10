@@ -115,11 +115,16 @@ Each item ships on its own, with its gate; item 0's table first, then items 1, 2
 - 2026-12-10, wave 2 merged: #739 claim refs; #749 shard times; #750 `ci ok`; #751 preflight inputs + G2 tags; #752
   vitest slow tier; #754 quarantine; #755 #757 #759 #761 flakes; #756 rerun tool on CI; #758 frozen review fixtures;
   #760 release resume, follows on the candidate; #762 pins, SEO before upload, changelog archive, rollback-data; #763
-  release tests off the live fixtures. Lanes C, D done. Held: #753 (re-cut after #752).
+  release tests off the live fixtures. Lanes C, D done. Then #753 vitest legs by time + slow tier, #764 #765-#768.
 - `ledger.mjs --claim-ref` / `--note` failed on every Mac with hooks on (pre-push refused the claim commit's message,
   told as "already claimed"): they push `--no-verify`; any other push failure prints as itself.
-- Red-then-green: ≤19.4 % (25/129 gates 12-05..12-09, upper bound: gate-history has no tree hash). Measured by tree
-  from gate-log.jsonl from now on; step 3 waits for <5 % over a week.
+- Red-then-green by tree (gate-log.jsonl, 12-10 05:12-18:44): full gate 16.7 % (5/30), pre-push 12.5 % (6/48); CI
+  0.15 % (1/689 runs re-run to green, 12-08..12-10). Step 3 (spec-ci-authority.md) waits on the owner's answer.
+- Step 2 proof, first look after #753: PR CI wall 6.4 min (#765, n=1; baseline 10.7, target 6.4); fast vitest legs
+  198-343 s in 2 runs. Times re-measured from 4 runs (1095 files, 2032 s); pipeline-ci's apt/curl retry 3 (the
+  tippecanoe install failed #764's shard 4). The median is owed over the next 10 code PRs.
+- Wave 3 = plan.md § 4 steps 7-10 (owner 12-10: "yes plan § 4 steps 7-10 ... make our ci/cd fast robust concise and
+  not a limitng factor for our dev"). Lanes G (7), H (8), I (9) at once; step 10 after 7 and 9 (every workflow).
 
 ## Finds (open)
 
@@ -137,6 +142,7 @@ Each item ships on its own, with its gate; item 0's table first, then items 1, 2
 
 ## Owner
 
+- [ ] 2026-12-10 — Step 9 (#772), once it merges: create the GitHub Environment `staging` (deployment tags `v*-rc.*`) holding CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, STAGING_RUN_TOKEN (lane-i.md).
 - [ ] 2026-11-25 — Tell the repo-move chat the production worker's check result with the new token (still owed since 15:25), and revoke the old token. (from T1041)
 - [ ] 2026-11-25 — The worker token `GITHUB_DISPATCH_TOKEN` expires 2027-11-25 (you: "365 days away is expiry"; your token page says 1 year): re-issue it on the org and put it on both workers before then; the planning chat reminds you two weeks before. (from T1041)
 - [ ] 2026-11-23 — Keep the push connection alive: in the main checkout `git config core.sshCommand "ssh -i ~/.ssh/id_ed25519_personal -o ServerAliveInterval=15 -o ServerAliveCountMax=8"` (or `ServerAliveInterval 15` under `Host github.com-personal` in ~/.ssh/config). (from T1041)

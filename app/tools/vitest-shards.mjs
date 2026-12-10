@@ -14,7 +14,7 @@
  *   (T1493) both take `--project NAME` (repeatable, vitest's flag): the legs of the slow tier prove their own files, the
  *                                                     others `--project logic --project render`; together they cover all three
  *   node tools/vitest-shards.mjs --write-times report.json...   (T1493) tools/vitest-times.json from CI's per-leg
- *                                                     reports (the `timings-app-<i>-<run>` artifacts; give several
+ *                                                     reports (`timings-app[-slow]-<i>-<run>`; give several
  *                                                     runs: each file's mean), which tools/vitest-time-sequencer.mjs
  *                                                     cuts the legs by
  *
