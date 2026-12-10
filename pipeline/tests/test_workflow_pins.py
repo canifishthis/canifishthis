@@ -458,10 +458,11 @@ def test_every_pr_checks_its_commits_and_title_through_the_hooks_own_check():
     """(T998) docs-ci's `commits` job: every commit of the PR (base..head) and the title as its merge commit, through
     the commit-msg hook's command; the event fields reach it through env only; it reports inside `docs ok`."""
     doc = _load("docs-ci.yml")
-    job = doc["jobs"]["commits"]
-    assert "commits" in doc["jobs"]["ok"]["needs"]
+    job = doc["jobs"]["ci-fast"]                      # (T1493 lane O) a step of ci-fast, not a job of its own
+    assert "ci-fast" in doc["jobs"]["ok"]["needs"] and "commits" not in doc["jobs"]
     assert job["steps"][0]["with"]["fetch-depth"] == 0
-    run = job["steps"][-1]
+    run = [s for s in job["steps"] if "check-commits.mjs" in s.get("run", "")][0]
+    assert run["if"] == "${{ !cancelled() && github.event_name == 'pull_request' }}"
     assert run["run"] == ('node tools/check-commits.mjs --range "$BASE_SHA..$HEAD_SHA" --title "$PR_TITLE" '
                           '--number "$PR_NUMBER"')
     assert run["env"] == {"BASE_SHA": "${{ github.event.pull_request.base.sha }}",
@@ -494,15 +495,19 @@ def test_the_mutation_jobs_skip_their_setup_when_the_pr_changes_nothing_they_mut
     Python job a checkout and a git diff. Mutations: drop an `if:`, move the gate after the setup, or skip on a broken
     gate -> fails."""
     doc = _load("mutation.yml")
-    for name, part in (("python", "py"), ("typescript", "ts")):
-        steps = doc["jobs"][name]["steps"]
-        assert steps[0]["uses"].startswith("actions/checkout@")
-        gate = steps[1]
-        assert gate["id"] == "gate" and "uses" not in gate and gate["continue-on-error"] is True
+    assert list(doc["jobs"]) == ["mutation"]               # (T1493 lane O) one job, two parts: fewer runners per PR
+    steps = doc["jobs"]["mutation"]["steps"]
+    assert steps[0]["uses"].startswith("actions/checkout@")
+    for gate, part in ((steps[1], "py"), (steps[2], "ts")):
+        assert gate["id"] == f"gate_{part}" and "uses" not in gate and gate["continue-on-error"] is True
         assert gate["run"] == f'python3 scripts/mutation_report.py {part} --base "$BASE_SHA" --head "$HEAD_SHA" --gate'
-        # only a "no" skips: a gate that broke (no output) runs the part as before
-        assert all(st.get("if") == "steps.gate.outputs.run != 'false'" for st in steps[2:]), name
-        assert any(st.get("uses") == "./.github/actions/app-setup" for st in steps[2:])
+    # only a "no" skips: a gate that broke (no output) runs the part as before; each part's steps wait on its own gate
+    # (the shared setup on either), and a broken part never stops the other
+    for st in steps[3:]:
+        assert st["if"] in ("steps.gate_py.outputs.run != 'false'", "steps.gate_ts.outputs.run != 'false'",
+                            "steps.gate_py.outputs.run != 'false' || steps.gate_ts.outputs.run != 'false'"), st
+        assert st.get("uses") == "./.github/actions/app-setup" or st["continue-on-error"] is True, st
+    assert any(st.get("uses") == "./.github/actions/app-setup" for st in steps[3:])
 
 
 def test_ci_fast_runs_each_named_fast_fail_step_and_only_ci_provable_ones():

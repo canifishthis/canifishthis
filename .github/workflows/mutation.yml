@@ -23,10 +23,13 @@ permissions:
   contents: read
 
 jobs:
-  python:
-    name: mutation (pipeline Python, report only)
+  # (T1493 lane O) ONE JOB, TWO PARTS: GitHub Free runs 20 jobs at once and a PR started two mutation jobs, each ~15 s
+  # when its gate says no. Same checkout, same setup, the python part then the typescript part; each part's gate,
+  # tool and mutate steps are its own, each `continue-on-error`, so a broken part never stops the other nor reddens the PR.
+  mutation:
+    name: mutation (report only)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     continue-on-error: true
     env: { PIPELINE_PY: .venv/bin/python }
     steps:
@@ -35,49 +38,42 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none", ref: "${{ github.event.pull_request.head.sha }}" }
       - name: Is there a changed pipeline line to mutate? (before any setup)
-        id: gate
+        id: gate_py
         continue-on-error: true        # a gate that breaks (no answer) runs the part, as before the gate
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 scripts/mutation_report.py py --base "$BASE_SHA" --head "$HEAD_SHA" --gate
-      - uses: ./.github/actions/app-setup
-        if: steps.gate.outputs.run != 'false'
-      # the tool, every version exact (scripts/mutation-requirements.txt; constraints.txt holds the shared ones)
-      - run: .venv/bin/pip install -r scripts/mutation-requirements.txt -c constraints.txt
-        if: steps.gate.outputs.run != 'false'
-      - name: Mutate the changed pipeline lines, list the survivors
-        if: steps.gate.outputs.run != 'false'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: .venv/bin/python scripts/mutation_report.py py --base "$BASE_SHA" --head "$HEAD_SHA" --budget 900
-
-  typescript:
-    name: mutation (app TypeScript, report only)
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with: { fetch-depth: 0, filter: "blob:none", ref: "${{ github.event.pull_request.head.sha }}" }
       - name: Is there a changed app line to mutate? (before any setup)
-        id: gate
-        continue-on-error: true        # a gate that breaks (no answer) runs the part, as before the gate
+        id: gate_ts
+        continue-on-error: true
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 scripts/mutation_report.py ts --base "$BASE_SHA" --head "$HEAD_SHA" --gate
       - uses: ./.github/actions/app-setup
-        if: steps.gate.outputs.run != 'false'
+        if: steps.gate_py.outputs.run != 'false' || steps.gate_ts.outputs.run != 'false'
+      # the tool, every version exact (scripts/mutation-requirements.txt; constraints.txt holds the shared ones)
+      - run: .venv/bin/pip install -r scripts/mutation-requirements.txt -c constraints.txt
+        if: steps.gate_py.outputs.run != 'false'
+        continue-on-error: true
+      - name: Mutate the changed pipeline lines, list the survivors
+        if: steps.gate_py.outputs.run != 'false'
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: .venv/bin/python scripts/mutation_report.py py --base "$BASE_SHA" --head "$HEAD_SHA" --budget 900
       # Stryker on this runner only, both packages exact: the lockfile is changed here and never committed (the app's
       # own dependencies stay as they are; app/deps.md)
       - name: Stryker 10.1.1 (this runner only)
-        if: steps.gate.outputs.run != 'false'
+        if: steps.gate_ts.outputs.run != 'false'
+        continue-on-error: true
         working-directory: app
         run: pnpm add -D -w @stryker-mutator/core@10.1.1 @stryker-mutator/vitest-runner@10.1.1
       - name: Mutate the changed app lines, list the survivors
-        if: steps.gate.outputs.run != 'false'
+        if: steps.gate_ts.outputs.run != 'false'
+        continue-on-error: true
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
