@@ -3,6 +3,10 @@
  * The slow tier is the `slow` vitest project: files named `*.slow.test.{ts,tsx}` (the system-text sweeps, the year of
  * descriptions), which CI runs as a job of its own. A test that grows past the cap is made faster or moves there by name.
  * Set up for the `logic` and `render` projects only (vitest.config.ts). The time counts the test and its own each-hooks.
+ *
+ * IT FAILS ON CI ONLY (`CI` set: a runner of its own, 2 workers). On a shared Mac the same test's wall time follows the
+ * machine's load, not the test: water-view-tabs ran 5 s on a quiet run and 60.4 s in a gate at load ~70 (#752's second
+ * gate). There a test over the cap is printed as a warning, so it shows without turning a gate red for the load.
  */
 import { afterEach, beforeEach } from "vitest";
 
@@ -21,5 +25,7 @@ afterEach((ctx) => {
   const t0 = started.get(ctx.task);
   if (t0 === undefined) return;
   const why = overCap(ctx.task.name, (performance.now() - t0) / 1000);
-  if (why) throw new Error(why);
+  if (!why) return;
+  if (process.env.CI) throw new Error(why);
+  console.warn(`${why} (a warning here: it fails on CI)`);
 });

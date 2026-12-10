@@ -86,7 +86,8 @@ floor (4) is a trade to weigh with step 0's numbers.
 
 - Tier name: vitest project **`slow`**, files `app/tools/**/*.slow.test.{ts,tsx}`: the six `system-text-sweep.*`
   shards and `tools/seo/site.days.slow.test.ts` (the T1042 year of descriptions, split out of `site.test.ts`).
-- `logic` and `render` exclude it and load `tools/test-time-cap.ts`: a test over 60 s there fails, naming the way out.
+- `logic` and `render` exclude it and load `tools/test-time-cap.ts`: a test over 60 s there fails ON CI (`CI` set), naming
+  the way out; locally it warns: water-view-tabs ran 5 s quiet and 60.4 s in #752's gate at load ~70.
   Proved with a 61 s scratch test (failed at 61.0 s; a 1 s one beside it passed).
   Whole suite at load ~40: 1068 files passed; the tier's tests 32-113 s; nothing outside it over 30 s.
   Not pytest's `slow` marker (never run in CI): the vitest tier is to run on every PR.
