@@ -53,7 +53,9 @@ with options for the owner. It changes no code that night.
    git tree hash; the other one skips suites that tree already passed. CI stays independent. About 10 min a PR.
 2. **Gates that run side by side.** Count the flakes first: rerun the failed trees in `gate-history.tsv`. Then fix
    the app tests that time out under load (per-test timeouts, slow tests, a vitest worker cap per gate), so two
-   lanes' gates run at once instead of queueing.
+   lanes' gates run at once instead of queueing. Known flake (12-09): `T1189.info-depth.shell.test.tsx` "a kept
+   Stocked-or-other layer choice is not overwritten" (expected 'runs runs' to be 'plain surveyed') failed app CI on
+   release/0.12.0 7cbd7de7f after passing #729's CI, its gate and the release preflight on the same tree.
 3. **Release-branch PRs through `--enqueue` too.** Today a `release/*` PR needs `--title --number`, then a hand
    `gh pr merge --match-head-commit <headRefOid>` (a wrong SHA cost a turn on 12-09).
 4. **A PR title's ticket id resolves from `origin/main`.** #724 and #725 failed their commits check (two gates)
