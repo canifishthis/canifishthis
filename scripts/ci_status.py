@@ -18,6 +18,9 @@ Recorded: CI was red from 10-29 to 11-09 and nobody saw it (29 pipeline tests an
 reds came on 2026-11-09; no release or APK script asked GitHub. Release preflight (and its --dry-run), build-apk.sh
 (before the heavy lock) and deploy/staging/upload.sh ask here.
 
+(T1493 step 7, G5) A finished GREEN merge-queue run at the sha stands in for a push run that is running, cancelled or
+not green-yet (main's push run may leave its long suites out on a tree the queue proved); a RED push run still stops.
+
 Per workflow:
   - a run for the sha, finished and green: ok
   - a run for the sha, finished red (failure, timed out, startup failure): STOP, naming the run
@@ -102,11 +105,20 @@ def gh_runs(workflow: str, branch: str | None = None, commit: str | None = None,
         raise CannotTell(f"{what}: unreadable output ({e})") from e
 
 
+def queue_green(mine: list[dict]) -> dict | None:
+    """(T1493 step 7, G5) the merge queue's run at the sha, when it finished green: main's push run of that very commit
+    may be running, cancelled or trimmed (its long suites skipped on a proved tree), the queue's run is the full one."""
+    q = next((r for r in mine if r.get("event") == "merge_group"), None)
+    return q if q and q.get("status") == "completed" and q.get("conclusion") == "success" else None
+
+
 def judge(workflow: str, runs: list[dict], sha: str) -> tuple[str, str]:
     """('ok' | 'warn' | 'red', what to print) for one workflow."""
     mine = [r for r in runs if r.get("headSha") == sha]
     if mine:
         r = mine[0]
+        if (q := queue_green(mine)) and r.get("conclusion") not in RED:
+            return "ok", f"{workflow}: the merge queue's run {q.get('databaseId')} was green on {sha[:12]}: {q.get('url')}"
         if r.get("status") != "completed":
             return "warn", f"{workflow}: still {r.get('status')} on {sha[:12]} — not waited for ({r.get('url')})"
         if r.get("conclusion") == "success":
@@ -159,6 +171,8 @@ def strict_judge(workflow: str, sha: str, runs_of, is_ancestor=git_is_ancestor, 
         r = mine[0]
         if r.get("status") == "completed" and r.get("conclusion") == "success":
             return "ok", f"{workflow}: green on {sha[:12]}"
+        if (q := queue_green(mine)) and r.get("conclusion") not in RED:     # (T1493 G5) the push run is not red
+            return "ok", f"{workflow}: the merge queue's run {q.get('databaseId')} was green on {sha[:12]}: {q.get('url')}"
         return "red", (f"{workflow}: {r.get('status')}/{r.get('conclusion') or '-'} on {sha[:12]} — production builds "
                        f"only on a finished green run (--strict): {r.get('url')}")
     r, read = newest_finished_ancestor_run(workflow, sha, runs_of, is_ancestor)

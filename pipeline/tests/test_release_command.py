@@ -124,10 +124,16 @@ def world(tmp_path: Path, monkeypatch):
     # (T666) the fresh-copy test run: a clean clone of HEAD, the no-data tier (heavy: stood in for)
     w["fresh_copies"], w["fresh_copy_rc"], w["committed_since"] = 0, 0, set()
 
-    def fresh_copy():
+    w["fresh_copy_only"] = []
+
+    def fresh_copy(only=None):
         w["fresh_copies"] += 1
+        w["fresh_copy_only"].append(only)
         return w["fresh_copy_rc"]
     monkeypatch.setattr(R, "run_fresh_copy", fresh_copy)
+    # (T1493 step 7) no CI proof at HEAD unless a test sets one: the whole tier runs
+    w["head_proof"] = None
+    monkeypatch.setattr(R, "head_proof", lambda: (w["head_proof"], "" if w["head_proof"] else "no proof in this test"))
     monkeypatch.setattr(R, "head_tree", lambda: "committed-" + w["tree"])
     monkeypatch.setattr(R, "committed_since", lambda rev: set(w["committed_since"]))
     w["ci"] = (0, "ci-status: ok    app-ci.yml: green on abc123")
@@ -1425,11 +1431,44 @@ def test_a_failed_fresh_copy_stops_before_the_build_and_the_escape_prints_its_re
     assert R.run_fresh_copy.__name__ == "fresh_copy"
 
 
+def test_a_fresh_ci_proof_leaves_only_the_date_sensitive_tier_to_the_fresh_copy(world, capsys):
+    """(T1493 step 7, G4) the whole tier is CI's answer on a proved commit; the regs year tier runs at every release."""
+    world["head_proof"] = {"workflow": "pipeline-ci.yml", "run": 7, "event": "push", "age_s": 600}
+    assert _staging() == 0
+    assert world["fresh_copy_only"] == [R.DATE_SENSITIVE_TESTS]
+    assert "pipeline-ci.yml run 7 (push, 10 min old)" in capsys.readouterr().out
+
+
+def test_no_proof_runs_the_whole_tier(world):
+    assert _staging() == 0
+    assert world["fresh_copy_only"] == [None]
+
+
+def test_an_unreadable_ci_is_no_proof_never_a_pass(monkeypatch):
+    def broken(*a, **k):
+        raise RuntimeError("gh api rc=1")
+    monkeypatch.setattr(R, "git_head", lambda: "abc")
+    monkeypatch.setattr(R.CP, "run_proof", broken)
+    got, why = R.head_proof()
+    assert got is None and "could not be asked" in why
+    monkeypatch.setattr(R.CP, "run_proof", lambda *a, **k: None)
+    assert R.head_proof()[0] is None
+
+
+def test_the_machine_state_checks_are_never_behind_a_proof():
+    """(G2) the proof reaches the fresh copy only: fast-fail, the atlas, marks and inputs read this Mac."""
+    src = Path(R.__file__).read_text()
+    assert src.count("= head_proof()") == 1 and "def check_fast_fail" in src
+    body = src[src.index("def check_fast_fail"):src.index("def check_fresh_copy")]
+    assert "proof" not in body
+
+
 def test_the_fresh_copy_runs_ci_s_tier_on_a_clone_through_heavy(monkeypatch):
     seen = []
     monkeypatch.setattr(R, "run_cmd", lambda cmd, env=None, log=None: seen.append(cmd) or 0)
     assert R.run_fresh_copy() == 0
     assert seen == [["bash", "scripts/heavy.sh", "release-fresh-copy", "30", "--", "bash", "scripts/fresh-copy-tests.sh"]]
+    assert R.run_fresh_copy("test_x") == 0 and seen[-1][-2:] == ["--only", "test_x"]
     sh = (Path(R.REPO_ROOT) / "scripts/fresh-copy-tests.sh").read_text()
     assert "git clone -q --shared --no-checkout" in sh and "scripts/pytest-chunked.sh" in sh
     assert "MARKERS=$(no_data_markers)" in sh and "ci_no_build" not in sh      # CI's own markers (test-env.sh); no build to hide

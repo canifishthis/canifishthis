@@ -33,4 +33,4 @@ moving fast-fail's CI-provable steps (step 6).
 
 **Proof (number).** Push-to-main runs on a proved tree spend guard minutes only (target: median pipeline push 18.3 ->
 under 6 job-min, app 36.7 -> under 8, read with `gate_report.py` a week after merge); a release preflight on a green tree
-runs only machine-state steps plus `test_answers_26` (fresh-copy minutes 11 -> under 1).
+runs only machine-state steps plus `test_answers_26` (the fresh-copy stage drops to that one file; read its minutes from the release log).
