@@ -20,27 +20,26 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
 `feeds` Environment created (main only); `staging` takes v*-rc.* tags only.
 
 ## In flight
-- Env secrets DONE: feeds-hydat green under `environment: feeds` (run 48655243490); the 4 repo-level CF/R2 keys are
-  deleted (only MAPBOX_PUBLIC_TOKEN left at repo level). Still owed: a staging deploy works on the next rc tag.
-- Step 8 Settings proposal, lane M (ui agent, wt-t1493-m, branch ui/T1493-settings-build-info): first round A-D was
-  in Settings; owner 12-10: "why not in about instead?" → lane M rebuilds it in About's Versions table (A fold into
-  rows + Code row, B A + Copy/Share, C extras on dev/staging only). Owner 12-10 picked "C extra rows on test builds"
-  (production keeps today's table). Lane M: drop the look switch, Android shot, PR + enqueue, no second review.
+- Merged since: #785 (ticket archive, 150 → 73 lines; old parts in T1493-files/asks.md) #786 (step 8: About shows
+  Build/Test version/Code/Came with data on dev+staging; prod unchanged; owner "C extra rows on test builds") #787
+  (lane N small finds: preview link, regen hooks, load admit HEAVY_MAX_LOAD_PER_CORE=2.0 guessed, r2-lifecycle.sh).
+- Staging R2 rule pr-shots-14d (pr-shots/, 14 days) APPLIED 12-10. Repo-level CF/R2 keys deleted; still owed: a
+  staging deploy works on the next rc tag.
+- Lane O (Sonnet, wt-t1493-o, ci/T1493-fewer-jobs): GitHub Free = 20 concurrent jobs; a PR head starts 44 jobs, test
+  legs wait 100-240 s for a runner. Folding docs jobs, mutation off PRs, CodeQL c-cpp if no C. Then re-measure step 2.
 
 ## Owner answers 12-10
 - #770 lands despite local red-then-green 16.7 %/12.5 % (CI 0.15 %): "Land now".
 - 7 Google API keys in public history (Jan 2026 parser scripts): "Already revoked"; allowlisted in .gitleaks.toml.
 
 ## Next
-1. Step 8 rest: Settings shows version/rc/commit/data r-id — a 34d proposal (2-4 options built, shot, ui-change
-   skill; drafts in lane-h.md). PR builds take the counter; ASC highest as the iOS floor.
-2. Step 2 proof: median PR CI wall over ~10 code PRs after #771 vs baseline 10.7 min. 12-10 interim (gate_report's
-   method): n=5 (#776 #778 #779 #780 #783) median 7.0 min, p90 13.0; target ≤ 6.4.
-3. Step 6 proof: a release run that passes follows (slow tier green except no_slivers until #780's data and
-   sidecars_agree's 13 braid rows until the next atlas build), then upload + `make rollback-data GO=1`.
+1. Step 8 rest: PR builds take the counter (plan § 7.7); ASC highest as the iOS floor; lane-h.md Next 2-4.
+2. Step 2 proof: 12-10 n=9 code PRs after #771: median 7.8 min, p90 13.0 (target ≤ 6.4); un-queued runs 5.5 min,
+   so the cap is runner queueing (lane O). Re-measure after lane O merges.
+3. Step 6 proof waits for the 0.12.1 staging release (owner told 12-10; a 0.12.0 data release only for the proof
+   would cost hours: release/0.12.0 is 222 commits behind main).
 4. Then T1410 (data build speed), then 0.12.1.
-5. Ticket T1493 is at its 150-line limit: archive closed items before the next edit.
 
 ## Worktrees
-wt-lanek-main (#782 merged), wt-t1493-l (#784 merged), wt-t1493-m (lane M):
+wt-t1493-o (lane O):
 remove each after its PR merges and `git status` is clean.
