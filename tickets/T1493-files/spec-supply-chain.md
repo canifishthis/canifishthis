@@ -30,14 +30,22 @@ Contract, then the proof. Owner, 2026-12-10: "fast robust concise and not a limi
   (style), `dangerous-triggers` (ci-ok's `workflow_run`, on purpose, runs main's copy), `github-env` (py-setup writes its own
   `.venv/bin` to GITHUB_PATH), `adhoc-packages` (Stryker, runner only), `template-injection` x7 (matrix numbers).
 
-## Owner items
-- **History holds keys.** `gitleaks git` over 10,945 commits: 101 hits; 19 `gcp-api-key` in `scripts/parse_synopsis.py`,
-  `scripts/config.yaml`, `scripts/debug_parser.py` (Jan 2026, public repo) and 3 test private keys. Check the Google keys are
-  revoked; rewriting history is his call. Generic hits are mostly `app/design/riffle.html`.
-- **`v*` tag ruleset:** Settings > Rules > tags `v*`: restrict creation to admins, block deletion and force-push.
-- **Unused secrets** (`gh secret list`, grepped in `.github/`): `CLOUDFLARE_API_TOKEN` and `MAPBOX_PUBLIC_TOKEN` are named
-  by no workflow; delete them. In use: `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (feeds-hydat,
-  feeds-runtiming). There are 5 repo secrets, not 4.
-- **Staging Environment:** create `staging`, move the three used secrets into it, and add `environment: staging` to the two
-  feeds jobs (a one-line edit each, with the secrets move).
+## Owner items (answers 2026-12-10)
+- **History keys: done.** Owner: "Already revoked". The 19 `gcp-api-key` hits (5 commits, Jan 2026) are allowlisted in
+  `.gitleaks.toml` by commit and rule ("revoked, owner 2026-12-10"). The 3 private keys sit in `app/workers/feeds/test/push*.test.ts`
+  (test fixtures, allowlisted by path). A full-history scan still shows 17 generic hits, none read as live (mostly `app/design/riffle.html`).
+- **`v*` tag ruleset: done**, id 29227235 (creation, update, deletion; admins bypass).
+- **Secrets, re-checked on main after #772.** Only `MAPBOX_PUBLIC_TOKEN` is named by no workflow; the owner keeps it.
+
+| secret | workflow: job (environment) |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | staging-deploy: feeds-worker, site (staging) |
+| `CLOUDFLARE_ACCOUNT_ID` | staging-deploy: feeds-worker, site (staging); feeds-hydat: hydat; feeds-runtiming: runtiming (none) |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | staging-deploy: feeds-worker, site (staging); feeds-hydat: hydat; feeds-runtiming: runtiming (none) |
+| `MAPBOX_PUBLIC_TOKEN` | none |
+
+  The "move 3, keep 2" answer assumed only staging read them. **Nothing has been moved**: the two feeds jobs run with no
+  environment, so a move would break the live feeds. Proposal: copy the four staging-deploy secrets into the `staging`
+  Environment (an environment secret wins over a repo one, so staging-deploy keeps working); the feeds keep the repo-level
+  ones until a `feeds` Environment exists, then add `environment: feeds` to those two jobs and delete the repo copies.
 - **CodeQL** later (T1160, T1141).

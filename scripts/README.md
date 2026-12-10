@@ -45,6 +45,7 @@ fails when one is not).
 | `check-format-pairs.py` | every format string Python writes that the app or worker reads has one value on both sides |
 | `check-goldens-paired.py` | the app's release-backed goldens were cut from the release `LATEST` names |
 | `check-changelog.mjs` | the app version has a changelog entry with a bullet |
+| `ci-supply-chain.sh` | CI's pinned actionlint + zizmor (`lint`) and gitleaks (`secrets <base> <head>`), each tool checked by sha256 (T1493 step 10) |
 | `ci_paths.py` | the branches and CI's areas, typed once (the workflows' `changes` jobs run it) |
 | `ci_status.py` | is CI green on a commit: the newest runs of the four required workflows, via `gh` |
 
