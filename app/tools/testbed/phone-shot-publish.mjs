@@ -49,7 +49,7 @@ const url = (n) => `${ORIGIN}/${prefix}/${n}`;
 let failed = sc.result !== 'pass' || crashes.length > 0;
 const t0 = Date.now();
 if (!NO_UP) {
-  for (const f of files) run('rclone', ['copyto', path.join(out, f.name), `r2:${BUCKET}/${prefix}/${f.name}`, '--no-traverse']);
+  for (const f of files) run('rclone', ['copyto', path.join(out, f.name), `r2:${BUCKET}/${prefix}/${f.name}`, '--no-traverse', '--s3-no-check-bucket', '--header-upload', 'Cache-Control: public, max-age=1209600']);
   // a probe that does not read the status times a 404 as success (probe-must-check-status): every link must answer 200
   for (const f of files) {
     const code = run('curl', ['-s', '-o', '/dev/null', '-w', '%{http_code}', '--max-time', '30', url(f.name)]).trim();
