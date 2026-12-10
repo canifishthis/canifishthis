@@ -1,0 +1,11 @@
+# (T1493 step 10, tickets/T1493-files/spec-supply-chain.md) action pins move by one weekly PR, not by hand.
+# Dependabot's schedule is GitHub's own service, not a workflow (AGENTS: no GitHub cron in a workflow).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/*"]
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: ci }
+    groups:
+      actions: { patterns: ["*"] }

@@ -1,0 +1,20 @@
+# (T1493 J) zizmor's config; every ignore names why (tickets/T1493-files/spec-supply-chain.md lists them too).
+rules:
+  artipacked:
+    # a checkout keeps the job token in .git/config; no workflow pushes with git, the token is read-only on PRs. Follow-up:
+    # persist-credentials: false on every checkout (25 edits, a separate PR when the other workflow PRs have landed)
+    disable: true
+  self-repository:
+    disable: true   # style only: `$/...` for `./...`; the local form works everywhere and the pin test reads it
+  dangerous-triggers:
+    ignore:
+      - ci-ok.yml   # workflow_run on purpose (the `ci ok` status for a fork-less repo); runs main's copy, never PR code (its header)
+  github-env:
+    ignore:
+      - action.yml   # GITHUB_PATH gets this checkout's own .venv/bin, no input
+  adhoc-packages:
+    ignore:
+      - mutation.yml   # Stryker is installed on the runner only, exact versions, never committed (its comment)
+  template-injection:
+    ignore:
+      - pipeline-ci.yml   # ${{ matrix.shard }} / job-total are numbers from this file's own matrix

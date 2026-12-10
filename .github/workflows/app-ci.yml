@@ -66,7 +66,7 @@ jobs:
     outputs: { run: "${{ steps.c.outputs.run }}", suites: "${{ steps.c.outputs.suites }}" }
     steps:
       # full history, no file contents: the PR's merge base must be in the clone
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none" }
       - id: c
         uses: ./.github/actions/changes
@@ -83,7 +83,7 @@ jobs:
     steps:
       # FULL history, no file contents (a partial clone): tools/check-tickets.mjs scans the commit subjects for ticket ids
       # (a shallow clone has one); the blobs of old commits are never read
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none" }
       - uses: ./.github/actions/app-setup
       # THE SAME GATES AS A LAPTOP (P03): tickets → anchors → changelog → boundaries → platform → style → colours →
@@ -116,7 +116,7 @@ jobs:
         working-directory: app
     steps:
       # full history: tools/check-tickets.test.ts reads the commit subjects (see `gates`)
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none" }
       - uses: ./.github/actions/app-setup
       - name: every test file is in exactly one shard
@@ -134,7 +134,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 ../scripts/gate_log.py slowest ../vitest-shard.json
       - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with: { name: "timings-app-${{ matrix.shard }}-${{ github.run_id }}", path: vitest-shard.json,
                 retention-days: 30, if-no-files-found: warn, overwrite: true }
 
@@ -159,7 +159,7 @@ jobs:
         working-directory: app
     steps:
       # full history: tools/check-tickets.test.ts reads the commit subjects (see `gates`)
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none" }
       - uses: ./.github/actions/app-setup
       - name: every slow-tier file is in exactly one shard
@@ -177,7 +177,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 ../scripts/gate_log.py slowest ../vitest-shard.json
       - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with: { name: "timings-app-slow-${{ matrix.shard }}-${{ github.run_id }}", path: vitest-shard.json,
                 retention-days: 30, if-no-files-found: warn, overwrite: true }
 
@@ -190,7 +190,7 @@ jobs:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: ./.github/actions/app-setup
         with: { python: "false" }
       # Nothing in the gates or the tests bundles anything. Metro's monorepo resolution, the react-native-web
@@ -226,7 +226,7 @@ jobs:
     # (T1493 step 0) actions: read, for the gate log's job times (scripts/gate_log.py ci-run)
     permissions: { contents: read, actions: read }
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { sparse-checkout: "scripts/ci_paths.py\nscripts/gate_log.py", sparse-checkout-cone-mode: false }
       - name: Every job passed or was skipped
         env: { NEEDS: "${{ toJSON(needs) }}" }
@@ -238,7 +238,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: GATE_TREE=$(git rev-parse 'HEAD^{tree}') python3 scripts/gate_log.py ci-run app
       - if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with: { name: "gate-log-app-${{ github.run_id }}-${{ github.run_attempt }}", path: "${{ runner.temp }}/gate-log.jsonl",
                 retention-days: 90, if-no-files-found: warn, overwrite: true }
       # (T1430) a green pull request run leaves the tree it passed, so a merge group of that very tree does not run the
@@ -247,5 +247,5 @@ jobs:
         if: github.event_name == 'pull_request' && needs.changes.outputs.suites == 'true'
         run: git rev-parse 'HEAD^{tree}' | tee tree.txt | sed 's/^/tree=/' >> "$GITHUB_OUTPUT"
       - if: steps.t.outputs.tree != ''
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with: { name: "green-app-${{ steps.t.outputs.tree }}", path: tree.txt, retention-days: 7, overwrite: true }

@@ -57,7 +57,7 @@ jobs:
       IN_SCENES: ${{ inputs.scenes }}
       IN_ONLY: ${{ inputs.only }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: ./.github/actions/app-setup
         with: { python: "false" }
       - name: Chrome is there
@@ -85,7 +85,7 @@ jobs:
           mkdir -p out && cp -R "$GRAPHICS/store/light" out/light 2>/dev/null || true
           cp "$GRAPHICS"/raw/play-shots-report.json out/ 2>/dev/null || true
           cp "$GRAPHICS"/raw/river-pick.json out/ 2>/dev/null || true
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: store-shots-${{ github.run_id }}
@@ -101,8 +101,8 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v7
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: store-shots-${{ github.run_id }}
           path: out

@@ -116,8 +116,8 @@ jobs:
           esac
           [ -n "${AWS_ACCESS_KEY_ID:-}" ] || { echo "::error::R2 keys are not set (see the header)"; exit 1; }
 
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with: { python-version: "3.13" }
       # only what fetch / parse / build import (pipeline.common.curated: pyyaml + pydantic; the polygons: shapely +
       # mapbox-vector-tile), not the whole pipeline's requirements.txt
@@ -179,7 +179,7 @@ jobs:
 
       # (T993) the report artifact is a convenience copy (the same report is in the step summary above): a failed upload
       # (an ECONNRESET on 11-07 failed a whole build-and-publish run) must not fail the run, and is SAID, never hidden
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         id: report
         continue-on-error: true
         with: { name: "runtiming-report-${{ env.HANDLES }}", path: work/out/report.json, retention-days: 30 }

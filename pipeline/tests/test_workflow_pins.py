@@ -175,8 +175,9 @@ def test_every_workflow_has_least_privilege_and_no_input_is_spliced_into_shell()
 def test_no_register_only_push_trigger_and_actions_are_off_node_20():
     for name in ("feeds-hydat.yml", "feeds-runtiming.yml"):
         assert list(_on(_load(name))) == ["workflow_dispatch"], name
-    old = re.compile(r"actions/(checkout|setup-node)@v[1-4]\b|actions/setup-python@v[1-5]\b|upload-artifact@v[1-5]\b"
-                     r"|pnpm/action-setup@v[1-4]\b")
+    # (T1493 J) a pin is `@<sha> # vX.Y.Z`: the version is read from the trailing comment
+    old = re.compile(r"actions/(checkout|setup-node)@\w+ # v[1-4]\b|actions/setup-python@\w+ # v[1-5]\b"
+                     r"|upload-artifact@\w+ # v[1-5]\b|pnpm/action-setup@\w+ # v[1-4]\b")
     bad = [f"{p.name}:{n}" for p in [*WF.glob("*.yml"), *ACTIONS.glob("*/action.yml")]
            for n, line in enumerate(p.read_text().splitlines(), 1) if old.search(line) and not line.lstrip().startswith("#")]
     assert not bad, bad
@@ -572,3 +573,30 @@ def test_ci_ok_follows_the_four_ci_workflows_and_never_runs_pr_code():
     checkout, step = job["steps"]
     assert checkout["with"] == {"sparse-checkout": "scripts/ci_paths.py\nscripts/ci_ok.py", "sparse-checkout-cone-mode": False}
     assert "ref" not in checkout["with"] and step["run"] == "python3 scripts/ci_ok.py"
+
+
+def _third_party_uses(text: str):
+    for n, line in enumerate(text.splitlines(), 1):
+        m = re.match(r"\s*(?:-\s+)?uses:\s*(\S+)(.*)", line)
+        if m and not m.group(1).startswith("./"):
+            yield n, m.group(1), m.group(2)
+
+
+def _unpinned(text: str) -> list[str]:
+    ok = re.compile(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
+    return [f"{n}: {ref}" for n, ref, rest in _third_party_uses(text)
+            if not ok.match(ref) or not re.match(r"\s*# v\d", rest)]
+
+
+def test_every_third_party_action_is_pinned_to_a_full_sha_with_its_version_comment():
+    """(T1493 J, spec-supply-chain.md) `uses: owner/repo@<40 hex> # vX.Y.Z`; a tag can be moved, a SHA cannot.
+    ./.github/actions/* are this repo's own and stay local."""
+    bad = [f"{p.name} {b}" for p in [*WF.glob("*.yml"), *ACTIONS.glob("*/action.yml")] for b in _unpinned(p.read_text())]
+    assert not bad, bad
+
+
+def test_the_pin_check_fails_on_a_tag_and_passes_a_sha():
+    sha = "a" * 40
+    assert _unpinned("- uses: actions/checkout@v5\n")
+    assert _unpinned(f"- uses: actions/checkout@{sha}\n")          # no version comment
+    assert not _unpinned(f"- uses: actions/checkout@{sha} # v5.1.0\n    uses: ./.github/actions/changes\n")

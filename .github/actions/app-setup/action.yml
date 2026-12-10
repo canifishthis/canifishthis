@@ -12,9 +12,9 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: pnpm/action-setup@v5
+    - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
       with: { package_json_file: app/package.json }
-    - uses: actions/setup-node@v5
+    - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
       with: { node-version-file: app/.nvmrc, cache: pnpm, cache-dependency-path: app/pnpm-lock.yaml }
     - name: pnpm install
       shell: bash
@@ -25,11 +25,11 @@ runs:
     # written out here because app/tools/feeds-gate.test.ts reads the venv's build in this file)
     - if: inputs.python != 'false'
       id: py
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
       with: { python-version: "3.13" }
     - if: inputs.python != 'false'
       id: venv
-      uses: actions/cache/restore@v6
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .venv
         key: "venv-${{ runner.os }}-${{ steps.py.outputs.python-version }}-${{ hashFiles('requirements.txt', 'constraints.txt') }}"
@@ -39,7 +39,7 @@ runs:
       working-directory: ${{ github.workspace }}
       run: python -m venv .venv && .venv/bin/pip install -r requirements.txt -c constraints.txt
     - if: inputs.python != 'false' && steps.venv.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v6
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .venv
         key: ${{ steps.venv.outputs.cache-primary-key }}
