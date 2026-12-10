@@ -33,7 +33,7 @@ name: feeds — run timing (PSF + DFO) → R2 runtiming/
 # A production run needs the production release live (release/manifest.json) and its binding base at
 # bc-fishing-regulations/private/runtiming/base/<handles>.json.gz (deploy/prod/upload.sh puts it there).
 #
-# SECRETS (the repo's existing ones, as feeds-hydat.yml):
+# SECRETS (the GitHub Environment `feeds`, main only, as feeds-hydat.yml; `gh secret set <NAME> --env feeds`):
 #   CLOUDFLARE_ACCOUNT_ID            the account id (R2's S3 endpoint is https://<id>.r2.cloudflarestorage.com)
 #   R2_ACCESS_KEY_ID                 the repo's R2 API token (Object Read & Write); it may be account-wide, so the
 #   R2_SECRET_ACCESS_KEY             bucket guard below is what keeps this staging-only
@@ -85,6 +85,8 @@ jobs:
   runtiming:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # (T1493 lane L, owner 2026-12-10) the R2 keys live in the GitHub Environment `feeds` (main only), not the repo
+    environment: feeds
     env:
       BUCKET: ${{ inputs.target == 'production' && 'bc-fishing-regulations' || 'bc-fishing-regulations-staging' }}
       UPLOAD: ${{ inputs.upload }}
@@ -93,13 +95,11 @@ jobs:
       ALLOW_SHRINK: ${{ inputs.allow_shrink }}
       EXPECT_DFO: ${{ inputs.expect_dfo }}
       MAX_SRC_DAYS: "400"
-      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-      # OWNER (prod): replace the two lines above with
+      # the R2 keys are NOT here: each is in the env of the steps that read them (T1493 lane L, G12). OWNER (prod): in those
+      # steps, replace the two AWS_* lines with
       #   AWS_ACCESS_KEY_ID: ${{ inputs.target == 'production' && secrets.PROD_R2_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
       #   AWS_SECRET_ACCESS_KEY: ${{ inputs.target == 'production' && secrets.PROD_R2_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
       AWS_DEFAULT_REGION: auto
-      R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
       W: ${{ github.workspace }}/work
       # (T404) what the diff compares against is the TARGET's live feed
       DATA: ${{ inputs.target == 'production' && 'https://data.canifishthis.ca' || 'https://data-staging.canifishthis.ca' }}
@@ -108,6 +108,8 @@ jobs:
       CONFIRM_PROD: ${{ inputs.target == 'production' && 'canifishthis.ca' || '' }}
     steps:
       - name: Guard — the bucket and the data host must be the target's (production only once the owner enables it)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
         run: |
           case "${TARGET:-staging}:$BUCKET:$DATA" in
             staging:bc-fishing-regulations-staging:https://data-staging.canifishthis.ca) echo "target: staging, bucket $BUCKET" ;;
@@ -124,6 +126,10 @@ jobs:
       - run: pip install -c constraints.txt pyyaml pydantic shapely mapbox-vector-tile orjson
 
       - name: 1/7 which atlas (the tiles input, else release/manifest.json)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
           if [ -n "$TILES_IN" ]; then
             T="$TILES_IN"
@@ -137,6 +143,10 @@ jobs:
           echo "tiles $T (section_handles ${T%%.*})"
 
       - name: 2/7 the binding base for that atlas
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
           mkdir -p "$W"
           aws s3 cp "s3://$BUCKET/private/runtiming/base/$HANDLES.json.gz" "$W/base.json.gz" --endpoint-url "$R2_ENDPOINT" \
@@ -145,6 +155,10 @@ jobs:
             exit 1; }
 
       - name: 3/7 sources (the kept copy; fetched afresh on `refresh` or when none is kept — T485)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
           KEPT="s3://$BUCKET/private/runtiming/src/sources.tar.gz"
           if [ "$REFRESH" != "true" ] && aws s3 cp "$KEPT" "$W/sources.tar.gz" --endpoint-url "$R2_ENDPOINT" --only-show-errors; then
@@ -205,6 +219,10 @@ jobs:
 
       - name: keep the fresh sources (only a fresh fetch that parsed, built and passed the floor — T485, T552)
         if: env.FRESH == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
           aws s3 cp "$W/sources.tar.gz" "s3://$BUCKET/private/runtiming/src/sources.tar.gz" --endpoint-url "$R2_ENDPOINT" --only-show-errors
           # (T485 step 3) the fetch date beside the copy: the feeds worker reads it to start the monthly refresh
@@ -213,6 +231,10 @@ jobs:
 
       - name: 7/7 upload to R2 (files, then index.json last) — only a real change
         if: env.UPLOAD == 'true' && env.CHANGED == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
           # (T485 step 3) a run with no `tiles` input (the worker's monthly refresh, a new-NuSEDS start) bound to whatever
           # release/manifest.json named at step 1; queued behind a release's own run it may have read the OLD pointer.

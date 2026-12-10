@@ -9,6 +9,10 @@
 //   --build     CFBundleVersion; default ~/.canifishthis/testflight-last-build (what the build script wrote last)
 //   --group     the EXTERNAL TestFlight group's name; default ~/.canifishthis/testflight-external-group (one line), else
 //               the one external group the app has (several: refused, naming them). An internal group is never touched.
+//   --notes-file FILE   the "What to Test" for the EXTERNAL group: a file the owner approved. REQUIRED when the build's text is
+//               `make rc`'s internal list (T1493 lane L, owner 2026-12-10: those notes are for internal testers only); the file
+//               replaces it. A file that is itself the rc list is refused.
+//   --internal-notes FILE   alone (no group, no review): set the build's "What to Test" to FILE (make rc's list, internal testers)
 //   --dry-run   reads App Store Connect (GET only, it still waits for processing) and prints every change it would make
 //
 // Steps (App Store Connect API v1, an ES256 JWT signed here with node:crypto, no dependency):
@@ -56,6 +60,37 @@ export function makeJwt({ keyId, issuerId, privateKeyPem, now = Date.now(), ttlS
 }
 
 export class AscError extends Error {}
+
+/** `make rc`'s what-to-test list starts with this (pipeline/rc.py NOTES_HEAD); it is for internal testers only. */
+export const isRcNotes = (t) => /^\s*What to test \(/.test(t ?? '');
+
+/** (internal only) the build's "What to Test" := text, once the build is processed; the group and Beta App Review are never touched. */
+export async function setInternalNotes({ asc, version, build, text, maxWaitMs = 45 * 60_000, pollMs = 30_000, now = () => Date.now(),
+  sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = console.log }) {
+  if (!isRcNotes(text)) throw new AscError('--internal-notes takes the rc list (it starts "What to test ("); an approved text goes to --notes-file');
+  const apps = await asc.get(`/v1/apps?filter[bundleId]=${encodeURIComponent(BUNDLE_ID)}&limit=2`);
+  const app = apps?.data?.find((a) => a.attributes?.bundleId === BUNDLE_ID);
+  if (!app) throw new AscError(`App Store Connect has no app with bundle id ${BUNDLE_ID} (or the key cannot see it)`);
+  const q = `/v1/builds?filter[app]=${app.id}&filter[version]=${encodeURIComponent(build)}`
+    + `&filter[preReleaseVersion.version]=${encodeURIComponent(version)}&limit=2`;
+  const t0 = now();
+  let b;
+  for (;;) {
+    b = ((await asc.get(q))?.data ?? [])[0];
+    const state = b?.attributes?.processingState;
+    if (state === 'VALID') break;
+    if (state === 'FAILED' || state === 'INVALID') throw new AscError(`build ${version} (${build}) processing ${state}; upload a new build`);
+    if (now() - t0 + pollMs > maxWaitMs) throw new AscError(`build ${version} (${build}) still ${b ? state : 'not listed'} after ${Math.round((now() - t0) / 60_000)} min; rerun make rc FROM=notes`);
+    log(`  build ${version} (${build}) ${b ? `processing (${state})` : 'not in App Store Connect yet'}; next look in ${Math.round(pollMs / 1000)} s`);
+    await sleep(pollMs);
+  }
+  const locs = (await asc.get(`/v1/builds/${b.id}/betaBuildLocalizations?limit=50`))?.data ?? [];
+  const body = text.trim().slice(0, 4000);
+  if (locs.length) await asc.patch(`/v1/betaBuildLocalizations/${locs[0].id}`, { data: { type: 'betaBuildLocalizations', id: locs[0].id, attributes: { whatsNew: body } } });
+  else await asc.post('/v1/betaBuildLocalizations', { data: { type: 'betaBuildLocalizations', attributes: { locale: app.attributes?.primaryLocale || 'en-US', whatsNew: body },
+    relationships: { build: { data: { type: 'builds', id: b.id } } } } });
+  log(`"What to Test" of ${version} (${build}) set for internal testers only`);
+}
 
 /** Apple's own words from an error response: "STATUS code: title — detail" per error. */
 function appleMessage(status, json, text) {
@@ -153,7 +188,7 @@ const REVIEW_SAYS = {
  * {build, group, added, submitted, reviewState, externalState}; throws AscError on any failure.
  */
 export async function distribute({ asc, version, build, groupName = null, dryRun = false, usesNonExemptEncryption,
-  whatToTest, maxWaitMs = 45 * 60_000, pollMs = 30_000, settleMs = 5 * 60_000, now = () => Date.now(),
+  whatToTest, approvedNotes = null, notesFile = 'the --notes-file', maxWaitMs = 45 * 60_000, pollMs = 30_000, settleMs = 5 * 60_000, now = () => Date.now(),
   sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = console.log }) {
   const would = (s) => log(`  [dry-run] would ${s}`);
   const apps = await asc.get(`/v1/apps?filter[bundleId]=${encodeURIComponent(BUNDLE_ID)}&limit=2`);
@@ -202,13 +237,22 @@ export async function distribute({ asc, version, build, groupName = null, dryRun
 
   // 4. What to Test
   const locs = (await asc.get(`/v1/builds/${buildId}/betaBuildLocalizations?limit=50`))?.data ?? [];
-  if (!locs.some((l) => (l.attributes?.whatsNew ?? '').trim())) {
-    const { text, fallback } = await whatToTest();
+  const heldAll = locs.map((l) => l.attributes?.whatsNew ?? '');
+  const held = heldAll.find((t) => t.trim());
+  const rcHeld = heldAll.some(isRcNotes);   // any locale
+  if (rcHeld && !approvedNotes)   // (owner 2026-12-10) the rc list is for internal testers: external needs an approved file
+    throw new AscError(`build ${version} (${build}) carries make rc's internal "What to Test" list: pass --notes-file <a file the owner approved> `
+      + 'to put it in the external group (nothing was changed)');
+  if (!held || (approvedNotes && rcHeld)) {
+    const { text, fallback } = approvedNotes ? { text: approvedNotes.slice(0, 4000), fallback: null } : await whatToTest();
     if (fallback) log(`  WARNING: "What to Test" falls back to the plain line (${fallback})`);
     log(`  "What to Test": ${JSON.stringify(text)}`);
     if (locs.length) {
       if (dryRun) would(`set "What to Test" (${locs[0].attributes.locale}): ${JSON.stringify(text)}`);
-      else await asc.patch(`/v1/betaBuildLocalizations/${locs[0].id}`, { data: { type: 'betaBuildLocalizations', id: locs[0].id, attributes: { whatsNew: text } } });
+      else for (const l of locs) {   // every locale: none may keep the rc list
+        if (!(l.attributes?.whatsNew ?? '').trim() || isRcNotes(l.attributes.whatsNew) || l === locs[0])
+          await asc.patch(`/v1/betaBuildLocalizations/${l.id}`, { data: { type: 'betaBuildLocalizations', id: l.id, attributes: { whatsNew: text } } });
+      }
     } else {
       const locale = app.attributes?.primaryLocale || 'en-US';
       if (dryRun) would(`add "What to Test" (${locale}): ${JSON.stringify(text)}`);
@@ -277,7 +321,7 @@ export function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--dry-run') o.dryRun = true;
-    else if (['--version', '--build', '--group', '--max-wait-min', '--poll-s'].includes(a)) {
+    else if (['--version', '--build', '--group', '--max-wait-min', '--poll-s', '--notes-file', '--internal-notes'].includes(a)) {
       if (argv[i + 1] == null) throw new AscError(`${a} needs a value`);
       const v = (o[a.slice(2)] = argv[++i]);
       if ((a === '--max-wait-min' || a === '--poll-s') && !(Number.isFinite(Number(v)) && Number(v) > 0))
@@ -309,9 +353,24 @@ async function main() {
     if (!tok || Date.now() - tokAt > 10 * 60_000) { tok = makeJwt({ keyId: k.key_id, issuerId: k.issuer_id, privateKeyPem: pem }); tokAt = Date.now(); }
     return tok;
   };
+  const asc0 = () => ascClient({ token, log: console.log });
+  if (o['internal-notes']) {
+    const f = o['internal-notes'];
+    if (!existsSync(f)) throw new AscError(`no notes file at ${f}`);
+    await setInternalNotes({ asc: asc0(), version, build, text: readFileSync(f, 'utf8'),
+      maxWaitMs: Number(o['max-wait-min'] ?? 45) * 60_000, pollMs: Number(o['poll-s'] ?? 30) * 1000 });
+    return;
+  }
+  let approvedNotes = null;
+  if (o['notes-file']) {
+    const f = o['notes-file'];
+    if (!existsSync(f)) throw new AscError(`no notes file at ${f}`);
+    approvedNotes = readFileSync(f, 'utf8').trim();
+    if (isRcNotes(approvedNotes)) throw new AscError(`${f} is make rc's internal what-to-test list, not for the external group: give --notes-file a file the owner approved`);
+  }
   console.log(`TestFlight external distribution of ${version} (${build})${o.dryRun ? ' — DRY RUN (reads only)' : ''}`);
   await distribute({
-    asc: ascClient({ token, log: console.log }), version, build, groupName, dryRun: o.dryRun,
+    asc: asc0(), version, build, groupName, dryRun: o.dryRun, approvedNotes,
     usesNonExemptEncryption: appJson.ios?.config?.usesNonExemptEncryption,
     whatToTest: () => whatToTestFor(version, build),
     maxWaitMs: Number(o['max-wait-min'] ?? 45) * 60_000, pollMs: Number(o['poll-s'] ?? 30) * 1000,

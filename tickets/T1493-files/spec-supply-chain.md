@@ -49,3 +49,48 @@ Contract, then the proof. Owner, 2026-12-10: "fast robust concise and not a limi
   Environment (an environment secret wins over a repo one, so staging-deploy keeps working); the feeds keep the repo-level
   ones until a `feeds` Environment exists, then add `environment: feeds` to those two jobs and delete the repo copies.
 - **CodeQL** later (T1160, T1141).
+
+## Environment secrets (lane L, owner answers 2026-12-10)
+1. CI keys: "Two Environments". `staging` (v*-rc.* tags only) holds the keys its deploy uses; `feeds` (main only) holds
+   `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_ACCOUNT_ID` for feeds-runtiming.yml and feeds-hydat.yml. Then the repo-level
+   copies are deleted; `MAPBOX_PUBLIC_TOKEN` stays. Both feeds jobs now say `environment: feeds` and carry the keys in the env of
+   the steps that read them (never the job). A dispatch from a branch other than main is refused by the Environment: a release's
+   own run of these two workflows is no longer possible (they run from main).
+2. Worker secrets: "Yes, staging first". The staging deploy pushes `REPORT_SALT` and `NOTIFY_EMAIL_TO` from the `staging`
+   Environment on every deploy (`deploy/staging/push-worker-secrets.sh`, a workflow step of its own before feeds.sh, so only it sees the two values):
+   `wrangler secret bulk` from a file made under umask 077, removed on exit; with both unset it skips with a warning (the worker keeps its values); exactly one missing stops the step by name. `REPORT_SALT`
+   keeps its current value: the owner pastes it, nothing generates one. Prod follows later, when its deploy moves into CI behind
+   his approval (A7); nothing here touches prod.
+3. Tester notes: "Internal only, plain words". `make rc`'s what-to-test (no ticket ids, no commit prefixes, short plain sentences)
+   is set on Play internal (`play-upload.py --promote <code> --track internal`) and the TestFlight build
+   (`testflight-distribute.mjs --internal-notes`). `play-upload.py --promote` to another track and `testflight-distribute.mjs`
+   (external) refuse the list and name the file; they need `--notes-file <a file the owner approved>`.
+
+## Owner steps, in order
+The order matters: environment secrets must exist before this PR merges, or the feeds break (each prompts for the value; never
+paste a value into chat or a command line).
+1. The owner sets the secrets (the staging Environment already holds `STAGING_RUN_TOKEN`):
+   ```
+   gh secret set R2_ACCESS_KEY_ID --env feeds
+   gh secret set R2_SECRET_ACCESS_KEY --env feeds
+   gh secret set CLOUDFLARE_ACCOUNT_ID --env feeds
+   gh secret set CLOUDFLARE_API_TOKEN --env staging
+   gh secret set CLOUDFLARE_ACCOUNT_ID --env staging
+   gh secret set R2_ACCESS_KEY_ID --env staging
+   gh secret set R2_SECRET_ACCESS_KEY --env staging
+   # optional (owner 2026-12-10: not for now; the worker already holds both, and with both unset the deploy skips the push
+   # with a ::warning::; exactly one set is refused by name):
+   gh secret set REPORT_SALT --env staging       # the CURRENT value of the worker's salt, pasted: never a new one
+   gh secret set NOTIFY_EMAIL_TO --env staging
+   ```
+   Check the names only: `gh secret list --env feeds`, `gh secret list --env staging`.
+2. The PR merges (it is on the queue after step 1).
+3. One run is dispatched and checked: `gh workflow run feeds-hydat.yml --ref main -f upload=false -f force=true`, then
+   `gh run watch` (green; its Guard step passed, so the keys reached it).
+4. The coordinator, after that green run, deletes the repo-level copies (`MAPBOX_PUBLIC_TOKEN` stays):
+   ```
+   gh secret delete CLOUDFLARE_API_TOKEN
+   gh secret delete CLOUDFLARE_ACCOUNT_ID
+   gh secret delete R2_ACCESS_KEY_ID
+   gh secret delete R2_SECRET_ACCESS_KEY
+   ```
