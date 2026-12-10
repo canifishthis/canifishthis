@@ -49,7 +49,24 @@ TRUNK=$(python3 scripts/ci_paths.py trunk)
 test_env_pycache
 t0=$SECONDS
 ran=0; not_run=0; data_left=0; failed=()
+# (T1493 step 6, G2) EVERY STEP HAS A KIND. CI-provable (`ci`): it reads only the tree, so a CI run of the same tree
+# proves it. Machine-state (`machine`): it reads THIS Mac (its data, LATEST, the corpus on disk, macOS tools), so no
+# tree proof ever stands in for it. Every `data: …` step is machine-state; the others are named here. Only a `ci` step
+# may ever be skipped by a proof (plan step 7). `FAST_FAIL_KINDS=1 scripts/fast-fail.sh` prints `<kind><TAB><step>`
+# for every step and runs none; pipeline/tests/test_fast_fail_kinds.py pins this list.
+MACHINE_STATE=(
+  "heavy.sh shell test (heavy.sh changed)"                              # memory_pressure, sysctl: macOS only
+  "every curated cut label names a place"                               # --with-data: the live atlas on this Mac
+  "every classified water the book prints is in the corpus as printed"  # this Mac's corpus state
+)
+step_kind() {
+  local m
+  [[ $1 == "data: "* ]] && { echo machine; return 0; }
+  for m in "${MACHINE_STATE[@]}"; do [[ $1 == "$m" ]] && { echo machine; return 0; }; done
+  echo ci
+}
 step() {
+  if [[ -n ${FAST_FAIL_KINDS:-} ]]; then printf '%s\t%s\n' "$(step_kind "$1")" "$1"; return 0; fi
   if [[ -n ${FAST_FAIL_ONLY:-} && ! $1 =~ $FAST_FAIL_ONLY ]]; then not_run=$((not_run + 1)); return 0; fi
   # (T978) a data-state step runs only for the data release (FAST_FAIL_DATA=1); elsewhere it says so, by name
   if [[ $1 == "data: "* && ${FAST_FAIL_DATA:-} != 1 ]]; then
@@ -72,7 +89,7 @@ step() {
 }
 # (T1493 step 0) the run as one gate-log line (scripts/gate_log.py says its own failure); never under the selftest
 gate_line() {  # <PASS|FAIL|PARTIAL> <detail>
-  [[ -n ${FAST_FAIL_SELFTEST:-} ]] && return 0
+  [[ -n ${FAST_FAIL_SELFTEST:-}${FAST_FAIL_KINDS:-} ]] && return 0
   gate_logged=1
   python3 scripts/gate_log.py line --stage fast-fail --seconds "$((SECONDS - t0))" --result "$1" --detail "$2"
 }
@@ -89,6 +106,7 @@ ff_on_exit() {
 trap 'ff_on_exit $?' EXIT
 finish() {
   local f
+  [[ -n ${FAST_FAIL_KINDS:-} ]] && exit 0      # (G2) the kinds were listed; nothing ran
   [[ -n ${FAST_FAIL_REPORT:-} ]] && printf '%s\n' ${failed[@]+"${failed[@]}"} > "$FAST_FAIL_REPORT"
   if (( ${#failed[@]} )); then
     gate_line FAIL "$ran run; failed: $(IFS=';'; echo "${failed[*]}")"
