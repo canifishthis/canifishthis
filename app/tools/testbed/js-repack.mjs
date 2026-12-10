@@ -5,7 +5,7 @@
 // assets/index.android.bundle in a copy of the APK, zipaligns and signs it with the key the base was signed with (checked), and
 // stamps the copy (the base's Mapbox library id, THIS commit). Exit 0 built; 3 not JS-only (the caller builds in full); 1 error.
 //
-//   node app/tools/testbed/lib/js-repack.mjs <base.apk> <out.apk> [--verify-same]
+//   node app/tools/testbed/js-repack.mjs <base.apk> <out.apk> [--verify-same]
 //
 // --verify-same: the base is the build of THIS commit; the new bundle must be byte-identical to the base's (the equivalence
 // proof for Gradle's bundle). The same EXPO_PUBLIC_* values session.sh sets for its staging build are set here.
@@ -14,10 +14,10 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { classify } from './js-only.mjs';
-import { readStamp, stampPath, stampLine } from './build-stamp.mjs';
+import { classify } from './lib/js-only.mjs';
+import { readStamp, stampPath, stampLine } from './lib/build-stamp.mjs';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../../..');
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
 const MOBILE = path.join(ROOT, 'app/apps/mobile');
 const [base, out, ...rest] = process.argv.slice(2);
 if (!base || !out) { console.error('usage: js-repack.mjs <base.apk> <out.apk> [--verify-same]'); process.exit(2); }

@@ -9,7 +9,6 @@
 // Writes <dir>/phone-shot.mp4 (the screen recording) and <dir>/phone-shot-crashes.txt (one line per native crash/ANR).
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
 import { addAtMine, saveSpot } from './spots.mjs';
 import { coldStart, toMap, openWater, closeWaters } from './common.mjs';
 import { nativeCrashes } from '../lib/native-crash.mjs';
@@ -40,7 +39,7 @@ export const phoneShot = {
         d.adb(['logcat', '-b', 'all', '-c']);
         await coldStart(ctx);
         d.sh(`rm -f ${sdcard}`);
-        rec = spawn('adb', ['-s', d.serial(), 'shell', 'screenrecord', '--time-limit', '180', '--size', '720x1600', '--bit-rate', '3000000', sdcard], { stdio: 'ignore' });
+        rec = d.adbSpawn(['shell', 'screenrecord', '--time-limit', '180', '--size', '720x1600', '--bit-rate', '3000000', sdcard], { stdio: 'ignore' });
       }, { shot: false, stop: true });
       await ctx.step('Map', async () => { await toMap(ctx); await d.sleep(2500); });
       await ctx.step(`Add spot: Spots, Add, At my location, "${title}"`, async () => addAtMine(ctx, { title }), { stop: true, shot: false });

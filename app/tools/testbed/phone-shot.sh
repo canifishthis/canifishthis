@@ -27,7 +27,7 @@ if [[ ${1:-} == --inner ]]; then
   [[ -n ${HEAVY_PRECHECK:-} ]] && exit 0
   t0=$(date +%s); BUILT=full
   if [[ $MODE != full && -f $BASE_DIR/app-testbed-mapbox.apk ]]; then
-    node "$HERE/lib/js-repack.mjs" "$BASE_DIR/app-testbed-mapbox.apk" "$OUTAPK"; rc=$?
+    node "$HERE/js-repack.mjs" "$BASE_DIR/app-testbed-mapbox.apk" "$OUTAPK"; rc=$?
     if (( rc == 0 )); then BUILT=js-only
     elif [[ $MODE == js-only ]]; then log "--js-only refused (js-repack exit $rc)"; exit 3; fi
   elif [[ $MODE == js-only ]]; then log "--js-only: no base build in $BASE_DIR (run once with --full)"; exit 3; fi

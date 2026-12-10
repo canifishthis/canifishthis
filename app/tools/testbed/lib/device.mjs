@@ -1,7 +1,7 @@
 // (T255) THE DEVICE: adb and the emulator console, for one emulator (its serial from session.sh, `TESTBED_SERIAL`, or
 // out/SERIAL). Network states, the app's lifecycle, screenshots and the screen's text. Nothing here kills a process it
 // did not start; the emulator's lifetime is session.sh's.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { keptDevice, newUser } from './mapbox-users.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -29,6 +29,8 @@ export function maestroDeviceArgs() {
 
 export const adb = (args, opts = {}) =>
   execFileSync(ADB, ['-s', serial(), ...args], { maxBuffer: 64 << 20, timeout: opts.timeout ?? 120_000, ...opts });
+/** (T1493) a long-running adb child (the screen recorder), killed by its starter */
+export const adbSpawn = (args, opts = {}) => spawn(ADB, ['-s', serial(), ...args], opts);
 export const sh = (cmd) => adb(['shell', cmd]).toString().replace(/\r/g, '');
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
