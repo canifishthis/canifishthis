@@ -12,20 +12,24 @@
  * vitest test that failed is never rerun: only a run with zero failed tests qualifies.
  */
 import { spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const RPC = /\[vitest-worker\]: Timeout calling "[A-Za-z]+"/g;
 const ERRORS = /^\s*Errors\s+(\d+) errors?\b/m;
+// eslint-disable-next-line no-control-regex
+const ANSI = /\x1b\[[0-9;]*m/g;
 
 /**
  * Whether a failed run qualifies for the one rerun: the JSON report counts no failed test and no failed file, and every
  * error the summary counts is a worker RPC timeout. `json` is vitest's JSON report (null: none written), `log` the output.
  */
-export function onlyRpcTimeout(json, log) {
+export function onlyRpcTimeout(json, coloured) {
   if (!json || json.numFailedTests !== 0 || json.numFailedTestSuites !== 0) return false;
+  // (W69 review) vitest colours its summary on CI even through a pipe: `ESC[2m Errors ESC[22m ESC[1mESC[31m1 error…`
+  const log = coloured.replace(ANSI, "");
   if ((json.testResults ?? []).some((f) => f.status === "failed")) return false;
   const counted = ERRORS.exec(log);
   const rpc = (log.match(RPC) ?? []).length;
@@ -62,7 +66,8 @@ function run(args, dir, n) {
     child.on("error", (e) => { log.push(String(e)); });
     child.on("close", (code) => {
       let json = null;
-      try { json = JSON.parse(readFileSync(out, "utf8")); } catch (e) { if (e.code !== "ENOENT") throw e; }
+      // a missing or cut-off report is no report (never a pass: it cannot qualify for the rerun, and `keep` copies none)
+      try { json = JSON.parse(readFileSync(out, "utf8")); } catch { json = null; }
       done({ code: code ?? 1, json, log: log.join(""), out });
     });
   });
@@ -71,6 +76,8 @@ function run(args, dir, n) {
 /** The run, and the one rerun when it qualifies: the exit code to end with. */
 async function main(argv) {
   const { args, jsonOut } = splitArgs(argv);
+  // (W69 review) an older report at the path must not stand in for this run's when this run writes none
+  if (jsonOut) rmSync(resolve(jsonOut), { force: true });
   const dir = mkdtempSync(join(tmpdir(), "vitest-rpc-"));
   const keep = (r) => { if (jsonOut && existsSync(r.out)) copyFileSync(r.out, resolve(jsonOut)); return r.code; };
   try {
@@ -83,4 +90,13 @@ async function main(argv) {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) process.exitCode = await main(process.argv.slice(2));
+/**
+ * (W69 review) Is this module the script node was asked to run? Both sides resolved (a symlinked checkout, a space in
+ * the path): a guard that compares raw strings fails OPEN, running nothing and exiting 0.
+ */
+export function isMain(moduleUrl, argv1) {
+  if (!argv1) return false;
+  try { return realpathSync(fileURLToPath(moduleUrl)) === realpathSync(argv1); } catch { return false; }
+}
+
+if (isMain(import.meta.url, process.argv[1])) process.exitCode = await main(process.argv.slice(2));
