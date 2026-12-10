@@ -16,7 +16,8 @@ PR=${1:?usage: web-preview.sh <pr> [--assemble-only]}
 cd "$ROOT"
 MAIN=$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd -P)
 if [[ $MAIN != "$ROOT" ]]; then
-  [[ -e data/release ]] || { mkdir -p data && ln -s "$MAIN/data/release" data/release; echo "[web-preview] data/release linked from $MAIN"; }
+  # the link is untracked, so it would block scripts/before_pr.sh: this run removes the one it made, whatever the exit
+  [[ -e data/release ]] || { mkdir -p data && ln -s "$MAIN/data/release" data/release; trap 'rm -f data/release' EXIT; echo "[web-preview] data/release linked from $MAIN"; }
   [[ -d app/dist/seo ]] || { mkdir -p app/dist && cp -cR "$MAIN/app/dist/seo" app/dist/seo; echo "[web-preview] app/dist/seo cloned from $MAIN"; }
   [[ -f app/dist/staging-site/index.html ]] || { mkdir -p app/dist/staging-site && cp "$MAIN/app/dist/staging-site/index.html" app/dist/staging-site/index.html; }
 fi
