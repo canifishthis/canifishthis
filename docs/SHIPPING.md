@@ -48,3 +48,5 @@ next command and the testers' "What to test"). `make rollback-data` puts staging
 - The disk fills: `make doctor`, then `make clean`.
 - A red PR you do not understand: `make why-red PR=<n>`.
 - The rules: `AGENTS.md`. The owner's page for a release: `docs/runbooks/release-by-hand.md`.
+
+Staging R2 housekeeping: `pr-shots/` (phone-shot and web-preview pictures) expires after 14 days by an R2 lifecycle rule on the STAGING bucket only. Set once with `deploy/staging/r2-lifecycle.sh --apply` (no argument shows what is set; production is never touched).
