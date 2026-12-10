@@ -1087,7 +1087,7 @@
  "tools/water-frame-swipe.test.ts": 27,
  "tools/water-frame.test.ts": 0,
  "tools/water-map-status.test.ts": 0,
- "tools/water-map-steps-layout.test.ts": 43.5,
+ "tools/water-map-steps-layout.slow.test.ts": 43.5,
  "tools/water-page-lazy.test.ts": 0,
  "tools/water-status-cvd.test.ts": 0,
  "tools/water-view-tabs.test.ts": 14.7,
