@@ -86,37 +86,16 @@ jobs:
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run tools/check-tickets.test.ts tools/start-here.test.ts tools/ledger.test.ts tools/check-size.test.ts
 
-  # (T998) EVERY COMMIT IN THE PULL REQUEST, AND ITS TITLE, FOLLOW CONVENTIONAL COMMITS (app/tools/check-commits.mjs,
-  # the commit-msg hook's check). On every pull request, whatever it touched: no `changes` gate. The title is checked
-  # as the merge commit GitHub writes from it (`<title> (#N)`, merge_commit_title=PR_TITLE); a push skips it (its
-  # commits were checked on their PR).
-  commits:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    defaults:
-      run:
-        working-directory: app
-    steps:
-      # full history, no old file contents: the PR's commits and the cutover must be in the clone
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with: { fetch-depth: 0, filter: "blob:none" }
-      - uses: ./.github/actions/app-setup
-        with: { python: "false" }
-      - name: Every commit and the PR title follow Conventional Commits
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: node tools/check-commits.mjs --range "$BASE_SHA..$HEAD_SHA" --title "$PR_TITLE" --number "$PR_NUMBER"
-
   # (T1493 A3, G1) THE FAST-FAIL STEPS NO OTHER CI JOB RUNS, on every pull request and merge group whatever it touched (a conflict
   # marker or a tracked node_modules can sit in any file): scripts/fast-fail.sh itself, one definition, limited by name
   # to the CI-provable steps with no CI twin (the G1 / G2 table: tickets/T1493-files/lane-a.md). The rest each have a
   # twin (app-ci's check:fast, pipeline-ci's tier and steps, feeds-worker-ci) or read this Mac's state (G2: never here).
   # (T1493 A3 review, G3) on the merge group too: two PRs green alone can together hold a conflict marker or a stale
   # generated file, and only the group's tree shows it; "changed" is then the group's base..head
+  #
+  # (T1493 lane O) ONE JOB, STEPS NOT JOBS: GitHub Free runs 20 jobs at once and a PR used to start 7 docs jobs for
+  # ~100 s of work, so the test legs queued for a runner. The commit and title check (T998), actionlint + zizmor
+  # (step 10) and gitleaks (step 10) are steps here, each named in the log, each still failing `docs ok`.
   ci-fast:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
@@ -126,6 +105,10 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none" }
       - uses: ./.github/actions/py-setup
+      # (T1493 lane O) was the `changes` job's answer to the `workflow-lint` job's `needs`; asked here, no job wait
+      - id: c
+        uses: ./.github/actions/changes
+        with: { area: docs }
       # the review app's frontend typecheck needs its own packages, installed only when the PR changed the frontend
       - name: The review frontend's packages (only when it changed)
         env: { BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}" }
@@ -146,28 +129,28 @@ jobs:
         if: ${{ !cancelled() }}
         env: { PIPELINE_PY: python }
         run: bash scripts/regen-merge.sh --check
-
-  # (T1493 step 10, spec-supply-chain.md) actionlint + zizmor over .github, only when a workflow, action or their config
-  # changed (the docs area lists them); one pinned download each (scripts/ci-supply-chain.sh)
-  workflow-lint:
-    needs: changes
-    if: needs.changes.outputs.run == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - run: bash scripts/ci-supply-chain.sh lint
-
-  # (T1493 step 10) gitleaks over the commits this pull request or merge group adds, whatever it touched: the push hook's
-  # own scan (scripts/secrets_scan.py) is skipped by `git push --no-verify`, and gitleaks has the wider rule set
-  secrets:
-    if: github.event_name != 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with: { fetch-depth: 0, filter: "blob:none" }
+      # (T998) EVERY COMMIT IN THE PULL REQUEST, AND ITS TITLE, FOLLOW CONVENTIONAL COMMITS (app/tools/check-commits.mjs,
+      # the commit-msg hook's check). On every pull request, whatever it touched. The title is checked as the merge
+      # commit GitHub writes from it (`<title> (#N)`, merge_commit_title=PR_TITLE); a merge group skips it (its
+      # commits were checked on their PR). Plain node: no install.
+      - name: Every commit and the PR title follow Conventional Commits
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        working-directory: app
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node tools/check-commits.mjs --range "$BASE_SHA..$HEAD_SHA" --title "$PR_TITLE" --number "$PR_NUMBER"
+      # (T1493 step 10, spec-supply-chain.md) actionlint + zizmor over .github, only when a workflow, action or their
+      # config changed (the docs area lists them); one pinned download each (scripts/ci-supply-chain.sh)
+      - name: actionlint and zizmor over .github (only when it changed)
+        if: ${{ !cancelled() && steps.c.outputs.run == 'true' }}
+        run: bash scripts/ci-supply-chain.sh lint
+      # (T1493 step 10) gitleaks over the commits this pull request or merge group adds, whatever it touched: the push
+      # hook's own scan (scripts/secrets_scan.py) is skipped by `git push --no-verify`, and gitleaks has the wider rule set
       - name: gitleaks, the commits base..head
+        if: ${{ !cancelled() }}
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
@@ -178,7 +161,7 @@ jobs:
   ok:
     name: docs ok
     if: always()
-    needs: [changes, ledger, commits, ci-fast, workflow-lint, secrets]
+    needs: [changes, ledger, ci-fast]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # (T1493 step 0) actions: read, for the gate log's job times (scripts/gate_log.py ci-run)
