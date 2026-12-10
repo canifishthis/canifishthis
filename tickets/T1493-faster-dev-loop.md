@@ -44,6 +44,8 @@ things make development super slow". T1492 (reviews only when sensitive or large
    because T1480's file was on main but not on their branch.
 5. **One command for a fresh worktree:** `scripts/new-worktree.sh <branch> <base>` (git worktree add, `pnpm
    install`, `.venv` link, hooksPath). A fresh worktree's first commit fails on the commitlint hook without it.
+   `requirements.txt` must name every tool's package: the 0.12.0 Play precheck failed on `google.auth` (pinned in
+   `constraints.txt`, no longer pulled in; installed by hand 2026-12-09).
 6. **The release catches missing inputs in preflight:** `hydat_daily` (and every other stage-7 input) is checked at
    stage 1. The site's own refusals (SEO duplicate titles) run in the follows stage. A rerun resumes at the stage
    that stopped, not at preflight.
