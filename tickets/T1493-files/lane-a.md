@@ -94,3 +94,9 @@ pass". Bigger groups save little while groups are green, and a red group with 5 
 Read the step-0 artifacts `timings-app-<i>-<run>` (vitest JSON: per file `endTime - startTime`), commit
 `app/tools/vitest-times.json`, and replace `--shard=i/N` by the LPT plan's file list for leg i
 (`pipeline/tests/shard.py` `plan()` is the same rule in Python); `vitest-shards.mjs` keeps its partition proof.
+
+## Step 2 rest (wt-t1493-a4)
+
+- **shard_times.json regenerated** from main's push run 48500164350 (after #743/#744): 623 files, 1478 s (was 619,
+  1254 s, from before #744's splits). That run, on the old times: Tests step 177-252 s, jobs 204-295 s (spread 31 %,
+  slowest over 270 s); the per-shard JUnit sums were 417/280/317/464 s (40 %). The new plan puts 370 s on each.
