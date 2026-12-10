@@ -112,3 +112,31 @@ def test_an_armed_auto_merge_is_turned_off_before_the_gate_runs(run, tmp_path):
 def test_a_stand_in_never_reaches_the_real_gh(run):
     got, merges = run(BEFORE_PR_FAKE_GH="")
     assert got.returncode == 2 and "is refused with" in got.stderr and not merges
+
+
+# ── the DEFAULT path (no CI_OUTAGE): the same refusals, and no suite ──────────────────────────────────────────────────
+
+@pytest.mark.parametrize("env, said", [({"FAKE_PR_HEAD": "b" * 40}, "is not the PR's head"),
+                                       ({"FAKE_DIRTY": " M x"}, "uncommitted"), ({"FAKE_STATE": "MERGED"}, "not OPEN"),
+                                       ({"FAKE_BASE": "release/1.0.0"}, "no merge queue")])
+def test_the_default_path_refuses_unless_the_pr_is_open_at_a_clean_head(run, env, said):
+    got, merges = run(**env)
+    assert got.returncode == 2 and said in got.stderr and not merges
+
+
+def test_the_default_path_disarms_then_rearms_and_never_arms_after_a_failed_disarm(run):
+    got, merges = run(FAKE_ARMED="true")
+    assert got.returncode == 0 and merges == ["pr merge 100 --disable-auto",
+                                              f"pr merge 100 --merge --auto --match-head-commit {HEAD}"]
+    got, merges = run(FAKE_ARMED="true", FAKE_MERGE_RC="1")
+    assert got.returncode == 2 and merges == ["pr merge 100 --disable-auto"]
+
+
+def test_the_default_path_refuses_a_bad_title_and_a_refused_merge_fails(run, tmp_path):
+    bad = tmp_path / "bin" / "gh"
+    bad.write_text(bad.read_text().replace("ci: a title", "not conventional " + "x" * 120))
+    got, merges = run()
+    assert got.returncode == 1 and not merges and "title" in got.stderr
+    bad.write_text(bad.read_text().replace("not conventional " + "x" * 120, "ci: a title"))
+    got, merges = run(FAKE_MERGE_RC="1")
+    assert got.returncode == 1 and merges and "NOT enqueued" in got.stderr

@@ -27,3 +27,9 @@ Dry run of `--t0` on this branch (simulated stdin): 8 s. Real push seconds: see 
 
 ## Unverified
 - Hook seconds on a loaded Mac; CI run of the PR; the arm path against real gh (tests use a fake gh).
+
+## Second-review fixes (PR #770)
+secrets_scan.py: R2 64-hex, `github_pat_`, `sk-ant-` added; a trailing `# comment` no longer hides a salt; `+++ ` is a
+header only before a hunk; each pushed commit's added lines are scanned (`git log -p`), so add-then-remove is flagged.
+Tests: negative/evasion cases (fail on the old scanner: 9 failed) and the default-path enqueue refusals, disarm-rearm
+and bad-title tests.
