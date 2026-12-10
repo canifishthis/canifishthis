@@ -10,7 +10,7 @@ file only orders them:
            release's `pieces` check wants the worker first, docs/runbooks/release-by-hand.md Step 4)
   release  python -m pipeline release --staging --push (stages 1-7; tags data/<r-id> and v<x.y.z>-rc.N at HEAD)
   site     deploy/staging/site-all.sh
-  claim    ONE build number for both stores (pipeline/build_counter.py)
+  claim    ONE build number for both stores, above Play's live highest (pipeline/build_counter.py)
   android  deploy/staging/build-apk.sh --play                     Play internal, staging data
   ios      deploy/staging/build-ios-testflight.sh --no-distribute  TestFlight internal, staging data
   notes    app/dist/rc/<rc>/what-to-test.txt: the feat / fix / perf subjects since the last v* tag
@@ -33,6 +33,9 @@ STEPS = ("feeds", "release", "site", "claim", "android", "ios", "notes")
 RC_TAG = re.compile(r"^v\d+\.\d+\.\d+-rc\.\d+$")
 DATA_TAG = re.compile(r"^data/(r-[0-9a-f]+)$")
 DATA_TAG_WORDS = "data/r-* tag"  # path-label: a git tag name (data/<r-id>), not a path
+#: build-apk.sh --play's versionCode commit changes only this file (the rc commit stays HEAD~1)
+APP_JSON = "app/apps/mobile/app.json"
+PKG = "ca.canifishthis.app"
 #: the commit types a tester can notice (W48: the ones that bump the app)
 TESTED = re.compile(r"^(feat|fix|perf)(?:\(([^)]*)\))?!?: (.+)$")
 
@@ -45,18 +48,44 @@ def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout
 
 
-def tags_at_head() -> tuple[str | None, str | None]:
-    """(the newest v*-rc.* tag at HEAD, the data r-id tagged at HEAD), each None when there is none."""
-    tags = git("tag", "--points-at", "HEAD").split()
+def tags_at(rev: str = "HEAD") -> tuple[str | None, str | None]:
+    """(the newest v*-rc.* tag at `rev`, the data r-id tagged at `rev`), each None when there is none."""
+    tags = git("tag", "--points-at", rev).split()
     rcs = sorted((t for t in tags if RC_TAG.match(t)), key=lambda t: int(t.rsplit(".", 1)[1]))
     rids = [m.group(1) for t in tags if (m := DATA_TAG.match(t))]
     return (rcs[-1] if rcs else None), (sorted(rids)[-1] if rids else None)
 
 
-def previous_tag() -> str | None:
-    """The nearest v* tag behind HEAD, not at HEAD (the last rc or release before this one); None when there is none."""
-    skip = [a for t in git("tag", "--points-at", "HEAD").split() for a in ("--exclude", t)]
-    got = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*", *skip, "HEAD"], cwd=REPO_ROOT,
+def rc_commit() -> tuple[str, str | None, str | None]:
+    """(the commit the release tagged, its rc, its r-id): HEAD, or HEAD~1 when HEAD is build-apk.sh's one versionCode
+    commit on top (it changes only app.json); (HEAD, None, None) when neither carries both tags. The commit is its sha:
+    HEAD moves under make rc (that versionCode commit), the rc commit does not."""
+    tag, rid = tags_at("HEAD")
+    if tag and rid:
+        return git("rev-parse", "HEAD").strip(), tag, rid
+    moved = subprocess.run(["git", "diff", "--name-only", "HEAD~1", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True)
+    if moved.returncode == 0 and moved.stdout.split() == [APP_JSON]:
+        tag, rid = tags_at("HEAD~1")
+        if tag and rid:
+            return git("rev-parse", "HEAD~1").strip(), tag, rid
+    return git("rev-parse", "HEAD").strip(), None, None
+
+
+def play_highest(py: str) -> int:
+    """Play's highest versionCode on any track (play-upload.py --max-version-code): the claim's floor. Not asked = stop."""
+    got = subprocess.run([py, "deploy/staging/play-upload.py", "--package", PKG, "--max-version-code"], cwd=REPO_ROOT,
+                         capture_output=True, text=True)
+    out = got.stdout.strip()
+    if got.returncode != 0 or not out.isdigit():
+        raise Stop(f"could not ask Play for its highest versionCode (exit {got.returncode}: "
+                   f"{(got.stderr.strip() or out)[-300:]}); nothing claimed. Fix it, then: make rc FROM=claim")
+    return int(out)
+
+
+def previous_tag(rev: str = "HEAD") -> str | None:
+    """The nearest v* tag behind `rev`, not at `rev` (the last rc or release before this one); None when there is none."""
+    skip = [a for t in git("tag", "--points-at", rev).split() for a in ("--exclude", t)]
+    got = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*", *skip, rev], cwd=REPO_ROOT,
                          capture_output=True, text=True)
     return got.stdout.strip() or None if got.returncode == 0 else None
 
@@ -104,7 +133,14 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
     since, cmds, todo = previous_tag(), plan(dry, py), STEPS[STEPS.index(start):]
     if number is not None and STEPS.index(start) <= STEPS.index("claim"):
         raise Stop("--build-number is for a rerun from android or ios (the number claimed before); a new rc claims its own")
+    tagged: tuple[str, str | None, str | None] | None = None   # read once, after the release tagged
     for step in todo:
+        if step in ("android", "ios", "notes") and tagged is None:
+            tagged = rc_commit()
+            if not dry and (tagged[1] is None or tagged[2] is None):
+                missing = [n for n, v in (("v*-rc.* tag", tagged[1]), (DATA_TAG_WORDS, tagged[2])) if v is None]
+                raise Stop("HEAD (nor HEAD~1 under one versionCode commit) carries no " + " and no ".join(missing)
+                           + ": the release's stage 7 tags both (a data-only release has no app rc); make rc again")
         if step == "feeds":
             if not feeds_moved(since):
                 print(f"make rc: feeds: app/workers/feeds unchanged since {since}: skipped")
@@ -117,15 +153,11 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
                 raise Stop(_stopped(step, code, None))
         elif step == "claim":
             from pipeline import build_counter as bc
-            number, note = (bc.peek if dry else bc.claim)(bc.secrets_dir())
+            number, note = bc.peek(bc.secrets_dir()) if dry else bc.claim(bc.secrets_dir(), floor=play_highest(py))
             print(*([note] if note else []), f"make rc: build number {number} for both stores"
                   + (" (peeked: a dry run claims nothing)" if dry else ""), sep="\n")
         elif step in ("android", "ios"):
-            tag, rid = tags_at_head()
-            if not dry and (tag is None or rid is None):
-                missing = [n for n, v in (("v*-rc.* tag", tag), (DATA_TAG_WORDS, rid)) if v is None]
-                raise Stop("HEAD carries no " + " and no ".join(missing)
-                           + ": the release's stage 7 tags both (a data-only release has no app rc); make rc again")
+            _, tag, rid = tagged
             env = {**os.environ, "EXPO_PUBLIC_APP_RC": tag or "", "EXPO_PUBLIC_DATA_RID": rid or ""}
             if not dry:
                 if number is None:
@@ -134,9 +166,10 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
             if (code := runner(cmds[step], env)) != 0:
                 raise Stop(_stopped(step, code, number))
         elif step == "notes":
-            tag, rid = tags_at_head()
+            rev, tag, rid = tagged
+            before = previous_tag(rev)
             text = what_to_test(git("log", "--no-merges", "--reverse", "--format=%s",
-                                    *([f"{since}..HEAD"] if since else ["HEAD"])).splitlines(), since)
+                                    *([f"{before}..HEAD"] if before else ["HEAD"])).splitlines(), before)
             if dry:
                 print(f"make rc: [dry-run] what-to-test.txt would say:\n{text}")
             else:

@@ -10,6 +10,8 @@ import pytest
 from pipeline import build_counter as bc
 from pipeline import rc
 
+PLAY_HIGHEST = rc.play_highest   # the real one; the fixture stands Play in at 0 for the other tests
+
 
 def _git(repo: Path, *a: str) -> None:
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=repo, check=True, capture_output=True)
@@ -38,6 +40,7 @@ def repo(tmp_path: Path, monkeypatch) -> Path:
     monkeypatch.setattr(bc, "secrets_dir", lambda: sec)
     monkeypatch.setattr(bc.claim, "__defaults__", (app, 0))
     monkeypatch.setattr(bc.peek, "__defaults__", (app, 0))
+    monkeypatch.setattr(rc, "play_highest", lambda py: 0)
     return r
 
 
@@ -47,10 +50,19 @@ def _tag_rc(repo: Path) -> None:
     _git(repo, "tag", "data/r-5fdc1a49235d")
 
 
+def _version_code_commit(repo: Path, n: int = 51, path: str = rc.APP_JSON) -> None:
+    """What build-apk.sh --play does after a good AAB: one commit of app.json's new versionCode on top of the rc."""
+    f = repo / path
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps({"expo": {"android": {"versionCode": n}, "ios": {"buildNumber": str(n)}}}))
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", f"chore(release): versionCode {n} for Google Play internal")
+
+
 class Runner:
-    def __init__(self, fail: str | None = None, on_release=None):
+    def __init__(self, fail: str | None = None, on_release=None, on_android=None):
         self.calls: list[tuple[str, dict]] = []
-        self.fail, self.on_release = fail, on_release
+        self.fail, self.on_release, self.on_android = fail, on_release, on_android
 
     def __call__(self, argv, env=None):
         name = next(s for s, frag in (("feeds", "feeds.sh"), ("release", "release"), ("site", "site-all"),
@@ -58,6 +70,8 @@ class Runner:
         self.calls.append((name, env or {}))
         if name == "release" and self.on_release:
             self.on_release()
+        if name == "android" and self.on_android:
+            self.on_android()
         return 3 if name == self.fail else 0
 
 
@@ -94,7 +108,7 @@ def test_a_failed_step_stops_the_rest_and_names_the_rerun(repo):
 
 
 def test_refused_off_a_release_branch_and_without_the_release_s_tags(repo):
-    with pytest.raises(rc.Stop, match=r"no v\*-rc\.\* tag and no data/r-\* tag"):
+    with pytest.raises(rc.Stop, match=r"carries no v\*-rc\.\* tag and no data/r-\* tag"):
         rc.rc(runner=Runner())                                             # the release tagged nothing
     _git(repo, "checkout", "-q", "-b", "main")
     with pytest.raises(rc.Stop, match="not release/<x.y.z>"):
@@ -119,3 +133,50 @@ def test_the_dry_run_claims_nothing_and_passes_each_script_its_own_dry_run(repo)
     assert all("BUILD_NUMBER" not in e for _, e in run.calls)
     assert rc.plan(True, "py")["release"] == ["py", "-m", "pipeline", "release", "--staging", "--dry-run"]
     assert rc.plan(False, "py")["release"][-1] == "--push"
+
+
+def test_build_apk_s_versioncode_commit_moves_head_and_the_rc_still_goes_on(repo):
+    """HEAD really moves (a real commit in the temp repo): ios, a FROM=ios rerun and FROM=notes keep the rc's tags."""
+    run = Runner(on_release=lambda: _tag_rc(repo), on_android=lambda: _version_code_commit(repo))
+    assert rc.rc(runner=run) == 0
+    assert [(n, e["EXPO_PUBLIC_APP_RC"], e["EXPO_PUBLIC_DATA_RID"]) for n, e in run.calls if n in ("android", "ios")] == \
+        [("android", "v0.12.0-rc.2", "r-5fdc1a49235d"), ("ios", "v0.12.0-rc.2", "r-5fdc1a49235d")]
+    notes = repo / "app/dist/rc/v0.12.0-rc.2/what-to-test.txt"
+    assert notes.read_text().splitlines()[0] == "What to test (since v0.11.0):"
+    notes.unlink()
+    run = Runner()
+    assert rc.rc(start="ios", number=51, runner=run) == 0                 # the rerun after the commit
+    assert run.calls[0][1]["EXPO_PUBLIC_APP_RC"] == "v0.12.0-rc.2"
+    assert notes.read_text().splitlines()[1:] == ["- spots show parking (T1)", "- the bell clears (T2)", "- faster map"]
+    assert not (repo / "app/dist/rc/None").exists()
+
+
+def test_a_commit_past_the_rc_that_is_more_than_app_json_is_refused_and_notes_never_write_an_untagged_folder(repo):
+    _tag_rc(repo)
+    _version_code_commit(repo, path="app/apps/mobile/other.json")
+    for start in ("ios", "notes"):
+        with pytest.raises(rc.Stop, match="carries no v"):
+            rc.rc(start=start, number=51, runner=Runner())
+    assert not (repo / "app/dist/rc").exists()
+
+
+def _fake_py(tmp_path: Path, body: str) -> str:
+    py = tmp_path / "fake-python"
+    py.write_text(f"#!/bin/sh\n{body}\n")
+    py.chmod(0o755)
+    return str(py)
+
+
+def test_the_claim_is_above_play_s_live_highest_and_stops_when_play_cannot_be_asked(repo, tmp_path, monkeypatch):
+    monkeypatch.setattr(rc, "play_highest", PLAY_HIGHEST)
+    _tag_rc(repo)
+    run = Runner()
+    assert rc.rc(start="claim", py=_fake_py(tmp_path, 'echo "$*" > "$0.args"; echo 70'), runner=run) == 0
+    assert (tmp_path / "fake-python.args").read_text().split() == \
+        ["deploy/staging/play-upload.py", "--package", "ca.canifishthis.app", "--max-version-code"]
+    assert [e["BUILD_NUMBER"] for _, e in run.calls] == ["71", "71"]          # Play at 70, every local source at 50
+    counter = bc.secrets_dir() / "build-counter"
+    with pytest.raises(rc.Stop, match=r"could not ask Play.*nothing claimed.*FROM=claim"):
+        rc.rc(start="claim", py=_fake_py(tmp_path, "echo 'no service account' >&2; exit 1"), runner=Runner())
+    assert counter.read_text() == "71\n"
+    assert rc.rc(dry=True, start="claim", py=_fake_py(tmp_path, "exit 9"), runner=Runner()) == 0   # a dry run asks nobody
