@@ -22,13 +22,12 @@
 | 150 | a page outside tickets and logs | cut or split by subject |
 | 80 | one log entry | add sub-headings |
 | 700 | one markdown file (not look-up) | split the log by subject |
-| 40 | a package README | still the one list left (below) |
+| 130 | any README.md under app/ or pipeline/ | one cap for all (owner 12-09 "make the best choice"; longest today 122); the top-level README stays 80 |
 | 140,908,411 | picture bytes | the only total that gates (git keeps pictures forever) |
 
 ## Not done, said plainly
 
-- README_LONG (7 READMEs held at 56-122 lines, each shrink-only) is still a map: cutting those READMEs is a content
-  decision (app/tools/README.md lists 58 tools). Proposal: the owner says whether an index README may be 130 lines.
+- README_LONG is gone too: one fixed cap of 130 for every README under app/ or pipeline/ (was 40 plus 7 held exceptions).
 - No archive-by-program tool for logs: a log at 700 lines is split by subject by a person. CHANGELOG's window (newest 2
   minors) is T1490 / step 6 in `release --cut`, not here.
 - AGENTS.md stays at 450; the window of STATUS and the changelog entry cap (40 lines) belong to the release tool.

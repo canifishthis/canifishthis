@@ -25,10 +25,10 @@ const lean = (): F[] => [
   { path: `${DOCS_DIR}/shots/a.png`, bytes: 1000 },
 ];
 const DECISIONS = `${DOCS_DIR}/app-integration/decisions.md`;
-type Maps = { readmeLong?: Record<string, number>; workingPages?: Record<string, string>; logs?: string[] };
+type Maps = { workingPages?: Record<string, string>; logs?: string[] };
 /** the guard on a made-up tree, with the lists empty unless the test gives its own (the real ones name real files) */
 const run = (files: F[], extra: { closedIds?: string[]; kept?: Record<string, string> } & Maps = {}) =>
-  checkSize({ files, closedIds: extra.closedIds ?? [], kept: extra.kept ?? {}, readmeLong: extra.readmeLong ?? {},
+  checkSize({ files, closedIds: extra.closedIds ?? [], kept: extra.kept ?? {},
              workingPages: extra.workingPages ?? {}, logs: extra.logs ?? [DECISIONS] });
 const grow = (files: F[], path: string, lines: number) => files.map((f) => (f.path === path ? { ...f, lines } : f));
 const without = (files: F[], path: string) => files.filter((f) => f.path !== path);
@@ -75,14 +75,11 @@ describe("READMEs under app/ and pipeline/", () => {
     expect(run(grow(lean(), "app/packages/core/README.md", max("subReadme")))).toEqual([]);
     says(run(grow(lean(), "app/packages/core/README.md", max("subReadme") + 1)), "app/packages/core/README.md", max("subReadme") + 1, max("subReadme"));
   });
-  it("a listed exception holds its own budget, and the list is only what it must be", () => {
-    const path = "pipeline/atlas/waters/long/README.md", own = 60, readmeLong = { [path]: own };
-    expect(run([...lean(), md(path, own)], { readmeLong })).toEqual([]);
-    says(run([...lean(), md(path, own + 1)], { readmeLong }), path, own + 1, own);
-    // an entry whose README is back within the general budget, or gone, fails: take it off
-    expect(run([...lean(), md(path, max("subReadme"))], { readmeLong }).join("\n")).toContain(`README_LONG lists ${path}, now ${max("subReadme")} lines`);
-    expect(run(lean(), { readmeLong }).join("\n")).toContain(`README_LONG lists ${path}, which is not tracked`);
-    expect(run([...lean(), md(path, 30)], { readmeLong: { [path]: 30 } }).join("\n")).toContain("take it off the list");
+  it("there is no exception list: one cap for every README under app/ and pipeline/, the same for a long-standing index README", () => {
+    expect(max("subReadme")).toBe(130);
+    const path = "app/tools/README.md";
+    expect(run([...lean().filter((f) => f.path !== path), md(path, 130)])).toEqual([]);
+    says(run([...lean().filter((f) => f.path !== path), md(path, 131)]), path, 131, 130);
   });
   it("a README outside app/ and pipeline/ is not this budget's", () => {
     expect(run([...lean(), md("deploy/README.md", max("page"))])).toEqual([]);
@@ -266,7 +263,7 @@ describe("the real repo", () => {
   });
   it("--measure prints the report-only totals, each log's longest entry and the README list", () => {
     const out = execFileSync("node", ["tools/check-size.mjs", "--measure"], { cwd: new URL("..", import.meta.url).pathname, encoding: "utf8" });
-    for (const k of ["readingLines ", "treeFiles ", "pictureBytes ", "growing logs", "pipeline/docs/RULINGS.md", "README_LONG"]) expect(out).toContain(k);
+    for (const k of ["readingLines ", "treeFiles ", "pictureBytes ", "growing logs", "pipeline/docs/RULINGS.md", "longest README"]) expect(out).toContain(k);
     expect(out).not.toContain("TICKET_OVER");
   });
 });

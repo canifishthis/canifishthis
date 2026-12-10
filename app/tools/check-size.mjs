@@ -33,7 +33,7 @@ export const BUDGETS = {
   status:       [60, "the release state: the top entry is what a chat needs, older entries are cut"],
   restart:      [60, "one short page per live chat, deleted when the chat ends"],
   // the rest of the tree
-  subReadme:    [40, "a package's README says what it is and where its parts are; detail lives in the code and its tests"],
+  subReadme:    [130, "a README under app/ or pipeline/ (one cap for all, owner 2026-12-09): what it is and where its parts are; detail lives in the code and its tests"],
   ticket:       [150, "an open ticket: the ask, the plan, the owner block; the history goes to its Tnnn-files/ pages, split by subject"],
   anyMarkdown:  [700, "past this no one reads a markdown file whole: a log splits by subject; program-written look-up files (LOOKUP) have no cap"],
   page:         [150, "one page per subject, read in ten minutes: cut it to what is built, or split it by subject"],
@@ -41,17 +41,6 @@ export const BUDGETS = {
   // by subject before it reaches it, so neither number rises with the log
   logEntry:     [80, "one entry of a growing log (the block under one heading): a longer one gets sub-headings, each its own entry"],
   treePictureBytes: [140908411, "bytes of tracked png/jpg/webp/gif in the docs tree (pictures live in git forever): the one total that gates"],
-};
-
-/** README.md files under app/ or pipeline/ allowed to pass BUDGETS.subReadme: path -> its own budget (today's size + 10%). */
-export const README_LONG = {
-  "app/README.md": 84,
-  "app/tools/README.md": 96,   // 87 (T1193: every top-level runnable named, grouped, one line each)
-  "app/tools/testbed/README.md": 92,
-  "pipeline/README.md": 83,
-  "pipeline/atlas/waters/added_lakes/README.md": 56,
-  "pipeline/atlas/waters/added_streams/README.md": 122,
-  "pipeline/regs/dfo_salmon/README.md": 109,   // 99: the design page was merged into it (the second cut)
 };
 
 /** (T1493) GROWING LOGS: pages that gain an entry (a heading's block) over time. Held per entry (BUDGETS.logEntry) and by
@@ -150,9 +139,9 @@ export function totals(files) {
  * @param {{ files: { path: string, lines?: number, bytes?: number, entry?: { lines: number, title: string } }[], closedIds: Iterable<string>, kept?: Record<string, string> }} input
  *   files — every tracked path; `lines` for each markdown file, `entry` (longestEntry) for each LOGS file, `bytes` for each
  *   picture under the docs tree; closedIds — the ids of closed.tsv; kept — KEPT_ASSETS (picture folders a document or a test
- *   still reads); readmeLong, workingPages — the two lists left (the tests pass their own)
+ *   still reads); workingPages — the one list left (the tests pass their own)
  */
-export function checkSize({ files, closedIds, kept = KEPT_ASSETS, readmeLong = README_LONG, workingPages = WORKING_PAGES, logs = LOGS }) {
+export function checkSize({ files, closedIds, kept = KEPT_ASSETS, workingPages = WORKING_PAGES, logs = LOGS }) {
   if (!Array.isArray(files) || !files.length) throw new Error("checkSize needs the tracked files: never \"no files to check\"");
   const problems = [];
   const byPath = new Map(files.map((f) => [f.path, f]));
@@ -173,13 +162,7 @@ export function checkSize({ files, closedIds, kept = KEPT_ASSETS, readmeLong = R
   // a README under app/ or pipeline/ is short unless it is listed; a package has one
   for (const f of files) {
     if (base(f.path) !== "README.md" || !/^(app|pipeline)\//.test(f.path)) continue;
-    const max = readmeLong[f.path] ?? B("subReadme");
-    if (f.lines > max) problems.push(over(f.path, f.lines, "lines", max, why("subReadme")));
-  }
-  for (const [p, max] of Object.entries(readmeLong)) {
-    if (!byPath.has(p)) problems.push(`README_LONG lists ${p}, which is not tracked: take it off the list`);
-    else if (lines(p) <= B("subReadme")) problems.push(`README_LONG lists ${p}, now ${lines(p)} lines (within ${B("subReadme")}): take it off the list`);
-    else if (max < B("subReadme")) problems.push(`README_LONG lists ${p} at ${max}, under the general budget ${B("subReadme")}: take it off the list`);
+    if (f.lines > B("subReadme")) problems.push(over(f.path, f.lines, "lines", B("subReadme"), why("subReadme")));
   }
   for (const dir of packageDirs(files.map((f) => f.path)))
     if (!byPath.has(`${dir}/README.md`)) problems.push(`${dir}: no README.md: every app package and pipeline package says what it is in a README.md (at most ${B("subReadme")} lines)`);
@@ -203,7 +186,7 @@ export function checkSize({ files, closedIds, kept = KEPT_ASSETS, readmeLong = R
 
   // (the second cut) the standards outside the tickets folder: one page per subject, no dated pages, no ticket working pages
   const pages = files.filter((f) => MARKDOWN.test(f.path) && !under(f.path, TICKETS_DIR) && !isLookup(f.path));
-  const ownBudget = new Set([...reading.map(([p]) => p), ...Object.keys(readmeLong)]);
+  const ownBudget = new Set([...reading.map(([p]) => p), ]);
   for (const f of pages) {
     if (!ownBudget.has(f.path) && !isLogged(f.path) && f.lines > B("page")) problems.push(over(f.path, f.lines, "lines", B("page"), why("page")));
     if (!under(f.path, DOCS_DIR)) continue;
@@ -295,9 +278,8 @@ export function measure(repoRoot) {
   const t = totals(files);
   const out = [`readingLines ${t.readingLines}, treeLines ${t.treeLines}, treeFiles ${t.treeFiles}, pictureBytes ${t.pictureBytes} (report only; only pictures gate)`, "growing logs (longest entry / budget " + BUDGETS.logEntry[0] + "; file lines / " + BUDGETS.anyMarkdown[0] + "):"];
   for (const f of files.filter((f) => f.entry)) out.push(`  ${f.path}: ${f.entry.lines} "${f.entry.title}"; ${f.lines}`);
-  out.push("README_LONG (the one list left; only shrinks):");
-  for (const f of files.filter((f) => base(f.path) === "README.md" && /^(app|pipeline)\//.test(f.path) && f.lines > BUDGETS.subReadme[0]))
-    out.push(`  "${f.path}": ${f.lines}`);
+  out.push(`longest README under app/ or pipeline/ (cap ${BUDGETS.subReadme[0]}):`);
+  for (const f of files.filter((f) => base(f.path) === "README.md" && /^(app|pipeline)\//.test(f.path)).sort((x, y) => y.lines - x.lines).slice(0, 3)) out.push(`  ${f.path}: ${f.lines}`);
   return out.join("\n");
 }
 
