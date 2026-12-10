@@ -634,8 +634,40 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
                     n += _flag(nids[i], name)
             elif _regions.holds(name, part.length, _AREA_MIN_OVERLAP_M) or part.area > 0:
                 n += _flag(nids[i], name)   # a REGION needs > SLIVER_M inside (T183)
+    # T1520: a stream piece inside B.C. that no region holds goes to the region holding most of it
+    n += _claim_unheld_pieces(graph, nids, gs, polys_by_name, _flag)
     # T1240: a loop of a river on a unit line is in both units (`A_CHANNEL_TAKES_ITS_RIVERS_UNITS`)
     return n + _river_units(graph, "in_areas", lambda v: str(v).startswith(UNIT_LINE_LABELS))
+
+
+def _claim_unheld_pieces(graph: StreamGraph, nids: list, gs: list, polys_by_name: dict, flag) -> int:
+    """(T1520, `regions.UNHELD_PIECE_TO_LARGEST_SHARE`) every stream piece left in no region by the membership pass
+    whose midpoint a region polygon covers: flagged in the region(s) holding the most of its length
+    (`regions.unheld_claim`). A piece outside every region (outside B.C.) is left alone, for `mark_regionless`."""
+    from shapely.strtree import STRtree
+
+    from pipeline.atlas.registry import regions as _regions
+    names = sorted(k for k, p in polys_by_name.items() if _regions.is_region(k) and p is not None and not p.is_empty)
+    if not names or not gs:
+        return 0
+    polys = [polys_by_name[k] for k in names]
+    rtree = STRtree(polys)
+    n = 0
+    for i, g in enumerate(gs):
+        node = graph.nodes[nids[i]]
+        # a piece already outside B.C. (`mark_out_of_bc`) stays outside: a midpoint ON the outline is covered by a
+        # region but not contained in the outline, and must not end up in a region and out of B.C. at once
+        if node.kind != NodeKind.stream or node.out_of_bc or not _lineal(g) \
+                or any(_regions.is_region(a) for a in node.in_areas):
+            continue
+        hits = [int(j) for j in rtree.query(g, predicate="intersects")]
+        mid = _midpoint(g)
+        if not hits or mid is None:
+            continue
+        shares = {names[j]: polys[j].intersection(g).length for j in hits}
+        for name in _regions.unheld_claim(shares, any(polys[j].covers(mid) for j in hits)):
+            n += flag(nids[i], name)
+    return n
 
 
 def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
