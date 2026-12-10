@@ -4,7 +4,7 @@ Status: OPEN — 0.12.1, first (owner 2026-12-09)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1493 | faster dev loop: one test run per tree, gates that run side by side, fewer manual steps | OPEN | — | all 10 items |
+| T1493 | faster dev loop: one test run per tree, gates that run side by side, fewer manual steps | OPEN | — | all 11 items |
 
 Source: owner 2026-12-09, verbatim: "Anything else that would be token saving with minimal impact? Ideally make top
 of 0.12.1 list making workflow more efficient. Like we should be able to develop much faster right now so many
@@ -78,5 +78,13 @@ with options for the owner. It changes no code that night.
    `make play-internal`, `make testflight`. Each prints what it did and the next command; each failure names its
    fix. Everything else stays callable, but a person never needs it. One page, `docs/SHIPPING.md`, under 60 lines,
    is that path. Prod stays the owner's (A7), behind its own target.
+
+10. **Batches, not one PR per ticket?** (owner 2026-12-09: "reassessing whether singe ticket prs make any sense?
+   Maybe we should have bigger group branches that get merged together to avoid too much or churn"). Measured: 186
+   PRs merged 12-03 to 12-09 (about 27 a day), 102 of them docs-only, 53 under 50 changed lines, median 114. Each
+   code PR pays a push hook, a gate (~11 min) and CI. The audit weighs this against industry practice (small PRs on a
+   trunk are the norm, but with fast CI; batching trades review size for fewer gates) and proposes a rule: e.g. one
+   branch per batch or lane of related tickets, docs and ticket edits ride the code PR or a daily docs PR, and the
+   ticket-id-per-commit (not per PR title) keeps tickets traceable. T1411's 12-07 "one PR per batch" is the start.
 
 Each item ships on its own, with its gate; item 0's table first, then items 1, 2 and 9.
