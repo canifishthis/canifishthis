@@ -72,8 +72,13 @@ def test_ci_jobs_have_timeouts_and_the_ci_workflows_cancel_superseded_runs():
     assert len(tests) == 1, tests
     assert re.findall(r"(?:^|\s)(?:-n|--numprocesses)[\s=](\S+)", tests[0]) == ["auto"], tests[0]
     assert re.findall(r"--dist[\s=](\S+)", tests[0]) == ["loadfile"], tests[0]
-    for name in ("app-ci.yml", "docs-ci.yml", "feeds-worker-ci.yml"):
-        assert _load(name)["concurrency"]["cancel-in-progress"] is True, name
+    # (T1493 A3, G7) a superseded PULL REQUEST run is cancelled; a merge group or a main / release push never is, and
+    # never waits behind another (its group is its own run id). Mutation: `cancel-in-progress: true`, or a group of
+    # `github.ref` alone (main's pushes would queue and cancel each other's pending run) -> fails.
+    for name in ("app-ci.yml", "docs-ci.yml", "feeds-worker-ci.yml", "pipeline-ci.yml"):
+        conc = _load(name)["concurrency"]
+        assert conc["cancel-in-progress"] == "${{ github.event_name == 'pull_request' }}", name
+        assert conc["group"].endswith("-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}"), name
     for f in sorted(WF.glob("*.yml")):
         for j, d in _load(f.name)["jobs"].items():
             assert "timeout-minutes" in d, (f.name, j)
@@ -485,3 +490,24 @@ def test_the_mutation_jobs_skip_their_setup_when_the_pr_changes_nothing_they_mut
         # only a "no" skips: a gate that broke (no output) runs the part as before
         assert all(st.get("if") == "steps.gate.outputs.run != 'false'" for st in steps[2:]), name
         assert any(st.get("uses") == "./.github/actions/app-setup" for st in steps[2:])
+
+
+def test_ci_fast_runs_each_named_fast_fail_step_and_only_ci_provable_ones():
+    """(T1493 A3, G1/G2) docs-ci's `ci-fast` runs scripts/fast-fail.sh limited to the steps no other CI job runs. Each
+    name it lists matches exactly one fast-fail step (a renamed step would silently drop out of CI), none is a
+    `data:` step or another machine-state one (G2: they read this Mac), and it runs on every pull request with the
+    PR's base. Mutation: rename a step in fast-fail.sh, or add "data: " to the list -> fails."""
+    doc = _load("docs-ci.yml")
+    pattern = re.compile(doc["env"]["CI_FAST_STEPS"])
+    text = (WF.parents[1] / "scripts" / "fast-fail.sh").read_text()
+    steps = re.findall(r'^step "([^"]+)"', text, re.M)
+    hit = [s for s in steps if pattern.search(s) and not s.startswith("selftest")]
+    names = doc["env"]["CI_FAST_STEPS"].strip("^()").split("|")
+    assert len(hit) == len(names) == 6, (hit, names)
+    machine_state = ("data: ", "heavy.sh shell test", "every curated cut label", "every classified water")
+    assert not [s for s in hit if s.startswith(machine_state)], hit
+    job = doc["jobs"]["ci-fast"]
+    run = [s for s in job["steps"] if s.get("run") == "bash scripts/fast-fail.sh"]
+    assert len(run) == 1 and run[0]["env"]["FAST_FAIL_ONLY"] == "${{ env.CI_FAST_STEPS }}"
+    assert run[0]["env"]["FAST_FAIL_BASE"] == "${{ github.event.pull_request.base.sha }}"
+    assert run[0]["env"]["FAST_FAIL_ALL"] == "1"                            # every failure listed, not the first

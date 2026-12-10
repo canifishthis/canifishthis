@@ -64,8 +64,8 @@ AREAS: dict[str, list[str]] = {
              # (T1081) the size guard: it reads every markdown file's length and each package's README / manifest
              "app/tools/check-size.mjs", "app/tools/check-size.test.ts", "*.md", "**/*.md", "pipeline/*/__init__.py",
              "app/apps/*/package.json", "app/packages/*/package.json", "app/workers/*/package.json",
-             ".github/workflows/docs-ci.yml", ".github/actions/app-setup/**", *_SHARED],
-    "app": ["app/**", ".github/workflows/app-ci.yml", ".github/actions/app-setup/**",
+             ".github/workflows/docs-ci.yml", ".github/actions/app-setup/**", ".github/actions/py-setup/**", *_SHARED],
+    "app": ["app/**", ".github/workflows/app-ci.yml", ".github/actions/app-setup/**", ".github/actions/py-setup/**",
             "pipeline/deliver/bundle/schema.sql", "pipeline/deliver/bundle/indexes.sql",
             # (T995 review) what app/tools tests read outside app/: derived by test_workflow_pins.py, which fails when
             # one reads a path this list misses
@@ -94,7 +94,8 @@ AREAS: dict[str, list[str]] = {
                      "data/curated/dfo_salmon/**", "data/source/eccc/hydrometric_stations.json", "scripts/update-hydat.sh",
                      "deploy/**",
                      "requirements.txt", "constraints.txt",
-                     ".github/workflows/feeds-worker-ci.yml", ".github/actions/app-setup/**", *_SHARED],
+                     ".github/workflows/feeds-worker-ci.yml", ".github/actions/app-setup/**",
+                     ".github/actions/py-setup/**", *_SHARED],
     "pipeline": ["pipeline/**", "data/**", "config.yaml", "project_config.py",
                  "requirements.txt", "constraints.txt",
                  # (T535) the review app's backend tests and the path gate's own dirs live here; fast-fail runs both too
@@ -115,7 +116,7 @@ AREAS: dict[str, list[str]] = {
 
 #: (T998) area -> the jobs of its workflow that run on EVERY pull request, whatever it touched (no `changes` gate):
 #: docs-ci's Conventional Commits check of the PR's commits and title (app/tools/check-commits.mjs)
-EVERY_PR = {"docs": ["commits"]}
+EVERY_PR = {"docs": ["commits", "ci-fast"]}
 #: (T998) the pull_request event types docs-ci runs on: the defaults, and `edited` (a re-run reads the old title)
 PR_TYPES = {"docs": ["opened", "synchronize", "reopened", "edited"]}
 

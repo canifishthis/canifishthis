@@ -20,11 +20,6 @@ runs:
       shell: bash
       working-directory: app
       run: pnpm install --frozen-lockfile
+    # the repo's `.venv` the generated-file checks and the Python-reading tests run with; (T1493 A3) cached on its inputs
     - if: inputs.python != 'false'
-      uses: actions/setup-python@v6
-      with: { python-version: "3.13", cache: pip, cache-dependency-path: "requirements.txt\nconstraints.txt" }
-    - if: inputs.python != 'false'
-      name: Python venv for the generated-file checks and the Python-reading tests
-      shell: bash
-      working-directory: ${{ github.workspace }}
-      run: python -m venv .venv && .venv/bin/pip install -r requirements.txt -c constraints.txt
+      uses: ./.github/actions/py-setup
