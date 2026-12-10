@@ -111,8 +111,13 @@ Each item ships on its own, with its gate; item 0's table first, then items 1, 2
   −15 %, 9.1 min; target −40 % missed: runner queueing and unbalanced vitest legs); #737 front door; #740 per-unit
   line budgets (README cap 130); #738 phone-shot; #745 dropped-click flakes (10/224 → 0/168); #746 RPC-timeout
   rerun tool; #747 lane B notes. #739 claim refs in the queue.
-- Merge queue: wait 0 → 1 min (ruleset 14082789; groups were already max 5 / min 1). `ci ok` becomes the required
-  check, replacing the four `… ok`, when its PR merges (coordinator does it).
+- Merge queue: wait 0 → 1 min (ruleset 14082789; groups max 5 / min 1). Only required check: `ci ok` (#750).
+- 2026-12-10, wave 2 merged: #739 claim refs; #749 shard times; #750 `ci ok`; #751 preflight inputs + G2 tags; #752
+  vitest slow tier; #754 quarantine; #755 #757 #759 #761 flakes; #756 rerun tool on CI; #758 frozen review fixtures;
+  #760 release resume, follows on the candidate; #762 pins, SEO before upload, changelog archive, rollback-data; #763
+  release tests off the live fixtures. Lanes C, D done. Held: #753 (re-cut after #752).
+- `ledger.mjs --claim-ref` / `--note` failed on every Mac with hooks on (pre-push refused the claim commit's message,
+  told as "already claimed"): they push `--no-verify`; any other push failure prints as itself.
 - Red-then-green: ≤19.4 % (25/129 gates 12-05..12-09, upper bound: gate-history has no tree hash). Measured by tree
   from gate-log.jsonl from now on; step 3 waits for <5 % over a week.
 

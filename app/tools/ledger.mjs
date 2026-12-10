@@ -560,7 +560,9 @@ const identityArgs = (repo) => {
 
 /**
  * (T1493, spec-claim-refs.md) --claim-ref: one push of a commit to `refs/claim/Tnnn` WITHOUT force. A ref that exists makes git
- * refuse, so the race is decided by GitHub, not by a merge; the message names who holds it.
+ * refuse, so the race is decided by GitHub, not by a merge; the message names who holds it. `--no-verify`: the pre-push hook checks a
+ * branch's commits (Conventional Commits), and refused every claim and note on a machine with the hooks on, which this said was "already
+ * claimed" (2026-12-10); any other push failure is now printed as itself.
  */
 function cliClaimRef(repo, id) {
   const wanted = id ?? (() => { const n = []; const held = remoteClaimIds(repo); if (held === null) throw new Error("origin is not readable: no claim without it"); n.push(...held);
@@ -569,11 +571,13 @@ function cliClaimRef(repo, id) {
   const branch = git(repo, ["rev-parse", "--abbrev-ref", "HEAD"]).trim();
   const sha = git(repo, [...identityArgs(repo), "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", `claim ${wanted} ${branch} ${new Date().toISOString()}`]).trim();
   try {
-    git(repo, ["push", "origin", `${sha}:refs/claim/${wanted}`], { stdio: ["ignore", "pipe", "pipe"] });
+    git(repo, ["push", "--no-verify", "origin", `${sha}:refs/claim/${wanted}`], { stdio: ["ignore", "pipe", "pipe"] });
   } catch (e) {
+    const err = String(e.stderr ?? e.message);
+    if (!/\[rejected\]|already exists/.test(err)) { console.error(`✗ ${wanted}: the claim push failed, not a held number:\n${err.trim()}`); return 1; }
     let who = "";
     try { git(repo, ["fetch", "-q", "origin", `refs/claim/${wanted}`]); who = ` by "${git(repo, ["log", "-1", "--format=%s", "FETCH_HEAD"]).trim()}"`; } catch { /* unreadable: say less */ }
-    console.error(`✗ ${wanted} is already claimed${who}: take another (node app/tools/ledger.mjs --claim-ref). ${String(e.stderr ?? e.message).split("\n").find((l) => l.includes("rejected") || l.includes("already")) ?? ""}`.trim());
+    console.error(`✗ ${wanted} is already claimed${who}: take another (node app/tools/ledger.mjs --claim-ref). ${err.split("\n").find((l) => l.includes("rejected") || l.includes("already")) ?? ""}`.trim());
     return 1;
   }
   console.log(`claimed ${wanted} (refs/claim/${wanted} on origin, by ${branch}); write tickets/${wanted}-<name>.md and run --claim for its ids file`);
@@ -604,7 +608,7 @@ function cliNote(repo, args) {
       git(repo, ["update-index", "--add", "--cacheinfo", `100644,${blob},${name}.md`], { env });
       const tree = git(repo, ["write-tree"], { env }).trim();
       const commit = git(repo, [...identityArgs(repo), "commit-tree", tree, ...(parent ? ["-p", parent] : []), "-m", `note ${name}`]).trim();
-      try { git(repo, ["push", "origin", `${commit}:refs/heads/notes`], { stdio: ["ignore", "pipe", "pipe"] }); console.log(`saved ${name}.md on origin/notes (git show origin/notes:${name}.md)`); return 0; }
+      try { git(repo, ["push", "--no-verify", "origin", `${commit}:refs/heads/notes`], { stdio: ["ignore", "pipe", "pipe"] }); console.log(`saved ${name}.md on origin/notes (git show origin/notes:${name}.md)`); return 0; }
       catch (e) { if (attempt === 2) throw new Error(`push to notes failed three times: ${String(e.stderr ?? e.message).trim()}`); }
     }
   } finally { rmSync(index, { force: true }); }

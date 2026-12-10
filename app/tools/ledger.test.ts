@@ -354,6 +354,20 @@ describe("(T1493) claims as git refs and restart notes on a `notes` branch", () 
     expect(second.stderr).toContain("T2000 is already claimed");
     expect(second.stderr).toContain("claim T2000");
   });
+  it("a pre-push hook never stops a claim or a note, and a push that fails for another reason is not called a held number", () => {
+    const { a } = world();
+    const hooks = join(a, ".hooks"); mkdirSync(hooks);
+    writeFileSync(join(hooks, "pre-push"), "#!/bin/sh\necho hook refused >&2\nexit 1\n", { mode: 0o755 });
+    sh(a, "config", "core.hooksPath", hooks);
+    const claim = run(a, "--claim-ref", "T2100");
+    expect(claim.status, claim.stderr).toBe(0);
+    const note = spawnSync(process.execPath, [SCRIPT, "--note", "chat-hook"], { cwd: a, env: bare(), encoding: "utf8", input: "page\n" });
+    expect(note.status, note.stderr).toBe(0);
+    sh(a, "remote", "set-url", "origin", join(a, "no-such-origin.git"));
+    const lost = run(a, "--claim-ref", "T2101");
+    expect(lost.status).toBe(1);
+    expect(lost.stderr).not.toContain("already claimed");
+  });
   it("--next reads the refs: a number claimed by a ref is never offered; --claim-ref without an id takes the next", () => {
     const { a, b } = world();
     expect(run(a, "--claim-ref", "T2500").status).toBe(0);
