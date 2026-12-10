@@ -1209,6 +1209,8 @@ def test_a_missing_stage_7_input_stops_preflight_before_the_build(world, capsys)
     assert "[1/7] preflight FAILED" in err and _names(world) == [] and _latest(world) == LIVE
     world["inputs"] = []
     assert _staging() == 0 and "upload" in _names(world)
+    world["inputs"] = ["`gh auth status` failed (rc=1)"]          # (review) a rerun after the upload asks none of them
+    assert _staging() == 0 and "not asked, the release is uploaded already" in capsys.readouterr().out
 
 
 def test_the_rehearsal_walks_every_stages_checks_and_lists_the_stops(world, capsys):

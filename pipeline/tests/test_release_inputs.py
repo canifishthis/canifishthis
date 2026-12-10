@@ -21,7 +21,7 @@ def test_every_local_input_the_upload_names_is_asked_in_preflight():
     asked = [str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p) for _, p, _, _ in R.STAGE7_INPUTS]
     # the inputs' paths are read through GENERATED: in this checkout they sit under ROOT/data/generated
     asked = [re.sub(r"^.*?(data/generated/)", r"\1", a) for a in asked]
-    covered = [n for n in named if any(n == a or n.startswith(a + "/") or a.startswith(n + "/") for a in asked)
+    covered = [n for n in named if any(n == a or n.startswith(a + "/") for a in asked)
                or any(n == b or n.startswith(b + "/") for b in R.BUILT_FOR_STAGE7)]
     assert named, "upload.sh names no local input: the pattern above no longer reads it"
     assert covered == named, f"upload.sh reads {sorted(set(named) - set(covered))}: add each to release.STAGE7_INPUTS"

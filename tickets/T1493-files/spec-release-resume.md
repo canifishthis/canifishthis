@@ -46,14 +46,15 @@ A failure in either is named by test (`FAILED path::test` from each chunk's outp
 Every local input stage 7 reads, at stage 1 instead of after a 20-minute follows stage (0.12.0: `hydat_daily` was
 found at the upload): the HYDAT daily folder, the gauge feeds and `clim.json`, the DFO feed folder, the run-timing
 base, the basemap file the sidecar names (its bytes), sql.js's two wasm files, `gh auth status`, the rclone remote
-`r2:`. One list, `release.STAGE7_INPUTS`; a test reads `deploy/staging/upload.sh` and fails when the script names a
+`r2:`. A folder counts only when it holds a file (an empty HYDAT or DFO folder is a broken input, not a quiet
+one). Not asked once the candidate is uploaded (a rerun then runs only the smoke or the tags). One list, `release.STAGE7_INPUTS`; a test reads `deploy/staging/upload.sh` and fails when the script names a
 local input the list does not.
 
 ## fast-fail kinds (G2)
 
 Each fast-fail step is CI-provable (reads only the tree) or machine-state (reads this Mac: data, LATEST, macOS tools).
 `data: …` steps are machine-state; the others are listed by name in fast-fail.sh `MACHINE_STATE`.
-`FAST_FAIL_KINDS=1 scripts/fast-fail.sh` prints `<kind><TAB><step>` for every step and runs none. A later proof may
+`FAST_FAIL_KINDS=1 scripts/fast-fail.sh` prints `<kind><TAB><step>` for every step, runs none and exits 3 (never a pass). A later proof may
 skip only `ci` steps (step 7); `test_fast_fail_kinds` pins the machine-state list.
 
 ## Not in this spec

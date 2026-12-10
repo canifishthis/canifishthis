@@ -22,7 +22,8 @@ def _kinds(tmp_path: Path) -> dict[str, str]:
     log = tmp_path / "gate-log.jsonl"
     got = subprocess.run(["bash", str(SCRIPT)], cwd=ROOT, capture_output=True, text=True, timeout=120,
                          env={**os.environ, "FAST_FAIL_KINDS": "1", "FAST_FAIL_BASE": "HEAD", "GATE_LOG": str(log)})
-    assert got.returncode == 0, got.stdout + got.stderr
+    assert got.returncode == 3, got.stdout + got.stderr          # never a pass: nothing ran
+    assert "no step ran" in got.stderr and "── " not in got.stdout and "   ok (" not in got.stdout
     assert not log.exists(), "listing the kinds ran a gate: it wrote a gate-log line"
     rows = [ln.split("\t", 1) for ln in got.stdout.splitlines() if "\t" in ln]
     assert all(k in ("ci", "machine") for k, _ in rows), rows
@@ -33,7 +34,6 @@ def test_every_step_has_a_kind_and_none_runs(tmp_path):
     kinds = _kinds(tmp_path)
     steps = re.findall(r'(?m)^step "([^"]+)"', SCRIPT.read_text(encoding="utf-8"))
     assert steps and sorted(kinds) == sorted(steps)
-    assert "   ok (" not in "".join(kinds), "a step ran"
 
 
 def test_the_machine_state_steps_are_the_data_steps_and_the_named_ones(tmp_path):

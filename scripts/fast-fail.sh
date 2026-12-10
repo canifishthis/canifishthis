@@ -53,7 +53,7 @@ ran=0; not_run=0; data_left=0; failed=()
 # proves it. Machine-state (`machine`): it reads THIS Mac (its data, LATEST, the corpus on disk, macOS tools), so no
 # tree proof ever stands in for it. Every `data: …` step is machine-state; the others are named here. Only a `ci` step
 # may ever be skipped by a proof (plan step 7). `FAST_FAIL_KINDS=1 scripts/fast-fail.sh` prints `<kind><TAB><step>`
-# for every step and runs none; pipeline/tests/test_fast_fail_kinds.py pins this list.
+# for every step, runs none and exits 3 (never a pass); pipeline/tests/test_fast_fail_kinds.py pins this list.
 MACHINE_STATE=(
   "heavy.sh shell test (heavy.sh changed)"                              # memory_pressure, sysctl: macOS only
   "every curated cut label names a place"                               # --with-data: the live atlas on this Mac
@@ -106,7 +106,8 @@ ff_on_exit() {
 trap 'ff_on_exit $?' EXIT
 finish() {
   local f
-  [[ -n ${FAST_FAIL_KINDS:-} ]] && exit 0      # (G2) the kinds were listed; nothing ran
+  # (G2) the kinds were listed and NOTHING RAN: exit 3, so a caller that inherited FAST_FAIL_KINDS never reads a pass
+  [[ -n ${FAST_FAIL_KINDS:-} ]] && { echo "fast-fail: FAST_FAIL_KINDS: kinds listed, no step ran (exit 3: never a pass)" >&2; exit 3; }
   [[ -n ${FAST_FAIL_REPORT:-} ]] && printf '%s\n' ${failed[@]+"${failed[@]}"} > "$FAST_FAIL_REPORT"
   if (( ${#failed[@]} )); then
     gate_line FAIL "$ran run; failed: $(IFS=';'; echo "${failed[*]}")"

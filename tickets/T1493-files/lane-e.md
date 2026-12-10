@@ -25,3 +25,8 @@ read LATEST); (2) checks stopped (the binding diff); (3) follows 1297 s, then st
   prefix; not done: the prefix also stops the step running outside the data release, which G2 does not ask. The
   tag says what it is; step 7's skip reads the tag.
 - `release.tree_key` is documented as a machine-state key (it counts untracked files).
+- Review (sonnet, one round): fixed: `FAST_FAIL_KINDS` exits 3, and the release clears it and `FAST_FAIL_SELFTEST`
+  (an inherited one would have read as a pass); the inputs check is not asked on a rerun after the upload; a
+  vacuous test assertion. Left, said: six `ci` steps run tests with `--with-data` (smoke set, silent skips, curated
+  writer, mini chain, test-env contract, make verbs); nothing found reads local state, but their `ci` tag rests on
+  those tests staying tree-only. Step 7 should re-read them before any proof skips them.

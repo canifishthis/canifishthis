@@ -391,7 +391,8 @@ def run_fast_fail(base: str | None = None, env: dict | None = None) -> tuple[int
     """`scripts/fast-fail.sh` (T483) on the console: (its return code, the name of EVERY step that failed). (T533)
     `base` = FAST_FAIL_BASE: what it checks as changed is everything since that commit, not only the unpushed commits.
     (T666 item 3) FAST_FAIL_ALL: it goes on past a failed step and reports them all (FAST_FAIL_REPORT). FAST_FAIL_ONLY
-    is cleared: a partial run inherited from the caller's shell would be recorded as a pass. (T978) FAST_FAIL_DATA: the
+    is cleared: a partial run inherited from the caller's shell would be recorded as a pass; so are (T1493 review)
+    FAST_FAIL_KINDS and FAST_FAIL_SELFTEST, which run none of the real steps. (T978) FAST_FAIL_DATA: the
     DATA-STATE steps (review marks landed, wrong saves, override ids on the live atlas, goldens vs LATEST, /changes) run
     here, in the data release — an app build's or a lane's fast-fail leaves them out, so it never fails on this
     machine's data."""
@@ -400,7 +401,7 @@ def run_fast_fail(base: str | None = None, env: dict | None = None) -> tuple[int
         report = Path(td) / "failed.txt"
         rc = run_cmd(["bash", "scripts/fast-fail.sh"],
                      env={**(env or {}), "FAST_FAIL_BASE": base or "", "FAST_FAIL_ALL": "1", "FAST_FAIL_ONLY": "",
-                          DATA_STEPS: "1", "FAST_FAIL_REPORT": str(report)})
+                          "FAST_FAIL_KINDS": "", "FAST_FAIL_SELFTEST": "", DATA_STEPS: "1", "FAST_FAIL_REPORT": str(report)})
         failed = [ln for ln in report.read_text(encoding="utf-8").splitlines() if ln.strip()] if report.is_file() else []
     return rc, failed
 
@@ -1572,7 +1573,12 @@ def inputs_problems() -> list[str]:
 
 def check_inputs(ctx: Ctx) -> Finding:
     """(T1493 step 6) stage 7's local inputs and tools, at stage 1 (`inputs_problems`): found in the first seconds, not
-    after the build and the follows."""
+    after the build and the follows. (review) Not asked when the candidate is uploaded already and `--reupload` is not
+    given: a rerun then runs only the smoke or the tags, which read none of them."""
+    r = ((ctx.led.get("releases") or {}).get(read_pointer("CANDIDATE") or ctx.live or "") or {})
+    if (r.get("uploaded_at") or r.get("staged_at")) and not ctx.reupload:
+        return Finding(True, f"the staging upload's inputs: not asked, the release is uploaded already "
+                       f"({r.get('uploaded_at') or r.get('staged_at')}); --reupload asks them")
     bad = inputs_problems()
     if bad:
         return Finding(False, f"{len(bad)} input(s) the staging upload reads are not ready:"
