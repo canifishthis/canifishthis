@@ -1,9 +1,9 @@
 # T1410 — Faster atlas and deliver: deliver keyed per output, the slow atlas steps on more cores
-Status: OPEN — left (Claude): the design look (step 1), then the owner's pick.
+Status: DROPPED — folded into T1493 step 13 (owner 2026-12-09: "fold it in"; "ci/cd first then the data build right after then 0.12.1"); its open work is in tickets/T1493-files/audit2.md.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1410 | Faster atlas and deliver: deliver keyed per output, the slow atlas steps on more cores | OPEN | — | design look (Claude), then owner pick |
+| T1410 | Faster atlas and deliver: deliver keyed per output, the slow atlas steps on more cores | DROPPED | — | folded into T1493 step 13 (T1493-files/audit2.md) |
 
 Source: owner 2026-12-04: "the atlas build and stuff was super slow before too"; answer "File both, do easy now"
 (the easy wins are T1409; this one needs a design look first because it can change output).

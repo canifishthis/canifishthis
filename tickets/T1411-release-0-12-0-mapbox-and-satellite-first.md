@@ -80,7 +80,7 @@ steps better too so we avoid pr churn ... like all small ui etc etc together". O
 6. Just before the cut: T1196, then T1191 + T1425 (data build, binding diff to the owner), T1199, T883's rest (Python's list); last, after all changes, T1276's data-only staging rehearsal, then tag `v0.12.0-rc.1` and upload it to Play internal and TestFlight internal, not Play closed until the owner has tested internal (owner 2026-12-08).
 Then the cut (owner's): the phone pass (T1073, T1338, T1354, T1317), T1414's cut list.
 
-0.12.1 (the patch after): T1493 first (T1300, T1265, T1135, T1144, T1193, T1174 folded into it 12-09; T1141 in part); performance T1376 (measured on Mapbox first), T733 (owner 2026-12-08) and T1154's bench; T1386;
+0.12.1 (the patch after), owner 12-09 order: T1493 CI/CD, then the data build (T1410 folded into it), then 0.12.1's own work (T1300, T1265, T1135, T1144, T1193, T1174 folded into it 12-09; T1141 in part); performance T1376 (measured on Mapbox first), T733 (owner 2026-12-08) and T1154's bench; T1386;
 T1164; tooling medium T1103, T1135, T1144, T1193, T560, T667, T1455, T558, T1174, T1141, T1074, T1166, T404/T240;
 T1413 as lanes pass; T1462 (owner 2026-12-08). Postponed past 0.12: the Mapbox nonprofit application (T1155).
 Step 2 is closed: corridors built; T79's corridor half done, pools parked; the web has no corridor (tests `map-props-gate.test.ts`, `layers.test.ts`).

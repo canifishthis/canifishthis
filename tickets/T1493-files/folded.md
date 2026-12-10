@@ -24,6 +24,7 @@ the archive. Owner decisions recorded in them still hold and are listed at the e
 | T1193 scripts and repo usability | Makefile PRs 4-6, index pages | 5 |
 | T1228 two markdown budgets conflict | "(b) checked on main only" | 5 |
 | T1308 tickets get their own line budget | split ticket lines from docs budget | 5 |
+| T1410 faster atlas and deliver | design look, then the owner's pick (audit2.md); after CI/CD, before 0.12.1 | 13 |
 | T1490 changelog keeps the newest two | `changelog_with` archive + test | 6 |
 
 ## Folded in part (the ticket stays open for the rest)
@@ -39,8 +40,7 @@ the archive. Owner decisions recorded in them still hold and are listed at the e
 | T1387 secrets in one cloud store | new Mac / restart in one step (`make setup`) | the store choice |
 | T404 / T240 prod switch, launch list | workflow production option, PROD_R2 secrets, tag rules | prod stays the owner's (A7) |
 
-Kept apart: T1453, T1454, T1456 (flake fixes in flight: finish them), T1455 (test path constants), T1410 (data
-build speed, owner: separate), T1448 (in review), and the store/compliance tickets.
+Kept apart: T1453, T1454, T1456 (flake fixes in flight: finish them), T1455 (test path constants), T1448 (in review), and the store/compliance tickets.
 
 ## Owner decisions that still hold
 
