@@ -74,7 +74,8 @@ try {
   // the key: the shared debug key every test-bed APK is signed with (Expo's template key, prebuilt by session.sh) or the main checkout's copy
   const keys = [path.join(MOBILE, 'android/app/debug.keystore'), path.join(git('worktree', 'list', '--porcelain').split('\n')[0].replace(/^worktree /, ''), 'app/apps/mobile/android/app/debug.keystore'),
                 path.join(os.homedir(), '.android/debug.keystore')].filter((k) => fs.existsSync(k));
-  const certOf = (apk) => run(path.join(bt, 'apksigner'), ['verify', '--print-certs', apk]).split('\n').find((l) => /certificate SHA-256 digest/.test(l)) ?? '';
+  // the digest only: the line's prefix names the signature scheme (V2 / V3.0), which differs between Gradle's and ours
+  const certOf = (apk) => /certificate SHA-256 digest: ([0-9a-f]{64})/.exec(run(path.join(bt, 'apksigner'), ['verify', '--print-certs', apk]))?.[1] ?? '';
   const want = certOf(base);
   let signed = false;
   for (const ks of keys) {
