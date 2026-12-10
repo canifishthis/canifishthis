@@ -39,7 +39,8 @@ BASE=release/x.y`. Never push to `main`, never merge by hand.
 `make release` prints the whole path from `docs/runbooks/release-by-hand.md`: Step 0 the version, 1 the "What's new"
 bullets, 2 rehearse, 3 the data release to staging, 4 the staging website and feeds worker, 5 look at staging yourself,
 6 the phone builds (Play internal and TestFlight internal). Stop after Step 6: Step 7 is production.
-`make rc` and `make rollback-data` print where they stand; they run nothing yet (T1493 steps 6 and 8).
+`make rc` runs Steps 3, 4 and 6 in order with one build number for both stores (`DRY=1` rehearses; it prints the
+next command and the testers' "What to test"). `make rollback-data` puts staging's data back one release.
 
 ## When something goes wrong
 

@@ -26,7 +26,7 @@
 # already uploaded (app/dist/aab/play.json), e.g. after an expired Cloudflare login stopped it after the Play upload.
 #
 # (T267) --play: Google Play INTERNAL TESTING instead of the sideload page. Bumps android.versionCode (= ios.buildNumber)
-# in app.json past max(app.json, ~/.canifishthis/play-last-version-code, the highest code Play holds) and commits ONLY
+# in app.json to the shared build counter's next (T1493 step 8: above app.json, both stores, Play) and commits ONLY
 # app.json (refuses when app.json has uncommitted edits), then builds that HEAD as an AAB (bundleRelease) signed with the
 # UPLOAD key named by ~/.canifishthis/upload-keystore.properties (plugins/with-upload-signing.js; the build refuses an AAB
 # not signed by upload_certificate.pem), and uploads it to the internal track (deploy/staging/play-upload.py, service
@@ -395,8 +395,11 @@ if [[ -n $PLAY ]]; then
   if [[ -z $NOUP && -z $DRY ]]; then
     ONPLAY=$(.venv/bin/python deploy/staging/play-upload.py --package $PKG --max-version-code) || { echo "could not ask Play for its versionCodes" >&2; exit 1; }
   fi
-  NEXT=$(( (CUR > LAST ? CUR : LAST) )); NEXT=$(( (NEXT > ONPLAY ? NEXT : ONPLAY) + 1 ))
-  echo "versionCode: app.json $CUR, last Play build $LAST, on Play $ONPLAY -> $NEXT"
+  # (T1493 step 8) one counter for both stores, only rising (pipeline/build_counter.py): a number `make rc` claimed
+  # (BUILD_NUMBER) is checked against Play, else the next one is claimed; a dry run only peeks
+  if [[ -n ${BUILD_NUMBER:-} ]]; then NEXT=$(.venv/bin/python -m pipeline.build_counter check "$BUILD_NUMBER" --platform android --floor "$ONPLAY") || exit 1
+  else NEXT=$(.venv/bin/python -m pipeline.build_counter "$([[ -n $DRY ]] && echo peek || echo claim)" --floor "$ONPLAY") || exit 1; fi
+  echo "versionCode: app.json $CUR, last Play build $LAST, on Play $ONPLAY -> $NEXT (build counter)"
   # (T538) the bump is made in the build's worktree (below) and committed only after the AAB passed its checks
 fi
 SHA_FULL=$(git rev-parse HEAD)

@@ -156,9 +156,10 @@ prod: ## production is the owner's: prints his command (AGENTS A7); runs nothing
 	@echo "  the data:     CONFIRM_PROD=<r-id> $(PY) -m pipeline release --prod <r-id>"
 	@echo "  every step:   docs/runbooks/release-by-hand.md, Step 7"
 
-# rc is a stub until its step lands (T1493 step 8): it prints the plan and runs nothing.
-rc: ## a release candidate (not built yet: plan step 8): prints where it stands; runs nothing
-	@echo "make rc is not built yet (T1493 step 8). Today: docs/runbooks/release-by-hand.md, or 'make release' for the steps."
+# (T1493 step 8) the release path in order on the Mac (pipeline/rc.py): never the parser, never production (A7)
+rc: ## a release candidate to Play internal + TestFlight internal, one build number (DRY=1 rehearses; FROM=<step> BUILD_NUMBER=<n> resumes)
+	@$(need_py)
+	$(PY) -m pipeline.rc --python "$(PY)" $(if $(DRY),--dry-run) $(if $(FROM),--from $(FROM)) $(if $(BUILD_NUMBER),--build-number $(BUILD_NUMBER))
 
 rollback-data: ## put staging's data back one release (G11 refuses an unreadable one): a dry run; GO=1 does it. Prod: prints the owner's command
 	@$(need_py)

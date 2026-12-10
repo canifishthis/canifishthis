@@ -48,8 +48,8 @@
 # Before the first run, in App Store Connect: My Apps → + → New App, platform iOS, bundle id ca.canifishthis.app (register
 # it at developer.apple.com → Identifiers if it is not offered), the name, primary language English (Canada), SKU any.
 #
-# The build number: max(app.json ios.buildNumber, testflight-last-build) + 1, set in the WORKTREE's app.json only (never
-# committed: Play's versionCode keeps its own count); the version (CFBundleShortVersionString) is app.json's expo.version.
+# The build number: (T1493 step 8) the shared build counter's next (pipeline/build_counter.py, above every app.json and
+# store number), set in the WORKTREE's app.json only (never committed here: the Play build commits the same number); the version (CFBundleShortVersionString) is app.json's expo.version.
 #
 # (T888, T894) THE iPHONE'S VERSION FILES, after a successful upload: app/ios/<version>.json {version, build, sha, date,
 # notes} — ONE PER VERSION — then app/ios/appstore.json (the same content: the last upload, what 0.8.1 / 0.8.2-before-T894
@@ -161,7 +161,10 @@ need() { [[ -s $1 ]] || { echo "missing $1 — $2" >&2; exit 2; }; }
 TEAM_FILE=$SECRETS/ios-team-id KEY_FILE=$SECRETS/asc-api-key.json LAST_FILE=$SECRETS/testflight-last-build
 APP_BUILD=$(node -p "require('./$M/app.json').expo.ios.buildNumber")
 LAST=$( [[ -s $LAST_FILE ]] && cat "$LAST_FILE" || echo 0 )
-BUILD_NO=$(( (APP_BUILD > LAST ? APP_BUILD : LAST) + 1 ))
+# (T1493 step 8) one counter for both stores, only rising (pipeline/build_counter.py): a number `make rc` claimed
+# (BUILD_NUMBER) is checked, else the next is claimed; a dry run or an --unsigned archive (never uploaded) only peeks
+if [[ -n ${BUILD_NUMBER:-} ]]; then BUILD_NO=$(.venv/bin/python -m pipeline.build_counter check "$BUILD_NUMBER" --platform ios) || exit 1
+else BUILD_NO=$(.venv/bin/python -m pipeline.build_counter "$([[ -n $DRY ]] || has --unsigned && echo peek || echo claim)") || exit 1; fi
 VER=$(node -p "require('./$M/app.json').expo.version")
 # (T894) the version names its file (app/ios/<version>.json): only a plain x.y.z, the form the app reads (storeVersionFileUrl)
 [[ $VER =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "build-ios-testflight: app.json's version '$VER' is not x.y.z" >&2; exit 2; }

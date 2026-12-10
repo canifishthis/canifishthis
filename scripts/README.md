@@ -64,7 +64,7 @@ What each `make` verb (the root `Makefile`) calls; `make help` prints the list:
 | verb | calls |
 |---|---|
 | `setup` / `fetch-data` | `front-door.sh setup` (main: `bootstrap.sh --setup-only`; a worktree: `worktree-setup.sh`) / `bootstrap.sh` (the 16 GB of pins) |
-| `lane` `lanes` `sync` `pr` `why-red` `clean` `doctor` | `front-door.sh <verb>` (T1493 step 5; `pr` ends in `before_pr.sh --enqueue`); `rc` `rollback-data` print only |
+| `lane` `lanes` `sync` `pr` `why-red` `clean` `doctor` | `front-door.sh <verb>` (T1493 step 5; `pr` ends in `before_pr.sh --enqueue`); `rc` runs `python -m pipeline.rc` (T1493 step 8: release, site, one build number, Play + TestFlight internal); `rollback-data` a dry run unless `GO=1` |
 | `note` | `ledger.mjs --note` (a restart page to the `notes` branch, no PR); `ledger.mjs --claim-ref` claims a ticket number as `refs/claim/Tnnn`; `regen-merge.sh` is the `merge=regen` driver (installed by `make setup`) |
 | `test` = `test-py` + `test-app` | `heavy.sh` + `pytest-chunked.sh -- -q` / `heavy.sh` + `pnpm -C app exec vitest run`; with `ARGS`, pytest / vitest on them |
 | `check` / `test-all` | `before_push.py $ARGS` / `heavy.sh` + `test-full.sh` |
