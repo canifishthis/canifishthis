@@ -58,7 +58,7 @@ def test_no_workflow_has_a_schedule():
 
 def test_ci_jobs_have_timeouts_and_the_ci_workflows_cancel_superseded_runs():
     app, pipe = _load("app-ci.yml"), _load("pipeline-ci.yml")
-    assert {j: d["timeout-minutes"] for j, d in app["jobs"].items()} == {"changes": 5, "gates": 20, "vitest": 25,
+    assert {j: d["timeout-minutes"] for j, d in app["jobs"].items()} == {"changes": 5, "gates": 20, "vitest": 25, "vitest-slow": 25,
                                                                          "bundles": 15, "ok": 5}
     assert pipe["jobs"]["check"]["timeout-minutes"] == 30
     # the slowest tests are printed, so a slow run names its tests (a 2x slower runner and a slow test look alike)
@@ -114,7 +114,7 @@ def test_app_ci_is_parallel_jobs_and_no_step_masks_another():
     """(T993) one failing step used to skip the worker suite and the bundles (a red `pnpm check` hid 0.8.5 stop 4 for
     20.9 h): the checks are jobs of their own, and the two bundle steps both run."""
     app = _load("app-ci.yml")["jobs"]
-    assert set(app) == {"changes", "gates", "vitest", "bundles", "ok"}
+    assert set(app) == {"changes", "gates", "vitest", "vitest-slow", "bundles", "ok"}
     assert all(d["needs"] == "changes" for j, d in app.items() if j not in ("changes", "ok"))   # no job waits on another
     app = {j: d for j, d in app.items() if j not in ("changes", "ok")}
     runs = {j: [s.get("run", "") for s in d["steps"]] for j, d in app.items()}
@@ -129,28 +129,36 @@ def test_app_vitest_is_sharded_and_every_file_runs_in_exactly_one_leg():
     everywhere else): a `/4` typed beside a 3-leg matrix would leave a quarter of the files unrun with every leg green.
     No leg cancels another (each one's failures are listed); each leg proves the slices partition the file list before
     it runs, and that it ran its slice after (tools/vitest-shards.mjs, whose own tests plant the faults); `app ok` needs
-    the job, whose result is every leg's (test_every_ci_workflow_runs_on_every_pr_and_ends_in_one_required_check)."""
-    job = _load("app-ci.yml")["jobs"]["vitest"]
-    legs = job["strategy"]["matrix"]["shard"]
-    assert legs == list(range(1, len(legs) + 1)) and len(legs) >= 2, legs
-    assert job["strategy"]["fail-fast"] is False and set(job["strategy"]) == {"fail-fast", "matrix"}
-    assert set(job["strategy"]["matrix"]) == {"shard"}                     # no other axis multiplies the legs
-    assert job["name"] == "vitest (${{ matrix.shard }}/${{ strategy.job-total }})"
-    runs = [s["run"] for s in job["steps"] if "run" in s]
-    n = "${{ strategy.job-total }}"
-    assert runs == [f"node tools/vitest-shards.mjs {n}",
-                    # (T1493 A item 4) one rerun only for the worker RPC timeout with every test passed (G14)
-                    f"node tools/vitest-rpc-rerun.mjs --shard=${{{{ matrix.shard }}}}/{n} --json-out ../vitest-shard.json",
-                    f"node tools/vitest-shards.mjs {n} --ran ${{{{ matrix.shard }}}} ../vitest-shard.json",
-                    # (T1493 step 0) the leg's slowest tests on its summary (measurement only)
-                    "python3 ../scripts/gate_log.py slowest ../vitest-shard.json"], runs
-    ran = [s for s in job["steps"] if "--ran" in s.get("run", "")]
-    assert ran and ran[0]["if"] == "${{ !cancelled() }}"                     # it reports after a red test step too
-    assert all(s.get("if") == "${{ !cancelled() }}" for s in job["steps"][job["steps"].index(ran[0]):])
-    # (T866 review) a red leg is a red job: `continue-on-error` on the job or a step would make a failed leg "success"
-    # in `needs`, and `app ok` would pass over it
-    assert "continue-on-error" not in job and not [s for s in job["steps"] if "continue-on-error" in s]
-    assert "vitest" in _load("app-ci.yml")["jobs"]["ok"]["needs"]
+    the job, whose result is every leg's (test_every_ci_workflow_runs_on_every_pr_and_ends_in_one_required_check).
+    (T1493 step 2) two jobs: `vitest` runs the fast projects (logic, render), `vitest-slow` the slow tier (the sweeps,
+    no 60 s cap) on its own legs; between them every project runs, each file in one leg of one of them."""
+    jobs = _load("app-ci.yml")["jobs"]
+    for key, projects, title in (("vitest", "--project logic --project render", "vitest"),
+                                 ("vitest-slow", "--project slow", "vitest slow")):
+        job = jobs[key]
+        legs = job["strategy"]["matrix"]["shard"]
+        assert legs == list(range(1, len(legs) + 1)) and len(legs) >= 2, legs
+        assert job["strategy"]["fail-fast"] is False and set(job["strategy"]) == {"fail-fast", "matrix"}
+        assert set(job["strategy"]["matrix"]) == {"shard"}                 # no other axis multiplies the legs
+        assert job["name"] == title + " (${{ matrix.shard }}/${{ strategy.job-total }})"
+        runs = [s["run"] for s in job["steps"] if "run" in s]
+        n = "${{ strategy.job-total }}"
+        assert runs == [f"node tools/vitest-shards.mjs {n} {projects}",
+                        # (T1493 A item 4) one rerun only for the worker RPC timeout with every test passed (G14)
+                        f"node tools/vitest-rpc-rerun.mjs {projects} --shard=${{{{ matrix.shard }}}}/{n} --json-out ../vitest-shard.json",
+                        f"node tools/vitest-shards.mjs {n} {projects} --ran ${{{{ matrix.shard }}}} ../vitest-shard.json",
+                        # (T1493 step 0) the leg's slowest tests on its summary (measurement only)
+                        "python3 ../scripts/gate_log.py slowest ../vitest-shard.json"], runs
+        ran = [s for s in job["steps"] if "--ran" in s.get("run", "")]
+        assert ran and ran[0]["if"] == "${{ !cancelled() }}"                 # it reports after a red test step too
+        assert all(s.get("if") == "${{ !cancelled() }}" for s in job["steps"][job["steps"].index(ran[0]):])
+        # (T866 review) a red leg is a red job: `continue-on-error` on the job or a step would make a failed leg
+        # "success" in `needs`, and `app ok` would pass over it
+        assert "continue-on-error" not in job and not [s for s in job["steps"] if "continue-on-error" in s]
+        assert key in jobs["ok"]["needs"]
+    # the two jobs' projects are all of vitest.config.ts's (a fourth project would run in neither)
+    names = set(re.findall(r'test: \{ name: "(\w+)"', (WF.parents[1] / "app" / "vitest.config.ts").read_text()))
+    assert names == {"logic", "render", "slow"}, names
 
 
 def test_every_workflow_has_least_privilege_and_no_input_is_spliced_into_shell():
@@ -238,7 +246,7 @@ def test_every_ci_workflow_runs_on_every_pr_and_ends_in_one_required_check():
         jobs = doc["jobs"]
         ch = jobs["changes"]
         # (T1430) the workflows with long suites also say whether a merge group's tree already passed them
-        long_jobs = {"pipeline": ["tests"], "app": ["vitest", "bundles"]}.get(area, [])
+        long_jobs = {"pipeline": ["tests"], "app": ["vitest", "vitest-slow", "bundles"]}.get(area, [])
         outputs = {"run": "${{ steps.c.outputs.run }}"}
         if long_jobs:
             outputs["suites"] = "${{ steps.c.outputs.suites }}"

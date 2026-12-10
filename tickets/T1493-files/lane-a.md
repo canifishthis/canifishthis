@@ -89,14 +89,34 @@ From `baseline.md`: 189 groups a week, 0 red, 3.0 min median wall; ~27 PRs a day
 27 × 3 min ≈ 80 queue-minutes a day, serial. Recommended: max group size 5, min 1, wait 1 min, "all entries must
 pass". Bigger groups save little while groups are green, and a red group with 5 bisects slower than it saves.
 
-### For the owner of app/tools/vitest-shards.mjs (time-balanced vitest legs)
-
-Read the step-0 artifacts `timings-app-<i>-<run>` (vitest JSON: per file `endTime - startTime`), commit
-`app/tools/vitest-times.json`, and replace `--shard=i/N` by the LPT plan's file list for leg i
-(`pipeline/tests/shard.py` `plan()` is the same rule in Python); `vitest-shards.mjs` keeps its partition proof.
-
 ## Step 2 rest (wt-t1493-a4)
 
 - **shard_times.json regenerated** from main's push run 48500164350 (after #743/#744): 623 files, 1478 s (was 619,
   1254 s, from before #744's splits). That run, on the old times: Tests step 177-252 s, jobs 204-295 s (spread 31 %,
   slowest over 270 s); the per-shard JUnit sums were 417/280/317/464 s (40 %). The new plan puts 370 s on each.
+
+## Step 2: vitest legs by measured time (wt-t1493-a7)
+
+- vitest's `--shard` gives each leg the same NUMBER of files (sorted by path hash). Main's run 48503623181: 6 legs
+  190-408 s (spread 53 %); summed file time per leg 148-466 s; the slowest files are 70-132 s (the system-text sweeps,
+  `tools/seo/site.test.ts`, `WaterScreen.sources`), so a leg's floor is ~132 s.
+- `vitest.config.ts` `sequence.sequencer` = `tools/vitest-time-sequencer.mjs` (one line in lane B's config: only the
+  shard cut changes). LPT on `tools/vitest-times.json` (1091 files, 1855 s): 309 s summed on each of 6 legs. The
+  partition proof and `--ran` go through the config's sequencer, unchanged. Refresh: `--write-times` (above).
+- Found on #753's first CI run: report times alone put 675 small files on one leg (548 s; the others 254-327 s): each
+  file costs ~1.0 s its report does not count (import, environment, collect; derived from legs of 83 and 675 files at
+  equal report time). `PER_FILE = 1.0` in the cut; predicted ~303 s a leg (58 s setup + half of 491 s), 181-183 files.
+  It was dequeued before merging.
+- Its second run (with PER_FILE): legs 245-393 s; per-leg report sums 281-399 s against a planned 310 each: one run's
+  file times move ±30 % (what shares the runner). `--write-times` now takes each file's MEAN over several runs; times
+  from 3 runs (main 48503623181, PR 753's 48514722423 and 48526343503): 1092 files, 1970 s. In-sample replay of
+  each run on the new cut: legs 296-341 s (spread 4-12 %), against 190-408 s on the hash cut.
+
+
+- Re-cut on main after #752 (slow tier): `vitest` legs run `--project logic --project render` (6 legs), a new job
+  `vitest-slow` runs `--project slow` on 2 legs (7 `*.slow.test.ts` files, 47-144 s each); both prove their own partition
+  (`vitest-shards.mjs N --project …`, repeatable, also on `--ran`), both are in `app ok`'s `needs` (so `ci ok` needs
+  nothing new: it reads the workflow's verdict). Pinned in `test_workflow_pins.py` (both jobs' steps, timeouts, the
+  three project names). Times: the six sweep entries renamed to `.slow.test.ts`; `site.days.slow.test.ts` is an
+  ESTIMATE (120 s of the old `site.test.ts` 137 s; the rest 17 s): refresh with `--write-times` after the first runs.
+  Plan on those times: fast legs 6 x 398 (load; ~257 s wall with 58 s setup), slow legs 314 / 362 (~239 s wall).
