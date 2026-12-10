@@ -181,9 +181,13 @@ describe("(T256) the chart before its envelope", () => {
   it("without a feed it waits for the series, as before", async () => {
     const { clearAnswers } = await import("./answers");
     clearAnswers();
-    const slow = { gaugeSeries: () => new Promise(() => {}) } as unknown as WaterSource;
+    // (T1493 / T1300 D) waits for the hook to have ASKED for the series (not a fixed 20 ms), then lets every update
+    // that follows settle: with the series never answered and no feed, the view can only be loading
+    const asked = vi.fn(() => new Promise(() => {}));
+    const slow = { gaugeSeries: asked } as unknown as WaterSource;
     const { result } = renderHook(() => useChartView(slow, ST, "72h", undefined, undefined, 600));
-    await new Promise((r) => setTimeout(r, 20));
+    await waitFor(() => expect(asked).toHaveBeenCalled());
+    await act(async () => {});
     expect(result.current.state).toBe("loading");
   });
 });
