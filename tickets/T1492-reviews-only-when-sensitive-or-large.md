@@ -1,10 +1,10 @@
 # T1492 — A second agent reviews a change only when it is sensitive or large
 
-Status: DONE — 2026-12-09
+Status: DONE — aef731f97
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1492 | reviews only for sensitive or large changes (AGENTS W69) | DONE | this PR | — |
+| T1492 | reviews only for sensitive or large changes (AGENTS W69) | DONE | aef731f97 | — |
 
 Source: owner 2026-12-09, verbatim: "Change out agent code so that reviews for tickets are only ever needed if it
 touches sensitive items or if they touch a lot of code. The reviewing is going through a lot of tokens".

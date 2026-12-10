@@ -92,17 +92,8 @@ W48. **Commits follow Conventional Commits, and the app version comes from them.
     - `release --cut` computes the bump from the commits since the last `v*` tag and the owner confirms it. Never
       edit app.json's version by hand. A data-only release ships from `release/data-<date>` (`--cut --data-only`).
       Build numbers only go up. 1.0.0 is the owner's call.
-
-W69. **A second agent reviews a change only when it is sensitive or large** (owner 2026-12-09: "reviews for tickets
-    are only ever needed if it touches sensitive items or if they touch a lot of code. The reviewing is going through
-    a lot of tokens"; T1492). Every change still gets the author's self-check (W46, mutation-proved tests) and its gate.
-    - **Sensitive:** it can change what an angler is told (regulations, openings and closures, reach or classification
-      rules, salmon, gauges, `data/curated/`, release checks and goldens); secrets, tokens, keys or signing; the feeds
-      worker's auth or `REPORT_SALT`; store, privacy or payment answers; guards, hooks, CI, deploy or release scripts;
-      anything that deletes or migrates user data.
-    - **Large:** more than 300 changed lines of non-test, non-generated code, or more than 10 code files.
-    - Anything else (docs, tests, small fixes, a look or wording the owner already picked) merges on its gate alone.
-    - When one is needed: one round, briefed with the owner's words and the diff, never the author's conclusions.
+W69. **A second agent reviews a change only if it is sensitive or large** (owner 2026-12-09: "only ever needed if it touches sensitive items or if they touch a lot of code"; T1492). Sensitive: it can change what an angler is told (regs, openings, reaches, salmon, gauges, `data/curated/`, release checks), secrets/auth/signing/`REPORT_SALT`, store or privacy answers, guards/CI/deploy/release scripts, user-data deletes.
+    Large: over 300 changed lines of non-test, non-generated code, or over 10 code files. Else the self-check (W46) and the gate suffice. One round, briefed with the owner's words and the diff, never the author's conclusions.
 
 ## Tickets and docs
 
@@ -201,8 +192,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     more than 2 points of improvement.
 6. **A durable id is not a durable answer.** A surviving item's section list can change in a rebuild.
     Never cache a resolved section list across bundle versions; re-resolve.
-8. **`rule_id` is unique only WITHIN an entry.** Every table keys on
-    `(entry_id, rule_id)`, never on `rule_id` alone.
+8. **`rule_id` is unique only WITHIN an entry.** Every table keys on `(entry_id, rule_id)`, never on `rule_id` alone.
 9. **`includes_tributaries` is three-valued.** On a rule, `None` inherits the entry's value. Reading only the
     rule's own field misses most tributary rules.
 
@@ -395,8 +385,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     - The B.C. outline is the exact union of the `wmu` units, never simplified or buffered; every other area is
       clipped to it. How an area is cut is `data/curated/waters/area_closures.json` `cut`: `"clean"` (parks, reserves) or `"first_last"`.
     - A STRADDLER CARRIES BOTH REGIONS' RULES (RULINGS Z4), the stricter per fish. One function answers region
-      membership, `registry.regions.region_sections` (`test_one_region_membership.py`); the home region is display
-      only.
+      membership, `registry.regions.region_sections` (`test_one_region_membership.py`); the home region is display only.
     - The sliver gate (`sliver_gate.check`) stops the build on any stream piece under 5 m a cut made. It repairs
       nothing: the fix goes where the cut came from.
 60. **The ✱ and own-row rulings.** A row whose name carries the global ✱ includes tributaries for every rule; a row
