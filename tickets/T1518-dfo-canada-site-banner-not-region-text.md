@@ -1,10 +1,10 @@
 # T1518 — the Canada.ca site banner is not a DFO region's header text
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS — 0.12.1; left (Claude): the PR's gate and second review, then merge and a staging feeds-worker deploy
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1518 | DFO feed: a Canada.ca site-wide banner stays out of every region's header and the angler card; one quiet worker line instead | OPEN | — | find the banner's container, build, tests (Opus lane) |
+| T1518 | DFO feed: a Canada.ca site-wide banner stays out of every region's header and the angler card; one quiet worker line instead | IN PROGRESS | e5d81ea72 | merge; then the feeds worker deploy (staging, then the owner's prod) |
 
 Source: owner 2026-12-10, pasting the feeds worker's warning "DFO salmon: header text changed in 7 regions — Regions 1,
 3, 4, 5a, 5b, 7, 8", each "Now: Due to an increase in cyber threats, some Government of Canada websites and online
@@ -23,3 +23,18 @@ What to do:
 3. The worker digest: one line naming the regions that carry a site notice; not a rule, not on the card.
 4. Tests: a page fixture with the banner gives the same header notes and digest as without it; the banner alone
    raises no region warning and one site-notice line. Nothing dropped silently (AGENTS: no silent skips).
+
+## Done (2026-12-10)
+
+- Where it sat: live Region 1 page, `<div class="alert alert-warning">` directly under `<h1 id="wb-cont">`, inside the
+  slice `_items` reads. The page's own commented-out history keeps every earlier site/service notice (SHELLI update,
+  system maintenance, phone lines, licensing system) in the same container; DFO's own prose box is `alert-info`.
+- `parse.py` / `parse.ts`: `_content_slice` / `contentSlice` leave every `alert-warning` div out (nested divs counted);
+  `site_notices` / `siteNotices` return its words. Header notes, digest and general text are the same with it as
+  without it, so no header warning and nothing on the card.
+- `live.py` / `live.ts`: each region keeps `site` in the private state (`DFO_STATE_KEYS`), and the run raises one
+  non-urgent `dfo-site:` line "Canada.ca site notice on N regions (not a fishing rule)", its words quoted, keyed by
+  regions + words. A banner an earlier run stored as text is no text change. The email gives it its own block, with no
+  review step.
+- Tests: `pipeline/tests/test_dfo_site_notice_t1518.py`, `app/workers/feeds/test/dfo.site.test.ts`, the vectors'
+  `site_banner` case (both languages, `dfo-text:` / `dfo-site:` notices now pinned).
