@@ -133,3 +133,5 @@ Acceptance: the "What done looks like" list above, each item checked off here.
 - [x] 2026-12-08 — How a shared-name water reads in the search rows (options A-D, web pictures `row-options-*`)? → "A
   (Recommended)" (2026-12-08). Reading: the row says "Lake · Cariboo · near 100 Mile House · MU 5-2", the B line
   between the kind and the management unit. Built in the ui lane (5846fb5ca), as picked.
+- [x] 2026-12-09 — the 0.12.0 site build refused 8 pairs of alike lines (two "Wild Goose Lakes · 38.2 km W of 70 Mile
+  House"); A ship #728 (36 lines change in 11 lake groups, none alike), B web "no. k" only, C wait → "A: Ship #728 (Rec.)".
