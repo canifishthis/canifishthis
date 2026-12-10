@@ -24,14 +24,15 @@
 - Help: ZOOM_LINE is wrong on wide web windows (always zoom buttons). Retake its stale web "after" pictures.
 
 ## Next, in order
-1. The ship order below. 0.12.1 starts with T1493 (a fast, obvious path, owner 12-09), then T1494 + T1495 + T1496 (Rules page looks), then: flaky tests, T1376 pan
+1. The ship order below. 0.12.1 starts with T1493 (a fast, obvious path, owner 12-09), then T1494-T1498 (UI bugs the owner found on the 0.12.0 build), then: flaky tests, T1376 pan
    lag + T1154 bench, T1386, T1164, medium tooling (T1166, T558, T1455 ...). T1191 naming rides a data build.
 
 ## The ship order (owner 2026-12-09)
-"After the internal and staging release I will test it a bit while you generate store images. Then we will do
-release to prod web and closed/open testing for both play and ios after I'm satisfied." So: staging + Play internal
-(this chat) -> owner tests while the store shots are taken (T1421; the upload is his) -> after his word: prod web,
-Play closed/open, iOS TestFlight external (prod and CONFIRM_PROD his, A7) -> a new chat audits CI/CD (T1493).
+- Staging + Play internal of 0.12.0 (this chat), then the owner tests. Then, his words: "We will not be release 0.12
+  to prod. We will wait for 0.12.1 fixes because there are a few too many UI bugs rn". So 0.12.0 never goes to prod;
+  0.12.1 (T1493 first, then T1494-T1498) goes to prod web and Play/iOS closed/open after his word (A7 his).
+- Store shots (T1421) are taken from 0.12.1, after T1497 moves the credits; the 0.12.0 Android set is "before" only.
+- A new chat audits CI/CD and writes the plan (T1493).
 
 ## Rules
 - Phones are Mapbox only (T1433); the web gets only web features (corridors, spots, Parking phone-only, by file).
