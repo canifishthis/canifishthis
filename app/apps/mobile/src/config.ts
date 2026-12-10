@@ -88,6 +88,8 @@ export const MENU_INFO = {
   contact: process.env.EXPO_PUBLIC_CONTACT?.trim() || null,
   // (T234 v1.1) the installed version, marked on About → What's new
   appVersion: APP_VERSION.version,
+  // (T1493 lane M) About lists the build's facts one per row on a development or staging build
+  build: APP_VERSION,
   // (T232) About's data-source badge and, in a development build, its switch (kept; applied on the next start)
   env: {
     about: { env: APP_ENV.env, built: APP_ENV.built, origin: APP_ENV.origin, switchable: APP_ENV.switchable },
