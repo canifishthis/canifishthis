@@ -120,8 +120,10 @@ jobs:
       - uses: ./.github/actions/app-setup
       - name: every test file is in exactly one shard
         run: node tools/vitest-shards.mjs ${{ strategy.job-total }}
-      - name: pnpm run test (this leg's shard of the app suite)
-        run: pnpm run test --shard=${{ matrix.shard }}/${{ strategy.job-total }} --reporter=default --reporter=json --outputFile.json=../vitest-shard.json
+      # (T1493 A item 4) through tools/vitest-rpc-rerun.mjs: the leg runs once more ONLY when every test passed and the
+      # only errors were vitest's worker RPC timeout (G14: a failed test is never rerun); its report is the deciding run's
+      - name: vitest (this leg's shard of the app suite; one rerun only for the worker RPC timeout)
+        run: node tools/vitest-rpc-rerun.mjs --shard=${{ matrix.shard }}/${{ strategy.job-total }} --json-out ../vitest-shard.json
       # whether the tests passed or not: a leg that ran other files than its slice says so
       - name: this leg ran exactly its shard's files
         if: ${{ !cancelled() }}

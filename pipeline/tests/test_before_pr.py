@@ -57,8 +57,9 @@ def test_one_line_with_both_exit_codes_and_a_failure_fails():
 
 def test_it_runs_the_whole_suites_through_heavy_sh():
     text = SCRIPT.read_text()
-    assert ('app_cmd=("${app_env[@]}" bash scripts/heavy.sh "before-pr-app-$here" 30 -- pnpm -C app exec vitest '
-            'run)') in text
+    # (T1493 A item 4) through the one-rerun tool, as CI's legs: never a plain `vitest run`
+    assert ('app_cmd=("${app_env[@]}" bash scripts/heavy.sh "before-pr-app-$here" 30 -- node '
+            'app/tools/vitest-rpc-rerun.mjs)') in text
     # (T1384) the app suite takes any free slot unless BEFORE_PR_APP_LOCK pins one
     assert 'else app_env=(env -u HEAVY_LOCK); fi' in text and 'heavy-job-2.lock' not in text
     assert ('tier_cmd=(bash scripts/heavy.sh "before-pr-tier-$here" 30 -- bash scripts/pytest-chunked.sh --jobs 3 -- -q -m '

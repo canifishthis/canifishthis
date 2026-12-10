@@ -183,7 +183,9 @@ else
   # the label names the checkout: heavy.sh refuses a second job with the same label + command (two lanes at once)
   # (T1384) the app suite joins the pool, not lane 2: pinned, it queued behind another gate's while slots sat free
   if [[ -n ${BEFORE_PR_APP_LOCK:-} ]]; then app_env=(env "HEAVY_LOCK=$BEFORE_PR_APP_LOCK"); else app_env=(env -u HEAVY_LOCK); fi
-  app_cmd=("${app_env[@]}" bash scripts/heavy.sh "before-pr-app-$here" 30 -- pnpm -C app exec vitest run)
+  # (T1493 A item 4) the suite through app/tools/vitest-rpc-rerun.mjs: once more ONLY for vitest's worker RPC timeout with
+  # every test passed (G14: a failed test is never rerun), as CI's legs
+  app_cmd=("${app_env[@]}" bash scripts/heavy.sh "before-pr-app-$here" 30 -- node app/tools/vitest-rpc-rerun.mjs)
   tier_cmd=(bash scripts/heavy.sh "before-pr-tier-$here" 30 -- bash scripts/pytest-chunked.sh --jobs 3 -- -q -m "$markers")
 fi
 t0=$SECONDS
