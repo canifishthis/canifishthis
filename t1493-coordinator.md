@@ -36,10 +36,13 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
 
 ## Owner answers 12-10
 - #770 lands despite local red-then-green 16.7 %/12.5 % (CI 0.15 %): "Land now".
+- Step 8 rest: "What to test" from commits on INTERNAL tracks only (Play notes back to changelog bullets before a
+  promote to Closed). Private R2 rc copies: "later make sure to ticket it" → T1521 POSTPONED (#790 queued).
 - 7 Google API keys in public history (Jan 2026 parser scripts): "Already revoked"; allowlisted in .gitleaks.toml.
 
 ## Next
-1. Step 8 rest: PR builds take the counter (plan § 7.7); ASC highest as the iOS floor; lane-h.md Next 2-4.
+1. Step 8 rest: #789 (PR builds, ASC floor) queued after second review. After it merges: one lane for lane-h.md
+   Next 2 (What to test, internal only) + 3 (feedback "Fixed in" reads the rc tag); Next 4 is T1521 (later).
 2. Step 2 proof (old chat handed this over 12-10): re-measure over code PRs merged AFTER #788 (gate_report's
    method; scratch script was step2.py: merged head's pull_request runs, first created → last done). n=9 before #788:
    median 7.8 min; un-queued 5.5. If still > 6.4: weigh fewer shards vs GitHub Team with the owner.
@@ -48,5 +51,5 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
 4. Then T1410 (data build speed), then 0.12.1.
 
 ## Worktrees
-wt-t1493-o (lane O), wt-t1493-p (lane P):
+wt-t1493-o (lane O), wt-t1493-p (lane P), wt-t1521 (#790):
 remove each after its PR merges and `git status` is clean.
