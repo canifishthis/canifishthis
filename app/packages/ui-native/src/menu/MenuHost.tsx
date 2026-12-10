@@ -51,7 +51,7 @@ export interface MenuInfo {
   readonly report?: ReportSender | null;
   /** (T352) the random install id made once on this device (App.tsx `installId`): listed in a report, the crash reports' too */
   readonly install?: string | null;
-  /** (T1493 lane M, PROPOSAL) the build's own facts and the look Settings draws them in (null look: none); absent: none */
+  /** (T1493 lane M, PROPOSAL) the build's own facts and the look About draws them in (null look: none); absent: none */
   readonly build?: { readonly version: AppVersion; readonly look: BuildInfoLook | null } | null;
 }
 
@@ -144,6 +144,8 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
       {page("about", <>
         <AboutPage palette={palette} vm={aboutVM({
           appBuild: info.appBuild, release: loader?.release ?? null, tiles, dataEnv,
+          // (T1493 lane M, PROPOSAL) the build's facts in the look this build was made with; null look: today's rows
+          build: info.build?.look ? { version: info.build.version, look: info.build.look } : null,
           edition: m?.sources?.synopsis?.title ?? null }, getSynopsisSource()?.url ?? SYNOPSIS_PDF)}
                    onChangelog={() => menu.show("changelog", s.from)}
                    onReport={() => menu.report(where, s.from)}

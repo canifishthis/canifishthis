@@ -6,7 +6,7 @@ import { Platform, View } from "react-native";
 import { Chevron } from "../Chevron";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { CHANGELOG_WORDS, changelogVM, LICENCE_WORDS, MENU_WORDS, PRIVACY_URL, WORDS, type AboutEnvVM, type AboutVM, type SourcesVM } from "@app/core";
+import { BUILD_INFO_WORDS, CHANGELOG_WORDS, changelogVM, LICENCE_WORDS, MENU_WORDS, PRIVACY_URL, WORDS, type AboutEnvVM, type AboutVM, type SourcesVM } from "@app/core";
 import { Credits } from "../Credits";
 import { LicencesList } from "./Licences";
 import { NoticesList } from "./Notices";
@@ -18,6 +18,9 @@ import { hitProps } from "../regs/hit";
 import { openOfficial } from "./openOfficial";
 import { openLink } from "../openLink";
 import { Badge, BadgeRow } from "../Badge";
+import { useState } from "react";
+import { Button } from "../Button";
+import { BUILD_COPY_WAY, copyBuild } from "./copyBuild";
 
 const open = (url: string) => { void openLink(url); };
 /** (T285) the official Synopsis: its link on the web, our copy on a phone (openOfficial.web / .native) */
@@ -71,8 +74,12 @@ export function AboutPage({ vm, palette, onSources, onReport, onChangelog, onDev
             <View style={{ flexDirection: "row", gap: SPACE.s3, paddingVertical: 6, borderTopWidth: 1, borderTopColor: palette.line }}>
               {/* (T1201) 104 wide at the default size; a larger text size widens every row's alike so "Regulations" is never broken in two */}
               <Text style={{ ...TYPE.small, color: palette.sub, width: 104 * scale, flexShrink: 0 }}>{v.label}</Text>
-              <Text selectable={!way} testID={`about-version-${v.label}`}
-                    style={{ ...TYPE.figureMid, color: palette.ink, flex: 1, ...BREAK_ANYWHERE } as never}>{v.value}</Text>
+              <View style={{ flex: 1 }}>
+                <Text selectable={!way} testID={`about-version-${v.label}`}
+                      style={{ ...TYPE.figureMid, color: palette.ink, ...BREAK_ANYWHERE } as never}>{v.value}</Text>
+                {/* (T1493 lane M) the data the build came with, when the app now uses another */}
+                {v.note ? <Text selectable testID={`about-version-note-${v.label}`} style={{ ...TYPE.small, color: palette.sub }}>{v.note}</Text> : null}
+              </View>
             </View>
           );
           return way
@@ -80,6 +87,7 @@ export function AboutPage({ vm, palette, onSources, onReport, onChangelog, onDev
             : <View key={v.label}>{row}</View>;
         })}
       </View>
+      {vm.copy && <CopyVersions palette={palette} hint={vm.copy.hint} text={vm.copy.text} />}
       {/* (T234 v1.1) every version's changes, tucked under the versions (never a More row) */}
       {onChangelog && (
         <Pressable {...hitProps({ w: 120, h: 44 })} testID="about-changelog" onPress={onChangelog} accessibilityRole="link"
@@ -88,6 +96,25 @@ export function AboutPage({ vm, palette, onSources, onReport, onChangelog, onDev
         </Pressable>
       )}
     </>
+  );
+}
+
+/** (T1493 lane M, PROPOSAL B) under the versions: the hint and Copy (a phone: Share); then "Copied", or that it could not. */
+function CopyVersions({ palette, hint, text }: { palette: Palette; hint: string; text: string }) {
+  const W = BUILD_INFO_WORDS;
+  const share = BUILD_COPY_WAY === "share";
+  const [said, setSaid] = useState<"copied" | "failed" | null>(null);
+  return (
+    <View testID="about-version-copy" style={{ gap: SPACE.s2 }}>
+      <Text style={{ ...TYPE.small, color: palette.sub }}>{hint}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s3 }}>
+        <Button palette={palette} kind="small" icon={share ? "share" : undefined} label={share ? W.share : W.copy}
+                a11yLabel={share ? W.shareLabel : W.copyLabel} testID="about-version-copy-button"
+                onPress={() => { void copyBuild(text).then((ok) => setSaid(ok ? (share ? null : "copied") : "failed")); }} />
+        {said && <Text testID="about-version-copied" style={{ ...TYPE.small, color: said === "copied" ? palette.ink : palette.sub }}>
+          {said === "copied" ? W.copied : W.copyFailed}</Text>}
+      </View>
+    </View>
   );
 }
 

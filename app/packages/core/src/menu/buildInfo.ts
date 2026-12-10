@@ -1,32 +1,28 @@
 /**
- * (T1493 lane M, PROPOSAL: AGENTS 34d, the owner picks one) THE BUILD FACTS ON SETTINGS: the version, the build number,
- * the release candidate, the commit and the data release, so a tester can say which build a problem is in. The data
- * release said is the LIVE one the app holds (it moves after install, `loader.release`), beside the build's own
- * (`APP_VERSION.dataRid`) when the two differ. Four looks are built behind `EXPO_PUBLIC_T1493_LOOK` for the owner's pick:
+ * (T1493 lane M, PROPOSAL: AGENTS 34d, the owner picks one; owner 12-10: "why not in about instead?") THE BUILD'S FACTS IN
+ * ABOUT'S VERSIONS TABLE: the version, build number, release candidate, commit and data release, so a tester can say which
+ * build a problem is in. The data release said is the LIVE one the app holds (it moves after install, `loader.release`);
+ * the build's own (`APP_VERSION.dataRid`) is said under it only when the two differ. Three looks behind
+ * `EXPO_PUBLIC_T1493_LOOK` for the owner's pick:
  *
- *   A  one line under a "Version" heading: "0.12.0 (build 53) rc.3 · a1b2c3d · data r-5fdc1a"
- *   B  the facts as labelled rows, and a Copy button (a phone: Share) to put them in a message
- *   C  a "Build details" row that opens in place (v) to the labelled rows
- *   D  the labelled rows only in a test build (development or staging); a production build shows nothing here
+ *   A  folded into the rows: Version "0.12.0 (build 53) rc.1", a new Code row, Data release live + "Came with r-…"
+ *   B  A, and under the table a Copy button (a phone: Share) with its hint, to put the facts in a message
+ *   C  a development or staging build: one row per fact (Build, Test version, Code, Came with data); production: today's
  *
- * Every word and finished string is here (rule 33); the screen draws them.
+ * Every word and finished string is here (rule 33); `aboutVM` builds the rows, the page draws them.
  */
 import type { AppVersion } from "../appVersion";
-import { aboutEnvVM, type AboutEnvInput } from "./about";
 
-export type BuildInfoLook = "A" | "B" | "C" | "D";
-export const BUILD_INFO_LOOKS: readonly BuildInfoLook[] = ["A", "B", "C", "D"];
+export type BuildInfoLook = "A" | "B" | "C";
+const BUILD_INFO_LOOKS: readonly BuildInfoLook[] = ["A", "B", "C"];
 
 export const BUILD_INFO_WORDS = {
-  title: "Version",
-  testTitle: "Test build",
-  details: "Build details",
-  rows: { version: "Version", build: "Build", rc: "Test version", sha: "Code", data: "Data now", dataOwn: "Came with data" },
-  /** the one line's parts */
-  build: (n: number) => `build ${n}`,
-  data: (rid: string) => `data ${rid}`,
-  /** said under the one line when the data moved after install */
-  moved: (own: string, live: string) => `The app came with data ${own}. It now uses data ${live}.`,
+  rows: { build: "Build", rc: "Test version", sha: "Code", dataOwn: "Came with data" },
+  /** the Version row's value: "0.12.0 (build 53) rc.1" */
+  version: (v: string, build: number | null, rc: string | null) =>
+    [v, build !== null ? `(build ${build})` : null, rc].filter(Boolean).join(" "),
+  /** under the Data release row, when the data moved after install */
+  cameWith: (rid: string) => `Came with ${rid}`,
   copy: "Copy",
   share: "Share",
   copied: "Copied",
@@ -36,54 +32,48 @@ export const BUILD_INFO_WORDS = {
   shareLabel: "Share the version details",
 } as const;
 
-export interface BuildInfoInput {
+/** What About is handed about the build (apps/mobile config.ts): its facts and the look to draw them in. */
+export interface AboutBuildInput {
   version: AppVersion;
-  /** the data release the app holds now (`loader.release`); null: none open */
-  live: string | null;
-  /** the data source (About's): a development or staging build says it; null / production: a store build */
-  env?: Omit<AboutEnvInput, "pending" | "failed"> | null;
+  look: BuildInfoLook;
 }
 
-export interface BuildInfoVM {
-  /** A: the one line */
-  readonly line: string;
-  /** A: the build's own data and the live one, when they differ; else null */
-  readonly moved: string | null;
-  /** B, C, D: the stated facts, each a row; a fact not stated is no row (rule 32) */
-  readonly rows: readonly { readonly k: string; readonly label: string; readonly value: string }[];
-  /** B: the rows as text for a message */
-  readonly text: string;
-  /** D: a test build's badge ("STAGING"); null: a production build, where D shows nothing */
-  readonly test: string | null;
-}
+/** One row of About's versions table; `note` is a second, quieter line under the value. */
+export interface AboutVersionRow { readonly label: string; readonly value: string; readonly note?: string | null }
 
 /** "v0.12.0-rc.3" -> "rc.3" */
 const rcShort = (rc: string) => rc.replace(/^v\d+\.\d+\.\d+-/, "");
-/** "r-5fdc1a49235d" -> "r-5fdc1a" */
-const ridShort = (rid: string) => rid.slice(0, 8);
 
-export function buildInfoVM({ version: v, live, env = null }: BuildInfoInput): BuildInfoVM {
-  const W = BUILD_INFO_WORDS;
+/**
+ * About's app and data rows in the build look. `base`: today's Version value (`appBuild`); `live`: the data release in
+ * use (null: the development bundle); `test`: a development or staging build (About's env badge is shown).
+ */
+export function buildVersionRows(b: AboutBuildInput, o: { base: string | null; live: string | null; test: boolean;
+  words: { app: string; release: string; devBundle: string; notStated: string } }): AboutVersionRow[] {
+  const W = BUILD_INFO_WORDS, v = b.version, w = o.words;
   const own = v.dataRid ?? null;
-  const data = live ?? own;
-  const head = [v.version, v.build !== null ? `(${W.build(v.build)})` : null, v.rc ? rcShort(v.rc) : null].filter(Boolean).join(" ");
-  const line = [head, v.sha, data ? W.data(ridShort(data)) : null].filter(Boolean).join(" · ");
-  const moved = own && live && own !== live ? W.moved(ridShort(own), ridShort(live)) : null;
-  const R = W.rows;
-  const all: [string, string, string | null][] = [
-    ["version", R.version, v.version],
-    ["build", R.build, v.build !== null ? String(v.build) : null],
-    ["rc", R.rc, v.rc ? rcShort(v.rc) : null],
-    ["sha", R.sha, v.sha],
-    ["data", R.data, live],
-    ["dataOwn", R.dataOwn, own && own !== live ? own : null],
-  ];
-  const rows = all.flatMap(([k, label, value]) => (value ? [{ k, label, value }] : []));
-  return { line, moved, rows, text: rows.map((r) => `${r.label}: ${r.value}`).join("\n"), test: env ? aboutEnvVM({ ...env, pending: null })?.badge ?? null : null };
+  const rc = v.rc ? rcShort(v.rc) : null;
+  const moved = own && o.live && own !== o.live ? own : null;
+  const data = { label: w.release, value: o.live ?? w.devBundle };
+  if (b.look === "C") {
+    if (!o.test) return [{ label: w.app, value: o.base ?? w.notStated }, data];
+    const extra: [string, string | null][] = [[W.rows.build, v.build !== null ? String(v.build) : null], [W.rows.rc, rc], [W.rows.sha, v.sha]];
+    return [{ label: w.app, value: v.version },
+            ...extra.flatMap(([label, value]) => (value ? [{ label, value }] : [])),
+            data, ...(moved ? [{ label: W.rows.dataOwn, value: moved }] : [])];
+  }
+  return [{ label: w.app, value: W.version(v.version, v.build, rc) },
+          ...(v.sha ? [{ label: W.rows.sha, value: v.sha }] : []),
+          { ...data, note: moved ? W.cameWith(moved) : null }];
 }
 
-/** The look a build was made with (`EXPO_PUBLIC_T1493_LOOK`); unset: A; "today": none (the screen as it is on main, for
- *  the proposal's comparison picture). Anything else is refused at start. */
+/** B: the rows as text for a message ("Version: 0.12.0 (build 53) rc.1\n…"), a note on its own line. */
+export function versionRowsText(rows: readonly AboutVersionRow[]): string {
+  return rows.flatMap((r) => [`${r.label}: ${r.value}`, ...(r.note ? [r.note] : [])]).join("\n");
+}
+
+/** The look a build was made with (`EXPO_PUBLIC_T1493_LOOK`); unset: A; "today": none (About as it is on main, for the
+ *  proposal's comparison picture). Anything else is refused at start. */
 export function resolveBuildInfoLook(s: string | undefined): BuildInfoLook | null {
   const t = s?.trim() || "A";
   if (t === "today") return null;

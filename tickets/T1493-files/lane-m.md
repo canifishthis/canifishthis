@@ -1,43 +1,40 @@
-# T1493 lane M — Settings shows the build's facts (PROPOSAL, AGENTS 34d; 2026-12-10)
+# T1493 lane M — About shows the build's facts (PROPOSAL, AGENTS 34d; 2026-12-10)
 
 From lane H "Next" 1. Branch `ui/T1493-settings-build-info`. Nothing ships until the owner picks one look.
+First round put a "Version" card on Settings (commit 89b1708af); owner 12-10: "why not in about instead?". This round
+folds the facts into About's existing Versions table (`InfoPages.tsx`, its row style) and removes the Settings card.
 
 ## What is built
 
-One switch, `EXPO_PUBLIC_T1493_LOOK` (A-D, or `today` for no section; unset is A), read at bundle time in
-`apps/mobile/src/config.ts`. Words and finished strings: `core/src/menu/buildInfo.ts` (`BUILD_INFO_WORDS`,
-`buildInfoVM`, whole-string tests in `buildInfo.test.ts`). Drawn last on Settings (`SettingsPage.tsx` `BuildSection`),
-in a square card under its own heading, like Data / Privacy / Display. The data release shown is the LIVE one
-(`loader.release`); the build's own (`APP_VERSION.dataRid`) is said beside it only when the two differ. A fact the build
-does not state is no row (rule 32).
+One switch, `EXPO_PUBLIC_T1493_LOOK` (A-C, or `today` for today's table; unset is A), read at bundle time in
+`apps/mobile/src/config.ts`. Rows and finished strings: `core/src/menu/buildInfo.ts` (`buildVersionRows`,
+`BUILD_INFO_WORDS`), called by `aboutVM`; whole-string tests in `buildInfo.test.ts`. The data release is the LIVE one
+(`loader.release`); the build's own (`APP_VERSION.dataRid`) is said only when the two differ. A fact not stated is no
+row (rule 32). The Developer card's long press stays on the Version row (DeveloperWay tests pass).
 
 | Look | What it is | Delta vs the others |
 |---|---|---|
-| A | "Version" heading, one line: `0.12.0 (build 53) rc.1 · edd1dd5 · data r-5fdc1a`; under it, when the data moved: "The app came with data r-cb33c6. It now uses data r-5fdc1a." | The shortest; ids cut to 6 hex; nothing to tap; shown on every build |
-| B | "Version" heading, labelled rows (Version, Build, Test version, Code, Data now, Came with data), then "Add this to your message when you tell us about a problem." and a Copy button (phone: Share, the system sheet) | Full ids and one tap to put them in a message; the longest card |
-| C | "Version" heading, one "Build details" row with a `v`; it opens in place to B's rows (no Copy) | Hidden until asked for; one row tall closed |
-| D | B's rows (no Copy) under "Test build" with the data-source badge (STAGING), only in a development or staging build; a production build shows nothing here | Testers only; anglers on the store build never see it |
+| A | Version "0.12.0 (build 53) rc.1"; a new Code row (89b1708); Data release = the live r-id, with "Came with r-…" under it only when it differs | Two rows' worth more than today; every build |
+| B | A, plus under the table "Add this to your message when you tell us about a problem." and Copy (phone: Share, the system sheet) | One tap puts the whole table in a message |
+| C | A development or staging build: one row per fact (Version 0.12.0, Build, Test version, Code, Data release, Came with data); production keeps today's table | Anglers on the store build see no change; most rows |
 
-All four keep About's Version / Data release rows as they are.
+Today's Version value ("0.12.0 (build 53, 89b1708, 2026-12-10)") already holds the build and commit; A drops the day and
+adds the rc.
 
-## Pictures (web, MapLibre build, staging data)
+## Pictures (web, 390 px, staging data)
 
-`/private/tmp/claude-502/s/294716708284/scratchpad/lane-m/`: `Today-web.png`, `A-web.png`, `B-web.png`, `C-web.png`
-(closed), `C-web-open.png`, `D-web.png` at 390 px; each also `-1280.png` (the desktop card). Stamped for the pictures:
-`EXPO_PUBLIC_APP_RC=v0.12.0-rc.1`, `EXPO_PUBLIC_DATA_RID=r-cb33c6f1a341` (an older real data tag, so the "came with"
-line shows), build 53; the live r-5fdc1a49235d is staging's own.
+`/private/tmp/claude-502/s/294716708284/scratchpad/lane-m/`: `About-today-web.png`, `About-A-web.png`,
+`About-B-web.png`, `About-C-web.png`. Stamped for the pictures: rc `v0.12.0-rc.1`, build 53, build data
+`r-cb33c6f1a341` (an older real tag, so "Came with" shows); the live `r-5fdc1a49235d` is staging's own.
 
 ## Recommendation
 
-**A** for every build, read by anglers and testers alike: one line holds all five facts, plain, selectable, and costs one
-small card. B if the owner wants testers to paste it (the problem report already carries the version, so Copy repeats
-it). D hides it from the people whose reports need it most once the app is in production.
+**A**: everything in the table that is already there, plain, selectable, one extra row. B only if testers should paste
+it (the problem report already carries the version). C hides it from production, where reports matter most.
 
 ## Not done / not verified
 
-- Phone (Mapbox) pictures: not taken. The look is fixed at bundle time, so each option is a full phone build; per the
-  owner's 12-05 rule (proposal pictures web first, the phone after the pick) only the picked look is shot on
-  `n1_pixel_mapbox` / `n1_iphone_mapbox`.
-- B's Share on a phone (RN `Share`) and Copy's "Copied" on the web were not pressed in a walk.
-- Dark / cvd and text scale 1.15 / 1.3 pictures: not taken for the first wave.
+- Phone (Mapbox) pictures: not taken (the look is fixed at bundle time; owner 12-05: phone after the pick).
+- C on a production build was not shot (it is today's table; the test pins it).
+- Copy / Share were not pressed in a walk. No dark, cvd or larger-text pictures; no 1280 px this round.
 - After the pick: drop the switch and the other looks, keep the picked one's tests.

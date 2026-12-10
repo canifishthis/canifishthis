@@ -88,8 +88,8 @@ export const MENU_INFO = {
   contact: process.env.EXPO_PUBLIC_CONTACT?.trim() || null,
   // (T234 v1.1) the installed version, marked on About → What's new
   appVersion: APP_VERSION.version,
-  // (T1493 lane M, PROPOSAL: AGENTS 34d) Settings' build facts, in the look this build was made with (`EXPO_PUBLIC_T1493_LOOK`
-  // A-D, or "today": none) until the owner picks one
+  // (T1493 lane M, PROPOSAL: AGENTS 34d) About's build facts, in the look this build was made with (`EXPO_PUBLIC_T1493_LOOK`
+  // A-C, or "today": none) until the owner picks one
   build: { version: APP_VERSION, look: resolveBuildInfoLook(process.env.EXPO_PUBLIC_T1493_LOOK) },
   // (T232) About's data-source badge and, in a development build, its switch (kept; applied on the next start)
   env: {

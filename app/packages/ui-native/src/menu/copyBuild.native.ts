@@ -1,5 +1,5 @@
 /**
- * (T1493 lane M, PROPOSAL B) A phone has no clipboard module in this app (none added for a proposal: rule 30, 34b): the
+ * (T1493 lane M, PROPOSAL B: About) A phone has no clipboard module in this app (none added for a proposal: rule 30, 34b): the
  * system share sheet takes the build's facts, and it offers Copy, Mail and messages itself. A failure is reported.
  */
 import { Share } from "react-native";
