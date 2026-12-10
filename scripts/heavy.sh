@@ -9,6 +9,9 @@
 #   resources" -> a third lane, for a second simulator job): ~/.claude/heavy-job.lock (the default),
 #   ~/.claude/heavy-job-2.lock and ~/.claude/heavy-job-3.lock (HEAVY_LOCK=…/heavy-job-<n>.lock).
 # - Refuses to start until system free memory >= <min_free_pct_to_start> % (memory_pressure -Q).
+# - (T1493) ... and until the 1-minute load average per core is at or under HEAVY_MAX_LOAD_PER_CORE (2.0; 0 turns it off): a
+#   job started on a Mac already at load 30-39 got 2 vitest workers and ran 1384 s. Waiting only; it never stops a running job.
+#   An unreadable load average does not hold a job back (the memory guard above is the one that fails closed).
 # - While it runs, stops the job's whole process group if free memory falls below KILL_PCT (default 6 %), or if the
 #   group's PHYSICAL FOOTPRINT (`footprint`, compressed pages included) passes HEAVY_MAX_FOOTPRINT_GB (default: the
 #   machine's RAM). T638: the full pytest suite grew to 111 GB, mostly compressed, while memory_pressure still read
@@ -109,6 +112,23 @@ free_pct() {
   local v
   v=$(memory_pressure -Q 2>/dev/null | awk -F': ' '/free percentage/ {gsub("%","",$2); print $2; exit}')
   [[ $v =~ ^[0-9]+$ ]] && (( 10#$v <= 100 )) && echo $((10#$v))
+}
+# (T1493) the 1-minute load average per core as a decimal, or NOTHING when it cannot be read. `uptime` prints "load averages:
+# 1.23 2.34 3.45" (macOS) or "load average: 1.23, 2.34, 3.45" (Linux); the stub in the tests is an `uptime` on PATH.
+LOAD_MAX=${HEAVY_MAX_LOAD_PER_CORE:-2.0}
+CORES=$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 0)
+load_per_core() {
+  local l
+  l=$(uptime 2>/dev/null | sed -n -E 's/.*load averages?: *([0-9]+[.,]?[0-9]*).*/\1/p' | tr ',' '.')
+  [[ $l =~ ^[0-9]+(\.[0-9]+)?$ && $CORES =~ ^[0-9]+$ ]] && (( CORES > 0 )) && awk -v l="$l" -v c="$CORES" 'BEGIN { printf "%.2f", l / c }'
+}
+# busy_load: prints "<per-core> > <max>" and returns 0 when the load is over the limit; returns 1 (prints nothing) otherwise
+busy_load() {
+  local lp
+  awk -v m="$LOAD_MAX" 'BEGIN { exit !(m + 0 > 0) }' || return 1
+  lp=$(load_per_core); [[ -n $lp ]] || return 1
+  awk -v l="$lp" -v m="$LOAD_MAX" 'BEGIN { exit !(l + 0 > m + 0) }' || return 1
+  echo "load $lp per core > $LOAD_MAX (HEAVY_MAX_LOAD_PER_CORE)"
 }
 # (T788 #11) free disk, whole GB (rounded down), of the fuller of the volumes holding $PWD and $TMPDIR, as
 # "<GB> <mount>"; NOTHING when df fails or prints no number (unreadable, never 0)
@@ -412,6 +432,7 @@ pool_wait() {
       why=""; f=$(free_pct); now=$(date +%s)
       if [[ -z $f ]]; then why="free memory UNREADABLE (memory_pressure -Q) — not starting blind"
       elif (( f < need )); then why="free $f% < $need% — waiting for memory (no slot held)"
+      elif why=$(busy_load); then why="$why — waiting for the machine to settle (no slot held)"
       elif (( now - $(mtime "$LAST_START") < RAMP )); then
         why="ramp: the last start was $(( now - $(mtime "$LAST_START") ))s ago < ${RAMP}s (HEAVY_RAMP): memory use takes time to show"
       else
@@ -513,6 +534,7 @@ while :; do
   f=$(free_pct)
   if [[ -z $f ]]; then echo "[heavy:$label] free memory UNREADABLE (memory_pressure -Q) — waiting, not starting blind"
   elif (( f < need )); then echo "[heavy:$label] free $f% < $need% — waiting"
+  elif ld=$(busy_load); then echo "[heavy:$label] $ld — waiting for the machine to settle"
   else break; fi
   nap "$WAIT_POLL"
 done

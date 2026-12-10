@@ -13,7 +13,7 @@ export function nativeCrashes(text, appId = APP, max = 6) {
     if (SIGNAL.test(l) && l.includes(appId)) hits.push(l);
     // the tombstone's "pid: 456, tid: 456, name: x  >>> ca.canifishthis.app <<<" line
     else if (l.includes(`>>> ${appId} <<<`)) hits.push(l);
-    else if (new RegExp(`ANR in ${appId.replace(/\./g, '\\.')}`).test(l)) hits.push(l);
+    else if (l.includes(`ANR in ${appId}`)) hits.push(l);
     else if (/FATAL EXCEPTION/.test(l) && lines.slice(i, i + 4).some((x) => x.includes(`Process: ${appId}`))) hits.push(l);
   }
   return hits.map((l) => l.replace(/\s+/g, ' ').trim().slice(0, 240)).slice(0, max);

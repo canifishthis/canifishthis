@@ -12,8 +12,8 @@ is "run the generator on the merged sources".
    `git config merge.regen.driver "bash scripts/regen-merge.sh %O %A %B %P"`. It keeps OURS (leaves `%A` as is, exit 0:
    no conflict markers) and appends `<path>` to `$(git rev-parse --git-dir)/regen-pending`. Git runs the driver
    mid-merge, when the other files are not merged yet, so it cannot generate: it only defers.
-3. `scripts/regen-merge.sh --apply` runs once the merge or rebase has finished: `make sync` calls it (the git
-   hooks are lane A's files and a plain `git merge` skips it: the next `make check` or CI shows a stale file). If `regen-pending` exists it runs `python -m pipeline.tools.emit`
+3. `scripts/regen-merge.sh --apply` runs once the merge or rebase has finished: `make sync` calls it, and so do the
+   post-merge and post-rewrite hooks (`.githooks/lib/regen-apply.sh`: a no-op when nothing is pending, always exit 0). If `regen-pending` exists it runs `python -m pipeline.tools.emit`
    (writes every generated file), deletes the pending file, and prints the files that changed ("regenerated, review and
    commit"). It stages nothing.
 4. CI (lane A): GitHub's merge queue never runs a custom driver, so CI is the authority: a step
