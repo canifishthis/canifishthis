@@ -59,7 +59,9 @@ Per region, every run (no credits, no secrets — safe on a cron):
     DFO mode lists it (the same queue as every other DFO location; no separate review path).
 
 Every notice carries `urgent` (T366): held / unplaced / new wording / unread rows / header and text changes are urgent;
-the row-change digest is not.
+the row-change digest is not, nor (T1518) the one site-notice line: a Canada.ca / DFO website notice in the page's
+`alert-warning` box (`parse.site_notices`) is no part of any region's header or text and is told once for all regions
+(`site_line`, "Canada.ca site notice on N regions (not a fishing rule)").
 
 Nothing here writes a curated file except `queue`, which is run by a person (the seed never edits an existing record).
 The schedule (every 6 h in season) and the R2 sync of the feed dir to `feeds/dfo/` are the owner's
@@ -723,7 +725,8 @@ def _read_texts(slug: str, html: str, reg: dict, was: dict, notices: List[dict])
                         "text": f"DFO Region {slug}: the page's general text did not parse ({type(exc).__name__}: "
                                 f"{str(exc)[:120]}); the last one stands"})
         return
-    old = list(was.get("texts") or [])
+    # (T1518) a site notice an earlier run kept as the page's text is no change of DFO's (the container is told apart now)
+    old = [t for t in was.get("texts") or [] if t not in (reg.get("site") or [])]
     if old and texts != old:
         gone = [t for t in old if t not in texts]
         new = [t for t in texts if t not in old]
@@ -733,6 +736,41 @@ def _read_texts(slug: str, html: str, reg: dict, was: dict, notices: List[dict])
                         "text": f"DFO Region {slug}: the page's general text changed — review the header; the feed "
                                 f"reads no rule from it ({len(gone)} gone, {len(new)} new)\n" + "\n".join(lines)})
     reg["texts"] = texts
+
+
+def _site_notices(slug: str, html: str, reg: dict, notices: List[dict]) -> List[str]:
+    """(T1518) The page's site notices (`parse.site_notices`); one that does not parse is TOLD and the last ones stand."""
+    from pipeline.regs.dfo_salmon.parse import site_notices
+    try:
+        return site_notices(html)
+    except Exception as exc:                                   # noqa: BLE001 — the last notices stand, and it is told
+        notices.append({"key": f"dfo-site-parse:{slug}:{(reg.get('sha256') or '')[:12]}", "urgent": True,
+                        "text": f"DFO Region {slug}: the page's site notice did not parse ({type(exc).__name__}: "
+                                f"{str(exc)[:120]}); the last one stands"})
+        return list(reg.get("site") or [])
+
+
+def site_line(region_site: Dict[str, Sequence[str]]) -> List[dict]:
+    """(T1518, owner 2026-12-10 "Separate, one line") THE SITE NOTICE LINE: one quiet notice (`urgent: False`, the
+    digest) naming every region whose page carries a site notice, never a header change and never on the card. Keyed by
+    the regions and the words: told once while they stand, again when either changes."""
+    on = {s: list(ts) for s, ts in region_site.items() if ts}
+    if not on:
+        return []
+    slugs = [s for s in F.ALL_SLUGS if s in on]
+    words: Dict[str, List[str]] = {}
+    for s in slugs:
+        for t in on[s]:
+            words.setdefault(t, []).append(s)
+    d = hashlib.sha256(json.dumps([[s, on[s]] for s in slugs], ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
+    lines = [f"- Region{'s' if len(rs) > 1 else ''} {', '.join(rs)}: {t}" for t, rs in words.items()]
+    return [{"key": f"dfo-site:{d}", "urgent": False,
+             "text": f"Canada.ca site notice on {len(slugs)} region{'s' if len(slugs) != 1 else ''} (not a fishing rule)\n"
+                     + "\n".join(lines)}]
+
+
+def _site_line(region_out: Dict[str, dict]) -> List[dict]:
+    return site_line({s: r.get("site") or [] for s, r in region_out.items()})
 
 
 def run(out: Path, *, fetcher: Fetcher, regions: Optional[Sequence[str]] = None, entries_dir: Optional[Path] = None,
@@ -792,6 +830,8 @@ def run(out: Path, *, fetcher: Fetcher, regions: Optional[Sequence[str]] = None,
                "notes": was.get("notes") or [], "header": was.get("header"), "unresolved": was.get("unresolved") or [],
                # (T320) the page's general text, kept to tell the owner what changed (`_read_texts`)
                "texts": was.get("texts") or [],
+               # (T1518) the site notices the page carries (`parse.site_notices`): no rule, told as one quiet line
+               "site": was.get("site") or [],
                # (T549 item 4) the places DFO dropped: kept with the answers when the page is not read today; a page
                # read today replaces them (`gone_places`)
                "gone": list(was.get("gone") or ())}
@@ -828,6 +868,7 @@ def run(out: Path, *, fetcher: Fetcher, regions: Optional[Sequence[str]] = None,
         if history_dir is not None and not dry_run:            # T366 item 3: every fetch archived (one copy a page)
             F.archive(Path(history_dir), slug, html, fetched or at)
         reg["sha256"], reg["checked"] = sha, fetched or at
+        reg["site"] = _site_notices(slug, html, reg, notices)
         try:
             typed, found, structure = type_page(html, slug)
         except Exception as exc:                               # noqa: BLE001
@@ -898,6 +939,7 @@ def run(out: Path, *, fetcher: Fetcher, regions: Optional[Sequence[str]] = None,
         if scrape_dir is not None and not dry_run:              # one vintage: the typed rows ARE this page's
             emit_region(slug, html, Path(scrape_dir), typed_dir)
 
+    notices.extend(_site_line(region_out))
     # (T905) each region split: the index publishes what an app reads, the state keeps the run's own bookkeeping
     split = {s: _split(region_out[s]) for s in F.ALL_SLUGS if s in region_out}
     index = {"format": FORMAT, "minAppVersion": MIN_APP, "at": at, "regions": {s: pub for s, (pub, _) in split.items()},

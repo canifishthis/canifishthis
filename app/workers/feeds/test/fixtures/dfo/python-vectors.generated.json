@@ -52881,7 +52881,12 @@
      }
     },
     "name": "no_default_sentence",
-    "notices": [],
+    "notices": [
+     [
+      "dfo-text:3:9094f82de30a2fd6",
+      "DFO Region 3: the page's general text changed — review the header; the feed reads no rule from it (1 gone, 0 new)\n- was: There is no fishing for salmon in Region 3 except for the opportunities listed in the table below."
+     ]
+    ],
     "region_keys": [
      "asof",
      "bucket",
@@ -53456,7 +53461,12 @@
      }
     },
     "name": "sentence_without_a_place",
-    "notices": [],
+    "notices": [
+     [
+      "dfo-text:3:296023f4898618a3",
+      "DFO Region 3: the page's general text changed — review the header; the feed reads no rule from it (0 gone, 1 new)\n+ now: There is no fishing for salmon in waters of Region 3 flowing into Areas 30 and 31 except for the opportunities listed in the table below."
+     ]
+    ],
     "region_keys": [
      "asof",
      "bucket",
@@ -53619,6 +53629,3666 @@
        ],
        "tier": "count"
       }
+     }
+    ]
+   },
+   "site_banner": {
+    "dfo": {
+     "pieces": 1
+    },
+    "edits": [
+     [
+      "Recreational salmon fishing limits, openings and closures</h1>",
+      "Recreational salmon fishing limits, openings and closures</h1>\n\t<div class=\"alert alert-warning\">\n\t<p>Due to an increase in cyber threats, some Government of Canada websites and online services may be temporarily unavailable. We're taking precautionary measures and working to restore services quickly. If you can’t access a service, please try again later.</p> \n\t</div>\n"
+     ]
+    ],
+    "gears": [
+     [
+      "single barbless hook less than 15mm from point to shank (all year)"
+     ],
+     [
+      "Fly-fishing only (Sep 1–Nov 30)"
+     ],
+     [
+      "Bait ban (Jun 1–Aug 24)"
+     ],
+     [
+      "Bait ban (May 1–Oct 31)"
+     ]
+    ],
+    "gone": {
+     "1": []
+    },
+    "issues": {
+     "no_water": [],
+     "unread": {},
+     "waters": {}
+    },
+    "locs": {
+     "1:adam-and-eve-rivers:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Pink | Aug 25 to Sep 30 | 4 pink per day — FN0905"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1,
+        237,
+        1,
+        274,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:campbell-river:downstream-of-the-confluence-with": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Coho | Sept 1 to Dec 31 | 4 hatchery-marked per day — FN0939",
+       "Pink | Jul 15 to Oct 15 | 4 per day"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1,
+        244,
+        3
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1,
+        196,
+        2,
+        289,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:campbell-river:downstream-of-the-confluence-with~2": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | To be determined | To be determined"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        4
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:campbell-river:from-a-fishing-boundary-sign-at-th": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Aug 1 to Oct 31 | No fishing"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        213,
+        5,
+        305,
+        -1
+       ],
+       [
+        0,
+        -1,
+        213,
+        5,
+        305,
+        -1
+       ],
+       [
+        0,
+        -1,
+        213,
+        5,
+        305,
+        -1
+       ],
+       [
+        0,
+        -1,
+        213,
+        5,
+        305,
+        -1
+       ],
+       [
+        0,
+        -1,
+        213,
+        5,
+        305,
+        -1
+       ]
+      ]
+     },
+     "1:cayeghle-river:including-colonial-river": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Coho | Apr 1 to Mar 31 | 1 per day"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        6
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:chemainus-river:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Coho | Oct 15 to Mar 31 | 1 per day, maximum size 35 cm"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        7,
+        91,
+        -1,
+        288,
+        7
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:cluxewe-river:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Coho | Apr 1 to Mar 31 | 2 per day, hatchery marked only"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        8
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:comox-lake:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | July 1 to Mar 31 | No fishing for salmon"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        9,
+        91,
+        -1,
+        182,
+        9
+       ],
+       [
+        0,
+        9,
+        91,
+        -1,
+        182,
+        9
+       ],
+       [
+        0,
+        9,
+        91,
+        -1,
+        182,
+        9
+       ],
+       [
+        0,
+        9,
+        91,
+        -1,
+        182,
+        9
+       ],
+       [
+        0,
+        9,
+        91,
+        -1,
+        182,
+        9
+       ]
+      ]
+     },
+     "1:conuma-river:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Aug 25 to Dec 31 | 2 per day, only 1 over 77 cm",
+       "Coho | Aug 25 to Dec 31 | 2 per day, hatchery marked only"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        237,
+        10
+       ],
+       [
+        0,
+        -1,
+        237,
+        11
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:courtenay-river-the-waters-below-t:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Sep 1 to Dec 31 | 2 per day",
+       "Coho | Sept 1 to Dec 31 | 4 hatchery-marked per day — FN0938",
+       "Chum | To be determined | To be determined"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        244,
+        12
+       ],
+       [
+        0,
+        -1,
+        244,
+        13
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        4
+       ]
+      ]
+     },
+     "1:cowichan-river:from-66-mile-trestle-downstream-to": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Sep 1 to July 14 | Open for salmon catch and release",
+       "Coho | Nov 1 to Dec 31 | 1 per day",
+       "Chum | To be determined | To be determined"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        14,
+        196,
+        -1,
+        244,
+        14
+       ],
+       [
+        0,
+        14,
+        196,
+        -1,
+        244,
+        14,
+        305,
+        15
+       ],
+       [
+        0,
+        14,
+        196,
+        -1,
+        244,
+        14
+       ],
+       [
+        0,
+        14,
+        196,
+        -1,
+        244,
+        14
+       ],
+       [
+        0,
+        14,
+        196,
+        4,
+        244,
+        14
+       ]
+      ]
+     },
+     "1:cowichan-river:from-the-white-triangle-boundary-s": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Sep 1 to Nov 15 | No fishing",
+       "Coho | Nov 16 to Dec 31 | 1 per day",
+       "Chum | To be determined | To be determined"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        244,
+        16,
+        320,
+        -1
+       ],
+       [
+        0,
+        -1,
+        244,
+        16,
+        320,
+        17
+       ],
+       [
+        0,
+        -1,
+        244,
+        16,
+        320,
+        -1
+       ],
+       [
+        0,
+        -1,
+        244,
+        16,
+        320,
+        -1
+       ],
+       [
+        0,
+        4,
+        244,
+        16,
+        320,
+        4
+       ]
+      ]
+     },
+     "1:default:region": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Unless otherwise stated in the table below, the daily limit for all waters in Region 1 is zero (0)."
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        18
+       ],
+       [
+        0,
+        18
+       ],
+       [
+        0,
+        18
+       ],
+       [
+        0,
+        18
+       ],
+       [
+        0,
+        18
+       ]
+      ]
+     },
+     "1:goldstream-river:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Apr 1 to Mar 31 | No fishing"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ]
+      ]
+     },
+     "1:koksilah-river:including-tributaries": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Coho | Apr 1 to Mar 31 | 1 per day, maximum size 35 cm",
+       "All | July 1 to Sept 30 | No fishing",
+       "All | Dec 1 to May 31 | No fishing"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        20,
+        152,
+        -1,
+        182,
+        22,
+        274,
+        -1,
+        335,
+        20
+       ],
+       [
+        0,
+        20,
+        152,
+        21,
+        182,
+        22,
+        274,
+        21,
+        335,
+        20
+       ],
+       [
+        0,
+        20,
+        152,
+        -1,
+        182,
+        22,
+        274,
+        -1,
+        335,
+        20
+       ],
+       [
+        0,
+        20,
+        152,
+        -1,
+        182,
+        22,
+        274,
+        -1,
+        335,
+        20
+       ],
+       [
+        0,
+        20,
+        152,
+        -1,
+        182,
+        22,
+        274,
+        -1,
+        335,
+        20
+       ]
+      ]
+     },
+     "1:little-qualicum-river:all-open-portions-of-the-little-qu": {
+      "g": [
+       0,
+       0
+      ],
+      "pr": [
+       "All | Apr 1 to Mar 31 | Hook restriction, single barbless hook less than 15mm from point to shank"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:little-qualicum-river:all-waters-unless-indicated-below": {
+      "g": [
+       0,
+       -1,
+       244,
+       1,
+       335,
+       -1
+      ],
+      "pr": [
+       "All | Sept 1 to Nov 30 | Fly-fishing only",
+       "Chinook | Sept 1 to Nov 30 | 2 per day",
+       "Coho | Oct 1 to Nov 30 | 1 per day, hatchery marked only"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        244,
+        23,
+        335,
+        -1
+       ],
+       [
+        0,
+        -1,
+        274,
+        24,
+        335,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:little-qualicum-river:from-the-falls-in-little-qualicum": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Dec 1 to May 31 | No fishing"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        20,
+        152,
+        -1,
+        335,
+        20
+       ],
+       [
+        0,
+        20,
+        152,
+        -1,
+        335,
+        20
+       ],
+       [
+        0,
+        20,
+        152,
+        -1,
+        335,
+        20
+       ],
+       [
+        0,
+        20,
+        152,
+        -1,
+        335,
+        20
+       ],
+       [
+        0,
+        20,
+        152,
+        -1,
+        335,
+        20
+       ]
+      ]
+     },
+     "1:little-qualicum-river:from-the-hatchery-fence-to-signs-l": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Apr 1 to Mar 31 | No fishing"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ]
+      ]
+     },
+     "1:nahwitti-river:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Coho | Apr 1 to Mar 31 | 1 per day"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        6
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:nanaimo-river:from-500-m-below-the-lower-power-l": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Apr 1 to Mar 31 | No fishing"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ]
+      ]
+     },
+     "1:nanaimo-river:from-the-cedar-road-bridge-crossin": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Sep 1 to Oct 15 | No fishing"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        244,
+        25,
+        289,
+        -1
+       ],
+       [
+        0,
+        -1,
+        244,
+        25,
+        289,
+        -1
+       ],
+       [
+        0,
+        -1,
+        244,
+        25,
+        289,
+        -1
+       ],
+       [
+        0,
+        -1,
+        244,
+        25,
+        289,
+        -1
+       ],
+       [
+        0,
+        -1,
+        244,
+        25,
+        289,
+        -1
+       ]
+      ]
+     },
+     "1:nanaimo-river:from-the-upstream-side-of-the-ceda": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Coho | Oct 16 to Dec 31 | 4 per day, hatchery marked only — FN0952",
+       "Chum | Nov 1 to Dec 31 | 2 per day"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1,
+        289,
+        26
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1,
+        305,
+        27
+       ]
+      ]
+     },
+     "1:nanaimo-river:in-subarea-17-14-tidal-portions-of": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Jul 15 to Oct 25 | No fishing"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        196,
+        28,
+        299,
+        -1
+       ],
+       [
+        0,
+        -1,
+        196,
+        28,
+        299,
+        -1
+       ],
+       [
+        0,
+        -1,
+        196,
+        28,
+        299,
+        -1
+       ],
+       [
+        0,
+        -1,
+        196,
+        28,
+        299,
+        -1
+       ],
+       [
+        0,
+        -1,
+        196,
+        28,
+        299,
+        -1
+       ]
+      ]
+     },
+     "1:nanaimo-river:in-subarea-17-14-tidal-portions-of~2": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Oct 25 to Nov 30 | No fishing"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        298,
+        29,
+        335,
+        -1
+       ],
+       [
+        0,
+        -1,
+        298,
+        29,
+        335,
+        -1
+       ],
+       [
+        0,
+        -1,
+        298,
+        29,
+        335,
+        -1
+       ],
+       [
+        0,
+        -1,
+        298,
+        29,
+        335,
+        -1
+       ],
+       [
+        0,
+        -1,
+        298,
+        29,
+        335,
+        -1
+       ]
+      ]
+     },
+     "1:nanaimo-river:including-tributaries-except-in-th": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Coho | Oct 15 until further notice | Non-retention — FN0952"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        30
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:nitinat-river:between-fishing-boundary-signs-loc": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Aug 25 to Dec 31 | Finfish closure"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        237,
+        31
+       ],
+       [
+        0,
+        -1,
+        237,
+        31
+       ],
+       [
+        0,
+        -1,
+        237,
+        31
+       ],
+       [
+        0,
+        -1,
+        237,
+        31
+       ],
+       [
+        0,
+        -1,
+        237,
+        31
+       ]
+      ]
+     },
+     "1:nitinat-river:downstream-of-parker-creek-except": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Aug 25 to Sep 30 | 2 per day, only 1 over 77 cm.",
+       "Coho | Aug 25 to Sep 30 | 2 hatchery marked per day",
+       "Coho | Oct 16 to Dec 31 | 2 hatchery marked per day",
+       "Chum | Aug 25 to Sep 30 | Non-retention",
+       "Chum | Oct 16 to Dec 31 | Non-retention"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        237,
+        32,
+        274,
+        -1
+       ],
+       [
+        0,
+        -1,
+        237,
+        33,
+        274,
+        -1,
+        289,
+        35
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1,
+        237,
+        34,
+        274,
+        -1,
+        289,
+        36
+       ]
+      ]
+     },
+     "1:nitinat-river:from-the-powerline-crossing-upstre": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Apr 1 to Mar 31 | Finfish closure"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        37
+       ],
+       [
+        0,
+        37
+       ],
+       [
+        0,
+        37
+       ],
+       [
+        0,
+        37
+       ],
+       [
+        0,
+        37
+       ]
+      ]
+     },
+     "1:nitinat-river:nitinat-river-from-50m-upstream-to": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Aug 25 to Oct 15 | Finfish closure"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        237,
+        38,
+        289,
+        -1
+       ],
+       [
+        0,
+        -1,
+        237,
+        38,
+        289,
+        -1
+       ],
+       [
+        0,
+        -1,
+        237,
+        38,
+        289,
+        -1
+       ],
+       [
+        0,
+        -1,
+        237,
+        38,
+        289,
+        -1
+       ],
+       [
+        0,
+        -1,
+        237,
+        38,
+        289,
+        -1
+       ]
+      ]
+     },
+     "1:nitinat-river:upstream-of-parker-creek": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Apr 1 to Mar 31 | No fishing for salmon"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        39
+       ],
+       [
+        0,
+        39
+       ],
+       [
+        0,
+        39
+       ],
+       [
+        0,
+        39
+       ],
+       [
+        0,
+        39
+       ]
+      ]
+     },
+     "1:puntledge-river:downstream-from-the-base-of-stotan": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Coho | Sept 1 to Dec 31 | 4 hatchery-marked per day — FN0938",
+       "Chinook | Sep 1 to Dec 31 | 2 per day",
+       "Chum | To be determined | To be determined"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        244,
+        12
+       ],
+       [
+        0,
+        -1,
+        244,
+        13
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        4
+       ]
+      ]
+     },
+     "1:puntledge-river:from-signs-located-50m-upstream-of": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Apr 1 to Mar 31 | No fishing"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ]
+      ]
+     },
+     "1:puntledge-river:morrison-creek-closure-between-fis": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Apr 1 to Mar 31 | No fishing"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ]
+      ]
+     },
+     "1:qualicum-river:all-open-portions-of-the-qualicum": {
+      "g": [
+       0,
+       0
+      ],
+      "pr": [
+       "All | Apr 1 to Mar 31 | Hook restriction, single barbless hook less than 15mm from point to shank"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:qualicum-river:downstream-of-the-upper-weir-locat": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Aug 15 to Oct 15 | No fishing for salmon"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        227,
+        40,
+        289,
+        -1
+       ],
+       [
+        0,
+        -1,
+        227,
+        40,
+        289,
+        -1
+       ],
+       [
+        0,
+        -1,
+        227,
+        40,
+        289,
+        -1
+       ],
+       [
+        0,
+        -1,
+        227,
+        40,
+        289,
+        -1
+       ],
+       [
+        0,
+        -1,
+        227,
+        40,
+        289,
+        -1
+       ]
+      ]
+     },
+     "1:qualicum-river:those-waters-upstream-of-the-big-q": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Aug 30 to Dec 31 | 2 per day",
+       "Coho | Sept 1 to Dec 31 | 4 hatchery-marked per day — FN0937",
+       "Pink | Aug 15 to Oct 15 | 4 per day"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        242,
+        42
+       ],
+       [
+        0,
+        -1,
+        244,
+        43
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1,
+        227,
+        41,
+        289,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:qualicum-river:waters-below-the-qfn-boundary-fenc": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Apr 1 to Mar 31 | No fishing for salmon"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        39
+       ],
+       [
+        0,
+        39
+       ],
+       [
+        0,
+        39
+       ],
+       [
+        0,
+        39
+       ],
+       [
+        0,
+        39
+       ]
+      ]
+     },
+     "1:quatse-river:100m-upstream-and-downstream-of-th": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Apr 1 to Mar 31 | No fishing"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ],
+       [
+        0,
+        19
+       ]
+      ]
+     },
+     "1:quatse-river:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Coho | Jun 16 to Mar 31 | 2 per day, hatchery marked fish only"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        44,
+        91,
+        -1,
+        167,
+        44
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:quinsam-river:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Coho | Sept 1 to Dec 31 | 4 hatchery-marked per day — FN0939",
+       "Pink | Jul 15 to Oct 15 | 4 per day"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1,
+        244,
+        3
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1,
+        196,
+        2,
+        289,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:reay-creek:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Apr 1 to Mar 31 | No fishing for salmon"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        39
+       ],
+       [
+        0,
+        39
+       ],
+       [
+        0,
+        39
+       ],
+       [
+        0,
+        39
+       ],
+       [
+        0,
+        39
+       ]
+      ]
+     },
+     "1:seymour-river:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Coho | Apr 1 to Mar 31 | 2 per day"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        45
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:shawnigan-creek:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Apr 1 to Mar 31 | No fishing for salmon"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        39
+       ],
+       [
+        0,
+        39
+       ],
+       [
+        0,
+        39
+       ],
+       [
+        0,
+        39
+       ],
+       [
+        0,
+        39
+       ]
+      ]
+     },
+     "1:somass-river:except-in-those-areas-and-times-li": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Aug 25 to Dec 31 | 2 per day, 1 of which may be more than 77cm in length.",
+       "Coho | Aug 25 to Sep 18 | 2 per day, hatchery marked only — FN0504",
+       "Coho | Sep 19 to Dec 31 | 2 per day, 1 of which can be unmarked — FN1013"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        237,
+        46
+       ],
+       [
+        0,
+        -1,
+        237,
+        47,
+        262,
+        48
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:somass-river:from-the-northern-boundary-of-soma": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Sockeye | May 1 to July 23 | 1 per day, from 05:00 h until 22:00 h only — FN0435"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1,
+        121,
+        49,
+        205,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:somass-river:from-the-tidal-boundary-signs-at-t": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Aug 25 to Nov 15 | Finfish closure"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        237,
+        50,
+        320,
+        -1
+       ],
+       [
+        0,
+        -1,
+        237,
+        50,
+        320,
+        -1
+       ],
+       [
+        0,
+        -1,
+        237,
+        50,
+        320,
+        -1
+       ],
+       [
+        0,
+        -1,
+        237,
+        50,
+        320,
+        -1
+       ],
+       [
+        0,
+        -1,
+        237,
+        50,
+        320,
+        -1
+       ]
+      ]
+     },
+     "1:somass-river:whole": {
+      "g": [
+       0,
+       -1,
+       152,
+       2,
+       237,
+       -1
+      ],
+      "pr": [
+       "All | June 1 to Aug 24 | Bait ban"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:sproat-river:from-sproat-lake-to-approx-300m-be": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Jun 15 to Nov 15 | Finfish closure"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        166,
+        51,
+        320,
+        -1
+       ],
+       [
+        0,
+        -1,
+        166,
+        51,
+        320,
+        -1
+       ],
+       [
+        0,
+        -1,
+        166,
+        51,
+        320,
+        -1
+       ],
+       [
+        0,
+        -1,
+        166,
+        51,
+        320,
+        -1
+       ],
+       [
+        0,
+        -1,
+        166,
+        51,
+        320,
+        -1
+       ]
+      ]
+     },
+     "1:sproat-river:whole": {
+      "g": [
+       0,
+       -1,
+       121,
+       3,
+       305,
+       -1
+      ],
+      "pr": [
+       "All | May 1 to Oct 31 | Bait ban",
+       "All | Apr 1 to Mar 31 | No retention of salmon"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        52
+       ],
+       [
+        0,
+        52
+       ],
+       [
+        0,
+        52
+       ],
+       [
+        0,
+        52
+       ],
+       [
+        0,
+        52
+       ]
+      ]
+     },
+     "1:stamp-river:except-in-those-areas-and-times-li": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Aug 25 to Dec 31 | 2 per day, 1 of which may be more than 77 cm. in length",
+       "Coho | Aug 25 to Sep 18 | 2 per day, hatchery marked only — FN0504",
+       "Coho | Sep 19 to Oct 2 | 2 per day, 1 of which can be unmarked — FN1013",
+       "Coho | Oct 3 to Dec 31 | 2 per day, 2 of which can be unmarked — FN1069"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        237,
+        53
+       ],
+       [
+        0,
+        -1,
+        237,
+        47,
+        262,
+        54,
+        276,
+        55
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:stamp-river:from-approx-200-m-upstream-of-the": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | June 15 to Nov 15 | Finfish closure"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        166,
+        51,
+        320,
+        -1
+       ],
+       [
+        0,
+        -1,
+        166,
+        51,
+        320,
+        -1
+       ],
+       [
+        0,
+        -1,
+        166,
+        51,
+        320,
+        -1
+       ],
+       [
+        0,
+        -1,
+        166,
+        51,
+        320,
+        -1
+       ],
+       [
+        0,
+        -1,
+        166,
+        51,
+        320,
+        -1
+       ]
+      ]
+     },
+     "1:stamp-river:from-the-confluence-of-the-ash-riv~2": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Jan 1 to Apr 30 | Finfish closure"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        56,
+        121,
+        -1
+       ],
+       [
+        0,
+        56,
+        121,
+        -1
+       ],
+       [
+        0,
+        56,
+        121,
+        -1
+       ],
+       [
+        0,
+        56,
+        121,
+        -1
+       ],
+       [
+        0,
+        56,
+        121,
+        -1
+       ]
+      ]
+     },
+     "1:stamp-river:from-the-inlet-upstream-of-roberst": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Aug 25 to Oct 31 | Finfish closure"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        237,
+        57,
+        305,
+        -1
+       ],
+       [
+        0,
+        -1,
+        237,
+        57,
+        305,
+        -1
+       ],
+       [
+        0,
+        -1,
+        237,
+        57,
+        305,
+        -1
+       ],
+       [
+        0,
+        -1,
+        237,
+        57,
+        305,
+        -1
+       ],
+       [
+        0,
+        -1,
+        237,
+        57,
+        305,
+        -1
+       ]
+      ]
+     },
+     "1:stamp-river:from-the-powerline-crossing-downst": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Oct 1 to Oct 14 | Finfish closure"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1,
+        274,
+        58,
+        288,
+        -1
+       ],
+       [
+        0,
+        -1,
+        274,
+        58,
+        288,
+        -1
+       ],
+       [
+        0,
+        -1,
+        274,
+        58,
+        288,
+        -1
+       ],
+       [
+        0,
+        -1,
+        274,
+        58,
+        288,
+        -1
+       ],
+       [
+        0,
+        -1,
+        274,
+        58,
+        288,
+        -1
+       ]
+      ]
+     },
+     "1:stamp-river:stamp-river-downstream-of-girl-gui": {
+      "g": [
+       0,
+       -1,
+       152,
+       2,
+       237,
+       -1
+      ],
+      "pr": [
+       "All | Jun 1 to Aug 24 | Bait ban"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:washlawlis-river:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Coho | Apr 1 to Mar 31 | 1 per day"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        6
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "1:waukwaas-river:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Coho | Apr 1 to Mar 31 | 1 per day"
+      ],
+      "r": "1",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        6
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "name": "site_banner",
+    "notices": [
+     [
+      "dfo-site:22002a6af9eaf9f8",
+      "Canada.ca site notice on 1 region (not a fishing rule)\n- Region 1: Due to an increase in cyber threats, some Government of Canada websites and online services may be temporarily unavailable. We're taking precautionary measures and working to restore services quickly. If you can’t access a service, please try again later."
+     ]
+    ],
+    "region_keys": [
+     "asof",
+     "bucket",
+     "checked",
+     "gone",
+     "held",
+     "name",
+     "notes",
+     "shared",
+     "sizes",
+     "stale",
+     "url"
+    ],
+    "slug": "1",
+    "unplaced": 0,
+    "verdicts": [
+     {
+      "d": 1,
+      "s": "closed",
+      "t": "Not opened by DFO: closed to salmon fishing"
+     },
+     {
+      "n": "FN0905",
+      "s": "open",
+      "t": "4 pink per day — FN0905 (Aug 25–Sep 30)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "4 a day",
+       "species": [
+        "PK"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "open",
+      "t": "4 per day (Jul 15–Oct 15)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "4 a day",
+       "species": [
+        "PK"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "n": "FN0939",
+      "s": "open",
+      "t": "4 hatchery-marked per day (Sep 1–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "folded": true,
+         "n": 4,
+         "name": "hatchery-marked coho",
+         "node": "kind",
+         "says": "4 a day, hatchery-marked only",
+         "sentence": "4 a day, hatchery-marked only",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            null
+           ]
+          ],
+          "in": [
+           [
+            0,
+            null
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        }
+       ],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "4 a day, hatchery-marked only",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "check",
+      "t": "To be determined (as printed: To be determined)"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing (Aug 1–Oct 31)"
+     },
+     {
+      "s": "open",
+      "t": "1 per day (Apr 1–Mar 31)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 1,
+       "node": "tier",
+       "says": "1 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "open",
+      "t": "1 per day, maximum size 35 cm (Oct 15–Mar 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "folded": true,
+         "n": 1,
+         "name": "coho",
+         "node": "kind",
+         "says": "1 a day",
+         "sentence": "1 a day",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            35
+           ]
+          ],
+          "in": [
+           [
+            0,
+            14
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        },
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 0,
+         "node": "tier",
+         "over_cm": 35,
+         "says": "none over 35 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 1,
+       "node": "tier",
+       "says": "1 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "open",
+      "t": "2 per day, hatchery marked only (Apr 1–Mar 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "folded": true,
+         "n": 2,
+         "name": "hatchery-marked coho",
+         "node": "kind",
+         "says": "2 a day, hatchery-marked only",
+         "sentence": "2 a day, hatchery-marked only",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            null
+           ]
+          ],
+          "in": [
+           [
+            0,
+            null
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        }
+       ],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day, hatchery-marked only",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for salmon (Jul 1–Mar 31)"
+     },
+     {
+      "s": "open",
+      "t": "2 per day, only 1 over 77 cm (Aug 25–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 1,
+         "node": "tier",
+         "over_cm": 77,
+         "says": "only 1 over 77 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CH"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "open",
+      "t": "2 per day, hatchery marked only (Aug 25–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "folded": true,
+         "n": 2,
+         "name": "hatchery-marked coho",
+         "node": "kind",
+         "says": "2 a day, hatchery-marked only",
+         "sentence": "2 a day, hatchery-marked only",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            null
+           ]
+          ],
+          "in": [
+           [
+            0,
+            null
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        }
+       ],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day, hatchery-marked only",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "open",
+      "t": "2 per day (Sep 1–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CH"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "n": "FN0938",
+      "s": "open",
+      "t": "4 hatchery-marked per day (Sep 1–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "folded": true,
+         "n": 4,
+         "name": "hatchery-marked coho",
+         "node": "kind",
+         "says": "4 a day, hatchery-marked only",
+         "sentence": "4 a day, hatchery-marked only",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            null
+           ]
+          ],
+          "in": [
+           [
+            0,
+            null
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        }
+       ],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "4 a day, hatchery-marked only",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "release",
+      "t": "Open for salmon catch and release (Sep 1–Jul 14)"
+     },
+     {
+      "s": "open",
+      "t": "1 per day (Nov 1–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 1,
+       "node": "tier",
+       "says": "1 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing (Sep 1–Nov 15)"
+     },
+     {
+      "s": "open",
+      "t": "1 per day (Nov 16–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 1,
+       "node": "tier",
+       "says": "1 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "Unless otherwise stated in the table below, the daily limit for all waters in Region 1 is zero (0)."
+     },
+     {
+      "s": "closed",
+      "t": "No fishing (Apr 1–Mar 31)"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing (Dec 1–May 31)"
+     },
+     {
+      "s": "open",
+      "t": "1 per day, maximum size 35 cm (Apr 1–Mar 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "folded": true,
+         "n": 1,
+         "name": "coho",
+         "node": "kind",
+         "says": "1 a day",
+         "sentence": "1 a day",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            35
+           ]
+          ],
+          "in": [
+           [
+            0,
+            14
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        },
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 0,
+         "node": "tier",
+         "over_cm": 35,
+         "says": "none over 35 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 1,
+       "node": "tier",
+       "says": "1 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing (Jul 1–Sep 30)"
+     },
+     {
+      "s": "open",
+      "t": "2 per day (Sep 1–Nov 30)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CH"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "open",
+      "t": "1 per day, hatchery marked only (Oct 1–Nov 30)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "folded": true,
+         "n": 1,
+         "name": "hatchery-marked coho",
+         "node": "kind",
+         "says": "1 a day, hatchery-marked only",
+         "sentence": "1 a day, hatchery-marked only",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            null
+           ]
+          ],
+          "in": [
+           [
+            0,
+            null
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        }
+       ],
+       "id": "t1",
+       "n": 1,
+       "node": "tier",
+       "says": "1 a day, hatchery-marked only",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing (Sep 1–Oct 15)"
+     },
+     {
+      "n": "FN0952",
+      "s": "open",
+      "t": "4 per day, hatchery marked only (Oct 16–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "folded": true,
+         "n": 4,
+         "name": "hatchery-marked coho",
+         "node": "kind",
+         "says": "4 a day, hatchery-marked only",
+         "sentence": "4 a day, hatchery-marked only",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            null
+           ]
+          ],
+          "in": [
+           [
+            0,
+            null
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        }
+       ],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "4 a day, hatchery-marked only",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "open",
+      "t": "2 per day (Nov 1–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CM"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing (Jul 15–Oct 25)"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing (Oct 25–Nov 30)"
+     },
+     {
+      "n": "FN0952",
+      "s": "closed",
+      "t": "Non-retention — FN0952 (from Oct 15 until further notice)"
+     },
+     {
+      "f": 1,
+      "s": "closed",
+      "t": "Finfish closure (Aug 25–Dec 31)"
+     },
+     {
+      "s": "open",
+      "t": "2 per day, only 1 over 77 cm (Aug 25–Sep 30)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 1,
+         "node": "tier",
+         "over_cm": 77,
+         "says": "only 1 over 77 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CH"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "open",
+      "t": "2 hatchery marked per day (Aug 25–Sep 30)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "folded": true,
+         "n": 2,
+         "name": "hatchery-marked coho",
+         "node": "kind",
+         "says": "2 a day, hatchery-marked only",
+         "sentence": "2 a day, hatchery-marked only",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            null
+           ]
+          ],
+          "in": [
+           [
+            0,
+            null
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        }
+       ],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day, hatchery-marked only",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "Non-retention (Aug 25–Sep 30)"
+     },
+     {
+      "s": "open",
+      "t": "2 hatchery marked per day (Oct 16–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "folded": true,
+         "n": 2,
+         "name": "hatchery-marked coho",
+         "node": "kind",
+         "says": "2 a day, hatchery-marked only",
+         "sentence": "2 a day, hatchery-marked only",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            null
+           ]
+          ],
+          "in": [
+           [
+            0,
+            null
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        }
+       ],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day, hatchery-marked only",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "Non-retention (Oct 16–Dec 31)"
+     },
+     {
+      "f": 1,
+      "s": "closed",
+      "t": "Finfish closure (Apr 1–Mar 31)"
+     },
+     {
+      "f": 1,
+      "s": "closed",
+      "t": "Finfish closure (Aug 25–Oct 15)"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for salmon (Apr 1–Mar 31)"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for salmon (Aug 15–Oct 15)"
+     },
+     {
+      "s": "open",
+      "t": "4 per day (Aug 15–Oct 15)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "4 a day",
+       "species": [
+        "PK"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "open",
+      "t": "2 per day (Aug 30–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CH"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "n": "FN0937",
+      "s": "open",
+      "t": "4 hatchery-marked per day (Sep 1–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "folded": true,
+         "n": 4,
+         "name": "hatchery-marked coho",
+         "node": "kind",
+         "says": "4 a day, hatchery-marked only",
+         "sentence": "4 a day, hatchery-marked only",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            null
+           ]
+          ],
+          "in": [
+           [
+            0,
+            null
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        }
+       ],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "4 a day, hatchery-marked only",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "open",
+      "t": "2 per day, hatchery marked fish only (Jun 16–Mar 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "folded": true,
+         "n": 2,
+         "name": "hatchery-marked coho",
+         "node": "kind",
+         "says": "2 a day, hatchery-marked only",
+         "sentence": "2 a day, hatchery-marked only",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            null
+           ]
+          ],
+          "in": [
+           [
+            0,
+            null
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        }
+       ],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day, hatchery-marked only",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "open",
+      "t": "2 per day (Apr 1–Mar 31)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "open",
+      "t": "2 per day, 1 of which may be more than 77cm (Aug 25–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 1,
+         "node": "tier",
+         "over_cm": 77,
+         "says": "only 1 over 77 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CH"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "n": "FN0504",
+      "s": "open",
+      "t": "2 per day, hatchery marked only (Aug 25–Sep 18)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "folded": true,
+         "n": 2,
+         "name": "hatchery-marked coho",
+         "node": "kind",
+         "says": "2 a day, hatchery-marked only",
+         "sentence": "2 a day, hatchery-marked only",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            null
+           ]
+          ],
+          "in": [
+           [
+            0,
+            null
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        }
+       ],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day, hatchery-marked only",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "n": "FN1013",
+      "s": "open",
+      "t": "2 per day, 1 of which can be unmarked (Sep 19–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "folded": true,
+         "n": 2,
+         "name": "coho",
+         "node": "kind",
+         "says": "2 a day",
+         "sentence": "2 a day",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            null
+           ]
+          ],
+          "in": [
+           [
+            0,
+            null
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        },
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "n": 1,
+         "name": "unmarked (wild) coho",
+         "node": "kind",
+         "says": "up to 1 unmarked (wild), the rest hatchery-marked",
+         "sentence": "up to 1 unmarked (wild), the rest hatchery-marked",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            null
+           ]
+          ],
+          "in": [
+           [
+            0,
+            null
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        }
+       ],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "n": "FN0435",
+      "s": "open",
+      "t": "1 per day (May 1–Jul 23, 05:00 to 22:00)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 1,
+       "node": "tier",
+       "says": "1 a day",
+       "species": [
+        "SK"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "f": 1,
+      "s": "closed",
+      "t": "Finfish closure (Aug 25–Nov 15)"
+     },
+     {
+      "f": 1,
+      "s": "closed",
+      "t": "Finfish closure (Jun 15–Nov 15)"
+     },
+     {
+      "s": "closed",
+      "t": "No retention of salmon (Apr 1–Mar 31)"
+     },
+     {
+      "s": "open",
+      "t": "2 per day, 1 of which may be more than 77 cm (Aug 25–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 1,
+         "node": "tier",
+         "over_cm": 77,
+         "says": "only 1 over 77 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CH"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "n": "FN1013",
+      "s": "open",
+      "t": "2 per day, 1 of which can be unmarked (Sep 19–Oct 2)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "folded": true,
+         "n": 2,
+         "name": "coho",
+         "node": "kind",
+         "says": "2 a day",
+         "sentence": "2 a day",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            null
+           ]
+          ],
+          "in": [
+           [
+            0,
+            null
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        },
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "n": 1,
+         "name": "unmarked (wild) coho",
+         "node": "kind",
+         "says": "up to 1 unmarked (wild), the rest hatchery-marked",
+         "sentence": "up to 1 unmarked (wild), the rest hatchery-marked",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            null
+           ]
+          ],
+          "in": [
+           [
+            0,
+            null
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        }
+       ],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "n": "FN1069",
+      "s": "open",
+      "t": "2 per day, 2 of which can be unmarked (Oct 3–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "folded": true,
+         "n": 2,
+         "name": "coho",
+         "node": "kind",
+         "says": "2 a day",
+         "sentence": "2 a day",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            null
+           ]
+          ],
+          "in": [
+           [
+            0,
+            null
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        },
+        {
+         "also_counts": [],
+         "detail": "",
+         "duties": [],
+         "n": 2,
+         "name": "unmarked (wild) coho",
+         "node": "kind",
+         "says": "marked or unmarked",
+         "sentence": "marked or unmarked",
+         "sizes": {
+          "cm": [
+           [
+            0,
+            null
+           ]
+          ],
+          "in": [
+           [
+            0,
+            null
+           ]
+          ]
+         },
+         "species": [
+          "CO"
+         ]
+        }
+       ],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "f": 1,
+      "s": "closed",
+      "t": "Finfish closure (Jan 1–Apr 30)"
+     },
+     {
+      "f": 1,
+      "s": "closed",
+      "t": "Finfish closure (Aug 25–Oct 31)"
+     },
+     {
+      "f": 1,
+      "s": "closed",
+      "t": "Finfish closure (Oct 1–14)"
      }
     ]
    },
@@ -90013,7 +93683,8 @@
    "failures",
    "header",
    "unresolved",
-   "texts"
+   "texts",
+   "site"
   ],
   "unplaced": 0,
   "verdicts": [

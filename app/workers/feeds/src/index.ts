@@ -172,12 +172,13 @@ export function dfoEvents(notices: { key: string; text: string; urgent?: boolean
     return {
       key: n.key,
       kind: "dfo" as const,
-      title: n.text.split(";")[0]!.slice(0, 200),
+      title: n.text.split("\n")[0]!.split(";")[0]!.slice(0, 200), // (T1518) the first line: a site line quotes on the next
       // (T366, live.py) a rule-row change on a known place is the DIGEST (`urgent: false`); every other DFO notice urgent
       urgent: n.urgent !== false,
       // (T321) a new wording is not a place to review: its own text says what to do; (T366) nor is a row change; (T549
       // item 4) nor a place that left the page. (T549 item 9) the command reads DFO's page on the Mac first, then queues
-      text: n.key.startsWith("dfo-wording:") || n.key.startsWith("dfo-rows") || n.key.startsWith("dfo-gone:") ? n.text :
+      text: n.key.startsWith("dfo-wording:") || n.key.startsWith("dfo-rows") || n.key.startsWith("dfo-gone:") ||
+        n.key.startsWith("dfo-site:") ? n.text : // (T1518) a site notice: nothing to review
         `${n.text}\n\n` +
         (m ? `First: ${QUEUE_ACTION(m[1]!)}\n` : "") +
         `Then: Review app → DFO → Extents: ${lid ?? placeOf(n.text) ?? "the new rows"}`,
