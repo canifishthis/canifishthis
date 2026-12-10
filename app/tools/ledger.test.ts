@@ -337,7 +337,9 @@ describe("(T1493) claims as git refs and restart notes on a `notes` branch", () 
     const b = clone("b");
     return { a, b };
   };
-  const run = (cwd: string, ...args: string[]) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd, env: cleanEnv(), encoding: "utf8", input: "" });
+  /** the CLI as a bare machine runs it: no global git config, no identity (a CI runner), so the plumbing commits need the fallback */
+  const bare = () => ({ ...cleanEnv(), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null", HOME: "/nonexistent" });
+  const run = (cwd: string, ...args: string[]) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd, env: bare(), encoding: "utf8", input: "" });
 
   it("claimRefIds reads ls-remote output", () => {
     expect(claimRefIds("abc\trefs/claim/T1494\ndef\trefs/claim/T9a\nxyz\trefs/heads/main\n")).toEqual(["T1494", "T9a"]);
@@ -367,16 +369,16 @@ describe("(T1493) claims as git refs and restart notes on a `notes` branch", () 
   });
   it("--note puts a page on the notes branch without touching main, a second one is added, a long one is refused", () => {
     const { a, b } = world();
-    const first = spawnSync(process.execPath, [SCRIPT, "--note", "chat-one"], { cwd: a, env: cleanEnv(), encoding: "utf8", input: "restart page one\n" });
+    const first = spawnSync(process.execPath, [SCRIPT, "--note", "chat-one"], { cwd: a, env: bare(), encoding: "utf8", input: "restart page one\n" });
     expect(first.status, first.stderr).toBe(0);
-    const second = spawnSync(process.execPath, [SCRIPT, "--note", "chat-two"], { cwd: b, env: cleanEnv(), encoding: "utf8", input: "restart page two\n" });
+    const second = spawnSync(process.execPath, [SCRIPT, "--note", "chat-two"], { cwd: b, env: bare(), encoding: "utf8", input: "restart page two\n" });
     expect(second.status, second.stderr).toBe(0);   // b has never fetched notes: it fast-forwards onto a's
     sh(a, "fetch", "-q", "origin", "notes");
     expect(sh(a, "show", "FETCH_HEAD:chat-one.md")).toBe("restart page one\n");
     expect(sh(a, "show", "FETCH_HEAD:chat-two.md")).toBe("restart page two\n");
     expect(run(a, "--note", "--list").stdout).toBe("chat-one.md\nchat-two.md\n");
     expect(sh(a, "ls-remote", "origin", "refs/heads/main").split("\t")[0]).toBe(sh(a, "rev-parse", "HEAD").trim());
-    const long = spawnSync(process.execPath, [SCRIPT, "--note", "chat-long"], { cwd: a, env: cleanEnv(), encoding: "utf8", input: "x\n".repeat(61) });
+    const long = spawnSync(process.execPath, [SCRIPT, "--note", "chat-long"], { cwd: a, env: bare(), encoding: "utf8", input: "x\n".repeat(61) });
     expect(long.status).toBe(1);
     expect(long.stderr).toContain("restart budget is 60");
   });

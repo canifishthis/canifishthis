@@ -43,7 +43,7 @@ def test_two_branches_change_the_generated_file_and_the_merge_is_clean_then_rege
     (r / "source.txt").write_text("main\n"); (r / "out.generated.json").write_text("main\n")
     _git(r, "commit", "-qam", "main")
     # source.txt conflicts as text (a real conflict a person resolves); the generated file alone must not
-    merged = subprocess.run(["git", "-C", str(r), "merge", "side"], capture_output=True, text=True)
+    merged = subprocess.run(["git", "-C", str(r), "-c", "user.email=t@t", "-c", "user.name=t", "merge", "side"], capture_output=True, text=True)
     assert "CONFLICT" in merged.stdout and "out.generated.json" not in merged.stdout.replace("Auto-merging out.generated.json", "")
     assert "<<<<<<<" not in (r / "out.generated.json").read_text()
     pending = Path(_git(r, "rev-parse", "--absolute-git-dir").strip()) / "regen-pending"

@@ -550,6 +550,14 @@ function cliNext(repo) {
   return 0;
 }
 
+/** (T1493) `-c user.name/-c user.email` for a commit made by plumbing, only when git has no identity (a CI runner, a bare machine):
+ *  the claim and note commits are bookkeeping, never a person's work. */
+const identityArgs = (repo) => {
+  const has = (k) => { try { return git(repo, ["config", "--get", k], { stdio: ["ignore", "pipe", "ignore"] }).trim() !== ""; } catch { return false; } };
+  return [...(has("user.name") || process.env.GIT_AUTHOR_NAME ? [] : ["-c", "user.name=ticket ledger"]),
+          ...(has("user.email") || process.env.GIT_AUTHOR_EMAIL ? [] : ["-c", "user.email=ledger@users.noreply.invalid"])];
+};
+
 /**
  * (T1493, spec-claim-refs.md) --claim-ref: one push of a commit to `refs/claim/Tnnn` WITHOUT force. A ref that exists makes git
  * refuse, so the race is decided by GitHub, not by a merge; the message names who holds it.
@@ -559,7 +567,7 @@ function cliClaimRef(repo, id) {
     const { tickets, claims, closed } = readWorkTree(repo); n.push(...tickets.map((t) => t.name), ...claims.map((c) => c.name), ...closed.map((r) => r.id)); return `T${nextNumber(n)}`; })();
   if (!/^T\d+[a-z]?$/.test(wanted)) throw new Error(`${wanted} is not a ticket id (Tnnn)`);
   const branch = git(repo, ["rev-parse", "--abbrev-ref", "HEAD"]).trim();
-  const sha = git(repo, ["commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", `claim ${wanted} ${branch} ${new Date().toISOString()}`]).trim();
+  const sha = git(repo, [...identityArgs(repo), "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", `claim ${wanted} ${branch} ${new Date().toISOString()}`]).trim();
   try {
     git(repo, ["push", "origin", `${sha}:refs/claim/${wanted}`], { stdio: ["ignore", "pipe", "pipe"] });
   } catch (e) {
@@ -595,7 +603,7 @@ function cliNote(repo, args) {
       const blob = execFileSync("git", ["-C", repo, "hash-object", "-w", "--stdin"], { input: text, encoding: "utf8", env: cleanEnv() }).trim();
       git(repo, ["update-index", "--add", "--cacheinfo", `100644,${blob},${name}.md`], { env });
       const tree = git(repo, ["write-tree"], { env }).trim();
-      const commit = git(repo, ["commit-tree", tree, ...(parent ? ["-p", parent] : []), "-m", `note ${name}`]).trim();
+      const commit = git(repo, [...identityArgs(repo), "commit-tree", tree, ...(parent ? ["-p", parent] : []), "-m", `note ${name}`]).trim();
       try { git(repo, ["push", "origin", `${commit}:refs/heads/notes`], { stdio: ["ignore", "pipe", "pipe"] }); console.log(`saved ${name}.md on origin/notes (git show origin/notes:${name}.md)`); return 0; }
       catch (e) { if (attempt === 2) throw new Error(`push to notes failed three times: ${String(e.stderr ?? e.message).trim()}`); }
     }
