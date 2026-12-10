@@ -73,3 +73,7 @@ read LATEST); (2) checks stopped (the binding diff); (3) follows 1297 s, then st
   no staging upload has kept one yet. The gate on the local releases: r-5fdc1a49235d -> r-cb33c6f1a341 and ->
   r-e22b659c4c63 both pass (0.12.0 reads their formats). NOT verified: a real staging flip. It needs the next
   staging upload (it keeps the pointer), then `make rollback-data GO=1`, the smoke, and the upload again to return.
+- SEO proof (2026-12-10): `site-all.sh --build-only --release r-5fdc1a49235d` (the live 0.12.0 data) rc 0 in 1216 s
+  wall: 20509 pages (19777 waters), "passed every refusal; nothing deployed". The refusals now run before the
+  upload, not after the promote. Cost: about 20 min in the follows stage (under heavy.sh, beside the other lanes);
+  `site-all.sh --relink` afterwards then skips the rebuild.
