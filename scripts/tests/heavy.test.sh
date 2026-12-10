@@ -86,7 +86,10 @@ until [[ -e "$T/go.\$1" ]]; do sleep 0.05; done
 echo "end \$1" >> "$T/events"
 EOF
 chmod +x "$T/hold.sh"
-until_() { local i=0; until eval "$1"; do sleep 0.1; i=$((i + 1)); (( i > ${2:-100} )) && return 1; done; }
+# until_ <condition> [tenths of a second, 100]: wait for the condition. (T1493 / T1300 C,E) A wait that runs out SAYS so,
+# naming what it waited for: a later check that fails then points at the wait (under load average 43-68 a 5 s wait for
+# a pause ran out silently and case 29 failed on the slot it checked next).
+until_() { local i=0; until eval "$1"; do sleep 0.1; i=$((i + 1)); (( i > ${2:-100} )) && { echo "  (waited $(( ${2:-100} / 10 )) s, still not: $1)"; return 1; }; done; }
 ok() { echo "  ok   $1"; }
 bad() { echo "  FAIL $1"; fails=$((fails + 1)); }
 check() { local name=$1; shift; if "$@"; then ok "$name"; else bad "$name"; fi; }
@@ -556,10 +559,11 @@ reset
 pool_job a; ap=$pw; started_ a
 LANE=pool "$T/H" b 10 -- bash -c "trap '' HUP; exec '$T/hold.sh' b" > "$T/b.out" 2>&1 & bp=$!
 started_ b
-echo 8 > "$T/free"; until_ "is_paused b" 50
+# (T1493 / T1300 C) each wait ends on its condition; 30 s is only the deadline (a wrapper's poll took seconds at load 60)
+echo 8 > "$T/free"; until_ "is_paused b" 300
 kill -KILL "$bp"; wait "$bp" 2>/dev/null
 echo 80 > "$T/free"
-until_ "! is_paused b" 50
+until_ "! is_paused b" 300
 check "the kernel resumed b's job, but its slot still says paused" bash -c "kill -0 $(cat "$T/b.pid") && [ \"\$(sed -n 's/^state: //p' '$S2/owner')\" = paused ]"
 pool_job p; pp=$pw
 started_ p
@@ -584,10 +588,12 @@ echo "31. (T1384 review) a paused job resumes when no other job runs, even with 
 reset
 pool_job a; ap=$pw; started_ a
 pool_job b; bp=$pw; started_ b
-echo 8 > "$T/free"; until_ "is_paused b" 50
-go a; wait "$ap"
+echo 8 > "$T/free"; until_ "is_paused b" 300
+# (T1493 / T1300 E) free 15 % BEFORE a ends: b resumes the moment a is gone, and when the 15 came after `wait` a loaded
+# Mac let b's wrapper poll in between and resume at 8 % (the message this case checks then read "8%")
 echo 15 > "$T/free"
-until_ "! is_paused b" 50
+go a; wait "$ap"
+until_ "! is_paused b" 300
 check "b resumed with free 15 % and nothing else running, and says why" bash -c "! [[ \$(ps -o stat= -p $(cat "$T/b.pid") | tr -d ' ') == T* ]] && grep -q 'RESUMED: system free memory 15%, no other job running' '$T/b.out'"
 echo 80 > "$T/free"; go b; wait "$bp"
 
