@@ -72,3 +72,23 @@ and a later PASS of the same stage, over a week of trees (3 lines so far, none r
 Cost seen: with other lanes loading the Mac (load average 30-39), B1's load-following cap ran this branch's whole suite
 on 2 workers: 1384 s wall (summed test time 1653 s, as at 9 workers: 1550 s, 294 s wall). Green but slow; a higher
 floor (4) is a trade to weigh with step 0's numbers.
+
+## B2b — the one rerun, and a third flake (#746)
+
+- `app/tools/vitest-rpc-rerun.mjs`: a run with zero failed tests and files whose every counted error is
+  `[vitest-worker]: Timeout calling "..."` runs once more, said aloud; anything else exits as it was. Wiring is lane A's:
+  `before_pr.sh` app suite and app-ci's shards call it instead of `vitest run`.
+- `packages/data/src/release/background.test.ts` "a tap during a background download": a flag set in the prefetch's
+  `.then` read one await early under load (#746's first gate); now awaits the prefetch's own promise.
+- #746's first gate (branch before #745) failed on the corridor flake #745 fixed: it occurs in real gates.
+
+## Left from step 1 (not done by lane B, with what was found)
+
+- Quarantine marker that opens a ticket and refuses G14's list: not built. Needs a pytest marker and a vitest wrapper
+  that still run the test, report it non-blocking with its ticket id, and refuse `test_answers_26.py`, DFO wording,
+  goldens and follows by path; the CI reading is lane A's.
+- "Over 60 s outside the slow tier fails": needs a vitest slow project first (six tests run 70-163 s: the
+  system-text sweeps and `tools/seo/site.test.ts`) and CI running it (lane A); then `testTimeout` 60 s elsewhere.
+- T1300 B (PROJ fork crash; OS_ACTIVITY_MODE), C/E (`scripts/tests/heavy.test.sh` cases 29/31 under load), D
+  (`chart.render.test.tsx` fixed wait), T1265 (review-tool fork crash, memory, CI blob fetch): not started.
+- heavy.sh admits on memory only (coordinator files it): four gates at once put ~40 busy processes on 18 cores.
