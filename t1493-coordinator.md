@@ -24,7 +24,8 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
   deleted (only MAPBOX_PUBLIC_TOKEN left at repo level). Still owed: a staging deploy works on the next rc tag.
 - Step 8 Settings proposal, lane M (ui agent, wt-t1493-m, branch ui/T1493-settings-build-info): first round A-D was
   in Settings; owner 12-10: "why not in about instead?" → lane M rebuilds it in About's Versions table (A fold into
-  rows + Code row, B A + Copy/Share, C extras on dev/staging only). Shots in the chat's scratchpad lane-m/; ask owner.
+  rows + Code row, B A + Copy/Share, C extras on dev/staging only). Owner 12-10 picked "C extra rows on test builds"
+  (production keeps today's table). Lane M: drop the look switch, Android shot, PR + enqueue, no second review.
 
 ## Owner answers 12-10
 - #770 lands despite local red-then-green 16.7 %/12.5 % (CI 0.15 %): "Land now".
