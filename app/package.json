@@ -71,6 +71,7 @@
     "jsdom": "^30.0.1",
     "knip": "6.40.0",
     "pngjs": "3.4.0",
+    "scheduler": "0.28.0",
     "typescript": "~5.9.3",
     "vitest": "^3.2.4"
   },

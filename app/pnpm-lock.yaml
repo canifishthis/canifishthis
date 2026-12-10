@@ -66,6 +66,9 @@ importers:
       pngjs:
         specifier: 3.4.0
         version: 3.4.0
+      scheduler:
+        specifier: 0.28.0
+        version: 0.28.0
       typescript:
         specifier: ~5.9.3
         version: 5.9.3
