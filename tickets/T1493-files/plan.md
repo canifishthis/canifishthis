@@ -5,7 +5,7 @@ pipeline, `make` the front door, much faster churn. v2 adds: every open CI/CD ti
 dropped, 8 in part), a greenfield design to check against (`greenfield.md`), rc and internal testing, rollback.
 The gate-by-gate audit and the folded tickets' facts are in `gates.md`; two independent reviews' findings are
 `guards.md` (G1-G19), rules every step below honours. v3 adds `audit2.md` (test speed, the Mac, ticket overhead,
-feeds worker, prod signals: notes on each step), `budgets.md` (line budgets) and `estimates.md` (gains per kind of PR).
+feeds worker, prod signals: notes on each step), `budgets.md` (line budgets) and `estimates.md` (gains per kind of PR), `parallel.md` (many agents at once).
 
 **Order (owner 12-09): "ci/cd first then the data build right after then 0.12.1"**: steps 0-10, then step 13 (data
 build), then 0.12.1, whose prod release carries step 11.
@@ -68,7 +68,7 @@ second-agent review where W69 says (G17). "Proof" is a number against step 0's b
 4. **Phone and web look on the PR.** `make phone-shot`: the PR's Mapbox APK on the testbed emulator (session.sh),
    one fixed scenario (spots, map, a water), screenshots + short video to staging R2, linked by `gh pr comment`; part
    of the ui-change proof step. Then a dev-client APK installed once, so a JS-only PR needs a bundle, not a 10 min
-   Gradle build. Play internal app sharing for your phone on demand; a Cloudflare preview URL for web UI PRs (staging
+   Gradle build. PR builds to the internal track on demand, shown as an update on your phone (§ 7.7); a Cloudflare preview URL for web UI PRs (staging
    data). Proof: UI PRs carry phone pictures and a web link.
 5. **One front door.** `make setup` (worktree; links .venv, keystore, `.env`, run-token, cache; pnpm install; prunes old
    worktrees; installs the `merge=regen` driver), `check`, `pr` (main or release branch, G7), `why-red <PR>`, `rc`,
@@ -88,16 +88,16 @@ second-agent review where W69 says (G17). "Proof" is a number against step 0's b
 8. **Build number and continuous rc.** First one counter that only rises, shared by both stores, and Settings shows
    version, rc, commit and data r-id (cheap; tester feedback and rollback need it). Then `make rc` per § 3, on demand
    (G13): one AAB/IPA built on the Mac (16 KB, R8, release-gate stay with the one uploaded build), "What to test" from
-   commits, feedback "Fixed in" reads the tag. Proof: an rc reaches both internal tracks from one command.
+   commits, feedback "Fixed in" reads the tag; each build and its shots kept in private R2 (§ 7.8). Proof: an rc reaches both internal tracks from one command.
 9. **Staging deploys from tags.** Web, site and worker staging deploy in workflows from the rc tag; prod stays on the
-   Mac (G12) until Q8. Proof: staging site/worker match the tag with no hand step.
+   Mac until step 9 amends A7 (§ 7.8; data prod stays on the Mac). Proof: staging site/worker match the tag with no hand step.
 10. **Supply chain.** Actions pinned by SHA with Dependabot; actionlint + zizmor; gitleaks; `v*` tag ruleset; unused
     secrets deleted; GitHub Environments for staging. CodeQL later (T1160, T1141).
-11. **Prod order and staged rollout** at the first prod release after 0.12.1: Play 10/50/100 %, iOS phased, halt on a
+11. **Prod order and staged rollout:** the first prod release at 100 %, every one after it Play 10/50/100 %, iOS phased, halt on a
     named signal (Play vitals crash rate above the last release's), data flips last (G10). Owner's step.
-12. **Later, on a trigger:** `inputs.lock` + mirrored inputs after a licence check (G16) when a second machine or a
+12. **Later, on a trigger:** a ticket for periodic audits that the full build still works from a clean copy (§ 7.6); `inputs.lock` + mirrored inputs after a licence check (G16) when a second machine or a
     disk loss makes it matter; provenance attestations for runner-built web/worker; mutation daily via the worker;
-    vitest 4 (T1174) in its own lane; a self-hosted OTA update channel for the phone (Q7 C) if step 4 is not enough.
+    vitest 4 (T1174) in its own lane; a self-hosted OTA update channel for the phone if step 4 is not enough.
 13. **Data build speed (T1410, folded; right after step 10).** Per-output keys for deliver, per-region pools for the
     slow atlas steps, input-hash pickles; each built beside the live atlas, proved byte-identical (build_parity.py).
     Planned when we get there, from step 0's stage times (audit2.md lists its open items).
@@ -124,27 +124,20 @@ second-agent review where W69 says (G17). "Proof" is a number against step 0's b
 - **Ticket ledger and title checks** stay required (docs-ci).
 - **Folded tickets' open work** lives in `folded.md` until each step closes it.
 
-## 7. Open questions for the owner
+## 7. The owner's answers (2026-12-09, all ten)
 
-1. Branching: **A** trunk + small PRs (rec.) / **B** batch branches / **C** A + daily docs PR / **D** today's flow.
-2. Local gate: **A** none required, `make check` optional (rec.) / **B** `make check` required before `make pr` /
-   **C** full `before_pr.sh` for code PRs only / **D** as today.
-3. rc cadence: **A** on demand, any time main has app changes (rec.; G13) / **B** daily, once the counter and the
-   release lock exist / **C** every merge to main / **D** per release, as today.
-4. Where store builds run: **A** both on the Mac, one authoritative build (rec.: keeps 16 KB, R8 and release-gate on
-   the uploaded build; no keys on GitHub) / **B** Android on GitHub Linux runners / **C** both on GitHub / **D** later.
-5. Prod rollout: **A** Play 10/50/100 % over 3 days with a halt rule (rec.) / **B** 20/100 % / **C** 100 % at once /
-   **D** decide at 1.0.0.
-6. Proving the full build (T1388): **A** nothing beyond the release's own data stage until a second machine needs it
-   (rec.) / **B** the Mac posts a signed stamp CI checks / **C** a large GitHub runner (~$2-5, disk-bound) / **D** step 12.
-7. Phone look per PR (owner 12-09: "see what mobile looks like with spots etc"): **A** emulator shots + video on the
-   PR, then a JS-only dev-client fast path (rec.; the testbed has it all but the posting) / **B** A + Play internal app
-   sharing for your phone on demand / **C** a self-hosted update channel: your phone pulls each PR's JS (needs
-   expo-updates added and a worker; ~3-5 days) / **D** a streamed-device service (not rec.: third party gets the app
-   and the Mapbox token).
-8. A7 and workflows: **A** prod stays on the Mac, typed CONFIRM_PROD (rec. for now) / **B** a GitHub Environment
-   approval counts as CONFIRM_PROD for site/worker only / **C** for site, worker and data / **D** for everything.
-9. AGENTS.md at 450 lines (budgets.md 5): **A** a new rule replaces an old one (rec.) / **B** a core page plus topic
-   pages read on demand / **C** archive old rules to a page / **D** raise the cap.
-10. Ticket claims and restart notes (audit2.md): **A** claims as git refs, restart notes on a `notes` branch: no PRs
-   (rec.) / **B** one daily docs PR / **C** A + B / **D** as today.
+1. Branching **A**: trunk + small PRs, CI the only gate. 2. Local gate **A**: nothing required; `make check` optional.
+3. rc **A**: on demand. 4. Store builds: decide later; "the tokens i dont see why they couldnt exist on gh in a gh env
+   ... for staging and prod": signing key and Mapbox token may live in GitHub Environments `staging` / `prod`.
+5. Rollout **A** (10/50/100 %, halt rule) "but only after first prod release": the first prod release goes at 100 %.
+6. Full-build proof: "the release proves it"; a later ticket sets up periodic audits that it stays true (step 12).
+7. Phone look **B**: emulator shots + video on the PR, and PR builds on your phone that "install normally through
+   tracks and show as an update": PR builds go to the Play **internal** track ("i am only person in internal") and
+   TestFlight internal, take the next number from the same rising counter, are named like `0.12.1-pr735.1`, get no
+   git tag; the PR comment records build and commit. rc builds stay `vX.Y.Z-rc.N`.
+8. A7: site and worker prod deploy by a GitHub Environment approval (an A7 amendment, made in step 9); data prod stays
+   on the Mac behind typed CONFIRM_PROD (it flips last, G10). Every rc/prod build (AAB, IPA) and its store shots are
+   kept in a **private** R2 folder per tag, its access keys rotated; store shots also go on the GitHub Release of a
+   real (prod) release. Step 8.
+9. AGENTS.md **A**: a new rule replaces an old one; 450 stays. 10. Claims and notes **A**: claims as git refs,
+   restart notes on a `notes` branch; no PRs for either (step 5, parallel.md).
