@@ -1,22 +1,29 @@
 #!/bin/bash
-# (T1493 step 4, D3) THE WEB PREVIEW OF A UI PR: the Expo web export built for STAGING data (EXPO_PUBLIC_APP_ENV=staging, as
-# deploy/staging/site-all.sh builds it) deployed as branch `pr-<N>` of the Cloudflare Pages project `canifishthis-preview`:
-#   https://pr-<N>.canifishthis-preview.pages.dev     (the app only: no SEO pages, no worker; reads staging data)
+# (T1493 step 4, D3) THE WEB PREVIEW OF A UI PR on STAGING's own Worker (owner 2026-12-09: "use the staging for it"): the site is
+# assembled exactly as staging does (deploy/staging/site-all.sh --relink --dry-run: export, SEO relink, site.sh's merge, noindex
+# and stamp; its wrangler step is a dry run, nothing is deployed), then uploaded as a VERSION that is NOT deployed, under the
+# preview alias pr-<N>. staging.canifishthis.ca keeps serving its deployed version. Never `wrangler deploy` / `versions deploy` here.
 #
-#   app/tools/testbed/web-preview.sh <pr> [--export-only]
+#   app/tools/testbed/web-preview.sh <pr> [--assemble-only]      prints the preview URL on its last line
 #
-# Needs, once (the owner's): the Pages project (`wrangler pages project create canifishthis-preview --production-branch main`)
-# and CLOUDFLARE_API_TOKEN (Pages: Edit) + CLOUDFLARE_ACCOUNT_ID in the environment (a GitHub secret in CI, lane A's workflow
-# snippet in tickets/T1493-files/lane-d.md). Never production: the project and the data origin are staging's.
+# The SEO pages and release data are this Mac's (data/release, app/dist/seo built on LATEST by the last staging deploy): a fresh
+# worktree is seeded from the main checkout (APFS clones: instant); a SEO build older than LATEST fails site.sh's own check
+# (then run deploy/staging/site-all.sh without --relink once). The preview shares staging's R2 bucket binding.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
-PR=${1:?usage: web-preview.sh <pr> [--export-only]}
+PR=${1:?usage: web-preview.sh <pr> [--assemble-only]}
 cd "$ROOT"
-echo "[web-preview] export (staging data)"
-pnpm -C app/apps/mobile export:web:staging >/dev/null
-[[ -f app/dist/web-staging/index.html ]] || { echo "web-preview: the export has no index.html" >&2; exit 1; }
-if [[ ${2:-} == --export-only ]]; then echo "[web-preview] exported to app/dist/web-staging (not deployed)"; exit 0; fi
-: "${CLOUDFLARE_API_TOKEN:?web-preview: CLOUDFLARE_API_TOKEN is not set}"
-npx --prefix app wrangler pages deploy app/dist/web-staging --project-name canifishthis-preview --branch "pr-$PR" --commit-dirty=true
-echo "[web-preview] https://pr-$PR.canifishthis-preview.pages.dev"
+MAIN=$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd -P)
+if [[ $MAIN != "$ROOT" ]]; then
+  [[ -e data/release ]] || { mkdir -p data && ln -s "$MAIN/data/release" data/release; echo "[web-preview] data/release linked from $MAIN"; }
+  [[ -d app/dist/seo ]] || { mkdir -p app/dist && cp -cR "$MAIN/app/dist/seo" app/dist/seo; echo "[web-preview] app/dist/seo cloned from $MAIN"; }
+  [[ -f app/dist/staging-site/index.html ]] || { mkdir -p app/dist/staging-site && cp "$MAIN/app/dist/staging-site/index.html" app/dist/staging-site/index.html; }
+fi
+deploy/staging/site-all.sh --relink --dry-run
+[[ ${2:-} == --assemble-only ]] && { echo "[web-preview] assembled (not uploaded)"; exit 0; }
+OUT=$(npx --prefix app wrangler versions upload -c deploy/staging/site.wrangler.toml --preview-alias "pr-$PR" --message "preview of PR $PR ($(git rev-parse --short HEAD))" 2>&1)
+echo "$OUT" | grep -v '^npm warn'
+URL=$(grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' <<<"$OUT" | grep "pr-$PR" | head -1 || true)
+[[ -n $URL ]] || { echo "web-preview: wrangler printed no alias URL for pr-$PR" >&2; exit 1; }
+echo "$URL"
