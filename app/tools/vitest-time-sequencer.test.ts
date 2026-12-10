@@ -3,6 +3,8 @@
  * first to the least-loaded leg. Every file lands in exactly one leg (the partition itself is proved through vitest by
  * `tools/vitest-shards.mjs N` on every CI leg); here, the cut's own rules and the committed times' balance.
  */
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { fileTimes, splitProjects } from "./vitest-shards.mjs";
 import { loadTimes, PER_FILE, plan } from "./vitest-time-sequencer.mjs";
@@ -45,8 +47,13 @@ describe("the time cut (T1493)", () => {
   });
   it("cuts the slow tier's own files on 2 legs within 15 %, and every slow file has a time", () => {
     const times = loadTimes();
-    const slow = Object.keys(times).filter((k: string) => k.endsWith(".slow.test.ts"));
-    expect(slow.length).toBe(7);
+    const slow = Object.keys(times).filter((k: string) => /\.slow\.test\.tsx?$/.test(k));
+    // every *.slow.test.* file in git has a time, and no time names a slow file that is gone
+    const app = fileURLToPath(new URL("..", import.meta.url));
+    const onDisk = execFileSync("git", ["ls-files", "*.slow.test.ts", "*.slow.test.tsx"], { cwd: app, encoding: "utf8" })
+      .split("\n").filter(Boolean).sort();
+    expect(onDisk.length).toBeGreaterThan(0);
+    expect([...slow].sort()).toEqual(onDisk);
     const { load } = plan(slow, 2, (k: string) => times[k], PER_FILE);
     expect((Math.max(...load) - Math.min(...load)) / Math.max(...load)).toBeLessThan(0.15);
   });
