@@ -2,6 +2,7 @@
 # STAGING ONLY. THE ONE COMMAND that redeploys the staging site from a clean tree (T544):
 #
 #   deploy/staging/site-all.sh [--relink] [--dry-run]
+#   deploy/staging/site-all.sh --build-only --release <release dir>    (T1493 step 6) steps 1-3 on that release, no deploy
 #
 #   1. cheap checks first (seconds): LATEST names a release folder with a manifest, the /changes page fits its budget
 #      (build-seo --check-changes), the deploy scripts parse. Any failure stops here, before the 15 minutes.
@@ -11,16 +12,30 @@
 #   4. deploy/staging/site.sh (merge, noindex, stamp /site-release.json, deploy, then the staging smoke, which prints the
 #      site's release and the manifest's). --dry-run goes through to wrangler: nothing is deployed, no smoke runs.
 #
+# (T1493 step 6) --build-only --release DIR: the release's follows stage runs steps 1-3 on its CANDIDATE, so the site's
+# refusals (duplicate titles, budgets, a page that differs from the app) stop the release BEFORE the upload (0.12.0:
+# eight pairs of duplicate web titles were found only by this script, after the promote). Nothing is deployed; the
+# pages it leaves in app/dist/seo are this release's, so after the release `site-all.sh --relink` deploys them. A dirty
+# app/ is said, not refused (nothing is deployed from it).
 # HEAVY_LOCK=<path> picks the heavy-job lane (default: heavy.sh's own). Nothing here touches production.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-RELINK=0; PASS=()
-for a in "$@"; do case "$a" in --relink) RELINK=1 ;; *) PASS+=("$a") ;; esac; done
-R=$(tr -d '[:space:]' < data/release/LATEST)
-D=data/release/$R
+RELINK=0; BUILD_ONLY=0; D=""; PASS=()
+while (( $# )); do
+  case "$1" in
+    --relink) RELINK=1 ;;
+    --build-only) BUILD_ONLY=1 ;;
+    --release) D=${2:?--release needs a release folder}; shift ;;
+    *) PASS+=("$1") ;;
+  esac; shift
+done
+[[ $BUILD_ONLY == 0 || -n $D ]] || { echo "site-all: --build-only needs --release <release dir>" >&2; exit 2; }
+[[ $BUILD_ONLY == 1 || -z $D ]] || { echo "site-all: --release is for --build-only (a deploy is always LATEST)" >&2; exit 2; }
+[[ $BUILD_ONLY == 0 || $RELINK == 0 ]] || { echo "site-all: --build-only builds the pages; --relink is for a deploy" >&2; exit 2; }
+if [[ -z $D ]]; then R=$(tr -d '[:space:]' < data/release/LATEST); D=data/release/$R; else R=$(basename "$D"); fi
 W=app/dist/web-staging; S=app/dist/seo
 
-echo "site-all: release $R (LATEST)"
+echo "site-all: release $R ($([[ $BUILD_ONLY == 1 ]] && echo "build only, $D" || echo LATEST))"
 # 1. cheap checks ------------------------------------------------------------------------------------------------------
 [[ -f $D/manifest.json ]] || { echo "site-all: $D/manifest.json is missing (LATEST names a release that is not here)" >&2; exit 1; }
 for f in deploy/staging/site.sh deploy/staging/site-all.sh; do bash -n "$f"; done
@@ -29,7 +44,10 @@ for f in deploy/staging/site.sh deploy/staging/site-all.sh; do bash -n "$f"; don
 # from a clean worktree (`git worktree add --detach <dir> <sha>`). site.sh asks again (T788 #4: it did not on its own),
 # stamps the EXPORT's commit (read from its bundle) + this dirty flag in /site-release.json; the staging smoke prints them.
 SITE_COMMIT=$(git rev-parse HEAD); dirty=$(git status --porcelain -- app)
-if [[ -n $dirty ]]; then
+if [[ -n $dirty && $BUILD_ONLY == 1 ]]; then
+  echo "site-all: --build-only: app/ has $(wc -l <<<"$dirty" | tr -d ' ') uncommitted path(s); built anyway (nothing is deployed)"
+  SITE_DIRTY=true
+elif [[ -n $dirty ]]; then
   if [[ -z ${SITE_DIRTY_OK:-} ]]; then
     echo "site-all: app/ has uncommitted changes: the site must be built from a commit (a clean worktree), or SITE_DIRTY_OK=<reason>" >&2
     head -20 <<<"$dirty" >&2; exit 1
@@ -54,6 +72,11 @@ if [[ $RELINK == 1 ]]; then
   node deploy/staging/relink-seo.mjs "$S" "$OLD/index.html" "$W/index.html"
 else
   scripts/heavy.sh site-seo 50 -- node app/tools/build-seo.mjs --release-dir "$D" --app "$W" --threads auto
+fi
+
+if [[ $BUILD_ONLY == 1 ]]; then
+  echo "site-all: --build-only: the SEO pages of $R passed every refusal; nothing deployed (after the release: site-all.sh --relink)"
+  exit 0
 fi
 
 # 4. merge, stamp, deploy, smoke ----------------------------------------------------------------------------------------

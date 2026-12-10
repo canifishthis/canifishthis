@@ -59,6 +59,7 @@ def world(tmp_path: Path, monkeypatch):
             "taps" if any("regs-recut/taps.py" in c for c in cmd) else \
             "follow-py" if "pytest" in cmd else "follow-worker" if "workers/feeds" in cmd else \
             "follow-app" if "vitest" in cmd else "app-gate" if cmd[:4] == ["pnpm", "-C", "app", "run"] else \
+            "site-seo" if any("site-all.sh" in c for c in cmd) else \
             "build" if "build" in cmd else \
             "upload" if any("upload.sh" in c for c in cmd) else "smoke" if any("smoke-staging" in c for c in cmd) else \
             "publish" if any("publish" in c for c in cmd) else " ".join(cmd)
@@ -300,12 +301,12 @@ def _latest(w) -> str:
     return (w["root"] / "LATEST").read_text().strip()
 
 
-ALL = ["build", "inseason", "recut", "follow-py", "follow-app", "follow-worker", "app-gate", "data-tier", "slow-tier",
-       "upload", "smoke"]
+ALL = ["build", "inseason", "recut", "follow-py", "follow-app", "follow-worker", "app-gate", "site-seo", "data-tier",
+       "slow-tier", "upload", "smoke"]
 
 
 #: (T1409) the follows checks run side by side, so they are recorded as they start; read back in ALL's order
-_SIDE_BY_SIDE = ("follow-py", "follow-app", "follow-worker", "app-gate", "data-tier", "slow-tier")
+_SIDE_BY_SIDE = ("follow-py", "follow-app", "follow-worker", "app-gate", "site-seo", "data-tier", "slow-tier")
 
 
 def _names(w) -> list:
@@ -1511,7 +1512,7 @@ def test_the_inseason_resolve_makes_no_commit_and_the_run_stops_once_for_the_pus
     assert world["recuts_committed"] == [(NEW, "renumber only")]
     assert "STOPPED at follows" in io.err and "1 commit(s) are not on origin/release/0.9.0: 1 the release made" in io.err
     assert "next: git push origin HEAD:release/0.9.0, then rerun" in io.err and "--push" in io.err
-    assert _latest(world) == LIVE and _names(world) == ALL[:9]
+    assert _latest(world) == LIVE and _names(world) == ALL[:10]
     world["pushed"], world["unpushed"] = True, []                                    # the human pushed
     assert _staging() == 0                                     # resolved, re-cut and tested for NEW: none run again
     names = _names(world)
@@ -2989,3 +2990,16 @@ def test_a_clone_lacking_the_rc_commit_says_so_when_the_fetch_fails(tmp_path, mo
         R.beyond_build_numbers(c1, c2)
     assert str(e.value).startswith(f"this clone does not have commit {c2}: git fetch origin --tags (git said: ")
     assert isinstance(e.value, RuntimeError)
+
+
+def test_the_sites_refusals_stop_the_release_before_the_upload(world, capsys):
+    """(T1493 step 6) 0.12.0: eight pairs of duplicate web titles were refused by deploy/staging/site-all.sh only after
+    the promote. The follows stage builds the site's pages on the candidate (no deploy): its refusal stops the run before
+    LATEST moves or anything is sent."""
+    world["fail"] = {"site-seo"}
+    assert _staging() == 1
+    err = capsys.readouterr().err
+    assert "site SEO build: rc=3" in err and "LATEST was not moved" in err
+    assert "upload" not in _names(world) and _latest(world) == LIVE
+    cmd = R.site_build_cmd(world["root"] / NEW)
+    assert cmd[:4] == ["bash", "deploy/staging/site-all.sh", "--build-only", "--release"]

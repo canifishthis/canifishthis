@@ -50,3 +50,30 @@ read LATEST); (2) checks stopped (the binding diff); (3) follows 1297 s, then st
   never exempt (G14); a chunk killed before its summary still adds an `rc=` line; a future-dated pass fails closed;
   an interrupt records `run.stopped`; the stop after the promote no longer says "LATEST was not moved". Left: a
   pass records no author beyond the Mac's ledger (machine state, G2).
+
+## E3: pins, the site's refusals before the upload, the changelog window, rollback-data (G11)
+
+- `make pins` lists every release pin (kind, value, the tests that read it; `pins.mjs --list`, changes nothing);
+  `make pins RECUT=1` re-cuts them on LATEST. The data tier's failing tests are named since E2.
+- The site's refusals before the upload: the follows stage runs `deploy/staging/site-all.sh --build-only --release
+  <candidate>` (steps 1-3, no deploy; a dirty app/ is said, not refused). 0.12.0's duplicate titles were refused
+  only by the site deploy after the promote. On the live release here: see "SEO proof" below. After the release,
+  `site-all.sh --relink` deploys the pages already built.
+- Changelog: `release_version.changelog_window` keeps the newest 2 versions; the cut moves each older one, whole, to
+  `docs/archive/changelog/<version>.md`. Run once: CHANGELOG.md 1074 -> 530 lines; 0.10.0 (361) and 0.9.0 (186)
+  archived, every entry line kept (checked).
+- rollback-data (G11): `pipeline.deliver.release.rollback_gate` refuses a target any app at the live floor
+  (`minAppVersion`) through the newest recorded app cannot read; asked by deploy/prod/rollback.sh before its flip
+  (prod and the `--bucket` rehearsal). The staging upload now keeps `release/manifest.previous.json` and spares the
+  previous release's keys in its clear (as prod does), so staging can roll back by pointer. `make rollback-data`
+  = the staging dry run; `GO=1` does it; prod only prints the owner's command (A7). Only the pointer moves: run
+  timing (runtiming/), the in-season feeds, test/ and map-assets/v1 are not rolled back (said by the make verb and
+  rollback.sh).
+- Rehearsal today (read only): `make rollback-data` on staging refuses with "no release/manifest.previous.json":
+  no staging upload has kept one yet. The gate on the local releases: r-5fdc1a49235d -> r-cb33c6f1a341 and ->
+  r-e22b659c4c63 both pass (0.12.0 reads their formats). NOT verified: a real staging flip. It needs the next
+  staging upload (it keeps the pointer), then `make rollback-data GO=1`, the smoke, and the upload again to return.
+- SEO proof (2026-12-10): `site-all.sh --build-only --release r-5fdc1a49235d` (the live 0.12.0 data) rc 0 in 1216 s
+  wall: 20509 pages (19777 waters), "passed every refusal; nothing deployed". The refusals now run before the
+  upload, not after the promote. Cost: about 20 min in the follows stage (under heavy.sh, beside the other lanes);
+  `site-all.sh --relink` afterwards then skips the rebuild.

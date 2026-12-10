@@ -97,6 +97,7 @@ export const PAGE_ROOM = new Set(["docs/agents/ROADMAP-after-0.9.0.md"]);
  *  held to BUDGETS.page (anyMarkdown still holds them). A prefix ending in "/" is a folder. */
 export const LOOKUP = [
   "CHANGELOG.md",                              // written by the release from the commits
+  "docs/archive/changelog/",                   // the changelog's older versions, moved out by the release (T1493)
   "tools/curation-review/API.md",                    // generated: tools/curation-review/api_routes.py --write
   "data/LICENSE-ODbL.md",                      // a licence text
   "data/curated/regulations/reference/",       // the book's words, read by the parser
