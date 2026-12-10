@@ -1022,14 +1022,9 @@ def gauge_cuts(b: _Build) -> None:
         # follows from its point; a `split` row must name a cut of splits.json; a `mouth` row is never a cut (it is
         # aliased onto the mouth boundary after every cut, `alias_tidal_mouths`).
         from pipeline.atlas.splits import tidal as _tidal
-        b.tidal_limits = _tidal.load()
-        _have = {d.id for d in splits}
-        _stale = [f"{r.blk}: {r.split}" for r in b.tidal_limits if r.limit == "split" and r.split not in _have]
-        if _stale:
-            raise SystemExit("tidal: waters/tidal_limits.json names split(s) splits.json does not have: " + "; ".join(_stale))
-        b.tidal_ids = _tidal.ids(b.tidal_limits, _have)
-        _tcuts = _tidal.cut_defs(b.tidal_limits, b.tidal_ids)
-        splits = list(splits) + _tcuts
+        _n_cur = len(splits)
+        splits, b.tidal_limits, b.tidal_ids = _tidal.curated_cuts(splits)   # the ONE list (the sidecars read it too)
+        _tcuts = splits[_n_cur:]
         _n = {k: sum(1 for r in b.tidal_limits if r.limit == k) for k in _tidal.LIMITS}
         print(f"tidal limits:   {_n} ({len(_tcuts)} new cut(s) from waters/tidal_limits.json)")
         # GAUGE CUTS RIDE IN AS ORDINARY SPLIT DEFS, SECOND.
