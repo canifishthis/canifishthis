@@ -437,7 +437,7 @@ def test_t846_a_take_0_share_of_the_quota_releases_its_fish_in_the_decided_answe
     assert st and set(st.values()) == {"release"}, st
     assert J.asked(f).get("RB") == "keep"
     b = mini_chain.built(tmp_path_factory)
-    out = b / "t846-off.pickle"
+    out = tmp_path_factory.mktemp("t846-off") / "off.pickle"   # (T1493 A2) its own: the build may be shared
     r = subprocess.run([sys.executable, "-c", _T846_OFF, str(b / "deliver"), str(b / "fed" / "claims.json"), str(out)],
                        cwd=M.REPO_ROOT, env=M._env(), capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-3000:]
@@ -668,13 +668,15 @@ def test_each_proof_pin_off_silences_its_check(side, monkeypatch, flag, plant, m
 def _stamp(side, change):
     import shutil
     from pipeline.deliver.answers.card_check import STAMP_NAME, stamp_problems
-    d = Path(side.dir).parent / "floor"
-    d.mkdir(exist_ok=True)
-    shutil.copy(side.dir / "ui-rules-answers.json", d / "ui-rules-answers.json")
-    st = json.loads((side.dir / STAMP_NAME).read_text())
-    change(st["card_check"])
-    (d / STAMP_NAME).write_text(json.dumps(st))
-    return stamp_problems(d / "ui-rules-answers.json", side.raw)
+    import tempfile
+    # (T1493 A2) never inside the mini chain's build (the xdist workers may share it); removed when the check is read
+    with tempfile.TemporaryDirectory(prefix="floor-") as tmp:
+        d = Path(tmp)
+        shutil.copy(side.dir / "ui-rules-answers.json", d / "ui-rules-answers.json")
+        st = json.loads((side.dir / STAMP_NAME).read_text())
+        change(st["card_check"])
+        (d / STAMP_NAME).write_text(json.dumps(st))
+        return stamp_problems(d / "ui-rules-answers.json", side.raw)
 
 
 def test_a_stamp_that_checked_fewer_tables_than_the_file_holds_is_refused(side):
