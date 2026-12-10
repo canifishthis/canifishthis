@@ -115,11 +115,14 @@ Each item ships on its own, with its gate; item 0's table first, then items 1, 2
 - 2026-12-10, wave 2 merged: #739 claim refs; #749 shard times; #750 `ci ok`; #751 preflight inputs + G2 tags; #752
   vitest slow tier; #754 quarantine; #755 #757 #759 #761 flakes; #756 rerun tool on CI; #758 frozen review fixtures;
   #760 release resume, follows on the candidate; #762 pins, SEO before upload, changelog archive, rollback-data; #763
-  release tests off the live fixtures. Lanes C, D done. Held: #753 (re-cut after #752).
+  release tests off the live fixtures. Lanes C, D done. Then #753 vitest legs by time + slow tier, #764 #765-#768.
 - `ledger.mjs --claim-ref` / `--note` failed on every Mac with hooks on (pre-push refused the claim commit's message,
   told as "already claimed"): they push `--no-verify`; any other push failure prints as itself.
-- Red-then-green: ≤19.4 % (25/129 gates 12-05..12-09, upper bound: gate-history has no tree hash). Measured by tree
-  from gate-log.jsonl from now on; step 3 waits for <5 % over a week.
+- Red-then-green by tree (gate-log.jsonl, 12-10 05:12-18:44): full gate 16.7 % (5/30), pre-push 12.5 % (6/48); CI
+  0.15 % (1/689 runs re-run to green, 12-08..12-10). Step 3 (spec-ci-authority.md) waits on the owner's answer.
+- Step 2 proof, first look after #753: PR CI wall 6.4 min (#765, n=1; baseline 10.7, target 6.4); fast vitest legs
+  198-343 s in 2 runs. Times re-measured from 4 runs (1095 files, 2032 s); pipeline-ci's apt/curl retry 3 (the
+  tippecanoe install failed #764's shard 4). The median is owed over the next 10 code PRs.
 
 ## Finds (open)
 
