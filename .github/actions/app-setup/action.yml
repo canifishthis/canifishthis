@@ -20,6 +20,26 @@ runs:
       shell: bash
       working-directory: app
       run: pnpm install --frozen-lockfile
-    # the repo's `.venv` the generated-file checks and the Python-reading tests run with; (T1493 A3) cached on its inputs
+    # the repo's `.venv` the generated-file checks and the Python-reading tests run with. (T1493 A3) cached on its inputs
+    # exactly as .github/actions/py-setup does (the same key and install line, pinned equal by test_workflow_pins.py;
+    # written out here because app/tools/feeds-gate.test.ts reads the venv's build in this file)
     - if: inputs.python != 'false'
-      uses: ./.github/actions/py-setup
+      id: py
+      uses: actions/setup-python@v6
+      with: { python-version: "3.13" }
+    - if: inputs.python != 'false'
+      id: venv
+      uses: actions/cache/restore@v6
+      with:
+        path: .venv
+        key: "venv-${{ runner.os }}-${{ steps.py.outputs.python-version }}-${{ hashFiles('requirements.txt', 'constraints.txt') }}"
+    - if: inputs.python != 'false' && steps.venv.outputs.cache-hit != 'true'
+      name: Python venv for the generated-file checks and the Python-reading tests (cache miss)
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      run: python -m venv .venv && .venv/bin/pip install -r requirements.txt -c constraints.txt
+    - if: inputs.python != 'false' && steps.venv.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: .venv
+        key: ${{ steps.venv.outputs.cache-primary-key }}

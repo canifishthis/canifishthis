@@ -511,3 +511,18 @@ def test_ci_fast_runs_each_named_fast_fail_step_and_only_ci_provable_ones():
     assert len(run) == 1 and run[0]["env"]["FAST_FAIL_ONLY"] == "${{ env.CI_FAST_STEPS }}"
     assert run[0]["env"]["FAST_FAIL_BASE"] == "${{ github.event.pull_request.base.sha }}"
     assert run[0]["env"]["FAST_FAIL_ALL"] == "1"                            # every failure listed, not the first
+
+
+def test_the_venv_cache_is_one_rule_in_both_setups():
+    """(T1493 A3) app-setup and py-setup restore the same `.venv` key and build it with the same line, saving at once
+    on a miss (restore + save, never the end-of-job cache: mutation.yml adds its tools to the venv later)."""
+    app = yaml.safe_load((ACTIONS / "app-setup" / "action.yml").read_text())["runs"]["steps"]
+    py = yaml.safe_load((ACTIONS / "py-setup" / "action.yml").read_text())["runs"]["steps"]
+
+    def rule(steps):
+        key = [s["with"]["key"] for s in steps if s.get("uses", "").startswith("actions/cache/restore@")]
+        run = [s["run"] for s in steps if "python -m venv .venv" in s.get("run", "")]
+        save = [s for s in steps if s.get("uses", "").startswith("actions/cache/save@")]
+        assert not [s for s in steps if s.get("uses", "").startswith("actions/cache@")]
+        return key, run, len(save)
+    assert rule(app) == rule(py) and rule(py)[2] == 1 and "hashFiles('requirements.txt', 'constraints.txt')" in rule(py)[0][0]

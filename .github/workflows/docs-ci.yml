@@ -137,6 +137,14 @@ jobs:
           FAST_FAIL_ALL: "1"
           FAST_FAIL_ONLY: ${{ env.CI_FAST_STEPS }}
         run: bash scripts/fast-fail.sh
+      # (T1493 lane C, #739) generated files are regenerated, never hand-merged: GitHub's queue never runs the local
+      # `merge=regen` driver, so CI is the authority (scripts/regen-merge.sh --check; it runs once #739 has landed)
+      - name: Generated files match a regeneration (the merge=regen driver's check)
+        if: ${{ !cancelled() }}
+        env: { PIPELINE_PY: python }
+        run: |
+          if [ -f scripts/regen-merge.sh ]; then bash scripts/regen-merge.sh --check
+          else echo "(scripts/regen-merge.sh is not on this tree yet: lane C's #739)"; fi
 
   # (T995) THE REQUIRED CHECK for main's branch protection (scripts/ci_paths.py REQUIRED): it always runs, and passes
   # only when every job above passed or was skipped by its `if:` (a failed or cancelled one fails it)

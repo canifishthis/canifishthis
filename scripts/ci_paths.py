@@ -65,7 +65,7 @@ AREAS: dict[str, list[str]] = {
              "app/tools/check-size.mjs", "app/tools/check-size.test.ts", "*.md", "**/*.md", "pipeline/*/__init__.py",
              "app/apps/*/package.json", "app/packages/*/package.json", "app/workers/*/package.json",
              ".github/workflows/docs-ci.yml", ".github/actions/app-setup/**", ".github/actions/py-setup/**", *_SHARED],
-    "app": ["app/**", ".github/workflows/app-ci.yml", ".github/actions/app-setup/**", ".github/actions/py-setup/**",
+    "app": ["app/**", ".github/workflows/app-ci.yml", ".github/actions/app-setup/**",
             "pipeline/deliver/bundle/schema.sql", "pipeline/deliver/bundle/indexes.sql",
             # (T995 review) what app/tools tests read outside app/: derived by test_workflow_pins.py, which fails when
             # one reads a path this list misses
@@ -94,8 +94,7 @@ AREAS: dict[str, list[str]] = {
                      "data/curated/dfo_salmon/**", "data/source/eccc/hydrometric_stations.json", "scripts/update-hydat.sh",
                      "deploy/**",
                      "requirements.txt", "constraints.txt",
-                     ".github/workflows/feeds-worker-ci.yml", ".github/actions/app-setup/**",
-                     ".github/actions/py-setup/**", *_SHARED],
+                     ".github/workflows/feeds-worker-ci.yml", ".github/actions/app-setup/**", *_SHARED],
     "pipeline": ["pipeline/**", "data/**", "config.yaml", "project_config.py",
                  "requirements.txt", "constraints.txt",
                  # (T535) the review app's backend tests and the path gate's own dirs live here; fast-fail runs both too

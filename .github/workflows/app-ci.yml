@@ -20,7 +20,7 @@ on:
   # scripts/ci_paths.py AREAS["app"], word for word (test_workflow_pins.py); lanes get CI through their PR
   push:
     branches: [main, "release/**"]
-    paths: ["app/**", ".github/workflows/app-ci.yml", ".github/actions/app-setup/**", ".github/actions/py-setup/**",
+    paths: ["app/**", ".github/workflows/app-ci.yml", ".github/actions/app-setup/**",
             "pipeline/deliver/bundle/schema.sql", "pipeline/deliver/bundle/indexes.sql",
             ".github/workflows/feeds-worker-ci.yml", "data/LICENSE-ODbL.md", "deploy/staging/build-apk.sh",
             "deploy/staging/build-ios-sim.sh", "deploy/staging/build-ios-testflight.sh", "deploy/staging/feeds.sh",
