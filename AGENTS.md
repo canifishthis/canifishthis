@@ -29,8 +29,7 @@ A5. **Kill only what you started** (its PID, its port); never `pkill` / `killall
 A6. **Commit only your own paths: `git commit -- <paths>`.** Several agents share a checkout; `git add -A` or a bare
     `git commit` takes another lane's half-done edits. Never commit store images.
 A7. **`CONFIRM_PROD` is typed only by the owner, unless he says so in that chat, that time only, for one named step.**
-    No agent sets it otherwise, in any form (`<r-id>` for
-    `pipeline release --prod`, `canifishthis.ca` for the deploy scripts), for anything production: site, data,
+    No agent sets it otherwise, in any form (`<r-id>` for `pipeline release --prod`, `canifishthis.ca` for the deploy scripts), for anything production: site, data,
     feeds worker, store builds, the Play production track.
 A8. **Never touch the owner's review marks** (`data/curated/review/marks.jsonl`): only the review app appends to them.
     Never edit, reorder, regenerate or delete a line. Committing the file as it is, is allowed.
@@ -294,6 +293,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     walk of its path. Before the app SCHEDULES a notification for later, R8 must keep what expo-notifications'
     triggers' serialVersionUID is computed from (keep rule 8), or it will not load after an update.
 34c. **UI work loads the `ui-change` skill** (`.claude/skills/ui-change/`); a UI sub-agent runs as the `ui` agent type (`.claude/agents/ui.md`, which loads it) or its brief says to load it (owner 2026-12-03: "it will be for consistent appearance etc").
+34d. **A UI change is proposed before it is built: 2-4 whole options drawn IN THE APP, the owner picks** (owner 2026-12-09: "for ui changes we want a standing agent rule that it should bring UI proposals to me showing a few options within the UI for how it could look so I can decide best option it should use proper UI skill to do them"). Each option is the real screen with that option built (behind a switch or a branch), shot as the ui-change skill §4-5 says (web first, then phone), never a mock-up; asked as one A-D question; only the picked option ships.
 
 ## Reading the regulations, and the pipeline that builds the answer
 
