@@ -105,6 +105,10 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none" }
       - uses: ./.github/actions/py-setup
+      # (T1493 lane O) commitlint's packages, for the commits step below (a pull request only)
+      - uses: ./.github/actions/app-setup
+        if: github.event_name == 'pull_request'
+        with: { python: "false" }
       # (T1493 lane O) was the `changes` job's answer to the `workflow-lint` job's `needs`; asked here, no job wait
       - id: c
         uses: ./.github/actions/changes
@@ -132,7 +136,7 @@ jobs:
       # (T998) EVERY COMMIT IN THE PULL REQUEST, AND ITS TITLE, FOLLOW CONVENTIONAL COMMITS (app/tools/check-commits.mjs,
       # the commit-msg hook's check). On every pull request, whatever it touched. The title is checked as the merge
       # commit GitHub writes from it (`<title> (#N)`, merge_commit_title=PR_TITLE); a merge group skips it (its
-      # commits were checked on their PR). Plain node: no install.
+      # commits were checked on their PR).
       - name: Every commit and the PR title follow Conventional Commits
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         working-directory: app
