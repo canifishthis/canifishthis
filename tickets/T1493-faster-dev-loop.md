@@ -123,6 +123,8 @@ Each item ships on its own, with its gate; item 0's table first, then items 1, 2
 - Step 2 proof, first look after #753: PR CI wall 6.4 min (#765, n=1; baseline 10.7, target 6.4); fast vitest legs
   198-343 s in 2 runs. Times re-measured from 4 runs (1095 files, 2032 s); pipeline-ci's apt/curl retry 3 (the
   tippecanoe install failed #764's shard 4). The median is owed over the next 10 code PRs.
+- Wave 3 = plan.md § 4 steps 7-10 (owner 12-10: "yes plan § 4 steps 7-10 ... make our ci/cd fast robust concise and
+  not a limitng factor for our dev"). Lanes G (7), H (8), I (9) at once; step 10 after 7 and 9 (every workflow).
 
 ## Finds (open)
 
