@@ -114,8 +114,10 @@ floor (4) is a trade to weigh with step 0's numbers.
 - **`system-text-labels.test.ts` "the floating line ... touch targets" (ETIMEDOUT 120 s at load ~45, #753): not reproduced.**
   Alone 1.5-2 s (3 of 3); 14 vitest processes at once x 3 rounds = 42 of 42 pass, none slow. A child that takes 2 s alone and
   120 s once is a hang (headless Chrome start or a CDP wait: `tools/regs-web/cdp.mjs` `open` has no timeout on the "DevTools
-  listening" line), not slowness, so the slow tier would not help. Left: give `cdp.mjs open` a launch deadline that names
-  the stage, so a hang fails in 20 s with its reason.
+  listening" line), not slowness, so the slow tier would not help. Fixed in B11: `cdp.mjs open` takes a launch deadline
+  (`launchMs`, 30 s, `CDP_LAUNCH_MS`) and fails with "launch: Chrome ... did not print DevTools listening within N ms",
+  killing the process; `cdp.test.ts` pins it with a fake Chrome that sleeps (fails in 0.3 s, naming the stage). The hang
+  itself was never reproduced, so no failure-rate number: the proof is the 0.3 s named failure in place of a 120 s wait.
 
 ## Red-then-green from gate-log.jsonl (84 lines, 2026-12-10 05:12Z to 17:06Z: under one day)
 
@@ -132,3 +134,19 @@ Recompute: group lines by (stage, tree minus `dirty:`), count trees with FAIL be
 - T1300 B (PROJ fork crash; OS_ACTIVITY_MODE), C/E (`scripts/tests/heavy.test.sh` cases 29/31 under load), D
   (`chart.render.test.tsx` fixed wait), T1265 (review-tool fork crash, memory, CI blob fetch): not started.
 - heavy.sh admits on memory only (coordinator files it): four gates at once put ~40 busy processes on 18 cores.
+
+## Lane B close (2026-12-10): what step 1 leaves
+
+Done: B1 side-by-side gates and the load-following worker cap; B2 the dropped-click flakes (4.5 % -> 0 of 168) and the one
+RPC rerun; B3 the slow tier and 60 s cap; quarantine (#754); T1300 C/D/E; the PROJ fork crash (posix_spawn, no longer
+reproducing); the CI blob fetch (#758); the cdp launch deadline (B11). T1265's memory item is not real on main (peak 13 GB
+flat over three needs_atlas tests).
+
+Left:
+- **Red-then-green is 12.5 % of full-gate trees (3 of 24) and 11.9 % of pre-push trees (5 of 42)** on one day of gate-log
+  (2026-12-10). The target is under 5 % over a week, so **step 3 (CI as the authority, no local suites) is judged from about
+  2026-12-17** by re-running the grouping in this file's B10 section; the number is above target today.
+- `test_a_stretch_end_placed_by_hand_is_resolved_on_the_water_and_stamped` failed 6 of 6 with the main checkout's atlas (T1519's).
+- The floating-line hang is unexplained (never reproduced); with B11 it names its stage if it comes back.
+- heavy.sh admits on memory only (the coordinator's); margins of `water-view-tabs` / `water-map-steps-layout` to the 60 s cap.
+- The load-following cap's floor of 2 workers is slow under load (1384 s suite): a floor of 4 is to weigh with step 0 numbers.
