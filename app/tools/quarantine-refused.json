@@ -1,0 +1,4 @@
+{
+  "why": "T1493 guard 14: regs answers (test_answers_26.py and the other answers tests), DFO wording and vectors, goldens and follows are never quarantined. Matched case-blind on the test file's name; refusing one too many is safe.",
+  "names": ["answers", "dfo", "wording", "golden", "follow"]
+}
