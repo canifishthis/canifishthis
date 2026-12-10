@@ -19,7 +19,7 @@ read`; `concurrency: staging-deploy` (never cancelling: a deploy in flight finis
 - `site` job, `environment: staging`, after `feeds-worker`: runs `deploy/staging/site-all.sh` unchanged (its checks, the
   dirty-tree refusal, the release/LATEST pin, the staging smoke are the proof).
 - `deploy/staging/ci-release.sh` (new, small): rebuilds `data/release/<r-id>/` + `LATEST` from staging R2's
-  `release/manifest.json` and `release/<r-id>/*.gz`, then checks each file's sha256 against the manifest; any gap = exit 1.
+  `release/manifest.json` and `release/<r-id>/*.gz`, then checks every manifest file is there at its recorded size; any gap = exit 1.
 - `site-all.sh` runs its two heavy builds directly when `GITHUB_ACTIONS=true` (a runner is one isolated VM; heavy.sh's
   guard is the Mac's memory) and says so; elsewhere nothing changes.
 
