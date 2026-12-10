@@ -10,7 +10,7 @@
 ## Start
 1. Read `AGENTS.md`, `CLAUDE.md`, then T1411 whole.
 2. Map lanes: `docs/agents/restart/map-engine.md`. Lanes as the `ui` agent type in worktrees, 3-4 at once on disjoint
-   files, one review round each, then `scripts/before_pr.sh --enqueue` (AGENTS W47; never `gh pr merge --auto`).
+   files, a review round only if sensitive or large (W69), then `scripts/before_pr.sh --enqueue` (AGENTS W47; never `gh pr merge --auto`).
    No cut or staging until 0.12 is complete; the cut is the owner's.
 
 ## State (2026-12-07 ~16:10 Pacific, after the third 12-07 chat)
@@ -33,7 +33,7 @@
     item 3 (website page). Ask the owner whether composed MIT/BSD texts for those three packages are enough.
   - wt-s5-spot, feat/T1379-T1403-spot-page (T1379 A ring follows the tap; T1403 item 4 A one unit on depth lines): 2
     commits, no PR yet; was building on iOS (heavy-job-2.lock). Finish, PR.
-  - Each lane: one independent review, then before_pr --enqueue (the chat runs it).
+  - Each lane: an independent review only if sensitive or large (W69), then before_pr --enqueue (the chat runs it).
 
 ## For the owner (to ask)
 - His: T1421 upload (`appstore-screenshots-push.py` --check, --commit); A7 feeds worker to prod (T1374).

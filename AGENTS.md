@@ -93,6 +93,17 @@ W48. **Commits follow Conventional Commits, and the app version comes from them.
       edit app.json's version by hand. A data-only release ships from `release/data-<date>` (`--cut --data-only`).
       Build numbers only go up. 1.0.0 is the owner's call.
 
+W69. **A second agent reviews a change only when it is sensitive or large** (owner 2026-12-09: "reviews for tickets
+    are only ever needed if it touches sensitive items or if they touch a lot of code. The reviewing is going through
+    a lot of tokens"; T1492). Every change still gets the author's self-check (W46, mutation-proved tests) and its gate.
+    - **Sensitive:** it can change what an angler is told (regulations, openings and closures, reach or classification
+      rules, salmon, gauges, `data/curated/`, release checks and goldens); secrets, tokens, keys or signing; the feeds
+      worker's auth or `REPORT_SALT`; store, privacy or payment answers; guards, hooks, CI, deploy or release scripts;
+      anything that deletes or migrates user data.
+    - **Large:** more than 300 changed lines of non-test, non-generated code, or more than 10 code files.
+    - Anything else (docs, tests, small fixes, a look or wording the owner already picked) merges on its gate alone.
+    - When one is needed: one round, briefed with the owner's words and the diff, never the author's conclusions.
+
 ## Tickets and docs
 
 W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` must pass** (in `pnpm check`,
