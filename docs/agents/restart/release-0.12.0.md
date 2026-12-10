@@ -45,7 +45,7 @@
 2. T1458 pictures (units chosen on first open), T1303 pictures (device measure + a waiting colour); owner's pick.
 3. Then the batches of T1411 "Scope split" (owner 12-07): each lane's brief, folders, gates and the no-PR handoff
    (branch `b012/<n>-<slug>` + its `state-b<n>.md`) are in `tickets/T1411-files/batches.md`. One PR per batch.
-4. Moved to 0.12.1: flaky tests, T1376 pan lag + T1154 bench, T1386, T1164, medium tooling (T1166, T558, T1455 ...).
+4. Moved to 0.12.1, first T1493 (a faster dev loop, owner 12-09), then: flaky tests, T1376 pan lag + T1154 bench, T1386, T1164, medium tooling (T1166, T558, T1455 ...).
 5. Step 7 T1191 naming with T1425 (a data build, diff to owner), after T1196; T1457 and T797 E6 ride a data build.
    At the cut (owner's): phone pass (T1073, T1196, T1338, T1354, T1317); step 5 regs fixtures; T1414's cut list.
 
