@@ -1,10 +1,10 @@
-# T1494 — The water's Rules page: the tab row on one line, no small group headers in Species and limits
+# T1494 — The water's Rules page head is redesigned (name, day, sun times, part, tabs on one line); no small group headers
 
 Status: OPEN — 0.12.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1494 | Rules page: the four tabs on one line and looking good; drop the small headers in Species and limits | OPEN | — | proposal pictures, owner pick, build |
+| T1494 | Rules page: a new page head (name, day picker, sun times, part, other parts, tabs on one line); no group headers | OPEN | — | proposal pictures, owner pick, build |
 
 Source: owner 2026-12-09, on a phone screenshot of Chehalis River (Rules tab, 0.12.0 Play internal, versionCode 52),
 verbatim: "Add ticket for 0.12.1 that removes the little headers in the specieis table in image here and also fixes
@@ -16,10 +16,17 @@ What the screenshot shows (Android, phone width):
 - "Species and limits" has a small header per group: a fish icon + "SALMON", and a fish icon + "GAME FISH", each
   above the rows (Salmon; Trout and char, 2 a day). The owner wants these little headers gone.
 
+Owner 2026-12-09, later, on Pitt River (Pitt Lake → Garibaldi Park boundary), marking the whole head from the
+name to the tab row, verbatim: "I really hate the look of this area". That head today: the water's name at the left,
+"■ Today ⌄ / Dec 9" at the right, the sunrise / sunset times under it, the part's line ("Pitt Lake → Garibaldi Park
+boundary"), "Other parts of this water have different rules ›", then the boxed tabs (What you can keep, Gear,
+Methods on one line, Licence wrapped alone). So the work is a NEW DESIGN of the whole head, not a tidy-up.
+
 What to do:
 1. Drop the group headers in Species and limits (`app/packages/ui-native/src/regs/KeepBlocks.tsx` and its web twin).
    The rows keep their own fish picture and name; check nothing else reads the group (tests, the DFO / B.C. marks).
-2. The tab row on one line at the narrowest phone we support (360 dp) and on the web, in the large-text setting too
+2. The whole head redesigned (owner: hates its look): the name and the part read as one title, the day picker and
+   sun times placed so they do not float, the other-parts link and the tabs in one clear order; the tab row on one line at the narrowest phone we support (360 dp) and on the web, in the large-text setting too
    (AGENTS: ESL readers, bad eyes): a revised look, not the old one back. Load the ui-change skill (AGENTS 34c).
 3. Pictures before building: web first (owner 12-05), 2-3 looks as whole options A-D, then the phone after his pick.
    Both engines' screens (web and phone) get the change.

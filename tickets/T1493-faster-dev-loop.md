@@ -55,7 +55,11 @@ with options for the owner. It changes no code that night.
    the app tests that time out under load (per-test timeouts, slow tests, a vitest worker cap per gate), so two
    lanes' gates run at once instead of queueing. Known flake (12-09): `T1189.info-depth.shell.test.tsx` "a kept
    Stocked-or-other layer choice is not overwritten" (expected 'runs runs' to be 'plain surveyed') failed app CI on
-   release/0.12.0 7cbd7de7f after passing #729's CI, its gate and the release preflight on the same tree.
+   release/0.12.0 7cbd7de7f after passing #729's CI, its gate and the release preflight on the same tree. Second (12-09): `useCorridorSave.native.test.tsx`
+   "(review 7) Download saves the stretch on screen" (expected [] to have a length of 1) failed #731's gate and 1 of
+   3 runs of the file alone, idle machine: a timing flake in the test itself.
+   The ledger job died on #730's merge group with `spawnSync git ENOBUFS`: check-tickets read every commit subject
+   through Node's 1 MiB default (main at 1,046,341 bytes); fixed in #730 (maxBuffer 64 MiB, a test that fails without it).
 3. **Release-branch PRs through `--enqueue` too.** Today a `release/*` PR needs `--title --number`, then a hand
    `gh pr merge --match-head-commit <headRefOid>` (a wrong SHA cost a turn on 12-09).
 4. **A PR title's ticket id resolves from `origin/main`.** #724 and #725 failed their commits check (two gates)
