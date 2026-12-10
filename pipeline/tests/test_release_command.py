@@ -1226,10 +1226,10 @@ def test_the_follows_tests_are_keyed_on_the_candidate_not_the_release_id(world, 
     world["fail"] = {"upload"}
     assert _staging() == 1 and _names(world).count("slow-tier") == 1
     world["commits"] = {"abc123"}
-    world["head"], world["committed_since"] = "d0cs000", {"tickets/T1493-files/lane-e.md"}
+    world["head"], world["committed_since"] = "d0cs000", {"tickets/T0000-a-note.md"}
     world["calls"].clear()
     assert _staging() == 1 and "slow-tier" not in _names(world)                    # docs only: the pass stands
-    world["head"], world["committed_since"] = "f1x0000", {"tickets/T1493-files/lane-e.md", "pipeline/build.py"}
+    world["head"], world["committed_since"] = "f1x0000", {"tickets/T0000-a-note.md", "pipeline/build.py"}
     world["calls"].clear()
     capsys.readouterr()
     assert _staging() == 1 and _names(world).count("follow-py") == 1 and _names(world).count("slow-tier") == 1
