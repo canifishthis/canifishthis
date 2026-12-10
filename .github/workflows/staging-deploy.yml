@@ -77,6 +77,10 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           RUN_TOKEN: ${{ secrets.STAGING_RUN_TOKEN }}
+          # (T1493 lane L) the worker's own secrets, pushed by feeds.sh (push-worker-secrets.sh) on every deploy
+          REPORT_SALT: ${{ secrets.REPORT_SALT }}
+          NOTIFY_EMAIL_TO: ${{ secrets.NOTIFY_EMAIL_TO }}
+          PUSH_WORKER_SECRETS: "1"
           RCLONE_CONFIG_R2_TYPE: s3
           RCLONE_CONFIG_R2_PROVIDER: Cloudflare
         run: |

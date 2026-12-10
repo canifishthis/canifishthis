@@ -13,7 +13,10 @@ file only orders them:
   claim    ONE build number for both stores, above Play's live highest (pipeline/build_counter.py)
   android  deploy/staging/build-apk.sh --play                     Play internal, staging data
   ios      deploy/staging/build-ios-testflight.sh --no-distribute  TestFlight internal, staging data
-  notes    app/dist/rc/<rc>/what-to-test.txt: the feat / fix / perf subjects since the last v* tag
+  notes    app/dist/rc/<rc>/what-to-test.txt: the feat / fix / perf subjects since the last v* tag, in plain words (no ticket
+           ids, no commit prefixes), then set as the release notes of the Play INTERNAL track and the TestFlight build
+           (internal testers). INTERNAL ONLY (owner 2026-12-10): play-upload.py --promote and testflight-distribute.mjs
+           refuse these notes for closed testing / external; they need a notes file the owner approved (T1493 lane L)
 
 The two builds get BUILD_NUMBER, EXPO_PUBLIC_APP_RC and EXPO_PUBLIC_DATA_RID (version-stamp.js). `--dry-run` runs each
 step's own dry run and claims nothing. Never the parser (G13), never production (A7).
@@ -21,6 +24,7 @@ step's own dry run and claims nothing. Never the parser (G13), never production 
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -90,15 +94,32 @@ def previous_tag(rev: str = "HEAD") -> str | None:
     return got.stdout.strip() or None if got.returncode == 0 else None
 
 
+#: the first words of the list: play-upload.py and testflight-distribute.mjs know these notes by them (internal only)
+NOTES_HEAD = "What to test"
+TICKET = re.compile(r"\bT\d+\b")
+
+
+def plain(subject: str) -> str:
+    """One commit subject as a short plain sentence for testers: no ticket ids, a capital first letter, a full stop."""
+    s = re.sub(r"\(\s*(?:T\d+[\s,;/&+-]*)+\)", "", subject)       # "(T123)", "(T1, T2)"
+    s = TICKET.sub("", s)
+    s = re.sub(r"\s+([,.;:])", r"\1", re.sub(r"\s{2,}", " ", s)).strip(" ,;:-")
+    return (s[:1].upper() + s[1:]).rstrip(".") + "." if s else ""
+
+
 def what_to_test(subjects: list[str], since: str | None) -> str:
-    """The testers' list: one line per feat / fix / perf subject (its ticket scope after it), oldest first, no repeats."""
+    """The testers' list: one plain line per feat / fix / perf subject, oldest first, no repeats."""
     lines: list[str] = []
     for s in subjects:
         m = TESTED.match(s.strip())
-        if m and (line := f"- {m.group(3)}" + (f" ({m.group(2)})" if m.group(2) else "")) not in lines:
+        if m and (text := plain(m.group(3))) and (line := f"- {text}") not in lines:
             lines.append(line)
-    head = f"What to test (since {since or 'the first commit'}):"
-    return "\n".join([head, *lines]) if lines else f"{head}\n- nothing an angler sees: no feat, fix or perf commit"
+    head = f"{NOTES_HEAD} (since {since or 'the first commit'}):"
+    return "\n".join([head, *lines]) if lines else f"{head}\n- Nothing an angler sees: no new feature or fix."
+
+
+def app_version() -> str:
+    return json.loads((Path(REPO_ROOT) / APP_JSON).read_text())["expo"]["version"]
 
 
 def feeds_moved(since: str | None) -> bool:
@@ -176,8 +197,21 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
                 out = Path(REPO_ROOT) / "app" / "dist" / "rc" / str(tag)
                 out.mkdir(parents=True, exist_ok=True)
                 (out / "what-to-test.txt").write_text(text + "\n", encoding="utf-8")
-                print(f"{text}\nmake rc: {tag} (data {rid}, build {number}) is on Play internal and TestFlight internal; "
-                      f"the list above is in {out / 'what-to-test.txt'}")
+                if number is None:
+                    raise Stop("notes needs the claimed build number: make rc FROM=notes BUILD_NUMBER=<n>")
+                version = app_version()
+                for what, argv in (("Play internal", [py, "deploy/staging/play-upload.py", "--package", PKG, "--promote",
+                                                      str(number), "--track", "internal", "--from-track", "internal",
+                                                      "--notes-file", str(out / "what-to-test.txt")]),
+                                   ("TestFlight internal", ["node", "deploy/staging/testflight-distribute.mjs",
+                                                            "--internal-notes", str(out / "what-to-test.txt"),
+                                                            "--version", version, "--build", str(number)])):
+                    if (code := runner(argv)) != 0:
+                        raise Stop(f"stopped at notes: {what} did not take the list (exit {code}); the lines above say why. "
+                                   f"Fix it, then: make rc FROM=notes BUILD_NUMBER={number}")
+                print(f"{text}\nmake rc: {tag} (data {rid}, build {number}): the list above is on Play internal and TestFlight "
+                      f"internal ONLY (a promote to closed testing or external needs a notes file the owner approved); "
+                      f"it is in {out / 'what-to-test.txt'}")
     nxt = ("make rc   (this was a dry run: nothing was built, claimed, tagged or sent)" if dry else
            f"git push origin {branch}   (build-apk's versionCode commit), then install from Play internal and "
            "TestFlight and test; production is the owner's: make prod")

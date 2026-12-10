@@ -11,6 +11,8 @@ URL=https://bc-fishing-feeds-staging.horvath-dawson.workers.dev
 # (T431) the worker's own tests first (DFO + gauge parity with the Python, the endpoints, the crons): a red suite deploys
 # nothing. The same command as app-ci.yml's "Feeds worker tests".
 (cd app/workers/feeds && npx vitest run --root .)
+# (T1493 lane L) in CI the worker's own secrets come from the `staging` Environment, pushed first, so the list below sees them
+[[ ${PUSH_WORKER_SECRETS:-} == 1 ]] && deploy/staging/push-worker-secrets.sh
 # (T994 #19) the secret list is read ONCE, its exit checked: `2>/dev/null | grep -q` read an expired login as "not set"
 # (and `grep -q` could SIGPIPE wrangler under pipefail). Then each required secret is looked for in what it said.
 SECRETS=$(npx --prefix app wrangler secret list -c app/workers/feeds/wrangler.toml) || {

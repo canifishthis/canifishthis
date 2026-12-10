@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -41,6 +42,7 @@ def repo(tmp_path: Path, monkeypatch) -> Path:
     monkeypatch.setattr(bc.claim, "__defaults__", (app, 0))
     monkeypatch.setattr(bc.peek, "__defaults__", (app, 0))
     monkeypatch.setattr(rc, "play_highest", lambda py: 0)
+    monkeypatch.setattr(rc, "app_version", lambda: "0.12.0")
     return r
 
 
@@ -65,7 +67,7 @@ class Runner:
         self.fail, self.on_release, self.on_android = fail, on_release, on_android
 
     def __call__(self, argv, env=None):
-        name = next(s for s, frag in (("feeds", "feeds.sh"), ("release", "release"), ("site", "site-all"),
+        name = next(s for s, frag in (("play-notes", "play-upload"), ("tf-notes", "testflight-distribute"), ("feeds", "feeds.sh"), ("release", "release"), ("site", "site-all"),
                                       ("android", "build-apk"), ("ios", "build-ios")) if frag in " ".join(argv))
         self.calls.append((name, env or {}))
         if name == "release" and self.on_release:
@@ -78,20 +80,53 @@ class Runner:
 def test_what_to_test_keeps_what_a_tester_sees_once_with_its_ticket():
     text = rc.what_to_test(["feat(T1): spots show parking", "docs(T3): a page", "fix(T2)!: the bell clears",
                             "fix(T2)!: the bell clears", "perf: faster map", "chore(release): versionCode 53"], "v0.11.0")
-    assert text.splitlines() == ["What to test (since v0.11.0):", "- spots show parking (T1)", "- the bell clears (T2)",
-                                 "- faster map"]
-    assert "nothing an angler sees" in rc.what_to_test(["docs(T3): a page"], "v0.12.0-rc.1")
+    assert text.splitlines() == ["What to test (since v0.11.0):", "- Spots show parking.", "- The bell clears.",
+                                 "- Faster map."]
+    assert "Nothing an angler sees" in rc.what_to_test(["docs(T3): a page"], "v0.12.0-rc.1")
+
+
+def test_the_testers_list_has_no_ticket_id_and_no_commit_prefix():
+    """Owner 2026-12-10: plain words for ESL readers, internal testers only: no T-numbers, no feat(...): prefixes."""
+    text = rc.what_to_test(["feat(T1493)!: the map key is shorter (T1500)", "fix(T12): the bell clears, T13 too",
+                            "fix: the (T7, T8) list sorts"], "v0.11.0")
+    assert not re.search(r"\bT\d+\b|feat|fix\(|perf|\(\)|!:", text)
+    assert text.splitlines()[1:] == ["- The map key is shorter.", "- The bell clears, too.", "- The list sorts."]
+    assert all(ln.endswith(".") and ln[2].isupper() for ln in text.splitlines()[1:])
+
+
+def test_the_list_goes_to_play_internal_and_testflight_internal_only_never_a_closed_or_external_group(repo):
+    _tag_rc(repo)
+    sent = []
+
+    def runner(argv, env=None):
+        sent.append(argv)
+        return 0
+    assert rc.rc(start="notes", number=51, runner=runner) == 0
+    f = str(repo / "app/dist/rc/v0.12.0-rc.2/what-to-test.txt")
+    play, tf = sent
+    assert play[1:] == ["deploy/staging/play-upload.py", "--package", rc.PKG, "--promote", "51", "--track", "internal",
+                        "--from-track", "internal", "--notes-file", f]
+    assert tf == ["node", "deploy/staging/testflight-distribute.mjs", "--internal-notes", f, "--version", "0.12.0", "--build", "51"]
+    assert not any(t in " ".join(play + tf) for t in ("closed", "alpha", "beta", "production", "--group"))
+    with pytest.raises(rc.Stop, match="notes needs the claimed build number"):
+        rc.rc(start="notes", runner=runner)
+
+
+def test_a_failed_send_stops_naming_the_rerun(repo):
+    _tag_rc(repo)
+    with pytest.raises(rc.Stop, match=r"Play internal did not take the list.*make rc FROM=notes BUILD_NUMBER=51"):
+        rc.rc(start="notes", number=51, runner=lambda argv, env=None: 3)
 
 
 def test_the_steps_run_in_order_with_one_number_for_both_stores(repo, capsys):
     run = Runner(on_release=lambda: _tag_rc(repo))
     assert rc.rc(runner=run) == 0
-    assert [n for n, _ in run.calls] == ["feeds", "release", "site", "android", "ios"]
+    assert [n for n, _ in run.calls] == ["feeds", "release", "site", "android", "ios", "play-notes", "tf-notes"]
     builds = [e for n, e in run.calls if n in ("android", "ios")]
     assert [(e["BUILD_NUMBER"], e["EXPO_PUBLIC_APP_RC"], e["EXPO_PUBLIC_DATA_RID"]) for e in builds] == \
         [("51", "v0.12.0-rc.2", "r-5fdc1a49235d")] * 2
     assert (repo / "app/dist/rc/v0.12.0-rc.2/what-to-test.txt").read_text().splitlines()[1:] == \
-        ["- spots show parking (T1)", "- the bell clears (T2)", "- faster map"]
+        ["- Spots show parking.", "- The bell clears.", "- Faster map."]
     assert "next: git push origin release/0.12.0" in capsys.readouterr().out
 
 
@@ -102,7 +137,7 @@ def test_a_failed_step_stops_the_rest_and_names_the_rerun(repo):
     assert [n for n, _ in run.calls] == ["feeds", "release", "site", "android"]
     run = Runner()
     assert rc.rc(start="ios", number=51, runner=run) == 0                 # the rerun takes the number claimed before
-    assert [(n, e["BUILD_NUMBER"]) for n, e in run.calls] == [("ios", "51")]
+    assert [(n, e["BUILD_NUMBER"]) for n, e in run.calls if n == "ios"] == [("ios", "51")]
     with pytest.raises(rc.Stop, match="a new rc claims its own"):
         rc.rc(start="release", number=51, runner=Runner())
 
@@ -147,7 +182,7 @@ def test_build_apk_s_versioncode_commit_moves_head_and_the_rc_still_goes_on(repo
     run = Runner()
     assert rc.rc(start="ios", number=51, runner=run) == 0                 # the rerun after the commit
     assert run.calls[0][1]["EXPO_PUBLIC_APP_RC"] == "v0.12.0-rc.2"
-    assert notes.read_text().splitlines()[1:] == ["- spots show parking (T1)", "- the bell clears (T2)", "- faster map"]
+    assert notes.read_text().splitlines()[1:] == ["- Spots show parking.", "- The bell clears.", "- Faster map."]
     assert not (repo / "app/dist/rc/None").exists()
 
 
@@ -174,7 +209,7 @@ def test_the_claim_is_above_play_s_live_highest_and_stops_when_play_cannot_be_as
     assert rc.rc(start="claim", py=_fake_py(tmp_path, 'echo "$*" > "$0.args"; echo 70'), runner=run) == 0
     assert (tmp_path / "fake-python.args").read_text().split() == \
         ["deploy/staging/play-upload.py", "--package", "ca.canifishthis.app", "--max-version-code"]
-    assert [e["BUILD_NUMBER"] for _, e in run.calls] == ["71", "71"]          # Play at 70, every local source at 50
+    assert [e["BUILD_NUMBER"] for n, e in run.calls if n in ("android", "ios")] == ["71", "71"]          # Play at 70, every local source at 50
     counter = bc.secrets_dir() / "build-counter"
     with pytest.raises(rc.Stop, match=r"could not ask Play.*nothing claimed.*FROM=claim"):
         rc.rc(start="claim", py=_fake_py(tmp_path, "echo 'no service account' >&2; exit 1"), runner=Runner())

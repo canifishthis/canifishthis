@@ -36,6 +36,22 @@ def ok(r, what):
     return r.json() if r.content else {}
 
 
+#: (T1493 lane L, owner 2026-12-10) `make rc`'s what-to-test list (pipeline/rc.py NOTES_HEAD) is for internal testers only
+RC_NOTES_HEAD = "What to test ("
+
+
+def refuse_rc_notes(track, notes_file, notes):
+    """A promote past `internal` never carries the rc's internal what-to-test list: it needs a notes file the owner approved.
+    `notes` is the text it would send; `notes_file` the --notes-file it came from (None: taken from the source track)."""
+    if track == "internal" or not notes.lstrip().startswith(RC_NOTES_HEAD):
+        return
+    if notes_file:
+        die(f"{notes_file} is the rc's internal what-to-test list, not for track '{track}': give --notes-file a file the owner "
+            "approved (plain words for anglers); nothing promoted")
+    die(f"the notes on the source track are the rc's internal what-to-test list, not for track '{track}': pass --notes-file "
+        "<a file the owner approved>; nothing promoted")
+
+
 def check_upload_files(aab, mapping):
     """(T1003) the AAB and its R8 mapping exist (and the mapping is not empty), before any Play call."""
     if not os.path.isfile(aab):
@@ -62,6 +78,10 @@ def main():
     a = ap.parse_args()
     if a.aab and not a.max_version_code and not a.promote:
         check_upload_files(a.aab, a.mapping)
+    if a.promote and a.notes_file:   # the file's own words, before any Play call
+        if not os.path.isfile(a.notes_file):
+            die(f"no notes file at {a.notes_file}; nothing promoted")
+        refuse_rc_notes(a.track, a.notes_file, open(a.notes_file).read())
     # imported here, after the file checks: a missing mapping is refused without the Google libraries or a key (T1003)
     from google.auth.transport.requests import AuthorizedSession
     from google.oauth2 import service_account
@@ -92,6 +112,9 @@ def main():
             die(f"versionCode {code} is not on track '{a.from_track}'")
         notes = open(a.notes_file).read().strip()[:500] if a.notes_file else \
             next((n["text"] for n in rels[0].get("releaseNotes", []) if n.get("language") == "en-US"), "")
+        if not a.notes_file and notes.lstrip().startswith(RC_NOTES_HEAD) and a.track != "internal":
+            s.delete(f"{base}/{edit}")
+            refuse_rc_notes(a.track, None, notes)
     else:
         if not a.aab or not os.path.isfile(a.aab):
             die(f"no AAB at {a.aab}")

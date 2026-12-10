@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { test } from 'node:test';
-import { ascClient, AscError, distribute, makeJwt, parseArgs, pickGroup, whatToTestFor } from './testflight-distribute.mjs';
+import { ascClient, AscError, distribute, isRcNotes, setInternalNotes, makeJwt, parseArgs, pickGroup, whatToTestFor } from './testflight-distribute.mjs';
 
 const dec = (s) => JSON.parse(Buffer.from(s, 'base64url').toString());
 
@@ -210,4 +210,26 @@ test('What to Test: the text used is logged; a fallback warns why', async () => 
   assert.ok(lines.some((l) => l.includes('"What to Test": "Version 0.8.3 (build 39)"')));
   const w = await whatToTestFor('0.0.0-none', '1', '/nonexistent/changelog.ts');
   assert.deepEqual(w, { text: 'Version 0.0.0-none (build 1)', fallback: 'no changelog file /nonexistent/changelog.ts' });
+});
+
+// (T1493 lane L, owner 2026-12-10) make rc's what-to-test list is for internal testers only
+const RC = 'What to test (since v0.11.0):\n- Spots show parking.';
+
+test('the rc list on a build is never taken to the external group without an approved notes file', async () => {
+  const held = [{ id: 'l1', attributes: { locale: 'en-CA', whatsNew: RC } }];
+  const f = fakeAsc({ locs: held });
+  await assert.rejects(run(f.asc), /internal "What to Test" list: pass --notes-file <a file the owner approved>/);
+  assert.deepEqual(writes(f.calls), []);   // nothing changed, not even the group
+  const g = fakeAsc({ locs: held });
+  await run(g.asc, { approvedNotes: 'Version 0.12.0: spots show parking.' });
+  assert.deepEqual(writes(g.calls), ['PATCH /v1/betaBuildLocalizations/l1', 'POST /v1/betaGroups/e1/relationships/builds', 'POST /v1/betaAppReviewSubmissions']);
+  assert.equal(isRcNotes(RC), true);
+  assert.equal(isRcNotes('Version 0.8.3 (build 39)'), false);
+});
+
+test('the internal notes are set on the build and touch no group or review; only the rc list is taken', async () => {
+  const f = fakeAsc({ processing: ['PROCESSING', 'VALID'], locs: [{ id: 'l1', attributes: { locale: 'en-CA', whatsNew: '' } }] });
+  await setInternalNotes({ asc: f.asc, version: '0.8.3', build: '39', text: RC, sleep: async () => {}, log: () => {} });
+  assert.deepEqual(writes(f.calls), ['PATCH /v1/betaBuildLocalizations/l1']);
+  await assert.rejects(setInternalNotes({ asc: f.asc, version: '0.8.3', build: '39', text: 'Version 1', log: () => {} }), /takes the rc list/);
 });
