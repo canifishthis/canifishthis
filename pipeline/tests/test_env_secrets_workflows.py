@@ -99,7 +99,7 @@ def test_the_worker_secrets_go_through_a_private_file_that_is_removed_and_never_
     assert "s3cr3t-salt-value" not in r.stdout + r.stderr
 
 
-@pytest.mark.parametrize("blank", [None, "", "  \n\t "])
+@pytest.mark.parametrize("blank", [None, "", "  \n\t "])  # one unset or empty, the other set: refused
 @pytest.mark.parametrize("missing", ["REPORT_SALT", "NOTIFY_EMAIL_TO"])
 def test_a_missing_or_blank_worker_secret_stops_the_step_by_name_and_sends_nothing(tmp_path, missing, blank):
     env = {"REPORT_SALT": "x", "NOTIFY_EMAIL_TO": "y"}
@@ -115,3 +115,16 @@ def test_a_failed_bulk_push_fails_the_step_and_still_removes_the_file(tmp_path):
     r = _push(tmp_path, REPORT_SALT="x", NOTIFY_EMAIL_TO="y", FAKE_FAIL="1")
     assert r.returncode != 0 and "secret bulk failed" in r.stderr
     assert not list((tmp_path / "tmp").iterdir())
+
+
+@pytest.mark.parametrize("empty", [False, True])
+def test_both_secrets_unset_skips_the_push_with_a_warning_and_exits_0(tmp_path, empty):
+    r = _push(tmp_path, **({"REPORT_SALT": "", "NOTIFY_EMAIL_TO": ""} if empty else {}))
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.count("::warning::") == 1 and "keeps its current values" in r.stdout
+    assert not (tmp_path / "out/argv").exists()           # wrangler never called
+
+
+def test_one_set_and_the_other_blank_still_refuses_by_name(tmp_path):
+    r = _push(tmp_path, REPORT_SALT="x", NOTIFY_EMAIL_TO="   ")
+    assert r.returncode != 0 and "NOTIFY_EMAIL_TO is not set" in r.stderr

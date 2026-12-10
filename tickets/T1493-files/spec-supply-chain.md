@@ -58,7 +58,7 @@ Contract, then the proof. Owner, 2026-12-10: "fast robust concise and not a limi
    own run of these two workflows is no longer possible (they run from main).
 2. Worker secrets: "Yes, staging first". The staging deploy pushes `REPORT_SALT` and `NOTIFY_EMAIL_TO` from the `staging`
    Environment on every deploy (`deploy/staging/push-worker-secrets.sh`, a workflow step of its own before feeds.sh, so only it sees the two values):
-   `wrangler secret bulk` from a file made under umask 077, removed on exit; a missing one stops the step by name. `REPORT_SALT`
+   `wrangler secret bulk` from a file made under umask 077, removed on exit; with both unset it skips with a warning (the worker keeps its values); exactly one missing stops the step by name. `REPORT_SALT`
    keeps its current value: the owner pastes it, nothing generates one. Prod follows later, when its deploy moves into CI behind
    his approval (A7); nothing here touches prod.
 3. Tester notes: "Internal only, plain words". `make rc`'s what-to-test (no ticket ids, no commit prefixes, short plain sentences)
@@ -78,6 +78,8 @@ paste a value into chat or a command line).
    gh secret set CLOUDFLARE_ACCOUNT_ID --env staging
    gh secret set R2_ACCESS_KEY_ID --env staging
    gh secret set R2_SECRET_ACCESS_KEY --env staging
+   # optional (owner 2026-12-10: not for now; the worker already holds both, and with both unset the deploy skips the push
+   # with a ::warning::; exactly one set is refused by name):
    gh secret set REPORT_SALT --env staging       # the CURRENT value of the worker's salt, pasted: never a new one
    gh secret set NOTIFY_EMAIL_TO --env staging
    ```
