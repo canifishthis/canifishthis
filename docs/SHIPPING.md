@@ -29,6 +29,8 @@ make why-red PR=<n>              # if CI is red: the failing job, the lines that
 make clean                       # after the merge: removes the merged worktree and old $TMPDIR leftovers
 ```
 
+UI change: `make phone-shot PR=<n>` (the PR's phone look, shots on the PR) and `make web-preview PR=<n>` (a web link).
+
 CI is the authority; the queue tests your PR on top of the others and merges in order. A release branch: `make pr
 BASE=release/x.y`. Never push to `main`, never merge by hand.
 
