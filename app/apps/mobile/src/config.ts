@@ -13,7 +13,7 @@
  * and feed join on section and station ids, and a mixed set colours nothing.
  */
 import { Platform } from "react-native";
-import { APP_ENVS, IMAGERY, resolveAppVersion, resolveBuildInfoLook, UPDATE_WORDS, versionLine, type AppEnv } from "@app/core";
+import { APP_ENVS, IMAGERY, resolveAppVersion, UPDATE_WORDS, versionLine, type AppEnv } from "@app/core";
 import { imageryTiles } from "@app/map/colours";
 import { crashUrlFor, endpointsFor, pushUrlFor, reportUrlFor, resolveChannel, resolveEnv, UPDATE_CHANNELS, type UpdateChannel } from "./env";
 import { channelStore, envStore, restart } from "./envStore";
@@ -88,9 +88,8 @@ export const MENU_INFO = {
   contact: process.env.EXPO_PUBLIC_CONTACT?.trim() || null,
   // (T234 v1.1) the installed version, marked on About → What's new
   appVersion: APP_VERSION.version,
-  // (T1493 lane M, PROPOSAL: AGENTS 34d) About's build facts, in the look this build was made with (`EXPO_PUBLIC_T1493_LOOK`
-  // A-C, or "today": none) until the owner picks one
-  build: { version: APP_VERSION, look: resolveBuildInfoLook(process.env.EXPO_PUBLIC_T1493_LOOK) },
+  // (T1493 lane M) About lists the build's facts one per row on a development or staging build
+  build: APP_VERSION,
   // (T232) About's data-source badge and, in a development build, its switch (kept; applied on the next start)
   env: {
     about: { env: APP_ENV.env, built: APP_ENV.built, origin: APP_ENV.origin, switchable: APP_ENV.switchable },

@@ -118,7 +118,6 @@ describe("about", () => {
           { label: "Map tiles", value: "d768d6e135e62b99.c9f9604f12bf" },
           { label: "Regulations", value: "2025–2027 BC Freshwater Fishing Regulations Synopsis" },
         ],
-        copy: null,
         env: null,
       });
   });

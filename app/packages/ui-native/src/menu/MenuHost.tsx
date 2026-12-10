@@ -15,7 +15,7 @@ import { LAB_ON } from "@app/map";
 import { PHONE_DEVELOPER_WAY } from "./phoneWay";
 import { platformLine } from "../platformLine";
 import { getSynopsisSource } from "../regs/synopsisSource";
-import { aboutVM, dayLabel, MENU_WORDS, SYNOPSIS_PDF, sourcesVM, type AboutEnvInput, type AppEnv, type AppVersion, type BuildInfoLook, type ReportMap } from "@app/core";
+import { aboutVM, dayLabel, MENU_WORDS, SYNOPSIS_PDF, sourcesVM, type AboutEnvInput, type AppEnv, type AppVersion, type ReportMap } from "@app/core";
 import type { RegsLoader } from "@app/data/regs";
 import type { WaterSource } from "@app/data";
 import { ERROR_LOG, routeWhere, useGlossary, useNotifications, type MenuControls, type OfflineControls, type ReportSender, type Route } from "@app/ui";
@@ -51,8 +51,8 @@ export interface MenuInfo {
   readonly report?: ReportSender | null;
   /** (T352) the random install id made once on this device (App.tsx `installId`): listed in a report, the crash reports' too */
   readonly install?: string | null;
-  /** (T1493 lane M, PROPOSAL) the build's own facts and the look About draws them in (null look: none); absent: none */
-  readonly build?: { readonly version: AppVersion; readonly look: BuildInfoLook | null } | null;
+  /** (T1493 lane M) the build's own facts (config.ts `APP_VERSION`): About lists them on a development or staging build */
+  readonly build?: AppVersion | null;
 }
 
 /** No build facts: the build states none and the owner has supplied no contact yet. */
@@ -144,8 +144,8 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
       {page("about", <>
         <AboutPage palette={palette} vm={aboutVM({
           appBuild: info.appBuild, release: loader?.release ?? null, tiles, dataEnv,
-          // (T1493 lane M, PROPOSAL) the build's facts in the look this build was made with; null look: today's rows
-          build: info.build?.look ? { version: info.build.version, look: info.build.look } : null,
+          // (T1493 lane M) a development or staging build lists its facts one per row (production: today's rows)
+          build: info.build ?? null,
           edition: m?.sources?.synopsis?.title ?? null }, getSynopsisSource()?.url ?? SYNOPSIS_PDF)}
                    onChangelog={() => menu.show("changelog", s.from)}
                    onReport={() => menu.report(where, s.from)}

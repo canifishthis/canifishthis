@@ -1,7 +1,8 @@
 /** The About page: what the app is, the authority disclaimer, the official synopsis, the versions, the data source. */
 import { MENU_WORDS } from "./words";
 import { SITE_ORIGIN } from "../share";
-import { BUILD_INFO_WORDS, buildVersionRows, versionRowsText, type AboutBuildInput, type AboutVersionRow } from "./buildInfo";
+import { aboutBuildRows, type AboutVersionRow } from "./buildInfo";
+import type { AppVersion } from "../appVersion";
 
 /**
  * (T232) WHERE A BUILD READS ITS DATA: the local dev server, staging or production. The origins themselves are the
@@ -40,8 +41,8 @@ export interface AboutInput {
   edition: string | null;
   /** (T232) The data source; omitted / null: a production build, which says nothing about it. */
   dataEnv?: AboutEnvInput | null;
-  /** (T1493 lane M, PROPOSAL) the build's own facts and the look to draw them in; absent / null: today's rows */
-  build?: AboutBuildInput | null;
+  /** (T1493 lane M) the build's own facts: a development or staging build lists them one per row; absent / null: today's rows */
+  build?: AppVersion | null;
 }
 
 /** (T232) The data-source block: a badge, the origin, and (a development build) the switch. */
@@ -66,8 +67,6 @@ export interface AboutVM {
   readonly official: { readonly label: string; readonly url: string };
   readonly versionsTitle: string;
   readonly versions: readonly AboutVersionRow[];
-  /** (T1493 lane M, PROPOSAL B) under the table: the hint and the rows as text to copy / share; null: no button */
-  readonly copy: { readonly hint: string; readonly text: string } | null;
   /** (T232) null in a production build reading production data: the reader is never told about environments */
   readonly env: AboutEnvVM | null;
 }
@@ -93,17 +92,14 @@ export function aboutEnvVM(e: AboutEnvInput | null | undefined): AboutEnvVM | nu
 export function aboutVM(a: AboutInput, synopsisUrl: string): AboutVM {
   const w = MENU_WORDS.about;
   const env = aboutEnvVM(a.dataEnv);
-  const appRows: AboutVersionRow[] = a.build
-    ? buildVersionRows(a.build, { base: a.appBuild, live: a.release, test: env !== null, words: w })
-    : [{ label: w.app, value: a.appBuild ?? w.notStated }, { label: w.release, value: a.release ?? w.devBundle }];
-  const versions: AboutVersionRow[] = [...appRows,
+  const versions: AboutVersionRow[] = [
+    ...aboutBuildRows(a.build ?? null, { base: a.appBuild, live: a.release, test: env !== null, words: w }),
     { label: w.tiles, value: a.tiles ?? w.notStated },
     { label: w.regulations, value: a.edition ?? w.notStated }];
   return {
     what: w.what, notOfficial: w.notOfficial, official: { label: w.official, url: synopsisUrl },
     versionsTitle: w.versions,
     versions,
-    copy: a.build?.look === "B" ? { hint: BUILD_INFO_WORDS.copyHint, text: versionRowsText(versions) } : null,
     env,
   };
 }
