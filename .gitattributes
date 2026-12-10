@@ -14,3 +14,12 @@
 *.toml text
 *.css text
 *.html text
+
+# (T1493 G18) generated files are regenerated, never hand-merged: `make setup` installs the driver (scripts/regen-merge.sh);
+# CI runs `scripts/regen-merge.sh --check` and fails on a difference (GitHub's queue never runs a driver)
+*.generated.ts merge=regen
+*.generated.json merge=regen
+app/fixtures/access/** merge=regen
+app/fixtures/water-facts/** merge=regen
+NOTICE merge=regen
+data/LICENSE-ODbL.md merge=regen

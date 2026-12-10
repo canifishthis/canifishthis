@@ -15,3 +15,16 @@
   Mac: 66 % disk, 618 $TMPDIR entries (6 GB), 5 worktrees, nothing over a limit. SHIPPING.md: 47 lines (cap 60).
 - Unverified: `make lane` end to end against real GitHub, `make pr`, `make sync` (no PR was opened by them in this lane).
 - The existing `test_the_verbs_wrap_today_s_commands` pinned `make setup` to bootstrap.sh; it now pins front-door.sh.
+
+## C3 (chore/T1493-claims; built on C1's commit, so merge #737 first)
+
+- `ledger.mjs --claim-ref [Tnnn]`: one non-force push of `refs/claim/Tnnn`; a second clone claiming the same id fails and
+  names the holder (the ref commit's subject: branch and date). `--next` counts the refs (says so when origin is offline).
+  `--note <chat> [file]` writes `<chat>.md` onto `origin/notes` by plumbing (retries a lost race twice; 60-line cap); `--note --list`.
+- `scripts/regen-merge.sh` + `.gitattributes` `merge=regen` on generated files; `make setup` installs the driver.
+  Proof: a merge of two branches that both changed a generated file has no markers; `--apply` regenerates and clears.
+- Proof (numbers): 4 new ledger tests (2 clones race, --next, bad id, notes round trip), 2 regen tests; 29 ledger tests pass.
+- Owner steps: none. The coordinator probed the real origin (12-09): no ruleset covers `refs/claim/*` or `notes` (rulesets: main, release/**, the old dev branch); a claim-ref push worked and a second non-force push was rejected. Delete a stale claim with `git push origin :refs/claim/Tnnn`.
+- For lane A: `ci-fast` step `bash scripts/regen-merge.sh --check` (PIPELINE_PY=python); the claim check in check-tickets
+  (a ticket file needs a ref or an ids file) is NOT changed: the ids file still rides the ticket's PR.
+- Unverified: `make note` against the real origin (the tests use a local bare repo); `make doctor` does not yet list stale claims.

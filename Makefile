@@ -10,7 +10,7 @@
 # fix. Production has no verb that runs: `make prod` only prints the owner's command (AGENTS A7).
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lane lanes sync pr why-red clean doctor phone-shot web-preview fetch-data test test-py test-app check test-all build build-first app review release prod rc rollback-data
+.PHONY: help setup lane lanes sync pr why-red clean doctor note phone-shot web-preview fetch-data test test-py test-app check test-all build build-first app review release prod rc rollback-data
 
 #: the pipeline's Python, named as scripts/test-env.sh names it: $PIPELINE_PY, else the checkout's .venv
 PY ?= $(or $(PIPELINE_PY),.venv/bin/python)
@@ -54,6 +54,8 @@ clean: ## remove merged clean worktrees and TMPDIR leftovers over 24 h (DRY=1 li
 doctor: ## disk, TMPDIR, worktrees, memory: warns, changes nothing
 	@bash scripts/front-door.sh doctor
 
+note: ## a restart page to the notes branch, no PR: make note NAME=<chat> FILE=<page> (LIST=1 names them)
+	@node app/tools/ledger.mjs --note $(if $(LIST),--list,"$(NAME)" $(if $(FILE),"$(FILE)"))
 # lane D's scripts (T1493 step 4); a tree without them says so instead of failing oddly
 phone-shot: ## the PR's phone look on the testbed emulator: make phone-shot PR=<n> [ARGS="--full|--js-only --no-comment --no-upload --out DIR"]
 	@test -f app/tools/testbed/phone-shot.sh || { echo "make phone-shot: app/tools/testbed/phone-shot.sh is not on this tree yet (lane D, PR #738): merge origin/main once it lands" >&2; exit 1; }

@@ -18,7 +18,7 @@ import { describe, expect, it } from "vitest";
 import {
   ROW_HEADER, ROW_SEP, insertRow, ledgerViews, ownerAsks, ownerView, setRow, stripRow, tableRows, unfiledAsks,
   ticketRow, claimProblems, readWorkTree,
-  CLOSED_TSV, KEPT_ASSETS, KEPT_READERS, archivePath, assetIds, archiveProblems, citeTokens, gunzipTar, gzipTar, nextNumber, parseTsv, planArchive, releaseOf, tarBytes, tarFiles, tsvLine,
+  CLOSED_TSV, KEPT_ASSETS, KEPT_READERS, archivePath, assetIds, archiveProblems, citeTokens, claimRefIds, gunzipTar, gzipTar, nextNumber, parseTsv, planArchive, releaseOf, tarBytes, tarFiles, tsvLine,
 } from "./ledger.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -319,5 +319,67 @@ describe("T1081 the closed index and the archive", () => {
     const spared = run("--archive");
     expect(spared.stdout).toMatch(/0 picture\/data folders; kept: 2/);
     expect(existsSync(join(dir, "docs/app-integration/T244-shots/icons-preview.png"))).toBe(true);
+  });
+});
+
+describe("(T1493) claims as git refs and restart notes on a `notes` branch", () => {
+  const sh = (cwd: string, ...a: string[]) => execFileSync("git", ["-C", cwd, "-c", "user.email=t@t", "-c", "user.name=t", ...a], { env: cleanEnv(), encoding: "utf8" });
+  /** a bare origin and two clones of it, each with one commit */
+  const world = () => {
+    const base = mkdtempSync(join(tmpdir(), "claims-t1493-"));
+    const origin = join(base, "origin.git");
+    execFileSync("git", ["init", "-q", "--bare", "-b", "main", origin], { env: cleanEnv() });
+    const clone = (n: string) => { const d = join(base, n); execFileSync("git", ["clone", "-q", origin, d], { env: cleanEnv(), stdio: "ignore" }); return d; };
+    const a = clone("a");
+    mkdirSync(join(a, "tickets"), { recursive: true });
+    writeFileSync(join(a, "tickets", "closed.tsv"), "");
+    sh(a, "add", "-A"); sh(a, "commit", "-qm", "init"); sh(a, "push", "-q", "origin", "HEAD:main");
+    const b = clone("b");
+    return { a, b };
+  };
+  /** the CLI as a bare machine runs it: no global git config, no identity (a CI runner), so the plumbing commits need the fallback */
+  const bare = () => ({ ...cleanEnv(), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null", HOME: "/nonexistent" });
+  const run = (cwd: string, ...args: string[]) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd, env: bare(), encoding: "utf8", input: "" });
+
+  it("claimRefIds reads ls-remote output", () => {
+    expect(claimRefIds("abc\trefs/claim/T1494\ndef\trefs/claim/T9a\nxyz\trefs/heads/main\n")).toEqual(["T1494", "T9a"]);
+    expect(claimRefIds("")).toEqual([]);
+  });
+  it("two clones claim the same number: exactly one wins, the other is told who holds it", () => {
+    const { a, b } = world();
+    const first = run(a, "--claim-ref", "T2000");
+    expect(first.status, first.stderr).toBe(0);
+    const second = run(b, "--claim-ref", "T2000");
+    expect(second.status).toBe(1);
+    expect(second.stderr).toContain("T2000 is already claimed");
+    expect(second.stderr).toContain("claim T2000");
+  });
+  it("--next reads the refs: a number claimed by a ref is never offered; --claim-ref without an id takes the next", () => {
+    const { a, b } = world();
+    expect(run(a, "--claim-ref", "T2500").status).toBe(0);
+    expect(run(b, "--next").stdout.trim()).toBe("T2501");
+    const auto = run(b, "--claim-ref");
+    expect(auto.status, auto.stderr).toBe(0);
+    expect(auto.stdout).toContain("claimed T2501");
+    expect(run(a, "--next").stdout.trim()).toBe("T2502");
+  });
+  it("a bad id is refused before anything is pushed", () => {
+    const { a } = world();
+    expect(run(a, "--claim-ref", "nonsense").status).toBe(1);
+  });
+  it("--note puts a page on the notes branch without touching main, a second one is added, a long one is refused", () => {
+    const { a, b } = world();
+    const first = spawnSync(process.execPath, [SCRIPT, "--note", "chat-one"], { cwd: a, env: bare(), encoding: "utf8", input: "restart page one\n" });
+    expect(first.status, first.stderr).toBe(0);
+    const second = spawnSync(process.execPath, [SCRIPT, "--note", "chat-two"], { cwd: b, env: bare(), encoding: "utf8", input: "restart page two\n" });
+    expect(second.status, second.stderr).toBe(0);   // b has never fetched notes: it fast-forwards onto a's
+    sh(a, "fetch", "-q", "origin", "notes");
+    expect(sh(a, "show", "FETCH_HEAD:chat-one.md")).toBe("restart page one\n");
+    expect(sh(a, "show", "FETCH_HEAD:chat-two.md")).toBe("restart page two\n");
+    expect(run(a, "--note", "--list").stdout).toBe("chat-one.md\nchat-two.md\n");
+    expect(sh(a, "ls-remote", "origin", "refs/heads/main").split("\t")[0]).toBe(sh(a, "rev-parse", "HEAD").trim());
+    const long = spawnSync(process.execPath, [SCRIPT, "--note", "chat-long"], { cwd: a, env: bare(), encoding: "utf8", input: "x\n".repeat(61) });
+    expect(long.status).toBe(1);
+    expect(long.stderr).toContain("restart budget is 60");
   });
 });

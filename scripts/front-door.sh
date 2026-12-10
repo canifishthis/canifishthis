@@ -90,7 +90,7 @@ cmd_sync() {
   [[ -z $(git status --porcelain) ]] || die "uncommitted work: commit it first (nothing was changed)" 1
   git fetch -q origin main || die "git fetch origin failed" 1
   git rebase origin/main || die "the rebase stopped: fix the files it names, git rebase --continue, then make sync" 1
-  [[ -x scripts/regen-merge.sh ]] && bash scripts/regen-merge.sh --apply
+  [[ -f scripts/regen-merge.sh ]] && bash scripts/regen-merge.sh --apply
   echo "sync: on origin/main $(git rev-parse --short origin/main); $(git rev-list --count origin/main..HEAD) commit(s) of yours on top"
   make --no-print-directory check ARGS="--changed" || die "make check failed (above)" 1
   next "make pr"

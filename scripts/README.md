@@ -9,6 +9,7 @@ fails when one is not).
 |---|---|
 | `bootstrap.sh` | a fresh clone to a machine that can build: tools check, git hooks, `.venv`, JS install, then the pinned source data (`data/source/pins.json`, about 16 GB), then builds and releases the basemap from `protomaps/basemap.pmtiles` (T1383). `--setup-only` stops before the download (the cheap path; `docs/runbooks/fresh-machine.md` section 2) |
 | `worktree-setup.sh` | run inside a new worktree: links the main checkout's `.venv` and feeds run tokens, installs the JS packages, sets the hooks path; refuses in the main checkout (T1112) |
+| `regen-merge.sh` | the `merge=regen` git driver for generated files (`make setup` installs it); `--apply` regenerates after a merge, `--check` is CI's step (T1493) |
 | `front-door.sh` | what the Makefile lane verbs run: setup, lane, lanes, sync, pr, why-red, clean, doctor; each prints what it did and the next command (T1493) |
 
 ## Before a push or a pull request
@@ -64,6 +65,7 @@ What each `make` verb (the root `Makefile`) calls; `make help` prints the list:
 |---|---|
 | `setup` / `fetch-data` | `front-door.sh setup` (main: `bootstrap.sh --setup-only`; a worktree: `worktree-setup.sh`) / `bootstrap.sh` (the 16 GB of pins) |
 | `lane` `lanes` `sync` `pr` `why-red` `clean` `doctor` | `front-door.sh <verb>` (T1493 step 5; `pr` ends in `before_pr.sh --enqueue`); `rc` `rollback-data` print only |
+| `note` | `ledger.mjs --note` (a restart page to the `notes` branch, no PR); `ledger.mjs --claim-ref` claims a ticket number as `refs/claim/Tnnn`; `regen-merge.sh` is the `merge=regen` driver (installed by `make setup`) |
 | `test` = `test-py` + `test-app` | `heavy.sh` + `pytest-chunked.sh -- -q` / `heavy.sh` + `pnpm -C app exec vitest run`; with `ARGS`, pytest / vitest on them |
 | `check` / `test-all` | `before_push.py $ARGS` / `heavy.sh` + `test-full.sh` |
 | `build` / `build-first` | `heavy.sh` + `python -m pipeline build` / the same with `--atlas --promote --jobs 2` |

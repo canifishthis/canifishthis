@@ -85,6 +85,11 @@ else
 fi
 rm -f "${TMPDIR:-/tmp}/worktree-setup-pnpm.$$"
 
+want='bash scripts/regen-merge.sh %O %A %B %P'
+if [[ $(git -C "$here" config --get merge.regen.driver) == "$want" ]]; then echo "  already merge.regen.driver (generated files are regenerated, not merged)"
+elif git -C "$here" config merge.regen.driver "$want" && git -C "$here" config merge.regen.name "regenerate generated files"; then echo "  set     merge.regen.driver (scripts/regen-merge.sh)"
+else echo "  FAILED  merge.regen.driver" >&2; bad=1; fi
+
 bash "$here/scripts/front-door.sh" clean | sed 's/^/  /' || echo "  skipped front-door clean (it failed; run make clean)"
 if (( bad )); then echo "worktree-setup: NOT ready (see FAILED above)" >&2; exit 1; fi
 echo "worktree-setup: ready"
