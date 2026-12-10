@@ -145,15 +145,42 @@ deploy/staging/sync-inputs.sh
 # (T251) the publish day (kept once set) and, with MIN_APP_VERSION=x.y.z, the oldest app that may apply it: stamped
 # into the manifest here, never by the build; neither moves a file, the tiles or the release id (nothing re-uploaded)
 .venv/bin/python -m pipeline.deliver.release.stamp "$M" ${MIN_APP_VERSION+--min-app-version "$MIN_APP_VERSION"}
+# (T1493 step 6) THE POINTER IT REPLACES IS KEPT, as production keeps it (deploy/prod/upload.sh): release/manifest.previous.json,
+# so `make rollback-data` (deploy/prod/rollback.sh --bucket <staging>) can put the data back on staging, rehearsing the
+# production rollback. The same release again keeps the previous pointer as it is (else it would name the live one).
+PREV_REL=""; PREV_KEEP=()
+rc=0; r2_read "$D/release/manifest.json" "$RT_TMP/live-manifest.json" || rc=$?
+case $rc in
+  0) NOW=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['data_release'])" "$RT_TMP/live-manifest.json")
+     if [[ $NOW != "$REL" ]]; then
+       echo "keep the current pointer ($NOW) as release/manifest.previous.json (for make rollback-data)"
+       rclone copyto "$D/release/manifest.json" "$D/release/manifest.previous.json" --s3-no-check-bucket
+     fi ;;
+  1) echo "no current pointer on $D: nothing to keep for a rollback" ;;
+  *) echo "upload: could not read $D/release/manifest.json (rclone, above): the pointer was NOT written" >&2; exit 1 ;;
+esac
+rc=0; r2_read "$D/release/manifest.previous.json" "$RT_TMP/prev-manifest.json" || rc=$?
+case $rc in
+  0) PREV_REL=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['data_release'])" "$RT_TMP/prev-manifest.json")
+     # every key the previous release names is spared by the clear below (its tiles, folder, basemap, synopsis)
+     # read into a variable first: a failed read stops the upload here (set -e), before the pointer and the clear
+     keys=$(python3 -c "
+import json,sys; m=json.load(open(sys.argv[1]))
+print('release/manifest.previous.json'); print('release/tiles/'+m['tiles']['current']['id']+'/**')
+print('release/'+m['data_release']+'/**'); print('release/'+m['basemap']['url']); print('release/'+m['synopsis']['url'])" "$RT_TMP/prev-manifest.json")
+     while IFS= read -r k; do PREV_KEEP+=(--exclude "$k"); done <<<"$keys" ;;
+  1) ;;
+  *) echo "upload: could not read $D/release/manifest.previous.json (rclone, above): the pointer was NOT written" >&2; exit 1 ;;
+esac
 cp_ "$M" release/manifest.json --header-upload "Cache-Control: no-cache" --header-upload "Content-Type: application/json"
 # (T433) THE CLEAR COMES AFTER THE POINTER: everything this release does not name goes now, so a failure anywhere above
 # leaves the old manifest + release live. Spared: (T199/T412) runtiming/ (feeds-runtiming.yml, its only publisher),
 # (T251) test/ (the update-test channel), feeds/ + private/ (the worker's), app/android/, (T894) app/ios/ (the iPhone's
 # version files: appstore.json + one per version), and this release's own keys.
-echo "clear $D of what $REL does not name (except feeds/, private/, runtiming/, test/, app/android/, app/ios/)"
+echo "clear $D of what $REL${PREV_REL:+ and the previous $PREV_REL} do not name (except feeds/, private/, runtiming/, test/, app/android/, app/ios/)"
 rclone delete "$D" --s3-no-check-bucket --exclude "feeds/**" --exclude "private/**" --exclude "runtiming/**" --exclude "test/**" --exclude "app/android/**" --exclude "app/ios/**" \
   --exclude "release/manifest.json" --exclude "release/tiles/$TILES/**" --exclude "release/$REL/**" --exclude "release/$BM" \
-  --exclude "release/$SYN" --exclude "map-assets/v1/**" --exclude "/*.wasm"
+  --exclude "release/$SYN" --exclude "map-assets/v1/**" --exclude "/*.wasm" ${PREV_KEEP[@]+"${PREV_KEEP[@]}"}
 # (T442) test/ is spared, but its manifest names the release just cleared: pointed at this one, or a test-channel
 # build's fresh install 404s on every file ("The map data could not be loaded"; walk-063)
 # (T537) a failed reset STOPS (it was a WARNING: a fresh test-channel install then 404s — no silent fallbacks)

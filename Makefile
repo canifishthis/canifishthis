@@ -10,7 +10,7 @@
 # fix. Production has no verb that runs: `make prod` only prints the owner's command (AGENTS A7).
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lane lanes sync pr why-red clean doctor note phone-shot web-preview fetch-data test test-py test-app check test-all build build-first app review release prod rc rollback-data
+.PHONY: help setup lane lanes sync pr why-red clean doctor note phone-shot web-preview fetch-data test test-py test-app check test-all build build-first app review pins release prod rc rollback-data
 
 #: the pipeline's Python, named as scripts/test-env.sh names it: $PIPELINE_PY, else the checkout's .venv
 PY ?= $(or $(PIPELINE_PY),.venv/bin/python)
@@ -128,6 +128,18 @@ review: ## the owner's review tool: backend :8787 + Vite :5173 (tools/curation-r
 	@test -x .venv/bin/uvicorn || { echo "make review: no .venv/bin/uvicorn: run 'make setup'" >&2; exit 1; }
 	bash tools/curation-review/run.sh
 
+pins: ## the release pins: list them (kind, value, the tests that read them); RECUT=1 re-cuts them on LATEST
+ifeq ($(strip $(RECUT)),)
+	@node app/tools/regs-recut/pins.mjs --list
+else
+	@$(need_py)
+	@$(need_node)
+	@rel=$$($(PY) -c 'from pipeline.deliver.release.manifest import latest; print(latest("data/release") or "")'); \
+	  test -n "$$rel" || { echo "make pins: no release on disk (data/release/LATEST): make build-first" >&2; exit 1; }; \
+	  echo "make pins: re-cutting the pins on $$rel"; RELEASE_DIR="$$rel" node app/tools/regs-recut/pins.mjs && \
+	  echo "next: git diff -- app/fixtures/golden/release-pins.json pipeline/tests/fixtures/release-pins.json, then commit them"
+endif
+
 # The cut's dry run exits 1 when no commit since the last tag bumps the app: said here as one plain line, exit 0.
 release: ## a release, by hand: prints the steps of docs/runbooks/release-by-hand.md, then the cut's dry run (network)
 	@$(need_py)
@@ -144,10 +156,13 @@ prod: ## production is the owner's: prints his command (AGENTS A7); runs nothing
 	@echo "  the data:     CONFIRM_PROD=<r-id> $(PY) -m pipeline release --prod <r-id>"
 	@echo "  every step:   docs/runbooks/release-by-hand.md, Step 7"
 
-# The next three are stubs until their steps land (T1493 steps 6 and 8): they print the plan and run nothing.
+# rc is a stub until its step lands (T1493 step 8): it prints the plan and runs nothing.
 rc: ## a release candidate (not built yet: plan step 8): prints where it stands; runs nothing
 	@echo "make rc is not built yet (T1493 step 8). Today: docs/runbooks/release-by-hand.md, or 'make release' for the steps."
 
-rollback-data: ## put the data back to an earlier release (not built yet: plan step 6): prints only; runs nothing
-	@echo "make rollback-data is not built yet (T1493 step 6); it will refuse when the live app's min data format is above the target's (guard 11)."
-	@echo "  today: docs/runbooks/release-by-hand.md; production is the owner's (AGENTS A7)."
+rollback-data: ## put staging's data back one release (G11 refuses an unreadable one): a dry run; GO=1 does it. Prod: prints the owner's command
+	@$(need_py)
+	bash deploy/prod/rollback.sh --bucket bc-fishing-regulations-staging $(if $(GO),,--dry-run)
+	@echo "production is the owner's (AGENTS A7): CONFIRM_PROD=canifishthis.ca deploy/prod/rollback.sh (same refusal, G11)"
+	@echo "not rolled back (only the pointer moves): run timing (runtiming/), the in-season feeds, test/, map-assets/v1"
+	@echo "next: node app/tools/smoke-staging.mjs (staging serves the release rolled back to)"

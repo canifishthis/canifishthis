@@ -333,6 +333,34 @@ def changelog_with(text: str | None, section: str, version: str) -> str:
     return intro.rstrip("\n") + "\n\n" + section + ("\n" + "".join(entries) if entries else "")
 
 
+#: (T1493 step 6, T1490 folded) CHANGELOG.md keeps the newest versions; each older one moves, whole, to its own file
+CHANGELOG_KEEP = 2
+CHANGELOG_ARCHIVE = "docs/archive/changelog"   # repo-relative, written by the cut's version commit
+
+
+def changelog_window(text: str, keep: int = CHANGELOG_KEEP) -> tuple[str, dict[str, str]]:
+    """(T1493 step 6) THE CHANGELOG ARCHIVES ITSELF: CHANGELOG.md with its newest `keep` version entries, and
+    {path: text} for each older entry, one file per version under `CHANGELOG_ARCHIVE` (`<version>.md`). Nothing is lost:
+    an archived entry is the same lines, under a title. 0.12.0's 384-line entry put the file at 1074 lines, over the
+    markdown cap, and every push to release/0.12.0 failed the docs guard (T1490)."""
+    parts = re.split(r"(?m)^(?=## )", text)
+    intro, entries = parts[0], parts[1:]
+    out: dict[str, str] = {}
+    for e in entries[keep:]:
+        m = re.match(r"## (\S+)", e)
+        if not m:
+            raise ValueError(f"a changelog entry with no version: {e.splitlines()[0]!r}")
+        out[f"{CHANGELOG_ARCHIVE}/{m.group(1)}.md"] = (f"# Changelog {m.group(1)} (developers, archived from CHANGELOG.md)"
+                                                       "\n\n" + e.rstrip("\n") + "\n")
+    if not out:
+        return text, {}
+    note = f"Older versions: `{CHANGELOG_ARCHIVE}/<version>.md`, one file each (moved by the cut, T1493)."
+    if note not in intro:
+        intro = intro.rstrip("\n") + "\n\n" + note + "\n"
+    kept = "".join(entries[:keep]).rstrip("\n") + "\n"
+    return intro.rstrip("\n") + "\n\n" + kept, out
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse
     ap = argparse.ArgumentParser(prog="python -m pipeline.release_version", description=__doc__.split("\n")[0])

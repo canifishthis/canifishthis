@@ -7,6 +7,7 @@ and the reading of real git history: since the last v* tag, else since the cutov
 from __future__ import annotations
 
 import json
+import re
 import os
 import subprocess
 from pathlib import Path
@@ -182,3 +183,26 @@ def test_the_release_texts_name_runbooks_that_exist():
     assert "docs/runbooks/release-by-hand.md" in text and "release/PRODUCTION.md" in text
     assert (root / "docs/runbooks/release-by-hand.md").is_file()      # (runbooks/ is in CI's pipeline paths)
     assert "(memory " not in Path(REL.__file__).read_text(encoding="utf-8")
+
+
+def test_the_changelog_keeps_its_newest_two_versions_and_archives_the_rest_whole():
+    """(T1493 step 6, T1490) 0.12.0's 384-line entry put CHANGELOG.md over the markdown cap. The cut keeps the newest
+    two versions; each older entry moves, line for line, to its own file. Nothing is lost; a second pass moves nothing."""
+    text = RV.changelog_with(None, "## 0.1.0 (d1)\n\n- a\n", "0.1.0")
+    for v in ("0.2.0", "0.3.0", "0.4.0"):
+        text = RV.changelog_with(text, f"## {v} (d)\n\n- {v} line\n", v)
+    kept, arch = RV.changelog_window(text)
+    assert re.findall(r"(?m)^## (\S+)", kept) == ["0.4.0", "0.3.0"]
+    assert sorted(arch) == [f"{RV.CHANGELOG_ARCHIVE}/0.1.0.md", f"{RV.CHANGELOG_ARCHIVE}/0.2.0.md"]
+    assert "## 0.2.0 (d)\n\n- 0.2.0 line\n" in arch[f"{RV.CHANGELOG_ARCHIVE}/0.2.0.md"]
+    lines = lambda t: {x for x in t.splitlines() if x.startswith(("## ", "- "))}
+    assert lines(text) == lines(kept) | {x for a in arch.values() for x in lines(a)}
+    assert RV.changelog_window(kept) == (kept, {})
+    assert f"`{RV.CHANGELOG_ARCHIVE}/<version>.md`" in kept
+
+
+def test_the_committed_changelog_is_within_its_window():
+    """The repo's CHANGELOG.md holds at most CHANGELOG_KEEP versions (the cut archives the rest)."""
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[2] / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert RV.changelog_window(text)[1] == {}
