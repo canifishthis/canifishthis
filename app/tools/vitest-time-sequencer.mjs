@@ -25,13 +25,22 @@ export function loadTimes(path = TIMES) {
 }
 
 /**
- * The leg (0-based) of each key, longest first to the least-loaded leg. `keys` are unique (`project:file`); `timeOf`
- * gives a key's seconds or undefined (then the median of the known ones, 1 when none is known).
+ * (T1493) Seconds every file costs that its report's `endTime - startTime` does not count (its import, environment and
+ * collection). Measured on PR 753's first run, cut by report times alone: legs of 83 and 675 files, each 309 s of report
+ * time, took 254 s and 548 s; the difference is ~1.0 s of summed time per file (2 workers a leg). Without it the leg of
+ * many small files ran longest.
  */
-export function plan(keys, n, timeOf) {
+export const PER_FILE = 1.0;
+
+/**
+ * The leg (0-based) of each key, longest first to the least-loaded leg. `keys` are unique (`project:file`); `timeOf`
+ * gives a key's seconds or undefined (then the median of the known ones, 1 when none is known); each file also costs
+ * `perFile` seconds.
+ */
+export function plan(keys, n, timeOf, perFile = 0) {
   const known = keys.map(timeOf).filter((t) => typeof t === "number").sort((a, b) => a - b);
   const median = known.length ? known[Math.floor(known.length / 2)] : 1;
-  const t = new Map(keys.map((k) => [k, timeOf(k) ?? median]));
+  const t = new Map(keys.map((k) => [k, (timeOf(k) ?? median) + perFile]));
   const order = [...keys].sort((a, b) => t.get(b) - t.get(a) || (a < b ? -1 : a > b ? 1 : 0));
   const load = Array(n).fill(0);
   const leg = new Map();
@@ -52,7 +61,7 @@ export default class TimeSequencer extends BaseSequencer {
     const { index, count } = this.ctx.config.shard;
     const times = loadTimes();
     const key = (s) => `${s.project.name}:${fileOf(s)}`;
-    const { leg } = plan([...new Set(files.map(key))], count, (k) => times[k.slice(k.indexOf(":") + 1)]);
+    const { leg } = plan([...new Set(files.map(key))], count, (k) => times[k.slice(k.indexOf(":") + 1)], PER_FILE);
     return files.filter((s) => leg.get(key(s)) === index - 1);
   }
 }

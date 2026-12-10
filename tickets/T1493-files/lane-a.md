@@ -103,4 +103,8 @@ pass". Bigger groups save little while groups are green, and a red group with 5 
 - `vitest.config.ts` `sequence.sequencer` = `tools/vitest-time-sequencer.mjs` (one line in lane B's config: only the
   shard cut changes). LPT on `tools/vitest-times.json` (1091 files, 1855 s): 309 s summed on each of 6 legs. The
   partition proof and `--ran` go through the config's sequencer, unchanged. Refresh: `--write-times` (above).
+- Found on #753's first CI run: report times alone put 675 small files on one leg (548 s; the others 254-327 s): each
+  file costs ~1.0 s its report does not count (import, environment, collect; derived from legs of 83 and 675 files at
+  equal report time). `PER_FILE = 1.0` in the cut; predicted ~303 s a leg (58 s setup + half of 491 s), 181-183 files.
+  It was dequeued before merging.
 
