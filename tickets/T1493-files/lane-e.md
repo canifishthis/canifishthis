@@ -80,14 +80,27 @@ read LATEST); (2) checks stopped (the binding diff); (3) follows 1297 s, then st
 
 ## T1519: not reproduced on main; findings in `tickets/T1519-data-tier-closure-keyerror-thompson.md`
 
-## Step 6's proof and the G11 rehearsal: blocked on the owner (2026-12-10)
+## Step 6's proof on staging: run 1, stopped at follows (2026-12-10)
 
-- `release --staging` ships from `origin/release/<app.json's version>` (preflight `git_pushed`, T995) or a data-only
-  branch. app.json on main is 0.12.0; `origin/release/0.12.0` (tip 7cbd7de7f, 12-09) has none of lane E's code (#751,
-  #760, #762 not ancestors), so a run there proves nothing of step 6 and its upload keeps no `manifest.previous.json`
-  (G11 needs #762's upload.sh). A data-only cut is refused (app commits since the last `v*` tag), and
-  `--cut --dry-run` computes 0.12.0 again (no `v0.12.0` tag yet: only `v0.12.0-rc.1`).
-- Needs the owner, one of: (A) cherry-pick #751/#760/#762 onto release/0.12.0 and run there; (B) `--final 0.12.0`,
-  then cut 0.12.1 (his version confirm; memory's order puts 0.12.1 after T1410); (C) wait for the 0.12.1 cut as planned.
-  Then the run in one go, its stage times and summary.txt against the 0.12.0 "before" above, then
-  `make rollback-data GO=1`, the smoke, and the upload again to return.
+- Owner pick A (relayed by the coordinator): #751, #760, #762 cherry-picked onto release/0.12.0 by #769 (36749ff06),
+  with `scripts/gate_log.py` (fast-fail calls it), a scripts/README line, Makefile `pins` + `rollback-data` only, and
+  the T1493 ticket as its ledger row (the docs-tree budget). Gate PASS 718 s; Sonnet review: no blocking issues.
+- `release --staging` from the main checkout on 36749ff06, one run, 12:01-12:48 (47 min wall). `summary.txt`:
+  preflight ok 444 s (fast-fail + fresh copy); baseline 0 s; build 5 s (r-5fdc1a49235d, already LATEST: no data
+  change on the branch); checks 10 s; follows STOPPED 2362 s. Before (0.12.0, 5 runs): preflight 644/773 s stops,
+  follows 1297 s, the upload's missing input found after 1321 s of stages. This time every follows failure was listed
+  at once, by test, and the stop was recorded (`run.stopped`); the resume was not exercised.
+- The 7 failures. The app suite passed all 11886 tests but vitest threw "Timeout calling onTaskUpdate" under the
+  load of the tiers beside it. That is the load error main fixed with the worker cap (4ec8b496a), which is not on
+  release/0.12.0. The G6 slow tier, run on a release for the first time, failed 5 tests on r-5fdc1a49235d:
+  `test_no_slivers` (3 strips inside B.C. read as outside), `test_sidecars_agree` (split `sheldens_creek__spur_19_…`
+  is not in the branch's cuts.json), `test_tile_mvt_ids` (no stream features in z13/1311/2807), `test_tiles` (the
+  archive's section handles are deb54c0d… while the sidecar names d196885c…) and `test_unnamed_trib_sweep`. Cause not found. The atlas
+  (12-09 05:18) and the reach run (05:30) are older than the release folder (09:40), so no later rebuild shows; the
+  sheldens cut is in cuts.json on both main and the branch, but not as the point the sidecar resolves. These are first
+  readings of a tier no release ran before. For the owner and coordinator: whether 0.12.0's artifacts are wrong or
+  the slow tests are stale.
+- Not done, so not verified: the upload (so no `manifest.previous.json`), the G11 rollback (`make rollback-data
+  GO=1`), its smoke and the return upload. Even after a pass, this release is already on staging: stage 7 says
+  "already on staging; --reupload", and a reupload of the same r-id rehearses only a rollback to itself.
+- The main checkout is back on main. The ledger keeps the stop for r-5fdc1a49235d.
