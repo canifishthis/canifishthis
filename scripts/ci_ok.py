@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """THE ONE REQUIRED CHECK, `ci ok` (T1493 A3b; spec: tickets/T1493-files/spec-ci-ok.md). Standard library only: the
-`ci ok` workflow (.github/workflows/ci-ok.yml) runs it on a bare runner each time one of the four CI workflows finishes.
+`ci ok` workflow (.github/workflows/ci-ok.yml) runs it on a bare runner each time one of the four CI workflows starts
+or finishes.
 
     SHA=<commit> EVENT=pull_request|merge_group GH_TOKEN=… python3 scripts/ci_ok.py
 
 It reads the four workflows' newest runs at that commit for that event (scripts/ci_paths.py WORKFLOWS) and posts ONE
 commit status, context `ci ok`, to the commit: `failure` when one finished red (it names them; the link is the first
 red run), `pending` while one has not finished or has not started, `success` when all four finished green. Any other
-event posts nothing. It exits 1 when it cannot read the runs or post the status (no status is then a block: the ruleset
-waits), else 0: the verdict is the status, not this exit code.
+event posts nothing. It exits 1 when it cannot read the runs or post the status (it then tries to post `pending`, so an older green
+does not stand; no status at all is a block too: the ruleset waits), else 0: the verdict is the status, not this exit code.
 """
 from __future__ import annotations
 
@@ -96,6 +97,11 @@ def main(env=os.environ) -> int:
         post(repo, sha, state, description, url or env.get("RUN_URL", ""))
     except (RuntimeError, OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
         print(f"::error title=ci ok::could not read the runs or post the status on {sha[:12]}: {e}")
+        # (W69 review) an older green must not outlive an evaluation that failed: try to leave it pending
+        try:
+            post(repo, sha, "pending", "ci ok could not read the runs: re-run the ci ok workflow", env.get("RUN_URL", ""))
+        except (RuntimeError, OSError, subprocess.SubprocessError) as again:
+            print(f"ci-ok: and could not post pending either: {again}", file=sys.stderr)
         return 1
     print(f"ci-ok: {sha[:12]} ({event}): {state} — {description}")
     return 0

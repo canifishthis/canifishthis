@@ -6,14 +6,15 @@ jobs skipped: each `… ok` passes, so `ci ok` passes).
 
 **Shape (revised 2026-12-10).** A commit STATUS named `ci ok`, posted by a small workflow, `.github/workflows/ci-ok.yml`:
 
-- `on: workflow_run` (types `completed`) of the four workflows by name. Each completion runs one ~10 s job that reads
-  the four workflows' newest runs at that run's `head_sha` and `event` (`GET actions/runs?head_sha=&event=`) and posts
+- `on: workflow_run` (types `requested`, `completed`) of the four workflows by name. Each start or finish runs one
+  ~10 s job that reads the four workflows' newest runs at that run's `head_sha` and `event` (`GET actions/runs?head_sha=&event=`) and posts
   the status to that sha (`POST statuses/{sha}`, `statuses: write`): `failure` when one finished red (naming it, the
   link its run), `pending` while one has not finished or not started, `success` when all four are green.
 - Only for `pull_request` and `merge_group` runs (what the ruleset and the queue read); a push to main gets none.
 - `concurrency: ci-ok-<sha>`, never cancelling the running one: evaluations of one sha run one at a time and the last
   one queued reads the final state (a pending one queued behind it is replaced by a newer one, which reads fresher state).
-- A workflow re-run finishes again, so `ci ok` follows it (red to green after a re-run of the red job).
+- A workflow re-run starts and finishes again, so `ci ok` follows it: pending at its start (an old green never stands
+  while a run at the same commit is going, W69 review), then red or green. A failed read posts pending too.
 - The logic is `scripts/ci_ok.py` (standard library; tests: `pipeline/tests/test_ci_ok.py`), pinned to
   `ci_paths.WORKFLOWS` (the four files) and to the four workflows' `name:` (`test_workflow_pins.py`).
 
@@ -33,8 +34,10 @@ code, so the write token never meets PR code. No event field reaches a shell lin
 
 **Who reads it.** Nothing else changes: the four `… ok` checks, their workflows, ci_status.py, the gate log.
 
-**Owner step.** Once `ci-ok.yml` is on `main`: in the `main` ruleset require `ci ok` (status checks: any source, or
-GitHub Actions) and remove the four `… ok` names. The four keep reporting either way.
+**Owner step.** Once `ci-ok.yml` is on `main`, in two moves: (1) ADD `ci ok` to the `main` ruleset's required checks
+(any source, or GitHub Actions), keeping the four, and watch one PR and one merge group get it (that a merge queue takes
+a commit status on its `gh-readonly-queue` commit is GitHub's documented path for outside CI, not yet seen here);
+(2) then remove the four `… ok` names. The four keep reporting either way.
 
 **Proof.** A docs-only PR shows `ci ok` green in < 2 min after its last workflow (baseline: 1.2 min median docs-only
 wall); a PR red in one area shows `ci ok` failure naming it; a merge group gets `ci ok` on its sha.

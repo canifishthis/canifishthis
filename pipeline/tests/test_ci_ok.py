@@ -92,7 +92,39 @@ def test_main_posts_one_status_and_a_push_gets_none(monkeypatch):
     assert OK.main({**env, "EVENT": "push"}) == 0 and calls == []
 
 
-def test_main_fails_when_it_cannot_read_or_post(monkeypatch):
+def test_a_run_path_with_its_ref_is_still_its_workflow():
+    """GitHub's run `path` can carry the ref (`…/docs-ci.yml@refs/pull/1/merge`): still docs-ci's run."""
+    runs = [{**r, "path": r["path"] + "@refs/pull/1/merge"} for r in green()]
+    assert OK.decide(runs, SHA, "pull_request")[0] == "success"
+
+
+def _posted(monkeypatch, runs, env):
+    calls = []
+    monkeypatch.setattr(OK, "_gh", lambda args: calls.append(args) or ('{"workflow_runs": %s}' % __import__("json").dumps(runs)))
+    assert OK.main(env) == 0
+    return set(calls[1])
+
+
+def test_main_posts_red_with_the_red_run_and_pending_with_its_own_run(monkeypatch):
+    env = {"SHA": SHA, "EVENT": "merge_group", "GITHUB_REPOSITORY": "o/r", "RUN_URL": "https://run"}
+    runs = green(event="merge_group")
+    runs[3] = run("pipeline-ci.yml", id=7, event="merge_group", conclusion="failure")
+    assert {"state=failure", "target_url=https://github.com/x/actions/runs/7"} <= _posted(monkeypatch, runs, env)
+    runs[3] = run("pipeline-ci.yml", id=7, event="merge_group", status="queued", conclusion=None)
+    assert {"state=pending", "target_url=https://run"} <= _posted(monkeypatch, runs, env)
+
+
+def test_main_fails_when_it_cannot_read_and_leaves_pending_not_an_old_green(monkeypatch):
+    """(W69 review) a failed read must not leave an earlier `success` standing: it posts pending, then exits 1."""
+    calls = []
+    def broken_read(args):
+        calls.append(args)
+        if "-X" not in args:
+            raise RuntimeError("gh: not logged in")
+        return ""
+    monkeypatch.setattr(OK, "_gh", broken_read)
+    assert OK.main({"SHA": SHA, "EVENT": "merge_group", "GITHUB_REPOSITORY": "o/r"}) == 1
+    assert len(calls) == 2 and "state=pending" in calls[1] and "context=ci ok" in calls[1]
     def broken(args):
         raise RuntimeError("gh: not logged in")
     monkeypatch.setattr(OK, "_gh", broken)

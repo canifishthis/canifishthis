@@ -543,14 +543,14 @@ def test_the_regen_check_guard_goes_once_the_script_is_on_the_tree():
 
 
 def test_ci_ok_follows_the_four_ci_workflows_and_never_runs_pr_code():
-    """(T1493 A3b, spec-ci-ok.md) `ci ok` runs when any of the four CI workflows finishes, named by their `name:`
+    """(T1493 A3b, spec-ci-ok.md) `ci ok` runs when any of the four CI workflows starts (a re-run at a green commit turns it pending) or finishes, named by their `name:`
     (a renamed workflow would silently drop out and leave `ci ok` pending); only for pull requests and merge groups;
     one evaluation per commit at a time, never cancelling one; it checks out main's two scripts only (a `workflow_run`
     has a write token: never the PR's code) and posts through scripts/ci_ok.py. Mutation: drop a workflow from the
-    list, add `pull_request` to `on`, check out the whole tree, or set cancel-in-progress -> fails."""
+    list, drop `requested`, add `pull_request` to `on`, check out the whole tree, or set cancel-in-progress -> fails."""
     doc = _load("ci-ok.yml")
     on = _on(doc)
-    assert list(on) == ["workflow_run"] and on["workflow_run"]["types"] == ["completed"]
+    assert list(on) == ["workflow_run"] and on["workflow_run"]["types"] == ["requested", "completed"]
     assert on["workflow_run"]["workflows"] == [_load(f)["name"] for f in CP.WORKFLOWS.values()]
     assert doc["concurrency"] == {"group": "ci-ok-${{ github.event.workflow_run.head_sha }}", "cancel-in-progress": False}
     (job,) = doc["jobs"].values()
