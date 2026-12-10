@@ -10,7 +10,7 @@
 # fix. Production has no verb that runs: `make prod` only prints the owner's command (AGENTS A7).
 
 .DEFAULT_GOAL := help
-.PHONY: help setup fetch-data test test-py test-app check test-all build build-first app review release prod pins rollback-data
+.PHONY: help setup fetch-data test test-py test-app check test-all build build-first app review pins release prod rollback-data
 
 #: the pipeline's Python, named as scripts/test-env.sh names it: $PIPELINE_PY, else the checkout's .venv
 PY ?= $(or $(PIPELINE_PY),.venv/bin/python)
