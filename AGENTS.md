@@ -29,8 +29,7 @@ A5. **Kill only what you started** (its PID, its port); never `pkill` / `killall
 A6. **Commit only your own paths: `git commit -- <paths>`.** Several agents share a checkout; `git add -A` or a bare
     `git commit` takes another lane's half-done edits. Never commit store images.
 A7. **`CONFIRM_PROD` is typed only by the owner, unless he says so in that chat, that time only, for one named step.**
-    No agent sets it otherwise, in any form (`<r-id>` for
-    `pipeline release --prod`, `canifishthis.ca` for the deploy scripts), for anything production: site, data,
+    No agent sets it otherwise, in any form (`<r-id>` for `pipeline release --prod`, `canifishthis.ca` for the deploy scripts), for anything production: site, data,
     feeds worker, store builds, the Play production track.
 A8. **Never touch the owner's review marks** (`data/curated/review/marks.jsonl`): only the review app appends to them.
     Never edit, reorder, regenerate or delete a line. Committing the file as it is, is allowed.
@@ -92,6 +91,8 @@ W48. **Commits follow Conventional Commits, and the app version comes from them.
     - `release --cut` computes the bump from the commits since the last `v*` tag and the owner confirms it. Never
       edit app.json's version by hand. A data-only release ships from `release/data-<date>` (`--cut --data-only`).
       Build numbers only go up. 1.0.0 is the owner's call.
+W69. **A second agent reviews a change only if it is sensitive or large** (owner 2026-12-09: "only ever needed if it touches sensitive items or if they touch a lot of code"; T1492). Sensitive: it can change what an angler is told (regs, openings, reaches, salmon, gauges, `data/curated/`, release checks), secrets/auth/signing/`REPORT_SALT`, store or privacy answers, guards/CI/deploy/release scripts, user-data deletes.
+    Large: over 300 changed lines of non-test, non-generated code, or over 10 code files. Else the self-check (W46) and the gate suffice. One round, briefed with the owner's words and the diff, never the author's conclusions.
 
 ## Tickets and docs
 
@@ -190,8 +191,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     more than 2 points of improvement.
 6. **A durable id is not a durable answer.** A surviving item's section list can change in a rebuild.
     Never cache a resolved section list across bundle versions; re-resolve.
-8. **`rule_id` is unique only WITHIN an entry.** Every table keys on
-    `(entry_id, rule_id)`, never on `rule_id` alone.
+8. **`rule_id` is unique only WITHIN an entry.** Every table keys on `(entry_id, rule_id)`, never on `rule_id` alone.
 9. **`includes_tributaries` is three-valued.** On a rule, `None` inherits the entry's value. Reading only the
     rule's own field misses most tributary rules.
 
@@ -293,6 +293,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     walk of its path. Before the app SCHEDULES a notification for later, R8 must keep what expo-notifications'
     triggers' serialVersionUID is computed from (keep rule 8), or it will not load after an update.
 34c. **UI work loads the `ui-change` skill** (`.claude/skills/ui-change/`); a UI sub-agent runs as the `ui` agent type (`.claude/agents/ui.md`, which loads it) or its brief says to load it (owner 2026-12-03: "it will be for consistent appearance etc").
+34d. **A UI change is proposed before it is built: 2-4 whole options drawn IN THE APP, the owner picks** (owner 2026-12-09: "for ui changes we want a standing agent rule that it should bring UI proposals to me showing a few options within the UI for how it could look so I can decide best option it should use proper UI skill to do them"). Each option is the real screen with that option built (behind a switch or a branch), shot as the ui-change skill §4-5 says (web first, then phone), never a mock-up; asked as one A-D question; only the picked option ships.
 
 ## Reading the regulations, and the pipeline that builds the answer
 
@@ -384,8 +385,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     - The B.C. outline is the exact union of the `wmu` units, never simplified or buffered; every other area is
       clipped to it. How an area is cut is `data/curated/waters/area_closures.json` `cut`: `"clean"` (parks, reserves) or `"first_last"`.
     - A STRADDLER CARRIES BOTH REGIONS' RULES (RULINGS Z4), the stricter per fish. One function answers region
-      membership, `registry.regions.region_sections` (`test_one_region_membership.py`); the home region is display
-      only.
+      membership, `registry.regions.region_sections` (`test_one_region_membership.py`); the home region is display only.
     - The sliver gate (`sliver_gate.check`) stops the build on any stream piece under 5 m a cut made. It repairs
       nothing: the fix goes where the cut came from.
 60. **The ✱ and own-row rulings.** A row whose name carries the global ✱ includes tributaries for every rule; a row
