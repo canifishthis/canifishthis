@@ -1,5 +1,5 @@
 /**
- * T1201 / T1203 — THE APP'S SCREENS AT A LARGER SYSTEM TEXT SIZE, walked (shared by the `system-text-sweep.*.test.ts` shards).
+ * T1201 / T1203 — THE APP'S SCREENS AT A LARGER SYSTEM TEXT SIZE, walked (shared by the `system-text-sweep.*.slow.test.ts` shards).
  * Each shard file installs the phone-text emulation and the map stand-in (its `vi.mock`s must sit in the test file), then calls
  * `walk(group, ids)` here. See the shards' header for the method and the exclusions.
  */

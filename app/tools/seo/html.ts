@@ -143,7 +143,7 @@ function steadyMarks(p: PartModel): string[] {
  * (T1042) THE FACTS OF A PAGE, in the page's own words, each TRUE ON EVERY DAY OF THE YEAR (the independent review built the
  * fixture on 24 days: Other fish rows and the Hooks line are the build day's, so a description from them changed with the day).
  * What is year-stable and read here: the open windows (`openWindows`, the strip's year), the vessel rules (the Boats section,
- * the same on every day: site.test.ts sweeps a whole year to prove it) and the strip's marks that hold on every open day.
+ * the same on every day: site.days.slow.test.ts sweeps a whole year to prove it) and the strip's marks that hold on every open day.
  * Only what every part says, no dated line, no day word.
  */
 export function factsOf(m: Pick<WaterModel, "parts">): string[] {
