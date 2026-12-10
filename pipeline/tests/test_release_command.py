@@ -263,6 +263,9 @@ def world(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(R, "git_push", push)
     w["staging_prechecks"] = []
     monkeypatch.setattr(R, "staging_prechecks", lambda rid: list(w["staging_prechecks"]))
+    # (T1493 step 6) stage 7's local inputs and tools, asked in preflight (pinned in test_release_inputs.py)
+    w["inputs"] = []
+    monkeypatch.setattr(R, "inputs_problems", lambda: list(w["inputs"]))
     w["inseason_check"] = ("same", "in-season matches on r-x: unchanged")
     monkeypatch.setattr(R, "inseason_check", lambda rid: w["inseason_check"])
     w["goldens_paired"] = True
@@ -1196,6 +1199,20 @@ def test_the_uploads_first_refusals_are_asked_before_it_starts(world, capsys):
     assert "upload" not in _names(world) and _latest(world) == NEW
 
 
+def test_a_missing_stage_7_input_stops_preflight_before_the_build(world, capsys):
+    """(T1493 step 6) 0.12.0's third run found `hydat_daily` missing at the upload, after a 21-minute follows stage.
+    Every local input the upload reads is asked at stage 1: nothing is built, followed or sent."""
+    world["inputs"] = ["HYDAT daily means: data/generated/gauges/hydat_daily is missing — scripts/update-hydat.sh"]
+    assert _staging() == 1
+    out, err = capsys.readouterr()
+    assert "STOP: 1 input(s) the staging upload reads are not ready:" in out and "hydat_daily is missing" in out
+    assert "[1/7] preflight FAILED" in err and _names(world) == [] and _latest(world) == LIVE
+    world["inputs"] = []
+    assert _staging() == 0 and "upload" in _names(world)
+    world["inputs"] = ["`gh auth status` failed (rc=1)"]          # (review) a rerun after the upload asks none of them
+    assert _staging() == 0 and "not asked, the release is uploaded already" in capsys.readouterr().out
+
+
 def test_the_rehearsal_walks_every_stages_checks_and_lists_the_stops(world, capsys):
     """T666 item 6: `--dry-run` predicts the stops. It reads the SAME preflight table as the real run."""
     assert R.main(["--staging", "--dry-run"]) == 0           # before the build: preflight, baseline, the build's plan
@@ -1234,7 +1251,8 @@ def test_the_rehearsal_and_the_run_read_one_preflight_table(world, capsys):
     """By construction: a check added to PREFLIGHT is in both. Every check's failure shows in the rehearsal with the
     words the real run stops with."""
     assert [n for n, _ in R.PREFLIGHT] == ["committed", "atlas", "marks", "wrong-saves", "classified", "pushed",
-                                           "version", "ci", "live", "basemap", "min-app", "site", "pieces", "fast-fail",
+                                           "version", "ci", "live", "basemap", "inputs", "min-app", "site", "pieces",
+                                           "fast-fail",
                                            "fresh-copy"]
     world["pushed"], world["site_problems"], world["fast_fail_rc"] = False, ["site 0.6.9 < 0.7.0"], 1
     assert _staging() == 1

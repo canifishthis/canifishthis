@@ -391,7 +391,8 @@ def run_fast_fail(base: str | None = None, env: dict | None = None) -> tuple[int
     """`scripts/fast-fail.sh` (T483) on the console: (its return code, the name of EVERY step that failed). (T533)
     `base` = FAST_FAIL_BASE: what it checks as changed is everything since that commit, not only the unpushed commits.
     (T666 item 3) FAST_FAIL_ALL: it goes on past a failed step and reports them all (FAST_FAIL_REPORT). FAST_FAIL_ONLY
-    is cleared: a partial run inherited from the caller's shell would be recorded as a pass. (T978) FAST_FAIL_DATA: the
+    is cleared: a partial run inherited from the caller's shell would be recorded as a pass; so are (T1493 review)
+    FAST_FAIL_KINDS and FAST_FAIL_SELFTEST, which run none of the real steps. (T978) FAST_FAIL_DATA: the
     DATA-STATE steps (review marks landed, wrong saves, override ids on the live atlas, goldens vs LATEST, /changes) run
     here, in the data release — an app build's or a lane's fast-fail leaves them out, so it never fails on this
     machine's data."""
@@ -400,7 +401,7 @@ def run_fast_fail(base: str | None = None, env: dict | None = None) -> tuple[int
         report = Path(td) / "failed.txt"
         rc = run_cmd(["bash", "scripts/fast-fail.sh"],
                      env={**(env or {}), "FAST_FAIL_BASE": base or "", "FAST_FAIL_ALL": "1", "FAST_FAIL_ONLY": "",
-                          DATA_STEPS: "1", "FAST_FAIL_REPORT": str(report)})
+                          "FAST_FAIL_KINDS": "", "FAST_FAIL_SELFTEST": "", DATA_STEPS: "1", "FAST_FAIL_REPORT": str(report)})
         failed = [ln for ln in report.read_text(encoding="utf-8").splitlines() if ln.strip()] if report.is_file() else []
     return rc, failed
 
@@ -413,7 +414,8 @@ def tree_key() -> str:
     """(T666 item 5) THE WORKING TREE BY CONTENT — what fast-fail reads: every file in it (tracked as it is on disk,
     and untracked ones git does not ignore) by path and git blob id. A new HEAD over the same files has the same key,
     committing an edit does not move it, any edit does. Read-only: nothing is added to the index or the object store
-    (`git hash-object` without -w)."""
+    (`git hash-object` without -w). (T1493 G2) A MACHINE-STATE key: it counts this checkout's untracked files, which a
+    git tree hash does not, so it keys this Mac's own fast-fail pass only and is never matched to a CI proof."""
     blobs: dict[bytes, bytes] = {}
     for ent in _git("ls-files", "-s", "-z").split(b"\0"):          # `<mode> <blob> <stage>\t<path>`: the index
         if ent:
@@ -885,13 +887,7 @@ def staging_prechecks(rid: str) -> list[str]:
         tv = json.loads(base.read_text(encoding="utf-8")).get("tile_version")
         if tv != tiles:
             out.append(f"the run-timing base {rel(base)} is for tiles {tv}, the release's tiles are {tiles}")
-    rc, said = tool_says(["gh", "auth", "status"])
-    if rc:
-        out.append(f"`gh auth status` failed (rc={rc}): the upload starts a GitHub workflow — {said.splitlines()[0] if said else 'no output'}")
-    rc, said = tool_says(["rclone", "listremotes"])
-    if rc or "r2:" not in said.split():
-        out.append("the rclone remote `r2:` is not configured (`rclone listremotes`" + (f", rc={rc}" if rc else "") + ")")
-    return out
+    return out + tools_problems()
 
 
 def smoke_cmd() -> list[str]:
@@ -1525,6 +1521,72 @@ def check_basemap(ctx: Ctx) -> Finding:
                    "put the live basemap back")
 
 
+#: (T1493 step 6) EVERY LOCAL INPUT STAGE 7 READS that the build does not make: (what, path, kind, how to make it).
+#: 0.12.0's third run stopped at the upload, after a 21-minute follows stage, on a missing `hydat_daily`
+#: (deploy/staging/upload.sh refused it at its top). Asked in preflight now; `test_release_inputs.py` fails when
+#: upload.sh names a local input this list (or `BUILT_FOR_STAGE7`) does not.
+STAGE7_INPUTS = (
+    ("HYDAT daily means", Path(GENERATED.gauges.hydat_daily), "dir", "scripts/update-hydat.sh"),
+    ("the gauge feeds folder", Path(GENERATED.gauges.feeds), "dir", "scripts/update-hydat.sh (it writes clim.json there)"),
+    ("the HYDAT envelope clim.json", Path(GENERATED.gauges.feeds) / "clim.json", "file", "scripts/update-hydat.sh"),
+    ("the DFO feed folder", Path(GENERATED.regs.dfo_salmon) / "feed", "dir", "python -m pipeline.regs.dfo_salmon.live"),
+    ("sql.js's wasm (browser)", Path(REPO_ROOT) / "app/node_modules/sql.js/dist/sql-wasm-browser.wasm", "file",
+     "pnpm -C app install --frozen-lockfile"),
+    ("sql.js's wasm", Path(REPO_ROOT) / "app/node_modules/sql.js/dist/sql-wasm.wasm", "file",
+     "pnpm -C app install --frozen-lockfile"),
+)
+#: what stage 7 reads that the build itself writes (checked against the candidate at stage 7, `staging_prechecks`)
+BUILT_FOR_STAGE7 = (Path(GENERATED.runtiming) / "feed" / "release",)
+
+
+def tools_problems() -> list[str]:
+    """The upload's two tools: `gh` can start the run-timing workflow, the rclone remote `r2:` exists (one problem line
+    each). Asked in preflight and again at stage 7 (`staging_prechecks`): a login can lapse between them."""
+    out = []
+    rc, said = tool_says(["gh", "auth", "status"])
+    if rc:
+        out.append(f"`gh auth status` failed (rc={rc}): the upload starts a GitHub workflow — {said.splitlines()[0] if said else 'no output'}")
+    rc, said = tool_says(["rclone", "listremotes"])
+    if rc or "r2:" not in said.split():
+        out.append("the rclone remote `r2:` is not configured (`rclone listremotes`" + (f", rc={rc}" if rc else "") + ")")
+    return out
+
+
+def inputs_problems() -> list[str]:
+    """(T1493 step 6) every `STAGE7_INPUTS` path that is missing or empty, the basemap file the sidecar names (its
+    bytes), and the upload's tools: one line each, naming what makes it. [] when stage 7 has what it reads."""
+    out = []
+    for what, p, kind, make in STAGE7_INPUTS:
+        ok = (p.is_dir() and any(p.iterdir())) if kind == "dir" else (p.is_file() and p.stat().st_size > 0)
+        if not ok:
+            out.append(f"{what}: {rel(p)} is {'missing' if not p.exists() else 'empty'} — {make}")
+    bm = Path(GENERATED.tiles) / "basemap.pmtiles"
+    try:
+        want = json.loads(basemap_sidecar().read_text(encoding="utf-8"))["bytes"]
+    except (OSError, ValueError, KeyError, TypeError):
+        want = None             # an unreadable sidecar is the basemap check's refusal (`check_basemap`), said there
+    if want is not None and (not bm.is_file() or bm.stat().st_size != want):
+        out.append(f"the basemap {rel(bm)} is {'missing' if not bm.is_file() else f'{bm.stat().st_size} B'}, its "
+                   f"sidecar says {want} B — `python -m pipeline.deliver.tiles.basemap --release-only`")
+    return out + tools_problems()
+
+
+def check_inputs(ctx: Ctx) -> Finding:
+    """(T1493 step 6) stage 7's local inputs and tools, at stage 1 (`inputs_problems`): found in the first seconds, not
+    after the build and the follows. (review) Not asked when the candidate is uploaded already and `--reupload` is not
+    given: a rerun then runs only the smoke or the tags, which read none of them."""
+    r = ((ctx.led.get("releases") or {}).get(read_pointer("CANDIDATE") or ctx.live or "") or {})
+    if (r.get("uploaded_at") or r.get("staged_at")) and not ctx.reupload:
+        return Finding(True, f"the staging upload's inputs: not asked, the release is uploaded already "
+                       f"({r.get('uploaded_at') or r.get('staged_at')}); --reupload asks them")
+    bad = inputs_problems()
+    if bad:
+        return Finding(False, f"{len(bad)} input(s) the staging upload reads are not ready:"
+                       + "".join(f"\n  - {x}" for x in bad), "make each one with the command named after it, then rerun")
+    return Finding(True, f"the staging upload's {len(STAGE7_INPUTS)} local inputs, the basemap file and its tools "
+                   "(gh, rclone r2:) are ready")
+
+
 def built_candidate(ctx: Ctx) -> str | None:
     """The CANDIDATE when the build has made one that is not LATEST already; else None."""
     cand = read_pointer("CANDIDATE")
@@ -1762,7 +1824,7 @@ def check_fresh_copy(ctx: Ctx) -> Finding:
 #: and last the fresh-copy test run (the whole no-data tier on a clean clone, once per release).
 PREFLIGHT = (("committed", check_committed), ("atlas", check_atlas), ("marks", check_marks),
              ("wrong-saves", check_wrong_saves), ("classified", check_classified), ("pushed", check_pushed),
-             ("version", check_version), ("ci", check_ci), ("live", check_live), ("basemap", check_basemap), ("min-app", check_min_app), ("site", check_site),
+             ("version", check_version), ("ci", check_ci), ("live", check_live), ("basemap", check_basemap), ("inputs", check_inputs), ("min-app", check_min_app), ("site", check_site),
              ("pieces", check_pieces), ("fast-fail", check_fast_fail),
              ("fresh-copy", check_fresh_copy))
 
