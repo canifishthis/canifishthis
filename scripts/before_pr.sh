@@ -86,6 +86,15 @@ if (( enqueue )); then
        --jq '[.number, .state, .headRefOid, .baseRefName, (.autoMergeRequest != null), .title, .mergeStateStatus] | @tsv') \
     || { echo "before-pr: --enqueue: gh found no pull request for this branch: open it first (gh pr create)" >&2; exit 2; }
   IFS=$'\t' read -r number state pr_head base armed title merge_state <<<"$pr"
+  # (T1493) right after a push GitHub can still name the old head for a few seconds: when HEAD is what the upstream
+  # holds (pushed), ask again for up to 20 s before refusing (#779's first enqueue was refused this way)
+  if [[ $gh == gh && $pr_head != "$(git rev-parse HEAD)" && "$(git rev-parse '@{u}' 2>/dev/null)" == "$(git rev-parse HEAD)" ]]; then
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      sleep 2
+      pr_head=$("$gh" pr view "$number" --json headRefOid --jq .headRefOid) || break
+      [[ $pr_head == "$(git rev-parse HEAD)" ]] && break
+    done
+  fi
   [[ $state == OPEN ]] || { echo "before-pr: --enqueue: PR #$number is $state, not OPEN" >&2; exit 2; }
   [[ $base == "$trunk" ]] || { echo "before-pr: --enqueue: PR #$number goes into $base, not $trunk: no merge queue guards it" >&2; exit 2; }
   [[ $merge_state != DIRTY ]] || { echo "before-pr: --enqueue: PR #$number has a conflict with $trunk (DIRTY): make sync, push, then run this again (nothing was run)" >&2; exit 2; }
