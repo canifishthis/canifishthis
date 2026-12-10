@@ -107,4 +107,8 @@ pass". Bigger groups save little while groups are green, and a red group with 5 
   file costs ~1.0 s its report does not count (import, environment, collect; derived from legs of 83 and 675 files at
   equal report time). `PER_FILE = 1.0` in the cut; predicted ~303 s a leg (58 s setup + half of 491 s), 181-183 files.
   It was dequeued before merging.
+- Its second run (with PER_FILE): legs 245-393 s; per-leg report sums 281-399 s against a planned 310 each: one run's
+  file times move ±30 % (what shares the runner). `--write-times` now takes each file's MEAN over several runs; times
+  from 3 runs (main 48503623181, PR 753's 48514722423 and 48526343503): 1092 files, 1970 s. In-sample replay of
+  each run on the new cut: legs 296-341 s (spread 4-12 %), against 190-408 s on the hash cut.
 
