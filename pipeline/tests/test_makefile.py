@@ -74,7 +74,7 @@ def test_every_verb_s_recipe_resolves():
 
 def test_the_verbs_wrap_today_s_commands():
     """The exact commands (fresh-machine.md §2, §6; README), so a verb cannot drift into a second copy of a script."""
-    assert _commands("setup")[-1] == "bash scripts/bootstrap.sh --setup-only"
+    assert _commands("setup")[-1] == "bash scripts/front-door.sh setup"
     assert _commands("build-first")[-1] == ("bash scripts/heavy.sh first-build 50 -- .venv/bin/python -m pipeline build "
                                            "--atlas --promote --jobs 2")
     assert _commands("test-py")[-1].endswith("bash scripts/heavy.sh tests 30 -- bash scripts/pytest-chunked.sh -- -q")

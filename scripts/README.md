@@ -58,7 +58,8 @@ What each `make` verb (the root `Makefile`) calls; `make help` prints the list:
 
 | verb | calls |
 |---|---|
-| `setup` / `fetch-data` | `bootstrap.sh --setup-only` / `bootstrap.sh` (the 16 GB of pins) |
+| `setup` / `fetch-data` | `front-door.sh setup` (main: `bootstrap.sh --setup-only`; a worktree: `worktree-setup.sh`) / `bootstrap.sh` (the 16 GB of pins) |
+| `lane` `lanes` `sync` `pr` `why-red` `clean` `doctor` | `front-door.sh <verb>` (T1493 step 5; `pr` ends in `before_pr.sh --enqueue`); `rc` `rollback-data` print only |
 | `test` = `test-py` + `test-app` | `heavy.sh` + `pytest-chunked.sh -- -q` / `heavy.sh` + `pnpm -C app exec vitest run`; with `ARGS`, pytest / vitest on them |
 | `check` / `test-all` | `before_push.py $ARGS` / `heavy.sh` + `test-full.sh` |
 | `build` / `build-first` | `heavy.sh` + `python -m pipeline build` / the same with `--atlas --promote --jobs 2` |
