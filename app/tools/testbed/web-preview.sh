@@ -25,5 +25,7 @@ deploy/staging/site-all.sh --relink --dry-run
 OUT=$(npx --prefix app wrangler versions upload -c deploy/staging/site.wrangler.toml --preview-alias "pr-$PR" --message "preview of PR $PR ($(git rev-parse --short HEAD))" 2>&1)
 echo "$OUT" | grep -v '^npm warn'
 URL=$(grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' <<<"$OUT" | grep "pr-$PR" | head -1 || true)
-[[ -n $URL ]] || { echo "web-preview: wrangler printed no alias URL for pr-$PR" >&2; exit 1; }
+# the alias exists only while the Worker's Preview URLs setting is ON (`preview_urls = true` in site.wrangler.toml takes effect at the
+# next `wrangler deploy` of staging, or the dashboard toggle: Workers > bc-fishing-regulations-staging > Settings > Domains & Routes)
+[[ -n $URL ]] || { echo "web-preview: version uploaded (not deployed) but NO alias URL for pr-$PR: turn on Preview URLs for the Worker (see this script's comment)" >&2; exit 4; }
 echo "$URL"

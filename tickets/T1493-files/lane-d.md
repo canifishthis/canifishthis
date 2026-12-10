@@ -26,37 +26,23 @@ PR #738. Spec: `spec-phone-shot.md`. Command: `app/tools/testbed/phone-shot.sh -
    route (needs `expo-dev-client` in app/package.json, not mine) was replaced by the repack, which needs no new dependency.
 6. The kept emulator's map shows "2" group pins from spots other lanes left there; the scenario deletes only its own.
 
-## D3: web preview URL (not deployed: needs the owner's Cloudflare Pages project + token)
+## D3: web preview on STAGING's own Worker (owner 2026-12-09: no Pages project)
 
-`app/tools/testbed/web-preview.sh <pr> [--export-only]`; the export step ran green here. Deploy = `wrangler pages deploy
-app/dist/web-staging --project-name canifishthis-preview --branch pr-<N>`; URL `https://pr-<N>.canifishthis-preview.pages.dev`.
-One-time (owner): `wrangler pages project create canifishthis-preview --production-branch main`, a token with Pages: Edit
-as GitHub secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (environment `staging`).
+`app/tools/testbed/web-preview.sh <pr>`: `deploy/staging/site-all.sh --relink --dry-run` (the staging assembly, reused; a fresh
+worktree is seeded from main's data/release and app/dist/seo), then `wrangler versions upload -c deploy/staging/site.wrangler.toml
+--preview-alias pr-<N>`: a version that is NOT deployed. Never `wrangler deploy` / `versions deploy` there. `preview_urls = true`
+set in site.wrangler.toml (one line; `workers_dev` stays false).
+Verified on the real account: version f185936e-2ba9-4766-8f21-814debd2b31d uploaded (197 s upload, ~12 min whole script, SEO
+relink dominates); `wrangler deployments list` still shows the live version 31626fec-... at 100 % and staging's
+/site-release.json unchanged. NOT verified: the alias URL for 200. wrangler printed none: Preview URLs is a non-versioned setting,
+applied by the next deploy of staging or the dashboard toggle (Workers > bc-fishing-regulations-staging > Settings > Domains &
+Routes). I did not read wrangler's OAuth token to call the API (blocked) nor deploy. Owner/coordinator: toggle it once, then
+`curl -s -o /dev/null -w %{http_code} https://pr-738-bc-fishing-regulations-staging.<subdomain>.workers.dev/`.
+The preview shares staging's R2 bucket binding (CARDS): the worker's private/cards-missing markers are written there; accepted.
+CI later (step 9): the same `versions upload` in a job with `environment: staging` (secrets CLOUDFLARE_API_TOKEN/ACCOUNT_ID
+live in that environment, no Pages project).
 
-## Snippets for lane A (workflows)
+## Retention
 
-Web preview job, PRs that touch the app's UI (path filter `app/apps/mobile/src/**`, `app/packages/*/src/**`), no secrets on
-fork PRs (job `if: github.event.pull_request.head.repo.full_name == github.repository`):
-
-```yaml
-web-preview:
-  runs-on: ubuntu-latest
-  environment: staging
-  permissions: { contents: read, pull-requests: write }
-  steps:
-    - uses: actions/checkout@v4          # pin by SHA (step 10)
-    - uses: pnpm/action-setup@v4
-    - uses: actions/setup-node@v4
-      with: { node-version-file: .nvmrc, cache: pnpm, cache-dependency-path: app/pnpm-lock.yaml }
-    - run: pnpm -C app install --frozen-lockfile
-    - run: app/tools/testbed/web-preview.sh ${{ github.event.pull_request.number }}
-      env:
-        CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-    - run: gh pr comment "$PR" --body "Web preview: https://pr-$PR.canifishthis-preview.pages.dev"   # edit-last in a real version
-      env: { GH_TOKEN: "${{ github.token }}", PR: "${{ github.event.pull_request.number }}" }
-```
-
-Retention: `pr-shots/` objects live 14 days (`rclone delete --min-age 14d r2:bc-fishing-regulations-staging/pr-shots`,
-staging only), run by lane A's cleanup or by hand. Phone-shot itself cannot run on GitHub (no emulator with Mapbox users on
-a runner; the Mac is the device, G9): `make phone-shot` is local, on demand; the PR body says so.
+`pr-shots/` objects live 14 days (`rclone delete --min-age 14d r2:bc-fishing-regulations-staging/pr-shots`, staging only), by
+lane A's cleanup or by hand. Phone-shot cannot run on a GitHub runner (the Mac is the device, G9): local, on demand.

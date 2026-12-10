@@ -44,7 +44,7 @@ One real PR comment with shots and video, the wall time of a full run (D1) and o
 
 ## D3 web preview
 
-`web-preview.sh <pr>`: `export:web:staging`, then a Cloudflare Pages deploy of `app/dist/web-staging` as branch
-`pr-<N>` of project `canifishthis-preview`; URL `https://pr-<N>.canifishthis-preview.pages.dev` (staging data, no
-SEO pages). Needs a one-time Pages project and a CF token as a GitHub secret (owner); the workflow snippet is in
-`lane-d.md`.
+`web-preview.sh <pr>`: staging's own assembly (`site-all.sh --relink --dry-run`), then `wrangler versions upload --preview-alias
+pr-<N>` on the staging Worker: a version that is not deployed, so staging.canifishthis.ca is untouched (never `deploy`).
+Needs the Worker's Preview URLs setting on (`preview_urls = true`). The preview shares staging's R2 binding (it writes
+private/cards-missing markers there): accepted. Details and the verified/unverified split: `lane-d.md`.
