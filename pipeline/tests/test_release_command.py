@@ -104,6 +104,8 @@ def world(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(R, "tree_key", lambda: "key-" + w["tree"])
     w["dirt"], w["changed_since"] = [], set()
     monkeypatch.setattr(R, "dirty_paths", lambda: list(w["dirt"]))
+    w["untracked"] = []
+    monkeypatch.setattr(R, "untracked_paths", lambda: list(w["untracked"]))
     monkeypatch.setattr(R, "changed_since", lambda rev: set(w["changed_since"]))
     # (T666) the fresh-copy test run: a clean clone of HEAD, the no-data tier (heavy: stood in for)
     w["fresh_copies"], w["fresh_copy_rc"], w["committed_since"] = 0, 0, set()
@@ -1231,13 +1233,24 @@ def test_the_follows_tests_are_keyed_on_the_candidate_not_the_release_id(world, 
     world["calls"].clear()
     capsys.readouterr()
     assert _staging() == 1 and _names(world).count("follow-py") == 1 and _names(world).count("slow-tier") == 1
-    assert "the tests on the candidate run again: 1 path(s) moved since the last pass at abc123: pipeline/build.py" \
-        in capsys.readouterr().out
+    assert "the tests on the candidate run again: 1 path(s) moved since the last pass at abc123 (committed or not): " \
+        "pipeline/build.py" in capsys.readouterr().out
+    world["commits"] = {"abc123", "f1x0000"}
+    world["committed_since"], world["dirt"] = set(), ["pipeline/release.py"]      # (review) uncommitted, same HEAD
+    world["calls"].clear()
+    assert _staging() == 1 and _names(world).count("slow-tier") == 1
+    world["dirt"], world["untracked"] = [], ["pipeline/new_module.py"]
+    world["calls"].clear()
+    assert _staging() == 1 and _names(world).count("slow-tier") == 1
+    world["untracked"] = ["app/packages/ui-native/src/regs/fixtures/x.json"]    # a golden page by hand: never exempt
+    world["calls"].clear()
+    assert _staging() == 1 and _names(world).count("slow-tier") == 1
+    world["untracked"] = []
     led = json.loads(R.LEDGER.read_text())
     led["releases"][NEW]["follows"]["tests"]["at"] = "2026-01-01T00:00:00"               # G4: a proof has an age
     R.LEDGER.write_text(json.dumps(led))
     world["calls"].clear()
-    assert _staging() == 1 and "h old (more than 24 h: G4)" in capsys.readouterr().out
+    assert _staging() == 1 and "h old (not within 0-24 h: G4)" in capsys.readouterr().out
     assert _names(world).count("slow-tier") == 1
 
 
@@ -1247,6 +1260,8 @@ def test_no_follow_tests_still_runs_the_data_tiers_and_the_promote_refuses_witho
     assert _staging(no_follow_tests="the owner said so") == 0
     names = _names(world)
     assert "data-tier" in names and "slow-tier" in names and "follow-py" not in names and "follow-app" not in names
+    tier = R.follow_tests_cmds(["pipeline/tests/test_x.py"], Path("/tmp/x"), tiers_only=True)[0][1]
+    assert not any(c.startswith("--deselect=") for c in tier)          # (review) alone, the data tier runs every file
     tests = json.loads(R.LEDGER.read_text())["releases"][NEW]["follows"]["tests"]
     assert tests["scope"] == "tiers" and tests["tiers"] == list(R.TIERS)
     r = {"fingerprint": "fp", "follows": {"tests": {**tests, "fingerprint": "fp", "tiers": ["pipeline data tier"]}}}
@@ -1272,7 +1287,8 @@ def test_a_failed_data_tier_is_named_by_test_and_a_passing_check_is_one_line(wor
     assert _staging() == 1
     out, err = capsys.readouterr()
     assert "pipeline data tier: pipeline/tests/test_x.py::test_pins" in err
-    assert "pipeline data tier: pipeline/tests/test_y.py::test_z (error)" in err and "rc=3" not in err
+    assert "pipeline data tier: pipeline/tests/test_y.py::test_z (error)" in err
+    assert "pipeline data tier: rc=3; a chunk that died before its summary is not named above" in err
     assert "a passing suite's thousand lines" not in out and "[app: rc=0] passed, log " in out
     assert "      FAILED pipeline/tests/test_x.py::test_pins" in out                # a failed check shows its tail
 

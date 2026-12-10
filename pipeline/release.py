@@ -443,6 +443,11 @@ def tree_key() -> str:
     return h.hexdigest()[:16]
 
 
+def untracked_paths() -> list[str]:
+    """Every untracked file git does not ignore (a new code file not yet committed)."""
+    return [os.fsdecode(x) for x in _git("ls-files", "--others", "--exclude-standard", "-z").split(b"\0") if x]
+
+
 def dirty_paths() -> list[str]:
     """Every tracked path whose working-tree content is not HEAD's."""
     return sorted(x for x in _git("diff", "HEAD", "--name-only").decode().splitlines() if x)
@@ -789,7 +794,8 @@ def follow_tests_cmds(py: list[str], out: Path, tiers_only: bool = False) -> lis
     (G6) the two data tiers, `TIERS`. `tiers_only` (--no-follow-tests): the tiers alone."""
     def heavy(name: str) -> list[str]:          # (T1409) one heavy.sh label per suite: they run side by side
         return ["bash", "scripts/heavy.sh", f"release-follow-{name}", "30", "--"]
-    tiers = [(TIERS[0], heavy("data-tier") + data_tier_cmd(), None),
+    # (review) alone, the data tier deselects nothing: the files found by rule run only in the "pipeline" check
+    tiers = [(TIERS[0], heavy("data-tier") + (RF.data_tier_cmd([]) if tiers_only else data_tier_cmd()), None),
              (TIERS[1], heavy("slow-tier") + RF.slow_tier_cmd(), None)]
     if tiers_only:
         return tiers
@@ -867,6 +873,9 @@ def candidate_failures(rid: str, env: dict, tiers_only: bool = False) -> list[st
                 print(f"    could not read {rel(report)}: {type(e).__name__}: {e}", flush=True)
         fails += [f"{label}: {x}" for x in named] or [
             f"{label}: rc={rc}" + ("" if report is None else " (no failed test in its report: read its output above)")]
+        if named and report is None:        # (review) a chunk killed before its summary names nothing: never dropped
+            fails.append(f"{label}: rc={rc}; a chunk that died before its summary is not named above: "
+                         f"{rel(_log_of(out, label))}")
     return fails
 
 
@@ -2224,18 +2233,27 @@ def tests_still_good(r: dict, rid: str, tiers_only: bool = False) -> tuple[bool,
         age_h = (time.time() - time.mktime(time.strptime(t.get("at", ""), "%Y-%m-%dT%H:%M:%S"))) / 3600
     except ValueError:
         return False, f"the last pass's time {t.get('at')!r} cannot be read"
-    if age_h > TESTS_MAX_AGE_H:
-        return False, f"the last pass is {age_h:.0f} h old (more than {TESTS_MAX_AGE_H} h: G4)"
+    if age_h > TESTS_MAX_AGE_H or age_h < 0:
+        return False, f"the last pass is {age_h:.0f} h old (not within 0-{TESTS_MAX_AGE_H} h: G4)"
     head = t.get("head")
-    if head != git_head():
-        if not head or not git_has_commit(head):
-            return False, f"the commit of the last pass ({(head or '?')[:12]}) is not in this clone"
-        moved = sorted(x for x in committed_since(head) | set(dirty_paths())
-                       if RF.row_of(x) is None and not CP.docs_only([x])[0])
-        if moved:
-            return False, (f"{len(moved)} path(s) moved since the last pass at {head[:12]}: "
-                           + ", ".join(moved[:4]) + (" …" if len(moved) > 4 else ""))
+    same = bool(head) and head == git_head()
+    if not same and (not head or not git_has_commit(head)):
+        return False, f"the commit of the last pass ({(head or '?')[:12]}) is not in this clone"
+    since = set() if same else committed_since(head)
+    moved = sorted(x for x in since | set(dirty_paths()) | set(untracked_paths()) if not refreshed_or_docs(x))
+    if moved:
+        return False, (f"{len(moved)} path(s) moved since the last pass at {head[:12]} (committed or not): "
+                       + ", ".join(moved[:4]) + (" …" if len(moved) > 4 else ""))
     return True, f"passed on {rid} ({t.get('at')}, at {(head or '')[:12]}; nothing they read moved since)"
+
+
+def refreshed_or_docs(path: str) -> bool:
+    """A path whose change leaves a pass of the tests standing: docs-only, or one the release refreshes itself that is
+    NOT what an angler reads (a golden page, the page oracle or a pins file moved by hand runs them again: G14)."""
+    row = RF.row_of(path)
+    if row is not None:
+        return not (row.answers or row.pins)
+    return CP.docs_only([path])[0]
 
 
 def tiers_passed(r: dict, rid: str) -> tuple[bool, str]:
@@ -2264,7 +2282,9 @@ def stage_follow_tests(ctx: Ctx, rid: str, r: dict) -> str:
     py, _app = follow_tests()
     bad = candidate_failures(rid, RF.test_env(release_root() / rid), tiers_only=only)
     if bad:
-        raise Stop("follows", failures_said(rid, bad) + "; LATEST was not moved, nothing was pushed",
+        promoted = read_pointer("LATEST") == rid
+        raise Stop("follows", failures_said(rid, bad) + ("; nothing was pushed (it is LATEST already: a rerun after "
+                   "the promote tests it again)" if promoted else "; LATEST was not moved, nothing was pushed"),
                    f"fix them together, commit, rerun; one check alone: {RF.RELEASE_ENV}={rel(release_root() / rid)} "
                    "REGS_STORE_REQUIRED=1 in front of its command (above). --no-follow-tests REASON skips them (not "
                    "the data tiers) and prints the reason")
@@ -2777,6 +2797,10 @@ def staging(ctx: Ctx) -> int:
                 return 1
             except BaseException as e:
                 rows.append((s, round(time.time() - t), "FAIL", f"{type(e).__name__}"))
+                with contextlib.suppress(Exception):
+                    ctx.led.setdefault("run", {})["stopped"] = {"stage": s, "at": now(), "rid": ctx.rid,
+                                                                "what": f"{type(e).__name__}: {_one_line(e, 160)}"}
+                    save_ledger(ctx.led)
                 say_summary(f"[{i}/{n}] {s} ERROR: {type(e).__name__}: {_one_line(e, 160)}")
                 raise
             secs = round(time.time() - t)

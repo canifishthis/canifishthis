@@ -45,3 +45,8 @@ read LATEST); (2) checks stopped (the binding diff); (3) follows 1297 s, then st
   (97 chunks; it runs in parallel with the app suite, so it adds to follows only past the app suite's ~20 min).
 - Quiet: a passing check prints one line; a failed one its last 60 lines. The chunked tiers are named by test from
   each chunk's `FAILED`/`ERROR` summary line.
+- Review (sonnet): fixed: an uncommitted or untracked code change at the same HEAD now reruns them; alone
+  (`--no-follow-tests`) the data tier deselects nothing; a hand edit of a golden page, the oracle or a pins file is
+  never exempt (G14); a chunk killed before its summary still adds an `rc=` line; a future-dated pass fails closed;
+  an interrupt records `run.stopped`; the stop after the promote no longer says "LATEST was not moved". Left: a
+  pass records no author beyond the Mac's ledger (machine state, G2).
