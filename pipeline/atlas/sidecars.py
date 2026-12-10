@@ -65,6 +65,14 @@ def disagreements(build: Path, out: Path) -> list[str]:
     return sorted(bad)
 
 
+def curated_cuts() -> list:
+    """The curated cut defs the atlas build cut at (`splits.tidal.curated_cuts`: splits.json + the tidal `cut` rows), so
+    a resolved tidal cut is named `curated` here as the build named it."""
+    from pipeline.atlas.splits import tidal as _tidal
+    from pipeline.atlas.splits.splits import load_split_defs
+    return _tidal.curated_cuts(load_split_defs(str(CURATED.waters.cuts)))[0]
+
+
 def enrich_resolved(rows: list[dict], curated_defs, *, strict: bool = True) -> list[dict]:
     """`source` and the authored offsets on every resolved row, from the curated split defs
     (`splits.load_split_defs`): a row whose id is a curated split is `curated` (or `gauge` by its
@@ -103,7 +111,8 @@ def enrich_resolved(rows: list[dict], curated_defs, *, strict: bool = True) -> l
             r["source"] = "border"
         elif strict:
             raise SystemExit(f"sidecars: resolved split {sid!r} ({kind}) is not in "
-                             f"{CURATED.waters.cuts} and is no atlas-made cut — the curated file "
+                             f"{CURATED.waters.cuts}, no tidal `cut` row of {CURATED.waters.tidal_limits} and no "
+                             f"atlas-made cut — a curated file "
                              f"changed since this atlas was built; rebuild the atlas")
         # the keys in the build writer's order, so the migrated file reads as a fresh one
         out.append(order_resolved(r))
@@ -113,7 +122,6 @@ def enrich_resolved(rows: list[dict], curated_defs, *, strict: bool = True) -> l
 def write_sidecars(build: Path, out: Path | None = None, *, log=print) -> Path:
     """Write the three sidecars for `build` into `out` (a symlink farm over `build`) or in place."""
     from pipeline.atlas.registry import add_lake_parts, load_registry, regions, write_registry
-    from pipeline.atlas.splits.splits import load_split_defs
     from pipeline.atlas.waters.added_lakes.ingest import lake_parts, load as load_added_lakes
 
     build = Path(build).resolve()
@@ -197,7 +205,7 @@ def write_sidecars(build: Path, out: Path | None = None, *, log=print) -> Path:
     homes = regions.write_homes(build, registry, out_dir=dest)
     log(f"  {regions.HOME_FILE}: {len(homes):,} straddling section(s)")
     rows = json.loads((build / "splits.resolved.json").read_text(encoding="utf-8"))
-    rows = enrich_resolved(rows, load_split_defs(str(CURATED.waters.cuts)))
+    rows = enrich_resolved(rows, curated_cuts())
     # the build's own writer (`splits.write_resolved`), so a migrated file is byte-equal to a fresh one
     (dest / "splits.resolved.json").write_text(dump_resolved(rows), encoding="utf-8")
     n_cur = sum(1 for r in rows if r.get("source") == "curated")
@@ -215,7 +223,6 @@ def write_splits_sidecar(build: Path, out: Path, *, log=print) -> Path:
     PLACE depends on changes, so no reach run or tile set needs redoing. The registry's own
     boundary labels (read only to name a rule with no `extent_text`) stay as the atlas built them
     until the next atlas build."""
-    from pipeline.atlas.splits.splits import load_split_defs
     build, dest = Path(build).resolve(), Path(out).resolve()
     if dest == build:
         raise SystemExit("sidecars: --splits-only writes a new build dir (--out), never in place")
@@ -228,7 +235,7 @@ def write_splits_sidecar(build: Path, out: Path, *, log=print) -> Path:
             os.symlink(p, link)
     rows = json.loads((build / "splits.resolved.json").read_text(encoding="utf-8"))
     before = [r.get("label") for r in rows]
-    rows = enrich_resolved(rows, load_split_defs(str(CURATED.waters.cuts)))
+    rows = enrich_resolved(rows, curated_cuts())
     (dest / "splits.resolved.json").write_text(dump_resolved(rows), encoding="utf-8")
     moved = sorted({r["split_id"] for r, b in zip(rows, before) if r.get("label") != b})
     log(f"  splits.resolved.json: {len(rows):,} cuts; labels changed: {moved or 'none'}")
