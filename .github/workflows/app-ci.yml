@@ -105,8 +105,9 @@ jobs:
     name: vitest (${{ matrix.shard }}/${{ strategy.job-total }})
     strategy:
       fail-fast: false
-      # (T1493 A3) 6 legs (4 before): the slowest of 4 ran 469-532 s of vitest and set the PR's wall (baseline.md);
-      # vitest slices by path hash, so more legs is the lever until the slices are cut by measured time
+      # (T1493 A3) 6 legs (4 before): the slowest of 4 ran 469-532 s of vitest and set the PR's wall (baseline.md).
+      # (T1493 lane A) the legs are cut by measured time (app/tools/vitest-time-sequencer.mjs, vitest-times.json), not
+      # by vitest's equal file counts: refresh the times with `node tools/vitest-shards.mjs --write-times <reports>`
       matrix: { shard: [1, 2, 3, 4, 5, 6] }
     runs-on: ubuntu-latest
     timeout-minutes: 25
