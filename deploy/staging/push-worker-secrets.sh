@@ -15,7 +15,8 @@ if [[ -z ${REPORT_SALT:-} && -z ${NOTIFY_EMAIL_TO:-} ]]; then
   exit 0
 fi
 for name in REPORT_SALT NOTIFY_EMAIL_TO; do
-  [[ -n ${!name//[[:space:]]/} ]] || { echo "push-worker-secrets: $name is not set or only blank (the GitHub Environment 'staging' secret of that name): nothing was pushed" >&2; exit 1; }
+  v=${!name:-}
+  [[ -n ${v//[[:space:]]/} ]] || { echo "push-worker-secrets: $name is not set or only blank (the GitHub Environment 'staging' secret of that name): nothing was pushed" >&2; exit 1; }
 done
 umask 077
 F=$(mktemp "${TMPDIR:-/tmp}/worker-secrets.XXXXXX")

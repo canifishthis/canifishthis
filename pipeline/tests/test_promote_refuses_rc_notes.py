@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import subprocess
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -89,17 +90,20 @@ class _Session:
 
 
 def _promote(monkeypatch, tmp_path, session, track):
-    import google.auth.transport.requests as gr
-    import google.oauth2.service_account as sa
+    # stand-in Google libraries, as test_play_upload does (CI's pipeline venv has no google-auth; a skip is not allowed)
+    sa = types.SimpleNamespace(Credentials=types.SimpleNamespace(from_service_account_file=lambda *a, **k: object()))
+    fakes = {"google": types.ModuleType("google"), "google.auth": types.ModuleType("google.auth"),
+             "google.auth.transport": types.ModuleType("google.auth.transport"),
+             "google.auth.transport.requests": types.SimpleNamespace(AuthorizedSession=lambda creds: session),
+             "google.oauth2": types.SimpleNamespace(service_account=sa), "google.oauth2.service_account": sa}
+    for name, m in fakes.items():
+        monkeypatch.setitem(sys.modules, name, m)
     key = tmp_path / "k.json"; key.write_text("{}")
-    monkeypatch.setattr(gr, "AuthorizedSession", lambda creds: session)
-    monkeypatch.setattr(sa.Credentials, "from_service_account_file", lambda *a, **k: object())
     monkeypatch.setattr(sys, "argv", ["play-upload.py", "--package", "p", "--promote", "51", "--track", track, "--key", str(key)])
     PU.main()
 
 
 def test_a_promote_without_a_notes_file_refuses_the_notes_taken_from_the_source_track(monkeypatch, tmp_path):
-    pytest.importorskip("google.auth")
     s = _Session(RC)
     with pytest.raises(SystemExit, match=r"pass --notes-file <a file the owner approved>"):
         _promote(monkeypatch, tmp_path, s, "alpha")
