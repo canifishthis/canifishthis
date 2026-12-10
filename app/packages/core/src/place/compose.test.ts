@@ -162,6 +162,26 @@ describe("sameNameLines: waters that share a name say where they are (T1425 pick
     expect(got.get("b")).toMatch(/^Cariboo · \d+ km \w+ of Williams Lake$/);
     expect(got.get("a")).not.toBe(got.get("b"));
   });
+  // MUTATION: one tellApart run per alike set again -> both "Thompson-Nicola · 38.2 km W of 70 Mile House"
+  it("(0.12.0 site build) two alike sets of one region are told apart together: the Wild Goose Lakes, no line twice", () => {
+    const mile = [{ name: "70 Mile House", kind: "village", lat: 51.313496, lon: -121.3936 }];
+    const g = (item: string, town: string | null, lon: number, lat: number) =>
+      ({ item, name: "Wild Goose Lakes", regions: ["3"], town, pt: { lat, lon } });
+    const got = sameNameLines([g("near1", "Spilmouse 4", -121.911945, 51.427598), g("near2", "Spilmouse 4", -121.909702, 51.427101),
+                               g("none1", null, -121.912301, 51.426511), g("none2", null, -121.90702, 51.427209)], mile);
+    const lines = [...got.values()];
+    expect(lines).toHaveLength(4);
+    expect(new Set(lines).size).toBe(4);
+    for (const l of lines) expect(l).toMatch(/^Thompson-Nicola · [\d.]+ (km|m) W of 70 Mile House$/);
+  });
+  // MUTATION: the next towns out read in whole km only -> both "37 km NE of Beta"
+  it("(0.12.0 site build) alike to the metre from the nearest town: the next town out reads finer too (the Jennings Lakes)", () => {
+    const two = [{ name: "Alpha", kind: "village", lat: 50, lon: -120 }, { name: "Beta", kind: "village", lat: 50.3, lon: -119.5 }];
+    const j = (item: string, lon: number) => ({ item, name: "Jennings Lakes", regions: ["6"], town: null, pt: { lat: 50.2, lon } });
+    const got = sameNameLines([j("west", -120.002), j("east", -119.998)], two);
+    expect(got.get("west")).not.toBe(got.get("east"));
+    expect(got.get("west")).toMatch(/^Skeena · [\d.]+ km \w+ of Beta$/);
+  });
   it("never placed from a town of its own name; alike waters with no point throw", () => {
     expect(sameNameLines([w("a", ["5"], null, 52.2, -121.98), w("b", ["5"], null, 51.9, -122.4)], towns).get("a")).not.toContain("of Moose Lake");
     expect(() => sameNameLines([w("a", ["5"], null, 1, 1), { item: "b", name: "Moose Lake", regions: ["5"], town: null, pt: null }], towns))
