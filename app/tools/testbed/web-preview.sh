@@ -18,7 +18,8 @@ MAIN=$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd -
 if [[ $MAIN != "$ROOT" ]]; then
   # the link is untracked, so it would block scripts/before_pr.sh: this run removes the one it made, whatever the exit
   [[ -e data/release ]] || { mkdir -p data && ln -s "$MAIN/data/release" data/release; trap 'rm -f data/release' EXIT; echo "[web-preview] data/release linked from $MAIN"; }
-  [[ -d app/dist/seo ]] || { mkdir -p app/dist && cp -cR "$MAIN/app/dist/seo" app/dist/seo; echo "[web-preview] app/dist/seo cloned from $MAIN"; }
+  # cp -c clones on macOS (APFS); Linux cp has no -c, so a plain copy there (CI runs this script in a test)
+  [[ -d app/dist/seo ]] || { mkdir -p app/dist && { cp -cR "$MAIN/app/dist/seo" app/dist/seo 2>/dev/null || cp -R "$MAIN/app/dist/seo" app/dist/seo; }; echo "[web-preview] app/dist/seo cloned from $MAIN"; }
   [[ -f app/dist/staging-site/index.html ]] || { mkdir -p app/dist/staging-site && cp "$MAIN/app/dist/staging-site/index.html" app/dist/staging-site/index.html; }
 fi
 deploy/staging/site-all.sh --relink --dry-run
