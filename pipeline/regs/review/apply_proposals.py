@@ -36,6 +36,7 @@ import sys
 from pathlib import Path
 from typing import Iterable, Mapping
 
+from pipeline.common.git_spawn import git
 from pipeline.regs.review import proposals as P
 
 
@@ -44,7 +45,7 @@ NO_EDIT_KINDS = ("lake_split_later", "tidal_mouth", "tidal_followup")
 
 
 def _git(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", *args], cwd=P.REPO, capture_output=True, text=True)
+    return git(P.REPO, *args)   # (T1265) posix_spawn, not fork: PROJ's at-fork handler crashed the child
 
 
 def _dirty(paths: list[Path]) -> list[str]:
