@@ -32,6 +32,7 @@ from pipeline.common.curated import REPO_ROOT
 STEPS = ("feeds", "release", "site", "claim", "android", "ios", "notes")
 RC_TAG = re.compile(r"^v\d+\.\d+\.\d+-rc\.\d+$")
 DATA_TAG = re.compile(r"^data/(r-[0-9a-f]+)$")
+DATA_TAG_WORDS = "data/r-* tag"  # path-label: a git tag name (data/<r-id>), not a path
 #: the commit types a tester can notice (W48: the ones that bump the app)
 TESTED = re.compile(r"^(feat|fix|perf)(?:\(([^)]*)\))?!?: (.+)$")
 
@@ -122,8 +123,8 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
         elif step in ("android", "ios"):
             tag, rid = tags_at_head()
             if not dry and (tag is None or rid is None):
-                raise Stop("HEAD carries no " + " and no ".join(n for n, v in (("v*-rc.* tag", tag), ("data/r-* tag", rid))
-                                                               if v is None)
+                missing = [n for n, v in (("v*-rc.* tag", tag), (DATA_TAG_WORDS, rid)) if v is None]
+                raise Stop("HEAD carries no " + " and no ".join(missing)
                            + ": the release's stage 7 tags both (a data-only release has no app rc); make rc again")
             env = {**os.environ, "EXPO_PUBLIC_APP_RC": tag or "", "EXPO_PUBLIC_DATA_RID": rid or ""}
             if not dry:

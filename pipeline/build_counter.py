@@ -13,13 +13,12 @@ Refused, never repaired: a counter file that is not one positive integer. A miss
 from __future__ import annotations
 
 import argparse
-import fcntl
 import json
 import sys
-from contextlib import contextmanager
 from pathlib import Path
 
 from pipeline.common.curated import REPO_ROOT
+from pipeline.regs.review.marks import store_lock
 
 APP_JSON = Path(REPO_ROOT) / "app" / "apps" / "mobile" / "app.json"
 COUNTER = "build-counter"
@@ -55,17 +54,6 @@ def sources(secrets: Path, app_json: Path = APP_JSON, floor: int = 0) -> dict[st
     return out
 
 
-@contextmanager
-def _locked(secrets: Path):
-    secrets.mkdir(parents=True, exist_ok=True)
-    with open(secrets / f"{COUNTER}.lock", "w") as fh:
-        fcntl.flock(fh, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(fh, fcntl.LOCK_UN)
-
-
 def peek(secrets: Path, app_json: Path = APP_JSON, floor: int = 0) -> tuple[int, str | None]:
     """(the next number, a line saying the counter is new or None). Changes nothing."""
     last = _int_file(secrets / COUNTER, "the build counter")
@@ -77,7 +65,8 @@ def peek(secrets: Path, app_json: Path = APP_JSON, floor: int = 0) -> tuple[int,
 
 def claim(secrets: Path, app_json: Path = APP_JSON, floor: int = 0) -> tuple[int, str | None]:
     """Hand out the next number: written to the counter before it is returned, so no two callers get the same one."""
-    with _locked(secrets):
+    secrets.mkdir(parents=True, exist_ok=True)
+    with store_lock(secrets / COUNTER):   # the marks store's lock: a flock on the directory (the file is replaced)
         n, note = peek(secrets, app_json, floor)
         tmp = secrets / f"{COUNTER}.tmp"
         tmp.write_text(f"{n}\n", encoding="utf-8")
