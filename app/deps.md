@@ -15,6 +15,7 @@ two weeks old; the SDK is pinned as a set, never one module alone. Packages with
 - `jsdom` — a DOM for tests, so components are mounted, not read as source.
 - `@testing-library/react` — mounts `@app/ui-native` through react-native-web in tests. Native-only behaviour stays a known gap.
 - `scheduler` — React's own task queue (react-dom 19.3's copy, exact): the render tests' waits end only after React's queued work, effects included (T1493 B2, `tools/render-setup.ts`). Test-only; nothing new installed.
+- `@types/scheduler` — the types for `scheduler` above (the typecheck reads `tools/render-setup.ts`). Types only.
 - `@commitlint/config-conventional` — the Conventional Commits rules (W48) every commit and PR title is checked
   against, through `tools/check-commits.mjs` and `tools/commitlint.config.mjs`.
 - `@commitlint/lint` — the checker `tools/check-commits.mjs` runs (the CLI package is not needed).
