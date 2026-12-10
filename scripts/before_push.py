@@ -664,8 +664,9 @@ def lock_wait_s(environ=os.environ) -> float:
 
 
 def config_workers(cores: int, ci: bool) -> int:
-    """What app/vitest.config.ts's `maxWorkers` comes to (test_before_push.py pins the config's line to this)."""
-    return 2 if ci else max(2, cores // 2)
+    """What app/vitest.config.ts's `maxWorkers` comes to on an idle machine (test_before_push.py pins the config's line to
+    this); (T1493 B1) the config takes fewer under load itself, by the same rule as `vitest_workers`."""
+    return 2 if ci else max(2, cores // 3)
 
 
 def vitest_workers(cores: int, load: float, config: int) -> int:

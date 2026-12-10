@@ -747,18 +747,18 @@ def test_vitest_workers_are_the_free_cores_at_least_2_at_most_the_configs(tmp_pa
     assert BP.vitest_workers(10, 0.4, 5) == 5                 # an idle machine: the config's own
     assert BP.vitest_workers(10, 14.2, 5) == 2                # load above the core count
     assert BP.vitest_workers(18, 62.0, 9) == 2 and BP.vitest_workers(4, 3.5, 2) == 2
-    assert BP.config_workers(18, ci=False) == 9 and BP.config_workers(3, ci=False) == 2 and BP.config_workers(18, ci=True) == 2
+    assert BP.config_workers(18, ci=False) == 6 and BP.config_workers(5, ci=False) == 2 and BP.config_workers(18, ci=True) == 2
     dist = tmp_path / "dist"
     dist.mkdir()
     (dist / "x.js").write_text(" ".join(f"process.env.{k}" for k in BP.VITEST_CAPS))
     env, line = BP.hook_vitest_env({}, cores=10, load=6.8, dist=dist)
     assert env == {"VITEST_MAX_FORKS": "3", "VITEST_MAX_THREADS": "3"}
-    assert line == "before-push: vitest workers 3: 10 cores, load 6.8 (the config's own: 5)"
+    assert line == "before-push: vitest workers 3: 10 cores, load 6.8 (the config's own: 3)"
     env, line = BP.hook_vitest_env({"VITEST_MAX_FORKS": "4"}, cores=10, load=6.8)
     assert env == {} and "yours (VITEST_MAX_FORKS=4)" in line
     # config_workers is app/vitest.config.ts's maxWorkers, word for word: a change there fails here
-    assert ("maxWorkers: process.env.CI ? 2 : Math.max(2, Math.floor(availableParallelism() / 2))"
-            in (ROOT / "app" / "vitest.config.ts").read_text())
+    text = (ROOT / "app" / "vitest.config.ts").read_text()
+    assert "if (process.env.CI) return 2;" in text and "return Math.min(Math.max(2, Math.floor(cores / 3)), Math.max(2, Math.floor(cores - loadavg()[0]!)));" in text
 
 
 def test_a_vitest_that_does_not_read_the_caps_is_said_never_a_silent_number(tmp_path):
