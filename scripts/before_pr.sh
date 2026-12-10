@@ -126,6 +126,8 @@ note_run() {  # <mode> <PASS|FAIL> <seconds> <what ran, rc by rc>
   mkdir -p "$(dirname "$history")" \
     && printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date '+%F %T')" "$PWD" "$(git rev-parse --abbrev-ref HEAD)" "$@" >>"$history" \
     || echo "before-pr: WARNING: the run time was not kept in $history" >&2
+  # (T1493 step 0) the same run as one JSONL line (tree, rerun, free disk, $TMPDIR): scripts/gate_log.py says its own failure
+  python3 scripts/gate_log.py line --stage "before-pr:$1" --seconds "$3" --result "$2" --detail "$4"
 }
 find "${TMPDIR:-/tmp}/" -maxdepth 1 -type d -name 'before-pr.*' -mtime +3 -exec rm -rf {} + \
   || echo "before-pr: WARNING: old before-pr.* log folders were not all removed" >&2

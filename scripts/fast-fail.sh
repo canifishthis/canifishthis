@@ -57,7 +57,7 @@ step() {
     echo "   (left to the data release: it reads this machine's data, not the code; FAST_FAIL_DATA=1 runs it)"
     return 0
   fi
-  local s=$SECONDS name=$1 rc; ran=$((ran + 1)); echo "── $1"; shift
+  local s=$SECONDS name=$1 rc; ran=$((ran + 1)); current_step=$1; echo "── $1"; shift
   if [[ -n ${FAST_FAIL_ALL:-} ]]; then
     # a subshell OUTSIDE any `if` / `||`, so `set -e` still stops the step at its own first failing command
     set +e; ( set -e; "$@" ); rc=$?; set -e
@@ -70,19 +70,30 @@ step() {
   fi
   echo "   ok ($((SECONDS - s)) s)"
 }
+# (T1493 step 0) the run as one gate-log line (scripts/gate_log.py says its own failure); never under the selftest
+gate_line() {  # <PASS|FAIL|PARTIAL> <detail>
+  [[ -n ${FAST_FAIL_SELFTEST:-} ]] && return 0
+  gate_logged=1
+  python3 scripts/gate_log.py line --stage fast-fail --seconds "$((SECONDS - t0))" --result "$1" --detail "$2"
+}
+# a step that stops the run under `set -e` (no FAST_FAIL_ALL) never reaches finish(): its line is written on the way out
+trap 'rc=$?; (( rc )) && [[ -z ${gate_logged:-} ]] && gate_line FAIL "stopped at: ${current_step:-before the first step} (rc=$rc)"; exit $rc' EXIT
 finish() {
   local f
   [[ -n ${FAST_FAIL_REPORT:-} ]] && printf '%s\n' ${failed[@]+"${failed[@]}"} > "$FAST_FAIL_REPORT"
   if (( ${#failed[@]} )); then
+    gate_line FAIL "$ran run; failed: $(IFS=';'; echo "${failed[*]}")"
     echo "fast-fail: ${#failed[@]} step(s) FAILED of $ran run ($((SECONDS - t0)) s) — each one's output is above:" >&2
     for f in "${failed[@]}"; do echo "  - $f" >&2; done
     echo "  rerun one: FAST_FAIL_ONLY='<part of its name>' ./scripts/fast-fail.sh" >&2
     exit 1
   fi
   if [[ -n ${FAST_FAIL_ONLY:-} ]]; then
+    gate_line PARTIAL "only=$FAST_FAIL_ONLY; $ran run"
     echo "fast-fail: PARTIAL (FAST_FAIL_ONLY=$FAST_FAIL_ONLY): $ran step(s) passed, $not_run not run — not a full pass, $((SECONDS - t0)) s"
     exit 0
   fi
+  gate_line PASS "$ran run; $data_left data-state left"
   if (( data_left )); then
     echo "fast-fail: all passed in $((SECONDS - t0)) s ($data_left data-state step(s) left to the data release: FAST_FAIL_DATA=1)"
   else

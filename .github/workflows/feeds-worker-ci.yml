@@ -72,9 +72,21 @@ jobs:
     needs: [changes, worker]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # (T1493 step 0) actions: read, for the gate log's job times (scripts/gate_log.py ci-run)
+    permissions: { contents: read, actions: read }
     steps:
       - uses: actions/checkout@v5
-        with: { sparse-checkout: scripts/ci_paths.py, sparse-checkout-cone-mode: false }
+        with: { sparse-checkout: "scripts/ci_paths.py\nscripts/gate_log.py", sparse-checkout-cone-mode: false }
       - name: Every job passed or was skipped
         env: { NEEDS: "${{ toJSON(needs) }}" }
         run: python3 scripts/ci_paths.py verdict
+      # (T1493 step 0) one gate-log line per job of this run (scripts/gate_log.py: seconds, result, attempt), as a table
+      # on the run's summary page and kept 90 days; measurement only, it never changes the verdict above
+      - name: Gate log
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: GATE_TREE=$(git rev-parse 'HEAD^{tree}') python3 scripts/gate_log.py ci-run feeds-worker
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with: { name: "gate-log-feeds-worker-${{ github.run_id }}-${{ github.run_attempt }}", path: "${{ runner.temp }}/gate-log.jsonl",
+                retention-days: 90, if-no-files-found: warn, overwrite: true }

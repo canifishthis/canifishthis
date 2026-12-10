@@ -940,5 +940,17 @@ def main(argv=None, runner=run_step, stdin=sys.stdin, gh=None) -> int:
     return 0
 
 
+def _main_logged() -> int:
+    """(T1493 step 0) the hook's run as one gate-log line (scripts/gate_log.py); a hand run keeps no line. Only here,
+    never in main(): the tests call main() and must not write this machine's log."""
+    t0 = time.time()
+    rc = main()
+    if "--pre-push" in sys.argv[1:]:
+        subprocess.run([sys.executable, str(Path(__file__).with_name("gate_log.py")), "line", "--stage", "pre-push",
+                        "--seconds", str(round(time.time() - t0)), "--result", "FAIL" if rc else "PASS",
+                        "--detail", f"rc={rc}"], check=False)
+    return rc
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(_main_logged())
