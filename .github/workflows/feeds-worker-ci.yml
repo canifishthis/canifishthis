@@ -28,8 +28,10 @@ on:
   merge_group:
 
 concurrency:
-  group: feeds-worker-${{ github.ref }}
-  cancel-in-progress: true
+  # (T1493 A3) a newer push to a pull request supersedes its run in flight; a merge group and a push to main or a
+  # release branch are NEVER cancelled or queued behind another: each such run is its own group (its run id)
+  group: feeds-worker-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

@@ -1,0 +1,33 @@
+name: python setup
+description: >
+  (T1493 A3) Python 3.13 and the repo's `.venv` with the pinned requirements (requirements.txt -c constraints.txt), put
+  first on PATH so `python` is the venv's. The venv is CACHED, keyed on the runner's OS, the exact Python version and
+  the two files' hash: a hit skips the 25-40 s install, any change to them installs fresh (AGENTS 19: a cache keys on
+  its inputs). The freeze is printed either way, so a drift shows in the run. Run it after `actions/checkout`.
+runs:
+  using: composite
+  steps:
+    - id: py
+      uses: actions/setup-python@v6
+      with: { python-version: "3.13" }
+    # restore, and on a miss install and SAVE AT ONCE: a later step that adds to .venv (mutation.yml's tools) never
+    # reaches the cache, as the plain cache action's end-of-job save would let it
+    - id: venv
+      uses: actions/cache/restore@v6
+      with:
+        path: .venv
+        key: "venv-${{ runner.os }}-${{ steps.py.outputs.python-version }}-${{ hashFiles('requirements.txt', 'constraints.txt') }}"
+    - if: steps.venv.outputs.cache-hit != 'true'
+      name: Install the pinned requirements into .venv (cache miss)
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      run: python -m venv .venv && .venv/bin/pip install -r requirements.txt -c constraints.txt
+    - if: steps.venv.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: .venv
+        key: ${{ steps.venv.outputs.cache-primary-key }}
+    - name: The venv first on PATH; its freeze
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH" && .venv/bin/pip freeze

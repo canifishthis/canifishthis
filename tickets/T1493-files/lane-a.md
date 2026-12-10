@@ -26,3 +26,71 @@ Lane A owns `.github/workflows/**`, `scripts/ci_paths.py`, `fast-fail.sh`, `befo
 - Found in my own first push: `test_gate_proof.py` runs `before_pr.sh` with a test `GATE_HISTORY`, and its gate-log
   line went to this Mac's real log; a test's `GATE_HISTORY` now keeps the line beside it. `test_ci_shards.py` pins
   `--shard` as the Tests line's last flag, so `--junitxml` goes before it.
+
+## A3: step 2, fast and complete CI
+
+### G1 / G2: every fast-fail.sh step, its CI twin, its kind
+
+CI-provable = reads only the tree; machine-state = reads this Mac (data/, LATEST, the review app's packages, macOS
+tools): never in CI, never skipped by a proof (G2). "ci-fast" = docs-ci's new every-PR job runs it (fast-fail.sh
+itself, limited by name: `CI_FAST_STEPS`, pinned in `test_workflow_pins.py`).
+
+| fast-fail step | kind | where else it runs |
+|---|---|---|
+| no conflict markers | CI-provable | **ci-fast** (none before) |
+| deploy/ plain-JS imports resolve | CI-provable | pipeline tier: `test_t1339_catch_before_the_pr.py` |
+| shell scripts parse (bash -n) | CI-provable | **ci-fast** (none before) |
+| no tracked node_modules | CI-provable | **ci-fast** (none before) |
+| heavy.sh shell test | machine-state (heavy.sh reads `memory_pressure`, `sysctl`: macOS) | none; Mac only |
+| start-workflow.sh shell test | CI-provable | pipeline tier: `test_release_follows.py` |
+| app version has its changelog entry | CI-provable | app-ci gates (`check:fast` → `changelog`) |
+| app version in the app-reads table | CI-provable | app-ci gates (`check:fast` → `app-reads`), `test_app_reads.py` |
+| CI: curated paths / match artifacts / waters files / generated files | CI-provable | pipeline-ci `check` (the same step, read from the YAML) |
+| smoke set derived by rule | CI-provable | pipeline tier: `test_smoke_coverage.py` |
+| no silent skips / one curated writer / watershed codes | CI-provable | pipeline tier (their test files) |
+| the mini chain | CI-provable | pipeline-ci `check` (mini release) + tier (`test_mini_release.py` …) |
+| every source scanner / every review test / test-env contract / make verbs / test anchors | CI-provable | pipeline tier (the same files) |
+| no hardcoded curated or source paths | CI-provable | pipeline-ci `check` (the same step) |
+| changed Python compiles | CI-provable | **ci-fast** (the tier imports only what tests import) |
+| format pairs (Python writer = app reader) | CI-provable | **ci-fast** (none before) |
+| every curated cut label names a place | machine-state (`--with-data`: the live atlas) | release preflight |
+| feeds worker tests | CI-provable | feeds-worker-ci |
+| feed formats / DFO / trout / access vectors `--check` | CI-provable | pipeline tier: `test_feed_formats`, `test_dfo_vectors`, `test_trout_vectors`, `test_access_tags` |
+| data: goldens / review marks landed / wrong saves / override ids / depth placings / /changes budget | machine-state | release preflight (`FAST_FAIL_DATA=1`) |
+| every classified water is in the corpus (no `data:` prefix) | machine-state (G2: reads this Mac's corpus state) | release preflight; tagged by G2, step 6 gives it the `data:` prefix |
+| app gates (check:fast) | CI-provable | app-ci `gates` |
+| changed pipeline tests as CI | CI-provable | pipeline-ci `tests` |
+| review app frontend typechecks | CI-provable (needs its packages) | **ci-fast** (installs them only when the frontend changed) |
+| review app backend tests | CI-provable | pipeline tier (`test_curation_review*`) |
+| vitest on changed app files | CI-provable | app-ci `vitest` |
+
+### What A3a changes
+
+- **Caches**: `.github/actions/py-setup` restores a `.venv` keyed on OS + exact Python + hash(requirements,
+  constraints); on a miss it installs and saves at once (mutation.yml adds its tools to `.venv` later: a plain
+  end-of-job save would have cached them). Used by pipeline-ci `check` / `tests` and docs-ci `ci-fast`; app-setup writes the same steps out (app/tools/feeds-gate.test.ts reads the venv build in that file), pinned equal by `test_the_venv_cache_is_one_rule_in_both_setups`.
+- **Lane C's regen check** (#739): ci-fast runs `scripts/regen-merge.sh --check` once that script is on the tree.
+  Whichever of #739 / #743 merges SECOND deletes the `[ -f … ]` guard in docs-ci.yml (one line);
+  `test_the_regen_check_guard_goes_once_the_script_is_on_the_tree` fails on that tree until it does.
+- **ci-fast on the merge group too** (review, G3): two PRs green alone can clash only in the group's tree;
+  its base there is `merge_group.base_sha`. `EVERY_PR` now maps each such job to its `if:`. The
+  pnpm store was already cached (setup-node); pytest/vitest result caches change only ordering: left out.
+- **Concurrency**: a superseded PR run is cancelled; a merge group or a push to main / release is its own group (run
+  id), never cancelled or queued (G7). Before, main pushes shared one group and cancelled each other.
+- **ci-fast** (above). **app vitest on 6 legs** (was 4; vitest slices by path hash).
+- **Docs paths a pipeline test reads**: already routed (T1291: `docs/**/*.py`, `docs/runbooks/**`, the store pages;
+  `test_the_pipeline_area_covers_what_the_pipeline_tests_read` derives it). Nothing to add.
+- **Not built here**: one required `ci ok` (spec: `spec-ci-ok.md`, its own PR, needs the owner's ruleset change);
+  vitest slices by measured time (needs `app/tools/vitest-shards.mjs`, not lane A's: snippet below).
+
+### Merge queue batch size (owner step: the ruleset)
+
+From `baseline.md`: 189 groups a week, 0 red, 3.0 min median wall; ~27 PRs a day. One PR per group costs
+27 × 3 min ≈ 80 queue-minutes a day, serial. Recommended: max group size 5, min 1, wait 1 min, "all entries must
+pass". Bigger groups save little while groups are green, and a red group with 5 bisects slower than it saves.
+
+### For the owner of app/tools/vitest-shards.mjs (time-balanced vitest legs)
+
+Read the step-0 artifacts `timings-app-<i>-<run>` (vitest JSON: per file `endTime - startTime`), commit
+`app/tools/vitest-times.json`, and replace `--shard=i/N` by the LPT plan's file list for leg i
+(`pipeline/tests/shard.py` `plan()` is the same rule in Python); `vitest-shards.mjs` keeps its partition proof.

@@ -72,8 +72,13 @@ def test_ci_jobs_have_timeouts_and_the_ci_workflows_cancel_superseded_runs():
     assert len(tests) == 1, tests
     assert re.findall(r"(?:^|\s)(?:-n|--numprocesses)[\s=](\S+)", tests[0]) == ["auto"], tests[0]
     assert re.findall(r"--dist[\s=](\S+)", tests[0]) == ["loadfile"], tests[0]
-    for name in ("app-ci.yml", "docs-ci.yml", "feeds-worker-ci.yml"):
-        assert _load(name)["concurrency"]["cancel-in-progress"] is True, name
+    # (T1493 A3, G7) a superseded PULL REQUEST run is cancelled; a merge group or a main / release push never is, and
+    # never waits behind another (its group is its own run id). Mutation: `cancel-in-progress: true`, or a group of
+    # `github.ref` alone (main's pushes would queue and cancel each other's pending run) -> fails.
+    for name in ("app-ci.yml", "docs-ci.yml", "feeds-worker-ci.yml", "pipeline-ci.yml"):
+        conc = _load(name)["concurrency"]
+        assert conc["cancel-in-progress"] == "${{ github.event_name == 'pull_request' }}", name
+        assert conc["group"].endswith("-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}"), name
     for f in sorted(WF.glob("*.yml")):
         for j, d in _load(f.name)["jobs"].items():
             assert "timeout-minutes" in d, (f.name, j)
@@ -244,10 +249,10 @@ def test_every_ci_workflow_runs_on_every_pr_and_ends_in_one_required_check():
         assert ch["steps"][0]["with"]["fetch-depth"] == 0, name                # the PR's merge base is in the clone
         real = [j for j in jobs if j not in ("changes", "ok")]
         assert real, name
-        every = CP.EVERY_PR.get(area, [])
+        every = CP.EVERY_PR.get(area, {})
         for j in real:
-            if j in every:                    # (T998) runs on every pull request, whatever it touched
-                assert "needs" not in jobs[j] and jobs[j]["if"] == "github.event_name == 'pull_request'", (name, j)
+            if j in every:                    # (T998) runs on every pull request (or group), whatever it touched
+                assert "needs" not in jobs[j] and jobs[j]["if"] == every[j], (name, j)
                 continue
             # the guards run whenever the area changed; only the long suites may be skipped for an already-passed tree
             asked = "suites" if j in long_jobs else "run"
@@ -485,3 +490,53 @@ def test_the_mutation_jobs_skip_their_setup_when_the_pr_changes_nothing_they_mut
         # only a "no" skips: a gate that broke (no output) runs the part as before
         assert all(st.get("if") == "steps.gate.outputs.run != 'false'" for st in steps[2:]), name
         assert any(st.get("uses") == "./.github/actions/app-setup" for st in steps[2:])
+
+
+def test_ci_fast_runs_each_named_fast_fail_step_and_only_ci_provable_ones():
+    """(T1493 A3, G1/G2) docs-ci's `ci-fast` runs scripts/fast-fail.sh limited to the steps no other CI job runs. Each
+    name it lists matches exactly one fast-fail step (a renamed step would silently drop out of CI), none is a
+    `data:` step or another machine-state one (G2: they read this Mac), and it runs on every pull request with the
+    PR's base. Mutation: rename a step in fast-fail.sh, or add "data: " to the list -> fails."""
+    doc = _load("docs-ci.yml")
+    pattern = re.compile(doc["env"]["CI_FAST_STEPS"])
+    text = (WF.parents[1] / "scripts" / "fast-fail.sh").read_text()
+    steps = re.findall(r'^step "([^"]+)"', text, re.M)
+    hit = [s for s in steps if pattern.search(s) and not s.startswith("selftest")]
+    names = doc["env"]["CI_FAST_STEPS"].strip("^()").split("|")
+    assert len(hit) == len(names) == 6, (hit, names)
+    machine_state = ("data: ", "heavy.sh shell test", "every curated cut label", "every classified water")
+    assert not [s for s in hit if s.startswith(machine_state)], hit
+    job = doc["jobs"]["ci-fast"]
+    run = [s for s in job["steps"] if s.get("run") == "bash scripts/fast-fail.sh"]
+    assert len(run) == 1 and run[0]["env"]["FAST_FAIL_ONLY"] == "${{ env.CI_FAST_STEPS }}"
+    # (G3) on the merge group too, its base being the group's
+    assert job["if"] == "github.event_name != 'push'"
+    assert run[0]["env"]["FAST_FAIL_BASE"] == \
+        "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}"
+    assert run[0]["env"]["FAST_FAIL_ALL"] == "1"                            # every failure listed, not the first
+
+
+def test_the_venv_cache_is_one_rule_in_both_setups():
+    """(T1493 A3) app-setup and py-setup restore the same `.venv` key and build it with the same line, saving at once
+    on a miss (restore + save, never the end-of-job cache: mutation.yml adds its tools to the venv later)."""
+    app = yaml.safe_load((ACTIONS / "app-setup" / "action.yml").read_text())["runs"]["steps"]
+    py = yaml.safe_load((ACTIONS / "py-setup" / "action.yml").read_text())["runs"]["steps"]
+
+    def rule(steps):
+        key = [s["with"]["key"] for s in steps if s.get("uses", "").startswith("actions/cache/restore@")]
+        run = [s["run"] for s in steps if "python -m venv .venv" in s.get("run", "")]
+        save = [s for s in steps if s.get("uses", "").startswith("actions/cache/save@")]
+        assert not [s for s in steps if s.get("uses", "").startswith("actions/cache@")]
+        return key, run, len(save)
+    assert rule(app) == rule(py) and rule(py)[2] == 1 and "hashFiles('requirements.txt', 'constraints.txt')" in rule(py)[0][0]
+
+
+def test_the_regen_check_guard_goes_once_the_script_is_on_the_tree():
+    """(T1493 A3 review) ci-fast's `[ -f scripts/regen-merge.sh ]` guard only bridges the time before lane C's #739
+    lands; once the script is on the tree a guard would pass silently if it were ever removed. Whichever of #739 /
+    #743 merges second deletes the guard (this fails on that tree until it does)."""
+    steps = _load("docs-ci.yml")["jobs"]["ci-fast"]["steps"]
+    regen = [s for s in steps if "regen-merge.sh --check" in s.get("run", "")]
+    assert len(regen) == 1
+    if (WF.parents[1] / "scripts" / "regen-merge.sh").exists():
+        assert "[ -f scripts/regen-merge.sh ]" not in regen[0]["run"], "drop the guard: run it as `bash scripts/regen-merge.sh --check`"

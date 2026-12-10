@@ -43,8 +43,10 @@ on:
 
 # (T543) a newer push to the same ref supersedes the run in flight
 concurrency:
-  group: app-${{ github.ref }}
-  cancel-in-progress: true
+  # (T1493 A3) a newer push to a pull request supersedes its run in flight; a merge group and a push to main or a
+  # release branch are NEVER cancelled or queued behind another: each such run is its own group (its run id)
+  group: app-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -92,7 +94,7 @@ jobs:
       - name: pnpm run check:fast (every app gate)
         run: pnpm run check:fast
 
-  # (T866 S1) THE APP SUITE ON 4 RUNNERS: vitest's own `--shard=i/N` (its files sliced by path hash), each leg on 2
+  # (T866 S1) THE APP SUITE ON N RUNNERS (6 since T1493 A3): vitest's own `--shard=i/N` (its files sliced by path hash), each leg on 2
   # workers as before (vitest.config.ts). One runner took 21 min. N is the matrix's length, typed once (strategy.job-total);
   # fail-fast off, so a failing leg hides no other. `app ok` needs `vitest`, whose result is every leg's: a failed or
   # cancelled leg fails it. Each leg first proves the N slices are a partition of the unsharded file list (no file run
@@ -103,7 +105,9 @@ jobs:
     name: vitest (${{ matrix.shard }}/${{ strategy.job-total }})
     strategy:
       fail-fast: false
-      matrix: { shard: [1, 2, 3, 4] }
+      # (T1493 A3) 6 legs (4 before): the slowest of 4 ran 469-532 s of vitest and set the PR's wall (baseline.md);
+      # vitest slices by path hash, so more legs is the lever until the slices are cut by measured time
+      matrix: { shard: [1, 2, 3, 4, 5, 6] }
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
