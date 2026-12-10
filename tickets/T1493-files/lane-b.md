@@ -43,3 +43,32 @@ B1 gates (load-following cap): see the PR comment.
 129 full gates; 38 FAIL; 25 FAIL followed by a PASS on the same worktree and branch within the hour (19.4 % of full
 runs; 18 of the 25 were the app suite alone). The file has no tree hash, so a real fix between the two runs is not
 told apart from a flake: an upper bound. Measured by the script in B2's PR once each gate line carries its tree.
+
+## B2a — the dropped click (branch test/T1493-b2-flakes)
+
+Cause of both named app flakes (T1493 item 2): `T1189.info-depth.shell` "a kept Stocked-or-other layer choice ..."
+(also its "Depth on Info is the Info tab's OWN state", same line) and `useCorridorSave.native` "(review 7) Download
+saves the stretch". react-native-web configures a Pressable's press handler in a passive effect (`usePressEvents`), so
+after a commit the DOM says enabled while the press still holds the old config; a `waitFor` that saw the DOM change
+resolved on Testing Library's `setTimeout(0)` drain, which under load fires before the Scheduler's effects task, and the
+next click was dropped. Probe (14 runs at once, both files): every failure was a click on an element whose aria-disabled
+was off doing nothing (Depth stayed unchecked; Download stayed enabled, nothing saved). Not the assertion's fault.
+
+Fix (`app/tools/render-setup.ts`): every async wait (waitFor, findBy*) also waits for a Normal-priority Scheduler task
+of its own, which runs after every task of that priority queued before it (an Idle task starved behind a hook that
+re-renders for ever: 3 timeouts in packages/ui render tests, so Normal). `scheduler` 0.28.0 (react-dom 19.3's own)
+declared as a devDependency. No assertion, timeout or retry changed.
+
+| both files, 14 at once | runs | failed |
+|---|---|---|
+| before | 224 | 10 (4.5 %) |
+| after | 168 | 0 |
+
+Rate measurement: `gate-history.tsv` has no tree hash; 25 of 129 full gates (19.4 %, 12-05..12-09) were a FAIL then a
+PASS on the same worktree and branch within the hour, 18 of them the app suite alone: an upper bound (real fixes in
+between are not told apart). From now on step 0's `gate-log.jsonl` carries the tree: red-then-green = trees with a FAIL
+and a later PASS of the same stage, over a week of trees (3 lines so far, none red). Target < 5 %.
+
+Cost seen: with other lanes loading the Mac (load average 30-39), B1's load-following cap ran this branch's whole suite
+on 2 workers: 1384 s wall (summed test time 1653 s, as at 9 workers: 1550 s, 294 s wall). Green but slow; a higher
+floor (4) is a trade to weigh with step 0's numbers.
