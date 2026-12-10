@@ -62,6 +62,8 @@ REFRESH_PINS = "node app/tools/regs-recut/sync.mjs"
 INSEASON = "inseason"
 #: (T791 #4, T993 item 16) the pipeline's live-data tier, run on the release
 DATA_TIER = "data-tier"
+#: (T1493 step 6, G6) the pipeline's `slow` tier (determinism and full-build guards), run on the candidate
+SLOW_TIER = "slow-tier"
 #: (T1409) test chunks run at once in the data tier: a chunk peaks at 0.1-1.3 GB (2026-12-04), heavy.sh watches the sum
 CHUNK_JOBS = 3
 
@@ -86,6 +88,10 @@ FOLLOWS: tuple[Follow, ...] = (
     # artifact: no paths; the follows stage runs it with the other checks on the candidate, once per release
     Follow("data-tier", "the pipeline's live-data tests (every needs_* tier, not slow) run on the candidate in chunks, "
            "once per release, the files found by rule above left out (they run whole)", (), DATA_TIER),
+    # (T1493 step 6, G6; pipeline-ci leaves `slow` out, AGENTS 18) the determinism and full-build guards, run on the
+    # candidate in chunks with the data tier: the promote refuses without both passing for this candidate
+    Follow("slow-tier", "the pipeline's slow tests (determinism, full-build guards) run on the candidate in chunks, once "
+           "per candidate and code", (), SLOW_TIER),
     Follow("baseline", "the reach run the live release was cut from (the binding diff's \"before\"; not in git: "
            "data/generated/release/baseline/<LATEST>/, kept by the baseline stage and by `pipeline build`)", (), None),
 )
@@ -108,11 +114,34 @@ def data_tier_cmd(whole: list[str]) -> list[str]:
             *(f"--deselect={f}" for f in whole)]
 
 
+def slow_tier_cmd() -> list[str]:
+    """(T1493 step 6, G6) the `slow` tier in chunks, as scripts/test-full.sh runs it (`-m slow`; an explicit -m wins)."""
+    return ["bash", "scripts/pytest-chunked.sh", "--jobs", str(CHUNK_JOBS), "--", "-q", "-p", "no:cacheprovider",
+            "-m", "slow"]
+
+
+#: a pytest short-summary line: `FAILED path::test - why` / `ERROR path::test - why` (pytest's default `-r fE`)
+_SUMMARY = re.compile(r"^(FAILED|ERROR) (\S+)")
+
+
+def log_failures(log: Path) -> list[str]:
+    """(T1493 step 6) the failing tests a chunked pytest run names in its output (each chunk's short summary), in
+    order, once each: a tier with no report file is still named by test, never only by its rc."""
+    seen: dict[str, None] = {}
+    for ln in Path(log).read_text(encoding="utf-8", errors="replace").splitlines():
+        m = _SUMMARY.match(ln.strip())
+        if m:
+            seen.setdefault(f"{m.group(2)}" + (" (error)" if m.group(1) == "ERROR" else ""), None)
+    return list(seen)
+
+
 def refresh_cmd(key: str, release_dir: Path) -> list[str]:
     """The ONE command that refreshes every row with `refresh == key`, against the release at `release_dir` (the data
     tier reads it as RELEASE_DIR, `test_env`, so the command itself does not name it)."""
     if key == DATA_TIER:
         return data_tier_cmd(pipeline_tests())
+    if key == SLOW_TIER:
+        return slow_tier_cmd()
     if key == RECUT:
         return ["node", "app/tools/regs-recut/sync.mjs", "--release", str(release_dir)]
     if key == INSEASON:
