@@ -4,7 +4,7 @@ Status: OPEN — 0.12.1, first (owner 2026-12-09)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1493 | faster dev loop: one test run per tree, gates that run side by side, fewer manual steps | OPEN | — | all 8 items |
+| T1493 | faster dev loop: one test run per tree, gates that run side by side, fewer manual steps | OPEN | — | all 9 items |
 
 Source: owner 2026-12-09, verbatim: "Anything else that would be token saving with minimal impact? Ideally make top
 of 0.12.1 list making workflow more efficient. Like we should be able to develop much faster right now so many
@@ -21,6 +21,16 @@ things make development super slow". T1492 (reviews only when sensitive or large
   in a fresh clone (found at upload, stage 7), then duplicate SEO titles found only by `site-all.sh`.
 
 ## What to do, largest saving first
+
+0. **One pipeline, not eight overlapping gates** (owner 2026-12-09: "I feel there are too many gates and steps that
+   do similar things. We should have the testing / release / everything all be more streamline"). One change today
+   (#729, the T1425 cherry-pick) went through: the pre-push hook's changed-area tests (18:09-18:18); `before_pr.sh`,
+   which ran the same changed-area steps again (294 s) and then the whole app suite and pipeline tier; CI; then the
+   release's preflight fast-fail (43 steps), its follows stage (the `*.release.test.ts` suite, 1297 s on 12-09),
+   `release-gate.sh` and the Play build's precheck (rc tag, changelog). First write one table of every gate: what
+   it runs, its time, and what it proves that no other gate does. Then cut to one place per proof: a tree that
+   passed is never re-tested, and each later step only checks what is new to it (data, the bundle, the device).
+   The owner picks the cut from that table (options A-D).
 
 1. **One test run per tree.** The pre-push hook, `before_pr.sh` and CI each run the suites. T1422 lets the hook skip
    what a full PASS proved, but the usual order is push first, then the gate. Record every PASS (hook or gate) by
@@ -42,4 +52,4 @@ things make development super slow". T1492 (reviews only when sensitive or large
 8. **The docs budgets stop costing a turn per rule.** AGENTS.md sits at 450/450 (W69 needed a reflow); CHANGELOG is
    T1490. Ask the owner: a new rule replaces an old one, or archive old rules to a page.
 
-Each item ships on its own, with its gate; items 1 and 2 first.
+Each item ships on its own, with its gate; item 0's table first, then items 1 and 2.
