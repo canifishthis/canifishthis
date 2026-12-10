@@ -227,6 +227,14 @@ test('the rc list on a build is never taken to the external group without an app
   assert.equal(isRcNotes('Version 0.8.3 (build 39)'), false);
 });
 
+test('the rc list in a second locale is found too, and replaced there by the approved text', async () => {
+  const locs = [{ id: 'l1', attributes: { locale: 'en-CA', whatsNew: '' } }, { id: 'l2', attributes: { locale: 'fr-CA', whatsNew: RC } }];
+  await assert.rejects(run(fakeAsc({ locs }).asc), /internal "What to Test" list/);
+  const g = fakeAsc({ locs });
+  await run(g.asc, { approvedNotes: 'Version 0.12.0: ok.' });
+  assert.deepEqual(writes(g.calls).slice(0, 2), ['PATCH /v1/betaBuildLocalizations/l1', 'PATCH /v1/betaBuildLocalizations/l2']);
+});
+
 test('the internal notes are set on the build and touch no group or review; only the rc list is taken', async () => {
   const f = fakeAsc({ processing: ['PROCESSING', 'VALID'], locs: [{ id: 'l1', attributes: { locale: 'en-CA', whatsNew: '' } }] });
   await setInternalNotes({ asc: f.asc, version: '0.8.3', build: '39', text: RC, sleep: async () => {}, log: () => {} });

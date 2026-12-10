@@ -57,7 +57,7 @@ Contract, then the proof. Owner, 2026-12-10: "fast robust concise and not a limi
    the steps that read them (never the job). A dispatch from a branch other than main is refused by the Environment: a release's
    own run of these two workflows is no longer possible (they run from main).
 2. Worker secrets: "Yes, staging first". The staging deploy pushes `REPORT_SALT` and `NOTIFY_EMAIL_TO` from the `staging`
-   Environment on every deploy (`deploy/staging/push-worker-secrets.sh`, called by feeds.sh when `PUSH_WORKER_SECRETS=1`):
+   Environment on every deploy (`deploy/staging/push-worker-secrets.sh`, a workflow step of its own before feeds.sh, so only it sees the two values):
    `wrangler secret bulk` from a file made under umask 077, removed on exit; a missing one stops the step by name. `REPORT_SALT`
    keeps its current value: the owner pastes it, nothing generates one. Prod follows later, when its deploy moves into CI behind
    his approval (A7); nothing here touches prod.

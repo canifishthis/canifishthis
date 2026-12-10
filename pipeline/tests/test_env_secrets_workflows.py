@@ -49,18 +49,17 @@ def test_the_feeds_workflow_step_names_the_worker_and_ci_paths_may_cite_stay():
     assert "6/7 diff against the live run timing" in names["feeds-runtiming.yml"]
 
 
-def test_the_staging_deploy_pushes_the_workers_own_secrets_in_the_one_step_that_deploys_it():
+def test_the_staging_deploy_pushes_the_workers_own_secrets_in_a_step_of_their_own():
     job = _load("staging-deploy.yml")["jobs"]["feeds-worker"]
     assert job["environment"] == "staging"
-    step = next(s for s in job["steps"] if "deploy/staging/feeds.sh" in s.get("run", ""))
+    step = next(s for s in job["steps"] if "deploy/staging/push-worker-secrets.sh" in s.get("run", ""))
     assert step["env"]["REPORT_SALT"] == "${{ secrets.REPORT_SALT }}"
     assert step["env"]["NOTIFY_EMAIL_TO"] == "${{ secrets.NOTIFY_EMAIL_TO }}"
-    assert step["env"]["PUSH_WORKER_SECRETS"] == "1"
     others = "".join(yaml.safe_dump(s) for s in job["steps"] if s is not step)
-    assert "REPORT_SALT" not in others and "NOTIFY_EMAIL_TO" not in others
-    feeds_sh = (ROOT / "deploy/staging/feeds.sh").read_text()
-    assert "PUSH_WORKER_SECRETS" in feeds_sh and "push-worker-secrets.sh" in feeds_sh
-    assert "PUSH_WORKER_SECRETS" not in (ROOT / "deploy/prod/feeds.sh").read_text(), "prod follows later (A7)"
+    assert "REPORT_SALT" not in others and "NOTIFY_EMAIL_TO" not in others, "not in the env of feeds.sh (vitest, npx children)"
+    assert "feeds.sh" not in step["run"]
+    assert "push-worker-secrets" not in (ROOT / "deploy/staging/feeds.sh").read_text()
+    assert "push-worker-secrets" not in (ROOT / "deploy/prod/feeds.sh").read_text(), "prod follows later (A7)"
 
 
 # ---- deploy/staging/push-worker-secrets.sh against a stand-in npx ----------------------------------------------------
@@ -100,10 +99,13 @@ def test_the_worker_secrets_go_through_a_private_file_that_is_removed_and_never_
     assert "s3cr3t-salt-value" not in r.stdout + r.stderr
 
 
+@pytest.mark.parametrize("blank", [None, "", "  \n\t "])
 @pytest.mark.parametrize("missing", ["REPORT_SALT", "NOTIFY_EMAIL_TO"])
-def test_a_missing_worker_secret_stops_the_step_by_name_and_sends_nothing(tmp_path, missing):
+def test_a_missing_or_blank_worker_secret_stops_the_step_by_name_and_sends_nothing(tmp_path, missing, blank):
     env = {"REPORT_SALT": "x", "NOTIFY_EMAIL_TO": "y"}
     env.pop(missing)
+    if blank is not None:
+        env[missing] = blank
     r = _push(tmp_path, **env)
     assert r.returncode != 0 and f"{missing} is not set" in r.stderr
     assert not (tmp_path / "out/argv").exists()

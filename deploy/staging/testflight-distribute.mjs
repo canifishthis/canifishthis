@@ -237,17 +237,22 @@ export async function distribute({ asc, version, build, groupName = null, dryRun
 
   // 4. What to Test
   const locs = (await asc.get(`/v1/builds/${buildId}/betaBuildLocalizations?limit=50`))?.data ?? [];
-  const held = locs.map((l) => l.attributes?.whatsNew ?? '').find((t) => t.trim());
-  if (isRcNotes(held) && !approvedNotes)   // (owner 2026-12-10) the rc list is for internal testers: external needs an approved file
+  const heldAll = locs.map((l) => l.attributes?.whatsNew ?? '');
+  const held = heldAll.find((t) => t.trim());
+  const rcHeld = heldAll.some(isRcNotes);   // any locale
+  if (rcHeld && !approvedNotes)   // (owner 2026-12-10) the rc list is for internal testers: external needs an approved file
     throw new AscError(`build ${version} (${build}) carries make rc's internal "What to Test" list: pass --notes-file <a file the owner approved> `
       + 'to put it in the external group (nothing was changed)');
-  if (!held || (approvedNotes && isRcNotes(held))) {
+  if (!held || (approvedNotes && rcHeld)) {
     const { text, fallback } = approvedNotes ? { text: approvedNotes.slice(0, 4000), fallback: null } : await whatToTest();
     if (fallback) log(`  WARNING: "What to Test" falls back to the plain line (${fallback})`);
     log(`  "What to Test": ${JSON.stringify(text)}`);
     if (locs.length) {
       if (dryRun) would(`set "What to Test" (${locs[0].attributes.locale}): ${JSON.stringify(text)}`);
-      else await asc.patch(`/v1/betaBuildLocalizations/${locs[0].id}`, { data: { type: 'betaBuildLocalizations', id: locs[0].id, attributes: { whatsNew: text } } });
+      else for (const l of locs) {   // every locale: none may keep the rc list
+        if (!(l.attributes?.whatsNew ?? '').trim() || isRcNotes(l.attributes.whatsNew) || l === locs[0])
+          await asc.patch(`/v1/betaBuildLocalizations/${l.id}`, { data: { type: 'betaBuildLocalizations', id: l.id, attributes: { whatsNew: text } } });
+      }
     } else {
       const locale = app.attributes?.primaryLocale || 'en-US';
       if (dryRun) would(`add "What to Test" (${locale}): ${JSON.stringify(text)}`);

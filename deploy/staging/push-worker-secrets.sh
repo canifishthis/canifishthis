@@ -1,15 +1,15 @@
 #!/bin/bash
 # STAGING ONLY (T1493 lane L; owner 2026-12-10: "Yes, staging first"): push the feeds worker's OWN secrets, REPORT_SALT and
 # NOTIFY_EMAIL_TO, from the environment to bc-fishing-feeds-staging, on every staging deploy. The workflow's step reads them
-# from the GitHub Environment `staging` (deploy/staging/feeds.sh calls this when PUSH_WORKER_SECRETS=1; the Mac's `make rc`
-# does not set it and keeps the secrets the worker already holds). A missing one stops the step BY NAME, before anything is sent.
+# from the GitHub Environment `staging` (its own step in staging-deploy.yml, before feeds.sh; the Mac's `make rc` never runs
+# it and keeps the secrets the worker already holds). A missing one stops the step BY NAME, before anything is sent.
 # REPORT_SALT must keep its current value (it hashes the reports): the owner pastes it into the Environment; never generate here.
 # The values go to `wrangler secret bulk` through a file made under umask 077 and removed on exit; never printed, never in argv.
 # Production follows when its deploy moves into CI behind the owner's approval (A7); this script names no production worker.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 for name in REPORT_SALT NOTIFY_EMAIL_TO; do
-  [[ -n ${!name:-} ]] || { echo "push-worker-secrets: $name is not set (the GitHub Environment 'staging' secret of that name): nothing was pushed" >&2; exit 1; }
+  [[ -n ${!name//[[:space:]]/} ]] || { echo "push-worker-secrets: $name is not set or only blank (the GitHub Environment 'staging' secret of that name): nothing was pushed" >&2; exit 1; }
 done
 umask 077
 F=$(mktemp "${TMPDIR:-/tmp}/worker-secrets.XXXXXX")
