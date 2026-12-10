@@ -23,6 +23,7 @@ fails when one is not).
 | `check-plain-imports.mjs` | (T1339) every relative import of a deploy/ plain-JS file resolves as node would; `fast-fail.sh` runs it |
 | `gate_log.py` | (T1493) one JSONL line per gate or CI job (tree, seconds, result, rerun, free disk, $TMPDIR); `slowest` prints a shard's slowest tests |
 | `gate_report.py` | (T1493) the weekly table: DORA numbers, CI wall, queue, red-then-green, the Mac's gate hours (`--days 7`) |
+| `ci_ok.py` | (T1493) `ci ok`, the one required check: a commit status, green when the four CI workflows are green at the commit (`.github/workflows/ci-ok.yml`) |
 | `first_failure.py` | (T1339) the first failing test of a `before_pr.sh` suite log and the line that reruns only it |
 
 ## Tests (AGENTS 18)
