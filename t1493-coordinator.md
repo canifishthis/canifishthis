@@ -25,8 +25,10 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
   (lane N small finds: preview link, regen hooks, load admit HEAVY_MAX_LOAD_PER_CORE=2.0 guessed, r2-lifecycle.sh).
 - Staging R2 rule pr-shots-14d (pr-shots/, 14 days) APPLIED 12-10. Repo-level CF/R2 keys deleted; still owed: a
   staging deploy works on the next rc tag.
-- Lane O (Sonnet, wt-t1493-o, ci/T1493-fewer-jobs): GitHub Free = 20 concurrent jobs; a PR head starts 44 jobs, test
-  legs wait 100-240 s for a runner. Folding docs jobs, mutation off PRs, CodeQL c-cpp if no C. Then re-measure step 2.
+- #788 (lane O) MERGED 23:17: jobs per PR head 35 → 31 (docs 7 → 4: commits/actionlint+zizmor/gitleaks now steps of
+  ci-fast, still fail docs ok; mutation 2 → 1, PR only for AGENTS 33). Kept: CodeQL c-cpp (memorytrim.cpp, default
+  setup), ci-ok jobs, changes/ok chain, shards. Trade-off: actionlint/zizmor no longer on push to main. Still 31 > 20:
+  next levers are fewer, longer shards (each pays ~50 s setup) or GitHub Team (60 concurrent jobs; owner's money).
 
 - Lane P (Opus, wt-t1493-p, ci/T1493-pr-builds; started 12-10): Next 1, PR builds `x.y.z-prN.k` to Play internal +
   TestFlight internal from the counter, no tag, PR comment; ASC highest as the iOS floor. No real builds in the lane;
@@ -38,8 +40,9 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
 
 ## Next
 1. Step 8 rest: PR builds take the counter (plan § 7.7); ASC highest as the iOS floor; lane-h.md Next 2-4.
-2. Step 2 proof: 12-10 n=9 code PRs after #771: median 7.8 min, p90 13.0 (target ≤ 6.4); un-queued runs 5.5 min,
-   so the cap is runner queueing (lane O). Re-measure after lane O merges.
+2. Step 2 proof (old chat handed this over 12-10): re-measure over code PRs merged AFTER #788 (gate_report's
+   method; scratch script was step2.py: merged head's pull_request runs, first created → last done). n=9 before #788:
+   median 7.8 min; un-queued 5.5. If still > 6.4: weigh fewer shards vs GitHub Team with the owner.
 3. Step 6 proof waits for the 0.12.1 staging release (owner told 12-10; a 0.12.0 data release only for the proof
    would cost hours: release/0.12.0 is 222 commits behind main).
 4. Then T1410 (data build speed), then 0.12.1.
