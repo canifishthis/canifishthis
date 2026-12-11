@@ -51,3 +51,6 @@ One review agent over all four diffs (owner words + diffs), fixes, `make pr` / `
   Lane A: opening its PR with T733 OPEN (final code 89 / 406 ms under load; left: 3 quiet runs). Lane C: T1462 review-2
   fixes committed (687d9a6b7 036c5ab2a ec280f814), re-running tests, PR last. Lane B's dependabot.yml opened ~10 bot
   PRs (#830-#834...): per W70 the release-owning chat handles them once per release.
+- 12-11 afternoon: merged #823 (B) #824 (D) #836 (A). #838 (C, T1462 record + preflight, T1413, T1052) enqueued on the
+  owner's "yes finish them out" (auto-mode had blocked the lane's own make pr). Left: lane D staging proof of T1386
+  (branch docs/T1386-staging-proof); T733 3 quiet runs; then remove the lane worktrees (make clean) and close the page.
