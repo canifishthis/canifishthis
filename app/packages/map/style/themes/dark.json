@@ -115,7 +115,7 @@
     "color.flow.f1": "#8A5524",
     "color.flow.f2": "#D8C27C",
     "color.flow.f4": "#3FCBAE",
-    "color.flow.f5": "#63ACF2",
+    "color.flow.f5": "#2F6FE0",
     "color.flow.f7": "#A8B8FF",
     "color.change.fall2": "@color.flow.f1",
     "color.change.fall1": "@color.flow.f2",

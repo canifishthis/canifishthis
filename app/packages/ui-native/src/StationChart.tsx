@@ -36,6 +36,8 @@ export function StationChart({ vm, palette, colour, hideChart = false }: {
   const { chart, charts, shown, options, span, runs, run, drawsForecast } = vm;
   const view = charts && chart.state === "ready" ? chart.value : null;
   const forecast = chart.state === "ready" ? chart.value?.shape.forecast : null;
+  // (T1511, owner: '"72 h + forecast"') the chart draws the forecast days too, so the chip says it; plain "72 h" when a gauge has none
+  const span72 = drawsForecast ? W.span72Forecast : { short: W.spanShort["72h"], spoken: W.span["72h"] };
   return (
     <>
       {/* (T920, owner 2026-11-19: "level/flow selector is messy") THE CHART'S TWO TOGGLES, the old segmented look, together
@@ -47,7 +49,7 @@ export function StationChart({ vm, palette, colour, hideChart = false }: {
                                   options={options.map((p) => [p, W.quantity[p]] as const)} />
         <ChartControls<ChartSpan> palette={palette} value={span} label={W.controls.span} testID="chart-span" coach="cond:span"
                                   onPick={vm.setSpan}
-                                  options={[["72h", W.spanShort["72h"], W.span["72h"]],
+                                  options={[["72h", span72.short, span72.spoken],
                                             ["year", W.spanShort.year, W.span.year]] as const} />
       </View>
       {chart.state === "loading" && charts && (

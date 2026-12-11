@@ -277,13 +277,13 @@ describe("a live level with no band is offered on the water's view (T1043)", () 
                      gaugeSeries: async (_st: string, _span: string, p: "discharge" | "level") => seriesOf(p ?? "discharge") } as unknown as WaterSource;
     render(<WaterConditions source={source} item={WATER} tapSid={SEC} palette={LIGHT} opening="discharge" from={AT} />);
     await waitFor(() => expect(screen.queryByTestId("chart-legend")).not.toBeNull());
-    const flow = [...card(), screen.queryByTestId("reading-no-record"), screen.getByTestId("chart-legend").textContent!.includes("10th–90th")];
+    const flow = [...card(), screen.queryByTestId("reading-no-record"), screen.getByTestId("chart-legend").textContent!.includes(CONDITIONS_WORDS.key.band)];
     await pickQuantity("Level");
     await waitFor(() => expect(screen.getByTestId("chart-unit").textContent).toBe("m"));
     await waitFor(() => expect(screen.queryByTestId("reading-no-record")).not.toBeNull());
     const levelKey = screen.getByTestId("chart-legend").textContent!;
     expect([flow, [...card(), screen.getByTestId("reading-no-record").textContent,
-                   levelKey.includes("10th–90th"), levelKey.includes(CONDITIONS_WORDS.key.noEnvelope)]]).toEqual([
+                   levelKey.includes(CONDITIONS_WORDS.key.band), levelKey.includes(CONDITIONS_WORDS.key.noEnvelope)]]).toEqual([
       ["G1", "Flow* Level", "77", null, true],
       ["G1", "Flow Level*", "2.06", NO_RECORD_LINE, false, true],
     ]);

@@ -72,6 +72,7 @@ export function Hydrograph({ shape, palette, colour, label, unit,
   const readout = view?.readout ?? null;
   const fc = shape.forecast;
   const fcLook = fc ? modelLook(palette, fc.key, colour) : null;
+  const hint = CONDITIONS_WORDS.zoomHint[chartPointer()];
   const svg = (
       <Svg width="100%" height={box.height} viewBox={`0 0 ${box.width} ${box.height}`}>
         {/* THE PLOT'S RECTANGLE: a zoomed window's lines run on past its edges and are cut there. */}
@@ -92,7 +93,7 @@ export function Hydrograph({ shape, palette, colour, label, unit,
         {/* widest envelope first: min-max, then 10th-90th, then the middle half */}
         {shape.envelopes.map((e, i) => (
           <Path key={`e${i}`} d={e.d} fill={palette.ink}
-                fillOpacity={0.06 + i * 0.05} />
+                fillOpacity={i === 0 ? CONDITIONS_WORDS.rangeFill.band : CONDITIONS_WORDS.rangeFill.middle} />
         ))}
         {/* EARLIER YEARS, thin and quiet. Each is a real year of record, so they are lines
             rather than another band — a reader comparing this summer with last one needs to
@@ -207,6 +208,9 @@ export function Hydrograph({ shape, palette, colour, label, unit,
         </SwipeShield>
         <PlotBand palette={palette} view={view} unit={unit} height={box.padTop} />
       </View>
+      {/* (T1511, owner: "own line under chart") how to work the chart, whole on its own line at any text size; it stays
+          while a value is read, so reading one never moves the key */}
+      {view && <Text testID="chart-hint" style={{ ...TYPE.micro, color: palette.sub }}>{hint}</Text>}
       {/* A KEY, because four things share one frame and only one of them is a measurement. Drawn from the same palette
           and the same `colour` the paths use, so a swatch cannot end up describing a line of a different shade. */}
       <View testID="chart-legend" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14,
@@ -271,15 +275,12 @@ const ZOOM = 44;
 function PlotBand({ palette, view, unit, height }: { palette: Palette; view?: ChartActions; unit?: string; height: number }) {
   const W = CONDITIONS_WORDS;
   const r = view?.readout ?? null;
-  const hint = useMemo(() => CONDITIONS_WORDS.zoomHint[chartPointer()], []);
   return (
     <View pointerEvents="box-none"
           style={{ position: "absolute", top: 0, left: 0, right: 0, height, flexDirection: "row", alignItems: "center",
                    gap: SPACE.s2, paddingLeft: 4 }}>
       {unit ? <Text testID="chart-unit" style={{ ...TYPE.micro, color: palette.sub }}>{unit}</Text> : null}
-      {view && !r && (
-        <Text testID="chart-hint" numberOfLines={1} style={{ ...TYPE.micro, flex: 1, color: palette.faint }}>{hint}</Text>
-      )}
+      {view && !r && <View style={{ flex: 1 }} />}
       {view && (
         <Text numberOfLines={1} accessibilityLiveRegion="polite" testID="chart-readout"
               style={{ ...TYPE.metaBold, flex: r ? 1 : 0, color: palette.ink }}>
@@ -421,7 +422,7 @@ function KeyMark({ swatch, colour, dash }: { swatch: "line" | "dash" | "fill" | 
           </Svg>
         ) : swatch === "fill" || swatch === "faintfill" ? (
           <View style={{ height: 9, backgroundColor: colour,
-                         opacity: swatch === "fill" ? 0.11 : 0.06 }} />
+                         opacity: swatch === "fill" ? CONDITIONS_WORDS.rangeFill.middle : CONDITIONS_WORDS.rangeFill.band }} />
         ) : (
           <View style={{ height: 0, borderTopWidth: 2, borderTopColor: colour,
                          borderStyle: swatch === "dash" ? "dashed" : "solid" }} />
