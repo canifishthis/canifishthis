@@ -160,3 +160,9 @@ The owner's order (12-11): first every proposal, then build them in one big swee
    together, briefed with the owner's pick lines + the diffs only. T1523 needs no review (small, enqueued by L2).
 2. Fixes, then `scripts/before_pr.sh --enqueue` per PR; merge order L2, L1, L3, then L4 (rebases its mount).
 3. When step 13 has merged: `make rc` (internal only). Prod is the owner's.
+
+### 2026-12-11 09:10 MST: internal test build out
+- Step 13 merged as #817. The cut computes 0.12.0, and release/0.12.0 already exists, so I asked the owner: "PR build, no data release".
+- Opened #818 (a T1411 docs line, plus one owner answer moved to T1411-files/owner-history.md for the budget). Ran `make pr-build PR=818` via heavy.sh, rc=0 in 19 min: 0.12.0-pr818.1, build 53, on Play internal and TestFlight internal ("What to Test" set), with staging's current data. #818 enqueued.
+- Not tested by it: the faster data build (no data release). Owner's phone pass: the T1510 ring pin, iOS add-spot Next under the keyboard, Lost Lagoon's T1512 line (old data, so one failure report per run).
+- Still open: the batched look questions and the plain-fixes question (lists above); follow-ups (a)-(g).
