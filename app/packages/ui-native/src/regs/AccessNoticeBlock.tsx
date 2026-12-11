@@ -54,10 +54,10 @@ export function AccessNoticeBlock({ access, palette, place = [] }: { access: Acc
 function TagChip({ text, look, palette, testID, capped = false, tier }: { text: string; look: "warn" | "closed" | "plain"; palette: Palette; testID: string;
   /** (T1489 PROPOSAL c) the chip's words keep their normal size at a large OS text size */ capped?: boolean;
   /** (T1489 round 2) a land tag's kind: with `?p=t1489k:a|b|c` the chip is coloured by it */ tier?: string }) {
-  const kindLook = proposal("t1489k") as "a" | "b" | "c" | null;
+  const kindLook = (proposal("t1489k") ?? "a") as "a" | "b" | "c";   // round 3: A is the default (owner pick); `t1489k:b|c` still shows the others
   const tone = kindLook && tier ? accessKindTone(tier) : null;
   if (kindLook && tone !== null) {
-    const kind = tone === "warning" ? palette.warning : palette.donor[tone];
+    const kind = { closed: palette.closed, restricted: palette.restricted, indigenous: palette.indigenous, private: palette.parcelPrivate }[tone];
     const words = { maxFontSizeMultiplier: capped ? 1 : undefined } as const;
     if (kindLook === "a") {
       return (
@@ -127,7 +127,7 @@ function TagRow({ frame, palette, place }: { frame: AccessFrame; palette: Palett
   const scale = useCappedScale();
   // (T1489 PROPOSAL, a web dev switch `?p=t1489:a|b|c|d`; none: today's row) a = fold two or more land tags into one, always ·
   // b = the same, only at a large OS text size · c = keep the chips, their words held at the normal size · d = fold, naming the kinds
-  const pick = proposal("t1489");
+  const pick = proposal("t1489") ?? "b";   // round 3: fold at large text only is the default
   const folds = pick === "a" || pick === "d" || (pick === "b" && scale >= 1.15);
   const fold = folds ? foldAccessTags(frame.tags, pick === "d" ? "names" : "count") : null;
   const loose = fold ? fold.loose : frame.tags;

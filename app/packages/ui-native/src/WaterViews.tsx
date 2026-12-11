@@ -273,7 +273,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const line = (words: string, testID: string) => <Text testID={testID} style={{ ...TYPE.body, color: palette.ink }}>{words}</Text>;
   const inSection = { alignItems: "center", paddingVertical: 8 } as const;
   // (T1508 PROPOSAL, web dev switch `?p=t1508:a|b|c|d`; none: today's) a lake's runs say that dams are not counted; a river says it once
-  const damPick = proposal("t1508") as LakeRunDamLook | null;
+  const damPick = (proposal("t1508") ?? "a") as LakeRunDamLook;   // round 3: the owner's pick (A) is the default
   const damLine = damPick && waterKind === "lake" ? LAKE_RUN_DAM_WORDS[damPick] ?? null : null;
   const tilesCaption = damPick && answers?.caption ? answers.caption.replace(DAM_SENTENCE, "").trim() || null : answers?.caption ?? null;
   const runsBody = !offered ? line(RUN_WORDS.notOffered, "info-not-offered")

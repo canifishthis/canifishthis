@@ -3,7 +3,7 @@
  * a little more modern so they dont just blend in") THE LAND TAG'S KIND, and which of the palette's own colours it wears. Pure:
  * the view maps a kind to a palette token; nothing here is a colour value. Kinds are the tags' tiers (accessTags `tier`).
  *
- *   no_access -> the warning amber (as now)   permit -> identity tone 1   reserve (Indigenous) -> tone 3   private -> tone 4
+ *   no_access -> the map's closed red   permit -> the map's permit amber   reserve (Indigenous) -> the map's Indigenous brown   private -> the map's private-land taupe
  *
  * The identity tones are the palette's categorical set (`Palette.donor`, held ΔE-clear of each other by `theme.test.ts`); the
  * words stay on the chip, so colour is only a second channel. Options (the owner picks one; the rest are deleted):
@@ -11,11 +11,13 @@
  *   b  outline and mark: the card ground, a 1.5 px frame in the kind, a small square mark of it before the words
  *   c  solid: the kind as the ground, the words in whichever of ink / card reads better on it
  */
-export type AccessKindTone = "warning" | 0 | 1 | 2 | 3;
+/** the map's own colour for each land kind (round 3, owner: "make sure the colors match the colors in map"): no access = the closed red
+ *  (`status.closed`), permit = the permit amber (`status.restricted`), Indigenous = `indigenous.fill`, private = `parcel.private` */
+export type AccessKindTone = "closed" | "restricted" | "indigenous" | "private";
 export type AccessTagLook = "a" | "b" | "c";
 
 export const accessKindTone = (tier: string): AccessKindTone | null =>
-  tier === "no_access" ? "warning" : tier === "permit" ? 0 : tier === "reserve" ? 2 : tier === "private" ? 3 : null;
+  tier === "no_access" ? "closed" : tier === "permit" ? "restricted" : tier === "reserve" ? "indigenous" : tier === "private" ? "private" : null;
 
 const channel = (h: string, i: number): number => {
   const v = parseInt(h.slice(i, i + 2), 16) / 255;

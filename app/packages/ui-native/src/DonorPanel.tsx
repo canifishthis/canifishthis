@@ -309,7 +309,7 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
         {theme ? <ScaleBar palette={palette} stops={rampOf(theme, vm.scale.ramp)} scale={vm.scale} /> : null}
         {(() => {
           // (T1517 PROPOSAL, web dev switch `?p=t1517:a|b|c`; none: today's two lines) the rank said once
-          const pick = proposal("t1517");
+          const pick = proposal("t1517") ?? "f";   // round 3: the owner's pick (C, rows) is the default
           const r = pick && pick.length === 1 && "abcdef".includes(pick) ? vm.rank?.[pick as "a"] ?? null : null;
           if (!r) return <>
             <Text style={{ ...TYPE.meta, color: palette.ink }}>{vm.sentence}</Text>

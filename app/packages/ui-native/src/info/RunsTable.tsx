@@ -44,7 +44,7 @@ function Swatch({ season, palette }: { season: Season; palette: Palette }) {
 export function RunsTableView({ table, fishImages, palette }: { table: RunsTable; fishImages?: FishImages; palette: Palette }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   // (T1508 round 2 PROPOSAL, `?p=t1508t:a|b|c`) brief first, the method and source text in closed folds
-  const tp = proposal("t1508t") as "a" | "b" | "c" | null;
+  const tp = (proposal("t1508t") ?? "a") as "a" | "b" | "c";   // round 3: A is the default
   const [f1, setF1] = useState(false);
   const [f2, setF2] = useState(false);
   const toggle = (name: string) => setOpen((s) => { const n = new Set(s); if (!n.delete(name)) n.add(name); return n; });
