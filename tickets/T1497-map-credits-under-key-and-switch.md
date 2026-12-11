@@ -33,3 +33,4 @@ What to do:
 - [x] 2026-12-10 — Which "i" (Q12) → "B's fold, with a better i". So the credits are B (they show, then fold to an "i" after 5 s or the first press) with a better-looking "i"; the "i" looks come in round 3.
 - [x] 2026-12-10 — Folded credits button look (Q21, round 3: A round "i" / B "i Credits" tag / C "©" square, all on a solid fill) → "i dont like solid background on it." None yet: looks without a solid fill come in round 4.
 - [x] 2026-12-10 — Folded credits button, no solid fill (Q33, round 4: D outlined round "i" / E bare "i" + halo / F bare "©" + halo) → "it isnt centered or anything maybe i in a square outline?". Round 5: a centred "i" in a square outline.
+- [x] 2026-12-10 — Folded credits button (Q40, round 5: A centred "i" in a square outline / B the same in a round outline) → "square but it is too busy with 2 ton..". Square, but one tone only (no light halo around the dark frame); round 6 shows one-tone looks.
