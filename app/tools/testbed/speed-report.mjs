@@ -92,6 +92,7 @@ export function main(argv, io = { gh, log: console.log, err: console.error }) {
   fs.writeFileSync(path.join(out, 'speed-report.md'), r.md);
   fs.writeFileSync(path.join(out, 'speed-report.json'), `${JSON.stringify(r.json, null, 1)}\n`);
   io.log(`speed-report: ${path.join(out, 'speed-report.md')}`);
+  for (const m of r.missing) io.err(`speed-report: MISSING vs previous: ${m.id} (was ${m.was} ${m.unit}) is not in this run`);
   for (const s of r.slower) io.err(`speed-report: SLOWER by ${Math.round(s.change * 1000) / 10} % (over the 10 % margin): ${s.id} (was ${s.was})`);
   if (r.nonsense.length) {
     for (const n of r.nonsense) io.err(`speed-report: NONSENSE ${n.id}: ${n.why}`);

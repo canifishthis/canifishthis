@@ -89,7 +89,12 @@ export function sanity(metrics) {
  */
 export function compare(metrics, previous, margin = MARGIN) {
   const prev = new Map((previous?.metrics ?? []).map((m) => [m.id, m]));
-  return metrics.map((m) => {
+  const now = new Set(metrics.map((m) => m.id));
+  // (T1524 review, W46) a metric the last report had and this run lacks is never dropped silently: an arm, a zoom or the
+  // tab bench that stopped running is said
+  const missing = [...prev.values()].filter((p) => !now.has(p.id))
+    .map((p) => ({ id: p.id, verdict: 'missing', change: null, was: p.value, label: p.label, unit: p.unit }));
+  return [...metrics.map((m) => {
     const p = prev.get(m.id);
     const base = Math.max(p?.value ?? NaN, m.floor ?? 0);
     if (!p || !(base > 0) || !Number.isFinite(m.value)) return { id: m.id, verdict: 'new', change: null, was: p?.value ?? null };
@@ -98,29 +103,31 @@ export function compare(metrics, previous, margin = MARGIN) {
     const noisy = m.spread > margin || (p.spread ?? 0) > margin;
     const verdict = noisy ? 'noisy' : change > margin ? 'slower' : change < -margin ? 'faster' : 'same';
     return { id: m.id, verdict, change: Math.round(change * 1000) / 1000, was: p.value };
-  });
+  }), ...missing];
 }
 
 const pct = (x) => (x === null || x === undefined ? '' : `${x > 0 ? '+' : ''}${Math.round(x * 1000) / 10} %`);
-const SAID = { slower: '**SLOWER**', faster: 'faster', same: 'same', noisy: 'no verdict: spread wider than 10 %', new: 'new (nothing to compare)' };
+const SAID = { missing: '**MISSING**: in the last report, not measured now', slower: '**SLOWER**', faster: 'faster', same: 'same', noisy: 'no verdict: spread wider than 10 %', new: 'new (nothing to compare)' };
 
-/** The report: { json, md, slower, nonsense }. `run`: { tag, build, device, previousTag }. */
+/** The report: { json, md, slower, missing, nonsense }. `run`: { tag, build, device, previousTag }. */
 export function report(run, metrics, previous, margin = MARGIN) {
   const nonsense = sanity(metrics);
   const verdicts = nonsense.length ? [] : compare(metrics, previous, margin);
   const by = new Map(verdicts.map((v) => [v.id, v]));
   const slower = verdicts.filter((v) => v.verdict === 'slower');
   const noisy = verdicts.filter((v) => v.verdict === 'noisy');
+  const missing = verdicts.filter((v) => v.verdict === 'missing');
   const json = { format: FORMAT, tag: run.tag, build: run.build, device: run.device, margin, previousTag: previous ? run.previousTag : null,
                  metrics, verdicts, nonsense };
   const head = nonsense.length ? `**FAILED the sanity check**: ${nonsense.length} number(s) make no sense; nothing was compared.`
     : !previous ? `No earlier release carries a speed report: these numbers are the first baseline.`
-    : slower.length ? `**${slower.length} metric(s) more than ${margin * 100} % slower** than ${run.previousTag}.`
-    : `Nothing more than ${margin * 100} % slower than ${run.previousTag}` + (noisy.length ? ` (${noisy.length} metric(s) too noisy for a verdict).` : '.');
-  const rows = metrics.map((m) => {
+    : (slower.length ? `**${slower.length} metric(s) more than ${margin * 100} % slower** than ${run.previousTag}.`
+      : `Nothing more than ${margin * 100} % slower than ${run.previousTag}` + (noisy.length ? ` (${noisy.length} metric(s) too noisy for a verdict).` : '.'))
+      + (missing.length ? ` **${missing.length} metric(s) of ${run.previousTag} not measured in this run** (missing vs previous).` : '');
+  const rows = [...metrics.map((m) => {
     const v = by.get(m.id);
     return `| ${m.label} | ${m.value} ${m.unit} | ${m.samples.join(', ')} | ${Math.round(m.spread * 1000) / 10} % | ${v?.was ?? ''} | ${pct(v?.change)} | ${v ? SAID[v.verdict] : ''} |`;
-  });
+  }), ...missing.map((v) => `| ${v.label} | not measured | | | ${v.was} ${v.unit} | | ${SAID.missing} |`)];
   const md = [`# Speed report: ${run.tag}`, '',
     `Build: ${run.build ?? 'unknown'}  `, `Device: ${run.device ?? 'unknown'}  `,
     `Compared with: ${previous ? run.previousTag : 'none'} · margin ${margin * 100} % (owner 2026-12-11) · lower is better except fps`, '',
@@ -129,5 +136,5 @@ export function report(run, metrics, previous, margin = MARGIN) {
     '| metric | median | runs | spread | before | change | verdict |', '|---|---|---|---|---|---|---|', ...rows, '',
     'Spread is (max - min) / median over the runs; a metric whose spread is wider than the margin gets no verdict. ' +
     'Bench: `node app/tools/testbed/run.mjs tab-times speed` (T1524).', ''].join('\n');
-  return { json, md, slower, nonsense };
+  return { json, md, slower, missing, nonsense };
 }

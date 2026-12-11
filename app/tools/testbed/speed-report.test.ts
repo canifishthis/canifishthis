@@ -64,6 +64,14 @@ describe("speed report (T1524)", () => {
     expect(v.find((x: { id: string }) => x.id === "pan.map.z12.p95").verdict).toBe("slower");
   });
 
+  it("(W46) a metric of the last report that this run lacks is said MISSING, never dropped", () => {
+    const fewer = bench(); fewer.pan = {};                                       // the pan arms did not run
+    const r = report({ tag: "v0.12.1-rc.1", previousTag: "v0.12.0-rc.1" }, metricsOf(fewer, null), baseline());
+    expect(r.missing.map((m: { id: string }) => m.id).sort()).toEqual(["pan.map.z12.fps", "pan.map.z12.p50", "pan.map.z12.p95"]);
+    expect(r.md).toMatch(/3 metric\(s\) of v0\.12\.0-rc\.1 not measured in this run/);
+    expect(r.md).toMatch(/\| Pan map, z12: median frame time \| not measured .*MISSING/);
+  });
+
   it("compares with the newest earlier report; a final with finals only", () => {
     const list = () => ["v0.12.1-rc.2", "v0.12.1-rc.1", "v0.12.0", "v0.12.0-rc.1", "v0.11.0", "data/r-1"];
     expect(earlierTags("v0.12.1-rc.2", list)).toEqual(["v0.12.1-rc.1", "v0.12.0", "v0.12.0-rc.1", "v0.11.0"]);
