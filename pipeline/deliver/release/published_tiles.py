@@ -51,7 +51,12 @@ REPO_PATH = "pipeline/deliver/release/published_tiles.json"
 #: r-cb33c6f1a341) or older atlases' sid spaces (r-0aec88ed3edb, r-cdf4f2afe5fe). Every other data/* tag carries the
 #: record as its release committed it, and HEAD's record must hold every build that one names (`not_held`): a build
 #: missing here would leave `tiles.compatible` wide, the direction T1276 exists to stop. Never add a tag to this list.
-PRE_RECORD_TAGS = frozenset({"data/r-0aec88ed3edb", "data/r-5fdc1a49235d", "data/r-cb33c6f1a341", "data/r-cdf4f2afe5fe"})
+PRE_RECORD_TAGS = frozenset({
+    "data/r-0aec88ed3edb",  # path-label: a git tag name (data/<r-id>), not a path
+    "data/r-5fdc1a49235d",  # path-label: a git tag name (data/<r-id>), not a path
+    "data/r-cb33c6f1a341",  # path-label: a git tag name (data/<r-id>), not a path
+    "data/r-cdf4f2afe5fe",  # path-label: a git tag name (data/<r-id>), not a path
+})
 
 
 def parse(text: str, where: str) -> Builds:
