@@ -1,10 +1,10 @@
 # T1513 — An in-season notice is one box that clearly opens and closes
 
-Status: OPEN — 0.12.1
+Status: IN REVIEW — 0.12.1; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1513 | in-season notice: header and text in one frame, an obvious open/close control, no dangling "· see" | OPEN | — | pictures, owner pick, build |
+| T1513 | in-season notice: header and text in one frame, an obvious open/close control, no dangling "· see" | IN REVIEW | 081e3685f | second-agent review (W69), then merge; owner looks in the 0.12.1 internal rc |
 
 Source: owner 2026-12-09, phone screenshot of Pitt River (Garibaldi Park boundary → Source) → Rules (0.12.0 Play
 internal, versionCode 52), verbatim: "Be more obvious one is under the other here Hard to tell it collapses it etc."
@@ -26,3 +26,7 @@ What to do:
 
 ## Owner
 - [x] 2026-12-10 — In-season notice (Q15: A Hide/Show at right / B button row at bottom / C big arrow at left) → "A: Hide/Show at right (Recommended)". A.
+- [ ] 2026-12-11 — Check the built pick on the 0.12.1 internal rc (pictures in the PR); merge follows a second-agent review.
+
+## Built (2026-12-11, lane L1 of the 0.12.1 sweep)
+- built (A): one box, the title said once, "Show" / "Hide" with a 20 px chevron at the header's right, the header a 48 px press; no "· see".

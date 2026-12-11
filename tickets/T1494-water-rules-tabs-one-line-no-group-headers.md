@@ -1,10 +1,10 @@
 # T1494 — The water's Rules page head is redesigned (name, day, sun times, part, tabs on one line); no small group headers
 
-Status: OPEN — 0.12.1
+Status: IN REVIEW — 0.12.1; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1494 | Rules page: a new page head (name, day picker, sun times, part, other parts, tabs on one line); no group headers | OPEN | — | proposal pictures, owner pick, build |
+| T1494 | Rules page: a new page head (name, day picker, sun times, part, other parts, tabs on one line); no group headers | IN REVIEW | 081e3685f | second-agent review (W69), then merge; owner looks in the 0.12.1 internal rc |
 
 Source: owner 2026-12-09, on a phone screenshot of Chehalis River (Rules tab, 0.12.0 Play internal, versionCode 52),
 verbatim: "Add ticket for 0.12.1 that removes the little headers in the specieis table in image here and also fixes
@@ -33,3 +33,7 @@ What to do:
 
 ## Owner
 - [x] 2026-12-10 — Rules page top (Q13, web 390/360@130%/1280, branch `proposal/0121-p1`: A day bar + joined tabs / B day box right + boxed tabs / C plain day line + underlined tabs) → "C: plain day line, underlined". C (first tab "Keep").
+- [ ] 2026-12-11 — Check the built pick on the 0.12.1 internal rc (pictures in the PR); merge follows a second-agent review.
+
+## Built (2026-12-11, lane L1 of the 0.12.1 sweep)
+- built (C): the part under the name in ink, one plain day line ("Today, Dec 10", sun times at its right), the tabs as words on one line with an ink bar under the picked one, first tab "Keep"; no SALMON / GAME FISH headers in the species list. The desktop side column is unchanged. The tabs grow from their words (a lone tab keeps a quarter of the row), so "Methods" is never cut at 320 px and 130 % text; the sun times sit outside the day's press, said as their own sentence.

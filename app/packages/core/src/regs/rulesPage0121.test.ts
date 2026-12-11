@@ -1,6 +1,6 @@
 // (0.12.1 Rules page picks: T1494 T1496 T1512 T1513 T1514) each new word as the angler reads it, the whole string (rule 33)
 import { describe, expect, it } from "vitest";
-import { LOCAL_WORDS, SPECIES_SHEET, WORDS, answerMark, keepHeadWord } from "./words";
+import { LOCAL_WORDS, SPECIES_SHEET, WORDS, answerMark } from "./words";
 import { LocalClosureUnnamed, levelOf, localClosureLine } from "./banner";
 import { INSEASON_WORDS } from "../inseason";
 import { placeRowsFor, saidOnce } from "../salmon";
@@ -54,9 +54,8 @@ describe("T1513: the notice box's open / close words", () => {
 });
 
 describe("T1514: one spelling of the answer's mark", () => {
-  it("the mark alone (drawn in its own space), and said with its word", () => {
+  it("the mark alone, drawn in its own space", () => {
     expect(["open", "release", "closed", "check", "varies"].map(answerMark)).toEqual(["✓", "✓", "✕", "", ""]);
-    expect([keepHeadWord("open", "Open"), keepHeadWord("closed", "Closed")]).toEqual(["✓ Open", "✕ Closed"]);
   });
 });
 

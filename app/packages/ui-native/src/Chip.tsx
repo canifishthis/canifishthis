@@ -10,14 +10,13 @@
  *
  * `tools/one-button.test.ts` refuses a chip typed out again (an accent-filled pill Pressable with the same padding).
  */
-import type { ComponentRef, ReactNode, Ref } from "react";
-import { View } from "react-native";
+import type { ReactNode } from "react";
 import { Text } from "./Text";
 import { Icon } from "./icons";
 import { Pressable } from "./Pressable";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "./type";
 import { hitProps } from "./regs/hit";
-import { GUTTER, type Palette } from "./theme";
+import { type Palette } from "./theme";
 
 export type ChipLook = "choice" | "day" | "toggle";
 
@@ -61,21 +60,5 @@ export function Chip({ palette, look, label, on, onPress, role = "radio", testID
       {leading}
       <Text maxFontSizeMultiplier={grow ? CAPPED_SCALE : LABEL_SCALE} style={words}>{label}</Text>
     </Pressable>
-  );
-}
-
-/**
- * (T1401, UI-SPEC 6.10) THE CHIP BAR: the `wash` strip a row of toggle chips sits on (the Rules page's Gear / Methods / Licence
- * tabs). The row wraps, so a larger text size drops a chip to the next line whole. The caller says what it is (`role`, `label`).
- */
-export function ChipBar({ palette, children, role, label, viewRef }: {
-  palette: Palette; children: ReactNode; role?: "tablist"; label?: string; viewRef?: Ref<ComponentRef<typeof View>>;
-}) {
-  return (
-    <View ref={viewRef} collapsable={false} accessibilityRole={role} accessibilityLabel={label}
-          style={{ paddingHorizontal: GUTTER, paddingVertical: 4, columnGap: 8, rowGap: 4, flexDirection: "row", flexWrap: "wrap",
-                   backgroundColor: palette.wash }}>
-      {children}
-    </View>
   );
 }

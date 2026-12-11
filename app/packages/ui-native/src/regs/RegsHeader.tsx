@@ -104,18 +104,19 @@ export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, si
 export function DayLine({ h, palette, onDate, sun }: { h: HeaderVM; palette: Palette; onDate: () => void; sun: SunDay | null }) {
   const dot = toneColour(palette, headerDotTone(h.dot));
   return (
-    <CoachSpot k="regs:date">
-      <RegsPress testID="regs-date" onPress={onDate} accessibilityRole="button" accessibilityLabel={h.dateAria} box={{ w: 44, h: 44 }}
-                 style={{ minHeight: 44, paddingHorizontal: GUTTER, flexDirection: "row", flexWrap: "wrap", alignItems: "center",
-                          justifyContent: "space-between", columnGap: SPACE.s2, rowGap: SPACE.s1 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
+    <View testID="regs-day-line" style={{ paddingHorizontal: GUTTER, flexDirection: "row", flexWrap: "wrap", alignItems: "center",
+                                          justifyContent: "space-between", columnGap: SPACE.s2 }}>
+      <CoachSpot k="regs:date">
+        <RegsPress testID="regs-date" onPress={onDate} accessibilityRole="button" accessibilityLabel={h.dateAria} box={{ w: 44, h: 44 }}
+                   style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
           <View testID="regs-dot" style={{ width: 8, height: 8, backgroundColor: dot }} />
           <Text maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.metaHeavy, { color: palette.accent }]}>{WORDS.DAY_LINE(h.dayWord, h.date)}</Text>
           <Icon name="expand" colour={palette.accent} size={16} />
-        </View>
-        {sun && <SunLine sun={sun} palette={palette} align="start" inline />}
-      </RegsPress>
-    </CoachSpot>
+        </RegsPress>
+      </CoachSpot>
+      {/* the sun beside the day, outside its press: said as its own sentence, never swallowed by the day's label */}
+      {sun && <SunLine sun={sun} palette={palette} align="start" inline />}
+    </View>
   );
 }
 
@@ -173,7 +174,7 @@ export function SunLine({ sun, palette, align, dateInset = 14, inline = false }:
   );
   return (
     <View testID="regs-sun" accessible accessibilityLabel={sun.aria}
-          style={{ flexDirection: "row", alignItems: "center", gap: 3, alignSelf: align === "end" ? "flex-end" : "flex-start",
+          style={{ flexDirection: "row", alignItems: "center", gap: 3, alignSelf: inline ? "center" : align === "end" ? "flex-end" : "flex-start",
                    // "end": tucked up into the name row's slack under the date
                    ...(inline ? {} : align === "end" ? { marginRight: dateInset, marginTop: -4, marginBottom: 4 }
                                        : { marginLeft: 6, marginTop: -6 }) }}>
@@ -318,7 +319,8 @@ export const TAB_BOX = { w: 28, h: 34 } as const;
  * (T1494, owner 2026-12-10 "C: underlined tabs", first tab "Keep") THE FOUR TABS ON ONE LINE at 360 px and large text: plain
  * words, each a quarter of the row (a page with fewer tabs keeps the same places: a closed water lists Keep alone), each a
  * 44 px press, a thick ink bar under the picked one (its words in ink, the others in the secondary colour). One label line
- * each, whole (`LABEL_PROPS`).
+ * each, whole (`LABEL_PROPS`): the tabs grow from their words' width, so a long word is never cut (T1201); a lone tab (a
+ * closed page's Keep) keeps a quarter of the row, never the whole of it.
  */
 const TAB_SHARE = "25%";
 function TabRow({ h, tabs, palette, onTab }: { h: HeaderVM; tabs: TabSource; palette: Palette; onTab: (t: Tab) => void }) {
@@ -332,7 +334,7 @@ function TabRow({ h, tabs, palette, onTab }: { h: HeaderVM; tabs: TabSource; pal
         return (
           <RegsPress key={t.tab} testID={`regs-tab:${t.tab}`} accessibilityRole="tab" aria-selected={on} accessibilityLabel={t.label}
                      onPress={() => onTab(t.tab)} box={{ w: 44, h: 44 }}
-                     style={{ width: TAB_SHARE, minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: SPACE.s1,
+                     style={{ ...(h.tabs.length === 1 ? { width: TAB_SHARE } : { flexGrow: 1 }), minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: SPACE.s1,
                               borderBottomWidth: 3, borderBottomColor: on ? palette.ink : palette.card }}>
             <Text {...LABEL_PROPS} style={[TYPE.metaHeavy, { color: on ? palette.ink : palette.sub }]}>{t.label}</Text>
           </RegsPress>

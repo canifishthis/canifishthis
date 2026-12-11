@@ -12,7 +12,7 @@ import { Text } from "../Text";
 import { SourceTag } from "./SourceTag";
 import Svg, { Polygon, Rect } from "react-native-svg";
 import { CLOSED_STRIPES, FLIES_STRIPES, UPRIGHT_STRIPES, stripes, type StripeSet } from "./stripes";
-import { answerMark, keepHeadWord, salmonStripAria, legendText, type SalmonDrawn, type SalmonStripVM, type StripVM } from "@app/core";
+import { answerMark, salmonStripAria, legendText, type SalmonDrawn, type SalmonStripVM, type StripVM } from "@app/core";
 import { useCappedScale } from "../textScale";
 import { TYPE } from "../type";
 import { GUTTER, SPACE, type Palette } from "../theme";
@@ -129,11 +129,14 @@ function Answer({ id, mark, word, tone, testID }: { id: string; mark: string; wo
   const scale = useCappedScale();
   const markW = MARK_W * scale;
   return (
-    <View testID={testID} accessible accessibilityLabel={[mark, word].filter(Boolean).join(" ")} style={{ flexDirection: "row", alignItems: "center" }}>
-      <Text testID={`${testID}:mark`} style={[TYPE.answer, { color: tone, width: markW }]}>{mark}</Text>
-      <Text style={[TYPE.answer, { color: tone, flexShrink: 1 }]}>{word}</Text>
+    <View>
+      {/* the mark is drawn, not said: the word says it (a screen reader reads "Open", never "check mark Open") */}
+      <View testID={testID} style={{ flexDirection: "row", alignItems: "center" }}>
+        <Text testID={`${testID}:mark`} aria-hidden style={[TYPE.answer, { color: tone, width: markW }]}>{mark}</Text>
+        <Text style={[TYPE.answer, { color: tone, flexShrink: 1 }]}>{word}</Text>
+      </View>
       {ctx && (
-        <Text aria-hidden pointerEvents="none" onLayout={(e) => ctx.report(id, markW + e.nativeEvent.layout.width)}
+        <Text testID={`${testID}:measure`} aria-hidden pointerEvents="none" onLayout={(e) => ctx.report(id, markW + e.nativeEvent.layout.width)}
               style={[TYPE.answer, { color: tone, position: "absolute", left: 0, top: 0, opacity: 0 }]}>{word}</Text>
       )}
     </View>
@@ -198,7 +201,7 @@ export function YearStrip({ strip, palette, title = null, hours = null, tag = nu
       <AnswerRow answer={<Answer id="game" mark={answerMark(strip.status)} word={status?.text ?? ""} tone={tone} testID={`st:${strip.status}`} />}
                  bar={(
         <View testID="strip-bar" style={{ height: H }} onLayout={(e) => bar.setW(e.nativeEvent.layout.width)}
-              accessible accessibilityRole="image" accessibilityLabel={[keepHeadWord(strip.status, status?.text ?? ""), ...rest.map((l) => l.text)].join(" ")}>
+              accessible accessibilityRole="image" accessibilityLabel={strip.line.map((l) => l.text).join(" ")}>
           {w > 0 && (
             <Svg {...bar.svg}>
               {rects.map((r) => <RunRect key={r.i} x={r.at} w={r.rw} bits={r.bits} palette={palette} />)}

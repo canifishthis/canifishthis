@@ -675,11 +675,8 @@ export const SYNOPSIS_WORDS = Object.freeze({
   cantShow: `Couldn’t show the ${RULE_BOOK} here.`,
 });
 
-/** The year strip's word beside the title: "✓ Open Jun 1 to Jul 15" when open, else the closed mark and the words. */
-export const keepHeadWord = (status: string, text: string): string => [answerMark(status), text].filter(Boolean).join(" ");
-
 /** (T1514) THE ANSWER'S MARK, one spelling for every calendar bar (the game-fish bar and the salmon bar): "✓" for an open
  *  (or release-only) day, "✕" for a closed one, none for any other answer. The screen draws it in its own space, apart from
- *  the word, so "Open" and "Closed" start at one place; said together the two read "✓ Open" (`keepHeadWord`). */
+ *  the word, so "Open" and "Closed" start at one place. It is drawn, never said: the word says it. */
 export const answerMark = (status: string): "✓" | "✕" | "" =>
   status === "open" || status === "release" ? "✓" : status === "closed" ? WORDS.CLOSED_MARK as "✕" : "";

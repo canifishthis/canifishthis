@@ -54,9 +54,8 @@ describe("(T820) <SalmonYearStrip> closed all year: the full closed bar", () => 
           expect(x! >= 0 && x! <= 300 && y! >= 0 && y! <= 10, xy).toBe(true);
         }
       }
-      // the words and the legend say it too
-      expect([screen.getByTestId("salmon-strip-st:closed").textContent, screen.getByTestId("strip-legend").textContent])
-        .toEqual(["✕Closed", "✕ Closed"]);
+      // the words say it; (T1514) a bar of one kind has no key: the answer says it
+      expect([screen.getByTestId("salmon-strip-st:closed").textContent, screen.queryAllByTestId("strip-legend-item").length]).toEqual(["✕Closed", 0]);
     });
   }
 

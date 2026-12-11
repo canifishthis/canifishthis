@@ -1,10 +1,10 @@
 # T1512 — A water closed by a local authority says who closed it (Lost Lagoon: the Vancouver Park Board, not the Synopsis)
 
-Status: OPEN — 0.12.1
+Status: IN REVIEW — 0.12.1; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1512 | a local closure's page names its authority and quote; never "B.C. SYNOPSIS" or "The B.C. Synopsis row ... reads" | OPEN | — | wording pick, build |
+| T1512 | a local closure's page names its authority and quote; never "B.C. SYNOPSIS" or "The B.C. Synopsis row ... reads" | IN REVIEW | 6e0273283, 081e3685f | second-agent review (W69), then merge; owner looks in the 0.12.1 internal rc |
 
 Source: owner 2026-12-09, phone screenshot of Lost Lagoon → Rules (0.12.0 Play internal, versionCode 52), verbatim:
 "Wasn't synopsis it is the municipal that has it closed."
@@ -33,3 +33,7 @@ What to do:
 
 ## Owner
 - [x] 2026-12-10 — Lost Lagoon (Q28: A name the board, quote it / B board in the tag / C local rule, no name) → "A: name the board, quote it (Recommended)". A: tag "LOCAL RULE", level "City park"; the pipeline adds the authority's short name to `cited`.
+- [ ] 2026-12-11 — Check the built pick on the 0.12.1 internal rc (pictures in the PR); merge follows a second-agent review.
+
+## Built (2026-12-11, lane L1 of the 0.12.1 sweep)
+- built (A): tag "Local rule", level "City park", line "The Vancouver Park Board closes Lost Lagoon: “…”"; the curated entry gets `short`, the pipeline ships it as `cited.body`. Shows after a data rebuild (answers step on); before it the line is today's, reported.

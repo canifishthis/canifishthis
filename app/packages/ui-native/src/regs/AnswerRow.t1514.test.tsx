@@ -39,7 +39,8 @@ describe("(T1514) the season block's head", () => {
       .toEqual(["Salmon and game fish", "B.C. Synopsis"]);
     const row = screen.getByTestId("answer-row");
     expect(row.contains(screen.getByTestId("strip-bar"))).toBe(true);
-    expect([screen.getByTestId("st:closed:mark").textContent, screen.getByTestId("st:closed").getAttribute("aria-label")]).toEqual(["✕", "✕ Closed"]);
+    expect([screen.getByTestId("st:closed:mark").textContent, screen.getByTestId("st:closed").textContent]).toEqual(["✕", "✕Closed"]);
+    expect(screen.getByTestId("st:closed:mark").getAttribute("aria-hidden")).toBe("true");   // drawn, not said: the word says it
     expect(screen.queryByTestId("calendar-date")).toBeNull();
     expect(screen.getByTestId("keep-strip").textContent).not.toMatch(/today/);
     expect(screen.getByTestId("calendar-axis").style.paddingLeft).toBe(`${GUTTER + 124 + 12}px`);
