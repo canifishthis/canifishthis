@@ -49,7 +49,8 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
    only; play-upload/testflight-distribute refuse them on promote/external; Closed gets the prod build anyway).
    Next 3: lane R (Sonnet, ../wt-t1493-r, branch ci/T1493-fixed-in) builds pipeline/feedback_fixed_in.py + a make rc
    step (`fixedin`, last) + `make fixed-in TAG=v<x.y.z>`: PR #793, read by the coordinator, ENQUEUED 12-11 (no second
-   review). Dry run on v0.12.0-rc.1: 10 rows -> `0.12.0 (pending, in rc.1)`; T1426/T1427 `#n` rows stay by hand.
+   review). First CI run red on a real guard (test_workflow_pins: test_rc.py named the docs-only feedback-log path);
+   fixed e1e2f97c5 (tests use ff.LOG), RE-ENQUEUED. Dry run on v0.12.0-rc.1: 10 rows -> `0.12.0 (pending, in rc.1)`; T1426/T1427 `#n` rows stay by hand.
    After it merges: Step 8 is done (bar T1521, later); tell the ticket.
    #789 PR builds: first real run untried. Next 4 is T1521 (later).
 2. Step 2 proof (old chat handed this over 12-10): re-measure over code PRs merged AFTER #788 (gate_report's
@@ -57,8 +58,11 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
    median 7.8 min; un-queued 5.5. If still > 6.4: fewer, longer shards (no GitHub Team: owner 12-10).
 3. Step 6 proof waits for the 0.12.1 staging release (owner told 12-10; a 0.12.0 data release only for the proof
    would cost hours: release/0.12.0 is 222 commits behind main).
-4. Then T1410 (data build speed), then 0.12.1.
+4. Owner 12-11 changed the order (#794, plan.md + ticket): step 13 (data build, T1410) and 0.12.1 UI run side by side
+   in TWO OTHER CHATS (prompts given; their pages: notes t1493-step13.md, release-0.12.1-ui.md; step 13 notes in
+   T1493-files/lane-s13.md). UI: all proposals picked first, one sweep; then one internal rc on the sped-up data build
+   tests both. This chat keeps only CI/CD: #793, #794, step 2 proof, and the T1493 ticket (still its only writer).
 
 ## Worktrees
-wt-t1493-r (#793):
+wt-t1493-r (#793), wt-t1493-order (#794):
 remove each after its PR merges and `git status` is clean.
