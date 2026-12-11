@@ -1,10 +1,10 @@
 # T1537 — The paused-map card overlaps the water page at largest text, and the fish switch still shows
 
-Status: OPEN — 0.12.1; found by the phone pictures of T1386's card after #824 (2026-12-11)
+Status: DONE — fix a01ca8d5f (PR open); 0.12.1; found by the phone pictures of T1386's card after #824 (2026-12-11)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1537 | The paused-map card overlaps the water page at largest text, and the fish switch still shows | OPEN | — | fix both, then the same phone pictures again (Android + iOS) |
+| T1537 | The paused-map card overlaps the water page at largest text, and the fish switch still shows | DONE | a01ca8d5f | — |
 
 Source: the 0.12.1 rest chat's phone shots of the T1386 paused card on main d132af5d5 (Android repack of 990de6608 and
 iOS full build), state forced locally (`EXPO_PUBLIC_REPORT_URL=off` + a cached `map-guard.json` on the device). Owner
