@@ -785,6 +785,8 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
         # (T1199 PR 2) the cut areas whose rule each part carries, for the end words ("Within" / "Outside … between")
         _side_channels.write_area_held(db, _area_holds, cov)
         del _area_holds
+        # (T1191) the catalogue's places and each part's share in them, for the place facts (`answers.place.facts`)
+        _side_channels.write_part_area(db, named_geo, build_dir, cov)
         _topology.write(db, named_geo, cov, mouths=_mouths, codes=_codes,
                         dfo_places=(_place_words, _chain_places) if _reaches is not None else None)
         del named_geo

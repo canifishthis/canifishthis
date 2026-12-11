@@ -20,6 +20,10 @@ export interface AppVersion {
   readonly sha: string | null;
   /** the ISO day the bundle was made, or null */
   readonly date: string | null;
+  /** (T1493 step 8) the release candidate this build is, "v0.12.0-rc.3", or null (no rc); not on screen yet (34d) */
+  readonly rc?: string | null;
+  /** (T1493 step 8) the data release the build shipped with, "r-5fdc1a49235d", or null; not on screen yet (34d) */
+  readonly dataRid?: string | null;
 }
 
 export interface Semver { major: number; minor: number; patch: number; pre: readonly string[] }
@@ -57,6 +61,8 @@ export interface AppVersionInputs {
   build?: string | undefined;
   sha?: string | undefined;
   date?: string | undefined;
+  rc?: string | undefined;
+  dataRid?: string | undefined;
 }
 
 /** The version this bundle states. Unstamped (a unit test): "0.0.0", every other part null. A malformed part throws. */
@@ -69,7 +75,11 @@ export function resolveAppVersion(i: AppVersionInputs): AppVersion {
   if (sha && !/^[0-9a-f]{7,40}$/.test(sha)) throw new Error(`git sha "${sha}" is not a hex commit id`);
   const date = i.date?.trim() || null;
   if (date && !isIsoDay(date)) throw new Error(`build date "${date}" is not an ISO day`);
-  return { version: v.replace(/^v/, ""), build: b ? Number(b) : null, sha: sha ? sha.slice(0, 7) : null, date };
+  const rc = i.rc?.trim() || null;
+  if (rc && !/^v\d+\.\d+\.\d+-rc\.\d+$/.test(rc)) throw new Error(`release candidate "${rc}" is not v<x.y.z>-rc.<n>`);
+  const dataRid = i.dataRid?.trim() || null;
+  if (dataRid && !/^r-[0-9a-f]+$/.test(dataRid)) throw new Error(`data release "${dataRid}" is not r-<hex>`);
+  return { version: v.replace(/^v/, ""), build: b ? Number(b) : null, sha: sha ? sha.slice(0, 7) : null, date, rc, dataRid };
 }
 
 /** About's line: "0.1.0 (build 3, a1b2c3d, 2026-10-28)"; the parts not stated are left out. */

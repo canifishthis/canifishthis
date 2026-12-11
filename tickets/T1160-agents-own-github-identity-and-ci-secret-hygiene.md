@@ -1,10 +1,10 @@
 # T1160 — Agents push with their own GitHub identity; production approval cannot be given by an agent; CI secrets and actions tightened
 
-Status: OPEN — before the ship workflow (T1133) can make production an approval click; the security review's findings join it
+Status: DROPPED — folded into T1493 (owner 2026-12-09: "kill all other cicd tickets and combine them"); its open work is in tickets/T1493-files/folded.md. Open owner lines moved to T1493 "Owner" on 2026-12-09.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1160 | Agents push with their own GitHub identity; production approval cannot be given by an agent; CI secrets and actions tightened | OPEN — before the ship workflow (T1133) can make production an approval click; the security review's findings join it | — | owner creates the identity (steps handed over); a build lane: environments, secrets moved, actions pinned by SHA, a workflow lint; the security review of 2026-11-25 night adds its list; M |
+| T1160 | Agents push with their own GitHub identity; production approval cannot be given by an agent; CI secrets and actions tightened | DROPPED | — | folded into T1493 (T1493-files/folded.md) |
 
 Source: the ship-workflow design pass of 2026-11-25 night (notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `ship-workflow-design.md`):
 agent sessions use the owner's `gh` login, and GitHub accepts any `repo`-scoped token of a required reviewer, so
@@ -32,4 +32,3 @@ Severity: high for the release path. Model: Opus. Size: M. Owner: the identity, 
 
 ## Owner
 
-- [ ] 2026-11-25 — Create the agents' GitHub identity and the scoped tokens when the steps are handed to you; turn Dependabot security updates and CodeQL back on (repo and org switches). Default until then: nothing changes and production stays behind CONFIRM_PROD.

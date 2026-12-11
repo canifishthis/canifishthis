@@ -1,10 +1,10 @@
 # T1135 — A lane that changes answers can run the release-backed tests on a side release before it merges
 
-Status: OPEN — the speed work (was 0.10.1): the follows from 48 to about 21 minutes; the pins in one file; resume
+Status: DROPPED — folded into T1493 (owner 2026-12-09: "kill all other cicd tickets and combine them"); its open work is in tickets/T1493-files/folded.md.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1135 | A lane that changes answers can run the release-backed tests on a side release before it merges | OPEN — the speed work (was 0.10.1): the follows from 48 to about 21 minutes; the pins in one file; resume | | 0.10.0 chat 2026-11-25 |
+| T1135 | A lane that changes answers can run the release-backed tests on a side release before it merges | DROPPED | | folded into T1493 (T1493-files/folded.md) |
 
 Source: the 0.10.0 chat, 2026-11-25 14:50. Not checked by the planning chat. Related: T1062, T1048, T1053, T666.
 

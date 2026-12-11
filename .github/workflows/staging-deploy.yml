@@ -1,0 +1,124 @@
+name: staging deploy
+
+# (T1493 step 9, spec: tickets/T1493-files/spec-staging-tags.md) THE STAGING WEB SITE AND FEEDS WORKER DEPLOY FROM THE RC
+# TAG (`vX.Y.Z-rc.N`), with no hand step. The rc run on the Mac has already put the release on staging R2 (G9); this reads
+# it, never builds it. The deploy scripts are the ones the Mac runs (deploy/staging/feeds.sh, site-all.sh), called, not
+# copied. STAGING ONLY: no production bucket, worker or site is named here (A7: prod stays on the Mac). Never a schedule.
+# Secrets live only in the GitHub Environment `staging` (G12), whose deployment tags are limited to v*-rc.*: no pull
+# request, merge group or branch run can reach them (this workflow has no such trigger). Each secret is in the env of
+# the ONE step that reads it (never job-level: pnpm install scripts and actions would see it).
+# The `tag` job resolves the tag to a sha once; the deploy jobs check out that sha, so a moved tag deploys nothing new.
+
+on:
+  push:
+    tags: ["v*-rc.*"]
+  workflow_dispatch:
+    inputs:
+      tag: { description: "the rc tag to deploy (vX.Y.Z-rc.N)", required: true, type: string }
+
+# a deploy in flight finishes; the next one waits its turn (never cancelled half way)
+concurrency: { group: staging-deploy, cancel-in-progress: false }
+
+permissions:
+  contents: read
+
+env:
+  TZ: America/Vancouver
+
+jobs:
+  # no secrets here: is it an rc tag, and is its commit on main or a release branch; outputs the commit, resolved once
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { sha: "${{ steps.t.outputs.sha }}" }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { ref: "refs/tags/${{ inputs.tag || github.ref_name }}", fetch-depth: 0 }
+      - id: t
+        name: The tag is an rc tag on main or a release branch
+        env: { TAG: "${{ inputs.tag || github.ref_name }}" }
+        run: |
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]] || { echo "::error::'$TAG' is not vX.Y.Z-rc.N"; exit 1; }
+          sha=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+          [[ $sha == "$(git rev-parse HEAD)" ]] || { echo "::error::checkout is not the tag's commit"; exit 1; }
+          for ref in $(git for-each-ref --format='%(refname)' refs/remotes/origin/main 'refs/remotes/origin/release/*'); do
+            if git merge-base --is-ancestor "$sha" "$ref"; then echo "$TAG = $sha, on $ref"; echo "sha=$sha" >> "$GITHUB_OUTPUT"; exit 0; fi
+          done
+          echo "::error::$TAG ($sha) is on neither main nor a release/* branch"; exit 1
+
+  # feeds.sh: the worker's vitest first (W46), the secret list (REPORT_SALT required), the gates, wrangler deploy, the feed jobs
+  feeds-worker:
+    needs: tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: staging
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { ref: "${{ needs.tag.outputs.sha }}", fetch-depth: 0 }
+      - uses: ./.github/actions/app-setup
+      - name: rclone
+        run: sudo apt-get install -y --no-install-recommends rclone
+      - name: The live staging release, from R2
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+        run: |
+          : "${R2_ACCESS_KEY_ID:?R2_ACCESS_KEY_ID is not set}" "${R2_SECRET_ACCESS_KEY:?R2_SECRET_ACCESS_KEY is not set}" "${CLOUDFLARE_ACCOUNT_ID:?CLOUDFLARE_ACCOUNT_ID is not set}"
+          export RCLONE_CONFIG_R2_ACCESS_KEY_ID=$R2_ACCESS_KEY_ID RCLONE_CONFIG_R2_SECRET_ACCESS_KEY=$R2_SECRET_ACCESS_KEY
+          export RCLONE_CONFIG_R2_ENDPOINT=https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com
+          deploy/staging/ci-release.sh
+      # (T1493 lane L) the worker's own secrets, on every deploy; only this step sees REPORT_SALT and NOTIFY_EMAIL_TO
+      - name: Worker secrets (deploy/staging/push-worker-secrets.sh)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          REPORT_SALT: ${{ secrets.REPORT_SALT }}
+          NOTIFY_EMAIL_TO: ${{ secrets.NOTIFY_EMAIL_TO }}
+        run: deploy/staging/push-worker-secrets.sh
+      - name: Feeds worker (deploy/staging/feeds.sh)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RUN_TOKEN: ${{ secrets.STAGING_RUN_TOKEN }}
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN is not set}" "${CLOUDFLARE_ACCOUNT_ID:?CLOUDFLARE_ACCOUNT_ID is not set}" "${RUN_TOKEN:?STAGING_RUN_TOKEN is not set}"
+          : "${R2_ACCESS_KEY_ID:?R2_ACCESS_KEY_ID is not set}" "${R2_SECRET_ACCESS_KEY:?R2_SECRET_ACCESS_KEY is not set}"
+          export RCLONE_CONFIG_R2_ACCESS_KEY_ID=$R2_ACCESS_KEY_ID RCLONE_CONFIG_R2_SECRET_ACCESS_KEY=$R2_SECRET_ACCESS_KEY
+          export RCLONE_CONFIG_R2_ENDPOINT=https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com
+          (umask 077; printf '%s' "$RUN_TOKEN" > app/workers/feeds/.run-token)
+          deploy/staging/feeds.sh
+
+  # site-all.sh: its cheap checks, the web export, the SEO build and its refusals, site.sh, the staging smoke
+  site:
+    needs: [tag, feeds-worker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: staging
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { ref: "${{ needs.tag.outputs.sha }}", fetch-depth: 0 }
+      - uses: ./.github/actions/app-setup
+      - name: rclone
+        run: sudo apt-get install -y --no-install-recommends rclone
+      - name: Staging site (ci-release.sh, then deploy/staging/site-all.sh)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN is not set}" "${CLOUDFLARE_ACCOUNT_ID:?CLOUDFLARE_ACCOUNT_ID is not set}"
+          : "${R2_ACCESS_KEY_ID:?R2_ACCESS_KEY_ID is not set}" "${R2_SECRET_ACCESS_KEY:?R2_SECRET_ACCESS_KEY is not set}"
+          export RCLONE_CONFIG_R2_ACCESS_KEY_ID=$R2_ACCESS_KEY_ID RCLONE_CONFIG_R2_SECRET_ACCESS_KEY=$R2_SECRET_ACCESS_KEY
+          export RCLONE_CONFIG_R2_ENDPOINT=https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com
+          deploy/staging/ci-release.sh
+          deploy/staging/site-all.sh

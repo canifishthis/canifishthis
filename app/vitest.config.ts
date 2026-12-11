@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 /**
  * Two projects, because the packages have different needs and one global environment
@@ -9,8 +9,9 @@ import { defineConfig } from "vitest/config";
  * at it here exercises the tree a browser actually runs — not a stub of it. Native-only
  * behaviour remains unproven by tests, which is a known gap rather than a covered one.
  */
-import { availableParallelism } from "node:os";
+import { availableParallelism, loadavg } from "node:os";
 import { fileURLToPath } from "node:url";
+import TimeSequencer from "./tools/vitest-time-sequencer.mjs";
 
 /**
  * (T80 item 6) Every test runs in BC time, whatever the machine's zone: the date/time tests (a spot's "at 09:00", the
@@ -18,6 +19,17 @@ import { fileURLToPath } from "node:url";
  * workers start, so each inherits it.
  */
 process.env.TZ = "America/Vancouver";
+
+/**
+ * (T1493 B1) THE WORKER CAP: 2 on CI; locally a third of the cores, fewer when the machine is busy (the cores minus the
+ * 1-minute load average, at least 2: the rule the push hook already used, `scripts/before_push.py` vitest_workers, now every
+ * local run's). vitest's own VITEST_MAX_FORKS / VITEST_MAX_THREADS still win over this for one run.
+ */
+function workers(): number {
+  if (process.env.CI) return 2;
+  const cores = availableParallelism();
+  return Math.min(Math.max(2, Math.floor(cores / 3)), Math.max(2, Math.floor(cores - loadavg()[0]!)));
+}
 
 const pkg = (name: string, entry = "src/index.ts") =>
   fileURLToPath(new URL(`packages/${name}/${entry}`, import.meta.url));
@@ -104,6 +116,13 @@ const inline = [
 ];
 
 /**
+ * (T1493 step 1) THE SLOW TIER: the `slow` project, files named `*.slow.test.{ts,tsx}` (the six system-text sweeps, 70-163 s
+ * each, and the T1042 year of descriptions). Out of `logic` and `render`, whose tests fail past 60 s (tools/test-time-cap.ts).
+ * A plain `pnpm run test` still runs all three projects; CI is to run it as a job of its own, `--project slow`.
+ */
+const SLOW = "**/*.slow.test.{ts,tsx}";
+
+/**
  * `.web.js` FIRST — this is platform-extension resolution, the thing every react-native-web
  * bundler does and vite does not.
  *
@@ -127,7 +146,14 @@ export default defineConfig({
     // other lanes' jobs shared it: the whole suite exited 1 with every test passed (L21, L22, L23; reproduced with 16
     // CPU hogs beside it, load average 62). Half leaves the main process and the machine room; a real failure, and any
     // other unhandled error, still fails the run.
-    maxWorkers: process.env.CI ? 2 : Math.max(2, Math.floor(availableParallelism() / 2)),
+    // (T1493 B1, 2026-12-09) A THIRD OF THE CORES, FEWER UNDER LOAD (`workers` above), so gates run side by side. Half each
+    // (9 + 9 on this 18-core Mac) reproduced the same "Timeout calling onTaskUpdate" with all 10,906 tests passed in one of
+    // two whole suites run at once; a third passed both alone, but two full gates beside other lanes' gates (load 85-116)
+    // still starved a main process and timed a 40 s test out: the cap follows the load, as the push hook's did.
+    maxWorkers: workers(),
+    // (T1493 lane A) CI's `--shard=i/N` legs are cut by measured time (tools/vitest-times.json), not by file count:
+    // tools/vitest-time-sequencer.mjs. Only the shard cut changes; a run without --shard is untouched
+    sequence: { sequencer: TimeSequencer },
     projects: [
       {
         // 30 s, not vitest's 5: the regs parity suites walk all 134 golden states over the live release in one test,
@@ -136,12 +162,16 @@ export default defineConfig({
         test: { name: "logic", environment: "node", server: { deps: { inline } }, testTimeout: 30_000,
                 include: ["packages/core/**/*.test.ts", "packages/data/**/*.test.ts",
                           "packages/ui/**/*.test.ts", "packages/map/**/*.test.ts",
-                          "conformance/**/*.test.ts", "tools/**/*.test.ts"] },
+                          "conformance/**/*.test.ts", "tools/**/*.test.ts"],
+                exclude: [...configDefaults.exclude, SLOW], setupFiles: ["./tools/test-time-cap.ts"] },
         resolve: { alias, extensions },
       },
       {
-        test: { name: "render", environment: "jsdom", server: { deps: { inline } },
-                setupFiles: ["./tools/render-setup.ts"],
+        // (T1493 B1) 30 s, as the logic tier (vitest's 5 s timed a palette test out at 5108 ms under a gate's load, T1300 E);
+        // a test over 60 s outside the slow tier is its own fault (audit2.md), not the machine's
+        test: { name: "render", environment: "jsdom", server: { deps: { inline } }, testTimeout: 30_000,
+                setupFiles: ["./tools/render-setup.ts", "./tools/test-time-cap.ts"],
+                exclude: [...configDefaults.exclude, SLOW],
                 // @app/ui is arithmetic and runs in node, EXCEPT its hooks: a hook has to be
                 // mounted to be proved, and the one bug that reached a browser was a render
                 // loop no unit test could see.
@@ -151,6 +181,12 @@ export default defineConfig({
                           "packages/map/**/*.render.test.tsx",
                           // back, everywhere: the app's own wiring (systemBack.native / .web) driving the real Shell
                           "apps/mobile/**/*.test.{ts,tsx}"] },
+        resolve: { alias, extensions },
+      },
+      {
+        // (T1493 step 1) the slow tier: no 60 s cap; each file sets its own environment (the sweeps are jsdom + Chrome)
+        test: { name: "slow", environment: "node", server: { deps: { inline } }, testTimeout: 30_000,
+                include: ["tools/" + SLOW] },
         resolve: { alias, extensions },
       },
     ],

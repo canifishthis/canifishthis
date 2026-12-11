@@ -234,7 +234,18 @@ def decoded(side, tmp_path_factory):
     model = E.decode(json.loads(raw), data)
     rules = T.Rules({i: T.rule_of(sub["rules"][rid]) for i, rid in enumerate(sub["rule_ids"])})
     st.close()
-    return model, mini_chain.trout_inputs(tmp_path_factory), rules, down_readers(model, sub, rules)
+    return model, mini_chain.trout_inputs(tmp_path_factory), rules, down_readers(model, sub, rules), key_names(model, sub)
+
+
+def key_names(model, sub: dict):
+    """(T883) per key, its waters' names as the build hands them to the table (`answers._trout_compose_key` `names`)."""
+    got: dict = {}
+    for item, ks in model.parts.items():
+        nm = (sub["waters"].get(item) or {}).get("name")
+        for k in set(ks):
+            if k is not None and nm:
+                got.setdefault(k, []).append(nm)
+    return lambda k: tuple(got.get(k, ()))
 
 
 def down_readers(model, sub: dict, rules):
@@ -254,7 +265,7 @@ def test_every_trout_cell_decodes_to_the_model_and_is_the_builders(decoded):
     """Each shipped cell is the builder's table over the rows it read (before the cut: `mini_chain.trout_inputs`), NULL
     exactly per Q-D3, every fish said once. (That the shipped rows are those rows cut over is
     `test_t810_cutover.test_every_row_the_table_does_not_cover_is_the_cards_row`.)"""
-    model, pre, rules, down_of = decoded
+    model, pre, rules, down_of, names_of = decoded
     n = 0
     nulls = 0
     lines = 0
@@ -263,7 +274,8 @@ def test_every_trout_cell_decodes_to_the_model_and_is_the_builders(decoded):
         rows, disp, lic = (pre.sections[s][k] for s in ("rows", "display", "licence"))
         cells = model.sections["trout"][k]
         assert len(cells) == len(starts)
-        built = T.compose_key(rows, disp, starts, model.moments[k], rules, licences=lic, down=down_of(k))
+        built = T.compose_key(rows, disp, starts, model.moments[k], rules, licences=lic, down=down_of(k),
+                              names=names_of(k))
         lines += sum(1 for f in built if f for b in f["table"]["boxes"] for r in b["rows"] if r.get("down"))
         want = [None if f is None else json.loads(json.dumps(f, ensure_ascii=False)) for f in built]
         assert cells == want, k
@@ -333,8 +345,13 @@ def test_a_whole_key_compose_that_adds_a_day_cut_stops_the_build(mini, monkeypat
     are equal get the same table. A builder that answered them differently stops the build; the mutation pin lets it."""
     k, f, d, lic = _key_with_two_equal_segments(mini)
 
+    class Facts(dict):
+        def get(self, key, default=None):                                 # (T883) every rule's title, for the rail
+            return ("quota", key)
+
     class Ctx:
-        cache = {"trout_rules": mini.rules, "key_trib": frozenset()}      # (T892) no rule walked: no row line
+        cache = {"trout_rules": mini.rules, "key_trib": frozenset(),      # (T892) no rule walked: no row line
+                 "trout_down_facts": Facts()}
     vals = {"rows": [f, copy.deepcopy(f)], "display": [d, d], "licence": [lic, lic]}
     assert len(A._trout_compose_key(vals, [1, 100], None, Ctx())) == 2
     real = T.compose_key

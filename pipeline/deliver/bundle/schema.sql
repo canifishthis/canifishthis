@@ -1327,6 +1327,19 @@ CREATE TABLE part_area_held (ord INTEGER NOT NULL, part_ix INTEGER NOT NULL, are
 -- (T1199 PR 2, review) every cut area a part's end can name (a region aside), holding water or not: the vocabulary the
 -- answers step checks each `area:<name>` end token of a stretch between two crossings against (`part.area_key`)
 CREATE TABLE cut_area (area TEXT PRIMARY KEY) WITHOUT ROWID;
+-- (T1191) THE CATALOGUE'S PLACES, as the place facts name them (`side_channels.area_place_rows`): every area of
+-- `area_catalog.gpkg` that is a place: one the atlas cuts at (not a region, MU group or sign zone), or a
+-- membership-only park, WMA, ecological reserve or national park (`MEMBERSHIP_PLACES`). `area_id` the catalogue's own
+-- key (`area:<kind>:<slug>`, the one a rule's extent names), `name` its catalogue name (the one `part_area_held`,
+-- `part_inside` and the `area:<name>` end tokens carry), `kind` the catalogue kind, `cut` 1 where the atlas cuts at it.
+CREATE TABLE area_place (area_id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL,
+                         cut INTEGER NOT NULL CHECK (cut IN (0, 1))) WITHOUT ROWID;
+-- (T1191) THE SHARE OF A PART IN AN AREA, measured on its shapes (`side_channels.part_area_rows`): every listed part
+-- against every membership-only place of `area_place`, and a part of a water that is not a stream (a lake is never
+-- cut) against the cut places too; a stream's cut areas are binary, said by `part_area_held` (T1199: the cut decides).
+-- `share`: its lines' length share, or (no lines) its polygons' area share; a row only from `PART_AREA_MIN` up.
+CREATE TABLE part_area (ord INTEGER NOT NULL, part_ix INTEGER NOT NULL, area_id TEXT NOT NULL, share REAL NOT NULL,
+                        PRIMARY KEY (ord, part_ix, area_id)) WITHOUT ROWID;
 CREATE TABLE part_inside (ord INTEGER NOT NULL, part_ix INTEGER NOT NULL, area TEXT NOT NULL, share REAL NOT NULL,
                           how TEXT NOT NULL CHECK (how IN ('inside', 'at')), cut INTEGER NOT NULL CHECK (cut IN (0, 1)),
                           PRIMARY KEY (ord, part_ix)) WITHOUT ROWID;

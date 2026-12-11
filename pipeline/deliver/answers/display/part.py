@@ -257,6 +257,22 @@ def area_short(words: str) -> str:
     return words
 
 
+#: (T1191, owner 2026-11-26: '"of Canada" dropped') the national park's short form, said only by the place facts'
+#: `display.areas` (`area_place_words`); the legacy name and subtitle words (`end_name`) keep their words until the composer
+#: replaces them (T1191 step 6 deletes those hand lists)
+OF_CANADA = (re.compile(r"\s+of Canada\b", re.I), "")
+
+
+def area_place_words(name: str) -> Dict[str, str]:
+    """(T1191) THE ONE TABLE OF AN AREA'S WORDS, for `display.areas`: `long` its catalogue name as a reader sees it
+    (`place_names.area_display`, the map's label), `short` the form every place word says — the ecological reserve's
+    "Eco Reserve" (`eco_reserve`), "WMA" (`area_short`) and "of Canada" dropped (`OF_CANADA`)."""
+    from pipeline.deliver.bundle.place_names import area_display
+    long = area_display(name)
+    short = area_short(eco_reserve(OF_CANADA[0].sub(OF_CANADA[1], long)))
+    return {"long": long, "short": " ".join(short.split())}
+
+
 #: a lake edge and another split id of one water this close (km, the export's own two decimals) stand at ONE place
 #: (`end_name`'s "(km …)"): the lake edge is in no `same_place_as` group (`bundle.spans._clashes` skips edges)
 ONE_PLACE_KM = 0.05

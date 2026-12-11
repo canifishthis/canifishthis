@@ -4,7 +4,7 @@
  */
 import { useMemo } from "react";
 import type { ItemId, NameHit, PlaceHit, PointerHit, WaterSource, SectionId, Water } from "@app/data";
-import { buildSearchIndex, queryIndex, type AreaAsk, type IndexWater, type SearchIndex } from "@app/core";
+import { buildSearchIndex, queryIndex, sameNameOfIndex, type AreaAsk, type IndexWater, type SearchIndex } from "@app/core";
 import type { StreamPlace } from "@app/data/regs/place";
 import { useAsync, useDebounced, type Async } from "../async";
 import { askOnce, peekAnswer } from "../answers";
@@ -101,6 +101,34 @@ export function searchIndexOf(source: WaterSource): Promise<WaterIndex> {
     p.catch(() => { if (INDEXES.get(source) === p) INDEXES.delete(source); });
   }
   return p;
+}
+/**
+ * (T1425 pick B) THE SHARED-NAME LINES, once per source: item -> "Cariboo · near 100 Mile House" for every water whose
+ * name another shares (`sameNameOfIndex` over the search index and `itemPoints`). A water of its own name is absent. A
+ * failed read is not cached (as the index).
+ */
+/** a source's number in a hook's key: a new source (another release) asks again */
+const SOURCE_IDS = new WeakMap<WaterSource, number>();
+let nextSourceId = 0;
+export const idOfSource = (s: WaterSource): number => {
+  let i = SOURCE_IDS.get(s);
+  if (i === undefined) SOURCE_IDS.set(s, i = ++nextSourceId);
+  return i;
+};
+const SAME_NAMES = new WeakMap<WaterSource, Promise<ReadonlyMap<string, string>>>();
+export function sameNameLinesOf(source: WaterSource): Promise<ReadonlyMap<string, string>> {
+  let p = SAME_NAMES.get(source);
+  if (!p) {
+    p = Promise.all([searchIndexOf(source), source.itemPoints()]).then(([ix, pts]) => sameNameOfIndex(ix.waters, pts, ix.places));
+    SAME_NAMES.set(source, p);
+    p.catch(() => { if (SAME_NAMES.get(source) === p) SAME_NAMES.delete(source); });
+  }
+  return p;
+}
+/** (T1425 pick B) The line under a water's name where its name is shared, else null (`sameNameLinesOf`). */
+export function useSameNameLine(source: WaterSource, item: ItemId | null): Async<string | null> {
+  return useAsync(() => (item ? sameNameLinesOf(source).then((m) => m.get(item) ?? null) : Promise.resolve(null)),
+                  `same-name:${idOfSource(source)}:${item ?? ""}`, item !== null);
 }
 /** Start building the index before the reader types (search opens): the first keystroke then finds it ready. */
 export function warmSearchIndex(source: WaterSource): void {

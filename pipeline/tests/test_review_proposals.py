@@ -17,6 +17,8 @@ Reads the checked-in catalogue / DFO / splits.json (copied into temp dirs) and n
 """
 from __future__ import annotations
 
+import gzip
+import hashlib
 import json
 import subprocess
 import sys
@@ -94,6 +96,22 @@ def owner_marks() -> list[M.Mark]:
 #: the commit the owner's 2026-10-27 marks were made against: every one of them was APPLIED after it
 #: (8459fa16..897b96f4, Hatzic held), so the live files no longer yield these proposals
 MARKED_AT = "2bd29a26"
+#: (T1493 / T1265 3) THE OLD FILES THESE TESTS READ, FROZEN: `fixtures/review_frozen/<commit>/*.gz`, named in its
+#: `manifest.json` with the git blob id each had at that commit, which the bytes must hash to. They were read with
+#: `git show <commit>:<path>`, and CI's blob:none clone fetched the blob lazily: that fetch failed once (#366, exit 128).
+FROZEN = Path(__file__).parent / "fixtures" / "review_frozen"
+FROZEN_MANIFEST = json.loads((FROZEN / "manifest.json").read_text())   # "<commit>:<path>" -> its file, its blob id
+
+
+def _frozen(commit: str, rel: str) -> bytes:
+    """`rel` as it stood at `commit`, from the frozen copy; its bytes must hash to the blob id git gave it there"""
+    entry = FROZEN_MANIFEST[f"{commit}:{rel}"]
+    data = gzip.decompress((FROZEN / entry["file"]).read_bytes())
+    assert hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() == entry["blob"], \
+        f"{rel}: the frozen copy is not {commit}'s blob"
+    return data
+
+
 #: (T324) the curated paths as they were named at MARKED_AT
 PRE_T324 = (("data/curated/regulations/synopsis/", "data/curated/regulations/entries/catalogue/"),
             ("data/curated/dfo_salmon/places/", "data/curated/regulations/entries/dfo_salmon/"),
@@ -107,9 +125,7 @@ def _as_marked(path: Path, dst: Path) -> None:
         if rel.startswith(now):
             rel = then + rel[len(now):]
             break
-    got = subprocess.run(["git", "show", f"{MARKED_AT}:{rel}"], cwd=P.REPO, capture_output=True,
-                         check=True)
-    dst.write_bytes(got.stdout)
+    dst.write_bytes(_frozen(MARKED_AT, rel))
 
 
 def _trout_scope_as_today(path: Path) -> None:
@@ -439,8 +455,7 @@ T524_AT = "355ef4cc8"
 
 def _at_t524(path: Path, dst: Path) -> None:
     rel = under_test.repo_path(path)
-    dst.write_bytes(subprocess.run(["git", "show", f"{T524_AT}:{rel}"], cwd=P.REPO, capture_output=True,
-                                   check=True).stdout)
+    dst.write_bytes(_frozen(T524_AT, rel))
 
 
 @pytest.fixture()

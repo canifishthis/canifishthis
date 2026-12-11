@@ -43,8 +43,10 @@ on:
 
 # (T543) a newer push to the same ref supersedes the run in flight
 concurrency:
-  group: app-${{ github.ref }}
-  cancel-in-progress: true
+  # (T1493 A3) a newer push to a pull request supersedes its run in flight; a merge group and a push to main or a
+  # release branch are NEVER cancelled or queued behind another: each such run is its own group (its run id)
+  group: app-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -64,7 +66,7 @@ jobs:
     outputs: { run: "${{ steps.c.outputs.run }}", suites: "${{ steps.c.outputs.suites }}" }
     steps:
       # full history, no file contents: the PR's merge base must be in the clone
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none" }
       - id: c
         uses: ./.github/actions/changes
@@ -81,7 +83,7 @@ jobs:
     steps:
       # FULL history, no file contents (a partial clone): tools/check-tickets.mjs scans the commit subjects for ticket ids
       # (a shallow clone has one); the blobs of old commits are never read
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none" }
       - uses: ./.github/actions/app-setup
       # THE SAME GATES AS A LAPTOP (P03): tickets → anchors → changelog → boundaries → platform → style → colours →
@@ -92,7 +94,7 @@ jobs:
       - name: pnpm run check:fast (every app gate)
         run: pnpm run check:fast
 
-  # (T866 S1) THE APP SUITE ON 4 RUNNERS: vitest's own `--shard=i/N` (its files sliced by path hash), each leg on 2
+  # (T866 S1) THE APP SUITE ON N RUNNERS (6 since T1493 A3): vitest's own `--shard=i/N` (cut by measured time since T1493), each leg on 2
   # workers as before (vitest.config.ts). One runner took 21 min. N is the matrix's length, typed once (strategy.job-total);
   # fail-fast off, so a failing leg hides no other. `app ok` needs `vitest`, whose result is every leg's: a failed or
   # cancelled leg fails it. Each leg first proves the N slices are a partition of the unsharded file list (no file run
@@ -103,7 +105,10 @@ jobs:
     name: vitest (${{ matrix.shard }}/${{ strategy.job-total }})
     strategy:
       fail-fast: false
-      matrix: { shard: [1, 2, 3, 4] }
+      # (T1493 A3) 6 legs (4 before): the slowest of 4 ran 469-532 s of vitest and set the PR's wall (baseline.md).
+      # (T1493 lane A) the legs are cut by measured time (app/tools/vitest-time-sequencer.mjs, vitest-times.json), not
+      # by vitest's equal file counts: refresh the times with `node tools/vitest-shards.mjs --write-times <reports>`
+      matrix: { shard: [1, 2, 3, 4, 5, 6] }
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -111,17 +116,70 @@ jobs:
         working-directory: app
     steps:
       # full history: tools/check-tickets.test.ts reads the commit subjects (see `gates`)
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none" }
       - uses: ./.github/actions/app-setup
       - name: every test file is in exactly one shard
-        run: node tools/vitest-shards.mjs ${{ strategy.job-total }}
-      - name: pnpm run test (this leg's shard of the app suite)
-        run: pnpm run test --shard=${{ matrix.shard }}/${{ strategy.job-total }} --reporter=default --reporter=json --outputFile.json=../vitest-shard.json
+        run: node tools/vitest-shards.mjs ${{ strategy.job-total }} --project logic --project render
+      # (T1493 A item 4) through tools/vitest-rpc-rerun.mjs: the leg runs once more ONLY when every test passed and the
+      # only errors were vitest's worker RPC timeout (G14: a failed test is never rerun); its report is the deciding run's
+      - name: vitest (this leg's shard of the app suite; one rerun only for the worker RPC timeout)
+        run: node tools/vitest-rpc-rerun.mjs --project logic --project render --shard=${{ matrix.shard }}/${{ strategy.job-total }} --json-out ../vitest-shard.json
       # whether the tests passed or not: a leg that ran other files than its slice says so
       - name: this leg ran exactly its shard's files
         if: ${{ !cancelled() }}
-        run: node tools/vitest-shards.mjs ${{ strategy.job-total }} --ran ${{ matrix.shard }} ../vitest-shard.json
+        run: node tools/vitest-shards.mjs ${{ strategy.job-total }} --project logic --project render --ran ${{ matrix.shard }} ../vitest-shard.json
+      # (T1493 step 0) every test's time, kept per shard for balancing (step 2) and the 15 slowest on the job's summary
+      - name: Slowest tests on the summary
+        if: ${{ !cancelled() }}
+        run: python3 ../scripts/gate_log.py slowest ../vitest-shard.json
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with: { name: "timings-app-${{ matrix.shard }}-${{ github.run_id }}", path: vitest-shard.json,
+                retention-days: 30, if-no-files-found: warn, overwrite: true }
+
+  # (T1493 step 2) THE SLOW TIER ON ITS OWN LEGS: the `slow` project (`app/tools/**/*.slow.test.ts`, the system-text sweeps and
+  # the SEO year of descriptions: 47-144 s a file, no 60 s cap) is out of `vitest` above (`--project logic --project render`)
+  # so its few big files do not set those legs' floor. Same cut by measured time, same partition proof (`--project slow`).
+  vitest-slow:
+    needs: changes
+    if: needs.changes.outputs.suites == 'true'
+    name: vitest slow (${{ matrix.shard }}/${{ strategy.job-total }})
+    strategy:
+      fail-fast: false
+      # (T1493 step 2) THE SLOW TIER (`slow` project: the *.slow.test.ts system-text sweeps, 47-144 s a file, 650 s in all) on
+      # 2 legs of its own, so the 6 above hold only the fast files. Same cut by time; `app ok` needs it like `vitest`.
+      # (T1493 lane A) the legs are cut by measured time (app/tools/vitest-time-sequencer.mjs, vitest-times.json), not
+      # by vitest's equal file counts: refresh the times with `node tools/vitest-shards.mjs --write-times <reports>`
+      matrix: { shard: [1, 2] }
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      # full history: tools/check-tickets.test.ts reads the commit subjects (see `gates`)
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { fetch-depth: 0, filter: "blob:none" }
+      - uses: ./.github/actions/app-setup
+      - name: every slow-tier file is in exactly one shard
+        run: node tools/vitest-shards.mjs ${{ strategy.job-total }} --project slow
+      # (T1493 A item 4) through tools/vitest-rpc-rerun.mjs: the leg runs once more ONLY when every test passed and the
+      # only errors were vitest's worker RPC timeout (G14: a failed test is never rerun); its report is the deciding run's
+      - name: vitest (this leg's shard of the slow tier; one rerun only for the worker RPC timeout)
+        run: node tools/vitest-rpc-rerun.mjs --project slow --shard=${{ matrix.shard }}/${{ strategy.job-total }} --json-out ../vitest-shard.json
+      # whether the tests passed or not: a leg that ran other files than its slice says so
+      - name: this leg ran exactly its shard's files
+        if: ${{ !cancelled() }}
+        run: node tools/vitest-shards.mjs ${{ strategy.job-total }} --project slow --ran ${{ matrix.shard }} ../vitest-shard.json
+      # (T1493 step 0) every test's time, kept per shard for balancing (step 2) and the 15 slowest on the job's summary
+      - name: Slowest tests on the summary
+        if: ${{ !cancelled() }}
+        run: python3 ../scripts/gate_log.py slowest ../vitest-shard.json
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with: { name: "timings-app-slow-${{ matrix.shard }}-${{ github.run_id }}", path: vitest-shard.json,
+                retention-days: 30, if-no-files-found: warn, overwrite: true }
 
   bundles:
     needs: changes
@@ -132,7 +190,7 @@ jobs:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: ./.github/actions/app-setup
         with: { python: "false" }
       # Nothing in the gates or the tests bundles anything. Metro's monorepo resolution, the react-native-web
@@ -162,20 +220,32 @@ jobs:
   ok:
     name: app ok
     if: always()
-    needs: [changes, gates, vitest, bundles]
+    needs: [changes, gates, vitest, vitest-slow, bundles]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # (T1493 step 0) actions: read, for the gate log's job times (scripts/gate_log.py ci-run)
+    permissions: { contents: read, actions: read }
     steps:
-      - uses: actions/checkout@v5
-        with: { sparse-checkout: scripts/ci_paths.py, sparse-checkout-cone-mode: false }
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { sparse-checkout: "scripts/ci_paths.py\nscripts/gate_log.py", sparse-checkout-cone-mode: false }
       - name: Every job passed or was skipped
         env: { NEEDS: "${{ toJSON(needs) }}" }
         run: python3 scripts/ci_paths.py verdict
+      # (T1493 step 0) one gate-log line per job of this run (scripts/gate_log.py: seconds, result, attempt), as a table
+      # on the run's summary page and kept 90 days; measurement only, it never changes the verdict above
+      - name: Gate log
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: GATE_TREE=$(git rev-parse 'HEAD^{tree}') python3 scripts/gate_log.py ci-run app
+      - if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with: { name: "gate-log-app-${{ github.run_id }}-${{ github.run_attempt }}", path: "${{ runner.temp }}/gate-log.jsonl",
+                retention-days: 90, if-no-files-found: warn, overwrite: true }
       # (T1430) a green pull request run leaves the tree it passed, so a merge group of that very tree does not run the
       # long suites again (scripts/ci_paths.py `suites`). Only after the verdict above passed, and only when they ran.
       - id: t
         if: github.event_name == 'pull_request' && needs.changes.outputs.suites == 'true'
         run: git rev-parse 'HEAD^{tree}' | tee tree.txt | sed 's/^/tree=/' >> "$GITHUB_OUTPUT"
       - if: steps.t.outputs.tree != ''
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with: { name: "green-app-${{ steps.t.outputs.tree }}", path: tree.txt, retention-days: 7, overwrite: true }

@@ -15,7 +15,7 @@
  * whose `runs` hold two pieces — the stretch from the Slesse Creek signs to the Ecological Reserve, broken by Chilliwack
  * Lake — becomes two parts at the lake: the lower one ends at `lake_outlet:<lake>`, the upper one starts at
  * `lake_inlet:<lake>` (both already end tokens of `display.ends`), with a mark between them. Every row that names the
- * water's parts follows: `part` (the parts above it renumbered, a new `ord`, the `runs` split), `part_section`,
+ * water's parts follows: `part` (the parts above it renumbered, a new `ord`, the `runs` split), `part_place`, `part_section`,
  * `part_line`, `part_mark`, the item's `picker` choice (its parts, "· N stretches"), `part_geo`; each file's manifest
  * entry is rewritten (bytes, sha256, gz, url) so the loader holds the copy to its manifest as it holds a release.
  *
@@ -104,10 +104,13 @@ function splitAtTheLake(water, geo, item = WATER) {
   const upSecs = secs.filter(onUp);
   if (!upSecs.length || upSecs.length === secs.length) throw new Error(`part-end proof: ${item} part ${k} does not split (${upSecs.length}/${secs.length})`);
 
+  // (T1191) a release that ships the place facts holds one `part_place` row per part: they follow the parts too
+  const placed = !!water.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'part_place'").get();
   // every part above k moves up one (highest first: the keys stay unique)
   for (const q of parts.slice(k + 1).reverse()) {
     const i = Number(q.part_ix);
     water.prepare("UPDATE part SET part_ix = ? WHERE item_ord = ? AND part_ix = ?").run(i + 1, ord, i);
+    if (placed) water.prepare("UPDATE part_place SET part_ix = ? WHERE item_ord = ? AND part_ix = ?").run(i + 1, ord, i);
     water.prepare("UPDATE part_section SET part_ix = ? WHERE ord = ? AND part_ix = ?").run(i + 1, ord, i);
     water.prepare("UPDATE part_line SET part_ix = ? WHERE ord = ? AND part_ix = ?").run(i + 1, ord, i);
     geo.prepare("UPDATE part_geo SET part_ix = ? WHERE ord = ? AND part_ix = ?").run(i + 1, ord, i);
@@ -124,6 +127,17 @@ function splitAtTheLake(water, geo, item = WATER) {
       : c === "xruns" ? runId([upper]) : p[c]));
   water.prepare("UPDATE part SET hi_s = ?, km = ?, sections = ?, xruns = ? WHERE item_ord = ? AND part_ix = ?")
     .run(strId(water, outlet), lowTop, secs.length - upSecs.length, runId([lower]), ord, k);
+  // the upper piece's place facts are a copy of the part's own: right only while they say nothing that a cut would
+  // split (no area, no region-line end); anything else would give both pieces the wrong facts, so the proof refuses it
+  if (placed) {
+    const facts = water.prepare("SELECT j FROM part_place WHERE item_ord = ? AND part_ix = ?").all(ord, k)
+      .map((r) => JSON.parse(String(r.j)));
+    const plain = facts.every((f) => (f.areas ?? []).length === 0 && f.rb?.lo == null && f.rb?.hi == null);
+    if (!plain) throw new Error(`part-end-proof: part ${k} of item ${ord} has place facts a split would change `
+      + `(${JSON.stringify(facts)}); copy them per piece before splitting it`);
+  }
+  if (placed) water.prepare("INSERT INTO part_place (item_ord, part_ix, j) SELECT item_ord, ?, j FROM part_place " +
+    "WHERE item_ord = ? AND part_ix = ?").run(k + 1, ord, k);
   for (const sid of upSecs) water.prepare("UPDATE part_section SET part_ix = ? WHERE ord = ? AND sid = ?").run(k + 1, ord, sid);
   for (const l of upLines)
     water.prepare("UPDATE part_line SET part_ix = ? WHERE ord = ? AND part_ix = ? AND blk = ? AND m0 = ?").run(k + 1, ord, k, l.blk, l.m0);

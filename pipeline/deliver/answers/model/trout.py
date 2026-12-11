@@ -27,6 +27,7 @@ from typing_extensions import TypeAliasType
 
 from pipeline.deliver.answers.model.base import FishLit, Model, OriginLit, RuleIx
 from pipeline.deliver.answers.model.rows import YearRun
+from pipeline.deliver.answers.model.steps import DecidedFlow
 
 #: the top line's one day slot (contract Q-D2): the app puts "today" or "on Jul 15" there
 DAY_SLOT = "{day}"
@@ -112,6 +113,10 @@ class FishSheet(Model):
     head: Txt
     here: Tuple[SheetLine, ...]
     src: Src = Field(max_length=4)
+    #: (T883) the row's "How this was decided", every step of its answer uncut (`decided_steps.with_decided`), the
+    #: rows frame's shape (`Decided.decided`). OPTIONAL, ABSENT where unset (never null), as `TRow.down`: the installed
+    #: apps ignore it and the section stays 5; an app from T883 draws it, and a release without it through its old path
+    decided: Optional[DecidedFlow] = None
 
 
 class _TRowFields(Model):

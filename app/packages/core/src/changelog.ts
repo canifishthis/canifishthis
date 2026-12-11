@@ -37,8 +37,12 @@ export function notesOn(e: ChangelogEntry, os: "android" | "ios" | "web"): reado
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     // (T1446/T1447, b012/4) opened by the first 0.12.0 change a 0.11.0 app cannot read (the release file `tile-keys`,
-    // app_reads.json); a draft for the owner: the 0.12.0 lanes add their bullets here
+    // app_reads.json). (T1411, owner 2026-12-09: "A: Five bullets") the anglers' bullets; the owner clears `draft`
     version: "0.12.0", date: null, draft: true, notes: [
+      "Map: phones use a new map. The satellite view works on every map. Turn it on with one switch",
+      "Offline satellite: save satellite pictures along a river before you go. Drag two rings on the river to choose the part. They work with no phone signal",
+      "Names: each part of a river has one clear name. It is the same on every screen",
+      "Fixes: the app crashes less, and the map answers a tap faster",
       "Map updates: when the map changes, the app downloads only the parts that changed, not the whole map again",
     ],
   },

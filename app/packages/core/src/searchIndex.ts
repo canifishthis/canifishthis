@@ -580,35 +580,44 @@ export function tellPlacesApart<P extends { name: string; kind: string; lat: num
     const k = `${searchKey(p.name)}\u0000${p.kind}`;
     (groups.get(k) ?? groups.set(k, []).get(k)!).push(i);
   });
-  const anchors = places.map((p) => ({ p, key: searchKey(p.name) })).filter((a) => ANCHOR_KINDS.has(a.p.kind));
   const out = places.slice() as P[];
   for (const [gk, ix] of groups) {
     if (ix.length < 2) continue;
-    const own = gk.slice(0, gk.indexOf("\u0000"));
-    const pool = anchors.filter((a) => a.key !== own);
-    // each member's readings, plainest first: the nearest town whole km, tenths, tens of m, then the next towns out
-    const readings = ix.map((i) => {
-      const p = places[i]!;
-      const near = pool.map((a) => ({ a: a.p, d: metresApart(p, a.p) })).sort((x, y) => x.d - y.d).slice(0, NEAREST_TOWNS);
-      const lines: string[] = [];
-      near.forEach(({ a, d }, n) => {
-        const bearing = (Math.atan2((p.lon - a.lon) * Math.cos((p.lat * Math.PI) / 180), p.lat - a.lat) * 180) / Math.PI;
-        const dir = COMPASS[Math.round(((bearing + 360) % 360) / 45) % 8]!;
-        for (const fine of (n === 0 ? [0, 1, 2, 3] : [0]) as (0 | 1 | 2 | 3)[]) lines.push(`${distanceWords(d, fine)} ${dir} of ${a.name}`);
-      });
-      return lines;
-    });
-    const at = ix.map(() => 0);
-    for (let guard = 0; guard < 20; guard++) {
-      const line = (m: number) => readings[m]![Math.min(at[m]!, readings[m]!.length - 1)];
-      const clash = ix.map((_, m) => ix.some((__, o) => o !== m && line(o) === line(m)));
-      if (!clash.some(Boolean)) break;
-      clash.forEach((c, m) => { if (c && at[m]! < readings[m]!.length - 1) at[m]!++; });
-    }
-    ix.forEach((i, m) => {
-      const r = readings[m]!;
-      if (r.length) out[i] = { ...places[i]!, apart: r[Math.min(at[m]!, r.length - 1)] };
-    });
+    const lines = tellApart(ix.map((i) => places[i]!), places, gk.slice(0, gk.indexOf("\u0000")));
+    ix.forEach((i, m) => { if (lines[m]) out[i] = { ...places[i]!, apart: lines[m] }; });
   }
   return out;
+}
+
+/**
+ * (T972; T1425 shares it) THE ONE WAY a point is told from others of the same name: each member's line from the nearest
+ * city, town or village of `anchors` ("12 km NE of Williams Lake"), never a town whose name is `own` (a search key);
+ * where lines collide, the colliding ones read finer (tenths of a km, tens of metres, the metre) and then from the next
+ * town out, read the same way. One line per member, in order; "" where no anchor is known.
+ */
+export function tellApart(members: readonly { lat: number; lon: number }[],
+                          anchors: readonly { name: string; kind: string; lat: number; lon: number }[],
+                          own: string): readonly string[] {
+  const pool = anchors.filter((a) => ANCHOR_KINDS.has(a.kind) && searchKey(a.name) !== own);
+  // each member's readings, plainest first: the nearest town whole km, tenths, tens of m, then each next town out read the same way
+  const readings = members.map((p) => {
+    const near = pool.map((a) => ({ a, d: metresApart(p, a) })).sort((x, y) => x.d - y.d).slice(0, NEAREST_TOWNS);
+    const lines: string[] = [];
+    near.forEach(({ a, d }, n) => {
+      const bearing = (Math.atan2((p.lon - a.lon) * Math.cos((p.lat * Math.PI) / 180), p.lat - a.lat) * 180) / Math.PI;
+      const dir = COMPASS[Math.round(((bearing + 360) % 360) / 45) % 8]!;
+      // (T1425, 0.12.0 site build) the next towns out read finer too: 72 Jennings Lakes ran out of readings with two still
+      // "191 km N of Telegraph Creek" (alike to the metre from the nearest town, and to the km from the next three)
+      for (const fine of [0, 1, 2, 3] as const) lines.push(`${distanceWords(d, fine)} ${dir} of ${a.name}`);
+    });
+    return lines;
+  });
+  const at = members.map(() => 0);
+  const line = (m: number) => readings[m]![Math.min(at[m]!, readings[m]!.length - 1)] ?? "";
+  for (let guard = 0; guard < 20; guard++) {
+    const clash = members.map((_, m) => members.some((__, o) => o !== m && line(o) === line(m)));
+    if (!clash.some(Boolean)) break;
+    clash.forEach((c, m) => { if (c && at[m]! < readings[m]!.length - 1) at[m]!++; });
+  }
+  return members.map((_, m) => line(m));
 }

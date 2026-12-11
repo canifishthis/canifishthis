@@ -22,7 +22,8 @@ on:
             # (T1081) the size guard reads every markdown file's length and each package's README / manifest
             "*.md", "**/*.md", "pipeline/*/__init__.py", "app/apps/*/package.json", "app/packages/*/package.json",
             "app/workers/*/package.json", ".github/workflows/docs-ci.yml",
-            ".github/actions/app-setup/**", ".github/actions/changes/**", "scripts/ci_paths.py"]
+            ".github/actions/app-setup/**", ".github/actions/py-setup/**", ".github/actions/changes/**", "scripts/ci_paths.py",
+            ".github/workflows/**", ".github/actions/**", ".github/zizmor.yml", ".github/dependabot.yml", "scripts/ci-supply-chain.sh"]
   # (T995) EVERY pull request runs this workflow, with no path filter: a required check from a workflow that did not
   # run stays pending forever. Its `changes` job asks scripts/ci_paths.py whether the PR touched this area; the jobs
   # run only then (`if:`, a skip counts as a pass), and `docs ok`, the required check, always reports.
@@ -34,11 +35,18 @@ on:
   merge_group:
 
 concurrency:
-  group: docs-${{ github.ref }}
-  cancel-in-progress: true
+  # (T1493 A3) a newer push to a pull request supersedes its run in flight; a merge group and a push to main or a
+  # release branch are NEVER cancelled or queued behind another: each such run is its own group (its run id)
+  group: docs-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
+
+env:
+  # (T1493 A3, G1) the fast-fail steps `ci-fast` runs: CI-provable, and no other CI job runs them (lane-a.md's table);
+  # pinned against fast-fail.sh's step names by test_workflow_pins.py
+  CI_FAST_STEPS: "^(no conflict markers|shell scripts parse \\(bash -n\\)|no tracked node_modules|changed Python compiles|format pairs|review app frontend typechecks)"
 
 jobs:
   # (T995) which of this workflow's jobs a pull request needs (scripts/ci_paths.py AREAS["docs"]); a push: all
@@ -48,7 +56,7 @@ jobs:
     outputs: { run: "${{ steps.c.outputs.run }}" }
     steps:
       # full history, no file contents: the PR's merge base must be in the clone
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none" }
       - id: c
         uses: ./.github/actions/changes
@@ -64,7 +72,7 @@ jobs:
         working-directory: app
     steps:
       # full history, no old file contents (a partial clone): the guard reads commit subjects
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none" }
       # no venv: the guard and its two test files read text and git only
       - uses: ./.github/actions/app-setup
@@ -78,42 +86,103 @@ jobs:
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run tools/check-tickets.test.ts tools/start-here.test.ts tools/ledger.test.ts tools/check-size.test.ts
 
-  # (T998) EVERY COMMIT IN THE PULL REQUEST, AND ITS TITLE, FOLLOW CONVENTIONAL COMMITS (app/tools/check-commits.mjs,
-  # the commit-msg hook's check). On every pull request, whatever it touched: no `changes` gate. The title is checked
-  # as the merge commit GitHub writes from it (`<title> (#N)`, merge_commit_title=PR_TITLE); a push skips it (its
-  # commits were checked on their PR).
-  commits:
-    if: github.event_name == 'pull_request'
+  # (T1493 A3, G1) THE FAST-FAIL STEPS NO OTHER CI JOB RUNS, on every pull request and merge group whatever it touched (a conflict
+  # marker or a tracked node_modules can sit in any file): scripts/fast-fail.sh itself, one definition, limited by name
+  # to the CI-provable steps with no CI twin (the G1 / G2 table: tickets/T1493-files/lane-a.md). The rest each have a
+  # twin (app-ci's check:fast, pipeline-ci's tier and steps, feeds-worker-ci) or read this Mac's state (G2: never here).
+  # (T1493 A3 review, G3) on the merge group too: two PRs green alone can together hold a conflict marker or a stale
+  # generated file, and only the group's tree shows it; "changed" is then the group's base..head
+  #
+  # (T1493 lane O) ONE JOB, STEPS NOT JOBS: GitHub Free runs 20 jobs at once and a PR used to start 7 docs jobs for
+  # ~100 s of work, so the test legs queued for a runner. The commit and title check (T998), actionlint + zizmor
+  # (step 10) and gitleaks (step 10) are steps here, each named in the log, each still failing `docs ok`.
+  ci-fast:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
-    defaults:
-      run:
-        working-directory: app
+    timeout-minutes: 10
     steps:
-      # full history, no old file contents: the PR's commits and the cutover must be in the clone
-      - uses: actions/checkout@v5
+      # full history, no old file contents: the PR's base must be in the clone ("changed" = base..head)
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, filter: "blob:none" }
+      - uses: ./.github/actions/py-setup
+      # (T1493 lane O) commitlint's packages, for the commits step below (a pull request only)
       - uses: ./.github/actions/app-setup
+        if: github.event_name == 'pull_request'
         with: { python: "false" }
+      # (T1493 lane O) was the `changes` job's answer to the `workflow-lint` job's `needs`; asked here, no job wait
+      - id: c
+        uses: ./.github/actions/changes
+        with: { area: docs }
+      # the review app's frontend typecheck needs its own packages, installed only when the PR changed the frontend
+      - name: The review frontend's packages (only when it changed)
+        env: { BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}" }
+        run: |
+          if grep -qE '^tools/curation-review/frontend/' <<<"$(git diff --name-only "$BASE_SHA" HEAD)"; then
+            npm ci --prefix tools/curation-review/frontend
+          else echo "(the review frontend did not change)"; fi
+      - name: fast-fail, the steps with no CI twin
+        env:
+          FAST_FAIL_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          PIPELINE_PY: python
+          FAST_FAIL_ALL: "1"
+          FAST_FAIL_ONLY: ${{ env.CI_FAST_STEPS }}
+        run: bash scripts/fast-fail.sh
+      # (T1493 lane C, #739) generated files are regenerated, never hand-merged: GitHub's queue never runs the local
+      # `merge=regen` driver, so CI is the authority (scripts/regen-merge.sh --check)
+      - name: Generated files match a regeneration (the merge=regen driver's check)
+        if: ${{ !cancelled() }}
+        env: { PIPELINE_PY: python }
+        run: bash scripts/regen-merge.sh --check
+      # (T998) EVERY COMMIT IN THE PULL REQUEST, AND ITS TITLE, FOLLOW CONVENTIONAL COMMITS (app/tools/check-commits.mjs,
+      # the commit-msg hook's check). On every pull request, whatever it touched. The title is checked as the merge
+      # commit GitHub writes from it (`<title> (#N)`, merge_commit_title=PR_TITLE); a merge group skips it (its
+      # commits were checked on their PR).
       - name: Every commit and the PR title follow Conventional Commits
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        working-directory: app
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: node tools/check-commits.mjs --range "$BASE_SHA..$HEAD_SHA" --title "$PR_TITLE" --number "$PR_NUMBER"
+      # (T1493 step 10, spec-supply-chain.md) actionlint + zizmor over .github, only when a workflow, action or their
+      # config changed (the docs area lists them); one pinned download each (scripts/ci-supply-chain.sh)
+      - name: actionlint and zizmor over .github (only when it changed)
+        if: ${{ !cancelled() && steps.c.outputs.run == 'true' }}
+        run: bash scripts/ci-supply-chain.sh lint
+      # (T1493 step 10) gitleaks over the commits this pull request or merge group adds, whatever it touched: the push
+      # hook's own scan (scripts/secrets_scan.py) is skipped by `git push --no-verify`, and gitleaks has the wider rule set
+      - name: gitleaks, the commits base..head
+        if: ${{ !cancelled() }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+        run: bash scripts/ci-supply-chain.sh secrets "$BASE_SHA" "$HEAD_SHA"
 
   # (T995) THE REQUIRED CHECK for main's branch protection (scripts/ci_paths.py REQUIRED): it always runs, and passes
   # only when every job above passed or was skipped by its `if:` (a failed or cancelled one fails it)
   ok:
     name: docs ok
     if: always()
-    needs: [changes, ledger, commits]
+    needs: [changes, ledger, ci-fast]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # (T1493 step 0) actions: read, for the gate log's job times (scripts/gate_log.py ci-run)
+    permissions: { contents: read, actions: read }
     steps:
-      - uses: actions/checkout@v5
-        with: { sparse-checkout: scripts/ci_paths.py, sparse-checkout-cone-mode: false }
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { sparse-checkout: "scripts/ci_paths.py\nscripts/gate_log.py", sparse-checkout-cone-mode: false }
       - name: Every job passed or was skipped
         env: { NEEDS: "${{ toJSON(needs) }}" }
         run: python3 scripts/ci_paths.py verdict
+      # (T1493 step 0) one gate-log line per job of this run (scripts/gate_log.py: seconds, result, attempt), as a table
+      # on the run's summary page and kept 90 days; measurement only, it never changes the verdict above
+      - name: Gate log
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: GATE_TREE=$(git rev-parse 'HEAD^{tree}') python3 scripts/gate_log.py ci-run docs
+      - if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with: { name: "gate-log-docs-${{ github.run_id }}-${{ github.run_attempt }}", path: "${{ runner.temp }}/gate-log.jsonl",
+                retention-days: 90, if-no-files-found: warn, overwrite: true }

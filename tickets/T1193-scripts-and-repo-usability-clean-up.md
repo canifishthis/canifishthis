@@ -1,10 +1,10 @@
 # T1193 — Scripts and repo usability clean-up: one obvious way in for a human
 
-Status: OPEN — lane: the repo clean chat, after T1192 PR 1; the audit (`repo-usability-audit.md`) is still being written.
+Status: DROPPED — folded into T1493 (owner 2026-12-09: "kill all other cicd tickets and combine them"); its open work is in tickets/T1493-files/folded.md.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1193 | Scripts and repo usability clean-up: one obvious way in for a human | OPEN | ae94d6546, ed3931146, 2e3d25588, 51acf1842, 6cd6bbd29, 314fe0bcd, 3f2f80a51, 7642317e5 | PRs 1-3 merged (deletes, ledger-hook script, #341 plain `pytest`); index pages (#344), agent pages (PR C); PR 4 Makefile and PRs 5-6 (dead generated files, `tickets/shots`) in review, Claude |
+| T1193 | Scripts and repo usability clean-up: one obvious way in for a human | DROPPED | ae94d6546, ed3931146, 2e3d25588, 51acf1842, 6cd6bbd29, 314fe0bcd, 3f2f80a51, 7642317e5 | folded into T1493 (T1493-files/folded.md) |
 
 Source: the owner, 2026-11-26 (planning chat), verbatim: "same with scripts too and a few others that feel like they
 have way too many things that it would be hard for a human to use the repo themselves." and "also these scripts feel

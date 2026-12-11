@@ -44,6 +44,7 @@ import { SwipeFollow, SwipeOffsetContext, ViewSwipe, WaterViewsContext } from ".
 import { useCappedScale } from "./textScale";
 import { CAPPED_SCALE, TYPE } from "./type";
 import { SPACE, WATER_FRAME, type Palette } from "./theme";
+import { WaterWhereContext } from "./waterWhere";
 
 /** The column: the frame's measure, centred. */
 const COLUMN: ViewStyle = { width: "100%", maxWidth: WATER_FRAME.maxWidth, alignSelf: "center" };
@@ -118,16 +119,24 @@ export function WaterTitle({ name, palette, source = null, children }: {
   // (T40) at the OS's larger text the name keeps its words: two lines at 1×, as many more as the scale (four at 2×), the
   // row at least its one-scale height and growing with them rather than cutting the name off
   const lines = Math.ceil(2 * useCappedScale());
+  // (T1425 pick B) where the name is shared, the line saying which water this is, right under the name
+  const where = useContext(WaterWhereContext);
   return (
     <View testID="water-title"
           style={{ minHeight: WATER_FRAME.titleHeight, paddingLeft: WATER_FRAME.gutter, paddingRight: 8, gap: 8,
                    flexDirection: "row", alignItems: "center" }}>
-      {source && name ? (
+      {(source || where) && name ? (
         <View style={{ flex: 1 }}>
           <Text selectable accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
                 style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
-          <Text testID="water-name-source" maxFontSizeMultiplier={CAPPED_SCALE}
-                style={[TYPE.meta, { color: palette.sub }]}>{WATER_NAME_SOURCE(source)}</Text>
+          {where && (
+            <Text testID="water-same-name" maxFontSizeMultiplier={CAPPED_SCALE}
+                  style={[TYPE.metaSemi, { color: palette.sub }]}>{where}</Text>
+          )}
+          {source && (
+            <Text testID="water-name-source" maxFontSizeMultiplier={CAPPED_SCALE}
+                  style={[TYPE.meta, { color: palette.sub }]}>{WATER_NAME_SOURCE(source)}</Text>
+          )}
         </View>
       ) : (
         <Text selectable accessibilityRole={name ? "header" : undefined} numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}

@@ -206,6 +206,7 @@ LABELS = {
     ("pipeline/release.py", "data/"),
     ("pipeline/release.py", "data/<r-id> only (a data-only release, app "),
     ("pipeline/release.py", "data/<r-id> + v"),
+    ("pipeline/rc.py", "data/r-* tag"),
     ("pipeline/tools/audit/tidal_candidates.py", "data/curated/gauges/tidal_stations.json + HYDAT remarks"),
 }
 
@@ -220,7 +221,7 @@ def test_the_labels_let_through_are_the_pinned_list():
         bad, let, stale = cdp.check(rel, (REPO / rel).read_text(encoding="utf-8"))
         assert not bad and not stale, (bad, stale)
         got += [(rel, eval(x.split(": ", 1)[1].rsplit("  (", 1)[0])) for x in let]   # noqa: S307 (its own repr)
-    assert set(got) == LABELS and len(got) == 23
+    assert set(got) == LABELS and len(got) == 24
 
 
 def test_the_live_tree_passes_the_gate():

@@ -76,20 +76,17 @@ steps better too so we avoid pr churn ... like all small ui etc etc together". O
 3. Map and satellite: T1378 (pick A, 2026-12-03, a switch on every map), T1264, T1091 with T1104, T733 (moved to 0.12.1, owner 2026-12-08), T1303.
 4. One tile rebuild, after T1438 + T1439 (other chat): T1440-T1447 all in 0.12 (owner: "in 0.12 we did a lot of work
    making sure they were good already"), with T1394's label points in the same rebuild. Order as in T1324.
-5. Release (5a) and feeds (5b) essentials, mostly S: T1276, T1064, T1393, T1147, T1130, T1353, T1226, T1230, T1253, T1339, T1136,
-   T1161, T1114.
+5. Release (5a) and feeds (5b) essentials, mostly S: T1276, T1064, T1393, T1147, T1130, T1353, T1226, T1230, T1253, T1339, T1136, T1161, T1114.
 6. Just before the cut: T1196, then T1191 + T1425 (data build, binding diff to the owner), T1199, T883's rest (Python's list); last, after all changes, T1276's data-only staging rehearsal, then tag `v0.12.0-rc.1` and upload it to Play internal and TestFlight internal, not Play closed until the owner has tested internal (owner 2026-12-08).
 Then the cut (owner's): the phone pass (T1073, T1338, T1354, T1317), T1414's cut list.
 
-0.12.1 (the patch after): flaky T1300, T1265; performance T1376 (measured on Mapbox first), T733 (owner 2026-12-08) and T1154's bench; T1386;
+0.12.1 (the patch after), owner 12-09 order: T1493 CI/CD, then the data build (T1410 folded into it), then 0.12.1's own work (T1300, T1265, T1135, T1144, T1193, T1174 folded into it 12-09; T1141 in part); performance T1376 (measured on Mapbox first), T733 (owner 2026-12-08) and T1154's bench; T1386;
 T1164; tooling medium T1103, T1135, T1144, T1193, T560, T667, T1455, T558, T1174, T1141, T1074, T1166, T404/T240;
 T1413 as lanes pass; T1462 (owner 2026-12-08). Postponed past 0.12: the Mapbox nonprofit application (T1155).
-Step 2 is closed: corridors built; T79's corridor half done, pools parked; the web has no corridor (tests
-`map-props-gate.test.ts`, `layers.test.ts`).
+Step 2 is closed: corridors built; T79's corridor half done, pools parked; the web has no corridor (tests `map-props-gate.test.ts`, `layers.test.ts`).
 
 ## Steps 3-6
-Their tickets are now batches 1-5 of "Scope split" above, or 0.12.1 (the full old lists are in git history,
-before the 2026-12-07 split).
+Now batches 1-5 of "Scope split" above, or 0.12.1 (the old lists: git history before the 2026-12-07 split).
 
 ## 7. The naming model, T1191 (after the app work; owner 2026-12-04: "Keep it in 0.12.0")
 One name fact per part, written by Python, and one TypeScript composer for every screen, replacing the hand-kept lists
@@ -148,3 +145,5 @@ Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's b
   corridor and pools parked. make sure no corridor layer in web too." (checked: none; two tests guard it). T1155's
   handoff extras → "we are on mapbox now so dont need the first 2 and the application to mapbox non profit can be
   postponed".
+- [x] 2026-12-09 — the anglers' 0.12.0 notes (A five, B large text, C three, D naming Mapbox) → "A: Five bullets".
+- [x] 2026-12-09 — #725 fails CI's title check: T1480's ticket file is only in #722, never on release/0.12.0 → "A: Add ticket": copied onto #725 (06ace8e08).

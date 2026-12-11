@@ -354,7 +354,7 @@ export const CREDITS = {
     "heading": "Esri",
     "licence": "esri",
     "name": "Satellite imagery",
-    "shows": "The Satellite view, online only.",
+    "shows": "The Satellite view on the web app, online only.",
     "url": "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9",
     "wording": "Powered by Esri · Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community"
   },
@@ -365,7 +365,7 @@ export const CREDITS = {
     "heading": "Mapbox",
     "licence": "mapbox",
     "name": "Satellite imagery",
-    "shows": "The Satellite view on the phone apps, online only.",
+    "shows": "The Satellite view on the phone apps, and the satellite areas you save for offline use.",
     "url": "https://www.mapbox.com/about/maps",
     "wording": "© Mapbox © OpenStreetMap © Maxar · Improve this map"
   },

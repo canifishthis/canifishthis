@@ -77,6 +77,12 @@ export interface BuildOpts {
   readonly gaugeSearch?: SearchIndexData<IndexWater, IndexPlace> | null;
   /** (T1039) the app's faces as `@font-face` rules (pane.tsx `fontFaceCss`), for the chart's words; absent: no app export */
   readonly gaugeFonts?: string | null;
+  /**
+   * (T1425 pick B) the composer's shared-name lines (`sameNameOfIndex`: item -> "Cariboo · near 100 Mile House"), for the
+   * titles and descriptions. Absent or empty: a release cut before `item_place`, whose titles keep the old "near <town>" /
+   * "no. k".
+   */
+  readonly sameNames?: { readonly lines: ReadonlyMap<string, string> } | null;
 }
 export interface SiteBuild {
   readonly files: ReadonlyMap<string, string>; readonly pages: readonly PageRec[];
@@ -192,6 +198,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   for (const m of models) {
     nameCount.set(m.name, (nameCount.get(m.name) ?? 0) + 1);
   }
+  const composed = !!o.sameNames?.lines.size;
   const qualOf = (x: WaterModel) => ((nameCount.get(x.name) ?? 0) > 1 ? (towns.get(x.id) ? `near ${towns.get(x.id)}` : waterRegion(x)) : "");
   for (const m of models) { const k = `${m.name}|${qualOf(m)}`; const l = sameQual.get(k); if (l) l.push(m); else sameQual.set(k, [m]); }
   for (const m of models) {
@@ -200,10 +207,16 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     const town = towns.get(m.id) ?? null;
     const qual0 = (x: WaterModel) => ((nameCount.get(x.name) ?? 0) > 1 ? (towns.get(x.id) ? `near ${towns.get(x.id)}` : waterRegion(x)) : "");
     const twins = [...(sameQual.get(`${m.name}|${qual0(m)}`) ?? [])].sort((x, y) => x.id.localeCompare(y.id));
-    const qual = qual0(m) && twins.length > 1 ? `${qual0(m)}, no. ${twins.indexOf(m) + 1}` : qual0(m);
     const was = formerly.get(m.id) ?? [], wasWords = was.length ? `formerly ${was.join(" / ")}` : "";
+    // (T1425 pick B) the one composer's line where the release ships the points; a water SEO counts as shared that the
+    // composer gave no line is a defect by name. A release before `item_place`: the old qualifier.
+    const line = composed ? o.sameNames!.lines.get(m.id) ?? null : undefined;
+    if (line === null && (nameCount.get(m.name) ?? 0) > 1) bad.push(`${path}: ${m.name} shares its name but has no shared-name line (T1425)`);
+    const qual = line !== undefined ? line ?? ""
+      : qual0(m) && twins.length > 1 ? `${qual0(m)}, no. ${twins.indexOf(m) + 1}` : qual0(m);
     const title = titleOf(m.name, site, [wasWords, qual].filter(Boolean).join(", "));
-    const description = descriptionOf(m, `${m.name}${/no\. \d+$/.exec(qual)?.[0] ? ` ${/no\. \d+$/.exec(qual)![0]}` : ""}${wasWords ? ` (${wasWords})` : ""}`, town);
+    const label = line !== undefined ? m.name : `${m.name}${/no\. \d+$/.exec(qual)?.[0] ? ` ${/no\. \d+$/.exec(qual)![0]}` : ""}`;
+    const description = descriptionOf(m, `${label}${wasWords ? ` (${wasWords})` : ""}`, town, line ?? null);
     unique(titles, title, path); unique(descriptions, description, path);
     const hash = sha(JSON.stringify(m.parts.map((p) => [p.label, p.sections.filter((s) => s.title !== "Why it is closed").map((s) => [s.title, s.items.filter((i) => !i.dated)])])));
     waterHash.set(m.id, hash);

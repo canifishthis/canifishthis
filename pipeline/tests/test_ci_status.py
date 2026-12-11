@@ -273,3 +273,16 @@ def test_a_running_or_cancelled_run_at_an_ancestor_is_passed_over():
     rc, lines = CI.check(HEAD, runs_of=fake({**green, "docs-ci.yml": busy}), strict=True, **git)
     assert rc == 1 and any("docs-ci.yml: no finished run on aaaaaaaaaaaa or any commit before it, among all 2 runs"
                            in ln for ln in lines), lines
+
+
+def test_a_green_merge_queue_run_stands_in_for_a_push_run_not_yet_green():
+    """(T1493 step 7, G5) main's push run may still run or be cancelled: the queue's run of that commit was the full one."""
+    q = {**run(HEAD, n=8), "event": "merge_group"}
+    push = run(HEAD, status="in_progress", conclusion=None, n=9)
+    assert CI.judge("app-ci.yml", [push, q], HEAD)[0] == "ok"
+    assert CI.judge("app-ci.yml", [push], HEAD)[0] == "warn"
+    assert CI.judge("app-ci.yml", [run(HEAD, conclusion="failure", n=9), q], HEAD)[0] == "red"     # a red push run stops
+    assert CI.judge("app-ci.yml", [push, {**q, "conclusion": "failure"}], HEAD)[0] == "warn"
+    assert CI.strict_judge("app-ci.yml", HEAD, lambda wf, **k: [push, q])[0] == "ok"
+    assert CI.strict_judge("app-ci.yml", HEAD, lambda wf, **k: [push])[0] == "red"
+    assert CI.strict_judge("app-ci.yml", HEAD, lambda wf, **k: [run(HEAD, conclusion="failure"), q])[0] == "red"

@@ -56,7 +56,7 @@ describe("T1148 satellite pictures and the map's device cache", () => {
     expect(row.wording).toContain(IMAGERY_ATTRIBUTION);
     expect(row.details).toEqual([IMAGERY_KEPT_SOURCES]);
     expect(IMAGERY_KEPT_SOURCES).toBe("Pictures you have viewed may be kept on this device so they load faster.");
-    expect(LICENCE_ROWS.find((s) => s.k === "imagery")!.shows).toBe("The Satellite view, online only.");
+    expect(LICENCE_ROWS.find((s) => s.k === "imagery")!.shows).toBe("The Satellite view on the web app, online only.");
   });
 
   it("nothing of ours sets, sizes or clears the engine's cache (change the words with it)", () => {

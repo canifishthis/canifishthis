@@ -120,6 +120,7 @@ export * from "./approxFix";
 export * from "./nearBc";
 export * from "./uiWords";
 export * from "./ends";
+export * from "./place";
 export * from "./waterNav";
 export * from "./mapRail";
 // (T385) the water header's Share: its words, and the production link it sends

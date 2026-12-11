@@ -1,10 +1,10 @@
 # T1463 — Fewer conflicts and failed pushes when several lanes merge at once
 
-Status: OPEN
+Status: DROPPED — folded into T1493 (owner 2026-12-09: "kill all other cicd tickets and combine them"); its open work is in tickets/T1493-files/folded.md.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1463 | Fewer conflicts and failed pushes when several lanes merge at once | OPEN | — | all: measure, then items 1-7 |
+| T1463 | Fewer conflicts and failed pushes when several lanes merge at once | DROPPED | — | folded into T1493 (T1493-files/folded.md) |
 
 Source: owner, 2026-12-08: "so many conflicts merging multiple streams make a ticket for this with ways to improve it
 and make it have less issues especially with generated files".

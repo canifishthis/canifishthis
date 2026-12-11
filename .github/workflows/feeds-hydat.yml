@@ -19,7 +19,8 @@ name: feeds — HYDAT → climatology → R2
 # TARGET: staging by default and, for now, ONLY staging. Production is an explicit choice that is commented out
 # below until the owner enables it (uncomment the option AND the prod secrets block).
 #
-# SECRETS (named here, NOT set — the owner adds them under Settings → Secrets and variables → Actions):
+# SECRETS (named here, NOT set; they live in the GitHub Environment `feeds`, deployable from main only, T1493 lane L:
+# `gh secret set <NAME> --env feeds`; each is in the env of the one step that reads it, never the job):
 #   CLOUDFLARE_ACCOUNT_ID            the account id (R2's S3 endpoint is https://<id>.r2.cloudflarestorage.com)
 #   R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY   the repo's existing R2 API token (already set by the owner); it must be
 #                                             allowed Object Read & Write on bc-fishing-regulations-staging. It may be
@@ -59,18 +60,19 @@ jobs:
   hydat:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # (T1493 lane L, owner 2026-12-10) the R2 keys live in the GitHub Environment `feeds` (main only), not the repo
+    environment: feeds
     env:
       BUCKET: ${{ inputs.target == 'production' && 'bc-fishing-regulations' || 'bc-fishing-regulations-staging' }}
       UPLOAD: ${{ inputs.upload }}
       FORCE: ${{ inputs.force }}
       DATA: https://data-staging.canifishthis.ca
-      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-      # OWNER (prod): the same token, if it reaches the prod bucket; widen the guard below on purpose, nowhere else
+      # the R2 keys are NOT here: each is in the env of the one step that reads it (T1493 lane L, G12)
       AWS_DEFAULT_REGION: auto
-      R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
     steps:
       - name: Guard — staging only until the owner enables production
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
         run: |
           case "$BUCKET" in
             bc-fishing-regulations-staging) echo "target bucket: $BUCKET" ;;
@@ -97,9 +99,9 @@ jobs:
             echo "Staging is already on HYDAT $latest — nothing to do (force: true rebuilds anyway)." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         if: steps.now.outputs.skip != 'true'
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         if: steps.now.outputs.skip != 'true'
         with: { python-version: "3.13", cache: pip, cache-dependency-path: "requirements.txt\nconstraints.txt" }
       - if: steps.now.outputs.skip != 'true'
@@ -120,12 +122,16 @@ jobs:
           python -m pipeline.gauges.feed.hydat_daily --hydat data/source/eccc/hydat.sqlite3 --index out/index.json --out out/hydat_daily
           ls -la out/clim.json; ls out/hydat_daily | wc -l
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: steps.now.outputs.skip != 'true'
         with: { name: "hydat-${{ env.HYDAT }}", path: "out/clim.json\nout/hydat_daily/", retention-days: 14 }
 
       - name: 3/3 upload to R2 (feeds/live/clim.json, feeds/hydat/)
         if: steps.now.outputs.skip != 'true' && env.UPLOAD == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
           [ -n "${AWS_ACCESS_KEY_ID:-}" ] || { echo "::error::R2 keys are not set (see the header)"; exit 1; }
           aws s3 sync out/hydat_daily "s3://$BUCKET/feeds/hydat/" --endpoint-url "$R2_ENDPOINT" \

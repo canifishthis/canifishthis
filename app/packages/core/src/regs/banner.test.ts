@@ -195,3 +195,35 @@ describe("sayOnce: each sentence once, the strip's first", () => {
       .toMatchObject({ big: ["Closed all year"], paras: ["No fishing for any game fish Jun 1–30."] });
   });
 });
+
+// (T1199 pick D, owners 2026-12-07 + 2026-12-08) THE CLOSED BANNER NAMES ITS AREA, through `rawBanner`: a Yoho page's
+// park closure names the park after its words; an eco reserve page's "No fishing." reads "No fishing in <reserve>.".
+// MUTATION: drop `closureLine` from `closeTxt` (return `t`) -> both lines lose the area; give the page no `partPlace`
+// (an older release) -> the lines as stored (the third expectation).
+describe("(T1199 pick D) the closed banner names the park or reserve that closes the part", () => {
+  const where = (rix: number, w: string, unless: string | null) => ({
+    ...gate(rix, 1, [], unless ? { unless } : {}),
+    export: { verbatim: "", family: "closure", fields: {}, parts: { where: w } } }) as unknown as RuleView;
+  const PC = "Closed unless opened by Parks Canada — a national park fishing permit is required.";
+  const PARK = where(17, "in national parks", PC), RES = where(18, "in ecological reserves", null);
+  const RULES2: Record<number, RuleView> = { ...RULES, 17: PARK, 18: RES };
+  const R2: RuleIndex = { get: (ix) => RULES2[ix]!, has: (ix) => ix in RULES2, size: 18 };
+  const AREAS = { "np:yoho": { kind: "national_park", long: "Yoho National Park of Canada", short: "Yoho National Park" },
+                  "er:s": { kind: "eco_reserve", long: "Skeena River Ecological Reserve", short: "Skeena River Eco Reserve" } };
+  const page = (rix: number, unless: number[], area: string | null) => {
+    const frame = shut([[rix, ALL]], unless);
+    const fact = { v: 1, shape: "stem", ch: 0, areas: area ? [{ a: area, in: "whole", binds: "closes" }] : [], why: [], rb: { lo: null, hi: null } };
+    const inp = { ...inputs({ byDay: Array.from({ length: 366 }, () => frame) }), rules: R2,
+                  ...(area ? { partPlace: { fact, areas: AREAS } } : {}) } as unknown as RegsInputs;
+    return rawBanner(inp, { status: frame, broad: [R2.get(rix)] } as unknown as Settled)!.chain.map((c) => c.text);
+  };
+  it("a national park page: the line's words, then the park", () => {
+    expect(page(17, [17], "np:yoho")).toEqual([`${PC} (Yoho National Park)`]);
+  });
+  it("an eco reserve page: 'No fishing in <reserve>.'", () => {
+    expect(page(18, [], "er:s")).toEqual(["No fishing in Skeena River Eco Reserve."]);
+  });
+  it("an older release (no facts): the lines as stored", () => {
+    expect([page(17, [17], null), page(18, [], null)]).toEqual([[PC], ["No fishing for any game fish."]]);
+  });
+});

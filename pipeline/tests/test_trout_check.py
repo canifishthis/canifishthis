@@ -437,7 +437,7 @@ def test_t846_a_take_0_share_of_the_quota_releases_its_fish_in_the_decided_answe
     assert st and set(st.values()) == {"release"}, st
     assert J.asked(f).get("RB") == "keep"
     b = mini_chain.built(tmp_path_factory)
-    out = b / "t846-off.pickle"
+    out = tmp_path_factory.mktemp("t846-off") / "off.pickle"   # (T1493 A2) its own: the build may be shared
     r = subprocess.run([sys.executable, "-c", _T846_OFF, str(b / "deliver"), str(b / "fed" / "claims.json"), str(out)],
                        cwd=M.REPO_ROOT, env=M._env(), capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-3000:]
@@ -668,13 +668,15 @@ def test_each_proof_pin_off_silences_its_check(side, monkeypatch, flag, plant, m
 def _stamp(side, change):
     import shutil
     from pipeline.deliver.answers.card_check import STAMP_NAME, stamp_problems
-    d = Path(side.dir).parent / "floor"
-    d.mkdir(exist_ok=True)
-    shutil.copy(side.dir / "ui-rules-answers.json", d / "ui-rules-answers.json")
-    st = json.loads((side.dir / STAMP_NAME).read_text())
-    change(st["card_check"])
-    (d / STAMP_NAME).write_text(json.dumps(st))
-    return stamp_problems(d / "ui-rules-answers.json", side.raw)
+    import tempfile
+    # (T1493 A2) never inside the mini chain's build (the xdist workers may share it); removed when the check is read
+    with tempfile.TemporaryDirectory(prefix="floor-") as tmp:
+        d = Path(tmp)
+        shutil.copy(side.dir / "ui-rules-answers.json", d / "ui-rules-answers.json")
+        st = json.loads((side.dir / STAMP_NAME).read_text())
+        change(st["card_check"])
+        (d / STAMP_NAME).write_text(json.dumps(st))
+        return stamp_problems(d / "ui-rules-answers.json", side.raw)
 
 
 def test_a_stamp_that_checked_fewer_tables_than_the_file_holds_is_refused(side):
@@ -884,7 +886,8 @@ def test_every_segment_of_the_named_waters_is_proved(request):
     BUNDLE = under_test.path("bundle")
     live = _Live(request)
     m = live.model
-    keys = sorted({m.parts[item][part] for item, part, _md in CASES.values()})
+    # a case may pin its part by its upper end's token (the Fraser below the Chilcotin): `live.part` reads it
+    keys = sorted({m.parts[item][live.part(name)] for name, (item, _part, _md) in CASES.items()})
     m.sections["trout"] = [[None] * len(s) for s in m.segments]
     for k in keys:
         got = T.compose_key(m.sections["rows"][k], m.sections["display"][k], m.segments[k], m.moments[k], live.rules,
@@ -929,7 +932,9 @@ FOUND = {
     "A_APART_SAYS_THE_BOX_MOST": ("blk:356370187", 0, "the top line says"),
     "A_WILD_QUOTA_FROM_EVERY_ROW": ("gnis:2046", 0, "RB wild at"),
     "A_KIND_NUMBER_IS_SHARED": ("blk:356196726", 0, "the engine refuses it"),
-    "A_KIND_SIZE_CAP_IS_SHARED": ("gnis:39325", 19, "the engine refuses it"),
+    # the Fraser below the Chilcotin, by its upper end (as test_trout_table's FRASER_BELOW_CHILCOTIN): 0.12.0 cut it at
+    # Alkali Creek and at Mary Ann Creek below, so the part that shows the fault moved 19 -> 21
+    "A_KIND_SIZE_CAP_IS_SHARED": ("gnis:39325", "fraser_river__chilcotin_river_into_fraser_river", "the engine refuses it"),
     # RE-PINNED (T931 A): since T854 (RULINGS C2 refined 2026-11-18) Region 6's "1 trout from streams Jul 1-Oct 31" holds
     # brook and lake trout too, and the Kitimat's part 0 no longer shows the fault with the flag off (measured: parts 1
     # and 3 do, Jul 1's basket of a wild rainbow beside another kept trout); pinned on part 1
@@ -966,6 +971,10 @@ def _found_problems(found, item, part) -> list:
     model, data, rules, bundle = found(item)
     m = copy.copy(model)
     m.sections = dict(model.sections)
+    if isinstance(part, str):           # a part pinned by its upper end's token, as `test_trout_table.CASES` pins one
+        hits = [i for i, p in enumerate(data["waters"][item]["parts"]) if any(run[0] == part for run in p[3])]
+        assert len(hits) == 1, f"{item}: {len(hits)} parts have their upper end at {part!r}: {hits}"
+        part = hits[0]
     k = m.parts[item][part]
     m.sections["trout"] = [[None] * len(s) for s in m.segments]
     got = T.compose_key(m.sections["rows"][k], m.sections["display"][k], m.segments[k], m.moments[k], rules,

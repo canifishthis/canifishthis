@@ -47,10 +47,13 @@ describe("spanName: the one name of a part or a joined span", () => {
   it("no ends (a lake, a whole water, an unkeyed part): its WATER's name — no stored name exists", () => {
     expect(spanName(ENDS, W, { lo: null, hi: null })).toBe(W);
   });
-  it("one end only, or a joined span without both ends: throws, naming it", () => {
+  it("one part with one end only: throws, naming it (the pipeline's name check stops such a build)", () => {
     expect(() => spanName(ENDS, W, { lo: "mouth", hi: null })).toThrow("ends: a part of Chilliwack River with no upper end");
-    expect(() => spanName(ENDS, W, { lo: null, hi: null }, { lo: null, hi: null }))
-      .toThrow("ends: a joined span of Chilliwack River with no lower end");
+  });
+  it("(T1196) a joined span missing an end never throws: its plain words, else its water's name", () => {
+    expect(spanName(ENDS, W, { lo: null, hi: null }, { lo: null, hi: null }, "2 side channels")).toBe("2 side channels");
+    expect(spanName(ENDS, W, { lo: "mouth", hi: null }, { lo: null, hi: null }, "2 side channels")).toBe("2 side channels");
+    expect(spanName(ENDS, W, { lo: null, hi: null }, { lo: null, hi: null })).toBe(W);
   });
   it("a joined span: the first piece's lower end → the last piece's upper end", () => {
     expect(spanName(ENDS, W, { lo: "mouth", hi: "split:cable" }, { lo: "split:cable", hi: "split:bridge" }))

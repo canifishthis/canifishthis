@@ -11,10 +11,13 @@
  *   one part         "lo → hi"; no ends (lo = hi = null: a lake, a whole water, an unkeyed part outside B.C.) — its
  *                    WATER's own name (owner 2026-11-09: no part ships a stored name; a water of several such parts
  *                    ships ends for them)
- *   a joined span    the first piece's lo → the last piece's hi (pieces the live salmon joins, `mergeNav`)
+ *   a joined span    the first piece's lo → the last piece's hi (pieces the live salmon joins, `mergeNav`, which takes
+ *                    them from the pieces that HAVE ends, T1196); a joined span still missing an end (side channels
+ *                    with no ends, joined): its `plain` words (owner 2026-11-26: "Plain \"Side channel\" / \"3 side
+ *                    channels\" (Recommended)"), never a throw — an installed app must not throw on a real water
  *
- * Nothing here falls back: a token the table does not hold, a span with one end, or a joined span without both ends
- * throws, naming what is missing (never a code said as a name, never a guess).
+ * Nothing else falls back: a token the table does not hold, or ONE part with one end, throws, naming what is missing
+ * (never a code said as a name, never a guess); the pipeline's name check stops a build that would ship one.
  */
 
 /** The release's `display.ends`: each end token's words, other names, and (last) a `to:<words>` lower-end variant. */
@@ -41,12 +44,13 @@ export function endWords(ends: EndsTable, token: string, side: "lo" | "hi"): str
 }
 
 /** THE NAME of one part (`span`) of water `water`, or of a joined span (`last`: its last piece — the name runs from
- *  `span`'s lower end to `last`'s upper end). */
-export function spanName(ends: EndsTable, water: string, span: SpanEnds, last?: SpanEnds): string {
+ *  `span`'s lower end to `last`'s upper end). `plain`: what a joined span missing an end is called (T1196: "2 side
+ *  channels"); without it, its water's name. */
+export function spanName(ends: EndsTable, water: string, span: SpanEnds, last?: SpanEnds, plain?: string): string {
   const lo = span.lo, hi = (last ?? span).hi;
   if (lo === null && hi === null && !last) return water;
-  if (lo === null || hi === null)
-    throw new Error(`ends: ${last ? "a joined span" : "a part"} of ${water} with ${lo === null ? "no lower" : "no upper"} end`);
+  if (last && (lo === null || hi === null)) return plain ?? water;
+  if (lo === null || hi === null) throw new Error(`ends: a part of ${water} with ${lo === null ? "no lower" : "no upper"} end`);
   // (owner 2026-11-09) one of a water's several parts with no main stem: told apart by where it lies, lo = hi =
   // "near:<token>" — "Old Kootenay River Channel near Six Mile Lake"
   if (!last && lo === hi && lo.startsWith(NEAR)) {

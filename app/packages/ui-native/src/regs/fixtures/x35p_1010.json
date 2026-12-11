@@ -683,6 +683,47 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 5 a day here.",
+         "aside": [
+          {
+           "by": 3202,
+           "effect": "Replaced by Region 6",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 6 · base rule",
+           "role": "possession",
+           "rule": 3202,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 6 · base rule",
+           "role": "sets",
+           "rule": 3188,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "A limit inside the total",
+           "level": "Region 6 · base rule",
+           "role": "caps",
+           "rule": 3189,
+           "words": "At most 1 trout or char over 50 cm (20 in) a day"
+          }
+         ]
+        },
         "head": "Keep · counts toward the 5",
         "here": [
          {
@@ -725,6 +766,47 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 5 a day here.",
+         "aside": [
+          {
+           "by": 3202,
+           "effect": "Replaced by Region 6",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 6 · base rule",
+           "role": "possession",
+           "rule": 3202,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 6 · base rule",
+           "role": "sets",
+           "rule": 3188,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "A limit inside the total",
+           "level": "Region 6 · base rule",
+           "role": "caps",
+           "rule": 3189,
+           "words": "At most 1 trout or char over 50 cm (20 in) a day"
+          }
+         ]
+        },
         "head": "Keep · counts toward the 5",
         "here": [
          {
@@ -767,6 +849,47 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 5 a day here.",
+         "aside": [
+          {
+           "by": 3202,
+           "effect": "Replaced by Region 6",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 6 · base rule",
+           "role": "possession",
+           "rule": 3202,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 6 · base rule",
+           "role": "sets",
+           "rule": 3188,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "A limit inside the total",
+           "level": "Region 6 · base rule",
+           "role": "caps",
+           "rule": 3189,
+           "words": "At most 1 trout or char over 50 cm (20 in) a day"
+          }
+         ]
+        },
         "head": "Keep · counts toward the 5",
         "here": [
          {
@@ -809,6 +932,47 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 5 a day here.",
+         "aside": [
+          {
+           "by": 3202,
+           "effect": "Replaced by Region 6",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 6 · base rule",
+           "role": "possession",
+           "rule": 3202,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 6 · base rule",
+           "role": "sets",
+           "rule": 3188,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "A limit inside the total",
+           "level": "Region 6 · base rule",
+           "role": "caps",
+           "rule": 3189,
+           "words": "At most 1 trout or char over 50 cm (20 in) a day"
+          }
+         ]
+        },
         "head": "Keep · counts toward the 5",
         "here": [
          {
@@ -851,6 +1015,55 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 5 a day here.",
+         "aside": [
+          {
+           "by": 3202,
+           "effect": "Replaced by Region 6",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 6 · base rule",
+           "role": "possession",
+           "rule": 3202,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 6 · base rule",
+           "role": "sets",
+           "rule": 3188,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "A limit inside the total",
+           "level": "Region 6 · base rule",
+           "role": "caps",
+           "rule": 3190,
+           "words": "At most 3 Dolly Varden/bull trout and lake trout a day"
+          },
+          {
+           "by": null,
+           "effect": "A limit inside the total",
+           "level": "Region 6 · base rule",
+           "role": "caps",
+           "rule": 3189,
+           "words": "At most 1 trout or char over 50 cm (20 in) a day"
+          }
+         ]
+        },
         "head": "Keep · only 3 between them · counts toward the 5",
         "here": [
          {
@@ -904,6 +1117,87 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here.",
+         "aside": [
+          {
+           "by": 2125,
+           "effect": "Replaced by Bennett Lake",
+           "level": "Region 6 · base rule",
+           "role": "replaced",
+           "rule": 3202,
+           "words": "Possession: twice the daily quota"
+          },
+          {
+           "by": 2125,
+           "effect": "Replaced by Bennett Lake",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Bennett Lake · this water’s rule",
+           "role": "possession",
+           "rule": 2125,
+           "words": "Up to 2 lake trout in possession"
+          },
+          {
+           "by": null,
+           "effect": null,
+           "level": "Bennett Lake · this water’s rule",
+           "role": "possession",
+           "rule": 2126,
+           "words": "Up to 1 lake trout in possession"
+          }
+         ],
+         "steps": [
+          {
+           "by": 2118,
+           "effect": "Lifted by Bennett Lake",
+           "level": "Region 6 · base rule",
+           "role": "lifted",
+           "rule": 3189,
+           "words": "At most 1 trout or char over 50 cm (20 in) a day"
+          },
+          {
+           "by": null,
+           "effect": "Counts toward this total",
+           "level": "Region 6 · base rule",
+           "role": "counts",
+           "rule": 3188,
+           "words": "Keep up to 5 trout and char a day"
+          },
+          {
+           "by": null,
+           "effect": "A limit inside the total",
+           "level": "Region 6 · base rule",
+           "role": "caps",
+           "rule": 3190,
+           "words": "At most 3 Dolly Varden/bull trout and lake trout a day"
+          },
+          {
+           "by": null,
+           "effect": null,
+           "level": "Bennett Lake · this water’s rule",
+           "role": "sets",
+           "rule": 2118,
+           "words": "Keep up to 2 lake trout a day"
+          },
+          {
+           "by": null,
+           "effect": "A limit inside the total",
+           "level": "Bennett Lake · this water’s rule",
+           "role": "caps",
+           "rule": 2124,
+           "words": "At most 1 lake trout over 90 cm (35 in) a day"
+          }
+         ]
+        },
         "head": "Keep · only 3 between them · counts toward the 5",
         "here": [
          {

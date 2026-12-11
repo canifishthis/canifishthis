@@ -10,6 +10,8 @@
 // when its suite's run passed; when the run failed, it may not have been reached, so it is KEPT and named: the release
 // runs the same files after the re-cut, comparing, and lists their failures with every other (one pass). The files
 // are deterministic: keys sorted, one pin per line, no clock.
+// (T1493 step 6) `node app/tools/regs-recut/pins.mjs --list` (`make pins`) lists every pin, its kind and its tests,
+// and changes nothing; `make pins RECUT=1` re-cuts them on LATEST (this file, RELEASE_DIR set).
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 
@@ -93,7 +95,28 @@ function runs(suite, files, dir) {
   }
 }
 
+/** (T1493 step 6) one line per pin of each suite: `<suite> <answers|counts> <name> = <value, cut at 80>`, then the
+ * test files that pin, and how to re-cut. Reads only the committed files. */
+export function listing(repo = REPO) {
+  const out = [];
+  for (const suite of Object.keys(SUITES)) {
+    const { file } = SUITES[suite];
+    const pins = JSON.parse(fs.readFileSync(path.join(repo, file), 'utf8')).pins;
+    const names = Object.keys(pins).sort();
+    const answers = names.filter((n) => pins[n].answers).length;
+    out.push(`${suite}: ${names.length} pin(s) in ${file} (${answers} answers: a moved one stops the release)`);
+    for (const n of names) {
+      const v = JSON.stringify(sorted(pins[n].value));
+      out.push(`  ${pins[n].answers ? 'answers' : 'counts '} ${n} = ${v.length > 80 ? `${v.slice(0, 79)}…` : v}`);
+    }
+    out.push(`  read by: ${pinTests(suite, repo).join(', ') || 'no test'}`);
+  }
+  out.push('re-cut them on LATEST: make pins RECUT=1 (the release re-cuts them on its candidate itself, stage 5)');
+  return out.join('\n');
+}
+
 export function main() {
+  if (process.argv.includes('--list')) { console.log(listing()); return; }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'release-pins-'));
   let bad = false;
   try {

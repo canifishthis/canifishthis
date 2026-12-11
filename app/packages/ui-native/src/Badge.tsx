@@ -16,8 +16,19 @@ export type BadgeLook = "quiet" | "strong";
 /** padding 6 + 6, border 1 + 1 (the min width counts the frame) */
 const BADGE_FRAME = 14;
 
-export function Badge({ palette, look = "quiet", label, testID, textTestID, a11yLabel }: {
+/** (T1480) the narrowest box that holds a `fit` badge whole: its longest word, framed, at the reader's text size
+ *  (`fontScale` from `useWindowDimensions`); `extra` is the box's own side room. A card that cannot give it goes to its own row. */
+export function fitBadgeWidth(label: string, fontScale: number, extra = 0): number {
+  const scale = Math.min(Math.max(fontScale || 1, 1), LABEL_SCALE);
+  return labelMinWidth(longestWord(label), TYPE.pill, scale, BADGE_FRAME + extra);
+}
+const longestWord = (label: string) => label.split(" ").reduce((a, w) => (w.length > a.length ? w : a), "");
+
+export function Badge({ palette, look = "quiet", label, testID, textTestID, a11yLabel, fit }: {
   palette: Palette; look?: BadgeLook; label: string; testID?: string;
+  /** (T1480) for a narrow box (a Layers ground card): the words may break between words and the badge shrinks to its box;
+   *  no word is ever cut (the min width is the longest word's). Absent: one line, never wraps. */
+  fit?: boolean;
   /** a test anchor on the printed word itself (callers that had one on their Text keep it) */
   textTestID?: string;
   /** what a screen reader says when it is not the printed word (the caller's whole string, rule 33) */
@@ -26,11 +37,12 @@ export function Badge({ palette, look = "quiet", label, testID, textTestID, a11y
   const { fontScale } = useWindowDimensions();
   const scale = Math.min(Math.max(fontScale || 1, 1), LABEL_SCALE);
   const colour = look === "strong" ? palette.ink : palette.sub;
+  const minLabel = fit ? longestWord(label) : label;
   return (
     <View testID={testID} accessibilityLabel={a11yLabel}
-          style={{ flexShrink: 0, alignSelf: "flex-start", borderWidth: 1, borderColor: colour, borderRadius: palette.r.chip,
-                   paddingVertical: 2, paddingHorizontal: 6, minWidth: labelMinWidth(label, TYPE.pill, scale, BADGE_FRAME) }}>
-      <Text testID={textTestID} {...LABEL_PROPS} style={{ ...TYPE.pill, color: colour }}>{label}</Text>
+          style={{ flexShrink: fit ? 1 : 0, alignSelf: "flex-start", borderWidth: 1, borderColor: colour, borderRadius: palette.r.chip,
+                   paddingVertical: 2, paddingHorizontal: 6, minWidth: labelMinWidth(minLabel, TYPE.pill, scale, BADGE_FRAME) }}>
+      <Text testID={textTestID} {...(fit ? { maxFontSizeMultiplier: LABEL_SCALE } : LABEL_PROPS)} style={{ ...TYPE.pill, color: colour }}>{label}</Text>
     </View>
   );
 }

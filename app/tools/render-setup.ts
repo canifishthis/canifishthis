@@ -67,3 +67,23 @@ if (typeof URL.createObjectURL !== "function") {
 import { beforeAll } from "vitest";
 // imported here, after the test file's own imports (a static import would load react-native before a test's setup)
 beforeAll(async () => { await (await import("../packages/ui-native/src/part")).preloadParts(); });
+
+/**
+ * (T1493 B2) A WAIT ENDS ONLY WHEN REACT HAS FINISHED ITS SCHEDULED WORK. react-native-web hands a Pressable its press
+ * handler in a passive effect (`usePressEvents`: `useEffect(() => pressResponder.configure(config))`), so for a moment
+ * after a commit the DOM says "enabled" while the press still runs the old config (disabled, no onPress). A `waitFor` that
+ * saw the DOM change outside act resolved on Testing Library's `setTimeout(0)` drain, and under load that timer can fire
+ * before the Scheduler's task that runs the effects: the next click was dropped. Seen as the "kept Stocked-or-other"
+ * (T1189.info-depth) and "(review 7) Download saves the stretch" (useCorridorSave.native) flakes: 2-4 of 56-70 runs, the
+ * click on an element whose aria-disabled was already off doing nothing. Every async wait (waitFor, findBy*) now also waits
+ * for a Scheduler task of its own at Normal priority: the Scheduler runs tasks by deadline, so it runs after every task of
+ * that priority or higher queued before it (the effects' task is Normal), and never waits on ones queued after it (an Idle
+ * task starved behind a hook that re-renders for ever, e.g. a `renderHook` handed a new source each render).
+ */
+beforeAll(async () => {
+  const { configure, getConfig } = await import("@testing-library/react");
+  const { unstable_scheduleCallback: schedule, unstable_NormalPriority: normal } = await import("scheduler");
+  const drained = () => new Promise<void>((done) => { schedule(normal, () => { done(); }); });
+  const wrap = getConfig().asyncWrapper;
+  configure({ asyncWrapper: async (cb) => { const out = await wrap(cb); await drained(); return out; } });
+});

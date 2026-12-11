@@ -412,8 +412,9 @@ describe("(T737, 2026-11-15) a reader's request never waits for a file fetched a
 
   it("a tap during a background download: its own request goes out at once (high), the background's is aborted and comes again after", async () => {
     const r = await rig(["core", "regs-sid", "down", "water-2", "geo"]);
-    let bgDone = false;
-    void r.L.prefetch("regs-sid").then(() => { bgDone = true; });
+    // (T1493 B2) the prefetch's own promise, awaited at the end: a flag set in its `.then` was read one await too early
+    // under load (a before_pr gate, 2026-12-10: "expected false to be true" on the line below)
+    const bg = r.L.prefetch("regs-sid");
     await r.seen("regs-sid:low");
     expect(r.log).toEqual(["regs-sid:low"]);                       // the background's file, low priority
     const tap = Promise.all([r.L.db("water-2"), r.L.db("geo")]);   // a named tap: neither is regs-sid
@@ -427,7 +428,7 @@ describe("(T737, 2026-11-15) a reader's request never waits for a file fetched a
     await new Promise((ok) => setTimeout(ok, 30));
     expect(r.log.filter((x) => x.startsWith("regs-sid:"))).toEqual(["regs-sid:low", "regs-sid:low"]);   // again, after
     await r.finish("regs-sid");
-    expect(bgDone).toBe(true);                                     // the prefetch never failed: no file lost for the tap
+    await expect(bg).resolves.toBeUndefined();                     // the prefetch never failed: no file lost for the tap
   });
 
   it("at most one file ahead on the network, whoever asked (idle tier, background tier, address bar)", async () => {

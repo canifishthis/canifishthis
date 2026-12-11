@@ -1,31 +1,31 @@
 {
  "bundle": {
-  "reach_digest": "6ca9a300dad3d95e",
-  "rule_ids_sha256": "8adfb2e1c8f2e1d8",
-  "section_handles": "4ae7b62955bc9990"
+  "reach_digest": "04effcc4050cbd06",
+  "rule_ids_sha256": "8967674ae808684a",
+  "section_handles": "d196885c178b4c21"
  },
  "by_reason": {
-  "barrier": 29,
+  "barrier": 37,
   "bigger_river": 1,
   "stem_ends_at_lake": 70,
-  "within_area": 46
+  "within_area": 40
  },
  "by_region": {},
  "by_rule": {},
  "explained": {
   "barrier": {
-   "r1:black_creek@1-6::black_creek.r1": 1,
-   "r1:oyster_river@1-6::oyster_river.r2": 1,
-   "r1:puntledge_river@1-6::puntledge_river.r5": 1,
    "r2:lillooet_lake_lillooet_river@2-9::lillooet_lake_lillooet_river.r1": 1,
-   "r2:nicomekl_river@2-4::nicomekl_river.r2": 3,
-   "r2:nicomekl_river@2-4::nicomekl_river.r3": 3,
-   "r2:nicomekl_river@2-4::nicomekl_river.r4": 3,
-   "r2:nicomekl_river@2-4::nicomekl_river.r6": 3,
-   "r2:north_alouette_river@2-8::north_alouette_river.r2": 3,
-   "r2:serpentine_river@2-4::serpentine_river.r1": 2,
-   "r2:serpentine_river@2-4::serpentine_river.r4": 2,
-   "r4:kootenay_river_downstream_of_idaho_border@4-7+4-8::kootenay_river_lower.r4": 2,
+   "r2:nicomekl_river@2-4::nicomekl_river.r2": 2,
+   "r2:nicomekl_river@2-4::nicomekl_river.r3": 2,
+   "r2:nicomekl_river@2-4::nicomekl_river.r4": 2,
+   "r2:nicomekl_river@2-4::nicomekl_river.r6": 2,
+   "r2:north_alouette_river@2-8::north_alouette_river.r2": 1,
+   "r2:serpentine_river@2-4::serpentine_river.r1": 3,
+   "r2:serpentine_river@2-4::serpentine_river.r2": 5,
+   "r2:serpentine_river@2-4::serpentine_river.r3": 5,
+   "r2:serpentine_river@2-4::serpentine_river.r4": 8,
+   "r4:columbia_lake_s_tributaries@4-25::columbia_lake_s_tributaries.r1": 1,
+   "r4:kootenay_river_downstream_of_idaho_border@4-7+4-8::kootenay_river_lower.r4": 1,
    "r6:skeena_river@6-10::skeena_river.r1": 2,
    "r7:peace_river_from_hwy_29_bridge_to_the_site_c_dam@7-31::peace_river.r2": 1,
    "r7:peace_river_from_hwy_29_bridge_to_the_site_c_dam@7-31::peace_river.r3": 1
@@ -38,12 +38,12 @@
   },
   "within_area": {
    "r2:pitt_river@2-8::pitt_river.r1": 1,
-   "r6:west_road_blackwater_river_s_tributaries@6-1::west_road_river_tributaries.r1": 15,
-   "r6:west_road_blackwater_river_s_tributaries@6-1::west_road_river_tributaries.r2": 15,
-   "r6:west_road_blackwater_river_s_tributaries@6-1::west_road_river_tributaries.r3": 15
+   "r6:west_road_blackwater_river_s_tributaries@6-1::west_road_river_tributaries.r1": 13,
+   "r6:west_road_blackwater_river_s_tributaries@6-1::west_road_river_tributaries.r2": 13,
+   "r6:west_road_blackwater_river_s_tributaries@6-1::west_road_river_tributaries.r3": 13
   }
  },
- "frontier": 146,
+ "frontier": 148,
  "mu_groups": {
   "z1:hg_bait_ban_streams::hg_bait_ban_streams.r1": {
    "bound_not_member": 0,
@@ -121,9 +121,9 @@
    "bound_not_member": 0,
    "member_not_bound": 0,
    "member_not_stamped": 0,
-   "stamped_not_member": 3,
-   "straddling": 6,
-   "straddling_bound": 3
+   "stamped_not_member": 0,
+   "straddling": 0,
+   "straddling_bound": 0
   }
  },
  "unexplained": 0,
@@ -131,6 +131,6 @@
  "unnamed_lake_at_reach_top": {
   "r4:st_mary_river@4-20::st_mary_river.r3": 1
  },
- "unnamed_streams": 1179668,
- "walking_rules": 478
+ "unnamed_streams": 1175709,
+ "walking_rules": 480
 }

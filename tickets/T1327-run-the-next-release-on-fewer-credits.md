@@ -1,5 +1,6 @@
 # T1327 — Run the next release on fewer credits: scopes, models, outsourced research, fewer gate stops
 Status: OPEN
+CI/CD part folded into T1493 (owner 2026-12-09): E (fewer gate stops, fast-fail pass reused by tree); see tickets/T1493-files/folded.md. The rest stays here.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

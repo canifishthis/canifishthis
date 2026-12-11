@@ -240,7 +240,40 @@ export function tableHidden(html: string, tableStart: number): boolean {
   return commentSpans(html).some(([a, b]) => a <= tableStart && tableStart < b);
 }
 
-export function contentSlice(html: string, tableStart: number | null): string {
+// (T1518, owner 2026-12-10 "Separate, one line") THE SITE NOTICE (`parse._RE_SITE_NOTICE`): a Canada.ca / DFO website
+// notice in a `<div class="alert alert-warning">` under the <h1>, the container the pages keep for notices about the
+// site and its services. Recognised by that container, never by its words: no part of the header or the page's general
+// text (`contentSlice` leaves it out); its words are `siteNotices`, told once as one quiet line (live.ts `siteLine`).
+const RE_SITE_NOTICE = pyRe("<div\\b[^>]*\\bclass=[\"'][^\"']*\\balert-warning\\b[^\"']*[\"'][^>]*>", "i");
+const RE_DIV = pyRe("<(/?)div\\b[^>]*>", "i");
+
+/** (T1518) each site-notice container of a (comment-free) fragment as [start, end), its nested <div>s counted; one that
+ *  never closes is NOT a notice: its words stay page text (`parse._site_spans`) */
+function siteSpans(fragment: string): [number, number][] {
+  const out: [number, number][] = [];
+  let i = 0;
+  for (;;) {
+    const m = search(RE_SITE_NOTICE, fragment, i);
+    if (!m) return out;
+    let depth = 1, end: number | null = null, j = m.index + m[0].length;
+    for (;;) {
+      const t = search(RE_DIV, fragment, j);
+      if (!t) break;
+      depth += t[1] ? -1 : 1;
+      j = t.index + t[0].length;
+      if (depth === 0) {
+        end = j;
+        break;
+      }
+    }
+    if (end === null) return out;
+    out.push([m.index, end]);
+    i = end;
+  }
+}
+
+/** the page prose as printed: from the <h1> content anchor down to the table (or footer), comments out (`parse._prose`) */
+function prose(html: string, tableStart: number | null): string {
   const h1 = search(RE_H1, html);
   const lo = h1 ? h1.index + h1[0].length : 0;
   let hi: number;
@@ -250,6 +283,25 @@ export function contentSlice(html: string, tableStart: number | null): string {
     hi = tail ? tail.index : html.length;
   }
   return hi > lo ? stripComments(html.slice(lo, hi)) : "";
+}
+
+/** the page prose, (T1518) its site notices left out (`parse._content_slice`) */
+export function contentSlice(html: string, tableStart: number | null): string {
+  let frag = prose(html, tableStart);
+  for (const [a, b] of siteSpans(frag).reverse()) frag = frag.slice(0, a) + " " + frag.slice(b);
+  return frag;
+}
+
+/** (T1518) the words of each site notice in the page prose, in page order, each once (`parse.site_notices`) */
+export function siteNotices(html: string): string[] {
+  const tm = search(RE_TABLE, html);
+  const frag = prose(html, tm ? tm.index : null);
+  const out: string[] = [];
+  for (const [a, b] of siteSpans(frag)) {
+    const t = norm(parseHtml(frag.slice(a, b)).getText(" ", true));
+    if (t && !out.includes(t)) out.push(t);
+  }
+  return out;
 }
 
 export function parseRegion(html: string, region: string, url = ""): ParsedRegion {

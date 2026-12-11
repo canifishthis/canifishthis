@@ -21,7 +21,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { openProbe } from "@app/data";
 import { AppState, Platform, ScrollView, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { Text } from "../Text";
-import { LEGAL_WORDS, OPEN, now as clockNow, environmentError, parseSheetKey, reportFailure, startEndSentence, withInSeason, withSalmonSheets, inSeasonKeepOf, type SalmonCardVM, tabScrollY, isStartOwnScroll, startEndOf, startTick, START_FOLLOW_0, START_TICK_MS, type StartFollow, NO_ACCESS_DRAW, type AccessDraw, type GlanceRowVM, type InSeasonBannerVM, type RegsPage, type TabSourcesVM, type SalmonStripVM, type SheetKey, type SunDay, type Tab, type DaylightAt } from "@app/core";
+import { LEGAL_WORDS, OPEN, now as clockNow, environmentError, parseSheetKey, reportFailure, startEndSentence, withInSeason, withSalmonSheets, inSeasonKeepOf, type SalmonCardVM, tabScrollY, isStartOwnScroll, startEndOf, startTick, START_FOLLOW_0, START_TICK_MS, type StartFollow, NO_ACCESS_DRAW, type AccessDraw, type PlaceChip, type GlanceRowVM, type InSeasonBannerVM, type RegsPage, type TabSourcesVM, type SalmonStripVM, type SheetKey, type SunDay, type Tab, type DaylightAt } from "@app/core";
 import { AccessNoticeBlock } from "./AccessNoticeBlock";
 import { FreshDot } from "../menu/Fresh";
 import { NO_SNIPPET, WaterInset } from "../WaterFrame";
@@ -116,6 +116,8 @@ export interface RegsScreenProps {
    * pinned under the header, outside the scroll. Empty/absent: nothing to say.
    */
   access?: AccessDraw;
+  /** (T1191, owner P3) the page's place chips (`@app/ui` `usePlaceChips`), drawn after the access tags in their row */
+  placeChips?: readonly PlaceChip[];
   /** (T230) the provincial in-season changes on this water / part on the page's day (`useInSeasonBanners`), drawn
    *  as one collapsed line above the species table (T472); informational, they change no answer. */
   inSeason?: readonly InSeasonBannerVM[];
@@ -153,9 +155,11 @@ export interface RegsScreenProps {
   onParts?: () => void;
 }
 
+const NO_PLACE_CHIPS: readonly PlaceChip[] = [];
+
 export function RegsScreen({ page, palette, images, actions, onDate,
                              gear, methods, licence, referenceOpen = false, footer, salmon, store: injected, layout = "phone", start = null, onStarted,
-                             lapsed = null, access = NO_ACCESS_DRAW, inSeason = [], glance = null, salmonStrip = null,
+                             lapsed = null, access = NO_ACCESS_DRAW, placeChips = NO_PLACE_CHIPS, inSeason = [], glance = null, salmonStrip = null,
                              nameSource = null, asOf = null, scrollKey = null, sun = null, daylight = null, sources, troutSources, salmonCard = null,
                              coming = false, onParts }: RegsScreenProps) {
   // (T286) the open probe (test bed only): the page's first render, and its first layout (mounted, before paint)
@@ -346,7 +350,7 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   // (T1418, owner 2026-12-06 "keep today but the land notes scroll") past LABEL_SCALE (1.3x) the land notes leave the fixed
   // header and open the scrolled page, so the rules get the screen; at or under it they stay pinned under the header
   const notesScroll = useCappedScale() > LABEL_SCALE;
-  const notes = <AccessNoticeBlock access={access} palette={palette} />;
+  const notes = <AccessNoticeBlock access={access} palette={palette} place={placeChips} />;
   const body = (
     <View ref={content} collapsable={false} testID="regs-content">
       {notesScroll && notes}

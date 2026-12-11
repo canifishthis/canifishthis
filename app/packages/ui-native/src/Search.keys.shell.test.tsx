@@ -208,7 +208,7 @@ describe("(T858) review fixes: a stale highlight, modifier keys", () => {
 
 describe("(T858) the stops", () => {
   const water = (item: string, name: string): Row =>
-    ({ t: "water", key: `w:${item}`, hit: { item: item as ItemId, name } as NameHit, dup: false });
+    ({ t: "water", key: `w:${item}`, hit: { item: item as ItemId, name } as NameHit, dup: false, same: null });
   const rows: Row[] = [
     { t: "head", key: "ph", label: "Places" },
     { t: "place", key: "p:12", place: { place: "12", name: "Chilliwack" } as unknown as PlaceHit },

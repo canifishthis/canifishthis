@@ -35,6 +35,7 @@ import { PACK_OPTIONAL_SECTION_TABLES } from "../pack.generated";
 import type { Cell, Db, Row } from "../sql/db";
 import { CROSS } from "../release/queries";
 import { RegsStoreError } from "./errors";
+import { parseAreaWords, partPlacesOf, type AreaWords, type PartPlaces } from "./placeFacts";
 import { decodeRules } from "./rulesDecode";
 
 export interface ItemRow {
@@ -146,6 +147,13 @@ export interface RegsReads {
    * is made from and resolved by, with no `lines` file. Empty: the water has none (one part, or no stream section).
    */
   partLines(itemOrd: number): Promise<readonly PartLine[]>;
+  /**
+   * (T1191) Item `itemOrd`'s place facts (water `part_place`, pipeline `answers/place/facts.py`, spec
+   * `tickets/T1191-files/place-fact.md` v1) by part_ix, with the words of the areas they name (static `display.areas`).
+   * null: a release cut before them (ADDITIVE in water/3, asked of the file's `sqlite_master`), never a fallback value.
+   * A water with the table and no row of its own is a damaged release (every part has a row).
+   */
+  partPlaces(itemOrd: number): Promise<PartPlaces | null>;
   /**
    * THE WATER MAP'S ROWS (P15) for item `itemOrd`, each one keyed read on its table's primary key: `part_geo` (box,
    * midpoint — microdegrees as degrees; its `part_ix` is river order, mouth first), `part_mark` (boundaries: down part,
@@ -680,6 +688,14 @@ export function makeReads(base: ReadBase): RegsReads & { clear(): void } {
       return rows.map((r): PartLine => ({ partIx: n(r.part_ix), blk: n(r.blk), m0: n(r.m0), m1: n(r.m1) }));
     }),
 
+    partPlaces: (ord) => once("partPlaces", ord, async () => {
+      if (!(await hasPartPlace())) return null;
+      const w = await base.water();
+      const rows = await w.all(CROSS.PART_PLACES.sql, ord);
+      if (!rows.length) throw damaged(`water ${ord} has no part_place row`);
+      return partPlacesOf(rows.map((r) => ({ part_ix: r.part_ix, j: r.j })), await areaWords(), ord);
+    }),
+
     navRows: (ord) => once("navRows", ord, async () => {
       const w = await base.water(), g = await base.geo();
       const [geo, marks, sections, exit] = await Promise.all([
@@ -743,6 +759,16 @@ export function makeReads(base: ReadBase): RegsReads & { clear(): void } {
     },
   };
 
+
+  /** (T1191) whether this release's water carries `part_place` (ADDITIVE in water/3: a release cut before it has none). */
+  const hasPartPlace = (): Promise<boolean> => once("hasPartPlace", 0, async () =>
+    !!(await (await base.water()).get(CROSS.HAS_PART_PLACE.sql)));
+  /** (T1191) `display.areas`, once: a water carrying `part_place` without it is damaged. */
+  const areaWords = (): Promise<Readonly<Record<string, AreaWords>>> => once("areaWords", 0, async () => {
+    const r = await (await base.water()).get(CROSS.AREA_WORDS.sql);
+    if (!r) throw damaged("no static display.areas beside part_place");
+    return parseAreaWords(base.val("static", r.j));
+  });
 
   /** (T672 1b) whether this release's regs-sid carries `section_tidal` (ADDITIVE: a release cut before it has none). */
   const hasTidal = (): Promise<boolean> => once("hasTidal", 0, async () =>

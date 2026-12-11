@@ -204,8 +204,16 @@ QUATSE = "1:quatse-river:100m-upstream-and-downstream-of-th"
 MAPLE = ("from a fishing boundary sign at the end of Maple Street downstream to the fishing boundary sign at the cement "
          "block.")
 R3_SENTENCE = "<p>There is no fishing for salmon in Region 3 except for the opportunities listed in the table below.</p>"
-#: (T759) the notices a case pins, by key prefix: the rows we cannot stand behind, the places DFO dropped, the holds
-NOTICE_KINDS = ("dfo-new:", "dfo-drift:", "dfo-new_water:", "dfo-issue:", "dfo-gone:", "dfo-held:", "dfo-fetch:")
+#: (T759) the notices a case pins, by key prefix: the rows we cannot stand behind, the places DFO dropped, the holds;
+#: (T1518) the page's general text changes and the one site-notice line
+NOTICE_KINDS = ("dfo-new:", "dfo-drift:", "dfo-new_water:", "dfo-issue:", "dfo-gone:", "dfo-held:", "dfo-fetch:",
+                "dfo-text:", "dfo-site:")
+#: (T1518) the Canada.ca site banner as DFO's live Region 1 page printed it on 2026-12-10, under the page's <h1>
+R1_H1 = "Recreational salmon fishing limits, openings and closures</h1>"
+SITE_BANNER = ('\n\t<div class="alert alert-warning">\n\t<p>Due to an increase in cyber threats, some Government of Canada '
+               "websites and online services may be temporarily unavailable. We're taking precautionary measures and "
+               "working to restore services quickly. If you can\u2019t access a service, please try again later.</p> \n"
+               "\t</div>\n")
 
 
 def _unique_at(html: str, i: int) -> str:
@@ -282,6 +290,8 @@ def _live_cases(pages: dict) -> list:
         {"name": "unread_held", "slug": "1", "edits": [], "page": "<html>nothing</html>"},
         {"name": "unread_stale", "slug": "1", "edits": [], "fail": True},
         {"name": "unread_not_asked", "slug": "1", "edits": [], "first": ["1", "8"]},
+        # (T1518) the Canada.ca site banner appears: no header / text change, one quiet site-notice line
+        {"name": "site_banner", "slug": "1", "edits": [[R1_H1, R1_H1 + SITE_BANNER]]},
     ]
 
 

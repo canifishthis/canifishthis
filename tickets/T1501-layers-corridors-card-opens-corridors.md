@@ -1,0 +1,37 @@
+# T1501 — The Corridors layer: where satellite is saved, shown only in that layer (dots, outlines, then satellite)
+
+Status: OPEN — 0.12.1
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1501 | Layers → Corridors is a map layer of its own: saved corridors as dots, then outlines, then their satellite | OPEN | — | build to the owner's spec |
+
+Source: owner 2026-12-09, two phone screenshots (0.12.0 Play internal, versionCode 52), verbatim: "Clicking corridors
+goes to offline maps instead".
+
+What the screenshots show (Android):
+- Chehalis River → Map → Layers. "MAP" holds three cards: Map ("Works offline"), Satellite ("Photo map · needs
+  internet", picked) and Corridors ("Close-up photos of rivers. Download them to use offline.", "1 SAVED"). Map and
+  Satellite are choices; Corridors looks like a third choice.
+- Tapping Corridors opens "Offline maps": regulations (50.2 MB), the B.C. Synopsis PDF, the Map of B.C. (263.0 MB),
+  then "MAP BY REGION" rows. The saved corridor is not in the part shown.
+
+The owner's spec (2026-12-09, two more screenshots, verbatim): "Showing where a corridor is downloaded is clunky
+Should only be able to view where in corridor layer. Which should have the same basemap as the default layer but when
+zoomed out show a dot (with grouping for neighbouring items if multiple near by when really zoomed out) then when you
+zoom in you get outline if satellite isn't visible yet then when zoom in enough to see satellite you get it in view."
+His screenshots: the Rules map (Game fish, 10 km scale), on the default map and on Satellite, draws the saved
+corridor as a purple band over the Chehalis River on every layer.
+
+What to do:
+1. Saved corridors show ONLY in the Corridors layer (picked in Layers like Map and Satellite); the Map and Satellite
+   layers no longer draw the purple band. The Corridors layer uses the default map's basemap.
+2. By zoom: far out, one dot per saved corridor, nearby dots grouped into one (a count) when very far out; closer,
+   the corridor's outline while its satellite is not yet drawn at that zoom; close enough for the satellite, the
+   saved satellite photos in view (offline). The zoom steps follow the satellite's own minimum zoom.
+3. The list of saved corridors (see, delete) is a separate labelled action (e.g. its "1 SAVED" line), not the
+   whole card.
+4. Offline maps lists the saved corridors (name, from-to km, size, delete) so the storage total adds up.
+5. `app/packages/ui-native/src/LayersSheet.tsx` (+ its test); phone only: corridors never ship on the web (owner
+   12-05). Tests: the band absent on Map/Satellite, dot/cluster/outline/satellite by zoom; phone pictures for the owner.
+   Rides with T1500 and T1502 (one satellite flow).

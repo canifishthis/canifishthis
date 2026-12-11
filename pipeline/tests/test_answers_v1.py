@@ -178,6 +178,11 @@ def test_taps_equal_the_producers(built):
                 # the day's producer is everything else
                 got = model.sections["rows"][k][s]
                 assert all(len(r["year"]) >= 1 for r in got["rows"]), (key, day)
+                # (T883) the build stamps each fish answer's "How this was decided" after the cutover
+                # (`decided_steps.with_rows_decided`, checked there and pinned by its tests): the producer's is the rest
+                if "fish" in got:
+                    got = {**got, "fish": {S: {o: ({x: v for x, v in a.items() if x != "decided"} if isinstance(a, dict) else a)
+                                                 for o, a in fa.items()} for S, fa in got["fish"].items()}}
                 assert {**got, "rows": [{x: v for x, v in r.items() if x != "year"} for r in got["rows"]]} \
                     == want, (key, day)
                 checked += 1

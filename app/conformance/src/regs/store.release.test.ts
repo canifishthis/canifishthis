@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { KNOWN_VERSIONS, OPTIONAL_VERSIONS, SECTION_NAMES } from "@app/core";
+import { tilesHandles } from "@app/data";
 import { openRegsStore, RegsStoreError } from "@app/data/regs";
 import { liveRelease, openReleaseDir } from "../fixtureRelease";
 import { taps } from "./oracles";
@@ -31,7 +32,8 @@ describe.skipIf(!LIVE)(`T03 on the live release (${LIVE ?? "absent"})`, () => {
     const st = await openRegsStore(loader);
     // the store opens over `water-shared` (T370: meta + the region-wide tables) — the whole water only where it is held
     expect(loader.opened()).toEqual(["water-shared"]);
-    expect(loader.manifest.tiles.current!.id!.split(".")[0]).toBe(golden.section_handles);
+    // (T1446) keyed tiles name their key map's digest, not the handles: the handles they stand for are tile-keys' own
+    expect(tilesHandles(loader.manifest, loader.manifest.tiles.current!.id!)).toBe(golden.section_handles);
     expect({ sectionHandles: st.meta.sectionHandles, reachDigest: st.meta.reachDigest, ruleIdsSha256: st.meta.ruleIdsSha256 })
       .toEqual({ sectionHandles: golden.section_handles, reachDigest: golden.reach_digest, ruleIdsSha256: golden.rule_ids_sha256 });
     expect(st.meta.versions).toEqual(Object.fromEntries(SECTION_NAMES.map((n) => [n, KNOWN_VERSIONS[n]])));
