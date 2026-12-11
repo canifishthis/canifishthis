@@ -17,7 +17,8 @@ import { PageScroll } from "./PageScroll";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { chartMarkLine, CHANGE_LEGEND, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
-         regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan } from "@app/core";
+         regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, CHANGE_CHART_WORDS, endLabels, forecastDash, isForecastModel } from "@app/core";
+import { proposal } from "./proposal";
 import type { Parameter, WaterSource, SectionId, StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
 import { changeView, currentFigure, useConditionsView, useForecastAttribution, useStationChart,
@@ -441,6 +442,13 @@ function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
 function ChangeBlock({ palette, change, colour }: { palette: Palette; change: ChangeVM; colour: string }) {
   const c = change.chart;
   const H = 120;
+  const p1509 = proposal("t1509");   // (T1509 proposal) a: own colour + dash; b: a + names at line ends; c: grey, own dash + names; d: b + the handover said
+  const own = p1509 !== null && p1509 !== "c";
+  const names = p1509 === "b" || p1509 === "c" || p1509 === "d";
+  const look = (m: string) => ({ colour: own && isForecastModel(m) ? palette.forecast[m] : palette.sub, dash: p1509 ? forecastDash(m) : undefined });
+  const planeW = c ? c.days[c.days.length - 1]!.x : 1;
+  const ends = c && names ? endLabels(c.series, planeW, H) : [];
+  const thin = c ? c.series.filter((s) => !s.bold).map((s) => s.model) : [];
   return (
     <View testID="change-block" style={{ gap: SPACE.s2 }}>
       {change.runs.map((r) => (
@@ -470,13 +478,26 @@ function ChangeBlock({ palette, change, colour }: { palette: Palette; change: Ch
                         strokeWidth={1} strokeDasharray="2 3" />
                 ))}
                 {c.series.filter((s) => !s.bold).map((s) => (
-                  <Path key={s.model} d={s.path} fill="none" stroke={palette.sub} strokeWidth={1.2} strokeLinejoin="round" />
+                  <Path key={s.model} d={s.path} fill="none" stroke={look(s.model).colour} strokeWidth={p1509 ? 1.8 : 1.2}
+                        strokeDasharray={look(s.model).dash} strokeLinecap={p1509 ? "round" : undefined} strokeLinejoin="round" />
                 ))}
                 {c.series.filter((s) => s.bold).map((s) => (
                   <Path key={s.model} d={s.path} fill="none" stroke={colour} strokeWidth={2.4} strokeLinejoin="round" />
                 ))}
                 {c.mark && <Circle cx={c.mark.x} cy={c.mark.y} r={4} fill={colour} />}
               </Svg>
+              {ends.map((l) => (
+                <Text key={l.model} testID="change-end-label" style={{ ...TYPE.micro, color: look(l.model).colour, position: "absolute",
+                      right: `${(1 - l.x) * 100}%`, top: l.y - 14 }}>{l.model}</Text>
+              ))}
+              {p1509 === "d" && c.handovers.slice(0, 1).map((hv) => (
+                <View key={hv.model} testID="change-handover-words" pointerEvents="none" style={{ position: "absolute", top: 2, left: 0, right: 0, height: 14 }}>
+                  <Text style={{ ...TYPE.micro, color: palette.ink, position: "absolute", right: `${(1 - hv.x / planeW) * 100}%`, paddingRight: 5 }}>
+                    {CHANGE_CHART_WORDS.before(thin)}</Text>
+                  <Text style={{ ...TYPE.micro, color: palette.ink, position: "absolute", left: `${(hv.x / planeW) * 100}%`, paddingLeft: 5 }}>
+                    {CHANGE_CHART_WORDS.after(thin.filter((m) => m !== hv.model))}</Text>
+                </View>
+              ))}
             </View>
           </View>
           {/* the days along the foot, and the marked day's words */}
@@ -488,7 +509,11 @@ function ChangeBlock({ palette, change, colour }: { palette: Palette; change: Ch
               {c.mark && <Text style={{ ...TYPE.meta, color: palette.ink }}>{chartMarkLine(c.mark.label)}</Text>}
               {c.series.map((s) => (
                 <View key={s.model} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                  <View style={{ width: 16, height: 0, borderTopWidth: s.bold ? 2.4 : 1.2, borderTopColor: s.bold ? colour : palette.sub }} />
+                  {p1509 && !s.bold ? (
+                    <Svg width={26} height={6}><Path d="M0,3 L26,3" stroke={look(s.model).colour} strokeWidth={1.8} strokeDasharray={look(s.model).dash} strokeLinecap="round" /></Svg>
+                  ) : (
+                    <View style={{ width: 16, height: 0, borderTopWidth: s.bold ? 2.4 : 1.2, borderTopColor: s.bold ? colour : palette.sub }} />
+                  )}
                   <Text style={{ ...TYPE.meta, color: palette.sub }}>{s.model}</Text>
                 </View>
               ))}

@@ -15,12 +15,13 @@ import { useState } from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { accessLabel, accessTagsLabel, ACCESS_TAGS_FAILED, type AccessDraw, type AccessFrame, type AccessNotice, type PlaceChip } from "@app/core";
+import { accessLabel, accessTagsLabel, foldAccessTags, ACCESS_TAGS_FAILED, type AccessDraw, type AccessFrame, type AccessNotice, type PlaceChip } from "@app/core";
 import { TYPE } from "../type";
 import { NO_ACCESS_BAND, laid, type Palette } from "../theme";
 import { Icon } from "../icons";
 import { useCappedScale } from "../textScale";
 import { MIN_HIT } from "./hit";
+import { proposal } from "../proposal";
 
 /**
  * (T1358, owner 2026-12-01, T1191 option A) THE TAGS: a chip row pinned in the sticky header, drawn exactly as Python wrote
@@ -50,13 +51,14 @@ export function AccessNoticeBlock({ access, palette, place = [] }: { access: Acc
 
 /** One chip of the row: the access tags' geometry (T1358), its frame by what it says — the warning amber on its tint for
  *  `No public access`, the closed red for a closed place chip, the muted frame otherwise. Not pressable (the row is). */
-function TagChip({ text, look, palette, testID }: { text: string; look: "warn" | "closed" | "plain"; palette: Palette; testID: string }) {
+function TagChip({ text, look, palette, testID, capped = false }: { text: string; look: "warn" | "closed" | "plain"; palette: Palette; testID: string;
+  /** (T1489 PROPOSAL c) the chip's words keep their normal size at a large OS text size */ capped?: boolean }) {
   return (
     <View testID={testID}
           style={{ borderRadius: palette.r.pill, borderWidth: 1.5, paddingVertical: 4, paddingHorizontal: 10,
                    borderColor: look === "warn" ? palette.warning : look === "closed" ? palette.closed : palette.sub,
                    backgroundColor: look === "warn" ? palette.noAccessBand : palette.card }}>
-      <Text style={[TYPE.metaBold, { color: palette.ink }]}>{text}</Text>
+      <Text maxFontSizeMultiplier={capped ? 1 : undefined} style={[TYPE.metaBold, { color: palette.ink }]}>{text}</Text>
     </View>
   );
 }
@@ -94,20 +96,33 @@ function AccessFailed({ palette }: { palette: Palette }) {
 function TagRow({ frame, palette, place }: { frame: AccessFrame; palette: Palette; place: readonly PlaceChip[] }) {
   const [open, setOpen] = useState(false);
   const scale = useCappedScale();
+  // (T1489 PROPOSAL, a web dev switch `?p=t1489:a|b|c|d`; none: today's row) a = fold two or more land tags into one, always ·
+  // b = the same, only at a large OS text size · c = keep the chips, their words held at the normal size · d = fold, naming the kinds
+  const pick = proposal("t1489");
+  const folds = pick === "a" || pick === "d" || (pick === "b" && scale >= 1.15);
+  const fold = folds ? foldAccessTags(frame.tags, pick === "d" ? "names" : "count") : null;
+  const loose = fold ? fold.loose : frame.tags;
   return (
     <View testID="access-notices">
       <Pressable testID="access-tags" onPress={() => setOpen((o) => !o)} accessibilityRole="button" aria-expanded={open}
                  accessibilityLabel={accessTagsLabel(frame, place.map((c) => c.text))}
                  style={{ ...rowStyle(palette), minHeight: MIN_HIT }}>
         <View style={CHIPS}>
-            {frame.tags.map((t) => (
-              <TagChip key={t.tier} testID={t.warn ? "access-tag-warn" : "access-tag"} text={t.tag} look={t.warn ? "warn" : "plain"} palette={palette} />
+            {fold?.folded && <TagChip testID="access-tag-folded" text={fold.folded.text} look="plain" palette={palette} />}
+            {loose.map((t) => (
+              <TagChip key={t.tier} testID={t.warn ? "access-tag-warn" : "access-tag"} text={t.tag} look={t.warn ? "warn" : "plain"} palette={palette}
+                       capped={pick === "c"} />
             ))}
             {/* (T1191 P3) the place chips after the access tags */}
             {placeChipViews(place, palette)}
           {/* the chevron follows the last chip, on its line, as big as the chips' words */}
           <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={TYPE.metaBold.fontSize * scale} />
         </View>
+        {open && fold?.folded && (
+          <View testID="access-folded-list" style={{ ...CHIPS, marginTop: 6 }}>
+            {fold.folded.tags.map((t) => <TagChip key={t.tier} testID="access-tag" text={t.tag} look="plain" palette={palette} />)}
+          </View>
+        )}
         {open && <Text testID="access-text" style={[TYPE.meta, { color: palette.ink, marginTop: 6 }]}>{frame.text}</Text>}
       </Pressable>
     </View>

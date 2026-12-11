@@ -13,7 +13,7 @@
  */
 import { useMemo, useState } from "react";
 import { View } from "react-native";
-import { fitCamera, INFO_MAP_WORDS, infoMapLock, type AlongRow } from "@app/core";
+import { factsMapFrame, fitCamera, fitCameraIn, INFO_MAP_WORDS, infoMapLock, type AlongRow } from "@app/core";
 import { mapError, type StreamMapModel } from "@app/ui";
 import { ErrorState } from "../ErrorState";
 import { infoMarkColours, reachKeyColours } from "@app/map/colours";
@@ -21,9 +21,10 @@ import type { MapProps, TileEndpoints } from "@app/map";
 import { Text } from "../Text";
 import { MiniMap } from "../MiniMap";
 import { MapLayersMini } from "../shell/MapLayersMini";
-import { round, SPACE, type Palette } from "../theme";
-import { LABEL_SCALE, TYPE } from "../type";
+import { MAP_EDGE, round, SPACE, type Palette } from "../theme";
+import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { Badge, BadgeRow } from "../Badge";
+import { useCappedScale } from "../textScale";
 
 export const STREAM_MAP_HEIGHT = 220;
 /** The width the camera is framed for (the card's narrowest phone, as the pinned lake map's), and its padding. */
@@ -65,8 +66,10 @@ function AlongRowView({ row, ink, paper, palette }: { row: AlongRow; ink: string
   );
 }
 
-export function StreamMapCard({ model, tiles, theme, palette, basemap, testID = "stream-map-card" }: {
+export function StreamMapCard({ model, tiles, theme, palette, basemap, testID = "stream-map-card", noMap = false }: {
   model: StreamMapModel;
+  /** (T1507 PROPOSAL) the map is drawn elsewhere (pinned at the top of the page): the card keeps its key, words and list */
+  noMap?: boolean;
   /** the main map's tiles (absent: no map is drawn, the words and the list still are) */
   tiles?: TileEndpoints;
   theme: string;
@@ -80,7 +83,7 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, testID = 
   const sections = useMemo(() => [...(stem?.spans.map((s) => s.sid) ?? []), ...(stem?.off ?? []), ...(stem?.polys ?? [])], [stem]);
   const shade = reachKeyColours(theme);
   const { ink, paper } = infoMarkColours(theme);
-  const showMap = view.map && !!tiles && !!camera;
+  const showMap = view.map && !!tiles && !!camera && !noMap;
   // (owner 2026-11-30) the map is held to this water: a pan or a zoom out stops around it
   const lock = useMemo(() => (box ? infoMapLock(box, { maxZoom: FRAME_MAX_ZOOM, width: FRAME_W, height: STREAM_MAP_HEIGHT, pad: FRAME_PAD }) : null),
                        [box]);
@@ -139,6 +142,51 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, testID = 
           </View>
         )}
       </View>
+    </View>
+  );
+}
+
+/**
+ * (T1507 PROPOSAL, 0.12.1 lane P3) A STREAM'S MAP, PINNED THE WAY A LAKE'S IS (owner 2026-12-09: "i think the stream map should
+ * also be stickied the same way"): the same map as the card's (the reach line, the numbers), the water's name as a framed chip at
+ * the top-left, no expand button. `height` set: a short map (the compact option), else the lake's own rule (`factsMapFrame`:
+ * 160 to 320 px from the water's shape). `fill`: the wide split's map pane. Draws nothing without a model that has a map.
+ */
+export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, height = null, name = null, fill = false, paneHeight = 600, testID = "stream-pinned-map" }: {
+  model: StreamMapModel; tiles: TileEndpoints; theme: string; palette: Palette; basemap?: MapProps["basemap"];
+  width: number; height?: number | null; name?: string | null; fill?: boolean; paneHeight?: number; testID?: string;
+}) {
+  const { view, stem, box, key } = model;
+  const frame = useMemo(() => {
+    if (!box) return null;
+    if (fill) return { height: paneHeight, camera: fitCamera(box, FRAME_MAX_ZOOM, width, paneHeight, FRAME_PAD), pad: FRAME_PAD };
+    if (height === null) { const f = factsMapFrame(box, { width, edge: MAP_EDGE, maxZoom: FRAME_MAX_ZOOM }); return { height: f.height, camera: f.camera, pad: f.room.top }; }
+    const room = { top: MAP_EDGE + 44, right: MAP_EDGE, bottom: MAP_EDGE, left: MAP_EDGE };
+    return { height, camera: fitCameraIn(box, FRAME_MAX_ZOOM, width, height, room), pad: room.top };
+  }, [box, width, height, fill, paneHeight]);
+  const info = useMemo(() => ({ key, box, stem, reach: view.reach, marks: view.marks, access: null }), [key, box, stem, view]);
+  const sections = useMemo(() => [...(stem?.spans.map((s) => s.sid) ?? []), ...(stem?.off ?? []), ...(stem?.polys ?? [])], [stem]);
+  const lock = useMemo(() => (box && frame ? infoMapLock(box, { maxZoom: FRAME_MAX_ZOOM, width, height: frame.height, pad: frame.pad }) : null), [box, frame, width]);
+  const [failed, setFailed] = useState(false);
+  const onError = (e: Error) => { mapError(e); setFailed(true); };
+  const lines = Math.ceil(2 * useCappedScale());
+  if (!view.map || !frame) return null;
+  return (
+    <View testID={testID} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
+      <View accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)} style={fill ? { flex: 1, overflow: "hidden" } : { height: frame.height, overflow: "hidden" }}>
+        <MiniMap at={tiles} palette={palette} theme={theme} camera={frame.camera} height={frame.height} style={fill ? { flex: 1 } : undefined} bare creditsChip
+                 zoomControls={fill} view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} lockTo={lock} />
+        <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={fill} />
+        {name && !fill && (
+          <View pointerEvents="box-none" style={{ position: "absolute", left: MAP_EDGE, right: MAP_EDGE, top: MAP_EDGE, alignItems: "flex-start" }}>
+            <View testID={`${testID}-name`} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,
+                                                    borderRadius: palette.r.box, paddingHorizontal: SPACE.s2, paddingVertical: SPACE.s1, ...palette.lift }}>
+              <Text accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
+            </View>
+          </View>
+        )}
+      </View>
+      {failed && <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.mapFailed} testID={`${testID}-failed`} />}
     </View>
   );
 }

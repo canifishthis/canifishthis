@@ -20,6 +20,9 @@ export * from "./status";
 export * from "./statusIndex";
 export * from "./access";
 export * from "./accessTags";
+export * from "./accessFold";
+export * from "./lakeRunDam";
+export * from "./estimateRank";
 export * from "./lakeFacts";
 // (T1332) the water facts: the release's three water-facts files, decoded per water (no UI yet)
 export * from "./waterFacts";
@@ -158,3 +161,5 @@ export * from "./chartMarks";
 export * from "./backupSet";
 export * from "./addSpot";
 export * from "./addSpotWords";
+export * from "./changeChartLook";
+export * from "./chartLookWords";

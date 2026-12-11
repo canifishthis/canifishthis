@@ -7,7 +7,8 @@
  * (`tools/selectable-text.test.ts` refuses react-native's `Text` elsewhere).
  */
 import { createContext, forwardRef, useContext, type ForwardRefExoticComponent, type ReactNode, type RefAttributes } from "react";
-import { Text as RNText, type TextProps, type TextInstance } from "react-native";
+import { StyleSheet, Text as RNText, type TextProps, type TextInstance } from "react-native";
+import { devFontScale } from "./proposal";
 import { guardChildren } from "./textPresentation";
 import { CAPPED_SCALE } from "./type";
 
@@ -24,6 +25,11 @@ export const Text: ForwardRefExoticComponent<TextProps & RefAttributes<TextInsta
   // (T723 item 7) on an iPhone a "↗" or "↩" is asked to draw as text, not as an emoji tile; elsewhere nothing changes
   // (T1418, owner 2026-12-06 "Cap 2x") text grows at most 2x on both phones: an iPhone's top Accessibility size (past 3x)
   // draws like Android's largest (2.0); the default size is untouched. A lower cap on one Text (LABEL_SCALE) still wins.
-  return <RNText ref={ref} {...p} maxFontSizeMultiplier={p.maxFontSizeMultiplier ?? CAPPED_SCALE}
+  // (AGENTS 34d, proposal pictures only) `?fs=` draws the text at a larger OS size on the web, held to the same cap
+  const fs = devFontScale === null ? null : Math.min(devFontScale, p.maxFontSizeMultiplier ?? CAPPED_SCALE);
+  const flat = fs === null ? null : StyleSheet.flatten(p.style);
+  const style = flat && typeof flat.fontSize === "number"
+    ? { ...flat, fontSize: flat.fontSize * fs!, ...(typeof flat.lineHeight === "number" ? { lineHeight: flat.lineHeight * fs! } : {}) } : p.style;
+  return <RNText ref={ref} {...p} style={style} maxFontSizeMultiplier={p.maxFontSizeMultiplier ?? CAPPED_SCALE}
                  selectable={p.selectable ?? on}>{guardChildren(p.children)}</RNText>;
 });

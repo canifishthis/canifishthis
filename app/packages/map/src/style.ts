@@ -3,6 +3,7 @@
  * else. If an adapter needs "one more layer" or "a slightly different colour here", it
  * belongs in layers.source.json — otherwise the platforms diverge and nothing catches it.
  */
+import { applyDevColours } from "./devColours";
 import { TEMP_BAND_TOKEN, WATER_STATUS, type DayProfiles, type MethodDay, type SalmonDay,
          type SalmonMapStatus, type TempBand, type WaterStatus }
   from "@app/core";
@@ -225,6 +226,8 @@ export const STYLE_META = meta as unknown as {
   tokens: Record<string, { type: string; themeable: boolean }>;
   enums: Record<string, string[]>;
 };
+// (T1515 PROPOSAL) the web dev switch's dark flow colours; nothing without `?p=t1515:`
+applyDevColours(STYLE_META.themes);
 
 /**
  * Layers a view can switch that this file does not define.

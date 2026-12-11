@@ -37,6 +37,7 @@
  * in core (`conditions.ts`, pinned whole) and every choice — which notes show, which pin
  * absorbs "you are here", the day the range is for — is made in `donorView` in @app/ui.
  */
+import { proposal } from "./proposal";
 import type { SectionKey } from "@app/core";
 import { Divider } from "./Divider";
 import { CONDITIONS_WORDS, now } from "@app/core";
@@ -306,8 +307,26 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           </Text>
         </View>
         {theme ? <ScaleBar palette={palette} stops={rampOf(theme, vm.scale.ramp)} scale={vm.scale} /> : null}
-        <Text style={{ ...TYPE.meta, color: palette.ink }}>{vm.sentence}</Text>
-        <Text style={{ ...TYPE.meta, color: palette.sub }}>{vm.range}</Text>
+        {(() => {
+          // (T1517 PROPOSAL, web dev switch `?p=t1517:a|b|c`; none: today's two lines) the rank said once
+          const pick = proposal("t1517");
+          const r = pick === "a" || pick === "b" || pick === "c" ? vm.rank?.[pick] ?? null : null;
+          if (!r) return <>
+            <Text style={{ ...TYPE.meta, color: palette.ink }}>{vm.sentence}</Text>
+            <Text style={{ ...TYPE.meta, color: palette.sub }}>{vm.range}</Text>
+          </>;
+          return <>
+            <Text testID="estimate-rank" style={{ ...TYPE.meta, color: palette.ink }}>{r.lead}</Text>
+            {r.rows.map((row) => (
+              <View key={row.label} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: SPACE.s2, paddingVertical: 2,
+                                             borderTopWidth: 1, borderTopColor: palette.line }}>
+                <Text style={{ ...TYPE.meta, color: palette.sub }}>{row.label}</Text>
+                <Text style={{ ...TYPE.metaBold, color: palette.ink }}>{row.value}</Text>
+              </View>
+            ))}
+            {r.small.map((t) => <Text key={t} style={{ ...TYPE.meta, color: palette.sub }}>{t}</Text>)}
+          </>;
+        })()}
         {/* (T157) the low-water caveat for the spot's own Change, beside the answer it qualifies (never folded) */}
         {vm.lowWater && (
           <Text testID="section-low-water" style={{ ...TYPE.meta, color: palette.ink }}>{vm.lowWater}</Text>

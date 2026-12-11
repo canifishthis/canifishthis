@@ -12,6 +12,8 @@ import { CHANGE_LOW_WATER, chartLabel, CONDITIONS_WORDS, forecastChartLabel, for
          type ChartSpan } from "@app/core";
 import type { Parameter } from "@app/data";
 import { pickModel, realtimeOnly, type StationChartVM } from "@app/ui";
+import { CHART_LOOK_WORDS } from "@app/core";
+import { proposal } from "./proposal";
 import { ChartControls } from "./ChartControls";
 import { useCoachTarget } from "./CoachMarks";
 import { Hydrograph } from "./Hydrograph";
@@ -35,6 +37,11 @@ export function StationChart({ vm, palette, colour, hideChart = false }: {
   const chartRing = useCoachTarget("cond:chart");
   const { chart, charts, shown, options, span, runs, run, drawsForecast } = vm;
   const view = charts && chart.state === "ready" ? chart.value : null;
+  // (T1511 proposal, `?p=t1511l:a|b|c`) the "72 h" chip made true: the chart also draws the forecast days
+  const pl = proposal("t1511l") as keyof typeof CHART_LOOK_WORDS.span72 | null;
+  const l72 = pl && CHART_LOOK_WORDS.span72[pl];
+  const span72 = l72 ? (drawsForecast ? { short: l72.withForecast, spoken: l72.spoken } : { short: l72.plain, spoken: l72.spokenPlain })
+                     : { short: W.spanShort["72h"], spoken: W.span["72h"] };
   const forecast = chart.state === "ready" ? chart.value?.shape.forecast : null;
   return (
     <>
@@ -47,7 +54,7 @@ export function StationChart({ vm, palette, colour, hideChart = false }: {
                                   options={options.map((p) => [p, W.quantity[p]] as const)} />
         <ChartControls<ChartSpan> palette={palette} value={span} label={W.controls.span} testID="chart-span" coach="cond:span"
                                   onPick={vm.setSpan}
-                                  options={[["72h", W.spanShort["72h"], W.span["72h"]],
+                                  options={[["72h", span72.short, span72.spoken],
                                             ["year", W.spanShort.year, W.span.year]] as const} />
       </View>
       {chart.state === "loading" && charts && (
