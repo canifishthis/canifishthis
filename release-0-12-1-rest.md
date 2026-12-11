@@ -50,3 +50,8 @@ Phase 2 (maybe a new chat): 4 lanes, disjoint files, one review agent at the end
   T1386 paused notice (?p1386=), T1258 EffectChip upcoming, T790 About "not affiliated" sentence. Pictures in
   scratchpad/props/ (session scratchpad, not durable). Then: one A-D question per look with the PNG in chat.
 - Intake worktree ../wt-0121-rest-intake (branch docs/T1386-owner-answers, #819): remove after it merges.
+- 12-11 SPLIT (owner: "can i start it and just leave this chat running?" → yes): a new chat runs lanes A-D now
+  (its page: release-0-12-1-lanes) WITHOUT the three looks. THIS chat keeps only: the three proposals
+  (T1386 paused notice, T1258 chip, T790 About sentence), the owner's picks, then building the picked options
+  (phone pictures after) in one small PR on top of lane D's seam (lane D ships a plain placeholder for
+  "map paused / no map for new installs" and names it in its PR).
