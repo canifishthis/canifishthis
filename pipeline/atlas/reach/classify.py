@@ -377,16 +377,19 @@ def apply_limits(sections, *, kinds=frozenset(), kind_of=None, outside=None,
     hold water a rule cannot."""
     kept = set(sections)
     steps: list[tuple[str, int, int]] = []
-    for limit, on, keep in (
-            ("feature_types", bool(kinds) and kind_of is not None and FEATURE_TYPES_AFTER_WALK,
-             lambda s: kind_of(s) in kinds),
-            ("outside_bc", bool(outside) and OUTSIDE_BC_SUBTRACTED, lambda s: s not in outside),
-            ("tidal", bool(tidal), lambda s: s not in tidal),
-            ("not_fishing_water", bool(not_fishing) and NOT_FISHING_WATER_SUBTRACTED,
-             lambda s: s not in not_fishing)):
+    for limit, on, drop in (
+            ("feature_types", bool(kinds) and kind_of is not None and FEATURE_TYPES_AFTER_WALK, None),
+            ("outside_bc", bool(outside) and OUTSIDE_BC_SUBTRACTED, outside),
+            ("tidal", bool(tidal), tidal),
+            ("not_fishing_water", bool(not_fishing) and NOT_FISHING_WATER_SUBTRACTED, not_fishing)):
         if on:
             before = len(kept)
-            kept = {s for s in kept if keep(s)}
+            if drop is None:
+                kept = {s for s in kept if kind_of(s) in kinds}
+            elif isinstance(drop, (set, frozenset, dict)):
+                kept = kept.difference(drop)        # `s not in drop`, in C (T1493 s13)
+            else:
+                kept = {s for s in kept if s not in drop}
             steps.append((limit, before, len(kept)))
     return kept, steps
 
