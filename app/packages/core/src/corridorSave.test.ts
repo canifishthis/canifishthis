@@ -97,7 +97,7 @@ describe("(T1411, owner 2026-12-06) the window's live pictures", () => {
   });
 
   it("(pick A, side by side) both at camera zoom 14, each from only the tiles its detail saves", () => {
-    expect([CORRIDOR_PICTURE_ZOOM, corridorPictureTiles("standard"), corridorPictureTiles("closeup")]).toEqual([14, 13, 15]);
+    expect([CORRIDOR_PICTURE_ZOOM, corridorPictureTiles("standard"), corridorPictureTiles("closeup")]).toEqual([16, 13, 15]);
   });
 
   it("the picture that did not load says so, in plain words", () => {

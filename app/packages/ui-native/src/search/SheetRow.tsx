@@ -4,7 +4,7 @@ import { Text } from "../Text";
 import { ErrorState } from "../ErrorState";
 import { Pressable } from "../Pressable";
 import { Button } from "../Button";
-import { capFirst, searchAlsoLine, searchNameLine, SEARCH_BAR, SEARCH_FIND, nearRowSub, waterRowWords, type StatusIndex } from "@app/core";
+import { capFirst, type LatLon, searchAlsoLine, searchNameLine, SEARCH_BAR, SEARCH_FIND, nearRowSub, waterRowWords, type StatusIndex } from "@app/core";
 import type { ItemId } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
 import { isSelected, rowStatus, type SearchAction, type SearchPick, type SearchTarget } from "@app/ui";
@@ -12,16 +12,19 @@ import { Icon, IconText } from "../icons";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
 import { Hit } from "./Hit";
+import { PointRow } from "./PointRow";
 import type { Row } from "./rows";
 import { hitProps } from "../regs/hit";
 import { goStop, recentStop, seeStop } from "./keys";
 import { stopProps } from "./listKeys";
 
-export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, statusIndex, today, onRecent, onClearRecents,
+export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAddSpot, statusIndex, today, onRecent, onClearRecents,
                           active = null }: {
   r: Row; palette: Palette; pick: SearchPick; act: (a: SearchAction) => void; onOpenWater: (item: ItemId) => void;
   /** (T927) a boundary place's open action: its water, at the place (absent: the water as a name opens it) */
   onOpenPlace?: (item: ItemId, at: StreamPlace) => void;
+  /** (T1482) the point row's "Add a spot here": the add flow at that point (absent: no such button) */
+  onAddSpot?: (at: LatLon) => void;
   statusIndex: StatusIndex | null; today: Date;
   /** (T247) a recent search tapped: search it again */
   onRecent?: (q: string) => void;
@@ -30,6 +33,12 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, stat
   /** (T858) the stop the web's keyboard highlights (`keyStops`); null: none */
   active?: string | null;
 }) {
+  if (r.t === "point")
+    return (
+      <PointRow point={r.point} palette={palette} selected={isSelected(pick, { kind: "point", point: r.point })} stop={r.key}
+                highlighted={active === r.key} onAddSpot={onAddSpot}
+                onSelect={() => act({ t: "select", target: { kind: "point", point: r.point } })} />
+    );
   if (r.t === "head")
     return (
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10,

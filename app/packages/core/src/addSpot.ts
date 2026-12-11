@@ -2,6 +2,7 @@
  * (T1315) THE ADD FLOW, PURE: the typed coordinates, the three steps, and the distance a saved spot is from the phone.
  * No React, no words but core's (`ADD_COORD_WORDS`): the page asks these and draws what they answer.
  */
+import { linkCandidate, plusCandidate, utmCandidate } from "./coordinates";
 import { nearBC } from "./nearBc";
 import { distanceKm, type LatLon } from "./searchGeometry";
 
@@ -76,11 +77,22 @@ function degrees(p: Part): number | string {
  * typed, something unreadable, a part that is not a latitude and a longitude, minutes of 60 or more, out of range, a
  * longitude that is east or without a hemisphere in B.C. (never guessed), and any point outside B.C. and its margin.
  * A comma between digits with no point anywhere is read as a decimal comma first; if that reads nothing, as a separator;
- * if neither does, it is named as ambiguous.
+ * if neither does, it is named as ambiguous. Also (T1482): a map link (Google Maps, Apple Maps, OpenStreetMap, `geo:`), UTM
+ * ("10U 563000 5438000") and a full plus code ("84XW32WM+X5"), by `./coordinates.ts`; and a pair written longitude first
+ * when only that order lands in B.C.
  */
 export function parseCoordinates(text: string): CoordsResult {
   const raw = text.trim().replace(/[\u2212\u2012\u2013\u2014]/g, "-");
   if (raw === "") return refuse(ADD_COORD_WORDS.empty);
+  // (T1482) a map link, UTM or a plus code: its own reader finds the point; the same checks follow
+  const other = linkCandidate(raw) ?? utmCandidate(raw) ?? plusCandidate(raw);
+  if (other) {
+    if ("why" in other) return refuse(other.why);
+    const as = place(other.lat, other.lon, true);
+    if (as.ok) return as;
+    const swapped = place(other.lon, other.lat, true);
+    return swapped.ok ? swapped : as;
+  }
   if (!raw.includes(".") && /\d,\d/.test(raw)) {
     const decimal = parseText(raw.replace(/(\d),(\d)/g, "$1.$2"));
     if (decimal.ok) return decimal;
@@ -140,10 +152,20 @@ function parseText(raw: string): CoordsResult {
   const lat = degrees(a), lon = degrees(b);
   if (typeof lat === "string") return refuse(lat);
   if (typeof lon === "string") return refuse(lon);
+  const asWritten = place(lat, lon, lettered || b.nums[0]!.startsWith("-"));
+  if (asWritten.ok || lettered) return asWritten;
+  // (T1482) no letters: the pair may be written longitude first ("-121.9, 49.0"); it is read so only when that order lands in
+  // B.C. and the one written does not
+  const swapped = place(lon, lat, a.nums[0]!.startsWith("-"));
+  return swapped.ok ? swapped : asWritten;
+}
+
+/** A latitude and a longitude, checked: in range, west when no sign or letter said so, and in B.C. */
+function place(lat: number, lon: number, signed: boolean): CoordsResult {
   if (!Number.isFinite(lat) || Math.abs(lat) > 90) return refuse(ADD_COORD_WORDS.badLat);
   if (!Number.isFinite(lon) || Math.abs(lon) > 180) return refuse(ADD_COORD_WORDS.badLon);
   // a longitude with neither a minus nor a letter, and east of Greenwich: B.C. is west, so it is asked about, not guessed
-  if (!lettered && lon > 0 && !b.nums[0]!.startsWith("-")) return refuse(ADD_COORD_WORDS.westless);
+  if (!signed && lon > 0) return refuse(ADD_COORD_WORDS.westless);
   const point = { lat: round6(lat), lon: round6(lon) };
   return nearBC(point) ? { ok: true, point } : refuse(ADD_COORD_WORDS.outside);
 }

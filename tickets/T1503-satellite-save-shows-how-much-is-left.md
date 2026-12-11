@@ -1,10 +1,10 @@
 # T1503 — Offline maps and the save page say how much satellite the user can still save
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS — 0.12.1. Built (same PR): the bar and the km left in the satellite place, the Space card of the save window and the Offline maps page, from one core function (`corridorRoom`).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1503 | Offline maps and "Save satellite for offline" show how much is left of the user's maximum | OPEN | — | proposal pictures, owner pick, build |
+| T1503 | Offline maps and "Save satellite for offline" show how much is left of the user's maximum | IN PROGRESS | — | second-agent review, then device pictures |
 
 Source: owner 2026-12-09, verbatim: "Also offline maps and the pages for downloading more on a river should say how
 much out of a user's maximum is left that they can download."

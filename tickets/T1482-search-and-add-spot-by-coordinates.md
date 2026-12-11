@@ -1,10 +1,10 @@
 # T1482 — Search by coordinates, and add a spot from pasted coordinates in any common format
 
-Status: OPEN — 0.12.1 (owner 2026-12-09)
+Status: IN PROGRESS — 0.12.1. Built (same PR): point row A in search (both maps), formats decimal, DMS, map links, UTM and plus codes in core `parseCoordinates` with tests; "Add a spot here" on the phone needs Shell.tsx to pass `onAddSpot` (not this lane's file).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1482 | Search by coordinates; add a spot from coordinates copied from other apps | OPEN | — | all: one shared reader, search result, spot from it, tests |
+| T1482 | Search by coordinates; add a spot from coordinates copied from other apps | IN PROGRESS | — | second-agent review, then device pictures |
 
 Source: owner 2026-12-09: "being able to search by coords (will need to handle different coords formats copied from
 different apps etc) also add spot by coord too. this is for 0.12.1".

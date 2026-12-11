@@ -16,6 +16,7 @@ vi.mock("@app/map/corridors", () => ({
   corridorLines: async () => [Array.from({ length: 21 }, (_, k) => at(k))],
 }));
 vi.mock("@app/map/corridor-picture", () => ({ CorridorPicture: () => null }));
+vi.mock("expo-file-system", () => ({ Paths: { availableDiskSpace: 12_300_000_000 } }));
 // the phone's store, a real one; its saver a spy (Download hands it the corridor)
 const saved = vi.hoisted(() => ({ list: [] as unknown[] }));
 vi.mock("./native/store", async () => {
@@ -37,13 +38,18 @@ let map: MapStretch | null = null;
 function Harness() {
   const s = useCorridorSave(water, LIGHT);
   map = s.stretch;
-  return <>{s.bar}{s.panel}</>;
+  return <>{s.rail}{s.panel}</>;
 }
+/** (T1502) the map button opens the satellite place, its main button the window */
+const openWindow = () => {
+  fireEvent.click(screen.getByTestId("satellite-home-rail"));
+  fireEvent.click(screen.getByTestId("satellite-block-main"));
+};
 const text = (id: string) => screen.getByTestId(id).textContent;
 
 afterEach(() => { cleanup(); map = null; saved.list = []; CORRIDORS.set([]); });
 const open = async () => {
-  fireEvent.click(screen.getByTestId("corridor-save-open"));
+  openWindow();
   await waitFor(() => expect(map).not.toBeNull());
 };
 const enabled = () => screen.getByTestId("corridor-save-download").getAttribute("aria-disabled") !== "true";
@@ -52,7 +58,7 @@ describe("(T1411, pick A) the save window under the map", () => {
   it("opens on the whole river, its rings at the two ends, named for a screen reader", async () => {
     render(<Harness />);
     expect(map).toBeNull();
-    fireEvent.click(screen.getByTestId("corridor-save-open"));
+    openWindow();
     await waitFor(() => expect(text("corridor-stretch-range")).toBe("Whole river: 0 km to 20 km"));
     expect(text("corridor-stretch-length")).toBe("20 km of 20 km");
     expect([map!.labels, map!.values]).toEqual([["Start of the part", "End of the part"], ["0 km from the mouth", "20 km from the mouth"]]);
@@ -61,7 +67,7 @@ describe("(T1411, pick A) the save window under the map", () => {
 
   it("a ring dragged beside the river snaps to it: from x km to y km; the size is found for the stretch", async () => {
     render(<Harness />);
-    fireEvent.click(screen.getByTestId("corridor-save-open"));
+    openWindow();
     await waitFor(() => expect(map).not.toBeNull());
     // a finger far along is followed over a few moves (three steps each: never across a bend, review 5)
     act(() => map!.drag(0, [at(6.3)[0], 49.004]));
@@ -70,7 +76,7 @@ describe("(T1411, pick A) the save window under the map", () => {
     act(() => map!.drag(1, [at(14.6)[0], 48.997]));
     expect([text("corridor-stretch-range"), text("corridor-stretch-length")]).toEqual(["From 6 km to 15 km", "9 km of 20 km"]);
     expect(map!.draw.outside).toHaveLength(2);
-    await waitFor(() => expect(text("corridor-save-size")).toMatch(/^About .* on this device/));
+    await waitFor(() => expect(text("corridor-save-space")).toMatch(/^This save: .*It fits\./));
     // a screen reader's step: the start ring a km down the river
     act(() => map!.step(0, -1));
     expect(text("corridor-stretch-range")).toBe("From 5 km to 15 km");
@@ -110,8 +116,9 @@ describe("(T1411, pick A) the save window under the map", () => {
                      state: "kept", bytes: 1, of: 1, progress: 1, shape: piece.shape, box: piece.box,
                      stretch: { from: 4, to: 12, total: river.km } }]);
     render(<Harness />);
-    expect(text("corridor-saved-line")).toBe("Satellite saved: From 4 km to 12 km");
-    fireEvent.click(screen.getByText("Choose another part"));
+    fireEvent.click(screen.getByTestId("satellite-home-rail"));
+    expect(text("satellite-block-line")).toBe("Saved: From 4 km to 12 km");
+    fireEvent.click(screen.getByText("Save another part"));
     await waitFor(() => expect(map).not.toBeNull());
     expect([text("corridor-stretch-range"), text("corridor-save-replaces")])
       .toEqual(["From 4 km to 12 km", "When the new part is saved, the old part is removed."]);
@@ -129,7 +136,7 @@ describe("(T1411, pick A) the save window under the map", () => {
 
   it("Cancel closes it: no stretch on the map", async () => {
     render(<Harness />);
-    fireEvent.click(screen.getByTestId("corridor-save-open"));
+    openWindow();
     await waitFor(() => expect(map).not.toBeNull());
     fireEvent.click(screen.getByTestId("corridor-save-cancel"));
     expect([map, screen.queryByTestId("corridor-save")]).toEqual([null, null]);
