@@ -481,9 +481,15 @@ function ChangeBlock({ palette, change, colour }: { palette: Palette; change: Ch
                   <Path key={s.model} d={s.path} fill="none" stroke={look(s.model).colour} strokeWidth={p1509 ? 1.8 : 1.2}
                         strokeDasharray={look(s.model).dash} strokeLinecap={p1509 ? "round" : undefined} strokeLinejoin="round" />
                 ))}
-                {c.series.filter((s) => s.bold).map((s) => (
-                  <Path key={s.model} d={s.path} fill="none" stroke={colour} strokeWidth={2.4} strokeLinejoin="round" />
-                ))}
+                {c.series.filter((s) => s.bold).map((s) => {
+                  // (T1509 owner note) once one model is left, the bold line is that model's own colour: after the handover tick
+                  const left = c.handovers.length ? thin.filter((m) => !c.handovers.some((h) => h.model === m)) : [];
+                  const alone = p1509 && own && left.length === 1 && isForecastModel(left[0]!) ? palette.forecast[left[0]!] : null;
+                  const parts = alone ? s.path.split(/(?=M)/) : [s.path];
+                  return parts.map((d, i) => (
+                    <Path key={`${s.model}${i}`} d={d} fill="none" stroke={i > 0 && alone ? alone : colour} strokeWidth={2.4} strokeLinejoin="round" />
+                  ));
+                })}
                 {c.mark && <Circle cx={c.mark.x} cy={c.mark.y} r={4} fill={colour} />}
               </Svg>
               {ends.map((l) => (

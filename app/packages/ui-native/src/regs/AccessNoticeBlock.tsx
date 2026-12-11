@@ -15,7 +15,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { accessLabel, accessTagsLabel, foldAccessTags, ACCESS_TAGS_FAILED, type AccessDraw, type AccessFrame, type AccessNotice, type PlaceChip } from "@app/core";
+import { accessLabel, accessTagsLabel, foldAccessTags, accessKindTone, readableOn, ACCESS_TAGS_FAILED, type AccessDraw, type AccessFrame, type AccessNotice, type PlaceChip } from "@app/core";
 import { TYPE } from "../type";
 import { NO_ACCESS_BAND, laid, type Palette } from "../theme";
 import { Icon } from "../icons";
@@ -51,8 +51,37 @@ export function AccessNoticeBlock({ access, palette, place = [] }: { access: Acc
 
 /** One chip of the row: the access tags' geometry (T1358), its frame by what it says — the warning amber on its tint for
  *  `No public access`, the closed red for a closed place chip, the muted frame otherwise. Not pressable (the row is). */
-function TagChip({ text, look, palette, testID, capped = false }: { text: string; look: "warn" | "closed" | "plain"; palette: Palette; testID: string;
-  /** (T1489 PROPOSAL c) the chip's words keep their normal size at a large OS text size */ capped?: boolean }) {
+function TagChip({ text, look, palette, testID, capped = false, tier }: { text: string; look: "warn" | "closed" | "plain"; palette: Palette; testID: string;
+  /** (T1489 PROPOSAL c) the chip's words keep their normal size at a large OS text size */ capped?: boolean;
+  /** (T1489 round 2) a land tag's kind: with `?p=t1489k:a|b|c` the chip is coloured by it */ tier?: string }) {
+  const kindLook = proposal("t1489k") as "a" | "b" | "c" | null;
+  const tone = kindLook && tier ? accessKindTone(tier) : null;
+  if (kindLook && tone !== null) {
+    const kind = tone === "warning" ? palette.warning : palette.donor[tone];
+    const words = { maxFontSizeMultiplier: capped ? 1 : undefined } as const;
+    if (kindLook === "a") {
+      return (
+        <View testID={testID} style={{ borderLeftWidth: 4, borderLeftColor: kind, borderWidth: 1, borderColor: palette.line2, borderRadius: 0,
+                                       paddingVertical: 4, paddingHorizontal: 10, backgroundColor: laid(kind, palette.card, 0.16) }}>
+          <Text {...words} style={[TYPE.metaBold, { color: palette.ink }]}>{text}</Text>
+        </View>
+      );
+    }
+    if (kindLook === "b") {
+      return (
+        <View testID={testID} style={{ borderWidth: 1.5, borderColor: kind, borderRadius: 0, paddingVertical: 4, paddingHorizontal: 10,
+                                       backgroundColor: palette.card, flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <View style={{ width: 8, height: 8, backgroundColor: kind }} />
+          <Text {...words} style={[TYPE.metaBold, { color: palette.ink }]}>{text}</Text>
+        </View>
+      );
+    }
+    return (
+      <View testID={testID} style={{ borderRadius: 0, paddingVertical: 5, paddingHorizontal: 10, backgroundColor: kind }}>
+        <Text {...words} style={[TYPE.metaBold, { color: readableOn(kind, palette.ink, palette.card) }]}>{text}</Text>
+      </View>
+    );
+  }
   return (
     <View testID={testID}
           style={{ borderRadius: palette.r.pill, borderWidth: 1.5, paddingVertical: 4, paddingHorizontal: 10,
@@ -110,7 +139,7 @@ function TagRow({ frame, palette, place }: { frame: AccessFrame; palette: Palett
         <View style={CHIPS}>
             {fold?.folded && <TagChip testID="access-tag-folded" text={fold.folded.text} look="plain" palette={palette} />}
             {loose.map((t) => (
-              <TagChip key={t.tier} testID={t.warn ? "access-tag-warn" : "access-tag"} text={t.tag} look={t.warn ? "warn" : "plain"} palette={palette}
+              <TagChip key={t.tier} tier={t.tier} testID={t.warn ? "access-tag-warn" : "access-tag"} text={t.tag} look={t.warn ? "warn" : "plain"} palette={palette}
                        capped={pick === "c"} />
             ))}
             {/* (T1191 P3) the place chips after the access tags */}
@@ -120,7 +149,7 @@ function TagRow({ frame, palette, place }: { frame: AccessFrame; palette: Palett
         </View>
         {open && fold?.folded && (
           <View testID="access-folded-list" style={{ ...CHIPS, marginTop: 6 }}>
-            {fold.folded.tags.map((t) => <TagChip key={t.tier} testID="access-tag" text={t.tag} look="plain" palette={palette} />)}
+            {fold.folded.tags.map((t) => <TagChip key={t.tier} tier={t.tier} testID="access-tag" text={t.tag} look="plain" palette={palette} />)}
           </View>
         )}
         {open && <Text testID="access-text" style={[TYPE.meta, { color: palette.ink, marginTop: 6 }]}>{frame.text}</Text>}

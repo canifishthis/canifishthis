@@ -13,9 +13,11 @@
 import { useState } from "react";
 import { Divider } from "../Divider";
 import { Image, View } from "react-native";
-import { runsRiverLine, runsNowLine, runsHowLine, runsSeriesLabel, INFO_CARD_WORDS, MONTH_PENTADS, PENTADS, RUN_WORDS, type RunCountsVM, type RunFish, type RunLane, type RunsTable, type Season } from "@app/core";
+import { runsRiverLine, runsNowLine, runsHowLine, runsSeriesLabel, INFO_CARD_WORDS, MONTH_PENTADS, PENTADS, RUN_WORDS, RUNS_TEXT_WORDS, type RunCountsVM, type RunFish, type RunLane, type RunsTable, type Season } from "@app/core";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
+import { Disclosure } from "../Disclosure";
+import { proposal } from "../proposal";
 import { Icon } from "../icons";
 import { MIN_HIT } from "../regs/hit";
 import type { FishImages } from "../regs/types";
@@ -41,10 +43,17 @@ function Swatch({ season, palette }: { season: Season; palette: Palette }) {
 
 export function RunsTableView({ table, fishImages, palette }: { table: RunsTable; fishImages?: FishImages; palette: Palette }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  // (T1508 round 2 PROPOSAL, `?p=t1508t:a|b|c`) brief first, the method and source text in closed folds
+  const tp = proposal("t1508t") as "a" | "b" | "c" | null;
+  const [f1, setF1] = useState(false);
+  const [f2, setF2] = useState(false);
   const toggle = (name: string) => setOpen((s) => { const n = new Set(s); if (!n.delete(name)) n.add(name); return n; });
+  const riverLine = table.riverEntry ? <Text style={{ ...TYPE.small, color: palette.sub, marginTop: SPACE.s2 }}>{runsRiverLine(table.riverEntry, table.km)}</Text> : null;
+  const countsLine = table.countsNote ? <Text testID="runs-counts-note" style={{ ...TYPE.small, color: palette.sub, marginTop: SPACE.s2 }}>{table.countsNote}</Text> : null;
+  const creditLine = <Text testID="runs-credit" style={{ ...TYPE.small, color: palette.sub, marginTop: SPACE.s2, marginBottom: SPACE.s2 }}>{table.credit}</Text>;
   return (
     <View testID="runs-table" style={{ gap: SPACE.s3 }}>
-      <Text style={{ ...TYPE.small, color: palette.sub }}>{table.caption}</Text>
+      {tp === "b" ? null : <Text style={{ ...TYPE.small, color: palette.sub }}>{tp ? RUNS_TEXT_WORDS.top : table.caption}</Text>}
       <View>
         <View testID="runs-months" style={{ flexDirection: "row", gap: 2 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {table.monthLetters.map((l, m) => (
@@ -67,10 +76,20 @@ export function RunsTableView({ table, fishImages, palette }: { table: RunsTable
         </View>
         <Text testID="runs-day-mark" style={{ ...TYPE.small, color: palette.sub }}>{RW.dayMark(table.day.words)}</Text>
       </View>
-      {table.riverEntry && <Text style={{ ...TYPE.small, color: palette.sub }}>
-        {runsRiverLine(table.riverEntry, table.km)}</Text>}
-      {table.countsNote && <Text testID="runs-counts-note" style={{ ...TYPE.small, color: palette.sub }}>{table.countsNote}</Text>}
-      <Text testID="runs-credit" style={{ ...TYPE.small, color: palette.sub }}>{table.credit}</Text>
+      {tp ? (
+        <View testID="runs-folds">
+          {tp === "a" && <Disclosure palette={palette} look="strong" title={RUNS_TEXT_WORDS.a.fold} open={f1} onToggle={() => setF1((o) => !o)} testID="runs-fold">
+            {riverLine}{countsLine}{creditLine}</Disclosure>}
+          {tp === "b" && <Disclosure palette={palette} look="strong" title={RUNS_TEXT_WORDS.b.fold} open={f1} onToggle={() => setF1((o) => !o)} testID="runs-fold">
+            <Text style={{ ...TYPE.small, color: palette.sub }}>{table.caption}</Text>{riverLine}{countsLine}{creditLine}</Disclosure>}
+          {tp === "c" && <>
+            <Disclosure palette={palette} look="strong" title={RUNS_TEXT_WORDS.c.read} open={f1} onToggle={() => setF1((o) => !o)} testID="runs-fold-read">
+              <Text style={{ ...TYPE.small, color: palette.sub }}>{table.caption}</Text>{countsLine}</Disclosure>
+            <Disclosure palette={palette} look="strong" title={RUNS_TEXT_WORDS.c.from} open={f2} onToggle={() => setF2((o) => !o)} testID="runs-fold-from">
+              {riverLine}{creditLine}</Disclosure>
+          </>}
+        </View>
+      ) : <>{riverLine}{countsLine}{creditLine}</>}
     </View>
   );
 }

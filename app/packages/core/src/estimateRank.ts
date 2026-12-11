@@ -15,7 +15,7 @@ import { interval } from "./trust";
 import type { Estimate } from "./trust";
 import { aheadDays, type Horizon } from "./conditions";
 
-export type EstimateRankLook = "a" | "b" | "c";
+export type EstimateRankLook = "a" | "b" | "c" | "d" | "e" | "f";
 
 export const ESTIMATE_RANK_WORDS = {
   drains: (km2: string): string => `${km2} of land drains to this spot`,
@@ -23,6 +23,24 @@ export const ESTIMATE_RANK_WORDS = {
   sure: (word: string): string => (word === "fairly confident" ? "Fairly sure" : word === "roughly" ? "Rough" : "Very rough"),
   fromLabel: "Comes from",
   drainsLabel: "Land that drains here",
+  /**
+   * (round 2, owner 2026-12-10: "dont need drainage area. i like the structure but i want it in plain concise text instead all the
+   * sentences were too long") three very short wordings, the labelled rows without the drainage row. d: short rank, two rows ·
+   * e: the app's own rank words, two rows · f: all three as rows, no lead line.
+   */
+  short: {
+    /** "higher than 8 days in 10 at this time of year" -> "Higher than 8 in 10 days" */
+    rank: (percentileSentence: string): string => {
+      const s = percentileSentence.replace(/ (?:at|for) this time of year$/, "")
+        .replace(/(\d+) days in 10/, "$1 in 10 days").replace("almost every day on record", "almost all days");
+      return `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+    },
+    rankLabel: "Rank",
+    sureLabel: "Sure",
+    sure: (word: string): string => (word === "fairly confident" ? "Fairly" : word === "roughly" ? "A little" : "Not much"),
+    fromLabel: "From",
+    from: (n: number): string => (n === 1 ? "1 gauge nearby" : `${n} gauges nearby`),
+  },
 } as const;
 
 export interface EstimateRank {
@@ -47,6 +65,21 @@ export function estimateRank(look: EstimateRankLook, e: Estimate, day: Date, hor
     const [lo, hi] = interval(e);
     const season = seasonPhrase(new Date(day.getTime() + aheadDays(horizon) * DAY_MS));
     return { lead: `${daysRange(lo, hi)} for ${season}. ${sure} ${from}`, small: drains ? [drains] : [], rows: [] };
+  }
+  const W = ESTIMATE_RANK_WORDS.short;
+  const shortRank = W.rank(inTen(e.percentile));
+  if (look === "d" || look === "e") {
+    return {
+      lead: look === "d" ? shortRank : up(inTen(e.percentile)), small: [],
+      rows: look === "d"
+        ? [{ label: W.sureLabel, value: W.sure(confidenceWord(e.plusMinus)) }, { label: W.fromLabel, value: W.from(e.donors) }]
+        : [{ label: ESTIMATE_RANK_WORDS.sureLabel, value: ESTIMATE_RANK_WORDS.sure(confidenceWord(e.plusMinus)) },
+           { label: ESTIMATE_RANK_WORDS.fromLabel, value: nearbyGauges(e.donors) }],
+    };
+  }
+  if (look === "f") {
+    return { lead: "", small: [], rows: [{ label: W.rankLabel, value: shortRank }, { label: W.sureLabel, value: W.sure(confidenceWord(e.plusMinus)) },
+                                        { label: W.fromLabel, value: W.from(e.donors) }] };
   }
   return {
     lead: `${up(inTen(e.percentile))}.`, small: [],

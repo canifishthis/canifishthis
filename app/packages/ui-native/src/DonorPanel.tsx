@@ -310,13 +310,13 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
         {(() => {
           // (T1517 PROPOSAL, web dev switch `?p=t1517:a|b|c`; none: today's two lines) the rank said once
           const pick = proposal("t1517");
-          const r = pick === "a" || pick === "b" || pick === "c" ? vm.rank?.[pick] ?? null : null;
+          const r = pick && pick.length === 1 && "abcdef".includes(pick) ? vm.rank?.[pick as "a"] ?? null : null;
           if (!r) return <>
             <Text style={{ ...TYPE.meta, color: palette.ink }}>{vm.sentence}</Text>
             <Text style={{ ...TYPE.meta, color: palette.sub }}>{vm.range}</Text>
           </>;
           return <>
-            <Text testID="estimate-rank" style={{ ...TYPE.meta, color: palette.ink }}>{r.lead}</Text>
+            {r.lead ? <Text testID="estimate-rank" style={{ ...TYPE.meta, color: palette.ink }}>{r.lead}</Text> : null}
             {r.rows.map((row) => (
               <View key={row.label} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: SPACE.s2, paddingVertical: 2,
                                              borderTopWidth: 1, borderTopColor: palette.line }}>

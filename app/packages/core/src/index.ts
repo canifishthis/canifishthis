@@ -163,3 +163,5 @@ export * from "./addSpot";
 export * from "./addSpotWords";
 export * from "./changeChartLook";
 export * from "./chartLookWords";
+export * from "./accessLook";
+export * from "./runsTextWords";
