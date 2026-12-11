@@ -156,7 +156,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   // (T1483) the part's place stands under the water's name in the top bar (the bar here no longer repeats the name)
   usePublishWaterPlace(dv ? ((dv.onePart ? dv.where : placeLine(dv.shown)) ?? "") : null);   // "": no place, the room is still held
   // (T731) a step into another water keeps the bar's height (an open parts list, a water with no exit: T875 holds the rest)
-  const floor = useBarFloor(dv ? dv.regs.item : dt ? dt.regs.item : null, dv ? (dv.steps ? "steps" : "no-steps") : "tidal");
+  const floor = useBarFloor(dv ? dv.regs.item : dt ? dt.regs.item : null, dv ? (dv.steps ? "steps" : dv.exit ? "exit-step" : "no-steps") : "tidal");
   // (T1411) a phone's satellite corridor of this water: the whole water's sections and its parts' (the web: none, by file)
   const corridorWater = useMemo(() => dv && dv.wholeBounds
     ? { item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, box: dv.wholeBounds,
@@ -235,10 +235,11 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
     }
     return { label: st.label, aria: st.aria, disabled: st.disabled, onPress: () => step(dir) };
   };
-  const steps = (v: WaterMapVM, stacked = false) => !v.steps ? null : (   // (T1347) a lake has no up or down
+  // (T1347) a lake has no up or down; (T1483) a lake that flows into a river still has its "Flows into X" step, alone
+  const steps = (v: WaterMapVM, stacked = false) => !v.steps && !v.exit ? null : (
     <View style={{ flexDirection: stacked ? "column" : "row", gap: SPACE.s2, ...(split ? { marginBottom: 12 } : { marginTop: 10 }) }}
           testID="water-map-steps">
-      {(["down", "up"] as const).map((dir) => {
+      {(v.steps ? ["down", "up"] as const : ["down"] as const).map((dir) => {
         const st = stepOf(v, dir);
         return <Step key={dir} dir={dir} palette={palette} label={st.label} aria={st.aria} disabled={st.disabled} onPress={st.onPress} stacked={stacked} />;
       })}
