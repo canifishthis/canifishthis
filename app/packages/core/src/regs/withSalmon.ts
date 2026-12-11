@@ -35,6 +35,19 @@ export class OneClosureError extends Error {
 }
 
 /**
+ * (T1413 / T1052 leftover, owner 2026-12-11 "Hold the wait (Recommended)") COULD THE SALMON CARD STILL MAKE THIS PAGE ONE
+ * BLOCK? The page-side half of `closedWithSalmon`'s gate, read before the card is in: a closed banner with no reopening (closed
+ * all year), no merged stretches, a chain of closures, none of them "unless opened". Where it holds, the water screen keeps its
+ * loading wait until the card lands (bounded), so a step to another part or day never draws the two statements first and
+ * then merges. Where it does not, the card can never merge the page, and nothing waits for it.
+ */
+export function mayCloseWithSalmon(page: RegsPage, rules: RuleIndex): boolean {
+  const b = page.keep.banner;
+  if (!b || b.kind !== "closed" || b.reopen !== null || b.merged !== null || !b.chain.length) return false;
+  return b.chain.every((c) => { const r = rules.byKey?.(c.rule) ?? null; return !!r && !r.facts?.unless_opened; });
+}
+
+/**
  * The page as THE ONE all-closed statement leaves it (see the file head), or the page as it is. `card`: the page's
  * salmon card (null: none); `rules`: the part's rules (`RegsInputs.rules`), whose book row and line the statement names.
  */

@@ -33,12 +33,13 @@ tiles it holds when they match `compatible`.
 (T1276) THE CALM VINTAGE. A tile build first draws some side channels only zoomed in (`tiles/calm.py`); the bundle build
 proves those pieces against its own answers (`bundle/calm.check`), for the CURRENT tile build only. An older tile build
 of the same atlas, cut from an older reach run, may hide a piece this release answers otherwise (a channel that since
-gained its own closure). So `compatible` stays `["<handles16>.*"]` only when every tile build of this sid space under
-the release root hides nothing outside the proven set (`calm.RECORD` in its folder); else it names the exact ids that
+gained its own closure). So `compatible` stays `["<handles16>.*"]` only when every tile build of this sid space that a
+published release named hides nothing outside the proven set (T1462: both read from the committed record
+`release/published_tiles.json`, never the release root's folders); else it names the exact ids that
 do (the current one first), and the app refuses any other pairing (`tiles-incompatible`) and fetches the current
 tiles. A build with no record proves nothing. A narrowed list is part of the release id (`rebase.said_of`); the
-wildcard is not, so every release cut before T1276 keeps its id. A build pruned from the release root is outside what
-a release can judge; a phone installs data and tiles as one set (`install.ts`), so it never pairs new data with old
+wildcard is not, so every release cut before T1276 keeps its id. A build no published release named is outside what a
+release can judge; a phone installs data and tiles as one set (`install.ts`), so it never pairs new data with old
 tiles while the manifest names current ones.
 """
 from __future__ import annotations
@@ -229,17 +230,19 @@ def narrowed(compatible) -> Optional[List[str]]:
     return None if not c or (len(c) == 1 and c[0].endswith(".*")) else c
 
 
-def tiles_compatible(release_root, handles16: str, current: str, proven: frozenset) -> Optional[List[str]]:
+def tiles_compatible(handles16: str, current: str, proven: frozenset, published=None) -> Optional[List[str]]:
     """(T1276) Which tile builds a release proved against `proven` (the pieces its bundle checked, `bundle.calm.check`)
-    may pair with: None (the wildcard) when every build of this sid space under `release_root` hides nothing else, else
-    the exact ids that do, `current` first. A build with no record (`calm.read_record`) proves nothing."""
-    from pipeline.deliver.tiles.calm import read_record
+    may pair with: None (the wildcard) when every build of this sid space a published release named hides nothing else,
+    else the exact ids that do, `current` first. (T1462, owner 2026-12-07 "Published releases") The builds and what each
+    hides come ONLY from the committed record (`published_tiles.load`; `published` for a test), never from the release
+    root's folders: the same id on any machine, blind to an extra, unpublished or deleted local folder. A build recorded
+    with no hidden set (released before T1276) proves nothing."""
+    from pipeline.deliver.release import published_tiles as PT
+    builds = PT.load() if published is None else published
     ok, bad = [current], []
-    for d in sorted((Path(release_root) / "tiles").glob(f"{handles16}.*")):
-        if d.name == current or not d.is_dir():
-            continue
-        hidden = read_record(d)
-        (ok if hidden is not None and hidden <= proven else bad).append(d.name)
+    for name in sorted(k for k in builds if k.startswith(handles16 + ".") and k != current):
+        hidden = builds[name]
+        (ok if hidden is not None and hidden <= proven else bad).append(name)
     return ok if bad else None
 
 
@@ -284,7 +287,7 @@ def tiles_block(release_root, handles16: str, tiles_meta) -> Optional[dict]:
     if kept is not None and kept != proven:
         raise SystemExit(f"release: {v} records other hidden side channels than {meta.parent}/layers holds — the "
                          "promoted tiles are not the build the bundle was proved against; rebuild the tiles")
-    narrow = tiles_compatible(release_root, space, version, proven)
+    narrow = tiles_compatible(space, version, proven)
     if narrow is not None:
         out["compatible"] = narrow
     elif space != handles16:
