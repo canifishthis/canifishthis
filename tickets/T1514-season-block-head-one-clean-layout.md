@@ -22,3 +22,6 @@ What to do:
 2. The tag's words checked against the source (T1512: a local closure is not "B.C. SYNOPSIS").
 3. Pictures as options A-D (web first, then the phone); the ui-change skill; a layout test with the longest block
    name and tag. Rides with T1494 (the same Rules page clean-up) and T1513 (the notice above it).
+
+## Owner
+- [x] 2026-12-10 — Season block head (Q14: A name then answer / B two columns / C answer first) → "A is best but none of them feel polished". A's layout; a more polished look of it comes in round 2.
