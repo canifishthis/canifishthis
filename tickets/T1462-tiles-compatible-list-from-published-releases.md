@@ -1,10 +1,10 @@
 # T1462 — Tiles compatibility lists the tile builds published releases named, not the local folders
 
-Status: IN PROGRESS — part built 2026-12-11 (9b13a7f65), review found the gap below; owner picked 2026-12-07; 0.12.1 (owner 2026-12-08: 0.12.0 ships tiles and data together, so the local-folder id only matters for a later data-only release)
+Status: DONE — 2026-12-11 (9b13a7f65, 25fe075a4: the committed published-tiles record); owner picked 2026-12-07; 0.12.1 (owner 2026-12-08: 0.12.0 ships tiles and data together, so the local-folder id only matters for a later data-only release)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1462 | Tiles compatibility lists the tile builds published releases named, not the local folders | IN PROGRESS | 9b13a7f65 | a published record of each build's hidden set (design below; coordinator's call) |
+| T1462 | Tiles compatibility lists the tile builds published releases named, not the local folders | DONE | 9b13a7f65, 25fe075a4 | — |
 
 Source: the batch 5a independent review of T1276, asked of the owner 2026-12-07. T1276's narrowed `tiles.compatible`
 comes from `release/manifest.py` `tiles_compatible`, which globs the tile folders on the building machine, and a
@@ -35,3 +35,15 @@ handles, or null for a build released before T1276}, appended by the staging pub
 release it publishes and committed with the release; seeded once from the published manifests' tile ids (null where no
 record). `tiles_compatible` reads only that file: same on any machine, blind to local folders. A build in it with null is
 unproven (narrows, as the ticket says); a build not in it was never published and is not judged.
+
+Built 2026-12-11 (25fe075a4, coordinator's go): `pipeline/deliver/release/published_tiles.json`, committed, {tile id:
+sorted hidden handles | null}; `tiles_compatible` reads only it. Written only by the release flow (stage 5 follows, row
+`published-tiles`, `release.stage_published_tiles`): the candidate's current tile build added and committed alone with
+the release id on the release branch, pushed by the push gate, to main by the merge-back PR; a failed write or commit
+stops the release. Seed: the releases tagged `data/<r-id>` on GitHub whose manifests were on this machine:
+r-5fdc1a49235d → deb54c0d7e11b146.16c39578ec8b (its calm record, 730 pieces), r-cb33c6f1a341 →
+d1d41f99e934f3a1.2fec32703b09 (null, released before T1276). r-0aec88ed3edb and r-cdf4f2afe5fe (tagged, manifests gone)
+are older atlases' sid spaces: not judged by any release of today's atlas. Tests (`test_release_calm_vintage_t1276.py`):
+an extra local folder, an unpublished local cut and a deleted published folder give the same list; a null build
+narrows; folder glob back fails 2; `test_release_command.py`: a record that cannot be written stops at follows. Known
+limit: a release branch cut before the previous release's merge-back PR lands does not see that release's build.
