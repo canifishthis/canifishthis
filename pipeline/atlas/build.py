@@ -551,6 +551,9 @@ def main(argv: list[str] | None = None) -> None:
     prune_graph(b)
     sectionize(b)
     build_registry(b)
+    if getattr(b, "area_gate", None) is not None:   # (T1493 A5) the area-cut gate's child: its words, its verdict
+        b.area_gate.join()
+        b.area_gate = None
     write_graph(b)          # T678 plan 5: after the registry, so graph.pkl carries the tidal owner on its nodes
     write_sidecars(b)
     # (T1171) every module, code file and config value is read by now; `pipeline release` refuses an atlas whose code
@@ -1684,7 +1687,7 @@ def mark_membership(b: _Build) -> None:
     management units, then the reach-qualified name variants (they wait for the cuts).
 
     Reads: args, bbox, graph, geoms, wb_polys, catalog_polys, area_defs, clean_inside,
-    _short_before_cuts, _nv_reach. Writes: wbk_polys."""
+    _short_before_cuts, _nv_reach. Writes: wbk_polys, area_gate (the gate's child, joined before `write_graph`)."""
     args, bbox, graph, geoms, wb_polys, catalog_polys, area_defs, clean_inside, _short_before_cuts, _nv_reach = b.args, b.bbox, b.graph, b.geoms, b.wb_polys, b.catalog_polys, b.area_defs, b.clean_inside, b._short_before_cuts, b._nv_reach
     _tick = b.tick
     from pipeline.atlas.graph.names import apply_name_variants
@@ -1742,8 +1745,11 @@ def mark_membership(b: _Build) -> None:
     if catalog_polys:
         from pipeline.atlas.splits import area_cut_gate as _area_gate
         from pipeline.atlas.splits import area_edge_calls as _edge_calls
-        _area_gate.check(graph, geoms, _area_gate.closure_areas(area_defs, catalog_polys), Path(args.out),
-                         calls=_edge_calls.load())
+        # (T1493 A5) read-only: run in a forked child beside the later steps, joined before `write_graph` (a failed
+        # gate still stops the build before graph.pkl). Its inputs are read HERE, by this process and its recorder.
+        from pipeline.atlas.forked import Forked
+        _gate_areas, _gate_calls = _area_gate.closure_areas(area_defs, catalog_polys), _edge_calls.load()
+        b.area_gate = Forked(lambda: _area_gate.check(graph, geoms, _gate_areas, Path(args.out), calls=_gate_calls))
         _tick("area-cut gate")
     # THE CLOSE-PAIR REPORT (T179, owner 2026-10-25): every curated cut 5-25 m from any other boundary
     # (curated, gauge, area, border, length, lake edge, line end) -> close_pairs.json. A report, not a gate.
