@@ -32,4 +32,7 @@ config.resolver.disableHierarchicalLookup = true;
 const spotParts = require("./spot-parts");
 if (spotParts.storeShots()) config.resolver.resolveRequest = spotParts.spotPartsResolver(config.resolver.resolveRequest, workspaceRoot);
 
+// 5. (T1523) the dev server answers the web's /assets/fonts/ WOFF2 files (an export carries them; Metro alone 404s)
+config.server = { ...config.server, enhanceMiddleware: require("./dev-fonts").enhanceWithFonts(config.server && config.server.enhanceMiddleware) };
+
 module.exports = config;
