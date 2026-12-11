@@ -155,3 +155,42 @@ def test_output_still_held_after_gradle_exits_is_said_and_fails_the_build(tmp_pa
         assert re.search(r"the build FAILED \(exit 125\); its whole output: \S+", got.stderr), got.stderr
     finally:
         subprocess.run(["kill", (tmp_path / "child").read_text().strip()], capture_output=True)   # its own pid
+
+
+# (T1097, via T1413) Android jobs ended each other's Gradle daemons (`gradlew --stop` stops EVERY daemon of the version
+# on the machine). Every `./gradlew` call in a tracked script is `--no-daemon` (a single-use daemon) or has its own daemon
+# registry (`-Dorg.gradle.daemon.registry.base`, testbed/session.sh's GRADLE_OWN); a `--stop` needs the own registry.
+SCRIPT_DIRS = ("deploy", "scripts", "app/tools", "pipeline")
+OWN = ("--no-daemon", "daemon.registry.base", "GRADLE_OWN")
+
+
+def gradle_offenders(text: str) -> list[str]:
+    bad = []
+    for ln in text.splitlines():
+        s = ln.strip()
+        if "gradlew" not in s or s.startswith(("#", "echo", "[dry-run]")) or "echo " in s.split("gradlew")[0]:
+            continue
+        if "--stop" in s and "daemon.registry.base" not in s and "GRADLE_OWN" not in s:
+            bad.append(s)
+        elif not any(k in s for k in OWN):
+            bad.append(s)
+    return bad
+
+
+def test_the_guard_flags_a_shared_daemon_and_a_bare_stop():
+    assert gradle_offenders("./gradlew assembleRelease") == ["./gradlew assembleRelease"]
+    assert gradle_offenders("./gradlew --stop") == ["./gradlew --stop"]
+    assert gradle_offenders('./gradlew "${GRADLE_OWN[@]}" --stop') == []
+    assert gradle_offenders("exec ./gradlew --no-daemon bundleRelease") == []
+
+
+def test_every_gradlew_call_in_a_tracked_script_is_single_use_or_has_its_own_registry():
+    files = subprocess.run(["git", "ls-files", *SCRIPT_DIRS], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    bad = {}
+    for f in files:
+        p = ROOT / f
+        if p.suffix not in (".sh", ".mjs", ".py") or "/tests/" in f or ".test." in f or p.name.startswith("test_"):
+            continue
+        if off := gradle_offenders(p.read_text(errors="replace")):
+            bad[f] = off
+    assert bad == {}, bad

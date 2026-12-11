@@ -22,19 +22,23 @@ Strike a line (or move it to a real ticket) when it is done; close this ticket w
   view) and `usePrewarmRuns` is live: take the emulator timings once, or remove the dead path.
 - [ ] T1301 (Info map, part B): show that the Info map also draws the RUNS chart at every zoom (the depth half is
   c63758df0 / #460); a picture or a test.
-- [ ] T1326 (iOS pinned MapLibre 7.1.0, a59819f71): the first iPhone build that carries it is the proof; the
+- [x] T1326 (iOS pinned MapLibre 7.1.0, a59819f71): the first iPhone build that carries it is the proof; the
   swappable-backend idea moved out of it and no ticket holds it (open one only if the Mapbox trial T1155 needs it).
-- [ ] T1367 (Android-only crash check before a build): record that reverting the T1361 fix makes the check fail;
+  DONE 2026-12-11 (0.12.1 lane B): moot. The phone is Mapbox only (T1433): `app/apps/mobile/plugins/with-pinned-maplibre.js` is gone (`git ls-files` finds no such plugin), no MapLibre native package is in `app/apps/mobile` or the lockfile (`app/apps/mobile/app.config.js:38`), and the R8 rules for MapLibre classes were removed (`plugins/r8-keep-rules.pro` rules 2 and 4). Nothing left to prove on an iPhone.
+- [x] T1367 (Android-only crash check before a build): record that reverting the T1361 fix makes the check fail;
   part 5 (a native crash-text handler) was not built, by decision.
+  DONE 2026-12-11 (0.12.1 lane B): reverting the T1361 fix (`ac60b6767`: StepBar's `role="listitem"` back to `accessibilityRole="listitem"`, on a throwaway edit, restored after) makes `pnpm exec vitest run tools/a11y-roles.test.ts` fail: `packages/ui-native/src/add/StepBar.tsx:18 accessibilityRole="listitem" is not one Android accepts` (1 failed, 3 passed); restored, 4 of 4 pass. This is the static half that CI runs. Not run: the emulator gate (`scripts/release-gate.sh`) on a reverted APK (a full release build; the static check is the one that stops a PR).
 - [ ] T1258 (review tool In-season tab): the In-season effect chip's "upcoming" look (`EffectChip`, a look for the
   owner's tool); `_in_effect` in the review backend vs `M.on` on a row with no dates.
 - [ ] T1052 (closed-to-all water said once, 4376ceae7): a brief two-statement frame when stepping a part or a day (the
   page draws before the day's salmon card lands, then merges); a fix holds the closed banner until the card is in,
   which touches the T1049 "coming" wait.
-- [ ] T1097 (Android jobs ending each other's Gradle daemon, d2c3163be): a guard test, `--no-daemon` or the own
+- [x] T1097 (Android jobs ending each other's Gradle daemon, d2c3163be): a guard test, `--no-daemon` or the own
   registry on every call, one line in the lane rules.
-- [ ] T1079 (`.playwright-mcp/` litter in the main checkout): point the browser tool's logs at the scratchpad, or say
+  DONE 2026-12-11 (0.12.1 lane B): `pipeline/tests/test_gradle_watch.py` `test_every_gradlew_call_in_a_tracked_script_is_single_use_or_has_its_own_registry` (and a self-test that it flags a shared daemon and a bare `--stop`): every `./gradlew` in deploy, scripts, app/tools, pipeline is `--no-daemon` (`deploy/lib/gradle-watch.sh:76`) or has the own registry (`app/tools/testbed/session.sh` GRADLE_OWN); the lane-rule line is in AGENTS A5.
+- [x] T1079 (`.playwright-mcp/` litter in the main checkout): point the browser tool's logs at the scratchpad, or say
   so in the lane rules (`.gitignore:75` already hides it).
+  DONE 2026-12-11 (0.12.1 lane B): said in AGENTS A5 (browser tool logs go to the scratchpad; `.gitignore:75` keeps them out of git). There is no `.playwright-mcp/` in the checkout now.
 - [ ] T790 item 3: 14 owner readings of 2026-11-13 to 11-15 are not in `pipeline/docs/RULINGS.md` (the list is in
   T790's archived text: rest-of "areas and times", the tributary readings, lake loops, the T759 rule, one-bank,
   "Whole river is right", "4 km as the book says", Shuswap "use as printed", Pallant, the Alexandra Bridge, …).

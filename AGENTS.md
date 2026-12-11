@@ -25,7 +25,7 @@ A3. **Prefix shell commands with `rtk`** (it passes through when it has no filte
 A4. **For a broad "where is / how does" question, try `graphify query "<question>"` first.** The graph is a map as old
     as its last `graphify update .`, never evidence: confirm in the source. A known file or symbol is read directly.
 A5. **Kill only what you started** (its PID, its port); never `pkill` / `killall` by pattern (one took down the
-    owner's tile server). **Heavy jobs go only through `scripts/heavy.sh`** (rule 18).
+    owner's tile server). **Heavy jobs go only through `scripts/heavy.sh`** (rule 18). Never `gradlew --stop` without your own registry (every `./gradlew` call is `--no-daemon` or has `-Dorg.gradle.daemon.registry.base`; guarded by `test_gradle_watch.py`, T1097). A browser tool's logs go to the scratchpad, not the checkout (`.playwright-mcp/` is git-ignored, T1079).
 A6. **Commit only your own paths: `git commit -- <paths>`.** Several agents share a checkout; `git add -A` or a bare
     `git commit` takes another lane's half-done edits. Never commit store images.
 A7. **`CONFIRM_PROD` is typed only by the owner, unless he says so in that chat, that time only, for one named step.**
