@@ -138,3 +138,18 @@ describe("(T1482) a point in search", () => {
     expect(POINT_WORDS.head).toBe("Point");
   });
 });
+
+describe("(CodeQL js/polynomial-redos) long white-space-padded text is read or refused fast", () => {
+  const tabs = "\t".repeat(50_000);
+  const fast = (text: string) => { const t0 = performance.now(); const r = parseCoordinates(text); return { r, ms: performance.now() - t0 }; };
+  it("tabs inside a UTM, a link and a plus code do not hang", () => {
+    for (const text of [`10U${tabs}563000${tabs}`, `UTM${tabs}10${tabs}U${tabs}563000${tabs}x`, `https://maps.example/@49.09${tabs}x`,
+                        `geo:49.09${tabs}${tabs}-121.9`, `${tabs}84VW6345+Q2${tabs}`, `49${tabs}${tabs}.${tabs}`]) {
+      expect(fast(text).ms).toBeLessThan(250);
+    }
+  });
+  it("a long tab-padded good point still parses", () => {
+    expect(fast(`10U\t\t\t563000\t\t,\t5438000`).r.ok).toBe(true);
+    expect(fast(`https://www.google.com/maps/@49.0975\t,\t-121.9671,15z`).r.ok).toBe(true);
+  });
+});

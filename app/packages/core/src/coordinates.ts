@@ -16,21 +16,25 @@ export const FORMAT_WORDS = {
 } as const;
 
 const num = "-?\\d+(?:\\.\\d+)?";
-const pair = (a: string, b: string) => new RegExp(`${a}\\s*(${num})\\s*(?:,|%2C|\\s)\\s*(${num})${b}`, "i");
+/** Longest text read: a point never needs more, and a short text keeps every pattern below cheap. */
+const MAX_TEXT = 300;
+/** Every run of white space is one space, once, before any pattern runs: no pattern below repeats a white-space class beside another. */
+const squash = (text: string) => text.slice(0, MAX_TEXT).replace(/\s+/g, " ").trim();
+const pair = (a: string, b: string) => new RegExp(`${a} ?(${num})(?: ?, ?| )(${num})${b}`, "i");
 
 /** Google Maps, Apple Maps, OpenStreetMap and geo: links, found anywhere in the text. null: no link here. */
 export function linkCandidate(text: string): Candidate | null {
   const isLink = /:\/\//.test(text) || /(^|\s)geo:/i.test(text);
   if (!isLink) return null;
   // the two escapes a point's link holds: the comma and the space
-  const t = text.replace(/%2C/gi, ",").replace(/%20/g, " ");
+  const t = squash(text.replace(/%2C/gi, ",").replace(/%20/g, " "));
   // Google's own place data: !3d(lat)!4d(lon)
   const bang = /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/.exec(t);
   if (bang) return { lat: Number(bang[1]), lon: Number(bang[2]) };
   const found =
     pair("@", "").exec(t)                                                          // google.com/maps/@49.09,-121.96,15z
     ?? pair("(?:[?&](?:ll|q|sll|center|query|destination|daddr|saddr|coordinate)=)", "").exec(t)  // ?q=  ?ll=  &q=
-    ?? pair("(?:^|\\s)geo:", "").exec(t)                                           // geo:49.09,-121.96
+    ?? pair("(?:^| )geo:", "").exec(t)                                           // geo:49.09,-121.96
     ?? pair("/place/", "").exec(t);                                                // /place/49.09,-121.96
   if (found) return { lat: Number(found[1]), lon: Number(found[2]) };
   const osm = /mlat=(-?\d+(?:\.\d+)?)&(?:amp;)?mlon=(-?\d+(?:\.\d+)?)/.exec(t) ?? /#map=\d+\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/.exec(t);
@@ -41,7 +45,7 @@ export function linkCandidate(text: string): Candidate | null {
 // ------------------------------------------------------------------------------------------------------------- UTM
 
 /** UTM zone, optional latitude band, easting, northing: "10U 563000 5438000", "UTM 10 563000mE 5438000mN". */
-const UTM = /^(?:UTM\s*)?(?:ZONE\s*)?(\d{1,2})\s*([C-HJ-NP-X])?[\s,]+(\d{5,7})(?:\.\d+)?\s*(?:M?E)?[\s,]+(\d{6,8})(?:\.\d+)?\s*(?:M?N)?$/i;
+const UTM = /^(?:UTM ?)?(?:ZONE ?)?(\d{1,2})(?: ?([C-HJ-NP-X]))? (\d{5,7})(?:\.\d+)? ?(?:M?E)? (\d{6,8})(?:\.\d+)? ?(?:M?N)?$/i;
 
 /** UTM (WGS 84) to degrees: the inverse transverse Mercator series (Krüger, to the 4th order: millimetres). */
 export function utmToLatLon(zone: number, east: number, north: number, south: boolean): { lat: number; lon: number } {
@@ -68,7 +72,7 @@ export function utmToLatLon(zone: number, east: number, north: number, south: bo
 
 /** A UTM point. null: not UTM. */
 export function utmCandidate(text: string): Candidate | null {
-  const m = UTM.exec(text.trim());
+  const m = UTM.exec(squash(text).replace(/ ?, ?/g, " "));
   if (!m) return null;
   const zone = Number(m[1]), band = m[2]?.toUpperCase() ?? null;
   const east = Number(m[3]), north = Number(m[4]);
