@@ -20,6 +20,7 @@ import pickle
 from pathlib import Path
 
 import numpy as np
+import shapely
 
 from pipeline.deliver.tiles import ladder
 from pipeline.deliver.tiles.layers import BY_NAME, END_ATTR, LAKE_LINK, LATE_ATTR, LayerSpec, ladder_zoom_of
@@ -90,8 +91,85 @@ def _writer(out_dir: Path, spec: LayerSpec, file: str | None = None):
     return write, close
 
 
+#: (T1530) above this |x * 10**_ROUND| the vectorised rounding is not used (np.rint must be exact and the float error of
+#: the product far below the margin): every coordinate in BC is ~1e8 there
+_ROUND_VEC_MAX = 2.0 ** 40
+#: (T1530) how close to a half the scaled value may come before one coordinate is handed to Python's `round` instead: the
+#: product's float error is at most half an ulp, < 1.5e-8 below _ROUND_VEC_MAX's ~1e8 coordinates
+_ROUND_VEC_MARGIN = 1e-6
+_ROUND_K = 10.0 ** _ROUND
+
+
+def round_coords(a: np.ndarray) -> np.ndarray:
+    """(T1530) `round(x, _ROUND)` of every value of a float array, the SAME floats as Python's `round`, vectorised.
+
+    Python's `round(x, 6)` is the double nearest to N / 10**6, N the exact x * 10**6 rounded to the nearest integer (ties
+    to even): dtoa mode 3, then strtod. Here `s = x * 1e6` is a float product (off the exact one by half an ulp at most);
+    where `s` sits at least `_ROUND_VEC_MARGIN` from any half, the exact product rounds to the same integer, `np.rint(s)`
+    is that N exactly (|s| < 2**40), and N / 1e6 is one IEEE division of two exact values: the double nearest to
+    N / 10**6. Values near a half (a possible tie or a product that crossed one), non-finite or huge values take
+    Python's `round` itself. `pipeline/tests/test_tiles_round_coords.py` pins it against `round`."""
+    a = np.asarray(a, dtype=float)
+    s = a * _ROUND_K
+    if not np.abs(s).max(initial=0.0) < _ROUND_VEC_MAX:     # huge, NaN or inf somewhere: Python's round, every value
+        return np.array([round(float(x), _ROUND) for x in a.reshape(-1).tolist()]).reshape(a.shape)
+    out = np.rint(s)
+    s -= out                                               # s - N: within 1e-6 of +-0.5 is near a half
+    np.abs(s, out=s)
+    out /= _ROUND_K
+    near = s > 0.5 - _ROUND_VEC_MARGIN
+    if near.any():
+        flat_in, flat_out = a.reshape(-1), out.reshape(-1)
+        for i in np.flatnonzero(near.reshape(-1)).tolist():
+            flat_out[i] = round(float(flat_in[i]), _ROUND)
+    return out
+
+
 def _to4326(geom, tf):
     """shapely geometry (EPSG:3005) -> GeoJSON dict in EPSG:4326."""
+    t = geom.geom_type
+    if t not in _MULTI and t != "LineString":
+        return _to4326_rings(geom, tf)                    # a point (or a type that raises there)
+    # (T1530) every ring of the geometry in ONE transform (pyproj transforms point by point: the same values as a call
+    # per ring) and, for a long one, one vectorised rounding (`round_coords`: the same floats as `round`); then cut
+    # back into its rings, in `shapely.get_coordinates` order
+    xy = shapely.get_coordinates(geom)
+    if not len(xy):
+        return _to4326_rings(geom, tf)                    # an empty geometry
+    xs, ys = tf.transform(xy[:, 0], xy[:, 1])
+    if len(xy) >= _ROUND_VEC_MIN:
+        pts = round_coords(np.column_stack((xs, ys))).tolist()
+    else:
+        pts = [[round(x, _ROUND), round(y, _ROUND)] for x, y in zip(xs.tolist(), ys.tolist())]
+    if t == "LineString":
+        return {"type": "LineString", "coordinates": pts}
+    if t == "Polygon" and not shapely.get_num_interior_rings(geom):
+        return {"type": "Polygon", "coordinates": [pts]}
+    rings, at = [], 0
+    for n in shapely.get_num_coordinates(_MULTI[t](geom)).tolist():
+        rings.append(pts[at:at + n])
+        at += n
+    if t != "MultiPolygon":
+        return {"type": t, "coordinates": rings}
+    out, i = [], 0
+    for k in shapely.get_num_interior_rings(shapely.get_parts(geom)).tolist():
+        out.append(rings[i:i + 1 + k])
+        i += 1 + k
+    return {"type": "MultiPolygon", "coordinates": out}
+
+
+#: (T1530) a geometry of this many points or more is rounded vectorised (below it numpy's per-call cost is more)
+_ROUND_VEC_MIN = 24
+#: (T1530) the rings of a geometry, in `shapely.get_coordinates` order (a polygon's exterior, then its holes)
+_MULTI = {
+    "MultiLineString": shapely.get_parts,
+    "Polygon": shapely.get_rings,
+    "MultiPolygon": lambda g: shapely.get_rings(shapely.get_parts(g)),
+}
+
+
+def _to4326_rings(geom, tf):
+    """`_to4326` a ring at a time (an empty geometry, a point), as before T1530."""
     def ring(coords):
         # (T1493 s13) one transform call per ring, not per point (pyproj copies scalars to a buffer and runs the same
         # transform: the same values); rounded as Python floats, as before
