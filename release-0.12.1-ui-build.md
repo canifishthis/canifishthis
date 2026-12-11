@@ -101,6 +101,15 @@ The owner's order (12-11): first every proposal, then build them in one big swee
 - Step 13 (T1493, own chat): still profiling overnight (atlas, reach, tiles), branch perf/T1493-atlas-speed unpushed.
   The rc waits for its merge.
 
+- PRs: #812 T1523 MERGED (Metro dev middleware serves /assets/fonts). #813 L4 (head 580ca3df1, CI fixes in; phone
+  shots l4-phone/l4-ios on heavy.sh; web after). #814 L3 (head 4400b8ce0; next: delete dead About code, CI, pictures).
+  I built data/generated/outline/bc_outside.geojson (was missing; app-dev.sh refused without it).
+- Look questions for the owner (defaults built), ask in one batch with pictures at the end:
+  - L4: previews at z16, 2 km up the river; Close-up preselected; phone bar words "This save takes N% of it." and
+    "This save: ..."; day pane only on predicted days.
+  - L3: "normal range" outside the key → "range of past years" / "no past-years range (too few years of data)"; zoom
+    hint stays while a value is read; Change keeps its two estimate lines; "No public access" tag now closed red.
+
 ## Next
 1. Owner 2026-12-11 ~01:00: "not all need a secon dagent to review. maybe just one agent to review it all at end
    before merge". So when all four lanes report: ONE review agent (Opus, as L1 is sensitive) over the four PRs
