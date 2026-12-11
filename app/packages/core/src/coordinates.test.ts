@@ -25,12 +25,10 @@ describe("decimal and degrees (as copied from other apps)", () => {
     near("49 5.85 N, 121 58.03 W", 49.0975, -121.9672, 3);
   });
 
-  it("longitude written first is read only when that order is the one that lands in B.C.", () => {
-    expect(at("-121.9671, 49.0975")).toEqual([49.0975, -121.9671]);
-    expect(at("-121.9671 49.0975")).toEqual([49.0975, -121.9671]);
+  it("a pair written longitude first is not guessed: it gets the normal answer", () => {
+    expect(why("-121.9671, 49.0975")).toBe(ADD_COORD_WORDS.badLat);
     // a westless longitude in the right order is still asked about, never guessed
     expect(why("49.0975, 121.9671")).toBe(ADD_COORD_WORDS.westless);
-    // an order that lands nowhere in B.C. stays the written order's refusal
     expect(why("10.5, -121.9")).toBe(ADD_COORD_WORDS.outside);
   });
 });
@@ -42,6 +40,13 @@ describe("map links and geo:", () => {
     expect(at("https://www.google.com/maps?q=49.0975%2C-121.9671")).toEqual([49.0975, -121.9671]);
     expect(at("https://www.google.com/maps/place/Chehalis/data=!3d49.0975!4d-121.9671")).toEqual([49.0975, -121.9671]);
     expect(at("https://www.google.com/maps/place/49.0975,-121.9671")).toEqual([49.0975, -121.9671]);
+  });
+
+  it("a long Google place link: the pin past character 300 wins over the viewport centre", () => {
+    const link = "https://www.google.com/maps/place/Chehalis+River+Fishing+Access/@49.2000,-122.2000,14z/data=!4m6!3m5!1s0x5485a1b2c3d4e5f6:0xabcdef0123456789!7e2!8m2!16s%2Fg%2F11abcdefgh?entry=ttu&g_ep=" + "EgoyMDI2MTIwOC4wIKXMDSoASAFQAw%3D%3D".repeat(12) + "!3d49.0975!4d-121.9671!5e0";
+    expect(link.length).toBeGreaterThan(600);
+    expect(link.indexOf("!3d49.0975")).toBeGreaterThan(300);
+    expect(at(link)).toEqual([49.0975, -121.9671]);
   });
 
   it("Apple Maps: ll=, q=, with a name before the link", () => {

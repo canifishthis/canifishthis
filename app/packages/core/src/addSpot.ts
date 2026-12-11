@@ -152,12 +152,7 @@ function parseText(raw: string): CoordsResult {
   const lat = degrees(a), lon = degrees(b);
   if (typeof lat === "string") return refuse(lat);
   if (typeof lon === "string") return refuse(lon);
-  const asWritten = place(lat, lon, lettered || b.nums[0]!.startsWith("-"));
-  if (asWritten.ok || lettered) return asWritten;
-  // (T1482) no letters: the pair may be written longitude first ("-121.9, 49.0"); it is read so only when that order lands in
-  // B.C. and the one written does not
-  const swapped = place(lon, lat, a.nums[0]!.startsWith("-"));
-  return swapped.ok ? swapped : asWritten;
+  return place(lat, lon, lettered || b.nums[0]!.startsWith("-"));
 }
 
 /** A latitude and a longitude, checked: in range, west when no sign or letter said so, and in B.C. */

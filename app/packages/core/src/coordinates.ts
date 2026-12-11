@@ -22,15 +22,31 @@ const MAX_TEXT = 300;
 const squash = (text: string) => text.slice(0, MAX_TEXT).replace(/\s+/g, " ").trim();
 const pair = (a: string, b: string) => new RegExp(`${a} ?(${num})(?: ?, ?| )(${num})${b}`, "i");
 
+/** The `!3d<lat>!4d<lon>` pin of a Google place link, anywhere in the text. Linear: indexOf, then a number read of bounded length. */
+function bangPoint(text: string): { lat: number; lon: number } | null {
+  const numAt = /^-?\d{1,3}(?:\.\d{1,15})?/;
+  for (let i = text.indexOf("!3d"); i >= 0; i = text.indexOf("!3d", i + 3)) {
+    const a = numAt.exec(text.slice(i + 3, i + 3 + 25))?.[0];
+    if (a === undefined) continue;
+    const j = i + 3 + a.length;
+    if (!text.startsWith("!4d", j)) continue;
+    const b = numAt.exec(text.slice(j + 3, j + 3 + 25))?.[0];
+    if (b !== undefined) return { lat: Number(a), lon: Number(b) };
+  }
+  return null;
+}
+
 /** Google Maps, Apple Maps, OpenStreetMap and geo: links, found anywhere in the text. null: no link here. */
 export function linkCandidate(text: string): Candidate | null {
   const isLink = /:\/\//.test(text) || /(^|\s)geo:/i.test(text);
   if (!isLink) return null;
   // the two escapes a point's link holds: the comma and the space
-  const t = squash(text.replace(/%2C/gi, ",").replace(/%20/g, " "));
-  // Google's own place data: !3d(lat)!4d(lon)
-  const bang = /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/.exec(t);
-  if (bang) return { lat: Number(bang[1]), lon: Number(bang[2]) };
+  const full = text.replace(/%2C/gi, ",").replace(/%20/g, " ");
+  // Google's own place data: !3d(lat)!4d(lon). It sits near the END of a long link, so it is found in the whole text, before
+  // the cap, by a linear scan (indexOf) with one bounded number read: no backtracking.
+  const bang = bangPoint(full);
+  if (bang) return bang;
+  const t = squash(full);
   const found =
     pair("@", "").exec(t)                                                          // google.com/maps/@49.09,-121.96,15z
     ?? pair("(?:[?&](?:ll|q|sll|center|query|destination|daddr|saddr|coordinate)=)", "").exec(t)  // ?q=  ?ll=  &q=
