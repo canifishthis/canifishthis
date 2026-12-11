@@ -85,7 +85,9 @@ export function MapCredits({ look, chrome, row: row0, insetLeft = 0, words, mapW
     : row0;
   const { width, height } = useWindowDimensions();
   const badge = badgeShown(look.basemap);
-  const bare = P2.fold === "d" || P2.fold === "e" || P2.fold === "f";
+  const bare = P2.fold === "d" || P2.fold === "e" || P2.fold === "f" || P2.fold === "g";
+  const framed = P2.fold === "d" || P2.fold === "g";
+  const rr = (n: number) => (P2.fold === "g" ? 0 : n / 2);
   // (T729) the card's spacing from the window's edge, its own (not the chip's grid)
   const EDGE = 8;
   return (
@@ -106,20 +108,28 @@ export function MapCredits({ look, chrome, row: row0, insetLeft = 0, words, mapW
           {bare ? (
             <>
               {/* (round 4, no fill) a paper cut-out round the glyph, like the printed words' halo: the map shows through, the glyph reads on light, dark and satellite */}
-              {P2.fold === "d" && (
+              {framed && (
                 <>
-                  <View aria-hidden pointerEvents="none" style={{ position: "absolute", width: G.chip, height: G.chip, borderRadius: G.chip / 2, borderWidth: 2, borderColor: chrome.card }} />
-                  <View aria-hidden pointerEvents="none" style={{ position: "absolute", width: G.chip - 8, height: G.chip - 8, borderRadius: (G.chip - 8) / 2, borderWidth: 2, borderColor: chrome.card }} />
-                  <View aria-hidden pointerEvents="none" style={{ position: "absolute", width: G.chip - 4, height: G.chip - 4, borderRadius: (G.chip - 4) / 2, borderWidth: 1.5, borderColor: chrome.ink }} />
+                  <View aria-hidden pointerEvents="none" style={{ position: "absolute", width: G.chip, height: G.chip, borderRadius: rr(G.chip), borderWidth: 2, borderColor: chrome.card }} />
+                  <View aria-hidden pointerEvents="none" style={{ position: "absolute", width: G.chip - 4, height: G.chip - 4, borderRadius: rr(G.chip - 4), borderWidth: 1.5, borderColor: chrome.ink }} />
+                  {/* the "i" is DRAWN (a dot over a stem, with a paper halo), so it is centred by its own sizes, not by a font's line box */}
+                  <View aria-hidden pointerEvents="none" style={{ position: "absolute", alignItems: "center" }}>
+                    <View style={{ width: 6, height: 6, backgroundColor: chrome.card, alignItems: "center", justifyContent: "center" }}>
+                      <View style={{ width: 3, height: 3, backgroundColor: chrome.ink }} />
+                    </View>
+                    <View style={{ width: 6, height: 10, backgroundColor: chrome.card, alignItems: "center", justifyContent: "center" }}>
+                      <View style={{ width: 3, height: 7, backgroundColor: chrome.ink }} />
+                    </View>
+                  </View>
                 </>
               )}
-              {FOLD_HALO.map(([x, y]) => (
+              {!framed && FOLD_HALO.map(([x, y]) => (
                 <Text key={`${x}${y}`} aria-hidden importantForAccessibility="no-hide-descendants" maxFontSizeMultiplier={TEXT_GROWTH_CAP}
                       style={{ position: "absolute", color: chrome.card, fontFamily: SEMI, fontSize: P2.fold === "e" ? 22 : P2.fold === "f" ? 20 : 15, lineHeight: 24, left: x, right: -x, top: -1 + y, textAlign: "center" }}>
                   {P2.fold === "f" ? P2_WORDS.creditsC : P2_WORDS.creditsFoldMark}</Text>))}
-              <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP}
+              {!framed && <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP}
                     style={{ position: "absolute", left: 0, right: 0, top: -1, textAlign: "center", color: chrome.ink, fontFamily: SEMI, fontSize: P2.fold === "e" ? 22 : P2.fold === "f" ? 20 : 15, lineHeight: 24 }}>
-                {P2.fold === "f" ? P2_WORDS.creditsC : P2_WORDS.creditsFoldMark}</Text>
+                {P2.fold === "f" ? P2_WORDS.creditsC : P2_WORDS.creditsFoldMark}</Text>}
             </>
           ) : (<>
           {P2.fold === "b" && (
