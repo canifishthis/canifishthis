@@ -36,6 +36,7 @@ import { useCoachTarget } from "../CoachMarks";
 import { useBarFloor } from "./useBarFloor";
 import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
 import { arrowFocusProps } from "../arrowFocus";
+import { ConfirmInPlace, ConfirmSheet, P2Sheet, placeOf, useP2PlaceSet } from "./p2r3";
 
 /** The map's own props: everything the water map does not decide. */
 export type WaterMapMapProps = Omit<ComponentProps<typeof MapScreen>,
@@ -157,6 +158,11 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   const kept = shown.kept;
   const d = shown.value;
   const dv = d.vm, dt = d.tidal;
+  // (round 3 proposal, DEV ONLY, `?p2r3=a|b|c`) the owner's Map tab design: the ask before leaving for another stream, the fixed bar, the place in the top bar
+  const [ask, setAsk] = useState<{ name: string; go: () => void } | null>(null);
+  const [blockH, setBlockH] = useState(0);
+  const [moreSheet, setMoreSheet] = useState(false);
+  useP2PlaceSet(P2.r3 && !split && dv ? (dv.parts.length > 1 ? placeOf(dv.shown) : dv.where) : null);
   const dayLine = DAY_LABELS.map(day, bcNow());
   // (T731) a step into another water keeps the bar's height (an open parts list, a water with no exit: T875 holds the rest)
   const floor = useBarFloor(dv ? dv.regs.item : dt ? dt.regs.item : null, dv ? (dv.steps ? "steps" : "no-steps") : "tidal");
@@ -288,6 +294,48 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
       )}
     </>
   );
+  const r3Steps = (v: WaterMapVM) => {
+    const mk = (dir: "up" | "down") => {
+      const st = v[dir];
+      const exit = dir === "down" && st.disabled && v.exit ? v.exit : null;
+      if (exit) {
+        const nm = exit.label.replace(/^Flows into /, "");
+        return { label: exit.label, aria: exit.label, disabled: !!exit.tidal, onPress: () => setAsk({ name: nm, go: () => onOpenWater(exit.item as ItemId, exit.part) }) };
+      }
+      if (st.cross) {
+        const nm = st.label.replace(/^(Downstream|Upstream) into /, "");
+        return { ...st, onPress: () => setAsk({ name: nm, go: () => onCross(st.cross!.item as ItemId, st.cross!.part) }) };
+      }
+      return { ...st, onPress: () => step(dir) };
+    };
+    return (
+      <View style={{ flexDirection: "row", gap: SPACE.s2, marginTop: 6 }} testID="water-map-steps">
+        {(["down", "up"] as const).map((dir) => { const s = mk(dir); return <Step key={dir} dir={dir} palette={palette} label={s.label} aria={s.aria} disabled={s.disabled} onPress={s.onPress} />; })}
+      </View>
+    );
+  };
+  const r3Body = (v: WaterMapVM) => (
+    <>
+      {P2.r3 !== "c" && <Parts vm={v} palette={palette} act={d.act} split={false} />}
+      <View onLayout={(e) => { if (!ask) setBlockH(Math.round(e.nativeEvent.layout.height)); }}>
+        {ask && P2.r3 === "b"
+          ? <ConfirmInPlace palette={palette} name={ask.name} height={blockH} onGo={() => { const g = ask.go; setAsk(null); g(); }} onStay={() => setAsk(null)} />
+          : <>{r3Steps(v)}<RegsButton regs={v.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} /></>}
+      </View>
+      {ask && P2.r3 !== "b" && <ConfirmSheet palette={palette} name={ask.name} onGo={() => { const g = ask.go; setAsk(null); g(); }} onStay={() => setAsk(null)} />}
+      {P2.r3 === "c" ? (
+        <>
+          <MoreAbout open={moreSheet} palette={palette} onPress={() => setMoreSheet((o) => !o)} />
+          {moreSheet && (
+            <P2Sheet palette={palette} onClose={() => setMoreSheet(false)}>
+              <Parts vm={v} palette={palette} act={d.act} split={false} />
+              {report}
+            </P2Sheet>
+          )}
+        </>
+      ) : <View style={{ marginTop: 4 }}>{report}</View>}
+    </>
+  );
   const bar = (
       <>
       {/* THE BAR spans the canvas's width (the map is full-bleed under the water frame's header, T44); its words are on
@@ -300,7 +348,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
             // (T731) kept through a step's read: drawn as it was, taking no press, busy to a screen reader
             pointerEvents={kept ? "none" : "auto"} aria-busy={kept}>
         <BarInset split={split}>
-        {dv ? (
+        {dv && P2.r3 && !split ? r3Body(dv) : dv ? (
           <>
             {/* (T875) THE STEPS STAY PUT (`steps` above): on a desktop they head the text column, on a phone they sit
                 above "Show regulations" and the exit's place */}
@@ -360,7 +408,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
         )}
         {/* (T979) PHONE: the report link is the bar's foot, not a row of its own under it (the map takes that height);
             on EVERY state (review: the tidal, loading and unavailable bars lost it) */}
-        {!split && !(dv && (P2.lean === "b" || P2.lean === "c")) && <View style={{ marginTop: 4 }}>{report}</View>}
+        {!split && !(dv && (P2.r3 || P2.lean === "b" || P2.lean === "c")) && <View style={{ marginTop: 4 }}>{report}</View>}
         </BarInset>
       </View>
       </>

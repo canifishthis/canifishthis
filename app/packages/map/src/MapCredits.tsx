@@ -64,7 +64,7 @@ export function MapCredits({ look, chrome, row: row0, insetLeft = 0, words, mapW
   // (P2 proposal, dev only) `?p2credits=b`: the words fold into an (i) after `foldMs` or the first press on the page; the (i) opens them again
   const [folded, setFolded] = useState(false);
   useEffect(() => {
-    if (P2.credits !== "b" || folded) return;
+    if (P2.credits !== "b" || folded || P2.foldOpen) return;
     const t = setTimeout(() => setFolded(true), P2.foldMs);
     const d = (globalThis as { document?: { addEventListener: (k: string, f: () => void) => void; removeEventListener: (k: string, f: () => void) => void } }).document;
     const f = () => setFolded(true);
@@ -96,10 +96,20 @@ export function MapCredits({ look, chrome, row: row0, insetLeft = 0, words, mapW
       {P2.credits === "b" && folded ? (
         <Pressable testID="map-credits-fold" accessibilityRole="button" accessibilityLabel={P2_WORDS.creditsFold} aria-expanded={false}
                    onPress={() => setFolded(false)} hitSlop={8}
-                   style={{ position: "absolute", right: row.wordsRight, bottom: Math.round((P2.creditRow - G.chip) / 2), width: G.chip, height: G.chip,
-                            alignItems: "center", justifyContent: "center", backgroundColor: chrome.card, borderWidth: 1, borderColor: chrome.ink,
-                            boxShadow: `2px 2px 0 ${chrome.shadow}` }}>
-          <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: SEMI, fontSize: 14, lineHeight: 16 }}>{P2_WORDS.creditsFoldMark}</Text>
+                   style={{ position: "absolute", right: row.wordsRight, bottom: Math.round((P2.creditRow - G.chip) / 2), height: G.chip,
+                            ...(P2.fold === "b" ? { paddingLeft: 5, paddingRight: 9, columnGap: 6, flexDirection: "row" as const }
+                                : P2.fold === "a" ? { width: G.chip, borderRadius: G.chip / 2 } : { width: G.chip }),
+                            alignItems: "center", justifyContent: "center", backgroundColor: chrome.card,
+                            borderWidth: P2.fold === "a" ? 1.5 : 1, borderColor: chrome.ink, boxShadow: `2px 2px 0 ${chrome.shadow}` }}>
+          {P2.fold === "b" && (
+            <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: chrome.ink, alignItems: "center", justifyContent: "center" }}>
+              <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: SEMI, fontSize: 11, lineHeight: 13 }}>{P2_WORDS.creditsFoldMark}</Text>
+            </View>
+          )}
+          <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP}
+                style={{ color: chrome.ink, fontFamily: SEMI, fontSize: P2.fold === "b" ? 12 : 16, lineHeight: P2.fold === "b" ? 14 : 18 }}>
+            {P2.fold === "b" ? P2_WORDS.creditsTag : P2.fold === "c" ? P2_WORDS.creditsC : P2_WORDS.creditsFoldMark}
+          </Text>
         </Pressable>
       ) : (
         <PrintedCredit words={words} chrome={chrome} right={row.wordsRight} foot={row.wordsBottom}

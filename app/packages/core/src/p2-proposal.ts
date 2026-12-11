@@ -13,7 +13,7 @@ const pick = (k: string): string | null => Q.get(`p2${k}`);
 
 export const P2 = {
   /** T1497 / T1504 / T1488: where the map's credits stand and whether they fold (a: always, b: fold into (i), c: solid strip) */
-  credits: pick("credits") ?? "a",   // round 2: the owner picked A (always shown) in Q1
+  credits: pick("credits") ?? "b",   // round 3: the owner picked B (fold) after all
   /** T1498: the Key button (a: the word + today's bars, b: the word + bars in the map's colours, c: the word + colour squares) */
   key: pick("key") ?? "b",   // round 2: the owner picked B in Q2 ("Key" + bars in the map's colours)
   /** T1483 / T1488: the water Map tab's whole-water button (a: none, b: in the rail under Layers, c: small) */
@@ -23,7 +23,12 @@ export const P2 = {
   /** (round 2) T1483: the Map tab's bar: a: trimmed, b: trimmed + links on one row, c: only name, steps, button, "More about this water" */
   lean: pick("lean"),
   /** (round 2) no purple text: a: ink + underline, b: teal (live token) + underline, c: bold ink */
-  link: pick("link"),
+  /** (round 3) T1483: the owner's own Map tab design: a: sheet + subtitle, b: in-place ask + second line, c: sheet + subtitle + "More" */
+  r3: pick("r3"),
+  /** (round 3) T1497: the look of the folded credits "i": a: round info mark, b: "Credits" tag, c: (c) square */
+  fold: pick("fold") ?? "a",
+  /** (round 3) keep the credits words open (no fold), to shoot the open state */
+  foldOpen: pick("foldopen") === "1",
   /** the Key button shows its word only from this window width up (px): below it the bars alone (the word would wrap the picker) */
   keyWordMin: 360,
   /** the credits fold after this long (ms) */
@@ -36,4 +41,11 @@ export const P2_WORDS = {
   key: "Key",
   creditsFold: "Show the map credits",
   creditsFoldMark: "i",
+  creditsTag: "Credits",
+  creditsC: "\u00a9",
+  confirmTitle: (name: string) => `Go to ${name}?`,
+  confirmBody: "You will leave this stream's map.",
+  go: "Go",
+  stay: "Stay",
+  placeFrom: (a: string, b: string) => `From ${a} to ${b}`,
 } as const;

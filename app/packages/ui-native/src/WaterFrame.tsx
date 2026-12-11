@@ -45,6 +45,8 @@ import { useCappedScale } from "./textScale";
 import { CAPPED_SCALE, TYPE } from "./type";
 import { SPACE, WATER_FRAME, type Palette } from "./theme";
 import { WaterWhereContext } from "./waterWhere";
+import { useP2Place } from "./water/p2r3";
+import { P2 } from "@app/core";
 
 /** The column: the frame's measure, centred. */
 const COLUMN: ViewStyle = { width: "100%", maxWidth: WATER_FRAME.maxWidth, alignSelf: "center" };
@@ -121,14 +123,19 @@ export function WaterTitle({ name, palette, source = null, children }: {
   const lines = Math.ceil(2 * useCappedScale());
   // (T1425 pick B) where the name is shared, the line saying which water this is, right under the name
   const where = useContext(WaterWhereContext);
+  const p2place = useP2Place();   // (round 3 proposal, DEV ONLY) the part's place on the Map tab
   return (
     <View testID="water-title"
           style={{ minHeight: WATER_FRAME.titleHeight, paddingLeft: WATER_FRAME.gutter, paddingRight: 8, gap: 8,
                    flexDirection: "row", alignItems: "center" }}>
-      {(source || where) && name ? (
+      {(source || where || p2place) && name ? (
         <View style={{ flex: 1 }}>
           <Text selectable accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
                 style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
+          {p2place && (
+            <Text testID="water-place" maxFontSizeMultiplier={CAPPED_SCALE}
+                  style={[P2.r3 === "b" ? TYPE.body : TYPE.metaSemi, { color: P2.r3 === "b" ? palette.ink : palette.sub }]}>{p2place}</Text>
+          )}
           {where && (
             <Text testID="water-same-name" maxFontSizeMultiplier={CAPPED_SCALE}
                   style={[TYPE.metaSemi, { color: palette.sub }]}>{where}</Text>

@@ -134,7 +134,7 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
               {colours.map((c, i) => <View key={i} style={{ width: KEY_BAR.w, height: KEY_BAR.h, backgroundColor: c }} />)}
             </View>}
         {P2.key && wide && !isolated && (
-          <Text testID="map-key-name" {...LABEL_PROPS} style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 20, color: ink, fontWeight: "600" }}>{P2_WORDS.key}</Text>
+          <Text testID="map-key-name" {...LABEL_PROPS} style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 20, color: palette.ink, fontWeight: "600" }}>{P2_WORDS.key}</Text>
         )}
         {isolated && (
           <Text testID="map-key-word" {...LABEL_PROPS} style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 20, color: ink }}>
