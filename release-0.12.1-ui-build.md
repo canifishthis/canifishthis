@@ -80,4 +80,24 @@ The owner's order (12-11): first every proposal, then build them in one big swee
 - A look that was not picked is a new question for the owner (AGENTS 34d). Build with the stated default meanwhile.
 
 ## State
-- 2026-12-11: handed over. No build lane has started yet.
+- 2026-12-11 00:45 MST: build chat started. Picks re-read from the tickets on origin/main (the pick summary above swaps
+  T1498/T1504/T1510: T1504 = credits fold B, T1498 = Key button B, T1510 = pin on a ring; the tickets win).
+- Lanes running (`ui` agents, worktrees ../wt-0121-l1..l4, one PR each, NOT enqueued until the review round):
+  - L1 Opus: T1494 T1495 T1496 T1512 T1513 T1514 + the one open-mark spelling. Files: core/regs/**, salmon*.ts,
+    ui-native/regs/** (not AccessNoticeBlock), the T1512 pipeline bit.
+  - L2 Sonnet: T1523 first (app-dev.sh does not serve web fonts; own small PR, enqueued), then T1497 T1504 T1498
+    T1483/T1488 T1510. Files: map/src/** (not style.ts), ui-native/shell/**, WaterFrame, water/WaterMapView.
+  - L3 Sonnet: T1489 T1507 T1508 T1509 T1511 T1515 T1517. Files: P3's list + AccessNoticeBlock, theme, themes json.
+  - L4 Sonnet: T1502 T1503 T1505 T1476 T1482. Files: P4's list; one mount in WaterMapView (own commit, rebases
+    over L2).
+  - core/src/index.ts is append-only for all.
+- Not in this sweep: the scope page's plain fixes (T1481 T1484-T1487 T1491 T1499 T1471 T1500 T1501 T1506); after
+  the picks, if the owner wants them in the same rc.
+- Step 13 (T1493, own chat): still profiling overnight (atlas, reach, tiles), branch perf/T1493-atlas-speed unpushed.
+  The rc waits for its merge.
+
+## Next
+1. Each lane reports → one second-agent review per PR (W69: all are large; L1 is sensitive, Opus reviewer; others
+   Sonnet), briefed with the owner's pick lines + the diff only.
+2. Fixes, then `scripts/before_pr.sh --enqueue` per PR; merge order L2, L1, L3, then L4 (rebases its mount).
+3. When step 13 has merged: `make rc` (internal only). Prod is the owner's.
