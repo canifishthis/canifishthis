@@ -26,3 +26,6 @@ What to do:
 3. Fix the line cut off under the tab bar.
 4. Pictures first: web first (owner 12-05), 2-3 looks as whole options A-D, then the phone. Load the ui-change
    skill (AGENTS 34c). Plain words for ESL readers. Rides with T1494 (the same Rules page clean-up).
+
+## Owner
+- [x] 2026-12-10 — Salmon Sources (Q16: A this fish's rows, no bars / B bars kept / C one group per DFO page) → "all of these are a giant wall of text some should be hidden we need to make it nice and easy to read otherwise no one will and it is useless." None; round 2 hides most of it behind folds and keeps a short, easy-to-read first view (the sources stay word for word).

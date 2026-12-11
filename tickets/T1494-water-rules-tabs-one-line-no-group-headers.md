@@ -30,3 +30,6 @@ What to do:
    (AGENTS: ESL readers, bad eyes): a revised look, not the old one back. Load the ui-change skill (AGENTS 34c).
 3. Pictures before building: web first (owner 12-05), 2-3 looks as whole options A-D, then the phone after his pick.
    Both engines' screens (web and phone) get the change.
+
+## Owner
+- [x] 2026-12-10 — Rules page top (Q13, web 390/360@130%/1280, branch `proposal/0121-p1`: A day bar + joined tabs / B day box right + boxed tabs / C plain day line + underlined tabs) → "C: plain day line, underlined". C (first tab "Keep").

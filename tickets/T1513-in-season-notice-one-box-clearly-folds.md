@@ -23,3 +23,6 @@ What to do:
    The title said once; no "· see" stub (fix the words where the collapsed header is built).
 3. Collapsed, the header says what it is in a few plain words (ESL readers). Same component for every in-season
    notice, phone and web; the ui-change skill; pictures as options A-D. A test: one frame, one title, the toggle named.
+
+## Owner
+- [x] 2026-12-10 — In-season notice (Q15: A Hide/Show at right / B button row at bottom / C big arrow at left) → "A: Hide/Show at right (Recommended)". A.
