@@ -34,7 +34,10 @@ export const t1531Shots = {
       await ctx.until(() => ctx.hasId('satellite-home-rail'), { ms: 30_000, what: 'the download button on the map' });
       await d.sleep(4000);
       shot(`T1531-${name}-map`);
-      ctx.flow('tap-id', { ID: 'satellite-home-rail' });
+      ctx.flow('tap-id', { ID: 'satellite-home-rail' }); await d.sleep(1500);
+      shot(`T1531-${name}-place`);
+      // the phone's text size can put the block's main button below the fold of its place
+      ctx.flow('scroll-to-id', { ID: 'satellite-block-main' });
       ctx.flow('tap-id', { ID: 'satellite-block-main' });
       const t0 = Date.now();
       await ctx.until(() => words().some((w) => /^(This part|Whole (river|creek|lake|stream)|From \d)/.test(w) || /could not read/.test(w)),
