@@ -24,3 +24,8 @@ What to do:
 4. The two range swatches differ visibly (and pass contrast on the dark theme), matching the chart's bands.
 5. Before/after pictures (phone and web: one chart path); the ui-change skill. Rides with T1509 (the same chart
    family's key).
+
+## Owner
+- [x] 2026-12-10 — Zoom hint (Q23: A own line under the chart / B own line, no +/− / C short hint in place) → "A: own line under chart (Recommended)". A.
+- [x] 2026-12-10 — Span button (Q24: A "72 h + forecast" / B "Recent" / C "3 d + forecast") → "A: '72 h + forecast' (Recommended)". A; plain "72 h" when a gauge has no forecast.
+- [x] 2026-12-10 — Range shades (Q25: A stronger fills / B fills and edges / C plain words) → "C: plain words". C: stronger fills, and the key says "half of years" and "9 in 10 years"; "normal range" changes with it across the app.

@@ -27,3 +27,11 @@ What to do:
 2. The line fits the narrowest phone (360 dp) and large text, never cut or overlapping (T1435's printed line).
 3. Pictures first (web first, owner 12-05; whole options A-D), then the phone; the ui-change skill (AGENTS 34c).
    The store shots (T1421) are retaken after this lands: they must show the new place.
+
+## Owner
+- [x] 2026-12-10 — Credits (Q1, pictures of Today / A always shown / B folds to (i) / C solid strip, web 390 and 320x568, branch `proposal/0121-p2`) → "do A but make sure the i looks better then option you sent". A = the credits row under the key and the switch, always shown. Open: which "i" he means (A has none); asked back in round 2.
+- [x] 2026-12-10 — Which "i" (Q12) → "B's fold, with a better i". So the credits are B (they show, then fold to an "i" after 5 s or the first press) with a better-looking "i"; the "i" looks come in round 3.
+- [x] 2026-12-10 — Folded credits button look (Q21, round 3: A round "i" / B "i Credits" tag / C "©" square, all on a solid fill) → "i dont like solid background on it." None yet: looks without a solid fill come in round 4.
+- [x] 2026-12-10 — Folded credits button, no solid fill (Q33, round 4: D outlined round "i" / E bare "i" + halo / F bare "©" + halo) → "it isnt centered or anything maybe i in a square outline?". Round 5: a centred "i" in a square outline.
+- [x] 2026-12-10 — Folded credits button (Q40, round 5: A centred "i" in a square outline / B the same in a round outline) → "square but it is too busy with 2 ton..". Square, but one tone only (no light halo around the dark frame); round 6 shows one-tone looks.
+- [x] 2026-12-10 — One tone (Q42, round 6: A ink always / B white always / ink with white on satellite) → "Ink, white on satellite (Recommended)". Final: one-tone square "i", ink on the normal map (flips in dark), white when satellite is on; `foldMarkTone` in `chrome.ts` on `proposal/0121-p2` (`?p2fold=g`).

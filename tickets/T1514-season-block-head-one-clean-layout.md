@@ -22,3 +22,9 @@ What to do:
 2. The tag's words checked against the source (T1512: a local closure is not "B.C. SYNOPSIS").
 3. Pictures as options A-D (web first, then the phone); the ui-change skill; a layout test with the longest block
    name and tag. Rides with T1494 (the same Rules page clean-up) and T1513 (the notice above it).
+
+## Owner
+- [x] 2026-12-10 — Season block head (Q14: A name then answer / B two columns / C answer first) → "A is best but none of them feel polished". A's layout; a more polished look of it comes in round 2.
+- [x] 2026-12-10 — Block head finishes (Q34, round 2: A name as heading / B small grey label / C answer on a band) → "maybe the big open or closed could live inline with the calendar? also if a calendar only has a single type (only closed or only open) then it doesnt need a legend because the big text says it. use these ideas to try again i didnt like any you sent". None; round 3 puts the big Open/Closed on the calendar line and drops the legend when the bar has one kind only.
+- [x] 2026-12-10 — Answer on the calendar row (Q44, round 3: A answer at the bar's left / B at its right / C above today's mark; no key when the bar has one kind) → "it repeats date twice but it is same for all calendars. also big text loosk misaligned rn". None yet; round 4 drops the per-block date and aligns the big answer with the bar.
+- [x] 2026-12-11 — Answer place (Q46, round 4: A answer at the bar's left / B at its right end / C above today's mark; no date in the blocks, answers in one fixed column, no key when the bar has one kind; `?p1514=`, proposal/0121-p1 85f0a88a3) → "(A) normally except for narrow phone where calendar is smooshed then it becomes 2 line design again (C).". A; when the bar would be squeezed (narrow phone, large text) the block falls back to C's two lines: answer above, full-width bar.

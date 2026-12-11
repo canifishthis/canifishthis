@@ -19,3 +19,7 @@ What to do:
    its own small fact. Plain short sentences (app words plain for ESL).
 2. UI change: 2-3 wordings built in the app and shot (AGENTS 34d, ui-change skill); the owner picks. Web and phone.
 3. A test that the card never says "days in 10" twice.
+
+## Owner
+- [x] 2026-12-10 — Estimate rank (Q27: A middle number once / B range once / C rank then labelled rows) → "dont need drainage area. i like the fact strucutre but i want it in plain concise text instead all the sentences were too long". C's labelled rows, in short plain words, without the drainage area; the wording comes in round 2.
+- [x] 2026-12-10 — Estimate wording (Q38, round 2: A rank line + 2 rows / B app sentence + 2 rows / C three rows) → "C: three rows". C: rows Rank, Sure, From; no drainage row.

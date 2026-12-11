@@ -20,3 +20,6 @@ What to do:
    `T1362.facts-map.test.tsx`, `T1297.info-tab.test.tsx`.
 4. Pictures before/after for a lake and a stream (phone, then web; the ui-change skill). Rides with T1498 (keys) and
    T1506 (the depth chart's held space): one Facts clean-up.
+
+## Owner
+- [x] 2026-12-10 — River Facts map (Q18: A pinned at top like a lake / B pinned short strip / C at top, scrolls away) → "A: pinned at top (Recommended)". A.

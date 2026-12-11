@@ -32,3 +32,7 @@ Also text attribution should be collapsible maybe? Idk what is allowed in licens
    the (i) opens it again; same on the phone if Mapbox's rule allows the fold for its text (its logo always stays).
 
 3. Pictures first, web first (owner 12-05), options A-D; the ui-change skill. Rides with T1497 and T1498.
+
+## Owner
+- [x] 2026-12-10 — Credits (Q1, pictures of Today / A always shown / B folds to (i) / C solid strip, web 390 and 320x568, branch `proposal/0121-p2`) → "do A but make sure the i looks better then option you sent". A = the credits row under the key and the switch, always shown. Open: which "i" he means (A has none); asked back in round 2.
+- [x] 2026-12-10 — Which "i" (Q12) → "B's fold, with a better i". So the credits are B (they show, then fold to an "i" after 5 s or the first press) with a better-looking "i"; the "i" looks come in round 3.
