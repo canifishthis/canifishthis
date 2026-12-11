@@ -22,6 +22,8 @@ import { SourceRow } from "../SourceRow";
 import { SwitchFish, type SwitchFishKind } from "../SwitchFish";
 import { keepTone, releaseKeyTone, warnTone } from "@app/core";
 import { toneColour } from "../tone";
+import { P1_WORDS } from "@app/core";
+import { p1Look } from "./proposal";
 
 /** (T40) a full-width press row at least 44 tall (`minHeight: 44`): its known box */
 const ROW = { w: 44, h: 44 } as const;
@@ -41,15 +43,22 @@ export function ClosedBanner({ banner, palette, actions }: { banner: BannerVM; p
     <View testID="keep-banner" style={{ marginTop: 8, marginHorizontal: GUTTER, paddingTop: 10, paddingBottom: 4, borderTopWidth: 1.5, borderTopColor: tone }}>
       {banner.big.map((b, i) => <Text key={i} testID="st:closed" style={[TYPE.lead, { color: tone }]}>{b}</Text>)}
       {banner.paras.map((p, i) => <Text key={i} style={[TYPE.regsBody, { color: palette.ink, marginVertical: 4 }]}>{p}</Text>)}
-      {banner.chain.map((c, i) => (
+      {banner.chain.map((c, i) => {
+        // (0.12.1 proposal T1512) a local authority's closure said as itself, by the option shown (`?p1512=`)
+        const look12 = c.local ? p1Look("1512") : null, body = P1_WORDS.standInBody;
+        const said = !c.local || !look12 ? c.text : look12 === "a" ? P1_WORDS.local.namedLine(body, c.local.water, c.local.quote)
+          : look12 === "b" ? P1_WORDS.local.quoteLine(c.local.quote) : P1_WORDS.local.plainLine(c.local.water, c.local.quote);
+        const scope = !look12 ? c.scope : look12 === "b" ? "" : P1_WORDS.local.level;
+        return (
         <View key={i} style={{ minHeight: 44, paddingTop: 8, borderTopWidth: 1, borderTopColor: palette.line }}>
-          <Text style={[TYPE.regsBody, { color: palette.ink }]}>{c.text} <Text style={[TYPE.meta, { color: palette.sub }]}>{c.scope}</Text></Text>
+          <Text style={[TYPE.regsBody, { color: palette.ink }]}>{said}{scope ? " " : ""}<Text style={[TYPE.meta, { color: palette.sub }]}>{scope}</Text></Text>
           {/* (T1031 item 3) the closure's pages (or its local authority's page, T981) then "Who says so ›" (its rule's sheet),
               as the one Source line, where a boxed "SOURCE" chip opened the rule beside the bare links */}
           <SourceRow vm={lineSourcesOf(c.book, c.about ?? c.text, OPEN.rule(c.rule))} palette={palette} onBook={actions.onBook} onSheet={actions.onSheet}
                      testID="closed-source" sheetTestID="chip:source" />
         </View>
-      ))}
+        );
+      })}
       {banner.merged && (
         <View style={{ marginTop: 8 }}>
           <RegsPress testID="merged-fold" accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} box={ROW} style={{ minHeight: 44, justifyContent: "center" }}>
@@ -425,7 +434,8 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
   folds?: readonly GlanceFold[];
 }) {
   const tone = (t: OtherFishRowVM["tone"]) => toneColour(palette, keepTone(t));
-  const groups = folds.length > 0, firstGame = folds.find((f) => f.key !== "salmon");
+  // (0.12.1 proposal T1494, every option) no group labels over the rows: each row keeps its own fish and name
+  const groups = folds.length > 0 && !p1Look("1494"), firstGame = folds.find((f) => f.key !== "salmon");
   return (
     <View testID="species-rows">
       {/* (T1286) with the at-a-glance table, two plain group labels: Salmon over its fold, Game fish over the first game-fish row */}

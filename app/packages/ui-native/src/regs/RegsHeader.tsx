@@ -19,13 +19,18 @@ import { WORDS, type ClassBadgeVM, type HeaderVM, type SunDay, type Tab } from "
 import { CAPPED_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
 import { WaterTitle } from "../WaterFrame";
-import { GUTTER, type Palette } from "../theme";
+import { GUTTER, SPACE, type Palette } from "../theme";
+import { MIN_HIT } from "./hit";
 import { RegsPress } from "./RegsPress";
 import { Chip, ChipBar } from "../Chip";
 import { Icon } from "../icons";
 import { CoachSpot, useCoachTarget } from "../CoachMarks";
 import { headerDotTone } from "@app/core";
 import { toneColour } from "../tone";
+import { P1_WORDS } from "@app/core";
+import { p1Look, type P1Look } from "./proposal";
+import { Pressable } from "../Pressable";
+import { CornerStrip } from "../CornerStrip";
 
 /** The selected tab, from the pin store (T29) or any source with the same two methods. */
 export interface TabSource { subscribe(fn: () => void): () => void; getTab(): Tab }
@@ -72,6 +77,9 @@ export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, si
   sun?: SunDay | null;
 }) {
   const [dateInset, setDateInset] = useState(6);   // (T878) until the pill has laid out: its padding (the column's edge)
+  // (0.12.1 proposal T1494) the redesigned head, by the option shown (`?p1494=`); the desktop's side column is as it was
+  const p1 = p1Look("1494");
+  if (p1 && !side) return <P1Head look={p1} h={h} palette={palette} tabs={tabs} onDate={onDate} onTab={onTab} sun={sun} onParts={onParts} onTerm={onTerm} />;
   return (
     <View testID="regs-header" style={{ backgroundColor: palette.card, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
       {/* THE NAME ROW is the water frame's (T44): the same box on every view of the water, the pill in it */}
@@ -133,7 +141,9 @@ export function ClassLine({ b, palette, onTerm }: { b: ClassBadgeVM; palette: Pa
  * so it never takes width from the name (a column as wide as the line cost a long name a line at 360 px). In the desktop
  * side column, under the pill there, its icon under the pill's dot (`align` "start").
  */
-export function SunLine({ sun, palette, align, dateInset = 14 }: { sun: SunDay; palette: Palette; align: "start" | "end";
+export function SunLine({ sun, palette, align, dateInset = 14, inline = false }: { sun: SunDay; palette: Palette; align: "start" | "end";
+                                                                   /** (0.12.1 proposal T1494) in a row of its own: no margins */
+                                                                   inline?: boolean;
                                                                    /** "end": the date's right edge from the row's (px) */
                                                                    dateInset?: number }) {
   const words = [TYPE.metaSemi, { lineHeight: 14.98, color: palette.sub }];
@@ -154,7 +164,7 @@ export function SunLine({ sun, palette, align, dateInset = 14 }: { sun: SunDay; 
     <View testID="regs-sun" accessible accessibilityLabel={sun.aria}
           style={{ flexDirection: "row", alignItems: "center", gap: 3, alignSelf: align === "end" ? "flex-end" : "flex-start",
                    // "end": tucked up into the name row's slack under the date
-                   ...(align === "end" ? { marginRight: dateInset, marginTop: -4, marginBottom: 4 }
+                   ...(inline ? {} : align === "end" ? { marginRight: dateInset, marginTop: -4, marginBottom: 4 }
                                        : { marginLeft: 6, marginTop: -6 }) }}>
       {body}
     </View>
@@ -201,9 +211,11 @@ export function DatePill({ h, palette, onDate, onDateInset }: { h: HeaderVM; pal
  * cut to one line); the measuring twin lays out again at the new size and the fit re-runs on its new height.
  */
 /** The part's place row; (T367) also the Conditions view's, under its name, so both views say where alike. */
-export function Place({ place, palette, coach: coachKey = "regs:place" }: { place: HeaderVM["place"]; palette: Palette;
+export function Place({ place, palette, coach: coachKey = "regs:place", ink = false }: { place: HeaderVM["place"]; palette: Palette;
                                                                           /** the walkthrough's key (null: none) */
-                                                                          coach?: string | null }) {
+                                                                          coach?: string | null;
+                                                                          /** (0.12.1 proposal T1494) in ink, read with the name as one title */
+                                                                          ink?: boolean }) {
   const [measured, setMeasured] = useState<number | null>(null);
   const [measuredLabel, setMeasuredLabel] = useState<number | null>(null);
   const scale = useCappedScale();
@@ -220,7 +232,7 @@ export function Place({ place, palette, coach: coachKey = "regs:place" }: { plac
   return (
     <View ref={coach} collapsable={false} style={{ paddingLeft: GUTTER, paddingRight: 12, paddingBottom: 6, marginTop: -2 }}>
       <Text testID="regs-place" numberOfLines={lines} accessibilityLabel={place?.aria ?? place?.full} maxFontSizeMultiplier={CAPPED_SCALE}
-            style={[TYPE.metaSemi, { height: lh * lines, color: palette.sub }]}>{shown}</Text>
+            style={[TYPE.metaSemi, { height: lh * lines, color: ink ? palette.ink : palette.sub }]}>{shown}</Text>
       {place && (
         // the measuring twin: the full label at the same width, invisible (react-native-web has no onTextLayout)
         <Text aria-hidden pointerEvents="none" onLayout={(e) => setMeasured(e.nativeEvent.layout.height)} maxFontSizeMultiplier={CAPPED_SCALE}
@@ -303,5 +315,93 @@ function TabRow({ h, tabs, palette, onTab }: { h: HeaderVM; tabs: TabSource; pal
         <Chip key={t.tab} palette={palette} look="toggle" role="tab" label={t.label} on={t.tab === selected} onPress={() => onTab(t.tab)} />
       ))}
     </ChipBar>
+  );
+}
+
+/**
+ * (0.12.1 proposal T1494, lane P1) THE REDESIGNED HEAD, by the option shown (`?p1494=`). In every option the name and the part
+ * read as one title (the part under the name in ink, not grey), the day and the sun times sit in one row of their own, the
+ * other-parts line next, and the four tabs on ONE line (the Keep tab's label shortened to "Keep", `P1_WORDS.keepTab`).
+ * A: a full-width day bar (frame, dot, "Today, Dec 10 ⌄", the sun times at its right) and the tabs as the app's joined strip (`CornerStrip`).
+ *    (Build: the strip says radios, not tabs; the picked option gets tab roles and equal widths there.)
+ * B: the day box at the name's right (the pill and the sun times in one frame) and the tabs as boxed cells (today's look, no check).
+ * C: the day as a plain accent line with the sun times at its right, and the tabs as words with an ink bar under the picked one.
+ */
+function P1Head({ look, h, palette, tabs, onDate, onTab, sun, onParts, onTerm }: {
+  look: P1Look; h: HeaderVM; palette: Palette; tabs: TabSource; onDate: () => void; onTab: (t: Tab) => void; sun: SunDay | null;
+  onParts?: () => void; onTerm?: (id: string) => void }) {
+  const dot = toneColour(palette, headerDotTone(h.dot));
+  const title = (
+    <View style={{ flex: 1, justifyContent: "center", minHeight: look === "b" ? MIN_HIT : 0 }}>
+      <Text testID="water-title" selectable accessibilityRole="header" maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.headerName, { color: palette.ink }]}>{h.name}</Text>
+    </View>
+  );
+  const dayWords = (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
+      <View testID="regs-dot" style={{ width: 8, height: 8, backgroundColor: dot }} />
+      <Text maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.metaHeavy, { color: palette.accent }]}>{P1_WORDS.dayLine(h.dayWord, h.date)}</Text>
+      <Icon name="expand" colour={palette.accent} size={16} />
+    </View>
+  );
+  const sunRow = sun && <SunLine sun={sun} palette={palette} align="start" inline />;
+  const day = look === "b" ? (
+    <View style={{ borderWidth: 1, borderColor: palette.line2, paddingHorizontal: SPACE.s1, paddingBottom: SPACE.s2 }}>
+      <DatePill h={h} palette={palette} onDate={onDate} />
+      {sunRow && <View style={{ paddingLeft: SPACE.s1 }}>{sunRow}</View>}
+    </View>
+  ) : (
+    <Pressable testID="regs-date" onPress={onDate} accessibilityRole="button" accessibilityLabel={h.dateAria}
+               style={{ marginHorizontal: GUTTER, marginTop: SPACE.s2, paddingHorizontal: look === "a" ? SPACE.s3 : 0,
+                        ...(look === "a" ? { borderWidth: 1, borderColor: palette.line2, backgroundColor: palette.card } : {}) }}>
+      <View style={{ minHeight: MIN_HIT, flexDirection: "row", alignItems: "center", alignContent: "center", justifyContent: "space-between", columnGap: 8, rowGap: 4, flexWrap: "wrap" }}>
+        {dayWords}{sunRow}
+      </View>
+    </Pressable>
+  );
+  return (
+    <View testID="regs-header" style={{ backgroundColor: palette.card, borderBottomWidth: 1.5, borderBottomColor: palette.ink, paddingTop: SPACE.s2 }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: SPACE.s3, paddingHorizontal: GUTTER }}>
+        {title}
+        {look === "b" && day}
+      </View>
+      {/* the part, right under the name, in ink: the same words the page picks today (the long or the short form) */}
+      {!!h.place && <View style={{ marginTop: look === "b" ? SPACE.s1 : 0 }}><Place place={h.place} palette={palette} ink /></View>}
+      {h.classed && <View style={{ marginTop: SPACE.s1 }}><ClassLine b={h.classed} palette={palette} onTerm={onTerm} /></View>}
+      {look !== "b" && day}
+      {h.others && <View style={{ marginTop: SPACE.s1 }}><PartsOthers words={h.others} palette={palette} onParts={onParts} /></View>}
+      <P1Tabs look={look} h={h} tabs={tabs} palette={palette} onTab={onTab} />
+    </View>
+  );
+}
+
+function P1Tabs({ look, h, tabs, palette, onTab }: { look: P1Look; h: HeaderVM; tabs: TabSource; palette: Palette; onTab: (t: Tab) => void }) {
+  const selected = useSyncExternalStore(tabs.subscribe, tabs.getTab, tabs.getTab);
+  const coach = useCoachTarget("regs:tabs");
+  const label = (t: HeaderVM["tabs"][number]) => (t.tab === "keep" ? P1_WORDS.keepTab : t.label);
+  const seg = look === "a", box = look === "b";
+  // A: the app's one joined strip (`CornerStrip`, the map's day picker), its picked segment filled
+  if (seg) return (
+    <View ref={coach} collapsable={false} style={{ paddingHorizontal: GUTTER, marginTop: SPACE.s3, marginBottom: SPACE.s3, flexDirection: "row" }}>
+      <CornerStrip palette={palette} testID="p1494-tabs" label={WORDS.TABS_LABEL} radio cellHeight={MIN_HIT - 2}
+                   segments={h.tabs.map((t) => ({ key: t.tab, chip: label(t), label: t.label, on: t.tab === selected, onPress: () => onTab(t.tab) }))} />
+    </View>
+  );
+  return (
+    <View ref={coach} collapsable={false} accessibilityRole="tablist" accessibilityLabel={WORDS.TABS_LABEL}
+          style={{ flexDirection: "row", paddingHorizontal: GUTTER, marginTop: SPACE.s3, paddingVertical: box ? SPACE.s1 : 0, columnGap: box ? SPACE.s2 : 0,
+                   ...(box ? { backgroundColor: palette.card } : {}) }}>
+      {h.tabs.map((t) => {
+        const on = t.tab === selected;
+        return (
+          <Pressable key={t.tab} testID={`p1494-tab:${t.tab}`} accessibilityRole="tab" aria-selected={on} accessibilityLabel={t.label} onPress={() => onTab(t.tab)}
+                     style={{ flex: 1, minHeight: MIN_HIT, alignItems: "center", justifyContent: "center", paddingHorizontal: SPACE.s1,
+                              ...(box ? { backgroundColor: on ? palette.tint : palette.card, borderWidth: on ? 2 : 1, borderColor: on ? palette.accent : palette.line2 }
+                                : { borderBottomWidth: 3, borderBottomColor: on ? palette.ink : palette.card }) }}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={CAPPED_SCALE}
+                  style={[TYPE.metaHeavy, { color: box || on ? palette.ink : palette.sub }]}>{label(t)}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }

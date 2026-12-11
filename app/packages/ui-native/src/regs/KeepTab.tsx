@@ -41,6 +41,8 @@ import type { KeepActions } from "./LineText";
 import type { FishImages } from "./types";
 import { keepTone } from "@app/core";
 import { toneColour } from "../tone";
+import { P1_WORDS } from "@app/core";
+import { p1Look } from "./proposal";
 
 export function KeepTab({ keep, dateLabel, palette, actions, images, glance = null, salmonStrip = null, daylight = null, troutSources }: {
   keep: KeepVM; dateLabel: string; palette: Palette; actions: KeepActions; images?: FishImages;
@@ -99,6 +101,9 @@ export function KeepTab({ keep, dateLabel, palette, actions, images, glance = nu
   // (T1207) ONE status block for both fish where core says so (`banner.schedule`, `closedWithSalmon`'s gate): the game-fish
   // block below carries its name and tag, and no Salmon block is drawn; no schedule: the two blocks, as before
   const sched = keep.banner?.schedule ?? null;
+  // (0.12.1 proposal T1512) a local authority's closure: its tag by the option shown (`?p1512=`); none, the tag as it ships
+  const look12 = p1Look("1512");
+  const schedTag = sched && sched.local && look12 ? (look12 === "b" ? P1_WORDS.standInBody : P1_WORDS.local.tag) : sched?.tag ?? null;
   // (T1286, owner 2026-11-28: "B: two bars, one axis") ONE calendar block: the salmon bar and the game-fish bar stacked, each with its name and
   // tag on the left and its big word on the right, ONE date label over the first bar, the same tick on both, then the months once and ONE key
   // of the states either bar shows. A water with one family draws that family's bar with the same axis.
@@ -132,7 +137,7 @@ export function KeepTab({ keep, dateLabel, palette, actions, images, glance = nu
         const before = glance && !home && at < 0 && folds.length > 0 && i === tableAt ? table(-1) : null;
         const block = ((): ReactNode => {
         if (glance && (b === "otherFish" || b === "trout" || (typeof b === "object" && "group" in b))) return i === at && !home ? table(i) : null;
-        if (b === "strip") return [salmonBar, <YearStrip key={i} strip={keep.strip!} dateLabel={dateLabel} palette={palette} dated={!salmonBars} title={sched ? sched.title : tags ? SOURCE_WORDS.game : glance ? SALMON_WORDS.barGeneral : null} tag={sched ? sched.tag : tags ? SOURCE_WORDS.tag.bc : null} one={sched ? sched.label : null} hours={hours} />, axis,
+        if (b === "strip") return [salmonBar, <YearStrip key={i} strip={keep.strip!} dateLabel={dateLabel} palette={palette} dated={!salmonBars} title={sched ? sched.title : tags ? SOURCE_WORDS.game : glance ? SALMON_WORDS.barGeneral : null} tag={sched ? schedTag : tags ? SOURCE_WORDS.tag.bc : null} one={sched ? sched.label : null} hours={hours} />, axis,
           timed && <TimedLines key="timed" caveat={timed} palette={palette} actions={actions} hoursSaid={!!hours} daylight={daylight} />, oneList];
         if (b === "inherited") return <InheritedLine key={i} inherited={keep.inherited!} palette={palette} actions={actions} />;
         if (b === "banner") return <ClosedBanner key={i} banner={keep.banner!} palette={palette} actions={actions} />;

@@ -174,7 +174,10 @@ export interface BannerVM {
   readonly chain: readonly { text: string; scope: string; rule: RuleKey; book: Line;
     /** (T1052) what the line's Source links are about for a screen reader, where `text` is too long to name it ("Nelson
      *  Creek’s row"); absent: `text` */
-    about?: string }[];  // .closechain li
+    about?: string;
+    /** (0.12.1 proposal T1512) a local authority's closure (T981, `RuleFacts.cited`): its page's quote and the book row's
+     *  water, for the proposal's words; absent: a rule-book closure */
+    local?: { readonly quote: string; readonly water: string } }[];  // .closechain li
   readonly reopen: { text: string; day: Day } | null;  // (T1344) said as words only: no link, the day never moves by a tap in the card
   readonly merged: { label: string; items: readonly { text: string; level: string | null; rule: RuleKey | null; book: Line }[] } | null;   // page v36 mergedHtml
   /** (T1052) the closure(s) here close the salmon too, by the same rule, all year (`closedWithSalmon`): the banner says it
@@ -183,7 +186,9 @@ export interface BannerVM {
   /** (T1207, owner 2026-11-26 "One block "Salmon and game fish" with one year bar") present exactly when `salmon` is: the ONE
    *  status block the Keep tab draws for both fish in place of the Salmon block and the Game fish block: its name and the
    *  tag of whose rule closes it (the rule book: `closedWithSalmon` joins only closures the book makes). Absent: two blocks. */
-  readonly schedule?: { readonly title: string; readonly tag: string; readonly label: string };
+  readonly schedule?: { readonly title: string; readonly tag: string; readonly label: string;
+    /** (0.12.1 proposal T1512) every closure behind it is a local authority's (T981) */
+    readonly local?: true };
 }
 
 /** prototype per-article block; page v36 cardBlock / treeBlock / rowTitle / scopeBadge */

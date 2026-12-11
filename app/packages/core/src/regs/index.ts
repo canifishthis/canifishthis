@@ -56,3 +56,4 @@ export * from "./fish.generated";
 export * from "./credits";
 export * from "./finfish";
 export * from "./withSalmon";
+export * from "./proposalWords";

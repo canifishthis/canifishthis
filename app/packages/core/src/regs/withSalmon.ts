@@ -62,9 +62,12 @@ export function closedWithSalmon(page: RegsPage, card: SalmonCardVM | null, rule
   const chain = b.chain.map((c, i) => {
     const r = views[i]!, row = r.export.prov.entry_name, line = clean(r.export.verbatim);   // as `describe` reads it
     if (!row || !line) throw new OneClosureError(`closedWithSalmon: closure ${c.rule} has no book row name or line`);
-    return { ...c, text: r.via === "trib" ? WORDS.BOOK_ROW_TRIBS(row, line) : WORDS.BOOK_ROW_READS(row, line), about: WORDS.BOOK_ROW_OF(row) };
+    const cited = r.facts?.cited;
+    return { ...c, text: r.via === "trib" ? WORDS.BOOK_ROW_TRIBS(row, line) : WORDS.BOOK_ROW_READS(row, line), about: WORDS.BOOK_ROW_OF(row),
+             ...(cited ? { local: { quote: cited.quote, water: row } } : {}) };
   });
+  const local = chain.length > 0 && chain.every((c) => !!c.local);
   return { ...page, keep: { ...page.keep, banner: { ...b, big: [WORDS.CLOSED_ALL_FISHING_YEAR], paras: [], chain, salmon: true,
     // (T1207) the one status block for both fish: the closures are the rule book's (`card.todayBy` and `card.year.by` "book", checked above)
-    schedule: { title: SOURCE_WORDS.both, tag: SOURCE_WORDS.salmonTag.book, label: SOURCE_WORDS.bothLabel } } } };
+    schedule: { title: SOURCE_WORDS.both, tag: SOURCE_WORDS.salmonTag.book, label: SOURCE_WORDS.bothLabel, ...(local ? { local: true as const } : {}) } } } };
 }

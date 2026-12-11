@@ -15,11 +15,13 @@ import { CLOSED_STRIPES, FLIES_STRIPES, UPRIGHT_STRIPES, stripes, type StripeSet
 import { keepHeadWord, salmonStripAria, legendText, type SalmonDrawn, type SalmonStripVM, type StripVM } from "@app/core";
 import { useCappedScale } from "../textScale";
 import { TYPE } from "../type";
-import { GUTTER, type Palette } from "../theme";
+import { GUTTER, SPACE, type Palette } from "../theme";
 import { useCoachTarget } from "../CoachMarks";
 import { InSeasonBand, InSeasonLegend, InSeasonPointer } from "./InSeasonYear";
 import { stripTone, soonTone, salmonTone, salmonSoonTone } from "@app/core";
 import { toneColour } from "../tone";
+import { P1_WORDS } from "@app/core";
+import { p1Look } from "./proposal";
 
 export const GAP = 2, H = 10;
 
@@ -82,14 +84,45 @@ function BarTitle({ text, palette, testID, tag = null, one = null }: { text: str
  * on the right (the row wraps, the word under the name, at a large text size), then the "when" and the next change on a line of their
  * own. The same head for the game-fish bar and the salmon bar.
  */
-function BarHead({ title, tag, one, word, wordID, tone, palette, titleID, meta, soon }: {
+function BarHead({ title, tag, one, word, wordID, tone, palette, titleID, meta, soon, when = null, date = "" }: {
   title: string | null; tag: string | null; one: string | null; word: string; wordID: string; tone: string; palette: Palette; titleID: string;
   /** the "when" words ("today", "on Fri, Oct 10") */ meta: ReactNode;
-  /** the next change's pill */ soon: ReactNode }) {
+  /** the next change's pill */ soon: ReactNode;
+  /** (0.12.1 proposal T1514) the "when" words as text and the day's date, for the options' "today · Dec 10" */
+  when?: string | null; date?: string }) {
+  const look = p1Look("1514");
+  const name = title && <View style={{ flexShrink: 1 }}><BarTitle text={title} palette={palette} testID={titleID} tag={tag} one={one} /></View>;
+  const big = <Text testID={wordID} style={[TYPE.answer, { color: tone }]}>{word}</Text>;
+  const whenDate = <Text testID="p1514-when" style={[TYPE.meta, { color: palette.sub }]}>{when ? P1_WORDS.whenDate(when, date) : date}</Text>;
+  // (T1514 A) line 1 the name and tag (wrapping in their own column); line 2 the answer with "today · Dec 10" beside it, the next change at the right
+  if (look === "a") return (
+    <>
+      {name}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: SPACE.s3, rowGap: SPACE.s1 }}>
+        {big}{whenDate}{soon}
+      </View>
+    </>
+  );
+  // (T1514 B) two fixed columns: the name, tag and "today · Dec 10" on the left; the answer alone at the top right, the next change under it
+  if (look === "b") return (
+    <View style={{ flexDirection: "row", alignItems: "flex-start", columnGap: SPACE.s3 }}>
+      <View style={{ flex: 1, rowGap: SPACE.s1 }}>{name}{whenDate}</View>
+      <View style={{ alignItems: "flex-end", rowGap: SPACE.s1 }}>{big}{soon}</View>
+    </View>
+  );
+  // (T1514 C) the answer first, with "today · Dec 10"; the name and tag under it as the block's label
+  if (look === "c") return (
+    <>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: SPACE.s3, rowGap: SPACE.s1 }}>
+        {big}{whenDate}{soon}
+      </View>
+      <View>{name}</View>
+    </>
+  );
   return (
     <>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 8, rowGap: 0 }}>
-        {title && <View style={{ flexShrink: 1 }}><BarTitle text={title} palette={palette} testID={titleID} tag={tag} one={one} /></View>}
+        {name}
         <Text testID={wordID} style={[TYPE.answer, { color: tone, marginLeft: "auto" }]}>{word}</Text>
       </View>
       {(meta || soon) && (
@@ -144,9 +177,10 @@ export function YearStrip({ strip, dateLabel, palette, title = null, hours = nul
   const when = rest.find((l) => l.kind === "when"), soon = rest.find((l) => l.kind !== "when");
   return (
     <View ref={coach} collapsable={false} style={{ paddingTop: dated ? 10 : 14, paddingHorizontal: GUTTER, paddingBottom: 2 }} testID="keep-strip">
-      {dated && <DateRow todayAt={strip.todayAt} dateLabel={dateLabel} palette={palette} show={w > 0} />}
+      {dated && !p1Look("1514") && <DateRow todayAt={strip.todayAt} dateLabel={dateLabel} palette={palette} show={w > 0} />}
       <BarHead title={title} tag={tag} one={one} titleID="keep-strip-title" palette={palette} tone={tone} wordID={`st:${strip.status}`}
                word={keepHeadWord(strip.status, status?.text ?? "")}
+               when={when?.text ?? null} date={dateLabel}
                meta={when ? <Text style={[TYPE.meta, { color: palette.sub }]}>{when.text}</Text> : null}
                soon={soon ? <Text testID={soon.kind === "soonOpen" ? "st:open" : "st:closed"} style={[TYPE.metaBold, { marginLeft: "auto", paddingVertical: 2, paddingHorizontal: 8, borderWidth: 1.5,
                  color: toneColour(palette, soonTone(soon.kind)), borderColor: toneColour(palette, soonTone(soon.kind)) }]}>{soon.text}</Text> : null} />
@@ -207,9 +241,10 @@ export function SalmonYearStrip({ strip, todayAt, dateLabel, palette, head = nul
   const soonColour = toneColour(palette, salmonSoonTone(strip.soon?.kind));
   return (
     <View style={{ paddingTop: dated ? 10 : 14, paddingHorizontal: GUTTER, paddingBottom: 2 }} testID="salmon-strip">
-      {dated && strip.runs.length > 0 && <DateRow todayAt={todayAt} dateLabel={dateLabel} palette={palette} show={w > 0} />}
+      {dated && !p1Look("1514") && strip.runs.length > 0 && <DateRow todayAt={todayAt} dateLabel={dateLabel} palette={palette} show={w > 0} />}
       <BarHead title={head?.text ?? strip.title} tag={head?.tag ?? null} one={null} titleID="salmon-strip-title" palette={palette} tone={tone}
                wordID={`salmon-strip-st:${strip.status}`} word={strip.mark + strip.word}
+               when={strip.when ?? null} date={dateLabel}
                meta={strip.when ? <Text style={[TYPE.meta, { color: palette.sub }]}>{strip.when}</Text> : null}
                soon={strip.soon ? <Text style={[TYPE.metaBold, { marginLeft: "auto", paddingVertical: 2, paddingHorizontal: 8, borderWidth: 1.5, color: soonColour, borderColor: soonColour }]}>{strip.soon.text}</Text> : null} />
       {/* (T820, owner 2026-11-16 21:37: "empty with no color on the calendar bar") a bar is its days: no runs, no track —

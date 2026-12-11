@@ -9,7 +9,7 @@
  * Nothing is decided here: every word is the card's or the rule's.
  */
 import { reportFailure } from "./failure";
-import { SALMON_SPECIES, salmonTable, type SalmonCardVM, type SalmonSpecies } from "./salmon";
+import { SALMON_SPECIES, salmonTable, type SalmonCardVM, type SalmonSpecies, type SalmonWhoVM } from "./salmon";
 import { text, type Line } from "./regs/line";
 import type { SheetBlock, SheetVM, SourceRowVM } from "./regs/model";
 import type { SheetKey } from "./regs/sheetKey";
@@ -18,6 +18,39 @@ import { SPECIES_SHEET } from "./regs/words";
 import { SOURCE_AUTHORITIES, SOURCE_LINE, authorityUrl } from "./tabSources";
 
 const isSalmon = (c: string): c is SalmonSpecies => (SALMON_SPECIES as readonly string[]).includes(c);
+
+/**
+ * (0.12.1 proposal T1496, lane P1) THE SOURCES SHEET'S LOOK while the owner picks: null, the sheet as it ships; "a" this
+ * fish's DFO rows only, the table bars as " · ", one link per DFO page; "b" the same with DFO's bars as printed; "c" one
+ * row per DFO page (the place's rows for this fish and the page header's notes in one quote), one link. Set by the web's
+ * proposal switch (`ui-native` `regs/proposal`); removed when he picks.
+ */
+export type P1SourcesLook = "a" | "b" | "c";
+let sourcesLook: P1SourcesLook | null = null;
+export function setP1SourcesLook(l: P1SourcesLook | null): void { sourcesLook = l; }
+
+/** a DFO place's rows for this fish only (all of them when none names it), bars kept ("b") or said as " · " */
+function p1Lines(lines: readonly string[], fish: string, look: P1SourcesLook): readonly string[] {
+  const table = lines.some((l) => l.includes("|"));
+  if (!table) return lines;
+  const mine = lines.filter((l) => l.split("|")[0]!.trim().toLowerCase().startsWith(fish));
+  const kept = mine.length ? mine : lines;
+  return look === "b" ? kept : kept.map((l) => l.split(/\s*\|\s*/).join(" · "));
+}
+
+/** one link per DFO page: the link on a page's last row only; "c": that page's rows as one quote under the place's name */
+function p1Rows(rows: readonly SourceRowVM[], look: P1SourcesLook): SourceRowVM[] {
+  const urlOf = (r: SourceRowVM) => { const w = r.book.find((x) => x.t === "web"); return w?.t === "web" ? w.url : null; };
+  if (look === "c") {
+    const by = new Map<string, SourceRowVM>();
+    for (const r of rows) {
+      const k = urlOf(r) ?? `row:${by.size}`, had = by.get(k);
+      by.set(k, had ? { ...had, quote: `${had.quote}\n${r.quote}` } : r);
+    }
+    return [...by.values()];
+  }
+  return rows.map((r, i) => (urlOf(r) !== null && rows.slice(i + 1).some((n) => urlOf(n) === urlOf(r)) ? { ...r, book: [] } : r));
+}
 
 /** A rule-book closure as a Sources row, as the card's Source line names it (#69): its book row ("Skeena River"), its exact
  *  words, and its pages ("B.C. Synopsis p.9 ↗", each opening the synopsis with the rule's passage highlighted), read off the
@@ -58,8 +91,13 @@ export function salmonSourcesSheet(key: SheetKey, code: SalmonSpecies, card: Sal
   // a DFO place with DFO's rows as printed under its name (one the release keeps no rows for: its name alone), linked as the
   // card's Source line links it (#69): "DFO notices, Region 6 Skeena ↗" to that region's page; a water DFO lists in no
   // region (the default "Not opened by DFO"): DFO's notices
-  const dfo: SourceRowVM[] = who.flatMap((w) => (w.k === "dfo" ? [{ key: null, ...(w.lines.length ? { title: w.from, quote: w.lines.join("\n") } : { title: null, quote: w.from }),
-    role: "", book: [w.page ? { t: "web", s: SOURCE_LINE.DFO_REGION(w.page.region), url: w.page.url } : { t: "web", s: SOURCE_AUTHORITIES.dfo.name, url: authorityUrl("dfo") }] }] : []));
+  const p1 = sourcesLook;
+  const fish = (sheet(`sp:${code}`)?.title ?? row.name).split(" ")[0]!.toLowerCase();
+  const dfoOf = (w: Extract<SalmonWhoVM, { k: "dfo" }>): SourceRowVM => ({ key: null,
+    ...(w.lines.length ? { title: w.from, quote: (p1 ? p1Lines(w.lines, fish, p1) : w.lines).join("\n") } : { title: null, quote: w.from }),
+    role: "", book: [w.page ? { t: "web", s: SOURCE_LINE.DFO_REGION(w.page.region), url: w.page.url } : { t: "web", s: SOURCE_AUTHORITIES.dfo.name, url: authorityUrl("dfo") }] });
+  let dfo: SourceRowVM[] = who.flatMap((w) => (w.k === "dfo" ? [dfoOf(w)] : []));
+  if (p1) dfo = p1Rows(dfo, p1);
   const book = who.flatMap((w) => (w.k === "book" ? [bookRow(sheet, w.from, w.rule, w.water)] : []));
   const groups = [{ where: SOURCE_AUTHORITIES.synopsis.name, rows: book }, { where: SOURCE_AUTHORITIES.dfo.name, rows: dfo }].filter((g) => g.rows.length);
   if (groups.length) blocks.push({ k: "head", text: SPECIES_SHEET.BREAKDOWN }, { k: "sources", groups });

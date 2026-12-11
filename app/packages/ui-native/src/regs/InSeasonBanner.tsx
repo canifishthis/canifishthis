@@ -25,10 +25,12 @@ import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { Icon } from "../icons";
-import { inSeasonLineTone, inSeasonSourcesOf, inSeasonSummary, type InSeasonBannerVM, type InSeasonTone } from "@app/core";
+import { INSEASON_WORDS, P1_WORDS, inSeasonLineTone, inSeasonSourcesOf, inSeasonSummary, type InSeasonBannerVM, type InSeasonTone } from "@app/core";
+import { p1Look } from "./proposal";
 import { useInSeasonFocus } from "@app/ui";
 import { TYPE } from "../type";
-import { GUTTER, RADIUS, type Palette } from "../theme";
+import { GUTTER, RADIUS, SPACE, type Palette } from "../theme";
+import { MIN_HIT } from "./hit";
 import { SourceRow } from "../SourceRow";
 
 export function InSeasonBanners({ banners: all, palette }: { banners: readonly InSeasonBannerVM[]; palette: Palette }) {
@@ -43,6 +45,8 @@ export function InSeasonBanners({ banners: all, palette }: { banners: readonly I
   const look = (t: InSeasonTone) => (t === "warn" ? { borderLeftColor: palette.warning, backgroundColor: palette.noAccessBand }
     : { borderLeftColor: palette.sub, backgroundColor: palette.tint });
   const line = inSeasonLineTone(banners);
+  const p1 = p1Look("1513");
+  if (p1) return <P1Notice look={p1} banners={banners} summary={summary} open={open} setOpen={setOpen} palette={palette} ground={look(line.tone)} warn={line.warn} />;
   return (
     <View testID="inseason-banners">
       <Pressable testID="inseason-line" onPress={() => setOpen((o) => !o)} accessibilityRole="button" aria-expanded={open}
@@ -76,6 +80,64 @@ export function InSeasonBanners({ banners: all, palette }: { banners: readonly I
           <SourceRow vm={inSeasonSourcesOf(b)} palette={palette} testID="inseason-source" />
         </View>
       ))}
+    </View>
+  );
+}
+
+/**
+ * (0.12.1 proposal T1513, lane P1) THE NOTICE AS ONE BOX, by the option shown (`?p1513=`): the header and its text in one
+ * frame, the title said once, no "· see". A: "Hide ⌃" / "Show ⌄" words at the header's right. B: a full-width "Hide the
+ * notice" / "Show the notice" row at the box's foot. C: a larger chevron at the header's left, the text indented under the
+ * title. The whole header is one 48 px press in every option.
+ */
+function P1Notice({ look, banners, summary, open, setOpen, palette, ground, warn }: {
+  look: "a" | "b" | "c" | "d"; banners: readonly InSeasonBannerVM[]; summary: string; open: boolean; setOpen: (f: (o: boolean) => boolean) => void;
+  palette: Palette; ground: object; warn: string | null }) {
+  const title = summary.replace(` · ${INSEASON_WORDS.see}`, "");
+  const one = banners.length === 1;
+  const toggle = () => setOpen((o) => !o);
+  const indent = look === "c" ? SPACE.s6 : warn ? SPACE.s5 : 0;
+  const head = (
+    <Pressable testID="inseason-line" onPress={toggle} accessibilityRole="button" aria-expanded={open} accessibilityLabel={title}
+               style={{ minHeight: MIN_HIT + SPACE.s1, paddingVertical: SPACE.s2, justifyContent: "center" }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        {look === "c" && <Icon name={open ? "expand" : "next"} colour={palette.ink} size={24} />}
+        {warn && <Text testID="inseason-warn" aria-hidden style={[TYPE.regsBodyBold, { color: palette.ink }]}>{warn}</Text>}
+        <Text testID="inseason-summary" style={[TYPE.regsBodyBold, { color: palette.ink, flex: 1 }]}>{title}</Text>
+        {look === "a" && (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <Text style={[TYPE.metaBold, { color: palette.accent }]}>{open ? P1_WORDS.hide : P1_WORDS.show}</Text>
+            <Icon name={open ? "collapse" : "expand"} colour={palette.accent} size={20} />
+          </View>
+        )}
+      </View>
+    </Pressable>
+  );
+  const foot = look === "b" && (
+    <Pressable testID="inseason-foot" onPress={toggle} accessibilityRole="button" aria-expanded={open}
+               style={{ minHeight: MIN_HIT + SPACE.s1, marginTop: open ? SPACE.s2 : 0, borderTopWidth: 1, borderTopColor: palette.line2, flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
+      <Text style={[TYPE.metaBold, { color: palette.accent }]}>{open ? P1_WORDS.hideNotice : P1_WORDS.showNotice}</Text>
+      <Icon name={open ? "collapse" : "expand"} colour={palette.accent} size={20} />
+    </Pressable>
+  );
+  return (
+    <View testID="inseason-banners" style={[{ marginTop: SPACE.s3, marginHorizontal: GUTTER, borderRadius: RADIUS.box, borderLeftWidth: 6,
+                                             paddingLeft: SPACE.s3, paddingRight: SPACE.s3 }, ground]}>
+      {head}
+      {open && banners.map((b, i) => (
+        <View key={b.id} testID="inseason-banner" style={{ paddingLeft: indent, paddingBottom: SPACE.s2,
+                                                         ...(i === 0 && look !== "c" ? { borderTopWidth: 1, borderTopColor: palette.line2, paddingTop: SPACE.s2 } : { paddingTop: 0 }) }}>
+          {b.mark && <Text testID="inseason-mark" style={[TYPE.metaBold, { color: palette.ink }]}>{b.mark}</Text>}
+          <Text accessibilityRole="alert" style={[TYPE.regsBody, { color: palette.ink }]}>
+            {!one && <Text style={TYPE.regsBodyBold}>{b.head}: </Text>}
+            {b.text}
+          </Text>
+          {b.where && <Text testID="inseason-where" style={[TYPE.metaBold, { color: palette.ink, marginTop: 4 }]}>{b.where}</Text>}
+          <Text style={[TYPE.meta, { color: palette.sub, marginTop: 4 }]}>{b.note}</Text>
+          <SourceRow vm={inSeasonSourcesOf(b)} palette={palette} testID="inseason-source" />
+        </View>
+      ))}
+      {foot}
     </View>
   );
 }
