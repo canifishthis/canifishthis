@@ -48,7 +48,9 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
 1. Step 8 rest: lane-h Next 2 (What to test, internal only) was ALREADY DONE in #784 (lane L: rc notes on internal
    only; play-upload/testflight-distribute refuse them on promote/external; Closed gets the prod build anyway).
    Next 3: lane R (Sonnet, ../wt-t1493-r, branch ci/T1493-fixed-in) builds pipeline/feedback_fixed_in.py + a make rc
-   step; it opens the PR and does NOT enqueue: coordinator reads the diff, then enqueues (no second review unless large).
+   step (`fixedin`, last) + `make fixed-in TAG=v<x.y.z>`: PR #793, read by the coordinator, ENQUEUED 12-11 (no second
+   review). Dry run on v0.12.0-rc.1: 10 rows -> `0.12.0 (pending, in rc.1)`; T1426/T1427 `#n` rows stay by hand.
+   After it merges: Step 8 is done (bar T1521, later); tell the ticket.
    #789 PR builds: first real run untried. Next 4 is T1521 (later).
 2. Step 2 proof (old chat handed this over 12-10): re-measure over code PRs merged AFTER #788 (gate_report's
    method; scratch script was step2.py: merged head's pull_request runs, first created → last done). n=9 before #788:
@@ -58,5 +60,5 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
 4. Then T1410 (data build speed), then 0.12.1.
 
 ## Worktrees
-wt-t1493-r (lane R, PR not yet open):
+wt-t1493-r (#793):
 remove each after its PR merges and `git status` is clean.
