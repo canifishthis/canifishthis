@@ -341,10 +341,10 @@ describe("(T227) the salmon year at the top of the Keep tab", () => {
   it("the next change is said as the game-fish bar says it: closed → 'Opens …', open → 'Closed from …' within 21 days", () => {
     const g = (todayAt: number) => ({ runs: [{ bits: 0 }], line: [{ kind: "when", text: "today" }], todayAt });
     const shut = salmonStripOf(salmonCard(facts(), { sids: [101], item: null }, new Date(2026, 5, 1)), g(151 / 365))!;
-    expect([shut.mark + shut.word, shut.soon]).toEqual(["✕Closed", { kind: "soonOpen", text: "Opens Jul 15" }]);
+    expect([`${shut.mark} ${shut.word}`, shut.soon]).toEqual(["✕ Closed", { kind: "soonOpen", text: "Opens Jul 15" }]);
     const open = salmonCard(facts(), { sids: [101], item: null }, new Date(2026, 7, 10));
     const o = salmonStripOf(open, g(221 / 365))!;
-    expect([o.mark + o.word, o.soon]).toEqual(["✓ Open", { kind: "soon", text: "Closed from Aug 24" }]);
+    expect([`${o.mark} ${o.word}`, o.soon]).toEqual(["✓ Open", { kind: "soon", text: "Closed from Aug 24" }]);
   });
 
   it("(owner 2026-11-13, Capilano) salmon closed all year beside a provincial bar closed all year: its own bar, like game fish's", () => {

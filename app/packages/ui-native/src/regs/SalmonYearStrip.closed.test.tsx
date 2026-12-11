@@ -27,7 +27,7 @@ function draw(strip: SalmonStripVM, palette: Palette) {
   // the app measures the bar; jsdom never lays out, so the width is handed in as the SEO prerender does (T269)
   return render(
     <StripWidthHint.Provider value={300}>
-      <SalmonYearStrip strip={strip} todayAt={0.04} dateLabel="Jan 15" palette={palette} />
+      <SalmonYearStrip strip={strip} todayAt={0.04} palette={palette} />
       <CalendarAxis months={["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]} game={null} salmon={strip.legend} palette={palette} />
     </StripWidthHint.Provider>,
   );
@@ -72,7 +72,7 @@ describe("(T820) <SalmonYearStrip> closed all year: the full closed bar", () => 
                      card: () => null };
     render(
       <StripWidthHint.Provider value={300}>
-        <KeepTab troutSources={TEST_TROUT_SOURCES} keep={(vedder1010 as unknown as RegsPage).keep as KeepVM} dateLabel="Jan 15" palette={LIGHT} actions={actions}
+        <KeepTab troutSources={TEST_TROUT_SOURCES} keep={(vedder1010 as unknown as RegsPage).keep as KeepVM} palette={LIGHT} actions={actions}
                  salmonStrip={ALL_CLOSED} glance={{ salmon }} />
       </StripWidthHint.Provider>,
     );
@@ -87,7 +87,7 @@ describe("(T820) <SalmonYearStrip> closed all year: the full closed bar", () => 
 // (T934, owner 2026-11-20 "Bait ban needs to apply to salmon [too]. So would fly fish only")
 describe("(T934) <SalmonYearStrip> the B.C. gear marks on salmon days", () => {
   const GEAR: SalmonStripVM = {
-    ...ALL_CLOSED, status: "open", mark: "✓ ", word: "Open",
+    ...ALL_CLOSED, status: "open", mark: "✓", word: "Open",
     runs: [{ drawn: "closed", days: 200, gear: 0 }, { drawn: "open", days: 100, gear: 16 }, { drawn: "open", days: 65, gear: 20 }],
     legend: [{ drawn: "open", label: "✓ Open" }, { drawn: "closed", label: "✕ Closed" },
              { drawn: "open", bit: 4, label: "Fly fishing only" }, { drawn: "open", bit: 16, label: "Bait ban" }],

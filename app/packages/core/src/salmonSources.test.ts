@@ -79,9 +79,10 @@ describe("(T870) Source (DFO) lists every DFO row and header note behind the car
       { from: "Region 2 Lower Mainland · page header", lines: [DAYLIGHT, DAILY, ANNUAL, ADULT] },
     ]);
   });
-  it("a water's own header note (the Vedder's adult length) is listed on its water only", () => {
+  it("(T1496) a water's own header note the region's note already holds whole (the Vedder's adult length) is said once", () => {
+    // DFO prints the Vedder's length twice: in the region note naming the Fraser and the Vedder, and in a Vedder-only note
     expect(card(facts(), "gnis:V").sources!.at(-1)).toEqual(
-      { from: "Region 2 Lower Mainland · page header", lines: [DAYLIGHT, DAILY, ANNUAL, ADULT, `${ADULT.split(": ")[0]}: the Vedder River.`] });
+      { from: "Region 2 Lower Mainland · page header", lines: [DAYLIGHT, DAILY, ANNUAL, ADULT] });
   });
   it("a release before T870 (no `pr`): the header notes only, no place rows", () => {
     expect(card(facts({ noRows: true }), "gnis:M").sources!.map((g) => g.from)).toEqual(["Region 2 Lower Mainland · page header"]);

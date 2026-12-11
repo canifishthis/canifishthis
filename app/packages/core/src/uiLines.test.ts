@@ -112,8 +112,8 @@ describe("the regulations screens' lines", () => {
     expect(keepRowLabel(["Rainbow trout"])).toBe("Rainbow trout");
   });
   it("the year strip's word and bar label", () => {
-    expect(keepHeadWord("open", "Open Jun 1 to Jul 15")).toBe("✓Open Jun 1 to Jul 15");
-    expect(keepHeadWord("closed", "Closed")).toBe("✕Closed");
+    expect(keepHeadWord("open", "Open Jun 1 to Jul 15")).toBe("✓ Open Jun 1 to Jul 15");
+    expect(keepHeadWord("closed", "Closed")).toBe("✕ Closed");
     expect(salmonStripAria("Region 6 Skeena", "Open", "Jun 1 to Jul 15")).toBe("Region 6 Skeena: Open Jun 1 to Jul 15");
     expect(salmonStripAria("Region 6 Skeena", "Closed", null)).toBe("Region 6 Skeena: Closed");
     expect(salmonStripAria("Region 6 Skeena", "Closed", "")).toBe("Region 6 Skeena: Closed");

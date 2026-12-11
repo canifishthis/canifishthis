@@ -22,12 +22,12 @@ describe("<YearStrip> open wears the salmon open colour", () => {
   it("the premise: light is where the two opens differ", () => { expect(LIGHT.open).not.toBe(LIGHT.salmon.open); });
   for (const [name, pal] of [["light", LIGHT], ["dark", DARK], ["colour-blind", CVD]] as const) {
     it(`${name}: bar run, word, soon pill and legend swatch`, () => {
-      render(<StripWidthHint.Provider value={300}><YearStrip strip={STRIP} dateLabel="Jan 15" palette={pal} /><CalendarAxis months={STRIP.months} game={STRIP.legend} salmon={null} palette={pal} /></StripWidthHint.Provider>);
+      render(<StripWidthHint.Provider value={300}><YearStrip strip={STRIP} palette={pal} /><CalendarAxis months={STRIP.months} game={STRIP.legend} salmon={null} palette={pal} /></StripWidthHint.Provider>);
       const bar = screen.getByTestId("strip-bar").querySelector("svg")!;
       const plain = [...bar.querySelectorAll(":scope > rect")].filter((r) => r.getAttribute("fill") === pal.salmon.open);
       expect(plain.length).toBe(1);   // the one plain open run (the closed run is hatch; the fly-only run, stripes)
       expect([...bar.querySelectorAll(":scope > polygon")].some((p) => p.getAttribute("fill") === pal.salmon.open)).toBe(true);
-      expect(screen.getAllByTestId("st:open").map((e) => e.style.color)).toEqual(Array(2).fill(rgbOf(pal.salmon.open)));
+      expect([...screen.getAllByTestId(/^st:open:(mark|soon)$/)].map((e) => e.style.color)).toEqual(Array(2).fill(rgbOf(pal.salmon.open)));
       const swatch = screen.getByTestId("strip-legend").querySelector("svg rect")!;
       expect(swatch.getAttribute("fill")).toBe(pal.salmon.open);
       // only light has two different greens/blues today (dark and colour-blind already agree): the old token must be gone there

@@ -30,7 +30,7 @@ import { TEST_TROUT_SOURCES } from "./testing/sources";
 
 afterEach(cleanup);
 
-const mount = (f: unknown) => render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={(f as RegsPage).keep as KeepVM} dateLabel="Oct 10" palette={LIGHT}
+const mount = (f: unknown) => render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={(f as RegsPage).keep as KeepVM} palette={LIGHT}
                                               actions={{ onSheet() {}, onTab() {}, onBook() {} }} />).container;
 const picsOf = (row: Element) => [...row.querySelectorAll("[data-testid^='pic:']")].map((p) => p.getAttribute("data-testid"));
 

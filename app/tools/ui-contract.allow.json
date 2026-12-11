@@ -775,7 +775,7 @@
     },
     "packages/ui-native/src/regs/InSeasonBanner.tsx": {
       "U3": {
-        "count": 8,
+        "count": 2,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       }
     },
@@ -787,7 +787,7 @@
     },
     "packages/ui-native/src/regs/KeepBlocks.tsx": {
       "U3": {
-        "count": 51,
+        "count": 49,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       }
     },
@@ -903,7 +903,7 @@
     },
     "packages/ui-native/src/regs/YearStrip.tsx": {
       "U3": {
-        "count": 13,
+        "count": 10,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       }
     },
