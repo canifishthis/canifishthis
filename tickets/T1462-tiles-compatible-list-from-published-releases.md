@@ -1,10 +1,10 @@
 # T1462 — Tiles compatibility lists the tile builds published releases named, not the local folders
 
-Status: OPEN — owner picked 2026-12-07; 0.12.1 (owner 2026-12-08: 0.12.0 ships tiles and data together, so the local-folder id only matters for a later data-only release)
+Status: DONE — built 2026-12-11 (9b13a7f65); owner picked 2026-12-07; 0.12.1 (owner 2026-12-08: 0.12.0 ships tiles and data together, so the local-folder id only matters for a later data-only release)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1462 | Tiles compatibility lists the tile builds published releases named, not the local folders | OPEN | — | build it, with a test |
+| T1462 | Tiles compatibility lists the tile builds published releases named, not the local folders | DONE | 9b13a7f65 | — |
 
 Source: the batch 5a independent review of T1276, asked of the owner 2026-12-07. T1276's narrowed `tiles.compatible`
 comes from `release/manifest.py` `tiles_compatible`, which globs the tile folders on the building machine, and a
@@ -21,3 +21,9 @@ the published record), checks each one's `calm-hidden.json` record against the p
 counts as unproven, as today. Proof: the same release root with an extra or missing local tile folder gives the same id;
 mutation-proved.
 Size: S. Owner: picked. Default: n/a.
+
+Done 2026-12-11 (9b13a7f65): `manifest.published_tile_ids` reads each kept release manifest's `tiles.current.id` and
+the exact ids of a narrowed `tiles.compatible` (same sid space); `tiles_compatible` judges only those. A named build
+whose folder is gone has no record, so it stays unproven (the list narrows; never widened by a clean-up). Proof:
+`test_release_calm_vintage_t1276.py` (an extra or a missing local folder gives the same list); putting the folder glob
+back fails 4 tests. On the real root, the unpublished local build `58f9ee22….06ae56442ec6` is no longer judged.
