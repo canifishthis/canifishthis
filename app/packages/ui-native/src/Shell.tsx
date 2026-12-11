@@ -53,7 +53,7 @@ import { ScreenBoundary } from "./ScreenBoundary";
 import { mapFootInset, PairBanner } from "./shell/MapLegend";
 import { MapNotices, NOTICES_BELOW_BAR } from "./shell/MapNotices";
 import { MapFoot } from "./shell/MapFoot";
-import { mapBottomInset } from "./shell/FootLine";
+import { creditsLift, mapBottomInset } from "./shell/FootLine";
 import { HeldKey } from "./shell/HeldKey";
 import { NetBanner } from "./NetBanner";
 import { ShellSheets } from "./shell/ShellSheets";
@@ -503,6 +503,9 @@ export function Shell(p: ShellProps) {
   const pane = usePaneHold(frame !== null && !nav.carrying, browseShown.current && !!frame && holdsView(frame.view));
   // (T717) and the browse map it was opened over stays mounted under it (hidden), so Back shows that map, drawn
   const browseKept = useBrowseKept(pageOpen, browseShown.current);
+  // (T1532) the map's credits row stands over the part of the foot under its floating line; held while a page is open, as `footH` is (T717)
+  const creditsHeld = useRef(0);
+  if (!pageOpen) creditsHeld.current = creditsLift(footH, lineH);
   // (T716) the tap's cue (`@app/ui` pressCue.ts): lit by the browse map's host, out once the map is back in front
   const tapCue = useMemo(() => pressCueStore(), []);
   useEffect(() => { if (frame === null) tapCue.drop(); }, [frame === null, tapCue]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -636,7 +639,7 @@ export function Shell(p: ShellProps) {
   const look = !pageOpen ? { col, lookKey } : browseLook.current ?? { col, lookKey };
   const browseLive = !pageOpen || (landed && warm) || browseKept
     ? screen(tab, tab, <BrowseHost nav={nav} col={look.col} search={search} rail={rail} palette={palette} theme={theme}
-                  themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} onCamera={p.onCamera} insetTop={barBottom} insetBottom={mapBottomInset(tabsRail, footInset, lineH)}
+                  themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} onCamera={p.onCamera} insetTop={barBottom} insetBottom={mapBottomInset(tabsRail, footInset, lineH)} creditsBottom={creditsHeld.current}
                   spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError} folderBook={folderBook}
                   onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} me={me} photos={photos}
                   loader={loader} syncState={syncState} dfoCheckedAt={dfoCheckedAt} sync={sync} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}

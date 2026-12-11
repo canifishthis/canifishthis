@@ -26,7 +26,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
                             onLayers, onLongPress, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onMoved, onMapPoint,
                             highlight, inSeason, marker, pins, status, standing, lakes, salmon, method, issue, halves, runs, gauges, onVisible, onDepthFine, onError,
                             fit, basemap, onImageryError, corridors, stretch, water, waterLine, selection, focus, near, marks, onPressMark, spots,
-                            insetTop = 0, insetBottom = 0, insetLeft = 0, onRegion, corner, cornerButton, me = null, developer, onDrawn, lookKey, onLookDrawn, compact = false }: {
+                            insetTop = 0, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, corner, cornerButton, me = null, developer, onDrawn, lookKey, onLookDrawn, compact = false }: {
   at: TileEndpoints; palette: Palette; theme: string; view: string;
   /** (T1537) a small map (the water page's Map view): while the map is held it says only "paused" (`PausedMap` `compact`) */
   compact?: boolean;
@@ -118,6 +118,8 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   insetTop?: number;
   /** (T275) the foot block over the map, px: the credits and scale sit above it (MapProps.insetBottom). */
   insetBottom?: number;
+  /** (T1532) the part of the foot under its floating line, px: the credits row stands above it (MapProps.creditsBottom) */
+  creditsBottom?: number;
   /** (T856) the desktop's see-through nav rail floats over the map's left edge: the corner starts clear of it, px */
   insetLeft?: number;
   /** (T303) My location (the rail's button, the dot): `useMyLocation`'s state, absent where the platform has none. */
@@ -147,7 +149,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
       {held ? <PausedMap palette={palette} step={held} compact={compact} /> : <Map at={at} theme={theme} me={me ? { on: me.on, fix: me.fix, following: me.following, centre: me.centre, zoom: me.zoom, onRelease: me.release } : null} view={view} modes={modes} groups={groups} hide={hide} show={show}
            initial={camera}
            onPressFeature={onPressFeature} onPressStart={onPressStart} onPressObstacle={onPressObstacle} onPressNotFishing={onPressNotFishing} onPressGauge={onPressGauge} onMoved={onMoved} onMapPoint={onMapPoint} onLongPress={onLongPress}
-           highlight={highlight} inSeason={inSeason} pins={pins} spots={spots} insetTop={insetTop} cornerHeight={cornerHeight} cornerButton={cornerButton} insetBottom={insetBottom} insetLeft={insetLeft}
+           highlight={highlight} inSeason={inSeason} pins={pins} spots={spots} insetTop={insetTop} cornerHeight={cornerHeight} cornerButton={cornerButton} insetBottom={insetBottom} creditsBottom={creditsBottom} insetLeft={insetLeft}
            zoomButtons={zoomButtons} onOpenLink={openLink} useBackLayer={useBackLayer} modalBack={ModalBack} water={water} waterLine={waterLine} selection={selection} focus={focus} near={near} marks={marks} onPressMark={onPressMark} marker={marker} status={status} standing={standing} lakes={lakes} salmon={salmon} method={method} issue={issue} halves={halves} runs={runs}
            gauges={gauges}
            onVisible={onVisible} onDepthFine={onDepthFine} onError={onError ?? mapError} fit={fit} basemap={basemap} onImageryError={onImageryError} corridors={corridors} stretch={stretch}

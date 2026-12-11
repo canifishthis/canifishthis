@@ -38,6 +38,16 @@ export function mapBottomInset(tabsRail: boolean, footInset: number, lineH: numb
   return tabsRail ? Math.max(footInset, lineH) : footInset;
 }
 
+/**
+ * (T1532, owner 2026-12-11 "the mapbox and attribution icons fall below the info cards at bottom of maps") HOW FAR UP THE MAP'S CREDITS ROW
+ * STANDS: the part of the foot block UNDER the floating line (the Facts runs card, the Conditions day tiles, a plain colouring's key). The line
+ * is the foot's first child and keeps `FOOT_CREDIT_ROW` at its own bottom for the row, so the row lands in that room on every tab, whatever card
+ * hangs under it. No line drawn (0): the whole foot is under it.
+ */
+export function creditsLift(footH: number, lineH: number): number {
+  return Math.max(0, footH - lineH);
+}
+
 export function FootLine({ children, card, onHeight, testID = "foot-line" }: {
   /** the cells: the key chip, then the picker */
   children: ReactNode;

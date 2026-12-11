@@ -11,14 +11,20 @@
  */
 import { DEPTH_FINE_STEPS_M, DEPTH_UNCHARTED, depthBandKeyAloud, depthBandTicks, depthFineKeyAloud, depthFineNote } from "@app/core";
 import { useDepthUnit } from "@app/ui";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { Text } from "../Text";
 import { LEGEND_TEXT, TYPE } from "../type";
 import type { Palette } from "../theme";
 
+/** (T1533) the room a step's number has: its own cell and the next (empty on its line); "200+" at text 1.3 is ~35 px */
+const TICK_ROOM = 40;
+/** (T1533) how far the numbers grow with the system text (a tab bar label's cap): the two lines' height follows them */
+const TICK_SCALE = 1.3;
+
 export function DepthBandKey({ palette, fine = false }: { palette: Palette; fine?: boolean }) {
   const small = { ...TYPE.small, fontSize: LEGEND_TEXT - 3, lineHeight: 13, color: palette.sub } as const;
   const unit = useDepthUnit();   // (T1397) one row of numbers, in the reader's one unit
+  const tickLine = Math.ceil(small.lineHeight * Math.min(Math.max(useWindowDimensions().fontScale, 1), TICK_SCALE));
   const { ticks, mark } = fine ? depthBandTicks(DEPTH_FINE_STEPS_M, unit) : depthBandTicks(undefined, unit);
   const swatches = fine ? palette.depthBands.slice(0, DEPTH_FINE_STEPS_M.length) : palette.depthBands;
   const id = fine ? "legend-depth-fine" : "legend-depth-band";
@@ -37,9 +43,18 @@ export function DepthBandKey({ palette, fine = false }: { palette: Palette; fine
         ))}
         <View style={{ width: 16 }} />
       </View>
-      <View style={{ flexDirection: "row" }} testID={`${id}-${mark}`}>
-        {ticks.map((t) => <Text key={t} style={{ ...small, flex: 1 }}>{t}</Text>)}
-        <Text style={{ ...small, width: 16 }}>{mark}</Text>
+      {/* (T1533) THE NUMBERS ON TWO LINES, every other step on each: 13 numbers in 13 cells ran together on a phone ("120150200+m": a
+          cell is ~18 px, "200+" ~27 px). Each number stands at its own cell's left edge, with its own width and the next cell (empty on its
+          line) to grow into; the unit ends the second line */}
+      <View style={{ flexDirection: "row", height: 2 * tickLine }} testID={`${id}-${mark}`}>
+        {ticks.map((t, i) => (
+          <View key={t} style={{ flex: 1 }}>
+            <Text maxFontSizeMultiplier={TICK_SCALE} style={{ ...small, position: "absolute", left: 0, top: (i % 2) * tickLine, width: TICK_ROOM }}>{t}</Text>
+          </View>
+        ))}
+        <View style={{ width: 16 }}>
+          <Text maxFontSizeMultiplier={TICK_SCALE} style={{ ...small, position: "absolute", left: 0, top: tickLine, width: TICK_ROOM }}>{mark}</Text>
+        </View>
       </View>
       {/* (T1289) the hatch of a charted lake's water the chart does not cover, in its dotted shore's ink */}
       {!fine && (
