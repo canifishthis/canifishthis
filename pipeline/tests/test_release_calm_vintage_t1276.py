@@ -151,9 +151,10 @@ def test_an_extra_or_missing_local_tile_folder_gives_the_same_list(tmp_path, old
         assert run(tmp_path / "c", old_folder=False) == base    # a clean-up never widens what phones may pair
 
 
-def test_a_named_build_whose_folder_is_gone_is_never_dropped(tmp_path):
-    """A build a published release named stays judged after its local folder is deleted: with no record it proves
-    nothing, so the list narrows rather than silently letting a phone holding it pair (the T1276 rule)."""
+def test_a_named_build_whose_folder_is_gone_counts_as_unproven(tmp_path):
+    """A build a release manifest named stays judged after its local folder is deleted, but its record was in that folder:
+    with none it proves nothing and the list narrows. KNOWN GAP (T1462 review 2026-12-11): a proven build's folder deleted
+    still moves the id; the fix needs the hidden sets from a published record, not a local folder (T1462, open)."""
     rel = tmp_path / "release"
     _set(rel, CUR, hidden=[5])
     _published(rel, OLD)
