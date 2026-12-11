@@ -46,6 +46,7 @@ import { infoPanIos } from './scenarios-ios/info-pan.mjs';
 import { creditsLineIos } from './scenarios-ios/credits-line.mjs';
 import { scaleTopIos } from './scenarios-ios/scale-top.mjs';
 import { creditsSmallIos } from './scenarios-ios/credits-small.mjs';
+import { l2PicksIos } from './scenarios-ios/l2-picks.mjs';
 import { corridorsIos } from './scenarios-ios/corridors.mjs';
 import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
 import { corridorRingsPanIos } from './scenarios-ios/corridor-rings-pan.mjs';
@@ -185,6 +186,7 @@ const SCENARIOS = [
   scaleTopIos,
   storeShotsIos,
   creditsSmallIos,
+  l2PicksIos,
   { id: 'first-open', title: 'Install / first open: the app starts against staging and reaches the map',
     async run(ctx) {
       await ctx.step('launch; the first-run notice, the tour and the prompts closed; the map tab up', async () => {
