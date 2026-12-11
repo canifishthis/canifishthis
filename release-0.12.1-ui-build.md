@@ -102,7 +102,8 @@ The owner's order (12-11): first every proposal, then build them in one big swee
   The rc waits for its merge.
 
 ## Next
-1. Each lane reports → one second-agent review per PR (W69: all are large; L1 is sensitive, Opus reviewer; others
-   Sonnet), briefed with the owner's pick lines + the diff only.
+1. Owner 2026-12-11 ~01:00: "not all need a secon dagent to review. maybe just one agent to review it all at end
+   before merge". So when all four lanes report: ONE review agent (Opus, as L1 is sensitive) over the four PRs
+   together, briefed with the owner's pick lines + the diffs only. T1523 needs no review (small, enqueued by L2).
 2. Fixes, then `scripts/before_pr.sh --enqueue` per PR; merge order L2, L1, L3, then L4 (rebases its mount).
 3. When step 13 has merged: `make rc` (internal only). Prod is the owner's.
