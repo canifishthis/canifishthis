@@ -12,7 +12,7 @@ vi.mock("./native/PhoneMap", () => ({ Map: () => <div data-testid="phone-map" />
 afterEach(cleanup);
 
 const withGuard = (a: Parameters<typeof mapGuardView>[0], settled = true) =>
-  render(<MapGuardContext.Provider value={{ view: mapGuardView(a), settled }}><Map {...({} as never)} /></MapGuardContext.Provider>);
+  render(<MapGuardContext.Provider value={{ view: mapGuardView(a), settled }}><Map {...({} as Parameters<typeof Map>[0])} /></MapGuardContext.Provider>);
 
 describe("<Map/> on the phone under the owner's switch", () => {
   it("draws the map at steps 0 and 1, and at step 2 for an install the worker knew", () => {
