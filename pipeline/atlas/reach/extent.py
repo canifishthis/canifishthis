@@ -38,7 +38,7 @@ from pipeline.common.registry_kinds import area_key
 from pipeline.common.utils.wsc import trim_wsc   # noqa: F401  (used by the moved body)
 from pipeline.common.utils import wsc as _wsc
 from pipeline.common import tolerances as _tol
-from pipeline.atlas.reach.water_kind import sorted_set
+from pipeline.atlas.reach.water_kind import by_content, sorted_set
 from pipeline.common.tolerances import meets_at
 
 #: Basins answered from the graph, per graph object — a sub-basin is a full scan of the graph. The
@@ -1350,7 +1350,10 @@ def resolve_extent(reg, g, covered_ids: list[str], ex: dict,
         # "streams only" quietly covering something the atlas could not classify.
         kinds = {str(t).lower() for t in (ex.get("feature_types") or [])}
         if kinds:
-            in_area = {s for s in in_area if _kind_of(g, s, reg) in kinds}
+            # (T1530) the same filter, remembered by the area's content while the reach holds its graph frozen
+            members = in_area
+            in_area = set(by_content(g, members, ("feature_types", tuple(sorted(kinds)), id(reg)),
+                                     lambda: frozenset(s for s in members if _kind_of(g, s, reg) in kinds)))
             if not in_area:
                 _fail("area_has_no_features_of_type",
                       f"{aid or kind_of_area} / {sorted(kinds)}")
