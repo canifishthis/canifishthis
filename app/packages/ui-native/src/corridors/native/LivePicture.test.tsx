@@ -12,7 +12,8 @@ vi.mock("@app/map/corridor-picture", () => ({
 }));
 const reported = vi.hoisted(() => ({ list: [] as Error[] }));
 vi.mock("@app/core", async (orig) => ({ ...(await orig<typeof import("@app/core")>()), reportFailure: (e: Error) => { reported.list.push(e); } }));
-import { LivePicture, PICTURE_WAIT_MS } from "./LivePicture";
+import { PICTURE_WAIT_MS } from "@app/core/corridor-save";
+import { LivePicture } from "./LivePicture";
 
 afterEach(() => { cleanup(); vi.useRealTimers(); reported.list = []; });
 

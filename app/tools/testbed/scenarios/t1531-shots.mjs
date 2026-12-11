@@ -1,0 +1,109 @@
+// (T1531, T1501) THE SATELLITE SAVE ON A LONG RIVER, AND THE CORRIDORS LAYER, on the kept Mapbox phone. Pictures for the
+// owner, from the real screen; nothing is downloaded (the save window is opened and cancelled; the corridors are the test
+// bed's seed, `corridors/native/bench.ts`). Not in `all`.
+//   T1531  the Fraser at Lillooet (the part "From BC Hydro's tail race outflow channel to Seton River confluence"), a short
+//          creek (Mashiter Creek) and a lake (Seton Lake): the water's Map tab, then the save window. Each window must frame
+//          its own water or part, give a range line, and draw both pictures (no grey box, no "did not load").
+//   T1501  two corridors seeded (Mashiter Creek, Mamquam River: near each other), Layers > Corridors chosen (the sheet stays,
+//          no Offline maps), then the map at z5.5 (one group with its count), z7 (two dots), z9.5 (outlines), z12.5 (saved
+//          satellite inside, plain outside), and the Map layer at z12.5 (no corridor drawn). Put back: Map, no corridors.
+//   node app/tools/testbed/run.mjs t1531-shots      (pictures: out/<run>/T1531-*.png, T1501-*.png)
+import path from 'node:path';
+import { coldStart, toMap } from './common.mjs';
+
+const HOST = 'staging.canifishthis.ca';
+const FRASER = 'gnis:39325', CREEK = 'gnis:14243', LAKE = 'wbk:329505191', MAMQUAM = 'gnis:12746';
+/** the Fraser's parts round Lillooet (part_geo midpoints near 50.68 N): the one whose name says the tail race is used */
+const FRASER_PARTS = [14, 15, 13, 16, 17];
+const SQUAMISH = { lon: -123.08, lat: 49.74 };
+
+export const t1531Shots = {
+  id: 't1531-shots',
+  inAll: false,
+  title: 'T1531 + T1501: the save window frames the open part of a long river; Layers > Corridors is a layer',
+  async run(ctx) {
+    const d = ctx.device;
+    const link = (u) => d.sh(`am start -a android.intent.action.VIEW -d '${u}' ${d.APP_ID} >/dev/null`);
+    const water = (item, part) => link(`https://${HOST}/?regs=${encodeURIComponent(item)}&view=map${part === null ? '' : `&part=${part}`}`);
+    const camera = (z, at = SQUAMISH) => link(`canifishthis://testbed/camera?lon=${at.lon}&lat=${at.lat}&zoom=${z}`);
+    const shot = (n) => d.screenshot(path.join(ctx.dir, `${n}.png`));
+    const words = () => d.screenText();
+    const night = (on) => d.sh(`cmd uimode night ${on ? 'yes' : 'no'}`);
+
+    const saveWindow = async (name) => {
+      await ctx.until(() => ctx.hasId('satellite-home-rail'), { ms: 30_000, what: 'the download button on the map' });
+      await d.sleep(4000);
+      shot(`T1531-${name}-map`);
+      ctx.flow('tap-id', { ID: 'satellite-home-rail' });
+      ctx.flow('tap-id', { ID: 'satellite-block-main' });
+      const t0 = Date.now();
+      await ctx.until(() => words().some((w) => /^(This part|Whole (river|creek|lake|stream)|From \d)/.test(w) || /could not read/.test(w)),
+                      { ms: 60_000, what: 'the window\'s range line' });
+      const ranged = Date.now() - t0;
+      await d.sleep(10_000);                          // the two live pictures
+      shot(`T1531-${name}-window`);
+      const w = words();
+      const range = w.find((x) => /^(This part|Whole |From \d)/.test(x)) ?? '(none)';
+      const bad = w.filter((x) => /did not load|could not read|Finding the river/.test(x));
+      night(true); await d.sleep(3000); shot(`T1531-${name}-window-dark`); night(false); await d.sleep(2000);
+      ctx.flow('tap-id', { ID: 'corridor-save-cancel' }); await d.sleep(1500);
+      if (bad.length) throw new Error(`${name}: ${bad.join(' | ')}`);
+      return `${name}: "${range}" in ${(ranged / 1000).toFixed(1)} s`;
+    };
+
+    await ctx.step('setup: online, light, Map layer, no corridors', async () => {
+      night(false); await d.net('wifi');
+      await coldStart(ctx);
+      await toMap(ctx);
+    }, { shot: false, stop: true });
+
+    await ctx.step('T1531 the Fraser at Lillooet: the save window frames the part, its pictures and size come', async () => {
+      let part = null;
+      for (const p of FRASER_PARTS) {
+        water(FRASER, p); await d.sleep(6000);
+        if (words().some((w) => /tail race/i.test(w))) { part = p; break; }
+      }
+      if (part === null) throw new Error(`no Fraser part among ${FRASER_PARTS.join(', ')} names the tail race`);
+      return `part ${part}; ${await saveWindow('fraser')}`;
+    });
+    await ctx.step('T1531 a short creek (one part: the whole creek, as before)', async () => {
+      water(CREEK, null); await d.sleep(5000);
+      return saveWindow('creek');
+    });
+    await ctx.step('T1531 a lake (the whole lake)', async () => {
+      water(LAKE, null); await d.sleep(5000);
+      return saveWindow('lake');
+    });
+
+    await ctx.step('T1501 two corridors seeded; Layers > Corridors is chosen and the sheet stays (no Offline maps)', async () => {
+      for (const item of [MAMQUAM, CREEK]) {
+        water(item, null); await d.sleep(6000);
+        link('canifishthis://testbed/corridor?state=kept&detail=standard'); await d.sleep(6000);
+      }
+      ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1500);
+      ctx.flow('scroll-to-id', { ID: 'option-ground\\.corridors' }); await d.sleep(800);
+      ctx.flow('tap-id', { ID: 'option-ground\\.corridors' }); await d.sleep(2000);
+      shot('T1501-layers-sheet');
+      if (words().includes('Offline maps')) throw new Error('Corridors opened Offline maps');
+      if (!ctx.hasId('satellite-home-layers')) ctx.finding('no satellite button under the choices on the water\'s Map tab');
+      ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
+      return 'chosen, sheet stayed';
+    });
+    for (const [z, what] of [[5.5, 'group'], [7, 'dots'], [9.5, 'outline'], [12.5, 'satellite']]) {
+      await ctx.step(`T1501 the Corridors layer at z${z}: ${what}`, async () => {
+        await toMap(ctx);
+        camera(z); await d.sleep(7000);
+        shot(`T1501-corridors-z${z}`);
+      });
+    }
+    await ctx.step('T1501 the Map layer at z12.5: no corridor drawn; then put back (Map, no corridors)', async () => {
+      ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1500);
+      ctx.flow('tap-id', { ID: 'option-ground\\.map' }); await d.sleep(1000);
+      ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
+      camera(12.5); await d.sleep(7000);
+      shot('T1501-map-layer-z12.5');
+      water(CREEK, null); await d.sleep(5000);
+      link('canifishthis://testbed/corridor?clear=1'); await d.sleep(1500);
+    });
+  },
+};
