@@ -22,3 +22,4 @@ What to do:
 
 ## Owner
 - [x] 2026-12-10 — Estimate rank (Q27: A middle number once / B range once / C rank then labelled rows) → "dont need drainage area. i like the fact strucutre but i want it in plain concise text instead all the sentences were too long". C's labelled rows, in short plain words, without the drainage area; the wording comes in round 2.
+- [x] 2026-12-10 — Estimate wording (Q38, round 2: A rank line + 2 rows / B app sentence + 2 rows / C three rows) → "C: three rows". C: rows Rank, Sure, From; no drainage row.

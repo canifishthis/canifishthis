@@ -26,3 +26,4 @@ What to do:
 
 ## Owner
 - [x] 2026-12-10 — Lake runs and dams (Q19: A short line below / B river words / C short line above / D two sentences) → "yes to short line but also there is SOOOOO much text in the bit above where it says that we dont need that much text there we can just have it in a collapsed menu and instead be breif where it is from is something no one cares about...". A, and the long text above the runs (where the data is from) folds into a closed menu with a brief line in its place (round 2).
+- [x] 2026-12-10 — Runs text (Q37, round 2: A short line + one fold / B no line + one fold / C short line + two folds) → "A: short line + one fold (Recommended)". A: "Tap a fish to see its runs." on top, one closed fold "Where this comes from", the dams line stays in view.
