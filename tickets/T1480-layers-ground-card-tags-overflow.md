@@ -1,10 +1,10 @@
 # T1480 — Layers: the ground cards' tags spill out ("Needs a connection" over Corridors, "None saved" over its text)
 
-Status: OPEN — 0.12.0, before the cut (owner 2026-12-09)
+Status: DONE — on main as d339ed5dd (cherry-pick of #724's dec0785f8); #724 closed 2026-12-11 as already landed
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1480 | Layers: ground-card tags spill out of their cards (three cards, phone width) | OPEN | — | all (Claude): fit the tags, pictures on both phones |
+| T1480 | Layers: ground-card tags spill out of their cards (three cards, phone width) | DONE | d339ed5dd | — |
 
 Source: owner 2026-12-09 screenshot (an iPhone, Layers sheet, offline), "make sure current version on ios doesnt look
 like this too". Checked the same day on `n1_iphone_mapbox`, 0.12.0 build 50, offline: the same
