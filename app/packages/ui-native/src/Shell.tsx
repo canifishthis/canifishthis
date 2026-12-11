@@ -684,6 +684,8 @@ export function Shell(p: ShellProps) {
                        onOpenWater={search.openSearched}
                        // (T927) a boundary place: its water, opened at the part holding the place
                        onOpenPlace={search.openSearched}
+                       // (T1482) a typed point's "Add a spot here": the add flow at that point
+                       onAddSpot={(at) => go({ type: "addSpot", at })}
                        onClose={search.closeToField}
                        statusIndex={col.statusIndex} day={mapDay} total={counts?.waters}
                        recents={search.recents.list} onRecent={search.pickRecent} onClearRecents={search.recents.clear}
