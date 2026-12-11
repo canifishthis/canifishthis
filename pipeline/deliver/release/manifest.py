@@ -33,12 +33,13 @@ tiles it holds when they match `compatible`.
 (T1276) THE CALM VINTAGE. A tile build first draws some side channels only zoomed in (`tiles/calm.py`); the bundle build
 proves those pieces against its own answers (`bundle/calm.check`), for the CURRENT tile build only. An older tile build
 of the same atlas, cut from an older reach run, may hide a piece this release answers otherwise (a channel that since
-gained its own closure). So `compatible` stays `["<handles16>.*"]` only when every tile build of this sid space under
-the release root hides nothing outside the proven set (`calm.RECORD` in its folder); else it names the exact ids that
+gained its own closure). So `compatible` stays `["<handles16>.*"]` only when every tile build of this sid space that a
+published release under the release root named (its manifest, T1462; never a local folder glob) hides nothing outside
+the proven set (`calm.RECORD` in its folder); else it names the exact ids that
 do (the current one first), and the app refuses any other pairing (`tiles-incompatible`) and fetches the current
 tiles. A build with no record proves nothing. A narrowed list is part of the release id (`rebase.said_of`); the
-wildcard is not, so every release cut before T1276 keeps its id. A build pruned from the release root is outside what
-a release can judge; a phone installs data and tiles as one set (`install.ts`), so it never pairs new data with old
+wildcard is not, so every release cut before T1276 keeps its id. A build no kept release names is outside what a
+release can judge; a phone installs data and tiles as one set (`install.ts`), so it never pairs new data with old
 tiles while the manifest names current ones.
 """
 from __future__ import annotations
@@ -229,17 +230,33 @@ def narrowed(compatible) -> Optional[List[str]]:
     return None if not c or (len(c) == 1 and c[0].endswith(".*")) else c
 
 
+def published_tile_ids(release_root, handles16: str) -> List[str]:
+    """(T1462) THE TILE BUILDS OF THIS SID SPACE THAT PUBLISHED RELEASES NAMED: each kept release manifest's
+    `tiles.current.id` and every exact id of a narrowed `tiles.compatible`, sorted. Never the local tile folders: an
+    extra build on this machine, or one deleted by a clean-up, does not move a release id (AGENTS 19)."""
+    import json
+    ids = set()
+    for d in releases(release_root):
+        t = json.loads((d / "manifest.json").read_text(encoding="utf-8")).get("tiles") or {}
+        cur = (t.get("current") or {}).get("id")
+        ids.update(i for i in [cur, *(narrowed(t.get("compatible")) or ())]
+                   if i and i.startswith(handles16 + "."))
+    return sorted(ids)
+
+
 def tiles_compatible(release_root, handles16: str, current: str, proven: frozenset) -> Optional[List[str]]:
     """(T1276) Which tile builds a release proved against `proven` (the pieces its bundle checked, `bundle.calm.check`)
-    may pair with: None (the wildcard) when every build of this sid space under `release_root` hides nothing else, else
-    the exact ids that do, `current` first. A build with no record (`calm.read_record`) proves nothing."""
+    may pair with: None (the wildcard) when every build of this sid space a published release named hides nothing
+    else, else the exact ids that do, `current` first. (T1462, owner 2026-12-07 "Published releases") The builds are
+    the ones the kept release manifests name (`published_tile_ids`), never a glob of the local tile folders. A build
+    with no record (`calm.read_record`: none in its folder, or no folder here) proves nothing."""
     from pipeline.deliver.tiles.calm import read_record
     ok, bad = [current], []
-    for d in sorted((Path(release_root) / "tiles").glob(f"{handles16}.*")):
-        if d.name == current or not d.is_dir():
+    for name in published_tile_ids(release_root, handles16):
+        if name == current:
             continue
-        hidden = read_record(d)
-        (ok if hidden is not None and hidden <= proven else bad).append(d.name)
+        hidden = read_record(Path(release_root) / "tiles" / name)
+        (ok if hidden is not None and hidden <= proven else bad).append(name)
     return ok if bad else None
 
 
