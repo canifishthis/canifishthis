@@ -396,7 +396,7 @@ describe("<WaterMapView>", () => {
     fireEvent.click(screen.getByRole("button", { name: "Go to Vedder River" }));
     // the map did not move inside the water: each is the caller's to open (through openWater, Map in front)
     expect([place(), [...calls, ...more]]).toEqual([
-      await lead("gnis:8634", 0), ["cross gnis:8634 at 0", "cross gnis:3062 at 1"]]);
+      await lead("gnis:8634", 0), ["cross gnis:8634 at 0", `cross gnis:3062 at ${await partOf("vedderUpper")}`]]);
   }, 30_000);
 
   it("(T517) ▲ from the Zymoetz's lake part steps onto the source part, a part of its own named by its own ends", async () => {
@@ -464,7 +464,7 @@ describe("<WaterMapView>", () => {
   }, 30_000);
 
   it("(T1483) a step inside the water never opens the sheet; only a step that leaves for another water does", async () => {
-    const calls = mount("gnis:8634", 1);
+    const calls = mount("gnis:8634", await partOf("chwUpper"));
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "Upstream" }));
     fireEvent.click(screen.getByRole("button", { name: "Downstream" }));
