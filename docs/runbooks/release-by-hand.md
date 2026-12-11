@@ -342,6 +342,8 @@ that time").
    HEAD or `origin/release/<x.y.z>` hold more than that rc (beyond the build numbers: tag a new rc first), or when
    `v<x.y.z>` exists on GitHub. A push that failed leaves the tag here: run it again and it pushes it (a local one
    on an older rc is refused, naming `git tag -d v<x.y.z>`). The data step below refuses until this tag is there.
+   (T1524) It then carries the rc's speed report (`make rc`'s `speed` step) onto `v<x.y.z>`'s GitHub release, compared
+   with the last final; if that fails it says so with the command to run again (`speed-report.mjs --carry`).
 3. **Only if the release needs it first:**
    - **The website first** **[you]**, when the release's minimum app is newer than the production site. The data
      upload refuses with "the production site is app X, older than Y". Item 6, then come back.

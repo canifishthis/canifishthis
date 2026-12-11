@@ -71,7 +71,7 @@ class Runner:
         self.fail, self.on_release, self.on_android = fail, on_release, on_android
 
     def __call__(self, argv, env=None):
-        name = next(s for s, frag in (("play-notes", "play-upload"), ("tf-notes", "testflight-distribute"), ("feeds", "feeds.sh"), ("release", "release"), ("site", "site-all"),
+        name = next(s for s, frag in (("speed-report", "speed-report.mjs"), ("speed-bench", "testbed/run.mjs"), ("play-notes", "play-upload"), ("tf-notes", "testflight-distribute"), ("feeds", "feeds.sh"), ("release", "release"), ("site", "site-all"),
                                       ("android", "build-apk"), ("ios", "build-ios")) if frag in " ".join(argv))
         self.calls.append((name, env or {}))
         if name == "release" and self.on_release:
@@ -107,7 +107,7 @@ def test_the_list_goes_to_play_internal_and_testflight_internal_only_never_a_clo
         return 0
     assert rc.rc(start="notes", number=51, runner=runner) == 0
     f = str(repo / "app/dist/rc/v0.12.0-rc.2/what-to-test.txt")
-    play, tf = sent
+    play, tf = sent[:2]                                                  # then the speed step (T1524)
     assert play[1:] == ["deploy/staging/play-upload.py", "--package", rc.PKG, "--promote", "51", "--track", "internal",
                         "--from-track", "internal", "--notes-file", f]
     assert tf == ["node", "deploy/staging/testflight-distribute.mjs", "--internal-notes", f, "--version", "0.12.0", "--build", "51"]
@@ -125,7 +125,8 @@ def test_a_failed_send_stops_naming_the_rerun(repo):
 def test_the_steps_run_in_order_with_one_number_for_both_stores(repo, capsys):
     run = Runner(on_release=lambda: _tag_rc(repo))
     assert rc.rc(runner=run) == 0
-    assert [n for n, _ in run.calls] == ["feeds", "release", "site", "android", "ios", "play-notes", "tf-notes"]
+    assert [n for n, _ in run.calls] == ["feeds", "release", "site", "android", "ios", "play-notes", "tf-notes", "speed-bench",
+                                         "speed-report"]
     builds = [e for n, e in run.calls if n in ("android", "ios")]
     assert [(e["BUILD_NUMBER"], e["EXPO_PUBLIC_APP_RC"], e["EXPO_PUBLIC_DATA_RID"]) for e in builds] == \
         [("51", "v0.12.0-rc.2", "r-5fdc1a49235d")] * 2
@@ -251,7 +252,33 @@ def test_fixedin_step_runs_after_notes_and_says_the_log_goes_in_the_push(repo, c
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "docs: log")
     run = Runner(on_release=lambda: _tag_rc(repo))
-    assert rc.STEPS[-2:] == ("notes", "fixedin")
+    assert rc.STEPS[-3:] == ("notes", "fixedin", "speed")
     assert rc.rc(runner=run) == 0
     assert log.read_text().splitlines()[-1].endswith("| 0.12.0 (pending, in rc.2) |")
     assert "feedback-log.md changed too" in capsys.readouterr().out
+
+
+def test_speed_step_benches_this_build_then_attaches_the_report_to_the_rc_tag(repo, capsys):
+    """(T1524) the last step: the bench through heavy.sh on the fresh emulator, then the report for the rc tag, published;
+    a failure stops naming the rerun; the dry run only says both commands (with the report's own --dry-run)."""
+    _tag_rc(repo)
+    run = Runner()
+    assert rc.rc(start="speed", runner=run) == 0
+    (bench_name, bench_env), (rep_name, _) = run.calls
+    assert (bench_name, rep_name, bench_env["TESTBED_AVD"]) == ("speed-bench", "speed-report", "n1_pixel")
+    bench, rep = rc.speed_cmds("v0.12.0-rc.2", False)
+    assert bench[:3] == ["bash", "scripts/heavy.sh", "speed-v0.12.0-rc.2"] and bench[-2:] == ["--out", "app/dist/rc/v0.12.0-rc.2/speed"]
+    assert rep[-3:] == ["--tag", "v0.12.0-rc.2", "--publish"]
+    assert "--dry-run" in rc.speed_cmds("v0.12.0-rc.2", True)[1]
+    with pytest.raises(rc.Stop, match=r"stopped at speed: the bench failed \(exit 3\).*The builds are out: push now: git push "
+                                      r"origin release/0\.12\.0 .*versionCode commit.*make rc FROM=speed"):
+        rc.rc(start="speed", runner=Runner(fail="speed-bench"))
+    with pytest.raises(rc.Stop, match=r"the report failed.*push now: git push origin release/0\.12\.0"):
+        rc.rc(start="speed", runner=Runner(fail="speed-report"))
+    capsys.readouterr()
+    run = Runner()
+    assert rc.rc(dry=True, start="speed", runner=run) == 0
+    assert run.calls == []
+    out = capsys.readouterr().out
+    assert "[dry-run] would run (TESTBED_AVD=n1_pixel): bash scripts/heavy.sh speed-v0.12.0-rc.2" in out
+    assert "speed-report.mjs --run app/dist/rc/v0.12.0-rc.2/speed --tag v0.12.0-rc.2 --publish --dry-run" in out

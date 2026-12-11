@@ -21,6 +21,10 @@ file only orders them:
   fixedin  docs/play-production-access/feedback-log.md: "Fixed in" of each feedback row whose ticket is DONE at this rc tag
            becomes `<version> (pending, in rc.N)` (pipeline/feedback_fixed_in.py); the file changes in the working tree
            and goes in the same push as build-apk's versionCode commit
+  speed    (T1524) the speed bench on this commit's test-bed build (Mapbox, the fresh `n1_pixel` emulator, through
+           scripts/heavy.sh), then app/tools/testbed/speed-report.mjs: every number checked against its sanity range, compared
+           with the newest earlier release's report (10 % margin, owner 2026-12-11), speed-report.md + .json attached to the
+           rc tag's GitHub release. A slower metric is flagged in the report, not a stop; nonsense is a stop
 
 The two builds get BUILD_NUMBER, EXPO_PUBLIC_APP_RC and EXPO_PUBLIC_DATA_RID (version-stamp.js). `--dry-run` runs each
 step's own dry run and claims nothing. Never the parser (G13), never production (A7).
@@ -37,7 +41,7 @@ from pathlib import Path
 
 from pipeline.common.curated import REPO_ROOT
 
-STEPS = ("feeds", "release", "site", "claim", "android", "ios", "notes", "fixedin")
+STEPS = ("feeds", "release", "site", "claim", "android", "ios", "notes", "fixedin", "speed")
 RC_TAG = re.compile(r"^v\d+\.\d+\.\d+-rc\.\d+$")
 DATA_TAG = re.compile(r"^data/(r-[0-9a-f]+)$")
 DATA_TAG_WORDS = "data/r-* tag"  # path-label: a git tag name (data/<r-id>), not a path
@@ -157,6 +161,22 @@ def plan(dry: bool, py: str, no_asc_floor: str | None = None) -> dict[str, list[
     }
 
 
+def push_line(branch: str, fixed_log: bool) -> str:
+    """The push every real rc owes at its end: build-apk's versionCode commit (and the feedback log fixedin changed)."""
+    return (f"git push origin {branch}   (build-apk's versionCode commit"
+            + ("; docs/play-production-access/feedback-log.md changed too: commit it, same push" if fixed_log else "") + ")")
+
+
+def speed_cmds(tag: str, dry: bool) -> tuple[list[str], list[str]]:
+    """(T1524) the speed step's two commands: the bench through heavy.sh (a fresh emulator, this commit's test-bed build) into
+    app/dist/rc/<tag>/speed, then the report on it, attached to the tag's GitHub release (`--dry-run`: said, not sent)."""
+    out = f"app/dist/rc/{tag}/speed"
+    bench = ["bash", "scripts/heavy.sh", f"speed-{tag}", "30", "--", "bash", "app/tools/testbed/session.sh", "--build",
+             "--max-min", "100", "--", "node", "app/tools/testbed/run.mjs", "tab-times", "speed", "--no-r2", "--out", out]
+    rep = ["node", "app/tools/testbed/speed-report.mjs", "--run", out, "--tag", tag, "--publish", *(["--dry-run"] if dry else [])]
+    return bench, rep
+
+
 def run(argv: list[str], env: dict[str, str] | None = None) -> int:
     print(f"make rc: $ {' '.join(argv)}", flush=True)
     return subprocess.run(argv, cwd=REPO_ROOT, env=env).returncode
@@ -174,7 +194,7 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
     fixed_log = False
     tagged: tuple[str, str | None, str | None] | None = None   # read once, after the release tagged
     for step in todo:
-        if step in ("android", "ios", "notes", "fixedin") and tagged is None:
+        if step in ("android", "ios", "notes", "fixedin", "speed") and tagged is None:
             tagged = rc_commit()
             if not dry and (tagged[1] is None or tagged[2] is None):
                 missing = [n for n, v in (("v*-rc.* tag", tagged[1]), (DATA_TAG_WORDS, tagged[2])) if v is None]
@@ -236,10 +256,23 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
             changed, left = ff.apply(tagged[1] or "", REPO_ROOT, dry) if tagged[1] else ([], [])
             print(ff.report(tagged[1] or "no rc tag", changed, left, dry))
             fixed_log = bool(changed) and not dry
+        elif step == "speed":
+            tag = tagged[1]
+            if tag is None:
+                print("make rc: speed: [dry-run] no rc tag at HEAD (a dry run tags nothing): the commands below name <tag>")
+            bench, rep = speed_cmds(tag or "<tag>", dry)
+            if dry:
+                print(f"make rc: speed: [dry-run] would run (TESTBED_AVD=n1_pixel): {' '.join(bench)}\n"
+                      f"make rc: speed: [dry-run] then: {' '.join(rep)}")
+            else:
+                for what, argv, env in (("the bench", bench, {**os.environ, "TESTBED_AVD": "n1_pixel"}), ("the report", rep, None)):
+                    if (code := runner(argv, env)) != 0:
+                        # (T1524 review) the builds are out by now: the push the closing line names is still owed
+                        raise Stop(f"stopped at speed: {what} failed (exit {code}); the lines above say why. The builds are "
+                                   f"out: push now: {push_line(branch, fixed_log)}. Fix the bench, then: make rc FROM=speed")
     nxt = ("make rc   (this was a dry run: nothing was built, claimed, tagged or sent)" if dry else
-           f"git push origin {branch}   (build-apk's versionCode commit"
-           + ("; docs/play-production-access/feedback-log.md changed too: commit it, same push" if fixed_log else "") + "), then install from Play internal and "
-           "TestFlight and test; production is the owner's: make prod")
+           f"{push_line(branch, fixed_log)}, then install from Play internal and TestFlight and test; production is the "
+           "owner's: make prod")
     print(f"next: {nxt}")
     return 0
 

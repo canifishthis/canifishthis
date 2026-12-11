@@ -177,6 +177,10 @@ def world(tmp_path: Path, monkeypatch):
             w["remote_tags"].update({x: w["tag_at"][x] for x in tags})
         return rc
     monkeypatch.setattr(R, "push_tags", push_tags)
+    # (T1524) the final's speed-report carry runs node + gh: recorded here, never run
+    monkeypatch.setattr(R, "carry_speed_report", lambda argv: w.setdefault("carried", []).append(argv) or w["rc"].get("carry", 0))
+    w["speed_report"] = True                                              # (T1524) the newest rc carries its report
+    monkeypatch.setattr(R, "rc_has_speed_report", lambda name: w["speed_report"])
     w["landed"] = (True, "review marks: every mark in force has landed")
     monkeypatch.setattr(R, "marks_landed", lambda: w["landed"])
     w["wrong_saves"] = (True, "wrong saves: no place ships on a wrong or unsure save with no fix (0 allowed)")
@@ -2549,10 +2553,23 @@ def test_final_tags_the_newest_rc_and_refuses_everything_else(world, capsys):
     with pytest.raises(SystemExit):
         R.main(["--final", "0.9.0", "--dry-run"])
     assert world["made_tags"] == [] and world["pushed_tags"] == [[f"data/{NEW}", "v0.9.0-rc.1"]]
+    world["speed_report"] = False                                          # (T1524) an rc with no report: refused BEFORE tagging
+    assert R.main(["--final", "0.9.0"]) == 1
+    assert "refused: v0.9.0-rc.1 carries no speed report on GitHub" in capsys.readouterr().err
+    assert world["made_tags"] == [] and world.get("carried") is None
+    with pytest.raises(SystemExit):
+        R.main(["--final", "0.9.0", "--no-speed-report", " "])             # the escape needs a reason
+    world["speed_report"] = True
+    world["rc"]["carry"] = 5                                               # the carry fails after the push: warned, never rc 1
     assert R.main(["--final", "0.9.0"]) == 0
-    assert "release --final: v0.9.0 at abc123 (= v0.9.0-rc.1), pushed." in capsys.readouterr().out
+    said = capsys.readouterr()
+    assert "release --final: v0.9.0 at abc123 (= v0.9.0-rc.1), pushed." in said.out
+    assert ("WARNING: v0.9.0 is pushed, but its speed report was NOT carried from v0.9.0-rc.1 (rc=5, above); carry it by "
+            "hand: node app/tools/testbed/speed-report.mjs --carry v0.9.0-rc.1 --tag v0.9.0 --publish") in said.err
     assert world["made_tags"] == [("v0.9.0", "abc123")] and world["pushed_tags"][-1] == ["v0.9.0"]
     assert world["remote_tags"]["v0.9.0"] == "abc123" and world["fetched_branches"][-1] == "release/0.9.0"
+    # (T1524) the rc's speed report is carried onto the final's GitHub release, after the push
+    assert world["carried"] == [["node", "app/tools/testbed/speed-report.mjs", "--carry", "v0.9.0-rc.1", "--tag", "v0.9.0", "--publish"]]
     assert R.main(["--final", "0.9.0"]) == 1                               # once only: a tag is never moved
     assert "refused: v0.9.0 exists already (on origin at abc123): a tag is never moved" in capsys.readouterr().err
     world["branch"], world["version"] = "release/data-2026-11-25", "0.9.0"
@@ -2676,6 +2693,8 @@ def rc_repo(tmp_path, monkeypatch):
     monkeypatch.setattr(R, "app_version", lambda: "0.10.0")
     monkeypatch.setattr(R, "save_ledger", lambda led: None)
     monkeypatch.setattr(R, "PUSH_ENV", {})
+    monkeypatch.setattr(R, "carry_speed_report", lambda argv: 0)        # (T1524) node + gh: not in a git test
+    monkeypatch.setattr(R, "rc_has_speed_report", lambda name: True)
     hook = origin / "hooks" / "pre-receive"
 
     def refuse(tag: str | None) -> None:                  # origin refuses a push of this tag (None: accepts all)
@@ -2688,7 +2707,7 @@ def rc_repo(tmp_path, monkeypatch):
     return types.SimpleNamespace(run=run, commit=commit, refuse=refuse, ctx=types.SimpleNamespace(led={}))
 
 
-def test_real_git_a_data_release_shipped_from_a_versioncode_commit_goes_to_production(rc_repo):
+def test_real_git_a_data_release_shipped_from_a_versioncode_commit_goes_to_production(rc_repo, monkeypatch):
     """(T1062 review, finding 1) r-1 ships from X (rc.1); a Play build commits the versionCode bump B; r-2 (new data,
     no code) ships from B: no new rc, `--final` puts v0.10.0 on X, and production takes r-2 (B is X apart from the
     build numbers). A code change after the rc is still refused. Mutation: drop the build-number clause from
@@ -2701,7 +2720,10 @@ def test_real_git_a_data_release_shipped_from_a_versioncode_commit_goes_to_produ
     r2 = {"uploaded_commit": b}
     said = R.tag_release(g.ctx, "r-2", r2)
     assert "v0.10.0-rc.1" in said and "no new rc" in said and R.remote_rcs("0.10.0") == {1: x}
-    assert R.final("0.10.0") == 0 and R.remote_tag_commit("v0.10.0") == x
+    monkeypatch.setattr(R, "rc_has_speed_report", lambda name: False)    # (T1524) no report: refused, untagged ...
+    assert R.final("0.10.0") == 1 and R.remote_tag_commit("v0.10.0") is None
+    # ... unless --no-speed-report says why
+    assert R.final("0.10.0", no_speed_report="bench device away") == 0 and R.remote_tag_commit("v0.10.0") == x
     assert R.tag_problems("r-1", r1) == [] and R.tag_problems("r-2", r2) == []
     c = g.commit(code=2, other="a code change")
     r3 = {"uploaded_commit": c, "ship_commit": c, "app_version": "0.10.0"}
