@@ -5,17 +5,11 @@
  * (rule 33).
  */
 import { confidenceWord } from "./flow";
-import { inTen } from "./standing";
+import { daysRank } from "./standing";
 import type { Estimate } from "./trust";
 
 export const ESTIMATE_RANK_WORDS = {
   rankLabel: "Rank",
-  /** "higher than 8 days in 10 at this time of year" -> "Higher than 8 in 10 days" */
-  rank: (percentileSentence: string): string => {
-    const s = percentileSentence.replace(/ (?:at|for) this time of year$/, "")
-      .replace(/(\d+) days in 10/, "$1 in 10 days").replace("almost every day on record", "almost all days");
-    return `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
-  },
   sureLabel: "Sure",
   sure: (word: string): string => (word === "fairly confident" ? "Fairly" : word === "roughly" ? "A little" : "Not much"),
   fromLabel: "From",
@@ -27,7 +21,7 @@ export interface EstimateRankRow { readonly label: string; readonly value: strin
 /** The estimate's three rows: Rank, Sure, From. */
 export function estimateRank(e: Estimate): readonly EstimateRankRow[] {
   const W = ESTIMATE_RANK_WORDS;
-  return [{ label: W.rankLabel, value: W.rank(inTen(e.percentile)) },
+  return [{ label: W.rankLabel, value: daysRank(e.percentile) },
           { label: W.sureLabel, value: W.sure(confidenceWord(e.plusMinus)) },
           { label: W.fromLabel, value: W.from(e.donors) }];
 }
