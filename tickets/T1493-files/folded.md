@@ -51,3 +51,34 @@ Kept apart: T1453, T1454, T1456 (flake fixes in flight: finish them), T1455 (tes
 - T1228: "(b) Checked on main only". T1409: "we dont need to test curation review app always". T1193: "A Makefile".
 - T1388: "exploration of concept first". T1133: CONFIRM_PROD stays the owner's. Standing: **no GitHub schedules** (the
   worker starts workflows); heavy jobs through heavy.sh; 0.12.0 never goes to prod.
+
+## Audit 2026-12-11 (0.12.1 lane B): each named item against main 4bef547fc
+
+Done = on main with evidence; Left = the T1493 step that owns it (nothing here was loosened; T1493's own waves merged as #745, #755-#761).
+
+| Ticket item | Verdict | Evidence / owner |
+|---|---|---|
+| T1300 A info-depth shell | Done (rate unproven at CI) | 5583d3a77 (a wait also waits for React's scheduled work: 10 of 224 loaded runs failed before, 0 of 168 after); test line 221 waits on "Checking". Seen once more at the 0.12.0 preflight (c6fc98e50, before the fix landed) |
+| T1300 B fork crash | Done | d1bd08cf6 / #759 `pipeline/common/git_spawn.py`, pinned by `test_git_spawn.py`; lane-b.md B10 (1200 spawns, 0 failed) |
+| T1300 C heavy.sh timing, E heavy.test 29/31 | Done | 725c30d1b / #755 (waits on conditions); a run-out wait names itself |
+| T1300 D chart.render fixed wait | Done | 9a3920a97 / #757; `until()` counts rounds, no `setTimeout` left in `chart.render.test.tsx` |
+| T1300 E palette.render 5108 ms vs 5000 | Done | render project `testTimeout: 30_000` (`app/vitest.config.ts:172`, lane B B1) |
+| T1300 E load / `onTaskUpdate` | Done in part | worker cap a third of cores, load-following (B1); the timeout still showed in two full gates at load 85-116 (lane-b.md): step 1's "red-then-green < 5 %" proof is open (12.5 % measured 12-10) |
+| T1265 1 fork crash | Done | as T1300 B |
+| T1265 2 atlas caches' memory | Not real on main | lane-b.md B10: 12.4, 14.4, 13.0 GB peak, no growth per test; a cache-drop try changed nothing, not committed |
+| T1265 3 CI blob fetch | Done | 84a85ef8b / #758: seven gzip fixtures under `pipeline/tests/fixtures/review_frozen/`, checked against the blob id |
+| T1135 one command lists all pins | Done | `make pins` (`pins.mjs --list`), 480e12d2c |
+| T1135 re-cut by one command | Done | `make pins RECUT=1` (Makefile `pins:`); `node app/tools/regs-recut/sync.mjs` (AGENTS W46) |
+| T1135 before_pr warns on an answers diff | Left | no `scripts/before_pr.sh` / `before_push.py` line reads the pins (step 6) |
+| T1135 follows 48 to about 21 min; data tier names its failing test | Left | no timing since step 6's resumable release: proof is step 6's "next staging release in one run" |
+| T1144 one required check | Done | `.github/workflows/ci-ok.yml` (`ci ok`, step 2) |
+| T1144 queue skips unchanged areas | Done | `scripts/ci_paths.py` `suites` / `FILTERED`; "a merge group of a tree a PR run already passed re-runs the guards" (W47) |
+| T1144 first-push title | Done in part | `scripts/before_push.py:179-190` `title_verdict`; the first push has no PR number, so CI is the first full check (gates.md): step 3 |
+| T1144 drop the main push run | Left | `on: push: branches: [main, ...]` with area paths still in app-ci, docs-ci, feeds-worker-ci, pipeline-ci (step 7, "measure first") |
+| T1144 shards balanced; xdist | Left | `pytest-xdist` is not in `requirements.txt`; shards are step 2 (spec-shard-balance.md); 392f97cbe cut jobs per PR |
+| T1144 build-coho PIPELINE_PY | Done now | `app/tools/build-coho.mjs` takes `PIPELINE_PY` first (the hooks export it), else `.venv`; `--check` passes both ways |
+| T1144 delete bloat (the workflow list to the owner) | Left | step 2; ten workflows today (`ls .github/workflows`), none removed; list goes to the owner before any delete |
+| T1144 docs PRs at once (AGENTS line) | Moot | the runner wait is a median 0 min (T1144's own 11-25 measure); no rule needed |
+| T1193 Makefile PRs 4-6 | Done | root `Makefile` verbs setup, lane, pr, why-red, clean, doctor, pins, rc, prod ...; `pipeline/tests/test_makefile.py` |
+| T1193 index pages | Done | `scripts/README.md`, `docs/README.md`; d0edb0155 holds them to the tree budget |
+| T1193 `make rollback-data`, SHIPPING.md under 60 lines | Check step 5's proof | `docs/SHIPPING.md` exists (2.9 KB); `rollback-data` came in 480e12d2c; the "fresh clone to Play internal with no agent" proof is open |
