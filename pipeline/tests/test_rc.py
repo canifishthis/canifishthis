@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from pipeline import build_counter as bc
+from pipeline import feedback_fixed_in as ff
 from pipeline import rc
 
 PLAY_HIGHEST = rc.play_highest   # the real one; the fixture stands Play in at 0 for the other tests
@@ -24,8 +25,8 @@ def repo(tmp_path: Path, monkeypatch) -> Path:
     r = tmp_path / "repo"
     r.mkdir()
     _git(r, "init", "-q", "-b", "release/0.12.0")
-    (r / "docs" / "play-production-access").mkdir(parents=True)
-    (r / "docs" / "play-production-access" / "feedback-log.md").write_text("# log\n")
+    (r / ff.LOG).parent.mkdir(parents=True)   # ff.LOG, never the literal: the docs-only path guard (test_workflow_pins)
+    (r / ff.LOG).write_text("# log\n")
     for i, subject in enumerate(["chore(release): 0.11.0", "feat(T1): spots show parking", "fix(T2): the bell clears",
                                  "docs(T3): a page", "fix(T2): the bell clears", "perf: faster map"]):
         (r / "app" / "workers" / "feeds").mkdir(parents=True, exist_ok=True)
@@ -244,7 +245,7 @@ def test_fixedin_step_runs_after_notes_and_says_the_log_goes_in_the_push(repo, c
     """T1493 step 8: the last step sets "Fixed in" from the rc tag; the closing line names the changed file."""
     (repo / "tickets").mkdir()
     (repo / "tickets" / "T9-x.md").write_text("# T9\n\nStatus: DONE — abc\n")
-    log = repo / "docs/play-production-access/feedback-log.md"
+    log = repo / ff.LOG
     log.write_text("| ID | Date | Channel | Tester | Version | Summary | Ticket | Status | Fixed in |\n|---|---|---|---|---|---|---|---|---|\n"
                    "| F01 | d | c | T-1 | 0.12.0 | s | T9 | fixed in main | 0.12.0 (pending) |\n")
     _git(repo, "add", "-A")

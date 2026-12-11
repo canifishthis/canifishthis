@@ -40,7 +40,7 @@ def _ticket(repo: Path, n: int, status: str) -> None:
 def repo(tmp_path: Path) -> Path:
     r = tmp_path / "repo"
     (r / "tickets").mkdir(parents=True)
-    (r / "docs" / "play-production-access").mkdir(parents=True)
+    (r / ff.LOG).parent.mkdir(parents=True)
     _git(r, "init", "-q", "-b", "main")
     for n in (1, 2, 3, 5, 8):
         _ticket(r, n, "DONE" if n != 8 else "IN PROGRESS")
