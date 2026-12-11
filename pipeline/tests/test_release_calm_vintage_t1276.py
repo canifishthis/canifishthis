@@ -32,6 +32,15 @@ def _set(root, v, hidden=None):
     return d
 
 
+def _published(root, *versions, compatible=None):
+    """(T1462) A kept release manifest per tile version, naming it as `tiles.current` (what a phone may hold)."""
+    for i, v in enumerate(versions):
+        d = root / f"r-pub{i}{v[-4:]}"
+        d.mkdir(parents=True)
+        t = {"current": {"id": v}, "compatible": compatible or [f"{v.split('.')[0]}.*"]}
+        (d / "manifest.json").write_text(json.dumps({"tiles": t}))
+
+
 def _tiles(tmp_path, v, hidden):
     """The live tiles beside `atlas.meta.json`: version `v`, hiding `hidden` (`layers/calm.json`)."""
     t = tmp_path / "tiles"
@@ -48,6 +57,7 @@ def test_an_older_build_hiding_a_piece_the_release_did_not_prove_narrows_compati
     rel = tmp_path / "release"
     _set(rel, OLD, hidden=[5, 7])                   # 7: hidden by the older build, drawn by the current one
     _set(rel, CUR, hidden=[5])
+    _published(rel, OLD)
     got = tiles_block(rel, H, _tiles(tmp_path, CUR, [5]))
     assert got["compatible"] == [CUR]
 
@@ -57,6 +67,7 @@ def test_an_older_build_hiding_only_proven_pieces_keeps_the_wildcard(tmp_path):
     _set(rel, OLD, hidden=[5])
     _set(rel, f"{H}.000000000000", hidden=[])       # pre-T1241 tiles hid nothing: always safe
     _set(rel, CUR, hidden=[5, 7])
+    _published(rel, OLD, f"{H}.000000000000")
     got = tiles_block(rel, H, _tiles(tmp_path, CUR, [5, 7]))
     assert "compatible" not in got                  # the manifest's default: ["<handles16>.*"]
     assert MAN.manifest("r-x", {}, H, tiles=got)["tiles"]["compatible"] == [f"{H}.*"]
@@ -67,6 +78,7 @@ def test_a_build_with_no_record_proves_nothing(tmp_path):
     _set(rel, OLD)                                  # released before T1276: no calm record
     ok = _set(rel, f"{H}.0123456789ab", hidden=[])
     _set(rel, CUR, hidden=[5])
+    _published(rel, OLD, ok.name)
     got = tiles_block(rel, H, _tiles(tmp_path, CUR, [5]))
     assert got["compatible"] == [CUR, ok.name]      # the current one first, then each build that hides nothing else
 
@@ -75,6 +87,7 @@ def test_other_sid_spaces_are_not_judged(tmp_path):
     rel = tmp_path / "release"
     _set(rel, "0000000000000000.ffac7c1eb56e")      # another atlas: its own handles, never paired with this release
     _set(rel, CUR, hidden=[5])
+    _published(rel, "0000000000000000.ffac7c1eb56e")
     assert "compatible" not in tiles_block(rel, H, _tiles(tmp_path, CUR, [5]))
 
 
@@ -103,6 +116,7 @@ def test_the_release_id_covers_a_narrowed_list_and_recomputes(tmp_path, narrow):
     rel = tmp_path / "release"
     _set(rel, OLD, hidden=[5, 7] if narrow else [5])
     _set(rel, CUR, hidden=[5])
+    _published(rel, OLD)
     tiles = {"assets": None, **tiles_block(rel, H, _tiles(tmp_path, CUR, [5]))}   # a real folder names its assets
     work = tmp_path / "work"
     work.mkdir()
@@ -111,3 +125,46 @@ def test_the_release_id_covers_a_narrowed_list_and_recomputes(tmp_path, narrow):
     assert m["tiles"]["compatible"] == ([CUR] if narrow else [f"{H}.*"])
     assert release_id(m) == m["data_release"] == d.name
     assert ("compatible" in said_of(m)) is narrow
+
+
+# (T1462, owner 2026-12-07 "Published releases") the builds judged are the ones published releases named, never the
+# local tile folders: the same release root with an extra or a missing local folder gives the same list, so the same id.
+
+UNNAMED = f"{H}.0badf01de000"
+
+
+@pytest.mark.parametrize("old_hidden", [[5, 7], [5], None])
+def test_an_extra_or_missing_local_tile_folder_gives_the_same_list(tmp_path, old_hidden):
+    def run(root, *, extra=False, old_folder=True):
+        rel = root / "release"
+        if old_folder:
+            _set(rel, OLD, hidden=old_hidden)
+        if extra:
+            _set(rel, UNNAMED, hidden=[5, 7, 9])            # a local build no release named: hides more than proven
+        _set(rel, CUR, hidden=[5])
+        _published(rel, OLD)
+        return tiles_block(rel, H, _tiles(root, CUR, [5])).get("compatible")
+    base = run(tmp_path / "a", old_folder=True)
+    assert run(tmp_path / "b", extra=True) == base          # an extra folder never narrows the list
+    assert base == (None if old_hidden == [5] else [CUR])
+    if old_hidden != [5]:                                   # an unproven named build stays unproven with no folder:
+        assert run(tmp_path / "c", old_folder=False) == base    # a clean-up never widens what phones may pair
+
+
+def test_a_named_build_whose_folder_is_gone_is_never_dropped(tmp_path):
+    """A build a published release named stays judged after its local folder is deleted: with no record it proves
+    nothing, so the list narrows rather than silently letting a phone holding it pair (the T1276 rule)."""
+    rel = tmp_path / "release"
+    _set(rel, CUR, hidden=[5])
+    _published(rel, OLD)
+    assert tiles_block(rel, H, _tiles(tmp_path, CUR, [5]))["compatible"] == [CUR]
+
+
+def test_exact_ids_of_a_narrowed_published_list_are_judged_too(tmp_path):
+    rel = tmp_path / "release"
+    _set(rel, CUR, hidden=[5])
+    _set(rel, UNNAMED, hidden=[5, 7])
+    _published(rel, OLD, compatible=[OLD, UNNAMED])
+    _set(rel, OLD, hidden=[5])
+    assert MAN.published_tile_ids(rel, H) == sorted([OLD, UNNAMED])
+    assert tiles_block(rel, H, _tiles(tmp_path, CUR, [5]))["compatible"] == [CUR, OLD]
