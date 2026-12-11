@@ -33,7 +33,7 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
 - Lane P: #789 MERGED 12-11 (PR builds; second review's 8 fixes in; `sed -i` Linux fix).
 - Lane Q done 12-11 (owner "we want them to touch down too"): #781 #726 MERGED; #724 #728 CLOSED (already on main:
   d339ed5dd; 38cf16728 + ef6083d78); #792 MERGED 12-11. #723 (4 test-bed files) left the queue on a flake (vitest slow 1/2: Chrome launch 30 s timeout,
-  water-map-steps-layout) and was RE-QUEUED 12-11.
+  water-map-steps-layout) and was re-queued and MERGED 12-11 03:17Z. Lane Q fully landed.
   Local branch wip/T1483-sweep-scenarios holds an unpushed test-bed commit (c9931cd88) from #726's branch: ask/ticket.
 - Step 2 note 12-11: since #788 only docs PRs merged (1.5-1.8 min); #789's run sat behind lane Q's burst of pushes.
 
