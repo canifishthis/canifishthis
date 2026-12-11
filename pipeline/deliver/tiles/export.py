@@ -1115,8 +1115,9 @@ def _calm(build_dir: Path, reaches: Path, graph, owners: "Owners", drawn_z: dict
     side = {s for s in run_zoom if s in drawn}
     river = {v for run in C.runs(graph, side)
              for v in C.river_of(graph, run, drawn, side, lambda v: owners.kind.get(v) == "stream")}
-    sig = C.signatures(reaches, build_dir, graph, side | river)
-    own = C.own_closures(reaches, side)
+    hits = C.rule_hits(reaches, side | river)           # (T1530) the bindings read once for both
+    sig = C.signatures(reaches, build_dir, graph, side | river, hits=hits)
+    own = C.own_closures(reaches, side, hits=hits)
     kept: set[str] = set()
     late: set[str] = set()
     pieces = C.calm_pieces(graph, drawn, side,
