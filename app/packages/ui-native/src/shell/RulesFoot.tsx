@@ -18,7 +18,8 @@ import { legendColour } from "../LayersSheet";
 import { LEGEND_TEXT, TYPE } from "../type";
 import { onSatellite, satelliteKeyEdge, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
-import { FootLine } from "./FootLine";
+import { FootLine, type LineLook } from "./FootLine";
+import { useProposal } from "../proposal";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { RegsLayerStrip } from "./RegsLayerStrip";
 import { DepthBandKey } from "./DepthBandKey";
@@ -41,6 +42,8 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
   const phone = !tabsAsRail(useLayoutClass());
   const depthLine = depthLineWords(useDepthUnit());   // (T1397) the depth-line rows follow the Depth units setting
   const key = useMapKey(!phone);   // (T1189 PROPOSAL) a desktop's key is open by default, as main's is
+  // (PROPOSAL T1534) the line's place and look, as on every map tab
+  const lineLook = useProposal("t1534") as LineLook;
   // (T396) the regulations key's entries, laid in two rows below (`LegendRows`)
   const gearRows = col.gearMarked ? GEAR_LEGEND.map((m) => (
     <LegendCount key={m} palette={palette} colour={gearEdgeColour(theme)} edge={m === "fly" ? "solid" : "dashed"} tight
@@ -130,7 +133,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
   const lead = salmon ? salmonLegend().slice(0, 3).map((r) => salmonStatusColour(theme, r.status, sat))
                       : (["own", "base", "closed"] as const).map((s) => palette.waterStatus[s]);
   return (
-    <FootLine onHeight={onLine} card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} /> : undefined}>
+    <FootLine onHeight={onLine} look={lineLook} palette={palette} card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} /> : undefined}>
       <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} lead={lead}
                   isolated={isolated} onShowAll={() => { if (cls != null) col.isolate(cls); }} />
       {strip}

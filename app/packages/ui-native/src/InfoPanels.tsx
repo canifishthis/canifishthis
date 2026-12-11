@@ -21,6 +21,10 @@ import { type Camera, type MapProps, type TileEndpoints } from "@app/map";
 import { accessKey, accessKeyLabel, accessPrivateIcons, accessPrivateKey, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
 import { AccessSwatch } from "./info/AccessSwatch";
 import { MapLayersMini } from "./shell/MapLayersMini";
+import { useProposal } from "./proposal";
+import { SmallMapKey } from "./info/SmallMapKey";
+import { LegendRow } from "./Legend";
+import { t1536Look } from "./info/t1536";
 
 const card = (palette: Palette) => ({ borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box,
                                       backgroundColor: palette.card, overflow: "hidden" }) as const;
@@ -126,8 +130,11 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
 }) {
   // (T1401, T1372 item 10; owner T1212 "definitely drop +/-") no + / - on a phone-width window: a phone pinches and double-taps; wide windows keep them
   const zoomControls = zoomButtonsShown(useLayoutClass());
-  const info = useMemo(() => (access?.length ? { key: `access:${sections.join(",")}`, box: null, stem: null, reach: null, marks: [], access } : null),
-                       [access, sections]);
+  // (PROPOSAL T1536) the key on the map, the marks bigger
+  const opt = t1536Look(useProposal("t1536"));
+  const info = useMemo(() => (access?.length ? { key: `access:${sections.join(",")}:${opt?.option ?? ""}`, box: null, stem: null, reach: null, marks: [], access,
+                                                  ...(opt ? { look: opt.marks } : {}) } : null),
+                       [access, sections, opt?.option]);  // eslint-disable-line react-hooks/exhaustive-deps
   const key = accessKey(access);
   // (T1354, T1401 owner 2026-12-04) a possibly private mark is the same icon in brown with a "?" on the map; the key names it
   const privateKey = accessPrivateKey(access);
@@ -156,10 +163,16 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
             </View>
           </View>
         )}
+        {opt && (key.length > 0 || privateKey) && (
+          <SmallMapKey palette={palette} look={opt.key} testID={`${testID}-map-key`} rows={<>
+            {key.map((k) => <LegendRow key={k.kind} palette={palette} swatch={<AccessSwatch theme={theme} icons={[k.icon]} />}>{k.words}</LegendRow>)}
+            {privateKey && <LegendRow palette={palette} swatch={<AccessSwatch theme={theme} icons={privateIcons} maybe />}>{privateKey}</LegendRow>}
+          </>} />
+        )}
       </View>
       {failed && <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.mapFailed} testID={`${testID}-failed`} />}
       {/* (T1354 review) the brown line alone is a key too: a lake whose only marks may be private */}
-      {(key.length > 0 || privateKey) && (
+      {!opt && (key.length > 0 || privateKey) && (
         <View testID={`${testID}-access-key`} accessibilityLabel={accessKeyLabel(access)}
               style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s3, rowGap: SPACE.s1,
                        paddingHorizontal: SPACE.s3, paddingVertical: SPACE.s1, backgroundColor: palette.card }}>

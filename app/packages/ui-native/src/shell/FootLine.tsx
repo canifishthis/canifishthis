@@ -13,7 +13,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { View } from "react-native";
 import { GEOMETRY as MAP_GEOMETRY } from "@app/map/geometry";
-import { MAP_EDGE } from "../theme";
+import { MAP_EDGE, type Palette } from "../theme";
 
 /** the line's edge: `MAP_EDGE` (16 px) in, the search field's, the rail's and the ©'s */
 export const FOOT_EDGE = MAP_EDGE;
@@ -48,7 +48,15 @@ export function creditsLift(footH: number, lineH: number): number {
   return Math.max(0, footH - lineH);
 }
 
-export function FootLine({ children, card, onHeight, testID = "foot-line" }: {
+/**
+ * (PROPOSAL T1534, branch proposal/0121-r2) THE LINE'S PLACE AND LOOK: "a" a bar docked to the bottom edge (the mode's card stands over it),
+ * "b" the same bar on top of the foot (today's order, the room under it painted), "c" today's floating cells pinned to the bottom edge (the
+ * mode's card over them). null: today's. In every option the open key card floats over the foot (it never moves the line).
+ */
+export type LineLook = "a" | "b" | "c" | null;
+export function FootLine({ children, card, onHeight, testID = "foot-line", look = null, palette }: {
+  look?: LineLook;
+  palette?: Palette;
   /** the cells: the key chip, then the picker */
   children: ReactNode;
   /** a card over the row (the open map key) */
@@ -64,9 +72,16 @@ export function FootLine({ children, card, onHeight, testID = "foot-line" }: {
   return (
     <View testID={testID} pointerEvents="box-none" collapsable={false}
           onLayout={(e) => onHeight?.(Math.round(e.nativeEvent.layout.height))}
-          style={{ paddingLeft: FOOT_EDGE, paddingRight: FOOT_EDGE, paddingBottom: FOOT_UNDER + FOOT_CREDIT_ROW, rowGap: FOOT_ROW_GAP,
-                   alignItems: "flex-start" }}>
-      {card}
+          style={look === null
+            ? { paddingLeft: FOOT_EDGE, paddingRight: FOOT_EDGE, paddingBottom: FOOT_UNDER + FOOT_CREDIT_ROW, rowGap: FOOT_ROW_GAP, alignItems: "flex-start" }
+            : look === "c"
+              ? { paddingLeft: FOOT_EDGE, paddingRight: FOOT_EDGE, paddingTop: FOOT_ROW_GAP, paddingBottom: FOOT_UNDER, alignItems: "flex-start" }
+              : { paddingLeft: FOOT_EDGE, paddingRight: FOOT_EDGE, paddingTop: FOOT_ROW_GAP, paddingBottom: FOOT_ROW_GAP, alignItems: "flex-start",
+                  backgroundColor: palette?.card, borderTopWidth: 1, borderTopColor: palette?.line2 }}>
+      {look === null ? card : card && (
+        <View pointerEvents="box-none" style={{ position: "absolute", left: FOOT_EDGE, right: FOOT_EDGE, bottom: "100%", marginBottom: FOOT_ROW_GAP,
+                                                alignItems: "flex-start", zIndex: 3 }}>{card}</View>
+      )}
       <View pointerEvents="box-none" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 8 }}>
         {children}
       </View>

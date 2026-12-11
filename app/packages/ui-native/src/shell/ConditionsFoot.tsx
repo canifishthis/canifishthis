@@ -15,7 +15,8 @@ import { CornerStrip, MAP_CELL } from "../CornerStrip";
 import { LegendStrip } from "../Chrome";
 import { onSatellite, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
-import { FootLine } from "./FootLine";
+import { FootLine, type LineLook } from "./FootLine";
+import { useProposal } from "../proposal";
 import { ForecastRow, TemperatureRow } from "./ForecastRow";
 import { ConditionsKeyGroups, type ConditionsKeyFor } from "./ConditionsKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
@@ -56,6 +57,9 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
 }) {
   const phone = !tabsAsRail(useLayoutClass());
   const key = useMapKey(!phone);   // a desktop's key is open by default, as the Rules tab's is
+  // (PROPOSAL T1534) a/c: the line at the bottom edge, the day tiles over it; b: the bar on top of them
+  const look = useProposal("t1534") as LineLook;
+  const under = look === "a" || look === "c";
   const P = CONDITIONS_PICKER;
   const at = { quantity: col.flowParam, horizon: col.pickedHorizon } as const;
   const sat = col.mm.basemap === "satellite";
@@ -83,9 +87,11 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
                   <CorridorKeyGroup palette={palette} corridors={col.corridors} />
                 </>} />
     : undefined;
+  const bar = <ConditionsBar col={col} palette={drawnPalette} theme={theme} />;
   return (
     <>
-      <FootLine onHeight={onLine} card={card}>
+      {under && bar}
+      <FootLine onHeight={onLine} card={card} look={look} palette={palette}>
         {/* (T1408) the Key chip is the line's FIRST cell on every map: the same place, the same three colours */}
         {keyed && <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} lead={leadColours(palette, theme, f)} />}
         <CornerStrip palette={palette} testID="conditions-show" label={P.label} radio cellHeight={MAP_CELL} tight={phone}
@@ -97,7 +103,7 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
                                                          if (next.horizon !== at.horizon) col.pickDay(next.horizon);
                                                        } }))} />
       </FootLine>
-      <ConditionsBar col={col} palette={drawnPalette} theme={theme} />
+      {!under && bar}
     </>
   );
 }

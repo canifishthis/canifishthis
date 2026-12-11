@@ -54,6 +54,7 @@ import { mapFootInset, PairBanner } from "./shell/MapLegend";
 import { MapNotices, NOTICES_BELOW_BAR } from "./shell/MapNotices";
 import { MapFoot } from "./shell/MapFoot";
 import { creditsLift, mapBottomInset } from "./shell/FootLine";
+import { useProposal } from "./proposal";
 import { HeldKey } from "./shell/HeldKey";
 import { NetBanner } from "./NetBanner";
 import { ShellSheets } from "./shell/ShellSheets";
@@ -505,7 +506,9 @@ export function Shell(p: ShellProps) {
   const browseKept = useBrowseKept(pageOpen, browseShown.current);
   // (T1532) the map's credits row stands over the part of the foot under its floating line; held while a page is open, as `footH` is (T717)
   const creditsHeld = useRef(0);
-  if (!pageOpen) creditsHeld.current = creditsLift(footH, lineH);
+  // (PROPOSAL T1534) a bar or a pinned line: the credits stand over the whole foot
+  const lineLook = useProposal("t1534");
+  if (!pageOpen) creditsHeld.current = lineLook ? footH : creditsLift(footH, lineH);
   // (T716) the tap's cue (`@app/ui` pressCue.ts): lit by the browse map's host, out once the map is back in front
   const tapCue = useMemo(() => pressCueStore(), []);
   useEffect(() => { if (frame === null) tapCue.drop(); }, [frame === null, tapCue]);   // eslint-disable-line react-hooks/exhaustive-deps

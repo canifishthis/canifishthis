@@ -25,6 +25,10 @@ import { MAP_EDGE, round, SPACE, type Palette } from "../theme";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { Badge, BadgeRow } from "../Badge";
 import { useCappedScale } from "../textScale";
+import { useProposal } from "../proposal";
+import { SmallMapKey } from "./SmallMapKey";
+import { LegendRow } from "../Legend";
+import { t1536Look } from "./t1536";
 
 export const STREAM_MAP_HEIGHT = 220;
 /** The width the camera is framed for (the card's narrowest phone, as the pinned lake map's), and its padding. */
@@ -163,7 +167,12 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
     const f = factsMapFrame(box, { width, edge: MAP_EDGE, maxZoom: FRAME_MAX_ZOOM });
     return { height: f.height, camera: f.camera, pad: f.room.top };
   }, [box, width, fill, paneHeight]);
-  const info = useMemo(() => ({ key, box, stem, reach: view.reach, marks: view.marks, access: null }), [key, box, stem, view]);
+  // (PROPOSAL T1536) the key on the map, the marks bigger, the numbers named past a zoom
+  const opt = t1536Look(useProposal("t1536"));
+  const info = useMemo(() => ({ key: `${key}:${opt?.option ?? ""}`, box, stem, reach: view.reach, marks: view.marks, access: null,
+                                ...(opt ? { look: opt.marks, names: Object.fromEntries((view.along?.rows ?? []).map((r) => [r.n, r.words])) } : {}) }),
+                       [key, box, stem, view, opt?.option]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const shade = reachKeyColours(theme);
   const sections = useMemo(() => [...(stem?.spans.map((s) => s.sid) ?? []), ...(stem?.off ?? []), ...(stem?.polys ?? [])], [stem]);
   const lock = useMemo(() => (box && frame ? infoMapLock(box, { maxZoom: FRAME_MAX_ZOOM, width, height: frame.height, pad: frame.pad }) : null), [box, frame, width]);
   const [failed, setFailed] = useState(false);
@@ -176,6 +185,15 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
         <MiniMap at={tiles} palette={palette} theme={theme} camera={frame.camera} height={frame.height} style={fill ? { flex: 1 } : undefined} bare creditsChip
                  zoomControls={fill} view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} lockTo={lock} />
         <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={fill} />
+        {opt && view.reach && (
+          <SmallMapKey palette={palette} look={opt.key} testID={`${testID}-map-key`} lead={[shade.dark, shade.light, palette.ink]} rows={<>
+            {view.reach.legend.map((l) => (
+              <LegendRow key={l.shade} palette={palette} swatch={<Swatch colour={l.shade === "dark" ? shade.dark : shade.light} dashed={l.shade === "light"} />}>
+                {l.words}
+              </LegendRow>
+            ))}
+          </>} />
+        )}
         {name && !fill && (
           <View pointerEvents="box-none" style={{ position: "absolute", left: MAP_EDGE, right: MAP_EDGE, top: MAP_EDGE, alignItems: "flex-start" }}>
             <View testID={`${testID}-name`} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,

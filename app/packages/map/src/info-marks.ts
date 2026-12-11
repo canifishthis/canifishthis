@@ -42,7 +42,12 @@ export interface InfoMapProp {
   marks: readonly StreamMark[];
   /** a lake's access points (`access_points`); null draws none */
   access: readonly AccessPoint[] | null;
+  /** (PROPOSAL T1536) the marks' size (1: today's) and the zoom from which each number is named on the map (null: never) */
+  look?: InfoMarkLook;
+  /** (PROPOSAL T1536) each number's words ("Skutz Falls"), for its name on the map */
+  names?: Readonly<Record<number, string>>;
 }
+export interface InfoMarkLook { readonly scale: number; readonly labelsFrom: number | null }
 
 type Pt = [number, number];
 type Feature = { type: "Feature"; properties: Record<string, unknown>; geometry: unknown };
@@ -98,7 +103,7 @@ export function infoData(p: InfoMapProp, shapes: ReadonlyMap<number, Pick<Sectio
   for (const m of p.marks) {
     const l = line(m.at.sid);
     const at = l ? pointAlong(l, m.at.f) : null;
-    if (at) numbers.push({ type: "Feature", properties: { n: m.n, label: String(m.n) }, geometry: { type: "Point", coordinates: at } });
+    if (at) numbers.push({ type: "Feature", properties: { n: m.n, label: String(m.n), name: p.names?.[m.n] ?? "" }, geometry: { type: "Point", coordinates: at } });
   }
   return { reach: { type: "FeatureCollection", features: reach }, numbers: { type: "FeatureCollection", features: numbers } };
 }
@@ -133,7 +138,8 @@ export interface InfoLook {
  * Every Info mark layer, in this theme: the reach under the numbers; the access marks a source of their own. `images` is the
  * ending of a generated image's name where the engine names them per theme (the phone: `nativeImageName`), else none.
  */
-export function infoLayers(theme: string, images = ""): InfoLook {
+export function infoLayers(theme: string, images = "", look: InfoMarkLook = { scale: 1, labelsFrom: null }): InfoLook {
+  const k = look.scale;
   const both = colour(theme, "color.reach.both"), farther = colour(theme, "color.reach.farther");
   const casing = colour(theme, "color.reach.casing"), ink = colour(theme, "color.info.mark"), paper = colour(theme, "color.info.mark.text");
   // (T1401) the access marks are icons: their colours (the ink, a possibly private one's brown, the paper edge) are in the images
@@ -151,23 +157,28 @@ export function infoLayers(theme: string, images = ""): InfoLook {
     ],
     numbers: [
       { id: "t1332-info-number-dot", type: "circle", source: INFO_NUMBER_SOURCE, filter: ["!", isCluster],
-        paint: { "circle-radius": 11, "circle-color": ink, "circle-stroke-color": paper, "circle-stroke-width": 2 } },
+        paint: { "circle-radius": 11 * k, "circle-color": ink, "circle-stroke-color": paper, "circle-stroke-width": 2 } },
       { id: "t1332-info-number-text", type: "symbol", source: INFO_NUMBER_SOURCE, filter: ["!", isCluster],
-        layout: { "text-field": ["get", "label"], "text-font": FONT, "text-size": INFO_NUMBER_TEXT,
+        layout: { "text-field": ["get", "label"], "text-font": FONT, "text-size": INFO_NUMBER_TEXT * k,
                   "text-allow-overlap": true, "text-ignore-placement": true },
         paint: { "text-color": paper } },
+      ...(look.labelsFrom === null ? [] : [{ id: "t1536-info-number-name", type: "symbol" as const, source: INFO_NUMBER_SOURCE, filter: ["!", isCluster],
+        layout: { "text-field": ["get", "name"], "text-font": FONT, "text-size": 13, "text-anchor": "left", "text-offset": [1.2 * k, 0],
+                  "text-max-width": 9, "text-optional": true },
+        paint: { "text-color": ink, "text-halo-color": paper, "text-halo-width": 1.5,
+                 "text-opacity": ["step", ["zoom"], 0, look.labelsFrom, 1] } }]),
       { id: "t1332-info-number-cluster", type: "circle", source: INFO_NUMBER_SOURCE, filter: isCluster,
-        paint: { "circle-radius": 16, "circle-color": ink, "circle-stroke-color": paper, "circle-stroke-width": 2 } },
+        paint: { "circle-radius": 16 * k, "circle-color": ink, "circle-stroke-color": paper, "circle-stroke-width": 2 } },
       { id: "t1332-info-number-cluster-text", type: "symbol", source: INFO_NUMBER_SOURCE, filter: isCluster,
-        layout: { "text-field": streamMarkClusterText(), "text-font": FONT, "text-size": INFO_NUMBER_TEXT,
+        layout: { "text-field": streamMarkClusterText(), "text-font": FONT, "text-size": INFO_NUMBER_TEXT * k,
                   "text-allow-overlap": true, "text-ignore-placement": true },
         paint: { "text-color": paper } },
     ],
     access: [
       { id: "t1332-info-access-dot", type: "symbol", source: INFO_ACCESS_SOURCE, filter: ["!", isCluster],
-        layout: { "icon-image": accessMarkImage(images), "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
+        layout: { "icon-image": accessMarkImage(images), "icon-size": k, "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
       { id: "t1332-info-access-cluster", type: "symbol", source: INFO_ACCESS_SOURCE, filter: isCluster,
-        layout: { "icon-image": accessClusterImage(images), "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
+        layout: { "icon-image": accessClusterImage(images), "icon-size": k, "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
     ],
   };
 }

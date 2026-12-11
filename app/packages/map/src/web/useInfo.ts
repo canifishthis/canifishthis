@@ -19,6 +19,7 @@ type Data = { setData?: (d: unknown) => void } | undefined;
 /** The source with `data` (made with `options` the first time: a cluster setting is fixed when a source is made), then its
  *  layers re-added on top (a theme change re-colours them). */
 function put(m: maplibregl.Map, source: string, data: unknown, layers: readonly unknown[], options: object = {}) {
+  (globalThis as { __infoMap?: unknown }).__infoMap = m;   // (proposal branch) a probe reads the small map
   const src = m.getSource(source) as Data;
   if (src?.setData) src.setData(data);
   else m.addSource(source, { type: "geojson", data: data as never, ...options });
@@ -40,7 +41,7 @@ export function useInfo({ map }: WebMapRefs, { info, at, theme, onError }: Pick<
     let alive = true;
     const draw = () => afterLoad(m, () => {
       if (!lines.current.reach.features.length && !lines.current.numbers.features.length && !m.getSource(INFO_REACH_SOURCE)) return;
-      const L = infoLayers(theme);
+      const L = infoLayers(theme, "", info?.look);
       put(m, INFO_REACH_SOURCE, lines.current.reach, L.reach);
       put(m, INFO_NUMBER_SOURCE, lines.current.numbers, L.numbers, NUMBER_CLUSTER);
     });
@@ -64,7 +65,7 @@ export function useInfo({ map }: WebMapRefs, { info, at, theme, onError }: Pick<
     if (!m) return;
     return afterLoad(m, () => {
       if (!m.getSource(INFO_REACH_SOURCE)) return;
-      const L = infoLayers(theme);
+      const L = infoLayers(theme, "", info?.look);
       put(m, INFO_REACH_SOURCE, lines.current.reach, L.reach);
       put(m, INFO_NUMBER_SOURCE, lines.current.numbers, L.numbers, NUMBER_CLUSTER);
     });
@@ -98,7 +99,7 @@ export function useInfo({ map }: WebMapRefs, { info, at, theme, onError }: Pick<
     return afterLoad(m, () => {
       const data = accessData(infoNow.current?.access);
       if (!data.features.length && !m.getSource(INFO_ACCESS_SOURCE)) return;
-      put(m, INFO_ACCESS_SOURCE, data, infoLayers(theme).access, ACCESS_CLUSTER);
+      put(m, INFO_ACCESS_SOURCE, data, infoLayers(theme, "", info?.look).access, ACCESS_CLUSTER);
     });
   }, [accessKey, theme, map.current]);  // eslint-disable-line react-hooks/exhaustive-deps
 }

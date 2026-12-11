@@ -29,6 +29,9 @@ import { infoLead } from "./keyLead";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { CorridorKeyGroup } from "./CorridorKey";
 import { DepthKeyGroups, RunsKeyGroups } from "./InfoKey";
+import { DepthBandKey } from "./DepthBandKey";
+import { useProposal } from "../proposal";
+import type { LineLook } from "./FootLine";
 
 /**
  * (T261, T276) THE RUNS TAB'S FOOT: the day and species line with a "?" that replays the tutorial, and the date slider.
@@ -108,16 +111,31 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
   const wait = !has && (file === "loading" || file === "idle") ? "loading" as const : !has && file === "failed" ? "load-failed" as const : null;
   const choose = (k: InfoSegment) => col.chooseInfo(k);
   const key = useMapKey(!phone);
+  // (PROPOSAL T1534) where the line stands: a/c at the bottom edge (the Runs card over it), b on top of a painted room
+  const look = useProposal("t1534") as LineLook;
+  const under = look === "a" || look === "c";
   // (T1301 A) the heights of the two feet as laid out: the room both keep
   const [seen, setSeen] = useState<InfoFootHeights>(NO_INFO_FOOT_HEIGHTS);
   const heard = (which: keyof InfoFootHeights) => (e: LayoutChangeEvent) => {
     const h = e.nativeEvent.layout.height;
     setSeen((s) => withFootHeight(s, which, h));
   };
-  return (
+  // (PROPOSAL T1534 a/c) the Runs card over the line, no held room (the line is at the bottom edge and never moves); b: the room under
+  // the bar is painted, and under Depth it holds the depth colours
+  const card = under ? (
+    <View testID="info-foot-body">{picked === "runs" && <RunsLegend col={col} palette={palette} theme={theme} fishImages={fishImages} />}</View>
+  ) : look === "b" ? (
+    <View testID="info-foot-body" style={{ minHeight: infoFootRoom(seen), backgroundColor: palette.card }}>
+      <View testID={`info-foot-${picked}`} onLayout={heard(picked)}>
+        {picked === "runs" ? <RunsLegend col={col} palette={palette} theme={theme} fishImages={fishImages} />
+                           : <View style={{ paddingHorizontal: 14, paddingVertical: 10 }}><DepthBandKey palette={palette} /></View>}
+      </View>
+    </View>
+  ) : null;
+  const line = (
     <>
       {segments.length > 0 && (
-        <FootLine onHeight={onLine}
+        <FootLine onHeight={onLine} look={look} palette={palette}
                   card={key.open ? <MapKeyCard palette={palette}
                                                groups={<>
                                                  {picked === "depth" ? <DepthKeyGroups col={col} palette={palette} theme={theme} />
@@ -148,6 +166,16 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
                            ]} />}
         </FootLine>
       )}
+    </>
+  );
+  if (look !== null) return <>{under && card}{line}{!under && card}      {wait === "load-failed" && (
+        <View style={{ backgroundColor: palette.card, paddingHorizontal: MAP_EDGE, paddingVertical: 4 }}>
+          <Text testID="info-depth-fault" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>
+        </View>
+      )}</>;
+  return (
+    <>
+      {line}
       {wait === "load-failed" && (
         <View style={{ backgroundColor: palette.card, paddingHorizontal: MAP_EDGE, paddingVertical: 4 }}>
           <Text testID="info-depth-fault" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>

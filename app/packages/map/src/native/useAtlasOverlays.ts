@@ -73,7 +73,7 @@ export function useAtlasOverlays(live: Live, p: Pick<MapProps, "at" | "theme" | 
   const infoAccessKey = JSON.stringify(info?.access ?? null);
   const infoAccess = useMemo(() => accessData(info?.access), [infoAccessKey]);  // eslint-disable-line react-hooks/exhaustive-deps
   // the phone's images carry a per-theme name (`nativeImageName`): the access icons' layers ask for it by that name
-  const infoLook = useMemo(() => infoLayers(theme, nativeImageName("", theme)), [theme]);
+  const infoLook = useMemo(() => infoLayers(theme, nativeImageName("", theme), info?.look), [theme, info?.look?.scale, info?.look?.labelsFrom]);  // eslint-disable-line react-hooks/exhaustive-deps
   // (owner 2026-11-30, C) the clustered sources' handles, and whether either holds a mark: a tap on a cluster zooms in
   const numberSource = useRef<ClusterSource | null>(null), accessSource = useRef<ClusterSource | null>(null);
   const infoMarked = useRef(false);

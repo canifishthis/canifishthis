@@ -39,6 +39,8 @@ import { FishSeenSection } from "./info/FishSeen";
 import { MoreAboutFold } from "./info/MoreAbout";
 import { RunsTableView } from "./info/RunsTable";
 import { StreamMapCard, StreamPinnedMap } from "./info/StreamMapCard";
+import { useProposal } from "./proposal";
+import { t1536Look } from "./info/t1536";
 import { Text } from "./Text";
 import { TYPE } from "./type";
 import type { FishImages } from "./regs/types";
@@ -324,6 +326,18 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
                      width={splitMap ? pane.width : phoneWidth} name={chipped ? name ?? "" : null} fill={!!splitMap} paneHeight={pane.height} />
   );
   const pinMap = depthMap || streamPinMap;
+  const t1536 = t1536Look(useProposal("t1536"));
+  // (PROPOSAL T1536 a/b) "Along the river" right under the map, before the tiles
+  const streamCard = (<>
+          {/* (T1332 U-map) a stream's 220 px map card: the reach line, "Along the river", the key; nothing until it is read, and
+              a stream with nothing to say has none (AGENTS 32). A failed read is said in its place, never the page */}
+          {section !== null && streamMap.state === "ready" && streamMap.value && (
+            <StreamMapCard model={streamMap.value} tiles={tiles} theme={theme ?? "light"} palette={palette} basemap={basemap} noMap={streamPinned} />
+          )}
+          {section !== null && streamMap.state === "failed" && (
+            <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.streamFailed} testID="stream-map-failed" />
+          )}
+  </>);
   // in the split the text column is the gutter's (as the Map tab's bar): no inset of the view's own
   const Inset = splitMap ? View : WaterInset;
   const factsPane = (
@@ -335,18 +349,12 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
           {section !== null && factsRead.state === "failed" && (
             <ErrorState palette={palette} size="small" message={INFO_CARD_WORDS.factsFailed} testID="info-facts-failed" />
           )}
+          {t1536?.alongFirst && streamCard}
           {/* (T1354) a caption with no tiles (a water whose one access fact is a possibly private point) is still said */}
           {section !== null && (tileCells.length > 0 || answers?.caption) && (
             <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={tilesCaption} palette={palette} />
           )}
-          {/* (T1332 U-map) a stream's 220 px map card: the reach line, "Along the river", the key; nothing until it is read, and
-              a stream with nothing to say has none (AGENTS 32). A failed read is said in its place, never the page */}
-          {section !== null && streamMap.state === "ready" && streamMap.value && (
-            <StreamMapCard model={streamMap.value} tiles={tiles} theme={theme ?? "light"} palette={palette} basemap={basemap} noMap={streamPinned} />
-          )}
-          {section !== null && streamMap.state === "failed" && (
-            <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.streamFailed} testID="stream-map-failed" />
-          )}
+          {!t1536?.alongFirst && streamCard}
           {section !== null && fish && <FishSeenSection fish={fish} fishImages={fishImages} palette={palette} />}
           {section !== null && (
             <InfoSection testID="info-runs" title={RUN_WORDS.sheetTitle} palette={palette}>{runsBody}</InfoSection>
