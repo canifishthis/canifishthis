@@ -39,6 +39,15 @@ export function seedLink(url: string, w: CorridorWater | null): boolean {
     }).catch(reportFailure);
     return true;
   }
+  // (T1505 round 3b) a box anywhere (`b=x0,y0,x1,y1`, named `n`): z10 up to 15, 16, 18 and 127, each measured and deleted
+  if (q.get("probe") === "box") {
+    const b = (q.get("b") ?? "").split(",").map(Number);
+    if (b.length !== 4 || b.some((v) => !Number.isFinite(v))) { reportFailure(new Error("corridor probe: b=x0,y0,x1,y1")); return true; }
+    const [x0, y0, x1, y1] = b as [number, number, number, number];
+    const ring = [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
+    probeRanges(q.get("n") ?? "box", { type: "MultiPolygon", coordinates: [[ring]] }, BOX_RANGES, false).catch(reportFailure);
+    return true;
+  }
   if (!w) { reportFailure(new Error("corridor seed: no water is open on the Map tab")); return true; }
   if (q.get("probe") === "1") { probe(w).catch(reportFailure); return true; }
   if (q.get("probe") === "zooms") { probeZooms(w).catch(reportFailure); return true; }
@@ -135,17 +144,24 @@ async function dropProbes(): Promise<void> {
   console.log(`[corridor] ${JSON.stringify({ dropped: true })}`);
 }
 
+const BOX_RANGES: readonly (readonly [number, number])[] = [[10, 15], [10, 16], [10, 18], [10, 127]];
+
 async function probeZooms(w: CorridorWater, ranges = ZOOM_RANGES, keepLast = false): Promise<void> {
   const got = corridorPiece(await corridorLines(w.at, w.sections, w.box));
   if (!got) throw new Error(`corridor probe: ${w.item} has no line in the tiles`);
   const cover: Record<number, number> = {};
   for (let z = 8; z <= 16; z++) cover[z] = corridorCover(got, z);
   console.log(`[corridor] ${JSON.stringify({ probeCover: cover })}`);
+  await probeRanges(w.item, { type: "MultiPolygon", coordinates: got.shape }, ranges, keepLast);
+}
+
+/** each range in turn: a region of `geometry`, made, settled, listed (packs, bytes), deleted (the last kept if asked) */
+async function probeRanges(tag: string, geometry: unknown, ranges: readonly (readonly [number, number])[], keepLast: boolean): Promise<void> {
   const mod = NativeModules.RNMBXOfflineModule as {
     createPack(o: Record<string, unknown>): Promise<unknown>; getPacks(): Promise<Record<string, unknown>[]>;
     deletePack(n: string): Promise<void> };
   const bounds = JSON.stringify({ type: "FeatureCollection",
-    features: [{ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: got.shape } }] });
+    features: [{ type: "Feature", properties: {}, geometry }] });
   const nameOf = (p: Record<string, unknown>) =>
     (typeof p.metadata === "string" ? JSON.parse(p.metadata) as { name?: string } : p.metadata as { name?: string })?.name;
   for (const p of await mod.getPacks()) { const n = nameOf(p); if (n?.startsWith("probe-")) await mod.deletePack(n); }
@@ -160,7 +176,7 @@ async function probeZooms(w: CorridorWater, ranges = ZOOM_RANGES, keepLast = fal
       row = (await mod.getPacks()).find((p) => nameOf(p) === name);
       if (row && row.state === "complete") break;
     }
-    console.log(`[corridor] ${JSON.stringify({ probeZoom: z, probeMax: zMax, state: row?.state, required: row?.requiredResourceCount,
+    console.log(`[corridor] ${JSON.stringify({ probe: tag, probeZoom: z, probeMax: zMax, state: row?.state, required: row?.requiredResourceCount,
                                                completed: row?.completedResourceCount, bytes: row?.completedResourceSize })}`);
     const last = keepLast && z === ranges[ranges.length - 1]![0] && zMax === ranges[ranges.length - 1]![1];
     if (row && !last) await mod.deletePack(name);
