@@ -26,3 +26,9 @@ One review agent over all four diffs (owner words + diffs), fixes, `make pr` / `
 - 12-11: lane B done (4 commits on its branch, not pushed): dependabot npm/pip/Gradle, AGENTS W70, one fflate,
   folded audit table in T1493-files/folded.md, T1413 T1097 T1079 T1367 T1326 struck. New tickets T1525-T1528
   (alerts), claimed as refs on origin. Unverified: release-gate on the T1361 revert; Dependabot + constraints.txt.
+- 12-11: lane D done (eca4d73 7daee3e 51a3f9b, not pushed). Reuses the existing install id (hashed with REPORT_SALT in
+  the worker), POST /map/start, hourly cron, marks 6250/12500/18750 per UTC month; switch = POST /run/mapguard?step=N
+  with RUN_TOKEN. Seam: app/packages/map/src/native/MapHeldNotice.tsx {held: paused|closed}, words MAP_GUARD_WORDS.
+  Privacy (tools/seo/html.ts) + privacy-labels-draft changed: owner signs; Play data-safety file lives outside the
+  repo (owner hand step). Not done: staging deploy, emulator proof, token-deletion detection (needs lane A's file).
+  Owner Qs pending (batch with lane C): Q1 existing id vs new id; Q2 unseen install at step 2; Q3 UTC month.
