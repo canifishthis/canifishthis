@@ -127,18 +127,17 @@ export function WaterTitle({ name, palette, source = null, children }: {
   const place = useWaterPlace();
   return (
     // (T1483) with a place line the bar holds the room of a one-line name and a two-line place at this text size, so a part
-    // whose place wraps moves nothing below it (the T875 steps): the name is capped at that one line and the place at two, both
-    // with the system's ellipsis
+    // whose place wraps moves nothing below it (the T875 steps), and no word is cut
     <View testID="water-title"
           style={{ minHeight: place === null ? WATER_FRAME.titleHeight
                      : Math.max(WATER_FRAME.titleHeight, (TYPE.headerName.lineHeight + 2 * TYPE.metaSemi.lineHeight) * scale), paddingLeft: WATER_FRAME.gutter, paddingRight: 8, gap: 8,
                    flexDirection: "row", alignItems: "center" }}>
       {(source || where || place !== null) && name ? (
         <View style={{ flex: 1 }}>
-          <Text selectable accessibilityRole="header" numberOfLines={place !== null ? 1 : lines} maxFontSizeMultiplier={CAPPED_SCALE}
+          <Text selectable accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
                 style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
           {place !== null && (
-            <Text testID="water-place" numberOfLines={2} maxFontSizeMultiplier={CAPPED_SCALE}
+            <Text testID="water-place" maxFontSizeMultiplier={CAPPED_SCALE}
                   style={[TYPE.metaSemi, { color: palette.sub }]}>{place}</Text>
           )}
           {where && (

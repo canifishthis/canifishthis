@@ -96,10 +96,10 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
   return (
     <>
       {folded ? (
-        // (T1497) a 44 px press target (GEOMETRY.target) round the 28 px mark, which stands at the row's foot
+        // (T1497) a 44 px press target (MIN_HIT) round the 28 px mark, which stands at the row's foot
         <Pressable testID="map-credits-fold" accessibilityRole="button" accessibilityLabel={MAP_CHROME_WORDS.creditsFold} aria-expanded={false}
                    onPress={() => setFolded(false)}
-                   style={{ position: "absolute", right: row.wordsRight - (G.target - G.chip) / 2, bottom: row.badgeBottom, width: G.target, height: G.target,
+                   style={{ position: "absolute", right: row.wordsRight - (44 - G.chip) / 2, bottom: row.badgeBottom, width: 44, height: 44,
                             alignItems: "center", justifyContent: "flex-end" }}>
           {/* (T1497) a square frame and a drawn "i", ONE tone; drawn, so it is centred by its own sizes, not a font's line box */}
           <View aria-hidden pointerEvents="none" style={{ width: G.chip, height: G.chip, alignItems: "center", justifyContent: "center" }}>
