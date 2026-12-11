@@ -529,7 +529,8 @@ body {
 }
 /* a proposed split's confidence (owner 2026-10-27): how sure the proposer is of where it stands */
 .chip-tag.conf-high { background: #dcfce7; color: #166534; border: 1px solid #4ade80; }
-.chip-tag.conf-medium { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+.chip-tag.upcoming { white-space: nowrap; }
+.chip-tag.conf-medium, .chip-tag.upcoming { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
 .chip-tag.conf-low { background: #fee2e2; color: #991b1b; border: 1px solid #f87171; }
 .chip-tag.suggested { /* DFO: a suggested extent waits on this location (never applied) */
   background: #ede9fe;
