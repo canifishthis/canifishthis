@@ -102,6 +102,8 @@ export const openProbe = {
   stamp(ev: string, more: Record<string, unknown> = {}): void {
     if (g.__openProbe) console.log(`[info] ${JSON.stringify({ at: clockNow(), ev, ...more })}`);
   },
+  /** (T1535) a map says it drew (the Facts open's last step). */
+  drawn(): void { openProbe.stamp("map drawn"); },
   /** (T716) `[<tag>] {wall}` on the next drawn frame: an instant (epoch ms) the test bed sets beside the device clock. */
   instantOnFrame(tag: string): void {
     if (!g.__openProbe) return;

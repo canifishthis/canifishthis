@@ -24,7 +24,7 @@ export const factsOpen = {
     async function open(what) {
       d.logcatClear();
       for (let t = 1; ; t++) { try { ctx.flow('search', { Q: LAKE }); break; } catch (e) { if (t >= 3) throw e; await d.sleep(2000); } }   // poll interval: Maestro's typing into the field
-      ctx.flow('open-result', { LINE: ROW });
+      for (let t = 1; ; t++) { try { ctx.flow('open-result', { LINE: ROW }); break; } catch (e) { if (t >= 3) throw e; await d.sleep(3000); } }   // poll interval: the result list on a slow phone
       await ctx.timer(2500, 'the water opens on its Rules view and its pane shows');
       ctx.flow('tap-id', { ID: 'water-view-info' });     // a search opens on Rules: the Facts view is the next tap
       const end = Date.now() + 25_000;
