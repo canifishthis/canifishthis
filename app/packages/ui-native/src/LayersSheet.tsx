@@ -25,6 +25,7 @@ import { SectionHead } from "./SectionHead";
 import type { Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import { CoachSpot } from "./CoachMarks";
+import { SatelliteLayersRow } from "./corridors/SatelliteLayersRow";
 
 /** A legend swatch's colour, from the theme's map tokens (never restated): what the map draws for it. */
 export function legendColour(p: Palette, s: LegendSwatch): string {
@@ -74,6 +75,8 @@ export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
           {/* SATELLITE IS ONLINE-ONLY (owner 2026-10-21): the choice is kept, the map draws its own ground, and this
               says why until the imagery is back */}
           {vm.ground.note && <Fine palette={palette} testID="basemap-note">{vm.ground.note}</Fine>}
+          {/* (T1502) the open water's satellite place, next to the satellite choice (a phone's water Map tab only) */}
+          <SatelliteLayersRow palette={palette} leave={onClose} />
         </Section>
       )}
 

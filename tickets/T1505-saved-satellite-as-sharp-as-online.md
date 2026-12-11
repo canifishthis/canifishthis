@@ -1,10 +1,10 @@
 # T1505 — Saved satellite is as sharp as the online map where the engine allows (a sharper level beyond Close-up)
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS — 0.12.1. Built (same PR): layout A, Close-up + Standard side by side with river previews and the Space card (its phone bar has its own key words); Sharpest stays hidden until T1522.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1505 | saved satellite as sharp as Mapbox online: measure z16+ offline again, offer a sharper level if it exists | OPEN | — | all |
+| T1505 | saved satellite as sharp as Mapbox online: measure z16+ offline again, offer a sharper level if it exists | IN PROGRESS | — | second-agent review, then device pictures |
 
 Source: owner 2026-12-09 (after saving Chehalis River at Close-up, 0.12.0 Play internal, versionCode 52), verbatim:
 "Also the downloaded tiles (better quality ones) have worse quality then mapbox best quality for the Chehalis I

@@ -1,6 +1,6 @@
 /** The rows search's sheet draws (`sheetRows`), from what the reader picked and what search answered. Pure (a .tsx so the
  * T60 copy scan reads its words with the sheet's). */
-import { RECENT_MAX, SEARCH_BAR, SEARCH_FIND, nearCount, watersNear } from "@app/core";
+import { POINT_WORDS, RECENT_MAX, SEARCH_BAR, SEARCH_FIND, nearCount, watersNear, type PointResult } from "@app/core";
 import type { ItemId, NameHit, NearHit, PlaceHit } from "@app/data";
 import { resultGroups, type CutHit, type SearchPick, type SearchSession } from "@app/ui";
 
@@ -9,6 +9,8 @@ export type Row =
       /** Drawn on the places band — the heading of the places group. */
       band?: boolean }
   | { t: "place"; key: string; place: PlaceHit }
+  /** (T1482) the point the search text reads as */
+  | { t: "point"; key: string; point: PointResult }
   /** (T1425) `same`: the water's shared-name line, where another water has its name (null: none, or not read yet) */
   | { t: "water"; key: string; hit: NameHit; dup: boolean; same: string | null }
   /** (T927) a boundary place on a water: where its rules change */
@@ -38,6 +40,11 @@ export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly 
       rows.push({ t: "note", key: "none", text: watersNear(0, place.name) });
     for (const n of near) rows.push({ t: "near", key: `n:${n.item}`, near: n });
   } else if (s.typed) {
+    // (T1482) a point first: what the reader typed is a place on the map, and any water found stays below it
+    if (s.point) {
+      rows.push({ t: "head", key: "pth", label: POINT_WORDS.head });
+      rows.push({ t: "point", key: "pt", point: s.point });
+    }
     for (const g of resultGroups(s.results)) {
       if (g.kind === "places") {
         rows.push({ t: "head", key: "ph", label: g.title, right: g.note, place: true, band: true });

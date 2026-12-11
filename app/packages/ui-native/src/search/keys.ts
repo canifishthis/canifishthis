@@ -24,7 +24,7 @@ function stopsAt(rows: readonly Row[], pick: SearchPick): { stop: string; row: n
     // each stop once: a repeat would share its element id and trap ↓ (`stepStop` finds the first)
     const add = (stop: string) => { if (!stops.some((s) => s.stop === stop)) stops.push({ stop, row }); };
     if (r.t === "head") { if (r.back) add(r.key); }
-    else if (r.t === "place") add(r.key);
+    else if (r.t === "place" || r.t === "point") add(r.key);
     else if (r.t === "water" || r.t === "near") {
       add(r.key);
       const item = r.t === "water" ? r.hit.item : r.near.item;

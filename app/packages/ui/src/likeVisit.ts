@@ -35,6 +35,12 @@ export interface LikeDayVM {
   reasons: string[];
   /** (T819 item 9) the row's one line: the single biggest difference from the visit (core `likeBiggest`); null: none scored */
   lead: string | null;
+  /**
+   * (T1476) The predicted day's raw parts for the day pane: how many rated visits it rests on, the closest one, whether even
+   * that one is far, and the factor lines alone ("Rain in the 3 days before: 68.3 mm wetter"; the pane's rows). A later fish
+   * prediction gives its factors here in the same form. Absent: the one-visit mode.
+   */
+  spotDay?: { rests: number; closest: { stars: string; date: string; pct: number } | null; far: boolean; factors: string[] };
   /** The day said whole (a screen reader, a test). */
   label: string;
   /** What a tap shows: why flow is out (if it is), then each factor's line. */
@@ -106,6 +112,9 @@ function predictView(rated: VisitSpot[], unrated: number, f: LikeFetched, offlin
              reasons: predictReasons(p, now),
              lead: p.top ? likeBiggest(p.top.day.factors) : null,
              label: predictLabel(p, now),
+             spotDay: { rests: p.rests, far: p.far,
+                        closest: p.top ? { stars: starsText(p.top.rating), date: visitDateText(p.top.visitedAt, now), pct: p.top.day.score! } : null,
+                        factors: p.top ? p.top.day.factors.flatMap((f) => (f.plain === null ? [] : [f.plain])) : [] },
              why: p.top ? [...(p.top.day.note ? [p.top.day.note] : []), ...p.top.day.factors.map((x) => x.line),
                            ...(p.top.day.caveat ? [p.top.day.caveat] : [])] : [] };
   });

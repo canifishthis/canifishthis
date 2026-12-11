@@ -30,7 +30,7 @@ import { useCorridorSave } from "../corridors/useCorridorSave";
 import { useTestbedFlag } from "../testbedFlag";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
-import { SPACE, type Palette } from "../theme";
+import { MAP_EDGE, SPACE, type Palette } from "../theme";
 import { useCoachTarget } from "../CoachMarks";
 import { useBarFloor } from "./useBarFloor";
 import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
@@ -201,6 +201,10 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                      if (vm && (vm.selected.includes(sid) || vm.water.includes(sid))) act({ type: "section", sid });
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
                    }} />
+        {/* (T1502) the satellite's own place: a download button in the rail (the whole-water button is gone, T1497) */}
+        {dv && !save.panel && save.rail && (
+          <View style={{ position: "absolute", right: MAP_EDGE, bottom: MAP_EDGE }}>{save.rail}</View>
+        )}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}
         {!kept && vm?.pop && <MarkPop vm={vm} palette={palette} act={act} />}
       </View>
@@ -255,8 +259,6 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
       {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
       {steps(v, true)}
       <RegsButton regs={v.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} centred />
-      {/* (T1411, owner 2026-12-06) "Save satellite for offline" and the saved part's card stay on the short card */}
-      <View style={{ marginTop: SPACE.s1 }}>{save.bar}</View>
       <MoreAbout open={moreOpen} palette={palette} onPress={() => { if (moreOpen && v.list?.open) d.act({ type: "list" }); setMore(!moreOpen); }} />
       {moreOpen && (
         <View testID="water-map-more">
@@ -284,14 +286,11 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                 above "Show regulations" and the exit's place */}
             {split && steps(dv)}
             {!split && <Parts vm={dv} palette={palette} act={d.act} split={false} />}
-            {/* (T1411) "Save satellite for offline", under the parts (a phone's only) */}
-            {!split && save.bar}
             {/* (T582) which day the map's rules are for: a tab switch never changes the day silently */}
             {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
             {!split && steps(dv)}
             <RegsButton regs={dv.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} />
             {split && <Parts vm={dv} palette={palette} act={d.act} split />}
-            {split && save.bar}
           </>
         ) : dt ? (
           <>

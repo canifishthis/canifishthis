@@ -687,7 +687,9 @@ export function Shell(p: ShellProps) {
                        onClose={search.closeToField}
                        statusIndex={col.statusIndex} day={mapDay} total={counts?.waters}
                        recents={search.recents.list} onRecent={search.pickRecent} onClearRecents={search.recents.clear}
-                       active={search.keys.active} />
+                       active={search.keys.active}
+                       // (T1482) a typed point's "Add a spot here": the add flow at that point
+                       onAddSpot={rail.addAt} />
         )}
       </>
     ), search.closeToField, "top"),

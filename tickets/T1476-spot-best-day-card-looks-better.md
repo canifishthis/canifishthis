@@ -1,10 +1,10 @@
 # T1476 — Spot "best day" card: make it look better
 
-Status: OPEN — 0.12.1 (owner 2026-12-09: ticket for 0.12.1)
+Status: IN PROGRESS — 0.12.1. Built (same PR): score tiles and the summary + rows day pane, fed by `factorRow`/`factorTrend` so a later fish prediction can use it.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1476 | Spot "best day" card: make it look better | OPEN | — | all (Claude): proposal pictures, owner picks, build |
+| T1476 | Spot "best day" card: make it look better | IN PROGRESS | — | second-agent review, then device pictures |
 
 Source: owner 2026-12-09, phone screenshot of a spot's day forecast (`T1476-files/spot-day-forecast-phone.png`):
 "add ticket for 0.12.1 for making this look better".

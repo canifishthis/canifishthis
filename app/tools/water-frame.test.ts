@@ -39,6 +39,7 @@ const LISTED: Record<string, string> = {
   "water/WaterMapView.tsx: paddingLeft: 12": "the mark pop / chooser card's inside",
   "water/WaterMapView.tsx: paddingRight: 6": "the mark pop / chooser card's inside (its × button's slot)",
   "water/LeaveSheet.tsx: paddingHorizontal: SPACE.s4": "(T1483) the Go to X? confirm sheet's inside (a <Sheet>, over the map, not a view's gutter)",
+  "water/WaterMapView.tsx: right: MAP_EDGE": "(T1502) the satellite button's offset from the map's edge (a control on the map, not a view's gutter)",
 };
 const SPACING = /\b(?:(?:padding|margin)(?:Horizontal|Left|Right|Start|End)?|left|right|start|end)\s*:\s*[^,}\s]+/g;
 

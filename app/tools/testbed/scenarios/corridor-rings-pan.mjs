@@ -5,6 +5,7 @@
 //   node app/tools/testbed/run.mjs corridor-rings-pan        (session.sh --engine mapbox: the Mapbox AVD only)
 import path from 'node:path';
 import { coldStart, openWater, toMap } from './common.mjs';
+import { SAVE_SIZE_LINE } from '../lib/app-words.mjs';
 
 const Q = process.env.CORRIDOR_Q ?? 'Mamquam';
 const ROW = process.env.CORRIDOR_ROW ?? '.*Mamquam River.*';
@@ -27,9 +28,10 @@ export const corridorRingsPan = {
       ctx.flow('layers-satellite');
       ctx.flow('tap-text', { TEXT: 'Done' });
       await openWater(ctx, { q: Q, row: ROW, view: 'map' });
-      await ctx.until(() => ctx.hasId('corridor-save-open'), { ms: 20_000, what: 'the save row (corridor-save-open)' });
-      ctx.flow('tap-id', { ID: 'corridor-save-open' });
-      await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the window\'s size line' });
+      await ctx.until(() => ctx.hasId('satellite-home-rail'), { ms: 20_000, what: 'the save row (satellite-home-rail)' });
+      ctx.flow('tap-id', { ID: 'satellite-home-rail' });
+      ctx.flow('tap-id', { ID: 'satellite-block-main' });
+      await ctx.until(() => text().some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the window\'s size line' });
       await d.sleep(6000);
       const s = ring(/^Start of the part/), e = ring(/^End of the part/);
       if (!s || !e) throw new Error('the two rings are not on screen');
