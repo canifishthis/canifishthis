@@ -172,3 +172,10 @@ The owner's order (12-11): first every proposal, then build them in one big swee
 - Plain fixes left out of the sweep, and the small follow-ups: "yes to other small stuff". Build T1481, T1484-T1487, T1491, T1499, T1471, T1500, T1501, T1506, plus follow-ups (b) waterPlace, (c) the literals, (d) the B.C. SYNOPSIS badge width, (f) the iOS add-spot Next under the keyboard.
 - The look defaults: the owner flags any he dislikes while testing build 53; no flag means keep.
 - The owner is testing build 53 now. He asked about a new chat for the other 0.12.1 items; a prompt was given.
+
+## Owner 2026-12-11, build 53 test finds (filed in #835: T1531-T1536, note on T1501)
+Lanes started (not enqueued; one review at the end):
+- S (opus): T1531 Fraser save frames the wrong part of the river, plus T1501, the Corridors layer. Worktree wt-0121-sat.
+- K (opus): T1532 credits under the bottom cards and in the corner, plus T1533, the key info, as a PR. Also the T1534 and T1536 options on proposal/0121-r2 (pictures go to the owner as one batch). Worktree wt-0121-key.
+- P (sonnet): T1535 cold load (measure, then warm up) plus T1506. Worktree wt-0121-warm.
+Still to do: the plain fixes T1481, T1484-T1487, T1491, T1499, T1471, T1500, T1506 (now part of P), and follow-ups b, c, d, f.
