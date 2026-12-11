@@ -8,7 +8,9 @@ The gate-by-gate audit and the folded tickets' facts are in `gates.md`; two inde
 feeds worker, prod signals: notes on each step), `budgets.md` (line budgets) and `estimates.md` (gains per kind of PR), `parallel.md` (many agents at once).
 
 **Order (owner 12-09): "ci/cd first then the data build right after then 0.12.1"**: steps 0-10, then step 13 (data
-build), then 0.12.1, whose prod release carries step 11.
+build), then 0.12.1, whose prod release carries step 11. **Changed 12-11 (owner): step 13 and 0.12.1's UI run side by
+side, each in its own chat:** "both could start now but in different chats. ui can just focus on getting all proposals needed first then in a big sweep it can implement them then we can do a test internal release for me to look at with the new sped up release for internal? that way it will test that too for testing." So: the UI chat gets every proposal picked first, builds them in one sweep;
+then one internal rc (`make rc`) on the sped-up data build tests both.
 
 ## 1. The finding
 
