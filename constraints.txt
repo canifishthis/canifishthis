@@ -60,7 +60,7 @@ pyclipper==1.4.0
 pycparser==3.0
 pydantic==2.13.4
 pydantic_core==2.46.4
-pyee==13.0.1
+pyee==16.1.0
 Pygments==2.20.0
 pymupdf==2.2
 pymupdf4llm==2.2
