@@ -306,9 +306,6 @@ export const CONDITIONS_WORDS = {
    */
   /** (T985 #4) the date bar's handle and the axis strip: their spoken names and the strip's words */
   scrub: { handle: "Date bar", earlier: "Earlier", later: "Later", axis: "Move along the chart", axisHint: "Drag to move along the chart" },
-  /** (T1511, owner 2026-12-10: "stronger fills") how strongly the two range shades are drawn, in the plot and in the key alike:
-   *  the 10th-90th band, then the middle half (twice as dark) */
-  rangeFill: { band: 0.12, middle: 0.26 },
   /** (T1511) the hint sits on its own line under the chart (owner: "own line under chart"), whole at any text size */
   zoomHint: {
     touch: "Pinch to zoom. Tap or drag the bar to read values.",

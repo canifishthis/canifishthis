@@ -429,6 +429,12 @@ export const DARK: Palette = paletteFor("dark");
  */
 export const CVD: Palette = paletteFor("cvd");
 
+/**
+ * (T1511, owner 2026-12-10: "stronger fills") how strongly the chart's two range shades are drawn, in ink: the 10th-90th
+ * band, then the middle half laid over it. The plot and its key both read these, so the key's squares are the plot's.
+ */
+export const RANGE_FILL = { band: 0.12, middle: 0.26 } as const;
+
 export const THEMES = { light: LIGHT, dark: DARK, cvd: CVD } as const;
 export type ThemeName = keyof typeof THEMES;
 

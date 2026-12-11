@@ -24,7 +24,7 @@ import Svg, { Circle, ClipPath, Defs, G, Line, Path, Rect, Text as SvgText } fro
 import { chartPointer, useChartHover, useChartWheel } from "./chartInput";
 import { TYPE } from "./type";
 import { SwipeShield } from "./ViewSwipe";
-import { SPACE, type Palette } from "./theme";
+import { RANGE_FILL, SPACE, type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 
 /** The axis labels' size: the chart is built at the width it is drawn, so a label is drawn at its own size. */
@@ -91,9 +91,9 @@ export function Hydrograph({ shape, palette, colour, label, unit,
         </G>
         <G clipPath={windowed ? `url(#${clip})` : undefined}>
         {/* widest envelope first: min-max, then 10th-90th, then the middle half */}
-        {shape.envelopes.map((e, i) => (
-          <Path key={`e${i}`} d={e.d} fill={palette.ink}
-                fillOpacity={i === 0 ? CONDITIONS_WORDS.rangeFill.band : CONDITIONS_WORDS.rangeFill.middle} />
+        {shape.envelopes.map((e) => (
+          <Path key={`e${e.band}`} d={e.d} fill={palette.ink}
+                fillOpacity={e.band === "wide" ? RANGE_FILL.band : RANGE_FILL.middle} />
         ))}
         {/* EARLIER YEARS, thin and quiet. Each is a real year of record, so they are lines
             rather than another band — a reader comparing this summer with last one needs to
@@ -105,7 +105,7 @@ export function Hydrograph({ shape, palette, colour, label, unit,
         ))}
         {shape.median !== "" && (
           <Path d={shape.median} fill="none" stroke={palette.sub}
-                strokeWidth={1.2} strokeDasharray="5,4" />
+                strokeWidth={1.2} strokeDasharray={MEDIAN_DASH} />
         )}
         {shape.line !== "" && (
           <Path d={shape.line} fill="none" stroke={colour} strokeWidth={2.4}
@@ -221,7 +221,7 @@ export function Hydrograph({ shape, palette, colour, label, unit,
             <Key palette={palette} label={CONDITIONS_WORDS.key.middleHalf} swatch="fill" colour={palette.ink} />
             <Key palette={palette} label={CONDITIONS_WORDS.key.band} swatch="faintfill"
                  colour={palette.ink} />
-            <Key palette={palette} label={CONDITIONS_WORDS.key.median} swatch="dash" colour={palette.sub} />
+            <Key palette={palette} label={CONDITIONS_WORDS.key.median} swatch="dash" colour={palette.sub} dash={MEDIAN_DASH} />
           </>
         )}
         {shape.envelopes.length === 0 && (
@@ -412,6 +412,9 @@ function Key({ palette, label, swatch, colour, dash }: {
 }
 
 /** A key entry's mark alone: a line, a dash (as the trace is drawn), or a fill. A toggle chip carries it before its words. */
+/** The median line's dash, in the plot and in its key alike. */
+const MEDIAN_DASH = "5,4";
+
 function KeyMark({ swatch, colour, dash }: { swatch: "line" | "dash" | "fill" | "faintfill"; colour: string; dash?: string }) {
   return (
       <View style={{ width: dash ? 24 : 16, height: 9, justifyContent: "center" }}>
@@ -421,8 +424,15 @@ function KeyMark({ swatch, colour, dash }: { swatch: "line" | "dash" | "fill" | 
             <Line x1={1} y1={2} x2={23} y2={2} stroke={colour} strokeWidth={2} strokeDasharray={dash} strokeLinecap="round" />
           </Svg>
         ) : swatch === "fill" || swatch === "faintfill" ? (
-          <View style={{ height: 9, backgroundColor: colour,
-                         opacity: swatch === "fill" ? CONDITIONS_WORDS.rangeFill.middle : CONDITIONS_WORDS.rangeFill.band }} />
+          // the plot lays the middle half over the 10th-90th band, so its square is drawn the same way
+          <View style={{ height: 9 }}>
+            <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colour,
+                           opacity: RANGE_FILL.band }} />
+            {swatch === "fill" && (
+              <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colour,
+                             opacity: RANGE_FILL.middle }} />
+            )}
+          </View>
         ) : (
           <View style={{ height: 0, borderTopWidth: 2, borderTopColor: colour,
                          borderStyle: swatch === "dash" ? "dashed" : "solid" }} />
