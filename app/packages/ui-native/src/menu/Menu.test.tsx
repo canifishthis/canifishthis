@@ -369,6 +369,12 @@ describe("a page", () => {
     render(<App out={out} />);
     pick("menu-item-about");
     expect(text("about-not-official")).toBe(MENU_WORDS.about.notOfficial);
+    expect(MENU_WORDS.about.notOfficial).not.toContain("affiliated");   // (T790 item 6) that sentence moved to the foot note
+    // (T790 item 6) the quiet foot note, whole, and last on the page: after the versions
+    expect(text("about-not-gov")).toBe("This app is not from the government. The Province of British Columbia and Fisheries and "
+      + "Oceans Canada (DFO) did not make it, check it or pay for it.");
+    const foot = screen.getByTestId("about-not-gov");
+    expect(screen.getAllByTestId(/^about-version-/).every((e) => e.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     expect(screen.getAllByTestId(/^about-version-/).map((e) => e.textContent)).toEqual(
       ["1.2.0 (34)", "Development bundle", "d768d6e135e62b99.c9f9604f12bf", "Not stated"]);
     press("Open the official Synopsis");

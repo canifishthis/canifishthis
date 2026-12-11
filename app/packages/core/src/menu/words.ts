@@ -2,8 +2,8 @@
 import { CREDITS, PUBLISHERS } from "../sources.generated";
 
 /**
- * (T1163 G15) THE NON-AFFILIATION SENTENCE: said on About (`about.notOfficial`) and on the first-run notice
- * (`LEGAL_WORDS.firstRun`). The store listing (`store-listing/full-description.txt`) says the same with the app's name as
+ * (T1163 G15) THE NON-AFFILIATION SENTENCE: said on the first-run notice (`LEGAL_WORDS.firstRun`); About says
+ * its own plainer note, `about.notGov` (T790). The store listing (`store-listing/full-description.txt`) says the same with the app's name as
  * the subject; `tools/not-affiliated.test.ts` holds the two together.
  */
 export const NOT_AFFILIATED =
@@ -95,7 +95,10 @@ export const MENU_WORDS = {
       + "lake to see what the regulations allow there on the day you choose. You also see what the water is doing.",
     notOfficial: "This app is not the official regulations. It is built from the B.C. Freshwater Fishing Regulations "
       + "Synopsis and other public sources, and it can be wrong or out of date. The Synopsis, the Province's in-season "
-      + "changes and federal notices are the law: check them before you fish. Nothing in this app is legal advice. " + NOT_AFFILIATED,
+      + "changes and federal notices are the law: check them before you fish. Nothing in this app is legal advice.",
+    /** (T790 item 6, owner pick C 2026-12-11) the quiet note at the foot of About; the first-run notice keeps `NOT_AFFILIATED` */
+    notGov: "This app is not from the government. The Province of British Columbia and Fisheries and Oceans Canada (DFO) "
+      + "did not make it, check it or pay for it.",
     official: "Open the official Synopsis",
     versions: "Versions",
     app: "Version",
