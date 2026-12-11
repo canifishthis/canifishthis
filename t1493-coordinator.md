@@ -28,12 +28,9 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
 - #788 (lane O) MERGED 23:17: jobs per PR head 35 → 31 (docs 7 → 4: commits/actionlint+zizmor/gitleaks now steps of
   ci-fast, still fail docs ok; mutation 2 → 1, PR only for AGENTS 33). Kept: CodeQL c-cpp (memorytrim.cpp, default
   setup), ci-ok jobs, changes/ok chain, shards. Trade-off: actionlint/zizmor no longer on push to main. Still 31 > 20:
-  next levers are fewer, longer shards (each pays ~50 s setup) or GitHub Team (60 concurrent jobs; owner's money).
+  next lever: fewer, longer shards (each pays ~50 s setup); no GitHub Team (owner).
 
-- Lane P (Opus, wt-t1493-p, ci/T1493-pr-builds; started 12-10): Next 1, PR builds `x.y.z-prN.k` to Play internal +
-  TestFlight internal from the counter, no tag, PR comment; ASC highest as the iOS floor. No real builds in the lane;
-  coordinator reviews (sensitive: second review) and enqueues.
-
+- Lane P: #789 MERGED 12-11 (PR builds; second review's 8 fixes in; `sed -i` Linux fix).
 - Lane Q done 12-11 (owner "we want them to touch down too"): #781 #726 MERGED; #724 #728 CLOSED (already on main:
   d339ed5dd; 38cf16728 + ef6083d78); #723 (4 test-bed files) and #792 (T1480 DONE) QUEUED, merge on their own.
   Local branch wip/T1483-sweep-scenarios holds an unpushed test-bed commit (c9931cd88) from #726's branch: ask/ticket.
@@ -42,7 +39,7 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
 ## Owner answers 12-10
 - #770 lands despite local red-then-green 16.7 %/12.5 % (CI 0.15 %): "Land now".
 - Step 8 rest: "What to test" from commits on INTERNAL tracks only (Play notes back to changelog bullets before a
-  promote to Closed). Private R2 rc copies: "later make sure to ticket it" → T1521 POSTPONED (#790 queued).
+  promote to Closed). Private R2 rc copies: "later make sure to ticket it" → T1521 POSTPONED (#790 merged).
 - GitHub paid plans: "i dont want github paid" (12-10). Step 2's lever is fewer, longer shards only.
 - 7 Google API keys in public history (Jan 2026 parser scripts): "Already revoked"; allowlisted in .gitleaks.toml.
 
