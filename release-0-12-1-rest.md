@@ -47,3 +47,6 @@ Lanes A-D (perf, tooling, T1462 + T1413 data lines, T1386 worker/switch) run in 
   then phone pictures (Android + iOS) of the card; docs/ios/APP-STORE-SUBMISSION.md keeps the old "not
   affiliated" wording (owner 12-11: "i think it has same meaning so okay?": leave it; store listing uses it too). Remove worktrees wt-0121-rest-{picks,prop,build}
   after merge (prop branch kept as reference until the card is wired).
+- 12-11 (after VS Code restart): lanes chat's #824 wires PausedMap (MapScreen + MiniMap via useHeldStep; Key +
+  fish buttons hidden; checked, matches the picks). #824 was OPEN, auto-merge not armed. This chat waits for its
+  merge, then shoots the card on Android + iOS (heavy.sh; step 3 and step 2, light + dark), then closes.
