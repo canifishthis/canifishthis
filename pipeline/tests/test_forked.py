@@ -84,3 +84,53 @@ def test_fork_off_runs_at_join(tmp_path, monkeypatch, capfd):
 def test_large_output_does_not_block(tmp_path, capfd):
     Forked(lambda: print("x" * 500_000), fork=True).join()
     assert len(capfd.readouterr().out) == 500_001
+
+
+def test_a_hung_child_is_killed_and_run_here(tmp_path, monkeypatch, capfd):
+    """(second review) a child that never answers: killed after JOIN_TIMEOUT_S, the check runs in the parent."""
+    import time
+    monkeypatch.setattr(forked, "JOIN_TIMEOUT_S", 1.0)
+    calls = []
+
+    def fn():
+        if os.getpid() != parent:
+            time.sleep(60)
+        calls.append(1)
+        print("  gate: ran")
+    parent = os.getpid()
+    f = Forked(fn, fork=True)
+    pid = f.pid
+    t = time.monotonic()
+    f.join()
+    assert time.monotonic() - t < 10
+    assert calls == [1]
+    assert "gate: ran" in capfd.readouterr().out
+    with pytest.raises(ChildProcessError):
+        os.waitpid(pid, os.WNOHANG)
+
+
+def test_cancel_kills_and_reaps_the_child(tmp_path):
+    """(second review) the build failed before join: the child is gone and writes nothing after."""
+    import time
+
+    def fn():
+        time.sleep(5)
+        (tmp_path / "late.json").write_text("x")
+    f = Forked(fn, fork=True)
+    pid = f.pid
+    f.cancel()
+    assert f.pid is None
+    with pytest.raises(ChildProcessError):
+        os.waitpid(pid, os.WNOHANG)
+    time.sleep(6)
+    assert not (tmp_path / "late.json").exists()
+    f.cancel()                                   # twice: nothing
+
+
+def test_gc_is_frozen_only_while_the_child_runs(tmp_path):
+    import gc
+    gc.unfreeze()
+    f = Forked(_check(tmp_path), fork=True)
+    assert gc.get_freeze_count() > 0
+    f.join()
+    assert gc.get_freeze_count() == 0

@@ -544,16 +544,21 @@ def main(argv: list[str] | None = None) -> None:
     b.input_hashes = _inputs.digests(_inputs.build_paths(args))
     git_at_start = _inputs.git_state()              # (T1171) the commit it is built from, with the input digests
     _inputs.clear_complete(args.out)                # T547 §4: a build that dies here leaves no marker
-    load_fwa(b)
-    build_graph(b)
-    add_waters(b)
-    gauge_cuts(b)           # (T1242) before the prune: the creek-less loop pass resolves the cuts to keep their loops
-    prune_graph(b)
-    sectionize(b)
-    build_registry(b)
-    if getattr(b, "area_gate", None) is not None:   # (T1493 A5) the area-cut gate's child: its words, its verdict
-        b.area_gate.join()
-        b.area_gate = None
+    try:
+        load_fwa(b)
+        build_graph(b)
+        add_waters(b)
+        gauge_cuts(b)       # (T1242) before the prune: the creek-less loop pass resolves the cuts to keep their loops
+        prune_graph(b)
+        sectionize(b)
+        build_registry(b)
+        if getattr(b, "area_gate", None) is not None:   # (T1493 A5) the area-cut gate's child: its words, its verdict
+            b.area_gate.join()
+    except BaseException:   # (T1493 A5) a build that fails before the join leaves no child behind
+        if getattr(b, "area_gate", None) is not None:
+            b.area_gate.cancel()
+        raise
+    b.area_gate = None
     write_graph(b)          # T678 plan 5: after the registry, so graph.pkl carries the tidal owner on its nodes
     write_sidecars(b)
     # (T1171) every module, code file and config value is read by now; `pipeline release` refuses an atlas whose code
