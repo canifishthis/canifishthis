@@ -1245,13 +1245,14 @@ def cut_curated(b: _Build) -> None:
         split_graph_at(graph, geoms, other_pts, fid_index,
                        applied=applied_splits, aliased=aliased_splits)
         if area_pts:
-            from pipeline.atlas.splits.anchors import _target_blks
+            from pipeline.atlas.splits.anchors import ChainIndex, _target_blks
             from pipeline.atlas.splits.border import mark_inside_area
+            index = ChainIndex(chains)
             split_graph_at(graph, geoms, area_pts, fid_index, applied=applied_splits)
             for s in splits:
                 poly = (area_polys or {}).get(s.anchor.area_name) if s.anchor.type == AnchorType.area_boundary else None
                 if poly is not None:
-                    blks = set(_target_blks(s, chains, descendants=s.anchor.wsc_descendants))
+                    blks = set(_target_blks(s, chains, descendants=s.anchor.wsc_descendants, index=index))
                     marked = mark_inside_area(graph, geoms, poly, s.label, blks=blks)
                     print(f"  area '{s.label}': cut {sum(1 for p in area_pts if p.split_id == s.id)} "
                           f"crossing(s), flagged {marked} inside piece(s)")

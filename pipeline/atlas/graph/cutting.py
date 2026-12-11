@@ -44,6 +44,13 @@ def line_coords_2d(geom: Any) -> list[tuple[float, float]]:
 
 def blk_endpoints(geom: Any) -> tuple[Optional[str], Optional[str]]:
     """(down_node, up_node): coords[0]=mouth(down), coords[-1]=source(up)."""
+    if isinstance(geom, LineString):
+        # (T1493 step 13) the two ends only: `line_coords_2d` copied every vertex of ~1.2 M lines to read two;
+        # the same floats, so the same ids
+        c = geom.coords
+        if len(c) < 2:
+            return (None, None)
+        return (endpoint_id(float(c[0][0]), float(c[0][1])), endpoint_id(float(c[-1][0]), float(c[-1][1])))
     coords = line_coords_2d(geom)
     if len(coords) < 2:
         return (None, None)
