@@ -12,7 +12,7 @@
  *   `everyMs` (30 min) unless forced; a failed ask changes nothing and is never reported (offline is the environment's).
  * Platform-free: the app hands in fetch, the id and a small text store.
  */
-import { GUARD_OPEN, mapGuardView, parseGuardAnswer, reportFailure, type GuardAnswer, type MapGuardView } from "@app/core";
+import { environmentError, GUARD_OPEN, mapGuardView, parseGuardAnswer, reportFailure, type GuardAnswer, type MapGuardView } from "@app/core";
 
 export interface MapGuardStoreText { read(): string | null; write(text: string): void }
 
@@ -58,7 +58,7 @@ export function createMapGuard(o: {
       had = j.had === true;
     }
   } catch (e) { reportFailure(e); kept = null; }   // our own small file, unreadable: reported, the next ask replaces it
-  if (fresh) { try { had = o.hadBefore?.() === true; } catch { had = false; } }
+  if (fresh) { try { had = o.hadBefore?.() === true; } catch (e) { reportFailure(e); had = false; } }
   const save = () => { try { o.store.write(JSON.stringify({ ...(kept ? { step: kept.step, admitted: kept.admitted, at: kept.at } : {}), ...(had ? { had: true } : {}) })); } catch (e) { reportFailure(e); } };
   if (fresh) save();   // decided once: a later first-run notice never makes a new install look old
   let done = kept !== null || o.url === null;
@@ -67,14 +67,17 @@ export function createMapGuard(o: {
   const subs = new Set<() => void>();
   const tell = () => { for (const f of [...subs]) f(); };
   const ask = async (): Promise<void> => {
+    // offline or the worker unreachable is the environment's (`reportFailure` filters it: shown nowhere, never reported); the kept answer stands
+    let res: Response;
+    try { res = await o.fetch(o.url!, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(had ? { id: o.id, had: true } : { id: o.id }) }); }
+    catch (e) { reportFailure(e instanceof Error ? environmentError(e) : e); return; }
+    if (res.status < 200 || res.status >= 300) return;   // 429 / 503 / 5xx: the worker is busy or down: the kept answer stands
     try {
-      const res = await o.fetch(o.url!, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(had ? { id: o.id, had: true } : { id: o.id }) });
-      if (res.status < 200 || res.status >= 300) return;   // 429 / 503 / 5xx: the worker is busy or down: the kept answer stands
       const a = parseGuardAnswer(await res.json(), now());
       if (!a) { reportFailure(new Error("the map guard's answer is not one")); return; }
       kept = a;
       save();
-    } catch { /* offline or the worker unreachable: the environment's, never reported; the kept answer stands */ }
+    } catch (e) { reportFailure(e); }   // an answer that does not read: reported (everything stays on, as with no answer)
   };
   const settle = () => { if (!done) { done = true; tell(); } };
   return {

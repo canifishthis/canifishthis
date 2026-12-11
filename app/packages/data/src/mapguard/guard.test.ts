@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { setFailureSink } from "@app/core";
 import { createMapGuard } from "./guard";
 
 const store = (t: string | null = null) => { const s = { t, read: () => s.t, write: (x: string) => { s.t = x; } }; return s; };
@@ -103,6 +104,27 @@ describe("(T1386) the phone's half of the Mapbox usage guard", () => {
     const later = createMapGuard({ url: URL, fetch: answer(2, false), id: "x", store: fresh, hadBefore: () => true });   // first-run notice accepted since
     await later.start();
     expect(later.view().held).toBe("closed");
+  });
+
+  it("falls back to everything on AND reports what is not the environment's: an answer that will not read, a kept file that is junk; offline is not reported", async () => {
+    const seen: unknown[] = [];
+    const undo = setFailureSink((e) => { seen.push(e); });
+    try {
+      const junk = createMapGuard({ url: URL, fetch: async () => new Response("<html>", { status: 200 }), id: "0123456789abcdef", store: store() });
+      await junk.start();
+      expect(junk.view().map).toBe(true);
+      expect(seen).toHaveLength(1);
+      const wrong = createMapGuard({ url: URL, fetch: async () => new Response(JSON.stringify({ ok: true, step: 9, admitted: true }), { status: 200 }), id: "0123456789abcdef", store: store() });
+      await wrong.start();
+      expect(seen).toHaveLength(2);
+      const bad = createMapGuard({ url: URL, fetch: answer(0), id: "0123456789abcdef", store: store("{not json") });
+      expect(bad.view().map).toBe(true);
+      expect(seen).toHaveLength(3);
+      const off = createMapGuard({ url: URL, fetch: async () => { throw new TypeError("Network request failed"); }, id: "0123456789abcdef", store: store() });
+      await off.start();
+      expect(off.view().map).toBe(true);
+      expect(seen).toHaveLength(3);   // offline: the environment's, never reported
+    } finally { undo(); }
   });
 
   it("no worker address (the web): nothing is asked, everything stays on", async () => {
