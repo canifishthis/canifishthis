@@ -120,6 +120,8 @@ describe("(T1297) no map without a chart: a lake with no depth lines, and a stre
 });
 
 describe("(T1332, M2) a lake's public access points on its pinned map", () => {
+  // (T1536 A) the key is on the map, behind its Key button
+  const openKey = () => fireEvent.click(screen.getByTestId("info-depth-map-map-key").querySelector("[data-testid=map-key-chip]")!);
   const facts = (access_points: unknown[]) => ({ species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [],
     lake: null, access: null, access_osm: null, falls_osm: [], fishways: [], access_points });
   const POINTS = [
@@ -130,6 +132,7 @@ describe("(T1332, M2) a lake's public access points on its pinned map", () => {
     held.facts = facts(POINTS);
     mount(source("lake", [13]));
     expect((await screen.findByTestId("mini-map-access")).textContent).toBe("launch,camp");
+    openKey();
     expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label")).toBe("On the map: boat launch, campground");
     expect(screen.getByLabelText("Map of this lake: its public launches, docks and campgrounds")).toBeTruthy();
     expect(screen.queryByTestId("info-show-on-map")).toBeNull();
@@ -155,6 +158,7 @@ describe("(T1332, M2) a lake's public access points on its pinned map", () => {
     held.facts = facts([...POINTS, PRIVATE]);
     mount(source("lake", [13]));
     expect((await screen.findByTestId("mini-map-access")).textContent).toBe("launch,camp,launch");
+    openKey();
     expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label"))
       .toBe("On the map: boat launch, campground, may be private");
     expect(screen.getByLabelText("Map of this lake: its public launches, docks and campgrounds, and some that may be private")).toBeTruthy();
@@ -166,6 +170,7 @@ describe("(T1332, M2) a lake's public access points on its pinned map", () => {
     mount(source("lake", [13]));
     expect((await screen.findByTestId("info-tiles-caption")).textContent)
       .toBe("A boat launch here may be private. The boat launch is next to private land. † © OpenStreetMap contributors.");
+    openKey();
     expect((await screen.findByTestId("info-depth-map-access-key-private")).textContent).toBe("may be private");
     expect(screen.getByLabelText("Map of this lake: boat launches, docks or marinas that may be private")).toBeTruthy();
   });

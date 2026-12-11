@@ -66,10 +66,11 @@ describe("the Info foot's body", () => {
     }
   });
 
-  it("(T1534 A) the open key floats over the Runs card, never in the flow: opening it moves nothing", () => {
-    render(at(<InfoFoot col={info("runs")} palette={LIGHT} theme="light" />));
+  it("(T1534 A) the open key stands over the Runs card in the foot, the bar still last: opening it never moves the bar", () => {
+    const { container } = render(at(<InfoFoot col={info("runs")} palette={LIGHT} theme="light" />));
     fireEvent.click(screen.getByTestId("map-key-chip"));
-    const over = screen.getByTestId("map-key-card").closest("[data-testid=foot-over]") as HTMLElement;
-    expect([over.style.position, over.style.bottom]).toEqual(["absolute", "100%"]);
+    const ids = [...container.querySelectorAll("[data-testid=foot-over], [data-testid=info-foot-body], [data-testid=foot-line]")].map((e) => e.getAttribute("data-testid"));
+    expect(ids).toEqual(["foot-over", "info-foot-body", "foot-line"]);
+    expect(screen.getByTestId("map-key-card").closest("[data-testid=foot-over]")).not.toBeNull();
   });
 });

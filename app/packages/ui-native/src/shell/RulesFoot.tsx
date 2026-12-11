@@ -18,7 +18,7 @@ import { legendColour } from "../LayersSheet";
 import { LEGEND_TEXT, TYPE } from "../type";
 import { onSatellite, satelliteKeyEdge, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
-import { FootLine } from "./FootLine";
+import { FootLine, KeyOver } from "./FootLine";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { useHeldStep } from "../heldMap";
 import { RegsLayerStrip } from "./RegsLayerStrip";
@@ -132,10 +132,13 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
   const lead = salmon ? salmonLegend().slice(0, 3).map((r) => salmonStatusColour(theme, r.status, sat))
                       : (["own", "base", "closed"] as const).map((s) => palette.waterStatus[s]);
   return (
-    <FootLine onHeight={onLine} palette={palette} card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} /> : undefined}>
+    <>
+    <KeyOver card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} /> : undefined} />
+    <FootLine onHeight={onLine} palette={palette}>
       <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} lead={lead}
                   isolated={isolated} onShowAll={() => { if (cls != null) col.isolate(cls); }} />
       {strip}
     </FootLine>
+    </>
   );
 }
