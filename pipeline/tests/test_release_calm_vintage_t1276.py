@@ -7,6 +7,7 @@ with (`tiles.compatible`), and keeps the sid-space wildcard (P18: no re-download
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -14,6 +15,7 @@ from pipeline.deliver.release import manifest as MAN
 from pipeline.deliver.release.manifest import tiles_block
 from pipeline.deliver.release.rebase import release_id, said_of
 from pipeline.deliver.tiles import calm as CALM
+from pipeline.deliver.release import published_tiles as PT
 
 H = "d768d6e135e62b99"
 CUR, OLD = f"{H}.c9f9604f12bf", f"{H}.ffac7c1eb56e"
@@ -32,13 +34,19 @@ def _set(root, v, hidden=None):
     return d
 
 
-def _published(root, *versions, compatible=None):
-    """(T1462) A kept release manifest per tile version, naming it as `tiles.current` (what a phone may hold)."""
-    for i, v in enumerate(versions):
-        d = root / f"r-pub{i}{v[-4:]}"
-        d.mkdir(parents=True)
-        t = {"current": {"id": v}, "compatible": compatible or [f"{v.split('.')[0]}.*"]}
-        (d / "manifest.json").write_text(json.dumps({"tiles": t}))
+@pytest.fixture(autouse=True)
+def record(tmp_path, monkeypatch):
+    """(T1462) the committed published-tiles record, as a test's own file: empty until `_published` records a build."""
+    f = tmp_path / "published_tiles.json"
+    PT.dump({}, f)
+    monkeypatch.setattr(PT, "RECORD", f)
+    return f
+
+
+def _published(root, *versions):
+    """(T1462) the release flow's step for each version: recorded with what its folder says it hides (None: no record)."""
+    for v in versions:
+        PT.dump(PT.add(PT.load(), v, CALM.read_record(root / "tiles" / v)))
 
 
 def _tiles(tmp_path, v, hidden):
@@ -127,45 +135,65 @@ def test_the_release_id_covers_a_narrowed_list_and_recomputes(tmp_path, narrow):
     assert ("compatible" in said_of(m)) is narrow
 
 
-# (T1462, owner 2026-12-07 "Published releases") the builds judged are the ones published releases named, never the
-# local tile folders: the same release root with an extra or a missing local folder gives the same list, so the same id.
+# (T1462, owner 2026-12-07 "Published releases") the builds judged, and what each hides, come only from the committed
+# record: the same release root with an extra local folder, a deleted folder or an unpublished local cut gives the same
+# list, so the same id; a build recorded with no hidden set narrows.
 
-UNNAMED = f"{H}.0badf01de000"
+UNPUBLISHED = f"{H}.0badf01de000"
 
 
 @pytest.mark.parametrize("old_hidden", [[5, 7], [5], None])
-def test_an_extra_or_missing_local_tile_folder_gives_the_same_list(tmp_path, old_hidden):
-    def run(root, *, extra=False, old_folder=True):
-        rel = root / "release"
-        if old_folder:
-            _set(rel, OLD, hidden=old_hidden)
-        if extra:
-            _set(rel, UNNAMED, hidden=[5, 7, 9])            # a local build no release named: hides more than proven
-        _set(rel, CUR, hidden=[5])
-        _published(rel, OLD)
-        return tiles_block(rel, H, _tiles(root, CUR, [5])).get("compatible")
-    base = run(tmp_path / "a", old_folder=True)
-    assert run(tmp_path / "b", extra=True) == base          # an extra folder never narrows the list
-    assert base == (None if old_hidden == [5] else [CUR])
-    if old_hidden != [5]:                                   # an unproven named build stays unproven with no folder:
-        assert run(tmp_path / "c", old_folder=False) == base    # a clean-up never widens what phones may pair
-
-
-def test_a_named_build_whose_folder_is_gone_counts_as_unproven(tmp_path):
-    """A build a release manifest named stays judged after its local folder is deleted, but its record was in that folder:
-    with none it proves nothing and the list narrows. KNOWN GAP (T1462 review 2026-12-11): a proven build's folder deleted
-    still moves the id; the fix needs the hidden sets from a published record, not a local folder (T1462, open)."""
+def test_local_folders_never_move_the_list(tmp_path, old_hidden):
     rel = tmp_path / "release"
+    _set(rel, OLD, hidden=old_hidden)
     _set(rel, CUR, hidden=[5])
     _published(rel, OLD)
+    meta = _tiles(tmp_path, CUR, [5])
+    base = tiles_block(rel, H, meta).get("compatible")
+    assert base == (None if old_hidden == [5] else [CUR])
+    # an extra local tile folder, hiding more than proven
+    _set(rel, UNPUBLISHED, hidden=[5, 7, 9])
+    assert tiles_block(rel, H, meta).get("compatible") == base
+    # an unpublished local release cut naming it
+    cut = rel / "r-localcut0001"
+    cut.mkdir()
+    (cut / "manifest.json").write_text(json.dumps({"tiles": {"current": {"id": UNPUBLISHED}}}))
+    assert tiles_block(rel, H, meta).get("compatible") == base
+    # the published build's folder deleted (a local clean-up)
+    import shutil
+    shutil.rmtree(rel / "tiles" / OLD)
+    assert tiles_block(rel, H, meta).get("compatible") == base
+
+
+def test_a_build_recorded_with_no_hidden_set_narrows(tmp_path):
+    rel = tmp_path / "release"
+    _set(rel, CUR, hidden=[5])
+    PT.dump({OLD: None})
     assert tiles_block(rel, H, _tiles(tmp_path, CUR, [5]))["compatible"] == [CUR]
 
 
-def test_exact_ids_of_a_narrowed_published_list_are_judged_too(tmp_path):
+def test_the_release_flows_step_records_the_current_build_once_and_never_changes_it(tmp_path, record):
     rel = tmp_path / "release"
     _set(rel, CUR, hidden=[5])
-    _set(rel, UNNAMED, hidden=[5, 7])
-    _published(rel, OLD, compatible=[OLD, UNNAMED])
-    _set(rel, OLD, hidden=[5])
-    assert MAN.published_tile_ids(rel, H) == sorted([OLD, UNNAMED])
-    assert tiles_block(rel, H, _tiles(tmp_path, CUR, [5]))["compatible"] == [CUR, OLD]
+    r = rel / "r-abc"
+    r.mkdir()
+    (r / "manifest.json").write_text(json.dumps({"tiles": {"current": {"id": CUR}}}))
+    assert PT.add_release(r) is True
+    assert PT.add_release(r) is False                       # a rerun of the same release: nothing to commit
+    assert PT.load() == {CUR: frozenset({5})}
+    with pytest.raises(SystemExit, match="never changes"):
+        PT.add(PT.load(), CUR, frozenset({5, 7}))
+    (r / "manifest.json").write_text(json.dumps({"tiles": {"current": {"id": OLD}}}))
+    with pytest.raises(SystemExit, match="is missing"):     # a release naming tiles it does not hold stops
+        PT.add_release(r)
+    record.unlink()
+    with pytest.raises(SystemExit, match="missing"):        # no record is a bug, never "nothing published"
+        PT.load()
+
+
+def test_the_committed_record_loads_sorted():
+    """The record in git (not the test's own): it loads, and its builds are written in sorted order (AGENTS 19)."""
+    committed = Path(PT.__file__).resolve().parent / "published_tiles.json"
+    builds = PT.load(committed)
+    assert builds and all(k.count(".") == 1 for k in builds)
+    assert list(json.loads(committed.read_text(encoding="utf-8"))["builds"]) == sorted(builds)

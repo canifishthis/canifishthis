@@ -111,7 +111,9 @@ already done for this release):
                whatever the one before did, and the stop lists EVERY failing test by name, together (r-483b295de57c:
                two tests pinned on the old fixtures failed in CI one round at a time, after the push)
                (`--no-follow-tests REASON` skips them, printed; `--dry-run --rehearse-follows` rehearses the re-cut and
-               all of them on a built candidate and puts the fixtures back). (d) THE PUSH GATE: the commits the release made must be on GitHub before the upload — it
+               all of them on a built candidate and puts the fixtures back). (b2) (T1462) THE PUBLISHED-TILES RECORD: the candidate's tile build and what it hides are added to
+               `pipeline/deliver/release/published_tiles.json` and committed alone with the release id (row
+               `published-tiles`; a write or commit that fails stops). (d) THE PUSH GATE: the commits the release made must be on GitHub before the upload — it
                stops ONCE with the one push command, or pushes them itself with `--push` (only when every unpushed
                commit is its own). The upload's sync-inputs.sh only verifies the matches.
                (T1493 step 6) The tests' pass is keyed on the candidate's content and the code, under 24 h old
@@ -2170,6 +2172,34 @@ def made_commit(r: dict, head: str) -> None:
     r.setdefault("follows", {}).setdefault("commits", []).append(head)
 
 
+def stage_published_tiles(ctx: Ctx, rid: str, r: dict) -> str:
+    """(T1462, owner 2026-12-07 "Published releases") ADD THE TILE BUILD THIS RELEASE PUBLISHES to the committed record
+    (`deliver/release/published_tiles.py`; the table's row `published-tiles`), with what it hides, and commit it alone
+    with the release id on the release branch: the push gate then pushes it before the upload, and the branch's
+    merge-back PR brings it to main, where later releases' `tiles.compatible` is judged from it. Done once per release
+    (ledger `follows.published_tiles`). A step that cannot write or commit the record STOPS (W46), never skips."""
+    f = r.setdefault("follows", {})
+    if (f.get("published_tiles") or {}).get("release") == rid:
+        return f"published tiles recorded for {rid} ({f['published_tiles'].get('at')})"
+    rc = run_cmd(RF.refresh_cmd(RF.PUBLISHED_TILES, release_root() / rid))
+    if rc:
+        raise Stop("follows", f"the published-tiles record could not be written for {rid} (rc={rc}); LATEST was not "
+                   "moved, nothing was committed", "read the line above (a release naming tiles it does not hold, or "
+                   "a build recorded already with another hidden set), fix the cause, rerun")
+    changed = RF.changed(RF.PUBLISHED_TILES)
+    if changed:
+        try:
+            made_commit(r, RF.commit(RF.PUBLISHED_TILES, rid, "the tile build it publishes",
+                                     subject=f"chore(T1462): the tile build {rid} publishes, recorded"))
+        except subprocess.CalledProcessError as e:
+            raise Stop("follows", f"the published-tiles record for {rid} could not be committed ({e}); LATEST was not "
+                       "moved", "read git's message above (a hook, a lock), fix it, rerun: the record is written and "
+                       "the step commits it") from None
+    f["published_tiles"] = {"release": rid, "at": now(), "changed": bool(changed)}
+    save_ledger(ctx.led)
+    return f"published tiles: {rid}'s tile build " + ("recorded and committed" if changed else "recorded already")
+
+
 def stage_recut(ctx: Ctx, rid: str, r: dict) -> str:
     """(T666 item 2) re-cut the app's release-backed fixtures on the CANDIDATE and commit them with the release id.
     (T667 D5) a change that only renumbers is committed by itself; a changed golden page stops, nothing committed."""
@@ -2419,7 +2449,7 @@ def stage_follows(ctx: Ctx) -> str:
     every step is recorded per release id and skipped when done."""
     rid, r = ctx.rid, rec(ctx, ctx.rid)
     said = []
-    for step in (stage_inseason, stage_recut, stage_follow_tests):
+    for step in (stage_inseason, stage_recut, stage_published_tiles, stage_follow_tests):
         said.append(step(ctx, rid, r))
         print(f"    {said[-1]}", flush=True)      # each as it finishes: a later stop must not hide what was done
     said.append(push_gate(ctx, r))

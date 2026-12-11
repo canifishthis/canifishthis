@@ -53,6 +53,7 @@ def world(tmp_path: Path, monkeypatch):
 
     def run_cmd(cmd, env=None, log=None):
         name = "inseason" if "pipeline.regs.inseason.resolve" in cmd else \
+            "published-tiles" if "pipeline.deliver.release.published_tiles" in cmd else \
             "slow-tier" if any("pytest-chunked" in c for c in cmd) and cmd[cmd.index("-m") + 1] == "slow" else \
             "data-tier" if any("pytest-chunked" in c for c in cmd) else \
             "recut" if any("regs-recut/sync.mjs" in c for c in cmd) else \
@@ -318,7 +319,7 @@ def _latest(w) -> str:
     return (w["root"] / "LATEST").read_text().strip()
 
 
-ALL = ["build", "inseason", "recut", "follow-py", "follow-app", "follow-worker", "app-gate", "site-seo", "data-tier",
+ALL = ["build", "inseason", "recut", "published-tiles", "follow-py", "follow-app", "follow-worker", "app-gate", "site-seo", "data-tier",
        "slow-tier", "upload", "smoke"]
 
 
@@ -548,6 +549,17 @@ def test_a_failed_build_leaves_latest_and_uploads_nothing(world, capsys):
     assert _staging() == 1
     assert _names(world) == ["build"] and _latest(world) == LIVE
     assert "STOPPED at build" in capsys.readouterr().err
+
+
+def test_a_published_tiles_record_that_cannot_be_written_stops_the_release(world, capsys):
+    """(T1462, W46) the record of the tile build the release publishes is written and committed in the follows stage, or
+    the release stops there: LATEST unmoved, nothing uploaded, never a skip."""
+    world["fail"] = {"published-tiles"}
+    assert _staging() == 1
+    err = capsys.readouterr().err
+    assert "STOPPED at follows" in err and "published-tiles record could not be written" in err
+    names = _names(world)
+    assert _latest(world) == LIVE and "upload" not in names and names[-1] == "published-tiles"
 
 
 def test_a_failed_check_leaves_latest_untouched(world, capsys):
@@ -1529,7 +1541,7 @@ def test_the_inseason_resolve_makes_no_commit_and_the_run_stops_once_for_the_pus
     assert world["recuts_committed"] == [(NEW, "renumber only")]
     assert "STOPPED at follows" in io.err and "1 commit(s) are not on origin/release/0.9.0: 1 the release made" in io.err
     assert "next: git push origin HEAD:release/0.9.0, then rerun" in io.err and "--push" in io.err
-    assert _latest(world) == LIVE and _names(world) == ALL[:10]
+    assert _latest(world) == LIVE and _names(world) == ALL[:11]
     world["pushed"], world["unpushed"] = True, []                                    # the human pushed
     assert _staging() == 0                                     # resolved, re-cut and tested for NEW: none run again
     names = _names(world)

@@ -34,11 +34,11 @@ tiles it holds when they match `compatible`.
 proves those pieces against its own answers (`bundle/calm.check`), for the CURRENT tile build only. An older tile build
 of the same atlas, cut from an older reach run, may hide a piece this release answers otherwise (a channel that since
 gained its own closure). So `compatible` stays `["<handles16>.*"]` only when every tile build of this sid space that a
-published release under the release root named (its manifest, T1462; never a local folder glob) hides nothing outside
-the proven set (`calm.RECORD` in its folder); else it names the exact ids that
+published release named hides nothing outside the proven set (T1462: both read from the committed record
+`release/published_tiles.json`, never the release root's folders); else it names the exact ids that
 do (the current one first), and the app refuses any other pairing (`tiles-incompatible`) and fetches the current
 tiles. A build with no record proves nothing. A narrowed list is part of the release id (`rebase.said_of`); the
-wildcard is not, so every release cut before T1276 keeps its id. A build no kept release names is outside what a
+wildcard is not, so every release cut before T1276 keeps its id. A build no published release named is outside what a
 release can judge; a phone installs data and tiles as one set (`install.ts`), so it never pairs new data with old
 tiles while the manifest names current ones.
 """
@@ -230,32 +230,18 @@ def narrowed(compatible) -> Optional[List[str]]:
     return None if not c or (len(c) == 1 and c[0].endswith(".*")) else c
 
 
-def published_tile_ids(release_root, handles16: str) -> List[str]:
-    """(T1462) THE TILE BUILDS OF THIS SID SPACE THAT PUBLISHED RELEASES NAMED: each kept release manifest's
-    `tiles.current.id` and every exact id of a narrowed `tiles.compatible`, sorted. Never the local tile folders: an
-    extra build on this machine, or one deleted by a clean-up, does not move a release id (AGENTS 19)."""
-    import json
-    ids = set()
-    for d in releases(release_root):
-        t = json.loads((d / "manifest.json").read_text(encoding="utf-8")).get("tiles") or {}
-        cur = (t.get("current") or {}).get("id")
-        ids.update(i for i in [cur, *(narrowed(t.get("compatible")) or ())]
-                   if i and i.startswith(handles16 + "."))
-    return sorted(ids)
-
-
-def tiles_compatible(release_root, handles16: str, current: str, proven: frozenset) -> Optional[List[str]]:
+def tiles_compatible(handles16: str, current: str, proven: frozenset, published=None) -> Optional[List[str]]:
     """(T1276) Which tile builds a release proved against `proven` (the pieces its bundle checked, `bundle.calm.check`)
-    may pair with: None (the wildcard) when every build of this sid space a published release named hides nothing
-    else, else the exact ids that do, `current` first. (T1462, owner 2026-12-07 "Published releases") The builds are
-    the ones the kept release manifests name (`published_tile_ids`), never a glob of the local tile folders. A build
-    with no record (`calm.read_record`: none in its folder, or no folder here) proves nothing."""
-    from pipeline.deliver.tiles.calm import read_record
+    may pair with: None (the wildcard) when every build of this sid space a published release named hides nothing else,
+    else the exact ids that do, `current` first. (T1462, owner 2026-12-07 "Published releases") The builds and what each
+    hides come ONLY from the committed record (`published_tiles.load`; `published` for a test), never from the release
+    root's folders: the same id on any machine, blind to an extra, unpublished or deleted local folder. A build recorded
+    with no hidden set (released before T1276) proves nothing."""
+    from pipeline.deliver.release import published_tiles as PT
+    builds = PT.load() if published is None else published
     ok, bad = [current], []
-    for name in published_tile_ids(release_root, handles16):
-        if name == current:
-            continue
-        hidden = read_record(Path(release_root) / "tiles" / name)
+    for name in sorted(k for k in builds if k.startswith(handles16 + ".") and k != current):
+        hidden = builds[name]
         (ok if hidden is not None and hidden <= proven else bad).append(name)
     return ok if bad else None
 
@@ -301,7 +287,7 @@ def tiles_block(release_root, handles16: str, tiles_meta) -> Optional[dict]:
     if kept is not None and kept != proven:
         raise SystemExit(f"release: {v} records other hidden side channels than {meta.parent}/layers holds — the "
                          "promoted tiles are not the build the bundle was proved against; rebuild the tiles")
-    narrow = tiles_compatible(release_root, space, version, proven)
+    narrow = tiles_compatible(space, version, proven)
     if narrow is not None:
         out["compatible"] = narrow
     elif space != handles16:
