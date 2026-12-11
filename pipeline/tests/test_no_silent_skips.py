@@ -33,6 +33,9 @@ ALLOWLIST: dict[str, tuple[int, str]] = {
         1, "T810 L: the whole built release's trout check waits for a rows-34 (cutover) release as LATEST; a rows-33 "
            "release has no trout section to check (the re-review asked for a skip that names why)"),
     "pipeline/tests/test_mu_regions.py": (1, "optional tool: geopandas (importorskip)"),
+    "pipeline/tests/test_forked_tables.py": (
+        1, "not a test skip: T1530's fake gauge phase calls the bundle coverage recorder's skip(table, why), "
+           "which the forked child must record and replay like the real phase"),
     "pipeline/tests/test_no_slivers.py": (
         1, "opt-in: ATLAS_BUILD_TWIN names a second build to compare for determinism"),
     "pipeline/tests/test_dfo_suggest.py": (
