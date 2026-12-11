@@ -64,7 +64,7 @@ export function placeRowsFor(lines: readonly string[], sp: SalmonSpecies): strin
     if (!l.includes("|")) return true;
     const first = l.split("|")[0]!.toLowerCase();
     return first.includes(me) || !NAMES.some((n) => first.includes(n));
-  }).map((l) => (l.includes("|") ? l.split(/\s*\|\s*/).join(" · ") : l));
+  }).map((l) => (l.includes("|") ? l.split("|").map((c) => c.trim()).join(" · ") : l));   // split, then trim: no regex over spaces
 }
 
 /** A species' verdict for a day, as the pipeline decided it. */

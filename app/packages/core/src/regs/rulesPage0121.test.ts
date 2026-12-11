@@ -72,6 +72,13 @@ describe("T1496: the salmon Sources sheet's summaries and DFO's words", () => {
       .toEqual(["All · Apr 1 to Mar 31 · Bait ban", "Chinook · Sep 1 to Dec 31 · 4 per day, only 1 over 62 cm"]);
     expect(placeRowsFor(["The daily limit is 4."], "CH")).toEqual(["The daily limit is 4."]);
   });
+  it("(CodeQL js/polynomial-redos) a row padded with many spaces is cut in linear time", () => {
+    const pad = " ".repeat(50_000);
+    const t0 = performance.now();
+    const got = placeRowsFor([`Chinook${pad}|${pad}Sep 1${pad}|${pad}x`, `${pad}|`.repeat(200) + "Chinook"], "CH");
+    expect(performance.now() - t0).toBeLessThan(250);
+    expect(got[0]).toBe("Chinook · Sep 1 · x");
+  });
   it("a header note another note holds whole is said once (the longer kept); different notes all stay", () => {
     const lead = "An \"adult chinook\" in Region 2 is defined as being over 50 cm except in the following areas where an \"adult chinook\" is defined as being over 62 cm";
     const both = `${lead}: the Fraser River from Sep 1 to Dec 31; the Vedder River.`, one = `${lead}: the Vedder River.`;
