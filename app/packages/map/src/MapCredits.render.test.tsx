@@ -218,3 +218,42 @@ describe("(T1435, owner 2026-12-06) the printed credit line on a Mapbox map", ()
     expect(line().style.right).toBe("16px");
   });
 });
+
+describe("(T1497, T1504) the credits show, then fold into a one-tone square \"i\" that opens them again", () => {
+  const chrome = mapChrome("light");
+  it("the words show at first; after five seconds they fold into the i; a press on the i shows the words again", () => {
+    vi.useFakeTimers();
+    try {
+      render(<MapCredits words={W0} row={ROW} look={PLAIN} chrome={chrome} />);
+      expect(screen.getByTestId("map-credits-line")).toBeTruthy();
+      expect(screen.queryByTestId("map-credits-fold")).toBeNull();
+      act(() => { vi.advanceTimersByTime(4999); });
+      expect(screen.queryByTestId("map-credits-fold")).toBeNull();
+      act(() => { vi.advanceTimersByTime(2); });
+      expect(screen.queryByTestId("map-credits-line")).toBeNull();
+      const fold = screen.getByTestId("map-credits-fold");
+      expect(fold.getAttribute("aria-label")).toBe("Show the map credits");
+      expect(fold.getAttribute("aria-expanded")).toBe("false");
+      fireEvent.click(fold);
+      expect(screen.getByTestId("map-credits-line")).toBeTruthy();
+      expect(screen.queryByTestId("map-credits-fold")).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("the first press on the page folds them at once", () => {
+    render(<MapCredits words={W0} row={ROW} look={PLAIN} chrome={chrome} />);
+    expect(screen.getByTestId("map-credits-line")).toBeTruthy();
+    act(() => { document.dispatchEvent(new Event("pointerdown")); });
+    expect(screen.getByTestId("map-credits-fold")).toBeTruthy();
+  });
+
+  it("an open card is never folded under the reader", () => {
+    vi.useFakeTimers();
+    try {
+      render(<MapCredits words={W0} row={ROW} look={PLAIN} chrome={chrome} />);
+      fireEvent.click(screen.getByTestId("map-credits-line"));
+      act(() => { vi.advanceTimersByTime(20000); });
+      expect(screen.getByTestId("map-credits-card")).toBeTruthy();
+    } finally { vi.useRealTimers(); }
+  });
+});

@@ -1,10 +1,12 @@
 # T1510 — The gauge map is the same small map as Facts and the map cards (one component), with a findable "you are here"
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS — left (Claude): second-agent review of the L2 PR (branch feat/T1497-map-chrome-picks), then merge and the phone pictures on the internal rc
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1510 | one small-map component for the gauge map, Facts and the map cards; a larger "you are here"; no +/-; credits | OPEN | — | pictures, build |
+| T1510 | one small-map component for the gauge map, Facts and the map cards; a larger "you are here"; no +/-; credits | IN PROGRESS — L2 feat/T1497-map-chrome-picks | feat/T1497-map-chrome-picks | review, merge, phone pictures on the internal rc |
+
+**Built (0.12.1 sweep, lane L2):** Built in the same PR: "you are here" is a pin on a ring (ring 19 px in the accent at 20 % with a 3 px edge, pin 1.45 x, words 14 px instead of 12), on both engines (the shared route-overlay style). The gauge map's "+"/"-" and its one-component unification are not in this PR.
 
 Source: owner 2026-12-09, phone screenshot of Stave River → Conditions, the gauge map under "Alert me" (0.12.0 Play
 internal, versionCode 52), verbatim: "You are here icon is tiny for this".

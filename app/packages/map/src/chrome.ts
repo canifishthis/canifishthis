@@ -37,6 +37,15 @@ export function translucent(theme: string, colourToken: string, opacityToken: st
   return `rgba(${r}, ${g}, ${b}, ${amount(theme, opacityToken)})`;
 }
 
+/**
+ * (T1497, owner "Ink, white on satellite") THE FOLDED CREDITS MARK'S ONE TONE: the theme's ink on the normal map (it flips in
+ * the dark theme), paper white when the satellite base is drawn (imagery is dark in every theme, so the dark theme's own card
+ * would vanish: the white is the light theme's card, a token, never a literal). One tone at a time, no halo.
+ */
+export const foldMarkTone = (basemap: string | undefined): "ink" | "paper" => (basemap === "satellite" ? "paper" : "ink");
+export const foldMarkColour = (basemap: string | undefined, ink: string): string =>
+  foldMarkTone(basemap) === "paper" ? colour("light", "color.ui.card") : ink;
+
 /** Is this theme's card dark? Decides whether MapLibre's baked-in glyphs need inverting. */
 const darkGround = (theme: string) => {
   const h = colour(theme, "color.ui.card").replace("#", "");
@@ -67,7 +76,7 @@ export function mapChrome(theme: string): MapChrome {
 
 /**
  * (T1464 pick C, owner 2026-12-07; before it T1431 pick A, T1428, T1420) THE ROW OVER THE FOOT LINE: one row of the map's own
- * furniture, `rowBottom` over the foot block (`insetBottom`: the floating line, a sheet). From the left: the Mapbox logo (Mapbox
+ * furniture, `rowBottom` over the foot block (T1497: the row stands UNDER the key and the switch, in the `creditRow` the foot line keeps) (`insetBottom`: the floating line, a sheet). From the left: the Mapbox logo (Mapbox
  * maps only; the SDK's size, never styled), then Esri's badge (while its imagery is drawn); at the RIGHT edge the credit words,
  * bare (`PrintedCredit`), bottom on the logo's middle line, growing up as they wrap. The scale is not in this row: it stands at
  * the top under the day chip (`scaleAt`). One function, so the web's CSS, the phone's views and both engines' props read the same

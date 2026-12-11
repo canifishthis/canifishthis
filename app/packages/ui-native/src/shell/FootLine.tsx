@@ -3,8 +3,8 @@
  * foot of every map tab, nothing behind it (the map shows between the cells): the key chip first (Rules), then the picker
  * (Rules: Game fish | Salmon; Conditions: Flow | Level | Temp | Change; Info: Runs | Depth).
  *
- * (T1431 pick A, owner 2026-12-05) THE MAP'S CREDITS ARE NOT IN THE LINE: the logo, the credit button and the scale stand in
- * one row just over it (`footRow`, `@app/map` chrome.ts), so the line keeps no room at its end for a © and its width is the
+ * (T1431 pick A, owner 2026-12-05; T1497 moved it under) THE MAP'S CREDITS ARE NOT IN THE LINE: the logo and the credit words stand in
+ * one row just under it (`FOOT_CREDIT_ROW`) (`footRow`, `@app/map` chrome.ts), so the line keeps no room at its end for a © and its width is the
  * window's less the two edges. The Shell hands the map this line's own height, with the foot under it, as `insetBottom`.
  *
  * The cells WRAP rather than clip (T1203: nothing cut at a large text size); a card (the open map key) stands above the row.
@@ -12,6 +12,7 @@
  */
 import { useEffect, useRef, type ReactNode } from "react";
 import { View } from "react-native";
+import { GEOMETRY as MAP_GEOMETRY } from "@app/map/geometry";
 import { MAP_EDGE } from "../theme";
 
 /** the line's edge: `MAP_EDGE` (16 px) in, the search field's, the rail's and the ©'s */
@@ -22,9 +23,16 @@ export const FOOT_UNDER = 10;
 export const FOOT_ROW_GAP = 8;
 
 /**
+ * (T1497) THE ROOM UNDER THE LINE for the map's credits row (`GEOMETRY.creditRow`, 28 px): the logo, Esri's badge and the credit words
+ * (or their folded "i") stand under the key and the switch, at the map's foot block, on every map tab (owner 2026-12-10).
+ */
+export const FOOT_CREDIT_ROW = MAP_GEOMETRY.creditRow;
+
+/**
  * The map's `insetBottom`. A phone or tablet: the foot's inset as given. A desktop has no foot bar (inset 0) but the same floating line,
  * which stands where the map's scale bar does (bottom-left, 14 px in): the map's bottom is at least the line's own height, so the scale
- * bar stands above it; no line drawn (height 0): as before.
+ * bar stands above it; no line drawn (height 0): as before. (T1497) The credits row is not lifted by it: it stands under the line, at the
+ * map's own foot (`footRow(0, ...)`), in the room `FOOT_CREDIT_ROW` the line keeps.
  */
 export function mapBottomInset(tabsRail: boolean, footInset: number, lineH: number): number {
   return tabsRail ? Math.max(footInset, lineH) : footInset;
@@ -46,7 +54,7 @@ export function FootLine({ children, card, onHeight, testID = "foot-line" }: {
   return (
     <View testID={testID} pointerEvents="box-none" collapsable={false}
           onLayout={(e) => onHeight?.(Math.round(e.nativeEvent.layout.height))}
-          style={{ paddingLeft: FOOT_EDGE, paddingRight: FOOT_EDGE, paddingBottom: FOOT_UNDER, rowGap: FOOT_ROW_GAP,
+          style={{ paddingLeft: FOOT_EDGE, paddingRight: FOOT_EDGE, paddingBottom: FOOT_UNDER + FOOT_CREDIT_ROW, rowGap: FOOT_ROW_GAP,
                    alignItems: "flex-start" }}>
       {card}
       <View pointerEvents="box-none" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 8 }}>

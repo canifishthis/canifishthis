@@ -19,6 +19,7 @@ import { FootLine } from "./FootLine";
 import { ForecastRow, TemperatureRow } from "./ForecastRow";
 import { ConditionsKeyGroups, type ConditionsKeyFor } from "./ConditionsKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
+import { leadColours } from "./keyLead";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { CorridorKeyGroup } from "./CorridorKey";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
@@ -86,7 +87,7 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
     <>
       <FootLine onHeight={onLine} card={card}>
         {/* (T1408) the Key chip is the line's FIRST cell on every map: the same place, the same three colours */}
-        {keyed && <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} />}
+        {keyed && <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} lead={leadColours(palette, theme, f)} />}
         <CornerStrip palette={palette} testID="conditions-show" label={P.label} radio cellHeight={MAP_CELL} tight={phone}
                      segments={P.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: conditionsOptionOn(o.key, at),
                                                        onPress: () => {

@@ -24,7 +24,7 @@
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
-import { MAP_KEY } from "@app/core";
+import { KEY_WORD_MIN_WIDTH, MAP_KEY } from "@app/core";
 import { useBackLayer } from "@app/ui";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
@@ -102,7 +102,9 @@ export function MapKeyCard({ palette, rows = [], groups, lines }: {
 }
 
 /** The key's chip (and, while a class is shown alone, "Show all" beside it): the cells the floating line holds. */
-export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll }: {
+export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll, lead }: {
+  /** (T1498, owner 2026-12-10 "B") the map's own lead colours (three), the bars' colours: the key says the colours of the map shown now (`keyLead.ts`); absent: `keyBarColours` */
+  lead?: readonly string[];
   palette: Palette;
   open: boolean; onToggle: () => void;
   /** (T377) the class shown alone on the map, its key words and colour; null while every class is drawn */
@@ -110,7 +112,9 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
   /** every class again (the isolate cleared) */
   onShowAll?: () => void;
 }) {
-  const colours = keyBarColours(palette);
+  const colours = lead?.length === 3 ? lead : keyBarColours(palette);
+  // (T1498) the word "Key" beside the bars, in ink (never the accent), from a 360 px window up; under it the bars stand alone (the word would wrap the picker)
+  const wide = useWindowDimensions().width >= KEY_WORD_MIN_WIDTH;
   // open reads as ON: a thick accent frame (the picker's on colour; a fill would hide bars of the key's own colours)
   const ink = isolated ? palette.ink : palette.accent;
   return (
@@ -125,6 +129,11 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
         <View testID="map-key-bars" aria-hidden style={{ rowGap: KEY_BAR.gap }}>
           {colours.map((c, i) => <View key={i} style={{ width: KEY_BAR.w, height: KEY_BAR.h, backgroundColor: c }} />)}
         </View>
+        {wide && !isolated && (
+          <Text testID="map-key-name" {...LABEL_PROPS} style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 20, color: palette.ink, fontWeight: "600" }}>
+            {MAP_KEY.chip.chipLabel}
+          </Text>
+        )}
         {isolated && (
           <Text testID="map-key-word" {...LABEL_PROPS} style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 20, color: ink }}>
             {MAP_KEY.chip.showing(isolated.label)}

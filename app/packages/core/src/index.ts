@@ -158,3 +158,6 @@ export * from "./chartMarks";
 export * from "./backupSet";
 export * from "./addSpot";
 export * from "./addSpotWords";
+
+// (T1497, T1483) the map chrome words of the 0.12.1 picks
+export * from "./mapChromeWords";

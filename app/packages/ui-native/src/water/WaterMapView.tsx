@@ -18,7 +18,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react
 import { ScrollView, View, type ViewInstance } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow } from "@app/core";
+import { PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, placeLine } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { inSeasonSections, markTap, withLabelRoom, useAsync, useBackLayer, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useWaterMap,
@@ -26,7 +26,6 @@ import { inSeasonSections, markTap, withLabelRoom, useAsync, useBackLayer, useIn
 import { MapScreen } from "../MapScreen";
 import { useSplitReport, useWaterMapSplit, WaterInset, WaterSplit } from "../WaterFrame";
 import { Icon } from "../icons";
-import { Chevron } from "../Chevron";
 import { useCorridorSave } from "../corridors/useCorridorSave";
 import { useTestbedFlag } from "../testbedFlag";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
@@ -36,6 +35,8 @@ import { useCoachTarget } from "../CoachMarks";
 import { useBarFloor } from "./useBarFloor";
 import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
 import { arrowFocusProps } from "../arrowFocus";
+import { LeaveSheet } from "./LeaveSheet";
+import { usePublishWaterPlace } from "./waterPlace";
 
 /** The map's own props: everything the water map does not decide. */
 export type WaterMapMapProps = Omit<ComponentProps<typeof MapScreen>,
@@ -48,18 +49,11 @@ const NO_NEAR: readonly SectionId[] = [];
  *  tall as a pair that wraps ("Upstream into Chilliwack River"). 53 px at 1×, 95 px at 2×. */
 const stepHeight = (scale: number) => 2 * TYPE.bodyStrong.lineHeight * scale + 2 * 4 + 2 * 1.5;
 
-/** The place kept for the "Flows into" line: the 44 px target the line has when it is drawn (its words capped at
- *  `CAPPED_SCALE`: one line of them, 42 px at 2×, fits). */
-const EXIT_SLOT = 44;
-
 /** (T1418 "C") the map's share of the Map tab under the short card (the owner's mock: about a third) */
 const GROWN_MAP = "34%";
 
 /** The part's (or a tidal water's) name under the map: one style for every bar */
 const NAME = { ...TYPE.name, fontSize: 19, lineHeight: 23, marginTop: 2 };
-
-/** (T1212) the ⤢ button's distance from the map's foot */
-const WHOLE_FOOT = 10;
 
 export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenWater, onShowRegs, onOtherSection,
                                onCross, onPart, whole = false, onWhole, day = null, listOpen = false }: {
@@ -120,9 +114,10 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
     if (st.cross) onCross(st.cross.item as ItemId, st.cross.part); else act({ type: dir });
   };
   const regsRing = useCoachTarget("map:regs");
-  // (T1418) the reader's text size: past LABEL_SCALE the "Flows into" line gets lines, not "…"
+  // (T1483, owner 2026-12-10 "A: sheet") a step that LEAVES for another stream asks first: "Go to <water>?" (a step inside the water never asks)
+  const [ask, setAsk] = useState<{ name: string; go: () => void } | null>(null);
+  // (T1418) the reader's text size
   const textScale = useCappedScale();
-  const exitLines = textScale > LABEL_SCALE ? 3 : 1;
   // (T1418, owner 2026-12-06 "C") from LABEL_SCALE (1.3x) up a phone's bar is a SHORT CARD under a map that keeps its share
   // (`GROWN_MAP`): the part's name whole, ▼ / ▲ stacked full width, "Show regulations", the satellite row, and a
   // "More about this water" row holding the parts, the where line, the exit and the report. The default size is as before.
@@ -158,6 +153,8 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   const d = shown.value;
   const dv = d.vm, dt = d.tidal;
   const dayLine = DAY_LABELS.map(day, bcNow());
+  // (T1483) the part's place stands under the water's name in the top bar (the bar here no longer repeats the name)
+  usePublishWaterPlace(dv ? (dv.onePart ? dv.where : placeLine(dv.shown)) : null);
   // (T731) a step into another water keeps the bar's height (an open parts list, a water with no exit: T875 holds the rest)
   const floor = useBarFloor(dv ? dv.regs.item : dt ? dt.regs.item : null, dv ? (dv.steps ? "steps" : "no-steps") : "tidal");
   // (T1411) a phone's satellite corridor of this water: the whole water's sections and its parts' (the web: none, by file)
@@ -178,8 +175,6 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                    // (T175) the whole water's line at every zoom, and it opens no further out than its first zoom
                    waterLine={dv ? { sections: [...dv.selected, ...dv.water] } : undefined}
                    selection="dim"
-                   // (T1464) the ⤢ below stands at the right foot: the credit words end before it
-                   cornerButton={!!dv && !save.panel}
                    // (T459) step mode: every other water grey, the receiving water kept
                    focus near={d.near ?? NO_NEAR}
                    marks={dv?.marks.map((m) => ({ lon: m.lon, lat: m.lat, label: m.label, a11y: m.a11y, on: m.on })) ?? []}
@@ -206,18 +201,6 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                      if (vm && (vm.selected.includes(sid) || vm.water.includes(sid))) act({ type: "section", sid });
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
                    }} />
-        {/* (T1411) not while a satellite corridor is chosen: the window is of the whole water, and a ring must never be under it */}
-        {dv && !save.panel && (
-          <Pressable onPress={() => { if (!kept) d.act({ type: "whole" }); }} accessibilityRole="button"
-                     accessibilityLabel={dv.whole.aria} testID="water-map-whole" aria-disabled={kept}
-                     // (T1349, owner 2026-11-30 "A") the zoom buttons' size and look (MapRail): one 44 px square with an icon,
-                     // so it hides no water label; its words are the accessible name
-                     style={{ position: "absolute", right: 10, bottom: WHOLE_FOOT, width: 44, height: 44, alignItems: "center",
-                              justifyContent: "center", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2,
-                              borderRadius: palette.r.box, ...palette.lift }}>
-            <Icon name="whole" colour={palette.ink} size={24} />
-          </Pressable>
-        )}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}
         {!kept && vm?.pop && <MarkPop vm={vm} palette={palette} act={act} />}
       </View>
@@ -232,33 +215,34 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
    * (`justifyContent: "flex-end"`: room the T731 floor adds goes above it, not under it), and a water of one part holds
    * the parts row's place with a quiet line (`PartsOne`), so the bar and the map above it keep their size too.
    */
+  /**
+   * (T1483) A STEP'S WORDS AND PRESS. At the mouth the lower step is "Flows into <water>" (the old exit line, folded into it: tidal water
+   * is only said, disabled); a step into another water is "Downstream into <water>". Both ask first (`LeaveSheet`).
+   */
+  const stepOf = (v: WaterMapVM, dir: "up" | "down") => {
+    const st = v[dir];
+    const exit = dir === "down" && st.disabled && v.exit ? v.exit : null;
+    if (exit) {
+      const nm = exit.label.slice(WATER_MAP_WORDS.exit("").length);
+      return { label: exit.label, aria: exit.label, disabled: !!exit.tidal,
+               onPress: () => { if (!kept) setAsk({ name: nm, go: () => onOpenWater(exit.item as ItemId, exit.part) }); } };
+    }
+    if (st.cross) {
+      const into = dir === "down" ? WATER_MAP_WORDS.downInto : WATER_MAP_WORDS.upInto;
+      const nm = st.label.slice(into.length + 1);
+      return { label: st.label, aria: st.aria, disabled: st.disabled,
+               onPress: () => { if (!kept) setAsk({ name: nm, go: () => onCross(st.cross!.item as ItemId, st.cross!.part) }); } };
+    }
+    return { label: st.label, aria: st.aria, disabled: st.disabled, onPress: () => step(dir) };
+  };
   const steps = (v: WaterMapVM, stacked = false) => !v.steps ? null : (   // (T1347) a lake has no up or down
     <View style={{ flexDirection: stacked ? "column" : "row", gap: SPACE.s2, ...(split ? { marginBottom: 12 } : { marginTop: 10 }) }}
           testID="water-map-steps">
-      {([["down", v.down], ["up", v.up]] as const).map(([dir, st]) => (
-        <Step key={dir} dir={dir} palette={palette} label={st.label} aria={st.aria} disabled={st.disabled}
-              onPress={() => step(dir)} stacked={stacked} />
-      ))}
+      {(["down", "up"] as const).map((dir) => {
+        const st = stepOf(v, dir);
+        return <Step key={dir} dir={dir} palette={palette} label={st.label} aria={st.aria} disabled={st.disabled} onPress={st.onPress} stacked={stacked} />;
+      })}
     </View>
-  );
-  // (T203, T214 item 4, T875) the exit's place: see where the bar draws it
-  const exitRow = (v: WaterMapVM) => !v.exitHeld ? null : (
-              <View style={{ minHeight: EXIT_SLOT, marginTop: 8 }} testID="water-map-exit-slot">
-                {/* (T345) the mouth meets tidal water: the line is said, with no way into it */}
-                {v.exit?.tidal && (
-                  <View style={{ minHeight: EXIT_SLOT, justifyContent: "center" }} testID="water-map-exit">
-                    <Text numberOfLines={exitLines} maxFontSizeMultiplier={CAPPED_SCALE} style={{ ...TYPE.body, color: palette.faint }}>{v.exit.label}</Text>
-                  </View>
-                )}
-                {v.exit && !v.exit.tidal && (
-                  <Pressable onPress={() => onOpenWater(v.exit!.item as ItemId, v.exit!.part)} accessibilityRole="link"
-                             accessibilityLabel={v.exit.label} testID="water-map-exit"
-                             style={{ minHeight: EXIT_SLOT, flexDirection: "row", alignItems: "center", columnGap: SPACE.s1 }}>
-                    <Text numberOfLines={exitLines} maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.bodyStrong, color: palette.accent, flexShrink: 1 }}>{v.exit.label}</Text>
-                    <Chevron kind="next" colour={palette.sub} />
-                  </Pressable>
-                )}
-              </View>
   );
   // (T1418 "C") the short card's "More about this water": a 44 px toggle; open, what the default bar has under its name
   // (the parts row, the where line, the exit, the report). A list of parts opened from a head's line (T1140) opens it too.
@@ -269,9 +253,6 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   const shortCard = (v: WaterMapVM) => (
     <>
       {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
-      {/* the part's name whole: never cut, the card scrolls instead */}
-      <Text style={{ ...NAME, color: palette.ink }}
-            testID="water-map-name" accessibilityLabel={v.current.name}>{v.shown}</Text>
       {steps(v, true)}
       <RegsButton regs={v.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} centred />
       {/* (T1411, owner 2026-12-06) "Save satellite for offline" and the saved part's card stay on the short card */}
@@ -280,8 +261,6 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
       {moreOpen && (
         <View testID="water-map-more">
           <Parts vm={v} palette={palette} act={d.act} split={false} />
-          <Text style={{ ...TYPE.section, color: palette.faint }} testID="water-map-where">{v.where}</Text>
-          {exitRow(v)}
           <View style={{ marginTop: 4 }}>{report}</View>
         </View>
       )}
@@ -309,22 +288,10 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
             {!split && save.bar}
             {/* (T582) which day the map's rules are for: a tab switch never changes the day silently */}
             {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
-            <Text style={{ ...TYPE.section, color: palette.faint }} testID="water-map-where">{dv.where}</Text>
-            {/* (T214 item 4) two lines are kept for the name at every part: a name that wraps in one part and not in the
-                next must not move the steps when the reader steps between them (a longer name is cut; its full words are the label) */}
-            <Text style={{ ...NAME, minHeight: 46, color: palette.ink }}
-                  testID="water-map-name" numberOfLines={2} accessibilityLabel={dv.current.name}>{dv.shown}</Text>
             {!split && steps(dv)}
             <RegsButton regs={dv.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} />
             {split && <Parts vm={dv} palette={palette} act={d.act} split />}
             {split && save.bar}
-            {/* (T203, T214 item 4) LAST, in a place kept for it. The bar sits at the foot of the screen, so a line that
-                appears (only at the mouth part) grows it UPWARD and lifts every control above it, whatever its order
-                (T203's "last" was not enough: the steps and "Show regulations" still jumped). On a water whose mouth
-                flows into another the place is held at every part, empty or not, so nothing moves under a finger.
-                (T875 review) On the phone it is held on EVERY water: it lies between the steps and the foot the bar stands
-                on, so a step into a water with no exit (a headwater, the Cowichan) would drop the steps by its height. */}
-            {exitRow(dv)}
           </>
         ) : dt ? (
           <>
@@ -354,6 +321,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
     const short = grown && !save.panel;
     return (
       <View style={{ flex: 1, backgroundColor: palette.card }} testID="water-map">
+        <LeaveSheet palette={palette} name={ask?.name ?? null} onStay={() => setAsk(null)} onGo={() => { const g = ask?.go; setAsk(null); g?.(); }} />
         <View style={short ? { height: GROWN_MAP } : { flex: 1 }} testID={short ? "water-map-pane" : undefined}>{mapPane}</View>
         {/* (T1411, pick A) while a satellite corridor is chosen, its window takes the bar's place under the map */}
         {save.panel ?? (!short ? bar : (
@@ -374,6 +342,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   // open parts list takes what room is left and scrolls inside it
   return (
     <View style={{ flex: 1, backgroundColor: palette.card }} testID="water-map">
+      <LeaveSheet palette={palette} name={ask?.name ?? null} onStay={() => setAsk(null)} onGo={() => { const g = ask?.go; setAsk(null); g?.(); }} />
       <WaterSplit palette={palette} map={mapPane}
                   text={save.panel ?? <>{bar}<View style={{ paddingBottom: SPACE.s3 }}>{report}</View></>} />
     </View>

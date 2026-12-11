@@ -120,7 +120,7 @@ const PLACES: { place: string; route: Route; pushed: boolean; loader?: boolean; 
     go: async () => { await until(() => screen.queryByTestId("regs-date") !== null); } },
   { place: "Water: Conditions", route: WATER("conditions", "conditions"), pushed: true, go: () => named("Chilliwack River") },
   { place: "Water: Map", route: WATER("map"), pushed: true, loader: true,
-    go: async () => { await until(() => screen.queryByTestId("water-map-where") !== null); } },
+    go: async () => { await until(() => screen.queryByTestId("water-map-regs") !== null); } },
   { place: "Water: Regulations, Which day? sheet", route: WATER("regs"), pushed: true, loader: true,
     go: async () => { await until(() => screen.queryByTestId("regs-date") !== null); await act(async () => { fireEvent.click(screen.getByTestId("regs-date")); }); } },
   { place: "Spot", route: { ...HOME, spot: "s1" }, pushed: true },

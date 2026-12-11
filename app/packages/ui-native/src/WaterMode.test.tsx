@@ -13,6 +13,7 @@ import { Pressable, Text } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { makeFixtureSource } from "@app/data/fixture";
+import { makeReleaseSource } from "@app/data/release";
 import type { ItemId, SectionId } from "@app/data";
 import { HOME, type Route } from "@app/ui";
 import { LIGHT } from "./theme";
@@ -64,15 +65,16 @@ beforeAll(() => {
 });
 
 const CHILLIWACK = "gnis:8634" as ItemId;
-const { partName, partRowAria, partWhere, WATER_MAP_WORDS } = await import("@app/core");
+const { partName, partRowAria, partWhere, placeLine, WATER_MAP_WORDS } = await import("@app/core");
 const { loadWaterGroup, openRegsStore } = await import("@app/data/regs");
-/** (T768) What the map's bar says for the group's part `i` (`"top"`: the last): its place and its name, from the water's
- *  own group — the one content pin is conformance waterGroup.fixture.test.ts, so a new part end moves no line here. */
+/** (T768, T1483) What the water's title says for the group's part `i` (`"top"`: the last): "From A to B" by its ends, the
+ *  water's own line for a water of one part, from the water's own group — the one content pin is conformance
+ *  waterGroup.fixture.test.ts, so a new part end moves no line here. */
 const GROUPS = openRegsStore(openRegsFixtureWithLines());
 async function group(item: string) { return loadWaterGroup(await GROUPS, item); }
 async function barOf(item: string, i: number | "top") {
   const g = await group(item), at = i === "top" ? g.parts.length - 1 : i;
-  return `${partWhere(g, at)} | ${partName(g, at)}`;
+  return g.parts.length === 1 ? partWhere(g, at) : placeLine(partName(g, at));
 }
 const UNNAMED = 99_999 as SectionId;
 const pan = (dx: number) => [
@@ -259,12 +261,13 @@ describe("the water's Map view and the rest of the water screen agree (P15 follo
                            stack: [{ item: item as ItemId, part, tapSid: null, at: null, view: "map" }] };
     render(
       <GestureHandlerRootView>
-        <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+        {/* (T1483) the title says the part's place only under a water's name: the release names the water */}
+        <Shell source={makeReleaseSource(openRegsFixture())} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
                tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={start} loader={openRegsFixture()} />
       </GestureHandlerRootView>);
-    await waitFor(() => expect(screen.getByTestId("water-map-where")).toBeTruthy(), { timeout: 20_000 });
+    await waitFor(() => expect(screen.getByTestId("water-place")).toBeTruthy(), { timeout: 20_000 });
   }
-  const where = () => `${screen.getByTestId("water-map-where").textContent} | ${screen.getByTestId("water-map-name").textContent}`;
+  const where = () => screen.getByTestId("water-place").textContent;
 
   it("ONE WATER SCREEN: ▲ twice on the map, then Regulations — the page is on the STEPPED part, and so is the map again", async () => {
     // (T680) the parts by their ends, never by number: a cut below them renumbers both
@@ -282,7 +285,7 @@ describe("the water's Map view and the rest of the water screen agree (P15 follo
     await until(() => screen.queryByTestId("regs-on") !== null);
     const regs = screen.getByTestId("regs-on").textContent;
     fireEvent.click(screen.getByRole("tab", { name: "Map" }));
-    await waitFor(() => expect(screen.getByTestId("water-map-where")).toBeTruthy(), { timeout: 20_000 });
+    await waitFor(() => expect(screen.getByTestId("water-place")).toBeTruthy(), { timeout: 20_000 });
     const slesse = await barOf(CHILLIWACK, (await group(CHILLIWACK)).parts.findIndex((p) => p.partIx === twoUp));
     expect([stepped, regs, where()]).toEqual([
       slesse,
@@ -307,9 +310,11 @@ describe("the water's Map view and the rest of the water screen agree (P15 follo
       return where().startsWith(place) && b !== null && b.getAttribute("aria-disabled") !== "true"
         && bar !== null && bar.getAttribute("aria-busy") !== "true";
     };
+    // (T1483) a step into another water asks first ("Go to <water>?"): the tap presses Go too
     const tap = async (place: string, button: string) => {
       await until(settledAt(place, button));
       act(() => { fireEvent.click(screen.getByRole("button", { name: button })); });
+      act(() => { fireEvent.click(screen.getByRole("button", { name: `Go to ${button.split(" into ")[1]}` })); });
     };
     const seen = [where()];
     await tap(vedderTop, "Upstream into Chilliwack River");
@@ -322,7 +327,7 @@ describe("the water's Map view and the rest of the water screen agree (P15 follo
     await until(() => where().startsWith(chwMouth));
     seen.push(`${where()} | ${screen.getByLabelText(BACK).textContent}`);
     act(() => { fireEvent.click(screen.getByLabelText(BACK)); });
-    seen.push(screen.queryByTestId("water-map-where") ? where() : "the Map tab");
+    seen.push(screen.queryByTestId("water-place") ? where() : "the Map tab");
     expect(seen).toEqual([
       vedderTop,
       // one system: the Chilliwack replaced the Vedder, so its ‹ names the tab the system was opened from
@@ -364,10 +369,12 @@ describe("ONE MAP ENTRY (T71, owner call 3, 2026-10-22: \"Keep only one Map entr
                              within(screen.getByTestId("regs-header")).queryAllByRole("button", { name: /parts/i })
                                .map((b) => b.getAttribute("aria-label"))];
     fireEvent.click(screen.getByRole("tab", { name: "Map" }));
-    await waitFor(() => expect(screen.getByTestId("water-map-where")).toBeTruthy(), { timeout: 20_000 });
-    seen.push(screen.getByTestId("water-map-where").textContent);
+    await waitFor(() => expect(screen.getByTestId("water-map-regs")).toBeTruthy(), { timeout: 20_000 });
+    // (T1483) the map's bar draws no name: the part it opened on is the parts list's checked row
+    fireEvent.click(screen.getByTestId("water-map-parts-toggle"));
+    seen.push(within(screen.getByTestId("water-map-parts-list")).getAllByRole("radio").map((r) => r.getAttribute("aria-checked")));
     expect(seen).toEqual([["Rules", "Close, back to Rules"], [["tab", "Map"]], null, [WATER_MAP_WORDS.partsOthers],
-                          partWhere(await group(CHILLIWACK), 1)]);
+                          (await group(CHILLIWACK)).parts.map((_, k) => String(k === 1))]);
   }, 40_000);
 });
 
@@ -380,7 +387,7 @@ describe("THE PARTS LIST IN THE MAP VIEW (T150, owner 2026-10-23: \"dont we want
                            stack: [{ item: CHILLIWACK as ItemId, part: 0, tapSid: null, at: null, view: "map" }] };
     render(
       <GestureHandlerRootView>
-        <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+        <Shell source={makeReleaseSource(openRegsFixture())} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
                tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={start} loader={openRegsFixture()} />
       </GestureHandlerRootView>);
     await waitFor(() => expect(screen.getByTestId("water-map-parts-toggle")).toBeTruthy(), { timeout: 20_000 });
@@ -401,13 +408,13 @@ describe("THE PARTS LIST IN THE MAP VIEW (T150, owner 2026-10-23: \"dont we want
     // bar says so, the list closes, and the Regulations view reads that part
     const name2 = within(screen.getByTestId("water-map-parts-list")).getAllByRole("radio")[2]!.getAttribute("aria-label")!.split(", part ")[0];
     fireEvent.click(screen.getByTestId("water-map-part-2"));
-    await waitFor(() => expect(screen.getByTestId("water-map-where").textContent).toBe(partWhere(gc, 2)), { timeout: 20_000 });
-    const after = [screen.getByTestId("water-map-name").textContent, screen.queryByTestId("water-map-parts-list"),
+    await waitFor(() => expect(screen.getByTestId("water-place").textContent).toBe(placeLine(partName(gc, 2))), { timeout: 20_000 });
+    const after = [screen.getByTestId("water-place").textContent, screen.queryByTestId("water-map-parts-list"),
                    toggle().getAttribute("aria-label")];
     fireEvent.click(screen.getByRole("tab", { name: "Rules" }));
     // (T369) load-proof: the place label itself is waited for (the page may hold its spinner a moment after the tab)
     await waitFor(() => expect(screen.getByTestId("regs-place")).toBeTruthy(), { timeout: 20_000 });
     expect([...after, screen.getByTestId("regs-place").getAttribute("aria-label")])
-      .toEqual([name2, null, `Show all ${gc.parts.length} parts`, expect.stringContaining(name2!.split(" → ")[0]!)]);
+      .toEqual([placeLine(name2!), null, `Show all ${gc.parts.length} parts`, expect.stringContaining(name2!.split(" → ")[0]!)]);
   }, 60_000);
 });

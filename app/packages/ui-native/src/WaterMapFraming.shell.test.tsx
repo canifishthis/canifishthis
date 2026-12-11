@@ -2,9 +2,9 @@
  * (T747, owner 2026-11-14 on the staging site: "i clicked search skeena then clicked view skeena river then it went to
  * this it is the section view but it is fully zoomed out instead of on the first section") THE WATER'S MAP FRAMES THE
  * PART ITS BAR NAMES, whatever way it was reached — through the real Shell on the fixture: a search result's Open, the
- * Regulations view then the Map tab, and the part's own frame (a link or a tap opens at its part). The bar's part line, the
- * corner button's words and the camera the water's map is handed are compared; ⤢ "Whole river" frames the whole water and
- * says "This part". On a phone and on a wide screen alike (the desktop strip is the one the owner saw; T752's split pane is the same framing in a taller, narrower map: the window's width is provided as the app shell does, so 1512 and 1280 are the split and 390 the phone).
+ * Regulations view then the Map tab, and the part's own frame (a link or a tap opens at its part). The camera the water's map is
+ * handed is compared (its key names the part); the whole-water frame (the route's `whole`, a search result's) frames the whole
+ * water (T1483: the corner button and the bar's name line are gone). On a phone and on a wide screen alike (the desktop strip is the one the owner saw; T752's split pane is the same framing in a taller, narrower map: the window's width is provided as the app shell does, so 1512 and 1280 are the split and 390 the phone).
  * The map renderer is a stub that writes down every framing it is handed, as in Search.shell.test.tsx.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -12,8 +12,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { useRef } from "react";
 import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { partName, SEARCH_BAR } from "@app/core";
-import { loadWaterGroup, openRegsStore } from "@app/data/regs";
+import { SEARCH_BAR } from "@app/core";
 import type { ItemId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
 import { HOME, LayoutWidthContext, openWater, reduce, type Route } from "@app/ui";
@@ -57,13 +56,12 @@ function mount(start: Route = HOME) {
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 260)); });
 const field = () => screen.getByLabelText(SEARCH_BAR.label) as HTMLInputElement;
 
-/** What the water's Map shows: its bar's part line, the corner button's words, and the camera it was last handed. */
+/** What the water's Map shows: the camera it was last handed (its key names the part), and that the bar holds no corner button. */
 async function drawn() {
-  await waitFor(() => expect(screen.queryByTestId("water-map-whole")).not.toBeNull(), { timeout: 20_000 });
+  await waitFor(() => expect(screen.queryByTestId("water-map-steps")).not.toBeNull(), { timeout: 20_000 });
   await settle();
   const fit = seen.fits.filter((f) => f.key.startsWith(`${CHILLIWACK}:`)).at(-1) ?? null;
-  return { where: screen.getByTestId("water-map-where").textContent, name: screen.getByTestId("water-map-name").textContent,
-           button: screen.getByTestId("water-map-whole").getAttribute("aria-label"), fit };
+  return { button: screen.queryByTestId("water-map-whole"), fit };
 }
 
 const ways = {
@@ -88,25 +86,25 @@ const ways = {
 
 describe("(T747) the water's Map frames the part its bar names, on every way in", () => {
   for (const [label, w, h] of [["a phone", 390, 844], ["a wide desktop screen", 1512, 738], ["the split pane (T752)", 1280, 720]] as const) {
-    it(`on ${label}: a search Open draws what the part's own frame draws (part framed, "Whole river"); ⤢ frames the whole`, async () => {
+    it(`on ${label}: a search Open draws what the part's own frame draws (the part framed); the route's whole frames the whole water`, async () => {
       size(w, h);
       const got: Record<string, unknown> = {};
       for (const [way, run] of Object.entries(ways)) { got[way] = await run(); cleanup(); seen.fits.length = 0; }
-      // the part the bar names, opened by its own frame (a link's place or a tap opens at its part)
-      // (T1140: the bar numbers no part) found by the NAME the bar says, in the water's own group
-      const g = await loadWaterGroup(await openRegsStore(openRegsFixtureWithLines()), CHILLIWACK);
-      const named = g.parts.findIndex((_, i) => partName(g, i) === (got["search, the result's Open"] as { name: string }).name);
-      expect(named).toBeGreaterThanOrEqual(0);
-      mount(reduce(HOME, openWater({ item: CHILLIWACK, part: g.parts[named]!.partIx, view: "map" })));
+      // the part the camera was framed on (its key ends with the part), opened by its own frame (a link's place or a tap opens at its part)
+      const key = (got["search, the result's Open"] as { fit: { key: string } }).fit.key;
+      const named = Number(key.slice(`${CHILLIWACK}:`.length));
+      expect(Number.isInteger(named)).toBe(true);
+      mount(reduce(HOME, openWater({ item: CHILLIWACK, part: named, view: "map" })));
       const own = await drawn();
-      expect(own.button).toBe("Whole river");
+      expect(own.button).toBeNull();
       expect(own.fit?.key.endsWith(":whole")).toBe(false);
       expect(own.fit?.bbox).not.toBeNull();
       for (const [way, d] of Object.entries(got)) expect({ way, d }).toEqual({ way, d: own });
-      // ⤢: the whole water, and the button offers the part back
-      fireEvent.click(screen.getByTestId("water-map-whole"));
+      // the whole water (a search result's `whole` frame): the camera frames it, and no button offers the part back
+      cleanup(); seen.fits.length = 0;
+      mount(reduce(HOME, openWater({ item: CHILLIWACK, view: "map", whole: true })));
       const whole = await drawn();
-      expect([whole.where, whole.button, whole.fit?.key]).toEqual([own.where, "This part", `${CHILLIWACK}:whole`]);
+      expect([whole.button, whole.fit?.key]).toEqual([null, `${CHILLIWACK}:whole`]);
     }, 60_000);
   }
 });

@@ -10,11 +10,12 @@ import type { ItemId, SectionId } from "@app/data";
 import { footRow, MAP_GEOMETRY, type MapProps } from "@app/map";
 import { openRegsFixture, openRegsFixtureWithLines, regsFixtureLines, sectionNames } from "@app/data/release/node";
 import { loadWaterGroup, openRegsStore } from "@app/data/regs";
-import { markLabel, partName, partWhere, setFailureSink } from "@app/core";
+import { markLabel, partName, partWhere, placeLine, setFailureSink } from "@app/core";
 import { BackLayerContext, HOME, openWater, parseStartLink, partAction, partOfTap, reduce, useBack, useRoute,
          waterFrame, withLabelRoom, type Route, type StartLink, type SystemBack } from "@app/ui";
 import { linkSearch, placeReads, resolveStartLink } from "@app/ui/place";
 import { LIGHT } from "../theme";
+import { useWaterPlace } from "./waterPlace";
 
 const seen: { props: MapProps | null } = { props: null };
 vi.mock("@app/map", async (orig) => ({
@@ -24,6 +25,10 @@ vi.mock("@app/map", async (orig) => ({
 const { WaterMapView } = await import("./WaterMapView");
 
 afterEach(() => { cleanup(); seen.props = null; });
+
+/** (T1483) The part's place as the frame's top bar draws it (`water-place`): the view publishes it, the frame reads it; here this reads it. */
+function Place() { const p = useWaterPlace(); return p === null ? null : <span data-testid="water-place">{p}</span>; }
+const place = () => screen.getByTestId("water-place").textContent;
 
 const loader = openRegsFixture();
 /** (T441) a section is named by what it IS (stream key + start metre), never by id: a re-cut renumbers them */
@@ -56,9 +61,10 @@ async function groupOf(item: string) { return loadWaterGroup(await GROUPS, item)
 async function where(item: string, i: number | "top") {
   const g = await groupOf(item); return partWhere(g, i === "top" ? g.parts.length - 1 : i);
 }
+/** (T1483) The place the top bar says for part `i` (`top` the last): "From A to B" by its ends, the water's own line for a water of one part. */
 async function lead(item: string, i: number | "top") {
   const g = await groupOf(item), at = i === "top" ? g.parts.length - 1 : i;
-  return `${partWhere(g, at)} | ${partName(g, at)}`;
+  return g.parts.length === 1 ? partWhere(g, at) : placeLine(partName(g, at));
 }
 const CHW_ITEM = "gnis:8634", KLWA_ITEM = "wbk:-20";
 const CHW0_LIT = [[380887781, 0]] as const;
@@ -75,31 +81,38 @@ function mount(item: string, part: number | null, tapSid: number | null = null, 
   // (T369 D7) ⤢ is the frame's: held here as the route holds it, and handed back down
   function Mounted() {
     const [whole, setWhole] = useState(false);
-    return <WaterMapView loader={withLoader ? loader : null} item={item as ItemId} part={part}
+    return <><Place /><WaterMapView loader={withLoader ? loader : null} item={item as ItemId} part={part}
                          tapSid={tapSid as SectionId | null} palette={LIGHT} map={MAP} whole={whole}
                          onWhole={() => { calls.push("whole"); setWhole((w) => !w); }}
                          onOpenWater={(i, p) => calls.push(`open ${i} at ${p}`)}
                          onShowRegs={(i, p) => calls.push(`regs ${i} part ${p}`)}
                          onOtherSection={(s) => calls.push(`other ${s}`)}
                          onCross={(i, p) => calls.push(`cross ${i} at ${p}`)}
-                         onPart={(i, p) => calls.push(`part ${i} ${p}`)} />;
+                         onPart={(i, p) => calls.push(`part ${i} ${p}`)} /></>;
   }
   render(<Mounted />);
   return calls;
 }
 
 const bar = () => {
-  const steps = screen.getAllByRole("button").filter((b) => /Downstream|Upstream|Lowest|Highest/.test(b.textContent ?? ""))
+  // (T1483) the bar is the two steps (the mouth's lower step reads "Flows into <water>"); the part's place is the top bar's
+  const steps = (["down", "up"] as const).map((d) => screen.getByTestId(`water-map-step-${d}`).closest("[role=button]")!)
     .map((b) => `${b.textContent}${b.getAttribute("aria-disabled") === "true" ? " (off)" : ""}`);
-  return `${screen.getByTestId("water-map-where").textContent} | ${screen.getByTestId("water-map-name").textContent}`
-    + ` | ${steps.join(" | ")}${screen.queryByTestId("water-map-exit") ? ` | ${screen.getByTestId("water-map-exit").textContent}` : ""}`;
+  return `${place()} | ${steps.join(" | ")}`;
+};
+/** the bar's height: the same at every part (the steps stay put) */
+const barShape = () => {
+  const b = screen.getByTestId("water-map-bar");
+  return { minHeight: b.style.minHeight, steps: (b.querySelector("[data-testid=water-map-steps]")?.children.length ?? 0),
+           children: [...b.querySelectorAll("[data-testid]")].map((e) => (e as HTMLElement).dataset.testid)
+             .filter((t) => t!.startsWith("water-map-") && !t!.startsWith("water-map-part-")) };
 };
 /** ▼ / ▲'s words as drawn: the text, how many lines before it is cut (RN `numberOfLines`), its alignment. */
 const stepText = (dir: "up" | "down") => {
   const e = screen.getByTestId(`water-map-step-${dir}`);
   return { text: e.textContent, lines: Number(e.style.webkitLineClamp), align: e.style.textAlign };
 };
-const ready = () => waitFor(() => expect(screen.getByTestId("water-map-where")).toBeTruthy(), { timeout: 20_000 });
+const ready = () => waitFor(() => expect(screen.getByTestId("water-map-regs")).toBeTruthy(), { timeout: 20_000 });
 const lit = () => ({ highlight: [...(seen.props?.highlight ?? [])], water: [...(seen.props?.water ?? [])] });
 
 describe("<WaterMapView> (T150 / T151)", () => {
@@ -136,8 +149,8 @@ describe("<WaterMapView> (T150 / T151)", () => {
       .map((e) => getComputedStyle(e).fontFamily).filter(Boolean);
     expect([...new Set(faces)]).toEqual(["Archivo_400Regular"]);
     fireEvent.click(radios[2]!);
-    const third = await where(CHW_ITEM, 2);
-    await waitFor(() => expect(screen.getByTestId("water-map-where").textContent).toBe(third));
+    const third = await lead(CHW_ITEM, 2);
+    await waitFor(() => expect(place()).toBe(third));
     expect([calls, screen.queryByTestId("water-map-parts-list")]).toEqual([[`part gnis:8634 ${gc.parts[2]!.partIx}`], null]);
     // (T150 review) the picked row is gone with the list: focus is on the toggle, not dropped to the page
     expect(document.activeElement?.getAttribute("data-testid")).toBe("water-map-parts-toggle");
@@ -145,13 +158,11 @@ describe("<WaterMapView> (T150 / T151)", () => {
 });
 
 describe("<WaterMapView>", () => {
-  it("(T443, owner on 0.6.7) the bar's names never run into each other: each wraps to two lines at most, cut with an ellipsis, its full words on its label", async () => {
+  it("(T443, owner on 0.6.7) the bar's steps never run into each other: each wraps to two lines at most, cut with an ellipsis, its full words on its label", async () => {
     mount("gnis:8634", 0);
     await ready();
-    const name = screen.getByTestId("water-map-name");
-    expect(name.getAttribute("aria-label")).toBe(partName(await groupOf("gnis:8634"), 0));   // (T768) the group's words, pinned in conformance
     const down = screen.getByTestId("water-map-step-down"), up = screen.getByTestId("water-map-step-up");
-    for (const el of [name, down, up]) expect(el.style.getPropertyValue("-webkit-line-clamp"), el.textContent ?? "").toBe("2");
+    for (const el of [down, up]) expect(el.style.getPropertyValue("-webkit-line-clamp"), el.textContent ?? "").toBe("2");
     // each step's button holds its own words (a shrinkable column of half the bar), and names the whole way for a reader
     expect(down.closest("[role=button]")?.getAttribute("aria-label")).toBe("Downstream into Vedder River");
     // (T459) and the map is told to grey every other water, keeping the one it flows into (the Vedder's sections)
@@ -162,8 +173,7 @@ describe("<WaterMapView>", () => {
   it("the Chilliwack from its mouth part: lit, framed, ▲ to the top; the ends disabled", async () => {
     mount("gnis:8634", 0);
     await ready();
-    expect(bar()).toBe(`${await lead("gnis:8634", 0)}`
-      + " | Downstream into Vedder River | Upstream | Flows into Vedder River");
+    expect(bar()).toBe(`${await lead("gnis:8634", 0)} | Downstream into Vedder River | Upstream`);
     expect(lit()).toEqual({
       highlight: await sections.streams(CHW0_LIT), water: await sections.streams(CHW0_WATER) });
     expect(seen.props?.fit).toEqual({ key: "gnis:8634:0", bbox: withLabelRoom([-121.96469, 49.096026, -121.962945, 49.097385], true), refine: false,
@@ -183,19 +193,19 @@ describe("<WaterMapView>", () => {
     expect([lit().highlight, seen.props?.fit?.key]).toEqual([[await sections.stream(...CHW_SOURCE)], `gnis:8634:${chw.parts.length - 1}`]);
     // the disabled end does nothing
     fireEvent.click(screen.getByRole("button", { name: "Highest part" }));
-    expect(screen.getByTestId("water-map-where").textContent).toBe(await where("gnis:8634", "top"));
+    expect(place()).toBe(await lead("gnis:8634", "top"));
     fireEvent.click(screen.getByRole("button", { name: "Downstream" }));
-    expect(screen.getByTestId("water-map-where").textContent).toBe(await where("gnis:8634", (await groupOf("gnis:8634")).parts.length - 2));
+    expect(place()).toBe(await lead("gnis:8634", (await groupOf("gnis:8634")).parts.length - 2));
   }, 30_000);
 
-  it("(T345) a mouth on TIDAL water: 'Flows into the tidal Fraser River' is plain words, no link, nothing opened", async () => {
+  it("(T345, T1483) a mouth on TIDAL water: the lower step reads 'Flows into the tidal Fraser River', is off, and nothing opens", async () => {
     const calls = mount("gnis:19986", await partOf("coqMouth"));   // (T517) its mouth part is part_ix 1 (river order; no part 0 on the map)
     await ready();
-    const exit = screen.getByTestId("water-map-exit");
-    expect([exit.textContent, screen.queryByRole("link", { name: /Flows into/ }), exit.closest("[role=link], [role=button]")])
-      .toEqual(["Flows into the tidal Fraser River", null, null]);
-    fireEvent.click(exit);
-    expect(calls).toEqual([]);
+    const step = screen.getByTestId("water-map-step-down").closest("[role=button]")!;
+    expect([step.textContent, step.getAttribute("aria-label"), step.getAttribute("aria-disabled"), screen.queryByRole("link", { name: /Flows into/ })])
+      .toEqual(["Flows into the tidal Fraser River", "Flows into the tidal Fraser River", "true", null]);
+    fireEvent.click(step);
+    expect([screen.queryByTestId("water-map-leave"), calls]).toEqual([null, []]);
   }, 30_000);
 
   it("(T444) the frame moved to the water it flows into: the map never pairs the Vedder's part with the Chilliwack's group", async () => {
@@ -210,47 +220,49 @@ describe("<WaterMapView>", () => {
                              map={MAP} whole={false} onWhole={() => {}} onOpenWater={() => {}} onShowRegs={() => {}}
                              onOtherSection={() => {}} onCross={() => {}} onPart={() => {}} />;
       }
-      render(<Moved />);
+      render(<><Place /><Moved /></>);
       await ready();
       act(() => go!());
-      await waitFor(() => expect(screen.getByTestId("water-map-name").textContent).toMatch(/Vedder/), { timeout: 20_000 });
+      await waitFor(() => expect(place()).toMatch(/Vedder/), { timeout: 20_000 });
       expect(failures.map(String)).toEqual([]);
     } finally { off(); }
   }, 30_000);
 
-  it("the mouth's exit opens the receiving water at the part it meets; Show regulations names this part", async () => {
+  it("(T1483) the mouth's lower step 'Flows into Sumas River' asks first: Stay hands on nothing, Go opens the receiving water at the part it meets", async () => {
+    const calls = mount("gnis:3062", 0);
+    await ready();
+    const flows = () => screen.getByRole("button", { name: "Flows into Sumas River" });
+    // pressed: the sheet asks, and nothing is handed on yet
+    fireEvent.click(flows());
+    expect([screen.getByRole("dialog", { name: "Go to Sumas River?" }) !== null, screen.getByTestId("water-map-leave").textContent, calls])
+      .toEqual([true, "You will leave this stream's map.StayGo", []]);
+    // Stay closes it and calls nothing
+    fireEvent.click(screen.getByTestId("water-map-leave-stay"));
+    await waitFor(() => expect(screen.queryByTestId("water-map-leave")).toBeNull());
+    expect(calls).toEqual([]);
+    // Go leaves, once, at the part the group's exit names
+    fireEvent.click(flows());
+    fireEvent.click(screen.getByRole("button", { name: "Go to Sumas River" }));
+    await waitFor(() => expect(screen.queryByTestId("water-map-leave")).toBeNull());
+    const vedder = await groupOf("gnis:3062");
+    expect(calls).toEqual([`open ${vedder.exit!.item} at ${vedder.exit!.part}`]);
+  }, 30_000);
+
+  it("the Chilliwack's mouth step 'Downstream into Vedder River' asks first, Go hands the Vedder on; Show regulations names this part", async () => {
     const calls = mount("gnis:8634", 0);
     await ready();
-    fireEvent.click(screen.getByRole("link", { name: "Flows into Vedder River" }));
+    fireEvent.click(screen.getByRole("button", { name: "Downstream into Vedder River" }));
+    expect([screen.getByRole("dialog", { name: "Go to Vedder River?" }) !== null, calls]).toEqual([true, []]);
+    fireEvent.click(screen.getByRole("button", { name: "Go to Vedder River" }));
+    await waitFor(() => expect(screen.queryByTestId("water-map-leave")).toBeNull());
     fireEvent.click(screen.getByRole("button", { name: "Upstream" }));
-    expect(screen.queryByTestId("water-map-exit")).toBeNull();           // only at the lowest part
+    expect(screen.queryByRole("button", { name: /^Downstream into / })).toBeNull();   // only at the lowest part
     fireEvent.click(screen.getByRole("button", { name: "Show regulations for this part" }));
     // the step is handed on as the frame's part (one water screen), before Show regulations names it
     // (T517) the mouth meets the part of the Vedder the group's exit names; ▲ is the part above the lowest (T768: the
     // group's numbers, never typed)
     const chw = await groupOf("gnis:8634"), up = chw.parts[1]!.partIx;
-    expect(calls).toEqual([`open gnis:3062 at ${chw.exit!.part}`, `part gnis:8634 ${up}`, `regs gnis:8634 part ${up}`]);
-  }, 30_000);
-
-  it("(T1431) the ⤢ button stands bottom-right and the credits row bottom-left: at 320 wide (Esri's badge on) they never meet", async () => {
-    mount("gnis:8634", 0);
-    await ready();
-    const whole = screen.getByTestId("water-map-whole");
-    // the button's left edge at 320 wide: 10 px in and 44 across; the row's widest end (scale, then Esri's badge) is left of it
-    const wholeLeft = 320 - Number.parseFloat(getComputedStyle(whole).right) - 44;
-    const row = footRow(0, false);
-    expect(row.badgeLeft + MAP_GEOMETRY.esriBadgeMax).toBeLessThanOrEqual(wholeLeft);
-  }, 30_000);
-
-  it("⤢ frames the whole river and back to the part", async () => {
-    mount("gnis:8634", 0);
-    await ready();
-    fireEvent.click(screen.getByRole("button", { name: "Whole river" }));
-    expect([screen.getByTestId("water-map-whole").getAttribute("aria-label"), seen.props?.fit]).toEqual(["This part",
-      { key: "gnis:8634:whole", bbox: withLabelRoom([-121.964762, 48.999855, -121.39612, 49.114995], true), refine: false,
-        maxZoom: 12 }]);
-    fireEvent.click(screen.getByRole("button", { name: "This part" }));
-    expect([screen.getByTestId("water-map-whole").getAttribute("aria-label"), seen.props?.fit?.key]).toEqual(["Whole river", "gnis:8634:0"]);
+    expect(calls).toEqual([`cross gnis:3062 at ${chw.exit!.part}`, `part gnis:8634 ${up}`, `regs gnis:8634 part ${up}`]);
   }, 30_000);
 
   it("a mark tapped shows its words and the parts above and below; a tap on a part selects it; another water's is handed on", async () => {
@@ -268,9 +280,9 @@ describe("<WaterMapView>", () => {
     expect(screen.queryByTestId("water-map-mark")).toBeNull();
     const SOURCE = await sections.stream(...CHW_SOURCE), VEDDER = await sections.stream(355999181, 0);   // the Vedder's stretch
     act(() => seen.props!.onPressFeature!("stream", SOURCE));
-    expect(screen.getByTestId("water-map-where").textContent).toBe(await where("gnis:8634", "top"));
+    expect(place()).toBe(await lead("gnis:8634", "top"));
     act(() => seen.props!.onPressFeature!("stream", VEDDER));
-    expect([screen.getByTestId("water-map-where").textContent, calls]).toEqual([await where("gnis:8634", "top"),
+    expect([place(), calls]).toEqual([await lead("gnis:8634", "top"),
       [`part gnis:8634 ${(await groupOf("gnis:8634")).parts.at(-1)!.partIx}`, `other ${VEDDER}`]]);
   }, 30_000);
 
@@ -281,26 +293,24 @@ describe("<WaterMapView>", () => {
   it("(T750) no fork: ▲ on the Skeena's Ecological Reserve steps to the main stem, then the side channel; no chooser", async () => {
     mount("gnis:2936", await partOf("skeenaReserve"));
     await ready();
-    const name = () => screen.getByTestId("water-map-name").textContent;
-    const where = () => screen.getByTestId("water-map-where").textContent;
+    // (T1483) the part's name is the top bar's place: "From A to B" by its ends, a name with no ends as it is
+    const name = () => screen.getByTestId("water-place").textContent;
     // (T1191) the Reserve's main stem part is named by the area it lies wholly inside, whose rule binds it
     expect(name()).toBe("Inside Skeena River Eco Reserve");
     // (T768) what the bar says is the group's own for the Reserve and the entries one and two steps above it
     const [reserve, stem, side] = await Promise.all([said("skeenaReserve"), said("skeenaReserve", 1), said("skeenaReserve", 2)]);
-    expect(where()).toBe(reserve.where);
     fireEvent.click(screen.getByRole("button", { name: "Upstream" }));
-    expect([screen.queryByRole("dialog"), name(), where()]).toEqual([null,
-      "Skeena River Eco Reserve boundary near the Exchamsiks River confluence → Exchamsiks River confluence", stem.where]);
+    expect([screen.queryByRole("dialog"), name()]).toEqual([null,
+      "From Skeena River Eco Reserve boundary near the Exchamsiks River confluence to Exchamsiks River confluence"]);
     fireEvent.click(screen.getByRole("button", { name: "Upstream" }));
     // (T1140, owner 2026-11-25 17:31) the side channel, with no ends of its own, by the release's own words for it; since
     // T1199 (PR 391, the 0.10.0 cut) the cut puts it inside the Reserve, so it is named by that area; (T1191) as a side
     // channel, so it never reads like the main stem's "Inside …" part below it; its full name the label
-    expect([screen.queryByRole("dialog"), name(), where(), screen.getByTestId("water-map-name").getAttribute("aria-label")])
-      .toEqual([null, "Side channel inside Skeena River Eco Reserve", side.where, side.name]);
+    expect([screen.queryByRole("dialog"), name()]).toEqual([null, "Side channel inside Skeena River Eco Reserve"]);
     expect(side.name).toBe("Side channel inside Skeena River Eco Reserve");
     fireEvent.click(screen.getByRole("button", { name: "Downstream" }));
     fireEvent.click(screen.getByRole("button", { name: "Downstream" }));
-    expect([screen.queryByRole("dialog"), where()]).toEqual([null, reserve.where]);
+    expect([screen.queryByRole("dialog"), name()]).toEqual([null, "Inside Skeena River Eco Reserve"]);
     // three different parts, one per press — told apart by their NAMES (T1140: the line over them is the water's, no count)
     expect(new Set([reserve.name, stem.name, side.name]).size).toBe(3);
   }, 30_000);
@@ -367,32 +377,35 @@ describe("<WaterMapView>", () => {
     // flows into the Sumas River (the fixture's core names every water a kept water flows into), ▲ a step
     mount("gnis:3062", 0);
     await ready();
-    expect(bar()).toBe(`${await lead("gnis:3062", 0)} | Lowest part (off) | Upstream | Flows into Sumas River`);
+    expect(bar()).toBe(`${await lead("gnis:3062", 0)} | Flows into Sumas River | Upstream`);
     cleanup();
     const calls = mount("gnis:3062", await partOf("vedderUpper"));
     await ready();
     expect(bar()).toBe(`${await lead("gnis:3062", "top")} | Downstream | Upstream into Chilliwack River`);
     // the words wrap (two lines at most, then cut with an ellipsis) inside the half-width button at 390 px
     expect(stepText("up")).toEqual({ text: "Upstream into Chilliwack River", lines: 2, align: "center" });
+    // (T1483) a step into another water asks first: nothing is handed on until Go
     fireEvent.click(screen.getByRole("button", { name: "Upstream into Chilliwack River" }));
+    expect([screen.getByRole("dialog", { name: "Go to Chilliwack River?" }) !== null, calls]).toEqual([true, []]);
+    fireEvent.click(screen.getByRole("button", { name: "Go to Chilliwack River" }));
     cleanup();
     const more = mount("gnis:8634", 0);
     await ready();
-    expect(bar()).toBe(`${await lead("gnis:8634", 0)}`
-      + " | Downstream into Vedder River | Upstream | Flows into Vedder River");
+    expect(bar()).toBe(`${await lead("gnis:8634", 0)} | Downstream into Vedder River | Upstream`);
     fireEvent.click(screen.getByRole("button", { name: "Downstream into Vedder River" }));
+    fireEvent.click(screen.getByRole("button", { name: "Go to Vedder River" }));
     // the map did not move inside the water: each is the caller's to open (through openWater, Map in front)
-    expect([screen.getByTestId("water-map-where").textContent, [...calls, ...more]]).toEqual([
-      await where("gnis:8634", 0), ["cross gnis:8634 at 0", "cross gnis:3062 at 1"]]);
+    expect([place(), [...calls, ...more]]).toEqual([
+      await lead("gnis:8634", 0), ["cross gnis:8634 at 0", "cross gnis:3062 at 1"]]);
   }, 30_000);
 
   it("(T517) ▲ from the Zymoetz's lake part steps onto the source part, a part of its own named by its own ends", async () => {
     const calls = mount("gnis:3137", await partOf("zymoetzLake"));
     await ready();
-    expect(screen.getByTestId("water-map-name").textContent).toBe("McDonell Lake (3000 m downstream) → McDonell Lake outlet");
+    expect(place()).toBe("From McDonell Lake (3000 m downstream) to McDonell Lake outlet");
     fireEvent.click(screen.getByRole("button", { name: "Upstream" }));
-    expect([screen.queryByRole("dialog"), screen.getByTestId("water-map-name").textContent, calls]).toEqual([
-      null, "McDonell Lake → Source", [`part gnis:3137 ${await partOf("zymoetzSource")}`]]);
+    expect([screen.queryByRole("dialog"), place(), calls]).toEqual([
+      null, "From McDonell Lake to Source", [`part gnis:3137 ${await partOf("zymoetzSource")}`]]);
     expect((await said("zymoetzLake", 1)).partIx).toBe(await partOf("zymoetzSource"));   // the source part is the next entry up
   }, 30_000);
 
@@ -401,7 +414,7 @@ describe("<WaterMapView>", () => {
     mount("gnis:12227", null, CNR_TO_GREENDALE);   // (T289 r-ce76b4ed3624: -> 59247; T278 r-62e2f3a8c81e: same section, -> 59249) CNR Bridge -> Greendale (354155148:41391; T206, r-f6918815ca78; T185 r-ea426985a467: two cuts ahead, +2; T220 r-46be3c135e68: 59296 -> 59304; T222 r-445850b69ae1: -> 59305)
     await ready();
     // (T768) its place in the water is the group's (r-46e4355a7277 put a new part end, Skutz Falls, below it: 5 of 6)
-    expect(bar()).toBe(`${(await said("cowichanCnrGreendale")).where} | CNR Bridge (mile 70.2) → Greendale Trestle | Downstream | Upstream`);
+    expect(bar()).toBe("From CNR Bridge (mile 70.2) to Greendale Trestle | Downstream | Upstream");
     expect(lit().highlight).toEqual([CNR_TO_GREENDALE]);   // the tapped section given to mount()
   }, 30_000);
 
@@ -409,7 +422,7 @@ describe("<WaterMapView>", () => {
     const calls = mount("wbk:-20", 0);
     await ready();
     expect(bar()).toBe(`${await lead("wbk:-20", "top")} | Downstream | Highest part (off)`);
-    expect([screen.getByTestId("water-map-whole").getAttribute("aria-label"), seen.props?.marks?.filter((m) => !m.a11y.startsWith("Mouth: "))]).toEqual(["Whole lake", []]);
+    expect(seen.props?.marks?.filter((m) => !m.a11y.startsWith("Mouth: "))).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Downstream" }));
     fireEvent.click(screen.getByRole("button", { name: "Show regulations for this part" }));
     expect([bar(), calls]).toEqual([`${await lead(KLWA_ITEM, 1)} | Downstream | Upstream`,
@@ -422,50 +435,47 @@ describe("<WaterMapView>", () => {
     expect([lit(), seen.props?.fit, seen.props?.marks]).toEqual([{ highlight: [], water: [] }, null, []]);
   });
 
-  it("(T203) the exit chip is the LAST control: the steps and Show regulations never move under a finger", async () => {
+  it("(T1483) the steps, then Show regulations: in that order, and Show regulations sits straight under the steps row at every part", async () => {
     mount("gnis:8634", 0);
     await ready();
     const order = (ids: string[]) => ids.map((id) => screen.getByTestId(id))
       .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)).map((e) => e.dataset.testid);
-    expect(order(["water-map-exit", "water-map-regs", "water-map-step-down", "water-map-step-up"]))
-      .toEqual(["water-map-step-down", "water-map-step-up", "water-map-regs", "water-map-exit"]);
-    // Show regulations sits straight under the steps row, with or without the chip
+    expect(order(["water-map-regs", "water-map-step-down", "water-map-step-up"]))
+      .toEqual(["water-map-step-down", "water-map-step-up", "water-map-regs"]);
     const under = () => screen.getByTestId("water-map-regs").previousElementSibling?.contains(screen.getByTestId("water-map-step-down"));
     expect(under()).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Upstream" }));
-    expect([screen.queryByTestId("water-map-exit"), under()]).toEqual([null, true]);
+    expect(under()).toBe(true);
   }, 30_000);
 
-  it("(T214 item 4) the 'Flows into' line has a place kept at every part: stepping on and off the mouth part moves nothing", async () => {
+  it("(T1483) the bar is the same height and holds the same controls at every part: the steps stay put (the mouth part, the next one up, the top)", async () => {
     mount("gnis:8634", 0);
     await ready();
-    // what a finger can land on, and what sits above it: the bar's children before the steps row, the steps row, Show regulations
-    const layout = () => {
-      const slot = screen.getByTestId("water-map-exit-slot"), regs = screen.getByTestId("water-map-regs");
-      const stepsRow = screen.getByTestId("water-map-step-down").closest("[role=button]")!.parentElement!;
-      const bar = stepsRow.parentElement!;
-      return { order: [...bar.children].map((c) => c === stepsRow ? "steps" : c === regs ? "regs" : c === slot ? "slot" : (c as HTMLElement).dataset.testid ?? "?"),
-               slot: slot.style.minHeight, name: screen.getByTestId("water-map-name").style.minHeight,
-               chip: !!screen.queryByTestId("water-map-exit") };
-    };
-    const atMouth = layout();
+    const atMouth = barShape();
+    // the name and where lines are gone from the bar: it is the parts row, the steps, Show regulations (and the report's foot)
+    expect(atMouth.children).toEqual(expect.not.arrayContaining(["water-map-name", "water-map-where", "water-map-exit", "water-map-exit-slot", "water-map-whole"]));
+    expect(atMouth.children).toEqual(expect.arrayContaining(["water-map-parts", "water-map-steps", "water-map-step-down", "water-map-step-up", "water-map-regs"]));
     fireEvent.click(screen.getByRole("button", { name: "Upstream" }));
-    const up = layout();
-    expect([atMouth.chip, up.chip]).toEqual([true, false]);
-    // the same children in the same order, the slot the same height (the chip fills it, never enlarges it), the name's room the same
-    expect([up.order, up.slot, up.name]).toEqual([atMouth.order, atMouth.slot, atMouth.name]);
-    expect(atMouth.order.slice(-4)).toEqual(["steps", "regs", "slot", "?"]);   // (T979) the last child is the report's foot
-    expect(atMouth.slot).toBe("44px");
-    expect(atMouth.name).toBe("46px");
+    expect(barShape()).toEqual(atMouth);
+    for (let k = 0; k < (await groupOf("gnis:8634")).parts.length - 2; k += 1) fireEvent.click(screen.getByRole("button", { name: "Upstream" }));
+    expect(barShape()).toEqual(atMouth);
     fireEvent.click(screen.getByRole("button", { name: "Downstream" }));
-    expect(layout()).toEqual(atMouth);
+    expect(barShape()).toEqual(atMouth);
   }, 30_000);
 
-  it("(T203, T369 D7) framed whole (⤢, the frame's `whole`): the camera frames the WHOLE water, offering 'This part'", async () => {
+  it("(T1483) a step inside the water never opens the sheet; only a step that leaves for another water does", async () => {
+    const calls = mount("gnis:8634", 1);
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Upstream" }));
+    fireEvent.click(screen.getByRole("button", { name: "Downstream" }));
+    expect([screen.queryByTestId("water-map-leave"), screen.queryByRole("dialog"), calls.every((c) => c.startsWith("part "))]).toEqual([null, null, true]);
+  }, 30_000);
+
+  it("(T203, T369 D7) framed whole (the route's `whole`, a search result's frame): the camera frames the WHOLE water", async () => {
     render(<WaterMapView loader={loader} item={"gnis:8634" as ItemId} part={null} tapSid={null} palette={LIGHT} map={MAP} whole
                          onOpenWater={() => {}} onShowRegs={() => {}} onOtherSection={() => {}} onCross={() => {}} />);
     await ready();
-    expect([screen.getByTestId("water-map-whole").getAttribute("aria-label"), seen.props?.fit?.key]).toEqual(["This part", "gnis:8634:whole"]);
+    expect([screen.queryByTestId("water-map-whole"), seen.props?.fit?.key]).toEqual([null, "gnis:8634:whole"]);
   }, 30_000);
 
   /*
@@ -499,13 +509,13 @@ describe("<WaterMapView>", () => {
       const f = waterFrame(route);
       if (!f || f.item === null) return null;
       const item = f.item;
-      return <WaterMapView loader={lined} item={item} part={f.part} tapSid={f.tapSid} whole={f.whole}
+      return <><Place /><WaterMapView loader={lined} item={item} part={f.part} tapSid={f.tapSid} whole={f.whole}
                            palette={LIGHT} map={MAP} onOpenWater={() => {}} onShowRegs={() => {}} onOtherSection={() => {}}
                            onCross={() => {}} onPart={(i, p) => go(partAction(item, i, p))}
-                           onWhole={() => go({ type: "whole" })} />;
+                           onWhole={() => go({ type: "whole" })} /></>;
     }
     const drawn = () => JSON.stringify({
-      where: screen.getByTestId("water-map-where").textContent, name: screen.getByTestId("water-map-name").textContent,
+      place: place(),
       highlight: lit().highlight, water: [...lit().water].sort((a, b) => Number(a) - Number(b)),
       fit: seen.props?.fit, marks: seen.props?.marks });
     const settle = () => act(() => new Promise((r) => setTimeout(r, 30)));
@@ -546,7 +556,6 @@ describe("<WaterMapView>", () => {
       return [out, again];
     }
     const up = () => fireEvent.click(screen.getByTestId("water-map-step-up"));
-    const whole = () => fireEvent.click(screen.getByTestId("water-map-whole"));
     const down = () => fireEvent.click(screen.getByTestId("water-map-step-down"));
     const pick = (row: number) => () => {
       fireEvent.click(screen.getByTestId("water-map-parts-toggle"));
@@ -566,11 +575,9 @@ describe("<WaterMapView>", () => {
         "▼ from Lougheed → boundary": await wayIn(open({ item: C, part: 2, view: "map" }), [down]),
         "the list, from the top part": await wayIn(open({ item: C, part: 3, view: "map" }), [pick(0)]),
         "tap, ▲, the list's lowest (the owner's)": await wayIn(await tap(C, MARY_HILL[0]!), [up, pick(0)]),
-        // (T369 D7) ⤢ on and off again is the part's frame; ⤢ on is the route's, reloaded the same (below)
-        "⤢ twice": await wayIn(open({ item: C, part: 1, view: "map" }), [whole, whole]),
       };
       const first = ways.reload![0];
-            expect(JSON.parse(first)).toMatchObject({ where: await where("gnis:19986", 0), highlight: MARY_HILL,
+            expect(JSON.parse(first)).toMatchObject({ place: await lead("gnis:19986", 0), highlight: MARY_HILL,
                                                 fit: { key: "gnis:19986:1", bbox: withLabelRoom([-122.808104, 49.226226, -122.78, 49.269798], true) } });
       for (const [way, [drew, reloaded]] of Object.entries(ways)) expect({ way, drew, reloaded }).toEqual({ way, drew: first, reloaded: first });
       // the tapped frame OPENED at its part (T369 D3: no adopting); no URL ever held a section id
@@ -585,10 +592,10 @@ describe("<WaterMapView>", () => {
       // other places are the frames the ways in started on (parts 2 and 3). A tap's is its part's too, said as a tap
       expect([...new Set(urls)].filter((u) => u.includes("blk=")).sort()).toEqual([
         `?regs=${C}&blk=356364584&m=11668&view=map`, `?regs=${C}&blk=356364584&m=3670&tap=1&view=map`,
-        `?regs=${C}&blk=356364584&m=3670&view=map`, `?regs=${C}&blk=356364584&m=3670&view=map&whole=1`,
+        `?regs=${C}&blk=356364584&m=3670&view=map`,
         `?regs=${C}&blk=356364584&m=39450&view=map`]);
-      // (T369 D7) ⤢ pressed is the route's: the frame says it, its address says it, and its reload draws it
-      const [wholeDrew, wholeReloaded] = await wayIn(open({ item: C, part: 1, view: "map" }), [whole]);
+      // (T369 D7) the route's `whole` (a search result's frame): the frame says it, its address says it, and its reload draws it
+      const [wholeDrew, wholeReloaded] = await wayIn(open({ item: C, part: 1, view: "map", whole: true }));
       expect([JSON.parse(wholeDrew).fit.key, wholeReloaded]).toEqual([`${C}:whole`, wholeDrew]);
     }, 60_000);
 
@@ -614,12 +621,12 @@ describe("<WaterMapView>", () => {
       const TESLIN = "wbk:328961703" as ItemId, UPPER_WEST_ARM = "wbk:-21" as ItemId;
       const ways: Record<string, [string, string]> = {
         "Teslin Lake": await wayIn(open({ item: TESLIN, part: 0, view: "map" })),
-        "Teslin Lake, ⤢": await wayIn(open({ item: TESLIN, view: "map", whole: true })),
+        "Teslin Lake, whole": await wayIn(open({ item: TESLIN, view: "map", whole: true })),
         "Kootenay Lake — Upper West Arm": await wayIn(open({ item: UPPER_WEST_ARM, part: 0, view: "map" })),
         "the Main Body, ▼ to the Upper West Arm": await wayIn(open({ item: "wbk:-20" as ItemId, part: 0, view: "map" }), [down]),
       };
       for (const [way, [drew, reloaded]] of Object.entries(ways)) expect({ way, reloaded }).toEqual({ way, reloaded: drew });
-      expect(JSON.parse(ways["the Main Body, ▼ to the Upper West Arm"]![0]).name).toBe(JSON.parse(ways["Kootenay Lake — Upper West Arm"]![0]).name);
+      expect(JSON.parse(ways["the Main Body, ▼ to the Upper West Arm"]![0]).place).toBe(JSON.parse(ways["Kootenay Lake — Upper West Arm"]![0]).place);
       expect(await Promise.all([open({ item: TESLIN, part: 0, view: "map" }), open({ item: UPPER_WEST_ARM, part: 0 }),
                                 open({ item: TESLIN, view: "map", whole: true })].map(addressOf)))
         .toEqual([`?regs=${TESLIN}&view=map`, `?regs=${UPPER_WEST_ARM}`, `?regs=${TESLIN}&view=map&whole=1`]);
@@ -635,7 +642,7 @@ describe("<WaterMapView>", () => {
       const [stepped, reloaded] = await wayIn(open({ item: Z, part: await partOf("zymoetzLake"), view: "map" }), [up]);
       const source = await said("zymoetzSource");
       expect(source.where).toBe("Zymoetz River");
-      expect(JSON.parse(stepped)).toMatchObject({ where: source.where, name: "McDonell Lake → Source" });
+      expect(JSON.parse(stepped)).toMatchObject({ place: "From McDonell Lake to Source" });
       expect(reloaded).toEqual(stepped);
     }, 60_000);
   });
@@ -662,7 +669,7 @@ describe("(T508) a water's Map view held over the browse map is shown only once 
     const r = render(<Held open={false} />);
     r.rerender(<Held open />);
     const state = () => screen.getByTestId("state").textContent;
-    await waitFor(() => expect(screen.getByTestId("water-map-where")).toBeTruthy(), { timeout: 20_000 });
+    await waitFor(() => expect(screen.getByTestId("water-map-regs")).toBeTruthy(), { timeout: 20_000 });
     handed.push(seen.props?.onDrawn);
     expect(lit().highlight.length).toBeGreaterThan(0);
     expect(state()).toBe("held");                      // the bar is in; the map has not drawn the part

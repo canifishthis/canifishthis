@@ -1,10 +1,12 @@
 # T1483 — Web: a water's Map tab shrinks to a strip at 320×568, its controls pile up
 
-Status: OPEN — 0.12.1 (owner 2026-12-09)
+Status: IN PROGRESS — left (Claude): second-agent review of the L2 PR (branch feat/T1497-map-chrome-picks), then merge and the phone pictures on the internal rc
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1483 | Web: a water's Map tab shrinks to a strip at 320×568, its controls pile up | OPEN | — | all (Claude): the map keeps a usable height on a short phone screen |
+| T1483 | Web: a water's Map tab shrinks to a strip at 320×568, its controls pile up | IN PROGRESS — L2 feat/T1497-map-chrome-picks | feat/T1497-map-chrome-picks | review, merge, phone pictures on the internal rc |
+
+**Built (0.12.1 sweep, lane L2):** Built in the same PR with T1488 (owner's design A): the whole-water button is gone; the Map tab's bar no longer repeats the name or the where line; "Flows into X" is the lower step and, like a step into another water, asks "Go to X?" in a sheet first; the part's place ("From A to B") shows under the name in the top bar; the bar keeps one height while stepping (measured 240 px at 360 wide at every part of Pitt River). Not mine: the regs header's Place flips between long and short (regs/RegsHeader.tsx) and the missing pinned chips row on Pitt River (a Rules-page loading race, cause not found).
 
 Source: T1481 UI sweep, 2026-12-09, web app at 320×568 (`T1483-files/web-320-water-map-strip.png`). On a water's page,
 Map tab, the map is about 60 px tall: the scale ("30 km"), the credits, a place label and the expand / rail buttons
