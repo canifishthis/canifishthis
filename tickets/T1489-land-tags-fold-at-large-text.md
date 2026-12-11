@@ -14,6 +14,7 @@ land" each take a full-width box under the water's name on every tab.
 ## Owner
 - [x] 2026-12-09 — Which release? → "maybe they should go into 0.12.1", "so maybe just ticket for 0.12.1" (2026-12-09)
 - [ ] 2026-12-09 — Which design for the folded tags? Asked by the 0.12.1 fixing chat, pictures first (web, then phone).
+- [x] 2026-12-10 — Land tags (Q17, web, branch `proposal/0121-p3`: A fold always with a count / B fold at large text only / C keep both, small words / D fold, name the kinds) → "fold at large text only but also we want to make the hips look better color code them maybe and make them look a little more modern so they dont just blend in". B; the tags get a better, colour-coded, more modern look (round 2).
 
 ## Work
 Find the tags' component (water page header, shared by every tab). Options to show: at large text (or always when

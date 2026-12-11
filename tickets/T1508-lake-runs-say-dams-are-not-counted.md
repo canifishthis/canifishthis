@@ -23,3 +23,6 @@ What to do:
 3. Later, not in 0.12.1 unless the owner says so: use the fish-obstacle data (the Layers "Fish obstacles": dams,
    culverts) to mark runs above a dam with no passage. Never drop or hide runs without the owner (ask before
    filtering content, owner 10-28).
+
+## Owner
+- [x] 2026-12-10 — Lake runs and dams (Q19: A short line below / B river words / C short line above / D two sentences) → "yes to short line but also there is SOOOOO much text in the bit above where it says that we dont need that much text there we can just have it in a collapsed menu and instead be breif where it is from is something no one cares about...". A, and the long text above the runs (where the data is from) folds into a closed menu with a brief line in its place (round 2).

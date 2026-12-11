@@ -22,3 +22,6 @@ What to do:
 3. The combined line's change at Sun (both models, then CLEVER alone) shown on the line itself, not only in the note.
 4. Pictures as options A-D (phone and web: one chart path for both); the ui-change skill; a test that the two model
    marks differ and match their key entries. Plain words for ESL readers in the note.
+
+## Owner
+- [x] 2026-12-10 — Change chart model lines (Q20: A own colour and dash / B + names / C grey + names / D + who is behind) → "A: own colour and dash (Recommended)". A.
