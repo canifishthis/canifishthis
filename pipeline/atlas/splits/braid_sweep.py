@@ -114,23 +114,49 @@ def _points(x) -> list[Point]:
     return []
 
 
+class _Adj:
+    """A node's edges, both ways, ascending (an edge from a node to itself twice): what `View` once built for every
+    node by walking every edge, made per node on first ask from the graph's adjacency as it stood when the view was
+    made (T1530 N1: `graph_index.adjacency`, whose lists are never changed). A list set here (a re-home) is kept.
+    The dict methods the sweep uses: `get`, `[]` (an unknown node is an empty list, as the `defaultdict` was), `[]=`."""
+
+    __slots__ = ("_up", "_down", "_got")
+
+    def __init__(self, up: dict, down: dict):
+        self._up, self._down, self._got = up, down, {}
+
+    def get(self, nid, default=None):
+        got = self._got.get(nid)
+        if got is not None:
+            return got
+        d, u = self._down.get(nid), self._up.get(nid)
+        if d is None and u is None:
+            return default
+        got = self._got[nid] = sorted([*(d or ()), *(u or ())])
+        return got
+
+    def __getitem__(self, nid):
+        got = self.get(nid)
+        if got is None:
+            got = self._got[nid] = []
+        return got
+
+    def __setitem__(self, nid, lst) -> None:
+        self._got[nid] = lst
+
+
 class View:
     """What the sweep reads of the graph, indexed once. Rebuild after the graph is cut."""
 
     def __init__(self, graph: StreamGraph, geoms: dict):
         from pipeline.atlas.registry.build import _wsc_gnis_map
+        from pipeline.atlas.splits import graph_index
         self.g = graph
         self.geoms = geoms
-        self.by_blk: dict[str, list[str]] = defaultdict(list)
-        for nid, n in graph.nodes.items():
-            if n.kind == NodeKind.stream and n.blk:
-                self.by_blk[n.blk].append(nid)
-        for b in self.by_blk:
-            self.by_blk[b].sort(key=lambda s: graph.nodes[s].down_m)
-        self.adj: dict[str, list[int]] = defaultdict(list)
-        for i, e in enumerate(graph.edges):
-            self.adj[e.from_node].append(i)
-            self.adj[e.to_node].append(i)
+        # (T1530 N1) the kept indexes, equal to what this built from scratch on each of ~11 views a build: each line's
+        # pieces by `down_m` (shared: never changed here) and every node's edges (made per node when asked)
+        self.by_blk: dict[str, list[str]] = graph_index.stream_nids_by_blk_sorted(graph)
+        self.adj = _Adj(*graph_index.adjacency(graph))
         self.wsc_gnis = _wsc_gnis_map(graph)
         self._lines: dict[str, Optional[LineString]] = {}
 
@@ -807,12 +833,9 @@ def sweep(graph: StreamGraph, geoms: dict, points: list[SplitPoint],
 
 
 def _rebuild_adj(graph: StreamGraph) -> None:
-    up: dict[str, list[int]] = defaultdict(list)
-    down: dict[str, list[int]] = defaultdict(list)
-    for i, e in enumerate(graph.edges):
-        up[e.to_node].append(i)
-        down[e.from_node].append(i)
-    graph.up_adj, graph.down_adj = dict(up), dict(down)
+    """The graph's adjacency for its edges as they stand (`graph_index.adjacency`: a rebuild's, kept current, T1530 N1)."""
+    from pipeline.atlas.splits import graph_index
+    graph.up_adj, graph.down_adj = graph_index.adjacency(graph)
 
 
 def _piece_at(graph: StreamGraph, by_blk: dict, blk: str, m: float, side: str) -> Optional[str]:
@@ -833,17 +856,26 @@ def _piece_at(graph: StreamGraph, by_blk: dict, blk: str, m: float, side: str) -
 
 def apply_rehomes(graph: StreamGraph, rehomes: list[dict]) -> int:
     """Move each junction within END_M of a cut to the host piece on its channel's side (after the cut)."""
-    by_blk: dict[str, list[str]] = defaultdict(list)
-    for nid, n in graph.nodes.items():
-        if n.kind == NodeKind.stream and n.blk:
-            by_blk[n.blk].append(nid)
+    from pipeline.atlas.splits import graph_index
+    by_blk = graph_index.stream_nids_by_blk(graph)          # read only (T1530 N1: the kept index)
     # (T1493 s13) THE EDGES AT A NODE BY INDEX, kept current as edges move: only an edge from or to `member` can match,
-    # and they are visited in ascending edge order, as the full scan of every edge (once per re-home) visited them
-    by_from: dict[str, set[int]] = defaultdict(set)
-    by_to: dict[str, set[int]] = defaultdict(set)
-    for i, e in enumerate(graph.edges):
-        by_from[e.from_node].add(i)
-        by_to[e.to_node].add(i)
+    # and they are visited in ascending edge order, as the full scan of every edge (once per re-home) visited them.
+    # (T1530 N1) Each node's set made when first touched, from the adjacency of the edges as they stood on entry.
+    up, down = graph_index.adjacency(graph)
+    by_from: dict[str, set[int]] = {}
+    by_to: dict[str, set[int]] = {}
+
+    def _from(nid: str) -> set[int]:
+        got = by_from.get(nid)
+        if got is None:
+            got = by_from[nid] = set(down.get(nid, ()))
+        return got
+
+    def _to(nid: str) -> set[int]:
+        got = by_to.get(nid)
+        if got is None:
+            got = by_to[nid] = set(up.get(nid, ()))
+        return got
     done = 0
     for r in sorted(rehomes, key=lambda r: (r["host_blk"], r["M"], r["edge"])):
         f, t, at = r["edge"]
@@ -851,21 +883,21 @@ def apply_rehomes(graph: StreamGraph, rehomes: list[dict]) -> int:
         if target is None:
             continue
         member = r["member"]
-        for i in sorted(by_from.get(member, set()) | by_to.get(member, set())):
+        for i in sorted(_from(member) | _to(member)):
             e = graph.edges[i]
             if e.kind == "continuation":
                 continue
             if e.from_node == member and graph.nodes.get(e.to_node) is not None \
                     and graph.nodes[e.to_node].blk == r["host_blk"] and abs(e.at_measure - at) < 1e-6:
                 graph.edges[i] = replace(e, to_node=target, at_measure=r["M"])
-                by_to[e.to_node].discard(i)
-                by_to[target].add(i)
+                _to(e.to_node).discard(i)
+                _to(target).add(i)
                 done += 1
             elif e.to_node == member and graph.nodes.get(e.from_node) is not None \
                     and graph.nodes[e.from_node].blk == r["host_blk"] and abs(e.at_measure - at) < 1e-6:
                 graph.edges[i] = replace(e, from_node=target)
-                by_from[e.from_node].discard(i)
-                by_from[target].add(i)
+                _from(e.from_node).discard(i)
+                _from(target).add(i)
                 done += 1
     _rebuild_adj(graph)
     return done
