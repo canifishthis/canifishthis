@@ -166,3 +166,9 @@ The owner's order (12-11): first every proposal, then build them in one big swee
 - Opened #818 (a T1411 docs line, plus one owner answer moved to T1411-files/owner-history.md for the budget). Ran `make pr-build PR=818` via heavy.sh, rc=0 in 19 min: 0.12.0-pr818.1, build 53, on Play internal and TestFlight internal ("What to Test" set), with staging's current data. #818 enqueued.
 - Not tested by it: the faster data build (no data release). Owner's phone pass: the T1510 ring pin, iOS add-spot Next under the keyboard, Lost Lagoon's T1512 line (old data, so one failure report per run).
 - Still open: the batched look questions and the plain-fixes question (lists above); follow-ups (a)-(g).
+
+### Owner 2026-12-11 (after the PR build)
+- Map tab top bar growing when a place wraps to 3 lines: "this is okay as long as the nav bar at bottom does [not] move around". Keep it; the bottom tab bar must stay fixed.
+- Plain fixes left out of the sweep, and the small follow-ups: "yes to other small stuff". Build T1481, T1484-T1487, T1491, T1499, T1471, T1500, T1501, T1506, plus follow-ups (b) waterPlace, (c) the literals, (d) the B.C. SYNOPSIS badge width, (f) the iOS add-spot Next under the keyboard.
+- The look defaults: the owner flags any he dislikes while testing build 53; no flag means keep.
+- The owner is testing build 53 now. He asked about a new chat for the other 0.12.1 items; a prompt was given.
