@@ -179,6 +179,23 @@ describe("(T1531) a long river of several parts: the window is on the open part"
     expect(map!.values).toEqual(["0 km", "20 km"]);
   });
 
+  it("finds the mouth end in the lowest part's own box, never by a read over the whole water's box", async () => {
+    // (run 6 on the phone, the Fraser: "25 of 34 sections were not in the atlas tiles read" — the lowest part read over
+    // the whole river's box, at a zoom its small sections are not in)
+    const lowBox: [number, number, number, number] = [-123.2, 49.1, -123.0, 49.2];
+    render(<Harness w={{ ...long, mouth: null, lowBox }} />);
+    await open();
+    await waitFor(() => expect(text("corridor-stretch-range")).toBe("This part: 0 km to 20 km"));
+    expect(reads.asked).toEqual([{ sections: [5, 6], box: partBox }]);
+  });
+
+  it("with no lowest part's box, reads the lowest part in the whole box as before", async () => {
+    render(<Harness w={{ ...long, mouth: null }} />);
+    await open();
+    await waitFor(() => expect(reads.asked).toHaveLength(2));
+    expect(reads.asked[1]).toEqual({ sections: [1, 2], box: long.box });
+  });
+
   it("its pictures and Download come once the part is read; a saved part names its scope", async () => {
     render(<Harness w={long} />);
     await open();
