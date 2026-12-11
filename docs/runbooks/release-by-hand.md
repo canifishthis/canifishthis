@@ -409,8 +409,10 @@ that time").
   It merges itself once the four required checks pass. Then `git switch main && git pull --ff-only`.
 - **The production-access record** (T1046), on an app release: add a row to
   `docs/play-production-access/releases.md` (version, date, builds, tracks, what changed for testers, the
-  feedback rows it answered), and in `feedback-log.md` set "Fixed in" to this version and status to "fixed" on every
-  row the release closes (a row reading "0.9.0 (pending)" becomes "0.9.0"). Then bring `questionnaire-draft.md` up to
+  feedback rows it answered), and in `feedback-log.md` run `make fixed-in TAG=v<x.y.z>` (add `DRY=1` to look first): it sets
+  "Fixed in" to this version and status to "fixed" on every row whose ticket was done at the tag (a row reading
+  "0.9.0 (pending, in rc.2)" becomes "0.9.0"). Rows it lists as left alone (sub-items like `T1426 #1`, several tickets,
+  data or worker fixes, declined) you set by hand. Then bring `questionnaire-draft.md` up to
   date for the release (owner 2026-11-24: "keep the google release questions for closed with how releases do feedback
   and everything up to date"): Q3 (feedback summary and how it was collected) gets the new rows; Q7 (changes made from
   the closed test) gets this release's fixes, each citing its feedback row; Q8 (readiness) gets fresh numbers (crash and

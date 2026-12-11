@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from pipeline import build_counter as bc
+from pipeline import feedback_fixed_in as ff
 from pipeline import rc
 
 PLAY_HIGHEST = rc.play_highest   # the real one; the fixture stands Play in at 0 for the other tests
@@ -24,6 +25,8 @@ def repo(tmp_path: Path, monkeypatch) -> Path:
     r = tmp_path / "repo"
     r.mkdir()
     _git(r, "init", "-q", "-b", "release/0.12.0")
+    (r / ff.LOG).parent.mkdir(parents=True)   # ff.LOG, never the literal: the docs-only path guard (test_workflow_pins)
+    (r / ff.LOG).write_text("# log\n")
     for i, subject in enumerate(["chore(release): 0.11.0", "feat(T1): spots show parking", "fix(T2): the bell clears",
                                  "docs(T3): a page", "fix(T2): the bell clears", "perf: faster map"]):
         (r / "app" / "workers" / "feeds").mkdir(parents=True, exist_ok=True)
@@ -236,3 +239,19 @@ def test_the_claim_is_above_app_store_connect_s_highest_too_and_its_escape_is_sa
     assert rc.rc(start="claim", runner=run, no_asc_floor="Apple is down") == 0
     assert "App Store Connect NOT asked for its highest build (--no-asc-floor): Apple is down" in capsys.readouterr().out
     assert rc.plan(False, "py", "Apple is down")["ios"][-1] == "--no-asc-floor=Apple is down"
+
+
+def test_fixedin_step_runs_after_notes_and_says_the_log_goes_in_the_push(repo, capsys):
+    """T1493 step 8: the last step sets "Fixed in" from the rc tag; the closing line names the changed file."""
+    (repo / "tickets").mkdir()
+    (repo / "tickets" / "T9-x.md").write_text("# T9\n\nStatus: DONE — abc\n")
+    log = repo / ff.LOG
+    log.write_text("| ID | Date | Channel | Tester | Version | Summary | Ticket | Status | Fixed in |\n|---|---|---|---|---|---|---|---|---|\n"
+                   "| F01 | d | c | T-1 | 0.12.0 | s | T9 | fixed in main | 0.12.0 (pending) |\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "docs: log")
+    run = Runner(on_release=lambda: _tag_rc(repo))
+    assert rc.STEPS[-2:] == ("notes", "fixedin")
+    assert rc.rc(runner=run) == 0
+    assert log.read_text().splitlines()[-1].endswith("| 0.12.0 (pending, in rc.2) |")
+    assert "feedback-log.md changed too" in capsys.readouterr().out
