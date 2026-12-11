@@ -32,6 +32,7 @@ export const l2PicksIos = {
         d.appearance('light'); size(was); try { d.privacy('grant'); } catch { /* said by the pin shot */ }
         d.geo(LAKE.lon, LAKE.lat); await d.net('wifi');
         await ctx.ios.coldStart(ctx, { ms: 600_000 }); await ctx.ios.toMap(ctx); await d.sleep(3000);
+        if (d.hasId('search-field') && d.screenText().some((w) => /Close search/.test(w))) { ctx.flow('tap-text', { TEXT: 'Close search' }); await d.sleep(1500); }
         shot('credits-open'); return 'ok';
       });
       await ctx.step('the credits fold to the "i" after 5 s; the Key and the pin on a ring (streets)', async () => {
