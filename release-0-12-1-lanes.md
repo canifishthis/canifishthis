@@ -23,3 +23,6 @@ One review agent over all four diffs (owner words + diffs), fixes, `make pr` / `
 
 ## State
 - 12-11: worktrees made, lanes briefed and running.
+- 12-11: lane B done (4 commits on its branch, not pushed): dependabot npm/pip/Gradle, AGENTS W70, one fflate,
+  folded audit table in T1493-files/folded.md, T1413 T1097 T1079 T1367 T1326 struck. New tickets T1525-T1528
+  (alerts), claimed as refs on origin. Unverified: release-gate on the T1361 revert; Dependabot + constraints.txt.
