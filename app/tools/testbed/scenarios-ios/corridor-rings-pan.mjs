@@ -31,9 +31,10 @@ export const corridorRingsPanIos = {
       ctx.flow('open-result', { LINE });
       await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: 'the water page (water-back)' });
       ctx.flow('tap-id', { ID: 'water-view-map' });
-      await ctx.until(() => d.hasId('corridor-save-open'), { ms: 20_000, what: 'the save row (corridor-save-open)' });
+      await ctx.until(() => d.hasId('satellite-home-rail'), { ms: 20_000, what: 'the save row (satellite-home-rail)' });
       await d.sleep(3000);
-      ctx.flow('tap-id', { ID: 'corridor-save-open' });
+      ctx.flow('tap-id', { ID: 'satellite-home-rail' });
+      ctx.flow('tap-id', { ID: 'satellite-block-main' });
       await ctx.until(() => words(d).some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the window\'s size line' });
       await d.sleep(6000);
       const s = ring(/^Start of the part/), e = ring(/^End of the part/);

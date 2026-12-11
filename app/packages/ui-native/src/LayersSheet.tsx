@@ -22,13 +22,10 @@ import { OptionRow, type Option } from "./OptionRow";
 import { TYPE } from "./type";
 import { Badge, BadgeRow } from "./Badge";
 import { SectionHead } from "./SectionHead";
-import { SPACE, type Palette } from "./theme";
+import type { Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import { CoachSpot } from "./CoachMarks";
-import { useSyncExternalStore } from "react";
-import { SATELLITE_HOME_WORDS } from "@app/core/corridor-save";
-import { SATELLITE_HOME } from "./corridors/satelliteHome";
-import { Chevron } from "./Chevron";
+import { SatelliteLayersRow } from "./corridors/SatelliteLayersRow";
 
 /** A legend swatch's colour, from the theme's map tokens (never restated): what the map draws for it. */
 export function legendColour(p: Palette, s: LegendSwatch): string {
@@ -67,8 +64,6 @@ export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
   overlay?: React.ReactNode;
 }) {
   const chosen = (ts: readonly LayerTileVM[]) => ts.find((t) => t.chosen)?.id ?? "";
-  // (T1502) the open water's satellite place, next to the satellite choice (set on a phone's water Map tab only)
-  const home = useSyncExternalStore(SATELLITE_HOME.subscribe, SATELLITE_HOME.get);
   return (
     <Sheet open={open} onClose={onClose} title={vm.title} palette={palette} scroll overlay={overlay}>
       {vm.ground.tiles.length > 0 && (
@@ -80,18 +75,8 @@ export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
           {/* SATELLITE IS ONLINE-ONLY (owner 2026-10-21): the choice is kept, the map draws its own ground, and this
               says why until the imagery is back */}
           {vm.ground.note && <Fine palette={palette} testID="basemap-note">{vm.ground.note}</Fine>}
-          {home && (
-            <Pressable onPress={() => { onClose(); home.open(); }} accessibilityRole="button" testID="satellite-home-layers"
-                       style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s2, marginTop: SPACE.s2,
-                                padding: SPACE.s2, borderWidth: 1, borderColor: palette.accent, backgroundColor: palette.card }}>
-              <Icon name="download" colour={palette.accent} size={20} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{SATELLITE_HOME_WORDS.layers(home.name)}</Text>
-                <Text style={{ ...TYPE.small, color: palette.sub }}>{SATELLITE_HOME_WORDS.layersSub}</Text>
-              </View>
-              <Chevron kind="next" colour={palette.sub} />
-            </Pressable>
-          )}
+          {/* (T1502) the open water's satellite place, next to the satellite choice (a phone's water Map tab only) */}
+          <SatelliteLayersRow palette={palette} onClose={onClose} />
         </Section>
       )}
 
