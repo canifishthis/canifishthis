@@ -20,7 +20,7 @@ def _closure(**over) -> dict:
          "rules": [{"rule_id": "test_pond_local.r1", "type": "retention_limit", "verbatim": "No Fishing",
                     "species": ["ALL_GAME_FISH"], "take": 0, "may_target": False, "extents": [{"op": "whole"}],
                     "authority": "superior"}],
-         "authority": {"body": "Test Parks Board", "instrument": "Parks Bylaw, as example.org gives it",
+         "authority": {"body": "Test Parks Board", "short": "Test Parks Board", "instrument": "Parks Bylaw, as example.org gives it",
                        "url": "https://example.org/bylaw", "quote": "No person shall fish in Test Pond."}}
     e.update(over)
     return e
@@ -113,7 +113,8 @@ def test_the_answers_cite_the_authority_not_a_page():
     assert f["book"] == [] and "row" not in f
     assert f["applies"] == ("Closed to fishing by the Vancouver Board of Parks and Recreation: Stanley Park rules, as "
                             "StanleyParkVan.com gives them.")
-    assert f["cited"] == {"link": "StanleyParkVan.com", "url": auth["url"], "quote": auth["quote"]}
+    assert f["cited"] == {"link": "StanleyParkVan.com", "url": auth["url"], "quote": auth["quote"],
+                          "body": "Vancouver Park Board"}
     RuleFacts.model_validate_json(json.dumps(f))          # as the answers file is read: JSON
     for bad in ({**f, "cited": None}, {**f, "book": [[22, 24]]}, {**f, "row": True}):
         with pytest.raises(ValueError):
@@ -138,7 +139,7 @@ def test_the_mini_release_answers_bylaw_pond_closed_with_its_citation():
                       "applies": "Closed to fishing by the Mini East Parks Board: Parks Bylaw No. 1, as example.org "
                                  "gives it, s.4.",
                       "cited": {"link": "example.org", "url": "https://example.org/mini-east/parks-bylaw",
-                                "quote": "No person shall fish in Bylaw Pond."}}]
+                                "quote": "No person shall fish in Bylaw Pond.", "body": "Mini East Parks Board"}}]
 
 
 def _facts(node):

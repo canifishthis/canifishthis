@@ -382,8 +382,13 @@
     },
     "Cited": {
      "additionalProperties": false,
-     "description": "(T981) WHO CLOSED THIS WATER, when it is a local authority and not the synopsis (the entry's `authority`): `link`\nthe words of the link to the page that says so (its site, \"StanleyParkVan.com\"), `url` that page, `quote` what it\nsays. The rule's `applies` names the authority; its `book` is empty (it prints on no page).",
+     "description": "(T981) WHO CLOSED THIS WATER, when it is a local authority and not the synopsis (the entry's `authority`): `link`\nthe words of the link to the page that says so (its site, \"StanleyParkVan.com\"), `url` that page, `quote` what it\nsays, `body` who says it, short (\"Vancouver Park Board\", T1512). The rule's `applies` names the authority; its `book` is empty (it prints on no page).",
      "properties": {
+      "body": {
+       "minLength": 1,
+       "title": "Body",
+       "type": "string"
+      },
       "link": {
        "minLength": 1,
        "title": "Link",
@@ -403,7 +408,8 @@
      "required": [
       "link",
       "url",
-      "quote"
+      "quote",
+      "body"
      ],
      "title": "Cited",
      "type": "object"
