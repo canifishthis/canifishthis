@@ -74,6 +74,7 @@ export const l2Picks = {
         return 'ok';
       });
       await ctx.step(`${LAKE_Q}: its "Flows into" step asks "Go to …?"`, async () => {
+        await coldStart(ctx, { ms: 300_000 });   // the text size changes just before restart the screens
         await openWater(ctx, { q: LAKE_Q, row: LAKE_ROW, view: 'map' });
         await ctx.until(() => ctx.hasId('water-map-step-down'), { ms: 20_000, what: 'the Flows into step (water-map-step-down)' });
         await d.sleep(2000);
