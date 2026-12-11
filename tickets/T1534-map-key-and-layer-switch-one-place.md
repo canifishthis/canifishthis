@@ -16,3 +16,6 @@ What to do: 2-4 whole options built in the app (ui-change skill), each showing F
 the Map tab with the salmon/game fish switch, at phone 360 and web 1280: the key and switch docked to one edge in the
 same place on every tab, not moving when a mode's bottom card comes or goes. Keeps T1202 (top = search + day) and
 T1497's credits. The owner picks; then build on both engines.
+
+## Owner
+- [x] 2026-12-11 — Key + switch place (Q1, phone 360 picture: A docked bar / B bar on the foot, room painted / C floating cells pinned / Today, branch `proposal/0121-r2`) → "A: docked bar (Recommended)". A.
