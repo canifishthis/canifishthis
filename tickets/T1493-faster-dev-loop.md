@@ -49,6 +49,14 @@ The owner answered all ten questions on 2026-12-09: plan.md § 7.
 - Step 6 proof waits for the next staging release (0.12.1, after T1410): a staging release now would mean a 0.12.0
   data release from release/0.12.0 (222 commits behind main) only for the proof.
 - Small finds batch: lane N (lane-n.md).
+- 12-10 late: #787 (lane N small finds) #788 (lane O: jobs per PR head 35 → 31; still above GitHub Free's 20)
+  merged; #789 (lane P, lane-p.md: `make pr-build PR=<n>` to Play internal + TestFlight internal, `x.y.z-prN.k`,
+  App Store Connect's highest as the iOS floor) in the merge queue after a second review.
+- Owner 12-10 on step 8's rest: "What to test" from commits goes to the INTERNAL tracks only (TestFlight internal,
+  Play internal; Play's notes go back to the changelog bullets before a promote to Closed). The private R2 copies of
+  each rc: "later make sure to ticket it. for later" → T1521 (POSTPONED).
+
+- Owner 12-10: "i dont want github paid": no GitHub Team; step 2's runner queueing is cut by fewer, longer shards.
 
 ## Finds (open)
 
