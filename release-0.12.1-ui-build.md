@@ -179,3 +179,14 @@ Lanes started (not enqueued; one review at the end):
 - K (opus): T1532 credits under the bottom cards and in the corner, plus T1533, the key info, as a PR. Also the T1534 and T1536 options on proposal/0121-r2 (pictures go to the owner as one batch). Worktree wt-0121-key.
 - P (sonnet): T1535 cold load (measure, then warm up) plus T1506. Worktree wt-0121-warm.
 Still to do: the plain fixes T1481, T1484-T1487, T1491, T1499, T1471, T1500, T1506 (now part of P), and follow-ups b, c, d, f.
+
+## 12-11 evening: PRs, picks, clashes
+- Owner picks: T1534 A (docked bar), T1536 A tuned (river marks < 1.5x, lake marks bigger, labels stronger). In tickets.
+- PRs (none enqueued yet): #837 lane S (T1531 save frames the open part, T1501 Corridors is a layer); #839 lane K
+  (T1532 T1533 T1534 T1536); lane P (T1535 warm-up, T1506) branch perf/T1535-warm-up, no PR yet.
+- Clash with the rest chat's #842 (T1537 paused card): MapScreen.tsx, RulesFoot.tsx (K), MiniMap.tsx (P),
+  WaterMapView.tsx (S). #842 is small and goes first; my lanes rebase on main after it. Never edit its branch.
+- Clashes inside mine: Shell.tsx (S, K), WaterViews.tsx + T1297.info-tab.test.tsx (K, P), testbed index.mjs (all).
+  Merge order S, K, P; each rebases on the one before.
+- Emulators: one shot run at a time via heavy.sh; the rest chat's wt-0121-rest-shots also uses them.
+- Not built: T1531 item 3 (drag a box to save a too-long part): needs options for the owner.
