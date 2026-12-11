@@ -173,6 +173,28 @@ def test_the_versioned_hooks():
     assert subprocess.run(["sh", str(hooks / "commit-msg"), "/dev/null"]).returncode == 0
 
 
+
+@pytest.mark.parametrize("hook", ["pre-push", "commit-msg"])
+def test_the_hooks_skip_only_a_tree_with_no_code(tmp_path, hook):
+    """(T1493) core.hooksPath can be the main checkout's absolute .githooks, so the hooks also run in a notes-only
+    worktree (restart pages, no app/ or scripts/): there they say so and pass. A tree with code is still checked: with
+    scripts/ but no before_push.py / check-commits.mjs the hook fails instead of skipping."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")} | {"PIPELINE_PY": sys.executable}
+    run = lambda cwd: subprocess.run(["sh", str(ROOT / ".githooks" / hook), str(cwd / "msg")], cwd=cwd, env=env,
+                                     input="", capture_output=True, text=True)
+    notes = tmp_path / "notes"
+    notes.mkdir()
+    subprocess.run(["git", "init", "-q", str(notes)], check=True, env=env)
+    (notes / "msg").write_text("notes: page\n")
+    got = run(notes)
+    assert got.returncode == 0 and "none of the repo's code" in got.stderr
+    code = tmp_path / "code"
+    (code / "scripts").mkdir(parents=True)
+    subprocess.run(["git", "init", "-q", str(code)], check=True, env=env)
+    (code / "msg").write_text("notes: page\n")
+    got = run(code)
+    assert got.returncode != 0 and "none of the repo's code" not in got.stderr
+
 def _repo(tmp_path, monkeypatch):
     """A clone with an origin whose main has one commit; BP's git runs in it."""
     import subprocess
