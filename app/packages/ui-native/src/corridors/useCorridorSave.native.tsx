@@ -103,8 +103,14 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
     const lake = w.kind !== "stream";
     (async () => {
       const lines = await corridorLines(w.at, scope.sections, scope.box);
+      // (T1531) the mouth end of a long water with no mouth placed: the lowest part's box, or else its lines read in it.
+      // Never its lines read over the whole water's box: at the zoom that box fits the read's budget, the small sections
+      // are not in the tiles (the Fraser: "25 of 34 sections were not in the atlas tiles read")
+      const low = w.lowBox ?? null;
       const mouth = lake || w.mouth ? w.mouth
-        : w.partSids.length > 1 ? riverPoint(await corridorLines(w.at, w.partSids[0]!, w.box)) : null;
+        : w.partSids.length <= 1 ? null
+        : low && scope.part ? [(low[0] + low[2]) / 2, (low[1] + low[3]) / 2] as const
+        : riverPoint(await corridorLines(w.at, w.partSids[0]!, low ?? w.box));
       const r = lake ? null : riverLine(lines, mouth);
       return { lines, river: r && scope.part ? { ...r, fromMouth: false } : r, at: riverPoint(lines) };
     })().then(
