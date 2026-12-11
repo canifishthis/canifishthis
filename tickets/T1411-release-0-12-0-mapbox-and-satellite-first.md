@@ -82,7 +82,7 @@ Then the cut (owner's): the phone pass (T1073, T1338, T1354, T1317), T1414's cut
 
 0.12.1 (the patch after), owner 12-09 order: T1493 CI/CD, then the data build (T1410 folded into it), then 0.12.1's own work (T1300, T1265, T1135, T1144, T1193, T1174 folded into it 12-09; T1141 in part); performance T1376 (measured on Mapbox first), T733 (owner 2026-12-08) and T1154's bench; T1386;
 T1164; tooling medium T1103, T1135, T1144, T1193, T560, T667, T1455, T558, T1174, T1141, T1074, T1166, T404/T240;
-T1413 as lanes pass; T1462 (owner 2026-12-08). Postponed past 0.12: the Mapbox nonprofit application (T1155).
+T1413 as lanes pass; T1462 (owner 2026-12-08). UI scope frozen 2026-12-10 (owner "D"): `T1411-files/ui-0.12.1-scope.md`. Postponed past 0.12: the Mapbox nonprofit application (T1155).
 Step 2 is closed: corridors built; T79's corridor half done, pools parked; the web has no corridor (tests `map-props-gate.test.ts`, `layers.test.ts`).
 
 ## Steps 3-6
