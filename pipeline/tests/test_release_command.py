@@ -303,7 +303,40 @@ def world(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(R, "is_macos", lambda: True)
     monkeypatch.setattr(R, "pmset_batt", lambda: w["pmset"])
     monkeypatch.setattr(R, "start_caffeinate", lambda pid: w["caffeinated"].append(pid))
+    # (T1462 review 2) the published-tiles record: its changed path, its commit and the data tags' records. The real
+    # ones ran git on this checkout and committed the record for real (the suite made a commit); none reach git here.
+    w["published_changed"], w["published_committed"], w["published_tagged"] = [], [], {}
+    monkeypatch.setattr(R, "published_tiles_changed", lambda: list(w["published_changed"]))
+
+    def commit_published_tiles(rid):
+        w["published_committed"].append(rid)
+        w["published_changed"], w["pushed"] = [], False
+        w["unpushed"].append("pub" + "0" * 37)
+        return "pub" + "0" * 37
+    monkeypatch.setattr(R, "commit_published_tiles", commit_published_tiles)
+    monkeypatch.setattr(R, "published_tiles_tagged", lambda: dict(w["published_tagged"]))
     return w
+
+
+CHECKOUT = Path(R.REPO_ROOT).resolve()      # taken at import: a test may point R.REPO_ROOT at its own folder
+_SP = __import__("subprocess")
+_RUN, _POPEN = _SP.run, _SP.Popen           # and may replace subprocess.run or Popen (pmset, caffeinate)
+
+
+@pytest.fixture(autouse=True)
+def git_untouched():
+    """(T1462 review 2) EVERY test here leaves this checkout's git as it found it: HEAD, and the status of the paths the
+    release's own commits touch. A step that reached the real `git commit` failed the suite's run silently before."""
+    def state():
+        def git(*a):
+            with pytest.MonkeyPatch.context() as mp:
+                mp.setattr(_SP, "Popen", _POPEN)
+                return _RUN(["git", *a], cwd=CHECKOUT, capture_output=True, text=True, check=True).stdout
+        return git("rev-parse", "HEAD"), git("status", "--porcelain", "--untracked-files=all", "--",
+                                             *R.RF.paths_of(R.RF.PUBLISHED_TILES), *R.RF.paths_of(R.RF.RECUT))
+    before = state()
+    yield
+    assert state() == before, "the test changed this checkout's git (HEAD or the release's own paths)"
 
 
 def _commit(message: str, paths=("app/apps/mobile/src/a.tsx",), sha: str = "c0ffee0000000000") -> RV.Commit:
@@ -319,8 +352,8 @@ def _latest(w) -> str:
     return (w["root"] / "LATEST").read_text().strip()
 
 
-ALL = ["build", "inseason", "recut", "published-tiles", "follow-py", "follow-app", "follow-worker", "app-gate", "site-seo", "data-tier",
-       "slow-tier", "upload", "smoke"]
+ALL = ["build", "inseason", "recut", "follow-py", "follow-app", "follow-worker", "app-gate", "site-seo", "data-tier",
+       "slow-tier", "published-tiles", "upload", "smoke"]
 
 
 #: (T1409) the follows checks run side by side, so they are recorded as they start; read back in ALL's order
@@ -560,6 +593,71 @@ def test_a_published_tiles_record_that_cannot_be_written_stops_the_release(world
     assert "STOPPED at follows" in err and "published-tiles record could not be written" in err
     names = _names(world)
     assert _latest(world) == LIVE and "upload" not in names and names[-1] == "published-tiles"
+
+
+def test_the_record_is_committed_after_the_tests_and_alone_and_the_push_gate_stops_once(world, capsys, monkeypatch):
+    """(T1462 review 2) the record is the LAST follows step: after the tests on the candidate, before the push gate.
+    A changed record is committed once with the release id, recorded in the ledger as the release's own commit at once,
+    and pushed with the others; a rerun does not record again."""
+    real = world["published_committed"]
+
+    def run_cmd_marks(cmd, env=None, log=None):
+        if "pipeline.deliver.release.published_tiles" in cmd:
+            world["published_changed"] = [R.RF.paths_of(R.RF.PUBLISHED_TILES)[0]]
+        return inner(cmd, env, log)
+    inner = R.run_cmd
+    monkeypatch.setattr(R, "run_cmd", run_cmd_marks)
+    assert _staging() == 1
+    io = capsys.readouterr()
+    assert real == [NEW] and "STOPPED at follows" in io.err and "1 the release made" in io.err
+    names = _names(world)
+    assert names.index("published-tiles") > names.index("slow-tier") and "upload" not in names
+    led = json.loads(R.LEDGER.read_text())["releases"][NEW]["follows"]
+    assert led["commits"] == ["pub" + "0" * 37] and led["published_tiles"]["changed"] is True
+    world["pushed"], world["unpushed"] = True, []
+    assert _staging() == 0 and real == [NEW]
+
+
+def test_a_hand_edit_of_the_record_stops_and_is_never_committed(world, capsys):
+    """(T1462 review 2) an uncommitted edit of the record from before the step is refused, never committed under the
+    release id."""
+    world["published_changed"] = ["pipeline/deliver/release/published_tiles.json"]
+    assert _staging() == 1
+    err = capsys.readouterr().err
+    assert "STOPPED at follows" in err and "uncommitted edit" in err
+    assert world["published_committed"] == [] and "published-tiles" not in _names(world)
+    assert _latest(world) == LIVE and "upload" not in _names(world)
+
+
+def test_a_data_tag_whose_build_the_record_lacks_stops_in_preflight(world, capsys):
+    """(T1462 review 2) never widen on a missing build: a data/<r-id> tag whose record names a build HEAD's record does
+    not hold (or a post-record tag with no record) stops the release before the build."""
+    world["published_tagged"] = {"data/r-later000000": {"ffffffffffffffff.000000000000": frozenset({1})},
+                                 "data/r-norec0000000": None}
+    assert _staging() == 1
+    err = capsys.readouterr().err
+    assert "STOPPED at preflight" in err and "ffffffffffffffff.000000000000" in err and "data/r-norec0000000" in err
+    assert "build" not in _names(world)
+
+
+def test_the_suite_leaves_git_untouched_through_a_whole_release(world, capsys, monkeypatch):
+    """(T1462 review 2) a whole release under `world` with the record changing, to the smoke: HEAD and the record's
+    status are what they were (the commit is the fake one, never git's). `git_untouched` asks the same of every test."""
+    import subprocess
+
+    def head():
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=CHECKOUT, capture_output=True, text=True,
+                              check=True).stdout
+    before, inner = head(), R.run_cmd
+
+    def run_cmd_marks(cmd, env=None, log=None):
+        if "pipeline.deliver.release.published_tiles" in cmd:
+            world["published_changed"] = [R.RF.paths_of(R.RF.PUBLISHED_TILES)[0]]
+        return inner(cmd, env, log)
+    monkeypatch.setattr(R, "run_cmd", run_cmd_marks)
+    assert R.main(["--staging", "--push"]) == 0
+    assert world["published_committed"] == [NEW] and _names(world)[-2:] == ["upload", "smoke"]
+    assert head() == before
 
 
 def test_a_failed_check_leaves_latest_untouched(world, capsys):
@@ -1395,7 +1493,7 @@ def test_the_rehearsal_and_the_run_read_one_preflight_table(world, capsys):
     words the real run stops with."""
     assert [n for n, _ in R.PREFLIGHT] == ["committed", "atlas", "marks", "wrong-saves", "classified", "pushed",
                                            "version", "ci", "live", "basemap", "inputs", "min-app", "site", "pieces",
-                                           "fast-fail",
+                                           "published-tiles", "fast-fail",
                                            "fresh-copy"]
     world["pushed"], world["site_problems"], world["fast_fail_rc"] = False, ["site 0.6.9 < 0.7.0"], 1
     assert _staging() == 1

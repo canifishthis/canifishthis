@@ -197,3 +197,30 @@ def test_the_committed_record_loads_sorted():
     builds = PT.load(committed)
     assert builds and all(k.count(".") == 1 for k in builds)
     assert list(json.loads(committed.read_text(encoding="utf-8"))["builds"]) == sorted(builds)
+
+
+def test_a_build_a_data_tag_recorded_and_head_lacks_is_named_never_left_wide():
+    """(T1462 review 2) never widen on a missing build: a tile build a data/<r-id> tag's record names, which HEAD's record
+    does not hold (or holds with another hidden set), is a problem; so is a post-record tag with no record. The tags
+    pushed before the record are exempt by name, and only those."""
+    head = {"aaaa.1": frozenset({1}), "aaaa.2": None}
+    assert PT.not_held(head, {"data/r-good": {"aaaa.1": frozenset({1})}}) == []
+    bad = PT.not_held(head, {"data/r-later": {"aaaa.1": frozenset({1}), "aaaa.3": frozenset({2})},
+                             "data/r-other": {"aaaa.2": frozenset({5})},
+                             "data/r-norec": None,
+                             **{t: None for t in PT.PRE_RECORD_TAGS}})
+    assert len(bad) == 3
+    assert "data/r-later" in bad[0] and "aaaa.3" in bad[0]
+    assert "data/r-norec" in bad[1] and "unknown" in bad[1]
+    assert "data/r-other" in bad[2] and "another hidden set" in bad[2]
+    # the four tags pushed before the record are the whole exempt list
+    assert PT.PRE_RECORD_TAGS == {"data/r-0aec88ed3edb", "data/r-5fdc1a49235d", "data/r-cb33c6f1a341",
+                                  "data/r-cdf4f2afe5fe"}
+
+
+def test_the_committed_record_holds_the_seeded_tags_builds():
+    """(T1462) the seed, kept by every later release (a build is never removed or changed): the two builds the
+    pre-record tags with manifests named, as the record says them."""
+    got = PT.load(Path(PT.__file__).resolve().parent / "published_tiles.json")
+    assert got["d1d41f99e934f3a1.2fec32703b09"] is None
+    assert len(got["deb54c0d7e11b146.16c39578ec8b"]) == 730

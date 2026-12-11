@@ -44,17 +44,53 @@ ABOUT = ("T1462: every tile build a published release named, with the side-chann
 Builds = Dict[str, Optional[FrozenSet[int]]]
 
 
+#: the repo path of the record (what `git show <tag>:<path>` reads at a data tag)
+REPO_PATH = "pipeline/deliver/release/published_tiles.json"
+
+#: (T1462 review 2) the data/<r-id> tags pushed BEFORE the record existed: their builds are the seed above (r-5fdc1a49235d,
+#: r-cb33c6f1a341) or older atlases' sid spaces (r-0aec88ed3edb, r-cdf4f2afe5fe). Every other data/* tag carries the
+#: record as its release committed it, and HEAD's record must hold every build that one names (`not_held`): a build
+#: missing here would leave `tiles.compatible` wide, the direction T1276 exists to stop. Never add a tag to this list.
+PRE_RECORD_TAGS = frozenset({"data/r-0aec88ed3edb", "data/r-5fdc1a49235d", "data/r-cb33c6f1a341", "data/r-cdf4f2afe5fe"})
+
+
+def parse(text: str, where: str) -> Builds:
+    """The builds of a record's text. RAISES on a malformed record."""
+    blob = json.loads(text)
+    builds = blob.get("builds") if isinstance(blob, dict) else None
+    if not isinstance(builds, dict):
+        raise SystemExit(f"published tiles: {where} has no `builds` map")
+    return {k: (None if v is None else frozenset(int(x) for x in v)) for k, v in builds.items()}
+
+
 def load(path: Optional[Path] = None) -> Builds:
     """Every published tile build and what it hides (None: no record). RAISES on a missing or malformed record: an
     absent record is a bug, never "no published builds" (AGENTS 37)."""
     p = Path(path or RECORD)
     if not p.is_file():
         raise SystemExit(f"published tiles: {p} is missing; it is committed (T1462) — restore it from git")
-    blob = json.loads(p.read_text(encoding="utf-8"))
-    builds = blob.get("builds")
-    if not isinstance(builds, dict):
-        raise SystemExit(f"published tiles: {p} has no `builds` map")
-    return {k: (None if v is None else frozenset(int(x) for x in v)) for k, v in builds.items()}
+    return parse(p.read_text(encoding="utf-8"), str(p))
+
+
+def not_held(head: Builds, tagged: Dict[str, Optional[Builds]]) -> list:
+    """(T1462 review 2) what stops a release: each data/<r-id> tag (`tagged`: tag -> the record at that tag, None where
+    the tag holds none) whose builds HEAD's record (`head`) does not hold as the tag says. A tag in `PRE_RECORD_TAGS` is
+    exempt; any other tag with no record is a problem (its build is unknown, so the list could widen). Sorted."""
+    out = []
+    for tag in sorted(tagged):
+        if tag in PRE_RECORD_TAGS:
+            continue
+        rec = tagged[tag]
+        if rec is None:
+            out.append(f"{tag} holds no {REPO_PATH}: a release tagged after T1462 commits it, so the build it published "
+                       "is unknown here and tiles.compatible could widen")
+            continue
+        for b in sorted(rec):
+            if b not in head:
+                out.append(f"{tag} published tile build {b}, which this checkout's record does not hold")
+            elif head[b] != rec[b]:
+                out.append(f"{tag} recorded tile build {b} with another hidden set than this checkout's record")
+    return out
 
 
 def dump(builds: Builds, path: Optional[Path] = None) -> None:
