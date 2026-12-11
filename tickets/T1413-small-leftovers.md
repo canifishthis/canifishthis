@@ -40,7 +40,7 @@ Strike a line (or move it to a real ticket) when it is done; close this ticket w
   page draws before the day's salmon card lands, then merges); a fix holds the closed banner until the card is in,
   which touches the T1049 "coming" wait. Cause (2026-12-11): `useSalmonCard` (ui `regs.ts`) keys its wait by part AND
   day, so a step clears the card; `WaterScreen` then calls `closedWithSalmon` with no card and draws the banner plus the
-  Salmon row's pending face until it lands. Owner 2026-12-11 "Hold the wait (Recommended)": built b97176181, a page
+  Salmon row's pending face until it lands. Owner 2026-12-11 "Hold the wait (Recommended)": built 8759df714, a page
   core says the card may still make one block (`mayCloseWithSalmon`) keeps its loading wait while the card is coming,
   bounded by `START_COMING_MAX_MS` (ui `useSalmonHold`); tests `WaterScreen.oneClosure.test.tsx` (first open, day step:
   both fail with the hold off) and `salmonHold.render.test.tsx`.
