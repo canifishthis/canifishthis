@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { makePin, readPins } from "../../conformance/src/pins";
-import { SUITES, format, merge, pinTests, recorded } from "./pins.mjs";
+import { SUITES, format, listing, merge, pinTests, recorded } from "./pins.mjs";
 
 const REPO = new URL("../../../", import.meta.url).pathname;
 const scratch = () => mkdtempSync(join(tmpdir(), "pins-test-"));
@@ -107,5 +107,17 @@ describe("the re-cut's writer (pins.mjs)", () => {
       "app/conformance/src/regs/sourceLine.fixture.test.ts"]);
     expect(pinTests("pipeline")).toEqual(["pipeline/tests/test_answers_26.py"]);
     expect(existsSync(join(REPO, SUITES.app.file)) && existsSync(join(REPO, SUITES.pipeline.file))).toBe(true);
+  });
+});
+
+describe("(T1493 step 6) the pins listing: one command lists them", () => {
+  it("names every committed pin with its kind, and the tests that read each suite's pins", () => {
+    const out = listing();
+    for (const suite of Object.keys(SUITES)) {
+      const pins = JSON.parse(readFileSync(join(REPO, SUITES[suite as keyof typeof SUITES].file), "utf8")).pins as Record<string, { answers: boolean }>;
+      expect(out).toContain(`${suite}: ${Object.keys(pins).length} pin(s) in`);
+      for (const [n, p] of Object.entries(pins)) expect(out).toMatch(new RegExp(`^  ${p.answers ? "answers" : "counts "} ${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} = `, "m"));
+    }
+    expect(out).toContain("make pins RECUT=1");
   });
 });

@@ -16,10 +16,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+from pipeline.common.git_spawn import git
+
 
 def _git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
-                          check=check)
+    return git(repo, *args, check=check)   # (T1265) posix_spawn, not fork
 
 
 def added_marks(repo: Path, store: Path) -> int:

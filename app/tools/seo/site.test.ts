@@ -16,11 +16,11 @@ import { BUDGET, blockingScripts, checkBudget, measure, pageSize } from "./budge
 import { buildAll, readConfig, writeSite, type Built } from "./build";
 import { pngSize } from "./share";
 import { SHARE_H, SHARE_W } from "./html";
-import { openFixture, TODAY } from "./fixture";
+import { TODAY } from "./fixture";
 import { headersFile, hostWorker, HSTS, redirectFor, redirectsFile } from "./hosting";
 import { checkJsonLd, waterLd } from "./jsonld";
-import { buildDayOf, formerName, listWaterOrds, regionBox, waterModel } from "./model";
-import { descriptionOf, regionLabel } from "./html";
+import { buildDayOf, formerName, regionBox } from "./model";
+import { regionLabel } from "./html";
 import { fitQuery, parseStartLink } from "@app/ui";
 import { SHARE_LINE } from "./site";
 
@@ -204,6 +204,21 @@ const sameAsFull = (b: Built) => {
     legacy: b.legacy, problems: b.problems,
   };
 };
+// (T1425 pick B) a water with a shared-name line (the composer's, `sameNameOfIndex`) says it in its title and its
+// description in place of site.ts's own "near <town>" / "no. k". MUTATION: compute `line` as undefined always (the old
+// qualifier) -> the title has no line and the description says "near <town>".
+describe("(T1425) the web titles say the composer's shared-name line", () => {
+  it("title and description carry the line; a water without one has none", async () => {
+    const lines = { size: 1, get: (id: string) => (id.endsWith("1") ? `L${id.replace(/\D/g, "").slice(-4)}` : undefined) } as unknown as ReadonlyMap<string, string>;
+    const b = await buildAll({ loader: openRegsFixture(), on: TODAY, bare: true, sameNames: { lines } });
+    const ws = b.build.pages.filter((p) => p.kind === "water");
+    const withLine = ws.filter((p) => / \(L\d+\) /.test(p.title));
+    expect(withLine.length).toBeGreaterThan(0);
+    for (const p of withLine) expect(p.description, p.path).toMatch(/\(L\d+\): /);   // the line holds the region: said once
+    expect(ws.filter((p) => !/ \(L\d+\) /.test(p.title)).every((p) => !/\(L\d+/.test(p.description))).toBe(true);
+  }, 120_000);
+});
+
 describe("(T866) a bare build", () => {
   it("is the full build without the water panes and the share pictures: every page but a water page's HTML, the snapshot, hubs, redirects, sitemap and other files are equal", async () => {
     const bare = await buildAll({ loader: openRegsFixture(), on: TODAY, bare: true });
@@ -249,25 +264,6 @@ describe("T194 sitemap, robots, canonicals, structured data", () => {
     expect(minAlpha(built.binary.get("apple-touch-icon.png")!)).toBe(255);
     expect(minAlpha(built.binary.get("favicon-48x48.png")!)).toBeLessThan(255);   // the proof can fail: the tile's rounded corners are transparent
   });
-
-  it("(T1042) a description is the SAME on every day of the year (independent review: 18 of 58 waters changed on 24 days)", async () => {
-    const { store } = await openFixture();
-    const ords = await listWaterOrds(store);
-    const seen = new Map<number, Set<string>>(), sizes: string[] = [];
-    // every 3rd day of a leap-free year, from Jan 1 (the strip's own year); the fixture's waters are few, a model is a store read
-    for (let d = 0; d < 365; d += 3) {
-      const on = buildDayOf(new Date(2026, 0, 1 + d, 12));
-      for (const ord of ords) {
-        const m = await waterModel(store, ord, on);
-        if (!m) continue;
-        (seen.get(ord) ?? seen.set(ord, new Set()).get(ord)!).add(descriptionOf(m));
-        for (const p of m.parts) for (const sct of p.sections) for (const i of sct.items) if (/·\s*·/.test(i.text)) sizes.push(i.text);
-      }
-    }
-    expect([...seen].filter(([, v]) => v.size !== 1).map(([o, v]) => [o, [...v]])).toEqual([]);
-    expect(seen.size).toBeGreaterThan(20);
-    expect(sizes).toEqual([]);   // no "· ·" in a row ("Kokanee · 5 a day · · size limit")
-  }, 600_000);
 
   it("every canonical is the page's own https canifishthis.ca URL; titles <= 60, descriptions <= 155, all unique", () => {
     const titles = new Set<string>(), descs = new Set<string>();

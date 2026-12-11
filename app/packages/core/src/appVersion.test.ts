@@ -6,11 +6,18 @@ import { errorClassOf, updateLogStatus, updateLogText, updateLogVM } from "./upd
 describe("resolveAppVersion", () => {
   it("reads the stamp; the sha is cut to 7; unstamped is 0.0.0 with nothing else", () => {
     expect(resolveAppVersion({ version: "0.1.0", build: "3", sha: "A1B2C3D4E5F6", date: "2026-10-28" }))
-      .toEqual({ version: "0.1.0", build: 3, sha: "a1b2c3d", date: "2026-10-28" });
-    expect(resolveAppVersion({})).toEqual({ version: "0.0.0", build: null, sha: null, date: null });
+      .toEqual({ version: "0.1.0", build: 3, sha: "a1b2c3d", date: "2026-10-28", rc: null, dataRid: null });
+    expect(resolveAppVersion({})).toEqual({ version: "0.0.0", build: null, sha: null, date: null, rc: null, dataRid: null });
+  });
+  it("(T1493 step 8) carries the rc and the data release as data; the line and the tag do not change", () => {
+    const v = resolveAppVersion({ version: "0.12.0", build: "53", rc: "v0.12.0-rc.3", dataRid: "r-5fdc1a49235d" });
+    expect([v.rc, v.dataRid]).toEqual(["v0.12.0-rc.3", "r-5fdc1a49235d"]);
+    expect(versionLine(v)).toBe("0.12.0 (build 53)");
+    expect(versionTag(v)).toBe("0.12.0+53");
   });
   it("a malformed part throws: a build must not compare wrongly against a release", () => {
-    for (const bad of [{ version: "1.2" }, { build: "3a" }, { sha: "xyz" }, { date: "28/10/2026" }])
+    for (const bad of [{ version: "1.2" }, { build: "3a" }, { sha: "xyz" }, { date: "28/10/2026" }, { rc: "0.12.0-rc.3" },
+                       { rc: "v0.12.0" }, { dataRid: "data/r-5fdc1a49235d" }, { dataRid: "r-XYZ" }])
       expect(() => resolveAppVersion(bad)).toThrow();
   });
   it("the line, the tag and the headers", () => {

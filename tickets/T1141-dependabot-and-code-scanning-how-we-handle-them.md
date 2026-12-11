@@ -1,6 +1,7 @@
 # T1141 — Dependabot and code scanning are on: how their PRs and alerts are handled
 
 Status: OPEN — on again since 2026-11-26; the planning chat owns the bot PRs through sub-agents; left: `dependabot.yml`, the policy line, CodeQL's first results
+CI/CD part folded into T1493 (owner 2026-12-09): dependabot.yml, the policy line, CodeQL first results; see tickets/T1493-files/folded.md. The rest stays here.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

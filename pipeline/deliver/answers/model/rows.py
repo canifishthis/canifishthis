@@ -7,6 +7,7 @@ from pydantic import Field, StrictBool, StrictInt, StrictStr, model_validator
 from pipeline.deliver.answers.model.base import (
     BadgeLit, Cm, Count, Decided_, Fish, FishLit, Model, OriginLit, Positive, RoleLit, RuleIx, SteelLineLit
 )
+from pipeline.deliver.answers.model.steps import DecidedFlow
 from pipeline.deliver.answers.model.top import WeekdayLit
 
 
@@ -253,6 +254,11 @@ class Decided(Model):
     lines: Tuple[Line, ...]
     roles: Tuple[RoleOf, ...]
     lift_notes: Tuple[LiftNote, ...]
+    #: (T883) this fish's "How this was decided", its hatchery and wild answers together, the same flow on both
+    #: (`decided_steps.with_rows_decided`), the trout sheet's shape
+    #: (`FishSheet.decided`). OPTIONAL, ABSENT where unset (never null): the installed apps ignore it and the rows
+    #: version stays; an app from T883 reads a release without it through its old path
+    decided: Optional[DecidedFlow] = None
 
     @model_validator(mode="after")
     def _daily_iff_keep(self):

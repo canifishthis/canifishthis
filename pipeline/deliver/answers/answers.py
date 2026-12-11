@@ -235,20 +235,13 @@ def _no_scope(key: tuple, B) -> None:
 A_TROUT_ADDS_NO_DAY_CUT = True
 
 
-def _trout_compose_key(values: Dict[str, list], starts: List[int], moments, ctx: "Context") -> list:
-    """THE TROUT SECTION'S WHOLE-KEY COMPOSE (contract 2.2): `trout.table.compose_key` over one key's post-pass rows,
-    display and licence values, each frame as the file holds it (JSON values). The build stops (`AnswersError`) on a
-    table the builder refuses, and where two neighbouring segments with equal inputs get different tables (the
-    section would add a day cut)."""
-    import json
+def _rail_reader(ctx: "Context"):
+    """(T892, T883) The rules as this key's rule set holds them (`key_trib`, filled per key: a rule the set lists under
+    `trib` ranks 1) and as a fish sheet's rail says them (the display title, kind): `trout/down.py` `reader`."""
     from pipeline.deliver.answers.trout import table as TT
     rules = ctx.cache.get("trout_rules")
     if rules is None:
-        data = ctx.cache["export"]
-        rules = ctx.cache["trout_rules"] = TT.Rules.from_export(data, ctx.doc)
-    rows, disp, lic = values["rows"], values["display"], values["licence"]
-    # (T892) each row's tributary line reads the rules as this key's rule set holds them (`key_trib`, filled per key
-    # below: a rule the set lists under `trib` ranks 1) and as its fish sheet's rail says them (the display title, kind)
+        rules = ctx.cache["trout_rules"] = TT.Rules.from_export(ctx.cache["export"], ctx.doc)
     from pipeline.deliver.answers.display.rule import kind_of, title
     from pipeline.deliver.answers.trout import down as TD
     facts = ctx.cache.setdefault("trout_down_facts", {})
@@ -259,10 +252,27 @@ def _trout_compose_key(values: Dict[str, list], starts: List[int], moments, ctx:
             x = ctx.B.rules[tuple(key.split("::", 1))]
             got = facts[key] = (kind_of(x), title(x))
         return got
-    down = TD.reader(rules, ctx.cache["key_trib"], fact)
+    return TD.reader(rules, ctx.cache["key_trib"], fact)
+
+
+#: (T883) False = the rows frames ship without `decided` (each fish answer's "How this was decided"; the mutation pin)
+A_ROWS_DECIDED = True
+
+
+def _trout_compose_key(values: Dict[str, list], starts: List[int], moments, ctx: "Context") -> list:
+    """THE TROUT SECTION'S WHOLE-KEY COMPOSE (contract 2.2): `trout.table.compose_key` over one key's post-pass rows,
+    display and licence values, each frame as the file holds it (JSON values). The build stops (`AnswersError`) on a
+    table the builder refuses, and where two neighbouring segments with equal inputs get different tables (the
+    section would add a day cut)."""
+    import json
+    from pipeline.deliver.answers.trout import table as TT
+    rows, disp, lic = values["rows"], values["display"], values["licence"]
+    down = _rail_reader(ctx)
+    rules = ctx.cache["trout_rules"]
     # T810 G2 Q7: the stop duty's noun from the names of the key's waters (`key_names`, filled per key below)
     got = TT.compose_key(rows, disp, starts, moments, rules, licences=lic,
-                         noun=TT.stop_noun(ctx.cache.get("key_names") or ()), down=down)
+                         noun=TT.stop_noun(ctx.cache.get("key_names") or ()), down=down,
+                         names=tuple(n for n in ctx.cache.get("key_names") or () if n))
     out = [None if f is None else json.loads(json.dumps(f, ensure_ascii=False)) for f in got]
     for j in range(1, len(out)):
         same_in = rows[j] == rows[j - 1] and disp[j] == disp[j - 1] and lic[j] == lic[j - 1]
@@ -797,6 +807,28 @@ def build(bundle: str, export_dir: Path, *, workers: int = 0, items: Optional[It
         for ki in range(len(keys)):
             out["rows"][ki] = cut_over(out["rows"][ki], out["trout"][ki], lic_stamped[ki], segs[ki], seg_moments[ki],
                                        doc_names, pix)
+    # (T883) each rows-frame fish answer carries its "How this was decided" (`decided_steps.with_rows_decided`, checked),
+    # read as the key's rule set holds the rules; after the trout table and the cutover read the frames
+    if "rows" in out and A_ROWS_DECIDED:
+        from pipeline.deliver.answers import decided_steps as DS
+        ctx.cache["export"] = data
+        water_names: Dict[int, list] = {}
+        for item, ks in parts.items():
+            nm = (data["waters"].get(item) or {}).get("name")
+            for k in set(ks):
+                if k is not None and nm:
+                    water_names.setdefault(k, []).append(nm)
+        for ki in range(len(keys)):
+            if keys[ki][0] not in B.sets:
+                raise AnswersError(f"answers: key {ki} names rule set {keys[ki][0]}, which the bundle does not hold")
+            ctx.cache["key_trib"] = frozenset(f"{e}::{r}" for e, r, v in B.sets[keys[ki][0]] if v == "trib")
+            rd, memo, nm = _rail_reader(ctx), {}, tuple(water_names.get(ki, ()))
+            try:
+                out["rows"][ki] = [f if f is None else DS.with_rows_decided(f, rd, nm, memo) for f in out["rows"][ki]]
+            except AnswersError as e:
+                named = sorted(i for i, ks in parts.items() if ki in ks)
+                raise AnswersError(f"answers: section rows, key {ki} (waters {named[:3]}"
+                                   f"{' …' if len(named) > 3 else ''}): {e}") from e
     # a static table may read the sections' values as built (display G3 reads the rows' frames)
     ctx.cache["sections_out"] = out
     statics = {s.name: s.static(ctx, data, guide, keys, parts) for s in chosen

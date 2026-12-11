@@ -256,6 +256,32 @@ def holds(area_id: str, inside_m: float, otherwise_m: float) -> bool:
     return inside_m > (SLIVER_M if str(area_id).startswith(REGION_PREFIX) else otherwise_m)
 
 
+#: POLICY (T1520, T1493 lane K 2026-12-10): A PIECE INSIDE B.C. IS IN A REGION. `holds` asks more than `SLIVER_M` inside,
+#: so a 5-7 m piece across a region line (under 5 m on each side) was held by no region, and `border.mark_regionless`
+#: stamped it "outside B.C." (r-5fdc1a49235d: 356251607:0 on the 3/5 line, 360559326:1436 on the 5/6 line, 356400308:0
+#: by the border). A piece whose midpoint a region polygon covers and that no region holds goes to the region(s) holding
+#: the most of its length (`unheld_claim`); a piece whose midpoint is outside every region stays outside. False = the
+#: mutation pin: no claim, the pieces read outside B.C. again.
+UNHELD_PIECE_TO_LARGEST_SHARE = True
+
+
+def is_region(area_id: str) -> bool:
+    """Is `area_id` a region (or zone) item / `in_areas` label (`area:region:*`)?"""
+    return str(area_id).startswith(REGION_PREFIX)
+
+
+def unheld_claim(shares: Mapping[str, float], midpoint_inside: bool) -> tuple[str, ...]:
+    """(T1520) The regions that take a line piece NO region holds (`holds`): `shares` is {region: metres of the piece
+    inside it}. The region(s) with the most metres (a tie: each), when the piece's midpoint lies inside a region
+    polygon (inside B.C.); else none — a piece outside B.C. stays outside. Never more than `holds` would refuse alone:
+    the caller asks only for a piece no region holds."""
+    if not UNHELD_PIECE_TO_LARGEST_SHARE or not midpoint_inside:
+        return ()
+    rounded = {k: round(m, 12) for k, m in shares.items()}     # a tie as `home_of` reads one
+    top = max((m for m in rounded.values() if m > 0), default=0.0)
+    return tuple(sorted(k for k, m in rounded.items() if m == top)) if top > 0 else ()
+
+
 def region_items(registry) -> list[str]:
     """Every `area:region:*` item id of the registry, sorted."""
     hit = _ITEMS.get(id(registry))

@@ -11,10 +11,19 @@
  *                                                     file in exactly one, none empty (each CI leg runs it first)
  *   node tools/vitest-shards.mjs N --ran I report.json  the files leg I actually ran (vitest's json reporter) are the
  *                                                     ones this file says shard I holds (each CI leg runs it last)
+ *   (T1493) both take `--project NAME` (repeatable, vitest's flag): the legs of the slow tier prove their own files, the
+ *                                                     others `--project logic --project render`; together they cover all three
+ *   node tools/vitest-shards.mjs --write-times report.json...   (T1493) tools/vitest-times.json from CI's per-leg
+ *                                                     reports (`timings-app[-slow]-<i>-<run>`; give several
+ *                                                     runs: each file's mean), which tools/vitest-time-sequencer.mjs
+ *                                                     cuts the legs by
+ *
+ * (T1493) The legs are cut by measured time (vitest.config.ts `sequence.sequencer`: tools/vitest-time-sequencer.mjs);
+ * both checks read the sequencer from the config, so they prove whatever cut the config names.
  *
  * Exit 1 names every file that is missing, doubled or unexpected.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -48,9 +57,9 @@ export function ranProblems(want, ran) {
 const key = (spec) => `${spec.project.name}:${relative(APP, spec.moduleId)}`;
 
 /** The unsharded file list and the N shards, as vitest itself slices them (`project:file` keys). */
-async function shardKeys(n) {
+async function shardKeys(n, project = []) {
   const { createVitest } = await import("vitest/node");
-  const ctx = await createVitest("test", { watch: false, run: true, root: APP });
+  const ctx = await createVitest("test", { watch: false, run: true, root: APP, ...(project.length ? { project } : {}) });
   try {
     const specs = await ctx.globTestSpecifications();
     // vitest shards each (group order, pool) group on its own (its pool's executeTests): mirror that grouping
@@ -75,13 +84,54 @@ async function shardKeys(n) {
   }
 }
 
-async function main(argv) {
+/**
+ * (T1493) Seconds per file (app-relative, sorted, 0.1 s) from vitest JSON reports: the MEAN over the reports that ran
+ * it, so the legs of several runs can be given at once (one run's times move ±30 % with what shares the runner; PR 753's
+ * second run). A report's `name` is the runner's absolute path (`/home/runner/work/<repo>/<repo>/app/tools/x.test.ts`):
+ * the key is what follows the checkout's `app/`.
+ */
+export function fileTimes(reports) {
+  const sum = {}, n = {};
+  for (const report of reports) {
+    for (const r of report.testResults ?? []) {
+      const m = /^(?:.*?\/)?app\/((?:apps|packages|tools|conformance|workers)\/.+)$/.exec(r.name);
+      if (!m || typeof r.startTime !== "number" || typeof r.endTime !== "number") continue;
+      sum[m[1]] = (sum[m[1]] ?? 0) + (r.endTime - r.startTime) / 1000;
+      n[m[1]] = (n[m[1]] ?? 0) + 1;
+    }
+  }
+  return Object.fromEntries(Object.keys(sum).sort().map((k) => [k, Math.round((sum[k] / n[k]) * 10) / 10]));
+}
+
+/** `--project NAME` pairs taken out of the arguments (vitest's own flag: a leg that runs some projects proves its own). */
+export function splitProjects(argv) {
+  const rest = [], project = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--project") {
+      if (i + 1 >= argv.length) throw new Error("vitest-shards: --project needs a name");
+      project.push(argv[++i]);
+    } else rest.push(argv[i]);
+  }
+  return { argv: rest, project };
+}
+
+async function main(args) {
+  const { argv, project } = splitProjects(args);
+  if (argv[0] === "--write-times") {
+    if (argv.length < 2) { console.error("usage: node tools/vitest-shards.mjs --write-times report.json..."); return 2; }
+    const times = fileTimes(argv.slice(1).map((f) => JSON.parse(readFileSync(f, "utf8"))));
+    const { TIMES } = await import("./vitest-time-sequencer.mjs");
+    writeFileSync(TIMES, JSON.stringify(times, null, 1) + "\n");
+    const total = Object.values(times).reduce((a, b) => a + b, 0);
+    console.log(`vitest-shards: wrote ${relative(APP, TIMES)}: ${Object.keys(times).length} files, ${Math.round(total)} s`);
+    return 0;
+  }
   const n = Number(argv[0]);
   if (!Number.isInteger(n) || n < 1 || (argv.length !== 1 && !(argv.length === 4 && argv[1] === "--ran"))) {
-    console.error("usage: node tools/vitest-shards.mjs N [--ran I report.json]");
+    console.error("usage: node tools/vitest-shards.mjs N [--project NAME]... [--ran I report.json] | --write-times report.json...");
     return 2;
   }
-  const { all, shards } = await shardKeys(n);
+  const { all, shards } = await shardKeys(n, project);
   if (argv.length === 1) {
     const bad = partitionProblems(all, shards);
     for (const b of bad) console.error(`vitest-shards: ${b}`);

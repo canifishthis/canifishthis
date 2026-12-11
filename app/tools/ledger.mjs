@@ -17,6 +17,10 @@
  *   node app/tools/ledger.mjs --claim         write `tickets/ids/Tnnn` (the number's claim) for each new ticket file
  *   node app/tools/ledger.mjs --next          print the next free ticket number (closed.tsv, claims, open files, and the claims
  *                                             on remote-tracking branches: a number once used is never reused)
+ *   node app/tools/ledger.mjs --claim-ref [Tnnn]  (T1493) claim a number as ONE atomic git ref (`refs/claim/Tnnn` on origin, no
+ *                                             force): a race fails at once, naming the holder. No id: takes `--next`
+ *   node app/tools/ledger.mjs --note <chat> [file]  (T1493) save a restart page (stdin or file) to `<chat>.md` on the `notes`
+ *                                             branch of origin: no PR, main untouched; `--note --list` names them
  *   node app/tools/ledger.mjs --archive [Tnnn…]  (T1081) move the CLOSED tickets (DONE / DROPPED; or only those named) out
  *                                             of the tree: their rows go to `tickets/closed.tsv`, their text into
  *                                             `tickets/archive/closed-<year>.tar.gz`, then the files, claims and picture
@@ -459,6 +463,8 @@ export const claimPath = (id) => `${CLAIMS_DIR}/${id}`;
 
 /** git without the caller's repository variables (a hook's GIT_DIR must not point this at another repository). */
 const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
+/** A restart page's line cap (check-size.mjs BUDGETS.restart is 60; ledger.mjs cannot import it: check-size imports this file). */
+const RESTART_LINES = 60;
 const git = (repo, args, opts = {}) => execFileSync("git", ["-C", repo, ...args], { encoding: "utf8", env: cleanEnv(), maxBuffer: 1 << 30, ...opts });
 
 /** The work tree's tickets, owner file, claims and closed index, as the guard and the views read them. */
@@ -523,13 +529,90 @@ export function nextNumber(names) {
   return top + 1;
 }
 
+/** (T1493) The ids held by claim refs, from `git ls-remote origin 'refs/claim/*'` output. Pure. */
+export const claimRefIds = (lsRemote) => [...String(lsRemote).matchAll(/\brefs\/claim\/(T\d+[a-z]?)\s*$/gm)].map((m) => m[1]);
+
+/** The claim refs on origin; null when origin cannot be read (offline): the caller says so and goes on with the files. */
+function remoteClaimIds(repo) {
+  try { return claimRefIds(git(repo, ["ls-remote", "origin", "refs/claim/*"], { timeout: 20000, stdio: ["ignore", "pipe", "pipe"] })); }
+  catch { return null; }
+}
+
 function cliNext(repo) {
   const { tickets, claims, closed } = readWorkTree(repo);
   const names = [...tickets.map((t) => t.name), ...claims.map((c) => c.name), ...closed.map((r) => r.id)];
+  const held = remoteClaimIds(repo);
+  if (held === null) console.error("next: origin not readable: claim refs not counted (only the files and branches)");
+  else names.push(...held);
   const refs = git(repo, ["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes"]).split("\n").filter((r) => r && !r.endsWith("/HEAD"));
   for (const ref of refs) names.push(...git(repo, ["ls-tree", "--name-only", ref, `${TICKETS_DIR}/`, `${CLAIMS_DIR}/`, `${LEGACY_TICKETS_DIR}/`, `${LEGACY_TICKETS_DIR}/ids/`]).split("\n").filter(Boolean));
   console.log(`T${nextNumber(names)}`);
   return 0;
+}
+
+/** (T1493) `-c user.name/-c user.email` for a commit made by plumbing, only when git has no identity (a CI runner, a bare machine):
+ *  the claim and note commits are bookkeeping, never a person's work. */
+const identityArgs = (repo) => {
+  const has = (k) => { try { return git(repo, ["config", "--get", k], { stdio: ["ignore", "pipe", "ignore"] }).trim() !== ""; } catch { return false; } };
+  return [...(has("user.name") || process.env.GIT_AUTHOR_NAME ? [] : ["-c", "user.name=ticket ledger"]),
+          ...(has("user.email") || process.env.GIT_AUTHOR_EMAIL ? [] : ["-c", "user.email=ledger@users.noreply.invalid"])];
+};
+
+/**
+ * (T1493, spec-claim-refs.md) --claim-ref: one push of a commit to `refs/claim/Tnnn` WITHOUT force. A ref that exists makes git
+ * refuse, so the race is decided by GitHub, not by a merge; the message names who holds it. `--no-verify`: the pre-push hook checks a
+ * branch's commits (Conventional Commits), and refused every claim and note on a machine with the hooks on, which this said was "already
+ * claimed" (2026-12-10); any other push failure is now printed as itself.
+ */
+function cliClaimRef(repo, id) {
+  const wanted = id ?? (() => { const n = []; const held = remoteClaimIds(repo); if (held === null) throw new Error("origin is not readable: no claim without it"); n.push(...held);
+    const { tickets, claims, closed } = readWorkTree(repo); n.push(...tickets.map((t) => t.name), ...claims.map((c) => c.name), ...closed.map((r) => r.id)); return `T${nextNumber(n)}`; })();
+  if (!/^T\d+[a-z]?$/.test(wanted)) throw new Error(`${wanted} is not a ticket id (Tnnn)`);
+  const branch = git(repo, ["rev-parse", "--abbrev-ref", "HEAD"]).trim();
+  const sha = git(repo, [...identityArgs(repo), "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", `claim ${wanted} ${branch} ${new Date().toISOString()}`]).trim();
+  try {
+    git(repo, ["push", "--no-verify", "origin", `${sha}:refs/claim/${wanted}`], { stdio: ["ignore", "pipe", "pipe"] });
+  } catch (e) {
+    const err = String(e.stderr ?? e.message);
+    if (!/\[rejected\]|already exists/.test(err)) { console.error(`✗ ${wanted}: the claim push failed, not a held number:\n${err.trim()}`); return 1; }
+    let who = "";
+    try { git(repo, ["fetch", "-q", "origin", `refs/claim/${wanted}`]); who = ` by "${git(repo, ["log", "-1", "--format=%s", "FETCH_HEAD"]).trim()}"`; } catch { /* unreadable: say less */ }
+    console.error(`✗ ${wanted} is already claimed${who}: take another (node app/tools/ledger.mjs --claim-ref). ${err.split("\n").find((l) => l.includes("rejected") || l.includes("already")) ?? ""}`.trim());
+    return 1;
+  }
+  console.log(`claimed ${wanted} (refs/claim/${wanted} on origin, by ${branch}); write tickets/${wanted}-<name>.md and run --claim for its ids file`);
+  return 0;
+}
+
+/** (T1493) --note: a restart page to `notes` on origin, by plumbing (no checkout, no PR, main untouched). Retries a lost race twice. */
+function cliNote(repo, args) {
+  if (args[0] === "--list") {
+    git(repo, ["fetch", "-q", "origin", "notes"]);
+    console.log(git(repo, ["ls-tree", "--name-only", "FETCH_HEAD"]).trim() || "(no notes)");
+    return 0;
+  }
+  const [name, file] = args;
+  if (!name || !/^[a-z0-9][a-z0-9-]*$/.test(name)) throw new Error("usage: --note <chat-name: lower-case, digits, dashes> [file] (the page on stdin without a file)");
+  const text = file ? readFileSync(file, "utf8") : readFileSync(0, "utf8");
+  const lines = text.replace(/\n+$/, "").split("\n").length;
+  if (lines > RESTART_LINES) throw new Error(`the note is ${lines} lines, the restart budget is ${RESTART_LINES}: cut it`);
+  const index = join(git(repo, ["rev-parse", "--git-dir"]).trim().replace(/^(?!\/)/, `${repo}/`), `notes-index.${process.pid}`);
+  const env = { ...cleanEnv(), GIT_INDEX_FILE: index };
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let parent = null;
+      try { git(repo, ["fetch", "-q", "origin", "notes"]); parent = git(repo, ["rev-parse", "FETCH_HEAD"]).trim(); } catch { /* no notes branch yet: the first note makes it */ }
+      rmSync(index, { force: true });
+      if (parent) git(repo, ["read-tree", parent], { env });
+      const blob = execFileSync("git", ["-C", repo, "hash-object", "-w", "--stdin"], { input: text, encoding: "utf8", env: cleanEnv() }).trim();
+      git(repo, ["update-index", "--add", "--cacheinfo", `100644,${blob},${name}.md`], { env });
+      const tree = git(repo, ["write-tree"], { env }).trim();
+      const commit = git(repo, [...identityArgs(repo), "commit-tree", tree, ...(parent ? ["-p", parent] : []), "-m", `note ${name}`]).trim();
+      try { git(repo, ["push", "--no-verify", "origin", `${commit}:refs/heads/notes`], { stdio: ["ignore", "pipe", "pipe"] }); console.log(`saved ${name}.md on origin/notes (git show origin/notes:${name}.md)`); return 0; }
+      catch (e) { if (attempt === 2) throw new Error(`push to notes failed three times: ${String(e.stderr ?? e.message).trim()}`); }
+    }
+  } finally { rmSync(index, { force: true }); }
+  return 1;
 }
 
 /** Ticket-keyed picture / data entries in `dir` (`T123-shots`, `T123-files`, `T563-566-shots`, `T41-walk`, `T321-wording-baseline.txt`): the ids they belong to. */
@@ -634,6 +717,8 @@ if (isMain) {
     const repo = git(process.cwd(), ["rev-parse", "--show-toplevel"]).trim();
     if (flag === "--claim") process.exit(cliClaim(repo));
     else if (flag === "--next") process.exit(cliNext(repo));
+    else if (flag === "--claim-ref") process.exit(cliClaimRef(repo, process.argv[3]));
+    else if (flag === "--note") process.exit(cliNote(repo, process.argv.slice(3)));
     else if (flag === "--archive") { const rc = cliArchive(repo, process.argv.slice(3)); if (rc === 0 && !process.argv.includes("--dry")) console.log(`views: ${writeViews(repo).summary}`); process.exit(rc); }
     else if (flag === "--check") {
       const v = buildViews(repo);
@@ -649,7 +734,7 @@ if (isMain) {
       if (flag !== "--quiet") console.log(`views (${VIEWS_DIR}/): ${v.summary}`);
       if (v.problems.length) process.exit(1);
     }
-    else throw new Error(`unknown flag ${flag} (none, --check, --claim, --next, --archive)`);
+    else throw new Error(`unknown flag ${flag} (none, --check, --claim, --claim-ref, --next, --note, --archive)`);
   } catch (e) {
     console.error(`✗ ledger: ${e.message}`);
     process.exit(1);

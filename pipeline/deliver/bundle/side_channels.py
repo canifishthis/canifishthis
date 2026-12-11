@@ -652,6 +652,81 @@ def write_area_held(db: sqlite3.Connection, holds: Dict[str, frozenset], cov) ->
     cov.filled("cut_area", len(holds))
 
 
+#: (T1191) the least share of a part in an area that `part_area` writes: under it the part only brushes the area's edge
+#: (a line drawn on the boundary), never "partly in" it
+PART_AREA_MIN = 0.05
+
+
+def area_place_rows(build_dir: Path) -> List[tuple]:
+    """(T1191) (area_id, name, kind, cut) for every area of the atlas's catalogue that is a PLACE: a cut area not
+    `NOT_A_PLACE`, or a membership-only one of the `MEMBERSHIP_PLACES` kinds. Sorted by area id."""
+    import pyogrio
+    cat = Path(build_dir) / "area_catalog.gpkg"
+    if not cat.exists():
+        raise SideChannelError(f"area_place: {cat} not found — an atlas build writes it")
+    df = pyogrio.read_dataframe(cat, layer="areas", read_geometry=False)
+    return sorted((str(a), str(n), str(k), int(bool(c))) for a, n, k, c in zip(df["area_id"], df["name"], df["kind"],
+                                                                              df["cut"])
+                  if (bool(c) and k not in NOT_A_PLACE) or (not c and k in MEMBERSHIP_PLACES))
+
+
+def part_area_rows(db: sqlite3.Connection, geo: Dict[int, object], build_dir: Path) -> List[tuple]:
+    """(T1191) (ord, part_ix, area_id, share) for every LISTED part (keyed) every section of which has a shape: its share
+    in each membership-only place (`MEMBERSHIP_PLACES`), and, for a water that is not a stream, in each cut place too
+    (a lake is never cut, so it can lie partly in a reserve; a stream's cut areas are binary and `part_area_held` says
+    them). The share is its lines' length share, or, with no lines, its polygons' area share. A row from `PART_AREA_MIN`
+    up, rounded to 4 places. A part with a section that has no shape is not measured (no row, never a guess)."""
+    import pyogrio
+    from shapely.ops import unary_union
+    from shapely.strtree import STRtree
+    cat = Path(build_dir) / "area_catalog.gpkg"
+    if not cat.exists():
+        raise SideChannelError(f"part_area: {cat} not found — an atlas build writes it")
+    df = pyogrio.read_dataframe(cat, layer="areas")
+    areas = [(str(a), g, bool(c)) for a, k, c, g in zip(df["area_id"], df["kind"], df["cut"], df.geometry)
+             if g is not None and ((bool(c) and k not in NOT_A_PLACE) or (not c and k in MEMBERSHIP_PLACES))]
+    if not areas:
+        return []
+    kind = dict(db.execute("SELECT ord, kind FROM item"))
+    sids: Dict[Tuple[int, int], List[int]] = defaultdict(list)
+    for o, s, p in db.execute("SELECT ps.ord, ps.sid, ps.part_ix FROM part_section ps JOIN part pt ON pt.ord = ps.ord "
+                              "AND pt.part_ix = ps.part_ix WHERE pt.key_ix IS NOT NULL ORDER BY ps.ord, ps.part_ix, ps.sid"):
+        sids[(o, p)].append(s)
+    tree = STRtree([g for _a, g, _c in areas])
+    out = []
+    for (o, p), ss in sorted(sids.items()):
+        if not all(s in geo for s in ss):
+            continue
+        shapes = [geo[s] for s in ss]
+        lines = [g for g in shapes if g.geom_type in ("LineString", "MultiLineString")]
+        polys = [g for g in shapes if g.geom_type in ("Polygon", "MultiPolygon")]
+        stream = kind.get(o) == "stream"
+        for i in sorted(int(i) for i in tree.query(unary_union(shapes))):
+            aid, poly, cut = areas[i]
+            if cut and stream:
+                continue
+            if lines:
+                total = sum(g.length for g in lines)
+                share = sum(g.intersection(poly).length for g in lines) / total if total else 0.0
+            else:
+                total = sum(g.area for g in polys)
+                share = sum(g.intersection(poly).area for g in polys) / total if total else 0.0
+            if share >= PART_AREA_MIN:
+                out.append((o, p, aid, round(min(share, 1.0), 4)))
+    return out
+
+
+def write_part_area(db: sqlite3.Connection, geo: Dict[int, object], build_dir: Path, cov) -> None:
+    """(T1191) `area_place` (the catalogue's places) and `part_area` (each part's share in them), for the place facts
+    (`answers.place.facts`)."""
+    places = area_place_rows(build_dir)
+    db.executemany("INSERT INTO area_place (area_id, name, kind, cut) VALUES (?,?,?,?)", places)
+    cov.filled("area_place", len(places))
+    rows = part_area_rows(db, geo, build_dir)
+    db.executemany("INSERT INTO part_area (ord, part_ix, area_id, share) VALUES (?,?,?,?)", rows)
+    cov.filled("part_area", len(rows))
+
+
 def inside_rows(db: sqlite3.Connection, geo: Dict[int, object], build_dir: Path,
                 span: Dict[int, tuple], held: Dict[str, frozenset], follow: frozenset, *, log=print) -> List[tuple]:
     """(ord, part_ix, the area's catalogue name, the lines' share, "inside" | "at", 1 if the atlas cuts at the area else

@@ -446,8 +446,46 @@ def table_hidden(html: str, table_start: int) -> bool:
     return any(a <= table_start < b for a, b in comment_spans(html))
 
 
-def _content_slice(html: str, table_start: Optional[int]) -> str:
-    """The page prose: from the <h1> content anchor down to the table (or footer)."""
+#: (T1518, owner 2026-12-10 "Separate, one line") THE SITE NOTICE. A Canada.ca / DFO website notice ("Due to an increase
+#: in cyber threats, some Government of Canada websites ... may be temporarily unavailable") sits in the page prose in a
+#: `<div class="alert alert-warning">` right under the <h1>: the container the Pacific Region pages keep for notices
+#: about the site and its services (the page's own commented-out history holds a SHELLI update, system maintenance, the
+#: telephone lines, the licensing system's maintenance, each in one). It is recognised by that CONTAINER, never by its
+#: words, and is no part of the region's header or general text: `_content_slice` leaves it out, `site_notices` returns
+#: its words, and the feed tells it once as one quiet line (`live._site_line`). DFO's own prose boxes are
+#: `alert-info` ("Unless otherwise stated in the table below ...") and stay page text.
+_RE_SITE_NOTICE = re.compile(r"<div\b[^>]*\bclass=[\"\'][^\"\']*\balert-warning\b[^\"\']*[\"\'][^>]*>", re.I)
+_RE_DIV = re.compile(r"<(/?)div\b[^>]*>", re.I)
+
+
+def _site_spans(fragment: str) -> List[Tuple[int, int]]:
+    """(T1518) Each site-notice container of a (comment-free) fragment as (start, end), its nested <div>s counted. One
+    that never closes is NOT a notice: its words stay page text (a hand-edit slip must not swallow DFO's prose; if the
+    text changed, `_read_texts` tells it)."""
+    out: List[Tuple[int, int]] = []
+    i = 0
+    while True:
+        m = _RE_SITE_NOTICE.search(fragment, i)
+        if not m:
+            return out
+        depth, end, j = 1, None, m.end()
+        while True:
+            t = _RE_DIV.search(fragment, j)
+            if not t:
+                break
+            depth += -1 if t.group(1) else 1
+            j = t.end()
+            if depth == 0:
+                end = j
+                break
+        if end is None:
+            return out
+        out.append((m.start(), end))
+        i = end
+
+
+def _prose(html: str, table_start: Optional[int]) -> str:
+    """The page prose as printed: from the <h1> content anchor down to the table (or footer), comments out."""
     h1 = _RE_H1.search(html)
     lo = h1.end() if h1 else 0
     if table_start is not None:
@@ -456,6 +494,26 @@ def _content_slice(html: str, table_start: Optional[int]) -> str:
         tail = _RE_PAGE_TAIL.search(html, lo)
         hi = tail.start() if tail else len(html)
     return _strip_comments(html[lo:hi]) if hi > lo else ""
+
+
+def _content_slice(html: str, table_start: Optional[int]) -> str:
+    """The page prose: from the <h1> content anchor down to the table (or footer), (T1518) its site notices left out."""
+    frag = _prose(html, table_start)
+    for a, b in reversed(_site_spans(frag)):
+        frag = frag[:a] + " " + frag[b:]
+    return frag
+
+
+def site_notices(html: str) -> List[str]:
+    """(T1518) The words of each site notice in the page prose (`_RE_SITE_NOTICE`), in page order, each once."""
+    tm = _RE_TABLE.search(html)
+    frag = _prose(html, tm.start() if tm else None)
+    out: List[str] = []
+    for a, b in _site_spans(frag):
+        t = _norm(BeautifulSoup(frag[a:b], "html.parser").get_text(" ", strip=True))
+        if t and t not in out:
+            out.append(t)
+    return out
 
 
 def parse_region(

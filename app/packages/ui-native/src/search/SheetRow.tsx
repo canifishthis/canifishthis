@@ -4,7 +4,7 @@ import { Text } from "../Text";
 import { ErrorState } from "../ErrorState";
 import { Pressable } from "../Pressable";
 import { Button } from "../Button";
-import { capFirst, searchAlsoLine, searchNameLine, SEARCH_BAR, SEARCH_FIND, areaPhrase, nearRowSub, spokenName, waterRowSub, type StatusIndex } from "@app/core";
+import { capFirst, searchAlsoLine, searchNameLine, SEARCH_BAR, SEARCH_FIND, nearRowSub, waterRowWords, type StatusIndex } from "@app/core";
 import type { ItemId } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
 import { isSelected, rowStatus, type SearchAction, type SearchPick, type SearchTarget } from "@app/ui";
@@ -165,14 +165,15 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, stat
     );
   }
   const h = r.hit;
-  const area = areaPhrase(h.regions ?? [], h.mus ?? []);
-  const named = spokenName(h.name, h.near, area);
+  // (T1425 pick B) a water whose name another shares says the card's line, its region and town once (`waterRowWords`)
+  const words = waterRowWords(h, r.dup, r.same);
+  const named = words.spoken;
   const t: SearchTarget = { kind: "water", item: h.item, name: h.name };
   return (
     <Hit palette={palette} tone={palette.accent} name={h.name}
          status={rowStatus(h.item, statusIndex, today)}
          alias={searchNameLine(h)}
-         sub={waterRowSub(h.kind, h.near, r.dup, area)}
+         sub={words.sub}
          strongSub={r.dup}
          selected={isSelected(pick, t)}
          label={SEARCH_BAR.show(named)}

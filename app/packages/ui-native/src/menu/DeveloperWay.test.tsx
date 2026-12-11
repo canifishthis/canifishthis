@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MENU_WORDS } from "@app/core";
+import { MENU_WORDS, resolveAppVersion } from "@app/core";
 import { BackLayerContext, LayoutWidthContext, useBack, useMenu, useRoute } from "@app/ui";
 import { LIGHT } from "../theme";
 import { MenuContext } from "./MenuContext";
@@ -21,8 +21,11 @@ beforeEach(() => { gate.phone = true; });                                  // a 
 afterEach(() => { cleanup(); gate.on = true; vi.useRealTimers(); });
 
 const INFO: MenuInfo = { appBuild: "0.12.0 (build 9)", contact: null };
+/** (T1493 lane M) a staging build that states its facts: About lists them one per row */
+const STAGING: MenuInfo = { ...INFO, build: resolveAppVersion({ version: "0.12.0", build: "9", sha: "a1b2c3d", rc: "v0.12.0-rc.1" }),
+  env: { about: { env: "staging", built: "staging", origin: "https://s.example", switchable: false }, pending: null, pick: () => {} } };
 
-function Host({ out }: { out: { menu?: ReturnType<typeof useMenu> } }) {
+function Host({ out, info = INFO }: { out: { menu?: ReturnType<typeof useMenu> }; info?: MenuInfo }) {
   const [route, go] = useRoute();
   const b = useBack(route, go, null);
   const menu = useMenu();
@@ -31,16 +34,16 @@ function Host({ out }: { out: { menu?: ReturnType<typeof useMenu> } }) {
     <LayoutWidthContext.Provider value={null}>
       <BackLayerContext.Provider value={b.layers}>
         <MenuContext.Provider value={menu}>
-          <MenuHost menu={menu} palette={LIGHT} loader={null} info={INFO} tiles={null} route={route} day={null} />
+          <MenuHost menu={menu} palette={LIGHT} loader={null} info={info} tiles={null} route={route} day={null} />
         </MenuContext.Provider>
       </BackLayerContext.Provider>
     </LayoutWidthContext.Provider>
   );
 }
 
-function about() {
+function about(info?: MenuInfo) {
   const out: { menu?: ReturnType<typeof useMenu> } = {};
-  render(<Host out={out} />);
+  render(<Host out={out} info={info} />);
   act(() => { out.menu!.show("about", "more"); });
 }
 
@@ -67,6 +70,15 @@ describe("T1434: the Developer card's way in on a phone", () => {
     expect(screen.queryByTestId("about-developer-way")).toBeNull();
     hold(screen.getByTestId(`about-version-${MENU_WORDS.about.app}`));
     expect(screen.queryByTestId("developer-card")).toBeNull();
+  });
+
+  it("(T1493 lane M) a staging build lists its facts one per row, and the Version row is still the way in", () => {
+    about(STAGING);
+    expect(screen.getAllByTestId(/^about-version-/).map((e) => e.textContent))
+      .toEqual(["0.12.0", "9", "rc.1", "a1b2c3d", "Development bundle", "Not stated", "Not stated"]);
+    expect(screen.getAllByTestId("about-developer-way")).toHaveLength(1);
+    hold(screen.getByTestId(`about-version-${MENU_WORDS.about.app}`));
+    expect(screen.getByTestId("developer-card")).toBeTruthy();
   });
 
   it("a short press opens nothing", () => {

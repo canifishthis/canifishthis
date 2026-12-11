@@ -216,7 +216,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/map/src/web/glWorker.ts": { n: 1, why: "(T1375) the probe's Worker constructor that throws is not dropped: its name and message ARE the words of the MapWorkerMissing report it is made for" },
   "packages/ui/src/crashReport.ts": { n: 14, why: "the reporter's own guards: reporting cannot report itself (T1282: the setting's read and write failures are held or reported, no longer listed)" },
   "packages/ui/src/errorLog.ts": { n: 2, why: "logging never breaks logging" },
-  "packages/ui/src/hooks/water.ts": { n: 2, why: `${UNCACHE}; ${WARM}` },
+  "packages/ui/src/hooks/water.ts": { n: 3, why: `${UNCACHE} (the search index and, T1425, the shared-name lines); ${WARM}` },
   "packages/ui/src/spotFolders.ts": { n: 3, why: "T1334: an unreadable folders file is kept as the `cause` and reported once in an effect, and shown; a refused folder name (empty, taken) is the reader's input, answered as the form's own line; a failed spot patch was already reported (and its error set) by the spots hook that threw it, and is said here" },
   "packages/ui/src/imagery.ts": { n: 1, why: `the imagery probe: shown as the imagery state (${ENV})` },
   "packages/ui/src/layerChoice.ts": { n: 2, why: PREF },

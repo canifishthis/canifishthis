@@ -1,9 +1,9 @@
 # T1308 — Open tickets get their own line budget, apart from the docs budget
-Status: OPEN
+Status: DROPPED — folded into T1493 (owner 2026-12-09: "kill all other cicd tickets and combine them"); its open work is in tickets/T1493-files/folded.md.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1308 | Open tickets get their own line budget, apart from the docs budget | OPEN | — | after 0.10.0: split the budget in check-size.mjs, set both numbers with the owner |
+| T1308 | Open tickets get their own line budget, apart from the docs budget | DROPPED | — | folded into T1493 (T1493-files/folded.md) |
 
 Owner 2026-11-29 (for the next release): "make active tickets have their own credit separate from other md line credit because we might have more tickets added always but docs we don't want bloated".
 Today: `app/tools/check-size.mjs` holds ONE number (`treeLines`) for docs + tickets together, so every new ticket eats the docs' room; it filled on 2026-11-29 and was raised by 500 on his word (T1306's PR).

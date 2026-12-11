@@ -34,9 +34,9 @@ import { STATE_KEYS } from "./state";
 import { digest, parseHeader, resolve, type Note } from "./header";
 import { extract, type Location, type Structure } from "./locations";
 import { key } from "./names";
-import { parseRegion } from "./parse";
+import { parseRegion, siteNotices } from "./parse";
 import { cmpStr, cmpTuple, formatFixed, pyRe, pyStrOf, pyTypeName, repr, search } from "./py";
-import { feedText, loads, PyFloat } from "./pyjson";
+import { dumps, feedText, loads, PyFloat } from "./pyjson";
 import { headerAnswers, headerClosure, markShared, poolOf } from "./quota";
 import { inForce, Interner, locationCalendar, NOT_LISTED, SPECIES } from "./salmon";
 import { untangle, verify } from "./untangle";
@@ -301,6 +301,8 @@ export interface NoticeData {
   affects: string;
   /** a drift's likely match */
   likely?: string;
+  /** (T1518) kind "site" (region "site"): each site notice's words and the regions whose page carries it */
+  site?: { text: string; regions: string[] }[];
   /** (T320) kind "text": the page's general text that went, and what replaced it */
   was?: string[];
   now?: string[];
@@ -714,6 +716,8 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
       unresolved: was.unresolved || [],
       // (T320) the page's general text, kept to tell the owner what changed (readTexts)
       texts: was.texts || [],
+      // (T1518) the site notices the page carries (`siteNotices`): no rule, told as one quiet line (`siteLine`)
+      site: was.site || [],
       // (T549 item 4) the places DFO dropped: kept with the answers when the page is not read today; a page read today
       // replaces them (`gonePlaces`)
       gone: [...(was.gone || [])],
@@ -762,6 +766,7 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
     }
     reg.sha256 = sha;
     reg.checked = fetched || at;
+    reg.site = readSite(slug, html, reg, notices);
     if (aware) {
       // CHANGE-AWARE: the same page and the same entry file type to the same answers — carry them, skip the typing
       const key = { page: sha, entries: contentHash((await rawEntries(slug)) ?? "") };
@@ -884,6 +889,7 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
     if (robust) await rowDigest(slug, sha, typed, ef, deps.priv, notices, log);
   }
 
+  notices.push(...siteLine(Object.fromEntries(Object.entries(regionOut).map(([s, r]) => [s, (r.site || []) as string[]]))));
   const sortedLocs: Record<string, Json> = {};
   for (const k of Object.keys(locs).sort(cmpStr)) sortedLocs[k] = locs[k];
   // (T905) each region split: the index publishes what an app reads, priv state.json keeps the run's own bookkeeping
@@ -1113,6 +1119,39 @@ function noteLengths(n: Json): Json {
   return { ...rest, lengths: Array.isArray(cm) ? [{ min_cm: cm[0], max_cm: cm[1] }] : [{ min_cm: cm }] };
 }
 
+/** live._site_notices (T1518): the page's site notices; one that does not parse is TOLD and the last ones stand */
+function readSite(slug: string, html: string, reg: Json, notices: Notice[]): string[] {
+  try {
+    return siteNotices(html);
+  } catch (e) {
+    notices.push({
+      key: `dfo-site-parse:${slug}:${String(reg.sha256 || "").slice(0, 12)}`,
+      text: `DFO Region ${slug}: the page's site notice did not parse (${pyTypeName(e)}: ${[...pyStrOf(e)].slice(0, 120).join("")}); the last one stands`,
+      data: { region: slug, kind: "other", affects: "the page's site notice did not parse; the last one stands" },
+    });
+    return [...(reg.site || [])];
+  }
+}
+
+/** live.site_line (T1518, owner 2026-12-10 "Separate, one line"): ONE quiet notice (`urgent: false`, the digest) naming
+ *  every region whose page carries a site notice — never a header change, never on the card. Keyed by the regions and
+ *  the words: told once while they stand, again when either changes. */
+export function siteLine(regionSite: Record<string, string[]>): Notice[] {
+  const slugs = ALL_SLUGS.filter((s) => (regionSite[s] || []).length);
+  if (!slugs.length) return [];
+  const words = new Map<string, string[]>();
+  for (const s of slugs) for (const t of regionSite[s]!) words.set(t, [...(words.get(t) || []), s]);
+  const d = sha256(dumps(slugs.map((s) => [s, regionSite[s]!]), { ensureAscii: false })).slice(0, 16);
+  const lines = [...words].map(([t, rs]) => `- Region${rs.length > 1 ? "s" : ""} ${rs.join(", ")}: ${t}`);
+  const head = `Canada.ca site notice on ${slugs.length} region${slugs.length !== 1 ? "s" : ""} (not a fishing rule)`;
+  return [{
+    key: `dfo-site:${d}`,
+    urgent: false,
+    text: `${head}\n${lines.join("\n")}`,
+    data: { region: "site", kind: "site", site: [...words].map(([text, regions]) => ({ text, regions })), affects: head },
+  }];
+}
+
 /** live.page_texts: every sentence above the table, the section banners and the notes under it, in page order */
 export function pageTexts(html: string, slug: string): string[] {
   const p = parseRegion(html, slug);
@@ -1129,7 +1168,8 @@ function readTexts(slug: string, html: string, reg: Json, was: Json, notices: No
   } catch {
     return;
   }
-  const old: string[] = was.texts || [];
+  // (T1518) a site notice an earlier run kept as the page's text is no change of DFO's (the container is told apart now)
+  const old: string[] = (was.texts || []).filter((t: string) => !(reg.site || []).includes(t));
   if (old.length && JSON.stringify(texts) !== JSON.stringify(old)) {
     const gone = old.filter((t) => !texts.includes(t));
     const fresh = texts.filter((t) => !old.includes(t));

@@ -58,7 +58,7 @@ def test_no_workflow_has_a_schedule():
 
 def test_ci_jobs_have_timeouts_and_the_ci_workflows_cancel_superseded_runs():
     app, pipe = _load("app-ci.yml"), _load("pipeline-ci.yml")
-    assert {j: d["timeout-minutes"] for j, d in app["jobs"].items()} == {"changes": 5, "gates": 20, "vitest": 25,
+    assert {j: d["timeout-minutes"] for j, d in app["jobs"].items()} == {"changes": 5, "gates": 20, "vitest": 25, "vitest-slow": 25,
                                                                          "bundles": 15, "ok": 5}
     assert pipe["jobs"]["check"]["timeout-minutes"] == 30
     # the slowest tests are printed, so a slow run names its tests (a 2x slower runner and a slow test look alike)
@@ -72,8 +72,13 @@ def test_ci_jobs_have_timeouts_and_the_ci_workflows_cancel_superseded_runs():
     assert len(tests) == 1, tests
     assert re.findall(r"(?:^|\s)(?:-n|--numprocesses)[\s=](\S+)", tests[0]) == ["auto"], tests[0]
     assert re.findall(r"--dist[\s=](\S+)", tests[0]) == ["loadfile"], tests[0]
-    for name in ("app-ci.yml", "docs-ci.yml", "feeds-worker-ci.yml"):
-        assert _load(name)["concurrency"]["cancel-in-progress"] is True, name
+    # (T1493 A3, G7) a superseded PULL REQUEST run is cancelled; a merge group or a main / release push never is, and
+    # never waits behind another (its group is its own run id). Mutation: `cancel-in-progress: true`, or a group of
+    # `github.ref` alone (main's pushes would queue and cancel each other's pending run) -> fails.
+    for name in ("app-ci.yml", "docs-ci.yml", "feeds-worker-ci.yml", "pipeline-ci.yml"):
+        conc = _load(name)["concurrency"]
+        assert conc["cancel-in-progress"] == "${{ github.event_name == 'pull_request' }}", name
+        assert conc["group"].endswith("-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}"), name
     for f in sorted(WF.glob("*.yml")):
         for j, d in _load(f.name)["jobs"].items():
             assert "timeout-minutes" in d, (f.name, j)
@@ -109,7 +114,7 @@ def test_app_ci_is_parallel_jobs_and_no_step_masks_another():
     """(T993) one failing step used to skip the worker suite and the bundles (a red `pnpm check` hid 0.8.5 stop 4 for
     20.9 h): the checks are jobs of their own, and the two bundle steps both run."""
     app = _load("app-ci.yml")["jobs"]
-    assert set(app) == {"changes", "gates", "vitest", "bundles", "ok"}
+    assert set(app) == {"changes", "gates", "vitest", "vitest-slow", "bundles", "ok"}
     assert all(d["needs"] == "changes" for j, d in app.items() if j not in ("changes", "ok"))   # no job waits on another
     app = {j: d for j, d in app.items() if j not in ("changes", "ok")}
     runs = {j: [s.get("run", "") for s in d["steps"]] for j, d in app.items()}
@@ -124,24 +129,36 @@ def test_app_vitest_is_sharded_and_every_file_runs_in_exactly_one_leg():
     everywhere else): a `/4` typed beside a 3-leg matrix would leave a quarter of the files unrun with every leg green.
     No leg cancels another (each one's failures are listed); each leg proves the slices partition the file list before
     it runs, and that it ran its slice after (tools/vitest-shards.mjs, whose own tests plant the faults); `app ok` needs
-    the job, whose result is every leg's (test_every_ci_workflow_runs_on_every_pr_and_ends_in_one_required_check)."""
-    job = _load("app-ci.yml")["jobs"]["vitest"]
-    legs = job["strategy"]["matrix"]["shard"]
-    assert legs == list(range(1, len(legs) + 1)) and len(legs) >= 2, legs
-    assert job["strategy"]["fail-fast"] is False and set(job["strategy"]) == {"fail-fast", "matrix"}
-    assert set(job["strategy"]["matrix"]) == {"shard"}                     # no other axis multiplies the legs
-    assert job["name"] == "vitest (${{ matrix.shard }}/${{ strategy.job-total }})"
-    runs = [s["run"] for s in job["steps"] if "run" in s]
-    n = "${{ strategy.job-total }}"
-    assert runs == [f"node tools/vitest-shards.mjs {n}",
-                    f"pnpm run test --shard=${{{{ matrix.shard }}}}/{n} --reporter=default --reporter=json"
-                    " --outputFile.json=../vitest-shard.json",
-                    f"node tools/vitest-shards.mjs {n} --ran ${{{{ matrix.shard }}}} ../vitest-shard.json"], runs
-    assert job["steps"][-1]["if"] == "${{ !cancelled() }}"                  # it reports after a red test step too
-    # (T866 review) a red leg is a red job: `continue-on-error` on the job or a step would make a failed leg "success"
-    # in `needs`, and `app ok` would pass over it
-    assert "continue-on-error" not in job and not [s for s in job["steps"] if "continue-on-error" in s]
-    assert "vitest" in _load("app-ci.yml")["jobs"]["ok"]["needs"]
+    the job, whose result is every leg's (test_every_ci_workflow_runs_on_every_pr_and_ends_in_one_required_check).
+    (T1493 step 2) two jobs: `vitest` runs the fast projects (logic, render), `vitest-slow` the slow tier (the sweeps,
+    no 60 s cap) on its own legs; between them every project runs, each file in one leg of one of them."""
+    jobs = _load("app-ci.yml")["jobs"]
+    for key, projects, title in (("vitest", "--project logic --project render", "vitest"),
+                                 ("vitest-slow", "--project slow", "vitest slow")):
+        job = jobs[key]
+        legs = job["strategy"]["matrix"]["shard"]
+        assert legs == list(range(1, len(legs) + 1)) and len(legs) >= 2, legs
+        assert job["strategy"]["fail-fast"] is False and set(job["strategy"]) == {"fail-fast", "matrix"}
+        assert set(job["strategy"]["matrix"]) == {"shard"}                 # no other axis multiplies the legs
+        assert job["name"] == title + " (${{ matrix.shard }}/${{ strategy.job-total }})"
+        runs = [s["run"] for s in job["steps"] if "run" in s]
+        n = "${{ strategy.job-total }}"
+        assert runs == [f"node tools/vitest-shards.mjs {n} {projects}",
+                        # (T1493 A item 4) one rerun only for the worker RPC timeout with every test passed (G14)
+                        f"node tools/vitest-rpc-rerun.mjs {projects} --shard=${{{{ matrix.shard }}}}/{n} --json-out ../vitest-shard.json",
+                        f"node tools/vitest-shards.mjs {n} {projects} --ran ${{{{ matrix.shard }}}} ../vitest-shard.json",
+                        # (T1493 step 0) the leg's slowest tests on its summary (measurement only)
+                        "python3 ../scripts/gate_log.py slowest ../vitest-shard.json"], runs
+        ran = [s for s in job["steps"] if "--ran" in s.get("run", "")]
+        assert ran and ran[0]["if"] == "${{ !cancelled() }}"                 # it reports after a red test step too
+        assert all(s.get("if") == "${{ !cancelled() }}" for s in job["steps"][job["steps"].index(ran[0]):])
+        # (T866 review) a red leg is a red job: `continue-on-error` on the job or a step would make a failed leg
+        # "success" in `needs`, and `app ok` would pass over it
+        assert "continue-on-error" not in job and not [s for s in job["steps"] if "continue-on-error" in s]
+        assert key in jobs["ok"]["needs"]
+    # the two jobs' projects are all of vitest.config.ts's (a fourth project would run in neither)
+    names = set(re.findall(r'test: \{ name: "(\w+)"', (WF.parents[1] / "app" / "vitest.config.ts").read_text()))
+    assert names == {"logic", "render", "slow"}, names
 
 
 def test_every_workflow_has_least_privilege_and_no_input_is_spliced_into_shell():
@@ -158,8 +175,9 @@ def test_every_workflow_has_least_privilege_and_no_input_is_spliced_into_shell()
 def test_no_register_only_push_trigger_and_actions_are_off_node_20():
     for name in ("feeds-hydat.yml", "feeds-runtiming.yml"):
         assert list(_on(_load(name))) == ["workflow_dispatch"], name
-    old = re.compile(r"actions/(checkout|setup-node)@v[1-4]\b|actions/setup-python@v[1-5]\b|upload-artifact@v[1-5]\b"
-                     r"|pnpm/action-setup@v[1-4]\b")
+    # (T1493 J) a pin is `@<sha> # vX.Y.Z`: the version is read from the trailing comment
+    old = re.compile(r"actions/(checkout|setup-node)@\w+ # v[1-4]\b|actions/setup-python@\w+ # v[1-5]\b"
+                     r"|upload-artifact@\w+ # v[1-5]\b|pnpm/action-setup@\w+ # v[1-4]\b")
     bad = [f"{p.name}:{n}" for p in [*WF.glob("*.yml"), *ACTIONS.glob("*/action.yml")]
            for n, line in enumerate(p.read_text().splitlines(), 1) if old.search(line) and not line.lstrip().startswith("#")]
     assert not bad, bad
@@ -229,7 +247,7 @@ def test_every_ci_workflow_runs_on_every_pr_and_ends_in_one_required_check():
         jobs = doc["jobs"]
         ch = jobs["changes"]
         # (T1430) the workflows with long suites also say whether a merge group's tree already passed them
-        long_jobs = {"pipeline": ["tests"], "app": ["vitest", "bundles"]}.get(area, [])
+        long_jobs = {"pipeline": ["tests"], "app": ["vitest", "vitest-slow", "bundles"]}.get(area, [])
         outputs = {"run": "${{ steps.c.outputs.run }}"}
         if long_jobs:
             outputs["suites"] = "${{ steps.c.outputs.suites }}"
@@ -240,10 +258,10 @@ def test_every_ci_workflow_runs_on_every_pr_and_ends_in_one_required_check():
         assert ch["steps"][0]["with"]["fetch-depth"] == 0, name                # the PR's merge base is in the clone
         real = [j for j in jobs if j not in ("changes", "ok")]
         assert real, name
-        every = CP.EVERY_PR.get(area, [])
+        every = CP.EVERY_PR.get(area, {})
         for j in real:
-            if j in every:                    # (T998) runs on every pull request, whatever it touched
-                assert "needs" not in jobs[j] and jobs[j]["if"] == "github.event_name == 'pull_request'", (name, j)
+            if j in every:                    # (T998) runs on every pull request (or group), whatever it touched
+                assert "needs" not in jobs[j] and jobs[j]["if"] == every[j], (name, j)
                 continue
             # the guards run whenever the area changed; only the long suites may be skipped for an already-passed tree
             asked = "suites" if j in long_jobs else "run"
@@ -252,7 +270,7 @@ def test_every_ci_workflow_runs_on_every_pr_and_ends_in_one_required_check():
         ok = jobs["ok"]
         assert list(jobs)[-1] == "ok" and ok["name"] == CP.REQUIRED[area], name
         assert ok["if"] == "always()" and ok["needs"] == ["changes", *real], name
-        last = ok["steps"][1 if not long_jobs else -3]
+        last = ok["steps"][1]             # the verdict right after the checkout; (T1493 step 0) the gate log after it
         if long_jobs:                     # (T1430) the passed tree is left only after the verdict, only by a PR run
             mark, up = ok["steps"][-2:]
             assert mark["if"] == "github.event_name == 'pull_request' && needs.changes.outputs.suites == 'true'", name
@@ -267,7 +285,9 @@ def test_the_changes_action_reads_ci_paths_and_takes_no_event_field_through_shel
     assert step["run"] == 'python3 scripts/ci_paths.py github "$AREA"'
     # (T1041) a merge queue's group: its own base / head (each expression is empty on the other event)
     assert step["env"]["BASE_SHA"] == "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}"
-    assert step["env"]["HEAD_SHA"] == "${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}"
+    # (T1493 step 7) a push to main: its own commit (the queue's run of it is a proof)
+    assert step["env"]["HEAD_SHA"] == ("${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha "
+                                       "|| github.sha }}")
     assert set(CP.FILTERED) == {"pull_request", "merge_group"}
     assert doc["outputs"]["run"]["value"] == "${{ steps.c.outputs.run }}"
     # no third-party action anywhere in it (T995: plain git diff)
@@ -290,6 +310,7 @@ NOT_READ = {
     ("test_ci_paths.py", "AGENTS.md"): "a made-up path the glob and the areas are matched against",
     ("test_ci_paths.py", "docs/STATUS.md"): "a made-up path the areas are matched against",
     ("test_release_command.py", "docs/STATUS.md"): "a made-up committed path (the rebuild decision)",
+    ("test_curated_paths.py", "docs/archive"): "a folder the output/ sweep skips, never read (it exists since T1493 archives the changelog)",
     ("test_ci_status.py", "docs/STATUS.md"): "a made-up changed path (the --strict area rule)",
     ("test_workflow_pins.py", "docs/**"): "the docs filter's own entry, compared as text",
     ("test_workflow_pins.py", "tickets/**"): "the docs filter's own entry, compared as text",
@@ -298,6 +319,7 @@ NOT_READ = {
     ("test_workflow_pins.py", "tickets/closed.tsv"): "a key of this table",
     ("test_workflow_pins.py", "AGENTS.md"): "a key of this table",
     ("test_workflow_pins.py", "docs/STATUS.md"): "a key of this table",
+    ("test_workflow_pins.py", "docs/archive"): "a key of this table",
     ("test_docs_only_gate.py", "docs/curation-review/name-variants/mine.py"): "a made-up changed path (the docs-only classifier)",
     ("test_docs_only_gate.py", "tickets/archive/closed-2026.tar.gz"): "a made-up changed path (the docs-only classifier)",
     ("test_docs_only_gate.py", "tickets/closed.tsv"): "a made-up changed path (the docs-only classifier)",
@@ -436,10 +458,11 @@ def test_every_pr_checks_its_commits_and_title_through_the_hooks_own_check():
     """(T998) docs-ci's `commits` job: every commit of the PR (base..head) and the title as its merge commit, through
     the commit-msg hook's command; the event fields reach it through env only; it reports inside `docs ok`."""
     doc = _load("docs-ci.yml")
-    job = doc["jobs"]["commits"]
-    assert "commits" in doc["jobs"]["ok"]["needs"]
+    job = doc["jobs"]["ci-fast"]                      # (T1493 lane O) a step of ci-fast, not a job of its own
+    assert "ci-fast" in doc["jobs"]["ok"]["needs"] and "commits" not in doc["jobs"]
     assert job["steps"][0]["with"]["fetch-depth"] == 0
-    run = job["steps"][-1]
+    run = [s for s in job["steps"] if "check-commits.mjs" in s.get("run", "")][0]
+    assert run["if"] == "${{ !cancelled() && github.event_name == 'pull_request' }}"
     assert run["run"] == ('node tools/check-commits.mjs --range "$BASE_SHA..$HEAD_SHA" --title "$PR_TITLE" '
                           '--number "$PR_NUMBER"')
     assert run["env"] == {"BASE_SHA": "${{ github.event.pull_request.base.sha }}",
@@ -472,12 +495,113 @@ def test_the_mutation_jobs_skip_their_setup_when_the_pr_changes_nothing_they_mut
     Python job a checkout and a git diff. Mutations: drop an `if:`, move the gate after the setup, or skip on a broken
     gate -> fails."""
     doc = _load("mutation.yml")
-    for name, part in (("python", "py"), ("typescript", "ts")):
-        steps = doc["jobs"][name]["steps"]
-        assert steps[0]["uses"].startswith("actions/checkout@")
-        gate = steps[1]
-        assert gate["id"] == "gate" and "uses" not in gate and gate["continue-on-error"] is True
+    assert list(doc["jobs"]) == ["mutation"]               # (T1493 lane O) one job, two parts: fewer runners per PR
+    steps = doc["jobs"]["mutation"]["steps"]
+    assert steps[0]["uses"].startswith("actions/checkout@")
+    for gate, part in ((steps[1], "py"), (steps[2], "ts")):
+        assert gate["id"] == f"gate_{part}" and "uses" not in gate and gate["continue-on-error"] is True
         assert gate["run"] == f'python3 scripts/mutation_report.py {part} --base "$BASE_SHA" --head "$HEAD_SHA" --gate'
-        # only a "no" skips: a gate that broke (no output) runs the part as before
-        assert all(st.get("if") == "steps.gate.outputs.run != 'false'" for st in steps[2:]), name
-        assert any(st.get("uses") == "./.github/actions/app-setup" for st in steps[2:])
+    # only a "no" skips: a gate that broke (no output) runs the part as before; each part's steps wait on its own gate
+    # (the shared setup on either), and a broken part never stops the other
+    for st in steps[3:]:
+        assert st["if"] in ("steps.gate_py.outputs.run != 'false'", "steps.gate_ts.outputs.run != 'false'",
+                            "steps.gate_py.outputs.run != 'false' || steps.gate_ts.outputs.run != 'false'"), st
+        assert st.get("uses") == "./.github/actions/app-setup" or st["continue-on-error"] is True, st
+    assert any(st.get("uses") == "./.github/actions/app-setup" for st in steps[3:])
+
+
+def test_ci_fast_runs_each_named_fast_fail_step_and_only_ci_provable_ones():
+    """(T1493 A3, G1/G2) docs-ci's `ci-fast` runs scripts/fast-fail.sh limited to the steps no other CI job runs. Each
+    name it lists matches exactly one fast-fail step (a renamed step would silently drop out of CI), none is a
+    `data:` step or another machine-state one (G2: they read this Mac), and it runs on every pull request with the
+    PR's base. Mutation: rename a step in fast-fail.sh, or add "data: " to the list -> fails."""
+    doc = _load("docs-ci.yml")
+    pattern = re.compile(doc["env"]["CI_FAST_STEPS"])
+    text = (WF.parents[1] / "scripts" / "fast-fail.sh").read_text()
+    steps = re.findall(r'^step "([^"]+)"', text, re.M)
+    hit = [s for s in steps if pattern.search(s) and not s.startswith("selftest")]
+    names = doc["env"]["CI_FAST_STEPS"].strip("^()").split("|")
+    assert len(hit) == len(names) == 6, (hit, names)
+    machine_state = ("data: ", "heavy.sh shell test", "every curated cut label", "every classified water")
+    assert not [s for s in hit if s.startswith(machine_state)], hit
+    job = doc["jobs"]["ci-fast"]
+    run = [s for s in job["steps"] if s.get("run") == "bash scripts/fast-fail.sh"]
+    assert len(run) == 1 and run[0]["env"]["FAST_FAIL_ONLY"] == "${{ env.CI_FAST_STEPS }}"
+    # (G3) on the merge group too, its base being the group's
+    assert job["if"] == "github.event_name != 'push'"
+    assert run[0]["env"]["FAST_FAIL_BASE"] == \
+        "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}"
+    assert run[0]["env"]["FAST_FAIL_ALL"] == "1"                            # every failure listed, not the first
+
+
+def test_the_venv_cache_is_one_rule_in_both_setups():
+    """(T1493 A3) app-setup and py-setup restore the same `.venv` key and build it with the same line, saving at once
+    on a miss (restore + save, never the end-of-job cache: mutation.yml adds its tools to the venv later)."""
+    app = yaml.safe_load((ACTIONS / "app-setup" / "action.yml").read_text())["runs"]["steps"]
+    py = yaml.safe_load((ACTIONS / "py-setup" / "action.yml").read_text())["runs"]["steps"]
+
+    def rule(steps):
+        key = [s["with"]["key"] for s in steps if s.get("uses", "").startswith("actions/cache/restore@")]
+        run = [s["run"] for s in steps if "python -m venv .venv" in s.get("run", "")]
+        save = [s for s in steps if s.get("uses", "").startswith("actions/cache/save@")]
+        assert not [s for s in steps if s.get("uses", "").startswith("actions/cache@")]
+        return key, run, len(save)
+    assert rule(app) == rule(py) and rule(py)[2] == 1 and "hashFiles('requirements.txt', 'constraints.txt')" in rule(py)[0][0]
+
+
+def test_the_regen_check_guard_goes_once_the_script_is_on_the_tree():
+    """(T1493 A3 review) ci-fast's `[ -f scripts/regen-merge.sh ]` guard only bridges the time before lane C's #739
+    lands; once the script is on the tree a guard would pass silently if it were ever removed. Whichever of #739 /
+    #743 merges second deletes the guard (this fails on that tree until it does)."""
+    steps = _load("docs-ci.yml")["jobs"]["ci-fast"]["steps"]
+    regen = [s for s in steps if "regen-merge.sh --check" in s.get("run", "")]
+    assert len(regen) == 1
+    if (WF.parents[1] / "scripts" / "regen-merge.sh").exists():
+        assert "[ -f scripts/regen-merge.sh ]" not in regen[0]["run"], "drop the guard: run it as `bash scripts/regen-merge.sh --check`"
+
+
+def test_ci_ok_follows_the_four_ci_workflows_and_never_runs_pr_code():
+    """(T1493 A3b, spec-ci-ok.md) `ci ok` runs when any of the four CI workflows starts (a re-run at a green commit turns it pending) or finishes, named by their `name:`
+    (a renamed workflow would silently drop out and leave `ci ok` pending); only for pull requests and merge groups;
+    one evaluation per commit at a time, never cancelling one; it checks out main's two scripts only (a `workflow_run`
+    has a write token: never the PR's code) and posts through scripts/ci_ok.py. Mutation: drop a workflow from the
+    list, drop `requested`, add `pull_request` to `on`, check out the whole tree, or set cancel-in-progress -> fails."""
+    doc = _load("ci-ok.yml")
+    on = _on(doc)
+    assert list(on) == ["workflow_run"] and on["workflow_run"]["types"] == ["requested", "completed"]
+    assert on["workflow_run"]["workflows"] == [_load(f)["name"] for f in CP.WORKFLOWS.values()]
+    assert doc["concurrency"] == {"group": "ci-ok-${{ github.event.workflow_run.head_sha }}", "cancel-in-progress": False}
+    (job,) = doc["jobs"].values()
+    assert job["if"] == ("github.event.workflow_run.event == 'pull_request' || "
+                         "github.event.workflow_run.event == 'merge_group'")
+    assert job["permissions"] == {"contents": "read", "actions": "read", "statuses": "write"}
+    checkout, step = job["steps"]
+    assert checkout["with"] == {"sparse-checkout": "scripts/ci_paths.py\nscripts/ci_ok.py", "sparse-checkout-cone-mode": False}
+    assert "ref" not in checkout["with"] and step["run"] == "python3 scripts/ci_ok.py"
+
+
+def _third_party_uses(text: str):
+    for n, line in enumerate(text.splitlines(), 1):
+        m = re.match(r"\s*(?:-\s+)?uses:\s*(\S+)(.*)", line)
+        if m and not m.group(1).startswith("./"):
+            yield n, m.group(1), m.group(2)
+
+
+def _unpinned(text: str) -> list[str]:
+    ok = re.compile(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
+    return [f"{n}: {ref}" for n, ref, rest in _third_party_uses(text)
+            if not ok.match(ref) or not re.match(r"\s*# v\d", rest)]
+
+
+def test_every_third_party_action_is_pinned_to_a_full_sha_with_its_version_comment():
+    """(T1493 J, spec-supply-chain.md) `uses: owner/repo@<40 hex> # vX.Y.Z`; a tag can be moved, a SHA cannot.
+    ./.github/actions/* are this repo's own and stay local."""
+    bad = [f"{p.name} {b}" for p in [*WF.glob("*.yml"), *ACTIONS.glob("*/action.yml")] for b in _unpinned(p.read_text())]
+    assert not bad, bad
+
+
+def test_the_pin_check_fails_on_a_tag_and_passes_a_sha():
+    sha = "a" * 40
+    assert _unpinned("- uses: actions/checkout@v5\n")
+    assert _unpinned(f"- uses: actions/checkout@{sha}\n")          # no version comment
+    assert not _unpinned(f"- uses: actions/checkout@{sha} # v5.1.0\n    uses: ./.github/actions/changes\n")

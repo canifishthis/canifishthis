@@ -120,3 +120,5 @@ Source: owner 2026-12-04: "make sure ... that the screenshot for apple contain p
 - [x] 2026-12-07 — frame 06 (search: the sheet covers the map's foot, so no logo or credit line) → "Keep as is".
 - [x] 2026-12-07 — the lane's content picks (saved spot "Lindell Beach", Cultus Lake; the river frame's map part is the
   Conditions map's Change chip) → "Keep both".
+- [x] 2026-12-09 — when: "you should also take the store shots too after internal release": Claude shoots the set from the
+  0.12.0 Play internal build once it is up (T1411); the upload stays his.

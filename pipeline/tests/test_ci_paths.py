@@ -48,7 +48,7 @@ def test_areas_of_a_change():
     assert CP.areas_of(["pipeline/tests/test_answers_26.py"]) >= {"app", "pipeline"}
     assert CP.areas_of(["pipeline/regs/README.md"]) >= {"docs"}          # (T1081) any markdown file's length is budgeted
     assert CP.areas_of(["pipeline/newstage/__init__.py"]) >= {"docs"}    # (T1081) a new package needs its README
-    assert CP.areas_of([".github/workflows/feeds-hydat.yml"]) == {"pipeline"}   # test_workflow_pins reads it
+    assert CP.areas_of([".github/workflows/feeds-hydat.yml"]) == {"docs", "pipeline"}   # test_workflow_pins reads it; (T1493 J) docs: workflow-lint
     assert CP.areas_of(["deploy/staging/upload.sh"]) >= {"pipeline", "feeds-worker"}
     assert CP.areas_of(["app/workers/feeds/src/index.ts"]) == {"app", "feeds-worker", "pipeline"}
     assert CP.areas_of(["pipeline/gauges/x.py"]) == {"pipeline", "feeds-worker"}

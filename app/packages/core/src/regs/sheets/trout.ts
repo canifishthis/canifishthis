@@ -28,7 +28,7 @@ import { plain, text, type Run } from "../line";
 import type { FlowVM, SheetBlock, SheetVM, SourceRowVM, TroutBoxVM, TroutRowVM, TroutVM } from "../model";
 import type { Decided, FishAnswer } from "../../answers.generated";
 import type { LadderItem } from "../decided";
-import { downLine, flowOf } from "../flow";
+import { downLine, flowOf, flowOfDecided } from "../flow";
 import { clean } from "../names";
 import { imageBlocks } from "./fish";
 import type { SheetKey } from "../sheetKey";
@@ -104,8 +104,10 @@ export function troutFishSheet(key: SheetKey, t: TroutVM, rowKey: string, rules:
   for (const c of row.coming) blocks.push({ k: "para", text: [text(c)], tone: "small" });
   // (T883) How this was decided, where every rule of the row's whole list (`row.src`, uncut) has its stored role for this
   // fish. (T1031 item 4; option B, owner 2026-11-24) Then EVERY rule of that list, in Python's order, by the authority each
-  // is from — a list that claims nothing, each rule its pages (highlighted). Then the table's every rule
-  const flow = answers ? troutFlow(row, answers(row.fish), rules, water) : null;
+  // is from — a list that claims nothing, each rule its pages (highlighted). Then the table's every rule.
+  // (T883 rest) A release from the T883 data build carries Python's rail on the sheet (`FishSheet.decided`): drawn as
+  // given, on every row (the 58 sheets that kept the list too). A release without it: the rail paired here, as before.
+  const flow = s.decided ? flowOfDecided(s.decided, rules) : answers ? troutFlow(row, answers(row.fish), rules, water) : null;
   if (flow) blocks.push({ k: "head", text: WORDS.DECIDED }, { k: "flow", flow });
   if (row.src.length) blocks.push({ k: "head", text: SPECIES_SHEET.BREAKDOWN }, breakdown(row.src.map((ix) => ({ r: rules.get(ix), role: "" }))));
   blocks.push(rowSourceLine(row, rules));

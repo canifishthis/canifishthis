@@ -35,6 +35,7 @@ import type { Aged, BasinMember, BundleCounts, BundleInfo, GaugeLink, ItemId, Na
 import type { DbName, ReleaseLoader } from "./loader";
 import { buildStandingClasses, type StandingClasses } from "../standing";
 import { decodeBasinGrid, type BasinGrid } from "../basinGrid";
+import { parseItemPoint } from "../regs/placeFacts";
 import { CONDITIONS_META, CROSS, fileFor, META, RELEASE_QUERIES as R, type PackName } from "./queries";
 import { decodeDownBlock, decodeNear, DOWN_BLOCK_BITS, downSlot, invertNear, type DownBlock,
          type NearByOrd } from "./packed";
@@ -122,6 +123,8 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
   const hasNameSource = has(CROSS.HAS_NAME_SOURCE), hasItemArea = has(CROSS.HAS_ITEM_AREA);
   /** (T927) the boundary places search finds; none from a core cut before `cut_place`. */
   const hasCutPlace = has(CROSS.HAS_CUT_PLACE);
+  /** (T1425) the shared-name waters' points; none from a core cut before `item_place`. */
+  const hasItemPlace = has(CROSS.HAS_ITEM_PLACE);
   /** (T224) the `name_source` rows of these waters; none from a core cut before the table. */
   const nameSourcesOf = async (items: readonly string[]): Promise<Row[]> =>
     (await hasNameSource()) ? chunked(items, (c) => all(CROSS.NAME_SOURCES_FOR_ITEMS(c.length), ...c)) : [];
@@ -476,6 +479,11 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
           generic: Number(r.generic) === 1, blk: Number(r.blk), m: Number(r.m),
           lat: r.lat == null ? null : Number(r.lat) / 1e6, lon: r.lon == null ? null : Number(r.lon) / 1e6 })),
       };
+    },
+
+    async itemPoints(): Promise<ReadonlyMap<string, readonly [number, number]>> {
+      if (!(await hasItemPlace())) return new Map();
+      return new Map((await all(CROSS.INDEX_ITEM_PLACE)).map((r) => [str(r.item_id), parseItemPoint(r.j, `item_place ${str(r.item_id)}`)] as const));
     },
 
     async searchPointers(q, limit): Promise<readonly PointerHit[]> {

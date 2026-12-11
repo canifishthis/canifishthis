@@ -308,7 +308,7 @@ def test_the_live_file_is_the_curated_one_and_parses():
 
 @pytest.mark.needs_source
 def test_the_live_rows_quote_the_live_record(request):
-    hydat = need(request, "source", Path(SOURCE) / "hydat.sqlite3", "python data/fetch_data.py --layers hydat")
+    hydat = need(request, "source", SOURCE.hydat, "python data/fetch_data.py --layers hydat")
     datum.check_remarks(datum.load(), hydat)
 
 

@@ -81,3 +81,18 @@ Left:
 Acceptance: the unaligned list recorded; a build whose `zipalign -c -P 16` passes; the app starts and the map draws on a 16 KB
 emulator; the Play warning gone after the next upload; Play's deadline written here. Size M (L if MapLibre must be rebuilt).
 Owner line moved to the Owner block above (from T1263).
+
+## 2026-12-09: Play's details on 0.11.0 (version code 50), read by the owner
+- 16 KB: the only library Play names is `base/lib/arm64-v8a/libmemorytrim.so`, our own `modules/memory-trim`. Cause: React
+  Native 0.88 builds with NDK r27.1, which aligns to 4 KB unless asked. Fixed in batch 6 (T1411): the module's CMakeLists links
+  with `-Wl,-z,max-page-size=16384`; an NDK r27.1 compile of the file shows LOAD alignment 0x1000 before and 0x4000 after. Left:
+  check the 0.12.0 AAB (`zipalign -c -P 16`, every `lib/arm64-v8a/*.so`) before Play internal, and the warning gone after upload.
+- 2026-12-09 ~18:50 MST, 0.12.0 AAB (versionCode 52, from 7cbd7de7f, uploaded to internal 18:44): `llvm-readelf -lW` (NDK
+  28.2) on all 27 `base/lib/arm64-v8a/*.so`: every LOAD aligned 0x4000, libmemorytrim.so included. `zipalign -c -P 16
+  -v 4` (build-tools 37.0.0) on the universal APK from bundletool-all 1.18.3 (owner: "U can run the jar"): Verification
+  successful, 0 BAD. Left: Play's 16 KB warning gone on versionCode 52 (owner reads Play Console).
+- Edge-to-edge: the callers Play names are `com.facebook.react.views.view.WindowUtilKt.enableEdgeToEdge` (React Native) and
+  `expo.modules.imagepicker.ExpoCropImageActivity.onCreate` (expo-image-picker), plus R8-obfuscated `ym2.x`, `jg4.h`, `jg4.k`
+  (read the build's mapping file). APIs: `setStatusBarColor`, `setNavigationBarColor`, cutout modes DEFAULT and SHORT_EDGES.
+  None is our code: wait for library upgrades.
+- Large screens: Play still names `MainActivity` `screenOrientation="PORTRAIT"`; plan unchanged (phones keep the lock).

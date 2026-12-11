@@ -1,10 +1,10 @@
 # T1457 — Info's fish-up-the-river line lights a river's own polygon (a canal, a wide reach) below a "lower" limit
 
-Status: OPEN.
+Status: OPEN — waits for the next data build after 0.12.0 (2026-12-08, batch 6): a new release column for each river polygon's span plus the app's placement on web and both phones (size M) would grow batch 6's PR past one review, and it must not delay the rc.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1457 | Reach line lights a river's own polygon below a "lower" limit | OPEN | — | all of it: a polygon's span on the blue line in the release, then the app places it |
+| T1457 | Reach line lights a river's own polygon below a "lower" limit | OPEN (next data build after 0.12.0) | — | all of it: a polygon's span on the blue line in the release, then the app places it |
 
 Source: owner, 2026-12-07 ("File a ticket" to the gap left by T1363, asked in the T1411 chat). T1363 (#686) lights a
 river's own polygon (the Vedder Canal, FWA manmade waterbody 329707189) only when EVERY answer is "whole": the release

@@ -2,7 +2,7 @@
   "about": "(T1135) values copied from a release into tests, read by pin(name, value); re-cut by node app/tools/regs-recut/sync.mjs. answers: true = words or pages an angler reads (a moved one stops the release); false = counts and ids (committed with it).",
   "pins": {
     "reads.glossary": {"answers":false,"value":{"n":68,"v":5}},
-    "sourceLine.rowPages.glenn_501": {"answers":true,"value":{"sheet:tf:CT#8":[34,34,34,34],"sheet:tf:DV#6":[40,34],"sheet:tf:EB#7":[34,34,34],"sheet:tf:GB#7":[34,34,34],"sheet:tf:LT#7":[34,34,34],"sheet:tf:RB#8":[38,34,34,36]}},
-    "sourceLine.rowPages.glenn_615": {"answers":true,"value":{"sheet:tf:CT#8":[34,34,34,34],"sheet:tf:DV#6":[40,34],"sheet:tf:EB#7":[34,34,34],"sheet:tf:GB#7":[34,34,34],"sheet:tf:LT#7":[34,34,34],"sheet:tf:RB#8":[38,34,34,36]}}
+    "sourceLine.rowPages.glenn_501": {"answers":true,"value":{"sheet:tf:CT#10":[34,34,34,34],"sheet:tf:DV#6":[40,34],"sheet:tf:EB#9":[34,34,34],"sheet:tf:GB#9":[34,34,34],"sheet:tf:LT#9":[34,34,34],"sheet:tf:RB#8":[38,34,34,36]}},
+    "sourceLine.rowPages.glenn_615": {"answers":true,"value":{"sheet:tf:CT#10":[34,34,34,34],"sheet:tf:DV#6":[40,34],"sheet:tf:EB#9":[34,34,34],"sheet:tf:GB#9":[34,34,34],"sheet:tf:LT#9":[34,34,34],"sheet:tf:RB#8":[38,34,34,36]}}
   }
 }

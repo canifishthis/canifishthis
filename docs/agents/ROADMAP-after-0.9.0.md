@@ -124,7 +124,7 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 
 ## Prompts to paste (one per chat)
 
-**P. Planning (background, keep it open)**
+### P. Planning (background, keep it open)
 > Start in a scratchpad worktree of origin/main and read everything from there (run `scripts/worktree-setup.sh` in it once) (never touch the main checkout). Then
 > docs/agents/START-HERE.md (step 0, reports first; link the git-ignored worker tokens from the main checkout into
 > the worktree's app/workers/feeds/ so both workers are read) and docs/agents/ROADMAP-after-0.9.0.md (row P, "Who is who",
@@ -137,14 +137,14 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 > and prompt here. Small docs PRs to main with auto-merge, `docs(Tnnn): ...`. Questions in batches with pictures, each
 > batch also as a push notification; answers into the ticket and OWNER-TODO the same turn. CONFIRM_PROD is the owner's.
 
-**1. Ship 0.9.0**
+### 1. Ship 0.9.0
 > Start at docs/agents/START-HERE.md (step 0, reports first). You orchestrate. Scope: ship 0.9.0 only, nothing new.
 > Continue runbooks/release-by-hand.md from where the restart page says: the staging check, then the emulator device
 > pass (the restart page's T-list), then hand me every production command in order (CONFIRM_PROD is mine), then the
 > Play Closed promote. Update play-production-access/releases.md and the feedback-log "Fixed in" column. End with the
 > next restart page.
 
-**2. 0.9.1 follow-ups (paste tonight; runs overnight)**
+### 2. 0.9.1 follow-ups (paste tonight; runs overnight)
 > First make a scratchpad worktree of origin/main and read everything from it (run `scripts/worktree-setup.sh` in it once): the main checkout is on release/0.9.0
 > and has neither the roadmap nor the newest tickets. Then docs/agents/START-HERE.md (step 0) and
 > docs/agents/ROADMAP-after-0.9.0.md row 2. You orchestrate on Fable; scope frozen to row 2. I'm asleep: work
@@ -164,7 +164,7 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 > notification when the night's work is done, and keep the restart page current. Then, once 0.9.0 is on production,
 > cut 0.9.1 to staging + Play Closed with the production commands for me.
 
-**3. Repo move + merge queue** (rewritten 2026-11-25; the owner: "we will work on all this. plus repo swap")
+### 3. Repo move + merge queue (rewritten 2026-11-25; the owner: "we will work on all this. plus repo swap")
 > First make a scratchpad worktree of origin/main and read from it (run `scripts/worktree-setup.sh` in it once); never touch the main checkout (the 0.10.0
 > release runs from it). Then docs/agents/START-HERE.md (step 0), ROADMAP-after-0.9.0.md row 3, T1041's "Transfer
 > checklist", T1120, T1062, and docs/runbooks/fresh-machine.md and secrets.md. You orchestrate on Fable;
@@ -184,7 +184,7 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 > Ask me as multiple choice in chat. CONFIRM_PROD is only ever mine. New finds go to the planning chat, which numbers
 > the tickets. Keep T1120 and T1131 current.
 
-**5i. iOS full release (first after 0.9.1)**
+### 5i. iOS full release (first after 0.9.1)
 > First make a scratchpad worktree of origin/main and read from it (run `scripts/worktree-setup.sh` in it once). Then docs/agents/START-HERE.md (step 0),
 > docs/agents/ROADMAP-after-0.9.0.md row 5i, T1071, T727 and docs/ios/. You orchestrate on Fable; scope frozen to T1071;
 > docs and my clicks, no feature work; at most 2 lanes (Sonnet for the checklist and listing pages, Opus only where
@@ -195,7 +195,7 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 > say so and use the current set. New finds go to the planning chat, which numbers the tickets. Keep your own
 > restart page.
 
-**S. Store content (beside 5i)**
+### S. Store content (beside 5i)
 > First make a scratchpad worktree of origin/main and read from it (run `scripts/worktree-setup.sh` in it once). Then docs/agents/START-HERE.md (step 0),
 > docs/agents/ROADMAP-after-0.9.0.md row S, T1072, T1076, T319. You orchestrate on Fable; scope frozen to T1072 + T1076; Sonnet
 > lanes, at most 2, one review round. First fix the reshoot tool (T1076) so it builds its own store-shots export.
@@ -206,7 +206,7 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 > version: tell that chat when the set is ready. No uploads to
 > either store: hand me the files and the steps. New finds go to the planning chat.
 
-**2b. 0.9.2 hardening (after chat 3)**
+### 2b. 0.9.2 hardening (after chat 3)
 > First make a scratchpad worktree of origin/main and read from it (run `scripts/worktree-setup.sh` in it once). Then docs/agents/START-HERE.md (step 0) and
 > docs/agents/ROADMAP-after-0.9.0.md row 2b. You orchestrate on Fable; scope frozen to row 2b, no features; the four lanes and
 > their models are in the row; one review round; PRs to main with auto-merge once the independent review is clean;
@@ -214,7 +214,7 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 > lanes are merged, cut 0.9.2 to staging and Play Closed and hand me the production commands (CONFIRM_PROD is mine).
 > Update play-production-access/releases.md and the feedback log's "Fixed in" column. Keep your own restart page.
 
-**D. Repo clean-up and docs lean-out** (owner 2026-11-25 15:22: "as soon as repo move is done and thigns are working on 0.10.0 again maybe we should (with merge queues etc start the big repoo clean and purge / doc cleanup etc also the fresh install check etc.)")
+### D. Repo clean-up and docs lean-out (owner 2026-11-25 15:22: "as soon as repo move is done and thigns are working on 0.10.0 again maybe we should (with merge queues etc start the big repoo clean and purge / doc cleanup etc also the fresh install check etc.)")
 > First make a scratchpad worktree of origin/main of canifishthis/canifishthis and read from it; never touch the
 > main checkout (the 0.10.0 release runs from it). Then docs/agents/START-HERE.md (step 0), ROADMAP-after-0.9.0.md
 > row D and "Order from here", and T1081 with its section "Widened by the owner 2026-11-25". You orchestrate on
@@ -235,7 +235,7 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 > fix. Ask me as multiple choice in chat. New finds go to the planning chat, which numbers the tickets. Keep your
 > own restart page.
 
-**D2. Finish the clean-up** (owner 2026-11-25 evening, relayed by the first clean-up chat: "Why can't we do that stuff now before 0.10 all of it seems fine to do. Also it feels like we could remove more markdown. The ticket mark down is okay but we want to simplify the other files. It should be simple enough to be human resdble in not a super long period if time. Without an agent summarizing it."). The prompt above (D) is done: its cut is PR #262.
+### D2. Finish the clean-up (owner 2026-11-25 evening, relayed by the first clean-up chat: "Why can't we do that stuff now before 0.10 all of it seems fine to do. Also it feels like we could remove more markdown. The ticket mark down is okay but we want to simplify the other files. It should be simple enough to be human resdble in not a super long period if time. Without an agent summarizing it."). The prompt above (D) is done: its cut is PR #262.
 > First make a scratchpad worktree of origin/main of canifishthis/canifishthis and read from it; never touch the
 > main checkout (the 0.10.0 release runs from it). Read T1081 (what is
 > done, what is left, what never to touch), AGENTS.md. You finish T1081. You orchestrate on Fable;
@@ -257,12 +257,12 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 > Step 4: close T1081 with the final counts; fix what T1120 (the fresh-clone check) tripped on in the docs.
 > Ask me as multiple choice in chat. Keep T1081 current.
 
-**4a / 4b / 4c. A 0.10 feature** (one chat per feature)
+### 4a / 4b / 4c. A 0.10 feature (one chat per feature)
 > Start at docs/agents/START-HERE.md and ROADMAP-after-0.9.0.md row 4a (or 4b, 4c). Feature chat for 0.10. Research
 > first (source, licence, effort), then pictures of the look for me to pick. Build only after I pick: at most 3 lanes,
 > one review round. Keep the feature's own page in docs current.
 
-**5. Launch**
+### 5. Launch
 > Start at docs/agents/START-HERE.md and docs/play-production-access/. You orchestrate; mostly docs and my
 > clicks. Get the production-access application ready (I fill the TODO numbers), then T240, T404, T319, T514 and T463
 > (I run /code-review). No feature work.

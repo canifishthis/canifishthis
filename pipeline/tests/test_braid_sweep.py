@@ -125,6 +125,17 @@ def test_1_a_braid_across_one_cut_is_cut_once_and_each_half_meets_its_own_side()
     assert resid == []
 
 
+def test_1b_the_braid_copy_keeps_the_cuts_authored_offset_and_confidence():
+    """T1493 lane K: the sweep's copy of a curated cut carries its authored offset and confidence, as the host cut
+    does (`splits.resolved.json` wrote 13 braid copies bare; the sidecar wrote them from the def)."""
+    from dataclasses import replace
+    g, geoms = _one_braid()
+    host = replace(_cut("c", 1000), anchor_offset_m=200.0, anchor_offset_dir="downstream", confidence="low")
+    res, _ = _apply(g, geoms, [host])
+    (p,) = res.points
+    assert (p.blk, p.anchor_offset_m, p.anchor_offset_dir, p.confidence) == ("B", 200.0, "downstream", "low")
+
+
 # ---------------------------------------------------------------- 2. both cuts of a between
 
 

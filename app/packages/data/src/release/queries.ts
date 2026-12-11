@@ -141,6 +141,17 @@ export const CROSS = {
   HAS_SECTION_NOTE: { file: "core", sql: "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'section_note'" },
   /** (T796) core: every section's note, Python's own sentence (`bundle.outside_note`); a few rows, read whole once. */
   SECTION_NOTES: { file: "core", sql: "SELECT sid, note FROM section_note ORDER BY sid" },
+  /** (T1425) core: whether this release carries `item_place` (ADDITIVE in core/1: a core cut before it has no points). */
+  HAS_ITEM_PLACE: { file: "core", sql: "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'item_place'" },
+  /** (T1425) core, whole: the point of every search water whose name another shares (`answers/place/facts.py`). */
+  INDEX_ITEM_PLACE: { file: "core", sql:
+    "SELECT i.item_id, p.j FROM item_place p JOIN item i ON i.ord = p.item_ord ORDER BY p.item_ord" },
+  /** (T1191) water: whether this release carries `part_place` (ADDITIVE in water/3: a water cut before it has none). */
+  HAS_PART_PLACE: { file: "water", sql: "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'part_place'" },
+  /** (T1191) water: one water's place facts, by part (`answers/place/facts.py`). */
+  PART_PLACES: { file: "water", sql: "SELECT part_ix, j FROM part_place WHERE item_ord = ? ORDER BY part_ix" },
+  /** (T1191) water: the words of every area the place facts name (the static `display.areas`). */
+  AREA_WORDS: { file: "water", sql: "SELECT j FROM static WHERE k = 'display.areas'" },
   /** (T224) core: where these waters' non-official names came from (`name_source`'s primary key is (item_id, name)). */
   NAME_SOURCES_FOR_ITEMS: (n: number) => ({ file: "core", sql:
     `SELECT item_id, name, label FROM name_source WHERE item_id IN (${ids(n)})` }),

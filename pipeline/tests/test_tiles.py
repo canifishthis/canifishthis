@@ -613,7 +613,8 @@ def test_the_built_archive_carries_its_version_and_the_release_holds_archive_and
     side = _json.loads(need(request, "tiles", under_test.tiles(request) / "atlas.meta.json", "python -m pipeline.deliver.tiles")
                        .read_text())
     v = side.get("tile_version")
-    assert v and v.startswith(side["section_handles"] + ".")
+    # (T1446) the version's prefix is the tile keys the feature ids were written with, no longer the handles
+    assert v and side.get("tile_keys") and v.startswith(side["tile_keys"] + ".")
     meta = V.read_metadata(under_test.tiles(request) / "atlas.pmtiles")
     assert (meta["tile_version"], meta["section_handles"]) == (v, side["section_handles"])
     rel = under_test.release_root() / "tiles" / v

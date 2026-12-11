@@ -606,6 +606,79 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here, hatchery only.",
+         "aside": [
+          {
+           "by": 3075,
+           "effect": "Replaced by Region 1",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          },
+          {
+           "by": 3055,
+           "effect": "Wild ones: Not needed here",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "falls",
+           "rule": 3057,
+           "words": "At most 2 trout over 50 cm (20 in) a day"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 1 · base rule",
+           "role": "possession",
+           "rule": 3075,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": 3056,
+           "effect": "Hatchery ones: Replaced",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "replaced",
+           "rule": 3057,
+           "words": "At most 2 trout over 50 cm (20 in) a day"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "sets",
+           "rule": 3055,
+           "words": "Keep up to 4 trout a day"
+          },
+          {
+           "by": null,
+           "effect": "Wild ones",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "sets",
+           "rule": 3061,
+           "words": "Release wild trout from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Lowers the limit",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "narrows",
+           "rule": 3058,
+           "words": "At most 2 hatchery trout a day from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: A limit inside the total",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "caps",
+           "rule": 3056,
+           "words": "At most 1 trout (not steelhead) over 50 cm (20 in) a day"
+          }
+         ]
+        },
         "head": "Keep · counts toward the 2",
         "here": [
          {
@@ -655,6 +728,79 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here, hatchery only.",
+         "aside": [
+          {
+           "by": 3075,
+           "effect": "Replaced by Region 1",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          },
+          {
+           "by": 3055,
+           "effect": "Wild ones: Not needed here",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "falls",
+           "rule": 3057,
+           "words": "At most 2 trout over 50 cm (20 in) a day"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 1 · base rule",
+           "role": "possession",
+           "rule": 3075,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": 3056,
+           "effect": "Hatchery ones: Replaced",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "replaced",
+           "rule": 3057,
+           "words": "At most 2 trout over 50 cm (20 in) a day"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "sets",
+           "rule": 3055,
+           "words": "Keep up to 4 trout a day"
+          },
+          {
+           "by": null,
+           "effect": "Wild ones",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "sets",
+           "rule": 3061,
+           "words": "Release wild trout from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Lowers the limit",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "narrows",
+           "rule": 3058,
+           "words": "At most 2 hatchery trout a day from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: A limit inside the total",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "caps",
+           "rule": 3056,
+           "words": "At most 1 trout (not steelhead) over 50 cm (20 in) a day"
+          }
+         ]
+        },
         "head": "Keep · counts toward the 2",
         "here": [
          {
@@ -706,6 +852,55 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here, hatchery only.",
+         "aside": [
+          {
+           "by": 3075,
+           "effect": "Replaced by Region 1",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 1 · base rule",
+           "role": "possession",
+           "rule": 3075,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": null,
+           "effect": "Hatchery ones",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "sets",
+           "rule": 3055,
+           "words": "Keep up to 4 trout a day"
+          },
+          {
+           "by": null,
+           "effect": "Wild ones",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "sets",
+           "rule": 3061,
+           "words": "Release wild trout from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Lowers the limit",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "narrows",
+           "rule": 3058,
+           "words": "At most 2 hatchery trout a day from streams"
+          }
+         ]
+        },
         "head": "Keep · counts toward the 2",
         "here": [
          {
@@ -752,6 +947,87 @@
         "Steelhead are known to be in this water."
        ],
        "sheet": {
+        "decided": {
+         "answer": "Keep up to 2 a day here, hatchery only.",
+         "aside": [
+          {
+           "by": 3075,
+           "effect": "Replaced by Region 1",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          },
+          {
+           "by": 3059,
+           "effect": "Wild ones: Says the same",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "agrees",
+           "rule": 3061,
+           "words": "Release wild trout from streams"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": "Hatchery ones: Yearly limit",
+           "level": "All of B.C.",
+           "role": "yearly",
+           "rule": 3380,
+           "words": "Up to 10 hatchery steelhead a licence year"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Must do",
+           "level": "All of B.C.",
+           "role": "duty",
+           "rule": 3384,
+           "words": "Write each hatchery steelhead on your licence right away"
+          },
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 1 · base rule",
+           "role": "possession",
+           "rule": 3075,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": null,
+           "effect": "Hatchery ones",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "sets",
+           "rule": 3055,
+           "words": "Keep up to 4 trout a day"
+          },
+          {
+           "by": null,
+           "effect": "Wild ones",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "sets",
+           "rule": 3059,
+           "words": "Release wild steelhead"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Lowers the limit",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "narrows",
+           "rule": 3058,
+           "words": "At most 2 hatchery trout a day from streams"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: A limit inside the total",
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "caps",
+           "rule": 3057,
+           "words": "At most 2 trout over 50 cm (20 in) a day"
+          }
+         ]
+        },
         "head": "Keep · counts toward the 2",
         "here": [
          {
@@ -825,6 +1101,39 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Release every one here.",
+         "aside": [
+          {
+           "by": 3075,
+           "effect": "Replaced by Region 1",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 1 · base rule",
+           "role": "possession",
+           "rule": 3075,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "sets",
+           "rule": 3062,
+           "words": "Release all char"
+          }
+         ]
+        },
         "head": "Put it back",
         "here": [],
         "src": [
@@ -852,6 +1161,39 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Release every one here.",
+         "aside": [
+          {
+           "by": 3075,
+           "effect": "Replaced by Region 1",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 1 · base rule",
+           "role": "possession",
+           "rule": 3075,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "sets",
+           "rule": 3062,
+           "words": "Release all char"
+          }
+         ]
+        },
         "head": "Put it back",
         "here": [],
         "src": [
@@ -879,6 +1221,39 @@
        "origin": null,
        "quiet": [],
        "sheet": {
+        "decided": {
+         "answer": "Release every one here.",
+         "aside": [
+          {
+           "by": 3075,
+           "effect": "Replaced by Region 1",
+           "level": "All of B.C.",
+           "role": "replaced",
+           "rule": 3364,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "other": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 1 · base rule",
+           "role": "possession",
+           "rule": 3075,
+           "words": "Possession: twice the daily quota"
+          }
+         ],
+         "steps": [
+          {
+           "by": null,
+           "effect": null,
+           "level": "Region 1, excluding Haida Gwaii · base rule",
+           "role": "sets",
+           "rule": 3062,
+           "words": "Release all char"
+          }
+         ]
+        },
         "head": "Put it back",
         "here": [],
         "src": [
@@ -1821,7 +2196,7 @@
  "sheets": {},
  "status": "open",
  "target": {
-  "handle": 932768,
+  "handle": 932924,
   "kind": "section"
  },
  "terms": {

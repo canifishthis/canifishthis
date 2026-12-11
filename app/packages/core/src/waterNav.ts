@@ -34,6 +34,7 @@
 import { endWords, spanName, type EndsTable } from "./ends";
 import { waterNoun, WORDS } from "./regs/words";
 import type { Bbox } from "./searchGeometry";
+import { composeNames, joinFacts, type AreasTable, type PlaceFact } from "./place";
 
 /** One part of the group as the release stores it, its section ids included (`part_section`). */
 export interface NavPart {
@@ -62,6 +63,12 @@ export interface NavPart {
    *  (side channels only): the release's own words for its runs (`PartFacts.runs`, "Side channel, joining 12 km from the
    *  mouth"), its name where its water has several parts (`partName`). */
   readonly said?: string;
+  /** (T1191) its place facts (`part_place`), where the release ships them; a joined entry's are its pieces' joined
+   *  (`joinFacts`). Present on every part of a release that has them, absent on every part of one that does not. */
+  readonly place?: PlaceFact;
+  /** (T1191 rule 3) its km span from the mouth (`kmSpans`), where the release ships the place facts and the part is on the
+   *  main stem: tells alike entries apart ("Inside Skeena River Eco Reserve (km 63.5–66.6)") */
+  readonly km?: readonly [number, number] | null;
   /** (T517) Its rule-set group and connected run: parts sharing both are one run the DFO salmon chain cuts, which the
    *  map joins where the live salmon reads them alike (`mergeNav`). */
   readonly grp: number;
@@ -112,6 +119,8 @@ export interface WaterGroup {
   readonly parts: readonly NavPart[];
   /** (T517) The release's `display.ends`: the words every part's name is composed from (`partName`). */
   readonly ends: EndsTable;
+  /** (T1191) The release's `display.areas`, where it ships the place facts: then every name is the place composer's. */
+  readonly areas?: AreasTable;
   readonly marks: readonly NavMark[];
   readonly exit: NavExit | null;
   /** The water this one goes on as, below its mouth (the Chilliwack's: the Vedder), or null. */
@@ -140,7 +149,11 @@ export interface ItemNavRows {
                               /** (T1140) outside B.C.: no key, no facts (`NavPart.outside`) */
                               readonly outside?: boolean;
                               /** (T1140) a part with no ends: the release's words for its runs (`NavPart.said`) */
-                              readonly said?: string }[];
+                              readonly said?: string;
+                              /** (T1191) its place facts (`NavPart.place`) */
+                              readonly place?: PlaceFact;
+                              /** (T1191 rule 3) its km span (`NavPart.km`) */
+                              readonly km?: readonly [number, number] | null }[];
   /** (T278) the item's TIDAL pieces (no key, never listed): left out of `parts`, and a mark reaching one goes with it */
   readonly tidal: readonly number[];
   readonly geo: readonly { readonly partIx: number; readonly box: Bbox | null;
@@ -169,7 +182,7 @@ const defect = (i: ItemNavRows, what: string) => new Error(`water map: ${i.item}
  * parts) — in any order: they are ordered here by their exits. An item with no parts is left out. `ends`: the release's
  * `display.ends` (the parts' names are composed from it).
  */
-export function waterGroup(all: readonly ItemNavRows[], ends: EndsTable): WaterGroup {
+export function waterGroup(all: readonly ItemNavRows[], ends: EndsTable, areas?: AreasTable): WaterGroup {
   // an item with no part (a split lake itself: its closure areas own the parts) is not walked, and is no mouth
   const items = all.filter((i) => i.parts.length > 0);
   const byOrd = new Map(items.map((i) => [i.ord, i]));
@@ -205,6 +218,7 @@ export function waterGroup(all: readonly ItemNavRows[], ends: EndsTable): WaterG
       parts.push({ item: i.item, itemName: i.name, kind: i.kind, partIx: p.partIx, pieces: [p.partIx], label: p.label,
                    lo: p.lo, hi: p.hi, grp: p.grp, run: p.run, ...(p.side ? { side: true } : {}),
                    ...(p.outside ? { outside: true } : {}), ...(p.said ? { said: p.said } : {}),
+                   ...(p.place ? { place: p.place, km: p.km ?? null } : {}),
                    box: g.box, mid: g.mid, sids: [...own].sort((a, b) => a - b) });
     }
   }
@@ -245,7 +259,7 @@ export function waterGroup(all: readonly ItemNavRows[], ends: EndsTable): WaterG
   if (next && next.at !== 0) throw defect(low!, `goes on as ${next.item} at part ${parts[next.at]!.partIx}, not its lowest part`);
   if (prev && prev.at !== parts.length - 1)
     throw defect(top!, `goes on from ${prev.item} at part ${parts[prev.at]!.partIx}, not its top part`);
-  return { parts, ends, marks, exit, next, prev };
+  return { parts, ends, ...(areas ? { areas } : {}), marks, exit, next, prev };
 }
 
 /**
@@ -296,8 +310,20 @@ export function mergeNav(g: WaterGroup, salmonKey: ((sid: number) => string) | n
     }
     const sids = [...new Set(gr.flatMap((i) => g.parts[i]!.sids))].sort((a, b) => a - b);
     const pieces = [...new Set(gr.flatMap((i) => g.parts[i]!.pieces))].sort((a, b) => a - b);
-    // the span's name: the first piece's lower end to the last piece's upper end (`spanName`)
-    return { ...p, box, sids, pieces, hi: g.parts[gr[gr.length - 1]!]!.hi };
+    // (T1196) the span's name: its lowest piece's lower end to its highest piece's upper end (`spanName`), each from the
+    // pieces that HAVE one (a side channel joined to its main-stem part has none; null only when no piece has one);
+    // a side channel only if every piece is one (`entryName` then counts them)
+    const lo = gr.map((i) => g.parts[i]!.lo).find((t) => t !== null) ?? null;
+    const hi = [...gr].reverse().map((i) => g.parts[i]!.hi).find((t) => t !== null) ?? null;
+    const side = gr.every((i) => g.parts[i]!.side);
+    const { side: _s, said: _w, place: _p, km: _k, ...rest } = p;
+    // (T1191) the joined entry's facts and km: its pieces' joined, by the code a shipped part's go through
+    const facts = gr.map((i) => g.parts[i]!.place);
+    const joined = facts.every((f) => f)
+      ? joinFacts(gr.map((i, k) => ({ fact: facts[k]!, lo: g.parts[i]!.lo, hi: g.parts[i]!.hi, km: g.parts[i]!.km ?? null })))
+      : null;
+    return { ...rest, box, sids, pieces, lo, hi, ...(side ? { side: true } : {}),
+             ...(joined ? { place: joined.fact, km: joined.km ?? null } : {}) };
   });
   const marks: NavMark[] = [];
   const had = new Set<string>();
@@ -310,7 +336,7 @@ export function mergeNav(g: WaterGroup, salmonKey: ((sid: number) => string) | n
     marks.push({ ...m, down, up });
   }
   const at = (c: NavCross | null) => (c ? { ...c, at: newIx.get(c.at)! } : null);
-  return { parts, ends: g.ends, marks, exit: g.exit, next: at(g.next), prev: at(g.prev) };
+  return { parts, ends: g.ends, ...(g.areas ? { areas: g.areas } : {}), marks, exit: g.exit, next: at(g.next), prev: at(g.prev) };
 }
 
 /** An item's lowest part: its first in river order (`part_ix`, mouth first). */
@@ -406,7 +432,23 @@ const manyOf = (g: WaterGroup, i: number) => g.parts.filter((q) => q.item === g.
  *  2026-11-09) The name is composed from the entry's two end tokens by the ONE name function (`spanName`, `ends.ts`) —
  *  a part's, or a span the live salmon joins (its first piece's lower end to its last piece's upper end). */
 export function partName(g: WaterGroup, i: number): string {
+  const placed = placeName(g, i);
+  if (placed !== null) return placed;
   return manyOf(g, i) ? entryName(g, i) : entry(g, i).itemName;
+}
+
+/** (T1191) Where the release ships the place facts (`display.areas` and every part's `place`): the entry's name as the
+ *  one place composer says it over its water's entries (`composeNames`); null: a release without them. */
+function placeName(g: WaterGroup, i: number): string | null {
+  const p = entry(g, i);
+  if (!g.areas) return null;
+  const mine = g.parts.map((q, k) => [q, k] as const).filter(([q]) => q.item === p.item);
+  if (!mine.every(([q]) => q.place)) {
+    throw new Error(`water map: ${p.itemName} has a part with no place facts in a release that ships them`);
+  }
+  const { names } = composeNames(p.itemName, mine.map(([q]) => ({ fact: q.place!, lo: q.lo, hi: q.hi, km: q.km ?? null })),
+                                 g.ends, g.areas);
+  return names[mine.findIndex(([, k]) => k === i)]!;
 }
 
 /** Entry `i`'s own name, composed from its ends (`spanName`): what `partName` says where its water has several parts. */
@@ -417,8 +459,10 @@ function entryName(g: WaterGroup, i: number): string {
   // (T1140, owner 2026-11-25 17:31: "The data's own label (Recommended)") a part with no ends of its own (side channels
   // only, in no one area): the release's own words for it — never the bare water name, never a number
   if (p.lo === null && p.hi === null && p.pieces.length === 1 && p.said) return p.said;
-  // a joined entry is a span (`last`: it must have both ends); one part, its own
-  return spanName(g.ends, p.itemName, p, p.pieces.length > 1 ? p : undefined);
+  // a joined entry is a span (`last`); one part, its own. (T1196, owner 2026-11-26) a joined span with no end of its own
+  // (side channels only): the plain count, "3 side channels"
+  if (p.pieces.length < 2) return spanName(g.ends, p.itemName, p);
+  return spanName(g.ends, p.itemName, p, p, p.side ? WATER_MAP_WORDS.sideChannels(p.pieces.length) : undefined);
 }
 
 /** Entry `i` of the group; an index it does not have throws (a caller's defect, never a guessed part). */
@@ -555,6 +599,9 @@ export const WATER_MAP_WORDS = {
   partsOne: (noun: string) => `This ${noun} is one part`,
   /** (T1140, owner 2026-11-25: "\"<water> outside B.C.\" (Recommended)") a part of the water outside B.C. */
   outside: (water: string) => `${water} outside B.C.`,
+  /** (T1196, owner 2026-11-26: "Plain \"Side channel\" / \"3 side channels\" (Recommended)") side channels with no
+   *  named end, joined into one entry: the plain count. */
+  sideChannels: (n: number) => (n === 1 ? "Side channel" : `${n} side channels`),
   /** (T1140, proposed words for the owner) Under the Regulations and Conditions heads of a part whose water has others with
    *  other rules (`entryPlaces` `differs`): opens the Map with the list of parts open. No part is ever numbered (owner
    *  2026-11-25: "there should be no partt x of n nameas anywhewre in the app"). */

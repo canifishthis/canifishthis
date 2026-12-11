@@ -1,6 +1,7 @@
 # T404 — One switch to production, and the prod release runbook
 
 Status: IN PROGRESS — 124f5257c, 4f4b5c827, d63416d48; owner part done; --bucket on runtiming publish/base merged; left (owner): uncomment the workflow production option + add the PROD_R2 secrets. (Earlier note: IN PROGRESS — 124f5257c (merged 2026-11-07). The owner's part is done: Q171–Q175 answered (tickets/README; Q172 in old owner to-do batch 13) and production was run from PRODUCTION.md on 2026-11-18/19 (old owner to-do record 2026-11-18 22:13; STATUS 2026-11-19 evening); the prod prune landed with T865 (4f4b5c827). `--bucket` on `runtiming/feed/publish.py` + `base.py` built by lane L3 2026-11-20 (d63416d48; the workflow's production option stays commented). left (Claude): main chat review + merge; then the owner uncomments the workflow's production option and adds the PROD_R2 secrets. Earlier: IN REVIEW — built 2026-11-07 (b8d4bec0b) on branch worktree-agent-add737f1e347ca347 (not merged); proof pending: the owner reads docs/release/PRODUCTION.md and answers Q171–Q175; nothing production was run.)
+CI/CD part folded into T1493 (owner 2026-12-09): the workflow production option, PROD_R2 secrets, tag rules; see tickets/T1493-files/folded.md. The rest stays here.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

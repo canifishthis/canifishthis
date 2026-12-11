@@ -212,6 +212,20 @@ def test_f15_every_corpus_rule_printed_on_parts_keeps_it_on_its_line():
     assert seen >= 30
 
 
+def test_e6_the_cowichan_rivers_speed_limit_holds_on_parts_like_its_engine_limit():
+    """T797 E6 (audit 2026-11-16): p.15 prints ONE sentence for the Cowichan River's boats, "Speed restriction (8 km/h)
+    and engine power restriction - 7.5 kW (10 hp) on parts"; the parse split it in two and left "on parts" on the engine
+    rule only, so the app read "Engine limit 7.5 kW (10 hp) on parts; Speed limit 8 km/h". The speed rule's verbatim is
+    the book's whole sentence (curated region-1.json), so both lines say "on parts".
+    Mutation: put r8's verbatim back to "Speed restriction (8 km/h)" -> the speed label loses "on parts"."""
+    import json
+    from pipeline.tests import under_test
+    blob = json.loads((under_test.curated().regulations.synopsis / "region-1.json").read_text(encoding="utf-8"))
+    rules = {x["rule_id"]: x for e in (blob["entries"] if isinstance(blob, dict) else blob) for x in e.get("rules") or []}
+    assert label(CatalogueRule.model_validate(rules["cowichan_river.r8"])) == "Speed restriction (8 km/h) on parts"
+    assert label(CatalogueRule.model_validate(rules["cowichan_river.r9"])) == "Engine power restriction 7.5 kW (10 hp) on parts"
+
+
 def test_excepting_windows_are_inverted_rather_than_flagged():
     """`r4:kootenay_lake_upper_west_arm` printed [Apr 1-3, Jul 1-2] on a catch-and-release rule as
     the days it does NOT apply — a flag that inverted the field beside it, which is what `band`

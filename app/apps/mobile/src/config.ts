@@ -52,6 +52,9 @@ export const APP_VERSION = resolveAppVersion({
   build: Platform.select({ ios: process.env.EXPO_PUBLIC_APP_BUILD_NUMBER_IOS, default: process.env.EXPO_PUBLIC_APP_BUILD_NUMBER_ANDROID }),
   sha: process.env.EXPO_PUBLIC_GIT_SHA,
   date: process.env.EXPO_PUBLIC_BUILD_DATE,
+  // (T1493 step 8) the rc and the data release it shipped with: data for Settings once the owner picks how (AGENTS 34d)
+  rc: process.env.EXPO_PUBLIC_APP_RC,
+  dataRid: process.env.EXPO_PUBLIC_DATA_RID,
 });
 
 /** (T251) Live, or the staging test channel (`test/`) a tester opts into. Read once at start, like the environment. */
@@ -85,6 +88,8 @@ export const MENU_INFO = {
   contact: process.env.EXPO_PUBLIC_CONTACT?.trim() || null,
   // (T234 v1.1) the installed version, marked on About → What's new
   appVersion: APP_VERSION.version,
+  // (T1493 lane M) About lists the build's facts one per row on a development or staging build
+  build: APP_VERSION,
   // (T232) About's data-source badge and, in a development build, its switch (kept; applied on the next start)
   env: {
     about: { env: APP_ENV.env, built: APP_ENV.built, origin: APP_ENV.origin, switchable: APP_ENV.switchable },

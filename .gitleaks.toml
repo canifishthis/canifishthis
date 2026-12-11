@@ -1,0 +1,28 @@
+# (T1493 J) gitleaks config: the default rules, plus paths whose hits are known test fixtures / data (tree scan of
+# 2026-12-10: 9 hits, none a live secret). Never allowlist a real key: rotate it.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "test fixtures and curated data that look like keys"
+paths = [
+  '''app/packages/core/src/paint\.fixture\.ts''',
+  '''app/workers/feeds/test/''',
+  '''app/workers/feeds/src/runtiming\.ts''',
+  '''data/generated/review/''',
+  '''pipeline/tests/test_dfo_closure''',
+  '''app/design/riffle\.html''',
+]
+
+# revoked, owner 2026-12-10: the Google API keys of the Jan 2026 synopsis parser scripts (history only, 19 hits in 5 commits).
+# Scoped to those commits; a new gcp-api-key anywhere else still fails.
+[[allowlists]]
+description = "revoked Google API keys, owner 2026-12-10"
+commits = [
+  "1775561b78aa0f258903bd5e70f2865e3cc1164e",
+  "a7e9b3a6e1af1a551e1a09acdcc215f0bf421793",
+  "bff5ebbc87c3fe95c351c3288af7b5af463e127e",
+  "c423e43ccded977c244e19eb76c6ff27b8792dcf",
+  "db8afca7381ba43c34c7b6573e2836226f185fdc",
+]
+targetRules = ["gcp-api-key"]

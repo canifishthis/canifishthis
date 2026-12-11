@@ -15,13 +15,13 @@ from __future__ import annotations
 
 import gzip
 import json
-import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
 from pipeline.common.curated import CURATED, load_repo
+from pipeline.common.git_spawn import git
 from pipeline.regs.review import apply as AP
 from pipeline.regs.review import closed as C
 from pipeline.regs.review import export as E
@@ -39,7 +39,8 @@ MODS = ("app", "reuse", "ponds", "writes", "review", "sloughs", "variants", "dfo
 
 
 def _git(repo: Path, *args: str) -> str:
-    return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=True).stdout
+    # (T1265 1, T1300 B) posix_spawn, not fork: with PROJ loaded, `git init` here crashed before exec on macOS
+    return git(repo, *args, check=True).stdout
 
 
 def _pond(pid: str, verdict="verified", call="pool") -> M.Mark:
@@ -627,8 +628,7 @@ def test_only_ponds_are_closed_in_the_curated_list(tmp_path):
     empty review, and the owner's unsaved closes are not this test's to pin)."""
     rel = Path(load_repo().review.closed).resolve().relative_to(REPO).as_posix()
     committed = tmp_path / "closed.json"
-    committed.write_bytes(subprocess.run(["git", "show", f"HEAD:{rel}"], cwd=REPO, capture_output=True,
-                                         check=True).stdout)
+    committed.write_bytes(git(REPO, "show", f"HEAD:{rel}", check=True, text=False).stdout)
     got = C.entries(committed)
     assert set(got) == {"ponds", "proposals"} and got["ponds"]["scopes"] == ["q154"] and got["ponds"]["final"] is None
     assert got["proposals"]["scopes"] == ["proposal"] and got["proposals"]["final"] is None   # T331 item 6

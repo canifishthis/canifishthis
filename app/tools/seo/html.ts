@@ -143,7 +143,7 @@ function steadyMarks(p: PartModel): string[] {
  * (T1042) THE FACTS OF A PAGE, in the page's own words, each TRUE ON EVERY DAY OF THE YEAR (the independent review built the
  * fixture on 24 days: Other fish rows and the Hooks line are the build day's, so a description from them changed with the day).
  * What is year-stable and read here: the open windows (`openWindows`, the strip's year), the vessel rules (the Boats section,
- * the same on every day: site.test.ts sweeps a whole year to prove it) and the strip's marks that hold on every open day.
+ * the same on every day: site.days.slow.test.ts sweeps a whole year to prove it) and the strip's marks that hold on every open day.
  * Only what every part says, no dated line, no day word.
  */
 export function factsOf(m: Pick<WaterModel, "parts">): string[] {
@@ -173,8 +173,10 @@ export function factsOf(m: Pick<WaterModel, "parts">): string[] {
  * characters, a whole fact or none. A long name drops "fishing regulations", then "B.C.", before it drops a fact; with no
  * fact the text says so in whole words (`descriptionHasFacts` is how the build counts them), and is never cut mid-sentence.
  */
-export function descriptionOf(m: WaterModel, label: string = m.name, town: string | null = null): string {
-  const where = town ? `near ${town}, ${waterRegions(m)}` : waterRegions(m);
+export function descriptionOf(m: WaterModel, label: string = m.name, town: string | null = null,
+                              sameName: string | null = null): string {
+  // (T1425 pick B) a shared name says the composer's line ("Cariboo · near 100 Mile House"), unique among its namesakes
+  const where = sameName ? sameName : town ? `near ${town}, ${waterRegions(m)}` : waterRegions(m);
   const heads = [`${label} fishing regulations, B.C. (${where}): `, `${label}, B.C. (${where}): `, `${label} (${where}): `];
   const facts = factsOf(m);
   for (const head of heads) {
