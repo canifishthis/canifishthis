@@ -118,16 +118,20 @@ export interface FootRowOpts {
   readonly width?: number;
   /** is Esri's badge drawn (satellite with a provider that asks for one)? Absent: no */
   readonly badge?: boolean;
-  /** (T1464) a small map in a card (`creditsChip`): its own 44 px button (the ⤢ of a water's map) stands at the right foot, so the words end before it */
+  /** (T1464) the screen's own 44 px button stands at the map's right foot (MapProps.cornerButton), so the words end before it. (T1532) Not a
+   *  small map as such: since T1507 dropped its ⤢, a small map's words stand `right` (MAP_EDGE) from the corner like every map's. */
   readonly small?: boolean;
+  /** (T1532, owner 2026-12-11 "not in the corner ... it looks goofy") a small map with no foot line under it (`creditsChip`): the row's
+   *  middle line stands so the 28 px credits mark is `right` (MAP_EDGE) up from the bottom as it is in from the side */
+  readonly corner?: boolean;
 }
 export function footRow(insetBottom: number, engineLogo: boolean, opts: FootRowOpts = {}): FootRow {
-  const { width = Infinity, badge = false, small = false } = opts;
-  const key = `${insetBottom}|${engineLogo}|${width}|${badge}|${small}`;
+  const { width = Infinity, badge = false, small = false, corner = false } = opts;
+  const key = `${insetBottom}|${engineLogo}|${width}|${badge}|${small}|${corner}`;
   let row = ROWS.get(key);
   if (!row) {
     const G = GEOMETRY;
-    const foot = insetBottom + G.rowBottom;
+    const foot = insetBottom + (corner ? G.right + G.chip / 2 - MAPBOX_LOGO.height / 2 : G.rowBottom);
     const mid = foot + MAPBOX_LOGO.height / 2;                  // the row's middle line: the logo's centre
     const wordsRight = small ? G.cornerButton : G.right;
     const afterLogo = G.scaleLeft + (engineLogo ? MAPBOX_LOGO.width + G.buttonGap : 0);

@@ -1,5 +1,5 @@
 /**
- * (T1401, UI-SPEC 6.7) THE KEY'S PARTS, drawn once: `LegendRow` is `[swatch cell 24 fixed][words flex 1, wrap]`, the words at
+ * (T1401, UI-SPEC 6.7) THE KEY'S PARTS, drawn once: `LegendRow` is `[swatch cell 24 fixed][words, their own width, wrap at the edge]`, the words at
  * `LEGEND_TEXT` with no `numberOfLines` (a legend sentence is never cut: it wraps). `Swatch` copies the map's line (24 x 4) and
  * area (16 x 16 square); `MarkSwatch` the square, diamond or ring the map's marks are. Colours are tokens passed in; the
  * words are props (rule 25). `Chrome.tsx`'s `LegendCount` still draws today's keys; the screens move here in the sweep.
@@ -34,7 +34,10 @@ export function LegendRow({ palette, swatch, children, testID }: { palette: Pale
   return (
     <View testID={testID ?? "legend-row-item"} style={{ flexDirection: "row", alignItems: "flex-start", columnGap: 8 }}>
       <View style={{ width: SWATCH_CELL, minHeight: 22, flexShrink: 0, alignItems: "center", justifyContent: "center" }}>{swatch}</View>
-      <Text style={{ ...typeAt("small", LEGEND_TEXT), color: palette.ink, flex: 1, flexShrink: 1 }}>{children}</Text>
+      {/* (T1533) the words take their own width and wrap only at the card's edge: `flex: 1` (a zero basis) measured them at width 0 inside the
+          map key card, which is as wide as its rows, so on the phone (Yoga) each word went on its own line and the card came out
+          shorter than its rows (the Facts and Conditions keys; the Rules key's rows are `LegendRows`, never `flex: 1`) */}
+      <Text style={{ ...typeAt("small", LEGEND_TEXT), color: palette.ink, flexShrink: 1 }}>{children}</Text>
     </View>
   );
 }
