@@ -60,3 +60,9 @@ Size: S each (M together). Owner: the T1258 chip look and the T790 continuation 
   by, or sponsored by" sentence is replaced by small words at the foot of About: "This app is not from the
   government. The Province of British Columbia and Fisheries and Oceans Canada (DFO) did not make it, check it or pay
   for it." The first-run notice is unchanged.
+
+## Built
+2026-12-11, PR T1413-picked-looks: T1258 amber "upcoming" chip; an undated row now reads "in effect" in the
+  tool (backend `_in_effect` True, as the app's `M.on`; test). T790 item 6: the affiliation sentence is out of About's
+  disclaimer and `about.notGov` is the quiet foot note; the first-run notice, legal page and store listing keep
+  `NOT_AFFILIATED`. The other T790 item 6 follow-ups stay open.
