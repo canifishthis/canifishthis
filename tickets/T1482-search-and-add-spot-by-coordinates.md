@@ -41,3 +41,6 @@ different apps etc) also add spot by coord too. this is for 0.12.1".
 
 - UI work: run as the `ui` agent type (ui-change skill). The point result row and the "Add a spot here" words need the
   owner's pick (pictures, web first for search, phone for the spot).
+
+## Owner
+- [x] 2026-12-10 — Point in search (Q8, A row like a place / B card with 2 buttons / C row plus its own row; web and phone) → "A: row like a place (Recommended)". A. Which formats search reads (decimal, DMS, map links, UTM, plus codes) is still open.
