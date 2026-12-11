@@ -50,3 +50,8 @@ Lanes A-D (perf, tooling, T1462 + T1413 data lines, T1386 worker/switch) run in 
 - 12-11 (after VS Code restart): lanes chat's #824 wires PausedMap (MapScreen + MiniMap via useHeldStep; Key +
   fish buttons hidden; checked, matches the picks). #824 was OPEN, auto-merge not armed. This chat waits for its
   merge, then shoots the card on Android + iOS (heavy.sh; step 3 and step 2, light + dark), then closes.
+- 12-11 CLOSED. #824 merged (card wired). Phone shots done (scratchpad/phone/phone-paused-combined.png, sent to the
+  owner): fine at normal text; bugs filed as T1537 (#840, docs, enqueued): water-page card overlaps at largest text,
+  fish switch still shows; Layers/locate stay (default: hide). n1_pixel_mapbox may be at font scale 2.0. Kept for
+  T1537: worktree ../wt-0121-rest-shots (uncommitted paused-shots scenarios) and branch proposal/0121-rest.
+  Nothing else open in this chat; T1537 goes to the lanes chat or the next one.
