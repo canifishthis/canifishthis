@@ -4,7 +4,7 @@ Status: IN REVIEW — 0.12.1; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1514 | the Rules season block head: name, source tag, date and the Open/Closed answer in a fixed layout at any name length | IN REVIEW | 081e3685f | second-agent review (W69), then merge; owner looks in the 0.12.1 internal rc |
+| T1514 | the Rules season block head: name, source tag, date and the Open/Closed answer in a fixed layout at any name length | IN REVIEW | 744bfe20e, 520dda72b | second-agent review (W69), then merge; owner looks in the 0.12.1 internal rc |
 
 Source: owner 2026-12-09, phone screenshot of Pitt River (Garibaldi Park boundary → Source) → Rules (0.12.0 Play
 internal, versionCode 52), verbatim: "Formatting here is ugly." (marked: the "SALMON AND GAME FISH  B.C. SYNOPSIS"

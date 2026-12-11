@@ -4,7 +4,7 @@ Status: IN REVIEW — 0.12.1; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1512 | a local closure's page names its authority and quote; never "B.C. SYNOPSIS" or "The B.C. Synopsis row ... reads" | IN REVIEW | 6e0273283, 081e3685f | second-agent review (W69), then merge; owner looks in the 0.12.1 internal rc |
+| T1512 | a local closure's page names its authority and quote; never "B.C. SYNOPSIS" or "The B.C. Synopsis row ... reads" | IN REVIEW | b91433dc5, 744bfe20e, 520dda72b | second-agent review (W69), then merge; owner looks in the 0.12.1 internal rc |
 
 Source: owner 2026-12-09, phone screenshot of Lost Lagoon → Rules (0.12.0 Play internal, versionCode 52), verbatim:
 "Wasn't synopsis it is the municipal that has it closed."

@@ -4,7 +4,7 @@ Status: IN REVIEW — 0.12.1; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1495 | no spinner in the Salmon / Game fish switch while the Rules map loads: its shape never changes | IN REVIEW | 081e3685f | second-agent review (W69), then merge; owner looks in the 0.12.1 internal rc |
+| T1495 | no spinner in the Salmon / Game fish switch while the Rules map loads: its shape never changes | IN REVIEW | 744bfe20e, 520dda72b | second-agent review (W69), then merge; owner looks in the 0.12.1 internal rc |
 
 Source: owner 2026-12-09, verbatim: "when the map is loading on rules tabe we shouldn't have a spinner on the button
 for toggling between salmon and game fish. It causes it to be a little jerky changing shape. This is all for 0.12.1".

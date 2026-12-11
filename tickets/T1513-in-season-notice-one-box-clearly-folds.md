@@ -4,7 +4,7 @@ Status: IN REVIEW — 0.12.1; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1513 | in-season notice: header and text in one frame, an obvious open/close control, no dangling "· see" | IN REVIEW | 081e3685f | second-agent review (W69), then merge; owner looks in the 0.12.1 internal rc |
+| T1513 | in-season notice: header and text in one frame, an obvious open/close control, no dangling "· see" | IN REVIEW | 744bfe20e, 520dda72b | second-agent review (W69), then merge; owner looks in the 0.12.1 internal rc |
 
 Source: owner 2026-12-09, phone screenshot of Pitt River (Garibaldi Park boundary → Source) → Rules (0.12.0 Play
 internal, versionCode 52), verbatim: "Be more obvious one is under the other here Hard to tell it collapses it etc."
