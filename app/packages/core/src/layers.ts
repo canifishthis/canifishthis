@@ -85,9 +85,8 @@ export interface LayerEntry {
   };
   /** Style groups / layers an `always` entry names (tests hold that they exist and are not toggleable). */
   readonly draws?: { readonly groups?: readonly string[]; readonly layers?: readonly string[] };
-  /** (T1411) Pressed, it opens a page instead of being chosen (the Corridors row opens More > Offline maps, where the saved
-   *  satellite is listed): never chosen, never the ground. */
-  readonly opens?: "offline";
+  /** (T1501) The satellite corridors' own layer: drawn only while it is the ground chosen (`LayerEffective.corridors`). */
+  readonly corridors?: true;
   /** What it needs before it is offered (availability is derived from these, in this order). */
   readonly needs?: { readonly built?: false; readonly release?: ReleaseValues; readonly network?: true };
   /** Its words. */
@@ -154,10 +153,12 @@ export const LAYERS: readonly LayerEntry[] = [
     sets: { basemap: "map" }, label: "Map", note: "Works offline" },
   { id: "ground.satellite", kind: "ground", views: ["map", "water", "conditions", "info"], default: false,
     sets: { basemap: "satellite" }, needs: { network: true }, label: "Satellite", note: IMAGERY.words.note },
-  // (T1411 PR 2) saving exists (a river's Map tab): the row says how many are saved and opens Offline maps, where they are
-  // listed (the least change; its look is a question for the owner)
+  // (T1501, owner 2026-12-09 and 12-11: "having it show the right layer then having a button below ... to also go to
+  // download satellite") a ground choice like Map and Satellite: the default map's ground with the saved corridors on it
+  // (dots, outlines, their satellite by zoom), the only layer that draws them; its tag says how many are saved. The way to
+  // save more is the Layers sheet's row under the choices (ui-native `SatelliteLayersRow`), never this card.
   { id: "ground.corridors", kind: "ground", views: ["map", "water", "conditions", "info"], default: false,
-    opens: "offline", label: "Corridors", note: "Close-up photos of rivers. Download them to use offline." },
+    sets: { basemap: "map" }, corridors: true, label: "Corridors", note: "Close-up photos of rivers. Download them to use offline." },
   // ── Colour the water by (streams, lakes and wetlands together). T1302 / T1401: no sheet offers a colouring any more (colour choices
   // and key rows left the sheet; the key is the one Key card). Stocked is a Facts-map choice, not drawn until a release carries it, and an
   // old saved Stocked choice is read as the default (`RETIRED_LAYER_IDS`). ──
@@ -253,6 +254,8 @@ export const LAYER_DEFAULTS: LayerChoice = Object.freeze({
 export interface LayerEffective {
   /** The ground the reader chose (`mapModes` turns it into the ground drawn, with `imageryUp`). */
   readonly basemap: Basemap;
+  /** (T1501) the satellite corridors' layer is chosen: the only one that draws the saved corridors */
+  readonly corridors: boolean;
   readonly water: WaterColour;
   /** The Conditions map's one quantity: the standing channel, the gauge roster and the panel's chart all ask it. */
   readonly show: ConditionsShow;
@@ -275,8 +278,6 @@ export interface LayerTileVM {
   /** The upper-case tag in the tile, if any: "Showing" on the ground drawn in place of an unreachable choice. */
   readonly tag: string | null;
   readonly availability: Availability["state"];
-  /** (T1411) pressed, it opens this page instead of being chosen (`LayerEntry.opens`) */
-  readonly opens?: "offline";
 }
 
 export interface LayersVM {
@@ -309,11 +310,12 @@ export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): L
   const tile = (e: LayerEntry, chosen: boolean, tag: string | null = null): LayerTileVM => {
     const a = avail(e);
     return { id: e.id, label: e.label, note: e.note ?? null, chosen, enabled: a.state === "ok", tag,
-             availability: a.state, ...(e.opens ? { opens: e.opens } : {}) };
+             availability: a.state };
   };
   // the ground: the choice, and the one drawn in its place while it cannot be reached
-  const groundChosen = byId(choice.ground)?.kind === "ground" && !byId(choice.ground)!.opens ? byId(choice.ground)!
-    : byId(LAYER_DEFAULTS.ground)!;
+  // (T1501) a kept Corridors choice where this build has none (the web) is the default ground
+  const groundChosen = byId(choice.ground)?.kind === "ground" && (!byId(choice.ground)!.corridors || f.corridors !== false)
+    ? byId(choice.ground)! : byId(LAYER_DEFAULTS.ground)!;
   const groundOk = avail(groundChosen).state === "ok";
   const groundDrawn = groundOk ? groundChosen.id : LAYER_DEFAULTS.ground;
   const groundTiles = here("ground").map((e) => {
@@ -356,7 +358,7 @@ export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): L
     water: { drawn, legend: waterLegend(drawn), keyWords: waterKeyWords(drawn) },
     overlays: { title: LAYER_WORDS.sections.overlay, rows: overlayRows.filter((r) => !byId(r.id)!.tab) },
     tab: { title: LAYER_WORDS.sections.tab, rows: overlayRows.filter((r) => byId(r.id)!.tab) },
-    effective: { basemap: groundChosen.sets?.basemap ?? "map", water: drawn,
+    effective: { basemap: groundChosen.sets?.basemap ?? "map", corridors: groundChosen.corridors === true, water: drawn,
                  show: showChosen.sets?.show ?? DEFAULT_SHOW, groups, layers, pins },
   };
 }
@@ -366,14 +368,12 @@ export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): L
 export const groundOnly = (vm: LayersVM): LayersVM =>
   ({ ...vm, overlays: { ...vm.overlays, rows: [] }, tab: { ...vm.tab, rows: [] } });
 
-/** (T1411) The page a row opens instead of being chosen (`LayerEntry.opens`); null: it is chosen. */
-export const layerOpens = (id: string): "offline" | null => byId(id)?.opens ?? null;
 
 /** A tap on a tile or a switch: the new choice (an unavailable entry is never chosen). */
 export function chooseLayer(choice: LayerChoice, id: string, f: LayerFacts): LayerChoice {
   const e = byId(id);
   // an entry no sheet lists (a retired or foot-held choice) is never set from the sheet
-  if (!e || e.views.length === 0 || e.opens || availability(e, f).state !== "ok") return choice;
+  if (!e || e.views.length === 0 || (e.corridors && f.corridors === false) || availability(e, f).state !== "ok") return choice;
   if (e.kind === "show") return { ...choice, show: id };
   if (e.kind === "ground") return { ...choice, ground: id };
   if (e.kind === "water") return { ...choice, water: id };

@@ -1,5 +1,4 @@
 /** (T1411 step 2) A phone's satellite corridors, as the shell's maps read them. See `./useCorridors.d.ts`. */
-import type { Basemap } from "@app/core";
 import { corridorView, frontCamera, type CorridorCamera, type CorridorMap, type CorridorView } from "@app/core/corridors";
 import type { Camera } from "@app/map";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useSyncExternalStore } from "react";
@@ -8,7 +7,7 @@ import type { CorridorsVM } from "./useCorridors";
 
 export const HAS_CORRIDORS = true;
 
-export function useCorridors({ chosen, imageryUp, front }: { chosen: Basemap; imageryUp: boolean; front: CorridorMap }): CorridorsVM {
+export function useCorridors({ layer, front }: { layer: boolean; front: CorridorMap }): CorridorsVM {
   const snap = useSyncExternalStore(CORRIDORS.subscribe, CORRIDORS.get);
   const cameras = useRef<Partial<Record<CorridorMap, CorridorCamera>>>({});
   const last = useRef<CorridorView | null>(null);
@@ -16,9 +15,8 @@ export function useCorridors({ chosen, imageryUp, front }: { chosen: Basemap; im
   /** the view for these inputs, from the last one: the same object (and the same `draw`) while nothing it shows changed */
   const viewFor = useCallback((cams: Partial<Record<CorridorMap, CorridorCamera>>) => {
     const cam = frontCamera(cams, front);
-    return corridorView(last.current, { corridors: snap.corridors, chosen, up: imageryUp, zoom: cam?.zoom ?? 0,
-                                        bounds: cam?.bounds ?? null }, snap.plain);
-  }, [snap, chosen, imageryUp, front]);
+    return corridorView(last.current, { corridors: snap.corridors, layer, zoom: cam?.zoom ?? 0, bounds: cam?.bounds ?? null }, snap.plain);
+  }, [snap, layer, front]);
   // computed once per change (of the store, the ground, the connection, the map in front, or a camera that changed what
   // is shown): a camera's view is computed in `noteCamera` and taken here as it is
   const ready = useRef<{ fn: typeof viewFor; v: CorridorView } | null>(null);

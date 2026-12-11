@@ -21,7 +21,7 @@ describe("(T1411 review) useCorridors on a phone", () => {
   it("each map its own camera: Back from a water at z13 to the browse map at z8 takes the browse map's scene", () => {
     act(() => CORRIDORS.set([kept]));
     const { result, rerender } = renderHook((p: { front: "browse" | "water" }) =>
-      useCorridors({ chosen: "satellite", imageryUp: false, front: p.front }), { initialProps: { front: "browse" } });
+      useCorridors({ layer: true, front: p.front }), { initialProps: { front: "browse" } });
     act(() => result.current.noteCamera("browse", far(8)));
     rerender({ front: "water" });
     act(() => result.current.noteCamera("water", on(13)));
@@ -32,7 +32,7 @@ describe("(T1411 review) useCorridors on a phone", () => {
 
   it("a camera of the map behind changes nothing in front", () => {
     act(() => CORRIDORS.set([kept]));
-    const { result } = renderHook(() => useCorridors({ chosen: "satellite", imageryUp: false, front: "water" }));
+    const { result } = renderHook(() => useCorridors({ layer: true, front: "water" }));
     act(() => result.current.noteCamera("water", on(13)));
     const before = result.current;
     act(() => result.current.noteCamera("browse", far(8)));
@@ -41,7 +41,7 @@ describe("(T1411 review) useCorridors on a phone", () => {
 
   it("the key alone changed (past z15): the very same draw, so the same style", () => {
     act(() => CORRIDORS.set([kept]));
-    const { result } = renderHook(() => useCorridors({ chosen: "satellite", imageryUp: false, front: "browse" }));
+    const { result } = renderHook(() => useCorridors({ layer: true, front: "browse" }));
     act(() => result.current.noteCamera("browse", on(12)));
     const draw = result.current.draw;
     act(() => result.current.noteCamera("browse", on(15.5)));
@@ -51,10 +51,18 @@ describe("(T1411 review) useCorridors on a phone", () => {
 
   it("a camera move that changes nothing shown renders nothing new", () => {
     act(() => CORRIDORS.set([kept]));
-    const { result } = renderHook(() => useCorridors({ chosen: "satellite", imageryUp: false, front: "browse" }));
+    const { result } = renderHook(() => useCorridors({ layer: true, front: "browse" }));
     act(() => result.current.noteCamera("browse", on(12)));
     const before = result.current;
     act(() => result.current.noteCamera("browse", on(12.4)));
     expect(result.current).toBe(before);
+  });
+
+  // (T1501, owner 2026-12-09: "Should only be able to view where in corridor layer")
+  it("(T1501) the Map or Satellite layer: nothing drawn, no saved satellite, no key row", () => {
+    act(() => CORRIDORS.set([kept]));
+    const { result } = renderHook(() => useCorridors({ layer: false, front: "browse" }));
+    act(() => result.current.noteCamera("browse", on(13)));
+    expect([result.current.draw, result.current.heldHere, result.current.key]).toEqual([null, false, []]);
   });
 });

@@ -2,11 +2,17 @@
  * (T1411 step 2) SATELLITE CORRIDORS: a band of satellite kept on the phone round a river, for use with no connection.
  * The owner's pick (2026-12-05, `tickets/T1411-files/corridors-proposal.md` option B, "Outline always, plain outside"):
  *
- *   OUTLINE   a ring round every saved corridor at every zoom (zoomed out it is a band under the river line), in the
- *             accent ("you chose this"); grey while the corridor is still downloading.
- *   PLAIN     while saved satellite is drawn (Satellite chosen, the imagery cannot be reached, a kept corridor on screen
- *             inside its saved zoom), everything outside the outline is one plain ground, with the rule lines, water and
- *             names on it: a clean edge where the saved picture stops.
+ *   LAYER     (T1501, owner 2026-12-09: "Should only be able to view where in corridor layer") the corridors are drawn ONLY
+ *             while the Layers sheet's Corridors is chosen, on the default map's ground; the Map and Satellite layers draw
+ *             none of them. By zoom (owner: "when zoomed out show a dot (with grouping for neighbouring items ...) then when
+ *             you zoom in you get outline if satellite isn't visible yet then when zoom in enough to see satellite you get it
+ *             in view"): a DOT per corridor below `CORRIDOR_DOT_ZOOM` (near dots grouped, with a count, the map's own
+ *             clustering), the OUTLINE from there, and the saved satellite inside it from its first saved zoom.
+ *   OUTLINE   a ring round every saved corridor (zoomed out it is a band under the river line), in the accent ("you chose
+ *             this"); grey while the corridor is still downloading.
+ *   PLAIN     while saved satellite is drawn (the Corridors layer, a kept corridor on screen inside its saved zoom), everything
+ *             outside the outline is one plain ground, with the rule lines, water and names on it: a clean edge where the
+ *             saved picture stops.
  *   KEY       a row for what the outline means at this zoom, and one for a corridor still downloading.
  *
  * ONE SOURCE OF TRUTH. The saved corridors live in one store (`corridorStore`): the map's layers, the key rows, the save
@@ -22,7 +28,6 @@
  */
 import pc, { type MultiPolygon, type Pair, type Polygon } from "polygon-clipping";
 import { reportFailure } from "./failure";
-import type { Basemap } from "./imagery";
 import type { ImageryRegion } from "./offline";
 import type { Bbox } from "./searchGeometry";
 
@@ -41,6 +46,12 @@ export const CORRIDOR_ZOOMS: Readonly<Record<CorridorDetail, { readonly minZoom:
 
 /** The first zoom any saved detail draws its picture at: the plain ground's floor too. */
 export const CORRIDOR_MIN_ZOOM = Math.min(...Object.values(CORRIDOR_ZOOMS).map((z) => z.minZoom));
+
+/** (T1501) Below this zoom a corridor is a dot (its outline is too small to see); from it, its outline. A stated default,
+ *  under the satellite's first saved zoom so the outline is seen before the picture. */
+export const CORRIDOR_DOT_ZOOM = 8;
+/** (T1501) Up to this zoom near dots are grouped into one with a count ("when really zoomed out"). */
+export const CORRIDOR_CLUSTER_MAX_ZOOM = 6;
 
 /** The band each side of the river, metres (the prototype's 400 m, measured in the proposal). */
 export const CORRIDOR_HALF_WIDTH_M = 400;
@@ -94,6 +105,8 @@ export interface CorridorStretch {
   readonly from: number;
   readonly to: number;
   readonly total: number;
+  /** (T1531) the scope it was cut from (`CorridorScope.key`, `@app/core/corridor-save`): absent, the whole water */
+  readonly of?: string;
 }
 
 /** The key rows' words (plain, short: an English-second-language reader, owner 2026-11-30), picked whole with option B. */
@@ -205,6 +218,12 @@ export function corridorShape(lines: readonly (readonly LonLat[])[], half = CORR
   let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
   for (const poly of shape) for (const [x, y] of poly[0]!) { w = Math.min(w, x); s = Math.min(s, y); e = Math.max(e, x); n = Math.max(n, y); }
   return { shape, box: [w, s, e, n] };
+}
+
+/** (T1501) A corridor's dot: a point of its outline (on the band round the river, never in a bend's empty middle). */
+export function corridorDot(c: Pick<Corridor, "shape" | "box">): LonLat {
+  const ring = c.shape[0]?.[0];
+  return ring && ring.length ? ring[Math.floor(ring.length / 2)]! : [(c.box[0] + c.box[2]) / 2, (c.box[1] + c.box[3]) / 2];
 }
 
 /** The ground the plain fill covers: British Columbia's box and well past it (the outside-BC mask draws over the rest). */
@@ -325,10 +344,8 @@ export function corridorOnScreen(c: Pick<Corridor, "shape" | "box">, b: Bbox): b
 
 export interface CorridorSceneInput {
   readonly corridors: readonly Corridor[];
-  /** the reader's ground choice (the Layers sheet) */
-  readonly chosen: Basemap;
-  /** can the imagery be reached now (`imageryUp`) */
-  readonly up: boolean;
+  /** (T1501) the Layers sheet's Corridors is chosen: the only layer that draws them */
+  readonly layer: boolean;
   /** the camera at rest: its zoom and its bounds [w, s, e, n]; null bounds: every corridor counts as on screen */
   readonly zoom: number;
   readonly bounds: Bbox | null;
@@ -337,8 +354,8 @@ export interface CorridorSceneInput {
 export interface CorridorScene {
   /** the corridors the map draws an outline for (kept and still downloading) */
   readonly drawn: readonly Corridor[];
-  /** saved satellite is drawn on screen now: the ground in use is satellite though the imagery cannot be reached
-   *  (`basemapInUse`'s `heldHere`), and the map draws the plain ground outside the outlines */
+  /** saved satellite is drawn on screen now: the ground in use is satellite (`basemapInUse`'s `heldHere`), and the map
+   *  draws the plain ground outside the outlines */
   readonly plain: boolean;
   /** the key's rows, in order (`CORRIDOR_WORDS.key`): what the accent outline on screen means at this zoom, then the
    *  grey one's; none when no outline is on screen */
@@ -360,7 +377,7 @@ export interface CorridorDraw {
  * the ground drawn) and the key, so the four never disagree.
  */
 export function corridorScene(i: CorridorSceneInput): CorridorScene {
-  const shown = i.corridors.filter(drawn);
+  const shown = i.layer ? i.corridors.filter(drawn) : [];
   const onScreen = shown.filter((c) => i.bounds === null || corridorOnScreen(c, i.bounds));
   const kept = onScreen.filter((c) => c.state === "kept");
   const lo = Math.min(...kept.map((c) => CORRIDOR_ZOOMS[c.detail].minZoom));
@@ -371,7 +388,7 @@ export function corridorScene(i: CorridorSceneInput): CorridorScene {
   const pendingRow = onScreen.some(pending) ? [{ kind: "pending" as const, label: W.pending }] : [];
   return {
     drawn: shown,
-    plain: i.chosen === "satellite" && !i.up && kept.length > 0 && i.zoom >= lo,
+    plain: kept.length > 0 && i.zoom >= lo,
     key: [...keptRow, ...pendingRow],
   };
 }

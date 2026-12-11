@@ -246,7 +246,8 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const gearMarked = method.feed !== null && layers.effective.water === "regulations";
   // (T1411) a phone's saved satellite corridors (none on the web): what the maps outline, whether
   // their pictures are drawn on screen with no connection (the ground in use then), and the key's rows
-  const corridors = useCorridors({ chosen: layers.effective.basemap, imageryUp: imagery.up, front: frontMap });
+  // (T1501) only the Corridors layer draws them
+  const corridors = useCorridors({ layer: layers.effective.corridors, front: frontMap });
   const mm = useMapModes({ tab: mapTab, flowParam, horizon, zoomedOut, paired, statusOk,
                            water: layers.effective.water, groups: layers.effective.groups, infoDepth,
                            basemap: layers.effective.basemap, imageryUp: imagery.up, heldHere: corridors.heldHere, satelliteOff: !satelliteOn,
