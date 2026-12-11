@@ -20,7 +20,6 @@ import { useCoachTarget } from "../CoachMarks";
 import { InSeasonBand, InSeasonLegend, InSeasonPointer } from "./InSeasonYear";
 import { stripTone, soonTone, salmonTone, salmonSoonTone } from "@app/core";
 import { toneColour } from "../tone";
-import { P1_WORDS } from "@app/core";
 import { p1Look } from "./proposal";
 
 export const GAP = 2, H = 10;
@@ -120,34 +119,39 @@ function BarHead({ title, tag, one, word, wordID, tone, palette, titleID, meta, 
   );
 }
 
-/** (0.12.1 proposal T1514 round 3) the answer's column beside the bar (A: left, B: right), one width for every bar of the
- *  block so the bars and the month initials line up: "✕Closed" in the answer face, grown with the text size */
-const P1_ANSWER_W = 120;
+/** (0.12.1 proposal T1514 round 4) the answer's column beside the bar (A: left, B: right), one width for every bar of
+ *  the block so the answers, the bars and the month initials line up: "✕ Closed" in the answer face, grown with the text
+ *  size; the mark in its own slot, so "✓ Open" and "✕ Closed" start their words at one x */
+const P1_ANSWER_W = 124, P1_MARK_W = 24;
 
 /**
- * (T1514 round 3) THE BIG ANSWER ON THE BAR'S ROW. A: the answer and "today · Dec 10" in a column at the bar's left, the
- * bar fills the rest. B: the bar first, the answer at its end (right). C: the answer over the bar at today's mark (the
- * tick runs from it into the bar), kept inside the bar's ends.
+ * (T1514 round 4, owner 12-11: "it repeats date twice but it is same for all calendars. also big text loosk misaligned")
+ * THE BIG ANSWER ON THE BAR'S ROW, no date (the page top's day line says it, once). A: the answer in a fixed column at
+ * the bar's left, centred on the bar; B: the same column at the bar's right end; C: the answer over today's mark, the
+ * bar its full width.
  */
-function P1BarRow({ look, word, wordID, tone, when, todayAt, w, palette, children }: {
-  look: "a" | "b" | "c" | "d"; word: string; wordID: string; tone: string; when: string; todayAt: number; w: number; palette: Palette; children: ReactNode }) {
+function P1BarRow({ look, mark, word, wordID, tone, todayAt, children }: {
+  look: "a" | "b" | "c" | "d"; mark: string; word: string; wordID: string; tone: string; todayAt: number; children: ReactNode }) {
   const scale = useCappedScale();
-  const col = P1_ANSWER_W * scale;
-  const big = <Text testID={wordID} style={[TYPE.answer, { color: tone }]}>{word}</Text>;
-  const whenT = <Text testID="p1514-when" style={[TYPE.metaSemi, { color: palette.sub }]}>{when}</Text>;
+  const big = (
+    <View testID={wordID} accessible accessibilityLabel={`${mark} ${word}`.trim()} style={{ flexDirection: "row", alignItems: "center" }}>
+      <Text style={[TYPE.answer, { color: tone, width: P1_MARK_W * scale }]}>{mark}</Text>
+      <Text style={[TYPE.answer, { color: tone }]}>{word}</Text>
+    </View>
+  );
   if (look === "a" || look === "b") return (
     <View style={{ flexDirection: look === "a" ? "row" : "row-reverse", alignItems: "center", columnGap: SPACE.s3, marginTop: SPACE.s2 }}>
-      <View style={{ width: col, alignItems: look === "a" ? "flex-start" : "flex-end", rowGap: SPACE.s1 }}>{big}{whenT}</View>
+      <View style={{ width: P1_ANSWER_W * scale }}>{big}</View>
       <View style={{ flex: 1 }}>{children}</View>
     </View>
   );
-  // the room around the label shared out by today's place in the year (none measured): Jan 1 at the left end, Dec 31 at
+  // the room around the answer shared out by today's place in the year (none measured): Jan 1 at the left end, Dec 31 at
   // the right, always inside the bar's ends
   return (
     <View style={{ marginTop: SPACE.s2 }}>
       <View style={{ flexDirection: "row", marginBottom: SPACE.s2 }}>
         <View style={{ flexGrow: todayAt, flexShrink: 1 }} />
-        <View style={{ alignItems: "center", flexShrink: 0, maxWidth: "100%" }}>{big}{whenT}</View>
+        <View style={{ flexShrink: 0, maxWidth: "100%" }}>{big}</View>
         <View style={{ flexGrow: 1 - todayAt, flexShrink: 1 }} />
       </View>
       {children}
@@ -221,8 +225,8 @@ export function YearStrip({ strip, dateLabel, palette, title = null, hours = nul
         {/* (T1167) a dated notice's range, over its days */}
         {w > 0 && <InSeasonBand palette={palette} />}
         {w > 0 && <Tick bar={bar} todayAt={strip.todayAt} palette={palette} />}
-      </View>, (l, b) => <P1BarRow look={l} word={keepHeadWord(strip.status, status?.text ?? "")} wordID={`st:${strip.status}`} tone={tone}
-                                    when={when ? P1_WORDS.whenDate(when.text, dateLabel) : dateLabel} todayAt={strip.todayAt} w={w} palette={palette}>{b}</P1BarRow>)}
+      </View>, (l, b) => <P1BarRow look={l} mark={keepHeadWord(strip.status, "")} word={status?.text ?? ""} wordID={`st:${strip.status}`} tone={tone}
+                                    todayAt={strip.todayAt}>{b}</P1BarRow>)}
     </View>
   );
 }
@@ -282,8 +286,8 @@ export function SalmonYearStrip({ strip, todayAt, dateLabel, palette, head = nul
         )}
         {w > 0 && <InSeasonBand palette={palette} />}
         {w > 0 && <Tick bar={bar} todayAt={todayAt} palette={palette} />}
-      </View> : null, (l, b) => <P1BarRow look={l} word={strip.mark + strip.word} wordID={`salmon-strip-st:${strip.status}`} tone={tone}
-                                   when={strip.when ? P1_WORDS.whenDate(strip.when, dateLabel) : dateLabel} todayAt={todayAt} w={w} palette={palette}>{b}</P1BarRow>)}
+      </View> : null, (l, b) => <P1BarRow look={l} mark={strip.mark.trim()} word={strip.word} wordID={`salmon-strip-st:${strip.status}`} tone={tone}
+                                   todayAt={todayAt}>{b}</P1BarRow>)}
     </View>
   );
 }
