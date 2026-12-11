@@ -44,3 +44,4 @@ different apps etc) also add spot by coord too. this is for 0.12.1".
 
 ## Owner
 - [x] 2026-12-10 — Point in search (Q8, A row like a place / B card with 2 buttons / C row plus its own row; web and phone) → "A: row like a place (Recommended)". A. Which formats search reads (decimal, DMS, map links, UTM, plus codes) is still open.
+- [x] 2026-12-10 — Point formats (Q11: A decimal, DMS, map links / B A + UTM / C B + plus codes / D decimal and DMS only) → "C: B plus plus codes". C.

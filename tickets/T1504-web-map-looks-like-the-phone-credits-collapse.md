@@ -35,3 +35,4 @@ Also text attribution should be collapsible maybe? Idk what is allowed in licens
 
 ## Owner
 - [x] 2026-12-10 — Credits (Q1, pictures of Today / A always shown / B folds to (i) / C solid strip, web 390 and 320x568, branch `proposal/0121-p2`) → "do A but make sure the i looks better then option you sent". A = the credits row under the key and the switch, always shown. Open: which "i" he means (A has none); asked back in round 2.
+- [x] 2026-12-10 — Which "i" (Q12) → "B's fold, with a better i". So the credits are B (they show, then fold to an "i" after 5 s or the first press) with a better-looking "i"; the "i" looks come in round 3.
