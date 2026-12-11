@@ -14,3 +14,6 @@ export declare function usePrewarmRegs(loader: ReleaseLoader | null): void;
  * nothing unasked).
  */
 export declare function usePrewarmRuns(source: RunTimingSource | null | undefined, paired: boolean): void;
+
+/** (T1535) The water-facts and lake files read while the reader looks at the map. A phone (`prewarm.native.ts`): idle, seconds after the release is up. The web: nothing. */
+export declare function usePrewarmFacts(loader: ReleaseLoader | null): void;

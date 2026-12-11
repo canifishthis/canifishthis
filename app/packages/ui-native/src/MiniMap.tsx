@@ -14,6 +14,7 @@ import { useHeldStep } from "./heldMap";
 import { PausedMap } from "./PausedMap";
 import { Map, type Camera, type MapProps, type TileEndpoints } from "@app/map";
 import { mapError } from "@app/ui";
+import { openProbe } from "@app/data";
 import { TYPE } from "./type";
 import { useSwipeShield } from "./ViewSwipe";
 import { usePaneMap } from "./shell/paneReveal";
@@ -75,7 +76,9 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
   const scrollHold = usePageScrollHold();
   const shield = { ...swipeShield, onTouchStart: (e: GestureResponderEvent) => { swipeShield.onTouchStart?.(); scrollHold.onTouchStart?.(e); } };
   // (T508) in a held pane (a water's Conditions view opened over the map), the pane waits for this map to draw
-  const onDrawn = usePaneMap();
+  const heldDrawn = usePaneMap();
+  // (T1535) test bed only: each time the map says it drew, on the device clock
+  const onDrawn = openProbe.on() ? () => { openProbe.stamp("map drawn"); heldDrawn?.(); } : heldDrawn;
   // (T1386) the owner's Mapbox switch: the paused card where the map would be
   const held = useHeldStep();
   return (

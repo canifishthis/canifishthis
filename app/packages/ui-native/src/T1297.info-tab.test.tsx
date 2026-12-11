@@ -207,3 +207,22 @@ describe("(T1332 review) the pinned map names only groups the style lets a scree
     expect(Object.keys(DEPTH_CARD_GROUPS).filter((g) => !toggleable.has(g))).toEqual([]);
   });
 });
+
+describe("(T1506, T1535) a charted lake's map keeps its place from the first frame", () => {
+  it("stands a plain box of the map's height where the map will be until the lake's box is read, then the map takes its place", async () => {
+    let give: (b: typeof BOX) => void = () => undefined;
+    const slow = { ...source("lake", [12]), waterBox: () => new Promise<typeof BOX>((r) => { give = r; }) };
+    mount(slow as never);
+    const space = await screen.findByTestId("info-depth-map-space");
+    expect(screen.queryByTestId("info-depth-map")).toBeNull();
+    expect(space.getAttribute("style") ?? "").toContain("168");
+    give(BOX);
+    expect(await screen.findByTestId("info-depth-map")).toBeTruthy();
+    expect(screen.queryByTestId("info-depth-map-space")).toBeNull();
+  });
+  it("a lake with no chart has no space held", async () => {
+    mount(source("lake", [99]), { lakes: { file: "ready", facts: FACTS } });
+    await screen.findByTestId("info-tiles").catch(() => null);
+    expect(screen.queryByTestId("info-depth-map-space")).toBeNull();
+  });
+});

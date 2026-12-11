@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, renderHook } from "@testing-library/react";
-import { usePrewarmRuns } from "./prewarm.native";
+import { usePrewarmFacts, usePrewarmRuns } from "./prewarm.native";
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
@@ -32,5 +32,26 @@ describe("T1013 usePrewarmRuns (phone)", () => {
     unmount();
     vi.advanceTimersByTime(10_000);
     expect(latest).not.toHaveBeenCalled();
+  });
+});
+
+describe("T1535 usePrewarmFacts (phone)", () => {
+  it("reads the water-facts and lake files once, idle after the release is up; nothing once the screen is gone", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("requestIdleCallback", (f: () => void) => setTimeout(f, 0) as unknown as number);
+    vi.stubGlobal("cancelIdleCallback", (id: number) => clearTimeout(id));
+    const loader = { waterFacts: vi.fn(async () => null), lakes: vi.fn(async () => null) };
+    const { unmount } = renderHook(() => usePrewarmFacts(loader as never));
+    vi.advanceTimersByTime(3_000);
+    expect(loader.waterFacts).not.toHaveBeenCalled();     // the regulations' prewarm and the map's first paint go first
+    vi.advanceTimersByTime(4_000);
+    expect(loader.waterFacts).toHaveBeenCalledTimes(1);
+    expect(loader.lakes).toHaveBeenCalledTimes(1);
+    unmount();
+    const again = { waterFacts: vi.fn(async () => null), lakes: vi.fn(async () => null) };
+    const second = renderHook(() => usePrewarmFacts(again as never));
+    second.unmount();
+    vi.advanceTimersByTime(10_000);
+    expect(again.waterFacts).not.toHaveBeenCalled();
   });
 });
