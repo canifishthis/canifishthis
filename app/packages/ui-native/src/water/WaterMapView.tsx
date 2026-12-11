@@ -201,6 +201,10 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                      if (vm && (vm.selected.includes(sid) || vm.water.includes(sid))) act({ type: "section", sid });
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
                    }} />
+        {/* (T1502) the satellite's own place: a download button in the rail (the whole-water button is gone, T1497) */}
+        {dv && !save.panel && save.rail && (
+          <View style={{ position: "absolute", right: 10, bottom: 10 }}>{save.rail}</View>
+        )}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}
         {!kept && vm?.pop && <MarkPop vm={vm} palette={palette} act={act} />}
       </View>
