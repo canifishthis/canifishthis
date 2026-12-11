@@ -29,3 +29,15 @@ SDK, then $4 per 1,000.
 ## Acceptance
 The owner gets a warning at each mark in a staging run with a fake count, and the kill switch turns the Mapbox map off
 on a test build. Severity: cost guard. Size: M. Owner: the marks, a yes on the kill switch's wording.
+
+## Owner
+
+- [x] 2026-12-11 — How the worker counts map users (Mapbox has no usage API a program can read): ticks with no id /
+  a random install id / ticks with lower marks → "Random install id". So the privacy policy and the store data-safety
+  answers change (a sensitive change, W69). Marks stay at the 25 / 50 / 75 % default.
+- [ ] 2026-12-11 — What the kill switch does on phones (Mapbox bills a monthly user for VIEWING a map, not only for
+  its tiles) → "could we have a certain number of certificates or something that r2 gives out to downloads (each new
+  download) we can manage that lets us know how many have been installed and if it gets dire straiughts we could block
+  map loading all together with that? later we could add maplibre fallback or something but that seems bloated unless
+  it becomes an issue. idk what doi you think?" Claude's proposal back (the install id is the certificate; steps:
+  satellite off, new installs get no map, all maps paused; offline keeps the last answer): confirmation asked.
