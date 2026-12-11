@@ -38,6 +38,7 @@ from pipeline.common.registry_kinds import area_key
 from pipeline.common.utils.wsc import trim_wsc   # noqa: F401  (used by the moved body)
 from pipeline.common.utils import wsc as _wsc
 from pipeline.common import tolerances as _tol
+from pipeline.atlas.reach.water_kind import sorted_set
 from pipeline.common.tolerances import meets_at
 
 #: Basins answered from the graph, per graph object — a sub-basin is a full scan of the graph. The
@@ -910,16 +911,20 @@ def _waters(g, section_ids) -> list[str]:
     the water it is scoped to is exactly what a reader needs to check, and exactly what the extent
     text hides."""
     by_name: dict[str, float] = {}
-    from pipeline.atlas.reach.water_kind import frozen_map
+    from pipeline.atlas.reach.water_kind import by_content, frozen_map
     nl = frozen_map(g, "name_length", lambda: {
         nid: ((n.display_name or "").strip() or "(unnamed)", n.length_m or 0.0) for nid, n in g.nodes.items()})
     if nl is not None:                      # T1493 s13: the same sums, one lookup a section
-        get = nl.get
-        for nid in section_ids:
-            t = get(nid)
-            if t is not None:
-                by_name[t[0]] = by_name.get(t[0], 0.0) + t[1]
-        return [n for n, _ in sorted(by_name.items(), key=lambda kv: (-kv[1], kv[0]))]
+        def waters():
+            get = nl.get
+            for nid in section_ids:
+                t = get(nid)
+                if t is not None:
+                    by_name[t[0]] = by_name.get(t[0], 0.0) + t[1]
+            return [n for n, _ in sorted(by_name.items(), key=lambda kv: (-kv[1], kv[0]))]
+        if isinstance(section_ids, (set, frozenset)):     # (T1530) a set's answer, remembered by its content
+            return list(by_content(g, section_ids, "waters", waters))
+        return waters()
     for nid in section_ids:
         n = g.nodes.get(nid)
         if n is None:
@@ -1259,8 +1264,11 @@ def resolve_extent(reg, g, covered_ids: list[str], ex: dict,
             wide &= inside
         river = sec
         sec = sec | wide
-        d = {"sections": sorted(_limited(sec)), "unclassified": [], "ambiguous_cut": [],
-             "window": None, "cuts": [], "waters": _waters(g, _limited(river))}
+        lim = _limited(sec)
+        # (T1530) sorted once per set of sections (`by_content`: the same big sets come back rule after rule)
+        d = {"sections": sorted_set(lim), "unclassified": [],
+             "ambiguous_cut": [], "window": None, "cuts": [],
+             "waters": _waters(g, _limited(river))}
         if wide:
             d["widened"] = sorted(_limited(wide))
         if not d["sections"]:

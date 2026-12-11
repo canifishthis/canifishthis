@@ -81,6 +81,33 @@ def frozen_map(graph, name: str, build):
     return got
 
 
+#: (T1530) a section set smaller than this is computed afresh (its frozenset key costs about what it saves)
+BY_CONTENT_MIN = 5000
+
+
+def by_content(graph, items, tag: str, compute):
+    """(T1530) `compute()` of a section set, remembered by the set's CONTENT while `graph` is frozen (`frozen`): the
+    reach asks the same answers of the same sets again and again (the whole province 88 times, 96% of the 242 M
+    sections `extent._waters` walked were a set it had seen). `compute` must depend on the set's members only, never on
+    their order or repeats; the caller hands out a copy of a mutable answer. Not frozen, or a small set: computed."""
+    memo = frozen_map(graph, "by_content", dict) if graph is not None else None
+    if memo is None or len(items) < BY_CONTENT_MIN:
+        return compute()
+    key = items if isinstance(items, frozenset) else frozenset(items)
+    hit = memo.get(key)
+    if hit is None:
+        hit = memo[key] = {}
+    if tag not in hit:
+        hit[tag] = compute()
+    return hit[tag]
+
+
+def sorted_set(items) -> list:
+    """(T1530) `sorted(items)` of a set of sections, a new list; while a graph is frozen, sorted once per set content
+    (`by_content`): sorting is a function of the members alone."""
+    return list(by_content(_FROZEN[0], items, "sorted", lambda: sorted(items)))
+
+
 def kind_of(graph, registry, section_id: str) -> str:
     """THE WATER KIND OF A SECTION for every regulation: the kind of the registry item that owns
     it (`stream`, `lake`, `wetland`), else the graph node's. '' when the graph has no such

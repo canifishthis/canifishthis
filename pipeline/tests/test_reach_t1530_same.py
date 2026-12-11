@@ -126,3 +126,26 @@ def test_json_strs_escapes_every_character_as_json_dumps():
         xs = ["a" + chr(c), "b"]
         for ascii_ in (True, False):
             assert io._json_strs(xs, ascii_) == json.dumps(xs, ensure_ascii=ascii_, separators=(",", ":")), (c, ascii_)
+
+
+def test_by_content_memos_return_what_the_plain_calls_return(monkeypatch):
+    """`_waters`, `lower_bound_cuts` and `sorted_set` remembered by set content (threshold lowered so the small graph
+    uses the memo): each call, a hit or a miss, equals the call with nothing frozen, and hands out its own list. Lengths
+    are exact binary fractions: a set's float sum depends on its iteration order (PYTHONHASHSEED) with or without the
+    memo, which is not what this pins."""
+    from pipeline.atlas.reach import extent, water_kind
+    monkeypatch.setattr(water_kind, "BY_CONTENT_MIN", 1)
+    rnd = random.Random(11)
+    nodes = {f"n{i}": SimpleNamespace(kind="stream", blk=rnd.choice(["b1", "b2"]), display_name=rnd.choice(
+        ["A Creek", "B River", "", None, " C Lake "]), length_m=rnd.choice([None, 0.5, 0.25, 3.0, 1024.0]),
+        lower_bound=SimpleNamespace(route_measure=float(rnd.randint(0, 9)))) for i in range(300)}
+    g = SimpleNamespace(nodes=nodes)
+    sets = [set(rnd.sample(sorted(nodes), rnd.randint(1, 200))) for _ in range(12)]
+    plain = [(extent._waters(g, s), lower_bound_cuts(g, s), sorted(s)) for s in sets]
+    with frozen(g, None):
+        for _ in range(3):                                   # misses, then hits
+            for s, want in zip(sets, plain):
+                got = (extent._waters(g, set(s)), lower_bound_cuts(g, sorted(s)), water_kind.sorted_set(set(s)))
+                assert got == want
+                got[2].append("x")                           # a caller's edit never reaches the memo
+    assert water_kind.sorted_set(sets[0]) == sorted(sets[0])  # nothing frozen: plain
