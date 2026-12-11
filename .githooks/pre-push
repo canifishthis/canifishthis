@@ -9,6 +9,11 @@
 set -eu
 root=$(git rev-parse --show-toplevel)
 main=$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd -P)
+# (T1493) a tree with none of the repo's code (the `notes` branch: restart pages only) has no T0 check to run; core.hooksPath
+# may be the main checkout's absolute .githooks, so this hook runs there too. Said, then skipped; a code branch is checked.
+if [ ! -f "$root/scripts/before_push.py" ] && [ ! -d "$root/app" ] && [ ! -d "$root/scripts" ]; then
+  echo "pre-push: $root holds none of the repo's code (a notes-only branch): no T0 check here" >&2; exit 0
+fi
 py=${PIPELINE_PY:-}
 if [ -z "$py" ]; then
   for c in "$root/.venv/bin/python" "$main/.venv/bin/python"; do
