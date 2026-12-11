@@ -171,7 +171,8 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
     return () => ro.disconnect();
   }, [refs.host]);
   const mapWidth = boxWidth || window.innerWidth;
-  const row = footRow(insetBottom, NO_ENGINE_CREDITS.logo, { width: mapWidth - insetLeft, badge: badgeShown(basemap), small: !!(creditsChip || cornerButton) });
+  // (T1497) the credits row stands under the foot line, at the map's own foot (the line keeps `creditRow` for it): not lifted by `insetBottom`
+  const row = footRow(0, NO_ENGINE_CREDITS.logo, { width: mapWidth - insetLeft, badge: badgeShown(basemap), small: !!(creditsChip || cornerButton) });
   const vars = useMemo(() => ({
     "--map-ink": furniture.ink,
     "--map-card": furniture.card,

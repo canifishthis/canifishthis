@@ -1,10 +1,12 @@
 # T1498 — Every map key draws right: its words, inside its box, not over the switch or the tab bar
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS — left (Claude): second-agent review of the L2 PR (branch feat/T1497-map-chrome-picks), then merge and the phone pictures on the internal rc
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1498 | map keys on every tab: words shown, one row per item, the box holds its items, nothing over the switch | OPEN | — | all |
+| T1498 | map keys on every tab: words shown, one row per item, the box holds its items, nothing over the switch | IN PROGRESS — L2 feat/T1497-map-chrome-picks | feat/T1497-map-chrome-picks | review, merge, phone pictures on the internal rc |
+
+**Built (0.12.1 sweep, lane L2):** Built in the same PR: Key button B (three bars in the colours of the map shown now: Rules, Salmon, Flow, Level, Temp, Change, Runs, Depth); the word "Key" in ink beside them from a 360 px window up, bars only under it. The key card's layout bugs (words cut, box short of its items) are not in this PR.
 
 Source: owner 2026-12-09, on two phone screenshots of 0.12.0 Play internal (versionCode 52), verbatim:
 - Conditions: "This is for 0.12.1 too along with no text on keys." Read as a bug: the Conditions key (Change mode,

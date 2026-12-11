@@ -77,7 +77,7 @@ describe("(T688) a wholly tidal water's Map view", () => {
   it("a water that is not wholly tidal keeps its parts (the Coquitlam as released)", async () => {
     held.store = real;
     mount(1);
-    await waitFor(() => expect(screen.queryByTestId("water-map-where")).not.toBeNull(), { timeout: 20_000 });
+    await waitFor(() => expect(screen.queryByTestId("water-map-steps")).not.toBeNull(), { timeout: 20_000 });
     expect([screen.queryByTestId("water-map-tidal"), screen.queryByTestId("water-map-status")]).toEqual([null, null]);
   }, 30_000);
 });

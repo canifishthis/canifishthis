@@ -33,12 +33,12 @@ const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[
 
 /** Every horizontal spacing a view may set, and what it is. Keyed `file: prop: value`, in file order. */
 const LISTED: Record<string, string> = {
-  "water/WaterMapView.tsx: right: 10": "the whole-water icon button's place over the canvas (an overlay)",
+  "water/WaterMapView.tsx: right: 10": "the mark pop / chooser card's place over the canvas (an overlay)",
   "water/WaterMapView.tsx: paddingHorizontal: SPACE.s2": "a ▼ / ▲ step button's inside",
   "water/WaterMapView.tsx: left: 10": "the mark pop / chooser card's place over the canvas (an overlay)",
-  "water/WaterMapView.tsx: right: 10#2": "the mark pop / chooser card's place over the canvas (an overlay)",
   "water/WaterMapView.tsx: paddingLeft: 12": "the mark pop / chooser card's inside",
   "water/WaterMapView.tsx: paddingRight: 6": "the mark pop / chooser card's inside (its × button's slot)",
+  "water/LeaveSheet.tsx: paddingHorizontal: SPACE.s4": "(T1483) the Go to X? confirm sheet's inside (a <Sheet>, over the map, not a view's gutter)",
 };
 const SPACING = /\b(?:(?:padding|margin)(?:Horizontal|Left|Right|Start|End)?|left|right|start|end)\s*:\s*[^,}\s]+/g;
 
@@ -68,7 +68,7 @@ const sources = (ps: string[]) => Object.fromEntries(ps.map((p) => [p, read(p)])
 
 describe("T44 house: the water frame owns the layout every view shares", () => {
   it("the views are the ones named (a new file under water/ is one)", () => {
-    expect(VIEWS).toEqual(["regs/RegsScreen.tsx", "water/WaterMapView.tsx", "WaterScreen.tsx", "WaterViews.tsx"].sort());
+    expect(VIEWS).toEqual(["regs/RegsScreen.tsx", "water/LeaveSheet.tsx", "water/WaterMapView.tsx", "WaterScreen.tsx", "WaterViews.tsx"].sort());
   });
 
   it("no view draws a FaceBar, names a width of its own, or sets a gutter that is not listed", () => {

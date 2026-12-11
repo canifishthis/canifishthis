@@ -3,7 +3,8 @@
  * menus briefly close at bottom and cause a flash of a resize then rerender") A STEP ON A WATER'S MAP CHANGES THE BAR IN
  * PLACE, through the real Shell on the regs fixture release. ▼ from the Chilliwack's mouth part goes on into the Vedder
  * (`onCross`: a water whose group is not read yet) and ▲ comes back; a step inside one water (the Coquitlam) is the
- * plain case. Across every step: no element of the bar (the steps, the name, "Show regulations", the bar itself) is ever
+ * plain case. A step into another water asks first (T1483, "Go to <water>?"): the test presses Go. Across every step: no
+ * element of the bar (the steps, "Show regulations", the bar itself) is ever
  * removed — the same DOM nodes throughout, so the same block at the same height — the loading line is never drawn, the
  * map is never remounted and is never handed an empty part or another inset, and the water's page (its back row, the
  * Map view) stays mounted. Before the fix the cross drew the bar's loading state for the read: every control removed,
@@ -17,9 +18,9 @@ import { useEffect } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Text } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { makeFixtureSource } from "@app/data/fixture";
+import { makeReleaseSource } from "@app/data/release";
 import type { ItemId } from "@app/data";
-import { nameUnder, partName, partWhere } from "@app/core";
+import { partName, partWhere, placeLine } from "@app/core";
 import { loadWaterGroup, openRegsStore } from "@app/data/regs";
 import { HOME, openWater, reduce, type Route } from "@app/ui";
 import { LIGHT } from "./theme";
@@ -43,17 +44,21 @@ beforeAll(() => {
 });
 
 /** The bar and the page around it: none of these may ever leave the DOM during a step. */
-const KEPT = ["water-map-bar", "water-map-where", "water-map-name", "water-map-step-down", "water-map-step-up",
+const KEPT = ["water-map-bar", "water-map-step-down", "water-map-step-up",
               "water-map-regs", "water-map", "water-back"] as const;
+/** (T1483) the place the title says for a group's part: "From A to B" by its ends, the water's own line for a water of one part */
+const placeOf = (g: Parameters<typeof partName>[0], i: number) => g.parts.length === 1 ? partWhere(g, i) : placeLine(partName(g, i));
 const settle = () => act(() => new Promise((r) => setTimeout(r, 300)));
 
+// (T1483) the title says the part's place only under a water's name, so the water is named from the release itself
 async function stepsDraw(init: Route, steps: readonly ("up" | "down")[]) {
+  const lined = openRegsFixtureWithLines();
   render(
     <GestureHandlerRootView>
-      <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
-             loader={openRegsFixtureWithLines()} tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={init} />
+      <Shell source={makeReleaseSource(lined)} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+             loader={lined} tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={init} />
     </GestureHandlerRootView>);
-  await waitFor(() => expect(screen.getByTestId("water-map-where")).toBeTruthy(), { timeout: 20_000 });
+  await waitFor(() => expect(screen.getByTestId("water-place")).toBeTruthy(), { timeout: 20_000 });
   await settle();
   const nodes = KEPT.map((id) => screen.getByTestId(id));
   const mounted = map.mounts;
@@ -69,23 +74,30 @@ async function stepsDraw(init: Route, steps: readonly ("up" | "down")[]) {
       for (const n of r.removedNodes) lost.push(...ids(n).filter((i): i is string => !!i && (KEPT as readonly string[]).includes(i)));
       for (const n of r.addedNodes) {
         if (ids(n).includes("water-map-status")) loadingDrawn = true;
-        if (n instanceof Element && (n.matches("[role=dialog]") || n.querySelector("[role=dialog]"))) dialogs += 1;
+        // (T1483) the leave sheet a step into another water opens is asked for; any other card over the map is not
+        if (n instanceof Element && (n.matches("[role=dialog]") || n.querySelector("[role=dialog]")) && !ids(n).includes("water-map-leave")) dialogs += 1;
       }
     }
   });
   seen.observe(document.body, { childList: true, subtree: true });
-  const wheres: string[] = [];
-  const names: string[] = [];
+  const places: string[] = [];
+  const asked: boolean[] = [];
   for (const dir of steps) {
     await act(async () => { fireEvent.click(screen.getByTestId(`water-map-step-${dir}`)); });
     await settle();
-    wheres.push(screen.getByTestId("water-map-where").textContent ?? "");
-    names.push(screen.getByTestId("water-map-name").textContent ?? "");
+    // (T1483) a step into another water asks first: nothing has moved until Go
+    const ask = screen.queryByTestId("water-map-leave");
+    asked.push(ask !== null);
+    if (ask) {
+      await act(async () => { fireEvent.click(screen.getByTestId("water-map-leave-go")); });
+      await settle();
+    }
+    places.push(screen.getByTestId("water-place").textContent ?? "");
   }
-  dialogs += screen.queryAllByRole("dialog").length;
+  dialogs += screen.queryAllByRole("dialog").filter((d) => !d.querySelector("[data-testid=water-map-leave]")).length;
   seen.disconnect();
   return {
-    wheres, names, lost, loadingDrawn, dialogs,
+    places, asked, lost, loadingDrawn, dialogs,
     sameNodes: KEPT.filter((id, i) => screen.getByTestId(id) !== nodes[i]),
     remounted: { mounts: map.mounts - mounted, unmounts: map.unmounts },
     // every render of the map during the steps: always a part framed and lit, the insets never moved
@@ -101,8 +113,7 @@ describe("(T731) a step on a water's map changes the bar in place", () => {
     const out = await stepsDraw(reduce(HOME, openWater({ item: "gnis:8634" as ItemId, part: 0, view: "map" })), ["down", "up"]);
     expect(out).toEqual({
       // (T768) the places come from each water's own group: the Vedder's top part, the Chilliwack's first
-      wheres: [partWhere(vedder, vedder.parts.length - 1), partWhere(chw, 0)],
-      names: out.names, lost: [], loadingDrawn: false, dialogs: 0, sameNodes: [], remounted: { mounts: 0, unmounts: 0 }, unlit: 0,
+      places: [placeOf(vedder, vedder.parts.length - 1), placeOf(chw, 0)], asked: [true, true], lost: [], loadingDrawn: false, dialogs: 0, sameNodes: [], remounted: { mounts: 0, unmounts: 0 }, unlit: 0,
       insets: [out.insets[0]],
     });
   });
@@ -111,8 +122,7 @@ describe("(T731) a step on a water's map changes the bar in place", () => {
     const coq = await loadWaterGroup(await openRegsStore(openRegsFixtureWithLines()), "gnis:19986");
     const out = await stepsDraw(reduce(HOME, openWater({ item: "gnis:19986" as ItemId, part: 1, view: "map" })), ["up", "down"]);
     expect(out).toEqual({
-      wheres: [partWhere(coq, 1), partWhere(coq, 0)],
-      names: out.names, lost: [], loadingDrawn: false, dialogs: 0, sameNodes: [], remounted: { mounts: 0, unmounts: 0 }, unlit: 0,
+      places: [placeOf(coq, 1), placeOf(coq, 0)], asked: [false, false], lost: [], loadingDrawn: false, dialogs: 0, sameNodes: [], remounted: { mounts: 0, unmounts: 0 }, unlit: 0,
       insets: [out.insets[0]],
     });
   });
@@ -136,10 +146,8 @@ describe("(T731) a step on a water's map changes the bar in place", () => {
                                 ["up", "up", "up", "up", "down", "down", "down", "down"]);
     const walk = [1, 2, 3, 4, 3, 2, 1, 0];
     expect(out).toEqual({
-      wheres: walk.map((i) => partWhere(g, i)),
-      // the bar draws a part's name under its water's (T1140 "Drop the repeat": the side channel inside the Reserve is
-      // "Inside Skeena River Eco Reserve" there), as the map's view does (waterMap `shown`)
-      names: walk.map((i) => nameUnder(partWhere(g, i), partName(g, i))),
+      // the title says a part's place ("From A to B"; the side channel inside the Reserve is "Inside Skeena River Eco Reserve")
+      places: walk.map((i) => placeOf(g, i)), asked: walk.map(() => false),
       lost: [], loadingDrawn: false, dialogs: 0, sameNodes: [], remounted: { mounts: 0, unmounts: 0 }, unlit: 0,
       insets: [out.insets[0]],
     });

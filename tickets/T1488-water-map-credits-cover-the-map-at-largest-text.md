@@ -1,10 +1,12 @@
 # T1488 — A water's Map tab: the map credits grow with text size and cover the map
 
-Status: OPEN — 0.12.1 (owner 2026-12-09)
+Status: IN PROGRESS — left (Claude): second-agent review of the L2 PR (branch feat/T1497-map-chrome-picks), then merge and the phone pictures on the internal rc
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1488 | A water's Map tab: the map credits grow with text size and cover the map | OPEN | — | all (Claude): credits small and at the edge at every text size |
+| T1488 | A water's Map tab: the map credits grow with text size and cover the map | IN PROGRESS — L2 feat/T1497-map-chrome-picks | feat/T1497-map-chrome-picks | review, merge, phone pictures on the internal rc |
+
+**Built (0.12.1 sweep, lane L2):** Built in the same PR (see T1483): the whole-water button is gone, and the credits are one row under the key and switch at the map's foot, so they no longer wrap over the small map at a large text size.
 
 Source: T1481 UI sweep, 2026-12-09, Android (n1_pixel_b, 0.12.0 batch 4) at font scale 2.0, display size large
 (`T1488-files/android-font2-water-map-credits.jpg`). Coquitlam River, Map tab: "© Mapbox © OpenStreetMap ·

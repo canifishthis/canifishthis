@@ -319,6 +319,8 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/spot/SpotMenu.tsx#SpotMenu: takes onClose",
       "packages/ui-native/src/spot/SpotPage.tsx#SpotPage: draws SpotPage",
       "packages/ui-native/src/spot/VisitPage.tsx#VisitPage: draws VisitPage",
+      // (T1483) "Go to X?" confirm sheet: a <Sheet> (registered back layer); back is Stay
+      "packages/ui-native/src/water/LeaveSheet.tsx#LeaveSheet: draws LeaveSheet",
       "packages/ui-native/src/water/WaterMapView.tsx#Head: takes onClose",
       "packages/ui-native/src/water/WaterMapView.tsx#MarkPop: a dialog",
     ]);

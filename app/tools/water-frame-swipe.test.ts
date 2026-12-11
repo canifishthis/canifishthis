@@ -94,7 +94,7 @@ function where(view: View3): Record<string, number | string> {
 
 const READY: Record<View3, () => unknown> = {
   Regulations: () => screen.queryByTestId("keep-tab"), Conditions: () => screen.queryAllByRole("radiogroup")[0],
-  Info: () => screen.queryByTestId("water-info"), Map: () => screen.queryByTestId("water-map-where"),
+  Info: () => screen.queryByTestId("water-info"), Map: () => screen.queryByTestId("water-map-regs"),
 };
 const VIEW_KEY: Record<View3, string> = { Regulations: "regs", Conditions: "conditions", Info: "info", Map: "map" };
 

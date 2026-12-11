@@ -1,10 +1,12 @@
 # T1497 — The Mapbox logo and the map credits sit under the key and the mode switch
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS — left (Claude): second-agent review of the L2 PR (branch feat/T1497-map-chrome-picks), then merge and the phone pictures on the internal rc
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1497 | the Mapbox logo + credits line under the map key and the Flow/Level/Temp/Change switch, not mid-map | OPEN | — | proposal pictures, owner pick, build |
+| T1497 | the Mapbox logo + credits line under the map key and the Flow/Level/Temp/Change switch, not mid-map | IN PROGRESS — L2 feat/T1497-map-chrome-picks | feat/T1497-map-chrome-picks | review, merge, phone pictures on the internal rc |
+
+**Built (0.12.1 sweep, lane L2):** Built (PR feat/T1497-map-chrome-picks): the folded credits mark is a drawn one-tone square "i" (`foldMarkColour`: ink on the normal map, flips in dark; white on satellite); the credits row stands under the key and the switch on every map tab.
 
 Source: owner 2026-12-09, on a phone screenshot of the Conditions map (Harrison River, Change mode; 0.12.0 Play
 internal, versionCode 52), verbatim: "I think here the attribution and mapbox logo should live under key and the

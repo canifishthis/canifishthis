@@ -439,8 +439,8 @@ export interface MapProps {
    */
   cornerHeight?: number;
   /**
-   * (T275) How much of the map's bottom a block drawn over it covers (the legend), in px: the credits (attribution) and the
-   * scale are lifted above it. Only those two move: the map's size and camera never do. 0 when absent.
+   * (T275) How much of the map's bottom a block drawn over it covers (the legend), in px: the web's scale is lifted above it.
+   * (T1497) The credits row is NOT lifted by it: it stands under the foot line, at the map's own foot. The map's size and camera never move. 0 when absent.
    */
   insetBottom?: number;
   /**

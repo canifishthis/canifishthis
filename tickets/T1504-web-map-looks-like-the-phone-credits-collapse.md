@@ -1,10 +1,12 @@
 # T1504 — The web map looks like the phone's Mapbox map; its credits may collapse where the licences allow
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS — left (Claude): second-agent review of the L2 PR (branch feat/T1497-map-chrome-picks), then merge and the phone pictures on the internal rc
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1504 | the web map (MapLibre, Esri satellite) drawn like the phone's Mapbox map; a collapsible credits line within the licences | OPEN | — | Esri's rule unread, pictures, owner pick, build |
+| T1504 | the web map (MapLibre, Esri satellite) drawn like the phone's Mapbox map; a collapsible credits line within the licences | IN PROGRESS — L2 feat/T1497-map-chrome-picks | feat/T1497-map-chrome-picks | review, merge, phone pictures on the internal rc |
+
+**Built (0.12.1 sweep, lane L2):** Built in the same PR: credits B (shown, then fold to the "i" after 5 s or the first press on the page; the "i" shows them again; an open card is never folded). Not in this PR: part 1 (the web drawn like the phone's Mapbox map: needs a later wave); the phone has no page-wide first-press fold (the 5 s timer only); Esri's rule on folding "Powered by Esri" is still unread.
 
 Source: owner 2026-12-09, verbatim: "Make webapp powered by eari look like mapbox appearance to keep it consistent.
 Also text attribution should be collapsible maybe? Idk what is allowed in license." ("eari" read as Esri.)

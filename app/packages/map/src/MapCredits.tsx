@@ -9,12 +9,16 @@
  * carries it credits the data.
  *
  * THE OPEN CARD is a Modal (T729), centred over everything, never under the legend.
+ * (T1497, T1504, owner 2026-12-10 "B's fold, with a better i") THE WORDS SHOW WHEN THE MAP OPENS, THEN FOLD into a one-tone square "i"
+ * (after `CREDITS_FOLD_MS` or the first press on the page, where the page has a document; OpenStreetMap's rule allows both, and "the user
+ * must still be able to find the licence information"): the "i" opens the words again. The "i" is DRAWN (a dot over a stem), one tone, no
+ * halo: ink on the normal map, white on satellite (`foldMarkColour`). The row stands UNDER the key and the switch (`GEOMETRY.creditRow`).
  * The map UI rule: square corners, a card, our type, no loose text.
  */
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { IMAGERY } from "@app/core";
-import { GEOMETRY, type FootRow } from "./chrome";
+import { CREDITS_FOLD_MS, IMAGERY, MAP_CHROME_WORDS } from "@app/core";
+import { foldMarkColour, GEOMETRY, type FootRow } from "./chrome";
 import { badgeShown, creditLines, linkAt, type CreditPart, type MapAt } from "./credits";
 import type { Look } from "./look";
 import type { MapChrome } from "./map-props";
@@ -61,6 +65,21 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
   onLongPress?: (() => void) | undefined;
 }) {
   const [on, setOn] = useState(false);
+  // (T1497) shown first, folded after `CREDITS_FOLD_MS` or the first press on the page; the "i" shows them again (and they fold again the same way)
+  const [folded, setFolded] = useState(false);
+  useEffect(() => {
+    if (folded || on) return;
+    const t = setTimeout(() => setFolded(true), CREDITS_FOLD_MS);
+    const d = (globalThis as { document?: { addEventListener: (k: string, f: (e: { target?: unknown }) => void) => void; removeEventListener: (k: string, f: (e: { target?: unknown }) => void) => void } }).document;
+    // a press on the credit words themselves is the reader opening the card: it must not fold them first (the OSM licence stays findable)
+    const fold = (e: { target?: unknown }) => {
+      const t = e.target as { closest?: (s: string) => unknown } | null | undefined;
+      if (t?.closest?.('[data-testid="map-credits-line"]')) return;
+      setFolded(true);
+    };
+    d?.addEventListener("pointerdown", fold);
+    return () => { clearTimeout(t); d?.removeEventListener("pointerdown", fold); };
+  }, [folded, on]);
   const requestClose = useBackLayer(on, () => setOn(false));
   // (T729) THE CARD DESCRIBES THE LOOK IT WAS OPENED ON: a tab change (Map, Conditions, Runs) changes the look, and the card
   // goes with it, scrim and all. One rule: if the card is not what the reader asked for, nothing of it is in the tree
@@ -71,13 +90,31 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
   const G = GEOMETRY;
   const { width, height } = useWindowDimensions();
   const badge = badgeShown(look.basemap);
+  const tone = foldMarkColour(look.basemap, chrome.ink);
   // (T729) the card's spacing from the window's edge, its own (not the chip's grid)
   const EDGE = 8;
   return (
     <>
-      <PrintedCredit words={words} chrome={chrome} right={row.wordsRight} foot={row.wordsBottom}
-                     maxWidth={Math.max(G.wordsMin, (mapWidth || width) - insetLeft - row.wordsLeft - row.wordsRight)}
-                     open={on} onPress={() => setOn((v) => !v)} onLongPress={onLongPress} />
+      {folded ? (
+        // (T1497) a 44 px press target (MIN_HIT) round the 28 px mark, which stands at the row's foot
+        <Pressable testID="map-credits-fold" accessibilityRole="button" accessibilityLabel={MAP_CHROME_WORDS.creditsFold} aria-expanded={false}
+                   onPress={() => setFolded(false)}
+                   style={{ position: "absolute", right: row.wordsRight - (44 - G.chip) / 2, bottom: row.badgeBottom, width: 44, height: 44,
+                            alignItems: "center", justifyContent: "flex-end" }}>
+          {/* (T1497) a square frame and a drawn "i", ONE tone; drawn, so it is centred by its own sizes, not a font's line box */}
+          <View aria-hidden pointerEvents="none" style={{ width: G.chip, height: G.chip, alignItems: "center", justifyContent: "center" }}>
+            <View style={{ position: "absolute", width: G.chip - 4, height: G.chip - 4, borderWidth: 2, borderColor: tone }} />
+            <View style={{ width: 3, height: 12 }}>
+              <View style={{ position: "absolute", top: 0, width: 3, height: 3, backgroundColor: tone }} />
+              <View style={{ position: "absolute", top: 5, width: 3, height: 7, backgroundColor: tone }} />
+            </View>
+          </View>
+        </Pressable>
+      ) : (
+        <PrintedCredit words={words} chrome={chrome} right={row.wordsRight} foot={row.wordsBottom}
+                       maxWidth={Math.max(G.wordsMin, (mapWidth || width) - insetLeft - row.wordsLeft - row.wordsRight)}
+                       open={on} onPress={() => setOn((v) => !v)} onLongPress={onLongPress} />
+      )}
       {badge && (
         // Esri's required credit, in the row after the scale (it reads, it takes no press)
         <View testID="esri-badge" pointerEvents="none"

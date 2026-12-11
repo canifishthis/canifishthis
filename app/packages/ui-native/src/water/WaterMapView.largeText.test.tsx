@@ -1,8 +1,8 @@
 /**
  * (T1418, owner 2026-12-06 "C") THE WATER MAP AT A LARGE TEXT SIZE: from LABEL_SCALE (1.3x) up a phone's bar is a short card
- * under a map that keeps its share. The card: the part's name whole (never cut), ▼ / ▲ stacked full width (their words
- * never cut), "Show regulations", the satellite row, and a "More about this water" row that holds the parts, the where
- * line, the exit and the report. At the default size the bar is as before.
+ * under a map that keeps its share. The card: ▼ / ▲ stacked full width (their words never cut; the mouth's lower step reads
+ * "Flows into <water>", T1483), "Show regulations", the satellite row, and a "More about this water" row that holds the parts
+ * and the report (the part's name is the top bar's, no longer the card's). At the default size the bar is as before.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -35,54 +35,53 @@ function mount(scale: number, part: number, listOpen = false) {
   vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(scale);
   return render(view(COQ, part, listOpen));
 }
-const ready = () => waitFor(() => expect(screen.getByTestId("water-map-name")).toBeTruthy(), { timeout: 20_000 });
+const ready = () => waitFor(() => expect(screen.getByTestId("water-map-regs")).toBeTruthy(), { timeout: 20_000 });
 
 describe("<WaterMapView> at a large text size (T1418 C)", () => {
-  it("at the default size the bar is as before: no More row, the parts and exit in the bar, the name kept to two lines", async () => {
+  it("at the default size the bar is as before: no More row, the parts in the bar; no name, where line or exit row (T1483)", async () => {
     mount(1, await coqMouth());
     await ready();
     expect({
       more: screen.queryByTestId("water-map-more-toggle"),
       parts: !!screen.queryByTestId("water-map-parts-toggle"),
-      where: !!screen.queryByTestId("water-map-where"),
-      exit: !!screen.queryByTestId("water-map-exit"),
-      nameLines: screen.getByTestId("water-map-name").style.webkitLineClamp,
+      gone: [screen.queryByTestId("water-map-name"), screen.queryByTestId("water-map-where"), screen.queryByTestId("water-map-exit")],
       pane: screen.queryByTestId("water-map-pane"),
-    }).toEqual({ more: null, parts: true, where: true, exit: true, nameLines: "2", pane: null });
+    }).toEqual({ more: null, parts: true, gone: [null, null, null], pane: null });
   });
 
-  it("at 2x: the map keeps its share, the card holds the name whole, the steps stacked whole, Show regulations, More", async () => {
+  it("at 2x: the map keeps its share, the card holds the steps stacked whole, Show regulations, More (no name)", async () => {
     mount(2, await coqMouth());
     await ready();
     const steps = screen.getByTestId("water-map-steps");
     const order = [...screen.getByTestId("water-map-bar").querySelectorAll("[data-testid]")].map((e) => e.getAttribute("data-testid"))
-      .filter((t) => ["water-map-name", "water-map-steps", "water-map-regs", "water-map-more-toggle"].includes(t!));
+      .filter((t) => ["water-map-steps", "water-map-regs", "water-map-more-toggle"].includes(t!));
     expect({
       pane: screen.getByTestId("water-map-pane").style.height,
-      nameLines: screen.getByTestId("water-map-name").style.webkitLineClamp,
       steps: steps.style.flexDirection,
       stepLines: [screen.getByTestId("water-map-step-down").style.webkitLineClamp, screen.getByTestId("water-map-step-up").style.webkitLineClamp],
       stepWords: [screen.getByTestId("water-map-step-down").textContent, screen.getByTestId("water-map-step-up").textContent],
       order,
       more: screen.getByTestId("water-map-more-toggle").getAttribute("aria-label"),
       expanded: screen.getByTestId("water-map-more-toggle").getAttribute("aria-expanded"),
-      hidden: [screen.queryByTestId("water-map-parts-toggle"), screen.queryByTestId("water-map-where"), screen.queryByTestId("water-map-exit")],
+      hidden: [screen.queryByTestId("water-map-parts-toggle"), screen.queryByTestId("water-map-name"), screen.queryByTestId("water-map-where"),
+               screen.queryByTestId("water-map-exit")],
     }).toEqual({
-      pane: "34%", nameLines: "", steps: "column", stepLines: ["", ""],
-      stepWords: [WATER_MAP_WORDS.lowest, WATER_MAP_WORDS.up],
-      order: ["water-map-name", "water-map-steps", "water-map-regs", "water-map-more-toggle"],
-      more: "More about this water", expanded: "false", hidden: [null, null, null],
+      pane: "34%", steps: "column", stepLines: ["", ""],
+      // the Coquitlam's mouth flows into tidal water: the lower step says so, and is off
+      stepWords: ["Flows into the tidal Fraser River", WATER_MAP_WORDS.up],
+      order: ["water-map-steps", "water-map-regs", "water-map-more-toggle"],
+      more: "More about this water", expanded: "false", hidden: [null, null, null, null],
     });
   });
 
-  it("More opens the parts row, the where line and the exit under the card; pressed again it closes", async () => {
+  it("More opens the parts row under the card (no where line, no exit row); pressed again it closes", async () => {
     mount(2, await coqMouth());
     await ready();
     fireEvent.click(screen.getByTestId("water-map-more-toggle"));
     const more = screen.getByTestId("water-map-more");
     expect([screen.getByTestId("water-map-more-toggle").getAttribute("aria-expanded"),
-            more.contains(screen.getByTestId("water-map-parts-toggle")), more.contains(screen.getByTestId("water-map-where")),
-            more.contains(screen.getByTestId("water-map-exit"))]).toEqual(["true", true, true, true]);
+            more.contains(screen.getByTestId("water-map-parts-toggle")), screen.queryByTestId("water-map-where"),
+            screen.queryByTestId("water-map-exit")]).toEqual(["true", true, null, null]);
     fireEvent.click(screen.getByTestId("water-map-more-toggle"));
     expect(screen.queryByTestId("water-map-more")).toBeNull();
   });

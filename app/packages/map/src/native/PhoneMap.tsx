@@ -111,7 +111,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
                       onVisible, onDepthFine, pins, bare, creditsChip, cornerButton, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, veil, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
-                      onRegion: _noPrefetch, insetBottom = 0, insetTop = 0, cornerHeight, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch }: MapProps) {
+                      onRegion: _noPrefetch, insetTop = 0, cornerHeight, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch }: MapProps) {
   // (T1446) the atlas's key map in force BEFORE any effect reads or writes a feature (`tile-keys.ts`, the one boundary)
   setTileKeys(at.keys);
   // `onRegion` is accepted and never called: it feeds the WEB's prefetch, and a phone holds the release installed.
@@ -122,7 +122,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const adapter = useRef(baseAdapter());
   /** (T1431) the row over the foot: the engine's logo and (i) or our ©, the scale, Esri's badge */
   const { width: windowWidth } = useWindowDimensions();
-  const row = footRow(insetBottom, MAPBOX_CREDITS.logo, { width: windowWidth, badge: badgeShown(basemap), small: !!(creditsChip || cornerButton) });
+  // (T1497) the credits row stands under the foot line, at the map's own foot (the line keeps `creditRow` for it): not lifted by `insetBottom`
+  const row = footRow(0, MAPBOX_CREDITS.logo, { width: windowWidth, badge: badgeShown(basemap), small: !!(creditsChip || cornerButton) });
   /** (T1154) the binding's element handles (`mapbox/handle.ts`); (T175) `copyRef`: the water copy's GeoJSON source. */
   const mapRefs = useMapRefs();
   const { map: mapRef, camera: camRef, copy: copyRef } = mapRefs;

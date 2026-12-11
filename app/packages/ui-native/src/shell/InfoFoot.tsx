@@ -25,6 +25,7 @@ import type { MapColouring } from "./useMapColouring";
 import { FootLine } from "./FootLine";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
+import { infoLead } from "./keyLead";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { CorridorKeyGroup } from "./CorridorKey";
 import { DepthKeyGroups, RunsKeyGroups } from "./InfoKey";
@@ -126,7 +127,8 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
                                                  {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
                                                  <CorridorKeyGroup palette={palette} corridors={col.corridors} />
                                                </>} /> : undefined}>
-          <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} />
+          <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle}
+                      lead={infoLead(picked, col, palette, theme)} />
           {segments.length === 1 && !wait
             // (T1189 review P3-9, PROPOSAL) ONE segment is a label, never a radio that does nothing: it says what the map shows;
             // the picker (a radiogroup) is drawn once a second segment exists

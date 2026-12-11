@@ -11,11 +11,16 @@ import { SCALE_RULER } from "../packages/map/src/geometry";
 const read = (p: string) => readFileSync(new URL(`../packages/map/src/${p}`, import.meta.url), "utf8");
 
 describe("(T1464) the row over the foot, the scale at the top", () => {
-  it("stands GEOMETRY.rowBottom (8 px) over the foot block; its top is the logo's height over it", () => {
+  it("(T1497) stands GEOMETRY.rowBottom (3 px) over the foot block, inside the 28 px credit row the foot line keeps UNDER the key", () => {
+    expect([GEOMETRY.rowBottom, GEOMETRY.creditRow]).toEqual([3, 28]);
     for (const inset of [0, 54, 106, 182]) {
       const row = footRow(inset, false);
-      expect(row.foot).toBe(inset + 8);
-      expect([row.wordsBottom, row.logo.bottom]).toEqual([row.wordsBottom, inset + 8]);
+      expect(row.foot).toBe(inset + 3);
+      expect([row.wordsBottom, row.logo.bottom]).toEqual([row.wordsBottom, inset + 3]);
+      // the logo (21), the words (14) and the badge / folded "i" (28) all stand inside the row
+      expect(row.logo.bottom + MAPBOX_LOGO.height).toBeLessThanOrEqual(inset + GEOMETRY.creditRow);
+      expect(row.badgeBottom + GEOMETRY.chip).toBeLessThanOrEqual(inset + GEOMETRY.creditRow);
+      expect(row.badgeBottom).toBeGreaterThanOrEqual(inset);
     }
     expect(footRow(54, false)).toBe(footRow(54, false));   // one object per place: no prop churn
   });

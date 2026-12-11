@@ -132,7 +132,7 @@ export const corridorSave = {
       night(true); await d.sleep(4000); shot('kept-list-dark'); night(false); await d.sleep(3000);
       await openWater(ctx, { q: Q, row: ROW, view: 'map' }); await d.sleep(3000);  // the seed links live on the water's Map tab
       // the saved stretch on the water's map: its outline round the part saved, not the whole river
-      ctx.flow('tap-id', { ID: 'water-map-whole' }); await d.sleep(6000);
+      await d.sleep(6000);   // (T1483) the water's map frames the saved part itself; the whole-water button is gone
       shot('saved-water-light');
       night(true); await d.sleep(5000); shot('saved-water-dark'); night(false); await d.sleep(3000);
       d.logcatClear();

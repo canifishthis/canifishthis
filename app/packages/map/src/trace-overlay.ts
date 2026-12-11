@@ -104,10 +104,13 @@ export function tracePaint(theme: string): Record<string, Record<string, unknown
   };
 }
 
+/** (T1510) the "you are here" mark: the ring's radius (px), the pin's scale, its words' size (px, was 12) and how far under the place they stand (ems) */
+export const HERE_RING = 19, HERE_PIN_SIZE = 1.45, HERE_WORDS_PX = 14, HERE_WORDS_OFFSET = 1.5;
+
 /** The overlay's layer ids, in draw order. */
 export const TRACE_LAYER_IDS = [
   "trace-line-down", "trace-line-up", "trace-arrows", "trace-join", "trace-join-label", "trace-gauge-halo", "trace-gauge",
-  "trace-share", "trace-label", "trace-here", "trace-here-label"] as const;
+  "trace-share", "trace-label", "trace-here-ring", "trace-here", "trace-here-label"] as const;
 
 /**
  * The overlay's layers. Appended LAST to the style, so the route and its marks sit on top
@@ -117,6 +120,7 @@ export const TRACE_LAYER_IDS = [
 export function traceLayers(theme: string):
     { id: string; type: string; source: string; [k: string]: unknown }[] {
   const p = tracePaint(theme);
+  const accent = resolveTheme(theme)["color.ui.accent"] as string;
   const line = (kind: string) => ["==", ["get", "kind"], kind];
   return [
     /*
@@ -214,17 +218,19 @@ export function traceLayers(theme: string):
         "text-ignore-placement": false,
       },
       paint: { ...p["trace-label"] } },
-    // YOU ARE HERE: a pin standing on the place, its words beneath.
+    // YOU ARE HERE (T1510, owner 2026-12-10 "B: pin on a ring"): a ring on the place, a pin standing in it (1.45 x), its words beneath at 14 px
+    { id: "trace-here-ring", type: "circle", source: TRACE_PINS_SOURCE, filter: ["==", ["get", "kind"], "here"],
+      paint: { "circle-radius": HERE_RING, "circle-color": accent, "circle-opacity": 0.2, "circle-stroke-color": accent, "circle-stroke-width": 3 } },
     { id: "trace-here", type: "symbol", source: TRACE_PINS_SOURCE,
       filter: ["==", ["get", "kind"], "here"],
-      layout: { "icon-image": HERE_IMAGE, "icon-anchor": "bottom",
+      layout: { "icon-image": HERE_IMAGE, "icon-anchor": "bottom", "icon-size": HERE_PIN_SIZE,
                 "icon-allow-overlap": true,
                 // It still TAKES its place: the gauges' labels move off the pin, not under it.
                 "icon-ignore-placement": false } },
     { id: "trace-here-label", type: "symbol", source: TRACE_PINS_SOURCE,
       filter: ["all", ["==", ["get", "kind"], "here"], ["has", "label"]],
       layout: { "text-field": ["get", "label"], "text-font": ["Noto Sans Medium"],
-                "text-size": 12, "text-anchor": "top", "text-offset": [0, 0.35],
+                "text-size": HERE_WORDS_PX, "text-anchor": "top", "text-offset": [0, HERE_WORDS_OFFSET],
                 "text-optional": true },
       paint: { ...p["trace-here-label"], "text-halo-width": 1.6 } },
   ];

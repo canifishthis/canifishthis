@@ -1,10 +1,10 @@
 # T1523 — the web dev server (`scripts/app-dev.sh`) serves the app's fonts
 
-Status: IN PROGRESS — fix built, in a PR
+Status: DONE — merged (#812, e8b8c8b1a)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1523 | `bash scripts/app-dev.sh` served no web fonts: /assets/fonts/ was a 404, every web picture drew a serif face | IN PROGRESS | fix/T1523-web-fonts | merge |
+| T1523 | `bash scripts/app-dev.sh` served no web fonts: /assets/fonts/ was a 404, every web picture drew a serif face | DONE | e8b8c8b1a | — |
 
 Source: 0.12.1 UI build, lane L2 (the restart page's trap: "app-dev.sh must serve the web fonts").
 

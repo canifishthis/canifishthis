@@ -92,7 +92,7 @@ async function shoot(): Promise<Record<(typeof VIEWS)[number], string>> {
   const out = {} as Record<(typeof VIEWS)[number], string>;
   // what says each view has drawn its body (Conditions: the panel's first words, then a moment for the rest)
   const ready = { Regulations: () => screen.queryByTestId("keep-tab"), Conditions: () => screen.queryByTestId("chart-span"),
-                  Info: () => screen.queryByTestId("water-info"), Map: () => screen.queryByTestId("water-map-where") };
+                  Info: () => screen.queryByTestId("water-info"), Map: () => screen.queryByTestId("water-map-regs") };
   for (const v of VIEWS) {
     if (v !== "Regulations") act(() => { fireEvent.click(screen.getByRole("tab", { name: TAB[v] })); });
     await waitFor(() => expect([screen.getByRole("tab", { name: TAB[v] }).getAttribute("aria-selected"), !!ready[v](),
