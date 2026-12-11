@@ -91,7 +91,7 @@ def test_force_reruns_from_that_stage(world):
 
 
 def test_a_failed_stage_is_recorded_and_not_marked_done(world, monkeypatch, tmp_path):
-    monkeypatch.setattr(B, "_run", lambda *a, **kw: (3, 0))
+    monkeypatch.setattr(B, "_run", lambda *a, **kw: (3, 0, 0.0))
     m, run = {"stages": {}, "runs": []}, {"started": "t", "stages": [], "status": "running"}
     m["runs"].append(run)
     with pytest.raises(SystemExit, match="reach failed"):
@@ -537,7 +537,7 @@ def test_a_failed_stage_process_keeps_its_own_words(world, monkeypatch, tmp_path
     _main_world(world, monkeypatch, tmp_path)
     monkeypatch.setattr(B, "plan", lambda *_a, **_kw: [(s, "k", s == "reach") for s in B.STAGES])
     monkeypatch.setattr(B, "commands", lambda b: {s: ["x"] for s in B.STAGES})
-    monkeypatch.setattr(B, "_run", lambda *a, **kw: (3, 0))
+    monkeypatch.setattr(B, "_run", lambda *a, **kw: (3, 0, 0.0))
     with pytest.raises(SystemExit, match="reach failed"):
         B.main(["--no-tiles"])
     assert json.loads(B.MANIFEST.read_text())["runs"][-1]["status"] == "failed at reach"

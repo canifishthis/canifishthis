@@ -994,20 +994,29 @@ def _tree_rss_kb(root: int) -> int:
     return total
 
 
-def _run(cmd: list[str], log: Path | None = None, every: float = 5.0, env: dict | None = None) -> tuple[int, int]:
-    """Run `cmd` from the repo root (console, or `log`); returns (returncode, peak tree RSS in MB, sampled)."""
+def _run(cmd: list[str], log: Path | None = None, every: float = 5.0,
+         env: dict | None = None) -> tuple[int, int, float]:
+    """Run `cmd` from the repo root (console, or `log`); returns (returncode, peak tree RSS in MB, sampled, CPU seconds).
+
+    (T1493) CPU seconds = user + system time of the stage's process and every descendant it waited for, read from
+    `wait4` on the stage's own pid: stages run side by side in threads, so a process-wide RUSAGE_CHILDREN delta would
+    mix them. On a busy Mac wall time stretches with load while CPU time barely moves, so a before/after speed claim
+    reads this column."""
     fh = open(log, "w", encoding="utf-8") if log is not None else None
     try:
         p = subprocess.Popen(cmd, cwd=REPO_ROOT, stdout=fh, stderr=subprocess.STDOUT if fh else None,
                              env={**os.environ, **env} if env else None)
-        peak = 0
+        peak, last = 0, 0.0
         while True:
-            try:
-                rc = p.wait(timeout=every)
-                break
-            except subprocess.TimeoutExpired:
-                peak = max(peak, _tree_rss_kb(p.pid))
-        return rc, round(peak / 1024)
+            pid, status, ru = os.wait4(p.pid, os.WNOHANG)
+            if pid:
+                rc = os.waitstatus_to_exitcode(status)
+                p.returncode = rc            # reaped here: Popen must not wait on it again
+                return rc, round(peak / 1024), round(ru.ru_utime + ru.ru_stime, 1)
+            now = time.monotonic()
+            if now - last >= every:
+                peak, last = max(peak, _tree_rss_kb(p.pid)), now
+            time.sleep(0.2)
     finally:
         if fh is not None:
             fh.close()
@@ -1016,11 +1025,11 @@ def _run(cmd: list[str], log: Path | None = None, every: float = 5.0, env: dict 
 def _keep_time(rec: dict) -> None:
     """(T1409) each stage's time and peak, one line per stage run, kept beside the manifest (`build-times.tsv`): the
     manifest holds the last run only, and a stage that got slower must show. Columns: when, stage, status, seconds,
-    peak MB."""
+    peak MB, CPU seconds (T1493; absent on older lines)."""
     import datetime
     when = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     with _LOCK, open(MANIFEST.with_name("build-times.tsv"), "a", encoding="utf-8") as fh:
-        fh.write(f"{when}\t{rec['stage']}\t{rec['status']}\t{rec['seconds']}\t{rec['peak_mb']}\n")
+        fh.write(f"{when}\t{rec['stage']}\t{rec['status']}\t{rec['seconds']}\t{rec['peak_mb']}\t{rec['cpu_s']}\n")
 
 
 def run_stage(stage: str, cmd: list[str], key: str, run: dict, m: dict, *, inputs: dict | None = None,
@@ -1037,7 +1046,7 @@ def run_stage(stage: str, cmd: list[str], key: str, run: dict, m: dict, *, input
     t0 = time.time()
     try:
         # (T1409) BUILD_TIMES_DIR: where a stage keeps its own step times (the atlas: atlas-timings.tsv), beside the manifest
-        rc, peak = _run(cmd, log, env={"BUILD_TIMES_DIR": str(MANIFEST.parent),
+        rc, peak, cpu = _run(cmd, log, env={"BUILD_TIMES_DIR": str(MANIFEST.parent),
                                        **({"PIPELINE_TRACE": str(tdir)} if tdir else {})})
         traced = _traced_key(stage, tdir, keyd) if (tdir is not None and rc == 0) else None
     finally:
@@ -1045,8 +1054,9 @@ def run_stage(stage: str, cmd: list[str], key: str, run: dict, m: dict, *, input
             shutil.rmtree(tdir, ignore_errors=True)
     secs = round(time.time() - t0)
     rec = {"stage": stage, "cmd": cmd, "key": key, "status": "ok" if rc == 0 else f"rc={rc}",
-           "seconds": secs, "peak_mb": peak}
-    print(f"=== {stage}: {'ok' if rc == 0 else f'rc={rc}'} in {secs // 60}m{secs % 60:02d}s, peak {peak / 1024:.1f} GB",
+           "seconds": secs, "peak_mb": peak, "cpu_s": cpu}
+    print(f"=== {stage}: {'ok' if rc == 0 else f'rc={rc}'} in {secs // 60}m{secs % 60:02d}s, peak {peak / 1024:.1f} GB, "
+          f"cpu {_mmss(cpu).strip()}",
           flush=True)
     _keep_time(rec)
     with _LOCK:
@@ -1088,12 +1098,17 @@ def _traced_key(stage: str, tdir: Path, keyd: dict):
          f"packages and {len(code['config'])} config values it used" + (f" ({unowned})" if unowned else ""))
 
 
+def _mmss(secs: float | None) -> str:
+    return "       -" if secs is None else f"{int(secs) // 60:>4}m{int(secs) % 60:02d}s"
+
+
 def timings(run: dict) -> str:
-    """The run's per-stage table: seconds and peak memory (T295)."""
-    rows = [f"  {r['stage']:<8} {r['seconds'] // 60:>3}m{r['seconds'] % 60:02d}s  "
+    """The run's per-stage table: seconds, CPU seconds (T1493) and peak memory (T295)."""
+    rows = [f"  {r['stage']:<8} {r['seconds'] // 60:>3}m{r['seconds'] % 60:02d}s  {_mmss(r.get('cpu_s'))}  "
             f"{(r.get('peak_mb') or 0) / 1024:5.1f} GB  {r['status']}" for r in run["stages"]]
     wall = run.get("wall_seconds")
-    return "\n".join(["build: stage timings (wall clock per stage; peak = summed RSS of its process tree)"] + rows
+    return "\n".join(["build: stage timings (wall clock per stage; cpu = user+sys of its process tree; "
+                      "peak = summed RSS of its process tree)"] + rows
                      + ([f"  total    {wall // 60:>3}m{wall % 60:02d}s wall"] if wall is not None else []))
 
 
