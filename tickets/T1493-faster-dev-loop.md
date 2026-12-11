@@ -56,6 +56,8 @@ The owner answered all ten questions on 2026-12-09: plan.md § 7.
   Play internal; Play's notes go back to the changelog bullets before a promote to Closed). The private R2 copies of
   each rc: "later make sure to ticket it. for later" → T1521 (POSTPONED).
 
+- Owner 12-10: "i dont want github paid": no GitHub Team; step 2's runner queueing is cut by fewer, longer shards.
+
 ## Finds (open)
 
 - heavy.sh admits on memory only; under load average 30-39 the vitest cap falls to 2 workers (one suite 1384 s).
