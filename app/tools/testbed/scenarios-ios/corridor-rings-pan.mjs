@@ -4,6 +4,7 @@
 // T1449-ios-rings-*.png. Not in `all`.
 //   node app/tools/testbed/run-ios.mjs corridor-rings-pan-ios      (session-ios.sh --engine mapbox: n1_iphone_mapbox only)
 import path from 'node:path';
+import { SAVE_SIZE_LINE } from '../lib/app-words.mjs';
 
 const WATER = process.env.CORRIDOR_Q ?? 'Mamquam';
 const LINE = process.env.CORRIDOR_ROW ?? '.*Mamquam River.*';
@@ -35,7 +36,7 @@ export const corridorRingsPanIos = {
       await d.sleep(3000);
       ctx.flow('tap-id', { ID: 'satellite-home-rail' });
       ctx.flow('tap-id', { ID: 'satellite-block-main' });
-      await ctx.until(() => words(d).some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the window\'s size line' });
+      await ctx.until(() => words(d).some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the window\'s size line' });
       await d.sleep(6000);
       const s = ring(/^Start of the part/), e = ring(/^End of the part/);
       if (!s || !e) throw new Error('the two rings are not on screen');

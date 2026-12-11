@@ -18,3 +18,10 @@ const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** The offline banner's whole sentence, whole-string. */
 export const OFFLINE_BANNER_TEXT = bannerWord('offline');
 export const OFFLINE_BANNER = new RegExp(`^${escape(OFFLINE_BANNER_TEXT)}$`);
+
+const SAVE = readFileSync(new URL('../../../packages/core/src/corridorSave.ts', import.meta.url), 'utf8');
+
+/** (T1505) The save window's size line, "This save: 219.0 MB": the start of core's `CORRIDOR_FIT_WORDS.thisSave`, read from it. */
+const thisSave = /\bthisSave:\s*\(size: string\) => `([^`$]*)\$\{size\}`/.exec(SAVE)?.[1];
+if (!thisSave) throw new Error("app-words: no CORRIDOR_FIT_WORDS.thisSave in core's corridorSave.ts (moved?)");
+export const SAVE_SIZE_LINE = new RegExp(`^${escape(thisSave)}`);

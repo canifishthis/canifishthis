@@ -6,6 +6,7 @@
 // regions are the one source); Remove. Pictures: T1411-ios-save-*.png. Not in `all`.
 //   node app/tools/testbed/run-ios.mjs corridor-save-ios      (session-ios.sh --engine mapbox: n1_iphone_mapbox only)
 import path from 'node:path';
+import { SAVE_SIZE_LINE } from '../lib/app-words.mjs';
 
 const WATER = process.env.CORRIDOR_Q ?? 'Mamquam';
 const LINE = process.env.CORRIDOR_ROW ?? '.*Mamquam River.*';
@@ -53,13 +54,13 @@ export const corridorSaveIos = {
       shot('bar');
       ctx.flow('tap-id', { ID: 'satellite-home-rail' });
       ctx.flow('tap-id', { ID: 'satellite-block-main' });
-      await ctx.until(() => words(d).some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the window\'s size line' });
+      await ctx.until(() => words(d).some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the window\'s size line' });
       await d.sleep(8000);                                                     // the two pictures: the river live from Mapbox
       shot('window-light');
       d.appearance('dark'); await d.sleep(3000); shot('window-dark'); d.appearance('light'); await d.sleep(2000);
       const whole = words(d).find((w) => /^Whole river: 0 km to \d+ km$/.test(w));
       if (!whole) throw new Error('the window did not open on the whole river ("Whole river: 0 km to N km")');
-      return `${whole} · ${words(d).find((w) => /^About .* on this device$/.test(w))}`;
+      return `${whole} · ${words(d).find((w) => SAVE_SIZE_LINE.test(w))}`;
     }, { stop: true });
 
     await ctx.step('the two rings DRAGGED along the river (real touches): "From x km to y km" (light, dark)', async () => {
@@ -79,7 +80,7 @@ export const corridorSaveIos = {
       s = ring(/^Start of the part/); e = ring(/^End of the part/);
       const still = (n, [bx, by]) => !n || Math.hypot(n.cx - bx, n.cy - by) < 10;
       if (still(s, before[0]) || still(e, before[1])) throw new Error(`a ring did not move: ${JSON.stringify([before, s && [s.cx, s.cy], e && [e.cx, e.cy]])}`);
-      await ctx.until(() => words(d).some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the stretch\'s size line' });
+      await ctx.until(() => words(d).some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the stretch\'s size line' });
       await d.sleep(3000);
       shot('drag-light');
       d.appearance('dark'); await d.sleep(3000); shot('drag-dark'); d.appearance('light'); await d.sleep(2000);
@@ -127,7 +128,7 @@ export const corridorSaveIos = {
       d.appearance('dark'); await d.sleep(4000); shot('card-dark'); d.appearance('light'); await d.sleep(2000);
       ctx.flow('tap-id', { ID: 'satellite-home-rail' });
       ctx.flow('tap-id', { ID: 'satellite-block-main' });
-      await ctx.until(() => words(d).some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the window\'s size line' });
+      await ctx.until(() => words(d).some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the window\'s size line' });
       const range = words(d).find((w) => /^From [\d.]+ km to [\d.]+ km$/.test(w));
       if (`Satellite saved: ${range}` !== line) throw new Error(`the rings did not open on the part saved: ${range} (the card: ${line})`);
       if (!words(d).includes('When the new part is saved, the old part is removed.')) throw new Error('the window does not say the old part is removed');
@@ -142,7 +143,7 @@ export const corridorSaveIos = {
       ctx.swipe([e.cx, e.cy], [e.cx + (e.cx - s.cx) * 0.3, e.cy + (e.cy - s.cy) * 0.3], 1500); await d.sleep(2500);
       const next = await ctx.until(() => { const r = words(d).find((w) => /^(From [\d.]+ km to [\d.]+ km|Whole river: .*)$/.test(w)); return r && r !== range ? r : null; },
                                    { ms: 10_000, what: 'the rings on another part' });
-      await ctx.until(() => words(d).some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the new part\'s size line' });
+      await ctx.until(() => words(d).some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the new part\'s size line' });
       ctx.flow('tap-id', { ID: 'corridor-save-download' }); await d.sleep(3000);
       ctx.flow('tap-id', { ID: 'water-back' }); await d.sleep(2000);
       await offlinePage();
