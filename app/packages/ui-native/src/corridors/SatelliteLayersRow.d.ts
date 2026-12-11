@@ -4,4 +4,4 @@
  */
 import type { Palette } from "../theme";
 
-export declare function SatelliteLayersRow(p: { palette: Palette; onClose: () => void }): JSX.Element | null;
+export declare function SatelliteLayersRow(p: { palette: Palette; leave: () => void }): JSX.Element | null;

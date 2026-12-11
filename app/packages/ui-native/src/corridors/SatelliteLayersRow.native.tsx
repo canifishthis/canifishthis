@@ -10,11 +10,11 @@ import { SPACE, type Palette } from "../theme";
 import { TYPE } from "../type";
 import { SATELLITE_HOME } from "./satelliteHome";
 
-export function SatelliteLayersRow({ palette, onClose }: { palette: Palette; onClose: () => void }) {
+export function SatelliteLayersRow({ palette, leave }: { palette: Palette; leave: () => void }) {
   const home = useSyncExternalStore(SATELLITE_HOME.subscribe, SATELLITE_HOME.get);
   if (!home) return null;
   return (
-    <Pressable onPress={() => { onClose(); home.open(); }} accessibilityRole="button" testID="satellite-home-layers"
+    <Pressable onPress={() => { leave(); home.open(); }} accessibilityRole="button" testID="satellite-home-layers"
                style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s2, marginTop: SPACE.s2,
                         padding: SPACE.s2, borderWidth: 1, borderColor: palette.accent, backgroundColor: palette.card }}>
       <Icon name="download" colour={palette.accent} size={20} />

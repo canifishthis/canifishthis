@@ -76,7 +76,7 @@ export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
               says why until the imagery is back */}
           {vm.ground.note && <Fine palette={palette} testID="basemap-note">{vm.ground.note}</Fine>}
           {/* (T1502) the open water's satellite place, next to the satellite choice (a phone's water Map tab only) */}
-          <SatelliteLayersRow palette={palette} onClose={onClose} />
+          <SatelliteLayersRow palette={palette} leave={onClose} />
         </Section>
       )}
 
