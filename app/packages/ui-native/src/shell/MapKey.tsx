@@ -112,6 +112,7 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
   /** every class again (the isolate cleared) */
   onShowAll?: () => void;
 }) {
+  const wide = useWindowDimensions().width >= P2.keyWordMin;   // below it the bars alone: the word would wrap the picker (owner Q2)
   const colours = P2.key === "b" && swatches?.length === 3 ? swatches : keyBarColours(palette);
   const squares = P2.key === "c" && swatches?.length === 3;
   // open reads as ON: a thick accent frame (the picker's on colour; a fill would hide bars of the key's own colours)
@@ -132,7 +133,7 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
           : <View testID="map-key-bars" aria-hidden style={{ rowGap: KEY_BAR.gap }}>
               {colours.map((c, i) => <View key={i} style={{ width: KEY_BAR.w, height: KEY_BAR.h, backgroundColor: c }} />)}
             </View>}
-        {P2.key && !isolated && (
+        {P2.key && wide && !isolated && (
           <Text testID="map-key-name" {...LABEL_PROPS} style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 20, color: ink, fontWeight: "600" }}>{P2_WORDS.key}</Text>
         )}
         {isolated && (

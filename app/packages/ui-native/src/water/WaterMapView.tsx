@@ -234,7 +234,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
    * the parts row's place with a quiet line (`PartsOne`), so the bar and the map above it keep their size too.
    */
   const steps = (v: WaterMapVM, stacked = false) => !v.steps ? null : (   // (T1347) a lake has no up or down
-    <View style={{ flexDirection: stacked ? "column" : "row", gap: SPACE.s2, ...(split ? { marginBottom: 12 } : { marginTop: 10 }) }}
+    <View style={{ flexDirection: stacked ? "column" : "row", gap: SPACE.s2, ...(split ? { marginBottom: 12 } : { marginTop: P2.lean ? 6 : 10 }) }}
           testID="water-map-steps">
       {([["down", v.down], ["up", v.up]] as const).map(([dir, st]) => (
         <Step key={dir} dir={dir} palette={palette} label={st.label} aria={st.aria} disabled={st.disabled}
@@ -243,8 +243,8 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
     </View>
   );
   // (T203, T214 item 4, T875) the exit's place: see where the bar draws it
-  const exitRow = (v: WaterMapVM) => !v.exitHeld ? null : (
-              <View style={{ minHeight: EXIT_SLOT, marginTop: 8 }} testID="water-map-exit-slot">
+  const exitRow = (v: WaterMapVM) => !v.exitHeld || (P2.lean && !v.exit) ? null : (
+              <View style={{ minHeight: EXIT_SLOT, marginTop: P2.lean ? 0 : 8 }} testID="water-map-exit-slot">
                 {/* (T345) the mouth meets tidal water: the line is said, with no way into it */}
                 {v.exit?.tidal && (
                   <View style={{ minHeight: EXIT_SLOT, justifyContent: "center" }} testID="water-map-exit">
@@ -293,7 +293,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
       {/* THE BAR spans the canvas's width (the map is full-bleed under the water frame's header, T44); its words are on
           the frame's column, at the gutter every view's content starts at */}
       <View style={split ? { paddingTop: 14, paddingBottom: 14, backgroundColor: palette.card, flexShrink: 1, minHeight: 0 }
-                         : { paddingTop: 10, paddingBottom: 4, borderTopWidth: 1.5, borderTopColor: palette.ink,
+                         : { paddingTop: P2.lean ? 6 : 10, paddingBottom: 4, borderTopWidth: 1.5, borderTopColor: palette.ink,
                              backgroundColor: palette.card, minHeight: floor.minHeight, justifyContent: "flex-end" }}
             testID="water-map-bar"
             onLayout={split ? undefined : floor.onLayout}
@@ -305,15 +305,15 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
             {/* (T875) THE STEPS STAY PUT (`steps` above): on a desktop they head the text column, on a phone they sit
                 above "Show regulations" and the exit's place */}
             {split && steps(dv)}
-            {!split && <Parts vm={dv} palette={palette} act={d.act} split={false} />}
+            {!split && !(P2.lean && dv.onePart) && P2.lean !== "c" && <Parts vm={dv} palette={palette} act={d.act} split={false} />}
             {/* (T1411) "Save satellite for offline", under the parts (a phone's only) */}
             {!split && save.bar}
             {/* (T582) which day the map's rules are for: a tab switch never changes the day silently */}
             {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
-            <Text style={{ ...TYPE.section, color: palette.faint }} testID="water-map-where">{dv.where}</Text>
+            {!P2.lean && <Text style={{ ...TYPE.section, color: palette.faint }} testID="water-map-where">{dv.where}</Text>}
             {/* (T214 item 4) two lines are kept for the name at every part: a name that wraps in one part and not in the
                 next must not move the steps when the reader steps between them (a longer name is cut; its full words are the label) */}
-            <Text style={{ ...NAME, minHeight: 46, color: palette.ink }}
+            <Text style={{ ...NAME, minHeight: P2.lean ? 0 : 46, color: palette.ink }}
                   testID="water-map-name" numberOfLines={2} accessibilityLabel={dv.current.name}>{dv.shown}</Text>
             {!split && steps(dv)}
             <RegsButton regs={dv.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} />
@@ -325,7 +325,23 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                 flows into another the place is held at every part, empty or not, so nothing moves under a finger.
                 (T875 review) On the phone it is held on EVERY water: it lies between the steps and the foot the bar stands
                 on, so a step into a water with no exit (a headwater, the Cowichan) would drop the steps by its height. */}
-            {exitRow(dv)}
+            {P2.lean === "b" && !split ? (
+              // (round 2 proposal b) the two links on one row (they wrap only when they must)
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s4 }}>{exitRow(dv)}{report}</View>
+            ) : P2.lean === "c" && !split ? (
+              // (round 2 proposal c) everything past the button folds into "More about this water"
+              <>
+                <MoreAbout open={moreOpen} palette={palette} onPress={() => { if (moreOpen && dv.list?.open) d.act({ type: "list" }); setMore(!moreOpen); }} />
+                {moreOpen && (
+                  <View testID="water-map-more">
+                    <Parts vm={dv} palette={palette} act={d.act} split={false} />
+                    <Text style={{ ...TYPE.section, color: palette.faint }} testID="water-map-where">{dv.where}</Text>
+                    {exitRow(dv)}
+                    <View style={{ marginTop: 4 }}>{report}</View>
+                  </View>
+                )}
+              </>
+            ) : exitRow(dv)}
           </>
         ) : dt ? (
           <>
@@ -344,7 +360,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
         )}
         {/* (T979) PHONE: the report link is the bar's foot, not a row of its own under it (the map takes that height);
             on EVERY state (review: the tidal, loading and unavailable bars lost it) */}
-        {!split && <View style={{ marginTop: 4 }}>{report}</View>}
+        {!split && !(dv && (P2.lean === "b" || P2.lean === "c")) && <View style={{ marginTop: 4 }}>{report}</View>}
         </BarInset>
       </View>
       </>

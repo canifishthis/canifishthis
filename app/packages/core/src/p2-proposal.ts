@@ -13,13 +13,19 @@ const pick = (k: string): string | null => Q.get(`p2${k}`);
 
 export const P2 = {
   /** T1497 / T1504 / T1488: where the map's credits stand and whether they fold (a: always, b: fold into (i), c: solid strip) */
-  credits: pick("credits"),
+  credits: pick("credits") ?? "a",   // round 2: the owner picked A (always shown) in Q1
   /** T1498: the Key button (a: the word + today's bars, b: the word + bars in the map's colours, c: the word + colour squares) */
-  key: pick("key"),
+  key: pick("key") ?? "b",   // round 2: the owner picked B in Q2 ("Key" + bars in the map's colours)
   /** T1483 / T1488: the water Map tab's whole-water button (a: none, b: in the rail under Layers, c: small) */
-  expand: pick("expand"),
+  expand: pick("expand") ?? "a",   // round 2: the owner picked: the button goes
   /** T1510: the "you are here" mark on the gauge map (a: big pin, b: pin on a ring, c: target) */
-  here: pick("here"),
+  here: pick("here") ?? "b",   // round 2: the owner picked B (pin on a ring)
+  /** (round 2) T1483: the Map tab's bar: a: trimmed, b: trimmed + links on one row, c: only name, steps, button, "More about this water" */
+  lean: pick("lean"),
+  /** (round 2) no purple text: a: ink + underline, b: teal (live token) + underline, c: bold ink */
+  link: pick("link"),
+  /** the Key button shows its word only from this window width up (px): below it the bars alone (the word would wrap the picker) */
+  keyWordMin: 360,
   /** the credits fold after this long (ms) */
   foldMs: 5000,
   /** the credits row's height when it stands UNDER the key and the switch (px) */
