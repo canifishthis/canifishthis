@@ -41,3 +41,8 @@ testing."
   - P3 r2: T1489 colour-coded tags (fold at large text, B); T1508 source text folded; T1517 short labelled rows.
   - P4 r2: T1502/T1503 where satellite saving lives; T1505 Close-up + Sharpest (why z16+ saved 0 packs),
     previews, space; satellite text-credit licence; T1476 info pane.
+
+## State 2026-12-10 ~23:10 MST
+- Q29-Q38 recorded (#804, enqueued). Final now: T1502/T1503 map button + Layers row → one satellite place; T1505 A layout (Sharpest open); T1476 A (prediction-ready); T1496 B; T1489 A in the map's land colours; T1508 A; T1517 C.
+- Round 3 running: P4 T1505-r3 (does minZoom 10 + maxZoom 18/∞ save z16+? owner's quoted claim); P2 T1497-i3 (centred i in a square outline); P1 T1514-r3 (big Open/Closed inline with the bar, no legend when one kind); P3 T1489-r3 (map colours, picture only).
+- Build-chat notes added: app-dev.sh must serve web fonts (P1/P3 shots used a serif fallback); B.C. SYNOPSIS badge wider than its words on web; delete P3's accessLook.ts, runsTextWords.ts, chartLookWords.ts with proposal.* and devColours.ts.
