@@ -30,3 +30,14 @@ testing."
   P4 Phone satellite, spot, coordinates (Opus): T1502 T1503 T1505 T1476 T1482. Ports 40247/40248.
   Each lane writes one labelled PNG + one question file per question to
   /private/tmp/claude-502/s/357184303916/scratchpad/proposals/<lane>/ (move to tickets/<T>-files/ at handover).
+- 2026-12-10 22:30 MST: 28 questions asked in 7 dialogs. Answers are in each ticket's `## Owner` line (PRs #798-#803).
+  Final picks: T1498 Key B (no word under 360 px; word in ink, not purple); T1510 B; T1488/T1483: the whole-water
+  button goes; T1483 his own Map tab design, variant A (fixed 236 px panel, "Flows into X" asks in a sheet, place
+  in the top bar); T1482 A, formats C; T1494 C; T1513 A; T1507 A; T1509 A (+ the bold line takes a single model's
+  colour); T1511 hint A, span A, range C; T1515 A; T1512 A.
+  Still open (follow-up rounds running in the same lane agents):
+  - P2 r4: folded credits button with no solid fill (T1497/T1504: fold B).
+  - P1 r2: T1514 polish of A; T1496 short folded Sources.
+  - P3 r2: T1489 colour-coded tags (fold at large text, B); T1508 source text folded; T1517 short labelled rows.
+  - P4 r2: T1502/T1503 where satellite saving lives; T1505 Close-up + Sharpest (why z16+ saved 0 packs),
+    previews, space; satellite text-credit licence; T1476 info pane.
