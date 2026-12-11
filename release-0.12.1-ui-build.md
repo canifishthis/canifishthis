@@ -117,6 +117,15 @@ The owner's order (12-11): first every proposal, then build them in one big swee
 - #813 L4: head 48f865a79, CI green incl. CodeQL (ReDoS in coordinates.ts fixed: 300-char cap, one whitespace
   collapse). Web shots in scratchpad/l4/web; iOS in l4/ios (partly); Android l4-phone5 queued.
 
+- #813 L4 DONE: head 48f865a79, CI + CodeQL green. Pictures partial (scratchpad/l4/{web,ios,android}): day pane
+  unseen on both phones (owner sees it in the rc); Android dark/1.3 missing (n1_pixel_mapbox degraded: uiautomator
+  and Maestro failures; a seeded spot "Testbed L4 h9qj" may remain on it; remove via the app). Possible app bug to
+  check in the rc: on iOS the add-spot page's Next stayed under the keyboard.
+- #816 L2: head 554f23f28, check green. Sent back: the T875 steps test was loosened on the split (place line wrap
+  moved the steps; pick is "fixed while stepping"), fix the cause; phone pictures queued (n1_pixel_b if
+  pixel_mapbox fails). Not checked: Place long/short flip, Pitt River chips race.
+- L1: still running (its check job).
+
 ## Next
 1. Owner 2026-12-11 ~01:00: "not all need a secon dagent to review. maybe just one agent to review it all at end
    before merge". So when all four lanes report: ONE review agent (Opus, as L1 is sensitive) over the four PRs
