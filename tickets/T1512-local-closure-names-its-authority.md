@@ -30,3 +30,6 @@ What to do:
    a local closure never prints "Synopsis" and quotes its authority. Check every other local closure the same way
    (today only Lost Lagoon) and the web page (the SEO water page) too.
 3. "Federal / parks" for a municipal park: check the level word for a local closure and fix it if wrong.
+
+## Owner
+- [x] 2026-12-10 — Lost Lagoon (Q28: A name the board, quote it / B board in the tag / C local rule, no name) → "A: name the board, quote it (Recommended)". A: tag "LOCAL RULE", level "City park"; the pipeline adds the authority's short name to `cited`.

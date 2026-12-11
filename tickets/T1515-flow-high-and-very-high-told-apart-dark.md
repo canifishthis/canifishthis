@@ -19,3 +19,6 @@ What to do:
    and light, for colour-blind readers too (`tools/cvd.test.ts`), shot on the Conditions map, key and tiles. The owner
    picks; one palette for map, key and tiles (W46: one source of the colours).
 3. A test that neighbouring bands keep a minimum difference in both themes.
+
+## Owner
+- [x] 2026-12-10 — Dark High vs Very high (Q26: A High deeper blue / B Very high near white / C light High + violet Very high / D both) → "A: High deeper blue (Recommended)". A: dark High #2F6FE0 in themes/dark.json; re-run tools/cvd.test.ts.

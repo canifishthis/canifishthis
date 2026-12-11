@@ -31,3 +31,4 @@ What to do:
 ## Owner
 - [x] 2026-12-10 — Credits (Q1, pictures of Today / A always shown / B folds to (i) / C solid strip, web 390 and 320x568, branch `proposal/0121-p2`) → "do A but make sure the i looks better then option you sent". A = the credits row under the key and the switch, always shown. Open: which "i" he means (A has none); asked back in round 2.
 - [x] 2026-12-10 — Which "i" (Q12) → "B's fold, with a better i". So the credits are B (they show, then fold to an "i" after 5 s or the first press) with a better-looking "i"; the "i" looks come in round 3.
+- [x] 2026-12-10 — Folded credits button look (Q21, round 3: A round "i" / B "i Credits" tag / C "©" square, all on a solid fill) → "i dont like solid background on it." None yet: looks without a solid fill come in round 4.
