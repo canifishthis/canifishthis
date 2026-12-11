@@ -272,10 +272,29 @@ def ingest(features: list[dict], fwa_chains: list[BlkChain]
     return add_fids, add_chains, specs
 
 
-def _fwa_node_for_measure(graph: StreamGraph, blk: str, measure: float) -> Optional[str]:
-    """The FWA stream node on ``blk`` whose route span contains ``measure`` (nearest by span if none)."""
-    cands = [(nid, n) for nid, n in graph.nodes.items()
-             if n.kind == NodeKind.stream and str(n.blk) == blk]
+def _stream_nodes_by_blk(graph: StreamGraph) -> dict[str, list]:
+    """(T1530 N5) `{str(blk): [(nid, node)]}` of the stream nodes, in graph order: the candidates the three lookups
+    below scanned the whole graph for on each call (288 calls a build, ~0.25 s each). Valid while the graph's nodes
+    do not change (`attach_connectors` adds edges only)."""
+    out: dict[str, list] = {}
+    for nid, n in graph.nodes.items():
+        if n.kind == NodeKind.stream:
+            out.setdefault(str(n.blk), []).append((nid, n))
+    return out
+
+
+def _cands(graph: StreamGraph, blk: str, by_blk: Optional[dict]) -> list:
+    if by_blk is not None:
+        return by_blk.get(blk, [])
+    return [(nid, n) for nid, n in graph.nodes.items()
+            if n.kind == NodeKind.stream and str(n.blk) == blk]
+
+
+def _fwa_node_for_measure(graph: StreamGraph, blk: str, measure: float,
+                          by_blk: Optional[dict] = None) -> Optional[str]:
+    """The FWA stream node on ``blk`` whose route span contains ``measure`` (nearest by span if none).
+    ``by_blk``: `_stream_nodes_by_blk(graph)`, built once by a caller that asks many times."""
+    cands = _cands(graph, blk, by_blk)
     if not cands:
         return None
     for nid, n in cands:
@@ -284,18 +303,16 @@ def _fwa_node_for_measure(graph: StreamGraph, blk: str, measure: float) -> Optio
     return min(cands, key=lambda kv: min(abs(kv[1].down_m - measure), abs(kv[1].up_m - measure)))[0]
 
 
-def _mouth_node(graph: StreamGraph, blk: str) -> Optional[str]:
+def _mouth_node(graph: StreamGraph, blk: str, by_blk: Optional[dict] = None) -> Optional[str]:
     """The mouth-most stream node on ``blk`` (smallest down_m) — the tributary's outlet piece, used when its
     literal ``{blk}:0`` node is absent because the mouth runs under a lake."""
-    cands = [(nid, n) for nid, n in graph.nodes.items()
-             if n.kind == NodeKind.stream and str(n.blk) == blk]
+    cands = _cands(graph, blk, by_blk)
     return min(cands, key=lambda kv: kv[1].down_m)[0] if cands else None
 
 
-def _head_node(graph: StreamGraph, blk: str) -> Optional[str]:
+def _head_node(graph: StreamGraph, blk: str, by_blk: Optional[dict] = None) -> Optional[str]:
     """The source-most stream node on ``blk`` (largest up_m) — an added side channel's intake piece."""
-    cands = [(nid, n) for nid, n in graph.nodes.items()
-             if n.kind == NodeKind.stream and str(n.blk) == blk]
+    cands = _cands(graph, blk, by_blk)
     return max(cands, key=lambda kv: kv[1].up_m)[0] if cands else None
 
 
@@ -311,12 +328,13 @@ def attach_connectors(graph: StreamGraph, geoms: dict, specs: list[ConnectorSpec
     RECEIVING MAINSTEM's blk (``connector_geom_id``) so the connector carries the mainstem's blk.
     Mutates ``graph``/``geoms``. Returns {added, skipped, connectors:[{blk,from_node,to_node,kind,geom_id}]}."""
     existing = {(e.from_node, e.to_node) for e in graph.edges}
+    by_blk = _stream_nodes_by_blk(graph)          # the loop adds edges only: the node index stays current
     connectors: list[dict] = []
     skipped = 0
     for s in specs:
         if s.intake:
-            src = _fwa_node_for_measure(graph, str(s.to_blk), s.at_measure)     # the river piece at the intake
-            head = _head_node(graph, s.from_node.rsplit(":", 1)[0])             # the side channel's top piece
+            src = _fwa_node_for_measure(graph, str(s.to_blk), s.at_measure, by_blk)   # the river piece at the intake
+            head = _head_node(graph, s.from_node.rsplit(":", 1)[0], by_blk)           # the side channel's top piece
             if not src or not head or (src, head) in existing:
                 skipped += 1
                 continue
@@ -332,8 +350,9 @@ def attach_connectors(graph: StreamGraph, geoms: dict, specs: list[ConnectorSpec
         # Resolve nodes BY MEASURE, not by a `{blk}:0` guess — a stream node id is `{blk}:{down_m}`, and a mouth
         # that now runs under a lake (the through-lake spine) has NO :0 section. The receiver node is the one
         # whose span holds at_measure; the tributary's from_node is its own mouth-most piece.
-        to_node = _fwa_node_for_measure(graph, str(s.to_blk), s.at_measure)
-        from_node = s.from_node if s.from_node in graph.nodes else _mouth_node(graph, s.from_node.rsplit(":", 1)[0])
+        to_node = _fwa_node_for_measure(graph, str(s.to_blk), s.at_measure, by_blk)
+        from_node = s.from_node if s.from_node in graph.nodes else _mouth_node(graph, s.from_node.rsplit(":", 1)[0],
+                                                                                by_blk)
         if not from_node or from_node not in graph.nodes or not to_node or to_node not in graph.nodes:
             skipped += 1
             continue

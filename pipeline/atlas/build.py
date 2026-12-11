@@ -1604,10 +1604,8 @@ def cut_shores(b: _Build) -> None:
     # run and `shore.graph_lines` read it). Never `b.chains`: a blue line that carries added-stream pieces (Burnaby's
     # Power House Creek, with two tributary branches folded onto its key) has a merged chain geometry that is not one
     # mouth-to-top line, and the edge read on it landed 61 m below the river's edge (T685 build, 2026-11-12)
-    chains: dict = {}
-    for c in _shore.graph_lines(graph, geoms):
-        if not c.geometry.is_empty and (c.blk not in chains or c.mouth_measure < chains[c.blk].mouth_measure):
-            chains[c.blk] = c
+    # (T1530 N4) each line made when first asked for: the lines ending in the sea or entering tidal water, never all
+    chains = _shore.LowestLines(graph, geoms)
     mouth_node: dict[str, object] = {}
     for nid in sorted(graph.nodes):
         n = graph.nodes[nid]
@@ -1618,8 +1616,9 @@ def cut_shores(b: _Build) -> None:
     # leaving kilometres up, and the line was no longer seen ending in the sea (Lost Shoe, Camper, Schmidt, Clanninick).
     _view = _bs.View(graph, geoms)
     _leaves = _shore.edge_leave_measures(graph, geoms, _view)
+    # (T1530 N4) the cheap test first, so a line is made only for a line that ends (both tests read, neither writes)
     ends = sorted(bk for bk, n in mouth_node.items()
-                  if bk in chains and not _shore.leaves_at_mouth(graph, n, _leaves, _coast.STUB_M))
+                  if not _shore.leaves_at_mouth(graph, n, _leaves, _coast.STUB_M) and bk in chains)
     sea_mouth = frozenset(bk for bk, s in zip(ends, cg.in_sea([shapely.get_point(chains[bk].geometry, 0) for bk in ends])) if s)
     e1450 = _coast.edge1450_tops(b.fids)
     cache: dict = {}
@@ -1651,7 +1650,8 @@ def cut_shores(b: _Build) -> None:
                                                        "held_now_governed": now_governed},
                                                       indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     pts = place_points(graph, pts)
-    sweep = _bs.sweep(graph, geoms, pts, view=_bs.View(graph, geoms))
+    # (T1530 N4) the view made above: nothing since has cut the graph or changed a geometry
+    sweep = _bs.sweep(graph, geoms, pts, view=_view)
 
     def _write(moved=(), resid=()):
         (out / _shore.RECORD).write_text(json.dumps(
