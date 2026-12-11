@@ -90,8 +90,14 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   /** the window opened: on the whole river (Standard), or on the part saved (its detail) to choose another */
   const begin = (s: Start) => {
     setStart(s); setDetail(levels2 ? "closeup" : s?.detail ?? "standard"); setSharp(false); setHome(false); setOpen(true);
-    if (levels2) { try { setFree(Paths.availableDiskSpace); } catch (e) { reportFailure(e); setFree(null); } }
   };
+  // (T1505 round 2) what the phone has free, read each time the window opens on the two levels
+  useEffect(() => {
+    if (!open || !levels2) return;
+    try { setFree(Paths.availableDiskSpace); } catch (e) { reportFailure(e); setFree(null); }
+    if (detail === "standard") setDetail("closeup");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, levels2]);
 
   // THE WATER'S LINES, read from the map's tiles once the window opens (once per water); the river as one line, its km
   // counted from the mouth: the release's mouth, or else the lowest part's own lines (a river of one part with no mouth
