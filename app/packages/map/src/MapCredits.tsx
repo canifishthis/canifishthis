@@ -14,7 +14,7 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { IMAGERY, P2, P2_WORDS } from "@app/core";
-import { GEOMETRY, type FootRow } from "./chrome";
+import { GEOMETRY, foldMarkColour, type FootRow } from "./chrome";
 import { badgeShown, creditLines, linkAt, type CreditPart, type MapAt } from "./credits";
 import type { Look } from "./look";
 import type { MapChrome } from "./map-props";
@@ -86,7 +86,7 @@ export function MapCredits({ look, chrome, row: row0, insetLeft = 0, words, mapW
   const { width, height } = useWindowDimensions();
   const badge = badgeShown(look.basemap);
   const one = P2.fold === "g" || P2.fold === "h";   // (round 6) ONE tone: frame and "i" in a single colour, no halo; g: ink, h: paper
-  const tone = P2.fold === "h" ? chrome.card : chrome.ink;
+  const tone = P2.fold === "h" ? chrome.card : P2.fold === "g" ? foldMarkColour(look.basemap, chrome.ink) : chrome.ink;
   const bare = one || P2.fold === "d" || P2.fold === "e" || P2.fold === "f" || P2.fold === "s";
   const framed = P2.fold === "d" || P2.fold === "s";
   const rr = (n: number) => (P2.fold === "s" ? 0 : n / 2);
