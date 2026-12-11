@@ -37,3 +37,5 @@ One review agent over all four diffs (owner words + diffs), fixes, `make pr` / `
   the wait (lane C building); T790-3 last 5 T708 readings: he restates them (show him the paraphrases); T790-9: all 7
   links held, he wants the city streams transformed once into a clean form (tribs as unnamed streams like FWA) and
   to look on a map: new ticket (lane C claiming). His question on uninstall answered (monthly count ages out).
+- 12-11: lane C added T1052 hold (b97176181), T1529 city streams ticket (claimed), owner "All 5 right" on the T708
+  readings → RULINGS E44 E45 T24 P61 P62 (147a63aa7). Lanes B C D done; waiting on lane A, then one review.
