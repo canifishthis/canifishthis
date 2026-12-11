@@ -1,0 +1,83 @@
+# 0.12.1 UI build chat: restart page (handed over 2026-12-11, MST)
+
+First read AGENTS.md (rules 18, 34c and 34d, W69), the 0.12.1 paragraph of `tickets/T1411-release-0-12-0-mapbox-and-satellite-first.md`, `tickets/T1493-files/plan.md` (the owner's 12-11 order) and `tickets/T1411-files/ui-0.12.1-scope.md`. Load the ui-change skill.
+Earlier page: `release-0.12.1-ui.md` (the proposals chat, now closed).
+
+## The job
+The owner's order (12-11): first every proposal, then build them in one big sweep, then one internal test release that also tests the faster internal release.
+- The proposals are done. Every pick is in the `## Owner` line of its ticket.
+- The pictures and notes each pick came from are in `tickets/<T>-files/0121-proposals/` (#811).
+- This chat:
+  1. builds the picks in 3-4 lanes that touch disjoint files;
+  2. runs one review round;
+  3. merges;
+  4. cuts one internal rc (`make rc`) on the step 13 data build (T1493, its own chat).
+- Prod belongs to the owner. Play closed only after he has tested internal.
+
+## Proposal branches (pushed, no PR). Use them as references, never merge them
+| Lane | Branch | Head | Tickets |
+|---|---|---|---|
+| P1 | proposal/0121-p1 | 85f0a88a3 | Rules page: T1494 T1496 T1512 T1513 T1514 (and T1495 on the same screen) |
+| P2 | proposal/0121-p2 | b46ee0fc5 | Map chrome: T1497 T1504 T1498 T1483/T1488 T1510 |
+| P3 | proposal/0121-p3 | 24d8b4ff2 | Water, Facts, charts: T1489 T1507 T1508 T1509 T1511 T1515 T1517 |
+| P4 | proposal/0121-p4 | 3b7719d51 | Phone satellite, spot, coordinates: T1502 T1503 T1505 T1476 T1482 |
+
+- Each branch shows every option behind web-only URL switches, for example `?p2fold=g` (T1497 pick) and `?p1514=a|b|c`. P3 and P4 have their own switches; grep the branch for `proposal`.
+- Build only the chosen option and delete every switch: `proposal.*`, `devColours.ts`, `accessLook.ts`, `runsTextWords.ts`, `chartLookWords.ts` and the `tNNNN` / `p*` query switches.
+- Each option's new words must go into core `*_WORDS`, each with a whole-string test (rule 33).
+
+## Final picks (the ticket Owner lines are the source; this list is a summary)
+- **T1497 credits:** the fold is B. Its mark is a one-tone square "i": ink on the map, white on satellite. See `foldMarkTone`/`foldMarkColour` in `packages/map/src/chrome.ts` and `chrome.fold.test.ts` on p2.
+- **T1504:** key B; bars only under 360 px; the word "Key" in ink, not purple. Part 1 needs a later wave.
+- **T1498:** "you are here" is a pin on a ring (B).
+- **T1510:** B.
+- **T1488:** the whole-water button goes.
+- **T1483:** the owner's Map tab design, variant A:
+  - the panel stays one height (236 px);
+  - "Flows into X" asks in a confirm sheet first;
+  - the place shows under the name.
+- **T1482:** point row A, with formats C (decimal, DMS, map links, UTM, plus codes).
+- **T1502/T1503:** a map download button and a Layers row. Both open one satellite place, in the card-with-bar look.
+- **T1505:**
+  - layout A, with Close-up + Standard side by side, the Space card and river previews;
+  - Sharpest stays hidden until T1522, because the SDK stops satellite packs at z15: maxZoom 15/16/18/127 saved identical packs.
+- **T1476:** A, built so fish predictions can use it later (`factorRow`/`factorTrend`).
+- **T1494:** C.
+- **T1513:** A.
+- **T1496:** B, all folded; the repeated chinook sentence shows once.
+- **T1512:** A, naming the Park Board for Lost Lagoon (also T1515's place).
+- **T1514:**
+  - no date in the blocks; the ✓/✕ mark has its own space; answers sit in one fixed column; no key when the bar has one kind (this overrides T1372 A1, as the owner asked);
+  - the answer goes at the bar's left (A);
+  - when the bar would be squeezed (narrow phone, large text), the block falls back to two lines: the answer above, the bar at full width (C). Owner: "(A) normally except for narrow phone where calendar is smooshed then it becomes 2 line design again (C)."
+- **T1489:**
+  - A, a tint and a bar in the map's own tokens: `color.indigenous.fill`, `color.parcel.private`, `color.status.closed` (no access), `color.status.restricted` (permit);
+  - folds at large text only.
+- **T1507:** Facts map A.
+- **T1508:** the dams line short (A) and the runs text A.
+- **T1509:** model lines A; a line that stands alone takes CLEVER's own colour.
+- **T1511:** zoom hint A; the span button reads "72 h + forecast"; range shades in plain words; dark High in a deeper blue.
+- **T1515:** A.
+- **T1517:** C (rows Rank / Sure / From).
+
+## Known traps from the proposal lanes
+- `pnpm ui` fails on dev-only literals in p2 and p3 (AccessNoticeBlock U3 12 vs 6, among others). They go when the switches go.
+- p3 left 11 failing tests on today's wording: DonorPanel, P16 whole-lines, donor reading and the T1358 amber chip. Rewrite them with the picks.
+- `scripts/app-dev.sh` must serve the web fonts (`/assets` returned 404, so shots fell back to a serif face). After a bundle change, restart Metro with `--clear`.
+- The "B.C. SYNOPSIS" badge is wider than its words on the web.
+- Core spells the open mark two ways: `salmon.ts` writes "✓ Open" and `keepHeadWord` writes "✓Open". Make it one.
+- The T1495 spinner comes from `RegsLayerStrip.tsx:35`. CornerStrip uses radio roles.
+- The local `matches.json` is in the old links/2 format.
+- The part name flips between long and short (a Place measuring bug).
+- On Pitt River, the pinned chips row is sometimes missing (a loading race; cause not found).
+- The Space card's phone bar needs its own key words.
+
+## Standing rules
+- Heavy jobs (emulators, simulators, full suites) only through `scripts/heavy.sh`. Give slots back to the step 13 chat when it asks.
+- Emulators: n1_pixel_mapbox and n1_iphone_mapbox, reinstall only, never erased. n1_pixel_b is on port 5584, lock 4.
+- Every UI change lands on both maps: web MapLibre and phone Mapbox.
+- Lanes are the `ui` agent type with a model passed: Opus where an angler answer can change, Sonnet otherwise.
+- A look that was not picked is a new question for the owner (AGENTS 34d). Build with the stated default meanwhile.
+
+## State
+- 2026-12-11: handed over. No build lane has started yet.

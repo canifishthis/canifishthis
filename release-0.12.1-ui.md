@@ -52,3 +52,8 @@ testing."
 - Only open pick: T1514 (round 4 running in P1: per-block date dropped, big answer aligned with the bar). Ask in the morning.
 - Then: move PNG/md into tickets/<T>-files/, write the implementation chat's handover page + prompt.
 - Build-chat notes: P3 left 11 failing tests on today's wording (DonorPanel, P16 whole-lines, donor reading, T1358 amber chip) to rewrite with the picks; dropping the key on one-kind bars overrides T1372 A1 (owner asked for it).
+
+## State 2026-12-11 (final): CHAT CLOSED
+- Q45 T1505: Close-up + Standard (#809). Q46 T1514: A, with C's two lines when the bar is squeezed (#810). #804-#809 merged.
+- All picks are in. The proposal pictures and notes are in tickets/<T>-files/0121-proposals/ (#811).
+- Handover: release-0.12.1-ui-build.md (the build chat's restart page and picks list).
