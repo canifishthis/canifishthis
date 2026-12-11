@@ -16,6 +16,7 @@ import { reportFailure } from "@app/core";
 import { corridorLines } from "@app/map/corridors";
 import { CORRIDORS } from "./store";
 import type { CorridorWater } from "../useCorridorSave";
+import { LOOK_PROBE } from "./lookProbe";
 
 const LINK = /^canifishthis:\/\/testbed\/corridor\?(.*)$/;
 
@@ -43,6 +44,16 @@ export function seedLink(url: string, w: CorridorWater | null): boolean {
   if (q.get("probe") === "zooms") { probeZooms(w).catch(reportFailure); return true; }
   // (T1505, 0.12.1) past Close-up: does a region reaching z16 or more hold anything a z15 one does not?
   if (q.get("probe") === "sharp") { probeZooms(w, SHARP_RANGES).catch(reportFailure); return true; }
+  // (T1505 round 3) from z10 up to 15, 18, 255 (the module's Byte: -1) and 127 (Byte's largest); the last region is KEPT,
+  // for the offline look (`probe=look`); `probe=drop` deletes it
+  if (q.get("probe") === "r3") { probeZooms(w, R3_RANGES, true).catch(reportFailure); return true; }
+  if (q.get("probe") === "drop") { void dropProbes(); return true; }
+  if (q.get("probe") === "look") {
+    const n = (k: string) => (q.get(k) === null ? null : Number(q.get(k)));
+    Object.assign(LOOK_PROBE, { km: n("km"), zoom: n("z"), sharpMax: n("max") });
+    console.log(`[corridor] ${JSON.stringify({ look: LOOK_PROBE })}`);
+    return true;
+  }
   const detail = q.get("detail") ?? "standard", state = q.get("state") ?? "kept";
   if (detail !== "standard" && detail !== "closeup") { reportFailure(new Error(`corridor seed: detail "${detail}" (standard | closeup)`)); return true; }
   if (state !== "kept" && state !== "downloading") { reportFailure(new Error(`corridor seed: state "${state}" (kept | downloading)`)); return true; }
@@ -111,7 +122,20 @@ const ZOOM_RANGES: readonly (readonly [number, number])[] = [11, 12, 13, 14, 15,
 /** (T1505) z15 alone against z15-16, z16 alone, z16-18 and z17 alone: a sharper level exists only if one holds more */
 const SHARP_RANGES: readonly (readonly [number, number])[] = [[15, 15], [15, 16], [16, 16], [16, 18], [17, 17]];
 
-async function probeZooms(w: CorridorWater, ranges = ZOOM_RANGES): Promise<void> {
+const R3_RANGES: readonly (readonly [number, number])[] = [[10, 15], [10, 18], [10, 255], [10, 127]];
+
+const PROBE_MOD = () => NativeModules.RNMBXOfflineModule as {
+  getPacks(): Promise<Record<string, unknown>[]>; deletePack(n: string): Promise<void> };
+async function dropProbes(): Promise<void> {
+  const mod = PROBE_MOD();
+  for (const p of await mod.getPacks()) {
+    const n = (typeof p.metadata === "string" ? JSON.parse(p.metadata) as { name?: string } : p.metadata as { name?: string })?.name;
+    if (n?.startsWith("probe-")) await mod.deletePack(n);
+  }
+  console.log(`[corridor] ${JSON.stringify({ dropped: true })}`);
+}
+
+async function probeZooms(w: CorridorWater, ranges = ZOOM_RANGES, keepLast = false): Promise<void> {
   const got = corridorPiece(await corridorLines(w.at, w.sections, w.box));
   if (!got) throw new Error(`corridor probe: ${w.item} has no line in the tiles`);
   const cover: Record<number, number> = {};
@@ -129,7 +153,7 @@ async function probeZooms(w: CorridorWater, ranges = ZOOM_RANGES): Promise<void>
     const name = `probe-z${z}-${zMax}`;
     await mod.createPack({ name, styleURL: CORRIDOR_STYLE, minZoom: z, maxZoom: zMax, tilesets: [], bounds,
                            metadata: JSON.stringify({ name }) })
-      .catch((e: unknown) => { reportFailure(e); });
+      .catch((e: unknown) => { reportFailure(e); console.log(`[corridor] ${JSON.stringify({ probeZoom: z, probeMax: zMax, createFailed: String(e) })}`); });
     let row: Record<string, unknown> | undefined;
     for (let i = 0; i < 60; i++) {              // up to 5 min a zoom
       await new Promise((r) => setTimeout(r, 5000));
@@ -138,7 +162,8 @@ async function probeZooms(w: CorridorWater, ranges = ZOOM_RANGES): Promise<void>
     }
     console.log(`[corridor] ${JSON.stringify({ probeZoom: z, probeMax: zMax, state: row?.state, required: row?.requiredResourceCount,
                                                completed: row?.completedResourceCount, bytes: row?.completedResourceSize })}`);
-    if (row) await mod.deletePack(name);
+    const last = keepLast && z === ranges[ranges.length - 1]![0] && zMax === ranges[ranges.length - 1]![1];
+    if (row && !last) await mod.deletePack(name);
   }
   console.log(`[corridor] ${JSON.stringify({ probeDone: true })}`);
 }

@@ -27,6 +27,7 @@ import { useProposalLook } from "../proposalLook";
 import { SatelliteBlock } from "./native/SatelliteBlock";
 import { SaveLevels, type SaveLevel } from "./native/SaveLevels";
 import { SATELLITE_HOME } from "./satelliteHome";
+import { LOOK_PROBE } from "./native/lookProbe";
 import { Chevron } from "../Chevron";
 import { Paths } from "expo-file-system";
 
@@ -267,14 +268,14 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const levels: SaveLevel[] = !closeOpt ? [] : [
     { name: "closeup", title: closeOpt.t, note: CORRIDOR_SAVE_WORDS.details.closeup.note, size: closeOpt.size, label: closeOpt.label,
       on: !sharp, cant: false, tileMax: 15, press: () => { setSharp(false); setDetail("closeup"); } },
-    { name: "sharpest", title: SW.name, note: SW.note, size: sharpSize, label: sharpest.label, on: sharp, cant: true, tileMax: 16,
+    { name: "sharpest", title: SW.name, note: SW.note, size: sharpSize, label: sharpest.label, on: sharp, cant: true, tileMax: LOOK_PROBE.sharpMax ?? 16,
       press: () => setSharp(true) },
   ];
   const stays = replaces ? held.filter((c) => c.id !== replaces) : held;
   const fit = corridorFit({ held: stays, adding: estimate?.closeup ?? null, free, cant: sharp,
                             bytes: !estimate ? null : sharp ? sharpestBytes(estimate.closeup, estimate.standard) : estimate.closeup.bytes });
   // (T1505 round 2) the pictures look at the river itself where it is wide: 2 km up from the stretch's lower end, not its middle
-  const lookSpot = levels2 && river && at ? pointAtKm(river, Math.min(at[1], at[0] + 2)) : spot;
+  const lookSpot = levels2 && river && at ? pointAtKm(river, Math.min(at[1], at[0] + (LOOK_PROBE.km ?? 2))) : spot;
   const canSave = levels2 ? !sharp && fit.fits !== false && !!vm?.download.enabled : !!vm?.download.enabled;
 
   const panel = !open || !w || !vm ? null : (

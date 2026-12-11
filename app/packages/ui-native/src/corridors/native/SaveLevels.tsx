@@ -22,6 +22,7 @@ import { LABEL_PROPS, TYPE } from "../../type";
 import { SPACE, type Palette } from "../../theme";
 import { LivePicture } from "./LivePicture";
 import { Meter } from "./SatelliteBlock";
+import { LOOK_PROBE } from "./lookProbe";
 
 export interface SaveLevel {
   readonly name: string;
@@ -41,7 +42,7 @@ const LOOK_ZOOM = 16;
 
 function Picture({ l, spot, palette }: { l: SaveLevel; spot: readonly [number, number] | null; palette: Palette }) {
   return spot ? <LivePicture key={`${l.name}-${spot.join(",")}`} at={spot} detail="closeup" palette={palette} name={l.name}
-                             zoom={LOOK_ZOOM} tileMax={l.tileMax} />
+                             zoom={LOOK_PROBE.zoom ?? LOOK_ZOOM} tileMax={l.tileMax} />
     : <View style={{ width: "100%", aspectRatio: 1, backgroundColor: palette.line2 }} />;
 }
 
