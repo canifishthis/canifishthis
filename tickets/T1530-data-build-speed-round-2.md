@@ -4,7 +4,7 @@ Status: OPEN — 0.12.1 data build speed lane (owner 2026-12-11: data build and 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1530 | data build speed round 2: profile main, rank what is left, build the owner's pick with byte parity | OPEN | — | profile of main (running); ranked list; owner pick; build + parity + PR |
+| T1530 | data build speed round 2: profile main, rank what is left, build the owner's pick with byte parity | OPEN | — | build N1-N7 + P2 (owner pick 12-11), full side build parity vs side-t1530-base, review, PR |
 
 Source: owner 2026-12-11, the T1493 step 14 brief: "Profile current main once (atlas + deliver, cProfile, via
 heavy.sh). Write a short ranked list of what is left, split 'no pool' (algorithm work: apply_rehomes,
@@ -25,6 +25,9 @@ Build beside the live atlas with `--side`; heavy jobs only through `scripts/heav
 4. Each picked item built beside live, a full side build equal to the baseline, CPU before/after; second review; PR.
 
 ## Owner
+- [x] 2026-12-11 — which items to build (question dialog on `T1530-files/ranked.md`): no-pool set "All seven (Recommended)" (N1-N7);
+  pools: "P2 bundle gauges in a child (Recommended)" only. Not P1 (card_check/answers pool), P3 (tiles pool),
+  P4 (atlas pool, A6).
 
 ## Acceptance
 Every stage's outputs equal to the baseline (graph.pkl by content, every other file sha256 but path/time fields);
