@@ -1,10 +1,10 @@
 # T1511 — The gauge chart's hint, buttons and key read cleanly (no cut-off text)
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS — 0.12.1: built in PR #814; left (Claude): second review, device pictures, merge
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1511 | gauge chart: the "Pinch to zoom" hint whole; the 72 h label true to the span; the two range swatches told apart | OPEN | — | pictures, build |
+| T1511 | gauge chart: the "Pinch to zoom" hint whole; the 72 h label true to the span; the two range swatches told apart | IN PROGRESS | PR #814 | second review, device pictures, merge (Claude) |
 
 Source: owner 2026-12-09, phone screenshot of Stave River → Conditions → Flow, 72 h (0.12.0 Play internal,
 versionCode 52), verbatim: "Text cut off here" (marked: the hint above the chart).
@@ -29,3 +29,6 @@ What to do:
 - [x] 2026-12-10 — Zoom hint (Q23: A own line under the chart / B own line, no +/− / C short hint in place) → "A: own line under chart (Recommended)". A.
 - [x] 2026-12-10 — Span button (Q24: A "72 h + forecast" / B "Recent" / C "3 d + forecast") → "A: '72 h + forecast' (Recommended)". A; plain "72 h" when a gauge has no forecast.
 - [x] 2026-12-10 — Range shades (Q25: A stronger fills / B fills and edges / C plain words) → "C: plain words". C: stronger fills, and the key says "half of years" and "9 in 10 years"; "normal range" changes with it across the app.
+
+## Built (0.12.1 sweep, lane L3)
+the zoom hint on its own line under the chart; the span chip reads "72 h + forecast" (plain "72 h" without a forecast); range shades stronger (0.12 / 0.26) and the key says "half of years" / "9 in 10 years"; "normal range" became "range of past years" in the other words (conditions, alerts).
