@@ -81,7 +81,10 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
     JSON.parse(decoder.decode(await fetchVerified(`${root}/${url}`, f, undefined, fetchImpl)));
   const get = async (mine: string | null): Promise<RunTimingData | null> => {
     // (T1013) the capture is read WHILE the index is asked for, not before it: the two waits overlap
-    const wasP = captured();
+    // (T733 review) an answer already in memory stands in for the capture: reading back and parsing the few-MB capture held
+    // the JS thread ~300 ms on n1_pixel_b, which a re-read behind the shown answer (useRunTiming's recheck) must not cost
+    const inMemory = lastLive;
+    const wasP = inMemory ? Promise.resolve(null) : captured();
     let index: RunTimingIndex | null = null;
     let rawIndex: unknown = null;
     try {
@@ -96,7 +99,8 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
       // known state, held by the gate for the update prompt, not a failure
       if (!isFeedTooNew(e)) reportFailure(e);
     }
-    const was = await wasP;
+    const read = await wasP;
+    const was = inMemory ? { facts: inMemory.v.facts, raw: null } : read;
     if (!index) return was ? { facts: was.facts, from: "capture" } : null;
     // (T552 item 6) a capture of the device's own atlas is kept over a set bound to another
     if (mine !== null && was && was.facts.handles === mine && index.section_handles !== mine) {
@@ -104,8 +108,8 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
     }
     const files = JSON.stringify(index.files);
     if (lastLive && lastLive.files === files && lastLive.handles === mine) return lastLive.v;
-    const same = was && JSON.stringify(parseRunTimingIndex(was.raw.index)?.files) === files;
-    if (same) return live(files, mine, { facts: was.facts, from: "live" });
+    const same = !!read && JSON.stringify(parseRunTimingIndex(read.raw.index)?.files) === files;
+    if (same) return live(files, mine, { facts: read!.facts, from: "live" });
     try {
       const [runs, paint] = await Promise.all([json(index.files.runs.url, index.files.runs),
                                                json(index.files.paint.url, index.files.paint)]);
