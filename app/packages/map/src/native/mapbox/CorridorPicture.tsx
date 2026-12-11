@@ -23,8 +23,10 @@ export const pictureStyle = (tileMax: number) => JSON.stringify({
   layers: [{ id: "imagery", type: "raster", source: "imagery" }],
 });
 
-export function CorridorPicture({ at, zoom, tileMax, onFailed, testID }: {
-  at: readonly [number, number]; zoom: number; tileMax: number; onFailed: () => void; testID?: string;
+export function CorridorPicture({ at, zoom, tileMax, onFailed, onDrawn, testID }: {
+  at: readonly [number, number]; zoom: number; tileMax: number; onFailed: () => void;
+  /** (T1531) every tile in view is drawn: the caller stops waiting for it */
+  onDrawn?: () => void; testID?: string;
 }) {
   const style = useMemo(() => pictureStyle(tileMax), [tileMax]);
   const settings = useMemo(() => ({ centerCoordinate: [at[0], at[1]], zoomLevel: zoom }), [at, zoom]);
@@ -32,7 +34,7 @@ export function CorridorPicture({ at, zoom, tileMax, onFailed, testID }: {
     <MapView style={{ flex: 1 }} styleJSON={style} testID={testID}
              scrollEnabled={false} zoomEnabled={false} rotateEnabled={false} pitchEnabled={false} compassEnabled={false}
              scaleBarEnabled={false} logoEnabled attributionEnabled
-             onMapLoadingError={() => onFailed()}>
+             onMapLoadingError={() => onFailed()} onDidFinishRenderingMapFully={() => onDrawn?.()}>
       <Camera defaultSettings={settings} centerCoordinate={[at[0], at[1]]} zoomLevel={zoom} animationDuration={0} />
     </MapView>
   );

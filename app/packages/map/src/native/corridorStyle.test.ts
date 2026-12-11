@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { corridorShape, plainGround, type Corridor } from "@app/core/corridors";
+import { CORRIDOR_CLUSTER_MAX_ZOOM, CORRIDOR_DOT_ZOOM, CORRIDOR_MIN_ZOOM, corridorDot, corridorShape, plainGround, type Corridor }
+  from "@app/core/corridors";
 import { runtimeStyle } from "../runtime-style";
 import { resolveTheme } from "../style";
 import { PMTILES } from "../tile-access";
-import { CORRIDOR_LAYERS, KEPT_CASE_WIDTH, KEPT_WIDTH, CORRIDOR_PLAIN_SOURCE, CORRIDOR_SOURCE, withCorridors } from "./corridorStyle";
+import { CORRIDOR_DOT_SOURCE, CORRIDOR_LAYERS, KEPT_CASE_WIDTH, KEPT_WIDTH, CORRIDOR_PLAIN_SOURCE, CORRIDOR_SOURCE, withCorridors } from "./corridorStyle";
 import nativeSrc from "./usePhoneStyle.ts?raw";
 
 const style = () => runtimeStyle({ atlas: "a", basemap: "b", outside: "o" } as never, "light", {}, PMTILES) as
@@ -67,5 +68,27 @@ describe("(T1411, option B) the corridors in a phone's style", () => {
     expect(nativeSrc)
       .toMatch(/withCorridors\(labStyle\(look\.style, lab, cv\), corridors, theme\)/);
   });
-});
 
+  // (T1501, owner 2026-12-09: "when zoomed out show a dot (with grouping for neighbouring items if multiple near by when really
+  // zoomed out) then when you zoom in you get outline if satellite isn't visible yet then when zoom in enough to see satellite")
+  it("(T1501) by zoom: a dot each (grouped with a count far out), the rings from the dot zoom, the plain ground from the first saved zoom", () => {
+    for (const theme of ["light", "dark", "cvd"]) {
+      const t = resolveTheme(theme);
+      const s = withCorridors(style(), { drawn: [kept, coming], plain: plainGround([kept]) }, theme);
+      const l = (id: string) => s.layers.find((x) => x.id === id)! as { minzoom?: number; maxzoom?: number; paint?: Record<string, unknown> };
+      const src = s.sources[CORRIDOR_DOT_SOURCE] as { cluster?: boolean; clusterMaxZoom?: number; data: { features: { properties: unknown; geometry: { coordinates: unknown } }[] } };
+      expect([src.cluster, src.clusterMaxZoom, src.data.features.map((f) => f.properties), src.data.features[0]!.geometry.coordinates])
+        .toEqual([true, CORRIDOR_CLUSTER_MAX_ZOOM, [{ pending: false }, { pending: true }], corridorDot(kept)]);
+      expect([l(CORRIDOR_LAYERS.dot).maxzoom, l(CORRIDOR_LAYERS.group).maxzoom, l(CORRIDOR_LAYERS.count).maxzoom,
+              l(CORRIDOR_LAYERS.outline).minzoom, l(CORRIDOR_LAYERS.outlineCase).minzoom, l(CORRIDOR_LAYERS.pending).minzoom,
+              l(CORRIDOR_LAYERS.plain).minzoom])
+        .toEqual([CORRIDOR_DOT_ZOOM, CORRIDOR_DOT_ZOOM, CORRIDOR_DOT_ZOOM, CORRIDOR_DOT_ZOOM, CORRIDOR_DOT_ZOOM, CORRIDOR_DOT_ZOOM, CORRIDOR_MIN_ZOOM]);
+      // tokens by name: the accent (grey while downloading) on the card colour; a group's count in the card colour
+      expect([l(CORRIDOR_LAYERS.dot).paint!["circle-color"], l(CORRIDOR_LAYERS.group).paint!["circle-color"],
+              l(CORRIDOR_LAYERS.dot).paint!["circle-stroke-color"], l(CORRIDOR_LAYERS.count).paint!["text-color"]])
+        .toEqual([["case", ["get", "pending"], t["color.ui.faint"], t["color.ui.accent"]], t["color.ui.accent"], t["color.ui.card"], t["color.ui.card"]]);
+      // the dots last: over every river line
+      expect(s.layers.slice(-3).map((x) => x.id)).toEqual([CORRIDOR_LAYERS.dot, CORRIDOR_LAYERS.group, CORRIDOR_LAYERS.count]);
+    }
+  });
+});

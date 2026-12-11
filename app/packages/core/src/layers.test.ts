@@ -6,7 +6,7 @@
  * ignored makes a case here fail — memory "checks seeded from input launder").
  */
 import { describe, expect, it } from "vitest";
-import { LAYER_DEFAULTS, LAYERS, RETIRED_LAYER_IDS, availability, chooseLayer, layerOpens, chooseShow, layersVM, restoreLayers, saveLayers, waterLegend, wantsLakeFacts, depthLegend,
+import { LAYER_DEFAULTS, LAYERS, RETIRED_LAYER_IDS, availability, chooseLayer, chooseShow, layersVM, restoreLayers, saveLayers, waterLegend, wantsLakeFacts, depthLegend,
          type LayerFacts } from "./layers";
 
 const NONE: LayerFacts = { carries: { stocked: false }, online: true };
@@ -97,7 +97,7 @@ describe("layersVM: the sheet, whole", () => {
                   tiles: ["ground.map *", "ground.satellite", "ground.corridors [None saved]"] },
         overlays: { title: "On the map", rows: SHARED_ROWS },
         tab: { title: "This tab", rows: [] },
-        effective: { basemap: "map", water: "regulations", show: "discharge",
+        effective: { basemap: "map", corridors: false, water: "regulations", show: "discharge",
                      groups: { ownership: false, obstacles: false }, layers: { gauges: false, stream__arrows: false }, pins: { spots: true } },
       });
   });
@@ -170,7 +170,7 @@ describe("layersVM: the sheet, whole", () => {
       ground: ["ground.map *", "ground.satellite", "ground.corridors [None saved]"],
       overlays: { title: "On the map", rows: SHARED_ROWS },
       tab: { title: "This tab", rows: ["overlay.gauges *", "overlay.arrows *"] },
-      effective: { basemap: "map", water: "regulations", show: "discharge", groups: { ownership: false, obstacles: false },
+      effective: { basemap: "map", corridors: false, water: "regulations", show: "discharge", groups: { ownership: false, obstacles: false },
                    layers: { gauges: true, stream__arrows: true }, pins: { spots: true } },
     });
   });
@@ -317,19 +317,30 @@ describe("(T1269) the lake file's own states are said, never 'No data yet' for a
   });
 });
 
-describe("(T1411) the Corridors row: phones only", () => {
+describe("(T1411, T1501) the Corridors row: phones only, a layer of its own", () => {
   const row = (corridors?: false | number) => layersVM("map", LAYER_DEFAULTS, { ...NONE, corridors }).ground.tiles
-    .filter((t) => t.id === "ground.corridors").map((t) => `${t.label} · ${t.note} · ${t.tag} · ${t.enabled} · ${t.opens}`);
-  it("the web (no corridors) lists no Corridors row; a phone's says how many it keeps and opens Offline maps", () => {
+    .filter((t) => t.id === "ground.corridors").map((t) => `${t.label} · ${t.note} · ${t.tag} · ${t.enabled}`);
+  it("the web (no corridors) lists no Corridors row; a phone's says how many it keeps", () => {
     const words = "Corridors · Close-up photos of rivers. Download them to use offline.";
-    expect([row(false), row(0), row(undefined), row(2)]).toEqual([[], [`${words} · None saved · true · offline`],
-      [`${words} · None saved · true · offline`], [`${words} · 2 saved · true · offline`]]);
+    expect([row(false), row(0), row(undefined), row(2)]).toEqual([[], [`${words} · None saved · true`],
+      [`${words} · None saved · true`], [`${words} · 2 saved · true`]]);
   });
 
-  it("pressed, it opens a page: never chosen, never the ground (a stored choice of it draws the Map)", () => {
-    expect([layerOpens("ground.corridors"), layerOpens("ground.satellite"), chooseLayer(LAYER_DEFAULTS, "ground.corridors", NONE)])
-      .toEqual(["offline", null, LAYER_DEFAULTS]);
-    const vm = layersVM("map", { ...LAYER_DEFAULTS, ground: "ground.corridors" }, NONE);
-    expect([vm.effective.basemap, vm.ground.tiles.filter((t) => t.chosen).map((t) => t.id)]).toEqual(["map", ["ground.map"]]);
+  // (T1501, owner 2026-12-11: "they still go to the offline maps area for corridors instead of having it show the right layer")
+  it("pressed, it is chosen like Map and Satellite: the default map's ground, with the corridors drawn", () => {
+    const c = chooseLayer(LAYER_DEFAULTS, "ground.corridors", { ...NONE, corridors: 1 });
+    const vm = layersVM("map", c, { ...NONE, corridors: 1 });
+    expect([c.ground, vm.effective.basemap, vm.effective.corridors, vm.ground.tiles.filter((t) => t.chosen).map((t) => t.id)])
+      .toEqual(["ground.corridors", "map", true, ["ground.corridors"]]);
+    // Map and Satellite draw no corridors
+    for (const ground of ["ground.map", "ground.satellite"])
+      expect(layersVM("map", { ...LAYER_DEFAULTS, ground }, { ...NONE, corridors: 1 }).effective.corridors).toBe(false);
+  });
+
+  it("where the build has none (the web), it is never chosen, and a kept choice of it draws the Map", () => {
+    expect(chooseLayer(LAYER_DEFAULTS, "ground.corridors", { ...NONE, corridors: false })).toBe(LAYER_DEFAULTS);
+    const vm = layersVM("map", { ...LAYER_DEFAULTS, ground: "ground.corridors" }, { ...NONE, corridors: false });
+    expect([vm.effective.basemap, vm.effective.corridors, vm.ground.tiles.filter((t) => t.chosen).map((t) => t.id)])
+      .toEqual(["map", false, ["ground.map"]]);
   });
 });

@@ -159,9 +159,10 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   // (T731) a step into another water keeps the bar's height (an open parts list, a water with no exit: T875 holds the rest)
   const floor = useBarFloor(dv ? dv.regs.item : dt ? dt.regs.item : null, dv ? (dv.steps ? "steps" : dv.exit ? "exit-step" : "no-steps") : "tidal");
   // (T1411) a phone's satellite corridor of this water: the whole water's sections and its parts' (the web: none, by file)
+  // (T1531) and the open part: of a water of several parts the window works on it
   const corridorWater = useMemo(() => dv && dv.wholeBounds
     ? { item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, box: dv.wholeBounds,
-        mouth: dv.mouthAt, at: map.at } : null, [dv, item, map.at]);
+        selected: dv.selected, partBox: dv.partBox, mouth: dv.mouthAt, at: map.at } : null, [dv, item, map.at]);
   const save = useCorridorSave(corridorWater, palette);
   const held = useHeldStep() !== null;   // (T1537) a held map has no download button
 
@@ -189,9 +190,10 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                      else if (t) d.act(t.act);
                    }}
                    // (T443) a part in its country, framed the same however it was reached (the first open, a step)
-                   // (T1411, pick A) while a satellite corridor is chosen, the whole water with room round it: a ring
+                   // (T1411, pick A; T1531) while a satellite corridor is chosen, what it is cut from (the whole water, or the
+                   // open part of a long one) with room round it: a ring
                    // at an end is never at the map's edge or under its buttons
-                   fit={dv && save.panel && dv.wholeBounds ? { key: `${dv.fitKey}:save`, bbox: withLabelRoom(dv.wholeBounds, true),
+                   fit={dv && save.frame ? { key: `${dv.fitKey}:save`, bbox: withLabelRoom(save.frame, true),
                                                                refine: false, maxZoom: PART_FIT_MAX_ZOOM }
                      : dv ? { key: dv.fitKey, bbox: dv.bounds, refine: false, maxZoom: PART_FIT_MAX_ZOOM }
                      : dt ? { key: dt.fitKey, bbox: dt.bounds, refine: false, maxZoom: PART_FIT_MAX_ZOOM } : null}

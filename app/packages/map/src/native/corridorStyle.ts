@@ -11,6 +11,12 @@
  *                      own colour stays on top. (Owner 2026-12-06: "bolder", to stand out on satellite) a thick accent
  *   corridor-outline-case  line on a wider case of the card colour under it, as the stretch being chosen is drawn.
  *   corridor-pending   the same ring in the faint grey while its download is not finished.
+ *   corridor-dot       (T1501, owner 2026-12-09: "when zoomed out show a dot (with grouping for neighbouring items if multiple
+ *   corridor-group     near by when really zoomed out) then when you zoom in you get outline") below `CORRIDOR_DOT_ZOOM` each
+ *   corridor-count     corridor is a dot (accent, grey while downloading) and the rings are not drawn; up to
+ *                      `CORRIDOR_CLUSTER_MAX_ZOOM` near dots are one group, a larger dot with the count on it.
+ *
+ * Drawn only in the Layers sheet's Corridors layer (`corridorScene`: no other layer hands a `CorridorDraw`).
  *
  * PHONES ONLY, and why not `layers.source.json` (AGENTS rule 28): that file builds the one style the web draws too, and
  * the owner ruled corridors out of the web (2026-12-05); the layers live here, under `native/`, which no web file may
@@ -19,14 +25,22 @@
  * phone's GeoJSON source takes only the data its style declares (`style.ts`), and the list changes rarely.
  */
 import { reportFailure } from "@app/core";
-import { CORRIDOR_MIN_ZOOM, type CorridorDraw } from "@app/core/corridors";
+import { CORRIDOR_CLUSTER_MAX_ZOOM, CORRIDOR_DOT_ZOOM, CORRIDOR_MIN_ZOOM, corridorDot, type CorridorDraw } from "@app/core/corridors";
 import { SECTION_SOURCE_LAYERS } from "../sections";
 import { resolveTheme } from "../style";
 
 export const CORRIDOR_SOURCE = "corridors";
 export const CORRIDOR_PLAIN_SOURCE = "corridor-plain";
+export const CORRIDOR_DOT_SOURCE = "corridor-dots";
 export const CORRIDOR_LAYERS = { plain: "corridor-plain", outlineCase: "corridor-outline-case", outline: "corridor-outline",
-                                 pending: "corridor-pending" } as const;
+                                 pending: "corridor-pending", dot: "corridor-dot", group: "corridor-group",
+                                 count: "corridor-count" } as const;
+/** The dots' look, px: a dot as wide as the kept ring's band, a group larger, each on a ring of the card colour. */
+const DOT_R = 6, GROUP_R = 11, DOT_EDGE = 2;
+/** A group's count: the face the phone's style already carries (the spot marks'), the smallest map text (`TYPE.pill`). */
+const COUNT_FONT = ["Noto Sans Medium"], COUNT_SIZE = 12;
+/** Near dots within this many px are one group. */
+const GROUP_RADIUS = 40;
 
 /** The ring's width by zoom, px: wide zoomed out, where it is the band under the river, a fine ring close in. */
 const RING_WIDTH = ["interpolate", ["linear"], ["zoom"], 5, 5, 10, 3, 13, 2];
@@ -63,11 +77,16 @@ export function withCorridors<S extends object>(style: S, draw: CorridorDraw | n
   s.sources = {
     ...s.sources,
     [CORRIDOR_SOURCE]: { type: "geojson", data: { type: "FeatureCollection", features } },
+    // (T1501) one dot per corridor, grouped by the engine's own clustering while far out
+    [CORRIDOR_DOT_SOURCE]: { type: "geojson", cluster: true, clusterMaxZoom: CORRIDOR_CLUSTER_MAX_ZOOM, clusterRadius: GROUP_RADIUS,
+                             data: { type: "FeatureCollection", features: draw.drawn.map((c) => ({
+                               type: "Feature" as const, properties: { pending: c.state !== "kept" },
+                               geometry: { type: "Point" as const, coordinates: corridorDot(c) } })) } },
     ...(draw.plain ? { [CORRIDOR_PLAIN_SOURCE]: { type: "geojson", data: { type: "Feature", properties: {},
                        geometry: { type: "MultiPolygon", coordinates: draw.plain } } } } : {}),
   };
   const ring = (id: string, pending: boolean, colour: unknown, width: unknown = RING_WIDTH) => ({
-    id, type: "line", source: CORRIDOR_SOURCE, filter: ["==", ["get", "pending"], pending],
+    id, type: "line", source: CORRIDOR_SOURCE, filter: ["==", ["get", "pending"], pending], minzoom: CORRIDOR_DOT_ZOOM,
     layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": colour, "line-width": width },
   });
   const plain = draw.plain ? [{ id: CORRIDOR_LAYERS.plain, type: "fill", source: CORRIDOR_PLAIN_SOURCE, minzoom: CORRIDOR_MIN_ZOOM,
@@ -75,9 +94,24 @@ export function withCorridors<S extends object>(style: S, draw: CorridorDraw | n
   const rings = [ring(CORRIDOR_LAYERS.pending, true, t["color.ui.faint"]),
                  ring(CORRIDOR_LAYERS.outlineCase, false, t["color.ui.card"], KEPT_CASE_WIDTH),
                  ring(CORRIDOR_LAYERS.outline, false, t["color.ui.accent"], KEPT_WIDTH)];
+  const grouped = ["has", "point_count"];
+  const dots = [
+    { id: CORRIDOR_LAYERS.dot, type: "circle", source: CORRIDOR_DOT_SOURCE, maxzoom: CORRIDOR_DOT_ZOOM, filter: ["!", grouped],
+      paint: { "circle-radius": DOT_R, "circle-color": ["case", ["get", "pending"], t["color.ui.faint"], t["color.ui.accent"]],
+               "circle-stroke-width": DOT_EDGE, "circle-stroke-color": t["color.ui.card"] } },
+    { id: CORRIDOR_LAYERS.group, type: "circle", source: CORRIDOR_DOT_SOURCE, maxzoom: CORRIDOR_DOT_ZOOM, filter: grouped,
+      paint: { "circle-radius": GROUP_R, "circle-color": t["color.ui.accent"], "circle-stroke-width": DOT_EDGE,
+               "circle-stroke-color": t["color.ui.card"] } },
+    { id: CORRIDOR_LAYERS.count, type: "symbol", source: CORRIDOR_DOT_SOURCE, maxzoom: CORRIDOR_DOT_ZOOM, filter: grouped,
+      layout: { "text-field": ["to-string", ["get", "point_count"]], "text-font": COUNT_FONT, "text-size": COUNT_SIZE,
+                "text-allow-overlap": true, "text-ignore-placement": true },
+      paint: { "text-color": t["color.ui.card"] } },
+  ];
   const layers = [...s.layers];
   layers.splice(raster + 1, 0, ...(plain as Style["layers"]));
   layers.splice(layers.findIndex(isWater), 0, ...(rings as Style["layers"]));
+  // the dots over everything of ours: a place marker, never under a river line
+  layers.push(...(dots as Style["layers"]));
   s.layers = layers;
   return s;
 }

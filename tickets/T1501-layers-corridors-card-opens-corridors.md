@@ -1,10 +1,10 @@
 # T1501 — The Corridors layer: where satellite is saved, shown only in that layer (dots, outlines, then satellite)
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS — 0.12.1. Built (PR fix/T1531-satellite-save, with T1531): Corridors is a layer.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1501 | Layers → Corridors is a map layer of its own: saved corridors as dots, then outlines, then their satellite | OPEN | — | build to the owner's spec |
+| T1501 | Layers → Corridors is a map layer of its own: saved corridors as dots, then outlines, then their satellite | IN PROGRESS | — | review, phone pictures, owner's answers on the looks |
 
 Source: owner 2026-12-09, two phone screenshots (0.12.0 Play internal, versionCode 52), verbatim: "Clicking corridors
 goes to offline maps instead".
@@ -37,3 +37,14 @@ What to do:
    Rides with T1500 and T1502 (one satellite flow).
 
 Owner 2026-12-11 (build 53), verbatim: "the layer toggles are still an issue too they still go to the offline maps area for corridors instead of having it show the right layer then having a button below like we discussed in proposals to also go to download satellite."
+
+## Built (2026-12-11)
+Corridors is a ground choice like Map and Satellite (`core/layers.ts`); it never opens Offline maps. Only it draws the
+saved corridors (`corridorScene` `layer`), on the default map: below z8 a dot each (grouped with a count up to z6), the
+outline from z8, the saved satellite inside it from z11 with the plain ground outside. The row below the choices (T1502)
+opens the open water's satellite place. Phone only (owner 12-05); the web lists no Corridors row.
+
+## Open for the owner (built with the stated default)
+- The zoom steps (dots under z8, groups to z6) and the dot look (accent dot on a card-colour ring, a larger one with the count).
+- On the browse map no water is open, so there is no save button under the choices: a line or button there?
+- Item 3 (a separate "see the saved list" action) and item 4 (Offline maps lists them) are unchanged.

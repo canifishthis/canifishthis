@@ -342,6 +342,9 @@ export function stretchDraw(r: RiverLine, s: Stretch): StretchDraw {
 /** All proposals (owner's pick A drew them; the ring labels are new): plain and short for an English-second-language reader. */
 export const STRETCH_WORDS = {
   whole: (noun: string, total: string) => `Whole ${noun}: 0 km to ${total} km`,
+  /** (T1531, NEW: a proposal for the owner) the rings on the whole of the open part of a long river: its km run from the
+   *  part's lower end */
+  wholePart: (total: string) => `This part: 0 km to ${total} km`,
   range: (from: string, to: string) => `From ${from} km to ${to} km`,
   length: (n: string, total: string) => `${n} km of ${total} km`,
   hint: "Drag the two rings along the river on the map.",
@@ -372,11 +375,11 @@ export interface StretchWords {
   readonly values: readonly [string, string];
 }
 
-export function stretchWords(s: Stretch, total: number, noun: string, fromMouth = true): StretchWords {
+export function stretchWords(s: Stretch, total: number, noun: string, fromMouth = true, part = false): StretchWords {
   const W = STRETCH_WORDS, t = (km: number) => kmText(km, total), v = fromMouth ? W.ring.fromMouth : W.ring.at;
   const n = Math.max(stretchStep(total), s[1] - s[0]);
   return {
-    range: isWhole(s, total) ? W.whole(noun, t(total)) : W.range(t(s[0]), t(s[1])),
+    range: isWhole(s, total) ? (part ? W.wholePart(t(total)) : W.whole(noun, t(total))) : W.range(t(s[0]), t(s[1])),
     length: W.length(t(n), t(total)),
     hint: W.hint,
     rings: [W.ring.start, W.ring.end],
