@@ -1,6 +1,6 @@
 # T1386 — Mapbox usage warnings through the feeds worker, long before any charge (after the trial)
 
-Status: OPEN — after T1155 and only on a go (owner 2026-12-03)
+Status: OPEN — 0.12.1 (owner 2026-12-11 put it in scope and picked the design; see Owner)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -35,9 +35,12 @@ on a test build. Severity: cost guard. Size: M. Owner: the marks, a yes on the k
 - [x] 2026-12-11 — How the worker counts map users (Mapbox has no usage API a program can read): ticks with no id /
   a random install id / ticks with lower marks → "Random install id". So the privacy policy and the store data-safety
   answers change (a sensitive change, W69). Marks stay at the 25 / 50 / 75 % default.
-- [ ] 2026-12-11 — What the kill switch does on phones (Mapbox bills a monthly user for VIEWING a map, not only for
+- [x] 2026-12-11 — What the kill switch does on phones (Mapbox bills a monthly user for VIEWING a map, not only for
   its tiles) → "could we have a certain number of certificates or something that r2 gives out to downloads (each new
   download) we can manage that lets us know how many have been installed and if it gets dire straiughts we could block
   map loading all together with that? later we could add maplibre fallback or something but that seems bloated unless
   it becomes an issue. idk what doi you think?" Claude's proposal back (the install id is the certificate; steps:
-  satellite off, new installs get no map, all maps paused; offline keeps the last answer): confirmation asked.
+  satellite off, new installs get no map, all maps paused; offline keeps the last answer) → "Three steps (Recommended)":
+  1 satellite and offline saves off; 2 new installs get no map, current users keep theirs; 3 all phone maps paused with
+  a short "Map is paused" notice, rules / lists / water pages still work. No MapLibre fallback until needed. The
+  notice is a look: proposed in the app first (AGENTS 34d).
