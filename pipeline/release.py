@@ -3412,7 +3412,23 @@ def final(version: str) -> int:
         return 1
     print(f"release --final: {tag} at {c[:12]} (= {name}), " + ("made before, " if local else "") + "pushed. Next, the owner's: production data, "
           "CONFIRM_PROD=<r-id> python -m pipeline release --prod <r-id>")
+    # (T1524) the final is the rc's build: its speed report goes onto v<x.y.z>'s GitHub release, compared with the last final
+    carry = speed_carry_cmd(name, tag)
+    if (rc_ := carry_speed_report(carry)) != 0:
+        print(f"release --final: {tag} is pushed, but its speed report was NOT carried from {name} (rc={rc_}, above): "
+              f"{' '.join(carry)}", file=sys.stderr)
+        return 1
     return 0
+
+
+def speed_carry_cmd(rc_name: str, tag: str) -> list[str]:
+    """(T1524) the command that carries `rc_name`'s speed report onto `tag`'s GitHub release (app/tools/testbed/speed-report.mjs)."""
+    return ["node", "app/tools/testbed/speed-report.mjs", "--carry", rc_name, "--tag", tag, "--publish"]
+
+
+def carry_speed_report(argv: list[str]) -> int:
+    """(T1524) run the carry from the repo root; its own lines say what it did or why it could not."""
+    return subprocess.run(argv, cwd=REPO_ROOT).returncode
 
 
 def rc_check() -> int:

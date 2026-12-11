@@ -177,6 +177,8 @@ def world(tmp_path: Path, monkeypatch):
             w["remote_tags"].update({x: w["tag_at"][x] for x in tags})
         return rc
     monkeypatch.setattr(R, "push_tags", push_tags)
+    # (T1524) the final's speed-report carry runs node + gh: recorded here, never run
+    monkeypatch.setattr(R, "carry_speed_report", lambda argv: w.setdefault("carried", []).append(argv) or w["rc"].get("carry", 0))
     w["landed"] = (True, "review marks: every mark in force has landed")
     monkeypatch.setattr(R, "marks_landed", lambda: w["landed"])
     w["wrong_saves"] = (True, "wrong saves: no place ships on a wrong or unsure save with no fix (0 allowed)")
@@ -2549,10 +2551,16 @@ def test_final_tags_the_newest_rc_and_refuses_everything_else(world, capsys):
     with pytest.raises(SystemExit):
         R.main(["--final", "0.9.0", "--dry-run"])
     assert world["made_tags"] == [] and world["pushed_tags"] == [[f"data/{NEW}", "v0.9.0-rc.1"]]
-    assert R.main(["--final", "0.9.0"]) == 0
-    assert "release --final: v0.9.0 at abc123 (= v0.9.0-rc.1), pushed." in capsys.readouterr().out
+    world["rc"]["carry"] = 5                                               # (T1524) the carry fails: said, rc 1, tag stays pushed
+    assert R.main(["--final", "0.9.0"]) == 1
+    said = capsys.readouterr()
+    assert "release --final: v0.9.0 at abc123 (= v0.9.0-rc.1), pushed." in said.out
+    assert ("v0.9.0 is pushed, but its speed report was NOT carried from v0.9.0-rc.1 (rc=5, above): node "
+            "app/tools/testbed/speed-report.mjs --carry v0.9.0-rc.1 --tag v0.9.0 --publish") in said.err
     assert world["made_tags"] == [("v0.9.0", "abc123")] and world["pushed_tags"][-1] == ["v0.9.0"]
     assert world["remote_tags"]["v0.9.0"] == "abc123" and world["fetched_branches"][-1] == "release/0.9.0"
+    # (T1524) the rc's speed report is carried onto the final's GitHub release, after the push
+    assert world["carried"] == [["node", "app/tools/testbed/speed-report.mjs", "--carry", "v0.9.0-rc.1", "--tag", "v0.9.0", "--publish"]]
     assert R.main(["--final", "0.9.0"]) == 1                               # once only: a tag is never moved
     assert "refused: v0.9.0 exists already (on origin at abc123): a tag is never moved" in capsys.readouterr().err
     world["branch"], world["version"] = "release/data-2026-11-25", "0.9.0"
@@ -2676,6 +2684,7 @@ def rc_repo(tmp_path, monkeypatch):
     monkeypatch.setattr(R, "app_version", lambda: "0.10.0")
     monkeypatch.setattr(R, "save_ledger", lambda led: None)
     monkeypatch.setattr(R, "PUSH_ENV", {})
+    monkeypatch.setattr(R, "carry_speed_report", lambda argv: 0)        # (T1524) node + gh: not in a git test
     hook = origin / "hooks" / "pre-receive"
 
     def refuse(tag: str | None) -> None:                  # origin refuses a push of this tag (None: accepts all)
