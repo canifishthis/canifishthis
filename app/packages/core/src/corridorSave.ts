@@ -211,6 +211,15 @@ export function corridorPiece(lines: readonly (readonly LonLat[])[]): CorridorPi
  * 15), so each picture shows the sharpness to expect (T1505).
  */
 export const CORRIDOR_PICTURE_ZOOM = 16;
+/** (T1531) How long a detail's live picture may take to draw before it has failed, ms: a few seconds on a slow phone line. */
+export const PICTURE_WAIT_MS = 15_000;
+
+/** (T1531, W46) The report of a live picture that failed: the engine's error, or not drawn within `PICTURE_WAIT_MS`. */
+export function corridorPictureFailure(detail: CorridorDetail, at: LonLat, why: "error" | "slow"): Error {
+  const what = why === "error" ? "the engine could not load it" : `not drawn in ${PICTURE_WAIT_MS / 1000} s`;
+  return new Error(`corridor picture (${detail}) at ${at.join(",")}: ${what} (corridors/native/LivePicture.tsx)`);
+}
+
 /** The sharpest tile zoom a detail's picture is drawn from: the sharpest it saves (`CORRIDOR_ZOOMS` `maxZoom`). */
 export const corridorPictureTiles = (d: CorridorDetail): number => CORRIDOR_ZOOMS[d].maxZoom;
 

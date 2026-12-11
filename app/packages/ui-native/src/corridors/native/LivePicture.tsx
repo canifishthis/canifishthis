@@ -6,7 +6,7 @@
  * never loads") A picture not drawn within `PICTURE_WAIT_MS` has failed too: the engine says nothing of a tile that never
  * comes. A phone's only.
  */
-import { CORRIDOR_PICTURE_ZOOM, CORRIDOR_SAVE_WORDS, corridorPictureTiles } from "@app/core/corridor-save";
+import { CORRIDOR_PICTURE_ZOOM, CORRIDOR_SAVE_WORDS, PICTURE_WAIT_MS, corridorPictureFailure, corridorPictureTiles } from "@app/core/corridor-save";
 import type { CorridorDetail } from "@app/core/corridors";
 import { CorridorPicture } from "@app/map/corridor-picture";
 import { reportFailure } from "@app/core";
@@ -16,21 +16,18 @@ import { Text } from "../../Text";
 import { LABEL_SCALE, TYPE } from "../../type";
 import { SPACE, type Palette } from "../../theme";
 
-/** How long a picture may take to draw before it is said to have failed, ms: a few seconds on a slow phone line. */
-export const PICTURE_WAIT_MS = 15_000;
-
 export function LivePicture({ at, detail, palette }: { at: readonly [number, number]; detail: CorridorDetail; palette: Palette }) {
   const [failed, setFailed] = useState(false);
   const [drawn, setDrawn] = useState(false);
   const told = useRef(false);
-  const fail = (why: string) => {
-    if (!told.current) reportFailure(new Error(`corridor picture (${detail}) at ${at.join(",")}: ${why} (corridors/native/LivePicture.tsx)`));
+  const fail = (why: "error" | "slow") => {
+    if (!told.current) reportFailure(corridorPictureFailure(detail, at, why));
     told.current = true;
     setFailed(true);
   };
   useEffect(() => {
     if (drawn || failed) return;
-    const t = setTimeout(() => fail(`not drawn in ${PICTURE_WAIT_MS / 1000} s`), PICTURE_WAIT_MS);
+    const t = setTimeout(() => fail("slow"), PICTURE_WAIT_MS);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawn, failed]);
@@ -45,7 +42,7 @@ export function LivePicture({ at, detail, palette }: { at: readonly [number, num
         </View>
       ) : (
         <CorridorPicture at={at} zoom={CORRIDOR_PICTURE_ZOOM} tileMax={corridorPictureTiles(detail)}
-                         onFailed={() => fail("the engine could not load it")} onDrawn={() => setDrawn(true)} />
+                         onFailed={() => fail("error")} onDrawn={() => setDrawn(true)} />
       )}
     </View>
   );
