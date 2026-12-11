@@ -85,3 +85,24 @@ def test_the_cli_prints_the_number_and_refuses_with_exit_1(tmp_path):
     assert run("check", str(first), "--platform", "ios").stdout == f"{first}\n"
     bad = run("check", str(first + 1), "--platform", "android")
     assert bad.returncode == 1 and "never claimed" in bad.stderr and bad.stdout == ""
+
+
+def _fake(tmp_path: Path, name: str, body: str) -> str:
+    p = tmp_path / name
+    p.write_text(f"#!/bin/sh\necho \"$*\" > \"$0.args\"\n{body}\n")
+    p.chmod(0o755)
+    return str(p)
+
+
+def test_the_stores_live_highest_is_read_or_refused_never_taken_as_zero(tmp_path):
+    """(T1493 § 7.7) Play's highest versionCode and App Store Connect's highest build: the claim's floor."""
+    assert bc.play_highest(_fake(tmp_path, "py", "echo 70")) == 70
+    assert (tmp_path / "py.args").read_text().split() == \
+        ["deploy/staging/play-upload.py", "--package", "ca.canifishthis.app", "--max-version-code"]
+    assert bc.asc_highest(_fake(tmp_path, "node", "echo 64")) == 64
+    assert (tmp_path / "node.args").read_text().split() == ["deploy/staging/testflight-distribute.mjs", "--max-build"]
+    for body in ("echo 'no asc-api-key.json' >&2; exit 1", "echo", "echo 1.2"):
+        with pytest.raises(bc.Refused, match="could not ask App Store Connect"):
+            bc.asc_highest(_fake(tmp_path, "node", body))
+    with pytest.raises(bc.Refused, match=r"could not ask Play .*no service account"):
+        bc.play_highest(_fake(tmp_path, "py", "echo 'no service account' >&2; exit 1"))

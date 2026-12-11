@@ -10,7 +10,7 @@
 # fix. Production has no verb that runs: `make prod` only prints the owner's command (AGENTS A7).
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lane lanes sync pr why-red clean doctor note phone-shot web-preview fetch-data test test-py test-app check test-all build build-first app review pins release prod rc rollback-data
+.PHONY: help setup lane lanes sync pr why-red clean doctor note phone-shot web-preview fetch-data test test-py test-app check test-all build build-first app review pins release prod rc pr-build rollback-data
 
 #: the pipeline's Python, named as scripts/test-env.sh names it: $PIPELINE_PY, else the checkout's .venv
 PY ?= $(or $(PIPELINE_PY),.venv/bin/python)
@@ -156,10 +156,19 @@ prod: ## production is the owner's: prints his command (AGENTS A7); runs nothing
 	@echo "  the data:     CONFIRM_PROD=<r-id> $(PY) -m pipeline release --prod <r-id>"
 	@echo "  every step:   docs/runbooks/release-by-hand.md, Step 7"
 
+# (T1493 § 7.7) the escapes' reasons reach rc.py / pr_build.py through the environment, never a shell line
+export NO_ASC_FLOOR UNRECORDED_BUILD
+
 # (T1493 step 8) the release path in order on the Mac (pipeline/rc.py): never the parser, never production (A7)
 rc: ## a release candidate to Play internal + TestFlight internal, one build number (DRY=1 rehearses; FROM=<step> BUILD_NUMBER=<n> resumes)
 	@$(need_py)
 	$(PY) -m pipeline.rc --python "$(PY)" $(if $(DRY),--dry-run) $(if $(FROM),--from $(FROM)) $(if $(BUILD_NUMBER),--build-number $(BUILD_NUMBER))
+
+# (T1493 § 7.7) a PR's build on the internal tracks (pipeline/pr_build.py): label <x.y.z>-pr<N>.<k>, no tag, no commit
+pr-build: ## a PR's build to Play internal + TestFlight internal, no tag: make pr-build PR=<n> (DRY=1; FROM=<step> BUILD_NUMBER=<n>; NO_ASC_FLOOR="<why>")
+	@test -n "$(PR)" || { echo "make pr-build: PR=<number> is required" >&2; exit 2; }
+	@$(need_py)
+	$(PY) -m pipeline.pr_build $(PR) --python "$(PY)" $(if $(DRY),--dry-run) $(if $(FROM),--from $(FROM)) $(if $(BUILD_NUMBER),--build-number $(BUILD_NUMBER))
 
 rollback-data: ## put staging's data back one release (G11 refuses an unreadable one): a dry run; GO=1 does it. Prod: prints the owner's command
 	@$(need_py)

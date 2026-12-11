@@ -10,7 +10,8 @@ file only orders them:
            release's `pieces` check wants the worker first, docs/runbooks/release-by-hand.md Step 4)
   release  python -m pipeline release --staging --push (stages 1-7; tags data/<r-id> and v<x.y.z>-rc.N at HEAD)
   site     deploy/staging/site-all.sh
-  claim    ONE build number for both stores, above Play's live highest (pipeline/build_counter.py)
+  claim    ONE build number for both stores, above Play's and App Store Connect's live highest
+           (pipeline/build_counter.py); `--no-asc-floor REASON` claims without asking App Store Connect, said
   android  deploy/staging/build-apk.sh --play                     Play internal, staging data
   ios      deploy/staging/build-ios-testflight.sh --no-distribute  TestFlight internal, staging data
   notes    app/dist/rc/<rc>/what-to-test.txt: the feat / fix / perf subjects since the last v* tag, in plain words (no ticket
@@ -86,6 +87,18 @@ def play_highest(py: str) -> int:
     return int(out)
 
 
+def asc_highest(no_asc_floor: str | None) -> int:
+    """App Store Connect's highest build (the iPhone's floor), or 0 with the escape's reason printed. Not asked = stop."""
+    if no_asc_floor:
+        print(f"make rc: App Store Connect NOT asked for its highest build (--no-asc-floor): {no_asc_floor}")
+        return 0
+    from pipeline import build_counter as bc
+    try:
+        return bc.asc_highest()
+    except bc.Refused as e:
+        raise Stop(f"{e}; nothing claimed. Fix it (or NO_ASC_FLOOR=\"<reason>\"), then: make rc FROM=claim") from None
+
+
 def previous_tag(rev: str = "HEAD") -> str | None:
     """The nearest v* tag behind `rev`, not at `rev` (the last rc or release before this one); None when there is none."""
     skip = [a for t in git("tag", "--points-at", rev).split() for a in ("--exclude", t)]
@@ -128,15 +141,16 @@ def feeds_moved(since: str | None) -> bool:
     return subprocess.run(["git", "diff", "--quiet", since, "HEAD", "--", "app/workers/feeds"], cwd=REPO_ROOT).returncode != 0
 
 
-def plan(dry: bool, py: str) -> dict[str, list[str]]:
+def plan(dry: bool, py: str, no_asc_floor: str | None = None) -> dict[str, list[str]]:
     """Each step's command (the dry run's form under --dry-run)."""
     d = ["--dry-run"] if dry else []
+    asc = [f"--no-asc-floor={no_asc_floor}"] if no_asc_floor else []
     return {
         "feeds": ["bash", "deploy/staging/feeds.sh"],
         "release": [py, "-m", "pipeline", "release", "--staging", *(d or ["--push"])],
         "site": ["bash", "deploy/staging/site-all.sh", *d],
         "android": ["bash", "deploy/staging/build-apk.sh", "--play", *d],
-        "ios": ["bash", "deploy/staging/build-ios-testflight.sh", "--no-distribute", *d],
+        "ios": ["bash", "deploy/staging/build-ios-testflight.sh", "--no-distribute", *asc, *d],
     }
 
 
@@ -146,12 +160,12 @@ def run(argv: list[str], env: dict[str, str] | None = None) -> int:
 
 
 def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: str = ".venv/bin/python",
-       runner=run) -> int:
+       runner=run, no_asc_floor: str | None = None) -> int:
     branch = git("rev-parse", "--abbrev-ref", "HEAD").strip()
     if not re.fullmatch(r"release/\d+\.\d+\.\d+", branch):
         raise Stop(f"HEAD is on '{branch}', not release/<x.y.z>: an rc is cut from a release branch "
                    "(make release prints the cut)")
-    since, cmds, todo = previous_tag(), plan(dry, py), STEPS[STEPS.index(start):]
+    since, cmds, todo = previous_tag(), plan(dry, py, no_asc_floor), STEPS[STEPS.index(start):]
     if number is not None and STEPS.index(start) <= STEPS.index("claim"):
         raise Stop("--build-number is for a rerun from android or ios (the number claimed before); a new rc claims its own")
     tagged: tuple[str, str | None, str | None] | None = None   # read once, after the release tagged
@@ -174,7 +188,8 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
                 raise Stop(_stopped(step, code, None))
         elif step == "claim":
             from pipeline import build_counter as bc
-            number, note = bc.peek(bc.secrets_dir()) if dry else bc.claim(bc.secrets_dir(), floor=play_highest(py))
+            number, note = (bc.peek(bc.secrets_dir()) if dry else
+                            bc.claim(bc.secrets_dir(), floor=max(play_highest(py), asc_highest(no_asc_floor))))
             print(*([note] if note else []), f"make rc: build number {number} for both stores"
                   + (" (peeked: a dry run claims nothing)" if dry else ""), sep="\n")
         elif step in ("android", "ios"):
@@ -230,9 +245,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--from", dest="start", choices=STEPS, default="feeds", help="start at this step (a rerun)")
     ap.add_argument("--build-number", type=int, help="with --from android|ios|notes: the number claimed before")
     ap.add_argument("--python", default=os.environ.get("PIPELINE_PY") or ".venv/bin/python")
+    ap.add_argument("--no-asc-floor", metavar="REASON", default=os.environ.get("NO_ASC_FLOOR") or None,
+                    help="claim without App Store Connect's highest (printed); NO_ASC_FLOOR (make passes it so)")
     a = ap.parse_args(argv)
+    if a.no_asc_floor is not None and not a.no_asc_floor.strip():
+        ap.error("--no-asc-floor needs a reason")
     try:
-        return rc(a.dry_run, a.start, a.build_number, a.python)
+        return rc(a.dry_run, a.start, a.build_number, a.python, no_asc_floor=a.no_asc_floor)
     except Stop as e:
         print(f"make rc: {e}", file=sys.stderr)
         return 1

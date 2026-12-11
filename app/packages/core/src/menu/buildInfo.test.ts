@@ -22,6 +22,12 @@ describe("About's versions on a test build (T1493 lane M, owner's pick C)", () =
       "Map tiles: t.1", "Regulations: 2025-2027 Synopsis"]);
   });
 
+  it("(T1493 § 7.7) a PR build: its label short in the Test version row", () => {
+    const pr = resolveAppVersion({ version: "0.12.1", build: "57", sha: "a1b2c3d", rc: "0.12.1-pr735.1" });
+    expect(shown(aboutVM({ ...BASE, release: "r-5fdc1a49235d", dataEnv: staging, build: pr }, "u")).slice(0, 4)).toEqual([
+      "Version: 0.12.1", "Build: 57", "Test version: pr735.1", "Code: a1b2c3d"]);
+  });
+
   it("production: exactly today's table, whatever the build states", () => {
     const today = aboutVM({ ...BASE, release: "r-5fdc1a49235d", dataEnv: prod }, "u");
     expect(aboutVM({ ...BASE, release: "r-5fdc1a49235d", dataEnv: prod, build: rc }, "u")).toEqual(today);

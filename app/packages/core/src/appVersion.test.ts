@@ -15,9 +15,14 @@ describe("resolveAppVersion", () => {
     expect(versionLine(v)).toBe("0.12.0 (build 53)");
     expect(versionTag(v)).toBe("0.12.0+53");
   });
+  it("(T1493 § 7.7) a PR build's label rides the same field; the version stays the plain x.y.z", () => {
+    const v = resolveAppVersion({ version: "0.12.1", build: "57", rc: "0.12.1-pr735.1" });
+    expect([v.version, v.rc, versionLine(v), versionTag(v)]).toEqual(["0.12.1", "0.12.1-pr735.1", "0.12.1 (build 57)", "0.12.1+57"]);
+  });
   it("a malformed part throws: a build must not compare wrongly against a release", () => {
     for (const bad of [{ version: "1.2" }, { build: "3a" }, { sha: "xyz" }, { date: "28/10/2026" }, { rc: "0.12.0-rc.3" },
-                       { rc: "v0.12.0" }, { dataRid: "data/r-5fdc1a49235d" }, { dataRid: "r-XYZ" }])
+                       { rc: "v0.12.0" }, { dataRid: "data/r-5fdc1a49235d" }, { dataRid: "r-XYZ" },
+                       { rc: "v0.12.1-pr735.1" }, { rc: "0.12.1-pr735" }, { rc: "0.12.1-pr0.1" }, { rc: "0.12-pr735.1" }])
       expect(() => resolveAppVersion(bad)).toThrow();
   });
   it("the line, the tag and the headers", () => {
