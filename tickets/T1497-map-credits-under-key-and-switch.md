@@ -27,3 +27,6 @@ What to do:
 2. The line fits the narrowest phone (360 dp) and large text, never cut or overlapping (T1435's printed line).
 3. Pictures first (web first, owner 12-05; whole options A-D), then the phone; the ui-change skill (AGENTS 34c).
    The store shots (T1421) are retaken after this lands: they must show the new place.
+
+## Owner
+- [x] 2026-12-10 — Credits (Q1, pictures of Today / A always shown / B folds to (i) / C solid strip, web 390 and 320x568, branch `proposal/0121-p2`) → "do A but make sure the i looks better then option you sent". A = the credits row under the key and the switch, always shown. Open: which "i" he means (A has none); asked back in round 2.

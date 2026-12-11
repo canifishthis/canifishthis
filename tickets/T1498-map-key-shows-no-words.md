@@ -33,3 +33,6 @@ What to do:
    Options built in the app per AGENTS 34d (2-4, A-D, web first).
 4. A test per key: words present, every item inside the box, the box clear of the switch; before/after pictures as
    options A-D if the look changes (web first). Rides with T1497 (the credits row under the key and switch).
+
+## Owner
+- [x] 2026-12-10 — Key button (Q2, Today / A today's bars / B bars in the map's colours / C colour squares, with the word "Key") → "could we do B but when screen is small remove the words key (also i dont like purple text)". B, and on a small screen the word "Key" drops (bars only). "No purple text": its reach is asked back in round 2.
