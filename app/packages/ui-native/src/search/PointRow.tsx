@@ -21,6 +21,8 @@ import { TYPE } from "../type";
 
 /** spots are a phone's only (owner 2026-12-05: the web gets only web features) */
 const SPOTS = Platform.select({ web: false, default: true });
+/** (proposal) the presses are the build's: drawn live (not greyed) so the picture shows the real button */
+const later = () => {};
 
 export function PointRow({ look, point, palette }: { look: ProposalLook; point: PointResult; palette: Palette }) {
   if (look === "today") return null;
@@ -31,7 +33,7 @@ export function PointRow({ look, point, palette }: { look: ProposalLook; point: 
     </View>
   );
   const add = (grow: boolean) => SPOTS && (
-    <Button palette={palette} kind={grow ? "solid" : "small"} grow={grow} icon="plus" label={POINT_WORDS.addSpot} testID="point-add-spot" />
+    <Button palette={palette} kind={grow ? "solid" : "small"} grow={grow} icon="plus" label={POINT_WORDS.addSpot} testID="point-add-spot" onPress={later} />
   );
   if (look === "B")
     return (
@@ -41,7 +43,7 @@ export function PointRow({ look, point, palette }: { look: ProposalLook; point: 
         {words(true)}
         <View style={{ flexDirection: "row", gap: SPACE.s2 }}>
           <View style={{ flex: 1 }}>
-            <Button palette={palette} kind="ghost" icon="map" label={POINT_WORDS.show} testID="point-show" />
+            <Button palette={palette} kind="ghost" icon="map" label={POINT_WORDS.show} testID="point-show" onPress={later} />
           </View>
           {SPOTS && <View style={{ flex: 1 }}>{add(true)}</View>}
         </View>

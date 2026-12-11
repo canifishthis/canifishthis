@@ -197,7 +197,8 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
 
   // (0.12.1 proposal, T1482) today's look reads no point: its rows are left out
   const pointLook = useProposalLook("t1482");
-  const rows = open ? sheetRows(pick, session, recents).filter((r) => pointLook !== "today" || (r.key !== "pth" && r.key !== "pt")) : [];
+  const rows = open ? sheetRows(pick, session, recents).flatMap((r): typeof r[] => pointLook !== "today" || (r.key !== "pth" && r.key !== "pt") ? [r]
+    : r.key === "pt" && !session.results.waters.length ? [{ t: "note", key: "none", text: SEARCH_BAR.none }] : []) : [];
   // (T858) the highlighted stop kept in view: scrolled to where it is drawn, or (not drawn yet) to its row
   const rowsNow = useRef(rows);
   rowsNow.current = rows;
