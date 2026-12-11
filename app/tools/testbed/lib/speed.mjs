@@ -44,6 +44,9 @@ export function metricsOf(speed, tabs) {
   const out = [];
   const hz = Number(speed?.device?.refreshHz) > 0 ? Number(speed.device.refreshHz) : 60;
   const frameFloor = Math.round((1000 / hz) * 0.9 * 10) / 10;           // 10 % under one refresh: timer jitter, no more
+  // the screen's refresh rate is what the frame ranges stand on: a run that did not read it fails the sanity check (NaN)
+  out.push(metric('device.refresh', 'The bench screen\'s refresh rate (a change = another device, not a speed)', 'Hz', 'higher',
+                  [Number(speed?.device?.refreshHz) > 0 ? Number(speed.device.refreshHz) : NaN], [30, 240]));
   const cold = speed?.cold ?? [];
   out.push(metric('cold.activity', 'Cold start: launch to the first screen drawn', 'ms', 'lower', cold.map((c) => c.activityMs), [100, 60_000]));
   out.push(metric('cold.map', 'Cold start: launch to the map settled with every tile in', 'ms', 'lower', cold.map((c) => c.mapSettledMs), [200, 120_000]));

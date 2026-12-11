@@ -28,7 +28,9 @@ const parse = (js, tag) => js.split('\n').filter((l) => l.includes(`[${tag}] `))
 
 /** The device's refresh rate (Hz): a frame time under one refresh is not a real number (the report's sanity range). */
 function refreshHz(d) {
-  const m = /refreshRate[=\s:]+([\d.]+)/.exec(d.sh('dumpsys display | grep -m1 -o "refreshRate[=: ]*[0-9.]*" || true'));
+  // Android 15's `dumpsys display`: "renderFrameRate 60.000004" (an older one: "fps=60.0")
+  const t = d.sh('dumpsys display | grep -m1 -oE "renderFrameRate [0-9.]+|fps=[0-9.]+" || true');
+  const m = /([\d.]+)\s*$/.exec(t.trim());
   return m ? Math.round(Number(m[1])) : null;
 }
 

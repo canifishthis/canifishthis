@@ -11,6 +11,7 @@
 //   node app/tools/testbed/speed-report.mjs --carry v<x.y.z>-rc.N --tag v<x.y.z> [--publish] [--dry-run]
 //     --previous-json <file>   compare with this report instead of looking for one on GitHub (a fixture)
 //     --previous-tag <tag>     the name it is said by (with --previous-json), or the one release to read
+//     --no-previous            compare with nothing (a first baseline, or a bench of a build with no tag)
 //   Exit: 0 written (slower metrics are FLAGGED, said on stderr, not a stop: the owner reads the report); 1 a number made no
 //   sense, the run could not be read, or GitHub refused (said); 2 usage.
 import { execFileSync } from 'node:child_process';
@@ -28,6 +29,7 @@ function args(argv) {
     const k = argv[i], v = () => { if (i + 1 >= argv.length) throw new Error(`${k} needs a value`); return argv[++i]; };
     if (k === '--run') a.run = v(); else if (k === '--tag') a.tag = v(); else if (k === '--carry') a.carry = v();
     else if (k === '--previous-json') a.prevJson = v(); else if (k === '--previous-tag') a.prevTag = v();
+    else if (k === '--no-previous') a.noPrev = true;
     else if (k === '--out') a.out = v(); else if (k === '--publish') a.publish = true; else if (k === '--dry-run') a.dry = true;
     else throw new Error(`unknown ${k}`);
   }
@@ -79,7 +81,8 @@ export function main(argv, io = { gh, log: console.log, err: console.error }) {
     run = { metrics: was.metrics, build: `${was.build ?? 'unknown'} (carried from ${a.carry})`, device: was.device };
   }
   let previous = null, prevTag = a.prevTag ?? null;
-  if (a.prevJson) previous = JSON.parse(fs.readFileSync(a.prevJson, 'utf8'));
+  if (a.noPrev) prevTag = null;
+  else if (a.prevJson) previous = JSON.parse(fs.readFileSync(a.prevJson, 'utf8'));
   else for (const t of (prevTag ? [prevTag] : earlierTags(a.tag)).slice(0, 8)) {
     if ((previous = fetchReport(t, io.gh))) { prevTag = t; break; }
   }

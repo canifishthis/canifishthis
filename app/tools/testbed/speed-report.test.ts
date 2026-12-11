@@ -46,7 +46,9 @@ describe("speed report (T1524)", () => {
     const fast = bench(); fast.pan["map.z12"]!.reps[0]!.p50 = 5;                         // a frame faster than a 60 Hz refresh
     const over = bench(); over.pan["map.z12"]!.reps[1]!.fps = 200;                      // more frames than the screen shows
     const nan = bench(); nan.cold[1]!.mapSettledMs = Number.NaN;
-    for (const [run, id] of [[zero, "cold.activity"], [fast, "pan.map.z12.p50"], [over, "pan.map.z12.fps"], [nan, "cold.map"]] as const) {
+    const hz = bench(); (hz.device as { refreshHz: number | null }).refreshHz = null;     // the refresh rate not read
+    for (const [run, id] of [[zero, "cold.activity"], [fast, "pan.map.z12.p50"], [over, "pan.map.z12.fps"], [nan, "cold.map"],
+                             [hz, "device.refresh"]] as const) {
       const r = report({ tag: "v0.12.1-rc.1" }, metricsOf(run, null), baseline());
       expect(r.nonsense.map((n: { id: string }) => n.id)).toEqual([id]);
       expect(r.json.verdicts).toEqual([]);
