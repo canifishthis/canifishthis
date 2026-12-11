@@ -44,6 +44,9 @@ on a test build. Severity: cost guard. Size: M. Owner: the marks, a yes on the k
   1 satellite and offline saves off; 2 new installs get no map, current users keep theirs; 3 all phone maps paused with
   a short "Map is paused" notice, rules / lists / water pages still work. No MapLibre fallback until needed. The
   notice is a look: proposed in the app first (AGENTS 34d).
-- [ ] 2026-12-11 — The paused-map look (proposal/0121-rest, web pictures: A card / B top bar / C words + list) → "a
+- [x] 2026-12-11 — The paused-map look (proposal/0121-rest, web pictures: A card / B top bar / C words + list) → "a
   card but also maybe we should say it is to avoid costs on my end for the free app". A, the card, with a reason line
-  about keeping the free app's costs down; its words asked next.
+  about keeping the free app's costs down. Words (two lines / three lines / free first) → "Three lines": "The map is
+  paused." / "Maps cost us money when many people use them. We paused it to keep this app free." / "Rules, lists and
+  water pages still work." Step 2 (new installs): first line "This app has no map for now.", the rest the same. The
+  card hides the Key and fish buttons. Built by the 0.12.1 rest chat on lane D's seam, phone pictures after.
