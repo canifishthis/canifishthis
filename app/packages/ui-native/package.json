@@ -11,7 +11,7 @@
     "@app/data": "workspace:*",
     "@app/map": "workspace:*",
     "@app/ui": "workspace:*",
-    "react-native-blob-util": "0.25.1",
+    "react-native-blob-util": "1.2.0",
     "react-native-pdf": "7.0.5",
     "react-native-safe-area-context": "5.10.1"
   },
