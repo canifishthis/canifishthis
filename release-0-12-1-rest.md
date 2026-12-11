@@ -44,6 +44,6 @@ Lanes A-D (perf, tooling, T1462 + T1413 data lines, T1386 worker/switch) run in 
 - 12-11 ~12:10 #822 (feat/T1413-picked-looks, head 17c33ca2c) checked and ENQUEUED: T1258 chip + undated rows "in
   force" (matches core inSeasonOn), T790 About foot note, T1386 PausedMap (core PAUSED_MAP_WORDS) NOT wired.
   Pictures scratchpad/built/. Left for this chat: wire PausedMap when lane D's paused state lands (lanes chat),
-  then phone pictures (Android + iOS) of the card; docs/ios/APP-STORE-SUBMISSION.md still quotes the old
-  "not affiliated" wording (owner's store doc: ask before changing). Remove worktrees wt-0121-rest-{picks,prop,build}
+  then phone pictures (Android + iOS) of the card; docs/ios/APP-STORE-SUBMISSION.md keeps the old "not
+  affiliated" wording (owner 12-11: "i think it has same meaning so okay?": leave it; store listing uses it too). Remove worktrees wt-0121-rest-{picks,prop,build}
   after merge (prop branch kept as reference until the card is wired).
