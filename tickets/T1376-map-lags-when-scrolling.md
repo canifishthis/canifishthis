@@ -1,10 +1,10 @@
 # T1376 — The map lags when panning around (a production report)
 
-Status: BLOCKED — 0.12.1: measured on the Mapbox emulator 2026-12-11 (56-60 fps in every arm, no lag reproduced); a mid real phone is needed (owner question below)
+Status: DROPPED — not reproduced (Mapbox emulator 2026-12-11: 56-60 fps in every arm); owner 2026-12-11: close, each rc's speed report (T1524) watches the pan
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1376 | The map lags when panning around | BLOCKED — 0.12.1; not reproduced on the emulator | 31a99aa43 (the bench) | owner: a mid Android phone on USB for the same bench (`speed`), then find the cost and fix |
+| T1376 | The map lags when panning around | DROPPED — not reproduced; owner: close, watch the speed reports | 31a99aa43, b7ada3155 | — (T1524's report per rc carries the same pan) |
 
 Source: production report 0d1a819ca7a0082a (2026-12-03 03:27 UTC, sent as "rule"): "Lots of lag scrolling around in map".
 No water, platform or build in the summary; production ran 0.11.0 then.
@@ -39,3 +39,8 @@ Satellite has the most hitches over 50 ms (28 in 9 pans, against 6 on Depth): th
 phone. No change was made: nothing measured names a cost on this device, and the margin (10 %, owner 2026-12-11) needs a
 before on the device that lags. Pictures per arm and zoom: the run's `014`-`028` shots (local, git-ignored,
 `app/tools/testbed/out/runs/speed-before-1/`).
+
+## Owner
+- [x] 2026-12-11 — The lag is not seen on the emulator: measure on a mid phone over USB / Play pre-launch devices / ask the
+  reporter / close and watch the speed reports? → owner 2026-12-11, verbatim: "Close, watch reports" (D: closed as not
+  reproduced; each rc's speed report, T1524, runs this same pan in four arms and flags a 10 % slowdown).

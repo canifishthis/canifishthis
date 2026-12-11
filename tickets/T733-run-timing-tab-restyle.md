@@ -4,7 +4,7 @@ Status: DONE — 0.12.1: the first open of Run timing no longer holds the screen
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T733 | Switching to the Run timing tab holds the screen for about a quarter second (the tab's own restyle; every other switch is 0 ms after T716) | DONE — 0.12.1; first open: no hold of 50 ms+ (before 169-347 ms) | 85f6c8d62, d8756f499, 1735b7138, a79ebe0e5 | — |
+| T733 | Switching to the Run timing tab holds the screen for about a quarter second (the tab's own restyle; every other switch is 0 ms after T716) | DONE — 0.12.1; first open: no hold of 50 ms+ (before 169-347 ms) | 85f6c8d62, d8756f499, 1735b7138, a79ebe0e5, ff3d7e3e1, 47b992428 | — |
 
 Source: T716's measurements, 2026-11-14 (`T716-stream-tap-slow-no-feedback.md`, "Run timing 262 ms: the tab's own
 restyle, no salmon work in it"). Carried as a loose note until the 2026-11-14 tidy-up; tickets are the sole source.
@@ -107,3 +107,11 @@ tab-times --no-r2 --out <dir>`):
 
 Goal (under 100 ms, 10 % margin) met in every run. The other switches' first-open holds stay in their noisy range (Conditions
 before 79 / 106 / 377, after 69 / 146 / 95; Salmon 98 / 91 / 127 against 86 / 90 / 168).
+
+Review (2026-12-11): the read-ahead could be up to an hour old when the run-timing feed had moved. Now the first open draws it,
+then asks fresh ONCE behind it (ff3d7e3e1); an unchanged feed answers the same object, so nothing moves on the map; a moved one
+replaces it. The first such build held ~300 ms about 500 ms after the ask (c1 354, c2 302 ms): the re-read parsed the few-MB
+capture back on the JS thread. Fix 47b992428: with an answer in memory the capture is never read back (tests in
+`runtiming.test.ts`, each mutation-checked). After (47b992428): d1 first open 89 ms (held at 92 ms, the compose stage), d2 406 ms
+under load average 22 (its "colour channel salmon off" took 256 ms against 7 ms in quiet runs; its warm lap held too). Same
+event chain as b1-b3, no extra compose. The c/d runs: `app/tools/testbed/out/runs/t733-{c1,c2,d1,d2}` (local).
