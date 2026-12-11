@@ -20,6 +20,7 @@ import { onSatellite, satelliteKeyEdge, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FootLine } from "./FootLine";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
+import { useHeldStep } from "../heldMap";
 import { RegsLayerStrip } from "./RegsLayerStrip";
 import { DepthBandKey } from "./DepthBandKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
@@ -102,7 +103,8 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
     );
   }
   // the picker: Trout & char | Salmon, where the release offers the salmon colouring (`salmonOffered`)
-  const strip = col.salmonOffered ? <RegsLayerStrip col={col} palette={palette} look={look} /> : null;
+  const held = useHeldStep() !== null;   // (T1537) a held map has no fish switch
+  const strip = col.salmonOffered && !held ? <RegsLayerStrip col={col} palette={palette} look={look} /> : null;
   if (!col.statusOk) return null;
   const off = <LegendCount key="off" palette={palette} colour={notFishingColours(theme).fill} tight
                            rim={notFishingColours(theme).edge} label={MAP_KEY.notFishing} />;

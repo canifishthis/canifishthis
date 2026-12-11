@@ -26,6 +26,7 @@ import { inSeasonSections, markTap, withLabelRoom, useAsync, useBackLayer, useIn
 import { MapScreen } from "../MapScreen";
 import { useSplitReport, useWaterMapSplit, WaterInset, WaterSplit } from "../WaterFrame";
 import { Icon } from "../icons";
+import { useHeldStep } from "../heldMap";
 import { useCorridorSave } from "../corridors/useCorridorSave";
 import { useTestbedFlag } from "../testbedFlag";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
@@ -162,10 +163,11 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
     ? { item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, box: dv.wholeBounds,
         mouth: dv.mouthAt, at: map.at } : null, [dv, item, map.at]);
   const save = useCorridorSave(corridorWater, palette);
+  const held = useHeldStep() !== null;   // (T1537) a held map has no download button
 
   const mapPane = (
       <View style={split ? { flex: 1, minWidth: 0, minHeight: 0 } : { flex: 1 }}>
-        <MapScreen palette={palette} {...map} onDrawn={onDrawn}
+        <MapScreen palette={palette} {...map} onDrawn={onDrawn} compact
                    // (T1411) while a satellite corridor's stretch is chosen, the whole water is lit under it
                    highlight={save.lit ?? dv?.selected ?? []}
                    // (T1411, pick A) and the stretch is drawn on the river, its two rings dragged along it
@@ -202,7 +204,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
                    }} />
         {/* (T1502) the satellite's own place: a download button in the rail (the whole-water button is gone, T1497) */}
-        {dv && !save.panel && save.rail && (
+        {dv && !held && !save.panel && save.rail && (
           <View style={{ position: "absolute", right: MAP_EDGE, bottom: MAP_EDGE }}>{save.rail}</View>
         )}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}
