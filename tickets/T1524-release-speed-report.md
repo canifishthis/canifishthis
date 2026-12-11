@@ -4,7 +4,7 @@ Status: IN PROGRESS — 0.12.1 (owner 2026-12-11): built and proved by fixture a
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1524 | Each release build carries a speed report on GitHub, so speed is seen release to release | IN PROGRESS | 31a99aa43, c4ea4b3e2, 071c0089a | the lanes' review; then the next `make rc` attaches the first real report (none was cut here) |
+| T1524 | Each release build carries a speed report on GitHub, so speed is seen release to release | IN PROGRESS | 3f8a002fd, 6fb4f6a75, 6fb090a86 | the lanes' review; then the next `make rc` attaches the first real report (none was cut here) |
 
 Source: owner 2026-12-11, answering the T1154 margin question, verbatim: "10% everywhere but also each release build
 should have in gh a speed report that is stored in gh with release so we can see how it changes for a release. need to

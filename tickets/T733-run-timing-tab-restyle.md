@@ -1,10 +1,10 @@
 # T733 — Switching to the Run timing tab holds the screen for about a quarter second
 
-Status: OPEN — 0.12.1: first open no longer waits on the network (169-347 ms held before -> none, a79ebe0e5); the final code (47b992428) is not yet confirmed under 100 ms in quiet runs; left (Claude): 3 quiet first-open runs of the final code (load < 8)
+Status: OPEN — 0.12.1: first open no longer waits on the network (169-347 ms held before -> none, de7389481); the final code (7a1f6a417) is not yet confirmed under 100 ms in quiet runs; left (Claude): 3 quiet first-open runs of the final code (load < 8)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T733 | Switching to the Run timing tab holds the screen for about a quarter second (the tab's own restyle; every other switch is 0 ms after T716) | OPEN — 0.12.1; final code d1 89 ms, d2 406 ms (load ~22) | 85f6c8d62, d8756f499, 1735b7138, a79ebe0e5, ff3d7e3e1, 47b992428 | left: 3 quiet first-open runs of the final code (load < 8), Claude |
+| T733 | Switching to the Run timing tab holds the screen for about a quarter second (the tab's own restyle; every other switch is 0 ms after T716) | OPEN — 0.12.1; final code d1 89 ms, d2 406 ms (load ~22) | 85f6c8d62, d8756f499, 1735b7138, de7389481, f8a959309, 7a1f6a417 | left: 3 quiet first-open runs of the final code (load < 8), Claude |
 
 Source: T716's measurements, 2026-11-14 (`T716-stream-tap-slow-no-feedback.md`, "Run timing 262 ms: the tab's own
 restyle, no salmon work in it"). Carried as a loose note until the 2026-11-14 tidy-up; tickets are the sole source.
@@ -91,12 +91,12 @@ Settled the round-2 question: `usePrewarmRuns` does run; the bench could not see
 each tap (`d.logcatClear()` in `sw()`), so any line logged before the first tap is gone. The read-ahead was wasted another way:
 `useRunTiming` (`packages/ui/src/runTiming.ts`) asked `fresh: epoch > 0`, and the sync epoch counts every feed found moved since
 launch (gauges, DFO; `ui/src/sync.ts`), so on a fresh start it is past 0 before the tab is opened: the first ask skipped the
-source's hold (`data/src/feed/runtiming.ts`) and read the network again. Fix (a79ebe0e5): fresh only when the epoch moved since
+source's hold (`data/src/feed/runtiming.ts`) and read the network again. Fix (de7389481): fresh only when the epoch moved since
 the hook's first ask (a sync while the tab is in use still re-reads, T552 item 5). Test: `runTiming.render.test.tsx` (fails with
 the old line: mutation run). No change to what the tab shows (same feed, same data; no picture pair taken).
 
-A/B, `tab-times` with `TABTIME_LAPS=1`, n1_pixel_b, a fresh install per session, alternating builds (a = 071c0089a before,
-b = a79ebe0e5 after; command: `HEAVY_LOCK=~/.claude/heavy-job-4.lock TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 TESTBED_APK_TAG=<a|b>
+A/B, `tab-times` with `TABTIME_LAPS=1`, n1_pixel_b, a fresh install per session, alternating builds (a = 6fb090a86 before,
+b = de7389481 after; command: `HEAVY_LOCK=~/.claude/heavy-job-4.lock TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 TESTBED_APK_TAG=<a|b>
 TABTIME_LAPS=1 scripts/heavy.sh t733 30 -- bash app/tools/testbed/session.sh [--build] -- node app/tools/testbed/run.mjs
 tab-times --no-r2 --out <dir>`):
 
@@ -109,13 +109,13 @@ Goal (under 100 ms, 10 % margin) met in every run. The other switches' first-ope
 before 79 / 106 / 377, after 69 / 146 / 95; Salmon 98 / 91 / 127 against 86 / 90 / 168).
 
 Review (2026-12-11): the read-ahead could be up to an hour old when the run-timing feed had moved. Now the first open draws it,
-then asks fresh ONCE behind it (ff3d7e3e1); an unchanged feed answers the same object, so nothing moves on the map; a moved one
+then asks fresh ONCE behind it (f8a959309); an unchanged feed answers the same object, so nothing moves on the map; a moved one
 replaces it. The first such build held ~300 ms about 500 ms after the ask (c1 354, c2 302 ms): the re-read parsed the few-MB
-capture back on the JS thread. Fix 47b992428: with an answer in memory the capture is never read back (tests in
-`runtiming.test.ts`, each mutation-checked). After (47b992428): d1 first open 89 ms (held at 92 ms, the compose stage), d2 406 ms
+capture back on the JS thread. Fix 7a1f6a417: with an answer in memory the capture is never read back (tests in
+`runtiming.test.ts`, each mutation-checked). After (7a1f6a417): d1 first open 89 ms (held at 92 ms, the compose stage), d2 406 ms
 under load average 22 (its "colour channel salmon off" took 256 ms against 7 ms in quiet runs; its warm lap held too). Same
 event chain as b1-b3, no extra compose. The c/d runs: `app/tools/testbed/out/runs/t733-{c1,c2,d1,d2}` (local).
 
-Numbers for the final code so far (first open, longest hold): before 47b992428 (recheck parsing the capture back) c1 354 ms,
-c2 302 ms; at 47b992428 d1 89 ms (load ~7.5 at its end), d2 406 ms (load ~22; one work item 256 ms against 7). Three quiet
+Numbers for the final code so far (first open, longest hold): before 7a1f6a417 (recheck parsing the capture back) c1 354 ms,
+c2 302 ms; at 7a1f6a417 d1 89 ms (load ~7.5 at its end), d2 406 ms (load ~22; one work item 256 ms against 7). Three quiet
 re-runs (load < 8) were queued 2026-12-11 and stopped before any ran (machine load ~27-30, three chats): still owed.

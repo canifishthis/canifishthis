@@ -4,7 +4,7 @@ Status: DROPPED — not reproduced (Mapbox emulator 2026-12-11: 56-60 fps in eve
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1376 | The map lags when panning around | DROPPED — not reproduced; owner: close, watch the speed reports | 31a99aa43, b7ada3155 | — (T1524's report per rc carries the same pan) |
+| T1376 | The map lags when panning around | DROPPED — not reproduced; owner: close, watch the speed reports | 3f8a002fd, 50d6cbade | — (T1524's report per rc carries the same pan) |
 
 Source: production report 0d1a819ca7a0082a (2026-12-03 03:27 UTC, sent as "rule"): "Lots of lag scrolling around in map".
 No water, platform or build in the summary; production ran 0.11.0 then.
@@ -19,12 +19,12 @@ No water, platform or build in the summary; production ran 0.11.0 then.
 Before/after frame times on the same pan path; no layer lost. Size: M. Owner: no.
 
 ## Measured 2026-12-11 (lane A, 0.12.1): the emulator does not lag
-Bench: `speed` (`app/tools/testbed/scenarios/speed.mjs`, 31a99aa43): the same travelling pan (8 swipes, new ground each)
+Bench: `speed` (`app/tools/testbed/scenarios/speed.mjs`, 3f8a002fd): the same travelling pan (8 swipes, new ground each)
 from -122.05,49.25 at z10 / z12 / z14, 3 repeats each, in four arms (drawn map; satellite; Private land on; the Facts tab's
 Depth). Frame times are the map's own surface (SurfaceFlinger). Command: `HEAVY_LOCK=~/.claude/heavy-job-4.lock
 TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 scripts/heavy.sh speed 30 -- bash app/tools/testbed/session.sh --build -- node
 app/tools/testbed/run.mjs tab-times speed --no-r2 --out <dir>`; report: `node app/tools/testbed/speed-report.mjs --run <dir>
---tag <tag> --no-previous`. APK 31a99aa43 (Mapbox SDK 11.33.0), n1_pixel_b (API 35, 2.4 GB, 60 Hz).
+--tag <tag> --no-previous`. APK 3f8a002fd (Mapbox SDK 11.33.0), n1_pixel_b (API 35, 2.4 GB, 60 Hz).
 
 | arm | z10 fps / p95 ms | z12 fps / p95 ms | z14 fps / p95 ms | frames over 50 ms (9 pans) |
 |---|---|---|---|---|

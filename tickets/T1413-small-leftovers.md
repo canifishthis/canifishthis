@@ -20,7 +20,7 @@ Strike a line (or move it to a real ticket) when it is done; close this ticket w
   separate trout-group entries with no ruling named): cite its ruling or commit.
 - [x] ~~T1013 (slow first switch to Runs): the Runs tab still exists in code (`BrowseHost` tab `"runs"` shows the Info
   view) and `usePrewarmRuns` is live: take the emulator timings once, or remove the dead path.~~ Not dead: the Facts tab is
-  that path. Timed 2026-12-11 and its read-ahead made to count (T733, a79ebe0e5: first open 169-347 ms held -> none).
+  that path. Timed 2026-12-11 and its read-ahead made to count (T733, de7389481: first open 169-347 ms held -> none).
 - [ ] T1301 (Info map, part B): show that the Info map also draws the RUNS chart at every zoom (the depth half is
   c63758df0 / #460); a picture or a test.
 - [x] T1326 (iOS pinned MapLibre 7.1.0, a59819f71): the first iPhone build that carries it is the proof; the
