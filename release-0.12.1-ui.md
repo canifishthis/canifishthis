@@ -10,7 +10,8 @@ testing."
 1. Scope list of open UI tickets for 0.12.1 → owner confirms (scope freeze).
 2. Each ticket needing a pick: 2-4 options built in the app, shot from the real screen, web + phone Mapbox; `ui`
    agent lanes; batched question dialogs; answers into each ticket's `## Owner` line the same turn.
-3. All picks in → one implementation sweep, 3-4 disjoint lanes.
+3. All picks in → THIS CHAT ENDS. Owner 2026-12-10: "this chat should only build the proposals. then the
+   implementation of chosen proposals will be a new chat". Hand over: picks in tickets, proposal branches, a prompt.
 4. One internal rc (`make rc`) on the sped-up data build from the T1493 step 13 chat. Prod is the owner's.
 
 ## Standing rules
@@ -20,4 +21,12 @@ testing."
 - Sub-agents: `ui` type, model passed (Opus where an angler answer can change, Sonnet else).
 
 ## State
-- Step 1: scope list being drawn up (2026-12-10).
+- Step 1 DONE 2026-12-10: scope frozen, owner "D: A plus coordinates": tickets/T1411-files/ui-0.12.1-scope.md (#795).
+- Step 2: proposals, web first (owner 12-05; AGENTS 34d), phone shots only for phone-only tickets. Four `ui` lanes,
+  each its own worktree, own ports, branch `proposal/0121-<lane>` pushed (no PR):
+  P1 Rules page (Opus): T1494 T1496 T1512 T1513 T1514 (+ T1495 checked on the same screen). Ports 40217/40218.
+  P2 Map chrome (Sonnet): T1497 T1504 T1498 T1483/T1488 T1510. Ports 40227/40228.
+  P3 Water, Facts, charts (Sonnet): T1489 T1507 T1508 T1509 T1511 T1515 T1517. Ports 40237/40238.
+  P4 Phone satellite, spot, coordinates (Opus): T1502 T1503 T1505 T1476 T1482. Ports 40247/40248.
+  Each lane writes one labelled PNG + one question file per question to
+  /private/tmp/claude-502/s/357184303916/scratchpad/proposals/<lane>/ (move to tickets/<T>-files/ at handover).
