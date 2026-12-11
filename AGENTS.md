@@ -72,16 +72,14 @@ W47. **`main` is the protected trunk; every change reaches it through a pull req
     is typed once: `scripts/ci_paths.py` `TRUNK` (TypeScript: `app/packages/core/src/repo.ts`).
     - Branch from a fresh `origin/main` (`feat/`, `fix/`, `perf/`, `ci/`, `docs/`, `chore/`, `test/` + ticket id),
       open the PR; PRs land through the merge queue. Merge commits only: tickets cite lane commit hashes, which must survive.
-    - Required checks are each workflow's last job (`scripts/ci_paths.py` `REQUIRED`); a skipped area is a pass. A merge
-      group of a tree a PR run already passed re-runs the guards, not the long suites (T1416; `ci_paths.py` `suites`).
+    - Required checks are each workflow's last job (`scripts/ci_paths.py` `REQUIRED`); a skipped area is a pass. A merge group of a tree a PR run already passed re-runs the guards, not the long suites (T1416; `ci_paths.py` `suites`).
     - Hooks live in `.githooks/` (`git config core.hooksPath .githooks` once per clone); the pre-push hook is T0, under 30 s
       (commits, tickets, cheap format checks, secrets scan); CI runs the suites (T1493 step 3). `--no-verify` is an emergency skip only, said in the commit or PR.
       `CI_OUTAGE="<reason>"` (GitHub's CI is down) brings back the old local hook and gate, which need an ssh keepalive (`ServerAliveInterval`) or GitHub drops the push.
     - **Open the PR at once, then `scripts/before_pr.sh --enqueue`** (owner 2026-12-04, T1416; 12-10 T1493): it runs no
       local suite and arms auto-merge at once; the queue merges on a green `ci ok`; never `gh pr merge --auto` by hand;
       disarm before a push. Read the PR's report-only mutation report.
-    - A release is cut (`python -m pipeline release --cut <version>`) to `release/<version>` and ships from there. A
-      fix lands on `main` first, then is cherry-picked onto the release branch, which merges back into `main` by PR.
+    - A release is cut (`python -m pipeline release --cut <version>`) to `release/<version>` and ships from there. A fix lands on `main` first, then is cherry-picked onto the release branch, which merges back into `main` by PR.
 W48. **Commits follow Conventional Commits, and the app version comes from them.**
     - `<type>(<scope>)!: <subject>`, header at most 100 characters, the scope the ticket id. `feat` (a change
       anglers notice), `fix`, `perf` bump the app; `docs`, `chore`, `ci`, `test`, `refactor`, `build`, `style` do
@@ -93,6 +91,8 @@ W48. **Commits follow Conventional Commits, and the app version comes from them.
       Build numbers only go up. 1.0.0 is the owner's call.
 W69. **A second agent reviews a change only if it is sensitive or large** (owner 2026-12-09: "only ever needed if it touches sensitive items or if they touch a lot of code"; T1492). Sensitive: it can change what an angler is told (regs, openings, reaches, salmon, gauges, `data/curated/`, release checks), secrets/auth/signing/`REPORT_SALT`, store or privacy answers, guards/CI/deploy/release scripts, user-data deletes.
     Large: over 300 changed lines of non-test, non-generated code, or over 10 code files. Else the self-check (W46) and the gate suffice. One round, briefed with the owner's words and the diff, never the author's conclusions.
+W70. **Bot PRs and scanner alerts (T1141).** `.github/dependabot.yml` names the ecosystems, groups minor and patch; no bot PR is auto-merged;
+    a security update lands within a week; a major bump is a ticket with its own lane. Alerts (CodeQL, Dependabot) become tickets by severity or are closed with a reason in T1141.
 
 ## Tickets and docs
 

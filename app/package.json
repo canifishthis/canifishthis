@@ -68,7 +68,7 @@
     "@types/pngjs": "3.4.2",
     "@types/scheduler": "0.28.0",
     "esbuild": "0.28.2",
-    "fflate": "0.8.2",
+    "fflate": "0.8.3",
     "jsdom": "^30.0.1",
     "knip": "6.40.0",
     "pngjs": "3.4.0",

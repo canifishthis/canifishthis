@@ -1,5 +1,6 @@
-# (T1493 step 10, tickets/T1493-files/spec-supply-chain.md) action pins move by one weekly PR, not by hand.
+# (T1493 step 10, tickets/T1493-files/spec-supply-chain.md; T1141) bot PRs arrive weekly, minor and patch grouped, never auto-merged.
 # Dependabot's schedule is GitHub's own service, not a workflow (AGENTS: no GitHub cron in a workflow).
+# Majors are not grouped: each is its own PR and becomes a ticket (AGENTS W70). Security updates are separate and not held by the cooldown.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -9,3 +10,27 @@ updates:
     commit-message: { prefix: ci }
     groups:
       actions: { patterns: ["*"] }
+
+  - package-ecosystem: npm
+    directory: /app
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: build }
+    groups:
+      npm-minor-patch: { patterns: ["*"], update-types: [minor, patch] }
+
+  - package-ecosystem: pip
+    directories: ["/", "/tools/curation-review/backend"]
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: build }
+    groups:
+      pip-minor-patch: { patterns: ["*"], update-types: [minor, patch] }
+
+  - package-ecosystem: gradle
+    directories: ["/app/apps/mobile/modules/*/android"]
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: build }
+    groups:
+      gradle-minor-patch: { patterns: ["*"], update-types: [minor, patch] }
