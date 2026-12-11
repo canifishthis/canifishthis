@@ -1,6 +1,6 @@
 // (T1497 T1504 T1498 T1483 T1488 T1510, 0.12.1 picks) iPHONE: THE PICKS ON THE MAPBOX PHONE, shot from the real screen: the
 // credits open then folded to the square "i" (streets, satellite), the Key button, the "you are here" pin on a ring, and
-// a Chilliwack River part's Map tab (the place under the name, the "Go to X?" sheet). Light and dark, text 1 and the
+// a river part's Map tab (the place under the name, the "Go to X?" sheet). Light and dark, text 1 and the
 // larger content size `extra-extra-extra-large` (about 1.3: iOS has steps, not a scale). The simulator's appearance and
 // content size are PUT BACK in `finally` (the kept simulator is shared). The iPhone 17 is 402 pt wide: the narrow
 // Key (under 360) cannot be shot here. Pictures: l2-ios-<what>-<light|dark>-t<1|1.3>.png. Not in `all`.
@@ -9,8 +9,9 @@ import path from 'node:path';
 
 const LAKE = { lon: -121.9870, lat: 49.0535 };
 const RIVER = { lon: -121.93, lat: 49.083 };   // the Chilliwack River south of the town: gauges reach it
-const Q = process.env.L2_Q ?? 'Chilliwack River';
-const LINE = process.env.L2_LINE ?? `Show ${Q},.*`;
+const Q = process.env.L2_Q ?? 'Coquitlam River';   // three parts: a place line under the name
+const LINE = process.env.L2_LINE ?? `Show ${Q},.*Region 2.*`;
+const LAKE_Q = 'Stave Lake', LAKE_LINE = 'Show Stave Lake,.*';   // flows into Blind Slough: "Go to Blind Slough?"
 const BIG = 'extra-extra-extra-large';
 
 export const l2PicksIos = {
@@ -58,7 +59,7 @@ export const l2PicksIos = {
         ctx.flow('tap-text', { TEXT: 'Rules' }); await d.sleep(1500);
         return 'ok';
       });
-      await ctx.step(`${Q}: Map tab, the place under the name; ▼ asks "Go to …?"`, async () => {
+      await ctx.step(`${Q}: Map tab, the place under the name`, async () => {
         ctx.flow('search', { Q }); await d.sleep(2500);
         ctx.flow('open-result', { LINE });
         await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: `the ${Q} page (water-back)` });
@@ -66,6 +67,16 @@ export const l2PicksIos = {
         await ctx.until(() => d.hasId('water-place'), { ms: 20_000, what: 'the place line under the name (water-place)' });
         await d.sleep(3000);
         await four('map-tab');
+        return 'ok';
+      });
+      await ctx.step(`${LAKE_Q}: its "Flows into" step asks "Go to …?"`, async () => {
+        ctx.flow('tap-id', { ID: 'water-close' }); await d.sleep(2000);
+        ctx.flow('search', { Q: LAKE_Q }); await d.sleep(2500);
+        ctx.flow('open-result', { LINE: LAKE_LINE });
+        await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: `the ${LAKE_Q} page (water-back)` });
+        ctx.flow('tap-id', { ID: 'water-view-map' });
+        await ctx.until(() => d.hasId('water-map-step-down'), { ms: 20_000, what: 'the Flows into step (water-map-step-down)' });
+        await d.sleep(2000);
         ctx.flow('tap-id', { ID: 'water-map-step-down' });
         await ctx.until(() => d.hasId('water-map-leave-go'), { ms: 10_000, what: 'the Go to … sheet (water-map-leave-go)' });
         await d.sleep(1500); shot('go-to-sheet-light-t1');

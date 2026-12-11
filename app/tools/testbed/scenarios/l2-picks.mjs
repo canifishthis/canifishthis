@@ -1,6 +1,6 @@
 // (T1497 T1504 T1498 T1483 T1488 T1510, 0.12.1 picks) THE PICKS ON THE MAPBOX PHONE, shot from the real screen: the credits
 // open then folded to the square "i" (streets and satellite), the Key button (display size wide and narrow: under 360 dp
-// the bars alone), the "you are here" pin on a ring, and a Chilliwack River part's Map tab: the place under the name, the
+// the bars alone), the "you are here" pin on a ring, and a river part's Map tab: the place under the name, the
 // "Go to X?" sheet. Light and dark, text 1 and 1.3. The device's night mode, font scale and density are PUT BACK in `finally`
 // (the kept emulator is shared). Pictures: l2-android-<what>-<light|dark>-t<1|1.3>.png. Not in `all`.
 //
@@ -10,8 +10,9 @@ import { coldStart, closeWaters, openWater, toMap } from './common.mjs';
 
 const LAKE = { lon: -121.9870, lat: 49.0535 };
 const RIVER = { lon: -121.93, lat: 49.083 };   // the Chilliwack River south of the town: gauges reach it
-const Q = process.env.L2_Q ?? 'Chilliwack River';
-const ROW = process.env.L2_ROW ?? '.*Chilliwack River.*';
+const Q = process.env.L2_Q ?? 'Coquitlam River';   // three parts: a place line under the name
+const ROW = process.env.L2_ROW ?? '.* · Region 2 · MU 2-8.*';
+const LAKE_Q = 'Stave Lake', LAKE_ROW = 'Lake · Region 2 · MU 2-8 · near Stave Falls.*';   // flows into Blind Slough: "Go to Blind Slough?"
 
 export const l2Picks = {
   id: 'l2-picks', inAll: false, title: '0.12.1 map chrome picks on the phone: credits, Key, you-are-here, Map tab',
@@ -65,11 +66,17 @@ export const l2Picks = {
         d.sh('wm density reset'); await d.sleep(5000);
         shot('key-wide-light'); return 'ok';
       });
-      await ctx.step(`${Q}: Map tab, the place under the name; ▼ asks "Go to …?"`, async () => {
+      await ctx.step(`${Q}: Map tab, the place under the name`, async () => {
         await openWater(ctx, { q: Q, row: ROW, view: 'map' });
         await ctx.until(() => ctx.hasId('water-place'), { ms: 20_000, what: 'the place line under the name (water-place)' });
         await d.sleep(3000);
         await four('map-tab');
+        return 'ok';
+      });
+      await ctx.step(`${LAKE_Q}: its "Flows into" step asks "Go to …?"`, async () => {
+        await openWater(ctx, { q: LAKE_Q, row: LAKE_ROW, view: 'map' });
+        await ctx.until(() => ctx.hasId('water-map-step-down'), { ms: 20_000, what: 'the Flows into step (water-map-step-down)' });
+        await d.sleep(2000);
         ctx.flow('tap-id', { ID: 'water-map-step-down' });
         await ctx.until(() => ctx.hasId('water-map-leave-go'), { ms: 10_000, what: 'the Go to … sheet (water-map-leave-go)' });
         await d.sleep(1500); shot('go-to-sheet-light-t1');
