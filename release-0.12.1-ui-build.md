@@ -132,6 +132,28 @@ The owner's order (12-11): first every proposal, then build them in one big swee
 - #816: `lift` was dropped, and WaterFrame reserves room for a 1-line name plus a 2-line place. Fixed a lake losing its "Flows into" link, and the sheet now says "this water's map". Pictures: scratchpad/l2/phone/{android,ios-run2}. The T1510 pin on a ring was NOT seen on either phone, and the iOS narrow Key can't be shot. Kept the testbed l2-picks scenarios.
 - The single Opus review agent over all four PRs was started at about 12:00. Next: fix its findings, then enqueue in order 816, 815, 814, 813 (813 rebases over 816).
 
+### 2026-12-11 ~14:30: all four merged
+- Merged: #815 (L1 rules), #816 (L2 map chrome), #813 (L4 satellite/spots/coords), #814 (L3 water facts/chart). #812 (T1523) merged earlier.
+- The one Opus review found 2 blockers, both fixed before the merge:
+  - #816: the web credits folded on pointerdown, so the card could not be opened by tapping the words.
+  - #814: the chart key had no mark for "middle level", and its two range squares looked alike.
+- Also fixed in the same round:
+  - #813: the Google link pin is found past the 300-character cap.
+  - #813: the longitude-first pair was removed (not picked).
+  - #816: the steps test pins 1- and 2-line cases again.
+  - #816: the view model carries the water name.
+- Line caps on the Map tab name/place were tried and reverted: they broke the never-cut guards.
+- Follow-ups (not done):
+  - (a) Map tab top bar grows if a place wraps to 3 lines or a name wraps (review item 5).
+  - (b) waterPlace.ts holds a single place for the whole app (item 7).
+  - (c) MapCredits/trace-overlay literals (0.2 ring opacity has no token).
+  - (d) B.C. SYNOPSIS Badge width.
+  - (e) The T1510 pin on a ring was never seen on a phone; check it in the rc.
+  - (f) The iOS add-spot Next stays under the keyboard.
+  - (g) A leftover spot "Testbed L4 h9qj" may still be on n1_pixel_mapbox.
+- T1512 reports one failure per run on waters with no cited.body until the data rebuild ships, so the rc must carry the new data. Older apps ignore the field.
+- Next: the rc (make rc, internal only) after step 13 merges. Step 13 had no PR at 14:30; its page says run 2 and the final candidate are still to come. Then ask the owner the batched look questions and the plain-fixes question (lists in State above).
+
 ## Next
 1. Owner 2026-12-11 ~01:00: "not all need a secon dagent to review. maybe just one agent to review it all at end
    before merge". So when all four lanes report: ONE review agent (Opus, as L1 is sensitive) over the four PRs
