@@ -47,3 +47,7 @@ One review agent over all four diffs (owner words + diffs), fixes, `make pr` / `
 - 12-11: PR #823 (lane B) and #824 (lane D, rebased, PausedMap from the rest chat wired via useHeldStep, Key + species
   legend hidden while held) enqueued. Lane C building published_tiles.json for T1462 (go given: pick A's build).
   Lane A on review fixes. After #824 merges: staging feeds deploy with a fake count + emulator switch proof.
+- 12-11 ~12:30 MST (editor closed, lanes resumed): #823 merged; #824 in queue (silent-fallback guard fixed, e8c7c02).
+  Lane A: opening its PR with T733 OPEN (final code 89 / 406 ms under load; left: 3 quiet runs). Lane C: T1462 review-2
+  fixes committed (687d9a6b7 036c5ab2a ec280f814), re-running tests, PR last. Lane B's dependabot.yml opened ~10 bot
+  PRs (#830-#834...): per W70 the release-owning chat handles them once per release.
