@@ -1,10 +1,10 @@
 # T1462 — Tiles compatibility lists the tile builds published releases named, not the local folders
 
-Status: DONE — 2026-12-11 (9b13a7f65, 25fe075a4: the committed published-tiles record); owner picked 2026-12-07; 0.12.1 (owner 2026-12-08: 0.12.0 ships tiles and data together, so the local-folder id only matters for a later data-only release)
+Status: DONE — 2026-12-11 (9b13a7f65, c55976b73, 687d9a6b7: the committed published-tiles record); owner picked 2026-12-07; 0.12.1 (owner 2026-12-08: 0.12.0 ships tiles and data together, so the local-folder id only matters for a later data-only release)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1462 | Tiles compatibility lists the tile builds published releases named, not the local folders | DONE | 9b13a7f65, 25fe075a4 | — |
+| T1462 | Tiles compatibility lists the tile builds published releases named, not the local folders | DONE | 9b13a7f65, c55976b73, 687d9a6b7 | — |
 
 Source: the batch 5a independent review of T1276, asked of the owner 2026-12-07. T1276's narrowed `tiles.compatible`
 comes from `release/manifest.py` `tiles_compatible`, which globs the tile folders on the building machine, and a
@@ -36,7 +36,7 @@ release it publishes and committed with the release; seeded once from the publis
 record). `tiles_compatible` reads only that file: same on any machine, blind to local folders. A build in it with null is
 unproven (narrows, as the ticket says); a build not in it was never published and is not judged.
 
-Built 2026-12-11 (25fe075a4, coordinator's go): `pipeline/deliver/release/published_tiles.json`, committed, {tile id:
+Built 2026-12-11 (036c5ab2a seed, c55976b73, coordinator's go): `pipeline/deliver/release/published_tiles.json`, committed, {tile id:
 sorted hidden handles | null}; `tiles_compatible` reads only it. Written only by the release flow (stage 5 follows, row
 `published-tiles`, `release.stage_published_tiles`): the candidate's current tile build added and committed alone with
 the release id on the release branch, pushed by the push gate, to main by the merge-back PR; a failed write or commit
@@ -45,5 +45,16 @@ r-5fdc1a49235d → deb54c0d7e11b146.16c39578ec8b (its calm record, 730 pieces), 
 d1d41f99e934f3a1.2fec32703b09 (null, released before T1276). r-0aec88ed3edb and r-cdf4f2afe5fe (tagged, manifests gone)
 are older atlases' sid spaces: not judged by any release of today's atlas. Tests (`test_release_calm_vintage_t1276.py`):
 an extra local folder, an unpublished local cut and a deleted published folder give the same list; a null build
-narrows; folder glob back fails 2; `test_release_command.py`: a record that cannot be written stops at follows. Known
-limit: a release branch cut before the previous release's merge-back PR lands does not see that release's build.
+narrows; folder glob back fails 2; `test_release_command.py`: a record that cannot be written stops at follows.
+
+Review 2 2026-12-11 (687d9a6b7): (1) the release tests' world did not mock the record's commit, so the suite committed
+for real (the seed commit, reworded as 036c5ab2a); now `R.published_tiles_changed` / `R.commit_published_tiles` are
+mocked and an autouse guard asserts every test there leaves HEAD and the release's paths as found. (2) never widen on
+a missing build: preflight check `published-tiles` reads the record at every `data/<r-id>` tag on GitHub and stops when
+this checkout's record lacks one of its builds (or holds it with another hidden set), or a post-record tag holds no
+record; exempt by name, `PRE_RECORD_TAGS`: r-0aec88ed3edb, r-5fdc1a49235d, r-cb33c6f1a341, r-cdf4f2afe5fe. This closes
+the old known limit (a branch cut before the last merge-back PR now stops, never widens). Mutations: the missing-build
+line off fails 2, the check out of PREFLIGHT fails 1. (3) moved: the step now runs last in the follows, after the tests
+on the candidate, right before the push gate (the latest point on the release branch); a release that stops after it
+leaves its build recorded, which only narrows. (4) the ledger is saved right after the commit; an uncommitted edit of
+the record stops the step (mutation fails 1).
