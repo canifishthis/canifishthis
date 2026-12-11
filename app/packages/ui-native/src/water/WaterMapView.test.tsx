@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ItemId, SectionId } from "@app/data";
-import { footRow, MAP_GEOMETRY, type MapProps } from "@app/map";
+import type { MapProps } from "@app/map";
 import { openRegsFixture, openRegsFixtureWithLines, regsFixtureLines, sectionNames } from "@app/data/release/node";
 import { loadWaterGroup, openRegsStore } from "@app/data/regs";
 import { markLabel, partName, partWhere, placeLine, setFailureSink } from "@app/core";
@@ -58,9 +58,6 @@ async function said(k: keyof typeof PARTS, up = 0): Promise<{ where: string; nam
 }
 /** (T768) The bar's lead for the group's part `i` of a water ("Part 2 of 5 · Chilliwack River"), `top` for its last. */
 async function groupOf(item: string) { return loadWaterGroup(await GROUPS, item); }
-async function where(item: string, i: number | "top") {
-  const g = await groupOf(item); return partWhere(g, i === "top" ? g.parts.length - 1 : i);
-}
 /** (T1483) The place the top bar says for part `i` (`top` the last): "From A to B" by its ends, the water's own line for a water of one part. */
 async function lead(item: string, i: number | "top") {
   const g = await groupOf(item), at = i === "top" ? g.parts.length - 1 : i;
