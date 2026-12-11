@@ -38,6 +38,17 @@ describe("(T552 item 5) Runs asks again for a new release", () => {
     expect(args).toEqual([{ handles: "a", fresh: false }, { handles: "b", fresh: false }, { handles: "b", fresh: true }]);
   });
 
+  it("(T733) a first ask after syncs found feeds moved (epoch already past 0) takes the read-ahead; only a later sync asks fresh", async () => {
+    const args: unknown[] = [];
+    const source = { latest: async (a?: unknown) => { args.push(a); return null; } };
+    const { rerender } = renderHook((p: { epoch: number }) =>
+      useRunTiming({ source, wanted: true, paired: true, tiles: "a.1", epoch: p.epoch, now: NOW }), { initialProps: { epoch: 3 } });
+    await act(async () => {});
+    rerender({ epoch: 4 });
+    await act(async () => {});
+    expect(args).toEqual([{ handles: "a", fresh: false }, { handles: "a", fresh: true }]);
+  });
+
   it("(T1446) keyed tiles: it asks for the handles the caller names (the release's), never the tiles' key prefix", async () => {
     const args: unknown[] = [];
     const source = { latest: async (a?: unknown) => { args.push(a); return null; } };

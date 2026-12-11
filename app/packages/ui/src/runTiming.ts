@@ -72,7 +72,14 @@ export function useRunTiming(i: { source: RunTimingSource | null | undefined; wa
   // the handles are read from `tiles` here, in the render that changed them (no parent effect to wait for)
   // (T1446) keyed tiles stand for the release's handles, not their prefix: the caller says which (`tilesHandles`)
   const handles = i.handles !== undefined ? i.handles : i.tiles ? i.tiles.split(".")[0]! : null;
-  const got = useAsync(() => i.source!.latest({ handles, fresh: (i.epoch ?? 0) > 0 }), `runtiming:${i.tiles ?? ""}:${i.epoch ?? 0}`, asked && !!i.source, "runtiming");
+  // (T733) FRESH ONLY FOR AN EPOCH THAT MOVED SINCE THE FIRST ASK: the sync epoch counts every feed the app found moved since
+  // launch (gauges, DFO), so a fresh start is already past 0 when the tab is first opened; "fresh" there skipped the read-ahead
+  // (`usePrewarmRuns`) and the first open waited on the network (459-729 ms on n1_pixel_b). A sync while the tab is in use
+  // still asks fresh (T552 item 5).
+  const firstEpoch = useRef<number | null>(null);
+  if (asked && firstEpoch.current === null) firstEpoch.current = i.epoch ?? 0;
+  const fresh = firstEpoch.current !== null && (i.epoch ?? 0) !== firstEpoch.current;
+  const got = useAsync(() => i.source!.latest({ handles, fresh }), `runtiming:${i.tiles ?? ""}:${i.epoch ?? 0}`, asked && !!i.source, "runtiming");
   const data = got.state === "ready" ? got.value : null;
   const facts = data?.facts ?? null;
   const species = useMemo(() => (facts ? runSpecies(facts) : []), [facts]);
