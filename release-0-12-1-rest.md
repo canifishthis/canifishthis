@@ -11,31 +11,9 @@ T1300 T1265 T1135 T1144 T1193 T1141 (0.12.1 part) T1376 T733 T1154 (bench) T1386
 Owner 12-11: "aim to do UI changes first with proposals then we might make a new chat to implement ui and do other
 items depending on chat size".
 
-## What each one is (read 12-11)
-- T1300 T1265 T1135 T1144 T1193: DROPPED, folded into T1493 (folded.md); T1493 waves 1-3 merged most of it
-  (#745 #755-#761 flakes, #758 frozen review fixtures, Makefile front door). Work = audit each named item against
-  main, fix what is left, else record it done in folded.md.
-- T1141: dependabot.yml exists but only github-actions (no pnpm / pip / gradle groups); no AGENTS policy line;
-  CodeQL first results unread as tickets; root `app/package.json` still pins fflate 0.8.2.
-- T1376 pan lag, T733 Run timing first open (170-220 ms, goal 100; leads: 3 style composes, flow decodes, Facts tab
-  mount), T1154 owed device bench + before/after pictures. Perf only, no look change. Emulators via heavy.sh.
-- T1462: `release/manifest.py` tiles_compatible from published manifests, not local folders (picked A). Sensitive.
-- T1413: holding list of ~15 one-liners (tests, rulings, checks); looks: T1258 EffectChip "upcoming" (review tool),
-  T790 About "not affiliated with the government" sentence; owner rows: T790 item 9 continuation links.
-- T1386: worker counts Mapbox use + warns via FEED_NOTIFY_URL + kill switch. Found 12-11: Mapbox bills a phone
-  monthly user for VIEWING a map (docs.mapbox.com/android/maps/guides/pricing), not only Mapbox tiles, so turning
-  satellite off does not stop the charge. Kill-switch meaning is an owner question before any picture.
-
-## Plan
-Phase 1 (this chat): owner questions + UI proposals (web first, `ui` agent, options built in the app).
-- Q: T1386 go + what the kill switch does; the warning marks; T1154 margin (unchecked since 11-25).
-- Proposals: T1258 chip, T790 About sentence, T1386 switched-off screen (after its answer).
-Phase 2 (maybe a new chat): 4 lanes, disjoint files, one review agent at the end, merge queue.
-- A Opus perf: T1376 + T733 + T1154 bench (app/packages/map/src/native/**, testbed benches). Watch the UI chat's
-  (c) MapCredits literals in map/src.
-- B Sonnet tooling: T1141 part, folded-ticket audit, T1413 tool lines (T1097 T1079 T1367).
-- C Opus answers: T1462 + T1413 data/ruling lines (T1000 T931 T1246 T790-3 T862 T1301).
-- D Sonnet: T1386 worker + kill switch (app/workers/feeds/**; app side after lane A).
+## Split (owner 12-11)
+Lanes A-D (perf, tooling, T1462 + T1413 data lines, T1386 worker/switch) run in the lanes chat, page
+`release-0-12-1-lanes`. THIS chat owns only the three looks: T1386 paused card, T1258 chip, T790 About note.
 
 ## State
 - 12-11 ~10:15 MST owner answers (recorded in tickets, PR #819 docs, enqueued):
@@ -55,3 +33,11 @@ Phase 2 (maybe a new chat): 4 lanes, disjoint files, one review agent at the end
   (T1386 paused notice, T1258 chip, T790 About sentence), the owner's picks, then building the picked options
   (phone pictures after) in one small PR on top of lane D's seam (lane D ships a plain placeholder for
   "map paused / no map for new installs" and names it in its PR).
+- 12-11 ~11:20 owner picks (PR #821, docs, enqueued; #819 merged): T1386 card A with three lines ("The map is
+  paused." / "Maps cost us money when many people use them. We paused it to keep this app free." / "Rules, lists
+  and water pages still work."; step 2 first line "This app has no map for now."); T1258 amber "upcoming";
+  T790 C foot note on About (the disclaimer's "not affiliated" sentence goes). Pictures scratchpad/props/.
+- Build lane (ui, Sonnet) running: branch feat/T1413-picked-looks, worktree ../wt-0121-rest-build, ONE PR, not
+  enqueued. The card is a component only; it is wired into the map after the lanes chat's lane D adds the paused
+  state (then phone pictures of the card). Also checks whether tools/seo/site.test.ts fails on main.
+- Clean up after: worktrees ../wt-0121-rest-picks (#821), ../wt-0121-rest-prop (proposal branch, keep until built).
