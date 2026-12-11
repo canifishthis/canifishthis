@@ -267,6 +267,8 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const stays = replaces ? held.filter((c) => c.id !== replaces) : held;
   const fit = corridorFit({ held: stays, adding: estimate?.closeup ?? null, free, cant: sharp,
                             bytes: !estimate ? null : sharp ? sharpestBytes(estimate.closeup, estimate.standard) : estimate.closeup.bytes });
+  // (T1505 round 2) the pictures look at the river itself where it is wide: 2 km up from the stretch's lower end, not its middle
+  const lookSpot = levels2 && river && at ? pointAtKm(river, Math.min(at[1], at[0] + 2)) : spot;
   const canSave = levels2 ? !sharp && fit.fits !== false && !!vm?.download.enabled : !!vm?.download.enabled;
 
   const panel = !open || !w || !vm ? null : (
@@ -291,7 +293,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
         )}
         {/* (owner's pick A, 2026-12-06 "Side by side") the two details as two square pictures of the same spot; each
             picture is the choice, its name and size under it */}
-        {levels2 && <SaveLevels look={sharpLook} levels={levels} fit={fit} spot={spot} palette={palette} pick={vm.pick} />}
+        {levels2 && <SaveLevels look={sharpLook} levels={levels} fit={fit} spot={lookSpot} palette={palette} pick={vm.pick} />}
         {!levels2 && <View style={{ gap: SPACE.s1 }}>
           <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.pick}</Text>
           <View accessibilityRole="radiogroup" accessibilityLabel={vm.detailHead} style={{ flexDirection: "row", gap: SPACE.s2 }}>
