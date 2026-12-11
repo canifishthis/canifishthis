@@ -25,7 +25,9 @@ sidecar). fids appear only inside a node as provenance, never as graph structure
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import replace
+# (T1493 step 13) `replace` for the graph's nodes without the trip through __init__; other dataclasses go to
+# dataclasses.replace
+from pipeline.common.models.graph import node_with as replace
 from typing import Optional
 
 from pipeline.atlas.graph import cutting

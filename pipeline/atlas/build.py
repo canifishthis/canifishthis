@@ -564,6 +564,39 @@ def main(argv: list[str] | None = None) -> None:
     _inputs.write_complete(b.out, b.input_hashes)   # T547 §4: LAST — promote refuses a candidate without it
 
 
+#: (T1493 step 13) item pins are cut in this many threads: each item's union and point are its own, shapely lets the
+#: GIL go, and the pins are written in the registry's order whatever the threads finish in
+PIN_THREADS = 4
+
+
+def _item_pin(it, geoms: dict):
+    """(item id, [x, y]) of one registry item's representative point, None for an item with no id or no geometry."""
+    iid = getattr(it, "id", None) or (it.get("id") if isinstance(it, dict) else None)
+    secs = getattr(it, "section_ids", None)
+    if secs is None and isinstance(it, dict):
+        secs = it.get("section_ids") or ()
+    parts = [geoms[n] for n in (secs or ()) if geoms.get(n) is not None and not geoms[n].is_empty]
+    if not iid or not parts:
+        return None
+    from shapely.ops import unary_union
+    g = parts[0] if len(parts) == 1 else unary_union(parts)
+    pt = g.representative_point()
+    return iid, [round(pt.x, 2), round(pt.y, 2)]
+
+
+def item_pins(registry, geoms: dict, threads: int = PIN_THREADS) -> dict[str, list[float]]:
+    """item_id -> [x, y] (BC Albers, 2 dp), in the registry's order; a later item with the same id overwrites, as the
+    one loop did."""
+    from concurrent.futures import ThreadPoolExecutor
+    items = list(registry.values() if isinstance(registry, dict) else registry)
+    pins: dict[str, list[float]] = {}
+    with ThreadPoolExecutor(max_workers=max(1, threads)) as pool:
+        for got in pool.map(lambda it: _item_pin(it, geoms), items):
+            if got is not None:
+                pins[got[0]] = got[1]
+    return pins
+
+
 def load_fwa(b: _Build) -> None:
     """LOAD: the FWA lakes and stream fids in the extent, plus the curated lakes and the municipal
     added streams merged into them.
@@ -2087,20 +2120,7 @@ def write_sidecars(b: _Build) -> None:
     #
     # A REPRESENTATIVE POINT, never a centroid — the centroid of a bent river lands on dry
     # ground, and a curator following that pin ends up looking at a hillside.
-    _pins: dict[str, list[float]] = {}
-    for _it in registry.values() if isinstance(registry, dict) else registry:
-        _iid = getattr(_it, "id", None) or (_it.get("id") if isinstance(_it, dict) else None)
-        _secs = getattr(_it, "section_ids", None)
-        if _secs is None and isinstance(_it, dict):
-            _secs = _it.get("section_ids") or ()
-        _parts = [geoms[n] for n in (_secs or ()) if geoms.get(n) is not None
-                  and not geoms[n].is_empty]
-        if not _iid or not _parts:
-            continue
-        from shapely.ops import unary_union
-        _g = _parts[0] if len(_parts) == 1 else unary_union(_parts)
-        _pt = _g.representative_point()
-        _pins[_iid] = [round(_pt.x, 2), round(_pt.y, 2)]
+    _pins = item_pins(registry, geoms)
     import geopandas as _gpd
     if _pins:
         _ser = _gpd.GeoSeries(

@@ -17,7 +17,9 @@ the same polygons the regions are dissolved from — see ``pipeline.atlas.splits
 
 from __future__ import annotations
 
-from dataclasses import replace
+# (T1493 step 13) `replace` for the graph's nodes without the trip through __init__; other dataclasses go to
+# dataclasses.replace
+from pipeline.common.models.graph import node_with as replace
 from pathlib import Path
 from typing import Optional
 
