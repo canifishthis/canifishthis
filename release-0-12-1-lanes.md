@@ -1,0 +1,25 @@
+# 0.12.1 lanes chat (non-UI items A-D): restart page (started 2026-12-11)
+
+First read AGENTS.md (18, 34c, 34d, W46-W49, W69), then `git show origin/notes:release-0-12-1-rest.md` (owner answers,
+lane plan) and `git show origin/notes:release-0.12.1-ui-build.md` (what the UI chat owns: never touch it).
+
+## Scope (owner 12-11)
+T1300 T1265 T1135 T1144 T1193 (audit what T1493 left), T1141 (0.12.1 part), T1376 + T733 + T1154 bench + T1524
+(perf, Mapbox first, 10 % margin), T1386 (worker, install id, warnings, three-step switch; privacy + store answers
+change: W69 review), T1413 (all lines except T1258 and T790 item 6), T1462.
+NOT ours: T1386 "Map is paused" notice look, T1258 chip, T790 About sentence, branch proposal/0121-rest (the rest chat).
+Lane D leaves a seam: app knows "map paused / no map for new installs", shows a plain placeholder, names it in its PR.
+
+## Lanes (worktrees from origin/main 4bef547fc, .venv linked)
+| Lane | Model | Worktree / branch | Items |
+|---|---|---|---|
+| A perf | Opus | ../wt-0121-lane-a perf/T1376-mapbox-perf-bench | T1376 T733 T1154 bench T1524, T1413 T1013 |
+| B tooling | Sonnet | ../wt-0121-lane-b chore/T1141-tooling-leftovers | T1141, folded audit (T1300 T1265 T1135 T1144 T1193), T1413 T1097 T1079 T1367 T1326 |
+| C answers | Opus | ../wt-0121-lane-c fix/T1462-published-tiles-and-leftovers | T1462, T1413 T1000 T931 T1301 T790-3 T790-9 T1246 T862 T1052 |
+| D worker | Sonnet | ../wt-0121-lane-d feat/T1386-mapbox-usage-guard | T1386 worker, install id, marks, switch, app seam, privacy/store text |
+
+## Then
+One review agent over all four diffs (owner words + diffs), fixes, `make pr` / `before_pr.sh --enqueue` each.
+
+## State
+- 12-11: worktrees made, lanes briefed and running.
