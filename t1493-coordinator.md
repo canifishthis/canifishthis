@@ -32,7 +32,8 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
 
 - Lane P: #789 MERGED 12-11 (PR builds; second review's 8 fixes in; `sed -i` Linux fix).
 - Lane Q done 12-11 (owner "we want them to touch down too"): #781 #726 MERGED; #724 #728 CLOSED (already on main:
-  d339ed5dd; 38cf16728 + ef6083d78); #723 (4 test-bed files) and #792 (T1480 DONE) QUEUED, merge on their own.
+  d339ed5dd; 38cf16728 + ef6083d78); #792 MERGED 12-11. #723 (4 test-bed files) left the queue on a flake (vitest slow 1/2: Chrome launch 30 s timeout,
+  water-map-steps-layout) and was RE-QUEUED 12-11.
   Local branch wip/T1483-sweep-scenarios holds an unpushed test-bed commit (c9931cd88) from #726's branch: ask/ticket.
 - Step 2 note 12-11: since #788 only docs PRs merged (1.5-1.8 min); #789's run sat behind lane Q's burst of pushes.
 
@@ -44,8 +45,11 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
 - 7 Google API keys in public history (Jan 2026 parser scripts): "Already revoked"; allowlisted in .gitleaks.toml.
 
 ## Next
-1. Step 8 rest: #789 (PR builds `make pr-build PR=<n>`, ASC floor) MERGED 12-11; first real run untried. Next: one lane for lane-h.md
-   Next 2 (What to test, internal only) + 3 (feedback "Fixed in" reads the rc tag); Next 4 is T1521 (later).
+1. Step 8 rest: lane-h Next 2 (What to test, internal only) was ALREADY DONE in #784 (lane L: rc notes on internal
+   only; play-upload/testflight-distribute refuse them on promote/external; Closed gets the prod build anyway).
+   Next 3: lane R (Sonnet, ../wt-t1493-r, branch ci/T1493-fixed-in) builds pipeline/feedback_fixed_in.py + a make rc
+   step; it opens the PR and does NOT enqueue: coordinator reads the diff, then enqueues (no second review unless large).
+   #789 PR builds: first real run untried. Next 4 is T1521 (later).
 2. Step 2 proof (old chat handed this over 12-10): re-measure over code PRs merged AFTER #788 (gate_report's
    method; scratch script was step2.py: merged head's pull_request runs, first created → last done). n=9 before #788:
    median 7.8 min; un-queued 5.5. If still > 6.4: fewer, longer shards (no GitHub Team: owner 12-10).
@@ -54,5 +58,5 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
 4. Then T1410 (data build speed), then 0.12.1.
 
 ## Worktrees
-wt-t1480 (#792):
+wt-t1493-r (lane R, PR not yet open):
 remove each after its PR merges and `git status` is clean.
