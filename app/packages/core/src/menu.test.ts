@@ -108,8 +108,9 @@ describe("about", () => {
           + "lake to see what the regulations allow there on the day you choose. You also see what the water is doing.",
         notOfficial: "This app is not the official regulations. It is built from the B.C. Freshwater Fishing "
           + "Regulations Synopsis and other public sources, and it can be wrong or out of date. The Synopsis, the "
-          + "Province's in-season changes and federal notices are the law: check them before you fish. Nothing in this app is legal advice. This app is not affiliated with, endorsed by, or sponsored by the Province "
-          + "of British Columbia or Fisheries and Oceans Canada (DFO).",
+          + "Province's in-season changes and federal notices are the law: check them before you fish. Nothing in this app is legal advice.",
+        notGov: "This app is not from the government. The Province of British Columbia and Fisheries and Oceans Canada "
+          + "(DFO) did not make it, check it or pay for it.",
         official: { label: "Open the official Synopsis", url: "https://example.test/s.pdf" },
         versionsTitle: "Versions",
         versions: [

@@ -50,3 +50,7 @@ on a test build. Severity: cost guard. Size: M. Owner: the marks, a yes on the k
   paused." / "Maps cost us money when many people use them. We paused it to keep this app free." / "Rules, lists and
   water pages still work." Step 2 (new installs): first line "This app has no map for now.", the rest the same. The
   card hides the Key and fish buttons. Built by the 0.12.1 rest chat on lane D's seam, phone pictures after.
+
+## Built
+2026-12-11, PR T1413-picked-looks: the card is `PausedMap` (ui-native, exported; `step: 2 | 3`), words
+  `PAUSED_MAP_WORDS` in core, tests. Not wired in: the state and the MapScreen / water-page wiring belong to the worker lane.

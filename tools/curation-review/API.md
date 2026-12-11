@@ -443,7 +443,7 @@ banner on the water in the app, never changes an answer.
   `match` (`extents[]` with `item_name` / `split_labels`, `effective`, `note, by, at`) or null, `dates`
   `{from, to, source: curated | feed, dated}` (the curated `effective` overrides the feed's field by field;
   `dated`: by the notice's own range or a cell with both ends, T1167), `in_effect` (from ≤ today ≤ to; `to` null =
-  open-ended; null when no dates), `banner` (T1258: what the app shows today, `"in force"` | `"upcoming"` | null —
+  open-ended; no dates = in force, as the app shows it; null only on a stale match with no feed row), `banner` (T1258: what the app shows today, `"in force"` | `"upcoming"` | null —
   `matches.on`; null on a removed or stale row) and `history[]` (this row's
   edits). No feed file: 200 with `available: false` and a message. Progress counts live rows only.
   `match.source` owner | auto | claude (the auto matcher was removed in T520; its matches stay labelled), with

@@ -87,6 +87,8 @@ export function AboutPage({ vm, palette, onSources, onReport, onChangelog, onDev
           <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{CHANGELOG_WORDS.open}</Text>
         </Pressable>
       )}
+      {/* (T790 item 6, owner pick C) the quiet note at the foot: after the versions and What's new */}
+      <Text testID="about-not-gov" style={{ ...TYPE.small, color: palette.sub }}>{vm.notGov}</Text>
     </>
   );
 }

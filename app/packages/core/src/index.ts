@@ -167,5 +167,6 @@ export * from "./searchPoint";
 export * from "./spotDayPane";
 export * from "./accessFold";
 export * from "./lakeRunDam";
+export * from "./pausedMap";
 export * from "./estimateRank";
 export * from "./changeChartLook";

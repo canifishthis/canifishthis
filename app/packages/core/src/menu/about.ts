@@ -64,6 +64,8 @@ export interface AboutEnvVM {
 export interface AboutVM {
   readonly what: string;
   readonly notOfficial: string;
+  /** (T790) the quiet note at the foot of About: not from the government */
+  readonly notGov: string;
   readonly official: { readonly label: string; readonly url: string };
   readonly versionsTitle: string;
   readonly versions: readonly AboutVersionRow[];
@@ -97,7 +99,7 @@ export function aboutVM(a: AboutInput, synopsisUrl: string): AboutVM {
     { label: w.tiles, value: a.tiles ?? w.notStated },
     { label: w.regulations, value: a.edition ?? w.notStated }];
   return {
-    what: w.what, notOfficial: w.notOfficial, official: { label: w.official, url: synopsisUrl },
+    what: w.what, notOfficial: w.notOfficial, notGov: w.notGov, official: { label: w.official, url: synopsisUrl },
     versionsTitle: w.versions,
     versions,
     env,

@@ -72,3 +72,11 @@ def test_a_stale_match_with_no_row_has_no_dates(ins):
     assert v["banner"] is None                                  # the app's feed no longer holds it: no banner
     gone = {**_row("2026-12-10", "2026-12-31"), "removed": True, "status": "removed"}
     assert _view(ins, gone, "2026-12-15")["banner"] is None
+
+
+def test_an_undated_row_is_in_effect_as_the_app_shows_it(ins):
+    """(T1258) no dates at all: the app's `M.on` says "in force", so the tool's `in_effect` is True, never None."""
+    v = _view(ins, _row(None, None), "2026-12-11")
+    assert v["dates"]["from"] is None and v["dates"]["to"] is None
+    assert (v["in_effect"], v["banner"]) == (True, "in force")
+    assert ins._in_effect(None, None, "2026-12-11") is True
