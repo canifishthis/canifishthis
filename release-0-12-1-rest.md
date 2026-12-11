@@ -38,4 +38,15 @@ Phase 2 (maybe a new chat): 4 lanes, disjoint files, one review agent at the end
 - D Sonnet: T1386 worker + kill switch (app/workers/feeds/**; app side after lane A).
 
 ## State
-- 12-11: page written; questions next.
+- 12-11 ~10:15 MST owner answers (recorded in tickets, PR #819 docs, enqueued):
+  - T1386: random install id (privacy policy + store data-safety change: sensitive, W69); marks 25/50/75 %;
+    kill switch three steps: 1 satellite + offline saves off, 2 new installs no map, 3 all phone maps paused with
+    a notice; offline phones keep the last answer; no MapLibre fallback until needed. His idea: the install id is
+    a "certificate" handed out per new download.
+  - T1154: margin 10 % everywhere (also the pass mark for T1376 / T733).
+  - New T1524: each release build carries a speed report on GitHub (compare with the last release, sanity checks).
+    Goes into lane A.
+- Proposal lane (ui agent, Sonnet) running: branch proposal/0121-rest, worktree ../wt-0121-rest-prop, web only:
+  T1386 paused notice (?p1386=), T1258 EffectChip upcoming, T790 About "not affiliated" sentence. Pictures in
+  scratchpad/props/ (session scratchpad, not durable). Then: one A-D question per look with the PNG in chat.
+- Intake worktree ../wt-0121-rest-intake (branch docs/T1386-owner-answers, #819): remove after it merges.
