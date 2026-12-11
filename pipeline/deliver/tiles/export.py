@@ -151,8 +151,11 @@ def _to4326(geom, tf):
         at += n
     if t != "MultiPolygon":
         return {"type": t, "coordinates": rings}
+    parts = shapely.get_parts(geom)
+    if shapely.is_empty(parts).any():                     # an EMPTY polygon has no rings but still counts as a part:
+        return _to4326_rings(geom, tf)                    # the cut below would shift rings (the T1530 review's find)
     out, i = [], 0
-    for k in shapely.get_num_interior_rings(shapely.get_parts(geom)).tolist():
+    for k in shapely.get_num_interior_rings(parts).tolist():
         out.append(rings[i:i + 1 + k])
         i += 1 + k
     return {"type": "MultiPolygon", "coordinates": out}

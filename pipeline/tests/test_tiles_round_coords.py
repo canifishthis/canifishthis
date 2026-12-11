@@ -6,6 +6,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+import shapely
 from pyproj import Transformer
 from shapely.geometry import LineString, MultiLineString, MultiPolygon, Point, Polygon
 
@@ -67,3 +68,14 @@ def test_to4326_equals_the_ring_at_a_time_transform():
     ]
     for g in geoms:
         assert export._to4326(g, TF) == export._to4326_rings(g, TF), g.geom_type
+
+
+def test_multipolygon_with_an_empty_part_matches_the_ring_path():
+    """(T1530 review) an EMPTY part of a MultiPolygon has no rings but is still a part: the one-transform path must not
+    shift the next polygons' rings onto it."""
+    sq = "((1000000 500000, 1000100 500000, 1000100 500100, 1000000 500000))"
+    hole = ("((1001000 501000, 1001300 501000, 1001300 501300, 1001000 501000), "
+            "(1001100 501100, 1001200 501100, 1001200 501200, 1001100 501100))")
+    for wkt in (f"MULTIPOLYGON (EMPTY, {sq})", f"MULTIPOLYGON ({sq}, EMPTY, {hole})", f"MULTIPOLYGON ({hole}, EMPTY)"):
+        g = shapely.from_wkt(wkt)
+        assert export._to4326(g, TF) == export._to4326_rings(g, TF), wkt
