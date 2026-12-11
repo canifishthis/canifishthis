@@ -13,7 +13,7 @@
  */
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { IMAGERY } from "@app/core";
+import { IMAGERY, P2, P2_WORDS } from "@app/core";
 import { GEOMETRY, type FootRow } from "./chrome";
 import { badgeShown, creditLines, linkAt, type CreditPart, type MapAt } from "./credits";
 import type { Look } from "./look";
@@ -40,7 +40,7 @@ const ownBack = (_open: boolean, close: () => void) => close;
 /** No platform back around the card (the map alone): its children as they are. */
 function NoWrap({ children }: { onBack: () => void; children: ReactNode }) { return <>{children}</>; }
 
-export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, onOpenLink, where, onLongPress, useBackLayer = ownBack, modalBack: Back = NoWrap }: {
+export function MapCredits({ look, chrome, row: row0, insetLeft = 0, words, mapWidth, onOpenLink, where, onLongPress, useBackLayer = ownBack, modalBack: Back = NoWrap }: {
   look: Pick<Look, "view" | "modes" | "groups" | "basemap">; chrome: MapChrome;
   /** (T1431) the row over the foot line this draws in (`footRow`) */
   row: FootRow;
@@ -61,6 +61,16 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
   onLongPress?: (() => void) | undefined;
 }) {
   const [on, setOn] = useState(false);
+  // (P2 proposal, dev only) `?p2credits=b`: the words fold into an (i) after `foldMs` or the first press on the page; the (i) opens them again
+  const [folded, setFolded] = useState(false);
+  useEffect(() => {
+    if (P2.credits !== "b" || folded) return;
+    const t = setTimeout(() => setFolded(true), P2.foldMs);
+    const d = (globalThis as { document?: { addEventListener: (k: string, f: () => void) => void; removeEventListener: (k: string, f: () => void) => void } }).document;
+    const f = () => setFolded(true);
+    d?.addEventListener("pointerdown", f);
+    return () => { clearTimeout(t); d?.removeEventListener("pointerdown", f); };
+  }, [folded]);
   const requestClose = useBackLayer(on, () => setOn(false));
   // (T729) THE CARD DESCRIBES THE LOOK IT WAS OPENED ON: a tab change (Map, Conditions, Runs) changes the look, and the card
   // goes with it, scrim and all. One rule: if the card is not what the reader asked for, nothing of it is in the tree
@@ -69,15 +79,33 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
   useEffect(() => { setOn(false); }, [lookSig]);
   const lines = creditLines(look);
   const G = GEOMETRY;
+  // (P2 proposal, dev only) the credits row UNDER the key and the switch: at the map's foot, `creditRow` tall (the foot line keeps that room)
+  const row: FootRow = P2.credits
+    ? { ...row0, foot: 0, wordsBottom: Math.round((P2.creditRow - G.lineHeight) / 2), badgeBottom: Math.round((P2.creditRow - G.chip) / 2) }
+    : row0;
   const { width, height } = useWindowDimensions();
   const badge = badgeShown(look.basemap);
   // (T729) the card's spacing from the window's edge, its own (not the chip's grid)
   const EDGE = 8;
   return (
     <>
-      <PrintedCredit words={words} chrome={chrome} right={row.wordsRight} foot={row.wordsBottom}
-                     maxWidth={Math.max(G.wordsMin, (mapWidth || width) - insetLeft - row.wordsLeft - row.wordsRight)}
-                     open={on} onPress={() => setOn((v) => !v)} onLongPress={onLongPress} />
+      {P2.credits === "c" && (
+        <View testID="map-credits-strip" pointerEvents="none"
+              style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: P2.creditRow, backgroundColor: chrome.card, borderTopWidth: 1, borderTopColor: chrome.ink }} />
+      )}
+      {P2.credits === "b" && folded ? (
+        <Pressable testID="map-credits-fold" accessibilityRole="button" accessibilityLabel={P2_WORDS.creditsFold} aria-expanded={false}
+                   onPress={() => setFolded(false)} hitSlop={8}
+                   style={{ position: "absolute", right: row.wordsRight, bottom: Math.round((P2.creditRow - G.chip) / 2), width: G.chip, height: G.chip,
+                            alignItems: "center", justifyContent: "center", backgroundColor: chrome.card, borderWidth: 1, borderColor: chrome.ink,
+                            boxShadow: `2px 2px 0 ${chrome.shadow}` }}>
+          <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: SEMI, fontSize: 14, lineHeight: 16 }}>{P2_WORDS.creditsFoldMark}</Text>
+        </Pressable>
+      ) : (
+        <PrintedCredit words={words} chrome={chrome} right={row.wordsRight} foot={row.wordsBottom}
+                       maxWidth={Math.max(G.wordsMin, (mapWidth || width) - insetLeft - row.wordsLeft - row.wordsRight)}
+                       open={on} onPress={() => setOn((v) => !v)} onLongPress={onLongPress} />
+      )}
       {badge && (
         // Esri's required credit, in the row after the scale (it reads, it takes no press)
         <View testID="esri-badge" pointerEvents="none"

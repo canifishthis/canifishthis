@@ -21,6 +21,7 @@
  * `setTrace` fills them (both renderers, one contract). Colours come from the theme's tokens
  * or, for a donor's tone, from the feature (the app's palette, itself built from tokens).
  */
+import { P2 } from "@app/core";
 import { resolveTheme } from "./style";
 import type { TraceCollection, TraceRoute } from "./trace-geometry";
 
@@ -107,7 +108,7 @@ export function tracePaint(theme: string): Record<string, Record<string, unknown
 /** The overlay's layer ids, in draw order. */
 export const TRACE_LAYER_IDS = [
   "trace-line-down", "trace-line-up", "trace-arrows", "trace-join", "trace-join-label", "trace-gauge-halo", "trace-gauge",
-  "trace-share", "trace-label", "trace-here", "trace-here-label"] as const;
+  "trace-share", "trace-label", "trace-here-ring", "trace-here-dot", "trace-here", "trace-here-label"] as const;
 
 /**
  * The overlay's layers. Appended LAST to the style, so the route and its marks sit on top
@@ -118,6 +119,11 @@ export function traceLayers(theme: string):
     { id: string; type: string; source: string; [k: string]: unknown }[] {
   const p = tracePaint(theme);
   const line = (kind: string) => ["==", ["get", "kind"], kind];
+  // (0.12.1 proposal lane P2, DEV ONLY, `?p2here=a|b|c`, T1510) the "you are here" mark: a big pin, a pin on a ring, or a target
+  const T = resolveTheme(theme), accent = T["color.ui.accent"] as string, paper = T["color.outside"] as string;
+  const hm = P2.here;
+  const pinSize = hm === "a" ? 1.7 : hm === "b" ? 1.45 : 1;
+  const herePins = ["==", ["get", "kind"], "here"];
   return [
     /*
      * ARROWS ONLY (owner 2026-10-21: "the dotted line is bad with the arrows. arrows should be enough"). The route used to
@@ -214,17 +220,23 @@ export function traceLayers(theme: string):
         "text-ignore-placement": false,
       },
       paint: { ...p["trace-label"] } },
+    // (P2 proposal) a ring on the place (b: round the pin's foot; c: the mark itself) and, for c, its filled dot
+    { id: "trace-here-ring", type: "circle", source: TRACE_PINS_SOURCE, filter: herePins,
+      paint: { "circle-radius": hm === "b" ? 19 : hm === "c" ? 24 : 0, "circle-color": accent, "circle-opacity": 0.2,
+               "circle-stroke-color": accent, "circle-stroke-width": 3 } },
+    { id: "trace-here-dot", type: "circle", source: TRACE_PINS_SOURCE, filter: herePins,
+      paint: { "circle-radius": hm === "c" ? 11 : 0, "circle-color": accent, "circle-stroke-color": paper, "circle-stroke-width": 3.5 } },
     // YOU ARE HERE: a pin standing on the place, its words beneath.
     { id: "trace-here", type: "symbol", source: TRACE_PINS_SOURCE,
       filter: ["==", ["get", "kind"], "here"],
-      layout: { "icon-image": HERE_IMAGE, "icon-anchor": "bottom",
+      layout: { "icon-image": HERE_IMAGE, "icon-anchor": "bottom", "icon-size": hm === "c" ? 0.01 : pinSize,
                 "icon-allow-overlap": true,
                 // It still TAKES its place: the gauges' labels move off the pin, not under it.
                 "icon-ignore-placement": false } },
     { id: "trace-here-label", type: "symbol", source: TRACE_PINS_SOURCE,
       filter: ["all", ["==", ["get", "kind"], "here"], ["has", "label"]],
       layout: { "text-field": ["get", "label"], "text-font": ["Noto Sans Medium"],
-                "text-size": 12, "text-anchor": "top", "text-offset": [0, 0.35],
+                "text-size": hm ? 14 : 12, "text-anchor": "top", "text-offset": [0, hm === "c" ? 2 : hm === "b" ? 1.5 : 0.35],
                 "text-optional": true },
       paint: { ...p["trace-here-label"], "text-halo-width": 1.6 } },
   ];

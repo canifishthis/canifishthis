@@ -12,6 +12,7 @@
  */
 import { useEffect, useRef, type ReactNode } from "react";
 import { View } from "react-native";
+import { P2 } from "@app/core";
 import { MAP_EDGE } from "../theme";
 
 /** the line's edge: `MAP_EDGE` (16 px) in, the search field's, the rail's and the ©'s */
@@ -46,7 +47,7 @@ export function FootLine({ children, card, onHeight, testID = "foot-line" }: {
   return (
     <View testID={testID} pointerEvents="box-none" collapsable={false}
           onLayout={(e) => onHeight?.(Math.round(e.nativeEvent.layout.height))}
-          style={{ paddingLeft: FOOT_EDGE, paddingRight: FOOT_EDGE, paddingBottom: FOOT_UNDER, rowGap: FOOT_ROW_GAP,
+          style={{ paddingLeft: FOOT_EDGE, paddingRight: FOOT_EDGE, paddingBottom: FOOT_UNDER + (P2.credits ? P2.creditRow : 0), rowGap: FOOT_ROW_GAP,
                    alignItems: "flex-start" }}>
       {card}
       <View pointerEvents="box-none" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 8 }}>

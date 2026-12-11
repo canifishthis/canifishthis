@@ -126,9 +126,12 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
     ? { label: MAP_KEY.salmon[cls as keyof typeof MAP_KEY.salmon] ?? cls, colour: salmonStatusColour(theme, cls as never, sat) }
     : { label: cls === "closed" ? closedKey(mapDay) : MAP_KEY.status[cls as keyof typeof MAP_KEY.status] ?? cls,
         colour: palette.waterStatus[cls as WaterStatus] };
+  // (P2 proposal, dev only) the map's lead colours, for the Key button's options b and c
+  const lead = salmon ? salmonLegend().slice(0, 3).map((r) => salmonStatusColour(theme, r.status, sat))
+                      : (["own", "base", "closed"] as const).map((s) => palette.waterStatus[s]);
   return (
     <FootLine onHeight={onLine} card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} /> : undefined}>
-      <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle}
+      <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} swatches={lead}
                   isolated={isolated} onShowAll={() => { if (cls != null) col.isolate(cls); }} />
       {strip}
     </FootLine>

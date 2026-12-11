@@ -24,7 +24,7 @@
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
-import { MAP_KEY } from "@app/core";
+import { MAP_KEY, P2, P2_WORDS } from "@app/core";
 import { useBackLayer } from "@app/ui";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
@@ -102,7 +102,9 @@ export function MapKeyCard({ palette, rows = [], groups, lines }: {
 }
 
 /** The key's chip (and, while a class is shown alone, "Show all" beside it): the cells the floating line holds. */
-export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll }: {
+export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll, swatches }: {
+  /** (P2 proposal, dev only) the map's own lead colours (three), for options b and c of `?p2key` */
+  swatches?: readonly string[];
   palette: Palette;
   open: boolean; onToggle: () => void;
   /** (T377) the class shown alone on the map, its key words and colour; null while every class is drawn */
@@ -110,7 +112,8 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
   /** every class again (the isolate cleared) */
   onShowAll?: () => void;
 }) {
-  const colours = keyBarColours(palette);
+  const colours = P2.key === "b" && swatches?.length === 3 ? swatches : keyBarColours(palette);
+  const squares = P2.key === "c" && swatches?.length === 3;
   // open reads as ON: a thick accent frame (the picker's on colour; a fill would hide bars of the key's own colours)
   const ink = isolated ? palette.ink : palette.accent;
   return (
@@ -122,9 +125,16 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
                  style={{ minHeight: KEY_TARGET, minWidth: KEY_TARGET, flexDirection: "row", alignItems: "center", justifyContent: "center", columnGap: 6,
                           paddingHorizontal: open ? 8 : 10, borderRadius: palette.r.pill, borderWidth: open ? 3 : 1, borderColor: open ? palette.accent : palette.line2,
                           backgroundColor: palette.card, ...palette.lift }}>
-        <View testID="map-key-bars" aria-hidden style={{ rowGap: KEY_BAR.gap }}>
-          {colours.map((c, i) => <View key={i} style={{ width: KEY_BAR.w, height: KEY_BAR.h, backgroundColor: c }} />)}
-        </View>
+        {squares
+          ? <View testID="map-key-bars" aria-hidden style={{ flexDirection: "row", columnGap: 3 }}>
+              {swatches!.map((c, i) => <View key={i} style={{ width: 12, height: 12, backgroundColor: c, borderWidth: 1, borderColor: palette.ink }} />)}
+            </View>
+          : <View testID="map-key-bars" aria-hidden style={{ rowGap: KEY_BAR.gap }}>
+              {colours.map((c, i) => <View key={i} style={{ width: KEY_BAR.w, height: KEY_BAR.h, backgroundColor: c }} />)}
+            </View>}
+        {P2.key && !isolated && (
+          <Text testID="map-key-name" {...LABEL_PROPS} style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 20, color: ink, fontWeight: "600" }}>{P2_WORDS.key}</Text>
+        )}
         {isolated && (
           <Text testID="map-key-word" {...LABEL_PROPS} style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 20, color: ink }}>
             {MAP_KEY.chip.showing(isolated.label)}

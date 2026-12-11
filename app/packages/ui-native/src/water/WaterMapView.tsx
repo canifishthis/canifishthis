@@ -18,7 +18,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react
 import { ScrollView, View, type ViewInstance } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow } from "@app/core";
+import { PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, P2 } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { inSeasonSections, markTap, withLabelRoom, useAsync, useBackLayer, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useWaterMap,
@@ -179,7 +179,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                    waterLine={dv ? { sections: [...dv.selected, ...dv.water] } : undefined}
                    selection="dim"
                    // (T1464) the ⤢ below stands at the right foot: the credit words end before it
-                   cornerButton={!!dv && !save.panel}
+                   cornerButton={!!dv && !save.panel && (P2.expand === null || P2.expand === "c")}
                    // (T459) step mode: every other water grey, the receiving water kept
                    focus near={d.near ?? NO_NEAR}
                    marks={dv?.marks.map((m) => ({ lon: m.lon, lat: m.lat, label: m.label, a11y: m.a11y, on: m.on })) ?? []}
@@ -207,15 +207,16 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
                    }} />
         {/* (T1411) not while a satellite corridor is chosen: the window is of the whole water, and a ring must never be under it */}
-        {dv && !save.panel && (
+        {dv && !save.panel && P2.expand !== "a" && (
           <Pressable onPress={() => { if (!kept) d.act({ type: "whole" }); }} accessibilityRole="button"
                      accessibilityLabel={dv.whole.aria} testID="water-map-whole" aria-disabled={kept}
                      // (T1349, owner 2026-11-30 "A") the zoom buttons' size and look (MapRail): one 44 px square with an icon,
                      // so it hides no water label; its words are the accessible name
-                     style={{ position: "absolute", right: 10, bottom: WHOLE_FOOT, width: 44, height: 44, alignItems: "center",
+                     style={{ position: "absolute", right: P2.expand === "b" ? 16 : 10, ...(P2.expand === "b" ? { top: 61 } : { bottom: WHOLE_FOOT }),
+                              width: P2.expand === "c" ? 30 : 44, height: P2.expand === "c" ? 30 : 44, alignItems: "center",
                               justifyContent: "center", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2,
                               borderRadius: palette.r.box, ...palette.lift }}>
-            <Icon name="whole" colour={palette.ink} size={24} />
+            <Icon name="whole" colour={palette.ink} size={P2.expand === "c" ? 16 : 24} />
           </Pressable>
         )}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}

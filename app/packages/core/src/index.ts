@@ -158,3 +158,5 @@ export * from "./chartMarks";
 export * from "./backupSet";
 export * from "./addSpot";
 export * from "./addSpotWords";
+
+export * from "./p2-proposal";
