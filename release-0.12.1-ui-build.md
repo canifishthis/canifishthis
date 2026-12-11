@@ -126,6 +126,12 @@ The owner's order (12-11): first every proposal, then build them in one big swee
   pixel_mapbox fails). Not checked: Place long/short flip, Pitt River chips race.
 - L1: still running (its check job).
 
+### 2026-12-11 ~12:00 update
+- All four lanes are done, and every PR is 33/33 green: #816 d733eecc8, #815 d66c77c16, #814 6c33175f3, #813 48f865a79. None enqueued.
+- #815: the CodeQL fix replaced the regex with a split on "|". Older apps ignore cited.body, so the data can ship first. Phone pictures: scratchpad/l1/{android,ios}.
+- #816: `lift` was dropped, and WaterFrame reserves room for a 1-line name plus a 2-line place. Fixed a lake losing its "Flows into" link, and the sheet now says "this water's map". Pictures: scratchpad/l2/phone/{android,ios-run2}. The T1510 pin on a ring was NOT seen on either phone, and the iOS narrow Key can't be shot. Kept the testbed l2-picks scenarios.
+- The single Opus review agent over all four PRs was started at about 12:00. Next: fix its findings, then enqueue in order 816, 815, 814, 813 (813 rebases over 816).
+
 ## Next
 1. Owner 2026-12-11 ~01:00: "not all need a secon dagent to review. maybe just one agent to review it all at end
    before merge". So when all four lanes report: ONE review agent (Opus, as L1 is sensitive) over the four PRs
