@@ -24,9 +24,9 @@ export const P2 = {
   lean: pick("lean"),
   /** (round 2) no purple text: a: ink + underline, b: teal (live token) + underline, c: bold ink */
   /** (round 3) T1483: the owner's own Map tab design: a: sheet + subtitle, b: in-place ask + second line, c: sheet + subtitle + "More" */
-  r3: pick("r3"),
+  r3: pick("r3") ?? "a",   // round 4: the owner picked A
   /** (round 3) T1497: the look of the folded credits "i": a: round info mark, b: "Credits" tag, c: (c) square */
-  fold: pick("fold") ?? "a",
+  fold: pick("fold") ?? "d",
   /** (round 3) keep the credits words open (no fold), to shoot the open state */
   foldOpen: pick("foldopen") === "1",
   /** the Key button shows its word only from this window width up (px): below it the bars alone (the word would wrap the picker) */

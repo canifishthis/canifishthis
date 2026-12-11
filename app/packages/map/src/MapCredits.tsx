@@ -85,6 +85,7 @@ export function MapCredits({ look, chrome, row: row0, insetLeft = 0, words, mapW
     : row0;
   const { width, height } = useWindowDimensions();
   const badge = badgeShown(look.basemap);
+  const bare = P2.fold === "d" || P2.fold === "e" || P2.fold === "f";
   // (T729) the card's spacing from the window's edge, its own (not the chip's grid)
   const EDGE = 8;
   return (
@@ -97,10 +98,30 @@ export function MapCredits({ look, chrome, row: row0, insetLeft = 0, words, mapW
         <Pressable testID="map-credits-fold" accessibilityRole="button" accessibilityLabel={P2_WORDS.creditsFold} aria-expanded={false}
                    onPress={() => setFolded(false)} hitSlop={8}
                    style={{ position: "absolute", right: row.wordsRight, bottom: Math.round((P2.creditRow - G.chip) / 2), height: G.chip,
-                            ...(P2.fold === "b" ? { paddingLeft: 5, paddingRight: 9, columnGap: 6, flexDirection: "row" as const }
+                            ...(bare ? { width: G.chip }
+                                : P2.fold === "b" ? { paddingLeft: 5, paddingRight: 9, columnGap: 6, flexDirection: "row" as const }
                                 : P2.fold === "a" ? { width: G.chip, borderRadius: G.chip / 2 } : { width: G.chip }),
-                            alignItems: "center", justifyContent: "center", backgroundColor: chrome.card,
-                            borderWidth: P2.fold === "a" ? 1.5 : 1, borderColor: chrome.ink, boxShadow: `2px 2px 0 ${chrome.shadow}` }}>
+                            alignItems: "center", justifyContent: "center",
+                            ...(bare ? {} : { backgroundColor: chrome.card, borderWidth: P2.fold === "a" ? 1.5 : 1, borderColor: chrome.ink, boxShadow: `2px 2px 0 ${chrome.shadow}` }) }}>
+          {bare ? (
+            <>
+              {/* (round 4, no fill) a paper cut-out round the glyph, like the printed words' halo: the map shows through, the glyph reads on light, dark and satellite */}
+              {P2.fold === "d" && (
+                <>
+                  <View aria-hidden pointerEvents="none" style={{ position: "absolute", width: G.chip, height: G.chip, borderRadius: G.chip / 2, borderWidth: 2, borderColor: chrome.card }} />
+                  <View aria-hidden pointerEvents="none" style={{ position: "absolute", width: G.chip - 8, height: G.chip - 8, borderRadius: (G.chip - 8) / 2, borderWidth: 2, borderColor: chrome.card }} />
+                  <View aria-hidden pointerEvents="none" style={{ position: "absolute", width: G.chip - 4, height: G.chip - 4, borderRadius: (G.chip - 4) / 2, borderWidth: 1.5, borderColor: chrome.ink }} />
+                </>
+              )}
+              {FOLD_HALO.map(([x, y]) => (
+                <Text key={`${x}${y}`} aria-hidden importantForAccessibility="no-hide-descendants" maxFontSizeMultiplier={TEXT_GROWTH_CAP}
+                      style={{ position: "absolute", color: chrome.card, fontFamily: SEMI, fontSize: P2.fold === "e" ? 22 : P2.fold === "f" ? 20 : 15, lineHeight: 24, left: x, right: -x, top: -1 + y, textAlign: "center" }}>
+                  {P2.fold === "f" ? P2_WORDS.creditsC : P2_WORDS.creditsFoldMark}</Text>))}
+              <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP}
+                    style={{ position: "absolute", left: 0, right: 0, top: -1, textAlign: "center", color: chrome.ink, fontFamily: SEMI, fontSize: P2.fold === "e" ? 22 : P2.fold === "f" ? 20 : 15, lineHeight: 24 }}>
+                {P2.fold === "f" ? P2_WORDS.creditsC : P2_WORDS.creditsFoldMark}</Text>
+            </>
+          ) : (<>
           {P2.fold === "b" && (
             <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: chrome.ink, alignItems: "center", justifyContent: "center" }}>
               <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: SEMI, fontSize: 11, lineHeight: 13 }}>{P2_WORDS.creditsFoldMark}</Text>
@@ -109,7 +130,7 @@ export function MapCredits({ look, chrome, row: row0, insetLeft = 0, words, mapW
           <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP}
                 style={{ color: chrome.ink, fontFamily: SEMI, fontSize: P2.fold === "b" ? 12 : 16, lineHeight: P2.fold === "b" ? 14 : 18 }}>
             {P2.fold === "b" ? P2_WORDS.creditsTag : P2.fold === "c" ? P2_WORDS.creditsC : P2_WORDS.creditsFoldMark}
-          </Text>
+          </Text></>)}
         </Pressable>
       ) : (
         <PrintedCredit words={words} chrome={chrome} right={row.wordsRight} foot={row.wordsBottom}
@@ -167,3 +188,6 @@ export function MapCredits({ look, chrome, row: row0, insetLeft = 0, words, mapW
     </>
   );
 }
+
+/** (round 4) the eight points round a bare glyph, 1.5 dp out: the paper halo */
+const FOLD_HALO = [[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5], [-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]] as const;
