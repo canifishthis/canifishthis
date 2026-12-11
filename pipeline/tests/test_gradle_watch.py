@@ -165,8 +165,11 @@ OWN = ("--no-daemon", "daemon.registry.base", "GRADLE_OWN")
 
 
 def gradle_offenders(text: str) -> list[str]:
+    """Lines that call gradlew with neither `--no-daemon` nor an own registry. A call and its flags are read as ONE logical
+    line (a trailing backslash joins them). NOT caught: a call through a variable (`$GW ...`, `"$gradlew"`), a wrapper script
+    other than gradle-watch.sh, and flags set in an array defined on another line (session.sh's GRADLE_OWN is matched by name)."""
     bad = []
-    for ln in text.splitlines():
+    for ln in re.sub(r"\\\n\s*", " ", text).splitlines():
         s = ln.strip()
         if "gradlew" not in s or s.startswith(("#", "echo", "[dry-run]")) or "echo " in s.split("gradlew")[0]:
             continue
@@ -182,6 +185,8 @@ def test_the_guard_flags_a_shared_daemon_and_a_bare_stop():
     assert gradle_offenders("./gradlew --stop") == ["./gradlew --stop"]
     assert gradle_offenders('./gradlew "${GRADLE_OWN[@]}" --stop') == []
     assert gradle_offenders("exec ./gradlew --no-daemon bundleRelease") == []
+    assert gradle_offenders("./gradlew \\\n  --no-daemon assemble") == []
+    assert gradle_offenders("./gradlew \\\n  assemble") != []
 
 
 def test_every_gradlew_call_in_a_tracked_script_is_single_use_or_has_its_own_registry():

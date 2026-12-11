@@ -53,9 +53,9 @@ repo switch for Dependabot security updates (an owner item, 2026-11-25 afternoon
   may need its release-backed pins re-recorded.
 
 ## 2026-12-11 lane B: what is done, with evidence
-- `.github/dependabot.yml`: github-actions (as before) + npm (`/app`, the pnpm workspace) + pip (`/` and `/tools/curation-review/backend`) +
+- `.github/dependabot.yml`: github-actions (as before) + npm (`/app`, the pnpm workspace) + pip (`/` only: the review backend reads `-c constraints.txt`, which T416 edits by hand) +
   gradle (`/app/apps/mobile/modules/*/android`, the four native modules' build.gradle: the only tracked Gradle files); weekly Monday, 7-day
-  cooldown, minor and patch grouped per ecosystem, majors left as their own PRs, no auto-merge anywhere. Unverified until the file is on main:
+  cooldown, minor and patch grouped per ecosystem (npm leaves out react, react-native*, expo*, @rnmapbox/maps: single PRs), majors left as their own PRs, no auto-merge anywhere. Unverified until the file is on main:
   that Dependabot reads `constraints.txt` (the pip pins live there, T416); if it does not, pip PRs will be few.
 - Policy line: AGENTS.md W70. fflate: root `app/package.json` 0.8.2 to 0.8.3, `app/pnpm-lock.yaml` now holds one fflate (0.8.3).
 - CodeQL (default setup, `gh api .../code-scanning/default-setup`): languages actions, c-cpp, javascript-typescript, python; query suite

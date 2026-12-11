@@ -17,10 +17,14 @@ updates:
     cooldown: { default-days: 7 }
     commit-message: { prefix: build }
     groups:
-      npm-minor-patch: { patterns: ["*"], update-types: [minor, patch] }
+      npm-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+        # the Expo SDK pins these together: each comes alone, and its PR becomes a ticket (AGENTS W70)
+        exclude-patterns: ["react", "react-dom", "react-native", "react-native-*", "@react-native/*", "@react-native-*", "expo", "expo-*", "@expo/*", "@rnmapbox/maps"]
 
   - package-ecosystem: pip
-    directories: ["/", "/tools/curation-review/backend"]
+    directory: /   # not the review backend: its requirements.txt has `-c constraints.txt`, which T416 changes by hand (edit both, rebuild, diff)
     schedule: { interval: weekly, day: monday }
     cooldown: { default-days: 7 }
     commit-message: { prefix: build }

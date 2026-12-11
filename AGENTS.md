@@ -91,8 +91,8 @@ W48. **Commits follow Conventional Commits, and the app version comes from them.
       Build numbers only go up. 1.0.0 is the owner's call.
 W69. **A second agent reviews a change only if it is sensitive or large** (owner 2026-12-09: "only ever needed if it touches sensitive items or if they touch a lot of code"; T1492). Sensitive: it can change what an angler is told (regs, openings, reaches, salmon, gauges, `data/curated/`, release checks), secrets/auth/signing/`REPORT_SALT`, store or privacy answers, guards/CI/deploy/release scripts, user-data deletes.
     Large: over 300 changed lines of non-test, non-generated code, or over 10 code files. Else the self-check (W46) and the gate suffice. One round, briefed with the owner's words and the diff, never the author's conclusions.
-W70. **Bot PRs and scanner alerts (T1141).** `.github/dependabot.yml` names the ecosystems, groups minor and patch; no bot PR is auto-merged;
-    a security update lands within a week; a major bump is a ticket with its own lane. Alerts (CodeQL, Dependabot) become tickets by severity or are closed with a reason in T1141.
+W70. **Bot PRs and scanner alerts (T1141).** `.github/dependabot.yml` names the ecosystems, groups minor and patch (not React Native, Expo or `@rnmapbox/maps`: each alone), never touches `constraints.txt` (T416); no bot PR is auto-merged.
+    The chat that owns the next release reads the bot PRs once per release, never during one in flight; a security update lands within a week; a major bump is a ticket with its own lane. Alerts become tickets by severity or are closed with a reason in T1141.
 
 ## Tickets and docs
 
