@@ -4,7 +4,7 @@ Status: OPEN — a holding list; each line is small and names the closed ticket 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1413 | Small leftovers of closed tickets: one line each, picked up when a lane passes by | OPEN | — | the open lines below (Claude); owner: T790 items 3 and 9, T1052 (## Owner) |
+| T1413 | Small leftovers of closed tickets: one line each, picked up when a lane passes by | OPEN | — | the open lines below (Claude); T790 item 3: the five T708 readings, restated by the owner |
 
 Source: T1412, owner 2026-12-04, list 4 → "Close, carry leftovers (Recommended)": tickets shipped in 0.9.0 / 0.10.0
 that stayed open for one look line or one small leftover were closed, each leftover moved here so nothing is lost.
@@ -36,11 +36,14 @@ Strike a line (or move it to a real ticket) when it is done; close this ticket w
   DONE 2026-12-11 (0.12.1 lane B): reverting the T1361 fix (`ac60b6767`: StepBar's `role="listitem"` back to `accessibilityRole="listitem"`, on a throwaway edit, restored after) makes `pnpm exec vitest run tools/a11y-roles.test.ts` fail: `packages/ui-native/src/add/StepBar.tsx:18 accessibilityRole="listitem" is not one Android accepts` (1 failed, 3 passed); restored, 4 of 4 pass. This is the static half that CI runs. Not run: the emulator gate (`scripts/release-gate.sh`) on a reverted APK (a full release build; the static check is the one that stops a PR).
 - [ ] T1258 (review tool In-season tab): the In-season effect chip's "upcoming" look (`EffectChip`, a look for the
   owner's tool); `_in_effect` in the review backend vs `M.on` on a row with no dates.
-- [ ] T1052 (closed-to-all water said once, 4376ceae7): a brief two-statement frame when stepping a part or a day (the
+- [x] T1052 (closed-to-all water said once, 4376ceae7): a brief two-statement frame when stepping a part or a day (the
   page draws before the day's salmon card lands, then merges); a fix holds the closed banner until the card is in,
   which touches the T1049 "coming" wait. Cause (2026-12-11): `useSalmonCard` (ui `regs.ts`) keys its wait by part AND
   day, so a step clears the card; `WaterScreen` then calls `closedWithSalmon` with no card and draws the banner plus the
-  Salmon row's pending face until it lands. Not plain timing: any fix changes what the step draws; asked of the owner.
+  Salmon row's pending face until it lands. Owner 2026-12-11 "Hold the wait (Recommended)": built b97176181, a page
+  core says the card may still make one block (`mayCloseWithSalmon`) keeps its loading wait while the card is coming,
+  bounded by `START_COMING_MAX_MS` (ui `useSalmonHold`); tests `WaterScreen.oneClosure.test.tsx` (first open, day step:
+  both fail with the hold off) and `salmonHold.render.test.tsx`.
 - [x] T1097 (Android jobs ending each other's Gradle daemon, d2c3163be): a guard test, `--no-daemon` or the own
   registry on every call, one line in the lane rules.
   DONE 2026-12-11 (0.12.1 lane B): `pipeline/tests/test_gradle_watch.py` `test_every_gradlew_call_in_a_tracked_script_is_single_use_or_has_its_own_registry` (and a self-test that it flags a shared daemon and a bare `--stop`): every `./gradlew` in deploy, scripts, app/tools, pipeline is `--no-daemon` (`deploy/lib/gradle-watch.sh:76`) or has the own registry (`app/tools/testbed/session.sh` GRADLE_OWN); the lane-rule line is in AGENTS A5.
