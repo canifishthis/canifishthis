@@ -290,7 +290,7 @@ export const CONDITIONS_WORDS = {
   onlyModel: (model: string) => `Only ${model} forecasts this gauge.`,
   loadingRecord: "Loading the record",
   /** (T256) the chart drawn from the feed before the release's climatology (its normal-range band) has landed */
-  envelopeLoading: "Loading the normal range for this time of year",
+  envelopeLoading: "Loading the range of past years for this time of year",
   /** (T315) offline, the chart drawn from the readings kept on the phone: as of when they were last fetched */
   keptAsOf: (fetchedAt: number | null) => (fetchedAt !== null && Number.isFinite(fetchedAt)
     ? `Offline. The line shows readings saved on this phone on ${localStamp(fetchedAt)}.`
@@ -306,6 +306,7 @@ export const CONDITIONS_WORDS = {
    */
   /** (T985 #4) the date bar's handle and the axis strip: their spoken names and the strip's words */
   scrub: { handle: "Date bar", earlier: "Earlier", later: "Later", axis: "Move along the chart", axisHint: "Drag to move along the chart" },
+  /** (T1511) the hint sits on its own line under the chart (owner: "own line under chart"), whole at any text size */
   zoomHint: {
     touch: "Pinch to zoom. Tap or drag the bar to read values.",
     pointer: "Scroll to zoom. Point to read a value.",
@@ -314,11 +315,13 @@ export const CONDITIONS_WORDS = {
   span: { "72h": "Last 72 hours", year: "This year" },
   /** (T367) the span's word on the gauge card's compact toggle (the full words are its spoken name) */
   spanShort: { "72h": "72 h", year: "Year" },
-  /** (T60) The chart's key: the four things that share its frame (Hydrograph `Key` rows); (T920) the middle half is the
-   *  "normal range" (FLOW_LEGEND's normal is the middle half of past years) */
-  key: { reading: "reading", middleHalf: "normal range", band: "10th–90th", median: "middle level",
+  /** (T1511, owner 2026-12-10: '"72 h + forecast"') the 72 h chip when the chart also draws the forecast days, and its spoken name */
+  span72Forecast: { short: "72 h + forecast", spoken: "Last 72 hours and the forecast" },
+  /** (T60) The chart's key: the four things that share its frame (Hydrograph `Key` rows); (T920) the middle half of past years;
+   *  (T1511, owner 2026-12-10) the two range shades say their years plainly, "normal range" and "10th–90th" are gone */
+  key: { reading: "reading", middleHalf: "half of years", band: "9 in 10 years", median: "middle level",
          /** (T367) the legend's one note where the record is too short for a normal range */
-         noEnvelope: "no normal range (too few years of data)",
+         noEnvelope: "no past-years range (too few years of data)",
          /** (T367) a model's legend entry: tap to draw it */
          model: (label: string, on: boolean) => `${label} forecast${on ? ", shown. Tap to hide it" : ". Tap to show it"}`,
          /** (T398) the legend entry that turns the forecast off: the measured line alone */
@@ -947,7 +950,7 @@ export function chartLabel(span: ChartSpan): string {
 /** Why the chart is empty. */
 export function noChartSentence(span: ChartSpan): string {
   return span === "year"
-    ? "The app cannot show the whole year for this gauge. This gauge has no normal range for the Flow or Level you chose."
+    ? "The app cannot show the whole year for this gauge. This gauge has no range of past years for the Flow or Level you chose."
     : "This gauge has sent no recent readings.";
 }
 

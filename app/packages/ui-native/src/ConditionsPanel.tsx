@@ -17,7 +17,7 @@ import { PageScroll } from "./PageScroll";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { chartMarkLine, CHANGE_LEGEND, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
-         regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan } from "@app/core";
+         regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, pathPieces, soleModel } from "@app/core";
 import type { Parameter, WaterSource, SectionId, StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
 import { changeView, currentFigure, useConditionsView, useForecastAttribution, useStationChart,
@@ -441,6 +441,11 @@ function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
 function ChangeBlock({ palette, change, colour }: { palette: Palette; change: ChangeVM; colour: string }) {
   const c = change.chart;
   const H = 120;
+  // (T1509) each model's thin line wears its own colour and dash (as the gauge chart's); a model with no colour of its own stays quiet
+  const look = (m: string) => ({ colour: isForecastModel(m) ? palette.forecast[m] : palette.sub, dash: forecastDash(m) });
+  const thin = c ? c.series.filter((s) => !s.bold).map((s) => s.model) : [];
+  // once one model is left after the handover, the bold line's last piece is that model's own colour
+  const alone = c ? soleModel(thin, c.handovers) : null;
   return (
     <View testID="change-block" style={{ gap: SPACE.s2 }}>
       {change.runs.map((r) => (
@@ -470,11 +475,15 @@ function ChangeBlock({ palette, change, colour }: { palette: Palette; change: Ch
                         strokeWidth={1} strokeDasharray="2 3" />
                 ))}
                 {c.series.filter((s) => !s.bold).map((s) => (
-                  <Path key={s.model} d={s.path} fill="none" stroke={palette.sub} strokeWidth={1.2} strokeLinejoin="round" />
+                  <ModelStroke key={s.model} d={s.path} {...look(s.model)} />
                 ))}
-                {c.series.filter((s) => s.bold).map((s) => (
-                  <Path key={s.model} d={s.path} fill="none" stroke={colour} strokeWidth={2.4} strokeLinejoin="round" />
-                ))}
+                {c.series.filter((s) => s.bold).map((s) => {
+                  const pieces = alone ? pathPieces(s.path) : [s.path];
+                  return pieces.map((d, i) => (
+                    <Path key={`${s.model}${i}`} testID={alone && i === pieces.length - 1 ? "change-bold-alone" : undefined} d={d} fill="none"
+                          stroke={alone && i === pieces.length - 1 ? palette.forecast[alone] : colour} strokeWidth={2.4} strokeLinejoin="round" />
+                  ));
+                })}
                 {c.mark && <Circle cx={c.mark.x} cy={c.mark.y} r={4} fill={colour} />}
               </Svg>
             </View>
@@ -488,7 +497,11 @@ function ChangeBlock({ palette, change, colour }: { palette: Palette; change: Ch
               {c.mark && <Text style={{ ...TYPE.meta, color: palette.ink }}>{chartMarkLine(c.mark.label)}</Text>}
               {c.series.map((s) => (
                 <View key={s.model} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                  <View style={{ width: 16, height: 0, borderTopWidth: s.bold ? 2.4 : 1.2, borderTopColor: s.bold ? colour : palette.sub }} />
+                  {s.bold ? (
+                    <View style={{ width: 16, height: 0, borderTopWidth: 2.4, borderTopColor: colour }} />
+                  ) : (
+                    <Svg width={26} height={6}><ModelStroke d="M0,3 L26,3" {...look(s.model)} /></Svg>
+                  )}
                   <Text style={{ ...TYPE.meta, color: palette.sub }}>{s.model}</Text>
                 </View>
               ))}
@@ -505,5 +518,9 @@ function ChangeBlock({ palette, change, colour }: { palette: Palette; change: Ch
   );
 }
 
+/** (T1509) a model's thin line, in the chart and its key alike (one part, so they cannot differ): thick enough to show its own dash */
+function ModelStroke({ d, colour, dash }: { d: string; colour: string; dash: string }) {
+  return <Path d={d} fill="none" stroke={colour} strokeWidth={1.8} strokeDasharray={dash} strokeLinecap="round" strokeLinejoin="round" />;
+}
 /** (T367) the Change chart's ×today axis, left of the plot */
 const CHANGE_AXIS = 40;

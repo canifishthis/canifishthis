@@ -3,7 +3,7 @@
  * (Englishman River: salmon up to 16.1 km, steelhead up to 33.6 km, its falls numbered on the stem). Whole strings (AGENTS 33).
  */
 import { describe, expect, it } from "vitest";
-import { FACTS_MAP_WORDS, factsMapFrame, INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterImage, accessKey, accessKeyLabel, accessMarkImage, accessPrivateIcons, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, lakeAccessMapLabel, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
+import { factsMapFrame, INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterImage, accessKey, accessKeyLabel, accessMarkImage, accessPrivateIcons, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, lakeAccessMapLabel, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
 import { fitCamera } from "./ladder";
 import { mainStem } from "./infoReach";
 import type { AccessPoint } from "./infoAccess";
@@ -233,8 +233,5 @@ describe("factsMapFrame (T1362)", () => {
   });
   it("a pond is not blown up past maxZoom", () => {
     expect(factsMapFrame(at(0.0003, 0.0002), o).camera.zoom).toBe(15);
-  });
-  it("the button's name is plain words", () => {
-    expect(FACTS_MAP_WORDS.open).toBe("Open the big map");
   });
 });

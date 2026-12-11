@@ -306,8 +306,16 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           </Text>
         </View>
         {theme ? <ScaleBar palette={palette} stops={rampOf(theme, vm.scale.ramp)} scale={vm.scale} /> : null}
-        <Text style={{ ...TYPE.meta, color: palette.ink }}>{vm.sentence}</Text>
-        <Text style={{ ...TYPE.meta, color: palette.sub }}>{vm.range}</Text>
+        {vm.rank ? vm.rank.map((row) => (
+          <View key={row.label} testID="estimate-rank-row" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: SPACE.s2,
+                                                                    paddingVertical: SPACE.s1, borderTopWidth: 1, borderTopColor: palette.line }}>
+            <Text style={{ ...TYPE.meta, color: palette.sub }}>{row.label}</Text>
+            <Text style={{ ...TYPE.metaBold, color: palette.ink }}>{row.value}</Text>
+          </View>
+        )) : <>
+          <Text style={{ ...TYPE.meta, color: palette.ink }}>{vm.sentence}</Text>
+          <Text style={{ ...TYPE.meta, color: palette.sub }}>{vm.range}</Text>
+        </>}
         {/* (T157) the low-water caveat for the spot's own Change, beside the answer it qualifies (never folded) */}
         {vm.lowWater && (
           <Text testID="section-low-water" style={{ ...TYPE.meta, color: palette.ink }}>{vm.lowWater}</Text>

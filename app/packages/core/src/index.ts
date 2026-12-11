@@ -165,3 +165,7 @@ export * from "./mapChromeWords";
 // (0.12.1) a point typed into search (T1482), and the spot's picked day (T1476)
 export * from "./searchPoint";
 export * from "./spotDayPane";
+export * from "./accessFold";
+export * from "./lakeRunDam";
+export * from "./estimateRank";
+export * from "./changeChartLook";

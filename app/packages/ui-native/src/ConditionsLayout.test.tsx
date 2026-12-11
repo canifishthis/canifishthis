@@ -146,8 +146,12 @@ const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
   estimate: [
     "ESTIMATE FOR THIS SPOT",
     "Normal for the time of year",
-    "Lower than 7 days in 10 at this time of year. The app is fairly sure of the estimate. The estimate comes from 2 nearby gauges.",
-    "Lower than 5 to 9 days in 10 for early September · 50 km² of land drains to this spot",
+    "Rank",
+    "Lower than 7 in 10 days",
+    "Sure",
+    "Fairly",
+    "From",
+    "2 gauges nearby",
     "Now",
     "Forecast",
     "3 gauges used for this estimate",                      // (T920) the gauge legend's fold, opened by `draw`
@@ -172,7 +176,7 @@ const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
     `This gauge's own reading · observed ${localStamp(Date.parse("2026-09-04T06:00:00Z"))} · checked 5 min ago`,
     "Flow",
     "Level",
-    "72 h",
+    "72 h + forecast",
     "Year",
     "This gauge has sent no recent readings.",
     "SOURCES",

@@ -375,7 +375,7 @@ describe("the words (whole strings, AGENTS 33)", () => {
 
   it("the editor's context line and the normal range", () => {
     expect(alertContextLine("discharge", 31.2, { lo: 12, hi: 25 })).toBe("Now 31.2 m³/s · normal today 12–25 m³/s");
-    expect(alertContextLine("level", null, null)).toBe("No reading now · no normal range for today");
+    expect(alertContextLine("level", null, null)).toBe("No reading now · no range of past years for today");
     expect(normalRangeOf(BAND)).toEqual({ lo: 20, hi: 60 });
     expect(normalRangeOf(null)).toBeNull();
   });

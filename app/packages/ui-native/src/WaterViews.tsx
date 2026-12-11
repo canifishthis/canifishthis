@@ -21,7 +21,7 @@
 import { useContext, useMemo, useRef, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
-import { capFirst, infoDepthSummary, infoAboutSummary, waterNoun, areaWords, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey } from "@app/core";
+import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import type { ItemId, Parameter, WaterSource, SectionId } from "@app/data";
 import { useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -38,7 +38,7 @@ import { InfoTileGrid, type TileCell } from "./info/InfoTiles";
 import { FishSeenSection } from "./info/FishSeen";
 import { MoreAboutFold } from "./info/MoreAbout";
 import { RunsTableView } from "./info/RunsTable";
-import { StreamMapCard } from "./info/StreamMapCard";
+import { StreamMapCard, StreamPinnedMap } from "./info/StreamMapCard";
 import { Text } from "./Text";
 import { TYPE } from "./type";
 import type { FishImages } from "./regs/types";
@@ -270,12 +270,18 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     : !runs.loading && (item === null || factsRead.state !== "loading") && streamMap.state !== "loading");
   const line = (words: string, testID: string) => <Text testID={testID} style={{ ...TYPE.body, color: palette.ink }}>{words}</Text>;
   const inSection = { alignItems: "center", paddingVertical: 8 } as const;
+  // (T1508, owner: "short line below") a lake's runs say that dams are not counted, once: the short line stands for the long sentence in its caption
+  const damLine = waterKind === "lake" ? LAKE_RUN_DAM_WORDS.line : null;
+  const tilesCaption = damLine ? withoutDamSentence(answers?.caption) : answers?.caption ?? null;
   const runsBody = !offered ? line(RUN_WORDS.notOffered, "info-not-offered")
     : runs.problem === "stale" ? line(RUN_WORDS.stale, "info-stale")
     // (T1297) a failed load is a quiet line inside its own section, never the page
     : runs.problem === "failed" ? <ErrorState palette={palette} size="small" message={RUN_WORDS.failed} testID="info-runs-failed" />
     : runs.loading || !runs.facts ? <LoadingState palette={palette} size={64} label={RUN_WORDS.loading} style={inSection} />
-    : table ? <RunsTableView table={table} fishImages={fishImages} palette={palette} />
+    : table ? <>
+        <RunsTableView table={table} fishImages={fishImages} palette={palette} />
+        {damLine && line(damLine, "info-runs-dam")}
+      </>
     // a water with no run of the chosen species: said (as the run rows said it), with the source's credit
     : vm ? <>{vm.noneOfSpecies && line(vm.noneOfSpecies, "info-none-of-species")}
              <Text testID="runs-credit" style={{ ...TYPE.small, color: palette.sub }}>{vm.credit}</Text></>
@@ -286,7 +292,6 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
                                 style={{ flex: 1, alignItems: "center", justifyContent: "center" }} /> : null
     : null;
   const W = LAKE_INFO_WORDS;
-  const [areaHaWords] = areaHa ? areaWords(areaHa).split(" · ") : [null, null];
   // the answer tiles are core's (the water's facts); a release with no water facts keeps the lake chart's own figures, drawn as tiles
   const cell = (key: string, question: string, answer: string, sub: string | null): TileCell =>
     ({ key, question, answer, sub, modelled: false, label: INFO_CARD_WORDS.tileLabel(question, answer, sub, false) });
@@ -300,20 +305,25 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     ...(chart.year ? [cell("year", W.year, chart.year, null)] : []),
   ] : [];
   const tileCells: readonly TileCell[] = [...chartCells, ...base];
-  const hasBig = base.some((t) => t.key === "big");
-  const noun = waterKind ? waterNoun(waterKind, "page") : null;      // the one noun (T116), a value in a row: capitalised
-  const kindWord = noun ? capFirst(noun) : null;
   const pinned = lakeMap && mapCamera && tiles && sheet.state === "ready" && sheet.value && section !== null;
-  const splitMap = pinned && split;
+  // (T1507, owner: "A: pinned at top") one Facts layout for every water: a stream's map is pinned at the top as a lake's is, with no
+  // expand button, and the page has no "About this water" block
+  const streamPinned = waterKind === "stream" && streamMap.state === "ready" && !!streamMap.value?.view.map && !!tiles && section !== null;
+  const splitMap = (pinned || streamPinned) && split;
   // (T1362) on a phone the name is a chip on the map and the title row above it is gone (the wide split keeps its title row)
-  const chipped = !!pinned && !split && frame !== null;
+  const chipped = (!!pinned && !split && frame !== null) || (streamPinned && !split);
   const depthMap = pinned && (
     <DepthMap testID="info-depth-map" at={tiles} theme={theme ?? "light"} palette={palette} camera={mapCamera}
               label={chart ? W.map : lakeAccessMapLabel(access)}
               sections={sheet.value!.sections as readonly SectionKey[]} basemap={basemap} lakes={lakeFeed} access={access}
               lockTo={mapLock} fill={!!splitMap} height={frame?.height}
-              name={chipped ? name ?? "" : null} onOpen={chipped ? () => views?.onView("map") : undefined} />
+              name={chipped ? name ?? "" : null} />
   );
+  const streamPinMap = streamPinned && (
+    <StreamPinnedMap model={streamMap.value!} tiles={tiles!} theme={theme ?? "light"} palette={palette} basemap={basemap}
+                     width={splitMap ? pane.width : phoneWidth} name={chipped ? name ?? "" : null} fill={!!splitMap} paneHeight={pane.height} />
+  );
+  const pinMap = depthMap || streamPinMap;
   // in the split the text column is the gutter's (as the Map tab's bar): no inset of the view's own
   const Inset = splitMap ? View : WaterInset;
   const factsPane = (
@@ -327,12 +337,12 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
           )}
           {/* (T1354) a caption with no tiles (a water whose one access fact is a possibly private point) is still said */}
           {section !== null && (tileCells.length > 0 || answers?.caption) && (
-            <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={answers?.caption ?? null} palette={palette} />
+            <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={tilesCaption} palette={palette} />
           )}
           {/* (T1332 U-map) a stream's 220 px map card: the reach line, "Along the river", the key; nothing until it is read, and
               a stream with nothing to say has none (AGENTS 32). A failed read is said in its place, never the page */}
           {section !== null && streamMap.state === "ready" && streamMap.value && (
-            <StreamMapCard model={streamMap.value} tiles={tiles} theme={theme ?? "light"} palette={palette} basemap={basemap} />
+            <StreamMapCard model={streamMap.value} tiles={tiles} theme={theme ?? "light"} palette={palette} basemap={basemap} noMap={streamPinned} />
           )}
           {section !== null && streamMap.state === "failed" && (
             <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.streamFailed} testID="stream-map-failed" />
@@ -364,15 +374,6 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
             </View>
           )}
           {section !== null && more && <MoreAboutFold fold={more} palette={palette} />}
-          {section !== null && (kindWord || (areaHaWords && !hasBig) || onView) && (
-            <InfoSection key={chart ? "charted" : "plain"} testID="info-about" title={W.aboutTitle} palette={palette} open={!chart}
-                         summary={infoAboutSummary(kindWord, hasBig ? null : areaHaWords)}>
-              {kindWord && <InfoRow testID="info-kind" label={W.kind} value={kindWord} palette={palette} />}
-              {areaHa && !hasBig && <InfoRow testID="info-area" label={W.area} value={areaWords(areaHa)} palette={palette} />}
-              {onView && <InfoLink testID="info-to-rules" label={W.toRules} palette={palette} onPress={() => onView("regs")} />}
-              {onView && <InfoLink testID="info-to-conditions" label={W.toConditions} palette={palette} onPress={() => onView("conditions")} />}
-            </InfoSection>
-          )}
           {/* (T1364) the same link as the Conditions and Map views', through the same menu function; the report names the Info tab */}
           <WaterReportLink where={waterReportWhere({ view: "info", water: item, place: name })} palette={palette} testID="report-link-water-info" />
         </Inset>
@@ -380,11 +381,11 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   );
   const page = splitMap ? (
     // (T1366) the Map tab's own split, by the same pieces: the text column (420) on the left, the bordered map on the right
-    <WaterSplit palette={palette} testID="water-info-split" text={factsPane} map={depthMap} />
+    <WaterSplit palette={palette} testID="water-info-split" text={factsPane} map={pinMap} />
   ) : (
     <View style={{ flex: 1 }}>
       {/* (T1297, owner 2026-11-29: "pinned to top for lakes ... only needed for lakes with charts") the map stays; the facts scroll under it */}
-      {depthMap}
+      {pinMap}
       {factsPane}
     </View>
   );

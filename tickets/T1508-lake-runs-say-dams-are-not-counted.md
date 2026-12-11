@@ -1,10 +1,10 @@
 # T1508 — A lake's fish runs say that dams are not taken into account
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS — 0.12.1: built in PR #814; left (Claude): second review, device pictures, merge
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1508 | lake runs carry a plain line: dams are not counted (Stave Lake shows runs a dam blocks) | OPEN | — | wording pick, build; data fix later |
+| T1508 | lake runs carry a plain line: dams are not counted (Stave Lake shows runs a dam blocks) | IN PROGRESS | PR #814 | second review, device pictures, merge (Claude) |
 
 Source: owner 2026-12-09, verbatim: "also runs in lake should say the runs do not consider dams on the lake. like
 stave lake shows runs but the dam clearly stops runs now."
@@ -27,3 +27,6 @@ What to do:
 ## Owner
 - [x] 2026-12-10 — Lake runs and dams (Q19: A short line below / B river words / C short line above / D two sentences) → "yes to short line but also there is SOOOOO much text in the bit above where it says that we dont need that much text there we can just have it in a collapsed menu and instead be breif where it is from is something no one cares about...". A, and the long text above the runs (where the data is from) folds into a closed menu with a brief line in its place (round 2).
 - [x] 2026-12-10 — Runs text (Q37, round 2: A short line + one fold / B no line + one fold / C short line + two folds) → "A: short line + one fold (Recommended)". A: "Tap a fish to see its runs." on top, one closed fold "Where this comes from", the dams line stays in view.
+
+## Built (0.12.1 sweep, lane L3)
+a lake's runs say "These runs do not take dams into account." below the table (core `lakeRunDam.ts`); the runs table opens with "Tap a fish to see its runs." and one closed fold "Where this comes from" (river line, counts note, credit).

@@ -1,10 +1,10 @@
 # T1509 — The flow forecast chart tells CLEVER and COFFEE apart at a glance
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS — 0.12.1: built in PR #814; left (Claude): second review, device pictures, merge
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1509 | the forecast chart: each model's line drawn differently, named on the chart, its key matching | OPEN | — | pictures, owner pick, build |
+| T1509 | the forecast chart: each model's line drawn differently, named on the chart, its key matching | IN PROGRESS | PR #814 | second review, device pictures, merge (Claude) |
 
 Source: owner 2026-12-09, phone screenshot of Stave River → Conditions → Flow, 72 h (0.12.0 Play internal,
 versionCode 52), verbatim: "Legend to chart makes it no obvious when ch is which on this graph".
@@ -26,3 +26,6 @@ What to do:
 ## Owner
 - [x] 2026-12-10 — Change chart model lines (Q20: A own colour and dash / B + names / C grey + names / D + who is behind) → "A: own colour and dash (Recommended)". A.
 - [x] 2026-12-10 — Owner, after Q20: "in the model line tho when it becoems just a single model coffee+cleve becomes just clever then it should not have combined color". Where the best guess switches to one model, the bold line takes that model's own colour after the switch.
+
+## Built (0.12.1 sweep, lane L3)
+the Change chart's thin model lines wear each model's own colour and dash, the key matches (`ModelStroke`); the bold line's last piece takes the sole model's colour after the handover (core `changeChartLook.ts`).

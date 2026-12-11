@@ -178,16 +178,11 @@ export const LAKE_INFO_WORDS = {
   units: "Chart depths are in",
   metres: "Metres",
   feet: "Feet",
-  area: "Surface area",
-  kind: "Kind of water",
   /** under the depth rows: what "charted" means, so the number is not read as a sounded maximum */
   /** the Info tab's sections and its actions (T1297) */
   depthTitle: "Depth chart",
-  aboutTitle: "About this water",
   showOnMap: "Show on map",
   showOnMapHint: "Opens the Facts map on this lake, with the depth chart shown",
-  toRules: "Rules for this water",
-  toConditions: "Flow, level and gauge",
   map: "Depth chart map of this lake",
   note: "The depth lines on the map come from a survey chart of the lake. The deepest line drawn is not always the deepest spot.",
 } as const;

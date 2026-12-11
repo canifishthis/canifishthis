@@ -1,10 +1,10 @@
 # T1507 — The water's Facts tab: no expand button, no "About this water" links, the map stuck in one place for streams and lakes
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS — 0.12.1: built in PR #814; left (Claude): second review, device pictures, merge
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1507 | Facts: drop the map's expand button and the "About this water" section; streams keep the map stuck like lakes | OPEN | — | pictures, owner pick, build |
+| T1507 | Facts: drop the map's expand button and the "About this water" section; streams keep the map stuck like lakes | IN PROGRESS | PR #814 | second review, device pictures, merge (Claude) |
 
 Source: owner 2026-12-09 (0.12.0 Play internal, versionCode 52), verbatim: "the expand button in facts can be dropped
 we dont need that link to map. also in facts tab the About this water drop section can be removed it is just links to
@@ -23,3 +23,6 @@ What to do:
 
 ## Owner
 - [x] 2026-12-10 — River Facts map (Q18: A pinned at top like a lake / B pinned short strip / C at top, scrolls away) → "A: pinned at top (Recommended)". A.
+
+## Built (0.12.1 sweep, lane L3)
+a river's Facts map is pinned at the top like a lake's (`StreamPinnedMap`, name chip, wide split too); no expand button, no "About this water" block, the stream card keeps its key and list.

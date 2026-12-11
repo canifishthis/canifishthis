@@ -230,7 +230,7 @@ describe("the gauge page shows what the app shows for one station", () => {
   it("(T1039) the page's chart is the Conditions card's: a flow gauge with its climatology and every model", async () => {
     const got = await compare(httpFeed(BASE, feedFetch()), CLIM);
     const words = text(got.html);
-    for (const w of ["Flow", "Level", "72 h", "Year", "CLEVER · 10d", "ELF · 30d", "Real-time only", "normal range", "middle level"]) expect(words, w).toContain(w);
+    for (const w of ["Flow", "Level", "72 h", "Year", "CLEVER · 10d", "ELF · 30d", "Real-time only", "half of years", "middle level"]) expect(words, w).toContain(w);
     expect(got.noRecord).toBeNull();
   });
 

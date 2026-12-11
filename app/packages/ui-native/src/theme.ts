@@ -136,6 +136,8 @@ export interface Palette {
   contour: string;
   /** (T1401) private land's fill and edge (`color.parcel.private`), for the map key's "Private land" entry */
   parcelPrivate: string;
+  /** (T1489) the map's Indigenous land fill (`color.indigenous.fill`): the land tags wear the map's own colour for each kind */
+  indigenous: string;
   /** (T1289) the depth bands' 13 steps, shallow to deep (`color.depth.0`..`12`), for the depth key */
   depthBands: readonly string[];
   /** (T1289) a charted lake's dotted FWA shore and its uncharted hatch (`color.chartshore`), for the depth key */
@@ -392,6 +394,7 @@ export function paletteFor(theme: string): Palette {
     survey: [c("color.survey.digitised"), c("color.survey.sheet")],
     contour: c("color.contour.line"),
     parcelPrivate: c("color.parcel.private"),
+    indigenous: c("color.indigenous.fill"),
     depthBands: Array.from({ length: 13 }, (_v, i) => c(`color.depth.${i}`)),
     chartShore: c("color.chartshore"),
     runSpecies: Object.fromEntries(RUN_SPECIES.map((n) => [n, c(`color.ui.run-species.${n.toLowerCase()}`)])),
@@ -425,6 +428,12 @@ export const DARK: Palette = paletteFor("dark");
  * cividis, trimmed at the light end.
  */
 export const CVD: Palette = paletteFor("cvd");
+
+/**
+ * (T1511, owner 2026-12-10: "stronger fills") how strongly the chart's two range shades are drawn, in ink: the 10th-90th
+ * band, then the middle half laid over it. The plot and its key both read these, so the key's squares are the plot's.
+ */
+export const RANGE_FILL = { band: 0.12, middle: 0.26 } as const;
 
 export const THEMES = { light: LIGHT, dark: DARK, cvd: CVD } as const;
 export type ThemeName = keyof typeof THEMES;

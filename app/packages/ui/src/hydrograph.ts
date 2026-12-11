@@ -46,6 +46,8 @@ export interface Tick {
 }
 
 export interface Envelope {
+  /** Which band this is, so a drawer never guesses from its place in the list (one may be absent). */
+  band: "wide" | "middle";
   /** Filled band between two percentile traces, as an SVG path. */
   d: string;
   from: number;
@@ -407,16 +409,16 @@ export function buildHydrograph(input: BuildInput): Hydrograph {
   const trace = (pick: (b: Band) => number): string[] =>
     bands.map((b, i) => (b ? pt(i, pick(b)) : "")).filter(Boolean);
 
-  const envelope = (a: (b: Band) => number, z: (b: Band) => number): Envelope | null => {
+  const envelope = (band: Envelope["band"], a: (b: Band) => number, z: (b: Band) => number): Envelope | null => {
     const top = trace(a);
     const bottom = trace(z);
     if (top.length < 2 || bottom.length < 2) return null;
-    return { d: `M${top.join("L")}L${[...bottom].reverse().join("L")}Z`, from: 0, to: 1 };
+    return { band, d: `M${top.join("L")}L${[...bottom].reverse().join("L")}Z`, from: 0, to: 1 };
   };
 
   const envelopes = [
-    envelope((b) => b[4], (b) => b[0]),   // 10th - 90th
-    envelope((b) => b[3], (b) => b[1]),   // the middle half
+    envelope("wide", (b) => b[4], (b) => b[0]),   // 10th - 90th
+    envelope("middle", (b) => b[3], (b) => b[1]),   // the middle half
   ].filter((e): e is Envelope => e !== null);
 
   /** One path per earlier year, broken wherever that year has a gap. */

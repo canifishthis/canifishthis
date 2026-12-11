@@ -7,7 +7,7 @@ import { labelled, named } from "./a11y";
 import { capFirst, dotted } from "./format";
 import { TRACE_WORDS } from "./trace";
 import { bellCount } from "./inseasonInbox";
-import { infoAboutSummary, infoDepthSummary } from "./infoWords";
+import { infoDepthSummary } from "./infoWords";
 import { addWhereLine, ADD_SPOT_WORDS } from "./addSpotWords";
 import { runsHowLine, runsNowLine, runsRiverLine, runsSeriesLabel } from "./infoRuns";
 import { visitPillLine } from "./spotPageWords";
@@ -58,12 +58,6 @@ describe("the water page's section summaries", () => {
     expect(infoDepthSummary("43 m", null)).toBe("43 m");
     expect(infoDepthSummary(null, "2019")).toBe("2019");
     expect(infoDepthSummary(null, null)).toBeNull();
-  });
-  it("about: kind and area, either, none", () => {
-    expect(infoAboutSummary("Lake", "520 ha")).toBe("Lake · 520 ha");
-    expect(infoAboutSummary("Lake", null)).toBe("Lake");
-    expect(infoAboutSummary(null, "520 ha")).toBe("520 ha");
-    expect(infoAboutSummary(null, null)).toBeNull();
   });
 });
 
