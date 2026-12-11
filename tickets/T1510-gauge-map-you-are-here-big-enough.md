@@ -32,3 +32,6 @@ What to do:
 2. Remove the +/- buttons from this map (pinch zoom stays), or ask the owner if this map is an exception.
 3. The printed credits line (T1497's row) on this map too.
 4. Before/after pictures; the ui-change skill. Rides with T1497 and T1498 (map furniture).
+
+## Owner
+- [x] 2026-12-10 — You are here (Q4, Today / A big pin / B pin on a ring / C target mark) → "B: pin on a ring (Recommended)". B; words 12 → 14 px.
