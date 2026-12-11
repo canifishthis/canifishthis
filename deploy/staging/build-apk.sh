@@ -531,7 +531,9 @@ if [[ -n $PLAY ]]; then
   if [[ -n $PR_LABEL ]]; then   # (T1493 § 7.7) the label is the AAB's versionName (Play's release name); nothing reads it in the app
     G=android/app/build.gradle
     grep -q "versionName \"$VER\"" "$G" || { echo "build-apk: $G has no versionName \"$VER\" to name the PR build" >&2; exit 1; }
-    sed -i '' "s/versionName \"$VER\"/versionName \"$PR_LABEL\"/" "$G"
+    # node, not sed -i (BSD and GNU sed take -i differently: CI's Linux read '' as a file)
+    node -e 'const fs=require("fs"),[g,v,l]=process.argv.slice(1);fs.writeFileSync(g,fs.readFileSync(g,"utf8").replace(`versionName "${v}"`,`versionName "${l}"`))' "$G" "$VER" "$PR_LABEL"
+    grep -q "versionName \"$PR_LABEL\"" "$G" || { echo "build-apk: $G still does not name versionName \"$PR_LABEL\"" >&2; exit 1; }
     echo "versionName $PR_LABEL (versionCode $NEXT)"
   fi
   (export CANIFISHTHIS_UPLOAD_PROPERTIES=$PROPS; gradle_watched android bundleRelease -PreactNativeArchitectures=${PLAY_ABIS:-arm64-v8a} --max-workers=4 -Dorg.gradle.workers.max=4)

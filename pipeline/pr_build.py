@@ -189,9 +189,9 @@ def make_worktree(n: int, sha: str) -> Path:
         raise Stop(f"the PR's head has {', '.join(old)} without --pr-build (older than make pr-build): its scripts would "
                    f"make a normal staging upload. Merge main into the PR, then run it again; nothing claimed")
     print(f"make pr-build: worktree {wt} at {sha[:12]}; setting it up (scripts/worktree-setup.sh)", flush=True)
-    if (code := subprocess.run(["bash", "scripts/worktree-setup.sh"], cwd=wt).returncode) != 0:
+    if (status := subprocess.run(["bash", "scripts/worktree-setup.sh"], cwd=wt).returncode) != 0:
         remove_worktree(wt)
-        raise Stop(f"scripts/worktree-setup.sh failed in the PR's worktree (exit {code}, above); nothing claimed")
+        raise Stop(f"scripts/worktree-setup.sh failed in the PR's worktree (exit {status}, above); nothing claimed")
     return wt
 
 
@@ -280,10 +280,10 @@ def pr_build(n: int, dry: bool = False, start: str = "claim", number: int | None
             raise Stop(f"build {number} was claimed for {mine[-1]['sha'][:12]}; the PR's head is now {sha[:12]}: "
                        f"that number is spent; a new build: make pr-build PR={n}")
     print(f"make pr-build: PR #{n} {f['title']!r}, head {sha[:12]} ({f['headRefName']})")
-    if (code := runner([py, "scripts/ci_status.py", "--sha", sha, "--branch", f["headRefName"], "--strict"])) != 0:
+    if (status := runner([py, "scripts/ci_status.py", "--sha", sha, "--branch", f["headRefName"], "--strict"])) != 0:
         if not dry:
-            raise Stop(f"CI is not green on {sha[:12]} (exit {code}, above): a PR build is of a green head; nothing claimed")
-        print(f"make pr-build: [dry-run] WOULD STOP: CI is not green on {sha[:12]} (exit {code}, above)")
+            raise Stop(f"CI is not green on {sha[:12]} (exit {status}, above): a PR build is of a green head; nothing claimed")
+        print(f"make pr-build: [dry-run] WOULD STOP: CI is not green on {sha[:12]} (exit {status}, above)")
     remove_stale_worktrees()
     wt = make_worktree(n, sha)
     try:
@@ -331,8 +331,8 @@ def pr_build(n: int, dry: bool = False, start: str = "claim", number: int | None
                 env = {**os.environ, "EXPO_PUBLIC_APP_RC": label}
                 if not dry:
                     env["BUILD_NUMBER"] = str(number)
-                if (code := runner(cmds[step], env, wt)) != 0:
-                    raise stopped(step, f"exit {code}")
+                if (status := runner(cmds[step], env, wt)) != 0:
+                    raise stopped(step, f"exit {status}")
             elif step == "done":
                 state = (f"On **Play internal** and **TestFlight internal** (after Apple's processing). "
                          f"Commit {sha}, build {number}.")
@@ -351,9 +351,9 @@ def pr_build(n: int, dry: bool = False, start: str = "claim", number: int | None
                     continue
                 out = wt.parent                  # the temporary folder: removed with the worktree
                 (out / "what-to-test.txt").write_text(text + "\n", encoding="utf-8")
-                if (code := runner(["node", "deploy/staging/testflight-distribute.mjs", "--internal-notes",
+                if (status := runner(["node", "deploy/staging/testflight-distribute.mjs", "--internal-notes",
                                     str(out / "what-to-test.txt"), "--version", version, "--build", str(number)])) != 0:
-                    raise Stop(f"stopped at notes: TestFlight did not take What to Test (exit {code}); the builds are up. "
+                    raise Stop(f"stopped at notes: TestFlight did not take What to Test (exit {status}); the builds are up. "
                                f"{again('notes', number)}")
     finally:
         remove_worktree(wt)
