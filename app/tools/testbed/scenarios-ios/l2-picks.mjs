@@ -8,6 +8,7 @@
 import path from 'node:path';
 
 const LAKE = { lon: -121.9870, lat: 49.0535 };
+const RIVER = { lon: -121.93, lat: 49.083 };   // the Chilliwack River south of the town: gauges reach it
 const Q = process.env.L2_Q ?? 'Chilliwack River';
 const LINE = process.env.L2_LINE ?? `Show ${Q},.*`;
 const BIG = 'extra-extra-extra-large';
@@ -48,6 +49,14 @@ export const l2PicksIos = {
         ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
         ctx.flow('tap-id', { ID: 'option-ground\\.map' }); await d.sleep(800);
         ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(3000); return 'ok';
+      });
+      await ctx.step('Conditions: a place tapped, the pin on a ring ("you are here")', async () => {
+        ctx.flow('tap-text', { TEXT: 'Conditions' }); await d.sleep(2500);
+        d.openUrl(`canifishthis://testbed/camera?lon=${RIVER.lon}&lat=${RIVER.lat}&zoom=12`); await d.sleep(6000);
+        ctx.flow('ios-tap-at', { POINT: '50%,45%' }); await d.sleep(5000);
+        await four('here');
+        ctx.flow('tap-text', { TEXT: 'Rules' }); await d.sleep(1500);
+        return 'ok';
       });
       await ctx.step(`${Q}: Map tab, the place under the name; ▼ asks "Go to …?"`, async () => {
         ctx.flow('search', { Q }); await d.sleep(2500);

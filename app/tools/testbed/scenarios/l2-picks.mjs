@@ -9,6 +9,7 @@ import path from 'node:path';
 import { coldStart, closeWaters, openWater, toMap } from './common.mjs';
 
 const LAKE = { lon: -121.9870, lat: 49.0535 };
+const RIVER = { lon: -121.93, lat: 49.083 };   // the Chilliwack River south of the town: gauges reach it
 const Q = process.env.L2_Q ?? 'Chilliwack River';
 const ROW = process.env.L2_ROW ?? '.*Chilliwack River.*';
 
@@ -48,6 +49,14 @@ export const l2Picks = {
         ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
         ctx.flow('tap-id', { ID: 'option-ground\\.map' }); await d.sleep(800);
         ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(3000);
+        return 'ok';
+      });
+      await ctx.step('Conditions: a place tapped, the pin on a ring ("you are here")', async () => {
+        ctx.flow('tab', { TAB: 'Conditions' }); await d.sleep(2500);
+        d.sh(`am start -a android.intent.action.VIEW -d 'canifishthis://testbed/camera?lon=${RIVER.lon}&lat=${RIVER.lat}&zoom=12' ${d.APP_ID} >/dev/null`); await d.sleep(6000);
+        ctx.flow('tap-point', { POINT: '50%,45%' }); await d.sleep(5000);
+        await four('here');
+        ctx.flow('tab', { TAB: 'Rules' }); await d.sleep(1500);
         return 'ok';
       });
       await ctx.step('the Key button on a narrow screen (display size up: under 360 dp)', async () => {
