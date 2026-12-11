@@ -46,3 +46,9 @@ testing."
 - Q29-Q38 recorded (#804, enqueued). Final now: T1502/T1503 map button + Layers row → one satellite place; T1505 A layout (Sharpest open); T1476 A (prediction-ready); T1496 B; T1489 A in the map's land colours; T1508 A; T1517 C.
 - Round 3 running: P4 T1505-r3 (does minZoom 10 + maxZoom 18/∞ save z16+? owner's quoted claim); P2 T1497-i3 (centred i in a square outline); P1 T1514-r3 (big Open/Closed inline with the bar, no legend when one kind); P3 T1489-r3 (map colours, picture only).
 - Build-chat notes added: app-dev.sh must serve web fonts (P1/P3 shots used a serif fallback); B.C. SYNOPSIS badge wider than its words on web; delete P3's accessLook.ts, runsTextWords.ts, chartLookWords.ts with proposal.* and devColours.ts.
+
+## State 2026-12-10 ~23:55 MST
+- Recorded Q39-Q44 (#805-#808). Final now: T1497 one-tone square "i", ink on map / white on satellite (`?p2fold=g`, p2 head b46ee0fc5); T1489 A in the map's own tokens (p3 head 24d8b4ff2); T1505 Sharpest out for now, Close-up + the less detailed level(s) (CONFIRM with owner whether "less detailed options" brings Standard back); T1522 filed (legacy offline method). Measured: maxZoom 15/16/18/127 save identical packs at Chehalis, Granville Island, New Westminster.
+- Only open pick: T1514 (round 4 running in P1: per-block date dropped, big answer aligned with the bar). Ask in the morning.
+- Then: move PNG/md into tickets/<T>-files/, write the implementation chat's handover page + prompt.
+- Build-chat notes: P3 left 11 failing tests on today's wording (DonorPanel, P16 whole-lines, donor reading, T1358 amber chip) to rewrite with the picks; dropping the key on one-kind bars overrides T1372 A1 (owner asked for it).
