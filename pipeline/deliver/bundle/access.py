@@ -274,6 +274,10 @@ def _permille_down(acc: List[float], total: List[float]):
     return max(1, math.floor(min(1.0, share) * 1000))
 
 
+#: (T1493 s13) threads cutting the section batches against the access polygons (`measure`)
+ACCESS_THREADS = 4
+
+
 def measure(layers: Path, *, batch: int = 20_000) -> Tuple[List[Area], List[Tuple[int, int, int]], Dict[int, int],
                                                            List[Tuple[int, int]], List[Tuple[int, str, int]]]:
     """(areas, rows, lengths, no_access, land): `compute`'s two, (T387) every section's length along the water in whole
@@ -284,45 +288,71 @@ def measure(layers: Path, *, batch: int = 20_000) -> Tuple[List[Area], List[Tupl
     import shapely
     from shapely.strtree import STRtree
 
+    from concurrent.futures import ThreadPoolExecutor
+
     areas, parts, part_area, disjoint = load_areas(layers)
     tree = STRtree(parts)
-    unions = {t: _tier_union(areas, parts, part_area, t) for t in _union_tiers(areas, disjoint)}
-    utrees = {t: (STRtree(u) if len(u) else None) for t, u in unions.items()}
+    tiers = _union_tiers(areas, disjoint)
     inside: Dict[Tuple[int, int], List[float]] = {}     # (sid, area) -> [line length in, polygon area in]
     inside_u: Dict[Tuple[str, int], List[float]] = {}   # (tier, sid) -> the same, inside the tier's union
     totals: Dict[int, List[float]] = {}                 # sid -> [line length, polygon area, polygon perimeter], summed
 
-    for sids, geoms in _sections(layers, batch):
-        g = np.array(geoms, dtype=object)
-        dim = shapely.get_dimensions(g)
-        lo = shapely.bounds(g)
-        cosl = np.cos(np.radians((lo[:, 1] + lo[:, 3]) / 2))
-        length = _scaled_length(g, cosl)
-        area = shapely.area(g)                          # a ratio of areas within one section: no scale needed
-        for k, sid in enumerate(sids):
-            t = totals.setdefault(sid, [0.0, 0.0, 0.0])
-            if dim[k] == 1:
-                t[0] += float(length[k])
-            elif dim[k] == 2:
-                t[1] += float(area[k])
-                t[2] += float(length[k])                 # a polygon's length is its perimeter
-        passes = [(tree, parts, lambda sid, d: inside.setdefault((sid, int(part_area[d])), [0.0, 0.0]))]
-        passes += [(utrees[u], unions[u], lambda sid, d, u=u: inside_u.setdefault((u, sid), [0.0, 0.0])) for u in unions]
-        for t, polys, acc_of in passes:
-            if t is None:
-                continue
-            src, dst = t.query(g, predicate="intersects")
-            if not len(src):
-                continue
-            cut = shapely.intersection(g[src], polys[dst])
-            cl, ca = _scaled_length(cut, cosl[src]), shapely.area(cut)
-            for j in range(len(src)):
-                k = int(src[j])
-                acc = acc_of(sids[k], dst[j])
+    # (T1493 s13) THE GEOMETRY IN THREADS, THE SUMS IN ORDER: shapely's array calls release the GIL, so each batch's
+    # lengths, index queries and intersections are cut in a pool; every float is then added here, batch by batch in
+    # file order, exactly as one thread added them (the same sums, to the last bit).
+    with ThreadPoolExecutor(max_workers=ACCESS_THREADS) as pool:
+        unions = dict(zip(tiers, pool.map(lambda t: _tier_union(areas, parts, part_area, t), tiers)))
+        utrees = {t: (STRtree(u) if len(u) else None) for t, u in unions.items()}
+        trees = [(tree, parts), *((utrees[u], unions[u]) for u in unions)]
+
+        def cut(batch):
+            sids, geoms = batch
+            g = np.array(geoms, dtype=object)
+            lo = shapely.bounds(g)
+            cosl = np.cos(np.radians((lo[:, 1] + lo[:, 3]) / 2))
+            hits = []
+            for t, polys in trees:
+                if t is None:
+                    hits.append(None)
+                    continue
+                src, dst = t.query(g, predicate="intersects")
+                if not len(src):
+                    hits.append(None)
+                    continue
+                c = shapely.intersection(g[src], polys[dst])
+                hits.append((src, dst, _scaled_length(c, cosl[src]), shapely.area(c)))
+            return sids, shapely.get_dimensions(g), _scaled_length(g, cosl), shapely.area(g), hits
+
+        def results():
+            ahead: list = []
+            for part in _sections(layers, batch):
+                ahead.append(pool.submit(cut, part))
+                if len(ahead) > ACCESS_THREADS + 1:
+                    yield ahead.pop(0).result()
+            for f in ahead:
+                yield f.result()
+
+        for sids, dim, length, area, hits in results():
+            for k, sid in enumerate(sids):
+                t = totals.setdefault(sid, [0.0, 0.0, 0.0])
                 if dim[k] == 1:
-                    acc[0] += float(cl[j])
-                else:
-                    acc[1] += float(ca[j])
+                    t[0] += float(length[k])
+                elif dim[k] == 2:
+                    t[1] += float(area[k])
+                    t[2] += float(length[k])                 # a polygon's length is its perimeter
+            accs = [lambda sid, d: inside.setdefault((sid, int(part_area[d])), [0.0, 0.0])]
+            accs += [lambda sid, d, u=u: inside_u.setdefault((u, sid), [0.0, 0.0]) for u in unions]
+            for acc_of, hit in zip(accs, hits):
+                if hit is None:
+                    continue
+                src, dst, cl, ca = hit
+                for j in range(len(src)):
+                    k = int(src[j])
+                    acc = acc_of(sids[k], dst[j])
+                    if dim[k] == 1:
+                        acc[0] += float(cl[j])
+                    else:
+                        acc[1] += float(ca[j])
     rows: List[Tuple[int, int, int]] = []
     for (sid, a), acc in inside.items():
         pm = _permille(acc, totals[sid])

@@ -56,6 +56,44 @@ def intern_sets(rows) -> tuple[dict[str, int], list[list[tuple[str, str, str]]]]
             a = by_section[r["section_id"]] = array("I")
         a.append(i)
 
+    return _interned(by_section, binding)
+
+
+def intern_groups(groups) -> tuple[dict[str, int], list[list[tuple[str, str, str]]]]:
+    """`intern_sets` from `io.iter_rule_groups` (one (entry, rule, sections, tributary subset) per bound rule): the same
+    sets, numbered the same, each binding's id taken where its first row would have taken it (T1493 s13: 183 M row
+    dicts were most of the bundle's rules phase)."""
+    ids: dict[tuple[str, str, str], int] = {}
+    binding: list[tuple[str, str, str]] = []
+    by_section: dict[str, array] = {}
+
+    def _id(t):
+        i = ids.get(t)
+        if i is None:
+            i = ids[t] = len(binding)
+            binding.append(t)
+        return i
+
+    for eid, rid, secs, tset in groups:
+        ir = it = None
+        for s in secs:
+            if tset and s in tset:
+                if it is None:
+                    it = _id((eid, rid, "trib"))
+                i = it
+            else:
+                if ir is None:
+                    ir = _id((eid, rid, "reach"))
+                i = ir
+            a = by_section.get(s)
+            if a is None:
+                a = by_section[s] = array("I")
+            a.append(i)
+    return _interned(by_section, binding)
+
+
+def _interned(by_section: dict, binding: list) -> tuple[dict[str, int], list[list[tuple[str, str, str]]]]:
+    """The sets of `intern_sets` / `intern_groups`: one per distinct binding set, numbered in sorted-section order."""
     intern: dict[frozenset, int] = {}
     sets: list[list[tuple[str, str, str]]] = []
     section_set: dict[str, int] = {}
@@ -105,7 +143,7 @@ def write(db: sqlite3.Connection, reaches: Path, entries_dir: Path, cov,
 
     `home` is the atlas's region home map (`registry.regions.home_view`), which the bundle build
     takes off the graph it already holds; `None` reads it from `build_dir` (loading `graph.pkl`)."""
-    from pipeline.atlas.reach.io import iter_rule_sections, rule_section_file
+    from pipeline.atlas.reach.io import iter_rule_groups, rule_section_file
     sections_file = rule_section_file(reaches)  # RAISES when absent (P2: a skip rendered every water open)
 
     # THE 88, FIRST. A rule nobody could place must never render as "no rules here" — it can
@@ -169,12 +207,12 @@ def write(db: sqlite3.Connection, reaches: Path, entries_dir: Path, cov,
     # beside it (`co_bound_regions`), which only the sets say.
     bound_rules: set[tuple[str, str]] = set()
 
-    def _noting(rows):
-        for e, rid, s, scope in rows:
-            bound_rules.add((e, rid))
-            yield {"entry_id": e, "rule_id": rid, "section_id": s, "scope": scope}
+    def _noting(groups):
+        for e, rid, secs, tset in groups:
+            bound_rules.add((e, rid))           # a group has at least one section (`iter_rule_groups`)
+            yield e, rid, secs, tset
 
-    section_set, sets = intern_sets(_noting(iter_rule_sections(sections_file)))
+    section_set, sets = intern_groups(_noting(iter_rule_groups(sections_file)))
     own_rows = _own_rows([ce for _, ce in docs])
     co_bound = co_bound_regions(sets, own_rows)
     own = own_entry_regions([ce for _, ce in docs])

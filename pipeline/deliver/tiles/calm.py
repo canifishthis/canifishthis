@@ -224,14 +224,15 @@ def signatures(reach_dir: Path, build_dir: Path, graph, wanted: set[str]) -> dic
     """{section: what binds it} for `wanted`, from the reach run the bundle is built from (`reach_dir`) and the
     atlas's own facts of the piece: every row of every per-section table, as found (nothing read is interpreted)."""
     from pipeline.atlas.reach import dfo_salmon
-    from pipeline.atlas.reach.io import (CARRIED_TABLE, OUTSIDE_TABLE, STEELHEAD_TABLE, TIDAL_TABLE, iter_rule_sections,
+    from pipeline.atlas.reach.io import (CARRIED_TABLE, OUTSIDE_TABLE, STEELHEAD_TABLE, TIDAL_TABLE, iter_rule_groups,
                                          iter_table, rule_section_file)
     from pipeline.atlas.registry.regions import read_homes
 
     got: dict[str, dict[str, set]] = defaultdict(lambda: defaultdict(set))
-    for eid, rid, s, scope in iter_rule_sections(rule_section_file(reach_dir)):
-        if s in wanted:
-            got[s]["rules"].add((eid, rid, scope))
+    want = wanted if isinstance(wanted, (set, frozenset)) else set(wanted)
+    for eid, rid, secs, trib in iter_rule_groups(rule_section_file(reach_dir)):   # T1493 s13: a rule at a time
+        for s in want.intersection(secs):
+            got[s]["rules"].add((eid, rid, "trib" if s in trib else "reach"))
     for name in ("licensing_section", CARRIED_TABLE, STEELHEAD_TABLE, TIDAL_TABLE, OUTSIDE_TABLE):
         for row in iter_table(reach_dir, name):
             s = row["section_id"]
@@ -297,7 +298,7 @@ def own_closures(reach_dir: Path, wanted: set[str], corpus: dict | None = None) 
     corpus prints it; every entry used is held to the reach run's `entry_digests`, so it is the rule the run bound), or
     by a closed DFO place (a row the run types with a `closure`, AGENTS 68)."""
     from pipeline.atlas.reach import dfo_salmon
-    from pipeline.atlas.reach.io import iter_rule_sections, rule_section_file
+    from pipeline.atlas.reach.io import iter_rule_groups, rule_section_file
     from pipeline.regs.parsing.io import entry_digest, read_all_entries
     entries = corpus if corpus is not None else read_all_entries()
     pinned = _report(reach_dir).get("entry_digests") or {}
@@ -306,8 +307,10 @@ def own_closures(reach_dir: Path, wanted: set[str], corpus: dict | None = None) 
         for r in e.get("rules") or []:
             rule_of[(eid, r["rule_id"])] = r
     out, checked = set(), set()
-    for eid, rid, s, _scope in iter_rule_sections(rule_section_file(reach_dir)):
-        if s not in wanted:
+    want = wanted if isinstance(wanted, (set, frozenset)) else set(wanted)
+    for eid, rid, secs, _trib in iter_rule_groups(rule_section_file(reach_dir)):   # T1493 s13: a rule at a time
+        hit = want.intersection(secs)
+        if not hit:
             continue
         r = rule_of.get((eid, rid))
         if r is None:
@@ -319,7 +322,7 @@ def own_closures(reach_dir: Path, wanted: set[str], corpus: dict | None = None) 
                                  "`entry_digests`) — rerun the reach builder before the tiles")
             checked.add(eid)
         if is_own_closure(r):
-            out.add(s)
+            out.update(hit)
     for row in dfo_salmon.read(reach_dir):
         if row.get("closure"):
             out.update(wanted.intersection(row.get("sections") or ()))
