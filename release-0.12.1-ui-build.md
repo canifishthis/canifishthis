@@ -110,6 +110,13 @@ The owner's order (12-11): first every proposal, then build them in one big swee
   - L3: "normal range" outside the key → "range of past years" / "no past-years range (too few years of data)"; zoom
     hint stays while a value is read; Change keeps its two estimate lines; "No public access" tag now closed red.
 
+- #814 L3 DONE: head 6c33175f3, CI 33/33 green. Pictures scratchpad/l3/{web,tags,android2,ios2}. For the review:
+  ios2/L3-2-flow-chart.png (dark): the "half of years" / "9 in 10 years" key squares look the same grey (T1511 C
+  asked stronger fills); "middle level" shows no mark; range fills in the chart body not yet seen. Owner question:
+  Indigenous vs private tag browns close on dark.
+- #813 L4: head 48f865a79, CI green incl. CodeQL (ReDoS in coordinates.ts fixed: 300-char cap, one whitespace
+  collapse). Web shots in scratchpad/l4/web; iOS in l4/ios (partly); Android l4-phone5 queued.
+
 ## Next
 1. Owner 2026-12-11 ~01:00: "not all need a secon dagent to review. maybe just one agent to review it all at end
    before merge". So when all four lanes report: ONE review agent (Opus, as L1 is sensitive) over the four PRs
