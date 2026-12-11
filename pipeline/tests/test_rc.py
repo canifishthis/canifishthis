@@ -270,8 +270,11 @@ def test_speed_step_benches_this_build_then_attaches_the_report_to_the_rc_tag(re
     assert bench[:3] == ["bash", "scripts/heavy.sh", "speed-v0.12.0-rc.2"] and bench[-2:] == ["--out", "app/dist/rc/v0.12.0-rc.2/speed"]
     assert rep[-3:] == ["--tag", "v0.12.0-rc.2", "--publish"]
     assert "--dry-run" in rc.speed_cmds("v0.12.0-rc.2", True)[1]
-    with pytest.raises(rc.Stop, match=r"stopped at speed: the bench failed \(exit 3\).*make rc FROM=speed"):
+    with pytest.raises(rc.Stop, match=r"stopped at speed: the bench failed \(exit 3\).*The builds are out: push now: git push "
+                                      r"origin release/0\.12\.0 .*versionCode commit.*make rc FROM=speed"):
         rc.rc(start="speed", runner=Runner(fail="speed-bench"))
+    with pytest.raises(rc.Stop, match=r"the report failed.*push now: git push origin release/0\.12\.0"):
+        rc.rc(start="speed", runner=Runner(fail="speed-report"))
     capsys.readouterr()
     run = Runner()
     assert rc.rc(dry=True, start="speed", runner=run) == 0

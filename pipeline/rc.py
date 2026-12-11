@@ -161,6 +161,12 @@ def plan(dry: bool, py: str, no_asc_floor: str | None = None) -> dict[str, list[
     }
 
 
+def push_line(branch: str, fixed_log: bool) -> str:
+    """The push every real rc owes at its end: build-apk's versionCode commit (and the feedback log fixedin changed)."""
+    return (f"git push origin {branch}   (build-apk's versionCode commit"
+            + ("; docs/play-production-access/feedback-log.md changed too: commit it, same push" if fixed_log else "") + ")")
+
+
 def speed_cmds(tag: str, dry: bool) -> tuple[list[str], list[str]]:
     """(T1524) the speed step's two commands: the bench through heavy.sh (a fresh emulator, this commit's test-bed build) into
     app/dist/rc/<tag>/speed, then the report on it, attached to the tag's GitHub release (`--dry-run`: said, not sent)."""
@@ -261,12 +267,12 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
             else:
                 for what, argv, env in (("the bench", bench, {**os.environ, "TESTBED_AVD": "n1_pixel"}), ("the report", rep, None)):
                     if (code := runner(argv, env)) != 0:
-                        raise Stop(f"stopped at speed: {what} failed (exit {code}); the lines above say why. Fix it, then: "
-                                   "make rc FROM=speed")
+                        # (T1524 review) the builds are out by now: the push the closing line names is still owed
+                        raise Stop(f"stopped at speed: {what} failed (exit {code}); the lines above say why. The builds are "
+                                   f"out: push now: {push_line(branch, fixed_log)}. Fix the bench, then: make rc FROM=speed")
     nxt = ("make rc   (this was a dry run: nothing was built, claimed, tagged or sent)" if dry else
-           f"git push origin {branch}   (build-apk's versionCode commit"
-           + ("; docs/play-production-access/feedback-log.md changed too: commit it, same push" if fixed_log else "") + "), then install from Play internal and "
-           "TestFlight and test; production is the owner's: make prod")
+           f"{push_line(branch, fixed_log)}, then install from Play internal and TestFlight and test; production is the "
+           "owner's: make prod")
     print(f"next: {nxt}")
     return 0
 

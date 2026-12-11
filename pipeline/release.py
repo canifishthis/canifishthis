@@ -3349,7 +3349,7 @@ def newest_rc(version: str) -> tuple[str, str] | None:
     return (rc_tag(version, max(rcs)), rcs[max(rcs)]) if rcs else None
 
 
-def final(version: str) -> int:
+def final(version: str, no_speed_report: str | None = None) -> int:
     """(T1062) THE FINAL TAG: annotated `v<version>` on the SAME commit as the newest release candidate, pushed — run
     by Claude on the owner's word (after his look at staging and the chosen Internal build), before production data.
     Refused, saying why, unless `version` is app.json's, the newest rc exists on origin, HEAD and origin's release
@@ -3401,6 +3401,22 @@ def final(version: str) -> int:
               f"candidate {name} ({c[:12]}): read it (git show {tag}); it is not on {GH_REMOTE}, so: git tag -d {tag}, "
               f"then --final {version} again", file=sys.stderr)
         return 1
+    # (T1524 review) the rc must carry its speed report BEFORE anything is tagged: a carry that can only fail after the push
+    # would leave a pushed tag and a refused rerun. `--no-speed-report REASON` tags without one, said.
+    if no_speed_report:
+        print(f"release --final: {name}'s speed report NOT checked or carried (--no-speed-report): {no_speed_report}")
+    else:
+        try:
+            has = rc_has_speed_report(name)
+        except RuntimeError as e:
+            print(f"release --final: refused: cannot ask GitHub whether {name} carries a speed report ({e}); nothing was "
+                  "tagged", file=sys.stderr)
+            return 1
+        if not has:
+            print(f"release --final: refused: {name} carries no speed report on GitHub (make rc FROM=speed on its branch "
+                  f"attaches one), or say why not: --final {version} --no-speed-report \"<reason>\"; nothing was tagged",
+                  file=sys.stderr)
+            return 1
     rc_ = 0 if local else make_tag(tag, c, f"app {version}, final: {name} (python -m pipeline release --final)")
     if rc_:
         print(f"release --final: `git tag {tag}` failed (rc={rc_}, above); nothing was pushed", file=sys.stderr)
@@ -3412,13 +3428,25 @@ def final(version: str) -> int:
         return 1
     print(f"release --final: {tag} at {c[:12]} (= {name}), " + ("made before, " if local else "") + "pushed. Next, the owner's: production data, "
           "CONFIRM_PROD=<r-id> python -m pipeline release --prod <r-id>")
-    # (T1524) the final is the rc's build: its speed report goes onto v<x.y.z>'s GitHub release, compared with the last final
-    carry = speed_carry_cmd(name, tag)
-    if (rc_ := carry_speed_report(carry)) != 0:
-        print(f"release --final: {tag} is pushed, but its speed report was NOT carried from {name} (rc={rc_}, above): "
-              f"{' '.join(carry)}", file=sys.stderr)
-        return 1
+    # (T1524) the final is the rc's build: its speed report goes onto v<x.y.z>'s GitHub release, compared with the last final.
+    # The tag is pushed by now, so a failed carry never fails --final (a rerun would be refused): said, with its command
+    if not no_speed_report:
+        carry = speed_carry_cmd(name, tag)
+        if (rc_ := carry_speed_report(carry)) != 0:
+            print(f"release --final: WARNING: {tag} is pushed, but its speed report was NOT carried from {name} (rc={rc_}, "
+                  f"above); carry it by hand: {' '.join(carry)}", file=sys.stderr)
     return 0
+
+
+def rc_has_speed_report(rc_name: str) -> bool:
+    """(T1524) whether `rc_name`'s GitHub release carries speed-report.json; RuntimeError when GitHub cannot be asked."""
+    got = subprocess.run(["gh", "release", "view", rc_name, "--json", "assets", "--jq", ".assets[].name"], cwd=REPO_ROOT,
+                         capture_output=True, text=True)
+    if got.returncode != 0:
+        if "release not found" in got.stderr.lower():
+            return False
+        raise RuntimeError(f"gh release view {rc_name}: {got.stderr.strip()[-300:]}")
+    return "speed-report.json" in got.stdout.split()
 
 
 def speed_carry_cmd(rc_name: str, tag: str) -> list[str]:
@@ -3530,6 +3558,8 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--rc-check", action="store_true",
                    help="(T1062) the store builds' precheck: HEAD is the newest release candidate apart from the build "
                         "numbers")
+    ap.add_argument("--no-speed-report", metavar="REASON", default=None,
+                    help="(T1524) with --final: tag although the rc carries no speed report (the reason is printed)")
     ap.add_argument("--dry-run", action="store_true",
                     help="the rehearsal: every stage's checks; nothing is built, committed, promoted or uploaded")
     ap.add_argument("--rehearse-follows", action="store_true",
@@ -3583,11 +3613,13 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--data-only goes with a bare --cut (the version stays the shipped one)")
     if a.reads_moved is not None and (a.cut is None or a.data_only or not a.reads_moved.strip()):
         ap.error("--reads-moved WHY goes with an app --cut, and needs the reason")
+    if a.no_speed_report is not None and (a.final is None or not a.no_speed_report.strip()):
+        ap.error("--no-speed-report REASON goes with --final, and needs a reason")
     if a.final is not None:
         if a.dry_run:
             ap.error("--final has no --dry-run (it would tag): `python -m pipeline release --prod <r-id> --dry-run` "
                      "says what production's tag check wants")
-        return final(a.final)
+        return final(a.final, a.no_speed_report)
     if a.rc_check:
         return rc_check()
     if a.cut is not None:
