@@ -16,6 +16,7 @@ draw over each other. At 360 and wider the map has room.
   pictures (web first) before building.
 - [x] 2026-12-09 — Fix in 0.12.1? → "maybe they should go into 0.12.1" (2026-12-09, for all the sweep's finds); "so maybe just ticket for 0.12.1" (2026-12-09)
 - [x] 2026-12-10 — Whole-water button (Q3, Today / A no button / B in the rail under Layers / C small corner) → "remove it. also the short screen really shows how much relastate is taken up with needless white space here.... we need to make this leaner and more efficent". A: the button goes (replaces T1349 "A"). A leaner Map tab on a short screen: new options in round 2.
+- [x] 2026-12-10 — His Map tab design, built (Q22, round 3: A sheet confirm + place under the name / B confirm in the panel / C sheet + "More" holds parts and report) → "A: sheet, place under name (Recommended)". A: panel 236 px, fixed while stepping; "Flows into X" asks "Go to X?" in a sheet; the top bar shows the place.
 
 ## Work
 `app/packages/ui-native/src/water/WaterMapView.tsx` sizes the map `{ flex: 1 }` unless `short`, where it uses
