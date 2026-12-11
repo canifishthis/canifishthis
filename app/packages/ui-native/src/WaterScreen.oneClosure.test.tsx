@@ -16,11 +16,16 @@ import type { RegsScreenProps } from "./regs/RegsScreen";
 
 /** (the in-season case) a B.C. notice the screen is handed for the water, drawn first on the page */
 const notice = vi.hoisted(() => ({ on: false }));
+/** (T1413) every closed banner the page was drawn with, in order: true when it said "salmon included", false when not */
+const drawnBanners = vi.hoisted(() => [] as boolean[]);
 vi.mock("./regs/RegsScreen", async (orig) => {
   const m = await orig<typeof import("./regs/RegsScreen")>();
   const change = { id: "is-a", region: "4", water: "Wilkie Creek", from: "2026-11-01", to: "2026-12-31",
                    text: "No fishing for bull trout.", dated: false, phase: "in force" as const, source: "https://www2.gov.bc.ca/x", waters: null, words: {} };
-  return { ...m, RegsScreen: (p: RegsScreenProps) => m.RegsScreen(notice.on ? { ...p, inSeason: [inSeasonBanner(change, { where: null })] } : p) };
+  return { ...m, RegsScreen: (p: RegsScreenProps) => {
+    if (p.page.keep.banner?.kind === "closed") drawnBanners.push(!!p.page.keep.banner.salmon);
+    return m.RegsScreen(notice.on ? { ...p, inSeason: [inSeasonBanner(change, { where: null })] } : p);
+  } };
 });
 /** (T1207) conditions the fixture release cannot hold, handed to the REAL gate through the screen: each arrives at `closedWithSalmon`
  *  as the page / the card / the rules would carry it (a park's "unless opened" rule, a merged "N stretches" banner, a DFO issue or
@@ -43,7 +48,7 @@ vi.mock("@app/core", async (orig) => {
 const { WaterScreen } = await import("./WaterScreen");
 const { LIGHT } = await import("./theme");
 
-afterEach(() => { cleanup(); notice.on = false; inject.unless = inject.stretches = inject.issue = inject.finfish = false; });
+afterEach(() => { cleanup(); notice.on = false; inject.unless = inject.stretches = inject.issue = inject.finfish = false; drawnBanners.length = 0; });
 const LOADED = { timeout: 20_000 } as const;
 const NOV_24 = new Date(2026, 10, 24, 12);
 const all = (v: number) => [[0, v], [0, v], [0, v], [0, v], [0, v]];
@@ -216,6 +221,32 @@ describe("<WaterScreen> (T1052) a water closed to all fishing says it once", () 
     r.rerender(el(JUN_15));
     await waitFor(() => expect(screen.getByTestId("keep-banner").textContent).toContain("salmon included"), LOADED);
     expect([said().calendars, said().block]).toEqual([[false, true], ONE_SCHEDULE]);
+  }, 60_000);
+
+  it("(T1413, owner 2026-12-11 \"Hold the wait\") the card still on its way: the page waits for it, never says the closure twice first", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const facts = bookFacts(WILKIE, "Wilkie Creek", 40);
+    const live = withSalmon(facts);
+    const loader = Object.assign(Object.create(Object.getPrototypeOf(live)), live, { salmon: async () => { await gate; return facts; } });
+    render(<WaterScreen source={makeReleaseSource(loader)} item={"gnis:27735" as ItemId} palette={LIGHT} part={0} glance loader={loader} day={NOV_24} />);
+    // the page's inputs are in and the card is not: the loading frame, no page
+    await new Promise((r) => setTimeout(r, 1500));
+    expect([screen.queryByTestId("keep-tab"), drawnBanners]).toEqual([null, []]);
+    release();
+    await waitFor(() => expect(screen.getByTestId("keep-banner").textContent).toContain("salmon included"), LOADED);
+    expect(drawnBanners.length).toBeGreaterThan(0);
+    expect(drawnBanners.every((x) => x)).toBe(true);
+  }, 40_000);
+
+  it("(T1413) a step to another day on a water closed to all fishing: every page drawn says it once", async () => {
+    const loader = withSalmon(bookFacts(WILKIE, "Wilkie Creek", 40));
+    const el = (day: Date) => <WaterScreen source={makeReleaseSource(loader)} item={"gnis:27735" as ItemId} palette={LIGHT} part={0} glance loader={loader} day={day} />;
+    const r = render(el(NOV_24));
+    await waitFor(() => expect(screen.getByTestId("keep-banner").textContent).toContain("salmon included"), LOADED);
+    r.rerender(el(JUN_15));
+    await waitFor(() => expect(screen.getByTestId("keep-banner").textContent).toContain("salmon included"), LOADED);
+    expect(drawnBanners.filter((x) => !x)).toEqual([]);
   }, 60_000);
 
   it("a notice arriving on a page that is already split: drawn first, the two blocks stay", async () => {
