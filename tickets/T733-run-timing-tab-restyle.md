@@ -1,10 +1,10 @@
 # T733 — Switching to the Run timing tab holds the screen for about a quarter second
 
-Status: OPEN — 0.12.1 (owner 2026-12-08: moved with the other speed work). The first open of Run timing still holds 170-220 ms (goal under 100). Batch 3 (b012/3) removed one needless style compose (d8756f499). Round 2 (2026-12-08): the runs feed is not read ahead before the first tap; a fix attempt did not change that and was not shipped. Next: find whether usePrewarmRuns runs at all before the first tap (see the 2026-12-08 round 2 section).
+Status: DONE — 0.12.1: the first open of Run timing no longer holds the screen 50 ms or more (3 of 3 runs; before 169 / 210 / 347 ms), a79ebe0e5
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T733 | Switching to the Run timing tab holds the screen for about a quarter second (the tab's own restyle; every other switch is 0 ms after T716) | OPEN — 0.12.1; first open still 170-220 ms; one compose removed (d8756f499); next: the Facts tab mount and the flow decodes read ahead | 85f6c8d62, d8756f499, 1735b7138 | left (Claude): probe the Facts tab first mount; read flow files ahead |
+| T733 | Switching to the Run timing tab holds the screen for about a quarter second (the tab's own restyle; every other switch is 0 ms after T716) | DONE — 0.12.1; first open: no hold of 50 ms+ (before 169-347 ms) | 85f6c8d62, d8756f499, 1735b7138, a79ebe0e5 | — |
 
 Source: T716's measurements, 2026-11-14 (`T716-stream-tap-slow-no-feedback.md`, "Run timing 262 ms: the tab's own
 restyle, no salmon work in it"). Carried as a loose note until the 2026-11-14 tidy-up; tickets are the sole source.
@@ -85,3 +85,25 @@ Open question for the next round: does `usePrewarmRuns` (mounted in `useMapColou
 all, or does the test bed's app log only keep lines from the tap on? Settle that first (a log line at app start that
 the report must show), then retry the read-ahead.
 
+
+## Lane A 0.12.1, 2026-12-11: the read-ahead was thrown away (fixed)
+Settled the round-2 question: `usePrewarmRuns` does run; the bench could not see it because `tab-times` clears logcat before
+each tap (`d.logcatClear()` in `sw()`), so any line logged before the first tap is gone. The read-ahead was wasted another way:
+`useRunTiming` (`packages/ui/src/runTiming.ts`) asked `fresh: epoch > 0`, and the sync epoch counts every feed found moved since
+launch (gauges, DFO; `ui/src/sync.ts`), so on a fresh start it is past 0 before the tab is opened: the first ask skipped the
+source's hold (`data/src/feed/runtiming.ts`) and read the network again. Fix (a79ebe0e5): fresh only when the epoch moved since
+the hook's first ask (a sync while the tab is in use still re-reads, T552 item 5). Test: `runTiming.render.test.tsx` (fails with
+the old line: mutation run). No change to what the tab shows (same feed, same data; no picture pair taken).
+
+A/B, `tab-times` with `TABTIME_LAPS=1`, n1_pixel_b, a fresh install per session, alternating builds (a = 071c0089a before,
+b = a79ebe0e5 after; command: `HEAVY_LOCK=~/.claude/heavy-job-4.lock TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 TESTBED_APK_TAG=<a|b>
+TABTIME_LAPS=1 scripts/heavy.sh t733 30 -- bash app/tools/testbed/session.sh [--build] -- node app/tools/testbed/run.mjs
+tab-times --no-r2 --out <dir>`):
+
+| run | first open: longest hold (ms) | first open: tap to colours (ms) |
+|---|---|---|
+| before a1 / a2 / a3 | 169 / 210 / 347 | 797 / 832 / 1230 |
+| after b1 / b2 / b3 | none of 50+ / none / none | 499 / 516 / 565 |
+
+Goal (under 100 ms, 10 % margin) met in every run. The other switches' first-open holds stay in their noisy range (Conditions
+before 79 / 106 / 377, after 69 / 146 / 95; Salmon 98 / 91 / 127 against 86 / 90 / 168).
