@@ -3,7 +3,8 @@
  * before a phone map is drawn the app tells our worker it is starting one (`POST <url>`, app/workers/feeds src/mapguard.ts)
  * and keeps the answer: the owner's switch (`@app/core` `mapGuardView` turns it into what is allowed).
  *
- *   WHAT IS SENT: {id} — the random install id the app already makes (`@app/ui` `installId`, the one a crash or problem
+ *   WHAT IS SENT: {id} and, once true, {had: true} (this phone has drawn a map before, or was installed before this guard;
+ *   so a step 2 that "keeps current users' maps" keeps theirs even where the worker never saw them) — the random install id the app already makes (`@app/ui` `installId`, the one a crash or problem
  *   report carries): 16 hex characters made from nothing about the phone or the person. Never a location, a water, a spot,
  *   a search, a device or advertising id. The worker keeps a salted hash of it (the privacy page says how long).
  *   THE LAST ANSWER IS KEPT on the phone (`store`): offline, or with the worker down, the phone goes on with it. No answer
@@ -26,6 +27,8 @@ export interface MapGuard {
   answer(): GuardAnswer | null;
   /** an answer is in or kept, or the first wait is over: the map may be drawn or held */
   settled(): boolean;
+  /** a map was drawn: remembered for good (sent as `had`; a step-2 refusal never takes a map this phone has drawn) */
+  drew(): void;
   /** tell the worker a map is about to start; resolves once the answer is in or the ask failed (never rejects) */
   start(force?: boolean): Promise<void>;
   /** told of every change of the view or of `settled`; returns the undo */
@@ -38,14 +41,26 @@ export function createMapGuard(o: {
   /** the worker's `POST /map/start`; null: none (the web, a build with no worker): everything stays on */
   url: string | null; fetch: Fetch; id: string; store: MapGuardStoreText;
   now?: () => number; everyMs?: number; firstWaitMs?: number;
+  /** nothing kept yet: is this phone already an install from before the guard (it has used the app: a first-run notice accepted)? */
+  hadBefore?: () => boolean;
 }): MapGuard {
   const now = o.now ?? Date.now;
   const everyMs = o.everyMs ?? ASK_EVERY_MS;
   let kept: GuardAnswer | null = null;
+  let had = false;
+  let fresh = true;   // no file yet: a first run of the guard
   try {
     const t = o.store.read();
-    if (t) { const j = JSON.parse(t) as { step?: unknown; admitted?: unknown; at?: unknown }; kept = parseGuardAnswer({ ok: true, step: j.step, admitted: j.admitted }, Number(j.at) || 0); }
+    if (t) {
+      fresh = false;
+      const j = JSON.parse(t) as { step?: unknown; admitted?: unknown; at?: unknown; had?: unknown };
+      kept = parseGuardAnswer({ ok: true, step: j.step, admitted: j.admitted }, Number(j.at) || 0);
+      had = j.had === true;
+    }
   } catch (e) { reportFailure(e); kept = null; }   // our own small file, unreadable: reported, the next ask replaces it
+  if (fresh) { try { had = o.hadBefore?.() === true; } catch { had = false; } }
+  const save = () => { try { o.store.write(JSON.stringify({ ...(kept ? { step: kept.step, admitted: kept.admitted, at: kept.at } : {}), ...(had ? { had: true } : {}) })); } catch (e) { reportFailure(e); } };
+  if (fresh) save();   // decided once: a later first-run notice never makes a new install look old
   let done = kept !== null || o.url === null;
   let last: number | null = null;
   let inflight: Promise<void> | null = null;
@@ -53,17 +68,19 @@ export function createMapGuard(o: {
   const tell = () => { for (const f of [...subs]) f(); };
   const ask = async (): Promise<void> => {
     try {
-      const res = await o.fetch(o.url!, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: o.id }) });
+      const res = await o.fetch(o.url!, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(had ? { id: o.id, had: true } : { id: o.id }) });
       if (res.status < 200 || res.status >= 300) return;   // 429 / 503 / 5xx: the worker is busy or down: the kept answer stands
       const a = parseGuardAnswer(await res.json(), now());
       if (!a) { reportFailure(new Error("the map guard's answer is not one")); return; }
       kept = a;
-      try { o.store.write(JSON.stringify({ step: a.step, admitted: a.admitted, at: a.at })); } catch (e) { reportFailure(e); }
+      save();
     } catch { /* offline or the worker unreachable: the environment's, never reported; the kept answer stands */ }
   };
   const settle = () => { if (!done) { done = true; tell(); } };
   return {
-    view: () => (kept ? mapGuardView(kept) : GUARD_OPEN),
+    // a step-2 refusal never takes a map this phone has drawn (the worker admits such a phone too; this holds when it could not say so)
+    view: () => (kept ? mapGuardView(kept.step === 2 && had ? { step: 2, admitted: true } : kept) : GUARD_OPEN),
+    drew() { if (!had) { had = true; save(); } },
     answer: () => kept,
     settled: () => done,
     subscribe: (on) => { subs.add(on); return () => { subs.delete(on); }; },

@@ -70,6 +70,41 @@ describe("(T1386) the phone's half of the Mapbox usage guard", () => {
     expect(on).toHaveBeenCalledTimes(1);   // only the first answer changed anything
   });
 
+  it("a phone that has drawn a map before sends `had` and keeps its map through a step-2 refusal", async () => {
+    const f = vi.fn(answer(2, false));
+    const s = store();
+    const g = createMapGuard({ url: URL, fetch: f, id: "0123456789abcdef", store: s });
+    g.drew();
+    await g.start();
+    expect(JSON.parse(f.mock.calls[0]![1]!.body as string)).toEqual({ id: "0123456789abcdef", had: true });
+    expect(g.view().map).toBe(true);            // the refusal (admitted: false) never takes a map it has drawn
+    expect(g.view().satellite).toBe(false);     // step 2 is still step 2
+    expect(JSON.parse(s.t!)).toMatchObject({ step: 2, had: true });
+    // a restart keeps it
+    const again = createMapGuard({ url: URL, fetch: vi.fn(async () => { throw new TypeError("offline"); }), id: "0123456789abcdef", store: s });
+    expect(again.view().map).toBe(true);
+  });
+
+  it("a phone that never drew a map is refused at step 2 and sends no `had`", async () => {
+    const f = vi.fn(answer(2, false));
+    const g = createMapGuard({ url: URL, fetch: f, id: "0123456789abcdef", store: store(), hadBefore: () => false });
+    await g.start();
+    expect(JSON.parse(f.mock.calls[0]![1]!.body as string)).toEqual({ id: "0123456789abcdef" });
+    expect(g.view()).toMatchObject({ map: false, held: "closed" });
+  });
+
+  it("an install from before the guard counts as having drawn a map; the decision is made once (a later first run never flips it)", async () => {
+    const s = store();
+    const old = createMapGuard({ url: URL, fetch: answer(2, false), id: "0123456789abcdef", store: s, hadBefore: () => true });
+    await old.start();
+    expect(old.view().map).toBe(true);
+    const fresh = store();
+    createMapGuard({ url: null, fetch: vi.fn(), id: "x", store: fresh, hadBefore: () => false });
+    const later = createMapGuard({ url: URL, fetch: answer(2, false), id: "x", store: fresh, hadBefore: () => true });   // first-run notice accepted since
+    await later.start();
+    expect(later.view().held).toBe("closed");
+  });
+
   it("no worker address (the web): nothing is asked, everything stays on", async () => {
     const f = vi.fn();
     const g = createMapGuard({ url: null, fetch: f, id: "x", store: store() });

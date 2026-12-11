@@ -2,11 +2,12 @@
 // for VIEWING a map (free: 25,000 a month, then $4 per 1,000). So this worker counts them itself and gives the owner a
 // switch that needs no release. Owner 2026-12-11: "Random install id"; the marks 25 / 50 / 75 %; a three-step switch.
 //
-//   POST /map/start  {id}   (public, rate-limited; the phone app asks it when the map is about to open and on a start)
+//   POST /map/start  {id, had?}  (public, rate-limited; the phone app asks it at each app start and return to the front, at most every 30 minutes, whether or not the map opens: the count is an upper count of Mapbox users)
 //                           id = the random install id the app already makes (16 hex; the same one a crash or problem
 //                           report carries). Answer: {ok, step, admitted}. step = the owner's switch (0-3, below);
 //                           admitted = this install may draw the phone map (false: step 3, or step 2 for an install
-//                           this worker had not seen before the step went to 2).
+//                           this worker had not seen that also says it never drew a map). `had: true` = the phone drew a map
+//                           before the step went to 2 (or was installed before this guard): it is admitted and recorded.
 //   POST /run/mapguard?step=0..3   (Bearer RUN_TOKEN) the owner's switch; no `step` only reads (count, marks, switch).
 //   cron "20 * * * *"  (hourly) counts the distinct installs that started a map this UTC month and tells the owner through
 //                      the outbox (email, else FEED_NOTIFY_URL) at 25 / 50 / 75 % of 25,000, once per mark per month
@@ -20,7 +21,7 @@
 // An offline phone keeps the last answer it got (the app caches it). No MapLibre fallback on the phone.
 //
 // WHAT IS SENT, KEPT, AND FOR HOW LONG (the privacy page says the same; change one, change the other):
-//   sent   the install id, nothing else (no location, no water, no spot, no search, no device or advertising id).
+//   sent   the install id, and `had` (true only: this phone has drawn a map before), nothing else (no location, no water, no spot, no search, no device or advertising id).
 //   kept   private/mapguard/ids/<h>.json  {seen}: the month the install last started a map; <h> = the first 32 hex of
 //          SHA-256(REPORT_SALT:mapguard:<id>), never the id. Deleted when its install has not started a map for 400 days
 //          (the daily purge, `purgeMapGuard`). private/mapguard/months/<month>/<h>: an empty marker per install per
@@ -47,9 +48,9 @@ export const MARKS = [25, 50, 75] as const;
 export const ID_KEEP_DAYS = 400;
 /** the months' markers are kept this many months back (this one and the two before: the count of the month, and a month of margin) */
 export const MONTH_KEEP = 3;
-/** one address may ask this often / this many times a day (the day's cap on NEW installs is reports.ts MAP_NEW_PER_DAY_TOTAL) */
-export const MAP_GAP_MS = 1_000;
-export const MAP_PER_DAY = 200;
+/** (T1386 review) NO gap and a far looser per-address limit than the report routes': many phones share one address (carrier NAT, shared Wi-Fi), and a refused phone is an uncounted one. The real guard is the day's cap on NEW installs (reports.ts MAP_NEW_PER_DAY_TOTAL) */
+export const MAP_GAP_MS = 0;
+export const MAP_PER_DAY = 5_000;
 /** the count lists at most this many keys per run (60 pages of 1,000: past it the count is "at least") */
 export const COUNT_MAX_KEYS = 60_000;
 
@@ -88,6 +89,8 @@ export async function handleMapStart(req: Request, env: MapGuardEnv & { BUCKET: 
   const b = await readJsonBody(req, 256, "too large");
   if (!b.ok) return jsonResponse({ ok: false, error: b.error }, b.status);
   const id = (b.body as { id?: unknown } | null)?.id;
+  /** (T1386 review) the phone says it has drawn a map before (it did, or it was installed before the guard): at step 2 such an install keeps its map. A forged flag only gains a map. */
+  const had = (b.body as { had?: unknown } | null)?.had === true;
   if (typeof id !== "string" || !INSTALL_RE.test(id)) return jsonResponse({ ok: false, error: "bad id" }, 400);
   const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
   let sw: { step: Step };
@@ -104,10 +107,11 @@ export async function handleMapStart(req: Request, env: MapGuardEnv & { BUCKET: 
     const key = `${IDS_PREFIX}${h}.json`;
     const month = monthOf(now);
     const known = (await env.BUCKET.head(key)) !== null;
-    if (sw.step === 3 || (sw.step === 2 && !known)) return jsonResponse({ ok: true, step: sw.step, admitted: false }, 200);
+    if (sw.step === 3 || (sw.step === 2 && !known && !had)) return jsonResponse({ ok: true, step: sw.step, admitted: false }, 200);
     if (!known) {
       const full = await dailyTotal(env.BUCKET, MAPGUARD_LIMITS_PREFIX, now, MAP_NEW_PER_DAY_TOTAL);
-      if (full) return jsonResponse({ ok: false, error: "too many new installs today; try again tomorrow" }, 429);
+      // a day's cap that is full stops NEW installs being recorded; a phone that has drawn a map before still keeps it
+      if (full) return had ? jsonResponse({ ok: true, step: sw.step, admitted: true }, 200) : jsonResponse({ ok: false, error: "too many new installs today; try again tomorrow" }, 429);
       await env.BUCKET.put(key, JSON.stringify({ seen: month }), JSON_PUT);
     }
     const marker = `${MONTHS_PREFIX}${month}/${h}`;

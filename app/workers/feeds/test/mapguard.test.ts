@@ -2,10 +2,10 @@
 // the hourly check that tells the owner at 25 / 50 / 75 % of Mapbox's free 25,000 monthly users, once per mark per month.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
-import { ID_KEEP_DAYS, IDS_PREFIX, MAU_FREE, MONTHS_PREFIX, SWITCH_KEY, checkMapGuard, countMonth, handleMapStart, markEvents, marksReached, purgeMapGuard } from "../src/mapguard";
+import { ID_KEEP_DAYS, IDS_PREFIX, MAP_PER_DAY, MAU_FREE, MONTHS_PREFIX, SWITCH_KEY, checkMapGuard, countMonth, handleMapStart, markEvents, marksReached, purgeMapGuard } from "../src/mapguard";
 import type { R2BucketLike } from "../src/io";
 import { personalKind } from "../src/backup";
-import { capEvents, LIMIT_PREFIXES, MAP_NEW_PER_DAY_TOTAL, totalKey } from "../src/reports";
+import { capEvents, LIMIT_PREFIXES, MAP_NEW_PER_DAY_TOTAL, sha256hex, totalKey } from "../src/reports";
 
 const SALT = "test-salt";
 class MemBucket implements R2BucketLike {
@@ -26,8 +26,8 @@ const ID = "0123456789abcdef";
 const idN = (n: number) => n.toString(16).padStart(16, "0");
 const NOW = new Date("2026-12-15T12:00:00Z");
 let ipN = 0;   // each call its own address: the per-address gap is the limiter's test, not every test's
-const post = (id: unknown, ip = `203.0.113.${(ipN = ipN % 250 + 1)}`) => new Request("https://w.example/map/start", {
-  method: "POST", body: JSON.stringify({ id }), headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip } });
+const post = (id: unknown, ip = `203.0.113.${(ipN = ipN % 250 + 1)}`, had?: unknown) => new Request("https://w.example/map/start", {
+  method: "POST", body: JSON.stringify(had === undefined ? { id } : { id, had }), headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip } });
 const env = (b: MemBucket, extra: Record<string, unknown> = {}) => ({ BUCKET: b, REPORT_SALT: SALT, RUN_TOKEN: "tok", ...extra }) as never;
 const months = (b: MemBucket, month = "2026-12") => [...b.m.keys()].filter((k) => k.startsWith(`${MONTHS_PREFIX}${month}/`));
 const ids = (b: MemBucket) => [...b.m.keys()].filter((k) => k.startsWith(IDS_PREFIX));
@@ -82,6 +82,26 @@ describe("POST /map/start", () => {
     expect(months(b)).toHaveLength(1);
   });
 
+  it("step 2: a phone that says it has drawn a map before keeps it, and is recorded (a forged flag only gains a map)", async () => {
+    const b = new MemBucket(); setStep(b, 2);
+    expect(await (await handleMapStart(post(idN(9), undefined, true), env(b), NOW)).json()).toEqual({ ok: true, step: 2, admitted: true });
+    expect(ids(b)).toHaveLength(1);
+    expect(months(b)).toHaveLength(1);
+    // the next ask needs no flag: it is known now
+    expect(await (await handleMapStart(post(idN(9)), env(b), NOW)).json()).toEqual({ ok: true, step: 2, admitted: true });
+    // only a real `true` counts
+    for (const had of [false, "true", 1, null]) expect(await (await handleMapStart(post(idN(10), undefined, had), env(b), NOW)).json()).toEqual({ ok: true, step: 2, admitted: false });
+  });
+
+  it("step 2 with the day's new-install cap full: a phone that has drawn a map still keeps it (not recorded); step 3 still pauses it", async () => {
+    const b = new MemBucket(); setStep(b, 2);
+    b.m.set(totalKey(LIMIT_PREFIXES[3], "2026-12-15"), JSON.stringify({ day: "2026-12-15", n: MAP_NEW_PER_DAY_TOTAL }));
+    expect(await (await handleMapStart(post(idN(11), undefined, true), env(b), NOW)).json()).toEqual({ ok: true, step: 2, admitted: true });
+    expect(ids(b)).toHaveLength(0);
+    setStep(b, 3);
+    expect(await (await handleMapStart(post(idN(11), undefined, true), env(b), NOW)).json()).toEqual({ ok: true, step: 3, admitted: false });
+  });
+
   it("step 3: every phone map is paused, known or not", async () => {
     const b = new MemBucket();
     await handleMapStart(post(ID), env(b), NOW);
@@ -97,10 +117,17 @@ describe("POST /map/start", () => {
     expect((await handleMapStart(post(ID), env(b), NOW)).status).toBe(503);
   });
 
-  it("limits one address, and the day's total of NEW installs from everyone", async () => {
+  it("many phones behind one address (carrier NAT, shared Wi-Fi) are all counted: no gap, a far looser per-address limit", async () => {
     const b = new MemBucket();
-    expect((await handleMapStart(post(idN(1), "192.0.2.1"), env(b), NOW)).status).toBe(200);
-    expect((await handleMapStart(post(idN(2), "192.0.2.1"), env(b), new Date(NOW.getTime() + 100))).status).toBe(429);   // inside the gap
+    for (let i = 1; i <= 50; i++) expect((await handleMapStart(post(idN(i), "192.0.2.1"), env(b), NOW)).status).toBe(200);
+    expect(months(b)).toHaveLength(50);
+    const c = new MemBucket();
+    c.m.set(`${LIMIT_PREFIXES[3]}${(await sha256hex(`${SALT}:192.0.2.1`)).slice(0, 32)}.json`, JSON.stringify({ last: NOW.getTime(), day: "2026-12-15", n: MAP_PER_DAY }));
+    expect((await handleMapStart(post(idN(1), "192.0.2.1"), env(c), NOW)).status).toBe(429);   // a real flood from one address still stops
+  });
+
+  it("limits the day's total of NEW installs from everyone", async () => {
+    const b = new MemBucket();
     const b2 = new MemBucket();
     b2.m.set(totalKey(LIMIT_PREFIXES[3], "2026-12-15"), JSON.stringify({ day: "2026-12-15", n: MAP_NEW_PER_DAY_TOTAL }));
     expect((await handleMapStart(post(idN(3)), env(b2), NOW)).status).toBe(429);

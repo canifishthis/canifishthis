@@ -1,5 +1,5 @@
 /** (T1411 step 2; the owner's pick A, 2026-12-06) Saving a satellite corridor on a phone. See `./useCorridorSave.d.ts`. */
-import { now, reportFailure } from "@app/core";
+import { MAP_GUARD_WORDS, now, reportFailure } from "@app/core";
 import { corridorBlockVM, corridorFit, SATELLITE_HOME_WORDS,
          corridorEstimate, corridorNoun, corridorOf, corridorPiece, corridorSavedVM, corridorSaveVM, dragRing, isWhole, pointAtKm,
          riverLine, riverPoint, startStretch, stepRing, stretchDraw, stretchLines, stretchPart, type CorridorPiece, type RiverLine,
@@ -66,7 +66,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   /** (T1505) what the phone has free, read when the window opens; null: not known */
   const [free, setFree] = useState<number | null>(null);
   const { height } = useWindowDimensions();
-  /** (T1386) the owner's switch, step 1 up: no new satellite saves (the button, the place, the window) */
+  /** (T1386) the owner's switch, step 1 up: no NEW satellite saves (the window never opens; what is saved stays: seen, stopped, removed) */
   const savesOff = !useMapGuard().view.saves;
 
   // the test bed's seed links (its build only)
@@ -82,7 +82,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const item = w?.item ?? null;
   useEffect(() => { setOpen(false); setHome(false); setRead(null); setRange(null); setSized(null); setStart(null); }, [item]);
   /** the window opened: on the whole river (Close-up), or on the part saved (its detail) to choose another */
-  const begin = (s: Start) => { setStart(s); setDetail(s?.detail ?? "closeup"); setHome(false); setOpen(true); };
+  const begin = (s: Start) => { if (savesOff) return; setStart(s); setDetail(s?.detail ?? "closeup"); setHome(false); setOpen(true); };
   // what the phone has free, read each time the window opens
   useEffect(() => {
     if (!open) return;
@@ -152,7 +152,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   useBackLayer(open, () => setOpen(false));
   useBackLayer(home && !open, () => setHome(false));
   // the Layers sheet's way in, while this water is open
-  const name = savesOff ? null : (w?.name ?? null);
+  const name = w?.name ?? null;
   useEffect(() => {
     if (!name) return;
     SATELLITE_HOME.set({ name, open: () => setHome(true) });
@@ -199,6 +199,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
         <Button palette={palette} kind="ghost" grow={false} label={H.close} testID="satellite-home-close" onPress={() => setHome(false)} />
       </View>
       <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: SPACE.s3 }}>
+        {savesOff ? <Text testID="satellite-saves-off" style={{ ...TYPE.small, color: palette.sub, marginBottom: SPACE.s2 }}>{MAP_GUARD_WORDS.savesOff}</Text> : null}
         <SatelliteBlock vm={block} palette={palette}
                         onMain={() => (saved ? begin({ at: saved.start, detail: saved.detail, replaces: saved.id }) : begin(null))}
                         onSecond={(id, act) => { try { void (act === "stop" ? saver().stop(id) : saver().remove(id)); } catch (e) { reportFailure(e); } }} />
@@ -264,7 +265,6 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
     </View>
   );
 
-  if (savesOff) return { rail: null, panel: null, stretch: null, lit: null, tap: () => false };
   return {
     rail, panel: panel ?? homePanel, stretch,
     lit: open && w ? w.sections : null,
