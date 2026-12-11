@@ -225,14 +225,20 @@ def signatures(reach_dir: Path, build_dir: Path, graph, wanted: set[str]) -> dic
     atlas's own facts of the piece: every row of every per-section table, as found (nothing read is interpreted)."""
     from pipeline.atlas.reach import dfo_salmon
     from pipeline.atlas.reach.io import (CARRIED_TABLE, OUTSIDE_TABLE, STEELHEAD_TABLE, TIDAL_TABLE, iter_rule_groups,
-                                         iter_table, rule_section_file)
+                                         iter_rule_sections, iter_table, rule_section_file)
     from pipeline.atlas.registry.regions import read_homes
 
     got: dict[str, dict[str, set]] = defaultdict(lambda: defaultdict(set))
     want = wanted if isinstance(wanted, (set, frozenset)) else set(wanted)
-    for eid, rid, secs, trib in iter_rule_groups(rule_section_file(reach_dir)):   # T1493 s13: a rule at a time
-        for s in want.intersection(secs):
-            got[s]["rules"].add((eid, rid, "trib" if s in trib else "reach"))
+    rs = rule_section_file(reach_dir)
+    if Path(rs).name.endswith(".gz"):
+        for eid, rid, secs, trib in iter_rule_groups(rs):   # T1493 s13: a rule at a time
+            for s in want.intersection(secs):
+                got[s]["rules"].add((eid, rid, "trib" if s in trib else "reach"))
+    else:                                       # a pre-T73 run: its rows' scopes as written
+        for eid, rid, s, scope in iter_rule_sections(rs):
+            if s in want:
+                got[s]["rules"].add((eid, rid, scope))
     for name in ("licensing_section", CARRIED_TABLE, STEELHEAD_TABLE, TIDAL_TABLE, OUTSIDE_TABLE):
         for row in iter_table(reach_dir, name):
             s = row["section_id"]

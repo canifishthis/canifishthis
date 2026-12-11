@@ -143,7 +143,7 @@ def write(db: sqlite3.Connection, reaches: Path, entries_dir: Path, cov,
 
     `home` is the atlas's region home map (`registry.regions.home_view`), which the bundle build
     takes off the graph it already holds; `None` reads it from `build_dir` (loading `graph.pkl`)."""
-    from pipeline.atlas.reach.io import iter_rule_groups, rule_section_file
+    from pipeline.atlas.reach.io import iter_rule_groups, iter_rule_sections, rule_section_file
     sections_file = rule_section_file(reaches)  # RAISES when absent (P2: a skip rendered every water open)
 
     # THE 88, FIRST. A rule nobody could place must never render as "no rules here" — it can
@@ -212,7 +212,15 @@ def write(db: sqlite3.Connection, reaches: Path, entries_dir: Path, cov,
             bound_rules.add((e, rid))           # a group has at least one section (`iter_rule_groups`)
             yield e, rid, secs, tset
 
-    section_set, sets = intern_groups(_noting(iter_rule_groups(sections_file)))
+    def _noting_rows(rows):
+        for e, rid, s, scope in rows:
+            bound_rules.add((e, rid))
+            yield {"entry_id": e, "rule_id": rid, "section_id": s, "scope": scope}
+
+    if Path(sections_file).name.endswith(".gz"):
+        section_set, sets = intern_groups(_noting(iter_rule_groups(sections_file)))
+    else:                                       # a pre-T73 run: its rows' scopes as written (one may be "")
+        section_set, sets = intern_sets(_noting_rows(iter_rule_sections(sections_file)))
     own_rows = _own_rows([ce for _, ce in docs])
     co_bound = co_bound_regions(sets, own_rows)
     own = own_entry_regions([ce for _, ce in docs])
