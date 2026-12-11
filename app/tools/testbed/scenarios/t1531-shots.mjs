@@ -36,8 +36,9 @@ export const t1531Shots = {
       shot(`T1531-${name}-map`);
       ctx.flow('tap-id', { ID: 'satellite-home-rail' }); await d.sleep(1500);
       shot(`T1531-${name}-place`);
-      // the phone's text size can put the block's main button below the fold of its place
-      ctx.flow('scroll-to-id', { ID: 'satellite-block-main' });
+      // the place scrolls under the map: a swipe INSIDE it (a swipe from the screen's middle pans the map), until its main
+      // button is on screen
+      for (let i = 0; i < 6 && !ctx.hasId('satellite-block-main'); i++) { d.sh('input swipe 540 2150 540 1550 400'); await d.sleep(800); }
       ctx.flow('tap-id', { ID: 'satellite-block-main' });
       const t0 = Date.now();
       await ctx.until(() => words().some((w) => /^(This part|Whole (river|creek|lake|stream)|From \d)/.test(w) || /could not read/.test(w)),
@@ -54,8 +55,11 @@ export const t1531Shots = {
       return `${name}: "${range}" in ${(ranged / 1000).toFixed(1)} s`;
     };
 
-    await ctx.step('setup: online, light, Map layer, no corridors', async () => {
+    // the kept emulator's text size, put back at the end: the pictures are at the default size (1.0)
+    const scale = d.sh('settings get system font_scale').toString().trim() || '1.0';
+    await ctx.step('setup: online, light, text size 1.0, Map layer, no corridors', async () => {
       night(false); await d.net('wifi');
+      d.sh('settings put system font_scale 1.0');
       await coldStart(ctx);
       await toMap(ctx);
     }, { shot: false, stop: true });
@@ -108,5 +112,6 @@ export const t1531Shots = {
       water(CREEK, null); await d.sleep(5000);
       link('canifishthis://testbed/corridor?clear=1'); await d.sleep(1500);
     });
+    await ctx.step(`put back: text size ${scale}`, async () => { d.sh(`settings put system font_scale ${scale}`); }, { shot: false });
   },
 };
