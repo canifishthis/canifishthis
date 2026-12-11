@@ -56,10 +56,11 @@ Strike a line (or move it to a real ticket) when it is done; close this ticket w
 - [ ] T790 item 6: lost follow-ups: the suggester proposes a new cut where one exists; the review app names the
   unticked row when Confirm is greyed; the Hope gauge (66 m reads 08MF076) and three gauge cuts never placed
   (08HD024, 08ME002, 08MH032); the About page "not affiliated with the government" sentence.
-- [ ] T790 item 9: 5 of the owner's 17 reviewed continuation links are stale and stopped shipping; 4 new ones wait
+- [x] T790 item 9 (moved to T1529): 5 of the owner's 17 reviewed continuation links are stale and stopped shipping; 4 new ones wait
   with no owner row (`data/generated/bundle/continuations_held.json`).
   2026-12-11: still 5 stale + 4 held. Cause: 8efa98468 (10-29) renumbered the city streams' minted codes, so the reviews
-  keyed by `wsc:` ids went stale. Asked of the owner (below); answers go to `data/curated/waters/continuations.json`.
+  keyed by `wsc:` ids went stale. Owner 2026-12-11 (below): look at the city streams on a map first; all 7 links stay
+  held, nothing written. Moved to T1529 (city streams in a clean form).
 - [x] T1246 (Turner, Tunnel and Capitol creeks their own waters, 9ca5edb50): checked 2026-12-11 (T1177 does not
   cover it). The five items (Turner, Turner Trib.1, Tunnel, Capitol, Capitol Trib.1, MU 2-8) are in all four releases
   on disk (r-e22b659c4c63 … r-5fdc1a49235d), with 122 `wsc:900-*` city items each; in the live bundle all five and 108
@@ -72,12 +73,14 @@ Strike a line (or move it to a real ticket) when it is done; close this ticket w
 Size: S each (M together). Owner: the T1258 chip look and the T790 continuation rows only.
 
 ## Owner
-- [ ] 2026-12-11 — T790 item 9: the 9 continuation links (Aliceville and Eagle re-confirm under new ids; Beecher Trib.4,
-  Westway ditch, Finch connector drop; Ramsay Trib.1-1 hold; Thluk-Way-Tun Trib. 1 ship): yes to the defaults, or which?
-- [ ] 2026-12-11 — T790 item 3: the T708 answers of 11-13 (Haida Gwaii tidal boundary at the mouth, Ruskin whole
-  channel, McArthur "in part", Lakelse "Mouth (at the signs)", Tlell r5 off its tributaries): your words, to go into RULINGS?
-- [ ] 2026-12-11 — T1052: stepping a part or day on a closed-to-all water flashes two statements until the salmon card
-  lands: hold the page's wait until the card is in (closed-all-year pages only), or keep as is?
+- [x] 2026-12-11 — T790 item 9: the 9 continuation links (Aliceville and Eagle re-confirm under new ids; Beecher Trib.4,
+  Westway ditch, Finch connector drop; Ramsay Trib.1-1 hold; Thluk-Way-Tun Trib. 1 ship): yes to the defaults, or which? → "can we look on a map we should really figure all the
+  city streams out. maybe we should do a one time transformation into a good form and we could make the tribs unnamed
+  stream instead? like the fwa.. idk" (2026-12-11)
+- [x] 2026-12-11 — T790 item 3: the T708 answers of 11-13 (Haida Gwaii tidal boundary at the mouth, Ruskin whole
+  channel, McArthur "in part", Lakelse "Mouth (at the signs)", Tlell r5 off its tributaries): your words, to go into RULINGS? → "I restate them (Recommended)" (2026-12-11)
+- [x] 2026-12-11 — T1052: stepping a part or day on a closed-to-all water flashes two statements until the salmon card
+  lands: hold the page's wait until the card is in (closed-all-year pages only), or keep as is? → "Hold the wait (Recommended)" (2026-12-11)
 
 - [x] 2026-12-11 — T1258's In-season chip for an upcoming rule (proposal/0121-rest: A amber "upcoming" / B blue
   "starts <day>" / C dashed "not yet in effect" / keep) → "A amber 'upcoming' (Recommended)". Seen on the way: an
