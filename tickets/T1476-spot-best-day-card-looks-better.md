@@ -24,3 +24,6 @@ build the pick on the phone (spots are phone only: owner rule, web gets only web
 tokens; words plain for ESL readers (one idea per line; the "none alike" and "most like" lines read as one statement).
 Code: `app/packages/ui-native/src/BasinDays.tsx` (tiles, "Tap a day"), `app/packages/core/src/spotVisits.ts` (the
 reading's words, ~L90), `app/packages/core/src/basinDays.ts` (L25). Related: T1318 (the prediction itself). Size: M.
+
+## Owner
+- [x] 2026-12-10 — Best-day card (Q7, A score tiles / B a row per day / C bars by score) → "A but the description sunder your selection should be a lot better formatted it should be a nice modern looking info pane." A; the reading card under the tiles gets new looks in round 2.

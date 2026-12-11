@@ -24,3 +24,6 @@ What to do:
    save page says plainly that saved photos are less sharp than online, and the map draws online tiles over the
    saved ones whenever there is signal.
 3. Proof on `n1_pixel_mapbox`: the same spot of the Chehalis offline at each level beside online; the owner picks.
+
+## Owner
+- [x] 2026-12-10 — Sharper saved satellite (Q6, A say it plainly / B add Sharpest / C Standard and Sharpest; measured: Maps SDK 11.33.0 saved 0 packs at z16-z18) → "i think standard is useless. so maybe closed up and sharpest as 2 seperate items. also do the maps need the text attribute or is mapbox alone enough here? since it is only satellite. also we want to make sure the image previews are of the river and show the quality you should expect. and it should show how much memory is left and how much this will take up / if you can fit it". Close-up and Sharpest as the two choices (Standard goes); Sharpest needs the engine to save past z15 first (round 2 finds out why it saved 0 packs). Also: previews of the river itself at the true saved sharpness; memory left, this save's size and whether it fits. His licence question (does satellite need the text credits, or is the Mapbox logo enough?) is answered in round 2.
