@@ -38,6 +38,7 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
 - #770 lands despite local red-then-green 16.7 %/12.5 % (CI 0.15 %): "Land now".
 - Step 8 rest: "What to test" from commits on INTERNAL tracks only (Play notes back to changelog bullets before a
   promote to Closed). Private R2 rc copies: "later make sure to ticket it" → T1521 POSTPONED (#790 queued).
+- GitHub paid plans: "i dont want github paid" (12-10). Step 2's lever is fewer, longer shards only.
 - 7 Google API keys in public history (Jan 2026 parser scripts): "Already revoked"; allowlisted in .gitleaks.toml.
 
 ## Next
@@ -45,7 +46,7 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
    Next 2 (What to test, internal only) + 3 (feedback "Fixed in" reads the rc tag); Next 4 is T1521 (later).
 2. Step 2 proof (old chat handed this over 12-10): re-measure over code PRs merged AFTER #788 (gate_report's
    method; scratch script was step2.py: merged head's pull_request runs, first created → last done). n=9 before #788:
-   median 7.8 min; un-queued 5.5. If still > 6.4: weigh fewer shards vs GitHub Team with the owner.
+   median 7.8 min; un-queued 5.5. If still > 6.4: fewer, longer shards (no GitHub Team: owner 12-10).
 3. Step 6 proof waits for the 0.12.1 staging release (owner told 12-10; a 0.12.0 data release only for the proof
    would cost hours: release/0.12.0 is 222 commits behind main).
 4. Then T1410 (data build speed), then 0.12.1.
