@@ -81,7 +81,7 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
   return (
     <View {...shield} style={[style ? null : { height },
                   { backgroundColor: palette.tint, overflow: "hidden" }, OWN_TOUCHES, style]}>
-      {held ? <PausedMap palette={palette} step={held} /> : <Map at={at} theme={theme} view={view} initial={camera} standing={standing}
+      {held ? <PausedMap palette={palette} step={held} compact /> : <Map at={at} theme={theme} view={view} initial={camera} standing={standing}
            highlight={highlight} marker={marker} pins={pins} bare={bare} groups={groups}
            basemap={basemap} trace={trace} zoomControls={zoomControls} waterLine={waterLine} modes={modes} lakes={lakes} creditsChip={creditsChip} info={info}
            onDrawn={onDrawn} onError={onError} lockTo={lockTo} veil={veil} />}

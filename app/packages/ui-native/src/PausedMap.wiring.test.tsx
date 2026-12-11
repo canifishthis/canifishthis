@@ -22,6 +22,11 @@ describe("(T1386) the paused card, wired", () => {
     expect(screen.queryByTestId("the-map")).toBeNull();
     expect(screen.getByTestId("map-paused-title").textContent).toBe("The map is paused.");
   });
+  it("(T1537) the small map says only the title line; the full card keeps three", () => {
+    guard({ step: 3, admitted: true }, mini);
+    expect(screen.queryByTestId("map-paused-why")).toBeNull();
+    expect(screen.queryByTestId("map-paused-still")).toBeNull();
+  });
   it("step 2, an install with none: the card's first line changes", () => {
     guard({ step: 2, admitted: false }, mini);
     expect(screen.getByTestId("map-paused-title").textContent).toBe("This app has no map for now.");
