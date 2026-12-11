@@ -101,6 +101,7 @@ for the owner. Depends: T1196 (in the phone-pass list) first; T1199. Size: L.
 - Not in 0.12.0: the regulation fixes, a later data release (T1140 HIGH, T1406, T1243, T1248, T1280, T795, then T1177
   and T1178 / T1179); T1046 (Play production access, from 12-07) and what it unblocks (T514, T1082, T1129).
 Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's binding diff, the phone passes, the cut.
+Older closed owner answers, moved out for the budget: `T1411-files/owner-history.md`.
 
 ## Owner
 - [x] 2026-12-04 — the Mapbox wordmark spot (A today bottom right, B bottom left above the scale, C beside the ©, D
@@ -136,8 +137,6 @@ Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's b
 - [x] 2026-12-06 — the corridor picker, round 2 (`T1411-files/corridors-picker-v2.png`: A drag rings on the river,
   B slide a bar, C tap twice) → "I like A drag the rings but also the closeup/ lower res toggles need example images";
   round 3, the detail examples: "A: Side by side" (`T1411-files/corridors-picker-proposal.md` "Round 3").
-- [x] 2026-12-07 — a throwaway second emulator so two phone jobs run at once (one more Mapbox user) → "we want the
-  second emulator extra user is okay": AVD `n1_pixel_b` (port 5584, `heavy-job-4.lock`), first install logged.
 - [x] 2026-12-04 — T1191 (the naming model) against the app-only scope → "this seems obsolete? "; shown it is half
   done (access tags built, the composer never built): "Keep it in 0.12.0" (2026-12-04). Step 7 above.
 - [x] 2026-12-07 — the 0.12.0 / 0.12.1 split ("Scope split" above). Tile chain T1440-T1447 → "in 0.12 we did a lot of
@@ -147,3 +146,5 @@ Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's b
   postponed".
 - [x] 2026-12-09 — the anglers' 0.12.0 notes (A five, B large text, C three, D naming Mapbox) → "A: Five bullets".
 - [x] 2026-12-09 — #725 fails CI's title check: T1480's ticket file is only in #722, never on release/0.12.0 → "A: Add ticket": copied onto #725 (06ace8e08).
+- [x] 2026-12-11 — the internal test of 0.12.1's UI (#813-#816) + step 13 (#817): the cut computes 0.12.0, release/0.12.0
+  exists → "PR build, no data release": `make pr-build` on this PR, staging's current data (follow-ups: notes page).
