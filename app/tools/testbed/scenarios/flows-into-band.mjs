@@ -42,7 +42,7 @@ export const flowsIntoBand = {
       tap(d, find(await look(d), 'resource-id="water-map-step-down"'));
       await ctx.until(() => ctx.hasId('water-map-leave-go'), { ms: 10_000, what: 'the Go to … confirm sheet (T1483)' });
       tap(d, find(await look(d), 'resource-id="water-map-leave-go"'));
-      await ctx.until(async () => { const r = await read(d); return r.row && !(await look(d)).some((n) => n.id === 'water-map-steps'); }, { ms: 20_000, what: 'the next lake\'s Map (a one-part row, no steps)' });
+      await ctx.until(async () => { const r = await read(d); return !!r.row; }, { ms: 20_000, what: 'the next lake\'s Map (a one-part row; T1483: a lake that flows on keeps its one Flows into step)' });
       await d.sleep(2500);
       const r = await read(d);
       d.screenshot(path.join(ctx.dir, 'T1061-lake-via-flows-into.png'));

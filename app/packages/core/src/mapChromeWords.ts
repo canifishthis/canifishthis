@@ -8,7 +8,7 @@ export const MAP_CHROME_WORDS = {
   creditsFold: "Show the map credits",
   /** (T1483, owner 2026-12-10 "A: sheet") the ask before the Map tab leaves for another stream */
   confirmTitle: (name: string) => `Go to ${name}?`,
-  confirmBody: "You will leave this stream's map.",
+  confirmBody: "You will leave this water's map.",
   go: "Go",
   stay: "Stay",
   /** the button's aloud name: the place it goes to */

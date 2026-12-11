@@ -5,7 +5,7 @@ describe("(T1497, T1483) the map chrome's words, whole", () => {
   it("the credits button and the confirm sheet say these strings", () => {
     expect(W.creditsFold).toBe("Show the map credits");
     expect(W.confirmTitle("Fraser River")).toBe("Go to Fraser River?");
-    expect(W.confirmBody).toBe("You will leave this stream's map.");
+    expect(W.confirmBody).toBe("You will leave this water's map.");
     expect([W.go, W.stay]).toEqual(["Go", "Stay"]);
     expect(W.goTo("Fraser River")).toBe("Go to Fraser River");
   });

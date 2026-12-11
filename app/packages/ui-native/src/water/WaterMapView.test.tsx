@@ -232,7 +232,7 @@ describe("<WaterMapView>", () => {
     // pressed: the sheet asks, and nothing is handed on yet
     fireEvent.click(flows());
     expect([screen.getByRole("dialog", { name: "Go to Sumas River?" }) !== null, screen.getByTestId("water-map-leave").textContent, calls])
-      .toEqual([true, "You will leave this stream's map.StayGo", []]);
+      .toEqual([true, "You will leave this water's map.StayGo", []]);
     // Stay closes it and calls nothing
     fireEvent.click(screen.getByTestId("water-map-leave-stay"));
     await waitFor(() => expect(screen.queryByTestId("water-map-leave")).toBeNull());

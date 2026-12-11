@@ -81,8 +81,13 @@ export const l2Picks = {
         await ctx.until(() => ctx.hasId('water-map-leave-go'), { ms: 10_000, what: 'the Go to … sheet (water-map-leave-go)' });
         await d.sleep(1500); shot('go-to-sheet-light-t1');
         night(true); await d.sleep(4000); shot('go-to-sheet-dark-t1'); night(false); await d.sleep(3000);
-        scale('1.3'); await d.sleep(4000); shot('go-to-sheet-light-t1.3'); scale('1');
         ctx.flow('tap-id', { ID: 'water-map-leave-stay' }); await d.sleep(1500);
+        // a text size change restarts the screen: the sheet is opened again at 1.3
+        scale('1.3'); await d.sleep(9000);
+        await ctx.until(() => ctx.hasId('water-map-step-down'), { ms: 30_000, what: 'the Flows into step at text 1.3' });
+        ctx.flow('tap-id', { ID: 'water-map-step-down' });
+        await ctx.until(() => ctx.hasId('water-map-leave-go'), { ms: 10_000, what: 'the Go to … sheet at text 1.3' });
+        await d.sleep(1500); shot('go-to-sheet-light-t1.3'); scale('1'); await d.sleep(6000);
         return 'ok';
       });
     } finally {
