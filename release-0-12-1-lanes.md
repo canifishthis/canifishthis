@@ -39,3 +39,8 @@ One review agent over all four diffs (owner words + diffs), fixes, `make pr` / `
   to look on a map: new ticket (lane C claiming). His question on uninstall answered (monthly count ages out).
 - 12-11: lane C added T1052 hold (b97176181), T1529 city streams ticket (claimed), owner "All 5 right" on the T708
   readings → RULINGS E44 E45 T24 P61 P62 (147a63aa7). Lanes B C D done; waiting on lane A, then one review.
+- 12-11: lane A done (T733 fixed: hold 169-347 ms → none ≥50 ms; speed bench; T1524 speed step in make rc +
+  carry on --final). Owner T1376 → "Close, watch reports". Review round done: HIGH C1 (T1462 still reads local
+  folders/proof), D1 (step 2 drops current users without an id file), D2 (rate limit on /map/start); MED: A release
+  carry after tag push, A rc stop hides push line, C hold on no-salmon waters, D privacy text mismatch, B dependabot
+  groups RN/Expo. All four lanes sent their fix lists. Next: fixes back → PRs (merge C last; T1413 conflicts).
