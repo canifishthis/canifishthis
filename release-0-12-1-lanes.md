@@ -54,3 +54,7 @@ One review agent over all four diffs (owner words + diffs), fixes, `make pr` / `
 - 12-11 afternoon: merged #823 (B) #824 (D) #836 (A). #838 (C, T1462 record + preflight, T1413, T1052) enqueued on the
   owner's "yes finish them out" (auto-mode had blocked the lane's own make pr). Left: lane D staging proof of T1386
   (branch docs/T1386-staging-proof); T733 3 quiet runs; then remove the lane worktrees (make clean) and close the page.
+
+## Closed 2026-12-11
+All merged: #823 (B), #824 (D), #836 (A), #838 (C, after pinning the four pre-record tag labels in test_data_path_gate), #841 (T1386 staging proof: 25/50/75 warnings once each, switch 1/2/3/0 read back, planted data removed; emulator shot skipped, pool full).
+Lane worktrees removed. Left for later: T733 3 quiet first-open runs (load < 8); owner hand step: Play data-safety form adds the map-start count. This page is done.
