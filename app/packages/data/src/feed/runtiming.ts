@@ -51,6 +51,14 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
   const root = base.replace(/\/$/, "");
   const ttl = opts.ttlMs ?? RUN_TIMING_TTL_MS, now = opts.now ?? Date.now;
   let held: { at: number; p: Promise<RunTimingData | null>; handles: string | null } | null = null;
+  /** (T733 review) the last live answer and the index files it came from: a re-read that finds the feed unchanged answers this
+   *  same object, so a check behind the shown answer (`useRunTiming`'s recheck) moves nothing on the map */
+  let lastLive: { files: string; handles: string | null; v: RunTimingData } | null = null;
+  const live = (files: string, handles: string | null, v: RunTimingData): RunTimingData => {
+    if (lastLive && lastLive.files === files && lastLive.handles === handles) return lastLive.v;
+    lastLive = { files, handles, v };
+    return v;
+  };
   const facts = (c: Captured): RunTimingFacts | null => {
     const index = parseRunTimingIndex(c.index);
     if (!index) return null;
@@ -94,8 +102,10 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
     if (mine !== null && was && was.facts.handles === mine && index.section_handles !== mine) {
       return { facts: was.facts, from: "capture" };
     }
-    const same = was && JSON.stringify(parseRunTimingIndex(was.raw.index)?.files) === JSON.stringify(index.files);
-    if (same) return { facts: was.facts, from: "live" };
+    const files = JSON.stringify(index.files);
+    if (lastLive && lastLive.files === files && lastLive.handles === mine) return lastLive.v;
+    const same = was && JSON.stringify(parseRunTimingIndex(was.raw.index)?.files) === files;
+    if (same) return live(files, mine, { facts: was.facts, from: "live" });
     try {
       const [runs, paint] = await Promise.all([json(index.files.runs.url, index.files.runs),
                                                json(index.files.paint.url, index.files.paint)]);
@@ -105,7 +115,7 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
       // (T1013) THE ANSWER DOES NOT WAIT FOR THE CAPTURE: the map paints from `f` now, and the few MB are written after
       // (a phone's first Runs tab waited for the string and the file before its first coloured line)
       void writeCapture(raw);
-      return { facts: f, from: "live" };
+      return live(files, mine, { facts: f, from: "live" });
     } catch (e) {
       reportFailure(e);   // (T368) the capture answers, said as captured; reported unless offline
       return was ? { facts: was.facts, from: "capture" } : null;

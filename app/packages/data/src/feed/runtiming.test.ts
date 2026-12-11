@@ -147,4 +147,18 @@ describe("httpRunTiming", () => {
     await src.latest({ fresh: true });
     expect(calls.filter((c) => c === "index.json")).toHaveLength(2);
   });
+
+  it("(T733 review) a fresh re-read of an UNCHANGED feed answers the same object (nothing moves on the map); a moved feed a new one", async () => {
+    const files: Record<string, Uint8Array | string> = { "index.json": JSON.stringify(index), "runs-a.json.gz": runs, "paint-b.json.gz": paint };
+    const src = httpRunTiming("o", memStore(), serve(files), { ttlMs: 3_600_000 });
+    const first = await src.latest();
+    expect(first?.from).toBe("live");
+    expect(await src.latest({ fresh: true })).toBe(first);
+    // the feed moved (a new build of the same files is a new index): the re-read answers the new set
+    files["index.json"] = JSON.stringify({ ...index, built_at: "t2", files: { ...index.files, runs: { ...index.files.runs, url: "runs-c.json.gz" } } });
+    files["runs-c.json.gz"] = runs;
+    const moved = await src.latest({ fresh: true });
+    expect(moved).not.toBe(first);
+    expect(moved?.from).toBe("live");
+  });
 });

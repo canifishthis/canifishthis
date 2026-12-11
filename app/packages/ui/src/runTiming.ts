@@ -72,14 +72,24 @@ export function useRunTiming(i: { source: RunTimingSource | null | undefined; wa
   // the handles are read from `tiles` here, in the render that changed them (no parent effect to wait for)
   // (T1446) keyed tiles stand for the release's handles, not their prefix: the caller says which (`tilesHandles`)
   const handles = i.handles !== undefined ? i.handles : i.tiles ? i.tiles.split(".")[0]! : null;
-  // (T733) FRESH ONLY FOR AN EPOCH THAT MOVED SINCE THE FIRST ASK: the sync epoch counts every feed the app found moved since
-  // launch (gauges, DFO), so a fresh start is already past 0 when the tab is first opened; "fresh" there skipped the read-ahead
-  // (`usePrewarmRuns`) and the first open waited on the network (459-729 ms on n1_pixel_b). A sync while the tab is in use
-  // still asks fresh (T552 item 5).
+  // (T733) THE FIRST OPEN DRAWS THE READ-AHEAD, THEN CHECKS IT: the sync epoch counts every feed the app found moved since
+  // launch (gauges, DFO), so a fresh start is already past 0 when the tab is first opened; asking "fresh" there skipped the
+  // read-ahead (`usePrewarmRuns`) and the first open waited on the network (459-729 ms on n1_pixel_b). So the first ask takes
+  // the source's hold; once it is drawn, an epoch past 0 asks ONCE fresh behind it (the hold may be up to an hour old): a moved
+  // run-timing feed replaces it, an unchanged one answers the same object (the source's `lastLive`), so nothing moves. An epoch
+  // that moves later asks fresh, as before (T552 item 5).
   const firstEpoch = useRef<number | null>(null);
   if (asked && firstEpoch.current === null) firstEpoch.current = i.epoch ?? 0;
-  const fresh = firstEpoch.current !== null && (i.epoch ?? 0) !== firstEpoch.current;
-  const got = useAsync(() => i.source!.latest({ handles, fresh }), `runtiming:${i.tiles ?? ""}:${i.epoch ?? 0}`, asked && !!i.source, "runtiming");
+  const [recheck, setRecheck] = useState(false);
+  const fresh = recheck || (firstEpoch.current !== null && (i.epoch ?? 0) !== firstEpoch.current);
+  const got = useAsync(() => i.source!.latest({ handles, fresh }), `runtiming:${i.tiles ?? ""}:${i.epoch ?? 0}${recheck ? ":recheck" : ""}`,
+                       asked && !!i.source, "runtiming");
+  const recheckAsked = useRef(false);
+  useEffect(() => {
+    if (got.state !== "ready" || recheckAsked.current || (firstEpoch.current ?? 0) === 0) return;
+    recheckAsked.current = true;
+    setRecheck(true);
+  }, [got.state]);
   const data = got.state === "ready" ? got.value : null;
   const facts = data?.facts ?? null;
   const species = useMemo(() => (facts ? runSpecies(facts) : []), [facts]);
