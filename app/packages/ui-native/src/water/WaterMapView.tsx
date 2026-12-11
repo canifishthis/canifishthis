@@ -30,7 +30,7 @@ import { useCorridorSave } from "../corridors/useCorridorSave";
 import { useTestbedFlag } from "../testbedFlag";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
-import { SPACE, type Palette } from "../theme";
+import { MAP_EDGE, SPACE, type Palette } from "../theme";
 import { useCoachTarget } from "../CoachMarks";
 import { useBarFloor } from "./useBarFloor";
 import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
@@ -203,7 +203,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                    }} />
         {/* (T1502) the satellite's own place: a download button in the rail (the whole-water button is gone, T1497) */}
         {dv && !save.panel && save.rail && (
-          <View style={{ position: "absolute", right: 10, bottom: 10 }}>{save.rail}</View>
+          <View style={{ position: "absolute", right: MAP_EDGE, bottom: MAP_EDGE }}>{save.rail}</View>
         )}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}
         {!kept && vm?.pop && <MarkPop vm={vm} palette={palette} act={act} />}
