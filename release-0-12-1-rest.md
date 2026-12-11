@@ -18,8 +18,6 @@ Lanes A-D (perf, tooling, T1462 + T1413 data lines, T1386 worker/switch) run in 
 ## State
 - Done 12-11: owner answers + picks (#819 #821), built looks (#822: T1258 chip, T790 About foot note, PausedMap);
   lanes chat's #824 wired the card; phone shots found T1537 (#840). Picks + words are in the T1386 / T1413 Owner lines.
-- 12-11 REOPENED for T1537: owner on the pictures: "the small maps when text is big overflows instead we should
-  have a smaller pop up for the small maps just saying it is paused." (in T1537 Owner). Fix lane (ui, Sonnet) in
-  ../wt-0121-rest-fix, branch fix/T1537-paused-card: compact notice on MiniMap (icon + title, every text size),
-  fish switch + Layers/locate/download hidden while held, phone re-shots → scratchpad/phone2/combined.png, one PR
-  not enqueued. Then: check, send pictures, enqueue, remove wt-0121-rest-{fix,shots}, close.
+- 12-11 T1537 done: compact "The map is paused." notice on the water page's small map, full card on the main tab,
+  fish switch + Layers/locate/download hidden while held (#842, enqueued; pictures sent). Worktrees removed.
+- CLOSED 12-11. Nothing left for this chat.
