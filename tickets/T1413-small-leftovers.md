@@ -4,7 +4,7 @@ Status: OPEN — a holding list; each line is small and names the closed ticket 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1413 | Small leftovers of closed tickets: one line each, picked up when a lane passes by | OPEN | — | the open lines below (Claude); T790 item 3: the five T708 readings, restated by the owner |
+| T1413 | Small leftovers of closed tickets: one line each, picked up when a lane passes by | OPEN | — | the open lines below (Claude) |
 
 Source: T1412, owner 2026-12-04, list 4 → "Close, carry leftovers (Recommended)": tickets shipped in 0.9.0 / 0.10.0
 that stayed open for one look line or one small leftover were closed, each leftover moved here so nothing is lost.
@@ -50,12 +50,13 @@ Strike a line (or move it to a real ticket) when it is done; close this ticket w
 - [x] T1079 (`.playwright-mcp/` litter in the main checkout): point the browser tool's logs at the scratchpad, or say
   so in the lane rules (`.gitignore:75` already hides it).
   DONE 2026-12-11 (0.12.1 lane B): said in AGENTS A5 (browser tool logs go to the scratchpad; `.gitignore:75` keeps them out of git). There is no `.playwright-mcp/` in the checkout now.
-- [ ] T790 item 3: 14 owner readings of 2026-11-13 to 11-15 are not in `pipeline/docs/RULINGS.md` (the list is in
+- [x] T790 item 3: 14 owner readings of 2026-11-13 to 11-15 are not in `pipeline/docs/RULINGS.md` (the list is in
   T790's archived text: rest-of "areas and times", the tributary readings, lake loops, the T759 rule, one-bank,
   "Whole river is right", "4 km as the book says", Shuswap "use as printed", Pallant, the Alexandra Bridge, …).
   2026-12-11: 13 of 14 now in RULINGS (already there: T16 ×2, E28, P57; added with his words from the owner to-do page
   at 76318675f: E37-E43, T23, K11, P60). Left: the T708 dialog answers of 11-13 (Haida Gwaii tidal boundary, Ruskin,
-  McArthur, Lakelse, Tlell): his words not found, asked of the owner, not written.
+  McArthur, Lakelse, Tlell): his words not found, asked of the owner. Owner 2026-12-11 "All 5 right": written as
+  E44, E45, T24, P61, P62.
 - [ ] T790 item 6: lost follow-ups: the suggester proposes a new cut where one exists; the review app names the
   unticked row when Confirm is greyed; the Hope gauge (66 m reads 08MF076) and three gauge cuts never placed
   (08HD024, 08ME002, 08MH032); the About page "not affiliated with the government" sentence.
@@ -82,6 +83,8 @@ Size: S each (M together). Owner: the T1258 chip look and the T790 continuation 
   stream instead? like the fwa.. idk" (2026-12-11)
 - [x] 2026-12-11 — T790 item 3: the T708 answers of 11-13 (Haida Gwaii tidal boundary at the mouth, Ruskin whole
   channel, McArthur "in part", Lakelse "Mouth (at the signs)", Tlell r5 off its tributaries): your words, to go into RULINGS? → "I restate them (Recommended)" (2026-12-11)
+- [x] 2026-12-11 — T790 item 3: the five T708 readings as summarised (sources: OT lines 509, 515; T708 lines 16-19), right?
+  → "All 5 right" (2026-12-11)
 - [x] 2026-12-11 — T1052: stepping a part or day on a closed-to-all water flashes two statements until the salmon card
   lands: hold the page's wait until the card is in (closed-all-year pages only), or keep as is? → "Hold the wait (Recommended)" (2026-12-11)
 
