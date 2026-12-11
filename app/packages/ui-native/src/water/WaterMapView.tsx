@@ -218,6 +218,10 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
             <Icon name="whole" colour={palette.ink} size={24} />
           </Pressable>
         )}
+        {/* (T1502 round 2 proposal A) the satellite's own place, one rail button over the whole-water one */}
+        {dv && !save.panel && save.rail && (
+          <View style={{ position: "absolute", right: WHOLE_FOOT, bottom: WHOLE_FOOT + 44 + SPACE.s2 }}>{save.rail}</View>
+        )}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}
         {!kept && vm?.pop && <MarkPop vm={vm} palette={palette} act={act} />}
       </View>

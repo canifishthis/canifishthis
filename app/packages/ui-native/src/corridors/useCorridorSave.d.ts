@@ -38,6 +38,8 @@ export interface CorridorSaveUI {
   readonly lit: readonly number[] | null;
   /** a tap on the map's section: true when it was taken (while the window is open the map does nothing else with it) */
   tap(sid: number): boolean;
+  /** (T1502 round 2 proposal A) the map's rail button that opens the satellite's own place; null: none */
+  readonly rail?: ReactNode;
 }
 
 export declare function useCorridorSave(water: CorridorWater | null, palette: Palette): CorridorSaveUI;

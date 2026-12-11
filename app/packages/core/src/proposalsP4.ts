@@ -64,6 +64,31 @@ export function spotDayReading(d: SpotDayInput): { readonly head: string; readon
   return { head, lines: [W.rests(d.rests), ...(c ? [(d.far ? W.closestFar : W.closest)(c.stars, c.date, c.pct)] : [])] };
 }
 
+/** (T1476 round 2, owner 2026-12-11: tiles picked; "the description under your selection should be ... a nice modern
+ *  looking info pane") The pane's words, for its three looks (A summary and rows, B stat tiles, C sections). */
+export const SPOT_PANE_WORDS = {
+  score: "Score",
+  basedOn: "Based on",
+  visits: (n: number) => (n === 1 ? "1 rated visit" : `${n} rated visits`),
+  closest: "Closest visit",
+  /** "4★ on Sun 6 Dec" */
+  visit: (stars: string, date: string) => `${stars} on ${date}`,
+  similar: (pct: number) => `${pct}% similar`,
+  similarHead: "Similar",
+  weak: "Weak guess: this day is not much like any of your visits.",
+  guessHead: "The guess",
+  whyHead: "Why",
+  /** "Compared with your 4★ visit on Sun 6 Dec" */
+  compared: (stars: string, date: string) => `Compared with your ${stars} visit on ${date}`,
+} as const;
+
+/** Which way a factor's value goes, for its arrow: "32 points higher" up, "4 hPa lower" down, "the same" level. */
+export function factorTrend(value: string): "up" | "down" | "same" {
+  if (/\b(higher|wetter|cloudier|warmer|windier|more)\b/.test(value)) return "up";
+  if (/\b(lower|drier|clearer|cooler|calmer|less)\b/.test(value)) return "down";
+  return "same";
+}
+
 /** A predicted score as stars, whole stars lit: 4.2 -> "★★★★☆". */
 export function starRow(value: number, max: number): string {
   const n = Math.max(0, Math.min(max, Math.round(value)));

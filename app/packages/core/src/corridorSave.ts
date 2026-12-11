@@ -566,3 +566,60 @@ export const CORRIDOR_SHARP_WORDS = {
 export function sharpestBytes(closeup: CorridorEstimate, standard: CorridorEstimate): number {
   return closeup.bytes + Math.round(Math.max(0, closeup.bytes - standard.bytes) * SHARPEST_EXTRA_OF_BAND);
 }
+
+/** (T1502 round 2, owner 2026-12-11 "a more natural place for that menu ... takes up less of the important real estate")
+ *  WHERE saving satellite lives: off the Map tab's body, in its own place (look C's card inside), reached from the map's
+ *  rail (A), the Layers sheet next to the satellite choice (B) or one short row in the water's card (C). */
+export const SATELLITE_HOME_WORDS = {
+  /** the place's head: "Satellite offline · Chehalis River" */
+  head: (name: string) => `Satellite offline · ${name}`,
+  close: "Close",
+  /** A: the rail button's spoken name */
+  rail: (name: string) => `Satellite offline for ${name}`,
+  /** B: the Layers sheet's row */
+  layers: (name: string) => `Save ${name} for offline`,
+  layersSub: "Satellite photos to see with no internet",
+} as const;
+
+/** (T1505 round 2) The save window's two levels and whether this save fits. MEASURED (2026-12-10, Chehalis River): no
+ *  tile pack holds satellite past z15, so Sharpest cannot be saved by this engine; it is shown, marked plainly. */
+export const CORRIDOR_FIT_WORDS = {
+  cant: "Cannot be saved yet",
+  why: "Sharpest cannot be saved yet: the map engine saves Close-up at most. It needs a new way to save.",
+  head: "Space",
+  thisSave: (size: string) => `This save: ${size}`,
+  fits: "It fits.",
+  noPhone: "It does not fit: free some space on this phone.",
+  noRoom: "It does not fit: remove some saved satellite first.",
+  /** "Free on this phone: 12.3 GB" */
+  phone: (free: string) => `Free on this phone: ${free}`,
+} as const;
+
+/** A size in words: megabytes, or gigabytes from 1,000 MB ("12.3 GB"). */
+export const sizeWords = (bytes: number): string => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : megabytes(bytes));
+
+export interface CorridorFit {
+  readonly thisSave: string | null;
+  /** true: it fits; false: it does not; null: not known (no size yet) or it cannot be saved */
+  readonly fits: boolean | null;
+  readonly line: string | null;
+  readonly phone: string | null;
+  /** this save over what the phone has free, 0-1; null: not known */
+  readonly phoneShare: number | null;
+  readonly room: ReturnType<typeof corridorRoomWords> & { readonly share: number };
+}
+
+/** (T1505 round 2) Whether a save fits: on the phone (bytes free) and in the engine's limit (`PACK_LIMIT`). */
+export function corridorFit(o: { held: readonly Corridor[]; adding: CorridorEstimate | null; bytes: number | null;
+                                 free: number | null; cant?: boolean }): CorridorFit {
+  const W = CORRIDOR_FIT_WORDS;
+  const r = corridorRoom(o.held, o.cant ? null : o.adding);
+  const room = { ...corridorRoomWords(r), share: r.share };
+  const phone = o.free === null ? null : W.phone(sizeWords(o.free));
+  const thisSave = o.bytes === null ? null : W.thisSave(sizeWords(o.bytes));
+  if (o.cant || o.bytes === null) return { thisSave, fits: null, line: o.cant ? W.cant : null, phone, phoneShare: null, room };
+  const noPhone = o.free !== null && o.bytes > o.free;
+  const noRoom = !!o.adding?.full;
+  return { thisSave, fits: !noPhone && !noRoom, line: noPhone ? W.noPhone : noRoom ? W.noRoom : W.fits, phone,
+           phoneShare: o.free ? Math.min(1, o.bytes / o.free) : null, room };
+}

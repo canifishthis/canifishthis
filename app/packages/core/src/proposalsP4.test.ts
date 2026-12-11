@@ -1,9 +1,9 @@
 /** (0.12.1 proposals, lane P4: AGENTS 34d) the proposals' whole sentences (rule 33), and the figures they say. */
 import { describe, expect, it } from "vitest";
-import { CORRIDOR_SHARP_WORDS, corridorAfterWords, corridorBlockVM, corridorEstimate, corridorRoom, corridorRoomWords,
-         sharpestBytes } from "./corridorSave";
+import { CORRIDOR_FIT_WORDS, CORRIDOR_SHARP_WORDS, corridorAfterWords, corridorBlockVM, corridorEstimate, corridorFit, corridorRoom,
+         corridorRoomWords, SATELLITE_HOME_WORDS, sharpestBytes, sizeWords } from "./corridorSave";
 import { corridorShape, type Corridor, type LonLat } from "./corridors";
-import { factorRow, pointResult, readProposalLook, spotDayReading, starRow } from "./index";
+import { factorRow, factorTrend, pointResult, readProposalLook, SPOT_PANE_WORDS, spotDayReading, starRow } from "./index";
 
 const line: LonLat[] = [[-123.3, 49.1], [-123.1, 49.1]];
 const river = (over: Partial<Corridor> = {}): Corridor => ({
@@ -64,6 +64,40 @@ describe("(T1505) Sharpest, a guess", () => {
     expect(CORRIDOR_SHARP_WORDS.guess("570.0 MB")).toBe("about 570.0 MB (a guess)");
     expect(CORRIDOR_SHARP_WORDS.lessSharp).toBe(
       "Saved photos are less sharp than the online map. With internet, the map shows the sharp online photos.");
+  });
+});
+
+describe("(T1502, T1505 round 2) the satellite's own place, and whether a save fits", () => {
+  it("the place's words", () => {
+    expect([SATELLITE_HOME_WORDS.head("Chehalis River"), SATELLITE_HOME_WORDS.rail("Chehalis River"),
+            SATELLITE_HOME_WORDS.layers("Chehalis River"), SATELLITE_HOME_WORDS.layersSub]).toEqual([
+      "Satellite offline · Chehalis River", "Satellite offline for Chehalis River", "Save Chehalis River for offline",
+      "Satellite photos to see with no internet"]);
+  });
+
+  it("fits on the phone and in the limit; too big for the phone; Sharpest cannot be saved", () => {
+    const close = corridorEstimate(river(), []);
+    const ok = corridorFit({ held: [], adding: close, bytes: 219_000_000, free: 12_300_000_000 });
+    expect([ok.thisSave, ok.fits, ok.line, ok.phone]).toEqual(["This save: 219.0 MB", true, "It fits.", "Free on this phone: 12.3 GB"]);
+    const big = corridorFit({ held: [], adding: close, bytes: 219_000_000, free: 100_000_000 });
+    expect([big.fits, big.line]).toEqual([false, "It does not fit: free some space on this phone."]);
+    const cant = corridorFit({ held: [], adding: close, bytes: 811_500_000, free: null, cant: true });
+    expect([cant.fits, cant.line, cant.thisSave, cant.phone]).toEqual([null, "Cannot be saved yet", "This save: 811.5 MB", null]);
+    expect(CORRIDOR_FIT_WORDS.why).toBe("Sharpest cannot be saved yet: the map engine saves Close-up at most. It needs a new way to save.");
+    expect(CORRIDOR_FIT_WORDS.noRoom).toBe("It does not fit: remove some saved satellite first.");
+    expect(sizeWords(1_250_000_000)).toBe("1.3 GB");
+  });
+});
+
+describe("(T1476 round 2) the day's info pane", () => {
+  it("its words, and each factor's arrow", () => {
+    const W = SPOT_PANE_WORDS;
+    expect([W.visits(1), W.visits(3), W.visit("4★", "Sun 6 Dec"), W.similar(41), W.compared("4★", "Sun 6 Dec"), W.weak]).toEqual([
+      "1 rated visit", "3 rated visits", "4★ on Sun 6 Dec", "41% similar", "Compared with your 4★ visit on Sun 6 Dec",
+      "Weak guess: this day is not much like any of your visits."]);
+    expect([W.score, W.basedOn, W.closest, W.guessHead, W.whyHead, W.similarHead]).toEqual(["Score", "Based on", "Closest visit", "The guess", "Why", "Similar"]);
+    expect(["32 points higher", "41.4 mm wetter", "4 hPa lower", "1° cooler", "the same"].map(factorTrend))
+      .toEqual(["up", "up", "down", "down", "same"]);
   });
 });
 

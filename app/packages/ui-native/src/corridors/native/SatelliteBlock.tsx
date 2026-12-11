@@ -22,7 +22,7 @@ import { SPACE, type Palette } from "../../theme";
 
 const ICON: Record<CorridorBlockVM["state"], IconName> = { none: "download", saving: "download", saved: "check", failed: "close" };
 
-function Meter({ value, palette, testID }: { value: number; palette: Palette; testID: string }) {
+export function Meter({ value, palette, testID }: { value: number; palette: Palette; testID: string }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
   return (
     <View testID={testID} accessibilityRole="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
