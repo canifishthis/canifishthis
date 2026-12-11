@@ -44,3 +44,6 @@ One review agent over all four diffs (owner words + diffs), fixes, `make pr` / `
   folders/proof), D1 (step 2 drops current users without an id file), D2 (rate limit on /map/start); MED: A release
   carry after tag push, A rc stop hides push line, C hold on no-salmon waters, D privacy text mismatch, B dependabot
   groups RN/Expo. All four lanes sent their fix lists. Next: fixes back → PRs (merge C last; T1413 conflicts).
+- 12-11: PR #823 (lane B) and #824 (lane D, rebased, PausedMap from the rest chat wired via useHeldStep, Key + species
+  legend hidden while held) enqueued. Lane C building published_tiles.json for T1462 (go given: pick A's build).
+  Lane A on review fixes. After #824 merges: staging feeds deploy with a fake count + emulator switch proof.
