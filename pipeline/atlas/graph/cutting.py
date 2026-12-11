@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 from typing import Any, Optional
 
+import shapely
 from shapely.geometry import LineString, MultiLineString
 from shapely.ops import linemerge, substring
 
@@ -38,7 +39,9 @@ def line_coords_2d(geom: Any) -> list[tuple[float, float]]:
             merged = max(merged.geoms, key=lambda g: g.length)
         geom = merged
     if isinstance(geom, LineString):
-        return [(float(c[0]), float(c[1])) for c in geom.coords]
+        # (T1493 s13) the coordinate array read once (`shapely.get_coordinates`, what `geom.coords` iterates): the same
+        # floats as the per-point loop, 9.9 M calls a build
+        return list(map(tuple, shapely.get_coordinates(geom).tolist()))
     return []
 
 

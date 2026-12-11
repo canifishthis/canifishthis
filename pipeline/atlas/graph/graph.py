@@ -340,7 +340,7 @@ def stamp_drawn_banks(graph: StreamGraph, geoms: dict, *, crs: int = ATLAS_CRS) 
     import numpy as np
     from pyproj import Transformer
     from shapely.geometry import LineString, MultiLineString
-    from pipeline.common.bank_side import drawn_banks
+    from pipeline.common.bank_side import drawn_banks_many
     todo: list = []                         # (node id, [part lengths]) in sorted order
     xs: list = []
     ys: list = []
@@ -365,11 +365,8 @@ def stamp_drawn_banks(graph: StreamGraph, geoms: dict, *, crs: int = ATLAS_CRS) 
     if not todo:
         return 0
     lon, lat = Transformer.from_crs(crs, 4326, always_xy=True).transform(np.concatenate(xs), np.concatenate(ys))
-    at = 0
-    for nid, lens in todo:
-        parts = []
-        for k in lens:
-            parts.append(np.column_stack((lon[at:at + k], lat[at:at + k])))
-            at += k
-        graph.nodes[nid] = replace(graph.nodes[nid], drawn_banks=drawn_banks(parts))
+    # (T1493 s13) every line's code in one pass over the points (`drawn_banks_many`: `drawn_banks`'s codes, to the bit)
+    codes = drawn_banks_many(lon, lat, [lens for _, lens in todo])
+    for (nid, _lens), code in zip(todo, codes):
+        graph.nodes[nid] = replace(graph.nodes[nid], drawn_banks=code)
     return len(todo)
