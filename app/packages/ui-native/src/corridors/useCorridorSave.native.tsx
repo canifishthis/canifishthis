@@ -1,6 +1,7 @@
 /** (T1411 step 2; the owner's pick A, 2026-12-06) Saving a satellite corridor on a phone. See `./useCorridorSave.d.ts`. */
-import { now, reportFailure } from "@app/core";
-import { corridorEstimate, corridorNoun, corridorOf, corridorPiece, corridorSavedVM, corridorSaveVM, dragRing, isWhole, pointAtKm,
+import { megabytes, now, reportFailure } from "@app/core";
+import { CORRIDOR_SAVE_WORDS, CORRIDOR_SHARP_WORDS, corridorAfterWords, corridorBlockVM, corridorRoom, sharpestBytes,
+         corridorEstimate, corridorNoun, corridorOf, corridorPiece, corridorSavedVM, corridorSaveVM, dragRing, isWhole, pointAtKm,
          riverLine, riverPoint, startStretch, stepRing, stretchDraw, stretchLines, stretchPart, type CorridorPiece, type RiverLine,
          type Stretch } from "@app/core/corridor-save";
 import type { CorridorDetail, CorridorStretch, LonLat } from "@app/core/corridors";
@@ -21,6 +22,8 @@ import { MIN_HIT } from "../regs/hit";
 import { LivePicture } from "./native/LivePicture";
 import { CORRIDORS, saver } from "./native/store";
 import type { CorridorSaveUI, CorridorWater } from "./useCorridorSave";
+import { useProposalLook } from "../proposalLook";
+import { SatelliteBlock } from "./native/SatelliteBlock";
 
 /**
  * The test bed's seed (`./native/bench.ts`), in the test bed's build only: Metro inlines EXPO_PUBLIC_PAN_PROBE, so any
@@ -56,6 +59,11 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const [sized, setSized] = useState<Sized | null>(null);
   const [start, setStart] = useState<Start>(null);
   const { height } = useWindowDimensions();
+  // (0.12.1 proposals, lane P4: AGENTS 34d) the looks the owner picks from: T1502 + T1503 the block, T1505 the details
+  const look = useProposalLook("t1502");
+  const sharpLook = useProposalLook("t1505");
+  /** (T1505 B, C) the Sharpest level chosen (drawn only: no build saves past z15 yet) */
+  const [sharp, setSharp] = useState(false);
 
   // the test bed's seed links (its build only)
   const water = useRef(w);
@@ -155,7 +163,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
 
   // (owner 2026-12-06 "make sure users can get back to section picking map from download map in the map card") once a part
   // is saved, the card says which, and its button opens the rings on it again to choose another
-  const bar = !w || !vm ? null : saved ? (
+  const todayBar = !w || !vm ? null : saved ? (
     <View testID="corridor-saved" style={{ gap: SPACE.s1, paddingBottom: SPACE.s3 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: 32 }}>
         <Icon name="check" colour={palette.accent} size={20} />
@@ -174,6 +182,26 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
       <Text style={{ ...TYPE.body, flex: 1, color: palette.accent }}>{vm.open}</Text>
     </Pressable>
   );
+  const bar = !w || !vm || look === "today" ? todayBar
+    : <SatelliteBlock look={look} vm={corridorBlockVM(held, w.item, corridorNoun(w.kind))} palette={palette}
+                      onMain={() => (saved ? begin({ at: saved.start, detail: saved.detail, replaces: saved.id }) : begin(null))}
+                      onSecond={(id, act) => { try { void (act === "stop" ? saver().stop(id) : saver().remove(id)); } catch (e) { reportFailure(e); } }} />;
+
+  // (T1503 proposal) the room left after this save
+  const chosen = estimate?.[detail] ?? null;
+  const after = chosen && chosen.packs > 0 ? corridorAfterWords(corridorRoom(replaces ? held.filter((c) => c.id !== replaces) : held, chosen)) : null;
+  // (T1505 proposal) the details offered: today's two; B adds Sharpest (a guessed size); C is Standard and Sharpest. B and C
+  // draw every picture one camera zoom closer (15: tile 16), so the sharper level shows its difference.
+  type Opt = { name: string; k: CorridorDetail; t: string; size: string; label: string; on: boolean; press: () => void;
+               zoom?: number; tileMax?: number };
+  const SW = CORRIDOR_SHARP_WORDS.sharpest;
+  const sharpSize = estimate ? CORRIDOR_SHARP_WORDS.guess(megabytes(sharpestBytes(estimate.closeup, estimate.standard))) : "";
+  const close = sharpLook === "B" || sharpLook === "C" ? { zoom: 15 } : {};
+  const base: Opt[] = (vm?.details ?? []).map((o) => ({ name: o.k, k: o.k, t: o.t, size: o.size, label: o.label,
+    on: !sharp && o.k === detail, press: () => { setSharp(false); setDetail(o.k); }, ...close }));
+  const sharpest: Opt = { name: "sharpest", k: "closeup", t: SW.name, size: sharpSize,
+    label: CORRIDOR_SAVE_WORDS.detailLabel(SW.name, sharpSize, SW.note), on: sharp, press: () => setSharp(true), zoom: 15, tileMax: 16 };
+  const options: Opt[] = sharpLook === "B" ? [...base, sharpest] : sharpLook === "C" && base[0] ? [base[0], sharpest] : base;
 
   const panel = !open || !w || !vm ? null : (
     <View testID="corridor-save" style={{ backgroundColor: palette.card, borderTopWidth: 1.5, borderTopColor: palette.ink,
@@ -200,14 +228,15 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
         <View style={{ gap: SPACE.s1 }}>
           <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.pick}</Text>
           <View accessibilityRole="radiogroup" accessibilityLabel={vm.detailHead} style={{ flexDirection: "row", gap: SPACE.s2 }}>
-            {vm.details.map((o) => {
-              const on = o.k === detail;
+            {options.map((o) => {
+              const on = o.on;
               return (
-                <Pressable key={o.k} onPress={() => setDetail(o.k)} accessibilityRole="radio" aria-checked={on}
-                           accessibilityLabel={o.label} testID={`option-${o.k}`}
+                <Pressable key={o.name} onPress={o.press} accessibilityRole="radio" aria-checked={on}
+                           accessibilityLabel={o.label} testID={`option-${o.name}`}
                            style={{ flex: 1, minHeight: MIN_HIT, minWidth: detailMinWidth(o.t), gap: SPACE.s1, padding: on ? 3 : 4, borderWidth: on ? 2 : 1,
                                     borderColor: on ? palette.accent : palette.line2, backgroundColor: on ? palette.tint : palette.card }}>
-                  {spot ? <LivePicture key={`${o.k}-${spot.join(",")}`} at={spot} detail={o.k} palette={palette} />
+                  {spot ? <LivePicture key={`${o.name}-${spot.join(",")}`} at={spot} detail={o.k} palette={palette} name={o.name}
+                                       {...(o.zoom ? { zoom: o.zoom } : {})} {...(o.tileMax ? { tileMax: o.tileMax } : {})} />
                     : <View style={{ width: "100%", aspectRatio: 1, backgroundColor: palette.line2 }} />}
                   <View style={{ paddingHorizontal: SPACE.s1 }}>
                     <Text {...LABEL_PROPS} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{o.t}</Text>
@@ -218,9 +247,13 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
             })}
           </View>
         </View>
+        {/* (T1505 proposal A) said plainly: saved photos are less sharp than online */}
+        {sharpLook === "A" && <Text style={{ ...TYPE.small, color: palette.ink }} testID="corridor-save-less-sharp">{CORRIDOR_SHARP_WORDS.lessSharp}</Text>}
         <Card palette={palette} testID="corridor-save-size">
           <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.size.line}</Text>
           {vm.size.sub && <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.size.sub}</Text>}
+          {/* (T1503 proposal) what is left of the device's satellite room after this save */}
+          {look !== "today" && after && <Text style={{ ...TYPE.small, color: palette.ink }} testID="corridor-save-after">{after}</Text>}
         </Card>
         {vm.refused && <Text style={{ ...TYPE.small, color: palette.closed }} testID="corridor-save-refused">{vm.refused}</Text>}
         <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.note}</Text>

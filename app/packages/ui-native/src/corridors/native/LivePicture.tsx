@@ -13,19 +13,23 @@ import { Text } from "../../Text";
 import { LABEL_SCALE, TYPE } from "../../type";
 import { SPACE, type Palette } from "../../theme";
 
-export function LivePicture({ at, detail, palette }: { at: readonly [number, number]; detail: CorridorDetail; palette: Palette }) {
+export function LivePicture({ at, detail, palette, zoom = CORRIDOR_PICTURE_ZOOM, tileMax, name = detail }: {
+  at: readonly [number, number]; detail: CorridorDetail; palette: Palette;
+  /** (T1505 proposal B, C) the camera zoom and the sharpest tile zoom, when not the detail's own; `name` the testID's */
+  zoom?: number; tileMax?: number; name?: string;
+}) {
   const [failed, setFailed] = useState(false);
   return (
-    <View testID={`corridor-picture-${detail}`}
+    <View testID={`corridor-picture-${name}`}
           style={{ width: "100%", aspectRatio: 1, overflow: "hidden", backgroundColor: palette.line2 }}>
       {failed ? (
-        <View testID={`corridor-picture-${detail}-failed`} style={{ flex: 1, justifyContent: "center", padding: SPACE.s2 }}>
+        <View testID={`corridor-picture-${name}-failed`} style={{ flex: 1, justifyContent: "center", padding: SPACE.s2 }}>
           <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.small, color: palette.ink, textAlign: "center" }}>
             {CORRIDOR_SAVE_WORDS.pictureFailed}
           </Text>
         </View>
       ) : (
-        <CorridorPicture at={at} zoom={CORRIDOR_PICTURE_ZOOM} tileMax={corridorPictureTiles(detail)} onFailed={() => setFailed(true)} />
+        <CorridorPicture at={at} zoom={zoom} tileMax={tileMax ?? corridorPictureTiles(detail)} onFailed={() => setFailed(true)} />
       )}
     </View>
   );

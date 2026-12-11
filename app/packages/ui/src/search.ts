@@ -13,8 +13,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import {
   NEAR_KM, SEARCH_BAR, SEARCH_FIND, boxAround, duplicateNames, extentOf, searchKey, rankNear, seeLine, townBox, waterCaption,
-  waterStatusOn, watersNear,
-  type AreaAsk, type Bbox, type Extent, type LatLon, type StatusIndex, type WaterStatus } from "@app/core";
+  waterStatusOn, watersNear, pointResult,
+  type AreaAsk, type PointResult, type Bbox, type Extent, type LatLon, type StatusIndex, type WaterStatus } from "@app/core";
 import type { ItemId, NameHit, NearHit, PlaceHit, PointerHit, WaterSource, SectionId } from "@app/data";
 import { useAsync, type Async } from "./async";
 import { idOfSource, sameNameLinesOf, useSearch, warmSearchIndex, type CutHit, type SearchResults } from "./hooks";
@@ -381,6 +381,8 @@ export interface SearchSession {
   /** (T1425 pick B) the lines of the waters whose name another shares (`sameNameLinesOf`): item -> "Cariboo · near 100 Mile
    *  House"; null until read (a row then reads as before) */
   sameNames: ReadonlyMap<string, string> | null;
+  /** (0.12.1 proposal, T1482) the point the search text reads as ("49.0975, -121.9671", the town it is near); null: none */
+  point: PointResult | null;
 }
 
 /**
@@ -402,12 +404,15 @@ export function useSearchSession(source: WaterSource, memory: SearchMemory, open
   const { focus, town } = useSearchView(source, open ? pick : NO_PICK);
   // (T1425) read once per source, when search opens (the index it reads is being built then too)
   const same = useAsync(() => sameNameLinesOf(source), `same-names:${idOfSource(source)}`, open);
+  // (0.12.1 proposal, T1482) a point typed or pasted: the towns it may be near come from the index search already builds
+  const towns = useAsync(() => source.searchIndex().then((i) => i.places), `point-towns:${idOfSource(source)}`, open);
+  const point = useMemo(() => (typed ? pointResult(q.trim(), towns.value ?? []) : null), [typed, q, towns.value]);
   return {
-    results, typed, town, focus, sameNames: same.value ?? null,
+    results, typed, town, focus, sameNames: same.value ?? null, point,
     busy: typed && !answered && hits.state !== "failed" && !last.current.waters.length && !last.current.places.length
       && !last.current.pointers.length && !last.current.cuts?.length,
     failed: typed && hits.state === "failed",
-    none: typed && answered && !results.waters.length && !results.places.length
+    none: typed && answered && point === null && !results.waters.length && !results.places.length
       && !results.pointers.length && !results.cuts?.length,
     size: searchSheet(pick),
   };

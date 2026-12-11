@@ -13,6 +13,7 @@ import type { OfflineControls } from "@app/ui";
 import type { OfflineRowVM } from "@app/core";
 import { Icon } from "../icons";
 import { Button } from "../Button";
+import { CorridorRoomLine } from "../corridors/CorridorRoomLine";
 import { hitProps } from "../regs/hit";
 import { TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
@@ -105,6 +106,8 @@ export function OfflinePage({ c, palette }: { c: OfflineControls; palette: Palet
       {v.imagery && (
         <View testID="offline-imagery" style={{ gap: SPACE.s1 }}>
           <Kicker palette={palette}>{v.imagery.head}</Kicker>
+          {/* (0.12.1 proposal, T1503) the device's satellite room: used, and the river left to save */}
+          <CorridorRoomLine palette={palette} />
           <View>
             {v.imagery.rows.map((r, i) => (
               <Row key={r.k} r={r} palette={palette} first={i === 0}

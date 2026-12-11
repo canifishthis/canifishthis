@@ -39,6 +39,9 @@ export interface LikeDayVM {
   label: string;
   /** What a tap shows: why flow is out (if it is), then each factor's line. */
   why: string[];
+  /** (0.12.1 proposal T1476) the predicted day's raw parts, for the looks that say it as one statement: how many rated visits
+   *  it rests on, the closest one, whether even that one is far, and the factor lines alone; absent: the one-visit mode */
+  spotDay?: { rests: number; closest: { stars: string; date: string; pct: number } | null; far: boolean; factors: string[] };
 }
 
 export interface LikeVisitView {
@@ -106,6 +109,9 @@ function predictView(rated: VisitSpot[], unrated: number, f: LikeFetched, offlin
              reasons: predictReasons(p, now),
              lead: p.top ? likeBiggest(p.top.day.factors) : null,
              label: predictLabel(p, now),
+             spotDay: { rests: p.rests, far: p.far,
+                        closest: p.top ? { stars: starsText(p.top.rating), date: visitDateText(p.top.visitedAt, now), pct: p.top.day.score! } : null,
+                        factors: p.top ? p.top.day.factors.flatMap((f) => (f.plain === null ? [] : [f.plain])) : [] },
              why: p.top ? [...(p.top.day.note ? [p.top.day.note] : []), ...p.top.day.factors.map((x) => x.line),
                            ...(p.top.day.caveat ? [p.top.day.caveat] : [])] : [] };
   });

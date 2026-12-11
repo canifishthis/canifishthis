@@ -158,3 +158,6 @@ export * from "./chartMarks";
 export * from "./backupSet";
 export * from "./addSpot";
 export * from "./addSpotWords";
+// (0.12.1 proposals, lane P4: AGENTS 34d) which look a proposal build draws; goes once the owner picks
+export * from "./proposalLooks";
+export * from "./proposalsP4";

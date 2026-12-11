@@ -29,6 +29,8 @@ import { Block, Section } from "./parts";
 import { PageFrame } from "./PageFrame";
 import { SpotMenu, type MenuRow } from "./SpotMenu";
 import { VisitCard } from "./VisitCard";
+import { SpotDaysLook } from "./SpotDaysLook";
+import { useProposalLook } from "../proposalLook";
 
 /** the spot's edit: what is the spot's alone */
 export interface SpotDraft { title: string; about: string; parking: { lat: number; lon: number } | null; folder: string | null }
@@ -80,6 +82,8 @@ export function SpotPage(p: SpotPageProps) {
   const [confirm, setConfirm] = useState<"delete" | "discard" | null>(null);
   const [openDay, setOpenDay] = useState<number | null>(null);
   const coachDays = useCoachTarget("spot:days");
+  // (0.12.1 proposal, T1476: AGENTS 34d) the look the next days are drawn in; today's unless a test-bed link names one
+  const daysLook = useProposalLook("t1476");
   const days = useMemo(() => nextDaysState(p.like, vm.title, openDay), [p.like, vm.title, openDay]);
   const shown = confirm ?? (p.askToDiscard ? "discard" : null);
   const keep = () => { setConfirm(null); if (!confirm) p.onKeepEditing(); };
@@ -163,6 +167,9 @@ export function SpotPage(p: SpotPageProps) {
           {days && (
             <View testID="spot-next-days" ref={coachDays} collapsable={false} style={{ gap: 8 }}>
               <Section palette={palette} title={W.nextDays} testID="spot-next-days-section">
+                {daysLook !== "today" && p.like?.mode === "predict" ? (
+                  <SpotDaysLook look={daysLook} like={p.like} picked={openDay} palette={palette} onPick={(i) => setOpenDay(i)} />
+                ) : (<>
                 <Text style={{ ...TYPE.caption, color: palette.faint }}>{W.nextDaysKey}</Text>
                 <ForecastRow state={days} palette={palette} testID="spot-forecast" selectable
                              onPick={(h) => setOpenDay(typeof h === "number" && h !== openDay ? h : null)} />
@@ -172,6 +179,7 @@ export function SpotPage(p: SpotPageProps) {
                     {pickedDay.reasons.map((r) => <Text key={r} style={{ ...TYPE.small, color: palette.sub }}>{r}</Text>)}
                   </View>
                 )}
+                </>)}
                 {p.like?.age ? <Text testID="like-age" style={{ ...TYPE.caption, color: palette.faint }}>{p.like.age}</Text> : null}
               </Section>
             </View>

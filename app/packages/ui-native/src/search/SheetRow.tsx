@@ -12,6 +12,8 @@ import { Icon, IconText } from "../icons";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
 import { Hit } from "./Hit";
+import { PointRow } from "./PointRow";
+import { useProposalLook } from "../proposalLook";
 import type { Row } from "./rows";
 import { hitProps } from "../regs/hit";
 import { goStop, recentStop, seeStop } from "./keys";
@@ -30,6 +32,9 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, stat
   /** (T858) the stop the web's keyboard highlights (`keyStops`); null: none */
   active?: string | null;
 }) {
+  // (0.12.1 proposal, T1482) the point row's look
+  const pointLook = useProposalLook("t1482");
+  if (r.t === "point") return <PointRow look={pointLook} point={r.point} palette={palette} />;
   if (r.t === "head")
     return (
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10,

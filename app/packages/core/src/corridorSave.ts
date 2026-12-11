@@ -430,3 +430,139 @@ export function corridorRegions(corridors: readonly Corridor[]): ImageryRegion[]
     progress: c.progress, of: c.of,
   }));
 }
+
+// ---- (0.12.1 proposals, lane P4: AGENTS 34d) T1502 / T1503 / T1505 ---------------------------------------------------
+// Every word below is a PROPOSAL until the owner picks a look (`./proposalLooks.ts`); only the pick's words stay.
+
+/** (T1503) Close-up's packs per km of river, MEASURED: the Mamquam River's 45.4 km at Close-up fetched 11 packs
+ *  (tickets/T1411-files/corridors-proposal.md). Rivers share packs where they lie close, so this is the plain case. */
+const CLOSEUP_PACKS_PER_KM = 11 / 45.4;
+
+/** (T1503) How much of the engine's limit (`PACK_LIMIT`) the saved satellite uses, and the river left to save. */
+export interface CorridorRoom {
+  /** unique packs held (failed areas left out: they hold only what came), plus `adding`'s new ones */
+  readonly used: number;
+  readonly left: number;
+  /** used over the limit, 0-1 */
+  readonly share: number;
+  /** the river left to save at Close-up, km, rounded down to 10 (to 50 past 1,000): a reader's figure, never "packs" */
+  readonly km: number;
+}
+
+export function corridorRoom(corridors: readonly Corridor[], adding: CorridorEstimate | null = null): CorridorRoom {
+  const have = new Set<PackId>();
+  for (const c of corridors) if (c.state !== "failed" && !c.unread) for (const p of corridorPacks(c)) have.add(p);
+  const used = Math.min(PACK_LIMIT, have.size + (adding?.packs ?? 0));
+  const left = PACK_LIMIT - used;
+  const raw = left / CLOSEUP_PACKS_PER_KM;
+  const step = raw >= 1000 ? 50 : 10;
+  return { used, left, share: used / PACK_LIMIT, km: Math.floor(raw / step) * step };
+}
+
+/** Past this share the words warn that it is nearly full. */
+export const ROOM_NEAR_SHARE = 0.9;
+
+export const CORRIDOR_ROOM_WORDS = {
+  /** A, C: the figure in words: "About 2,950 km of river left to save (Close-up)." */
+  left: (km: string) => `About ${km} km of river left to save (Close-up).`,
+  /** B, C: the bar's words: "4% of your satellite space used" */
+  used: (pct: number) => `${pct}% of your satellite space used`,
+  /** the save window, with the part chosen: "After this save: about 2,800 km left." */
+  after: (km: string) => `After this save: about ${km} km left.`,
+  /** near the limit */
+  near: "Almost full. To save more, remove some satellite in More, Offline maps.",
+} as const;
+
+const thousands = (n: number) => n.toLocaleString("en-CA");
+
+/** (T1503) The figure's words, one function for the Map tab, the save window and Offline maps (W46: one path). */
+export function corridorRoomWords(r: CorridorRoom): { readonly left: string; readonly used: string; readonly near: string | null } {
+  const W = CORRIDOR_ROOM_WORDS;
+  return { left: W.left(thousands(r.km)), used: W.used(Math.max(r.used > 0 ? 1 : 0, Math.round(r.share * 100))),
+           near: r.share >= ROOM_NEAR_SHARE ? W.near : null };
+}
+
+/** The save window's line once a part is chosen: what is left after it. */
+export const corridorAfterWords = (r: CorridorRoom): string => CORRIDOR_ROOM_WORDS.after(thousands(r.km));
+
+/** (T1502) The Map tab's one satellite block: the same frame, title and buttons in every state; only words and one icon
+ *  change. */
+export const CORRIDOR_BLOCK_WORDS = {
+  title: "Satellite offline",
+  /** nothing saved of this water */
+  none: (noun: string) => `Nothing saved for this ${noun}.`,
+  noneSub: "Save satellite photos to see them with no internet.",
+  /** downloading: "Saving From 6 km to 17 km: 45%" */
+  saving: (what: string, pct: number) => `Saving ${what}: ${pct}%`,
+  /** "Saved: From 6 km to 17 km" */
+  saved: (what: string) => `Saved: ${what}`,
+  failed: (what: string) => `Not saved: ${what}. The download stopped.`,
+  /** under the line: "Close-up · 152.2 MB" */
+  sub: (detail: string, size: string | null) => (size ? `${detail} · ${size}` : detail),
+  /** the one main button */
+  save: "Save satellite",
+  saveAnother: "Save another part",
+  retry: "Try again",
+  stop: "Stop",
+  remove: "Remove",
+} as const;
+
+export type CorridorBlockState = "none" | "saving" | "saved" | "failed";
+
+export interface CorridorBlockVM {
+  readonly title: string;
+  readonly state: CorridorBlockState;
+  readonly line: string;
+  readonly sub: string;
+  /** 0-1 while saving; null: not saving */
+  readonly progress: number | null;
+  readonly main: string;
+  /** the second button (Stop while saving, Remove once saved or failed); null: nothing saved */
+  readonly second: { readonly label: string; readonly action: "stop" | "remove" } | null;
+  /** the corridor the buttons act on; null: none saved */
+  readonly id: string | null;
+  readonly room: { readonly left: string; readonly used: string; readonly share: number; readonly near: string | null };
+}
+
+export function corridorBlockVM(corridors: readonly Corridor[], item: string, noun: string): CorridorBlockVM {
+  const W = CORRIDOR_BLOCK_WORDS;
+  const c = [...corridors].reverse().find((x) => x.item === item && !x.unread) ?? null;
+  const r = corridorRoom(corridors);
+  const rw = corridorRoomWords(r);
+  const room = { left: rw.left, used: rw.used, share: r.share, near: rw.near };
+  const base = { title: W.title, room };
+  if (!c) return { ...base, state: "none", line: W.none(noun), sub: W.noneSub, progress: null, main: W.save, second: null, id: null };
+  const st = c.stretch ?? null;
+  const what = st ? stretchWords([st.from, st.to], st.total, c.noun).range : corridorPartWords(c);
+  const bytes = c.state === "kept" ? c.bytes : c.of;
+  const sub = W.sub(CORRIDOR_SAVE_WORDS.details[c.detail].name, bytes ? megabytes(bytes) : null);
+  const again = c.km === null ? W.save : W.saveAnother;
+  if (c.state === "downloading" || c.state === "waiting-wifi")
+    return { ...base, state: "saving", line: W.saving(what, Math.round((c.progress ?? 0) * 100)), sub, progress: c.progress ?? 0,
+             main: again, second: { label: W.stop, action: "stop" }, id: c.id };
+  if (c.state === "failed")
+    return { ...base, state: "failed", line: W.failed(what), sub, progress: null, main: W.retry,
+             second: { label: W.remove, action: "remove" }, id: c.id };
+  return { ...base, state: "saved", line: W.saved(what), sub, progress: null, main: again,
+           second: { label: W.remove, action: "remove" }, id: c.id };
+}
+
+/** (T1505) Sharper saved satellite. MEASURED (2026-12-05): a region of z16 alone loads nothing, so no build saves past z15
+ *  today. The "Sharpest" level's size is an ESTIMATE until measured: z16 has 4 times z15's tiles, and z15 is about 4/5 of
+ *  the z14-15 band's bytes, so z16 adds about 4 x 0.8 = 3.2 times Close-up's z14-15 band. */
+const SHARPEST_EXTRA_OF_BAND = 3.2;
+
+export const CORRIDOR_SHARP_WORDS = {
+  /** A: said under the pictures, plainly */
+  lessSharp: "Saved photos are less sharp than the online map. With internet, the map shows the sharp online photos.",
+  /** B, C: the sharper level */
+  sharpest: { name: "Sharpest", note: "Rocks, logs and single trees" },
+  /** B, C: its size is not measured yet */
+  guess: (size: string) => `about ${size} (a guess)`,
+} as const;
+
+/** (T1505 B, C) The Sharpest level's bytes for a part, an ESTIMATE: Close-up's own, plus its z14-15 band times
+ *  `SHARPEST_EXTRA_OF_BAND`. */
+export function sharpestBytes(closeup: CorridorEstimate, standard: CorridorEstimate): number {
+  return closeup.bytes + Math.round(Math.max(0, closeup.bytes - standard.bytes) * SHARPEST_EXTRA_OF_BAND);
+}

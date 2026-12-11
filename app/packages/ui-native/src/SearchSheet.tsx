@@ -38,6 +38,7 @@
  *  - a town is a question about the ground, not a water: its row says so, in its colour (`palette.place`).
  */
 import { useEscapeCloses } from "./escapeCloses";
+import { useProposalLook } from "./proposalLook";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, View, useWindowDimensions } from "react-native";
 import { FlatList, GestureDetector, usePanGesture, type PanGestureConfig } from "react-native-gesture-handler";
@@ -194,7 +195,9 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
    */
   useEscapeCloses(open && panel !== null, onClose);
 
-  const rows = open ? sheetRows(pick, session, recents) : [];
+  // (0.12.1 proposal, T1482) today's look reads no point: its rows are left out
+  const pointLook = useProposalLook("t1482");
+  const rows = open ? sheetRows(pick, session, recents).filter((r) => pointLook !== "today" || (r.key !== "pth" && r.key !== "pt")) : [];
   // (T858) the highlighted stop kept in view: scrolled to where it is drawn, or (not drawn yet) to its row
   const rowsNow = useRef(rows);
   rowsNow.current = rows;
