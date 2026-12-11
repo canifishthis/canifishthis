@@ -50,6 +50,8 @@ def _gz(tmp_path, lines):
     [{"entry_id": "a", "rule_id": "r", "sections": ["1", "3"], "trib": []},
      {"entry_id": "a", "rule_id": "r", "sections": ["2"], "trib": []}],                      # one rule split, behind
     [{"entry_id": "a", "rule_id": "r", "sections": ["1"], "trib": ["9"]}],                   # trib not bound
+    [{"entry_id": "a", "rule_id": "r", "sections": ["1", "2"], "trib": ["2", "9"]}],         # (T1530) one trib not bound
+    [{"entry_id": "a", "rule_id": "r", "sections": ["1", "3", "2"], "trib": []}],            # (T1530) out of order late
 ])
 def test_the_same_refusals(tmp_path, lines):
     p = _gz(tmp_path, lines)
