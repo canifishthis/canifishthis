@@ -25,3 +25,4 @@ What to do:
 
 ## Owner
 - [x] 2026-12-10 — Season block head (Q14: A name then answer / B two columns / C answer first) → "A is best but none of them feel polished". A's layout; a more polished look of it comes in round 2.
+- [x] 2026-12-10 — Block head finishes (Q34, round 2: A name as heading / B small grey label / C answer on a band) → "maybe the big open or closed could live inline with the calendar? also if a calendar only has a single type (only closed or only open) then it doesnt need a legend because the big text says it. use these ideas to try again i didnt like any you sent". None; round 3 puts the big Open/Closed on the calendar line and drops the legend when the bar has one kind only.

@@ -27,3 +27,4 @@ reading's words, ~L90), `app/packages/core/src/basinDays.ts` (L25). Related: T13
 
 ## Owner
 - [x] 2026-12-10 — Best-day card (Q7, A score tiles / B a row per day / C bars by score) → "A but the description sunder your selection should be a lot better formatted it should be a nice modern looking info pane." A; the reading card under the tiles gets new looks in round 2.
+- [x] 2026-12-10 — Day info pane (Q31, round 2: A summary + rows / B stat tiles / C sections with a header band) → "summary +row is good make sure it is compatible in future with fish predictions too (knowledge on what makes a good day)". A; built so a later fish prediction (what makes a good day) can feed the same pane.
