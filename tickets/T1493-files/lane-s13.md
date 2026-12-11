@@ -107,3 +107,35 @@ parallel passes). D3: an atlas byte-identical by content now reuses clim, facts,
 Next, each needs the owner's word (a process pool, as A6): the trout and card checks of `card_check` (~4 min) and
 `answers` split across processes; the per-zoom tile prep (layer copy + stream smoothing, ~6 min) in processes; A6
 for the braid sweeps. Second review (Opus): no blockers; nits fixed or recorded in the PR.
+
+## A5 (owner 2026-12-11, after #817: "A5 only")
+
+The question offered deliver/tiles process pools, all pools incl. A6, stop, or A5. The owner picked A5 only: no
+process pools.
+
+A5: the area-cut gate (read-only, ~2 min) runs in a forked child (`pipeline/atlas/forked.py`). The child starts
+after membership, beside management units, the registry and MU sets, and is joined before `write_graph`. Its
+inputs are read in the parent; its words print and its SystemExit raises at the join, so a failed gate still leaves no
+graph.pkl. A child that ends any other way (another exception, a signal): the parent runs the gate itself. The child
+leaves by `os._exit`, because the parent's atexit hook removes the recorder's trace directory.
+
+Proof (`side-s13-a5`, atlas from 8e7469ad2 against side-s13-base): 36 of 38 files sha256-equal, including
+area_cut_gate.json. graph.pkl is equal by content. small_loops.json is equal but for the checkout path. The code
+record (`graph.pkl.meta.json` `code`) loses nothing. Config and packages are equal. The modules are base's 109 plus
+`forked.py` and `reach/water_kind.py` (which `extent.py` imports since #817). The hashes differ only for files #817
+or A5 changed. The gate's step time went from 122-145 s to 0.4 s. Atlas CPU was 2216 s (user+sys), against 4112 s for main b975dfeee.
+
+Second review (Opus) found four problems; f79c58938 fixes three of them:
+- **Memory:** the child copies the pages the gate touches (reference counts). The garbage collector is now frozen at
+  the fork until the join, so no collection pass adds copies. Group peak (heavy.sh samples): 29-30 GB with the child,
+  25 GB without; the limit is 48 GB.
+- **A build that fails before the join:** the child is killed and reaped, so it does not outlive the build or write
+  into a dead build's out folder.
+- **A hung child:** the join waits at most 30 minutes, then kills the child and runs the gate in place.
+- **Not fixed, a known change:** when the gate fails, a few files (`close_pairs.json`, the MU fallback file,
+  `registry.json`, the section handles) are now written before the build stops. graph.pkl and COMPLETE.json are still
+  not written, so a failed build still cannot be promoted.
+
+Proof again (`side-s13-a5r`, atlas from f79c58938 against side-s13-base): 36 of 38 files sha256-equal, graph.pkl
+equal by content, small_loops.json equal but for the path. The code record has the same counts as 8e7469ad2. Gate
+step 0.6 s. Atlas 46m37 real, CPU 2564 s.
