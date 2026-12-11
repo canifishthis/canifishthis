@@ -67,3 +67,6 @@ on a test build. Severity: cost guard. Size: M. Owner: the marks, a yes on the k
   and new offline saves (useCorridorSave) off.
 - Privacy page (`app/tools/seo/html.ts`) and `docs/app-integration/store/privacy-labels-draft.md` say what the id is and why (W69 sensitive).
 - Not done: deleting the Mapbox token is not seen by the app (pull step 3 first so the notice shows); staging deploy and emulator proof.
+
+- [x] 2026-12-11 — Q1 (which id, step 2, which month) → "existing id" (A: the app's existing install id; UTC month as built; step 2 as built). His follow-up, verbatim: "question how will they be removed after removing app? basically need to keep track of monthly users and also installs? or do we just each month give people access on a by deman dbasis idk"
+  - Answer: the count is per month (a phone that stops opening the map drops out the next month; month markers are deleted after 3 months), and the seen-install record exists only for step 2 and ages out after 400 days unused, so an uninstall needs no removal.
