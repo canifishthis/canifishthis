@@ -32,3 +32,8 @@ One review agent over all four diffs (owner words + diffs), fixes, `make pr` / `
   Privacy (tools/seo/html.ts) + privacy-labels-draft changed: owner signs; Play data-safety file lives outside the
   repo (owner hand step). Not done: staging deploy, emulator proof, token-deletion detection (needs lane A's file).
   Owner Qs pending (batch with lane C): Q1 existing id vs new id; Q2 unseen install at step 2; Q3 UTC month.
+- 12-11: lane C done (9b13a7f65 62af8005e a8b90e14c f6f426e03 05c12a961): T1462 built, T1000 T931 T1301 T1246 T862
+  done, RULINGS +10 rows (E37-E43 T23 K11 P60). Owner answers (asked ~same time): T1386 existing id (UTC); T1052 hold
+  the wait (lane C building); T790-3 last 5 T708 readings: he restates them (show him the paraphrases); T790-9: all 7
+  links held, he wants the city streams transformed once into a clean form (tribs as unnamed streams like FWA) and
+  to look on a map: new ticket (lane C claiming). His question on uninstall answered (monthly count ages out).
