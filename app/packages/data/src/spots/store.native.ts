@@ -190,6 +190,11 @@ export function openPushStore(): { read(): string | null; write(text: string): v
   return fileStore("push-token.json");
 }
 
+/** (T1386) The Mapbox usage switch's last answer from our worker ({step, admitted, at}), a small file of its own: an offline phone keeps it. */
+export function openMapGuardStore(): { read(): string | null; write(text: string): void } {
+  return fileStore("map-guard.json");
+}
+
 /** (T254) The Data setting for low-bandwidth mode ("auto" | "on" | "off"), a small file of its own. */
 export function openDataModeStore(): { read(): string | null; write(text: string): void } {
   return fileStore("low-data.txt");

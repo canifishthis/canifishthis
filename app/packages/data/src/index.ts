@@ -60,3 +60,5 @@ export { openProbe } from "./openProbe";
 export { followSavedItems } from "./savedIds";
 // (T234) phone-only notifications: gauge alerts and new data ready, the settings kept on the phone, the background check
 export * from "./notify";
+// (T1386) the Mapbox usage guard: the install's start asked of our worker, the last answer kept
+export { createMapGuard } from "./mapguard/guard";

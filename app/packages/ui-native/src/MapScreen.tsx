@@ -12,6 +12,8 @@ import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { LAB_ON, MAP_GEOMETRY, Map, type Camera, type MapProps, type TileEndpoints } from "@app/map";
 import { DeveloperModal } from "./DeveloperModal";
+import { useHeldStep } from "./heldMap";
+import { PausedMap } from "./PausedMap";
 import { ModalBack } from "./ModalBack";
 import type { MenuInfo } from "./menu/MenuHost";
 import { mapError, useBackLayer, useLayoutClass, type MyLocation } from "@app/ui";
@@ -136,16 +138,18 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   const [cornerHeight, setCornerHeight] = useState<number | undefined>(undefined);
   // (T1212) the web map's + / −: wide windows only; a phone pinches and double-taps (the phone app's map draws none at all)
   const zoomButtons = zoomButtonsShown(useLayoutClass());
+  // (T1386) the owner's Mapbox switch: the paused card where the map would be
+  const held = useHeldStep();
   return (
     <View ref={coachTarget} collapsable={false} style={{ flex: 1, backgroundColor: palette.tint }}>
-      <Map at={at} theme={theme} me={me ? { on: me.on, fix: me.fix, following: me.following, centre: me.centre, zoom: me.zoom, onRelease: me.release } : null} view={view} modes={modes} groups={groups} hide={hide} show={show}
+      {held ? <PausedMap palette={palette} step={held} /> : <Map at={at} theme={theme} me={me ? { on: me.on, fix: me.fix, following: me.following, centre: me.centre, zoom: me.zoom, onRelease: me.release } : null} view={view} modes={modes} groups={groups} hide={hide} show={show}
            initial={camera}
            onPressFeature={onPressFeature} onPressStart={onPressStart} onPressObstacle={onPressObstacle} onPressNotFishing={onPressNotFishing} onPressGauge={onPressGauge} onMoved={onMoved} onMapPoint={onMapPoint} onLongPress={onLongPress}
            highlight={highlight} inSeason={inSeason} pins={pins} spots={spots} insetTop={insetTop} cornerHeight={cornerHeight} cornerButton={cornerButton} insetBottom={insetBottom} insetLeft={insetLeft}
            zoomButtons={zoomButtons} onOpenLink={openLink} useBackLayer={useBackLayer} modalBack={ModalBack} water={water} waterLine={waterLine} selection={selection} focus={focus} near={near} marks={marks} onPressMark={onPressMark} marker={marker} status={status} standing={standing} lakes={lakes} salmon={salmon} method={method} issue={issue} halves={halves} runs={runs}
            gauges={gauges}
            onVisible={onVisible} onDepthFine={onDepthFine} onError={onError ?? mapError} fit={fit} basemap={basemap} onImageryError={onImageryError} corridors={corridors} stretch={stretch}
-           onRegion={onRegion} onDrawn={onDrawn} lookKey={lookKey} onLookDrawn={onLookDrawn} onOpenLab={LAB_ON && developer ? () => setDevOpen(true) : undefined} />
+           onRegion={onRegion} onDrawn={onDrawn} lookKey={lookKey} onLookDrawn={onLookDrawn} onOpenLab={LAB_ON && developer ? () => setDevOpen(true) : undefined} />}
       {LAB_ON && developer && (
         <DeveloperModal open={devOpen} theme={theme} palette={palette} info={developer.info} release={developer.release}
                         onClose={() => setDevOpen(false)} />

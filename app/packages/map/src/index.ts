@@ -10,6 +10,8 @@
  * style spec can express belongs in the style, not here.
  */
 export { Map } from "./Map";
+/** (T1386) the owner's Mapbox usage switch, as the map and the screens around it read it (provided by apps/mobile) */
+export { MapGuardContext, useMapGuard, type MapGuardState } from "./guard";
 export { MapDepthUnitContext } from "./depth-unit";
 export type { MapProps, Camera, MapSpots, MapStretch } from "./map-props";
 export { type TileEndpoints, type ReadRange } from "./endpoints";

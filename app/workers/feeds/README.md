@@ -6,6 +6,10 @@ notices (`src/dfo/`), the province's in-season changes (`src/inseason.ts`), the 
 daily backup (`src/backup.ts`), status (`GET /status`, `src/status.ts`) and email notifications (`src/events.ts`). The
 Python twins it is held to are `pipeline/gauges/feed/publish.py` and `pipeline/regs/dfo_salmon/live.py` (`parity/`, `test/`).
 
+- Mapbox usage guard (T1386, `src/mapguard.ts`): `POST /map/start {id}` (the phone's random install id) counts distinct installs
+  per UTC month; the hourly cron (`20 * * * *`) tells the owner at 25 / 50 / 75 % of Mapbox's free 25,000; the owner's switch
+  needs no release: `curl -sS -X POST -H "Authorization: Bearer $RUN_TOKEN" "<worker>/run/mapguard?step=N"` (0 on, 1 satellite and
+  offline saves off, 2 new installs get no map, 3 all phone maps paused; no `step` only reads the count).
 - Entry: `src/index.ts` (fetch handler: `POST /run/gauges|dfo|inseason` with the bearer run token; scheduled handler: the
   `[triggers]` crons in `wrangler.toml`). Dev: `pnpm exec wrangler dev -c wrangler.toml` (`package.json` `dev`).
 - Reads: R2 (`BUCKET`, the staging or production bucket) for `private/feeds/*` state and `feeds/live/clim.json`; the upstream

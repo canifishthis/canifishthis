@@ -35,6 +35,7 @@ import { FLOOD_WEIGHTS } from "./gauges/change";
 import { STATION_LIST } from "./gauges/liveness";
 import { neverSeen } from "./gauges/publish";
 import { READING_MAX_AGE_HOURS } from "../../../packages/core/src/gauge-policy.generated";
+import { checkMapGuard, handleMapStart, purgeMapGuard, runMapGuard } from "./mapguard";
 import { checkToken, dispatchOnce, OVERDUE_MS, unfinished, type Dispatch, type DispatchEnv } from "./dispatch";
 import { checkRunTiming, checkSourceRefresh } from "./runtiming";
 import { dfoAnswersChanged, handlePush, newRelease, purgePushTokens, PUSH_TOKEN_MAX_AGE_DAYS, pushMissing, PUSH_CARRY_KEY, PUSH_STATUS_KEY, sendWake, wakePhones, wakeReason, writePushFailure, type PushEnv } from "./push";
@@ -721,7 +722,9 @@ async function purge(env: Env, now = new Date()) {
   const limits = await purgeLimits(env.BUCKET, now);
   // (T1116) push tokens not registered again for PUSH_TOKEN_MAX_AGE_DAYS (privacy page)
   const pushTokens = await purgePushTokens(env.BUCKET, now);
-  const out = { ...r, ok: r.ok && limits.ok && crashes.ok && testReports.ok && pushTokens.ok, limits, crashes, testReports, pushTokens };
+  // (T1386) map-start markers older than 3 months and install ids not seen for 400 days (privacy page)
+  const mapGuard = await purgeMapGuard(env.BUCKET, now);
+  const out = { ...r, ok: r.ok && limits.ok && crashes.ok && testReports.ok && pushTokens.ok && mapGuard.ok, limits, crashes, testReports, pushTokens, mapGuard };
   try {
     await env.BUCKET.put(RETENTION_STATUS_KEY, JSON.stringify(out), { httpMetadata: { contentType: "application/json", cacheControl: "no-store" } });
   } catch (e) { console.error(JSON.stringify({ job: "purge-reports", statusError: String(e) })); }
@@ -737,11 +740,21 @@ async function purge(env: Env, now = new Date()) {
       text: `The daily deletion of yesterday's rate-limit counters (salted address hashes; the privacy page keeps them "for a day's counting") failed (${limits.deleted} deleted, ${limits.failed} not): ${limits.error}\n\nRetry: POST /run/purge-reports on the feeds worker (Bearer RUN_TOKEN).` }]),
     ...(pushTokens.ok ? [] : [{ key: `push-token-purge:${day}`, kind: "health" as const, title: `Push token purge ${day} failed`, urgent: false, at: r.at,
       text: `The daily deletion of push tokens not registered again for ${PUSH_TOKEN_MAX_AGE_DAYS} days (privacy page) failed (${pushTokens.deleted} deleted, ${pushTokens.failed} not): ${pushTokens.error}\n\nRetry: POST /run/purge-reports on the feeds worker (Bearer RUN_TOKEN).` }]),
+    ...(mapGuard.ok ? [] : [{ key: `mapguard-purge:${day}`, kind: "health" as const, title: `Map-guard purge ${day} failed`, urgent: false, at: r.at,
+      text: `The daily deletion of map-start markers older than 3 months and install ids not seen for 400 days (privacy page) failed (${mapGuard.deleted} deleted, ${mapGuard.failed} not): ${mapGuard.error}\n\nRetry: POST /run/purge-reports on the feeds worker (Bearer RUN_TOKEN).` }]),
   ]);
   console.log(JSON.stringify({ job: "purge-reports", ok: out.ok, deleted: r.deleted, kept: r.kept, failed: r.failed, limits: { deleted: limits.deleted, failed: limits.failed },
     crashes: { deleted: crashes.deleted, failed: crashes.failed }, testReports: { deleted: testReports.deleted, failed: testReports.failed },
     pushTokens: { deleted: pushTokens.deleted, kept: pushTokens.kept, dated: pushTokens.dated, unreadable: pushTokens.unreadable, failed: pushTokens.failed }, told }));
   return out;
+}
+
+/** (T1386) the hourly Mapbox usage check: the month's distinct phone installs counted, a mark reached told once */
+async function mapGuard(env: Env, now = new Date()) {
+  const r = await checkMapGuard(env.BUCKET, now, (events) => tell("mapguard", env, now, events));
+  console.log(JSON.stringify({ job: "mapguard", ...r }));
+  if (!r.ok) console.error(JSON.stringify({ job: "mapguard", error: r.error }));
+  return r;
 }
 
 /** (T178) where the last monthly model score is kept (GET /status shows it) */
@@ -811,11 +824,12 @@ async function runTimingCheck(env: Env, now = new Date()): Promise<{ ok: boolean
 }
 
 /** (T431) which job a cron string starts: its minute field names it (wrangler.toml [triggers]; test/scheduled.test.ts). */
-export function cronJob(cron: string): Job | "backup" | "skill" | "runtiming" | "dfo-retry" {
+export function cronJob(cron: string): Job | "backup" | "skill" | "runtiming" | "dfo-retry" | "mapguard" {
   if (cron.startsWith("25 ")) return "backup";   // + the report purge
   if (cron.startsWith("50 ")) return "dfo-retry"; // (T851) hourly: a failed DFO run's regions again, only when one is due
   if (cron.startsWith("55 ")) return "skill";
   if (cron.startsWith("40 ")) return "runtiming";
+  if (cron.startsWith("20 ")) return "mapguard"; // (T1386) hourly: the month's Mapbox phone users counted, the marks told
   return cron.startsWith("15 ") ? "dfo" : cron.startsWith("45 ") ? "inseason" : "gauges";
 }
 
@@ -843,6 +857,15 @@ export default {
     if (url.pathname === "/push/register" || url.pathname === "/push/unregister") {
       if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: { Allow: "POST" } });
       return handlePush(req, env, url.pathname === "/push/register" ? "register" : "unregister");
+    }
+    // (T1386) the Mapbox usage guard: a phone's map start (public, rate-limited, stored private) and the owner's switch
+    if (url.pathname === "/map/start") {
+      if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: { Allow: "POST" } });
+      return handleMapStart(req, env);
+    }
+    if (url.pathname === "/run/mapguard" && req.method === "POST") {
+      if (!authed(req, env)) return new Response("Forbidden", { status: 403 });
+      try { return await runMapGuard(env.BUCKET, url); } catch (e) { return Response.json({ ok: false, error: String((e as Error)?.message ?? e) }, { status: 500 }); }
     }
     if (url.pathname === "/run/push" && req.method === "POST") {
       // (T739) one wake to every registered phone now (a test after the secrets are set); the result as /status shows it
@@ -994,6 +1017,7 @@ export default {
     if (job === "backup") { ctx.waitUntil(Promise.allSettled([backup(env), purge(env)])); return; }
     if (job === "skill") { ctx.waitUntil(skill(env)); return; }
     if (job === "runtiming") { ctx.waitUntil(runTimingCheck(env)); return; }
+    if (job === "mapguard") { ctx.waitUntil(mapGuard(env)); return; }
     if (job === "dfo-retry") {
       ctx.waitUntil(dfoRetry(env).then((r) => console.log(JSON.stringify({ job: "dfo-retry", ...r })),
                                      (e) => console.error(JSON.stringify({ job: "dfo-retry", error: String((e as Error)?.stack ?? e).slice(0, 500) }))));

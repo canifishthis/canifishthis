@@ -148,9 +148,13 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
       + "for a day’s counting. The token is deleted when you turn notifications off, or when Apple tells me it no longer works. "
       + "From version 0.10.0, the app sends the token only while this phone lets it show notifications and at least one is on; if you turn notifications off for the app in the phone’s settings, the app tells my server to delete the token the next time you open it. A token the app has not sent again for 30 days is deleted (the app sends it again about once a week when you open it), and it is not used after those 30 days. "
       + "It is not linked to you or to an account and is not backed up.");
-    expect(text(pv.html)).toContain("The app sends me three things: a problem report, only when you press Send; unless you switch "
-      + "it off, a short error report when the app itself fails; and, on an iPhone with notifications on, a push token so I can "
-      + "tell the app to check for new data.");
+    expect(text(pv.html)).toContain("The app sends me four things: a problem report, only when you press Send; unless you switch "
+      + "it off, a short error report when the app itself fails; on an iPhone with notifications on, a push token so I can "
+      + "tell the app to check for new data; and, in the phone app, its random install id each time the app starts or comes back to the front, "
+      + "so I can count installs and keep Mapbox’s cost in check (see Counting map users).");
+    // (T1386) the install id's use, said whole: what is asked, kept, and for how long
+    expect(text(pv.html)).toContain("It is kept in its own store, apart from reports, error records and email addresses, and I do not join them.");
+    expect(text(pv.html)).toContain("A month’s list of which installs asked is deleted after 3 months, and an install’s hash is deleted when that install has not asked for 400 days.");
     // (T1122) the owner's words 2026-12-08: Mapbox's own part, and what works offline
     expect(text(pv.html)).toContain("Satellite imagery needs the internet, except areas you save for offline use. The phone app's map is made by Mapbox. Each time the map opens, the app tells Mapbox, with a random number for this install, so Mapbox can count its users. Mapbox's own location data collection is turned off. Saving a satellite area for offline use downloads it from Mapbox.");
     expect(text(pv.html)).not.toContain("Imagery is shown only while online");

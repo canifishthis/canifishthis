@@ -71,6 +71,7 @@ SITE_ORIGIN = "https://staging.canifishthis.ca"
 #                  regions again until read, at most 12 tries after a regular run (T851; src/index.ts `dfoRetry`)
 #   :25 backup   daily 09 UTC (T246)
 #   :55 model score  monthly, the 1st at 10:55 UTC (02:55 PST): CLEVER vs COFFEE on the month that closed (T178)
+#   :20 Mapbox guard hourly: distinct phone installs that started a map this UTC month, told at 25 / 50 / 75 % of the free 25,000 (T1386; src/mapguard.ts)
 #   :40 run timing   weekly, Monday 10:40 UTC: a newer NuSEDS, or kept sources 30 days old (T485 step 3), starts feeds-runtiming.yml (T412; src/runtiming.ts)
 # HYDAT (a new release, asked once a day) and ECCC roster drift are checked inside the gauge run — no cron of their own.
 # Status: GET /status on the worker; stale = no success for 2.5 cadences (gauges 30 min by day, 60 min at night).
@@ -86,5 +87,6 @@ crons = [
   "25 9 * * *",                  # T246: the daily backup (02:25 PDT), src/backup.ts
   "55 10 1 * *",                 # T178: the monthly model score (reports only), src/gauges/score.ts
   "40 10 * * 1",                 # T412: the weekly run-timing source check (NuSEDS), src/runtiming.ts
+  "20 * * * *",                  # T1386: hourly, the month's Mapbox phone users counted; 25 / 50 / 75 % of 25,000 told (src/mapguard.ts)
   "50 * * * *",                  # T851: hourly, the DFO regions the last run could not read (only when retry.json says so)
 ]

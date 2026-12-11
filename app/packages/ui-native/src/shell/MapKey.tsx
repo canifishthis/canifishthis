@@ -26,6 +26,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { KEY_WORD_MIN_WIDTH, MAP_KEY } from "@app/core";
 import { useBackLayer } from "@app/ui";
+import { useHeldStep } from "../heldMap";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import { LegendRows } from "../Chrome";
@@ -62,6 +63,7 @@ export function noteMapTap(): void { for (const f of [...mapTapped]) f(); }
  * phone or a tablet it starts closed and is the transient card it was. The default is read when the foot mounts.
  */
 export function useMapKey(desktop = false): { open: boolean; toggle: () => void } {
+  const held = useHeldStep() !== null;   // (T1386) a held map has no key
   const [open, setOpen] = useState(desktop);
   const close = useCallback(() => setOpen(false), []);
   useBackLayer(open && !desktop, close);
@@ -70,7 +72,7 @@ export function useMapKey(desktop = false): { open: boolean; toggle: () => void 
     mapTapped.add(close);
     return () => { mapTapped.delete(close); };
   }, [open, desktop, close]);
-  return { open, toggle: () => setOpen((o) => !o) };
+  return { open: open && !held, toggle: () => setOpen((o) => !o) };
 }
 
 /** What a class shown alone says on the chip (T377): its key words and colour; null while every class is drawn. */
@@ -112,11 +114,14 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
   /** every class again (the isolate cleared) */
   onShowAll?: () => void;
 }) {
+  const held = useHeldStep() !== null;
   const colours = lead?.length === 3 ? lead : keyBarColours(palette);
   // (T1498) the word "Key" beside the bars, in ink (never the accent), from a 360 px window up; under it the bars stand alone (the word would wrap the picker)
   const wide = useWindowDimensions().width >= KEY_WORD_MIN_WIDTH;
   // open reads as ON: a thick accent frame (the picker's on colour; a fill would hide bars of the key's own colours)
   const ink = isolated ? palette.ink : palette.accent;
+  // (T1386) the owner's Mapbox switch holds the map: the paused card is drawn, and it hides the Key
+  if (held) return null;
   return (
     <>
       <Pressable testID="map-key-chip" accessibilityRole="button"

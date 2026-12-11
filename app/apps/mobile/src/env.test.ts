@@ -102,6 +102,15 @@ describe("pushUrlFor (T739)", () => {
   });
 });
 
+describe("mapGuardUrlFor (T1386)", () => {
+  it("is the report worker's /map/start; none without a report address", async () => {
+    const { mapGuardUrlFor, reportUrlFor } = await import("./env");
+    expect(mapGuardUrlFor(reportUrlFor("staging"))).toBe("https://bc-fishing-feeds-staging.horvath-dawson.workers.dev/map/start");
+    expect(mapGuardUrlFor(reportUrlFor("production"))).toBe("https://feeds.canifishthis.ca/map/start");
+    expect(mapGuardUrlFor(reportUrlFor("production", "off"))).toBeNull();
+  });
+});
+
 describe("crashUrlFor (T242)", () => {
   it("is the report worker's /crash; none where there is no report address; the override wins", async () => {
     const { crashUrlFor, reportUrlFor } = await import("./env");

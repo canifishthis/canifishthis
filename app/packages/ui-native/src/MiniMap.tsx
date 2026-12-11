@@ -10,6 +10,8 @@
 import type { SectionKey } from "@app/core";
 import { Platform, View, type GestureResponderEvent } from "react-native";
 import { Text } from "./Text";
+import { useHeldStep } from "./heldMap";
+import { PausedMap } from "./PausedMap";
 import { Map, type Camera, type MapProps, type TileEndpoints } from "@app/map";
 import { mapError } from "@app/ui";
 import { TYPE } from "./type";
@@ -74,13 +76,15 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
   const shield = { ...swipeShield, onTouchStart: (e: GestureResponderEvent) => { swipeShield.onTouchStart?.(); scrollHold.onTouchStart?.(e); } };
   // (T508) in a held pane (a water's Conditions view opened over the map), the pane waits for this map to draw
   const onDrawn = usePaneMap();
+  // (T1386) the owner's Mapbox switch: the paused card where the map would be
+  const held = useHeldStep();
   return (
     <View {...shield} style={[style ? null : { height },
                   { backgroundColor: palette.tint, overflow: "hidden" }, OWN_TOUCHES, style]}>
-      <Map at={at} theme={theme} view={view} initial={camera} standing={standing}
+      {held ? <PausedMap palette={palette} step={held} /> : <Map at={at} theme={theme} view={view} initial={camera} standing={standing}
            highlight={highlight} marker={marker} pins={pins} bare={bare} groups={groups}
            basemap={basemap} trace={trace} zoomControls={zoomControls} waterLine={waterLine} modes={modes} lakes={lakes} creditsChip={creditsChip} info={info}
-           onDrawn={onDrawn} onError={onError} lockTo={lockTo} veil={veil} />
+           onDrawn={onDrawn} onError={onError} lockTo={lockTo} veil={veil} />}
       {hint && (
         <View style={{ position: "absolute", left: 12, bottom: 12, borderRadius: palette.r.pill,
                        paddingVertical: 7, paddingHorizontal: 13,

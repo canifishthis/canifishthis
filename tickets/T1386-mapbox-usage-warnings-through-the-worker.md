@@ -1,10 +1,10 @@
 # T1386 — Mapbox usage warnings through the feeds worker, long before any charge (after the trial)
 
-Status: OPEN — 0.12.1 (owner 2026-12-11 put it in scope and picked the design; see Owner)
+Status: IN REVIEW — 0.12.1; left (Claude): staging deploy + fake-count run, emulator proof of the switch; owner: see ## Owner (sign the privacy page); the picked look (PausedMap) is wired
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1386 | Mapbox usage warnings through the feeds worker, long before any charge (after the trial) | OPEN — after T1155, only on a go | — | after the trial: find what usage Mapbox lets a program read, then the worker's check and its warnings to the owner |
+| T1386 | Mapbox usage warnings through the feeds worker, long before any charge (after the trial) | IN REVIEW — 0.12.1 | feat/T1386-mapbox-usage-guard | review, staging deploy + fake-count run, emulator proof of the switch, owner signs the privacy page |
 
 Source: owner 2026-12-03, in the T1155 chat, verbatim: "we need to make sure we build in protections for over usage
 that would notify me long before through the worker. this is an after trial task". Related: T1155 (the trial and its
@@ -32,6 +32,7 @@ on a test build. Severity: cost guard. Size: M. Owner: the marks, a yes on the k
 
 ## Owner
 
+- [ ] 2026-12-11 — Sign the new privacy page section "Counting map users" and the store data-safety purpose (W69).
 - [x] 2026-12-11 — How the worker counts map users (Mapbox has no usage API a program can read): ticks with no id /
   a random install id / ticks with lower marks → "Random install id". So the privacy policy and the store data-safety
   answers change (a sensitive change, W69). Marks stay at the 25 / 50 / 75 % default.
@@ -54,3 +55,24 @@ on a test build. Severity: cost guard. Size: M. Owner: the marks, a yes on the k
 ## Built
 2026-12-11, PR T1413-picked-looks: the card is `PausedMap` (ui-native, exported; `step: 2 | 3`), words
   `PAUSED_MAP_WORDS` in core, tests. Not wired in: the state and the MapScreen / water-page wiring belong to the worker lane.
+
+2026-12-11, lane D: `PausedMap` wired (step 2 card for an install with none, step 3 for everyone) on every phone map (`MapScreen`, `MiniMap`); the Key chip and the Runs species legend are hidden while held; the placeholder `MapHeldNotice` and its words are gone.
+
+## Work notes (2026-12-11, lane D)
+
+- Worker `app/workers/feeds/src/mapguard.ts`: `POST /map/start {id}` (install id = the app's existing random one, 16 hex) counts
+  distinct installs per UTC month (salted hash markers, REPORT_SALT required: no salt = 503); hourly cron `20 * * * *` tells the
+  owner at 25 / 50 / 75 % of 25,000 through the outbox (email, else FEED_NOTIFY_URL), once per mark per month; the switch is
+  `POST /run/mapguard?step=0..3` (Bearer RUN_TOKEN, no release). Kept: id hash + month; markers 3 months, ids 400 days unused; never backed up.
+- App: `@app/core` mapGuard (steps, words), `@app/data` createMapGuard (asks, keeps the last answer), `apps/mobile` MapGuardRoot,
+  `@app/map` guard context + `Map.native.tsx` (held: no Mapbox view made; `MapScreen` / `MiniMap` show `PausedMap` through `useHeldStep`, the Key chip and the Runs species buttons hide). Step 1 turns satellite (useMapColouring)
+  and new offline saves (useCorridorSave) off.
+- Privacy page (`app/tools/seo/html.ts`) and `docs/app-integration/store/privacy-labels-draft.md` say what the id is and why (W69 sensitive).
+- Not done: deleting the Mapbox token is not seen by the app (pull step 3 first so the notice shows); staging deploy and emulator proof.
+
+- [x] 2026-12-11 — Q1 (which id, step 2, which month) → "existing id" (A: the app's existing install id; UTC month as built; step 2 as built). His follow-up, verbatim: "question how will they be removed after removing app? basically need to keep track of monthly users and also installs? or do we just each month give people access on a by deman dbasis idk"
+  - Answer: the count is per month (a phone that stops opening the map drops out the next month; month markers are deleted after 3 months), and the seen-install record exists only for step 2 and ages out after 400 days unused, so an uninstall needs no removal.
+
+## Known limit (review 2026-12-11)
+
+The worker takes any well-formed id from anyone, so someone can post random ids: up to 5,000 asks an address a day and 1,500 NEW installs a day from everyone (the cap marks the day and tells the owner "new map installs"). That can fake a 25 % mark in about 4 days, or fill a day's cap so real new installs are refused for that day (they ask again; a phone that has shown the map keeps it). If a mark looks wrong: read the count with `POST /run/mapguard` (no step), look at the day's new-install cap warning and at `private/mapguard/months/<month>/` growth per day, and do NOT pull step 2 or 3 on a count that jumped in one day. The count is also an upper count: it counts installs that asked (app start or return to front), not only those that opened the map, so it can sit above Mapbox's own number. Saved offline satellite areas stay viewable at step 1 and up; only NEW saves stop.
