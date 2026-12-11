@@ -326,6 +326,66 @@ def test_law_drops_a_word_named_key_only_where_it_holds_words():
     assert WD.law({"when": {"act": "keep"}, "t": [{"r": 1}]}, keys) == {"when": {"act": "keep"}, "t": [{"r": 1}]}
 
 
+def _law_plain(v, text_keys):
+    """`law` as it was before T1530 N6 (one call per value): the reference the fast paths are held to."""
+    if isinstance(v, dict):
+        return {k: _law_plain(x, text_keys) for k, x in v.items() if not (k in text_keys and WD._words(x))}
+    if isinstance(v, list):
+        return [_law_plain(x, text_keys) for x in v]
+    return v
+
+
+def test_law_fast_paths_equal_the_plain_walk():
+    """(T1530 N6) the leaf and all-leaf-list fast paths give the plain walk's value: same keys in the same order, same
+    leaves of the same types (a subclass of str / int / dict / list goes the plain way), the same digest."""
+    import collections
+    import enum
+    import random
+
+    class Num(enum.IntEnum):
+        A = 1
+
+    class Words(str):
+        pass
+
+    keys = frozenset({"t", "when", "label"})
+    rng = random.Random(1530)
+    leaves = [0, 7, -3, 1.5, True, False, None, "x", "Apr 1", Num.A, Words("w"), (1, "a"), ("t", ["u"])]
+
+    def value(depth):
+        roll = rng.random()
+        if depth > 4 or roll < 0.35:
+            return rng.choice(leaves)
+        if roll < 0.55:
+            return [rng.choice(leaves) for _ in range(rng.randrange(0, 6))]       # a list of leaves only
+        if roll < 0.7:
+            return [value(depth + 1) for _ in range(rng.randrange(0, 4))]
+        if roll < 0.75:
+            return ["a", "b"] if rng.random() < 0.5 else []                     # words
+        d = collections.OrderedDict() if roll < 0.8 else {}
+        for k in rng.sample(["t", "when", "label", "x", "y", "src", "z"], rng.randrange(0, 6)):
+            d[k] = value(depth + 1)
+        return d
+
+    for _ in range(3000):
+        v = value(0)
+        got, want = WD.law(v, keys), _law_plain(v, keys)
+        assert got == want
+        assert json.dumps(got) == json.dumps(want)                              # key order kept, not only equal
+        assert repr(got) == repr(want)                                          # the leaves' own types too
+        assert WD._h(got) == WD._h(want)
+
+
+def test_the_mini_release_digests_equal_the_plain_walks(tmp_path_factory, monkeypatch):
+    """(T1530 N6) a built release's whole list is the same with `law` as it was (`_law_plain`)."""
+    from pipeline.deliver.release.manifest import latest
+    from pipeline.tests import mini_chain
+    d = latest(mini_chain.built(tmp_path_factory) / "release")
+    fast = WD.water_digests(d)
+    monkeypatch.setattr(WD, "law", _law_plain)
+    assert WD.water_digests(d) == fast and fast["waters"]
+
+
 def test_the_built_mini_release_names_its_list_and_states_no_count(tmp_path_factory):
     """The real release step (the mini chain) attaches the list: every water the release shows, held to its sha256; no
     previous release was named, so no count and no base."""
