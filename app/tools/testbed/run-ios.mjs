@@ -88,7 +88,7 @@ async function appUp(ctx, { launch = true, ms = 180_000, alerts = 'Allow' } = {}
       ctx.flow('ios-alert', { BUTTON: "Don.t Allow" });
     } else if (w.some((x) => /Would Like to Send You Notifications|Allow .* to use your location/i.test(x))) {
       ctx.flow('ios-alert', { BUTTON: alerts === 'Allow' ? 'Allow.*' : "Don.t Allow" });
-    } else if (w.some((x) => /^(I understand|Skip|Before you fish|Welcome|Got it)$/.test(x) || GUIDE.test(x))) {
+    } else if (w.some((x) => /^(I understand|Skip|Before you fish|Welcome|Got it|Choose your units)$/.test(x) || GUIDE.test(x))) {
       ctx.flow('dismiss-first-run');                     // the notice, the walkthrough (it reopens itself until skipped)
     } else if (onPage(w)) {
       ctx.flow('tap-point', { POINT: PAGE_BACK });          // a cold start reopened the water's page: back to the map
