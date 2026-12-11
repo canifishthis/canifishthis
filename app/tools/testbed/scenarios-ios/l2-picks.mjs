@@ -74,7 +74,7 @@ export const l2PicksIos = {
           return 'ok';
         });
         await step(`text ${t}: Stave Lake: its "Flows into" step asks "Go to …?"`, async () => {
-          ctx.flow('tap-id', { ID: 'water-close' }); await d.sleep(2000);
+          if (d.hasId('water-close')) { ctx.flow('tap-id', { ID: 'water-close' }); await d.sleep(2000); }
           ctx.flow('search', { Q: LAKE_Q }); await d.sleep(1500);
           ctx.flow('tap-id', { ID: 'Search' }); await d.sleep(2500);   // the keyboard's Search key: it hides the keyboard over the lake's row
           ctx.flow('open-result', { LINE: LAKE_LINE });
