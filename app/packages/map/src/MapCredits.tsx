@@ -70,8 +70,13 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
   useEffect(() => {
     if (folded || on) return;
     const t = setTimeout(() => setFolded(true), CREDITS_FOLD_MS);
-    const d = (globalThis as { document?: { addEventListener: (k: string, f: () => void) => void; removeEventListener: (k: string, f: () => void) => void } }).document;
-    const fold = () => setFolded(true);
+    const d = (globalThis as { document?: { addEventListener: (k: string, f: (e: { target?: unknown }) => void) => void; removeEventListener: (k: string, f: (e: { target?: unknown }) => void) => void } }).document;
+    // a press on the credit words themselves is the reader opening the card: it must not fold them first (the OSM licence stays findable)
+    const fold = (e: { target?: unknown }) => {
+      const t = e.target as { closest?: (s: string) => unknown } | null | undefined;
+      if (t?.closest?.('[data-testid="map-credits-line"]')) return;
+      setFolded(true);
+    };
     d?.addEventListener("pointerdown", fold);
     return () => { clearTimeout(t); d?.removeEventListener("pointerdown", fold); };
   }, [folded, on]);
@@ -91,10 +96,10 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
   return (
     <>
       {folded ? (
-        // (T1497) a 44 px press target (MIN_HIT) round the 28 px mark, which stands at the row's foot
+        // (T1497) a 44 px press target (GEOMETRY.target) round the 28 px mark, which stands at the row's foot
         <Pressable testID="map-credits-fold" accessibilityRole="button" accessibilityLabel={MAP_CHROME_WORDS.creditsFold} aria-expanded={false}
                    onPress={() => setFolded(false)}
-                   style={{ position: "absolute", right: row.wordsRight - (44 - G.chip) / 2, bottom: row.badgeBottom, width: 44, height: 44,
+                   style={{ position: "absolute", right: row.wordsRight - (G.target - G.chip) / 2, bottom: row.badgeBottom, width: G.target, height: G.target,
                             alignItems: "center", justifyContent: "flex-end" }}>
           {/* (T1497) a square frame and a drawn "i", ONE tone; drawn, so it is centred by its own sizes, not a font's line box */}
           <View aria-hidden pointerEvents="none" style={{ width: G.chip, height: G.chip, alignItems: "center", justifyContent: "center" }}>

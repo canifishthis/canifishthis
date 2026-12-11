@@ -247,6 +247,15 @@ describe("(T1497, T1504) the credits show, then fold into a one-tone square \"i\
     expect(screen.getByTestId("map-credits-fold")).toBeTruthy();
   });
 
+  it("a press on the words (pointerdown, then click) opens the card; the words do not fold under it", () => {
+    render(<MapCredits words={W0} row={ROW} look={PLAIN} chrome={chrome} />);
+    const words = screen.getByTestId("map-credits-line");
+    fireEvent.pointerDown(words);
+    expect(screen.queryByTestId("map-credits-fold")).toBeNull();
+    fireEvent.click(words);
+    expect(screen.getByTestId("map-credits-card")).toBeTruthy();
+  });
+
   it("an open card is never folded under the reader", () => {
     vi.useFakeTimers();
     try {

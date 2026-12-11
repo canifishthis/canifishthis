@@ -213,6 +213,8 @@ describe("(T875) the ▼ / ▲ steps stay at one place on screen, part to part a
     const m = await measure();
     // the cases are what they say: the lower step's words are no more than two lines at any case, and the bar's steps do not move
     expect(Object.values(m).filter((v) => v.lines > 2)).toEqual([]);
+    // ... and the count is read, not empty: at 1280 the Vedder's lower step is one line, the Chilliwack's longest part's is two
+    expect([m["1280 vedder"]!.lines, m["1280 chilliwack-long"]!.lines]).toEqual([1, 2]);
     expect(moved(m)).toEqual([]);
   }, 240_000);
 });

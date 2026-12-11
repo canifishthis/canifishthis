@@ -223,13 +223,12 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
     const st = v[dir];
     const exit = dir === "down" && st.disabled && v.exit ? v.exit : null;
     if (exit) {
-      const nm = exit.label.slice(WATER_MAP_WORDS.exit("").length);
+      const nm = exit.name;
       return { label: exit.label, aria: exit.label, disabled: !!exit.tidal,
                onPress: () => { if (!kept) setAsk({ name: nm, go: () => onOpenWater(exit.item as ItemId, exit.part) }); } };
     }
     if (st.cross) {
-      const into = dir === "down" ? WATER_MAP_WORDS.downInto : WATER_MAP_WORDS.upInto;
-      const nm = st.label.slice(into.length + 1);
+      const nm = st.cross.name;
       return { label: st.label, aria: st.aria, disabled: st.disabled,
                onPress: () => { if (!kept) setAsk({ name: nm, go: () => onCross(st.cross!.item as ItemId, st.cross!.part) }); } };
     }
