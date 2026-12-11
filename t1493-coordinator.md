@@ -34,8 +34,9 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
   TestFlight internal from the counter, no tag, PR comment; ASC highest as the iOS floor. No real builds in the lane;
   coordinator reviews (sensitive: second review) and enqueues.
 
-- Lane Q (Opus, wt-land-<n>): owner "we want them to touch down too" for the older PRs. #781 #726 MERGED;
-  #724 to enqueue; #728 (angler data) and #723 (+3637) to green, then a second review before merge.
+- Lane Q done 12-11 (owner "we want them to touch down too"): #781 #726 MERGED; #724 #728 CLOSED (already on main:
+  d339ed5dd; 38cf16728 + ef6083d78); #723 (4 test-bed files) and #792 (T1480 DONE) QUEUED, merge on their own.
+  Local branch wip/T1483-sweep-scenarios holds an unpushed test-bed commit (c9931cd88) from #726's branch: ask/ticket.
 - Step 2 note 12-11: since #788 only docs PRs merged (1.5-1.8 min); #789's run sat behind lane Q's burst of pushes.
 
 ## Owner answers 12-10
@@ -56,5 +57,5 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
 4. Then T1410 (data build speed), then 0.12.1.
 
 ## Worktrees
-wt-land-723/724/728 (lane Q):
+wt-t1480 (#792):
 remove each after its PR merges and `git status` is clean.
