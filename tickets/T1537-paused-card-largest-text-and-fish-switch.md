@@ -28,4 +28,12 @@ font_scale 1.0` on its next boot. One extra Mapbox user was spent on `n1_pixel_b
 
 ## Acceptance
 The same shots (step 3 main + water, step 2 main; light, dark, largest text; Android + iOS) show no overlap and no
-fish switch; a render test at large text pins the water card inside its box. Size: S. Owner: no (bug against a pick).
+fish switch; a render test at large text pins the water card inside its box. Size: S. Owner: answered (below).
+
+## Owner
+
+- [x] 2026-12-11 — Seeing the phone pictures: "the small maps when text is big overflows instead we should have a
+  smaller pop up for the small maps just saying it is paused." So the small maps (the water page's Map view, MiniMap)
+  get a compact notice: the pause icon and the title line only ("The map is paused." / step 2 "This app has no map
+  for now."), at every text size; the main tab keeps the full three-line card.
+
