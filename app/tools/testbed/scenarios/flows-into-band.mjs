@@ -28,16 +28,20 @@ export const flowsIntoBand = {
     await ctx.step('setup: Wi-Fi, a cold start', async () => { await d.net('wifi'); d.link('full', 'none'); await coldStart(ctx); }, { shot: false, stop: true });
     await ctx.step(`${Q} opened on its Map: the bar's height and gap when opened fresh`, async () => {
       await openWater(ctx, { q: Q, row: ROW, view: 'map' });
-      await ctx.until(() => ctx.hasId('water-map-exit'), { ms: 20_000, what: 'the Flows into link (water-map-exit)' });
+      await ctx.until(() => ctx.hasId('water-map-step-down'), { ms: 20_000, what: 'the Flows into link (water-map-step-down)' });
       fresh = await read(d);
       if (!fresh.bar || fresh.gap === null) throw new Error(`no map bar or no one-part row on ${Q} (water-map-bar / water-map-parts-one)`);
       return `bar ${fresh.height} px, gap ${fresh.gap} px`;
     });
     await ctx.step('Flows into the river (the steps row), then Flows into the lake: the lake\'s bar is its own height', async () => {
-      tap(d, find(await look(d), 'resource-id="water-map-exit"'));
+      tap(d, find(await look(d), 'resource-id="water-map-step-down"'));
+      await ctx.until(() => ctx.hasId('water-map-leave-go'), { ms: 10_000, what: 'the Go to … confirm sheet (T1483)' });
+      tap(d, find(await look(d), 'resource-id="water-map-leave-go"'));
       await ctx.until(() => ctx.hasId('water-map-steps'), { ms: 20_000, what: 'the river\'s Map (water-map-steps)' });
       await d.sleep(2500);
-      tap(d, find(await look(d), 'resource-id="water-map-exit"'));
+      tap(d, find(await look(d), 'resource-id="water-map-step-down"'));
+      await ctx.until(() => ctx.hasId('water-map-leave-go'), { ms: 10_000, what: 'the Go to … confirm sheet (T1483)' });
+      tap(d, find(await look(d), 'resource-id="water-map-leave-go"'));
       await ctx.until(async () => { const r = await read(d); return r.row && !(await look(d)).some((n) => n.id === 'water-map-steps'); }, { ms: 20_000, what: 'the next lake\'s Map (a one-part row, no steps)' });
       await d.sleep(2500);
       const r = await read(d);
