@@ -49,3 +49,14 @@ Strike a line (or move it to a real ticket) when it is done; close this ticket w
   Sixteen Mile Lake and the row says which name matched ("also called"); open a ticket if it does not.
 
 Size: S each (M together). Owner: the T1258 chip look and the T790 continuation rows only.
+
+## Owner
+
+- [x] 2026-12-11 — T1258's In-season chip for an upcoming rule (proposal/0121-rest: A amber "upcoming" / B blue
+  "starts <day>" / C dashed "not yet in effect" / keep) → "A amber 'upcoming' (Recommended)". Seen on the way: an
+  undated row shows "dates ?" in the tool while the app shows it in force (`_in_effect` None vs `M.on`): fix with it.
+- [x] 2026-12-11 — T790 item 6, the About "not from the government" sentence (A own box under the disclaimer / B bold
+  first line / C quiet note at the foot / keep today) → "C foot note": the disclaimer's "not affiliated with, endorsed
+  by, or sponsored by" sentence is replaced by small words at the foot of About: "This app is not from the
+  government. The Province of British Columbia and Fisheries and Oceans Canada (DFO) did not make it, check it or pay
+  for it." The first-run notice is unchanged.
