@@ -473,7 +473,9 @@ export type SheetBlock =
   | { k: "flow"; flow: FlowVM }
   | { k: "sources"; groups: readonly { where: string; rows: readonly SourceRowVM[] }[];
       /** (T36) the "Overruled (N)" cards: drawn as page v36 srcCard (quoted words, then whose, then the role), one group per card */
-      overruled?: true }
+      overruled?: true;
+      /** (0.12.1 proposal T1496 round 2) the salmon Sources sheet's look while the owner picks (`salmonSheets` P1SourcesLook) */
+      p1?: "a" | "b" | "c" }
   | { k: "pictures"; pics: readonly FishPicVM[] }
   | { k: "image"; code: string; file: string; alt: string; credit: string; width: number; height: number }
   /** (T344) a group's fish, one page each, swiped between ("Whitefish" → lake, mountain) */
@@ -495,7 +497,10 @@ export interface LadderStepVM { readonly level: string;
     notes?: readonly string[] }[] }   // (T19b) notes: the data's restates notes under a winning line (prototype buildKeep rnote)
 export interface SourceRowVM { readonly key: RuleKey | null; readonly title: string | null; readonly quote: string; readonly role: string; readonly book: Line;
   /** (T36) an overruled card: the rule's ⚑ notes, and whether it reached this water through a tributary or from downstream (ⓘ tributaries) */
-  readonly notes?: readonly string[]; readonly trib?: boolean }
+  readonly notes?: readonly string[]; readonly trib?: boolean;
+  /** (0.12.1 proposal T1496 round 2) a plain summary line said OUTSIDE the quote ("Region 2 · Chehalis River: 2 rules for
+   *  chinook"), and whether the row starts folded under it */
+  readonly sum?: string; readonly folded?: boolean }
 export interface SheetCtx { readonly inp: RegsInputs; readonly page: Omit<RegsPage, "sheet">; readonly today: Day;
   /** (T36 part 2) the page's hydrated answers (place, settled day, card model, fish manifest) the row sheets (src:, other:)
    *  read — page.ts hands its own; absent: those sheets are null */

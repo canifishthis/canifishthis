@@ -65,7 +65,7 @@ export function SheetBlockView(p: { b: SheetBlock; layout?: LayoutClass;
     case "weekBox": return <WeekBox day={b.day} scope={b.scope} status={b.status} says={b.says} palette={palette} />;
     case "ladder": return <LadderView q={b.q} result={b.result} steps={b.steps} palette={palette} actions={actions} />;
     case "flow": return <FlowView flow={b.flow} palette={palette} actions={actions} />;
-    case "sources": return <SourcesView groups={b.groups} overruled={b.overruled} palette={palette} actions={actions} />;
+    case "sources": return <SourcesView groups={b.groups} overruled={b.overruled} p1={b.p1} palette={palette} actions={actions} />;
     case "pictures": return <Pictures pics={b.pics} palette={palette} actions={actions} images={p.fish} />;
     case "image": return <FishImage code={b.code} file={b.file} alt={b.alt} credit={b.credit} width={b.width} height={b.height} fish={p.fish} palette={palette} />;
     // (T344) a group's fish, one page each: each page is the member's own sheet body (its looks, then what to look for)

@@ -17,6 +17,15 @@ export const P1_WORDS = {
   hide: "Hide",
   showNotice: "Show the notice",
   hideNotice: "Hide the notice",
+  /** T1496 round 2: the salmon Sources sheet's summary lines, said outside DFO's words (never in them) */
+  sources: {
+    /** a DFO place's rows for this fish: "Region 2 · Chehalis River: 2 rules for chinook" */
+    placeSum: (from: string, n: number, fish: string) => `${from}: ${n} ${n === 1 ? "rule" : "rules"} for ${fish}`,
+    /** a region page's header notes: "Region 2 Lower Mainland, all waters: 2 notes" */
+    notesSum: (region: string, n: number) => `${region}, all waters: ${n} ${n === 1 ? "note" : "notes"}`,
+    /** C: the one fold over every quote */
+    words: "DFO's exact words",
+  },
   /** T1512: a local authority's closure */
   local: {
     /** the block's tag (A, C) */

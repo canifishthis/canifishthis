@@ -17,6 +17,13 @@ describe("P1_WORDS", () => {
       .toBe("A local rule, not the B.C. Synopsis, closes Lost Lagoon: “Boating, swimming, and fishing are prohibited in Lost Lagoon.”");
     expect([P1_WORDS.local.tag, P1_WORDS.local.level]).toEqual(["Local rule", "City park"]);
   });
+  it("T1496 round 2: the Sources summary lines, outside DFO's words", () => {
+    expect(P1_WORDS.sources.placeSum("Region 2 · Chehalis River", 2, "chinook")).toBe("Region 2 · Chehalis River: 2 rules for chinook");
+    expect(P1_WORDS.sources.placeSum("Region 2 · Chehalis River", 1, "chinook")).toBe("Region 2 · Chehalis River: 1 rule for chinook");
+    expect(P1_WORDS.sources.notesSum("Region 2 Lower Mainland", 2)).toBe("Region 2 Lower Mainland, all waters: 2 notes");
+    expect(P1_WORDS.sources.notesSum("Region 2 Lower Mainland", 1)).toBe("Region 2 Lower Mainland, all waters: 1 note");
+    expect(P1_WORDS.sources.words).toBe("DFO's exact words");
+  });
   it("T1513: the open / close words", () => {
     expect([P1_WORDS.show, P1_WORDS.hide, P1_WORDS.showNotice, P1_WORDS.hideNotice]).toEqual(["Show", "Hide", "Show the notice", "Hide the notice"]);
   });

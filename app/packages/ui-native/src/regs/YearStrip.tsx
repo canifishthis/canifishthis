@@ -9,7 +9,7 @@ import { StripWidthHint } from "./stripWidth";
 export { StripWidthHint };
 import { View } from "react-native";
 import { Text } from "../Text";
-import { TaggedTitle } from "./SourceTag";
+import { SourceTag, TaggedTitle } from "./SourceTag";
 import Svg, { Polygon, Rect } from "react-native-svg";
 import { CLOSED_STRIPES, FLIES_STRIPES, UPRIGHT_STRIPES, stripes, type StripeSet } from "./stripes";
 import { keepHeadWord, salmonStripAria, legendText, type SalmonDrawn, type SalmonStripVM, type StripVM } from "@app/core";
@@ -24,6 +24,8 @@ import { P1_WORDS } from "@app/core";
 import { p1Look } from "./proposal";
 
 export const GAP = 2, H = 10;
+/** the room above a bar: 12 as it ships; (0.12.1 proposal T1514 round 2) B 16 (the bar set apart), C 8 (under its band) */
+const barGap = () => { const l = p1Look("1514"); return l === "b" ? SPACE.s4 : l === "c" ? SPACE.s2 : SPACE.s3; };
 
 
 /** The bar's drawing: measured (the app), else the hint scaled to the box (the prerender). */
@@ -91,34 +93,48 @@ function BarHead({ title, tag, one, word, wordID, tone, palette, titleID, meta, 
   /** (0.12.1 proposal T1514) the "when" words as text and the day's date, for the options' "today · Dec 10" */
   when?: string | null; date?: string }) {
   const look = p1Look("1514");
-  const name = title && <View style={{ flexShrink: 1 }}><BarTitle text={title} palette={palette} testID={titleID} tag={tag} one={one} /></View>;
   const big = <Text testID={wordID} style={[TYPE.answer, { color: tone }]}>{word}</Text>;
-  const whenDate = <Text testID="p1514-when" style={[TYPE.meta, { color: palette.sub }]}>{when ? P1_WORDS.whenDate(when, date) : date}</Text>;
-  // (T1514 A) line 1 the name and tag (wrapping in their own column); line 2 the answer with "today · Dec 10" beside it, the next change at the right
-  if (look === "a") return (
-    <>
-      {name}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: SPACE.s3, rowGap: SPACE.s1 }}>
-        {big}{whenDate}{soon}
-      </View>
-    </>
-  );
-  // (T1514 B) two fixed columns: the name, tag and "today · Dec 10" on the left; the answer alone at the top right, the next change under it
-  if (look === "b") return (
-    <View style={{ flexDirection: "row", alignItems: "flex-start", columnGap: SPACE.s3 }}>
-      <View style={{ flex: 1, rowGap: SPACE.s1 }}>{name}{whenDate}</View>
-      <View style={{ alignItems: "flex-end", rowGap: SPACE.s1 }}>{big}{soon}</View>
+  const whenWords = when ? P1_WORDS.whenDate(when, date) : date;
+  // (T1514 round 2, owner 12-11: "A is best but none of them feel polished") A's layout in three finishes: line 1 the
+  // name and its tag, line 2 the big answer with "today · Dec 10"; the next change at the right of line 2
+  const answerRow = (whenStyle: object, gap: number) => (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: gap, rowGap: SPACE.s1 }}>
+      {big}<Text testID="p1514-when" style={whenStyle}>{whenWords}</Text>{soon}
     </View>
   );
-  // (T1514 C) the answer first, with "today · Dec 10"; the name and tag under it as the block's label
-  if (look === "c") return (
-    <>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: SPACE.s3, rowGap: SPACE.s1 }}>
-        {big}{whenDate}{soon}
-      </View>
-      <View>{name}</View>
-    </>
+  const nameRow = (nameStyle: object) => title && (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s2, rowGap: SPACE.s1 }}>
+      <Text testID={titleID} accessibilityRole="header" accessibilityLabel={one ?? undefined} style={[nameStyle, { flexShrink: 1 }]}>{title}</Text>
+      {tag ? <SourceTag text={tag} palette={palette} testID={`${titleID}:tag`} /> : null}
+    </View>
   );
+  // (A) a heading: the name in the section heading's face (sentence case, ink), the tag's badge beside it; the answer
+  // under it with "today · Dec 10" in the semi-bold small face; 8 between the lines
+  if (look === "a") return (
+    <View style={{ rowGap: SPACE.s2 }}>
+      {nameRow({ ...TYPE.sectionHead, color: palette.ink })}
+      {answerRow({ ...TYPE.metaSemi, color: palette.sub }, SPACE.s3)}
+    </View>
+  );
+  // (B) a label: the name stays the small capitals, in the muted colour, so the answer is the one strong thing; "today ·
+  // Dec 10" in ink, bold; 4 between the lines
+  if (look === "b") return (
+    <View style={{ rowGap: SPACE.s1 }}>
+      {nameRow({ ...TYPE.kicker, color: palette.sub })}
+      {answerRow({ ...TYPE.metaBold, color: palette.ink }, SPACE.s2)}
+    </View>
+  );
+  // (C) a ruled answer: the name as A's heading; the answer line on the page's tint with a 4 px rule in the answer's
+  // colour at its left (the notice's pattern), the bar right under it
+  if (look === "c") return (
+    <View style={{ rowGap: SPACE.s2 }}>
+      {nameRow({ ...TYPE.sectionHead, color: palette.ink })}
+      <View style={{ backgroundColor: palette.tint, borderLeftWidth: SPACE.s1, borderLeftColor: tone, paddingVertical: SPACE.s2, paddingHorizontal: SPACE.s3 }}>
+        {answerRow({ ...TYPE.metaSemi, color: palette.ink }, SPACE.s3)}
+      </View>
+    </View>
+  );
+  const name = title && <View style={{ flexShrink: 1 }}><BarTitle text={title} palette={palette} testID={titleID} tag={tag} one={one} /></View>;
   return (
     <>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 8, rowGap: 0 }}>
@@ -189,7 +205,7 @@ export function YearStrip({ strip, dateLabel, palette, title = null, hours = nul
       {!!hours && <Text testID="keep-daylight" style={[TYPE.metaBold, { color: palette.ink, marginTop: 2 }]}>{hours}</Text>}
       {/* (T40) the bar is one picture to a screen reader, named by the status line ("Open today"); the marker's date is the
           header pill's, so it is hidden inside it. The key and the months are the block's, under the last bar. */}
-      <View testID="strip-bar" style={{ marginTop: 12, height: H }} onLayout={(e) => bar.setW(e.nativeEvent.layout.width)}
+      <View testID="strip-bar" style={{ marginTop: barGap(), height: H }} onLayout={(e) => bar.setW(e.nativeEvent.layout.width)}
             accessible accessibilityRole="image" accessibilityLabel={strip.line.map((l) => l.text).join(" ")}>
         {w > 0 && (
           <Svg {...bar.svg}>
@@ -249,7 +265,7 @@ export function SalmonYearStrip({ strip, todayAt, dateLabel, palette, head = nul
                soon={strip.soon ? <Text style={[TYPE.metaBold, { marginLeft: "auto", paddingVertical: 2, paddingHorizontal: 8, borderWidth: 1.5, color: soonColour, borderColor: soonColour }]}>{strip.soon.text}</Text> : null} />
       {/* (T820, owner 2026-11-16 21:37: "empty with no color on the calendar bar") a bar is its days: no runs, no track —
           an empty track is never drawn (core gives every card its year, a closed one the full closed bar) */}
-      {strip.runs.length > 0 && <View testID="salmon-strip-bar" style={{ marginTop: 12, height: H }} onLayout={(e) => bar.setW(e.nativeEvent.layout.width)}
+      {strip.runs.length > 0 && <View testID="salmon-strip-bar" style={{ marginTop: barGap(), height: H }} onLayout={(e) => bar.setW(e.nativeEvent.layout.width)}
             accessible accessibilityRole="image" accessibilityLabel={salmonStripAria(strip.title, strip.word, strip.when)}>
         {w > 0 && (
           <Svg {...bar.svg}>

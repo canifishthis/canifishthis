@@ -11,6 +11,7 @@
 import { reportFailure } from "./failure";
 import { SALMON_SPECIES, salmonTable, type SalmonCardVM, type SalmonSpecies, type SalmonWhoVM } from "./salmon";
 import { text, type Line } from "./regs/line";
+import { P1_WORDS } from "./regs/proposalWords";
 import type { SheetBlock, SheetVM, SourceRowVM } from "./regs/model";
 import type { SheetKey } from "./regs/sheetKey";
 import { speciesTabs } from "./regs/sheets/species";
@@ -20,35 +21,34 @@ import { SOURCE_AUTHORITIES, SOURCE_LINE, authorityUrl } from "./tabSources";
 const isSalmon = (c: string): c is SalmonSpecies => (SALMON_SPECIES as readonly string[]).includes(c);
 
 /**
- * (0.12.1 proposal T1496, lane P1) THE SOURCES SHEET'S LOOK while the owner picks: null, the sheet as it ships; "a" this
- * fish's DFO rows only, the table bars as " · ", one link per DFO page; "b" the same with DFO's bars as printed; "c" one
- * row per DFO page (the place's rows for this fish and the page header's notes in one quote), one link. Set by the web's
- * proposal switch (`ui-native` `regs/proposal`); removed when he picks.
+ * (0.12.1 proposal T1496 round 2, lane P1; owner 12-11: "all of these are a giant wall of text some should be hidden")
+ * THE SOURCES SHEET'S LOOK while the owner picks; null: the sheet as it ships. Every look keeps only this fish's DFO rows
+ * (the table bars said " · "), drops a page-header note another note on the page already says whole, and gives each DFO
+ * row a plain summary line OUTSIDE DFO's words (`P1_WORDS.sources`); DFO's words are never changed. "a": this fish's rows
+ * shown, each region's notes folded under their summary; "b": every source one summary line, folded; "c": the summary
+ * lines and their one link, DFO's words all behind one fold. Set by the web's proposal switch (`ui-native`
+ * `regs/proposal`); removed when he picks.
  */
 export type P1SourcesLook = "a" | "b" | "c";
 let sourcesLook: P1SourcesLook | null = null;
 export function setP1SourcesLook(l: P1SourcesLook | null): void { sourcesLook = l; }
 
-/** a DFO place's rows for this fish only (all of them when none names it), bars kept ("b") or said as " · " */
-function p1Lines(lines: readonly string[], fish: string, look: P1SourcesLook): readonly string[] {
-  const table = lines.some((l) => l.includes("|"));
-  if (!table) return lines;
+/** a DFO place's rows for this fish only (all of them when none names it), the bars said as " · "; a notes list without a
+ *  note another note of it holds whole (DFO prints the Chehalis "adult chinook" sentence twice: once for four rivers, once
+ *  for the Chehalis alone; the four-river note says the other's every word after its ":") */
+function p1Lines(lines: readonly string[], fish: string): readonly string[] {
+  if (!lines.some((l) => l.includes("|"))) {
+    const tail = (l: string) => { const i = l.indexOf(":"); return i < 0 ? null : { lead: l.slice(0, i), rest: l.slice(i + 1).trim().replace(/\.$/, "") }; };
+    return lines.filter((l) => { const t = tail(l);
+      return !t || !lines.some((m) => { const u = m === l ? null : tail(m); return !!u && u.lead === t.lead && u.rest.length > t.rest.length && u.rest.includes(t.rest); }); });
+  }
   const mine = lines.filter((l) => l.split("|")[0]!.trim().toLowerCase().startsWith(fish));
-  const kept = mine.length ? mine : lines;
-  return look === "b" ? kept : kept.map((l) => l.split(/\s*\|\s*/).join(" · "));
+  return (mine.length ? mine : lines).map((l) => l.split(/\s*\|\s*/).join(" · "));
 }
 
-/** one link per DFO page: the link on a page's last row only; "c": that page's rows as one quote under the place's name */
-function p1Rows(rows: readonly SourceRowVM[], look: P1SourcesLook): SourceRowVM[] {
+/** "c": one link per DFO page, on that page's last row */
+function p1OneLink(rows: readonly SourceRowVM[]): SourceRowVM[] {
   const urlOf = (r: SourceRowVM) => { const w = r.book.find((x) => x.t === "web"); return w?.t === "web" ? w.url : null; };
-  if (look === "c") {
-    const by = new Map<string, SourceRowVM>();
-    for (const r of rows) {
-      const k = urlOf(r) ?? `row:${by.size}`, had = by.get(k);
-      by.set(k, had ? { ...had, quote: `${had.quote}\n${r.quote}` } : r);
-    }
-    return [...by.values()];
-  }
   return rows.map((r, i) => (urlOf(r) !== null && rows.slice(i + 1).some((n) => urlOf(n) === urlOf(r)) ? { ...r, book: [] } : r));
 }
 
@@ -93,14 +93,20 @@ export function salmonSourcesSheet(key: SheetKey, code: SalmonSpecies, card: Sal
   // region (the default "Not opened by DFO"): DFO's notices
   const p1 = sourcesLook;
   const fish = (sheet(`sp:${code}`)?.title ?? row.name).split(" ")[0]!.toLowerCase();
-  const dfoOf = (w: Extract<SalmonWhoVM, { k: "dfo" }>): SourceRowVM => ({ key: null,
-    ...(w.lines.length ? { title: w.from, quote: (p1 ? p1Lines(w.lines, fish, p1) : w.lines).join("\n") } : { title: null, quote: w.from }),
-    role: "", book: [w.page ? { t: "web", s: SOURCE_LINE.DFO_REGION(w.page.region), url: w.page.url } : { t: "web", s: SOURCE_AUTHORITIES.dfo.name, url: authorityUrl("dfo") }] });
+  const dfoOf = (w: Extract<SalmonWhoVM, { k: "dfo" }>): SourceRowVM => {
+    const lines = p1 ? p1Lines(w.lines, fish) : w.lines;
+    // (T1496 round 2) the summary: a region page's header notes, or a place's rows for this fish
+    const notes = !!w.page && !w.lines.some((l) => l.includes("|")) && w.from.startsWith(w.page.region);
+    const sum = !p1 || !lines.length ? {} : { sum: notes ? P1_WORDS.sources.notesSum(w.page!.region, lines.length) : P1_WORDS.sources.placeSum(w.from, lines.length, fish), folded: p1 === "b" || notes };
+    return { key: null,
+      ...(lines.length ? { title: w.from, quote: lines.join("\n") } : { title: null, quote: w.from }), ...sum,
+      role: "", book: [w.page ? { t: "web", s: SOURCE_LINE.DFO_REGION(w.page.region), url: w.page.url } : { t: "web", s: SOURCE_AUTHORITIES.dfo.name, url: authorityUrl("dfo") }] };
+  };
   let dfo: SourceRowVM[] = who.flatMap((w) => (w.k === "dfo" ? [dfoOf(w)] : []));
-  if (p1) dfo = p1Rows(dfo, p1);
+  if (p1 === "c") dfo = p1OneLink(dfo);
   const book = who.flatMap((w) => (w.k === "book" ? [bookRow(sheet, w.from, w.rule, w.water)] : []));
   const groups = [{ where: SOURCE_AUTHORITIES.synopsis.name, rows: book }, { where: SOURCE_AUTHORITIES.dfo.name, rows: dfo }].filter((g) => g.rows.length);
-  if (groups.length) blocks.push({ k: "head", text: SPECIES_SHEET.BREAKDOWN }, { k: "sources", groups });
+  if (groups.length) blocks.push({ k: "head", text: SPECIES_SHEET.BREAKDOWN }, { k: "sources", groups, ...(p1 ? { p1 } : {}) });
   // its title is its Identification tab's (the same sheet); with none (reported by the caller) the table row's name
   return { key, title: sheet(`sp:${code}`)?.title ?? row.name, sub: null, blocks };
 }
