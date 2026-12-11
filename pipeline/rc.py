@@ -18,6 +18,9 @@ file only orders them:
            ids, no commit prefixes), then set as the release notes of the Play INTERNAL track and the TestFlight build
            (internal testers). INTERNAL ONLY (owner 2026-12-10): play-upload.py --promote and testflight-distribute.mjs
            refuse these notes for closed testing / external; they need a notes file the owner approved (T1493 lane L)
+  fixedin  docs/play-production-access/feedback-log.md: "Fixed in" of each feedback row whose ticket is DONE at this rc tag
+           becomes `<version> (pending, in rc.N)` (pipeline/feedback_fixed_in.py); the file changes in the working tree
+           and goes in the same push as build-apk's versionCode commit
 
 The two builds get BUILD_NUMBER, EXPO_PUBLIC_APP_RC and EXPO_PUBLIC_DATA_RID (version-stamp.js). `--dry-run` runs each
 step's own dry run and claims nothing. Never the parser (G13), never production (A7).
@@ -34,7 +37,7 @@ from pathlib import Path
 
 from pipeline.common.curated import REPO_ROOT
 
-STEPS = ("feeds", "release", "site", "claim", "android", "ios", "notes")
+STEPS = ("feeds", "release", "site", "claim", "android", "ios", "notes", "fixedin")
 RC_TAG = re.compile(r"^v\d+\.\d+\.\d+-rc\.\d+$")
 DATA_TAG = re.compile(r"^data/(r-[0-9a-f]+)$")
 DATA_TAG_WORDS = "data/r-* tag"  # path-label: a git tag name (data/<r-id>), not a path
@@ -168,9 +171,10 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
     since, cmds, todo = previous_tag(), plan(dry, py, no_asc_floor), STEPS[STEPS.index(start):]
     if number is not None and STEPS.index(start) <= STEPS.index("claim"):
         raise Stop("--build-number is for a rerun from android or ios (the number claimed before); a new rc claims its own")
+    fixed_log = False
     tagged: tuple[str, str | None, str | None] | None = None   # read once, after the release tagged
     for step in todo:
-        if step in ("android", "ios", "notes") and tagged is None:
+        if step in ("android", "ios", "notes", "fixedin") and tagged is None:
             tagged = rc_commit()
             if not dry and (tagged[1] is None or tagged[2] is None):
                 missing = [n for n, v in (("v*-rc.* tag", tagged[1]), (DATA_TAG_WORDS, tagged[2])) if v is None]
@@ -227,8 +231,14 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
                 print(f"{text}\nmake rc: {tag} (data {rid}, build {number}): the list above is on Play internal and TestFlight "
                       f"internal ONLY (a promote to closed testing or external needs a notes file the owner approved); "
                       f"it is in {out / 'what-to-test.txt'}")
+        elif step == "fixedin":
+            from pipeline import feedback_fixed_in as ff
+            changed, left = ff.apply(tagged[1] or "", REPO_ROOT, dry) if tagged[1] else ([], [])
+            print(ff.report(tagged[1] or "no rc tag", changed, left, dry))
+            fixed_log = bool(changed) and not dry
     nxt = ("make rc   (this was a dry run: nothing was built, claimed, tagged or sent)" if dry else
-           f"git push origin {branch}   (build-apk's versionCode commit), then install from Play internal and "
+           f"git push origin {branch}   (build-apk's versionCode commit"
+           + ("; docs/play-production-access/feedback-log.md changed too: commit it, same push" if fixed_log else "") + "), then install from Play internal and "
            "TestFlight and test; production is the owner's: make prod")
     print(f"next: {nxt}")
     return 0
