@@ -107,3 +107,20 @@ parallel passes). D3: an atlas byte-identical by content now reuses clim, facts,
 Next, each needs the owner's word (a process pool, as A6): the trout and card checks of `card_check` (~4 min) and
 `answers` split across processes; the per-zoom tile prep (layer copy + stream smoothing, ~6 min) in processes; A6
 for the braid sweeps. Second review (Opus): no blockers; nits fixed or recorded in the PR.
+
+## A5 (owner 2026-12-11, after #817: "A5 only")
+
+The question offered deliver/tiles process pools, all pools incl. A6, stop, or A5. The owner picked A5 only: no
+process pools.
+
+A5: the area-cut gate (read-only, ~2 min) runs in a forked child (`pipeline/atlas/forked.py`). The child starts
+after membership, beside management units, the registry and MU sets, and is joined before `write_graph`. Its
+inputs are read in the parent; its words print and its SystemExit raises at the join, so a failed gate still leaves no
+graph.pkl. A child that ends any other way (another exception, a signal): the parent runs the gate itself. The child
+leaves by `os._exit`, because the parent's atexit hook removes the recorder's trace directory.
+
+Proof (`side-s13-a5`, atlas from 8e7469ad2 against side-s13-base): 36 of 38 files sha256-equal, including
+area_cut_gate.json. graph.pkl is equal by content. small_loops.json is equal but for the checkout path. The code
+record (`graph.pkl.meta.json` `code`) loses nothing. Config and packages are equal. The modules are base's 109 plus
+`forked.py` and `reach/water_kind.py` (which `extent.py` imports since #817). The hashes differ only for files #817
+or A5 changed. The gate's step time went from 122-145 s to 0.4 s. Atlas CPU was 2216 s (user+sys), against 4112 s for main b975dfeee.
