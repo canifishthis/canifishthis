@@ -41,10 +41,10 @@ describe("<WaterScreen> regulations", () => {
     await waitFor(() => expect(screen.getByTestId("keep-tab")).toBeTruthy(), { timeout: 20_000 });
     const header = screen.getByTestId("regs-header");
     expect(within(header).getByRole("heading").textContent).toBe("Chilliwack River");
-    expect(within(header).getByRole("button", { name: "Sat Oct 10, change date" }).textContent).toBe("SatOct 10");
+    expect(within(header).getByRole("button", { name: "Sat Oct 10, change date" }).textContent).toBe("Sat, Oct 10");
     const tabs = within(screen.getByRole("tablist", { name: "Section" }));
     expect(tabs.getAllByRole("tab").map((t) => [t.textContent, t.getAttribute("aria-selected")]))
-      .toEqual([["What you can keep", "true"]]);
+      .toEqual([["Keep", "true"]]);
     // the header is not in the scroll; no "unavailable" line
     expect(screen.getByTestId("regs-scroll").contains(header)).toBe(false);
     expect(screen.queryByText(/^Regulations unavailable/)).toBeNull();

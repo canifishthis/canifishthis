@@ -490,7 +490,10 @@ export interface LadderStepVM { readonly level: string;
     notes?: readonly string[] }[] }   // (T19b) notes: the data's restates notes under a winning line (prototype buildKeep rnote)
 export interface SourceRowVM { readonly key: RuleKey | null; readonly title: string | null; readonly quote: string; readonly role: string; readonly book: Line;
   /** (T36) an overruled card: the rule's ⚑ notes, and whether it reached this water through a tributary or from downstream (ⓘ tributaries) */
-  readonly notes?: readonly string[]; readonly trib?: boolean }
+  readonly notes?: readonly string[]; readonly trib?: boolean;
+  /** (T1496, owner 2026-12-10 "B: all folded") a DFO source's plain summary line, said OUTSIDE DFO's words ("Region 2 · Chehalis
+   *  River: 2 rules for chinook"), over the fold that holds them (`folded`: starts closed) */
+  readonly sum?: string; readonly folded?: true }
 export interface SheetCtx { readonly inp: RegsInputs; readonly page: Omit<RegsPage, "sheet">; readonly today: Day;
   /** (T36 part 2) the page's hydrated answers (place, settled day, card model, fish manifest) the row sheets (src:, other:)
    *  read — page.ts hands its own; absent: those sheets are null */

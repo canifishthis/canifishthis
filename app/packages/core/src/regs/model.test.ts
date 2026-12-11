@@ -14,7 +14,7 @@ const page = {
   header: {
     name: "Vedder River", dayWord: "Fri", date: "May 15", dateAria: "Fri May 15, change date", dot: "open",
     place: { full: "Mouth → Vedder Crossing Bridge", short: "Mouth → Vedder Crossing Bridge" },
-    tabs: [{ tab: "keep", label: "What you can keep" }],
+    tabs: [{ tab: "keep", label: "Keep" }],
   },
   keep: {
     order: ["strip", { group: 0 }, "otherFish"],

@@ -35,7 +35,7 @@ import { METHOD_WORDS, type MethodClass } from "./method";
 import type { CaveatItemVM, CaveatVM, GearVM, MethodsVM } from "./regs/model";
 import { inPartBlock } from "./regs/caveats";
 import { BOOK_DAYS, fmtDay, legendText } from "./regs/strip";
-import { WORDS } from "./regs/words";
+import { WORDS, answerMark } from "./regs/words";
 import { kindWords, tierWords } from "./regs/tree";
 import { text, type Line } from "./regs/line";
 import type { TreeKind, TreeTier } from "./answers.generated";
@@ -49,6 +49,23 @@ export type SalmonSpecies = typeof SALMON_SPECIES[number];
 const NAMES = "chinook coho sockeye pink chum".split(" ");
 const SPECIES_NAME = Object.fromEntries(SALMON_SPECIES.map((s, k) => [s, NAMES[k]!])) as
   Readonly<Record<SalmonSpecies, string>>;
+/** a salmon species' name as DFO writes it in its rows, lower case ("chinook") */
+export const salmonSpeciesName = (sp: SalmonSpecies): string => SPECIES_NAME[sp];
+
+/**
+ * (T1496) A DFO PLACE'S ROWS FOR ONE FISH, as printed: a row whose first column names another salmon and not this one goes
+ * ("Coho | Sep 15 to Jan 31 | ..." on the chinook sheet); a row naming this fish, or no salmon by name ("All", "Salmon"),
+ * stays, so no rule that reaches this fish is left out. DFO's table bars are said " · " (the columns' words unchanged).
+ * Lines with no bar (a region page's header notes) are not a table: returned as they are.
+ */
+export function placeRowsFor(lines: readonly string[], sp: SalmonSpecies): string[] {
+  const me = SPECIES_NAME[sp];
+  return lines.filter((l) => {
+    if (!l.includes("|")) return true;
+    const first = l.split("|")[0]!.toLowerCase();
+    return first.includes(me) || !NAMES.some((n) => first.includes(n));
+  }).map((l) => (l.includes("|") ? l.split("|").map((c) => c.trim()).join(" · ") : l));   // split, then trim: no regex over spaces
+}
 
 /** A species' verdict for a day, as the pipeline decided it. */
 export type SalmonVerdictStatus = "open" | "release" | "closed" | "check";
@@ -1353,7 +1370,7 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
   const sources: SalmonSourceVM[] = regionClosed ? [] : [
     ...placeSources(P, chains),
     ...regionsUsed.map((r) => ({ from: SALMON_WORDS.sourceHeader(r, P.regions[r]?.name ?? ""),
-                                lines: [...new Set([...hn.region, ...hn.water].filter((n) => n.id.startsWith(`${r}:`) && behind(n)).map((n) => n.t))] }))
+                                lines: saidOnce([...hn.region, ...hn.water].filter((n) => n.id.startsWith(`${r}:`) && behind(n)).map((n) => n.t)) }))
       .filter((g) => g.lines.length)];
   // (T1031 item 4) each species' own sources today: the places answering it on the page's chains (a DFO place with its
   // rows as printed; the rule book's closure by its rule), then its region page headers' notes naming it that the card says
@@ -1381,7 +1398,7 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
       else if (v === -2) for (const lid of ch.l) if (!isBook(P.p![lid]!)) add(lid);   // both regions' places answer it
     }
     for (const r of regionsUsed) {
-      const lines = [...new Set([...hn.region, ...hn.water].filter((n) => n.id.startsWith(`${r}:`) && behind(n) && !!n.sp?.includes(sp)).map((n) => n.t))];
+      const lines = saidOnce([...hn.region, ...hn.water].filter((n) => n.id.startsWith(`${r}:`) && behind(n) && !!n.sp?.includes(sp)).map((n) => n.t));
       if (lines.length) out.set(SALMON_WORDS.sourceHeader(r, P.regions[r]?.name ?? ""), { k: "dfo", from: SALMON_WORDS.sourceHeader(r, P.regions[r]?.name ?? ""), lines, page: regionPage(r) });
     }
     return [...out.values()];
@@ -1780,9 +1797,9 @@ export interface SalmonStripVM {
   readonly title: string;
   /** (T879) whose rules the bar is: DFO's, the rule book's, or both — the block's source tag */
   readonly by: SalmonSourceBy;
-  /** the selected day: its status, mark ("✓ " / "✕" / none) and word ("Release only", "Check DFO", "To be determined" …) */
+  /** the selected day: its status, mark ("✓" / "✕" / none: `answerMark`, drawn in its own space) and word ("Release only", "Check DFO", "To be determined" …) */
   readonly status: SalmonBarStatus;
-  readonly mark: string;
+  readonly mark: "✓" | "✕" | "";
   readonly word: string;
   /** the provincial bar's "today" / "on Oct 28", said after the word the same way */
   readonly when: string | null;
@@ -1852,7 +1869,8 @@ export function salmonStripOf(card: SalmonCardVM, general: {
       Record<SalmonSourceBy, string>)[card.year.by],
     by: card.year.by,
     status: bar.today,
-    mark: bar.today === "open" || bar.today === "release" ? "✓ " : bar.today === "closed" ? "✕" : "",
+    // (T1514) the one mark spelling the game-fish bar uses too (`answerMark`): no space in it; the screen gives it its own room
+    mark: answerMark(bar.today),
     word: bar.today === "check" && bar.todayTbd ? SALMON_WORDS.tbd.status : SALMON_WORDS.status[bar.today],
     when: general?.line.find((l) => l.kind === "when")?.text ?? null,
     soon, runs,
@@ -2037,6 +2055,24 @@ export function salmonTableTexts(t: SalmonTableVM, gear: readonly string[] = [])
 }
 
 /** The salmon strip's aloud label for its bar: "Region 6 Skeena: Open Jun 1 to Jul 15" (the when part, when it has one). */
+/**
+ * (T1496) A REGION PAGE'S HEADER NOTES, EACH SAID ONCE. DFO prints some notes twice on one page, once for several waters and
+ * once for one of them: Region 2's "adult chinook" length note names the Fraser, Chehalis, Chilliwack/Vedder and Capilano,
+ * and a second note says the same for the Chehalis alone. The region's notes and the water's were joined by exact words
+ * only, so the Sources sheet quoted both. A note goes only where another note of the list holds it whole: the same lead
+ * (the words before the first ":") and its every word after it, in order (the final full stop aside). DFO's words are never
+ * changed; the longer note is the one kept, so nothing it says is lost. Notes with no ":" are compared whole (exact repeats).
+ */
+export function saidOnce(lines: readonly string[]): string[] {
+  const uniq = [...new Set(lines)];
+  const split = (l: string) => { const i = l.indexOf(":"); return i < 0 ? null : { lead: l.slice(0, i).trim(), rest: l.slice(i + 1).trim().replace(/\.$/, "") }; };
+  return uniq.filter((l) => {
+    const t = split(l);
+    return !t || !uniq.some((m) => { if (m === l) return false; const u = split(m);
+      return !!u && u.lead === t.lead && u.rest.length > t.rest.length && u.rest.includes(t.rest); });
+  });
+}
+
 export const salmonStripAria = (title: string, word: string, when: string | null | undefined): string =>
   `${title}: ${word}${when ? ` ${when}` : ""}`;
 

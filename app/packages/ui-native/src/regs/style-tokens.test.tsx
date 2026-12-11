@@ -80,7 +80,7 @@ function keepOf(id: string) {
   const page = STATES[id]!;
   const { container } = render(
     <MenuContext.Provider value={{ report() {} } as unknown as MenuControls}>
-      <KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep as KeepVM} dateLabel={page.header.date} palette={LIGHT} actions={NO_ACTIONS} />
+      <KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep as KeepVM} palette={LIGHT} actions={NO_ACTIONS} />
       <ReportLink page={page} palette={LIGHT} />
     </MenuContext.Provider>);
   expect(container.querySelector('[data-testid="keep-tab"]')).not.toBeNull();

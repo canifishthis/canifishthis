@@ -134,7 +134,7 @@ describe("the one day, from the map's calendar and the page's pill", () => {
     fireEvent.click(pill());
     seen.push(look());
     press("Back to today");
-    await waitFor(() => expect(pill().textContent).toBe("TodayOct 21"));
+    await waitFor(() => expect(pill().textContent).toBe("Today, Oct 21"));
     seen.push(`pill ${pill().textContent}`);
     // the page's reload for the new day did not close its sheet: back closes it, then leaves the water
     seen.push(`back ${back()}: ${look()} | ${screen.queryByTestId("regs-header") ? "on the water" : "left"}`);
@@ -147,10 +147,10 @@ describe("the one day, from the map's calendar and the page's pill", () => {
       "map Wed Oct 21 2026 | button Today | Closed | sheet: Showing today, Wednesday, October 21",
       "map Sat Oct 10 2026 | button Sat, Oct 10 | Closed Oct 10 | sheet: Showing Saturday, October 10",
       "map Sat Oct 10 2026 | button Sat, Oct 10 | Closed Oct 10 | no sheet",
-      "pill SatOct 10",
+      "pill Sat, Oct 10",
       // (T717) the map is kept under the water's page (hidden), coloured as it was left; it takes the page's day after Back
       "map Sat Oct 10 2026 | button none | no legend | sheet: Showing Saturday, October 10",
-      "pill TodayOct 21",
+      "pill Today, Oct 21",
       "back true: map Sat Oct 10 2026 | button none | no legend | no sheet | on the water",
       "back true",
       "map Wed Oct 21 2026 | button Today | Closed | no sheet",

@@ -22,7 +22,7 @@ function registered(p: RegsPage) {
   const keys = new Map<string, AnchorKey>();
   const sink: AnchorSink = { ref: (id, key) => { keys.set(id, key); return () => {}; }, changed() {} };
   render(<AnchorContext.Provider value={sink}>
-    <KeepTab troutSources={TEST_TROUT_SOURCES} keep={p.keep} dateLabel={p.header.date} palette={LIGHT} actions={NO_ACTIONS} />
+    <KeepTab troutSources={TEST_TROUT_SOURCES} keep={p.keep} palette={LIGHT} actions={NO_ACTIONS} />
   </AnchorContext.Provider>);
   return keys;
 }

@@ -33,7 +33,7 @@ import { ClosedBanner, CaveatBlock, TimedLines, InheritedLine, OtherFish, Outsid
 import { GroupCard } from "./GroupCard";
 import { PlainRow } from "./PlainRow";
 import { TroutCard } from "./TroutCard";
-import { CalendarAxis, SalmonYearStrip, YearStrip } from "./YearStrip";
+import { AnswerColumn, CalendarAxis, SalmonYearStrip, YearStrip, useAnswerColumn } from "./YearStrip";
 import { InSeasonPointer } from "./InSeasonYear";
 import { CoachSpot } from "../CoachMarks";
 import { TaggedTitle } from "./SourceTag";
@@ -42,8 +42,8 @@ import type { FishImages } from "./types";
 import { keepTone } from "@app/core";
 import { toneColour } from "../tone";
 
-export function KeepTab({ keep, dateLabel, palette, actions, images, glance = null, salmonStrip = null, daylight = null, troutSources }: {
-  keep: KeepVM; dateLabel: string; palette: Palette; actions: KeepActions; images?: FishImages;
+export function KeepTab({ keep, palette, actions, images, glance = null, salmonStrip = null, daylight = null, troutSources }: {
+  keep: KeepVM; palette: Palette; actions: KeepActions; images?: FishImages;
   salmonStrip?: SalmonStripVM | null;
   /** (T473, T898) the open and closed hours of a daylight-only closure on the day at the water, from the rule's own
    *  offsets (`useDaylight`); null: no point */
@@ -108,7 +108,7 @@ export function KeepTab({ keep, dateLabel, palette, actions, images, glance = nu
     <View key="salmon-block" testID="salmon-block">
       {salmonStrip ? (
         <SalmonYearStrip strip={salmonStrip} todayAt={keep.strip?.todayAt ?? 0} dated
-                         dateLabel={dateLabel} palette={palette} head={{ text: SOURCE_WORDS.salmon, tag: SOURCE_WORDS.tag.dfo }} />
+                         palette={palette} head={{ text: SOURCE_WORDS.salmon, tag: SOURCE_WORDS.tag.dfo }} />
       ) : (
         <View testID="salmon-bare" style={{ paddingTop: 10, paddingHorizontal: GUTTER, paddingBottom: 2 }}>
           <TaggedTitle text={SOURCE_WORDS.salmon} tag={SOURCE_WORDS.tag.dfo} palette={palette} testID="salmon-strip-title" />
@@ -123,8 +123,11 @@ export function KeepTab({ keep, dateLabel, palette, actions, images, glance = nu
     <CalendarAxis key="calendar-axis" months={keep.strip?.months ?? MONTH1} palette={palette}
                   game={gameBar ? keep.strip!.legend : null} salmon={salmonBars ? salmonStrip!.legend : null} />
   );
+  // (T1514) the calendar block's one answer column: beside the bars, or above them where the bars would be squeezed
+  const answers = useAnswerColumn();
   return (
-    <View testID="keep-tab" style={{ paddingBottom: 24 }}>
+    <AnswerColumn.Provider value={answers.value}>
+    <View testID="keep-tab" style={{ paddingBottom: 24 }} onLayout={answers.onLayout}>
       {/* (T1167) a page with no game-fish strip: the in-season pointer above whatever answers here (core `inSeasonKeepOf`) */}
       <InSeasonPointer palette={palette} on="tab" />
       {!keep.strip && [salmonBar, axis]}
@@ -132,7 +135,7 @@ export function KeepTab({ keep, dateLabel, palette, actions, images, glance = nu
         const before = glance && !home && at < 0 && folds.length > 0 && i === tableAt ? table(-1) : null;
         const block = ((): ReactNode => {
         if (glance && (b === "otherFish" || b === "trout" || (typeof b === "object" && "group" in b))) return i === at && !home ? table(i) : null;
-        if (b === "strip") return [salmonBar, <YearStrip key={i} strip={keep.strip!} dateLabel={dateLabel} palette={palette} dated={!salmonBars} title={sched ? sched.title : tags ? SOURCE_WORDS.game : glance ? SALMON_WORDS.barGeneral : null} tag={sched ? sched.tag : tags ? SOURCE_WORDS.tag.bc : null} one={sched ? sched.label : null} hours={hours} />, axis,
+        if (b === "strip") return [salmonBar, <YearStrip key={i} strip={keep.strip!} palette={palette} dated={!salmonBars} title={sched ? sched.title : tags ? SOURCE_WORDS.game : glance ? SALMON_WORDS.barGeneral : null} tag={sched ? sched.tag : tags ? SOURCE_WORDS.tag.bc : null} one={sched ? sched.label : null} hours={hours} />, axis,
           timed && <TimedLines key="timed" caveat={timed} palette={palette} actions={actions} hoursSaid={!!hours} daylight={daylight} />, oneList];
         if (b === "inherited") return <InheritedLine key={i} inherited={keep.inherited!} palette={palette} actions={actions} />;
         if (b === "banner") return <ClosedBanner key={i} banner={keep.banner!} palette={palette} actions={actions} />;
@@ -152,6 +155,7 @@ export function KeepTab({ keep, dateLabel, palette, actions, images, glance = nu
       })}
       {glance && !home && at < 0 && folds.length > 0 && tableAt >= keep.order.length && table(-1)}
     </View>
+    </AnswerColumn.Provider>
   );
 }
 

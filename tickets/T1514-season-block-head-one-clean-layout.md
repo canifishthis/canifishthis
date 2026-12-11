@@ -1,10 +1,10 @@
 # T1514 — A season block's head keeps one clean layout when its name is long
 
-Status: OPEN — 0.12.1
+Status: IN REVIEW — 0.12.1; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1514 | the Rules season block head: name, source tag, date and the Open/Closed answer in a fixed layout at any name length | OPEN | — | pictures, owner pick, build |
+| T1514 | the Rules season block head: name, source tag, date and the Open/Closed answer in a fixed layout at any name length | IN REVIEW | 744bfe20e, 520dda72b | second-agent review (W69), then merge; owner looks in the 0.12.1 internal rc |
 
 Source: owner 2026-12-09, phone screenshot of Pitt River (Garibaldi Park boundary → Source) → Rules (0.12.0 Play
 internal, versionCode 52), verbatim: "Formatting here is ugly." (marked: the "SALMON AND GAME FISH  B.C. SYNOPSIS"
@@ -28,3 +28,7 @@ What to do:
 - [x] 2026-12-10 — Block head finishes (Q34, round 2: A name as heading / B small grey label / C answer on a band) → "maybe the big open or closed could live inline with the calendar? also if a calendar only has a single type (only closed or only open) then it doesnt need a legend because the big text says it. use these ideas to try again i didnt like any you sent". None; round 3 puts the big Open/Closed on the calendar line and drops the legend when the bar has one kind only.
 - [x] 2026-12-10 — Answer on the calendar row (Q44, round 3: A answer at the bar's left / B at its right / C above today's mark; no key when the bar has one kind) → "it repeats date twice but it is same for all calendars. also big text loosk misaligned rn". None yet; round 4 drops the per-block date and aligns the big answer with the bar.
 - [x] 2026-12-11 — Answer place (Q46, round 4: A answer at the bar's left / B at its right end / C above today's mark; no date in the blocks, answers in one fixed column, no key when the bar has one kind; `?p1514=`, proposal/0121-p1 85f0a88a3) → "(A) normally except for narrow phone where calendar is smooshed then it becomes 2 line design again (C).". A; when the bar would be squeezed (narrow phone, large text) the block falls back to C's two lines: answer above, full-width bar.
+- [ ] 2026-12-11 — Check the built pick on the 0.12.1 internal rc (pictures in the PR); merge follows a second-agent review.
+
+## Built (2026-12-11, lane L1 of the 0.12.1 sweep)
+- built: name as a heading with its tag; no date in the blocks; the mark in its own space; answers in one column at the bar's left (A), above a full-width bar when the bar would get under 16 px a month (C); no key on a one-kind calendar. The mark is drawn, not said (a screen reader reads "Open"); the bar's label is unchanged.
