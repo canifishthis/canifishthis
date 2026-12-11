@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GUARD_OPEN, MAP_GUARD_WORDS, heldWords, mapGuardView, parseGuardAnswer } from "./mapGuard";
+import { GUARD_OPEN, MAP_GUARD_WORDS, mapGuardView, parseGuardAnswer } from "./mapGuard";
 
 describe("(T1386) the Mapbox usage guard's steps", () => {
   const view = (step: 0 | 1 | 2 | 3, admitted: boolean) => mapGuardView({ step, admitted });
@@ -23,9 +23,7 @@ describe("(T1386) the Mapbox usage guard's steps", () => {
     expect(parseGuardAnswer({ ok: true, step: 2, admitted: false }, 5)).toEqual({ step: 2, admitted: false, at: 5 });
     for (const bad of [null, {}, { ok: false, step: 1, admitted: true }, { ok: true, step: 4, admitted: true }, { ok: true, step: 1 }, "x"]) expect(parseGuardAnswer(bad, 1)).toBeNull();
   });
-  it("the placeholder's words, whole", () => {
-    expect(heldWords("paused")).toEqual({ title: "Map is paused", body: "The map is off for now. Rules, lists and water pages still work." });
-    expect(heldWords("closed")).toEqual({ title: "Map is not open", body: "The map is not open for new installs now. Rules, lists and water pages still work." });
+  it("the sheet's and the save's reasons, whole", () => {
     expect(MAP_GUARD_WORDS.satelliteOff).toBe("Satellite is off for now.");
     expect(MAP_GUARD_WORDS.savesOff).toBe("Saving satellite for offline use is off for now.");
   });

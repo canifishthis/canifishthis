@@ -1,6 +1,6 @@
 # T1386 — Mapbox usage warnings through the feeds worker, long before any charge (after the trial)
 
-Status: IN REVIEW — 0.12.1; left (Claude): staging deploy + fake-count run, emulator proof of the switch; owner: see ## Owner (sign the privacy page). Paused-notice look is another chat's
+Status: IN REVIEW — 0.12.1; left (Claude): staging deploy + fake-count run, emulator proof of the switch; owner: see ## Owner (sign the privacy page); the picked look (PausedMap) is wired
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -56,6 +56,8 @@ on a test build. Severity: cost guard. Size: M. Owner: the marks, a yes on the k
 2026-12-11, PR T1413-picked-looks: the card is `PausedMap` (ui-native, exported; `step: 2 | 3`), words
   `PAUSED_MAP_WORDS` in core, tests. Not wired in: the state and the MapScreen / water-page wiring belong to the worker lane.
 
+2026-12-11, lane D: `PausedMap` wired (step 2 card for an install with none, step 3 for everyone) on every phone map (`MapScreen`, `MiniMap`); the Key chip and the Runs species legend are hidden while held; the placeholder `MapHeldNotice` and its words are gone.
+
 ## Work notes (2026-12-11, lane D)
 
 - Worker `app/workers/feeds/src/mapguard.ts`: `POST /map/start {id}` (install id = the app's existing random one, 16 hex) counts
@@ -63,7 +65,7 @@ on a test build. Severity: cost guard. Size: M. Owner: the marks, a yes on the k
   owner at 25 / 50 / 75 % of 25,000 through the outbox (email, else FEED_NOTIFY_URL), once per mark per month; the switch is
   `POST /run/mapguard?step=0..3` (Bearer RUN_TOKEN, no release). Kept: id hash + month; markers 3 months, ids 400 days unused; never backed up.
 - App: `@app/core` mapGuard (steps, words), `@app/data` createMapGuard (asks, keeps the last answer), `apps/mobile` MapGuardRoot,
-  `@app/map` guard context + `Map.native.tsx` (held: `MapHeldNotice`, no Mapbox view made). Step 1 turns satellite (useMapColouring)
+  `@app/map` guard context + `Map.native.tsx` (held: no Mapbox view made; `MapScreen` / `MiniMap` show `PausedMap` through `useHeldStep`, the Key chip and the Runs species buttons hide). Step 1 turns satellite (useMapColouring)
   and new offline saves (useCorridorSave) off.
 - Privacy page (`app/tools/seo/html.ts`) and `docs/app-integration/store/privacy-labels-draft.md` say what the id is and why (W69 sensitive).
 - Not done: deleting the Mapbox token is not seen by the app (pull step 3 first so the notice shows); staging deploy and emulator proof.

@@ -45,18 +45,10 @@ export function mapGuardView(a: Pick<GuardAnswer, "step" | "admitted"> | null): 
   return { map: true, held: null, satellite: false, saves: false };
 }
 
-/**
- * The placeholder's words (T1386): plain and short on purpose. The look of the "Map is paused" notice is another
- * ticket's (a proposal built in the app first, AGENTS 34d); these are only what the seam says until it lands.
- */
+/** (T1386) the Layers sheet's and the offline save's reasons while the owner's switch holds them off; the paused card's words are `PAUSED_MAP_WORDS` */
 export const MAP_GUARD_WORDS = {
-  paused: { title: "Map is paused", body: "The map is off for now. Rules, lists and water pages still work." },
-  closed: { title: "Map is not open", body: "The map is not open for new installs now. Rules, lists and water pages still work." },
   /** the Layers sheet's reason while the satellite is off (step 1 up) */
   satelliteOff: "Satellite is off for now.",
   /** the offline satellite save's reason while saves are off (step 1 up) */
   savesOff: "Saving satellite for offline use is off for now.",
 } as const;
-
-/** the placeholder's words for a held map */
-export const heldWords = (h: MapHeld): { title: string; body: string } => MAP_GUARD_WORDS[h];

@@ -26,20 +26,16 @@ describe("<Map/> on the phone under the owner's switch", () => {
     withGuard({ step: 3, admitted: true }); withGuard(null, false); withGuard({ step: 2, admitted: false });
     expect(drew).not.toHaveBeenCalled();
   });
-  it("step 3 pauses every map: the notice, no map", () => {
-    withGuard({ step: 3, admitted: true });
-    expect(screen.queryByTestId("phone-map")).toBeNull();
-    expect(screen.getByText("Map is paused")).toBeTruthy();
-    expect(screen.getByText("The map is off for now. Rules, lists and water pages still work.")).toBeTruthy();
-  });
-  it("step 2 gives a new install no map", () => {
-    withGuard({ step: 2, admitted: false });
-    expect(screen.queryByTestId("phone-map")).toBeNull();
-    expect(screen.getByTestId("map-held-closed")).toBeTruthy();
+  it("held (step 3, or step 2 for a new install): no Mapbox view is made; the paused card is the screens' (ui-native)", () => {
+    for (const a of [{ step: 3 as const, admitted: true }, { step: 2 as const, admitted: false }]) {
+      const { container } = withGuard(a);
+      expect(screen.queryByTestId("phone-map")).toBeNull();
+      expect(container.textContent).toBe("");
+      cleanup();
+    }
   });
   it("before the first answer of a new install nothing is drawn yet", () => {
     withGuard(null, false);
     expect(screen.queryByTestId("phone-map")).toBeNull();
-    expect(screen.queryByText("Map is paused")).toBeNull();
   });
 });

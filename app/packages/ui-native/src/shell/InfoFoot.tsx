@@ -28,6 +28,7 @@ import { ObstacleKeyGroup } from "./ObstacleKey";
 import { infoLead } from "./keyLead";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { CorridorKeyGroup } from "./CorridorKey";
+import { useHeldStep } from "../heldMap";
 import { DepthKeyGroups, RunsKeyGroups } from "./InfoKey";
 
 /**
@@ -108,6 +109,7 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
   const wait = !has && (file === "loading" || file === "idle") ? "loading" as const : !has && file === "failed" ? "load-failed" as const : null;
   const choose = (k: InfoSegment) => col.chooseInfo(k);
   const key = useMapKey(!phone);
+  const held = useHeldStep() !== null;   // (T1386) the paused card hides the fish buttons (the species)
   // (T1301 A) the heights of the two feet as laid out: the room both keep
   const [seen, setSeen] = useState<InfoFootHeights>(NO_INFO_FOOT_HEIGHTS);
   const heard = (which: keyof InfoFootHeights) => (e: LayoutChangeEvent) => {
@@ -159,7 +161,7 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
       <View testID="info-foot-body" pointerEvents={picked === "runs" ? "auto" : "none"}
             style={{ minHeight: infoFootRoom(seen), backgroundColor: phone && picked === "runs" ? palette.card : undefined }}>
         <View testID={`info-foot-${picked}`} onLayout={heard(picked)}>
-          {picked === "runs" && <RunsLegend col={col} palette={palette} theme={theme} fishImages={fishImages} />}
+          {picked === "runs" && !held && <RunsLegend col={col} palette={palette} theme={theme} fishImages={fishImages} />}
         </View>
       </View>
     </>
