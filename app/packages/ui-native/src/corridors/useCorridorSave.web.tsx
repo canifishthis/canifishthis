@@ -2,7 +2,7 @@
 import type { Palette } from "../theme";
 import type { CorridorSaveUI, CorridorWater } from "./useCorridorSave";
 
-const NONE: CorridorSaveUI = { bar: null, rail: null, panel: null, stretch: null, lit: null, tap: () => false };
+const NONE: CorridorSaveUI = { rail: null, panel: null, stretch: null, lit: null, tap: () => false };
 export function useCorridorSave(_w: CorridorWater | null, _p: Palette): CorridorSaveUI {
   return NONE;
 }

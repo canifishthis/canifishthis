@@ -263,7 +263,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   );
 
   return {
-    bar: null, rail, panel: panel ?? homePanel, stretch,
+    rail, panel: panel ?? homePanel, stretch,
     lit: open && w ? w.sections : null,
     // while the window is open a tap on the river is the window's: it never steps to another part under the rings
     tap: () => open,

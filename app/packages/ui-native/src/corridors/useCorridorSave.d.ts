@@ -29,8 +29,6 @@ export interface CorridorWater {
 }
 
 export interface CorridorSaveUI {
-  /** (T1502) always null: the Map tab's body holds no satellite row (the satellite has its own place, `rail` and the Layers row) */
-  readonly bar: ReactNode;
   /** (T1502) the map's download button, which opens the satellite place (a tick once something is saved); null: none here */
   readonly rail: ReactNode;
   /** while the satellite place or the save window is open: it, under the map; null: closed */

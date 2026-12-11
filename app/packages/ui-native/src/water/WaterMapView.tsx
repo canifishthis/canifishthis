@@ -259,8 +259,6 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
       {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
       {steps(v, true)}
       <RegsButton regs={v.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} centred />
-      {/* (T1411, owner 2026-12-06) "Save satellite for offline" and the saved part's card stay on the short card */}
-      <View style={{ marginTop: SPACE.s1 }}>{save.bar}</View>
       <MoreAbout open={moreOpen} palette={palette} onPress={() => { if (moreOpen && v.list?.open) d.act({ type: "list" }); setMore(!moreOpen); }} />
       {moreOpen && (
         <View testID="water-map-more">
@@ -288,14 +286,11 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                 above "Show regulations" and the exit's place */}
             {split && steps(dv)}
             {!split && <Parts vm={dv} palette={palette} act={d.act} split={false} />}
-            {/* (T1411) "Save satellite for offline", under the parts (a phone's only) */}
-            {!split && save.bar}
             {/* (T582) which day the map's rules are for: a tab switch never changes the day silently */}
             {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
             {!split && steps(dv)}
             <RegsButton regs={dv.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} />
             {split && <Parts vm={dv} palette={palette} act={d.act} split />}
-            {split && save.bar}
           </>
         ) : dt ? (
           <>
