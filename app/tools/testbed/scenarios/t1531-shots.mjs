@@ -96,6 +96,15 @@ export const t1531Shots = {
       ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
       return 'chosen, sheet stayed';
     });
+    await ctx.step('T1501 the browse map\'s Layers sheet with Corridors chosen: no water open, so no save button under the choices', async () => {
+      await toMap(ctx);
+      ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1500);
+      ctx.flow('scroll-to-id', { ID: 'option-ground\\.corridors' }); await d.sleep(800);
+      shot('T1501-browse-layers-sheet');
+      const button = ctx.hasId('satellite-home-layers');
+      ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
+      return button ? 'a save button is shown' : 'no save button (no water open)';
+    });
     for (const [z, what] of [[5.5, 'group'], [7, 'dots'], [9.5, 'outline'], [12.5, 'satellite']]) {
       await ctx.step(`T1501 the Corridors layer at z${z}: ${what}`, async () => {
         await toMap(ctx);
