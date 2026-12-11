@@ -49,10 +49,46 @@ def owner_kinds(graph, registry) -> dict[str, str]:
     return got
 
 
+#: (T1493 s13) every section's kind, for ONE (graph, registry) pair the caller promises not to change while it is set
+#: (`frozen`): the reach CLI asks `kind_of` 68 M times. Never set during an atlas build, which edits its graph.
+_FROZEN: list = [None, None, {}, {}]
+
+
+class frozen:
+    """`with frozen(graph, registry):` — `kind_of` reads one precomputed map for this pair (same answers)."""
+
+    def __init__(self, graph, registry):
+        self.graph, self.registry = graph, registry
+
+    def __enter__(self):
+        own = owner_kinds(self.graph, self.registry) if self.registry is not None else {}
+        _FROZEN[:] = [self.graph, self.registry,
+                      {nid: own.get(nid) or _kind(n) for nid, n in self.graph.nodes.items()}, {}]
+        return self
+
+    def __exit__(self, *exc):
+        _FROZEN[:] = [None, None, {}, {}]
+        return False
+
+
+def frozen_map(graph, name: str, build):
+    """A per-graph map `build()` made once while `graph` is frozen (`frozen`), else None (the caller computes)."""
+    if graph is not _FROZEN[0]:
+        return None
+    got = _FROZEN[3].get(name)
+    if got is None:
+        got = _FROZEN[3][name] = build()
+    return got
+
+
 def kind_of(graph, registry, section_id: str) -> str:
     """THE WATER KIND OF A SECTION for every regulation: the kind of the registry item that owns
     it (`stream`, `lake`, `wetland`), else the graph node's. '' when the graph has no such
     section."""
+    if graph is _FROZEN[0] and registry is _FROZEN[1]:
+        got = _FROZEN[2].get(section_id)
+        if got is not None:
+            return got
     n = graph.nodes.get(section_id)
     if n is None:
         return ""

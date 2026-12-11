@@ -397,10 +397,13 @@ def get_area_polys(fwa: FWADataAccessor, area_specs, bbox=None) -> dict:
     full geometry for the features that intersect it, which is all the in-frame streams can cross."""
     from shapely.ops import unary_union
     out: dict = {}
+    read: dict = {}      # (T1493 step 13) each (layer, field) read once per call, not once per spec (parks: 5 specs)
     for layer, field, value in area_specs:
         if not fwa.has_layer(layer) or value in out:
             continue
-        gdf = fwa.get_layer(layer, columns=[field], bbox=bbox)
+        if (layer, field) not in read:
+            read[(layer, field)] = fwa.get_layer(layer, columns=[field], bbox=bbox)
+        gdf = read[(layer, field)]
         polys = [g for v, g in zip(gdf[field], gdf.geometry)
                  if str(v) == value and g is not None and not g.is_empty]
         if polys:

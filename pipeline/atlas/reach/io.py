@@ -139,6 +139,44 @@ def iter_rule_sections(path: str | Path) -> Iterator[tuple[str, str, str, str]]:
         yield row
 
 
+def iter_rule_groups(path: str | Path) -> Iterator[tuple[str, str, list[str], frozenset[str]]]:
+    """(T1493 s13) `iter_rule_sections` one bound rule at a time: (entry_id, rule_id, its sections in order, the subset
+    reached by the tributary walk). The same rows (a section's scope is "trib" when it is in the subset, else "reach"),
+    the same refusals (a row out of order or twice, a tributary section the rule does not bind), without a tuple per
+    row: a reader of 183 M rows that only needs each rule's sections takes them as lists."""
+    path = Path(path)
+    if not path.name.endswith(".gz"):
+        for (eid, rid), grp in groupby(iter_rule_sections(path), key=lambda r: (r[0], r[1])):
+            rows = list(grp)
+            yield eid, rid, [r[2] for r in rows], frozenset(r[2] for r in rows if r[3] == "trib")
+        return
+    last = None
+    with gzip.open(path, "rt", encoding="utf-8") as fh:
+        for n, line in enumerate(fh, 1):
+            if not line.strip():
+                continue
+            g = json.loads(line)
+            eid, rid, secs = g["entry_id"], g["rule_id"], g["sections"]
+            tset = frozenset(g.get("trib") or ())
+            if not tset <= frozenset(secs):
+                raise ValueError(f"{path}:{n} lists tributary sections it does not bind")
+            if not secs:
+                continue
+            # iter_rule_sections's order check, row by row: each (entry, rule, section) above the one before
+            ordered = secs == sorted(secs) and len(set(secs)) == len(secs)
+            bad = None
+            if last is not None and (eid, rid, secs[0]) <= last:
+                bad = ((eid, rid, secs[0]), last)
+            elif not ordered:
+                a, b = next((a, b) for a, b in zip(secs, secs[1:]) if b <= a)
+                bad = ((eid, rid, b), (eid, rid, a))
+            if bad:
+                raise ValueError(f"{path}:{n} is out of order ({bad[0]} after {bad[1]}) — not a "
+                                 "`write_run` table")
+            last = (eid, rid, secs[-1])
+            yield eid, rid, secs, tset
+
+
 def write_rule_sections(path: str | Path, rows: Iterable[tuple[str, str, str, str]]) -> int:
     """Write (entry_id, rule_id, section_id, scope) rows, SORTED as `iter_rule_sections` yields
     them, in the T73 form. Returns the row count. Byte-identical for identical rows (gzip mtime 0,

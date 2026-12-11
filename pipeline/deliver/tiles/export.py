@@ -19,6 +19,8 @@ import math
 import pickle
 from pathlib import Path
 
+import numpy as np
+
 from pipeline.deliver.tiles import ladder
 from pipeline.deliver.tiles.layers import BY_NAME, END_ATTR, LAKE_LINK, LATE_ATTR, LayerSpec, ladder_zoom_of
 from pipeline.deliver.tiles.stream_polygon_lines import INSIDE_M, is_stub
@@ -91,8 +93,13 @@ def _writer(out_dir: Path, spec: LayerSpec, file: str | None = None):
 def _to4326(geom, tf):
     """shapely geometry (EPSG:3005) -> GeoJSON dict in EPSG:4326."""
     def ring(coords):
-        return [[round(x, _ROUND), round(y, _ROUND)]
-                for x, y in (tf.transform(a, b) for a, b in coords)]
+        # (T1493 s13) one transform call per ring, not per point (pyproj copies scalars to a buffer and runs the same
+        # transform: the same values); rounded as Python floats, as before
+        xy = np.asarray(coords, dtype=float)
+        if not len(xy):
+            return []
+        xs, ys = tf.transform(xy[:, 0], xy[:, 1])
+        return [[round(x, _ROUND), round(y, _ROUND)] for x, y in zip(xs.tolist(), ys.tolist())]
     t = geom.geom_type
     if t == "LineString":
         return {"type": "LineString", "coordinates": ring(geom.coords)}

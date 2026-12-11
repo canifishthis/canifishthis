@@ -837,6 +837,13 @@ def apply_rehomes(graph: StreamGraph, rehomes: list[dict]) -> int:
     for nid, n in graph.nodes.items():
         if n.kind == NodeKind.stream and n.blk:
             by_blk[n.blk].append(nid)
+    # (T1493 s13) THE EDGES AT A NODE BY INDEX, kept current as edges move: only an edge from or to `member` can match,
+    # and they are visited in ascending edge order, as the full scan of every edge (once per re-home) visited them
+    by_from: dict[str, set[int]] = defaultdict(set)
+    by_to: dict[str, set[int]] = defaultdict(set)
+    for i, e in enumerate(graph.edges):
+        by_from[e.from_node].add(i)
+        by_to[e.to_node].add(i)
     done = 0
     for r in sorted(rehomes, key=lambda r: (r["host_blk"], r["M"], r["edge"])):
         f, t, at = r["edge"]
@@ -844,16 +851,21 @@ def apply_rehomes(graph: StreamGraph, rehomes: list[dict]) -> int:
         if target is None:
             continue
         member = r["member"]
-        for i, e in enumerate(graph.edges):
+        for i in sorted(by_from.get(member, set()) | by_to.get(member, set())):
+            e = graph.edges[i]
             if e.kind == "continuation":
                 continue
             if e.from_node == member and graph.nodes.get(e.to_node) is not None \
                     and graph.nodes[e.to_node].blk == r["host_blk"] and abs(e.at_measure - at) < 1e-6:
                 graph.edges[i] = replace(e, to_node=target, at_measure=r["M"])
+                by_to[e.to_node].discard(i)
+                by_to[target].add(i)
                 done += 1
             elif e.to_node == member and graph.nodes.get(e.from_node) is not None \
                     and graph.nodes[e.from_node].blk == r["host_blk"] and abs(e.at_measure - at) < 1e-6:
                 graph.edges[i] = replace(e, from_node=target)
+                by_from[e.from_node].discard(i)
+                by_from[target].add(i)
                 done += 1
     _rebuild_adj(graph)
     return done

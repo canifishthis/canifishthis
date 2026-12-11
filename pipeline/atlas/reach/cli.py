@@ -76,9 +76,11 @@ def main() -> int:
     rec = _coast.read_tidal(build, graph)
     print(f"  tidal: the atlas's tidal water ({'its graph nodes, = ' if _coast.record_on_nodes(build) else ''}"
           f"{_coast.TIDAL_RECORD}, {len(rec):,} section(s))")
-    result = build_reaches(entries, registry, graph, build=build.name,
-                           handles=digest_for(build), steelhead_list=load_list(), tidal_record=rec,
-                           steelhead_barriers=load_barriers())
+    from pipeline.atlas.reach.water_kind import frozen
+    with frozen(graph, registry):           # T1493 s13: kinds read once; the reach never edits its graph
+        result = build_reaches(entries, registry, graph, build=build.name,
+                               handles=digest_for(build), steelhead_list=load_list(), tidal_record=rec,
+                               steelhead_barriers=load_barriers())
     r = result.report
     # T546 item 7: the curated override ids this registry lacks — the matcher's `unresolved_ids` had no reader,
     # so a partly resolved override bound the ids that resolved and dropped the rest unseen

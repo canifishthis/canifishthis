@@ -595,7 +595,9 @@ def _without_tidal(entry: dict, rule: dict, binding: RuleBinding, diags: list[Di
                    tidal) -> tuple[RuleBinding, list[Diagnostic]]:
     """`binding` minus the tidal sections, reported. A rule left with nothing is unresolved
     `tidal` — never bound to no water."""
-    left, _ = _policy.apply_limits(binding.sections, tidal=frozenset(tidal))
+    # its keys as they are (a dict or set): a frozenset copy per rule cost a pass over all tidal water (T1493 s13)
+    left, _ = _policy.apply_limits(binding.sections, tidal=tidal if isinstance(tidal, (set, frozenset, dict))
+                                   else frozenset(tidal))
     if len(left) == len(binding.sections):
         return binding, diags
     gone = set(binding.sections) - left

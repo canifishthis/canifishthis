@@ -138,3 +138,62 @@ def side_from_code(code: str, word: str) -> int:
     c = code[0] if word in ("east", "west") else code[1]
     s = {"R": 1, "L": -1}.get(c, 0)
     return -s if word in ("west", "south") else s
+
+
+def drawn_banks_many(lon, lat, lens: list[list[int]]) -> list[str]:
+    """(T1493 s13) `drawn_banks` of many lines at once: `lon`/`lat` every line's parts' points end to end, `lens[i]`
+    the point counts of line i's parts in that order. The segment arithmetic is elementwise over the whole run (the
+    same values as one line at a time) and each line sums its own contiguous slice as `drawn_banks` does, so every
+    code is `drawn_banks`'s, to the bit. A point that is not WGS84 refuses as `drawn_banks` does (it is asked)."""
+    lon = np.asarray(lon, dtype=float)
+    lat = np.asarray(lat, dtype=float)
+    if not (np.all(np.abs(lon) <= 180) and np.all(np.abs(lat) <= 90)):
+        out, at = [], 0
+        for ks in lens:                         # the line at fault raises, by `drawn_banks`'s own words
+            parts = []
+            for k in ks:
+                parts.append(np.column_stack((lon[at:at + k], lat[at:at + k])))
+                at += k
+            out.append(drawn_banks(parts))
+        return out
+    # segments between consecutive points, kept where both points are of one part
+    same = np.ones(max(len(lon) - 1, 0), dtype=bool)
+    seg_lo: list[int] = []                      # each line's first segment index in the kept run
+    at = 0
+    for ks in lens:
+        for k in ks:
+            if k and at + k - 1 < len(same):
+                same[at + k - 1] = False        # the pair (last of this part, first of the next)
+            at += k
+    k_ = np.cos(np.radians((lat[:-1] + lat[1:]) / 2))
+    dx = (lon[1:] - lon[:-1]) * 111_320 * k_
+    dy = (lat[1:] - lat[:-1]) * 110_540
+    n = np.hypot(dx, dy)
+    keep = same & (n > 0)
+    # each line's run of kept segments
+    cum = np.concatenate(([0], np.cumsum(keep)))
+    bounds = []
+    at = 0
+    for ks in lens:
+        start, end = at, at + sum(ks)
+        bounds.append((int(cum[min(start, len(keep))]), int(cum[max(min(end - 1, len(keep)), min(start, len(keep)))])))
+        at = end
+    dx, dy, n = dx[keep], dy[keep], n[keep]
+    sin_axis = math.sin(math.radians(AXIS_DEG))
+    alongs = [((dy * wx - dx * wy) / n) for wx, wy in (WORDS["east"], WORDS["north"])]
+    out = []
+    for lo, hi in bounds:
+        nn = n[lo:hi]
+        code = ""
+        for along_all in alongs:
+            along = along_all[lo:hi]
+            says = np.abs(along) >= sin_axis
+            right = float(nn[says & (along > 0)].sum())
+            left = float(nn[says & (along < 0)].sum())
+            total = right + left
+            if total == 0 or max(right, left) / total < AGREE:
+                code += "-"
+            else:
+                code += "R" if right > left else "L"
+        out.append(code)
+    return out
