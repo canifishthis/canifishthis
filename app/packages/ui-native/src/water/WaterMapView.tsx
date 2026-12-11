@@ -154,7 +154,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   const dv = d.vm, dt = d.tidal;
   const dayLine = DAY_LABELS.map(day, bcNow());
   // (T1483) the part's place stands under the water's name in the top bar (the bar here no longer repeats the name)
-  usePublishWaterPlace(dv ? (dv.onePart ? dv.where : placeLine(dv.shown)) : null);
+  usePublishWaterPlace(dv ? ((dv.onePart ? dv.where : placeLine(dv.shown)) ?? "") : null);   // "": no place, the room is still held
   // (T731) a step into another water keeps the bar's height (an open parts list, a water with no exit: T875 holds the rest)
   const floor = useBarFloor(dv ? dv.regs.item : dt ? dt.regs.item : null, dv ? (dv.steps ? "steps" : "no-steps") : "tidal");
   // (T1411) a phone's satellite corridor of this water: the whole water's sections and its parts' (the web: none, by file)
