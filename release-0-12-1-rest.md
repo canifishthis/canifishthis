@@ -41,3 +41,9 @@ Lanes A-D (perf, tooling, T1462 + T1413 data lines, T1386 worker/switch) run in 
   enqueued. The card is a component only; it is wired into the map after the lanes chat's lane D adds the paused
   state (then phone pictures of the card). Also checks whether tools/seo/site.test.ts fails on main.
 - Clean up after: worktrees ../wt-0121-rest-picks (#821), ../wt-0121-rest-prop (proposal branch, keep until built).
+- 12-11 ~12:10 #822 (feat/T1413-picked-looks, head 17c33ca2c) checked and ENQUEUED: T1258 chip + undated rows "in
+  force" (matches core inSeasonOn), T790 About foot note, T1386 PausedMap (core PAUSED_MAP_WORDS) NOT wired.
+  Pictures scratchpad/built/. Left for this chat: wire PausedMap when lane D's paused state lands (lanes chat),
+  then phone pictures (Android + iOS) of the card; docs/ios/APP-STORE-SUBMISSION.md still quotes the old
+  "not affiliated" wording (owner's store doc: ask before changing). Remove worktrees wt-0121-rest-{picks,prop,build}
+  after merge (prop branch kept as reference until the card is wired).
