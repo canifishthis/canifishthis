@@ -80,6 +80,11 @@ The owner's order (12-11): first every proposal, then build them in one big swee
 - A look that was not picked is a new question for the owner (AGENTS 34d). Build with the stated default meanwhile.
 
 ## State
+- Owner 2026-12-11 ~00:55, going to sleep: "please continue working on these. make sure they are grouped into
+  concise minal pr ideally as few prs as sensible." → 5 PRs: T1523 (fonts, tiny) + one per lane. Approved picks merge
+  while he sleeps after check + review (memory: approved items merge while away).
+- File grants: L1 got shell/RegsLayerStrip.tsx (T1495), core/inseason.ts (T1513), water/fixtures + answers.generated.ts
+  (regen only). Badge.tsx refused mid-sweep: the B.C. SYNOPSIS badge width is a follow-up after the merges.
 - 2026-12-11 00:45 MST: build chat started. Picks re-read from the tickets on origin/main (the pick summary above swaps
   T1498/T1504/T1510: T1504 = credits fold B, T1498 = Key button B, T1510 = pin on a ring; the tickets win).
 - Lanes running (`ui` agents, worktrees ../wt-0121-l1..l4, one PR each, NOT enqueued until the review round):
