@@ -1,10 +1,10 @@
 # T733 — Switching to the Run timing tab holds the screen for about a quarter second
 
-Status: DONE — 0.12.1: the first open of Run timing no longer holds the screen 50 ms or more (3 of 3 runs; before 169 / 210 / 347 ms), a79ebe0e5
+Status: OPEN — 0.12.1: first open no longer waits on the network (169-347 ms held before -> none, a79ebe0e5); the final code (47b992428) is not yet confirmed under 100 ms in quiet runs; left (Claude): 3 quiet first-open runs of the final code (load < 8)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T733 | Switching to the Run timing tab holds the screen for about a quarter second (the tab's own restyle; every other switch is 0 ms after T716) | DONE — 0.12.1; first open: no hold of 50 ms+ (before 169-347 ms) | 85f6c8d62, d8756f499, 1735b7138, a79ebe0e5, ff3d7e3e1, 47b992428 | — |
+| T733 | Switching to the Run timing tab holds the screen for about a quarter second (the tab's own restyle; every other switch is 0 ms after T716) | OPEN — 0.12.1; final code d1 89 ms, d2 406 ms (load ~22) | 85f6c8d62, d8756f499, 1735b7138, a79ebe0e5, ff3d7e3e1, 47b992428 | left: 3 quiet first-open runs of the final code (load < 8), Claude |
 
 Source: T716's measurements, 2026-11-14 (`T716-stream-tap-slow-no-feedback.md`, "Run timing 262 ms: the tab's own
 restyle, no salmon work in it"). Carried as a loose note until the 2026-11-14 tidy-up; tickets are the sole source.
@@ -115,3 +115,7 @@ capture back on the JS thread. Fix 47b992428: with an answer in memory the captu
 `runtiming.test.ts`, each mutation-checked). After (47b992428): d1 first open 89 ms (held at 92 ms, the compose stage), d2 406 ms
 under load average 22 (its "colour channel salmon off" took 256 ms against 7 ms in quiet runs; its warm lap held too). Same
 event chain as b1-b3, no extra compose. The c/d runs: `app/tools/testbed/out/runs/t733-{c1,c2,d1,d2}` (local).
+
+Numbers for the final code so far (first open, longest hold): before 47b992428 (recheck parsing the capture back) c1 354 ms,
+c2 302 ms; at 47b992428 d1 89 ms (load ~7.5 at its end), d2 406 ms (load ~22; one work item 256 ms against 7). Three quiet
+re-runs (load < 8) were queued 2026-12-11 and stopped before any ran (machine load ~27-30, three chats): still owed.
