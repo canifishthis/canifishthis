@@ -239,6 +239,16 @@ describe("<WaterScreen> (T1052) a water closed to all fishing says it once", () 
     expect(drawnBanners.every((x) => x)).toBe(true);
   }, 40_000);
 
+  it("(T1413 review) no salmon card coming for the water (the release ships no salmon): the closed page draws at once, nothing waits", async () => {
+    const live = openRegsFixture();
+    // the card's file never arrives: had the page waited for it, it would never draw
+    const loader = Object.assign(Object.create(Object.getPrototypeOf(live)), live, { salmon: () => new Promise(() => {}) });
+    const t0 = Date.now();
+    render(<WaterScreen source={makeReleaseSource(loader)} item={"gnis:27735" as ItemId} palette={LIGHT} part={0} glance loader={loader} day={NOV_24} />);
+    await waitFor(() => expect(screen.getByTestId("keep-banner").textContent).toContain("Closed all year"), { timeout: 5_000 });
+    expect([drawnBanners.every((x) => !x), Date.now() - t0 < 5_000]).toEqual([true, true]);
+  }, 20_000);
+
   it("(T1413) a step to another day on a water closed to all fishing: every page drawn says it once", async () => {
     const loader = withSalmon(bookFacts(WILKIE, "Wilkie Creek", 40));
     const el = (day: Date) => <WaterScreen source={makeReleaseSource(loader)} item={"gnis:27735" as ItemId} palette={LIGHT} part={0} glance loader={loader} day={day} />;
