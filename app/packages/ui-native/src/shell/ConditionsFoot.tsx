@@ -10,10 +10,11 @@
 import { CONDITIONS_PICKER, LEVEL_RING_KEY, conditionsOptionOn, conditionsOptionPress, type Horizon } from "@app/core";
 import { gaugeOnlyColours } from "@app/map/colours";
 import { useMemo } from "react";
+import { View } from "react-native";
 import { tabsAsRail, useLayoutClass } from "@app/ui";
 import { CornerStrip, MAP_CELL } from "../CornerStrip";
 import { LegendStrip } from "../Chrome";
-import { onSatellite, type Palette } from "../theme";
+import { MAP_EDGE, onSatellite, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FootLine, type LineLook } from "./FootLine";
 import { useProposal } from "../proposal";
@@ -90,8 +91,9 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
   const bar = <ConditionsBar col={col} palette={drawnPalette} theme={theme} />;
   return (
     <>
+      {under && card && <View pointerEvents="box-none" style={{ paddingHorizontal: MAP_EDGE, paddingBottom: 8, alignItems: "flex-start" }}>{card}</View>}
       {under && bar}
-      <FootLine onHeight={onLine} card={card} look={look} palette={palette}>
+      <FootLine onHeight={onLine} card={under ? undefined : card} look={look} palette={palette}>
         {/* (T1408) the Key chip is the line's FIRST cell on every map: the same place, the same three colours */}
         {keyed && <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} lead={leadColours(palette, theme, f)} />}
         <CornerStrip palette={palette} testID="conditions-show" label={P.label} radio cellHeight={MAP_CELL} tight={phone}

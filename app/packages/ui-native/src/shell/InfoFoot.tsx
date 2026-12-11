@@ -122,6 +122,17 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
   };
   // (PROPOSAL T1534 a/c) the Runs card over the line, no held room (the line is at the bottom edge and never moves); b: the room under
   // the bar is painted, and under Depth it holds the depth colours
+  const keyCard = key.open ? <MapKeyCard palette={palette}
+                                               groups={<>
+                                                 {picked === "depth" ? <DepthKeyGroups col={col} palette={palette} theme={theme} />
+                                                                     : <RunsKeyGroups theme={theme} palette={palette} />}
+                                                 {/* (T1302) the Layers sheet's switch has no key of its own now */}
+                                                 {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
+                                                 {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
+                                                 <CorridorKeyGroup palette={palette} corridors={col.corridors} />
+                                               </>} /> : undefined;
+  // (PROPOSAL T1534 a/c) the open key stands over the Runs card, never on it
+  const keyOver = under && keyCard ? <View pointerEvents="box-none" style={{ paddingHorizontal: MAP_EDGE, paddingBottom: 8, alignItems: "flex-start" }}>{keyCard}</View> : null;
   const card = under ? (
     <View testID="info-foot-body">{picked === "runs" && <RunsLegend col={col} palette={palette} theme={theme} fishImages={fishImages} />}</View>
   ) : look === "b" ? (
@@ -136,15 +147,7 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
     <>
       {segments.length > 0 && (
         <FootLine onHeight={onLine} look={look} palette={palette}
-                  card={key.open ? <MapKeyCard palette={palette}
-                                               groups={<>
-                                                 {picked === "depth" ? <DepthKeyGroups col={col} palette={palette} theme={theme} />
-                                                                     : <RunsKeyGroups theme={theme} palette={palette} />}
-                                                 {/* (T1302) the Layers sheet's switch has no key of its own now */}
-                                                 {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
-                                                 {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
-                                                 <CorridorKeyGroup palette={palette} corridors={col.corridors} />
-                                               </>} /> : undefined}>
+                  card={under ? undefined : keyCard}>
           <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle}
                       lead={infoLead(picked, col, palette, theme)} />
           {segments.length === 1 && !wait
@@ -168,7 +171,7 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
       )}
     </>
   );
-  if (look !== null) return <>{under && card}{line}{!under && card}      {wait === "load-failed" && (
+  if (look !== null) return <>{keyOver}{under && card}{line}{!under && card}      {wait === "load-failed" && (
         <View style={{ backgroundColor: palette.card, paddingHorizontal: MAP_EDGE, paddingVertical: 4 }}>
           <Text testID="info-depth-fault" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>
         </View>
