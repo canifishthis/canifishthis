@@ -8,7 +8,7 @@
  * The reasons each rule reads as it does are kept beside the rule below; they were the Shell's comments.
  */
 import { useMemo, useRef } from "react";
-import { basemapInUse, IMAGERY, type Basemap, type StatusIndex, type WaterColour } from "@app/core";
+import { basemapInUse, IMAGERY, MAP_GUARD_WORDS, type Basemap, type StatusIndex, type WaterColour } from "@app/core";
 import type { Horizon, Parameter } from "@app/data";
 import type { GaugeQuantity } from "./gaugePoints";
 import type { BrowseTab } from "./route";
@@ -57,6 +57,8 @@ export interface MapModeInput {
    * cannot be, the map draws its own ground and the sheet says why. REQUIRED, so no map is handed the choice raw.
    */
   imageryUp: boolean;
+  /** (T1386) the owner's Mapbox switch holds the satellite off (`imageryUp` is false then): the sheet's reason says so, not "no connection" */
+  satelliteOff?: boolean;
   /** (T1411) saved satellite is drawn on screen (a phone's corridors, `corridorScene().plain`): the satellite ground with
    *  no connection. Absent: none (the web, and a build without corridors). */
   heldHere?: boolean;
@@ -200,7 +202,7 @@ export function mapModes(i: MapModeInput): MapModesVM {
     modes, activeGroups,
     // THE GROUND IS NOT A COLOURING: it moves no mode and no group (one colouring pathway), only what is under them
     basemap,
-    basemapNote: i.basemap === "satellite" && basemap !== "satellite" ? IMAGERY.words.offline : null,
+    basemapNote: i.basemap === "satellite" && basemap !== "satellite" ? (i.satelliteOff ? MAP_GUARD_WORDS.satelliteOff : IMAGERY.words.offline) : null,
   };
 }
 
@@ -212,11 +214,11 @@ export function mapModes(i: MapModeInput): MapModesVM {
  */
 export function useMapModes(i: MapModeInput): MapModesVM {
   const { tab, flowParam, horizon, zoomedOut, paired, statusOk, water, groups, basemap, imageryUp, salmon, runs,
-          runsField, infoDepth, heldHere } = i;
+          runsField, infoDepth, heldHere, satelliteOff } = i;
   const vm = useMemo(
     () => mapModes({ tab, flowParam, horizon, zoomedOut, paired, statusOk, water, groups, basemap, imageryUp,
-                     salmon, runs, runsField, infoDepth, heldHere }),
-    [tab, flowParam, horizon, zoomedOut, paired, statusOk, water, groups, basemap, imageryUp, salmon, runs, runsField, infoDepth, heldHere]);
+                     salmon, runs, runsField, infoDepth, heldHere, satelliteOff }),
+    [tab, flowParam, horizon, zoomedOut, paired, statusOk, water, groups, basemap, imageryUp, salmon, runs, runsField, infoDepth, heldHere, satelliteOff]);
   const modes = useSameContent(vm.modes);
   const activeGroups = useSameContent(vm.activeGroups);
   return useMemo(() => ({ ...vm, modes, activeGroups }), [vm, modes, activeGroups]);

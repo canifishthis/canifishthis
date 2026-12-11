@@ -1,10 +1,10 @@
 # T1386 — Mapbox usage warnings through the feeds worker, long before any charge (after the trial)
 
-Status: OPEN — 0.12.1 (owner 2026-12-11 put it in scope and picked the design; see Owner)
+Status: IN REVIEW — 0.12.1; left (Claude): staging deploy + fake-count run, emulator proof of the switch; owner: see ## Owner (sign the privacy page). Paused-notice look is another chat's
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1386 | Mapbox usage warnings through the feeds worker, long before any charge (after the trial) | OPEN — after T1155, only on a go | — | after the trial: find what usage Mapbox lets a program read, then the worker's check and its warnings to the owner |
+| T1386 | Mapbox usage warnings through the feeds worker, long before any charge (after the trial) | IN REVIEW — 0.12.1 | feat/T1386-mapbox-usage-guard | review, staging deploy + fake-count run, emulator proof of the switch, owner signs the privacy page |
 
 Source: owner 2026-12-03, in the T1155 chat, verbatim: "we need to make sure we build in protections for over usage
 that would notify me long before through the worker. this is an after trial task". Related: T1155 (the trial and its
@@ -32,6 +32,7 @@ on a test build. Severity: cost guard. Size: M. Owner: the marks, a yes on the k
 
 ## Owner
 
+- [ ] 2026-12-11 — Sign the new privacy page section "Counting map users" and the store data-safety purpose (W69).
 - [x] 2026-12-11 — How the worker counts map users (Mapbox has no usage API a program can read): ticks with no id /
   a random install id / ticks with lower marks → "Random install id". So the privacy policy and the store data-safety
   answers change (a sensitive change, W69). Marks stay at the 25 / 50 / 75 % default.
@@ -54,3 +55,15 @@ on a test build. Severity: cost guard. Size: M. Owner: the marks, a yes on the k
 ## Built
 2026-12-11, PR T1413-picked-looks: the card is `PausedMap` (ui-native, exported; `step: 2 | 3`), words
   `PAUSED_MAP_WORDS` in core, tests. Not wired in: the state and the MapScreen / water-page wiring belong to the worker lane.
+
+## Work notes (2026-12-11, lane D)
+
+- Worker `app/workers/feeds/src/mapguard.ts`: `POST /map/start {id}` (install id = the app's existing random one, 16 hex) counts
+  distinct installs per UTC month (salted hash markers, REPORT_SALT required: no salt = 503); hourly cron `20 * * * *` tells the
+  owner at 25 / 50 / 75 % of 25,000 through the outbox (email, else FEED_NOTIFY_URL), once per mark per month; the switch is
+  `POST /run/mapguard?step=0..3` (Bearer RUN_TOKEN, no release). Kept: id hash + month; markers 3 months, ids 400 days unused; never backed up.
+- App: `@app/core` mapGuard (steps, words), `@app/data` createMapGuard (asks, keeps the last answer), `apps/mobile` MapGuardRoot,
+  `@app/map` guard context + `Map.native.tsx` (held: `MapHeldNotice`, no Mapbox view made). Step 1 turns satellite (useMapColouring)
+  and new offline saves (useCorridorSave) off.
+- Privacy page (`app/tools/seo/html.ts`) and `docs/app-integration/store/privacy-labels-draft.md` say what the id is and why (W69 sensitive).
+- Not done: deleting the Mapbox token is not seen by the app (pull step 3 first so the notice shows); staging deploy and emulator proof.

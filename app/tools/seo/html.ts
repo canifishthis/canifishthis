@@ -206,7 +206,7 @@ export function aboutBody(site: Site, asOf: string): string {
 
 /** where privacy questions go: a placeholder until the owner sets the mailbox up (an owner ask in its ticket) */
 export const PRIVACY_EMAIL = "privacy@canifishthis.ca";
-export const PRIVACY_EFFECTIVE = "2026-12-07";   // T1122: phone imagery goes to Mapbox; recent searches line
+export const PRIVACY_EFFECTIVE = "2026-12-11";   // T1386: the phone tells my server when a map starts (the install id); before: T1122, phone imagery goes to Mapbox
 
 /** (owner 2026-10-29) THE PRIVACY POLICY. Every claim here is checked against the code (see T268): change the app, change this. */
 export function privacyBody(site: Site, asOf: string): string {
@@ -217,7 +217,7 @@ export function privacyBody(site: Site, asOf: string): string {
     `It has no accounts, no ads and no tracking. This page says what the app and this website do with your information.</p>` +
     `<h2>The short version</h2><ul>` +
     `<li>Your photos and the spots you save stay on your device, and the app never sends me your GPS position. Two things that can show roughly where you were do leave it, both explained below: a saved spot’s place, rounded to about 1 km, goes to a weather service, and a problem report you choose to send includes the middle of the map you were looking at.</li>` +
-    `<li>The app sends me three things: a problem report, only when you press Send; unless you switch it off, a short error report when the app itself fails; and, on an iPhone with notifications on, a push token so I can tell the app to check for new data.</li>` +
+    `<li>The app sends me three things: a problem report, only when you press Send; unless you switch it off, a short error report when the app itself fails; and, on an iPhone with notifications on, a push token so I can tell the app to check for new data. The phone app also tells my server when its map starts, with the random install id and nothing else, so I can count how many installs use the map (see Counting map users).</li>` +
     `<li>I do not sell or share your information, and I use no advertising. The website counts visits with Cloudflare Web Analytics, which sets no cookies and records no identifier; the phone app does not use it.</li></ul>` +
     `<h2>Location</h2><p>If you allow it, the app uses your location while it is open, to show where you are on the map, ` +
     `to show what is near you, and to pin a spot where you are standing. It is used on your device and is not sent to me. Two things described below can show roughly where you were: the weather request for a spot you pinned where you stood, and the map centre in a problem report you choose to send. ` +
@@ -234,7 +234,7 @@ export function privacyBody(site: Site, asOf: string): string {
     `<h2>Downloads from my servers</h2><p>The app downloads the regulations, the map and river-gauge readings (including past days’ flow) and salmon notices from my servers, ` +
     `which run on Cloudflare. Each request carries the app’s version and, from the phone app, your phone’s system name and version (so I can tell old versions from new) ` +
     `and, as with any web request, your IP address, which Cloudflare handles to serve the request. ` +
-    `These downloads are the same for everyone and do not include your location, your spots or any identifier. ` +
+    `These downloads are the same for everyone and do not include your location, your spots or any identifier (the one exception is the map start described under Counting map users). ` +
     `My servers, not the app, fetch the underlying data from Environment and Climate Change Canada and Fisheries and Oceans Canada. ` +
     `Looking for a newer version of the app itself goes through the store it came from: on an iPhone from the App Store, the app asks Apple’s App Store which version is current, and Apple sees that request and your IP address as any website would; on Android from Google Play, the check is Google Play’s own.</p>` +
     `<h2>Visit counts on the website</h2><p>The website (not the phone app) loads Cloudflare Web Analytics, which counts page visits so I can see how the site is used. ` +
@@ -279,6 +279,17 @@ export function privacyBody(site: Site, asOf: string): string {
     `and to limit abuse I keep only a salted one-way hash of it for a day’s counting. Error records are deleted automatically 90 days after the error was last seen.</p>` +
     // (T739) the push token: the owner's 2026-11-15 line ("Yes to both"), then his 2026-11-20 09:39 pick "Claude's edit":
     // iPhone / Apple only (no Android push), "I/my", and what the server keeps said whole. Change the app, change this.
+    // (T1386, owner 2026-12-11: "Random install id") the phone map's start, counted by my own server because Mapbox bills by its monthly users.
+    `<h2>Counting map users (phone app)</h2><p>The phone app’s map is made by Mapbox, which charges by how many different people use the map in a month, and gives me no way to see that number. ` +
+    `So when the phone app starts and when it opens the map, it sends my server one thing: the install id, the same random number described under App errors. ` +
+    `It sends no location, no water, no spot, no search and no device or advertising identifier. ` +
+    `My server uses it for three things: to count how many different installs started a map each month, so I can limit the map before the cost grows; ` +
+    `to tell me when that count passes set points; and to answer whether the map is on for this install, because I can switch the phone map off for new installs, or for everyone, without a new version of the app. ` +
+    `The phone keeps the last answer, so a phone without a connection goes on with it. ` +
+    `My server keeps only a salted one-way hash of the id, never the id itself, with the month it was last used: it cannot be turned back into the id, and it is not linked to a report, an error or an email address. ` +
+    `A month’s record of which installs started the map is deleted after 3 months, and an install’s hash is deleted when that install has not started the map for 400 days. ` +
+    `I do not store your IP address with it: to limit abuse I keep only a salted one-way hash of it for a day’s counting. It is not backed up. ` +
+    `Uninstalling the app or clearing its data deletes the id on your phone; a new one is made if you install again.</p>` +
     `<h2>Push token</h2><p>On an iPhone, when notifications are on and at least one is set (a gauge alert or “New regulations data”), the app sends my server a push token for this phone: an address Apple issues so a message can reach the app. ` +
     `With it I keep only whether it is for Apple’s test or live push service and when it was registered. ` +
     `I use it only to send, through Apple’s push service, a silent signal telling the app to check for new data and, when a new data release is out and your download setting allows it, to start downloading it; ` +

@@ -5,7 +5,7 @@ import { corridorBlockVM, corridorFit, SATELLITE_HOME_WORDS,
          riverLine, riverPoint, startStretch, stepRing, stretchDraw, stretchLines, stretchPart, type CorridorPiece, type RiverLine,
          type Stretch } from "@app/core/corridor-save";
 import type { CorridorDetail, CorridorStretch, LonLat } from "@app/core/corridors";
-import type { MapStretch } from "@app/map";
+import { useMapGuard, type MapStretch } from "@app/map";
 import { corridorLines } from "@app/map/corridors";
 import { useBackLayer } from "@app/ui";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -66,6 +66,8 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   /** (T1505) what the phone has free, read when the window opens; null: not known */
   const [free, setFree] = useState<number | null>(null);
   const { height } = useWindowDimensions();
+  /** (T1386) the owner's switch, step 1 up: no new satellite saves (the button, the place, the window) */
+  const savesOff = !useMapGuard().view.saves;
 
   // the test bed's seed links (its build only)
   const water = useRef(w);
@@ -150,7 +152,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   useBackLayer(open, () => setOpen(false));
   useBackLayer(home && !open, () => setHome(false));
   // the Layers sheet's way in, while this water is open
-  const name = w?.name ?? null;
+  const name = savesOff ? null : (w?.name ?? null);
   useEffect(() => {
     if (!name) return;
     SATELLITE_HOME.set({ name, open: () => setHome(true) });
@@ -262,6 +264,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
     </View>
   );
 
+  if (savesOff) return { rail: null, panel: null, stretch: null, lit: null, tap: () => false };
   return {
     rail, panel: panel ?? homePanel, stretch,
     lit: open && w ? w.sections : null,

@@ -8,6 +8,7 @@ changes, change these. Where the honest answer is a judgement call it is marked 
 | Request | Goes to | Carries | Optional |
 |---|---|---|---|
 | Release, map, tiles, glyphs/sprites, gauge feed, salmon/in-season notices, HYDAT day flow | my servers (Cloudflare R2/worker) | app version header, IP (as any request); nothing of the user's | no (app function) |
+| Map start (T1386; phone app only) | my server (Cloudflare worker) | the random **install id** (the same one as the crash and problem reports) and nothing else: no location, water, spot, search or device/ad id. The server keeps a salted hash of it + the month last used (months' markers 3 months, id hash 400 days unused), never backed up | no (app function: counts Mapbox's monthly users and lets the owner switch the phone map off) |
 | Problem report | my server (Cloudflare) | reason, text typed, switched-on context rows (water viewed, screen, version, release, platform, map layer/forecast day/zoom/**centre to 3 decimals ≈ 100 m**, the install id, recent errors), email only if typed | yes, user presses Send; each row can be switched off |
 | Crash report | my server (Cloudflare) | app version, env, OS name/version, data release, kind of screen, scrubbed error + code trace, fatal flag, time, the open water's id, the random **install id** (T352). No location/spots/searches/device or ad ids | on by default, switch in More → Settings → Privacy → "Send crash reports" (T703) |
 | Weather for a saved spot | Open-Meteo (third party) | the spot's coordinates + date (+ the device IP to them) | only when the user opens a spot's weather |
@@ -18,15 +19,15 @@ Not present: accounts, advertising IDs, analytics SDKs, third-party crash SDKs, 
 
 ## Google Play: Data safety form
 Moved to `handoff/PLAN/play/data-safety.md` (2026-11-04, T371). It was redrafted from the code with file:line evidence.
-It answers Device or other IDs = YES (the T352 install id) and Approximate location includes a problem report's map
+It answers Device or other IDs = YES (the T352 install id; T1386 also sends it at a map start, purpose App functionality: still YES, collected, not shared, optional = no; **that file is outside this repo: add the map start to its "App functionality" purpose**) and Approximate location includes a problem report's map
 centre (T352 + T384); the table above now carries both.
 
 ## Apple — App Privacy ("nutrition label")
-(Updated 2026-11-05 for the T352 install id; final answers at the first App Store upload, T365.)
+(Updated 2026-11-05 for the T352 install id; 2026-12-11 T1386: the same id is sent when the phone map starts; final answers at the first App Store upload, T365.)
 - Data used to track you: **None** (no tracking, no ATT prompt).
 - Data linked to you: **None** (no account; the install id is random and tied to no person).
 - Data not linked to you:
-  - Identifiers: Device ID — the random install id (crash + problem reports) — App Functionality. declared (owner 2026-11-05).
+  - Identifiers: Device ID — the random install id (crash + problem reports, and from T1386 the phone map's start: usage count and the map switch) — App Functionality. declared (owner 2026-11-05); the purpose is the same, no new data type.
   - Location: Coarse Location — a problem report's map centre (~100 m), only when sent with its row on — App Functionality.
   - Diagnostics: Crash Data, Performance Data/Other Diagnostic Data — App Functionality (switchable off).
   - Contact Info: Email Address — App Functionality — only when typed into a report. (Report text: Other User Content.)

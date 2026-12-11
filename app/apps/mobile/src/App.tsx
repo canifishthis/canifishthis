@@ -54,7 +54,8 @@ import { releaseSplash } from "./splash";
 // (T234) the phone's local notifications (gauge alerts, new data ready) and their background check; none on the web
 import { notifications, onTap, setWakeUpdates } from "./notify";
 
-import { APP_ENV, APP_VERSION, ENDPOINTS, IMAGERY_TILES, MENU_INFO, CRASH_URL, TEST_REPORTS, pickChannel, storedChannel, REPORT_URL, STORE_SHOTS, UPDATE_CHANNEL, UPDATES_LOG } from "./config";
+import { MapGuardRoot } from "./mapGuardRoot";
+import { APP_ENV, APP_VERSION, MAP_GUARD_URL, ENDPOINTS, IMAGERY_TILES, MENU_INFO, CRASH_URL, TEST_REPORTS, pickChannel, storedChannel, REPORT_URL, STORE_SHOTS, UPDATE_CHANNEL, UPDATES_LOG } from "./config";
 
 /*
  * THE RECENT ERROR LOG (menu: Report a problem): every console.error the app already logs is also kept in a small
@@ -692,6 +693,7 @@ export default function App() {
         the tab bar. RN's own SafeAreaView padded iOS only; react-native-safe-area-context pads every edge on both. */}
     <SafeAreaProvider>
     <NetRoot net={NET} connectivity={connectivity} store={dataModeStore}>
+    <MapGuardRoot url={WEB ? null : MAP_GUARD_URL}>
     <CrashSettingRoot setting={CRASH_URL ? crashSetting : null}>
     <ZoomButtonsRoot setting={zoomButtons}>
     <UnitsRoot setting={units}>
@@ -838,6 +840,7 @@ export default function App() {
     </UnitsRoot>
     </ZoomButtonsRoot>
     </CrashSettingRoot>
+    </MapGuardRoot>
     </NetRoot>
     </SafeAreaProvider>
     </LayoutWidthContext.Provider>

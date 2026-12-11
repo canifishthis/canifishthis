@@ -178,3 +178,12 @@ describe("statusFeed: how the day's status reaches the map (colour-ap review)", 
     expect(statusFeed({ statusOk: true, index: null, day })).toBeNull();
   });
 });
+
+describe("(T1386) the owner's Mapbox switch holds the satellite off", () => {
+  it("the map is drawn and the sheet says why, not 'no connection'", () => {
+    const m = at({ basemap: "satellite", imageryUp: false, satelliteOff: true });
+    expect(m.basemap).toBe("map");
+    expect(m.basemapNote).toBe("Satellite is off for now.");
+    expect(at({ basemap: "satellite", imageryUp: false }).basemapNote).not.toBe("Satellite is off for now.");
+  });
+});

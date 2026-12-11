@@ -71,6 +71,15 @@ export function pushUrlFor(reportUrl: string | null): string | null {
   return reportUrl && /\/report$/.test(reportUrl) ? reportUrl.replace(/\/report$/, "/push") : null;
 }
 
+/**
+ * (T1386) WHERE THE PHONE ASKS THE MAPBOX USAGE SWITCH (`POST /map/start`, app/workers/feeds src/mapguard.ts): the same
+ * worker again, derived from the report address as the push address is. None (the web, whose map is MapLibre; a build
+ * with no report address) asks nothing and nothing is ever held.
+ */
+export function mapGuardUrlFor(reportUrl: string | null): string | null {
+  return reportUrl && /\/report$/.test(reportUrl) ? reportUrl.replace(/\/report$/, "/map/start") : null;
+}
+
 const isAppEnv = (v: unknown): v is AppEnv => typeof v === "string" && (APP_ENVS as readonly string[]).includes(v);
 
 const trimBase = (u: string) => u.trim().replace(/\/+$/, "");
