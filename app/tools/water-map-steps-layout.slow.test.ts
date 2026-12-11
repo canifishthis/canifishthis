@@ -93,7 +93,11 @@ const MEASURE = `(() => {
   const tops = new Set();
   if (down) { const r = document.createRange(), foot = down.getBoundingClientRect().bottom; r.selectNodeContents(down);
     for (const q of r.getClientRects()) if (q.width > 1 && q.top < foot - 1) tops.add(Math.round(q.top)); }
-  return JSON.stringify({ step: step ? step.top : null, bar: bar ? bar.top : null, barHeight: bar ? bar.height : null, lines: tops.size });
+  // (T1483) on the split the steps head the text column, under the top bar; the bar's place line (a long part's "From A to B")
+  // may wrap there at big text, so the steps are held from the top bar's foot, not from the page's top
+  const title = R(document.querySelector('[data-testid=water-title]'));
+  const lift = window.innerWidth >= 900 && title ? title.bottom : 0;
+  return JSON.stringify({ step: step ? step.top - lift : null, bar: bar ? bar.top : null, barHeight: bar ? bar.height : null, lines: tops.size });
 })()`;
 
 const dir = mkdtempSync(join(tmpdir(), "t875-steps-"));
