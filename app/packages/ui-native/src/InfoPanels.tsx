@@ -21,6 +21,8 @@ import { type Camera, type MapProps, type TileEndpoints } from "@app/map";
 import { accessKey, accessKeyLabel, accessPrivateIcons, accessPrivateKey, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
 import { AccessSwatch } from "./info/AccessSwatch";
 import { MapLayersMini } from "./shell/MapLayersMini";
+import { SmallMapKey } from "./info/SmallMapKey";
+import { LegendRow } from "./Legend";
 
 const card = (palette: Palette) => ({ borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box,
                                       backgroundColor: palette.card, overflow: "hidden" }) as const;
@@ -156,27 +158,26 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
             </View>
           </View>
         )}
+        {/* (T1536 A, owner 2026-12-11) the access marks' key is ON the map, behind the Key button (the one key pattern), never a strip
+            under it. (T1354 review) the brown line alone is a key too: a lake whose only marks may be private */}
+        {(key.length > 0 || privateKey) && (
+          <SmallMapKey palette={palette} testID={`${testID}-map-key`} rows={
+            <View testID={`${testID}-access-key`} accessibilityLabel={accessKeyLabel(access)} style={{ rowGap: SPACE.s1 }}>
+              {key.map((k) => (
+                <LegendRow key={k.kind} palette={palette} swatch={<AccessSwatch theme={theme} icons={[k.icon]} testID={`${testID}-access-key-${k.kind}`} />}>
+                  {k.words}
+                </LegendRow>
+              ))}
+              {privateKey && (
+                <LegendRow testID={`${testID}-access-key-private`} palette={palette} swatch={<AccessSwatch theme={theme} icons={privateIcons} maybe />}>
+                  {privateKey}
+                </LegendRow>
+              )}
+            </View>
+          } />
+        )}
       </View>
       {failed && <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.mapFailed} testID={`${testID}-failed`} />}
-      {/* (T1354 review) the brown line alone is a key too: a lake whose only marks may be private */}
-      {(key.length > 0 || privateKey) && (
-        <View testID={`${testID}-access-key`} accessibilityLabel={accessKeyLabel(access)}
-              style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s3, rowGap: SPACE.s1,
-                       paddingHorizontal: SPACE.s3, paddingVertical: SPACE.s1, backgroundColor: palette.card }}>
-          {key.map((k) => (
-            <View key={k.kind} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
-              <AccessSwatch theme={theme} icons={[k.icon]} testID={`${testID}-access-key-${k.kind}`} />
-              <Text style={{ ...TYPE.small, color: palette.ink }}>{k.words}</Text>
-            </View>
-          ))}
-          {privateKey && (
-            <View testID={`${testID}-access-key-private`} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
-              <AccessSwatch theme={theme} icons={privateIcons} maybe />
-              <Text style={{ ...TYPE.small, color: palette.ink }}>{privateKey}</Text>
-            </View>
-          )}
-        </View>
-      )}
     </View>
   );
 }

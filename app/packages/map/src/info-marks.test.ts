@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { mainStem, ACCESS_CLUSTER_PROPERTIES, type AccessPoint } from "@app/core";
 import { encodeTile, type FixtureFeature } from "./mvt.fixture";
-import { ACCESS_CLUSTER, EMPTY_INFO, INFO_ACCESS_SOURCE, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE, accessData, infoData, infoLayers,
+import { ACCESS_CLUSTER, INFO_ACCESS_SCALE, INFO_NAME_TEXT, INFO_NAMES_FROM, INFO_NUMBER_SCALE, EMPTY_INFO, INFO_ACCESS_SOURCE, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE, accessData, infoData, infoLayers,
          infoSections, type InfoMapProp } from "./info-marks";
 import { reachKeyColours, infoMarkColours } from "./info-colours";
 import { newTraceCache, project, readSections, type TileSource } from "./trace-geometry";
@@ -50,7 +50,7 @@ describe("the reach line and the numbers, from the tiles' lines", () => {
   it("a number stands at its fraction of its section; one on a section the tiles did not give is not drawn", () => {
     const { numbers } = infoData(prop({ marks: [{ n: 1, at: { sid: 2, f: 0.5 } }, { n: 2, at: { sid: 3, f: 0.1 } },
                                                 { n: 3, at: { sid: 9, f: 0.5 } }] }), shapes);
-    expect(numbers.features.map((f) => f.properties)).toEqual([{ n: 1, label: "1" }, { n: 2, label: "2" }]);
+    expect(numbers.features.map((f) => f.properties)).toEqual([{ n: 1, label: "1", name: "" }, { n: 2, label: "2", name: "" }]);
     const at = (i: number) => (numbers.features[i]!.geometry as { coordinates: Pt }).coordinates;
     expect(at(0)[0]).toBeCloseTo(-124 + 0.015, 9);
     expect(at(1)[0]).toBeCloseTo(-124 + 0.021, 9);
@@ -140,5 +140,23 @@ describe("(T1332, owner's C) a tap on a cluster", () => {
     expect(clusterTap([{ properties: { cluster_id: "12" }, geometry: pt(-125, 50) }], INFO_ACCESS_SOURCE))
       .toEqual({ source: INFO_ACCESS_SOURCE, clusterId: 12, lon: -125, lat: 50 });
     expect(clusterTap([{ properties: { cluster_id: "x1" }, geometry: pt(-125, 50) }], INFO_ACCESS_SOURCE)).toBeNull();
+  });
+});
+
+describe("(T1536 A tuned, owner 2026-12-11) the Facts small map's marks", () => {
+  const L = infoLayers("light");
+  const layer = (id: string) => [...L.numbers, ...L.access].find((l) => l.id === id)!;
+  it("the river numbers 1.2 times their first size (1.5 was too big); the lake icons twice theirs (they were too small)", () => {
+    expect([INFO_NUMBER_SCALE, INFO_ACCESS_SCALE]).toEqual([1.2, 2]);
+    expect([layer("t1332-info-number-dot").paint["circle-radius"], layer("t1332-info-number-cluster").paint["circle-radius"]]).toEqual([13, 19]);
+    expect(layer("t1332-info-number-text").layout!["text-size"]).toBe(16);
+    expect([layer("t1332-info-access-dot").layout!["icon-size"], layer("t1332-info-access-cluster").layout!["icon-size"]]).toEqual([2, 2]);
+  });
+  it("each number is named beside it from zoom 13, ink on a thick paper halo, never under 12 px", () => {
+    const name = layer("t1536-info-number-name");
+    expect([name.minzoom, name.layout!["text-field"], name.paint["text-halo-width"]]).toEqual([INFO_NAMES_FROM, ["get", "name"], 2.5]);
+    expect(INFO_NAMES_FROM).toBe(13);
+    expect(INFO_NAME_TEXT).toBeGreaterThanOrEqual(12);
+    expect([name.paint["text-color"], name.paint["text-halo-color"]]).toEqual([colour("light", "color.info.mark"), colour("light", "color.info.mark.text")]);
   });
 });

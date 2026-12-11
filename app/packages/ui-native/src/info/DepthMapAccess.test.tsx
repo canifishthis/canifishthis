@@ -4,7 +4,7 @@
  * (its Depth colouring and the lake's own line unchanged), no marks and no key.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Text, View } from "react-native";
 import type { AccessPoint } from "@app/core";
 import { LIGHT } from "../theme";
@@ -29,9 +29,14 @@ const mount = (access?: readonly AccessPoint[] | null) =>
   render(<DepthMap testID="info-depth-map" at={{} as never} theme="light" palette={LIGHT} camera={{ lon: -125.58, lat: 50.1, zoom: 12 }}
                    sections={[13043 as never]} lakes={null} label="Depth chart map of this lake" access={access} />);
 
+const openKey = () => fireEvent.click(screen.getByTestId("map-key-chip"));
+
 describe("(T1332) the pinned lake map's access marks", () => {
   it("handed to the map to cluster; the key names each kind shown, an icon beside each", () => {
     mount(BREWSTER);
+    // (T1536 A) the key is on the map, behind its Key button
+    expect(screen.queryByTestId("info-depth-map-access-key")).toBeNull();
+    openKey();
     const map = JSON.parse(screen.getByTestId("mini-map").textContent!);
     expect(map.access).toEqual(BREWSTER);
     expect(map.modes).toEqual(DEPTH_CARD_MODES);
@@ -49,6 +54,7 @@ describe("(T1332) the pinned lake map's access marks", () => {
     const PRIVATE: AccessPoint = { kind: "marina", lon: -125.58, lat: 50.09, name: "Bay Marina", source: "osm", camp_sites: null,
                                    possibly_private: true };
     mount([...BREWSTER, PRIVATE]);
+    openKey();
     expect(JSON.parse(screen.getByTestId("mini-map").textContent!).access).toEqual([...BREWSTER, PRIVATE]);
     // its kind has no public mark: no ink "M marina", only the brown line (T1354 review)
     expect(screen.getByTestId("info-depth-map-access-key").textContent).toBe("boat launchcampgroundmay be private");
@@ -58,6 +64,7 @@ describe("(T1332) the pinned lake map's access marks", () => {
     cleanup();
     // its only mark brown: the key is the brown line alone
     mount([PRIVATE]);
+    openKey();
     expect(screen.getByTestId("info-depth-map-access-key").textContent).toBe("may be private");
     expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label")).toBe("On the map: may be private");
   });

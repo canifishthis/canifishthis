@@ -50,10 +50,10 @@ describe("the Conditions foot's line: Flow | Level | Temp | Change (T1401)", () 
   });
 
   // (T1189 lane iii, owner 2026-11-28 "C: forecast row") the owner's pick replaced the flow ramp with the forecast row: it stands under the line
-  it("the forecast row stands under the line (the flow ramp it replaced is gone)", () => {
+  it("(T1534 A) the forecast row stands over the docked bar (the flow ramp it replaced is gone)", () => {
     render(at(390, <ConditionsFoot col={cond("discharge")} palette={LIGHT} theme="light" />));
     const line = screen.getByTestId("foot-line"), row = screen.getByTestId("forecast-row-none");
-    expect(line.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(line.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     expect(screen.queryByTestId("legend-ramp")).toBeNull();
   });
 });
@@ -81,13 +81,13 @@ describe("the Info foot's line: a segment from its data", () => {
 });
 
 describe("FootLine", () => {
-  it("(T1431) keeps no room for a ©: the grid's 16 px edge at both sides, the © stands in the row over the line", () => {
-    render(<FootLine><span>cell</span></FootLine>);
+  it("(T1431, T1534 A) keeps no room for a ©: the grid's 16 px edge at both sides, the © stands in the row over the foot", () => {
+    render(<FootLine palette={LIGHT}><span>cell</span></FootLine>);
     expect([screen.getByTestId("foot-line").style.paddingLeft, screen.getByTestId("foot-line").style.paddingRight]).toEqual(["16px", "16px"]);
   });
   it("tells its height when laid out and 0 when it goes, so the map never keeps a gone line's height", () => {
     const told: number[] = [];
-    const { unmount } = render(<FootLine onHeight={(h) => told.push(h)}><span>cell</span></FootLine>);
+    const { unmount } = render(<FootLine palette={LIGHT} onHeight={(h) => told.push(h)}><span>cell</span></FootLine>);
     unmount();
     expect(told.at(-1)).toBe(0);
   });

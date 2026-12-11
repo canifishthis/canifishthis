@@ -1,60 +1,44 @@
 /**
- * (T1189, owner 2026-11-28, prototype "S1a slim foot + the floating line") THE FLOATING LINE: the map's picker as ONE line at the
- * foot of every map tab, nothing behind it (the map shows between the cells): the key chip first (Rules), then the picker
+ * (T1189, owner 2026-11-28) THE MAP'S LINE: the map's picker as ONE line on every map tab: the key chip first, then the picker
  * (Rules: Game fish | Salmon; Conditions: Flow | Level | Temp | Change; Info: Runs | Depth).
  *
- * (T1431 pick A, owner 2026-12-05; T1497 moved it under) THE MAP'S CREDITS ARE NOT IN THE LINE: the logo and the credit words stand in
- * one row just under it (`FOOT_CREDIT_ROW`) (`footRow`, `@app/map` chrome.ts), so the line keeps no room at its end for a © and its width is the
- * window's less the two edges. The Shell hands the map this line's own height, with the foot under it, as `insetBottom`.
+ * (T1534 pick A, owner 2026-12-11 "A: docked bar") THE LINE IS A BAR DOCKED JUST ABOVE THE BOTTOM TABS, the same place on every map tab:
+ * it is the foot's LAST child, so a mode's card (the Facts runs card, the Conditions day tiles) stands over it and never moves it. The open
+ * key card floats over the bar (or over the mode's card, `KeyOver`) and never moves anything either. The map's credits row stands over the
+ * whole foot (`footRow(footH, ...)`, T1532).
  *
- * The cells WRAP rather than clip (T1203: nothing cut at a large text size); a card (the open map key) stands above the row.
- * The line holds no words of its own: the cells' labels only.
+ * The cells WRAP rather than clip (T1203: nothing cut at a large text size). The line holds no words of its own: the cells' labels only.
  */
 import { useEffect, useRef, type ReactNode } from "react";
 import { View } from "react-native";
 import { GEOMETRY as MAP_GEOMETRY } from "@app/map/geometry";
-import { MAP_EDGE } from "../theme";
+import { MAP_EDGE, type Palette } from "../theme";
 
 /** the line's edge: `MAP_EDGE` (16 px) in, the search field's, the rail's and the ©'s */
 export const FOOT_EDGE = MAP_EDGE;
-/** the gap under the row, over the foot block or the tab bar */
-export const FOOT_UNDER = 10;
-/** the gap between the line's rows, and between the row and a card over it */
+/** the gap over and under the bar's cells, and between the bar (or a mode's card) and the key card over it */
 export const FOOT_ROW_GAP = 8;
 
-/**
- * (T1497) THE ROOM UNDER THE LINE for the map's credits row (`GEOMETRY.creditRow`, 28 px): the logo, Esri's badge and the credit words
- * (or their folded "i") stand under the key and the switch, at the map's foot block, on every map tab (owner 2026-12-10).
- */
+/** (T1497, T1532) the map's credits row (`GEOMETRY.creditRow`, 28 px) stands over the whole foot: an open key floats over it, never on the logo */
 export const FOOT_CREDIT_ROW = MAP_GEOMETRY.creditRow;
 
 /**
  * The map's `insetBottom`. A phone or tablet: the foot's inset as given. A desktop has no foot bar (inset 0) but the same floating line,
  * which stands where the map's scale bar does (bottom-left, 14 px in): the map's bottom is at least the line's own height, so the scale
- * bar stands above it; no line drawn (height 0): as before. (T1497) The credits row is not lifted by it: it stands under the line, at the
- * map's own foot (`footRow(0, ...)`), in the room `FOOT_CREDIT_ROW` the line keeps.
+ * bar stands above it; no line drawn (height 0): as before.
  */
 export function mapBottomInset(tabsRail: boolean, footInset: number, lineH: number): number {
   return tabsRail ? Math.max(footInset, lineH) : footInset;
 }
 
-/**
- * (T1532, owner 2026-12-11 "the mapbox and attribution icons fall below the info cards at bottom of maps") HOW FAR UP THE MAP'S CREDITS ROW
- * STANDS: the part of the foot block UNDER the floating line (the Facts runs card, the Conditions day tiles, a plain colouring's key). The line
- * is the foot's first child and keeps `FOOT_CREDIT_ROW` at its own bottom for the row, so the row lands in that room on every tab, whatever card
- * hangs under it. No line drawn (0): the whole foot is under it.
- */
-export function creditsLift(footH: number, lineH: number): number {
-  return Math.max(0, footH - lineH);
-}
-
-export function FootLine({ children, card, onHeight, testID = "foot-line" }: {
+export function FootLine({ children, card, onHeight, palette, testID = "foot-line" }: {
   /** the cells: the key chip, then the picker */
   children: ReactNode;
-  /** a card over the row (the open map key) */
+  /** a card over the bar (the open map key), floating: it never moves the bar */
   card?: ReactNode;
   /** the line's own height, for a desktop's map (`mapBottomInset`); 0 when it is not drawn */
   onHeight?: (h: number) => void;
+  palette: Palette;
   testID?: string;
 }) {
   // gone, the line is 0 high
@@ -64,12 +48,35 @@ export function FootLine({ children, card, onHeight, testID = "foot-line" }: {
   return (
     <View testID={testID} pointerEvents="box-none" collapsable={false}
           onLayout={(e) => onHeight?.(Math.round(e.nativeEvent.layout.height))}
-          style={{ paddingLeft: FOOT_EDGE, paddingRight: FOOT_EDGE, paddingBottom: FOOT_UNDER + FOOT_CREDIT_ROW, rowGap: FOOT_ROW_GAP,
-                   alignItems: "flex-start" }}>
-      {card}
+          style={{ paddingHorizontal: FOOT_EDGE, paddingVertical: FOOT_ROW_GAP, alignItems: "flex-start",
+                   backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.line2 }}>
+      {card && <Over>{card}</Over>}
       <View pointerEvents="box-none" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 8 }}>
         {children}
       </View>
+    </View>
+  );
+}
+
+/** (T1534 A) a card floating over its parent's top edge, `FOOT_EDGE` in, over the map's credits row: the open key over the bar or a mode's card */
+function Over({ children }: { children: ReactNode }) {
+  return (
+    <View testID="foot-over" pointerEvents="box-none" style={{ position: "absolute", left: FOOT_EDGE, right: FOOT_EDGE, bottom: "100%",
+                                                              marginBottom: FOOT_CREDIT_ROW + FOOT_ROW_GAP, alignItems: "flex-start", zIndex: 3 }}>
+      {children}
+    </View>
+  );
+}
+
+/**
+ * (T1534 A) A MODE'S CARD WITH THE OPEN KEY OVER IT: the Facts runs card and the Conditions day tiles stand over the bar, so the open key
+ * floats over them (never on them). An empty card (Depth, a gauge-less day) leaves the key just over the bar.
+ */
+export function KeyOver({ card, children }: { card?: ReactNode; children?: ReactNode }) {
+  return (
+    <View pointerEvents="box-none">
+      {card && <Over>{card}</Over>}
+      {children}
     </View>
   );
 }

@@ -132,7 +132,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
   const lead = salmon ? salmonLegend().slice(0, 3).map((r) => salmonStatusColour(theme, r.status, sat))
                       : (["own", "base", "closed"] as const).map((s) => palette.waterStatus[s]);
   return (
-    <FootLine onHeight={onLine} card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} /> : undefined}>
+    <FootLine onHeight={onLine} palette={palette} card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} /> : undefined}>
       <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} lead={lead}
                   isolated={isolated} onShowAll={() => { if (cls != null) col.isolate(cls); }} />
       {strip}

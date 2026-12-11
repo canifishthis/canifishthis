@@ -125,6 +125,15 @@ export interface FootRowOpts {
    *  middle line stands so the 28 px credits mark is `right` (MAP_EDGE) up from the bottom as it is in from the side */
   readonly corner?: boolean;
 }
+/**
+ * (T1536 A, owner 2026-12-11 "move the Mapbox logo clear of the Key button") A SMALL MAP'S KEY BUTTON stands just over its credits row
+ * (`corner`), so the logo, the words and the "i" are never under it: dp from the map's bottom to the button's bottom. The same on both
+ * engines (the row is a logo's height whether or not the engine draws one).
+ */
+export function smallKeyBottom(): number {
+  const row = footRow(0, true, { corner: true });
+  return Math.round(row.foot + MAPBOX_LOGO.height + GEOMETRY.gap);
+}
 export function footRow(insetBottom: number, engineLogo: boolean, opts: FootRowOpts = {}): FootRow {
   const { width = Infinity, badge = false, small = false, corner = false } = opts;
   const key = `${insetBottom}|${engineLogo}|${width}|${badge}|${small}|${corner}`;
