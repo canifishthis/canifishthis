@@ -35,3 +35,5 @@ What to do:
 5. `app/packages/ui-native/src/LayersSheet.tsx` (+ its test); phone only: corridors never ship on the web (owner
    12-05). Tests: the band absent on Map/Satellite, dot/cluster/outline/satellite by zoom; phone pictures for the owner.
    Rides with T1500 and T1502 (one satellite flow).
+
+Owner 2026-12-11 (build 53), verbatim: "the layer toggles are still an issue too they still go to the offline maps area for corridors instead of having it show the right layer then having a button below like we discussed in proposals to also go to download satellite."
