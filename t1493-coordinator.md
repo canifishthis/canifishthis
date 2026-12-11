@@ -58,6 +58,10 @@ The coordinator is T1493's only writer of the ticket; lanes write tickets/T1493-
    T1493-files/lane-s13.md). UI: all proposals picked first, one sweep; then one internal rc on the sped-up data build
    tests both. This chat keeps only CI/CD: step 2 proof, and the T1493 ticket (still its only writer).
 
+- 12-11 #797 MERGED (second review: no blocking): commit-msg/pre-push pass a tree with no app/ and no scripts/ (the
+  notes branch), since core.hooksPath flips between `.githooks` and the main checkout's absolute path. Notes commits and
+  pushes need no --no-verify (it is refused by the auto-mode check anyway).
+
 ## Worktrees
 (none open)
 remove each after its PR merges and `git status` is clean.
