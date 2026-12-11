@@ -530,7 +530,10 @@ def test_beattie_lake_bull_trout_sits_inside_the_lakes_trout_quota(beattie):
     data, model = beattie
     keep = "must be 30–50 cm (12–20 in); release any other size"
     small = "must be 50 cm (20 in) or less; release any longer"
-    # (T931 A) bull trout and lake trout are now a kind node each (the same words, the same 1)
+    # (T931 A) bull trout and lake trout are now a kind node each (the same words, the same 1): RULINGS P58 (owner
+    # 2026-11-16 "Keep the page line", T805 part B 994941826) puts each fish's own possession on its row, and a fish whose
+    # possession line differs stays a kind apart (T810 L, bfc3faba3, `card.possession_duty` in the kind's key). Checked
+    # 2026-12-11 (T1413): with `card.A_POSSESSION_ON_THE_FISH_ROW = False` the two fold into one node again.
     for md, kinds, tree in (
             ((6, 15), ["EB", "GB", "CT", "DV", "LT", "RB"], [(["EB", "GB", "CT", "RB"], 1, small),
                                                               (["DV"], 1, keep), (["LT"], 1, keep)]),
