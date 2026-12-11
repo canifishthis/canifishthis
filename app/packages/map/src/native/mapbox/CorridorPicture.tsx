@@ -25,7 +25,10 @@ export const pictureStyle = (tileMax: number) => JSON.stringify({
 
 export function CorridorPicture({ at, zoom, tileMax, onFailed, onDrawn, testID }: {
   at: readonly [number, number]; zoom: number; tileMax: number; onFailed: () => void;
-  /** (T1531) the map is at rest with every tile in view in (`onMapIdle`; the binding never sends `onDidFinishRenderingMapFully`, `View.tsx`): the caller stops waiting for it */
+  /** (T1531) the picture is drawn: the caller stops waiting for it. At rest with every tile in (`onMapIdle`), or a full
+   *  frame drawn (`onDidFinishRenderingFrameFully`: run 7 on the phone, a close-up was on screen but not idle in 15 s). The
+   *  binding never sends `onDidFinishRenderingMapFully` (`View.tsx`). Android sends the frame event for every frame, so
+   *  there a slow picture is not caught by the wait, only an engine error (`onMapLoadingError`) */
   onDrawn?: () => void; testID?: string;
 }) {
   const style = useMemo(() => pictureStyle(tileMax), [tileMax]);
@@ -34,7 +37,8 @@ export function CorridorPicture({ at, zoom, tileMax, onFailed, onDrawn, testID }
     <MapView style={{ flex: 1 }} styleJSON={style} testID={testID}
              scrollEnabled={false} zoomEnabled={false} rotateEnabled={false} pitchEnabled={false} compassEnabled={false}
              scaleBarEnabled={false} logoEnabled attributionEnabled
-             onMapLoadingError={() => onFailed()} onMapIdle={() => onDrawn?.()}>
+             onMapLoadingError={() => onFailed()} onMapIdle={() => onDrawn?.()}
+             onDidFinishRenderingFrameFully={() => onDrawn?.()}>
       <Camera defaultSettings={settings} centerCoordinate={[at[0], at[1]]} zoomLevel={zoom} animationDuration={0} />
     </MapView>
   );
