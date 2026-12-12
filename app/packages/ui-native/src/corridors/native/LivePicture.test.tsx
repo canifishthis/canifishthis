@@ -14,11 +14,16 @@ vi.mock("@app/map/corridor-picture", () => ({
   },
 }));
 const reported = vi.hoisted(() => ({ list: [] as Error[] }));
+const net = vi.hoisted(() => ({ online: true, subs: new Set<(o: boolean) => void>() }));
+vi.mock("../../connectivity", () => ({ connectivity: {
+  watches: true, probeWhileUp: true, online: () => net.online,
+  subscribe: (on: (o: boolean) => void) => { net.subs.add(on); return () => net.subs.delete(on); },
+} }));
 vi.mock("@app/core", async (orig) => ({ ...(await orig<typeof import("@app/core")>()), reportFailure: (e: Error) => { reported.list.push(e); } }));
 import { PICTURE_WAIT_MS } from "@app/core/corridor-save";
 import { LivePicture } from "./LivePicture";
 
-afterEach(() => { cleanup(); vi.useRealTimers(); reported.list = []; });
+afterEach(() => { cleanup(); vi.useRealTimers(); reported.list = []; net.online = true; });
 
 describe("(T1411) LivePicture failed branch", () => {
   for (const detail of ["standard", "closeup"] as const) {
@@ -60,5 +65,14 @@ describe("(T1411) LivePicture failed branch", () => {
     expect(screen.queryByTestId("corridor-picture-standard-idle")).not.toBeNull();
     act(() => fail());
     expect(screen.queryByTestId("corridor-picture-standard-idle")).toBeNull();
+  });
+
+  it("(T1531 review) no connection: each picture says it did not load at once, never reported (the environment's)", () => {
+    net.online = false;
+    render(<LivePicture at={[-123, 49.7]} detail="standard" palette={LIGHT} />);
+    expect([screen.getByTestId("corridor-picture-standard-failed").textContent, reported.list.length])
+      .toEqual([CORRIDOR_SAVE_WORDS.pictureFailed, 0]);
+    act(() => { net.online = true; for (const s of net.subs) s(true); });
+    expect(screen.queryByTestId("corridor-picture-standard-failed")).toBeNull();
   });
 });

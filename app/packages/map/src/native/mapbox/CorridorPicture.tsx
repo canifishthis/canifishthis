@@ -12,7 +12,6 @@
 import { MapView, Camera } from "@rnmapbox/maps";
 import { MAPBOX } from "@app/core";
 import { useMemo } from "react";
-import { Platform } from "react-native";
 
 /** The satellite alone, cut off at tile zoom `tileMax`: the phone's own tileset (`MAPBOX.url`) by its tiles' address, 256 px
  *  tiles, one layer. (A source by its TileJSON `url` takes the TileJSON's own maxzoom, so the cut needs the tiles' address.) */
@@ -26,9 +25,11 @@ export const pictureStyle = (tileMax: number) => JSON.stringify({
 
 export function CorridorPicture({ at, zoom, tileMax, onFailed, onDrawn, onIdle, testID }: {
   at: readonly [number, number]; zoom: number; tileMax: number; onFailed: () => void;
-  /** (T1531) the picture is drawn: the caller stops waiting for it. At rest with every tile in (`onMapIdle`); on iOS also a
-   *  full frame (`onDidFinishRenderingFrameFully`), which Android sends for every frame and so never counts there. The
-   *  binding never sends `onDidFinishRenderingMapFully` (`View.tsx`) */
+  /** (T1531) the picture is drawn: the caller stops waiting for it. At rest (`onMapIdle`) or a full frame
+   *  (`onDidFinishRenderingFrameFully`). On Android neither says the tiles are in: the frame comes for every frame, and
+   *  idle (phone runs 11 and r3-2) never came for the standard picture online yet came for the close-up offline. So there
+   *  the wait catches nothing; a phone with no connection is told at once by the caller (`LivePicture`, `connectivity`).
+   *  The binding never sends `onDidFinishRenderingMapFully` (`View.tsx`) */
   onDrawn?: () => void;
   /** at rest with every tile in view in (`onMapIdle`): the picture is whole */
   onIdle?: () => void; testID?: string;
@@ -40,13 +41,12 @@ export function CorridorPicture({ at, zoom, tileMax, onFailed, onDrawn, onIdle, 
   // never comes to rest (`onMapIdle`)
   const center = useMemo(() => [at[0], at[1]], [at[0], at[1]]);   // eslint-disable-line react-hooks/exhaustive-deps
   const settings = useMemo(() => ({ centerCoordinate: center, zoomLevel: zoom }), [center, zoom]);
-  // (T1531 review) a full frame counts as drawn on iOS only: Android sends it for EVERY frame, tiles in or not (`View.tsx`)
-  const frame = useMemo(() => Platform.select({ ios: { onDidFinishRenderingFrameFully: () => onDrawn?.() }, default: {} }), [onDrawn]);
   return (
     <MapView style={{ flex: 1 }} styleJSON={style} testID={testID}
              scrollEnabled={false} zoomEnabled={false} rotateEnabled={false} pitchEnabled={false} compassEnabled={false}
              scaleBarEnabled={false} logoEnabled attributionEnabled surfaceView={false}
-             onMapLoadingError={() => onFailed()} onMapIdle={() => { onDrawn?.(); onIdle?.(); }} {...frame}>
+             onMapLoadingError={() => onFailed()} onMapIdle={() => { onDrawn?.(); onIdle?.(); }}
+             onDidFinishRenderingFrameFully={() => onDrawn?.()}>
       <Camera defaultSettings={settings} centerCoordinate={center} zoomLevel={zoom} animationDuration={0} />
     </MapView>
   );
