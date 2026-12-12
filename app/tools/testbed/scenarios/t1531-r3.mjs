@@ -91,6 +91,20 @@ export const t1531R3 = {
       });
     }
 
+    await ctx.step('(review) offline, a water whose pictures were never loaded (Mamquam): each picture says it did not load', async () => {
+      water(MAMQUAM, null); await d.sleep(6000);
+      await d.net('offline'); await d.sleep(2000);
+      try {
+        await openWindow(null);
+        await d.sleep(35_000);                              // past the 30 s wait
+        d.sh('input swipe 540 1700 540 1100 400'); await d.sleep(1000);
+        shot('R3-offline-window');
+        const said = words().filter((x) => /did not load/.test(x)).length;
+        ctx.flow('tap-id', { ID: 'corridor-save-cancel' }); await d.sleep(1500);
+        if (said < 2) throw new Error(`offline: ${said} of 2 pictures say they did not load`);
+        return 'both pictures say they did not load';
+      } finally { await d.net('wifi'); await d.sleep(2000); }
+    });
     await ctx.step('browse: Layers with Corridors chosen (two seeded), then z5.5 and z7', async () => {
       for (const item of [MAMQUAM, CREEK]) {
         water(item, null); await d.sleep(6000);
