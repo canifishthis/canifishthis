@@ -93,22 +93,22 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
   const { width, height } = useWindowDimensions();
   const badge = badgeShown(look.basemap);
   // (T729) the card's spacing from the window's edge, its own (not the chip's grid)
-  const EDGE = 8;
+  const EDGE = G.cardEdge;
   return (
     <>
       {folded ? (
         // (T1497) a 44 px press target (MIN_HIT) round the 28 px mark, which stands at the row's foot
         <Pressable testID="map-credits-fold" accessibilityRole="button" accessibilityLabel={MAP_CHROME_WORDS.creditsFold} aria-expanded={false}
                    onPress={() => setFolded(false)}
-                   style={{ position: "absolute", right: row.wordsRight - (44 - G.chip) / 2, bottom: row.badgeBottom, width: 44, height: 44,
+                   style={{ position: "absolute", right: row.wordsRight - (G.target - G.chip) / 2, bottom: row.badgeBottom, width: G.target, height: G.target,
                             alignItems: "center", justifyContent: "flex-end" }}>
           {/* (T1497, T1542) a square card with the ink frame and a drawn "i"; drawn, so it is centred by its own sizes, not a font's line box */}
           <View aria-hidden pointerEvents="none" style={{ width: G.chip, height: G.chip, alignItems: "center", justifyContent: "center" }}>
-            <View testID="map-credits-fold-card" style={{ position: "absolute", width: G.chip - 4, height: G.chip - 4, borderWidth: 2, borderColor: chrome.ink,
+            <View testID="map-credits-fold-card" style={{ position: "absolute", width: G.chip - G.foldInset, height: G.chip - G.foldInset, borderWidth: G.foldFrame, borderColor: chrome.ink,
                                                           backgroundColor: chrome.card }} />
-            <View style={{ width: 3, height: 12 }}>
-              <View testID="map-credits-fold-dot" style={{ position: "absolute", top: 0, width: 3, height: 3, backgroundColor: chrome.ink }} />
-              <View style={{ position: "absolute", top: 5, width: 3, height: 7, backgroundColor: chrome.ink }} />
+            <View style={{ width: G.foldStem, height: G.foldI }}>
+              <View testID="map-credits-fold-dot" style={{ position: "absolute", top: 0, width: G.foldStem, height: G.foldStem, backgroundColor: chrome.ink }} />
+              <View style={{ position: "absolute", top: G.foldStem + G.foldDotGap, width: G.foldStem, height: G.foldI - G.foldStem - G.foldDotGap, backgroundColor: chrome.ink }} />
             </View>
           </View>
         </Pressable>
@@ -121,8 +121,8 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
         // Esri's required credit, in the row after the scale (it reads, it takes no press)
         <View testID="esri-badge" pointerEvents="none"
               style={{ position: "absolute", left: row.badgeLeft + insetLeft, bottom: row.badgeBottom, height: G.chip, justifyContent: "center",
-                       paddingHorizontal: 6, backgroundColor: chrome.card, borderWidth: 1, borderColor: chrome.ink }}>
-          <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: TEXT, fontSize: 12, lineHeight: 14 }}>{IMAGERY.badge}</Text>
+                       paddingHorizontal: G.gap, backgroundColor: chrome.card, borderWidth: 1, borderColor: chrome.ink }}>
+          <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: TEXT, fontSize: G.lineFont, lineHeight: G.lineHeight }}>{IMAGERY.badge}</Text>
         </View>
       )}
       {on && (
@@ -140,21 +140,21 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
                               backgroundColor: chrome.scrim }}>
             <View testID="map-credits-card" accessibilityRole="summary" accessibilityLabel="Map credits"
                   onStartShouldSetResponder={() => true}
-                  style={{ width: Math.min(G.cardMax, width - 4 * EDGE), maxHeight: Math.max(160, height - 8 * EDGE),
+                  style={{ width: Math.min(G.cardMax, width - 4 * EDGE), maxHeight: Math.max(G.cardMinHeight, height - 8 * EDGE),
                            backgroundColor: chrome.card, borderWidth: 1,
                            borderColor: chrome.ink, boxShadow: `2px 2px 0 ${chrome.shadow}` }}>
-              <ScrollView contentContainerStyle={{ padding: 10, gap: 6 }}>
+              <ScrollView contentContainerStyle={{ padding: G.cardPad, gap: G.gap }}>
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                  <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: SEMI, fontSize: 13, lineHeight: 16 }}>Map credits</Text>
+                  <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: SEMI, fontSize: G.titleFont, lineHeight: G.titleLine }}>Map credits</Text>
                   <Pressable testID="map-credits-close" accessibilityRole="button" accessibilityLabel="Close the credits"
                              onPress={() => setOn(false)} hitSlop={10}
-                             style={{ paddingHorizontal: 6, paddingVertical: 2, borderWidth: 1, borderColor: chrome.ink }}>
-                    <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: SEMI, fontSize: 12, lineHeight: 15 }}>Close</Text>
+                             style={{ paddingHorizontal: G.gap, paddingVertical: 2, borderWidth: 1, borderColor: chrome.ink }}>
+                    <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: SEMI, fontSize: G.lineFont, lineHeight: G.closeLine }}>Close</Text>
                   </Pressable>
                 </View>
                 {lines.map((l) => (
                   <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} key={l.id} testID={`map-credit-${l.id}`}
-                        style={{ color: chrome.sub, fontFamily: TEXT, fontSize: 12, lineHeight: 16 }}>
+                        style={{ color: chrome.sub, fontFamily: TEXT, fontSize: G.lineFont, lineHeight: G.cardLine }}>
                     <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: SEMI }}>{`${l.label}: `}</Text>
                     <Parts parts={l.parts} chrome={chrome} onOpenLink={onOpenLink} where={where} />
                   </Text>
