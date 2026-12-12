@@ -27,3 +27,7 @@ T1481 T1484 T1485 T1486 T1487 T1491 T1499 T1471 T1500 T1506; UI-build follow-ups
   T1506 cold first map draw (measure on slot 4 after the lanes).
 - 23:05 probe stamps (map mounted/style/frame/idle, test bed only) committed; run queued on slot 4
   (HEAVY_LOCK=$HOME/.claude/heavy-job-4.lock, n1_pixel_b): facts-open x2 + corridor-save, out scratchpad/phone/r1.
+- 00:05 run done: T1500 drag PASS (picture in ticket, DONE). T1506 cold gap ~1.4 s is before the map mounts (first
+  Mapbox view), not tiles; recorded, ticket stays OPEN. corridor-save steps 5-10 failed: the kept row is on screen at the
+  bottom of Offline maps, test did not find "Kept on this device" (scroll; not ours, tell the UI chat).
+  PR #849 (mine) enqueued, no review (small). Waiting: lanes A and B PRs; then enqueue each, tell the UI chat.
