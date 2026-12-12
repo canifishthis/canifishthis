@@ -4,7 +4,7 @@ Status: IN PROGRESS — 0.12.1: PR fix/0121-small-map; left (Claude): review, me
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1491 | Facts tab: the map key shows only coloured lines, no words, on both phones | IN PROGRESS | 28c66aab7 | all (Claude): iPhone picture on the internal rc |
+| T1491 | Facts tab: the map key shows only coloured lines, no words, on both phones | IN PROGRESS | 550e214a2 | all (Claude): iPhone picture on the internal rc |
 
 Source: T1481 UI sweep, 2026-12-09, 0.12.0 batch 4 (`T1491-files/facts-key-no-words-ios-dark-android.jpg`; left iOS
 dark, right Android light, both at normal text size). Facts tab, Runs, map key open: a narrow card with four (iOS)

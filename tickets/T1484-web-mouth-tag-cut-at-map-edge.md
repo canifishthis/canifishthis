@@ -4,7 +4,7 @@ Status: IN PROGRESS — 0.12.1: PR fix/0121-small-map; left (Claude): review, me
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1484 | The "Flows into …" tag is cut at the map's edge and sits on the scale bar at phone width | IN PROGRESS | d47f2b482 | all (Claude): iPhone picture on the internal rc |
+| T1484 | The "Flows into …" tag is cut at the map's edge and sits on the scale bar at phone width | IN PROGRESS | 066f56e75, 57a654ce5 | all (Claude): iPhone picture on the internal rc |
 
 Source: T1481 UI sweep, 2026-12-09, web app at 360 and 320 wide (`T1484-files/web-360-mouth-tag-cut.png`). Vedder
 River's Map tab: the "Flows into Sumas River" mouth tag runs off the map's left edge and draws over the scale bar.

@@ -4,7 +4,7 @@ Status: IN PROGRESS — 0.12.1: PR fix/0121-small-map; left (Claude): review, me
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1471 | Spot group and Parking marks drawn too small, glyph cut | IN PROGRESS | 45b55ed59 | all (Claude): iPhone picture; other Android densities on the internal rc |
+| T1471 | Spot group and Parking marks drawn too small, glyph cut | IN PROGRESS | e04dd18eb | all (Claude): iPhone picture; other Android densities on the internal rc |
 
 Source: batch 4 Android proof run, 2026-12-08 (`T1471-files/android-small-marks.jpg`): the spot group mark ("2") and
 the Parking "P" draw at about 11 dp, and the glyph is cut at its edge. In today's app; not caused by batch 4.
