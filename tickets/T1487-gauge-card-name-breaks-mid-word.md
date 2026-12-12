@@ -1,6 +1,8 @@
 # T1487 — Gauge card: the gauge's name breaks in the middle of words at largest text
 
-Status: IN REVIEW — 0.12.1 (owner 2026-12-09); owner: see ## Owner (the built fix, pictures in the ticket's files)
+Status: IN REVIEW — 0.12.1 (owner 2026-12-09); owner: see Built 2026-12-11: at large text (above LABEL_SCALE) the name takes the field's full width and "2 gauges" and the chevron go under it. Pictures `T1499-files/before-/after-*-text2.jpg` (the real GaugeTitle at text 2, before: "Coquitla / m River").
+
+## Owner (the built fix, pictures in the ticket's files)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

@@ -1,6 +1,8 @@
 # T1486 — Tour card: the step count is cut to ".." at largest text
 
-Status: IN REVIEW — 0.12.1 (owner 2026-12-09); owner: see ## Owner (the built fix, pictures in the ticket's files)
+Status: IN REVIEW — 0.12.1 (owner 2026-12-09); owner: see Built 2026-12-11: the top line (count, Skip) wraps instead of being cut. Web `after-tour-360.jpg`; iPhone `after-ios-normal-tour.jpg`. Not shot: the tour at the largest text on iPhone (the scenario could not reach Replay there).
+
+## Owner (the built fix, pictures in the ticket's files)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

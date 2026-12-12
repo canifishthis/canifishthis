@@ -29,7 +29,7 @@ export const small0121aIos = {
         await ctx.step(`T1486 the tour card (${size})`, async () => {
           yaml('help', '- scrollUntilVisible:\n    element: { id: "menu-item-help" }\n    centerElement: true\n    timeout: 20000\n- tapOn: { id: "menu-item-help" }\n');
           await d.sleep(1500);
-          yaml('replay', '- scrollUntilVisible:\n    element: { text: "Replay the walkthrough" }\n    centerElement: true\n    timeout: 20000\n- tapOn: { text: "Replay the walkthrough" }\n');
+          yaml('replay', '- scrollUntilVisible:\n    element: { text: "Replay.*" }\n    centerElement: true\n    timeout: 20000\n- tapOn: { text: "Replay.*" }\n');
           await ctx.until(() => d.hasId('guide-skip') || d.hasId('guide-count'), { ms: 20_000, what: 'the tour card' });
           await d.sleep(1500); shot(size, 'tour');
           try { ctx.flow('tap-id', { ID: 'guide-skip' }); } catch { /* the next step starts from the Map */ }

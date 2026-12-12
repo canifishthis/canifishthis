@@ -1,6 +1,8 @@
 # T1485 — More: the "Refresh data" line runs to the screen's right edge on a phone-width screen
 
-Status: IN REVIEW — 0.12.1 (owner 2026-12-09); owner: see ## Owner (the built fix, pictures in the ticket's files)
+Status: IN REVIEW — 0.12.1 (owner 2026-12-09); owner: see Built 2026-12-11 (0.12.1 lane A): the line keeps the page margin and wraps (no line cap). Web: the label box ends at 344 of 360 (was 360). iPhone: `T1485-files/after-ios-normal-more.jpg`, `after-ios-a11y-more.jpg` (largest accessibility size). Web `after-more-360.jpg`.
+
+## Owner (the built fix, pictures in the ticket's files)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

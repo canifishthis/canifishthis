@@ -1,6 +1,8 @@
 # T1499 — The Conditions card's "Too few gauges" row lines up with its Now box
 
-Status: IN REVIEW — 0.12.1; owner: see ## Owner (the built fix, pictures in the ticket's files)
+Status: IN REVIEW — 0.12.1; owner: see Built 2026-12-11: ForecastRow's note cell is the Now tile's twin (same frame, an unseen name line of the tile's own style, same gap, boxes grow to the row, row stretches): one top and one height at any text size. Layout test in ForecastRow.test.tsx. Seen but not in scope: at text 2 the Now tile's name reads "N..." in the note state (its 44 px cell).
+
+## Owner (the built fix, pictures in the ticket's files)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
