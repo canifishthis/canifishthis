@@ -270,7 +270,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   usePaneReady(section === null ? !waiting
     : !runs.loading && (item === null || factsRead.state !== "loading") && streamMap.state !== "loading"
       // (T1535) a lake's map: the lake file and the lake's box are in, so the map's place is held in the first frame shown
-      && !(lakes && (lakes.file === "loading" || lakes.file === "idle")) && !(lakeMap && boxRead.state === "loading"));
+      && !(waterKind === "lake" && lakes && (lakes.file === "loading" || lakes.file === "idle")) && !(lakeMap && boxRead.state === "loading"));
   const line = (words: string, testID: string) => <Text testID={testID} style={{ ...TYPE.body, color: palette.ink }}>{words}</Text>;
   const inSection = { alignItems: "center", paddingVertical: 8 } as const;
   // (T1508, owner: "short line below") a lake's runs say that dams are not counted, once: the short line stands for the long sentence in its caption
@@ -326,10 +326,10 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     <StreamPinnedMap model={streamMap.value!} tiles={tiles!} theme={theme ?? "light"} palette={palette} basemap={basemap}
                      width={splitMap ? pane.width : phoneWidth} name={chipped ? name ?? "" : null} fill={!!splitMap} paneHeight={pane.height} />
   );
-  // (T1506, T1535) a charted lake's map keeps its place from the first frame: until the map is handed (its box not read, no tiles) a plain box of the map's height stands
+  // (T1506, T1535) a charted lake's map keeps its place from the first frame: only while the lake's box is being read (the pane hold waits for it first, so this is the late case; a read that ends null or fails falls back to the page without a map, never a spinner) a plain box of the map's height stands
   // where it will be, with its loading words, so nothing below it moves when it arrives
-  const mapSpace = !pinned && !streamPinned && !split && !!chart && sheet.state === "ready" && section !== null && (
-    <View testID="info-depth-map-space" style={{ height: DEPTH_MAP_HEIGHT, backgroundColor: palette.tint, borderBottomWidth: 1, borderBottomColor: palette.line2, justifyContent: "center" }}>
+  const mapSpace = !pinned && !streamPinned && !split && !!chart && boxRead.state === "loading" && sheet.state === "ready" && section !== null && (
+    <View testID="info-depth-map-space" style={{ height: frame?.height ?? DEPTH_MAP_HEIGHT, backgroundColor: palette.tint, borderBottomWidth: 1, borderBottomColor: palette.line2, justifyContent: "center" }}>
       <LoadingState palette={palette} size={64} label={WATER_SCREEN_WORDS.loading} style={{ alignItems: "center" }} />
     </View>
   );

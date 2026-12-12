@@ -8,7 +8,7 @@
  * The map renderer is replaced by a line saying what it was handed (no WebGL in jsdom).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Text, View } from "react-native";
 import { decodeLakeFacts, factsMapFrame, infoMapLock, type LakeFacts } from "@app/core";
 import { STYLE_META } from "@app/map";
@@ -220,9 +220,16 @@ describe("(T1506, T1535) a charted lake's map keeps its place from the first fra
     expect(await screen.findByTestId("info-depth-map")).toBeTruthy();
     expect(screen.queryByTestId("info-depth-map-space")).toBeNull();
   });
+  it("a box read that ends with no box leaves no spinner standing", async () => {
+    const none = { ...source("lake", [12]), waterBox: async () => null };
+    mount(none as never);
+    await screen.findByTestId("info-depth");        // the chart's section is drawn: the lake file and the sheet are in
+    await waitFor(() => expect(screen.queryByTestId("info-depth-map-space")).toBeNull());
+    expect(screen.queryByTestId("info-depth-map")).toBeNull();
+  });
   it("a lake with no chart has no space held", async () => {
     mount(source("lake", [99]), { lakes: { file: "ready", facts: FACTS } });
-    await screen.findByTestId("info-tiles").catch(() => null);
+    await screen.findByTestId("info-runs-failed");   // the page is drawn (its runs line says so) before the absence is asserted
     expect(screen.queryByTestId("info-depth-map-space")).toBeNull();
   });
 });
