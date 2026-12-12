@@ -1,10 +1,10 @@
 # T1544 — Conditions forecast row: plain words for a pale day
 
-Status: IN REVIEW — left (Claude): merge, then ship in the next rc
+Status: IN PROGRESS — left (Claude): merge, then ship in the next rc
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1544 | Pale forecast tiles say "forecast unsure", in plain words | IN REVIEW | — | merge |
+| T1544 | Pale forecast tiles say "forecast unsure", in plain words | IN PROGRESS | 7b0c26a97 | merge |
 
 Source: the owner's phone picture of the Conditions tab on Harrison River (2026-12-12). The row said "Harrison River:
 high now, forecast from few gauges" and "Pale days are forecast from few gauges".
