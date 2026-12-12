@@ -1,7 +1,7 @@
 /**
  * (T1411, owner's pick A 2026-12-06: "I like A drag the rings") THE TWO RINGS' TOUCH: what a finger takes hold of to drag a
  * ring along the river. The rings themselves are drawn by the map (`./corridorStretch.ts`), so they move with it exactly;
- * over each sits a square the finger can take (44 px, the app's least press target), placed where the map puts the ring
+ * over each sits a square the finger can take (`RING_HOLD`, 56 px; two close rings split it, the nearer wins: `./ringHold.ts`, T1500), placed where the map puts the ring
  * when the camera rests and after each move. WHILE THE CAMERA MOVES (a pan, a fling, a zoom) the squares take no touch: a square
  * kept where the ring was would part from the ring drawn (T1449), so a finger then goes to the map; they take touches again,
  * at the rings' new places, once it rests. A ring already HELD keeps its touch to its release (a drag is never dropped), and
@@ -22,9 +22,7 @@ import { PanResponder, StyleSheet, View, type PanResponderInstance } from "react
 import { reportFailure } from "@app/core";
 import type { MapStretch } from "../map-props";
 import type { MapViewHandle } from "./mapbox/types";
-
-/** The square a finger takes a ring by, px: the app's least press target (`ui-native` `MIN_HIT`, AGENTS rule on 44 px). */
-const HOLD = 44;
+import { ringHolds } from "./ringHold";
 
 type Pt = readonly [number, number];
 
@@ -80,15 +78,16 @@ export function StretchRings({ map, stretch, rest, moving = false }: {
     });
   });
 
+  const holds = ringHolds(at);
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill} testID="corridor-rings">
-      {at.map((p, i) => p && (
+      {holds.map((h, i) => h && (
         <View key={i} {...(!moving || held === i ? hold.current![i]!.panHandlers : {})} testID={`corridor-ring-${i}`}
               accessible accessibilityRole="adjustable" accessibilityLabel={stretch.labels[i]}
               accessibilityValue={{ text: stretch.values[i] }}
               accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
               onAccessibilityAction={(e) => now.current.step(i as 0 | 1, e.nativeEvent.actionName === "increment" ? 1 : -1)}
-              style={{ position: "absolute", left: p[0] - HOLD / 2, top: p[1] - HOLD / 2, width: HOLD, height: HOLD }} />
+              style={{ position: "absolute", ...h }} />
       ))}
     </View>
   );
