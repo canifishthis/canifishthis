@@ -115,7 +115,7 @@ function DayTile({ tile, palette, onPick, testID, width, selectable }: {
                         borderColor: tile.on ? palette.ink : "transparent", borderRadius: palette.r.box }}>
       <Text numberOfLines={1} style={{ ...DAY_NAME, textAlign: "center",
                                        fontWeight: tile.on ? "700" : "400", color: tile.on ? palette.ink : palette.sub }}>{tile.chip}</Text>
-      <View style={{ minHeight: TILE_H, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: edge,
+      <View style={{ flexGrow: 1, minHeight: TILE_H, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: edge,
                      borderStyle: pale || empty ? "dashed" : "solid", backgroundColor: fill }}>
         {empty
           ? <Text style={{ ...TYPE.caption, color: ink }}>{FORECAST_ROW_WORDS.emptyTile}</Text>
@@ -182,14 +182,16 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
                       color: palette.ink }}>{vm.sentence}</Text>
       {!vm.offline && now && (
         <ScrollView testID={`${testID}-days`} horizontal showsHorizontalScrollIndicator={false} role="group"
-                    style={{ marginHorizontal: -ROW_BLEED }} contentContainerStyle={{ flexGrow: 1, alignItems: "flex-start" }}>
+                    style={{ marginHorizontal: -ROW_BLEED }} contentContainerStyle={{ flexGrow: 1, alignItems: "stretch" }}>
           {tiles.map((t) => (
             <DayTile key={t.day} tile={t} palette={palette} onPick={onPick} selectable={selectable} testID={`${testID}-day-${t.day as DayHorizon}`}
                      width={vm.note !== null ? MIN_HIT : null} />
           ))}
           {vm.note !== null && (
-            <View style={{ flex: 1, minHeight: MIN_HIT, justifyContent: "flex-end", paddingBottom: 2, paddingRight: SPACE.s2 }}>
-              <View style={{ minHeight: TILE_H, justifyContent: "center", paddingHorizontal: SPACE.s2, borderWidth: 1.5,
+            // (T1499) THE NOTE'S BOX IS THE NOW TILE'S TWIN: the same frame (2 px) and the same name slot above the box (`DAY_NAME`
+            // line + 2 gap), and the row stretches both cells, so the Now box and this box share one top and one height at any text size
+            <View testID={`${testID}-note-cell`} style={{ flex: 1, borderWidth: 2, borderColor: "transparent", paddingTop: DAY_NAME.lineHeight + 2, paddingRight: SPACE.s2 }}>
+              <View style={{ flexGrow: 1, minHeight: TILE_H, justifyContent: "center", paddingHorizontal: SPACE.s2, borderWidth: 1.5,
                              borderStyle: "dashed", borderColor: palette.line2 }}>
                 <Text testID={`${testID}-note`} style={{ ...TYPE.small, color: palette.sub }}>{vm.note}</Text>
               </View>

@@ -133,6 +133,23 @@ describe("a day no gauge forecasts is an empty dashed tile, and its reason is th
   });
 });
 
+describe("(T1499) the Now box and the note's box are one box line", () => {
+  // jsdom has no layout engine, so this pins what makes the layout one line: the same frame and name slot above the box, the box growing to
+  // the cell, and the row stretching both cells (a per-state offset would show here as a different number)
+  it("the note's cell wears the Now tile's frame and name slot, and both boxes grow to their cell", () => {
+    show(ready(week([HI, null, null, null, null, null, null, null]), "level"));
+    const now = screen.getByTestId("forecast-row-day-0");
+    const cell = screen.getByTestId("forecast-row-note-cell");
+    const [nowBox, noteBox] = [now.children[1] as HTMLElement, cell.children[0] as HTMLElement];
+    const px = (el: HTMLElement, k: "borderTopWidth" | "paddingTop") => parseFloat(getComputedStyle(el)[k]);
+    expect(px(cell, "borderTopWidth")).toBe(px(now, "borderTopWidth"));
+    expect(px(cell, "paddingTop")).toBe(parseFloat(getComputedStyle(now.children[0] as HTMLElement).lineHeight) + 2);
+    expect([getComputedStyle(nowBox).flexGrow, getComputedStyle(noteBox).flexGrow]).toEqual(["1", "1"]);
+    expect([getComputedStyle(nowBox).minHeight, getComputedStyle(noteBox).minHeight]).toEqual(["34px", "34px"]);
+    expect(getComputedStyle(screen.getByTestId("forecast-row-days").children[0] as HTMLElement).alignItems).toBe("stretch");
+  });
+});
+
 describe("Level and Temperature", () => {
   it("Level has no forecast: Now keeps its tile and the row says 'No forecast for level' in place of the other days", () => {
     show(ready(week([HI, null, null, null, null, null, null, null]), "level"));
