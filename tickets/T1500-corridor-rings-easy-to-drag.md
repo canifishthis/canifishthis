@@ -1,10 +1,10 @@
 # T1500 — The two rings for saving satellite offline are easy to grab and drag
 
-Status: IN REVIEW — 0.12.1
+Status: IN PROGRESS — 0.12.1; left (Claude): the scripted drag on a phone and pictures, then merge
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1500 | the corridor rings get a large grab area (at least 48 dp) and drag smoothly | IN REVIEW | a2c3a5189 | the scripted drag on a phone, pictures |
+| T1500 | the corridor rings get a large grab area (at least 48 dp) and drag smoothly | IN PROGRESS | 0a58bd412 | the scripted drag on a phone, pictures |
 
 Source: owner 2026-12-09, on a phone screenshot of Chehalis River → Map → "Save satellite for offline" (0.12.0 Play
 internal, versionCode 52), verbatim: "The items for downloading satellite are hard to drag here Hot box small".
@@ -22,6 +22,6 @@ What to do:
 3. Proof on `n1_pixel_mapbox` (reinstall only): a scripted drag of each ring from its edge moves it; a test of the
    grab size; before/after pictures. Bad eyes and big fingers: AGENTS app words rules apply to the hint text too.
 
-As built (a2c3a5189): each ring's grab square is `RING_HOLD` 56 px (`map/src/native/ringHold.ts`; the ring drawn is 26 px).
+As built (0a58bd412): each ring's grab square is `RING_HOLD` 56 px (`map/src/native/ringHold.ts`; the ring drawn is 26 px).
 Where two squares would overlap, the overlap is cut at the middle between the rings, so a touch goes to the nearer
 ring. The drag already started on first touch and the map never takes it (T1449). Test: `ringHold.test.ts`.
