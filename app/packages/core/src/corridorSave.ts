@@ -619,7 +619,7 @@ export const IN_VIEW_WORDS = {
   /** A and C: under the head, how the list is ordered */
   order: "Waters you can see on the map. The one in the middle is first.",
   /** A and C: one water's row: its name, and under it what kind of water it is */
-  kind: (kind: string) => (kind === "lake" ? "Lake" : kind === "stream" ? "Creek or river" : "Water"),
+  kind: (kind: string) => waterNoun(kind, "row"),
   /** A: the open water's row is marked */
   open: "Open now",
   /** A: the rest folded under the first rows: "4 more waters" */

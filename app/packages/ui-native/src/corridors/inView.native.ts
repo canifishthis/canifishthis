@@ -3,7 +3,8 @@
  * each map last drew on screen, nearest the centre first (`MapProps.onVisible`), the browse map's and a water's Map tab's
  * apart; and "pick a water on the map" (option B): while it waits, a tap on either map is handed here, not opened.
  */
-export type InViewMap = "browse" | "water";
+import type { InViewMap } from "./inView";
+export type { InViewMap };
 
 const NONE: readonly number[] = [];
 const at: Record<InViewMap, readonly number[]> = { browse: NONE, water: NONE };

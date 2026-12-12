@@ -1,5 +1,5 @@
 /**
- * (T1540 proposal, branch proposal/0121-t1540: never merged; owner 2026-12-11 "Should be able to select different creeks in
+ * See `./useSaveInView.d.ts`. (T1540 proposal, branch proposal/0121-t1540: never merged; owner 2026-12-11 "Should be able to select different creeks in
  * the fov here... Idk how tho") SAVE ANY WATER IN VIEW FROM THE LAYERS SHEET: which option the test bed's switches chose
  * (`t1540a` / `t1540b` / `t1540c`; none: today), the waters on screen of the map the sheet opened over read to names
  * (nearest the middle first, the open water first), and what a pick does: the open water's save window opens at once,
@@ -7,27 +7,23 @@
  */
 import { reportFailure } from "@app/core";
 import { watersInView, type InViewWater } from "@app/core/corridor-save";
-import type { ItemId, SectionId, WaterSource } from "@app/data";
-import type { WaterOpener } from "@app/ui";
+import type { ItemId, SectionId } from "@app/data";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTestbedFlag } from "../testbedFlag";
-import type { Palette } from "../theme";
 import { IN_VIEW, PICK_SAVE } from "./inView";
 import { SaveInViewOnMap, type InViewSheet, type SaveInViewOption } from "./SaveInView";
 import { SATELLITE_ASK, SATELLITE_HOME } from "./satelliteHome";
+import type { SaveInViewArgs } from "./useSaveInView";
 
 /** How many sections on screen are read to waters (nearest the middle first): enough for every water a phone screen holds. */
 const READ_MAX = 150;
 
-export function useSaveInView({ source, opener, map, sheetOpen, closeSheet, palette, bottom }: {
-  source: Pick<WaterSource, "waterFor">; opener: Pick<WaterOpener, "item">;
-  /** which map the Layers sheet opened over */
-  map: "browse" | "water"; sheetOpen: boolean; closeSheet: () => void; palette: Palette; bottom: number;
-}): { sheet: InViewSheet | undefined; overlay: ReactNode } {
+export function useSaveInView({ source, opener, map, sheetOpen, closeSheet, palette, bottom }: SaveInViewArgs):
+  { sheet: InViewSheet | undefined; overlay: ReactNode } {
   const a = useTestbedFlag("t1540a", false), b = useTestbedFlag("t1540b", false), c = useTestbedFlag("t1540c", false);
   const option: SaveInViewOption | null = a ? "a" : b ? "b" : c ? "c" : null;
-  const sids = useSyncExternalStore(IN_VIEW.subscribe, () => IN_VIEW.get(map));
-  const home = useSyncExternalStore(SATELLITE_HOME.subscribe, SATELLITE_HOME.get);
+  const sids = useSyncExternalStore(IN_VIEW.subscribe, () => IN_VIEW.get(map), () => IN_VIEW.get(map));
+  const home = useSyncExternalStore(SATELLITE_HOME.subscribe, SATELLITE_HOME.get, SATELLITE_HOME.get);
   const openItem = map === "water" ? home?.item ?? null : null;
   const [waters, setWaters] = useState<readonly InViewWater[] | null>(null);
   const [list, setList] = useState(false);

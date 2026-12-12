@@ -94,8 +94,8 @@ describe("(T1540 proposal) saving any water in view", () => {
             IN_VIEW_WORDS.kind("wetland"), IN_VIEW_WORDS.open, IN_VIEW_WORDS.more(1), IN_VIEW_WORDS.more(4), IN_VIEW_WORDS.fewer,
             IN_VIEW_WORDS.none, IN_VIEW_WORDS.pick, IN_VIEW_WORDS.pickSub, IN_VIEW_WORDS.pickHint, IN_VIEW_WORDS.pickNoName,
             IN_VIEW_WORDS.cancel, IN_VIEW_WORDS.other, IN_VIEW_WORDS.inView, IN_VIEW_WORDS.otherSub]).toEqual([
-      "Save satellite for offline", "Waters you can see on the map. The one in the middle is first.", "Creek or river", "Lake",
-      "Water", "Open now", "1 more water", "4 more waters", "Show fewer", "Zoom in on the map to see the waters here.",
+      "Save satellite for offline", "Waters you can see on the map. The one in the middle is first.", "Stream", "Lake",
+      "Wetland", "Open now", "1 more water", "4 more waters", "Show fewer", "Zoom in on the map to see the waters here.",
       "Pick a water on the map", "Tap a creek, river or lake to save it",
       "Tap a creek, river or lake on the map to save it for offline.", "This stream has no name. Tap a stream with a name.",
       "Cancel", "Other waters in view", "Waters in view", "Pick one to save it for offline"]);
