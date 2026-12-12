@@ -1,0 +1,22 @@
+# 0.12.1 small fixes chat: restart page (started 2026-12-11 22:50 MST)
+
+First read the UI build chat's page (`git show origin/notes:release-0.12.1-ui-build.md`, night section), AGENTS.md
+(18, 34c, 34d, W46-W49, W69); load the ui-change skill.
+
+## Scope (owner 12-11: "yes to other small stuff"; no new question unless a new look comes up)
+T1481 T1484 T1485 T1486 T1487 T1491 T1499 T1471 T1500 T1506; UI-build follow-ups (b) waterPlace.ts global,
+(c) MapCredits/trace literals, (d) B.C. SYNOPSIS badge width, (f) iOS add-spot Next under the keyboard.
+
+## Rules for this chat
+- Lands on web MapLibre + phone Mapbox (corridors/spots/Parking phone-only).
+- Stay off #846's files (imagery.ts, native/corridorStyle.ts, WaterMapView, LayersSheet, corridors.test.ts);
+  message the 0.12.1 UI chat first if one is needed. #837 / #847 also open (corridor files, MapCredits.tsx).
+- Emulator slot 3 (n1_pixel_mapbox) shared with the UI chat's satellite lane: wait, never take.
+- Few PRs; one review at the end only if large/sensitive; merge with scripts/before_pr.sh --enqueue.
+- When done: tell the 0.12.1 UI chat (it cuts the internal rc).
+
+## State
+- 22:50 worktree ~/dev/personal/wt-0121-small, branch fix/0121-small-fixes (from main f4e9c315a).
+- T1481: sweep already done (T1481-files/sweep.md), finds filed; only needs closing.
+- T1506: step 3 shipped in #843; left: cold first map draw (4-7 s) + no-shift capture.
+- Waits: T1500 (rings; #837/#846 corridor files), (c) (MapCredits.tsx in #847).
