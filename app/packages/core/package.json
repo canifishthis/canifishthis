@@ -10,6 +10,7 @@
     ".": "./src/index.ts",
     "./regs/testing": "./src/regs/testing/index.ts",
     "./corridors": "./src/corridors.ts",
+    "./corridor-ground": "./src/corridorGround.ts",
     "./corridor-save": "./src/corridorSave.ts"
   },
   "dependencies": {

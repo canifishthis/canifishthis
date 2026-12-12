@@ -32,19 +32,31 @@ export function commands(parts: readonly Pt[][], close: boolean): number[] {
   return out;
 }
 
-export interface FixtureFeature { id: number; type: 2 | 3; parts: Pt[][] }
+export interface FixtureFeature { id: number; type: 2 | 3; parts: Pt[][];
+  /** (T1541) string properties: written as keys and string values after `section_id` */
+  props?: Record<string, string> }
 
 /** One tile of the given layers. */
 export function encodeTile(layers: Record<string, FixtureFeature[]>, extent = 4096): Uint8Array {
   const tile: number[] = [];
   for (const [name, features] of Object.entries(layers)) {
     const layer: number[] = [];
+    // keys and values: `section_id` = 1 first (every feature), then each string property, one value each
+    const keys = ["section_id"], values: (string | 1)[] = [1];
+    const tagsOf = (f: FixtureFeature) => {
+      const t = [0, 0];
+      for (const [k, v] of Object.entries(f.props ?? {})) {
+        let ki = keys.indexOf(k); if (ki < 0) { keys.push(k); ki = keys.length - 1; }
+        values.push(v); t.push(ki, values.length - 1);
+      }
+      return t;
+    };
     key(15, 0, layer); varint(2, layer);                      // version
     bytes(1, [...new TextEncoder().encode(name)], layer);
     for (const f of features) {
       const feat: number[] = [];
       key(1, 0, feat); varint(f.id, feat);
-      const tags: number[] = []; varint(0, tags); varint(0, tags);
+      const tags: number[] = []; for (const t of tagsOf(f)) varint(t, tags);
       bytes(2, tags, feat);
       key(3, 0, feat); varint(f.type, feat);
       const g: number[] = [];
@@ -52,9 +64,13 @@ export function encodeTile(layers: Record<string, FixtureFeature[]>, extent = 40
       bytes(4, g, feat);
       bytes(2, feat, layer);
     }
-    bytes(3, [...new TextEncoder().encode("section_id")], layer);    // keys
-    const v: number[] = []; key(6, 0, v); varint(1, v);               // values: uint 1
-    bytes(4, v, layer);
+    for (const k of keys) bytes(3, [...new TextEncoder().encode(k)], layer);
+    for (const val of values) {
+      const v: number[] = [];
+      if (val === 1) { key(6, 0, v); varint(1, v); }                    // uint 1
+      else bytes(1, [...new TextEncoder().encode(val)], v);             // a string
+      bytes(4, v, layer);
+    }
     key(5, 0, layer); varint(extent, layer);
     bytes(3, layer, tile);
   }

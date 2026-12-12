@@ -59,10 +59,10 @@ describe("(T1411, option B) what a saved corridor draws", () => {
     expect(corridorScene({ ...base, corridors: [close], zoom: 16 }).key[0]!.label).toBe("Satellite saved: less sharp at this zoom");
   });
 
-  it("the ground in use follows the plain ground: the Corridors layer (the map's ground) is satellite only while saved satellite is drawn", () => {
+  it("(T1541, owner A) the Corridors layer's ground is always the map, saved satellite drawn or not", () => {
     const ground = (i: CorridorSceneInput, up = false) => basemapInUse("map", up, MAPBOX, corridorScene(i).plain);
     expect([ground(base), ground(base, true), ground({ ...base, zoom: 9 }), ground({ ...base, corridors: [] })])
-      .toEqual(["satellite", "satellite", "map", "map"]);
+      .toEqual(["map", "map", "map", "map"]);
     // (T1501) Satellite chosen with no connection draws the map: saved satellite is the Corridors layer's alone
     expect([basemapInUse("satellite", false, MAPBOX, corridorScene({ ...base, layer: false }).plain),
             basemapInUse("satellite", true, MAPBOX, false)]).toEqual(["map", "satellite"]);
