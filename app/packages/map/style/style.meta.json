@@ -3687,6 +3687,7 @@
       "opacity.water.context": 0.55,
       "opacity.water.near": 0.7,
       "color.veil": "#FFFFFF",
+      "opacity.here.ring": 0.2,
       "opacity.veil": 0.6,
       "opacity.overlay": 0.55,
       "color.water.route": "#A3AEB4",
@@ -3964,6 +3965,7 @@
       "opacity.water.context": 0.55,
       "opacity.water.near": 0.7,
       "color.veil": "#15181B",
+      "opacity.here.ring": 0.2,
       "opacity.veil": 0.6,
       "opacity.overlay": 0.45,
       "color.status.closed": "#FF3B6D",
@@ -4249,6 +4251,7 @@
       "opacity.water.context": 0.55,
       "opacity.water.near": 0.7,
       "color.veil": "#FFFFFF",
+      "opacity.here.ring": 0.2,
       "opacity.veil": 0.6,
       "opacity.overlay": 0.55,
       "color.water.route": "#2E62A8",
@@ -4624,6 +4627,11 @@
       "type": "color",
       "themeable": true,
       "$comment": "T1362 (owner 2026-12-04, 'A: all four ideas'): the white sheet laid over the base map on the Facts map of a lake, so only the lake (and its marks) stands out. The theme's card colour: white in the light and cvd themes, the dark theme's paper in dark. Drawn by the shared ground wash (`basemap-wash`) at `opacity.veil`; never a status."
+    },
+    "opacity.here.ring": {
+      "type": "number",
+      "themeable": false,
+      "$comment": "T1510 (owner 2026-12-10 'B: pin on a ring'): the you-are-here ring's fill on a gauge's trace map, the accent at this opacity under its full-strength edge."
     },
     "opacity.veil": {
       "type": "number",

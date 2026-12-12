@@ -220,7 +220,7 @@ export function traceLayers(theme: string):
       paint: { ...p["trace-label"] } },
     // YOU ARE HERE (T1510, owner 2026-12-10 "B: pin on a ring"): a ring on the place, a pin standing in it (1.45 x), its words beneath at 14 px
     { id: "trace-here-ring", type: "circle", source: TRACE_PINS_SOURCE, filter: ["==", ["get", "kind"], "here"],
-      paint: { "circle-radius": HERE_RING, "circle-color": accent, "circle-opacity": 0.2, "circle-stroke-color": accent, "circle-stroke-width": 3 } },
+      paint: { "circle-radius": HERE_RING, "circle-color": accent, "circle-opacity": Number(resolveTheme(theme)["opacity.here.ring"]), "circle-stroke-color": accent, "circle-stroke-width": 3 } },
     { id: "trace-here", type: "symbol", source: TRACE_PINS_SOURCE,
       filter: ["==", ["get", "kind"], "here"],
       layout: { "icon-image": HERE_IMAGE, "icon-anchor": "bottom", "icon-size": HERE_PIN_SIZE,
