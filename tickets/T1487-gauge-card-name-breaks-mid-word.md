@@ -10,7 +10,7 @@ Source: T1481 UI sweep, 2026-12-09, Android (n1_pixel_b, 0.12.0 batch 4) at font
 (`T1487-files/android-font2-gauge-name-broken.jpg`). Coquitlam River, Conditions: the gauge card's name box is so
 narrow beside "2 gauges" and the share button that the name reads "Coquitla / m River / at Port C / oquitlam".
 
-Built 2026-12-11: above LABEL_SCALE the name takes the field's full width and "2 gauges" and the chevron go under it. Pictures `T1499-files/before-/after-*-text2.jpg` (the real GaugeTitle at text 2; before: "Coquitla / m River").
+Built 2026-12-11: above LABEL_SCALE the name takes the field's full width and "2 gauges" and the chevron go under it. Pictures `T1499-files/before-/after-*-text2.jpg` (the real GaugeTitle at text 2; before: "Coquitla / m River"). Android at text 1.0: `after-android-text1-gauge.jpg`; the text 2.0 gauge card was not reached by the scenario (no gauge-card in 30 s).
 
 ## Owner
 - [ ] 2026-12-11 — The built fix looks right (pictures in T1499-files and this ticket's files)?
