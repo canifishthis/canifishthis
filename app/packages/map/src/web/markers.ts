@@ -14,6 +14,7 @@ import {
   MARK_BOX_IMAGE, MARK_LABEL, MARK_RING, MARK_SOURCE, PIN_ICON, PIN_SOURCE, markBox, markBoxImage, markHit, marksData,
   labelAnchors, marksLayers, pinIconLayer, pinsData, titledPin,
 } from "../point-marks";
+import { labelRoom } from "../labelRoom";
 import { afterLoad } from "./ready";
 import type { WebMapRefs } from "./refs";
 
@@ -87,7 +88,7 @@ export function usePins({ map }: WebMapRefs, marker: MapProps["marker"], pins: M
  * the camera SETTLES (`moveend`), never per frame.
  */
 export function useMarks({ map }: WebMapRefs, marks: MapProps["marks"], onPressMark: MapProps["onPressMark"],
-                         furniture: Furniture) {
+                         furniture: Furniture, scale: { insetTop: number; cornerHeight: number | undefined } = { insetTop: 0, cornerHeight: undefined }) {
   const pressMark = useRef(onPressMark);
   pressMark.current = onPressMark;
   const key = JSON.stringify(marks ?? []);
@@ -99,8 +100,10 @@ export function useMarks({ map }: WebMapRefs, marks: MapProps["marks"], onPressM
     let last = "";
     const place = () => {
       if (!alive) return;
+      // (T1484) each tag kept inside the map and clear of the scale bar (`labelRoom`)
       void labelAnchors(ms, m.getContainer().clientWidth,
-                        (lon, lat) => { const p = m.project({ lng: lon, lat }); return [p.x, p.y]; })
+                        (lon, lat) => { const p = m.project({ lng: lon, lat }); return [p.x, p.y]; },
+                        labelRoom(m.getContainer().clientHeight, scale.insetTop, scale.cornerHeight))
         .then((at) => {
           const data = marksData(ms, at);
           const sig = JSON.stringify(at);

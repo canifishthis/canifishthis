@@ -8,7 +8,7 @@
  * are asked again once the map has drawn and at every settle) and is not reported. A call issued to a ready map that
  * REJECTS is a failure and goes to `report` (the map's `onError`, `reportFailure`); its label stays centred.
  */
-import { labelAnchors } from "../point-marks";
+import { labelAnchors, type LabelRoom } from "../point-marks";
 import type { MapMark } from "../map-props";
 
 type Pair = [number, number];
@@ -22,10 +22,10 @@ export interface Projector {
  * asked of it at all.
  */
 export async function nativeLabelAnchors(marks: readonly MapMark[], width: number, map: Projector | null,
-                                         ready: () => boolean, report: (e: unknown) => void) {
+                                         ready: () => boolean, report: (e: unknown) => void, room?: LabelRoom) {
   if (!map || !ready()) return undefined;
   return labelAnchors(marks, width, (lon, lat) => {
     if (!ready()) return Promise.resolve(null);
     return map.project([lon, lat]).then((p) => [p[0], p[1]] as Pair, (e: unknown) => { report(e); return null; });
-  });
+  }, room);
 }

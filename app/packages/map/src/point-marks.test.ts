@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { colour } from "./chrome";
+import { labelRoom } from "./labelRoom";
 import { labelAnchors, markBoxImage, markHit, marksData, marksLayers, pinsData, titledPin } from "./point-marks";
 
 describe("T317 point marks", () => {
@@ -83,6 +84,27 @@ describe("T317 point marks", () => {
       .filter((f) => f.properties.kind === "label").map((f) => f.properties.anchor);
     expect([F(marksData([{ ...mk(1), lat: 49.1 }, mk(2)])), F(marksData([mk(1), mk(1)])), F(marksData([mk(1)]))])
       .toEqual([["bottom", "top"], ["bottom", "top"], ["bottom"]]);
+  });
+  it("(T1484) a mouth tag near the top-left corner hangs below its ring: inside the map and clear of the scale bar", async () => {
+    const mouth = { lon: -122, lat: 49, label: "Flows into Sumas River", a11y: "", on: false };
+    const scale = labelRoom(300, 0, 0);   // a water's map: no day chip over the scale, so it stands at the top
+    // the Vedder at phone width: the ring 36 px under the top, 34 from the left edge, the scale (top-left) over it
+    const a = await labelAnchors([mouth], 360, () => [34, 36], scale);
+    expect(a).toEqual(["top-left"]);
+    // with no room asked (today's call) it hung above, over the scale and off the top
+    expect(await labelAnchors([mouth], 360, () => [34, 36])).toEqual(["bottom-left"]);
+    // a ring with room above and clear of the scale keeps its place above
+    expect(await labelAnchors([mouth], 360, () => [200, 200], scale)).toEqual(["bottom"]);
+  });
+  it("(T1484) a lowest end's tag that the map's bottom would cut hangs above, and never meets the other end's", async () => {
+    const hi = { lon: 1, lat: 49.1, label: "Dyke gates", a11y: "", on: false };
+    const lo = { lon: 2, lat: 49.0, label: "Flows into the tidal Fraser River", a11y: "", on: false };
+    const at: Record<number, [number, number]> = { 1: [200, 120], 2: [200, 290] };
+    const a = await labelAnchors([hi, lo], 390, (lon) => at[lon]!, labelRoom(300, 0, undefined));
+    expect(a).toEqual(["bottom", "bottom"]);        // two rings 170 px apart: both above fits and meets nothing
+    // close together at the foot: the two swap sides (the upper hangs below, the lower above), so both stay in the map and neither meets the other
+    const close: Record<number, [number, number]> = { 1: [200, 270], 2: [200, 290] };
+    expect(await labelAnchors([hi, lo], 390, (lon) => close[lon]!, labelRoom(300, 0, undefined))).toEqual(["top", "bottom"]);
   });
   it("pins carry their tone (the accent by default) and the marker is last, over them", () => {
     const accent = colour("light", "color.ui.accent");
