@@ -225,3 +225,9 @@ Still to do: the plain fixes T1481, T1484-T1487, T1491, T1499, T1471, T1500, T15
 - rc.2 rehearsal (scratchpad/rc-dry2.log) stops: (1) atlas needs rebuilding on step-13 code -> `heavy.sh atlas-rc2 -- pipeline build --atlas` running in the main checkout (log scratchpad/atlas-rc2.log); then read parity, `--promote`. (2) build-apk same-version stop for rc.2 -> #856 (rc.py passes --same-version for rc.N>1), enqueued; cherry-pick to release/0.12.0 by PR after merge. (3) fresh-copy test_front_door clean: flake under load (passes alone, passes --only). (4) review frontend node_modules: npm ci done. (5) "HEAD not rc.1": clears when the release step tags rc.2.
 - Owner 12-12: Conditions pale words -> T1544 #855 (\"forecast unsure\" / \"Pale days mean the forecast is unsure\"), enqueued; next rc.
 - #854 (T1540 B): lane T fixed review findings, running its check.
+
+## 12-12 ~17:20 UTC
+- #854 (T1540 B), #855 (T1544), #856 (rc same-version) all MERGED on main. #857 brought main into release/0.12.0 (d5c30fb95; tree = main). Main checkout fast-forwarded to it.
+- Atlas rebuilt (23 min) on 9fd5471ac and PROMOTED: items 21,313 same; sections +1 in regions 5, 6, 8; the 3 unplaced gauge defs (08HD024, 08ME002, 08MH032) were already in the old atlas.
+- `make rc DRY=1` running again (scratchpad/rc-dry3.log). Then the real `make rc` -> v0.12.0-rc.2; then its push line + merge-back PR; T1544 ticket DONE in the merge-back.
+- Worktree wt-rc2b (branch merged) can go.
