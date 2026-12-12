@@ -70,7 +70,7 @@ describe("every map key opens, and its words take their own width (T1533)", () =
     expect(row.textContent).toBe("02510152030456090120150200+m");
     const nums = [...row.querySelectorAll<HTMLElement>("[dir=auto]")];
     expect(nums.map((e) => [e.textContent, e.style.position, e.style.width])).toEqual(
-      ["0", "2", "5", "10", "15", "20", "30", "45", "60", "90", "120", "150", "200+", "m"].map((t) => [t, "absolute", "40px"]));
+      ["0", "2", "5", "10", "15", "20", "30", "45", "60", "90", "120", "150", "200+", "m"].map((t) => [t, "absolute", "200%"]));
     // every other number on the second line, the unit too
     expect(nums.map((e) => e.style.top)).toEqual([...Array.from({ length: 13 }, (_, i) => (i % 2 ? "13px" : "0px")), "13px"]);
   });

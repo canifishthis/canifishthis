@@ -15,7 +15,7 @@ vi.mock("@app/map", async (orig) => ({
   Map: (p: Record<string, unknown>) => { mapProps.last = p; return null; },
 }));
 const { MapScreen } = await import("./MapScreen");
-const { mapBottomInset } = await import("./shell/FootLine");
+const { creditsBottom, mapBottomInset } = await import("./shell/FootLine");
 const { MapLegend } = await import("./shell/MapLegend");
 
 afterEach(cleanup);
@@ -49,6 +49,13 @@ describe("T1189 the map's bottom inset stands its scale bar above the floating l
   it("desktop (no foot bar, inset 0): at least the line's own height, so the scale bar clears the picker; a phone keeps the foot's inset", () => {
     expect([mapBottomInset(true, 0, 54), mapBottomInset(true, 0, 0), mapBottomInset(true, 40, 54)]).toEqual([54, 0, 54]);
     expect([mapBottomInset(false, 182, 54), mapBottomInset(false, 0, 54), mapBottomInset(false, 54, 0)]).toEqual([182, 0, 54]);
+  });
+});
+
+describe("(T1532, T1534 A; review of #839) the map's credits row", () => {
+  it("a phone or tablet: over the whole foot (the bar, the mode's card, the open key); a desktop: over the bar only, never lifted by a floating card", () => {
+    expect([creditsBottom(false, 300, 54), creditsBottom(false, 54, 54)]).toEqual([300, 54]);
+    expect([creditsBottom(true, 300, 54), creditsBottom(true, 0, 0)]).toEqual([54, 0]);
   });
 });
 

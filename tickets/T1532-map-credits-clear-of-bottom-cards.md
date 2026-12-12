@@ -15,9 +15,9 @@ card over the map pushes them up, never covers them; on every map (Map tab, Fact
 `MAP_EDGE` from the corner. Both engines. Proof: pictures of each map with its card open, phone and web.
 
 ## Built (fix/T1532-map-credits-key)
-- The credits row (logo, Esri badge, words or their "i") is lifted by the part of the map's foot UNDER the floating line
-  (`creditsLift` in `FootLine.tsx` = foot height less line height; `MapProps.creditsBottom`, both engines). It lands in the room the
-  line keeps for it (T1497: under the key and the switch) whatever card hangs under the line: the Facts runs card, the Conditions day
-  tiles. Under Depth the row stays under the switch (the room T1301 keeps for Runs), so nothing jumps on a switch.
+- The credits row (logo, Esri badge, words or their "i") stands over the map's foot on both engines (`MapProps.creditsBottom`, set by
+  `creditsBottom` in `FootLine.tsx`). On a phone or tablet that is the whole foot: since T1534 A the bar is docked at the bottom and the
+  Facts runs card, the Conditions day tiles and the open key stand over it, so the row rises over all of them and is never under a card.
+  On a desktop the foot is the bar alone (its cards float over the map, T904), so the row stands over the bar and keeps the map's corner.
 - A small map (`creditsChip`: Facts, gauge) no longer keeps 60 px at the right for the dropped ⤢ (T1507): the mark stands MAP_EDGE (16)
   from the right and from the bottom (`footRow` `corner`).

@@ -26,6 +26,15 @@ export function mapBottomInset(tabsRail: boolean, footInset: number, lineH: numb
   return tabsRail ? Math.max(footInset, lineH) : footInset;
 }
 
+/**
+ * (T1532, T1534 A; T904) HOW FAR UP THE MAP'S CREDITS ROW STANDS: a phone's or tablet's foot is a block across the map's foot (the bar, the
+ * mode's card, the open key), so the row stands over all of it. A desktop's foot is the bar alone at the bottom-left, its cards floating
+ * over the map (`mapFootInset`), so the row stands over the bar only and keeps the map's own corner.
+ */
+export function creditsBottom(tabsRail: boolean, footH: number, lineH: number): number {
+  return tabsRail ? lineH : footH;
+}
+
 export function FootLine({ children, onHeight, palette, testID = "foot-line" }: {
   /** the cells: the key chip, then the picker */
   children: ReactNode;

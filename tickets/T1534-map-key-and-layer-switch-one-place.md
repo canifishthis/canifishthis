@@ -20,8 +20,9 @@ T1497's credits. The owner picks; then build on both engines.
 ## Built (A, both engines)
 - `FootLine` is a bar docked just above the bottom tabs on every map tab (Map, Facts Runs/Depth, Conditions): the card's fill, a line on
   top, the key chip first. It is the foot's last child, so the Runs card and the Conditions day tiles stand over it and a switch never moves it.
-- The open key floats over the bar or the mode's card (`KeyOver`), over the map's credits row: opening it moves nothing.
-- The credits row stands over the whole foot (`creditsBottom = footH`). T1301's held room for the Runs card is gone (nothing moves now).
+- The open key stands in the foot over the bar or the mode's card (`KeyOver`): opening it never moves the bar.
+- The credits row stands over the whole foot on a phone (so over an open key at any text size), over the bar alone on a desktop
+  (`creditsBottom`). T1301's held room for the Runs card is gone (the bar never moves).
 - Tests: `InfoFoot.toggle.test.tsx` (the bar is last on Runs and Depth; the key floats), `T1189.foot.test.tsx`.
 
 ## Owner

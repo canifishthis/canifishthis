@@ -13,13 +13,13 @@ import { DEPTH_FINE_STEPS_M, DEPTH_UNCHARTED, depthBandKeyAloud, depthBandTicks,
 import { useDepthUnit } from "@app/ui";
 import { useWindowDimensions, View } from "react-native";
 import { Text } from "../Text";
-import { LEGEND_TEXT, TYPE } from "../type";
+import { LABEL_SCALE, LEGEND_TEXT, TYPE } from "../type";
 import type { Palette } from "../theme";
 
-/** (T1533) the room a step's number has: its own cell and the next (empty on its line); "200+" at text 1.3 is ~35 px */
-const TICK_ROOM = 40;
-/** (T1533) how far the numbers grow with the system text (a tab bar label's cap): the two lines' height follows them */
-const TICK_SCALE = 1.3;
+/** (T1533) the room a step's number has: its own cell and the next, which is empty on its line (the numbers alternate two lines) */
+const TICK_ROOM = "200%";
+/** (T1533) the numbers grow with the system text as far as a control's label does (`LABEL_SCALE`); the two lines' height follows them */
+const TICK_SCALE = LABEL_SCALE;
 
 export function DepthBandKey({ palette, fine = false }: { palette: Palette; fine?: boolean }) {
   const small = { ...TYPE.small, fontSize: LEGEND_TEXT - 3, lineHeight: 13, color: palette.sub } as const;
