@@ -106,6 +106,22 @@ export const t1531Shots = {
       return saveWindow('lake');
     });
 
+    await ctx.step('(T1531 review) offline, pictures never loaded (Mamquam): each says it did not load, after the wait', async () => {
+      water(MAMQUAM, null); await d.sleep(6000);
+      await d.net('offline'); await d.sleep(2000);
+      try {
+        await ctx.until(() => ctx.hasId('satellite-home-rail'), { ms: 30_000, what: 'the download button on the map' });
+        ctx.flow('tap-id', { ID: 'satellite-home-rail' }); await d.sleep(1500);
+        for (let i = 0; i < 6 && !ctx.hasId('satellite-block-main'); i++) { d.sh('input swipe 540 2150 540 1550 400'); await d.sleep(800); }
+        ctx.flow('tap-id', { ID: 'satellite-block-main' });
+        await d.sleep(40_000);
+        shot('T1531-offline-window');
+        const said = words().filter((x) => /did not load/.test(x)).length;
+        ctx.flow('tap-id', { ID: 'corridor-save-cancel' }); await d.sleep(1500);
+        if (said < 2) throw new Error(`offline: ${said} of 2 pictures say they did not load`);
+        return 'both pictures say they did not load';
+      } finally { await d.net('wifi'); await d.sleep(2000); }
+    });
     await ctx.step('T1501 two corridors seeded; Layers > Corridors is chosen and the sheet stays (no Offline maps)', async () => {
       for (const item of [MAMQUAM, CREEK]) {
         water(item, null); await d.sleep(6000);
