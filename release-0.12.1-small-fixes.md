@@ -31,7 +31,7 @@ T1481 T1484 T1485 T1486 T1487 T1491 T1499 T1471 T1500 T1506; UI-build follow-ups
   Mapbox view), not tiles; recorded, ticket stays OPEN. corridor-save steps 5-10 failed: the kept row is on screen at the
   bottom of Offline maps, test did not find "Kept on this device" (scroll; not ours, tell the UI chat).
   PR #849 (mine) enqueued, no review (small). Waiting: lanes A and B PRs; then enqueue each, tell the UI chat.
-- 01:00 #849 MERGED (T508 probe fix added). Lane A #850 (T1485-7, T1499, badge, iOS add-spot) rebased (index.mjs union
+- 00:52 #849 MERGED (T508 probe fix added). Lane A #850 (T1485-7, T1499, badge, iOS add-spot) rebased (index.mjs union
   with t1541Shots), hashes remapped, enqueued. Lane B #852 (T1471, T1484, T1491 no change, waterPlace) + review fixes
   (web tags re-placed on scale move, scaleLabelWidth shared, no bottom term at height 0) pushed; rebase after #850
   merges (index.mjs union small0121a + smallB), then enqueue. One review done (Sonnet, no blockers).
