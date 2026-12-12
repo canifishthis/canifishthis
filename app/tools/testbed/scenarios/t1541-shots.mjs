@@ -22,20 +22,22 @@ export const t1541Shots = {
     const camera = (z) => link(`canifishthis://testbed/camera?lon=${AT.lon}&lat=${AT.lat}&zoom=${z}`);
     const shot = (n) => d.screenshot(path.join(ctx.dir, `T1541-${n}.png`));
     const text = () => d.screenText();
+    const LAYER = { map: 'option-ground\\.map', corridors: 'option-ground\\.corridors' };
     const choose = async (layer) => {
       ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1500);
-      ctx.flow('scroll-to-id', { ID: `option-ground\\.${layer}` }); await d.sleep(600);
-      ctx.flow('tap-id', { ID: `option-ground\\.${layer}` }); await d.sleep(1200);
+      ctx.flow('scroll-to-id', { ID: LAYER[layer] }); await d.sleep(600);
+      ctx.flow('tap-id', { ID: LAYER[layer] }); await d.sleep(1200);
       ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
     };
-    const offlinePage = async () => {
+    const offlinePage = async (rows = true) => {
       await toMap(ctx);
       ctx.flow('tab', { TAB: 'More' }); await d.sleep(1500);
       ctx.flow('scroll-to', { TEXT: 'Offline maps' });
       ctx.flow('tap-text', { TEXT: 'Offline maps' }); await d.sleep(2500);
+      if (rows) { ctx.flow('scroll-to-id', { ID: 'offline-imagery' }); await d.sleep(1000); }  // the satellite rows: below the fold
     };
     const removeAll = async () => {
-      await offlinePage();
+      await offlinePage(false);
       ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' });
       for (let i = 0; i < 5 && ctx.hasId('offline-imagery'); i++) { ctx.flow('tap-text', { TEXT: 'Remove' }); await d.sleep(2500); }
     };
