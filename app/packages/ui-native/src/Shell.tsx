@@ -274,7 +274,7 @@ export function Shell(p: ShellProps) {
   // (T1540 proposal, test bed only) save any water in view from the Layers sheet
   const closeLayers = useCallback(() => setLayersOpen(false), []);
   const inView = useSaveInView({ source, opener: nav.opener, map: sheetKind === "water" ? "water" : "browse", sheetOpen: layersOpen,
-                                 closeSheet: closeLayers, palette, bottom: tabsH });
+                                 closeSheet: closeLayers, palette, bottom: tabsH + (route.mode === "water" ? 0 : footH) });
   /*
    * (T566, changed by T1303 B; owner 2026-12-07 "B: key moves at once") THE KEY MOVES AT ONCE, THE BUTTON WAITS. A Trout /
    * Salmon / Runs press re-lays out every tile on screen, and the map draws the previous colouring until it has
