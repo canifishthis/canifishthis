@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { dayMove, FORECAST_ROW_DAYS, forecastRowVM, MOVE_A_LITTLE, MOVE_A_LOT, temperatureFootVM } from "./basinDays";
-import { BAND_SHORT_ORDER, FORECAST_PALE_WORD, bandShort } from "./standing";
+import { BAND_SHORT_ORDER, FORECAST_PALE_KEY, FORECAST_PALE_WORD, bandShort } from "./standing";
 import { FORECAST_SURE_COVER, forecastGroup, MOVE_SURE_COVER, type ForecastGauge, type GroupForecastDay } from "./trust";
 
 // bands: very low / low / normal / high / very high
@@ -31,8 +31,9 @@ describe("the short band words", () => {
     expect(BAND_SHORT_ORDER.map((s) => bandShort(s))).toEqual(["Very low", "Low", "Normal", "High", "Very high"]);
     expect(bandShort("no-record")).toBeNull();
   });
-  it("the pale day's label is one named word, said as coverage not shakiness", () => {
-    expect(FORECAST_PALE_WORD).toBe("forecast from few gauges");
+  it("the pale day's label and key line are the owner's plain words (T1544)", () => {
+    expect(FORECAST_PALE_WORD).toBe("forecast unsure");
+    expect(FORECAST_PALE_KEY).toBe("Pale days mean the forecast is unsure");
   });
 });
 
@@ -101,7 +102,7 @@ describe("the tiles", () => {
     const row = vm([HI, null, null, null, null, null, null, null], { elsewhere: [1, 2, 3, 4, 5, 6, 7] });
     expect(row.tiles[1]!.label).toBe("Sun: only other gauges forecast this day");
     expect(row.note).toBe("Too few gauges forecast flow here");
-    expect(row.sentence).toBe("Cowichan: high now, forecast from few gauges");
+    expect(row.sentence).toBe("Cowichan: high now, forecast unsure");
     expect(vm([HI, null, null, null, null, null, null, null], { elsewhere: [4, 5] }).tiles[4]!.label).toBe("Wed: only other gauges forecast this day");
   });
   it("(T1299) a move is a little from x1.1 and a lot from x1.5, the same size down; a bound is the bigger move", () => {
@@ -154,9 +155,9 @@ describe("the tiles", () => {
   });
   it("a pale day keeps its band and says so aloud", () => {
     const row = vm([HI, LO], { cover: 0.3, moves: [null, 0.8] });
-    expect(row.tiles[1]!.label).toBe("Sun: low, flow down a little from the day before, forecast from few gauges");
-    expect(vm([HI, LO], { cover: 0.3 }).tiles[1]!.label).toBe("Sun: low, forecast from few gauges");
-    expect(row.paleKey).toBe("Pale days are forecast from few gauges");
+    expect(row.tiles[1]!.label).toBe("Sun: low, flow down a little from the day before, forecast unsure");
+    expect(vm([HI, LO], { cover: 0.3 }).tiles[1]!.label).toBe("Sun: low, forecast unsure");
+    expect(row.paleKey).toBe("Pale days mean the forecast is unsure");
   });
   it("the picked day is the one showing", () => {
     const row = forecastRowVM("X", days([HI, HI], { moves: [null, 1.02] }), 1, "discharge", TODAY);
@@ -180,7 +181,7 @@ describe("the sentence", () => {
   it("NO_NOW", () => expect(said([null, HI, HI])).toBe("Cowichan: no reading now"));
   it("NO_SURE: no forecast, or pale days", () => {
     expect(said([VH])).toBe("Cowichan: very high now, no forecast");
-    expect(said([HI, LO, LO, LO], { cover: 0.2 })).toBe("Cowichan: high now, forecast from few gauges");
+    expect(said([HI, LO, LO, LO], { cover: 0.2 })).toBe("Cowichan: high now, forecast unsure");
   });
   it("offline is its own state, not 'no reading now'", () => {
     const v = forecastRowVM("Cowichan", null, 0, "discharge", TODAY);
@@ -196,7 +197,7 @@ describe("the sentence", () => {
   it("the reading stops at the first day that is not sure (no 'all week' across a pale hole)", () => {
     expect(said([HI, HI, HI, HI, HI, HI, HI, HI], { cover: [1, 1, 0.2, 0.2, 0.2, 1, 1] })).toBe("Cowichan: high until the end of Mon");
     expect(said([HI, HI, HI, HI, HI, HI, HI, HI], { cover: [1, 1, 1, 0.2, 0.2, 0.2, 0.2] })).toBe("Cowichan: high until the end of Tue");
-    expect(said([HI, HI, HI, HI, HI, HI, HI, HI], { cover: [0.2, 1, 1, 1, 1, 1, 1] })).toBe("Cowichan: high now, forecast from few gauges");
+    expect(said([HI, HI, HI, HI, HI, HI, HI, HI], { cover: [0.2, 1, 1, 1, 1, 1, 1] })).toBe("Cowichan: high now, forecast unsure");
   });
   describe("the reviewer's weeks, each said something false before", () => {
     it("a flood early in an otherwise normal week", () => expect(said([NO, VH, VH, VH, NO, NO, NO, NO]))

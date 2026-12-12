@@ -108,13 +108,13 @@ describe("pale days: few of the water's gauges forecast them", () => {
     expect([sure.borderStyle, pale.borderStyle]).toEqual(["solid", "dashed"]);
     expect(pale.backgroundColor).not.toBe(sure.backgroundColor);
     expect(pale.backgroundColor).not.toBe(rgb(LIGHT.band.below));          // washed, not the band's own colour
-    expect(screen.getByTestId("forecast-row-day-2").getAttribute("aria-label")).toBe("Mon: low, forecast from few gauges");
-    expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days are forecast from few gauges");
+    expect(screen.getByTestId("forecast-row-day-2").getAttribute("aria-label")).toBe("Mon: low, forecast unsure");
+    expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days mean the forecast is unsure");
   });
 
-  it("a water whose every forecast day is pale reads 'forecast from few gauges' in the sentence (Harrison's shape)", () => {
+  it("a water whose every forecast day is pale reads 'forecast unsure' in the sentence (Harrison's shape)", () => {
     show(ready(week([HI, LO, NO, LO, NO, LO, NO, LO], [1, 2, 3, 4, 5, 6, 7]), "discharge", 0, "Harrison River"));
-    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Harrison River: high now, forecast from few gauges");
+    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Harrison River: high now, forecast unsure");
   });
 });
 
@@ -245,7 +245,7 @@ describe("the row keeps one size while the map moves (T1283)", () => {
     cleanup();
     show(ready(week([HI, HI, LO, LO, NO, NO, NO, NO], [2, 3, 4, 5, 6, 7])));
     expect(room()).toEqual(["38px", "20px"]);
-    expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days are forecast from few gauges");
+    expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days mean the forecast is unsure");
   });
 
   it("the key line's slot: one line where the hint and the pale line fit (291 px at 1x + 4), two on a narrower row, a larger text size or with the ring note", () => {

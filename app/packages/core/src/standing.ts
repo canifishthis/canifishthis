@@ -61,12 +61,15 @@ export const BAND_SHORT_ORDER: readonly Exclude<Standing, "no-record">[] =
 export const bandShort = (s: Standing): string | null => (s === "no-record" ? null : BAND_SHORT[s]);
 
 /**
- * (T1189, PROPOSAL: wording) THE LABEL OF A PALE DAY, the one place it is typed ("forecast from few gauges", T1283: it was "forecast unsure", which said more than the feed knows; the owner may prefer
- * "partial forecast"). ITS MEANING is NOT "the forecast is shaky": the feed carries no uncertainty at all. It means FEW OF
- * THIS WATER'S GAUGES HAVE A FORECAST THAT DAY: the gauges that do carry under `FORECAST_SURE_COVER` of the group's weight
+ * (T1189, T1544) THE LABEL OF A PALE DAY, the one place it is typed. The owner's words (2026-12-12, T1544): "forecast
+ * unsure", plain for a reader with English as a second language; "forecast from few gauges" (T1283) read as confusing.
+ * What makes a day pale is unchanged: FEW OF THIS WATER'S GAUGES HAVE A FORECAST THAT DAY: the gauges that do carry under `FORECAST_SURE_COVER` of the group's weight
  * (`trust.ts`). Every sentence and label that names a pale day uses this constant and says nothing stronger.
  */
-export const FORECAST_PALE_WORD = "forecast from few gauges";
+export const FORECAST_PALE_WORD = "forecast unsure";
+
+/** (T1544) the line under the row that says what a pale tile means, the owner's words. */
+export const FORECAST_PALE_KEY = "Pale days mean the forecast is unsure";
 
 /** "Below normal" — the band alone. */
 export const bandWord = (s: Standing): string => BAND_WORDS[s].band;
