@@ -13,7 +13,8 @@ const OPTIONS = (process.env.R4_OPTIONS ?? 'today,a,b').split(',');
 const PARK = { lon: -122.98, lat: 49.88 };                       // Garibaldi Park: dark green ground under the map's foot
 const FRASER = { q: process.env.R4_FRASER_Q ?? 'Fraser Riv', row: process.env.R4_FRASER_ROW ?? 'Stream · Regions 2, 3, 5 and 7a.*' };
 const LILLOOET = { lon: -121.938, lat: 50.686 };                // the camera on the Fraser at Lillooet before the water opens
-const ONLY = process.env.R4_ONLY ?? '';                          // 'fraser': that step alone (Satellite chosen first)
+const ONLY = process.env.R4_ONLY ?? '';
+const FRASER_GROUND = process.env.R4_FRASER_GROUND ?? 'satellite';   // the Layers ground chosen before the window opens                          // 'fraser': that step alone (Satellite chosen first)
 const STREAM = { q: 'Coquitlam River', row: '.* · Region 2 · MU 2-8.*' };
 const FOLDED = 5000 + 2500;                                       // CREDITS_FOLD_MS, and the fold drawn
 
@@ -48,14 +49,14 @@ export const proposalsR4 = {
           return 'ok';
         });
         await ctx.step(`${o}: the Fraser at Lillooet's save window (Satellite chosen, its Map tab, Save satellite)`, async () => {
-          if (ONLY) { await closeWaters(ctx); await ground('satellite'); await pick(`fold:${o}`); }
+          if (ONLY) { await closeWaters(ctx); await ground(FRASER_GROUND); await pick(`fold:${o}`); }
           await camera(LILLOOET, 10);
           await openWater(ctx, { q: FRASER.q, row: FRASER.row, view: 'map' });
           await ctx.until(() => ctx.hasId('satellite-home-rail'), { ms: 20_000, what: 'the save row (satellite-home-rail)' });
           ctx.flow('tap-id', { ID: 'satellite-home-rail' }); await d.sleep(2500);
           const block = (await look(d)).find((x) => /^satellite-block/.test(x.id ?? ''));
           if (block) { ctx.flow('tap-id', { ID: block.id }); }
-          await d.sleep(10000); await folded(); shot(`${o}-fraser-save`);
+          await d.sleep(10000); await folded(); shot(`${o}-fraser-save-${FRASER_GROUND}`);
           return block ? `block ${block.id}` : 'no block row: the window as opened';
         });
         if (!ONLY) await ctx.step(`${o}: a Facts small map (Coquitlam River)`, async () => {
