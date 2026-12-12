@@ -51,7 +51,7 @@ export function LivePicture({ at, detail, palette }: { at: readonly [number, num
                            setIdle(true);
                          }} />
       )}
-      {idle && !failed ? <View testID={`corridor-picture-${detail}-idle`} style={{ position: "absolute", width: 1, height: 1 }} /> : null}
+      {idle && !failed ? <View testID={`corridor-picture-${detail}-idle`} collapsable={false} style={{ position: "absolute", width: 1, height: 1 }} /> : null}
     </View>
   );
 }

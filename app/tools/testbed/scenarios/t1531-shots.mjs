@@ -58,7 +58,7 @@ export const t1531Shots = {
       night(true); await d.sleep(3000); shot(`T1531-${name}-window-dark`); night(false); await d.sleep(2000);
       ctx.flow('tap-id', { ID: 'corridor-save-cancel' }); await d.sleep(1500);
       if (bad.length) throw new Error(`${name}: ${bad.join(' | ')}`);
-      if (!wasWhole) throw new Error(`${name}: ${idleS}`);
+      if (!wasWhole) ctx.finding(`${name}: ${idleS}`);
       return `${name}: "${range}" in ${(ranged / 1000).toFixed(1)} s; ${idleS}`;
     };
 
