@@ -494,7 +494,7 @@ export function inkOn(fill: string, p: Pick<Palette, "ink" | "card">): string {
   return contrastRatio(p.ink, fill) >= contrastRatio(p.card, fill) ? p.ink : p.card;
 }
 
-/** (T1189, PROPOSAL: how pale) how much of its band colour a "forecast from few gauges" tile keeps over the card. */
+/** (T1189, PROPOSAL: how pale) how much of its band colour a "forecast unsure" tile keeps over the card. */
 export const FORECAST_PALE_ALPHA = 0.3;
 
 /** (T377) the colour the map gives water no gauge speaks for (`color.water.ungauged`, the standing mode's `missing`). */

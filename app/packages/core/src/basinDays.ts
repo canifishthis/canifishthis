@@ -8,7 +8,7 @@
  * says so — never a blank.
  */
 import { standing, type Standing } from "./flow";
-import { BAND_SHORT_ORDER, FORECAST_PALE_WORD, bandShort, bandWord } from "./standing";
+import { BAND_SHORT_ORDER, FORECAST_PALE_KEY, FORECAST_PALE_WORD, bandShort, bandWord } from "./standing";
 import { DAY_HORIZONS, HORIZON_LABELS, horizonChipLabel, horizonDateChip, horizonDay, type DayHorizon, type Horizon } from "./conditions";
 import { FORECAST_SURE_COVER, type GroupForecastDay } from "./trust";
 import { weekdayAbbr } from "./flow";
@@ -160,7 +160,7 @@ export const mapHorizon = (h: Horizon): Horizon => (MAP_HORIZONS.includes(h) ? h
  * Now plus the run are cut into RUNS of one band (a day 1 in Now's band continues Now's run) and every run is named, so no
  * day is claimed wrongly and no extreme can hide.
  *   NO_NOW      no reading now                                  "Cowichan: no reading now"
- *   NO_SURE     no sure day first: pale or other-gauge days    "high now, forecast from few gauges", else "high now, no forecast"
+ *   NO_SURE     no sure day first: pale or other-gauge days    "high now, forecast unsure", else "high now, no forecast"
  *   HOLDS       one run (nothing changes)                       "high all week" (the run reaches day 7), else "high until the end of Wed"
  *   CHANGES     two to four runs (1-3 changes): every later run in order, "<band> from <day>"; a run of one day that is
  *               not the last reads "<band> on <day>"
@@ -285,7 +285,7 @@ export interface ForecastTile {
   readonly elsewhere: boolean;
   /** a missing day: steady gauges forecast it but none has a record long enough to count */
   readonly unweighed: boolean;
-  /** the tile aloud: "Sun: high, up from the day before, forecast from few gauges, showing" */
+  /** the tile aloud: "Sun: high, up from the day before, forecast unsure, showing" */
   readonly label: string;
   readonly on: boolean;
 }
@@ -356,7 +356,7 @@ export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | 
   const outside = ahead.some((t) => t.elsewhere || t.unweighed);
   const note = readable ? null : outside ? W.noSteadyFor[quantity] : W.noForecastFor[quantity];
   return { quantity, offline: false, sentence: forecastSentence(name, tiles), tiles, note, key,
-           paleKey: ahead.some((t) => t.state === "unsure") ? `Pale days are ${FORECAST_PALE_WORD}` : null,
+           paleKey: ahead.some((t) => t.state === "unsure") ? FORECAST_PALE_KEY : null,
            moves: ahead.some((t) => t.move !== null), moveLine: quantity === "discharge",
            // Change is a Flow forecast: under Level (answers as Now) or with no forecast to read it would do nothing
            change: quantity === "discharge" && note === null
