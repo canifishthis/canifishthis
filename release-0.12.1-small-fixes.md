@@ -19,4 +19,9 @@ T1481 T1484 T1485 T1486 T1487 T1491 T1499 T1471 T1500 T1506; UI-build follow-ups
 - 22:50 worktree ~/dev/personal/wt-0121-small, branch fix/0121-small-fixes (from main f4e9c315a).
 - T1481: sweep already done (T1481-files/sweep.md), finds filed; only needs closing.
 - T1506: step 3 shipped in #843; left: cold first map draw (4-7 s) + no-shift capture.
-- Waits: T1500 (rings; #837/#846 corridor files), (c) (MapCredits.tsx in #847).
+- Lanes (ui agents, sonnet, own worktrees, one PR each, not enqueued):
+  A wt-0121-small-a fix/0121-small-screens: T1485 T1486 T1487 T1499 (d) (f).
+  B wt-0121-small-b fix/0121-small-map: T1491 T1471 T1484 (no WaterMapView edit) (b).
+- Mine on fix/0121-small-fixes: T1481 closed; T1500 56 px ring squares split nearer-wins (StretchRings not in #837/#846);
+  (c) opacity.here.ring token + MapCredits sizes in GEOMETRY (#847 merged). Left: T1500 phone drag proof,
+  T1506 cold first map draw (measure on slot 4 after the lanes).
