@@ -163,9 +163,10 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   const floor = useBarFloor(dv ? dv.regs.item : dt ? dt.regs.item : null, dv ? (dv.steps ? "steps" : dv.exit ? "exit-step" : "no-steps") : "tidal");
   // (T1411) a phone's satellite corridor of this water: the whole water's sections and its parts' (the web: none, by file)
   // (T1531) and the open part: of a water of several parts the window works on it
-  const corridorWater = useMemo(() => dv && dv.wholeBounds
+  // (T1540 proposal) none while a step's read keeps the last water's map: never this water's id on the last one's sections
+  const corridorWater = useMemo(() => dv && dv.wholeBounds && !kept
     ? { item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, box: dv.wholeBounds,
-        selected: dv.selected, partBox: dv.partBox, lowBox: dv.lowBox, upBox: dv.upBox, mouth: dv.mouthAt, at: map.at } : null, [dv, item, map.at]);
+        selected: dv.selected, partBox: dv.partBox, lowBox: dv.lowBox, upBox: dv.upBox, mouth: dv.mouthAt, at: map.at } : null, [dv, item, kept, map.at]);
   const save = useCorridorSave(corridorWater, palette);
   useEffect(() => () => IN_VIEW.note("water", []), []);
   const held = useHeldStep() !== null;   // (T1537) a held map has no download button
