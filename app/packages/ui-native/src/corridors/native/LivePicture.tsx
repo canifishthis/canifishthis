@@ -10,7 +10,8 @@ import { CORRIDOR_PICTURE_ZOOM, CORRIDOR_SAVE_WORDS, PICTURE_WAIT_MS, corridorPi
 import type { CorridorDetail } from "@app/core/corridors";
 import { CorridorPicture } from "@app/map/corridor-picture";
 import { reportFailure } from "@app/core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { connectivity } from "../../connectivity";
 import { View } from "react-native";
 import { Text } from "../../Text";
 import { LABEL_SCALE, TYPE } from "../../type";
@@ -19,6 +20,9 @@ import { onTestbed } from "../../testbedFlag";
 
 export function LivePicture({ at, detail, palette }: { at: readonly [number, number]; detail: CorridorDetail; palette: Palette }) {
   const [failed, setFailed] = useState(false);
+  // (T1531 review) no connection: the live picture cannot come, and on Android the engine says nothing of it, so the box says
+  // so at once (the environment's, not the app's: never reported)
+  const online = useSyncExternalStore((cb) => connectivity.subscribe(() => cb()), () => connectivity.online());
   const [drawn, setDrawn] = useState(false);
   /** every tile in view is in (map idle): a test bed's shot waits for it (`corridor-picture-<detail>-idle`) */
   const [idle, setIdle] = useState(false);
@@ -29,15 +33,15 @@ export function LivePicture({ at, detail, palette }: { at: readonly [number, num
     setFailed(true);
   };
   useEffect(() => {
-    if (drawn || failed) return;
+    if (drawn || failed || !online) return;
     const t = setTimeout(() => fail("slow"), PICTURE_WAIT_MS);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drawn, failed]);
+  }, [drawn, failed, online]);
   return (
     <View testID={`corridor-picture-${detail}`}
           style={{ width: "100%", aspectRatio: 1, overflow: "hidden", backgroundColor: palette.line2 }}>
-      {failed ? (
+      {failed || !online ? (
         <View testID={`corridor-picture-${detail}-failed`} style={{ flex: 1, justifyContent: "center", padding: SPACE.s2 }}>
           <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.small, color: palette.ink, textAlign: "center" }}>
             {CORRIDOR_SAVE_WORDS.pictureFailed}
@@ -51,7 +55,7 @@ export function LivePicture({ at, detail, palette }: { at: readonly [number, num
                            setIdle(true);
                          }} />
       )}
-      {idle && !failed ? <View testID={`corridor-picture-${detail}-idle`} collapsable={false} style={{ position: "absolute", width: 1, height: 1 }} /> : null}
+      {idle && !failed && online ? <View testID={`corridor-picture-${detail}-idle`} collapsable={false} style={{ position: "absolute", width: 1, height: 1 }} /> : null}
     </View>
   );
 }

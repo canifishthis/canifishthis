@@ -7,8 +7,6 @@ import { createElement } from "react";
 let props: { onMapLoadingError?: (e?: { error: string; type?: string }) => void; onMapIdle?: () => void;
              onDidFinishRenderingFrameFully?: () => void; surfaceView?: boolean } = {};
 let camera: { centerCoordinate?: number[] } = {};
-const os = vi.hoisted(() => ({ OS: "android" }));
-vi.mock("react-native", () => ({ Platform: { select: <T,>(o: { ios?: T; android?: T; default?: T }) => (os.OS === "ios" ? o.ios : o.android) ?? o.default } }));
 vi.mock("@rnmapbox/maps", () => ({
   MapView: (p: typeof props & { children?: unknown }) => { props = p; return p.children ?? null; },
   Camera: (p: typeof camera) => { camera = p; return null; },
@@ -42,22 +40,13 @@ describe("(T1411) CorridorPicture reports every loading error", () => {
   });
 });
 
-describe("(T1531 review) when a picture counts as drawn", () => {
-  it("Android: only the map's idle (it sends the full-frame event for every frame)", () => {
-    os.OS = "android";
+describe("(T1531) when a picture counts as drawn", () => {
+  it("the map at rest, or a full frame (on Android neither says the tiles are in: see the prop's note)", () => {
     const onDrawn = vi.fn(), onIdle = vi.fn();
     render(<CorridorPicture at={[-123, 49.7]} zoom={16} tileMax={13} onFailed={() => {}} onDrawn={onDrawn} onIdle={onIdle} />);
-    expect(props.onDidFinishRenderingFrameFully).toBeUndefined();
     props.onMapIdle?.();
-    expect([onDrawn.mock.calls.length, onIdle.mock.calls.length]).toEqual([1, 1]);
-  });
-  it("iOS: a full frame too", () => {
-    os.OS = "ios";
-    const onDrawn = vi.fn();
-    render(<CorridorPicture at={[-123, 49.7]} zoom={16} tileMax={13} onFailed={() => {}} onDrawn={onDrawn} />);
     props.onDidFinishRenderingFrameFully?.();
-    expect(onDrawn).toHaveBeenCalledTimes(1);
-    os.OS = "android";
+    expect([onDrawn.mock.calls.length, onIdle.mock.calls.length]).toEqual([2, 1]);
   });
   it("Android draws it in a TextureView, which the window's scroll clips (a GLSurfaceView drew over the map)", () => {
     render(<CorridorPicture at={[-123, 49.7]} zoom={16} tileMax={13} onFailed={() => {}} />);
