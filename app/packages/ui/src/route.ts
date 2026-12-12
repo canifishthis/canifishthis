@@ -363,3 +363,15 @@ export function bottomBarShown(r: Route): boolean {
 export function useRoute(initial: Route = HOME): [Route, (a: RouteAction) => void] {
   return useReducer(reduce, initial);
 }
+
+/**
+ * (T1540) WHERE THE READER IS, as one string: a browse tab (and a spot open over it, or the add page), a gauge page, or the
+ * water frame in front and its view (and a spot open over it). A wait that belongs to a place (the map waiting for a water to
+ * save) stops when this changes.
+ */
+export function placeKey(r: Route): string {
+  if (r.mode === "gauge") return `gauge:${r.station}`;
+  if (r.mode === "browse") return `browse:${r.tab}:${r.spot ?? ""}:${r.adding ? "add" : ""}`;
+  const f = r.stack[r.stack.length - 1]!;
+  return `water:${f.item ?? ""}:${f.view}:${r.spot ?? ""}`;
+}

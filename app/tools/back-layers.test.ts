@@ -276,6 +276,8 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/WaterFrame.tsx#WaterFrame: takes onBack",
       "packages/ui-native/src/WaterScreen.tsx#WaterScreenBody: takes onBack",
       "packages/ui-native/src/add/AddSpot.tsx#AddSpot: takes onCancel",
+      // (T1540) the "Pick a water on the map" card over the map: it registers (useBackLayer); back stops the wait, as Cancel does
+      "packages/ui-native/src/corridors/PickSave.native.tsx#PickSaveCard: takes onCancel",
       "packages/ui-native/src/menu/GlossaryPage.tsx#GlossaryPage: draws GlossaryPage",
       "packages/ui-native/src/menu/HelpPage.tsx#HelpPage: draws HelpPage",
       "packages/ui-native/src/menu/InfoPages.tsx#AboutPage: draws AboutPage",
