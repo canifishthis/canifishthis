@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMapDepthUnit } from "../depth-unit";
 import type { ChannelValues } from "../style";
 import type { MapChrome } from "../map-props";
-import { nativeImages } from "./images";
+import { bindingScale, nativeImages } from "./images";
 import { heldLayers } from "../label-hold";
 import { labStyle, useLab } from "../lab";
 import { LOOK_WAIT_MAX_MS } from "../look-drawn";
@@ -105,9 +105,9 @@ export function usePhoneStyle(p: StyleProps & {
     const spotImgs: Record<string, unknown> = {};
     if (spotColours) {
       for (const f of spotImages(spotColours))
-        spotImgs[f.name] = { source: { uri: pngDataUri(f.width, f.height, f.data), scale: f.pixelRatio } };
+        spotImgs[f.name] = { source: { uri: pngDataUri(f.width, f.height, f.data), scale: bindingScale(f.pixelRatio) } };
       const b = spotBoxImage(spotColours);
-      spotImgs[spotBoxName(spotColours)] = { source: { uri: pngDataUri(b.width, b.height, b.data), scale: b.pixelRatio } };
+      spotImgs[spotBoxName(spotColours)] = { source: { uri: pngDataUri(b.width, b.height, b.data), scale: bindingScale(b.pixelRatio) } };
     }
     return { ...nativeImages(theme, hasAccess), ...spotImgs,
              [markBoxName]: { source: { uri: pngDataUri(g.width, g.height, g.data), scale: g.pixelRatio },

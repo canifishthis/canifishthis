@@ -56,3 +56,11 @@ describe("(T316) spot marks as map layers", () => {
     expect([ls[1]!.paint!["text-color"], ls[2]!.paint!["text-color"]]).toEqual([C.ground, C.mark]);
   });
 });
+
+describe("(T1471) the scale the phone's binding is given for the marks' images", () => {
+  it("Android's binding is given the measured scale for a 2x image (it squares the scale and applies the bitmap's density); the iPhone's takes the ratio", async () => {
+    const { bindingScale, ANDROID_SCALE_FOR_2X } = await import("./images");
+    expect(bindingScale(2, "ios")).toBe(2);
+    expect(bindingScale(2, "android")).toBe(ANDROID_SCALE_FOR_2X);
+  });
+});
