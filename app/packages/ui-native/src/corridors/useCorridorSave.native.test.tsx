@@ -12,9 +12,17 @@ import { LIGHT } from "../theme";
 // a straight river 20 km long running east along 49° N, its mouth at the west end
 const KM = 0.01 / 0.7303;
 const at = (km: number): [number, number] => [-123 + km * KM, 49];
+// (T1531) what each read asked for, and a read that fails
+const reads = vi.hoisted(() => ({ asked: [] as { sections: readonly number[]; box: readonly number[] }[], fail: false }));
 vi.mock("@app/map/corridors", () => ({
-  corridorLines: async () => [Array.from({ length: 21 }, (_, k) => at(k))],
+  corridorLines: async (_at: unknown, sections: readonly number[], box: readonly number[]) => {
+    reads.asked.push({ sections, box });
+    if (reads.fail) throw new Error("corridor: test read refused");
+    return [Array.from({ length: 21 }, (_, k) => at(k))];
+  },
 }));
+const reported = vi.hoisted(() => ({ list: [] as unknown[] }));
+vi.mock("@app/core", async (orig) => ({ ...(await orig<typeof import("@app/core")>()), reportFailure: (e: unknown) => { reported.list.push(e); } }));
 vi.mock("@app/map/corridor-picture", () => ({ CorridorPicture: () => null }));
 vi.mock("expo-file-system", () => ({ Paths: { availableDiskSpace: 12_300_000_000 } }));
 // the phone's store, a real one; its saver a spy (Download hands it the corridor)
@@ -32,12 +40,15 @@ import { SPACE } from "../theme";
 import type { CorridorWater } from "./useCorridorSave";
 
 const water: CorridorWater = { item: "item-a", name: "River A", kind: "stream", sections: [1, 2], partSids: [[1, 2]],
-                               box: [-123.01, 48.99, -122.7, 49.01], mouth: at(-0.5), at: {} as never };
+                               box: [-123.01, 48.99, -122.7, 49.01], selected: [1, 2], partBox: [-123.01, 48.99, -122.7, 49.01],
+                               mouth: at(-0.5), at: {} as never };
 
 let map: MapStretch | null = null;
-function Harness() {
-  const s = useCorridorSave(water, LIGHT);
+let frame: readonly number[] | null = null;
+function Harness({ w = water }: { w?: CorridorWater }) {
+  const s = useCorridorSave(w, LIGHT);
   map = s.stretch;
+  frame = s.frame;
   return <>{s.rail}{s.panel}</>;
 }
 /** (T1502) the map button opens the satellite place, its main button the window */
@@ -47,7 +58,7 @@ const openWindow = () => {
 };
 const text = (id: string) => screen.getByTestId(id).textContent;
 
-afterEach(() => { cleanup(); map = null; saved.list = []; CORRIDORS.set([]); });
+afterEach(() => { cleanup(); map = null; frame = null; saved.list = []; CORRIDORS.set([]); reads.asked = []; reads.fail = false; reported.list = []; });
 const open = async () => {
   openWindow();
   await waitFor(() => expect(map).not.toBeNull());
@@ -134,11 +145,93 @@ describe("(T1411, pick A) the save window under the map", () => {
     expect(2 * Math.max(detailMinWidth("Standard"), detailMinWidth("Close-up")) + SPACE.s2 + 2 * SPACE.s3).toBeLessThanOrEqual(320);
   });
 
+  it("(T1531) a water of one part: the window reads and frames the whole water, as before", async () => {
+    render(<Harness />);
+    await open();
+    expect([reads.asked.map((r) => r.sections), frame]).toEqual([[[1, 2]], water.box]);
+  });
+
   it("Cancel closes it: no stretch on the map", async () => {
     render(<Harness />);
     openWindow();
     await waitFor(() => expect(map).not.toBeNull());
     fireEvent.click(screen.getByTestId("corridor-save-cancel"));
     expect([map, screen.queryByTestId("corridor-save")]).toEqual([null, null]);
+  });
+});
+
+/**
+ * (T1531, owner 2026-12-11 on build 53: the Fraser at Lillooet framed the upper Fraser at 50 km, the pictures stayed grey,
+ * Download stayed off) A WATER OF SEVERAL PARTS: the window works on the part open on the Map tab. It reads only that part's
+ * sections in that part's box, frames that box, and says the rings' km from the part's own lower end.
+ */
+describe("(T1531) a long river of several parts: the window is on the open part", () => {
+  // three parts; the middle one (sections 5 and 6) is open; the whole water's box is far wider than the part's
+  const partBox: [number, number, number, number] = [-123.01, 48.99, -122.7, 49.01];
+  const long: CorridorWater = { ...water, item: "item-f", name: "Fraser River", sections: [5, 6, 1, 2, 9],
+                                partSids: [[1, 2], [5, 6], [9]], box: [-125, 48, -118, 54], selected: [6, 5], partBox };
+
+  it("reads the open part alone, frames its box, and says its km from the part's end", async () => {
+    render(<Harness w={long} />);
+    await open();
+    expect([reads.asked[0], frame]).toEqual([{ sections: [5, 6], box: partBox }, partBox]);
+    await waitFor(() => expect(text("corridor-stretch-range")).toBe("This part: 0 km to 20 km"));
+    expect(map!.values).toEqual(["0 km", "20 km"]);
+  });
+
+  it("finds the mouth end in the lowest part's own box, never by a read over the whole water's box", async () => {
+    // (run 6 on the phone, the Fraser: "25 of 34 sections were not in the atlas tiles read" — the lowest part read over
+    // the whole river's box, at a zoom its small sections are not in)
+    const lowBox: [number, number, number, number] = [-123.2, 49.1, -123.0, 49.2];
+    render(<Harness w={{ ...long, mouth: null, lowBox }} />);
+    await open();
+    await waitFor(() => expect(text("corridor-stretch-range")).toBe("This part: 0 km to 20 km"));
+    expect(reads.asked).toEqual([{ sections: [5, 6], box: partBox }]);
+  });
+
+  it("(review) the LOWEST part open with no mouth placed: its km run away from the next part up", async () => {
+    // the river runs west (at(0)) to east (at(20)); the next part up lies east, so 0 km is the west end, and the other way
+    const lowestOpen = { ...long, mouth: null, selected: [2, 1], partBox: water.box, lowBox: water.box };
+    for (const [upLon, zeroAt] of [[-122.5, at(0)], [-123.5, at(20)]] as const) {
+      const r = render(<Harness w={{ ...lowestOpen, upBox: [upLon - 0.01, 48.99, upLon + 0.01, 49.01] }} />);
+      await open();
+      await waitFor(() => expect(text("corridor-stretch-range")).toBe("This part: 0 km to 20 km"));
+      expect(map!.draw.rings[0][0]).toBeCloseTo(zeroAt[0], 4);
+      r.unmount(); map = null;
+    }
+  });
+
+  it("with no lowest part's box, reads the lowest part in the whole box as before", async () => {
+    render(<Harness w={{ ...long, mouth: null }} />);
+    await open();
+    await waitFor(() => expect(reads.asked).toHaveLength(2));
+    expect(reads.asked[1]).toEqual({ sections: [1, 2], box: long.box });
+  });
+
+  it("its pictures and Download come once the part is read; a saved part names its scope", async () => {
+    render(<Harness w={long} />);
+    await open();
+    await waitFor(() => expect(enabled()).toBe(true));
+    expect(screen.queryByTestId("corridor-picture-standard-wait")).toBeNull();
+    act(() => map!.drag(0, at(3)));
+    await waitFor(() => expect(enabled()).toBe(true));
+    fireEvent.click(screen.getByTestId("corridor-save-download"));
+    await waitFor(() => expect(saved.list).toHaveLength(1));
+    expect(saved.list[0]).toMatchObject({ part: "middle", km: 17, stretch: { from: 3, to: expect.closeTo(20, 2), of: "part:5.6" } });
+  });
+
+  it("(W46) a read that fails says so in each picture's place, and is reported; Download stays off", async () => {
+    reads.fail = true;
+    render(<Harness w={long} />);
+    openWindow();
+    const why = "The app could not read this water from the map. This is an error in the app.";
+    await waitFor(() => expect(text("corridor-picture-standard-wait")).toBe(why));
+    expect([text("corridor-picture-closeup-wait"), enabled(), reported.list.length]).toEqual([why, false, 1]);
+  });
+
+  it("while the part is read, each picture's place says the river is being found", () => {
+    render(<Harness w={long} />);
+    openWindow();
+    expect(text("corridor-picture-standard-wait")).toBe("Finding the river on the map…");
   });
 });

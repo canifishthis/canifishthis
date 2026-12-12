@@ -23,6 +23,14 @@ export interface CorridorWater {
   /** each part's sections, mouth first (`WaterMapVM.partSids`) */
   readonly partSids: readonly (readonly number[])[];
   readonly box: readonly [number, number, number, number];
+  /** (T1531) the open part's sections and its own box: of a water of several parts the window works on this part
+   *  (`@app/core/corridor-save` `corridorScope`) */
+  readonly selected: readonly number[];
+  readonly partBox: readonly [number, number, number, number] | null;
+  /** the lowest part's own box (`WaterMapVM.lowBox`): where the mouth end is when `mouth` is null */
+  readonly lowBox?: readonly [number, number, number, number] | null;
+  /** the next part up's own box (`WaterMapVM.upBox`): the lowest part open, its km run away from it */
+  readonly upBox?: readonly [number, number, number, number] | null;
   /** where its mouth is (`WaterMapVM.mouthAt`): the km are counted from it; null: not placed */
   readonly mouth: readonly [number, number] | null;
   readonly at: TileEndpoints;
@@ -35,7 +43,9 @@ export interface CorridorSaveUI {
   readonly panel: ReactNode;
   /** while the window is open: the stretch drawn on the map and its rings (`MapProps.stretch`); null: none */
   readonly stretch: MapStretch | null;
-  /** while the window is open: the sections lit (the whole water, under the stretch drawn); null: the map lights as it does */
+  /** (T1531) while the window is open: the box the map frames (the whole water, or the open part of a long one); null: closed */
+  readonly frame: readonly [number, number, number, number] | null;
+  /** while the window is open: the sections lit (the scope's, under the stretch drawn); null: the map lights as it does */
   readonly lit: readonly number[] | null;
   /** a tap on the map's section: true when it was taken (while the window is open the map does nothing else with it) */
   tap(sid: number): boolean;

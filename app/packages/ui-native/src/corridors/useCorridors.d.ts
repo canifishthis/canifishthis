@@ -5,7 +5,6 @@
  * "remove corridors from web"), by file (AGENTS 34a), and its Layers sheet lists no Corridors row (`HAS_CORRIDORS`). The
  * file split is the only gate: the phones draw with Mapbox alone (owner 2026-12-05, "drop maplibre now").
  */
-import type { Basemap } from "@app/core";
 import type { CorridorDraw, CorridorMap, CorridorScene } from "@app/core/corridors";
 import type { Camera } from "@app/map";
 
@@ -22,7 +21,8 @@ export interface CorridorsVM {
 
 /** Does this build have satellite corridors: a phone's does, the web's does not (`LayerFacts.corridors`). */
 export declare const HAS_CORRIDORS: boolean;
-/** `front`: the map in front (a water's page over the browse map: "water"). */
-export declare function useCorridors(i: { chosen: Basemap; imageryUp: boolean; front: CorridorMap }): CorridorsVM;
+/** `layer`: (T1501) the Layers sheet's Corridors is chosen, the only layer that draws them (`LayerEffective.corridors`);
+ *  `front`: the map in front (a water's page over the browse map: "water"). */
+export declare function useCorridors(i: { layer: boolean; front: CorridorMap }): CorridorsVM;
 /** How many satellite corridors this phone keeps (the Layers sheet's Corridors row); the web: 0 (it lists no row). */
 export declare function useCorridorsSaved(): number;

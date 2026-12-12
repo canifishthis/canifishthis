@@ -58,6 +58,8 @@ export const CORRIDOR_SAVE_WORDS = {
   sizing: "Finding the size…",
   /** NEW (owner 2026-12-06 "A: the chosen river, live"): under a detail's picture when Mapbox's satellite cannot be reached */
   pictureFailed: "The picture did not load. Check your internet.",
+  /** (T1531, NEW) in each picture's place while the river's lines are read from the map (the pictures look at a point of it) */
+  finding: "Finding the river on the map…",
   /** NEW: its lines could not be read from the map (reported) */
   unread: "The app could not read this water from the map. This is an error in the app.",
   note: "Saved satellite works with no internet. Remove it any time in More, Offline maps.",
@@ -145,6 +147,38 @@ export function corridorSavedVM(corridors: readonly Corridor[], item: string): C
 /** What the water is called in a corridor's words ("river", "lake"): `waterNoun`'s page form. */
 export const corridorNoun = (kind: string): string => waterNoun(kind, "page");
 
+// ---- what the window works on ---------------------------------------------------------------------------------------
+
+/**
+ * (T1531, owner 2026-12-11 on build 53, the Fraser at Lillooet: "it takes FOREVER to load the standard or close up view")
+ * WHAT THE SAVE WINDOW WORKS ON. A water of one part: the whole water, as before. A water of several parts: the part open on
+ * the Map tab, its own sections and box. The window used to read and frame the WHOLE water whatever part was open: on the
+ * Fraser (some 1,400 km) it framed the river's middle, hundreds of km from the part, and the read of the whole river's
+ * lines at the archive's top zoom did not end on a phone, so the pictures stayed grey and Download stayed off.
+ * `key` names the scope: a stretch saved in one scope reopens on its rings only in that scope (`scopeStart`).
+ */
+export interface CorridorScope {
+  /** "whole", or "part:<its sections>" */
+  readonly key: string;
+  readonly sections: readonly number[];
+  readonly box: Bbox;
+  /** a part of a water of several parts: its km run from the part's lower end, not from the mouth */
+  readonly part: boolean;
+}
+
+export function corridorScope(w: { readonly sections: readonly number[]; readonly box: Bbox;
+                                   readonly partSids: readonly (readonly number[])[];
+                                   readonly selected: readonly number[]; readonly partBox: Bbox | null }): CorridorScope {
+  if (w.partSids.length <= 1 || !w.partBox || !w.selected.length)
+    return { key: "whole", sections: w.sections, box: w.box, part: false };
+  const sections = [...w.selected].sort((a, b) => a - b);
+  return { key: `part:${sections.join(".")}`, sections, box: w.partBox, part: true };
+}
+
+/** Where the rings open in this scope: the saved stretch if it was cut in this scope, else the whole of it (null). */
+export const scopeStart = (scope: Pick<CorridorScope, "key">, saved: CorridorStretch | null): CorridorStretch | null =>
+  saved && (saved.of ?? "whole") === scope.key ? saved : null;
+
 /** A corridor's outline and length, from its lines (`@app/map/corridors` `corridorLines`); null: no line to widen.
  *  The outline does not depend on the detail: one piece serves both of the window's estimates. */
 export interface CorridorPiece {
@@ -177,6 +211,16 @@ export function corridorPiece(lines: readonly (readonly LonLat[])[]): CorridorPi
  * 15), so each picture shows the sharpness to expect (T1505).
  */
 export const CORRIDOR_PICTURE_ZOOM = 16;
+/** (T1531) How long a detail's live picture may take to draw before it has failed, ms: a slow phone line, and the close-up's
+ *  deeper tiles (review: on Android only the map's idle counts as drawn, `CorridorPicture`). */
+export const PICTURE_WAIT_MS = 30_000;
+
+/** (T1531, W46) The report of a live picture that failed: the engine's error, or not drawn within `PICTURE_WAIT_MS`. */
+export function corridorPictureFailure(detail: CorridorDetail, at: LonLat, why: "error" | "slow"): Error {
+  const what = why === "error" ? "the engine could not load it" : `not drawn in ${PICTURE_WAIT_MS / 1000} s`;
+  return new Error(`corridor picture (${detail}) at ${at.join(",")}: ${what} (corridors/native/LivePicture.tsx)`);
+}
+
 /** The sharpest tile zoom a detail's picture is drawn from: the sharpest it saves (`CORRIDOR_ZOOMS` `maxZoom`). */
 export const corridorPictureTiles = (d: CorridorDetail): number => CORRIDOR_ZOOMS[d].maxZoom;
 
@@ -280,7 +324,9 @@ export interface CorridorSaveInput {
   readonly lake: boolean;
   /** the stretch between the rings and the river's length, km; null: a lake (no rings: the whole of it), or a river whose
    *  line is not read yet */
-  readonly stretch: { readonly at: Stretch; readonly total: number; readonly fromMouth: boolean } | null;
+  readonly stretch: { readonly at: Stretch; readonly total: number; readonly fromMouth: boolean;
+                      /** (T1531) the rings run along the open part of a water of several parts (`CorridorScope.part`) */
+                      readonly part?: boolean } | null;
   /** opened from the Map tab's "Choose another part": the new part takes the saved one's place */
   readonly replacing: boolean;
   readonly detail: CorridorDetail;
@@ -313,6 +359,9 @@ export interface CorridorSaveVM {
   readonly details: readonly { readonly k: CorridorDetail; readonly t: string; readonly size: string; readonly label: string }[];
   /** the size box: its line and the line under it */
   readonly size: { readonly line: string; readonly sub: string | null };
+  /** (T1531) the words in each picture's place before it can be drawn: the river being read, or why it could not be (W46:
+   *  never a grey box that says nothing) */
+  readonly pictureWait: string;
   readonly note: string;
   /** Download: its words, and whether it can be pressed (sized, something new to fetch, under the limit) */
   readonly download: { readonly label: string; readonly enabled: boolean };
@@ -329,7 +378,7 @@ export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
     const e = all?.[d];
     return e ? W.about(megabytes(e.bytes)) : "";
   };
-  const sw = !lake && i.stretch ? stretchWords(i.stretch.at, i.stretch.total, i.noun, i.stretch.fromMouth) : null;
+  const sw = !lake && i.stretch ? stretchWords(i.stretch.at, i.stretch.total, i.noun, i.stretch.fromMouth, i.stretch.part === true) : null;
   return {
     open: W.open,
     head: W.head(i.name),
@@ -348,6 +397,7 @@ export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
       : est === null ? { line: W.sizing, sub: null }
       : est.packs === 0 ? { line: W.held, sub: null }
       : { line: W.size(megabytes(est.bytes)), sub: W.shared },
+    pictureWait: i.estimate === "unread" ? W.unread : W.finding,
     note: W.note,
     download: { label: W.download, enabled: est !== null && est.packs > 0 && !est.full },
     refused: est?.full ? W.full : null,
@@ -387,7 +437,9 @@ export function corridorFromRecord(id: string, rec: unknown,
   if (!Array.isArray(shape) || !shape.length) throw bad("has no outline");
   // (T1411, 2026-12-06) added to version 1: absent in a record written before, read as none
   const st = stretch as Partial<CorridorStretch> | null | undefined;
-  if (st != null && !(isNum(st.from) && isNum(st.to) && isNum(st.total))) throw bad(`has stretch ${JSON.stringify(stretch)}`);
+  // (T1531) `of`, added to version 1 too: absent in a record written before (the whole water)
+  if (st != null && !(isNum(st.from) && isNum(st.to) && isNum(st.total) && (st.of === undefined || typeof st.of === "string")))
+    throw bad(`has stretch ${JSON.stringify(stretch)}`);
   if (replaces != null && typeof replaces !== "string") throw bad(`replaces ${String(replaces)}`);
   return { id, item, name, detail, noun, part: part as CorridorPart, km: km as number | null, of: of as number | null,
            box: box as unknown as Bbox, shape: shape as MultiPolygonCoords, stretch: (st as CorridorStretch | null) ?? null,

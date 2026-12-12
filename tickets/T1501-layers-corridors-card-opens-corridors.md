@@ -1,10 +1,10 @@
 # T1501 — The Corridors layer: where satellite is saved, shown only in that layer (dots, outlines, then satellite)
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS — 0.12.1. Built (PR fix/T1531-satellite-save, with T1531): Corridors is a layer.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1501 | Layers → Corridors is a map layer of its own: saved corridors as dots, then outlines, then their satellite | OPEN | — | build to the owner's spec |
+| T1501 | Layers → Corridors is a map layer of its own: saved corridors as dots, then outlines, then their satellite | IN PROGRESS | — | review, phone pictures, owner's answers on the looks |
 
 Source: owner 2026-12-09, two phone screenshots (0.12.0 Play internal, versionCode 52), verbatim: "Clicking corridors
 goes to offline maps instead".
@@ -37,3 +37,22 @@ What to do:
    Rides with T1500 and T1502 (one satellite flow).
 
 Owner 2026-12-11 (build 53), verbatim: "the layer toggles are still an issue too they still go to the offline maps area for corridors instead of having it show the right layer then having a button below like we discussed in proposals to also go to download satellite."
+
+## Built (2026-12-11)
+Corridors is a ground choice like Map and Satellite (`core/layers.ts`); it never opens Offline maps. Only it draws the
+saved corridors (`corridorScene` `layer`), on the default map: below z8 a dot each (grouped with a count up to z6), the
+outline from z8, the saved satellite inside it from z11 with the plain ground outside. The row below the choices (T1502)
+opens the open water's satellite place. Phone only (owner 12-05); the web lists no Corridors row.
+
+## Open for the owner
+Answered 2026-12-11: see `## Owner`.
+
+## Owner
+
+- [x] 2026-12-11 — Corridors layer at z11 and up: outside the saved satellite, A: the normal Map basemap / B: the plain ground
+  (built, the 12-05 pick B) → "A: normal map outside (Recommended)". The Corridors layer shows the normal Map basemap outside
+  the saved satellite, as his "same basemap as the default layer". #837 merges with today's look; A follows in its own PR.
+- [x] 2026-12-11 — The zoom steps (a group with its count to z6, dots under z8, the outline from z8, the saved satellite from
+  z11; `t1531-questions/Q4-dot-group.jpg`): keep? → "Yes, keep (Recommended)". As built.
+- [x] 2026-12-11 — The Layers save button only on a water's Map tab, none on the browse map (`Q5-browse-button.jpg`): keep?
+  → "Yes, keep (Recommended)". As built.

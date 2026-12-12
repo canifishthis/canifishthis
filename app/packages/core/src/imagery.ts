@@ -123,12 +123,13 @@ export interface ImageryProvider {
 export const IMAGERY: ImageryProvider = ENGINE_IMAGERY;
 
 /**
- * The ground actually drawn: the reader's choice, unless that is satellite and its imagery cannot be drawn here. A
- * provider that keeps nothing offline ("none") is drawn only while reached; one kept as files may also be drawn where a
- * region of it is held on this device (`heldHere`).
+ * The ground actually drawn: the reader's choice, unless that is satellite and its imagery cannot be drawn here (a provider
+ * that keeps nothing offline, "none", is drawn only while reached). (T1501) Saved satellite drawn on screen (`heldHere`: the
+ * Corridors layer, a kept corridor in view at its saved zoom) is the satellite ground, whatever the connection, for a
+ * provider kept as files; the corridors' plain ground covers it outside them.
  */
 export const basemapInUse = (chosen: Basemap, up: boolean, p: ImageryProvider, heldHere: boolean): Basemap =>
-  chosen === "satellite" && (up || (p.offline !== "none" && heldHere)) ? "satellite" : "map";
+  (p.offline !== "none" && heldHere) || (chosen === "satellite" && up) ? "satellite" : "map";
 
 /** The provider in use's credit and the app's credit line for it. */
 export const IMAGERY_ATTRIBUTION = IMAGERY.attribution;

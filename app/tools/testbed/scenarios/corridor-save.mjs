@@ -286,13 +286,13 @@ export const corridorProbe = {
 export const corridorLayers = {
   id: 'corridor-layers',
   inAll: false,
-  title: 'T1411: the Layers "Corridors" row counts the saved corridors and opens Offline maps',
+  title: 'T1411, T1501: the Layers "Corridors" row counts the saved corridors and is chosen like Map (never Offline maps)',
   async run(ctx) {
     const d = ctx.device;
     const night = (on) => d.sh(`cmd uimode night ${on ? 'yes' : 'no'}`);
     const link = (u) => d.sh(`am start -a android.intent.action.VIEW -d '${u}' ${d.APP_ID} >/dev/null`);
     const shot = (n) => d.screenshot(path.join(ctx.dir, `T1411-save-layers-${n}.png`));
-    await ctx.step('one corridor kept: the Layers sheet\'s Corridors row (light, dark); a tap opens Offline maps', async () => {
+    await ctx.step('one corridor kept: the Layers sheet\'s Corridors row (light, dark); a tap chooses it (T1501)', async () => {
       night(false); await d.net('wifi');
       await coldStart(ctx);
       await openWater(ctx, { q: Q, row: ROW, view: 'map' }); await d.sleep(4000);
@@ -305,12 +305,14 @@ export const corridorLayers = {
       night(true); await d.sleep(4000); shot('dark'); night(false); await d.sleep(3000);
       ctx.flow('tap-id', { ID: 'option-ground\\.corridors' }); await d.sleep(2500);
       const opened = d.screenText().includes('Offline maps');
-      shot('opened');
-      if (!opened) throw new Error('the Corridors row did not open Offline maps');
+      shot('chosen');
+      if (opened) throw new Error('(T1501) the Corridors row opened Offline maps');
+      ctx.flow('tap-id', { ID: 'option-ground\\.map' }); await d.sleep(1000);
+      ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1000);
       await toMap(ctx);
       await openWater(ctx, { q: Q, row: ROW, view: 'map' }); await d.sleep(2000);
       link('canifishthis://testbed/corridor?clear=1'); await d.sleep(1500);
-      return `row: ${row || '(count not read)'}; opened Offline maps`;
+      return `row: ${row || '(count not read)'}; chosen, sheet stayed`;
     });
   },
 };
