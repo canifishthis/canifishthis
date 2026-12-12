@@ -5,7 +5,7 @@ import { cleanup, render } from "@testing-library/react";
 import { createElement } from "react";
 
 let props: { onMapLoadingError?: (e?: { error: string; type?: string }) => void; onMapIdle?: () => void;
-             onDidFinishRenderingFrameFully?: () => void } = {};
+             onDidFinishRenderingFrameFully?: () => void; surfaceView?: boolean } = {};
 let camera: { centerCoordinate?: number[] } = {};
 const os = vi.hoisted(() => ({ OS: "android" }));
 vi.mock("react-native", () => ({ Platform: { select: <T,>(o: { ios?: T; android?: T; default?: T }) => (os.OS === "ios" ? o.ios : o.android) ?? o.default } }));
@@ -58,6 +58,10 @@ describe("(T1531 review) when a picture counts as drawn", () => {
     props.onDidFinishRenderingFrameFully?.();
     expect(onDrawn).toHaveBeenCalledTimes(1);
     os.OS = "android";
+  });
+  it("Android draws it in a TextureView, which the window's scroll clips (a GLSurfaceView drew over the map)", () => {
+    render(<CorridorPicture at={[-123, 49.7]} zoom={16} tileMax={13} onFailed={() => {}} />);
+    expect(props.surfaceView).toBe(false);
   });
   it("the camera's centre is the same array across renders of the same spot (a new one sets the camera again)", () => {
     const el = (at: [number, number]) => createElement(CorridorPicture, { at, zoom: 16, tileMax: 13, onFailed: () => {} });
