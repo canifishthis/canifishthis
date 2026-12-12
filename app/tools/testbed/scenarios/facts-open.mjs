@@ -1,7 +1,7 @@
 // (T1535, T1506) A LAKE'S FACTS PAGE, COLD THEN WARM. Per cycle: force-stop, launch, the map's Facts tab, search the lake, "Open",
 // (the Facts view tapped when the water opens on another) and the app's own `[info]` lines (test-bed build only,
 // `openProbe.stamp` in WaterViews / MiniMap: the page's first render, each part arriving: sheet, store, section, facts file, lake
-// file, box, the pinned map's first render, the map's first draw) on the app's clock, with `[work]` (decode steps >= 20 ms),
+// file, box, the pinned map's first render, the map view's first mount, style, frame and rest (T1506), the map's first draw) on the app's clock, with `[work]` (decode steps >= 20 ms),
 // `[hold]` and `[shown]` (when the held pane showed). Then the same open again on the same process (the warm one).
 // A benchmark: numbers in the step lines, ms since the page's first render.
 //
@@ -42,7 +42,8 @@ export const factsOpen = {
       const rel = (n) => { const e = ev.find((x) => x.ev === n); return e && z !== undefined ? Math.round(e.at - z) : null; };
       const shownAt = parse(js, 'shown')[0]?.wall;
       return { what, rendered: z !== undefined, sheet: rel('sheet'), store: rel('store'), section: rel('section'), facts: rel('facts'), lakes: rel('lakes'),
-               box: rel('box'), pinned: rel('pinned'), mapDrawn: rel('map drawn'), paneShown: shownAt && z !== undefined ? Math.round(shownAt - z) : null,
+               box: rel('box'), pinned: rel('pinned'), mapMounted: rel('map mounted'), mapStyle: rel('map style'), mapFrame: rel('map frame'),
+               mapIdle: rel('map idle'), mapDrawn: rel('map drawn'), paneShown: shownAt && z !== undefined ? Math.round(shownAt - z) : null,
                work: js.split('\n').filter((l) => l.includes('[work] ')).map((l) => l.slice(l.indexOf('[work] ') + 7).trim()).filter((w) => !/colour|phone style/.test(w)),
                hold: parse(js, 'hold').map((h) => h.how) };
     }

@@ -35,8 +35,8 @@
  * are the SDK's, listing each style source's `attribution` (ours carry theirs, `credits.ts`) and the satellite tileset's
  * own. The scale stays the shell's, drawn after the (i).
  */
-import { useCallback, useMemo, useRef } from "react";
-import { CAMERA_BOUNDS, CAMERA_MAX_ZOOM, MIN_ZOOM } from "@app/core";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { CAMERA_BOUNDS, CAMERA_MAX_ZOOM, MIN_ZOOM, now } from "@app/core";
 import { Camera, CircleLayer, Images, MapView, ShapeSource, VectorSource, type MapState } from "@rnmapbox/maps";
 import { mapboxMapGestures } from "../gestures";
 import { SALMON_CIRCLE_BEFORE, SALMON_CIRCLE_SOURCE } from "../../salmon-circles";
@@ -82,6 +82,19 @@ function imageEntries(images: Record<string, unknown>) {
 /** (T1431) Mapbox draws its logo (required) and its own (i) credit button (the only one that may fold the credits away). */
 export const MAPBOX_CREDITS: EngineCredits = { logo: true };
 
+/**
+ * (T1506) TEST BED ONLY: one `[info]` line (the Facts open's probe, `openProbe.stamp`) the first time a map view mounts, loads
+ * its style, draws a frame and comes to rest, so a cold first draw can be split into its steps. Off unless `__openProbe`.
+ */
+function useFirstSteps(): (ev: string) => void {
+  const seen = useRef(new Set<string>()).current;
+  return useCallback((ev: string) => {
+    if (!(globalThis as { __openProbe?: boolean }).__openProbe || seen.has(ev)) return;
+    seen.add(ev);
+    console.log(`[info] ${JSON.stringify({ at: now(), ev })}`);
+  }, [seen]);
+}
+
 export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, initial,
                              onPress, onLongPress, onRegionWillChange, onRegionIsChanging, onRegionDidChange,
                              onFrame, onFrameFull, onStyleLoaded, onRenderedFully, onFail, logoAt, attributionAt,
@@ -91,6 +104,8 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
                              spots: { data: spotJson, layers: spotLook }, marks: { data: markJson, layers: markLook },
                              info, lockTo, stretch }: MapboxViewProps) {
   const binding = bindingRefs(refs);
+  const step = useFirstSteps();
+  useEffect(() => { step("map mounted"); }, [step]);
   const styleJSON = useMemo(() => JSON.stringify(mapStyle), [mapStyle]);
   const declared = useMemo(() => new Set(Object.keys((mapStyle as { sources?: object } | null)?.sources ?? {})), [mapStyle]);
   /** the style's atlas source url now: the archive whose tag the atlas handle answers (`handle.ts`) */
@@ -132,9 +147,12 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
       settledOnce.current = true;
       onRegionDidChange(regionOf(s, u));
     }
+    step("map idle");
     onFrameFull?.();
     onRenderedFully();
   };
+  const frame = () => { step("map frame"); onFrame?.(); };
+  const styled = () => { step("map style"); onStyleLoaded?.(); };
   const onLoadingError = (e?: MapLoadingError) => {
     if (!e?.type || e.type === "style") onFail();
     else mapLoadingError(e);
@@ -175,9 +193,9 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
       onLongPress={onLongPress ? (f) => onLongPress(pressOf(f)) : undefined}
       onCameraChanged={onCameraChanged}
       onMapIdle={onMapIdle}
-      onDidFinishRenderingFrame={onFrame}
-      onDidFinishRenderingFrameFully={onFrame}
-      onDidFinishLoadingStyle={onStyleLoaded}
+      onDidFinishRenderingFrame={frame}
+      onDidFinishRenderingFrameFully={frame}
+      onDidFinishLoadingStyle={styled}
       onMapLoadingError={onLoadingError}
     >
       <Camera ref={onCamera} defaultSettings={{ centerCoordinate: initial.center, zoomLevel: initial.zoom }}
