@@ -4,10 +4,10 @@
   "store": {
    "format": "regs-store/5",
    "section_handles": "d196885c178b4c21",
-   "reach_digest": "04effcc4050cbd06",
+   "reach_digest": "a9ed5586efc9b209",
    "rule_ids_sha256": "8967674ae808684a",
-   "answers_sha256": "e6a9389a6ff5e8ee055cb6f6916d9a5f1352db2a540663f04bd6a824f99de35f",
-   "store_digest": "48cd8847c85b3873",
+   "answers_sha256": "ccbb61eacba86da309f8b521cd87942e6bcc22d5fdfe18cfa54f0adf5df43267",
+   "store_digest": "ccea67e2ba63a63e",
    "layout": "{\"top\":[\"about\",\"spec\",\"schemas\",\"fish\",\"keys\",\"segments\",\"moments\",\"segment_moments\",\"parts\",\"places\",\"unnamed\",\"glossary\",\"sections\"],\"sections\":{\"ladder\":[\"version\",\"at\",\"reasons\",\"reason_state\",\"verdicts\",\"frames\"],\"rows\":[\"version\",\"at\",\"decided\",\"rows\",\"strips\",\"frames\"],\"gear\":[\"version\",\"at\",\"frames\",\"province_methods\",\"parent\",\"methods\",\"count_nouns\",\"moments\",\"conduct_means\"],\"licence\":[\"version\",\"at\",\"holds\",\"answers\",\"documents\",\"under_16\",\"alien_closures\",\"frames\",\"profiles\",\"profile_dims\",\"residency_labels\",\"profile_labels\"],\"display\":[\"version\",\"at\",\"frames\",\"rules\",\"waters\",\"strip\",\"reasons\",\"ends\",\"licensing\"],\"trout\":[\"version\",\"at\",\"frames\",\"tables\",\"dates\",\"sheets\"]},\"versions\":{\"ladder\":1,\"rows\":34,\"gear\":12,\"licence\":7,\"display\":20,\"trout\":5}}"
   },
   "golden": "d7b1ed353",
