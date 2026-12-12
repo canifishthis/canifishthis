@@ -201,3 +201,9 @@ Still to do: the plain fixes T1481, T1484-T1487, T1491, T1499, T1471, T1500, T15
 - Credits "i": owner picked A (white card everywhere) → T1542; lane K (ad60ad15a8448e9b4) builds it on fix/T1542-credits-i-card. proposal/0121-r4 is reference only.
 - T1541 (#846, based on #837's branch): owner says "Needs the green woods" — beige outside not shippable; lane S (ad2cb800633bdb366) finds a way (clipped raster at save time is the leading idea).
 - Still open: T1540 options; scroll cue on the capped key card; approved small fixes; rc after step 13.
+
+## 2026-12-11 late: chat split (owner: "Current plan seems good")
+- A NEW chat owns the approved small fixes (T1481, T1484-T1487, T1491, T1499, T1471, T1500, T1506, follow-ups b/c/d/f); its page is release-0.12.1-small-fixes.md. It stays off #846's files (imagery.ts, corridorStyle.ts, WaterMapView, LayersSheet, corridors.test.ts) and tells this chat when done.
+- THIS chat keeps: T1541 green ground (#846), #837/#847/#848 through the queue, T1540 options, the internal rc (after the small fixes merge and step 13 is ready).
+- #837 fell out twice: a pipeline test (passes on main; likely the #845 merge at the same time), then the docs picture budget. #848 archives 24 closed tickets (+395 KB room); #837 pictures shrunk to 360 wide.
+- #847 = T1542 white card, queued.
