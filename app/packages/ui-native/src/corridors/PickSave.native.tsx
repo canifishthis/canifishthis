@@ -8,6 +8,7 @@ import { Chevron } from "../Chevron";
 import { Icon } from "../icons";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
+import { MIN_HIT } from "../regs/hit";
 import { MAP_EDGE, SPACE, type Palette } from "../theme";
 import { TYPE } from "../type";
 
@@ -16,7 +17,7 @@ export function PickSaveRow({ palette, onPick }: { palette: Palette; onPick: () 
   return (
     <Pressable onPress={onPick} accessibilityRole="button" testID="pick-save-row"
                accessibilityLabel={`${PICK_SAVE_WORDS.row}. ${PICK_SAVE_WORDS.rowSub}`}
-               style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s2, marginTop: SPACE.s2,
+               style={{ minHeight: MIN_HIT, flexDirection: "row", alignItems: "center", gap: SPACE.s2, marginTop: SPACE.s2,
                         padding: SPACE.s2, borderWidth: 1, borderColor: palette.accent, backgroundColor: palette.card }}>
       <Icon name="map" colour={palette.accent} size={20} />
       <View style={{ flex: 1 }}>

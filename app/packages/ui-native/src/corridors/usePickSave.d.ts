@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from "react";
 import type { WaterSource } from "@app/data";
-import type { WaterOpener } from "@app/ui";
+import type { Route, WaterOpener } from "@app/ui";
 import type { Palette } from "../theme";
 
 export interface PickSaveArgs {
@@ -16,6 +16,8 @@ export interface PickSaveArgs {
   palette: Palette;
   /** the room under the card: the tab bar, and the browse map's foot */
   bottom: number;
+  /** where the reader is: the wait stops when it changes; the open water's window opens at once only on its Map view */
+  route: Route;
 }
 
 export declare function usePickSave(a: PickSaveArgs): {

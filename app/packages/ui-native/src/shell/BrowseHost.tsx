@@ -130,8 +130,9 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const onPressFeature = useCallback(async (_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
     // (T199, T261) on Info (Runs) a tap answers "which runs, when" for the section — since T1189 on the water's own card, on its
     // Info view; below the handover it is the watershed groups, where nothing is tapped (as on Conditions)
-    if (PICK_SAVE.tap(Number(featureId))) return;   // (T1540) the water to save, picked on the map
     if (!opensWater()) return;
+    // (T1540) the water to save, picked on the map: only where a tap opens a water (a section, at or above the handover)
+    if (PICK_SAVE.tap(Number(featureId))) return;
     // The tile's feature id IS the section handle — converted, not cast (see noteVisible).
     openProbe.start(`sid ${featureId}`);
     regsPrefetch?.stop();
