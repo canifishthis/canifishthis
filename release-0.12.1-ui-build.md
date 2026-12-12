@@ -195,3 +195,9 @@ Still to do: the plain fixes T1481, T1484-T1487, T1491, T1499, T1471, T1500, T15
   PR after #837, lane S); T1531 preview spot "Leave it as is"; zoom steps + save button + words "Yes, keep".
   Next: #837 rebase after #839 → I enqueue; lane S builds T1501-A; then small-fix list; then internal rc.
   Open look for later: the capped key card (text 1.3) shows no scroll cue.
+
+## 2026-12-11 night (coordinator)
+- #839 merged 02:45Z. #837 enqueued at a455cdb8a. #844 (T1540 + T1542 tickets) enqueued at a0a63a6dc.
+- Credits "i": owner picked A (white card everywhere) → T1542; lane K (ad60ad15a8448e9b4) builds it on fix/T1542-credits-i-card. proposal/0121-r4 is reference only.
+- T1541 (#846, based on #837's branch): owner says "Needs the green woods" — beige outside not shippable; lane S (ad2cb800633bdb366) finds a way (clipped raster at save time is the leading idea).
+- Still open: T1540 options; scroll cue on the capped key card; approved small fixes; rc after step 13.
