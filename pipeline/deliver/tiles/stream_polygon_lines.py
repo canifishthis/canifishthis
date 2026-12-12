@@ -35,9 +35,9 @@ import math
 from pathlib import Path
 
 import numpy as np
+import shapely
 
 from shapely.geometry import shape
-from shapely.ops import transform
 
 from pipeline.deliver.tiles.layers import ladder_zoom_of
 
@@ -71,8 +71,18 @@ def is_stub(route_length: float, poly, ratio: float = STUB_RATIO) -> bool:
 
 def _metres(g):
     """WGS84 -> local metres (equirectangular at the geometry's own latitude: features are small)."""
-    k = math.cos(math.radians(g.centroid.y))
-    return transform(lambda x, y, z=None: (x * 111_320 * k, y * 110_540), g)
+    return _scaled(g, math.cos(math.radians(g.centroid.y)))
+
+
+def _scaled(g, k: float):
+    """`g` with x times 111,320 k and y times 110,540 (`_metres`), on the coordinate array (T1493 s13: a per-point
+    lambda under `shapely.ops.transform` was 241 s of a tiles build) — the same products, in the same order."""
+    def scale(c):
+        out = c.copy()
+        out[:, 0] = c[:, 0] * 111_320 * k
+        out[:, 1] = c[:, 1] * 110_540
+        return out
+    return shapely.transform(g, scale)
 
 #: the layer files a stream polygon is drawn from, and the line files drawn INTO the `stream` tile layer
 POLYGON_FILES = ("lake.geojsonl", "wetland.geojsonl")
@@ -151,7 +161,7 @@ def offenders(layer_dir: Path) -> tuple[int, dict[str, list[int]]]:
             marks = pzs[sid]
             # (written WGS84, measured in one local frame: the polygon's)
             k = math.cos(math.radians(shape(polys[sid]["_geom"]).centroid.y))
-            local = lambda g: transform(lambda x, y, z=None: (x * 111_320 * k, y * 110_540), g)  # noqa: E731
+            local = lambda g: _scaled(g, k)  # noqa: E731
             within = lambda m: all(local(g).within(local(shape(polys[sid]["_geom"])).buffer(m)) for g in geoms)  # noqa: E731
             if lz is not None and any(z is not None for z in marks):
                 bad["pz_off_a_stub"].append(sid)

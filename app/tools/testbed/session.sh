@@ -193,7 +193,16 @@ else
   fi
 fi
 log "Mapbox users this month (logged on this Mac): $(node "$HERE/lib/mapbox-users.mjs" count)"
-adb -s "$SERIAL" install -r "$APK" >/dev/null && log "installed $APK"
+# (T1493) a failed install ENDS the batch: it used to go on, and the run then tested the app the emulator already held (a
+# PR's phone pictures from an older build). A downgrade (the kept emulator holds a newer versionCode, e.g. from a release
+# branch build) is retried once with -d, which keeps the app's data like -r does; said aloud.
+INST=$(adb -s "$SERIAL" install -r "$APK" 2>&1)
+if [[ $INST == *INSTALL_FAILED_VERSION_DOWNGRADE* ]]; then
+  log "install: ${INST##*Failure } -> retrying with -d (downgrade, data kept)"
+  INST=$(adb -s "$SERIAL" install -r -d "$APK" 2>&1)
+fi
+[[ $INST == *Success* ]] || { log "install of $APK FAILED: $INST"; exit 1; }
+log "installed $APK"
 # (T242) the stub APK's crash address is the phone's localhost:<port>, carried to this machine's stub
 if [[ -n $STUB ]]; then adb -s "$SERIAL" reverse "tcp:$STUB_PORT" "tcp:$STUB_PORT" >/dev/null && log "crash stub: phone localhost:$STUB_PORT → this machine"; fi
 export TESTBED_STUB_PORT=$STUB_PORT TESTBED_STUB=${STUB:-}

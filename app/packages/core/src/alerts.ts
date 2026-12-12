@@ -422,7 +422,7 @@ export const NOTIFY_WORDS = {
     now: (q: AlertQuantity, v: number) => `Now ${figureIn(v, q)} ${unitOf(q)}`,
     nowUnknown: "No reading now",
     normal: (q: AlertQuantity, lo: number, hi: number) => `normal today ${figureIn(lo, q)}–${figureIn(hi, q)} ${unitOf(q)}`,
-    normalUnknown: "no normal range for today",
+    normalUnknown: "no range of past years for today",
     loading: "Reading the gauge…",
     /** why the percentile line cannot be picked (the chip is shown disabled, with this under it) */
     noRecord: (q: AlertQuantity) => `You cannot set a level-for-the-day alert here. This gauge has no past data on its ${quantityWord(q)}.`,
@@ -545,7 +545,7 @@ export function alertSummary(r: Pick<GaugeAlertRule, "quantity" | "direction" | 
   return parts.join(" ");
 }
 
-/** The normal range for a day from its envelope: p25–p75, as the chart's band draws it; null without one. */
+/** The range of past years (the middle half) for a day from its envelope: p25–p75, as the chart's band draws it; null without one. */
 export function normalRangeOf(band: Band | null | undefined): { lo: number; hi: number } | null {
   return band ? { lo: band[1], hi: band[3] } : null;
 }

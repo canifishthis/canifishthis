@@ -42,3 +42,26 @@ export function usePrewarmRuns(source: RunTimingSource | null | undefined, paire
     return () => { clearTimeout(t); if (idle !== null) cancelIdleCallback(idle); };
   }, [source, paired]);
 }
+
+/** (T1535) How long after the release is up a lake's Facts files are read (the regulations' prewarm and the map's first paint go first). */
+const PREWARM_FACTS_MS = 6000;
+
+/**
+ * (T1535, owner 2026-12-11 on build 53: "first load of a lake in facts took foreverrrrrr") THE FACTS FILES READ AHEAD, on a
+ * phone: idle, a few seconds after the release is up, the water-facts file and the lake file are read and decoded (measured
+ * cold on the emulator: 70-115 ms of decode on the page's first open, none on the next). They are the loader's own memoised
+ * reads (`waterFacts()`, `lakes()`): ONE load path, whichever asks first. A failure is dropped: the page asks again and says it.
+ */
+export function usePrewarmFacts(loader: ReleaseLoader | null): void {
+  useEffect(() => {
+    if (!loader) return;
+    let idle: number | null = null;
+    const t = setTimeout(() => {
+      idle = requestIdleCallback(() => {
+        void loader.waterFacts().catch(() => {});
+        void loader.lakes().catch(() => {});
+      });
+    }, PREWARM_FACTS_MS);
+    return () => { clearTimeout(t); if (idle !== null) cancelIdleCallback(idle); };
+  }, [loader]);
+}

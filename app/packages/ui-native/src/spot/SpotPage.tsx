@@ -26,6 +26,7 @@ import { hitProps } from "../regs/hit";
 import { Confirm } from "./Confirm";
 import { ParkingBlock } from "./Parking";
 import { Block, Section } from "./parts";
+import { SpotDays } from "./SpotDays";
 import { PageFrame } from "./PageFrame";
 import { SpotMenu, type MenuRow } from "./SpotMenu";
 import { VisitCard } from "./VisitCard";
@@ -163,6 +164,10 @@ export function SpotPage(p: SpotPageProps) {
           {days && (
             <View testID="spot-next-days" ref={coachDays} collapsable={false} style={{ gap: 8 }}>
               <Section palette={palette} title={W.nextDays} testID="spot-next-days-section">
+                {p.like?.mode === "predict" ? (
+                  // (T1476) the days predicted from rated visits: score tiles, and the picked day's pane
+                  <SpotDays like={p.like} picked={openDay} palette={palette} onPick={(i) => setOpenDay(i)} />
+                ) : (<>
                 <Text style={{ ...TYPE.caption, color: palette.faint }}>{W.nextDaysKey}</Text>
                 <ForecastRow state={days} palette={palette} testID="spot-forecast" selectable
                              onPick={(h) => setOpenDay(typeof h === "number" && h !== openDay ? h : null)} />
@@ -172,6 +177,7 @@ export function SpotPage(p: SpotPageProps) {
                     {pickedDay.reasons.map((r) => <Text key={r} style={{ ...TYPE.small, color: palette.sub }}>{r}</Text>)}
                   </View>
                 )}
+                </>)}
                 {p.like?.age ? <Text testID="like-age" style={{ ...TYPE.caption, color: palette.faint }}>{p.like.age}</Text> : null}
               </Section>
             </View>

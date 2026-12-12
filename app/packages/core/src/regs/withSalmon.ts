@@ -26,11 +26,25 @@ import type { RuleIndex, RuleView } from "./inputs";
 import type { RegsPage } from "./model";
 import { SOURCE_WORDS } from "../glance";
 import { clean } from "./names";
-import { WORDS } from "./words";
+import { LOCAL_WORDS, WORDS } from "./words";
+import { localClosureLine } from "./banner";
 
 /** A closure the banner cites that the part's rules do not hold: the page and its rules disagree (a programming error). */
 export class OneClosureError extends Error {
   override readonly name = "OneClosureError";
+}
+
+/**
+ * (T1413 / T1052 leftover, owner 2026-12-11 "Hold the wait (Recommended)") COULD THE SALMON CARD STILL MAKE THIS PAGE ONE
+ * BLOCK? The page-side half of `closedWithSalmon`'s gate, read before the card is in: a closed banner with no reopening (closed
+ * all year), no merged stretches, a chain of closures, none of them "unless opened". Where it holds, the water screen keeps its
+ * loading wait until the card lands (bounded), so a step to another part or day never draws the two statements first and
+ * then merges. Where it does not, the card can never merge the page, and nothing waits for it.
+ */
+export function mayCloseWithSalmon(page: RegsPage, rules: RuleIndex): boolean {
+  const b = page.keep.banner;
+  if (!b || b.kind !== "closed" || b.reopen !== null || b.merged !== null || !b.chain.length) return false;
+  return b.chain.every((c) => { const r = rules.byKey?.(c.rule) ?? null; return !!r && !r.facts?.unless_opened; });
 }
 
 /**
@@ -62,9 +76,12 @@ export function closedWithSalmon(page: RegsPage, card: SalmonCardVM | null, rule
   const chain = b.chain.map((c, i) => {
     const r = views[i]!, row = r.export.prov.entry_name, line = clean(r.export.verbatim);   // as `describe` reads it
     if (!row || !line) throw new OneClosureError(`closedWithSalmon: closure ${c.rule} has no book row name or line`);
-    return { ...c, text: r.via === "trib" ? WORDS.BOOK_ROW_TRIBS(row, line) : WORDS.BOOK_ROW_READS(row, line), about: WORDS.BOOK_ROW_OF(row) };
+    // (T1512) a local authority's closure names the authority and quotes it (`localClosureLine`), never a book row
+    return { ...c, text: localClosureLine(r) ?? (r.via === "trib" ? WORDS.BOOK_ROW_TRIBS(row, line) : WORDS.BOOK_ROW_READS(row, line)), about: WORDS.BOOK_ROW_OF(row) };
   });
+  // (T1512) the one block's tag is whose rule closes it: every closure a local authority's (T981) is "Local rule", never the book's
+  const local = views.every((r) => !!r.facts?.cited);
   return { ...page, keep: { ...page.keep, banner: { ...b, big: [WORDS.CLOSED_ALL_FISHING_YEAR], paras: [], chain, salmon: true,
     // (T1207) the one status block for both fish: the closures are the rule book's (`card.todayBy` and `card.year.by` "book", checked above)
-    schedule: { title: SOURCE_WORDS.both, tag: SOURCE_WORDS.salmonTag.book, label: SOURCE_WORDS.bothLabel } } } };
+    schedule: { title: SOURCE_WORDS.both, tag: local ? LOCAL_WORDS.TAG : SOURCE_WORDS.salmonTag.book, label: SOURCE_WORDS.bothLabel } } } };
 }

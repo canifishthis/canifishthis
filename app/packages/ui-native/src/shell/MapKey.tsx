@@ -23,14 +23,16 @@
  * Android cannot be hit outside its own bounds).
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { useWindowDimensions, View } from "react-native";
-import { MAP_KEY } from "@app/core";
+import { ScrollView, useWindowDimensions, View } from "react-native";
+import { KEY_WORD_MIN_WIDTH, MAP_KEY } from "@app/core";
 import { useBackLayer } from "@app/ui";
+import { useHeldStep } from "../heldMap";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import { LegendRows } from "../Chrome";
 import { LABEL_PROPS, LEGEND_TEXT, TYPE } from "../type";
 import { MAP_EDGE, SPACE, type Palette } from "../theme";
+import { useKeyMax } from "./FootLine";
 
 /** room kept clear at the right for the map's rail (locate, layers, Trout | Salmon), px */
 export const RAIL_CLEAR = 76;
@@ -62,6 +64,7 @@ export function noteMapTap(): void { for (const f of [...mapTapped]) f(); }
  * phone or a tablet it starts closed and is the transient card it was. The default is read when the foot mounts.
  */
 export function useMapKey(desktop = false): { open: boolean; toggle: () => void } {
+  const held = useHeldStep() !== null;   // (T1386) a held map has no key
   const [open, setOpen] = useState(desktop);
   const close = useCallback(() => setOpen(false), []);
   useBackLayer(open && !desktop, close);
@@ -70,7 +73,7 @@ export function useMapKey(desktop = false): { open: boolean; toggle: () => void 
     mapTapped.add(close);
     return () => { mapTapped.delete(close); };
   }, [open, desktop, close]);
-  return { open, toggle: () => setOpen((o) => !o) };
+  return { open: open && !held, toggle: () => setOpen((o) => !o) };
 }
 
 /** What a class shown alone says on the chip (T377): its key words and colour; null while every class is drawn. */
@@ -90,19 +93,34 @@ export function MapKeyCard({ palette, rows = [], groups, lines }: {
   lines?: ReactNode;
 }) {
   const { width } = useWindowDimensions();
-  return (
-    <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label}
-          style={{ backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box, padding: SPACE.s3,
-                   rowGap: SPACE.s2, maxWidth: Math.max(200, width - RAIL_CLEAR - KEY_EDGE), ...palette.lift }}>
+  // (T1532) the foot's room for the card (`keyCardMax`): past it the card keeps its frame and scrolls inside, so the words stay whole
+  // and the credits row over it stays under the top controls
+  const max = useKeyMax();
+  const body = (
+    <>
       {rows.length > 0 && <LegendRows rows={rows.filter((r) => r.length > 0)} />}
       {groups}
       {lines != null && <View testID="map-key-lines" style={{ rowGap: 6 }}>{lines}</View>}
+    </>
+  );
+  const frame = { backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box,
+                  maxWidth: Math.max(200, width - RAIL_CLEAR - KEY_EDGE), ...palette.lift } as const;
+  if (max === undefined) {
+    return <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label} style={{ ...frame, padding: SPACE.s3, rowGap: SPACE.s2 }}>{body}</View>;
+  }
+  return (
+    <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label} style={{ ...frame, maxHeight: max }}>
+      <ScrollView testID="map-key-scroll" style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: SPACE.s3, rowGap: SPACE.s2 }}>
+        {body}
+      </ScrollView>
     </View>
   );
 }
 
 /** The key's chip (and, while a class is shown alone, "Show all" beside it): the cells the floating line holds. */
-export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll }: {
+export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll, lead }: {
+  /** (T1498, owner 2026-12-10 "B") the map's own lead colours (three), the bars' colours: the key says the colours of the map shown now (`keyLead.ts`); absent: `keyBarColours` */
+  lead?: readonly string[];
   palette: Palette;
   open: boolean; onToggle: () => void;
   /** (T377) the class shown alone on the map, its key words and colour; null while every class is drawn */
@@ -110,9 +128,14 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
   /** every class again (the isolate cleared) */
   onShowAll?: () => void;
 }) {
-  const colours = keyBarColours(palette);
+  const held = useHeldStep() !== null;
+  const colours = lead?.length === 3 ? lead : keyBarColours(palette);
+  // (T1498) the word "Key" beside the bars, in ink (never the accent), from a 360 px window up; under it the bars stand alone (the word would wrap the picker)
+  const wide = useWindowDimensions().width >= KEY_WORD_MIN_WIDTH;
   // open reads as ON: a thick accent frame (the picker's on colour; a fill would hide bars of the key's own colours)
   const ink = isolated ? palette.ink : palette.accent;
+  // (T1386) the owner's Mapbox switch holds the map: the paused card is drawn, and it hides the Key
+  if (held) return null;
   return (
     <>
       <Pressable testID="map-key-chip" accessibilityRole="button"
@@ -125,6 +148,11 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
         <View testID="map-key-bars" aria-hidden style={{ rowGap: KEY_BAR.gap }}>
           {colours.map((c, i) => <View key={i} style={{ width: KEY_BAR.w, height: KEY_BAR.h, backgroundColor: c }} />)}
         </View>
+        {wide && !isolated && (
+          <Text testID="map-key-name" {...LABEL_PROPS} style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 20, color: palette.ink, fontWeight: "600" }}>
+            {MAP_KEY.chip.chipLabel}
+          </Text>
+        )}
         {isolated && (
           <Text testID="map-key-word" {...LABEL_PROPS} style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 20, color: ink }}>
             {MAP_KEY.chip.showing(isolated.label)}

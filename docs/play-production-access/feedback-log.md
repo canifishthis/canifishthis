@@ -22,8 +22,8 @@ are short and neutral, in our words; no quotes that identify anyone (the tickets
 - **Status**: `open` / `in progress` / `fixed` / `fixed, owner read pending` (shipped, but the ticket's acceptance
   read is the owner's) / `declined` (the owner's call, with why in the ticket). A row whose ticket or follow-up ticket
   is still open counts as `in progress`, even when part of the fix shipped.
-- **Fixed in**: the app version (or data release / worker deploy) that shipped the fix; `0.9.0 (pending)` while it is
-  on `main` but not released.
+- **Fixed in**: the app version (or data release / worker deploy) that shipped the fix; `0.9.0 (pending, in rc.2)` while it is
+  in a release candidate but not released (`make rc` and `make fixed-in` set it; `README.md`).
 
 ## Tester feedback (people)
 

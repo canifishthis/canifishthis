@@ -235,6 +235,3 @@ export const INFO_CARD_WORDS = {
 export const infoDepthSummary = (deepest: string | null | undefined, year: string | null | undefined): string | null =>
   dotted([deepest, year]) || null;
 
-/** The about section's one-line summary: "Lake · 520 ha"; one part alone; null when it has none. */
-export const infoAboutSummary = (kind: string | null | undefined, area: string | null | undefined): string | null =>
-  dotted([kind, area]) || null;

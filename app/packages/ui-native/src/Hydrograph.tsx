@@ -24,7 +24,7 @@ import Svg, { Circle, ClipPath, Defs, G, Line, Path, Rect, Text as SvgText } fro
 import { chartPointer, useChartHover, useChartWheel } from "./chartInput";
 import { TYPE } from "./type";
 import { SwipeShield } from "./ViewSwipe";
-import { SPACE, type Palette } from "./theme";
+import { RANGE_FILL, SPACE, type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 
 /** The axis labels' size: the chart is built at the width it is drawn, so a label is drawn at its own size. */
@@ -72,6 +72,7 @@ export function Hydrograph({ shape, palette, colour, label, unit,
   const readout = view?.readout ?? null;
   const fc = shape.forecast;
   const fcLook = fc ? modelLook(palette, fc.key, colour) : null;
+  const hint = CONDITIONS_WORDS.zoomHint[chartPointer()];
   const svg = (
       <Svg width="100%" height={box.height} viewBox={`0 0 ${box.width} ${box.height}`}>
         {/* THE PLOT'S RECTANGLE: a zoomed window's lines run on past its edges and are cut there. */}
@@ -90,9 +91,9 @@ export function Hydrograph({ shape, palette, colour, label, unit,
         </G>
         <G clipPath={windowed ? `url(#${clip})` : undefined}>
         {/* widest envelope first: min-max, then 10th-90th, then the middle half */}
-        {shape.envelopes.map((e, i) => (
-          <Path key={`e${i}`} d={e.d} fill={palette.ink}
-                fillOpacity={0.06 + i * 0.05} />
+        {shape.envelopes.map((e) => (
+          <Path key={`e${e.band}`} d={e.d} fill={palette.ink}
+                fillOpacity={e.band === "wide" ? RANGE_FILL.band : RANGE_FILL.middle} />
         ))}
         {/* EARLIER YEARS, thin and quiet. Each is a real year of record, so they are lines
             rather than another band — a reader comparing this summer with last one needs to
@@ -104,7 +105,7 @@ export function Hydrograph({ shape, palette, colour, label, unit,
         ))}
         {shape.median !== "" && (
           <Path d={shape.median} fill="none" stroke={palette.sub}
-                strokeWidth={1.2} strokeDasharray="5,4" />
+                strokeWidth={1.2} strokeDasharray={MEDIAN_DASH} />
         )}
         {shape.line !== "" && (
           <Path d={shape.line} fill="none" stroke={colour} strokeWidth={2.4}
@@ -207,6 +208,9 @@ export function Hydrograph({ shape, palette, colour, label, unit,
         </SwipeShield>
         <PlotBand palette={palette} view={view} unit={unit} height={box.padTop} />
       </View>
+      {/* (T1511, owner: "own line under chart") how to work the chart, whole on its own line at any text size; it stays
+          while a value is read, so reading one never moves the key */}
+      {view && <Text testID="chart-hint" style={{ ...TYPE.micro, color: palette.sub }}>{hint}</Text>}
       {/* A KEY, because four things share one frame and only one of them is a measurement. Drawn from the same palette
           and the same `colour` the paths use, so a swatch cannot end up describing a line of a different shade. */}
       <View testID="chart-legend" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14,
@@ -217,7 +221,7 @@ export function Hydrograph({ shape, palette, colour, label, unit,
             <Key palette={palette} label={CONDITIONS_WORDS.key.middleHalf} swatch="fill" colour={palette.ink} />
             <Key palette={palette} label={CONDITIONS_WORDS.key.band} swatch="faintfill"
                  colour={palette.ink} />
-            <Key palette={palette} label={CONDITIONS_WORDS.key.median} swatch="dash" colour={palette.sub} />
+            <Key palette={palette} label={CONDITIONS_WORDS.key.median} swatch="dash" colour={palette.sub} dash={MEDIAN_DASH} />
           </>
         )}
         {shape.envelopes.length === 0 && (
@@ -271,15 +275,12 @@ const ZOOM = 44;
 function PlotBand({ palette, view, unit, height }: { palette: Palette; view?: ChartActions; unit?: string; height: number }) {
   const W = CONDITIONS_WORDS;
   const r = view?.readout ?? null;
-  const hint = useMemo(() => CONDITIONS_WORDS.zoomHint[chartPointer()], []);
   return (
     <View pointerEvents="box-none"
           style={{ position: "absolute", top: 0, left: 0, right: 0, height, flexDirection: "row", alignItems: "center",
                    gap: SPACE.s2, paddingLeft: 4 }}>
       {unit ? <Text testID="chart-unit" style={{ ...TYPE.micro, color: palette.sub }}>{unit}</Text> : null}
-      {view && !r && (
-        <Text testID="chart-hint" numberOfLines={1} style={{ ...TYPE.micro, flex: 1, color: palette.faint }}>{hint}</Text>
-      )}
+      {view && !r && <View style={{ flex: 1 }} />}
       {view && (
         <Text numberOfLines={1} accessibilityLiveRegion="polite" testID="chart-readout"
               style={{ ...TYPE.metaBold, flex: r ? 1 : 0, color: palette.ink }}>
@@ -411,6 +412,9 @@ function Key({ palette, label, swatch, colour, dash }: {
 }
 
 /** A key entry's mark alone: a line, a dash (as the trace is drawn), or a fill. A toggle chip carries it before its words. */
+/** The median line's dash, in the plot and in its key alike. */
+const MEDIAN_DASH = "5,4";
+
 function KeyMark({ swatch, colour, dash }: { swatch: "line" | "dash" | "fill" | "faintfill"; colour: string; dash?: string }) {
   return (
       <View style={{ width: dash ? 24 : 16, height: 9, justifyContent: "center" }}>
@@ -420,8 +424,15 @@ function KeyMark({ swatch, colour, dash }: { swatch: "line" | "dash" | "fill" | 
             <Line x1={1} y1={2} x2={23} y2={2} stroke={colour} strokeWidth={2} strokeDasharray={dash} strokeLinecap="round" />
           </Svg>
         ) : swatch === "fill" || swatch === "faintfill" ? (
-          <View style={{ height: 9, backgroundColor: colour,
-                         opacity: swatch === "fill" ? 0.11 : 0.06 }} />
+          // the plot lays the middle half over the 10th-90th band, so its square is drawn the same way
+          <View style={{ height: 9 }}>
+            <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colour,
+                           opacity: RANGE_FILL.band }} />
+            {swatch === "fill" && (
+              <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colour,
+                             opacity: RANGE_FILL.middle }} />
+            )}
+          </View>
         ) : (
           <View style={{ height: 0, borderTopWidth: 2, borderTopColor: colour,
                          borderStyle: swatch === "dash" ? "dashed" : "solid" }} />

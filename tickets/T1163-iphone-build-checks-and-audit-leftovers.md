@@ -1,6 +1,7 @@
 # T1163 — iPhone: a 12-step check for each TestFlight build, the built plist checked by the script, and the old audit's four leftovers
 
 Status: OPEN — code leftovers built (0280af2de, 3f183446e, a742462cb, 68de871ad, 8a7366475, 61f151b60, 228bdfaee); left: the 12 steps on the iPhone, and the check on a real build
+CI/CD part folded into T1493 (owner 2026-12-09): the built plist checked by the script; see tickets/T1493-files/folded.md. The rest stays here.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

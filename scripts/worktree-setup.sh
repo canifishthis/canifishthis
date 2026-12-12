@@ -10,6 +10,8 @@
 #   app/workers/feeds/.run-token       LINKED, and .run-token.prod, each only when it exists in the main checkout
 #                                      (`python -m pipeline reports` reads them). Never copied, never printed.
 #   pnpm -C app install --frozen-lockfile --prefer-offline    (the commit-msg hook needs commitlint)
+#   app/apps/mobile/android/app/debug.keystore, .env, cache      LINKED when the main checkout has them (T1493)
+#   scripts/front-door.sh clean                                 last: removes merged clean worktrees and old $TMPDIR leftovers
 #   git config core.hooksPath .githooks                       (set only when it differs)
 #   PIPELINE_PY                        not needed once .venv is linked; if it is set in your shell the line says so
 # and prints what it did. It refuses to run in the main checkout and writes nothing in it, except the shared git config's core.hooksPath (worktrees
@@ -58,6 +60,9 @@ link() {   # link <path relative to the checkout> <required: 1|0>
 link .venv 1
 link app/workers/feeds/.run-token 0
 link app/workers/feeds/.run-token.prod 0
+link app/apps/mobile/android/app/debug.keystore 0   # (T1493) the ONE shared debug key build-apk.sh and the Play precheck read; linked, never copied
+link .env 0
+link cache 0
 
 if [[ -d $here/.venv/bin && -x $here/.venv/bin/python ]]; then
   if [[ -n ${PIPELINE_PY:-} ]]; then echo "  PIPELINE_PY is set to $PIPELINE_PY (it wins over .venv)"
@@ -80,5 +85,11 @@ else
 fi
 rm -f "${TMPDIR:-/tmp}/worktree-setup-pnpm.$$"
 
+want='bash scripts/regen-merge.sh %O %A %B %P'
+if [[ $(git -C "$here" config --get merge.regen.driver) == "$want" ]]; then echo "  already merge.regen.driver (generated files are regenerated, not merged)"
+elif git -C "$here" config merge.regen.driver "$want" && git -C "$here" config merge.regen.name "regenerate generated files"; then echo "  set     merge.regen.driver (scripts/regen-merge.sh)"
+else echo "  FAILED  merge.regen.driver" >&2; bad=1; fi
+
+bash "$here/scripts/front-door.sh" clean | sed 's/^/  /' || echo "  skipped front-door clean (it failed; run make clean)"
 if (( bad )); then echo "worktree-setup: NOT ready (see FAILED above)" >&2; exit 1; fi
 echo "worktree-setup: ready"

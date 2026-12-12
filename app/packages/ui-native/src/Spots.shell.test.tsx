@@ -134,7 +134,7 @@ describe("Spots on and off, from the Layers sheet", () => {
                  tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={start} loader={openRegsFixture()}
                  spots={SPOTS} layerStore={store} />
         </GestureHandlerRootView>);
-      await waitFor(() => expect(screen.getByTestId("water-map-where")).toBeTruthy(), { timeout: 20_000 });
+      await waitFor(() => expect(screen.getByTestId("water-map-regs")).toBeTruthy(), { timeout: 20_000 });
       const seen = pins();
       cleanup();
       return seen;
@@ -151,7 +151,7 @@ function where(): string {
   if (screen.queryByTestId("spot-title")) {
     return `spot ${screen.getByTestId("spot-title").textContent} | ‹ ${screen.getByRole("button", { name: "Back" }).textContent}`;
   }
-  if (screen.queryByTestId("water-map-where")) return `water map | ${screen.getByTestId("map-selected").textContent}`;
+  if (screen.queryByTestId("water-map-bar")) return `water map | ${screen.getByTestId("map-selected").textContent}`;
   return `map | ${screen.getByTestId("map-selected").textContent}`;
 }
 const pinButtons = () => screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))
@@ -183,11 +183,11 @@ describe("(T131) a spot's pin opens the spot", () => {
                tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={start} loader={openRegsFixture()}
                spots={SPOTS} layerStore={memory()} />
       </GestureHandlerRootView>);
-    await waitFor(() => expect(screen.getByTestId("water-map-where")).toBeTruthy(), { timeout: 20_000 });
+    await waitFor(() => expect(screen.getByTestId("water-map-regs")).toBeTruthy(), { timeout: 20_000 });
     act(() => { fireEvent.click(screen.getByRole("button", { name: "Open spot Tamihi run" })); });
     const open = where();
     act(() => { fireEvent.click(screen.getByRole("button", { name: "Back" })); });
-    await waitFor(() => expect(screen.getByTestId("water-map-where")).toBeTruthy(), { timeout: 20_000 });
+    await waitFor(() => expect(screen.getByTestId("water-map-regs")).toBeTruthy(), { timeout: 20_000 });
     expect([open, where()]).toEqual(["spot Tamihi run | ‹ Back", "water map | selected s1 marker no"]);
   }, 60_000);
 });
@@ -205,7 +205,7 @@ describe("(T1424) only a water's own map shows its spots at any zoom (pins from 
                tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={start} loader={openRegsFixture()}
                spots={SPOTS} layerStore={memory()} />
       </GestureHandlerRootView>);
-    await waitFor(() => expect(screen.getByTestId("water-map-where")).toBeTruthy(), { timeout: 20_000 });
+    await waitFor(() => expect(screen.getByTestId("water-map-regs")).toBeTruthy(), { timeout: 20_000 });
     expect([browse, screen.getByTestId("map-own").textContent]).toEqual(["browse map", "own map"]);
   }, 60_000);
 });
@@ -243,10 +243,10 @@ describe("(T145) a tap on the map off every spot clears the selected pin", () =>
                tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={start} loader={openRegsFixture()}
                spots={SPOTS} layerStore={memory()} />
       </GestureHandlerRootView>);
-    await waitFor(() => expect(screen.getByTestId("water-map-where")).toBeTruthy(), { timeout: 20_000 });
+    await waitFor(() => expect(screen.getByTestId("water-map-regs")).toBeTruthy(), { timeout: 20_000 });
     act(() => { fireEvent.click(screen.getByRole("button", { name: "Open spot Tamihi run" })); });
     act(() => { fireEvent.click(screen.getByRole("button", { name: "Back" })); });
-    await waitFor(() => expect(screen.getByTestId("water-map-where")).toBeTruthy(), { timeout: 20_000 });
+    await waitFor(() => expect(screen.getByTestId("water-map-regs")).toBeTruthy(), { timeout: 20_000 });
     const selected = where();
     tapOff();
     expect([selected, where()]).toEqual(["water map | selected s1 marker no", "water map | selected - marker no"]);

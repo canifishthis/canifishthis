@@ -207,18 +207,26 @@ describe("(T425, T1189) the Trout & char / Salmon switch (the floating line's pi
     expect(set).toEqual(["salmon"]);
   });
 
-  it("T182 (web): while the first press's salmon file loads, Salmon is the choice and busy; (T257) the fish turns in its icon's place", () => {
+  it("T1495: while the salmon file loads the switch keeps its fish and its shape (no spinner); the wait is said (aria-busy)", () => {
     vi.useFakeTimers();
     try {
-      const col = { regsLayer: "salmon", salmonLoading: true, setRegsLayer: () => {} } as unknown as MapColouring;
-      render(<RegsLayerStrip col={col} palette={LIGHT} />);
+      const strip = (salmonLoading: boolean) => {
+        const col = { regsLayer: "salmon", salmonLoading, setRegsLayer: () => {} } as unknown as MapColouring;
+        return <RegsLayerStrip col={col} palette={LIGHT} />;
+      };
+      const shape = () => ["standard", "salmon"].map((k) => screen.getByTestId(`regs-paint-${k}`).innerHTML.replace(/aria-busy="[^"]*"/g, ""));
+      const { rerender } = render(strip(false));
+      const done = shape();
+      rerender(strip(true));
+      act(() => { vi.advanceTimersByTime(SPINNER_TIMING.showAfterMs * 3); });
       const sal = screen.getByTestId("regs-paint-salmon");
-      expect([sal.getAttribute("aria-checked"), sal.getAttribute("aria-busy"), sal.textContent])
-        .toEqual(["true", "true", "Salmon"]);
-      // a quick load shows no spinner; a slow one shows the one spinner after its delay
-      expect(within(sal).queryByRole("progressbar")).toBeNull();
-      act(() => { vi.advanceTimersByTime(SPINNER_TIMING.showAfterMs); });
-      expect(within(sal).getByRole("progressbar")).toBeTruthy();
+      expect([sal.getAttribute("aria-checked"), sal.textContent]).toEqual(["true", "Salmon"]);
+      expect(screen.queryByRole("progressbar")).toBeNull();
+      expect(screen.getByTestId("regs-paint-salmon-fish")).toBeTruthy();
+      expect(shape()).toEqual(done);   // the same cells, fish and words while loading and after
+      expect(screen.getByTestId("regs-paint-wait").getAttribute("aria-busy")).toBe("true");
+      rerender(strip(false));
+      expect(screen.getByTestId("regs-paint-wait").getAttribute("aria-busy")).toBe("false");
     } finally { vi.useRealTimers(); }
   });
 });

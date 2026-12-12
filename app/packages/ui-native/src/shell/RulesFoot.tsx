@@ -18,8 +18,9 @@ import { legendColour } from "../LayersSheet";
 import { LEGEND_TEXT, TYPE } from "../type";
 import { onSatellite, satelliteKeyEdge, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
-import { FootLine } from "./FootLine";
+import { FootLine, KeyOver } from "./FootLine";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
+import { useHeldStep } from "../heldMap";
 import { RegsLayerStrip } from "./RegsLayerStrip";
 import { DepthBandKey } from "./DepthBandKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
@@ -102,7 +103,8 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
     );
   }
   // the picker: Trout & char | Salmon, where the release offers the salmon colouring (`salmonOffered`)
-  const strip = col.salmonOffered ? <RegsLayerStrip col={col} palette={palette} look={look} /> : null;
+  const held = useHeldStep() !== null;   // (T1537) a held map has no fish switch
+  const strip = col.salmonOffered && !held ? <RegsLayerStrip col={col} palette={palette} look={look} /> : null;
   if (!col.statusOk) return null;
   const off = <LegendCount key="off" palette={palette} colour={notFishingColours(theme).fill} tight
                            rim={notFishingColours(theme).edge} label={MAP_KEY.notFishing} />;
@@ -126,11 +128,17 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
     ? { label: MAP_KEY.salmon[cls as keyof typeof MAP_KEY.salmon] ?? cls, colour: salmonStatusColour(theme, cls as never, sat) }
     : { label: cls === "closed" ? closedKey(mapDay) : MAP_KEY.status[cls as keyof typeof MAP_KEY.status] ?? cls,
         colour: palette.waterStatus[cls as WaterStatus] };
+  // (T1498) the map's lead colours, the Key button's bars: the first three of the salmon key, or the three water statuses
+  const lead = salmon ? salmonLegend().slice(0, 3).map((r) => salmonStatusColour(theme, r.status, sat))
+                      : (["own", "base", "closed"] as const).map((s) => palette.waterStatus[s]);
   return (
-    <FootLine onHeight={onLine} card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} /> : undefined}>
-      <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle}
+    <>
+    <KeyOver card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} /> : undefined} />
+    <FootLine onHeight={onLine} palette={palette}>
+      <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} lead={lead}
                   isolated={isolated} onShowAll={() => { if (cls != null) col.isolate(cls); }} />
       {strip}
     </FootLine>
+    </>
   );
 }

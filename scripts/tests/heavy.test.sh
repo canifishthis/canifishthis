@@ -40,6 +40,11 @@ echo "Filesystem 1024-blocks Used Available Capacity Mounted on"
 echo "/dev/stub1 999999999 1 \$a 1% /System/Volumes/Data"
 echo "/dev/stub2 999999999 1 \$b 1% /private/tmp-vol"
 EOF
+# (T1493) a fake `uptime`: the 1-minute load average is whatever $T/load holds (reset puts a quiet 0.10 back)
+cat > "$T/bin/uptime" <<EOF
+#!/bin/bash
+echo " 10:00  up 3 days,  2 users,  load averages: \$(cat "$T/load") 1.00 1.00"
+EOF
 # (T1161) a fake `caffeinate`: records its arguments, holds nothing (the real one would hold this Mac awake)
 cat > "$T/bin/caffeinate" <<EOF
 #!/bin/bash
@@ -56,7 +61,7 @@ sleep "\${HOLD:-30}" & wait
 echo "end \$1" >> "$T/events"
 EOF
 chmod +x "$T/bin/"* "$T/job.sh"
-echo 80 > "$T/free"; echo 1000 > "$T/fp"; echo $((100 * 1048576)) > "$T/disk"
+echo 80 > "$T/free"; echo 1000 > "$T/fp"; echo $((100 * 1048576)) > "$T/disk"; echo 0.10 > "$T/load"
 
 # $T/H = heavy.sh with the scratch lanes and fast timings. A script that EXECs (a function would run in a subshell
 # when backgrounded), so `"$T/H" … &` puts heavy.sh's own pid in $! and a signal to it reaches the wrapper.
@@ -86,13 +91,16 @@ until [[ -e "$T/go.\$1" ]]; do sleep 0.05; done
 echo "end \$1" >> "$T/events"
 EOF
 chmod +x "$T/hold.sh"
-until_() { local i=0; until eval "$1"; do sleep 0.1; i=$((i + 1)); (( i > ${2:-100} )) && return 1; done; }
+# until_ <condition> [tenths of a second, 100]: wait for the condition. (T1493 / T1300 C,E) A wait that runs out SAYS so,
+# naming what it waited for: a later check that fails then points at the wait (under load average 43-68 a 5 s wait for
+# a pause ran out silently and case 29 failed on the slot it checked next).
+until_() { local i=0; until eval "$1"; do sleep 0.1; i=$((i + 1)); (( i > ${2:-100} )) && { echo "  (waited $(( ${2:-100} / 10 )) s, still not: $1)"; return 1; }; done; }
 ok() { echo "  ok   $1"; }
 bad() { echo "  FAIL $1"; fails=$((fails + 1)); }
 check() { local name=$1; shift; if "$@"; then ok "$name"; else bad "$name"; fi; }
 alive() { kill -0 "$1" 2>/dev/null; }
 reset() { rm -rf "$T"/heavy-job*.lock* "$T"/heavy-last-* "$T"/heavy-pool.queue "$T"/*.pid "$T/events" "$T"/*.out "$T"/go.* "$T/disk_tmp" "$T/caffeinate.args"; echo 80 > "$T/free"; echo 1000 > "$T/fp"
-          echo $((100 * 1048576)) > "$T/disk"; }
+          echo $((100 * 1048576)) > "$T/disk"; echo 0.10 > "$T/load"; }
 L=$T/heavy-job.lock
 
 echo "heavy.sh test: $HEAVY"
@@ -556,10 +564,11 @@ reset
 pool_job a; ap=$pw; started_ a
 LANE=pool "$T/H" b 10 -- bash -c "trap '' HUP; exec '$T/hold.sh' b" > "$T/b.out" 2>&1 & bp=$!
 started_ b
-echo 8 > "$T/free"; until_ "is_paused b" 50
+# (T1493 / T1300 C) each wait ends on its condition; 30 s is only the deadline (a wrapper's poll took seconds at load 60)
+echo 8 > "$T/free"; until_ "is_paused b" 300
 kill -KILL "$bp"; wait "$bp" 2>/dev/null
 echo 80 > "$T/free"
-until_ "! is_paused b" 50
+until_ "! is_paused b" 300
 check "the kernel resumed b's job, but its slot still says paused" bash -c "kill -0 $(cat "$T/b.pid") && [ \"\$(sed -n 's/^state: //p' '$S2/owner')\" = paused ]"
 pool_job p; pp=$pw
 started_ p
@@ -584,10 +593,12 @@ echo "31. (T1384 review) a paused job resumes when no other job runs, even with 
 reset
 pool_job a; ap=$pw; started_ a
 pool_job b; bp=$pw; started_ b
-echo 8 > "$T/free"; until_ "is_paused b" 50
-go a; wait "$ap"
+echo 8 > "$T/free"; until_ "is_paused b" 300
+# (T1493 / T1300 E) free 15 % BEFORE a ends: b resumes the moment a is gone, and when the 15 came after `wait` a loaded
+# Mac let b's wrapper poll in between and resume at 8 % (the message this case checks then read "8%")
 echo 15 > "$T/free"
-until_ "! is_paused b" 50
+go a; wait "$ap"
+until_ "! is_paused b" 300
 check "b resumed with free 15 % and nothing else running, and says why" bash -c "! [[ \$(ps -o stat= -p $(cat "$T/b.pid") | tr -d ' ') == T* ]] && grep -q 'RESUMED: system free memory 15%, no other job running' '$T/b.out'"
 echo 80 > "$T/free"; go b; wait "$bp"
 
@@ -601,6 +612,28 @@ reset
 rm -f "$T/heavy-history.tsv"
 H hist 10 -- bash -c "exit 7" > "$T/hist.out" 2>&1
 check "one line, rc 7, never paused" bash -c "[ \$(wc -l < '$T/heavy-history.tsv') -eq 1 ] && awk -F'\t' '\$2 == \"hist\" && \$3 ~ /^[0-9]+\$/ && \$4 ~ /^[0-9]+\$/ && \$5 == 7 && \$6 == 0 {f=1} END {exit !f}' '$T/heavy-history.tsv'"
+
+echo "34. (T1493) admission waits on load per core too: a pool job and an explicit lane wait, then start; 0 turns it off"
+reset; echo 99999 > "$T/load"
+LANE=pool "$T/H" busy 10 -- "$T/hold.sh" ld > "$T/ld.out" 2>&1 & lp=$!
+until_ "grep -q 'per core > 2.0' $T/ld.out" 50
+check "pool: says the load is over the limit and holds no slot" bash -c "grep -q 'pool: load .* per core > 2.0 (HEAVY_MAX_LOAD_PER_CORE)' '$T/ld.out' && ! ls -d '$T'/heavy-job*.lock >/dev/null 2>&1"
+echo 0.10 > "$T/load"
+started_ ld
+check "pool: starts once the load settles" grep -q ' busy ' "$S1/owner"
+go ld; wait "$lp"
+reset; echo 99999 > "$T/load"
+"$T/H" lane 10 -- "$T/hold.sh" ll > "$T/ll.out" 2>&1 & lp=$!
+until_ "grep -q 'waiting for the machine to settle' $T/ll.out" 50
+check "lane: waits while the load is over the limit (no start)" bash -c "grep -q 'per core > 2.0' '$T/ll.out' && ! grep -q 'start (free' '$T/ll.out'"
+echo 0.10 > "$T/load"
+started_ ll
+go ll; wait "$lp"
+reset; echo 99999 > "$T/load"
+HEAVY_MAX_LOAD_PER_CORE=0 "$T/H" off 10 -- "$T/hold.sh" lo > "$T/lo.out" 2>&1 & lp=$!
+started_ lo
+check "HEAVY_MAX_LOAD_PER_CORE=0 admits at any load" grep -q 'start (free' "$T/lo.out"
+go lo; wait "$lp"
 
 echo "heavy.test: $fails failed in $((SECONDS - t0)) s"
 (( fails == 0 ))

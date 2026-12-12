@@ -3,19 +3,19 @@
  * (the stored strip bits: open, closed hatch, release, fly-only, artificial flies, bait ban), the selected day's marker,
  * the month initials and the legend. tokens.md §5 YearStrip. No logic: runs, marker and words are the StripVM's.
  */
-import { useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 // (T910) the context lives in its own file, so the app's first script (index.ts) carries it without this strip
 import { StripWidthHint } from "./stripWidth";
 export { StripWidthHint };
-import { View } from "react-native";
+import { View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { Text } from "../Text";
-import { TaggedTitle } from "./SourceTag";
+import { SourceTag } from "./SourceTag";
 import Svg, { Polygon, Rect } from "react-native-svg";
 import { CLOSED_STRIPES, FLIES_STRIPES, UPRIGHT_STRIPES, stripes, type StripeSet } from "./stripes";
-import { keepHeadWord, salmonStripAria, legendText, type SalmonDrawn, type SalmonStripVM, type StripVM } from "@app/core";
+import { answerMark, salmonStripAria, legendText, type SalmonDrawn, type SalmonStripVM, type StripVM } from "@app/core";
 import { useCappedScale } from "../textScale";
 import { TYPE } from "../type";
-import { GUTTER, type Palette } from "../theme";
+import { GUTTER, SPACE, type Palette } from "../theme";
 import { useCoachTarget } from "../CoachMarks";
 import { InSeasonBand, InSeasonLegend, InSeasonPointer } from "./InSeasonYear";
 import { stripTone, soonTone, salmonTone, salmonSoonTone } from "@app/core";
@@ -69,48 +69,93 @@ export function RunRect({ x, w, bits, palette }: { x: number; w: number; bits: n
   );
 }
 
-/** (T227) The bar's name above its status line when a second (salmon) bar is drawn under it: "Game fish (B.C. rules)". */
-function BarTitle({ text, palette, testID, tag = null, one = null }: { text: string; palette: Palette; testID: string; tag?: string | null;
-  /** (T1207) the merged block: its screen-reader label (the name wraps) */ one?: string | null }) {
-  // a block's name and whose rules it is, the tag its rows wear
-  if (tag) return <TaggedTitle text={text} tag={tag} palette={palette} testID={testID} wrap={one !== null} label={one ?? undefined} />;
-  return <Text testID={testID} accessibilityRole="header" style={[TYPE.kicker, { color: palette.sub, marginBottom: 2 }]}>{text}</Text>;
+/**
+ * (T1514, owner 2026-12-11: "(A) normally except for narrow phone where calendar is smooshed then it becomes 2 line design
+ * again (C)") THE BIG ANSWER BESIDE THE BAR. Every bar of the calendar block puts its answer ("✕ Closed", "✓ Open") in ONE
+ * column of one width at the bar's left, centred on the bar's row; the mark has its own space, so the words start at one
+ * place; the bars start at one place too, so the months line up under them. When the bar would be squeezed (a narrow phone,
+ * large text: less than `MONTH_MIN` a month left), every bar of the block falls back to two lines: the answer above, the
+ * bar its full width. No date in the block: the page top's day line says it once (owner 12-11 "it repeats date twice").
+ * Layout only: the words and the marks are core's.
+ */
+export const MARK_W = 24, ANSWER_MIN = 124, MONTH_MIN = 16;
+
+export interface AnswerCol {
+  /** the answers beside the bars (A); false: above them (C) */
+  readonly beside: boolean;
+  /** the answer column's width, px: the widest answer of the block, at least `ANSWER_MIN` at the text size */
+  readonly col: number;
+  /** a bar's answer tells its natural width (mark space and words) */
+  readonly report: (id: string, w: number) => void;
+}
+/** The calendar block's one answer column (`useAnswerColumn`, the Keep tab); none: the answers above their bars. */
+export const AnswerColumn = createContext<AnswerCol | null>(null);
+
+/** Whether the answers go beside the bars: the bar keeps at least `MONTH_MIN` px a month (at the text size) beside the column. */
+export function answerBeside(row: number, col: number, scale: number): boolean {
+  return row > 0 && row - col - SPACE.s3 >= 12 * MONTH_MIN * scale;
 }
 
-/**
- * (T1286, owner 2026-11-28: "B: two bars, one axis") THE HEAD OF A CALENDAR BAR: its name and tag on the left, the day's big status word
- * on the right (the row wraps, the word under the name, at a large text size), then the "when" and the next change on a line of their
- * own. The same head for the game-fish bar and the salmon bar.
- */
-function BarHead({ title, tag, one, word, wordID, tone, palette, titleID, meta, soon }: {
-  title: string | null; tag: string | null; one: string | null; word: string; wordID: string; tone: string; palette: Palette; titleID: string;
-  /** the "when" words ("today", "on Fri, Oct 10") */ meta: ReactNode;
+/** The Keep tab's answer column: measured from the tab's width (`onLayout`; before it, the window's) and its bars' answers. */
+export function useAnswerColumn(): { value: AnswerCol; onLayout: (e: LayoutChangeEvent) => void } {
+  const scale = useCappedScale();
+  const { width } = useWindowDimensions();
+  const [row, setRow] = useState<number | null>(null);
+  const [ws, setWs] = useState<Readonly<Record<string, number>>>({});
+  const report = useCallback((id: string, w: number) => setWs((p) => (p[id] === w ? p : { ...p, [id]: w })), []);
+  const col = Math.ceil(Math.max(ANSWER_MIN * scale, ...Object.values(ws)));
+  const inner = (row ?? width) - 2 * GUTTER;
+  const value = useMemo(() => ({ beside: answerBeside(inner, col, scale), col, report }), [inner, col, scale, report]);
+  return { value, onLayout: (e) => setRow(e.nativeEvent.layout.width) };
+}
+
+/** The bar's head: its name as a heading and the tag of whose rules it is, then the next change's pill. */
+function BarHead({ title, tag, one, palette, titleID, soon }: {
+  title: string | null; tag: string | null; one: string | null; palette: Palette; titleID: string;
   /** the next change's pill */ soon: ReactNode }) {
+  if (!title && !tag && !soon) return null;
   return (
-    <>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 8, rowGap: 0 }}>
-        {title && <View style={{ flexShrink: 1 }}><BarTitle text={title} palette={palette} testID={titleID} tag={tag} one={one} /></View>}
-        <Text testID={wordID} style={[TYPE.answer, { color: tone, marginLeft: "auto" }]}>{word}</Text>
-      </View>
-      {(meta || soon) && (
-        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 8, rowGap: 4, marginTop: 2 }}>
-          {meta}{soon}
-        </View>
-      )}
-    </>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s2, rowGap: SPACE.s1 }}>
+      {title ? <Text testID={titleID} accessibilityRole="header" accessibilityLabel={one ?? undefined} style={[TYPE.sectionHead, { color: palette.ink, flexShrink: 1 }]}>{title}</Text> : null}
+      {tag ? <SourceTag text={tag} palette={palette} testID={`${titleID}:tag`} /> : null}
+      {soon}
+    </View>
   );
 }
 
-/** the day's mark over the bar, once for the whole calendar block (the first bar draws it; `dated`) */
-function DateRow({ todayAt, dateLabel, palette, show }: { todayAt: number; dateLabel: string; palette: Palette;
-  /** the bar's width is measured (as the tick's is): the row's room is there before, so the block does not jump */ show: boolean }) {
-  // (T1418) the label is read at the OS text size (up to the page's cap): its row, box and centring grow with it, so at the largest
-  // size "Dec 6" no longer lies over the bar's name and tag
+/** The big answer: the mark in its own space, then the word; a hidden twin tells the block its natural width. */
+function Answer({ id, mark, word, tone, testID }: { id: string; mark: string; word: string; tone: string; testID: string }) {
+  const ctx = useContext(AnswerColumn);
   const scale = useCappedScale();
+  const markW = MARK_W * scale;
   return (
-    <View testID="calendar-date" aria-hidden importantForAccessibility="no-hide-descendants" style={{ height: 16 * scale, marginBottom: 2 }}>
-      {show && <Text style={[TYPE.metaSemi, { position: "absolute", top: 0, left: `${todayAt * 100}%` as const, marginLeft: -41 * scale, width: 82 * scale, textAlign: "center",
-                                     lineHeight: 12.48, color: palette.ink }]}>{dateLabel}</Text>}
+    <View>
+      {/* the mark is drawn, not said: the word says it (a screen reader reads "Open", never "check mark Open") */}
+      <View testID={testID} style={{ flexDirection: "row", alignItems: "center" }}>
+        <Text testID={`${testID}:mark`} aria-hidden style={[TYPE.answer, { color: tone, width: markW }]}>{mark}</Text>
+        <Text style={[TYPE.answer, { color: tone, flexShrink: 1 }]}>{word}</Text>
+      </View>
+      {ctx && (
+        <Text testID={`${testID}:measure`} aria-hidden pointerEvents="none" onLayout={(e) => ctx.report(id, markW + e.nativeEvent.layout.width)}
+              style={[TYPE.answer, { color: tone, position: "absolute", left: 0, top: 0, opacity: 0 }]}>{word}</Text>
+      )}
+    </View>
+  );
+}
+
+/** The answer and its bar: beside it in the block's column (A), or above it with the bar full width (C). */
+function AnswerRow({ answer, bar }: { answer: ReactNode; bar: ReactNode }) {
+  const ctx = useContext(AnswerColumn);
+  if (ctx?.beside) return (
+    <View testID="answer-row" style={{ flexDirection: "row", alignItems: "center", columnGap: SPACE.s3, marginTop: SPACE.s2 }}>
+      <View style={{ width: ctx.col }}>{answer}</View>
+      <View style={{ flex: 1 }}>{bar}</View>
+    </View>
+  );
+  return (
+    <View testID="answer-stack" style={{ marginTop: SPACE.s2 }}>
+      {answer}
+      {bar ? <View style={{ marginTop: SPACE.s2 }}>{bar}</View> : null}
     </View>
   );
 }
@@ -123,14 +168,14 @@ function Tick({ bar, todayAt, palette }: { bar: ReturnType<typeof useBarWidth>; 
   );
 }
 
-export function YearStrip({ strip, dateLabel, palette, title = null, hours = null, tag = null, one = null, dated = true }: { strip: StripVM; dateLabel: string; palette: Palette; title?: string | null;
+export function YearStrip({ strip, palette, title = null, hours = null, tag = null, one = null, dated = true }: { strip: StripVM; palette: Palette; title?: string | null;
   /** (T1207) the ONE block for both fish (core `banner.schedule.label`): its title row wraps and a screen reader hears this */
   one?: string | null;
   /** whose rules the bar is, beside its name */
   tag?: string | null;
   /** (T473) a daylight-only closure's real hours on the day, said with the status ("Daylight only · fishing 7:04–18:37") */
   hours?: string | null;
-  /** (T1286) this bar carries the block's one date label (the first bar of the calendar block) */
+  /** (T1286) the first bar of the calendar block (its room above; T1514: no date in the block) */
   dated?: boolean }) {
   const bar = useBarWidth(), w = bar.at;
   const total = strip.runs.reduce((a, r) => a + r.days, 0) || 365;
@@ -141,31 +186,32 @@ export function YearStrip({ strip, dateLabel, palette, title = null, hours = nul
   const tone = toneColour(palette, stripTone(strip.status));
   const [status, ...rest] = strip.line;
   const coach = useCoachTarget("regs:answer");   // (T293) the walkthrough: today's answer and the year
-  const when = rest.find((l) => l.kind === "when"), soon = rest.find((l) => l.kind !== "when");
+  const soon = rest.find((l) => l.kind !== "when");
   return (
     <View ref={coach} collapsable={false} style={{ paddingTop: dated ? 10 : 14, paddingHorizontal: GUTTER, paddingBottom: 2 }} testID="keep-strip">
-      {dated && <DateRow todayAt={strip.todayAt} dateLabel={dateLabel} palette={palette} show={w > 0} />}
-      <BarHead title={title} tag={tag} one={one} titleID="keep-strip-title" palette={palette} tone={tone} wordID={`st:${strip.status}`}
-               word={keepHeadWord(strip.status, status?.text ?? "")}
-               meta={when ? <Text style={[TYPE.meta, { color: palette.sub }]}>{when.text}</Text> : null}
-               soon={soon ? <Text testID={soon.kind === "soonOpen" ? "st:open" : "st:closed"} style={[TYPE.metaBold, { marginLeft: "auto", paddingVertical: 2, paddingHorizontal: 8, borderWidth: 1.5,
+      {/* (T1514) the pill sits above the answer, so its own id: the first `st:open|closed` on the page stays the answer (seo T193) */}
+      <BarHead title={title} tag={tag} one={one} titleID="keep-strip-title" palette={palette}
+               soon={soon ? <Text testID={soon.kind === "soonOpen" ? "st:open:soon" : "st:closed:soon"} style={[TYPE.metaBold, { paddingVertical: 2, paddingHorizontal: 8, borderWidth: 1.5,
                  color: toneColour(palette, soonTone(soon.kind)), borderColor: toneColour(palette, soonTone(soon.kind)) }]}>{soon.text}</Text> : null} />
       {/* (T1167) a notice in force on the page: the status line points at it (the answer stays the book's) */}
       <InSeasonPointer palette={palette} on="strip" />
       {!!hours && <Text testID="keep-daylight" style={[TYPE.metaBold, { color: palette.ink, marginTop: 2 }]}>{hours}</Text>}
       {/* (T40) the bar is one picture to a screen reader, named by the status line ("Open today"); the marker's date is the
-          header pill's, so it is hidden inside it. The key and the months are the block's, under the last bar. */}
-      <View testID="strip-bar" style={{ marginTop: 12, height: H }} onLayout={(e) => bar.setW(e.nativeEvent.layout.width)}
-            accessible accessibilityRole="image" accessibilityLabel={strip.line.map((l) => l.text).join(" ")}>
-        {w > 0 && (
-          <Svg {...bar.svg}>
-            {rects.map((r) => <RunRect key={r.i} x={r.at} w={r.rw} bits={r.bits} palette={palette} />)}
-          </Svg>
-        )}
-        {/* (T1167) a dated notice's range, over its days */}
-        {w > 0 && <InSeasonBand palette={palette} />}
-        {w > 0 && <Tick bar={bar} todayAt={strip.todayAt} palette={palette} />}
-      </View>
+          page top's day line. The key and the months are the block's, under the last bar. */}
+      <AnswerRow answer={<Answer id="game" mark={answerMark(strip.status)} word={status?.text ?? ""} tone={tone} testID={`st:${strip.status}`} />}
+                 bar={(
+        <View testID="strip-bar" style={{ height: H }} onLayout={(e) => bar.setW(e.nativeEvent.layout.width)}
+              accessible accessibilityRole="image" accessibilityLabel={strip.line.map((l) => l.text).join(" ")}>
+          {w > 0 && (
+            <Svg {...bar.svg}>
+              {rects.map((r) => <RunRect key={r.i} x={r.at} w={r.rw} bits={r.bits} palette={palette} />)}
+            </Svg>
+          )}
+          {/* (T1167) a dated notice's range, over its days */}
+          {w > 0 && <InSeasonBand palette={palette} />}
+          {w > 0 && <Tick bar={bar} todayAt={strip.todayAt} palette={palette} />}
+        </View>
+      )} />
     </View>
   );
 }
@@ -192,11 +238,11 @@ function SalmonRect({ x, w, drawn, gear = 0, palette }: { x: number; w: number; 
  * the day's marker and date, the month initials and the legend. Nothing else: the breakdown is the Salmon row's. No
  * logic: everything is core `salmonStripOf`'s.
  */
-export function SalmonYearStrip({ strip, todayAt, dateLabel, palette, head = null, dated = true }: {
-  strip: SalmonStripVM; todayAt: number; dateLabel: string; palette: Palette;
+export function SalmonYearStrip({ strip, todayAt, palette, head = null, dated = true }: {
+  strip: SalmonStripVM; todayAt: number; palette: Palette;
   /** the block's name and tag in place of the bar's title */
   head?: { readonly text: string; readonly tag: string } | null;
-  /** (T1286) this bar carries the block's one date label (the first bar of the calendar block) */
+  /** (T1286) the first bar of the calendar block (its room above; T1514: no date in the block) */
   dated?: boolean }) {
   const bar = useBarWidth(), w = bar.at;
   const total = strip.runs.reduce((a, r) => a + r.days, 0) || 365;
@@ -207,23 +253,23 @@ export function SalmonYearStrip({ strip, todayAt, dateLabel, palette, head = nul
   const soonColour = toneColour(palette, salmonSoonTone(strip.soon?.kind));
   return (
     <View style={{ paddingTop: dated ? 10 : 14, paddingHorizontal: GUTTER, paddingBottom: 2 }} testID="salmon-strip">
-      {dated && strip.runs.length > 0 && <DateRow todayAt={todayAt} dateLabel={dateLabel} palette={palette} show={w > 0} />}
-      <BarHead title={head?.text ?? strip.title} tag={head?.tag ?? null} one={null} titleID="salmon-strip-title" palette={palette} tone={tone}
-               wordID={`salmon-strip-st:${strip.status}`} word={strip.mark + strip.word}
-               meta={strip.when ? <Text style={[TYPE.meta, { color: palette.sub }]}>{strip.when}</Text> : null}
-               soon={strip.soon ? <Text style={[TYPE.metaBold, { marginLeft: "auto", paddingVertical: 2, paddingHorizontal: 8, borderWidth: 1.5, color: soonColour, borderColor: soonColour }]}>{strip.soon.text}</Text> : null} />
+      <BarHead title={head?.text ?? strip.title} tag={head?.tag ?? null} one={null} titleID="salmon-strip-title" palette={palette}
+               soon={strip.soon ? <Text style={[TYPE.metaBold, { paddingVertical: 2, paddingHorizontal: 8, borderWidth: 1.5, color: soonColour, borderColor: soonColour }]}>{strip.soon.text}</Text> : null} />
       {/* (T820, owner 2026-11-16 21:37: "empty with no color on the calendar bar") a bar is its days: no runs, no track —
           an empty track is never drawn (core gives every card its year, a closed one the full closed bar) */}
-      {strip.runs.length > 0 && <View testID="salmon-strip-bar" style={{ marginTop: 12, height: H }} onLayout={(e) => bar.setW(e.nativeEvent.layout.width)}
-            accessible accessibilityRole="image" accessibilityLabel={salmonStripAria(strip.title, strip.word, strip.when)}>
-        {w > 0 && (
-          <Svg {...bar.svg}>
-            {rects.map((r) => <SalmonRect key={r.i} x={r.at} w={r.rw} drawn={r.drawn} gear={r.gear} palette={palette} />)}
-          </Svg>
-        )}
-        {w > 0 && <InSeasonBand palette={palette} />}
-        {w > 0 && <Tick bar={bar} todayAt={todayAt} palette={palette} />}
-      </View>}
+      <AnswerRow answer={<Answer id="salmon" mark={strip.mark} word={strip.word} tone={tone} testID={`salmon-strip-st:${strip.status}`} />}
+                 bar={strip.runs.length > 0 ? (
+        <View testID="salmon-strip-bar" style={{ height: H }} onLayout={(e) => bar.setW(e.nativeEvent.layout.width)}
+              accessible accessibilityRole="image" accessibilityLabel={salmonStripAria(strip.title, strip.word, strip.when)}>
+          {w > 0 && (
+            <Svg {...bar.svg}>
+              {rects.map((r) => <SalmonRect key={r.i} x={r.at} w={r.rw} drawn={r.drawn} gear={r.gear} palette={palette} />)}
+            </Svg>
+          )}
+          {w > 0 && <InSeasonBand palette={palette} />}
+          {w > 0 && <Tick bar={bar} todayAt={todayAt} palette={palette} />}
+        </View>
+      ) : null} />
     </View>
   );
 }
@@ -255,13 +301,18 @@ export function CalendarAxis({ months, game, salmon, palette }: {
   }
   const rank = (sig: string) => KEY_ORDER.indexOf(sig as (typeof KEY_ORDER)[number]);
   items.sort((a, b) => rank(a.sig) - rank(b.sig));   // stable: the same look keeps game-fish words first
+  // (T1514, owner 2026-12-10: "if a calendar only has a single type ... it doesnt need a legend because the big text says it")
+  // a calendar of one kind of day only (all closed, all open) draws no key: the big answer says it; the months sit under the
+  // bars' own width (the answer column beside them)
+  const ctx = useContext(AnswerColumn);
+  const keyed = items.length > 1;
   return (
-    <View testID="calendar-axis" style={{ paddingHorizontal: GUTTER }}>
+    <View testID="calendar-axis" style={{ paddingHorizontal: GUTTER, ...(ctx?.beside ? { paddingLeft: GUTTER + ctx.col + SPACE.s3 } : {}) }}>
       <View testID="strip-months" style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 5 }}>
         {months.map((m, i) => <Text key={i} style={[TYPE.month, { color: palette.sub }]}>{m}</Text>)}
       </View>
       <View testID="strip-legend" style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 2, columnGap: 14, marginTop: 8 }}>
-        {items.map((l) => (
+        {keyed && items.map((l) => (
           <View key={`${l.sig}|${l.text}`} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
             <Svg width={l.w} height={10}>{l.swatch}</Svg>
             <Text testID="strip-legend-item" style={[TYPE.legend, { color: palette.ink }]}>{l.text}</Text>

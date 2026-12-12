@@ -17,5 +17,10 @@ case $msg in /*) ;; *) msg=$(pwd -P)/$msg ;; esac
 # shellcheck disable=SC2046
 unset $(git rev-parse --local-env-vars) GIT_QUARANTINE_PATH
 root=$(git rev-parse --show-toplevel)
+# (T1493) a tree with none of the repo's code (the `notes` branch: restart pages only) has no check to run: core.hooksPath
+# may be the main checkout's absolute .githooks, so this hook runs there too. Said, then skipped; a code branch is checked.
+if [ ! -f "$root/app/tools/check-commits.mjs" ] && [ ! -d "$root/app" ] && [ ! -d "$root/scripts" ]; then
+  echo "commit-msg: $root holds none of the repo's code (a notes-only branch): no commit check here" >&2; exit 0
+fi
 cd "$root"
 exec node app/tools/check-commits.mjs --edit "$msg"

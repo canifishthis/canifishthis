@@ -98,6 +98,12 @@ export function daysShort(p: number): string {
   return `${count} in 10 days ${low ? "higher" : "lower"}`;
 }
 
+/** "Lower than 8 in 10 days" — (T1517) THE ESTIMATE CARD'S RANK ROW: the same fact as `daysInTen`, short, plain, capitalised. */
+export function daysRank(p: number): string {
+  const { low, count } = side(p);
+  return `${low ? "Lower" : "Higher"} than ${count >= 10 ? "almost all days" : `${count} in 10 days`}`;
+}
+
 /** "about 8 in 10 days higher" — a histogram tick's place on the scale, aloud (0–1). */
 export const daysNear = (p: number): string => `about ${daysShort(p)}`;
 

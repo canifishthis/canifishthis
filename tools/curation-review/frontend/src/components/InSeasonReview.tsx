@@ -71,9 +71,10 @@ function evidenceWords(ev: InSeasonEvidence | null | undefined): string {
 
 function EffectChip({ r }: { r: InSeasonRow }) {
   if (r.in_effect == null) return <span className="chip-tag" title="no dates the app can read">dates ?</span>;
-  return r.in_effect
-    ? <span className="chip-tag synced" title={`in effect today (${dates(r)})`}>in effect</span>
-    : <span className="chip-tag" title={dates(r)}>not in effect</span>;
+  if (r.in_effect) return <span className="chip-tag synced" title={`in effect today (${dates(r)})`}>in effect</span>;
+  // (T1258, owner pick A) a dated rule whose start is later than today, inside the app's lead days: amber "upcoming"
+  if (r.banner === "upcoming") return <span className="chip-tag upcoming" title={`not in effect yet (${dates(r)})`}>upcoming</span>;
+  return <span className="chip-tag" title={dates(r)}>not in effect</span>;
 }
 
 /* THE IN-SEASON TAB (T230): the provincial in-season feed's rows (T225) and WHERE each applies. A row is

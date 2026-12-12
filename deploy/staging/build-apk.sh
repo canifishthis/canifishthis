@@ -26,7 +26,7 @@
 # already uploaded (app/dist/aab/play.json), e.g. after an expired Cloudflare login stopped it after the Play upload.
 #
 # (T267) --play: Google Play INTERNAL TESTING instead of the sideload page. Bumps android.versionCode (= ios.buildNumber)
-# in app.json past max(app.json, ~/.canifishthis/play-last-version-code, the highest code Play holds) and commits ONLY
+# in app.json to the shared build counter's next (T1493 step 8: above app.json, both stores, Play) and commits ONLY
 # app.json (refuses when app.json has uncommitted edits), then builds that HEAD as an AAB (bundleRelease) signed with the
 # UPLOAD key named by ~/.canifishthis/upload-keystore.properties (plugins/with-upload-signing.js; the build refuses an AAB
 # not signed by upload_certificate.pem), and uploads it to the internal track (deploy/staging/play-upload.py, service
@@ -56,6 +56,16 @@
 # internal; the owner promotes the same build to Closed testing in Play Console, T371). THE OWNER RUNS IT:
 #   CONFIRM_PROD=canifishthis.ca deploy/prod/build-apk.sh        (= this script with --play --production)
 # --dry-run prints the plan and touches nothing (no build, no Play, no R2), so it needs no confirmation.
+#
+# (T1493 § 7.7) --play --pr-build=<x.y.z>-pr<N>.<k>: A PR BUILD, started by `make pr-build` (pipeline/pr_build.py) in a
+# worktree at the PR head, with the BUILD_NUMBER it claimed. Play INTERNAL only (never --production, PLAY_TRACK other than
+# internal, --publish-only or --continue-kept). The label is stamped (EXPO_PUBLIC_APP_RC: About's "Test version") and is
+# the AAB's versionName (Play Console's release name); app.json's version stays x.y.z. Not asked: the changelog, the
+# release candidate, the "same version as Play builds read" check (said). Not done: the versionCode commit (the bump stays
+# in the build's worktree: no commit on the PR branch or main), play.json (the last upload a later rc compares with),
+# app/dist/apk/last-play-sha (the next rc's fast-fail base) and the email (the PR comment is the record). Done: the
+# upload with notes naming the PR build, play/<versionCode>.json (one per build: an older install Play offers this build
+# reads it, else it reports a failure), play-last-version-code (W48: numbers only go up). No git tag.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 REPO=$PWD
@@ -87,9 +97,11 @@ source deploy/lib/build-links.sh
 source deploy/lib/gradle-watch.sh
 # (T993 plan 5) --no-fast-fail= / --no-ci-check= / --no-notes= are the shared escapes (build-links.sh build_reasons)
 build_reasons build-apk "$@"
-SAMEVER=; UNCOMMITTED=; PRECHECK_ONLY=; PUBLISH_ONLY=; CONTINUE_KEPT=
+SAMEVER=; UNCOMMITTED=; PRECHECK_ONLY=; PUBLISH_ONLY=; CONTINUE_KEPT=; PR_LABEL=
 for a in "$@"; do
   case $a in
+    --pr-build) echo "build-apk: --pr-build needs the label: --pr-build=<x.y.z>-pr<N>.<k>" >&2; exit 2 ;;
+    --pr-build=*) PR_LABEL=${a#--pr-build=} ;;
     --precheck) PRECHECK_ONLY=1 ;;
     --publish-only) PUBLISH_ONLY=1 ;;
     --continue-kept) echo "build-apk: $a needs a reason: $a=\"<why>\"" >&2; exit 2 ;;
@@ -100,6 +112,20 @@ for a in "$@"; do
     --uncommitted=*) UNCOMMITTED=${a#--uncommitted=}; [[ -n ${UNCOMMITTED// /} ]] || { echo "build-apk: --uncommitted= needs a reason" >&2; exit 2; } ;;
   esac
 done
+# (T1493 § 7.7) a PR build: Play internal only, its label stamped, its number claimed by make pr-build (the header)
+if [[ -n $PR_LABEL ]]; then
+  VER0=$(node -p "require('./app/apps/mobile/app.json').expo.version")
+  [[ $PR_LABEL =~ ^([0-9]+\.[0-9]+\.[0-9]+)-pr([1-9][0-9]*)\.[1-9][0-9]*$ && ${BASH_REMATCH[1]} == "$VER0" ]] \
+    || { echo "build-apk: --pr-build=$PR_LABEL is not $VER0-pr<N>.<k> (app.json's version, the PR, the count)" >&2; exit 2; }
+  PR_NUM=${BASH_REMATCH[2]}
+  [[ -n $PLAY && -z $PROD && -z $PUBLISH_ONLY && -z $CONTINUE_KEPT ]] \
+    || { echo "build-apk: --pr-build is a --play staging build only (never --production, --publish-only or --continue-kept)" >&2; exit 2; }
+  [[ ${PLAY_TRACK:-internal} == internal ]] || { echo "build-apk: a PR build goes to the Play INTERNAL track only (PLAY_TRACK=$PLAY_TRACK)" >&2; exit 2; }
+  [[ -n $DRY || -n ${BUILD_NUMBER:-} ]] || { echo "build-apk: a PR build takes the BUILD_NUMBER make pr-build claimed (make pr-build PR=<n>)" >&2; exit 2; }
+  [[ -z ${EXPO_PUBLIC_APP_RC:-} || $EXPO_PUBLIC_APP_RC == "$PR_LABEL" ]] \
+    || { echo "build-apk: EXPO_PUBLIC_APP_RC is '$EXPO_PUBLIC_APP_RC', not the PR build's $PR_LABEL" >&2; exit 2; }
+  export EXPO_PUBLIC_APP_RC=$PR_LABEL
+fi
 BUCKET=bc-fishing-regulations-staging            # staging's; production's only with --production (CONFIRM_PROD above)
 BASE=https://data-staging.canifishthis.ca/app/android
 FEEDS=https://bc-fishing-feeds-staging.horvath-dawson.workers.dev; TOKF=app/workers/feeds/.run-token
@@ -113,7 +139,7 @@ TRACK=${PLAY_TRACK:-internal}
 export JAVA_HOME=${JAVA_HOME:-"/Applications/Android Studio.app/Contents/jbr/Contents/Home"}
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
 M=app/apps/mobile
-EMAIL=1; [[ " $* " == *" --no-email "* ]] && EMAIL=
+EMAIL=1; [[ " $* " == *" --no-email "* || -n $PR_LABEL ]] && EMAIL=
 # (T1411, T1433) map_check <apk|aab> <its arm64 lib folder inside>: the archive carries Mapbox's map library and no
 # MapLibre, or it is refused. MAP_NOTE names the engine for the notes, the email and the sideload page
 map_check() {
@@ -172,7 +198,9 @@ if [[ -z ${BUILD_APK_INNER:-} ]]; then
   # (T978) found before the precheck, which asks what fast-fail will need (the review app's node_modules)
   # (T533) fast-fail's "changed" = everything since the last build of this kind was made from (the last Play build's
   # commit for --play, else the last sideload APK's), not only the unpushed commits. Said, never guessed silently.
-  if [[ -n $PLAY ]]; then
+  if [[ -n $PR_LABEL ]]; then
+    FFB=; FFB_WHAT="a PR build (fast-fail's default: the PR's own commits)"
+  elif [[ -n $PLAY ]]; then
     FFB=$(cat app/dist/apk/last-play-sha 2>/dev/null || true); FFB_WHAT="the last Play build (app/dist/apk/last-play-sha)"
     if [[ -z $FFB ]]; then   # not recorded before T533: the commit of that build's versionCode bump
       LASTCODE=$(cat "$SECRETS/play-last-version-code" 2>/dev/null || true)
@@ -198,9 +226,15 @@ if [[ -z ${BUILD_APK_INNER:-} ]]; then
   [[ -d $JAVA_HOME ]] && ok "JDK ($JAVA_HOME)" || bad "no JDK at JAVA_HOME=$JAVA_HOME: install Android Studio, or set JAVA_HOME"
   [[ -d $ANDROID_HOME ]] && ok "Android SDK ($ANDROID_HOME)" || bad "no Android SDK at ANDROID_HOME=$ANDROID_HOME: Android Studio's SDK Manager, or set ANDROID_HOME"
   VER0=$(node -p "require('./$M/app.json').expo.version")
-  build_check_changelog
-  build_check_rc "$([[ -n $PLAY && -z $NOUP ]] && echo 1)"   # (T1147) a Play build that uploads asks on any branch
-  if [[ -n $PLAY && -z $PROD ]]; then
+  if [[ -n $PR_LABEL ]]; then
+    ok "changelog: not asked (PR build $PR_LABEL: its notes are its PR, not a release's)"
+    ok "release candidate: not asked (PR build $PR_LABEL: no release candidate, no tag)"
+    ok "version: not compared with what Play builds read (PR build: app.json's $VER0 stays; versionName $PR_LABEL)"
+  else
+    build_check_changelog
+    build_check_rc "$([[ -n $PLAY && -z $NOUP ]] && echo 1)"   # (T1147) a Play build that uploads asks on any branch
+  fi
+  if [[ -n $PLAY && -z $PROD && -z $PR_LABEL ]]; then
     PUB=$(curl -fsS -A bc-fishing-build-apk "$BASE/play.json" | python3 -c 'import json,sys;print(json.load(sys.stdin)["version"])') \
       || PUB=""
     if [[ -z $PUB ]]; then bad "cannot read the published Play version ($BASE/play.json)"
@@ -270,6 +304,7 @@ bump() {   # bump <app.json>: android.versionCode = ios.buildNumber = $NEXT
     if(a===s||!/"versionCode":\s*\d+/.test(a))throw new Error("versionCode not found");fs.writeFileSync(p,a);' "$1"
 }
 commit_bump() {   # after the artifact passed its checks: the same bump in the repo, app.json only
+  if [[ -n $PR_LABEL ]]; then echo "PR build $PR_LABEL: versionCode $NEXT NOT committed (the bump stays in the build's worktree; the header)"; return 0; fi
   (cd "$REPO" && bump "$M/app.json" && git commit -q -m "chore(release): versionCode $NEXT for Google Play $TRACK, built from ${SHA_FULL:0:12}
 
 $ENVWORD; build-apk.sh --play. (T998: a Conventional Commits subject, read by the commit-msg hook and the PR's check.)
@@ -304,27 +339,29 @@ play_finish() {   # the AAB is $OUT/$NAME, checked: bump commit, upload, version
   commit_bump
   cp "$OUT/$NAME" "$OUT/latest.aab"
   rm -f "$OUT/kept.json"
-  echo "$CODE" > "$SECRETS/play-last-version-code"
+  echo "$CODE" > "$SECRETS/play-last-version-code"   # W48: a PR build's number counts too
   SIZE=$(wc -c < "$OUT/$NAME" | tr -d " "); MB=$(awk "BEGIN{printf \"%.1f\", $SIZE/1048576}")
   echo "built $OUT/$NAME (versionCode $CODE, $MB MB, signed by upload key $want)"
   [[ -n ${SOFT_REASON:-} ]] && echo "build-apk: SOFT CHECK OVERRIDDEN ($SOFT_DETAIL): $SOFT_REASON"
   [[ -n $NOUP ]] && exit 0
   # (T538) Play's release notes = this version's changelog bullets (never commit subjects; Play caps them at 500)
   CH="$BULLETS"
-  PNOTES=$OUT/notes-$CODE.txt; { echo "$NOTES_HEAD $VER ($CODE)"; echo "$CH" | sed 's/^/- /'; } | cut -c1-500 > "$PNOTES"
+  PNOTES=$OUT/notes-$CODE.txt; { echo "$NOTES_HEAD ${PR_LABEL:-$VER} ($CODE)"; echo "$CH" | sed 's/^/- /'; } | cut -c1-500 > "$PNOTES"
   # (T234 v1.1) what a Play build reads to learn of this version (its background check + the bell's "What's new");
   # written BEFORE the upload so --publish-only can redo the put + email if a later step fails
   python3 -c 'import json,sys;v=json.loads(sys.argv[1]);v["env"]=sys.argv[2];v["engine"]="mapbox";print(json.dumps(v))' "$VERSION_JSON" "$ENVWORD" > "$OUT/play.json"
   "$REPO/.venv/bin/python" "$REPO/deploy/staging/play-upload.py" --aab "$OUT/$NAME" --mapping "$KEPT_R8_MAP" --package $PKG --track "$TRACK" --notes-file "$PNOTES"
-  mkdir -p "$REPO/app/dist/apk"; echo "$SHA_FULL" > "$REPO/app/dist/apk/last-play-sha"   # (T533) the FAST_FAIL_BASE of the next --play build
+  [[ -n $PR_LABEL ]] || { mkdir -p "$REPO/app/dist/apk"; echo "$SHA_FULL" > "$REPO/app/dist/apk/last-play-sha"; }   # (T533) the FAST_FAIL_BASE of the next --play build (never a PR build's)
   # (T894) the build's own file first: a Play build reads the file of the versionCode Play offers it (any track, after a
   # promotion too); then play.json, the last upload (0.8.1 installs read it; the precheck and --publish-only compare with it)
   $WR r2 object put --remote "$BUCKET/app/android/play/$CODE.json" --file "$OUT/play.json" \
     --content-type "application/json" --cache-control "no-cache" \
     || { echo "build-apk: play/$CODE.json was NOT published (the build IS on Play): fix wrangler, then build-apk.sh --play --publish-only" >&2; exit 1; }
-  $WR r2 object put --remote "$BUCKET/app/android/play.json" --file "$OUT/play.json" \
+  if [[ -n $PR_LABEL ]]; then echo "PR build $PR_LABEL: play.json NOT written (the last upload a later rc compares with; the header)"
+  else $WR r2 object put --remote "$BUCKET/app/android/play.json" --file "$OUT/play.json" \
     --content-type "application/json" --cache-control "no-cache" \
     || { echo "build-apk: play.json was NOT published (the build IS on Play): fix wrangler, then build-apk.sh --play --publish-only" >&2; exit 1; }
+  fi
   TEST_URL=$(tr -d '\n' < "$SECRETS/play-test-url" 2>/dev/null || echo "$PLAY_STORE_URL")
   if [[ -n $EMAIL ]]; then
     CH="$CH
@@ -340,7 +377,7 @@ Soft check overridden ($SOFT_DETAIL): $SOFT_REASON"
       -d "$BODY" "$FEEDS/notify/apk" || true)
     echo "email: HTTP $code (200 = sent)"
   fi
-  echo "uploaded versionCode $CODE ($ENVWORD) to Play track $TRACK ($TEST_URL)"
+  echo "uploaded ${PR_LABEL:+PR build $PR_LABEL as }versionCode $CODE ($ENVWORD) to Play track $TRACK ($TEST_URL)"
   exit 0
 }
 # (T1393) --continue-kept="<why>": go on from the AAB a soft check kept (no rebuild): the same HEAD, the same environment, the
@@ -395,8 +432,11 @@ if [[ -n $PLAY ]]; then
   if [[ -z $NOUP && -z $DRY ]]; then
     ONPLAY=$(.venv/bin/python deploy/staging/play-upload.py --package $PKG --max-version-code) || { echo "could not ask Play for its versionCodes" >&2; exit 1; }
   fi
-  NEXT=$(( (CUR > LAST ? CUR : LAST) )); NEXT=$(( (NEXT > ONPLAY ? NEXT : ONPLAY) + 1 ))
-  echo "versionCode: app.json $CUR, last Play build $LAST, on Play $ONPLAY -> $NEXT"
+  # (T1493 step 8) one counter for both stores, only rising (pipeline/build_counter.py): a number `make rc` claimed
+  # (BUILD_NUMBER) is checked against Play, else the next one is claimed; a dry run only peeks
+  if [[ -n ${BUILD_NUMBER:-} ]]; then NEXT=$(.venv/bin/python -m pipeline.build_counter check "$BUILD_NUMBER" --platform android --floor "$ONPLAY") || exit 1
+  else NEXT=$(.venv/bin/python -m pipeline.build_counter "$([[ -n $DRY ]] && echo peek || echo claim)" --floor "$ONPLAY") || exit 1; fi
+  echo "versionCode: app.json $CUR, last Play build $LAST, on Play $ONPLAY -> $NEXT (build counter)"
   # (T538) the bump is made in the build's worktree (below) and committed only after the AAB passed its checks
 fi
 SHA_FULL=$(git rev-parse HEAD)
@@ -409,7 +449,7 @@ trap cleanup EXIT
 step git worktree add --detach "$WT" "$SHA_FULL"
 [[ -n $DRY ]] || cd "$WT"
 if [[ -n $PLAY ]]; then
-  if [[ -n $DRY ]]; then echo "[dry-run] set android.versionCode=$NEXT ios.buildNumber=$NEXT in the worktree; commit app.json after the AAB's checks"
+  if [[ -n $DRY ]]; then echo "[dry-run] set android.versionCode=$NEXT ios.buildNumber=$NEXT in the worktree$([[ -n $PR_LABEL ]] && echo " (never committed: a PR build)" || echo "; commit app.json after the AAB's checks")"
   else bump "$M/app.json"; fi
 fi
 VER=$(node -p "require('./$M/app.json').expo.version")
@@ -418,10 +458,15 @@ SHA=$(git rev-parse --short HEAD)
 export EXPO_PUBLIC_GIT_SHA=$SHA_FULL
 DATE=$(date -u +%F)
 # (T234 v1.1) this version's changelog bullets, as JSON (node strips the file's types; the file has no imports)
-NOTES=$(notes_json "$PWD" "$VER")
-if [[ $NOTES == "[]" ]]; then
-  [[ -n $NONOTES ]] || { echo "build-apk: no changelog entry for $VER (app/packages/core/src/changelog.ts); --no-notes=<reason> goes on" >&2; exit 1; }
-  echo "build-apk: no changelog entry for $VER — published with no notes (--no-notes): $NONOTES"
+if [[ -n $PR_LABEL ]]; then   # (T1493 § 7.7) a PR build's notes name the PR build, never the release's changelog
+  NOTES=$(python3 -c 'import json,sys;print(json.dumps([f"Test build {sys.argv[1]} from pull request #{sys.argv[2]} (commit {sys.argv[3]})."]))' "$PR_LABEL" "$PR_NUM" "$(git rev-parse --short HEAD)")
+  NOTES_HEAD="PR build"
+else
+  NOTES=$(notes_json "$PWD" "$VER")
+  if [[ $NOTES == "[]" ]]; then
+    [[ -n $NONOTES ]] || { echo "build-apk: no changelog entry for $VER (app/packages/core/src/changelog.ts); --no-notes=<reason> goes on" >&2; exit 1; }
+    echo "build-apk: no changelog entry for $VER — published with no notes (--no-notes): $NONOTES"
+  fi
 fi
 # the bullets as plain lines (Play notes, the email)
 BULLETS=$(python3 -c 'import json,sys;print("\n".join(json.loads(sys.argv[1])))' "$NOTES")
@@ -456,9 +501,11 @@ if [[ -n $DRY && -n $PLAY ]]; then
   echo "[dry-run] check the AAB is signed by $SECRETS/upload_certificate.pem; copy -> $OUT/$NAME"
   echo "[dry-run] check the AAB carries libmapbox-maps.so and no libmaplibre.so (map engine Mapbox)"
   echo "[dry-run] $ENVWORD build: EXPO_PUBLIC_APP_ENV=$EXPO_PUBLIC_APP_ENV, switch ${EXPO_PUBLIC_ENV_SWITCH:-off}, map lab ${EXPO_PUBLIC_MAP_LAB:-off}"
-  echo "[dry-run] commit the versionCode $NEXT bump (app.json only) once the AAB passed both checks"
-  echo "[dry-run] upload to Play track $TRACK with this version's changelog bullets as notes and R8's mapping in the same edit (unless --no-upload); email the same via $FEEDS/notify/apk (unless --no-email)"
-  echo "[dry-run] publish $BUCKET/app/android/play/$NEXT.json (read at $BASE/play/$NEXT.json by a Play build Play offers versionCode $NEXT), then $BUCKET/app/android/play.json (the last upload, read by 0.8.1 installs): $VERSION_JSON"
+  if [[ -n $PR_LABEL ]]; then echo "[dry-run] PR build $PR_LABEL (EXPO_PUBLIC_APP_RC, versionName): NO versionCode commit, no play.json, no last-play-sha, no email, no tag; notes: $NOTES"
+  else echo "[dry-run] commit the versionCode $NEXT bump (app.json only) once the AAB passed both checks"; fi
+  if [[ -n $PR_LABEL ]]; then echo "[dry-run] upload to Play track $TRACK with the notes above and R8's mapping in the same edit (unless --no-upload)"
+  else echo "[dry-run] upload to Play track $TRACK with this version's changelog bullets as notes and R8's mapping in the same edit (unless --no-upload); email the same via $FEEDS/notify/apk (unless --no-email)"; fi
+  echo "[dry-run] publish $BUCKET/app/android/play/$NEXT.json (read at $BASE/play/$NEXT.json by a Play build Play offers versionCode $NEXT)${PR_LABEL:+ only}$([[ -n $PR_LABEL ]] || echo ", then $BUCKET/app/android/play.json (the last upload, read by 0.8.1 installs)"): $VERSION_JSON"
   exit 0
 fi
 if [[ -n $DRY ]]; then
@@ -481,6 +528,14 @@ npx expo prebuild --platform android --no-install
 cp "$KS" android/app/debug.keystore
 echo "sdk.dir=$ANDROID_HOME" > android/local.properties
 if [[ -n $PLAY ]]; then
+  if [[ -n $PR_LABEL ]]; then   # (T1493 § 7.7) the label is the AAB's versionName (Play's release name); nothing reads it in the app
+    G=android/app/build.gradle
+    grep -q "versionName \"$VER\"" "$G" || { echo "build-apk: $G has no versionName \"$VER\" to name the PR build" >&2; exit 1; }
+    # node, not sed -i (BSD and GNU sed take -i differently: CI's Linux read '' as a file)
+    node -e 'const fs=require("fs"),[g,v,l]=process.argv.slice(1);fs.writeFileSync(g,fs.readFileSync(g,"utf8").replace(`versionName "${v}"`,`versionName "${l}"`))' "$G" "$VER" "$PR_LABEL"
+    grep -q "versionName \"$PR_LABEL\"" "$G" || { echo "build-apk: $G still does not name versionName \"$PR_LABEL\"" >&2; exit 1; }
+    echo "versionName $PR_LABEL (versionCode $NEXT)"
+  fi
   (export CANIFISHTHIS_UPLOAD_PROPERTIES=$PROPS; gradle_watched android bundleRelease -PreactNativeArchitectures=${PLAY_ABIS:-arm64-v8a} --max-workers=4 -Dorg.gradle.workers.max=4)
   cd "$WT"
   keep_map
@@ -496,7 +551,8 @@ if [[ -n $PLAY ]]; then
   OUT=$REPO/app/dist/aab
   if (( r8_rc == 3 )); then
     play_keep "$SOFT_DETAIL"
-    soft_gate build-apk "$SOFT_DETAIL" "${PROD:+CONFIRM_PROD=canifishthis.ca }deploy/staging/build-apk.sh --play${PROD:+ --production}${NOUP:+ --no-upload}$([[ -n $EMAIL ]] || echo " --no-email") --continue-kept=\"<why>\"" \
+    [[ -z $PR_LABEL ]] || { soft_gate build-apk "$SOFT_DETAIL" "make pr-build PR=$PR_NUM FROM=android BUILD_NUMBER=$NEXT   (a PR build keeps nothing: it builds again)" || exit 1; }
+    [[ -n $PR_LABEL ]] || soft_gate build-apk "$SOFT_DETAIL" "${PROD:+CONFIRM_PROD=canifishthis.ca }deploy/staging/build-apk.sh --play${PROD:+ --production}${NOUP:+ --no-upload}$([[ -n $EMAIL ]] || echo " --no-email") --continue-kept=\"<why>\"" \
       || exit 1
   fi
   cp "$AAB" "$OUT/$NAME"

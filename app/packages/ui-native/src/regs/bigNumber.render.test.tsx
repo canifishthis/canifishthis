@@ -75,7 +75,7 @@ describe("every big number on the frozen pages sits in a box that holds it", () 
   let seen = 0, onKeep = 0;
   for (const [name, page] of Object.entries(PAGES)) {
     it(`${name}: the Keep tab`, () => {
-      const { container } = render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} dateLabel={page.header.date} palette={LIGHT} actions={NO_ACTIONS} />);
+      const { container } = render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} palette={LIGHT} actions={NO_ACTIONS} />);
       const hits = bigNumbers(container);
       seen += hits.length; onKeep += hits.length;
       expect(short(hits)).toEqual([]);

@@ -269,6 +269,10 @@ def on_edge(g, zone, min_m: float = DIP_M) -> list[tuple[float, float]]:
         return got
     if g.geom_type != "LineString":
         raise ValueError(f"clean_cut.on_edge: a {g.geom_type} has no measure along it; give a line")
+    if not zone.intersects(g):
+        # (T1530 N4) the prepared zone answers "never meets it" without the overlay (most lines of an area never come
+        # within `ON_EDGE_M` of its edge); a line it meets takes the overlay as before
+        return []
     part = g.intersection(zone)
     if part.is_empty:
         return []

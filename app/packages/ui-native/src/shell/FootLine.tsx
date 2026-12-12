@@ -1,24 +1,22 @@
 /**
- * (T1189, owner 2026-11-28, prototype "S1a slim foot + the floating line") THE FLOATING LINE: the map's picker as ONE line at the
- * foot of every map tab, nothing behind it (the map shows between the cells): the key chip first (Rules), then the picker
+ * (T1189, owner 2026-11-28) THE MAP'S LINE: the map's picker as ONE line on every map tab: the key chip first, then the picker
  * (Rules: Game fish | Salmon; Conditions: Flow | Level | Temp | Change; Info: Runs | Depth).
  *
- * (T1431 pick A, owner 2026-12-05) THE MAP'S CREDITS ARE NOT IN THE LINE: the logo, the credit button and the scale stand in
- * one row just over it (`footRow`, `@app/map` chrome.ts), so the line keeps no room at its end for a © and its width is the
- * window's less the two edges. The Shell hands the map this line's own height, with the foot under it, as `insetBottom`.
+ * (T1534 pick A, owner 2026-12-11 "A: docked bar") THE LINE IS A BAR DOCKED JUST ABOVE THE BOTTOM TABS, the same place on every map tab:
+ * it is the foot's LAST child, so a mode's card (the Facts runs card, the Conditions day tiles) and the open key stand over it (`KeyOver`)
+ * and never move it. The map's credits row stands over the whole foot (`footRow(footH, ...)`, T1532).
  *
- * The cells WRAP rather than clip (T1203: nothing cut at a large text size); a card (the open map key) stands above the row.
- * The line holds no words of its own: the cells' labels only.
+ * The cells WRAP rather than clip (T1203: nothing cut at a large text size). The line holds no words of its own: the cells' labels only.
  */
-import { useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { View } from "react-native";
-import { MAP_EDGE } from "../theme";
+import { creditsRowHeight } from "@app/map";
+import { MIN_HIT } from "../regs/hit";
+import { MAP_EDGE, type Palette } from "../theme";
 
 /** the line's edge: `MAP_EDGE` (16 px) in, the search field's, the rail's and the ©'s */
 export const FOOT_EDGE = MAP_EDGE;
-/** the gap under the row, over the foot block or the tab bar */
-export const FOOT_UNDER = 10;
-/** the gap between the line's rows, and between the row and a card over it */
+/** the gap over and under the bar's cells, and between the bar (or a mode's card) and the key card over it */
 export const FOOT_ROW_GAP = 8;
 
 /**
@@ -30,13 +28,54 @@ export function mapBottomInset(tabsRail: boolean, footInset: number, lineH: numb
   return tabsRail ? Math.max(footInset, lineH) : footInset;
 }
 
-export function FootLine({ children, card, onHeight, testID = "foot-line" }: {
+/**
+ * (T1532, T1534 A; T904) HOW FAR UP THE MAP'S CREDITS ROW STANDS: a phone's or tablet's foot is a block across the map's foot (the bar, the
+ * mode's card, the open key), so the row stands over all of it. A desktop's foot is the bar alone at the bottom-left, its cards floating
+ * over the map (`mapFootInset`), so the row stands over the bar only and keeps the map's own corner.
+ */
+export function creditsBottom(tabsRail: boolean, footH: number, lineH: number): number {
+  return tabsRail ? lineH : footH;
+}
+
+/**
+ * (T1532; the Mapbox logo stood on the scale bar with the Conditions key open at text 1.3) THE CREDITS' CEILING: the highest the credits
+ * row's bottom may stand (dp over the map's foot), so the whole row stays `MAP_EDGE` under the top controls (`scaleFoot`: the search bar,
+ * the corner's day chip, the scale). `undefined` until the map's area is measured.
+ */
+export function creditsCeiling(areaH: number, topControlsFoot: number): number | undefined {
+  return areaH > 0 ? Math.max(0, areaH - topControlsFoot - MAP_EDGE - creditsRowHeight()) : undefined;
+}
+
+/**
+ * (T1532) THE OPEN KEY CARD'S TALLEST: the foot (the card over the rest: the mode's card, the bar) may reach the ceiling and no higher, so
+ * the credits row stands right over the card and under the ceiling. `overH` is what `KeyOver` adds to the foot (the card and its gap),
+ * so the rest of the foot is `footH - overH` whatever the card's height. Never under one press target's height; `undefined`: no cap.
+ */
+export function keyCardMax(ceiling: number | undefined, footH: number, overH: number): number | undefined {
+  if (ceiling === undefined || footH <= 0 || overH <= 0) return undefined;
+  return Math.max(MIN_HIT, Math.floor(ceiling - (footH - overH) - FOOT_ROW_GAP));
+}
+
+/** (T1532) the foot's room for the open key, from the shell: the card's tallest (`keyCardMax`), and where `KeyOver` says its height */
+export interface KeyRoom { readonly max?: number; readonly onOver?: (h: number) => void }
+export const KeyRoomContext = createContext<KeyRoom>({});
+/**
+ * (T1532) the browse map's top controls say where they end, to the shell, for the ceiling: the corner its measured height (`MapScreen`;
+ * the scale stands under it, `scaleFoot`), the rail its foot (dp from the map's top; `MapRail`, 0 once gone)
+ */
+export type MapTopPart = "corner" | "rail";
+export const MapTopContext = createContext<((part: MapTopPart, px: number) => void) | undefined>(undefined);
+/** (T1532) the foot of the map's top controls: the scale's (under the corner) or the rail's, whichever is lower */
+export function topControlsFoot(scale: number, railFoot: number): number { return Math.max(scale, railFoot); }
+/** the open key card's tallest in this foot (`undefined`: as tall as its rows) */
+export function useKeyMax(): number | undefined { return useContext(KeyRoomContext).max; }
+
+export function FootLine({ children, onHeight, palette, testID = "foot-line" }: {
   /** the cells: the key chip, then the picker */
   children: ReactNode;
-  /** a card over the row (the open map key) */
-  card?: ReactNode;
   /** the line's own height, for a desktop's map (`mapBottomInset`); 0 when it is not drawn */
   onHeight?: (h: number) => void;
+  palette: Palette;
   testID?: string;
 }) {
   // gone, the line is 0 high
@@ -46,12 +85,36 @@ export function FootLine({ children, card, onHeight, testID = "foot-line" }: {
   return (
     <View testID={testID} pointerEvents="box-none" collapsable={false}
           onLayout={(e) => onHeight?.(Math.round(e.nativeEvent.layout.height))}
-          style={{ paddingLeft: FOOT_EDGE, paddingRight: FOOT_EDGE, paddingBottom: FOOT_UNDER, rowGap: FOOT_ROW_GAP,
-                   alignItems: "flex-start" }}>
-      {card}
+          style={{ paddingHorizontal: FOOT_EDGE, paddingVertical: FOOT_ROW_GAP, alignItems: "flex-start",
+                   backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.line2 }}>
       <View pointerEvents="box-none" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 8 }}>
         {children}
       </View>
+    </View>
+  );
+}
+
+/**
+ * (T1534 A) WHAT STANDS OVER THE BAR: the open key card, then the mode's card (the Facts runs card, the Conditions day tiles; none on the
+ * Map tab or under Depth). Both are in the foot, so the map's credits row (over the whole foot) rises over the open key and is never under
+ * it, at any text size; the bar under them never moves.
+ */
+export function KeyOver({ card, children }: { card?: ReactNode; children?: ReactNode }) {
+  const room = useContext(KeyRoomContext);
+  const said = useRef(room.onOver);
+  said.current = room.onOver;
+  // (T1532) the card closed or gone, the foot has nothing over the rest
+  useEffect(() => { if (!card) said.current?.(0); }, [card]);
+  useEffect(() => () => said.current?.(0), []);
+  return (
+    <View pointerEvents="box-none">
+      {card && (
+        <View testID="foot-over" pointerEvents="box-none" style={{ paddingHorizontal: FOOT_EDGE, paddingBottom: FOOT_ROW_GAP, alignItems: "flex-start" }}
+              onLayout={(e) => room.onOver?.(Math.round(e.nativeEvent.layout.height))}>
+          {card}
+        </View>
+      )}
+      {children}
     </View>
   );
 }

@@ -8,7 +8,8 @@ import { act, useState } from "react";
 
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { closedKey, MAP_KEY, WATER_STATUS } from "@app/core";
+import { closedKey, MAP_KEY, salmonLegend, WATER_STATUS } from "@app/core";
+import { salmonStatusColour } from "@app/map/colours";
 import { waterMapStatus } from "./shell/WaterModeHost";
 import { BackLayerContext, LayoutWidthContext, type BackLayers } from "@app/ui";
 import { MapLegend } from "./shell/MapLegend";
@@ -17,6 +18,8 @@ import { DARK, LIGHT } from "./theme";
 import { keyBarColours } from "./shell/MapKey";
 
 afterEach(cleanup);
+/** the window's width (react-native-web reads it on a resize): the Key word shows from 360 px up */
+const windowWidth = (w: number) => { Object.defineProperty(document.documentElement, "clientWidth", { value: w, configurable: true }); Object.defineProperty(window, "innerWidth", { value: w, configurable: true }); act(() => { window.dispatchEvent(new Event("resize")); }); };
 
 const col = (regsLayer: "standard" | "salmon", over: Record<string, unknown> = {}, obstacles = false) => ({
   flowParam: "discharge", horizon: 0, mm: { onConditions: false }, cond: { marks: [] }, gearMarked: true, regsLayer,
@@ -36,12 +39,13 @@ const words = () => screen.queryAllByTestId("legend-entry").map((e) => e.textCon
 
 describe("(T1211) the floating Map key", () => {
   it("closed: a chip named \"Key\", a 44 x 44 target, no bar and no entries", () => {
+    windowWidth(390);
     show();
     const chip = screen.getByTestId("map-key-chip");
     expect([chip.getAttribute("role"), chip.getAttribute("aria-label"), chip.getAttribute("aria-expanded")])
       .toEqual(["button", "Key", "false"]);
-    // (T1408) no printed word: three bars in the key's colours
-    expect([chip.textContent, screen.getByTestId("map-key-bars").children.length]).toEqual(["", 3]);
+    // (T1498) three bars in the map's colours and the word "Key" beside them (a window of 360 px or more)
+    expect([chip.textContent, screen.getByTestId("map-key-bars").children.length]).toEqual(["Key", 3]);
     expect([parseFloat(chip.style.minHeight), parseFloat(chip.style.minWidth)]).toEqual([KEY_TARGET, KEY_TARGET]);
     expect(screen.queryByTestId("legend-fishery-bar")).toBeNull();
     expect(screen.queryByTestId("legend-strip")).toBeNull();
@@ -164,18 +168,36 @@ describe("(T1211) the floating Map key", () => {
     expect(words().length).toBeGreaterThan(0);
   });
 
-  it("(T1408) the chip is the line's first cell and wears ONE set of three colours (ink, accent, live) on Game fish and on Salmon, in both themes", () => {
+  it("(T1498, owner B) the chip is the line's first cell; its three bars wear the colours of the map shown now (Game fish: the water statuses; Salmon: its own), and the word \"Key\" is ink", () => {
+    const css = (c: string) => { const d = document.createElement("i"); d.style.backgroundColor = c; return d.style.backgroundColor; };
+    const seen: Record<string, string[]> = {};
+    windowWidth(390);
     for (const mode of ["standard", "salmon"] as const) {
       show(mode);
       const line = screen.getByTestId("foot-line");
       expect(line.querySelector("[data-testid]:not([data-testid=foot-line])")!.getAttribute("data-testid")).toBe("map-key-chip");
-      const bars = [...screen.getByTestId("map-key-bars").children].map((e) => (e as HTMLElement).style.backgroundColor);
-      expect(bars).toEqual(keyBarColours(LIGHT).map((c) => { const d = document.createElement("i"); d.style.backgroundColor = c; return d.style.backgroundColor; }));
+      seen[mode] = [...screen.getByTestId("map-key-bars").children].map((e) => (e as HTMLElement).style.backgroundColor);
+      // the word is ink, never the accent (owner: "i dont like purple text")
+      expect(css(screen.getByTestId("map-key-name").style.color)).toBe(css(LIGHT.ink));
       cleanup();
     }
+    expect(seen.standard).toEqual([LIGHT.waterStatus.own, LIGHT.waterStatus.base, LIGHT.waterStatus.closed].map(css));
+    expect(seen.salmon).toEqual(salmonLegend().slice(0, 3).map((r) => css(salmonStatusColour("light", r.status, false))));
+    expect(seen.salmon).not.toEqual(seen.standard);
+    // the fallback set (no lead given) is unchanged
     expect(keyBarColours(LIGHT)).toEqual([LIGHT.ink, LIGHT.accent, LIGHT.live]);
     expect(keyBarColours(DARK)).toEqual([DARK.ink, DARK.accent, DARK.live]);
     expect(new Set(keyBarColours(LIGHT)).size + new Set(keyBarColours(DARK)).size).toBe(6);
+  });
+
+  it("(T1498, owner: \"when screen is small remove the words key\") under 360 px the bars stand alone; at 360 the word shows", () => {
+    windowWidth(359);
+    show();
+    expect([screen.queryByTestId("map-key-name"), screen.getByTestId("map-key-chip").textContent, screen.getByTestId("map-key-bars").children.length]).toEqual([null, "", 3]);
+    cleanup();
+    windowWidth(360);
+    show();
+    expect([screen.getByTestId("map-key-name").textContent, screen.getByTestId("map-key-chip").getAttribute("aria-label")]).toEqual(["Key", "Key"]);
   });
 
   it("Salmon's key is the same chip, its own entries behind it", () => {

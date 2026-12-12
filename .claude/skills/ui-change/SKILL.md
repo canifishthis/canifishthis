@@ -46,7 +46,8 @@ Rule of the skill: **use the system; never type a one-off.** If the system lacks
 - Logic is never in a component (rules 24-25); web/native differ by file (rule 34a); ARIA props (rule 34).
 
 ## 4. Asking the owner
-A new look, word or layout is a proposal. Put 2-4 WHOLE options (A-D), each complete with the same real examples and
+A new look, word or layout is a proposal (AGENTS 34d). Each option is BUILT in the app (a switch or a branch) and shot
+from the real screen, never a drawn mock-up. Put 2-4 WHOLE options (A-D), each complete with the same real examples and
 "Today" for comparison, recommended first, as ONE question in a dialog, with one labelled picture per question shown in
 the chat just before it (never a repo path, never an artifact page). Batch questions; build with the stated default
 meanwhile; write his answer into the ticket's `## Owner` line the same turn.

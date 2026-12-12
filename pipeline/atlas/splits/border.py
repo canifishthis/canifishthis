@@ -17,7 +17,9 @@ the same polygons the regions are dissolved from — see ``pipeline.atlas.splits
 
 from __future__ import annotations
 
-from dataclasses import replace
+# (T1493 step 13) `replace` for the graph's nodes without the trip through __init__; other dataclasses go to
+# dataclasses.replace
+from pipeline.common.models.graph import node_with as replace
 from pathlib import Path
 from typing import Optional
 
@@ -574,6 +576,23 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
         graph.nodes[nid] = replace(node, in_areas=node.in_areas + (name,))
         return 1
 
+    # (T1493 s13) THE POLYGON LOOP'S FLAGS HELD, then each node replaced once: 2.7 M node copies were one per flag.
+    # The same names in the same order (a node's names in flag order, after the ones it had); nothing in the loop
+    # reads `in_areas`, and both passes after it (`_claim_unheld_pieces`, `_river_units`) run on the flushed graph.
+    pending: dict[str, list[str]] = {}
+
+    def _flag_later(nid: str, name: str) -> int:
+        if name in graph.nodes[nid].in_areas:
+            return 0
+        got = pending.get(nid)
+        if got is None:
+            pending[nid] = [name]
+        elif name in got:
+            return 0
+        else:
+            got.append(name)
+        return 1
+
     from pipeline.atlas.splits.clean_cut import SAME_PLACE_M
 
     for name, poly in polys_by_name.items():
@@ -585,7 +604,7 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
                     node = graph.nodes[nid]
                     lo_, hi_ = node.down_m, node.up_m
                     if any(lo - SAME_PLACE_M <= lo_ and hi_ <= hi + SAME_PLACE_M for lo, hi in spans):
-                        n += _flag(nid, name)
+                        n += _flag_later(nid, name)
                     elif any(lo_ < e - SAME_PLACE_M and e + SAME_PLACE_M < hi_
                              for lo, hi in spans for e in (lo, hi)) and straddlers is not None:
                         straddlers.append((name, nid, lo_, hi_, tuple(spans)))
@@ -596,7 +615,7 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
                 if graph.nodes[nids[i]].kind == NodeKind.stream:
                     continue
                 if i in covered:
-                    n += _flag(nids[i], name)
+                    n += _flag_later(nids[i], name)
                     continue
                 part = poly.intersection(gs[i])
                 if part.is_empty:
@@ -604,13 +623,13 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
                 if (_waterbody_overlap_counts(part.area, gs[i].area) if i in outline
                         else part.length > _AREA_MIN_OVERLAP_M or part.area > 0
                         or poly.covers(gs[i])):
-                    n += _flag(nids[i], name)
+                    n += _flag_later(nids[i], name)
             continue
         if tree is None:
             continue
         inside = set(tree.query(poly, predicate="covers"))
         for i in inside:
-            n += _flag(nids[i], name)
+            n += _flag_later(nids[i], name)
         edge: dict = {}
         if ALONG_A_LINE_IS_IN_BOTH_SIDES:
             # a stream piece by the one edge rule (T1399): along the line = both sides, a touch at its end = its own
@@ -619,7 +638,7 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
                     if i not in inside and i not in outline and _lineal(gs[i])}
             for i in sorted(edge):
                 if _edge_member(gs[i], poly, edge[i], lambda m: _regions.holds(name, m, _AREA_MIN_OVERLAP_M)):
-                    n += _flag(nids[i], name)
+                    n += _flag_later(nids[i], name)
         for i in tree.query(poly, predicate="intersects"):
             if i in inside or i in edge:
                 continue
@@ -631,11 +650,46 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
                 continue
             if i in outline:
                 if _waterbody_overlap_counts(part.area, gs[i].area):
-                    n += _flag(nids[i], name)
+                    n += _flag_later(nids[i], name)
             elif _regions.holds(name, part.length, _AREA_MIN_OVERLAP_M) or part.area > 0:
-                n += _flag(nids[i], name)   # a REGION needs > SLIVER_M inside (T183)
+                n += _flag_later(nids[i], name)   # a REGION needs > SLIVER_M inside (T183)
+    for nid, names in pending.items():
+        node = graph.nodes[nid]
+        graph.nodes[nid] = replace(node, in_areas=node.in_areas + tuple(names))
+    # T1520: a stream piece inside B.C. that no region holds goes to the region holding most of it
+    n += _claim_unheld_pieces(graph, nids, gs, polys_by_name, _flag)
     # T1240: a loop of a river on a unit line is in both units (`A_CHANNEL_TAKES_ITS_RIVERS_UNITS`)
     return n + _river_units(graph, "in_areas", lambda v: str(v).startswith(UNIT_LINE_LABELS))
+
+
+def _claim_unheld_pieces(graph: StreamGraph, nids: list, gs: list, polys_by_name: dict, flag) -> int:
+    """(T1520, `regions.UNHELD_PIECE_TO_LARGEST_SHARE`) every stream piece left in no region by the membership pass
+    whose midpoint a region polygon covers: flagged in the region(s) holding the most of its length
+    (`regions.unheld_claim`). A piece outside every region (outside B.C.) is left alone, for `mark_regionless`."""
+    from shapely.strtree import STRtree
+
+    from pipeline.atlas.registry import regions as _regions
+    names = sorted(k for k, p in polys_by_name.items() if _regions.is_region(k) and p is not None and not p.is_empty)
+    if not names or not gs:
+        return 0
+    polys = [polys_by_name[k] for k in names]
+    rtree = STRtree(polys)
+    n = 0
+    for i, g in enumerate(gs):
+        node = graph.nodes[nids[i]]
+        # a piece already outside B.C. (`mark_out_of_bc`) stays outside: a midpoint ON the outline is covered by a
+        # region but not contained in the outline, and must not end up in a region and out of B.C. at once
+        if node.kind != NodeKind.stream or node.out_of_bc or not _lineal(g) \
+                or any(_regions.is_region(a) for a in node.in_areas):
+            continue
+        hits = [int(j) for j in rtree.query(g, predicate="intersects")]
+        mid = _midpoint(g)
+        if not hits or mid is None:
+            continue
+        shares = {names[j]: polys[j].intersection(g).length for j in hits}
+        for name in _regions.unheld_claim(shares, any(polys[j].covers(mid) for j in hits)):
+            n += flag(nids[i], name)
+    return n
 
 
 def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,

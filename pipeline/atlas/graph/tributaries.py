@@ -1243,6 +1243,13 @@ def tributaries_of_reach(
     for seed in sorted(_mouths_at_lower_bound(graph, ctx.reach, cuts, ctx)):
         push(seed, NONE, True)
 
+    _mouths: list = []                         # border_mouths read once per walk, not per step (T1493 s13: 1.9M calls)
+
+    def mouths_of(node: str) -> tuple[str, ...]:
+        if not _mouths:
+            _mouths.append(border_mouths(graph))
+        return _mouths[0].get(node, ())
+
     def step() -> None:
         lvl = min(k for k, v in levels.items() if v)
         node, st, collect = levels[lvl].pop()
@@ -1274,7 +1281,7 @@ def tributaries_of_reach(
                 refused.add(src)              # refused before anything reached it (the walk's books, as before T1177)
         if A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY:
             # a stream FWA draws only to the border flows into this piece by its code (T1240, RULINGS T22)
-            for src in border_mouths(graph).get(node, ()):
+            for src in mouths_of(node):
                 if walked(src, st):
                     continue
                 why = may_enter(ctx, src, node, None, via=SEED)
@@ -1402,6 +1409,18 @@ def lower_bound_cuts(graph: StreamGraph, sections) -> list[tuple[str, float]]:
     an extent that resolved with no cut of its own (`whole`, `within`), and of a direct caller that
     resolved no extent. Every such place is offered to the seeding; only a piece AT the cut seeds
     (`MOUTH_SEEDS_ONLY_AT_THE_CUT`), so a bound inside the reach adds nothing."""
+    from pipeline.atlas.reach.water_kind import by_content, frozen_map
+    # (T1530) while the reach CLI holds the graph frozen: each node's place, made once (the reach asks 186 M times), and
+    # the answer remembered by the set of sections (the same few big sets come back: `by_content`)
+    lb = frozen_map(graph, "lower_bound_cut", lambda: {
+        nid: (n.blk, n.lower_bound.route_measure) for nid, n in graph.nodes.items()
+        if n.lower_bound is not None and n.blk and n.lower_bound.route_measure is not None})
+    if lb is not None:
+        def cuts():
+            got = set(map(lb.get, sections))
+            got.discard(None)
+            return sorted(got)
+        return list(by_content(graph, sections, "lower_bound_cuts", cuts))
     out: set[tuple[str, float]] = set()
     for nid in sections:
         n = graph.nodes.get(nid)

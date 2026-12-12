@@ -4,14 +4,16 @@
  * hook all do); `node app/tools/check-size.mjs --measure` prints today's sizes and the exception maps they would need
  * (the one-line way to re-set a budget when a cut lands).
  *
- * Every number is in BUDGETS, with its reason; the exception maps below it name each file allowed to be bigger, with its
- * own budget. A failure says the file, its size, the budget and what to do: cut it, or raise the budget in the same PR
- * with a reason. One `git ls-files` and the markdown files read: no more.
+ * (T1493, owner 2026-12-09: "a couple keep needing to be increased ... a pain point") EVERY LIMIT IS PER UNIT, so none
+ * is raised for growth: fixed files have a fixed cap and no exception (tickets, pages, READMEs, restart pages); a
+ * growing LOG (LOGS below) is held per entry (a heading's block) and by the one file cap that splits it; the repo-wide
+ * totals are REPORT-ONLY (`totals`, printed on every run). A failure says the file, its size, the budget and the way out:
+ * cut it or split it by subject; the number stays. One `git ls-files` and the markdown files read: no more.
  *
  * `checkSize` is pure (the test feeds it a made-up tree); the CLI at the end reads the repo and git.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync, statSync } from "node:fs";
+import { appendFileSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { KEPT_ASSETS, KEPT_READERS, TICKETS_DIR, assetIds, readWorkTree } from "./ledger.mjs";
 
@@ -27,76 +29,44 @@ export const BUDGETS = {
   // required reading for a new chat: it reads all of these before it starts, so each is a cost paid by every chat
   readme:       [80, "the repo's front page: what it is and where to go next"],
   startHere:    [30, "a new chat's first page: it points, it holds nothing"],
-  agents:       [450, "the rules every chat reads in full before it works"],
+  agents:       [450, "the rules every chat reads in full before it works (a new rule replaces an old one, owner 2026-12-09)"],
   status:       [60, "the release state: the top entry is what a chat needs, older entries are cut"],
   restart:      [60, "one short page per live chat, deleted when the chat ends"],
-  decisions:    [650, "the decision log a chat reads before it changes a decided thing"],
   // the rest of the tree
-  subReadme:    [40, "a package's README says what it is and where its parts are; detail lives in the code and its tests"],
-  ticket:       [150, "an open ticket: the ask, the plan, the owner block; a long history is cut into closed.tsv's archive"],
-  anyMarkdown:  [700, "past this no one reads a markdown file whole (generated / reference files are listed below)"],
-  // (owner 2026-11-25, the second cut) the standards for every page outside the tickets folder
+  subReadme:    [130, "a README under app/ or pipeline/ (one cap for all, owner 2026-12-09): what it is and where its parts are; detail lives in the code and its tests"],
+  ticket:       [150, "an open ticket: the ask, the plan, the owner block; the history goes to its Tnnn-files/ pages, split by subject"],
+  anyMarkdown:  [700, "past this no one reads a markdown file whole: a log splits by subject; program-written look-up files (LOOKUP) have no cap"],
   page:         [150, "one page per subject, read in ten minutes: cut it to what is built, or split it by subject"],
-  // (T1144, 2026-11-26; the owner confirms) the restart pages are NOT in this total: each live chat adds one, so with about
-  // 112 lines of room the third chat to save its state failed docs-ci and its push the night credits ran short. They keep
-  // their own cap (`restart`, 60 lines each) and are deleted when their chat ends.
-  readingLines: [11761, "every markdown line outside the tickets folder, the look-up files (LOOKUP) and the restart pages: what a person reads to know the repo"],   // +15 (T1189: the Province list read from the PDF); +9 (T1200: eight feedback-log rows and their count line, a closed tester's email); +77 (T1195: the Province list's 17 new entries, the batch 3 rulings, four feedback-log rows); +11 (T1195: the late rulings, the Snehumption entry); +1 (T1167: the in-season banner window, one decision line); +1 (T1177: RULINGS E29); +2 (T1177: his release of PR #330 and the away rule); +6 (T1177: RULINGS L27-L29 and Q31, the owner's P7 / O1 rulings); +3 (T1177: his Blue Lead, T1243 and Strathcona-Westmin answers); +3 (T1193: the default-tier line in AGENTS 18 +2, the README's test line +1); +6 (T1222: secrets.md says where run-time settings come from now that no .env is read); +177 (T1193: docs/README and every tool named in the three tool READMEs); +1 (T1193: the moved-page pointer at docs/START-HERE.md); +1 (T1243: RULINGS Q32, the annual quota under its row's release); +3 (T1193: the README's five everyday things with the make verbs and the test tier line, the scripts/README verb table); +79 (T1191: docs batch 5, the new section of OWNER-RULINGS.md, the owner's rulings of the night of 11-26/27); +2 (T1199: ruling E30 and its superseded row E8); +1 (T1199: the waters README row for area_edge_calls.json); +10 (T1177: RULINGS T19, AGENTS 15, GOTCHAS 6, the tributary walk); +12 (T1177: his 11-27 walk answers in OWNER-RULINGS, the gotcha lines, AGENTS 63); +1 (T1251: RULINGS T20, the most upstream row named); +7 (T1246: OWNER-RULINGS, the owner's four city-creek answers of 11-27); +4 (T1177: GOTCHAS item 7, the owner's Redsand question: does a DFO lake place take the river through it); +3 (T1242: RULINGS E31, the waters README row for loop_exemptions.json, the OWNER-RULINGS braid-loop line); +10 (T1250: RULINGS S14 and S15, the owner's three steelhead answers in OWNER-RULINGS, AGENTS 54's Pacific-stream line, the barrier list's README row); +6 (T1250: RULINGS S12a and OWNER-RULINGS, his over-50 sheet answers and the Kitimat and Regions 1-2 picks); +8 (T1250: OWNER-RULINGS, the three under-closure questions he checked); +2 (T1199: RULINGS E35 and the OWNER-RULINGS line, side channels named inside a cut reserve); +2 (T1199 PR 2: RULINGS E36, OWNER-RULINGS line, the within words); +3 (T679: OWNER-RULINGS, his #12 answer "derive from data but in 0.10"); +13 (T1267: the new curated folder data/curated/bathymetry README (AGENTS 36a), its row in the curated README, the bathymetry README rows for vectors.py and placings.py); +1 (T1268: the bathymetry README row for placed_contours.py); +5 (T1259: RULINGS E34, OWNER-RULINGS in his words, the waters README row for line_owners); +1 (T1270: the open-records tool's row in app/tools/README.md)
-  // the docs tree (docs/ today; docs/ + tickets/ after the rename): set at today's value + 10%, re-set with --measure
-  treeLines:    [26537, "tracked markdown lines in the docs tree (19,850 on 2026-11-25 after the second cut; the room is for new tickets, the pages are held by readingLines)"],   // +39 (T1222: main stood at 22962; its ticket and the secrets.md section took the rest of the room); +23 (T1192 PR 4: the ticket's PR 4 notes, its found-not-moved list and the review's gaps)   // re-set with --measure (today 23215 + 10%; T1191: docs batch 5 adds a net 171 markdown lines, the OWNER-RULINGS section 79, T1246 46, the ticket notes)   // +500 (T1306, owner 2026-11-29: "We could raise the ticket budget maybe? We will have more tickets too", then "Raise by 500 (Recommended)"; no closed ticket was left to archive)   // +500 (T1332 PR #487, owner 2026-11-30 "Raise 1600->1700 files, lines +500": main sat at 1600 files and T1337 was the only closed ticket left to archive)
-  treeFiles:    [1700, "tracked files in the docs tree"],
-  treePictureBytes: [140908411, "bytes of tracked png/jpg/webp/gif in the docs tree (pictures live in git forever)"],   // -16,751,824 (T1193, owner 2026-11-26): the 110 pictures of tickets/shots (24.4 MB) deleted; set to the measured 128,098,555 + 10%
+  // a growing log is held by the size of ONE entry (a heading's block) and by anyMarkdown for the file: the file splits
+  // by subject before it reaches it, so neither number rises with the log
+  logEntry:     [80, "one entry of a growing log (the block under one heading): a longer one gets sub-headings, each its own entry"],
+  treePictureBytes: [140908411, "bytes of tracked png/jpg/webp/gif in the docs tree (pictures live in git forever): the one total that gates"],
 };
 
-/** README.md files under app/ or pipeline/ allowed to pass BUDGETS.subReadme: path -> its own budget (today's size + 10%). */
-export const README_LONG = {
-  "app/README.md": 84,
-  "app/tools/README.md": 96,   // 87 (T1193: every top-level runnable named, grouped, one line each)
-  "app/tools/testbed/README.md": 92,
-  "pipeline/README.md": 83,
-  "pipeline/atlas/waters/added_lakes/README.md": 56,
-  "pipeline/atlas/waters/added_streams/README.md": 122,
-  "pipeline/regs/dfo_salmon/README.md": 109,   // 99: the design page was merged into it (the second cut)
-};
+/** (T1493) GROWING LOGS: pages that gain an entry (a heading's block) over time. Held per entry (BUDGETS.logEntry) and by
+ *  BUDGETS.anyMarkdown for the whole file, not by BUDGETS.page: no number here to raise. A prefix ending in "/" is a folder.
+ *  A page that grows by entries joins this list in the PR that adds it; a path that is not tracked fails ("take it off"). */
+export const LOGS = [
+  "pipeline/docs/RULINGS.md",                   // the owner's rulings on how the book is read
+  "docs/OWNER-RULINGS.md",                      // his standing rulings, in his words
+  "pipeline/docs/GOTCHAS.md",                   // things that look like a bug and are not
+  "docs/app-integration/decisions.md",          // the decisions in force, by subject
+  "docs/runbooks/release-by-hand.md",          // the release path: one entry per step
+  "docs/runbooks/release-gates-explained.md",   // every gate: one entry per check
+  "docs/runbooks/release.md",                   // the release's flags
+  "docs/repo-move/OUTSIDE-GIT.md",              // the repo-move chat's record
+  "docs/repo-move/PREP.md",                     // the same
+  "docs/agents/ROADMAP-after-0.9.0.md",         // the planning chat's live page
+  "docs/app-integration/T1108-files/handoff-2026-11-25-offline-satellite-and-reversible-engine.md",   // a handoff, one entry per part
+];
+const isLog = (p) => LOGS.some((l) => (l.endsWith("/") ? p.startsWith(l) : p === l));
 
-/** TEMPORARY: open tickets over BUDGETS.ticket today, each held at its size on 2026-11-25 so it can only shrink. The ticket
- *  cut (T1081) takes them off this list as it shortens them; an entry that is gone or under the cap fails ("take it off"). */
-export const TICKET_OVER = {
-  "T1029-one-bank-stripe.md": 396,
-  "T1041-faster-ci-feedback.md": 324,
-  "T1072-store-screenshots-and-marketing-content.md": 165,
-};
-
-/** Markdown files allowed over BUDGETS.anyMarkdown: path -> its own budget (today's size + 10%). */
-export const MARKDOWN_LONG = {
-  "docs/app-integration/T1140-files/multi-part-waters.md": 840,   // 763
-  "pipeline/regs/parsing/prompts/CATALOGUE_PARSE_PROMPT.md": 777,   // 706
-};
-
-/** Markdown outside the tickets folder allowed over BUDGETS.page: path -> its own budget (its size when listed). A page
- *  leaves the list when it is cut; a NEW long page needs an entry here, in its PR, with the reason beside it. */
-export const PAGE_LONG = {
-  "pipeline/docs/RULINGS.md": 476,                                         // the owner's rulings on how the book is read: his words, never shortened (+1, T1177: E29, the audit's per-water extent rulings; +6, T1177: L27-L29 and Q31; +1, T1243: Q32; +2, T1199: E30, E8 superseded); +1 (T1177: T19, the tributary walk); +1 (T1251: T20); +1 (T1242: E31, the creek-less loops); +2 (T1250: S14 Pacific streams, S15 a water's rainbow cap); +1 (T1250: S12a, his over-50 answers); +1 (T1199: E35, side channels named inside a cut reserve); +1 (T1199 PR 2: E36, the within words); +1 (T1259: E34); +1 (T1399: Z17, the one edge rule for membership)
-  "docs/OWNER-RULINGS.md": 408,                                    // his standing rulings, in his words, never shortened (T1177: audit batch 2); like RULINGS.md; +50 (T1195: audit batch 3, the evening's rulings); +9 (T1195: the rulings made after the first draft); +2 (T1177: his release of PR #330 and the away rule); +3 (T1177: Blue Lead, T1243, Strathcona-Westmin); +79 (T1191: docs batch 5, the owner's answers of the night of 11-26/27, five return batches and the single answers); +6 (T1177: his 11-27 walk answers); +7 (T1246: the four city-creek answers); +1 (T1242: the braid loops); +5 (T1250: "Pacific streams now", Buckley Creek, the Columbia and Skagit, the over-50 words); +13 (T1250: the over-50 answers, the Kitimat and Regions 1-2 picks, the three under-closure questions); +1 (T1199: side channels named inside a cut reserve); +1 (T1199 PR 2: the within words); +3 (T679: #12, "derive from data but in 0.10"); +3 (T1259: the Kitsumkalum mouth, his pick B)
-  "pipeline/docs/GOTCHAS.md": 230,                                 // the gotchas (T1177: the audit rulings' entries); the Province's list is its own page; +5 (T1177: the tributary walk, item 6); +4 (T1177: Kootenay's reading, the own stream, Upper Arrow) +4 (T1177: item 7, his Redsand question)
-  "docs/agents/ROADMAP-after-0.9.0.md": 300,                              // the planning chat's live page (PAGE_ROOM: a cap, not its size)
-  "docs/repo-move/OUTSIDE-GIT.md": 235,                            // the repo-move chat's record, until that chat ends
-  "docs/repo-move/PREP.md": 261,                                   // the same
-  // held as they are while 0.10.0 ships from them (planning chat 2026-11-25): one release.md + a short by-hand page after its merge back
-  "docs/runbooks/release-by-hand.md": 495,   // +2 (T1161): "lid open, on power", the line that would have saved 0.10.0 its 8.3 h asleep
-  "docs/runbooks/release-gates-explained.md": 366,
-  "docs/runbooks/release.md": 219,   // +3 (T1161): the same line, with the battery refusal and its flag
-  // long files in an open ticket's folder (the T1140 one is in MARKDOWN_LONG)
-  "docs/app-integration/T1108-files/handoff-2026-11-25-offline-satellite-and-reversible-engine.md": 209,
-};
-
-/** PAGE_LONG entries that are a cap with room under it, not the page's size (a live page another chat keeps). */
-export const PAGE_ROOM = new Set(["docs/agents/ROADMAP-after-0.9.0.md"]);
-
-/** Look-up files: text a program reads or writes, or the book's own words. Not counted in BUDGETS.readingLines and not
- *  held to BUDGETS.page (anyMarkdown still holds them). A prefix ending in "/" is a folder. */
+/** Look-up files: text a program reads or writes, or the book's own words. Held by no line cap (nobody reads one whole).
+ *  A prefix ending in "/" is a folder. */
 export const LOOKUP = [
-  "CHANGELOG.md",                              // written by the release from the commits
+  "CHANGELOG.md",                              // written by the release from the commits; the release keeps its newest versions (T1490)
   "docs/archive/changelog/",                   // the changelog's older versions, moved out by the release (T1493)
+  "docs/app-integration/T1140-files/multi-part-waters.md",   // a record a program printed once (T1140 step 1), read by no one whole
   "tools/curation-review/API.md",                    // generated: tools/curation-review/api_routes.py --write
   "data/LICENSE-ODbL.md",                      // a licence text
   "data/curated/regulations/reference/",       // the book's words, read by the parser
@@ -104,7 +74,7 @@ export const LOOKUP = [
   "pipeline/tests/fixtures/",                  // fixtures
 ];
 const isLookup = (p) => LOOKUP.some((l) => (l.endsWith("/") ? p.startsWith(l) : p === l));
-/** A live chat's restart page: held by BUDGETS.restart each, left out of BUDGETS.readingLines (see there). */
+/** A live chat's restart page: held by BUDGETS.restart each, left out of the reading total. */
 const isRestartPage = (p) => p.startsWith(`${AGENTS_DIR}/restart/`) && /\.md$/i.test(p);
 
 /** A page named for a day (…-2026-11-15.md) is a record of that day: history, which git keeps. */
@@ -125,7 +95,7 @@ const under = (p, dir) => p.startsWith(`${dir}/`);
 /** The lines of a document, as the other guards count them (the trailing newline is no line). */
 export const lineCount = (text) => text.replace(/\n+$/, "").split("\n").length;
 
-const FIX = "cut it, or raise the budget in the same PR with a reason";
+const FIX = "cut it, or split it by subject (the number is never raised for growth)";
 const over = (path, size, unit, max, why) => `${path}: ${size} ${unit}, budget ${max} (${why}): ${FIX}`;
 
 /** The folders that must each hold a README.md: app packages, app/conformance, app/tools, and each pipeline package. */
@@ -138,25 +108,50 @@ export function packageDirs(paths) {
   return [...out].sort();
 }
 
+/** The heading blocks of a markdown text (a `#`-`####` heading starts one; a fenced code block never does): the longest
+ *  one and its title. The lines before the first heading are one block. */
+export function longestEntry(text) {
+  let cur = 0, title = "(the top of the file)", fence = false, best = { lines: 0, title };
+  for (const l of text.replace(/\n+$/, "").split("\n")) {
+    if (/^```/.test(l)) fence = !fence;
+    if (!fence && /^#{1,4} /.test(l)) { if (cur > best.lines) best = { lines: cur, title }; cur = 0; title = l.replace(/^#+ /, "").slice(0, 60); }
+    cur++;
+  }
+  return cur > best.lines ? { lines: cur, title } : best;
+}
+
+/** The repo-wide totals: REPORT-ONLY (T1493): every PR spends them, so they never fail one; CI's summary and the weekly table
+ *  show the trend. Same counting as the old gates: reading = markdown outside the tickets folder, look-up files and restart pages. */
+export function totals(files) {
+  const md = (f) => MARKDOWN.test(f.path);
+  const pages = files.filter((f) => md(f) && !under(f.path, TICKETS_DIR) && !isLookup(f.path));
+  const tree = files.filter((f) => TREE.some((d) => under(f.path, d)));
+  return {
+    readingLines: pages.reduce((n, f) => n + (isRestartPage(f.path) ? 0 : f.lines ?? 0), 0),
+    treeLines: tree.reduce((n, f) => n + (md(f) ? f.lines ?? 0 : 0), 0),
+    treeFiles: tree.length,
+    pictureBytes: tree.reduce((n, f) => n + (PICTURE.test(f.path) ? f.bytes ?? 0 : 0), 0),
+  };
+}
+
 /**
  * Every way the docs are over their budgets, as one sorted list (empty = lean).
  *
- * @param {{ files: { path: string, lines?: number, bytes?: number }[], closedIds: Iterable<string>, kept?: Record<string, string> }} input
- *   files — every tracked path; `lines` for each markdown file, `bytes` for each picture under the docs tree;
- *   closedIds — the ids of closed.tsv; kept — KEPT_ASSETS (picture folders a document or a test still reads);
- *   readmeLong, ticketOver, markdownLong — the exception maps (the tests pass their own)
+ * @param {{ files: { path: string, lines?: number, bytes?: number, entry?: { lines: number, title: string } }[], closedIds: Iterable<string>, kept?: Record<string, string> }} input
+ *   files — every tracked path; `lines` for each markdown file, `entry` (longestEntry) for each LOGS file, `bytes` for each
+ *   picture under the docs tree; closedIds — the ids of closed.tsv; kept — KEPT_ASSETS (picture folders a document or a test
+ *   still reads); workingPages — the one list left (the tests pass their own)
  */
-export function checkSize({ files, closedIds, kept = KEPT_ASSETS, readmeLong = README_LONG, ticketOver = TICKET_OVER, markdownLong = MARKDOWN_LONG,
-                            pageLong = PAGE_LONG, workingPages = WORKING_PAGES, readingBudget = BUDGETS.readingLines[0] }) {
+export function checkSize({ files, closedIds, kept = KEPT_ASSETS, workingPages = WORKING_PAGES, logs = LOGS }) {
   if (!Array.isArray(files) || !files.length) throw new Error("checkSize needs the tracked files: never \"no files to check\"");
   const problems = [];
   const byPath = new Map(files.map((f) => [f.path, f]));
   const lines = (p) => byPath.get(p)?.lines ?? 0;
   const [B, why] = [(k) => BUDGETS[k][0], (k) => BUDGETS[k][1]];
+  const isLogged = (p) => logs.some((l) => (l.endsWith("/") ? p.startsWith(l) : p === l));
 
   // required reading
-  const reading = [["README.md", "readme"], [`${AGENTS_DIR}/START-HERE.md`, "startHere"], ["AGENTS.md", "agents"],
-                   [`${AGENTS_DIR}/STATUS.md`, "status"], [`${DOCS_DIR}/app-integration/decisions.md`, "decisions"]];
+  const reading = [["README.md", "readme"], [`${AGENTS_DIR}/START-HERE.md`, "startHere"], ["AGENTS.md", "agents"], [`${AGENTS_DIR}/STATUS.md`, "status"]];
   for (const [p, k] of reading) {
     if (!byPath.has(p)) problems.push(`${p}: not tracked, but its budget (${k}) names it: fix the path in BUDGETS' reading list`);
     else if (lines(p) > B(k)) problems.push(over(p, lines(p), "lines", B(k), why(k)));
@@ -168,50 +163,33 @@ export function checkSize({ files, closedIds, kept = KEPT_ASSETS, readmeLong = R
   // a README under app/ or pipeline/ is short unless it is listed; a package has one
   for (const f of files) {
     if (base(f.path) !== "README.md" || !/^(app|pipeline)\//.test(f.path)) continue;
-    const max = readmeLong[f.path] ?? B("subReadme");
-    if (f.lines > max) problems.push(over(f.path, f.lines, "lines", max, why("subReadme")));
-  }
-  for (const [p, max] of Object.entries(readmeLong)) {
-    if (!byPath.has(p)) problems.push(`README_LONG lists ${p}, which is not tracked: take it off the list`);
-    else if (lines(p) <= B("subReadme")) problems.push(`README_LONG lists ${p}, now ${lines(p)} lines (within ${B("subReadme")}): take it off the list`);
-    else if (max < B("subReadme")) problems.push(`README_LONG lists ${p} at ${max}, under the general budget ${B("subReadme")}: take it off the list`);
+    if (f.lines > B("subReadme")) problems.push(over(f.path, f.lines, "lines", B("subReadme"), why("subReadme")));
   }
   for (const dir of packageDirs(files.map((f) => f.path)))
     if (!byPath.has(`${dir}/README.md`)) problems.push(`${dir}: no README.md: every app package and pipeline package says what it is in a README.md (at most ${B("subReadme")} lines)`);
 
-  // an open ticket is short; the ones over today are held where they are
+  // an open ticket is short, no exception: its history goes to Tnnn-files/ pages
   const tickets = files.filter((f) => f.path.startsWith(`${TICKETS_DIR}/`) && /^T\d+[a-z]?-.*\.md$/.test(base(f.path)) && f.path.split("/").length === TICKETS_DIR.split("/").length + 1);
-  for (const t of tickets) {
-    const max = ticketOver[base(t.path)] ?? B("ticket");
-    if (t.lines > max) problems.push(over(t.path, t.lines, "lines", max, why("ticket")));
-  }
-  for (const [name, max] of Object.entries(ticketOver)) {
-    const t = tickets.find((x) => base(x.path) === name);
-    if (!t) problems.push(`TICKET_OVER lists ${name}, which is not an open ticket file: take it off the list`);
-    else if (t.lines <= B("ticket")) problems.push(`TICKET_OVER lists ${name}, now ${t.lines} lines (within ${B("ticket")}): take it off the list`);
-    else if (max > t.lines && max !== B("ticket")) problems.push(`TICKET_OVER holds ${name} at ${max} but it is ${t.lines} lines: lower the entry to ${t.lines} (it only shrinks)`);
-  }
+  for (const t of tickets) if (t.lines > B("ticket")) problems.push(over(t.path, t.lines, "lines", B("ticket"), why("ticket")));
 
-  // no markdown file anywhere is huge unless it is listed
-  for (const f of files) {
-    if (!MARKDOWN.test(f.path)) continue;
-    const max = markdownLong[f.path] ?? B("anyMarkdown");
-    if (f.lines > max) problems.push(over(f.path, f.lines, "lines", max, why("anyMarkdown")));
-  }
-  for (const [p, max] of Object.entries(markdownLong)) {
-    if (!byPath.has(p)) problems.push(`MARKDOWN_LONG lists ${p}, which is not tracked: take it off the list`);
-    else if (lines(p) <= B("anyMarkdown")) problems.push(`MARKDOWN_LONG lists ${p}, now ${lines(p)} lines (within ${B("anyMarkdown")}): take it off the list`);
-    else if (max < B("anyMarkdown")) problems.push(`MARKDOWN_LONG lists ${p} at ${max}, under the general budget ${B("anyMarkdown")}: take it off the list`);
-  }
+  // no markdown file is huge: a look-up file (a program's) has no cap; a log splits by subject before it gets here
+  for (const f of files)
+    if (MARKDOWN.test(f.path) && !isLookup(f.path) && f.lines > B("anyMarkdown")) problems.push(over(f.path, f.lines, "lines", B("anyMarkdown"), why("anyMarkdown")));
+
+  // growing logs: each is tracked, and no entry is long
+  for (const p of logs.filter((l) => !l.endsWith("/")))
+    if (!byPath.has(p)) problems.push(`LOGS lists ${p}, which is not tracked: take it off the list`);
+  for (const l of logs.filter((l) => l.endsWith("/")))
+    if (!files.some((f) => f.path.startsWith(l))) problems.push(`LOGS lists ${l}, which holds no tracked file: take it off the list`);
+  for (const f of files)
+    if (isLogged(f.path) && MARKDOWN.test(f.path) && f.entry && f.entry.lines > B("logEntry"))
+      problems.push(`${f.path}: the entry "${f.entry.title}" is ${f.entry.lines} lines, budget ${B("logEntry")} (${why("logEntry")}): add sub-headings, or split the page by subject`);
 
   // (the second cut) the standards outside the tickets folder: one page per subject, no dated pages, no ticket working pages
   const pages = files.filter((f) => MARKDOWN.test(f.path) && !under(f.path, TICKETS_DIR) && !isLookup(f.path));
-  const ownBudget = new Set([...reading.map(([p]) => p), ...Object.keys(readmeLong)]);
+  const ownBudget = new Set([...reading.map(([p]) => p), ]);
   for (const f of pages) {
-    if (!ownBudget.has(f.path) && !(f.path in markdownLong)) {   // a MARKDOWN_LONG file holds its budget there
-      const max = pageLong[f.path] ?? B("page");
-      if (f.lines > max) problems.push(over(f.path, f.lines, "lines", max, why("page")));
-    }
+    if (!ownBudget.has(f.path) && !isLogged(f.path) && f.lines > B("page")) problems.push(over(f.path, f.lines, "lines", B("page"), why("page")));
     if (!under(f.path, DOCS_DIR)) continue;
     const rel = f.path.slice(DOCS_DIR.length + 1);
     if (TICKET_FOLDER.test(rel)) continue;   // a ticket's own file, in its folder
@@ -219,21 +197,10 @@ export function checkSize({ files, closedIds, kept = KEPT_ASSETS, readmeLong = R
     if (TICKET_KEYED.test(rel) && !workingPages[f.path])
       problems.push(`${f.path}: a ticket's page outside its ticket's folder: put it in Tnnn-files/ (it goes when the ticket closes), fold it into the ticket, or list it in WORKING_PAGES with why it stays`);
   }
-  for (const [p, max] of Object.entries(pageLong)) {
-    if (!byPath.has(p)) problems.push(`PAGE_LONG lists ${p}, which is not tracked: take it off the list`);
-    else if (lines(p) <= B("page")) problems.push(`PAGE_LONG lists ${p}, now ${lines(p)} lines (within ${B("page")}): take it off the list`);
-    else if (max > lines(p) && !PAGE_ROOM.has(p)) problems.push(`PAGE_LONG holds ${p} at ${max} but it is ${lines(p)} lines: lower the entry to ${lines(p)} (it only shrinks)`);
-  }
   for (const p of Object.keys(workingPages)) if (!byPath.has(p)) problems.push(`WORKING_PAGES lists ${p}, which is not tracked: take it off the list`);
-  const readingLines = pages.reduce((n, f) => n + (isRestartPage(f.path) ? 0 : f.lines ?? 0), 0);
-  if (readingLines > readingBudget) problems.push(over("markdown outside the tickets folder", readingLines, "lines", readingBudget, why("readingLines")));
 
-  // totals for the docs tree
-  const tree = files.filter((f) => TREE.some((d) => under(f.path, d)));
-  const mdLines = tree.reduce((n, f) => n + (MARKDOWN.test(f.path) ? f.lines ?? 0 : 0), 0);
-  const pics = tree.reduce((n, f) => n + (PICTURE.test(f.path) ? f.bytes ?? 0 : 0), 0);
-  if (mdLines > B("treeLines")) problems.push(over(`${TREE.join(" + ")}`, mdLines, "tracked markdown lines", B("treeLines"), why("treeLines")));
-  if (tree.length > B("treeFiles")) problems.push(over(`${TREE.join(" + ")}`, tree.length, "tracked files", B("treeFiles"), why("treeFiles")));
+  // the one total that gates: pictures live in git forever
+  const { pictureBytes: pics } = totals(files);
   if (pics > B("treePictureBytes")) problems.push(over(`${TREE.join(" + ")}`, pics, "bytes of pictures", B("treePictureBytes"), why("treePictureBytes")));
 
   // a ticket-keyed picture/data folder of a closed ticket is deleted with the ticket (ledger.mjs --archive), unless kept
@@ -284,7 +251,10 @@ export function readTree(repoRoot) {
   for (const path of listed) {
     const full = join(repoRoot, path);
     try {
-      if (MARKDOWN.test(path)) files.push({ path, lines: lineCount(readFileSync(full, "utf8")) });
+      if (MARKDOWN.test(path)) {
+        const text = readFileSync(full, "utf8");
+        files.push(isLog(path) ? { path, lines: lineCount(text), entry: longestEntry(text) } : { path, lines: lineCount(text) });
+      }
       else if (PICTURE.test(path) && TREE.some((d) => under(path, d))) files.push({ path, bytes: statSync(full).size });
       else files.push({ path });
     } catch (e) {
@@ -303,29 +273,22 @@ export function checkRepo(repoRoot) {
   return [...checkSize({ files, closedIds }), ...kept].sort();
 }
 
-/** Today's sizes, as the numbers and maps to paste into BUDGETS / the exception maps (+10% headroom on the totals). */
+/** Today's sizes: the report-only totals, then each log's longest entry and every page near its cap (no number to paste). */
 export function measure(repoRoot) {
   const files = readTree(repoRoot);
-  const tree = files.filter((f) => TREE.some((d) => under(f.path, d)));
-  const mdLines = tree.reduce((n, f) => n + (MARKDOWN.test(f.path) ? f.lines : 0), 0);
-  const pics = tree.reduce((n, f) => n + (PICTURE.test(f.path) ? f.bytes : 0), 0);
-  const plus = (n) => Math.ceil(n * 1.1);
-  const pages = files.filter((f) => MARKDOWN.test(f.path) && !under(f.path, TICKETS_DIR) && !isLookup(f.path));
-  const reading = pages.reduce((n, f) => n + (isRestartPage(f.path) ? 0 : f.lines), 0);
-  const own = new Set(["README.md", "AGENTS.md", `${AGENTS_DIR}/START-HERE.md`, `${AGENTS_DIR}/STATUS.md`, `${DOCS_DIR}/app-integration/decisions.md`]);
-  const long = pages.filter((f) => f.lines > BUDGETS.page[0] && !own.has(f.path) && !(f.path in MARKDOWN_LONG) && !(base(f.path) === "README.md" && /^(app|pipeline)\//.test(f.path)));
-  const out = [`readingLines: [${Math.ceil(reading * 1.05)}, …]   // today ${reading}`, "PAGE_LONG = {", ...long.map((f) => `  "${f.path}": ${PAGE_ROOM.has(f.path) ? PAGE_LONG[f.path] ?? f.lines : f.lines},   // + the reason it stays long`), "}", `treeLines: [${plus(mdLines)}, …]   // today ${mdLines}`, `treeFiles: [${plus(tree.length)}, …]   // today ${tree.length}`,
-               `treePictureBytes: [${plus(pics)}, …]   // today ${pics}`, "README_LONG = {"];
-  for (const f of files.filter((f) => base(f.path) === "README.md" && /^(app|pipeline)\//.test(f.path) && f.lines > BUDGETS.subReadme[0]))
-    out.push(`  "${f.path}": ${plus(f.lines)},   // ${f.lines}`);
-  out.push("}", "TICKET_OVER = {");
-  for (const f of files.filter((f) => f.path.startsWith(`${TICKETS_DIR}/`) && /^T\d+[a-z]?-.*\.md$/.test(base(f.path)) && f.lines > BUDGETS.ticket[0]))
-    out.push(`  "${base(f.path)}": ${f.lines},`);
-  out.push("}", "MARKDOWN_LONG = {");
-  for (const f of files.filter((f) => MARKDOWN.test(f.path) && f.lines > BUDGETS.anyMarkdown[0])) out.push(`  "${f.path}": ${plus(f.lines)},   // ${f.lines}`);
-  out.push("}");
+  const t = totals(files);
+  const out = [`readingLines ${t.readingLines}, treeLines ${t.treeLines}, treeFiles ${t.treeFiles}, pictureBytes ${t.pictureBytes} (report only; only pictures gate)`, "growing logs (longest entry / budget " + BUDGETS.logEntry[0] + "; file lines / " + BUDGETS.anyMarkdown[0] + "):"];
+  for (const f of files.filter((f) => f.entry)) out.push(`  ${f.path}: ${f.entry.lines} "${f.entry.title}"; ${f.lines}`);
+  out.push(`longest README under app/ or pipeline/ (cap ${BUDGETS.subReadme[0]}):`);
+  for (const f of files.filter((f) => base(f.path) === "README.md" && /^(app|pipeline)\//.test(f.path)).sort((x, y) => y.lines - x.lines).slice(0, 3)) out.push(`  ${f.path}: ${f.lines}`);
   return out.join("\n");
 }
+
+/** The one-line trend CI prints (and writes to $GITHUB_STEP_SUMMARY): never a failure. */
+export const trendLine = (repoRoot) => {
+  const t = totals(readTree(repoRoot));
+  return `docs totals (report only): reading ${t.readingLines} lines, tree ${t.treeLines} lines in ${t.treeFiles} files, pictures ${t.pictureBytes} bytes`;
+};
 
 const isMain = process.argv[1] && new URL(import.meta.url).pathname === process.argv[1];
 if (isMain) {
@@ -335,5 +298,8 @@ if (isMain) {
     const problems = checkRepo(repoRoot);
     if (problems.length) { console.error(`✗ the docs are over their size budgets (T1081):\n  ${problems.join("\n  ")}`); process.exit(1); }
     console.log("✓ the docs are within their size budgets");
+    const trend = trendLine(repoRoot);
+    console.log(trend);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${trend}\n`);
   }
 }

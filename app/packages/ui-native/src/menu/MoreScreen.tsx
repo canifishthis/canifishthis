@@ -178,9 +178,9 @@ function DataBlock({ vm, palette, sync, onSync }: { vm: MoreVM["data"]; palette:
             (T703) beside it its NAME while all is well — the table below says every age — and its state in words only when
             it asks something (checking, downloading, a failure, a newer release) */}
         {sync && (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingLeft: GUTTER, paddingTop: SPACE.s2 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingLeft: GUTTER, paddingRight: GUTTER, paddingTop: SPACE.s2 }}>
             <SyncButton palette={palette} sync={sync} onPress={onSync} bare />
-            <Text testID="more-sync-label" numberOfLines={2} style={{ ...TYPE.small, color: palette.sub, flex: 1 }}>{syncRowWords(sync)}</Text>
+            <Text testID="more-sync-label" style={{ ...TYPE.small, color: palette.sub, flex: 1 }}>{syncRowWords(sync)}</Text>
           </View>
         )}
         {/* (T703) only what the table does not say: a release this app cannot use, a download (when there is no sync button

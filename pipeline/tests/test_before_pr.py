@@ -57,8 +57,9 @@ def test_one_line_with_both_exit_codes_and_a_failure_fails():
 
 def test_it_runs_the_whole_suites_through_heavy_sh():
     text = SCRIPT.read_text()
-    assert ('app_cmd=("${app_env[@]}" bash scripts/heavy.sh "before-pr-app-$here" 30 -- pnpm -C app exec vitest '
-            'run)') in text
+    # (T1493 A item 4) through the one-rerun tool, as CI's legs: never a plain `vitest run`
+    assert ('app_cmd=("${app_env[@]}" bash scripts/heavy.sh "before-pr-app-$here" 30 -- node '
+            'app/tools/vitest-rpc-rerun.mjs)') in text
     # (T1384) the app suite takes any free slot unless BEFORE_PR_APP_LOCK pins one
     assert 'else app_env=(env -u HEAVY_LOCK); fi' in text and 'heavy-job-2.lock' not in text
     assert ('tier_cmd=(bash scripts/heavy.sh "before-pr-tier-$here" 30 -- bash scripts/pytest-chunked.sh --jobs 3 -- -q -m '
@@ -67,13 +68,15 @@ def test_it_runs_the_whole_suites_through_heavy_sh():
     assert os.access(SCRIPT, os.X_OK)
 
 
-def test_the_app_suite_takes_half_the_cores_on_a_laptop():
+def test_the_app_suite_takes_a_third_of_the_cores_fewer_under_load():
     """(T1041) with cores - 1 workers the whole suite exited 1 with every test passed when other lanes shared the Mac
-    ("[vitest-worker]: Timeout calling onTaskUpdate", L21/L22/L23 2026-11-23); half the cores ran clean under the same
-    load and heavier. CI keeps its 2. Mutation: back to the default (`{}` off CI) -> fails."""
+    ("[vitest-worker]: Timeout calling onTaskUpdate", L21/L22/L23 2026-11-23). (T1493 B1) half the cores did the same with
+    two gates side by side: a third, and fewer under load (cores minus the 1-minute load average, at least 2). CI keeps its
+    2. Mutation: back to the default (`{}` off CI) -> fails."""
     text = (Path(REPO_ROOT) / "app" / "vitest.config.ts").read_text()
-    assert "maxWorkers: process.env.CI ? 2 : Math.max(2, Math.floor(availableParallelism() / 2))," in text
-    assert 'import { availableParallelism } from "node:os";' in text
+    assert "maxWorkers: workers()," in text and "if (process.env.CI) return 2;" in text
+    assert "return Math.min(Math.max(2, Math.floor(cores / 3)), Math.max(2, Math.floor(cores - loadavg()[0]!)));" in text
+    assert 'import { availableParallelism, loadavg } from "node:os";' in text
     assert "dangerouslyIgnoreUnhandledErrors" not in text            # an unhandled error still fails the run
 
 

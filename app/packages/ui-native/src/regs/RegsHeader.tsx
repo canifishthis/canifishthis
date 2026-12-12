@@ -16,12 +16,12 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { WORDS, type ClassBadgeVM, type HeaderVM, type SunDay, type Tab } from "@app/core";
-import { CAPPED_SCALE, TYPE } from "../type";
+import { CAPPED_SCALE, LABEL_PROPS, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
 import { WaterTitle } from "../WaterFrame";
-import { GUTTER, type Palette } from "../theme";
+import { GUTTER, SPACE, type Palette } from "../theme";
 import { RegsPress } from "./RegsPress";
-import { Chip, ChipBar } from "../Chip";
+import { Chip } from "../Chip";
 import { Icon } from "../icons";
 import { CoachSpot, useCoachTarget } from "../CoachMarks";
 import { headerDotTone } from "@app/core";
@@ -71,31 +71,51 @@ export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, si
    *  desktop the side column draws it under its pill); null: nothing drawn */
   sun?: SunDay | null;
 }) {
-  const [dateInset, setDateInset] = useState(6);   // (T878) until the pill has laid out: its padding (the column's edge)
+  // (T45) the desktop: the day and the tabs are the side column's; the header keeps the name, the class line, the part and the parts line
+  if (side) return (
+    <View testID="regs-header" style={{ backgroundColor: palette.card, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
+      <WaterTitle name={h.name} palette={palette} source={nameSource} />
+      {h.classed && <ClassLine b={h.classed} palette={palette} onTerm={onTerm} />}
+      {!!h.place && <Place place={h.place} palette={palette} />}
+      {h.others && <PartsOthers words={h.others} palette={palette} onParts={onParts} />}
+    </View>
+  );
+  // (T1494, owner 2026-12-10 "C: plain day line, underlined") THE PAGE TOP, in one order: the name, the part right under it in
+  // ink (the two read as one title), the class line, the day as one plain line (the picker) with the sun times at its right,
+  // the line to the other parts, then the four tabs on one line, the picked one underlined
   return (
     <View testID="regs-header" style={{ backgroundColor: palette.card, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
-      {/* THE NAME ROW is the water frame's (T44): the same box on every view of the water, the pill in it */}
-      <WaterTitle name={h.name} palette={palette} source={nameSource}>
-        {!side && <DatePill h={h} palette={palette} onDate={onDate} onDateInset={setDateInset} />}
-      </WaterTitle>
-      {/* the name row's right padding (8) + the date's inset in the pill (measured whether or not the sun has come yet: the
-          point is read after the pill has laid out, and a layout fires once) */}
-      {/* (T1004, owner 2026-11-22: "right under the water body name in the white space there") the class line sits under the name,
-          in the slack left of the sun times (alone when there are none: the desktop's side column, a day not read yet) */}
-      {!side && !!sun && h.classed ? (
-        <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
-          <View style={{ flex: 1 }}>{h.classed && <ClassLine b={h.classed} palette={palette} onTerm={onTerm} />}</View>
-          <SunLine sun={sun} palette={palette} align="end" dateInset={8 + dateInset} />
-        </View>
-      ) : (<>
-        {!side && !!sun && <SunLine sun={sun} palette={palette} align="end" dateInset={8 + dateInset} />}
-        {h.classed && <ClassLine b={h.classed} palette={palette} onTerm={onTerm} />}
-      </>)}
-      {/* (T878) no place label (a water of one part, Babine Lake — Main Body): no empty slot under the name */}
-      {!!h.place && <Place place={h.place} palette={palette} />}
+      <WaterTitle name={h.name} palette={palette} source={nameSource} />
+      {!!h.place && <Place place={h.place} palette={palette} ink />}
+      {h.classed && <ClassLine b={h.classed} palette={palette} onTerm={onTerm} />}
+      <DayLine h={h} palette={palette} onDate={onDate} sun={sun} />
       {/* (T1140) where other parts of the water have other rules, the line to the list of them */}
       {h.others && <PartsOthers words={h.others} palette={palette} onParts={onParts} />}
-      {!side && <TabRow h={h} tabs={tabs} palette={palette} onTab={onTab} />}
+      <TabRow h={h} tabs={tabs} palette={palette} onTab={onTab} />
+    </View>
+  );
+}
+
+/**
+ * (T1494 C) THE DAY LINE, the picker: the status dot, "Today, Dec 10" and the set's chevron in the accent, plain (no frame),
+ * the day's sun times at the line's right (they drop under the day when the line is too narrow). One 44 px press that asks
+ * "Which day?" (T49), as the date pill did.
+ */
+export function DayLine({ h, palette, onDate, sun }: { h: HeaderVM; palette: Palette; onDate: () => void; sun: SunDay | null }) {
+  const dot = toneColour(palette, headerDotTone(h.dot));
+  return (
+    <View testID="regs-day-line" style={{ paddingHorizontal: GUTTER, flexDirection: "row", flexWrap: "wrap", alignItems: "center",
+                                          justifyContent: "space-between", columnGap: SPACE.s2 }}>
+      <CoachSpot k="regs:date">
+        <RegsPress testID="regs-date" onPress={onDate} accessibilityRole="button" accessibilityLabel={h.dateAria} box={{ w: 44, h: 44 }}
+                   style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
+          <View testID="regs-dot" style={{ width: 8, height: 8, backgroundColor: dot }} />
+          <Text maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.metaHeavy, { color: palette.accent }]}>{WORDS.DAY_LINE(h.dayWord, h.date)}</Text>
+          <Icon name="expand" colour={palette.accent} size={16} />
+        </RegsPress>
+      </CoachSpot>
+      {/* the sun beside the day, outside its press: said as its own sentence, never swallowed by the day's label */}
+      {sun && <SunLine sun={sun} palette={palette} align="start" inline />}
     </View>
   );
 }
@@ -133,7 +153,9 @@ export function ClassLine({ b, palette, onTerm }: { b: ClassBadgeVM; palette: Pa
  * so it never takes width from the name (a column as wide as the line cost a long name a line at 360 px). In the desktop
  * side column, under the pill there, its icon under the pill's dot (`align` "start").
  */
-export function SunLine({ sun, palette, align, dateInset = 14 }: { sun: SunDay; palette: Palette; align: "start" | "end";
+export function SunLine({ sun, palette, align, dateInset = 14, inline = false }: { sun: SunDay; palette: Palette; align: "start" | "end";
+                                                                   /** (T1494) in the day line, beside the day: no margins of its own */
+                                                                   inline?: boolean;
                                                                    /** "end": the date's right edge from the row's (px) */
                                                                    dateInset?: number }) {
   const words = [TYPE.metaSemi, { lineHeight: 14.98, color: palette.sub }];
@@ -152,9 +174,9 @@ export function SunLine({ sun, palette, align, dateInset = 14 }: { sun: SunDay; 
   );
   return (
     <View testID="regs-sun" accessible accessibilityLabel={sun.aria}
-          style={{ flexDirection: "row", alignItems: "center", gap: 3, alignSelf: align === "end" ? "flex-end" : "flex-start",
+          style={{ flexDirection: "row", alignItems: "center", gap: 3, alignSelf: inline ? "center" : align === "end" ? "flex-end" : "flex-start",
                    // "end": tucked up into the name row's slack under the date
-                   ...(align === "end" ? { marginRight: dateInset, marginTop: -4, marginBottom: 4 }
+                   ...(inline ? {} : align === "end" ? { marginRight: dateInset, marginTop: -4, marginBottom: 4 }
                                        : { marginLeft: 6, marginTop: -6 }) }}>
       {body}
     </View>
@@ -201,9 +223,11 @@ export function DatePill({ h, palette, onDate, onDateInset }: { h: HeaderVM; pal
  * cut to one line); the measuring twin lays out again at the new size and the fit re-runs on its new height.
  */
 /** The part's place row; (T367) also the Conditions view's, under its name, so both views say where alike. */
-export function Place({ place, palette, coach: coachKey = "regs:place" }: { place: HeaderVM["place"]; palette: Palette;
+export function Place({ place, palette, coach: coachKey = "regs:place", ink = false }: { place: HeaderVM["place"]; palette: Palette;
                                                                           /** the walkthrough's key (null: none) */
-                                                                          coach?: string | null }) {
+                                                                          coach?: string | null;
+                                                                          /** (T1494) in ink, read with the name as one title (the Rules page top) */
+                                                                          ink?: boolean }) {
   const [measured, setMeasured] = useState<number | null>(null);
   const [measuredLabel, setMeasuredLabel] = useState<number | null>(null);
   const scale = useCappedScale();
@@ -220,7 +244,7 @@ export function Place({ place, palette, coach: coachKey = "regs:place" }: { plac
   return (
     <View ref={coach} collapsable={false} style={{ paddingLeft: GUTTER, paddingRight: 12, paddingBottom: 6, marginTop: -2 }}>
       <Text testID="regs-place" numberOfLines={lines} accessibilityLabel={place?.aria ?? place?.full} maxFontSizeMultiplier={CAPPED_SCALE}
-            style={[TYPE.metaSemi, { height: lh * lines, color: palette.sub }]}>{shown}</Text>
+            style={[TYPE.metaSemi, { height: lh * lines, color: ink ? palette.ink : palette.sub }]}>{shown}</Text>
       {place && (
         // the measuring twin: the full label at the same width, invisible (react-native-web has no onTextLayout)
         <Text aria-hidden pointerEvents="none" onLayout={(e) => setMeasured(e.nativeEvent.layout.height)} maxFontSizeMultiplier={CAPPED_SCALE}
@@ -291,17 +315,31 @@ export function SectionList({ h, tabs, palette, onTab }: { h: HeaderVM; tabs: Ta
  */
 export const TAB_BOX = { w: 28, h: 34 } as const;
 
+/**
+ * (T1494, owner 2026-12-10 "C: underlined tabs", first tab "Keep") THE FOUR TABS ON ONE LINE at 360 px and large text: plain
+ * words, each a quarter of the row (a page with fewer tabs keeps the same places: a closed water lists Keep alone), each a
+ * 44 px press, a thick ink bar under the picked one (its words in ink, the others in the secondary colour). One label line
+ * each, whole (`LABEL_PROPS`): the tabs grow from their words' width, so a long word is never cut (T1201); a lone tab (a
+ * closed page's Keep) keeps a quarter of the row, never the whole of it.
+ */
+const TAB_SHARE = "25%";
 function TabRow({ h, tabs, palette, onTab }: { h: HeaderVM; tabs: TabSource; palette: Palette; onTab: (t: Tab) => void }) {
   const selected = useSyncExternalStore(tabs.subscribe, tabs.getTab, tabs.getTab);
   const coach = useCoachTarget("regs:tabs");   // (T293) the walkthrough: Gear, Methods, Licence
   return (
-    // (T40) the row wraps: at 2× text the four tabs are wider than a phone (one row at 1×, as before)
-    // (T1372 D, UI-SPEC 6.10) the lower of the two stacked bars: toggle chips on `wash`, no underline (the view strip above keeps the
-    // one accent underline)
-    <ChipBar palette={palette} viewRef={coach} role="tablist" label={WORDS.TABS_LABEL}>
-      {h.tabs.map((t) => (
-        <Chip key={t.tab} palette={palette} look="toggle" role="tab" label={t.label} on={t.tab === selected} onPress={() => onTab(t.tab)} />
-      ))}
-    </ChipBar>
+    <View ref={coach} collapsable={false} testID="regs-tabs" accessibilityRole="tablist" accessibilityLabel={WORDS.TABS_LABEL}
+          style={{ flexDirection: "row", paddingHorizontal: GUTTER, marginTop: SPACE.s1 }}>
+      {h.tabs.map((t) => {
+        const on = t.tab === selected;
+        return (
+          <RegsPress key={t.tab} testID={`regs-tab:${t.tab}`} accessibilityRole="tab" aria-selected={on} accessibilityLabel={t.label}
+                     onPress={() => onTab(t.tab)} box={{ w: 44, h: 44 }}
+                     style={{ ...(h.tabs.length === 1 ? { width: TAB_SHARE } : { flexGrow: 1 }), minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: SPACE.s1,
+                              borderBottomWidth: 3, borderBottomColor: on ? palette.ink : palette.card }}>
+            <Text {...LABEL_PROPS} style={[TYPE.metaHeavy, { color: on ? palette.ink : palette.sub }]}>{t.label}</Text>
+          </RegsPress>
+        );
+      })}
+    </View>
   );
 }

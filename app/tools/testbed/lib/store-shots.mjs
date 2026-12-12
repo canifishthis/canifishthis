@@ -104,7 +104,7 @@ export const SCENES = {
   '06-search': async (h) => { await h.toMap(); await h.camera(FRASER_VALLEY); await wait(h, 6000);
     h.flow('search', { Q: 'Vedder' }); await wait(h, 4000); h.flow('hide-keyboard'); await wait(h, 1500); return capture(h, '06-search', { map: 'covered' }); },
   '18-regs-trout': async (h) => { await h.openWater('Vedder River', 'regs'); await wait(h, 4000);
-    h.flow('tap-text', { TEXT: 'What you can keep' }); await wait(h, 2500);
+    h.flow('tap-text', { TEXT: 'Keep' }); await wait(h, 2500);
     h.flow('scroll-to', { TEXT: 'Species and limits' }); h.flow('nudge-up'); await wait(h, 1500); return capture(h, '18-regs-trout', { map: false }); },
   // 21 Conditions: a river's chart with the forecast, and the Conditions map (the day tiles at its foot)
   '11-cond-chart': async (h) => { await h.openWater('Coquitlam River', 'conditions'); await wait(h, 9000);

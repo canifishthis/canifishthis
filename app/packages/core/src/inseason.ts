@@ -360,7 +360,9 @@ export function inSeasonDates(from: string | null, to: string | null): string | 
 export const INSEASON_WORDS = {
   /** (T1031 item 3) the notice's page, as its Source line names it (`tabSources.inSeasonSourcesOf`) */
   source: `${SOURCE_AUTHORITIES.inseason.name} ↗`,
-  see: "see",
+  /** (T1513, owner 2026-12-10 "A: Hide/Show at right") the one notice box's open / close words, at its header's right */
+  show: "Show",
+  hide: "Hide",
   /** (T518) where on the page's water a change covering only part of it applies (`inSeasonWhere`) */
   where: (where: string) => `Where: ${where}`,
   informational: "Shown as posted; the answers on this page do not include it yet.",
@@ -370,7 +372,7 @@ export const INSEASON_WORDS = {
   /** (T1167) a dated notice in the lead days before its first day: its banner's head word */
   upcoming: "Upcoming in-season change",
   inForce: "In-season change",
-  /** (T1167) the several notices' line counts the upcoming ones: "3 in-season changes (1 upcoming) · see" */
+  /** (T1167) the several notices' line counts the upcoming ones: "3 in-season changes (1 upcoming)" */
   upcomingCount: (n: number) => `${n} upcoming`,
   /** (T1167, "Banner only, but louder") the Keep strip's status line while a notice is in force on the page: the answer
    *  stays the book's, and points at the notice above it */
@@ -419,22 +421,23 @@ export function inSeasonLineTone(banners: readonly InSeasonBannerVM[]): { readon
 
 /**
  * (T472, owner 2026-11-07) THE COLLAPSED LINE of a page's in-season changes, drawn just above the species table: one change
- * says its head ("In-season change (since May 16, 2025) · see"), several say how many ("3 in-season changes · see").
+ * says its head ("In-season change (since May 16, 2025)"), several say how many ("3 in-season changes"). (T1513) No
+ * "· see" stub: the box's own "Show" / "Hide" says what a press does.
  * The full notices open under it on a press. Nothing in effect: null.
  */
 export function inSeasonSummary(banners: readonly InSeasonBannerVM[]): string | null {
   if (!banners.length) return null;
   if (banners.length === 1) {
     const b = banners[0]!;
-    return `${b.mark ? `${b.mark} · ` : ""}${b.head} · ${INSEASON_WORDS.see}`;
+    return `${b.mark ? `${b.mark} · ` : ""}${b.head}`;
   }
-  // (T694) "3 in-season changes (1 new, 1 updated) · see"; (T1167) "(1 new, 1 upcoming)"
+  // (T694) "3 in-season changes (1 new, 1 updated)"; (T1167) "(1 new, 1 upcoming)"
   const n = (m: string) => banners.filter((b) => b.mark === m).length;
   const marks = [[n(INSEASON_WORDS.marks.new), "new"], [n(INSEASON_WORDS.marks.updated), "updated"]] as const;
   const soon = banners.filter((b) => b.phase === "upcoming").length;
   const said = [...marks.filter(([k]) => k > 0).map(([k, w]) => `${k} ${w}`),
                 ...(soon ? [INSEASON_WORDS.upcomingCount(soon)] : [])].join(", ");
-  return `${banners.length} in-season changes${said ? ` (${said})` : ""} · ${INSEASON_WORDS.see}`;
+  return `${banners.length} in-season changes${said ? ` (${said})` : ""}`;
 }
 
 /** (T694) `mark`: the notice is unread on this device, as it arrived (core `inboxMark`) */

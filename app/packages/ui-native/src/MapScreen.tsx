@@ -8,10 +8,13 @@
  */
 import { useCoachTarget } from "./CoachMarks";
 import type { SectionKey } from "@app/core";
-import { useState, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { LAB_ON, MAP_GEOMETRY, Map, type Camera, type MapProps, type TileEndpoints } from "@app/map";
 import { DeveloperModal } from "./DeveloperModal";
+import { useHeldStep } from "./heldMap";
+import { PausedMap } from "./PausedMap";
+import { MapTopContext } from "./shell/FootLine";
 import { ModalBack } from "./ModalBack";
 import type { MenuInfo } from "./menu/MenuHost";
 import { mapError, useBackLayer, useLayoutClass, type MyLocation } from "@app/ui";
@@ -24,8 +27,10 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
                             onLayers, onLongPress, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onMoved, onMapPoint,
                             highlight, inSeason, marker, pins, status, standing, lakes, salmon, method, issue, halves, runs, gauges, onVisible, onDepthFine, onError,
                             fit, basemap, onImageryError, corridors, stretch, water, waterLine, selection, focus, near, marks, onPressMark, spots,
-                            insetTop = 0, insetBottom = 0, insetLeft = 0, onRegion, corner, cornerButton, me = null, developer, onDrawn, lookKey, onLookDrawn }: {
+                            insetTop = 0, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, corner, cornerButton, me = null, developer, onDrawn, lookKey, onLookDrawn, compact = false }: {
   at: TileEndpoints; palette: Palette; theme: string; view: string;
+  /** (T1537) a small map (the water page's Map view): while the map is held it says only "paused" (`PausedMap` `compact`) */
+  compact?: boolean;
   groups?: Record<string, boolean>;
   /** Layers this view does not draw — see `hiddenLayers`. Not a user toggle. */
   hide?: readonly string[];
@@ -114,6 +119,8 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   insetTop?: number;
   /** (T275) the foot block over the map, px: the credits and scale sit above it (MapProps.insetBottom). */
   insetBottom?: number;
+  /** (T1532) the part of the foot under its floating line, px: the credits row stands above it (MapProps.creditsBottom) */
+  creditsBottom?: number;
   /** (T856) the desktop's see-through nav rail floats over the map's left edge: the corner starts clear of it, px */
   insetLeft?: number;
   /** (T303) My location (the rail's button, the dot): `useMyLocation`'s state, absent where the platform has none. */
@@ -134,18 +141,22 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   const [devOpen, setDevOpen] = useState(false);
   // (T1464) the corner's measured height (one day chip, two rows, or nothing on Conditions and Runs): the map's scale stands under it
   const [cornerHeight, setCornerHeight] = useState<number | undefined>(undefined);
+  // (T1532) the browse map says it to the shell too: the credits' ceiling is under it
+  const tellTop = useContext(MapTopContext);
   // (T1212) the web map's + / −: wide windows only; a phone pinches and double-taps (the phone app's map draws none at all)
   const zoomButtons = zoomButtonsShown(useLayoutClass());
+  // (T1386) the owner's Mapbox switch: the paused card where the map would be
+  const held = useHeldStep();
   return (
     <View ref={coachTarget} collapsable={false} style={{ flex: 1, backgroundColor: palette.tint }}>
-      <Map at={at} theme={theme} me={me ? { on: me.on, fix: me.fix, following: me.following, centre: me.centre, zoom: me.zoom, onRelease: me.release } : null} view={view} modes={modes} groups={groups} hide={hide} show={show}
+      {held ? <PausedMap palette={palette} step={held} compact={compact} /> : <Map at={at} theme={theme} me={me ? { on: me.on, fix: me.fix, following: me.following, centre: me.centre, zoom: me.zoom, onRelease: me.release } : null} view={view} modes={modes} groups={groups} hide={hide} show={show}
            initial={camera}
            onPressFeature={onPressFeature} onPressStart={onPressStart} onPressObstacle={onPressObstacle} onPressNotFishing={onPressNotFishing} onPressGauge={onPressGauge} onMoved={onMoved} onMapPoint={onMapPoint} onLongPress={onLongPress}
-           highlight={highlight} inSeason={inSeason} pins={pins} spots={spots} insetTop={insetTop} cornerHeight={cornerHeight} cornerButton={cornerButton} insetBottom={insetBottom} insetLeft={insetLeft}
+           highlight={highlight} inSeason={inSeason} pins={pins} spots={spots} insetTop={insetTop} cornerHeight={cornerHeight} cornerButton={cornerButton} insetBottom={insetBottom} creditsBottom={creditsBottom} insetLeft={insetLeft}
            zoomButtons={zoomButtons} onOpenLink={openLink} useBackLayer={useBackLayer} modalBack={ModalBack} water={water} waterLine={waterLine} selection={selection} focus={focus} near={near} marks={marks} onPressMark={onPressMark} marker={marker} status={status} standing={standing} lakes={lakes} salmon={salmon} method={method} issue={issue} halves={halves} runs={runs}
            gauges={gauges}
            onVisible={onVisible} onDepthFine={onDepthFine} onError={onError ?? mapError} fit={fit} basemap={basemap} onImageryError={onImageryError} corridors={corridors} stretch={stretch}
-           onRegion={onRegion} onDrawn={onDrawn} lookKey={lookKey} onLookDrawn={onLookDrawn} onOpenLab={LAB_ON && developer ? () => setDevOpen(true) : undefined} />
+           onRegion={onRegion} onDrawn={onDrawn} lookKey={lookKey} onLookDrawn={onLookDrawn} onOpenLab={LAB_ON && developer ? () => setDevOpen(true) : undefined} />}
       {LAB_ON && developer && (
         <DeveloperModal open={devOpen} theme={theme} palette={palette} info={developer.info} release={developer.release}
                         onClose={() => setDevOpen(false)} />
@@ -167,7 +178,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
       */}
       <View testID="map-corner" style={{ position: "absolute", top: insetTop + MAP_GEOMETRY.cornerTop, left: 14 + insetLeft, right: 72, flexDirection: "column",
                                           gap: MAP_GEOMETRY.cornerGap, alignItems: "flex-start" }} pointerEvents="box-none"
-            onLayout={(e) => setCornerHeight(Math.round(e.nativeEvent.layout.height))}>
+            onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setCornerHeight(h); tellTop?.("corner", h); }}>
       {/* (T213) the Map tab's day, the same strip in the same corner (`MapDayStrip`) */}
       {corner}
       </View>
@@ -176,7 +187,8 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
         THE RAIL (owner 2026-10-21): Layers moved here from a bottom-left pill — the map's own buttons in one stack on the
         right, under MapLibre's zoom stack (`MapRail`). Layers alone since T48: Spots is a bottom-bar tab again.
       */}
-      <MapRail palette={palette} me={me} onLayers={onLayers} top={insetTop} />
+      {/* (T1537) a held map has no Layers or locate to press */}
+      {!held && <MapRail palette={palette} me={me} onLayers={onLayers} top={insetTop} />}
     </View>
   );
 }

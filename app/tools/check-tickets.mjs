@@ -315,7 +315,9 @@ export function readRepo(repoRoot) {
     .filter((n) => /^T.*\.md$/.test(n))
     .sort()
     .map((name) => ({ name, text: readFileSync(join(dir, name), "utf8") }));
-  const git = (...args) => execFileSync("git", ["-C", repoRoot, ...args], { encoding: "utf8" });
+  // (T1493) maxBuffer: the commit subjects since the folder began passed Node's 1 MiB default on 2026-12-09 (CI's
+  // ledger job: spawnSync git ENOBUFS on #730's merge group, 1,048,493 bytes on the branch alone).
+  const git = (...args) => execFileSync("git", ["-C", repoRoot, ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   // (T1081) the folder moved (docs/... to tickets/): its history began at the old path, so both are asked
   // Subjects before the tickets folder used T-numbers of an older plan (e.g. "T3a"); they are not tickets.
   const firsts = git("log", "--diff-filter=A", "--format=%H", "--", TICKETS_DIR, LEGACY_TICKETS_DIR).trim().split("\n").filter(Boolean);

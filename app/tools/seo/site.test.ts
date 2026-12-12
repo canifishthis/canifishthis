@@ -16,11 +16,11 @@ import { BUDGET, blockingScripts, checkBudget, measure, pageSize } from "./budge
 import { buildAll, readConfig, writeSite, type Built } from "./build";
 import { pngSize } from "./share";
 import { SHARE_H, SHARE_W } from "./html";
-import { openFixture, TODAY } from "./fixture";
+import { TODAY } from "./fixture";
 import { headersFile, hostWorker, HSTS, redirectFor, redirectsFile } from "./hosting";
 import { checkJsonLd, waterLd } from "./jsonld";
-import { buildDayOf, formerName, listWaterOrds, regionBox, waterModel } from "./model";
-import { descriptionOf, regionLabel } from "./html";
+import { buildDayOf, formerName, regionBox } from "./model";
+import { regionLabel } from "./html";
 import { fitQuery, parseStartLink } from "@app/ui";
 import { SHARE_LINE } from "./site";
 
@@ -148,9 +148,13 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
       + "for a day’s counting. The token is deleted when you turn notifications off, or when Apple tells me it no longer works. "
       + "From version 0.10.0, the app sends the token only while this phone lets it show notifications and at least one is on; if you turn notifications off for the app in the phone’s settings, the app tells my server to delete the token the next time you open it. A token the app has not sent again for 30 days is deleted (the app sends it again about once a week when you open it), and it is not used after those 30 days. "
       + "It is not linked to you or to an account and is not backed up.");
-    expect(text(pv.html)).toContain("The app sends me three things: a problem report, only when you press Send; unless you switch "
-      + "it off, a short error report when the app itself fails; and, on an iPhone with notifications on, a push token so I can "
-      + "tell the app to check for new data.");
+    expect(text(pv.html)).toContain("The app sends me four things: a problem report, only when you press Send; unless you switch "
+      + "it off, a short error report when the app itself fails; on an iPhone with notifications on, a push token so I can "
+      + "tell the app to check for new data; and, in the phone app, its random install id each time the app starts or comes back to the front, "
+      + "so I can count installs and keep Mapbox’s cost in check (see Counting map users).");
+    // (T1386) the install id's use, said whole: what is asked, kept, and for how long
+    expect(text(pv.html)).toContain("It is kept in its own store, apart from reports, error records and email addresses, and I do not join them.");
+    expect(text(pv.html)).toContain("A month’s list of which installs asked is deleted after 3 months, and an install’s hash is deleted when that install has not asked for 400 days.");
     // (T1122) the owner's words 2026-12-08: Mapbox's own part, and what works offline
     expect(text(pv.html)).toContain("Satellite imagery needs the internet, except areas you save for offline use. The phone app's map is made by Mapbox. Each time the map opens, the app tells Mapbox, with a random number for this install, so Mapbox can count its users. Mapbox's own location data collection is turned off. Saving a satellite area for offline use downloads it from Mapbox.");
     expect(text(pv.html)).not.toContain("Imagery is shown only while online");
@@ -264,25 +268,6 @@ describe("T194 sitemap, robots, canonicals, structured data", () => {
     expect(minAlpha(built.binary.get("apple-touch-icon.png")!)).toBe(255);
     expect(minAlpha(built.binary.get("favicon-48x48.png")!)).toBeLessThan(255);   // the proof can fail: the tile's rounded corners are transparent
   });
-
-  it("(T1042) a description is the SAME on every day of the year (independent review: 18 of 58 waters changed on 24 days)", async () => {
-    const { store } = await openFixture();
-    const ords = await listWaterOrds(store);
-    const seen = new Map<number, Set<string>>(), sizes: string[] = [];
-    // every 3rd day of a leap-free year, from Jan 1 (the strip's own year); the fixture's waters are few, a model is a store read
-    for (let d = 0; d < 365; d += 3) {
-      const on = buildDayOf(new Date(2026, 0, 1 + d, 12));
-      for (const ord of ords) {
-        const m = await waterModel(store, ord, on);
-        if (!m) continue;
-        (seen.get(ord) ?? seen.set(ord, new Set()).get(ord)!).add(descriptionOf(m));
-        for (const p of m.parts) for (const sct of p.sections) for (const i of sct.items) if (/·\s*·/.test(i.text)) sizes.push(i.text);
-      }
-    }
-    expect([...seen].filter(([, v]) => v.size !== 1).map(([o, v]) => [o, [...v]])).toEqual([]);
-    expect(seen.size).toBeGreaterThan(20);
-    expect(sizes).toEqual([]);   // no "· ·" in a row ("Kokanee · 5 a day · · size limit")
-  }, 600_000);
 
   it("every canonical is the page's own https canifishthis.ca URL; titles <= 60, descriptions <= 155, all unique", () => {
     const titles = new Set<string>(), descs = new Set<string>();

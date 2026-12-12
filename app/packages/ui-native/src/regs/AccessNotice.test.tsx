@@ -9,6 +9,7 @@ import { PixelRatio } from "react-native";
 import { pageAccessNotices, type AccessFrame, type RegsPage } from "@app/core";
 import vectors from "../../../../fixtures/access/expected.json";
 import { LIGHT, NO_ACCESS_BAND, laid } from "../theme";
+import { LAND_TAG_TINT } from "./AccessNoticeBlock";
 import { RegsScreen } from "./RegsScreen";
 import vedder1010 from "./fixtures/vedder_1010.json";
 import { TEST_SOURCES, TEST_TROUT_SOURCES } from "./testing/sources";
@@ -97,11 +98,33 @@ describe("T1358: the tags, drawn as Python wrote them (the shared vectors' frame
     expect(screen.queryByTestId("access-text")).toBeNull();
   });
 
-  it("`No public access` is the warning amber chip", () => {
+  // (T1489, owner: "tint plus bar ... the colors match the colors in map") each kind wears the map's own colour: a tint and a 4 px bar
+  it("`No public access` wears the map's closed red, a tint and a bar", () => {
     draw(COQUITLAM);
     const chip = screen.getByTestId("access-tag-warn");
     expect(chip.textContent).toBe(COQUITLAM.tags[0]!.tag);
-    expect([chip.style.borderTopColor, chip.style.backgroundColor]).toEqual([rgb(LIGHT.warning), rgb(LIGHT.noAccessBand)]);
+    expect([chip.style.borderLeftColor, chip.style.backgroundColor]).toEqual([rgb(LIGHT.closed), rgb(laid(LIGHT.closed, LIGHT.card, LAND_TAG_TINT))]);
+  });
+
+  it("each land kind wears the colour the map uses for it", () => {
+    const tag = (tier: "reserve" | "private" | "permit", t: string) => ({ tier, tag: t, warn: false, areas: [] });
+    draw({ tags: [tag("reserve", "Crosses Indigenous land"), tag("private", "Crosses private land"), tag("permit", "Permit needed")], text: "x" });
+    expect([...screen.getAllByTestId("access-tag")].map((e) => e.style.borderLeftColor))
+      .toEqual([rgb(LIGHT.indigenous), rgb(LIGHT.parcelPrivate), rgb(LIGHT.restricted)]);
+  });
+
+  it("(T1489) at a large text size two land tags fold into one tag that opens the list; at normal size they stay apart", () => {
+    const tag = (tier: "reserve" | "private", t: string) => ({ tier, tag: t, warn: false, areas: [] });
+    const frame = { tags: [tag("reserve", "Crosses Indigenous land"), tag("private", "Crosses private land")], text: "x" };
+    draw(frame);
+    expect(screen.queryByTestId("access-tag-folded")).toBeNull();
+    cleanup();
+    vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(1.3);
+    draw(frame);
+    expect(screen.getByTestId("access-tag-folded").textContent).toBe("Crosses 2 kinds of land");
+    expect(screen.queryByTestId("access-tag")).toBeNull();
+    fireEvent.click(screen.getByTestId("access-tags"));
+    expect([...screen.getAllByTestId("access-tag")].map((e) => e.textContent)).toEqual(["Crosses Indigenous land", "Crosses private land"]);
   });
 
   it("no tags: nothing drawn", () => {

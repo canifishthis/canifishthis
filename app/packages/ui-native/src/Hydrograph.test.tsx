@@ -12,7 +12,7 @@ import { cleanup, render } from "@testing-library/react";
 import type { Band } from "@app/core";
 import { buildHydrograph } from "@app/ui";
 import { Hydrograph } from "./Hydrograph";
-import { LIGHT } from "./theme";
+import { LIGHT, RANGE_FILL } from "./theme";
 
 afterEach(cleanup);
 
@@ -37,6 +37,24 @@ describe("<Hydrograph>", () => {
     expect(ds).toContain(s.line);
     expect(ds).toContain(s.median);
     expect(ds).toHaveLength(s.envelopes.length + 2);
+  });
+
+  it("(T1511) each band keeps its own opacity, even when the other band is absent", () => {
+    const s = shape();
+    const { container } = render(<Hydrograph shape={{ ...s, envelopes: s.envelopes.filter((e) => e.band === "middle") }}
+                                             palette={LIGHT} colour={LIGHT.live} />);
+    const op = [...container.querySelectorAll("path")].filter((p) => p.getAttribute("d") === s.envelopes[1]!.d)
+      .map((p) => p.getAttribute("fill-opacity"));
+    expect(s.envelopes.map((e) => e.band)).toEqual(["wide", "middle"]);
+    expect(op).toEqual([String(RANGE_FILL.middle)]);
+  });
+
+  it("(T1511) the key draws the middle level as a dash line and the half-of-years square over the band", () => {
+    const { container, getByTestId } = draw();
+    expect(getByTestId("chart-legend").querySelectorAll("[data-testid=key-dash]")).toHaveLength(1);
+    // the composed middle-half square is clearly darker than the 9-in-10 square
+    expect(1 - (1 - RANGE_FILL.band) * (1 - RANGE_FILL.middle)).toBeGreaterThan(2.5 * RANGE_FILL.band);
+    expect(container.querySelector("[data-testid=chart-legend]")).not.toBeNull();
   });
 
   it("labels the axes with the tick labels, not the raw values", () => {

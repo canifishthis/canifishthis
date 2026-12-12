@@ -1,51 +1,19 @@
 /**
- * (T1301 A, owner 2026-11-29: "when switching from depth to runs the toggle should stay in same place") THE PICKER DOES NOT MOVE
- * ON A SWITCH. It floats over the foot, so what moved it was the foot's height: the Runs foot is 15 px shorter than the Depth key
- * (390 wide). The foot under it keeps the taller of the two heights seen (`infoFootRoom`); the Depth key is measured by a copy drawn
- * nowhere while Runs is shown. Pinned: the room arithmetic, and the foot's body carrying it as a minimum height.
+ * (T1301 A, owner 2026-11-29: "when switching from depth to runs the toggle should stay in same place"; T1534 A, owner 2026-12-11 "A: docked
+ * bar") THE PICKER DOES NOT MOVE ON A SWITCH: it is a bar docked at the foot's bottom (the foot's last child), and the Runs card stands over
+ * it, so nothing under the bar can change its place. Pinned: the bar is last on Runs and Depth alike, painted, with the key chip first.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
-// react-native-web reads a view's layout from a ResizeObserver and offsetHeight; jsdom has neither, so the feet are given heights here
-const HEIGHTS: Record<string, number> = vi.hoisted(() => ({ "info-foot-runs": 118, "info-foot-depth": 133, "info-foot-measure": 133 }));
-vi.hoisted(() => {
-  (window as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
-    constructor(private cb: (e: { target: Element }[]) => void) {}
-    observe(el: Element) { queueMicrotask(() => this.cb([{ target: el }])); }
-    unobserve() {} disconnect() {}
-  };
-});
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { DEPTH_PAST_SHORE, infoFootRoom, NO_INFO_FOOT_HEIGHTS, withFootHeight } from "@app/core";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { DEPTH_PAST_SHORE } from "@app/core";
 import { resolveTheme } from "@app/map";
 import { LayoutWidthContext } from "@app/ui";
 import { InfoFoot } from "./InfoFoot";
 import { LIGHT } from "../theme";
 
 afterEach(cleanup);
-const heightOf = (el: Element): number => HEIGHTS[el.getAttribute("data-testid") ?? ""] ?? 0;
-Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get(this: HTMLElement) { return heightOf(this); } });
-
-describe("the room the Info foot keeps", () => {
-  it("is the taller of the two feet seen, whichever is shown, so the picker over it stands still", () => {
-    let seen = NO_INFO_FOOT_HEIGHTS;
-    expect(infoFootRoom(seen)).toBe(0);
-    seen = withFootHeight(seen, "runs", 118.4);   // Runs shown first: its own height
-    expect(infoFootRoom(seen)).toBe(118);
-    seen = withFootHeight(seen, "depth", 133);    // the Depth key is 15 px taller
-    expect(infoFootRoom(seen)).toBe(133);
-    // back on Runs: the room is still the Depth key's, the Runs foot stands in it
-    expect([seen.runs, infoFootRoom(seen)]).toEqual([118, 133]);
-  });
-
-  it("a height that did not change returns the same object (no state churn), and never goes negative", () => {
-    const a = withFootHeight(NO_INFO_FOOT_HEIGHTS, "depth", 133);
-    expect(withFootHeight(a, "depth", 133.2)).toBe(a);
-    expect(withFootHeight(a, "runs", -4).runs).toBe(0);
-  });
-});
-
 describe("the Info foot's body", () => {
   const info = (picked: "runs" | "depth") => ({
     runsOffered: true, infoDepth: picked === "depth", chooseInfo: () => {}, mm: { onConditions: false },
@@ -85,27 +53,24 @@ describe("the Info foot's body", () => {
     expect(getComputedStyle(none.firstElementChild!.firstElementChild as Element).backgroundColor).toBe(rgb(grey));
   });
 
-  it("(T1401) under Depth the kept room is clear and takes no press, so the map shows through to the tab bar; under Runs it is the foot's card", async () => {
-    const view = (p: "runs" | "depth") => <LayoutWidthContext.Provider value={390}><InfoFoot col={info(p)} palette={LIGHT} theme="light" /></LayoutWidthContext.Provider>;
-    const body = () => screen.getByTestId("info-foot-body") as HTMLElement;
-    const { rerender } = render(view("runs"));
-    await waitFor(() => expect(screen.getByTestId("info-foot-runs")).toBeTruthy());
-    expect(getComputedStyle(body()).backgroundColor).not.toBe("");
-    rerender(view("depth"));
-    // no paint at all: jsdom says "", "transparent" or a fully clear rgba (built, so `pnpm colours` reads no literal)
-    expect(["", "transparent", `rgba(${[0, 0, 0, 0].join(", ")})`]).toContain(getComputedStyle(body()).backgroundColor);
-    expect(getComputedStyle(body()).pointerEvents).toBe("none");
+  it("(T1534 A) the bar is the foot's last child on Runs and Depth alike, so a switch never moves it; the Runs card stands over it", () => {
+    for (const p of ["runs", "depth"] as const) {
+      const { container } = render(at(<InfoFoot col={info(p)} palette={LIGHT} theme="light" />));
+      const ids = [...container.querySelectorAll("[data-testid=info-foot-body], [data-testid=foot-line]")].map((e) => e.getAttribute("data-testid"));
+      expect(ids).toEqual(["info-foot-body", "foot-line"]);
+      expect((container.lastElementChild as HTMLElement).getAttribute("data-testid")).toBe("foot-line");
+      expect(getComputedStyle(screen.getByTestId("foot-line")).backgroundColor).not.toBe("");
+      // under Depth nothing stands over the bar: no paint, the map shows through
+      if (p === "depth") expect(["", "transparent", `rgba(${[0, 0, 0, 0].join(", ")})`]).toContain(getComputedStyle(screen.getByTestId("info-foot-body")).backgroundColor);
+      cleanup();
+    }
   });
 
-  const room = () => (screen.getByTestId("info-foot-body") as HTMLElement).style.minHeight;
-  it("starting on Depth and switching to Runs, the foot keeps the same room: the picker over it does not move", async () => {
-    const view = (p: "runs" | "depth") => at(<InfoFoot col={info(p)} palette={LIGHT} theme="light" />);
-    const { rerender } = render(view("depth"));
-    await waitFor(() => expect(room()).toBe("133px"));
-    rerender(view("runs"));
-    await waitFor(() => expect(screen.getByTestId("info-foot-runs")).toBeTruthy());
-    expect([room(), heightOf(screen.getByTestId("info-foot-runs"))]).toEqual(["133px", 118]);   // the shorter Runs foot stands in the Depth key's room
-    rerender(view("depth"));
-    expect(room()).toBe("133px");
+  it("(T1534 A) the open key stands over the Runs card in the foot, the bar still last: opening it never moves the bar", () => {
+    const { container } = render(at(<InfoFoot col={info("runs")} palette={LIGHT} theme="light" />));
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    const ids = [...container.querySelectorAll("[data-testid=foot-over], [data-testid=info-foot-body], [data-testid=foot-line]")].map((e) => e.getAttribute("data-testid"));
+    expect(ids).toEqual(["foot-over", "info-foot-body", "foot-line"]);
+    expect(screen.getByTestId("map-key-card").closest("[data-testid=foot-over]")).not.toBeNull();
   });
 });

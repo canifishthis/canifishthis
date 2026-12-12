@@ -10,3 +10,6 @@ export function usePrewarmRegs(_loader: ReleaseLoader | null): void {}
 
 /** (T1013) Nothing on the web: the Runs feed is read when the tab is opened (nothing is fetched unasked). */
 export function usePrewarmRuns(_source: RunTimingSource | null | undefined, _paired: boolean): void {}
+
+/** (T1535) Nothing on the web: the Facts files are read when a page asks (nothing is fetched unasked). */
+export function usePrewarmFacts(_loader: ReleaseLoader | null): void {}

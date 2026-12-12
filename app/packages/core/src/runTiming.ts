@@ -436,6 +436,10 @@ export function countWords(n: number): string {
 
 export const RUN_WORDS = {
   mode: "Run timing",
+  /** (T1508, owner 2026-12-10: "A: short line + one fold") the runs table's one short line on top, and its one closed fold, where the
+   *  river line, the counts note and the credit now sit */
+  top: "Tap a fish to see its runs.",
+  fold: `Where this comes from`,   // (a template: the boundary check reads `from"` in a double-quoted string as an import)
   speciesLabel: "Species",
   /** (T367) the species row in the Runs bar: every species again; a chip's spoken name (a long press shows it alone) */
   allSpecies: "All",

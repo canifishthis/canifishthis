@@ -19,7 +19,10 @@ Node scripts and their tests for the app workspace, run from `app/`. Every top-l
 | `check-tickets.mjs` | the ticket ledger and the docs guard (`pnpm tickets`; AGENTS W49); runs `check-size.mjs` |
 | `check-size.mjs` | the docs size budgets, with their exception maps (run by `check-tickets.mjs`) |
 | `check-commits.mjs` | Conventional Commits: the commit-msg hook, `before_push.py`, docs-ci (config: `commitlint.config.mjs`) |
-| `vitest-shards.mjs` | every test file runs in exactly one of CI's vitest shards |
+| `vitest-shards.mjs` | every test file runs in exactly one of CI's vitest shards; `--write-times` writes `vitest-times.json` from CI's leg reports |
+| `vitest-time-sequencer.mjs` | (T1493) cuts CI's vitest legs by measured time (`vitest-times.json`), longest file first to the least-loaded leg |
+| `vitest-rpc-rerun.mjs` | the whole vitest suite, run once more only when every test passed and the one error was the worker RPC timeout (T1493 step 1) |
+| `quarantine.mjs` | `open`: opens the ticket a flaky test is quarantined under (`ledger.mjs --claim`); refuses guard 14's tests (T1493 step 1) |
 | `check-built-plist.mjs` | the built `Info.plist` declares what the app config declares (the TestFlight build runs it) |
 | `check-store-pages.mjs` | the store-button flags match the public store pages (by hand, needs the network: `pnpm store-pages`) |
 | `r8-report.mjs` | R8's scores for an Android release build (`deploy/staging/build-apk.sh` runs it) |
@@ -80,6 +83,7 @@ Node scripts and their tests for the app workspace, run from `app/`. Every top-l
 | `a11y-walk.mjs` | axe and keyboard walk of every scene (one-off, ran for T243) |
 | `label-shots.mjs` | what names the map draws, and are any outside BC (one-off, ran for T299) |
 | `spot-shots.mjs` | a saved spot's page with and without photos (one-off, ran for T284) |
+| `small-0121-a-shots.mjs` | the web app's More, tour card, gauge card, forecast row and badge at 360 and 1280 wide (one-off, ran for T1485-T1487, T1499) |
 | `prefetch-measure.mjs` | the background prefetch's tap-to-regulations time (one-off, ran for T253) |
 | `updates-e2e.mjs` | the update scenarios on the staging test channel (one-off, ran for T251) |
 

@@ -7,7 +7,9 @@
  *
  *  - Greyed tiles say why in their own tag: NEEDS A CONNECTION (Satellite offline, with SHOWING on the drawn map), COMING SOON
  *    (declared, not built: none today).
- *  - (T1411) Corridors (a phone's) is a button, not a choice: its tag says how many are saved, and it opens More > Offline maps.
+ *  - (T1501, owner 2026-12-11: "having it show the right layer then having a button below ... to also go to download satellite")
+ *    Corridors (a phone's) is a choice like Map and Satellite: the saved corridors drawn on the default map; its tag says how many
+ *    are saved. The button below the choices opens the open water's satellite place (`SatelliteLayersRow`, T1502).
  *  - NOT HERE: the data sources, live data and credits (the menu's Data sources & dates page, and the map's own attribution) and
  *    the app's colours (the menu's Display page).
  */
@@ -25,6 +27,7 @@ import { SectionHead } from "./SectionHead";
 import type { Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import { CoachSpot } from "./CoachMarks";
+import { SatelliteLayersRow } from "./corridors/SatelliteLayersRow";
 
 /** A legend swatch's colour, from the theme's map tokens (never restated): what the map draws for it. */
 export function legendColour(p: Palette, s: LegendSwatch): string {
@@ -51,7 +54,7 @@ const ROW_ICON: Readonly<Record<string, IconName>> = { "overlay.spots": "spots" 
 
 const option = (p: Palette, t: LayerTileVM): Option =>
   ({ k: t.id, t: t.label, note: t.note ?? undefined, tag: t.tag ?? undefined, swatch: swatch(p, t.id),
-     disabled: !t.enabled, ...(t.opens ? { opens: true as const } : {}) });
+     disabled: !t.enabled });
 
 export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
   open: boolean; onClose: () => void; palette: Palette;
@@ -74,6 +77,8 @@ export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
           {/* SATELLITE IS ONLINE-ONLY (owner 2026-10-21): the choice is kept, the map draws its own ground, and this
               says why until the imagery is back */}
           {vm.ground.note && <Fine palette={palette} testID="basemap-note">{vm.ground.note}</Fine>}
+          {/* (T1502) the open water's satellite place, next to the satellite choice (a phone's water Map tab only) */}
+          <SatelliteLayersRow palette={palette} leave={onClose} />
         </Section>
       )}
 

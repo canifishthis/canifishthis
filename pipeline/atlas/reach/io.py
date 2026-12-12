@@ -26,12 +26,16 @@ import argparse
 import gzip
 import hashlib
 import json
+import operator
+import re
 import sys
 import time
 from dataclasses import asdict
-from itertools import groupby
+from itertools import groupby, islice
 from pathlib import Path
 from typing import Iterable, Iterator
+
+import orjson
 
 from pipeline.atlas.reach.models import Outcome, iter_entries
 
@@ -72,6 +76,40 @@ def _write_jsonl(path: Path, rows: list[dict]) -> None:
 
 def _line(obj) -> str:
     return json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(",", ":")) + "\n"
+
+
+#: (T1530) a character `json.dumps` writes escaped: a control character or a backslash (a quote is counted apart);
+#: with `ensure_ascii`, anything outside printable ASCII (DEL included)
+_ESCAPED = re.compile(r"[\x00-\x1f\\]")
+_ESCAPED_ASCII = re.compile(r"[^ -\[\]-~]")
+
+
+def _json_strs(xs, ensure_ascii: bool) -> str:
+    """(T1530) `json.dumps(list(xs), ensure_ascii=ensure_ascii, separators=(",", ":"))`, the same text: a list of plain
+    strings (no quote, backslash or control character; ASCII when `ensure_ascii`) is joined as it stands, anything else
+    goes through `json.dumps`."""
+    if not xs:
+        return "[]"
+    try:
+        j = '","'.join(xs)
+    except TypeError:                                   # not all strings
+        j = None
+    if j is not None and j.count('"') == 2 * (len(xs) - 1) \
+            and (_ESCAPED_ASCII if ensure_ascii else _ESCAPED).search(j) is None:
+        return '["' + j + '"]'
+    return json.dumps(list(xs), ensure_ascii=ensure_ascii, separators=(",", ":"))
+
+
+def _group_line(eid, rid, secs, trib) -> str:
+    """(T1530) `_line({"entry_id": eid, "rule_id": rid, "sections": secs, "trib": trib})`, the same text, without the
+    encoder walking every section (keys in sorted order, as `sort_keys` writes them)."""
+    return ('{"entry_id":' + json.dumps(eid, ensure_ascii=False) + ',"rule_id":' + json.dumps(rid, ensure_ascii=False)
+            + ',"sections":' + _json_strs(secs, False) + ',"trib":' + _json_strs(trib, False) + "}\n")
+
+
+def _ascending(xs) -> bool:
+    """Each item below the next (sorted, no repeat): one pass."""
+    return all(map(operator.lt, xs, islice(xs, 1, None)))
 
 
 def rule_section_file(run_dir: str | Path) -> Path:
@@ -139,16 +177,53 @@ def iter_rule_sections(path: str | Path) -> Iterator[tuple[str, str, str, str]]:
         yield row
 
 
+def iter_rule_groups(path: str | Path) -> Iterator[tuple[str, str, list[str], frozenset[str]]]:
+    """(T1493 s13) `iter_rule_sections` one bound rule at a time: (entry_id, rule_id, its sections in order, the subset
+    reached by the tributary walk). The same rows (a section's scope is "trib" when it is in the subset, else "reach"),
+    the same refusals (a row out of order or twice, a tributary section the rule does not bind), without a tuple per
+    row: a reader of 183 M rows that only needs each rule's sections takes them as lists."""
+    path = Path(path)
+    if not path.name.endswith(".gz"):
+        for (eid, rid), grp in groupby(iter_rule_sections(path), key=lambda r: (r[0], r[1])):
+            rows = list(grp)
+            yield eid, rid, [r[2] for r in rows], frozenset(r[2] for r in rows if r[3] == "trib")
+        return
+    last = None
+    with gzip.open(path, "rb") as fh:
+        for n, line in enumerate(fh, 1):
+            if not line.strip():
+                continue
+            # (T1530) orjson: the same strings and lists as `json.loads` for this file's rows (entry, rule and section
+            # ids), from the line's UTF-8 bytes
+            g = orjson.loads(line)
+            eid, rid, secs = g["entry_id"], g["rule_id"], g["sections"]
+            tset = frozenset(g.get("trib") or ())
+            # (T1530) `tset <= frozenset(secs)` without a set of every section: the sections of `secs` it holds
+            if tset and len(tset.intersection(secs)) != len(tset):
+                raise ValueError(f"{path}:{n} lists tributary sections it does not bind")
+            if not secs:
+                continue
+            # iter_rule_sections's order check, row by row: each (entry, rule, section) above the one before.
+            # (T1530) sorted with no repeat is each section below the next: one pass, no sorted copy or set
+            ordered = _ascending(secs)
+            bad = None
+            if last is not None and (eid, rid, secs[0]) <= last:
+                bad = ((eid, rid, secs[0]), last)
+            elif not ordered:
+                a, b = next((a, b) for a, b in zip(secs, secs[1:]) if b <= a)
+                bad = ((eid, rid, b), (eid, rid, a))
+            if bad:
+                raise ValueError(f"{path}:{n} is out of order ({bad[0]} after {bad[1]}) — not a "
+                                 "`write_run` table")
+            last = (eid, rid, secs[-1])
+            yield eid, rid, secs, tset
+
+
 def write_rule_sections(path: str | Path, rows: Iterable[tuple[str, str, str, str]]) -> int:
     """Write (entry_id, rule_id, section_id, scope) rows, SORTED as `iter_rule_sections` yields
     them, in the T73 form. Returns the row count. Byte-identical for identical rows (gzip mtime 0,
     no file name in the header)."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    n = 0
-    with open(tmp, "wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0,
-                                               compresslevel=6) as gz:
+    def groups():
         for (eid, rid), grp in groupby(rows, key=lambda r: (r[0], r[1])):
             secs, trib = [], []
             for _, _, s, scope in grp:
@@ -157,9 +232,22 @@ def write_rule_sections(path: str | Path, rows: Iterable[tuple[str, str, str, st
                     trib.append(s)
                 elif scope != "reach":
                     raise ValueError(f"{eid}#{rid}: scope {scope!r} is neither reach nor trib")
+            yield eid, rid, secs, trib
+    return write_rule_groups(path, groups())
+
+
+def write_rule_groups(path: str | Path, groups: Iterable[tuple[str, str, list[str], list[str]]]) -> int:
+    """(T1530) `write_rule_sections` a rule at a time: (entry_id, rule_id, its sections in row order, those of them
+    whose scope is "trib"), one line each, the same bytes. Returns the row count."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    n = 0
+    with open(tmp, "wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0,
+                                               compresslevel=6) as gz:
+        for eid, rid, secs, trib in groups:
             n += len(secs)
-            gz.write(_line({"entry_id": eid, "rule_id": rid, "sections": secs,
-                            "trib": trib}).encode("utf-8"))
+            gz.write(_group_line(eid, rid, secs, trib).encode("utf-8"))
     tmp.replace(path)
     return n
 
@@ -182,15 +270,28 @@ def write_run(out_dir: str | Path, result, entries=None, *,
     by_rule: dict[tuple[str, str], list] = {}
     for b in result.bindings:
         if b.outcome is Outcome.bound:
-            trib = frozenset(b.via_tributary)
-            by_rule.setdefault((b.entry_id, b.rule_id), []).extend(
-                (s, "trib" if s in trib else "reach") for s in b.sections)
-    n_sections = sum(len(v) for v in by_rule.values())
+            by_rule.setdefault((b.entry_id, b.rule_id), []).append(b)
+    n_sections = sum(len(b.sections) for v in by_rule.values() for b in v)
 
-    def sections():
+    def groups():
+        # (T1530) the rows of one rule, (section, scope) sorted, as its sections and their "trib" subset: a rule bound
+        # once whose sections are already ascending (`classify` sorts them) is that order with no sort and no row tuples
         for (eid, rid) in sorted(by_rule):
-            for s, scope in sorted(by_rule[(eid, rid)]):
-                yield eid, rid, s, scope
+            bs = by_rule[(eid, rid)]
+            if len(bs) == 1 and _ascending(bs[0].sections):
+                secs = list(bs[0].sections)
+                trib = frozenset(bs[0].via_tributary)
+                tribs = list(filter(trib.__contains__, secs)) if trib else []
+            else:
+                rows = []
+                for b in bs:
+                    trib = frozenset(b.via_tributary)
+                    rows.extend((s, "trib" if s in trib else "reach") for s in b.sections)
+                rows.sort()
+                secs = [s for s, _ in rows]
+                tribs = [s for s, scope in rows if scope == "trib"]
+            if secs:
+                yield eid, rid, secs, tribs
 
     # rule_unresolved — EVERY failure, typed. The table that must never be silently short.
     unresolved = [
@@ -260,7 +361,7 @@ def write_run(out_dir: str | Path, result, entries=None, *,
     legacy = out / LEGACY_RULE_SECTION_FILE
     if legacy.exists():                     # a rerun into a pre-T73 run's directory
         legacy.unlink()
-    write_rule_sections(out / RULE_SECTION_FILE, sections())
+    write_rule_groups(out / RULE_SECTION_FILE, groups())
 
     report = asdict(result.report)
     report["digest"] = digest(result)
@@ -309,14 +410,15 @@ def iter_table(run_dir: str | Path, name: str) -> Iterator[dict]:
 def digest(result) -> str:
     """Content hash of the BINDINGS — the thing that must not change between identical
     builds. Excludes timings and anything else that varies for non-data reasons."""
-    payload = [
-        [b.entry_id, b.rule_id, b.outcome.value, list(b.sections),
-         b.reason.value if b.reason else None]
-        for b in result.bindings
-    ]
-    return hashlib.sha256(
-        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()[:16]
+    # (T1530) the same bytes as `json.dumps(payload, sort_keys=True, separators=(",", ":"))` of the list of
+    # [entry, rule, outcome, sections, reason] rows, hashed a row at a time (never one string of every section)
+    h = hashlib.sha256(b"[")
+    d = json.dumps
+    for i, b in enumerate(result.bindings):
+        h.update(((",[" if i else "[") + d(b.entry_id) + "," + d(b.rule_id) + "," + d(b.outcome.value) + ","
+                  + _json_strs(b.sections, True) + "," + d(b.reason.value if b.reason else None) + "]").encode())
+    h.update(b"]")
+    return h.hexdigest()[:16]
 
 
 def licensing_digest(result) -> str:

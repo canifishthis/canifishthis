@@ -23,17 +23,31 @@ export const pictureStyle = (tileMax: number) => JSON.stringify({
   layers: [{ id: "imagery", type: "raster", source: "imagery" }],
 });
 
-export function CorridorPicture({ at, zoom, tileMax, onFailed, testID }: {
-  at: readonly [number, number]; zoom: number; tileMax: number; onFailed: () => void; testID?: string;
+export function CorridorPicture({ at, zoom, tileMax, onFailed, onDrawn, onIdle, testID }: {
+  at: readonly [number, number]; zoom: number; tileMax: number; onFailed: () => void;
+  /** (T1531) the picture is drawn: the caller stops waiting for it. At rest (`onMapIdle`) or a full frame
+   *  (`onDidFinishRenderingFrameFully`). On Android neither says the tiles are in: the frame comes for every frame, and
+   *  idle (phone runs 11 and r3-2) never came for the standard picture online yet came for the close-up offline. So there
+   *  the wait catches nothing; a phone with no connection is told at once by the caller (`LivePicture`, `connectivity`).
+   *  The binding never sends `onDidFinishRenderingMapFully` (`View.tsx`) */
+  onDrawn?: () => void;
+  /** at rest with every tile in view in (`onMapIdle`): the picture is whole */
+  onIdle?: () => void; testID?: string;
 }) {
   const style = useMemo(() => pictureStyle(tileMax), [tileMax]);
-  const settings = useMemo(() => ({ centerCoordinate: [at[0], at[1]], zoomLevel: zoom }), [at, zoom]);
+  // (T1531) a TextureView on Android (`surfaceView={false}`): a GLSurfaceView is not clipped by the window's scroll, so a
+  // scrolled picture was drawn over the map above it (phone run r3-2)
+  // (T1531) one centre per spot: a new array on every render sets the camera again, and a map whose camera is set again
+  // never comes to rest (`onMapIdle`)
+  const center = useMemo(() => [at[0], at[1]], [at[0], at[1]]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const settings = useMemo(() => ({ centerCoordinate: center, zoomLevel: zoom }), [center, zoom]);
   return (
     <MapView style={{ flex: 1 }} styleJSON={style} testID={testID}
              scrollEnabled={false} zoomEnabled={false} rotateEnabled={false} pitchEnabled={false} compassEnabled={false}
-             scaleBarEnabled={false} logoEnabled attributionEnabled
-             onMapLoadingError={() => onFailed()}>
-      <Camera defaultSettings={settings} centerCoordinate={[at[0], at[1]]} zoomLevel={zoom} animationDuration={0} />
+             scaleBarEnabled={false} logoEnabled attributionEnabled surfaceView={false}
+             onMapLoadingError={() => onFailed()} onMapIdle={() => { onDrawn?.(); onIdle?.(); }}
+             onDidFinishRenderingFrameFully={() => onDrawn?.()}>
+      <Camera defaultSettings={settings} centerCoordinate={center} zoomLevel={zoom} animationDuration={0} />
     </MapView>
   );
 }

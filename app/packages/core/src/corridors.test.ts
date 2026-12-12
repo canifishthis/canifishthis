@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { corridorOnScreen, corridorScene, corridorShape, corridorStore, corridorView, frontCamera, plainGround, type Corridor,
-         type CorridorSceneInput } from "./corridors";
+import { CORRIDOR_CLUSTER_MAX_ZOOM, CORRIDOR_DOT_ZOOM, CORRIDOR_MIN_ZOOM, corridorDot, corridorOnScreen, corridorScene, corridorShape,
+         corridorStore, corridorView, frontCamera, plainGround, type Corridor, type CorridorSceneInput } from "./corridors";
 import { MAPBOX } from "./imagery-providers";
 import { basemapInUse } from "./imagery";
 
@@ -11,7 +11,7 @@ const b: Corridor = { id: "b", item: "item-b", name: "River B", detail: "closeup
                       ...corridorShape([[[-123.15, 49.7], [-123.05, 49.7]]])! };
 const onA: [number, number, number, number] = [-124.0, 48.7, -123.9, 48.8];
 const besideA: [number, number, number, number] = [-124.0, 48.79, -123.9, 48.84];   // in A's box, 4 km off its outline
-const base: CorridorSceneInput = { corridors: [a, b], chosen: "satellite", up: false, zoom: 12, bounds: onA };
+const base: CorridorSceneInput = { corridors: [a, b], layer: true, zoom: 12, bounds: onA };
 
 describe("(T1411, option B) what a saved corridor draws", () => {
   it("the outline of every kept and downloading corridor, never a failed one", () => {
@@ -19,10 +19,20 @@ describe("(T1411, option B) what a saved corridor draws", () => {
     expect(corridorScene({ ...base, corridors: [a, b, failed] }).drawn.map((c) => c.id)).toEqual(["a", "b"]);
   });
 
-  it("plain outside only while saved satellite is drawn: satellite chosen, no imagery, a kept corridor on screen in its zoom", () => {
+  // (T1501, owner 2026-12-09: "Should only be able to view where in corridor layer")
+  it("only in the Corridors layer: the Map and Satellite layers draw no corridor, no plain ground and no key row", () => {
+    expect(corridorScene({ ...base, layer: false })).toEqual({ drawn: [], plain: false, key: [] });
+  });
+
+  it("(T1501) a corridor's dot is a point of its outline", () => {
+    const [lon, lat] = corridorDot(a);
+    expect([lon >= a.box[0] && lon <= a.box[2], lat >= a.box[1] && lat <= a.box[3], a.shape[0]![0]!.some(([x, y]) => x === lon && y === lat)])
+      .toEqual([true, true, true]);
+    expect([CORRIDOR_CLUSTER_MAX_ZOOM < CORRIDOR_DOT_ZOOM, CORRIDOR_DOT_ZOOM < CORRIDOR_MIN_ZOOM]).toEqual([true, true]);
+  });
+
+  it("plain outside only while saved satellite is drawn: the Corridors layer, a kept corridor on screen in its zoom", () => {
     expect(corridorScene(base).plain).toBe(true);
-    expect(corridorScene({ ...base, up: true }).plain).toBe(false);               // online: the whole satellite
-    expect(corridorScene({ ...base, chosen: "map" }).plain).toBe(false);          // the drawn map chosen
     expect(corridorScene({ ...base, zoom: 10.9 }).plain).toBe(false);            // under the saved detail
     expect(corridorScene({ ...base, bounds: [-120, 50, -119, 51] }).plain).toBe(false);   // none on screen
     expect(corridorScene({ ...base, corridors: [b], bounds: null }).plain).toBe(false);   // only one still coming
@@ -49,10 +59,13 @@ describe("(T1411, option B) what a saved corridor draws", () => {
     expect(corridorScene({ ...base, corridors: [close], zoom: 16 }).key[0]!.label).toBe("Satellite saved: less sharp at this zoom");
   });
 
-  it("the ground in use follows the plain ground: satellite with no connection only while saved satellite is drawn", () => {
-    const ground = (i: CorridorSceneInput) => basemapInUse(i.chosen, i.up, MAPBOX, corridorScene(i).plain);
-    expect([ground(base), ground({ ...base, zoom: 9 }), ground({ ...base, corridors: [] })])
-      .toEqual(["satellite", "map", "map"]);
+  it("(T1541, owner A) the Corridors layer's ground is always the map, saved satellite drawn or not", () => {
+    const ground = (i: CorridorSceneInput, up = false) => basemapInUse("map", up, MAPBOX, corridorScene(i).plain);
+    expect([ground(base), ground(base, true), ground({ ...base, zoom: 9 }), ground({ ...base, corridors: [] })])
+      .toEqual(["map", "map", "map", "map"]);
+    // (T1501) Satellite chosen with no connection draws the map: saved satellite is the Corridors layer's alone
+    expect([basemapInUse("satellite", false, MAPBOX, corridorScene({ ...base, layer: false }).plain),
+            basemapInUse("satellite", true, MAPBOX, false)]).toEqual(["map", "satellite"]);
   });
 });
 

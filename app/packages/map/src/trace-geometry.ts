@@ -199,7 +199,7 @@ export function clipRing(ring: readonly Pt[], ext: number): Pt[] {
 }
 
 /** Twice the signed area in tile units (y down): positive is an MVT exterior ring. */
-const ringArea = (r: readonly Pt[]) => {
+export const ringArea = (r: readonly Pt[]) => {
   let a = 0;
   for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j]![0] - r[i]![0]) * (r[j]![1] + r[i]![1]);
   return a;

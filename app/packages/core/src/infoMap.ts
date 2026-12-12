@@ -191,12 +191,6 @@ export function infoMapLock(box: readonly [number, number, number, number],
 
 // ---- the lake's Facts map: its words, its height and its frame (T1362) ---------------------------------------------------
 
-/** (T1362) NEW words of the Facts map's expand button (a proposal until the owner says yes; plain, short). */
-export const FACTS_MAP_WORDS = {
-  /** the expand button's screen-reader name: it opens this water's Map tab */
-  open: "Open the big map",
-} as const;
-
 /** The Facts map's least and greatest height on a phone, px (owner 2026-12-04: "160-320 px"). */
 export const FACTS_MAP_HEIGHT = { min: 160, max: 320 } as const;
 /** What the two corner pieces take: the name chip's and the expand button's own height (a 44 px press). */

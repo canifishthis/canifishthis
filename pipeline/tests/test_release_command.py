@@ -53,6 +53,7 @@ def world(tmp_path: Path, monkeypatch):
 
     def run_cmd(cmd, env=None, log=None):
         name = "inseason" if "pipeline.regs.inseason.resolve" in cmd else \
+            "published-tiles" if "pipeline.deliver.release.published_tiles" in cmd else \
             "slow-tier" if any("pytest-chunked" in c for c in cmd) and cmd[cmd.index("-m") + 1] == "slow" else \
             "data-tier" if any("pytest-chunked" in c for c in cmd) else \
             "recut" if any("regs-recut/sync.mjs" in c for c in cmd) else \
@@ -94,6 +95,19 @@ def world(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(R, "git_dirty", lambda: list(w["dirty"]))
     monkeypatch.setattr(R, "git_head", lambda: w.get("head", "abc123"))
     monkeypatch.setattr(R, "run_cmd", run_cmd)
+    # (T1493) a rehearsal puts the re-cut paths back by REMOVING and copying them (`snapshot` / `restore`). On the
+    # checkout itself that emptied app/packages/data/dev/regs-release for a moment, under the app suite of another
+    # gate on the same tree (#756). The world's re-cut writes nothing (`run_cmd`), so on the checkout nothing is kept;
+    # a test that points REPO_ROOT at its own folder gets the real snapshot.
+    real_snapshot, checkout = R.snapshot, Path(R.REPO_ROOT).resolve()
+    w["snapshots"] = []
+
+    def snapshot(roots, into):
+        if Path(R.REPO_ROOT).resolve() != checkout:
+            return real_snapshot(roots, into)
+        w["snapshots"].append(tuple(roots))
+        return []
+    monkeypatch.setattr(R, "snapshot", snapshot)
 
     def fast_fail(base=None, env=None):
         w["fast_fails"] += 1
@@ -164,6 +178,10 @@ def world(tmp_path: Path, monkeypatch):
             w["remote_tags"].update({x: w["tag_at"][x] for x in tags})
         return rc
     monkeypatch.setattr(R, "push_tags", push_tags)
+    # (T1524) the final's speed-report carry runs node + gh: recorded here, never run
+    monkeypatch.setattr(R, "carry_speed_report", lambda argv: w.setdefault("carried", []).append(argv) or w["rc"].get("carry", 0))
+    w["speed_report"] = True                                              # (T1524) the newest rc carries its report
+    monkeypatch.setattr(R, "rc_has_speed_report", lambda name: w["speed_report"])
     w["landed"] = (True, "review marks: every mark in force has landed")
     monkeypatch.setattr(R, "marks_landed", lambda: w["landed"])
     w["wrong_saves"] = (True, "wrong saves: no place ships on a wrong or unsure save with no fix (0 allowed)")
@@ -285,7 +303,40 @@ def world(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(R, "is_macos", lambda: True)
     monkeypatch.setattr(R, "pmset_batt", lambda: w["pmset"])
     monkeypatch.setattr(R, "start_caffeinate", lambda pid: w["caffeinated"].append(pid))
+    # (T1462 review 2) the published-tiles record: its changed path, its commit and the data tags' records. The real
+    # ones ran git on this checkout and committed the record for real (the suite made a commit); none reach git here.
+    w["published_changed"], w["published_committed"], w["published_tagged"] = [], [], {}
+    monkeypatch.setattr(R, "published_tiles_changed", lambda: list(w["published_changed"]))
+
+    def commit_published_tiles(rid):
+        w["published_committed"].append(rid)
+        w["published_changed"], w["pushed"] = [], False
+        w["unpushed"].append("pub" + "0" * 37)
+        return "pub" + "0" * 37
+    monkeypatch.setattr(R, "commit_published_tiles", commit_published_tiles)
+    monkeypatch.setattr(R, "published_tiles_tagged", lambda: dict(w["published_tagged"]))
     return w
+
+
+CHECKOUT = Path(R.REPO_ROOT).resolve()      # taken at import: a test may point R.REPO_ROOT at its own folder
+_SP = __import__("subprocess")
+_RUN, _POPEN = _SP.run, _SP.Popen           # and may replace subprocess.run or Popen (pmset, caffeinate)
+
+
+@pytest.fixture(autouse=True)
+def git_untouched():
+    """(T1462 review 2) EVERY test here leaves this checkout's git as it found it: HEAD, and the status of the paths the
+    release's own commits touch. A step that reached the real `git commit` failed the suite's run silently before."""
+    def state():
+        def git(*a):
+            with pytest.MonkeyPatch.context() as mp:
+                mp.setattr(_SP, "Popen", _POPEN)
+                return _RUN(["git", *a], cwd=CHECKOUT, capture_output=True, text=True, check=True).stdout
+        return git("rev-parse", "HEAD"), git("status", "--porcelain", "--untracked-files=all", "--",
+                                             *R.RF.paths_of(R.RF.PUBLISHED_TILES), *R.RF.paths_of(R.RF.RECUT))
+    before = state()
+    yield
+    assert state() == before, "the test changed this checkout's git (HEAD or the release's own paths)"
 
 
 def _commit(message: str, paths=("app/apps/mobile/src/a.tsx",), sha: str = "c0ffee0000000000") -> RV.Commit:
@@ -302,7 +353,7 @@ def _latest(w) -> str:
 
 
 ALL = ["build", "inseason", "recut", "follow-py", "follow-app", "follow-worker", "app-gate", "site-seo", "data-tier",
-       "slow-tier", "upload", "smoke"]
+       "slow-tier", "published-tiles", "upload", "smoke"]
 
 
 #: (T1409) the follows checks run side by side, so they are recorded as they start; read back in ALL's order
@@ -531,6 +582,82 @@ def test_a_failed_build_leaves_latest_and_uploads_nothing(world, capsys):
     assert _staging() == 1
     assert _names(world) == ["build"] and _latest(world) == LIVE
     assert "STOPPED at build" in capsys.readouterr().err
+
+
+def test_a_published_tiles_record_that_cannot_be_written_stops_the_release(world, capsys):
+    """(T1462, W46) the record of the tile build the release publishes is written and committed in the follows stage, or
+    the release stops there: LATEST unmoved, nothing uploaded, never a skip."""
+    world["fail"] = {"published-tiles"}
+    assert _staging() == 1
+    err = capsys.readouterr().err
+    assert "STOPPED at follows" in err and "published-tiles record could not be written" in err
+    names = _names(world)
+    assert _latest(world) == LIVE and "upload" not in names and names[-1] == "published-tiles"
+
+
+def test_the_record_is_committed_after_the_tests_and_alone_and_the_push_gate_stops_once(world, capsys, monkeypatch):
+    """(T1462 review 2) the record is the LAST follows step: after the tests on the candidate, before the push gate.
+    A changed record is committed once with the release id, recorded in the ledger as the release's own commit at once,
+    and pushed with the others; a rerun does not record again."""
+    real = world["published_committed"]
+
+    def run_cmd_marks(cmd, env=None, log=None):
+        if "pipeline.deliver.release.published_tiles" in cmd:
+            world["published_changed"] = [R.RF.paths_of(R.RF.PUBLISHED_TILES)[0]]
+        return inner(cmd, env, log)
+    inner = R.run_cmd
+    monkeypatch.setattr(R, "run_cmd", run_cmd_marks)
+    assert _staging() == 1
+    io = capsys.readouterr()
+    assert real == [NEW] and "STOPPED at follows" in io.err and "1 the release made" in io.err
+    names = _names(world)
+    assert names.index("published-tiles") > names.index("slow-tier") and "upload" not in names
+    led = json.loads(R.LEDGER.read_text())["releases"][NEW]["follows"]
+    assert led["commits"] == ["pub" + "0" * 37] and led["published_tiles"]["changed"] is True
+    world["pushed"], world["unpushed"] = True, []
+    assert _staging() == 0 and real == [NEW]
+
+
+def test_a_hand_edit_of_the_record_stops_and_is_never_committed(world, capsys):
+    """(T1462 review 2) an uncommitted edit of the record from before the step is refused, never committed under the
+    release id."""
+    world["published_changed"] = ["pipeline/deliver/release/published_tiles.json"]
+    assert _staging() == 1
+    err = capsys.readouterr().err
+    assert "STOPPED at follows" in err and "uncommitted edit" in err
+    assert world["published_committed"] == [] and "published-tiles" not in _names(world)
+    assert _latest(world) == LIVE and "upload" not in _names(world)
+
+
+def test_a_data_tag_whose_build_the_record_lacks_stops_in_preflight(world, capsys):
+    """(T1462 review 2) never widen on a missing build: a data/<r-id> tag whose record names a build HEAD's record does
+    not hold (or a post-record tag with no record) stops the release before the build."""
+    world["published_tagged"] = {"data/r-later000000": {"ffffffffffffffff.000000000000": frozenset({1})},
+                                 "data/r-norec0000000": None}
+    assert _staging() == 1
+    err = capsys.readouterr().err
+    assert "STOPPED at preflight" in err and "ffffffffffffffff.000000000000" in err and "data/r-norec0000000" in err
+    assert "build" not in _names(world)
+
+
+def test_the_suite_leaves_git_untouched_through_a_whole_release(world, capsys, monkeypatch):
+    """(T1462 review 2) a whole release under `world` with the record changing, to the smoke: HEAD and the record's
+    status are what they were (the commit is the fake one, never git's). `git_untouched` asks the same of every test."""
+    import subprocess
+
+    def head():
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=CHECKOUT, capture_output=True, text=True,
+                              check=True).stdout
+    before, inner = head(), R.run_cmd
+
+    def run_cmd_marks(cmd, env=None, log=None):
+        if "pipeline.deliver.release.published_tiles" in cmd:
+            world["published_changed"] = [R.RF.paths_of(R.RF.PUBLISHED_TILES)[0]]
+        return inner(cmd, env, log)
+    monkeypatch.setattr(R, "run_cmd", run_cmd_marks)
+    assert R.main(["--staging", "--push"]) == 0
+    assert world["published_committed"] == [NEW] and _names(world)[-2:] == ["upload", "smoke"]
+    assert head() == before
 
 
 def test_a_failed_check_leaves_latest_untouched(world, capsys):
@@ -1366,7 +1493,7 @@ def test_the_rehearsal_and_the_run_read_one_preflight_table(world, capsys):
     words the real run stops with."""
     assert [n for n, _ in R.PREFLIGHT] == ["committed", "atlas", "marks", "wrong-saves", "classified", "pushed",
                                            "version", "ci", "live", "basemap", "inputs", "min-app", "site", "pieces",
-                                           "fast-fail",
+                                           "published-tiles", "fast-fail",
                                            "fresh-copy"]
     world["pushed"], world["site_problems"], world["fast_fail_rc"] = False, ["site 0.6.9 < 0.7.0"], 1
     assert _staging() == 1
@@ -1512,7 +1639,7 @@ def test_the_inseason_resolve_makes_no_commit_and_the_run_stops_once_for_the_pus
     assert world["recuts_committed"] == [(NEW, "renumber only")]
     assert "STOPPED at follows" in io.err and "1 commit(s) are not on origin/release/0.9.0: 1 the release made" in io.err
     assert "next: git push origin HEAD:release/0.9.0, then rerun" in io.err and "--push" in io.err
-    assert _latest(world) == LIVE and _names(world) == ALL[:10]
+    assert _latest(world) == LIVE and _names(world) == ALL[:11]
     world["pushed"], world["unpushed"] = True, []                                    # the human pushed
     assert _staging() == 0                                     # resolved, re-cut and tested for NEW: none run again
     names = _names(world)
@@ -1902,6 +2029,20 @@ def test_the_rehearsal_on_a_candidate_with_rehearse_follows_leaves_them_to_it(wo
     world["tree"] = "t2"
     assert R.main(["--staging", "--dry-run", "--rehearse-follows"]) == 0
     assert world["fast_fail_env"].get(R.FOLLOWS_NEXT) == "1"
+
+
+def test_a_world_rehearsal_leaves_the_checkouts_fixtures_in_place(world):
+    """(T1493) the world's rehearsal never removes and re-copies the checkout's re-cut paths: the committed regs
+    fixture keeps its inode (a gate beside this run read the folder empty, #756)."""
+    from pipeline import release_follows as RF
+    fixture = Path(R.REPO_ROOT) / "app/packages/data/dev/regs-release"
+    inodes = lambda: sorted(p.stat().st_ino for p in fixture.rglob("*"))
+    before = inodes()
+    world["differs"] = True
+    assert _staging() == 1
+    world["tree"] = "t2"
+    assert R.main(["--staging", "--dry-run", "--rehearse-follows"]) == 0
+    assert world["snapshots"] == [RF.paths_of(RF.RECUT)] and inodes() == before
 
 
 def test_the_live_data_tier_runs_once_on_the_candidate_in_chunks(world):
@@ -2522,10 +2663,23 @@ def test_final_tags_the_newest_rc_and_refuses_everything_else(world, capsys):
     with pytest.raises(SystemExit):
         R.main(["--final", "0.9.0", "--dry-run"])
     assert world["made_tags"] == [] and world["pushed_tags"] == [[f"data/{NEW}", "v0.9.0-rc.1"]]
+    world["speed_report"] = False                                          # (T1524) an rc with no report: refused BEFORE tagging
+    assert R.main(["--final", "0.9.0"]) == 1
+    assert "refused: v0.9.0-rc.1 carries no speed report on GitHub" in capsys.readouterr().err
+    assert world["made_tags"] == [] and world.get("carried") is None
+    with pytest.raises(SystemExit):
+        R.main(["--final", "0.9.0", "--no-speed-report", " "])             # the escape needs a reason
+    world["speed_report"] = True
+    world["rc"]["carry"] = 5                                               # the carry fails after the push: warned, never rc 1
     assert R.main(["--final", "0.9.0"]) == 0
-    assert "release --final: v0.9.0 at abc123 (= v0.9.0-rc.1), pushed." in capsys.readouterr().out
+    said = capsys.readouterr()
+    assert "release --final: v0.9.0 at abc123 (= v0.9.0-rc.1), pushed." in said.out
+    assert ("WARNING: v0.9.0 is pushed, but its speed report was NOT carried from v0.9.0-rc.1 (rc=5, above); carry it by "
+            "hand: node app/tools/testbed/speed-report.mjs --carry v0.9.0-rc.1 --tag v0.9.0 --publish") in said.err
     assert world["made_tags"] == [("v0.9.0", "abc123")] and world["pushed_tags"][-1] == ["v0.9.0"]
     assert world["remote_tags"]["v0.9.0"] == "abc123" and world["fetched_branches"][-1] == "release/0.9.0"
+    # (T1524) the rc's speed report is carried onto the final's GitHub release, after the push
+    assert world["carried"] == [["node", "app/tools/testbed/speed-report.mjs", "--carry", "v0.9.0-rc.1", "--tag", "v0.9.0", "--publish"]]
     assert R.main(["--final", "0.9.0"]) == 1                               # once only: a tag is never moved
     assert "refused: v0.9.0 exists already (on origin at abc123): a tag is never moved" in capsys.readouterr().err
     world["branch"], world["version"] = "release/data-2026-11-25", "0.9.0"
@@ -2649,6 +2803,8 @@ def rc_repo(tmp_path, monkeypatch):
     monkeypatch.setattr(R, "app_version", lambda: "0.10.0")
     monkeypatch.setattr(R, "save_ledger", lambda led: None)
     monkeypatch.setattr(R, "PUSH_ENV", {})
+    monkeypatch.setattr(R, "carry_speed_report", lambda argv: 0)        # (T1524) node + gh: not in a git test
+    monkeypatch.setattr(R, "rc_has_speed_report", lambda name: True)
     hook = origin / "hooks" / "pre-receive"
 
     def refuse(tag: str | None) -> None:                  # origin refuses a push of this tag (None: accepts all)
@@ -2661,7 +2817,7 @@ def rc_repo(tmp_path, monkeypatch):
     return types.SimpleNamespace(run=run, commit=commit, refuse=refuse, ctx=types.SimpleNamespace(led={}))
 
 
-def test_real_git_a_data_release_shipped_from_a_versioncode_commit_goes_to_production(rc_repo):
+def test_real_git_a_data_release_shipped_from_a_versioncode_commit_goes_to_production(rc_repo, monkeypatch):
     """(T1062 review, finding 1) r-1 ships from X (rc.1); a Play build commits the versionCode bump B; r-2 (new data,
     no code) ships from B: no new rc, `--final` puts v0.10.0 on X, and production takes r-2 (B is X apart from the
     build numbers). A code change after the rc is still refused. Mutation: drop the build-number clause from
@@ -2674,7 +2830,10 @@ def test_real_git_a_data_release_shipped_from_a_versioncode_commit_goes_to_produ
     r2 = {"uploaded_commit": b}
     said = R.tag_release(g.ctx, "r-2", r2)
     assert "v0.10.0-rc.1" in said and "no new rc" in said and R.remote_rcs("0.10.0") == {1: x}
-    assert R.final("0.10.0") == 0 and R.remote_tag_commit("v0.10.0") == x
+    monkeypatch.setattr(R, "rc_has_speed_report", lambda name: False)    # (T1524) no report: refused, untagged ...
+    assert R.final("0.10.0") == 1 and R.remote_tag_commit("v0.10.0") is None
+    # ... unless --no-speed-report says why
+    assert R.final("0.10.0", no_speed_report="bench device away") == 0 and R.remote_tag_commit("v0.10.0") == x
     assert R.tag_problems("r-1", r1) == [] and R.tag_problems("r-2", r2) == []
     c = g.commit(code=2, other="a code change")
     r3 = {"uploaded_commit": c, "ship_commit": c, "app_version": "0.10.0"}

@@ -87,6 +87,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Mapping
 
@@ -251,6 +252,30 @@ def _tile_props(spec, props: dict) -> dict:
     return out
 
 
+_ZOOM_TAIL = b'"tippecanoe":'
+
+
+def _zooms_of(line: bytes) -> dict | None:
+    """(T1493 s13) a feature line's `tippecanoe` member read from its TAIL alone (`export._writer` writes it last), so a
+    pass skips a feature it does not draw without parsing its geometry. None when the tail is not exactly that one
+    member: the caller parses the whole line, as before."""
+    i = line.rfind(_ZOOM_TAIL)
+    if i < 0:
+        return None
+    try:
+        t = orjson.loads(b"{" + line[i:])
+    except orjson.JSONDecodeError:
+        return None
+    if not isinstance(t, dict) or len(t) != 1 or not isinstance(t.get("tippecanoe"), dict):
+        return None
+    return t["tippecanoe"]
+
+
+def _drawn_in(tz: dict, max_minzoom: int) -> bool:
+    """Does a feature with `tippecanoe` member `tz` go into a pass whose top zoom is `max_minzoom`? (`_copy_layer`)"""
+    return not (tz.get("minzoom", 0) > max_minzoom or tz.get("maxzoom", max_minzoom) < max_minzoom)
+
+
 def _copy_layer(src: Path, dst: Path, *, max_minzoom: int | None, id_attr: str | None,
                 spec=None, keys: Mapping[int, int] | None = None) -> int:
     """Copy a layer file's features into `dst`. Returns how many were written.
@@ -279,6 +304,10 @@ def _copy_layer(src: Path, dst: Path, *, max_minzoom: int | None, id_attr: str |
         for line in fin:
             if not line.strip():
                 continue
+            if max_minzoom is not None:
+                tz = _zooms_of(line)
+                if tz is not None and not _drawn_in(tz, max_minzoom):
+                    continue                    # the same test as below, without the geometry parsed
             f = orjson.loads(line)
             if max_minzoom is not None and f.get("tippecanoe", {}).get("minzoom", 0) > max_minzoom:
                 continue
@@ -396,6 +425,10 @@ def zoom_pass_flags(z: int, tol: float, verbose: bool = False) -> list[str]:
 #: (T1446) the {handle: key} map of the build running (`build`'s `keys`), read by `_inputs`: set by every `build` call.
 _KEYS: Mapping[int, int] | None = None
 
+#: (T1493 s13) TIPPECANOE PASSES RUN SIDE BY SIDE, this many at once: each pass is its own process on its own inputs and
+#: writes its own .mbtiles; the join reads them in the order they were started, so the archive is the same bytes.
+PARALLEL_PASSES = 4
+
 
 def build(layer_dir: Path, out: Path, *, minzoom: int = 4, maxzoom: int = ladder.MAX_ZOOM,
           name: str = "atlas", verbose: bool = False, keys: Mapping[int, int] | None = None) -> Path:
@@ -424,7 +457,12 @@ def build(layer_dir: Path, out: Path, *, minzoom: int = 4, maxzoom: int = ladder
                   *[str(f) for f in inputs]])
         return out
 
-    with tempfile.TemporaryDirectory(prefix="tiles-lowband-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="tiles-lowband-") as tmp, \
+            ThreadPoolExecutor(max_workers=PARALLEL_PASSES) as pool:
+        running = []
+
+        def _start(cmd: list[str]) -> None:
+            running.append(pool.submit(_run, cmd))
         # (T419) ONE PASS PER ZOOM below the top, each fed only what that zoom draws, with the stream lines smoothed
         # for that zoom (`smooth.py`); then the top zoom from everything, unsmoothed. See "PER-ZOOM PASSES" above.
         banded = [f for f in files if f.stem not in ALONE]
@@ -453,7 +491,7 @@ def build(layer_dir: Path, out: Path, *, minzoom: int = 4, maxzoom: int = ladder
                 print(f"  tippecanoe -> z{z} {tag}  ({len(gfiles)} layers)")
                 # `--simplification-at-maximum-zoom` = the same tolerance, NOT 1: this pass's maximum is an
                 # ordinary zoom of the finished archive and is simplified like one, on the same grid. See the docstring.
-                _run(["tippecanoe", "-o", str(mb), "--force", f"--name={name}",
+                _start(["tippecanoe", "-o", str(mb), "--force", f"--name={name}",
                       f"--attribution={attribution}", *zoom_pass_flags(z, tol, verbose),
                       *[str(f) for f in gfiles]])
                 passes.append(mb)
@@ -479,7 +517,7 @@ def build(layer_dir: Path, out: Path, *, minzoom: int = 4, maxzoom: int = ladder
         print(f"  tippecanoe -> z{maxzoom}  ({len(top_files)} layers, all features)")
         # The archive's maximum, and the camera overzooms it (T85), so it takes `SIMPLIFICATION_AT_MAX` on
         # `TOP_DETAIL` — never 1 (see the constants). Its lines are NOT smoothed: overzoomed to z18, they are the map.
-        _run(["tippecanoe", "-o", str(high), "--force", f"--name={name}",
+        _start(["tippecanoe", "-o", str(high), "--force", f"--name={name}",
               f"--attribution={attribution}",
               *_common(maxzoom, maxzoom, SIMPLIFICATION_AT_MAX, verbose, full_detail=TOP_DETAIL),
               *[str(f) for f in top_files]])
@@ -489,7 +527,7 @@ def build(layer_dir: Path, out: Path, *, minzoom: int = 4, maxzoom: int = ladder
             top = BY_NAME[f.stem].maxzoom
             mb = Path(tmp) / f"{f.stem}.mbtiles"
             print(f"  tippecanoe -> z{LOW_BAND_MAX + 1}-{top}  ({f.stem}, its own pass)")
-            _run(["tippecanoe", "-o", str(mb), "--force", f"--name={name}",
+            _start(["tippecanoe", "-o", str(mb), "--force", f"--name={name}",
                   f"--attribution={attribution}",
                   *_common(LOW_BAND_MAX + 1, top, OWN_PASS_SIMPLIFICATION_AT_MAX, verbose,
                            full_detail=OWN_PASS_DETAIL),
@@ -501,13 +539,15 @@ def build(layer_dir: Path, out: Path, *, minzoom: int = 4, maxzoom: int = ladder
             for part, a, b in alone_parts(f, alone_dir, lo, top, ALONE_SPLIT.get(f.stem, ())):
                 mb = Path(tmp) / f"{part.stem}.mbtiles"
                 print(f"  tippecanoe -> z{a}-{b}  ({f.stem}, alone)")
-                _run(["tippecanoe", "-o", str(mb), "--force", f"--name={name}", f"--attribution={attribution}",
+                _start(["tippecanoe", "-o", str(mb), "--force", f"--name={name}", f"--attribution={attribution}",
                       *alone_flags(a, b, verbose, points=spec.geometry == "point", last=b == top), str(part)])
                 passes.append(mb)
 
         # tile-join names the output after its inputs unless told otherwise, so the name
         # and attribution are restated here rather than inherited. The passes hold disjoint
         # (layer, zoom) pairs, so the join merges layers into each tile and never doubles one.
+        for r in running:                   # every pass done (the first failure raises) before the join
+            r.result()
         print(f"  tile-join  -> {out.name}")
         _run(["tile-join", "-f", "-o", str(out), f"--name={name}",
               f"--attribution={attribution}", f"--description={name}",

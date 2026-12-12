@@ -15,7 +15,7 @@
 import { Platform } from "react-native";
 import { APP_ENVS, IMAGERY, resolveAppVersion, UPDATE_WORDS, versionLine, type AppEnv } from "@app/core";
 import { imageryTiles } from "@app/map/colours";
-import { crashUrlFor, endpointsFor, pushUrlFor, reportUrlFor, resolveChannel, resolveEnv, UPDATE_CHANNELS, type UpdateChannel } from "./env";
+import { crashUrlFor, endpointsFor, mapGuardUrlFor, pushUrlFor, reportUrlFor, resolveChannel, resolveEnv, UPDATE_CHANNELS, type UpdateChannel } from "./env";
 import { channelStore, envStore, restart } from "./envStore";
 import { sayStuck } from "./restartStuck";
 import { onEmulator } from "./emulator";
@@ -52,6 +52,9 @@ export const APP_VERSION = resolveAppVersion({
   build: Platform.select({ ios: process.env.EXPO_PUBLIC_APP_BUILD_NUMBER_IOS, default: process.env.EXPO_PUBLIC_APP_BUILD_NUMBER_ANDROID }),
   sha: process.env.EXPO_PUBLIC_GIT_SHA,
   date: process.env.EXPO_PUBLIC_BUILD_DATE,
+  // (T1493 step 8) the rc and the data release it shipped with: data for Settings once the owner picks how (AGENTS 34d)
+  rc: process.env.EXPO_PUBLIC_APP_RC,
+  dataRid: process.env.EXPO_PUBLIC_DATA_RID,
 });
 
 /** (T251) Live, or the staging test channel (`test/`) a tester opts into. Read once at start, like the environment. */
@@ -85,6 +88,8 @@ export const MENU_INFO = {
   contact: process.env.EXPO_PUBLIC_CONTACT?.trim() || null,
   // (T234 v1.1) the installed version, marked on About → What's new
   appVersion: APP_VERSION.version,
+  // (T1493 lane M) About lists the build's facts one per row on a development or staging build
+  build: APP_VERSION,
   // (T232) About's data-source badge and, in a development build, its switch (kept; applied on the next start)
   env: {
     about: { env: APP_ENV.env, built: APP_ENV.built, origin: APP_ENV.origin, switchable: APP_ENV.switchable },
@@ -120,6 +125,8 @@ export const TEST_REPORTS = process.env.EXPO_PUBLIC_TEST_REPORTS === "1" || APP_
 export const CRASH_URL = crashUrlFor(REPORT_URL, process.env.EXPO_PUBLIC_CRASH_URL);
 /** (T739) where this phone's push token is registered (the same worker); null: none */
 export const PUSH_URL = pushUrlFor(REPORT_URL);
+/** (T1386) where the phone asks the Mapbox usage switch (the same worker); null: none (the web never asks) */
+export const MAP_GUARD_URL = mapGuardUrlFor(REPORT_URL);
 
 /** (T251) Pick the update channel (a switchable build): kept, applied on the next start. Throws when it cannot be kept (T423). */
 export function pickChannel(c: string): void {

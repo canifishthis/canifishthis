@@ -15,11 +15,12 @@
  * `@app/data/regs`. `useRegsTarget` / `useRegulations` take them as their last argument (a test injects its own) and
  * default to T09's two functions (T21 bound them when it drew the page).
  */
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { accessNeedsWeights, buildRegsPage, imperialDeep, offlineAs, reported, headerOf, methodClassOn, pageAccessNotices as coreAccessNotices, partAccess, reportFailure, NO_ACCESS_DRAW, ACCESS_FAILED_DRAW, type AccessDraw,
          salmonCardLive, tapDay, type AccessNotice, type Day, type RegsInputs,
          type PartPlaces, type RegsPage, type RegsTarget, type SalmonCardLiveVM,
-         type Weekday, type Who, bcNow, now as clockNow, pagePlaceChips, placeDrainIds, type PlaceChip } from "@app/core";
+         type Weekday, type Who, bcNow, now as clockNow, pagePlaceChips, placeDrainIds, type PlaceChip,
+         mayCloseWithSalmon, START_COMING_MAX_MS, type RuleIndex } from "@app/core";
 import { downstreamWater, openProbe, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 /** a bundle region, as the loader names it */
@@ -360,6 +361,27 @@ export function useSalmonCard(loader: SalmonLoader | null, store: Pick<RegsStore
   const card = useAsync(async () => (asks ? salmonCardFor(loader!, store!, page!, on) : null), `${key}#${dfo}`, asks, key);
   const units = useUnits();   // (T1458) the card's size limits, as the page's: "50 cm (19.7 in)" under Imperial
   return useMemo(() => (units === "metric" || !card.value ? card : { ...card, value: imperialDeep(card.value, units) } as typeof card), [card, units]);
+}
+
+/**
+ * (T1413 / T1052 leftover, owner 2026-12-11 "Hold the wait (Recommended)") HOLD THE PAGE'S WAIT FOR ITS SALMON CARD on a
+ * page the card may still make one block (core `mayCloseWithSalmon`: closed all year, salmon not known yet). Stepping a
+ * part or a day asks the card again (`useSalmonCard` waits per part and day), and the page drawn before it lands said the
+ * closure twice, then merged. True while `coming` (a card is coming for THIS water: the release ships salmon, the page is
+ * not tidal, and it is still loading; a page no card comes for never waits) and the page could merge, for at most
+ * `START_COMING_MAX_MS` (the T1049 start-link bound, the feed's own give-up): past it the page draws with the card's
+ * pending face, as without the hold.
+ */
+export function useSalmonHold(page: RegsPage | null, rules: RuleIndex | null, coming: boolean): boolean {
+  const could = coming && !!page && !!rules && mayCloseWithSalmon(page, rules);
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    setOver(false);
+    if (!could) return;
+    const t = setTimeout(() => setOver(true), START_COMING_MAX_MS);
+    return () => clearTimeout(t);
+  }, [could]);
+  return could && !over;
 }
 
 /**

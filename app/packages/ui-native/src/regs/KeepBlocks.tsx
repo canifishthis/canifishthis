@@ -7,19 +7,18 @@ import { Fragment, useState, type ReactNode } from "react";
 import { Image, PixelRatio, View, useWindowDimensions } from "react-native";
 import { Text } from "../Text";
 import Svg, { Circle, Path } from "react-native-svg";
-import { GLANCE_WORDS, OPEN, SALMON_ISSUE_WORDS, SOURCE_WORDS, WORDS, daylightOffsets, lineSourcesOf, timedLineText, type BannerVM, type DaylightAt, type GlanceRowVM, type CaveatVM, type InheritedVM, type OtherFishKeyVM, type OtherFishRowVM, type PossessionVM, type WhereNotVM } from "@app/core";
+import { GLANCE_WORDS, OPEN, SALMON_ISSUE_WORDS, WORDS, daylightOffsets, lineSourcesOf, timedLineText, type BannerVM, type DaylightAt, type GlanceRowVM, type CaveatVM, type InheritedVM, type OtherFishKeyVM, type OtherFishRowVM, type PossessionVM, type WhereNotVM } from "@app/core";
 import { Icon } from "../icons";
 import { Chevron } from "../Chevron";
 import { Badge, BadgeRow } from "../Badge";
 import { LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
-import { GUTTER, SPACE, type Palette } from "../theme";
+import { GUTTER, type Palette } from "../theme";
 import { LineText, TermText, type KeepActions } from "./LineText";
 import { RegsPress } from "./RegsPress";
 import type { FishImages } from "./types";
 import { useCoachTarget } from "../CoachMarks";
 import { SourceRow } from "../SourceRow";
-import { SwitchFish, type SwitchFishKind } from "../SwitchFish";
 import { keepTone, releaseKeyTone, warnTone } from "@app/core";
 import { toneColour } from "../tone";
 
@@ -409,37 +408,23 @@ function ArrowFold({ f, open, setOpen, ring, tone, palette, images }: {
  * (T531) A block's species: its folded rows, then the Other fish rows and their status key — no heading, no rule of its own,
  * so it sits under the calendar it belongs to (or, in `OtherFish`, under "Species and limits").
  */
-/** (T1286) a plain group label over the species list's rows ("Salmon", "Game fish"): the calendar bars' own names, in the kicker's type */
-function GroupLabel({ text, fish, palette, testID }: { text: string; fish: SwitchFishKind; palette: Palette; testID: string }) {
-  // (T1428) the same painted fish as the map's switch, before the word
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1, paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: 2 }}>
-      <SwitchFish kind={fish} />
-      <Text testID={testID} accessibilityRole="header" style={[TYPE.kicker, { color: palette.sub }]}>{text}</Text>
-    </View>
-  );
-}
-
 export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }: {
   rows: readonly OtherFishRowVM[]; keys: readonly OtherFishKeyVM[]; palette: Palette; actions: KeepActions; images?: FishImages;
   folds?: readonly GlanceFold[];
 }) {
   const tone = (t: OtherFishRowVM["tone"]) => toneColour(palette, keepTone(t));
-  const groups = folds.length > 0, firstGame = folds.find((f) => f.key !== "salmon");
   return (
     <View testID="species-rows">
-      {/* (T1286) with the at-a-glance table, two plain group labels: Salmon over its fold, Game fish over the first game-fish row */}
+      {/* (T1494, owner 2026-12-09 "removes the little headers in the species table") no group labels over the rows: each row
+          keeps its own fish picture and name */}
       {folds.map((f) => (
         <Fragment key={f.key}>
-          {groups && f.key === "salmon" && <GroupLabel text={SOURCE_WORDS.salmon} fish="salmon" palette={palette} testID="species-group:salmon" />}
-          {groups && f === firstGame && <GroupLabel text={SOURCE_WORDS.game} fish="game" palette={palette} testID="species-group:game" />}
           <FoldRow f={f} palette={palette} images={images}
                    coach={f.key === "salmon" ? "regs:salmon"
                      // (T810 O) the trout table's one fold where it is drawn, else the first group's
                      : f === (folds.find((x) => x.key === "trout") ?? folds.find((x) => x.key.startsWith("group:"))) ? "regs:trout" : undefined} />
         </Fragment>
       ))}
-      {groups && !firstGame && rows.length > 0 && <GroupLabel text={SOURCE_WORDS.game} fish="game" palette={palette} testID="species-group:game" />}
       <View style={{ paddingHorizontal: GUTTER }}>
       {rows.map((o) => {
         const line = { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 } as const;

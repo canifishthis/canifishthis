@@ -44,7 +44,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
-const PY = here("../../.venv/bin/python");
+// (T1144) the interpreter the hooks name (PIPELINE_PY, .githooks/pre-push), else this checkout's .venv
+const PY = process.env.PIPELINE_PY || here("../../.venv/bin/python");
 const GENERATOR = here("./fish-loader/fish_loader.py");
 const FACTS = here("./fish-loader/sheet_facts.py");
 const SHEET_DIR = here("../packages/ui-native/src/coho/");
@@ -80,7 +81,7 @@ for (const [what, frames, rows, fw, fh] of [["phones'", FRAMES, ROWS, FRAME_PX, 
 }
 
 const check = process.argv.includes("--check");
-if (!existsSync(PY)) throw new Error(`build-coho: no Python at ${PY} — make the repo's .venv (pip install -r requirements.txt -c constraints.txt)`);
+if (!existsSync(PY)) throw new Error(`build-coho: no Python at ${PY} — make the repo's .venv (or set PIPELINE_PY) (pip install -r requirements.txt -c constraints.txt)`);
 
 /** Every theme's coho ink + red, as the style build resolved them. */
 const themes = JSON.parse(readFileSync(META, "utf8")).themes;

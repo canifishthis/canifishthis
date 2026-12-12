@@ -19,7 +19,7 @@ import { spotOf, type Spot } from "@app/data/spots";
 import type { ReleaseLoader } from "@app/data/release";
 import { openRegsFixture, openRegsFixtureWithLines, sectionNames } from "@app/data/release/node";
 import { loadWaterGroup, openRegsStore } from "@app/data/regs";
-import { partName } from "@app/core";
+import { partName, placeLine } from "@app/core";
 import { HOME, type RegsStart, type Route, type SystemBack } from "@app/ui";
 
 /** Android's BackHandler, as Android drives it: listeners newest first; a press none handles goes to Android. */
@@ -212,9 +212,14 @@ const view = async (name: string) => { await act(async () => { fireEvent.click(s
 const press = async (name: string) => { await act(async () => { fireEvent.click(screen.getByRole("button", { name })); }); };
 /** (T498) a water opened over the map is built hidden and shown whole: its view strip is reachable once it is shown */
 const paneShown = () => screen.queryByRole("tablist", { name: "Views of this water" }) !== null;
-// (T1140) the part the map is on, by its NAME (the bar numbers no part any more)
-const mapWhere = () => screen.queryByTestId("water-map-name")?.textContent ?? "no water map";
-const onWaterMap = () => waitFor(() => expect(screen.getByTestId("water-map-where")).toBeTruthy(), { timeout: 20_000 });
+// (T1140, T1483) the part the map is on, by its NAME as the water's title says it ("From A to B"): the bar draws none now
+const mapWhere = () => screen.queryByTestId("water-place")?.textContent ?? "no water map";
+const onWaterMap = () => waitFor(() => expect(screen.getByTestId("water-map-regs")).toBeTruthy(), { timeout: 20_000 });
+/** (T1483) a step that leaves for another water asks first: press it, then Go ("Downstream into Vedder River" asks "Go to Vedder River?") */
+const pressLeave = async (step: string) => {
+  await press(step);
+  await press(`Go to ${step.slice(step.indexOf(" into ") + " into ".length)}`);
+};
 const JEPERSON = "gnis:11481" as ItemId;
 
 /**
@@ -243,8 +248,8 @@ async function movesInsideChilliwack(extra: () => string = () => ""): Promise<st
 const FIXTURE_STORE = await openRegsStore(openRegsFixtureWithLines());
 const CHW_GROUP = await loadWaterGroup(FIXTURE_STORE, "gnis:8634");
 const VEDDER_GROUP = await loadWaterGroup(FIXTURE_STORE, "gnis:3062");
-const CHW_AT = (i: number) => partName(CHW_GROUP, i);
-const VEDDER_TOP = partName(VEDDER_GROUP, VEDDER_GROUP.parts.length - 1);
+const CHW_AT = (i: number) => placeLine(partName(CHW_GROUP, i));
+const VEDDER_TOP = placeLine(partName(VEDDER_GROUP, VEDDER_GROUP.parts.length - 1));
 const MOVES_SEEN = [
   "tab Rules",
   "water Chilliwack River on Rules · no bar",
@@ -294,11 +299,11 @@ async function acrossChilliwackVedder(extra: () => string = () => ""): Promise<s
   // (T517) it opens on part 0, the mouth (river order): already the lowest part, where ▼ goes into the Vedder; the
   // Vedder is two parts (a salmon-cut run), and the Chilliwack meets its upper one
   note(`${where()} · ${mapWhere()}`);
-  await press("Downstream into Vedder River");
+  await pressLeave("Downstream into Vedder River");
   await until(() => mapWhere().startsWith(VEDDER_TOP)); note(`${where()} · ${mapWhere()}`);
-  await press("Upstream into Chilliwack River");
+  await pressLeave("Upstream into Chilliwack River");
   await until(() => mapWhere().startsWith(CHW_AT(0))); note(`${where()} · ${mapWhere()}`);
-  await press("Downstream into Vedder River");
+  await pressLeave("Downstream into Vedder River");
   await until(() => mapWhere().startsWith(VEDDER_TOP)); note(`${where()} · ${mapWhere()}`);
   return out;
 }
@@ -451,37 +456,41 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     expect(seen).toEqual(["water Chilliwack River on Map · no bar", "handled -> tab Rules", "answered -> tab Rules"]);
   }, 60_000);
 
-  it("(T58 review) \"Flows into\" goes through the opener: it opens the receiving water once its areas are read, and " +
+  it("(T58 review, T1483) \"Flows into\" goes through the opener: Go opens the receiving water once its areas are read, and " +
      "back pressed before they are read wins (the water opens nothing late)", async () => {
-    const chilliwack = { mode: "water", from: HOME,
-                         // (T517) part 0 is the mouth (river order), where it flows into the Vedder
-                         stack: [{ item: CHILLIWACK, part: 0, tapSid: null, at: null, view: "map" }] } as const;
-    const flows = () => screen.getByRole("link", { name: "Flows into Vedder River" });
-    // the dev fixture source holds no Vedder: its title, so the page says which water opened
+    const vedder = { mode: "water", from: HOME,
+                     // the Vedder's mouth part (part 0), where it flows into the Sumas River (the step's own words: "Flows into Sumas River")
+                     stack: [{ item: "gnis:3062" as ItemId, part: 0, tapSid: null, at: null, view: "map" }] } as const;
+    // the dev fixture source holds no Vedder: its title, so the page says which water is in front. The Sumas has no water
+    // sheet in the regs fixture either, so its title reads "?": the receiving water is told by that and by the map in front
     const base = makeFixtureSource();
-    const source: WaterSource = { ...base, water: async (i) => (i === "gnis:3062"
-      ? { item: i, name: "Vedder River", kind: "river", sections: [] } : base.water(i)) };
-    await mount(chilliwack, nativeBack, openRegsFixture(), { source });
-    await onWaterMap(); await until(() => screen.queryByRole("link", { name: "Flows into Vedder River" }) !== null);
-    await act(async () => { fireEvent.click(flows()); });
-    // (T1023) the receiving water opens on its MAP, not its Regulations: the link was pressed on a map
-    await waitFor(() => expect(where()).toBe("water Vedder River on Map · no bar"), { timeout: 20_000 });
-    const opened = [where()];
+    const names: Record<string, string> = { "gnis:3062": "Vedder River" };
+    const source: WaterSource = { ...base, water: async (i) => (names[i]
+      ? { item: i, name: names[i]!, kind: "river", sections: [] } : base.water(i)) };
+    await mount(vedder, nativeBack, openRegsFixture(), { source });
+    await onWaterMap(); await until(() => screen.queryByRole("button", { name: "Flows into Sumas River" }) !== null);
+    // the press asks first: nothing has opened until Go
+    await press("Flows into Sumas River");
+    const asked = [where(), screen.queryByRole("dialog", { name: "Go to Sumas River?" }) !== null];
+    await press("Go to Sumas River");
+    // (T1023) the receiving water opens on its MAP, not its Regulations: the step was pressed on a map
+    await waitFor(() => expect(where()).toBe("water ? on Map · no bar"), { timeout: 20_000 });
+    const opened = [...asked, where()];
     hardwareBack();
-    await until(() => screen.queryAllByText("Chilliwack River").length > 0);
+    await until(() => screen.queryAllByText("Vedder River").length > 0);
     opened.push(`back -> ${where()}`);
     cleanup();
-    await mount(chilliwack, nativeBack, openRegsFixture(), { source });
-    await onWaterMap(); await until(() => screen.queryByRole("link", { name: "Flows into Vedder River" }) !== null);
-    // the press and back in one go: back lands before the receiving water's areas are read
-    act(() => {
-      fireEvent.click(flows());
-      for (const h of [...android.listeners].reverse()) if (h()) return;
-    });
+    await mount(vedder, nativeBack, openRegsFixture(), { source });
+    await onWaterMap(); await until(() => screen.queryByRole("button", { name: "Flows into Sumas River" }) !== null);
+    await press("Flows into Sumas River");
+    // Go and back with no read between: back lands before the receiving water's areas are read (the sheet is shut by Go, so
+    // back is the route's, not the sheet's)
+    act(() => { fireEvent.click(screen.getByRole("button", { name: "Go to Sumas River" })); });
+    act(() => { for (const h of [...android.listeners].reverse()) if (h()) return; });
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     expect([...opened, `pressed then back -> ${where()}`]).toEqual([
-      "water Vedder River on Map · no bar", "back -> water Chilliwack River on Map · no bar",
-      "pressed then back -> tab Rules"]);
+      "water Vedder River on Map · Go to Sumas River? sheet · no bar", true, "water ? on Map · no bar",
+      "back -> water Vedder River on Map · no bar", "pressed then back -> tab Rules"]);
   }, 60_000);
 
   it("(owner 2026-10-22 late) a water opened from a search RESULT: back is the map, search closed; then Android's", async () => {

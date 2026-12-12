@@ -217,3 +217,17 @@ def test_a_copy_reads_its_source_and_writes_its_destination():
     assert M._paths("os.rename", ("a", "b", None, None)) == [(a, True), (b, True)]
     assert M._paths("sqlite3.connect", ("file:a?mode=ro",)) == [(a, False)]
     assert M._paths("sqlite3.connect", (":memory:",)) == []
+
+
+def test_each_checkout_has_its_own_tmp_path_root(tmp_path, request):
+    """(T1493 B1) two worktrees' gates side by side never share pytest's `tmp_path` root (the T1453 race on
+    `pytest-of-<user>/pytest-current`): the root is named after the checkout's path, and this run's `tmp_path` is in it
+    unless the run named its own `--basetemp` (scripts/pytest-chunked.sh does, one per chunk)."""
+    one = M.worktree_temproot(tmp_path, Path("/x/wt-a"))
+    two = M.worktree_temproot(tmp_path, Path("/y/wt-a"))
+    assert one.is_dir() and two.is_dir() and one != two and one.name.startswith("pytest-wt-wt-a-")
+    assert M.worktree_temproot(tmp_path, Path("/x/wt-a")) == one
+    mine = Path(os.environ["PYTEST_DEBUG_TEMPROOT"])
+    assert mine.name.startswith(f"pytest-wt-{REPO.name}-")
+    if request.config.option.basetemp is None:
+        assert tmp_path.resolve().is_relative_to(mine.resolve())

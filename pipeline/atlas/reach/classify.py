@@ -12,6 +12,7 @@ re-derives a reason from the extent and the registry (T125 item 4).
 from __future__ import annotations
 
 from pipeline.atlas.reach.models import Diagnostic, Outcome, Reason, RuleBinding
+from pipeline.atlas.reach.water_kind import sorted_set
 
 # --------------------------------------------------------------------------- #
 # Policy — the decisions pipeline/docs/REACH-BUILDER.md §"Policy" lists
@@ -306,7 +307,7 @@ def classify(
         # The provenance, taken HERE because this is the only line where the two sets are
         # still apart. `sections - direct` is right for both states: with `only`, the reach
         # is not in `sections` at all, so every section is a tributary one.
-        via_trib = tuple(sorted(sections - direct))
+        via_trib = tuple(sorted_set(sections - direct))
         diags.append(Diagnostic(entry_id, rid, "tributaries", {
             "direct": len(direct), "total": len(sections),
             "added": len(sections - direct), "only": tributaries_only,
@@ -360,7 +361,8 @@ def classify(
                                   f"every section it selects ({before - after}) is not fishing water "
                                   "(a sewage basin, tailing pond or dump)")
 
-    return RuleBinding(entry_id, rid, Outcome.bound, tuple(sorted(sections)),
+    # (T1530) `sorted_set`: the same sort, once per set of sections while the reach holds its graph frozen
+    return RuleBinding(entry_id, rid, Outcome.bound, tuple(sorted_set(sections)),
                        via_tributary=via_trib), diags
 
 
@@ -377,16 +379,19 @@ def apply_limits(sections, *, kinds=frozenset(), kind_of=None, outside=None,
     hold water a rule cannot."""
     kept = set(sections)
     steps: list[tuple[str, int, int]] = []
-    for limit, on, keep in (
-            ("feature_types", bool(kinds) and kind_of is not None and FEATURE_TYPES_AFTER_WALK,
-             lambda s: kind_of(s) in kinds),
-            ("outside_bc", bool(outside) and OUTSIDE_BC_SUBTRACTED, lambda s: s not in outside),
-            ("tidal", bool(tidal), lambda s: s not in tidal),
-            ("not_fishing_water", bool(not_fishing) and NOT_FISHING_WATER_SUBTRACTED,
-             lambda s: s not in not_fishing)):
+    for limit, on, drop in (
+            ("feature_types", bool(kinds) and kind_of is not None and FEATURE_TYPES_AFTER_WALK, None),
+            ("outside_bc", bool(outside) and OUTSIDE_BC_SUBTRACTED, outside),
+            ("tidal", bool(tidal), tidal),
+            ("not_fishing_water", bool(not_fishing) and NOT_FISHING_WATER_SUBTRACTED, not_fishing)):
         if on:
             before = len(kept)
-            kept = {s for s in kept if keep(s)}
+            if drop is None:
+                kept = {s for s in kept if kind_of(s) in kinds}
+            elif isinstance(drop, (set, frozenset, dict)):
+                kept = kept.difference(drop)        # `s not in drop`, in C (T1493 s13)
+            else:
+                kept = {s for s in kept if s not in drop}
             steps.append((limit, before, len(kept)))
     return kept, steps
 

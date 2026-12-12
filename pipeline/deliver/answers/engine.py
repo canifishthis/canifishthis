@@ -72,6 +72,11 @@ class Engine:
         self._needs: Dict[Fish, Optional[frozenset]] = {}
         self._incs: Dict[Fish, frozenset] = {}
         self._clip: Dict[tuple, int] = {}
+        # (T1530 N2) what an empty basket answers, the lengths and the fish lists: each a pure function of this engine
+        # (its rules, bands and the Part's states, fixed once built), asked again and again by the card gate
+        self._keep0: Dict[Fish, bool] = {}
+        self._lengths: Optional[List[float]] = None
+        self._fish: Dict[tuple, List[Fish]] = {}
 
     # -- what a rule is to a fish ------------------------------------------------------------------
     def kind_of_place(self, place: str) -> str:
@@ -161,6 +166,14 @@ class Engine:
         return None
 
     def can_keep(self, kept: Sequence[Fish], f: Fish) -> bool:
+        if not kept:                               # (T1530 N2) an empty basket: asked once per fish, then remembered
+            got = self._keep0.get(f)
+            if got is None:
+                got = self._keep0[f] = self._can_keep(kept, f)
+            return got
+        return self._can_keep(kept, f)
+
+    def _can_keep(self, kept: Sequence[Fish], f: Fish) -> bool:
         S, o, L, _place = f
         for r in self.rules:
             if not self.checks(r, f):
@@ -234,7 +247,13 @@ class Engine:
 
     # -- the fish to try ---------------------------------------------------------------------------
     def lengths(self) -> List[float]:
-        """One length inside every band any rule draws (cut points from every rule's lengths)."""
+        """One length inside every band any rule draws (cut points from every rule's lengths). (T1530 N2) Worked out
+        once per engine (`_lengths_now`); each caller gets its own copy."""
+        if self._lengths is None:
+            self._lengths = self._lengths_now()
+        return list(self._lengths)
+
+    def _lengths_now(self) -> List[float]:
         cuts = {0.0}
         for r in self.rules:
             for a, b, _t in (self._bands_of.get(id(r)) or bands_of(r)):
@@ -247,6 +266,15 @@ class Engine:
 
     def fish(self, species: Iterable[str], places: Iterable[str] = ("here",),
              origins: Iterable[str] = ("hatchery", "wild")) -> List[Fish]:
+        """The fish to try: each species and origin at every length (`lengths`) and place that an empty basket may
+        keep. (T1530 N2) Remembered per (species, places, origins) in the order given; each caller gets its own copy."""
+        k = (tuple(species), tuple(places), tuple(origins))
+        got = self._fish.get(k)
+        if got is None:
+            got = self._fish[k] = self._fish_now(*k)
+        return list(got)
+
+    def _fish_now(self, species: Sequence[str], places: Sequence[str], origins: Sequence[str]) -> List[Fish]:
         out = []
         for S in species:
             for o in origins:

@@ -123,9 +123,10 @@ export interface ImageryProvider {
 export const IMAGERY: ImageryProvider = ENGINE_IMAGERY;
 
 /**
- * The ground actually drawn: the reader's choice, unless that is satellite and its imagery cannot be drawn here. A
- * provider that keeps nothing offline ("none") is drawn only while reached; one kept as files may also be drawn where a
- * region of it is held on this device (`heldHere`).
+ * The ground actually drawn: the reader's choice, unless that is satellite and its imagery cannot be drawn here (a provider
+ * that keeps nothing offline, "none", is drawn only while reached; one kept as files is drawn where held (`heldHere`).
+ * (T1541, owner 2026-12-11 "A: normal map outside") The Corridors layer's ground is always the map: its saved satellite is
+ * drawn inside the map's own ground (`@app/map` `withCorridors`), never by switching the ground to satellite.
  */
 export const basemapInUse = (chosen: Basemap, up: boolean, p: ImageryProvider, heldHere: boolean): Basemap =>
   chosen === "satellite" && (up || (p.offline !== "none" && heldHere)) ? "satellite" : "map";

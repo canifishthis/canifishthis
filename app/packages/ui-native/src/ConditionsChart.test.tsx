@@ -211,8 +211,9 @@ describe("the chart zooms and reads out", () => {
       return el.textContent!;
     });
     expect(line).not.toBe(CONDITIONS_WORDS.zoomHint.pointer);
-    // (T920) one line over the plot: the value read takes the hint's place, never a second line that moves the chart
-    expect(screen.queryByTestId("chart-hint")).toBeNull();
+    // (T920, T1511) the value read is the one line over the plot; the hint sits on its own line under the chart and stays,
+    // so reading a value never moves the chart or the key
+    expect(screen.getByTestId("chart-hint").textContent).toBe(CONDITIONS_WORDS.zoomHint.pointer);
     act(() => { fireGestureHandler(getByGestureTestId("chart-double-tap"), [{ x: 1, y: 1 }, { x: 1, y: 1 }]); });
     await waitFor(() => expect(screen.queryByText(/^\d{4}-\d\d-\d\d at \d\d:\d\d .+ · [\d.]+ m³\/s/)).toBeNull());
     expect(screen.getByTestId("chart-hint").textContent).toBe(CONDITIONS_WORDS.zoomHint.pointer);

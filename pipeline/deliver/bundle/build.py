@@ -487,9 +487,42 @@ def _repo_relative(p: Path) -> str:
         return str(p)
 
 
+class _Laps:
+    """(T1493 step 13) The bundle's phase times, one log line each (stdout only: nothing goes into the bundle)."""
+
+    def __init__(self):
+        import time
+        self._now = time.monotonic
+        self._t = self._now()
+
+    def __call__(self, what: str) -> None:
+        t = self._now()
+        print(f"     [bundle time] {what}: {t - self._t:.1f}s", flush=True)
+        self._t = t
+
+
+def _cancels_forks(fn):
+    """(T1530 P2) `fn(..., _forks=[...])`, and a phase still running in a forked child when it fails is cancelled
+    (killed and reaped, `forked_tables.ForkedTables.cancel`): no child outlives a failed build."""
+    import functools
+
+    @functools.wraps(fn)
+    def run(*args, **kw):
+        forks: list = []
+        try:
+            return fn(*args, _forks=forks, **kw)
+        except BaseException:
+            for f in forks:
+                f.cancel()
+            raise
+    return run
+
+
+@_cancels_forks
 def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
           reaches: Path | None = None, entries: Path | None = None, tiles: Path | None = None,
-          clim: Path | None = None, dfo_typed: Path | None = None, dfo_cache: Path | None = None) -> Path:
+          clim: Path | None = None, dfo_typed: Path | None = None, dfo_cache: Path | None = None,
+          _forks: list | None = None) -> Path:
     """Write the bundle. Returns the path written.
 
     The fetched and fed inputs default to the live ones and each may be named instead (T667 slice 8: the mini release
@@ -532,6 +565,7 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
             "  and still reports success. Fetch them: python data/fetch_data.py")
     cov = Coverage()
     db = _connect(out)
+    _lap = _Laps()          # (T1493 step 13) where the bundle's 10-14 min go: one log line a phase, nothing in the bundle
 
     registry = build_dir / "registry.json"
     if not registry.exists():
@@ -544,6 +578,7 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     _items(db, build_dir, registry_items, cov)
     _lake_areas(db, build_dir, registry_items, cov)
     # (T1199, E30) the sections each cut area's CUT puts inside it, for the inside measure (`side_channels.inside_rows`)
+    _lap("registry, items, lake areas")
     from pipeline.common.section_handles import read as _handle_table
     from pipeline.atlas.splits.area_splits import load_area_split_defs as _area_split_defs
     from pipeline.deliver.bundle.side_channels import cut_area_holds as _cut_area_holds
@@ -561,12 +596,14 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     _book = _continuation.pairs_of(db, _continuation.catalogue_heads(
         Path(entries) if entries else CURATED.regulations.synopsis.parent,
         _load_registry(str(Path(build_dir) / "registry.json"))))
+    _lap("cut areas, book pairings")
     graph_path, geom_path = build_dir / "graph.pkl", build_dir / "geometries.pkl"
     for _p in (graph_path, geom_path):          # P2: the atlas's own files are required
         if not _p.exists():
             raise FileNotFoundError(f"{_p} not found — an atlas build writes it")
     with graph_path.open("rb") as fh:
         graph = pickle.load(fh)
+    _lap("graph.pkl load")
     _section_touch(db, build_dir, graph, cov)
     # WHICH WATER EACH WATER DRAINS INTO (ROUND14 1, `nearer.item_down`): read from the graph while it
     # is loaded; `trib_nearer` is derived from it once the rule sets are written
@@ -597,16 +634,32 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     _lake_edges = _spans.write(db, graph, build_dir, cov, ends=_continuation.lower_ends(
         _continues, _settled, dict(db.execute("SELECT ord, item_id FROM item")),
         _continuation.ranks(graph, _handle_ids, {h for r in _continues for h in (r[1], r[3])})))
+    _lap("touch, item down, measures, continuations, spans")
     from pipeline.atlas.splits.bc_boundary import drawing_copy
     places =_places(db, tree.osm_places, drawing_copy(tree), cov)
+    _lap("places")
     with geom_path.open("rb") as fh:
         geoms = pickle.load(fh)
+    _lap("geometries.pkl load")
     _place_water(db, build_dir, places, registry_items, geoms, cov)
-    _gauge_tables.write(db, build_dir, data_dir, registry_items, graph, geoms, cov,
-                        kinds=_kind_registry(registry_items),
-                        continues=_continuation.item_pairs(db, _settled), clim_path=clim)
+    _lap("place water")
+    # (T1530 P2, the owner's one approved pool) THE GAUGE TABLES IN A FORKED CHILD beside access and the rules: they
+    # read only the atlas objects held now and their own files, and write only their own tables, which nothing reads
+    # before `side_channels.write` (`section_down`) and `undrawn.check` (`section_gauge`): joined just before the
+    # first, their rows written there in their order (`forked_tables`: same rows, same rowids, same bytes after VACUUM)
+    from pipeline.deliver.bundle import forked_tables as _forked_tables
+    _gauge_args = (build_dir, data_dir, registry_items, graph, geoms)
+    _gauge_kw = {"kinds": _kind_registry(registry_items), "continues": _continuation.item_pairs(db, _settled),
+                 "clim_path": clim}
+    _gauges = _forked_tables.ForkedTables(
+        lambda _db, _cov, _a=_gauge_args, _k=_gauge_kw: _gauge_tables.write(_db, *_a, _cov, **_k),
+        SCHEMA.read_text(), db, cov)
+    del _gauge_args, _gauge_kw
+    if _forks is not None:
+        _forks.append(_gauges)
     # WHERE EACH WATER'S MOUTH FLOWS (T59: `water_exit` named Annacis Channel for the Fraser): read here, while the
     # graph is loaded; `topology.write` keeps only the exits the mouth reaches
+    _lap("gauges + clim (forked)")
     from pipeline.deliver.bundle import topology as _topology
     _secs: dict = {}
     for _o, _s in db.execute("SELECT ord, sid FROM item_section"):
@@ -629,6 +682,7 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     # (T1172) the FWA measures of the junctions on every main line's lowest piece, kept past the graph: the check that
     # every main line is drawn from its mouth (`side_channels.check_stem_order`)
     _stem_marks = _side_channels.stem_marks(db, graph, list(_read_handles(build_dir)[0]))
+    _lap("mouths, water places, named shapes, stem marks")
     del graph, geoms, registry_items
     # ACCESS (T54): the no-access, permit, reserve and private land each section runs through, and how much of it —
     # measured against the TILES' OWN polygons and section geometry (`tiles`, default GENERATED.tiles), refused when the
@@ -637,6 +691,7 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     from pipeline.common.section_handles import digest_for as _handles_of
     from pipeline.deliver.bundle import access as _access
     _access.write(db, Path(tiles) if tiles else GENERATED.tiles, handles=_handles_of(build_dir), cov=cov)
+    _lap("access")
     # The regulations. The reach builder resolved which water every rule covers; this only
     # interns and writes. See pipeline/deliver/bundle/rules/ for why it must not re-derive.
     if reaches is not None:
@@ -775,8 +830,12 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
         _outside_note.write(db, _area_defs(), (Path(tiles) if tiles else GENERATED.tiles) / "layers",
                             _read_handles(build_dir)[1], cov,
                             grades={(x["entry_id"], x["rule_id"]): _closure_grade(x) for x in _rules_from(db)})
+        _lap("rules, salmon, labels, outside notes")
         _derived.write(db, cov, places=places)
+        _lap("derived tables")
         _continuation.write(db, _continues, cov, built_with=_settled)
+        _gauges.join(db, cov)                   # (T1530 P2) the gauge tables, before `section_down` is read below
+        _lap("gauges + clim (joined)")
         # (T1140) a part with no main stem: its channels' joins the flow does not say, and the area it lies inside —
         # measured on the shapes, before the marks and names are read from the spans
         _side_channels.write(db, named_geo, build_dir, cov, added=_added_names, marks=_stem_marks, held=_area_held,
@@ -787,6 +846,7 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
         del _area_holds
         # (T1191) the catalogue's places and each part's share in them, for the place facts (`answers.place.facts`)
         _side_channels.write_part_area(db, named_geo, build_dir, cov)
+        _lap("continuations, side channels")
         _topology.write(db, named_geo, cov, mouths=_mouths, codes=_codes,
                         dfo_places=(_place_words, _chain_places) if _reaches is not None else None)
         del named_geo
@@ -815,6 +875,8 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
         _calm.check(db, Path(tiles) if tiles else GENERATED.tiles, cov=cov, reach_digest=_reach_digest_of(_reaches),
                     reaches=_reaches, handles_of={h: s for s, h in _read_handles_t1241(build_dir)[1].items()})
     # THE BOOK'S WORDS THE GLOSSARY QUOTES (plan 2.14): copied in, so the answers read them from here
+    _lap("topology, nearer (or no reach run)")
+    _gauges.join(db, cov)                       # (T1530 P2) joined above on every path that reaches here; a no-op
     from pipeline.deliver.bundle import glossary_source as _glossary_source
     _glossary_source.write(db, cov)
 
@@ -892,10 +954,12 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
         ("reach_digest", _reach_digest),
         ("reach_run", _reach_run_name),
     ])
+    _lap("glossary, indexes, meta")
     db.commit()
     db.execute("VACUUM")
     db.close()
 
+    _lap("commit + VACUUM")
     size = out.stat().st_size
     print(f"  ✅ {out}  {size / 1e6:.1f} MB")
     cov.report()

@@ -111,7 +111,12 @@ already done for this release):
                whatever the one before did, and the stop lists EVERY failing test by name, together (r-483b295de57c:
                two tests pinned on the old fixtures failed in CI one round at a time, after the push)
                (`--no-follow-tests REASON` skips them, printed; `--dry-run --rehearse-follows` rehearses the re-cut and
-               all of them on a built candidate and puts the fixtures back). (d) THE PUSH GATE: the commits the release made must be on GitHub before the upload — it
+               all of them on a built candidate and puts the fixtures back). (c2) (T1462) THE PUBLISHED-TILES RECORD, after
+               the tests and last before the push gate: the candidate's tile build and what it hides are added to
+               `pipeline/deliver/release/published_tiles.json` and committed alone with the release id (row
+               `published-tiles`; a write or commit that fails stops, an uncommitted edit of it stops). Preflight's
+               `published-tiles` check stops a release whose record lacks a build a data/<r-id> tag recorded.
+               (d) THE PUSH GATE: the commits the release made must be on GitHub before the upload — it
                stops ONCE with the one push command, or pushes them itself with `--push` (only when every unpushed
                commit is its own). The upload's sync-inputs.sh only verifies the matches.
                (T1493 step 6) The tests' pass is keyed on the candidate's content and the code, under 24 h old
@@ -903,6 +908,43 @@ def recut_token(paths: list[str]) -> str:
 def commit_recut(rid: str, kind: str) -> str:
     """Commit the re-cut fixtures ALONE (the table's paths); the new HEAD."""
     return RF.commit(RF.RECUT, rid, kind)
+
+
+def published_tiles_changed() -> list[str]:
+    """(T1462) the published-tiles record's path when it differs from HEAD (the table's row `published-tiles`)."""
+    return RF.changed(RF.PUBLISHED_TILES)
+
+
+def commit_published_tiles(rid: str) -> str:
+    """(T1462) commit the published-tiles record ALONE with the release id; the new HEAD."""
+    return RF.commit(RF.PUBLISHED_TILES, rid, "the tile build it publishes",
+                     subject=f"chore(T1462): the tile build {rid} publishes, recorded")
+
+
+def published_tiles_tagged() -> dict:
+    """(T1462 review 2) every data/<r-id> tag ON ORIGIN outside `PRE_RECORD_TAGS`, with the published-tiles record at its
+    commit (None: the tag holds none). RAISES RuntimeError when git cannot list the tags or this clone lacks a tagged
+    commit: never read as "no tags"."""
+    from pipeline.deliver.release import published_tiles as PT
+    got = subprocess.run(["git", "ls-remote", GH_REMOTE, "refs/tags/data/*"], cwd=REPO_ROOT, capture_output=True,
+                         text=True)
+    if got.returncode:
+        raise RuntimeError(f"git ls-remote {GH_REMOTE} refs/tags/data/* failed (rc={got.returncode}): "
+                           f"{got.stderr.strip()[-200:]}")
+    refs = dict(reversed(ln.split("\t", 1)) for ln in got.stdout.splitlines() if "\t" in ln)
+    out: dict = {}
+    for ref in sorted(r for r in refs if not r.endswith("^{}")):
+        tag = ref[len("refs/tags/"):]
+        if tag in PT.PRE_RECORD_TAGS:
+            continue
+        commit = refs.get(ref + "^{}") or refs[ref]
+        if subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=REPO_ROOT,
+                          capture_output=True).returncode:
+            raise RuntimeError(f"{tag}'s commit {commit[:12]} is not in this clone (git fetch {GH_REMOTE} --tags)")
+        shown = subprocess.run(["git", "show", f"{commit}:{PT.REPO_PATH}"], cwd=REPO_ROOT, capture_output=True,
+                               text=True)
+        out[tag] = PT.parse(shown.stdout, f"{tag}:{PT.REPO_PATH}") if shown.returncode == 0 else None
+    return out
 
 
 def goldens_paired(release_dir: Path) -> tuple[bool, str]:
@@ -1698,6 +1740,25 @@ def pieces_problems(rid: str) -> list[str]:
     return problems(S.read_release(release_root() / rid), STAGING_FEEDS_URL)
 
 
+def check_published_tiles(ctx: Ctx) -> Finding:
+    """(T1462 review 2) NEVER WIDEN ON A MISSING BUILD: HEAD's published-tiles record holds every tile build a data/<r-id>
+    tag on GitHub recorded (`published_tiles.not_held`; the tags before the record are listed in `PRE_RECORD_TAGS`).
+    A release cut from a branch that lacks one (the merge-back PR of a published release not merged yet) would judge
+    `tiles.compatible` without it and could leave the wildcard."""
+    from pipeline.deliver.release import published_tiles as PT
+    try:
+        bad = PT.not_held(PT.load(), published_tiles_tagged())
+    except (RuntimeError, SystemExit) as e:
+        return Finding(False, f"the published-tiles record cannot be checked against the data tags: {e}",
+                       f"fix the cause named (git fetch {GH_REMOTE} --tags; a record that will not read), rerun")
+    if bad:
+        return Finding(False, f"{len(bad)} published tile build(s) this checkout's record does not hold:"
+                       + "".join(f"\n  - {x}" for x in bad),
+                       "merge the published release's branch (its merge-back PR) into this one, then rerun: "
+                       "tiles.compatible never judges without a build phones may hold (T1276)")
+    return Finding(True, "the published-tiles record holds every tile build the data tags recorded")
+
+
 def check_pieces(ctx: Ctx) -> Finding:
     """(T788 #2) the pieces gate asked BEFORE the build and the promote, not only inside the upload after the promote:
     on the candidate once there is one, else on LATEST (the checks stage asks again on the candidate)."""
@@ -1872,7 +1933,7 @@ def check_fresh_copy(ctx: Ctx) -> Finding:
 PREFLIGHT = (("committed", check_committed), ("atlas", check_atlas), ("marks", check_marks),
              ("wrong-saves", check_wrong_saves), ("classified", check_classified), ("pushed", check_pushed),
              ("version", check_version), ("ci", check_ci), ("live", check_live), ("basemap", check_basemap), ("inputs", check_inputs), ("min-app", check_min_app), ("site", check_site),
-             ("pieces", check_pieces), ("fast-fail", check_fast_fail),
+             ("pieces", check_pieces), ("published-tiles", check_published_tiles), ("fast-fail", check_fast_fail),
              ("fresh-copy", check_fresh_copy))
 
 
@@ -2170,6 +2231,44 @@ def made_commit(r: dict, head: str) -> None:
     r.setdefault("follows", {}).setdefault("commits", []).append(head)
 
 
+def stage_published_tiles(ctx: Ctx, rid: str, r: dict) -> str:
+    """(T1462, owner 2026-12-07 "Published releases") ADD THE TILE BUILD THIS RELEASE PUBLISHES to the committed record
+    (`deliver/release/published_tiles.py`; the table's row `published-tiles`), with what it hides, and commit it alone
+    with the release id on the release branch. The LAST step of the follows, after the tests on the candidate and right
+    before the push gate (the latest point still on the release branch): the gate pushes it before the upload, and the
+    branch's merge-back PR brings it to main, where later releases' `tiles.compatible` is judged from it. A release
+    that stops after this (promote, upload) leaves its build recorded: the record names builds a release reached the
+    push gate with, and an extra one only narrows. Done once per release (ledger `follows.published_tiles`). A step
+    that cannot write or commit the record STOPS (W46), never skips; an edit of the record left uncommitted from
+    before the step is refused, never committed under the release id."""
+    f = r.setdefault("follows", {})
+    if (f.get("published_tiles") or {}).get("release") == rid:
+        return f"published tiles recorded for {rid} ({f['published_tiles'].get('at')})"
+    dirty = published_tiles_changed()
+    if dirty:
+        raise Stop("follows", f"the published-tiles record has an uncommitted edit ({', '.join(dirty)}) from before "
+                   f"{rid}'s step; it is never committed under the release id. LATEST was not moved",
+                   f"read `git diff -- {', '.join(dirty)}`: a hand edit is never right (the file is the release's), and "
+                   "a stopped run's own write is made again; `git checkout -- <path>`, rerun")
+    rc = run_cmd(RF.refresh_cmd(RF.PUBLISHED_TILES, release_root() / rid))
+    if rc:
+        raise Stop("follows", f"the published-tiles record could not be written for {rid} (rc={rc}); LATEST was not "
+                   "moved, nothing was committed", "read the line above (a release naming tiles it does not hold, or "
+                   "a build recorded already with another hidden set), fix the cause, rerun")
+    changed = published_tiles_changed()
+    if changed:
+        try:
+            made_commit(r, commit_published_tiles(rid))
+        except subprocess.CalledProcessError as e:
+            raise Stop("follows", f"the published-tiles record for {rid} could not be committed ({e}); LATEST was not "
+                       "moved", "read git's message above (a hook, a lock), fix it, `git checkout -- "
+                       "pipeline/deliver/release/published_tiles.json`, rerun: the step writes it again") from None
+        save_ledger(ctx.led)        # the commit is the release's from here, even if the next line never runs
+    f["published_tiles"] = {"release": rid, "at": now(), "changed": bool(changed)}
+    save_ledger(ctx.led)
+    return f"published tiles: {rid}'s tile build " + ("recorded and committed" if changed else "recorded already")
+
+
 def stage_recut(ctx: Ctx, rid: str, r: dict) -> str:
     """(T666 item 2) re-cut the app's release-backed fixtures on the CANDIDATE and commit them with the release id.
     (T667 D5) a change that only renumbers is committed by itself; a changed golden page stops, nothing committed."""
@@ -2419,7 +2518,7 @@ def stage_follows(ctx: Ctx) -> str:
     every step is recorded per release id and skipped when done."""
     rid, r = ctx.rid, rec(ctx, ctx.rid)
     said = []
-    for step in (stage_inseason, stage_recut, stage_follow_tests):
+    for step in (stage_inseason, stage_recut, stage_follow_tests, stage_published_tiles):
         said.append(step(ctx, rid, r))
         print(f"    {said[-1]}", flush=True)      # each as it finishes: a later stop must not hide what was done
     said.append(push_gate(ctx, r))
@@ -3349,7 +3448,7 @@ def newest_rc(version: str) -> tuple[str, str] | None:
     return (rc_tag(version, max(rcs)), rcs[max(rcs)]) if rcs else None
 
 
-def final(version: str) -> int:
+def final(version: str, no_speed_report: str | None = None) -> int:
     """(T1062) THE FINAL TAG: annotated `v<version>` on the SAME commit as the newest release candidate, pushed — run
     by Claude on the owner's word (after his look at staging and the chosen Internal build), before production data.
     Refused, saying why, unless `version` is app.json's, the newest rc exists on origin, HEAD and origin's release
@@ -3401,6 +3500,22 @@ def final(version: str) -> int:
               f"candidate {name} ({c[:12]}): read it (git show {tag}); it is not on {GH_REMOTE}, so: git tag -d {tag}, "
               f"then --final {version} again", file=sys.stderr)
         return 1
+    # (T1524 review) the rc must carry its speed report BEFORE anything is tagged: a carry that can only fail after the push
+    # would leave a pushed tag and a refused rerun. `--no-speed-report REASON` tags without one, said.
+    if no_speed_report:
+        print(f"release --final: {name}'s speed report NOT checked or carried (--no-speed-report): {no_speed_report}")
+    else:
+        try:
+            has = rc_has_speed_report(name)
+        except RuntimeError as e:
+            print(f"release --final: refused: cannot ask GitHub whether {name} carries a speed report ({e}); nothing was "
+                  "tagged", file=sys.stderr)
+            return 1
+        if not has:
+            print(f"release --final: refused: {name} carries no speed report on GitHub (make rc FROM=speed on its branch "
+                  f"attaches one), or say why not: --final {version} --no-speed-report \"<reason>\"; nothing was tagged",
+                  file=sys.stderr)
+            return 1
     rc_ = 0 if local else make_tag(tag, c, f"app {version}, final: {name} (python -m pipeline release --final)")
     if rc_:
         print(f"release --final: `git tag {tag}` failed (rc={rc_}, above); nothing was pushed", file=sys.stderr)
@@ -3412,7 +3527,35 @@ def final(version: str) -> int:
         return 1
     print(f"release --final: {tag} at {c[:12]} (= {name}), " + ("made before, " if local else "") + "pushed. Next, the owner's: production data, "
           "CONFIRM_PROD=<r-id> python -m pipeline release --prod <r-id>")
+    # (T1524) the final is the rc's build: its speed report goes onto v<x.y.z>'s GitHub release, compared with the last final.
+    # The tag is pushed by now, so a failed carry never fails --final (a rerun would be refused): said, with its command
+    if not no_speed_report:
+        carry = speed_carry_cmd(name, tag)
+        if (rc_ := carry_speed_report(carry)) != 0:
+            print(f"release --final: WARNING: {tag} is pushed, but its speed report was NOT carried from {name} (rc={rc_}, "
+                  f"above); carry it by hand: {' '.join(carry)}", file=sys.stderr)
     return 0
+
+
+def rc_has_speed_report(rc_name: str) -> bool:
+    """(T1524) whether `rc_name`'s GitHub release carries speed-report.json; RuntimeError when GitHub cannot be asked."""
+    got = subprocess.run(["gh", "release", "view", rc_name, "--json", "assets", "--jq", ".assets[].name"], cwd=REPO_ROOT,
+                         capture_output=True, text=True)
+    if got.returncode != 0:
+        if "release not found" in got.stderr.lower():
+            return False
+        raise RuntimeError(f"gh release view {rc_name}: {got.stderr.strip()[-300:]}")
+    return "speed-report.json" in got.stdout.split()
+
+
+def speed_carry_cmd(rc_name: str, tag: str) -> list[str]:
+    """(T1524) the command that carries `rc_name`'s speed report onto `tag`'s GitHub release (app/tools/testbed/speed-report.mjs)."""
+    return ["node", "app/tools/testbed/speed-report.mjs", "--carry", rc_name, "--tag", tag, "--publish"]
+
+
+def carry_speed_report(argv: list[str]) -> int:
+    """(T1524) run the carry from the repo root; its own lines say what it did or why it could not."""
+    return subprocess.run(argv, cwd=REPO_ROOT).returncode
 
 
 def rc_check() -> int:
@@ -3514,6 +3657,8 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--rc-check", action="store_true",
                    help="(T1062) the store builds' precheck: HEAD is the newest release candidate apart from the build "
                         "numbers")
+    ap.add_argument("--no-speed-report", metavar="REASON", default=None,
+                    help="(T1524) with --final: tag although the rc carries no speed report (the reason is printed)")
     ap.add_argument("--dry-run", action="store_true",
                     help="the rehearsal: every stage's checks; nothing is built, committed, promoted or uploaded")
     ap.add_argument("--rehearse-follows", action="store_true",
@@ -3567,11 +3712,13 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--data-only goes with a bare --cut (the version stays the shipped one)")
     if a.reads_moved is not None and (a.cut is None or a.data_only or not a.reads_moved.strip()):
         ap.error("--reads-moved WHY goes with an app --cut, and needs the reason")
+    if a.no_speed_report is not None and (a.final is None or not a.no_speed_report.strip()):
+        ap.error("--no-speed-report REASON goes with --final, and needs a reason")
     if a.final is not None:
         if a.dry_run:
             ap.error("--final has no --dry-run (it would tag): `python -m pipeline release --prod <r-id> --dry-run` "
                      "says what production's tag check wants")
-        return final(a.final)
+        return final(a.final, a.no_speed_report)
     if a.rc_check:
         return rc_check()
     if a.cut is not None:

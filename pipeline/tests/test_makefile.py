@@ -74,7 +74,7 @@ def test_every_verb_s_recipe_resolves():
 
 def test_the_verbs_wrap_today_s_commands():
     """The exact commands (fresh-machine.md §2, §6; README), so a verb cannot drift into a second copy of a script."""
-    assert _commands("setup")[-1] == "bash scripts/bootstrap.sh --setup-only"
+    assert _commands("setup")[-1] == "bash scripts/front-door.sh setup"
     assert _commands("build-first")[-1] == ("bash scripts/heavy.sh first-build 50 -- .venv/bin/python -m pipeline build "
                                            "--atlas --promote --jobs 2")
     assert _commands("test-py")[-1].endswith("bash scripts/heavy.sh tests 30 -- bash scripts/pytest-chunked.sh -- -q")
@@ -83,6 +83,17 @@ def test_the_verbs_wrap_today_s_commands():
     assert _commands("test-app", "ARGS=tools/x.test.ts")[-1] == "pnpm -C app exec vitest run tools/x.test.ts"
     assert ".venv/bin/python -m pipeline release --cut --dry-run 2>&1" in "\n".join(_commands("release"))
     assert _commands("app")[-1] == "bash scripts/app-dev.sh"
+
+
+def test_the_phone_verbs_pass_lane_d_s_scripts_their_arguments_and_say_when_missing(tmp_path):
+    """(T1493 step 4) phone-shot / web-preview call app/tools/testbed/*.sh with PR and ARGS; a tree without the script says so."""
+    assert _commands("phone-shot", "PR=7", "ARGS=--js-only --no-comment")[-2] == "bash app/tools/testbed/phone-shot.sh --pr 7 --js-only --no-comment"
+    assert _commands("phone-shot")[-2].strip() == "bash app/tools/testbed/phone-shot.sh"
+    assert _commands("web-preview", "PR=7", "ARGS=--export-only")[-2] == 'bash app/tools/testbed/web-preview.sh "7" --export-only'
+    assert _make("web-preview").returncode == 2
+    if not (ROOT / "app/tools/testbed/phone-shot.sh").exists():
+        out = _make("phone-shot")
+        assert out.returncode != 0 and "not on this tree yet" in out.stderr
 
 
 def test_production_has_no_verb_that_runs():

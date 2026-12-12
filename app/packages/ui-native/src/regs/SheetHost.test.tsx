@@ -131,7 +131,7 @@ describe("<SheetHost> over the frozen vedder_1010 page", () => {
     render(<RegsScreen troutSources={TEST_TROUT_SOURCES} sources={TEST_SOURCES} page={VEDDER} palette={LIGHT} actions={{ onSheet() {}, onBook() {} }} onDate={() => {}} />);
     fireEvent.click(screen.getByText("Kokanee"));
     expect(screen.getByRole("heading", { name: "Kokanee" })).toBeTruthy();
-    expect(screen.getByText(VEDDER.header.date)).toBeTruthy();
+    expect(screen.getByTestId("regs-date").textContent).toContain(VEDDER.header.date);
     expect(screen.getByTestId("regs-view")).toBeTruthy();
   });
 

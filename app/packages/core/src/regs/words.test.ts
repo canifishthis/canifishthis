@@ -19,7 +19,7 @@ describe("WORDS", () => {
 
   it("names the four tabs in the page's order", () => {
     expect([WORDS.TAB_KEEP, WORDS.TAB_GEAR, WORDS.TAB_METHODS, WORDS.TAB_LICENCE])
-      .toEqual(["What you can keep", "Gear", "Methods", "Licence"]);
+      .toEqual(["Keep", "Gear", "Methods", "Licence"]);
   });
 });
 

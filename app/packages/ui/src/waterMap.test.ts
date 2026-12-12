@@ -68,7 +68,7 @@ describe("the Chilliwack: ▼ / ▲ through its five parts, the ends disabled, t
       // ▼ at the mouth part goes on into the Vedder (`water_continue`); "Flows into" stays
       + " | Downstream into Vedder River | Upstream | Flows into Vedder River");
     // (T517) the mouth meets the Vedder's upper part (the Vedder is two parts of one run too)
-    expect(view(g, s).exit).toEqual({ label: "Flows into Vedder River", item: "gnis:3062", part: 1 });
+    expect(view(g, s).exit).toEqual({ label: "Flows into Vedder River", name: "Vedder River", item: "gnis:3062", part: 1 });
     const seen = [bar(g, s)];
     const top = g.parts.length - 1;
     for (let k = 0; k < top + 1; k += 1) { s = run(g, s, { type: "up" }); seen.push(bar(g, s)); }
@@ -355,7 +355,7 @@ describe("across waters: the Vedder goes on from the Chilliwack (`water_continue
       { label: "Upstream", aria: "Upstream", disabled: false, cross: null },
       { label: "Lowest part", aria: "Lowest part", disabled: true, cross: null },
       { label: "Upstream into Chilliwack River", aria: "Upstream into Chilliwack River", disabled: false,
-        cross: { item: "gnis:8634", part: 0 } },
+        cross: { item: "gnis:8634", part: 0, name: "Chilliwack River" } },
       { label: "Downstream", aria: "Downstream", disabled: false, cross: null }]);
     expect(run(g, waterMapStart(0), { type: "up" })).toEqual(waterMapStart(1));
     // ▲ off the top is not a step inside the group: the state does not move (the caller opens the Chilliwack)
@@ -366,10 +366,10 @@ describe("across waters: the Vedder goes on from the Chilliwack (`water_continue
     const g = await loadWaterGroup(st, "gnis:8634");
     expect([view(g, waterMapStart(0)).down, view(g, waterMapStart(0)).exit?.label]).toEqual([
       { label: "Downstream into Vedder River", aria: "Downstream into Vedder River", disabled: false,
-        cross: { item: "gnis:3062", part: 1 } }, "Flows into Vedder River"]);
+        cross: { item: "gnis:3062", part: 1, name: "Vedder River" } }, "Flows into Vedder River"]);
     // (T768) only the lowest part crosses, however many parts the group has
     expect(g.parts.map((_, i) => [view(g, waterMapStart(i)).down.cross, view(g, waterMapStart(i)).up.cross]))
-      .toEqual(g.parts.map((_, i) => (i === 0 ? [{ item: "gnis:3062", part: 1 }, null] : [null, null])));
+      .toEqual(g.parts.map((_, i) => (i === 0 ? [{ item: "gnis:3062", part: 1, name: "Vedder River" }, null] : [null, null])));
   });
 
   it("a water with no continuation gets no cross-water step (the Cowichan, the KLWA lake, the Zymoetz)", async () => {
@@ -530,7 +530,7 @@ describe("(T345) the Coquitlam: parts meet at the Lougheed bridge; the tidal Fra
   it("the mouth part says 'Flows into the tidal Fraser River' and offers nothing to open", async () => {
     const g = await loadWaterGroup(st, "gnis:19986");
     expect(view(g, waterMapStart(0)).exit).toEqual(
-      { label: "Flows into the tidal Fraser River", item: "gnis:39325", part: 0, tidal: true });
+      { label: "Flows into the tidal Fraser River", name: "Fraser River", item: "gnis:39325", part: 0, tidal: true });
     // the receiving part IS the Fraser's tidal piece, which its map does not list
     const fraser = await loadWaterGroup(st, "gnis:39325");
     expect(fraser.parts.some((p) => p.partIx === 0)).toBe(false);

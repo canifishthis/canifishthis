@@ -92,10 +92,10 @@ function laidOut(which: "tabs" | "switch" | "rail" | "key" | "conditions"): Reco
     const col = { regsLayer: "standard" as const, setRegsLayer() {} };
     render(which === "key"
       // (T1211) the floating Map key's chip at the map's foot (T1189: a cell of the floating line)
-      ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, null, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} })))
+      ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { palette: LIGHT }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} })))
       : which === "conditions"
       // (T1401) the Conditions picker in the floating line: Flow | Level | Temp | Change
-      ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, null, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} }),
+      ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { palette: LIGHT }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} }),
           h(CornerStrip, { palette: LIGHT, testID: "conditions-show", label: CONDITIONS_PICKER.label, radio: true, cellHeight: MAP_CELL, tight: true,
                            segments: CONDITIONS_PICKER.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: o.key === "change", onPress() {} })) })))
       : which === "tabs"
@@ -104,10 +104,10 @@ function laidOut(which: "tabs" | "switch" | "rail" | "key" | "conditions"): Reco
         // the whole map as it draws them (T1189: the rail's locate and layers, and the floating line at the foot: the switch and the key chip)
         ? h(View, { style: { flex: 1 } }, h(MapRail, { palette: LIGHT, onLayers() {}, me: { on: false, following: false, busy: false, notice: null, press() {}, dismiss() {} } }),
                                            h(View, { style: { flex: 1, justifyContent: "flex-end" } },
-                                             h(FootLine, null, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} }),
+                                             h(FootLine, { palette: LIGHT }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} }),
                                                h(RegsLayerStrip, { col, palette: LIGHT }))))
         // the switch alone, as the floating line holds it
-        : h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, null, h(RegsLayerStrip, { col, palette: LIGHT }))));
+        : h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { palette: LIGHT }, h(RegsLayerStrip, { col, palette: LIGHT }))));
     const file = join(dir, `${which}-${w}-${scale}.html`);
     writeFileSync(file, snapshot());
     cleanup();
@@ -226,7 +226,7 @@ function floatingLine(): Record<string, { strip: Box; standard: Box; salmon: Box
   for (const scale of [1, 1.3]) for (const w of WIDTHS) {
     SCALE.v = scale; WIN.w = w;
     render(h(View, { style: { flex: 1, justifyContent: "flex-end" } },
-             h(FootLine, null, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} }),
+             h(FootLine, { palette: LIGHT }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} }),
                h(RegsLayerStrip, { col, palette: LIGHT }))));
     const file = join(dir, `line-${w}-${scale}.html`);
     writeFileSync(file, snapshot());
@@ -258,7 +258,7 @@ function conditionsLine(): Record<string, { chip: Box; picker: Box; line: Box; c
   for (const scale of SCALES) for (const w of [320, 360, 390]) {
     SCALE.v = scale; WIN.w = w;
     render(h(View, { style: { flex: 1, justifyContent: "flex-end" } },
-             h(FootLine, null, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} }),
+             h(FootLine, { palette: LIGHT }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} }),
                h(CornerStrip, { palette: LIGHT, testID: "conditions-show", label: CONDITIONS_PICKER.label, radio: true, cellHeight: MAP_CELL, tight: true,
                                 segments: CONDITIONS_PICKER.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: o.key === "flow", onPress() {} })) }))));
     const file = join(dir, `cond-${w}-${scale}.html`);
@@ -369,7 +369,7 @@ function keyIsolated(): Record<string, { chip: Box; all: Box; chipWord: { text: 
   for (const scale of [1, 1.3]) for (const w of WIDTHS) {
     SCALE.v = scale; WIN.w = w;
     render(h(View, { style: { flex: 1, justifyContent: "flex-end" } },
-             h(FootLine, null,
+             h(FootLine, { palette: LIGHT },
                h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {}, onShowAll() {},
                                isolated: { label: MAP_KEY.status.base, colour: LIGHT.waterStatus.base } }))));
     const file = join(dir, `iso-${w}-${scale}.html`);

@@ -26,6 +26,7 @@
 export * from "./words";
 export * from "./glossary";
 export * from "./about";
+export * from "./buildInfo";
 export * from "./sources";
 export * from "./freshness";
 export * from "./contact";

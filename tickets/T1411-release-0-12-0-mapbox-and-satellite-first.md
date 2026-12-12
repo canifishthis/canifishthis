@@ -80,9 +80,9 @@ steps better too so we avoid pr churn ... like all small ui etc etc together". O
 6. Just before the cut: T1196, then T1191 + T1425 (data build, binding diff to the owner), T1199, T883's rest (Python's list); last, after all changes, T1276's data-only staging rehearsal, then tag `v0.12.0-rc.1` and upload it to Play internal and TestFlight internal, not Play closed until the owner has tested internal (owner 2026-12-08).
 Then the cut (owner's): the phone pass (T1073, T1338, T1354, T1317), T1414's cut list.
 
-0.12.1 (the patch after): flaky T1300, T1265; performance T1376 (measured on Mapbox first), T733 (owner 2026-12-08) and T1154's bench; T1386;
+0.12.1 (the patch after), owner 12-09 order: T1493 CI/CD, then the data build (T1410 folded into it), then 0.12.1's own work (T1300, T1265, T1135, T1144, T1193, T1174 folded into it 12-09; T1141 in part); performance T1376 (measured on Mapbox first), T733 (owner 2026-12-08) and T1154's bench; T1386;
 T1164; tooling medium T1103, T1135, T1144, T1193, T560, T667, T1455, T558, T1174, T1141, T1074, T1166, T404/T240;
-T1413 as lanes pass; T1462 (owner 2026-12-08). Postponed past 0.12: the Mapbox nonprofit application (T1155).
+T1413 as lanes pass; T1462 (owner 2026-12-08). UI scope frozen 2026-12-10 (owner "D"): `T1411-files/ui-0.12.1-scope.md`. Postponed past 0.12: the Mapbox nonprofit application (T1155).
 Step 2 is closed: corridors built; T79's corridor half done, pools parked; the web has no corridor (tests `map-props-gate.test.ts`, `layers.test.ts`).
 
 ## Steps 3-6
@@ -101,6 +101,7 @@ for the owner. Depends: T1196 (in the phone-pass list) first; T1199. Size: L.
 - Not in 0.12.0: the regulation fixes, a later data release (T1140 HIGH, T1406, T1243, T1248, T1280, T795, then T1177
   and T1178 / T1179); T1046 (Play production access, from 12-07) and what it unblocks (T514, T1082, T1129).
 Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's binding diff, the phone passes, the cut.
+Older closed owner answers, moved out for the budget: `T1411-files/owner-history.md`.
 
 ## Owner
 - [x] 2026-12-04 — the Mapbox wordmark spot (A today bottom right, B bottom left above the scale, C beside the ©, D
@@ -136,8 +137,6 @@ Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's b
 - [x] 2026-12-06 — the corridor picker, round 2 (`T1411-files/corridors-picker-v2.png`: A drag rings on the river,
   B slide a bar, C tap twice) → "I like A drag the rings but also the closeup/ lower res toggles need example images";
   round 3, the detail examples: "A: Side by side" (`T1411-files/corridors-picker-proposal.md` "Round 3").
-- [x] 2026-12-07 — a throwaway second emulator so two phone jobs run at once (one more Mapbox user) → "we want the
-  second emulator extra user is okay": AVD `n1_pixel_b` (port 5584, `heavy-job-4.lock`), first install logged.
 - [x] 2026-12-04 — T1191 (the naming model) against the app-only scope → "this seems obsolete? "; shown it is half
   done (access tags built, the composer never built): "Keep it in 0.12.0" (2026-12-04). Step 7 above.
 - [x] 2026-12-07 — the 0.12.0 / 0.12.1 split ("Scope split" above). Tile chain T1440-T1447 → "in 0.12 we did a lot of
@@ -147,3 +146,5 @@ Size: XL (about 70 tickets). Owner: the T1378 pick, the wordmark look, T1191's b
   postponed".
 - [x] 2026-12-09 — the anglers' 0.12.0 notes (A five, B large text, C three, D naming Mapbox) → "A: Five bullets".
 - [x] 2026-12-09 — #725 fails CI's title check: T1480's ticket file is only in #722, never on release/0.12.0 → "A: Add ticket": copied onto #725 (06ace8e08).
+- [x] 2026-12-11 — the internal test of 0.12.1's UI (#813-#816) + step 13 (#817): the cut computes 0.12.0, release/0.12.0
+  exists → "PR build, no data release": `make pr-build` on this PR, staging's current data (follow-ups: notes page).

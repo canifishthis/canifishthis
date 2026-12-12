@@ -127,7 +127,8 @@ export interface WaterMapStepVM {
   readonly label: string;
   readonly aria: string;
   readonly disabled: boolean;
-  readonly cross: { readonly item: string; readonly part: number } | null;
+  /** the water it steps into, with its name (the view says it in the "Go to …?" sheet; no words are cut out of the label) */
+  readonly cross: { readonly item: string; readonly part: number; readonly name: string } | null;
 }
 
 export interface WaterMapVM {
@@ -154,7 +155,7 @@ export interface WaterMapVM {
   } | null;
   /** At the lowest part: the water its mouth flows into, opened at the part the mouth meets — or, `tidal` (T345), only
    *  said: the mouth meets tidal water, which no water map holds, so there is nothing to open. */
-  readonly exit: { readonly label: string; readonly item: string; readonly part: number | null;
+  readonly exit: { readonly label: string; readonly name: string; readonly item: string; readonly part: number | null;
                    readonly tidal?: true } | null;
   /** (T214 item 4) The water's mouth flows into another water, at ANY part: the bar keeps a place for the line at every part, so it
    *  appearing at the mouth part (and going again one step up) never moves the steps or "Show regulations". */
@@ -164,6 +165,12 @@ export interface WaterMapVM {
   readonly bounds: Bbox | null;
   /** (T1411) the whole water's box, whatever the camera frames: where its satellite corridor's lines are read */
   readonly wholeBounds: Bbox | null;
+  /** (T1531) the open part's own box (no room for labels): a satellite corridor of a long water is of this part */
+  readonly partBox: Bbox | null;
+  /** (T1531) the lowest part's own box: a long water's mouth end, when the release does not place its mouth */
+  readonly lowBox: Bbox | null;
+  /** (T1531 review) the next part up's own box: when the lowest part is open, its km run away from it */
+  readonly upBox: Bbox | null;
   /** (T1411) where the water's mouth is, [lon, lat] (`NavExit.at`): its satellite corridor's km are counted from it. Null:
    *  the release does not place it (a headwater, a lake, a release cut before T985) */
   readonly mouthAt: readonly [number, number] | null;
@@ -250,7 +257,7 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
   const step = (dir: "up" | "down", to: number | null, cross: NavCross | null): WaterMapStepVM => {
     const fwd = dir === "up" ? W.up : W.down, end = dir === "up" ? W.highest : W.lowest;
     const label = cross ? crossLabel(dir, cross) : to !== null ? fwd : end;
-    return { label, aria: label, disabled: to === null && !cross, cross: cross ? { item: cross.item, part: cross.part } : null };
+    return { label, aria: label, disabled: to === null && !cross, cross: cross ? { item: cross.item, part: cross.part, name: cross.name } : null };
   };
   const current = partVM(g, at);
   const { selected, water } = navSections(g, at);
@@ -285,12 +292,15 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
                   upLabel: W.upstreamSide, up: open.up.map((i) => partVM(g, i)),
                   downLabel: W.downstreamSide, down: partVM(g, open.down) } : null,
     exit: down === null && g.exit
-      ? { label: exitLabel(g.exit), item: g.exit.item, part: g.exit.part, ...(g.exit.tidal ? { tidal: true as const } : {}) }
+      ? { label: exitLabel(g.exit), name: g.exit.name, item: g.exit.item, part: g.exit.part, ...(g.exit.tidal ? { tidal: true as const } : {}) }
       : null,
     exitHeld: !!g.exit,
     whole: { label: wholeLabel(g, at, s.whole), aria: wholeAria(g, at, s.whole), on: s.whole },
     bounds: withLabelRoom(s.whole ? groupBounds(g) : partBounds(g, at), words.size > 0),
     wholeBounds: groupBounds(g),
+    partBox: partBounds(g, at),
+    lowBox: partBounds(g, 0),
+    upBox: g.parts.length > 1 ? partBounds(g, 1) : null,
     mouthAt: g.exit?.at ?? null,
     partSids: g.parts.map((p) => p.sids),
     kind: partKind(g, at),

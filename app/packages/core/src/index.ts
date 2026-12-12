@@ -158,3 +158,16 @@ export * from "./chartMarks";
 export * from "./backupSet";
 export * from "./addSpot";
 export * from "./addSpotWords";
+
+// (T1497, T1483) the map chrome words of the 0.12.1 picks
+export * from "./mapChromeWords";
+
+// (0.12.1) a point typed into search (T1482), and the spot's picked day (T1476)
+export * from "./searchPoint";
+export * from "./spotDayPane";
+export * from "./accessFold";
+export * from "./lakeRunDam";
+export * from "./pausedMap";
+export * from "./estimateRank";
+export * from "./changeChartLook";
+export * from "./mapGuard";

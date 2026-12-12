@@ -70,7 +70,7 @@ describe("the donor panel", () => {
     if (!vm.ok) throw new Error("expected an estimate");
     draw({ value: v });
     openFold();
-    for (const s of [vm.heading, vm.headline, vm.sentence, vm.range, vm.disagree!,
+    for (const s of [vm.heading, vm.headline, ...vm.rank!.flatMap((r) => [r.label, r.value]), vm.disagree!,
                      vm.explainer])
       expect(screen.getByText(s)).toBeTruthy();
     for (const r of vm.rows) {
@@ -93,24 +93,18 @@ describe("the donor panel", () => {
     expect(screen.queryByTestId("section-low-water")).toBeNull();
   });
 
-  it("shows a RANGE and never a bare percentile", () => {
-    // ±11.7 points at the median even for a near-identical donor; one number would lie.
+  // (T1517, owner: "C: three rows") the rank is said once, as Rank / Sure / From rows; no range line, no drainage row
+  it("says the rank once, as three short rows, and never a bare percentile or a drainage row", () => {
     draw({ value: answer() });
-    expect(screen.getByText("Lower than 7 to 9 days in 10 for early September · 50 km² of land drains "
-                            + "to this spot")).toBeTruthy();
+    expect(screen.getAllByTestId("estimate-rank-row").map((r) => r.textContent))
+      .toEqual(["RankLower than 9 in 10 days", "SureFairly", "From2 gauges nearby"]);
+    expect(screen.queryByText(/land drains to this spot/)).toBeNull();
   });
 
-  it("says the range for the CHOSEN day plus the horizon, not the clock's", () => {
-    render(<DonorPanel palette={LIGHT} value={answer()} day={new Date(2026, 5, 18, 12)}
-                       horizon={5} />);
-    expect(screen.getByText("Lower than 7 to 9 days in 10 for late June · 50 km² of land drains to this spot"))
-      .toBeTruthy();
-  });
-
-  it("names the season of the day it is given, counting a forecast from that day", () => {
-    // A saved spot draws this panel months later; the season is the chosen day's, never today's.
-    render(<DonorPanel palette={LIGHT} value={answer()} day={new Date(2026, 5, 9)} horizon={3} />);
-    expect(screen.getByText(/days in 10 for/).textContent).toBe("Lower than 7 to 9 days in 10 for mid June · 50 km² of land drains to this spot");
+  it("says the same three rows for a forecast day", () => {
+    render(<DonorPanel palette={LIGHT} value={answer()} day={new Date(2026, 5, 18, 12)} horizon={5} />);
+    expect(screen.getAllByTestId("estimate-rank-row").map((r) => r.textContent))
+      .toEqual(["RankLower than 9 in 10 days", "SureFairly", "From2 gauges nearby"]);
   });
 
   it("names every gauge that voted, with where it is and how far off in size", () => {
@@ -201,8 +195,7 @@ describe("the donor panel", () => {
   it("counts one gauge as one gauge", () => {
     // "1 gauges" is the kind of thing that survives review and then ships.
     draw({ value: { ...answer({ donors: 1 }), rows: [row("08MH001")] } });
-    expect(screen.getByText("Lower than 9 days in 10 at this time of year. The app is fairly sure of the estimate. "
-                            + "The estimate comes from one nearby gauge.")).toBeTruthy();
+    expect(screen.getByText("1 gauge nearby")).toBeTruthy();
   });
 
   it("says what each gauge contributes, as a number and not only as a bar", () => {
@@ -231,21 +224,19 @@ describe("the donor panel", () => {
   it("leads with a sentence, not a percentile", () => {
     draw({ value: answer({ percentile: 0.15 }) });
     expect(screen.getByText("Lower than normal for the time of year")).toBeTruthy();
-    expect(screen.getByText("Lower than 9 days in 10 at this time of year. The app is fairly sure of the estimate. "
-                            + "The estimate comes from 2 nearby gauges.")).toBeTruthy();
+    expect(screen.getByText("Lower than 9 in 10 days")).toBeTruthy();
   });
 
-  it("says a forecast is a forecast, in the headline and the sentence", () => {
+  it("says a forecast is a forecast, in the headline", () => {
     draw({ value: answer(), horizon: 3 });
     expect(screen.getByText("FORECAST · 3 DAYS AHEAD")).toBeTruthy();
     expect(screen.getByText("by then")).toBeTruthy();
-    expect(screen.getByText("Lower than 9 days in 10 at this time of year. The app is fairly sure of the forecast. "
-                            + "The forecast comes from 2 nearby gauges.")).toBeTruthy();
+    expect(screen.getByText("2 gauges nearby")).toBeTruthy();
   });
 
   it("sounds less certain when the interval is wide", () => {
     draw({ value: answer({ plusMinus: 22 }) });
-    expect(screen.getByText("Lower than 9 days in 10 at this time of year. The estimate is very rough. The estimate comes from 2 nearby gauges.")).toBeTruthy();
+    expect(screen.getByText("Not much")).toBeTruthy();
   });
 
   it("(T920 round 3) draws each gauge as its name and share, then what it reads and its facts on one line under it", () => {

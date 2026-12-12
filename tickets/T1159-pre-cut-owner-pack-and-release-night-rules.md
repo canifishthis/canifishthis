@@ -1,6 +1,7 @@
 # T1159 — Before the cut: one owner pack (every look, wording and call, with pictures) and a gate; after the cut only stop-ship questions
 
 Status: OPEN — the first patch's cut is the trial; runbook page by the planning chat, the gate is small release tooling
+CI/CD part folded into T1493 (owner 2026-12-09): `release --cut` refusing on open owner lines; see tickets/T1493-files/folded.md. The rest stays here.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

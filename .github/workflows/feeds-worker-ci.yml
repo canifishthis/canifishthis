@@ -28,8 +28,10 @@ on:
   merge_group:
 
 concurrency:
-  group: feeds-worker-${{ github.ref }}
-  cancel-in-progress: true
+  # (T1493 A3) a newer push to a pull request supersedes its run in flight; a merge group and a push to main or a
+  # release branch are NEVER cancelled or queued behind another: each such run is its own group (its run id)
+  group: feeds-worker-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -45,7 +47,7 @@ jobs:
     outputs: { run: "${{ steps.c.outputs.run }}" }
     steps:
       # full history, no file contents: the PR's merge base must be in the clone
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, filter: "blob:none" }
       - id: c
         uses: ./.github/actions/changes
@@ -57,7 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # pnpm + Node + install, and the venv the Python parity needs (before the tests)
       - uses: ./.github/actions/app-setup
       - name: Feeds worker tests
@@ -72,9 +74,21 @@ jobs:
     needs: [changes, worker]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # (T1493 step 0) actions: read, for the gate log's job times (scripts/gate_log.py ci-run)
+    permissions: { contents: read, actions: read }
     steps:
-      - uses: actions/checkout@v5
-        with: { sparse-checkout: scripts/ci_paths.py, sparse-checkout-cone-mode: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { sparse-checkout: "scripts/ci_paths.py\nscripts/gate_log.py", sparse-checkout-cone-mode: false }
       - name: Every job passed or was skipped
         env: { NEEDS: "${{ toJSON(needs) }}" }
         run: python3 scripts/ci_paths.py verdict
+      # (T1493 step 0) one gate-log line per job of this run (scripts/gate_log.py: seconds, result, attempt), as a table
+      # on the run's summary page and kept 90 days; measurement only, it never changes the verdict above
+      - name: Gate log
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: GATE_TREE=$(git rev-parse 'HEAD^{tree}') python3 scripts/gate_log.py ci-run feeds-worker
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "gate-log-feeds-worker-${{ github.run_id }}-${{ github.run_attempt }}", path: "${{ runner.temp }}/gate-log.jsonl",
+                retention-days: 90, if-no-files-found: warn, overwrite: true }

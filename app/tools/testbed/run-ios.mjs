@@ -22,6 +22,7 @@ import { regsOpenIos } from './scenarios-ios/regs-open.mjs';
 import { tapStallsIos } from './scenarios-ios/stalls.mjs';
 import { sharedFixesIos } from './scenarios-ios/shared-fixes.mjs';
 import { keyboardIos } from './scenarios-ios/keyboard.mjs';
+import { small0121aIos } from './scenarios-ios/small-0121-a.mjs';
 import { modalBackIos } from './scenarios-ios/modal-back.mjs';
 import { auditFixes } from './scenarios-ios/audit-fixes.mjs';
 import { build36Ios, t814BgIos } from './scenarios-ios/build36.mjs';
@@ -46,6 +47,7 @@ import { infoPanIos } from './scenarios-ios/info-pan.mjs';
 import { creditsLineIos } from './scenarios-ios/credits-line.mjs';
 import { scaleTopIos } from './scenarios-ios/scale-top.mjs';
 import { creditsSmallIos } from './scenarios-ios/credits-small.mjs';
+import { l2PicksIos } from './scenarios-ios/l2-picks.mjs';
 import { corridorsIos } from './scenarios-ios/corridors.mjs';
 import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
 import { corridorRingsPanIos } from './scenarios-ios/corridor-rings-pan.mjs';
@@ -88,7 +90,7 @@ async function appUp(ctx, { launch = true, ms = 180_000, alerts = 'Allow' } = {}
       ctx.flow('ios-alert', { BUTTON: "Don.t Allow" });
     } else if (w.some((x) => /Would Like to Send You Notifications|Allow .* to use your location/i.test(x))) {
       ctx.flow('ios-alert', { BUTTON: alerts === 'Allow' ? 'Allow.*' : "Don.t Allow" });
-    } else if (w.some((x) => /^(I understand|Skip|Before you fish|Welcome|Got it)$/.test(x) || GUIDE.test(x))) {
+    } else if (w.some((x) => /^(I understand|Skip|Before you fish|Welcome|Got it|Choose your units)$/.test(x) || GUIDE.test(x))) {
       ctx.flow('dismiss-first-run');                     // the notice, the walkthrough (it reopens itself until skipped)
     } else if (onPage(w)) {
       ctx.flow('tap-point', { POINT: PAGE_BACK });          // a cold start reopened the water's page: back to the map
@@ -185,6 +187,7 @@ const SCENARIOS = [
   scaleTopIos,
   storeShotsIos,
   creditsSmallIos,
+  l2PicksIos,
   { id: 'first-open', title: 'Install / first open: the app starts against staging and reaches the map',
     async run(ctx) {
       await ctx.step('launch; the first-run notice, the tour and the prompts closed; the map tab up', async () => {
@@ -675,6 +678,7 @@ const SCENARIOS = [
   sharedFixesIos,   // (T723) a look at five shared-UI fixes, light and dark
   // (T723 F2, F7) iOS-only checks: the software keyboard against each field, the left-edge swipe over each Modal
   keyboardIos,
+  small0121aIos,
   modalBackIos,
   // (T723) the iOS audit fixes' proof, by name only
   auditFixes,

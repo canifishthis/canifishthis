@@ -85,9 +85,8 @@ def _load_matches() -> M.Matches:
 
 
 def _in_effect(frm: str | None, to: str | None, today: str) -> bool | None:
-    """In force on `today` for the dates `M.span` gives (core's `inSeasonSpan`, the one rule)."""
-    if not frm and not to:
-        return None
+    """In force on `today` for the dates `M.span` gives (core's `inSeasonSpan`, the one rule). (T1258) A row with no dates
+    is in force: the app's `M.on` / `inSeasonOn` shows it, so the tool says the same (it used to say None, "dates ?")."""
     return (not frm or frm <= today) and (not to or today <= to)
 
 
@@ -144,7 +143,7 @@ def _row_view(rid: str, row: dict | None, m: M.Match | None, history: list[dict]
             "words": {t: doc_words.get(t, t) for w in m.waters.values() for p in w.ends for t in p},
             "unresolved": m.unresolved},
         "dates": {"from": frm, "to": to, "source": "curated" if eff else "feed", "dated": dated},
-        "in_effect": _in_effect(frm, to, today),
+        "in_effect": None if row is None else _in_effect(frm, to, today),   # None: a stale match, no feed row
         # what the app shows on the water today: "in force" | "upcoming" | None (a removed or stale row: the feed the
         # app reads no longer holds it)
         "banner": None if base.get("removed") else M.on(frm, to, dated, today),
