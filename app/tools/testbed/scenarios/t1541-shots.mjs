@@ -34,7 +34,7 @@ export const t1541Shots = {
       ctx.flow('tab', { TAB: 'More' }); await d.sleep(1500);
       ctx.flow('scroll-to', { TEXT: 'Offline maps' });
       ctx.flow('tap-text', { TEXT: 'Offline maps' }); await d.sleep(2500);
-      if (rows) { ctx.flow('scroll-to-id', { ID: 'offline-imagery' }); await d.sleep(1000); }  // the satellite rows: below the fold
+      if (rows) { ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' }); await d.sleep(1000); }  // the page's foot: the satellite rows' status lines in sight
     };
     const removeAll = async () => {
       await offlinePage(false);
