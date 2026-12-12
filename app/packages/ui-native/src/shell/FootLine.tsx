@@ -59,8 +59,14 @@ export function keyCardMax(ceiling: number | undefined, footH: number, overH: nu
 /** (T1532) the foot's room for the open key, from the shell: the card's tallest (`keyCardMax`), and where `KeyOver` says its height */
 export interface KeyRoom { readonly max?: number; readonly onOver?: (h: number) => void }
 export const KeyRoomContext = createContext<KeyRoom>({});
-/** (T1532) the browse map's corner says its measured height to the shell here (`MapScreen`), for the ceiling (`scaleFoot`) */
-export const MapCornerContext = createContext<((h: number) => void) | undefined>(undefined);
+/**
+ * (T1532) the browse map's top controls say where they end, to the shell, for the ceiling: the corner its measured height (`MapScreen`;
+ * the scale stands under it, `scaleFoot`), the rail its foot (dp from the map's top; `MapRail`, 0 once gone)
+ */
+export type MapTopPart = "corner" | "rail";
+export const MapTopContext = createContext<((part: MapTopPart, px: number) => void) | undefined>(undefined);
+/** (T1532) the foot of the map's top controls: the scale's (under the corner) or the rail's, whichever is lower */
+export function topControlsFoot(scale: number, railFoot: number): number { return Math.max(scale, railFoot); }
 /** the open key card's tallest in this foot (`undefined`: as tall as its rows) */
 export function useKeyMax(): number | undefined { return useContext(KeyRoomContext).max; }
 

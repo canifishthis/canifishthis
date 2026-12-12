@@ -14,7 +14,7 @@ import { LAB_ON, MAP_GEOMETRY, Map, type Camera, type MapProps, type TileEndpoin
 import { DeveloperModal } from "./DeveloperModal";
 import { useHeldStep } from "./heldMap";
 import { PausedMap } from "./PausedMap";
-import { MapCornerContext } from "./shell/FootLine";
+import { MapTopContext } from "./shell/FootLine";
 import { ModalBack } from "./ModalBack";
 import type { MenuInfo } from "./menu/MenuHost";
 import { mapError, useBackLayer, useLayoutClass, type MyLocation } from "@app/ui";
@@ -142,7 +142,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   // (T1464) the corner's measured height (one day chip, two rows, or nothing on Conditions and Runs): the map's scale stands under it
   const [cornerHeight, setCornerHeight] = useState<number | undefined>(undefined);
   // (T1532) the browse map says it to the shell too: the credits' ceiling is under it
-  const tellCorner = useContext(MapCornerContext);
+  const tellTop = useContext(MapTopContext);
   // (T1212) the web map's + / −: wide windows only; a phone pinches and double-taps (the phone app's map draws none at all)
   const zoomButtons = zoomButtonsShown(useLayoutClass());
   // (T1386) the owner's Mapbox switch: the paused card where the map would be
@@ -178,7 +178,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
       */}
       <View testID="map-corner" style={{ position: "absolute", top: insetTop + MAP_GEOMETRY.cornerTop, left: 14 + insetLeft, right: 72, flexDirection: "column",
                                           gap: MAP_GEOMETRY.cornerGap, alignItems: "flex-start" }} pointerEvents="box-none"
-            onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setCornerHeight(h); tellCorner?.(h); }}>
+            onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setCornerHeight(h); tellTop?.("corner", h); }}>
       {/* (T213) the Map tab's day, the same strip in the same corner (`MapDayStrip`) */}
       {corner}
       </View>

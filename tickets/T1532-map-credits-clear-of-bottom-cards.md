@@ -19,8 +19,8 @@ card over the map pushes them up, never covers them; on every map (Map tab, Fact
   `creditsBottom` in `FootLine.tsx`). On a phone or tablet that is the whole foot: since T1534 A the bar is docked at the bottom and the
   Facts runs card, the Conditions day tiles and the open key stand over it, so the row rises over all of them and is never under a card.
   On a desktop the foot is the bar alone (its cards float over the map, T904), so the row stands over the bar and keeps the map's corner.
-- The row never rises past a ceiling `MAP_EDGE` under the top controls (`creditsCeiling`, from `scaleFoot`: the bar, the corner, the
-  scale at the reader's text size). An open key that would push it higher is capped (`keyCardMax`): the card keeps its frame and scrolls
+- The row never rises past a ceiling `MAP_EDGE` under the top controls (`creditsCeiling`: the bar, the corner, the scale at the reader's
+  text size, `scaleFoot`; and the rail, so the row's "i" is never under Layers). An open key that would push it higher is capped (`keyCardMax`): the card keeps its frame and scrolls
   inside, so its words stay whole. Found at text 1.3 with the Conditions Flow key open, where the Mapbox logo stood on the scale bar.
 - A small map (`creditsChip`: Facts, gauge) no longer keeps 60 px at the right for the dropped ⤢ (T1507): the mark stands MAP_EDGE (16)
   from the right and from the bottom (`footRow` `corner`).

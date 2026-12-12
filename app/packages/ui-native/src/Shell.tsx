@@ -53,7 +53,7 @@ import { ScreenBoundary } from "./ScreenBoundary";
 import { mapFootInset, PairBanner } from "./shell/MapLegend";
 import { MapNotices, NOTICES_BELOW_BAR } from "./shell/MapNotices";
 import { MapFoot } from "./shell/MapFoot";
-import { creditsBottom, creditsCeiling, keyCardMax, KeyRoomContext, mapBottomInset, MapCornerContext } from "./shell/FootLine";
+import { creditsBottom, creditsCeiling, keyCardMax, KeyRoomContext, mapBottomInset, MapTopContext, topControlsFoot, type MapTopPart } from "./shell/FootLine";
 import { HeldKey } from "./shell/HeldKey";
 import { NetBanner } from "./NetBanner";
 import { ShellSheets } from "./shell/ShellSheets";
@@ -507,14 +507,15 @@ export function Shell(p: ShellProps) {
   // `footH` is (T717)
   const creditsHeld = useRef(0);
   // (T1532, the logo on the scale bar at text 1.3) THE CEILING: the row never rises past the top controls (the bar, the corner, the scale,
-  // `scaleFoot`) and MAP_EDGE under them; the open key's card is capped to fit under it (`keyCardMax`) and scrolls inside
+  // `scaleFoot`; the rail) and MAP_EDGE under them; the open key's card is capped to fit under it (`keyCardMax`) and scrolls inside
   const [areaH, setAreaH] = useState(0);
   const [cornerH, setCornerH] = useState<number | undefined>(undefined);
   const [overH, setOverH] = useState(0);
   const { fontScale } = useWindowDimensions();
-  const ceiling = creditsCeiling(areaH, scaleFoot(barBottom, cornerH, fontScale));
+  const [railFoot, setRailFoot] = useState(0);
+  const ceiling = creditsCeiling(areaH, topControlsFoot(scaleFoot(barBottom, cornerH, fontScale), railFoot));
   const keyRoom = useMemo(() => ({ max: keyCardMax(ceiling, footH, overH), onOver: setOverH }), [ceiling, footH, overH]);
-  const onCorner = useCallback((h: number) => { if (!pageOpen) setCornerH(h); }, [pageOpen]);
+  const onTop = useCallback((part: MapTopPart, px: number) => { if (pageOpen) return; if (part === "corner") setCornerH(px); else setRailFoot(px); }, [pageOpen]);
   if (!pageOpen) {
     const lift = creditsBottom(tabsRail, footH, lineH);
     creditsHeld.current = ceiling === undefined ? lift : Math.min(lift, ceiling);
@@ -741,7 +742,7 @@ export function Shell(p: ShellProps) {
           // (T716) …except while a lift's open waits for its click: a second tap (a double tap: MapLibre's zoom) must
           // still reach the map, or the detector, seeing none, confirms the first as a click and the water opens
           pointerEvents={!pageOpen || tapAwaiting ? "auto" : "none"} aria-hidden={pageOpen && !pane.holding}>
-      <MapCornerContext.Provider value={onCorner}>{browse}</MapCornerContext.Provider>
+      <MapTopContext.Provider value={onTop}>{browse}</MapTopContext.Provider>
     </View>
   );
   const waterView = water && (

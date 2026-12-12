@@ -15,7 +15,7 @@ vi.mock("@app/map", async (orig) => ({
   Map: (p: Record<string, unknown>) => { mapProps.last = p; return null; },
 }));
 const { MapScreen } = await import("./MapScreen");
-const { creditsBottom, creditsCeiling, keyCardMax, KeyOver, KeyRoomContext, mapBottomInset } = await import("./shell/FootLine");
+const { creditsBottom, creditsCeiling, keyCardMax, KeyOver, KeyRoomContext, mapBottomInset, topControlsFoot } = await import("./shell/FootLine");
 const { MapKeyCard } = await import("./shell/MapKey");
 const { creditsRowHeight, scaleFoot, MAP_GEOMETRY } = await import("@app/map");
 const { MAP_EDGE } = await import("./theme");
@@ -72,6 +72,8 @@ describe("(T1532) the credits' ceiling: the Conditions Flow key open on a phone 
     expect(top).toBe(Math.ceil(bar + MAP_GEOMETRY.cornerTop + 15 * 1.3 + 2 + 7));
     expect(creditsCeiling(area, top)).toBe(area - top - MAP_EDGE - creditsRowHeight());
     expect(creditsCeiling(0, top)).toBeUndefined();
+    // the rail (locate, Layers) reaches lower than the scale: the row's "i" at its right end stays under the rail too
+    expect([topControlsFoot(top, 203), topControlsFoot(top, 0)]).toEqual([203, top]);
   });
   it("the key's card is capped so the foot reaches the ceiling and no higher: the credits row sits right over the card, under the scale", () => {
     const ceiling = creditsCeiling(area, scaleFoot(bar, 0, 1.3))!;
