@@ -175,6 +175,16 @@ export function scaleFoot(insetTop: number, cornerHeight: number | undefined, fo
   const grow = Math.min(Math.max(fontScale || 1, 1), TEXT_GROWTH_CAP);
   return Math.ceil(scaleAt(insetTop, cornerHeight).top + SCALE_RULER.line * grow + SCALE_RULER.above + SCALE_RULER.tick);
 }
+/**
+ * (T1418, T1484) THE SCALE'S BOX WIDTH WHEN ITS LABEL OUTGROWS THE RULER: past the default text size the label ("5 km") is wider
+ * than a short ruler; 0 at the default size (the box is the ruler). `ScaleBar` draws it; `labelRoom` keeps tags clear of it.
+ */
+export function scaleLabelWidth(label: string, fontScale: number): number {
+  const grow = Math.min(Math.max(fontScale || 1, 1), TEXT_GROWTH_CAP);
+  return grow > 1 ? Math.ceil([...label].length * 7.2 * grow) + 2 * SCALE_RULER.padLeft : 0;
+}
+/** (T1484) the widest label the scale shows ("100 km"), for room kept before the scale is measured */
+export const WIDEST_SCALE_LABEL = "100 km";
 /** (T1532) the credits row's height over its bottom (`footRow`'s foot, then the logo's height): the same on both engines */
 export function creditsRowHeight(): number {
   return Math.ceil(footRow(0, true).foot + MAPBOX_LOGO.height);

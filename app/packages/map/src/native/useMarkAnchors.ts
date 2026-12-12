@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState, type MutableRefObject } from "react";
 import type { MapProps } from "../map-props";
 import type { MarkLabelAnchor } from "../marks";
 import { labelRoom } from "../labelRoom";
+import { WIDEST_SCALE_LABEL, scaleLabelWidth } from "../chrome";
 import { TEXT_GROWTH_CAP } from "../textCap";
 import { nativeLabelAnchors } from "./labelAnchor";
 import type { Live } from "./live";
@@ -36,7 +37,7 @@ export function useMarkAnchors(live: Live, p: {
     const fontScale = Math.min(Math.max(PixelRatio.getFontScale() || 1, 1), TEXT_GROWTH_CAP);
     const next = await nativeLabelAnchors(ms, w, mapRef.current,
                                           () => live.mountedNow.current && live.styledNow.current && live.rendered.current, report,
-                                          labelRoom(live.size.current.height, insetTop, cornerHeight, fontScale, fontScale > 1 ? Math.ceil(6 * 7.2 * fontScale) + 8 : 0));
+                                          labelRoom(live.size.current.height, insetTop, cornerHeight, fontScale, scaleLabelWidth(WIDEST_SCALE_LABEL, fontScale)));
     const key = JSON.stringify(ms);
     if (!next || JSON.stringify(marksNow.current ?? []) !== key) return;
     setLabelAt((was) => (was.key === key && JSON.stringify(was.at) === JSON.stringify(next) ? was : { key, at: next }));

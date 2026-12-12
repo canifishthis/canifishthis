@@ -4,7 +4,7 @@
  * frame of a pinch.
  */
 import { PixelRatio, Text, View, useWindowDimensions } from "react-native";
-import { GEOMETRY, scaleAt } from "../chrome";
+import { GEOMETRY, scaleAt, scaleLabelWidth } from "../chrome";
 import { SCALE_RULER as R } from "../geometry";
 import type { MapChrome } from "../map-props";
 import { metricScale } from "./scale";
@@ -29,7 +29,7 @@ export function ScaleBar({ at, insetTop, cornerHeight, furniture }: {
   // measured length (the bar's length is the measurement). At the default size the box is the ruler, as before.
   useWindowDimensions();   // re-read when the OS text size changes
   const fontScale = Math.min(Math.max(PixelRatio.getFontScale() || 1, 1), TEXT_GROWTH_CAP);   // the label stops at the 2x cap
-  const labelWidth = fontScale > 1 ? Math.ceil([...scale.label].length * 7.2 * fontScale) + 2 * R.padLeft : 0;
+  const labelWidth = scaleLabelWidth(scale.label, fontScale);
   const ruler = Math.round(scale.width);
   return (
     // THE WEB'S SCALE BAR (controls.css `.maplibregl-ctrl-scale`): at the TOP under the day chip (T1464), a RULER — a hairline with a tick at

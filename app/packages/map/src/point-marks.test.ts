@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { colour } from "./chrome";
+import { colour, scaleLabelWidth } from "./chrome";
 import { labelRoom } from "./labelRoom";
 import { labelAnchors, markBoxImage, markHit, marksData, marksLayers, pinsData, titledPin } from "./point-marks";
 
@@ -121,5 +121,18 @@ describe("(T621, G19) the words of a titled pin", () => {
     expect(titledPin([{ properties: { title: "Mouth", i: "1" } }], pins)?.title).toBe("Mouth");
     expect([titledPin([{ properties: { title: "", i: 0 } }], pins), titledPin([{ properties: { i: 0 } }], pins),
             titledPin([], pins), titledPin([{ properties: { title: "x", i: 9 } }], pins)]).toEqual([null, null, null, null]);
+  });
+});
+
+describe("(T1484) review follow-ups", () => {
+  it("a map with no height yet does not push every tag up", async () => {
+    const at = await labelAnchors([{ lon: 1, lat: 1, label: "a" }] as never, 390, () => [200, 200], labelRoom(0, 0, undefined));
+    const tall = await labelAnchors([{ lon: 1, lat: 1, label: "a" }] as never, 390, () => [200, 200], labelRoom(600, 0, undefined));
+    expect(at).toEqual(tall);
+  });
+  it("the scale's box width is one number for the bar and the tags", () => {
+    expect(scaleLabelWidth("5 km", 1)).toBe(0);
+    expect(scaleLabelWidth("100 km", 1.3)).toBe(Math.ceil(6 * 7.2 * 1.3) + 8);
+    expect(scaleLabelWidth("5 km", 9)).toBe(scaleLabelWidth("5 km", 2));
   });
 });

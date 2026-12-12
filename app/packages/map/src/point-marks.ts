@@ -111,7 +111,7 @@ function bestSides(marks: readonly MapMark[], at: readonly ([number, number] | n
     let c = (m.toString(2).match(/1/g) ?? []).length;      // a flip costs a little: the default stands on a tie
     for (const i of ix) {
       const b = cost(side, i, false);
-      c += (Math.max(0, -b.top) + Math.max(0, b.bottom - room.height)) * 10;
+      c += (Math.max(0, -b.top) + (room.height > 0 ? Math.max(0, b.bottom - room.height) : 0)) * 10;
       for (const r of room.avoid ?? []) if (meets(b, r)) c += 100;
     }
     for (let j = 0; j < ix.length; j++) for (let k = j + 1; k < ix.length; k++)
