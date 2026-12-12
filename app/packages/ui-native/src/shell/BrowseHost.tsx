@@ -2,8 +2,9 @@
  * THE BROWSE TABS' BODIES: the Map and Conditions tabs' ONE map, the Spots tab and the More tab (T62 3.4: out of the
  * Shell, unchanged). The top bar, the search sheet, the legend and the tab bar are the Shell's, drawn over these.
  */
+import { IN_VIEW, PICK_SAVE } from "../corridors/inView";
 import { dayLabel, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
-import { useCallback, useContext, type MutableRefObject } from "react";
+import { useCallback, useContext, useEffect, type MutableRefObject } from "react";
 import { Platform, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
@@ -117,7 +118,13 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const pointTap = mapPointTap(rail, wideSearch ? closeSearch : null);
   const onMapPoint = useCallback((lat: number, lon: number) => { noteMapTap(); pointTap?.(lat, lon); }, [pointTap]);
   // (T716) and the open starts here, behind the map, while MapLibre waits out a double tap (`tapAhead`)
+  // (T1540 proposal) the waters on screen are noted for the Layers sheet's save rows too (and none while not listening)
+  const seesAhead = Platform.OS !== "web" && tab === "map" && !col.zoomedOut && !searching && !!regsPrefetch;
+  const seeAhead = useCallback((s: readonly SectionKey[]) => { regsPrefetch?.onVisible(s); IN_VIEW.note("browse", s.map(Number)); },
+                               [regsPrefetch]);
+  useEffect(() => { if (!seesAhead) IN_VIEW.note("browse", []); }, [seesAhead]);
   const onPressStart = useCallback((_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
+    if (PICK_SAVE.waiting()) return;   // (T1540 proposal, B) a tap waited for: nothing opens
     if (!opensWater()) return;
     regsPrefetch?.stop();
     tap.lift(featureId, where(lat, lon), tapView);
@@ -128,6 +135,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const onPressFeature = useCallback(async (_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
     // (T199, T261) on Info (Runs) a tap answers "which runs, when" for the section — since T1189 on the water's own card, on its
     // Info view; below the handover it is the watershed groups, where nothing is tapped (as on Conditions)
+    if (PICK_SAVE.tap(Number(featureId))) return;   // (T1540 proposal, B) the water to save
     if (!opensWater()) return;
     // The tile's feature id IS the section handle — converted, not cast (see noteVisible).
     openProbe.start(`sid ${featureId}`);
@@ -238,8 +246,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      onVisible={mm.asksVisible ? noteVisible
                        // (T286) the Map tab, zoomed in to where taps open waters: the waters on screen read ahead (a
                        // phone: every file is on it; the web fetches region files, and prefetches them its own way, T186)
-                       : Platform.OS !== "web" && tab === "map" && !col.zoomedOut && !searching && regsPrefetch
-                         ? regsPrefetch.onVisible : undefined}
+                       : seesAhead ? seeAhead : undefined}
                      // (T1296) the Info map on Depth asks whether it draws a very shallow lake's bands: the key's shallow line
                      onDepthFine={infoDepth ? noteDepthFine : undefined}
                      onRegion={onRegion}

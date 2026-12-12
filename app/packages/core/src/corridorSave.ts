@@ -606,6 +606,58 @@ export const SATELLITE_HOME_WORDS = {
   layersSub: "Satellite photos to see with no internet",
 } as const;
 
+/**
+ * (T1540 proposal, owner 2026-12-11 "Should be able to select different creeks in the fov here... Idk how tho") SAVING ANY
+ * WATER IN VIEW from the Layers sheet. Options built behind the test bed's switches (branch proposal/0121-t1540, never merged):
+ *   A  the waters in view listed in the sheet, nearest the middle first, the open water's row on top
+ *   B  "Pick a water on the map": the sheet closes, a card asks for a tap on a creek, river or lake, the tap opens its window
+ *   C  one row, "Other waters in view", opens a second sheet with the list
+ */
+export const IN_VIEW_WORDS = {
+  /** A: the list's head inside the sheet */
+  head: "Save satellite for offline",
+  /** A and C: under the head, how the list is ordered */
+  order: "Waters you can see on the map. The one in the middle is first.",
+  /** A and C: one water's row: its name, and under it what kind of water it is */
+  kind: (kind: string) => (kind === "lake" ? "Lake" : kind === "stream" ? "Creek or river" : "Water"),
+  /** A: the open water's row is marked */
+  open: "Open now",
+  /** A: the rest folded under the first rows: "4 more waters" */
+  more: (n: number) => (n === 1 ? "1 more water" : `${n} more waters`),
+  fewer: "Show fewer",
+  /** A and C: no named water drawn (zoomed out, or open sea) */
+  none: "Zoom in on the map to see the waters here.",
+  /** B: the row in the sheet */
+  pick: "Pick a water on the map",
+  pickSub: "Tap a creek, river or lake to save it",
+  /** B: the card on the map while it waits for the tap */
+  pickHint: "Tap a creek, river or lake on the map to save it for offline.",
+  /** B: the tap found a stream with no name */
+  pickNoName: "This stream has no name. Tap a stream with a name.",
+  cancel: "Cancel",
+  /** C: the row in the sheet (a water open: "Other waters in view") and the second sheet's title */
+  other: "Other waters in view",
+  inView: "Waters in view",
+  otherSub: "Pick one to save it for offline",
+} as const;
+
+/** (T1540 proposal) One water drawn on the map: what the list shows of it. */
+export interface InViewWater { readonly item: string; readonly name: string; readonly kind: string }
+
+/**
+ * (T1540 proposal) THE WATERS IN VIEW, from the waters of the sections on screen in the order the map gave them (nearest the
+ * middle first; null: an unnamed reach): each water once, at its first place; the open water first when it is drawn.
+ */
+export function watersInView(found: readonly (InViewWater | null)[], open: string | null): InViewWater[] {
+  const seen = new Set<string>(), out: InViewWater[] = [];
+  for (const w of found) if (w && !seen.has(w.item)) { seen.add(w.item); out.push(w); }
+  const i = open === null ? -1 : out.findIndex((w) => w.item === open);
+  return i <= 0 ? out : [out[i]!, ...out.slice(0, i), ...out.slice(i + 1)];
+}
+
+/** (T1540 proposal, A) how many rows show before "N more waters" */
+export const IN_VIEW_FIRST = 4;
+
 /** (T1505, owner 2026-12-10 "how much memory is left and how much this will take up / if you can fit it") The save window's
  *  Space card: this save, whether it fits on the phone and in the engine's limit. */
 export const CORRIDOR_FIT_WORDS = {

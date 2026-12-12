@@ -115,7 +115,11 @@ export function nativeRenderer(refs: NativeRefs, report: (e: unknown) => void, m
     },
     visible: async () => {
       const m = refs.map();
-      return m ? visibleSections(await m.queryRenderedFeatures({ layers: [...VISIBLE_LAYERS] })) : [];
+      if (!m) return [];
+      // (T1540 proposal) nearest the screen's centre first
+      const b = await m.getBounds();
+      const c = b.length === 4 ? [(b[0]! + b[2]!) / 2, (b[1]! + b[3]!) / 2] as const : undefined;
+      return visibleSections(await m.queryRenderedFeatures({ layers: [...VISIBLE_LAYERS] }), c);
     },
     drawn: async (layers) => {
       const m = refs.map();

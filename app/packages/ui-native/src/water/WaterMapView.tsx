@@ -28,6 +28,7 @@ import { useSplitReport, useWaterMapSplit, WaterInset, WaterSplit } from "../Wat
 import { Icon } from "../icons";
 import { useHeldStep } from "../heldMap";
 import { useCorridorSave } from "../corridors/useCorridorSave";
+import { IN_VIEW, PICK_SAVE } from "../corridors/inView";
 import { useTestbedFlag } from "../testbedFlag";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
@@ -44,6 +45,8 @@ export type WaterMapMapProps = Omit<ComponentProps<typeof MapScreen>,
   "palette" | "highlight" | "inSeason" | "water" | "waterLine" | "selection" | "focus" | "near" | "marks" | "onPressMark" | "fit" | "onPressFeature">;
 
 const NO_NEAR: readonly SectionId[] = [];
+/** (T1540 proposal) the water map's sections on screen, nearest the centre first */
+const noteInView = (s: readonly (string | number)[]) => IN_VIEW.note("water", s.map(Number));
 
 /** (T875) ▼ / ▲'s height: two lines of their words (the most they draw) at the reader's text size (capped at
  *  `CAPPED_SCALE`, as the words are), and the padding and border, so a one-line pair ("Downstream" / "Upstream") is as
@@ -164,6 +167,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
     ? { item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, box: dv.wholeBounds,
         selected: dv.selected, partBox: dv.partBox, lowBox: dv.lowBox, upBox: dv.upBox, mouth: dv.mouthAt, at: map.at } : null, [dv, item, map.at]);
   const save = useCorridorSave(corridorWater, palette);
+  useEffect(() => () => IN_VIEW.note("water", []), []);
   const held = useHeldStep() !== null;   // (T1537) a held map has no download button
 
   const mapPane = (
@@ -178,6 +182,8 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                    // (T175) the whole water's line at every zoom, and it opens no further out than its first zoom
                    waterLine={dv ? { sections: [...dv.selected, ...dv.water] } : undefined}
                    selection="dim"
+                   // (T1540 proposal) the waters on screen, for the Layers sheet's save rows
+                   onVisible={noteInView}
                    // (T459) step mode: every other water grey, the receiving water kept
                    focus near={d.near ?? NO_NEAR}
                    marks={dv?.marks.map((m) => ({ lon: m.lon, lat: m.lat, label: m.label, a11y: m.a11y, on: m.on })) ?? []}
@@ -201,6 +207,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                      // (T731) the last water's map while the next is read: its sections are not this frame's to step on
                      if (kept) return;
                      const sid = Number(id);
+                     if (PICK_SAVE.tap(sid)) return;   // (T1540 proposal, B) the water to save
                      if (save.tap(sid)) return;   // (T1411) the river under a satellite corridor's rings
                      if (vm && (vm.selected.includes(sid) || vm.water.includes(sid))) act({ type: "section", sid });
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);

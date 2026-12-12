@@ -135,14 +135,41 @@ export function isTapTarget(hit: { id: number } | null, lit: ReadonlySet<number>
   return stillUnder.every((f) => { const id = sectionOfFeature(f.id); return id !== null && lit.has(id); });
 }
 
-/** Every section named by these ATLAS features, once, in the order first seen, as handles (`tile-keys.ts`). */
-export function visibleSections(features: readonly { id?: unknown }[]): number[] {
-  const seen = new Set<number>();
+/**
+ * Every section named by these ATLAS features, once, as handles (`tile-keys.ts`): in the order first seen, or (T1540
+ * proposal) given the screen's centre, NEAREST THE CENTRE FIRST, each by the nearest point drawn of it (a degree of
+ * longitude shrunk by the latitude's cosine), so a list of the waters in view starts with the one in the middle.
+ */
+export function visibleSections(features: readonly { id?: unknown; geometry?: unknown }[],
+                                centre?: readonly [number, number]): number[] {
+  const near = new Map<number, number>();
+  const k = centre ? Math.cos((centre[1] * Math.PI) / 180) : 1;
   for (const f of features) {
     const id = sectionOfFeature(f.id);
-    if (id !== null) seen.add(id);
+    if (id === null) continue;
+    const d = centre ? nearestTo(f.geometry, centre, k) : 0;
+    const was = near.get(id);
+    if (was === undefined || d < was) near.set(id, d);
   }
-  return [...seen];
+  const ids = [...near.keys()];
+  return centre ? ids.sort((a, b) => near.get(a)! - near.get(b)! || a - b) : ids;
+}
+
+/** The squared distance from `c` to the nearest vertex of a GeoJSON geometry; Infinity for none. */
+function nearestTo(g: unknown, c: readonly [number, number], k: number): number {
+  const coords = (g as { coordinates?: unknown } | null | undefined)?.coordinates;
+  let best = Infinity;
+  const walk = (x: unknown): void => {
+    if (!Array.isArray(x)) return;
+    if (typeof x[0] === "number" && typeof x[1] === "number") {
+      const dx = (x[0] - c[0]) * k, dy = x[1] - c[1];
+      best = Math.min(best, dx * dx + dy * dy);
+      return;
+    }
+    for (const y of x) walk(y);
+  };
+  walk(coords);
+  return best;
 }
 
 /**

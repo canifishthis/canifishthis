@@ -22,6 +22,12 @@ describe("a section id off a rendered feature", () => {
     expect(visibleSections([{ id: "5" }, { id: 3 }, { id: 5 }, { id: "" }, { id: "3" }, {}, { id: 9 }]))
       .toEqual([5, 3, 9]);
   });
+  it("(T1540 proposal) given the centre, the sections come nearest it first, each by its nearest point", () => {
+    const line = (id: number, ...pts: [number, number][]) => ({ id, geometry: { type: "LineString", coordinates: pts } });
+    expect(visibleSections([line(1, [-123.0, 49.9], [-123.0, 49.8]), line(2, [-123.1, 49.75]),
+                            { id: 3, geometry: { type: "Polygon", coordinates: [[[-123.08, 49.741], [-123.2, 49.6]]] } },
+                            line(1, [-123.5, 49.5]), {}], [-123.08, 49.74])).toEqual([3, 2, 1]);
+  });
 });
 
 describe("the layers a section is read from", () => {

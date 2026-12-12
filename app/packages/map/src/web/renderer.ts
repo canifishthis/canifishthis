@@ -87,7 +87,12 @@ export function webRenderer(m: GlMapSlice, maxZoom: number, mirror?: CopyMirror)
       const layers = present(NOT_FISHING_LAYERS);
       return layers.length ? firstNotFishing(m.queryRenderedFeatures(tapBox(x, y), { layers })) : null;
     },
-    visible: async () => visibleSections(m.queryRenderedFeatures({ layers: present(VISIBLE_LAYERS) })),
+    // (T1540 proposal) nearest the screen's centre first, as the phone's
+    visible: async () => {
+      const b = m.getBounds();
+      return visibleSections(m.queryRenderedFeatures({ layers: present(VISIBLE_LAYERS) }),
+                             [(b.getWest() + b.getEast()) / 2, (b.getSouth() + b.getNorth()) / 2]);
+    },
     drawn: async (layers) => {
       const l = present(layers);
       return l.length > 0 && m.queryRenderedFeatures({ layers: l }).length > 0;

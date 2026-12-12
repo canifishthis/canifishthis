@@ -28,6 +28,7 @@ import type { Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import { CoachSpot } from "./CoachMarks";
 import { SatelliteLayersRow } from "./corridors/SatelliteLayersRow";
+import { SaveInViewRows, type InViewSheet } from "./corridors/SaveInView";
 
 /** A legend swatch's colour, from the theme's map tokens (never restated): what the map draws for it. */
 export function legendColour(p: Palette, s: LegendSwatch): string {
@@ -56,7 +57,7 @@ const option = (p: Palette, t: LayerTileVM): Option =>
   ({ k: t.id, t: t.label, note: t.note ?? undefined, tag: t.tag ?? undefined, swatch: swatch(p, t.id),
      disabled: !t.enabled });
 
-export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
+export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay, inView }: {
   open: boolean; onClose: () => void; palette: Palette;
   /** `@app/core` layersVM — the Shell's, for the view the sheet opened on. */
   vm: LayersVM;
@@ -64,6 +65,8 @@ export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
   onChoose: (id: string) => void;
   /** (T293) the walkthrough's card, while its step is about this sheet */
   overlay?: React.ReactNode;
+  /** (T1540 proposal, test bed only) the waters in view to save: the option the switches chose; absent: today */
+  inView?: InViewSheet;
 }) {
   const chosen = (ts: readonly LayerTileVM[]) => ts.find((t) => t.chosen)?.id ?? "";
   return (
@@ -78,7 +81,9 @@ export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
               says why until the imagery is back */}
           {vm.ground.note && <Fine palette={palette} testID="basemap-note">{vm.ground.note}</Fine>}
           {/* (T1502) the open water's satellite place, next to the satellite choice (a phone's water Map tab only) */}
-          <SatelliteLayersRow palette={palette} leave={onClose} />
+          {inView?.option !== "a" && <SatelliteLayersRow palette={palette} leave={onClose} />}
+          {/* (T1540 proposal) any water in view: A the list here, B pick on the map, C the list's own sheet */}
+          {inView && <SaveInViewRows palette={palette} inView={inView} />}
         </Section>
       )}
 

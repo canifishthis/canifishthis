@@ -1,6 +1,6 @@
 /** (T1502, T1503, T1505) The satellite place's whole sentences (rule 33), and the figures they say. */
 import { describe, expect, it } from "vitest";
-import { CORRIDOR_FIT_WORDS, corridorBlockVM, corridorEstimate, corridorFit, corridorRoom, corridorRoomWords, SATELLITE_HOME_WORDS,
+import { CORRIDOR_FIT_WORDS, IN_VIEW_WORDS, watersInView, corridorBlockVM, corridorEstimate, corridorFit, corridorRoom, corridorRoomWords, SATELLITE_HOME_WORDS,
          sizeWords } from "./corridorSave";
 import { corridorShape, type Corridor, type LonLat } from "./corridors";
 
@@ -77,5 +77,27 @@ describe("(T1505) the Space card: whether a save fits", () => {
 
   it("a small save still says at least 1%", () => {
     expect(corridorFit({ held: [], adding: null, bytes: 1_000, free: 12_300_000_000 }).phoneKey).toBe("This save takes 1% of it.");
+  });
+});
+
+describe("(T1540 proposal) saving any water in view", () => {
+  const w = (item: string, name: string, kind = "stream") => ({ item, name, kind });
+  it("each water once, nearest the middle first; the open water on top; unnamed reaches left out", () => {
+    const found = [w("a", "Mashiter Creek"), null, w("b", "Squamish River"), w("a", "Mashiter Creek"), w("c", "Alice Lake", "lake")];
+    expect(watersInView(found, null).map((x) => x.name)).toEqual(["Mashiter Creek", "Squamish River", "Alice Lake"]);
+    expect(watersInView(found, "c").map((x) => x.name)).toEqual(["Alice Lake", "Mashiter Creek", "Squamish River"]);
+    expect(watersInView(found, "z").map((x) => x.name)).toEqual(["Mashiter Creek", "Squamish River", "Alice Lake"]);
+    expect(watersInView([], "a")).toEqual([]);
+  });
+  it("its words, whole", () => {
+    expect([IN_VIEW_WORDS.head, IN_VIEW_WORDS.order, IN_VIEW_WORDS.kind("stream"), IN_VIEW_WORDS.kind("lake"),
+            IN_VIEW_WORDS.kind("wetland"), IN_VIEW_WORDS.open, IN_VIEW_WORDS.more(1), IN_VIEW_WORDS.more(4), IN_VIEW_WORDS.fewer,
+            IN_VIEW_WORDS.none, IN_VIEW_WORDS.pick, IN_VIEW_WORDS.pickSub, IN_VIEW_WORDS.pickHint, IN_VIEW_WORDS.pickNoName,
+            IN_VIEW_WORDS.cancel, IN_VIEW_WORDS.other, IN_VIEW_WORDS.inView, IN_VIEW_WORDS.otherSub]).toEqual([
+      "Save satellite for offline", "Waters you can see on the map. The one in the middle is first.", "Creek or river", "Lake",
+      "Water", "Open now", "1 more water", "4 more waters", "Show fewer", "Zoom in on the map to see the waters here.",
+      "Pick a water on the map", "Tap a creek, river or lake to save it",
+      "Tap a creek, river or lake on the map to save it for offline.", "This stream has no name. Tap a stream with a name.",
+      "Cancel", "Other waters in view", "Waters in view", "Pick one to save it for offline"]);
   });
 });

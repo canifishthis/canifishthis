@@ -72,7 +72,7 @@ export interface MapRenderer {
    * `NOT_FISHING_LAYERS`): its `kind`, or null for none. Asked after the water, before tidal water.
    */
   pressNotFishing(x: number, y: number): Promise<{ kind: NotFishingKind | null } | null>;
-  /** The sections on screen (`VISIBLE_LAYERS`), as numbers, once each. */
+  /** The sections on screen (`VISIBLE_LAYERS`), as numbers, once each, nearest the screen's centre first (T1540 proposal). */
   visible(): Promise<number[]>;
   /** (T1296) Whether any feature of these style layers is drawn on screen now (an empty screen: false). */
   drawn(layers: readonly string[]): Promise<boolean>;
