@@ -151,7 +151,8 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
     onFrameFull?.();
     onRenderedFully();
   };
-  const frame = () => { step("map frame"); onFrame?.(); };
+  // T508: frames cross the bridge only while someone waits for them, so the probe hears them only then too
+  const frame = onFrame && (() => { step("map frame"); onFrame(); });
   const styled = () => { step("map style"); onStyleLoaded?.(); };
   const onLoadingError = (e?: MapLoadingError) => {
     if (!e?.type || e.type === "style") onFail();
