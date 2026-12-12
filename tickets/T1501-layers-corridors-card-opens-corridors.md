@@ -44,7 +44,15 @@ saved corridors (`corridorScene` `layer`), on the default map: below z8 a dot ea
 outline from z8, the saved satellite inside it from z11 with the plain ground outside. The row below the choices (T1502)
 opens the open water's satellite place. Phone only (owner 12-05); the web lists no Corridors row.
 
-## Open for the owner (built with the stated default)
-- The zoom steps (dots under z8, groups to z6) and the dot look (accent dot on a card-colour ring, a larger one with the count).
-- On the browse map no water is open, so there is no save button under the choices: a line or button there?
-- Item 3 (a separate "see the saved list" action) and item 4 (Offline maps lists them) are unchanged.
+## Open for the owner
+Answered 2026-12-11: see `## Owner`.
+
+## Owner
+
+- [x] 2026-12-11 — Corridors layer at z11 and up: outside the saved satellite, A: the normal Map basemap / B: the plain ground
+  (built, the 12-05 pick B) → "A: normal map outside (Recommended)". The Corridors layer shows the normal Map basemap outside
+  the saved satellite, as his "same basemap as the default layer". #837 merges with today's look; A follows in its own PR.
+- [x] 2026-12-11 — The zoom steps (a group with its count to z6, dots under z8, the outline from z8, the saved satellite from
+  z11; `t1531-questions/Q4-dot-group.jpg`): keep? → "Yes, keep (Recommended)". As built.
+- [x] 2026-12-11 — The Layers save button only on a water's Map tab, none on the browse map (`Q5-browse-button.jpg`): keep?
+  → "Yes, keep (Recommended)". As built.
