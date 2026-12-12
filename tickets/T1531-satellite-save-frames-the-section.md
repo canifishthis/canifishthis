@@ -44,8 +44,13 @@ That spot is on the river line, mid-channel; at the pictures' zoom (16) the squa
 there is wider than that and brown with silt (`T1531-fraser-spot-satellite-z16.jpg`, the same spot on the main map).
 So both pictures show only water. A creek's spot shows banks and trees.
 
-## Open for the owner (built with the stated default)
-- The new words "This part: 0 km to N km" and "Finding the river on the map…".
-- The pictures' spot on a wide river (built: on the river line, as before). Options to shoot: on the bank (the corridor's
-  edge side of the line), or a lower zoom for a wide river. Not built; needs the owner's pick.
-- Item 3 (a part too long for one save: drag the save box) is not built: a part read alone stays far under the limit.
+## Open for the owner
+Answered 2026-12-11: see `## Owner`. Item 3 (a part too long for one save: drag a box) is not built: a part read
+alone stays far under the limit; it needs a box tool on the window map, a read inside it, and new words.
+
+## Owner
+
+- [x] 2026-12-11 — The pictures' spot on a wide river: today mid-river at z16 (all water on the Fraser at Lillooet);
+  options bank / fit / an app-picked spot were dropped (no river polygon in our atlas there; `Q2-preview-spot.jpg`)
+  → "Leave it as is". Keep mid-river; no ticket.
+- [x] 2026-12-11 — The words "This part: 0 km to N km" (`Q3-words.jpg`): keep? → "Yes, keep (Recommended)". As built.
