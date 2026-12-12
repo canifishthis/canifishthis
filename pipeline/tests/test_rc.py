@@ -68,12 +68,14 @@ def _version_code_commit(repo: Path, n: int = 51, path: str = rc.APP_JSON) -> No
 class Runner:
     def __init__(self, fail: str | None = None, on_release=None, on_android=None):
         self.calls: list[tuple[str, dict]] = []
+        self.argvs: list[tuple[str, list[str]]] = []
         self.fail, self.on_release, self.on_android = fail, on_release, on_android
 
     def __call__(self, argv, env=None):
         name = next(s for s, frag in (("speed-report", "speed-report.mjs"), ("speed-bench", "testbed/run.mjs"), ("play-notes", "play-upload"), ("tf-notes", "testflight-distribute"), ("feeds", "feeds.sh"), ("release", "release"), ("site", "site-all"),
                                       ("android", "build-apk"), ("ios", "build-ios")) if frag in " ".join(argv))
         self.calls.append((name, env or {}))
+        self.argvs.append((name, list(argv)))
         if name == "release" and self.on_release:
             self.on_release()
         if name == "android" and self.on_android:
@@ -133,6 +135,16 @@ def test_the_steps_run_in_order_with_one_number_for_both_stores(repo, capsys):
     assert (repo / "app/dist/rc/v0.12.0-rc.2/what-to-test.txt").read_text().splitlines()[1:] == \
         ["- Spots show parking.", "- The bell clears.", "- Faster map."]
     assert "next: git push origin release/0.12.0" in capsys.readouterr().out
+    # rc.2 keeps 0.12.0, which Play builds read from rc.1: only build-apk is told so, with its reason
+    android = next(a for n, a in run.argvs if n == "android")
+    assert android[-1] == "--same-version=v0.12.0-rc.2: a later rc of 0.12.0 keeps the version Play builds read from rc.1"
+    assert not any(x.startswith("--same-version") for n, a in run.argvs if n != "android" for x in a)
+
+
+def test_only_a_later_rc_passes_the_same_version_check():
+    assert rc.same_version("v0.12.0-rc.1") == []
+    assert rc.same_version(None) == [] and rc.same_version("v0.12.0") == [] and rc.same_version("data/r-1") == []
+    assert rc.same_version("v0.12.0-rc.10")[0].startswith("--same-version=v0.12.0-rc.10: ")
 
 
 def test_a_failed_step_stops_the_rest_and_names_the_rerun(repo):

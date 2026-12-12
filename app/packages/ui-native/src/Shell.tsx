@@ -42,6 +42,7 @@ import { TabBar } from "./TabBar";
 import { NavRail, NAV_RAIL } from "./NavRail";
 import { EdgeBack } from "./EdgeBack";
 import { LayersSheet } from "./LayersSheet";
+import { usePickSave } from "./corridors/usePickSave";
 import { InSeasonNotice } from "./InSeasonNotice";
 import { DataUpdatePopup } from "./DataUpdatePopup";
 import { DaySheet } from "./regs/DaySheet";
@@ -150,7 +151,7 @@ export function Shell(p: ShellProps) {
    * anywhere in it registers with the one back (`useBackLayer`) instead of falling back to its own close, which the
    * system back would go under.
    */
-  const layered = (n: React.ReactNode) => <BackLayerContext.Provider value={backLayers}><MapGroundProvider value={ground}>{n}{layersSheet()}</MapGroundProvider></BackLayerContext.Provider>;
+  const layered = (n: React.ReactNode) => <BackLayerContext.Provider value={backLayers}><MapGroundProvider value={ground}>{n}{layersSheet()}{pickSave.card}</MapGroundProvider></BackLayerContext.Provider>;
   /** The day the map's status colours answer for; null is today. */
   const [mapDay, setMapDay] = useState<Date | null>(p.initialDay ?? null);
   // (T286) the waters on screen, their regulations read while the map is still (the Map tab, zoomed in)
@@ -270,6 +271,10 @@ export function Shell(p: ShellProps) {
     basemap: col.mm.basemap, onImageryError: col.imagery.tileFailed, corridors: col.corridors.draw,
     open: (kind) => { setSheetKind(kind); setLayersOpen(true); }, noteCamera: (at) => col.corridors.noteCamera("pick", at), pick: setPicking,
   }), [col.mm.basemap, col.imagery.tileFailed, col.corridors]);
+  // (T1540, owner 2026-12-12 "B: pick on the map") the Layers sheet's "Pick a water on the map", and its card over the map
+  const closeLayers = useCallback(() => setLayersOpen(false), []);
+  const pickSave = usePickSave({ source, opener: nav.opener, closeSheet: closeLayers, palette, route,
+                                 bottom: tabsH + (route.mode === "water" ? 0 : footH) });
   /*
    * (T566, changed by T1303 B; owner 2026-12-07 "B: key moves at once") THE KEY MOVES AT ONCE, THE BUTTON WAITS. A Trout /
    * Salmon / Runs press re-lays out every tile on screen, and the map draws the previous colouring until it has
@@ -578,7 +583,7 @@ export function Shell(p: ShellProps) {
                    // (T1501, owner 2026-12-11) every tile is chosen, Corridors too: it never jumps to Offline maps
                    onChoose={col.onChooseLayer}
                    // (T293) while the sheet is up the walkthrough's card is drawn in its window (a Modal is on top)
-                   overlay={layersOpen && guide.open ? guideCard : undefined} />
+                   overlay={layersOpen && guide.open ? guideCard : undefined} onPick={pickSave.onPick} />
   ));
   if (viewing && !adding)
     return layered(withGuide(

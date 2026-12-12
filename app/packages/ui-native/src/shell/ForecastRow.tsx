@@ -49,7 +49,7 @@ const SENTENCE_LINE = 19;
 const SENTENCE_LINES = 2;
 /**
  * (T1408, owner 2026-12-04 "so much white space here") the key line's reserved room: ONE caption line where it holds what can show, TWO where it cannot.
- * The tap hint and the pale line ("Pale days are forecast from few gauges", T1343) stand side by side on one line when the row is wide enough for both:
+ * The tap hint and the pale line ("Pale days mean the forecast is unsure", T1343) stand side by side on one line when the row is wide enough for both:
  * `KEY_LINE_FIT` px at normal text (measured in Chrome with the real face: 51 + 12 + 228 = 291; `tools/system-text-labels.test.ts` "key slot never
  * grows" pins it, so a longer wording fails there), with 4 px to spare. A narrower row (a 320 px phone: 292), a larger text size, or the ring note
  * (`gaugeNote`, a third part) reserves TWO lines, so the row never changes height while the map moves (T1283). A line is its caption line

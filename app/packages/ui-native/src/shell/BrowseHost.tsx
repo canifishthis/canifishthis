@@ -2,6 +2,7 @@
  * THE BROWSE TABS' BODIES: the Map and Conditions tabs' ONE map, the Spots tab and the More tab (T62 3.4: out of the
  * Shell, unchanged). The top bar, the search sheet, the legend and the tab bar are the Shell's, drawn over these.
  */
+import { PICK_SAVE } from "../corridors/pickWait";
 import { dayLabel, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
 import { useCallback, useContext, type MutableRefObject } from "react";
 import { Platform, View } from "react-native";
@@ -118,6 +119,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const onMapPoint = useCallback((lat: number, lon: number) => { noteMapTap(); pointTap?.(lat, lon); }, [pointTap]);
   // (T716) and the open starts here, behind the map, while MapLibre waits out a double tap (`tapAhead`)
   const onPressStart = useCallback((_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
+    if (PICK_SAVE.waiting()) return;   // (T1540) the map waits for a water to save: nothing opens
     if (!opensWater()) return;
     regsPrefetch?.stop();
     tap.lift(featureId, where(lat, lon), tapView);
@@ -129,6 +131,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     // (T199, T261) on Info (Runs) a tap answers "which runs, when" for the section — since T1189 on the water's own card, on its
     // Info view; below the handover it is the watershed groups, where nothing is tapped (as on Conditions)
     if (!opensWater()) return;
+    // (T1540) the water to save, picked on the map: only where a tap opens a water (a section, at or above the handover)
+    if (PICK_SAVE.tap(Number(featureId))) return;
     // The tile's feature id IS the section handle — converted, not cast (see noteVisible).
     openProbe.start(`sid ${featureId}`);
     regsPrefetch?.stop();
