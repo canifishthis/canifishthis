@@ -39,7 +39,7 @@ export function CorridorPicture({ at, zoom, tileMax, onFailed, onDrawn, onIdle, 
   const center = useMemo(() => [at[0], at[1]], [at[0], at[1]]);   // eslint-disable-line react-hooks/exhaustive-deps
   const settings = useMemo(() => ({ centerCoordinate: center, zoomLevel: zoom }), [center, zoom]);
   // (T1531 review) a full frame counts as drawn on iOS only: Android sends it for EVERY frame, tiles in or not (`View.tsx`)
-  const frame = useMemo(() => (Platform.OS === "ios" ? { onDidFinishRenderingFrameFully: () => onDrawn?.() } : {}), [onDrawn]);
+  const frame = useMemo(() => Platform.select({ ios: { onDidFinishRenderingFrameFully: () => onDrawn?.() }, default: {} }), [onDrawn]);
   return (
     <MapView style={{ flex: 1 }} styleJSON={style} testID={testID}
              scrollEnabled={false} zoomEnabled={false} rotateEnabled={false} pitchEnabled={false} compassEnabled={false}
