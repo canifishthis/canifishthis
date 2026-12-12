@@ -12,6 +12,14 @@ from pipeline import build_counter as bc
 from pipeline import pr_build as pb
 from pipeline.tests.test_soft_gate import _tree
 
+
+# (T1493) make rc runs build-apk with EXPO_PUBLIC_APP_RC, EXPO_PUBLIC_DATA_RID and BUILD_NUMBER set, and build-apk's
+# fast-fail runs these tests: they make their own rc and PR builds, so the real run's values must not reach them
+@pytest.fixture(autouse=True)
+def _no_rc_run_env(monkeypatch):
+    for k in ("EXPO_PUBLIC_APP_RC", "EXPO_PUBLIC_DATA_RID", "BUILD_NUMBER", "DRY"):
+        monkeypatch.delenv(k, raising=False)
+
 SHA = "a" * 40
 PR = 735
 
