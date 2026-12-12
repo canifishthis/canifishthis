@@ -4,13 +4,15 @@
 // the end. 360 dp (density 480 on the kept 1080 px phone; put back). Not in `all`.
 //   node app/tools/testbed/run.mjs t1541-shots     (pictures: out/<run>/T1541-*.png)
 import path from 'node:path';
-import { coldStart, toMap } from './common.mjs';
+import { coldStart, openWater, toMap } from './common.mjs';
 import { SAVE_SIZE_LINE } from '../lib/app-words.mjs';
 
 const HOST = 'staging.canifishthis.ca';
 const CREEK = 'gnis:14243';
 /** on Mashiter Creek, a little above its mouth (the corridor's middle) */
 const AT = { lon: -123.103781, lat: 49.760061 };
+/** a coast: the Squamish River's mouth on Howe Sound (seeded, online: the sea outside its outline must be the Map's sea) */
+const MOUTH = { lon: -123.163, lat: 49.692 };
 
 export const t1541Shots = {
   id: 't1541-shots',
@@ -19,7 +21,7 @@ export const t1541Shots = {
   async run(ctx) {
     const d = ctx.device;
     const link = (u) => d.sh(`am start -a android.intent.action.VIEW -d '${u}' ${d.APP_ID} >/dev/null`);
-    const camera = (z) => link(`canifishthis://testbed/camera?lon=${AT.lon}&lat=${AT.lat}&zoom=${z}`);
+    const camera = (z, at = AT) => link(`canifishthis://testbed/camera?lon=${at.lon}&lat=${at.lat}&zoom=${z}`);
     const shot = (n) => d.screenshot(path.join(ctx.dir, `T1541-${n}.png`));
     const text = () => d.screenText();
     const LAYER = { map: 'option-ground\\.map', corridors: 'option-ground\\.corridors' };
@@ -41,7 +43,6 @@ export const t1541Shots = {
       ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' });
       for (let i = 0; i < 5 && ctx.hasId('offline-imagery'); i++) { ctx.flow('tap-text', { TEXT: 'Remove' }); await d.sleep(2500); }
     };
-    const scale = d.sh('settings get system font_scale').toString().trim() || '1.0';
 
     await ctx.step('setup: online, light, text 1.0, 360 dp, no corridor kept', async () => {
       d.sh('cmd uimode night no'); await d.net('wifi');
@@ -80,8 +81,16 @@ export const t1541Shots = {
     await ctx.step('the Map layer at z12.5 (to compare the outside with)', async () => {
       await choose('map'); camera(12.5); await d.sleep(8000); shot('map-z12.5');
     });
-    await ctx.step('put back: the corridor removed, Map, density, text size', async () => {
-      d.sh('wm density reset'); d.sh(`settings put system font_scale ${scale}`);   // first: the kept phone's own size
+    await ctx.step('a coast: the Squamish River seeded (online), its mouth on Howe Sound at z11 and z12.5', async () => {
+      await openWater(ctx, { q: 'Squamish Riv', row: '.*Squamish River.*', view: 'map' }); await d.sleep(3000);
+      link('canifishthis://testbed/corridor?state=kept&detail=standard'); await d.sleep(8000);
+      await toMap(ctx);
+      await choose('corridors');
+      for (const z of [11, 12.5]) { camera(z, MOUTH); await d.sleep(10_000); shot(`coast-z${z}`); }
+      link('canifishthis://testbed/corridor?clear=1'); await d.sleep(2000);
+    });
+    await ctx.step('put back: the corridor removed, Map, density, text size 1.0', async () => {
+      d.sh('wm density reset'); d.sh('settings put system font_scale 1.0');   // first: the kept phone's own size (1.0, the default)
       await d.net('wifi');
       await coldStart(ctx);                                                          // nothing open over the tabs
       await removeAll();

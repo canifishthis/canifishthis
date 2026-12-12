@@ -165,3 +165,78 @@ export function decodeTile(bytes: Uint8Array, layers: ReadonlySet<string>,
   }
   return out;
 }
+
+/* ------------------------------------------------------ features with properties ---- */
+
+/** (T1541) A feature with its properties (the basemap's `kind`, `kind_detail` …), for a copy of a basemap layer. */
+export interface PropFeature extends TileFeature {
+  props: Record<string, string | number | boolean>;
+}
+
+/** MVT 2.1 §4.1 Value: the one field set in it. */
+function readValue(r: Reader): string | number | boolean | null {
+  let v: string | number | boolean | null = null;
+  while (r.pos < r.end) {
+    const key = r.varint();
+    const field = key >> 3, wire = key & 0x7;
+    if (field === 1 && wire === 2) v = r.string();
+    else if (field === 2 && wire === 5) { v = new DataView(r.buf.buffer, r.buf.byteOffset + r.pos, 4).getFloat32(0, true); r.pos += 4; }
+    else if (field === 3 && wire === 1) { v = new DataView(r.buf.buffer, r.buf.byteOffset + r.pos, 8).getFloat64(0, true); r.pos += 8; }
+    else if ((field === 4 || field === 5) && wire === 0) v = r.varint();
+    else if (field === 6 && wire === 0) v = zigzag(r.varint());
+    else if (field === 7 && wire === 0) v = r.varint() !== 0;
+    else r.skip(wire);
+  }
+  return v;
+}
+
+/**
+ * (T1541) The layers of ANY tile (the basemap's), every feature with its geometry and the properties `keep` accepts by
+ * name. Unlike `decodeTile`, ids are not section handles here and every feature is decoded.
+ */
+export function decodeTileProps(bytes: Uint8Array, layers: ReadonlySet<string>,
+                                keep: (key: string) => boolean): (TileLayer & { features: PropFeature[] })[] {
+  const out: (TileLayer & { features: PropFeature[] })[] = [];
+  const top = new Reader(bytes);
+  while (top.pos < top.end) {
+    const key = top.varint();
+    if (key >> 3 !== 3 || (key & 0x7) !== 2) { top.skip(key & 0x7); continue; }
+    const lr = top.sub();
+    let name = "", extent = 4096;
+    const raw: Reader[] = [], keys: string[] = [], values: (string | number | boolean | null)[] = [];
+    while (lr.pos < lr.end) {
+      const k = lr.varint();
+      const field = k >> 3, wire = k & 0x7;
+      if (field === 1 && wire === 2) name = lr.string();
+      else if (field === 2 && wire === 2) raw.push(lr.sub());
+      else if (field === 3 && wire === 2) keys.push(lr.string());
+      else if (field === 4 && wire === 2) values.push(readValue(lr.sub()));
+      else if (field === 5 && wire === 0) extent = lr.varint();
+      else lr.skip(wire);
+    }
+    if (!layers.has(name)) continue;
+    const features: PropFeature[] = [];
+    for (const fr of raw) {
+      let id: number | null = null, type = 0;
+      let geometry: Reader | null = null, tags: number[] = [];
+      while (fr.pos < fr.end) {
+        const k = fr.varint();
+        const field = k >> 3, wire = k & 0x7;
+        if (field === 1 && wire === 0) id = fr.varint();
+        else if (field === 2 && wire === 2) tags = unpack(fr.sub());
+        else if (field === 3 && wire === 0) type = fr.varint();
+        else if (field === 4 && wire === 2) geometry = fr.sub();
+        else fr.skip(wire);
+      }
+      if ((type !== 1 && type !== 2 && type !== 3) || !geometry) continue;
+      const props: Record<string, string | number | boolean> = {};
+      for (let i = 0; i + 1 < tags.length; i += 2) {
+        const kn = keys[tags[i]!], v = values[tags[i + 1]!];
+        if (kn !== undefined && v !== null && v !== undefined && keep(kn)) props[kn] = v;
+      }
+      features.push({ id, type, rings: decodeGeometry(unpack(geometry)), props });
+    }
+    out.push({ name, extent, features });
+  }
+  return out;
+}

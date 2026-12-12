@@ -4,7 +4,9 @@ import { CORRIDOR_CLUSTER_MAX_ZOOM, CORRIDOR_DOT_ZOOM, CORRIDOR_MIN_ZOOM, corrid
 import { runtimeStyle } from "../runtime-style";
 import { resolveTheme } from "../style";
 import { PMTILES } from "../tile-access";
-import { CORRIDOR_DOT_SOURCE, CORRIDOR_LAYERS, KEPT_CASE_WIDTH, KEPT_WIDTH, CORRIDOR_PLAIN_SOURCE, CORRIDOR_SOURCE, withCorridors } from "./corridorStyle";
+import { snapBox, type CorridorGround } from "./corridorGround";
+import { CORRIDOR_DOT_SOURCE, CORRIDOR_GROUND_PREFIX, CORRIDOR_GROUND_SOURCE, CORRIDOR_LAYERS, KEPT_CASE_WIDTH, KEPT_WIDTH,
+         CORRIDOR_PLAIN_SOURCE, CORRIDOR_SOURCE, copyFilter, withCorridors } from "./corridorStyle";
 import nativeSrc from "./usePhoneStyle.ts?raw";
 
 const style = () => runtimeStyle({ atlas: "a", basemap: "b", outside: "o" } as never, "light", {}, PMTILES) as
@@ -13,6 +15,12 @@ const { shape, box } = corridorShape([[[-123.0, 49.0], [-122.9, 49.0]]])!;
 const kept: Corridor = { id: "a", item: "item-a", name: "River A", detail: "standard", noun: "river", part: "whole", km: 8,
                          state: "kept", bytes: null, of: null, progress: null, box, shape };
 const coming: Corridor = { ...kept, id: "b", state: "downloading" };
+/** (T1541) the Map layer's ground round them, as `corridorGround` reads it (one area; no features needed here) */
+const area = snapBox(box);
+const ground: CorridorGround = { areas: [area], plain: [[[[area[0], area[1]], [area[2], area[1]], [area[2], area[3]], [area[0], area[1]]]]],
+                                 features: [], z: 13 };
+const SAT = `${CORRIDOR_LAYERS.imagery}-0`;
+const noReport = () => { throw new Error("reported"); };
 
 describe("(T1411, option B) the corridors in a phone's style", () => {
   it("nothing to draw: the very same style", () => {
@@ -21,24 +29,48 @@ describe("(T1411, option B) the corridors in a phone's style", () => {
     expect(withCorridors(s, { drawn: [], plain: null }, "light")).toBe(s);
   });
 
-  it("(T1541, owner A) the saved satellite IN the drawn map: over its ground fills, the paper over it outside, both under its roads; the rings right under the first water", () => {
-    const s = withCorridors(style(), { drawn: [kept, coming], plain: plainGround([kept, coming]) }, "light");
+  it("(T1541, owner \"Needs the green woods\") the saved satellite bounded to its area, the paper over it, then the Map layer's ground copied over that, all under the basemap's roads", () => {
+    const s = withCorridors(style(), { drawn: [kept, coming], plain: plainGround([kept, coming]) }, "light", noReport, ground) as
+      ReturnType<typeof style> & { sources: Record<string, Record<string, unknown>> };
     const ids = s.layers.map((l) => l.id);
     const at = (id: string) => ids.indexOf(id);
-    const sat = at(CORRIDOR_LAYERS.imagery);
-    expect([ids[sat + 1], ids[sat + 2]!.startsWith("roads_tunnels")]).toEqual([CORRIDOR_LAYERS.plain, true]);
-    for (const ground of ["earth", "landuse_park", "water"]) expect(at(ground)).toBeLessThan(sat);
+    const sat = at(SAT), road = ids.findIndex((i) => i.startsWith("roads_tunnels"));
+    expect(ids[sat + 1]).toBe(CORRIDOR_LAYERS.plain);
+    // every basemap ground layer from `earth` to the first road again, in its order, on the ground's features
+    const base = ids.slice(at("earth") + 1, ids.indexOf(SAT)).filter((i) => !i.startsWith("roads_"));
+    expect(ids.slice(sat + 2, road)).toEqual(base.map((i) => `${CORRIDOR_GROUND_PREFIX}${i}`));
+    expect(base).toEqual(expect.arrayContaining(["landcover", "landuse_park", "water", "water_river"]));
     expect(at("imagery")).toBeGreaterThan(sat);                 // the Satellite layer's own raster: untouched, after the basemap
     const l = s.layers[sat]! as { type?: string; source?: string; minzoom?: number };
-    expect([l.type, l.source, l.minzoom]).toEqual(["raster", (s.layers[at("imagery")] as { source?: string }).source, 11]);
+    const own = s.sources[(s.layers[at("imagery")] as { source?: string }).source!]!;
+    expect([l.type, l.minzoom, s.sources[l.source!]]).toEqual(["raster", 11, { ...own, bounds: area }]);
+    // a copy: the basemap layer's own paint, its filter with the source layer added, the ground's source
+    const park = s.layers.find((x) => x.id === "landuse_park")! as Record<string, unknown>;
+    const copy = s.layers[at(`${CORRIDOR_GROUND_PREFIX}landuse_park`)]! as Record<string, unknown>;
+    expect([copy.source, copy.paint, copy.filter, "source-layer" in copy, copy.minzoom])
+      .toEqual([CORRIDOR_GROUND_SOURCE, park.paint, ["all", ["==", "_l", "landuse"], park.filter], false, 11]);
+    expect([s.sources[CORRIDOR_GROUND_SOURCE]!.type, (s.sources[CORRIDOR_PLAIN_SOURCE]!.data as { geometry: unknown }).geometry])
+      .toEqual(["geojson", { type: "MultiPolygon", coordinates: ground.plain }]);
     expect(ids.slice(at(CORRIDOR_LAYERS.pending), at(CORRIDOR_LAYERS.pending) + 4))
       .toEqual([CORRIDOR_LAYERS.pending, CORRIDOR_LAYERS.outlineCase, CORRIDOR_LAYERS.outline, "wetland"]);
+  });
+
+  it("(T1541) while the ground is still read: the rings, but no satellite and no paper (never the satellite over the whole map)", () => {
+    const s = withCorridors(style(), { drawn: [kept], plain: plainGround([kept]) }, "light", noReport, null);
+    expect([s.layers.some((l) => l.id.startsWith(CORRIDOR_LAYERS.imagery) || l.id === CORRIDOR_LAYERS.plain),
+            s.layers.some((l) => l.id === CORRIDOR_LAYERS.outline)]).toEqual([false, true]);
+  });
+
+  it("(T1541) a copy's filter: legacy stays legacy, an expression stays an expression, none is the source layer alone", () => {
+    expect(copyFilter(["in", "kind", "wood"], "landuse")).toEqual(["all", ["==", "_l", "landuse"], ["in", "kind", "wood"]]);
+    expect(copyFilter(["==", ["get", "kind"], "wood"], "landuse")).toEqual(["all", ["==", ["get", "_l"], "landuse"], ["==", ["get", "kind"], "wood"]]);
+    expect(copyFilter(undefined, "landcover")).toEqual(["==", "_l", "landcover"]);
   });
 
   it("the theme's tokens, never a literal: the drawn map's paper, the accent, the faint grey; plain from the first saved zoom", () => {
     for (const theme of ["light", "dark", "cvd"]) {
       const t = resolveTheme(theme);
-      const s = withCorridors(style(), { drawn: [kept, coming], plain: plainGround([kept]) }, theme);
+      const s = withCorridors(style(), { drawn: [kept, coming], plain: plainGround([kept]) }, theme, noReport, ground);
       const l = (id: string) => s.layers.find((x) => x.id === id)!;
       expect([l(CORRIDOR_LAYERS.plain).paint!["fill-color"], l(CORRIDOR_LAYERS.outline).paint!["line-color"],
               l(CORRIDOR_LAYERS.pending).paint!["line-color"], l(CORRIDOR_LAYERS.plain).minzoom])
@@ -52,8 +84,8 @@ describe("(T1411, option B) the corridors in a phone's style", () => {
   it("(T1541, W46) a style with no basemap road to place the satellite by: reported, and no satellite or paper drawn", () => {
     const bare = style(); bare.layers = bare.layers.filter((l) => !l.id.startsWith("roads_tunnels"));
     const told: unknown[] = [];
-    const s = withCorridors(bare, { drawn: [kept], plain: plainGround([kept]) }, "light", (e) => told.push(e));
-    expect([told.length, s.layers.some((l) => l.id === CORRIDOR_LAYERS.imagery || l.id === CORRIDOR_LAYERS.plain)]).toEqual([1, false]);
+    const s = withCorridors(bare, { drawn: [kept], plain: plainGround([kept]) }, "light", (e) => told.push(e), ground);
+    expect([told.length, s.layers.some((l) => l.id.startsWith(CORRIDOR_LAYERS.imagery) || l.id === CORRIDOR_LAYERS.plain)]).toEqual([1, false]);
   });
 
   it("the outlines' data, and no plain ground unless it is drawn now", () => {
@@ -78,7 +110,8 @@ describe("(T1411, option B) the corridors in a phone's style", () => {
 
   it("(review) the phone map hands the corridors to its style: native/usePhoneStyle.ts composes `withCorridors`", () => {
     expect(nativeSrc)
-      .toMatch(/withCorridors\(labStyle\(look\.style, lab, cv\), corridors, theme\)/);
+      .toMatch(/withCorridors\(labStyle\(look\.style, lab, cv\), corridors, theme, report, ground\)/);
+    expect(nativeSrc).toMatch(/const ground = useCorridorGround\(at, corridors, report\)/);
   });
 
   // (T1501, owner 2026-12-09: "when zoomed out show a dot (with grouping for neighbouring items if multiple near by when really
@@ -86,7 +119,7 @@ describe("(T1411, option B) the corridors in a phone's style", () => {
   it("(T1501) by zoom: a dot each (grouped with a count far out), the rings from the dot zoom, the plain ground from the first saved zoom", () => {
     for (const theme of ["light", "dark", "cvd"]) {
       const t = resolveTheme(theme);
-      const s = withCorridors(style(), { drawn: [kept, coming], plain: plainGround([kept]) }, theme);
+      const s = withCorridors(style(), { drawn: [kept, coming], plain: plainGround([kept]) }, theme, noReport, ground);
       const l = (id: string) => s.layers.find((x) => x.id === id)! as { minzoom?: number; maxzoom?: number; paint?: Record<string, unknown> };
       const src = s.sources[CORRIDOR_DOT_SOURCE] as { cluster?: boolean; clusterMaxZoom?: number; data: { features: { properties: unknown; geometry: { coordinates: unknown } }[] } };
       expect([src.cluster, src.clusterMaxZoom, src.data.features.map((f) => f.properties), src.data.features[0]!.geometry.coordinates])

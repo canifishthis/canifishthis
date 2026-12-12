@@ -1,0 +1,43 @@
+/**
+ * (T1541) THE MAP'S GROUND ROUND THE DRAWN CORRIDORS (`corridorGround.ts`), read from the phone's own basemap archive
+ * (local: offline too) while the Corridors layer draws its satellite, and kept per set of outlines for the app's life
+ * (a corridor's outline never changes; a new or removed corridor is a new set). Null while it is read, when no satellite
+ * is drawn, or when it failed (reported, W46: the map then draws the corridors without satellite, never the satellite
+ * over the whole map).
+ */
+import { useEffect, useState } from "react";
+import type { CorridorDraw } from "@app/core/corridors";
+import type { TileEndpoints } from "../endpoints";
+import { atlasTrace } from "../trace-geometry";
+import { corridorGround, type CorridorGround } from "./corridorGround";
+
+const kept = new Map<string, Promise<CorridorGround>>();
+/** The most sets kept (a set is a few hundred KB of shapes): the oldest goes first. */
+const KEEP = 4;
+
+/** What a set of outlines is keyed by: the basemap read and each corridor's id and box. */
+export function groundKey(basemap: string, draw: CorridorDraw | null | undefined): string | null {
+  if (!draw?.plain || !draw.drawn.length) return null;
+  return JSON.stringify([basemap, draw.drawn.map((c) => [c.id, c.box])]);
+}
+
+export function useCorridorGround(at: TileEndpoints, draw: CorridorDraw | null | undefined,
+                                  report: (e: unknown) => void): CorridorGround | null {
+  const key = groundKey(at.basemap, draw);
+  const [got, setGot] = useState<{ key: string; ground: CorridorGround } | null>(null);
+  useEffect(() => {
+    if (!key || !draw || got?.key === key) return;
+    if (!at.readRange) { report(new Error("corridor ground: no basemap reader on this phone (TileEndpoints.readRange)")); return; }
+    let on = true;
+    let p = kept.get(key);
+    if (!p) {
+      p = corridorGround(atlasTrace(at.basemap, at.readRange).src, draw.drawn);
+      kept.set(key, p);
+      if (kept.size > KEEP) kept.delete(kept.keys().next().value!);
+      p.catch(() => kept.delete(key));
+    }
+    p.then((ground) => { if (on) setGot({ key, ground }); }, (e) => { if (on) report(e); });
+    return () => { on = false; };
+  }, [key]);  // eslint-disable-line react-hooks/exhaustive-deps
+  return key && got?.key === key ? got.ground : null;
+}

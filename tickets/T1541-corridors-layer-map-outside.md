@@ -18,14 +18,27 @@ Source: T1501's open question, answered by the owner 2026-12-11.
 
 ## What is built
 
-- Mapbox cannot clip a raster to a polygon, so the corridor's satellite goes in the style just above the Map layer's
-  ground fills (earth, parks, land use, water) and under the first road layer (`roads_tunnels*`), with the existing
-  "plain" mask (the map's ground colour, outside every saved outline) drawn over it. Inside the outline the satellite
-  shows; outside, the mask hides it and the roads, names, rule lines and our parks and lakes draw on top as on the Map
-  layer. Outside loses only the basemap's park, land-use and sea tints (the mask is the ground colour).
-- `basemapInUse` keeps the base on "map" for the Corridors layer: the satellite is the corridor layer's own raster,
-  read from the offline packs (no network needed).
-- If the style has no road layer, the corridor imagery is not drawn and a W46 report is sent (never a wrong order).
-- Tests: `corridorStyle.test.ts` (the order; the no-road case), `imagery.test.ts`, `corridors.test.ts`.
+- Mapbox cannot clip a raster to a polygon, nor cut a hole in a tile's fills. So:
+  - each corridor's satellite is its own raster source BOUNDED to the corridor's area (its box snapped out to the z11 tile
+    grid, the imagery's 256 px tiles at the first zoom satellite is drawn: from z11 in, the satellite drawn is exactly the
+    area);
+  - over it, in the area and outside the outline, the basemap's paper, then a copy of each basemap ground layer from `earth`
+    to the first road (land cover, woods and parks, land use, water and sea, the basemap's river lines), drawn with the
+    layer's own paint and filter on the basemap's own features, read from the phone's basemap archive (local: offline too)
+    at z13 (less for a long river: at most 256 tiles), each clipped to its tile, the outlines cut out
+    (`map/src/native/corridorGround.ts`, `useCorridorGround.ts`);
+  - outside the areas no satellite is drawn and the real basemap shows; the roads, buildings, names and all of ours draw
+    over everything as on the Map layer.
+- First version (beige outside: one paper fill over the satellite) shown to the owner: "Needs the green woods" (above).
+- `basemapInUse` keeps "map" for the Corridors layer; the satellite is read from the corridor's offline packs.
+- Until the ground is read (a moment, once per set of corridors) no satellite is drawn; a failure is reported (W46) and
+  the corridors draw without satellite, never the satellite over the whole map. A style with no `earth` or road layer:
+  reported, no satellite.
+- Not copied: the basemap's runway and taxiway lines (its `roads` layer) between the two; inside an area outside the
+  outline an airport's runway lines are missing.
+- Tests: `corridorGround.test.ts` (area snap, tiles read, woods everywhere but inside, lines cut, properties, zoom budget),
+  `corridorStyle.test.ts` (order, bounds, copies' filters and paint, no ground yet, no road), `imagery.test.ts`,
+  `corridors.test.ts`.
 - Phone pictures: testbed `t1541-shots` (a real Standard save of Mashiter Creek; Corridors at z11, z12.5, z14 online,
-  z12.5 and z14 in airplane mode; the Map layer at z12.5 to compare).
+  z12.5 and z14 in airplane mode; the Map layer at z12.5 to compare; the Squamish River seeded at its mouth on Howe Sound,
+  z11 and z12.5, for the sea).

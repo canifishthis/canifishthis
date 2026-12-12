@@ -2,18 +2,21 @@
  * (T1411 step 2) THE SATELLITE CORRIDORS' LAYERS, written into the phone's style (the owner's pick B, "Outline always,
  * plain outside"; what is drawn is decided in core, `@app/core/corridors` `corridorScene`, and handed in as `CorridorDraw`).
  *
- *   corridor-imagery   (T1541, owner 2026-12-11 "A: normal map outside": the Corridors layer keeps "the same basemap as the
- *                      default layer") the satellite, IN the drawn map: over the basemap's ground fills (its earth, parks,
- *                      landuse, sea) and under its roads, buildings and boundaries, and under all of ours. The map's ground
- *                      stays "map" (`@app/core` `basemapInUse`): its colours and names are the Map layer's.
- *   corridor-plain     the basemap's own paper (`color.ui.basemap.ground`, Protomaps `earth`) over the satellite outside the
- *                      corridors, right above it: outside, the map reads as the Map layer (roads, buildings, our parks,
- *                      lakes, streams, rule lines and names), less the basemap's own park, landuse and sea fills, which are
- *                      under the satellite. A style cannot clip a raster to a shape, nor cut a hole in a tile's fills, so
- *                      the cut is this one fill (measured 2026-12-11: at z11 and up Protomaps' landcover is faded out, its
- *                      opaque ground is earth, parks, landuse and water). Both from the first saved zoom
- *                      (`CORRIDOR_MIN_ZOOM`); only while saved satellite is drawn (`CorridorDraw.plain`). Offline the
- *                      satellite has the saved tiles alone; the paper is local.
+ *   corridor-imagery-N (T1541, owner 2026-12-11 "A: normal map outside", then "Needs the green woods") the saved satellite,
+ *                      one raster per corridor, its source BOUNDED to the corridor's area (`corridorGround.ts`: its box
+ *                      snapped out to the z11 tile grid), IN the drawn map: over the basemap's ground fills and under its
+ *                      roads, buildings and boundaries, and under all of ours. The map's ground stays "map" (`@app/core`
+ *                      `basemapInUse`): its colours and names are the Map layer's.
+ *   corridor-plain     the basemap's own paper (`color.ui.basemap.ground`, Protomaps `earth`) over the satellite in the
+ *                      areas and outside the outlines;
+ *   corridor-ground-*  and over it a copy of each basemap ground layer from `earth` to the first road (land cover, woods
+ *                      and parks, land use, water, the sea), on the basemap's own features in the areas with the outlines
+ *                      cut out (`corridorGround.ts`, read from the phone's basemap archive: local, so offline too), with
+ *                      each layer's own paint and filter. A style cannot clip a raster to a shape nor cut a hole in a
+ *                      tile's fills; this is the cut. Outside: the Map layer exactly (the copies' shapes are the basemap's
+ *                      at z13 or less); inside: the satellite. All from the first saved zoom (`CORRIDOR_MIN_ZOOM`), only
+ *                      while saved satellite is drawn (`CorridorDraw.plain`) and the ground is read (a moment; until then
+ *                      no satellite). Offline the satellite has the saved tiles alone.
  *   corridor-outline   the ring round each kept corridor in the accent ("you chose this"), at every zoom: zoomed out the
  *                      ring closes on itself into a band under the river line. Under every water layer, so the river's
  *                      own colour stays on top. (Owner 2026-12-06: "bolder", to stand out on satellite) a thick accent
@@ -36,10 +39,14 @@ import { reportFailure } from "@app/core";
 import { CORRIDOR_CLUSTER_MAX_ZOOM, CORRIDOR_DOT_ZOOM, CORRIDOR_MIN_ZOOM, corridorDot, type CorridorDraw } from "@app/core/corridors";
 import { SECTION_SOURCE_LAYERS } from "../sections";
 import { resolveTheme } from "../style";
+import { GROUND_LAYERS, type CorridorGround } from "./corridorGround";
 
 export const CORRIDOR_SOURCE = "corridors";
 export const CORRIDOR_PLAIN_SOURCE = "corridor-plain";
 export const CORRIDOR_DOT_SOURCE = "corridor-dots";
+/** (T1541) the Map layer's ground drawn again round the corridors (`corridorGround.ts`), and its copies' id prefix */
+export const CORRIDOR_GROUND_SOURCE = "corridor-ground";
+export const CORRIDOR_GROUND_PREFIX = "corridor-ground-";
 export const CORRIDOR_LAYERS = { imagery: "corridor-imagery", plain: "corridor-plain", outlineCase: "corridor-outline-case", outline: "corridor-outline",
                                  pending: "corridor-pending", dot: "corridor-dot", group: "corridor-group",
                                  count: "corridor-count" } as const;
@@ -69,12 +76,13 @@ const isWater = (l: Style["layers"][number]) =>
  *  no water layer to place them by is reported (W46: never thrown while drawing) and drawn without them, never with the
  *  plain ground over everything or the rings over the rivers. */
 export function withCorridors<S extends object>(style: S, draw: CorridorDraw | null | undefined, theme: string,
-                                                report: (e: unknown) => void = reportFailure): S {
+                                                report: (e: unknown) => void = reportFailure,
+                                                ground: CorridorGround | null = null): S {
   if (!draw || (!draw.drawn.length && !draw.plain)) return style;
   const given = (style as S & Style).layers;
   const raster = given.map((l) => l.type).lastIndexOf("raster"), firstWater = given.findIndex(isWater);
   // (T1541) the basemap's first road: the satellite goes under it, over the basemap's ground fills
-  const firstRoad = given.findIndex((l) => l.id.startsWith(FIRST_ROAD));
+  const firstRoad = given.findIndex((l) => l.id.startsWith(FIRST_ROAD)), earth = given.findIndex((l) => l.id === "earth");
   if (raster < 0 || firstWater < 0) {
     report(new Error(`corridors: the phone's style has no ${raster < 0 ? "satellite (raster)" : "water"} layer to place the corridor layers by (map/src/native/corridorStyle.ts)`));
     return style;
@@ -94,20 +102,18 @@ export function withCorridors<S extends object>(style: S, draw: CorridorDraw | n
                              data: { type: "FeatureCollection", features: draw.drawn.map((c) => ({
                                type: "Feature" as const, properties: { pending: c.state !== "kept" },
                                geometry: { type: "Point" as const, coordinates: corridorDot(c) } })) } },
-    ...(draw.plain ? { [CORRIDOR_PLAIN_SOURCE]: { type: "geojson", data: { type: "Feature", properties: {},
-                       geometry: { type: "MultiPolygon", coordinates: draw.plain } } } } : {}),
   };
   const ring = (id: string, pending: boolean, colour: unknown, width: unknown = RING_WIDTH) => ({
     id, type: "line", source: CORRIDOR_SOURCE, filter: ["==", ["get", "pending"], pending], minzoom: CORRIDOR_DOT_ZOOM,
     layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": colour, "line-width": width },
   });
-  if (draw.plain && firstRoad < 0)
-    report(new Error(`corridors: the phone's style has no basemap road ("${FIRST_ROAD}…") to put the saved satellite under; drawn on the paper alone (map/src/native/corridorStyle.ts)`));
+  if (draw.plain && (firstRoad < 0 || earth < 0 || earth > firstRoad))
+    report(new Error(`corridors: the phone's style has no basemap ${earth < 0 ? "ground (\"earth\")" : `road ("${FIRST_ROAD}…") after its ground`} to put the saved satellite between; drawn without it (map/src/native/corridorStyle.ts)`));
   const sat = given[raster]!;
-  const plain = draw.plain && firstRoad >= 0 ? [
-    { id: CORRIDOR_LAYERS.imagery, type: "raster", source: sat.source, minzoom: CORRIDOR_MIN_ZOOM, paint: { ...((sat as { paint?: object }).paint ?? {}) } },
-    { id: CORRIDOR_LAYERS.plain, type: "fill", source: CORRIDOR_PLAIN_SOURCE, minzoom: CORRIDOR_MIN_ZOOM,
-      paint: { "fill-color": t["color.ui.basemap.ground"], "fill-antialias": false } }] : [];
+  // (T1541) the saved satellite, bounded to each corridor's area, then the Map layer's ground over it outside the outlines
+  // (`corridorGround.ts`); until the ground is read (a moment, from the phone's own basemap), no satellite is drawn
+  const plain = draw.plain && ground && firstRoad >= 0 && earth >= 0 && earth < firstRoad
+    ? groundLayers(s, given, sat, earth, firstRoad, ground, t["color.ui.basemap.ground"]) : [];
   const rings = [ring(CORRIDOR_LAYERS.pending, true, t["color.ui.faint"]),
                  ring(CORRIDOR_LAYERS.outlineCase, false, t["color.ui.card"], KEPT_CASE_WIDTH),
                  ring(CORRIDOR_LAYERS.outline, false, t["color.ui.accent"], KEPT_WIDTH)];
@@ -131,4 +137,39 @@ export function withCorridors<S extends object>(style: S, draw: CorridorDraw | n
   layers.push(...(dots as Style["layers"]));
   s.layers = layers;
   return s;
+}
+
+/** A basemap filter, with the copy's own source layer (`_l`) added: legacy filters stay legacy, expressions stay
+ *  expressions (the style spec does not mix the two in one filter). */
+export function copyFilter(f: unknown, sourceLayer: string): unknown[] {
+  const legacy = !Array.isArray(f) || !JSON.stringify(f).includes('["get"');
+  const own = legacy ? ["==", "_l", sourceLayer] : ["==", ["get", "_l"], sourceLayer];
+  return f == null ? own : ["all", own, f];
+}
+
+/** (T1541) The satellite's sources (one per area, bounded), the paper, the ground's source, and the layers in order:
+ *  satellite, paper, then a copy of each basemap ground layer from `earth` to the first road, on the ground's features. */
+function groundLayers(s: Style, given: Style["layers"], sat: Style["layers"][number], earth: number, firstRoad: number,
+                      ground: CorridorGround, paper: unknown): Style["layers"] {
+  const satSource = s.sources[sat.source ?? ""] ?? {};
+  const base = given[earth]!.source;
+  ground.areas.forEach((a, i) => { s.sources[`${CORRIDOR_LAYERS.imagery}-${i}`] = { ...satSource, bounds: [...a] }; });
+  s.sources[CORRIDOR_PLAIN_SOURCE] = { type: "geojson", data: { type: "Feature", properties: {},
+                                       geometry: { type: "MultiPolygon", coordinates: ground.plain } } };
+  s.sources[CORRIDOR_GROUND_SOURCE] = { type: "geojson", data: { type: "FeatureCollection", features: ground.features } };
+  const paint = { ...((sat as { paint?: object }).paint ?? {}) };
+  const copies = given.slice(earth + 1, firstRoad)
+    .filter((l) => l.source === base && GROUND_LAYERS.has(l["source-layer"] ?? "") && (l.type === "fill" || l.type === "line"))
+    .map((l) => {
+      const { "source-layer": sl, filter, ...rest } = l as typeof l & { filter?: unknown };
+      return { ...rest, id: `${CORRIDOR_GROUND_PREFIX}${l.id}`, source: CORRIDOR_GROUND_SOURCE,
+               filter: copyFilter(filter, sl!), minzoom: Math.max(CORRIDOR_MIN_ZOOM, (l as { minzoom?: number }).minzoom ?? 0) };
+    });
+  return [
+    ...ground.areas.map((_, i) => ({ id: `${CORRIDOR_LAYERS.imagery}-${i}`, type: "raster", source: `${CORRIDOR_LAYERS.imagery}-${i}`,
+                                      minzoom: CORRIDOR_MIN_ZOOM, paint })),
+    { id: CORRIDOR_LAYERS.plain, type: "fill", source: CORRIDOR_PLAIN_SOURCE, minzoom: CORRIDOR_MIN_ZOOM,
+      paint: { "fill-color": paper, "fill-antialias": false } },
+    ...copies,
+  ] as Style["layers"];
 }
