@@ -189,6 +189,18 @@ describe("(T1531) a long river of several parts: the window is on the open part"
     expect(reads.asked).toEqual([{ sections: [5, 6], box: partBox }]);
   });
 
+  it("(review) the LOWEST part open with no mouth placed: its km run away from the next part up", async () => {
+    // the river runs west (at(0)) to east (at(20)); the next part up lies east, so 0 km is the west end, and the other way
+    const lowestOpen = { ...long, mouth: null, selected: [2, 1], partBox: water.box, lowBox: water.box };
+    for (const [upLon, zeroAt] of [[-122.5, at(0)], [-123.5, at(20)]] as const) {
+      const r = render(<Harness w={{ ...lowestOpen, upBox: [upLon - 0.01, 48.99, upLon + 0.01, 49.01] }} />);
+      await open();
+      await waitFor(() => expect(text("corridor-stretch-range")).toBe("This part: 0 km to 20 km"));
+      expect(map!.draw.rings[0][0]).toBeCloseTo(zeroAt[0], 4);
+      r.unmount(); map = null;
+    }
+  });
+
   it("with no lowest part's box, reads the lowest part in the whole box as before", async () => {
     render(<Harness w={{ ...long, mouth: null }} />);
     await open();

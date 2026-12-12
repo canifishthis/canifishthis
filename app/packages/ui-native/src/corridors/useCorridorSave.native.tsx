@@ -106,10 +106,15 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
       // (T1531) the mouth end of a long water with no mouth placed: the lowest part's box, or else its lines read in it.
       // Never its lines read over the whole water's box: at the zoom that box fits the read's budget, the small sections
       // are not in the tiles (the Fraser: "25 of 34 sections were not in the atlas tiles read")
-      const low = w.lowBox ?? null;
+      // (T1531 review) the lowest part itself open: its own box says nothing of which end is lower, so the hint is the
+      // next part up's centre mirrored through the open part's (the km run away from the part above)
+      const low = w.lowBox ?? null, up = w.upBox ?? null;
+      const mid = (b: readonly number[]) => [(b[0]! + b[2]!) / 2, (b[1]! + b[3]!) / 2] as const;
+      const lowest = scope.part && w.partSids[0]!.length === scope.sections.length && w.partSids[0]!.every((s) => scope.sections.includes(s));
       const mouth = lake || w.mouth ? w.mouth
         : w.partSids.length <= 1 ? null
-        : low && scope.part ? [(low[0] + low[2]) / 2, (low[1] + low[3]) / 2] as const
+        : lowest && up && scope.box ? [2 * mid(scope.box)[0] - mid(up)[0], 2 * mid(scope.box)[1] - mid(up)[1]] as const
+        : low && scope.part ? mid(low)
         : riverPoint(await corridorLines(w.at, w.partSids[0]!, low ?? w.box));
       const r = lake ? null : riverLine(lines, mouth);
       return { lines, river: r && scope.part ? { ...r, fromMouth: false } : r, at: riverPoint(lines) };
