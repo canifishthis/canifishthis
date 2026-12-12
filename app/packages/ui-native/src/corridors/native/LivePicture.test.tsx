@@ -7,8 +7,11 @@ import { LIGHT } from "../../theme";
 
 let fail: () => void = () => {};
 let drawn: () => void = () => {};
+let idle: () => void = () => {};
 vi.mock("@app/map/corridor-picture", () => ({
-  CorridorPicture: (p: { onFailed: () => void; onDrawn: () => void }) => { fail = p.onFailed; drawn = p.onDrawn; return null; },
+  CorridorPicture: (p: { onFailed: () => void; onDrawn: () => void; onIdle: () => void }) => {
+    fail = p.onFailed; drawn = p.onDrawn; idle = p.onIdle; return null;
+  },
 }));
 const reported = vi.hoisted(() => ({ list: [] as Error[] }));
 vi.mock("@app/core", async (orig) => ({ ...(await orig<typeof import("@app/core")>()), reportFailure: (e: Error) => { reported.list.push(e); } }));
@@ -47,5 +50,15 @@ describe("(T1411) LivePicture failed branch", () => {
     act(() => drawn());
     act(() => { vi.advanceTimersByTime(PICTURE_WAIT_MS * 2); });
     expect([screen.queryByTestId("corridor-picture-closeup-failed"), reported.list.length]).toEqual([null, 0]);
+  });
+
+  it("(T1531) the idle mark comes once every tile is in, never before, and never on a failed picture", () => {
+    render(<LivePicture at={[-123, 49.7]} detail="standard" palette={LIGHT} />);
+    act(() => drawn());
+    expect(screen.queryByTestId("corridor-picture-standard-idle")).toBeNull();
+    act(() => idle());
+    expect(screen.queryByTestId("corridor-picture-standard-idle")).not.toBeNull();
+    act(() => fail());
+    expect(screen.queryByTestId("corridor-picture-standard-idle")).toBeNull();
   });
 });

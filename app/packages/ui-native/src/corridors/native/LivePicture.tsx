@@ -15,10 +15,13 @@ import { View } from "react-native";
 import { Text } from "../../Text";
 import { LABEL_SCALE, TYPE } from "../../type";
 import { SPACE, type Palette } from "../../theme";
+import { onTestbed } from "../../testbedFlag";
 
 export function LivePicture({ at, detail, palette }: { at: readonly [number, number]; detail: CorridorDetail; palette: Palette }) {
   const [failed, setFailed] = useState(false);
   const [drawn, setDrawn] = useState(false);
+  /** every tile in view is in (map idle): a test bed's shot waits for it (`corridor-picture-<detail>-idle`) */
+  const [idle, setIdle] = useState(false);
   const told = useRef(false);
   const fail = (why: "error" | "slow") => {
     if (!told.current) reportFailure(corridorPictureFailure(detail, at, why));
@@ -42,8 +45,13 @@ export function LivePicture({ at, detail, palette }: { at: readonly [number, num
         </View>
       ) : (
         <CorridorPicture at={at} zoom={CORRIDOR_PICTURE_ZOOM} tileMax={corridorPictureTiles(detail)}
-                         onFailed={() => fail("error")} onDrawn={() => setDrawn(true)} />
+                         onFailed={() => fail("error")} onDrawn={() => setDrawn(true)}
+                         onIdle={() => {
+                           if (!idle && onTestbed()) console.log(`[corridor] ${JSON.stringify({ picture: detail, idle: at })}`);
+                           setIdle(true);
+                         }} />
       )}
+      {idle && !failed ? <View testID={`corridor-picture-${detail}-idle`} style={{ position: "absolute", width: 1, height: 1 }} /> : null}
     </View>
   );
 }
