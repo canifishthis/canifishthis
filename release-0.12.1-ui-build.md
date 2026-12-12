@@ -219,3 +219,9 @@ Still to do: the plain fixes T1481, T1484-T1487, T1491, T1499, T1471, T1500, T15
 - Step 13 finished (t1493-step13.md): rc uses main >= 63cdd2a5f. Small-fixes chat: #849, #850 open, lane B pending; rc waits for them.
 - Small-fixes chat noted: corridor-save test steps 5-10 failed (kept row at bottom of Offline maps needs a scroll). Lane S run 8 passed it; recheck on main after #846 before the rc.
 - Worktrees removed: sat, q837, l4, docs, intake-53, warm, key-prop, r4, archive (all PRs merged).
+
+## 12-12 ~16:46 UTC
+- #853 merged main into release/0.12.0 (9fd5471ac). Main checkout is ON release/0.12.0 for the rc; switch back to main after.
+- rc.2 rehearsal (scratchpad/rc-dry2.log) stops: (1) atlas needs rebuilding on step-13 code -> `heavy.sh atlas-rc2 -- pipeline build --atlas` running in the main checkout (log scratchpad/atlas-rc2.log); then read parity, `--promote`. (2) build-apk same-version stop for rc.2 -> #856 (rc.py passes --same-version for rc.N>1), enqueued; cherry-pick to release/0.12.0 by PR after merge. (3) fresh-copy test_front_door clean: flake under load (passes alone, passes --only). (4) review frontend node_modules: npm ci done. (5) "HEAD not rc.1": clears when the release step tags rc.2.
+- Owner 12-12: Conditions pale words -> T1544 #855 (\"forecast unsure\" / \"Pale days mean the forecast is unsure\"), enqueued; next rc.
+- #854 (T1540 B): lane T fixed review findings, running its check.
