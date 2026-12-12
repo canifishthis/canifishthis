@@ -15,6 +15,8 @@ Source: T1501's open question, answered by the owner 2026-12-11.
   shows only inside the outline. #837 merges with today's look; A comes in its own PR (this ticket).
 - [x] 2026-12-11 — Corridors outside the outline is beige, not the Map layer's green; OK? → "Needs the green woods".
   Outside the saved outline must match the Map layer's ground; build it and show him before it ships.
+- [x] 2026-12-12 — Green woods as built (Map layer's ground and sea outside the saved satellite, online and offline); ship it? →
+  "Yes, ship it (Recommended)". #846 ships after one review; the z11 edge line and uncopied runway lines go to a follow-up.
 
 ## What is built
 
