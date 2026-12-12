@@ -4,7 +4,7 @@ Status: OPEN — 0.12.1 data build speed lane (owner 2026-12-11: data build and 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1530 | data build speed round 2: profile main, rank what is left, build the owner's pick with byte parity | OPEN | — | build N1-N7 + P2 (owner pick 12-11), full side build parity vs side-t1530-base, review, PR |
+| T1530 | data build speed round 2: profile main, rank what is left, build the owner's pick with byte parity | OPEN | perf/T1530-data-build-speed-2 | merge the PR (N1-N7 + P2 built; parity proven, full build CPU −20%) |
 
 Source: owner 2026-12-11, the T1493 step 14 brief: "Profile current main once (atlas + deliver, cProfile, via
 heavy.sh). Write a short ranked list of what is left, split 'no pool' (algorithm work: apply_rehomes,
@@ -28,6 +28,12 @@ Build beside the live atlas with `--side`; heavy jobs only through `scripts/heav
 - [x] 2026-12-11 — which items to build (question dialog on `T1530-files/ranked.md`): no-pool set "All seven (Recommended)" (N1-N7);
   pools: "P2 bundle gauges in a child (Recommended)" only. Not P1 (card_check/answers pool), P3 (tiles pool),
   P4 (atlas pool, A6).
+
+## Result
+N1-N7 and P2 are built. A full side build equals the baseline in every stage: graph.pkl by content; the release
+differs only in the card gate's `code_sha` and the ids built from it. In an unprofiled same-load pair the full build
+went from 6343 to 5065 s CPU (−20%) and from 5139 to 3859 s wall (−25%). Peak memory rose from 12.5 to 14.3 GB.
+Numbers and review notes are in `T1530-files/ranked.md` ("Result"). Follow-ups: T1538, T1539.
 
 ## Acceptance
 Every stage's outputs equal to the baseline (graph.pkl by content, every other file sha256 but path/time fields);

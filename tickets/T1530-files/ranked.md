@@ -29,3 +29,33 @@ All seven: roughly 10-17 min of CPU off a full build (atlas ~7-10, reach ~1.5-3,
 | P4 | atlas | braid sweeps + area-cut judging in 4-6 forked workers (A6) | 3-6 min | +10-20 GB (graph pages copied as refcounts touch them; one fork in A5 cost ~5 GB) | medium (48 GB machine; GDAL + fork on macOS) |
 
 A pool spends more total CPU (start-up, copies) to cut wall time; the no-pool items cut both.
+
+## Result (built: N1-N7 + P2, owner pick 2026-12-11)
+
+Parity, full profiled side build of the branch (`side-t1530-final`) against `side-t1530-base`:
+- **Atlas:** graph.pkl is equal by content: 1,953,849 nodes and 1,539,021 edges, with up_adj, down_adj and river gains equal. Every other atlas file is sha256-equal.
+- **Reach, water facts, tiles, clim:** sha256-equal (15, 2, 41 and 1 files).
+- **Deliver:**
+  - bundle.sqlite is equal apart from `meta.build`, which holds the path.
+  - In the release, 50 files are byte-equal and 13 differ only in the card gate's `code_sha`. That hash covers `pipeline/deliver/answers`, so the N2 memo moves it, along with the store digest and the release id built from it.
+  - The card gate gives the same counts with 0 problems.
+
+CPU: an unprofiled pair, base c9409bf51 then the branch, one after the other in one heavy.sh job. Stage CPU is user+sys of the stage process from build-times.tsv:
+
+| stage | CPU base → branch | wall base → branch | items |
+|---|---|---|---|
+| atlas | 2246 → 1567 s (−30%) | 2230 → 1550 s | N1, N4, N5 |
+| reach | 750 → 462 s (−38%) | 776 → 486 s | N3 |
+| tiles | 1560 → 1490 s (−4%) | 832 → 804 s | N7 |
+| deliver | 1594 → 1336 s (−16%) | 1281 → 996 s | N2, N6, P2 |
+| whole build (`/usr/bin/time`) | 6343 → 5065 s (−20%, −21 min) | 5139 → 3859 s (−25%) | |
+
+Memory: the build's peak went from 12.5 to 14.3 GB, and the atlas from 11.3 to 13.5 GB (kept indexes). With P2, the bundle peaked at 9.99 GB against 6.85 GB: the parent holds the graph until the join, so a failed child can be rerun in place. The deliver lane's quiet timings were bundle 830 → 751 s wall (CPU 802 → 845 s) and card_check 100 → 83 s.
+
+The second review (Opus) found one output-changing bug: a MultiPolygon with an EMPTY part would have had its rings shifted in the tile export. It is fixed and pinned (3fb25a1f9). Two left as they are:
+- reach `_waters` sums lengths in set order. That order already depended on the hash seed before this change; the memo only reuses it.
+- the early return in `clean_cut.on_edge` could only differ in a GEOS near-touch case. That case was not reproduced, and stretches shorter than `min_m` are filtered afterwards anyway.
+
+Follow-ups, waiting for the owner's pick:
+- T1538: gc.freeze after the atlas graph is built. The collector costs 4-6x the rebuild work itself.
+- T1539: `_fold_wbks`, about 59 s profiled.
