@@ -212,3 +212,10 @@ Still to do: the plain fixes T1481, T1484-T1487, T1491, T1499, T1471, T1500, T15
 - #837 (T1531 satellite save) MERGED after rebase over #847/#848 (SCENARIOS line kept both; pictures shrunk). Full check 11119 passed in wt-q837.
 - Lane S (ad2cb800633bdb366) told to rebase #846 onto main, retarget base to main, no enqueue; owes green-ground pictures + T1541 owner line.
 - Next: show owner T1541 green woods; T1540 options; rc after small-fixes chat + T1493 step 13.
+
+## 12-12 ~08:00 UTC
+- #846 (T1541 green woods) MERGED 07:44 after owner "Yes, ship it" + one review (5 fixes, check 11140 green). #851 (T1543 follow-ups: z11 edge line, runways, style size, unshot pictures) MERGED.
+- Lane T (ui, opus, ad9133177dd35e761) building T1540 options on proposal/0121-t1540 in wt-0121-t1540; reports a sheet; I ask the owner.
+- Step 13 finished (t1493-step13.md): rc uses main >= 63cdd2a5f. Small-fixes chat: #849, #850 open, lane B pending; rc waits for them.
+- Small-fixes chat noted: corridor-save test steps 5-10 failed (kept row at bottom of Offline maps needs a scroll). Lane S run 8 passed it; recheck on main after #846 before the rc.
+- Worktrees removed: sat, q837, l4, docs, intake-53, warm, key-prop, r4, archive (all PRs merged).
