@@ -376,7 +376,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
  * estimate — a chevron: a tap opens them as a list (status dot, name, station, share), grouped as `gaugeChoiceGroups`
  * groups them (own first, the not-reporting last); a pick charts that gauge and closes the list. One gauge: a plain title.
  */
-function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
+export function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
   palette: Palette; title: string; gauges: readonly GaugeChoiceVM[]; onPick: (station: string) => void;
   /** (T530) the gauge's Share (`useGaugeShare`); null: the station has no public page */
   share?: ShareControl | null;
