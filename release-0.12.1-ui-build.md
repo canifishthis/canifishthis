@@ -231,3 +231,12 @@ Still to do: the plain fixes T1481, T1484-T1487, T1491, T1499, T1471, T1500, T15
 - Atlas rebuilt (23 min) on 9fd5471ac and PROMOTED: items 21,313 same; sections +1 in regions 5, 6, 8; the 3 unplaced gauge defs (08HD024, 08ME002, 08MH032) were already in the old atlas.
 - `make rc DRY=1` running again (scratchpad/rc-dry3.log). Then the real `make rc` -> v0.12.0-rc.2; then its push line + merge-back PR; T1544 ticket DONE in the merge-back.
 - Worktree wt-rc2b (branch merged) can go.
+
+## 12-12 ~17:45 UTC — HANDOVER (chat long)
+State:
+- Main checkout /Users/dawson.horvath/dev/personal/canifishthis is ON release/0.12.0 at d5c30fb95 (#857 = main incl. #854 T1540, #855 T1544, #856 rc same-version). Atlas rebuilt + PROMOTED (data/generated/atlas/full; full.prev = old).
+- `make rc DRY=1` was running (log /private/tmp/claude-502/s/775317839353/scratchpad/rc-dry3.log; tests passed, was at the site/seo step). Read its end: exit and any STOP lines. If the process is gone and the log has no final line, run it again.
+- Owner: "A: cut rc.2 now" (before a phone check of T1540). NEXT: real `make rc` in the main checkout -> v0.12.0-rc.2 on Play internal + TestFlight internal (never prod). Watch: fresh-copy test_front_door flake (passes alone). Then do the push line it prints (git push origin release/0.12.0: versionCode commit + feedback log) and open the merge-back PR release/0.12.0 -> main. Then switch the main checkout back to main. No autostash; never touch untracked data/source/bc_boundary.geojson.
+- Owner on T1540 no-name card: no words; unnamed streams must open their card and save a corridor "the same way as taping on map opens card" -> T1545 (filed, #858 queued, with T1540 owner line and T1544 DONE). Build T1545 after rc.2 (ui lane, both engines, one tap path).
+- Left on 0.12.1: T1545; T1506 step 2 (Facts depth chart no-shift); T1443/T1469 need a tile rebuild; T1543 is 0.12.2; T1484 ring on scale label (short web maps); key card scroll cue at text 1.3; recheck corridor-save phone test; ~15 tickets await the owner's look on rc.2 (T1494-T1496, T1512-T1514, T1485-T1487, T1499, T1536...).
+- Cleanup when merged: worktrees wt-0121-t1540, wt-pale, wt-rcsame, wt-rc2b (holds docs/T1545-unnamed-pick until #858 merges); scratchpad/fc.
