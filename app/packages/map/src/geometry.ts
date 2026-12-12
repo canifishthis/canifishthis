@@ -11,6 +11,12 @@ export const GEOMETRY = {
   right: 16, cornerButton: 60, bottom: 10, chip: 28, target: 44, gap: 6, esriBadgeMax: 100, cardMax: 340,
   // (T1435) the printed credit words: 12 px (the floor for words) on a 14 px line; `wordsMin` the least width they are given before the badge stacks
   lineFont: 12, lineHeight: 14, wordsMin: 140,
+  // (T1497, T1542) the folded credits' mark: a `chip` square card inset `foldInset` with a `foldFrame` ink frame, and a drawn "i"
+  // `foldStem` wide, `foldI` tall: its dot `foldStem` square, then a `foldDotGap` gap, then the stem
+  foldInset: 4, foldFrame: 2, foldStem: 3, foldI: 12, foldDotGap: 2,
+  // (T729) the open credits card: `cardEdge` from the window's edge, `cardPad` inside, its rows `gap` apart; its title
+  // `titleFont` on `titleLine`, Close on `closeLine`, each credit line `lineFont` on `cardLine`; `cardMinHeight` the least it is given
+  cardEdge: 8, cardPad: 10, cardMinHeight: 160, titleFont: 13, titleLine: 16, closeLine: 15, cardLine: 16,
 } as const;
 
 /**
