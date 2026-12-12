@@ -264,7 +264,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   }), [colouring.coloured]);
   /** (T420/T401) the pan probe's build (the test bed): frames full/partial and the camera's rest, for "streams drawn" */
   const PAN_PROBE = panProbe.on();
-  const { labelAt, anchorMarks } = useMarkAnchors(live, { marks, marksNow, map: mapRef, drawn, report });
+  const { labelAt, anchorMarks } = useMarkAnchors(live, { marks, marksNow, map: mapRef, drawn, report, insetTop, cornerHeight });
   const { camMoving, onRegionWillChange, onRegionDidChange, onStyle, onLayout } = useCameraEvents(live, {
     hold, holdOn, meNow, probe, looks, renderer, colouringSwapped, anchorMarks, reportVisible, settleAsk, copyDraw, setCallout,
     setScaleAt, setSeenAt, setStyled, setGen, report });

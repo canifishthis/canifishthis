@@ -56,19 +56,69 @@ export function marksData(marks: readonly MapMark[] | undefined,
   return { type: "FeatureCollection", features };
 }
 
+/** A rectangle on the map, px from its top-left corner: where the scale bar stands (`labelAnchors`' `room.avoid`). */
+export interface MapRect { left: number; top: number; right: number; bottom: number }
+/**
+ * (T1484) WHAT A LABEL MUST STAY INSIDE AND CLEAR OF. `height`: the map's height; a label whose box would be cut by the map's top or
+ * bottom hangs on the other side of its ring when that side holds it. `avoid`: boxes no label may stand on (the scale bar).
+ */
+export interface LabelRoom { height: number; avoid?: readonly MapRect[] }
+
+/** a label's box as the layer draws it (`marksLayers`): `LABEL_MAX_PX` wide at most, a line `LABEL_LINE` tall, padded and edged */
+function labelBox(x: number, y: number, anchor: MarkLabelAnchor, text: string, worst: boolean): MapRect {
+  const inner = worst ? LABEL_MAX_PX : Math.min(LABEL_MAX_PX, [...text].length * 6.6);
+  const lines = worst ? 2 : Math.max(1, Math.ceil([...text].length * 6.6 / LABEL_MAX_PX));
+  const w = inner + 2 * (LABEL_PAD_X + LABEL_EDGE), h = lines * LABEL_LINE + 2 * (LABEL_PAD_Y + LABEL_EDGE);
+  const left = anchor.endsWith("-left") ? x : anchor.endsWith("-right") ? x - w : x - w / 2;
+  const top = anchor.startsWith("top") ? y + LABEL_LIFT : y - LABEL_LIFT - h;
+  return { left, right: left + w, top, bottom: top + h };
+}
+const meets = (p: MapRect, q: MapRect) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
+
 /**
  * How each labelled mark's label hangs, from its ring's screen x and the map's width (`labelAnchor`); null for a mark
  * with no label or one the map did not place. Only `project` is asked: a label's point never moves (T929).
+ * (T1484) With `room`, a label that the map's top or bottom would cut, or that would stand on the scale bar, hangs on its ring's other
+ * side when that is better; the two ends' labels still never meet (a meeting costs most), so the rule of `hangBelow` holds.
  */
 export async function labelAnchors(marks: readonly MapMark[], width: number,
-                                   project: (lon: number, lat: number) => Promise<[number, number] | null> | [number, number] | null) {
+                                   project: (lon: number, lat: number) => Promise<[number, number] | null> | [number, number] | null,
+                                   room?: LabelRoom) {
   const at = await Promise.all(marks.map(async (k) => (k.label ? project(k.lon, k.lat) : null)));
   // (T997) the lowest labelled ring on the screen hangs its label below it, the others above (`hangBelow`). (#65 review)
   // A labelled ring the map did not place keeps the latitude default (`marksData`), so the side is chosen by latitude for
   // EVERY label then: one measured by the screen and one by latitude could both hang above and cover each other
   const placed = marks.every((k, i) => !k.label || at[i] !== null);
   const below = hangBelow(placed ? at.map((p) => (p ? p[1] : null)) : marks.map((k) => (k.label ? -k.lat : null)));
-  return at.map((p, i): MarkLabelAnchor | null => (p ? labelAnchor(p[0], width, undefined, below[i]) : null));
+  const sides = room && placed ? bestSides(marks, at, below, width, room) : below;
+  return at.map((p, i): MarkLabelAnchor | null => (p ? labelAnchor(p[0], width, undefined, sides[i]) : null));
+}
+
+/** each label's side (true: below its ring): the default's, unless flipping some costs less (cut by an edge, on the scale, on another label) */
+function bestSides(marks: readonly MapMark[], at: readonly ([number, number] | null)[], below: readonly boolean[], width: number,
+                   room: LabelRoom): boolean[] {
+  const ix = marks.map((k, i) => (k.label && at[i] ? i : -1)).filter((i) => i >= 0);
+  if (ix.length === 0 || ix.length > 4) return [...below];
+  const cost = (side: boolean[], i: number, worst: boolean) => {
+    const [x, y] = at[i]!;
+    const a = labelAnchor(x, width, undefined, side[i]);
+    return labelBox(x, y, a, marks[i]!.label!, worst);
+  };
+  let best = [...below], bestCost = Infinity;
+  for (let m = 0; m < 1 << ix.length; m++) {
+    const side = [...below];
+    ix.forEach((i, j) => { if (m & (1 << j)) side[i] = !below[i]; });
+    let c = (m.toString(2).match(/1/g) ?? []).length;      // a flip costs a little: the default stands on a tie
+    for (const i of ix) {
+      const b = cost(side, i, false);
+      c += (Math.max(0, -b.top) + (room.height > 0 ? Math.max(0, b.bottom - room.height) : 0)) * 10;
+      for (const r of room.avoid ?? []) if (meets(b, r)) c += 100;
+    }
+    for (let j = 0; j < ix.length; j++) for (let k = j + 1; k < ix.length; k++)
+      if (meets(cost(side, ix[j]!, true), cost(side, ix[k]!, true))) c += 1e6;
+    if (c < bestCost) { bestCost = c; best = side; }
+  }
+  return best;
 }
 
 /** The two marks layers: the 16 px ring (filled when open) and the label in its box above it. `box`: the image's name. */

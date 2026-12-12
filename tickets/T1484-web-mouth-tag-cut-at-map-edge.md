@@ -1,10 +1,10 @@
 # T1484 — The "Flows into …" tag is cut at the map's edge and sits on the scale bar at phone width
 
-Status: OPEN — 0.12.1 (owner 2026-12-09)
+Status: IN PROGRESS — 0.12.1: PR fix/0121-small-map; left (Claude): review, merge, then phone pictures on the internal rc
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1484 | The "Flows into …" tag is cut at the map's edge and sits on the scale bar at phone width | OPEN | — | all (Claude): the tag whole and clear of the scale |
+| T1484 | The "Flows into …" tag is cut at the map's edge and sits on the scale bar at phone width | IN PROGRESS | 066f56e75, 57a654ce5 | all (Claude): iPhone picture on the internal rc |
 
 Source: T1481 UI sweep, 2026-12-09, web app at 360 and 320 wide (`T1484-files/web-360-mouth-tag-cut.png`). Vedder
 River's Map tab: the "Flows into Sumas River" mouth tag runs off the map's left edge and draws over the scale bar.
@@ -18,3 +18,9 @@ tag draws over the "2 km" scale (`T1484-files/android-vedder-map-tag-on-scale.jp
 ## Work
 Keep the mouth tag inside the map (clamp it to the map's edges, or fit the view so the mouth is not at the edge) and
 clear of the scale, on the web and the phone map. Size: S.
+
+## Result (0.12.1 lane B)
+`labelAnchors` takes a room (the map's height and the scale bar's box from `scaleAt` / `scaleFoot`, `labelRoom.ts`): a label whose box the map's top or bottom would
+cut, or that would stand on the scale, hangs on its ring's other side when that is better; two end labels never meet. Both maps (web `markers.ts`, phone
+`useMarkAnchors.ts`); `WaterMapView.tsx` is untouched. Pictures: `T1484-files/after-web-360-short.jpg`, `after-web-1280.jpg`, `after-android-tag-t1.jpg`, `after-android-tag-t2.0.jpg`. Open: when the mouth sits at the very top-left (short phone map) the ring itself still lies on the scale label; moving the ring needs the
+opening fit (`WaterMapView`, PR #846).

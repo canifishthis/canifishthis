@@ -14,6 +14,7 @@ import {
   MARK_BOX_IMAGE, MARK_LABEL, MARK_RING, MARK_SOURCE, PIN_ICON, PIN_SOURCE, markBox, markBoxImage, markHit, marksData,
   labelAnchors, marksLayers, pinIconLayer, pinsData, titledPin,
 } from "../point-marks";
+import { labelRoom } from "../labelRoom";
 import { afterLoad } from "./ready";
 import type { WebMapRefs } from "./refs";
 
@@ -87,9 +88,15 @@ export function usePins({ map }: WebMapRefs, marker: MapProps["marker"], pins: M
  * the camera SETTLES (`moveend`), never per frame.
  */
 export function useMarks({ map }: WebMapRefs, marks: MapProps["marks"], onPressMark: MapProps["onPressMark"],
-                         furniture: Furniture) {
+                         furniture: Furniture, scale: { insetTop: number; cornerHeight: number | undefined } = { insetTop: 0, cornerHeight: undefined }) {
   const pressMark = useRef(onPressMark);
   pressMark.current = onPressMark;
+  // (T1484) the scale's place is read when the tags are placed; the corner is measured after the marks are set, so a move of
+  // the scale places them again (`placeNow`) without rebuilding the marks
+  const scaleNow = useRef(scale);
+  scaleNow.current = scale;
+  const placeNow = useRef<(() => void) | null>(null);
+  useEffect(() => { placeNow.current?.(); }, [scale.insetTop, scale.cornerHeight]);
   const key = JSON.stringify(marks ?? []);
   useEffect(() => {
     const m = map.current;
@@ -99,8 +106,10 @@ export function useMarks({ map }: WebMapRefs, marks: MapProps["marks"], onPressM
     let last = "";
     const place = () => {
       if (!alive) return;
+      // (T1484) each tag kept inside the map and clear of the scale bar (`labelRoom`)
       void labelAnchors(ms, m.getContainer().clientWidth,
-                        (lon, lat) => { const p = m.project({ lng: lon, lat }); return [p.x, p.y]; })
+                        (lon, lat) => { const p = m.project({ lng: lon, lat }); return [p.x, p.y]; },
+                        labelRoom(m.getContainer().clientHeight, scaleNow.current.insetTop, scaleNow.current.cornerHeight))
         .then((at) => {
           const data = marksData(ms, at);
           const sig = JSON.stringify(at);
@@ -119,6 +128,7 @@ export function useMarks({ map }: WebMapRefs, marks: MapProps["marks"], onPressM
       place();
     });
     if (ms.some((k) => k.label)) m.on("moveend", place);
+    placeNow.current = place;
     const onClick = (e: maplibregl.MapMouseEvent) => {
       const i = hitMark(m, e.point.x, e.point.y);
       if (i !== null) pressMark.current?.(i);
@@ -126,6 +136,7 @@ export function useMarks({ map }: WebMapRefs, marks: MapProps["marks"], onPressM
     m.on("click", onClick);
     return () => {
       alive = false;
+      if (placeNow.current === place) placeNow.current = null;
       undo();
       m.off("moveend", place);
       m.off("click", onClick);

@@ -125,7 +125,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   useMe(refs, me, theme);
   usePins(refs, marker, pins, furniture);
   const lit = useHighlight(refs, { highlight, water, selection, near, inSeason });
-  useMarks(refs, marks, onPressMark, furniture);
+  useMarks(refs, marks, onPressMark, furniture, { insetTop, cornerHeight });
   useChannels(refs, lit, { at, theme, data, status, standing, lakes, salmon, method, issue, halves, runs });
   // (T812) the closed-area circles, Salmon view only
   useSalmonCircles(refs, salmon, modes, theme);
