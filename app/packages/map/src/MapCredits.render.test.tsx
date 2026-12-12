@@ -219,7 +219,7 @@ describe("(T1435, owner 2026-12-06) the printed credit line on a Mapbox map", ()
   });
 });
 
-describe("(T1497, T1504) the credits show, then fold into a one-tone square \"i\" that opens them again", () => {
+describe("(T1497, T1504, T1542) the credits show, then fold into a square \"i\" on a card that opens them again", () => {
   const chrome = mapChrome("light");
   it("the words show at first; after five seconds they fold into the i; a press on the i shows the words again", () => {
     vi.useFakeTimers();
@@ -238,6 +238,20 @@ describe("(T1497, T1504) the credits show, then fold into a one-tone square \"i\
       expect(screen.getByTestId("map-credits-line")).toBeTruthy();
       expect(screen.queryByTestId("map-credits-fold")).toBeNull();
     } finally { vi.useRealTimers(); }
+  });
+
+  it("(T1542, owner \"A: white card everywhere\") the i stands on the theme's card with the ink frame and ink i, on the map and on satellite, light and dark", () => {
+    for (const theme of ["light", "dark"]) {
+      const c = mapChrome(theme);
+      for (const basemap of ["map", "satellite"] as const) {
+        render(<MapCredits words={W0} row={ROW} look={{ ...PLAIN, basemap }} chrome={c} />);
+        act(() => { document.dispatchEvent(new Event("pointerdown")); });
+        const card = screen.getByTestId("map-credits-fold-card").style, dot = screen.getByTestId("map-credits-fold-dot").style;
+        const rgb = (v: string) => { const n = (globalThis as { document: Document }).document.createElement("i"); n.style.color = v; return n.style.color; };
+        expect([card.backgroundColor, card.borderTopColor, dot.backgroundColor], `${theme} ${basemap}`).toEqual([rgb(c.card), rgb(c.ink), rgb(c.ink)]);
+        cleanup();
+      }
+    }
   });
 
   it("the first press on the page folds them at once", () => {
