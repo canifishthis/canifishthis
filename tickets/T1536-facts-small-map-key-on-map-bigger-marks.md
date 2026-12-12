@@ -26,3 +26,4 @@ labelled on the map past a zoom, (d) the stream Facts order with "Along the rive
 
 ## Owner
 - [x] 2026-12-11 — Facts small map (Q2, phone 360 picture: A Key button + marks 1.5x + names from z13 + Along the river first / B key always open / C names z12, order as today / Today, branch `proposal/0121-r2`) → "(A) is good ish except now river icons too big but the lake icons are very small still?? make labels stand out a little better too". A, with: river marks smaller than 1.5x, lake marks bigger, labels stand out more; the Mapbox logo clear of the Key button. The tuned sizes come back as pictures.
+- [x] 2026-12-11 — Re-check of A tuned (phone 360 picture: Today / A as picked / A tuned, river 1.2x, lake icons 2x, names 14 px heavier halo, Key above the logo) → "Yes, ship it (Recommended)". As built.
