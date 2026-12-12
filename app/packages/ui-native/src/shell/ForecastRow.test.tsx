@@ -140,10 +140,13 @@ describe("(T1499) the Now box and the note's box are one box line", () => {
     show(ready(week([HI, null, null, null, null, null, null, null]), "level"));
     const now = screen.getByTestId("forecast-row-day-0");
     const cell = screen.getByTestId("forecast-row-note-cell");
-    const [nowBox, noteBox] = [now.children[1] as HTMLElement, cell.children[0] as HTMLElement];
-    const px = (el: HTMLElement, k: "borderTopWidth" | "paddingTop") => parseFloat(getComputedStyle(el)[k]);
+    const [nowBox, noteBox] = [now.children[1] as HTMLElement, cell.children[1] as HTMLElement];
+    const px = (el: HTMLElement, k: "borderTopWidth") => parseFloat(getComputedStyle(el)[k]);
     expect(px(cell, "borderTopWidth")).toBe(px(now, "borderTopWidth"));
-    expect(px(cell, "paddingTop")).toBe(parseFloat(getComputedStyle(now.children[0] as HTMLElement).lineHeight) + 2);
+    // the slot is the tile's own name line (same style, so it scales with the text) and the same 2 px gap
+    const [nowName, slot] = [now.children[0] as HTMLElement, cell.children[0] as HTMLElement];
+    expect([getComputedStyle(slot).fontSize, getComputedStyle(slot).lineHeight]).toEqual([getComputedStyle(nowName).fontSize, getComputedStyle(nowName).lineHeight]);
+    expect(getComputedStyle(cell).rowGap || getComputedStyle(cell).gap).toBe(getComputedStyle(now).rowGap || getComputedStyle(now).gap);
     expect([getComputedStyle(nowBox).flexGrow, getComputedStyle(noteBox).flexGrow]).toEqual(["1", "1"]);
     expect([getComputedStyle(nowBox).minHeight, getComputedStyle(noteBox).minHeight]).toEqual(["34px", "34px"]);
     expect(getComputedStyle(screen.getByTestId("forecast-row-days").children[0] as HTMLElement).alignItems).toBe("stretch");

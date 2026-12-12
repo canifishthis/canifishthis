@@ -188,9 +188,11 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
                      width={vm.note !== null ? MIN_HIT : null} />
           ))}
           {vm.note !== null && (
-            // (T1499) THE NOTE'S BOX IS THE NOW TILE'S TWIN: the same frame (2 px) and the same name slot above the box (`DAY_NAME`
+            // (T1499) THE NOTE'S BOX IS THE NOW TILE'S TWIN: the same frame (2 px) and the same name slot above the box (an unseen `DAY_NAME`
             // line + 2 gap), and the row stretches both cells, so the Now box and this box share one top and one height at any text size
-            <View testID={`${testID}-note-cell`} style={{ flex: 1, borderWidth: 2, borderColor: "transparent", paddingTop: DAY_NAME.lineHeight + 2, paddingRight: SPACE.s2 }}>
+            <View testID={`${testID}-note-cell`} style={{ flex: 1, borderWidth: 2, borderColor: "transparent", gap: 2, paddingRight: SPACE.s2 }}>
+              {/* the name slot: the tile's own day-name line, unseen, so the slot grows with the text size exactly as the tile's name does */}
+              <Text aria-hidden numberOfLines={1} style={{ ...DAY_NAME, color: "transparent" }}>{"\u00A0"}</Text>
               <View style={{ flexGrow: 1, minHeight: TILE_H, justifyContent: "center", paddingHorizontal: SPACE.s2, borderWidth: 1.5,
                              borderStyle: "dashed", borderColor: palette.line2 }}>
                 <Text testID={`${testID}-note`} style={{ ...TYPE.small, color: palette.sub }}>{vm.note}</Text>
