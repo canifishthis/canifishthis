@@ -1,6 +1,6 @@
 import pc, { type MultiPolygon } from "polygon-clipping";
 import { describe, expect, it } from "vitest";
-import { areaTiles, GROUND_GRID_Z, GROUND_MAX_TILES, groundCut, groundReadZoom, snapBox, tileBox, tilesIn, type Pair } from "./corridorGround";
+import { areaTiles, GROUND_GRID_Z, GROUND_MAX_TILES, groundCut, groundPlan, groundReadZoom, snapBox, tileBox, tilesIn, type Pair } from "./corridorGround";
 import { corridorShape } from "./corridors";
 
 // a short creek (as Mashiter Creek above Squamish): its outline, the band each side of it
@@ -44,7 +44,17 @@ describe("(T1541, owner \"Needs the green woods\") the geometry of the Map layer
     const line: Pair[] = Array.from({ length: 121 }, (_, i) => [-123.13 + i * 0.0005, 49.761] as Pair);
     const pieces = g.line(line);
     expect(pieces.length).toBe(2);
-    expect(pieces.flat().some((p) => area(pc.intersection(outline, [[[p[0] - 1e-7, p[1] - 1e-7], [p[0] + 1e-7, p[1] - 1e-7],
+    // (review) one segment across the band, both its ends outside: cut where it crosses, not dropped or kept whole
+    const across = g.line([[-123.1, 49.75], [-123.1, 49.775]]);
+    expect(across.map((p) => p.length)).toEqual([2, 2]);
+    expect([across[0]![0], across[1]![1]]).toEqual([[-123.1, 49.75], [-123.1, 49.775]]);
+    expect(across[0]![1]![1]).toBeGreaterThan(49.75);
+    expect(across[1]![0]![1]).toBeLessThan(49.775);
+    for (const p of across.flat()) expect(area(pc.intersection(outline, [[[p[0] - 1e-9, p[1] - 1e-9], [p[0] + 1e-9, p[1] - 1e-9],
+      [p[0] + 1e-9, p[1] + 1e-9], [p[0] - 1e-9, p[1] - 1e-9]]]))).toBeLessThan(1e-17);
+    // no stretch of what is left inside the outline (each segment's middle; its ends may lie on the outline itself)
+    const mids = pieces.flatMap((p) => p.slice(1).map((q, i) => [(p[i]![0] + q[0]) / 2, (p[i]![1] + q[1]) / 2] as Pair));
+    expect(mids.some((p) => area(pc.intersection(outline, [[[p[0] - 1e-7, p[1] - 1e-7], [p[0] + 1e-7, p[1] - 1e-7],
       [p[0] + 1e-7, p[1] + 1e-7], [p[0] - 1e-7, p[1] - 1e-7]]])) > 0)).toBe(false);
   });
 
@@ -60,9 +70,29 @@ describe("(T1541, owner \"Needs the green woods\") the geometry of the Map layer
   });
 
   it("never past the archive's top zoom; a long river's area a zoom or two less, within the most tiles", () => {
-    expect(groundReadZoom([snapBox(box)], 12)).toBe(12);
+    expect(groundReadZoom(snapBox(box), 12)).toBe(12);
     const wide = snapBox([-123.6, 49.3, -122.4, 50.2]);
-    const z = groundReadZoom([wide]);
+    const z = groundReadZoom(wide)!;
     expect([z < 13, areaTiles([wide], z).length <= GROUND_MAX_TILES]).toEqual([true, true]);
+  });
+
+  it("(review) per corridor: one over the budget even at z11 is read not at all (the paper alone, said by index); the rest at the least zoom of theirs", () => {
+    const huge = snapBox([-130, 49, -118, 56]);                  // far more than the budget of z11 tiles
+    expect(groundReadZoom(huge)).toBeNull();
+    const small = snapBox(box), wide = snapBox([-123.6, 49.3, -122.4, 50.2]);
+    const plan = groundPlan([small, huge, wide], 12);
+    expect([plan.over, plan.z]).toEqual([[1], groundReadZoom(wide, 12)]);
+    expect(plan.tiles.length).toBe(areaTiles([small, wide], plan.z).length);
+    expect(groundPlan([huge]).tiles).toEqual([]);
+  });
+
+  it("(review) a shape the clipping library refuses: dropped (the paper shows), told, and the rest still cut", () => {
+    const told: string[] = [];
+    const g = groundCut([{ box, shape }], (e) => told.push(e.message), () => { throw new Error("boom"); });
+    const a = g.areas[0]!;
+    const near: Pair[][][] = [[[[a[0], a[1]], [a[2], a[1]], [a[2], a[3]], [a[0], a[3]], [a[0], a[1]]]]];
+    const far: Pair[][][] = [[[[a[0], a[1]], [a[0] + 1e-4, a[1]], [a[0] + 1e-4, a[1] + 1e-4], [a[0], a[1]]]]];
+    expect([g.polygons(near), g.polygons(far), told]).toEqual([[], far, ["corridor ground: a basemap shape could not be cut: boom"]]);
+    expect(() => groundCut([{ box, shape }])).not.toThrow();
   });
 });

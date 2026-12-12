@@ -44,8 +44,21 @@ export function useCorridorGround(at: TileEndpoints, draw: CorridorDraw | null |
       if (kept.size > KEEP) kept.delete(kept.keys().next().value!);
     }
     // a failed read is reported and forgotten (the next change of the list reads again)
-    p.then((ground) => { if (on) setGot({ key, ground }); }, (e) => { kept.delete(key); if (on) report(e); });
+    p.then((ground) => {
+      if (!on) return;
+      setGot({ key, ground });
+      // said once per set of corridors (this effect runs once per key): what is drawn with the paper alone
+      const said = groundProblems(ground);
+      if (said) report(new Error(said));
+    }, (e) => { kept.delete(key); if (on) report(e); });
     return () => { on = false; };
   }, [key]);  // eslint-disable-line react-hooks/exhaustive-deps
   return key && got?.key === key ? got.ground : null;
+}
+
+/** The words for what of the ground could not be drawn (W46); null: all of it was. */
+export function groundProblems(g: Pick<CorridorGround, "over" | "failed" | "firstFailure">): string | null {
+  const parts = [...(g.over.length ? [`${g.over.length} corridor(s) over the ground's tile budget, drawn with the paper alone`] : []),
+                 ...(g.failed ? [`${g.failed} basemap shape(s) not cut, left out (${g.firstFailure})`] : [])];
+  return parts.length ? `corridor ground: ${parts.join("; ")}` : null;
 }

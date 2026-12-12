@@ -62,10 +62,22 @@ export function areaTiles(areas: readonly GroundBox[], z: number): [number, numb
   return [...seen.values()];
 }
 
-/** The zoom the areas' tiles are read at: the deepest up to `GROUND_READ_Z` and the archive's `top`, within the budget. */
-export function groundReadZoom(areas: readonly GroundBox[], top = GROUND_READ_Z): number {
-  for (let z = Math.min(GROUND_READ_Z, top); z > GROUND_GRID_Z; z--) if (areaTiles(areas, z).length <= GROUND_MAX_TILES) return z;
-  return GROUND_GRID_Z;
+/** The zoom ONE corridor's area is read at: the deepest up to `GROUND_READ_Z` and the archive's `top` within the budget;
+ *  null: not even its z11 tiles are (a river longer than any the budget was set for), so it gets the paper alone. */
+export function groundReadZoom(area: GroundBox, top = GROUND_READ_Z): number | null {
+  for (let z = Math.min(GROUND_READ_Z, top); z >= GROUND_GRID_Z; z--) if (areaTiles([area], z).length <= GROUND_MAX_TILES) return z;
+  return null;
+}
+
+/** What is read for a set of areas: the zoom (the least of the corridors' own, so overlapping areas never draw a shape
+ *  twice), the tiles, and the areas over the budget (by index: drawn with the paper alone, and said once). */
+export function groundPlan(areas: readonly GroundBox[], top = GROUND_READ_Z):
+    { z: number; tiles: [number, number, number][]; over: number[] } {
+  const zs = areas.map((a) => groundReadZoom(a, top));
+  const over = zs.flatMap((z, i) => (z === null ? [i] : []));
+  const ok = zs.filter((z): z is number => z !== null);
+  const z = ok.length ? Math.min(...ok) : GROUND_GRID_Z;
+  return { z, tiles: areaTiles(areas.filter((_, i) => zs[i] !== null), z), over };
 }
 
 const boxPolygon = (b: GroundBox): Polygon => [[[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]]];
@@ -101,9 +113,12 @@ export interface GroundCut {
   inTile(box: GroundBox): Pick<GroundCut, "polygons" | "line">;
 }
 
-/** THE CUT for a set of outlines (`Corridor.box` and `.shape`). Throws, named, when the clipping library refuses a
- *  shape; the caller reports it and draws no satellite (W46). */
-export function groundCut(outlines: readonly { box: Readonly<GroundBox>; shape: MultiPolygonCoords }[]): GroundCut {
+/** THE CUT for a set of outlines (`Corridor.box` and `.shape`). Throws, named, when the clipping library refuses the
+ *  outlines or the paper (the caller reports it and draws no satellite, W46). A basemap shape it refuses is dropped, the
+ *  paper shows there, and `fail` is told (the caller says it once), never the whole ground lost for one shape. */
+export function groundCut(outlines: readonly { box: Readonly<GroundBox>; shape: MultiPolygonCoords }[],
+                          fail: (e: Error) => void = (e) => { throw e; },
+                          difference: typeof pc.difference = pc.difference): GroundCut {
   const areas = outlines.map((o) => snapBox(o.box));
   const shapes = outlines.map((o) => o.shape.map((p) => p.map((r) => r.map(([x, y]) => [x, y] as Pair))) as MultiPolygon);
   let cut: MultiPolygon, plain: MultiPolygon;
@@ -113,32 +128,59 @@ export function groundCut(outlines: readonly { box: Readonly<GroundBox>; shape: 
   } catch (e) {
     throw new Error(`corridor ground: the paper round ${outlines.length} corridor(s) could not be cut: ${(e as Error).message}`);
   }
-  return { areas, plain: plain as unknown as MultiPolygonCoords, ...cutsBy(cut),
+  return { areas, plain: plain as unknown as MultiPolygonCoords, ...cutsBy(cut, fail, difference),
            inTile(b) {
-             if (!cut.length || !cut.some((p) => meets(boxOf(p), b))) return cutsBy([]);
-             try { return cutsBy(pc.intersection(cut, boxPolygon(b))); } catch (e) {
-               throw new Error(`corridor ground: the outlines in a tile could not be cut: ${(e as Error).message}`);
+             if (!cut.length || !cut.some((p) => meets(boxOf(p), b))) return cutsBy([], fail, difference);
+             try { return cutsBy(pc.intersection(cut, boxPolygon(b)), fail, difference); } catch (e) {
+               // the tile's shapes all dropped: the paper shows in it
+               fail(new Error(`corridor ground: the outlines in a tile could not be cut: ${(e as Error).message}`));
+               return { polygons: () => [], line: () => [] };
              }
            } };
 }
 
+/** Where segment a-b crosses segment c-d, as a share of a-b (0..1); null: it does not. */
+function crossAt(a: Pair, b: Pair, c: Pair, d: Pair): number | null {
+  const rx = b[0] - a[0], ry = b[1] - a[1], sx = d[0] - c[0], sy = d[1] - c[1];
+  const den = rx * sy - ry * sx;
+  if (den === 0) return null;
+  const t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / den, u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / den;
+  return t > 0 && t < 1 && u >= 0 && u <= 1 ? t : null;
+}
+
 /** The polygon and line cuts by one multipolygon (no cut: every shape as it is). */
-function cutsBy(cut: MultiPolygon): Pick<GroundCut, "polygons" | "line"> {
+function cutsBy(cut: MultiPolygon, fail: (e: Error) => void, difference: typeof pc.difference): Pick<GroundCut, "polygons" | "line"> {
   const cutBoxes = cut.map((p) => boxOf(p));
   const near = (rings: readonly (readonly Pair[])[]) => { const b = boxOf(rings); return cutBoxes.some((c) => meets(c, b)); };
+  const edges = cut.flatMap((poly) => poly.flatMap((ring) => ring.slice(1).map((p, i) => [ring[i]!, p] as [Pair, Pair])));
   return {
     polygons(p) {
       if (!cut.length || !near(p.flat())) return p;
-      try { return pc.difference(p as MultiPolygon, cut) as Pair[][][]; } catch (e) {
-        throw new Error(`corridor ground: a basemap shape could not be cut: ${(e as Error).message}`);
+      try { return difference(p as MultiPolygon, cut) as Pair[][][]; } catch (e) {
+        fail(new Error(`corridor ground: a basemap shape could not be cut: ${(e as Error).message}`));
+        return [];
       }
     },
     line(l) {
       if (!cut.length || !near([l])) return l.length > 1 ? [[...l]] : [];
+      // each segment split where it crosses an outline's edge; a piece is kept when its middle is outside
       const out: Pair[][] = [];
       let cur: Pair[] = [];
-      for (const p of l) { if (inside(p, cut)) { if (cur.length > 1) out.push(cur); cur = []; } else cur.push(p); }
-      if (cur.length > 1) out.push(cur);
+      const end = () => { if (cur.length > 1) out.push(cur); cur = []; };
+      for (let i = 1; i < l.length; i++) {
+        const a = l[i - 1]!, b = l[i]!;
+        const sb = boxOf([[a, b]]);
+        const ts = [0, ...edges.filter(([c, d]) => meets(sb, boxOf([[c, d]]))).map(([c, d]) => crossAt(a, b, c, d))
+                               .filter((t): t is number => t !== null).sort((x, y) => x - y), 1];
+        for (let k = 1; k < ts.length; k++) {
+          const at = (t: number): Pair => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+          const p0 = at(ts[k - 1]!), p1 = at(ts[k]!);
+          if (inside(at((ts[k - 1]! + ts[k]!) / 2), cut)) { end(); continue; }
+          if (!cur.length) cur.push(p0);
+          cur.push(p1);
+        }
+      }
+      end();
       return out;
     },
   };

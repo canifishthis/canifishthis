@@ -11,10 +11,10 @@
  *             core), for copies of the basemap's own layers to draw with their own paint.
  * Outside the areas the satellite is not drawn at all, and the real basemap shows.
  */
-import { areaTiles, groundCut, groundReadZoom, GROUND_READ_Z, tileBox, type GroundBox, type Pair } from "@app/core/corridor-ground";
+import { groundCut, groundPlan, GROUND_READ_Z, tileBox, type GroundBox, type Pair } from "@app/core/corridor-ground";
 import type { MultiPolygonCoords } from "@app/core/corridors";
 import { decodeTileProps } from "../mvt";
-import { clipLine, clipRing, project, type TileSource } from "../trace-geometry";
+import { clipLine, clipRing, project, ringArea, type TileSource } from "../trace-geometry";
 
 /** The basemap's source layers whose features are drawn again round a corridor (the ground under its roads). */
 export const GROUND_LAYERS: ReadonlySet<string> = new Set(["landcover", "landuse", "water"]);
@@ -31,6 +31,11 @@ export interface CorridorGround {
   readonly features: readonly GroundFeature[];
   /** the zoom the features were read at */
   readonly z: number;
+  /** what could not be drawn, to say once (W46): the corridors over the tile budget (paper alone round them), and the
+   *  basemap shapes the clipping library refused (dropped: the paper shows there), with the first refusal's words */
+  readonly over: readonly number[];
+  readonly failed: number;
+  readonly firstFailure: string | null;
 }
 export interface GroundFeature {
   readonly type: "Feature";
@@ -39,12 +44,6 @@ export interface GroundFeature {
 }
 
 type Pt = [number, number];
-/** Twice the signed area in tile units (y down): positive is an MVT exterior ring. */
-const ringArea = (r: readonly Pt[]) => {
-  let a = 0;
-  for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j]![0] - r[i]![0]) * (r[j]![1] + r[i]![1]);
-  return a;
-};
 
 /**
  * THE GROUND ROUND THE CORRIDORS (see the file's head), read from the basemap archive `src`. Throws, named, when a shape
@@ -53,10 +52,11 @@ const ringArea = (r: readonly Pt[]) => {
 export async function corridorGround(src: TileSource & { maxZoom?: () => Promise<number> },
                                      outlines: readonly { box: Readonly<GroundBox>; shape: MultiPolygonCoords }[]):
     Promise<CorridorGround> {
-  const cut = groundCut(outlines);
-  const z = groundReadZoom(cut.areas, src.maxZoom ? await src.maxZoom() : GROUND_READ_Z);
+  let failed = 0, firstFailure: string | null = null;
+  const cut = groundCut(outlines, (e) => { failed += 1; firstFailure ??= e.message; });
+  const { z, tiles, over } = groundPlan(cut.areas, src.maxZoom ? await src.maxZoom() : GROUND_READ_Z);
   const features: GroundFeature[] = [];
-  for (const [tz, tx, ty] of areaTiles(cut.areas, z)) {
+  for (const [tz, tx, ty] of tiles) {
     // (2026-12-11) one tile at a time, the JavaScript thread let go between them: a long river's ground is hundreds of
     // tiles, and read in one go it froze the phone's map
     await new Promise((r) => setTimeout(r, 0));
@@ -87,5 +87,5 @@ export async function corridorGround(src: TileSource & { maxZoom?: () => Promise
       }
     }
   }
-  return { areas: cut.areas, plain: cut.plain, features, z };
+  return { areas: cut.areas, plain: cut.plain, features, z, over, failed, firstFailure };
 }

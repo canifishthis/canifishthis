@@ -19,7 +19,7 @@ const coming: Corridor = { ...kept, id: "b", state: "downloading" };
 /** (T1541) the Map layer's ground round them, as `corridorGround` reads it (one area; no features needed here) */
 const area = snapBox(box);
 const ground: CorridorGround = { areas: [area], plain: [[[[area[0], area[1]], [area[2], area[1]], [area[2], area[3]], [area[0], area[1]]]]],
-                                 features: [], z: 13 };
+                                 features: [], z: 13, over: [], failed: 0, firstFailure: null };
 const SAT = `${CORRIDOR_LAYERS.imagery}-0`;
 const noReport = () => { throw new Error("reported"); };
 
@@ -49,7 +49,10 @@ describe("(T1411, option B) the corridors in a phone's style", () => {
     const park = s.layers.find((x) => x.id === "landuse_park")! as Record<string, unknown>;
     const copy = s.layers[at(`${CORRIDOR_GROUND_PREFIX}landuse_park`)]! as Record<string, unknown>;
     expect([copy.source, copy.paint, copy.filter, "source-layer" in copy, copy.minzoom])
-      .toEqual([CORRIDOR_GROUND_SOURCE, park.paint, ["all", ["==", "_l", "landuse"], park.filter], false, 11]);
+      .toEqual([CORRIDOR_GROUND_SOURCE, { ...(park.paint as object), "fill-antialias": false }, ["all", ["==", "_l", "landuse"], park.filter], false, 11]);
+    // (review) no fill copy antialiased: no hairline where two tiles' pieces meet
+    expect(s.layers.filter((x) => x.id.startsWith(CORRIDOR_GROUND_PREFIX) && (x as { type?: string }).type === "fill")
+      .every((x) => x.paint!["fill-antialias"] === false)).toBe(true);
     expect([s.sources[CORRIDOR_GROUND_SOURCE]!.type, (s.sources[CORRIDOR_PLAIN_SOURCE]!.data as { geometry: unknown }).geometry])
       .toEqual(["geojson", { type: "MultiPolygon", coordinates: ground.plain }]);
     expect(ids.slice(at(CORRIDOR_LAYERS.pending), at(CORRIDOR_LAYERS.pending) + 4))

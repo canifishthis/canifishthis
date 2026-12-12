@@ -38,6 +38,10 @@ Source: T1501's open question, answered by the owner 2026-12-11.
   the map on the phone (the Squamish River, about 100 km, seeded: every shape cut against the whole outline, all tiles in
   one go); now each tile's shapes are cut against the outline's part in that tile alone, and the thread is let go between
   tiles (a 100 km river of busy tiles: 0.27 s in node).
+- Review fixes (2026-12-12): each corridor's own zoom within the tile budget, one over it even at z11 gets the paper alone
+  (reported once); a shape the clipping library refuses is dropped (paper shows) and reported once, never the whole
+  ground lost; no antialiasing on the copied fills (no hairlines at the read tiles' edges); lines split where they cross
+  an outline; a hole in a basemap shape is kept (tested).
 - First version (beige outside: one paper fill over the satellite) shown to the owner: "Needs the green woods" (above).
 - `basemapInUse` keeps "map" for the Corridors layer; the satellite is read from the corridor's offline packs.
 - Until the ground is read (a moment, once per set of corridors) no satellite is drawn; a failure is reported (W46) and

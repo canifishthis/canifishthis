@@ -44,6 +44,34 @@ export const t1541Shots = {
       for (let i = 0; i < 5 && ctx.hasId('offline-imagery'); i++) { ctx.flow('tap-text', { TEXT: 'Remove' }); await d.sleep(2500); }
     };
 
+    // T1541_QUICK=1: the review's re-shoot alone (Mashiter Creek and the Squamish River SEEDED, online: Corridors z12.5 on
+    // the creek and z12.5 at the river's mouth), no download
+    if (process.env.T1541_QUICK === '1') {
+      await ctx.step('quick: online, light, text 1.0, 360 dp', async () => {
+        d.sh('cmd uimode night no'); await d.net('wifi');
+        d.sh('settings put system font_scale 1.0'); d.sh('wm density 480');
+        await coldStart(ctx); await toMap(ctx);
+      }, { shot: false, stop: true });
+      await ctx.step('quick: Mashiter Creek and the Squamish River seeded; Corridors z12.5 on the creek and at the mouth', async () => {
+        for (const item of [CREEK, 'gnis:25671']) {
+          link(`https://${HOST}/?regs=${encodeURIComponent(item)}&view=map`); await d.sleep(6000);
+          link('canifishthis://testbed/corridor?state=kept&detail=standard'); await d.sleep(6000);
+        }
+        await toMap(ctx); await choose('corridors'); await d.sleep(4000);
+        for (const [n, at] of [['corridors-online-z12.5', AT], ['coast-z12.5', MOUTH]]) {
+          camera(12.5, at); await d.sleep(3000); camera(12.5, at); await d.sleep(12_000); shot(n);
+        }
+        const line = d.logcatTag('ReactNativeJS').filter((l) => l.includes('"ground"')).pop();
+        return line ? line.slice(line.indexOf('{')) : '(no ground line)';
+      });
+      await ctx.step('quick: put back (no corridor, Map, density, text size 1.0)', async () => {
+        link('canifishthis://testbed/corridor?clear=1'); await d.sleep(2000);
+        await choose('map');
+        d.sh('wm density reset'); d.sh('settings put system font_scale 1.0');
+      }, { shot: false });
+      return;
+    }
+
     await ctx.step('setup: online, light, text 1.0, 360 dp, no corridor kept', async () => {
       d.sh('cmd uimode night no'); await d.net('wifi');
       d.sh('settings put system font_scale 1.0'); d.sh('wm density 480');

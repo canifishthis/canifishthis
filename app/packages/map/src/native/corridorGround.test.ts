@@ -4,6 +4,7 @@ import { corridorShape } from "@app/core/corridors";
 import { decodeTileProps } from "../mvt";
 import { encodeTile } from "../mvt.fixture";
 import { corridorGround } from "./corridorGround";
+import { groundProblems } from "./useCorridorGround";
 
 // a short creek (as Mashiter Creek above Squamish): its outline, the band each side of it
 const { shape, box } = corridorShape([[[-123.105, 49.76], [-123.095, 49.762]]])!;
@@ -55,8 +56,25 @@ describe("(T1541, owner \"Needs the green woods\") the Map layer's ground round 
     expect(g.features.some((f) => f.geometry.type === "MultiLineString")).toBe(true);
   });
 
+  it("(review) an MVT polygon with a hole (a lake in a wood): the hole kept, away from the outline", async () => {
+    const hole: [number, number][] = [[1024, 1024], [1024, 3072], [3072, 3072], [3072, 1024], [1024, 1024]];   // the other way round
+    const src = { tile: async () => encodeTile({ landuse: [{ id: 1, type: 3, parts: [SQUARE, hole], props: { kind: "wood" } }] }),
+                  maxZoom: async () => 12 };
+    const g = await corridorGround(src, [{ box, shape }]);
+    const holed = g.features.map((f) => f.geometry.coordinates as [number, number][][][]).filter((c) => c.length === 1 && c[0]!.length === 2);
+    expect(holed.length).toBeGreaterThan(0);
+    const [outer, inner] = holed[0]![0]!;
+    expect(Math.abs(area([[inner!]]) / area([[outer!]]) - 0.25)).toBeLessThan(1e-3);
+  });
+
+  it("(review) what could not be drawn is said once, in words; nothing, nothing said", () => {
+    expect(groundProblems({ over: [], failed: 0, firstFailure: null })).toBeNull();
+    expect(groundProblems({ over: [1], failed: 2, firstFailure: "corridor ground: a basemap shape could not be cut: boom" }))
+      .toBe("corridor ground: 1 corridor(s) over the ground's tile budget, drawn with the paper alone; 2 basemap shape(s) not cut, left out (corridor ground: a basemap shape could not be cut: boom)");
+  });
+
   it("no tile in the archive there: that tile adds nothing; the paper is still drawn", async () => {
     const g = await corridorGround({ tile: async () => null }, [{ box, shape }]);
-    expect([g.features.length, g.plain.length > 0]).toEqual([0, true]);
+    expect([g.features.length, g.plain.length > 0, g.over, g.failed]).toEqual([0, true, [], 0]);
   });
 });

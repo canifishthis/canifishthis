@@ -166,7 +166,9 @@ function groundLayers(s: Style, given: Style["layers"], sat: Style["layers"][num
     .filter((l) => l.source === base && GROUND_LAYERS.has(l["source-layer"] ?? "") && (l.type === "fill" || l.type === "line"))
     .map((l) => {
       const { "source-layer": sl, filter, ...rest } = l as typeof l & { filter?: unknown };
-      return { ...rest, id: `${CORRIDOR_GROUND_PREFIX}${l.id}`, source: CORRIDOR_GROUND_SOURCE,
+      // a fill's pieces meet at the read tiles' edges: no antialiased edge, so no hairline where two pieces meet
+      const paint = l.type === "fill" ? { ...((l as { paint?: object }).paint ?? {}), "fill-antialias": false } : (l as { paint?: object }).paint;
+      return { ...rest, paint, id: `${CORRIDOR_GROUND_PREFIX}${l.id}`, source: CORRIDOR_GROUND_SOURCE,
                filter: copyFilter(filter, sl!), minzoom: Math.max(CORRIDOR_MIN_ZOOM, (l as { minzoom?: number }).minzoom ?? 0) };
     });
   return [
