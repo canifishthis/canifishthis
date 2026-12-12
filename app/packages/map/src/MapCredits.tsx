@@ -23,6 +23,7 @@ import { badgeShown, creditLines, linkAt, type CreditPart, type MapAt } from "./
 import type { Look } from "./look";
 import type { MapChrome } from "./map-props";
 import { PrintedCredit } from "./PrintedCredit";
+import { useProposal } from "./proposal";
 import { TEXT_GROWTH_CAP } from "./textCap";
 
 const TEXT = "Archivo_400Regular", SEMI = "Archivo_600SemiBold";
@@ -90,7 +91,12 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
   const G = GEOMETRY;
   const { width, height } = useWindowDimensions();
   const badge = badgeShown(look.basemap);
-  const tone = foldMarkColour(look.basemap, chrome.ink);
+  // (PROPOSAL fold, branch proposal/0121-r4 only; owner 2026-12-11 "Should light mode be white here too?") A: the "i" on a white card with
+  // the ink frame and ink "i" (the rail's buttons' look) on every ground; B: that card on the map, satellite keeps today's white mark;
+  // none: today's one tone, no fill
+  const fold = useProposal("fold");
+  const carded = fold === "a" || (fold === "b" && look.basemap !== "satellite");
+  const tone = carded ? chrome.ink : foldMarkColour(look.basemap, chrome.ink);
   // (T729) the card's spacing from the window's edge, its own (not the chip's grid)
   const EDGE = 8;
   return (
@@ -103,7 +109,8 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
                             alignItems: "center", justifyContent: "flex-end" }}>
           {/* (T1497) a square frame and a drawn "i", ONE tone; drawn, so it is centred by its own sizes, not a font's line box */}
           <View aria-hidden pointerEvents="none" style={{ width: G.chip, height: G.chip, alignItems: "center", justifyContent: "center" }}>
-            <View style={{ position: "absolute", width: G.chip - 4, height: G.chip - 4, borderWidth: 2, borderColor: tone }} />
+            <View style={{ position: "absolute", width: G.chip - 4, height: G.chip - 4, borderWidth: 2, borderColor: tone,
+                           ...(carded ? { backgroundColor: chrome.card } : {}) }} />
             <View style={{ width: 3, height: 12 }}>
               <View style={{ position: "absolute", top: 0, width: 3, height: 3, backgroundColor: tone }} />
               <View style={{ position: "absolute", top: 5, width: 3, height: 7, backgroundColor: tone }} />

@@ -73,6 +73,7 @@ import { l2Picks } from './l2-picks.mjs';
 import { keyCredits } from './key-credits.mjs';
 import { picked0121 } from './picked-0121.mjs';
 import { keyWrap } from './key-wrap.mjs';
+import { proposalsR4 } from './proposals-r4.mjs';
 import { aboutBuild } from './about-build.mjs';
 import { scaleTop } from './scale-top.mjs';
 import { storeShots } from './store-shots.mjs';
@@ -86,4 +87,4 @@ import { phoneShot } from './phone-shot.mjs';
 import { speed } from './speed.mjs';
 import { factsOpen } from './facts-open.mjs';
 
-export const SCENARIOS = [install, feeds, bigUpdate, offline, spots, savedSpots, newScreens, twoDays, routeScroll, report, crash, crashBed, nearCold, satellite, pan, perf, regsOpen, updateFreeze, bgInstall, bgUpdate, bgUpdateMinimized, locate, locationOff, shadeDone, gestures, walkthrough, gaugeOffline, gaugeLevel, memory, waterNav, heapprof, edge, feel, partSteps, tabSwitch, glide, photoZoom, stepShots, paneOpen, mapIdle, switchPan, regsSwitch, retireSwap, zoomFlick, zoomPinch, tapStalls, tabTimes, backFlash, openRace, troutTable, oldAppGate, modeSwitch, pushAbsent, notifyFire, smallLooks, startLand, releaseFollow, tabContent, flowsIntoBand, depthFoot, t1417, infoPan, spotTap, spotZoom, corridors, parkingMenu, mapBottom, creditsLine, scaleTop, storeShots, creditsSmall, corridorSave, corridorRingsPan, corridorProbe, corridorLayers, largestText, layersTap, layerSwitch, b3Proof, phoneShot, aboutBuild, l2Picks, speed, keyCredits, picked0121, keyWrap, factsOpen];
+export const SCENARIOS = [install, feeds, bigUpdate, offline, spots, savedSpots, newScreens, twoDays, routeScroll, report, crash, crashBed, nearCold, satellite, pan, perf, regsOpen, updateFreeze, bgInstall, bgUpdate, bgUpdateMinimized, locate, locationOff, shadeDone, gestures, walkthrough, gaugeOffline, gaugeLevel, memory, waterNav, heapprof, edge, feel, partSteps, tabSwitch, glide, photoZoom, stepShots, paneOpen, mapIdle, switchPan, regsSwitch, retireSwap, zoomFlick, zoomPinch, tapStalls, tabTimes, backFlash, openRace, troutTable, oldAppGate, modeSwitch, pushAbsent, notifyFire, smallLooks, startLand, releaseFollow, tabContent, flowsIntoBand, depthFoot, t1417, infoPan, spotTap, spotZoom, corridors, parkingMenu, mapBottom, creditsLine, scaleTop, storeShots, creditsSmall, corridorSave, corridorRingsPan, corridorProbe, corridorLayers, largestText, layersTap, layerSwitch, b3Proof, phoneShot, aboutBuild, l2Picks, speed, keyCredits, picked0121, keyWrap, factsOpen, proposalsR4];
