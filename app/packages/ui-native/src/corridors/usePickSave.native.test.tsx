@@ -6,14 +6,14 @@
  * opens once, a late answer is dropped, and the ask never outlives an open that did not happen.
  */
 import { PICK_SAVE_WORDS } from "@app/core/corridor-save";
-import { HOME, type Route } from "@app/ui";
+import { HOME, placeKey, type Route } from "@app/ui";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { AppState } from "react-native";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LIGHT } from "../theme";
 import { PICK_SAVE } from "./pickWait.native";
 import { SATELLITE_ASK, SATELLITE_HOME } from "./satelliteHome";
-import { pickPlace, usePickSave } from "./usePickSave.native";
+import { usePickSave } from "./usePickSave.native";
 
 vi.mock("./pickWait", () => import("./pickWait.native"));
 vi.mock("./PickSave", () => import("./PickSave.native"));
@@ -130,8 +130,8 @@ describe("(T1540) pick a water on the map to save it", () => {
     expect([PICK_SAVE.waiting(), words()]).toEqual([false, null]);
   });
   it("(review 4) the place: a browse tab, or the water frame in front and its view", () => {
-    expect([pickPlace(HOME), pickPlace({ ...HOME, tab: "conditions" } as Route), pickPlace(waterRoute("gnis:3", "map")),
-            pickPlace(waterRoute("gnis:3", "regs"))])
+    expect([placeKey(HOME), placeKey({ ...HOME, tab: "conditions" } as Route), placeKey(waterRoute("gnis:3", "map")),
+            placeKey(waterRoute("gnis:3", "regs"))])
       .toEqual([`browse:${HOME.tab}::`, "browse:conditions::", "water:gnis:3:map:", "water:gnis:3:regs:"]);
   });
 });

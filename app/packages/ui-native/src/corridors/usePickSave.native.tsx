@@ -1,24 +1,13 @@
 /** (T1540) See `./usePickSave.d.ts`. */
 import { reportFailure } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
-import type { Route } from "@app/ui";
+import { placeKey, type Route } from "@app/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { PickSaveCard } from "./PickSave";
 import { PICK_SAVE } from "./pickWait";
 import { SATELLITE_ASK, SATELLITE_HOME } from "./satelliteHome";
 import type { PickSaveArgs } from "./usePickSave";
-
-/**
- * Where the reader is, as far as the wait cares: a browse tab, or the water frame in front and its view. The wait belongs to
- * the place it started on; any other place stops it (a tab, a water opened another way, a spot, a gauge page).
- */
-export function pickPlace(r: Route): string {
-  if (r.mode === "gauge") return `gauge:${r.station}`;
-  if (r.mode === "browse") return `browse:${r.tab}:${r.spot ?? ""}:${r.adding ? "add" : ""}`;
-  const f = r.stack[r.stack.length - 1]!;
-  return `water:${f.item ?? ""}:${f.view}:${r.spot ?? ""}`;
-}
 
 /** The water's Map view is in front: the open water's own window can open there at once. */
 const onWaterMap = (r: Route, item: string) => {
@@ -65,7 +54,7 @@ export function usePickSave({ source, opener, closeSheet, palette, bottom, route
     return () => PICK_SAVE.set(null);
   }, [waiting, save, source]);
   // the wait belongs to its place: a route or tab change, or the app going to the background, stops it
-  const place = pickPlace(route);
+  const place = placeKey(route);
   const startedAt = useRef(place);
   useEffect(() => { if (waiting && place !== startedAt.current) cancel(); }, [place, waiting, cancel]);
   useEffect(() => {
@@ -77,7 +66,7 @@ export function usePickSave({ source, opener, closeSheet, palette, bottom, route
   const onPick = useCallback(() => {
     SATELLITE_ASK.set(null);
     wait.current += 1; taking.current = false;
-    startedAt.current = pickPlace(routeNow.current);
+    startedAt.current = placeKey(routeNow.current);
     closeSheet(); setState("on");
   }, [closeSheet]);
   return {
