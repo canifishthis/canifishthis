@@ -21,11 +21,16 @@ describe("(T1411, option B) the corridors in a phone's style", () => {
     expect(withCorridors(s, { drawn: [], plain: null }, "light")).toBe(s);
   });
 
-  it("the plain ground right over the satellite and under the wash and the mask; the rings right under the first water", () => {
+  it("(T1541, owner A) the saved satellite IN the drawn map: over its ground fills, the paper over it outside, both under its roads; the rings right under the first water", () => {
     const s = withCorridors(style(), { drawn: [kept, coming], plain: plainGround([kept, coming]) }, "light");
     const ids = s.layers.map((l) => l.id);
     const at = (id: string) => ids.indexOf(id);
-    expect(ids.slice(at("imagery"), at("imagery") + 4)).toEqual(["imagery", CORRIDOR_LAYERS.plain, "basemap-wash", "outside"]);
+    const sat = at(CORRIDOR_LAYERS.imagery);
+    expect([ids[sat + 1], ids[sat + 2]!.startsWith("roads_tunnels")]).toEqual([CORRIDOR_LAYERS.plain, true]);
+    for (const ground of ["earth", "landuse_park", "water"]) expect(at(ground)).toBeLessThan(sat);
+    expect(at("imagery")).toBeGreaterThan(sat);                 // the Satellite layer's own raster: untouched, after the basemap
+    const l = s.layers[sat]! as { type?: string; source?: string; minzoom?: number };
+    expect([l.type, l.source, l.minzoom]).toEqual(["raster", (s.layers[at("imagery")] as { source?: string }).source, 11]);
     expect(ids.slice(at(CORRIDOR_LAYERS.pending), at(CORRIDOR_LAYERS.pending) + 4))
       .toEqual([CORRIDOR_LAYERS.pending, CORRIDOR_LAYERS.outlineCase, CORRIDOR_LAYERS.outline, "wetland"]);
   });
@@ -42,6 +47,13 @@ describe("(T1411, option B) the corridors in a phone's style", () => {
       expect([l(CORRIDOR_LAYERS.outlineCase).paint!["line-color"], l(CORRIDOR_LAYERS.outlineCase).paint!["line-width"],
               l(CORRIDOR_LAYERS.outline).paint!["line-width"]]).toEqual([t["color.ui.card"], KEPT_CASE_WIDTH, KEPT_WIDTH]);
     }
+  });
+
+  it("(T1541, W46) a style with no basemap road to place the satellite by: reported, and no satellite or paper drawn", () => {
+    const bare = style(); bare.layers = bare.layers.filter((l) => !l.id.startsWith("roads_tunnels"));
+    const told: unknown[] = [];
+    const s = withCorridors(bare, { drawn: [kept], plain: plainGround([kept]) }, "light", (e) => told.push(e));
+    expect([told.length, s.layers.some((l) => l.id === CORRIDOR_LAYERS.imagery || l.id === CORRIDOR_LAYERS.plain)]).toEqual([1, false]);
   });
 
   it("the outlines' data, and no plain ground unless it is drawn now", () => {

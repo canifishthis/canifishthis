@@ -46,8 +46,8 @@ describe("the basemap actually drawn", () => {
     const file: ImageryProvider = { ...IMAGERY, offline: "file" };
     expect([basemapInUse("satellite", false, IMAGERY, true), basemapInUse("satellite", false, file, true),
             basemapInUse("satellite", false, file, false), basemapInUse("map", false, file, true), basemapInUse("map", false, IMAGERY, true)])
-      // (T1501) held satellite on screen is the Corridors layer's, whose chosen ground is the map: drawn where held
-      .toEqual(["map", "satellite", "map", "satellite", "map"]);
+      // (T1541) held satellite under the Corridors layer (chosen ground: the map) never switches the ground: the map's own
+      .toEqual(["map", "satellite", "map", "map", "map"]);
   });
 
   it("the Layers sheet's reason line, whole", () => {

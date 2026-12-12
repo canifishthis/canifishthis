@@ -2,10 +2,18 @@
  * (T1411 step 2) THE SATELLITE CORRIDORS' LAYERS, written into the phone's style (the owner's pick B, "Outline always,
  * plain outside"; what is drawn is decided in core, `@app/core/corridors` `corridorScene`, and handed in as `CorridorDraw`).
  *
- *   corridor-plain     the plain ground (`color.ui.basemap.ground`, the drawn map's own paper) over everything outside
- *                      the corridors, directly over the satellite and under the wash, the outside-BC mask and all of ours:
- *                      roads and land shading go, the rule lines, water and names stay on it. From the first saved zoom
- *                      (`CORRIDOR_MIN_ZOOM`); only while saved satellite is drawn (`CorridorDraw.plain`).
+ *   corridor-imagery   (T1541, owner 2026-12-11 "A: normal map outside": the Corridors layer keeps "the same basemap as the
+ *                      default layer") the satellite, IN the drawn map: over the basemap's ground fills (its earth, parks,
+ *                      landuse, sea) and under its roads, buildings and boundaries, and under all of ours. The map's ground
+ *                      stays "map" (`@app/core` `basemapInUse`): its colours and names are the Map layer's.
+ *   corridor-plain     the basemap's own paper (`color.ui.basemap.ground`, Protomaps `earth`) over the satellite outside the
+ *                      corridors, right above it: outside, the map reads as the Map layer (roads, buildings, our parks,
+ *                      lakes, streams, rule lines and names), less the basemap's own park, landuse and sea fills, which are
+ *                      under the satellite. A style cannot clip a raster to a shape, nor cut a hole in a tile's fills, so
+ *                      the cut is this one fill (measured 2026-12-11: at z11 and up Protomaps' landcover is faded out, its
+ *                      opaque ground is earth, parks, landuse and water). Both from the first saved zoom
+ *                      (`CORRIDOR_MIN_ZOOM`); only while saved satellite is drawn (`CorridorDraw.plain`). Offline the
+ *                      satellite has the saved tiles alone; the paper is local.
  *   corridor-outline   the ring round each kept corridor in the accent ("you chose this"), at every zoom: zoomed out the
  *                      ring closes on itself into a band under the river line. Under every water layer, so the river's
  *                      own colour stays on top. (Owner 2026-12-06: "bolder", to stand out on satellite) a thick accent
@@ -32,9 +40,11 @@ import { resolveTheme } from "../style";
 export const CORRIDOR_SOURCE = "corridors";
 export const CORRIDOR_PLAIN_SOURCE = "corridor-plain";
 export const CORRIDOR_DOT_SOURCE = "corridor-dots";
-export const CORRIDOR_LAYERS = { plain: "corridor-plain", outlineCase: "corridor-outline-case", outline: "corridor-outline",
+export const CORRIDOR_LAYERS = { imagery: "corridor-imagery", plain: "corridor-plain", outlineCase: "corridor-outline-case", outline: "corridor-outline",
                                  pending: "corridor-pending", dot: "corridor-dot", group: "corridor-group",
                                  count: "corridor-count" } as const;
+/** (T1541) The basemap's first road layer (Protomaps: `roads_tunnels_other_casing`): the saved satellite goes under it. */
+const FIRST_ROAD = "roads_tunnels";
 /** The dots' look, px: a dot as wide as the kept ring's band, a group larger, each on a ring of the card colour. */
 const DOT_R = 6, GROUP_R = 11, DOT_EDGE = 2;
 /** A group's count: the face the phone's style already carries (the spot marks'), the smallest map text (`TYPE.pill`). */
@@ -63,6 +73,8 @@ export function withCorridors<S extends object>(style: S, draw: CorridorDraw | n
   if (!draw || (!draw.drawn.length && !draw.plain)) return style;
   const given = (style as S & Style).layers;
   const raster = given.map((l) => l.type).lastIndexOf("raster"), firstWater = given.findIndex(isWater);
+  // (T1541) the basemap's first road: the satellite goes under it, over the basemap's ground fills
+  const firstRoad = given.findIndex((l) => l.id.startsWith(FIRST_ROAD));
   if (raster < 0 || firstWater < 0) {
     report(new Error(`corridors: the phone's style has no ${raster < 0 ? "satellite (raster)" : "water"} layer to place the corridor layers by (map/src/native/corridorStyle.ts)`));
     return style;
@@ -89,8 +101,13 @@ export function withCorridors<S extends object>(style: S, draw: CorridorDraw | n
     id, type: "line", source: CORRIDOR_SOURCE, filter: ["==", ["get", "pending"], pending], minzoom: CORRIDOR_DOT_ZOOM,
     layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": colour, "line-width": width },
   });
-  const plain = draw.plain ? [{ id: CORRIDOR_LAYERS.plain, type: "fill", source: CORRIDOR_PLAIN_SOURCE, minzoom: CORRIDOR_MIN_ZOOM,
-                                paint: { "fill-color": t["color.ui.basemap.ground"], "fill-antialias": false } }] : [];
+  if (draw.plain && firstRoad < 0)
+    report(new Error(`corridors: the phone's style has no basemap road ("${FIRST_ROAD}…") to put the saved satellite under; drawn on the paper alone (map/src/native/corridorStyle.ts)`));
+  const sat = given[raster]!;
+  const plain = draw.plain && firstRoad >= 0 ? [
+    { id: CORRIDOR_LAYERS.imagery, type: "raster", source: sat.source, minzoom: CORRIDOR_MIN_ZOOM, paint: { ...((sat as { paint?: object }).paint ?? {}) } },
+    { id: CORRIDOR_LAYERS.plain, type: "fill", source: CORRIDOR_PLAIN_SOURCE, minzoom: CORRIDOR_MIN_ZOOM,
+      paint: { "fill-color": t["color.ui.basemap.ground"], "fill-antialias": false } }] : [];
   const rings = [ring(CORRIDOR_LAYERS.pending, true, t["color.ui.faint"]),
                  ring(CORRIDOR_LAYERS.outlineCase, false, t["color.ui.card"], KEPT_CASE_WIDTH),
                  ring(CORRIDOR_LAYERS.outline, false, t["color.ui.accent"], KEPT_WIDTH)];
@@ -108,7 +125,7 @@ export function withCorridors<S extends object>(style: S, draw: CorridorDraw | n
       paint: { "text-color": t["color.ui.card"] } },
   ];
   const layers = [...s.layers];
-  layers.splice(raster + 1, 0, ...(plain as Style["layers"]));
+  if (plain.length) layers.splice(firstRoad, 0, ...(plain as Style["layers"]));
   layers.splice(layers.findIndex(isWater), 0, ...(rings as Style["layers"]));
   // the dots over everything of ours: a place marker, never under a river line
   layers.push(...(dots as Style["layers"]));
