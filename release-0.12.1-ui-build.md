@@ -240,3 +240,19 @@ State:
 - Owner on T1540 no-name card: no words; unnamed streams must open their card and save a corridor "the same way as taping on map opens card" -> T1545 (filed, #858 queued, with T1540 owner line and T1544 DONE). Build T1545 after rc.2 (ui lane, both engines, one tap path).
 - Left on 0.12.1: T1545; T1506 step 2 (Facts depth chart no-shift); T1443/T1469 need a tile rebuild; T1543 is 0.12.2; T1484 ring on scale label (short web maps); key card scroll cue at text 1.3; recheck corridor-save phone test; ~15 tickets await the owner's look on rc.2 (T1494-T1496, T1512-T1514, T1485-T1487, T1499, T1536...).
 - Cleanup when merged: worktrees wt-0121-t1540, wt-pale, wt-rcsame, wt-rc2b (holds docs/T1545-unnamed-pick until #858 merges); scratchpad/fc.
+
+## 12-13 ~00:30 UTC — rc.2 SHIPPED to internal; HANDOVER
+- v0.12.0-rc.2 = data r-84bc248084d8 (LATEST, staging) + build 54: Play internal (versionCode 54) and TestFlight internal. Speed report attached to the GitHub release v0.12.0-rc.2. Prod untouched (owner's: CONFIRM_PROD=r-84bc248084d8 python -m pipeline release --prod r-84bc248084d8).
+- Stops on the way and what was done:
+  - binding diff: +3 sections only (atlas +1 in regions 5, 6, 8), nothing lost/rescoped -> --accept-diff (AGENTS 62). Chipmunk/Toms "scope unresolved" = the R5 copies of 6-1 rows; the R6 rows bind the lakes (same as live).
+  - slow tier: T57 unnamed-trib sweep result refreshed (10f084f95; 0 unexplained).
+  - promote: untracked data/source/bc_boundary.geojson. Owner said delete; moved to ~/.Trash, but the release's follows WROTE IT AGAIN (13:53; `drawing_copy` with a source tree rooted at data/source). Second copy also in ~/.Trash (bc_boundary.rebuilt.geojson). OPEN: find the run that writes it there (bc_boundary.boundary_path / SourceTree.outline_dir with _root=data/source); also tests_still_good counts ANY untracked file once HEAD moves.
+  - staging upload: GitHub env `feeds` allowed only main; owner "A: allow release/*" -> added release/* branch policy.
+  - site smoke: credits fold (T1497) -> #860 (merged into release) opens the "i" first.
+  - android/ios fast-fail: make rc's EXPO_PUBLIC_APP_RC/BUILD_NUMBER leak into test_rc/test_pr_build (4 tests) -> built by hand with --no-fast-fail=<reason>; fix #861 (queued to main).
+  - android Gradle: ~/.zshrc JAVA_HOME = Temurin 27 ("class file major version 71"); built with JAVA_HOME=Android Studio jbr (25). OPEN: build-apk should refuse/override a JDK Gradle cannot run (or tell the owner to change .zshrc).
+  - #859 (front-door test ignores DRY) merged on main.
+- Merge-back #862 (release/0.12.0 -> main) queued; watcher was on #861 + #862.
+- Main checkout: on release/0.12.0 at c18788004 (clean). After #862 merges: `git switch main && git pull --ff-only`.
+- Worktree left: wt-rcenv (fix/rc-tests-env, #861) -> remove after merge.
+- NEXT for the new chat: T1545 (pick on the map = same path as a tap, any stream, corridor save from that card; ui lane, both engines); T1506 step 2; the two OPEN items above as tickets; owner checks rc.2 on device (~15 tickets).
