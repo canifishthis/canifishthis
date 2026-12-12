@@ -8,7 +8,7 @@ let props: { onMapLoadingError?: (e?: { error: string; type?: string }) => void;
              onDidFinishRenderingFrameFully?: () => void } = {};
 let camera: { centerCoordinate?: number[] } = {};
 const os = vi.hoisted(() => ({ OS: "android" }));
-vi.mock("react-native", () => ({ Platform: os }));
+vi.mock("react-native", () => ({ Platform: { select: <T,>(o: { ios?: T; android?: T; default?: T }) => (os.OS === "ios" ? o.ios : o.android) ?? o.default } }));
 vi.mock("@rnmapbox/maps", () => ({
   MapView: (p: typeof props & { children?: unknown }) => { props = p; return p.children ?? null; },
   Camera: (p: typeof camera) => { camera = p; return null; },
