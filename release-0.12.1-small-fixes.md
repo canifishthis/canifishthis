@@ -37,3 +37,4 @@ T1481 T1484 T1485 T1486 T1487 T1491 T1499 T1471 T1500 T1506; UI-build follow-ups
   merges (index.mjs union small0121a + smallB), then enqueue. One review done (Sonnet, no blockers).
   Open, not in scope: T1471 marks ~15 dp vs 18 dp (empirical 1.54 at density 2.625); T1484 ring on the scale on a short
   web map needs WaterMapView (UI chat's). Then message the 0.12.1 UI chat: done; corridor-save "Kept" scroll miss.
+- 01:43 DONE: #849 #850 #852 all MERGED. UI chat told (rc is theirs). Open: T1506 cold map (warm engine idea), T1471 15 vs 18 dp, T1484 ring on scale (WaterMapView, UI chat), T1485-7/T1499 IN REVIEW (owner look).
