@@ -21,6 +21,7 @@ Words in core `*_WORDS` with whole-string tests; never-cut labels. Builds on T15
 
 ## Owner
 - [x] 2026-12-12 — T1540: how to pick a water in view to save its satellite (Today, A list in the sheet, B pick on the map, C list in its own sheet)? → "B: pick on the map". The Layers sheet gets "Pick a water on the map"; the sheet closes, a card asks for a tap, the tap opens that water's save window; Cancel or Back stops.
+- [x] 2026-12-12 — the no-name card words? → none: an unnamed stream should open its card and save a corridor, "the same way as taping on map opens card" → T1545. rc.2 now ("A: cut rc.2 now"), before a phone check.
 
 ## Built
 - Options A-C were built behind test-bed switches on `proposal/0121-t1540` (kept as reference, never merged) and shot on
