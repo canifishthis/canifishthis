@@ -45,8 +45,9 @@ describe("the basemap actually drawn", () => {
   it("(T1154) a provider that keeps nothing offline is not drawn unreached, even said to be held; one kept as files is, where held", () => {
     const file: ImageryProvider = { ...IMAGERY, offline: "file" };
     expect([basemapInUse("satellite", false, IMAGERY, true), basemapInUse("satellite", false, file, true),
-            basemapInUse("satellite", false, file, false), basemapInUse("map", false, file, true)])
-      .toEqual(["map", "satellite", "map", "map"]);
+            basemapInUse("satellite", false, file, false), basemapInUse("map", false, file, true), basemapInUse("map", false, IMAGERY, true)])
+      // (T1501) held satellite on screen is the Corridors layer's, whose chosen ground is the map: drawn where held
+      .toEqual(["map", "satellite", "map", "satellite", "map"]);
   });
 
   it("the Layers sheet's reason line, whole", () => {

@@ -2,11 +2,14 @@
  *  "style") must not leave a silent grey box. The Mapbox view is a stub that hands its props to the test. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
+import { createElement } from "react";
 
-let props: { onMapLoadingError?: (e?: { error: string; type?: string }) => void } = {};
+let props: { onMapLoadingError?: (e?: { error: string; type?: string }) => void; onMapIdle?: () => void;
+             onDidFinishRenderingFrameFully?: () => void; surfaceView?: boolean } = {};
+let camera: { centerCoordinate?: number[] } = {};
 vi.mock("@rnmapbox/maps", () => ({
-  MapView: (p: typeof props) => { props = p; return null; },
-  Camera: () => null,
+  MapView: (p: typeof props & { children?: unknown }) => { props = p; return p.children ?? null; },
+  Camera: (p: typeof camera) => { camera = p; return null; },
 }));
 import { CorridorPicture } from "./CorridorPicture";
 
@@ -34,5 +37,26 @@ describe("(T1411) CorridorPicture reports every loading error", () => {
     render(<CorridorPicture at={[-123, 49.7]} zoom={14} tileMax={13} onFailed={onFailed} />);
     props.onMapLoadingError?.();
     expect(onFailed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("(T1531) when a picture counts as drawn", () => {
+  it("the map at rest, or a full frame (on Android neither says the tiles are in: see the prop's note)", () => {
+    const onDrawn = vi.fn(), onIdle = vi.fn();
+    render(<CorridorPicture at={[-123, 49.7]} zoom={16} tileMax={13} onFailed={() => {}} onDrawn={onDrawn} onIdle={onIdle} />);
+    props.onMapIdle?.();
+    props.onDidFinishRenderingFrameFully?.();
+    expect([onDrawn.mock.calls.length, onIdle.mock.calls.length]).toEqual([2, 1]);
+  });
+  it("Android draws it in a TextureView, which the window's scroll clips (a GLSurfaceView drew over the map)", () => {
+    render(<CorridorPicture at={[-123, 49.7]} zoom={16} tileMax={13} onFailed={() => {}} />);
+    expect(props.surfaceView).toBe(false);
+  });
+  it("the camera's centre is the same array across renders of the same spot (a new one sets the camera again)", () => {
+    const el = (at: [number, number]) => createElement(CorridorPicture, { at, zoom: 16, tileMax: 13, onFailed: () => {} });
+    const r = render(el([-123, 49.7]));
+    const first = camera.centerCoordinate;
+    r.rerender(el([-123, 49.7]));
+    expect(camera.centerCoordinate).toBe(first);
   });
 });
