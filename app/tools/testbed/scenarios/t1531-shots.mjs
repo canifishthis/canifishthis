@@ -44,7 +44,13 @@ export const t1531Shots = {
       await ctx.until(() => words().some((w) => /^(This part|Whole (river|creek|lake|stream)|From \d)/.test(w) || /could not read/.test(w)),
                       { ms: 60_000, what: 'the window\'s range line' });
       const ranged = Date.now() - t0;
-      await d.sleep(10_000);                          // the two live pictures
+      // (T1531) the two live pictures: wait until each is whole (its map idle, every tile in), at most 30 s
+      const t1 = Date.now();
+      const whole = () => ['standard', 'closeup'].every((k) => ctx.hasId(`corridor-picture-${k}-idle`));
+      for (; !whole() && Date.now() - t1 < 30_000;) await d.sleep(1000);
+      const wasWhole = whole();
+      const idleS = wasWhole ? `pictures whole in ${((Date.now() - t1) / 1000).toFixed(1)} s` : 'pictures NOT whole in 30 s';
+      await d.sleep(1000);
       shot(`T1531-${name}-window`);
       const w = words();
       const range = w.find((x) => /^(This part|Whole |From \d)/.test(x)) ?? '(none)';
@@ -52,7 +58,8 @@ export const t1531Shots = {
       night(true); await d.sleep(3000); shot(`T1531-${name}-window-dark`); night(false); await d.sleep(2000);
       ctx.flow('tap-id', { ID: 'corridor-save-cancel' }); await d.sleep(1500);
       if (bad.length) throw new Error(`${name}: ${bad.join(' | ')}`);
-      return `${name}: "${range}" in ${(ranged / 1000).toFixed(1)} s`;
+      if (!wasWhole) throw new Error(`${name}: ${idleS}`);
+      return `${name}: "${range}" in ${(ranged / 1000).toFixed(1)} s; ${idleS}`;
     };
 
     // the kept emulator's text size, put back at the end: the pictures are at the default size (1.0)
@@ -71,7 +78,24 @@ export const t1531Shots = {
         if (words().some((w) => /tail race/i.test(w))) { part = p; break; }
       }
       if (part === null) throw new Error(`no Fraser part among ${FRASER_PARTS.join(', ')} names the tail race`);
-      return `part ${part}; ${await saveWindow('fraser')}`;
+      const said = await saveWindow('fraser');
+      // the same spot as the pictures, on the main map in Satellite at their zoom: what the pictures should look like
+      const line = d.logcatTag('ReactNativeJS').filter((l) => l.includes('"picture":"standard"')).pop();
+      const spot = line && JSON.parse(line.slice(line.indexOf('{'))).idle;
+      if (spot) {
+        await toMap(ctx);
+        ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1500);
+        ctx.flow('tap-id', { ID: 'option-ground\\.satellite' }); await d.sleep(1000);
+        ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
+        camera(16, { lon: spot[0], lat: spot[1] }); await d.sleep(10_000);
+        shot('T1531-fraser-spot-satellite-z16');
+        camera(13, { lon: spot[0], lat: spot[1] }); await d.sleep(8000);
+        shot('T1531-fraser-spot-satellite-z13');
+        ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1500);
+        ctx.flow('tap-id', { ID: 'option-ground\\.map' }); await d.sleep(1000);
+        ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
+      }
+      return `part ${part}; ${said}; spot ${spot ? spot.map((v) => v.toFixed(5)).join(',') : '(not logged)'}`;
     });
     await ctx.step('T1531 a short creek (one part: the whole creek, as before)', async () => {
       water(CREEK, null); await d.sleep(5000);
