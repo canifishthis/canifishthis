@@ -606,6 +606,21 @@ export const SATELLITE_HOME_WORDS = {
   layersSub: "Satellite photos to see with no internet",
 } as const;
 
+/**
+ * (T1540, owner 2026-12-12 "B: pick on the map") SAVING ANY WATER ON THE MAP: the Layers sheet's row closes the sheet, a card
+ * over the map asks for a tap on a water, and the tap opens that water's save window.
+ */
+export const PICK_SAVE_WORDS = {
+  /** the Layers sheet's row */
+  row: "Pick a water on the map",
+  rowSub: "Tap a creek, river or lake to save it",
+  /** the card over the map while it waits for the tap */
+  hint: "Tap a creek, river or lake on the map to save it for offline.",
+  /** the tap found a stream with no name */
+  noName: "This stream has no name. Tap a stream with a name.",
+  cancel: "Cancel",
+} as const;
+
 /** (T1505, owner 2026-12-10 "how much memory is left and how much this will take up / if you can fit it") The save window's
  *  Space card: this save, whether it fits on the phone and in the engine's limit. */
 export const CORRIDOR_FIT_WORDS = {

@@ -1,6 +1,6 @@
 /** (T1502, T1503, T1505) The satellite place's whole sentences (rule 33), and the figures they say. */
 import { describe, expect, it } from "vitest";
-import { CORRIDOR_FIT_WORDS, corridorBlockVM, corridorEstimate, corridorFit, corridorRoom, corridorRoomWords, SATELLITE_HOME_WORDS,
+import { CORRIDOR_FIT_WORDS, PICK_SAVE_WORDS, corridorBlockVM, corridorEstimate, corridorFit, corridorRoom, corridorRoomWords, SATELLITE_HOME_WORDS,
          sizeWords } from "./corridorSave";
 import { corridorShape, type Corridor, type LonLat } from "./corridors";
 
@@ -77,5 +77,14 @@ describe("(T1505) the Space card: whether a save fits", () => {
 
   it("a small save still says at least 1%", () => {
     expect(corridorFit({ held: [], adding: null, bytes: 1_000, free: 12_300_000_000 }).phoneKey).toBe("This save takes 1% of it.");
+  });
+});
+
+describe("(T1540) pick a water on the map to save it", () => {
+  it("its words, whole", () => {
+    expect([PICK_SAVE_WORDS.row, PICK_SAVE_WORDS.rowSub, PICK_SAVE_WORDS.hint, PICK_SAVE_WORDS.noName, PICK_SAVE_WORDS.cancel]).toEqual([
+      "Pick a water on the map", "Tap a creek, river or lake to save it",
+      "Tap a creek, river or lake on the map to save it for offline.", "This stream has no name. Tap a stream with a name.",
+      "Cancel"]);
   });
 });

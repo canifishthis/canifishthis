@@ -22,7 +22,7 @@ import { LivePicture } from "./native/LivePicture";
 import { SatelliteBlock } from "./native/SatelliteBlock";
 import { SpaceCard } from "./native/SpaceCard";
 import { CORRIDORS, saver } from "./native/store";
-import { SATELLITE_HOME } from "./satelliteHome";
+import { SATELLITE_ASK, SATELLITE_HOME } from "./satelliteHome";
 import { Paths } from "expo-file-system";
 import type { CorridorSaveUI, CorridorWater } from "./useCorridorSave";
 
@@ -172,9 +172,11 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const name = w?.name ?? null;
   useEffect(() => {
     if (!name) return;
-    SATELLITE_HOME.set({ name, open: () => setHome(true) });
+    SATELLITE_HOME.set({ name, item: item!, open: () => setHome(true), window: () => begin(null) });
     return () => SATELLITE_HOME.set(null);
-  }, [name]);
+  }, [name]);  // eslint-disable-line react-hooks/exhaustive-deps
+  // (T1540) a water picked on the map that was not open: its window opens as its Map tab comes up
+  useEffect(() => { if (item && SATELLITE_ASK.take(item)) begin(null); }, [item]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   // THE MAP'S STRETCH: drawn, and its rings dragged (snapped to the river) or stepped
   const draw = useMemo(() => river && at ? stretchDraw(river, at) : null, [river, at]);
