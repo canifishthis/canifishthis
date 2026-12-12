@@ -2,11 +2,12 @@
 import { MAP_GUARD_WORDS, now, reportFailure } from "@app/core";
 import { corridorBlockVM, corridorFit, corridorScope, scopeStart, SATELLITE_HOME_WORDS,
          corridorEstimate, corridorNoun, corridorOf, corridorPiece, corridorSavedVM, corridorSaveVM, dragRing, isWhole, pointAtKm,
-         riverLine, riverPoint, startStretch, stepRing, stretchDraw, stretchLines, stretchPart, type CorridorPiece, type RiverLine,
+         pictureAim, riverLine, riverPoint, startStretch, stepRing, stretchDraw, stretchLines, stretchPart, type CorridorPiece, type PictureAim, type RiverLine, type SpotLook,
          type Stretch } from "@app/core/corridor-save";
 import type { CorridorDetail, CorridorStretch, LonLat } from "@app/core/corridors";
 import { useMapGuard, type MapStretch } from "@app/map";
-import { corridorLines } from "@app/map/corridors";
+import { corridorLines, waterAround } from "@app/map/corridors";
+import { onTestbed, useTestbedFlag } from "../testbedFlag";
 import { useBackLayer } from "@app/ui";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Linking, ScrollView, useWindowDimensions, View } from "react-native";
@@ -147,6 +148,25 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const piece = sized && sized.key === sizeKey ? sized.piece : null;
   // the pictures' spot: kept while the rings move, so the two live maps are not made again on every move
   const spot = sized?.spot ?? null;
+  // (T1531 proposal, test bed switches "spot-bank" / "spot-fit"; never merged) where the pictures look on a wide river
+  const spotBank = useTestbedFlag("spot-bank", false), spotFit = useTestbedFlag("spot-fit", false);
+  const look: SpotLook = spotBank ? "bank" : spotFit ? "fit" : "today";
+  const [aim, setAim] = useState<{ key: string; aim: PictureAim } | null>(null);
+  const aimKey = spot && w ? `${look}:${spot.join(",")}` : null;
+  useEffect(() => {
+    if (!aimKey || !spot || !w || aim?.key === aimKey) return;
+    let live = true;
+    (look === "today" ? Promise.resolve(null) : waterAround(w.at, spot)).then(
+      (water) => {
+        const a = pictureAim(look, spot, water);
+        if (onTestbed()) console.log(`[corridor] ${JSON.stringify({ look, spot, inside: water?.inside ?? null, banks: water?.banks.length ?? 0, aim: a })}`);
+        if (live) setAim({ key: aimKey, aim: a });
+      },
+      (e) => { reportFailure(e); if (live) setAim({ key: aimKey, aim: pictureAim("today", spot, null) }); });
+    return () => { live = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aimKey]);
+  const shown = aim && aim.key === aimKey ? aim.aim : null;
   const unread = (read !== null && read.key === readKey && "unread" in read) || (sized !== null && sized.key === sizeKey && !piece);
 
   const held = snap.corridors;
@@ -262,7 +282,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
                            accessibilityLabel={o.label} testID={`option-${o.k}`}
                            style={{ flex: 1, minHeight: MIN_HIT, minWidth: detailMinWidth(o.t), gap: SPACE.s1, padding: on ? 3 : 4, borderWidth: on ? 2 : 1,
                                     borderColor: on ? palette.accent : palette.line2, backgroundColor: on ? palette.tint : palette.card }}>
-                  {spot ? <LivePicture key={`${o.k}-${spot.join(",")}`} at={spot} detail={o.k} palette={palette} />
+                  {spot && shown ? <LivePicture key={`${o.k}-${shown.at.join(",")}-${shown.zoom}`} at={shown.at} zoom={shown.zoom} detail={o.k} palette={palette} />
                     // (T1531, W46) never a grey box that says nothing: the river being read, or why it could not be
                     : <View testID={`corridor-picture-${o.k}-wait`}
                             style={{ width: "100%", aspectRatio: 1, backgroundColor: palette.line2, justifyContent: "center", padding: SPACE.s2 }}>

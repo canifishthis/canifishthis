@@ -71,3 +71,6 @@ export async function corridorLines(at: TileEndpoints, sections: readonly number
   const a = atlasTrace(at.atlas, at.readRange);
   return corridorLinesFrom(a.src, a.cache, sections, box);
 }
+
+/** (T1531 proposal) the water polygon around a picture spot */
+export { waterAround } from "./waterAround";

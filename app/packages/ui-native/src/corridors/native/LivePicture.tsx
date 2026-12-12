@@ -18,7 +18,11 @@ import { LABEL_SCALE, TYPE } from "../../type";
 import { SPACE, type Palette } from "../../theme";
 import { onTestbed } from "../../testbedFlag";
 
-export function LivePicture({ at, detail, palette }: { at: readonly [number, number]; detail: CorridorDetail; palette: Palette }) {
+export function LivePicture({ at, detail, palette, zoom = CORRIDOR_PICTURE_ZOOM }: {
+  at: readonly [number, number]; detail: CorridorDetail; palette: Palette;
+  /** (T1531 proposal "fit") the pictures' zoom; today `CORRIDOR_PICTURE_ZOOM` */
+  zoom?: number;
+}) {
   const [failed, setFailed] = useState(false);
   // (T1531 review) no connection: the live picture cannot come, and on Android the engine says nothing of it, so the box says
   // so at once (the environment's, not the app's: never reported)
@@ -48,7 +52,7 @@ export function LivePicture({ at, detail, palette }: { at: readonly [number, num
           </Text>
         </View>
       ) : (
-        <CorridorPicture at={at} zoom={CORRIDOR_PICTURE_ZOOM} tileMax={corridorPictureTiles(detail)}
+        <CorridorPicture at={at} zoom={zoom} tileMax={corridorPictureTiles(detail)}
                          onFailed={() => fail("error")} onDrawn={() => setDrawn(true)}
                          onIdle={() => {
                            if (!idle && onTestbed()) console.log(`[corridor] ${JSON.stringify({ picture: detail, idle: at })}`);

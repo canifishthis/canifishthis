@@ -651,3 +651,48 @@ export function corridorFit(o: { held: readonly Corridor[]; adding: CorridorEsti
   return { thisSave, fits: !noPhone && !noRoom, line: noPhone ? W.noPhone : noRoom ? W.noRoom : W.fits, phone, phoneShare,
            phoneKey: phoneShare === null ? null : W.phoneShare(Math.max(1, Math.round(phoneShare * 100))), room };
 }
+
+/*
+ * (T1531 proposal, owner to pick; never merged) WHERE THE TWO PICTURES LOOK ON A WIDE RIVER. Today they look at the river
+ * line (`LOOK_KM` up the stretch) at `CORRIDOR_PICTURE_ZOOM`: on the Fraser at Lillooet that square is all brown water.
+ *   "bank"  the spot moves to the nearest bank of the water polygon it is in: half water, half shore
+ *   "fit"   the same spot, the zoom backed off until both banks are in the square (never below `FIT_MIN_ZOOM`)
+ * A spot in no water polygon (a creek drawn as a line, a lake's shore) is as today, for every look.
+ */
+export type SpotLook = "today" | "bank" | "fit";
+/** The water polygon around the spot, read from the atlas (`@app/map/corridors` `waterAround`): its edges, map borders cut */
+export interface WaterAround { readonly inside: boolean; readonly banks: readonly (readonly [LonLat, LonLat])[] }
+export interface PictureAim { readonly at: LonLat; readonly zoom: number }
+/** A picture's width on a 360 dp phone (two side by side) */
+export const PICTURE_DP = 150;
+export const FIT_MIN_ZOOM = 13;
+const M_PER_DEG = 111_320;
+
+export function pictureAim(look: SpotLook, spot: LonLat, water: WaterAround | null): PictureAim {
+  const today = { at: spot, zoom: CORRIDOR_PICTURE_ZOOM };
+  if (look === "today" || !water?.inside || !water.banks.length) return today;
+  const k = Math.cos((spot[1] * Math.PI) / 180);
+  const xy = (p: LonLat): [number, number] => [(p[0] - spot[0]) * k * M_PER_DEG, (p[1] - spot[1]) * M_PER_DEG];
+  const ll = (p: readonly [number, number]): LonLat => [spot[0] + p[0] / (k * M_PER_DEG), spot[1] + p[1] / M_PER_DEG];
+  let near: [number, number] | null = null, d1 = Infinity;
+  for (const [a, b] of water.banks) {
+    const A = xy(a), B = xy(b), dx = B[0] - A[0], dy = B[1] - A[1], L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, -(A[0] * dx + A[1] * dy) / L)) : 0;
+    const p: [number, number] = [A[0] + t * dx, A[1] + t * dy], d = Math.hypot(p[0], p[1]);
+    if (d < d1) { d1 = d; near = p; }
+  }
+  if (!near) return today;
+  if (look === "bank") return { at: ll(near), zoom: CORRIDOR_PICTURE_ZOOM };
+  // the far bank: along the line from the near bank through the spot
+  const u: [number, number] = d1 ? [-near[0] / d1, -near[1] / d1] : [1, 0];
+  let d2 = Infinity;
+  for (const [a, b] of water.banks) {
+    const A = xy(a), B = xy(b), ex = B[0] - A[0], ey = B[1] - A[1], den = u[0] * ey - u[1] * ex;
+    if (Math.abs(den) < 1e-12) continue;
+    const s = (A[0] * ey - A[1] * ex) / den, t = (A[0] * u[1] - A[1] * u[0]) / den;
+    if (s > 0 && t >= 0 && t <= 1) d2 = Math.min(d2, s);
+  }
+  const span = 2.4 * Math.max(d1, Number.isFinite(d2) ? d2 : d1);   // both banks, with room
+  const z = Math.log2((PICTURE_DP * 78_271.517 * k) / span);
+  return { at: spot, zoom: Math.max(FIT_MIN_ZOOM, Math.min(CORRIDOR_PICTURE_ZOOM, Math.floor(z * 4) / 4)) };
+}
