@@ -22,6 +22,13 @@ export function fitBadgeWidth(label: string, fontScale: number, extra = 0): numb
   const scale = Math.min(Math.max(fontScale || 1, 1), LABEL_SCALE);
   return labelMinWidth(longestWord(label), TYPE.pill, scale, BADGE_FRAME + extra);
 }
+/** (owner 2026-12-11, "B.C. SYNOPSIS" wider than its words on the web) the min width counts a narrow mark (a full stop, a comma, a space)
+ *  at a third of a capital's width, not a whole one: `labelMinWidth` priced "B.C. SYNOPSIS" three capitals too wide. Still an over-estimate. */
+const NARROW = /[.,:;' ]/g;
+function badgeMinWidth(label: string, scale: number): number {
+  const narrow = (label.match(NARROW) ?? []).length;
+  return labelMinWidth(label, TYPE.pill, scale, BADGE_FRAME) - Math.round(narrow * 0.4 * TYPE.pill.fontSize * scale);
+}
 const longestWord = (label: string) => label.split(" ").reduce((a, w) => (w.length > a.length ? w : a), "");
 
 export function Badge({ palette, look = "quiet", label, testID, textTestID, a11yLabel, fit }: {
@@ -41,7 +48,7 @@ export function Badge({ palette, look = "quiet", label, testID, textTestID, a11y
   return (
     <View testID={testID} accessibilityLabel={a11yLabel}
           style={{ flexShrink: fit ? 1 : 0, alignSelf: "flex-start", borderWidth: 1, borderColor: colour, borderRadius: palette.r.chip,
-                   paddingVertical: 2, paddingHorizontal: 6, minWidth: labelMinWidth(minLabel, TYPE.pill, scale, BADGE_FRAME) }}>
+                   paddingVertical: 2, paddingHorizontal: 6, minWidth: badgeMinWidth(minLabel, scale) }}>
       <Text testID={textTestID} {...(fit ? { maxFontSizeMultiplier: LABEL_SCALE } : LABEL_PROPS)} style={{ ...TYPE.pill, color: colour }}>{label}</Text>
     </View>
   );
