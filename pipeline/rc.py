@@ -12,7 +12,7 @@ file only orders them:
   site     deploy/staging/site-all.sh
   claim    ONE build number for both stores, above Play's and App Store Connect's live highest
            (pipeline/build_counter.py); `--no-asc-floor REASON` claims without asking App Store Connect, said
-  android  deploy/staging/build-apk.sh --play                     Play internal, staging data
+  android  deploy/staging/build-apk.sh --play                     Play internal, staging data (rc.2 on: --same-version)
   ios      deploy/staging/build-ios-testflight.sh --no-distribute  TestFlight internal, staging data
   notes    app/dist/rc/<rc>/what-to-test.txt: the feat / fix / perf subjects since the last v* tag, in plain words (no ticket
            ids, no commit prefixes), then set as the release notes of the Play INTERNAL track and the TestFlight build
@@ -161,6 +161,15 @@ def plan(dry: bool, py: str, no_asc_floor: str | None = None) -> dict[str, list[
     }
 
 
+def same_version(tag: str | None) -> list[str]:
+    """(T1493) rc.2 and later of a version keep app.json's version, which Play builds already read from rc.1: build-apk's
+    version check is told so, with the reason. rc.1 (a new version) and anything that is not an rc tag get no pass."""
+    m = re.fullmatch(r"v(\d+\.\d+\.\d+)-rc\.(\d+)", tag or "")
+    if m is None or int(m[2]) < 2:
+        return []
+    return [f"--same-version={m[0]}: a later rc of {m[1]} keeps the version Play builds read from rc.1"]
+
+
 def push_line(branch: str, fixed_log: bool) -> str:
     """The push every real rc owes at its end: build-apk's versionCode commit (and the feedback log fixedin changed)."""
     return (f"git push origin {branch}   (build-apk's versionCode commit"
@@ -223,7 +232,8 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
                 if number is None:
                     raise Stop(f"{step} needs the claimed build number: make rc FROM={step} BUILD_NUMBER=<n>")
                 env["BUILD_NUMBER"] = str(number)
-            if (code := runner(cmds[step], env)) != 0:
+            argv = cmds[step] + (same_version(tag) if step == "android" else [])
+            if (code := runner(argv, env)) != 0:
                 raise Stop(_stopped(step, code, number))
         elif step == "notes":
             rev, tag, rid = tagged
