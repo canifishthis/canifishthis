@@ -13,6 +13,8 @@ Source: T1501's open question, answered by the owner 2026-12-11.
 - [x] 2026-12-11 — T1501: on the Corridors layer at z12.5, what shows outside the saved corridor's outline (today:
   plain paper)? → "A: normal map outside (Recommended)". The Corridors layer keeps the Map layer's ground outside; the saved satellite
   shows only inside the outline. #837 merges with today's look; A comes in its own PR (this ticket).
+- [x] 2026-12-11 — Corridors outside the outline is beige, not the Map layer's green; OK? → "Needs the green woods".
+  Outside the saved outline must match the Map layer's ground; build it and show him before it ships.
 
 ## What is built
 
