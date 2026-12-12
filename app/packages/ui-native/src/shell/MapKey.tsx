@@ -23,7 +23,7 @@
  * Android cannot be hit outside its own bounds).
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import { KEY_WORD_MIN_WIDTH, MAP_KEY } from "@app/core";
 import { useBackLayer } from "@app/ui";
 import { useHeldStep } from "../heldMap";
@@ -32,6 +32,7 @@ import { Text } from "../Text";
 import { LegendRows } from "../Chrome";
 import { LABEL_PROPS, LEGEND_TEXT, TYPE } from "../type";
 import { MAP_EDGE, SPACE, type Palette } from "../theme";
+import { useKeyMax } from "./FootLine";
 
 /** room kept clear at the right for the map's rail (locate, layers, Trout | Salmon), px */
 export const RAIL_CLEAR = 76;
@@ -92,13 +93,26 @@ export function MapKeyCard({ palette, rows = [], groups, lines }: {
   lines?: ReactNode;
 }) {
   const { width } = useWindowDimensions();
-  return (
-    <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label}
-          style={{ backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box, padding: SPACE.s3,
-                   rowGap: SPACE.s2, maxWidth: Math.max(200, width - RAIL_CLEAR - KEY_EDGE), ...palette.lift }}>
+  // (T1532) the foot's room for the card (`keyCardMax`): past it the card keeps its frame and scrolls inside, so the words stay whole
+  // and the credits row over it stays under the top controls
+  const max = useKeyMax();
+  const body = (
+    <>
       {rows.length > 0 && <LegendRows rows={rows.filter((r) => r.length > 0)} />}
       {groups}
       {lines != null && <View testID="map-key-lines" style={{ rowGap: 6 }}>{lines}</View>}
+    </>
+  );
+  const frame = { backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box,
+                  maxWidth: Math.max(200, width - RAIL_CLEAR - KEY_EDGE), ...palette.lift } as const;
+  if (max === undefined) {
+    return <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label} style={{ ...frame, padding: SPACE.s3, rowGap: SPACE.s2 }}>{body}</View>;
+  }
+  return (
+    <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label} style={{ ...frame, maxHeight: max }}>
+      <ScrollView testID="map-key-scroll" style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: SPACE.s3, rowGap: SPACE.s2 }}>
+        {body}
+      </ScrollView>
     </View>
   );
 }

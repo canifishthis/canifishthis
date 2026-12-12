@@ -15,7 +15,7 @@ import { CornerStrip, MAP_CELL } from "../CornerStrip";
 import { LegendStrip } from "../Chrome";
 import { onSatellite, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
-import { FootLine } from "./FootLine";
+import { FootLine, KeyOver } from "./FootLine";
 import { ForecastRow, TemperatureRow } from "./ForecastRow";
 import { ConditionsKeyGroups, type ConditionsKeyFor } from "./ConditionsKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
@@ -83,9 +83,11 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
                   <CorridorKeyGroup palette={palette} corridors={col.corridors} />
                 </>} />
     : undefined;
+  // (T1534 A) the day tiles stand over the docked bar, and the open key over them
   return (
     <>
-      <FootLine onHeight={onLine} card={card}>
+      <KeyOver card={card}><ConditionsBar col={col} palette={drawnPalette} theme={theme} /></KeyOver>
+      <FootLine onHeight={onLine} palette={palette}>
         {/* (T1408) the Key chip is the line's FIRST cell on every map: the same place, the same three colours */}
         {keyed && <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} lead={leadColours(palette, theme, f)} />}
         <CornerStrip palette={palette} testID="conditions-show" label={P.label} radio cellHeight={MAP_CELL} tight={phone}
@@ -97,7 +99,6 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
                                                          if (next.horizon !== at.horizon) col.pickDay(next.horizon);
                                                        } }))} />
       </FootLine>
-      <ConditionsBar col={col} palette={drawnPalette} theme={theme} />
     </>
   );
 }

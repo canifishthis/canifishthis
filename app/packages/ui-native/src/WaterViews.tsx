@@ -358,17 +358,17 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
           {section !== null && factsRead.state === "failed" && (
             <ErrorState palette={palette} size="small" message={INFO_CARD_WORDS.factsFailed} testID="info-facts-failed" />
           )}
-          {/* (T1354) a caption with no tiles (a water whose one access fact is a possibly private point) is still said */}
-          {section !== null && (tileCells.length > 0 || answers?.caption) && (
-            <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={tilesCaption} palette={palette} />
-          )}
-          {/* (T1332 U-map) a stream's 220 px map card: the reach line, "Along the river", the key; nothing until it is read, and
+          {/* (T1536 A, owner 2026-12-11) right under the map, before the tiles: the numbers on the map are read first. (T1332 U-map) a stream's card: how far fish swim up, "Along the river", the key; nothing until it is read, and
               a stream with nothing to say has none (AGENTS 32). A failed read is said in its place, never the page */}
           {section !== null && streamMap.state === "ready" && streamMap.value && (
             <StreamMapCard model={streamMap.value} tiles={tiles} theme={theme ?? "light"} palette={palette} basemap={basemap} noMap={streamPinned} />
           )}
           {section !== null && streamMap.state === "failed" && (
             <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.streamFailed} testID="stream-map-failed" />
+          )}
+          {/* (T1354) a caption with no tiles (a water whose one access fact is a possibly private point) is still said */}
+          {section !== null && (tileCells.length > 0 || answers?.caption) && (
+            <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={tilesCaption} palette={palette} />
           )}
           {section !== null && fish && <FishSeenSection fish={fish} fishImages={fishImages} palette={palette} />}
           {section !== null && (

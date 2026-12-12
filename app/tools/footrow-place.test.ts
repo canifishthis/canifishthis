@@ -61,7 +61,8 @@ describe("(T1464) the row over the foot, the scale at the top", () => {
     const G = GEOMETRY, ui = (p: string) => readFileSync(new URL(`../packages/ui-native/src/${p}`, import.meta.url), "utf8");
     expect(ui("MapScreen.tsx")).toContain("top: insetTop + MAP_GEOMETRY.cornerTop");
     expect(ui("MapScreen.tsx")).toContain("gap: MAP_GEOMETRY.cornerGap");
-    expect(ui("MapScreen.tsx")).toMatch(/onLayout=\{\(e\) => setCornerHeight\(Math\.round\(e\.nativeEvent\.layout\.height\)\)\}/);
+    // (T1532) the corner's measured height goes to the map (the scale) and to the shell (the credits' ceiling)
+    expect(ui("MapScreen.tsx")).toMatch(/onLayout=\{\(e\) => \{ const h = Math\.round\(e\.nativeEvent\.layout\.height\); setCornerHeight\(h\); tellTop\?\.\("corner", h\); \}\}/);
     expect(ui("MapScreen.tsx")).toContain("cornerHeight={cornerHeight}");
     expect(ui("CornerStrip.tsx")).toContain("MAP_CELL = MAP_GEOMETRY.dayChip - 2");
     expect(read("native/PhoneMap.tsx")).toContain("cornerHeight={cornerHeight}");

@@ -32,4 +32,4 @@ export { requestMapZoom } from "./zoom-request";
 export { MapLayerContext } from "./map-layer";
 export { MapLab } from "./MapLab";
 export { LAB_ON } from "./lab";
-export { footRow, mapChrome, scaleAt, GEOMETRY as MAP_GEOMETRY } from "./chrome";
+export { creditsRowHeight, footRow, mapChrome, scaleAt, scaleFoot, smallKeyBottom, GEOMETRY as MAP_GEOMETRY } from "./chrome";

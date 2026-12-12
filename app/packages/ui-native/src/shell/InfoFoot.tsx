@@ -7,10 +7,9 @@
  * `MapKeyChip` in the floating line opens (`InfoKey.tsx`), as on the Rules tab. What stays here is the controls: the picker, the species
  * chips and the date slider (Runs), and the fault line.
  */
-import { depthWaitAria, infoFootRoom, INFO_PICKER, infoSegments, LAYER_WORDS, NO_INFO_FOOT_HEIGHTS, RUN_WORDS, slotsFor, withFootHeight,
-         type InfoFootHeights, type InfoSegment } from "@app/core";
+import { depthWaitAria, INFO_PICKER, infoSegments, LAYER_WORDS, RUN_WORDS, slotsFor, type InfoSegment } from "@app/core";
 import { useMemo, useState } from "react";
-import { View, type LayoutChangeEvent } from "react-native";
+import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { tabsAsRail, useLayoutClass } from "@app/ui";
@@ -22,7 +21,7 @@ import { useCoachTarget } from "../CoachMarks";
 import { LABEL_SCALE, LEGEND_TEXT, TYPE } from "../type";
 import { MAP_EDGE, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
-import { FootLine } from "./FootLine";
+import { FootLine, KeyOver } from "./FootLine";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
 import { infoLead } from "./keyLead";
@@ -110,17 +109,7 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
   const choose = (k: InfoSegment) => col.chooseInfo(k);
   const key = useMapKey(!phone);
   const held = useHeldStep() !== null;   // (T1386) the paused card hides the fish buttons (the species)
-  // (T1301 A) the heights of the two feet as laid out: the room both keep
-  const [seen, setSeen] = useState<InfoFootHeights>(NO_INFO_FOOT_HEIGHTS);
-  const heard = (which: keyof InfoFootHeights) => (e: LayoutChangeEvent) => {
-    const h = e.nativeEvent.layout.height;
-    setSeen((s) => withFootHeight(s, which, h));
-  };
-  return (
-    <>
-      {segments.length > 0 && (
-        <FootLine onHeight={onLine}
-                  card={key.open ? <MapKeyCard palette={palette}
+  const keyCard = key.open ? <MapKeyCard palette={palette}
                                                groups={<>
                                                  {picked === "depth" ? <DepthKeyGroups col={col} palette={palette} theme={theme} />
                                                                      : <RunsKeyGroups theme={theme} palette={palette} />}
@@ -128,7 +117,25 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
                                                  {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
                                                  {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
                                                  <CorridorKeyGroup palette={palette} corridors={col.corridors} />
-                                               </>} /> : undefined}>
+                                               </>} /> : undefined;
+  // (T1534 A) the Runs card and a fault line stand over the docked bar, and the open key over them: the bar never moves on a switch to
+  // Depth (whose foot is the bar alone), so no room is held for the Runs card any more (T1301)
+  return (
+    <>
+      <KeyOver card={keyCard}>
+        {wait === "load-failed" && (
+          <View style={{ backgroundColor: palette.card, paddingHorizontal: MAP_EDGE, paddingVertical: 4 }}>
+            <Text testID="info-depth-fault" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>
+          </View>
+        )}
+        <View testID="info-foot-body" style={{ backgroundColor: picked === "runs" && !held ? palette.card : undefined }}>
+          <View testID={`info-foot-${picked}`}>
+            {picked === "runs" && !held && <RunsLegend col={col} palette={palette} theme={theme} fishImages={fishImages} />}
+          </View>
+        </View>
+      </KeyOver>
+      {segments.length > 0 && (
+        <FootLine onHeight={onLine} palette={palette}>
           <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle}
                       lead={infoLead(picked, col, palette, theme)} />
           {segments.length === 1 && !wait
@@ -150,20 +157,6 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
                            ]} />}
         </FootLine>
       )}
-      {wait === "load-failed" && (
-        <View style={{ backgroundColor: palette.card, paddingHorizontal: MAP_EDGE, paddingVertical: 4 }}>
-          <Text testID="info-depth-fault" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>
-        </View>
-      )}
-      {/* (T1301 A) the foot under the picker keeps the room the Runs foot (species, slider) took once it was seen, so the picker does not
-          move on a switch to Depth, whose foot is the line alone now that its key is in the card (T1401). (T1401) That room is the
-          Runs foot's own card: under Depth it holds nothing, so it is clear (the map shows through, down to the tab bar) and takes no press. */}
-      <View testID="info-foot-body" pointerEvents={picked === "runs" ? "auto" : "none"}
-            style={{ minHeight: infoFootRoom(seen), backgroundColor: phone && picked === "runs" ? palette.card : undefined }}>
-        <View testID={`info-foot-${picked}`} onLayout={heard(picked)}>
-          {picked === "runs" && !held && <RunsLegend col={col} palette={palette} theme={theme} fishImages={fishImages} />}
-        </View>
-      </View>
     </>
   );
 }

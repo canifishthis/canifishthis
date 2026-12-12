@@ -76,12 +76,12 @@ describe("(T1401) the scale's words are 12 px, the floor, on both maps", () => {
 });
 
 describe("(T1431, T1464) the credit words and the scale on one grid; + / − for wide windows only", () => {
-  it("both maps hand MapCredits the row at the map's foot, under the foot line (footRow(0, ...), T1497), and the web its nav rail's insetLeft", () => {
+  it("both maps hand MapCredits the row at the map's foot, raised over the foot's cards (footRow(creditsBottom, ...), T1497, T1532), and the web its nav rail's insetLeft", () => {
     expect(web).toContain("row={row}");
     expect(native).toContain("row={row}");
     expect(web).toContain("insetLeft={insetLeft}");
-    expect(web).toContain("footRow(0, NO_ENGINE_CREDITS.logo, { width: mapWidth - insetLeft, badge: badgeShown(basemap), small: !!(creditsChip || cornerButton) })");
-    expect(native).toContain("footRow(0, MAPBOX_CREDITS.logo, { width: windowWidth, badge: badgeShown(basemap), small: !!(creditsChip || cornerButton) })");
+    expect(web).toContain("footRow(creditsBottom, NO_ENGINE_CREDITS.logo, { width: mapWidth - insetLeft, badge: badgeShown(basemap), small: !!cornerButton, corner: !!(bare && creditsChip) })");
+    expect(native).toContain("footRow(creditsBottom, MAPBOX_CREDITS.logo, { width: windowWidth, badge: badgeShown(basemap), small: !!cornerButton, corner: !!(bare && creditsChip) })");
     // (T1464) the credit words are bare at the foot's right on both: the web's in core's `WEB_CREDIT_LINE_WORDS`, the phone's `mapCreditLine`
     expect(web).toContain("words={printedCreditWeb()}");
     expect(native).toContain("words={printedCredit(basemap)}");

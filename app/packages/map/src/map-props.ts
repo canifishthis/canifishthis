@@ -131,7 +131,8 @@ export interface MapProps {
    * (the Info card's pinned lake map) credits them behind the same button as every other map, never in a written line.
    */
   creditsChip?: boolean;
-  /** (T1464) the screen puts its own 44 px button (the water Map view's ⤢) at the map's right foot: the credit words end before it, as on a `creditsChip` map */
+  /** (T1464) the screen puts its own 44 px button at the map's right foot: the credit words end before it. (T1532) A `creditsChip` map has no such button
+   *  since T1507 dropped the ⤢: its words stand `MAP_EDGE` from the corner like every map's. */
   cornerButton?: boolean;
   /**
    * The zoom buttons, even on a `bare` map. For a small map a reader is invited to EXPLORE
@@ -443,6 +444,12 @@ export interface MapProps {
    * (T1497) The credits row is NOT lifted by it: it stands under the foot line, at the map's own foot. The map's size and camera never move. 0 when absent.
    */
   insetBottom?: number;
+  /**
+   * (T1532) How much of the map's bottom is covered UNDER the foot line (the Facts runs card, the Conditions day tiles), in px: the
+   * credits row (the logo, Esri's badge, the words or their "i") stands that far up, so a card at the map's foot never covers it.
+   * 0 when absent (nothing under the line, or no line: the row stands at the map's own foot).
+   */
+  creditsBottom?: number;
   /**
    * (T1212, owner 2026-11-26: "definitely drop +/-") The browse map's + / − (MapLibre's NavigationControl, top-right): false
    * on a phone-wide window, which zooms by pinch and double tap; wide windows keep them. Web only (the phone app's map

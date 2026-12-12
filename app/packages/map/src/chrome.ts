@@ -6,7 +6,8 @@
  * without either typing a value — `palette` in @app/ui-native and MapLibre's own controls
  * below are built from here.
  */
-import { GEOMETRY } from "./geometry";
+import { GEOMETRY, SCALE_RULER } from "./geometry";
+import { TEXT_GROWTH_CAP } from "./textCap";
 import { resolveTheme } from "./style";
 import type { MapChrome } from "./map-props";
 
@@ -118,16 +119,29 @@ export interface FootRowOpts {
   readonly width?: number;
   /** is Esri's badge drawn (satellite with a provider that asks for one)? Absent: no */
   readonly badge?: boolean;
-  /** (T1464) a small map in a card (`creditsChip`): its own 44 px button (the ⤢ of a water's map) stands at the right foot, so the words end before it */
+  /** (T1464) the screen's own 44 px button stands at the map's right foot (MapProps.cornerButton), so the words end before it. (T1532) Not a
+   *  small map as such: since T1507 dropped its ⤢, a small map's words stand `right` (MAP_EDGE) from the corner like every map's. */
   readonly small?: boolean;
+  /** (T1532, owner 2026-12-11 "not in the corner ... it looks goofy") a small map with no foot line under it (`creditsChip`): the row's
+   *  middle line stands so the 28 px credits mark is `right` (MAP_EDGE) up from the bottom as it is in from the side */
+  readonly corner?: boolean;
+}
+/**
+ * (T1536 A, owner 2026-12-11 "move the Mapbox logo clear of the Key button") A SMALL MAP'S KEY BUTTON stands just over its credits row
+ * (`corner`), so the logo, the words and the "i" are never under it: dp from the map's bottom to the button's bottom. The same on both
+ * engines (the row is a logo's height whether or not the engine draws one).
+ */
+export function smallKeyBottom(): number {
+  const row = footRow(0, true, { corner: true });
+  return Math.round(row.foot + MAPBOX_LOGO.height + GEOMETRY.gap);
 }
 export function footRow(insetBottom: number, engineLogo: boolean, opts: FootRowOpts = {}): FootRow {
-  const { width = Infinity, badge = false, small = false } = opts;
-  const key = `${insetBottom}|${engineLogo}|${width}|${badge}|${small}`;
+  const { width = Infinity, badge = false, small = false, corner = false } = opts;
+  const key = `${insetBottom}|${engineLogo}|${width}|${badge}|${small}|${corner}`;
   let row = ROWS.get(key);
   if (!row) {
     const G = GEOMETRY;
-    const foot = insetBottom + G.rowBottom;
+    const foot = insetBottom + (corner ? G.right + G.chip / 2 - MAPBOX_LOGO.height / 2 : G.rowBottom);
     const mid = foot + MAPBOX_LOGO.height / 2;                  // the row's middle line: the logo's centre
     const wordsRight = small ? G.cornerButton : G.right;
     const afterLogo = G.scaleLeft + (engineLogo ? MAPBOX_LOGO.width + G.buttonGap : 0);
@@ -159,6 +173,20 @@ export function footRow(insetBottom: number, engineLogo: boolean, opts: FootRowO
 export function scaleAt(insetTop: number, cornerHeight: number = GEOMETRY.dayChip): { left: number; top: number } {
   const under = cornerHeight > 0 ? cornerHeight + GEOMETRY.cornerGap : 0;
   return { left: GEOMETRY.scaleLeft, top: insetTop + GEOMETRY.cornerTop + under };
+}
+
+/**
+ * (T1532, the logo on the scale bar at text 1.3) WHERE THE SCALE ENDS: dp from the map's top to the foot of its ruler, at the reader's text
+ * size (the label grows with it, to `TEXT_GROWTH_CAP`; the web's is 1). Nothing at the map's foot (the credits row, the open key) rises
+ * past it (`creditsCeiling`).
+ */
+export function scaleFoot(insetTop: number, cornerHeight: number | undefined, fontScale = 1): number {
+  const grow = Math.min(Math.max(fontScale || 1, 1), TEXT_GROWTH_CAP);
+  return Math.ceil(scaleAt(insetTop, cornerHeight).top + SCALE_RULER.line * grow + SCALE_RULER.above + SCALE_RULER.tick);
+}
+/** (T1532) the credits row's height over its bottom (`footRow`'s foot, then the logo's height): the same on both engines */
+export function creditsRowHeight(): number {
+  return Math.ceil(footRow(0, true).foot + MAPBOX_LOGO.height);
 }
 
 /** (T275) The scale control: one line, `false` drops it, web and native. */

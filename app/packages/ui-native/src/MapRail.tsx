@@ -9,7 +9,7 @@
  */
 import { MAP_RAIL, MY_LOCATION, ZOOM_BUTTONS_WORDS } from "@app/core";
 import { requestMapZoom } from "@app/map";
-import { useRef } from "react";
+import { useContext, useEffect, useRef } from "react";
 import { Platform, View, type HostInstance } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
@@ -20,6 +20,7 @@ import { hitProps } from "./regs/hit";
 import { useCoachRefs } from "./CoachMarks";
 import { useLayoutClass, useZoomButtonsSetting, type LayoutClass } from "@app/ui";
 import { OpenSettings } from "./OpenSettings";
+import { MapTopContext } from "./shell/FootLine";
 
 /** One button of the stack: 44 px square (T258, owner 2026-10-29: grown from 40 so the web reaches the 44 target as drawn). */
 const SIZE = 44;
@@ -71,6 +72,11 @@ export function MapRail({ palette, onLayers, top = 0, me }: {
   const underZoom = Platform.select({ web: true, default: false }) && wide;
   // (T1214) the "Zoom buttons" switch: + / − at the TOP of the rail on a phone-wide window (wide ones have MapLibre's own stack)
   const column = useRef<HostInstance>(null);
+  // (T1532) the rail says its foot to the shell: the map's credits row stays under it (`creditsCeiling`); gone, 0
+  const tellTop = useContext(MapTopContext);
+  const told = useRef(tellTop);
+  told.current = tellTop;
+  useEffect(() => () => told.current?.("rail", 0), []);
   /** where the press is in the window: the map under it is the one that zooms (`@app/map` `requestMapZoom`) */
   const zoomBy = (dir: 1 | -1) => column.current?.measureInWindow((x, y, w, h) => { void requestMapZoom(dir, { x: x + w / 2, y: y + h / 2 }); });
   // (T1292) only where the web's own stack is drawn: a phone app on a tablet-wide window has none, so the switch holds there
@@ -78,6 +84,7 @@ export function MapRail({ palette, onLayers, top = 0, me }: {
   if (buttons.length === 0 && !zoomOn) return null;
   return (
     <View ref={column} testID="map-rail-column" pointerEvents="box-none"
+          onLayout={(e) => tellTop?.("rail", Math.ceil(e.nativeEvent.layout.y + e.nativeEvent.layout.height))}
           style={{ position: "absolute", right: underZoom ? RAIL_RIGHT_ZOOM : RAIL_RIGHT, top: top + (underZoom ? RAIL_BELOW_ZOOM : RAIL_BELOW),
                    alignItems: "flex-end", gap: 8 }}>
     {zoomOn && (

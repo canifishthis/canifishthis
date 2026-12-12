@@ -108,12 +108,12 @@ describe("(T1332 U-map) a stream's map card", () => {
   const BOX = [-124.6, 49.2, -124.26, 49.33] as const;
   const model = () => ({ stem: null, box: BOX, key: "2855:7",
                          view: streamMapView(RIVER_FACTS, { stem: null, lakeName: () => null })! });
-  it("right after the tiles, before the fish; no Open on the Info map row", async () => {
+  it("(T1536 A) right under the map, before the tiles and the fish; no Open on the Info map row", async () => {
     held.stream = { state: "ready", value: model(), error: null };
     mount("stream", null, RIVER_FACTS);
     const card = await screen.findByTestId("stream-map-card");
     const tiles = screen.getByTestId("info-tiles");
-    expect(tiles.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tiles.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     expect(card.compareDocumentPosition(screen.getByTestId("info-fish")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByTestId("stream-map-card-open")).toBeNull();
   });
