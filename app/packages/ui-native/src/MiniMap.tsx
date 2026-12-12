@@ -8,12 +8,14 @@
  * screen it sits under.
  */
 import type { SectionKey } from "@app/core";
+import { useCallback } from "react";
 import { Platform, View, type GestureResponderEvent } from "react-native";
 import { Text } from "./Text";
 import { useHeldStep } from "./heldMap";
 import { PausedMap } from "./PausedMap";
 import { Map, type Camera, type MapProps, type TileEndpoints } from "@app/map";
 import { mapError } from "@app/ui";
+import { openProbe } from "@app/data";
 import { TYPE } from "./type";
 import { useSwipeShield } from "./ViewSwipe";
 import { usePaneMap } from "./shell/paneReveal";
@@ -75,7 +77,10 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
   const scrollHold = usePageScrollHold();
   const shield = { ...swipeShield, onTouchStart: (e: GestureResponderEvent) => { swipeShield.onTouchStart?.(); scrollHold.onTouchStart?.(e); } };
   // (T508) in a held pane (a water's Conditions view opened over the map), the pane waits for this map to draw
-  const onDrawn = usePaneMap();
+  const heldDrawn = usePaneMap();
+  // (T1535) test bed only: each time the map says it drew, on the device clock
+  const onDrawn = useCallback(() => { openProbe.drawn(); heldDrawn?.(); }, [heldDrawn]);
+  const drawnProp = heldDrawn && openProbe.on() ? onDrawn : heldDrawn;
   // (T1386) the owner's Mapbox switch: the paused card where the map would be
   const held = useHeldStep();
   return (
@@ -84,7 +89,7 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
       {held ? <PausedMap palette={palette} step={held} compact /> : <Map at={at} theme={theme} view={view} initial={camera} standing={standing}
            highlight={highlight} marker={marker} pins={pins} bare={bare} groups={groups}
            basemap={basemap} trace={trace} zoomControls={zoomControls} waterLine={waterLine} modes={modes} lakes={lakes} creditsChip={creditsChip} info={info}
-           onDrawn={onDrawn} onError={onError} lockTo={lockTo} veil={veil} />}
+           onDrawn={drawnProp} onError={onError} lockTo={lockTo} veil={veil} />}
       {hint && (
         <View style={{ position: "absolute", left: 12, bottom: 12, borderRadius: palette.r.pill,
                        paddingVertical: 7, paddingHorizontal: 13,

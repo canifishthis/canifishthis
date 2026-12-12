@@ -8,7 +8,7 @@
  * The map renderer is replaced by a line saying what it was handed (no WebGL in jsdom).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Text, View } from "react-native";
 import { decodeLakeFacts, factsMapFrame, infoMapLock, type LakeFacts } from "@app/core";
 import { STYLE_META } from "@app/map";
@@ -205,5 +205,31 @@ describe("(T1332 review) the pinned map names only groups the style lets a scree
   it("every group it sets is toggleable (a fixed one is refused and reported, and hides nothing)", () => {
     const toggleable = new Set(STYLE_META.groups.filter((g) => g.toggleable).map((g) => g.id));
     expect(Object.keys(DEPTH_CARD_GROUPS).filter((g) => !toggleable.has(g))).toEqual([]);
+  });
+});
+
+describe("(T1506, T1535) a charted lake's map keeps its place from the first frame", () => {
+  it("stands a plain box of the map's height where the map will be until the lake's box is read, then the map takes its place", async () => {
+    let give: (b: typeof BOX) => void = () => undefined;
+    const slow = { ...source("lake", [12]), waterBox: () => new Promise<typeof BOX>((r) => { give = r; }) };
+    mount(slow as never);
+    const space = await screen.findByTestId("info-depth-map-space");
+    expect(screen.queryByTestId("info-depth-map")).toBeNull();
+    expect(space.getAttribute("style") ?? "").toContain("168");
+    give(BOX);
+    expect(await screen.findByTestId("info-depth-map")).toBeTruthy();
+    expect(screen.queryByTestId("info-depth-map-space")).toBeNull();
+  });
+  it("a box read that ends with no box leaves no spinner standing", async () => {
+    const none = { ...source("lake", [12]), waterBox: async () => null };
+    mount(none as never);
+    await screen.findByTestId("info-depth");        // the chart's section is drawn: the lake file and the sheet are in
+    await waitFor(() => expect(screen.queryByTestId("info-depth-map-space")).toBeNull());
+    expect(screen.queryByTestId("info-depth-map")).toBeNull();
+  });
+  it("a lake with no chart has no space held", async () => {
+    mount(source("lake", [99]), { lakes: { file: "ready", facts: FACTS } });
+    await screen.findByTestId("info-runs-failed");   // the page is drawn (its runs line says so) before the absence is asserted
+    expect(screen.queryByTestId("info-depth-map-space")).toBeNull();
   });
 });
