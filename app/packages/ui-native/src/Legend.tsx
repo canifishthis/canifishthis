@@ -37,7 +37,10 @@ export function LegendRow({ palette, swatch, children, testID }: { palette: Pale
       {/* (T1533) the words take their own width and wrap only at the card's edge: `flex: 1` (a zero basis) measured them at width 0 inside the
           map key card, which is as wide as its rows, so on the phone (Yoga) each word went on its own line and the card came out
           shorter than its rows (the Facts and Conditions keys; the Rules key's rows are `LegendRows`, never `flex: 1`) */}
-      <Text style={{ ...typeAt("small", LEGEND_TEXT), color: palette.ink, flexShrink: 1 }}>{children}</Text>
+      {/* (owner 2026-12-11 "Very low" on two lines) Android's default high-quality line breaker can need a few px more than the width
+          the row was measured at (measured on the Mapbox phone: "Very low" given 167 px wrapped at text 1; at 1.3 its second word was
+          cut; the card had room). The simple breaker breaks where the measure said, so a row wraps only at the card's edge. Android only. */}
+      <Text textBreakStrategy="simple" style={{ ...typeAt("small", LEGEND_TEXT), color: palette.ink, flexShrink: 1 }}>{children}</Text>
     </View>
   );
 }
