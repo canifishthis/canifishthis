@@ -77,15 +77,26 @@ def _words(x) -> bool:
     return isinstance(x, str) or (isinstance(x, list) and all(isinstance(y, str) for y in x))
 
 
+#: (T1530 N6) value types `law` returns as they are (no dict or list inside to strip): handed back without a call
+_LEAF = frozenset({str, int, float, bool, type(None), tuple, bytes})
+
+
 def law(v, text_keys: frozenset):
     """`v` without its words: every dict key in `text_keys` (the changed-answers list's `TEXT_KEYS`, the leaves it
     calls "wording only") left out, at any depth — WHEN ITS VALUE IS WORDS (`_words`). A key of that name holding data
     is kept: the licence frame's `requirements[].when` / `documents[].when` are {act, species, lengths, on}, rule data
-    under a word-like name, and a stamp asked for another fish is a change."""
+    under a word-like name, and a stamp asked for another fish is a change.
+
+    (T1530 N6) A leaf (`_LEAF`: exactly those types, never a subclass) is taken as it is rather than through a call, and a
+    list of leaves only is copied whole: 209 M calls over a release's frames, most of them on the ints of long lists.
+    The same value, key order and all (`test_water_digests.test_law_fast_paths_equal_the_plain_walk`)."""
     if isinstance(v, dict):
-        return {k: law(x, text_keys) for k, x in v.items() if not (k in text_keys and _words(x))}
+        return {k: (x if type(x) in _LEAF else law(x, text_keys)) for k, x in v.items()
+                if not (k in text_keys and _words(x))}
     if isinstance(v, list):
-        return [law(x, text_keys) for x in v]
+        if _LEAF.issuperset(map(type, v)):
+            return list(v)
+        return [x if type(x) in _LEAF else law(x, text_keys) for x in v]
     return v
 
 

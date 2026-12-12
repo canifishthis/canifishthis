@@ -220,9 +220,27 @@ def _frozen(row: dict, drop: tuple[str, ...]) -> tuple:
     return tuple(sorted((k, json.dumps(v, sort_keys=True)) for k, v in row.items() if k not in drop))
 
 
-def signatures(reach_dir: Path, build_dir: Path, graph, wanted: set[str]) -> dict[str, tuple]:
+def rule_hits(reach_dir: Path, wanted) -> list | None:
+    """(T1530) One read of the run's bindings for `signatures` and `own_closures`: (entry, rule, the rule's sections in
+    `wanted`, its tributary ones among them) for each bound rule reaching `wanted`, in file order; None for a pre-T73
+    run (each reads its rows itself)."""
+    from pipeline.atlas.reach.io import iter_rule_groups, rule_section_file
+    rs = rule_section_file(reach_dir)
+    if not Path(rs).name.endswith(".gz"):
+        return None
+    want = wanted if isinstance(wanted, (set, frozenset)) else set(wanted)
+    out = []
+    for eid, rid, secs, trib in iter_rule_groups(rs):
+        hit = want.intersection(secs)
+        if hit:
+            out.append((eid, rid, frozenset(hit), trib & hit))
+    return out
+
+
+def signatures(reach_dir: Path, build_dir: Path, graph, wanted: set[str], hits: list | None = None) -> dict[str, tuple]:
     """{section: what binds it} for `wanted`, from the reach run the bundle is built from (`reach_dir`) and the
-    atlas's own facts of the piece: every row of every per-section table, as found (nothing read is interpreted)."""
+    atlas's own facts of the piece: every row of every per-section table, as found (nothing read is interpreted).
+    (T1530) `hits`: `rule_hits` of a superset of `wanted`, read once for this and `own_closures`."""
     from pipeline.atlas.reach import dfo_salmon
     from pipeline.atlas.reach.io import (CARRIED_TABLE, OUTSIDE_TABLE, STEELHEAD_TABLE, TIDAL_TABLE, iter_rule_groups,
                                          iter_rule_sections, iter_table, rule_section_file)
@@ -231,7 +249,11 @@ def signatures(reach_dir: Path, build_dir: Path, graph, wanted: set[str]) -> dic
     got: dict[str, dict[str, set]] = defaultdict(lambda: defaultdict(set))
     want = wanted if isinstance(wanted, (set, frozenset)) else set(wanted)
     rs = rule_section_file(reach_dir)
-    if Path(rs).name.endswith(".gz"):
+    if hits is not None:
+        for eid, rid, hit, trib in hits:
+            for s in want.intersection(hit):
+                got[s]["rules"].add((eid, rid, "trib" if s in trib else "reach"))
+    elif Path(rs).name.endswith(".gz"):
         for eid, rid, secs, trib in iter_rule_groups(rs):   # T1493 s13: a rule at a time
             for s in want.intersection(secs):
                 got[s]["rules"].add((eid, rid, "trib" if s in trib else "reach"))
@@ -299,10 +321,12 @@ def is_own_closure(rule: dict) -> bool:
     return closure_grade(rule) == "full" and not region_wide(rule)
 
 
-def own_closures(reach_dir: Path, wanted: set[str], corpus: dict | None = None) -> frozenset[str]:
+def own_closures(reach_dir: Path, wanted: set[str], corpus: dict | None = None,
+                 hits: list | None = None) -> frozenset[str]:
     """The pieces of `wanted` that carry their own closure: bound by a rule `is_own_closure` says is one (the rule as the
     corpus prints it; every entry used is held to the reach run's `entry_digests`, so it is the rule the run bound), or
-    by a closed DFO place (a row the run types with a `closure`, AGENTS 68)."""
+    by a closed DFO place (a row the run types with a `closure`, AGENTS 68). (T1530) `hits`: `rule_hits` of a superset
+    of `wanted`."""
     from pipeline.atlas.reach import dfo_salmon
     from pipeline.atlas.reach.io import iter_rule_groups, rule_section_file
     from pipeline.regs.parsing.io import entry_digest, read_all_entries
@@ -314,7 +338,9 @@ def own_closures(reach_dir: Path, wanted: set[str], corpus: dict | None = None) 
             rule_of[(eid, r["rule_id"])] = r
     out, checked = set(), set()
     want = wanted if isinstance(wanted, (set, frozenset)) else set(wanted)
-    for eid, rid, secs, _trib in iter_rule_groups(rule_section_file(reach_dir)):   # T1493 s13: a rule at a time
+    groups = ((e, r, h, t) for e, r, h, t in hits) if hits is not None else \
+        iter_rule_groups(rule_section_file(reach_dir))                         # T1493 s13: a rule at a time
+    for eid, rid, secs, _trib in groups:
         hit = want.intersection(secs)
         if not hit:
             continue

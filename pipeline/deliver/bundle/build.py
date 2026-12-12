@@ -501,9 +501,28 @@ class _Laps:
         self._t = t
 
 
+def _cancels_forks(fn):
+    """(T1530 P2) `fn(..., _forks=[...])`, and a phase still running in a forked child when it fails is cancelled
+    (killed and reaped, `forked_tables.ForkedTables.cancel`): no child outlives a failed build."""
+    import functools
+
+    @functools.wraps(fn)
+    def run(*args, **kw):
+        forks: list = []
+        try:
+            return fn(*args, _forks=forks, **kw)
+        except BaseException:
+            for f in forks:
+                f.cancel()
+            raise
+    return run
+
+
+@_cancels_forks
 def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
           reaches: Path | None = None, entries: Path | None = None, tiles: Path | None = None,
-          clim: Path | None = None, dfo_typed: Path | None = None, dfo_cache: Path | None = None) -> Path:
+          clim: Path | None = None, dfo_typed: Path | None = None, dfo_cache: Path | None = None,
+          _forks: list | None = None) -> Path:
     """Write the bundle. Returns the path written.
 
     The fetched and fed inputs default to the live ones and each may be named instead (T667 slice 8: the mini release
@@ -624,12 +643,23 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     _lap("geometries.pkl load")
     _place_water(db, build_dir, places, registry_items, geoms, cov)
     _lap("place water")
-    _gauge_tables.write(db, build_dir, data_dir, registry_items, graph, geoms, cov,
-                        kinds=_kind_registry(registry_items),
-                        continues=_continuation.item_pairs(db, _settled), clim_path=clim)
+    # (T1530 P2, the owner's one approved pool) THE GAUGE TABLES IN A FORKED CHILD beside access and the rules: they
+    # read only the atlas objects held now and their own files, and write only their own tables, which nothing reads
+    # before `side_channels.write` (`section_down`) and `undrawn.check` (`section_gauge`): joined just before the
+    # first, their rows written there in their order (`forked_tables`: same rows, same rowids, same bytes after VACUUM)
+    from pipeline.deliver.bundle import forked_tables as _forked_tables
+    _gauge_args = (build_dir, data_dir, registry_items, graph, geoms)
+    _gauge_kw = {"kinds": _kind_registry(registry_items), "continues": _continuation.item_pairs(db, _settled),
+                 "clim_path": clim}
+    _gauges = _forked_tables.ForkedTables(
+        lambda _db, _cov, _a=_gauge_args, _k=_gauge_kw: _gauge_tables.write(_db, *_a, _cov, **_k),
+        SCHEMA.read_text(), db, cov)
+    del _gauge_args, _gauge_kw
+    if _forks is not None:
+        _forks.append(_gauges)
     # WHERE EACH WATER'S MOUTH FLOWS (T59: `water_exit` named Annacis Channel for the Fraser): read here, while the
     # graph is loaded; `topology.write` keeps only the exits the mouth reaches
-    _lap("gauges + clim")
+    _lap("gauges + clim (forked)")
     from pipeline.deliver.bundle import topology as _topology
     _secs: dict = {}
     for _o, _s in db.execute("SELECT ord, sid FROM item_section"):
@@ -804,6 +834,8 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
         _derived.write(db, cov, places=places)
         _lap("derived tables")
         _continuation.write(db, _continues, cov, built_with=_settled)
+        _gauges.join(db, cov)                   # (T1530 P2) the gauge tables, before `section_down` is read below
+        _lap("gauges + clim (joined)")
         # (T1140) a part with no main stem: its channels' joins the flow does not say, and the area it lies inside —
         # measured on the shapes, before the marks and names are read from the spans
         _side_channels.write(db, named_geo, build_dir, cov, added=_added_names, marks=_stem_marks, held=_area_held,
@@ -844,6 +876,7 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
                     reaches=_reaches, handles_of={h: s for s, h in _read_handles_t1241(build_dir)[1].items()})
     # THE BOOK'S WORDS THE GLOSSARY QUOTES (plan 2.14): copied in, so the answers read them from here
     _lap("topology, nearer (or no reach run)")
+    _gauges.join(db, cov)                       # (T1530 P2) joined above on every path that reaches here; a no-op
     from pipeline.deliver.bundle import glossary_source as _glossary_source
     _glossary_source.write(db, cov)
 

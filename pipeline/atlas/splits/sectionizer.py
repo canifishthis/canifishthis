@@ -27,6 +27,7 @@ from typing import Optional
 from shapely.geometry import LineString, Point
 from shapely.ops import substring
 
+from pipeline.atlas.splits import graph_index as _graph_index
 from pipeline.common import tolerances as _tol
 from pipeline.common.models import (AnchorType, BoundaryKind, FlowEdge, NodeKind, SectionBoundary,
                                     SplitPoint, StreamGraph)
@@ -538,7 +539,7 @@ def place_points(graph: StreamGraph, split_points: list[SplitPoint],
     ``fold_wbks``: the polygons the registry folds into their stream (`_folds`); None reads them off the
     graph (`registry.flowing.folding_polygon_wbks`)."""
     fold = _fold_wbks(graph, fold_wbks)
-    nids = _stream_nids_by_blk(graph, {sp.blk for sp in split_points})
+    nids = _graph_index.stream_nids_by_blk(graph)     # (T1530 N1) the kept index, read only (a superset: `get` only)
     by_blk: dict[str, list[SplitPoint]] = defaultdict(list)
     for sp in split_points:
         by_blk[sp.blk].append(sp)
@@ -782,7 +783,7 @@ def _shift_cut(graph, geoms, blk, frm: float, bnd: SectionBoundary, fid_index, b
         idx = edges_by_to if field == "to_node" else edges_by_from
         if idx is not None:
             idx[old] = [j for j in idx.get(old, []) if j != i]
-            idx.setdefault(new, []).append(i)
+            idx[new] = [*idx.get(new, ()), i]               # a new list: the index's lists are shared (T1530 N1)
 
     cand_to = (list(edges_by_to.get(lo, [])) + list(edges_by_to.get(hi, []))) if edges_by_to is not None \
         else [i for i, e in enumerate(graph.edges) if e.to_node in (lo, hi)]
@@ -845,7 +846,8 @@ def _split_one(graph, geoms, blk, sp, fid_index, by_blk=None, edges_by_to=None,
                                  stream_magnitude=hi_mag if fid_index else P.stream_magnitude,
                                  member_fids=hi_fids)
     if by_blk is not None:
-        by_blk.setdefault(blk, []).append(hi_id)          # keep the blk index current for later cuts
+        # keep the blk index current for later cuts; a NEW list (T1530 N1: the lists are shared with the kept index)
+        by_blk[blk] = [*by_blk.get(blk, ()), hi_id]
 
     # Tributaries joining ABOVE the cut move to the upper piece. With an edge index we touch only the
     # edges INTO pid, not all ~2.15M edges (the border stage's O(splits x edges) killer).
@@ -857,8 +859,8 @@ def _split_one(graph, geoms, blk, sp, fid_index, by_blk=None, edges_by_to=None,
         if moved:
             ms = set(moved)
             edges_by_to[pid] = [i for i in into_pid if i not in ms]
-            edges_by_to.setdefault(hi_id, []).extend(moved)
-        edges_by_to.setdefault(pid, []).append(len(graph.edges))   # the continuation edge (to_node=pid)
+            edges_by_to[hi_id] = [*edges_by_to.get(hi_id, ()), *moved]
+        edges_by_to[pid] = [*edges_by_to.get(pid, ()), len(graph.edges)]   # the continuation edge (to_node=pid)
     else:
         for i, e in enumerate(graph.edges):
             if e.to_node == pid and e.at_measure >= M:
@@ -882,14 +884,14 @@ def _split_one(graph, geoms, blk, sp, fid_index, by_blk=None, edges_by_to=None,
             if up:
                 us = set(up)
                 edges_by_from[pid] = [i for i in from_pid if i not in us]
-                edges_by_from.setdefault(hi_id, []).extend(up)
+                edges_by_from[hi_id] = [*edges_by_from.get(hi_id, ()), *up]
         else:
             for i, e in enumerate(graph.edges):
                 if e.from_node == pid and _leaves_above(e):
                     graph.edges[i] = replace(e, from_node=hi_id)
 
     if edges_by_from is not None:
-        edges_by_from.setdefault(hi_id, []).append(len(graph.edges))   # continuation (from_node=hi_id)
+        edges_by_from[hi_id] = [*edges_by_from.get(hi_id, ()), len(graph.edges)]   # continuation (from_node=hi_id)
     graph.edges.append(FlowEdge(from_node=hi_id, to_node=pid, at_measure=M,
                                 x=cx, y=cy, kind="continuation"))
     return True
@@ -919,13 +921,13 @@ def split_graph_at(graph: StreamGraph, geoms: dict, split_points: list[SplitPoin
     fold = _fold_wbks(graph, fold_wbks)
     # Indexes built ONCE (maintained incrementally by _split_one): node ids per blk, and edge ids per
     # to_node. They turn each split's piece-find + tributary-reattach from O(all nodes)+O(all edges)
-    # into O(local) — the fix for the border stage's ~1600s split cost.
-    node_by_blk = _stream_nids_by_blk(graph, None)
-    edges_by_to: dict[str, list[int]] = defaultdict(list)
-    edges_by_from: dict[str, list[int]] = defaultdict(list)
-    for i, e in enumerate(graph.edges):
-        edges_by_to[e.to_node].append(i)
-        edges_by_from[e.from_node].append(i)
+    # into O(local) — the fix for the border stage's ~1600s split cost. (T1530 N1) Taken from the kept
+    # indexes (`graph_index`, equal to a rebuild), copied shallow: `_split_one` / `_shift_cut` replace a
+    # list they change, never change it in place.
+    node_by_blk = defaultdict(list, _graph_index.stream_nids_by_blk(graph))
+    _up, _down = _graph_index.adjacency(graph)
+    edges_by_to: dict[str, list[int]] = defaultdict(list, _up)
+    edges_by_from: dict[str, list[int]] = defaultdict(list, _down)
 
     def _lake_alias(blk, sp):
         # No piece to cut. If it landed in a LAKE RUN, record it as another name for that lake's
@@ -986,7 +988,7 @@ def split_graph_at(graph: StreamGraph, geoms: dict, split_points: list[SplitPoin
                 if applied is not None:
                     applied.append(at)
     _name_the_crossings(graph, placed_by_blk, node_by_blk)
-    graph.up_adj, graph.down_adj = _rebuild_adj(graph.edges)
+    graph.up_adj, graph.down_adj = _graph_index.adjacency(graph)      # == _rebuild_adj(graph.edges) (T1530 N1)
     return graph
 
 

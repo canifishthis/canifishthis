@@ -1409,6 +1409,18 @@ def lower_bound_cuts(graph: StreamGraph, sections) -> list[tuple[str, float]]:
     an extent that resolved with no cut of its own (`whole`, `within`), and of a direct caller that
     resolved no extent. Every such place is offered to the seeding; only a piece AT the cut seeds
     (`MOUTH_SEEDS_ONLY_AT_THE_CUT`), so a bound inside the reach adds nothing."""
+    from pipeline.atlas.reach.water_kind import by_content, frozen_map
+    # (T1530) while the reach CLI holds the graph frozen: each node's place, made once (the reach asks 186 M times), and
+    # the answer remembered by the set of sections (the same few big sets come back: `by_content`)
+    lb = frozen_map(graph, "lower_bound_cut", lambda: {
+        nid: (n.blk, n.lower_bound.route_measure) for nid, n in graph.nodes.items()
+        if n.lower_bound is not None and n.blk and n.lower_bound.route_measure is not None})
+    if lb is not None:
+        def cuts():
+            got = set(map(lb.get, sections))
+            got.discard(None)
+            return sorted(got)
+        return list(by_content(graph, sections, "lower_bound_cuts", cuts))
     out: set[tuple[str, float]] = set()
     for nid in sections:
         n = graph.nodes.get(nid)

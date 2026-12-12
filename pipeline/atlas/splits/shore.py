@@ -33,10 +33,6 @@ def graph_lines(graph: StreamGraph, geoms: Mapping[str, object]) -> list:
     never a merged `BlkChain`, see there). The graph cuts a line at its lake runs, so each run of touching stream pieces is one chain; where
     it meets a lake its inside interval ends at the middle of the lake run (`lo_end` / `hi_end`), as
     `clean_cut.stretches` ends a `BlkChain`'s."""
-    from types import SimpleNamespace
-
-    import shapely
-    from shapely.geometry import LineString
     by_blk: dict[str, list] = {}
     for nid in sorted(graph.nodes):
         n = graph.nodes[nid]
@@ -44,28 +40,75 @@ def graph_lines(graph: StreamGraph, geoms: Mapping[str, object]) -> list:
             by_blk.setdefault(n.blk, []).append(n)
     out = []
     for blk in sorted(by_blk):
-        ns = sorted(by_blk[blk], key=lambda n: (n.down_m, n.up_m))
-        groups: list[list] = []
-        for n in ns:
-            if groups and abs(n.down_m - groups[-1][-1].up_m) <= _JOIN_M:
-                groups[-1].append(n)
-            else:
-                groups.append([n])
-        for gi, grp in enumerate(groups):
-            xy: list = []
-            for n in grp:
-                g = geoms.get(n.node_id)
-                if g is None or g.is_empty:
-                    continue
-                c = list(shapely.force_2d(g).coords)
-                xy.extend(c[1:] if xy and c and c[0] == xy[-1] else c)
-            if len(xy) < 2:
-                continue
-            lo_end = None if gi == 0 else (groups[gi - 1][-1].up_m + grp[0].down_m) / 2.0
-            hi_end = None if gi == len(groups) - 1 else (grp[-1].up_m + groups[gi + 1][0].down_m) / 2.0
-            out.append(SimpleNamespace(blk=blk, geometry=LineString(xy), mouth_measure=grp[0].down_m,
-                                       waterbody_runs=(), lo_end=lo_end, hi_end=hi_end))
+        out.extend(_blk_lines(blk, by_blk[blk], geoms))
     return out
+
+
+def _blk_lines(blk: str, nodes: list, geoms: Mapping[str, object]) -> list:
+    """`graph_lines` of one blue line: ``nodes`` its stream pieces in node-id order."""
+    from types import SimpleNamespace
+
+    import shapely
+    from shapely.geometry import LineString
+    ns = sorted(nodes, key=lambda n: (n.down_m, n.up_m))
+    groups: list[list] = []
+    for n in ns:
+        if groups and abs(n.down_m - groups[-1][-1].up_m) <= _JOIN_M:
+            groups[-1].append(n)
+        else:
+            groups.append([n])
+    out = []
+    for gi, grp in enumerate(groups):
+        xy: list = []
+        for n in grp:
+            g = geoms.get(n.node_id)
+            if g is None or g.is_empty:
+                continue
+            c = list(shapely.force_2d(g).coords)
+            xy.extend(c[1:] if xy and c and c[0] == xy[-1] else c)
+        if len(xy) < 2:
+            continue
+        lo_end = None if gi == 0 else (groups[gi - 1][-1].up_m + grp[0].down_m) / 2.0
+        hi_end = None if gi == len(groups) - 1 else (grp[-1].up_m + groups[gi + 1][0].down_m) / 2.0
+        out.append(SimpleNamespace(blk=blk, geometry=LineString(xy), mouth_measure=grp[0].down_m,
+                                   waterbody_runs=(), lo_end=lo_end, hi_end=hi_end))
+    return out
+
+
+class LowestLines:
+    """`{blk: its lowest chain}` of `graph_lines` (the first non-empty chain with the smallest mouth measure, as
+    `build.cut_shores` picked them), each line made the first time it is asked for (T1530 N4: the coast cut reads the
+    lines ending in the sea or entering tidal water, a few percent of the ~1 M blue lines). Reads ``graph`` and
+    ``geoms`` as they stand when a line is first asked for: ask before the graph is cut."""
+
+    def __init__(self, graph: StreamGraph, geoms: Mapping[str, object]):
+        self._geoms = geoms
+        self._nodes: dict[str, list] = {}
+        for nid, n in graph.nodes.items():
+            if n.kind == NodeKind.stream and n.blk:
+                self._nodes.setdefault(n.blk, []).append((nid, n))
+        self._got: dict[str, object] = {}
+
+    def get(self, blk, default=None):
+        if blk not in self._got:
+            best = None
+            pairs = self._nodes.get(blk)
+            if pairs:
+                for c in _blk_lines(blk, [n for _nid, n in sorted(pairs, key=lambda p: p[0])], self._geoms):
+                    if not c.geometry.is_empty and (best is None or c.mouth_measure < best.mouth_measure):
+                        best = c
+            self._got[blk] = best
+        got = self._got[blk]
+        return default if got is None else got
+
+    def __contains__(self, blk) -> bool:
+        return self.get(blk) is not None
+
+    def __getitem__(self, blk):
+        got = self.get(blk)
+        if got is None:
+            raise KeyError(blk)
+        return got
 
 
 def standing_boundaries(graph: StreamGraph, skip_prefix: str = f"split:{SOURCE}:") -> dict[str, list[float]]:
