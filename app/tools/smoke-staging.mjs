@@ -219,6 +219,9 @@ async function browser() {
     let standard = null;
     await step('phone: the map paints', async () => { last = '01-map'; const r = await mapPaints(b, '01-map'); standard = r.shot; return r.detail; });
     await step('phone: attribution names OpenStreetMap', async () => {
+      // (T1497) the credit words fold into the "i" after a few seconds or the first press: open them again first
+      await b.evaluate(`document.querySelector('[data-testid=map-credits-fold]')?.click()`);
+      await sleep(300);
       await b.evaluate(`document.querySelector('[data-testid=map-credits-line]')?.click()`);
       const t = await b.evaluate(`document.querySelector('[data-testid=map-credits-card]')?.textContent ?? ''`);
       must(/OpenStreetMap/.test(t), `attribution text: ${JSON.stringify(t.slice(0, 160))}`);
