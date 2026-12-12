@@ -25,3 +25,5 @@ T1481 T1484 T1485 T1486 T1487 T1491 T1499 T1471 T1500 T1506; UI-build follow-ups
 - Mine on fix/0121-small-fixes: T1481 closed; T1500 56 px ring squares split nearer-wins (StretchRings not in #837/#846);
   (c) opacity.here.ring token + MapCredits sizes in GEOMETRY (#847 merged). Left: T1500 phone drag proof,
   T1506 cold first map draw (measure on slot 4 after the lanes).
+- 23:05 probe stamps (map mounted/style/frame/idle, test bed only) committed; run queued on slot 4
+  (HEAVY_LOCK=$HOME/.claude/heavy-job-4.lock, n1_pixel_b): facts-open x2 + corridor-save, out scratchpad/phone/r1.
