@@ -21,7 +21,7 @@ export const creditsI = {
     const ground = async (id) => {
       await toMap(ctx);
       ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
-      ctx.flow('tap-id', { ID: `option-ground\\.${id}` }); await d.sleep(800);
+      ctx.flow('tap-id', { ID: id === 'satellite' ? 'option-ground\\.satellite' : 'option-ground\\.map' }); await d.sleep(800);
       ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
     };
     const folded = async () => { await ctx.until(() => ctx.hasId('map-credits-fold'), { ms: 20_000, what: 'the folded "i" (map-credits-fold)' }); await d.sleep(1500); };
