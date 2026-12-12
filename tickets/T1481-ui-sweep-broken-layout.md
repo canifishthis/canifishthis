@@ -1,10 +1,10 @@
 # T1481 — UI once-over: walk most screens on both phones and the web, find broken layout like T1480
 
-Status: OPEN — 0.12.1 (owner 2026-12-09: "a general ui navigation of most pages looking for broken ui like that")
+Status: DONE — 2026-12-11 (93c5c829f: the sweep, `T1481-files/sweep.md`; its finds are T1483-T1489 and T1491, each its own ticket); 0.12.1 (owner 2026-12-09: "a general ui navigation of most pages looking for broken ui like that")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1481 | UI once-over: walk most screens, find broken layout (T1480-like) | OPEN | — | all (new chat): the sweep, one ticket per find, owner picks |
+| T1481 | UI once-over: walk most screens, find broken layout (T1480-like) | DONE | 93c5c829f | — |
 
 Source: owner 2026-12-09, after T1480 (Layers ground-card tags spilling out of their cards on iOS 0.12.0 build 50).
 He asked for a new chat to look over the app's screens for other breaks like that.
