@@ -41,7 +41,8 @@ import { DonorPanel, donorTone, rampAt } from "./DonorPanel";
 import { GaugeTrace } from "./GaugeTrace";
 import { StationChart } from "./StationChart";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
-import { TYPE } from "./type";
+import { LABEL_SCALE, TYPE } from "./type";
+import { useCappedScale } from "./textScale";
 import { flowRampStops, GUTTER, SPACE, type Palette, round } from "./theme";
 import { hitProps } from "./regs/hit";
 import { NoneLine } from "./EmptyState";
@@ -375,7 +376,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
  * estimate — a chevron: a tap opens them as a list (status dot, name, station, share), grouped as `gaugeChoiceGroups`
  * groups them (own first, the not-reporting last); a pick charts that gauge and closes the list. One gauge: a plain title.
  */
-function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
+export function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
   palette: Palette; title: string; gauges: readonly GaugeChoiceVM[]; onPick: (station: string) => void;
   /** (T530) the gauge's Share (`useGaugeShare`); null: the station has no public page */
   share?: ShareControl | null;
@@ -383,6 +384,8 @@ function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
   groups?: readonly GaugeGroupVM<GaugeChoiceVM>[] | null;
 }) {
   const [open, setOpen] = useState(false);
+  // (T1487) at a large text size the name takes the field's whole width and "2 gauges" and the chevron go under it, so the name wraps only between words
+  const grown = useCappedScale() > LABEL_SCALE;
   const head = <Text testID="gauge-title" style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1 }}>{title}</Text>;
   const bar = (name: ReactNode) => (
     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE.s2 }}>
@@ -412,11 +415,11 @@ function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
         // chart: a bordered field like a select, the gauge's name and, in the accent, how many there are to pick from
         <Pressable testID="gauge-pick" onPress={() => setOpen((o) => !o)} accessibilityRole="button" aria-expanded={open}
                    accessibilityLabel={W.card.pick(title)} {...hitProps({ w: 120, h: 40 })}
-                   style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, flexShrink: 1, flexGrow: 1,
+                   style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE.s2, flexShrink: 1, flexGrow: 1,
                             minHeight: 40, paddingHorizontal: SPACE.s3, paddingVertical: SPACE.s2,
                             borderWidth: 1, borderColor: open ? palette.accent : palette.line2, borderRadius: palette.r.box,
                             backgroundColor: palette.tint }}>
-          <View style={{ flex: 1, minWidth: 0 }}>{head}</View>
+          <View style={grown ? { flexBasis: "100%", minWidth: 0 } : { flex: 1, minWidth: 0 }}>{head}</View>
           <Text testID="gauge-pick-count" style={{ ...TYPE.metaBold, color: palette.accent }}>{W.card.count(gauges.length)}</Text>
           <Icon name={open ? "collapse" : "expand"} colour={palette.accent} size={20} />
         </Pressable>

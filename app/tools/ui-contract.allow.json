@@ -983,7 +983,7 @@
     },
     "packages/ui-native/src/shell/ForecastRow.tsx": {
       "U3": {
-        "count": 3,
+        "count": 1,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       },
       "U4": {

@@ -22,6 +22,16 @@ export function fitBadgeWidth(label: string, fontScale: number, extra = 0): numb
   const scale = Math.min(Math.max(fontScale || 1, 1), LABEL_SCALE);
   return labelMinWidth(longestWord(label), TYPE.pill, scale, BADGE_FRAME + extra);
 }
+/** (owner 2026-12-11, "B.C. SYNOPSIS" wider than its words on the web) the min width is priced per glyph, not per letter at the heaviest
+ *  capital: a narrow mark (a full stop, a comma, a space) is 0.3 em, a letter 0.68 em (measured in the real face: "B.C. SYNOPSIS" is 98 px of
+ *  words, this prices 101.5), plus the letter spacing the OS does not scale. `labelMinWidth` (0.72 for all) priced it 121 px for a 112 px frame:
+ *  9 px of empty box. Still an over-estimate, never an under one (`tools/system-text-labels.test.ts` reads the real face). */
+const NARROW = /[.,:;' ]/g;
+function badgeMinWidth(label: string, scale: number): number {
+  const narrow = (label.match(NARROW) ?? []).length;
+  const em = (n: number, e: number) => n * (e * TYPE.pill.fontSize * scale + TYPE.pill.letterSpacing);
+  return Math.ceil(em(label.length - narrow, 0.68) + em(narrow, 0.3) + BADGE_FRAME);
+}
 const longestWord = (label: string) => label.split(" ").reduce((a, w) => (w.length > a.length ? w : a), "");
 
 export function Badge({ palette, look = "quiet", label, testID, textTestID, a11yLabel, fit }: {
@@ -41,7 +51,7 @@ export function Badge({ palette, look = "quiet", label, testID, textTestID, a11y
   return (
     <View testID={testID} accessibilityLabel={a11yLabel}
           style={{ flexShrink: fit ? 1 : 0, alignSelf: "flex-start", borderWidth: 1, borderColor: colour, borderRadius: palette.r.chip,
-                   paddingVertical: 2, paddingHorizontal: 6, minWidth: labelMinWidth(minLabel, TYPE.pill, scale, BADGE_FRAME) }}>
+                   paddingVertical: 2, paddingHorizontal: 6, minWidth: badgeMinWidth(minLabel, scale) }}>
       <Text testID={textTestID} {...(fit ? { maxFontSizeMultiplier: LABEL_SCALE } : LABEL_PROPS)} style={{ ...TYPE.pill, color: colour }}>{label}</Text>
     </View>
   );

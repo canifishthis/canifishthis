@@ -102,7 +102,7 @@ export function AddSpot(props: AddSpotProps) {
   );
 
   return (
-    <KeyboardAvoidingView behavior={Platform.select({ ios: undefined, default: "height" })} style={{ flex: 1, backgroundColor: palette.card }} testID="add-page">
+    <KeyboardAvoidingView behavior={Platform.select({ ios: "padding", default: "height" })} style={{ flex: 1, backgroundColor: palette.card }} testID="add-page">
       {stepTitle}
       {/* above the scroll, so it is seen however far the page is scrolled and with the keyboard up */}
       {add.asking && <View style={{ paddingHorizontal: GUTTER }}><Confirm palette={palette} kind="draft" onCancel={add.keepAdding} onConfirm={add.discard} /></View>}

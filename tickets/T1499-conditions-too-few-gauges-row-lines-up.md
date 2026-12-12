@@ -1,10 +1,10 @@
 # T1499 — The Conditions card's "Too few gauges" row lines up with its Now box
 
-Status: OPEN — 0.12.1
+Status: IN REVIEW — 0.12.1; owner: see ## Owner (the built fix, pictures in the ticket's files)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1499 | the Now box and the "Too few gauges forecast flow here" box share one top, one height | OPEN | — | all |
+| T1499 | the Now box and the "Too few gauges forecast flow here" box share one top, one height | IN REVIEW | 756b73917, 341307c88 | review; pictures T1499-files/before-/after-*.jpg (360 and 1280, text 1 and 2); layout test in ForecastRow.test.tsx |
 
 Source: owner 2026-12-09, on his phone screenshot of the Conditions map (Harrison River, 0.12.0 Play internal,
 versionCode 52), verbatim: "Also in last picture when too few gauges are there you see it doesn't line up".
@@ -18,3 +18,8 @@ What to do:
 2. The text comes from `app/packages/core/src/basinDays.ts`; find the row's component (the forecast row,
    `forecastRow.test.ts`) and fix the layout there, not with a per-state offset.
 3. A layout test (both boxes' top and height equal) and before/after pictures. Rides with T1497/T1498 (map screens).
+
+Built 2026-12-11: ForecastRow's note cell is the Now tile's twin (same frame, an unseen name line of the tile's own style, same gap, boxes grow, row stretches): one top and one height at any text size. Layout test in ForecastRow.test.tsx. Seen, out of scope: at text 2 the Now tile's name reads "N..." in the note state (its 44 px cell).
+
+## Owner
+- [ ] 2026-12-11 — The built fix looks right (pictures in T1499-files)?

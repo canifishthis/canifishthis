@@ -150,6 +150,7 @@ const ALLOW: Record<string, { n: number; why: string }> = {
   "tools/release-placeable.test.ts": { n: 1, why: `${TIER2} (RELEASE_DIR / TIER2=1)` },
   "tools/release-tributary-lines.test.ts": { n: 1, why: `${TIER2} (T892: RELEASE_DIR / TIER2=1)` },
   "tools/conditions-tab-shots.test.ts": { n: 1, why: `${SHOTS} (T1342_SHOTS=1, T1342_SHOTS_DIR: the owner's pictures of the view strip)` },
+  "tools/small-0121-a-shots.test.ts": { n: 1, why: `${SHOTS} (S0121A_SHOTS=1, S0121A_SHOTS_DIR: before/after pictures of the 0.12.1 lane A fixes)` },
   "tools/forecast-arrows-shots.test.ts": { n: 1, why: `${SHOTS} (T1299_SHOTS=1, T1299_SHOTS_DIR: the owner's pictures of the forecast row's arrows)` },
   "tools/rowpages-shots.test.ts": { n: 1, why: `${SHOTS} (T1031_SHOTS=1)` },
   "tools/search-golden.test.ts": { n: 2, why: `${LIVE}; the area half needs a release with the area tables` },

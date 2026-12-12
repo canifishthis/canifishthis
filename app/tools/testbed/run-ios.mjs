@@ -22,6 +22,7 @@ import { regsOpenIos } from './scenarios-ios/regs-open.mjs';
 import { tapStallsIos } from './scenarios-ios/stalls.mjs';
 import { sharedFixesIos } from './scenarios-ios/shared-fixes.mjs';
 import { keyboardIos } from './scenarios-ios/keyboard.mjs';
+import { small0121aIos } from './scenarios-ios/small-0121-a.mjs';
 import { modalBackIos } from './scenarios-ios/modal-back.mjs';
 import { auditFixes } from './scenarios-ios/audit-fixes.mjs';
 import { build36Ios, t814BgIos } from './scenarios-ios/build36.mjs';
@@ -677,6 +678,7 @@ const SCENARIOS = [
   sharedFixesIos,   // (T723) a look at five shared-UI fixes, light and dark
   // (T723 F2, F7) iOS-only checks: the software keyboard against each field, the left-edge swipe over each Modal
   keyboardIos,
+  small0121aIos,
   modalBackIos,
   // (T723) the iOS audit fixes' proof, by name only
   auditFixes,
