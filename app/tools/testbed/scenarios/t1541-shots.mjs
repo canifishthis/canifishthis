@@ -81,8 +81,11 @@ export const t1541Shots = {
       await choose('map'); camera(12.5); await d.sleep(8000); shot('map-z12.5');
     });
     await ctx.step('put back: the corridor removed, Map, density, text size', async () => {
+      d.sh('wm density reset'); d.sh(`settings put system font_scale ${scale}`);   // first: the kept phone's own size
+      await d.net('wifi');
+      await coldStart(ctx);                                                          // nothing open over the tabs
       await removeAll();
-      d.sh('wm density reset'); d.sh(`settings put system font_scale ${scale}`);
+      if (ctx.hasId('offline-imagery')) throw new Error('the corridor could not be removed');
       await toMap(ctx);
     }, { shot: false });
   },
