@@ -34,6 +34,8 @@ export function CorridorPicture({ at, zoom, tileMax, onFailed, onDrawn, onIdle, 
   onIdle?: () => void; testID?: string;
 }) {
   const style = useMemo(() => pictureStyle(tileMax), [tileMax]);
+  // (T1531) a TextureView on Android (`surfaceView={false}`): a GLSurfaceView is not clipped by the window's scroll, so a
+  // scrolled picture was drawn over the map above it (phone run r3-2)
   // (T1531) one centre per spot: a new array on every render sets the camera again, and a map whose camera is set again
   // never comes to rest (`onMapIdle`)
   const center = useMemo(() => [at[0], at[1]], [at[0], at[1]]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -43,7 +45,7 @@ export function CorridorPicture({ at, zoom, tileMax, onFailed, onDrawn, onIdle, 
   return (
     <MapView style={{ flex: 1 }} styleJSON={style} testID={testID}
              scrollEnabled={false} zoomEnabled={false} rotateEnabled={false} pitchEnabled={false} compassEnabled={false}
-             scaleBarEnabled={false} logoEnabled attributionEnabled
+             scaleBarEnabled={false} logoEnabled attributionEnabled surfaceView={false}
              onMapLoadingError={() => onFailed()} onMapIdle={() => { onDrawn?.(); onIdle?.(); }} {...frame}>
       <Camera defaultSettings={settings} centerCoordinate={center} zoomLevel={zoom} animationDuration={0} />
     </MapView>
