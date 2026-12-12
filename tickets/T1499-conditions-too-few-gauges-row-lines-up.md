@@ -4,7 +4,7 @@ Status: IN REVIEW — 0.12.1; owner: see ## Owner (the built fix, pictures in th
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1499 | the Now box and the "Too few gauges forecast flow here" box share one top, one height | IN REVIEW | f72f0a0b4, 2f77f69d9 | review; pictures T1499-files/before-/after-*.jpg (360 and 1280, text 1 and 2); layout test in ForecastRow.test.tsx |
+| T1499 | the Now box and the "Too few gauges forecast flow here" box share one top, one height | IN REVIEW | 756b73917, 341307c88 | review; pictures T1499-files/before-/after-*.jpg (360 and 1280, text 1 and 2); layout test in ForecastRow.test.tsx |
 
 Source: owner 2026-12-09, on his phone screenshot of the Conditions map (Harrison River, 0.12.0 Play internal,
 versionCode 52), verbatim: "Also in last picture when too few gauges are there you see it doesn't line up".

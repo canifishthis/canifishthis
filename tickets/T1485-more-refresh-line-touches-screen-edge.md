@@ -4,7 +4,7 @@ Status: IN REVIEW — 0.12.1 (owner 2026-12-09); owner: see ## Owner (the built 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1485 | More: the "Refresh data" line runs to the screen's right edge on a phone-width screen | IN REVIEW | 16d14e00b | review; pictures T1485-files/after-more-360.jpg (box right edge 344 of 360, was 360) |
+| T1485 | More: the "Refresh data" line runs to the screen's right edge on a phone-width screen | IN REVIEW | 0ea944a75 | review; pictures T1485-files/after-more-360.jpg (box right edge 344 of 360, was 360) |
 
 Source: T1481 UI sweep, 2026-12-09, web app at 390 wide (`T1485-files/web-390-refresh-line-edge.png`). On More, the
 Refresh data row's text ends at x 389–392 of 390: no right margin, the last letters touch or pass the edge. At 320
