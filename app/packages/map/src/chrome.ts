@@ -6,7 +6,8 @@
  * without either typing a value — `palette` in @app/ui-native and MapLibre's own controls
  * below are built from here.
  */
-import { GEOMETRY } from "./geometry";
+import { GEOMETRY, SCALE_RULER } from "./geometry";
+import { TEXT_GROWTH_CAP } from "./textCap";
 import { resolveTheme } from "./style";
 import type { MapChrome } from "./map-props";
 
@@ -172,6 +173,20 @@ export function footRow(insetBottom: number, engineLogo: boolean, opts: FootRowO
 export function scaleAt(insetTop: number, cornerHeight: number = GEOMETRY.dayChip): { left: number; top: number } {
   const under = cornerHeight > 0 ? cornerHeight + GEOMETRY.cornerGap : 0;
   return { left: GEOMETRY.scaleLeft, top: insetTop + GEOMETRY.cornerTop + under };
+}
+
+/**
+ * (T1532, the logo on the scale bar at text 1.3) WHERE THE SCALE ENDS: dp from the map's top to the foot of its ruler, at the reader's text
+ * size (the label grows with it, to `TEXT_GROWTH_CAP`; the web's is 1). Nothing at the map's foot (the credits row, the open key) rises
+ * past it (`creditsCeiling`).
+ */
+export function scaleFoot(insetTop: number, cornerHeight: number | undefined, fontScale = 1): number {
+  const grow = Math.min(Math.max(fontScale || 1, 1), TEXT_GROWTH_CAP);
+  return Math.ceil(scaleAt(insetTop, cornerHeight).top + SCALE_RULER.line * grow + SCALE_RULER.above + SCALE_RULER.tick);
+}
+/** (T1532) the credits row's height over its bottom (`footRow`'s foot, then the logo's height): the same on both engines */
+export function creditsRowHeight(): number {
+  return Math.ceil(footRow(0, true).foot + MAPBOX_LOGO.height);
 }
 
 /** (T275) The scale control: one line, `false` drops it, web and native. */

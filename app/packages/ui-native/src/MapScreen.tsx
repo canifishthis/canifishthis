@@ -8,12 +8,13 @@
  */
 import { useCoachTarget } from "./CoachMarks";
 import type { SectionKey } from "@app/core";
-import { useState, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { LAB_ON, MAP_GEOMETRY, Map, type Camera, type MapProps, type TileEndpoints } from "@app/map";
 import { DeveloperModal } from "./DeveloperModal";
 import { useHeldStep } from "./heldMap";
 import { PausedMap } from "./PausedMap";
+import { MapCornerContext } from "./shell/FootLine";
 import { ModalBack } from "./ModalBack";
 import type { MenuInfo } from "./menu/MenuHost";
 import { mapError, useBackLayer, useLayoutClass, type MyLocation } from "@app/ui";
@@ -140,6 +141,8 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   const [devOpen, setDevOpen] = useState(false);
   // (T1464) the corner's measured height (one day chip, two rows, or nothing on Conditions and Runs): the map's scale stands under it
   const [cornerHeight, setCornerHeight] = useState<number | undefined>(undefined);
+  // (T1532) the browse map says it to the shell too: the credits' ceiling is under it
+  const tellCorner = useContext(MapCornerContext);
   // (T1212) the web map's + / −: wide windows only; a phone pinches and double-taps (the phone app's map draws none at all)
   const zoomButtons = zoomButtonsShown(useLayoutClass());
   // (T1386) the owner's Mapbox switch: the paused card where the map would be
@@ -175,7 +178,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
       */}
       <View testID="map-corner" style={{ position: "absolute", top: insetTop + MAP_GEOMETRY.cornerTop, left: 14 + insetLeft, right: 72, flexDirection: "column",
                                           gap: MAP_GEOMETRY.cornerGap, alignItems: "flex-start" }} pointerEvents="box-none"
-            onLayout={(e) => setCornerHeight(Math.round(e.nativeEvent.layout.height))}>
+            onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setCornerHeight(h); tellCorner?.(h); }}>
       {/* (T213) the Map tab's day, the same strip in the same corner (`MapDayStrip`) */}
       {corner}
       </View>

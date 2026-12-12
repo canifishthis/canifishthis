@@ -8,8 +8,10 @@
  *
  * The cells WRAP rather than clip (T1203: nothing cut at a large text size). The line holds no words of its own: the cells' labels only.
  */
-import { useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { View } from "react-native";
+import { creditsRowHeight } from "@app/map";
+import { MIN_HIT } from "../regs/hit";
 import { MAP_EDGE, type Palette } from "../theme";
 
 /** the line's edge: `MAP_EDGE` (16 px) in, the search field's, the rail's and the ©'s */
@@ -34,6 +36,33 @@ export function mapBottomInset(tabsRail: boolean, footInset: number, lineH: numb
 export function creditsBottom(tabsRail: boolean, footH: number, lineH: number): number {
   return tabsRail ? lineH : footH;
 }
+
+/**
+ * (T1532; the Mapbox logo stood on the scale bar with the Conditions key open at text 1.3) THE CREDITS' CEILING: the highest the credits
+ * row's bottom may stand (dp over the map's foot), so the whole row stays `MAP_EDGE` under the top controls (`scaleFoot`: the search bar,
+ * the corner's day chip, the scale). `undefined` until the map's area is measured.
+ */
+export function creditsCeiling(areaH: number, topControlsFoot: number): number | undefined {
+  return areaH > 0 ? Math.max(0, areaH - topControlsFoot - MAP_EDGE - creditsRowHeight()) : undefined;
+}
+
+/**
+ * (T1532) THE OPEN KEY CARD'S TALLEST: the foot (the card over the rest: the mode's card, the bar) may reach the ceiling and no higher, so
+ * the credits row stands right over the card and under the ceiling. `overH` is what `KeyOver` adds to the foot (the card and its gap),
+ * so the rest of the foot is `footH - overH` whatever the card's height. Never under one press target's height; `undefined`: no cap.
+ */
+export function keyCardMax(ceiling: number | undefined, footH: number, overH: number): number | undefined {
+  if (ceiling === undefined || footH <= 0 || overH <= 0) return undefined;
+  return Math.max(MIN_HIT, Math.floor(ceiling - (footH - overH) - FOOT_ROW_GAP));
+}
+
+/** (T1532) the foot's room for the open key, from the shell: the card's tallest (`keyCardMax`), and where `KeyOver` says its height */
+export interface KeyRoom { readonly max?: number; readonly onOver?: (h: number) => void }
+export const KeyRoomContext = createContext<KeyRoom>({});
+/** (T1532) the browse map's corner says its measured height to the shell here (`MapScreen`), for the ceiling (`scaleFoot`) */
+export const MapCornerContext = createContext<((h: number) => void) | undefined>(undefined);
+/** the open key card's tallest in this foot (`undefined`: as tall as its rows) */
+export function useKeyMax(): number | undefined { return useContext(KeyRoomContext).max; }
 
 export function FootLine({ children, onHeight, palette, testID = "foot-line" }: {
   /** the cells: the key chip, then the picker */
@@ -65,10 +94,17 @@ export function FootLine({ children, onHeight, palette, testID = "foot-line" }: 
  * it, at any text size; the bar under them never moves.
  */
 export function KeyOver({ card, children }: { card?: ReactNode; children?: ReactNode }) {
+  const room = useContext(KeyRoomContext);
+  const said = useRef(room.onOver);
+  said.current = room.onOver;
+  // (T1532) the card closed or gone, the foot has nothing over the rest
+  useEffect(() => { if (!card) said.current?.(0); }, [card]);
+  useEffect(() => () => said.current?.(0), []);
   return (
     <View pointerEvents="box-none">
       {card && (
-        <View testID="foot-over" pointerEvents="box-none" style={{ paddingHorizontal: FOOT_EDGE, paddingBottom: FOOT_ROW_GAP, alignItems: "flex-start" }}>
+        <View testID="foot-over" pointerEvents="box-none" style={{ paddingHorizontal: FOOT_EDGE, paddingBottom: FOOT_ROW_GAP, alignItems: "flex-start" }}
+              onLayout={(e) => room.onOver?.(Math.round(e.nativeEvent.layout.height))}>
           {card}
         </View>
       )}

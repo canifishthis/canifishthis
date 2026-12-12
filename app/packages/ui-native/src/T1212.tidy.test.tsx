@@ -15,7 +15,11 @@ vi.mock("@app/map", async (orig) => ({
   Map: (p: Record<string, unknown>) => { mapProps.last = p; return null; },
 }));
 const { MapScreen } = await import("./MapScreen");
-const { creditsBottom, mapBottomInset } = await import("./shell/FootLine");
+const { creditsBottom, creditsCeiling, keyCardMax, KeyOver, KeyRoomContext, mapBottomInset } = await import("./shell/FootLine");
+const { MapKeyCard } = await import("./shell/MapKey");
+const { creditsRowHeight, scaleFoot, MAP_GEOMETRY } = await import("@app/map");
+const { MAP_EDGE } = await import("./theme");
+const { Text } = await import("./Text");
 const { MapLegend } = await import("./shell/MapLegend");
 
 afterEach(cleanup);
@@ -56,6 +60,38 @@ describe("(T1532, T1534 A; review of PR 839) the map's credits row", () => {
   it("a phone or tablet: over the whole foot (the bar, the mode's card, the open key); a desktop: over the bar only, never lifted by a floating card", () => {
     expect([creditsBottom(false, 300, 54), creditsBottom(false, 54, 54)]).toEqual([300, 54]);
     expect([creditsBottom(true, 300, 54), creditsBottom(true, 0, 0)]).toEqual([54, 0]);
+  });
+});
+
+describe("(T1532) the credits' ceiling: the Conditions Flow key open on a phone 360 wide at text 1.3", () => {
+  // measured on the Mapbox phone (kw-1.3): the map's area 670 dp, the bar's foot 60, Conditions' corner empty (0); the open key 344 dp
+  // and its gap, over the day tiles and the bar (240)
+  const area = 670, bar = 60, over = 344 + 8, rest = 240;
+  it("the scale ends under the bar, its label grown with the text; the ceiling leaves the whole credits row MAP_EDGE under it", () => {
+    const top = scaleFoot(bar, 0, 1.3);
+    expect(top).toBe(Math.ceil(bar + MAP_GEOMETRY.cornerTop + 15 * 1.3 + 2 + 7));
+    expect(creditsCeiling(area, top)).toBe(area - top - MAP_EDGE - creditsRowHeight());
+    expect(creditsCeiling(0, top)).toBeUndefined();
+  });
+  it("the key's card is capped so the foot reaches the ceiling and no higher: the credits row sits right over the card, under the scale", () => {
+    const ceiling = creditsCeiling(area, scaleFoot(bar, 0, 1.3))!;
+    const max = keyCardMax(ceiling, rest + over, over)!;
+    expect(rest + over).toBeGreaterThan(ceiling);                        // uncapped, the logo stood on the scale bar
+    const foot = rest + max + 8;
+    expect(foot).toBeLessThanOrEqual(ceiling);
+    expect(area - foot - creditsRowHeight()).toBeGreaterThanOrEqual(scaleFoot(bar, 0, 1.3) + MAP_EDGE);
+    // the cap is the same whatever the card's height now (capped or not), so it never ratchets down
+    expect(keyCardMax(ceiling, rest + max + 8, max + 8)).toBe(max);
+    // text 1: the same key fits, no cap below its height
+    expect(keyCardMax(creditsCeiling(area, scaleFoot(bar, 0, 1))!, rest + 290, 290)).toBeGreaterThanOrEqual(282);
+  });
+  it("capped, the card keeps its frame and scrolls inside (the words whole, never cut); no room given, no scroll", () => {
+    render(<KeyRoomContext.Provider value={{ max: 285 }}><KeyOver card={<MapKeyCard palette={LIGHT} rows={[[<Text key="w">Very low</Text>]]} />} /></KeyRoomContext.Provider>);
+    expect((screen.getByTestId("map-key-card") as HTMLElement).style.maxHeight).toBe("285px");
+    expect(screen.getByTestId("map-key-scroll").textContent).toContain("Very low");
+    cleanup();
+    render(<KeyOver card={<MapKeyCard palette={LIGHT} rows={[[<Text key="w">Very low</Text>]]} />} />);
+    expect(screen.queryByTestId("map-key-scroll")).toBeNull();
   });
 });
 
