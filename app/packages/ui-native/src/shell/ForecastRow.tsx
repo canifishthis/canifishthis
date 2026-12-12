@@ -37,6 +37,8 @@ const ROW_BLEED = 12;
 /** the legend bar's side padding (`LegendStrip`, full): the row is the window less two of these */
 const LEGEND_PAD = 14;
 const TILE_H = 34;
+/** the gap between a day's name and its box (the note's cell keeps the same, T1499) */
+const TILE_GAP = 2;
 /**
  * (T1283, owner 2026-11-28: "make sure as we scroll around the condition forecast row doesn't change size") THE ROW'S ROOM IS
  * RESERVED, so it never moves while the map does: the sentence two lines (`SENTENCE_LINES` x its 19 px line), and the "Pale days"
@@ -111,7 +113,7 @@ function DayTile({ tile, palette, onPick, testID, width, selectable }: {
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={tile.label} aria-pressed={tile.on} {...(selectable ? { "aria-selected": tile.on } : {})}
                onPress={() => onPick(tile.day)} {...hitProps({ w: CELL_MIN, h: MIN_HIT })}
                style={{ ...(width === null ? { flexGrow: 1, flexShrink: 0, flexBasis: "auto" } : { width, flexShrink: 0 }),
-                        minWidth: width === null ? CELL_MIN : MIN_HIT, alignItems: "stretch", gap: 2, padding: 0, borderWidth: 2,
+                        minWidth: width === null ? CELL_MIN : MIN_HIT, alignItems: "stretch", gap: TILE_GAP, padding: 0, borderWidth: 2,
                         borderColor: tile.on ? palette.ink : "transparent", borderRadius: palette.r.box }}>
       <Text numberOfLines={1} style={{ ...DAY_NAME, textAlign: "center",
                                        fontWeight: tile.on ? "700" : "400", color: tile.on ? palette.ink : palette.sub }}>{tile.chip}</Text>
@@ -190,7 +192,7 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
           {vm.note !== null && (
             // (T1499) THE NOTE'S BOX IS THE NOW TILE'S TWIN: the same frame (2 px) and the same name slot above the box (an unseen `DAY_NAME`
             // line + 2 gap), and the row stretches both cells, so the Now box and this box share one top and one height at any text size
-            <View testID={`${testID}-note-cell`} style={{ flex: 1, borderWidth: 2, borderColor: "transparent", gap: 2, paddingRight: SPACE.s2 }}>
+            <View testID={`${testID}-note-cell`} style={{ flex: 1, borderWidth: 2, borderColor: "transparent", gap: TILE_GAP, paddingRight: SPACE.s2 }}>
               {/* the name slot: the tile's own day-name line, unseen, so the slot grows with the text size exactly as the tile's name does */}
               <Text aria-hidden numberOfLines={1} style={{ ...DAY_NAME, color: "transparent" }}>{"\u00A0"}</Text>
               <View style={{ flexGrow: 1, minHeight: TILE_H, justifyContent: "center", paddingHorizontal: SPACE.s2, borderWidth: 1.5,
