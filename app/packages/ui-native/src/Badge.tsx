@@ -22,12 +22,15 @@ export function fitBadgeWidth(label: string, fontScale: number, extra = 0): numb
   const scale = Math.min(Math.max(fontScale || 1, 1), LABEL_SCALE);
   return labelMinWidth(longestWord(label), TYPE.pill, scale, BADGE_FRAME + extra);
 }
-/** (owner 2026-12-11, "B.C. SYNOPSIS" wider than its words on the web) the min width counts a narrow mark (a full stop, a comma, a space)
- *  at a third of a capital's width, not a whole one: `labelMinWidth` priced "B.C. SYNOPSIS" three capitals too wide. Still an over-estimate. */
+/** (owner 2026-12-11, "B.C. SYNOPSIS" wider than its words on the web) the min width is priced per glyph, not per letter at the heaviest
+ *  capital: a narrow mark (a full stop, a comma, a space) is 0.3 em, a letter 0.68 em (measured in the real face: "B.C. SYNOPSIS" is 98 px of
+ *  words, this prices 101.5), plus the letter spacing the OS does not scale. `labelMinWidth` (0.72 for all) priced it 121 px for a 112 px frame:
+ *  9 px of empty box. Still an over-estimate, never an under one (`tools/system-text-labels.test.ts` reads the real face). */
 const NARROW = /[.,:;' ]/g;
 function badgeMinWidth(label: string, scale: number): number {
   const narrow = (label.match(NARROW) ?? []).length;
-  return labelMinWidth(label, TYPE.pill, scale, BADGE_FRAME) - Math.round(narrow * 0.4 * TYPE.pill.fontSize * scale);
+  const em = (n: number, e: number) => n * (e * TYPE.pill.fontSize * scale + TYPE.pill.letterSpacing);
+  return Math.ceil(em(label.length - narrow, 0.68) + em(narrow, 0.3) + BADGE_FRAME);
 }
 const longestWord = (label: string) => label.split(" ").reduce((a, w) => (w.length > a.length ? w : a), "");
 
