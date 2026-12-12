@@ -63,25 +63,5 @@ export function infoSegments(has: Readonly<Record<InfoSegment, boolean>>): reado
   return INFO_ORDER.filter((k) => has[k]);
 }
 
-/**
- * (T1301 A, owner 2026-11-29: "when switching from depth to runs the toggle should stay in same place") THE INFO FOOT'S HEIGHT IS
- * KEPT: the Runs foot (the slider) and the Depth foot (the key) are not the same height, and the picker floats over the foot, so a
- * switch moved the picker by the difference (15 px at 390 wide). The foot under the picker is held at the taller of the two heights
- * seen; the shorter one stands at the top of that room. Heights are what the layout measured, whole pixels; one never seen is 0.
- */
-export type InfoFootHeights = Readonly<Record<"runs" | "depth", number>>;
-export const NO_INFO_FOOT_HEIGHTS: InfoFootHeights = { runs: 0, depth: 0 };
-
-/** The heights after the layout reported `h` for `which` (the same object back when nothing changed, so a state set is a no-op). */
-export function withFootHeight(seen: InfoFootHeights, which: keyof InfoFootHeights, h: number): InfoFootHeights {
-  const whole = Math.max(0, Math.round(h));
-  return seen[which] === whole ? seen : { ...seen, [which]: whole };
-}
-
-/** The room the foot under the picker keeps, in either segment. */
-export function infoFootRoom(seen: InfoFootHeights): number {
-  return Math.max(seen.runs, seen.depth);
-}
-
 /** The Depth segment's spoken label while its data is not there: "Depth: lakes with a depth survey. <why>". */
 export const depthWaitAria = (wait: keyof typeof LAYER_WORDS.tags): string => `${INFO_PICKER.segments.depth.said}. ${LAYER_WORDS.tags[wait]}`;

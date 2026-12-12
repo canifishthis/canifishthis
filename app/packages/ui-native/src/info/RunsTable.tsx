@@ -16,6 +16,7 @@ import { Image, View } from "react-native";
 import { runsRiverLine, runsNowLine, runsHowLine, runsSeriesLabel, INFO_CARD_WORDS, MONTH_PENTADS, PENTADS, RUN_WORDS, type RunCountsVM, type RunFish, type RunLane, type RunsTable, type Season } from "@app/core";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
+import { Disclosure } from "../Disclosure";
 import { Icon } from "../icons";
 import { MIN_HIT } from "../regs/hit";
 import type { FishImages } from "../regs/types";
@@ -41,10 +42,11 @@ function Swatch({ season, palette }: { season: Season; palette: Palette }) {
 
 export function RunsTableView({ table, fishImages, palette }: { table: RunsTable; fishImages?: FishImages; palette: Palette }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const [from, setFrom] = useState(false);
   const toggle = (name: string) => setOpen((s) => { const n = new Set(s); if (!n.delete(name)) n.add(name); return n; });
   return (
     <View testID="runs-table" style={{ gap: SPACE.s3 }}>
-      <Text style={{ ...TYPE.small, color: palette.sub }}>{table.caption}</Text>
+      <Text testID="runs-top" style={{ ...TYPE.small, color: palette.sub }}>{RUN_WORDS.top}</Text>
       <View>
         <View testID="runs-months" style={{ flexDirection: "row", gap: 2 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {table.monthLetters.map((l, m) => (
@@ -67,10 +69,14 @@ export function RunsTableView({ table, fishImages, palette }: { table: RunsTable
         </View>
         <Text testID="runs-day-mark" style={{ ...TYPE.small, color: palette.sub }}>{RW.dayMark(table.day.words)}</Text>
       </View>
-      {table.riverEntry && <Text style={{ ...TYPE.small, color: palette.sub }}>
-        {runsRiverLine(table.riverEntry, table.km)}</Text>}
-      {table.countsNote && <Text testID="runs-counts-note" style={{ ...TYPE.small, color: palette.sub }}>{table.countsNote}</Text>}
-      <Text testID="runs-credit" style={{ ...TYPE.small, color: palette.sub }}>{table.credit}</Text>
+      {/* (T1508) where the runs come from: one closed fold, the river line, the counts note and the credit inside */}
+      <Disclosure palette={palette} look="strong" title={RUN_WORDS.fold} open={from} onToggle={() => setFrom((o) => !o)} testID="runs-fold">
+        <View style={{ gap: SPACE.s2, paddingTop: SPACE.s2 }}>
+          {table.riverEntry && <Text style={{ ...TYPE.small, color: palette.sub }}>{runsRiverLine(table.riverEntry, table.km)}</Text>}
+          {table.countsNote && <Text testID="runs-counts-note" style={{ ...TYPE.small, color: palette.sub }}>{table.countsNote}</Text>}
+          <Text testID="runs-credit" style={{ ...TYPE.small, color: palette.sub }}>{table.credit}</Text>
+        </View>
+      </Disclosure>
     </View>
   );
 }

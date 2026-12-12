@@ -13,7 +13,7 @@ export { spotLabel, isUntitled } from "./model";
 export { captureSpot, type WeatherSource } from "./capture";
 export { openSpots, openFolders, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore,
          openUpdateStore, openUpdateLogStore, openReportOutboxStore, openCrashSettingStore, openZoomButtonsStore, openUnitsStore, openCrashPendingStore, openCrashExitStore,
-         openInstallIdStore, openNotifyStore, openHeldCopyStore, openPushStore } from "./store";
+         openInstallIdStore, openNotifyStore, openHeldCopyStore, openPushStore, openMapGuardStore } from "./store";
 export { openSpotsWith, type SpotsFs } from "./core";
 // (T1317) the spot page's ⋯ Move to folder: the folders' file and the move
 export { createFolder, deleteFolderSaved, folderOf, moveSpot, renameFolder, type Folder, type FolderStore } from "./folders";

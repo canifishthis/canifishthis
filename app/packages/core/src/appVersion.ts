@@ -20,6 +20,11 @@ export interface AppVersion {
   readonly sha: string | null;
   /** the ISO day the bundle was made, or null */
   readonly date: string | null;
+  /** (T1493 step 8) the test build this is: a release candidate "v0.12.0-rc.3", or (§ 7.7) a PR build "0.12.1-pr735.1"
+   *  (no git tag); null: neither. About's "Test version" row on a test build (menu/buildInfo.ts) */
+  readonly rc?: string | null;
+  /** (T1493 step 8) the data release the build shipped with, "r-5fdc1a49235d", or null; not on screen yet (34d) */
+  readonly dataRid?: string | null;
 }
 
 export interface Semver { major: number; minor: number; patch: number; pre: readonly string[] }
@@ -52,11 +57,16 @@ export function compareSemver(a: string, b: string): number {
   return 0;
 }
 
+/** (T1493 § 7.7) EXPO_PUBLIC_APP_RC: an rc tag, or a PR build's label (pipeline/pr_build.py LABEL; no tag is made for it) */
+const RC_OR_PR = /^(?:v\d+\.\d+\.\d+-rc\.\d+|\d+\.\d+\.\d+-pr[1-9]\d*\.[1-9]\d*)$/;
+
 export interface AppVersionInputs {
   version?: string | undefined;
   build?: string | undefined;
   sha?: string | undefined;
   date?: string | undefined;
+  rc?: string | undefined;
+  dataRid?: string | undefined;
 }
 
 /** The version this bundle states. Unstamped (a unit test): "0.0.0", every other part null. A malformed part throws. */
@@ -69,7 +79,11 @@ export function resolveAppVersion(i: AppVersionInputs): AppVersion {
   if (sha && !/^[0-9a-f]{7,40}$/.test(sha)) throw new Error(`git sha "${sha}" is not a hex commit id`);
   const date = i.date?.trim() || null;
   if (date && !isIsoDay(date)) throw new Error(`build date "${date}" is not an ISO day`);
-  return { version: v.replace(/^v/, ""), build: b ? Number(b) : null, sha: sha ? sha.slice(0, 7) : null, date };
+  const rc = i.rc?.trim() || null;
+  if (rc && !RC_OR_PR.test(rc)) throw new Error(`test build "${rc}" is not v<x.y.z>-rc.<n> (an rc) or <x.y.z>-pr<n>.<k> (a PR build)`);
+  const dataRid = i.dataRid?.trim() || null;
+  if (dataRid && !/^r-[0-9a-f]+$/.test(dataRid)) throw new Error(`data release "${dataRid}" is not r-<hex>`);
+  return { version: v.replace(/^v/, ""), build: b ? Number(b) : null, sha: sha ? sha.slice(0, 7) : null, date, rc, dataRid };
 }
 
 /** About's line: "0.1.0 (build 3, a1b2c3d, 2026-10-28)"; the parts not stated are left out. */

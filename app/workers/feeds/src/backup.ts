@@ -77,6 +77,8 @@ export function personalKind(key: string): "report" | "crash" | "never" | null {
   // (T739) the push tokens and their counters: never copied (a phone with notifications on registers its token again at
   // every app start, app/packages/data/src/notify/push.ts, so a lost store fills again)
   if (key.startsWith("private/push/tokens/") || key.startsWith("private/push/limits/")) return "never";
+  // (T1386) the map-start install files, month markers and counters: never copied (the privacy page: not backed up)
+  if (key.startsWith("private/mapguard/ids/") || key.startsWith("private/mapguard/months/") || key.startsWith("private/mapguard/limits/")) return "never";
   // (T994 #23) the kept APNs provider token: a credential (an hour's life), never copied
   if (key === APNS_JWT_KEY) return "never";
   if (key.startsWith(REPORTS_PREFIX)) return /^\d{4}-\d{2}-\d{2}\/[^/]+\.json$/.test(key.slice(REPORTS_PREFIX.length)) ? "report" : "never";

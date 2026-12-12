@@ -320,7 +320,7 @@ def test_deliver_all_passes_the_cache_unless_told_not_to(monkeypatch, tmp_path):
         seen.append(steps)
         raise Stop
     monkeypatch.setattr(D, "_step", fake_step)
-    monkeypatch.setattr(D, "step_declared", lambda b, r=None: ({"a": 1}, {"a": 1, "b": 2}))
+    monkeypatch.setattr(D, "step_declared", lambda b, r=None, hashes=None: ({"a": 1}, {"a": 1, "b": 2}))
     import argparse
     for no_cache in (False, True):
         a = argparse.Namespace(out_dir=tmp_path / f"o{no_cache}", build=tmp_path, reaches=None, entries=None,
@@ -345,7 +345,9 @@ def test_step_declared_keys_c_level_inputs_and_the_reach_pick(scratch, monkeypat
     monkeypatch.setattr(C, "SOURCE", src)
     monkeypatch.setattr(C, "GENERATED", type("G", (), {"reaches": reaches})())
     every, bundle = D.step_declared(atlas)
-    assert rel(src / "boundary.geojson") in every and rel(atlas / "area_catalog.gpkg") in every
+    # (T1493 step 13) only the bundle reads the source tree and the atlas: the other steps declare nothing
+    assert every == {}
+    assert rel(src / "boundary.geojson") in bundle and rel(atlas / "area_catalog.gpkg") in bundle
     marks = rel(Path(B.CURATED.review.marks))
     assert marks not in bundle and any(k.startswith(rel(under_test.curated().base) + "/") for k in bundle)
     pick = sorted(k for k in bundle if k.startswith("reach-pick:"))
@@ -354,11 +356,23 @@ def test_step_declared_keys_c_level_inputs_and_the_reach_pick(scratch, monkeypat
     st = (reaches / "full_prev" / "report.json").stat()
     os.utime(reaches / "full_prev" / "report.json", ns=(st.st_atime_ns, st.st_mtime_ns + 10**9))
     assert D.step_declared(atlas)[1] != bundle
+    bundle = D.step_declared(atlas)[1]
     # a named run (`--reaches`) is no pick
     assert not any(k.startswith("reach-pick:") for k in D.step_declared(atlas, reaches / "full")[1])
-    # the source tree changes by a stamp only (GDAL reads it in C): key moves
+    # (T1493 step 13) the source tree and the atlas are keyed BY CONTENT (GDAL reads them in C): a touch that leaves
+    # the bytes alone keeps the key (a byte-identical atlas rebuild reuses the bundle), a changed byte moves it
+    for f in (src / "boundary.geojson", atlas / "area_catalog.gpkg"):
+        st = f.stat()
+        os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns + 10**9))
+    assert D.step_declared(atlas)[1] == bundle
     (src / "boundary.geojson").write_text("{ }")
-    assert D.step_declared(atlas)[0] != every
+    assert D.step_declared(atlas)[1] != bundle
+    (atlas / "area_catalog.gpkg").write_text("y")
+    assert D.step_declared(atlas)[1][rel(atlas / "area_catalog.gpkg")] != bundle[rel(atlas / "area_catalog.gpkg")]
+    # the cache file holds what it hashed, and a second plan reads it
+    cache = scratch / "declared-hashes.json"
+    first = D.step_declared(atlas, hashes=cache)[1]
+    assert cache.is_file() and D.step_declared(atlas, hashes=cache)[1] == first
 
 
 # ---------------------------------------------------------------------------------------------------- the stages

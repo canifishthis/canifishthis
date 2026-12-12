@@ -5,7 +5,7 @@
 // error is proved to pass the real worker's validation and fold into a stored crash kind — and nothing is written to
 // staging or production.
 //
-//   node app/tools/testbed/crash-stub/server.mjs [--port 39256] [--log <file.jsonl>]
+//   node app/tools/testbed/crash-stub/server.mjs [--port 39256 | 0: a free one] [--log <file.jsonl>]
 //
 // Each POST is appended to the log as {at, status, answer, body}; GET /__stub/kinds lists the stored kinds (the bucket).
 // (T739) POST /push/register|unregister go to the worker's own push handler (src/push.ts), over the same bucket;
@@ -65,4 +65,5 @@ http.createServer(async (req, res) => {
   if (LOG) fs.appendFileSync(LOG, `${JSON.stringify(line)}\n`);
   console.log(`[${push ? 'push' : 'crash'}-stub] ${req.method} ${url.pathname} → ${r.status} ${answer}`);
   res.writeHead(r.status, { 'Content-Type': 'application/json' }).end(answer);
-}).listen(PORT, () => console.log(`[crash-stub] listening on :${PORT}`));
+// (T1493) the port it got: `--port 0` takes a free one, read back from this line (lib/crash-stub.mjs)
+}).listen(PORT, function () { console.log(`[crash-stub] listening on :${this.address().port}`); });

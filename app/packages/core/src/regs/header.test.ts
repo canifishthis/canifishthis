@@ -137,7 +137,7 @@ describe("headerOf", () => {
     expect(headerOf(inputs(), { today, status: "open" })).toEqual({
       name: "Test River", dayWord: "Today", date: "Oct 10", dateAria: "Today Oct 10, change date", dot: "open",
       place: { full: "From the mouth up to the falls", short: "Mouth → falls" },
-      tabs: [{ tab: "keep", label: "What you can keep" }, { tab: "gear", label: "Gear" }, { tab: "methods", label: "Methods" },
+      tabs: [{ tab: "keep", label: "Keep" }, { tab: "gear", label: "Gear" }, { tab: "methods", label: "Methods" },
              { tab: "licence", label: "Licence" }] });
     // one part, a picker of one choice, an old caller's `canMap`: still no action key
     for (const inp of [inputs({ parts: [part("Whole water", null, null)], choices: [] }),
@@ -159,7 +159,7 @@ describe("headerOf", () => {
   it("an unnamed section: the place's name, no label (D11); always the four tabs", () => {
     const h = headerOf(inputs({ unnamed: true }), { today, status: "open" });
     expect([h.name, h.place, h.tabs.map((t) => `${t.tab}:${t.label}`)]).toEqual(["Unnamed stream", null,
-      ["keep:What you can keep", "gear:Gear", "methods:Methods", "licence:Licence"]]);
+      ["keep:Keep", "gear:Gear", "methods:Methods", "licence:Licence"]]);
   });
   it("(T53) an unnamed section that flows into a named water: the label slot says which — a stream is its tributary", () => {
     const of = (kind: string | null, downstream: string | null | undefined, unnamed = true) => {

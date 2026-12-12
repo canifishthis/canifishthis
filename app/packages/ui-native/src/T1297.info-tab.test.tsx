@@ -75,12 +75,14 @@ describe("(T1297) a charted lake: the map pinned, then the facts", () => {
     fireEvent.click(toggle);
     expect([screen.getByTestId("info-runs-toggle").getAttribute("aria-expanded"), screen.queryByTestId("info-runs-failed")]).toEqual(["false", null]);
   });
-  it("About this water starts shut on a charted lake (its summary line says what is in it) and open on a water with no chart", async () => {
+  it("(T1507) there is no About this water block, on a charted lake or on a stream", async () => {
     mount(source("lake", [12]));
-    await waitFor(() => expect(screen.getByTestId("info-about-toggle").getAttribute("aria-expanded")).toBe("false"));
+    await screen.findByTestId("info-runs");
+    expect(screen.queryByTestId("info-about")).toBeNull();
     cleanup();
     mount(source("stream", [12], null));
-    expect((await screen.findByTestId("info-about-toggle")).getAttribute("aria-expanded")).toBe("true");
+    await screen.findByTestId("info-runs");
+    expect(screen.queryByTestId("info-about")).toBeNull();
   });
   it("(T1332, owner; T1362) the pinned map is held to the lake: core's lock for its box, framed as the map frames it (the window's width, the height the lake's shape gives, the chip's room in, at most z15)", async () => {
     Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 390 });
@@ -97,34 +99,29 @@ describe("(T1297) a charted lake: the map pinned, then the facts", () => {
     fireEvent.click(await screen.findByTestId("info-show-on-map"));
     expect(seen).toEqual([BOX]);
   });
-  it("the links across to Rules and Conditions", async () => {
-    const seen: string[] = [];
-    mount(source("stream", [12], null), { onView: (v: string) => seen.push(v) });
-    fireEvent.click(await screen.findByTestId("info-to-rules"));
-    fireEvent.click(screen.getByTestId("info-to-conditions"));
-    expect(seen).toEqual(["regs", "conditions"]);
-  });
 });
 
 describe("(T1297) no map without a chart: a lake with no depth lines, and a stream", () => {
-  it("a lake with only a chart sheet: no map, its Depth line said, its size a tile (T1332) and its kind in About", async () => {
+  it("a lake with only a chart sheet: no map, its Depth line said, its size a tile (T1332)", async () => {
     mount(source("lake", [13]));
-    await screen.findByTestId("info-about");
+    await screen.findByTestId("info-runs");
     expect([screen.queryByTestId("mini-map"), screen.queryByTestId("info-show-on-map")]).toEqual([null, null]);
     expect(screen.getByTestId("info-depth-fact").textContent).toBe("This lake has a depth chart. The map does not show the chart's lines.");
     // (T1332) the size is an answer tile now, never a second row in About
     expect(screen.getByTestId("info-tile-big").textContent).toBe("Size1,234 ha3,049 acres");
     expect(screen.queryByTestId("info-area")).toBeNull();
   });
-  it("a stream: no map, no Depth section at all, no area row; kind and the links", async () => {
+  it("a stream: no map, no Depth section at all, no area row", async () => {
     mount(source("stream", [12], null));
-    await screen.findByTestId("info-about");
+    await screen.findByTestId("info-runs");
     expect([screen.queryByTestId("mini-map"), screen.queryByTestId("info-depth"), screen.queryByTestId("info-area")]).toEqual([null, null, null]);
-    expect(screen.getByTestId("info-kind").textContent).toBe("Kind of waterRiver");
+    expect(screen.queryByTestId("info-about")).toBeNull();
   });
 });
 
 describe("(T1332, M2) a lake's public access points on its pinned map", () => {
+  // (T1536 A) the key is on the map, behind its Key button
+  const openKey = () => fireEvent.click(screen.getByTestId("info-depth-map-map-key").querySelector("[data-testid=map-key-chip]")!);
   const facts = (access_points: unknown[]) => ({ species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [],
     lake: null, access: null, access_osm: null, falls_osm: [], fishways: [], access_points });
   const POINTS = [
@@ -135,6 +132,7 @@ describe("(T1332, M2) a lake's public access points on its pinned map", () => {
     held.facts = facts(POINTS);
     mount(source("lake", [13]));
     expect((await screen.findByTestId("mini-map-access")).textContent).toBe("launch,camp");
+    openKey();
     expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label")).toBe("On the map: boat launch, campground");
     expect(screen.getByLabelText("Map of this lake: its public launches, docks and campgrounds")).toBeTruthy();
     expect(screen.queryByTestId("info-show-on-map")).toBeNull();
@@ -147,12 +145,12 @@ describe("(T1332, M2) a lake's public access points on its pinned map", () => {
     cleanup();
     held.facts = facts([]);
     mount(source("lake", [13]));
-    await screen.findByTestId("info-about");
+    await screen.findByTestId("info-runs");
     expect(screen.queryByTestId("mini-map")).toBeNull();
     cleanup();
     held.facts = facts(POINTS);
     mount(source("stream", [12], null));
-    await screen.findByTestId("info-about");
+    await screen.findByTestId("info-runs");
     expect(screen.queryByTestId("info-depth-map")).toBeNull();
   });
   it("(T1354) a possibly private point is marked (brown, its key line) and its line is said under the tiles", async () => {
@@ -160,6 +158,7 @@ describe("(T1332, M2) a lake's public access points on its pinned map", () => {
     held.facts = facts([...POINTS, PRIVATE]);
     mount(source("lake", [13]));
     expect((await screen.findByTestId("mini-map-access")).textContent).toBe("launch,camp,launch");
+    openKey();
     expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label"))
       .toBe("On the map: boat launch, campground, may be private");
     expect(screen.getByLabelText("Map of this lake: its public launches, docks and campgrounds, and some that may be private")).toBeTruthy();
@@ -171,6 +170,7 @@ describe("(T1332, M2) a lake's public access points on its pinned map", () => {
     mount(source("lake", [13]));
     expect((await screen.findByTestId("info-tiles-caption")).textContent)
       .toBe("A boat launch here may be private. The boat launch is next to private land. † © OpenStreetMap contributors.");
+    openKey();
     expect((await screen.findByTestId("info-depth-map-access-key-private")).textContent).toBe("may be private");
     expect(screen.getByLabelText("Map of this lake: boat launches, docks or marinas that may be private")).toBeTruthy();
   });
@@ -210,5 +210,31 @@ describe("(T1332 review) the pinned map names only groups the style lets a scree
   it("every group it sets is toggleable (a fixed one is refused and reported, and hides nothing)", () => {
     const toggleable = new Set(STYLE_META.groups.filter((g) => g.toggleable).map((g) => g.id));
     expect(Object.keys(DEPTH_CARD_GROUPS).filter((g) => !toggleable.has(g))).toEqual([]);
+  });
+});
+
+describe("(T1506, T1535) a charted lake's map keeps its place from the first frame", () => {
+  it("stands a plain box of the map's height where the map will be until the lake's box is read, then the map takes its place", async () => {
+    let give: (b: typeof BOX) => void = () => undefined;
+    const slow = { ...source("lake", [12]), waterBox: () => new Promise<typeof BOX>((r) => { give = r; }) };
+    mount(slow as never);
+    const space = await screen.findByTestId("info-depth-map-space");
+    expect(screen.queryByTestId("info-depth-map")).toBeNull();
+    expect(space.getAttribute("style") ?? "").toContain("168");
+    give(BOX);
+    expect(await screen.findByTestId("info-depth-map")).toBeTruthy();
+    expect(screen.queryByTestId("info-depth-map-space")).toBeNull();
+  });
+  it("a box read that ends with no box leaves no spinner standing", async () => {
+    const none = { ...source("lake", [12]), waterBox: async () => null };
+    mount(none as never);
+    await screen.findByTestId("info-depth");        // the chart's section is drawn: the lake file and the sheet are in
+    await waitFor(() => expect(screen.queryByTestId("info-depth-map-space")).toBeNull());
+    expect(screen.queryByTestId("info-depth-map")).toBeNull();
+  });
+  it("a lake with no chart has no space held", async () => {
+    mount(source("lake", [99]), { lakes: { file: "ready", facts: FACTS } });
+    await screen.findByTestId("info-runs-failed");   // the page is drawn (its runs line says so) before the absence is asserted
+    expect(screen.queryByTestId("info-depth-map-space")).toBeNull();
   });
 });

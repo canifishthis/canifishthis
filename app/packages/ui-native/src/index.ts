@@ -22,6 +22,7 @@ export { TabBar, TABS, TAB_BAR, type TabKey } from "./TabBar";
 export { NavRail, NAV_RAIL } from "./NavRail";
 export { LegendStrip, LegendCount, LegendRamp } from "./Chrome";
 export { Sheet, Choice } from "./Sheet";
+export { PausedMap } from "./PausedMap";
 export { EdgeBack } from "./EdgeBack";
 export { ViewSwipe, WaterViewsContext, type WaterViews } from "./ViewSwipe";
 export { LayersSheet, legendColour } from "./LayersSheet";

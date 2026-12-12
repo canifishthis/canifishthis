@@ -19,18 +19,52 @@ two together.
 """
 from __future__ import annotations
 
+import contextlib
+import fcntl
+import os
+import shutil
 from pathlib import Path
 
 _CACHE: dict = {}
 
 
+@contextlib.contextmanager
+def _locked(path: Path):
+    with path.open("w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(f, fcntl.LOCK_UN)
+
+
+def _build(root: Path) -> None:
+    from pipeline.tools import mini_release as M
+    M.build(root / "b", trace=root / "traces")          # (T1229) every stage recorded: the stage-key guard reads them
+
+
 def built(tmp_path_factory) -> Path:
     """The mini chain's build folder (`deliver/` holds the bundle, the export pair, the answers and the card gate's stamp;
-    `release/` the release), built on first use in this process."""
+    `release/` the release), built on first use in this process.
+
+    (T1493 A2) Under pytest-xdist (CI's `-n auto`) the WORKERS OF ONE RUN share one build: the first to ask builds it
+    under a lock in the run's own base temp (`getbasetemp().parent`, which only this run's workers share), the others
+    wait and read it; a build that failed leaves no `done` mark, so the next worker builds again and fails as loudly.
+    Outside xdist (the Mac's chunked runner, a single file) each process builds its own, as before. The same build, the
+    same assertions: only how many times it is built changes."""
     if "dir" not in _CACHE:
-        from pipeline.tools import mini_release as M
-        root = tmp_path_factory.mktemp("mini-chain")
-        M.build(root / "b", trace=root / "traces")      # (T1229) every stage recorded: the stage-key guard reads them
+        if not os.environ.get("PYTEST_XDIST_WORKER"):
+            root = tmp_path_factory.mktemp("mini-chain")
+            _build(root)
+        else:
+            run = tmp_path_factory.getbasetemp().parent
+            root = run / "mini-chain-shared"
+            with _locked(run / "mini-chain.lock"):
+                if not (root / "done").exists():
+                    if root.exists():                         # a failed worker's half build is never read
+                        shutil.rmtree(root)
+                    _build(root)
+                    (root / "done").write_text("built\n", encoding="utf-8")
         _CACHE["dir"] = root / "b"
     return _CACHE["dir"]
 
@@ -77,7 +111,7 @@ def trout_inputs(tmp_path_factory):
         import sys
         from pipeline.tools import mini_release as M
         b = built(tmp_path_factory)
-        out = b / "pre-cutover.pickle"
+        out = tmp_path_factory.mktemp("pre-cutover") / "answers.pickle"   # this process's own: the build may be shared
         r = subprocess.run([sys.executable, "-c", _PRE, str(b / "deliver"), str(b / "fed" / "claims.json"), str(out)],
                            cwd=M.REPO_ROOT, env=M._env(), capture_output=True, text=True)
         if r.returncode:

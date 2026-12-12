@@ -22,6 +22,14 @@
 #   --no-fast-fail=<reason> --no-ci-check=<reason> --no-notes=<reason>   (T993 plan 5) the escapes of the gates below,
 #                 each printed; a bare one is refused; --no-rc-check=<reason> (T1062) is the release
 #                 candidate check's
+#   --no-asc-floor=<reason>  (T1493 § 7.7) claim/check the build number without App Store Connect's highest (printed)
+#   --pr-build=<x.y.z>-pr<N>.<k>  (T1493 § 7.7) A PR BUILD, started by `make pr-build` (pipeline/pr_build.py) in a worktree at
+#                 the PR head, with the BUILD_NUMBER it claimed: TestFlight internal only (--no-distribute required; never
+#                 --production or --unsigned); the label is stamped (EXPO_PUBLIC_APP_RC: About's "Test version"), the
+#                 version (CFBundleShortVersionString) stays app.json's x.y.z. Not asked: the changelog and the release
+#                 candidate (said); not written: app/ios/<version>.json and appstore.json (one per VERSION: a PR build
+#                 must never replace the release's notes) and app/dist/ios/last-sha (the next rc's fast-fail base).
+#                 testflight-last-build still rises (W48). No git tag, no commit.
 #
 # (T993 plan 5, T661) THE GATES, before the heavy lock, the same as build-apk.sh's (deploy/lib/build-links.sh): the
 # precheck lists every failure together (the tools, the secrets, the gitignored links, and — not for --unsigned —
@@ -48,8 +56,9 @@
 # Before the first run, in App Store Connect: My Apps → + → New App, platform iOS, bundle id ca.canifishthis.app (register
 # it at developer.apple.com → Identifiers if it is not offered), the name, primary language English (Canada), SKU any.
 #
-# The build number: max(app.json ios.buildNumber, testflight-last-build) + 1, set in the WORKTREE's app.json only (never
-# committed: Play's versionCode keeps its own count); the version (CFBundleShortVersionString) is app.json's expo.version.
+# The build number: (T1493 step 8) the shared build counter's next (pipeline/build_counter.py, above every app.json and
+# store number, and (§ 7.7) above App Store Connect's highest build of the app, asked live before the claim or check:
+# testflight-distribute.mjs --max-build; it cannot be asked = stop, unless --no-asc-floor=<reason>), set in the WORKTREE's app.json only (never committed here: the Play build commits the same number); the version (CFBundleShortVersionString) is app.json's expo.version.
 #
 # (T888, T894) THE iPHONE'S VERSION FILES, after a successful upload: app/ios/<version>.json {version, build, sha, date,
 # notes} — ONE PER VERSION — then app/ios/appstore.json (the same content: the last upload, what 0.8.1 / 0.8.2-before-T894
@@ -84,9 +93,30 @@ M=app/apps/mobile
 # (T993 plan 5) the gates and their escapes, shared with build-apk.sh
 source deploy/lib/build-links.sh
 build_reasons build-ios-testflight "$@"
+PR_LABEL=; NOASC=
+for a in "$@"; do
+  case $a in
+    --pr-build|--no-asc-floor) echo "build-ios-testflight: $a needs a value: $a=<…>" >&2; exit 2 ;;
+    --pr-build=*) PR_LABEL=${a#--pr-build=} ;;
+    --no-asc-floor=*) NOASC=${a#--no-asc-floor=}; [[ -n ${NOASC// /} ]] || { echo "build-ios-testflight: --no-asc-floor= needs a reason" >&2; exit 2; } ;;
+  esac
+done
+# (T1493 § 7.7) a PR build: TestFlight internal only, its label stamped, its number claimed by make pr-build (the header)
+if [[ -n $PR_LABEL ]]; then
+  VER0=$(node -p "require('./$M/app.json').expo.version")
+  [[ $PR_LABEL =~ ^([0-9]+\.[0-9]+\.[0-9]+)-pr[1-9][0-9]*\.[1-9][0-9]*$ && ${BASH_REMATCH[1]} == "$VER0" ]] \
+    || { echo "build-ios-testflight: --pr-build=$PR_LABEL is not $VER0-pr<N>.<k> (app.json's version, the PR, the count)" >&2; exit 2; }
+  has --no-distribute || { echo "build-ios-testflight: a PR build goes to TestFlight INTERNAL only: --no-distribute is required" >&2; exit 2; }
+  ! has --production && ! has --unsigned || { echo "build-ios-testflight: --pr-build is a staging upload: never with --production or --unsigned" >&2; exit 2; }
+  [[ -n $DRY || -n ${BUILD_NUMBER:-} ]] || { echo "build-ios-testflight: a PR build takes the BUILD_NUMBER make pr-build claimed (make pr-build PR=<n>)" >&2; exit 2; }
+  [[ -z ${EXPO_PUBLIC_APP_RC:-} || $EXPO_PUBLIC_APP_RC == "$PR_LABEL" ]] \
+    || { echo "build-ios-testflight: EXPO_PUBLIC_APP_RC is '$EXPO_PUBLIC_APP_RC', not the PR build's $PR_LABEL" >&2; exit 2; }
+  export EXPO_PUBLIC_APP_RC=$PR_LABEL
+fi
 if [[ -z ${BUILD_IOS_INNER:-} ]]; then
   # fast-fail's "changed" = everything since the last upload was built from, said (build_ff_base)
-  build_ff_base build-ios-testflight "$(cat app/dist/ios/last-sha 2>/dev/null || true)" "the last TestFlight upload (app/dist/ios/last-sha)"
+  if [[ -n $PR_LABEL ]]; then build_ff_base build-ios-testflight "" "a PR build (fast-fail's default: the PR's own commits)"
+  else build_ff_base build-ios-testflight "$(cat app/dist/ios/last-sha 2>/dev/null || true)" "the last TestFlight upload (app/dist/ios/last-sha)"; fi
 fi
 # (T978) THE PRECHECK, before the heavy lock: every missing link (secrets, tools, the gitignored node_modules wrangler
 # runs from) listed together with its fix, then one exit. Was: the first missing secret ended the run, after the lock
@@ -104,8 +134,12 @@ if [[ -z ${BUILD_IOS_INNER:-} ]]; then
   # (T993 plan 5) what fast-fail and the CI check read (.venv, app/node_modules, the review app's when it is typechecked)
   build_links_common
   build_links_frontend "$FFB"
-  if has --unsigned; then ok "changelog: not asked (--unsigned: nothing is uploaded)"; else build_check_changelog; fi
-  if has --unsigned; then ok "release candidate: not asked (--unsigned: nothing is uploaded)"; else build_check_rc "$(has --no-upload || echo 1)"; fi
+  if has --unsigned; then ok "changelog: not asked (--unsigned: nothing is uploaded)"
+  elif [[ -n $PR_LABEL ]]; then ok "changelog: not asked (PR build $PR_LABEL: its notes are its PR, not a release's)"
+  else build_check_changelog; fi
+  if has --unsigned; then ok "release candidate: not asked (--unsigned: nothing is uploaded)"
+  elif [[ -n $PR_LABEL ]]; then ok "release candidate: not asked (PR build $PR_LABEL: no release candidate, no tag)"
+  else build_check_rc "$(has --no-upload || echo 1)"; fi
   if ! has --unsigned; then
     for f in ios-team-id asc-api-key.json; do
       [[ -s $SECRETS/$f ]] && ok "$SECRETS/$f" || bad "no $SECRETS/$f (this script's header says what it holds)"
@@ -115,7 +149,8 @@ if [[ -z ${BUILD_IOS_INNER:-} ]]; then
       [[ -n $KP && -s $KP ]] && ok "the .p8 key ($KP)" || bad "the .p8 private key asc-api-key.json names (key_path '${KP:-none}') is not there"
     fi
   fi
-  if ! has --no-upload && ! has --unsigned; then
+  if [[ -n $PR_LABEL ]]; then ok "Cloudflare (wrangler) login: not needed (a PR build writes no version file)"
+  elif ! has --no-upload && ! has --unsigned; then
     if [[ -f app/node_modules/.modules.yaml ]]; then
       [[ $(npx --prefix app wrangler whoami 2>&1) == *"You are logged in"* ]] && ok "Cloudflare (wrangler) login" \
         || bad "wrangler is not logged in (npx --prefix app wrangler login): the version files would fail AFTER the upload"
@@ -161,14 +196,28 @@ need() { [[ -s $1 ]] || { echo "missing $1 — $2" >&2; exit 2; }; }
 TEAM_FILE=$SECRETS/ios-team-id KEY_FILE=$SECRETS/asc-api-key.json LAST_FILE=$SECRETS/testflight-last-build
 APP_BUILD=$(node -p "require('./$M/app.json').expo.ios.buildNumber")
 LAST=$( [[ -s $LAST_FILE ]] && cat "$LAST_FILE" || echo 0 )
-BUILD_NO=$(( (APP_BUILD > LAST ? APP_BUILD : LAST) + 1 ))
+# (T1493 step 8) one counter for both stores, only rising (pipeline/build_counter.py): a number `make rc` claimed
+# (BUILD_NUMBER) is checked, else the next is claimed; a dry run or an --unsigned archive (never uploaded) only peeks
+# (T1493 § 7.7) above App Store Connect's highest build too (any machine's uploads), asked live; a dry run or an
+# --unsigned archive asks nobody; cannot ask = stop, unless --no-asc-floor=<reason> (printed)
+ASC_FLOOR=0
+if [[ -n $DRY ]] || has --unsigned; then ASC_SAID="not asked ($([[ -n $DRY ]] && echo dry run || echo --unsigned))"
+elif [[ -n $NOASC ]]; then ASC_SAID="NOT asked (--no-asc-floor): $NOASC"; echo "build-ios-testflight: App Store Connect $ASC_SAID"
+else
+  ASC_FLOOR=$(node deploy/staging/testflight-distribute.mjs --max-build) && [[ $ASC_FLOOR =~ ^[0-9]+$ ]] \
+    || { echo "build-ios-testflight: could not ask App Store Connect for its highest build (above); nothing claimed or built: fix it, or --no-asc-floor=<reason>" >&2; exit 1; }
+  ASC_SAID=$ASC_FLOOR
+fi
+if [[ -n ${BUILD_NUMBER:-} ]]; then BUILD_NO=$(.venv/bin/python -m pipeline.build_counter check "$BUILD_NUMBER" --platform ios --floor "$ASC_FLOOR") || exit 1
+else BUILD_NO=$(.venv/bin/python -m pipeline.build_counter "$([[ -n $DRY ]] || has --unsigned && echo peek || echo claim)" --floor "$ASC_FLOOR") || exit 1; fi
 VER=$(node -p "require('./$M/app.json').expo.version")
 # (T894) the version names its file (app/ios/<version>.json): only a plain x.y.z, the form the app reads (storeVersionFileUrl)
 [[ $VER =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "build-ios-testflight: app.json's version '$VER' is not x.y.z" >&2; exit 2; }
 SHA_FULL=$(git rev-parse HEAD)
 [[ -n $DRY ]] || build_same_head build-ios-testflight "$SHA_FULL"
 if [[ -n $DRY ]]; then
-  echo "[dry-run] $ENV build of committed HEAD $SHA_FULL: version $VER, build $BUILD_NO (app.json $APP_BUILD, last uploaded $LAST)"
+  echo "[dry-run] $ENV build of committed HEAD $SHA_FULL: version $VER, build $BUILD_NO (app.json $APP_BUILD, last uploaded $LAST, App Store Connect $ASC_SAID)"
+  [[ -z $PR_LABEL ]] || echo "[dry-run] PR build $PR_LABEL (EXPO_PUBLIC_APP_RC): TestFlight internal only; no version file, no last-sha, no tag, no commit"
   for f in "$TEAM_FILE" "$KEY_FILE"; do [[ -s $f ]] && echo "[dry-run] found $f" || echo "[dry-run] MISSING $f (see the header)"; done
   echo "[dry-run] git worktree add --detach \$WT $SHA_FULL; (cd \$WT/app && pnpm install --offline --frozen-lockfile)"
   echo "[dry-run] map engine Mapbox: ios/Podfile.lock must name MapboxMaps and no MapLibre"
@@ -177,7 +226,7 @@ if [[ -n $DRY ]]; then
   echo "          DEVELOPMENT_TEAM=<team> CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates -authenticationKey{Path,ID,IssuerID}"
   echo "[dry-run] xcodebuild -exportArchive (method app-store-connect, destination $(has --no-upload && echo 'export → app/dist/ios/' || echo 'upload → App Store Connect / TestFlight'))"
   echo "[dry-run] update check: ${EXPO_PUBLIC_APP_STORE_URL:-NONE (no $STORE_FILE)}"
-  has --no-upload || echo "[dry-run] after the upload: put $BUCKET/app/ios/$VER.json, then $BUCKET/app/ios/appstore.json, with notes $(ios_notes "$REPO" "$VER")"
+  has --no-upload || [[ -n $PR_LABEL ]] || echo "[dry-run] after the upload: put $BUCKET/app/ios/$VER.json, then $BUCKET/app/ios/appstore.json, with notes $(ios_notes "$REPO" "$VER")"
   if has --no-upload || has --no-distribute; then echo "[dry-run] TestFlight External group: skipped ($(has --no-upload && echo --no-upload || echo --no-distribute))"
   else echo "[dry-run] then (T918) node deploy/staging/testflight-distribute.mjs --version $VER --build $BUILD_NO: wait for processing, add to the External group, Beta App Review if Apple asks"; fi
   exit 0
@@ -246,7 +295,11 @@ xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportOptionsPlist "$WT/Expor
   || { echo "xcodebuild -exportArchive failed ($LOG):" >&2; grep -E "error:|EXPORT FAILED|Upload failed" "$LOG" | head -30 >&2; exit 1; }
 # the archive's dSYMs are kept beside the build (crash symbolication, T352's source-map rule for native code)
 SYM=$REPO/data/sourcemaps/$VER-b$BUILD_NO-${SHA_FULL:0:7}/ios; mkdir -p "$SYM"; cp -R "$ARCHIVE/dSYMs/." "$SYM/" 2>/dev/null || true
-if [[ $DEST == upload ]]; then
+if [[ $DEST == upload && -n $PR_LABEL ]]; then
+  echo "$BUILD_NO" > "$LAST_FILE"   # W48: the iPhone's numbers only go up, a PR build's too
+  echo "uploaded PR build $PR_LABEL as $VER ($BUILD_NO) to App Store Connect in $(( $(date +%s) - t0 )) s — TestFlight internal shows it after Apple's processing"
+  echo "PR build: app/ios/$VER.json, appstore.json and app/dist/ios/last-sha NOT written (the release's; the header); no tag, no commit"
+elif [[ $DEST == upload ]]; then
   echo "$BUILD_NO" > "$LAST_FILE"
   echo "$SHA_FULL" > "$OUT/last-sha"   # (T993 plan 5) the FAST_FAIL_BASE of the next upload
   echo "uploaded $VER ($BUILD_NO) to App Store Connect in $(( $(date +%s) - t0 )) s — TestFlight shows it after Apple's processing"

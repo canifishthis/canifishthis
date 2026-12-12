@@ -118,10 +118,12 @@ class BookBox(Model):
 class Cited(Model):
     """(T981) WHO CLOSED THIS WATER, when it is a local authority and not the synopsis (the entry's `authority`): `link`
     the words of the link to the page that says so (its site, "StanleyParkVan.com"), `url` that page, `quote` what it
-    says. The rule's `applies` names the authority; its `book` is empty (it prints on no page)."""
+    says, `body` who says it, short ("Vancouver Park Board", T1512). The rule's `applies` names the authority; its `book` is empty (it prints on no page)."""
     link: StrictStr = Field(min_length=1)
     url: StrictStr = Field(pattern=r"^https://\S+$")
     quote: StrictStr = Field(min_length=1)
+    #: (T1512) the authority's short name, as the page's line names it ("Vancouver Park Board"; the entry's `short`)
+    body: StrictStr = Field(min_length=1)
 
 
 class RuleFacts(Model):

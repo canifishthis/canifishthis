@@ -76,6 +76,22 @@ describe("the route overlay's layers", () => {
     expect(here["icon-allow-overlap"]).toBe(true);
   });
 
+  it("(T1510, owner B) 'you are here' is a pin on a ring, its words 14 px (was 12), the ring in the theme's accent", () => {
+    for (const theme of ["light", "dark"]) {
+      const by = Object.fromEntries(traceLayers(theme).map((l) => [l.id, l]));
+      const accent = resolveTheme(theme)["color.ui.accent"];
+      expect(by["trace-here-ring"]!.type).toBe("circle");
+      expect(by["trace-here-ring"]!.filter).toEqual(["==", ["get", "kind"], "here"]);
+      expect(by["trace-here-ring"]!.paint).toEqual({ "circle-radius": 19, "circle-color": accent, "circle-opacity": 0.2, "circle-stroke-color": accent, "circle-stroke-width": 3 });
+      expect((by["trace-here"]!.layout as Record<string, unknown>)["icon-size"]).toBe(1.45);
+      const words = by["trace-here-label"]!.layout as Record<string, unknown>;
+      expect([words["text-size"], words["text-offset"]]).toEqual([14, [0, 1.5]]);
+      // the ring is drawn under the pin
+      const ids = traceLayers(theme).map((l) => l.id);
+      expect(ids.indexOf("trace-here-ring")).toBeLessThan(ids.indexOf("trace-here"));
+    }
+  });
+
   it("takes its paper and ink from the theme, so a dark map gets a dark arrow halo", () => {
     for (const theme of ["light", "dark"]) {
       const t = resolveTheme(theme);

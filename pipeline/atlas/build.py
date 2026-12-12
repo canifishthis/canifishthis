@@ -544,13 +544,21 @@ def main(argv: list[str] | None = None) -> None:
     b.input_hashes = _inputs.digests(_inputs.build_paths(args))
     git_at_start = _inputs.git_state()              # (T1171) the commit it is built from, with the input digests
     _inputs.clear_complete(args.out)                # T547 §4: a build that dies here leaves no marker
-    load_fwa(b)
-    build_graph(b)
-    add_waters(b)
-    gauge_cuts(b)           # (T1242) before the prune: the creek-less loop pass resolves the cuts to keep their loops
-    prune_graph(b)
-    sectionize(b)
-    build_registry(b)
+    try:
+        load_fwa(b)
+        build_graph(b)
+        add_waters(b)
+        gauge_cuts(b)       # (T1242) before the prune: the creek-less loop pass resolves the cuts to keep their loops
+        prune_graph(b)
+        sectionize(b)
+        build_registry(b)
+        if getattr(b, "area_gate", None) is not None:   # (T1493 A5) the area-cut gate's child: its words, its verdict
+            b.area_gate.join()
+    except BaseException:   # (T1493 A5) a build that fails before the join leaves no child behind
+        if getattr(b, "area_gate", None) is not None:
+            b.area_gate.cancel()
+        raise
+    b.area_gate = None
     write_graph(b)          # T678 plan 5: after the registry, so graph.pkl carries the tidal owner on its nodes
     write_sidecars(b)
     # (T1171) every module, code file and config value is read by now; `pipeline release` refuses an atlas whose code
@@ -562,6 +570,39 @@ def main(argv: list[str] | None = None) -> None:
           f"packages, {len(rec['config'])} config values{at}" if "modules" in rec
           else f"  code NOT recorded ({rec['unrecorded']}): `pipeline release` refuses this atlas — rebuild it")
     _inputs.write_complete(b.out, b.input_hashes)   # T547 §4: LAST — promote refuses a candidate without it
+
+
+#: (T1493 step 13) item pins are cut in this many threads: each item's union and point are its own, shapely lets the
+#: GIL go, and the pins are written in the registry's order whatever the threads finish in
+PIN_THREADS = 4
+
+
+def _item_pin(it, geoms: dict):
+    """(item id, [x, y]) of one registry item's representative point, None for an item with no id or no geometry."""
+    iid = getattr(it, "id", None) or (it.get("id") if isinstance(it, dict) else None)
+    secs = getattr(it, "section_ids", None)
+    if secs is None and isinstance(it, dict):
+        secs = it.get("section_ids") or ()
+    parts = [geoms[n] for n in (secs or ()) if geoms.get(n) is not None and not geoms[n].is_empty]
+    if not iid or not parts:
+        return None
+    from shapely.ops import unary_union
+    g = parts[0] if len(parts) == 1 else unary_union(parts)
+    pt = g.representative_point()
+    return iid, [round(pt.x, 2), round(pt.y, 2)]
+
+
+def item_pins(registry, geoms: dict, threads: int = PIN_THREADS) -> dict[str, list[float]]:
+    """item_id -> [x, y] (BC Albers, 2 dp), in the registry's order; a later item with the same id overwrites, as the
+    one loop did."""
+    from concurrent.futures import ThreadPoolExecutor
+    items = list(registry.values() if isinstance(registry, dict) else registry)
+    pins: dict[str, list[float]] = {}
+    with ThreadPoolExecutor(max_workers=max(1, threads)) as pool:
+        for got in pool.map(lambda it: _item_pin(it, geoms), items):
+            if got is not None:
+                pins[got[0]] = got[1]
+    return pins
 
 
 def load_fwa(b: _Build) -> None:
@@ -1022,14 +1063,9 @@ def gauge_cuts(b: _Build) -> None:
         # follows from its point; a `split` row must name a cut of splits.json; a `mouth` row is never a cut (it is
         # aliased onto the mouth boundary after every cut, `alias_tidal_mouths`).
         from pipeline.atlas.splits import tidal as _tidal
-        b.tidal_limits = _tidal.load()
-        _have = {d.id for d in splits}
-        _stale = [f"{r.blk}: {r.split}" for r in b.tidal_limits if r.limit == "split" and r.split not in _have]
-        if _stale:
-            raise SystemExit("tidal: waters/tidal_limits.json names split(s) splits.json does not have: " + "; ".join(_stale))
-        b.tidal_ids = _tidal.ids(b.tidal_limits, _have)
-        _tcuts = _tidal.cut_defs(b.tidal_limits, b.tidal_ids)
-        splits = list(splits) + _tcuts
+        _n_cur = len(splits)
+        splits, b.tidal_limits, b.tidal_ids = _tidal.curated_cuts(splits)   # the ONE list (the sidecars read it too)
+        _tcuts = splits[_n_cur:]
         _n = {k: sum(1 for r in b.tidal_limits if r.limit == k) for k in _tidal.LIMITS}
         print(f"tidal limits:   {_n} ({len(_tcuts)} new cut(s) from waters/tidal_limits.json)")
         # GAUGE CUTS RIDE IN AS ORDINARY SPLIT DEFS, SECOND.
@@ -1250,13 +1286,14 @@ def cut_curated(b: _Build) -> None:
         split_graph_at(graph, geoms, other_pts, fid_index,
                        applied=applied_splits, aliased=aliased_splits)
         if area_pts:
-            from pipeline.atlas.splits.anchors import _target_blks
+            from pipeline.atlas.splits.anchors import ChainIndex, _target_blks
             from pipeline.atlas.splits.border import mark_inside_area
+            index = ChainIndex(chains)
             split_graph_at(graph, geoms, area_pts, fid_index, applied=applied_splits)
             for s in splits:
                 poly = (area_polys or {}).get(s.anchor.area_name) if s.anchor.type == AnchorType.area_boundary else None
                 if poly is not None:
-                    blks = set(_target_blks(s, chains, descendants=s.anchor.wsc_descendants))
+                    blks = set(_target_blks(s, chains, descendants=s.anchor.wsc_descendants, index=index))
                     marked = mark_inside_area(graph, geoms, poly, s.label, blks=blks)
                     print(f"  area '{s.label}': cut {sum(1 for p in area_pts if p.split_id == s.id)} "
                           f"crossing(s), flagged {marked} inside piece(s)")
@@ -1567,10 +1604,8 @@ def cut_shores(b: _Build) -> None:
     # run and `shore.graph_lines` read it). Never `b.chains`: a blue line that carries added-stream pieces (Burnaby's
     # Power House Creek, with two tributary branches folded onto its key) has a merged chain geometry that is not one
     # mouth-to-top line, and the edge read on it landed 61 m below the river's edge (T685 build, 2026-11-12)
-    chains: dict = {}
-    for c in _shore.graph_lines(graph, geoms):
-        if not c.geometry.is_empty and (c.blk not in chains or c.mouth_measure < chains[c.blk].mouth_measure):
-            chains[c.blk] = c
+    # (T1530 N4) each line made when first asked for: the lines ending in the sea or entering tidal water, never all
+    chains = _shore.LowestLines(graph, geoms)
     mouth_node: dict[str, object] = {}
     for nid in sorted(graph.nodes):
         n = graph.nodes[nid]
@@ -1581,8 +1616,9 @@ def cut_shores(b: _Build) -> None:
     # leaving kilometres up, and the line was no longer seen ending in the sea (Lost Shoe, Camper, Schmidt, Clanninick).
     _view = _bs.View(graph, geoms)
     _leaves = _shore.edge_leave_measures(graph, geoms, _view)
+    # (T1530 N4) the cheap test first, so a line is made only for a line that ends (both tests read, neither writes)
     ends = sorted(bk for bk, n in mouth_node.items()
-                  if bk in chains and not _shore.leaves_at_mouth(graph, n, _leaves, _coast.STUB_M))
+                  if not _shore.leaves_at_mouth(graph, n, _leaves, _coast.STUB_M) and bk in chains)
     sea_mouth = frozenset(bk for bk, s in zip(ends, cg.in_sea([shapely.get_point(chains[bk].geometry, 0) for bk in ends])) if s)
     e1450 = _coast.edge1450_tops(b.fids)
     cache: dict = {}
@@ -1614,7 +1650,8 @@ def cut_shores(b: _Build) -> None:
                                                        "held_now_governed": now_governed},
                                                       indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     pts = place_points(graph, pts)
-    sweep = _bs.sweep(graph, geoms, pts, view=_bs.View(graph, geoms))
+    # (T1530 N4) the view made above: nothing since has cut the graph or changed a geometry
+    sweep = _bs.sweep(graph, geoms, pts, view=_view)
 
     def _write(moved=(), resid=()):
         (out / _shore.RECORD).write_text(json.dumps(
@@ -1655,7 +1692,7 @@ def mark_membership(b: _Build) -> None:
     management units, then the reach-qualified name variants (they wait for the cuts).
 
     Reads: args, bbox, graph, geoms, wb_polys, catalog_polys, area_defs, clean_inside,
-    _short_before_cuts, _nv_reach. Writes: wbk_polys."""
+    _short_before_cuts, _nv_reach. Writes: wbk_polys, area_gate (the gate's child, joined before `write_graph`)."""
     args, bbox, graph, geoms, wb_polys, catalog_polys, area_defs, clean_inside, _short_before_cuts, _nv_reach = b.args, b.bbox, b.graph, b.geoms, b.wb_polys, b.catalog_polys, b.area_defs, b.clean_inside, b._short_before_cuts, b._nv_reach
     _tick = b.tick
     from pipeline.atlas.graph.names import apply_name_variants
@@ -1713,8 +1750,11 @@ def mark_membership(b: _Build) -> None:
     if catalog_polys:
         from pipeline.atlas.splits import area_cut_gate as _area_gate
         from pipeline.atlas.splits import area_edge_calls as _edge_calls
-        _area_gate.check(graph, geoms, _area_gate.closure_areas(area_defs, catalog_polys), Path(args.out),
-                         calls=_edge_calls.load())
+        # (T1493 A5) read-only: run in a forked child beside the later steps, joined before `write_graph` (a failed
+        # gate still stops the build before graph.pkl). Its inputs are read HERE, by this process and its recorder.
+        from pipeline.atlas.forked import Forked
+        _gate_areas, _gate_calls = _area_gate.closure_areas(area_defs, catalog_polys), _edge_calls.load()
+        b.area_gate = Forked(lambda: _area_gate.check(graph, geoms, _gate_areas, Path(args.out), calls=_gate_calls))
         _tick("area-cut gate")
     # THE CLOSE-PAIR REPORT (T179, owner 2026-10-25): every curated cut 5-25 m from any other boundary
     # (curated, gauge, area, border, length, lake edge, line end) -> close_pairs.json. A report, not a gate.
@@ -2091,20 +2131,7 @@ def write_sidecars(b: _Build) -> None:
     #
     # A REPRESENTATIVE POINT, never a centroid — the centroid of a bent river lands on dry
     # ground, and a curator following that pin ends up looking at a hillside.
-    _pins: dict[str, list[float]] = {}
-    for _it in registry.values() if isinstance(registry, dict) else registry:
-        _iid = getattr(_it, "id", None) or (_it.get("id") if isinstance(_it, dict) else None)
-        _secs = getattr(_it, "section_ids", None)
-        if _secs is None and isinstance(_it, dict):
-            _secs = _it.get("section_ids") or ()
-        _parts = [geoms[n] for n in (_secs or ()) if geoms.get(n) is not None
-                  and not geoms[n].is_empty]
-        if not _iid or not _parts:
-            continue
-        from shapely.ops import unary_union
-        _g = _parts[0] if len(_parts) == 1 else unary_union(_parts)
-        _pt = _g.representative_point()
-        _pins[_iid] = [round(_pt.x, 2), round(_pt.y, 2)]
+    _pins = item_pins(registry, geoms)
     import geopandas as _gpd
     if _pins:
         _ser = _gpd.GeoSeries(

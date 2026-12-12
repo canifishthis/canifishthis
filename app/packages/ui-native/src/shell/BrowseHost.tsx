@@ -35,7 +35,7 @@ const MoreScreen = part(() => import("../later").then((m) => m.MoreScreen));
 const NONE: readonly SectionKey[] = [];
 const NONE_PINS: readonly never[] = [];
 
-export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, onCamera, insetTop, insetBottom,
+export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, onCamera, insetTop, insetBottom, creditsBottom,
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
                              photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
                              offline = null, onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
@@ -43,6 +43,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
   themeName: ThemeName; onTheme: (t: ThemeName) => void; tiles: TileEndpoints; camera: MutableRefObject<Camera>; onCamera?: (c: Camera) => void;
   insetTop: number; insetBottom: number;
+  /** (T1532) the foot's height under its floating line: the map's credits row stands above it */
+  creditsBottom: number;
   spots: readonly Spot[]; spotsShown: boolean; spotLayer: MapSpots | undefined;
   spotsError?: string | null; onRefreshSpots?: () => void | Promise<void>; refreshing?: boolean;
   /** (T303) my location on the map (the rail's button and the dot) */
@@ -198,7 +200,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
         ? <MapScreen at={tiles} palette={palette} insetLeft={railOver ? NAV_RAIL.width : 0} theme={theme} me={me} lookKey={lookKey} onLookDrawn={look?.drawn}
                      camera={camera.current}
                      // (T48) the top bar over the map: the corner's chips, the rail and the web map's controls go under it
-                     insetTop={insetTop} insetBottom={insetBottom}
+                     insetTop={insetTop} insetBottom={insetBottom} creditsBottom={creditsBottom}
                      // the provisional pin a long press dropped, else the spot "Show" sent the map to — unless the
                      // spots are drawn, when that spot's own (selected) pin marks it (T131)
                      marker={rail.marker(spotsShown)}

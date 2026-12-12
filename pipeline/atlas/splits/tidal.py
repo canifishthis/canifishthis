@@ -164,6 +164,21 @@ def cut_defs(limits: Iterable[Limit], id_of: Mapping[str, str]) -> list:
     return out
 
 
+def curated_cuts(splits: list, limits: Optional[list] = None) -> tuple[list, list, dict]:
+    """THE CURATED CUT LIST, the ONE place it is made (T1493 lane K): splits.json's defs (`splits`) plus a SplitDef for
+    every `cut` row of waters/tidal_limits.json, ids past splits.json's. The atlas build cuts at it and
+    `pipeline.atlas.sidecars` names the build's resolved cuts by it, so the two never disagree on which cut is curated
+    (the sidecar once read splits.json alone and refused Sheldens Creek's tidal cut). Returns (cuts, limits, {blk: id});
+    a `split` row naming a cut splits.json lacks is refused. `limits` None: `load()`."""
+    limits = load() if limits is None else list(limits)
+    have = {d.id for d in splits}
+    stale = [f"{r.blk}: {r.split}" for r in limits if r.limit == "split" and r.split not in have]
+    if stale:
+        raise SystemExit("tidal: waters/tidal_limits.json names split(s) splits.json does not have: " + "; ".join(stale))
+    id_of = ids(limits, have)
+    return list(splits) + cut_defs(limits, id_of), limits, id_of
+
+
 # --------------------------------------------------------------------------- the atlas
 
 

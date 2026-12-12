@@ -9,7 +9,7 @@
  * Nothing is decided here: every word is the card's or the rule's.
  */
 import { reportFailure } from "./failure";
-import { SALMON_SPECIES, salmonTable, type SalmonCardVM, type SalmonSpecies } from "./salmon";
+import { SALMON_SPECIES, placeRowsFor, salmonSpeciesName, salmonTable, type SalmonCardVM, type SalmonSpecies, type SalmonWhoVM } from "./salmon";
 import { text, type Line } from "./regs/line";
 import type { SheetBlock, SheetVM, SourceRowVM } from "./regs/model";
 import type { SheetKey } from "./regs/sheetKey";
@@ -58,8 +58,20 @@ export function salmonSourcesSheet(key: SheetKey, code: SalmonSpecies, card: Sal
   // a DFO place with DFO's rows as printed under its name (one the release keeps no rows for: its name alone), linked as the
   // card's Source line links it (#69): "DFO notices, Region 6 Skeena ↗" to that region's page; a water DFO lists in no
   // region (the default "Not opened by DFO"): DFO's notices
-  const dfo: SourceRowVM[] = who.flatMap((w) => (w.k === "dfo" ? [{ key: null, ...(w.lines.length ? { title: w.from, quote: w.lines.join("\n") } : { title: null, quote: w.from }),
-    role: "", book: [w.page ? { t: "web", s: SOURCE_LINE.DFO_REGION(w.page.region), url: w.page.url } : { t: "web", s: SOURCE_AUTHORITIES.dfo.name, url: authorityUrl("dfo") }] }] : []));
+  // (T1496, owner 2026-12-10 "B: all folded") each DFO source is ONE folded row: a plain summary line said outside DFO's words
+  // ("Region 2 · Chehalis River: 2 rules for chinook", "Region 2 Lower Mainland, all waters: 3 notes"), and inside the fold
+  // DFO's words as printed: a place's rows for this fish only (`placeRowsFor`, its table bars said " · "), a region page's
+  // header notes each said once (`saidOnce`, in `whoOf`)
+  const fish = salmonSpeciesName(code);
+  const dfoOf = (w: Extract<SalmonWhoVM, { k: "dfo" }>): SourceRowVM => {
+    const book: Line = [w.page ? { t: "web", s: SOURCE_LINE.DFO_REGION(w.page.region), url: w.page.url } : { t: "web", s: SOURCE_AUTHORITIES.dfo.name, url: authorityUrl("dfo") }];
+    const lines = placeRowsFor(w.lines, code);
+    if (!lines.length) return { key: null, title: null, quote: w.from, role: "", book };
+    const notes = !!w.page && !w.lines.some((l) => l.includes("|")) && w.from.startsWith(w.page.region);
+    return { key: null, title: w.from, quote: lines.join("\n"), role: "", book, folded: true,
+             sum: notes ? SPECIES_SHEET.NOTES_SUM(w.page!.region, lines.length) : SPECIES_SHEET.PLACE_SUM(w.from, lines.length, fish) };
+  };
+  const dfo: SourceRowVM[] = who.flatMap((w) => (w.k === "dfo" ? [dfoOf(w)] : []));
   const book = who.flatMap((w) => (w.k === "book" ? [bookRow(sheet, w.from, w.rule, w.water)] : []));
   const groups = [{ where: SOURCE_AUTHORITIES.synopsis.name, rows: book }, { where: SOURCE_AUTHORITIES.dfo.name, rows: dfo }].filter((g) => g.rows.length);
   if (groups.length) blocks.push({ k: "head", text: SPECIES_SHEET.BREAKDOWN }, { k: "sources", groups });

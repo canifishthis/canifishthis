@@ -34,6 +34,10 @@ done
 [[ $BUILD_ONLY == 0 || $RELINK == 0 ]] || { echo "site-all: --build-only builds the pages; --relink is for a deploy" >&2; exit 2; }
 if [[ -z $D ]]; then R=$(tr -d '[:space:]' < data/release/LATEST); D=data/release/$R; else R=$(basename "$D"); fi
 W=app/dist/web-staging; S=app/dist/seo
+# (T1493 step 9) a GitHub runner is one isolated VM: heavy.sh guards the Mac's memory and lanes (memory_pressure), so there
+# the two builds run directly (said once); on the Mac nothing changes.
+heavy() { if [[ ${GITHUB_ACTIONS:-} == true ]]; then shift 3; "$@"; else scripts/heavy.sh "$@"; fi; }
+[[ ${GITHUB_ACTIONS:-} != true ]] || echo "site-all: GitHub runner: the builds run without scripts/heavy.sh"
 
 echo "site-all: release $R ($([[ $BUILD_ONLY == 1 ]] && echo "build only, $D" || echo LATEST))"
 # 1. cheap checks ------------------------------------------------------------------------------------------------------
@@ -65,13 +69,13 @@ if [[ $RELINK == 1 ]]; then
 fi
 
 # 2. export -------------------------------------------------------------------------------------------------------------
-scripts/heavy.sh site-export 50 -- pnpm -C app/apps/mobile export:web:staging
+heavy site-export 50 -- pnpm -C app/apps/mobile export:web:staging
 
 # 3. SEO pages ----------------------------------------------------------------------------------------------------------
 if [[ $RELINK == 1 ]]; then
   node deploy/staging/relink-seo.mjs "$S" "$OLD/index.html" "$W/index.html"
 else
-  scripts/heavy.sh site-seo 50 -- node app/tools/build-seo.mjs --release-dir "$D" --app "$W" --threads auto
+  heavy site-seo 50 -- node app/tools/build-seo.mjs --release-dir "$D" --app "$W" --threads auto
 fi
 
 if [[ $BUILD_ONLY == 1 ]]; then

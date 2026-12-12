@@ -24,7 +24,8 @@ import type { BannerVM, Day, StripVM } from "./model";
 import type { Settled } from "./settle";
 import { BOOK_DAYS, bookIndex, displayOnBookDay, fmtDay, nextOpen, runOf, waterSegs } from "./strip";
 import { rangeTxt } from "./time";
-import { RANK_LEVEL, WORDS } from "./words";
+import { LOCAL_WORDS, RANK_LEVEL, WORDS } from "./words";
+import { reportFailure } from "../failure";
 
 
 /** The closures that close the water on one day: its stored display frame's decided `closers` (display 18, the
@@ -49,8 +50,28 @@ export function chainText(t0: string): string {
   return (/[A-Za-z]/.test(t1) ? t1 : t0).trim();
 }
 
-/** page RANK[rank].t: the level a rule speaks at, as this part ranks it. */
-export const levelOf = (r: RuleView): string => RANK_LEVEL[String(r.rank)] ?? "";
+/** page RANK[rank].t: the level a rule speaks at, as this part ranks it; (T1512) a local authority's closure (T981,
+ *  `facts.cited`) speaks as a city's park ("City park"), never "Federal / parks" (the rank it shares with a superior closure). */
+export const levelOf = (r: RuleView): string => (r.facts?.cited ? LOCAL_WORDS.LEVEL : RANK_LEVEL[String(r.rank)] ?? "");
+
+/** (T1512) a release built before the authority's short name was shipped (`cited.body`): the line says the rule as before */
+export class LocalClosureUnnamed extends Error {
+  constructor(readonly rule: string) { super(`local closure ${rule}: the release ships no authority name (cited.body); rebuild the data`); this.name = "LocalClosureUnnamed"; }
+}
+
+/**
+ * (T1512, owner 2026-12-10 "A: name the board, quote it") A LOCAL AUTHORITY'S CLOSURE SAID AS ITSELF: "The Vancouver Park
+ * Board closes Lost Lagoon: “Boating, swimming, and fishing are prohibited in Lost Lagoon.”" (its short name, its water,
+ * its page's words), never "The B.C. Synopsis row for … reads …" (it is no Synopsis row). null: not a local closure, or a
+ * release without the name (reported, `LocalClosureUnnamed`: the caller says the rule as it always did).
+ */
+export function localClosureLine(r: RuleView): string | null {
+  const c = r.facts?.cited;
+  if (!c) return null;
+  const water = r.export.prov.entry_name;
+  if (!c.body || !water) { reportFailure(new LocalClosureUnnamed(r.key)); return null; }
+  return LOCAL_WORDS.CLOSES(c.body, water, c.quote);
+}
 
 /** page mergedHtml: several stretches closed all year that are one picker choice, each with the closure that closes it. */
 export function mergedOf(inp: RegsInputs): BannerVM["merged"] {
@@ -153,7 +174,7 @@ export function rawBanner(inp: RegsInputs, settled: Settled): RawBanner | null {
       // (T1078) closed all year by closures that close it together: the run sentence for the year, then the chain
       : !reopen && list.length > 1 ? WORDS.NO_FISHING_RUN(WORDS.ALL_YEAR_SPAN) + WORDS.TOGETHER : null,
     golink: reopen ? WORDS.OPENS_AGAIN_LINK(fmtDay(reopen)) : null,
-    chain: list.map((r) => ({ text: chainText(closeTxt(r)), scope: levelOf(r), rule: r.key, book: ruleBookLine(r) })),
+    chain: list.map((r) => ({ text: localClosureLine(r) ?? chainText(closeTxt(r)), scope: levelOf(r), rule: r.key, book: ruleBookLine(r) })),
     reopen, merged,
   };
 }

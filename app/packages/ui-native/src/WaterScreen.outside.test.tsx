@@ -42,6 +42,6 @@ describe("<WaterScreen> outside B.C. (T42)", () => {
     expect(screen.getByTestId("keep-outside").textContent).toBe("This part of the water is outside B.C. B.C. rules do not apply here.");
     expect([...screen.getByTestId("regs-content").children].map((e) => e.getAttribute("data-testid"))).toEqual(["keep-tab", "regs-legal", "regs-all-sources"]);
     expect(within(screen.getByRole("tablist", { name: "Section" })).getAllByRole("tab").map((t) => t.textContent))
-      .toEqual(["What you can keep"]);
+      .toEqual(["Keep"]);
   });
 });

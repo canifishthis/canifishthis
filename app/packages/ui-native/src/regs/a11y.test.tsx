@@ -102,7 +102,7 @@ describe("roles", () => {
     mount();
     const list = screen.getByRole("tablist", { name: "Section" });
     const tabs = within(list).getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["What you can keep", "Gear", "Methods", "Licence"]);
+    expect(tabs.map((t) => t.textContent)).toEqual(["Keep", "Gear", "Methods", "Licence"]);
     expect(tabs.map((t) => t.getAttribute("aria-selected"))).toEqual(["true", "false", "false", "false"]);
   });
 

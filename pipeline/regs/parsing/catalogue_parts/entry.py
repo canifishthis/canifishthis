@@ -34,6 +34,9 @@ class LocalAuthority(BaseModel):
 
     #: the authority, as a reader names it ("Vancouver Board of Parks and Recreation")
     body: str = Field(..., min_length=1)
+    #: (T1512, owner 2026-12-10 "A: name the board, quote it") its short name, as the app's line says it ("The Vancouver
+    #: Park Board closes Lost Lagoon: ...")
+    short: str = Field(..., min_length=1)
     #: the bylaw, regulation or published rule that closes it ("Parks Control By-law", "posted park rules")
     instrument: str = Field(..., min_length=1)
     #: its section, when the instrument has one

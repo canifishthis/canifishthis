@@ -25,12 +25,11 @@ A3. **Prefix shell commands with `rtk`** (it passes through when it has no filte
 A4. **For a broad "where is / how does" question, try `graphify query "<question>"` first.** The graph is a map as old
     as its last `graphify update .`, never evidence: confirm in the source. A known file or symbol is read directly.
 A5. **Kill only what you started** (its PID, its port); never `pkill` / `killall` by pattern (one took down the
-    owner's tile server). **Heavy jobs go only through `scripts/heavy.sh`** (rule 18).
+    owner's tile server). **Heavy jobs go only through `scripts/heavy.sh`** (rule 18). Never `gradlew --stop` without your own registry (every `./gradlew` call is `--no-daemon` or has `-Dorg.gradle.daemon.registry.base`; guarded by `test_gradle_watch.py`, T1097). A browser tool's logs go to the scratchpad, not the checkout (`.playwright-mcp/` is git-ignored, T1079).
 A6. **Commit only your own paths: `git commit -- <paths>`.** Several agents share a checkout; `git add -A` or a bare
     `git commit` takes another lane's half-done edits. Never commit store images.
 A7. **`CONFIRM_PROD` is typed only by the owner, unless he says so in that chat, that time only, for one named step.**
-    No agent sets it otherwise, in any form (`<r-id>` for
-    `pipeline release --prod`, `canifishthis.ca` for the deploy scripts), for anything production: site, data,
+    No agent sets it otherwise, in any form (`<r-id>` for `pipeline release --prod`, `canifishthis.ca` for the deploy scripts), for anything production: site, data,
     feeds worker, store builds, the Play production track.
 A8. **Never touch the owner's review marks** (`data/curated/review/marks.jsonl`): only the review app appends to them.
     Never edit, reorder, regenerate or delete a line. Committing the file as it is, is allowed.
@@ -73,16 +72,14 @@ W47. **`main` is the protected trunk; every change reaches it through a pull req
     is typed once: `scripts/ci_paths.py` `TRUNK` (TypeScript: `app/packages/core/src/repo.ts`).
     - Branch from a fresh `origin/main` (`feat/`, `fix/`, `perf/`, `ci/`, `docs/`, `chore/`, `test/` + ticket id),
       open the PR; PRs land through the merge queue. Merge commits only: tickets cite lane commit hashes, which must survive.
-    - Required checks are each workflow's last job (`scripts/ci_paths.py` `REQUIRED`); a skipped area is a pass. A merge
-      group of a tree a PR run already passed re-runs the guards, not the long suites (T1416; `ci_paths.py` `suites`).
-    - Hooks live in `.githooks/` (`git config core.hooksPath .githooks` once per clone); the pre-push hook runs the
-      tests the change reaches. `--no-verify` is an emergency skip only, said in the commit or PR. A long hook needs
-      an ssh keepalive (`ServerAliveInterval`) or GitHub drops the push. Hooks queue on one machine lock; `BEFORE_PUSH_NO_LOCK="<reason>"` runs beside it, the reason printed.
-    - **Open the PR at once, then `scripts/before_pr.sh --enqueue` beside its CI** (owner 2026-12-04, T1416): it enqueues
-      only on `before-pr: PASS`, again after every push; never `gh pr merge --auto` by hand; disarm before a push.
-      Docs-only (prose in ci_paths' docs area alone) runs the docs checks. Read the PR's report-only mutation report.
-    - A release is cut (`python -m pipeline release --cut <version>`) to `release/<version>` and ships from there. A
-      fix lands on `main` first, then is cherry-picked onto the release branch, which merges back into `main` by PR.
+    - Required checks are each workflow's last job (`scripts/ci_paths.py` `REQUIRED`); a skipped area is a pass. A merge group of a tree a PR run already passed re-runs the guards, not the long suites (T1416; `ci_paths.py` `suites`).
+    - Hooks live in `.githooks/` (`git config core.hooksPath .githooks` once per clone); the pre-push hook is T0, under 30 s
+      (commits, tickets, cheap format checks, secrets scan); CI runs the suites (T1493 step 3). `--no-verify` is an emergency skip only, said in the commit or PR.
+      `CI_OUTAGE="<reason>"` (GitHub's CI is down) brings back the old local hook and gate, which need an ssh keepalive (`ServerAliveInterval`) or GitHub drops the push.
+    - **Open the PR at once, then `scripts/before_pr.sh --enqueue`** (owner 2026-12-04, T1416; 12-10 T1493): it runs no
+      local suite and arms auto-merge at once; the queue merges on a green `ci ok`; never `gh pr merge --auto` by hand;
+      disarm before a push. Read the PR's report-only mutation report.
+    - A release is cut (`python -m pipeline release --cut <version>`) to `release/<version>` and ships from there. A fix lands on `main` first, then is cherry-picked onto the release branch, which merges back into `main` by PR.
 W48. **Commits follow Conventional Commits, and the app version comes from them.**
     - `<type>(<scope>)!: <subject>`, header at most 100 characters, the scope the ticket id. `feat` (a change
       anglers notice), `fix`, `perf` bump the app; `docs`, `chore`, `ci`, `test`, `refactor`, `build`, `style` do
@@ -92,6 +89,10 @@ W48. **Commits follow Conventional Commits, and the app version comes from them.
     - `release --cut` computes the bump from the commits since the last `v*` tag and the owner confirms it. Never
       edit app.json's version by hand. A data-only release ships from `release/data-<date>` (`--cut --data-only`).
       Build numbers only go up. 1.0.0 is the owner's call.
+W69. **A second agent reviews a change only if it is sensitive or large** (owner 2026-12-09: "only ever needed if it touches sensitive items or if they touch a lot of code"; T1492). Sensitive: it can change what an angler is told (regs, openings, reaches, salmon, gauges, `data/curated/`, release checks), secrets/auth/signing/`REPORT_SALT`, store or privacy answers, guards/CI/deploy/release scripts, user-data deletes.
+    Large: over 300 changed lines of non-test, non-generated code, or over 10 code files. Else the self-check (W46) and the gate suffice. One round, briefed with the owner's words and the diff, never the author's conclusions.
+W70. **Bot PRs and scanner alerts (T1141).** `.github/dependabot.yml` names the ecosystems, groups minor and patch (not React Native, Expo or `@rnmapbox/maps`: each alone), never touches `constraints.txt` (T416); no bot PR is auto-merged.
+    The chat that owns the next release reads the bot PRs once per release, never during one in flight; a security update lands within a week; a major bump is a ticket with its own lane. Alerts become tickets by severity or are closed with a reason in T1141.
 
 ## Tickets and docs
 
@@ -190,8 +191,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     more than 2 points of improvement.
 6. **A durable id is not a durable answer.** A surviving item's section list can change in a rebuild.
     Never cache a resolved section list across bundle versions; re-resolve.
-8. **`rule_id` is unique only WITHIN an entry.** Every table keys on
-    `(entry_id, rule_id)`, never on `rule_id` alone.
+8. **`rule_id` is unique only WITHIN an entry.** Every table keys on `(entry_id, rule_id)`, never on `rule_id` alone.
 9. **`includes_tributaries` is three-valued.** On a rule, `None` inherits the entry's value. Reading only the
     rule's own field misses most tributary rules.
 
@@ -293,6 +293,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     walk of its path. Before the app SCHEDULES a notification for later, R8 must keep what expo-notifications'
     triggers' serialVersionUID is computed from (keep rule 8), or it will not load after an update.
 34c. **UI work loads the `ui-change` skill** (`.claude/skills/ui-change/`); a UI sub-agent runs as the `ui` agent type (`.claude/agents/ui.md`, which loads it) or its brief says to load it (owner 2026-12-03: "it will be for consistent appearance etc").
+34d. **A UI change is proposed before it is built: 2-4 whole options drawn IN THE APP, the owner picks** (owner 2026-12-09: "for ui changes we want a standing agent rule that it should bring UI proposals to me showing a few options within the UI for how it could look so I can decide best option it should use proper UI skill to do them"). Each option is the real screen with that option built (behind a switch or a branch), shot as the ui-change skill §4-5 says (web first, then phone), never a mock-up; asked as one A-D question; only the picked option ships.
 
 ## Reading the regulations, and the pipeline that builds the answer
 
@@ -384,8 +385,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     - The B.C. outline is the exact union of the `wmu` units, never simplified or buffered; every other area is
       clipped to it. How an area is cut is `data/curated/waters/area_closures.json` `cut`: `"clean"` (parks, reserves) or `"first_last"`.
     - A STRADDLER CARRIES BOTH REGIONS' RULES (RULINGS Z4), the stricter per fish. One function answers region
-      membership, `registry.regions.region_sections` (`test_one_region_membership.py`); the home region is display
-      only.
+      membership, `registry.regions.region_sections` (`test_one_region_membership.py`); the home region is display only.
     - The sliver gate (`sliver_gate.check`) stops the build on any stream piece under 5 m a cut made. It repairs
       nothing: the fix goes where the cut came from.
 60. **The ✱ and own-row rulings.** A row whose name carries the global ✱ includes tributaries for every rule; a row

@@ -143,7 +143,7 @@ function steadyMarks(p: PartModel): string[] {
  * (T1042) THE FACTS OF A PAGE, in the page's own words, each TRUE ON EVERY DAY OF THE YEAR (the independent review built the
  * fixture on 24 days: Other fish rows and the Hooks line are the build day's, so a description from them changed with the day).
  * What is year-stable and read here: the open windows (`openWindows`, the strip's year), the vessel rules (the Boats section,
- * the same on every day: site.test.ts sweeps a whole year to prove it) and the strip's marks that hold on every open day.
+ * the same on every day: site.days.slow.test.ts sweeps a whole year to prove it) and the strip's marks that hold on every open day.
  * Only what every part says, no dated line, no day word.
  */
 export function factsOf(m: Pick<WaterModel, "parts">): string[] {
@@ -206,7 +206,7 @@ export function aboutBody(site: Site, asOf: string): string {
 
 /** where privacy questions go: a placeholder until the owner sets the mailbox up (an owner ask in its ticket) */
 export const PRIVACY_EMAIL = "privacy@canifishthis.ca";
-export const PRIVACY_EFFECTIVE = "2026-12-07";   // T1122: phone imagery goes to Mapbox; recent searches line
+export const PRIVACY_EFFECTIVE = "2026-12-11";   // T1386: the phone tells my server when a map starts (the install id); before: T1122, phone imagery goes to Mapbox
 
 /** (owner 2026-10-29) THE PRIVACY POLICY. Every claim here is checked against the code (see T268): change the app, change this. */
 export function privacyBody(site: Site, asOf: string): string {
@@ -217,7 +217,7 @@ export function privacyBody(site: Site, asOf: string): string {
     `It has no accounts, no ads and no tracking. This page says what the app and this website do with your information.</p>` +
     `<h2>The short version</h2><ul>` +
     `<li>Your photos and the spots you save stay on your device, and the app never sends me your GPS position. Two things that can show roughly where you were do leave it, both explained below: a saved spot’s place, rounded to about 1 km, goes to a weather service, and a problem report you choose to send includes the middle of the map you were looking at.</li>` +
-    `<li>The app sends me three things: a problem report, only when you press Send; unless you switch it off, a short error report when the app itself fails; and, on an iPhone with notifications on, a push token so I can tell the app to check for new data.</li>` +
+    `<li>The app sends me four things: a problem report, only when you press Send; unless you switch it off, a short error report when the app itself fails; on an iPhone with notifications on, a push token so I can tell the app to check for new data; and, in the phone app, its random install id each time the app starts or comes back to the front, so I can count installs and keep Mapbox’s cost in check (see Counting map users).</li>` +
     `<li>I do not sell or share your information, and I use no advertising. The website counts visits with Cloudflare Web Analytics, which sets no cookies and records no identifier; the phone app does not use it.</li></ul>` +
     `<h2>Location</h2><p>If you allow it, the app uses your location while it is open, to show where you are on the map, ` +
     `to show what is near you, and to pin a spot where you are standing. It is used on your device and is not sent to me. Two things described below can show roughly where you were: the weather request for a spot you pinned where you stood, and the map centre in a problem report you choose to send. ` +
@@ -234,7 +234,7 @@ export function privacyBody(site: Site, asOf: string): string {
     `<h2>Downloads from my servers</h2><p>The app downloads the regulations, the map and river-gauge readings (including past days’ flow) and salmon notices from my servers, ` +
     `which run on Cloudflare. Each request carries the app’s version and, from the phone app, your phone’s system name and version (so I can tell old versions from new) ` +
     `and, as with any web request, your IP address, which Cloudflare handles to serve the request. ` +
-    `These downloads are the same for everyone and do not include your location, your spots or any identifier. ` +
+    `These downloads are the same for everyone and do not include your location, your spots or any identifier (the one exception is the phone app’s install id, described under Counting map users). ` +
     `My servers, not the app, fetch the underlying data from Environment and Climate Change Canada and Fisheries and Oceans Canada. ` +
     `Looking for a newer version of the app itself goes through the store it came from: on an iPhone from the App Store, the app asks Apple’s App Store which version is current, and Apple sees that request and your IP address as any website would; on Android from Google Play, the check is Google Play’s own.</p>` +
     `<h2>Visit counts on the website</h2><p>The website (not the phone app) loads Cloudflare Web Analytics, which counts page visits so I can see how the site is used. ` +
@@ -279,6 +279,18 @@ export function privacyBody(site: Site, asOf: string): string {
     `and to limit abuse I keep only a salted one-way hash of it for a day’s counting. Error records are deleted automatically 90 days after the error was last seen.</p>` +
     // (T739) the push token: the owner's 2026-11-15 line ("Yes to both"), then his 2026-11-20 09:39 pick "Claude's edit":
     // iPhone / Apple only (no Android push), "I/my", and what the server keeps said whole. Change the app, change this.
+    // (T1386, owner 2026-12-11: "Random install id") the phone map's start, counted by my own server because Mapbox bills by its monthly users.
+    `<h2>Counting map users (phone app)</h2><p>The phone app’s map is made by Mapbox, which charges by how many different people use the map in a month, and gives me no way to see that number. ` +
+    `So each time the phone app starts or comes back to the front (at most once every 30 minutes), whether or not you open the map, it sends my server the install id, the same random number described under App errors. ` +
+    `Once the phone has shown the map, it also sends “yes, this phone has shown the map before”, so that an install that already had the map keeps it if I limit the map to current users. ` +
+    `It sends no location, no water, no spot, no search and no device or advertising identifier. ` +
+    `My server uses it for three things: to count how many different installs asked each month, so I can limit the map before the cost grows (the count is never lower than Mapbox’s); ` +
+    `to tell me when that count passes set points; and to answer whether the map is on for this install, because I can switch off satellite and offline satellite saves, stop the map for new installs, or pause the phone map for everyone, without a new version of the app. ` +
+    `Rules, lists and water pages keep working. The phone keeps the last answer, so a phone without a connection goes on with it. ` +
+    `My server keeps only a salted one-way hash of the id, never the id itself, with the month it was last used. It is kept in its own store, apart from reports, error records and email addresses, and I do not join them. ` +
+    `A month’s list of which installs asked is deleted after 3 months, and an install’s hash is deleted when that install has not asked for 400 days. ` +
+    `I do not store your IP address with it: to limit abuse I keep only a salted one-way hash of it for a day’s counting. It is not backed up. ` +
+    `Uninstalling the app or clearing its data deletes the id on your phone; a new one is made if you install again, and the old hash ages out as described.</p>` +
     `<h2>Push token</h2><p>On an iPhone, when notifications are on and at least one is set (a gauge alert or “New regulations data”), the app sends my server a push token for this phone: an address Apple issues so a message can reach the app. ` +
     `With it I keep only whether it is for Apple’s test or live push service and when it was registered. ` +
     `I use it only to send, through Apple’s push service, a silent signal telling the app to check for new data and, when a new data release is out and your download setting allows it, to start downloading it; ` +
@@ -301,7 +313,7 @@ export function privacyBody(site: Site, asOf: string): string {
     `<p>To delete a problem report you sent (and any email address in it): write to ${mail} from that address, or with the date ` +
     `and the words of the report, and ask for it to be deleted. I delete it within 30 days and reply to confirm.</p>` +
     `<p>Crash reports hold no name, email or place, only the random install id, which on its own I cannot connect to a person. The one way it can be connected is a problem report you send with your email address: that report holds the email and the same install id in one record. Crash reports are deleted automatically 90 days after the error was last seen. ` +
-    `Problem reports I am not asked to delete are deleted automatically 180 days after they are received. I keep nothing else about you.</p>` +
+    `Problem reports I am not asked to delete are deleted automatically 180 days after they are received. I keep nothing else about you, except the salted hash of the phone app’s install id described under Counting map users.</p>` +
     `<h2>Contact</h2><p>Questions, or a request to delete a report: ${mail}.</p>` +
     `<p><a class="app" href="${esc(site.origin)}/">Open the app</a></p>`;
 }

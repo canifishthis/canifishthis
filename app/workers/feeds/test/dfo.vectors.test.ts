@@ -249,7 +249,7 @@ describe("the live feed: the worker's runDfo == the Python's live.run", () => {
   const published = (ix: { regions: Record<string, object> }) =>
     [...new Set(Object.values(ix.regions).flatMap((r) => Object.keys(r)))].filter((k) => k !== "holds").sort();
   const kept = (priv: MemStore) => Object.values<object>(JSON.parse(priv.m.get("state.json")!).regions).map((r) => Object.keys(r).sort());
-  const KINDS = ["dfo-new:", "dfo-drift:", "dfo-new_water:", "dfo-issue:", "dfo-gone:", "dfo-held:", "dfo-fetch:"];
+  const KINDS = ["dfo-new:", "dfo-drift:", "dfo-new_water:", "dfo-issue:", "dfo-gone:", "dfo-held:", "dfo-fetch:", "dfo-text:", "dfo-site:"]; // the emitter's NOTICE_KINDS
   const lines = (f: Pick<Feed, "gears">, runs: number[]) => runs.map((x, k) => (k % 2 ? (x >= 0 ? f.gears[x] : null) : x));
   // (T770) `o`, another fish's closure lines, by the lines themselves too (absent where none, on both sides)
   const named = (f: Pick<Feed, "locs" | "verdicts" | "gears">) => Object.fromEntries(Object.entries(f.locs).map(([lid, c]) => [lid, {
@@ -308,7 +308,7 @@ describe("the live feed: the worker's runDfo == the Python's live.run", () => {
   });
   it("the cases the vectors hold: every kind of issue, a removal, the regions not read", () => {
     expect(Object.keys(L.cases).sort()).toEqual(["closed_area_unbound", "drift_close_match", "drift_confirmed", "drift_proposed_variant", "exact_rewording", "gone",
-      "new_water", "no_default_sentence", "sentence_without_a_place", "unmatched_near_place_taken", "unmatched_new", "unmatched_new_far_reword", "unmatched_undrawn",
+      "new_water", "no_default_sentence", "sentence_without_a_place", "site_banner", "unmatched_near_place_taken", "unmatched_new", "unmatched_new_far_reword", "unmatched_undrawn",
       "unread_held", "unread_not_asked", "unread_stale"]);
   });
   it.each(Object.keys(L.cases))("%s: the worker's run == the Python's (locs, issues, dfo, gone, notices)", async (name) => {

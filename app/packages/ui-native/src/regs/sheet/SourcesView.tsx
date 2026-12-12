@@ -3,12 +3,13 @@
  * they are — each its title and the book's words, its role and pages, opening the rule's sheet — or, folded under
  * "Overruled (N)", each card as page v36 drew it (the quoted words, whose, the role, ⚑ notes). No logic.
  */
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { View } from "react-native";
 import { Text } from "../../Text";
 import { OPEN, WORDS, type SourceRowVM } from "@app/core";
 import { TYPE } from "../../type";
-import type { Palette } from "../../theme";
+import { SPACE, type Palette } from "../../theme";
+import { Disclosure } from "../../Disclosure";
 import { LineText, TermTitles, termLabel, type KeepActions } from "../LineText";
 import { RegsPress } from "../RegsPress";
 
@@ -56,6 +57,23 @@ function Card({ r, where, palette, actions }: { r: SourceRowVM; where: string; p
   );
 }
 
+/**
+ * (T1496, owner 2026-12-10 "B: all folded") A DFO SOURCE AS ONE FOLDED ROW: its plain summary line ("Region 2 · Chehalis
+ * River: 2 rules for chinook", core's, said outside DFO's words), and inside the fold DFO's words as printed, then the link
+ * to its page. Closed at first.
+ */
+function FoldedRow({ r, palette, actions }: { r: SourceRowVM; palette: Palette; actions: KeepActions }) {
+  const [open, setOpen] = useState(!r.folded);
+  return (
+    <Disclosure palette={palette} look="strong" title={r.sum!} open={open} onToggle={() => setOpen((o) => !o)} testID="source-fold">
+      <View style={{ paddingBottom: SPACE.s2 }}>
+        <Text style={[TYPE.small, { color: palette.ink }]}>{WORDS.SHEET_QUOTED(r.quote)}</Text>
+        {r.book.length > 0 ? <LineText line={r.book} style={TYPE.meta} color={palette.sub} palette={palette} actions={actions} /> : null}
+      </View>
+    </Disclosure>
+  );
+}
+
 export function SourcesView({ groups, overruled, palette, actions }: {
   groups: readonly { where: string; rows: readonly SourceRowVM[] }[]; overruled?: boolean; palette: Palette; actions: KeepActions;
 }) {
@@ -65,7 +83,7 @@ export function SourcesView({ groups, overruled, palette, actions }: {
       {groups.map((g, i) => (
         <View key={i} style={{ marginTop: 8 }}>
           {g.where ? <Text testID="kicker:where" style={[TYPE.kicker, { color: palette.sub }]}>{g.where}</Text> : null}
-          {g.rows.map((r, j) => <Row key={j} r={r} palette={palette} actions={actions} />)}
+          {g.rows.map((r, j) => (r.sum ? <FoldedRow key={j} r={r} palette={palette} actions={actions} /> : <Row key={j} r={r} palette={palette} actions={actions} />))}
         </View>
       ))}
     </View>

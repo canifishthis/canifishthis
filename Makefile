@@ -10,7 +10,7 @@
 # fix. Production has no verb that runs: `make prod` only prints the owner's command (AGENTS A7).
 
 .DEFAULT_GOAL := help
-.PHONY: help setup fetch-data test test-py test-app check test-all build build-first app review pins release prod rollback-data
+.PHONY: help setup lane lanes sync pr why-red clean doctor note phone-shot web-preview fetch-data test test-py test-app check test-all build build-first app review pins release prod rc fixed-in pr-build rollback-data
 
 #: the pipeline's Python, named as scripts/test-env.sh names it: $PIPELINE_PY, else the checkout's .venv
 PY ?= $(or $(PIPELINE_PY),.venv/bin/python)
@@ -30,9 +30,43 @@ help: ## this list: every verb and what it runs (from this file's ## comments)
 	@awk '/^[a-z][a-z-]*:[^=]*## / {split($$0, t, ":"); printf "  %-12s %s\n", t[1], substr($$0, index($$0, "## ") + 3)}' \
 	  $(firstword $(MAKEFILE_LIST))
 
-setup: ## once per clone: git hooks, .venv, the app's pnpm install; fetches nothing (bootstrap.sh --setup-only, ~35 s)
-	@command -v "$${PYTHON:-python3.13}" >/dev/null 2>&1 || { echo "make setup: no $${PYTHON:-python3.13}: brew install python@3.13, or PYTHON=/path/to/python3.13 make setup" >&2; exit 1; }
-	bash scripts/bootstrap.sh --setup-only
+setup: ## once per clone or worktree: hooks, .venv (linked in a worktree), keystore, pnpm install, prunes merged worktrees (front-door.sh)
+	@bash scripts/front-door.sh setup
+
+lane: ## a worktree to work in: make lane NAME=<what> TICKET=Tnnn (from origin/main, set up, capped at 20)
+	@bash scripts/front-door.sh lane "$(NAME)" "$(TICKET)"
+
+lanes: ## every open lane (worktree or PR), its files, and the files two lanes both change
+	@bash scripts/front-door.sh lanes
+
+sync: ## stay current: fetch, rebase on origin/main, regenerate, then make check on what changed
+	@bash scripts/front-door.sh sync
+
+pr: ## push, open the PR, run the gate, arm the merge queue (BASE=release/x.y for a release branch)
+	@bash scripts/front-door.sh pr "$(BASE)"
+
+why-red: ## why a PR is red: make why-red PR=<n> (failing job, step, the lines that say why, the local command)
+	@bash scripts/front-door.sh why-red "$(PR)"
+
+clean: ## remove merged clean worktrees and TMPDIR leftovers over 24 h (DRY=1 lists, removes nothing)
+	@DRY="$(DRY)" bash scripts/front-door.sh clean
+
+doctor: ## disk, TMPDIR, worktrees, memory: warns, changes nothing
+	@bash scripts/front-door.sh doctor
+
+note: ## a restart page to the notes branch, no PR: make note NAME=<chat> FILE=<page> (LIST=1 names them)
+	@node app/tools/ledger.mjs --note $(if $(LIST),--list,"$(NAME)" $(if $(FILE),"$(FILE)"))
+# lane D's scripts (T1493 step 4); a tree without them says so instead of failing oddly
+phone-shot: ## the PR's phone look on the testbed emulator: make phone-shot PR=<n> [ARGS="--full|--js-only --no-comment --no-upload --out DIR"]
+	@test -f app/tools/testbed/phone-shot.sh || { echo "make phone-shot: app/tools/testbed/phone-shot.sh is not on this tree yet (lane D, PR #738): merge origin/main once it lands" >&2; exit 1; }
+	bash app/tools/testbed/phone-shot.sh $(if $(PR),--pr $(PR)) $(ARGS)
+	@echo "next: the shots are linked on the PR (make pr if it is not open yet); PHONE_SHOT_SLOT=b make phone-shot for the second emulator"
+
+web-preview: ## a web preview of the PR for UI changes: make web-preview PR=<n> [ARGS=--export-only]
+	@test -n "$(PR)" || { echo "make web-preview: PR=<number> is required" >&2; exit 2; }
+	@test -f app/tools/testbed/web-preview.sh || { echo "make web-preview: app/tools/testbed/web-preview.sh is not on this tree yet (lane D, PR #738): merge origin/main once it lands" >&2; exit 1; }
+	bash app/tools/testbed/web-preview.sh "$(PR)" $(ARGS)
+	@echo "next: the preview link is on the PR; make why-red PR=$(PR) if CI is red"
 
 fetch-data: ## the pinned inputs the live release was built from: about 16 GB, resumable (bootstrap.sh)
 	@command -v "$${PYTHON:-python3.13}" >/dev/null 2>&1 || test -x .venv/bin/python || { echo "make fetch-data: no Python: run 'make setup' first" >&2; exit 1; }
@@ -68,6 +102,7 @@ ifeq ($(findstring --no-tier,$(ARGS)),)
 	@$(call need_mac,$(PY) scripts/before_push.py --no-tier)
 endif
 	$(PY) scripts/before_push.py $(ARGS)
+	@echo "next: make pr   (push, open the PR, gate, merge queue)"
 
 test-all: ## Tier 2, before a merge: the app gates strict, the pipeline's data tier and -m slow, the card gate (needs a build)
 	@$(need_py)
@@ -120,6 +155,26 @@ prod: ## production is the owner's: prints his command (AGENTS A7); runs nothing
 	@echo "Production is the owner's alone (AGENTS A7): he types CONFIRM_PROD. Nothing here runs it."
 	@echo "  the data:     CONFIRM_PROD=<r-id> $(PY) -m pipeline release --prod <r-id>"
 	@echo "  every step:   docs/runbooks/release-by-hand.md, Step 7"
+
+# (T1493 § 7.7) the escapes' reasons reach rc.py / pr_build.py through the environment, never a shell line
+export NO_ASC_FLOOR UNRECORDED_BUILD
+
+# (T1493 step 8) the release path in order on the Mac (pipeline/rc.py): never the parser, never production (A7)
+rc: ## a release candidate to Play internal + TestFlight internal, one build number (DRY=1 rehearses; FROM=<step> BUILD_NUMBER=<n> resumes)
+	@$(need_py)
+	$(PY) -m pipeline.rc --python "$(PY)" $(if $(DRY),--dry-run) $(if $(FROM),--from $(FROM)) $(if $(BUILD_NUMBER),--build-number $(BUILD_NUMBER))
+
+# (T1493 step 8) tester feedback's "Fixed in" from a release tag (rc does it for an rc tag): make fixed-in TAG=v0.12.0 [DRY=1]
+fixed-in: ## set "Fixed in" (+ status) on feedback-log rows whose ticket is DONE at a tag: make fixed-in TAG=v<x.y.z> (DRY=1 prints only)
+	@test -n "$(TAG)" || { echo "make fixed-in: TAG=v<x.y.z> is required" >&2; exit 2; }
+	@$(need_py)
+	$(PY) -m pipeline.feedback_fixed_in --tag "$(TAG)" $(if $(DRY),--dry-run)
+
+# (T1493 § 7.7) a PR's build on the internal tracks (pipeline/pr_build.py): label <x.y.z>-pr<N>.<k>, no tag, no commit
+pr-build: ## a PR's build to Play internal + TestFlight internal, no tag: make pr-build PR=<n> (DRY=1; FROM=<step> BUILD_NUMBER=<n>; NO_ASC_FLOOR="<why>")
+	@test -n "$(PR)" || { echo "make pr-build: PR=<number> is required" >&2; exit 2; }
+	@$(need_py)
+	$(PY) -m pipeline.pr_build $(PR) --python "$(PY)" $(if $(DRY),--dry-run) $(if $(FROM),--from $(FROM)) $(if $(BUILD_NUMBER),--build-number $(BUILD_NUMBER))
 
 rollback-data: ## put staging's data back one release (G11 refuses an unreadable one): a dry run; GO=1 does it. Prod: prints the owner's command
 	@$(need_py)

@@ -4,9 +4,9 @@
  * (core `inSeasonBanner`); which changes, from `@app/ui` `useInSeasonBanners`. INFORMATIONAL: drawn above the rules,
  * never changing them; the attention bar is not a water-status colour.
  *
- * (T472, owner 2026-11-07) One card line just above the species table ("In-season change (since May 16, 2025) · see", or
- * "3 in-season changes · see"), the Access notice strip's pattern — a press on it folds or opens the notices under it.
- * Never hidden.
+ * (T472, owner 2026-11-07) One card line just above the species table ("In-season change (since May 16, 2025)", or
+ * "3 in-season changes"), a press on it folds or opens the notices under it. Never hidden. (T1513) The line and its notices
+ * are one box; "Show" / "Hide" says what a press does.
  *
  * (T694) An unread notice says so: "New · …" / "Updated · …" on the line (core `inSeasonSummary`) and a mark on its
  * card. (T700) Opened from the bell's inbox at a notice, the notices are open.
@@ -25,10 +25,11 @@ import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { Icon } from "../icons";
-import { inSeasonLineTone, inSeasonSourcesOf, inSeasonSummary, type InSeasonBannerVM, type InSeasonTone } from "@app/core";
+import { INSEASON_WORDS, inSeasonLineTone, inSeasonSourcesOf, inSeasonSummary, type InSeasonBannerVM, type InSeasonTone } from "@app/core";
 import { useInSeasonFocus } from "@app/ui";
-import { TYPE } from "../type";
-import { GUTTER, RADIUS, type Palette } from "../theme";
+import { LABEL_PROPS, TYPE } from "../type";
+import { GUTTER, RADIUS, SPACE, type Palette } from "../theme";
+import { MIN_HIT } from "./hit";
 import { SourceRow } from "../SourceRow";
 
 export function InSeasonBanners({ banners: all, palette }: { banners: readonly InSeasonBannerVM[]; palette: Palette }) {
@@ -43,30 +44,35 @@ export function InSeasonBanners({ banners: all, palette }: { banners: readonly I
   const look = (t: InSeasonTone) => (t === "warn" ? { borderLeftColor: palette.warning, backgroundColor: palette.noAccessBand }
     : { borderLeftColor: palette.sub, backgroundColor: palette.tint });
   const line = inSeasonLineTone(banners);
+  const one = banners.length === 1;
+  // (T1513, owner 2026-12-10 "A: Hide/Show at right") ONE BOX: the header and the notices in one frame (one bar, one ground),
+  // the title said once (one notice: its head is the header, not said again over its text), "Show" / "Hide" with a larger
+  // chevron at the header's right; the whole header one press at least 48 px tall
   return (
-    <View testID="inseason-banners">
+    <View testID="inseason-banners" style={{ marginTop: SPACE.s3, marginBottom: 2, marginHorizontal: GUTTER, borderRadius: RADIUS.box,
+                                             borderLeftWidth: 6, paddingHorizontal: SPACE.s3, ...look(line.tone) }}>
       <Pressable testID="inseason-line" onPress={() => setOpen((o) => !o)} accessibilityRole="button" aria-expanded={open}
                  accessibilityLabel={summary}
-                 style={{ marginTop: 10, marginBottom: 2, marginHorizontal: GUTTER, borderRadius: RADIUS.box,
-                          borderLeftWidth: 6, ...look(line.tone),
-                          minHeight: 44, paddingVertical: 8, paddingLeft: 12, paddingRight: 14, justifyContent: "center" }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                 style={{ minHeight: MIN_HIT + SPACE.s1, paddingVertical: SPACE.s2, justifyContent: "center" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
           {line.warn && <Text testID="inseason-warn" aria-hidden style={[TYPE.regsBodyBold, { color: palette.ink }]}>{line.warn}</Text>}
           <Text testID="inseason-summary" style={[TYPE.regsBodyBold, { color: palette.ink, flex: 1 }]}>{summary}</Text>
-          <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
+            <Text testID="inseason-toggle" {...LABEL_PROPS} style={[TYPE.metaBold, { color: palette.accent }]}>{open ? INSEASON_WORDS.hide : INSEASON_WORDS.show}</Text>
+            <Icon name={open ? "collapse" : "expand"} colour={palette.accent} size={20} />
+          </View>
         </View>
       </Pressable>
-      {open && banners.map((b) => (
+      {open && banners.map((b, i) => (
         <View key={b.id} testID="inseason-banner"
-              style={{ marginTop: 10, marginBottom: 2, marginHorizontal: GUTTER, borderRadius: RADIUS.box,
-                       borderLeftWidth: 6, ...look(b.tone),
-                       paddingTop: 10, paddingBottom: 4, paddingLeft: 12, paddingRight: 14 }}>
+              style={{ paddingTop: SPACE.s2, paddingBottom: SPACE.s2, ...(i === 0 ? { borderTopWidth: 1, borderTopColor: palette.line2 } : {}),
+                       ...(b.tone !== line.tone ? look(b.tone) : {}) }}>
           {b.mark && (
             <Text testID="inseason-mark" style={[TYPE.metaBold, { color: palette.ink, marginBottom: 2 }]}>{b.mark}</Text>
           )}
           <Text accessibilityRole="alert" style={[TYPE.regsBody, { color: palette.ink }]}>
-            {b.warn && <Text testID="inseason-banner-warn" aria-hidden style={TYPE.regsBodyBold}>{`${b.warn} `}</Text>}
-            <Text style={TYPE.regsBodyBold}>{b.head}: </Text>
+            {!one && b.warn && <Text testID="inseason-banner-warn" aria-hidden style={TYPE.regsBodyBold}>{`${b.warn} `}</Text>}
+            {!one && <Text style={TYPE.regsBodyBold}>{b.head}: </Text>}
             {b.text}
           </Text>
           {/* (T518) where on this water, in the change's own ends, when it covers only part of the page */}

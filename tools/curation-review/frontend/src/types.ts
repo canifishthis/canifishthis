@@ -1817,6 +1817,7 @@ export interface InSeasonRow {
   dates: { from: string | null; to: string | null; source: "curated" | "feed";
            /** (T1167) dated by the notice's own range or a cell with both ends: only a dated row is ever "upcoming" */
            dated: boolean };
+  /** in force today; no dates = in force (as the app shows it); null only on a stale match (no feed row) */
   in_effect: boolean | null;
   /** (T1258) what the app shows on the water today (`matches.on`, core's `inSeasonOn`); null: none, or a removed /
    *  stale row */

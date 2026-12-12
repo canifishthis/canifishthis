@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMapDepthUnit } from "../depth-unit";
 import type { ChannelValues } from "../style";
 import type { MapChrome } from "../map-props";
-import { nativeImages } from "./images";
+import { bindingScale, nativeImages } from "./images";
 import { heldLayers } from "../label-hold";
 import { labStyle, useLab } from "../lab";
 import { LOOK_WAIT_MAX_MS } from "../look-drawn";
@@ -20,6 +20,7 @@ import type { MapProps } from "../map-props";
 import { MARK_BOX_IMAGE, markBoxImage } from "../point-marks";
 import { pngDataUri } from "../png";
 import type { TraceCollection } from "../trace-geometry";
+import { useCorridorGround } from "./useCorridorGround";
 import { withCorridors } from "./corridorStyle";
 import { LookCache } from "./lookCache";
 import { holdStore, useAdoptedIds } from "./labelHold";
@@ -104,9 +105,9 @@ export function usePhoneStyle(p: StyleProps & {
     const spotImgs: Record<string, unknown> = {};
     if (spotColours) {
       for (const f of spotImages(spotColours))
-        spotImgs[f.name] = { source: { uri: pngDataUri(f.width, f.height, f.data), scale: f.pixelRatio } };
+        spotImgs[f.name] = { source: { uri: pngDataUri(f.width, f.height, f.data), scale: bindingScale(f.pixelRatio) } };
       const b = spotBoxImage(spotColours);
-      spotImgs[spotBoxName(spotColours)] = { source: { uri: pngDataUri(b.width, b.height, b.data), scale: b.pixelRatio } };
+      spotImgs[spotBoxName(spotColours)] = { source: { uri: pngDataUri(b.width, b.height, b.data), scale: bindingScale(b.pixelRatio) } };
     }
     return { ...nativeImages(theme, hasAccess), ...spotImgs,
              [markBoxName]: { source: { uri: pngDataUri(g.width, g.height, g.data), scale: g.pixelRatio },
@@ -118,13 +119,16 @@ export function usePhoneStyle(p: StyleProps & {
   // (T903) keyed on the LOOK, never on `cv`'s object: equal values handed in new objects must not rebuild the style
   // (the same rule as `valuesKey`, T287); `look` is rebuilt whenever the values' content changes, so `cv` here is its own
   // (T1411) the satellite corridors over it (`corridorStyle.ts`): a new list or the plain ground on / off is a style swap
+  // (T1541) and the Map layer's ground round them, read from the basemap: until it is, no satellite is drawn
+  const ground = useCorridorGround(at, corridors, report);
+  const drawn = useMemo(() => ({ corridors, ground }), [corridors, ground]);
   const shown = useMemo(() => {
-    const had = kept.current.shownFor(look, lab, corridors, theme);
+    const had = kept.current.shownFor(look, lab, drawn, theme);
     if (had) return had;
-    const value = tabProbe.work("phone style shown", () => withCorridors(labStyle(look.style, lab, cv), corridors, theme));
-    kept.current.keepShown(look, lab, corridors, theme, value);
+    const value = tabProbe.work("phone style shown", () => withCorridors(labStyle(look.style, lab, cv), corridors, theme, report, ground));
+    kept.current.keepShown(look, lab, drawn, theme, value);
     return value;
-  }, [look, lab, corridors, theme]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [look, lab, drawn, theme]);  // eslint-disable-line react-hooks/exhaustive-deps
   /*
    * (T876) LABELS WAIT WHILE THE ZOOM MOVES (`label-hold.ts`): the camera's reports drive the hold; the style's label
    * layers are adopted under their sources (`mapbox/HeldLabels.tsx`) and only they re-render when it changes.

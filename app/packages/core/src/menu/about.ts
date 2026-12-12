@@ -1,6 +1,8 @@
 /** The About page: what the app is, the authority disclaimer, the official synopsis, the versions, the data source. */
 import { MENU_WORDS } from "./words";
 import { SITE_ORIGIN } from "../share";
+import { aboutBuildRows, type AboutVersionRow } from "./buildInfo";
+import type { AppVersion } from "../appVersion";
 
 /**
  * (T232) WHERE A BUILD READS ITS DATA: the local dev server, staging or production. The origins themselves are the
@@ -39,6 +41,8 @@ export interface AboutInput {
   edition: string | null;
   /** (T232) The data source; omitted / null: a production build, which says nothing about it. */
   dataEnv?: AboutEnvInput | null;
+  /** (T1493 lane M) the build's own facts: a development or staging build lists them one per row; absent / null: today's rows */
+  build?: AppVersion | null;
 }
 
 /** (T232) The data-source block: a badge, the origin, and (a development build) the switch. */
@@ -60,9 +64,11 @@ export interface AboutEnvVM {
 export interface AboutVM {
   readonly what: string;
   readonly notOfficial: string;
+  /** (T790) the quiet note at the foot of About: not from the government */
+  readonly notGov: string;
   readonly official: { readonly label: string; readonly url: string };
   readonly versionsTitle: string;
-  readonly versions: readonly { readonly label: string; readonly value: string }[];
+  readonly versions: readonly AboutVersionRow[];
   /** (T232) null in a production build reading production data: the reader is never told about environments */
   readonly env: AboutEnvVM | null;
 }
@@ -87,15 +93,15 @@ export function aboutEnvVM(e: AboutEnvInput | null | undefined): AboutEnvVM | nu
 
 export function aboutVM(a: AboutInput, synopsisUrl: string): AboutVM {
   const w = MENU_WORDS.about;
+  const env = aboutEnvVM(a.dataEnv);
+  const versions: AboutVersionRow[] = [
+    ...aboutBuildRows(a.build ?? null, { base: a.appBuild, live: a.release, test: env !== null, words: w }),
+    { label: w.tiles, value: a.tiles ?? w.notStated },
+    { label: w.regulations, value: a.edition ?? w.notStated }];
   return {
-    what: w.what, notOfficial: w.notOfficial, official: { label: w.official, url: synopsisUrl },
+    what: w.what, notOfficial: w.notOfficial, notGov: w.notGov, official: { label: w.official, url: synopsisUrl },
     versionsTitle: w.versions,
-    versions: [
-      { label: w.app, value: a.appBuild ?? w.notStated },
-      { label: w.release, value: a.release ?? w.devBundle },
-      { label: w.tiles, value: a.tiles ?? w.notStated },
-      { label: w.regulations, value: a.edition ?? w.notStated },
-    ],
-    env: aboutEnvVM(a.dataEnv),
+    versions,
+    env,
   };
 }

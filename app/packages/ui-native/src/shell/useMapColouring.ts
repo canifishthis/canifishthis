@@ -11,7 +11,7 @@ import { viewBasinAsk, useForecastRow, useViewBasin, useConditionsColour, useGau
          useStatusIndex, statusFeed, useHorizon, flowHorizon, useImageryReach,
          useBookHalves, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, useSalmonHead, type PairingInput, type RegsLayer, type RunSpeciesStore,
          type StatusSource } from "@app/ui";
-import type { Camera, TileEndpoints } from "@app/map";
+import { useMapGuard, type Camera, type TileEndpoints } from "@app/map";
 import { FIELD_HANDOVER_Z, imageryTiles } from "@app/map/colours";
 import { connectivity } from "../connectivity";
 import { imageryProbe } from "../imageryProbe";
@@ -162,7 +162,10 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    * choice into the ground every map is handed (`mm.basemap`) and the Layers sheet's reason line; the choice is kept.
    */
   const probe = useMemo(() => imageryProbe(tiles.imagery ?? imageryTiles(IMAGERY, null)), [tiles.imagery]);
-  const imagery = useImageryReach({ wanted: layerChoice.ground === "ground.satellite", connectivity, probe });
+  // (T1386) the owner's Mapbox switch, step 1 up: the satellite is not asked for at all (no probe, never "up"), the choice kept
+  const satelliteOn = useMapGuard().view.satellite;
+  const reach = useImageryReach({ wanted: layerChoice.ground === "ground.satellite" && satelliteOn, connectivity, probe });
+  const imagery = useMemo(() => satelliteOn ? reach : { ...reach, up: false }, [satelliteOn, reach]);
   /*
    * THE LAYERS SHEET'S VIEW MODEL, and what every map is handed (`effective`): from the layer registry over what the
    * release carries (Stocked, Depth: prepared, not fed) and whether streamed imagery can be reached. The sheet opens on
@@ -243,10 +246,11 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const gearMarked = method.feed !== null && layers.effective.water === "regulations";
   // (T1411) a phone's saved satellite corridors (none on the web): what the maps outline, whether
   // their pictures are drawn on screen with no connection (the ground in use then), and the key's rows
-  const corridors = useCorridors({ chosen: layers.effective.basemap, imageryUp: imagery.up, front: frontMap });
+  // (T1501) only the Corridors layer draws them
+  const corridors = useCorridors({ layer: layers.effective.corridors, front: frontMap });
   const mm = useMapModes({ tab: mapTab, flowParam, horizon, zoomedOut, paired, statusOk,
                            water: layers.effective.water, groups: layers.effective.groups, infoDepth,
-                           basemap: layers.effective.basemap, imageryUp: imagery.up, heldHere: corridors.heldHere,
+                           basemap: layers.effective.basemap, imageryUp: imagery.up, heldHere: corridors.heldHere, satelliteOff: !satelliteOn,
                            salmon: regsShown === "salmon", runs: runsShown, runsField: runs.facts?.hasField === true });
   /** (T1296) whether the map is asked what it draws: BrowseHost's own condition for wiring `onDepthFine` (the Info tab, its
    *  lake mode on Depth), so the answer is held exactly while it is asked */

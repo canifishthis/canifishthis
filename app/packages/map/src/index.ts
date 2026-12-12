@@ -10,6 +10,8 @@
  * style spec can express belongs in the style, not here.
  */
 export { Map } from "./Map";
+/** (T1386) the owner's Mapbox usage switch, as the map and the screens around it read it (provided by apps/mobile) */
+export { MapGuardContext, useMapGuard, type MapGuardState } from "./guard";
 export { MapDepthUnitContext } from "./depth-unit";
 export type { MapProps, Camera, MapSpots, MapStretch } from "./map-props";
 export { type TileEndpoints, type ReadRange } from "./endpoints";
@@ -30,4 +32,4 @@ export { requestMapZoom } from "./zoom-request";
 export { MapLayerContext } from "./map-layer";
 export { MapLab } from "./MapLab";
 export { LAB_ON } from "./lab";
-export { footRow, mapChrome, scaleAt, GEOMETRY as MAP_GEOMETRY } from "./chrome";
+export { creditsRowHeight, footRow, mapChrome, scaleAt, scaleFoot, smallKeyBottom, GEOMETRY as MAP_GEOMETRY } from "./chrome";

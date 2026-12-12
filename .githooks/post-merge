@@ -1,3 +1,4 @@
 #!/bin/sh
-# (T1193) rebuilds the ledger views: the body is lib/ledger-views.sh (T1041)
+# (T1493) first writes the generated files a merge=regen merge deferred (lib/regen-apply.sh), then (T1193) rebuilds the ledger views: the body is lib/ledger-views.sh (T1041)
+"$(dirname "$0")/lib/regen-apply.sh" post-merge
 exec "$(dirname "$0")/lib/ledger-views.sh" post-merge "$@"

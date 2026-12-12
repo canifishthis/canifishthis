@@ -1,8 +1,6 @@
 #!/bin/sh
-# (T995) THE VERSIONED PRE-PUSH HOOK: what GitHub's runs ask, asked here first — only for the areas the pushed commits
-# change (a tag or a delete checks nothing)
-# (`scripts/before_push.py --changed`: the same areas CI's `changes` jobs read, scripts/ci_paths.py). A docs / handoff
-# push runs the ticket guard and docs-ci's two test files (seconds).
+# (T995) THE VERSIONED PRE-PUSH HOOK. (T1493 step 3) T0: only the cheap checks (`scripts/before_push.py --t0`), under 30 s;
+# a tag or a delete checks nothing. What GitHub's runs ask, CI asks: this hook never runs a suite.
 #
 #   turn on, once per clone (worktrees share it):   git config core.hooksPath .githooks
 #   emergency skip, said in the commit or PR:        git push --no-verify
@@ -11,6 +9,11 @@
 set -eu
 root=$(git rev-parse --show-toplevel)
 main=$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd -P)
+# (T1493) a tree with none of the repo's code (the `notes` branch: restart pages only) has no T0 check to run; core.hooksPath
+# may be the main checkout's absolute .githooks, so this hook runs there too. Said, then skipped; a code branch is checked.
+if [ ! -f "$root/scripts/before_push.py" ] && [ ! -d "$root/app" ] && [ ! -d "$root/scripts" ]; then
+  echo "pre-push: $root holds none of the repo's code (a notes-only branch): no T0 check here" >&2; exit 0
+fi
 py=${PIPELINE_PY:-}
 if [ -z "$py" ]; then
   for c in "$root/.venv/bin/python" "$main/.venv/bin/python"; do
@@ -28,12 +31,17 @@ cd "$root"
 # repository (core.bare = true, 2026-11-22). Drop git's repository variables: the checks find the repo from the cwd.
 # shellcheck disable=SC2046
 unset $(git rev-parse --local-env-vars) GIT_QUARANTINE_PATH
-# git sends the refs on stdin (local ref, local sha, remote ref, remote sha): --pre-push checks what they push.
-# (T1041) --changed also runs the tests the pushed change reaches (`vitest related` over the app code; the pipeline tests
-# that import a changed module), the pipeline's steps and the rest in two lanes at once. The whole app suite and the
-# no-data tier run once before the PR is opened: scripts/before_pr.sh. `--remote-url` ($2, the push URL): a warning
-# when git's ssh connection has no keepalive (GitHub closed it under a 420 s hook, 2026-11-23).
-# --no-tier: the pipeline's source scanners stand in for the whole no-data tier (minutes). git holds its connection to
-# GitHub open while the hook runs, and a ~10 min tier outlived it (the push then died on SIGPIPE, 2026-11-22). The
-# tier runs on the PR as the required `pipeline ok`; `scripts/before_push.py` by hand still runs it.
-exec "$py" scripts/before_push.py --changed --pre-push --no-tier --remote-url "${2:-}"
+# (T1493 step 3, G18) CI IS THE AUTHORITY: the hook is T0 (< 30 s): the commit messages, the ticket ledger, the cheap format
+# checks and a secrets scan of the pushed diff (`before_push.py --t0`). The suites run in CI; the merge queue merges only
+# on a green `ci ok`. git sends the refs on stdin (local ref, local sha, remote ref, remote sha).
+# CI_OUTAGE="<reason>" (GitHub's CI is down; the reason is printed, an empty one refused) runs the OLD hook instead:
+# `--changed --pre-push --no-tier` (the areas' steps, the tests the change reaches, in two lanes under the machine's lock).
+# `--remote-url` ($2, the push URL): a warning when git's ssh connection has no keepalive (GitHub closed it under a 420 s hook).
+if [ "${CI_OUTAGE+set}" = set ]; then
+  if [ -z "$(printf %s "$CI_OUTAGE" | tr -d ' ')" ]; then
+    echo "pre-push: CI_OUTAGE needs a reason (CI_OUTAGE=\"<why CI cannot run>\"), which is printed" >&2; exit 1
+  fi
+  echo "pre-push: CI_OUTAGE: $CI_OUTAGE (the old local hook runs: --changed --no-tier)"
+  exec "$py" scripts/before_push.py --changed --pre-push --no-tier --remote-url "${2:-}"
+fi
+exec "$py" scripts/before_push.py --t0 --pre-push --remote-url "${2:-}"

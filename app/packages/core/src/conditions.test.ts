@@ -346,7 +346,7 @@ describe("the chart's words", () => {
   });
 
   it("explains an empty chart per span", () => {
-    expect(noChartSentence("year")).toBe("The app cannot show the whole year for this gauge. This gauge has no normal range for the Flow or Level you chose.");
+    expect(noChartSentence("year")).toBe("The app cannot show the whole year for this gauge. This gauge has no range of past years for the Flow or Level you chose.");
     expect(noChartSentence("72h")).toBe("This gauge has sent no recent readings.");
   });
 

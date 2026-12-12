@@ -39,7 +39,7 @@ describe("<RegsScreen>", () => {
     expect({ text: header.textContent, ids: [...header.querySelectorAll("[data-testid]")].map((e) => e.getAttribute("data-testid")) })
       .toEqual(before);
     // (the place label twice: the shown label, then its invisible measuring twin)
-    expect(before.text).toBe("Vedder RiverTodayOct 10Mouth → Cable car crossing (200 m downstream of Vedder Crossing bridge)Mouth → Cable car crossing (200 m downstream of Vedder Crossing bridge)What you can keepGearMethodsLicence");
+    expect(before.text).toBe("Vedder RiverMouth → Cable car crossing (200 m downstream of Vedder Crossing bridge)Mouth → Cable car crossing (200 m downstream of Vedder Crossing bridge)Today, Oct 10KeepGearMethodsLicence");
   });
 
   it("one scroll: exactly one vertical scroll container on the screen", () => {
@@ -69,7 +69,7 @@ describe("<RegsScreen>", () => {
                     text: "No fishing July 30 to September 15.", dated: true, source: "https://www2.gov.bc.ca/x", waters: null };
     const strip = () => screen.getByTestId("keep-strip");
     mount({ inSeason: [inSeasonBanner({ ...dated, phase: "in force" }, { where: null })] });
-    expect(screen.getByTestId("inseason-summary").textContent).toBe("In-season change (Jul 30–Sep 15) · see");
+    expect(screen.getByTestId("inseason-summary").textContent).toBe("In-season change (Jul 30–Sep 15)");
     expect(within(strip()).getByTestId("st:inseason").textContent).toBe("See the in-season notice above");
     // (T1167, owner 2026-11-26) with the banner's caution mark, hidden from a screen reader
     expect([within(strip()).getByTestId("st:inseason-warn").textContent, within(strip()).getByTestId("st:inseason-warn").getAttribute("aria-hidden")])
@@ -79,7 +79,7 @@ describe("<RegsScreen>", () => {
     expect(within(strip()).getByTestId("st:open").textContent).toBe("✓Open");
     cleanup();
     mount({ inSeason: [inSeasonBanner({ ...dated, phase: "upcoming" }, { where: null })] });
-    expect(screen.getByTestId("inseason-summary").textContent).toBe("Upcoming in-season change (Jul 30–Sep 15) · see");
+    expect(screen.getByTestId("inseason-summary").textContent).toBe("Upcoming in-season change (Jul 30–Sep 15)");
     expect(within(strip()).queryByTestId("st:inseason")).toBeNull();
     expect(screen.getByTestId("inseason-year-legend").textContent).toBe("In-season notice, Jul 30–Sep 15");
     cleanup();
@@ -122,7 +122,7 @@ describe("<RegsScreen>", () => {
     expect([...screen.getByTestId("regs-content").children].map((e) => e.getAttribute("data-testid"))).toEqual(["keep-tab", "regs-legal", "regs-all-sources"]);
     // (T227, owner 2026-10-28) a Gear / Methods section not drawn (nothing may be fished that day) is not offered as a tab
     expect(within(screen.getByRole("tablist", { name: "Section" })).getAllByRole("tab").map((t) => t.textContent))
-      .toEqual(["What you can keep", "Licence"]);
+      .toEqual(["Keep", "Licence"]);
   });
 
   it("(T516, owner 2026-11-08) the Handling fish reference is the last thing on the page: after Licence, before the legal foot", () => {
@@ -185,7 +185,7 @@ describe("<RegsScreen>", () => {
     act(() => store.setSections({ gear: 1500, methods: 2100, methodsHeight: 400, licence: 2700 }));
     fireEvent.click(screen.getByRole("tab", { name: "Gear" }));
     expect(screen.getByRole("tab", { name: "Gear" }).getAttribute("aria-selected")).toBe("true");
-    fireEvent.click(screen.getByRole("tab", { name: "What you can keep" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Keep" }));
     expect(to.mock.calls).toEqual([[{ top: 1502, left: 0, behavior: "auto" }], [{ top: 0, left: 0, behavior: "auto" }]]);
   });
 
@@ -202,7 +202,7 @@ describe("<RegsScreen>", () => {
       act(() => { fireEvent.scroll(scrollEl(), { target: { scrollTop: 1488 } }); vi.advanceTimersByTime(200); });
       expect(sel()).toEqual(["Rules", "Gear"]);
       act(() => { fireEvent.scroll(scrollEl(), { target: { scrollTop: 0 } }); vi.advanceTimersByTime(200); });
-      expect(sel()).toEqual(["Rules", "What you can keep"]);
+      expect(sel()).toEqual(["Rules", "Keep"]);
     } finally { vi.useRealTimers(); }
   });
 
@@ -617,7 +617,7 @@ describe("<RegsScreen>", () => {
       act(() => { vi.advanceTimersByTime(600); });
       expect({ calls: to.mock.calls.map((c) => (c[0] as { top: number }).top), started: onStarted.mock.calls.length, sheetUp,
                sheetAfter: screen.getAllByRole("heading").map((h) => h.textContent).includes("Possession"),
-               tab: screen.getByRole("tab", { name: "What you can keep" }).getAttribute("aria-selected") })
+               tab: screen.getByRole("tab", { name: "Keep" }).getAttribute("aria-selected") })
         .toEqual({ calls: [1502, 2732, 0], started: 3, sheetUp: true, sheetAfter: false, tab: "true" });
     } finally { vi.useRealTimers(); }
   });

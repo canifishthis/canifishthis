@@ -15,7 +15,8 @@ import { RULE_BOOK, SOURCE_AUTHORITIES, SOURCE_LINE } from "../sourceNames";
 
 export const WORDS = Object.freeze({
   // tabs (golden header.tabs)
-  TAB_KEEP: "What you can keep", TAB_GEAR: "Gear", TAB_METHODS: "Methods", TAB_LICENCE: "Licence",
+  // (T1494, owner 2026-12-10 "C" with the first tab "Keep") one short word, so the four tabs fit one line at 360 px and large text
+  TAB_KEEP: "Keep", TAB_GEAR: "Gear", TAB_METHODS: "Methods", TAB_LICENCE: "Licence",
   // header
   TODAY: "Today",
   // the water map's list of parts (`WATER_MAP_WORDS.parts`); the Parts sheet that also read it is removed (T698)
@@ -96,6 +97,8 @@ export const WORDS = Object.freeze({
   // T16 the header (prototype hdr / placeGo; page v36 subtitle)
   /** (T405) the date button's name starts with what it shows ("Today Nov 4"): a name holding the visible words (WCAG 2.5.3) */
   DATE_ARIA: (dayWord: string, date: string) => `${dayWord} ${date}, change date`,
+  /** (T1494, owner 2026-12-10 "C: plain day line") the page top's one day line, the day picker: "Today, Dec 10" */
+  DAY_LINE: (dayWord: string, date: string) => `${dayWord}, ${date}`,
   SUB_CLOSED_ALL_YEAR: "closed all year",
   /** (T53) an unnamed section's label slot: the named water it flows into (a stream is that water's tributary) */
   TRIBUTARY_OF: (name: string) => `Tributary of ${name}`,
@@ -474,6 +477,23 @@ export const SPECIES_SHEET = Object.freeze({
   BREAKDOWN: "Where each rule comes from",
   /** a salmon species' Sources tab: today's answer, as its table row says it */
   HERE: "Here, today",
+  /** (T1496, owner 2026-12-10 "B: all folded") the plain summary line over a DFO place's rows for this fish, said OUTSIDE
+   *  DFO's words (which stay as printed inside the fold): "Region 2 · Chehalis River: 2 rules for chinook" */
+  PLACE_SUM: (from: string, n: number, fish: string) => `${from}: ${n} ${n === 1 ? "rule" : "rules"} for ${fish}`,
+  /** (T1496) the summary over a DFO region page's header notes: "Region 2 Lower Mainland, all waters: 3 notes" */
+  NOTES_SUM: (region: string, n: number) => `${region}, all waters: ${n} ${n === 1 ? "note" : "notes"}`,
+} as const);
+
+/**
+ * (T1512, owner 2026-12-10 "A: name the board, quote it") A LOCAL AUTHORITY'S CLOSURE (T981, `RuleFacts.cited`) told as
+ * itself, never as a rule-book row: its block's tag, the level word beside its line, and the line naming the authority (its
+ * short name, `cited.body`) and quoting it. "City park" is the owner's word for Lost Lagoon, the one local closure there is;
+ * a later local closure that is not a city's park asks him for its own word.
+ */
+export const LOCAL_WORDS = Object.freeze({
+  TAG: "Local rule",
+  LEVEL: "City park",
+  CLOSES: (body: string, water: string, quote: string) => `The ${body} closes ${water}: “${quote}”`,
 } as const);
 
 /** (T990) the every-source sheet's words and group heads, and (T991 round 3) the Source row's "All sources ›" that opens it
@@ -655,6 +675,8 @@ export const SYNOPSIS_WORDS = Object.freeze({
   cantShow: `Couldn’t show the ${RULE_BOOK} here.`,
 });
 
-/** The year strip's word beside the title: "✓ Open Jun 1 to Jul 15" when open, else the closed mark and the words. */
-export const keepHeadWord = (status: string, text: string): string =>
-  (status === "open" ? WORDS.CHECK.trim() : WORDS.CLOSED_MARK) + text;
+/** (T1514) THE ANSWER'S MARK, one spelling for every calendar bar (the game-fish bar and the salmon bar): "✓" for an open
+ *  (or release-only) day, "✕" for a closed one, none for any other answer. The screen draws it in its own space, apart from
+ *  the word, so "Open" and "Closed" start at one place. It is drawn, never said: the word says it. */
+export const answerMark = (status: string): "✓" | "✕" | "" =>
+  status === "open" || status === "release" ? "✓" : status === "closed" ? WORDS.CLOSED_MARK as "✕" : "";

@@ -2,8 +2,9 @@
 // `dumpsys meminfo` App Summary (TOTAL PSS, Java, Native, Graphics, Code, Private Other, System; MB) is taken; the rows go
 // into the step notes and `T360-memory.json` beside the report. The steps: boot, 10 pans, zoom in, satellite on (and
 // off), a water's page, a "Rule book p.N ↗" tap (the viewer by its testID, the page it opened at, the open time; back
-// closes it), Conditions, Salmon, then `am send-trim-memory RUNNING_CRITICAL`. A measurement, no budget: T245's `perf`
-// holds the budgets.
+// closes it), Conditions, Salmon, then `am send-trim-memory RUNNING_CRITICAL`, then home and 60 s in the background
+// (T1479). Each row also has `anonSwap` (RssAnon + VmSwap) and `bitmaps`, what Google Play's 2027 limits measure.
+// A measurement, no budget: T245's `perf` holds the budgets.
 //
 //   node app/tools/testbed/run.mjs memory          (a `session.sh --local` APK reads this machine's release)
 //   (T1433) it starts from a clean app: run it on `TESTBED_AVD=n1_pixel`, or with MEMORY_CLEAR=0 on the kept default
@@ -18,10 +19,17 @@ function summary(ctx) {
   if (at < 0) return null;
   const s = t.slice(at);
   const mb = (label) => { const m = new RegExp(`${label}:\\s+(\\d+)`).exec(s); return m ? Math.round(Number(m[1]) / 102.4) / 10 : null; };
+  // (T1479) what Google Play limits (2027-02-15): anonymous RSS + swap (from /proc/<pid>/status, MB) and the app's
+  // bitmap memory (meminfo's Native Allocations "Bitmap (malloced)" + "(nonmalloced)", KB → MB)
+  const st = ctx.device.sh(`cat /proc/${ctx.device.pidOf()}/status`);
+  const kb = (k) => { const m = new RegExp(`${k}:\\s+(\\d+) kB`).exec(st); return m ? Number(m[1]) : null; };
+  const anon = kb('RssAnon') == null ? null : Math.round(((kb('RssAnon') ?? 0) + (kb('VmSwap') ?? 0)) / 102.4) / 10;
+  const bmp = [...t.matchAll(/Bitmap \((?:non)?malloced\):\s+\d+\s+(\d+)/g)].reduce((a, m) => a + Number(m[1]), 0);
   return { total: mb('TOTAL PSS'), java: mb('Java Heap'), native: mb('Native Heap'), graphics: mb('Graphics'),
-           code: mb('Code'), other: mb('Private Other'), system: mb('System') };
+           code: mb('Code'), other: mb('Private Other'), system: mb('System'), anonSwap: anon,
+           bitmaps: /Bitmap \(/.test(t) ? Math.round(bmp / 102.4) / 10 : null };
 }
-const line = (m) => m ? `PSS ${m.total} · java ${m.java} · native ${m.native} · graphics ${m.graphics} · code ${m.code} · other ${m.other}` : 'not running';
+const line = (m) => m ? `anon+swap ${m.anonSwap} · bitmaps ${m.bitmaps} · PSS ${m.total} · java ${m.java} · native ${m.native} · graphics ${m.graphics} · code ${m.code} · other ${m.other}` : 'not running';
 
 /** The resource-ids (RN testIDs) on screen. */
 function ids(ctx) {
@@ -189,6 +197,11 @@ export const memory = {
       const said = ctx.device.adb(['logcat', '-d', '-s', 'MemoryTrim:*', 'ReactNativeJS:*']).toString().split('\n')
         .filter((l) => /MemoryTrim|\[trim\]/.test(l)).map((l) => l.replace(/^.*?: /, '')).join('; ') || 'nothing answered the trim';
       return `${r} · ${said}`;
+    });
+    // (T1479) Play's background limits (1 GB anon RSS + swap on a 4 GB phone, 200 MB bitmaps): the app sent home
+    await ctx.step('in the background (home), 60 s', async () => {
+      ctx.device.sh('input keyevent KEYCODE_HOME');
+      return measure('background 60 s', 60_000);
     });
   },
 };

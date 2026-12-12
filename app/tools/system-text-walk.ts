@@ -1,5 +1,5 @@
 /**
- * T1201 / T1203 — THE APP'S SCREENS AT A LARGER SYSTEM TEXT SIZE, walked (shared by the `system-text-sweep.*.test.ts` shards).
+ * T1201 / T1203 — THE APP'S SCREENS AT A LARGER SYSTEM TEXT SIZE, walked (shared by the `system-text-sweep.*.slow.test.ts` shards).
  * Each shard file installs the phone-text emulation and the map stand-in (its `vi.mock`s must sit in the test file), then calls
  * `walk(group, ids)` here. See the shards' header for the method and the exclusions.
  */
@@ -378,7 +378,6 @@ const faultsOf = (v: M): { kind: Kind; text: string }[] => [
  */
 const ALLOWED: { screen: RegExp; kind: Kind; match: RegExp; why: string }[] = [
   { screen: /^walkthrough$/, kind: "overflow", match: /sideways overflow/, why: "exclusion 1: the card is placed from a measured target, which this static render does not give it: it sits off the page (the whole window's width past the edge) at every size, 1x included" },
-  { screen: /^water-conditions$/, kind: "cut", match: /^chart-hint /, why: "the chart's zoom hint is one line with an ellipsis by design (Hydrograph.tsx PlotBand, numberOfLines 1): cut at 1x on a narrow phone in 0.9.0 too; a hint, nothing is lost" },
 ];
 
 /** the faults of one walked page that the gate counts at its scale */

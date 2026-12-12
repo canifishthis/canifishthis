@@ -46,8 +46,15 @@ async function open(w: number, h: number, part = 1) {
   await waitFor(() => expect(screen.queryByTestId("water-map-bar")).not.toBeNull(), { timeout: 20_000 });
   await settle();
 }
-// (T1140) the part the bar is on, by its NAME (the line over it is the water's, no count)
-const where = () => screen.getByTestId("water-map-name").textContent;
+// (T1140, T1483) the part the bar is on, by its NAME: the bar draws none now, so it is the checked row of the parts list (opened, read, shut)
+const where = () => {
+  const toggle = screen.getByTestId("water-map-parts-toggle");
+  const open = screen.queryByTestId("water-map-parts-list") !== null;
+  if (!open) fireEvent.click(toggle);
+  const here = within(screen.getByTestId("water-map-parts-list")).getAllByRole("radio").find((r) => r.getAttribute("aria-checked") === "true")!.textContent;
+  if (!open) fireEvent.click(toggle);
+  return here;
+};
 
 describe("(T752) the water's Map tab is a split from the tablet breakpoint up", () => {
   it("899 px is the phone's layout; 900 px is the split", async () => {
@@ -60,14 +67,14 @@ describe("(T752) the water's Map tab is a split from the tablet breakpoint up", 
     expect(screen.getByTestId("water-map-pane")).not.toBeNull();
   }, 60_000);
 
-  it("the text column holds the name, the steps, Show regulations and the report link, and comes before the map", async () => {
+  it("the text column holds the steps, Show regulations and the report link (no name, no whole-water button), and comes before the map", async () => {
     await open(1280, 720);
     const text = screen.getByTestId("water-map-text"), pane = screen.getByTestId("water-map-pane");
     expect(text.compareDocumentPosition(pane) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    for (const id of ["water-map-name", "water-map-regs", "report-link-water-map"]) expect(within(text).getByTestId(id)).not.toBeNull();
+    for (const id of ["water-map-regs", "report-link-water-map"]) expect(within(text).getByTestId(id)).not.toBeNull();
+    expect([screen.queryByTestId("water-map-name"), screen.queryByTestId("water-map-whole")]).toEqual([null, null]);
     expect(within(text).getAllByRole("button", { name: /stream|part/i }).length).toBeGreaterThan(1);
     expect(within(pane).getByTestId("map-stub")).not.toBeNull();
-    expect(within(pane).getByTestId("water-map-whole")).not.toBeNull();
   }, 60_000);
 
   it("the parts list opens in place and scrolls inside the column; a click steps to the part and the steps stay outside it", async () => {
@@ -77,12 +84,11 @@ describe("(T752) the water's Map tab is a split from the tablet breakpoint up", 
     await settle();
     const list = screen.getByTestId("water-map-parts-list");
     expect(text.contains(list)).toBe(true);
-    const name = screen.getByTestId("water-map-name");
     // the steps are the column's, not the list's: the list scrolling never carries them away
     const steps = within(text).getAllByRole("button").filter((b) => /stream/i.test(b.getAttribute("aria-label") ?? ""));
     expect(steps.length).toBeGreaterThan(0);
     for (const s of steps) expect(list.contains(s)).toBe(false);
-    expect(list.contains(name)).toBe(false);
+    // the list is open here: its checked row is the part the bar is on
     const before = where();
     const rows = within(list).getAllByRole("radio");
     expect(rows.length).toBeGreaterThan(1);

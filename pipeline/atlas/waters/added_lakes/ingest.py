@@ -121,13 +121,24 @@ def apply_to_fids(fids: list, lakes: list[dict]) -> dict:
     if not shapes:
         return claimed
     import geopandas as gpd
+    import numpy as np
+    import shapely
 
     idx = gpd.GeoSeries([g for _w, _k, _n, g in shapes], crs=3005).sindex
-    for row in fids:
-        geom = getattr(row, "geometry", None)
-        if geom is None or geom.is_empty:
-            continue
-        for j in idx.query(geom, predicate="intersects"):
+    # (T1530 N5) ONE BULK QUERY for every fid instead of one per fid (4.7 M): the tree's bulk query visits each
+    # geometry in input order and lists its hits in the order the single query lists them, so regrouped by fid the
+    # loop below sees the same lakes in the same order (`test_t1530_atlas_indexes`)
+    geoms = np.empty(len(fids), dtype=object)
+    geoms[:] = [getattr(row, "geometry", None) for row in fids]
+    live = np.flatnonzero(~shapely.is_missing(geoms) & ~shapely.is_empty(geoms))
+    hits: dict[int, list[int]] = {}
+    if len(live):
+        qi, ti = idx.query(geoms[live], predicate="intersects")
+        for q, t in zip(live[qi].tolist(), ti.tolist()):
+            hits.setdefault(q, []).append(t)
+    for i in sorted(hits):
+        row, geom = fids[i], geoms[i]
+        for j in hits[i]:
             wbk, _kind, _name, poly = shapes[j]
             inside = geom.intersection(poly).length
             if inside > geom.length / 2:                   # majority, not a clipped end

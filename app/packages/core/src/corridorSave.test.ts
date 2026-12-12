@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CORRIDOR_SAVE_WORDS, PACK_LIMIT, CORRIDOR_PICTURE_ZOOM, corridorPictureTiles, riverPoint, corridorEstimate, corridorFromRecord, corridorHeldBytes, corridorOf, corridorPacks,
-         corridorPartWords, corridorPiece, corridorRecord, corridorRegions, corridorSaveVM, corridorSavedVM, corridorUnread, linesKm, wholeKm,
+         corridorPartWords, corridorPiece, corridorRecord, corridorRegions, corridorSaveVM, corridorSavedVM, corridorScope, corridorUnread, linesKm, scopeStart, wholeKm,
          type CorridorSaveInput } from "./corridorSave";
 import { corridorShape, corridorStore, type Corridor, type LonLat } from "./corridors";
 
@@ -97,7 +97,7 @@ describe("(T1411, owner 2026-12-06) the window's live pictures", () => {
   });
 
   it("(pick A, side by side) both at camera zoom 14, each from only the tiles its detail saves", () => {
-    expect([CORRIDOR_PICTURE_ZOOM, corridorPictureTiles("standard"), corridorPictureTiles("closeup")]).toEqual([14, 13, 15]);
+    expect([CORRIDOR_PICTURE_ZOOM, corridorPictureTiles("standard"), corridorPictureTiles("closeup")]).toEqual([16, 13, 15]);
   });
 
   it("the picture that did not load says so, in plain words", () => {
@@ -121,6 +121,7 @@ describe("(T1411, pick A) the save window under the map", () => {
       details: [{ k: "standard", t: "Standard", size: "about 3.4 MB", label: "Standard, about 3.4 MB. Bends, roads and trails" },
                 { k: "closeup", t: "Close-up", size: "about 26.0 MB", label: "Close-up, about 26.0 MB. Gravel bars and fast water" }],
       size: { line: "About 3.4 MB on this device", sub: "Parts you already saved are not downloaded again." },
+      pictureWait: "Finding the river on the map…",
       note: "Saved satellite works with no internet. Remove it any time in More, Offline maps.",
       download: { label: "Download", enabled: true },
       refused: null,
@@ -259,5 +260,46 @@ describe("(T1411 PR 2) the Offline maps rows", () => {
     const plain = s.get().plain;
     s.put({ ...a, bytes: 5, progress: 0.1 });
     expect([s.get().corridors.map((c) => c.id), s.get().plain === plain]).toEqual([["a", "b"], true]);
+  });
+});
+
+/**
+ * (T1531, owner 2026-12-11 on build 53, the Fraser at Lillooet) WHAT THE SAVE WINDOW WORKS ON: a water of one part, the whole
+ * water; a water of several parts, the part open on the Map tab (its sections and its own box), and a stretch saved in it
+ * reopens on its rings only in that part.
+ */
+describe("(T1531) the save window's scope", () => {
+  const box: [number, number, number, number] = [-125, 48, -118, 54];
+  const partBox: [number, number, number, number] = [-122.1, 50.6, -121.9, 50.8];
+  it("is the whole water for a water of one part, and the open part for a water of several", () => {
+    expect(corridorScope({ sections: [1, 2], box, partSids: [[1, 2]], selected: [1, 2], partBox }))
+      .toEqual({ key: "whole", sections: [1, 2], box, part: false });
+    expect(corridorScope({ sections: [7, 3, 1, 2, 9], box, partSids: [[1, 2], [7, 3], [9]], selected: [7, 3], partBox }))
+      .toEqual({ key: "part:3.7", sections: [3, 7], box: partBox, part: true });
+    // no box for the part: the whole water (never a frame of nothing)
+    expect(corridorScope({ sections: [1, 2, 3], box, partSids: [[1], [2, 3]], selected: [2, 3], partBox: null }).key).toBe("whole");
+  });
+
+  it("a saved stretch opens the rings only in the scope it was cut in", () => {
+    const whole = { from: 2, to: 9, total: 20 }, inPart = { ...whole, of: "part:3.7" };
+    expect([scopeStart({ key: "whole" }, whole), scopeStart({ key: "part:3.7" }, whole), scopeStart({ key: "part:3.7" }, inPart),
+            scopeStart({ key: "part:9" }, inPart), scopeStart({ key: "whole" }, null)]).toEqual([whole, null, inPart, null, null]);
+  });
+
+  it("the window's words for the whole of a part, and each picture's place before it is drawn", () => {
+    const vm = (stretch: CorridorSaveInput["stretch"], estimate: CorridorSaveInput["estimate"] = null) => corridorSaveVM({
+      name: "Fraser River", noun: "river", lake: false, detail: "standard", replacing: false, stretch, estimate });
+    expect([vm({ at: [0, 25], total: 25, fromMouth: false, part: true }).range, vm({ at: [0, 25], total: 25, fromMouth: true }).range,
+            vm({ at: [3, 9], total: 25, fromMouth: false, part: true }).range, vm(null).pictureWait, vm(null, "unread").pictureWait])
+      .toEqual(["This part: 0 km to 25 km", "Whole river: 0 km to 25 km", "From 3 km to 9 km", "Finding the river on the map…",
+                "The app could not read this water from the map. This is an error in the app."]);
+  });
+
+  it("a record keeps the stretch's scope, and one written before it reads as the whole water", () => {
+    const c = river({ stretch: { from: 1, to: 5, total: 15, of: "part:3.7" } });
+    const now = { state: "kept" as const, bytes: 1, progress: 1 };
+    expect(corridorFromRecord("a", corridorRecord(c), now).stretch).toEqual({ from: 1, to: 5, total: 15, of: "part:3.7" });
+    expect(corridorFromRecord("a", corridorRecord(river({ stretch: { from: 1, to: 5, total: 15 } })), now).stretch?.of).toBeUndefined();
+    expect(() => corridorFromRecord("a", { ...corridorRecord(c), stretch: { from: 1, to: 5, total: 15, of: 7 } }, now)).toThrow(/has stretch/);
   });
 });

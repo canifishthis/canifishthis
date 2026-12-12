@@ -13,6 +13,7 @@
 //   CORRIDOR_Q / CORRIDOR_ROW: the water (default Mamquam River)
 import path from 'node:path';
 import { appUp, coldStart, openWater, toMap } from './common.mjs';
+import { SAVE_SIZE_LINE } from '../lib/app-words.mjs';
 
 const Q = process.env.CORRIDOR_Q ?? 'Mamquam';
 const ROW = process.env.CORRIDOR_ROW ?? '.*Mamquam River.*';
@@ -59,15 +60,16 @@ export const corridorSave = {
       ctx.flow('layers-satellite');
       ctx.flow('tap-text', { TEXT: 'Done' });
       await openWater(ctx, { q: Q, row: ROW, view: 'map' });
-      await ctx.until(() => ctx.hasId('corridor-save-open'), { ms: 20_000, what: 'the save row (corridor-save-open)' });
+      await ctx.until(() => ctx.hasId('satellite-home-rail'), { ms: 20_000, what: 'the save row (satellite-home-rail)' });
       await d.sleep(4000);
       shot('bar-light');
       return 'row shown';
     }, { stop: true });
 
     await ctx.step('the window under the map: the whole river, the two rings on it, Standard / Close-up, the size (light, dark)', async () => {
-      ctx.flow('tap-id', { ID: 'corridor-save-open' });
-      await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the window\'s size line' });
+      ctx.flow('tap-id', { ID: 'satellite-home-rail' });
+      ctx.flow('tap-id', { ID: 'satellite-block-main' });
+      await ctx.until(() => text().some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the window\'s size line' });
       await d.sleep(8000);                                         // the two pictures: the river live from Mapbox
       const whole = text().find((w) => /^Whole river: 0 km to \d+ km$/.test(w));
       if (!whole) throw new Error('the window did not open on the whole river ("Whole river: 0 km to N km")');
@@ -76,7 +78,7 @@ export const corridorSave = {
       night(true); await d.sleep(4000);
       shot('window-dark');
       night(false); await d.sleep(3000);
-      return `${whole} · ${text().find((w) => /^About .* on this device$/.test(w))}`;
+      return `${whole} · ${text().find((w) => SAVE_SIZE_LINE.test(w))}`;
     });
 
     await ctx.step('the two rings DRAGGED along the river (real touches): "From x km to y km", the size again', async () => {
@@ -95,7 +97,7 @@ export const corridorSave = {
       s = ring(/^Start of the part/); e = ring(/^End of the part/);
       const still = (n, [bx, by]) => !n || Math.hypot(n.cx - bx, n.cy - by) < 20;
       if (still(s, before[0]) || still(e, before[1])) throw new Error(`a ring did not move: ${JSON.stringify([before, s && [s.cx, s.cy], e && [e.cx, e.cy]])}`);
-      await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the stretch\'s size line' });
+      await ctx.until(() => text().some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the stretch\'s size line' });
       await d.sleep(3000);
       shot('drag-light');
       night(true); await d.sleep(4000); shot('drag-dark'); night(false); await d.sleep(3000);
@@ -105,7 +107,7 @@ export const corridorSave = {
       shot('closeup-light');
       night(true); await d.sleep(5000); shot('closeup-dark'); night(false); await d.sleep(3000);
       ctx.flow('tap-id', { ID: 'option-standard' }); await d.sleep(2000);
-      return `${range} · ${length} · ${text().find((w) => /^About .* on this device$/.test(w))} · rings: ${s?.text} | ${e?.text}`;
+      return `${range} · ${length} · ${text().find((w) => SAVE_SIZE_LINE.test(w))} · rings: ${s?.text} | ${e?.text}`;
     });
 
     await ctx.step('Download (Standard, the stretch); Offline maps while it downloads', async () => {
@@ -132,7 +134,7 @@ export const corridorSave = {
       night(true); await d.sleep(4000); shot('kept-list-dark'); night(false); await d.sleep(3000);
       await openWater(ctx, { q: Q, row: ROW, view: 'map' }); await d.sleep(3000);  // the seed links live on the water's Map tab
       // the saved stretch on the water's map: its outline round the part saved, not the whole river
-      ctx.flow('tap-id', { ID: 'water-map-whole' }); await d.sleep(6000);
+      await d.sleep(6000);   // (T1483) the water's map frames the saved part itself; the whole-water button is gone
       shot('saved-water-light');
       night(true); await d.sleep(5000); shot('saved-water-dark'); night(false); await d.sleep(3000);
       d.logcatClear();
@@ -148,8 +150,9 @@ export const corridorSave = {
                                    { ms: 20_000, what: '"Satellite saved: From x km to y km" on the card' });
       shot('card-light');
       night(true); await d.sleep(5000); shot('card-dark'); night(false); await d.sleep(3000);
-      ctx.flow('tap-id', { ID: 'corridor-save-again' });
-      await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the window\'s size line' });
+      ctx.flow('tap-id', { ID: 'satellite-home-rail' });
+      ctx.flow('tap-id', { ID: 'satellite-block-main' });
+      await ctx.until(() => text().some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the window\'s size line' });
       const range = text().find((w) => /^From [\d.]+ km to [\d.]+ km$/.test(w));
       if (`Satellite saved: ${range}` !== line) throw new Error(`the rings did not open on the part saved: ${range} (the card: ${line})`);
       if (!text().includes('When the new part is saved, the old part is removed.')) throw new Error('the window does not say the old part is removed');
@@ -163,7 +166,7 @@ export const corridorSave = {
       await d.sleep(2500);
       const next = await ctx.until(() => { const r = text().find((w) => /^(From [\d.]+ km to [\d.]+ km|Whole river: .*)$/.test(w)); return r && r !== range ? r : null; },
                                    { ms: 10_000, what: 'the rings on another part' });
-      await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the new part\'s size line' });
+      await ctx.until(() => text().some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the new part\'s size line' });
       ctx.flow('tap-id', { ID: 'corridor-save-download' }); await d.sleep(3000);
       await offlinePage();
       // one row of the river (each row has one Remove, named for it), kept
@@ -227,10 +230,11 @@ export const corridorSave = {
       try {
         await d.net('wifi'); await d.sleep(3000);
         await openWater(ctx, { q: OTHER_Q, row: OTHER_ROW, view: 'map' });         // found while online (search needs the network)
-        await ctx.until(() => ctx.hasId('corridor-save-open'), { ms: 30_000, what: 'the save row (corridor-save-open)' });
+        await ctx.until(() => ctx.hasId('satellite-home-rail'), { ms: 30_000, what: 'the save row (satellite-home-rail)' });
         await d.net('offline'); await d.sleep(5000);                               // cut now: the window's pictures are not yet asked for
-        ctx.flow('tap-id', { ID: 'corridor-save-open' });
-        await ctx.until(() => text().some((w) => /^About .* on this device$/.test(w)), { ms: 60_000, what: 'the window\'s size line' });
+        ctx.flow('tap-id', { ID: 'satellite-home-rail' });
+        ctx.flow('tap-id', { ID: 'satellite-block-main' });
+        await ctx.until(() => text().some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the window\'s size line' });
         await d.sleep(12_000);
         shot('pictures-offline');
         const said = text().filter((w) => /^The picture did not load/.test(w));
@@ -282,13 +286,13 @@ export const corridorProbe = {
 export const corridorLayers = {
   id: 'corridor-layers',
   inAll: false,
-  title: 'T1411: the Layers "Corridors" row counts the saved corridors and opens Offline maps',
+  title: 'T1411, T1501: the Layers "Corridors" row counts the saved corridors and is chosen like Map (never Offline maps)',
   async run(ctx) {
     const d = ctx.device;
     const night = (on) => d.sh(`cmd uimode night ${on ? 'yes' : 'no'}`);
     const link = (u) => d.sh(`am start -a android.intent.action.VIEW -d '${u}' ${d.APP_ID} >/dev/null`);
     const shot = (n) => d.screenshot(path.join(ctx.dir, `T1411-save-layers-${n}.png`));
-    await ctx.step('one corridor kept: the Layers sheet\'s Corridors row (light, dark); a tap opens Offline maps', async () => {
+    await ctx.step('one corridor kept: the Layers sheet\'s Corridors row (light, dark); a tap chooses it (T1501)', async () => {
       night(false); await d.net('wifi');
       await coldStart(ctx);
       await openWater(ctx, { q: Q, row: ROW, view: 'map' }); await d.sleep(4000);
@@ -301,12 +305,14 @@ export const corridorLayers = {
       night(true); await d.sleep(4000); shot('dark'); night(false); await d.sleep(3000);
       ctx.flow('tap-id', { ID: 'option-ground\\.corridors' }); await d.sleep(2500);
       const opened = d.screenText().includes('Offline maps');
-      shot('opened');
-      if (!opened) throw new Error('the Corridors row did not open Offline maps');
+      shot('chosen');
+      if (opened) throw new Error('(T1501) the Corridors row opened Offline maps');
+      ctx.flow('tap-id', { ID: 'option-ground\\.map' }); await d.sleep(1000);
+      ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1000);
       await toMap(ctx);
       await openWater(ctx, { q: Q, row: ROW, view: 'map' }); await d.sleep(2000);
       link('canifishthis://testbed/corridor?clear=1'); await d.sleep(1500);
-      return `row: ${row || '(count not read)'}; opened Offline maps`;
+      return `row: ${row || '(count not read)'}; chosen, sheet stayed`;
     });
   },
 };

@@ -16,7 +16,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { Text } from "react-native";
 import type { LayoutClass } from "@app/ui";
-import { type RegsPage } from "@app/core";
+import { WORDS, type RegsPage } from "@app/core";
 import { LIGHT } from "../theme";
 import { WaterFrame } from "../WaterFrame";
 import { RegsScreen, type RegsScreenProps } from "./RegsScreen";
@@ -61,14 +61,15 @@ describe("T45 the Regulations view on a wide screen: same words, another arrange
     const seen: Record<string, string> = {};
     for (const c of CLASSES) { mount(id, c); seen[c] = text("regs-view"); cleanup(); }
     const h = PAGES[id]!.header;
-    const date = `${h.dayWord}${h.date}`, place = h.place ? `${h.place.full}${h.place.full}` : "";
-    const tabs = "What you can keepGearMethodsLicence";
+    // (T1494 C) the phone's day line is one plain line, "Today, Oct 10"; the desktop's side pill keeps its two words
+    const date = `${h.dayWord}${h.date}`, dayLine = WORDS.DAY_LINE(h.dayWord, h.date), place = h.place ? `${h.place.full}${h.place.full}` : "";
+    const tabs = h.tabs.map((t) => t.label).join("");   // (bc1_501 is frozen with the old first label)
     // (T1004, owner 2026-11-22 "right under the water body name") a classified water's line sits under the name row, before the
     // place, on every layout: "Class II water · Classified Waters Licence · <period>"
     const c = (h as { classed?: { line: string } }).classed;
     const badge = c ? c.line : "";
-    // (owner call 3: T71 Map, T150 Parts) the header draws no action: the name, the pill, the place, the tabs
-    const phoneHead = `${h.name}${date}${badge}${place}${tabs}`;
+    // (owner call 3: T71 Map, T150 Parts) the header draws no action; (T1494 C) the name, the place, the class line, the day, the tabs
+    const phoneHead = `${h.name}${place}${badge}${dayLine}${tabs}`;
     expect(seen.phone!.startsWith(phoneHead)).toBe(true);
     expect(seen).toEqual({
       phone: seen.phone,
@@ -81,7 +82,7 @@ describe("T45 the Regulations view on a wide screen: same words, another arrange
     mount("vedder_1010", "desktop");
     expect([text("regs-header"), text("regs-side")]).toEqual([
       "Vedder RiverMouth → Cable car crossing (200 m downstream of Vedder Crossing bridge)Mouth → Cable car crossing (200 m downstream of Vedder Crossing bridge)",
-      "TodayOct 10What you can keepGearMethodsLicence",
+      "TodayOct 10KeepGearMethodsLicence",
     ]);
   });
 
@@ -95,8 +96,8 @@ describe("T45 the Regulations view on a wide screen: same words, another arrange
       cleanup();
     }
     expect(where).toEqual({
-      phone: { content: ["regs-scroll"], pill: "header", sectionTabs: ["header row"] },
-      tablet: { content: ["regs-reading", "regs-scroll"], pill: "header", sectionTabs: ["header row"] },
+      phone: { content: ["regs-scroll"], pill: "header", sectionTabs: ["regs-tabs"] },
+      tablet: { content: ["regs-reading", "regs-scroll"], pill: "header", sectionTabs: ["regs-tabs"] },
       desktop: { content: ["regs-reading", "regs-scroll", "regs-columns"], pill: "side", sectionTabs: ["regs-section-list"] },
     });
   });
@@ -127,9 +128,9 @@ describe("T45 the Regulations view on a wide screen: same words, another arrange
     const list = screen.getByTestId("regs-section-list");
     fireEvent.click(within(list).getByRole("tab", { name: "Licence" }));
     const sel = within(list).getAllByRole("tab").map((t) => `${t.textContent}:${t.getAttribute("aria-selected")}`);
-    fireEvent.click(within(list).getByRole("tab", { name: "What you can keep" }));
+    fireEvent.click(within(list).getByRole("tab", { name: "Keep" }));
     expect([sel, to.mock.calls]).toEqual([
-      ["What you can keep:false", "Gear:false", "Methods:false", "Licence:true"],
+      ["Keep:false", "Gear:false", "Methods:false", "Licence:true"],
       [[{ top: 2702, left: 0, behavior: "auto" }], [{ top: 0, left: 0, behavior: "auto" }]],
     ]);
   });

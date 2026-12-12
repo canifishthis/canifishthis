@@ -42,6 +42,8 @@ export interface InfoMapProp {
   marks: readonly StreamMark[];
   /** a lake's access points (`access_points`); null draws none */
   access: readonly AccessPoint[] | null;
+  /** (T1536 A) each number's words ("Skutz Falls"), its name on the map from `INFO_NAMES_FROM`; absent: numbers only */
+  names?: Readonly<Record<number, string>>;
 }
 
 type Pt = [number, number];
@@ -98,7 +100,7 @@ export function infoData(p: InfoMapProp, shapes: ReadonlyMap<number, Pick<Sectio
   for (const m of p.marks) {
     const l = line(m.at.sid);
     const at = l ? pointAlong(l, m.at.f) : null;
-    if (at) numbers.push({ type: "Feature", properties: { n: m.n, label: String(m.n) }, geometry: { type: "Point", coordinates: at } });
+    if (at) numbers.push({ type: "Feature", properties: { n: m.n, label: String(m.n), name: p.names?.[m.n] ?? "" }, geometry: { type: "Point", coordinates: at } });
   }
   return { reach: { type: "FeatureCollection", features: reach }, numbers: { type: "FeatureCollection", features: numbers } };
 }
@@ -120,13 +122,23 @@ export async function infoOverlay(url: string, p: InfoMapProp, read?: ReadRange)
 
 /** The map glyphs nearest the app's semi-bold (the glyph server's stacks: `Noto Sans Medium`). */
 const FONT = ["Noto Sans Medium"];
+/**
+ * (T1536 A tuned, owner 2026-12-11 "river icons too big but the lake icons are very small still ... make labels stand out a little better")
+ * THE MARKS' SIZES: the "Along the river" numbers 1.2 times their first size (1.5 was too big), the lake's access icons twice their drawn
+ * size (`ICON_H`), and each number's name on the map from zoom 13, in a heavier halo than the base map's labels.
+ */
+export const INFO_NUMBER_SCALE = 1.2;
+export const INFO_ACCESS_SCALE = 2;
+export const INFO_NAMES_FROM = 13;
 /** Text sizes, px: the owner reads the card with bad eyes in mind, so never under 12. */
-export const INFO_NUMBER_TEXT = 13;
+export const INFO_NUMBER_TEXT = Math.round(13 * INFO_NUMBER_SCALE);
+export const INFO_NAME_TEXT = 14;
+const NUMBER_DOT = Math.round(11 * INFO_NUMBER_SCALE), NUMBER_CLUSTER_DOT = Math.round(16 * INFO_NUMBER_SCALE);
 
 export interface InfoLook {
   reach: { id: string; type: "line"; source: string; filter?: unknown; layout?: Record<string, unknown>; paint: Record<string, unknown> }[];
-  numbers: { id: string; type: "circle" | "symbol"; source: string; filter?: unknown; layout?: Record<string, unknown>; paint: Record<string, unknown> }[];
-  access: { id: string; type: "circle" | "symbol"; source: string; filter?: unknown; layout?: Record<string, unknown>; paint: Record<string, unknown> }[];
+  numbers: { id: string; type: "circle" | "symbol"; source: string; filter?: unknown; minzoom?: number; layout?: Record<string, unknown>; paint: Record<string, unknown> }[];
+  access: { id: string; type: "circle" | "symbol"; source: string; filter?: unknown; minzoom?: number; layout?: Record<string, unknown>; paint: Record<string, unknown> }[];
 }
 
 /**
@@ -151,13 +163,18 @@ export function infoLayers(theme: string, images = ""): InfoLook {
     ],
     numbers: [
       { id: "t1332-info-number-dot", type: "circle", source: INFO_NUMBER_SOURCE, filter: ["!", isCluster],
-        paint: { "circle-radius": 11, "circle-color": ink, "circle-stroke-color": paper, "circle-stroke-width": 2 } },
+        paint: { "circle-radius": NUMBER_DOT, "circle-color": ink, "circle-stroke-color": paper, "circle-stroke-width": 2 } },
       { id: "t1332-info-number-text", type: "symbol", source: INFO_NUMBER_SOURCE, filter: ["!", isCluster],
         layout: { "text-field": ["get", "label"], "text-font": FONT, "text-size": INFO_NUMBER_TEXT,
                   "text-allow-overlap": true, "text-ignore-placement": true },
         paint: { "text-color": paper } },
+      // (T1536 A) the number's name beside it from `INFO_NAMES_FROM`: ink on a thick paper halo, so it reads over any base map
+      { id: "t1536-info-number-name", type: "symbol", source: INFO_NUMBER_SOURCE, filter: ["!", isCluster], minzoom: INFO_NAMES_FROM,
+        layout: { "text-field": ["get", "name"], "text-font": FONT, "text-size": INFO_NAME_TEXT, "text-anchor": "left",
+                  "text-offset": [(NUMBER_DOT + 4) / INFO_NAME_TEXT, 0], "text-max-width": 9, "text-optional": true },
+        paint: { "text-color": ink, "text-halo-color": paper, "text-halo-width": 2.5 } },
       { id: "t1332-info-number-cluster", type: "circle", source: INFO_NUMBER_SOURCE, filter: isCluster,
-        paint: { "circle-radius": 16, "circle-color": ink, "circle-stroke-color": paper, "circle-stroke-width": 2 } },
+        paint: { "circle-radius": NUMBER_CLUSTER_DOT, "circle-color": ink, "circle-stroke-color": paper, "circle-stroke-width": 2 } },
       { id: "t1332-info-number-cluster-text", type: "symbol", source: INFO_NUMBER_SOURCE, filter: isCluster,
         layout: { "text-field": streamMarkClusterText(), "text-font": FONT, "text-size": INFO_NUMBER_TEXT,
                   "text-allow-overlap": true, "text-ignore-placement": true },
@@ -165,9 +182,9 @@ export function infoLayers(theme: string, images = ""): InfoLook {
     ],
     access: [
       { id: "t1332-info-access-dot", type: "symbol", source: INFO_ACCESS_SOURCE, filter: ["!", isCluster],
-        layout: { "icon-image": accessMarkImage(images), "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
+        layout: { "icon-image": accessMarkImage(images), "icon-size": INFO_ACCESS_SCALE, "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
       { id: "t1332-info-access-cluster", type: "symbol", source: INFO_ACCESS_SOURCE, filter: isCluster,
-        layout: { "icon-image": accessClusterImage(images), "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
+        layout: { "icon-image": accessClusterImage(images), "icon-size": INFO_ACCESS_SCALE, "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
     ],
   };
 }

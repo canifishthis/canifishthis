@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { test } from 'node:test';
-import { ascClient, AscError, distribute, makeJwt, parseArgs, pickGroup, whatToTestFor } from './testflight-distribute.mjs';
+import { ascClient, AscError, distribute, isRcNotes, setInternalNotes, makeJwt, maxBuildNumber, parseArgs, pickGroup, whatToTestFor } from './testflight-distribute.mjs';
 
 const dec = (s) => JSON.parse(Buffer.from(s, 'base64url').toString());
 
@@ -210,4 +210,49 @@ test('What to Test: the text used is logged; a fallback warns why', async () => 
   assert.ok(lines.some((l) => l.includes('"What to Test": "Version 0.8.3 (build 39)"')));
   const w = await whatToTestFor('0.0.0-none', '1', '/nonexistent/changelog.ts');
   assert.deepEqual(w, { text: 'Version 0.0.0-none (build 1)', fallback: 'no changelog file /nonexistent/changelog.ts' });
+});
+
+// (T1493 lane L, owner 2026-12-10) make rc's what-to-test list is for internal testers only
+const RC = 'What to test (since v0.11.0):\n- Spots show parking.';
+
+test('the rc list on a build is never taken to the external group without an approved notes file', async () => {
+  const held = [{ id: 'l1', attributes: { locale: 'en-CA', whatsNew: RC } }];
+  const f = fakeAsc({ locs: held });
+  await assert.rejects(run(f.asc), /internal "What to Test" list: pass --notes-file <a file the owner approved>/);
+  assert.deepEqual(writes(f.calls), []);   // nothing changed, not even the group
+  const g = fakeAsc({ locs: held });
+  await run(g.asc, { approvedNotes: 'Version 0.12.0: spots show parking.' });
+  assert.deepEqual(writes(g.calls), ['PATCH /v1/betaBuildLocalizations/l1', 'POST /v1/betaGroups/e1/relationships/builds', 'POST /v1/betaAppReviewSubmissions']);
+  assert.equal(isRcNotes(RC), true);
+  assert.equal(isRcNotes('Version 0.8.3 (build 39)'), false);
+});
+
+test('the rc list in a second locale is found too, and replaced there by the approved text', async () => {
+  const locs = [{ id: 'l1', attributes: { locale: 'en-CA', whatsNew: '' } }, { id: 'l2', attributes: { locale: 'fr-CA', whatsNew: RC } }];
+  await assert.rejects(run(fakeAsc({ locs }).asc), /internal "What to Test" list/);
+  const g = fakeAsc({ locs });
+  await run(g.asc, { approvedNotes: 'Version 0.12.0: ok.' });
+  assert.deepEqual(writes(g.calls).slice(0, 2), ['PATCH /v1/betaBuildLocalizations/l1', 'PATCH /v1/betaBuildLocalizations/l2']);
+});
+
+test('the internal notes are set on the build and touch no group or review; only the rc list is taken', async () => {
+  const f = fakeAsc({ processing: ['PROCESSING', 'VALID'], locs: [{ id: 'l1', attributes: { locale: 'en-CA', whatsNew: '' } }] });
+  await setInternalNotes({ asc: f.asc, version: '0.8.3', build: '39', text: RC, sleep: async () => {}, log: () => {} });
+  assert.deepEqual(writes(f.calls), ['PATCH /v1/betaBuildLocalizations/l1']);
+  await assert.rejects(setInternalNotes({ asc: f.asc, version: '0.8.3', build: '39', text: 'Version 1', log: () => {} }), /takes the rc list/);
+});
+
+test('(T1493) --max-build: the highest build number of the app over every version and page; 0 with none; a non-digit one refused', async () => {
+  const seen = [];
+  const asc = (builds) => ({
+    get: async (p) => { seen.push(p); return { data: [{ id: 'app1', attributes: { bundleId: 'ca.canifishthis.app' } }] }; },
+    all: async (p) => { seen.push(p); return builds.map((v, i) => ({ id: `b${i}`, attributes: { version: v } })); },
+  });
+  assert.equal(await maxBuildNumber({ asc: asc(['9', '51', '50', '7']) }), 51);   // numeric, never string order ('9' > '51')
+  assert.match(seen[1], /^\/v1\/builds\?filter\[app\]=app1&/);
+  assert.equal(await maxBuildNumber({ asc: asc([]) }), 0);
+  await assert.rejects(maxBuildNumber({ asc: asc(['51', '1.2']) }), /build b1 has build number "1\.2", not whole digits/);
+  const none = { get: async () => ({ data: [] }), all: async () => [] };
+  await assert.rejects(maxBuildNumber({ asc: none }), /no app with bundle id/);
+  assert.equal(parseArgs(['--max-build']).maxBuild, true);
 });

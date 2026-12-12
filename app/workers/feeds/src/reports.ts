@@ -186,6 +186,9 @@ export async function capEvents(bucket: R2BucketLike, now: Date, at: string): Pr
     // (T994 #25) new push tokens: junk from rotating addresses would fill the token store and take send slots
     ["new push tokens", LIMIT_PREFIXES[2], PUSH_NEW_TOKENS_PER_DAY_TOTAL, "push/register", "A refused iPhone registers again at its next start",
      "the token store (wrangler r2 object list on private/push/tokens/, newest first)"],
+    // (T1386) new installs counted by the Mapbox guard: junk ids would raise the count and false alarms
+    ["new map installs", LIMIT_PREFIXES[3], MAP_NEW_PER_DAY_TOTAL, "map/start", "A refused phone asks again at its next start",
+     "the month's markers (wrangler r2 object list on private/mapguard/months/)"],
   ] as const;
   for (const [what, prefix, cap, route, kept, look] of CAPS) {
     for (const day of days2) {
@@ -213,6 +216,8 @@ export const CRASH_KINDS_PER_DAY_TOTAL = 500;
  *  every 7 days or on an address change, adds no object and is not counted). Push's own cap lives here beside the
  *  others so `capEvents` can name it (push.ts imports reports.ts, never the other way) */
 export const PUSH_NEW_TOKENS_PER_DAY_TOTAL = 1_000;
+/** (T1386) at most this many NEW installs a day from everyone (src/mapguard.ts): 1,500 a day would take 17 days to reach Mapbox's free tier */
+export const MAP_NEW_PER_DAY_TOTAL = 1_500;
 
 export async function sha256hex(s: string): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -350,7 +355,8 @@ export async function purgeReports(bucket: R2BucketLike, now: Date = new Date())
 
 /** (T559) the per-address counters of POST /report and POST /crash (a salted hash of the address, last time, day, count) */
 /** (T739) and of POST /push/register|unregister (src/push.ts) */
-export const LIMIT_PREFIXES = [LIMITS_PREFIX, "private/crashes/limits/", "private/push/limits/"] as const;
+/** (T1386) and of POST /map/start (src/mapguard.ts) */
+export const LIMIT_PREFIXES = [LIMITS_PREFIX, "private/crashes/limits/", "private/push/limits/", "private/mapguard/limits/"] as const;
 
 /**
  * (T559) Delete every rate-limit counter whose day is over (privacy page: the salted hash is kept "for a day's counting").

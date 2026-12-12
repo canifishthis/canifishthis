@@ -51,8 +51,13 @@ export function useWaterLine(source: WaterSource, item: ItemId | null, tapSid: S
 /** (T175) A water's box from the release (`WaterSource.waterBox`): where its Conditions map frames it without a tap. */
 export function useWaterBox(source: WaterSource, item: ItemId | null):
     readonly [number, number, number, number] | null {
-  const b = useAsync(() => (item ? source.waterBox(item) : Promise.resolve(null)), `water-box:${item}`, item !== null);
+  const b = useWaterBoxRead(source, item);
   return b.state === "ready" ? b.value ?? null : null;
+}
+
+/** (T1535) `useWaterBox` with its state: a page that holds its map's place waits on `loading`. */
+export function useWaterBoxRead(source: WaterSource, item: ItemId | null) {
+  return useAsync(() => (item ? source.waterBox(item) : Promise.resolve(null)), `water-box:${item}`, item !== null);
 }
 
 /**

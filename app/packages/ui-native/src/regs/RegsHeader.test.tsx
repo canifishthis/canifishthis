@@ -8,7 +8,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import type { HeaderVM } from "@app/core";
+import { WORDS, type HeaderVM } from "@app/core";
 import { LIGHT } from "../theme";
 import { pickPlace, RegsHeader, type TabSource } from "./RegsHeader";
 import { createTabStore } from "./tabStore";
@@ -60,7 +60,7 @@ describe("<RegsHeader> over every frozen page's header", () => {
     mount(h);
     expect(drawn()).toEqual({
       name: h.name,
-      pill: [h.dateAria, `${h.dayWord}${h.date}`],
+      pill: [h.dateAria, WORDS.DAY_LINE(h.dayWord, h.date)],   // (T1494) one plain line: "Today, Oct 10"
       buttons: 0,
       place: h.place?.full ?? null,
       tabs: h.tabs.map((x, i) => [x.label, i === 0 ? "true" : "false"]),
@@ -73,11 +73,11 @@ describe("<RegsHeader>", () => {
     mount(headerOf("vedder_1010"));
     expect(drawn()).toEqual({
       name: "Vedder River",
-      pill: ["Today Oct 10, change date", "TodayOct 10"],
+      pill: ["Today Oct 10, change date", "Today, Oct 10"],
       buttons: 0,
       // (T517) the page's part is the run's lower piece, named by its own two ends (the map joins it only on a live reading)
       place: "Mouth → Cable car crossing (200 m downstream of Vedder Crossing bridge)",
-      tabs: [["What you can keep", "true"], ["Gear", "false"], ["Methods", "false"], ["Licence", "false"]],
+      tabs: [["Keep", "true"], ["Gear", "false"], ["Methods", "false"], ["Licence", "false"]],
     });
     expect(screen.getByTestId("regs-dot").style.backgroundColor).toBe(rgb(LIGHT.salmon.open));   // (owner 2026-11-25) the open dot is the salmon block's open
     expect(screen.getByRole("tablist", { name: "Section" })).toBeTruthy();
@@ -85,7 +85,7 @@ describe("<RegsHeader>", () => {
 
   it("vedder_615: the weekday and the closed dot", () => {
     mount(headerOf("vedder_615"));
-    expect(screen.getByTestId("regs-date").textContent).toBe("MonJun 15");
+    expect(screen.getByTestId("regs-date").textContent).toBe("Mon, Jun 15");
     expect(screen.getByTestId("regs-dot").style.backgroundColor).toBe(rgb(LIGHT.closed));
   });
 
@@ -134,7 +134,7 @@ describe("<RegsHeader>", () => {
   it("the selected tab is the tab source's (the pin store): a change re-renders the tabs", () => {
     const store = createTabStore();
     mount(headerOf("vedder_1010"), { tabs: store });
-    expect(screen.getByRole("tab", { name: "What you can keep" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Keep" }).getAttribute("aria-selected")).toBe("true");
     fireEvent.click(screen.getByRole("tab", { name: "Gear" }));                 // the press only reports…
     expect(screen.getByRole("tab", { name: "Gear" }).getAttribute("aria-selected")).toBe("false");
     act(() => store.selectTab("methods"));                                     // …the store decides what is selected
@@ -149,20 +149,20 @@ describe("(T878) the day's sun under the date pill", () => {
   const mountSun = (sun: typeof SUN | null, side = false) =>
     render(<RegsHeader header={headerOf("vedder_1010")} palette={LIGHT} tabs={createTabStore()} onDate={() => {}} onTab={() => {}}
                        side={side} sun={sun} />);
-  it("is right under the name row (never in it: it takes no width from the name), after the date pill, the sun icon and the whole line, its label the whole sentence", () => {
+  it("(T1494) on the day line, after the day (never in the name row: it takes no width from the name), the sun icon and the whole line, its label the whole sentence", () => {
     mountSun(SUN);
     const title = screen.getByTestId("water-title");
     expect(within(title).queryByTestId("regs-sun")).toBeNull();
     const sun = within(screen.getByTestId("regs-header")).getByTestId("regs-sun");
-    expect(title.nextElementSibling).toBe(sun);
+    expect(screen.getByTestId("regs-day-line").contains(sun)).toBe(true);
     expect(sun.getAttribute("aria-label")).toBe("Sunrise 5:07, sunset 21:52 PT");
     expect(WORDS_DRAWN).toContain(sun.textContent);
     expect(within(sun).queryAllByTestId(/^icon-sun/).length).toBeGreaterThan(0);
     expect(screen.getByTestId("regs-date").compareDocumentPosition(sun) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // not inside the pill: the pill's own label stays the day's, a press on it still asks "Which day?"
     expect(screen.getByTestId("regs-date").contains(sun)).toBe(false);
-    // and no longer its own row under the place label (T471's)
-    expect(screen.getByTestId("regs-place").compareDocumentPosition(sun) & Node.DOCUMENT_POSITION_FOLLOWING).toBeFalsy();
+    // (T1494 C) the place label is above the day line
+    expect(screen.getByTestId("regs-place").compareDocumentPosition(sun) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
   it("the desktop header has no pill, so no sun: it is the side column's (RegsSide)", () => {
     mountSun(SUN, true);
@@ -194,15 +194,16 @@ describe("(T841, T1004) the classified-water line", () => {
                        onDate={() => {}} onTab={() => {}} onTerm={onTerm}
                        sun={sun ? { rise: "9:01", set: "17:17", aria: "Sunrise 9:01, sunset 17:17" } as never : null} />);
 
-  it("a classified header: the line UNDER the name (not in the name row), named by its words; a press opens its term", () => {
+  it("a classified header: the line UNDER the name and its place (not in the name row), named by its words; a press opens its term", () => {
     const got: string[] = [];
     mountWith(B, (id) => got.push(id));
     const b = screen.getByRole("button", { name: B.line });
     expect([b.textContent, within(screen.getByTestId("water-title")).queryByTestId("regs-class")]).toEqual([B.line, null]);
-    // under the name row, above the place label
+    // (T1494 C) under the name row and the place label, above the day line
     const order = (a: Element, c: Element) => a.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING;
     expect(order(screen.getByTestId("water-title"), b)).toBeTruthy();
-    if (screen.queryByTestId("regs-place")) expect(order(b, screen.getByTestId("regs-place"))).toBeTruthy();
+    if (screen.queryByTestId("regs-place")) expect(order(screen.getByTestId("regs-place"), b)).toBeTruthy();
+    expect(order(b, screen.getByTestId("regs-date"))).toBeTruthy();
     fireEvent.click(b);
     expect(got).toEqual(["classified_waters"]);
   });

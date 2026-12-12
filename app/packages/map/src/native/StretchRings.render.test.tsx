@@ -10,6 +10,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import { dragRing, pointAtKm, riverLine, snapKm, stretchDraw, type Stretch } from "@app/core/corridor-save";
 import type { MapStretch } from "../map-props";
 import type { MapViewHandle } from "./mapbox/types";
+import { RING_HOLD } from "./ringHold";
 
 type Cfg = { onPanResponderGrant: () => void; onPanResponderMove: (e: unknown, g: { dx: number; dy: number }) => void;
              onPanResponderRelease: () => void; onPanResponderTerminationRequest: () => boolean };
@@ -98,7 +99,7 @@ describe("(T1449) a ring dragged", () => {
 
 describe("(T1449) the squares follow the map", () => {
   const sq = (r: { container: HTMLElement }, i: number) => r.container.querySelector(`[data-testid="corridor-ring-${i}"]`) as HTMLElement | null;
-  const left = (e: HTMLElement | null) => e ? Math.round(parseFloat(e.style.left) + 22) : NaN;
+  const left = (e: HTMLElement | null) => e ? Math.round(parseFloat(e.style.left) + RING_HOLD / 2) : NaN;
   const takes = (e: HTMLElement | null) => e?.getAttribute("id") === "takes-touch";
 
   it("while the camera moves the squares take no new touch; at rest they are where the map draws the rings now", async () => {

@@ -13,14 +13,17 @@
 import { useEffect, useMemo, useRef } from "react";
 import {
   NEAR_KM, SEARCH_BAR, SEARCH_FIND, boxAround, duplicateNames, extentOf, searchKey, rankNear, seeLine, townBox, waterCaption,
-  waterStatusOn, watersNear,
-  type AreaAsk, type Bbox, type Extent, type LatLon, type StatusIndex, type WaterStatus } from "@app/core";
+  waterStatusOn, watersNear, pointResult,
+  type AreaAsk, type PointResult, type Bbox, type Extent, type LatLon, type StatusIndex, type WaterStatus } from "@app/core";
 import type { ItemId, NameHit, NearHit, PlaceHit, PointerHit, WaterSource, SectionId } from "@app/data";
 import { useAsync, type Async } from "./async";
 import { idOfSource, sameNameLinesOf, useSearch, warmSearchIndex, type CutHit, type SearchResults } from "./hooks";
 
 /** (T927) How far round a boundary place's mark the map opens, km: the place and the water on each side of it. */
 export const CUT_BOX_KM = 1.5;
+
+/** (T1482) How far round a typed point the map opens, km. */
+export const POINT_BOX_KM = 2;
 
 /** What a map should do for the current search. Handed straight to `<Map fit highlight>`. */
 export interface MapFocus {
@@ -81,8 +84,13 @@ export function focusFor(input: {
    * water. Its mark null (none stands there): the water's own box, unmarked.
    */
   spot?: { key: string; point: LatLon | null; words: string } | null;
+  /** (T1482) A point the reader typed: the map opens on it (`POINT_BOX_KM` round it) and marks it; no water is lit. */
+  point?: PointResult | null;
 }): MapFocus | null {
-  const { town, best, pin = null, spot = null } = input;
+  const { town, best, pin = null, spot = null, point = null } = input;
+  if (!town && !best && point)
+    return { key: `point:${point.text}`, bbox: boxAround(point.at, POINT_BOX_KM), highlight: [], refine: false, marker: point.at,
+             caption: point.label };
   if (!town && best && spot) {
     return {
       key: spot.key,
@@ -178,11 +186,13 @@ export function useTown(source: WaterSource, place: PlaceHit | null): Async<Town
 export type SearchTarget =
   | { kind: "water"; item: ItemId; name: string }
   | { kind: "place"; place: PlaceHit }
-  | { kind: "cut"; cut: CutHit };
+  | { kind: "cut"; cut: CutHit }
+  /** (T1482) a point the reader typed */
+  | { kind: "point"; point: PointResult };
 
 /** The key a target's row shares with the `MapFocus` it produces — how a row knows it is lit. */
 export function targetKey(t: SearchTarget): string {
-  return t.kind === "water" ? `item:${t.item}` : t.kind === "cut" ? cutKey(t.cut) : `place:${t.place.place}`;
+  return t.kind === "water" ? `item:${t.item}` : t.kind === "cut" ? cutKey(t.cut) : t.kind === "point" ? `point:${t.point.text}` : `place:${t.place.place}`;
 }
 
 /** (T927) A boundary place's key: its water and its place (stream key + metres). */
@@ -240,10 +250,12 @@ export function searchStep(s: SearchPick, a: SearchAction):
     case "back":
       return { pick: NO_PICK, leave: null };
     case "select":
+      // (T1482) a point, like a town, needs no second step: the map shows it at once; there is nothing to open
       if (a.target.kind === "place") return { pick: { selected: null, town: a.target.place }, leave: null };
       return { pick: { ...s, selected: a.target }, leave: null };
     case "go":
       if (a.target.kind === "place") return { pick: { selected: null, town: a.target.place }, leave: null };
+      if (a.target.kind === "point") return { pick: { ...s, selected: a.target }, leave: null };
       if (!isSelected(s, a.target)) return { pick: { ...s, selected: a.target }, leave: null };
       return { pick: s, leave: a.target.kind === "cut" ? a.target.cut.item : a.target.item };
   }
@@ -256,9 +268,10 @@ export function searchStep(s: SearchPick, a: SearchAction):
  * the "follow the best match" branch, which nothing asked for).
  */
 export function subjectOf(pick: SearchPick):
-    { item: ItemId | null; place: PlaceHit | null; pin: PlaceHit | null; cut: CutHit | null } {
+    { item: ItemId | null; place: PlaceHit | null; pin: PlaceHit | null; cut: CutHit | null; point?: PointResult } {
   const p = pick.selected;
   if (p?.kind === "water") return { item: p.item, place: null, pin: pick.town, cut: null };
+  if (p?.kind === "point") return { item: null, place: null, pin: null, cut: null, point: p.point };
   // (T927) a boundary place: its water is the subject, the place where the map opens and its mark
   if (p?.kind === "cut") return { item: p.cut.item, place: null, pin: null, cut: p.cut };
   if (p?.kind === "place") return { item: null, place: p.place, pin: null, cut: null };
@@ -342,8 +355,9 @@ export function useSearchView(source: WaterSource, pick: SearchPick):
       best: best && best.item === subject.item ? best : null,
       pin: subject.pin,
       spot: subject.cut ? { key: cutKey(subject.cut), point: subject.cut.point, words: subject.cut.words } : null,
+      point: subject.point ?? null,
     }),
-    [subject.place, subject.item, subject.pin, subject.cut, tv, best]);
+    [subject.place, subject.item, subject.pin, subject.cut, subject.point, tv, best]);
   // A town list reads only ITS town's answer, never a stale one for another.
   const stale = pick.town !== null && tv !== null && tv.place.place !== pick.town.place;
   const mine: Async<TownView | null> = stale ? { state: "loading", value: null, error: null }
@@ -381,6 +395,8 @@ export interface SearchSession {
   /** (T1425 pick B) the lines of the waters whose name another shares (`sameNameLinesOf`): item -> "Cariboo · near 100 Mile
    *  House"; null until read (a row then reads as before) */
   sameNames: ReadonlyMap<string, string> | null;
+  /** (T1482) the point the search text reads as ("49.0975, -121.9671", the town it is near); null: none */
+  point: PointResult | null;
 }
 
 /**
@@ -402,12 +418,15 @@ export function useSearchSession(source: WaterSource, memory: SearchMemory, open
   const { focus, town } = useSearchView(source, open ? pick : NO_PICK);
   // (T1425) read once per source, when search opens (the index it reads is being built then too)
   const same = useAsync(() => sameNameLinesOf(source), `same-names:${idOfSource(source)}`, open);
+  // (T1482) a point typed or pasted: the towns it may be near come from the index search already builds
+  const towns = useAsync(() => source.searchIndex().then((i) => i.places), `point-towns:${idOfSource(source)}`, open);
+  const point = useMemo(() => (typed ? pointResult(q.trim(), towns.value ?? []) : null), [typed, q, towns.value]);
   return {
-    results, typed, town, focus, sameNames: same.value ?? null,
+    results, typed, town, focus, sameNames: same.value ?? null, point,
     busy: typed && !answered && hits.state !== "failed" && !last.current.waters.length && !last.current.places.length
       && !last.current.pointers.length && !last.current.cuts?.length,
     failed: typed && hits.state === "failed",
-    none: typed && answered && !results.waters.length && !results.places.length
+    none: typed && answered && point === null && !results.waters.length && !results.places.length
       && !results.pointers.length && !results.cuts?.length,
     size: searchSheet(pick),
   };

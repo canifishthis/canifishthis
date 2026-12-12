@@ -205,6 +205,11 @@ export function openPushStore(): { read(): string | null; write(text: string): v
   return keyStore("canifishthis.pushToken.v1");
 }
 
+/** (T1386) The Mapbox usage switch's last answer (the web's map is MapLibre and is never held: kept for the identical export surface). */
+export function openMapGuardStore(): { read(): string | null; write(text: string): void } {
+  return keyStore("canifishthis.mapGuard.v1");
+}
+
 /** (T254) The Data setting for low-bandwidth mode ("auto" | "on" | "off"), one key of its own. */
 export function openDataModeStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.lowData.v1");

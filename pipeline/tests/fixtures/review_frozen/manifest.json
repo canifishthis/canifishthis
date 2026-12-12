@@ -1,0 +1,30 @@
+{
+ "2bd29a26:data/curated/regulations/entries/catalogue/region-2.json": {
+  "file": "2bd29a26/regulations__entries__catalogue__region-2.json.gz",
+  "blob": "28ebf96742c955cba9ce7c635f4461dbf6620f37"
+ },
+ "2bd29a26:data/curated/regulations/entries/catalogue/region-5.json": {
+  "file": "2bd29a26/regulations__entries__catalogue__region-5.json.gz",
+  "blob": "eab3a371486d47d308e6965bbeeae1453df7c23e"
+ },
+ "2bd29a26:data/curated/regulations/entries/dfo_salmon/region-1.json": {
+  "file": "2bd29a26/regulations__entries__dfo_salmon__region-1.json.gz",
+  "blob": "a2c2d26ae292795dff1bd077917793340fe4a563"
+ },
+ "2bd29a26:data/curated/waters/splits.json": {
+  "file": "2bd29a26/waters__splits.json.gz",
+  "blob": "7c99f5987c1d2eea7a10e746970c9827f3d21e81"
+ },
+ "355ef4cc8:data/curated/dfo_salmon/places/region-2.json": {
+  "file": "355ef4cc8/dfo_salmon__places__region-2.json.gz",
+  "blob": "f757e1a813bc1de3d1da7a22d327ff27d20f4761"
+ },
+ "355ef4cc8:data/curated/dfo_salmon/places/region-6.json": {
+  "file": "355ef4cc8/dfo_salmon__places__region-6.json.gz",
+  "blob": "79057d85d61c40e70daa684ee0901cd9b9ce7b2f"
+ },
+ "355ef4cc8:data/curated/waters/cuts.json": {
+  "file": "355ef4cc8/waters__cuts.json.gz",
+  "blob": "d51714c03224c4041d0c21171b68cdcce60c1f7d"
+ }
+}

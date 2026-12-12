@@ -670,3 +670,19 @@ def test_a_build_refused_before_its_run_never_quotes_the_last_run_s_log(tmp_path
     got = R.failed_stage_tail(runs_before=1)
     assert "older run" not in got and "recorded no run of its own" in got
     assert "older run" in R.failed_stage_tail(runs_before=0)     # a run this build recorded is still quoted
+
+
+def test_one_read_of_the_bindings_gives_what_each_read_gave(tmp_path):
+    """(T1530) `rule_hits` read once (for a superset) and handed to `signatures` and `own_closures` gives what each
+    reading the run itself gives."""
+    import pickle
+    on = ["M1", "M2", "M3", "S", "SX", "N", "W", "SD", "SE", "A"]
+    build, reach, order = _world(tmp_path, extra={("r6:skeena", "rc"): on},
+                                 extra_rules={("r6:skeena", "rc"): WATER_CLOSURE})
+    g = pickle.loads((build / "graph.pkl").read_bytes())
+    corpus = _CORPUS["c"]
+    every = set(order)
+    hits = C.rule_hits(reach, every)
+    for wanted in (every, {"S", "SX"}, {"N"}, {"M1", "A", "nowhere"}, set()):
+        assert C.signatures(reach, build, g, wanted, hits=hits) == C.signatures(reach, build, g, wanted)
+        assert C.own_closures(reach, wanted, corpus, hits=hits) == C.own_closures(reach, wanted, corpus)

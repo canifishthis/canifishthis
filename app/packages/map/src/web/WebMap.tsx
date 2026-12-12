@@ -69,7 +69,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
                       onError, onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker,
                       style,
                       gauges, onVisible, onDepthFine, pins, bare, creditsChip, cornerButton, fit, basemap, trace, info, onImageryError, lockTo,
-                      zoomControls, zoomButtons = true, status, standing, lakes, salmon, method, issue, halves, runs, marks, onPressMark, me, insetTop = 0, cornerHeight, insetBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, veil, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
+                      zoomControls, zoomButtons = true, status, standing, lakes, salmon, method, issue, halves, runs, marks, onPressMark, me, insetTop = 0, cornerHeight, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, veil, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
   // (T1446) the atlas's key map in force BEFORE any effect reads or writes a feature (`tile-keys.ts`, the one boundary)
   setTileKeys(at.keys);
   const refs = useWebMapRefs(onError);
@@ -125,7 +125,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   useMe(refs, me, theme);
   usePins(refs, marker, pins, furniture);
   const lit = useHighlight(refs, { highlight, water, selection, near, inSeason });
-  useMarks(refs, marks, onPressMark, furniture);
+  useMarks(refs, marks, onPressMark, furniture, { insetTop, cornerHeight });
   useChannels(refs, lit, { at, theme, data, status, standing, lakes, salmon, method, issue, halves, runs });
   // (T812) the closed-area circles, Salmon view only
   useSalmonCircles(refs, salmon, modes, theme);
@@ -171,7 +171,9 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
     return () => ro.disconnect();
   }, [refs.host]);
   const mapWidth = boxWidth || window.innerWidth;
-  const row = footRow(insetBottom, NO_ENGINE_CREDITS.logo, { width: mapWidth - insetLeft, badge: badgeShown(basemap), small: !!(creditsChip || cornerButton) });
+  // (T1497) the credits row stands under the foot line, at the map's own foot (the line keeps `creditRow` for it): not lifted by `insetBottom`;
+  // (T1532) lifted by what covers the map's foot UNDER the line (`creditsBottom`: a runs card, the day tiles), so no card hides it
+  const row = footRow(creditsBottom, NO_ENGINE_CREDITS.logo, { width: mapWidth - insetLeft, badge: badgeShown(basemap), small: !!cornerButton, corner: !!(bare && creditsChip) });
   const vars = useMemo(() => ({
     "--map-ink": furniture.ink,
     "--map-card": furniture.card,

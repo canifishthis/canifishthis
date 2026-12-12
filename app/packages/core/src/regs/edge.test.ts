@@ -59,7 +59,7 @@ describe("1. outside B.C. (key null): the one foot line; no Gear, Methods or Lic
       plainRows: [], otherFish: null, otherFishKey: [], caveats: [], possession: null, whereNot: null });
     expect([page.gear, page.methods, page.licence]).toEqual([null, null, null]);
     expect([page.header.dot, page.header.place, page.header.tabs]).toEqual(["faint", null,
-      [{ tab: "keep", label: "What you can keep" }]]);   // no section to scroll to: Gear / Methods / Licence are not listed
+      [{ tab: "keep", label: "Keep" }]]);   // no section to scroll to: Gear / Methods / Licence are not listed
   });
   it("outsideKeep is the Keep tab page.ts draws", () => {
     expect(outsideKeep()).toEqual(page.keep);
@@ -82,7 +82,7 @@ describe("(T672, audit W1) a key-less TIDAL piece (the store's `part.tidal`): ti
   });
   it("it has no frames: no Gear, Methods or Licence, and only the Keep tab is listed", () => {
     expect([page.gear, page.methods, page.licence]).toEqual([null, null, null]);
-    expect([page.header.name, page.header.dot, page.header.tabs]).toEqual(["Fraser River", "faint", [{ tab: "keep", label: "What you can keep" }]]);
+    expect([page.header.name, page.header.dot, page.header.tabs]).toEqual(["Fraser River", "faint", [{ tab: "keep", label: "Keep" }]]);
   });
   it("a key-less part the store does not mark tidal is still outside B.C. (the flag decides, not the missing key)", () => {
     const out = buildRegsPage({ ...tidalPiece(), tidalPart: false } as RegsInputs, { today: OCT10, who: { age: "adult", residency: "resident" } });
@@ -102,7 +102,7 @@ describe("(T672 1b) a key-less unnamed TIDAL section (regs-sid `section_tidal`):
       otherFishKey: [], caveats: [], possession: null, whereNot: null,
       banner: { kind: "tidal", big: ["Tidal water"], paras: [NOTE], chain: [], reopen: null, merged: null } });
     expect([page.gear, page.methods, page.licence]).toEqual([null, null, null]);
-    expect([page.header.dot, page.header.tabs]).toEqual(["faint", [{ tab: "keep", label: "What you can keep" }]]);
+    expect([page.header.dot, page.header.tabs]).toEqual(["faint", [{ tab: "keep", label: "Keep" }]]);
   });
   it("a key-less section not flagged tidal is outside B.C.", () => {
     const out = buildRegsPage(section(false), { today: OCT10, who: { age: "adult", residency: "resident" } });
@@ -135,7 +135,7 @@ describe("2. unnamed header (D11 a): the store's place name, no part label, no M
     expect(edgeKind(inp)).toBe("unnamed");
     const h = headerOf(inp, { today: OCT10, status: "open" });
     expect([h.name, h.place, h.tabs.map((t) => t.label)]).toEqual(["Unnamed stream · Region 5", null,
-      ["What you can keep", "Gear", "Methods", "Licence"]]);
+      ["Keep", "Gear", "Methods", "Licence"]]);
   });
 });
 

@@ -397,8 +397,9 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0 }: {
                          ...(pos.side === "below" ? { top: -ARROW / 2 - 1.5, borderTopWidth: 1.5, borderLeftWidth: 1.5 }
                            : { bottom: -ARROW / 2 - 1.5, borderBottomWidth: 1.5, borderRightWidth: 1.5 }) }} />
         )}
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE.s2 }}>
-          <Text testID="guide-count" style={{ ...TYPE.section, color: palette.sub, flexShrink: 1 }} numberOfLines={1}>
+        {/* (T1486) the top line is whole at any text size: count and Skip wrap onto two lines, never cut */}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: SPACE.s2 }}>
+          <Text testID="guide-count" style={{ ...TYPE.section, color: palette.sub, flexShrink: 1 }}>
             {guideProgress(step.phase, guide.at + 1, n)}
           </Text>
           {!last && (

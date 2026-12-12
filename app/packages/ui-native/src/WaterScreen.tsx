@@ -29,7 +29,7 @@ import { NET_WORDS, asOfLine, closeForFinfish, closedWithSalmon, dayRange, gearI
 import { openProbe, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { InSeasonContext, regsDay, useAccessNotices, usePlaceChips, useInSeasonBanners, useReleaseLines, useAnglerProfile, useDownstreamWater, useLayoutClass, useRegsPage, useRegsStore,
-         useSalmonCard, useNet, usePageSubject,
+         useSalmonCard, useSalmonHold, useNet, usePageSubject,
          useDaylight, useFrameView, useInSeasonPage, useMapEntries, useRegsTarget, useRegulations, useSunLine, useWater, type LatLon, type RegsStart } from "@app/ui";
 import { LoadingState, useDelayedShow } from "./LoadingState";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
@@ -128,7 +128,6 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   regsErrorNow.current = !!regsError || sheet.state === "failed";
   // (T257) the waits, on the one timing: no spinner for a quick load, and one shown stays up its short hold
   const sheetWait = useDelayedShow(item !== null && sheet.state === "loading");
-  const regsWait = useDelayedShow(!!loader && !regsError && (!regs || !mapRead.settled));
   // (T54, T147, T367) the access notices: the no-access banner and the gentle note; (T387) THE PART'S — asked by the
   // page's subject (its part; an unnamed reach's section), never the tapped section, so every tap on a part says the same
   const pageItem = inputs.value?.item ?? null;
@@ -163,6 +162,10 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   const salmonExpected = !!loader?.manifest?.files?.salmon && !tidalPage;
   // (T1049 cold start) the card is expected and still on its way (its feed): the pane waits for it, and so does a start link
   const salmonComing = salmonExpected && salmon.state === "loading";
+  // (T1413 / T1052 leftover, owner 2026-12-11 "Hold the wait") a page the card may still make one block keeps its loading wait
+  // until the card is in (bounded, ui `useSalmonHold`): a step to another part or day never says the closure twice, then merges
+  const salmonHold = useSalmonHold(regs ?? null, inputs.value?.rules ?? null, salmonComing);
+  const regsWait = useDelayedShow(!!loader && !regsError && (!regs || !mapRead.settled || salmonHold));
   // (T230) the provincial in-season changes matched to this water / part, in effect on THE day (informational)
   // (T517) the page covers the map entry holding its part (`inSeasonPageOf`)
   const inSeasonPage = useInSeasonPage(pageItem, inputs.value?.partIx ?? null, entries);

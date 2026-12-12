@@ -21,8 +21,8 @@ describe("(T1343) Conditions words, whole", () => {
     expect(CONDITIONS_WORDS.keptAsOf(null))
       .toBe("Offline. The line shows readings saved on this phone. The app does not know when the readings were saved.");
   });
-  it("the chart key with no normal range", () => {
-    expect(CONDITIONS_WORDS.key.noEnvelope).toBe("no normal range (too few years of data)");
+  it("the chart key with no past-years range", () => {
+    expect(CONDITIONS_WORDS.key.noEnvelope).toBe("no past-years range (too few years of data)");
   });
   it("an answer read through a lake", () => {
     expect(THROUGH_LAKE_WORDS.named("below", "Pitt Lake"))

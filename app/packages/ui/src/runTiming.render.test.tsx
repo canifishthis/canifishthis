@@ -38,6 +38,31 @@ describe("(T552 item 5) Runs asks again for a new release", () => {
     expect(args).toEqual([{ handles: "a", fresh: false }, { handles: "b", fresh: false }, { handles: "b", fresh: true }]);
   });
 
+  it("(T733) a first ask after syncs found feeds moved (epoch past 0) draws the read-ahead first, then checks it fresh once behind it", async () => {
+    const args: unknown[] = [];
+    const answers = [{ facts: null, from: "live" }, { facts: null, from: "live" }, { facts: null, from: "live" }];
+    const source = { latest: async (a?: unknown) => { args.push(a); return answers[args.length - 1] as never; } };
+    const { result, rerender } = renderHook((p: { epoch: number }) =>
+      useRunTiming({ source, wanted: true, paired: true, tiles: "a.1", epoch: p.epoch, now: NOW }), { initialProps: { epoch: 3 } });
+    await act(async () => {});
+    await act(async () => {});
+    // the held answer first (no network wait), then one fresh check; the tab shows the first while the check runs
+    expect(args).toEqual([{ handles: "a", fresh: false }, { handles: "a", fresh: true }]);
+    expect(result.current.loading).toBe(false);
+    rerender({ epoch: 4 });                                              // a sync while the tab is in use: fresh, as before
+    await act(async () => {});
+    expect(args).toEqual([{ handles: "a", fresh: false }, { handles: "a", fresh: true }, { handles: "a", fresh: true }]);
+  });
+
+  it("(T733) on epoch 0 (nothing synced yet) the first ask is the only one: no recheck", async () => {
+    const args: unknown[] = [];
+    const source = { latest: async (a?: unknown) => { args.push(a); return { facts: null, from: "live" } as never; } };
+    renderHook(() => useRunTiming({ source, wanted: true, paired: true, tiles: "a.1", epoch: 0, now: NOW }));
+    await act(async () => {});
+    await act(async () => {});
+    expect(args).toEqual([{ handles: "a", fresh: false }]);
+  });
+
   it("(T1446) keyed tiles: it asks for the handles the caller names (the release's), never the tiles' key prefix", async () => {
     const args: unknown[] = [];
     const source = { latest: async (a?: unknown) => { args.push(a); return null; } };

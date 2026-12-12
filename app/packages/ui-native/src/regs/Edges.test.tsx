@@ -42,7 +42,7 @@ const outsidePage = (): RegsPage => buildRegsPage({
 function mountKeep(page: RegsPage) {
   const sheets: SheetKey[] = [], books: number[] = [];
   const actions: KeepActions = { onSheet: (k) => sheets.push(k), onTab() {}, onBook: (p) => books.push(p) };
-  render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} dateLabel={page.header.date} palette={LIGHT} actions={actions} />);
+  render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} palette={LIGHT} actions={actions} />);
   return { sheets, books };
 }
 
@@ -57,7 +57,7 @@ describe("8. outside B.C.", () => {
     expect(screen.getByTestId("keep-outside").textContent).toBe("This part of the water is outside B.C. B.C. rules do not apply here.");
     expect([...screen.getByTestId("regs-content").children].map((e) => e.getAttribute("data-testid"))).toEqual(["keep-tab", "regs-legal", "regs-all-sources"]);
     expect(screen.queryByTestId("regs-licence")).toBeNull();
-    expect(within(screen.getByRole("tablist", { name: "Section" })).getAllByRole("tab").map((t) => t.textContent)).toEqual(["What you can keep"]);
+    expect(within(screen.getByRole("tablist", { name: "Section" })).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Keep"]);
   });
 });
 
@@ -107,7 +107,7 @@ describe("11. the timed caveat (x15p2_1010, D10 a)", () => {
   const page = asPage(x15p2), caveat = page.keep.caveats[0]!;
   it("(T318) the timed closure is ONE line under the game-fish bar: no box, no heading, said in words", () => {
     for (const palette of [LIGHT, DARK]) {
-      render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} dateLabel={page.header.date} palette={palette} actions={{ ...NOOP, onTab() {} }} />);
+      render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} palette={palette} actions={{ ...NOOP, onTab() {} }} />);
       expect(screen.queryByTestId("keep-caveat")).toBeNull();
       expect(screen.queryByTestId("kicker:timed")).toBeNull();
       expect(screen.getByTestId("keep-timed-line").textContent).toBe("Open in daylight only. Closed from 1 h after sunset to 1 h before sunrise.");
@@ -133,12 +133,12 @@ describe("11. the timed caveat (x15p2_1010, D10 a)", () => {
   it("(T473) with the water's sun: the day's real hours under the status, the rule's words a small line after; no point, the plain rule", () => {
     // (T898) the offsets come from the item's stored window (`daylight`), not its words
     const range = { open: (a: number, b: number) => (a === 60 && b === 60 ? "7:04–18:37" : null), closed: () => null };
-    render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} dateLabel={page.header.date} palette={LIGHT} actions={{ ...NOOP, onTab() {} }} daylight={range} />);
+    render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} palette={LIGHT} actions={{ ...NOOP, onTab() {} }} daylight={range} />);
     const strip = screen.getByTestId("keep-strip");
     expect(within(strip).getByTestId("keep-daylight").textContent).toBe("Daylight only · fishing 7:04–18:37");
     expect(screen.getByTestId("keep-timed-line").textContent).toBe("Open in daylight only. Closed from 1 h after sunset to 1 h before sunrise.");
     cleanup();
-    render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} dateLabel={page.header.date} palette={LIGHT} actions={{ ...NOOP, onTab() {} }} daylight={null} />);
+    render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} palette={LIGHT} actions={{ ...NOOP, onTab() {} }} daylight={null} />);
     expect(screen.queryByTestId("keep-daylight")).toBeNull();
     expect(screen.getByTestId("keep-timed-line").textContent).toBe("Open in daylight only. Closed from 1 h after sunset to 1 h before sunrise.");
   });
@@ -147,7 +147,7 @@ describe("11. the timed caveat (x15p2_1010, D10 a)", () => {
     expect(caveat.items[0]!.daylight).toEqual({ after: 60, before: 60 });   // the stored window's offsets, on the VM
     const MISSION = { lat: 49.133, lon: -122.31 };
     const keepOn = (day: { y: number; m: number; d: number }, date: string) =>
-      <KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} dateLabel={date} palette={LIGHT} actions={{ ...NOOP, onTab() {} }}
+      <KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} palette={LIGHT} actions={{ ...NOOP, onTab() {} }}
                daylight={daylightAt(MISSION.lat, MISSION.lon, day)} />;
     const { rerender } = render(keepOn({ y: 2026, m: 11, d: 19 }, "Nov 19"));
     const items = () => screen.getAllByTestId("keep-timed-item").map((e) => e.textContent);
@@ -157,7 +157,7 @@ describe("11. the timed caveat (x15p2_1010, D10 a)", () => {
     expect(items()).toEqual(["Open in daylight only. Closed from 1 h after sunset (22:17) to 1 h before sunrise (4:04).B.C. Synopsis p.23 ↗"]);
     expect(screen.getByTestId("keep-daylight").textContent).toBe("Daylight only · fishing 4:04–22:17");
     // no point known: the rule's words alone, no hours line
-    rerender(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} dateLabel="Nov 19" palette={LIGHT} actions={{ ...NOOP, onTab() {} }} daylight={null} />);
+    rerender(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} palette={LIGHT} actions={{ ...NOOP, onTab() {} }} daylight={null} />);
     expect(items()).toEqual(["Open in daylight only. Closed from 1 h after sunset to 1 h before sunrise.B.C. Synopsis p.23 ↗"]);
     expect(screen.queryByTestId("keep-daylight")).toBeNull();
   });

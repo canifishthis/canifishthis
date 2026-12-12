@@ -7,7 +7,7 @@ node = its ANCESTORS (walk incoming edges upstream).
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields, replace
 from typing import Optional
 
 from pipeline.common.fwa_edge_types import is_barrier as _fwa_is_barrier
@@ -120,6 +120,21 @@ class StreamNode:
         return f"between {lo} and {hi}"
 
 
+def node_with(node, **changes):
+    """`dataclasses.replace(node, **changes)` for a StreamNode, without the trip through `__init__` (T1493 step 13: 4 M
+    calls a build, 28 fields each). The same object: a frozen dataclass with no `__post_init__` and every field in
+    `__init__`, whose `__dict__` holds exactly its fields in field order; the copy keeps that order and sets the changed
+    values in place. Anything else (another class, an unknown field, a `__dict__` carrying more) goes to `replace`."""
+    d = getattr(node, "__dict__", None)
+    if type(node) is not StreamNode or d is None or len(d) != len(_NODE_FIELDS) or not changes.keys() <= _NODE_FIELDS:
+        return replace(node, **changes)
+    new = object.__new__(StreamNode)
+    nd = new.__dict__
+    nd.update(d)
+    nd.update(changes)
+    return new
+
+
 @dataclass(frozen=True)
 class FlowEdge:
     """``from_node`` flows into ``to_node`` at ``at_measure`` on the to_node's BLK."""
@@ -148,3 +163,6 @@ class StreamGraph:
 # The algorithms should differ; what counts as "still the same river" must not, or the two
 # disagree about which water a rule reaches.
 MAINSTEM_EDGE_KINDS = frozenset({"continuation", "lake_out"})
+
+
+_NODE_FIELDS = frozenset(f.name for f in fields(StreamNode))

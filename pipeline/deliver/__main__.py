@@ -146,24 +146,43 @@ def _step(args: list, steps: "_Steps | None" = None) -> None:
     print(f"pipeline.deliver: {name} done in {time.time() - t0:.0f}s", flush=True)   # T295: per-step timings
 
 
-def step_declared(build_dir: Path | None, reaches: Path | None = None) -> tuple[dict, dict]:
-    """(T522) What the recorder cannot key by content, for (every cached step, the bundle): stamps (size + mtime) of
-    every file under the source tree and the atlas — GDAL and SQLite read them in C. The bundle also: every curated
-    file but the review state (`build.NOT_BUILD_INPUTS`: the marks change with every review click and no stage reads
-    them); and, when no `--reaches` names its run, every reach run's report.json — the bundle PICKS the newest by mtime
-    (`bundle.build._reach_run`), a choice made on file times that content keys cannot see.
+def step_declared(build_dir: Path | None, reaches: Path | None = None,
+                  hashes: Path | None = None) -> tuple[dict, dict]:
+    """(T522) What the recorder cannot key by content, for (every cached step but the bundle, the bundle).
 
-    `build_dir` None = the default build, resolved HERE (it must exist), not at the call site: the chain's fakes stub
-    this function, and resolving the live build before the stub ran made them read the local atlas (red on CI)."""
+    THE BUNDLE alone reads the source tree and the atlas, some of it in C (GDAL, SQLite `ATTACH`), so it declares every
+    file under both BY CONTENT: `sha256:<hex>` through `pipeline.common.source_hash` (hashed once per size, mtime, ctime
+    and inode, kept in `hashes`). A rebuilt atlas whose bytes did not move, or a touched source file, reuses the bundle
+    (T1493 step 13; it was size + mtime, so every atlas rebuild reran all of deliver). It also declares every curated
+    file but the review state (`build.NOT_BUILD_INPUTS`: the marks change with every review click and no stage reads
+    them), by content too; and, when no `--reaches` names its run, every reach run's report.json BY STAMP — the bundle
+    PICKS the newest by mtime (`bundle.build._reach_run`), a choice made on file times that content keys cannot see.
+
+    THE OTHER STEPS declare nothing (T1493 step 13): they read the bundle and the files before them in staging (keyed
+    by content, `stepcache.snapshot`) and what their own process opens (traced: the synopsis PDF, the in-season
+    ranges); none opens the atlas or the source tree (their records hold no such read or probe). Declaring both
+    whole made a byte-identical atlas rerun verdicts, answers, the card gate and the store (~7 min).
+
+    `hashes`: the hash cache file; None = in memory only (a test). `build_dir` None = the default build, resolved HERE
+    (it must exist), not at the call site: the chain's fakes stub this function, and resolving the live build before
+    the stub ran made them read the local atlas (red on CI)."""
     from pipeline.build import not_build_inputs
+    from pipeline.common import source_hash
     from pipeline.common.curated import CURATED, GENERATED, REPO_ROOT, SOURCE
     from pipeline.common.stepcache import declared_stamps
-    every = declared_stamps([Path(SOURCE), Path(build_dir or GENERATED.require_build())])
+
+    def by_content(roots) -> dict:
+        keys = list(declared_stamps(roots))           # every file under the roots, as `declared_stamps` walks them
+        shas = source_hash.sha256_many([Path(k) if Path(k).is_absolute() else REPO_ROOT / k for k in keys],
+                                       cache=hashes, root=REPO_ROOT, persist=hashes is not None)
+        return {k: "sha256:" + h for k, h in zip(keys, shas)}
+
+    every = by_content([Path(SOURCE), Path(build_dir or GENERATED.require_build())])
     skip = [Path(p).resolve() for p in not_build_inputs()]
-    cur = {k: v for k, v in declared_stamps([Path(CURATED.base)]).items()
+    cur = {k: v for k, v in by_content([Path(CURATED.base)]).items()
            if not any(s == (REPO_ROOT / k).resolve() or s in (REPO_ROOT / k).resolve().parents for s in skip)}
     pick = {} if reaches is not None else declared_stamps(sorted(Path(GENERATED.reaches).glob("*/report.json")))
-    return every, {**every, **cur, **{f"reach-pick:{k}": v for k, v in pick.items()}}
+    return {}, {**every, **cur, **{f"reach-pick:{k}": v for k, v in pick.items()}}
 
 
 def canonical_homes(debug: bool = False) -> dict:
@@ -235,7 +254,8 @@ def _all(a) -> int:
     steps = None
     if not getattr(a, "no_step_cache", False):
         from pipeline.common.stepcache import StepCache
-        declared, bundle_declared = step_declared(a.build, a.reaches)
+        declared, bundle_declared = step_declared(a.build, a.reaches,
+                                                  hashes=base / "deliver-cache" / "declared-hashes.json")
         steps = _Steps(d, StepCache(base / "deliver-cache"), declared, bundle_declared)
     try:
         bundle = d / "bundle.sqlite"

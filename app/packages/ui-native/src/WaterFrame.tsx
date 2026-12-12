@@ -45,6 +45,7 @@ import { useCappedScale } from "./textScale";
 import { CAPPED_SCALE, TYPE } from "./type";
 import { SPACE, WATER_FRAME, type Palette } from "./theme";
 import { WaterWhereContext } from "./waterWhere";
+import { useWaterPlace } from "./water/waterPlace";
 
 /** The column: the frame's measure, centred. */
 const COLUMN: ViewStyle = { width: "100%", maxWidth: WATER_FRAME.maxWidth, alignSelf: "center" };
@@ -118,17 +119,27 @@ export function WaterTitle({ name, palette, source = null, children }: {
 }) {
   // (T40) at the OS's larger text the name keeps its words: two lines at 1×, as many more as the scale (four at 2×), the
   // row at least its one-scale height and growing with them rather than cutting the name off
-  const lines = Math.ceil(2 * useCappedScale());
+  const scale = useCappedScale();
+  const lines = Math.ceil(2 * scale);
   // (T1425 pick B) where the name is shared, the line saying which water this is, right under the name
   const where = useContext(WaterWhereContext);
+  // (T1483) the Map tab's part place ("From A to B"), under the name
+  const place = useWaterPlace();
   return (
+    // (T1483) with a place line the bar holds the room of a one-line name and a two-line place at this text size, so a part
+    // whose place wraps moves nothing below it (the T875 steps), and no word is cut
     <View testID="water-title"
-          style={{ minHeight: WATER_FRAME.titleHeight, paddingLeft: WATER_FRAME.gutter, paddingRight: 8, gap: 8,
+          style={{ minHeight: place === null ? WATER_FRAME.titleHeight
+                     : Math.max(WATER_FRAME.titleHeight, (TYPE.headerName.lineHeight + 2 * TYPE.metaSemi.lineHeight) * scale), paddingLeft: WATER_FRAME.gutter, paddingRight: 8, gap: 8,
                    flexDirection: "row", alignItems: "center" }}>
-      {(source || where) && name ? (
+      {(source || where || place !== null) && name ? (
         <View style={{ flex: 1 }}>
           <Text selectable accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
                 style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
+          {place !== null && (
+            <Text testID="water-place" maxFontSizeMultiplier={CAPPED_SCALE}
+                  style={[TYPE.metaSemi, { color: palette.sub }]}>{place}</Text>
+          )}
           {where && (
             <Text testID="water-same-name" maxFontSizeMultiplier={CAPPED_SCALE}
                   style={[TYPE.metaSemi, { color: palette.sub }]}>{where}</Text>

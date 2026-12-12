@@ -7,13 +7,13 @@ import { labelled, named } from "./a11y";
 import { capFirst, dotted } from "./format";
 import { TRACE_WORDS } from "./trace";
 import { bellCount } from "./inseasonInbox";
-import { infoAboutSummary, infoDepthSummary } from "./infoWords";
+import { infoDepthSummary } from "./infoWords";
 import { addWhereLine, ADD_SPOT_WORDS } from "./addSpotWords";
 import { runsHowLine, runsNowLine, runsRiverLine, runsSeriesLabel } from "./infoRuns";
 import { visitPillLine } from "./spotPageWords";
 import { ladderAria } from "./regs/ladder";
 import { keepRowLabel } from "./regs/trout";
-import { keepHeadWord, SYNOPSIS_WORDS } from "./regs/words";
+import { SYNOPSIS_WORDS } from "./regs/words";
 import { salmonCreditLine, salmonRegionHead, salmonRuleToggle, salmonStripAria, salmonTitleBadge } from "./salmon";
 import { hitAria, searchAlsoLine, searchNameLine } from "./search";
 import { depthWaitAria } from "./footPickers";
@@ -58,12 +58,6 @@ describe("the water page's section summaries", () => {
     expect(infoDepthSummary("43 m", null)).toBe("43 m");
     expect(infoDepthSummary(null, "2019")).toBe("2019");
     expect(infoDepthSummary(null, null)).toBeNull();
-  });
-  it("about: kind and area, either, none", () => {
-    expect(infoAboutSummary("Lake", "520 ha")).toBe("Lake · 520 ha");
-    expect(infoAboutSummary("Lake", null)).toBe("Lake");
-    expect(infoAboutSummary(null, "520 ha")).toBe("520 ha");
-    expect(infoAboutSummary(null, null)).toBeNull();
   });
 });
 
@@ -112,8 +106,6 @@ describe("the regulations screens' lines", () => {
     expect(keepRowLabel(["Rainbow trout"])).toBe("Rainbow trout");
   });
   it("the year strip's word and bar label", () => {
-    expect(keepHeadWord("open", "Open Jun 1 to Jul 15")).toBe("✓Open Jun 1 to Jul 15");
-    expect(keepHeadWord("closed", "Closed")).toBe("✕Closed");
     expect(salmonStripAria("Region 6 Skeena", "Open", "Jun 1 to Jul 15")).toBe("Region 6 Skeena: Open Jun 1 to Jul 15");
     expect(salmonStripAria("Region 6 Skeena", "Closed", null)).toBe("Region 6 Skeena: Closed");
     expect(salmonStripAria("Region 6 Skeena", "Closed", "")).toBe("Region 6 Skeena: Closed");

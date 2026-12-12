@@ -15,9 +15,9 @@ import { useState } from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { accessLabel, accessTagsLabel, ACCESS_TAGS_FAILED, type AccessDraw, type AccessFrame, type AccessNotice, type PlaceChip } from "@app/core";
+import { accessKindTone, accessLabel, accessTagsLabel, ACCESS_FOLD_FROM_SCALE, ACCESS_TAGS_FAILED, foldAccessTags, type AccessDraw, type AccessFrame, type AccessNotice, type PlaceChip } from "@app/core";
 import { TYPE } from "../type";
-import { NO_ACCESS_BAND, laid, type Palette } from "../theme";
+import { NO_ACCESS_BAND, laid, SPACE, type Palette } from "../theme";
 import { Icon } from "../icons";
 import { useCappedScale } from "../textScale";
 import { MIN_HIT } from "./hit";
@@ -61,6 +61,26 @@ function TagChip({ text, look, palette, testID }: { text: string; look: "warn" |
   );
 }
 
+/**
+ * (T1489, owner 2026-12-10: "tint plus bar ... the colors match the colors in map") A LAND TAG: its kind laid light over the
+ * card with a 4 px bar of it down the left, in the map's own colour for that land (`color.indigenous.fill`, `color.parcel.private`,
+ * `color.status.closed` for no access, `color.status.restricted` for a permit). The words stay in ink; the colour is a second channel.
+ * A tag of a kind the map has no colour for wears the plain chip.
+ */
+function LandTag({ text, tier, warn, palette, testID }: { text: string; tier: string; warn: boolean; palette: Palette; testID: string }) {
+  const tone = accessKindTone(tier);
+  if (tone === null) return <TagChip testID={testID} text={text} look={warn ? "warn" : "plain"} palette={palette} />;
+  const kind = { closed: palette.closed, restricted: palette.restricted, indigenous: palette.indigenous, private: palette.parcelPrivate }[tone];
+  return (
+    <View testID={testID} style={{ borderLeftWidth: 4, borderLeftColor: kind, borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box,
+                                   paddingVertical: SPACE.s1, paddingHorizontal: SPACE.s2, backgroundColor: laid(kind, palette.card, LAND_TAG_TINT) }}>
+      <Text style={[TYPE.metaBold, { color: palette.ink }]}>{text}</Text>
+    </View>
+  );
+}
+/** how much of its colour a land tag's ground carries */
+export const LAND_TAG_TINT = 0.16;
+
 /** The chip row's box (the tags' row, T1358) and its chips' wrap: one shape for the tags and the place chips alone. */
 const rowStyle = (palette: Palette) => ({ backgroundColor: palette.card, borderBottomWidth: 1, borderBottomColor: palette.line,
                                           minHeight: MIN_HIT, paddingVertical: 8, paddingHorizontal: 14, justifyContent: "center" as const });
@@ -94,20 +114,29 @@ function AccessFailed({ palette }: { palette: Palette }) {
 function TagRow({ frame, palette, place }: { frame: AccessFrame; palette: Palette; place: readonly PlaceChip[] }) {
   const [open, setOpen] = useState(false);
   const scale = useCappedScale();
+  // (T1489, owner: "fold at large text only") two or more gentle land tags say one tag at a large text size; a tap lists them
+  const fold = scale >= ACCESS_FOLD_FROM_SCALE ? foldAccessTags(frame.tags) : null;
+  const loose = fold ? fold.loose : frame.tags;
   return (
     <View testID="access-notices">
       <Pressable testID="access-tags" onPress={() => setOpen((o) => !o)} accessibilityRole="button" aria-expanded={open}
                  accessibilityLabel={accessTagsLabel(frame, place.map((c) => c.text))}
                  style={{ ...rowStyle(palette), minHeight: MIN_HIT }}>
         <View style={CHIPS}>
-            {frame.tags.map((t) => (
-              <TagChip key={t.tier} testID={t.warn ? "access-tag-warn" : "access-tag"} text={t.tag} look={t.warn ? "warn" : "plain"} palette={palette} />
+            {fold?.folded && <TagChip testID="access-tag-folded" text={fold.folded.text} look="plain" palette={palette} />}
+            {loose.map((t) => (
+              <LandTag key={t.tier} tier={t.tier} warn={t.warn} testID={t.warn ? "access-tag-warn" : "access-tag"} text={t.tag} palette={palette} />
             ))}
             {/* (T1191 P3) the place chips after the access tags */}
             {placeChipViews(place, palette)}
           {/* the chevron follows the last chip, on its line, as big as the chips' words */}
           <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={TYPE.metaBold.fontSize * scale} />
         </View>
+        {open && fold?.folded && (
+          <View testID="access-folded-list" style={{ ...CHIPS, marginTop: SPACE.s1 }}>
+            {fold.folded.tags.map((t) => <LandTag key={t.tier} tier={t.tier} warn={false} testID="access-tag" text={t.tag} palette={palette} />)}
+          </View>
+        )}
         {open && <Text testID="access-text" style={[TYPE.meta, { color: palette.ink, marginTop: 6 }]}>{frame.text}</Text>}
       </Pressable>
     </View>

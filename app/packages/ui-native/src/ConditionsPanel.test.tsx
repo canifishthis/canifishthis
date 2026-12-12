@@ -82,8 +82,7 @@ describe("the conditions panel", () => {
     expect(screen.getByText(standingLong(0.15, "below"))).toBeTruthy();
     expect(screen.getByText("Lower than normal · lower than 9 days in 10 for this date")).toBeTruthy();
     // The donor panel above it is drawn for the CHOSEN day.
-    expect(screen.getByText("Lower than 7 to 9 days in 10 for early September · 50 km² of land drains "
-                            + "to this spot")).toBeTruthy();
+    expect(screen.getByText("Lower than 8 in 10 days")).toBeTruthy();
   });
 
   it("(T585 F8, F14) a figure the index did not rank says both times, a kept one says it is the phone's copy — never 'no record'", async () => {

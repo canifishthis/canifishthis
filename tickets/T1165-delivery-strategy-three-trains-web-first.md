@@ -1,6 +1,7 @@
 # T1165 — Delivery strategy: data, web and native trains; web first behind build-time flags; a data contract that never strands a phone
 
 Status: OPEN — the owner's main priority (2026-11-25); the first patch after 0.10.0 is the "speed release" and its trial
+CI/CD part folded into T1493 (owner 2026-12-09): the web-only release path, build-time flags, the data-floor check in CI; see tickets/T1493-files/folded.md. The rest stays here.
 
 Holds the release tooling leftovers family since 2026-12-04 (T1412).
 

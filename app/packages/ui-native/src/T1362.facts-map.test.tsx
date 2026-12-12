@@ -7,9 +7,9 @@
  * (the veil's paint on both engines is `packages/map/src/veil.test.ts`; the props reach them in `web/WebMap.tsx` / `native/PhoneMap.tsx` of `@app/map`).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { Text, View } from "react-native";
-import { decodeLakeFacts, FACTS_MAP_WORDS, factsMapFrame, type LakeFacts } from "@app/core";
+import { decodeLakeFacts, factsMapFrame, type LakeFacts } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
 import { LayoutWidthContext } from "@app/ui";
@@ -62,13 +62,10 @@ describe("(T1362) the Facts map on a phone", () => {
     expect(screen.getAllByRole("heading").filter((h) => h.textContent === "Wahleach Lake")).toHaveLength(1);
   });
 
-  it("the expand button is named in plain words and opens this water's Map tab, the same as the Map tab", async () => {
+  it("(T1507, owner: the expand button can be dropped) the Facts map has no expand button", async () => {
     open(390);
-    const button = await screen.findByTestId("info-depth-map-open");
-    expect(button.getAttribute("aria-label")).toBe("Open the big map");
-    expect(FACTS_MAP_WORDS.open).toBe("Open the big map");
-    fireEvent.click(button);
-    expect(onView).toHaveBeenCalledWith("map");
+    await screen.findByTestId("info-depth-map-name");
+    expect(screen.queryByTestId("info-depth-map-open")).toBeNull();
   });
 
   it("the map is handed the lake lit and the veil, the frame's height and camera, and the © lifted over the button", async () => {

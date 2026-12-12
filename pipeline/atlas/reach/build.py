@@ -595,11 +595,13 @@ def _without_tidal(entry: dict, rule: dict, binding: RuleBinding, diags: list[Di
                    tidal) -> tuple[RuleBinding, list[Diagnostic]]:
     """`binding` minus the tidal sections, reported. A rule left with nothing is unresolved
     `tidal` — never bound to no water."""
-    left, _ = _policy.apply_limits(binding.sections, tidal=frozenset(tidal))
+    # its keys as they are (a dict or set): a frozenset copy per rule cost a pass over all tidal water (T1493 s13)
+    left, _ = _policy.apply_limits(binding.sections, tidal=tidal if isinstance(tidal, (set, frozenset, dict))
+                                   else frozenset(tidal))
     if len(left) == len(binding.sections):
         return binding, diags
     gone = set(binding.sections) - left
-    kept = tuple(s for s in binding.sections if s in left)
+    kept = tuple(filter(left.__contains__, binding.sections))     # (T1530) the same tuple, filtered in C
     # T166: which tidal boundaries took water from it (the atlas's record), when the caller
     # passed the owners — a row marked tidal is no cut and is not named here
     owners = [str(tidal.get(s, "")) if isinstance(tidal, Mapping) else "" for s in sorted(gone)]

@@ -4,7 +4,7 @@ Status: OPEN — the first step of the satellite work (owner 2026-11-25); scopin
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1154 | Under the hood: an engine seam for the phone map, an imagery provider, and one way to read our tiles (no change the user sees) | OPEN — the first step of the satellite work (owner 2026-11-25); scoping then build; no behaviour change | ca4a7da12, fa2716493 (step 4, the build switch) | steps 0-3 merged (#284, #288, #300, #303), step 4 in #548; owed: the device bench and pictures before / after, the `libmaplibre.so` build id, CI and `build-apk.sh` naming the engine; the owner's open lines |
+| T1154 | Under the hood: an engine seam for the phone map, an imagery provider, and one way to read our tiles (no change the user sees) | OPEN — the first step of the satellite work (owner 2026-11-25); scoping then build; no behaviour change | ca4a7da12, fa2716493 (step 4, the build switch), 3f8a002fd (the bench) | steps 0-3 merged (#284, #288, #300, #303), step 4 in #548; bench = `speed` (T1524), Mapbox numbers 2026-12-11 below (no MapLibre before: T1433); owed: CI and `build-apk.sh` naming the engine; the owner's open lines |
 
 Source: owner 2026-11-25 evening (planning chat), with a research handoff he pasted, kept whole at
 `docs/app-integration/T1108-files/handoff-2026-11-25-offline-satellite-and-reversible-engine.md`. His words,
@@ -60,5 +60,13 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `T1154-scoping.md` (the i
 
 ## Owner
 
-- [ ] 2026-11-25 — After the scoping pass: agree the order and the "not slower than" margin for the local tile server (default: no more than 10% slower first paint and pan frame time on a mid Android phone, else it stays as it is).
-- [ ] 2026-11-25 — Picks from the scoping (defaults first): the local tile server only in the Mapbox trial, MapLibre stays as it is / a test-only switch / move MapLibre first; the margin: refactors within noise (5% cold start, 2 fps, 10 MB) / 10% everywhere / identical numbers only; lane order as scoped / the native split first; offline imagery: the interface only for now / real downloads now; T1148 lands first / its wording folded into the imagery lane.
+- [x] 2026-11-25 — After the scoping pass: agree the order and the "not slower than" margin for the local tile server (default: no more than 10% slower first paint and pan frame time on a mid Android phone, else it stays as it is). → 2026-12-11 (asked again in the 0.12.1 rest chat): "10% everywhere but also each release build should have in gh a speed report that is stored in gh with release so we can see how it changes for a release. need to make sure our speeds actually make sense too". The margin is 10 % everywhere (also the pass mark for T1376 and T733); the speed report is T1524.
+- [ ] 2026-11-25 — Picks from the scoping (defaults first): the local tile server only in the Mapbox trial, MapLibre stays as it is / a test-only switch / move MapLibre first; the margin: refactors within noise (5% cold start, 2 fps, 10 MB) / 10% everywhere / identical numbers only (answered 12-11: 10% everywhere, line above); lane order as scoped / the native split first; offline imagery: the interface only for now / real downloads now; T1148 lands first / its wording folded into the imagery lane.
+
+## The owed bench, 2026-12-11 (lane A, 0.12.1)
+The device bench is now one bench for every release, `speed` (T1524; `app/tools/testbed/scenarios/speed.mjs`), whose
+report each rc carries on GitHub. On Mapbox (APK 3f8a002fd, n1_pixel_b): cold start to the first screen 592 ms (median of 5,
+spread 39 %), to the map settled with every tile in 1992 ms (spread 20 %), memory peak 459 MB, pan 56-60 fps (p95 18-21 ms)
+at z10 / z12 / z14 in the four arms (T1376 has the table). Pictures at the same places: the run's shots per arm and zoom
+(`app/tools/testbed/out/runs/speed-before-1/`, local). A MapLibre "before" cannot be taken: the phones carry only Mapbox
+(T1433), so the `libmaplibre.so` build id is moot. The 10 % margin is the report's (T1524).

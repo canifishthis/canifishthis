@@ -165,11 +165,35 @@ def test_the_versioned_hooks():
     import subprocess
     hooks = ROOT / ".githooks"
     pre = (hooks / "pre-push").read_text()
-    assert 'exec "$py" scripts/before_push.py --changed --pre-push' in pre and "git config core.hooksPath .githooks" in pre
+    # (T1493 step 3) T0 is the hook; the old --changed run is only behind CI_OUTAGE
+    assert 'exec "$py" scripts/before_push.py --t0 --pre-push' in pre and "git config core.hooksPath .githooks" in pre
+    assert pre.index("CI_OUTAGE") < pre.index("--changed --pre-push") < pre.index("--t0 --pre-push")
     assert os.access(hooks / "pre-push", os.X_OK) and os.access(hooks / "commit-msg", os.X_OK)
     assert 'exec node app/tools/check-commits.mjs --edit "$msg"' in (hooks / "commit-msg").read_text()
     assert subprocess.run(["sh", str(hooks / "commit-msg"), "/dev/null"]).returncode == 0
 
+
+
+@pytest.mark.parametrize("hook", ["pre-push", "commit-msg"])
+def test_the_hooks_skip_only_a_tree_with_no_code(tmp_path, hook):
+    """(T1493) core.hooksPath can be the main checkout's absolute .githooks, so the hooks also run in a notes-only
+    worktree (restart pages, no app/ or scripts/): there they say so and pass. A tree with code is still checked: with
+    scripts/ but no before_push.py / check-commits.mjs the hook fails instead of skipping."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")} | {"PIPELINE_PY": sys.executable}
+    run = lambda cwd: subprocess.run(["sh", str(ROOT / ".githooks" / hook), str(cwd / "msg")], cwd=cwd, env=env,
+                                     input="", capture_output=True, text=True)
+    notes = tmp_path / "notes"
+    notes.mkdir()
+    subprocess.run(["git", "init", "-q", str(notes)], check=True, env=env)
+    (notes / "msg").write_text("notes: page\n")
+    got = run(notes)
+    assert got.returncode == 0 and "none of the repo's code" in got.stderr
+    code = tmp_path / "code"
+    (code / "scripts").mkdir(parents=True)
+    subprocess.run(["git", "init", "-q", str(code)], check=True, env=env)
+    (code / "msg").write_text("notes: page\n")
+    got = run(code)
+    assert got.returncode != 0 and "none of the repo's code" not in got.stderr
 
 def _repo(tmp_path, monkeypatch):
     """A clone with an origin whose main has one commit; BP's git runs in it."""
@@ -370,9 +394,93 @@ def test_the_pre_push_hook_drops_gits_repository_variables():
 
 def test_the_pre_push_hook_stays_fast():
     """(T995) the hook leaves the whole no-data tier to the PR's required check: git's connection to GitHub, held open
-    while the hook runs, did not outlive a ~10 min tier (SIGPIPE). Mutation: drop --no-tier -> fails."""
+    while the hook runs, did not outlive a ~10 min tier (SIGPIPE). Mutation: drop --no-tier -> fails. (T1493 step 3)
+    Only under CI_OUTAGE does the hook still run that old run."""
     hook = (Path(__file__).resolve().parents[2] / ".githooks" / "pre-push").read_text()
     assert 'scripts/before_push.py --changed --pre-push --no-tier' in hook
+    outage = hook[hook.index('if [ "${CI_OUTAGE+set}"'):hook.index("fi\nexec")]
+    assert "--changed --pre-push --no-tier" in outage and "--changed" not in hook[hook.index("fi\nexec"):]
+
+
+def test_the_hook_refuses_an_empty_ci_outage_and_prints_a_reason(tmp_path):
+    """(T1493 step 3) CI_OUTAGE="" is refused; the old run is a stand-in python that prints its arguments."""
+    stub = tmp_path / "py"
+    stub.write_text('#!/bin/sh\necho "ARGS $*"\n')
+    stub.chmod(0o755)
+    hook = ROOT / ".githooks" / "pre-push"
+    base = {**os.environ, "PIPELINE_PY": str(stub)}
+    base.pop("CI_OUTAGE", None)
+    got = subprocess.run(["sh", str(hook)], env={**base, "CI_OUTAGE": " "}, capture_output=True, text=True, cwd=ROOT)
+    assert got.returncode == 1 and "needs a reason" in got.stderr and "ARGS" not in got.stdout
+    got = subprocess.run(["sh", str(hook)], env={**base, "CI_OUTAGE": "github down"}, capture_output=True, text=True, cwd=ROOT)
+    assert "CI_OUTAGE: github down" in got.stdout and "--changed --pre-push --no-tier" in got.stdout
+    got = subprocess.run(["sh", str(hook)], env=base, capture_output=True, text=True, cwd=ROOT)
+    assert "ARGS scripts/before_push.py --t0 --pre-push" in got.stdout
+
+
+# ── (T1493 step 3, G18) T0: THE HOOK IS THE CHEAP TIER ───────────────────────────────────────────────────────────────
+
+def test_t0_runs_only_the_cheap_checks_and_no_suite():
+    """The T0 list is commits, tickets, format, secrets; none runs vitest, pytest, related tests or heavy.sh."""
+    steps = BP.t0_steps(["a..b"])
+    assert [s.name for s in steps] == [BP.COMMITS, BP.T0_TICKETS, BP.T0_FORMAT, BP.T0_SECRETS]
+    text = " ".join(" ".join(s.cmd) + (s.script or "") for s in steps)
+    for banned in ("vitest", "pytest", "related", "heavy.sh", "check:fast"):
+        assert banned not in text, banned
+    assert steps[3].cmd[-2:] == ("--range", "a..b") and "scripts/secrets_scan.py" in steps[3].cmd[1]
+
+
+def test_t0_format_steps_are_ci_fast_steps_of_docs_ci():
+    """Each format check is a `ci-fast` step (CI is the twin): its name is in docs-ci.yml's CI_FAST_STEPS and in
+    fast-fail.sh; the app typecheck is the one left to CI."""
+    import re
+    rx = BP.t0_format_regex()
+    assert "typecheck" not in rx
+    fast = (ROOT / "scripts" / "fast-fail.sh").read_text()
+    names = re.findall(r'^step "([^"]+)"', fast, re.M)
+    hit = [n for n in names if re.search(rx, n)]
+    assert len(hit) == 5, hit
+    wf = ROOT / ".github" / "workflows" / "docs-ci.yml"
+    assert BP.t0_format_regex(wf) == rx
+
+
+def test_t0_format_regex_fails_loudly_when_the_workflow_moves(tmp_path):
+    bad = tmp_path / "w.yml"
+    bad.write_text("env:\n  OTHER: 1\n")
+    with pytest.raises(SystemExit):
+        BP.t0_format_regex(bad)
+
+
+def _t0(monkeypatch, rcs, capsys, **kw):
+    """main --t0 with the steps' exit codes stood in by name; no lock, no gh."""
+    import io
+    monkeypatch.delenv(BP.SKIP_ENV, raising=False)
+    monkeypatch.setattr(BP, "t0_steps", lambda ranges=None: [BP.Step(n, ("x",)) for n in rcs])
+    rc = BP.main(["--t0"], runner=lambda s: rcs[s.name], stdin=io.StringIO(""))
+    return rc, capsys.readouterr()
+
+
+@pytest.mark.parametrize("bad", ["commits", "tickets", "format", "secrets"])
+def test_each_t0_step_fails_the_hook_on_its_own_bad_input(monkeypatch, capsys, bad):
+    rcs = {n: (1 if n == bad else 0) for n in ("commits", "tickets", "format", "secrets")}
+    rc, out = _t0(monkeypatch, rcs, capsys)
+    assert rc == 1 and f"- {bad}" in out.err and out.err.count("\n  - ") == 1
+
+
+def test_t0_passes_and_prints_its_seconds_and_warns_never_fails_when_slow(monkeypatch, capsys):
+    rc, out = _t0(monkeypatch, {"a": 0, "b": 0}, capsys)
+    assert rc == 0 and "2 check(s) passed" in out.out and "WARNING" not in out.err
+    monkeypatch.setattr(BP, "T0_BUDGET_S", -1)
+    rc, out = _t0(monkeypatch, {"a": 0, "b": 0}, capsys)
+    assert rc == 0 and "WARNING" in out.err and "slowest step" in out.err
+
+
+def test_t0_does_not_take_the_machine_lock_or_ask_gh(monkeypatch, capsys):
+    """Mutation: a lock or a title check in the T0 path -> these stand-ins raise."""
+    monkeypatch.setattr(BP, "machine_lock", lambda *a, **k: pytest.fail("T0 takes no lock"))
+    monkeypatch.setattr(BP, "pushed_title_check", lambda *a, **k: pytest.fail("T0 asks no gh"))
+    rc, _ = _t0(monkeypatch, {"a": 0}, capsys)
+    assert rc == 0
 
 
 # ── (T1041) THE TESTS A CHANGE REACHES, AND THE TWO LANES ──────────────────────────────────────────────────────────────
@@ -747,18 +855,18 @@ def test_vitest_workers_are_the_free_cores_at_least_2_at_most_the_configs(tmp_pa
     assert BP.vitest_workers(10, 0.4, 5) == 5                 # an idle machine: the config's own
     assert BP.vitest_workers(10, 14.2, 5) == 2                # load above the core count
     assert BP.vitest_workers(18, 62.0, 9) == 2 and BP.vitest_workers(4, 3.5, 2) == 2
-    assert BP.config_workers(18, ci=False) == 9 and BP.config_workers(3, ci=False) == 2 and BP.config_workers(18, ci=True) == 2
+    assert BP.config_workers(18, ci=False) == 6 and BP.config_workers(5, ci=False) == 2 and BP.config_workers(18, ci=True) == 2
     dist = tmp_path / "dist"
     dist.mkdir()
     (dist / "x.js").write_text(" ".join(f"process.env.{k}" for k in BP.VITEST_CAPS))
     env, line = BP.hook_vitest_env({}, cores=10, load=6.8, dist=dist)
     assert env == {"VITEST_MAX_FORKS": "3", "VITEST_MAX_THREADS": "3"}
-    assert line == "before-push: vitest workers 3: 10 cores, load 6.8 (the config's own: 5)"
+    assert line == "before-push: vitest workers 3: 10 cores, load 6.8 (the config's own: 3)"
     env, line = BP.hook_vitest_env({"VITEST_MAX_FORKS": "4"}, cores=10, load=6.8)
     assert env == {} and "yours (VITEST_MAX_FORKS=4)" in line
     # config_workers is app/vitest.config.ts's maxWorkers, word for word: a change there fails here
-    assert ("maxWorkers: process.env.CI ? 2 : Math.max(2, Math.floor(availableParallelism() / 2))"
-            in (ROOT / "app" / "vitest.config.ts").read_text())
+    text = (ROOT / "app" / "vitest.config.ts").read_text()
+    assert "if (process.env.CI) return 2;" in text and "return Math.min(Math.max(2, Math.floor(cores / 3)), Math.max(2, Math.floor(cores - loadavg()[0]!)));" in text
 
 
 def test_a_vitest_that_does_not_read_the_caps_is_said_never_a_silent_number(tmp_path):

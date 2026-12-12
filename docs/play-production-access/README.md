@@ -86,7 +86,9 @@ Owner-only steps are marked **[you]**; everything else Claude keeps ready.
   relayed tester message becomes a ticket AND a `feedback-log.md` row (status "open", "Fixed in" empty). Play testers send
   their feedback to the owner directly (owner 2026-12-05); log what he relays.
 - **Every release, `runbooks/release-by-hand.md` Step 8:** add a `releases.md` row (version, date, tracks, what changed,
-  feedback rows answered) and set "Fixed in" plus status "fixed" on each feedback row the release closes.
+  feedback rows answered), then run `make fixed-in TAG=v<x.y.z>`: it sets "Fixed in" plus status "fixed" on each
+  feedback row whose ticket was done at the tag. `make rc` already sets `<x.y.z> (pending, in rc.N)` the same way;
+  set by hand only the rows the command lists as left alone.
 - **Ticket closed outside a release** (a worker or data change): set the row's "Fixed in" to what shipped it
   (`feeds worker <date>`, `data r-…`).
 - **Before applying:** refresh every number in `questionnaire-draft.md` from the log and the consoles.

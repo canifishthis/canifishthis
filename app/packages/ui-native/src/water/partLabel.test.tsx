@@ -19,6 +19,7 @@ import { openRegsStore } from "@app/data/regs";
 import { liveParts } from "@app/data/regs";
 import { WATER_MAP_WORDS } from "@app/core";
 import { LIGHT } from "../theme";
+import { useWaterPlace } from "./waterPlace";
 import { WaterViewsContext, type WaterViews } from "../ViewSwipe";
 // the single-part pin: written on origin/main (before T1140) by this same render, never by hand (its `about`)
 import PIN from "./fixtures/t1140-single-part.json";
@@ -62,12 +63,14 @@ function views(log: string[]): WaterViews {
 
 const COUNT = /\bpart \d+ of \d+\b/i;
 
-/** The Map tab's bar for the frame: the line over the name (`water-map-where`) and the part's name (`water-map-name`). */
-async function mapSays(item: string, part: number | null): Promise<{ where: string; name: string }> {
-  render(<WaterMapView loader={loader} item={item as ItemId} part={part} tapSid={null} palette={LIGHT} map={MAP}
-                       onOpenWater={NOOP} onShowRegs={NOOP} onOtherSection={NOOP} onCross={NOOP} />);
-  await until(() => !!screen.queryByTestId("water-map-where"));
-  const out = { where: screen.getByTestId("water-map-where").textContent!, name: screen.getByTestId("water-map-name").textContent! };
+/** The Map tab's place for the frame, as the frame's top bar draws it (`water-place`); the bar itself no longer says a name or a where line. */
+function Place() { const p = useWaterPlace(); return p === null ? null : <span data-testid="water-place">{p}</span>; }
+async function mapSays(item: string, part: number | null): Promise<{ place: string }> {
+  render(<><Place /><WaterMapView loader={loader} item={item as ItemId} part={part} tapSid={null} palette={LIGHT} map={MAP}
+                       onOpenWater={NOOP} onShowRegs={NOOP} onOtherSection={NOOP} onCross={NOOP} /></>);
+  await until(() => !!screen.queryByTestId("water-map-regs") && !!screen.queryByTestId("water-place"));
+  const out = { place: screen.getByTestId("water-place").textContent! };
+  expect([screen.queryByTestId("water-map-where"), screen.queryByTestId("water-map-name")]).toEqual([null, null]);
   expect(COUNT.test(screen.getByTestId("water-map").textContent ?? "")).toBe(false);
   cleanup();
   return out;
@@ -104,13 +107,11 @@ describe("(T1140) no part is numbered; the head names it and points to the other
   // the Chilliwack (five parts, two rule sets), the Coquitlam (its mouth tidal, never listed), Kootenay Lake's Main Body
   // (one part of its own, the lake's other areas in its group)
   it.each(["gnis:8634", "gnis:19986", "wbk:-20"])("%s: by a plain link and on every part — the map's bar and the page say no count; the line", async (item) => {
-    const st = await store;
-    const water = (await st.item((await st.itemOrd(item))!)).name;
     for (const part of [null, ...await partsOf(item)]) {
       const bar = await mapSays(item, part);
       const head = await regsHead(item, part);
-      // the bar's line over the name is the water's; the page never numbers a part
-      expect({ item, part, where: bar.where, counted: COUNT.test(head.page) }).toEqual({ item, part, where: water, counted: false });
+      // the top bar's place never numbers a part, nor does the page
+      expect({ item, part, placeCounted: COUNT.test(bar.place), counted: COUNT.test(head.page) }).toEqual({ item, part, placeCounted: false, counted: false });
       // these waters' parts all differ from another (a rule set, or another area of the lake): the line, and its press
       expect({ item, part, others: head.others, pressed: head.pressed })
         .toEqual({ item, part, others: WATER_MAP_WORDS.partsOthers, pressed: ["parts"] });

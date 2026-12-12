@@ -342,6 +342,8 @@ that time").
    HEAD or `origin/release/<x.y.z>` hold more than that rc (beyond the build numbers: tag a new rc first), or when
    `v<x.y.z>` exists on GitHub. A push that failed leaves the tag here: run it again and it pushes it (a local one
    on an older rc is refused, naming `git tag -d v<x.y.z>`). The data step below refuses until this tag is there.
+   (T1524) It then carries the rc's speed report (`make rc`'s `speed` step) onto `v<x.y.z>`'s GitHub release, compared
+   with the last final; if that fails it says so with the command to run again (`speed-report.mjs --carry`).
 3. **Only if the release needs it first:**
    - **The website first** **[you]**, when the release's minimum app is newer than the production site. The data
      upload refuses with "the production site is app X, older than Y". Item 6, then come back.
@@ -409,8 +411,10 @@ that time").
   It merges itself once the four required checks pass. Then `git switch main && git pull --ff-only`.
 - **The production-access record** (T1046), on an app release: add a row to
   `docs/play-production-access/releases.md` (version, date, builds, tracks, what changed for testers, the
-  feedback rows it answered), and in `feedback-log.md` set "Fixed in" to this version and status to "fixed" on every
-  row the release closes (a row reading "0.9.0 (pending)" becomes "0.9.0"). Then bring `questionnaire-draft.md` up to
+  feedback rows it answered), and in `feedback-log.md` run `make fixed-in TAG=v<x.y.z>` (add `DRY=1` to look first): it sets
+  "Fixed in" to this version and status to "fixed" on every row whose ticket was done at the tag (a row reading
+  "0.9.0 (pending, in rc.2)" becomes "0.9.0"). Rows it lists as left alone (sub-items like `T1426 #1`, several tickets,
+  data or worker fixes, declined) you set by hand. Then bring `questionnaire-draft.md` up to
   date for the release (owner 2026-11-24: "keep the google release questions for closed with how releases do feedback
   and everything up to date"): Q3 (feedback summary and how it was collected) gets the new rows; Q7 (changes made from
   the closed test) gets this release's fixes, each citing its feedback row; Q8 (readiness) gets fresh numbers (crash and

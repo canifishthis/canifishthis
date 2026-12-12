@@ -67,6 +67,43 @@ def sha256(path: Path, *, cache: Path, root: Path, persist: bool) -> str:
     return digest
 
 
+def sha256_many(paths, *, cache: Path, root: Path, persist: bool) -> list[str]:
+    """`sha256` for many files at once, in order: the same hit rule and memo, the cache read once and written once
+    (T1493 step 13: the deliver bundle keys ~6,000 source, atlas and curated files; one read and write per file was
+    6,000 parses of a 6,000-entry file). `cache` None: memory only (nothing read or written)."""
+    known = read(cache) if cache is not None else {}
+    rootr = Path(root).resolve()
+    new: dict = {}
+    out: list[str] = []
+    for path in paths:
+        path = Path(path)
+        st = path.stat()
+        resolved = path.resolve()
+        try:
+            name = str(resolved.relative_to(rootr))
+        except ValueError:
+            name = str(resolved)
+        now = {"size": st.st_size, "mtime_ns": st.st_mtime_ns, "ctime_ns": st.st_ctime_ns, "ino": st.st_ino}
+        memo = (str(resolved), *(now[k] for k in HIT_FIELDS))
+        have = known.get(name)
+        if have is not None and all(have[k] == now[k] for k in HIT_FIELDS):
+            _MEMO[memo] = have["sha256"]
+            out.append(have["sha256"])
+            continue
+        digest = _MEMO.get(memo)
+        if digest is None:
+            with path.open("rb") as f:
+                digest = hashlib.file_digest(f, "sha256").hexdigest()
+            _MEMO[memo] = digest
+        new[name] = {**now, "sha256": digest}
+        out.append(digest)
+    if persist and cache is not None and new:
+        known = read(cache)                   # another process may have added one meanwhile: keep it
+        known.update(new)
+        _write(cache, known)
+    return out
+
+
 def read(cache: Path) -> dict:
     """The cache's entries; {} when there is none. A damaged one raises, naming it (module docstring)."""
     p = Path(cache)

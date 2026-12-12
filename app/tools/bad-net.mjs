@@ -293,9 +293,9 @@ const STEP = {
   async chart(site, profile, o) {
     const s = await session(site, `${site}/?regs=${LINK.item}&view=conditions`, profile, o);
     try {
-      // the chart is the image labelled with its span (core `chartLabel`); its normal range, the key's "10th–90th"
+      // the chart is the image labelled with its span (core `chartLabel`); its normal range, the key's "9 in 10 years"
       const probe = `(() => ({ t: performance.now(), chart: !!document.querySelector('[aria-label="the last 72 hours"]'),
-        band: (document.body.innerText || '').includes('10th–90th') }))()`;
+        band: (document.body.innerText || '').includes('9 in 10 years') }))()`;
       let chartMs = null, bandMs = null;
       const end = Date.now() + s.P.cap;
       while (Date.now() < end && bandMs === null) {

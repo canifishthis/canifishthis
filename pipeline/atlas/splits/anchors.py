@@ -55,9 +55,38 @@ from pipeline.common.utils.wsc import trim_wsc as _trim_wsc   # shared util (pip
 from pipeline.common.utils import wsc as _wsc
 
 
-def _target_blks(sd: SplitDef, chains: list[BlkChain], descendants: bool = False) -> list[str]:
+class ChainIndex:
+    """(T1493 step 13) ONE PASS OVER THE CHAINS, read by every split def: the blks by gnis id and by trimmed WSC,
+    each list in CHAIN ORDER, so a lookup returns exactly the list the full scan returned, in the same order. The
+    full scan ran once per wsc-scoped def (450 gauge cuts + the curated ones) over ~1.08 M chains, twice a build
+    (the T1242 loop step and curated splits): ~5 min a call. Built from one `chains` list and read only while that
+    list is unchanged: callers build it beside `by_blk`, never keep it."""
+
+    def __init__(self, chains: list[BlkChain]):
+        self.by_gnis: dict = defaultdict(list)
+        self.by_wsc: dict[str, list[tuple[int, str]]] = defaultdict(list)
+        for i, c in enumerate(chains):
+            self.by_gnis[c.gnis_id].append(c.blk)
+            self.by_wsc[_trim_wsc(c.fwa_watershed_code)].append((i, c.blk))
+
+    def gnis(self, gnis_id) -> list[str]:
+        return list(self.by_gnis.get(gnis_id, ()))
+
+    def wsc(self, w: str, descendants: bool) -> list[str]:
+        if not descendants:
+            return [blk for _, blk in self.by_wsc.get(w, ())]
+        hits = [ib for k, ibs in self.by_wsc.items() if _wsc.is_at_or_below(k, w) for ib in ibs]
+        return [blk for _, blk in sorted(hits)]
+
+
+def _target_blks(sd: SplitDef, chains: list[BlkChain], descendants: bool = False,
+                 index: "ChainIndex | None" = None) -> list[str]:
     if sd.blk:
         return [sd.blk]
+    if index is not None:
+        if sd.gnis_id:
+            return index.gnis(sd.gnis_id)
+        return index.wsc(_trim_wsc(sd.wsc), descendants) if sd.wsc else []
     if sd.gnis_id:
         return [c.blk for c in chains if c.gnis_id == sd.gnis_id]
     if sd.wsc:
@@ -196,8 +225,8 @@ def _tributary_chain(anchor, by_blk, by_wsc, targets=(), proximity_m: float | No
     return None
 
 
-def _targets(sd: SplitDef, chains, by_blk) -> list:
-    return [(blk, by_blk[blk]) for blk in _target_blks(sd, chains) if blk in by_blk]
+def _targets(sd: SplitDef, chains, by_blk, index: "ChainIndex | None" = None) -> list:
+    return [(blk, by_blk[blk]) for blk in _target_blks(sd, chains, index=index) if blk in by_blk]
 
 
 #: POLICY (T67, owner 2026-10-24 — a gauge still cuts its river): a point or gauge anchor is projected onto
@@ -223,6 +252,7 @@ def resolve_split_defs(split_defs: list[SplitDef], chains: list[BlkChain],
     by_wsc: dict[str, list[BlkChain]] = defaultdict(list)   # keyed by TRIMMED wsc (authored form)
     for c in chains:
         by_wsc[_trim_wsc(c.fwa_watershed_code)].append(c)
+    index = ChainIndex(chains)
     out: list[SplitPoint] = []
 
     def _emit(sd, blk, m, concern="", offset=0.0):
@@ -238,7 +268,7 @@ def resolve_split_defs(split_defs: list[SplitDef], chains: list[BlkChain],
 
     for sd in split_defs:
         n_before = len(out)
-        why = _place(sd, chains, by_blk, by_wsc, mu_polys, area_polys, live_blks, border_cuts, _emit)
+        why = _place(sd, chains, by_blk, by_wsc, mu_polys, area_polys, live_blks, border_cuts, _emit, index)
         if unplaced is not None and len(out) == n_before:
             unplaced.append({"split_id": sd.id, "anchor_type": str(getattr(sd.anchor.type, "value", sd.anchor.type)),
                              "source": "gauge" if sd.anchor.type == AnchorType.gauge else "curated",
@@ -248,10 +278,11 @@ def resolve_split_defs(split_defs: list[SplitDef], chains: list[BlkChain],
     return out
 
 
-def _place(sd, chains, by_blk, by_wsc, mu_polys, area_polys, live_blks, border_cuts, _emit) -> str:
+def _place(sd, chains, by_blk, by_wsc, mu_polys, area_polys, live_blks, border_cuts, _emit,
+           index: "ChainIndex | None" = None) -> str:
     """Emit the points of one split def; returns why none was emitted ("" when it is not known or some were)."""
     a = sd.anchor
-    targets = _targets(sd, chains, by_blk)
+    targets = _targets(sd, chains, by_blk, index)
     if not targets and a.type not in (AnchorType.mu_boundary, AnchorType.area_boundary):
         return "its target water has no line in this build"
 
@@ -425,12 +456,12 @@ def _place(sd, chains, by_blk, by_wsc, mu_polys, area_polys, live_blks, border_c
         # of the line's own mouth or source, a lake edge, or another cut of this split — the
         # Tweedsmuir split cut the Talchako 0.26 m and 3.7 m from its ends, Ape Creek 1.35 m.
         from pipeline.atlas.splits.sliver_gate import SLIVER_M
-        scope = _target_blks(sd, chains, descendants=a.wsc_descendants)
+        scope = _target_blks(sd, chains, descendants=a.wsc_descendants, index=index)
         # `side` picks ONE END of the park stretch on the NAMED line (the target's own blks): an
         # "upstream boundary" split no longer also cuts the downstream end, where the entry's
         # "downstream boundary" point stands (Baker Creek / Pinnacles: 0.03 m apart, T179). Each
         # descendant keeps both ends — its inside flag needs the stretch closed at both.
-        named = set(_target_blks(sd, chains)) if a.side else set()
+        named = set(_target_blks(sd, chains, index=index)) if a.side else set()
         excluded = set(a.exclude_gnis)
         for blk in scope:
             c = by_blk.get(blk)
@@ -500,12 +531,13 @@ def confluence_mouths(split_defs: list[SplitDef], chains: list[BlkChain]) -> dic
     by_wsc: dict[str, list[BlkChain]] = defaultdict(list)
     for c in chains:
         by_wsc[_trim_wsc(c.fwa_watershed_code)].append(c)
+    index = ChainIndex(chains)
     out: dict[str, tuple[float, float]] = {}
     for sd in split_defs:
         a = sd.anchor
         if a.type != AnchorType.confluence or a.offset_m:
             continue
-        trib = _tributary_chain(a, by_blk, by_wsc, _targets(sd, chains, by_blk), sd.proximity_m)
+        trib = _tributary_chain(a, by_blk, by_wsc, _targets(sd, chains, by_blk, index), sd.proximity_m)
         if trib is None or trib.geometry is None or trib.geometry.is_empty:
             continue
         x, y = trib.geometry.coords[0][:2]

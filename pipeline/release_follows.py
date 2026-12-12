@@ -64,6 +64,8 @@ INSEASON = "inseason"
 DATA_TIER = "data-tier"
 #: (T1493 step 6, G6) the pipeline's `slow` tier (determinism and full-build guards), run on the candidate
 SLOW_TIER = "slow-tier"
+#: (T1462) the tile build the release publishes, added to the committed published-tiles record
+PUBLISHED_TILES = "published-tiles"
 #: (T1409) test chunks run at once in the data tier: a chunk peaks at 0.1-1.3 GB (2026-12-04), heavy.sh watches the sum
 CHUNK_JOBS = 3
 
@@ -81,6 +83,11 @@ FOLLOWS: tuple[Follow, ...] = (
     # step (`app/tools/regs-recut/pins.mjs`): a moved `answers: true` pin stops with the golden pages, under one token
     Follow("pins", "the release pins: each value a release-backed test compares with, recorded on the release",
            ("app/fixtures/golden/release-pins.json", "pipeline/tests/fixtures/release-pins.json"), RECUT, pins=True),
+    # (T1462, owner 2026-12-07 "Published releases") the record `tiles_compatible` reads: the release's own tile build
+    # and what it hides, committed with the release id on the release branch; a later release judges it from there
+    Follow("published-tiles", "the tile build this release publishes, with what it hides zoomed out, added to the "
+           "committed record later releases' tiles.compatible is judged from", ("pipeline/deliver/release/published_tiles.json",),
+           PUBLISHED_TILES),
     Follow("inseason", "the in-season notice matches, their ranges re-derived on the release (T679 #11: into the "
            "generated resolution, data/generated/inseason/resolved.json; not in git — the curated matches are only read)",
            (), INSEASON),
@@ -144,6 +151,8 @@ def refresh_cmd(key: str, release_dir: Path) -> list[str]:
         return slow_tier_cmd()
     if key == RECUT:
         return ["node", "app/tools/regs-recut/sync.mjs", "--release", str(release_dir)]
+    if key == PUBLISHED_TILES:
+        return [sys.executable, "-m", "pipeline.deliver.release.published_tiles", "--add", str(release_dir)]
     if key == INSEASON:
         return [sys.executable, "-m", "pipeline.regs.inseason.resolve", "--release", str(release_dir)]
     raise KeyError(f"release_follows: no refresh {key!r}")
@@ -373,16 +382,16 @@ def content_token(paths: list[str]) -> str:
     return h.hexdigest()[:12]
 
 
-def commit(key: str, rid: str, kind: str) -> str:
+def commit(key: str, rid: str, kind: str, subject: str | None = None) -> str:
     """Commit what the refresh `key` rewrote, THOSE PATHS ONLY (other lanes' edits stay theirs), with the release id;
-    the new HEAD."""
+    the new HEAD. `subject`: the commit's first line (default: the fixtures re-cut's)."""
     paths = changed(key)        # the paths themselves: a table path with nothing under it is no pathspec for git
     if not paths:
         raise RuntimeError(f"release_follows.commit({key!r}): nothing changed under {', '.join(paths_of(key))}")
     subprocess.run(["git", "add", "-A", "--", *paths], cwd=REPO_ROOT, check=True)
     subprocess.run(["git", "commit", "-q", "-m",
                     # (T998) a Conventional Commits subject: the commit-msg hook and the merge-back PR's check read it
-                    f"test(T666): the fixtures re-cut on the candidate {rid}\n\n"
+                    (subject or f"test(T666): the fixtures re-cut on the candidate {rid}") + "\n\n"
                     f"{kind[:1].upper() + kind[1:]}; made by `python -m pipeline release --staging`.\n\n"
                     "Co-Authored-By: Claude <noreply@anthropic.com>", "--", *paths], cwd=REPO_ROOT, check=True)
     return subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True,

@@ -424,3 +424,29 @@ describe("T628 the docs guard covers the runbooks", () => {
     expect(checkDocs(withAnnual(annual().text.split(made).join("x"))).some((m: string) => m.includes("the runbook no longer cites"))).toBe(true);
   });
 });
+
+// (T1493) Commit subjects past Node's 1 MiB default buffer: CI's ledger job died with `spawnSync git ENOBUFS` on
+// #730's merge group (2026-12-09, main at 1,046,341 bytes of subjects). A throwaway repo with one 1.2 MB subject must
+// still read; without readRepo's maxBuffer this throws ENOBUFS (checked by hand before the fix landed).
+describe("readRepo reads commit subjects past 1 MiB (T1493)", () => {
+  it("a repo whose subjects pass 1 MiB is read, every subject whole", async () => {
+    const { execFileSync } = await import("node:child_process");
+    const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const dir = mkdtempSync(join(tmpdir(), "check-tickets-big-"));
+    try {
+      const g = (...a: string[]) => execFileSync("git", ["-C", dir, ...a], { stdio: "pipe" });
+      g("init", "-q"); g("config", "user.email", "t@t"); g("config", "user.name", "t");
+      mkdirSync(join(dir, "tickets"));
+      writeFileSync(join(dir, "tickets", "README.md"), "# t\n");
+      writeFileSync(join(dir, "tickets", "T1-x.md"), "# T1 — x\n");
+      g("add", "-A"); g("commit", "-q", "-m", "docs: start");
+      writeFileSync(join(dir, "msg"), "docs: " + "x".repeat(1_200_000) + "\n");
+      g("commit", "-q", "--allow-empty", "-F", join(dir, "msg"));
+      const got = readRepo(dir) as Input;
+      expect(got.subjects).toHaveLength(2);
+      expect(got.subjects[0]).toHaveLength(1_200_006);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+});
