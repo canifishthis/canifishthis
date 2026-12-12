@@ -52,7 +52,7 @@ describe("T1189 the map's bottom inset stands its scale bar above the floating l
   });
 });
 
-describe("(T1532, T1534 A; review of #839) the map's credits row", () => {
+describe("(T1532, T1534 A; review of PR 839) the map's credits row", () => {
   it("a phone or tablet: over the whole foot (the bar, the mode's card, the open key); a desktop: over the bar only, never lifted by a floating card", () => {
     expect([creditsBottom(false, 300, 54), creditsBottom(false, 54, 54)]).toEqual([300, 54]);
     expect([creditsBottom(true, 300, 54), creditsBottom(true, 0, 0)]).toEqual([54, 0]);
