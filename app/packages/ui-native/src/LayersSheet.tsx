@@ -10,6 +10,8 @@
  *  - (T1501, owner 2026-12-11: "having it show the right layer then having a button below ... to also go to download satellite")
  *    Corridors (a phone's) is a choice like Map and Satellite: the saved corridors drawn on the default map; its tag says how many
  *    are saved. The button below the choices opens the open water's satellite place (`SatelliteLayersRow`, T1502).
+ *  - (T1540, owner 2026-12-12 "B: pick on the map") under it, on a phone, "Pick a water on the map": the sheet closes, a card asks
+ *    for a tap, and the tap opens that water's save window (`corridors/usePickSave`).
  *  - NOT HERE: the data sources, live data and credits (the menu's Data sources & dates page, and the map's own attribution) and
  *    the app's colours (the menu's Display page).
  */
@@ -28,6 +30,7 @@ import type { Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import { CoachSpot } from "./CoachMarks";
 import { SatelliteLayersRow } from "./corridors/SatelliteLayersRow";
+import { PickSaveRow } from "./corridors/PickSave";
 
 /** A legend swatch's colour, from the theme's map tokens (never restated): what the map draws for it. */
 export function legendColour(p: Palette, s: LegendSwatch): string {
@@ -56,7 +59,7 @@ const option = (p: Palette, t: LayerTileVM): Option =>
   ({ k: t.id, t: t.label, note: t.note ?? undefined, tag: t.tag ?? undefined, swatch: swatch(p, t.id),
      disabled: !t.enabled });
 
-export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
+export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay, onPick = null }: {
   open: boolean; onClose: () => void; palette: Palette;
   /** `@app/core` layersVM — the Shell's, for the view the sheet opened on. */
   vm: LayersVM;
@@ -64,6 +67,8 @@ export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
   onChoose: (id: string) => void;
   /** (T293) the walkthrough's card, while its step is about this sheet */
   overlay?: React.ReactNode;
+  /** (T1540) "Pick a water on the map": the sheet closes and a tap on the map opens that water's save window; null: none (the web) */
+  onPick?: (() => void) | null;
 }) {
   const chosen = (ts: readonly LayerTileVM[]) => ts.find((t) => t.chosen)?.id ?? "";
   return (
@@ -79,6 +84,8 @@ export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
           {vm.ground.note && <Fine palette={palette} testID="basemap-note">{vm.ground.note}</Fine>}
           {/* (T1502) the open water's satellite place, next to the satellite choice (a phone's water Map tab only) */}
           <SatelliteLayersRow palette={palette} leave={onClose} />
+          {/* (T1540, owner 2026-12-12 "B: pick on the map") any water on the map: picked with a tap */}
+          {onPick && <PickSaveRow palette={palette} onPick={onPick} />}
         </Section>
       )}
 

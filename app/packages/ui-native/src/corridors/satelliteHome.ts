@@ -8,6 +8,9 @@ export interface SatelliteHomeEntry {
   readonly name: string;
   /** open the satellite place on the Map tab */
   open(): void;
+  /** (T1540) the water's id, and open its save window at once */
+  readonly item: string;
+  window(): void;
 }
 
 let entry: SatelliteHomeEntry | null = null;
@@ -17,4 +20,12 @@ export const SATELLITE_HOME = {
   get: (): SatelliteHomeEntry | null => entry,
   set(e: SatelliteHomeEntry | null): void { entry = e; for (const f of subs) f(); },
   subscribe(f: () => void): () => void { subs.add(f); return () => { subs.delete(f); }; },
+};
+
+/** (T1540) A water picked on the map that is not the one open: its save window opens when its Map tab is next drawn, taken
+ *  once by that water's `useCorridorSave`. */
+let asked: string | null = null;
+export const SATELLITE_ASK = {
+  set(item: string | null): void { asked = item; },
+  take(item: string): boolean { if (asked !== item) return false; asked = null; return true; },
 };

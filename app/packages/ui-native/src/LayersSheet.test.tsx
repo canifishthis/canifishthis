@@ -121,7 +121,7 @@ describe("the Layers sheet, mounted", () => {
 
   it("(T1501) the button below the choices opens the open water's satellite place, and closes the sheet", () => {
     const went: string[] = [];
-    SATELLITE_HOME.set({ name: "Chehalis River", open: () => went.push("home") });
+    SATELLITE_HOME.set({ name: "Chehalis River", item: "gnis:1", open: () => went.push("home"), window: () => went.push("window") });
     try {
       render(<LayersSheet open onClose={() => went.push("closed")} palette={LIGHT}
                           vm={layersVM("water", { ...LAYER_DEFAULTS, ground: "ground.corridors" }, { ...NONE, corridors: 1 })} onChoose={() => {}} />);
