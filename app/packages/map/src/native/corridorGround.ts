@@ -22,7 +22,8 @@ import { clipLine, clipRing, project, tilesCovering, type Bbox, type TileSource 
 export const GROUND_GRID_Z = CORRIDOR_MIN_ZOOM;
 /** The basemap's source layers whose features are drawn again round a corridor (the ground under its roads). */
 export const GROUND_LAYERS: ReadonlySet<string> = new Set(["landcover", "landuse", "water"]);
-/** The deepest zoom the ground is read at, and the most tiles one read takes (past it, a zoom less). */
+/** The deepest zoom the ground is read at (never past the archive's own top zoom: the shipped basemap's is z12), and the
+ *  most tiles one read takes (past it, a zoom less). */
 export const GROUND_READ_Z = 13;
 export const GROUND_MAX_TILES = 256;
 /** Each feature's own property names the copies' filters and paint read; names are left out (never drawn here). */
@@ -87,8 +88,8 @@ function inside(p: Pt, m: MultiPolygon): boolean {
 }
 
 /** The zoom the areas' tiles are read at: the deepest up to `GROUND_READ_Z` within `GROUND_MAX_TILES`. */
-export function groundReadZoom(areas: readonly Bbox[]): number {
-  for (let z = GROUND_READ_Z; z > GROUND_GRID_Z; z--) if (areaTiles(areas, z).length <= GROUND_MAX_TILES) return z;
+export function groundReadZoom(areas: readonly Bbox[], top = GROUND_READ_Z): number {
+  for (let z = Math.min(GROUND_READ_Z, top); z > GROUND_GRID_Z; z--) if (areaTiles(areas, z).length <= GROUND_MAX_TILES) return z;
   return GROUND_GRID_Z;
 }
 /** Every tile at `z` in the areas, once. */
@@ -106,7 +107,7 @@ export function areaTiles(areas: readonly Bbox[], z: number): [number, number, n
  * THE GROUND ROUND THE CORRIDORS (see the file's head), read from the basemap archive `src`. Throws, named, when the
  * clipping library refuses a shape or a tile cannot be read; the caller reports it and draws no satellite (W46).
  */
-export async function corridorGround(src: TileSource, outlines: readonly { box: Readonly<Bbox>; shape: MultiPolygonCoords }[]):
+export async function corridorGround(src: TileSource & { maxZoom?: () => Promise<number> }, outlines: readonly { box: Readonly<Bbox>; shape: MultiPolygonCoords }[]):
     Promise<CorridorGround> {
   const areas = outlines.map((o) => snapBox(o.box));
   const cutShapes = outlines.map((o) => o.shape.map((p) => p.map((r) => r.map(([x, y]) => [x, y] as Pair))) as MultiPolygon);
@@ -118,7 +119,7 @@ export async function corridorGround(src: TileSource, outlines: readonly { box: 
   } catch (e) {
     throw new Error(`corridor ground: the paper round ${outlines.length} corridor(s) could not be cut: ${(e as Error).message}`);
   }
-  const z = groundReadZoom(areas);
+  const z = groundReadZoom(areas, src.maxZoom ? await src.maxZoom() : GROUND_READ_Z);
   const features: GroundFeature[] = [];
   for (const [tz, tx, ty] of areaTiles(areas, z)) {
     const bytes = await src.tile(tz, tx, ty);

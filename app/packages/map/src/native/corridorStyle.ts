@@ -153,7 +153,9 @@ function groundLayers(s: Style, given: Style["layers"], sat: Style["layers"][num
                       ground: CorridorGround, paper: unknown): Style["layers"] {
   const satSource = s.sources[sat.source ?? ""] ?? {};
   const base = given[earth]!.source;
-  ground.areas.forEach((a, i) => { s.sources[`${CORRIDOR_LAYERS.imagery}-${i}`] = { ...satSource, bounds: [...a] }; });
+  // bounded to the area, and never a tile from under the first zoom drawn: a lower tile (the engine draws a parent while
+  // its children load) would reach past the area's z11 grid
+  ground.areas.forEach((a, i) => { s.sources[`${CORRIDOR_LAYERS.imagery}-${i}`] = { ...satSource, bounds: [...a], minzoom: CORRIDOR_MIN_ZOOM }; });
   s.sources[CORRIDOR_PLAIN_SOURCE] = { type: "geojson", data: { type: "Feature", properties: {},
                                        geometry: { type: "MultiPolygon", coordinates: ground.plain } } };
   s.sources[CORRIDOR_GROUND_SOURCE] = { type: "geojson", data: { type: "FeatureCollection", features: ground.features } };

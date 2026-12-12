@@ -9,6 +9,8 @@ import { useEffect, useState } from "react";
 import type { CorridorDraw } from "@app/core/corridors";
 import type { TileEndpoints } from "../endpoints";
 import { atlasTrace } from "../trace-geometry";
+/** The test bed's build (the pan probe's switch, `panProbe.ts`): it logs what each read took. */
+const testbed = () => !!(globalThis as { __panProbe?: boolean }).__panProbe;
 import { corridorGround, type CorridorGround } from "./corridorGround";
 
 const kept = new Map<string, Promise<CorridorGround>>();
@@ -31,7 +33,11 @@ export function useCorridorGround(at: TileEndpoints, draw: CorridorDraw | null |
     let on = true;
     let p = kept.get(key);
     if (!p) {
+      const t0 = Date.now();
       p = corridorGround(atlasTrace(at.basemap, at.readRange).src, draw.drawn);
+      // the test bed's line: what was read, how much, how long (a phone's own measure of the cost)
+      if (testbed()) p.then((g) => console.log(`[corridor] ${JSON.stringify({ ground: { z: g.z, areas: g.areas.length,
+        features: g.features.length, ms: Date.now() - t0 } })}`), () => {});
       kept.set(key, p);
       if (kept.size > KEEP) kept.delete(kept.keys().next().value!);
       p.catch(() => kept.delete(key));

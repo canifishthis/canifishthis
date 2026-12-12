@@ -4,7 +4,7 @@
 // the end. 360 dp (density 480 on the kept 1080 px phone; put back). Not in `all`.
 //   node app/tools/testbed/run.mjs t1541-shots     (pictures: out/<run>/T1541-*.png)
 import path from 'node:path';
-import { coldStart, openWater, toMap } from './common.mjs';
+import { coldStart, toMap } from './common.mjs';
 import { SAVE_SIZE_LINE } from '../lib/app-words.mjs';
 
 const HOST = 'staging.canifishthis.ca';
@@ -76,17 +76,21 @@ export const t1541Shots = {
         if (net === 'online') await choose('corridors');
         for (const z of zooms) { camera(z); await d.sleep(9000); shot(`corridors-${net}-z${z}`); }
         if (net === 'offline') { await d.net('wifi'); await d.sleep(3000); }
+        const line = d.logcatTag('ReactNativeJS').filter((l) => l.includes('"ground"')).pop();
+        return line ? line.slice(line.indexOf('{')) : '(no ground line)';
       });
     }
     await ctx.step('the Map layer at z12.5 (to compare the outside with)', async () => {
       await choose('map'); camera(12.5); await d.sleep(8000); shot('map-z12.5');
     });
     await ctx.step('a coast: the Squamish River seeded (online), its mouth on Howe Sound at z11 and z12.5', async () => {
-      await openWater(ctx, { q: 'Squamish Riv', row: '.*Squamish River.*', view: 'map' }); await d.sleep(3000);
+      link(`https://${HOST}/?regs=${encodeURIComponent('gnis:25671')}&view=map`); await d.sleep(6000);   // the Squamish River
       link('canifishthis://testbed/corridor?state=kept&detail=standard'); await d.sleep(8000);
       await toMap(ctx);
       await choose('corridors');
       for (const z of [11, 12.5]) { camera(z, MOUTH); await d.sleep(10_000); shot(`coast-z${z}`); }
+      const line = d.logcatTag('ReactNativeJS').filter((l) => l.includes('"ground"')).pop();
+      return line ? line.slice(line.indexOf('{')) : '(no ground line)';
       link('canifishthis://testbed/corridor?clear=1'); await d.sleep(2000);
     });
     await ctx.step('put back: the corridor removed, Map, density, text size 1.0', async () => {

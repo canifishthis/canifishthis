@@ -72,6 +72,12 @@ describe("(T1541, owner \"Needs the green woods\") the Map layer's ground round 
     expect(pts.filter((p) => area(pc.intersection(outline, [[[p[0] - 1e-7, p[1] - 1e-7], [p[0] + 1e-7, p[1] - 1e-7], [p[0] + 1e-7, p[1] + 1e-7], [p[0] - 1e-7, p[1] - 1e-7]]])) > 0)).toEqual([]);
   });
 
+  it("never past the archive's own top zoom (the shipped basemap stops at z12)", async () => {
+    const { asked, src } = source();
+    const g = await corridorGround({ ...src, maxZoom: async () => 12 }, [{ box, shape }]);
+    expect([g.z, asked.every((t) => t.startsWith("12/")), g.features.length > 0]).toEqual([12, true, true]);
+  });
+
   it("a long river's area is read a zoom or two less, never more than the most tiles", () => {
     const wide: [number, number, number, number] = [-123.6, 49.3, -122.4, 50.2];
     const z = groundReadZoom([snapBox(wide)]);
