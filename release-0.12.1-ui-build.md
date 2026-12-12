@@ -207,3 +207,8 @@ Still to do: the plain fixes T1481, T1484-T1487, T1491, T1499, T1471, T1500, T15
 - THIS chat keeps: T1541 green ground (#846), #837/#847/#848 through the queue, T1540 options, the internal rc (after the small fixes merge and step 13 is ready).
 - #837 fell out twice: a pipeline test (passes on main; likely the #845 merge at the same time), then the docs picture budget. #848 archives 24 closed tickets (+395 KB room); #837 pictures shrunk to 360 wide.
 - #847 = T1542 white card, queued.
+
+## 12-12 06:45 UTC
+- #837 (T1531 satellite save) MERGED after rebase over #847/#848 (SCENARIOS line kept both; pictures shrunk). Full check 11119 passed in wt-q837.
+- Lane S (ad2cb800633bdb366) told to rebase #846 onto main, retarget base to main, no enqueue; owes green-ground pictures + T1541 owner line.
+- Next: show owner T1541 green woods; T1540 options; rc after small-fixes chat + T1493 step 13.
