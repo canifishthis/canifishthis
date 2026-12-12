@@ -61,6 +61,7 @@ const NOT_IN_APP_SOURCE: Record<string, string> = {
   "Audit spot": "(T723) the title of the spot the audit-fixes scenario itself seeds",
   "Photo spot": "(T836) the title of the spot with three photos the t836-ios scenario itself seeds",
   "kb probe": "(T723) the title the keyboard scenario itself types into a spot (modal-back opens it)",
+  "Mashiter Creek": "(T1540 proposal) a water's name from the release data: the waters-in-view list's row the t1540-shots scenario picks",
 };
 
 type Use = { file: string; what: string };
