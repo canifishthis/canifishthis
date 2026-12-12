@@ -190,3 +190,8 @@ Still to do: the plain fixes T1481, T1484-T1487, T1491, T1499, T1471, T1500, T15
   Merge order S, K, P; each rebases on the one before.
 - Emulators: one shot run at a time via heavy.sh; the rest chat's wt-0121-rest-shots also uses them.
 - Not built: T1531 item 3 (drag a box to save a too-long part): needs options for the owner.
+- 12-11 late: review round done (one agent over #837 #839 #843; fixes in). #843 merged. #839 rebased (scenario line
+  union), check green 11095, enqueued. Owner: T1536 tuned "Yes, ship it"; T1501 outside outline → A normal map (own
+  PR after #837, lane S); T1531 preview spot "Leave it as is"; zoom steps + save button + words "Yes, keep".
+  Next: #837 rebase after #839 → I enqueue; lane S builds T1501-A; then small-fix list; then internal rc.
+  Open look for later: the capped key card (text 1.3) shows no scroll cue.
