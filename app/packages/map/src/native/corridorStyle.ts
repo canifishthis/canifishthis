@@ -156,7 +156,8 @@ function groundLayers(s: Style, given: Style["layers"], sat: Style["layers"][num
   // bounded to the area, and never a tile from under the first zoom drawn: a lower tile (the engine draws a parent while
   // its children load) would reach past the area's z11 grid
   const bounded = boundedTiles(satSource);
-  ground.areas.forEach((a, i) => { s.sources[`${CORRIDOR_LAYERS.imagery}-${i}`] = { ...bounded, bounds: [...a], minzoom: CORRIDOR_MIN_ZOOM }; });
+  // (the bounds a hair inside the area: on a tile edge exactly, the engine also takes the tiles that only touch it)
+  ground.areas.forEach((a, i) => { s.sources[`${CORRIDOR_LAYERS.imagery}-${i}`] = { ...bounded, bounds: insideBy(a), minzoom: CORRIDOR_MIN_ZOOM }; });
   s.sources[CORRIDOR_PLAIN_SOURCE] = { type: "geojson", data: { type: "Feature", properties: {},
                                        geometry: { type: "MultiPolygon", coordinates: ground.plain } } };
   s.sources[CORRIDOR_GROUND_SOURCE] = { type: "geojson", data: { type: "FeatureCollection", features: ground.features } };
@@ -190,3 +191,6 @@ export function boundedTiles(src: Record<string, unknown>): Record<string, unkno
   const { url: _url, ...rest } = src;
   return { ...rest, tiles: [`mapbox://tiles/${url.slice("mapbox://".length)}/{z}/{x}/{y}{ratio}.webp`] };
 }
+
+/** A box pulled in by a millionth of a degree (about 10 cm) on each side. */
+export const insideBy = (a: readonly number[], e = 1e-6) => [a[0]! + e, a[1]! + e, a[2]! - e, a[3]! - e];

@@ -34,15 +34,16 @@ export function useCorridorGround(at: TileEndpoints, draw: CorridorDraw | null |
     let p = kept.get(key);
     if (!p) {
       const t0 = Date.now();
-      p = corridorGround(atlasTrace(at.basemap, at.readRange).src, draw.drawn);
-      // the test bed's line: what was read, how much, how long (a phone's own measure of the cost)
-      if (testbed()) p.then((g) => console.log(`[corridor] ${JSON.stringify({ ground: { z: g.z, areas: g.areas.length,
-        features: g.features.length, ms: Date.now() - t0 } })}`), () => {});
+      p = corridorGround(atlasTrace(at.basemap, at.readRange).src, draw.drawn).then((g) => {
+        // the test bed's line: what was read, how much, how long (a phone's own measure of the cost)
+        if (testbed()) console.log(`[corridor] ${JSON.stringify({ ground: { z: g.z, areas: g.areas.length, features: g.features.length, ms: Date.now() - t0 } })}`);
+        return g;
+      });
       kept.set(key, p);
       if (kept.size > KEEP) kept.delete(kept.keys().next().value!);
-      p.catch(() => kept.delete(key));
     }
-    p.then((ground) => { if (on) setGot({ key, ground }); }, (e) => { if (on) report(e); });
+    // a failed read is reported and forgotten (the next change of the list reads again)
+    p.then((ground) => { if (on) setGot({ key, ground }); }, (e) => { kept.delete(key); if (on) report(e); });
     return () => { on = false; };
   }, [key]);  // eslint-disable-line react-hooks/exhaustive-deps
   return key && got?.key === key ? got.ground : null;

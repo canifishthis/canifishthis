@@ -69,11 +69,13 @@ export const t1541Shots = {
       return text().find((w) => /^Kept on this device · /.test(w));
     });
 
-    for (const [net, zooms] of [['online', [11, 12.5, 14]], ['offline', [12.5, 14]]]) {
+    // airplane mode FIRST: no satellite of the corridor seen online yet, so what shows offline is the saved packs alone
+    // (the engine's ambient cache holds what was seen online, and the app never clears it)
+    for (const [net, zooms] of [['offline', [12.5, 14]], ['online', [11, 12.5, 14]]]) {
       await ctx.step(`Corridors, ${net}: ${zooms.map((z) => `z${z}`).join(', ')}`, async () => {
         if (net === 'offline') { await d.net('offline'); await d.sleep(3000); }
         await toMap(ctx);
-        if (net === 'online') await choose('corridors');
+        if (net === 'offline') await choose('corridors');
         for (const z of zooms) { camera(z); await d.sleep(9000); shot(`corridors-${net}-z${z}`); }
         if (net === 'offline') { await d.net('wifi'); await d.sleep(3000); }
         const line = d.logcatTag('ReactNativeJS').filter((l) => l.includes('"ground"')).pop();

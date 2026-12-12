@@ -96,6 +96,9 @@ export interface GroundCut {
   polygons(p: Pair[][][]): Pair[][][];
   /** a basemap line with the stretches whose points fall inside an outline taken out */
   line(l: readonly Pair[]): Pair[][];
+  /** the same cuts for the shapes of ONE tile: against the outlines' part in that tile alone (a long river's whole outline
+   *  against every shape of every tile froze the phone, 2026-12-11), none at all in a tile no outline reaches */
+  inTile(box: GroundBox): Pick<GroundCut, "polygons" | "line">;
 }
 
 /** THE CUT for a set of outlines (`Corridor.box` and `.shape`). Throws, named, when the clipping library refuses a
@@ -110,11 +113,20 @@ export function groundCut(outlines: readonly { box: Readonly<GroundBox>; shape: 
   } catch (e) {
     throw new Error(`corridor ground: the paper round ${outlines.length} corridor(s) could not be cut: ${(e as Error).message}`);
   }
+  return { areas, plain: plain as unknown as MultiPolygonCoords, ...cutsBy(cut),
+           inTile(b) {
+             if (!cut.length || !cut.some((p) => meets(boxOf(p), b))) return cutsBy([]);
+             try { return cutsBy(pc.intersection(cut, boxPolygon(b))); } catch (e) {
+               throw new Error(`corridor ground: the outlines in a tile could not be cut: ${(e as Error).message}`);
+             }
+           } };
+}
+
+/** The polygon and line cuts by one multipolygon (no cut: every shape as it is). */
+function cutsBy(cut: MultiPolygon): Pick<GroundCut, "polygons" | "line"> {
   const cutBoxes = cut.map((p) => boxOf(p));
   const near = (rings: readonly (readonly Pair[])[]) => { const b = boxOf(rings); return cutBoxes.some((c) => meets(c, b)); };
   return {
-    areas,
-    plain: plain as unknown as MultiPolygonCoords,
     polygons(p) {
       if (!cut.length || !near(p.flat())) return p;
       try { return pc.difference(p as MultiPolygon, cut) as Pair[][][]; } catch (e) {

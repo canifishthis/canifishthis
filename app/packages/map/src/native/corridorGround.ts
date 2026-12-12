@@ -11,7 +11,7 @@
  *             core), for copies of the basemap's own layers to draw with their own paint.
  * Outside the areas the satellite is not drawn at all, and the real basemap shows.
  */
-import { areaTiles, groundCut, groundReadZoom, GROUND_READ_Z, type GroundBox, type Pair } from "@app/core/corridor-ground";
+import { areaTiles, groundCut, groundReadZoom, GROUND_READ_Z, tileBox, type GroundBox, type Pair } from "@app/core/corridor-ground";
 import type { MultiPolygonCoords } from "@app/core/corridors";
 import { decodeTileProps } from "../mvt";
 import { clipLine, clipRing, project, type TileSource } from "../trace-geometry";
@@ -57,8 +57,12 @@ export async function corridorGround(src: TileSource & { maxZoom?: () => Promise
   const z = groundReadZoom(cut.areas, src.maxZoom ? await src.maxZoom() : GROUND_READ_Z);
   const features: GroundFeature[] = [];
   for (const [tz, tx, ty] of areaTiles(cut.areas, z)) {
+    // (2026-12-11) one tile at a time, the JavaScript thread let go between them: a long river's ground is hundreds of
+    // tiles, and read in one go it froze the phone's map
+    await new Promise((r) => setTimeout(r, 0));
     const bytes = await src.tile(tz, tx, ty);
     if (!bytes) continue;
+    const local = cut.inTile(tileBox(tz, tx, ty));
     for (const layer of decodeTileProps(bytes, GROUND_LAYERS, keepProp)) {
       const ext = layer.extent, at = (p: Pt) => project(tz, tx, ty, ext, p) as Pair;
       for (const f of layer.features) {
@@ -74,10 +78,10 @@ export async function corridorGround(src: TileSource & { maxZoom?: () => Promise
             if (outer) polys.push([c.map(at)]); else polys[polys.length - 1]!.push(c.map(at));
           }
           if (!polys.length) continue;
-          const coords = cut.polygons(polys);
+          const coords = local.polygons(polys);
           if (coords.length) features.push({ type: "Feature", properties, geometry: { type: "MultiPolygon", coordinates: coords } });
         } else if (f.type === 2) {
-          const pieces = f.rings.flatMap((l) => clipLine(l as Pt[], ext)).flatMap((part) => cut.line(part.map(at)));
+          const pieces = f.rings.flatMap((l) => clipLine(l as Pt[], ext)).flatMap((part) => local.line(part.map(at)));
           if (pieces.length) features.push({ type: "Feature", properties, geometry: { type: "MultiLineString", coordinates: pieces } });
         }
       }

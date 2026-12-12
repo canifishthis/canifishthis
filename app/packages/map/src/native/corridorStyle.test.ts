@@ -44,7 +44,7 @@ describe("(T1411, option B) the corridors in a phone's style", () => {
     expect(at("imagery")).toBeGreaterThan(sat);                 // the Satellite layer's own raster: untouched, after the basemap
     const l = s.layers[sat]! as { type?: string; source?: string; minzoom?: number };
     const own = s.sources[(s.layers[at("imagery")] as { source?: string }).source!]!;
-    expect([l.type, l.minzoom, s.sources[l.source!]]).toEqual(["raster", 11, { ...own, bounds: area, minzoom: 11 }]);
+    expect([l.type, l.minzoom, s.sources[l.source!]]).toEqual(["raster", 11, { ...boundedTiles(own), bounds: [area[0] + 1e-6, area[1] + 1e-6, area[2] - 1e-6, area[3] - 1e-6], minzoom: 11 }]);
     // a copy: the basemap layer's own paint, its filter with the source layer added, the ground's source
     const park = s.layers.find((x) => x.id === "landuse_park")! as Record<string, unknown>;
     const copy = s.layers[at(`${CORRIDOR_GROUND_PREFIX}landuse_park`)]! as Record<string, unknown>;

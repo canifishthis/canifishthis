@@ -32,6 +32,10 @@ Source: T1501's open question, answered by the owner 2026-12-11.
     satellite went on past the area at z11). The cutting is in core (`@app/core/corridor-ground`), the reading in the map;
   - outside the areas no satellite is drawn and the real basemap shows; the roads, buildings, names and all of ours draw
     over everything as on the Map layer.
+- Cost (measured): Mashiter Creek's ground is 16 basemap tiles, 841 shapes, 0.4 s on the test phone. A long river froze
+  the map on the phone (the Squamish River, about 100 km, seeded: every shape cut against the whole outline, all tiles in
+  one go); now each tile's shapes are cut against the outline's part in that tile alone, and the thread is let go between
+  tiles (a 100 km river of busy tiles: 0.27 s in node).
 - First version (beige outside: one paper fill over the satellite) shown to the owner: "Needs the green woods" (above).
 - `basemapInUse` keeps "map" for the Corridors layer; the satellite is read from the corridor's offline packs.
 - Until the ground is read (a moment, once per set of corridors) no satellite is drawn; a failure is reported (W46) and

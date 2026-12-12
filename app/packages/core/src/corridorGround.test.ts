@@ -48,6 +48,17 @@ describe("(T1541, owner \"Needs the green woods\") the geometry of the Map layer
       [p[0] + 1e-7, p[1] + 1e-7], [p[0] - 1e-7, p[1] - 1e-7]]])) > 0)).toBe(false);
   });
 
+  it("per tile: the outline's part in that tile cuts as the whole outline does; a tile it does not reach cuts nothing", () => {
+    const g = groundCut([{ box, shape }]);
+    const [, x, y] = tilesIn([box[0], (box[1] + box[3]) / 2, box[0], (box[1] + box[3]) / 2], 13)[0]!;
+    const t = tileBox(13, x, y);
+    const all: Pair[][][] = [[[[t[0], t[1]], [t[2], t[1]], [t[2], t[3]], [t[0], t[3]], [t[0], t[1]]]]];
+    expect(Math.abs(area(g.inTile(t).polygons(all) as MultiPolygon) - area(g.polygons(all) as MultiPolygon))).toBeLessThan(1e-12);
+    const far = tileBox(13, x + 50, y);
+    const farAll: Pair[][][] = [[[[far[0], far[1]], [far[2], far[1]], [far[2], far[3]], [far[0], far[1]]]]];
+    expect(g.inTile(far).polygons(farAll)).toBe(farAll);
+  });
+
   it("never past the archive's top zoom; a long river's area a zoom or two less, within the most tiles", () => {
     expect(groundReadZoom([snapBox(box)], 12)).toBe(12);
     const wide = snapBox([-123.6, 49.3, -122.4, 50.2]);
