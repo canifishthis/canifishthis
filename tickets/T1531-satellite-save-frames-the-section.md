@@ -34,14 +34,14 @@ Phone runs 6-10 (n1_pixel_mapbox) found two more. The lowest part was read over 
 were not in the atlas tiles read"): now its own box (`lowBox`). The binding never sends `onDidFinishRenderingMapFully`,
 so drawn pictures were called failed: now map idle or a full frame. Pictures (run 10): `T1531-fraser-window.jpg` (the
 part framed, "This part: 0 km to 1.2 km", sizes, Download on), `T1501-layers-sheet.jpg` (Corridors chosen on a water's
-Map tab, the "Save <water> for offline" button under the choices), `T1531-fraser-spot-satellite-z16.jpg`.
+Map tab, the "Save <water> for offline" button under the choices) (the rest of the run's pictures stay in the test bed's output, under the picture budget).
 
 Review fixes: the picture's camera centre is one array per spot (a new one each render set the camera again, so a map
 might never come to rest); the lowest part open with no mouth placed runs its km away from the next part up.
 
 Why the Fraser pictures look flat tan: they DID load (the standard picture's map went idle at -121.92687, 50.68180).
 That spot is on the river line, mid-channel; at the pictures' zoom (16) the square is about 180 m across, and the Fraser
-there is wider than that and brown with silt (`T1531-fraser-spot-satellite-z16.jpg`, the same spot on the main map).
+there is wider than that and brown with silt (a same-spot Satellite shot of the main map, run 10).
 So both pictures show only water. A creek's spot shows banks and trees.
 
 ## Open for the owner
