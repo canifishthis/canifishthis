@@ -116,3 +116,57 @@ export const t1531R3 = {
     }, { shot: false });
   },
 };
+
+// (T1501, owner 2026-12-11 "Should only be able to view where in corridor layer ... same basemap as the default layer") THE
+// THREE LAYERS AT THREE ZOOMS, Mashiter Creek and the Mamquam saved (the test bed's seed), at 360 dp: Map, Satellite,
+// Corridors at z6, z9, z12.5; then Corridors > Map > Corridors at z12.5 (switching back and forth), and the water's Map tab
+// with Corridors chosen. G-<layer>-z<zoom>.png, G-switch-*.png, G-water-tab.png
+export const t1501Grid = {
+  id: 't1501-grid',
+  inAll: false,
+  title: 'T1501: Map, Satellite and Corridors at z6, z9, z12.5 with two saved corridors; switching; the water\'s Map tab',
+  async run(ctx) {
+    const d = ctx.device;
+    const link = (u) => d.sh(`am start -a android.intent.action.VIEW -d '${u}' ${d.APP_ID} >/dev/null`);
+    const water = (item) => link(`https://${HOST}/?regs=${encodeURIComponent(item)}&view=map`);
+    const camera = (z) => link(`canifishthis://testbed/camera?lon=${SQUAMISH.lon}&lat=${SQUAMISH.lat}&zoom=${z}`);
+    const shot = (n) => d.screenshot(path.join(ctx.dir, `${n}.png`));
+    const choose = async (layer) => {
+      ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1500);
+      ctx.flow('scroll-to-id', { ID: `option-ground\\.${layer}` }); await d.sleep(600);
+      ctx.flow('tap-id', { ID: `option-ground\\.${layer}` }); await d.sleep(1200);
+      ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
+    };
+    const scale = d.sh('settings get system font_scale').toString().trim() || '1.0';
+    await ctx.step('setup: online, light, text 1.0, 360 dp, two corridors seeded', async () => {
+      d.sh('cmd uimode night no'); await d.net('wifi');
+      d.sh('settings put system font_scale 1.0'); d.sh('wm density 480');
+      await coldStart(ctx);
+      for (const item of [MAMQUAM, CREEK]) {
+        water(item); await d.sleep(6000);
+        link('canifishthis://testbed/corridor?state=kept&detail=standard'); await d.sleep(6000);
+      }
+      await toMap(ctx);
+    }, { shot: false, stop: true });
+    for (const layer of ['map', 'satellite', 'corridors']) {
+      await ctx.step(`${layer} at z6, z9, z12.5`, async () => {
+        await toMap(ctx);
+        await choose(layer);
+        for (const z of [6, 9, 12.5]) { camera(z); await d.sleep(8000); shot(`G-${layer}-z${z}`); }
+      });
+    }
+    await ctx.step('switching at z12.5: Corridors > Map > Corridors', async () => {
+      await choose('map'); await d.sleep(3000); shot('G-switch-1-map');
+      await choose('corridors'); await d.sleep(5000); shot('G-switch-2-corridors');
+    });
+    await ctx.step('the water\'s Map tab with Corridors chosen (Mashiter Creek)', async () => {
+      water(CREEK); await d.sleep(8000); shot('G-water-tab');
+    });
+    await ctx.step('put back: Map, no corridors, density, text size', async () => {
+      await toMap(ctx); await choose('map');
+      water(CREEK); await d.sleep(5000);
+      link('canifishthis://testbed/corridor?clear=1'); await d.sleep(1500);
+      d.sh('wm density reset'); d.sh(`settings put system font_scale ${scale}`);
+    }, { shot: false });
+  },
+};
