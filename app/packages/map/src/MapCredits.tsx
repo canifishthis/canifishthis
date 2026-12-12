@@ -11,14 +11,16 @@
  * THE OPEN CARD is a Modal (T729), centred over everything, never under the legend.
  * (T1497, T1504, owner 2026-12-10 "B's fold, with a better i") THE WORDS SHOW WHEN THE MAP OPENS, THEN FOLD into a one-tone square "i"
  * (after `CREDITS_FOLD_MS` or the first press on the page, where the page has a document; OpenStreetMap's rule allows both, and "the user
- * must still be able to find the licence information"): the "i" opens the words again. The "i" is DRAWN (a dot over a stem), one tone, no
- * halo: ink on the normal map, white on satellite (`foldMarkColour`). The row stands UNDER the key and the switch (`GEOMETRY.creditRow`).
+ * must still be able to find the licence information"): the "i" opens the words again. The "i" is DRAWN (a dot over a stem).
+ * (T1542, owner 2026-12-11 "A: white card everywhere") it stands on the theme's card (`chrome.card`) with the ink frame and ink "i", like the
+ * map's rail buttons, on every map and ground, satellite included (dark theme: the dark card, the light "i"). The row stands UNDER the key and
+ * the switch (`GEOMETRY.creditRow`).
  * The map UI rule: square corners, a card, our type, no loose text.
  */
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { CREDITS_FOLD_MS, IMAGERY, MAP_CHROME_WORDS } from "@app/core";
-import { foldMarkColour, GEOMETRY, type FootRow } from "./chrome";
+import { GEOMETRY, type FootRow } from "./chrome";
 import { badgeShown, creditLines, linkAt, type CreditPart, type MapAt } from "./credits";
 import type { Look } from "./look";
 import type { MapChrome } from "./map-props";
@@ -90,7 +92,6 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
   const G = GEOMETRY;
   const { width, height } = useWindowDimensions();
   const badge = badgeShown(look.basemap);
-  const tone = foldMarkColour(look.basemap, chrome.ink);
   // (T729) the card's spacing from the window's edge, its own (not the chip's grid)
   const EDGE = 8;
   return (
@@ -101,12 +102,13 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
                    onPress={() => setFolded(false)}
                    style={{ position: "absolute", right: row.wordsRight - (44 - G.chip) / 2, bottom: row.badgeBottom, width: 44, height: 44,
                             alignItems: "center", justifyContent: "flex-end" }}>
-          {/* (T1497) a square frame and a drawn "i", ONE tone; drawn, so it is centred by its own sizes, not a font's line box */}
+          {/* (T1497, T1542) a square card with the ink frame and a drawn "i"; drawn, so it is centred by its own sizes, not a font's line box */}
           <View aria-hidden pointerEvents="none" style={{ width: G.chip, height: G.chip, alignItems: "center", justifyContent: "center" }}>
-            <View style={{ position: "absolute", width: G.chip - 4, height: G.chip - 4, borderWidth: 2, borderColor: tone }} />
+            <View testID="map-credits-fold-card" style={{ position: "absolute", width: G.chip - 4, height: G.chip - 4, borderWidth: 2, borderColor: chrome.ink,
+                                                          backgroundColor: chrome.card }} />
             <View style={{ width: 3, height: 12 }}>
-              <View style={{ position: "absolute", top: 0, width: 3, height: 3, backgroundColor: tone }} />
-              <View style={{ position: "absolute", top: 5, width: 3, height: 7, backgroundColor: tone }} />
+              <View testID="map-credits-fold-dot" style={{ position: "absolute", top: 0, width: 3, height: 3, backgroundColor: chrome.ink }} />
+              <View style={{ position: "absolute", top: 5, width: 3, height: 7, backgroundColor: chrome.ink }} />
             </View>
           </View>
         </Pressable>
