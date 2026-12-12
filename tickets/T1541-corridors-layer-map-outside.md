@@ -27,6 +27,9 @@ Source: T1501's open question, answered by the owner 2026-12-11.
     layer's own paint and filter on the basemap's own features, read from the phone's basemap archive (local: offline too)
     at z13 (less for a long river: at most 256 tiles), each clipped to its tile, the outlines cut out
     (`map/src/native/corridorGround.ts`, `useCorridorGround.ts`);
+  - the bounded satellite names its tiles (`mapbox://tiles/mapbox.satellite/{z}/{x}/{y}{ratio}.webp`): a source read by
+    its TileJSON url takes the TileJSON's bounds (the world) and the engine ignored the style's (measured 2026-12-11: the
+    satellite went on past the area at z11). The cutting is in core (`@app/core/corridor-ground`), the reading in the map;
   - outside the areas no satellite is drawn and the real basemap shows; the roads, buildings, names and all of ours draw
     over everything as on the Map layer.
 - First version (beige outside: one paper fill over the satellite) shown to the owner: "Needs the green woods" (above).

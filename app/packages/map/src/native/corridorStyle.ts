@@ -155,7 +155,8 @@ function groundLayers(s: Style, given: Style["layers"], sat: Style["layers"][num
   const base = given[earth]!.source;
   // bounded to the area, and never a tile from under the first zoom drawn: a lower tile (the engine draws a parent while
   // its children load) would reach past the area's z11 grid
-  ground.areas.forEach((a, i) => { s.sources[`${CORRIDOR_LAYERS.imagery}-${i}`] = { ...satSource, bounds: [...a], minzoom: CORRIDOR_MIN_ZOOM }; });
+  const bounded = boundedTiles(satSource);
+  ground.areas.forEach((a, i) => { s.sources[`${CORRIDOR_LAYERS.imagery}-${i}`] = { ...bounded, bounds: [...a], minzoom: CORRIDOR_MIN_ZOOM }; });
   s.sources[CORRIDOR_PLAIN_SOURCE] = { type: "geojson", data: { type: "Feature", properties: {},
                                        geometry: { type: "MultiPolygon", coordinates: ground.plain } } };
   s.sources[CORRIDOR_GROUND_SOURCE] = { type: "geojson", data: { type: "FeatureCollection", features: ground.features } };
@@ -174,4 +175,18 @@ function groundLayers(s: Style, given: Style["layers"], sat: Style["layers"][num
       paint: { "fill-color": paper, "fill-antialias": false } },
     ...copies,
   ] as Style["layers"];
+}
+
+/**
+ * (T1541) A satellite source the engine bounds: its tiles named in the style. A source read by a TileJSON url (the phone's
+ * Mapbox Satellite, `mapbox://mapbox.satellite`) takes its bounds and zooms from the TileJSON (the whole world, from z0),
+ * never the style's (measured on the test phone 2026-12-11: the satellite went on past the area). So the tileset's own
+ * tiles template, in the engine's canonical form (`mapbox://tiles/<tileset>/{z}/{x}/{y}{ratio}.webp`, the form its cache
+ * and tile regions key a raster tile by), stands in for the url. A source with tiles already (Esri's): as it is.
+ */
+export function boundedTiles(src: Record<string, unknown>): Record<string, unknown> {
+  const url = src.url;
+  if (typeof url !== "string" || !url.startsWith("mapbox://") || url.startsWith("mapbox://tiles/")) return src;
+  const { url: _url, ...rest } = src;
+  return { ...rest, tiles: [`mapbox://tiles/${url.slice("mapbox://".length)}/{z}/{x}/{y}{ratio}.webp`] };
 }

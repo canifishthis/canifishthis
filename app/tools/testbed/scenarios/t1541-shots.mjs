@@ -88,7 +88,8 @@ export const t1541Shots = {
       link('canifishthis://testbed/corridor?state=kept&detail=standard'); await d.sleep(8000);
       await toMap(ctx);
       await choose('corridors');
-      for (const z of [11, 12.5]) { camera(z, MOUTH); await d.sleep(10_000); shot(`coast-z${z}`); }
+      await d.sleep(4000);                                       // the water's own framing done first
+      for (const z of [11, 12.5]) { camera(z, MOUTH); await d.sleep(3000); camera(z, MOUTH); await d.sleep(10_000); shot(`coast-z${z}`); }
       const line = d.logcatTag('ReactNativeJS').filter((l) => l.includes('"ground"')).pop();
       return line ? line.slice(line.indexOf('{')) : '(no ground line)';
       link('canifishthis://testbed/corridor?clear=1'); await d.sleep(2000);

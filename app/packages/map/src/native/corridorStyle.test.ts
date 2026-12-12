@@ -4,9 +4,10 @@ import { CORRIDOR_CLUSTER_MAX_ZOOM, CORRIDOR_DOT_ZOOM, CORRIDOR_MIN_ZOOM, corrid
 import { runtimeStyle } from "../runtime-style";
 import { resolveTheme } from "../style";
 import { PMTILES } from "../tile-access";
-import { snapBox, type CorridorGround } from "./corridorGround";
+import { snapBox } from "@app/core/corridor-ground";
+import type { CorridorGround } from "./corridorGround";
 import { CORRIDOR_DOT_SOURCE, CORRIDOR_GROUND_PREFIX, CORRIDOR_GROUND_SOURCE, CORRIDOR_LAYERS, KEPT_CASE_WIDTH, KEPT_WIDTH,
-         CORRIDOR_PLAIN_SOURCE, CORRIDOR_SOURCE, copyFilter, withCorridors } from "./corridorStyle";
+         CORRIDOR_PLAIN_SOURCE, CORRIDOR_SOURCE, boundedTiles, copyFilter, withCorridors } from "./corridorStyle";
 import nativeSrc from "./usePhoneStyle.ts?raw";
 
 const style = () => runtimeStyle({ atlas: "a", basemap: "b", outside: "o" } as never, "light", {}, PMTILES) as
@@ -59,6 +60,13 @@ describe("(T1411, option B) the corridors in a phone's style", () => {
     const s = withCorridors(style(), { drawn: [kept], plain: plainGround([kept]) }, "light", noReport, null);
     expect([s.layers.some((l) => l.id.startsWith(CORRIDOR_LAYERS.imagery) || l.id === CORRIDOR_LAYERS.plain),
             s.layers.some((l) => l.id === CORRIDOR_LAYERS.outline)]).toEqual([false, true]);
+  });
+
+  it("(T1541) a satellite read by a TileJSON url gets its tiles named, so the engine keeps it to its bounds; Esri's tiles stay", () => {
+    expect(boundedTiles({ type: "raster", url: "mapbox://mapbox.satellite", tileSize: 256, attribution: "x" }))
+      .toEqual({ type: "raster", tiles: ["mapbox://tiles/mapbox.satellite/{z}/{x}/{y}{ratio}.webp"], tileSize: 256, attribution: "x" });
+    const esri = { type: "raster", tiles: ["https://server.arcgisonline.com/t/{z}/{y}/{x}"], tileSize: 256 };
+    expect(boundedTiles(esri)).toBe(esri);
   });
 
   it("(T1541) a copy's filter: legacy stays legacy, an expression stays an expression, none is the source layer alone", () => {
