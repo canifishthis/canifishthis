@@ -28,13 +28,16 @@ lines at the archive's top zoom did not end on a phone, so no picture spot, no s
 parts saves the open part (`@app/core/corridor-save` `corridorScope`): only its sections are read, its box is framed, its
 km run from the part's lower end ("This part: 0 km to 25 km"). A water of one part (a creek, a lake) is as before.
 W46: each picture's place says "Finding the river on the map…" or why it could not be read; a live picture that errors
-or is not drawn in 15 s says so and is reported (`LivePicture`).
+or is not drawn in 30 s says so and is reported (`LivePicture`; on Android only the map's idle counts as drawn, review).
 
 Phone runs 6-10 (n1_pixel_mapbox) found two more. The lowest part was read over the whole river's box ("25 of 34 sections
 were not in the atlas tiles read"): now its own box (`lowBox`). The binding never sends `onDidFinishRenderingMapFully`,
 so drawn pictures were called failed: now map idle or a full frame. Pictures (run 10): `T1531-fraser-window.jpg` (the
 part framed, "This part: 0 km to 1.2 km", sizes, Download on), `T1501-layers-sheet.jpg` (Corridors chosen on a water's
 Map tab, the "Save <water> for offline" button under the choices), `T1531-fraser-spot-satellite-z16.jpg`.
+
+Review fixes: the picture's camera centre is one array per spot (a new one each render set the camera again, so a map
+might never come to rest); the lowest part open with no mouth placed runs its km away from the next part up.
 
 Why the Fraser pictures look flat tan: they DID load (the standard picture's map went idle at -121.92687, 50.68180).
 That spot is on the river line, mid-channel; at the pictures' zoom (16) the square is about 180 m across, and the Fraser

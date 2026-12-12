@@ -162,7 +162,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   // (T1531) and the open part: of a water of several parts the window works on it
   const corridorWater = useMemo(() => dv && dv.wholeBounds
     ? { item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, box: dv.wholeBounds,
-        selected: dv.selected, partBox: dv.partBox, lowBox: dv.lowBox, mouth: dv.mouthAt, at: map.at } : null, [dv, item, map.at]);
+        selected: dv.selected, partBox: dv.partBox, lowBox: dv.lowBox, upBox: dv.upBox, mouth: dv.mouthAt, at: map.at } : null, [dv, item, map.at]);
   const save = useCorridorSave(corridorWater, palette);
   const held = useHeldStep() !== null;   // (T1537) a held map has no download button
 

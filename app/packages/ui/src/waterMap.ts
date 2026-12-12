@@ -169,6 +169,8 @@ export interface WaterMapVM {
   readonly partBox: Bbox | null;
   /** (T1531) the lowest part's own box: a long water's mouth end, when the release does not place its mouth */
   readonly lowBox: Bbox | null;
+  /** (T1531 review) the next part up's own box: when the lowest part is open, its km run away from it */
+  readonly upBox: Bbox | null;
   /** (T1411) where the water's mouth is, [lon, lat] (`NavExit.at`): its satellite corridor's km are counted from it. Null:
    *  the release does not place it (a headwater, a lake, a release cut before T985) */
   readonly mouthAt: readonly [number, number] | null;
@@ -298,6 +300,7 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
     wholeBounds: groupBounds(g),
     partBox: partBounds(g, at),
     lowBox: partBounds(g, 0),
+    upBox: g.parts.length > 1 ? partBounds(g, 1) : null,
     mouthAt: g.exit?.at ?? null,
     partSids: g.parts.map((p) => p.sids),
     kind: partKind(g, at),

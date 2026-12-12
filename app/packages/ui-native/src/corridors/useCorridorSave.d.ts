@@ -29,6 +29,8 @@ export interface CorridorWater {
   readonly partBox: readonly [number, number, number, number] | null;
   /** the lowest part's own box (`WaterMapVM.lowBox`): where the mouth end is when `mouth` is null */
   readonly lowBox?: readonly [number, number, number, number] | null;
+  /** the next part up's own box (`WaterMapVM.upBox`): the lowest part open, its km run away from it */
+  readonly upBox?: readonly [number, number, number, number] | null;
   /** where its mouth is (`WaterMapVM.mouthAt`): the km are counted from it; null: not placed */
   readonly mouth: readonly [number, number] | null;
   readonly at: TileEndpoints;
