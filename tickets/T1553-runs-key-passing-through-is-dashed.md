@@ -1,0 +1,19 @@
+# T1553 — The Runs key's "Passing through" row shows the dash the map draws
+
+Status: OPEN — 0.12.1
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1553 | Runs key: the "Passing through" swatch is a dashed line like the stream on the map, not a plain colour | OPEN | — | build, both engines, pictures |
+
+Source: owner 2026-12-13 ~03:10 UTC (rc.2, internal), verbatim: "also for the runs key passing through just shows color not that it
+is dotted line instead."
+
+What is wrong: on the Runs map a stream with a run passing through is drawn DASHED in `color.run.pass` (T261:
+`layers.source.json`, "the streams take over at the handover with the dash"). The key (`core/src/mapKey.ts` `runs.rows`, state
+`pass`) draws a plain colour swatch, so the key does not say the line is dashed (rule: every key whole and true to the mark).
+Below the handover the watershed fill has no dash (a polygon cannot carry one): the row's swatch should show both, or the key
+should follow the zoom; default: the dashed line swatch (the shared `LegendRow` / `Swatch` line-with-dash form, as other dashed
+key rows draw it), and say in the proof which the field shows.
+
+Proof: web 1280 and phone 360, Runs tab above and below the handover, light / dark / cvd; `tools/system-text-labels.test.ts`.
