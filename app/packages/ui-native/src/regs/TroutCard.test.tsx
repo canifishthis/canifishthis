@@ -198,7 +198,7 @@ describe("(T810 O) the links and the presses", { timeout: 30_000 }, () => {
       const labelled = t.boxes.some((b) => b.kind === "keep" && !!b.label);
       const link = screen.getByTestId("trout-hatch");
       expect([link.textContent, !!link.closest("[data-testid='box-strip']"), !!link.closest("[data-testid='trout-kline']")], c.name)
-        .toEqual([t.hatchLink, labelled, !labelled]);
+        .toEqual(["How to tell a hatchery fish ›", labelled, !labelled]);
       if (labelled) { beside++; expect(link.parentElement!.contains(screen.getAllByTestId("keep-label")[0]!), c.name).toBe(true); }
       cleanup();
     }
