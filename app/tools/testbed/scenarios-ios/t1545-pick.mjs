@@ -44,8 +44,7 @@ export const t1545PickIos = {
       ctx.flow('tap-id', { ID: 'pick-save-row' }); await d.sleep(2500); shot('2-waiting');
       for (const p of [[50, 48], [50, 45], [48, 50], [52, 47]]) { await tapPct(p); if (shown()) break; }
       if (!shown()) throw new Error('no save window after taps on Mashiter Creek');
-      if (d.hasId('water-close')) throw new Error('a water card opened: the pick must open the save window only');
-      await windowUp(); shot('3-named-window');
+      await windowUp(); shot('3-named-window');   // a named water's window sits on its Map tab (T1540), so its page is behind it
       const head = words().find((w) => /^Save .* for offline/.test(w)) ?? '(no head)';
       await cancelWindow();
       return head;

@@ -85,12 +85,14 @@ export const t1545Pick = {
       shot('2-waiting');
       for (const p of ['50%,48%', '50%,45%', '48%,50%', '52%,47%']) { await tapTimed(p); if (windowShown()) break; }
       if (!windowShown()) throw new Error('no save window after taps on Mashiter Creek');
-      const card = ctx.hasId('water-close');   // a water card (the plain tap's) is on screen
-      if (card) throw new Error('a water card opened: the pick must open the save window only');
+      // a named water's window sits on that water's Map tab (T1540: the save is of the whole water), so its page is behind it:
+      // the check is that the window is up at once and is that water's, not that no page exists
+      const card = ctx.hasId('water-close');
+      if (!/Mashiter/.test(windowHead())) throw new Error(`the window is not Mashiter Creek's: ${windowHead()}`);
       await readWait(); shot('3-named-window');
       const head = windowHead();
       await cancelWindow();
-      return `water card: ${card}; ${head}; tap->window ${timed.window.at(-1)} ms, read ${timed.read.at(-1)} ms; MARKS ${marks()}`;
+      return `water page behind the window: ${card}; ${head}; tap->window ${timed.window.at(-1)} ms, read ${timed.read.at(-1)} ms; MARKS ${marks()}`;
     });
     await ctx.step('a stream with no name (browse map, z14): the tap opens its window on the map', async () => {
       await reset(14);
