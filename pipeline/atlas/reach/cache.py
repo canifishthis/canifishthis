@@ -262,5 +262,12 @@ from __future__ import annotations
 #:     `tributaries.border_mouths`, the curated list `waters/border_tributary_calls.json`: the Similkameen): a stream FWA
 #:     draws only to the border flows, for the walk, into its parent's piece at the place its code gives. No classify.py
 #:     outcome changed; the bump marks the binding diff. On top of 56.
-POLICY_VERSION = "57"
+#: 58: (T1474, owner 2026-12-09 maps and 2026-12-13 "find data issue") A WATER TOUCHING A REGION LINE IS NOT IN THE
+#:     REGION ACROSS IT: on a unit line (regions, MU groups) a creek's mouth crossing is not along the line
+#:     (`border.A_CROSSING_IS_NOT_ON_THE_LINE`; a piece that is its crossing takes the creek's units), a touch is not
+#:     along it (`border.A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE`: one stretch of 100 m or half the piece), and a channel takes
+#:     only the units beside it (`border.A_CHANNEL_TAKES_ONLY_THE_LINE_BESIDE_IT`, 50 m). The Cheslatta, Rainbow, Liard
+#:     channels, Contact Creek and a Region 2 tributary lose the neighbour region's base rules. Decided in the atlas, so
+#:     no classify.py outcome changed; the bump marks the binding diff. On top of 57.
+POLICY_VERSION = "58"
 

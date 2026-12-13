@@ -21,7 +21,7 @@ from __future__ import annotations
 # dataclasses.replace
 from pipeline.common.models.graph import node_with as replace
 from pathlib import Path
-from typing import Optional
+from typing import Mapping, Optional
 
 from shapely.geometry import Point
 from shapely.ops import unary_union
@@ -431,15 +431,43 @@ def write_river_units(graph: StreamGraph, out_dir) -> Path:
     return p
 
 
-def _river_units(graph: StreamGraph, field: str, keep) -> int:
+def _loop_pieces(graph: StreamGraph, loops: dict) -> dict[str, tuple[str, ...]]:
+    """{loop piece: every piece of its loop} — the loop pieces joined to it through other loop pieces (`loops`,
+    `river_loops`). Sorted."""
+    out: dict[str, tuple[str, ...]] = {}
+    for s in sorted(loops):
+        if s in out:
+            continue
+        comp, todo = {s}, [s]
+        while todo:
+            x = todo.pop()
+            for k in list(graph.up_adj.get(x, ())) + list(graph.down_adj.get(x, ())):
+                e = graph.edges[k]
+                for y in (e.from_node, e.to_node):
+                    if y in loops and y not in comp:
+                        comp.add(y)
+                        todo.append(y)
+        got = tuple(sorted(comp))
+        for x in got:
+            out[x] = got
+    return out
+
+
+def _river_units(graph: StreamGraph, field: str, keep, beside=None) -> int:
     """`A_CHANNEL_TAKES_ITS_RIVERS_UNITS` on one node field (`in_areas`): every loop piece gains the values
-    `keep` admits that all of its main-line pieces hold. Returns the number of values added."""
+    `keep` admits that all of its main-line pieces hold, and (T1474) that `beside(the loop's pieces, value)` admits
+    when given: a loop is the pieces leaving and rejoining the same main-line pieces. Returns the number of values
+    added."""
     if not A_CHANNEL_TAKES_ITS_RIVERS_UNITS:
         return 0
     n = 0
-    for nid, at in sorted(river_loops(graph).items()):
+    loops = river_loops(graph)
+    loop_of = _loop_pieces(graph, loops) if beside is not None else {}
+    for nid, at in sorted(loops.items()):
         held = [set(v for v in getattr(graph.nodes[a], field) if keep(v)) for a in at]
         common = set.intersection(*held) if held else set()
+        if beside is not None:
+            common = {v for v in common if beside(loop_of[nid], v)}
         node = graph.nodes[nid]
         more = tuple(sorted(common - set(getattr(node, field))))
         if more:
@@ -465,6 +493,50 @@ def _river_units(graph: StreamGraph, field: str, keep) -> int:
 #: MUs) as before.
 ALONG_A_LINE_IS_IN_BOTH_SIDES = True
 
+#: POLICY (T1474, owner 2026-12-09 maps and 2026-12-13 "find data issue"; the T1399 answer A read on a UNIT line: "west
+#: road straddling get bioth but one end touching ... only get one"). Since T1399 any 5 m along a region line counted as
+#: "on the line", so the 0.12.0 candidate gave waters lying in one region the neighbour region's base rules. Three
+#: readings of the edge rule for a UNIT line (`UNIT_LINE_LABELS`: regions and MU groups; a park keeps T1399's 5 m):
+#:
+#: A CROSSING IS NOT ON THE LINE. FWA draws a creek on across the river it enters (its mouth crossing, edge 1450,
+#: `coast.edge1450_tops`); where a unit line runs down that river the crossing lies on the line: the Cheslatta's 110 m
+#: on the 6 / 7A line, Contact Creek's 86 m on 6 / 7B, a Region 2 tributary's 119 m on 2 / 3. That is the receiving
+#: river's water. A piece's stretch along the line inside its crossing does not count, and a piece that IS its crossing,
+#: on the line, takes the units of the creek above it (the piece above on its blue line). False = the mutation pin.
+A_CROSSING_IS_NOT_ON_THE_LINE = True
+#: A TOUCH IS NOT ALONG A UNIT LINE. A boundary river runs along the line; the 7A line meeting the Rainbow for 7 m in
+#: the middle of a 22 km piece is a touch. Along a unit line = one stretch of at least `clean_cut.MIN_PIECE_M` (100 m,
+#: the length T1399 already reads as "a river drawn on the edge", `clean_cut.A_SHORT_MARK_SEEDS_NO_BAND`) or of half the
+#: piece. False = the mutation pin: any 5 m.
+A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE = True
+#: A CHANNEL TAKES ONLY THE LINE BESIDE IT. T1240's loop rule (`A_CHANNEL_TAKES_ITS_RIVERS_UNITS`) gave a channel every
+#: unit its river's pieces hold, wherever the river met the line: the Liard's two side channels, 5-13 km inside 7B,
+#: took Region 6 from the 13.5 km piece they leave, which runs 687 m along the line at its far end. A channel takes a
+#: unit of its river only when it lies within `clean_cut.EDGE_M` (50 m) of that unit: the Campbell's channel below
+#: Ladore Dam, beside the line, still does. False = the mutation pin.
+A_CHANNEL_TAKES_ONLY_THE_LINE_BESIDE_IT = True
+
+
+def is_unit_line(area_id: str) -> bool:
+    """Is `area_id` a unit line (a region or an MU group: `UNIT_LINE_LABELS`)?"""
+    return str(area_id).startswith(UNIT_LINE_LABELS)
+
+
+def crossing_m(node, crossings: Mapping[str, float] | None) -> float:
+    """(T1474) How much of a stream piece, from its lower end, lies in its blue line's mouth crossing (`crossings`:
+    {blk: the crossing's top measure}, `coast.edge1450_tops`). RAISES when the piece carries a crossing (edge 1450) and
+    no crossings were given: a build that forgot them would read every crossing on a line as a boundary river."""
+    from pipeline.common.fwa_edge_types import WATER_CROSSING
+    if crossings is None:
+        if WATER_CROSSING in (node.edge_types or ()):
+            raise ValueError(f"border: {node.node_id} carries a water crossing (edge {WATER_CROSSING}) but no "
+                             "crossings were given (`mark_inside_areas(crossings=coast.edge1450_tops(fids))`)")
+        return 0.0
+    top = crossings.get(str(node.blk))
+    if top is None or node.down_m >= top:
+        return 0.0
+    return min(top, node.up_m) - node.down_m
+
 
 def _lineal(g) -> bool:
     return g.geom_type in ("LineString", "MultiLineString")
@@ -485,22 +557,28 @@ def _near_the_line(tree, poly) -> dict[int, list]:
     return out
 
 
-def _edge_member(g, poly, chunks, holds) -> bool:
+def _edge_member(g, poly, chunks, holds, skip_m: float = 0.0, along_m: float = 0.0) -> bool:
     """`ALONG_A_LINE_IS_IN_BOTH_SIDES` for a line `g` not lying in `poly` (prepared), whose edge near it is `chunks`:
     on the edge (`clean_cut.on_edge`), lying wholly in the edge zone and longer than twice it, or `holds(length
     inside beyond the edge zone)`. A part of `g` beyond the zone
-    lies wholly on one side (it is more than the zone from the edge), so one point of it says which."""
+    lies wholly on one side (it is more than the zone from the edge), so one point of it says which.
+
+    T1474, for a unit line: `skip_m`, the piece's first metres that are its mouth crossing, are no water along the line
+    (`A_CROSSING_IS_NOT_ON_THE_LINE`); `along_m`, one stretch along the line must be this long
+    (`A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE`)."""
     from shapely.geometry import MultiLineString
 
-    from pipeline.atlas.splits.clean_cut import edge_zone, on_edge
+    from pipeline.atlas.splits.clean_cut import DIP_M, edge_zone, on_edge
     from pipeline.common.tolerances import AREA_ON_EDGE_M
     zone = edge_zone(MultiLineString(chunks))
-    if on_edge(g, zone):
+    marks = [(max(a, skip_m), b) for a, b in on_edge(g, zone)]
+    if any(b - a >= max(DIP_M, along_m) for a, b in marks):
         return True
     # A SHORT PIECE ON THE LINE (T1399 review): a piece under the mark lying WHOLLY within the zone flipped side with
     # 1 mm. Longer than twice the zone, it cannot be a crossing (a line across stays in the zone no longer than that):
-    # it lies on the line, in both sides, whatever its length. A 1.8 m piece across the line is not.
-    if g.length > 2.0 * AREA_ON_EDGE_M and zone.covers(g):
+    # it lies on the line, in both sides, whatever its length. A 1.8 m piece across the line is not. (T1474: its mouth
+    # crossing is not counted in that length.)
+    if g.length - skip_m > 2.0 * AREA_ON_EDGE_M and zone.covers(g):
         return True
     rest = g.difference(zone)
     beyond = sum(p.length for p in (rest.geoms if hasattr(rest, "geoms") else [rest])
@@ -510,7 +588,7 @@ def _edge_member(g, poly, chunks, holds) -> bool:
 
 def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
                       extra: dict | None = None, cutter: dict | None = None,
-                      straddlers: list | None = None) -> int:
+                      straddlers: list | None = None, crossings: Mapping[str, float] | None = None) -> int:
     """Batch membership: flag ``in_areas`` for every water piece that lies inside — or reaches into —
     each polygon, using ONE STRtree over the piece geometries. Returns the number of flags added.
 
@@ -550,6 +628,11 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
     them. A first_last area keeps the overlap test (both sides). A piece that straddles an interval end means a cut the cutter asked for did not happen; it
     is not flagged, it is appended to `straddlers` (area, node id) for the build's gate to refuse.
     Lakes and wetlands are never cut and keep the outline test.
+
+    UNIT LINES (T1474, regions and MU groups): `crossings` ({blk: top of its mouth crossing}, `coast.edge1450_tops`)
+    keeps a creek's crossing off the line (`A_CROSSING_IS_NOT_ON_THE_LINE`), a touch is not water along the line
+    (`A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE`), and a channel takes only the units beside it
+    (`A_CHANNEL_TAKES_ONLY_THE_LINE_BESIDE_IT`). None = no crossing known: RAISES on a piece carrying one (`crossing_m`).
     """
     import shapely
     from shapely.strtree import STRtree
@@ -593,7 +676,14 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
             got.append(name)
         return 1
 
-    from pipeline.atlas.splits.clean_cut import SAME_PLACE_M
+    from pipeline.atlas.splits.clean_cut import MIN_PIECE_M, SAME_PLACE_M
+    from pipeline.common.tolerances import AT_CUT_M
+
+    # (T1474) the pieces that ARE their mouth crossing, lying on a unit line: (index, unit), given the units of the
+    # creek above them once the polygon loop is done
+    on_line_crossings: list[tuple[int, str]] = []
+    # (T1474) {piece: regions} a region line reached only by T1399's 5 m: kept by a piece no region holds otherwise
+    touched: dict[str, list[str]] = {}
 
     for name, poly in polys_by_name.items():
         if poly is None or poly.is_empty:
@@ -628,19 +718,46 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
         if tree is None:
             continue
         inside = set(tree.query(poly, predicate="covers"))
+        unit = is_unit_line(name)
+        near = _near_the_line(tree, poly) if ALONG_A_LINE_IS_IN_BOTH_SIDES else {}
+        skip: dict[int, float] = {}
+        if unit and ALONG_A_LINE_IS_IN_BOTH_SIDES:
+            from shapely.geometry import MultiLineString
+
+            from pipeline.atlas.splits.clean_cut import edge_zone
+            for i in sorted(near):
+                node = graph.nodes[nids[i]]
+                if i in outline or node.kind != NodeKind.stream or not _lineal(gs[i]):
+                    continue
+                c = crossing_m(node, crossings) if A_CROSSING_IS_NOT_ON_THE_LINE else 0.0
+                if c <= 0:
+                    continue
+                # FWA's crossing top and the piece's cut differ by millimetres (Contact Creek: 86.790 / 86.795)
+                if c >= node.up_m - node.down_m - AT_CUT_M and edge_zone(MultiLineString(near[i])).covers(gs[i]):
+                    on_line_crossings.append((i, name))      # the piece is its crossing, on the line: not by polygon
+                    inside.discard(i)
+                    near.pop(i)
+                    continue
+                skip[i] = c
         for i in inside:
             n += _flag_later(nids[i], name)
         edge: dict = {}
         if ALONG_A_LINE_IS_IN_BOTH_SIDES:
             # a stream piece by the one edge rule (T1399): along the line = both sides, a touch at its end = its own
             shapely.prepare(poly)
-            edge = {i: ch for i, ch in _near_the_line(tree, poly).items()
+            edge = {i: ch for i, ch in near.items()
                     if i not in inside and i not in outline and _lineal(gs[i])}
             for i in sorted(edge):
-                if _edge_member(gs[i], poly, edge[i], lambda m: _regions.holds(name, m, _AREA_MIN_OVERLAP_M)):
+                along = (min(MIN_PIECE_M, 0.5 * (gs[i].length - skip.get(i, 0.0)))
+                         if unit and A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE else 0.0)
+                holds = (lambda m: _regions.holds(name, m, _AREA_MIN_OVERLAP_M))
+                if _edge_member(gs[i], poly, edge[i], holds, skip_m=skip.get(i, 0.0), along_m=along):
                     n += _flag_later(nids[i], name)
+                elif _regions.is_region(name) and (along or skip.get(i)) and _edge_member(gs[i], poly, edge[i], holds):
+                    touched.setdefault(nids[i], []).append(name)
+        held_back = {i for i, nm in on_line_crossings if nm == name}
         for i in tree.query(poly, predicate="intersects"):
-            if i in inside or i in edge:
+            if i in inside or i in edge or i in held_back:
                 continue
             if ALONG_A_LINE_IS_IN_BOTH_SIDES and i not in outline and _lineal(gs[i]):
                 raise RuntimeError(f"border.mark_inside_areas: {nids[i]} reaches {name} but no edge chunk lies near it "
@@ -656,10 +773,49 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
     for nid, names in pending.items():
         node = graph.nodes[nid]
         graph.nodes[nid] = replace(node, in_areas=node.in_areas + tuple(names))
+    # T1474: a crossing on a unit line takes that unit when the creek above it holds it
+    n += _crossings_take_the_creeks_units(graph, [(nids[i], nm) for i, nm in on_line_crossings], _flag)
+    # T1474: a piece in B.C. whose only region was a touch keeps it (a line along B.C.'s border, which no region is
+    # across: never "outside B.C." for it)
+    for nid, names in sorted(touched.items()):
+        node = graph.nodes[nid]
+        if not node.out_of_bc and not any(_regions.is_region(a) for a in node.in_areas):
+            for name in names:
+                n += _flag(nid, name)
     # T1520: a stream piece inside B.C. that no region holds goes to the region holding most of it
     n += _claim_unheld_pieces(graph, nids, gs, polys_by_name, _flag)
-    # T1240: a loop of a river on a unit line is in both units (`A_CHANNEL_TAKES_ITS_RIVERS_UNITS`)
-    return n + _river_units(graph, "in_areas", lambda v: str(v).startswith(UNIT_LINE_LABELS))
+    # T1240: a loop of a river on a unit line is in both units (`A_CHANNEL_TAKES_ITS_RIVERS_UNITS`); T1474: only the
+    # units beside the loop (`A_CHANNEL_TAKES_ONLY_THE_LINE_BESIDE_IT`)
+    return n + _river_units(graph, "in_areas", is_unit_line,
+                            beside=_beside(dict(zip(nids, gs)), polys_by_name)
+                            if A_CHANNEL_TAKES_ONLY_THE_LINE_BESIDE_IT else None)
+
+
+def _crossings_take_the_creeks_units(graph: StreamGraph, pieces: list[tuple[str, str]], flag) -> int:
+    """(T1474, `A_CROSSING_IS_NOT_ON_THE_LINE`) each (crossing piece, unit) the polygon loop held back: flagged in the
+    unit when the piece above it on its blue line (the creek reaching the shore) holds it. A crossing with no piece above
+    holds nothing here; `_claim_unheld_pieces` then gives it the region holding most of it."""
+    n = 0
+    for nid, name in sorted(pieces):
+        node = graph.nodes[nid]
+        above = [graph.edges[k].from_node for k in graph.up_adj.get(nid, ())]
+        above = [a for a in above if graph.nodes[a].blk == node.blk and abs(graph.nodes[a].down_m - node.up_m) < 1.0]
+        if any(name in graph.nodes[a].in_areas for a in above):
+            n += flag(nid, name)
+    return n
+
+
+def _beside(geom_of: dict, polys_by_name: dict):
+    """(T1474) `beside(loop pieces, unit)`: does any piece of the loop lie within `clean_cut.EDGE_M` of the unit's
+    polygon? A loop with no geometry lies beside nothing."""
+    from pipeline.atlas.splits.clean_cut import EDGE_M
+
+    def beside(pieces, name) -> bool:
+        poly = polys_by_name.get(name)
+        if poly is None or poly.is_empty:
+            return False
+        return any(geom_of[p].distance(poly) <= EDGE_M for p in pieces if p in geom_of)
+    return beside
 
 
 def _claim_unheld_pieces(graph: StreamGraph, nids: list, gs: list, polys_by_name: dict, flag) -> int:

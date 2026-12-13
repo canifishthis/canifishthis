@@ -1691,7 +1691,7 @@ def mark_membership(b: _Build) -> None:
     """MEMBERSHIP + GATES: area membership, the sliver gate (asserts only), the close-pair report,
     management units, then the reach-qualified name variants (they wait for the cuts).
 
-    Reads: args, bbox, graph, geoms, wb_polys, catalog_polys, area_defs, clean_inside,
+    Reads: args, bbox, graph, geoms, fids (T1474: the mouth crossings), wb_polys, catalog_polys, area_defs, clean_inside,
     _short_before_cuts, _nv_reach. Writes: wbk_polys, area_gate (the gate's child, joined before `write_graph`)."""
     args, bbox, graph, geoms, wb_polys, catalog_polys, area_defs, clean_inside, _short_before_cuts, _nv_reach = b.args, b.bbox, b.graph, b.geoms, b.wb_polys, b.catalog_polys, b.area_defs, b.clean_inside, b._short_before_cuts, b._nv_reach
     _tick = b.tick
@@ -1728,9 +1728,11 @@ def mark_membership(b: _Build) -> None:
         # geometry is the under-lake route through it, which is the wrong shape to test a
         # polygon against. Its actual outline is here.
         _straddlers: list = []
+        from pipeline.atlas.splits.coast import edge1450_tops
+        # T1474: each blue line's mouth crossing, which a unit line running down the river it enters is not along
         _flags = mark_inside_areas(graph, geoms, _polys,
                                    extra={f"lake:{w}": pl for w, pl in wbk_polys.items()},
-                                   cutter=clean_inside, straddlers=_straddlers)
+                                   cutter=clean_inside, straddlers=_straddlers, crossings=edge1450_tops(b.fids))
         print(f"  area membership: {_flags} flag(s) across {len(_polys)} area(s) "
               f"({len(wbk_polys)} minted waterbody polygon(s) included; {len(clean_inside)} "
               f"cut area(s) stamped by their cutter)")

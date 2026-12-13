@@ -222,6 +222,10 @@ UP_ADJ_READERS = {
     ("pipeline/atlas/graph/leaf_prune.py", "prunable"): "prune: leaf test",
     ("pipeline/atlas/splits/border.py", "river_loops"):
         "T1240: a loop's own pieces and the main-line pieces it leaves and rejoins, one level, for its unit lines",
+    ("pipeline/atlas/splits/border.py", "_loop_pieces"):
+        "T1474: the pieces of one loop, joined through loop pieces only (never past `river_loops`' answer)",
+    ("pipeline/atlas/splits/border.py", "_crossings_take_the_creeks_units"):
+        "T1474: the piece directly above a mouth crossing on its own blue line, one level, for its unit lines",
     ("pipeline/atlas/graph/nests.py", "nest_ports"): "a nest's ports, one level",
     ("pipeline/atlas/graph/prune.py", "loop_nodes"): "mainstem loop detection",
     ("pipeline/atlas/graph/prune.py", "prune_mainstem_loops"): "rebuilds the adjacency",
