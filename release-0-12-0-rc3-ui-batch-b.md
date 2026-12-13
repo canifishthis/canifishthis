@@ -46,3 +46,8 @@ Owner questions to ask in ONE dialog batch (pictures in chat just before):
  1. T1554 shade A/B/C/D(/E).  2. T1551 Q1 sturgeon line A/B/C/D.  3. T1551 Q2 salmon/steelhead stamp lines: A yes (needs Python lines in pipeline/deliver/answers/stamps.py) / B Today.
  4. T1550 drop "Who says so" on Gear/Method even though the sheet carries who made each rule, waters, rule titles + exact words? (and the same on other tabs?)  5. T1556 timing: A 0.35 s lit hold / B open at once / C lit, shown on Back.
 After answers: write each into the ticket's ## Owner line, delete the option switches (stampLook.ts, headerLook.ts), then `scripts/before_pr.sh --enqueue` from each PR head (clean). #875 and #876 have no open look question except T1556 timing; they may enqueue once proof is in (T1555/T1557/T1553/T1548 are the owner's named looks).
+
+## Update 2026-12-13 00:15 MST (handover)
+- #873 (A) at 91beb318a: check green (laneA/check-A9.log), review nit fixed. Phone shots FAILED under load 50-126 (4 lanes + other chats running phones at once). Committed scenarios: app/tools/testbed/scenarios/lane-a-regs.mjs, scenarios-ios/lane-a-regs-ios.mjs; job scripts laneA/android-job.sh, laneA/ios-job2.sh. Only Android "before" exists. Scratch worktree ~/dev/personal/wt-b-before can be removed.
+- Lesson: four lanes driving emulators/simulators at once (plus other chats) overloads the Mac and each run fails the others. Run the remaining phone proof ONE job at a time, after B/C/D's current jobs end.
+- In flight at handover: laneB-ios6 / laneB-check2 (B), C's iOS run, laneD-ios-f then laneD-ios-g (D: last iOS tries; logs laneD/ios-f.log, ios-g.log). Lane agents may hand back; the new chat restarts or finishes their steps itself.
