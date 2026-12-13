@@ -32,7 +32,7 @@ export const factsOpen = {
       while (Date.now() < end) {
         const ev = lines();
         if (ev.some((e) => e.ev === 'render') && !seenAt) seenAt = Date.now();
-        if (ev.some((e) => e.ev === 'map drawn') || (seenAt && Date.now() - seenAt > 12_000)) break;
+        if (ev.some((e) => e.ev === 'map drawn' || e.ev === 'window idle') || (seenAt && Date.now() - seenAt > 12_000)) break;
         await d.sleep(400);
       }
       await ctx.timer(3000, 'the page and its map settle before the log is read');
@@ -43,7 +43,7 @@ export const factsOpen = {
       const shownAt = parse(js, 'shown')[0]?.wall;
       return { what, rendered: z !== undefined, sheet: rel('sheet'), store: rel('store'), section: rel('section'), facts: rel('facts'), lakes: rel('lakes'),
                box: rel('box'), pinned: rel('pinned'), mapMounted: rel('map mounted'), mapStyle: rel('map style'), mapFrame: rel('map frame'),
-               mapIdle: rel('map idle'), mapDrawn: rel('map drawn'), paneShown: shownAt && z !== undefined ? Math.round(shownAt - z) : null,
+               mapIdle: rel('map idle'), windowAsk: rel('window ask'), windowFit: rel('window fit'), windowIdle: rel('window idle'), mapDrawn: rel('map drawn'), paneShown: shownAt && z !== undefined ? Math.round(shownAt - z) : null,
                work: js.split('\n').filter((l) => l.includes('[work] ')).map((l) => l.slice(l.indexOf('[work] ') + 7).trim()).filter((w) => !/colour|phone style/.test(w)),
                hold: parse(js, 'hold').map((h) => h.how) };
     }

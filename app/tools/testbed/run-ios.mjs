@@ -55,6 +55,7 @@ import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
 import { corridorRingsPanIos } from './scenarios-ios/corridor-rings-pan.mjs';
 import { mapBottomIos } from './scenarios-ios/map-bottom.mjs';
 import { storeShotsIos } from './scenarios-ios/store-shots.mjs';
+import { factsWindowIos } from './scenarios-ios/facts-window.mjs';
 
 process.env.TESTBED_PLATFORM = 'ios';
 const HERE = path.dirname(new URL(import.meta.url).pathname);
@@ -718,6 +719,7 @@ const SCENARIOS = [
   spotZoomIos,
   // (T1419) the Info tab's small map pans, the page scrolls outside it
   infoPanIos,
+  factsWindowIos,   // (T1506) the Facts card over the kept browse map
   // (T1411) a saved satellite corridor's outline and key rows (Mapbox)
   corridorsIos,
   // (T1411 PR 2) saving a corridor: the window, the download, Offline maps, a restart, Remove (Mapbox)

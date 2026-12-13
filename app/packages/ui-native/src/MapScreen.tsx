@@ -25,8 +25,8 @@ import type { Palette } from "./theme";
 
 export function MapScreen({ at, palette, theme, view, modes, groups, hide, show, camera,
                             onLayers, onLongPress, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onMoved, onMapPoint,
-                            highlight, inSeason, marker, pins, status, standing, lakes, salmon, method, issue, halves, runs, gauges, onVisible, onDepthFine, onError,
-                            fit, basemap, onImageryError, corridors, stretch, water, waterLine, selection, focus, near, marks, onPressMark, spots,
+                            highlight, veil, inSeason, marker, pins, status, standing, lakes, salmon, method, issue, halves, runs, gauges, onVisible, onDepthFine, onError,
+                            fit, basemap, onImageryError, corridors, stretch, info, lockTo, creditsWindow, water, waterLine, selection, focus, near, marks, onPressMark, spots,
                             insetTop = 0, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, corner, cornerButton, me = null, developer, onDrawn, lookKey, onLookDrawn, compact = false }: {
   at: TileEndpoints; palette: Palette; theme: string; view: string;
   /** (T1537) a small map (the water page's Map view): while the map is held it says only "paused" (`PausedMap` `compact`) */
@@ -52,6 +52,8 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   onMapPoint?: (lat: number, lon: number) => void;
   /** Feature ids to draw as selected. */
   highlight?: readonly SectionKey[];
+  /** (T1506) the Facts window: the lake lit, the rest veiled (MapProps.veil) */
+  veil?: boolean;
   /** (T518) the sections an in-season change covers, outlined (MapProps.inSeason). */
   inSeason?: readonly SectionKey[];
   /** The rest of the selected part's water (P15) — see MapProps.water. */
@@ -106,6 +108,8 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   corridors?: MapProps["corridors"];
   /** (T1411) the stretch of a river being chosen to save, its rings dragged on the map — see MapProps.stretch. */
   stretch?: MapProps["stretch"];
+  /** (T1506) the Facts window's marks and lock on the browse map (`shell/factsWindow.ts`) */
+  info?: MapProps["info"]; lockTo?: MapProps["lockTo"]; creditsWindow?: boolean;
   /** An imagery tile failed (satellite is online-only) — see MapProps.onImageryError. */
   onImageryError?: MapProps["onImageryError"];
   /** (T48) Marked points with their own colour — a searched town's pin, in the town's colour. See MapProps.pins. */
@@ -152,11 +156,11 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
       {held ? <PausedMap palette={palette} step={held} compact={compact} /> : <Map at={at} theme={theme} me={me ? { on: me.on, fix: me.fix, following: me.following, centre: me.centre, zoom: me.zoom, onRelease: me.release } : null} view={view} modes={modes} groups={groups} hide={hide} show={show}
            initial={camera}
            onPressFeature={onPressFeature} onPressStart={onPressStart} onPressObstacle={onPressObstacle} onPressNotFishing={onPressNotFishing} onPressGauge={onPressGauge} onMoved={onMoved} onMapPoint={onMapPoint} onLongPress={onLongPress}
-           highlight={highlight} inSeason={inSeason} pins={pins} spots={spots} insetTop={insetTop} cornerHeight={cornerHeight} cornerButton={cornerButton} insetBottom={insetBottom} creditsBottom={creditsBottom} insetLeft={insetLeft}
+           highlight={highlight} veil={veil} inSeason={inSeason} pins={pins} spots={spots} insetTop={insetTop} cornerHeight={cornerHeight} cornerButton={cornerButton} insetBottom={insetBottom} creditsBottom={creditsBottom} insetLeft={insetLeft}
            zoomButtons={zoomButtons} onOpenLink={openLink} useBackLayer={useBackLayer} modalBack={ModalBack} water={water} waterLine={waterLine} selection={selection} focus={focus} near={near} marks={marks} onPressMark={onPressMark} marker={marker} status={status} standing={standing} lakes={lakes} salmon={salmon} method={method} issue={issue} halves={halves} runs={runs}
            gauges={gauges}
            onVisible={onVisible} onDepthFine={onDepthFine} onError={onError ?? mapError} fit={fit} basemap={basemap} onImageryError={onImageryError} corridors={corridors} stretch={stretch}
-           onRegion={onRegion} onDrawn={onDrawn} lookKey={lookKey} onLookDrawn={onLookDrawn} onOpenLab={LAB_ON && developer ? () => setDevOpen(true) : undefined} />}
+           info={info} lockTo={lockTo} creditsWindow={creditsWindow} onRegion={onRegion} onDrawn={onDrawn} lookKey={lookKey} onLookDrawn={onLookDrawn} onOpenLab={LAB_ON && developer ? () => setDevOpen(true) : undefined} />}
       {LAB_ON && developer && (
         <DeveloperModal open={devOpen} theme={theme} palette={palette} info={developer.info} release={developer.release}
                         onClose={() => setDevOpen(false)} />
@@ -180,7 +184,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
                                           gap: MAP_GEOMETRY.cornerGap, alignItems: "flex-start" }} pointerEvents="box-none"
             onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setCornerHeight(h); tellTop?.("corner", h); }}>
       {/* (T213) the Map tab's day, the same strip in the same corner (`MapDayStrip`) */}
-      {corner}
+      {creditsWindow ? null : corner}
       </View>
 
       {/*
@@ -188,7 +192,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
         right, under MapLibre's zoom stack (`MapRail`). Layers alone since T48: Spots is a bottom-bar tab again.
       */}
       {/* (T1537) a held map has no Layers or locate to press */}
-      {!held && <MapRail palette={palette} me={me} onLayers={onLayers} top={insetTop} />}
+      {!held && !creditsWindow && <MapRail palette={palette} me={me} onLayers={onLayers} top={insetTop} />}
     </View>
   );
 }
