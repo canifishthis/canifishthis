@@ -22,4 +22,4 @@ gauge. If a reader picks another gauge, the section either follows it or says it
 proposal). Size: S-M.
 
 ## Owner
-- [ ] 2026-12-13 — Fix in rc.3 (before prod), or after?
+- [x] 2026-12-13 — Fix in rc.3, or after? → "Fix in 0.12 rc3 but  this is on the river card not the gauge card? River card should have all applicable gauges and you could switch between forecasts on a gauge? Maybe in the app we should remove the gauge cards themselves? And only have the river conditions card? Idk they feel disconnected" (2026-12-13). Build: the fix below in rc.3; the gauge-card question comes back as a proposal (AGENTS 34d).
