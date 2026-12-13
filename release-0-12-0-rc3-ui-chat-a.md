@@ -1,4 +1,4 @@
-# 0.12.0-rc.3 UI, chat A — restart page 4 (2026-12-13 01:10)
+# 0.12.0-rc.3 UI, chat A — restart page 5 (2026-12-13 09:50)
 
 Release: next internal build v0.12.0-rc.3 (0.12.0 never went to prod; prod is the owner's). "0.12.1" tickets ride in it.
 Chat B (other chat) owns T1548, T1550-T1558: page release-0-12-0-rc3-ui-batch-b.md. Don't touch its work.
@@ -35,6 +35,16 @@ OFF pictures + table and ask (ship the window / keep today's map / other).
 4.3 s, memory 472 vs 520 MB; credits become an "i" button in the window). Next: make it the phone's only Facts-map path (switch
 gone, the second-map Facts path on phone removed), check, Pixel + iPhone proof, PR. check6 on 36049e2b7: rc=0. Answer in the ticket (7f9cf5ecd).
 Ship lane (ui, Sonnet) started ~01:45 in wt-t1506: switch removed, check7, Pixel n1_pixel_b + iPhone; report → scratchpad 966698918735/T1506-lane-report.md.
+
+## Status 12-13 09:50 (chat A, session 966698918735; lane reports in its scratchpad: T1545-lane-report.md, T1506-lane-report.md)
+- T1545 (wt-t1545): offer/card removed (38721d4d7, 40489c6cb, 04ee59dde), check rc=0, Pixel 8/8. Owner ~09:40 on named vs
+  unnamed: "I like original more and we should have unnamed streams be the same as original..." (ticket bf387b259) → named stays
+  on its water page's Map tab; unnamed must open its own page + window there too (not the browse map). Lane reworking; it STOPS
+  and asks if the unnamed page has no map and adding one is a real feature. iOS not proven (Maestro driver failed under load).
+- T1506 (wt-t1506): switch gone, window is the phone's one path over a kept browse map (ca70dbd24, 09015542f); no-map cards keep
+  their MiniMap; check8 rc=0; Pixel facts-window rc=0 (scratchpad pixel-shots/). Lane running facts-nomap + iPhone now.
+- iOS jobs share ONE simulator and broke each other overnight: only one lane on the iPhone at a time (T1506 first, then T1545).
+- Then for each: one Sonnet review round, push, gh pr create, scripts/before_pr.sh --enqueue. T1549 after T1545 merges.
 
 ## Waiting on the owner
 rc.2 device checks (~15 tickets: T1485-T1487, T1494-T1496, T1499, T1512-T1514, T1536). Tile rebuild items T1443/T1445/T1469.
