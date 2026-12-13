@@ -1,0 +1,21 @@
+# 0.12.0-rc.3 UI batch B — restart page (split from the T1545 chat, 2026-12-13)
+
+Release: next internal build is v0.12.0-rc.3 (0.12.0 never went to prod; prod is the owner's). Tickets say "0.12.1": same build.
+
+This chat owns (all filed, all OPEN, owner asks from rc.2 on his Pixel):
+- T1550 Gear/Method: drop "Who says so ›" (tabSources.ts)
+- T1551 sturgeon licence line sits under its fish; salmon/steelhead lines = question for the owner
+- T1552 "How to tell hatchery" next to the "Hatchery only" box (GroupCard.tsx, words.ts HOW_TELL)
+- T1553 Runs key "Passing through" shows the dash (core/src/mapKey.ts runs.rows)
+- T1554 sticky card header shade (options A-D in the ticket; recommended A); owner said again 12-13 it is still hard to tell (see T1558)
+- T1555 Facts map key card: small icons, no overlap
+- T1556 gauge tap highlights its water (same selection path)
+- T1557 Fish seen here rows open the Rules species sheet (same SheetHost / page.sheet, no copy)
+- T1558 chip-row chevron on the chips' line (phone)
+- T1548 Corridors layer streams use the Satellite T923 paint (phone only; corridors never on web)
+
+The T1545 chat keeps: T1545 (pick → tap card, wt-t1545), T1549 (download progress in the save window: same files), T1506 step 2,
+#864 (T1546/T1547). Do not touch ui-native/src/corridors/* or Shell/BrowseHost reachSave.
+
+Owner answers still open (ask by dialog with pictures from the real screen, AGENTS 34d): T1554 look, T1551 salmon/steelhead,
+any new look T1555/T1558 need beyond matching the existing key / web.
