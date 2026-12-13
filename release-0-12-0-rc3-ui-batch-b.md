@@ -30,5 +30,7 @@ Owner questions to batch: T1554 A-D, T1551 Q1 A-D + Q2 A/B, T1550 "same on other
 State:
 - A: PR #873 (T1552 built; T1551 Q1 A-D switch `globalThis.__STAMP_LOOK`, A ships; Q2 not built: stamps need Python lines; T1550 HELD: sheet shows who made each rule, waters, rule titles: ask owner). Sent back for real-device shots + full check re-run. Needs Opus review (W69) then enqueue after owner picks.
 - B: PR #874 (T1558 built, last chip truncates; T1554 A-D switch `?hdr=` / EXPO_PUBLIC_HEADER_LOOK, A ships). Sent back: dark options invisible, no content under header in shots, no real-device shots.
-- C, D: running.
+- C: PR #875 (T1557 via SheetHost/page.sheet in info/FishSeen.tsx + useFishSheets.ts; T1555 icons 0.7 of map image). Check green. Sent back for real-device shots.
+- D: PR #876 (T1553 dashed swatch; T1556 gauge lights own water by item_id via pressCueStore, 0.35 s hold before page = NEW owner question A hold / B at once / C lit on Back; T1548 Look.waterGround, keys follow). Pixel_b shots done; sent back for iOS + T1548 Today.
+- Review round: one Opus reviewer on #873 + #876 T1556 (running). #874/#875 self-check + gate only (W69).
 Not yet asked: all owner questions (batch once A/B pictures are real-device).
