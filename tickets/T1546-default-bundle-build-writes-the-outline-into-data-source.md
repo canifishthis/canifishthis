@@ -1,10 +1,10 @@
 # T1546 — A default bundle build wrote the B.C. outline into data/source
 
-Status: IN REVIEW — fix built and tested; left: merge
+Status: DONE — 16baf078b; left: nothing
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1546 | A default bundle build wrote `bc_boundary.geojson` (and its exact cache) into `data/source/`; the promote then counted the untracked file as moved | IN REVIEW | — | merge |
+| T1546 | A default bundle build wrote `bc_boundary.geojson` (and its exact cache) into `data/source/`; the promote then counted the untracked file as moved | DONE | 16baf078b | — |
 
 Source: v0.12.0-rc.2 promote (2026-12-12). `tests_still_good` refused because `data/source/bc_boundary.geojson` was
 untracked. The owner deleted it ("it is not needed"); the release's follows wrote it again (13:53). Owner asked

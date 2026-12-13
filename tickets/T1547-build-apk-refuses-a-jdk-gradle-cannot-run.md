@@ -1,10 +1,10 @@
 # T1547 — build-apk.sh runs Gradle on whatever JAVA_HOME says
 
-Status: IN REVIEW — fix built and tested; left: merge
+Status: DONE — 16baf078b; left: nothing
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1547 | A JAVA_HOME Gradle cannot run (Temurin 27) gives way to Android Studio's JDK with a clear line; neither runs -> the precheck refuses | IN REVIEW | — | merge |
+| T1547 | A JAVA_HOME Gradle cannot run (Temurin 27) gives way to Android Studio's JDK with a clear line; neither runs -> the precheck refuses | DONE | 16baf078b | — |
 
 Source: v0.12.0-rc.2 Android build (2026-12-12): `~/.zshrc` set `JAVA_HOME` to Temurin 27 and Gradle 9.4.1 stopped with
 "Unsupported class file major version 71". Built by hand with `JAVA_HOME` = Android Studio's JDK (Java 25). The owner
