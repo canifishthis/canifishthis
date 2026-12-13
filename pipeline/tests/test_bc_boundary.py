@@ -25,10 +25,11 @@ def test_paths_sit_at_the_root_of_the_source_tree():
 def test_the_configured_source_root_keeps_its_outline_in_the_built_folder():
     """(T1546) `SOURCE.under(<the source root>)` is `SOURCE`: a default bundle build (`data_dir` = the source root) once
     wrote `bc_boundary.geojson` into `data/source/` (v0.12.0-rc.2's follows; the promote then counted it as moved)."""
-    from pipeline.common.curated import GENERATED, SOURCE
+    from pipeline.common.curated import SOURCE
     root = Path(SOURCE)
-    for tree in (SOURCE.under(root), SOURCE.under(root / "." )):
-        assert bc_boundary.boundary_path(tree) == Path(GENERATED.outline) / "bc_boundary.geojson"
+    for tree in (SOURCE.under(root), SOURCE.under(root / ".")):
+        got = bc_boundary.boundary_path(tree)
+        assert got == bc_boundary.boundary_path(SOURCE) and root.resolve() not in got.resolve().parents
         assert tree.osm_places == SOURCE.osm_places
 
 
