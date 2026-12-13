@@ -29,7 +29,7 @@ import { openProbe, type ItemId, type SectionId, type StationId } from "@app/dat
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLikeVisit, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
-         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
+         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, scaleFoot, type Camera, type MapSpots } from "@app/map";
 import { openFolders, visitSpot } from "@app/data/spots";
 import { SPOTS_HERE } from "./spotParts";
@@ -546,6 +546,9 @@ export function Shell(p: ShellProps) {
     stillOpen: (sid) => { const r = tapNav.current.route; return r.mode === "water" && r.stack.length === 1 && r.stack[0]!.tapSid === Number(sid); },
   }), [tapCue]);
   const tapAwaiting = useTapAwaiting(tapOpen);
+  // (T1556) a gauge tap rings its dot; the ring goes out when the gauge page is not on top (Back / close)
+  const gaugeLit = useMemo(() => gaugeLitStore(), []);
+  useEffect(() => { if (route.mode !== "gauge") gaugeLit.drop(); }, [route.mode === "gauge", gaugeLit]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (T717) put out once the pane is shown, too: the map is kept under the page, and Back shows it as it was before the tap
   useEffect(() => { if (frame !== null && !pane.holding) tapCue.drop(); }, [frame !== null && !pane.holding, tapCue]);   // eslint-disable-line react-hooks/exhaustive-deps
   // the pane built for a lift stays hidden until its click: one more part of the held pane still coming
@@ -670,7 +673,7 @@ export function Shell(p: ShellProps) {
                   onSaveSpot={onSaveSpot} onLayers={() => { setSheetKind("browse"); setLayersOpen(true); }} onRegion={onRegion}
                   offline={background.scheduler ? background.status : null}
                   onObstacle={setObstacle} onNotFishing={setNotFishing}
-                  lookKey={look.lookKey} look={lookStore as HeldLookStore<unknown>} cue={tapCue} tap={tapOpen} factsWin={factsWin.win}
+                  lookKey={look.lookKey} look={lookStore as HeldLookStore<unknown>} cue={tapCue} gaugeLit={gaugeLit} tap={tapOpen} factsWin={factsWin.win}
                   // (T856) the map kept under a page keeps the inset it was left with (T717), so Back moves nothing
                   railOver={!pageOpen ? railOverLive : lastBrowse.current?.railOver ?? railOverLive} />)
     : null;

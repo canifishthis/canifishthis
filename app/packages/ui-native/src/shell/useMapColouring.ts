@@ -250,7 +250,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const corridors = useCorridors({ layer: layers.effective.corridors, front: frontMap });
   const mm = useMapModes({ tab: mapTab, flowParam, horizon, zoomedOut, paired, statusOk,
                            water: layers.effective.water, groups: layers.effective.groups, infoDepth,
-                           basemap: layers.effective.basemap, imageryUp: imagery.up, heldHere: corridors.heldHere, satelliteOff: !satelliteOn,
+                           basemap: layers.effective.basemap, imageryUp: imagery.up, heldHere: corridors.heldHere, corridorsDrawn: corridors.draw !== null, satelliteOff: !satelliteOn,
                            salmon: regsShown === "salmon", runs: runsShown, runsField: runs.facts?.hasField === true });
   /** (T1296) whether the map is asked what it draws: BrowseHost's own condition for wiring `onDepthFine` (the Info tab, its
    *  lake mode on Depth), so the answer is held exactly while it is asked */

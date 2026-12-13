@@ -55,6 +55,7 @@ import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
 import { corridorRingsPanIos } from './scenarios-ios/corridor-rings-pan.mjs';
 import { mapBottomIos } from './scenarios-ios/map-bottom.mjs';
 import { storeShotsIos } from './scenarios-ios/store-shots.mjs';
+import { t15531556Ios } from './scenarios-ios/t1553-1556-1548.mjs';
 import { factsBIos } from './scenarios-ios/facts-b.mjs';
 import { factsWindowIos } from './scenarios-ios/facts-window.mjs';
 
@@ -190,6 +191,7 @@ const SCENARIOS = [
   creditsLineIos,
   scaleTopIos,
   storeShotsIos,
+  t15531556Ios,
   creditsSmallIos,
   l2PicksIos,
   factsBIos,

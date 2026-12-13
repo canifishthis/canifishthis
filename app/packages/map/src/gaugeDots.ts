@@ -121,6 +121,9 @@ export function gaugeSource(raw: string) {
 /** (T636, T1313) the ring round a dot whose gauge reports LEVEL (every view; a flow-only gauge has none), px (the others' paper stroke is 2) */
 export const GAUGE_ONLY_RING_PX = 2.5;
 
+/** (T1556) the tapped dot's ring: radius to the ring's middle, and its width, px (the dot is 5 with a 2 stroke: a 2 px gap) */
+export const GAUGE_LIT_RING_R = 10, GAUGE_LIT_RING_W = 3;
+
 /** The dot and its number, over the gauges source, on the paper (`paper`: the halo and the dot's stroke). */
 export function gaugeLayers(theme: string, modes: Record<string, string>, paper: string) {
   return [
@@ -163,6 +166,23 @@ export function gaugeLayers(theme: string, modes: Record<string, string>, paper:
         // (T636) a station reporting only the other quantity (`muted`, grey fill) is told apart by its RING, never by words
         "circle-stroke-width": ["case", ["==", ["get", "level"], true], GAUGE_ONLY_RING_PX, 2],
         "circle-stroke-color": ["case", ["==", ["get", "level"], true], resolveTheme(theme)["color.gauge.only"] as string, paper],
+      } },
+    /**
+     * (T1556, owner 2026-12-13: "It should highlight the gauge dot not a river line") THE TAPPED DOT'S RING. The dot the finger
+     * tapped (`lit`, set on its one feature by `litGaugeJSON`) wears a ring in the selection ink (`color.highlight`: the ring a
+     * tapped water wears, the nearest shared "selected" there is for a mark; the spot pin's selected look is the same
+     * idea, a ring round the mark after a gap). Over the dot's own 2 px paper stroke, so a 2 px gap shows between.
+     */
+    { id: "gauge-dot-lit", type: "circle" as const, source: "gauges",
+      minzoom: 7,
+      filter: ["all", ["==", ["get", "lit"], true], ["<=", ["get", "minz"], ["zoom"]]],
+      paint: {
+        "circle-radius": GAUGE_LIT_RING_R,
+        "circle-color": resolveTheme(theme)["color.highlight"] as string,
+        "circle-opacity": 0,                       // an open ring: no fill
+        "circle-stroke-opacity": 1,
+        "circle-stroke-width": GAUGE_LIT_RING_W,
+        "circle-stroke-color": resolveTheme(theme)["color.highlight"] as string,
       } },
     { id: "gauge-label", type: "symbol" as const, source: "gauges",
       /**

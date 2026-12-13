@@ -4,12 +4,12 @@
  */
 import { PICK_SAVE } from "../corridors/pickWait";
 import { dayLabel, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
-import { useCallback, useContext, useRef, type MutableRefObject } from "react";
+import { useCallback, useContext, useMemo, useRef, type MutableRefObject } from "react";
 import { Platform, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { folderPage, mapPointTap, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
-         mapError, openGauge, gaugeTapOn, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
+         mapError, openGauge, gaugeTapOn, LatestTap, GAUGE_LIT_MS, useGaugeLit, litGaugeJSON, type GaugeLitStore, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
 import type { Spot } from "@app/data/spots";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
 import { hiddenLayers, shownLayers } from "@app/map/colours";
@@ -41,7 +41,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
                              photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
                              offline = null, onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
-                             lookKey, look, railOver = false, cue, tap, factsWin = null }: {
+                             lookKey, look, railOver = false, cue, gaugeLit, tap, factsWin = null }: {
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
   themeName: ThemeName; onTheme: (t: ThemeName) => void; tiles: TileEndpoints; camera: MutableRefObject<Camera>; onCamera?: (c: Camera) => void;
   insetTop: number; insetBottom: number;
@@ -83,6 +83,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   railOver?: boolean;
   /** (T716) the tap's cue, the Shell's (`@app/ui` pressCue.ts): lit here, put out by the Shell when the map is back */
   cue: PressCueStore;
+  /** (T1556) the tapped gauge dot, the Shell's: ringed here, put out by the Shell when the gauge page closes */
+  gaugeLit: GaugeLitStore;
   /** (T716) a tap's open, started at the lift and shown at the click (the Shell's, `@app/ui` pressCue.ts `tapAhead`) */
   tap: TapAhead;
   /**
@@ -111,6 +113,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
    * tap opens a water — not in pick mode, not on Runs, not below the handover on Conditions.
    */
   const tapLit = useCueLit(cue);
+  const litStation = useGaugeLit(gaugeLit);
+  const gaugesLit = useMemo(() => litGaugeJSON(gauges, litStation), [gauges, litStation]);
   // (T1189) the Info (runs) map opens a water too, on its Info view (it was a runs sheet): at or above the handover, with the feed drawn
   // (T1189 lane ii) on the Info map's Depth segment no field is drawn (lakes tinted, rivers plain): a tap opens a water at any zoom, as on the Rules map
   const infoDepth = tab === "runs" && mm.modes.lake === "surveyed";
@@ -136,22 +140,34 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   // (T1211) any tap on the map closes the open Map key (`noteMapTap`), then does what a tap does
   const pointTap = mapPointTap(rail, wideSearch ? closeSearch : null);
   const onMapPoint = useCallback((lat: number, lon: number) => { if (winOpen) return; noteMapTap(); pointTap?.(lat, lon); }, [pointTap, winOpen]);
+  // (T1556) the latest tap wins: a water tapped while a gauge tap reads the release drops the gauge's late answer
+  const gaugeTap = useMemo(() => new LatestTap(), []);
   // (T716) and the open starts here, behind the map, while MapLibre waits out a double tap (`tapAhead`)
   const onPressStart = useCallback((_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
     if (PICK_SAVE.waiting()) return;   // (T1540) the map waits for a water to save: nothing opens
     if (!opensWater()) return;
+    gaugeTap.cancel();
     regsPrefetch?.stop();
     tap.lift(featureId, where(lat, lon), tapView);
   },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `opensWater` reads exactly these
     [tab, flowParam, tap, regsPrefetch, col.runsFeed, infoDepth, winOpen]);
-  const onPressGauge = useCallback((station: string) => { regsPrefetch?.stop(); go(openGauge(station as StationId)); }, [go, regsPrefetch]);
+  // (T1556, owner 2026-12-13: "It opens gauge not river. It should highlight the gauge dot not a river line") a gauge tap rings
+  // the tapped DOT (`gaugeLit`, the dot's own feature), the page opens a beat later (`GAUGE_LIT_MS`); the dot stays ringed till the page
+  // closes (the Shell puts it out). A water tapped in that beat wins: the gauge's page does not open (`LatestTap`)
+  const onPressGauge = useCallback((station: string) => {
+    regsPrefetch?.stop();
+    const token = gaugeTap.begin();
+    gaugeLit.light(station);
+    setTimeout(() => { if (gaugeTap.live(token)) go(openGauge(station as StationId)); else gaugeLit.drop(); }, GAUGE_LIT_MS);
+  }, [go, regsPrefetch, gaugeLit, gaugeTap]);
   const onPressFeature = useCallback(async (_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
     // (T199, T261) on Info (Runs) a tap answers "which runs, when" for the section — since T1189 on the water's own card, on its
     // Info view; below the handover it is the watershed groups, where nothing is tapped (as on Conditions)
     if (!opensWater()) return;
     // (T1540) the water to save, picked on the map: only where a tap opens a water (a section, at or above the handover)
     if (PICK_SAVE.tap(Number(featureId))) return;
+    gaugeTap.cancel();
     // The tile's feature id IS the section handle — converted, not cast (see noteVisible).
     openProbe.start(`sid ${featureId}`);
     regsPrefetch?.stop();
@@ -257,7 +273,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // The dots belong to the Conditions tab — AND to the temperature
                      // choice, which is a question about the stations themselves and so
                      // must be answerable from the map without changing tab.
-                     gauges={onConditions ? gauges ?? undefined : undefined}
+                     gauges={onConditions ? gaugesLit ?? undefined : undefined}
                      onVisible={mm.asksVisible ? noteVisible
                        // (T286) the Map tab, zoomed in to where taps open waters: the waters on screen read ahead (a
                        // phone: every file is on it; the web fetches region files, and prefetches them its own way, T186)
