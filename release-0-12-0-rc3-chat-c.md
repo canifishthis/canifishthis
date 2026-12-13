@@ -10,6 +10,10 @@ Started from chat A (page release-0-12-0-rc3-ui-chat-a.md). Chat B's page: relea
 - Chat B: all PRs merged (#873-#876); it still owes the owner licence-line pictures for the other rows.
 - THIS chat: the items below.
 
+## T1545 (chat A): PR #887 ENQUEUED 2026-12-13 (check13 rc=0). T1549 may start once it merges.
+Also file a small ticket: the water Map tab's download button covers the "i" credits button (named waters too; seen
+in wt-t1545 runs 2026-12-13T20-50-23 shot 9). Owner checks on phone: T1545 pick named + unnamed.
+
 ## Merged so far for rc.3
 #864 (T1546/T1547), #873-#876 (T1548, T1551-T1558; T1550 kept → T1559 later), #878 (T1506 Facts window; PARTIAL until the
 owner checks on his phone).

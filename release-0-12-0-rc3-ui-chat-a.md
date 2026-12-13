@@ -37,17 +37,9 @@ gone, the second-map Facts path on phone removed), check, Pixel + iPhone proof, 
 Ship lane (ui, Sonnet) started ~01:45 in wt-t1506: switch removed, check7, Pixel n1_pixel_b + iPhone; report → scratchpad 966698918735/T1506-lane-report.md.
 
 ## Status 12-13 10:36 (chat A, session 966698918735; lane reports in its scratchpad: T1545-lane-report.md, T1506-lane-report.md)
-- T1545 (wt-t1545): offer/card removed (38721d4d7, 40489c6cb, 04ee59dde), check rc=0, Pixel 8/8. Owner ~09:40 on named vs
-  unnamed: "I like original more and we should have unnamed streams be the same as original..." (ticket bf387b259) → named stays
-  on its water page's Map tab; unnamed must open its own page + window there too (not the browse map). Lane reworking; it STOPS
-  and asks if the unnamed page has no map and adding one is a real feature.
-  It had none (route.ts REACH_ONLY). Owner ~10:00 picked "A: Map tab for unnamed (Recommended)" (ticket a52db0ff6): every unnamed
-  page gets a Map tab (web + phone; save window phone only); pick → its Map tab + window. Lane building (~1-2 days est.); pictures
-  go back to the owner before it ships. iOS not proven (Maestro driver failed under load).
-- T1506: MERGED 12-13 18:20Z (PR #878). Ticket PARTIAL until the owner checks the Facts window on his phone.
-- T1545 (wt-t1545): option A built (acd67eb5d..7a118ac96): unnamed pages have a Map tab; pick opens it with the save window.
-  check5 rc=0, Pixel 9/9, iOS pass. Lane fixing: unnamed section unlit on plain-tap Map tab; download button over the "i".
-  Then owner pictures by dialog -> Sonnet review -> push, PR, enqueue. No web shots (app-dev.sh needs main checkout's tiles).
+- T1545: PR #887 enqueued (4b88324dd). Owner picked "A: Ship as shown" for the lit unnamed Map tab (ticket 66b8a40cf).
+  Review fix 2943897e9. Merge with main: MapScreen litLine+info kept, BrowseHost pick + gaugeTap.cancel, t1540Pick→t1545Pick.
+  iOS last proven before the lit line. CHAT A IS DONE once #887 merges; everything else moved to chat C.
 - iOS jobs share ONE simulator and broke each other overnight: only one lane on the iPhone at a time (T1506 first, then T1545).
 - Then for each: one Sonnet review round, push, gh pr create, scripts/before_pr.sh --enqueue. T1549 after T1545 merges.
 
