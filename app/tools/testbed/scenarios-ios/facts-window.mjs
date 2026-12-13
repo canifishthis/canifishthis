@@ -24,7 +24,7 @@ export const factsWindowIos = {
       for (let i = 0; i < 3 && (d.hasId('water-close') || d.hasId('water-back')); i++) { await ctx.ios.pageBack(ctx); await sleep(2000); }   // the app reopens on the last card
       ctx.flow('tab', { TAB: 'Facts' });
       await ctx.until(() => d.hasId('info-show'), { ms: 30_000, what: 'the Facts picker (info-show)' });
-      ctx.flow('tap-text', { TEXT: 'Depth' }); await sleep(4000);
+      ctx.flow('tap-point', { POINT: '44%,86%' }); await sleep(4000);   // the Runs | Depth switch's Depth (a text tap does not find it on iOS)
       ctx.flow('search', { Q: LAKE }); await sleep(2500);
       ctx.flow('tap-text', { TEXT: ROW }); await sleep(2500);
       if (d.hasId('search-panel-close')) ctx.flow('tap-id', { ID: 'search-panel-close' });   // the sheet closes: the map stays framed on the lake
