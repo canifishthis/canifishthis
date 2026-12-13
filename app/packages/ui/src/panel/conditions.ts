@@ -198,9 +198,11 @@ export function useConditionsFit(source: WaterSource, section: SectionId | null)
  */
 export function useConditionsView(
   source: WaterSource, section: SectionId | null, day: Date | null, horizon: Horizon,
-  opts: { feed: PanelFeed | undefined; quantity: Quantity },
+  opts: { feed: PanelFeed | undefined; quantity: Quantity;
+          /** (T1516) the gauge the card opens on (a link's `gauge=`), until the reader picks; one the water does not list is no pick (`speaks`) */
+          start?: StationId | null },
 ): ConditionsVM {
-  const { feed, quantity } = opts;
+  const { feed, quantity, start = null } = opts;
   const spoken = useSpeaker(source, section);
   const speaker = spoken.state === "ready" ? spoken.value.speaker : null;
   const traced = useGaugeTrace(source, section);
@@ -211,7 +213,7 @@ export function useConditionsView(
   // (T584, T580 F6) THE GAUGE PICK IS THE SECTION'S: it is dropped when the section changes (a part step, a new water), so
   // every way into a part leads with the same gauge; the reader's span and model are kept apart (`useChartPrefs`)
   const [pick, setPick] = useState<{ section: SectionId | null; station: StationId } | null>(null);
-  const picked = pick && pick.section === section ? pick.station : null;
+  const picked = pick && pick.section === section ? pick.station : start;
   const select = useCallback((station: StationId) => setPick({ section, station }), [section]);
   // (owner 2026-11-10) ONE LEAD per water and day, chosen in FLOW whatever the chart shows (`leadOver`); level ranks it
   // only where no gauge answers in flow. The two asks are the same ones the rows come from (cached; one of them is `asked`).

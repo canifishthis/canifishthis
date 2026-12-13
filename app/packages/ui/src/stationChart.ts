@@ -8,7 +8,7 @@
  * and the feed; the gauge page's (`@app/data` `stationChartSource`) from the same feed file over the same release's
  * climatology, which the site build writes into the page.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Horizon } from "@app/core";
 import type { Forecast, GaugeFeed, Parameter, Series, StationId, WaterSource } from "@app/data";
 import type { Async } from "./async";
@@ -50,6 +50,12 @@ export interface StationChartInput {
    * the line alone, with no band, earlier years or year scale
    */
   readonly offRecord?: readonly Parameter[] | null;
+  /**
+   * (T1516) a station that measures ONE quantity, and not the asked one, opens on that one (a level-only gauge under Flow said "Choose
+   * Level" with Flow still on): the caller's pick is moved once per station, then the reader's stands. Only where the caller owns the
+   * quantity (`parameter`); the gauge page leaves the choice to the chart.
+   */
+  readonly followOnly?: boolean;
 }
 
 export interface StationChartVM {
@@ -97,6 +103,13 @@ export function useStationChart(source: ChartSource, station: StationId | null, 
   // (T581, F1) the card is about the quantity ASKED, always; a station silent in it says so (`silent`), never draws the other
   const { shown, silent, options } = cardQuantity(picked, available, known, i.readingQuantity, i.offer ?? null);
   const charts = known && !silent;
+  // (T1516) once per station, as soon as its quantities are known: a level-only (or flow-only) gauge opens on what it measures
+  const followed = useRef<StationId | null>(null);
+  useEffect(() => {
+    if (!i.followOnly || station === null || !known || followed.current === station) return;
+    followed.current = station;
+    if (silent && available.length === 1) pick(available[0]!);
+  }, [i.followOnly, station, known, silent, available, pick]);
   // WHICH MODEL. Left alone the freshest run is chosen — a UI default, not a judgement. (T377) and the other models drawn
   // beside it, and the forecast switch, as one pick (`pickModel`). (T398) WHETHER A FORECAST IS DRAWN: the reader's switch,
   // null until touched (`forecastDrawn` decides the default — off where ELF is the only model, ELF being opt-in).

@@ -57,8 +57,27 @@ describe("(T625) a shared link opened by the installed app", () => {
       .toEqual({ slug: null, item: null, view: "regs", part: null, theme: null, days: D0, page: P0, problems: [], gauge: "08MH024" });
     expect(await resolveAppLink("https://canifishthis.ca/?gauge=08MH024", async () => { throw new Error("no fetch"); }, NOW)).toEqual({ gauge: "08MH024", ...D0 });
     expect(() => parseAppLink("https://canifishthis.ca/?gauge=../x")).toThrow(/gauge=\.\.\/x is not a station id/);
-    expect(() => parseAppLink("https://canifishthis.ca/?gauge=08MH024&regs=gnis:1")).toThrow(/a gauge beside a water or a box/);
+    expect(() => parseAppLink("https://canifishthis.ca/?gauge=08MH024&regs=gnis:1")).toThrow(/gauge=08MH024 is not a station beside a water/);   // (T1516) the Regulations view; the Conditions view opens on it
     expect(() => parseAppLink("https://canifishthis.ca/?gauge=08MH024&fit=-118,49,-114,52")).toThrow(/a gauge beside a water or a box/);
+  });
+
+  it("(T1516) a water's Conditions link names the gauge its card opens on: carried to the open, on a water page or `?regs=`; any other view, a bad station or a box beside it throws", async () => {
+    const fetcher = async (_u: string) => new Response(page("gnis:3062"));
+    for (const url of ["https://canifishthis.ca/water/fraser-river?view=conditions&gauge=08MH024", "https://canifishthis.ca/?regs=gnis:3062&view=conditions&gauge=08MH024"])
+      expect(await resolveAppLink(url, fetcher, NOW), url).toEqual({ item: "gnis:3062", view: "conditions", part: null, theme: null, pick: "08MH024", ...D0, ...PN });
+    // no gauge: no pick (the water's own lead gauge stands)
+    expect(await resolveAppLink("https://canifishthis.ca/?regs=gnis:3062&view=conditions", fetcher, NOW)).not.toHaveProperty("pick");
+    expect(() => parseAppLink("https://canifishthis.ca/water/x?gauge=08MH024", NOW)).toThrow(/gauge=08MH024 is not a station beside a water/);
+    expect(() => parseAppLink("https://canifishthis.ca/water/x?view=map&gauge=08MH024", NOW)).toThrow(/gauge=08MH024 is not a station beside a water/);
+    expect(() => parseAppLink("https://canifishthis.ca/water/x?view=conditions&gauge=../x", NOW)).toThrow(/gauge=\.\.\/x is not a station id/);
+  });
+
+  it("(T1516) ONE LOAD PATH: the phone's link and the web's start link open the same frame, the gauge named", async () => {
+    const q = "regs=gnis:3062&view=conditions&gauge=08MH024";
+    const web = waterFrame(parseStartLink(`?${q}`, NOW)!.route)!;
+    expect(web).toMatchObject({ item: "gnis:3062", view: "conditions", gauge: "08MH024" });
+    const phone = await resolveAppLink(`https://canifishthis.ca/?${q}`, async () => { throw new Error("no fetch"); }, NOW);
+    expect(phone).toMatchObject({ item: "gnis:3062", view: "conditions", pick: web.gauge });
   });
 
   it("(T1034, T1035) the link's part and theme are carried to the open, never read and dropped; a bad one throws", async () => {
