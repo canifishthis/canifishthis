@@ -76,3 +76,9 @@ owner checks on his phone).
   Owner 12-13: Liard → "Cut at the line (Recommended)"; West Road 356364550:248725 → "Region 5 only (Recommended)".
   Lane building the general cut-at-line; then ONE Opus review (W69, angler rules), then enqueue. Data rebuild after rc.3
   (owner runs atlas: fast-fail, heavy.sh atlas 25 -- python -m pipeline build --atlas, build_parity).
+- T1560 (PR #886): owner picked A for the app ("opens river card"), asked about web (SEO). My answer: A in phone + web app;
+  static SEO gauge pages (/gauge/…) stay. Owner: the map explains how the HEADLINE was predicted; charts separate. Facts:
+  headline = whole panel (answerFrom, panel.ts:236); box = sheetLead (heaviest donor, flow-leads); map = section_gauge
+  (different rule) = the bug. Rework: drop "another gauge" words; map traces sheetLead w/o pick; ship A only.
+- T1474: general cut-at-line would also cut West Road (2.5 of 24.4 km along 5/7A) and Wolverine; owner wants visuals →
+  lane drawing t1474-cut-options.png (1 Liard-shape cut / 2 Liard as is in 0.12.0 / 3 cut everywhere). Then ask.
