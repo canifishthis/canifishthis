@@ -60,3 +60,7 @@ owner checks on his phone).
   T1518 prod feeds deploy, T1386 sign privacy page. Claude owes on rc.3 devices: pictures/proof for 39 tickets (list in
   #880 body); T1446/T1447 need the post-rc.3 data release. Noted, not changed: T1489 stale Owner line; T1436 iOS toMap.
 - T1549 research lane (Sonnet, read-only) → scratchpad t1549-research.md: Mapbox limits, progress, background, plan.
+- #880 (sweep) MERGED. T1549 owner answers 12-13 in PR #881 (enqueuing): Android full background (foreground service +
+  shade notice; still downloads if notifications refused), iPhone resumes on open, progress in the in-app bell inbox; owner
+  files Play's dataSync declaration (Claude writes the words). Research: tickets/T1549-files/research.md (size M+; files
+  overlap T1545 → still waits for it).
