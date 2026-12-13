@@ -51,3 +51,18 @@ After answers: write each into the ticket's ## Owner line, delete the option swi
 - #873 (A) at 91beb318a: check green (laneA/check-A9.log), review nit fixed. Phone shots FAILED under load 50-126 (4 lanes + other chats running phones at once). Committed scenarios: app/tools/testbed/scenarios/lane-a-regs.mjs, scenarios-ios/lane-a-regs-ios.mjs; job scripts laneA/android-job.sh, laneA/ios-job2.sh. Only Android "before" exists. Scratch worktree ~/dev/personal/wt-b-before can be removed.
 - Lesson: four lanes driving emulators/simulators at once (plus other chats) overloads the Mac and each run fails the others. Run the remaining phone proof ONE job at a time, after B/C/D's current jobs end.
 - In flight at handover: laneB-ios6 / laneB-check2 (B), C's iOS run, laneD-ios-f then laneD-ios-g (D: last iOS tries; logs laneD/ios-f.log, ios-g.log). Lane agents may hand back; the new chat restarts or finishes their steps itself.
+
+## OWNER ANSWERS 2026-12-13 ~00:25 MST (verbatim; write each into its ticket's ## Owner line in the lane's PR)
+- T1554 (shown A-D web + real Pixel/iPhone A vs D): "This wasn't what I meant.... Only part of header got coloured... Try again"
+  → the WHOLE stuck header must take the shade (lane B shaded only from the title down; the back row + Rules/Conditions/Facts/Map
+  strip live in WaterFrame, outside its files: include WaterFrame). Rebuild options, ask again with pictures.
+- T1551 Q1: "C sub-line" → ship C (smaller, muted, indented under the fish name); delete stampLook.ts switch.
+- T1551 Q2 salmon/steelhead stamps: "B Not now (Rec.)" → nothing built.
+- T1550: "Keep it but ticket making the sheets better in future" → T1550 closes as keep (no code); new ticket T1559 filed, PR #877 enqueued.
+- T1556 (shown web before/lit river): "It opens gauge not river. It should highlight the gauge dot not a river line"
+  → rebuild: the tapped GAUGE DOT gets the selection look (not its river). Timing question moot; prove it on web + Android.
+## Other state at 00:30
+- #876 (D): iOS T1556/T1548 shots failed after the last tries; Android + web stand (tell owner the iPhone gap). T1548 "today" skipped.
+- #875 (C): iOS key shot done (laneC/ios/fb-ios-key.png); laneC-ios3 running for the fish sheet; iOS scenario uncommitted in wt-b-facts until it passes.
+- #874 (B): laneB-check2 was running.
+- #873 (A): needs C shipped + switch removed + T1550 reverted to nothing; real-phone shots owed (run one at a time).
