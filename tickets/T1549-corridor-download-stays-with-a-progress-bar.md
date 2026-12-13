@@ -1,6 +1,6 @@
 # T1549 — Download keeps the save window open and shows a progress bar
 
-Status: OPEN — 0.12.1
+Status: OPEN — 0.12.1; owner answered the scope 2026-12-13 (see ## Owner); starts after T1545 merges
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -18,3 +18,20 @@ stops it. Failed: says so and reports (W46). Words and the bar's look are a prop
 shared parts only: is there a progress bar part? if not, file it with T1395).
 
 Proof: kept devices, a real download (light, dark, text 1.3), offline after it, and a failed one (airplane mode mid-download).
+
+## Owner
+
+- [x] 2026-12-13 — Claude's reading (the window stays; a bar with words; done state closes on Close/Done; Cancel stops and drops
+  the part; a failure says so and reports; bar look and words are a proposal; closing the window mid-download keeps it going in
+  the background with the grey ring, finishing in More > Offline maps; only Cancel cancels; words "42% · 18 of 43 MB"; named and
+  unnamed the same) → "yes thise sounds good make sure downlaod continues if app is closed too. yes to this (If you close the
+  window mid-download: it keeps downloading in the background, the grey ring stays on the map, and it finishes in More > Offline
+  maps. Closing would not cancel; only Cancel does.) but it should also show in notification window.. make sure when users are
+  downloaidng items too that in the download menu it shows free space bar but also how much space the selection (if user
+  clicked download then) would fill up in space too. aslo make sure download space actually matches the real limits of mapbox
+  (maybe use mapbox function to determine if they are near tile limit)"
+  Build: (1) the download keeps going when the app is closed (background, Android and iOS) and shows in the phone's
+  notification shade with its progress; (2) the save window shows a free-space bar with the selection's size marked on it
+  (what Download would fill); (3) the space and limits shown are Mapbox's real ones: read the SDK's own estimate and its
+  offline/tile-region limits (docs first: tile count or disk quota), warn when near them, never let a download start past
+  them. Each new look or word is a proposal (AGENTS 34d).
