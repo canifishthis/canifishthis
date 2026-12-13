@@ -44,3 +44,18 @@ or warm, so tiles and style are not the slow part. That points to the first Mapb
 and its GL surface). A cheap fix is not in this batch: warming the engine at start (a hidden map made after the first
 screen) costs memory on every start and wants its own measure. The probe's `mapDrawn` mark stays empty on this path;
 `mapIdle` stands in for it.
+
+Owner 2026-12-13 (asked: warm on card open / warm at app start / accept the time), verbatim: "it is most bad when you click a item
+in the facts map to open the card. why cant it just use the map that is already open or something ? idk just seems weird the way it
+is done now." Read: the slow moment is a tap on the main map (Depth mode) opening the card, whose Facts tab then makes a second map
+view of the same lake; he asks that the open map be used. Next: a feasibility read of showing the browse map itself in the pinned
+Facts slot (or keeping one small map alive and reused), with the cost of each, before any build; the pick goes back to him.
+
+Owner 2026-12-13, clarified (verbatim): "i mean clicking a stream in facts map to open its card"; "we want to be memory efficient
+too."; asked where: "Tapped on the main map facts map that has depth or runs maps if you click it there to open card"; Back:
+"Back returns" (picked). So: the main browse map in Depth or Runs mode → tap a water → its card; the Facts tab's pinned map is a
+SECOND Mapbox view made cold (~1.4 s) while the browse map stays mounted hidden under the card (Shell.tsx `keptStyle`, opacity 0).
+Read (lane, 12-13): re-parenting the browse map has given black/grey surfaces before; a kept-alive second view still costs memory.
+Plan: a trial where the pinned slot shows the browse map itself (no second view on phone; web unchanged), measured: open time and
+memory (dumpsys meminfo) before/after; the pick goes to the owner with pictures.
+
