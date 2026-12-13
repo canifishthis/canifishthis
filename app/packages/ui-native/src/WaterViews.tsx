@@ -370,7 +370,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
           {section !== null && (tileCells.length > 0 || answers?.caption) && (
             <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={tilesCaption} palette={palette} />
           )}
-          {section !== null && fish && <FishSeenSection fish={fish} fishImages={fishImages} palette={palette} />}
+          {section !== null && fish && <FishSeenSection fish={fish} fishImages={fishImages} palette={palette} source={source} item={item} section={section} part={part} loader={loader} />}
           {section !== null && (
             <InfoSection testID="info-runs" title={RUN_WORDS.sheetTitle} palette={palette}>{runsBody}</InfoSection>
           )}

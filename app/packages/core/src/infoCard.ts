@@ -22,6 +22,8 @@ import { kmText } from "./format";
 import { possiblyPrivateLine } from "./infoAccess";
 import { reachTile, reachWords } from "./infoReach";
 import type { WaterFactsOf } from "./waterFacts";
+import type { SheetKey } from "./regs/sheetKey";
+import type { SheetVM } from "./regs/model";
 import { WATER_FACTS_ENUMS, type AccessOsmRow, type AccessPointsRow, type AccessRow, type LakeRow, type SpeciesRow,
          type StreamRow } from "./waterFacts.generated";
 
@@ -218,6 +220,11 @@ export interface FishSeenRow {
   /** the newest dated observation; null: every record undated (no year is drawn) */
   readonly lastYear: number | null;
   readonly label: string;
+  /**
+   * (T1557, owner 2026-12-13: "same component and code") the key of THE species sheet the Rules table opens for this fish
+   * (`factsFishKey`), or null: the page holds no sheet for it, so the row is not pressable and draws no chevron.
+   */
+  readonly open: SheetKey | null;
 }
 
 export interface FishSeen {
@@ -232,6 +239,18 @@ export interface FishSeen {
 }
 
 /**
+ * (T1557) THE KEY A FACTS FISH ROW OPENS: the fish's own picture key `sp:<code>` asked of the page's `sheet` (the one the Rules
+ * tab's SheetHost draws from), and the Identification tab's key that sheet names for itself (`tabs[0].open`: a trout row's
+ * `tf:<row>|id`, an Other fish row's `other:oN|id`, a card fish's `sp:<code>`), so the Facts row and the Rules row open the
+ * SAME key. A sheet with no tabs is opened by the picture key. Null: the page cannot open that fish (no row is pressable).
+ */
+export function factsFishKey(sheet: (k: SheetKey) => SheetVM | null, code: string): SheetKey | null {
+  const pic: SheetKey = `sp:${code}`, vm = sheet(pic);
+  if (!vm) return null;
+  return vm.tabs?.[0]?.open ?? pic;
+}
+
+/**
  * "FISH SEEN HERE": a row per species the observations hold, salmon included (owner 2026-11-30: "yes salmon should show
  * in fish seen here list"), IN THE CONTRACT'S SPECIES ORDER — the book's (p.80) then the five salmon, chinook first
  * (`schema.SPECIES`), the order the release sorts the table in and the looks page drew. Null: no fish listed (no section).
@@ -242,9 +261,15 @@ export function fishSeen(species: readonly SpeciesRow[] | null | undefined): Fis
   const rows = [...species].sort((a, b) => order.indexOf(a.sp) - order.indexOf(b.sp)).map((s): FishSeenRow => ({
     code: s.sp, name: FISH_SEEN_NAMES[s.sp], spawning: s.spawn, lastYear: s.last_year,
     label: W.fish.label(FISH_SEEN_NAMES[s.sp], s.last_year, s.spawn),
+    open: null,
   }));
   return { title: W.fish.title, head: W.fish.head, lastSeen: W.fish.lastSeen, spawningTag: W.fish.spawning, rows,
            caption: W.fish.caption };
+}
+
+/** (T1557) the list with each row's `open` read from the page's sheets (`factsFishKey`); no sheets (not read yet): none opens */
+export function withFishSheets(fish: FishSeen, sheet: ((k: SheetKey) => SheetVM | null) | null): FishSeen {
+  return sheet ? { ...fish, rows: fish.rows.map((r) => ({ ...r, open: factsFishKey(sheet, r.code) })) } : fish;
 }
 
 // ---- more about this lake / river (rank 4) ---------------------------------------------------------------------------

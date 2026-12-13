@@ -4,7 +4,7 @@ Status: OPEN — 0.12.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1557 | Facts tab: each "Fish seen here" row opens the fish's species sheet (Identification and Sources), the same SheetHost + page.sheet the Rules table opens | OPEN | — | build, both engines, pictures |
+| T1557 | Facts tab: each "Fish seen here" row opens the fish's species sheet (Identification and Sources), the same SheetHost + page.sheet the Rules table opens | OPEN | this PR | built (PR open): rows open the Rules sheet via core factsFishKey + SheetHost; phone shots left |
 
 Source: owner 2026-12-13 (rc.2, internal), verbatim: "the fish observaton rows in facts should open up each fishes
 identification page (same page as in the rules table (must be same component and code to produce it)"

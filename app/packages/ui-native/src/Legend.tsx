@@ -30,10 +30,14 @@ export function MarkSwatch({ shape, colour, testID }: { shape: MarkShape; colour
 }
 
 /** One key row. `swatch` is a `Swatch`, a `MarkSwatch` or an icon; `children` are the words (a string, or Texts the caller styles). */
-export function LegendRow({ palette, swatch, children, testID }: { palette: Palette; swatch: ReactNode; children: ReactNode; testID?: string }) {
+export function LegendRow({ palette, swatch, children, testID, cell = SWATCH_CELL }: {
+  palette: Palette; swatch: ReactNode; children: ReactNode; testID?: string;
+  /** (T1555) a wider swatch cell, for a key whose icons are wider than 24 (the access marks): the caller gives every row of one key the same */
+  cell?: number;
+}) {
   return (
     <View testID={testID ?? "legend-row-item"} style={{ flexDirection: "row", alignItems: "flex-start", columnGap: 8 }}>
-      <View style={{ width: SWATCH_CELL, minHeight: 22, flexShrink: 0, alignItems: "center", justifyContent: "center" }}>{swatch}</View>
+      <View style={{ width: cell, minHeight: 22, flexShrink: 0, alignItems: "center", justifyContent: "center" }}>{swatch}</View>
       {/* (T1533) the words take their own width and wrap only at the card's edge: `flex: 1` (a zero basis) measured them at width 0 inside the
           map key card, which is as wide as its rows, so on the phone (Yoga) each word went on its own line and the card came out
           shorter than its rows (the Facts and Conditions keys; the Rules key's rows are `LegendRows`, never `flex: 1`) */}
