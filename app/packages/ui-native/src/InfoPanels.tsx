@@ -19,7 +19,7 @@ import { zoomButtonsShown } from "./MapRail";
 import { ErrorState } from "./ErrorState";
 import { type Camera, type MapProps, type TileEndpoints } from "@app/map";
 import { accessKey, accessKeyLabel, accessPrivateIcons, accessPrivateKey, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
-import { AccessSwatch } from "./info/AccessSwatch";
+import { AccessSwatch, accessKeyCell } from "./info/AccessSwatch";
 import { MapLayersMini } from "./shell/MapLayersMini";
 import { FactsWindowContext } from "./shell/factsWindow";
 import { useFactsWindowSlot } from "./shell/useFactsWindowSlot";
@@ -141,6 +141,8 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   // (T1354, T1401 owner 2026-12-04) a possibly private mark is the same icon in brown with a "?" on the map; the key names it
   const privateKey = accessPrivateKey(access);
   const privateIcons = accessPrivateIcons(access);
+  // (T1555) every row of this key stands its swatch in the same cell: the widest mark's, so no icon is under its words
+  const keyCell = accessKeyCell(theme, [...key.map((k) => ({ icons: [k.icon] })), ...(privateKey ? [{ icons: privateIcons, maybe: true }] : [])]);
   const lines = Math.ceil(2 * useCappedScale());   // the name keeps its words at larger text, as the title row's did (T40)
   const framed = name !== null && !fill;
   // (W46) a map failure is reported AND said under the map, never a map quietly missing its marks
@@ -178,12 +180,12 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
           <SmallMapKey palette={palette} testID={`${testID}-map-key`} rows={
             <View testID={`${testID}-access-key`} accessibilityLabel={accessKeyLabel(access)} style={{ rowGap: SPACE.s1 }}>
               {key.map((k) => (
-                <LegendRow key={k.kind} palette={palette} swatch={<AccessSwatch theme={theme} icons={[k.icon]} testID={`${testID}-access-key-${k.kind}`} />}>
+                <LegendRow key={k.kind} cell={keyCell} palette={palette} swatch={<AccessSwatch theme={theme} icons={[k.icon]} testID={`${testID}-access-key-${k.kind}`} />}>
                   {k.words}
                 </LegendRow>
               ))}
               {privateKey && (
-                <LegendRow testID={`${testID}-access-key-private`} palette={palette} swatch={<AccessSwatch theme={theme} icons={privateIcons} maybe />}>
+                <LegendRow testID={`${testID}-access-key-private`} cell={keyCell} palette={palette} swatch={<AccessSwatch theme={theme} icons={privateIcons} maybe />}>
                   {privateKey}
                 </LegendRow>
               )}
