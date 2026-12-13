@@ -431,43 +431,15 @@ def write_river_units(graph: StreamGraph, out_dir) -> Path:
     return p
 
 
-def _loop_pieces(graph: StreamGraph, loops: dict) -> dict[str, tuple[str, ...]]:
-    """{loop piece: every piece of its loop} — the loop pieces joined to it through other loop pieces (`loops`,
-    `river_loops`). Sorted."""
-    out: dict[str, tuple[str, ...]] = {}
-    for s in sorted(loops):
-        if s in out:
-            continue
-        comp, todo = {s}, [s]
-        while todo:
-            x = todo.pop()
-            for k in list(graph.up_adj.get(x, ())) + list(graph.down_adj.get(x, ())):
-                e = graph.edges[k]
-                for y in (e.from_node, e.to_node):
-                    if y in loops and y not in comp:
-                        comp.add(y)
-                        todo.append(y)
-        got = tuple(sorted(comp))
-        for x in got:
-            out[x] = got
-    return out
-
-
-def _river_units(graph: StreamGraph, field: str, keep, beside=None) -> int:
+def _river_units(graph: StreamGraph, field: str, keep) -> int:
     """`A_CHANNEL_TAKES_ITS_RIVERS_UNITS` on one node field (`in_areas`): every loop piece gains the values
-    `keep` admits that all of its main-line pieces hold, and (T1474) that `beside(the loop's pieces, value)` admits
-    when given: a loop is the pieces leaving and rejoining the same main-line pieces. Returns the number of values
-    added."""
+    `keep` admits that all of its main-line pieces hold. Returns the number of values added."""
     if not A_CHANNEL_TAKES_ITS_RIVERS_UNITS:
         return 0
     n = 0
-    loops = river_loops(graph)
-    loop_of = _loop_pieces(graph, loops) if beside is not None else {}
-    for nid, at in sorted(loops.items()):
+    for nid, at in sorted(river_loops(graph).items()):
         held = [set(v for v in getattr(graph.nodes[a], field) if keep(v)) for a in at]
         common = set.intersection(*held) if held else set()
-        if beside is not None:
-            common = {v for v in common if beside(loop_of[nid], v)}
         node = graph.nodes[nid]
         more = tuple(sorted(common - set(getattr(node, field))))
         if more:
@@ -495,7 +467,7 @@ ALONG_A_LINE_IS_IN_BOTH_SIDES = True
 
 #: POLICY (T1474, owner 2026-12-09 maps and 2026-12-13 "find data issue"; the T1399 answer A read on a UNIT line: "west
 #: road straddling get bioth but one end touching ... only get one"). Since T1399 any 5 m along a region line counted as
-#: "on the line", so the 0.12.0 candidate gave waters lying in one region the neighbour region's base rules. Three
+#: "on the line", so the 0.12.0 candidate gave waters lying in one region the neighbour region's base rules. Two
 #: readings of the edge rule for a UNIT line (`UNIT_LINE_LABELS`: regions and MU groups; a park keeps T1399's 5 m):
 #:
 #: A CROSSING IS NOT ON THE LINE. FWA draws a creek on across the river it enters (its mouth crossing, edge 1450,
@@ -509,12 +481,6 @@ A_CROSSING_IS_NOT_ON_THE_LINE = True
 #: the length T1399 already reads as "a river drawn on the edge", `clean_cut.A_SHORT_MARK_SEEDS_NO_BAND`) or of half the
 #: piece. False = the mutation pin: any 5 m.
 A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE = True
-#: A CHANNEL TAKES ONLY THE LINE BESIDE IT. T1240's loop rule (`A_CHANNEL_TAKES_ITS_RIVERS_UNITS`) gave a channel every
-#: unit its river's pieces hold, wherever the river met the line: the Liard's two side channels, 5-13 km inside 7B,
-#: took Region 6 from the 13.5 km piece they leave, which runs 687 m along the line at its far end. A channel takes a
-#: unit of its river only when it lies within `clean_cut.EDGE_M` (50 m) of that unit: the Campbell's channel below
-#: Ladore Dam, beside the line, still does. False = the mutation pin.
-A_CHANNEL_TAKES_ONLY_THE_LINE_BESIDE_IT = True
 
 
 def is_unit_line(area_id: str) -> bool:
@@ -631,8 +597,7 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
 
     UNIT LINES (T1474, regions and MU groups): `crossings` ({blk: top of its mouth crossing}, `coast.edge1450_tops`)
     keeps a creek's crossing off the line (`A_CROSSING_IS_NOT_ON_THE_LINE`), a touch is not water along the line
-    (`A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE`), and a channel takes only the units beside it
-    (`A_CHANNEL_TAKES_ONLY_THE_LINE_BESIDE_IT`). None = no crossing known: RAISES on a piece carrying one (`crossing_m`).
+    (`A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE`). None = no crossing known: RAISES on a piece carrying one (`crossing_m`).
     """
     import shapely
     from shapely.strtree import STRtree
@@ -784,11 +749,8 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
                 n += _flag(nid, name)
     # T1520: a stream piece inside B.C. that no region holds goes to the region holding most of it
     n += _claim_unheld_pieces(graph, nids, gs, polys_by_name, _flag)
-    # T1240: a loop of a river on a unit line is in both units (`A_CHANNEL_TAKES_ITS_RIVERS_UNITS`); T1474: only the
-    # units beside the loop (`A_CHANNEL_TAKES_ONLY_THE_LINE_BESIDE_IT`)
-    return n + _river_units(graph, "in_areas", is_unit_line,
-                            beside=_beside(dict(zip(nids, gs)), polys_by_name)
-                            if A_CHANNEL_TAKES_ONLY_THE_LINE_BESIDE_IT else None)
+    # T1240: a loop of a river on a unit line is in both units (`A_CHANNEL_TAKES_ITS_RIVERS_UNITS`)
+    return n + _river_units(graph, "in_areas", is_unit_line)
 
 
 def _crossings_take_the_creeks_units(graph: StreamGraph, pieces: list[tuple[str, str]], flag) -> int:
@@ -805,17 +767,6 @@ def _crossings_take_the_creeks_units(graph: StreamGraph, pieces: list[tuple[str,
     return n
 
 
-def _beside(geom_of: dict, polys_by_name: dict):
-    """(T1474) `beside(loop pieces, unit)`: does any piece of the loop lie within `clean_cut.EDGE_M` of the unit's
-    polygon? A loop with no geometry lies beside nothing."""
-    from pipeline.atlas.splits.clean_cut import EDGE_M
-
-    def beside(pieces, name) -> bool:
-        poly = polys_by_name.get(name)
-        if poly is None or poly.is_empty:
-            return False
-        return any(geom_of[p].distance(poly) <= EDGE_M for p in pieces if p in geom_of)
-    return beside
 
 
 def _claim_unheld_pieces(graph: StreamGraph, nids: list, gs: list, polys_by_name: dict, flag) -> int:

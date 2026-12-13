@@ -21,7 +21,8 @@ for 0.12.0 on main's inputs since 2026-12-04; batch 6's code does not touch regi
 ## Owner
 - [x] 2026-12-09 — The maps: fix before 0.12.0, or ship and ticket? → "Ship and ticket this for 0.12.1 we should do an entire boundary waters test driven development changes" (2026-12-09)
 - [x] 2026-12-13 — Build in rc.3, or wait for 0.12.2? → "find data issue and fix the other items that dont need new data then rc3 will have non data change tickets and then after rc3 in 0.12.0 we will rebuild data fixes in before release to prod" (2026-12-13). So: find the cause and fix it test-first now; rc.3 ships no new data; the data rebuild with this fix comes after rc.3, inside 0.12.0, before prod.
-- [ ] 2026-12-13 — After the rebuild: the maps of the 39 changed pieces (## Counts): right? Open: West Road 356364550:248725 (9.7 km in Region 5, 45 m along the 5 / 6 line) and 8 West Road / Wolverine channels 0.3-7.6 km from the 5 / 7A line leave Region 7A.
+- [ ] 2026-12-13 — After the rebuild: West Road 356364550:248725 (9.7 km in Region 5; its lower 45 m run along the 5 / 6 line, under the 100 m a boundary river needs). Before: Region 5's and Region 6's base rules. After: Region 5's only (loses Region 6's). Right?
+- [ ] 2026-12-13 — The Liard's two side channels (359006373, 359017764, 3-9 km inside 7B) keep Region 6's base rules: their 13.5 km Liard piece runs 687 m along the 6 / 7B line, so it is on the line, and RULINGS Z15 gives a channel its river's regions. Keep, or cut the Liard where the line leaves it (a new atlas cut)?
 
 ## Work
 Test-driven, over ALL boundary waters: write the cases first (a line wholly inside one region and touching the line at an
@@ -41,16 +42,17 @@ Live r-cb33c6f1a341 was built 2026-12-01, before it. Measured on the atlas (FWA 
   from the piece they leave (T1240's loop rule), which touches or runs along the line elsewhere.
 
 ## Fix
-`border.py`, three switches for unit lines (regions, MU groups; parks keep T1399's 5 m), each with a mutation pin:
-`A_CROSSING_IS_NOT_ON_THE_LINE` (a crossing piece on the line takes the units of the creek above it),
-`A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE` (one stretch of 100 m or half the piece), `A_CHANNEL_TAKES_ONLY_THE_LINE_BESIDE_IT`
-(a channel within 50 m of the unit). The build passes `coast.edge1450_tops(fids)`. POLICY_VERSION 58.
-Tests: `pipeline/tests/test_t1474_boundary_waters.py` (synthetic shapes + the named waters from real geometry,
-`fixtures/t1474_boundary_waters.json`); 11 failed on the old code.
+`border.py`, two switches for unit lines (regions, MU groups; parks keep T1399's 5 m), each with a mutation pin:
+`A_CROSSING_IS_NOT_ON_THE_LINE` (a crossing piece on the line takes the units of the creek above it) and
+`A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE` (one stretch of 100 m or half the piece). RULINGS Z15 is unchanged: a channel takes
+every region its river is in, at any distance (a third rule limiting that was taken out, coordinator 2026-12-13). The
+build passes `coast.edge1450_tops(fids)`. POLICY_VERSION 58. Tests: `pipeline/tests/test_t1474_boundary_waters.py`
+(synthetic shapes + the named waters from real geometry, `fixtures/t1474_boundary_waters.json`).
 
 ## Counts (2026-12-13, the membership pass re-run on atlas/full, switches off vs on; no build)
-Stream pieces in two regions: 128 (528 km) before, 97 (403 km) after. 39 pieces change; none gains a region:
-- 31 lose the neighbour region: the named waters, 8 West Road / Wolverine channels 0.3-7.6 km from the 5 / 7A line,
-  West Road 356364550:248725 (9.7 km in Region 5, 45 m along the 5 / 6 line at its mouth end), Spuzzum Creek, a Fraser
-  piece (16 m touch), Dog Creek, Copper and Bonnevier Creeks, 8 unnamed lines;
+Stream pieces in two regions: 128 (528 km) before, 108 (407 km) after. 27 stream pieces change; none gains a region:
+- 20 lose the neighbour region: Cheslatta, Rainbow 22089 and its 2 channels, Contact Creek, the Region 2 tributary,
+  West Road 356364550:248725, Spuzzum Creek, a Fraser piece (16 m touch), Dog Creek, Copper and Bonnevier Creeks, 7
+  unnamed lines;
 - 7 pieces already outside B.C. (`out_of_bc`) lose the region a touch of the border gave them.
+The West Road and Wolverine channels keep Region 7A; the Liard channels keep Region 6 (## Owner).

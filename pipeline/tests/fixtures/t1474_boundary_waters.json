@@ -109,7 +109,7 @@
 }
 },
 {
-"case": "Liard River: the piece runs 687 m along the 6 / 7B line at its top (both); its channels 5-13 km from it: 7B",
+"case": "Liard River: the piece runs 687 m along the 6 / 7B line at its top (both), so its channels 3-9 km from the line take Region 6 too (RULINGS Z15); an open owner question in T1474",
 "crossings": {
 "359006373": 290.306120390156,
 "359017764": 155.89407289966502
@@ -134,9 +134,11 @@
 ],
 "expect": {
 "359006373:0": [
+"6",
 "7b"
 ],
 "359017764:0": [
+"6",
 "7b"
 ],
 "359573055:783551": [

@@ -9,9 +9,8 @@ neighbour region's base rules. The T1399 edge rule (`border.ALONG_A_LINE_IS_IN_B
     (119 m, 2 / 3). The crossing is the receiving water's place, not the creek's (`border.A_CROSSING_IS_NOT_ON_THE_LINE`);
   * a TOUCH: the 7A line meeting the Rainbow for 7 m in the middle of a 22 km piece. Along a unit line means a stretch
     of `clean_cut.MIN_PIECE_M` or half the piece (`border.A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE`);
-  * a CHANNEL far from the line: the Liard's two side channels, 5-13 km inside 7B, took Region 6 from the 13.5 km piece
-    they leave, which runs 687 m along the line at its other end (T1240's loop rule). A channel takes its river's unit
-    only where it lies within `clean_cut.EDGE_M` of that unit (`border.A_CHANNEL_TAKES_ONLY_THE_LINE_BESIDE_IT`).
+  * a CHANNEL takes every region its river's pieces are in (T1240, RULINGS Z15), so the Rainbow's channels went with
+    the touched piece. With the touch no longer "on the line", they take nothing.
 
 The West Road and the Wolverine, drawn on the 5 / 7A and 5 / 6 lines, stay in both. Synthetic geometry first; then the
 owner's named waters from their real geometry (`fixtures/t1474_boundary_waters.json`,
@@ -29,6 +28,7 @@ from shapely import wkt
 from shapely.geometry import LineString, box
 
 from pipeline.atlas.splits import border as BD
+from pipeline.common.models.graph import node_with
 from pipeline.common.models import FlowEdge, NodeKind, StreamGraph, StreamNode
 
 WEST, EAST = box(0, 0, 1000, 5000), box(1000, 0, 2000, 5000)
@@ -149,26 +149,34 @@ def test_a_short_piece_mostly_along_the_line_is_on_it():
     assert _regions(g, "S:0") == {"5", "7a"}
 
 
-def test_a_channel_far_from_the_line_does_not_take_its_rivers_other_region(monkeypatch):
-    """The Liard: a 13.5 km piece in 7B runs along the 6 / 7B line for 700 m at its top (on it: both); its side
-    channel, 600 m from the line, is in 7B only. A channel beside the line still takes both (T1240, the Campbell).
-    The switch off: the far channel takes both again."""
-    river = [(1600, 0), (1600, 3000), (1000.0003, 3300), (1000.0003, 4000)]
-    far = [(1600, 500), (1700, 700), (1600, 900)]
-    near = [(1000.0003, 3400), (1030, 3500), (1000.0003, 3600)]
+def test_a_channel_takes_its_rivers_regions_at_any_distance_and_nothing_from_a_touch(monkeypatch):
+    """RULINGS Z15 (T1240) stands: a channel of a river on the line is in both regions however far from the line it
+    lies (the West Road's and Wolverine's channels, 0.3-7.6 km from the 5 / 7A line). A river that only TOUCHES the
+    line is in one region, so its channel takes nothing (the Rainbow's two channels). The touch switch off: the touched
+    river is in both again and so is its channel."""
+    on_line = [(1000.0003, 0), (1000.0003, 3000)]
+    channel_far = [(1000.0003, 500), (1600, 700), (1000.0003, 900)]      # 600 m out
+    touched = [(1800, 0), (1000.3, 2000), (1000.3, 2007), (1800, 4000)]
+    channel_t = [(1700, 400), (1900, 500), (1700, 600)]
+
+    def _other_water(g):
+        for nid in ("T:0", "C:0"):                                   # the touched river is another water
+            g.nodes[nid] = node_with(g.nodes[nid], wsc="600")
 
     def world():
-        return _world([("R", 0, river, ["1250"]), ("F", 0, far, ["1350"]), ("N", 0, near, ["1350"])],
-                      edges=[("R:0", "F:0"), ("F:0", "R:0"), ("R:0", "N:0"), ("N:0", "R:0")])
+        return _world([("R", 0, on_line, ["1250"]), ("F", 0, channel_far, ["1350"]),
+                       ("T", 0, touched, ["1250"]), ("C", 0, channel_t, ["1350"])],
+                      edges=[("R:0", "F:0"), ("F:0", "R:0"), ("T:0", "C:0"), ("C:0", "T:0")])
     g, geoms = world()
+    _other_water(g)
     BD.mark_inside_areas(g, geoms, dict(REGIONS), crossings={})
-    assert _regions(g, "R:0") == {"5", "7a"}
-    assert _regions(g, "F:0") == {"7a"}
-    assert _regions(g, "N:0") == {"5", "7a"}
-    monkeypatch.setattr(BD, "A_CHANNEL_TAKES_ONLY_THE_LINE_BESIDE_IT", False)
+    assert _regions(g, "R:0") == {"5", "7a"} and _regions(g, "F:0") == {"5", "7a"}
+    assert _regions(g, "T:0") == {"7a"} and _regions(g, "C:0") == {"7a"}
+    monkeypatch.setattr(BD, "A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE", False)
     g, geoms = world()
+    _other_water(g)
     BD.mark_inside_areas(g, geoms, dict(REGIONS), crossings={})
-    assert _regions(g, "F:0") == {"5", "7a"}
+    assert _regions(g, "C:0") == {"5", "7a"}
 
 
 def test_a_park_line_keeps_the_five_metre_mark():
