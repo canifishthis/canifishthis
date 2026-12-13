@@ -4,7 +4,9 @@
  * River, Cowichan River, Anderson Creek: 0.10.0 water facts), never read from a release.
  */
 import { describe, expect, it } from "vitest";
-import { fishSeen, infoNoun, infoTiles, moreAbout, surveyReportUrl, type InfoWater } from "./infoCard";
+import { OPEN, type SheetKey } from "./regs/sheetKey";
+import type { SheetVM } from "./regs/model";
+import { factsFishKey, fishSeen, withFishSheets, infoNoun, infoTiles, moreAbout, surveyReportUrl, type InfoWater } from "./infoCard";
 import type { WaterFactsOf } from "./waterFacts";
 
 /** A water with no facts in any table; a test fills the ones it needs. */
@@ -236,5 +238,30 @@ describe("the water's noun", () => {
     expect([infoNoun("stream", streamRow({ size_word: "large creek" })), infoNoun("stream", streamRow({ size_word: "small river" })),
             infoNoun("lake", null), infoNoun("stream", null)]).toEqual(["creek", "river", "lake", "stream"]);
     expect(surveyReportUrl(7)).toBe("http://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=7");
+  });
+});
+
+describe("(T1557) a Facts fish row opens the Rules table's own species sheet key", () => {
+  const vm = (key: SheetKey, tabs?: SheetVM["tabs"]): SheetVM => ({ key, title: "t", sub: null, blocks: [], ...(tabs ? { tabs } : {}) });
+  // the page's `sheet`, as `speciesSheet` answers `sp:<code>`: a trout row's sheet names its own Identification key on its tabs
+  const tabs = (id: SheetKey, src: SheetKey): SheetVM["tabs"] => [{ label: "Identification", open: id, on: true }, { label: "Sources", open: src, on: false }];
+  const sheet = (k: SheetKey): SheetVM | null => ({
+    "sp:RB": vm("sp:RB", tabs(OPEN.troutLooks("RB"), OPEN.troutRow("RB"))),
+    "sp:CH": vm("sp:CH", tabs(OPEN.salmonLooks("CH"), OPEN.salmonRow("CH"))),
+    "sp:YP": vm("sp:YP"),
+  } as Record<string, SheetVM>)[k] ?? null;
+  it("is the key the Rules row's picture opens, never a key of its own", () => {
+    expect(factsFishKey(sheet, "RB")).toBe(OPEN.troutLooks("RB"));
+    expect(factsFishKey(sheet, "CH")).toBe(OPEN.salmonLooks("CH"));
+  });
+  it("a sheet with no tabs is opened by the picture key; a fish the page cannot open has none", () => {
+    expect(factsFishKey(sheet, "YP")).toBe("sp:YP");
+    expect(factsFishKey(sheet, "BB")).toBeNull();
+  });
+  it("withFishSheets sets each row's key; no sheets read yet: no row opens", () => {
+    const f = fishSeen([{ sp: "RB", last_year: 2016, spawn: false }, { sp: "BB", last_year: 2010, spawn: false }])!;
+    expect(f.rows.map((r) => r.open)).toEqual([null, null]);
+    expect(withFishSheets(f, sheet).rows.map((r) => r.open)).toEqual([OPEN.troutLooks("RB"), null]);
+    expect(withFishSheets(f, null)).toBe(f);
   });
 });

@@ -4,7 +4,7 @@ Status: OPEN — 0.12.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1555 | Facts tab map: the open key card ("boat launch / may be private") uses small icons and tight rows, like the browse map's key | OPEN | — | proposal pictures, build, both engines |
+| T1555 | Facts tab map: the open key card ("boat launch / may be private") uses small icons and tight rows, like the browse map's key | OPEN | this PR | built (PR open): key icons 0.7 of the map's, one cell width, no overlap; phone shots left |
 
 Source: owner 2026-12-13 (rc.2, internal, Pixel, Osoyoos Lake Facts tab), verbatim: "Another UI bug here the legend should be
 smaller icons etc."

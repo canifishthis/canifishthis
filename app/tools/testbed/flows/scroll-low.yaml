@@ -1,0 +1,5 @@
+# (T1555/T1557) the page dragged up from its lower half (the map above is never touched): one literal flow, Maestro validates swipe points before it fills ${…}.
+appId: ca.canifishthis.app
+---
+- swipe: { start: "50%, 85%", end: "50%, 55%", duration: 350 }
+- waitForAnimationToEnd: { timeout: 3000 }
