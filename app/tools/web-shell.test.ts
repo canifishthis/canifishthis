@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { JSDOM } from "jsdom";
 // @ts-expect-error a plain .mjs tool (no types)
-import { afterPaint as shellAfterPaint, bootCoho, cohoFacts, HOME_DESCRIPTION, HOME_DESCRIPTION_TAG, MARKED, paintFirst, shellExport, withBootCoho,
+import { afterPaint as shellAfterPaint, bootCoho, cohoFacts, HOME_CANONICAL_TAG, HOME_DESCRIPTION, HOME_DESCRIPTION_TAG, MARKED, paintFirst, shellExport, withBootCoho,
          withHomeHead } from "./web-shell.mjs";
 import { ICON_LINKS } from "./web-icons.mjs";
 import { COHO } from "../packages/ui-native/src/coho.generated";
@@ -150,6 +150,18 @@ describe("the web's opening is the coho (T844)", () => {
     expect(t.match(/<meta name="description"/g)).toHaveLength(1);
   });
 
+  it("(T1477) the home page names `/` as its canonical once (so `/?show=` and `/?fit=` fold into it); a water page keeps only its own", () => {
+    const t = withHomeHead(EXPORT_APP);
+    expect(HOME_CANONICAL_TAG).toBe(`<link rel="canonical" href="https://canifishthis.ca/">`);
+    expect(t).toContain(HOME_CANONICAL_TAG);
+    expect(t.match(/rel="canonical"/g)).toHaveLength(1);
+    expect(withHomeHead(t)).toBe(t);
+    const d = { head: `<link rel="canonical" href="https://canifishthis.ca/water/x">`, critical: "", cssHref: "/c.css", preload: [], item: "gnis:1", region: "2", pane: "" };
+    const w = appDocument(t, d);
+    expect(w.match(/rel="canonical"/g)).toHaveLength(1);
+    expect(w).toContain("/water/x");
+  });
+
   it("(T910) the first paint never waits for the app's script: stylesheets applied when in, the script preloaded and run after the first frame", () => {
     const t = paintFirst(withBootCoho(EXPORT_APP, SHELL));
     expect(t).toContain(`<link rel="preload" href="/_expo/static/css/m-1.css" as="style"><link rel="stylesheet" href="/_expo/static/css/m-1.css" media="print" onload="this.media='all'">`);
@@ -179,6 +191,7 @@ describe("the web's opening is the coho (T844)", () => {
       const { frame0 } = shellExport(exported());
       const html = readFileSync(join(dir, "index.html"), "utf8");
       expect(html).toContain(HOME_DESCRIPTION_TAG);
+      expect(html).toContain(HOME_CANONICAL_TAG);   // (T1477)
       expect(html).toContain(ICON_LINKS);   // (T1042) the home page names the PNG icons Google Search reads
       for (const t of ["light", "dark"] as const) {
         const png = readFileSync(at(`apps/mobile/assets/splash/web-frame0-${t}.png`));

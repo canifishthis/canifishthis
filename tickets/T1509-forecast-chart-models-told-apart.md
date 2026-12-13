@@ -1,10 +1,10 @@
 # T1509 — The flow forecast chart tells CLEVER and COFFEE apart at a glance
 
-Status: IN PROGRESS — 0.12.1: built in PR #814; left (Claude): second review, device pictures, merge
+Status: IN PROGRESS — left (Claude): device pictures of the forecast chart's model lines and key, on rc.3; merged #802 #803 #814
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1509 | the forecast chart: each model's line drawn differently, named on the chart, its key matching | IN PROGRESS | PR #814 | second review, device pictures, merge (Claude) |
+| T1509 | the forecast chart: each model's line drawn differently, named on the chart, its key matching | IN PROGRESS | PR #814 | Claude: device pictures of the forecast chart's model lines and key, on rc.3 |
 
 Source: owner 2026-12-09, phone screenshot of Stave River → Conditions → Flow, 72 h (0.12.0 Play internal,
 versionCode 52), verbatim: "Legend to chart makes it no obvious when ch is which on this graph".

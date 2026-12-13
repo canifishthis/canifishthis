@@ -1,10 +1,10 @@
 # T1436 — A tap on the layers sheet may open the water under it (Android, Mapbox)
 
-Status: IN PROGRESS — did not reproduce; the cause was the test bed's `toMap`; left (Claude): PR review and merge
+Status: DONE — 25a794f9b cc922b99b — the layers-tap fix and the `layers-tap` device walk merged (#654 #668); the cause was the test bed's `toMap`
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1436 | A tap on the layers sheet may open the water under it (Android, Mapbox) | IN PROGRESS | — | PR review and merge |
+| T1436 | A tap on the layers sheet may open the water under it (Android, Mapbox) | DONE | 25a794f9b cc922b99b | — |
 
 Source: Claude, 2026-12-06, from the T1434 device runs (#650). In the Android `offline` walk a water page was open
 right after the Satellite step, and the next More tap landed on it. #650's review read it as the layers sheet's Done or

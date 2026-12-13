@@ -82,6 +82,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                        // for a map on Flow)
                        opening="discharge"
                        from={frame.at}
+                       // (T1516) a link's gauge: the card's picker opens on it when the water lists it
+                       gauge={frame.gauge}
                        feed={feed}
                        credits={credits} horizon={horizon}
                        // (T582) the regulations day: Conditions names its own day and links to this one
@@ -98,11 +100,11 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                    // (T1297) "Show on map": the Shell frames the (kept) browse map on the box, Depth chosen on the Info tab (its own state,
                    // never the saved Layers choice)
                    onShowOnMap={(box) => { col.chooseInfo("depth"); onShowBox(box); }} />
-    // the water Map is a named water's (the reducer never puts an unnamed reach on it: `frameViews`)
-    : frame.view === "map" && item !== null
-      ? <WaterMap source={source} item={item} palette={palette}>
+    // the water Map: a named water's, or (T1545) an unnamed reach's, of its one section (`frameViews`, `reachMap.ts`)
+    : frame.view === "map"
+      ? <WaterMap source={source} item={item} tapSid={frame.tapSid} loader={loader} palette={palette}>
           {/* P15: the parts, lit and framed from the release; ▼ / ▲, marks, the mouth's exit */}
-          <WaterMapView loader={loader} day={mapDay} item={item} part={frame.part} tapSid={frame.tapSid} whole={frame.whole} palette={palette}
+          <WaterMapView loader={loader} day={mapDay} item={item} part={frame.part} tapSid={frame.tapSid} at={frame.at} whole={frame.whole} palette={palette}
                         // (T1140) opened from a head's "Other parts of this water have different rules": the list open
                         listOpen={frame.parts === true}
                         map={{ at: tiles, theme, camera: waterCamera.current ?? camera.current,
@@ -120,10 +122,10 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                                onError: mapError }}
                         // (T58) through the opener: the receiving water's lake areas known, a late answer dropped
                         onOpenWater={(id, p) => void opener.flow(id, (g) => exitAction(id, p, g))}
-                        onShowRegs={(id, p) => { for (const a of showRegsActions(item, id, p)) go(a); }}
+                        onShowRegs={(id, p) => { for (const a of item === null ? [{ type: "view", view: "regs" } as const] : showRegsActions(item, id, p)) go(a); }}
                         // P15 follow-ups: a step is the frame's part (one water screen); ▲ / ▼ into the water this
                         // one goes on from or as opens it, Map in front (back returns here)
-                        onPart={(id, p) => go(partAction(item, id, p))}
+                        onPart={(id, p) => { if (item !== null) go(partAction(item, id, p)); }}
                         onCross={(id, p) => go(crossAction(id, p))}
                         // (T369 D7) ⤢ is the frame's: a route move, kept across views, back and a reload
                         onWhole={() => go({ type: "whole" })}

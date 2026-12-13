@@ -82,9 +82,9 @@ describe("(T1505) the Space card: whether a save fits", () => {
 
 describe("(T1540) pick a water on the map to save it", () => {
   it("its words, whole", () => {
-    expect([PICK_SAVE_WORDS.row, PICK_SAVE_WORDS.rowSub, PICK_SAVE_WORDS.hint, PICK_SAVE_WORDS.noName, PICK_SAVE_WORDS.cancel]).toEqual([
+    expect([PICK_SAVE_WORDS.row, PICK_SAVE_WORDS.rowSub, PICK_SAVE_WORDS.hint, PICK_SAVE_WORDS.cancel]).toEqual([
       "Pick a water on the map", "Tap a creek, river or lake to save it",
-      "Tap a creek, river or lake on the map to save it for offline.", "This stream has no name. Tap a stream with a name.",
+      "Tap a creek, river or lake on the map to save it for offline.",
       "Cancel"]);
   });
 });

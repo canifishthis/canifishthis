@@ -282,6 +282,15 @@ export function moreSummary(g: Pick<GaugeModel, "main" | "more" | "rough">): str
   return g.more.every((w) => rough.has(w.id)) ? `A rough guide for ${n}` : `A guide for ${n}`;
 }
 
+/**
+ * (T1516, owner 2026-12-09: "From gauge page I click open on add and it goes to conditions for Fraser on a different gauge") THE
+ * "OPEN IN THE WEB APP" LINK CARRIES THE GAUGE: the first water's Conditions with THIS station in the card's picker (`&gauge=`, read by
+ * the app's one link reader). A water that only has this gauge as a rough (weak) guide does not list it, so the link is the gauge's
+ * own page in the app (`/?gauge=`), never a different gauge under that water's name.
+ */
+export const appHref = (g: Pick<GaugeModel, "station" | "close">, first: WaterLink): string =>
+  g.close.length ? `${first.path}?view=conditions&gauge=${g.station}` : `/?gauge=${g.station}`;
+
 /** the page body: everything that does not move between feed runs; the live sections are filled by gaugeClient.ts */
 export function gaugeBody(g: GaugeModel, release: string, clientHref: string, asOf: string, chartHref: string, chart: ChartInputs): string {
   const first = g.close[0] ?? g.rough[0]!;
@@ -307,7 +316,7 @@ export function gaugeBody(g: GaugeModel, release: string, clientHref: string, as
     // and the forecast's credit, gaugeClient.ts `creditHtml`) directly over one primary action, then the quiet Get the app (ui-native
     // `GetAppBlock` compact, drawn by the chart's script). The action is the web app on the first water, named for what it is
     `<section class="gfoot"><p class="small gl">Sources</p><div id="gauge-credit"></div>` +
-    `<a class="app" href="${esc(`${first.path}?view=conditions`)}">Open ${esc(first.name)} in the web app</a>` +
+    `<a class="app" href="${esc(appHref(g, first))}">Open ${esc(first.name)} in the web app</a>` +
     `<div id="gauge-get-app"></div></section></div>` +
     `<script type="application/json" id="gauge-config">${cfg}</script><script src="${esc(clientHref)}" defer></script>` +
     `<script src="${esc(chartHref)}" defer></script>`;

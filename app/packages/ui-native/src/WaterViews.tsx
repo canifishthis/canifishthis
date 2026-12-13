@@ -22,7 +22,7 @@ import { useContext, useMemo, useRef, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
-import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId } from "@app/data";
+import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
 import { frameBasinAsk, useBasinDays, useFrameView, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBox, useWaterBoxRead,
@@ -52,7 +52,7 @@ import { WaterReportLink } from "./menu/ReportLink";
 import { BasinDays } from "./BasinDays";
 import { usePaneReady } from "./shell/paneReveal";
 
-export function WaterConditions({ source, item, tapSid, palette, tiles, theme, opening, from, feed,
+export function WaterConditions({ source, item, tapSid, palette, tiles, theme, opening, gauge, from, feed,
                                   credits, horizon, onHorizon, regsDay, loader = null, part = null }: {
   source: WaterSource;
   /** (T53) the release, for an unnamed reach's name (the store's, as its Regulations page heads with); null: no name */
@@ -70,6 +70,8 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
    * own). Read only until the reader picks Flow / Level in the card; the card's pick is this view's, never the map's.
    */
   opening?: Parameter;
+  /** (T1516) The gauge the card's picker opens on (the frame's `gauge`, a link's `gauge=`); the water must list it, else the lead stands. */
+  gauge?: StationId;
   /** Where the tap landed, for the route map's "you are here". */
   from?: { lat: number; lon: number } | null;
   /** The live index, for the donor panel — see ConditionsPanel. */
@@ -161,7 +163,7 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
           <AccessNoticeBlock access={where.access} palette={palette} />
           <ConditionsPanel source={source} section={section} palette={palette}
                            tiles={tiles} theme={theme} feed={feed}
-                           parameter={parameter} onParameter={setOwn} from={here}
+                           parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} from={here}
                            credits={credits} horizon={horizon} onHorizon={onHorizon} regsDay={regsDay} waterLine={line} waterBox={box}
                            alertWater={name ? { item, name } : null}
                            note={start.note} offer={start.offer}
@@ -425,13 +427,17 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   );
 }
 
-export function WaterMap({ source, item, palette, children }: {
-  source: WaterSource; item: ItemId; palette: Palette;
+export function WaterMap({ source, item, tapSid = null, loader = null, palette, children }: {
+  source: WaterSource; item: ItemId | null; palette: Palette;
+  /** (T1545) an unnamed reach's section (item null): its name is the store's ("Unnamed stream · Region 1"), as the other views title it */
+  tapSid?: SectionId | null; loader?: ReleaseLoader | null;
   /** The map. */
   children: React.ReactNode;
 }) {
   const sheet = useWater(source, item);
-  const name = sheet.state === "ready" ? sheet.value?.name ?? null : null;
+  const store = useRegsStore(loader);
+  const unnamed = useUnnamedName(store.value ?? null, item, tapSid);
+  const name = (sheet.state === "ready" ? sheet.value?.name ?? null : null) ?? (unnamed.value ?? null);
   const nameSource = sheet.state === "ready" ? sheet.value?.nameSource ?? null : null;
   // the canvas goes full-bleed under the frame's header (the one difference the frame allows); the name row stays on it.
   // (T752) from the tablet breakpoint up it is a split inside the column instead: text left, map right

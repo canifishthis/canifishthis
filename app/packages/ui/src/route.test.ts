@@ -269,33 +269,33 @@ describe("the views are lateral: the strip or a swipe moves them, back leaves th
  * T53 (owner 2026-10-22): an unnamed stream HAS regulations (its region's base plus any override reaching it, answered
  * by the pipeline per section), so its frame offers Regulations and Conditions; only the water Map stays named-only.
  */
-describe("an unnamed reach (no registry item) offers Regulations and Conditions, never the water Map", () => {
+describe("an unnamed reach (no registry item) offers every view, its Map of its one section included (T1545)", () => {
   const AT = { lat: 49.2, lon: -121.5 };
   const condMap = reduce(HOME, { type: "tab", tab: "conditions" });
-  it("opened on Conditions it is a frame with no item; Regulations is a view of it, Map is not; back is the Conditions map", () => {
+  it("opened on Conditions it is a frame with no item; Regulations and Map are views of it; back is the Conditions map", () => {
     const r = reduce(condMap, { type: "openWater", item: null, tapSid: 501 as SectionId, at: AT, view: "conditions" });
     expect(waterFrame(r)).toEqual({ item: null, part: null, tapSid: 501, at: AT, view: "conditions" });
-    expect(frameViews(waterFrame(r)!)).toEqual(["regs", "conditions", "info"]);
+    expect(frameViews(waterFrame(r)!)).toEqual(["regs", "conditions", "info", "map"]);
     const regs = reduce(r, { type: "view", view: "regs" });
-    expect([waterFrame(regs), reduce(r, { type: "view", view: "map" })]).toEqual([
-      { item: null, part: null, tapSid: 501, at: AT, view: "regs" }, r]);
+    expect([waterFrame(regs), waterFrame(reduce(r, { type: "view", view: "map" }))]).toEqual([
+      { item: null, part: null, tapSid: 501, at: AT, view: "regs" }, { item: null, part: null, tapSid: 501, at: AT, view: "map" }]);
     expect(reduce(r, { type: "part", part: 1 })).toBe(r);
     // a view move replaces the frame, so back from Regulations is still the Conditions map (back steps out one layer)
     expect([reduce(r, { type: "back" }), reduce(regs, { type: "back" }), reduce(regs, { type: "close" })])
       .toEqual([condMap, condMap, condMap]);
   });
 
-  it("opened from the Map tab it is the same frame with Regulations in front; refused on Map, and with no section", () => {
+  it("opened from the Map tab it is the same frame; asked for its Map it opens there; with no section it is refused", () => {
     expect([reduce(HOME, { type: "openWater", item: null, tapSid: 501 as SectionId, view: "regs" }),
             reduce(HOME, { type: "openWater", item: null, tapSid: 501 as SectionId }),
             reduce(HOME, { type: "openWater", item: null, tapSid: 501 as SectionId, view: "map" }),
             reduce(condMap, { type: "openWater", item: null, view: "conditions" })]).toEqual([
       { mode: "water", from: HOME, stack: [{ item: null, part: null, tapSid: 501, at: null, view: "regs" }] },
       { mode: "water", from: HOME, stack: [{ item: null, part: null, tapSid: 501, at: null, view: "regs" }] },
-      HOME, condMap]);
+      { mode: "water", from: HOME, stack: [{ item: null, part: null, tapSid: 501, at: null, view: "map" }] }, condMap]);
   });
 
-  it("a named water offers all three views", () => {
+  it("a named water offers all its views", () => {
     expect(frameViews({ item: VEDDER })).toEqual(["regs", "conditions", "info", "map"]);
   });
 });
@@ -407,8 +407,8 @@ describe("(T925) EVERY named water offers its Map view — a water of one part t
     expect(waterFrame(reduce(open("regs"), { type: "view", view: "map" }))?.view).toBe("map");
     expect(backDepth(open("map"))).toBe(backDepth(open("regs")));
   });
-  it("the gate is the item alone: named → three views, unnamed reach → two", () => {
-    expect([frameViews({ item: W }), frameViews({ item: null })]).toEqual([["regs", "conditions", "info", "map"], ["regs", "conditions", "info"]]);
+  it("the gate is the item alone: named and unnamed reach alike offer all four views (T1545)", () => {
+    expect([frameViews({ item: W }), frameViews({ item: null })]).toEqual([["regs", "conditions", "info", "map"], ["regs", "conditions", "info", "map"]]);
   });
 });
 
@@ -428,8 +428,8 @@ describe("(T1140) view with parts: the Map opens with its list of parts open, an
     // `parts` on another view means nothing
     expect(waterFrame(reduce(water, { type: "view", view: "conditions", parts: true }))!.parts).toBeUndefined();
   });
-  it("an unnamed reach has no Map: `view map` with parts changes nothing", () => {
+  it("an unnamed reach has one part: its Map opens (T1545), with the list of parts asked for", () => {
     const reach = reduce(HOME, { type: "openWater", item: null, tapSid: 7 as SectionId, view: "regs" });
-    expect(reduce(reach, { type: "view", view: "map", parts: true })).toBe(reach);
+    expect(waterFrame(reduce(reach, { type: "view", view: "map", parts: true }))).toMatchObject({ item: null, tapSid: 7, view: "map", parts: true });
   });
 });

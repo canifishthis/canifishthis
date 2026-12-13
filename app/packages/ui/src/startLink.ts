@@ -359,6 +359,18 @@ export function linkPage(q: URLSearchParams, bad: LinkBad): { regs: RegsStart; w
     : { age: (age ?? "adult") as Who["age"], residency: (res ?? "resident") as Who["residency"] };
   return { regs: { tab, sheet, scroll }, who };
 }
+/**
+ * (T1516) THE GAUGE A WATER'S CONDITIONS LINK NAMES, read one way for the web's start link and the phone's app link: `gauge=<station>`
+ * on `view=conditions` is the gauge the card's picker opens on (the gauge page's "Open … in the web app"). On a link with no water, or on
+ * another view or a place, a gauge is two places at once and is refused by name (never one dropped without a word). Null: none.
+ */
+export function linkGauge(q: URLSearchParams, view: View, place: boolean, bad: LinkBad): StationId | null {
+  const s = q.get("gauge");
+  if (s === null) return null;
+  if (!/^[0-9A-Za-z]{3,12}$/.test(s)) bad("gauge", "a station id");
+  if (view !== "conditions" || place) bad("gauge", "a station beside a water (regs= or a place) unless it is the Conditions view");
+  return s as StationId;
+}
 /** (T203, T1038) `whole=1`: the water's Map framed on the whole water — on the Map view with no part named, else not. */
 export const linkWhole = (q: URLSearchParams, view: View, part: number | null): boolean =>
   view === "map" && part === null && q.get("whole") === "1";
@@ -403,8 +415,6 @@ export function parseStartLink(search: string, now: Date = bcNow()): StartLink |
   if (item !== null && !isItemId(item)) bad("regs", "an item id");
   // (T1010) a water's link opens on the water: a box beside it would be two places at once
   if (q.has("fit")) bad("fit", "a box beside a water (regs= or a place)");
-  // (T1194) and a gauge's page: two places at once, refused by name (never one dropped without a word)
-  if (q.has("gauge")) bad("gauge", "a station beside a water (regs= or a place)");
 
   const index = (k: string, what: string): number | null => {
     const v = q.get(k);
@@ -422,10 +432,12 @@ export function parseStartLink(search: string, now: Date = bcNow()): StartLink |
   const themeS = q.get("theme");
   const theme = themeS === null ? null : themeS === "light" || themeS === "dark" ? themeS : bad("theme", "light|dark");
 
+  // (T1516) a water's Conditions link may name the gauge its card opens on; beside any other view or a place it is two places at once
+  const gauge = linkGauge(q, view, where !== null, bad);
   const place: LinkPlace | null = where && { ...where, view };
   // the whole water: asked (`whole=1`)
   const whole = linkWhole(q, view, part);
-  const route = item === null ? HOME : reduce(HOME, openWater({ item: item as ItemId, part, view, whole }));
+  const route = item === null ? HOME : reduce(HOME, openWater({ item: item as ItemId, part, view, whole, ...(gauge ? { gauge } : {}) }));
   // (T369 D5) a tapped frame's address: the tap's point, or a tap with none
   const hereS = q.get("here");
   const hm = hereS === null ? null : /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(hereS);

@@ -76,8 +76,13 @@ async function stationFile(request, station, env) {
   if (request.method === "HEAD") { headers.set("Content-Length", String(bytes.length)); return new Response(null, { status: 200, headers }); }
   return new Response(bytes, { status: 200, headers });
 }
-export default {
-  async fetch(request, env) {
+// (T1478) NO CRAWLER INDEXES THIS HOST: /robots.txt disallows everything and every response says noindex, nofollow (Search
+// Console listed this host's release files, feed cards and its root as 404 / "crawled, not indexed"). An addition only: the
+// CORS, caching, ETag and encoding headers each answer sets are left as they were, and the app's fetches ignore both.
+export const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
+export const NOINDEX = "noindex, nofollow";
+function noindex(res) { res.headers.set("X-Robots-Tag", NOINDEX); return res; }   // every answer is built in this worker: its headers can be set
+async function route(request, env) {
     const slow = await limited(request, env);
     if (slow) return slow;
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -130,5 +135,13 @@ export default {
     // (T912) the stored bytes' length, said outright (the slice's on a 206): what lets a cut system download resume
     if (raw) headers.set("Content-Length", String(sent));
     return new Response(obj.body, { status, headers, encodeBody: headers.has("Content-Encoding") ? "manual" : "automatic" });
+}
+export default {
+  async fetch(request, env) {
+    const path = new URL(request.url).pathname;
+    if (path === "/robots.txt" && (request.method === "GET" || request.method === "HEAD")) {
+      return noindex(new Response(request.method === "HEAD" ? null : ROBOTS_TXT, { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=86400", ...CORS } }));
+    }
+    return noindex(await route(request, env));
   },
 };

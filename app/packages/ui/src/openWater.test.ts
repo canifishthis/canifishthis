@@ -72,10 +72,10 @@ describe("openTap: a map tap, resolved in one place", () => {
 });
 
 describe("openWater: the one builder", () => {
-  it("an unnamed reach has Regulations and Conditions (T53): asked for either, that is in front; asked for Map, Regulations", () => {
+  it("an unnamed reach has Regulations, Conditions and (T1545) its Map: asked for any, that is in front; none asked, Regulations", () => {
     const rows = (["regs", "conditions", "map", undefined] as const)
       .map((view) => (openWater({ item: null, tapSid: 501 as SectionId, at: AT, view }) as { view?: string }).view);
-    expect(rows).toEqual(["regs", "conditions", "regs", "regs"]);
+    expect(rows).toEqual(["regs", "conditions", "map", "regs"]);
   });
 
   it("a water by id opens on its Regulations unless told; nothing tapped", () => {
@@ -206,10 +206,10 @@ describe("(T925) every named water opens with its Map view, however it is opened
     await searched;
     await opener.tap(77 as SectionId, AT, "regs");
     opener.item(VEDDER, "map");
-    // an unnamed reach still has no water Map
+    // an unnamed reach has its own Map (T1545)
     await opener.tap(5 as SectionId, AT, "regs");
     expect(sent.map((a) => frameViews(waterFrame(reduce(mapTab, a))!))).toEqual(
-      [["regs", "conditions", "info", "map"], ["regs", "conditions", "info", "map"], ["regs", "conditions", "info", "map"], ["regs", "conditions", "info"]]);
+      [["regs", "conditions", "info", "map"], ["regs", "conditions", "info", "map"], ["regs", "conditions", "info", "map"], ["regs", "conditions", "info", "map"]]);
     expect(sent.map((a) => waterFrame(reduce(mapTab, a))!.view)).toEqual(["map", "regs", "map", "regs"]);
     expect(sent.some((a) => "solo" in a)).toBe(false);
   });

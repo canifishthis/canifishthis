@@ -1,10 +1,10 @@
 # T1556 — Tapping a gauge highlights its river the way tapping the water does
 
-Status: IN PROGRESS — 0.12.1 · left (Claude): merge PR #876 after its check (the owner shipped the ring as shown, 2026-12-13)
+Status: DONE — f894d00de a6468a1c3 — the owner shipped the lit gauge ring as shown 12-13; merged (#868 #876)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1556 | A gauge tap on the map rings the tapped gauge dot (not its river) as its page opens | IN PROGRESS | feat/T1553-T1556-T1548-map 318176306 | owner shipped the ring as shown (see Owner) |
+| T1556 | A gauge tap on the map rings the tapped gauge dot (not its river) as its page opens | DONE | f894d00de a6468a1c3 | — |
 
 Source: owner 2026-12-13 (rc.2, internal), verbatim: "Also when users click on a gauge like a river it should highlight as it
 opens the same way."

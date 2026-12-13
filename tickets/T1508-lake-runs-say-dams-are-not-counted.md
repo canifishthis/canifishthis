@@ -1,10 +1,10 @@
 # T1508 — A lake's fish runs say that dams are not taken into account
 
-Status: IN PROGRESS — 0.12.1: built in PR #814; left (Claude): second review, device pictures, merge
+Status: IN PROGRESS — left (Claude): device pictures of the lake runs dam line and the "Where this comes from" fold, on rc.3; merged #802 #814
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1508 | lake runs carry a plain line: dams are not counted (Stave Lake shows runs a dam blocks) | IN PROGRESS | PR #814 | second review, device pictures, merge (Claude) |
+| T1508 | lake runs carry a plain line: dams are not counted (Stave Lake shows runs a dam blocks) | IN PROGRESS | PR #814 | Claude: device pictures of the lake runs dam line and the "Where this comes from" fold, on rc.3 |
 
 Source: owner 2026-12-09, verbatim: "also runs in lake should say the runs do not consider dams on the lake. like
 stave lake shows runs but the dam clearly stops runs now."

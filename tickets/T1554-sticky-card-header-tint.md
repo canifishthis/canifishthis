@@ -1,10 +1,10 @@
 # T1554 — A card's stuck header stands apart from the content scrolling under it
 
-Status: IN PROGRESS — 0.12.1
+Status: IN REVIEW — owner: see ## Owner (check the whole stuck header shade and the park chip colour on rc.3); owner picked A 12-13; merged #867 #874
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1554 | The stuck (sticky) header of a card gets a slightly different shade from the scrolling content, so it reads as fixed | IN PROGRESS | PR feat/T1554-T1558-sticky-header | owner picked A (tint always) 2026-12-13; shipped as the only look, switch deleted; also the park place chip now wears the map park colour like the land tags; merges with the PR |
+| T1554 | The stuck (sticky) header of a card gets a slightly different shade from the scrolling content, so it reads as fixed | IN REVIEW | PR feat/T1554-T1558-sticky-header | owner: stuck header shade (whole header) and park chip colour, on rc.3 |
 
 Source: owner 2026-12-13 ~03:10 UTC (rc.2, internal), verbatim: "should the stickied header on cards be slightly different colors
 to the scrollable background?"
@@ -28,3 +28,4 @@ tabs and the land chips (`WaterFrame` + `RegsHeader` + `AccessNoticeBlock`). Pic
 
 - [x] 2026-12-13 — Header shade options A-D? → "This wasn't what I meant.... Only part of header got coloured... Try again" (2026-12-13)
 - [x] 2026-12-13 — Whole-header shade, round 2: A tint always, B tint once scrolled + rule, C page ground + rule once scrolled, or D Today? → "Tony always also why does on Chilliwack lake the on in x whatever card not have the same color as the other land use ones....?!" (A, tint always; 2026-12-13)
+- [ ] 2026-12-13 — Check on rc.3: scroll a water's Rules page; the WHOLE stuck header (back row, name, tabs, chips) wears the tint, and the park chip on Chilliwack Lake has the map's park colour.

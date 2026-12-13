@@ -1,10 +1,10 @@
 # T1448 — The basemap updates rarely: a release refuses a basemap change without a flag
 
-Status: IN PROGRESS — left (Claude): before_pr
+Status: DONE — fedbc87b1 01c534215 — the basemap guard (`--accept-basemap`) merged (#658 #674)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1448 | The basemap updates rarely: a release refuses a basemap change without a flag | IN PROGRESS | — | before_pr; release-notes line when the basemap changes |
+| T1448 | The basemap updates rarely: a release refuses a basemap change without a flag | DONE | fedbc87b1 01c534215 | — |
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in

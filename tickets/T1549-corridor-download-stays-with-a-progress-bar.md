@@ -1,6 +1,6 @@
 # T1549 — Download keeps the save window open and shows a progress bar
 
-Status: OPEN — 0.12.1
+Status: OPEN — 0.12.1; owner answered the scope 2026-12-13 (see ## Owner); starts after T1545 merges
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -18,3 +18,24 @@ stops it. Failed: says so and reports (W46). Words and the bar's look are a prop
 shared parts only: is there a progress bar part? if not, file it with T1395).
 
 Proof: kept devices, a real download (light, dark, text 1.3), offline after it, and a failed one (airplane mode mid-download).
+
+## Owner
+
+- [x] 2026-12-13 — Claude's reading (the window stays; a bar with words; done state closes on Close/Done; Cancel stops and drops
+  the part; a failure says so and reports; bar look and words are a proposal; closing the window mid-download keeps it going in
+  the background with the grey ring, finishing in More > Offline maps; only Cancel cancels; words "42% · 18 of 43 MB"; named and
+  unnamed the same) → "yes thise sounds good make sure downlaod continues if app is closed too. yes to this (If you close the
+  window mid-download: it keeps downloading in the background, the grey ring stays on the map, and it finishes in More > Offline
+  maps. Closing would not cancel; only Cancel does.) but it should also show in notification window.. make sure when users are
+  downloaidng items too that in the download menu it shows free space bar but also how much space the selection (if user
+  clicked download then) would fill up in space too. aslo make sure download space actually matches the real limits of mapbox
+  (maybe use mapbox function to determine if they are near tile limit)"
+  Build: (1) the download keeps going when the app is closed (background, Android and iOS) and shows in the phone's
+  notification shade with its progress; (2) the save window shows a free-space bar with the selection's size marked on it
+  (what Download would fill); (3) the space and limits shown are Mapbox's real ones: read the SDK's own estimate and its
+  offline/tile-region limits (docs first: tile count or disk quota), warn when near them, never let a download start past
+  them. Each new look or word is a proposal (AGENTS 34d).
+- [x] 2026-12-13 — rc.3 without T1549, or wait for it? → "we want this all in rc3. we are trying to get this ready for prod" (2026-12-13). rc.3 waits for T1549 (only the T1474 data rebuild comes after rc.3).
+- [x] 2026-12-13 — Download when the app is closed (Mapbox downloads only while the app runs; Android can keep it going with a foreground service + notification; iPhone gets ~30 s, nothing once swiped away). Options: Android full + iPhone resume / both resume on open / Android full + iPhone "paused" notice → "android full, iphonee resume (also show in the bell inbox in app as it is happening)" (2026-12-13).
+  Build: Android: a foreground service keeps the download going after the reader leaves or closes the app, progress in the notification shade, a done notice; asks notification permission once (Android 13+); the owner files Play's foreground-service (dataSync) declaration, Claude prepares the words. iPhone: keeps going while open, continues by itself when the app opens again; the save window says so in one plain line. Both: the download shows in the in-app bell inbox while it runs (progress), and its end. Research: tickets/T1549-files/research.md (Mapbox 11.33 TileStore regions, 750 tile-pack cap, progress already in corridorPacks.ts packStatus, free space via Paths.availableDiskSpace).
+- [x] 2026-12-13 — Android, the reader says NO to notifications: keep downloading (only the shade notice is hidden) or resume like iPhone? Owner first asked "if the user doesnt approve notifications for android then it should just do resume like iphone?"; told that Android still runs it without the notice, he picked → "Keep downloading (Recommended)" (2026-12-13). One path: the download keeps going; bell inbox and More > Offline maps show it.

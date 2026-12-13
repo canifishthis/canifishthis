@@ -1,10 +1,10 @@
 # T1494 — The water's Rules page head is redesigned (name, day, sun times, part, tabs on one line); no small group headers
 
-Status: IN REVIEW — 0.12.1; owner: see ## Owner
+Status: IN REVIEW — owner: see ## Owner (check the Rules page head on rc.3); merged #801 #815
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1494 | Rules page: a new page head (name, day picker, sun times, part, other parts, tabs on one line); no group headers | IN REVIEW | 744bfe20e, 520dda72b | second-agent review (W69), then merge; owner looks in the 0.12.1 internal rc |
+| T1494 | Rules page: a new page head (name, day picker, sun times, part, other parts, tabs on one line); no group headers | IN REVIEW | 744bfe20e, 520dda72b | owner: check the Rules page head on rc.3 |
 
 Source: owner 2026-12-09, on a phone screenshot of Chehalis River (Rules tab, 0.12.0 Play internal, versionCode 52),
 verbatim: "Add ticket for 0.12.1 that removes the little headers in the specieis table in image here and also fixes

@@ -42,6 +42,7 @@ import { TabBar } from "./TabBar";
 import { NavRail, NAV_RAIL } from "./NavRail";
 import { EdgeBack } from "./EdgeBack";
 import { LayersSheet } from "./LayersSheet";
+import { reachPlace } from "@app/ui/reachMap";
 import { usePickSave } from "./corridors/usePickSave";
 import { InSeasonNotice } from "./InSeasonNotice";
 import { DataUpdatePopup } from "./DataUpdatePopup";
@@ -276,7 +277,9 @@ export function Shell(p: ShellProps) {
   }), [col.mm.basemap, col.imagery.tileFailed, col.corridors]);
   // (T1540, owner 2026-12-12 "B: pick on the map") the Layers sheet's "Pick a water on the map", and its card over the map
   const closeLayers = useCallback(() => setLayersOpen(false), []);
-  const pickSave = usePickSave({ source, opener: nav.opener, closeSheet: closeLayers, palette, route,
+  // (T1545) the tap is found by the map's own press, no card opens; the save window opens at once (an unnamed section's on the browse map)
+  const reachOf = useMemo(() => (loader ? async (sid: SectionId) => reachPlace(await loadRegsStore(loader), loader, sid) : null), [loader]);
+  const pickSave = usePickSave({ source, opener: nav.opener, closeSheet: closeLayers, palette, route, reachOf,
                                  bottom: tabsH + (route.mode === "water" ? 0 : footH) });
   /*
    * (T566, changed by T1303 B; owner 2026-12-07 "B: key moves at once") THE KEY MOVES AT ONCE, THE BUTTON WAITS. A Trout /
@@ -421,7 +424,7 @@ export function Shell(p: ShellProps) {
       // (T1038) ...and its page start, handed to THAT water's page (`startFor`) as `regsStart` is, once the open has
       // ROUTED (a link's part is checked first: the page still on screen, another part, never takes it); a new start per
       // request, so a link to the water already open applies it again. An open overtaken or gone stale hands none.
-      void nav.opener.item(item, openReq.view ?? "conditions", openReq.part ?? null, openReq.whole ?? false)
+      void nav.opener.item(item, openReq.view ?? "conditions", openReq.part ?? null, openReq.whole ?? false, openReq.pick as StationId | undefined)
         .then((opened) => { if (opened && regs) { setStart(regs); setStartFor(item); } }, reportFailure);
     }
     // (T605) a region page's `/?fit=` tapped on the phone: the browse map, framed on the region's box

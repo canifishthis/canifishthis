@@ -16,6 +16,8 @@ export interface OpenRequest {
   fit?: readonly [number, number, number, number];
   /** (T1194) a gauge's own page (`/?gauge=<station>`): the Conditions map with that page over it */
   gauge?: string;
+  /** (T1516) a water's Conditions link names a gauge: the card's picker opens on it, when the water lists it */
+  pick?: string;
   /** (T1038) the day it opens on (null: today); absent: the day is left as it is (a notification's tap) */
   day?: Date | null;
   /** (T1038) the Conditions horizon it opens on; absent: left as it is */
@@ -44,7 +46,7 @@ export function applyAppLink(o: AppLinkOpen, d: AppLinkDeps): void {
   d.setOpenRequest((r) => ("home" in o ? { item: null, home: true, ...days, n: (r?.n ?? 0) + 1 }
                           : "fit" in o ? { item: null, fit: o.fit, ...days, n: (r?.n ?? 0) + 1 }
                           : "gauge" in o ? { item: null, gauge: o.gauge, ...days, n: (r?.n ?? 0) + 1 }
-                                      : { item: o.item, view: o.view, part: o.part, ...days, regs: o.regs ?? undefined,
+                                      : { item: o.item, view: o.view, part: o.part, ...(o.pick ? { pick: o.pick } : {}), ...days, regs: o.regs ?? undefined,
                                           ...(o.whole ? { whole: true } : {}), n: (r?.n ?? 0) + 1 }));
 }
 

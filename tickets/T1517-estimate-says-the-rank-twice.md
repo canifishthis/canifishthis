@@ -1,10 +1,10 @@
 # T1517 — the spot estimate says its rank once, not twice
 
-Status: IN PROGRESS — 0.12.1: built in PR #814; left (Claude): second review, device pictures, merge
+Status: IN PROGRESS — left (Claude): device pictures of the Estimate card's Rank / Sure / From rows, on rc.3; merged #732 #803 #814
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1517 | Conditions' "Estimate for this spot" card: one sentence for how it ranks against past years, not two | IN PROGRESS | PR #814 | second review, device pictures, merge (Claude) |
+| T1517 | Conditions' "Estimate for this spot" card: one sentence for how it ranks against past years, not two | IN PROGRESS | PR #814 | Claude: device pictures of the Estimate card's Rank / Sure / From rows, on rc.3 |
 
 Source: owner 2026-12-09 (0.12.0 Play internal, Chehalis River Conditions, Flow · Now), verbatim: "Double of same sentence
 here". The card read:

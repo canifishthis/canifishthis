@@ -1,76 +1,97 @@
-/** (T1540) See `./usePickSave.d.ts`. */
+/** (T1540, T1545) See `./usePickSave.d.ts`. */
 import { reportFailure } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
-import { placeKey, type Route } from "@app/ui";
+import { placeKey, waterFrame, type LatLon, type Route } from "@app/ui";
+import { reachKey } from "@app/ui/reachMap";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { PickSaveCard } from "./PickSave";
 import { PICK_SAVE } from "./pickWait";
+import { pickMark } from "./pickMark";
 import { SATELLITE_ASK, SATELLITE_HOME } from "./satelliteHome";
 import type { PickSaveArgs } from "./usePickSave";
 
-/** The water's Map view is in front: the open water's own window can open there at once. */
+/**
+ * The water's Map view is in front: the open water's own window can open there at once. A named water's frame holds its item;
+ * an unnamed reach's holds none (its page is the tapped section's) and is kept under its place key, so a `place:` key matches
+ * the unnamed frame in front (the caller has checked that the Map in front is this very reach's: `SATELLITE_HOME.item`).
+ */
 const onWaterMap = (r: Route, item: string) => {
-  if (r.mode !== "water" || r.spot) return false;
-  const f = r.stack[r.stack.length - 1]!;
-  return f.item === item && f.view === "map";
+  const f = waterFrame(r);
+  const same = f !== null && (f.item === item || (f.item === null && item.startsWith("place:")));
+  return r.mode === "water" && !r.spot && same && f.view === "map";
 };
 
-export function usePickSave({ source, opener, closeSheet, palette, bottom, route }: PickSaveArgs) {
-  const [state, setState] = useState<"off" | "on" | "noName">("off");
+type State = { readonly kind: "off" } | { readonly kind: "on"; readonly place: string };
+const OFF: State = { kind: "off" };
+
+export function usePickSave({ source, opener, closeSheet, bottom, palette, route, reachOf }: PickSaveArgs) {
+  const [state, setState] = useState<State>(OFF);
   /** each wait's number: an answer that comes back after its wait ended (cancelled, another started) is dropped */
   const wait = useRef(0);
-  /** a tap is being read: later taps of the same wait are dropped (a double tap opens once) */
+  /** a tap is being read: later taps of the same wait are dropped (a double tap saves once) */
   const taking = useRef(false);
   const routeNow = useRef(route);
   routeNow.current = route;
-  const stop = useCallback(() => { wait.current += 1; taking.current = false; setState("off"); }, []);
+  const stop = useCallback(() => { wait.current += 1; taking.current = false; setState(OFF); }, []);
   const cancel = useCallback(() => { SATELLITE_ASK.set(null); stop(); }, [stop]);
 
-  const save = useCallback((item: string) => {
+  /** The save window of a water's Map: its own, at once when that Map is in front, else asked for and its Map tab opened. */
+  const save = useCallback((key: string, open: () => Promise<boolean>) => {
     stop();
     const h = SATELLITE_HOME.get();
-    if (h && h.item === item && onWaterMap(routeNow.current, item)) { SATELLITE_ASK.set(null); h.window(); return; }
-    SATELLITE_ASK.set(item);
+    if (h && h.item === key && onWaterMap(routeNow.current, key)) { SATELLITE_ASK.set(null); h.window(); return; }
+    SATELLITE_ASK.set(key);
     // the ask is the water's only if its Map tab opens: not opened (overtaken, already in front elsewhere) or failed, it goes
-    opener.item(item as ItemId, "map", null, false).then(
-      (opened) => { if (!opened) SATELLITE_ASK.set(null); },
-      (e) => { SATELLITE_ASK.set(null); reportFailure(e); });
-  }, [opener, stop]);
-  // while waiting the map's tap comes here: a named water's window opens; an unnamed stream says so and the wait goes on
-  const waiting = state !== "off";
+    open().then((opened) => { if (!opened) SATELLITE_ASK.set(null); }, (e) => { SATELLITE_ASK.set(null); reportFailure(e); });
+  }, [stop]);
+
+  // THE ONE TAP PATH (T1545): the map's own press finds what was tapped, as a plain tap does (a named water, or an unnamed
+  // section), then hands it here instead of opening a card (`pickWait`). The stream's own page opens on its Map tab with the save
+  // window there, named or not (owner 2026-12-13: "unnamed streams the same as original").
+  const waiting = state.kind === "on";
   useEffect(() => {
     if (!waiting) { PICK_SAVE.set(null); return; }
     const mine = wait.current;
-    PICK_SAVE.set((sid) => {
+    PICK_SAVE.set((sid: number, at: LatLon | null) => {
       if (taking.current || !Number.isFinite(sid)) return;
       taking.current = true;
-      source.waterFor(sid as SectionId).then((w) => {
+      void (async () => {
+        const w = await source.waterFor(sid as SectionId);
         if (wait.current !== mine) return;
-        taking.current = false;
-        if (w) save(w.item); else setState("noName");
-      }, (e) => { if (wait.current === mine) taking.current = false; reportFailure(e); });
+        pickMark("water-read");
+        if (w) { pickMark("named-save"); save(w.item, () => opener.item(w.item as ItemId, "map", null, false)); return; }
+        // an unnamed section: kept under its durable PLACE (AGENTS rule 5), its page opened on its Map by the same tap
+        if (!at || !reachOf) { taking.current = false; return; }   // no point to frame on: the wait goes on
+        const r = await reachOf(sid as SectionId);
+        pickMark("place-read");
+        if (wait.current !== mine) return;
+        if (!r) { stop(); reportFailure(new Error("pick save: the release has no place for this section")); return; }
+        save(reachKey(r.place), () => opener.tap(sid as SectionId, at, "map"));
+      })().catch((e) => { if (wait.current === mine) { taking.current = false; reportFailure(e); cancel(); } });
     });
     return () => PICK_SAVE.set(null);
-  }, [waiting, save, source]);
-  // the wait belongs to its place: a route or tab change, or the app going to the background, stops it
+  }, [waiting, source, opener, reachOf, cancel, save, stop]);
+  // the wait belongs to its place: another place stops it
   const place = placeKey(route);
-  const startedAt = useRef(place);
-  useEffect(() => { if (waiting && place !== startedAt.current) cancel(); }, [place, waiting, cancel]);
   useEffect(() => {
-    if (!waiting) return;
+    if (state.kind === "on" && place !== state.place) cancel();
+  }, [place, state, cancel]);
+  useEffect(() => {
+    if (state.kind === "off") return;
     const sub = AppState.addEventListener("change", (s) => { if (s !== "active") cancel(); });
     return () => sub.remove();
-  }, [waiting, cancel]);
+  }, [state.kind, cancel]);
 
   const onPick = useCallback(() => {
     SATELLITE_ASK.set(null);
     wait.current += 1; taking.current = false;
-    startedAt.current = placeKey(routeNow.current);
-    closeSheet(); setState("on");
+    setState({ kind: "on", place: placeKey(routeNow.current) });
+    closeSheet();
   }, [closeSheet]);
+
   return {
     onPick,
-    card: waiting ? <PickSaveCard palette={palette} state={state === "noName" ? "noName" : "on"} onCancel={cancel} bottom={bottom} /> : null,
+    card: state.kind === "off" ? null : <PickSaveCard palette={palette} onCancel={cancel} bottom={bottom} />,
   };
 }

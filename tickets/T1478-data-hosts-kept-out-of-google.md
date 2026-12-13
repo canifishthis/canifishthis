@@ -1,10 +1,10 @@
 # T1478 — Data and feeds hosts are crawled by Google: robots.txt and noindex on them
 
-Status: OPEN — 0.12.1 (owner 2026-12-09: yes, ticket for 0.12.1)
+Status: IN REVIEW — built and tested 2026-12-13 (branch feat/T1477-T1478-canonical-robots); owner: see ## Owner; proof: the staging deploy at the rc.3 cut (smoke checks robots + noindex on data, feeds), then the prod deploy.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1478 | Data and feeds hosts crawled by Google: robots.txt + noindex | OPEN | — | all (Claude): staging; prod deploy is the owner's |
+| T1478 | Data and feeds hosts crawled by Google: robots.txt + noindex | IN REVIEW | — | staging deploy (rc.3 cut); prod deploy + Search Console (owner) |
 
 Source: Search Console export 2026-12-09 (`docs/seo/search-console/2026-12-09/`): "Not found (404)" lists
 `data.canifishthis.ca/release/…/core-1-….sqlite.gz`, `data.canifishthis.ca/feeds/live`, `feeds.canifishthis.ca/`,
@@ -18,3 +18,7 @@ already does: `deploy/staging/site.sh` L89-91). Config: `deploy/prod/data.wrangl
 `deploy/prod/feeds-placeholder.wrangler.toml`, `app/workers/feeds/`. The app's fetches must keep working (robots does
 not affect them; check CORS and caching headers are unchanged). Smoke: `app/tools/smoke-staging.mjs` (and
 `--production`) checks robots and the header on each host. Staging deploy by Claude; prod by the owner. Size: S.
+
+## Owner
+
+- [ ] 2026-12-13 — deploy data (bc-fishing-r2), feeds placeholder, then validate in Search Console.
