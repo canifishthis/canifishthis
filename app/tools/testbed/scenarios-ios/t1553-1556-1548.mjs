@@ -1,5 +1,5 @@
 // (T1553, T1556, T1548) iPHONE (Mapbox) pictures for the map lane: the Android `t1553-1556-1548` scenario's twin.
-//   PART=runs|gauge|corridor (comma list; default all). GAUGE_XY="x%,y%" (screen position of a gauge dot, from a first batch's
+//   PART=runs|gauge|corridor (comma list; default all). GAUGE_XY="x,y" (iOS points, e.g. 175,407: the position of a gauge dot, from a first batch's
 //   dots picture): taps it with the screen recorded and extracts the frames (the water lit before the page covers the map).
 //   node app/tools/testbed/run-ios.mjs t1553-1556-1548-ios        (session-ios.sh; every build is Mapbox, T1433)
 import path from 'node:path';
@@ -39,14 +39,13 @@ export const t15531556Ios = {
       const out = path.join(ctx.dir, 'T1556-ios-gauge-tap.mp4');
       const rec = spawn(d.SIMCTL, ['io', d.udid(), 'recordVideo', '--codec=h264', '--force', out], { stdio: 'ignore' });
       await d.sleep(2500);
-      ctx.flow('tap-point', { POINT: xy });
+      ctx.flow('ios-tap-at', { POINT: xy });
       await d.sleep(4000);
       rec.kill('SIGINT'); await d.sleep(3000);
       execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', out, '-vf', 'fps=30', path.join(ctx.dir, 'T1556-ios-frame-%03d.png')]);
       return 'recorded';
     });
     if (on('corridor')) await ctx.step('T1548: a seeded corridor at z15, the Corridors layer', async () => {
-      ctx.flow('tap-point', { POINT: '10%,92%' }); await d.sleep(2500);   // the Rules (map) tab, where the search field is
       ctx.flow('search', { Q }); await d.sleep(2000);
       ctx.flow('open-result', { LINE });
       await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: 'the water page' });
