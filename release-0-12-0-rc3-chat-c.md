@@ -72,3 +72,7 @@ owner checks on his phone).
   remove the gauge cards themselves? And only have the river conditions card? Idk they feel disconnected". ui lane
   (Sonnet) wt-t1560 / fix/T1560-one-gauge: fix + 34d proposal (Today/A/B[/C]) → scratchpad t1560-proposal.png; I ask him.
 - T1474 lane still running (own background job). T1549 waits for T1545 (chat A, no PR yet).
+- T1474 PR #885 (cause 84026a68b T1399 border.py _edge_member 5 m on_edge). Channel-50m rule dropped (broke Z15).
+  Owner 12-13: Liard → "Cut at the line (Recommended)"; West Road 356364550:248725 → "Region 5 only (Recommended)".
+  Lane building the general cut-at-line; then ONE Opus review (W69, angler rules), then enqueue. Data rebuild after rc.3
+  (owner runs atlas: fast-fail, heavy.sh atlas 25 -- python -m pipeline build --atlas, build_parity).
