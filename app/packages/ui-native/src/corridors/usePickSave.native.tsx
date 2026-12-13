@@ -1,33 +1,76 @@
-/** (T1540) See `./usePickSave.d.ts`. */
+/** (T1540, T1545) See `./usePickSave.d.ts`. */
 import { reportFailure } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
-import { placeKey, type Route } from "@app/ui";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState } from "react-native";
+import { placeKey, waterFrame, type LatLon, type Route } from "@app/ui";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AppState, View } from "react-native";
+import { PICK_SAVE_WORDS } from "@app/core/corridor-save";
 import { PickSaveCard } from "./PickSave";
-import { PICK_SAVE } from "./pickWait";
 import { SATELLITE_ASK, SATELLITE_HOME } from "./satelliteHome";
 import type { PickSaveArgs } from "./usePickSave";
+import { useCorridorSave, type CorridorWater } from "./useCorridorSave";
 
 /** The water's Map view is in front: the open water's own window can open there at once. */
 const onWaterMap = (r: Route, item: string) => {
-  if (r.mode !== "water" || r.spot) return false;
-  const f = r.stack[r.stack.length - 1]!;
-  return f.item === item && f.view === "map";
+  const f = waterFrame(r);
+  return r.mode === "water" && !r.spot && f !== null && f.item === item && f.view === "map";
 };
 
-export function usePickSave({ source, opener, closeSheet, palette, bottom, route }: PickSaveArgs) {
-  const [state, setState] = useState<"off" | "on" | "noName">("off");
+/** What a card is for (T1545): a named water, or the unnamed section a tap opened. */
+type Offer = { readonly item: ItemId | null; readonly sid: SectionId | null; readonly at: LatLon | null; readonly name: string };
+/** The card in front, as a key: a named water by its item, an unnamed reach by its section; null: no card. */
+const cardKey = (r: Route): string | null => {
+  const f = waterFrame(r);
+  return f === null ? null : f.item !== null ? `item:${f.item}` : `sid:${f.tapSid}`;
+};
+
+/** How far round the tap the section's lines are read from the atlas, degrees. */
+const REACH_LON = 0.05, REACH_LAT = 0.04;
+/** An unnamed section's save is kept under this id: "reach:" and its section (it has no item id; never shown). */
+const reachItem = (sid: number): string => `reach:${sid}`;
+
+type State = { readonly kind: "off" } | { readonly kind: "on"; readonly card: string | null; readonly place: string }
+  | { readonly kind: "offer"; readonly card: string; readonly offer: Offer };
+const OFF: State = { kind: "off" };
+
+export function usePickSave({ source, opener, back, closeSheet, palette, bottom, route, tiles, unnamedName }: PickSaveArgs) {
+  const [state, setState] = useState<State>(OFF);
+  /** the unnamed section whose save window is open on the browse map (T1545) */
+  const [reach, setReach] = useState<Offer | null>(null);
   /** each wait's number: an answer that comes back after its wait ended (cancelled, another started) is dropped */
   const wait = useRef(0);
-  /** a tap is being read: later taps of the same wait are dropped (a double tap opens once) */
-  const taking = useRef(false);
   const routeNow = useRef(route);
   routeNow.current = route;
-  const stop = useCallback(() => { wait.current += 1; taking.current = false; setState("off"); }, []);
+  const stop = useCallback(() => { wait.current += 1; setState(OFF); }, []);
   const cancel = useCallback(() => { SATELLITE_ASK.set(null); stop(); }, [stop]);
 
-  const save = useCallback((item: string) => {
+  // THE ONE TAP PATH (T1545): the tap on the map is the plain tap; it opens the card a tap opens. When a card other than the one
+  // the wait began on is in front, the wait turns into that card's save offer (named water: its name; unnamed: its place's name)
+  const card = cardKey(route);
+  useEffect(() => {
+    if (state.kind !== "on" || card === null || card === state.card) return;
+    const mine = wait.current, f = waterFrame(route)!;
+    void (async () => {
+      let name: string | null = null;
+      if (f.item === null) name = f.tapSid !== null && unnamedName ? await unnamedName(f.tapSid) : null;
+      else name = (f.tapSid !== null ? (await source.waterFor(f.tapSid))?.name : null) ?? (await source.water(f.item))?.name ?? null;
+      return { item: f.item, sid: f.tapSid, at: f.at, name: name ?? PICK_SAVE_WORDS.unnamed } satisfies Offer;
+    })().then((offer) => { if (wait.current === mine) setState({ kind: "offer", card, offer }); },
+              (e) => { if (wait.current === mine) { reportFailure(e); cancel(); } });
+  }, [state, card, route, source, unnamedName, cancel]);
+  // the wait belongs to its place: another place stops it; and the offer to its card (a view change on the card keeps it)
+  const place = placeKey(route);
+  useEffect(() => {
+    if (state.kind === "on" && place !== state.place && card === null) cancel();
+    if (state.kind === "offer" && card !== state.card) cancel();
+  }, [place, card, state, cancel]);
+  useEffect(() => {
+    if (state.kind === "off") return;
+    const sub = AppState.addEventListener("change", (s) => { if (s !== "active") cancel(); });
+    return () => sub.remove();
+  }, [state.kind, cancel]);
+
+  const saveNamed = useCallback((item: string) => {
     stop();
     const h = SATELLITE_HOME.get();
     if (h && h.item === item && onWaterMap(routeNow.current, item)) { SATELLITE_ASK.set(null); h.window(); return; }
@@ -37,40 +80,47 @@ export function usePickSave({ source, opener, closeSheet, palette, bottom, route
       (opened) => { if (!opened) SATELLITE_ASK.set(null); },
       (e) => { SATELLITE_ASK.set(null); reportFailure(e); });
   }, [opener, stop]);
-  // while waiting the map's tap comes here: a named water's window opens; an unnamed stream says so and the wait goes on
-  const waiting = state !== "off";
-  useEffect(() => {
-    if (!waiting) { PICK_SAVE.set(null); return; }
-    const mine = wait.current;
-    PICK_SAVE.set((sid) => {
-      if (taking.current || !Number.isFinite(sid)) return;
-      taking.current = true;
-      source.waterFor(sid as SectionId).then((w) => {
-        if (wait.current !== mine) return;
-        taking.current = false;
-        if (w) save(w.item); else setState("noName");
-      }, (e) => { if (wait.current === mine) taking.current = false; reportFailure(e); });
-    });
-    return () => PICK_SAVE.set(null);
-  }, [waiting, save, source]);
-  // the wait belongs to its place: a route or tab change, or the app going to the background, stops it
-  const place = placeKey(route);
-  const startedAt = useRef(place);
-  useEffect(() => { if (waiting && place !== startedAt.current) cancel(); }, [place, waiting, cancel]);
-  useEffect(() => {
-    if (!waiting) return;
-    const sub = AppState.addEventListener("change", (s) => { if (s !== "active") cancel(); });
-    return () => sub.remove();
-  }, [waiting, cancel]);
 
+  // an unnamed section: its window opens on the browse map, framed on the section, once the card is closed
+  const reachWater = useMemo((): CorridorWater | null => !reach || reach.sid === null || !reach.at || !tiles ? null : {
+    item: reachItem(reach.sid), name: reach.name, kind: "stream", sections: [reach.sid], partSids: [[reach.sid]],
+    box: [reach.at.lon - REACH_LON, reach.at.lat - REACH_LAT, reach.at.lon + REACH_LON, reach.at.lat + REACH_LAT],
+    selected: [reach.sid], partBox: null, mouth: null, at: tiles }, [reach, tiles]);
+  const rs = useCorridorSave(reachWater, palette);
+  const reached = useRef(false);
+  useEffect(() => {
+    if (!reachWater) { reached.current = false; return; }
+    if (rs.panel) reached.current = true;
+    else if (reached.current) { reached.current = false; setReach(null); }   // the window closed: the reach is done with
+  }, [reachWater, rs.panel]);
+  const saveReach = useCallback((o: Offer) => {
+    stop();
+    if (o.sid === null || !o.at) return;
+    SATELLITE_ASK.set(reachItem(o.sid));
+    setReach(o);
+    closing.current = true;   // the card closes once the offer is gone (its back layer would take the Back)
+  }, [stop]);
+  const closing = useRef(false);
+  useEffect(() => { if (state.kind === "off" && closing.current) { closing.current = false; back(); } }, [state.kind, back]);
+
+  const onSave = useCallback(() => {
+    if (state.kind !== "offer") return;
+    const o = state.offer;
+    if (o.item !== null) saveNamed(o.item); else saveReach(o);
+  }, [state, saveNamed, saveReach]);
   const onPick = useCallback(() => {
     SATELLITE_ASK.set(null);
-    wait.current += 1; taking.current = false;
-    startedAt.current = placeKey(routeNow.current);
-    closeSheet(); setState("on");
+    wait.current += 1;
+    setReach(null);
+    setState({ kind: "on", card: cardKey(routeNow.current), place: placeKey(routeNow.current) });
+    closeSheet();
   }, [closeSheet]);
+
   return {
     onPick,
-    card: waiting ? <PickSaveCard palette={palette} state={state === "noName" ? "noName" : "on"} onCancel={cancel} bottom={bottom} /> : null,
+    card: state.kind === "off" ? null
+      : <PickSaveCard palette={palette} offer={state.kind === "offer" ? { name: state.offer.name } : null} onSave={onSave} onCancel={cancel} bottom={bottom} />,
+    panel: rs.panel ? <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>{rs.panel}</View> : null,
+    map: reachWater ? { stretch: rs.stretch, lit: rs.lit, frame: rs.frame, key: reachWater.item } : null,
   };
 }

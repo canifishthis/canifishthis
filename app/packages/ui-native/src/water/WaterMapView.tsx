@@ -28,7 +28,6 @@ import { useSplitReport, useWaterMapSplit, WaterInset, WaterSplit } from "../Wat
 import { Icon } from "../icons";
 import { useHeldStep } from "../heldMap";
 import { useCorridorSave } from "../corridors/useCorridorSave";
-import { PICK_SAVE } from "../corridors/pickWait";
 import { useTestbedFlag } from "../testbedFlag";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
@@ -204,7 +203,6 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                      // (T731) the last water's map while the next is read: its sections are not this frame's to step on
                      if (kept) return;
                      const sid = Number(id);
-                     if (PICK_SAVE.tap(sid)) return;   // (T1540) the water to save, picked on the map
                      if (save.tap(sid)) return;   // (T1411) the river under a satellite corridor's rings
                      if (vm && (vm.selected.includes(sid) || vm.water.includes(sid))) act({ type: "section", sid });
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);

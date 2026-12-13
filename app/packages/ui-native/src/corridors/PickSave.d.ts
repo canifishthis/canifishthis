@@ -8,9 +8,12 @@ import type { Palette } from "../theme";
 /** Under the Layers sheet's ground choices: the row that starts the pick. */
 export declare function PickSaveRow(p: { palette: Palette; onPick: () => void }): JSX.Element | null;
 
-/** Over the maps while they wait: what to tap (or that the stream tapped has no name), and Cancel. Back cancels too. */
+/**
+ * Over the maps while they wait: what to tap, and Cancel. (T1545) Once a tap has opened its card (named or not), the same
+ * card offers that water's save instead (`offer`: its name). Back cancels too.
+ */
 export declare function PickSaveCard(p: {
-  palette: Palette; state: "on" | "noName"; onCancel: () => void;
+  palette: Palette; offer: { name: string } | null; onSave: () => void; onCancel: () => void;
   /** the room under it: the tab bar, and the browse map's foot */
   bottom: number;
 }): JSX.Element | null;
