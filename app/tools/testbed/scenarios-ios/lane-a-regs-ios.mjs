@@ -63,9 +63,15 @@ export const laneARegsIos = {
       ctx.swipe([200, 500], [200, 420], 300); await d.sleep(700);
     };
     const open = async () => {
-      await ctx.ios.toMap(ctx); closeSearch(ctx); await d.sleep(800);
-      await find(ctx, Q); await d.sleep(1500); openResult(ctx);
-      await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: 'the water page (water-back)' });
+      // the Mac is loaded: a slow screen is tried again, from the map
+      for (let i = 1; ; i++) {
+        try {
+          await ctx.ios.toMap(ctx); closeSearch(ctx); await d.sleep(1500);
+          await find(ctx, Q); await d.sleep(4000); openResult(ctx);
+          await ctx.until(() => d.hasId('water-back'), { ms: 40_000, what: 'the water page (water-back)' });
+          break;
+        } catch (e) { if (i >= 3) throw e; ctx.finding(`open ${Q}: try ${i} failed (${String(e.message).slice(0, 80)}); again`); await d.sleep(5000); }
+      }
       ctx.flow('tab', { TAB: 'Rules' }); await d.sleep(3000);
     };
     try {
