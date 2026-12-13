@@ -132,6 +132,19 @@ export const t1545Pick = {
       if (ctx.hasId('corridor-save-cancel')) throw new Error('a plain tap must not open the save window');
       return `plain tap at ${unnamedAt}; Map tab of "${head}"`;
     });
+    await ctx.step('a named water\'s Map tab by a plain tap (no pick), to compare', async () => {
+      await cancelPick(); await browseAt(14);
+      let at = null;
+      for (const p of ['50%,48%', '50%,45%', '48%,50%', '52%,47%', '50%,52%']) {
+        await tapAt(p);
+        if (ctx.hasId('water-close') && words().some((w) => /Mashiter/.test(w))) { at = p; break; }
+        if (ctx.hasId('water-close')) { ctx.flow('tap-id', { ID: 'water-close' }); await d.sleep(1500); }
+      }
+      if (!at) throw new Error('no plain tap opened Mashiter Creek\'s page');
+      ctx.flow('tap-text', { TEXT: 'Map' }); await d.sleep(6000);
+      shot('9-named-map-tab');
+      return `plain tap at ${at}; Map tab of Mashiter Creek`;
+    });
     await ctx.step('empty ground: what the tap does', async () => {
       await reset(14);
       let empty = null;
