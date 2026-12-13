@@ -60,6 +60,8 @@ const NAME = { ...TYPE.name, fontSize: 19, lineHeight: 23, marginTop: 2 };
 
 /** (T1545) the half-width, metres, of the frame round the tap on an unnamed reach's Map tab (about the stretch the save window reads) */
 const UNNAMED_FRAME_M = 1000;
+/** (T1545) a part is framed no closer than z12 (`PART_FIT_MAX_ZOOM`); the device log shows the unnamed Map tab's camera sat at z12 with nothing lit, so its frame may go closer (z14) */
+const UNNAMED_FIT_MAX_ZOOM = 14;
 
 export function WaterMapView({ loader, item, part, tapSid, at = null, palette, map, onOpenWater, onShowRegs, onOtherSection,
                                onCross, onPart, whole = false, onWhole, day = null, listOpen = false }: {
@@ -210,7 +212,8 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
                                                                refine: false, maxZoom: PART_FIT_MAX_ZOOM }
                      // (T1545) an unnamed reach is framed round the tap, not on its whole span: a section can run for tens of km and the
                      // frame then opened at z8, where its line is not in the tiles (device log); the window frames the stretch it reads
-                     : dv ? { key: dv.fitKey, bbox: item === null && at ? reachBox(at, UNNAMED_FRAME_M) : dv.bounds, refine: false, maxZoom: PART_FIT_MAX_ZOOM }
+                     : dv ? { key: dv.fitKey, bbox: item === null && at ? reachBox(at, UNNAMED_FRAME_M) : dv.bounds, refine: false,
+                         maxZoom: item === null ? UNNAMED_FIT_MAX_ZOOM : PART_FIT_MAX_ZOOM }
                      : dt ? { key: dt.fitKey, bbox: dt.bounds, refine: false, maxZoom: PART_FIT_MAX_ZOOM } : null}
                    onPressFeature={(_layer, id, lat, lon) => {
                      // (T731) the last water's map while the next is read: its sections are not this frame's to step on
