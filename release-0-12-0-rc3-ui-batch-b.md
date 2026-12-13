@@ -79,3 +79,9 @@ After answers: write each into the ticket's ## Owner line, delete the option swi
 - #874, #875, #876 all conflicted with main on app/tools/testbed/scenarios/index.mjs (SCENARIOS line, after #873's laneARegs). Merged main in each, kept both entries: #874 ba5c9e361, #876 ab1052225, #875 be1db4b93. Whichever of #874/#876 merges first, the other will conflict on the same line again: same fix.
 - #875 still NOT enqueued: waiting on the owner's yes to run before_pr --enqueue.
 - iPhone gaps to tell owner: T1556, T1548 unproven; T1557 Rules-side fish shot; lane A shots hide the fish name under the sticky header.
+
+## State 2026-12-13 afternoon: ALL BATCH B PRs MERGED
+- #873, #874, #875, #876 merged. #876 was merged with #878 (T1506 Facts window) in Shell.tsx/BrowseHost.tsx: kept both gaugeLit/LatestTap and factsWin/winOpen; full check rc=0 (11193) before push.
+- Lesson: when a test-bed SCENARIOS line conflicts, take the UNION of both lists (taking one side dropped factsB once; knip caught it).
+- Open: owner asked for licence-line pictures on the other rows (steelhead, salmon group, Shuswap rainbow, sturgeon); lane A (a5984e0d7d68abd2e) shooting to scratchpad/licence-rows/. Ping owner when verified.
+- iPhone gaps still: T1556, T1548, T1557 Rules-side fish, T1554 park chip.
