@@ -256,3 +256,8 @@ State:
 - Main checkout: on release/0.12.0 at c18788004 (clean). After #862 merges: `git switch main && git pull --ff-only`.
 - Worktree left: wt-rcenv (fix/rc-tests-env, #861) -> remove after merge.
 - NEXT for the new chat: T1545 (pick on the map = same path as a tap, any stream, corridor save from that card; ui lane, both engines); T1506 step 2; the two OPEN items above as tickets; owner checks rc.2 on device (~15 tickets).
+
+## 12-13 — CLOSED
+- #861 and #862 MERGED on main (350370e85). Main checkout on main, clean. My worktrees and branches removed. wt-t1530* belong to the data-build chat.
+- ~/.zshrc JAVA_HOME now = Android Studio JBR (Java 25); backup ~/.zshrc.bak-java27. build-apk works without overriding it.
+- Next chat: T1545; tickets for the bc_boundary.geojson writer + tests_still_good untracked count, and build-apk JDK check; T1506 step 2.
