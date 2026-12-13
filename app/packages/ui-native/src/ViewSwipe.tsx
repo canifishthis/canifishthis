@@ -36,6 +36,7 @@ import { NATIVE_DRIVER } from "./motion";
 import { activateByHand } from "./swipeActivation";
 import { withWebProps } from "./gestureWeb";
 import { now } from "@app/core";
+import { useFactsWindowOpen } from "./shell/factsWindow";
 
 export function ViewSwipe({ swipe, children, style, testId = "view-swipe", fill = true, still = false }: {
   swipe: ViewSwipeState; children: React.ReactNode;
@@ -117,7 +118,8 @@ export const SwipeOffsetContext = createContext<Animated.Value | null>(null);
 /** Content that follows the frame's swipe without a detector of its own (the Map view's canvas: the header moves it). */
 export function SwipeFollow({ children }: { children: React.ReactNode }) {
   const x = useContext(SwipeOffsetContext);
-  return <Animated.View style={[{ flex: 1 }, x ? { transform: [{ translateX: x }] } : null]}>{children}</Animated.View>;
+  const win = useFactsWindowOpen();   // (T1506) a window onto the map under the page: touches in it pass through
+  return <Animated.View pointerEvents={win ? "box-none" : undefined} style={[{ flex: 1 }, x ? { transform: [{ translateX: x }] } : null]}>{children}</Animated.View>;
 }
 
 /** A detector's shield: `hold` marks a press on a shielded thing; `mount` counts one mounted (returns its unmount). */

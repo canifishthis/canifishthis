@@ -131,6 +131,8 @@ export interface MapProps {
    * (the Info card's pinned lake map) credits them behind the same button as every other map, never in a written line.
    */
   creditsChip?: boolean;
+  /** (T1506) the browse map seen through the Facts window: its credits row stands as a small map's does (`creditsBottom` lifts it to the window's foot); the phone map only */
+  creditsWindow?: boolean;
   /** (T1464) the screen puts its own 44 px button at the map's right foot: the credit words end before it. (T1532) A `creditsChip` map has no such button
    *  since T1507 dropped the ⤢: its words stand `MAP_EDGE` from the corner like every map's. */
   cornerButton?: boolean;
@@ -425,6 +427,8 @@ export interface MapProps {
      * search moved it. Wins over `bbox`; never refined.
      */
     camera?: Camera | null;
+    /** (T1506) with `camera`: sent at once, no glide (the Facts window's frame and Back's restore; the phone map only) */
+    instant?: boolean;
     /** (T443) Framed no closer than this zoom (below `FIT_MAX_ZOOM`): a water's part (`PART_FIT_MAX_ZOOM`). */
     maxZoom?: number;
   } | null;

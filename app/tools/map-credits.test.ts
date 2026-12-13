@@ -81,7 +81,7 @@ describe("(T1431, T1464) the credit words and the scale on one grid; + / − for
     expect(native).toContain("row={row}");
     expect(web).toContain("insetLeft={insetLeft}");
     expect(web).toContain("footRow(creditsBottom, NO_ENGINE_CREDITS.logo, { width: mapWidth - insetLeft, badge: badgeShown(basemap), small: !!cornerButton, corner: !!(bare && creditsChip) })");
-    expect(native).toContain("footRow(creditsBottom, MAPBOX_CREDITS.logo, { width: windowWidth, badge: badgeShown(basemap), small: !!cornerButton, corner: !!(bare && creditsChip) })");
+    expect(native).toContain("footRow(creditsBottom, MAPBOX_CREDITS.logo, { width: windowWidth, badge: badgeShown(basemap), small: !!cornerButton, corner: !!(bare && creditsChip) || !!creditsWindow })");
     // (T1464) the credit words are bare at the foot's right on both: the web's in core's `WEB_CREDIT_LINE_WORDS`, the phone's `mapCreditLine`
     expect(web).toContain("words={printedCreditWeb()}");
     expect(native).toContain("words={printedCredit(basemap)}");
