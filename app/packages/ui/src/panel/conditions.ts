@@ -3,7 +3,7 @@
  * its routes, the route map's colouring, the lead gauge's reading or its quiet head, and the gauge switcher.
  */
 import { useCallback, useMemo, useRef, useState } from "react";
-import { speaks, speakerFit, leadOver, smallWaterText, throughLakeStations, type DonorRow, type Horizon, type PanelAnswer, type PanelRoute, type Parameter, type Quantity,
+import { speaks, speakerFit, leadOver, usualShares, smallWaterText, throughLakeStations, type DonorRow, type Horizon, type PanelAnswer, type PanelRoute, type Parameter, type Quantity,
          type WaterSource, type SectionId, type StationId } from "@app/data";
 import { aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forecastDayMark, forecastDayName,
          forecastFigureLine, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence,
@@ -124,11 +124,11 @@ export interface ConditionsVM {
   refuse: boolean;
   noGauge: string;
   /**
-   * (T1560, owner 2026-12-13: "the map showing how the overall one was determined") EVERY gauge of the panel with its route to
-   * the spot, only where the panel could not answer (`no-station`, `offline`: its donor map has no rows to draw). Null otherwise.
+   * (T1560, owner 2026-12-13: "the map showing how the overall one was determined") EVERY gauge the headline uses (the panel's
+   * core with a usual share above 0: `usualShares`) with its route to the spot and that share, only where the panel could not answer (`no-station`, `offline`: its donor map has no rows to draw). Null otherwise.
    * Not the one matched gauge: the headline is the whole panel's, and the box below picks its own gauge.
    */
-  members: readonly PanelRoute[] | null;
+  members: readonly (PanelRoute & { share: number })[] | null;
   /** The chart's gauge switcher — see `gaugeChoices`. */
   gauges: readonly GaugeChoiceVM[];
   /** (T168) The switcher grouped (`gaugeChoiceGroups`); null: draw `gauges` as one run. */
@@ -323,7 +323,13 @@ export function useConditionsView(
 
   // (T1560) the panel's routes (every member) where the panel could not answer; the box's gauge never changes them
   const gated = !panel.answer.ok && (panel.answer.why === "no-station" || panel.answer.why === "offline");
-  const members = gated && speaker?.kind === "panel" && routes && routes.length > 0 ? routes : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the panel and its routes are the whole input; `speaker` is rebuilt per render
+  const members = useMemo(() => {
+    if (!gated || speaker?.kind !== "panel" || !routes) return null;
+    const used = usualShares(speaker.panel);
+    const drawn = routes.filter((r) => used.has(r.station)).map((r) => ({ ...r, share: used.get(r.station)! }));
+    return drawn.length > 0 ? drawn : null;
+  }, [gated, speaker?.kind === "panel" ? speaker.panel : null, routes]);
   const row = reading ? undefined : panel.rows.find((r) => r.station === lead);
   // Said once the reading has been asked for and is not there — not while it is on its way. A gauged lake with nothing
   // to say today is its own gauge gone quiet (the map's sentinel), never the no-gauge refusal (T105 review).

@@ -341,6 +341,26 @@ export function answerFrom(panel: Panel | undefined, index: Index,
 }
 
 /**
+ * (T1560, owner 2026-12-13: "only the gauges that actually are used for the prediction should show up on the map") THE USUAL SHARES
+ * OF A PANEL'S CORE, with no reading asked: the first `CORE_MEMBERS` members (the best four, the ones that carry the answer; the
+ * reserve past them only answers when the core is silent or stands back, `contributionsOf`), each weighed exactly as `answerFrom`
+ * weighs a reporting member (`weightFactors` over its catchment ratio, role and record in Flow; the lake damping; the own gauge's
+ * leading share). A member whose weight is 0 (a record too short, no catchment area to compare) is not in the map. The same
+ * numbers `answerFrom` gives when every core member reports; for the offline card, which has no readings.
+ */
+export function usualShares(panel: Panel): ReadonlyMap<StationId, number> {
+  const core = panel.members.slice(0, CORE_MEMBERS);
+  const ws = core.map((m) => {
+    const ratio = panel.areaKm2 && m.areaKm2 ? Math.max(panel.areaKm2, m.areaKm2) / Math.min(panel.areaKm2, m.areaKm2) : Infinity;
+    const f = weightFactors(Number.isFinite(ratio) ? 1 / ratio : 0, m.role, recordYears(m.years, "discharge"), m.sameRiver);
+    return f.share * f.role * f.record;
+  });
+  const damped = lakeDamped(ws, core.map((m) => m.throughLake === true), core.map((m) => m.lead ?? 0));
+  const shares = leadShares(damped.weights, leaderOf(damped.leads, damped.weights));
+  return new Map(core.flatMap((m, i) => (shares[i]! > 0 ? [[m.station, shares[i]!] as const] : [])));
+}
+
+/**
  * (T380) THE SECTION'S PERCENTILE TODAY AND AT THE CHANGE'S EXTREME — each `answering` over its own contributions,
  * exactly as the Now view and the Change view answer; null unless both do (a percentile end is never guessed).
  */

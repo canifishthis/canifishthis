@@ -3,7 +3,7 @@
  * a different SHAPE from every gauge, and each gauge labelled with its share.
  */
 import { describe, expect, it } from "vitest";
-import { pinCollection, traceLayers, tracePaint, TRACE_LAYER_IDS } from "./trace-overlay";
+import { pinCollection, traceLayers, tracePaint, TRACE_LAYER_IDS, TRACE_NAME_MINZOOM } from "./trace-overlay";
 import { runtimeStyle } from "./runtime-style";
 import { PMTILES } from "./tile-access";
 import { hereImage, HERE_H, HERE_W } from "./here-mark";
@@ -171,5 +171,16 @@ describe("the you-are-here pin", () => {
                 ["get", "tone"]]);
     // size by share, and the dot is never smaller than its number
     expect((by["trace-gauge"]!.paint as Record<string, unknown>)["circle-radius"]).toEqual(["case", ["has", "share"], ["+", 11, ["*", 9, ["get", "share"]]], 7]);
+  });
+});
+
+describe("a gauge's name (T1560)", () => {
+  it("is drawn beside its dot only from TRACE_NAME_MINZOOM in, as the gauge's name and never its code", () => {
+    const l = traceLayers("light").find((x) => x.id === "trace-name")!;
+    expect(l.minzoom).toBe(TRACE_NAME_MINZOOM);
+    expect(l.filter).toEqual(["all", ["==", ["get", "kind"], "gauge"], ["has", "name"]]);
+    expect((l.layout as Record<string, unknown>)["text-field"]).toEqual(["get", "name"]);
+    expect(pinCollection([{ lat: 49, lon: -122, kind: "gauge", tone: "#000", label: "62%", rank: 0, share: 0.62, name: "Fraser River at Hope" }])
+      .features[0]!.properties.name).toBe("Fraser River at Hope");
   });
 });

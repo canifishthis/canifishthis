@@ -158,7 +158,7 @@ describe("donorView", () => {
     if (!vm.ok || !vm.map) throw new Error("expected a map");
     expect(vm.map.pins).toEqual([
       { lat: 49, lon: -122, row: 0, kind: "gauge", title: donorPinTitle(v.rows[0]!, true),
-        label: "60%", rank: 0, share: 0.6 },
+        label: "60%", rank: 0, share: 0.6, name: "VEDDER" },
       { lat: 49, lon: -122, row: null, kind: "here", title: "you are here",
         label: "you are here", rank: -1, share: null },
     ]);
@@ -448,8 +448,8 @@ describe("useConditionsView", () => {
     const member = (station: string) => ({ ...PANEL.members[0]!, station: station as never });
     const route = (station: string, role: "up" | "down") => ({ station, name: station, lat: 49, lon: -122, role, path: [SEC] });
     const fraser = { ...source,
-      panelsFor: async () => new Map([[SEC, { areaKm2: 50, members: [member("08KA004"), member("08MF075")] } as Panel]]),
-      panelRoutes: async () => [route("08KA004", "up"), route("08MF075", "down")],
+      panelsFor: async () => new Map([[SEC, { areaKm2: 50, members: [member("08KA004"), member("08MF075"), member("08MH999"), member("08MH998"), member("08RESERVE")] } as Panel]]),
+      panelRoutes: async () => [route("08KA004", "up"), route("08MF075", "down"), route("08MH999", "up"), route("08MH998", "up"), route("08RESERVE", "up")],
       gaugeForSection: async () => ({ station: "08MF075", name: "Fraser River at Lower Kent", trust: "close",
                                       reachMagnitude: 1, gaugeMagnitude: 2, lon: -122, lat: 49 }),
     } as unknown as WaterSource;
@@ -458,14 +458,16 @@ describe("useConditionsView", () => {
 
     it("on open the box is the matched gauge and the map names every panel member", async () => {
       const { result } = open();
-      await waitFor(() => expect(result.current.members?.length).toBe(2));
+      await waitFor(() => expect(result.current.members?.length).toBe(4));
       await waitFor(() => expect(result.current.lead).toBe("08MF075"));
-      expect(result.current.members?.map((m) => m.station)).toEqual(["08KA004", "08MF075"]);
+      // the headline's core (4), each with its usual share; the reserve gauge is not drawn
+      expect(result.current.members?.map((m) => m.station)).toEqual(["08KA004", "08MF075", "08MH999", "08MH998"]);
+      expect(result.current.members!.reduce((a, m) => a + m.share, 0)).toBeCloseTo(1, 9);
     });
 
     it("a link's gauge or a pick moves the box and leaves the map as it was", async () => {
       const { result } = open({ start: "08KA004" as never });
-      await waitFor(() => expect(result.current.members?.length).toBe(2));
+      await waitFor(() => expect(result.current.members?.length).toBe(4));
       const before = result.current.members;
       await waitFor(() => expect(result.current.lead).toBe("08KA004"));
       act(() => result.current.select("08MF075" as never));

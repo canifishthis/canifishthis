@@ -25,7 +25,7 @@ export function MemberMap({ vm, palette, at, theme, height }: { vm: MemberMapVM;
                trace={{
                  key: vm.key + ":" + vm.routes.map((r) => r.path.length).join(","),
                  routes: vm.routes.map((r) => ({ role: r.role, tone: tone(r.row), path: r.path, from: r.from, to: r.to })),
-                 pins: vm.pins.map((p) => ({ lat: p.lat, lon: p.lon, kind: p.kind, tone: tone(p.row), label: p.label, rank: p.rank })),
+                 pins: vm.pins.map((p) => ({ lat: p.lat, lon: p.lon, kind: p.kind, tone: tone(p.row), label: p.label, rank: p.rank, share: p.share, name: p.name })),
                }} />
       <View style={{ flexDirection: "row", gap: SPACE.s4, marginTop: -SPACE.s1 }}>
         {hasHere && (
