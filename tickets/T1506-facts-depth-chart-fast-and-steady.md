@@ -51,3 +51,8 @@ is done now." Read: the slow moment is a tap on the main map (Depth mode) openin
 view of the same lake; he asks that the open map be used. Next: a feasibility read of showing the browse map itself in the pinned
 Facts slot (or keeping one small map alive and reused), with the cost of each, before any build; the pick goes back to him.
 
+
+Owner 2026-12-13 ~01:05 (asked by dialog with the Cultus Lake Facts shots, switch off vs on, and this n1_pixel_b table, median ms
+from the tap to the Facts map idle, 3 cycles: first open 4278 off / 3868 on; second open 4176 off / 1174 on; memory with the card
+open 520 MB off / 472 MB on; on, the map credits show as an "i" button), verbatim: "A: ship the window (Recommended)". Next: the
+window is the phone's only Facts-map path (the `EXPO_PUBLIC_T1506_REUSE` switch and the phone's second Facts map go); web unchanged.
