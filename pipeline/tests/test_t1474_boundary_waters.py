@@ -22,12 +22,15 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from shapely import wkt
-from shapely.geometry import LineString, box
+from shapely.geometry import LineString, Point, box
+from shapely.ops import substring
 
 from pipeline.atlas.splits import border as BD
+from pipeline.atlas.splits import straddle as ST
 from pipeline.common.models.graph import node_with
 from pipeline.common.models import FlowEdge, NodeKind, StreamGraph, StreamNode
 
@@ -188,23 +191,135 @@ def test_a_park_line_keeps_the_five_metre_mark():
     assert "area:park:p" in g.nodes["T:0"].in_areas
 
 
+# ============================================================================ the straddle, a to b (owner 2026-12-13)
+
+def _chain(blk, lo, g):
+    return SimpleNamespace(blk=blk, geometry=g, mouth_measure=float(lo), waterbody_runs=())
+
+
+def _cut(nodes, geoms, edges, polys, crossings):
+    """What the atlas does, on a few pieces: `straddle.resolve_straddles` on each piece as its own line, the piece cut at
+    a and b, each edge to a cut piece moved to the part its other end meets. Returns (graph, geoms, spans)."""
+    spans: dict = {}
+    out_nodes, out_geoms, part_of = {}, {}, {}
+    for nid in sorted(nodes):
+        n, g = nodes[nid], geoms[nid]
+        pts, sp = ST.resolve_straddles(polys, [_chain(n.blk, n.down_m, g)], crossings, existing={})
+        for name, by in sp.items():
+            for blk, iv in by.items():
+                spans.setdefault(name, {}).setdefault(blk, []).extend(iv)
+        cuts = sorted({p.route_measure - n.down_m for p in pts})
+        bounds = [0.0] + [c for c in cuts if 0 < c < g.length] + [g.length]
+        part_of[nid] = []
+        for lo, hi in zip(bounds, bounds[1:]):
+            pid = f"{n.blk}:{int(n.down_m + lo)}" if lo else nid
+            out_nodes[pid] = node_with(n, node_id=pid, down_m=n.down_m + lo, up_m=n.down_m + hi, length_m=hi - lo)
+            out_geoms[pid] = substring(g, lo, hi)
+            part_of[nid].append(pid)
+
+    def nearest(nid, pt):
+        return min(part_of[nid], key=lambda q: out_geoms[q].distance(pt))
+    new_edges = []
+    for u, v in edges:
+        # the water flows u -> v: it leaves u at u's mouth end and enters v at v's top end
+        pu, pv = Point(geoms[u].coords[0]), Point(geoms[v].coords[-1])
+        new_edges.append((nearest(u, pv), nearest(v, pu)))
+    return _graph(out_nodes, new_edges), out_geoms, spans, part_of
+
+
+def _units(g, nid):
+    got = set()
+    for a in g.nodes[nid].in_areas:
+        if a.startswith("area:region:"):
+            got.add(a[len("area:region:"):])
+        elif a.startswith("area:mu_group:"):
+            got.add(a[len("area:"):])
+    return got
+
+
+def _straddle_world(extra=(), edges=()):
+    """A river R in Region 7A drawn ON the x = 1000 line from y = 1000 to 2000 (a to b), in 7A below and above it."""
+    river = [(1300, 0), (1000.0003, 1000), (1000.0003, 2000), (1300, 3000)]
+    return _world([("R", 0, river, ["1250"])] + list(extra), edges=edges)
+
+
+def test_the_straddle_is_cut_at_a_and_b_and_only_it_is_in_both(monkeypatch):
+    g0, geoms0 = _straddle_world()
+    g, geoms, spans, parts = _cut(g0.nodes, geoms0, [], dict(REGIONS), {})
+    assert len(parts["R:0"]) == 3
+    BD.mark_inside_areas(g, geoms, dict(REGIONS), crossings={}, straddles=spans)
+    lower, mid, upper = sorted(parts["R:0"], key=lambda p: g.nodes[p].down_m)
+    assert _regions(g, mid) == {"5", "7a"} and abs(g.nodes[mid].length_m - 1000) < 10     # a and b, +-the 1 m zone
+    assert _regions(g, lower) == {"7a"} and _regions(g, upper) == {"7a"}
+    monkeypatch.setattr(ST, "A_STRADDLE_IS_CUT_AT_A_AND_B", False)
+    g, geoms, spans, parts = _cut(g0.nodes, geoms0, [], dict(REGIONS), {})
+    assert parts["R:0"] == ["R:0"], "the switch off: no cut"
+
+
+def test_a_channel_between_a_and_b_is_in_both_and_one_outside_is_in_its_own():
+    """The owner: "A straddle should also have the side channels in the straddling section considered straddled too".
+    IN leaves and rejoins R between a and b (300 m off the line, in 7A); OUT leaves and rejoins below a."""
+    inside = [(1000.0003, 1200), (1300, 1500), (1000.0003, 1800)]
+    outside = [(1200, 300), (1500, 500), (1240, 700)]
+    g0, geoms0 = _straddle_world([("IN", 0, inside, ["1350"]), ("OUT", 0, outside, ["1350"])])
+    edges = [("R:0", "IN:0"), ("IN:0", "R:0"), ("R:0", "OUT:0"), ("OUT:0", "R:0")]
+    # each channel's ends lie on R: IN's top at y 1800, mouth at 1200
+    geoms0["IN:0"] = LineString(list(reversed(inside)))
+    geoms0["OUT:0"] = LineString(list(reversed(outside)))
+    g, geoms, spans, parts = _cut(g0.nodes, geoms0, edges, dict(REGIONS), {})
+    BD.mark_inside_areas(g, geoms, dict(REGIONS), crossings={}, straddles=spans)
+    assert _regions(g, "IN:0") == {"5", "7a"}
+    assert _regions(g, "OUT:0") == {"7a"}
+
+
+def test_a_river_wandering_off_the_line_within_the_band_has_not_left_it():
+    """West Road-like: on the line, 20 m off it for 300 m, on it again: one straddle, not three pieces."""
+    river = [(1300, 0), (1000.0003, 1000), (1000.0003, 1500), (1020, 1520), (1020, 1800), (1000.0003, 1820),
+             (1000.0003, 2400), (1300, 3000)]
+    g0, geoms0 = _world([("W", 0, river, ["1250"])])
+    g, geoms, spans, parts = _cut(g0.nodes, geoms0, [], dict(REGIONS), {})
+    assert len(parts["W:0"]) == 3
+    BD.mark_inside_areas(g, geoms, dict(REGIONS), crossings={}, straddles=spans)
+    mid = sorted(parts["W:0"], key=lambda p: g.nodes[p].down_m)[1]
+    assert _regions(g, mid) == {"5", "7a"} and g.nodes[mid].length_m > 1400
+
+
+def test_no_straddle_for_a_touch_or_a_crossing():
+    """The Rainbow's 7 m touch and the Cheslatta's 110 m crossing on the line cut nothing."""
+    touch = [(1800, 0), (1000.3, 2000), (1000.3, 2007), (1800, 4000)]
+    creek = [(1000 - 0.003, 1000), (1000 - 0.003, 1110), (600, 1400)]
+    g0, geoms0 = _world([("T", 0, touch, ["1000"]), ("K", 0, creek, ["1450", "1000"])])
+    g, geoms, spans, parts = _cut(g0.nodes, geoms0, [], dict(REGIONS), {"K": 110.0})
+    assert parts == {"T:0": ["T:0"], "K:0": ["K:0"]} and spans == {}
+
+
 # ============================================================================ the owner's named waters, real geometry
 
 def _cases():
     return json.loads(FIXTURE.read_text(encoding="utf-8"))["cases"]
 
 
-@pytest.mark.parametrize("case", _cases(), ids=lambda c: c["case"].split(":")[0])
+@pytest.mark.parametrize("case", _cases(), ids=lambda c: c["case"].split(":")[0] + " " + next(iter(c["expect"])))
 def test_the_named_boundary_waters(case):
     nodes, geoms = {}, {}
     for n in case["nodes"]:
         nid = f"{n['blk']}:{n['lo']}"
         g = wkt.loads(n["wkt"])
         nodes[nid] = StreamNode(node_id=nid, kind=NodeKind.stream, blk=n["blk"], wsc=n["wsc"], down_m=float(n["lo"]),
-                                up_m=float(n["hi"]), length_m=g.length, edge_types=tuple(n["edge_types"]))
+                                up_m=float(n["lo"]) + g.length, length_m=g.length, edge_types=tuple(n["edge_types"]))
         geoms[nid] = g
-    graph = _graph(nodes, case["edges"])
     polys = {k: wkt.loads(v) for k, v in case["regions"].items()}
-    BD.mark_inside_areas(graph, geoms, polys, crossings=case["crossings"])
-    got = {nid: sorted(_regions(graph, nid)) for nid in case["expect"]}
-    assert got == case["expect"], case["case"]
+    graph, cut_geoms, spans, parts = _cut(nodes, geoms, case["edges"], polys, case["crossings"])
+    BD.mark_inside_areas(graph, cut_geoms, polys, crossings=case["crossings"], straddles=spans)
+    for nid, want in case["expect"].items():
+        if isinstance(want, list):
+            assert parts[nid] == [nid], f"{case['case']}: {nid} is cut, expected whole"
+            assert sorted(_units(graph, nid)) == want, f"{case['case']}: {nid}"
+            continue
+        along = [p for p in parts[nid] if any(a - 5 <= graph.nodes[p].down_m and graph.nodes[p].up_m <= b + 5
+                                              for iv in spans.values() for a, b in iv.get(nid.split(":")[0], ()))]
+        assert along, f"{case['case']}: {nid} has no straddle"
+        for p in parts[nid]:
+            exp = want["along"] if p in along else want["rest"]
+            if exp is not None:
+                assert sorted(_units(graph, p)) == exp, f"{case['case']}: {p} ({graph.nodes[p].length_m:.0f} m)"

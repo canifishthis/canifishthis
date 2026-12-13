@@ -6,7 +6,9 @@ than `SLIVER_M` (`splits.border.mark_inside_areas`, `holds` below — a touch is
 a lake is never cut, so a lake drawn across a region line sits in both. One addition (T1240, RULINGS
 Z15): a LOOP of a river (off its main line, leaving and rejoining it) is also in every region and
 MU group every main-line piece it touches is in, wherever its own line lies
-(`border.A_CHANNEL_TAKES_ITS_RIVERS_UNITS`; the record: `border.river_units_record`). Mara Lake (61 % Region 3, 39 %
+(`border.A_CHANNEL_TAKES_ITS_RIVERS_UNITS`; the record: `border.river_units_record`). Narrowed by T1474 (owner
+2026-12-13): a river is cut where a unit line meets it (a) and leaves it (b) (`splits.straddle`); only the stretch a-b
+is in both, so only the channels leaving and rejoining between a and b are. Mara Lake (61 % Region 3, 39 %
 Region 8 by area; the book prints it under Shuswap Lake in Region 3) carries Region 3's "Trout/char:
 5" and Region 8's "Trout/char: 5". Measured on the promoted build (2026-09-25): 215 sections sit in
 more than one region — 160 lakes and 55 stream pieces the area cutter's first-enter/last-exit left

@@ -329,7 +329,9 @@ def _membership_geoms(graph: StreamGraph, geoms: dict, extra: dict) -> tuple[lis
 
 #: POLICY (T1240 class 1, owner 2026-11-26 "yes to all 3", on the 2026-11-25 ruling "campbell river is correct it
 #: straddles so is included in mu 1-10 and 1-6 so is in closure"; RULINGS Z15): A CHANNEL OF A RIVER TAKES ITS
-#: RIVER'S UNITS. A unit line is administrative geography drawn ON the river (the Campbell is the 1-6 / 1-10 line, the
+#: RIVER'S UNITS (narrowed by T1474, owner 2026-12-13: the river is cut where the line meets and leaves it,
+#: `splits.straddle`, so only a channel leaving and rejoining the straddle a-b is in both). A unit line is administrative
+#: geography drawn ON the river (the Campbell is the 1-6 / 1-10 line, the
 #: Cottonwood the 5 / 7A line, the West Road the 5 / 6 line), so the river is in both units; a loop of the same water
 #: (leaving its main line and rejoining it) lying wholly on one side is still that river, and is in every region and
 #: MU group that EVERY main-line piece it leaves or rejoins is in (`UNIT_LINE_LABELS`: both cut where a river crosses
@@ -554,7 +556,8 @@ def _edge_member(g, poly, chunks, holds, skip_m: float = 0.0, along_m: float = 0
 
 def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
                       extra: dict | None = None, cutter: dict | None = None,
-                      straddlers: list | None = None, crossings: Mapping[str, float] | None = None) -> int:
+                      straddlers: list | None = None, crossings: Mapping[str, float] | None = None,
+                      straddles: Mapping[str, Mapping] | None = None) -> int:
     """Batch membership: flag ``in_areas`` for every water piece that lies inside — or reaches into —
     each polygon, using ONE STRtree over the piece geometries. Returns the number of flags added.
 
@@ -597,7 +600,8 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
 
     UNIT LINES (T1474, regions and MU groups): `crossings` ({blk: top of its mouth crossing}, `coast.edge1450_tops`)
     keeps a creek's crossing off the line (`A_CROSSING_IS_NOT_ON_THE_LINE`), a touch is not water along the line
-    (`A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE`). None = no crossing known: RAISES on a piece carrying one (`crossing_m`).
+    (`A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE`), and a stream piece lying in a STRADDLE of the unit (`straddles`: {area id:
+    {blk: [(lo, hi)]}}, `straddle.resolve_straddles`, cut at a and b in the area cut stage) is in it. None = no crossing known: RAISES on a piece carrying one (`crossing_m`).
     """
     import shapely
     from shapely.strtree import STRtree
@@ -643,6 +647,16 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
 
     from pipeline.atlas.splits.clean_cut import MIN_PIECE_M, SAME_PLACE_M
     from pipeline.common.tolerances import AT_CUT_M
+
+    _stream_by_blk: dict[str, list] = {}
+
+    def by_unit_blk(on):
+        """(T1474) the stream pieces of the blue lines a unit's straddles name, sorted."""
+        if not _stream_by_blk:
+            for nid_, node_ in graph.nodes.items():
+                if node_.kind == NodeKind.stream and node_.blk:
+                    _stream_by_blk.setdefault(str(node_.blk), []).append(nid_)
+        return [(x, graph.nodes[x]) for blk in sorted(on) for x in sorted(_stream_by_blk.get(blk, ()))]
 
     # (T1474) the pieces that ARE their mouth crossing, lying on a unit line: (index, unit), given the units of the
     # creek above them once the polygon loop is done
@@ -706,6 +720,14 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
                 skip[i] = c
         for i in inside:
             n += _flag_later(nids[i], name)
+        if unit and straddles and straddles.get(name):
+            # T1474: the stretch a unit line runs along, a to b, is in both units ("everything between a and b")
+            from pipeline.atlas.splits.straddle import in_a_span
+            from pipeline.atlas.splits.sliver_gate import SLIVER_M
+            on = straddles[name]
+            for nid, node in by_unit_blk(on):
+                if in_a_span(on.get(str(node.blk)), node.down_m, node.up_m, SLIVER_M):
+                    n += _flag_later(nid, name)
         edge: dict = {}
         if ALONG_A_LINE_IS_IN_BOTH_SIDES:
             # a stream piece by the one edge rule (T1399): along the line = both sides, a touch at its end = its own
