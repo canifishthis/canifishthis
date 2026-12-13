@@ -34,9 +34,16 @@ export const t1554HeaderIos = {
             if (!d.hasId('water-back')) {
               // a fresh install may stand on "New data has been downloaded": Later
               if (d.screenText().some((w) => /^Later$/.test(w))) { ctx.flow('tap-text', { TEXT: 'Later' }); await d.sleep(1500); }
-              ctx.flow('search', { Q }); await d.sleep(1500);
-              ctx.flow('tap-id', { ID: 'Search' }); await d.sleep(2500);   // the keyboard's Search key: it hides the keyboard over the row
-              ctx.flow('open-result', { LINE });
+              try {
+                ctx.flow('search', { Q }); await d.sleep(1500);
+                ctx.flow('tap-id', { ID: 'Search' }); await d.sleep(2500);   // the keyboard's Search key: it hides the keyboard over the row
+                ctx.flow('open-result', { LINE });
+              } catch (e) {
+                // the search sheet may already stand open with the field focused: its "Recent searches" row has the water
+                if (!d.screenText().some((w) => w === Q)) throw e;
+                ctx.flow('tap-text', { TEXT: Q }); await d.sleep(2500);
+                if (!d.hasId('water-back')) ctx.flow('open-result', { LINE });
+              }
               await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: `the ${Q} page` });
             }
             try { ctx.flow('tap-id', { ID: 'water-view-regs' }); } catch { /* already on Rules, the tab strip scrolled off */ }
