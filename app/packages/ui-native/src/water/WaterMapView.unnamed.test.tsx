@@ -41,6 +41,8 @@ describe("(T1545) the Map of an unnamed reach", () => {
     expect(fit?.bbox).toHaveLength(4);
     const [w, s, e, n] = fit!.bbox as [number, number, number, number];
     expect([w < AT.lon && AT.lon < e, s < AT.lat && AT.lat < n]).toEqual([true, true]);
+    // the map steps in about the tap until its tiles carry the reach's line (`waterLine.at`)
+    expect(seen.props?.waterLine?.at).toEqual(AT);
     // no parts to step to: a reach is one part
     expect(screen.queryByTestId("water-map-parts-toggle")).toBeNull();
     fireEvent.click(screen.getByTestId("water-map-regs"));
