@@ -11,6 +11,7 @@ import { coldStart, closeWaters, toMap } from './common.mjs';
 const WATER = process.env.T1554_WATER ?? 'wbk:329083341';   // Chilliwack Lake
 const HOST = process.env.T1554_HOST ?? 'staging.canifishthis.ca';
 const LOOK = process.env.T1554_LOOK ?? 'A';
+const TEXTS = (process.env.T1554_TEXTS ?? '1,1.3').split(',');   // the font scales to shoot
 
 export const t1554Header = {
   id: 't1554-header', inAll: false, title: 'T1554/T1558: the Rules header over scrolled rows, light and dark, text 1 and 1.3',
@@ -20,18 +21,23 @@ export const t1554Header = {
     const scale = (s) => d.sh(`settings put system font_scale ${s}`);
     const link = () => d.sh(`am start -a android.intent.action.VIEW -d 'https://${HOST}/?regs=${WATER}&tab=keep' ${d.APP_ID} >/dev/null`);
     try {
-      await ctx.step('setup: online, light, text 1, a cold start', async () => {
+      await ctx.step('setup: online, light, text 1, density reset', async () => {
         night(false); scale('1'); d.sh('wm density reset'); await d.net('wifi'); d.link('full', 'none');
-        await coldStart(ctx, { ms: 300_000 }); await toMap(ctx);
         return 'ok';
-      });
-      for (const t of ['1', '1.3']) {
+      }, { shot: false });
+      for (const t of TEXTS) {
+        // the font scale is read at launch: each scale is a cold start (data stays)
+        await ctx.step(`text ${t}: a cold start`, async () => {
+          night(false); scale(t); await d.sleep(4000);
+          await coldStart(ctx, { ms: 300_000 }); await toMap(ctx);
+          return 'ok';
+        }, { shot: false });
         for (const dark of [false, true]) {
           await ctx.step(`Chilliwack Lake: Rules, text ${t}, ${dark ? 'dark' : 'light'}, look ${LOOK}`, async () => {
-            scale(t); night(dark); await d.sleep(4000);
+            night(dark); await d.sleep(4000);
             await closeWaters(ctx);
             link();
-            await ctx.until(() => ctx.hasId('regs-header'), { ms: 60_000, what: 'the Rules page (regs-header)' });
+            await ctx.until(() => ctx.hasId('regs-header'), { ms: 90_000, what: 'the Rules page (regs-header)' });
             await ctx.until(() => ctx.hasId('place-chips') || ctx.hasId('access-tags'), { ms: 40_000, what: 'the chip row' });
             await d.sleep(3000);
             d.screenshot(path.join(ctx.dir, `t1554-android-${LOOK}-${dark ? 'dark' : 'light'}-t${t}-top.png`));
