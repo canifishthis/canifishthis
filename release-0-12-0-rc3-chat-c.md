@@ -1,4 +1,4 @@
-# 0.12.0-rc.3 chat C — restart page 1 (2026-12-13)
+# 0.12.0-rc.3 chat C — restart page 2 (2026-12-13)
 
 Release: next internal build v0.12.0-rc.3 (0.12.0 never went to prod; prod is the owner's). "0.12.1" tickets ride in it.
 Started from chat A (page release-0-12-0-rc3-ui-chat-a.md). Chat B's page: release-0-12-0-rc3-ui-batch-b.md.
@@ -38,3 +38,15 @@ owner checks on his phone).
 - SCENARIOS line in app/tools/testbed/scenarios/index.mjs conflicts on every merge: take the UNION.
 - before_pr.sh --enqueue refuses a PR that conflicts with main: merge origin/main, full check, push, rerun.
 - Web shots: scripts/app-dev.sh needs the main checkout's tiles/release data (not a worktree).
+
+## Progress (page 2, 2026-12-13)
+- T1474: owner 12-13 "find data issue and fix the other items that dont need new data then rc3 will have non data change
+  tickets and then after rc3 in 0.12.0 we will rebuild data fixes in before release to prod". rc.3 = NO new data. Lane
+  (Opus) wt-t1474 / fix/T1474-boundary-waters: cause + test-first fix + PR, no data build. Data rebuild after rc.3.
+  The owner-answer patch for the ticket was handed to that lane (scratchpad t1474-owner.patch).
+- T1477+T1478: lane (Sonnet) wt-t1477 / feat/T1477-T1478-canonical-robots; PR, no deploy (staging deploy at the rc.3 cut).
+- T1516: ui lane (Sonnet) wt-t1516 / feat/T1516-gauge-link; Android proof only (iOS kept for T1549).
+- Status sweep: lane (Sonnet) wt-sweep / docs/rc3-status-sweep; 70 tickets, all have merged PRs (input list in chat C's
+  scratchpad); returns the owner's rc.3 phone-check list.
+- Review: W69 second review for T1474 (regs), T1478 (deploy config), T1516 (gauges). Then enqueue.
+- T1549 still waits for T1545 (chat A). PR #879 (docs/T1549-owner) holds the owner's T1549 scope.
