@@ -14,15 +14,18 @@ import { FACTS_REUSE, factsWindowStore, useFactsWindowSpec, type FactsWindowStor
 
 export interface FactsWindowState {
   open: boolean;
+  /** where the credits row stands: the map's foot to the slot's foot, px (the logo and the (i) are the engine's, so they show in the window) */
+  creditsBottom: number;
   fit: NonNullable<MapProps["fit"]>;
   info: MapProps["info"];
   lockTo: MapProps["lockTo"];
 }
 
-export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObject<Camera>; browseRef: RefObject<ComponentRef<typeof View> | null> }):
+export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObject<Camera>; browseRef: RefObject<ComponentRef<typeof View> | null>;
+  /** the trial's switch (the build's: `FACTS_REUSE`); a test says it */ on?: boolean }):
     { store: FactsWindowStore | null; win: FactsWindowState | null } {
-  const { browseKept, camera, browseRef } = o;
-  const store = useMemo(() => (FACTS_REUSE ? factsWindowStore() : null), []);
+  const { browseKept, camera, browseRef, on = FACTS_REUSE } = o;
+  const store = useMemo(() => (on ? factsWindowStore() : null), [on]);
   const spec = useFactsWindowSpec(store);
   const [win, setWin] = useState<FactsWindowState | null>(null);
   /** the reader's camera when the window opened, to put back */
@@ -35,7 +38,7 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
       saved.current = null;
       if (camera0) {
         back.current += 1;
-        setWin({ open: false, fit: { key: `facts-back:${back.current}`, bbox: null, camera: camera0, instant: true }, info: null, lockTo: null });
+        setWin({ open: false, creditsBottom: 0, fit: { key: `facts-back:${back.current}`, bbox: null, camera: camera0, instant: true }, info: null, lockTo: null });
       }
       return;
     }
@@ -49,7 +52,7 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
         slot: { top: spec.windowY - y, height: spec.height }, room: spec.room });
       // test bed only: the open probe's marks (`facts-open`): the fit is sent now; the browse map's next rest is `window idle` (`mapbox/View.tsx`)
       if (openProbe.on()) { openProbe.stamp("window fit"); (globalThis as { __t1506Fit?: boolean }).__t1506Fit = true; }
-      setWin({ open: true, fit: { key: `facts:${spec.key}:${Math.round(spec.windowY - y)}:${Math.round(h)}`, bbox: null, camera: cam, instant: true },
+      setWin({ open: true, creditsBottom: Math.max(0, Math.round(h - (spec.windowY - y) - spec.height)), fit: { key: `facts:${spec.key}:${Math.round(spec.windowY - y)}:${Math.round(h)}`, bbox: null, camera: cam, instant: true },
                info: spec.info, lockTo: lock });
     });
     return () => { alive = false; };

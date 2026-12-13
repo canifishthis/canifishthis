@@ -88,7 +88,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
    * (T1506, trial) the card's Facts slot is a window onto this map (`shell/factsWindow.ts`): the fit, the marks and the lock it asks
    * for, while `open`; after it closes, once, the camera this map had (`open: false`). Null: as before.
    */
-  factsWin?: { open: boolean; fit: NonNullable<MapProps["fit"]>; info: MapProps["info"]; lockTo: MapProps["lockTo"] } | null;
+  factsWin?: { open: boolean; creditsBottom: number; fit: NonNullable<MapProps["fit"]>; info: MapProps["info"]; lockTo: MapProps["lockTo"] } | null;
 }) {
   const { route, go, tab, back } = nav;
   const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut,
@@ -211,7 +211,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
         ? <MapScreen at={tiles} palette={palette} insetLeft={railOver ? NAV_RAIL.width : 0} theme={theme} me={me} lookKey={lookKey} onLookDrawn={look?.drawn}
                      camera={camera.current}
                      // (T48) the top bar over the map: the corner's chips, the rail and the web map's controls go under it
-                     insetTop={insetTop} insetBottom={insetBottom} creditsBottom={creditsBottom}
+                     insetTop={insetTop} insetBottom={insetBottom} creditsBottom={winOpen ? factsWin.creditsBottom : creditsBottom} creditsWindow={winOpen}
                      // the provisional pin a long press dropped, else the spot "Show" sent the map to — unless the
                      // spots are drawn, when that spot's own (selected) pin marks it (T131)
                      marker={rail.marker(spotsShown)}
