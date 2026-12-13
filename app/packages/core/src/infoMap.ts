@@ -234,10 +234,12 @@ export function factsMapFrame(box: readonly [number, number, number, number],
 export function factsWindowFit(box: readonly [number, number, number, number],
                                o: { readonly maxZoom: number; readonly mapWidth: number; readonly mapHeight: number;
                                     readonly slot: { readonly top: number; readonly height: number };
-                                    readonly room: FactsMapFrame["room"] }):
+                                    readonly room: FactsMapFrame["room"];
+                                    /** (T1506) the browse map's zoom now: kept when the lake fits the slot at it (a pan only), else the closest zoom that fits */
+                                    readonly keepZoom?: number }):
     { camera: { lon: number; lat: number; zoom: number }; lock: InfoMapLock } {
   const room = { top: o.slot.top + o.room.top, left: o.room.left, right: o.room.right,
                  bottom: Math.max(0, o.mapHeight - o.slot.top - o.slot.height) + o.room.bottom };
-  const camera = fitCameraIn(box, o.maxZoom, o.mapWidth, o.mapHeight, room);
+  const camera = fitCameraIn(box, o.maxZoom, o.mapWidth, o.mapHeight, room, o.keepZoom);
   return { camera, lock: infoMapLockAt(camera, o.mapHeight) };
 }

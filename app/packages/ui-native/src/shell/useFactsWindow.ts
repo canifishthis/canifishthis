@@ -10,7 +10,7 @@ import type { View } from "react-native";
 import { factsWindowFit } from "@app/core";
 import { openProbe } from "@app/data";
 import type { Camera, MapProps } from "@app/map";
-import { FACTS_REUSE, factsWindowStore, useFactsWindowSpec, type FactsWindowStore } from "./factsWindow";
+import { FACTS_REUSE, factsWindowStore, useFactsWindowSpec, type FactsWindowSpec, type FactsWindowStore } from "./factsWindow";
 
 export interface FactsWindowState {
   open: boolean;
@@ -18,6 +18,7 @@ export interface FactsWindowState {
   creditsBottom: number;
   fit: NonNullable<MapProps["fit"]>;
   info: MapProps["info"];
+  look: FactsWindowSpec["look"] | null;
   lockTo: MapProps["lockTo"];
 }
 
@@ -38,7 +39,7 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
       saved.current = null;
       if (camera0) {
         back.current += 1;
-        setWin({ open: false, creditsBottom: 0, fit: { key: `facts-back:${back.current}`, bbox: null, camera: camera0, instant: true }, info: null, lockTo: null });
+        setWin({ open: false, creditsBottom: 0, fit: { key: `facts-back:${back.current}`, bbox: null, camera: camera0, instant: true }, info: null, look: null, lockTo: null });
       }
       return;
     }
@@ -49,11 +50,12 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
       if (!alive || !(w > 0 && h > 0)) return;
       if (!saved.current) { const c = camera.current; saved.current = { lon: c.lon, lat: c.lat, zoom: c.zoom }; }
       const { camera: cam, lock } = factsWindowFit(spec.box, { maxZoom: spec.maxZoom, mapWidth: w, mapHeight: h,
-        slot: { top: spec.windowY - y, height: spec.height }, room: spec.room });
+        slot: { top: spec.windowY - y, height: spec.height }, room: spec.room,
+        keepZoom: saved.current.zoom });
       // test bed only: the open probe's marks (`facts-open`): the fit is sent now; the browse map's next rest is `window idle` (`mapbox/View.tsx`)
       if (openProbe.on()) { openProbe.stamp("window fit"); (globalThis as { __t1506Fit?: boolean }).__t1506Fit = true; }
       setWin({ open: true, creditsBottom: Math.max(0, Math.round(h - (spec.windowY - y) - spec.height)), fit: { key: `facts:${spec.key}:${Math.round(spec.windowY - y)}:${Math.round(h)}`, bbox: null, camera: cam, instant: true },
-               info: spec.info, lockTo: lock });
+               info: spec.info, look: spec.look ?? null, lockTo: lock });
     });
     return () => { alive = false; };
   }, [store, spec, browseKept, camera, browseRef]);

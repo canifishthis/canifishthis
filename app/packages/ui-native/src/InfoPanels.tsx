@@ -148,7 +148,8 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   const onError = (e: Error) => { mapError(e); setFailed(true); };
   // (T1506, trial) a window onto the browse map: this slot draws no map of its own, it asks the Shell for one
   const store = useContext(FactsWindowContext);
-  const slot = useFactsWindowSlot(store, store && onMap && !fill ? { key: onMap.key, box: onMap.box, maxZoom: onMap.maxZoom, room: onMap.room, info } : null, height);
+  const slot = useFactsWindowSlot(store, store && onMap && !fill ? { key: onMap.key, box: onMap.box, maxZoom: onMap.maxZoom, room: onMap.room, info,
+    look: { modes: DEPTH_CARD_MODES, groups: DEPTH_CARD_GROUPS, sections } } : null, height);
   return (
     <View testID={testID} pointerEvents={slot.on ? "box-none" : undefined} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
       <View ref={slot.ref} onLayout={slot.on ? slot.onLayout : undefined} accessibilityLabel={label} pointerEvents={slot.on ? "box-none" : undefined}

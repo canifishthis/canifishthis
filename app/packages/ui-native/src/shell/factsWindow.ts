@@ -13,6 +13,7 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 import { FACTS_REUSE } from "./reuseFlag";
 import type { MapProps } from "@app/map";
 import type { FactsMapFrame } from "@app/core";
+import type { SectionKey } from "@app/core";
 
 export { FACTS_REUSE };
 
@@ -31,6 +32,8 @@ export interface FactsWindowSpec {
   room: FactsMapFrame["room"];
   /** the marks the Facts map draws over the lake: the access marks, the reach line and the numbers */
   info: MapProps["info"];
+  /** the Facts map's look over the browse map: the Depth modes and groups, the lake lit and the rest veiled (a lake's card; a stream's keeps the browse look) */
+  look?: { modes: MapProps["modes"]; groups: MapProps["groups"]; sections: readonly SectionKey[] };
 }
 
 export interface FactsWindowStore {

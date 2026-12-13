@@ -11,7 +11,7 @@ import type { ReleaseLoader } from "@app/data/release";
 import { folderPage, mapPointTap, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
          mapError, openGauge, gaugeTapOn, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
 import type { Spot } from "@app/data/spots";
-import type { Camera, MapProps, MapSpots, TileEndpoints } from "@app/map";
+import type { Camera, MapSpots, TileEndpoints } from "@app/map";
 import { hiddenLayers, shownLayers } from "@app/map/colours";
 import { MapDayStrip } from "../DayCalendar";
 import { NAV_RAIL } from "../NavRail";
@@ -26,6 +26,7 @@ import { part } from "../part";
 // (`@app/map`): MapScreen's own few KiB are too, so a start on the map no longer waits for the later chunk — that chunk
 // (the Regulations page since T910, More, Spots, Conditions…) then comes once the line is quiet and the browser idle
 import { MapScreen } from "../MapScreen";
+import type { FactsWindowState } from "./useFactsWindow";
 import { noteMapTap } from "./MapKey";
 
 // (T282) loaded later on the web (`part`): not on the first screen's path
@@ -88,7 +89,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
    * (T1506, trial) the card's Facts slot is a window onto this map (`shell/factsWindow.ts`): the fit, the marks and the lock it asks
    * for, while `open`; after it closes, once, the camera this map had (`open: false`). Null: as before.
    */
-  factsWin?: { open: boolean; creditsBottom: number; fit: NonNullable<MapProps["fit"]>; info: MapProps["info"]; lockTo: MapProps["lockTo"] } | null;
+  factsWin?: FactsWindowState | null;
 }) {
   const { route, go, tab, back } = nav;
   const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut,
@@ -235,7 +236,9 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // WHAT SEARCH LIGHTS, whole, while search is open — on either map; closed, nothing (the Conditions
                      // view lights a gauge's route with the same feature-state and must not inherit a search)
                      // (T716) and closed, the section a tap is opening (the tap's cue), else nothing
-                     highlight={searching ? session.focus?.highlight ?? NONE : tapLit}
+                     highlight={winOpen && factsWin?.look ? factsWin.look.sections : searching ? session.focus?.highlight ?? NONE : tapLit}
+                     veil={winOpen && !!factsWin?.look}
+                     waterLine={winOpen && factsWin?.look ? { sections: factsWin.look.sections } : undefined}
                      standing={cond.standing}
                      lakes={lakeFeed}
                      salmon={salmonFeed}
@@ -273,7 +276,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                        setZoomedOut((was) => (at.zoom < HANDOVER_Z) === was
                          ? was : at.zoom < HANDOVER_Z);
                      }}
-                     view="plain" modes={modes}
+                     view="plain" modes={winOpen && factsWin?.look ? factsWin.look.modes : modes}
                      /*
                       * NOT `groups`. Which layers the Conditions view draws is stated in
                       * the style (`views[].hide`), because that is a property of the view
@@ -281,7 +284,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                       * and `admin` is deliberately not toggleable — the adapter refused the
                       * call, the boundaries kept drawing, and the console filled up.
                       */
-                     groups={activeGroups}
+                     groups={winOpen && factsWin?.look ? factsWin.look.groups : activeGroups}
                      // The list is the style's; the trigger is this screen's, because the
                      // app drives by mode and never renders the named view.
                      hide={tab === "conditions" ? hiddenLayers("conditions") : []}

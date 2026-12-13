@@ -13,6 +13,7 @@ const LAKE = process.env.FACTS_LAKE ?? 'Cultus Lake';
 const ROW = process.env.FACTS_ROW ?? 'Lake · .*';
 const CYCLES = Number(process.env.FACTS_CYCLES ?? 2);
 const LABEL = process.env.FACTS_LABEL ?? 'flag';
+const NIGHT = process.env.FACTS_NIGHT === '1';
 const AT = process.env.FACTS_TAP ?? '50%,42%';
 const parse = (js, tag) => js.split('\n').filter((l) => l.includes(`[${tag}] `))
   .map((l) => { try { return JSON.parse(l.slice(l.indexOf(`[${tag}] `) + tag.length + 3)); } catch { return null; } }).filter(Boolean);
@@ -69,6 +70,7 @@ export const factsWindow = {
     for (let i = 1; i <= CYCLES; i++) {
       await ctx.step(`cycle ${i}/${CYCLES} (${LABEL}): cold start, Facts, Depth, the lake tapped (cold), closed, tapped again (warm)`, async () => {
         await d.net('wifi');
+        d.sh(`cmd uimode night ${NIGHT ? 'yes' : 'no'}`);   // FACTS_NIGHT=1: night is set BEFORE the app starts, so the whole run is dark
         d.stop();
         await d.sleep(1000);
         await coldStart(ctx);
@@ -80,7 +82,8 @@ export const factsWindow = {
           shot('card-light');
           const mem = summary(d);
           ctx.finding(`${LABEL} meminfo with the card open: ${JSON.stringify(mem)}`);
-          d.sh('cmd uimode night yes'); await d.sleep(4000); shot('card-dark'); d.sh('cmd uimode night no'); await d.sleep(3000);
+          if (NIGHT) shot('card-dark-launch');
+          else { d.sh('cmd uimode night yes'); await d.sleep(4000); shot('card-dark'); d.sh('cmd uimode night no'); await d.sleep(3000); }
           // the view swipe: a slow drag across the page (started without waiting for it), caught half way
           const swipe = d.adbSpawn(['shell', 'input', 'swipe', '900', '1500', '200', '1500', '4000']);
           await d.sleep(1800); shot('swipe-mid'); await new Promise((r) => { swipe.on('close', r); setTimeout(r, 6000); }); await d.sleep(2000);
@@ -98,6 +101,7 @@ export const factsWindow = {
       });
     }
     ctx.finding(`facts-window ${LABEL} rows: ${JSON.stringify(rows)}`);
+    if (NIGHT) d.sh('cmd uimode night no');
     fs.writeFileSync(path.join(ctx.dir, `facts-window-${LABEL}.json`), `${JSON.stringify(rows, null, 1)}\n`);
   },
 };
