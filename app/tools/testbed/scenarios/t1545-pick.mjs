@@ -1,8 +1,8 @@
 // (T1545, owner 2026-12-13 "for downloading a corridor we go into layer click pick on map then click a stream it then should
 // open the download menu") PICK A WATER ON THE MAP TO SAVE ITS SATELLITE: the tap is the plain tap and the SAVE WINDOW opens at
 // once (no card to press). At Squamish around Mashiter Creek, 360 dp (density 480 on the kept 1080 px phone), light, text 1.0:
-// the Layers sheet's row; the card that waits; a tap on a named stream opens its window (no water card); a tap on a stream with no name opens its
-// window titled "Unnamed stream · Region N" on the browse map (no water card); empty ground leaves the wait; Cancel and back stop it; the wait in dark and at text 1.3. Marks from
+// the Layers sheet's row; the card that waits; a tap on a named stream opens its window (no water card); a tap on a stream with no name opens ITS page
+// ("Unnamed stream · Region N") on its Map tab with the same window (owner 2026-12-13, "A: Map tab for unnamed"); a plain tap (no pick) on it opens the page and its Map tab; empty ground leaves the wait; Cancel and back stop it; the wait in dark and at text 1.3. Marks from
 // the app (tap -> window drawn -> read done) are in each step's note. Put back at the end (no corridor kept, light, density,
 // text 1.0). Not in `all`. Was `t1540-pick`.
 //   node app/tools/testbed/run.mjs t1545-pick     (pictures: out/<run>/T1545-*.png)
@@ -94,7 +94,8 @@ export const t1545Pick = {
       await cancelWindow();
       return `water page behind the window: ${card}; ${head}; tap->window ${timed.window.at(-1)} ms, read ${timed.read.at(-1)} ms; MARKS ${marks()}`;
     });
-    await ctx.step('a stream with no name (browse map, z14): the tap opens its window on the map', async () => {
+    let unnamedAt = null;
+    await ctx.step('a stream with no name (browse map, z14): the tap opens its page on the Map tab, with the window', async () => {
       await reset(14);
       let found = null; const seen = [];
       for (const p of GRID) {
@@ -110,11 +111,26 @@ export const t1545Pick = {
         }
       }
       if (!found) throw new Error(`no unnamed stream found; taps: ${seen.join('; ') || 'none'}`);
-      if (ctx.hasId('water-close')) throw new Error('a water card opened: the pick must open the save window only');
+      unnamedAt = found.p;
+      // the page is the stream's own (T1545): its close button and its title are up, behind the window
+      if (!ctx.hasId('water-close')) throw new Error('the unnamed stream\'s page did not open under the window');
+      if (!words().some((w) => NAMELESS.test(w))) throw new Error('the page is not titled "Unnamed stream · Region N"');
       await readWait(); shot('4-unnamed-window');
       const head = windowHead();
       await cancelWindow();
       return `at ${found.p}: "${found.said}"; window: ${head}; tap->window ${timed.window.at(-1)} ms, read ${timed.read.at(-1)} ms; MARKS ${marks()}`;
+    });
+    await ctx.step('an unnamed page\'s Map tab by a plain tap (no pick)', async () => {
+      if (!unnamedAt) throw new Error('no unnamed stream was found by the step before');
+      await cancelPick(); await browseAt(14);
+      await tapAt(unnamedAt);
+      if (!ctx.hasId('water-close')) throw new Error('a plain tap did not open the unnamed stream\'s page');
+      if (!words().some((w) => NAMELESS.test(w))) throw new Error('the page is not titled "Unnamed stream · Region N"');
+      ctx.flow('tap-text', { TEXT: 'Map' }); await d.sleep(6000);
+      shot('8-unnamed-map-tab');
+      const head = words().find((w) => NAMELESS.test(w)) ?? '(no title)';
+      if (ctx.hasId('corridor-save-cancel')) throw new Error('a plain tap must not open the save window');
+      return `plain tap at ${unnamedAt}; Map tab of "${head}"`;
     });
     await ctx.step('empty ground: what the tap does', async () => {
       await reset(14);

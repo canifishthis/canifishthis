@@ -62,3 +62,11 @@ Rebuilt to the owner's 12-13 answer: Layers, "Pick a water on the map", tap any 
 - The old open item "offer look A row / B button" is moot by the 12-13 answer.
 - Tests: `usePickSave.native.test.tsx` (named tap, unnamed tap, no card, double tap, cancel, late answer); test-bed scenarios `t1545-pick` (Android) and `t1545-pick-ios` fail if a water card opens, and need the window title "Unnamed stream · Region N".
 - Web: unchanged. A tap in pick mode is a plain card there (no corridor save on the web, T1433).
+
+### Built (Claude, 2026-12-13, after the owner's "A: Map tab for unnamed")
+The browse-map window for unnamed streams is gone. An unnamed stream's page ("Unnamed stream · Region N") now has a Map tab, the same view a named water has.
+- `frameViews`: an unnamed reach offers Rules, Conditions, Facts and Map. The tab word is the existing one: no new words.
+- `@app/ui/reachMap`: a group of one part (the one section, the box round the tap and the section's own length, the name from the store), keyed by its durable place `place:<blk>:<m>`. `useWaterMap`, `WaterMapView` and `WaterMap` take `item: null` and use it. One map view, not a second one. The web gets the tab too; its save window stays phone-only (T1433).
+- Pick, tap an unnamed stream: the same tap path finds it, its page opens on the Map tab (`opener.tap(..., "map")`) and the save window opens there, as for a named water. `usePickSave` no longer draws a window itself; `BrowseHost` `reachSave` and the foot-hiding (85c242a18) and its test are removed. Kept: the `place:` key, `growingRead`, the framing inset, the `[t1545]` marks.
+- Tests: route / openWater (unnamed gets Map), `WaterMapView.unnamed.test.tsx` (lit section, framed round the tap, Show regulations asks by place), `reachMap.test.ts`, `usePickSave.native.test.tsx`. Scenario `t1545-pick`: unnamed pick asserts the page and the window; a new step opens an unnamed page's Map tab by a plain tap.
+

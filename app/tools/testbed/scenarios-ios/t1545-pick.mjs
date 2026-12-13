@@ -1,6 +1,6 @@
 // (T1545, owner 2026-12-13) iPHONE TWIN of scenarios/t1545-pick.mjs, trimmed: at Squamish around Mashiter Creek (Mapbox), the
 // Layers sheet's "Pick a water on the map", a tap on a named stream opens its save window at once; a tap on a stream with no
-// name opens its window on the browse map; Cancel stops the wait. No card to press, no offer. Points are iOS points (the app's
+// name opens ITS page (Map tab) with the window; Cancel stops the wait. No card to press, no offer. Points are iOS points (the app's
 // dp); percentages are of the screen's own size. Pictures: T1545-ios-*.png. Not in `all`.
 //   node app/tools/testbed/run-ios.mjs t1545-pick-ios      (session-ios.sh --engine mapbox: n1_iphone_mapbox only)
 import path from 'node:path';
@@ -61,7 +61,7 @@ export const t1545PickIos = {
         } else if (!d.hasId('pick-save-card')) { seen.push(`${p} (wait ended)`); await browseAt(14); await startPick(); }
       }
       if (!found) throw new Error(`no unnamed stream found; taps: ${seen.join('; ') || 'none'}`);
-      if (d.hasId('water-close')) throw new Error('a water card opened: the pick must open the save window only');
+      if (!d.hasId('water-close')) throw new Error('the unnamed stream\'s page did not open under the window');
       await windowUp(); shot('4-unnamed-window');
       const head = words().find((w) => /^Save satellite for offline · /.test(w)) ?? '(no head)';
       await cancelWindow();
