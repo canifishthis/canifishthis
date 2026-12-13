@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { GAUGE_PAGE_WORDS, gaugeNotes } from "@app/core";
 import type { StationId } from "@app/data";
 import { gaugeReadingVM, gaugeTapOn, gaugeWaterSections, ownWaterOf } from "./gaugePage";
-import { pressCueStore } from "./pressCue";
+import { GAUGE_LIT_MS, pressCueStore } from "./pressCue";
 import type { Conditions } from "./hooks";
 
 const FED = Date.parse("2026-10-28T05:01:28Z");
@@ -145,7 +145,8 @@ describe("(T1556) a gauge tap lights the gauge's own water through the same cue 
   });
   it("a gauge with no water lights nothing", () => {
     const c = pressCueStore();
-    c.lightWater([]);
+    expect(c.lightWater([])).toBe(0);             // and its page opens at once
     expect(c.lit()).toEqual([]);
+    expect(c.lightWater([7])).toBe(GAUGE_LIT_MS);  // a water lit: the page waits a beat, so the water is seen
   });
 });

@@ -126,12 +126,12 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `opensWater` reads exactly these
     [tab, flowParam, tap, regsPrefetch, col.runsFeed, infoDepth]);
-  // (T1556) a gauge tap lights the gauge's own water through the tap's one cue, as a water tap does, and its page opens with it lit; a water
+  // (T1556) a gauge tap lights the gauge's own water through the tap's one cue, as a water tap does, and its page opens a beat later (`GAUGE_LIT_MS`), the water lit till then; a water
   // not found (or a failed read, reported) lights nothing and the page opens all the same
   const onPressGauge = useCallback((station: string) => {
     regsPrefetch?.stop();
     const open = () => go(openGauge(station as StationId));
-    void gaugeWaterSections(loader, source, station).then((ids) => { cue.lightWater(ids as readonly SectionKey[]); open(); },
+    void gaugeWaterSections(loader, source, station).then((ids) => { const wait = cue.lightWater(ids as readonly SectionKey[]); if (wait > 0) setTimeout(open, wait); else open(); },
                                                            (e) => { reportFailure(e); open(); });
   }, [go, regsPrefetch, loader, source, cue]);
   const onPressFeature = useCallback(async (_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
