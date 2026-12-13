@@ -13,7 +13,7 @@
 # template moves Gradle to a version that runs a newer Java.
 
 JAVA_GRADLE_MIN=17
-JAVA_GRADLE_MAX=26
+JAVA_GRADLE_MAX=25   # Java 25 built rc.2 (the JBR); raise only on proof
 JAVA_JBR=${JAVA_JBR:-"/Applications/Android Studio.app/Contents/jbr/Contents/Home"}
 
 # the major version of the JDK at $1 (its `release` file: JAVA_VERSION="25.0.4.1" -> 25; "1.8.0_x" -> 8), or empty

@@ -14,9 +14,9 @@ clear message.
 ## Fix
 `deploy/lib/java-home.sh` (`java_home_pick`), sourced by the two scripts that run `./gradlew`:
 `deploy/staging/build-apk.sh` (and so `deploy/prod/build-apk.sh`) and `app/tools/testbed/session.sh`.
-- A `JAVA_HOME` Gradle runs (Java 17-26, read from the JDK's `release` file) is kept.
+- A `JAVA_HOME` Gradle runs (Java 17-25, read from the JDK's `release` file) is kept.
 - One it cannot run gives way to Android Studio's JDK, and the precheck says so:
-  "JDK Java 25 (Android Studio's, …): JAVA_HOME was Java 27 at …, which Gradle cannot run (it runs Java 17-26); fix
+  "JDK Java 25 (Android Studio's, …): JAVA_HOME was Java 27 at …, which Gradle cannot run (it runs Java 17-25); fix
   JAVA_HOME in ~/.zshrc to stop this line".
 - Neither runs: build-apk's precheck FAILs naming the version and the range; the testbed session warns.
 - `JAVA_GRADLE_MAX` is raised when Expo's template moves Gradle to a version that runs a newer Java.

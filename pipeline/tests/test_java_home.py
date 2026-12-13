@@ -46,7 +46,7 @@ def test_java_27_gives_way_to_android_studios_jdk_and_says_so(tmp_path):
     rc, out = pick(t27, jbr)
     assert (rc, out["home"], out["switched"], out["bad"]) == (0, str(jbr), "1", "")
     assert out["note"] == (f"JDK Java 25 (Android Studio's, {jbr}): JAVA_HOME was Java 27 at {t27}, which Gradle cannot "
-                           "run (it runs Java 17-26); fix JAVA_HOME in ~/.zshrc to stop this line")
+                           "run (it runs Java 17-25); fix JAVA_HOME in ~/.zshrc to stop this line")
 
 
 def test_no_java_home_takes_android_studios_jdk(tmp_path):
@@ -59,7 +59,7 @@ def test_refused_when_neither_jdk_runs_gradle(tmp_path):
     t27, jbr = jdk(tmp_path, "t27", "27"), jdk(tmp_path, "jbr", "11.0.2")
     rc, out = pick(t27, jbr)
     assert (rc, out["home"], out["switched"]) == (1, str(t27), "")
-    assert out["bad"].startswith(f"JAVA_HOME={t27} is Java 27: Gradle runs Java 17-26 (a newer one stops it with ")
+    assert out["bad"].startswith(f"JAVA_HOME={t27} is Java 27: Gradle runs Java 17-25 (a newer one stops it with ")
 
 
 def test_refused_when_there_is_no_jdk_at_all(tmp_path):
