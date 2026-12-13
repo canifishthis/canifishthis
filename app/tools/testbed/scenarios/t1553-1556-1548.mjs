@@ -11,7 +11,7 @@ import { coldStart, openWater, toMap } from './common.mjs';
 import { adbSpawn, adb } from '../lib/device.mjs';
 
 const PART = process.env.PART ?? 'all';
-const on = (p) => PART === 'all' || PART === p;
+const on = (p) => PART === 'all' || PART.split(',').includes(p);
 const Q = process.env.CORRIDOR_Q ?? 'Mamquam';
 const ROW = process.env.CORRIDOR_ROW ?? '.*Mamquam River.*';
 const RIVER = (process.env.RIVER_AT ?? '-121.654,49.0985').split(',').map(Number);
@@ -77,7 +77,8 @@ export const t15531556 = {
         for (const z of [14, 15, 16]) {
           cam(at[0], at[1], z); await d.sleep(9000);
           for (const dark of [false, true]) { night(dark); await d.sleep(3500); shot(`T1548-phone360-${layer}-z${z}-${dark ? 'dark' : 'light'}`); }
-          night(false);
+          night(false); await d.sleep(2500);
+          if (z === 15) { ctx.flow('tap-id', { ID: 'map-key-chip' }); await d.sleep(2000); shot(`T1548-phone360-${layer}-z${z}-light-key`); ctx.flow('tap-id', { ID: 'map-key-chip' }); await d.sleep(800); }
         }
       }
       ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1500);

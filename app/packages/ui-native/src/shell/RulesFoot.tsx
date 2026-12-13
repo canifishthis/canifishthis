@@ -36,7 +36,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
 }) {
   const { layers, mm } = col;
   // (T940) over satellite the key's status swatches are the satellite set the map paints there
-  const sat = mm.basemap === "satellite";
+  const sat = mm.waterOnImagery;
   const palette = useMemo(() => (sat ? onSatellite(drawnPalette, theme) : drawnPalette), [drawnPalette, theme, sat]);
   const edgeOf = (colour: string) => (sat ? satelliteKeyEdge(palette, colour) : undefined);
   const phone = !tabsAsRail(useLayoutClass());
