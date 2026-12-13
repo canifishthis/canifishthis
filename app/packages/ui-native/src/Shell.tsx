@@ -725,12 +725,14 @@ export function Shell(p: ShellProps) {
     foot: screen("key", "foot", (
       <>
           {/* (T1303 B) the key of the tab asked for, shown at once; the busy button (`look`) is the wait */}
-          <HeldKey store={lookStore}>{({ col: keyCol, tab: keyTab }) => (
+          {/* (T1545) a satellite save window is open over this map (an unnamed stream's): its panel takes the foot's place, as a
+              water's page (no foot) holds the named window; the key row is not drawn over its pictures */}
+          {!pickSave.map && <HeldKey store={lookStore}>{({ col: keyCol, tab: keyTab }) => (
             <MapFoot col={keyCol} tab={keyTab} legend={showLegendFor(keyTab, keyCol)}
                      info={route.mode === "browse" && mapTabShown && keyTab === "runs" && !searching}
                      palette={palette} theme={theme} mapDay={mapDay} look={lookStore as HeldLookStore<unknown>} fishImages={p.fishImages}
                      bottom={footInset} onLine={setLineH} />
-          )}</HeldKey>
+          )}</HeldKey>}
       </>
     ), undefined, "bottom"),
     tabs: bottomBarShown(route)
