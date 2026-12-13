@@ -8,8 +8,9 @@
  */
 import { CONDITIONS_WORDS, GAUGE_PAGE_WORDS, donorLastReport, gaugeLevelTrend, gaugeTrend, figureIn, freshness, now as clockNow, readingAgeLine,
          readingCurrentNow, readingRanked, readingStanding, type Standing } from "@app/core";
-import type { ItemId, Parameter, SectionId, Series, WaterSource } from "@app/data";
+import type { Parameter, Series } from "@app/data";
 import { readGaugePage, type GaugePageFacts, type ReleaseLoader } from "@app/data/release";
+import { useSyncExternalStore } from "react";
 import type { Conditions } from "./hooks";
 import { readingQuantityOf } from "./panel/conditions";
 import { useAsync, type Async } from "./async";
@@ -73,29 +74,52 @@ export function useGaugePage(loader: ReleaseLoader | null, station: string): Asy
 }
 
 /**
- * (T1556, owner 2026-12-13: "when users click on a gauge like a river it should highlight as it opens the same way") THE SECTIONS A
- * GAUGE TAP LIGHTS: the gauge's OWN water (the release's `gauge.item_id`, trust "own": by the water's item, never a section id,
- * AGENTS 5), whole, as the search and the water pages light a water. They go to the one cue (`PressCueStore.lightWater`), so the
- * map lights them through the same `highlight` and look a water tap uses. A gauge with no own water, or a water the release does
- * not hold, lights nothing.
- */
-export function ownWaterOf(facts: Pick<GaugePageFacts, "serves"> | null): string | null {
-  return facts?.serves.find((s) => s.trust === "own")?.item ?? null;
-}
-
-export async function gaugeWaterSections(loader: ReleaseLoader | null, source: Pick<WaterSource, "water"> | null, station: string): Promise<readonly SectionId[]> {
-  if (!loader || !source) return [];
-  const item = ownWaterOf(await readGaugePage(loader, station));
-  return item === null ? [] : (await source.water(item as ItemId))?.sections ?? [];
-}
-
-/**
- * (T1556) THE LATEST TAP WINS: a gauge tap reads the release before it lights and opens, so a water tapped in that gap must win. `begin`
- * numbers a gauge tap; any other tap (`cancel`) or a newer gauge tap makes the older one stale, and a stale answer is dropped (`live`).
+ * (T1556) THE LATEST TAP WINS: a gauge tap shows its dot lit for `GAUGE_LIT_MS` before the page opens, so a water tapped in that
+ * beat must win. `begin` numbers a gauge tap; any other tap (`cancel`) or a newer gauge tap makes the older one stale, and the
+ * stale one does not open its page (`live`).
  */
 export class LatestTap {
   private n = 0;
   begin(): number { return ++this.n; }
   cancel(): void { this.n++; }
   live(token: number): boolean { return token === this.n; }
+}
+
+/**
+ * (T1556, owner 2026-12-13: "It opens gauge not river. It should highlight the gauge dot not a river line") THE TAPPED GAUGE DOT
+ * IS LIT: a ring round the dot in the map's selection ink (`color.highlight`, the ring a tapped water wears), put out when the
+ * gauge page closes. How long the dot shows before the page covers the map: about what a water tap shows (the click's wait). A
+ * proposal until the owner says how long, or that the page opens at once.
+ */
+export const GAUGE_LIT_MS = 350;
+
+export interface GaugeLitStore {
+  lit(): string | null;
+  light(station: string): void;
+  drop(): void;
+  subscribe(f: () => void): () => void;
+}
+
+export function gaugeLitStore(): GaugeLitStore {
+  let lit: string | null = null;
+  const subs = new Set<() => void>();
+  const set = (next: string | null) => { if (next === lit) return; lit = next; for (const f of [...subs]) f(); };
+  return { lit: () => lit, light: (st) => set(st), drop: () => set(null), subscribe: (f) => { subs.add(f); return () => { subs.delete(f); }; } };
+}
+
+/** What the map lights: the tapped station, or null. */
+export function useGaugeLit(store: GaugeLitStore): string | null {
+  return useSyncExternalStore(store.subscribe, store.lit, store.lit);
+}
+
+/**
+ * (T1556) The `gauges` GeoJSON with ONE station's dot lit (`lit: true` on its feature; the `gauge-dot` layer rings it). The same
+ * text back when nothing is lit or the station has no dot, so the map's source is not rewritten for nothing.
+ */
+export function litGaugeJSON(raw: string | null | undefined, station: string | null): string | null {
+  if (!raw || station === null) return raw ?? null;
+  const fc = JSON.parse(raw) as { features: { properties: Record<string, unknown> }[] };
+  let hit = false;
+  for (const f of fc.features) if (f.properties.station === station) { f.properties.lit = true; hit = true; }
+  return hit ? JSON.stringify(fc) : raw;
 }

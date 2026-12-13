@@ -1,10 +1,8 @@
 /** (T1194) The gauge page's words and where its dots are tappable. */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { GAUGE_PAGE_WORDS, gaugeNotes } from "@app/core";
 import type { StationId } from "@app/data";
-import type { ReleaseLoader } from "@app/data/release";
-import { gaugeReadingVM, gaugeTapOn, gaugeWaterSections, LatestTap, ownWaterOf } from "./gaugePage";
-import { GAUGE_LIT_MS, pressCueStore } from "./pressCue";
+import { GAUGE_LIT_MS, gaugeLitStore, gaugeReadingVM, gaugeTapOn, LatestTap, litGaugeJSON } from "./gaugePage";
 import type { Conditions } from "./hooks";
 
 const FED = Date.parse("2026-10-28T05:01:28Z");
@@ -122,58 +120,37 @@ describe("(T1194, acceptance 8) a gauge dot is tappable on the Conditions tab on
   });
 });
 
-const facts = vi.hoisted(() => ({ read: vi.fn() }));
-vi.mock("@app/data/release", async (orig) => ({ ...(await orig<object>()), readGaugePage: facts.read }));
-
-describe("(T1556) a gauge tap lights the gauge's own water through the same cue a water tap uses", () => {
-  const serves = (...r: [string, "own" | "lake" | "good"][]) => ({ serves: r.map(([item, trust]) => ({ item, name: item, trust })) });
-  it("the water is the gauge's OWN item (trust own), never a section id; a gauge serving only others', or none, has none", () => {
-    expect(ownWaterOf(serves(["lake1", "lake"], ["riv1", "own"], ["x", "good"]))).toBe("riv1");
-    expect(ownWaterOf(serves(["lake1", "lake"]))).toBeNull();
-    expect(ownWaterOf(serves())).toBeNull();
-    expect(ownWaterOf(null)).toBeNull();
+describe("(T1556) a gauge tap rings the tapped gauge DOT, never a river", () => {
+  const fc = JSON.stringify({ type: "FeatureCollection", features: [
+    { type: "Feature", geometry: { type: "Point", coordinates: [-121.6, 49.1] }, properties: { station: "08MH103", ramp: 40 } },
+    { type: "Feature", geometry: { type: "Point", coordinates: [-121.7, 49.2] }, properties: { station: "08MH001", ramp: 10 } },
+  ] });
+  const litOf = (raw: string | null) => (JSON.parse(raw ?? "{\"features\":[]}").features as { properties: { station: string; lit?: boolean } }[])
+    .filter((f) => f.properties.lit === true).map((f) => f.properties.station);
+  it("only the tapped station's feature carries `lit`; the rest are untouched", () => {
+    expect(litOf(litGaugeJSON(fc, "08MH103"))).toEqual(["08MH103"]);
+    expect(litOf(litGaugeJSON(fc, "08MH001"))).toEqual(["08MH001"]);
   });
-  it("no release or source, or nothing matched: nothing is lit", async () => {
-    expect(await gaugeWaterSections(null, { water: async () => null }, "08MF005")).toEqual([]);
+  it("nothing lit, no such dot, or no feed: the same text back (the source is not rewritten)", () => {
+    expect(litGaugeJSON(fc, null)).toBe(fc);
+    expect(litGaugeJSON(fc, "NOPE")).toBe(fc);
+    expect(litGaugeJSON(null, "08MH103")).toBeNull();
   });
-  it("gaugeWaterSections asks the source for the gauge's OWN water by its item id (not the first served, not the station id)", async () => {
-    facts.read.mockResolvedValue(serves(["lake9", "lake"], ["neighbour3", "good"], ["riv1", "own"]));
-    const asked: string[] = [];
-    const source = { water: async (id: string) => { asked.push(id); return id === "riv1" ? { sections: [11, 12] } : id === "08MF005" ? { sections: [99] } : { sections: [77] }; } };
-    expect(await gaugeWaterSections({} as ReleaseLoader, source as never, "08MF005")).toEqual([11, 12]);
-    expect(asked).toEqual(["riv1"]);
+  it("the lit store holds one station, says so to its readers, and goes out on drop", () => {
+    const s = gaugeLitStore(); const seen: (string | null)[] = [];
+    s.subscribe(() => seen.push(s.lit()));
+    s.light("08MH103"); s.light("08MH103"); s.light("08MH001"); s.drop(); s.drop();
+    expect(seen).toEqual(["08MH103", "08MH001", null]);
   });
-  it("a gauge with no own water asks nothing and lights nothing", async () => {
-    facts.read.mockResolvedValue(serves(["lake9", "lake"]));
-    const water = vi.fn();
-    expect(await gaugeWaterSections({} as ReleaseLoader, { water } as never, "08MF005")).toEqual([]);
-    expect(water).not.toHaveBeenCalled();
-  });
-  it("(late answer) a newer gauge tap, or any other tap, makes an older gauge answer stale", () => {
+  it("(late tap) a newer gauge tap, or any other tap, makes an older gauge tap stale: it does not open", () => {
     const t = new LatestTap();
     const first = t.begin();
     expect(t.live(first)).toBe(true);
-    t.cancel();                       // a water tapped while the gauge read was out
+    t.cancel();                       // a water tapped while the dot was lit
     expect(t.live(first)).toBe(false);
     const a = t.begin(), b = t.begin();
     expect(t.live(a)).toBe(false);
     expect(t.live(b)).toBe(true);
   });
-  it("a gauge selection feeds the same highlight state (the store the map reads as `highlight`) as a water selection, and clears the same way", () => {
-    const water = pressCueStore(), gauge = pressCueStore();
-    water.confirm(298192);                      // a water tap on one of its sections
-    gauge.lightWater([298192]);                 // a gauge tap whose own water has that section
-    expect(gauge.lit()).toEqual(water.lit());
-    gauge.lightWater([1, 2, 3]);                // the whole water: every section, as search lights it
-    expect(gauge.lit()).toEqual([1, 2, 3]);
-    gauge.drop(); water.drop();
-    expect(gauge.lit()).toEqual(water.lit());   // out the same way
-    expect(gauge.lit()).toEqual([]);
-  });
-  it("a gauge with no water lights nothing", () => {
-    const c = pressCueStore();
-    expect(c.lightWater([])).toBe(0);             // and its page opens at once
-    expect(c.lit()).toEqual([]);
-    expect(c.lightWater([7])).toBe(GAUGE_LIT_MS);  // a water lit: the page waits a beat, so the water is seen
-  });
+  it("the dot shows for a beat before the page covers the map", () => { expect(GAUGE_LIT_MS).toBe(350); });
 });

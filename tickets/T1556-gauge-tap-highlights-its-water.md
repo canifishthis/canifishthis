@@ -21,13 +21,15 @@ Proof: web 1280 and phone 360 (n1_pixel_mapbox, n1_iphone_mapbox), tap a river g
 page open; a unit test that a gauge selection feeds the same highlight state as a water selection.
 
 ## Notes
-Built: a gauge tap looks up the gauge's own water (`gauge.item_id`, serves trust "own"; `ui` `gaugeWaterSections`), lights every
-section of it through the tap's one cue (`pressCueStore.lightWater`, the same store and `highlight` a water tap uses) and then opens
-the gauge page; the Shell puts the cue out when the page closes. A gauge with no own water lights nothing. Open for the owner: the
-gauge page covers the whole screen (web 1280 too), so the lit water shows only for the frames before the page opens, and the map is
-back unlit on Back, as after a water tap (T717). Options: A as built; B a short hold before the page opens (as a water tap's ~0.3 s);
-C keep it lit until the next tap and show it on Back.
+Owner ruling 2026-12-13 on the first build (the river lit): "It opens gauge not river. It should highlight the gauge dot not a river line".
+Rebuilt: a gauge tap opens the gauge page as before and rings the TAPPED DOT, not its river. The ring is the layer `gauge-dot-lit`
+(`map/src/gaugeDots.ts`), one feature carrying `lit` (`ui` `litGaugeJSON`, `gaugeLitStore`), in `color.highlight`, the ring a tapped water wears:
+the map has no "selected" look for a gauge dot, and this is the closest shared one (the spot pin's selected look is also a ring round
+the mark after a gap). The dot stays ringed 0.35 s before the page covers the map (`GAUGE_LIT_MS`), and till the page closes
+(Back shows it); a water tapped in that beat wins (`LatestTap`). The river-light path (`pressCueStore.lightWater`,
+`gaugeWaterSections`) is removed. Both engines draw it (one runtime layer).
 
 ## Owner
 
-- [ ] 2026-12-13 — How long should the gauge's water stay lit before its page covers the map? Built: 0.35 s, then the page opens (the page hides the whole map, so lit-while-open is not possible). A: 0.35 s as built / B: page opens at once, the water lit for no visible time / C: stay lit and show it on Back.
+- [x] 2026-12-13 — Gauge tap highlight? → "It opens gauge not river. It should highlight the gauge dot not a river line" (2026-12-13)
+- [ ] 2026-12-13 — The look of the lit dot (a ring, 2 px gap, 3 px wide, in the tapped-water ink) and how long it shows before the page covers the map (0.35 s as built; or the page opens at once and the ring shows on Back): shots to follow.

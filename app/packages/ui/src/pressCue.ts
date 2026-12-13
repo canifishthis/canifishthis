@@ -18,12 +18,6 @@
 import { useSyncExternalStore } from "react";
 import type { SectionKey } from "@app/core";
 
-/**
- * (T1556) How long a gauge tap shows its water lit before the gauge page covers the map: about what a water tap shows (the
- * click's ~300 ms wait), and no longer. A proposal until the owner says how long (or whether the page opens at once).
- */
-export const GAUGE_LIT_MS = 350;
-
 /** How long a lift's cue waits for its click before it goes out (the click comes ~300 ms after the finger went down). */
 export const CUE_WAIT_MS = 700;
 
@@ -61,12 +55,6 @@ export function pressCue(show: (id: SectionKey | null) => void, timers: Timers =
  * and the host held on screen over a pane being built (T498, a frozen element) still follows it.
  */
 export interface PressCueStore extends PressCue {
-  /**
-   * (T1556) a gauge tap's cue: the gauge's own water, every section of it, lit through this same store (so the map lights it
-   * through the one `highlight` the water tap uses, in the one selection look) and put out the same way (`drop`). Returns how
-   * long to show it before the page opens (`GAUGE_LIT_MS`; 0 when nothing is lit: the page opens at once)
-   */
-  lightWater(ids: readonly SectionKey[]): number;
   lit(): readonly SectionKey[];
   subscribe(f: () => void): () => void;
 }
@@ -80,7 +68,7 @@ export function pressCueStore(timers: Timers = TIMERS, waitMs = CUE_WAIT_MS): Pr
     for (const f of [...subs]) f();
   };
   const cue = pressCue((id) => set(id === null ? NONE : [id]), timers, waitMs);
-  return { ...cue, lightWater: (ids) => { cue.drop(); set(ids.length === 0 ? NONE : [...ids]); return ids.length === 0 ? 0 : GAUGE_LIT_MS; }, lit: () => lit, subscribe: (f) => { subs.add(f); return () => { subs.delete(f); }; } };
+  return { ...cue, lit: () => lit, subscribe: (f) => { subs.add(f); return () => { subs.delete(f); }; } };
 }
 
 /** What the map lights for the cue: one frozen list per section, `[]` for none. */
