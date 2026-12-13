@@ -608,7 +608,8 @@ export const SATELLITE_HOME_WORDS = {
 
 /**
  * (T1540, owner 2026-12-12 "B: pick on the map") SAVING ANY WATER ON THE MAP: the Layers sheet's row closes the sheet, a card
- * over the map asks for a tap on a water, and the tap opens that water's save window.
+ * over the map asks for a tap on a water. (T1545; owner 2026-12-13) The tap is found as a plain tap is, named or not, and the
+ * save window opens at once: no card, no offer.
  */
 export const PICK_SAVE_WORDS = {
   /** the Layers sheet's row */
@@ -616,8 +617,6 @@ export const PICK_SAVE_WORDS = {
   rowSub: "Tap a creek, river or lake to save it",
   /** the card over the map while it waits for the tap */
   hint: "Tap a creek, river or lake on the map to save it for offline.",
-  /** the tap found a stream with no name */
-  noName: "This stream has no name. Tap a stream with a name.",
   cancel: "Cancel",
 } as const;
 

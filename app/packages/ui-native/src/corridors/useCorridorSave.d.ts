@@ -34,6 +34,8 @@ export interface CorridorWater {
   /** where its mouth is (`WaterMapVM.mouthAt`): the km are counted from it; null: not placed */
   readonly mouth: readonly [number, number] | null;
   readonly at: TileEndpoints;
+  /** (T1545) `box` is only where to look (an unnamed section's, from its length): once the lines are read the map frames them */
+  readonly tight?: boolean;
 }
 
 export interface CorridorSaveUI {

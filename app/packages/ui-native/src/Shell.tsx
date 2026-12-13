@@ -42,6 +42,7 @@ import { TabBar } from "./TabBar";
 import { NavRail, NAV_RAIL } from "./NavRail";
 import { EdgeBack } from "./EdgeBack";
 import { LayersSheet } from "./LayersSheet";
+import { reachPlace } from "@app/ui/reachMap";
 import { usePickSave } from "./corridors/usePickSave";
 import { InSeasonNotice } from "./InSeasonNotice";
 import { DataUpdatePopup } from "./DataUpdatePopup";
@@ -276,7 +277,9 @@ export function Shell(p: ShellProps) {
   }), [col.mm.basemap, col.imagery.tileFailed, col.corridors]);
   // (T1540, owner 2026-12-12 "B: pick on the map") the Layers sheet's "Pick a water on the map", and its card over the map
   const closeLayers = useCallback(() => setLayersOpen(false), []);
-  const pickSave = usePickSave({ source, opener: nav.opener, closeSheet: closeLayers, palette, route,
+  // (T1545) the tap is found by the map's own press, no card opens; the save window opens at once (an unnamed section's on the browse map)
+  const reachOf = useMemo(() => (loader ? async (sid: SectionId) => reachPlace(await loadRegsStore(loader), loader, sid) : null), [loader]);
+  const pickSave = usePickSave({ source, opener: nav.opener, closeSheet: closeLayers, palette, route, reachOf,
                                  bottom: tabsH + (route.mode === "water" ? 0 : footH) });
   /*
    * (T566, changed by T1303 B; owner 2026-12-07 "B: key moves at once") THE KEY MOVES AT ONCE, THE BUTTON WAITS. A Trout /

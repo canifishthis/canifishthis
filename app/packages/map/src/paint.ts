@@ -65,7 +65,7 @@ const INSEASON = ["boolean", ["feature-state", "inseason"], false];
 const OUTLINE_SHOWN = ["case", SELECTED, 1, PART, 1, INSEASON, 1, 0];
 /** (T518) the outline's colour: the attention ink (the in-season banner's bar) on a section an in-season change covers,
  *  else the highlight's */
-const outlineColour = (tokens: Tokens) => ["case", INSEASON, tokens["color.ui.attention"], tokens["color.highlight"]];
+export const outlineColour = (tokens: Tokens) => ["case", INSEASON, tokens["color.ui.attention"], tokens["color.highlight"]];
 
 /** (T735) the part you are on, or a selected stream */
 const ON = ["any", SELECTED, PART];

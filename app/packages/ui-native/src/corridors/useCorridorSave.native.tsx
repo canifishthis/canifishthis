@@ -15,6 +15,8 @@ import { Icon } from "../icons";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import { LABEL_PROPS, LABEL_SCALE, TYPE } from "../type";
+import { growingRead } from "./growingRead";
+import { pickMark } from "./pickMark";
 import { detailMinWidth } from "./detailMinWidth";
 import { SPACE, type Palette } from "../theme";
 import { MIN_HIT } from "../regs/hit";
@@ -53,6 +55,13 @@ const LOOK_KM = 2;
  *  and the corridor the new part replaces. */
 type Start = { readonly at: CorridorStretch | null; readonly detail: CorridorDetail; readonly replaces: string } | null;
 
+/** The box that holds these lines (null: none). */
+function linesBox(lines: readonly (readonly LonLat[])[]): [number, number, number, number] | null {
+  let b: [number, number, number, number] | null = null;
+  for (const l of lines) for (const [x, y] of l) b = b ? [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)] : [x, y, x, y];
+  return b;
+}
+
 export function useCorridorSave(w: CorridorWater | null, palette: Palette): CorridorSaveUI {
   const snap = useSyncExternalStore(CORRIDORS.subscribe, CORRIDORS.get);
   const [open, setOpen] = useState(false);
@@ -86,7 +95,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const readKey = w && scope ? `${w.item}|${scope.key}` : null;
   useEffect(() => { setOpen(false); setHome(false); setRead(null); setRange(null); setSized(null); setStart(null); }, [item]);
   /** the window opened: on the whole river (Close-up), or on the part saved (its detail) to choose another */
-  const begin = (s: Start) => { if (savesOff) return; setStart(s); setDetail(s?.detail ?? "closeup"); setHome(false); setOpen(true); };
+  const begin = (s: Start) => { if (savesOff) return; pickMark("window-begin"); setStart(s); setDetail(s?.detail ?? "closeup"); setHome(false); setOpen(true); };
   // what the phone has free, read each time the window opens
   useEffect(() => {
     if (!open) return;
@@ -100,9 +109,10 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   useEffect(() => {
     if (!open || !w || !scope || !readKey || read?.key === readKey) return;
     let live = true;
+    pickMark("read-start");
     const lake = w.kind !== "stream";
     (async () => {
-      const lines = await corridorLines(w.at, scope.sections, scope.box);
+      const lines = w.tight ? await growingRead(w.at, scope.sections, scope.box, corridorLines, pickMark) : await corridorLines(w.at, scope.sections, scope.box);
       // (T1531) the mouth end of a long water with no mouth placed: the lowest part's box, or else its lines read in it.
       // Never its lines read over the whole water's box: at the zoom that box fits the read's budget, the small sections
       // are not in the tiles (the Fraser: "25 of 34 sections were not in the atlas tiles read")
@@ -119,7 +129,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
       const r = lake ? null : riverLine(lines, mouth);
       return { lines, river: r && scope.part ? { ...r, fromMouth: false } : r, at: riverPoint(lines) };
     })().then(
-      (r) => { if (live) { setRead({ key: readKey, ...r }); setRange(r.river ? startStretch(r.river, scopeStart(scope, start?.at ?? null)) : null); } },
+      (r) => { pickMark("read-done"); if (live) { setRead({ key: readKey, ...r }); setRange(r.river ? startStretch(r.river, scopeStart(scope, start?.at ?? null)) : null); } },
       (e) => { reportFailure(e); if (live) setRead({ key: readKey, unread: true }); });
     return () => { live = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -294,7 +304,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   return {
     rail, panel: panel ?? homePanel, stretch,
     // (T1531) the map frames what the window works on while it or the satellite place is open (the part, on a long river)
-    frame: (open || home) && scope ? scope.box : null,
+    frame: (open || home) && scope ? (w?.tight && got ? linesBox(got.lines) ?? scope.box : scope.box) : null,
     lit: open && scope ? scope.sections : null,
     // while the window is open a tap on the river is the window's: it never steps to another part under the rings
     tap: () => open,
