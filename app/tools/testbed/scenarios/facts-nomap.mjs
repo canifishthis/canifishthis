@@ -1,4 +1,4 @@
-// (T1506) A LAKE'S FACTS CARD WITH NO BROWSE MAP BEHIND IT: a shared water link (https://staging.canifishthis.ca/water/<slug>) opens the app
+// (T1506) A LAKE'S FACTS CARD WITH NO BROWSE MAP BEHIND IT: a shared water link (https://staging.canifishthis.ca/water/<slug>) opens the STOPPED app
 // on the water's page, no map kept under it, so the Facts depth map is the card's own small map, not the window. Checks the map draws:
 // `map idle` in the app's `[info]` lines, a shot of the card, and that the card is not a window (no `window ask`).
 //   node app/tools/testbed/run.mjs facts-nomap   (FACTS_SLUG=cultus-lake-r2)
@@ -22,7 +22,9 @@ export const factsNomap = {
       d.stop();
       await d.sleep(1000);
       await coldStart(ctx);
-      await ctx.timer(8000, 'a cold start draws its map');
+      await ctx.timer(6000, 'a cold start draws its map (first-run notices are past)');
+      d.stop();   // the link below COLD-starts the app on the water: with the app running, the card opens over the kept browse map (a window)
+      await d.sleep(1500);
       d.logcatClear();
       d.sh(`am start -a android.intent.action.VIEW -d 'https://staging.canifishthis.ca/water/${SLUG}' ${d.APP_ID} >/dev/null`);
       await ctx.until(() => ctx.hasId('water-close') || ctx.hasId('water-back'), { ms: 30_000, what: 'the water page' });
