@@ -10,11 +10,11 @@
  * the lock for as long as the slot stands. Its going (Back, another view) hands the host the camera it had.
  */
 import { createContext, useContext, useSyncExternalStore } from "react";
-import { FACTS_REUSE } from "./reuseFlag";
+import { FACTS_DEBUG, FACTS_REUSE } from "./reuseFlag";
 import type { MapProps } from "@app/map";
 import type { FactsMapFrame } from "@app/core";
 
-export { FACTS_REUSE };
+export { FACTS_REUSE, FACTS_DEBUG };
 
 export type Box = readonly [number, number, number, number];
 
