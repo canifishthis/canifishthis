@@ -7,12 +7,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { NO_ACCESS_TAGS, type AccessDraw, type PlaceChip } from "@app/core";
-import { AccessNoticeBlock } from "./AccessNoticeBlock";
+import { AccessNoticeBlock, LAND_TAG_TINT } from "./AccessNoticeBlock";
 import { WaterTitle } from "../WaterFrame";
 import { WaterWhereContext } from "../waterWhere";
 import { SearchSheet } from "../SearchSheet";
 import { sheetRows } from "../search/rows";
-import { LIGHT } from "../theme";
+import { LIGHT, laid } from "../theme";
 
 afterEach(cleanup);
 
@@ -20,12 +20,22 @@ const TAGS: AccessDraw = { kind: "tags", frame: { tags: [{ tier: "no_access", ta
                                                   text: "Part of this water is on land with no public access." } };
 const PLACE: readonly PlaceChip[] = [{ text: "Closed: Skeena River Eco Reserve", tone: "closed", rank: 4 },
                                      { text: "In Strathcona Park", tone: "area", rank: 6 }];
+const rgb = (hex: string) => { const n = parseInt(hex.slice(1), 16); return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`; };
 const chipWords = () => screen.queryAllByTestId(/^(access-tag|access-tag-warn|place-chip-.*)$/).map((n) => n.textContent);
 
 // MUTATION (run 2026-12-08): draw the place chips before the tags in `TagRow` -> the first test fails (order); return null
 // for a tags frame with no tags (the old line) -> the second fails (no "place-chips" row); drop the WaterWhereContext read
 // in `WaterTitle` -> the third fails; leave `same` null in `sheetRows` -> the fourth reads "Lake · Region 5 · … · 20 km".
 describe("(T1191 P3, T1425 B) the place words as drawn", () => {
+  // (T1554, owner 2026-12-13: "why does on Chilliwack lake the ... card not have the same color as the other land use ones")
+  it("a park's place chip wears the map's park colour, a bar and a tint, like the land tags beside it; another area stays plain", () => {
+    render(<AccessNoticeBlock access={TAGS} palette={LIGHT} place={[{ text: "In Strathcona Park", tone: "area", rank: 6, land: "park" },
+                                                                    { text: "Creston Valley WMA rules", tone: "area", rank: 5 }]} />);
+    const [park, wma] = screen.getAllByTestId("place-chip-area");
+    expect(park!.style.borderLeftColor).toBe(rgb(LIGHT.park));
+    expect(park!.style.backgroundColor).toBe(rgb(laid(LIGHT.park, LIGHT.card, LAND_TAG_TINT)));
+    expect(wma!.style.borderLeftColor).not.toBe(rgb(LIGHT.park));
+  });
   it("the place chips follow the access tags in the one row; the row's spoken name says them all", () => {
     render(<AccessNoticeBlock access={TAGS} palette={LIGHT} place={PLACE} />);
     expect(chipWords()).toEqual(["No public access", "Closed: Skeena River Eco Reserve", "In Strathcona Park"]);

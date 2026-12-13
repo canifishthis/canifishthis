@@ -1,10 +1,10 @@
 # T1558 — The place chips' expand chevron sits at the end of the chip row, not on a line of its own
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS — 0.12.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1558 | Phone Rules header: the chips' expand chevron joins the chip row (no extra line) | OPEN | — | build, phone 360 and text 1.3, pictures |
+| T1558 | Phone Rules header: the chips' expand chevron joins the chip row (no extra line) | IN PROGRESS | PR feat/T1554-T1558-sticky-header | closed row is one line, chevron pinned right, last chip shrinks to "…", opened wraps whole; shot on the Pixel emulator (n1_pixel_b) at text 1.0 and 1.3: chevron stays on the chips line |
 
 Source: owner 2026-12-13 (rc.2, internal, Pixel, Chilliwack Lake Rules tab; screenshot with the chevron circled and an arrow to the
 end of the chip row), verbatim: "Extra line for the expand button wasting space. Also this feels still hard to tell header vs

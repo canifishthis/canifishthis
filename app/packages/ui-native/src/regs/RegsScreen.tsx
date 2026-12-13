@@ -335,7 +335,9 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   const hostPage = useMemo(() => ({ ...page, sheet: withSalmonSheets(withInSeason(page.sheet, inSeason), salmonCard) }), [page, inSeason, salmonCard]);
   // (T1167) the Keep tab's word of the notices (core): the pointer while one is in force and where, the year bars' marks
   const inSeasonKeep = useMemo(() => inSeasonKeepOf(page.keep, inSeason), [page.keep, inSeason]);
-  const head = <RegsHeader header={header} palette={palette} tabs={store} onDate={onDate} onTab={toTab} onTerm={(id) => openSheet(OPEN.terms([id]))}
+  // (T1554, owner 2026-12-13 "A, tint always") the whole pinned header (the frame's back row and view strip, this head, the chip row) is one `tint` surface
+  const hg = { ground: palette.tint, rule: palette.line };
+  const head = <RegsHeader ground={hg.ground} header={header} palette={palette} tabs={store} onDate={onDate} onTab={toTab} onTerm={(id) => openSheet(OPEN.terms([id]))}
                            side={layout === "desktop"} nameSource={nameSource} sun={sun} onParts={onParts} />;
   const sec = (tab: "gear" | "methods" | "licence", slot: Slot) => {
     const node = typeof slot === "function" ? slot(keepActions) : slot;
@@ -350,7 +352,7 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   // (T1418, owner 2026-12-06 "keep today but the land notes scroll") past LABEL_SCALE (1.3x) the land notes leave the fixed
   // header and open the scrolled page, so the rules get the screen; at or under it they stay pinned under the header
   const notesScroll = useCappedScale() > LABEL_SCALE;
-  const notes = <AccessNoticeBlock access={access} palette={palette} place={placeChips} />;
+  const notes = <AccessNoticeBlock access={access} palette={palette} place={placeChips} row={notesScroll ? undefined : hg} />;
   const body = (
     <View ref={content} collapsable={false} testID="regs-content">
       {notesScroll && notes}
