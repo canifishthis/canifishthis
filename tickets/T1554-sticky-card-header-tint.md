@@ -1,10 +1,10 @@
 # T1554 — A card's stuck header stands apart from the content scrolling under it
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS — 0.12.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1554 | The stuck (sticky) header of a card gets a slightly different shade from the scrolling content, so it reads as fixed | OPEN | — | proposal (AGENTS 34d): options built in the app, web first; owner picks |
+| T1554 | The stuck (sticky) header of a card gets a slightly different shade from the scrolling content, so it reads as fixed | IN PROGRESS | PR feat/T1554-T1558-sticky-header | owner picked A (tint always) 2026-12-13; shipped as the only look, switch deleted; also the park place chip now wears the map park colour like the land tags; merges with the PR |
 
 Source: owner 2026-12-13 ~03:10 UTC (rc.2, internal), verbatim: "should the stickied header on cards be slightly different colors
 to the scrollable background?"
@@ -19,3 +19,12 @@ Options to build and shoot (web first, then phone), all with real cards (a water
 - C: same colour, only the rule once scrolled
 - D: Today
 Check light, dark, cvd and text 1.3; muted frame only (not a tappable look: T1372 D tier 2).
+
+Round 2 (2026-12-13): the first options shaded only the water head and chips; the owner rejected them. Every look now
+grounds the whole stuck block as one surface: back row, Rules/Conditions/Facts/Map strip, name, day, Keep/Gear/Methods/Licence
+tabs and the land chips (`WaterFrame` + `RegsHeader` + `AccessNoticeBlock`). Picture: T1554-question-v2.png (web 1280 on top, phones under).
+
+## Owner
+
+- [x] 2026-12-13 — Header shade options A-D? → "This wasn't what I meant.... Only part of header got coloured... Try again" (2026-12-13)
+- [x] 2026-12-13 — Whole-header shade, round 2: A tint always, B tint once scrolled + rule, C page ground + rule once scrolled, or D Today? → "Tony always also why does on Chilliwack lake the on in x whatever card not have the same color as the other land use ones....?!" (A, tint always; 2026-12-13)

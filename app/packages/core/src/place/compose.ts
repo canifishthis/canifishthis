@@ -21,7 +21,7 @@ import { endWords, spanName, type EndsTable } from "../ends";
 import { REGION_NAMES } from "../offline";
 import { areaPhrase, tellApart } from "../searchIndex";
 import { searchKey } from "../searchKey";
-import type { AreasTable, AreaWords, PlaceArea, PlaceFact, PlaceShape, PlaceWhy } from "./types";
+import type { AreaKind, AreasTable, AreaWords, PlaceArea, PlaceFact, PlaceShape, PlaceWhy } from "./types";
 
 export class PlaceError extends Error {}
 
@@ -179,7 +179,10 @@ export function composeNames(water: string, entries: readonly PlacePiece[], ends
 }
 
 export type ChipTone = "closed" | "area" | "partly" | "reason";
-export interface PlaceChip { readonly text: string; readonly tone: ChipTone; readonly rank: number }
+/** `land`: the area's kind when the map draws it in a colour of its own (a park), so the chip can wear that colour like a land tag (T1554) */
+export interface PlaceChip { readonly text: string; readonly tone: ChipTone; readonly rank: number; readonly land?: "park" }
+const landOf = (kind: AreaKind): { land: "park" } | Record<string, never> =>
+  kind === "provincial_park" || kind === "national_park" ? { land: "park" } : {};
 
 /**
  * (T1191, owner P3: "area names plus ranked chips") A part's area chips, ranked (the access tags, Python's whole, draw
@@ -194,9 +197,9 @@ export function placeChips(fact: PlaceFact, areas: AreasTable, closedAllYear: bo
     if (w.kind === "no_access") continue;
     if (a.binds === "closes") out.push(a.in === "whole" ? { text: PLACE_WORDS.closedArea(w.short), tone: "closed", rank: 4 }
                                                          : { text: PLACE_WORDS.closedPartly(w.short), tone: "closed", rank: 4 });
-    else if (a.in === "whole") out.push(a.binds === "rules" ? { text: PLACE_WORDS.areaRules(w.short), tone: "area", rank: 5 }
-                                                            : { text: PLACE_WORDS.inArea(w.short), tone: "area", rank: 6 });
-    else if (a.binds === "rules") out.push({ text: PLACE_WORDS.partlyIn(w.short), tone: "partly", rank: 7 });
+    else if (a.in === "whole") out.push(a.binds === "rules" ? { text: PLACE_WORDS.areaRules(w.short), tone: "area", rank: 5, ...landOf(w.kind) }
+                                                            : { text: PLACE_WORDS.inArea(w.short), tone: "area", rank: 6, ...landOf(w.kind) });
+    else if (a.binds === "rules") out.push({ text: PLACE_WORDS.partlyIn(w.short), tone: "partly", rank: 7, ...landOf(w.kind) });
   }
   if (closedAllYear && !out.some((c) => c.tone === "closed")) out.push({ text: PLACE_WORDS.closedAllYear, tone: "closed", rank: 4 });
   for (const w of fact.why) if (w.kind === "drains") out.push({ text: PLACE_WORDS.drainsTo(waterName(w.w)), tone: "reason", rank: 11 });

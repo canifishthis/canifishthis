@@ -67,8 +67,12 @@ export function WaterFrame({ palette, face, onBack, backLabel, title, bleed = fa
   const swipe = views?.swipe ?? null;
   // the frame's one swipe offset: the header's detector and the body's both write it; only the body follows it
   const offset = useRef(new Animated.Value(0)).current;
+  // (T1554, owner 2026-12-13 "A, tint always") the Rules page's whole stuck header is one `tint` ground: this block (back row, view strip, name row) and the
+  // regs header under it (RegsScreen) take the same one
+  const onRegs = (views?.on ?? (face === "regulations" ? "regs" : face)) === "regs";
+  const ground = onRegs ? palette.tint : undefined;
   const header = (
-    <View testID="water-frame-header">
+    <View testID="water-frame-header" style={ground ? { backgroundColor: ground } : undefined}>
       <View style={{ paddingHorizontal: WATER_FRAME.gutter, paddingTop: WATER_FRAME.headerTop,
                      paddingBottom: WATER_FRAME.headerBottom, minHeight: WATER_FRAME.headerHeight }}>
         <FaceBar palette={palette} face={face} onFace={() => {}} onBack={onBack} backLabel={backLabel} />
