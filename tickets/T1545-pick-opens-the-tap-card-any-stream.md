@@ -24,6 +24,13 @@ and the wait goes on. A plain tap on the same stream already opens its card (the
 - Both maps (web MapLibre where the feature exists, phone Mapbox).
 
 ## Owner
+- [x] 2026-12-13 — the offer look (A row / B button) and where it sits (pictures: the offer floating over the Rules tab)? →
+  "Idk how that menu popped up but a row is good for look. Idk how it is on rule page though?? That isn't its location...", then:
+  "I'm so confused what this change is. So for downloading a corridor we go into layer click pick on map then click a stream it
+  then should open the download menu? Not rule like you shows above". Read: "the same way as a tap" meant the SAME TAP PATH to
+  find the stream (so unnamed streams work), not the water card. Built now: Layers → Pick on the map → tap any stream (named or
+  unnamed) → the save window opens at once; no card, no offer row (the row/button question is moot). "Unnamed stream · Region 2"
+  kept (owner: "Keep it").
 - [x] 2026-12-12 — T1540's no-name card words (A keep / B shorter / C say why)? → none: "Wait why would it say this you should
   be able to see the card of unnamed streams? Also should be able to download corridor for them too"; "The corridor download
   should be handled the same way as taping on map opens card".
