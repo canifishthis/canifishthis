@@ -4,7 +4,7 @@ Status: OPEN — 0.12.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1548 | Corridors layer: the stream lines use the Satellite layer's look (T923: darker hue, thicker, light casing) so streams read on the saved satellite when zoomed in | OPEN | — | build both looks' proof; phone (corridors are phone-only) |
+| T1548 | Corridors layer: the stream lines use the Satellite layer's look (T923: darker hue, thicker, light casing) so streams read on the saved satellite when zoomed in | BUILT | feat/T1553-T1556-T1548-map d5950e792 | owner looks at the phone pictures; "today" not shot (needs a second build) |
 
 Source: owner 2026-12-13 ~02:30 UTC (rc.2, internal), verbatim: "one bug in current rc the corridor layer should have the same
 stream lines as satellite so when you zoom in you can see the streams better."
@@ -20,3 +20,7 @@ paint as it is. Open: inside the corridors only, or everywhere on the Corridors 
 style switch, the owner's words); ask with pictures if the outside-the-ring map looks wrong.
 
 Proof: n1_pixel_mapbox and n1_iphone_mapbox, a saved corridor zoomed in (z14-16), Corridors vs Satellite vs today; light, dark, cvd.
+
+Built: the Corridors layer (a phone's `corridors` handed to the map) paints the water layers for the satellite ground
+(`Look.waterGround`, `setBasemap`'s new `water` argument): the same `onImageryTokens` colours and the opened two-edge lines as the
+Satellite layer, everywhere on that layer; the ground drawn stays the map's. The T923 reserve and parcel edges follow the same switch.

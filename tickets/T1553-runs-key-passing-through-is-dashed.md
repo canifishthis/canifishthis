@@ -4,7 +4,7 @@ Status: OPEN — 0.12.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1553 | Runs key: the "Passing through" swatch is a dashed line like the stream on the map, not a plain colour | OPEN | — | build, both engines, pictures |
+| T1553 | Runs key: the "Passing through" swatch is a dashed line like the stream on the map, not a plain colour | BUILT | feat/T1553-T1556-T1548-map d5950e792 (PR below) | owner looks at the pictures; phone pictures in the PR |
 
 Source: owner 2026-12-13 ~03:10 UTC (rc.2, internal), verbatim: "also for the runs key passing through just shows color not that it
 is dotted line instead."
@@ -17,3 +17,7 @@ should follow the zoom; default: the dashed line swatch (the shared `LegendRow` 
 key rows draw it), and say in the proof which the field shows.
 
 Proof: web 1280 and phone 360, Runs tab above and below the handover, light / dark / cvd; `tools/system-text-labels.test.ts`.
+
+Built: `InfoKey.tsx` draws the "Passing through" row with `DottedSwatch` (the same dash form as the depth key's "past shore" row); the
+other three rows stay solid. The key is one row for every zoom: below the handover the watershed fill has no dash (a polygon cannot
+carry one), the key row still shows the line's dash, which is what the stream wears at and above the handover.
