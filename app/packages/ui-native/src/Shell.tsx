@@ -64,7 +64,7 @@ import { MapGroundProvider, type MapGround, type MapGroundKind } from "./shell/M
 import { GaugeScreen } from "./GaugeScreen";
 import { PaneReadyContext, useBrowseKept, usePaneHold } from "./shell/paneReveal";
 import { holdsView } from "./shell/holdViews";
-import { FACTS_DEBUG, FactsWindowContext } from "./shell/factsWindow";
+import { FactsWindowContext } from "./shell/factsWindow";
 import { useFactsWindow } from "./shell/useFactsWindow";
 import { afterLoadQuiet } from "./shell/settle";
 import type { ShellProps } from "./shell/props";
@@ -747,7 +747,7 @@ export function Shell(p: ShellProps) {
     // (Fabric): a layout-only wrapper is flattened away, and the hold's pointerEvents made it a real view — the map was
     // re-parented into it, its surface torn down: black, then grey, for every hold (emulator)
     <View key="browse" ref={browseRef} collapsable={false}
-          style={!pageOpen || pane.holding ? { flex: 1 } : winOpen ? { ...keptStyle(lastBrowse.current?.tabs ? tabsH : 0), opacity: 1, backgroundColor: FACTS_DEBUG ? "magenta" : palette.tint } : keptStyle(lastBrowse.current?.tabs ? tabsH : 0)}
+          style={!pageOpen || pane.holding ? { flex: 1 } : winOpen ? { ...keptStyle(lastBrowse.current?.tabs ? tabsH : 0), opacity: 1, backgroundColor: palette.tint } : keptStyle(lastBrowse.current?.tabs ? tabsH : 0)}
           // (T716) …except while a lift's open waits for its click: a second tap (a double tap: MapLibre's zoom) must
           // still reach the map, or the detector, seeing none, confirms the first as a click and the water opens
           pointerEvents={!pageOpen || tapAwaiting || winOpen ? "auto" : "none"} aria-hidden={pageOpen && !pane.holding && !winOpen}>
