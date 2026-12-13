@@ -41,6 +41,9 @@ describe("(T1545) the Map of an unnamed reach", () => {
     expect(fit?.bbox).toHaveLength(4);
     const [w, s, e, n] = fit!.bbox as [number, number, number, number];
     expect([w < AT.lon && AT.lon < e, s < AT.lat && AT.lat < n]).toEqual([true, true]);
+    // framed round the tap (about 2 km across), never on the section's whole span, which can be tens of km
+    expect(e - w).toBeLessThan(0.05);
+    expect(n - s).toBeLessThan(0.05);
     // the map steps in about the tap until its tiles carry the reach's line (`waterLine.at`)
     expect(seen.props?.waterLine?.at).toEqual(AT);
     // no parts to step to: a reach is one part
