@@ -23,8 +23,13 @@ owner checks on his phone).
    (usually the owner's phone check → IN REVIEW with "owner: see ## Owner"), or DONE when nothing is. One PR; ledger.mjs green.
    List for the owner the ones that need his phone check in rc.3.
 3. T1549 (corridor download stays in the save window with a progress bar): starts ONLY after T1545 merges (same files).
+   Owner widened the scope 12-13 (ticket ## Owner, PR #879): download continues with the app closed + shows in the
+   notification shade; free-space bar with the selection's size marked; limits are Mapbox's real ones (SDK estimate /
+   tile-region limits, read the docs first), warn near them, never start past them.
    ui lane (Sonnet), Pixel n1_pixel_mapbox + iPhone n1_iphone_mapbox proof, one review round, PR, enqueue.
-4. Cut rc.3: staging + Play internal + TestFlight internal (allowed; prod is the owner's). Release notes list what changed and
+4. T1386 (Mapbox MAU guard) leftovers: emulator proof of the paused map at step 3 (one heavy.sh job); the owner signs the
+   privacy page section "Counting map users" + store data-safety (ask him). Token-deletion case is a known gap (pull step 3 first).
+5. Cut rc.3: staging + Play internal + TestFlight internal (allowed; prod is the owner's). Release notes list what changed and
    the owner's phone-check list.
 
 ## Lessons from chat A/B
