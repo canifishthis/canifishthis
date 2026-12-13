@@ -145,9 +145,22 @@ def test_a_touch_in_the_middle_of_a_long_piece_is_not_along_the_line(monkeypatch
     assert _regions(g, "T:0") == {"5", "7a"}
 
 
-def test_a_short_piece_mostly_along_the_line_is_on_it():
-    """A 60 m piece of a boundary river, 50 m of it along the line: on it, in both (half the piece is enough)."""
-    g, geoms = _world([("S", 0, [(1010, 2000), (1000.2, 2002), (1000.2, 2052)], ["1000"])])
+def test_a_short_piece_needs_the_straddles_100_m_along_the_line(monkeypatch):
+    """(T1474 review) The touch rule and the straddle agree on `clean_cut.MIN_PIECE_M` (100 m): a 150 m piece with 90 m
+    on the line is not a boundary river (it was, by "half the piece"); 100 m on it is. A piece shorter than that lying
+    wholly on the line is still on it (T1399's short-piece rule). The touch switch off: any 5 m again."""
+    short = [(1060, 2000), (1000.2, 2010), (1000.2, 2100)]                      # ~60 m off, 90 m on
+    g, geoms = _world([("S", 0, short, ["1000"])])
+    BD.mark_inside_areas(g, geoms, dict(REGIONS), crossings={})
+    assert _regions(g, "S:0") == {"7a"}
+    g, geoms = _world([("L", 0, [(1050, 2000), (1000.2, 2010), (1000.2, 2111)], ["1000"])])
+    BD.mark_inside_areas(g, geoms, dict(REGIONS), crossings={})
+    assert _regions(g, "L:0") == {"5", "7a"}
+    g, geoms = _world([("W", 0, [(1000.2, 2000), (1000.2, 2060)], ["1000"])])
+    BD.mark_inside_areas(g, geoms, dict(REGIONS), crossings={})
+    assert _regions(g, "W:0") == {"5", "7a"}
+    monkeypatch.setattr(BD, "A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE", False)
+    g, geoms = _world([("S", 0, short, ["1000"])])
     BD.mark_inside_areas(g, geoms, dict(REGIONS), crossings={})
     assert _regions(g, "S:0") == {"5", "7a"}
 
@@ -323,3 +336,183 @@ def test_the_named_boundary_waters(case):
             exp = want["along"] if p in along else want["rest"]
             if exp is not None:
                 assert sorted(_units(graph, p)) == exp, f"{case['case']}: {p} ({graph.nodes[p].length_m:.0f} m)"
+
+
+# ============================================================================ review 2026-12-13: more straddle shapes
+
+def test_two_straddles_on_one_line_leave_the_piece_between_in_one_unit():
+    """The line runs on R for 500 m, R leaves it for 1 km (300 m east), then runs on it again: two straddles, four cuts;
+    the piece between is in 7A only."""
+    river = [(1300, 600), (1000.0003, 1000), (1000.0003, 1500), (1300, 1700), (1300, 2300), (1000.0003, 2500),
+             (1000.0003, 3000), (1300, 3400)]
+    g0, geoms0 = _world([("R", 0, river, ["1250"])])
+    g, geoms, spans, parts = _cut(g0.nodes, geoms0, [], dict(REGIONS), {})
+    assert len(parts["R:0"]) == 5 and len(spans["area:region:5"]["R"]) == 2
+    BD.mark_inside_areas(g, geoms, dict(REGIONS), crossings={}, straddles=spans)
+    got = [_regions(g, p) for p in sorted(parts["R:0"], key=lambda p: g.nodes[p].down_m)]
+    assert got == [{"7a"}, {"5", "7a"}, {"7a"}, {"5", "7a"}, {"7a"}]
+
+
+def test_a_river_ending_on_the_line_inside_its_straddle_is_cut_at_a_only():
+    """R comes from 7A, meets the line at y 1000 and ends on it at y 1800 (its top): one cut, at a; a to its end is in
+    both."""
+    g0, geoms0 = _world([("R", 0, [(1300, 600), (1000.0003, 1000), (1000.0003, 1800)], ["1250"])])
+    g, geoms, spans, parts = _cut(g0.nodes, geoms0, [], dict(REGIONS), {})
+    assert len(parts["R:0"]) == 2
+    BD.mark_inside_areas(g, geoms, dict(REGIONS), crossings={}, straddles=spans)
+    lower, upper = sorted(parts["R:0"], key=lambda p: g.nodes[p].down_m)
+    assert _regions(g, lower) == {"7a"} and _regions(g, upper) == {"5", "7a"}
+
+
+def _join_world(top_join):
+    """R: mouth in 7A at (1300, 600), on the line from y 1000 (a, 500 m) to y 2000 (b, 1500 m), then east; the atlas
+    cuts a river at every confluence, so R is two pieces at the channel's top join `top_join` (a point on R). CH leaves
+    R there and rejoins it on the line at y 1500 (inside a-b), 300 m out in 7A."""
+    up = [(1000.0003, 1000), (1000.0003, 2000), (1004, 2000), (1300, 2000), (1300, 3000)]
+    full = LineString([(1300, 600)] + up)
+    m = full.project(Point(top_join))
+    lower, upper = substring(full, 0, m), substring(full, m, full.length)
+    ch = [(1000.0003, 1500), (1300, 1700), tuple(top_join)]
+    return _world([("R", 0, list(lower.coords), ["1250"]), ("R", int(m), list(upper.coords), ["1250"]),
+                   ("CH", 0, ch, ["1350"])],
+                  edges=[(f"R:{int(m)}", "R:0"), (f"R:{int(m)}", "CH:0"), ("CH:0", "R:0")]), f"R:{int(m)}"
+
+
+def test_a_channel_joining_within_a_sliver_of_b_is_between_a_and_b(monkeypatch):
+    """(T1474 review) A channel leaving R 4 m past b (under `sliver_gate.SLIVER_M`, where no cut is made) and rejoining
+    inside a-b is a channel of the straddle: in both. The switch off: the 4 m put it outside, in 7A only."""
+    def run():
+        (g0, geoms0), top = _join_world((1004, 2000))
+        g, geoms, spans, parts = _cut(g0.nodes, geoms0, [(u, v) for u, v in _edges(g0)], dict(REGIONS), {})
+        BD.mark_inside_areas(g, geoms, dict(REGIONS), crossings={}, straddles=spans)
+        assert _regions(g, top) == {"7a"}
+        return _regions(g, "CH:0")
+    assert run() == {"5", "7a"}
+    monkeypatch.setattr(ST, "A_JOIN_AT_A_OR_B_IS_BETWEEN", False)
+    assert run() == {"7a"}
+
+
+def test_a_channel_leaving_well_past_b_and_rejoining_inside_a_b_is_in_its_own_unit():
+    """Owner 2026-12-13 in plain words: a side channel is in both only if it joins the river between a and b. One
+    leaving 300 m past b (in 7A) and rejoining inside a-b has one end outside: 7A only."""
+    (g0, geoms0), top = _join_world((1300, 2004))
+    g, geoms, spans, parts = _cut(g0.nodes, geoms0, list(_edges(g0)), dict(REGIONS), {})
+    BD.mark_inside_areas(g, geoms, dict(REGIONS), crossings={}, straddles=spans)
+    assert _regions(g, "CH:0") == {"7a"}
+
+
+def _edges(g):
+    return [(e.from_node, e.to_node) for e in g.edges]
+
+
+GROUP = "area:mu_group:management_units_1_1_to_1_6"
+
+
+def test_an_mu_group_line_only():
+    """A line that is an MU group's edge and nothing else (the Campbell's: the group on one side, no group on the
+    other). R runs in the group's outside (east), along its line from a to b, then inside it (west)."""
+    river = [(1300, 600), (1000.0003, 1000), (1000.0003, 2000), (700, 2400)]
+    g0, geoms0 = _world([("R", 0, river, ["1250"])])
+    g, geoms, spans, parts = _cut(g0.nodes, geoms0, [], {GROUP: WEST}, {})
+    assert len(parts["R:0"]) == 3
+    BD.mark_inside_areas(g, geoms, {GROUP: WEST}, crossings={}, straddles=spans)
+    got = [GROUP in g.nodes[p].in_areas for p in sorted(parts["R:0"], key=lambda p: g.nodes[p].down_m)]
+    assert got == [False, True, True]
+
+
+def test_a_lone_crossing_on_the_line_keeps_the_unit_it_lies_in(monkeypatch):
+    """(T1474 review) A creek's mouth crossing that is a piece of its own, on an MU group's line, with no creek piece
+    above it (pruned, or the creek ends there): it keeps the group whose side its middle lies on, not none
+    (`_claim_unheld_pieces` gives back regions only). The switch off: no group."""
+    piece = [(1000 - 0.0005, 1000), (1000 - 0.0005, 1086)]
+
+    def run():
+        g, geoms = _world([("Q", 0, piece, ["1450"])])
+        BD.mark_inside_areas(g, geoms, {GROUP: WEST, **REGIONS}, crossings={"Q": 86.0})
+        return GROUP in g.nodes["Q:0"].in_areas
+    assert run()
+    monkeypatch.setattr(BD, "A_LONE_CROSSING_KEEPS_ITS_SIDE", False)
+    assert not run()
+
+
+# ============================================================================ single MUs (review 2026-12-13, item 1)
+
+MUS = {"5-1": WEST, "7-1": EAST}
+
+
+def _mus(g, nid):
+    return set(g.nodes[nid].mus)
+
+
+def test_an_mu_line_crossing_is_the_rivers_water(monkeypatch):
+    """The Cheslatta on the 6 / 7A line keeps a 7-x MU no more than the 7A region: its mouth crossing is not on the
+    MU line. The switch off: both MUs."""
+    piece = [(1000 - 0.003, 1000), (1000 - 0.003, 1110), (600, 1400)]
+
+    def run():
+        g, geoms = _world([("K", 0, piece, ["1450", "1000"])])
+        BD.mark_mus(g, geoms, dict(MUS), crossings={"K": 110.0})
+        return _mus(g, "K:0")
+    assert run() == {"5-1"}
+    monkeypatch.setattr(BD, "A_CROSSING_IS_NOT_ON_THE_LINE", False)
+    assert run() == {"5-1", "7-1"}
+
+
+def test_an_mu_crossing_piece_takes_the_mu_of_the_creek_above_it():
+    x = 1000 - 0.0005
+    g, geoms = _world([("Q", 0, [(x, 1000), (x, 1086)], ["1450"]),
+                       ("Q", 86, [(x, 1086), (1400, 1300)], ["1000"])], edges=[("Q:86", "Q:0")])
+    BD.mark_mus(g, geoms, dict(MUS), crossings={"Q": 86.0})
+    assert _mus(g, "Q:86") == {"7-1"} and _mus(g, "Q:0") == {"7-1"}
+
+
+def test_an_mu_line_touch_is_not_along_it(monkeypatch):
+    """The Rainbow's 7 m touch: one MU. The switch off: both."""
+    touch = [(1800, 0), (1000.3, 2000), (1000.3, 2007), (1800, 4000)]
+
+    def run():
+        g, geoms = _world([("T", 0, touch, ["1000"])])
+        BD.mark_mus(g, geoms, dict(MUS), crossings={})
+        return _mus(g, "T:0")
+    assert run() == {"7-1"}
+    monkeypatch.setattr(BD, "A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE", False)
+    assert run() == {"5-1", "7-1"}
+
+
+def test_an_mu_line_straddle_is_cut_at_a_and_b_with_its_channels(monkeypatch):
+    """The Liard and the West Road on single MU lines: cut at a and b; only a-b and the channel joining between a and b
+    are in both MUs; the channel outside a-b is in its own. The straddle switch off: no cut, the whole river in both
+    (it runs 1 km along the line) and no channel takes an MU."""
+    inside = [(1000.0003, 1200), (1300, 1500), (1000.0003, 1800)]
+    outside = [(1200, 300), (1500, 500), (1240, 700)]
+
+    def run():
+        g0, geoms0 = _straddle_world([("IN", 0, inside, ["1350"]), ("OUT", 0, outside, ["1350"])])
+        geoms0["IN:0"] = LineString(list(reversed(inside)))
+        geoms0["OUT:0"] = LineString(list(reversed(outside)))
+        edges = [("R:0", "IN:0"), ("IN:0", "R:0"), ("R:0", "OUT:0"), ("OUT:0", "R:0")]
+        g, geoms, spans, parts = _cut(g0.nodes, geoms0, edges, dict(MUS), {})
+        BD.mark_mus(g, geoms, dict(MUS), crossings={}, straddles=spans)
+        return g, parts
+    g, parts = run()
+    lower, mid, upper = sorted(parts["R:0"], key=lambda p: g.nodes[p].down_m)
+    assert (_mus(g, lower), _mus(g, mid), _mus(g, upper)) == ({"7-1"}, {"5-1", "7-1"}, {"7-1"})
+    assert _mus(g, "IN:0") == {"5-1", "7-1"} and _mus(g, "OUT:0") == {"7-1"}
+    monkeypatch.setattr(ST, "A_STRADDLE_IS_CUT_AT_A_AND_B", False)
+    g, parts = run()
+    assert parts["R:0"] == ["R:0"] and _mus(g, "R:0") == {"5-1", "7-1"} and _mus(g, "IN:0") == {"7-1"}
+
+
+# ============================================================================ the build's straddle stage (item 2)
+
+def test_the_build_names_a_straddle_cut_by_its_polygon_like_the_first_last_cuts(monkeypatch):
+    """`build._cut_straddles`: the split id is `area:{polygon name}` (`area:5`), the namespace the first/last area cuts
+    use (`area_splits`, `sectionizer` @down/@up, `area_cut_gate`); the spans are keyed by area id."""
+    from pipeline.atlas import build as B
+    river = LineString([(1300, 0), (1000.0003, 1000), (1000.0003, 2000), (1300, 3000)])
+    got = {}
+    monkeypatch.setattr(B, "_apply_area_cuts", lambda b, ad, polys, pts: got.setdefault("pts", pts))
+    b = SimpleNamespace(chains=[_chain("R", 0, river)], crossings={}, graph=_graph({}, []), straddles={})
+    B._cut_straddles(b, {"id": "regions", "kind": "region"}, {"5": WEST, "7a": EAST})
+    assert {p.split_id for p in got["pts"]} <= {"area:5", "area:7a"} and len(got["pts"]) == 2
+    assert set(b.straddles) == {"area:region:5", "area:region:7a"}

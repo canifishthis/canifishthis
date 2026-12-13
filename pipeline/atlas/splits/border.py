@@ -347,7 +347,14 @@ UNIT_LINE_LABELS = ("area:region:", "area:mu_group:")
 
 
 def river_loops(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
-    """{loop piece: (the main-line pieces its loop leaves and rejoins, sorted)} for every LOOP of a water: a connected
+    """{loop piece: (the main-line pieces its loop leaves and rejoins, sorted)} (`_loops`)."""
+    return {x: at for x, (at, _) in _loops(graph).items()}
+
+
+def _loops(graph: StreamGraph) -> dict[str, tuple[tuple[str, ...], tuple[tuple[str, float], ...]]]:
+    """{loop piece: (at, joins)}: `at` as `river_loops`; `joins`, each (main-line piece, the measure on its blue line
+    where the loop leaves or rejoins it: a piece flowing into the loop at its lower end, one the loop flows into at its
+    top), sorted. {loop piece: (the main-line pieces its loop leaves and rejoins, sorted)} for every LOOP of a water: a connected
     group of stream pieces of one water off the water's main line (`common.main_line`, the one main line
     the bundle's `off_stem` is measured against) that takes water from that main line AND gives water back to it. The
     water is the registry's own grouping (`registry.build.item_id`, with `split_distinct_names` and `drop_ditches`: a
@@ -364,7 +371,7 @@ def river_loops(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
         groups.setdefault(item_id(n, wsc_gnis), []).append(n)
     by_water = {k: [n.node_id for n in ns] for k, ns in drop_ditches(split_distinct_names(groups)).items()
                 if k.startswith(("gnis:", "wsc:"))}
-    out: dict[str, tuple[str, ...]] = {}
+    out: dict = {}
     for k in sorted(by_water):
         nids = sorted(by_water[k])
         if len({graph.nodes[n].blk for n in nids}) < 2:
@@ -398,8 +405,10 @@ def river_loops(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
             seen |= comp
             if takes and gives:
                 at = tuple(sorted(takes | gives))
+                joins = tuple(sorted({(f, float(graph.nodes[f].down_m)) for f in takes}
+                                     | {(t, float(graph.nodes[t].up_m)) for t in gives}))
                 for x in comp:
-                    out[x] = at
+                    out[x] = (at, joins)
     return out
 
 
@@ -425,7 +434,7 @@ def write_river_units(graph: StreamGraph, out_dir) -> Path:
     import json
     p = Path(out_dir) / RIVER_UNITS_FILE
     rows = river_units_record(graph)
-    p.write_text(json.dumps({"_about": "T1240 (RULINGS Z15): each loop piece that took a region or MU group from the "
+    p.write_text(json.dumps({"_about": "T1240 (RULINGS Z15): each loop piece that took a region or MU group (T1474: or an MU, joining an MU straddle a-b) from the "
                              "main-line pieces it leaves and rejoins (`border.A_CHANNEL_TAKES_ITS_RIVERS_UNITS`). "
                              "Written by `python -m pipeline.atlas.splits.border river-units`; read by people.",
                              "pieces": len({r["piece"] for r in rows}), "rows": rows}, indent=1) + "\n",
@@ -433,14 +442,22 @@ def write_river_units(graph: StreamGraph, out_dir) -> Path:
     return p
 
 
-def _river_units(graph: StreamGraph, field: str, keep) -> int:
-    """`A_CHANNEL_TAKES_ITS_RIVERS_UNITS` on one node field (`in_areas`): every loop piece gains the values
-    `keep` admits that all of its main-line pieces hold. Returns the number of values added."""
+def _river_units(graph: StreamGraph, field: str, keep, straddles: Mapping[str, Mapping] | None = None,
+                 own: bool = True) -> int:
+    """`A_CHANNEL_TAKES_ITS_RIVERS_UNITS` on one node field (`in_areas`, `mus`): every loop piece gains the values `keep`
+    admits that the river holds at every place the loop leaves or rejoins it: the main-line piece's own (`own`), and
+    (T1474) each unit whose straddle a-b the place lies in (`straddles`: {unit: {blk: [(a, b)]}},
+    `straddle.join_in_a_span`: within `sliver_gate.SLIVER_M` of a or b is between). Returns the number added."""
+    from pipeline.atlas.splits.straddle import join_in_a_span
     if not A_CHANNEL_TAKES_ITS_RIVERS_UNITS:
         return 0
     n = 0
-    for nid, at in sorted(river_loops(graph).items()):
-        held = [set(v for v in getattr(graph.nodes[a], field) if keep(v)) for a in at]
+    for nid, (at, joins) in sorted(_loops(graph).items()):
+        held = [set(v for v in getattr(graph.nodes[a], field) if keep(v)) if own else set() for a, _ in joins]
+        if straddles:
+            for h, (a, m) in zip(held, joins):
+                h.update(u for u, by in straddles.items()
+                         if keep(u) and join_in_a_span(by.get(str(graph.nodes[a].blk)), m))
         common = set.intersection(*held) if held else set()
         node = graph.nodes[nid]
         more = tuple(sorted(common - set(getattr(node, field))))
@@ -480,9 +497,15 @@ ALONG_A_LINE_IS_IN_BOTH_SIDES = True
 A_CROSSING_IS_NOT_ON_THE_LINE = True
 #: A TOUCH IS NOT ALONG A UNIT LINE. A boundary river runs along the line; the 7A line meeting the Rainbow for 7 m in
 #: the middle of a 22 km piece is a touch. Along a unit line = one stretch of at least `clean_cut.MIN_PIECE_M` (100 m,
-#: the length T1399 already reads as "a river drawn on the edge", `clean_cut.A_SHORT_MARK_SEEDS_NO_BAND`) or of half the
-#: piece. False = the mutation pin: any 5 m.
+#: the length T1399 already reads as "a river drawn on the edge", `clean_cut.A_SHORT_MARK_SEEDS_NO_BAND`, and the
+#: shortest straddle, `splits.straddle`: review 2026-12-13, no longer "or half the piece", which put a 150 m piece with
+#: 90 m on the line wholly in both). A piece shorter than that lying wholly on the line is on it (`_edge_member`). Single
+#: MU lines read it the same (`mark_mus`). False = the mutation pin: any 5 m.
 A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE = True
+#: A LONE CROSSING KEEPS ITS SIDE (T1474 review 2026-12-13). A crossing piece on a unit line with no creek piece above
+#: it (the creek ends there, or was pruned) is in the units whose polygon holds its middle, not in none
+#: (`_claim_unheld_pieces` gives regions back; an MU group or MU it would lose). False = the mutation pin: none.
+A_LONE_CROSSING_KEEPS_ITS_SIDE = True
 
 
 def is_unit_line(area_id: str) -> bool:
@@ -735,8 +758,7 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
             edge = {i: ch for i, ch in near.items()
                     if i not in inside and i not in outline and _lineal(gs[i])}
             for i in sorted(edge):
-                along = (min(MIN_PIECE_M, 0.5 * (gs[i].length - skip.get(i, 0.0)))
-                         if unit and A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE else 0.0)
+                along = MIN_PIECE_M if unit and A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE else 0.0
                 holds = (lambda m: _regions.holds(name, m, _AREA_MIN_OVERLAP_M))
                 if _edge_member(gs[i], poly, edge[i], holds, skip_m=skip.get(i, 0.0), along_m=along):
                     n += _flag_later(nids[i], name)
@@ -761,7 +783,8 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
         node = graph.nodes[nid]
         graph.nodes[nid] = replace(node, in_areas=node.in_areas + tuple(names))
     # T1474: a crossing on a unit line takes that unit when the creek above it holds it
-    n += _crossings_take_the_creeks_units(graph, [(nids[i], nm) for i, nm in on_line_crossings], _flag)
+    n += _crossings_take_the_creeks_units(graph, [(nids[i], nm) for i, nm in on_line_crossings], _flag,
+                                          side=lambda nid, nm, i=None: _side(polys_by_name[nm], geoms.get(nid)))
     # T1474: a piece in B.C. whose only region was a touch keeps it (a line along B.C.'s border, which no region is
     # across: never "outside B.C." for it)
     for nid, names in sorted(touched.items()):
@@ -772,21 +795,30 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
     # T1520: a stream piece inside B.C. that no region holds goes to the region holding most of it
     n += _claim_unheld_pieces(graph, nids, gs, polys_by_name, _flag)
     # T1240: a loop of a river on a unit line is in both units (`A_CHANNEL_TAKES_ITS_RIVERS_UNITS`)
-    return n + _river_units(graph, "in_areas", is_unit_line)
+    return n + _river_units(graph, "in_areas", is_unit_line, straddles)
 
 
-def _crossings_take_the_creeks_units(graph: StreamGraph, pieces: list[tuple[str, str]], flag) -> int:
+def _crossings_take_the_creeks_units(graph: StreamGraph, pieces: list[tuple[str, str]], flag,
+                                     field: str = "in_areas", side=None) -> int:
     """(T1474, `A_CROSSING_IS_NOT_ON_THE_LINE`) each (crossing piece, unit) the polygon loop held back: flagged in the
-    unit when the piece above it on its blue line (the creek reaching the shore) holds it. A crossing with no piece above
-    holds nothing here; `_claim_unheld_pieces` then gives it the region holding most of it."""
+    unit when the piece above it on its blue line (the creek reaching the shore) holds it in `field`. A crossing with
+    no piece above keeps the units `side(piece, unit)` says its middle lies in (`A_LONE_CROSSING_KEEPS_ITS_SIDE`)."""
     n = 0
     for nid, name in sorted(pieces):
         node = graph.nodes[nid]
         above = [graph.edges[k].from_node for k in graph.up_adj.get(nid, ())]
         above = [a for a in above if graph.nodes[a].blk == node.blk and abs(graph.nodes[a].down_m - node.up_m) < 1.0]
-        if any(name in graph.nodes[a].in_areas for a in above):
+        if any(name in getattr(graph.nodes[a], field) for a in above):
+            n += flag(nid, name)
+        elif not above and A_LONE_CROSSING_KEEPS_ITS_SIDE and side is not None and side(nid, name):
             n += flag(nid, name)
     return n
+
+
+def _side(poly, g) -> bool:
+    """Does `poly` hold the middle of line `g`?"""
+    mid = _midpoint(g)
+    return mid is not None and poly is not None and poly.covers(mid)
 
 
 
@@ -822,7 +854,8 @@ def _claim_unheld_pieces(graph: StreamGraph, nids: list, gs: list, polys_by_name
 
 
 def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
-             extra: dict | None = None, stats: dict | None = None) -> int:
+             extra: dict | None = None, stats: dict | None = None,
+             crossings: Mapping[str, float] | None = None, straddles: Mapping[str, Mapping] | None = None) -> int:
     """Stamp ``mus`` on every water piece from the wildlife-management-unit polygons.
 
     The mirror of ``mark_inside_areas``, and deliberately a separate function because the two
@@ -854,7 +887,18 @@ def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
     none when it lies outside B.C. (`node.out_of_bc`, set by the border pass; `A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE`,
     `stats["outside_every_mu"]`). Each is recorded in `stats["mu_fallback"]` (`write_mu_fallback` writes it as
     `MU_FALLBACK_FILE`): no silent pick, no silent drop.
+
+    AN MU LINE IS A UNIT LINE (T1474 review 2026-12-13, owner "cut everywhere"): its mouth crossing is not on the line
+    (`crossings`, `A_CROSSING_IS_NOT_ON_THE_LINE`; a crossing piece takes the MU of the creek above it, or of its side,
+    `A_LONE_CROSSING_KEEPS_ITS_SIDE`), a touch is not along it (`A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE`), and a river the
+    line runs along is cut at a and b (`build._cut_mu_straddles`): the stretch between, and a channel joining between a
+    and b, is in both MUs (`straddles`: {MU id: {blk: [(a, b)]}}). An MU is not cut where a river crosses its line, so a
+    piece crossing it is still in both. None crossings: RAISES on a piece carrying one (`crossing_m`).
     """
+    from pipeline.atlas.splits.clean_cut import MIN_PIECE_M
+    from pipeline.atlas.splits.sliver_gate import SLIVER_M
+    from pipeline.atlas.splits.straddle import in_a_span
+    from pipeline.common.tolerances import AT_CUT_M
     from shapely.strtree import STRtree
 
     extra = extra or {}
@@ -881,6 +925,14 @@ def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
         graph.nodes[nids[i]] = replace(node, mus=node.mus + (mu,))
         return 1
     reached: dict[int, list[str]] = {}         # a line piece the edge rule left out of an MU it reaches
+    index = {nid: i for i, nid in enumerate(nids)}
+    held_back: list[tuple[str, str]] = []      # (T1474) crossing pieces on an MU line: (node, MU)
+    by_blk: dict[str, list[int]] = {}
+    if straddles:
+        for i, nid in enumerate(nids):
+            node = graph.nodes[nid]
+            if node.kind == NodeKind.stream and node.blk:
+                by_blk.setdefault(str(node.blk), []).append(i)
     for mu, poly in mu_polys.items():
         if poly is None or poly.is_empty:
             continue
@@ -890,21 +942,54 @@ def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
             continue
         shapely.prepare(poly)
         inside = set(tree.query(poly, predicate="covers").tolist())
-        edge = {i: ch for i, ch in _near_the_line(tree, poly).items() if i not in inside and _lineal(gs[i])}
+        near = _near_the_line(tree, poly)
+        skip: dict[int, float] = {}
+        held: set[int] = set()
+        if A_CROSSING_IS_NOT_ON_THE_LINE:
+            from shapely.geometry import MultiLineString
+
+            from pipeline.atlas.splits.clean_cut import edge_zone
+            for i in sorted(near):
+                node = graph.nodes[nids[i]]
+                if node.kind != NodeKind.stream or not _lineal(gs[i]):
+                    continue
+                c = crossing_m(node, crossings)
+                if c <= 0:
+                    continue
+                if c >= node.up_m - node.down_m - AT_CUT_M and edge_zone(MultiLineString(near[i])).covers(gs[i]):
+                    held.add(i)
+                    held_back.append((nids[i], mu))
+                    if poly.intersects(gs[i]):
+                        reached.setdefault(i, []).append(mu)
+                    continue
+                skip[i] = c
+        inside -= held
+        edge = {i: ch for i, ch in near.items() if i not in inside and i not in held and _lineal(gs[i])}
         for i in sorted(inside):
             n += _stamp(i, mu)
+        for blk, spans in sorted((straddles or {}).get(mu, {}).items()):
+            for i in by_blk.get(str(blk), ()):
+                node = graph.nodes[nids[i]]
+                if in_a_span(spans, node.down_m, node.up_m, SLIVER_M):
+                    n += _stamp(i, mu)
         for i in sorted(edge):
-            if _edge_member(gs[i], poly, edge[i], lambda m: m > _AREA_MIN_OVERLAP_M):
+            along = MIN_PIECE_M if A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE else 0.0
+            if _edge_member(gs[i], poly, edge[i], lambda m: m > _AREA_MIN_OVERLAP_M, skip_m=skip.get(i, 0.0),
+                            along_m=along):
                 n += _stamp(i, mu)
             elif poly.intersects(gs[i]):
                 reached.setdefault(i, []).append(mu)
         for i in tree.query(poly, predicate="intersects").tolist():
-            if i in inside or i in edge:
+            if i in inside or i in edge or i in held:
                 continue
             if _lineal(gs[i]):
                 raise RuntimeError(f"border.mark_mus: {nids[i]} reaches MU {mu} but no edge chunk lies near it "
                                    "(outline_chunks missed part of the polygon's edge)")
             n += _stamp(i, mu)                  # a polygon keeps `intersects`
+    # T1474: a crossing on an MU line takes the creek's MU (or its side's, when no creek piece lies above it)
+    n += _crossings_take_the_creeks_units(
+        graph, held_back, lambda nid, mu: _stamp(index[nid], mu), field="mus",
+        side=lambda nid, mu: _side(mu_polys[mu], gs[index[nid]]))
     # A PIECE THE RULE LEAVES IN NO MU keeps the MU holding most of its length (the first by id on a tie) when it lies
     # in B.C., however much of it lies past every MU (a mouth past the coast line): no zone rule drops in B.C. A piece
     # the border pass put outside B.C. keeps none (`A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE`). Every one is recorded.
@@ -924,10 +1009,12 @@ def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
                 "in_each_mu_m": {mu: round(m, 3) for m, mu in sorted(held, key=lambda t: t[1])},
                 "outside_every_mu_m": round(outside, 3),
                 "tie_by_id": best is not None and len(held) > 1 and held[1][0] == held[0][0]})
-    # T1240: NOT the single management units (a PROPOSED default, `A_CHANNEL_TAKES_ITS_RIVERS_UNITS`): they are never
-    # cut, so a long main-line piece crossing an MU line holds both and its loops would take an MU they do not lie in
-    # (2,894 loop pieces, 2,624 km on the live atlas). A loop's MUs stay by touch.
-    return n
+    # T1240: NOT the single management units by their pieces (a PROPOSED default, `A_CHANNEL_TAKES_ITS_RIVERS_UNITS`):
+    # they are not cut where a river crosses them, so a long main-line piece crossing an MU line holds both and its
+    # loops would take an MU they do not lie in (2,894 loop pieces, 2,624 km on the live atlas). T1474 (owner
+    # 2026-12-13, "the side channels in the straddling section"): a loop joining the river between a and b of an MU
+    # straddle takes that MU; otherwise a loop's MUs stay by touch.
+    return n + _river_units(graph, "mus", lambda v: True, straddles, own=False)
 
 
 #: POLICY (T1399, owner answer A 2026-12-04: "one end touching like kluskoil or mu touch only get one", its own side):

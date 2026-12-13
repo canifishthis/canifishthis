@@ -504,6 +504,7 @@ class _Build:
         self.clean_inside: dict[str, dict] = {}
         self.straddles: dict[str, dict] = {}     # T1474: {unit area id: {blk: [(a, b)]}} (`_cut_straddles`)
         self.crossings: dict | None = None       # T1474: {blk: top of its mouth crossing}, read once
+        self.mu_straddles: dict[str, dict] = {}  # T1474 review: {MU id: {blk: [(a, b)]}} (`_cut_mu_straddles`)
         self.clean_pending: list = []   # T1199: the closure areas cut_areas loaded, for cut_closure_areas
         self.tidal_limits: list = []    # T326: waters/tidal_limits.json (gauge_cuts)
         self.tidal_ids: dict = {}       # {blk: id} of every mouth alias and tidal cut (`tidal.ids`)
@@ -1354,8 +1355,8 @@ def cut_areas(b: _Build) -> None:
     load their polygons.
 
     Reads: fwa, bbox, graph, geoms, chains, fid_index, applied_splits, border_cuts, border_inside.
-    Writes: area_defs, catalog_polys, clean_pending, clean_inside (empty until `cut_closure_areas`), straddles and
-    crossings (T1474, `_cut_straddles`)."""
+    Writes: area_defs, catalog_polys, clean_pending, clean_inside (empty until `cut_closure_areas`), straddles,
+    mu_straddles and crossings (T1474, `_cut_straddles`, `_cut_mu_straddles`)."""
     fwa, bbox, graph, geoms, chains, fid_index, applied_splits, border_cuts, border_inside = b.fwa, b.bbox, b.graph, b.geoms, b.chains, b.fid_index, b.applied_splits, b.border_cuts, b.border_inside
     _tick = b.tick
     # Blanket areas (areas.json) — cut ALL streams crossing each admin polygon and flag inside reaches. Runs BEFORE
@@ -1402,6 +1403,7 @@ def cut_areas(b: _Build) -> None:
             else:
                 print(f"  area '{ad['id']}': {len(polys)} polygon(s), membership-only (no cut)")
         _tick("blanket area splits (cut only)")
+    _cut_mu_straddles(b)
     b.area_defs = area_defs
     b.catalog_polys = catalog_polys
     b.clean_pending = clean_pending
@@ -1418,20 +1420,39 @@ def _cut_straddles(b: _Build, ad: dict, polys: dict) -> None:
     from pipeline.atlas.splits.coast import edge1450_tops
     from pipeline.atlas.splits.straddle import resolve_straddles
     kind = ad.get("kind", ad["id"])
-    unit = {_area_id(kind, nm): pl for nm, pl in polys.items() if is_unit_line(_area_id(kind, nm))}
+    unit = {nm: pl for nm, pl in polys.items() if is_unit_line(_area_id(kind, nm))}
     if not unit:
         return
     if b.crossings is None:
         b.crossings = edge1450_tops(b.fids)
-    by_id = {_area_id(kind, nm): nm for nm in polys}
     term = ad.get("label_term")
 
-    def label(aid, chain, m):
-        nm = by_id[aid]
+    def label(nm, chain, m):
         return nm if term is None else _neighbour_label(polys, chain.geometry, m, nm, term)
-    pts, spans = resolve_straddles(unit, b.chains, b.crossings, existing=_standing(b.graph), label=label)
+    pts, spans = resolve_straddles(unit, b.chains, b.crossings, existing=_standing(b.graph), label=label,
+                                   span_key=lambda nm: _area_id(kind, nm))
     b.straddles.update(spans)
     _apply_area_cuts(b, {**ad, "id": f"{ad['id']} straddles"}, polys, pts)
+
+
+def _cut_mu_straddles(b: _Build) -> None:
+    """(T1474 review 2026-12-13, owner "cut everywhere") A SINGLE MU's line running along a river is cut at a and b as
+    the region and MU-group lines are (`_cut_straddles`): the stretch between is in both MUs (`b.mu_straddles`, read
+    by `border.mark_mus`). An MU is still never cut where a river merely crosses its line. Most MU lines are region or
+    group lines too, whose cuts stand by now (`_standing`): the same place is not cut twice."""
+    from pipeline.atlas.splits.border import load_mu_polys
+    from pipeline.atlas.splits.coast import edge1450_tops
+    from pipeline.atlas.splits.straddle import resolve_straddles
+    mus = load_mu_polys(b.fwa.tree, b.bbox)
+    if not mus:
+        return
+    if b.crossings is None:
+        b.crossings = edge1450_tops(b.fids)
+    named = {f"MU {mu}": pl for mu, pl in sorted(mus.items())}
+    pts, spans = resolve_straddles(named, b.chains, b.crossings, existing=_standing(b.graph),
+                                   label=lambda nm, chain, m: f"{nm} line", span_key=lambda nm: nm[len("MU "):])
+    b.mu_straddles = spans
+    _apply_area_cuts(b, {"id": "single MUs straddles"}, named, pts)
 
 
 def _standing(graph) -> dict:
@@ -1721,7 +1742,7 @@ def mark_membership(b: _Build) -> None:
     """MEMBERSHIP + GATES: area membership, the sliver gate (asserts only), the close-pair report,
     management units, then the reach-qualified name variants (they wait for the cuts).
 
-    Reads: args, bbox, graph, geoms, fids, crossings, straddles (T1474), wb_polys, catalog_polys, area_defs, clean_inside,
+    Reads: args, bbox, graph, geoms, fids, crossings, straddles, mu_straddles (T1474), wb_polys, catalog_polys, area_defs, clean_inside,
     _short_before_cuts, _nv_reach. Writes: wbk_polys, area_gate (the gate's child, joined before `write_graph`)."""
     args, bbox, graph, geoms, wb_polys, catalog_polys, area_defs, clean_inside, _short_before_cuts, _nv_reach = b.args, b.bbox, b.graph, b.geoms, b.wb_polys, b.catalog_polys, b.area_defs, b.clean_inside, b._short_before_cuts, b._nv_reach
     _tick = b.tick
@@ -1807,8 +1828,11 @@ def mark_membership(b: _Build) -> None:
     _mu_polys = load_mu_polys(b.fwa.tree, bbox)
     if _mu_polys:
         _mu_stats: dict = {}
+        from pipeline.atlas.splits.coast import edge1450_tops
         _mu_flags = mark_mus(graph, geoms, _mu_polys,
-                             extra={f"lake:{w}": pl for w, pl in wbk_polys.items()}, stats=_mu_stats)
+                             extra={f"lake:{w}": pl for w, pl in wbk_polys.items()}, stats=_mu_stats,
+                             crossings=b.crossings if b.crossings is not None else edge1450_tops(b.fids),
+                             straddles=b.mu_straddles)
         _with_mu = sum(1 for n in graph.nodes.values() if n.mus)
         print(f"  management units: {_mu_flags} flag(s) across {len(_mu_polys)} MU(s); "
               f"{_with_mu}/{len(graph.nodes)} sections stamped; "

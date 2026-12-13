@@ -32,6 +32,10 @@ from typing import Mapping
 #: and leaves it, and the stretch between is in both units. False = the mutation pin: no straddle cut, no span (the
 #: membership pass's own edge rule alone, which puts a whole piece in both when any 100 m of it runs on the line).
 A_STRADDLE_IS_CUT_AT_A_AND_B = True
+#: POLICY (T1474 review 2026-12-13): a channel joining the river within `sliver_gate.SLIVER_M` of a or b joins it at a or
+#: b (no cut is made that close to a confluence, so the piece the channel meets may be the one just outside a-b): the
+#: join is between a and b. False = the mutation pin: the piece the channel meets decides.
+A_JOIN_AT_A_OR_B_IS_BETWEEN = True
 
 
 def straddle_spans(line, chunks, skip_m: float = 0.0) -> list[tuple[float, float]]:
@@ -59,10 +63,13 @@ def straddle_spans(line, chunks, skip_m: float = 0.0) -> list[tuple[float, float
 
 
 def resolve_straddles(polys_by_name: Mapping, chains, crossings: Mapping[str, float], *, existing=None,
-                      label=None) -> tuple[list, dict]:
-    """(cut points, {name: {blk: [(lo, hi) route measures]}}) for every straddle of every chain on each unit polygon's
-    edge. `label(name, chain, m)` names a cut (`area_splits._neighbour_label` in the build); `existing` is
-    {blk: [measures]} of the boundaries already on the graph. Sorted; no clock."""
+                      label=None, span_key=None) -> tuple[list, dict]:
+    """(cut points, {span_key(name): {blk: [(lo, hi) route measures]}}) for every straddle of every chain on each unit
+    polygon's edge. A cut's split id is `area:{name}`, the polygon's name, as the first/last area cuts name theirs
+    (`area_splits.resolve_area_splits`), so `sectionizer`'s @down/@up and `area_cut_gate` read one namespace.
+    `label(name, chain, m)` names a cut (`area_splits._neighbour_label` in the build); `existing` is {blk: [measures]}
+    of the boundaries already on the graph; `span_key` (default: the name) keys the spans (the build: the area id).
+    Sorted; no clock."""
     from shapely.strtree import STRtree
 
     from pipeline.atlas.splits.border import outline_chunks
@@ -94,7 +101,7 @@ def resolve_straddles(polys_by_name: Mapping, chains, crossings: Mapping[str, fl
             top = crossings.get(str(c.blk))
             skip = max(0.0, top - c.mouth_measure) if top is not None else 0.0
             for a, b in straddle_spans(c.geometry, near[li], skip):
-                spans.setdefault(name, {}).setdefault(str(c.blk), []).append(
+                spans.setdefault(span_key(name) if span_key else name, {}).setdefault(str(c.blk), []).append(
                     (c.mouth_measure + a, c.mouth_measure + b))
                 for m in (a, b):
                     cands.setdefault(str(c.blk), []).append((c.mouth_measure + m, name, m, c))
@@ -122,3 +129,12 @@ def resolve_straddles(polys_by_name: Mapping, chains, crossings: Mapping[str, fl
 def in_a_span(spans_of_blk, lo: float, hi: float, tol: float) -> bool:
     """Does a piece [lo, hi] of a blue line lie within one of its straddles (`tol` either side)?"""
     return any(a - tol <= lo and hi <= b + tol for a, b in spans_of_blk or ())
+
+
+def join_in_a_span(spans_of_blk, m: float) -> bool:
+    """(T1474 review) Is a confluence at measure `m` on a blue line between a and b of one of its straddles? Within
+    `sliver_gate.SLIVER_M` of a or b counts (`A_JOIN_AT_A_OR_B_IS_BETWEEN`)."""
+    if not A_JOIN_AT_A_OR_B_IS_BETWEEN:
+        return False
+    from pipeline.atlas.splits.sliver_gate import SLIVER_M
+    return any(a - SLIVER_M <= m <= b + SLIVER_M for a, b in spans_of_blk or ())
