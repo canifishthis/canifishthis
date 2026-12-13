@@ -617,8 +617,6 @@ export const PICK_SAVE_WORDS = {
   rowSub: "Tap a creek, river or lake to save it",
   /** the card over the map while it waits for the tap */
   hint: "Tap a creek, river or lake on the map to save it for offline.",
-  /** (T1545) a stream with no name, when the store has no place name for it ("Unnamed stream · Region 2" is the usual) */
-  unnamed: "Unnamed stream",
   cancel: "Cancel",
 } as const;
 

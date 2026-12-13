@@ -5,7 +5,6 @@
  * box the tap point and the section's own length (the same box the corridor read uses), its name the Regulations page's
  * ("Unnamed stream · Region 2"). `@app/ui/reachMap`, as `@app/ui/place`: it reads the open release's `lines`.
  */
-import { PICK_SAVE_WORDS } from "@app/core/corridor-save";
 import { waterGroup, type Bbox, type WaterGroup } from "@app/core";
 import type { SectionId } from "@app/data";
 import type { RegsStore } from "@app/data/regs";
@@ -58,8 +57,9 @@ export function useReachGroup(store: RegsStore | null, loader: Pick<ReleaseLoade
   const r = useAsync(async () => {
     if (!store || !loader || sid === null || !at) return { key, g: null as WaterGroup | null };
     const [p, name, statics] = await Promise.all([reachPlace(store, loader, sid), store.unnamedName(sid), store.statics()]);
-    if (!p) return { key, g: null };
-    return { key, g: reachGroup({ key: reachKey(p.place), name: name ?? PICK_SAVE_WORDS.unnamed, sid, box: reachBox(at, p.spanM), ends: statics.ends }) };
+    // no place, or no name (outside B.C.: no regulations to answer): no map, said unavailable
+    if (!p || name === null) return { key, g: null };
+    return { key, g: reachGroup({ key: reachKey(p.place), name, sid, box: reachBox(at, p.spanM), ends: statics.ends }) };
   }, key, on);
   if (!wanted) return { state: "ready", value: null, error: null };
   if (r.state !== "ready") return r.state === "failed" ? r : { state: "loading", value: null, error: null };

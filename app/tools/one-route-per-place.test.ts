@@ -55,12 +55,12 @@ describe("one route per place: the frame (T60)", () => {
     expect(seen).toEqual(entries.map(([n]) => [n, want, want]));
   });
 
-  it("an unnamed reach (T53): the same place from either map; the water Map is refused, never a different frame", async () => {
+  it("an unnamed reach (T53): the same place from either map; its Map (T1545) is the same frame on its Map view, never a different frame", async () => {
     const a = landed(reduce(HOME, (await openTap(source, UNNAMED, AT, "regs"))!));
     const b = landed(reduce(COND, (await openTap(source, UNNAMED, AT, "conditions"))!));
     const c = landed(reduce(HOME, (await openTap(source, UNNAMED, AT, "map"))!));
     expect([a, b, c]).toEqual([{ item: null, part: null, tapSid: UNNAMED, at: AT }, a, a]);
-    expect(waterFrame(reduce(HOME, (await openTap(source, UNNAMED, AT, "map"))!))!.view).toBe("regs");
+    expect(waterFrame(reduce(HOME, (await openTap(source, UNNAMED, AT, "map"))!))!.view).toBe("map");
   });
 
   it("a water by name — search, a spot, a deep path, 'Flows into', a Parts row, ▲ / ▼ — is ONE place per (water, part)", async () => {
