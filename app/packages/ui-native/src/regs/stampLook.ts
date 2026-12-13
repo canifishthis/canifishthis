@@ -10,8 +10,24 @@
  *
  * Read at each draw from `globalThis.__STAMP_LOOK`, so the pictures can switch it without a rebuild.
  */
+import { Linking } from "react-native";
+
 export type StampLook = "A" | "B" | "C" | "D";
+
+/** The test bed's link `canifishthis://testbed/stamp?look=D` sets the look on a phone (where no page script can); only on the test
+ *  bed's probe switch (`globalThis.__panProbe`, as `camProbe`), else nothing listens. Taken up at the first draw. */
+let listening = false;
+function listen(): void {
+  if (listening || !(globalThis as { __panProbe?: boolean }).__panProbe) return;
+  listening = true;
+  Linking.addEventListener("url", ({ url }) => {
+    const m = /^canifishthis:\/\/testbed\/stamp\?look=([ABCD])$/.exec(url);
+    if (m) (globalThis as { __STAMP_LOOK?: string }).__STAMP_LOOK = m[1];
+  });
+}
+
 export const stampLook = (): StampLook => {
+  listen();
   const v = (globalThis as { __STAMP_LOOK?: string }).__STAMP_LOOK;
   return v === "B" || v === "C" || v === "D" ? v : "A";
 };

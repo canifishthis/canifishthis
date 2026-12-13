@@ -39,6 +39,7 @@ import { layersTapIos } from './scenarios-ios/layers-tap.mjs';
 import { layerSwitchIos } from './scenarios-ios/layer-switch.mjs';
 import { b3ProofIos } from './scenarios-ios/b3-proof.mjs';
 import { largestTextIos } from './scenarios-ios/largest-text.mjs';
+import { laneARegsIos } from './scenarios-ios/lane-a-regs-ios.mjs';
 import { pushIos } from './scenarios-ios/push.mjs';
 import { spotTapIos } from './scenarios-ios/spot-tap.mjs';
 import { parkingMenuIos } from './scenarios-ios/parking-menu.mjs';
@@ -691,6 +692,7 @@ const SCENARIOS = [
   nullClearsIos,
   // (T1418) the key screens at the largest accessibility text size, by name only
   largestTextIos,
+  laneARegsIos,
   // (T884) the fish sheet's big number on iOS (Cultus Lake, Black crappie) at three text sizes
   t884Ios,
   // (T912) an update goes on with the app closed (Home, then the process ended): the T722 background session
