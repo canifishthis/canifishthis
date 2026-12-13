@@ -147,17 +147,18 @@ describe("Flow -> Level -> Flow keeps the gauge and the switch (T817)", () => {
     const { source, feed } = chehalis();
     render(<WaterConditions source={source} item={WATER} tapSid={SEC} palette={LIGHT} opening="discharge" from={AT}
                             feed={feed} />);
-    await waitFor(() => expect(screen.queryByTestId("reading-other-quantity")).not.toBeNull());
-    const flow = card();
-    await pickQuantity("Level");
+    // (T1516) the lead is a level-only gauge: the card opens on Level (it said "Choose Level" under Flow before), Flow one tap away
     await waitFor(() => expect(screen.queryByTestId("reading-figure")).not.toBeNull());
     const level = card();
     await pickQuantity("Flow");
     await waitFor(() => expect(screen.queryByTestId("reading-other-quantity")).not.toBeNull());
-    expect([flow, level, card()]).toEqual([
-      ["Harrison River at Town", "Flow* Level", "Reports water level only today, not flow. Choose Level to see the reading."],
+    const flow = card();
+    await pickQuantity("Level");
+    await waitFor(() => expect(screen.queryByTestId("reading-figure")).not.toBeNull());
+    expect([level, flow, card()]).toEqual([
       ["Harrison River at Town", "Flow Level*", "7.03"],
       ["Harrison River at Town", "Flow* Level", "Reports water level only today, not flow. Choose Level to see the reading."],
+      ["Harrison River at Town", "Flow Level*", "7.03"],
     ]);
     expect(screen.queryByTestId("conditions-note")).toBeNull();      // flow is measured here: not a level-only water
   });
@@ -167,6 +168,43 @@ describe("Flow -> Level -> Flow keeps the gauge and the switch (T817)", () => {
                             opening="discharge" from={AT} />);
     await waitFor(() => expect(screen.queryByTestId("reading-figure")).not.toBeNull());
     expect(card()).toEqual(["Lake Near Town", "no switch", "10.30"]);
+  });
+});
+
+/*
+ * (T1516, owner 2026-12-09: "From gauge page I click open on add and it goes to conditions for Fraser on a different gauge")
+ * A LINK'S GAUGE: the water's Conditions card opens on the gauge the link names when the water lists it, whatever its lead is;
+ * a gauge the water does not list is no pick (the lead stands). A level-only gauge opens on Level, never Flow with "Choose Level".
+ * MUTATION: drop `start` from `useConditionsView` -> the first case opens on OWN (the lead), not BELOW.
+ */
+describe("a link's gauge is the card's gauge (T1516)", () => {
+  const BOTH = (): { source: WaterSource; feed: never } => {
+    const { source, feed } = chehalis();
+    const s = { ...source, gaugeNow: async (st: string) => (st === "OWN"
+      ? { fetchedAt: Date.now() - 5 * 60_000, value: BOTH_NOW } : await (source as never as { gaugeNow: (s: string) => Promise<unknown> }).gaugeNow(st)) } as unknown as WaterSource;
+    const f = { index: async () => ({ listed: ["OWN", "BELOW"], stations: {
+      OWN: { percentile: 0.15, parameter: "discharge" as const, discharge: 12.5, observedAt: "2026-09-04T06:00:00Z" },
+      BELOW: { percentile: 0.7, parameter: "level" as const, level: 0.7, observedAt: "2026-09-04T06:00:00Z" } } }) } as never;
+    void feed;
+    return { source: s, feed: f };
+  };
+  const open = async (gauge?: string) => {
+    const { source, feed } = BOTH();
+    render(<WaterConditions source={source} item={WATER} tapSid={SEC} palette={LIGHT} opening="discharge" from={AT} feed={feed}
+                            gauge={gauge as never} />);
+    await waitFor(() => expect(screen.queryByTestId("gauge-title")).not.toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("reading-figure") ?? screen.queryByTestId("reading-other-quantity")).not.toBeNull());
+    return card();
+  };
+  it("no gauge named: the water's lead, on Flow", async () => {
+    expect((await open())[0]).toBe("Chehalis River Near Town");
+    expect(card()[1]).toBe("Flow* Level");
+  });
+  it("a listed gauge is the card's gauge, and a level-only one opens on Level", async () => {
+    expect(await open("BELOW")).toEqual(["Harrison River at Town", "Flow Level*", "7.03"]);
+  });
+  it("a gauge the water does not list is no pick: the lead stands", async () => {
+    expect((await open("NOTHERE"))[0]).toBe("Chehalis River Near Town");
   });
 });
 

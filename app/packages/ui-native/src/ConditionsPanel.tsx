@@ -60,7 +60,7 @@ export type Span = ChartSpan;
 const W = CONDITIONS_WORDS;
 
 export function ConditionsPanel({ source, section, palette, tiles, theme, colour,
-                                  parameter, onParameter, from, feed, scroll = true,
+                                  parameter, onParameter, gauge = null, from, feed, scroll = true,
                                   footer, credits, horizon = 0, onHorizon, day = null, regsDay, waterLine, waterBox, alertWater, reportAbout = null,
                                   note = null, offer = null, holding = false }: {
   source: WaterSource; section: SectionId | null; palette: Palette;
@@ -75,6 +75,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
    * the map's Flow or Level; T728: never the map's state itself). Left undefined, the panel owns the choice itself.
    */
   parameter?: Parameter; onParameter?: (p: Parameter) => void;
+  /** (T1516) The gauge the card's picker opens on (a link's `gauge=`), when the water lists it; the reader's own pick replaces it. */
+  gauge?: StationId | null;
   /** Data credits for the foot of the screen, passed down rather than restated. */
   credits?: readonly string[];
   /** Where the reader tapped, so the route map can mark where they are standing. */
@@ -119,7 +121,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
    * until a pick under Temperature, which is not a hydrograph.
    */
   const vm = useConditionsView(source, section, day, horizon,
-                               { feed, quantity: parameter ?? "discharge" });
+                               { feed, quantity: parameter ?? "discharge", start: gauge });
   const station = vm.lead;
   // (T530) Share on the card: the charted gauge's public page, offered once the site is known to have one for the station
   // (a title that is only the station number is no name: the address is not made from it)
@@ -143,7 +145,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // (T1039) THE GAUGE'S CHART, as the public gauge page charts it too (`useStationChart` + `StationChart`): its quantities,
   // span, model pick, series and drawn chart
   const sc = useStationChart(source, station, {
-    parameter, onParameter, reports: vm.reading?.reports, readingQuantity: vm.reading?.quantity, offer, horizon, width: chartW, feed,
+    parameter, onParameter, followOnly: parameter !== undefined, reports: vm.reading?.reports, readingQuantity: vm.reading?.quantity, offer, horizon, width: chartW, feed,
     // (T1047) a quantity it carries live on another zero than its record: drawn as its line alone
     offRecord: vm.reading?.offRecord,
     // (T582, T604) the horizon's own day AND the regulations day when it is inside the window: all drawn (a chosen
