@@ -34,7 +34,8 @@
  *
  * Safe areas are the app's (`apps/mobile` App.tsx wraps everything in a SafeAreaView); the frame adds none of its own.
  */
-import { createContext, useContext, useRef } from "react";
+import { createContext, useContext, useMemo, useRef, useSyncExternalStore } from "react";
+import { headerGround, headerLook, headerScrolled } from "./regs/headerLook";
 import { WATER_TITLE_WORDS } from "@app/core";
 import { useLayoutClass } from "@app/ui";
 import { Animated, View, type StyleProp, type ViewStyle } from "react-native";
@@ -67,8 +68,14 @@ export function WaterFrame({ palette, face, onBack, backLabel, title, bleed = fa
   const swipe = views?.swipe ?? null;
   // the frame's one swipe offset: the header's detector and the body's both write it; only the body follows it
   const offset = useRef(new Animated.Value(0)).current;
+  // (T1554, proposal) the Rules page's whole stuck header is one ground: this block (back row, view strip, name row) and the
+  // regs header under it (RegsScreen) take the same one
+  const look = useMemo(headerLook, []);
+  const scrolled = useSyncExternalStore(headerScrolled.subscribe, headerScrolled.get, () => false);
+  const onRegs = (views?.on ?? (face === "regulations" ? "regs" : face)) === "regs";
+  const ground = onRegs ? headerGround(look, scrolled, palette).ground : undefined;
   const header = (
-    <View testID="water-frame-header">
+    <View testID="water-frame-header" style={ground ? { backgroundColor: ground } : undefined}>
       <View style={{ paddingHorizontal: WATER_FRAME.gutter, paddingTop: WATER_FRAME.headerTop,
                      paddingBottom: WATER_FRAME.headerBottom, minHeight: WATER_FRAME.headerHeight }}>
         <FaceBar palette={palette} face={face} onFace={() => {}} onBack={onBack} backLabel={backLabel} />

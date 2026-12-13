@@ -35,7 +35,7 @@ import { KeepTab } from "./KeepTab";
 import { TermTitles, type KeepActions } from "./LineText";
 import { createTabStore, type TabStore } from "./tabStore";
 import { RegsHeader } from "./RegsHeader";
-import { headerGround, headerLook } from "./headerLook";
+import { headerGround, headerLook, headerScrolled } from "./headerLook";
 import { ReadingColumn, RegsSide } from "./RegsWide";
 import { SheetHost } from "./SheetHost";
 import { SourceRow } from "../SourceRow";
@@ -338,6 +338,7 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   const inSeasonKeep = useMemo(() => inSeasonKeepOf(page.keep, inSeason), [page.keep, inSeason]);
   // (T1554, PROPOSAL) the pinned header's ground and the rule under it once the page has scrolled under it
   const [scrolled, setScrolled] = useState(false);
+  useEffect(() => () => headerScrolled.set(false), []);
   const look = useMemo(headerLook, []);
   const hg = headerGround(look, scrolled, palette);
   const head = <RegsHeader ground={hg.ground} header={header} palette={palette} tabs={store} onDate={onDate} onTab={toTab} onTerm={(id) => openSheet(OPEN.terms([id]))}
@@ -421,7 +422,8 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   const pageScroll = (
     <View style={{ flex: 1 }}>
       <ScrollView ref={pageRef} testID="regs-scroll" scrollEventThrottle={16} onScrollBeginDrag={() => { startLog("drag"); restoring.current = false; startTaken.current = true; }} contentContainerStyle={{ flexGrow: 1, paddingBottom: 32 }}
-                  onScroll={(e) => { const ev = e.nativeEvent, y = ev.contentOffset.y; store.setScroll(y); coachScroll.track(y); scrollY.current = y; setScrolled((was) => (y > 0) === was ? was : y > 0);
+                  onScroll={(e) => { const ev = e.nativeEvent, y = ev.contentOffset.y; store.setScroll(y); coachScroll.track(y); scrollY.current = y; setScrolled((was) => (y > 0) === was ? was : y > 0); headerScrolled.set(y > 0);
+    headerScrolled.set(y > 0);
                                      // (T1049) a scroll that is not the start's own jump is the reader's (a wheel, keys, a
                                      // web drag: react-native-web fires no onScrollBeginDrag for those)
                                      // (by position: the y the start asked for, or the page's end for a y beyond it)
