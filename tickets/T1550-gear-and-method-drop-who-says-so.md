@@ -1,0 +1,22 @@
+# T1550 — Gear and Method: drop the "Who says so" link
+
+Status: OPEN — 0.12.1
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1550 | The Gear and Method tabs lose their per-section "Who says so ›" sheet link; the direct link to the synopsis page stays | OPEN | — | build, both engines, owner check |
+
+Source: owner 2026-12-13 ~02:30 UTC (rc.2, internal), verbatim: "in the gear and method tab the link to "who says so" i think
+should be removed since we have the link to the synopsis page directly. for each section the extra page seems pointless".
+
+Where: `app/packages/core/src/tabSources.ts` (a block's source line: the outbound links, then at most one sheet, "Who says so
+›"; `whoSays`/sheet part near line 109) and the sheets it opens (`core/src/regs/sheets/allsources.ts`, words in
+`core/src/regs/words.ts`).
+
+What to build: on the Gear and Method tabs only, the source line keeps its direct synopsis link and drops the "Who says so ›"
+sheet link. Other tabs keep theirs unless the owner widens it (ask: "the same on the other tabs?" as part of the proof
+question). Whole-string tests updated (rule 33). Check that nothing the angler needs is only on that sheet (the sheet's
+content per section: if any section's sheet carries something the synopsis link does not, list it for the owner before
+removing; AGENTS "ask before filtering content").
+
+Proof: web 1280 and phone 360 on a water with Gear and Method rules, before/after.
