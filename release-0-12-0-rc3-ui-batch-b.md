@@ -19,3 +19,12 @@ The T1545 chat keeps: T1545 (pick → tap card, wt-t1545), T1549 (download progr
 
 Owner answers still open (ask by dialog with pictures from the real screen, AGENTS 34d): T1554 look, T1551 salmon/steelhead,
 any new look T1555/T1558 need beyond matching the existing key / web.
+
+## Progress (batch B chat, started 2026-12-12 evening MST)
+Lanes (`ui` agent type, Sonnet; worktrees ~/dev/personal/wt-b-<lane>, branches feat/<tickets>):
+- A regs content: T1550, T1551, T1552 (tabSources.ts, regs/words.ts, waterbook.ts, GroupCard.tsx). Sensitive (W69): Opus review before merge.
+- B header: T1554, T1558 (WaterViews.tsx, RegsScreen.tsx, AccessNoticeBlock.tsx).
+- C Facts: T1555, T1557 (ui-native/src/info/*, core infoCard.ts; SheetHost reused, not copied).
+- D map: T1553, T1556, T1548 (core mapKey.ts, packages/map/*, BrowseHost gauge tap only).
+Owner questions to batch: T1554 A-D, T1551 Q1 A-D + Q2 A/B, T1550 "same on other tabs?" (+ any sheet-only content).
+State: lanes spawned; nothing merged yet.
