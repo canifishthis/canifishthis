@@ -66,6 +66,7 @@ import { PaneReadyContext, useBrowseKept, usePaneHold } from "./shell/paneReveal
 import { holdsView } from "./shell/holdViews";
 import { FactsWindowContext } from "./shell/factsWindow";
 import { useFactsWindow } from "./shell/useFactsWindow";
+import { FACTS_WINDOW_ON } from "./shell/factsWindowOn";
 import { afterLoadQuiet } from "./shell/settle";
 import type { ShellProps } from "./shell/props";
 import { HOME, useMapColouring } from "./shell/useMapColouring";
@@ -512,7 +513,7 @@ export function Shell(p: ShellProps) {
   const browseKept = useBrowseKept(pageOpen, browseShown.current);
   // (T1506) on a phone the card's Facts map slot is a window onto this kept map (`shell/factsWindow.ts`)
   const browseRef = useRef<ComponentRef<typeof View>>(null);
-  const factsWin = useFactsWindow({ browseKept, camera, browseRef, on: Platform.OS !== "web" });
+  const factsWin = useFactsWindow({ browseKept, camera, browseRef, on: FACTS_WINDOW_ON });
   const winOpen = factsWin.win?.open === true && pageOpen;
   // (T1532, T1534 A) the map's credits row stands over the foot (`creditsBottom`: a desktop's bar only); held while a page is open, as
   // `footH` is (T717)
