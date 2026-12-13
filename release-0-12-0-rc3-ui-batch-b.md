@@ -66,3 +66,9 @@ After answers: write each into the ticket's ## Owner line, delete the option swi
 - #875 (C): iOS key shot done (laneC/ios/fb-ios-key.png); laneC-ios3 running for the fish sheet; iOS scenario uncommitted in wt-b-facts until it passes.
 - #874 (B): laneB-check2 was running.
 - #873 (A): needs C shipped + switch removed + T1550 reverted to nothing; real-phone shots owed (run one at a time).
+
+## Round 2 answers (2026-12-13)
+- T1554 round 2 → "Tony always also why does on Chilliwack lake the on in x whatever card not have the same color as the other land use ones....?!" → ship A (tint always), drop the switch; lane B finds why the "In Sxótsaqel / Chilliwack Lake Park" chip lacks the land-use colour (fix if mapping, else ask him).
+- T1556 ring → "A Ship as shown (Rec.)" → #876 enqueue.
+- #873 enqueued (T1551 C, T1550 keep → T1559). #877 merged.
+- #875: before_pr --enqueue was refused by the permission check for lane C; owner to run it or allow it. Rules-side iPhone fish shot missing (Android proves it).
