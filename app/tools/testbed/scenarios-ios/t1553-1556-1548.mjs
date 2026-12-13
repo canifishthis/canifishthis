@@ -46,6 +46,7 @@ export const t15531556Ios = {
       return 'recorded';
     });
     if (on('corridor')) await ctx.step('T1548: a seeded corridor at z15, the Corridors layer', async () => {
+      ctx.flow('tap-point', { POINT: '10%,92%' }); await d.sleep(2500);   // the Rules (map) tab, where the search field is
       ctx.flow('search', { Q }); await d.sleep(2000);
       ctx.flow('open-result', { LINE });
       await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: 'the water page' });
