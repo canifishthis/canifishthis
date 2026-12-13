@@ -8,7 +8,7 @@
  */
 import { CONDITIONS_WORDS, GAUGE_PAGE_WORDS, donorLastReport, gaugeLevelTrend, gaugeTrend, figureIn, freshness, now as clockNow, readingAgeLine,
          readingCurrentNow, readingRanked, readingStanding, type Standing } from "@app/core";
-import type { Parameter, Series } from "@app/data";
+import type { ItemId, Parameter, SectionId, Series, WaterSource } from "@app/data";
 import { readGaugePage, type GaugePageFacts, type ReleaseLoader } from "@app/data/release";
 import type { Conditions } from "./hooks";
 import { readingQuantityOf } from "./panel/conditions";
@@ -70,4 +70,21 @@ export const gaugeTapOn = (o: { tab: string; wideSearch: boolean }): boolean =>
 /** The release's facts for one station; `value` null once read: the release holds no such station. */
 export function useGaugePage(loader: ReleaseLoader | null, station: string): Async<GaugePageFacts | null> {
   return useAsync(async () => (loader ? readGaugePage(loader, station) : null), `gauge-page:${loader?.release ?? ""}:${station}`, loader !== null);
+}
+
+/**
+ * (T1556, owner 2026-12-13: "when users click on a gauge like a river it should highlight as it opens the same way") THE SECTIONS A
+ * GAUGE TAP LIGHTS: the gauge's OWN water (the release's `gauge.item_id`, trust "own": by the water's item, never a section id,
+ * AGENTS 5), whole, as the search and the water pages light a water. They go to the one cue (`PressCueStore.lightWater`), so the
+ * map lights them through the same `highlight` and look a water tap uses. A gauge with no own water, or a water the release does
+ * not hold, lights nothing.
+ */
+export function ownWaterOf(facts: Pick<GaugePageFacts, "serves"> | null): string | null {
+  return facts?.serves.find((s) => s.trust === "own")?.item ?? null;
+}
+
+export async function gaugeWaterSections(loader: ReleaseLoader | null, source: Pick<WaterSource, "water"> | null, station: string): Promise<readonly SectionId[]> {
+  if (!loader || !source) return [];
+  const item = ownWaterOf(await readGaugePage(loader, station));
+  return item === null ? [] : (await source.water(item as ItemId))?.sections ?? [];
 }

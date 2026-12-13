@@ -55,6 +55,11 @@ export function pressCue(show: (id: SectionKey | null) => void, timers: Timers =
  * and the host held on screen over a pane being built (T498, a frozen element) still follows it.
  */
 export interface PressCueStore extends PressCue {
+  /**
+   * (T1556) a gauge tap's cue: the gauge's own water, every section of it, lit through this same store (so the map lights it
+   * through the one `highlight` the water tap uses, in the one selection look) and put out the same way (`drop`)
+   */
+  lightWater(ids: readonly SectionKey[]): void;
   lit(): readonly SectionKey[];
   subscribe(f: () => void): () => void;
 }
@@ -62,13 +67,13 @@ export interface PressCueStore extends PressCue {
 export function pressCueStore(timers: Timers = TIMERS, waitMs = CUE_WAIT_MS): PressCueStore {
   let lit: readonly SectionKey[] = NONE;
   const subs = new Set<() => void>();
-  const cue = pressCue((id) => {
-    const next = id === null ? NONE : [id];
+  const set = (next: readonly SectionKey[]) => {
     if (next.length === lit.length && next.every((x, i) => x === lit[i])) return;
     lit = next;
     for (const f of [...subs]) f();
-  }, timers, waitMs);
-  return { ...cue, lit: () => lit, subscribe: (f) => { subs.add(f); return () => { subs.delete(f); }; } };
+  };
+  const cue = pressCue((id) => set(id === null ? NONE : [id]), timers, waitMs);
+  return { ...cue, lightWater: (ids) => { cue.drop(); set(ids.length === 0 ? NONE : [...ids]); }, lit: () => lit, subscribe: (f) => { subs.add(f); return () => { subs.delete(f); }; } };
 }
 
 /** What the map lights for the cue: one frozen list per section, `[]` for none. */

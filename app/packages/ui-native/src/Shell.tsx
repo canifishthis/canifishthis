@@ -539,6 +539,8 @@ export function Shell(p: ShellProps) {
     stillOpen: (sid) => { const r = tapNav.current.route; return r.mode === "water" && r.stack.length === 1 && r.stack[0]!.tapSid === Number(sid); },
   }), [tapCue]);
   const tapAwaiting = useTapAwaiting(tapOpen);
+  // (T1556) a gauge tap lights the gauge's water through this cue; it goes out when the gauge page closes (Back / close)
+  useEffect(() => { if (route.mode !== "gauge") tapCue.drop(); }, [route.mode === "gauge", tapCue]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (T717) put out once the pane is shown, too: the map is kept under the page, and Back shows it as it was before the tap
   useEffect(() => { if (frame !== null && !pane.holding) tapCue.drop(); }, [frame !== null && !pane.holding, tapCue]);   // eslint-disable-line react-hooks/exhaustive-deps
   // the pane built for a lift stays hidden until its click: one more part of the held pane still coming
@@ -658,7 +660,7 @@ export function Shell(p: ShellProps) {
                   themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} onCamera={p.onCamera} insetTop={barBottom} insetBottom={mapBottomInset(tabsRail, footInset, lineH)} creditsBottom={creditsHeld.current}
                   spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError} folderBook={folderBook}
                   onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} me={me} photos={photos}
-                  loader={loader} syncState={syncState} dfoCheckedAt={dfoCheckedAt} sync={sync} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
+                  loader={loader} source={source} syncState={syncState} dfoCheckedAt={dfoCheckedAt} sync={sync} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
                   onDay={setMapDay} onOpenDay={() => setDayOpen(true)}
                   onSaveSpot={onSaveSpot} onLayers={() => { setSheetKind("browse"); setLayersOpen(true); }} onRegion={onRegion}
                   offline={background.scheduler ? background.status : null}

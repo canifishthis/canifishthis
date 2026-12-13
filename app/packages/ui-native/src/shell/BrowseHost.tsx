@@ -3,13 +3,13 @@
  * Shell, unchanged). The top bar, the search sheet, the legend and the tab bar are the Shell's, drawn over these.
  */
 import { PICK_SAVE } from "../corridors/pickWait";
-import { dayLabel, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
+import { dayLabel, reportFailure, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
 import { useCallback, useContext, type MutableRefObject } from "react";
 import { Platform, View } from "react-native";
-import { openProbe, type StationId } from "@app/data";
+import { openProbe, type StationId, type WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { folderPage, mapPointTap, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
-         mapError, openGauge, gaugeTapOn, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
+         mapError, openGauge, gaugeTapOn, gaugeWaterSections, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
 import type { Spot } from "@app/data/spots";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
 import { hiddenLayers, shownLayers } from "@app/map/colours";
@@ -38,7 +38,7 @@ const NONE_PINS: readonly never[] = [];
 
 export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, onCamera, insetTop, insetBottom, creditsBottom,
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
-                             photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
+                             photos, folderBook = null, loader, source = null, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
                              offline = null, onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
                              lookKey, look, railOver = false, cue, tap }: {
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
@@ -50,7 +50,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   spotsError?: string | null; onRefreshSpots?: () => void | Promise<void>; refreshing?: boolean;
   /** (T303) my location on the map (the rail's button and the dot) */
   me?: MyLocation | null;
-  photos?: SpotPhotos; loader: ReleaseLoader | null; syncState: SyncState;
+  photos?: SpotPhotos; loader: ReleaseLoader | null; source?: WaterSource | null; syncState: SyncState;
   /** (T1334) the spot folders (the Shell holds it, so an open folder stays open under a spot's page); null: no folders on this build */
   folderBook?: FolderBook | null;
   /** (T526) when the feeds worker last checked DFO (the feed's `at`); null: unknown, reported by the hook */
@@ -126,7 +126,14 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `opensWater` reads exactly these
     [tab, flowParam, tap, regsPrefetch, col.runsFeed, infoDepth]);
-  const onPressGauge = useCallback((station: string) => { regsPrefetch?.stop(); go(openGauge(station as StationId)); }, [go, regsPrefetch]);
+  // (T1556) a gauge tap lights the gauge's own water through the tap's one cue, as a water tap does, and its page opens with it lit; a water
+  // not found (or a failed read, reported) lights nothing and the page opens all the same
+  const onPressGauge = useCallback((station: string) => {
+    regsPrefetch?.stop();
+    const open = () => go(openGauge(station as StationId));
+    void gaugeWaterSections(loader, source, station).then((ids) => { cue.lightWater(ids as readonly SectionKey[]); open(); },
+                                                           (e) => { reportFailure(e); open(); });
+  }, [go, regsPrefetch, loader, source, cue]);
   const onPressFeature = useCallback(async (_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
     // (T199, T261) on Info (Runs) a tap answers "which runs, when" for the section — since T1189 on the water's own card, on its
     // Info view; below the handover it is the watershed groups, where nothing is tapped (as on Conditions)

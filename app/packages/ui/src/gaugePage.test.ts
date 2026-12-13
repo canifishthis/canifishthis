@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { GAUGE_PAGE_WORDS, gaugeNotes } from "@app/core";
 import type { StationId } from "@app/data";
-import { gaugeReadingVM, gaugeTapOn } from "./gaugePage";
+import { gaugeReadingVM, gaugeTapOn, gaugeWaterSections, ownWaterOf } from "./gaugePage";
+import { pressCueStore } from "./pressCue";
 import type { Conditions } from "./hooks";
 
 const FED = Date.parse("2026-10-28T05:01:28Z");
@@ -117,5 +118,34 @@ describe("(T1194, acceptance 8) a gauge dot is tappable on the Conditions tab on
     expect(on("conditions")).toBe(true);
     for (const t of ["map", "runs", "spots", "more"]) expect(on(t), t).toBe(false);
     expect(on("conditions", true)).toBe(false);
+  });
+});
+
+describe("(T1556) a gauge tap lights the gauge's own water through the same cue a water tap uses", () => {
+  const serves = (...r: [string, "own" | "lake" | "good"][]) => ({ serves: r.map(([item, trust]) => ({ item, name: item, trust })) });
+  it("the water is the gauge's OWN item (trust own), never a section id; a gauge serving only others', or none, has none", () => {
+    expect(ownWaterOf(serves(["lake1", "lake"], ["riv1", "own"], ["x", "good"]))).toBe("riv1");
+    expect(ownWaterOf(serves(["lake1", "lake"]))).toBeNull();
+    expect(ownWaterOf(serves())).toBeNull();
+    expect(ownWaterOf(null)).toBeNull();
+  });
+  it("no release or source, or nothing matched: nothing is lit", async () => {
+    expect(await gaugeWaterSections(null, { water: async () => null }, "08MF005")).toEqual([]);
+  });
+  it("a gauge selection feeds the same highlight state (the store the map reads as `highlight`) as a water selection, and clears the same way", () => {
+    const water = pressCueStore(), gauge = pressCueStore();
+    water.confirm(298192);                      // a water tap on one of its sections
+    gauge.lightWater([298192]);                 // a gauge tap whose own water has that section
+    expect(gauge.lit()).toEqual(water.lit());
+    gauge.lightWater([1, 2, 3]);                // the whole water: every section, as search lights it
+    expect(gauge.lit()).toEqual([1, 2, 3]);
+    gauge.drop(); water.drop();
+    expect(gauge.lit()).toEqual(water.lit());   // out the same way
+    expect(gauge.lit()).toEqual([]);
+  });
+  it("a gauge with no water lights nothing", () => {
+    const c = pressCueStore();
+    c.lightWater([]);
+    expect(c.lit()).toEqual([]);
   });
 });
