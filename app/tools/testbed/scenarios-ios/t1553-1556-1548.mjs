@@ -39,7 +39,7 @@ export const t15531556Ios = {
       const out = path.join(ctx.dir, 'T1556-ios-gauge-tap.mp4');
       const rec = spawn(d.SIMCTL, ['io', d.udid(), 'recordVideo', '--codec=h264', '--force', out], { stdio: 'ignore' });
       await d.sleep(2500);
-      ctx.flow('ios-tap-at', { POINT: xy });
+      ctx.flow('tap-point', { POINT: xy });
       await d.sleep(4000);
       rec.kill('SIGINT'); await d.sleep(3000);
       execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', out, '-vf', 'fps=30', path.join(ctx.dir, 'T1556-ios-frame-%03d.png')]);
