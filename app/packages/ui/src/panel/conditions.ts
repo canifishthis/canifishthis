@@ -3,12 +3,12 @@
  * its routes, the route map's colouring, the lead gauge's reading or its quiet head, and the gauge switcher.
  */
 import { useCallback, useMemo, useRef, useState } from "react";
-import { speaks, speakerFit, leadOver, smallWaterText, throughLakeStations, type DonorRow, type Horizon, type PanelAnswer, type Parameter, type Quantity,
+import { speaks, speakerFit, leadOver, usualShares, smallWaterText, throughLakeStations, type DonorRow, type Horizon, type PanelAnswer, type PanelRoute, type Parameter, type Quantity,
          type WaterSource, type SectionId, type StationId } from "@app/data";
 import { aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forecastDayMark, forecastDayName,
          forecastFigureLine, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence,
          ownGaugeMap, readingAgeLine, readingHeading, readingIn, readingStanding, shownParameter, stageLine, stateAt,
-         type ConditionsFit, type GaugeTrace, type SectionKey, type Standing, bcMidnight, readingCurrentNow, shiftDay, wallIso, now } from "@app/core";
+         type ConditionsFit, type SectionKey, type Standing, bcMidnight, readingCurrentNow, shiftDay, wallIso, now } from "@app/core";
 import { READING_REUSE_MS, stationReading, useGaugeTrace, useStationReading, type Conditions } from "../hooks";
 import { askOnce, cardParameters } from "../answers";
 import { isPrerendering, useAsync, type Async } from "../async";
@@ -123,8 +123,12 @@ export interface ConditionsVM {
   /** True where nothing speaks for the section (`speakerFor` null): draw `noGauge`, the refusal. */
   refuse: boolean;
   noGauge: string;
-  /** The single-station trace, only where the panel could not answer. */
-  trace: GaugeTrace | null;
+  /**
+   * (T1560, owner 2026-12-13: "the map showing how the overall one was determined") EVERY gauge the headline uses (the panel's
+   * core with a usual share above 0: `usualShares`) with its route to the spot and that share, only where the panel could not answer (`no-station`, `offline`: its donor map has no rows to draw). Null otherwise.
+   * Not the one matched gauge: the headline is the whole panel's, and the box below picks its own gauge.
+   */
+  members: readonly (PanelRoute & { share: number })[] | null;
   /** The chart's gauge switcher — see `gaugeChoices`. */
   gauges: readonly GaugeChoiceVM[];
   /** (T168) The switcher grouped (`gaugeChoiceGroups`); null: draw `gauges` as one run. */
@@ -213,7 +217,11 @@ export function useConditionsView(
   // (T584, T580 F6) THE GAUGE PICK IS THE SECTION'S: it is dropped when the section changes (a part step, a new water), so
   // every way into a part leads with the same gauge; the reader's span and model are kept apart (`useChartPrefs`)
   const [pick, setPick] = useState<{ section: SectionId | null; station: StationId } | null>(null);
-  const picked = pick && pick.section === section ? pick.station : start;
+  // (T1560, owner 2026-12-13: "typically defaulted to the primary gauge") THE BOX OPENS ON THE PRIMARY GAUGE, the one the release
+  // matched to this reach (`section_gauge`), when it is one of the panel's; a link's gauge or the reader's pick replaces it. Only
+  // the box (chart, reading, its own gauge list) reads this: the headline, the map's colours and the route map are the panel's.
+  const primary = traced.state === "ready" && speaks(speaker, traced.value.station) ? traced.value.station as StationId : null;
+  const picked = pick && pick.section === section ? pick.station : speaks(speaker, start) ? start : primary;
   const select = useCallback((station: StationId) => setPick({ section, station }), [section]);
   // (owner 2026-11-10) ONE LEAD per water and day, chosen in FLOW whatever the chart shows (`leadOver`); level ranks it
   // only where no gauge answers in flow. The two asks are the same ones the rows come from (cached; one of them is `asked`).
@@ -313,6 +321,15 @@ export function useConditionsView(
     };
   }
 
+  // (T1560) the panel's routes (every member) where the panel could not answer; the box's gauge never changes them
+  const gated = !panel.answer.ok && (panel.answer.why === "no-station" || panel.answer.why === "offline");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the panel and its routes are the whole input; `speaker` is rebuilt per render
+  const members = useMemo(() => {
+    if (!gated || speaker?.kind !== "panel" || !routes) return null;
+    const used = usualShares(speaker.panel);
+    const drawn = routes.filter((r) => used.has(r.station)).map((r) => ({ ...r, share: used.get(r.station)! }));
+    return drawn.length > 0 ? drawn : null;
+  }, [gated, speaker?.kind === "panel" ? speaker.panel : null, routes]);
   const row = reading ? undefined : panel.rows.find((r) => r.station === lead);
   // Said once the reading has been asked for and is not there — not while it is on its way. A gauged lake with nothing
   // to say today is its own gauge gone quiet (the map's sentinel), never the no-gauge refusal (T105 review).
@@ -324,7 +341,7 @@ export function useConditionsView(
   return {
     loading: spoken.state === "loading",
     // (T508) every first answer in: who speaks, the panel and its routes (the route map's chain), the lead's reading
-    settled: spoken.state !== "loading" && (speaker?.kind !== "panel" || (!asked.loading && routes !== null))
+    settled: spoken.state !== "loading" && traced.state !== "loading" && (speaker?.kind !== "panel" || (!asked.loading && routes !== null))
       && (lead === null || got.state !== "loading"),
     // A LAKE IS READ AT ITS OWN GAUGE: the donor panel says so, not "no gauge on this water" (answerFrom's "no-station"
     // for a section with no panel), which the lake's own reading under it would contradict (T105 review).
@@ -339,8 +356,7 @@ export function useConditionsView(
     // the one of its donors it was matched to. Never a trace to a gauge the map does not colour by.
     // (T568, shot 2026-11-10) ONLY where the panel has no gauges to draw (`no-station`, `offline`): a refusal that is about
     // the day or quantity asked has its donor map, and this trace's own map stood above it, moving it down the page.
-    trace: !panel.answer.ok && (panel.answer.why === "no-station" || panel.answer.why === "offline") && traced.state === "ready" && speaks(speaker, traced.value.station)
-      ? traced.value : null,
+    members,
     gauges: gaugeChoices(panel.rows, lead, { ref, now: now(), horizon }),
     gaugeGroups: gaugeChoiceGroups(panel.rows, lead, ask, sides),
     // (T1043) "No gauge here reports flow today" is false where the lead reports a live flow it has no record to rank

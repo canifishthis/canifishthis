@@ -59,6 +59,8 @@ export interface DonorRowVM {
 export interface DonorPinVM {
   lat: number; lon: number; row: number | null; title: string;
   kind: "here" | "gauge"; label: string | null; rank: number;
+  /** (T1560) the gauge's name, drawn beside its dot only zoomed in (`TRACE_NAME_MINZOOM`); null: none */
+  name?: string | null;
   /** (T982) a counted gauge's share of the estimate, 0-1: the map draws its dot by it (shade and size). Null: no share to draw. */
   share: number | null;
 }
@@ -329,7 +331,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
       ...placed.map((r): DonorPinVM => {
         const row = toneOf(r);
         return { lat: r.route!.lat!, lon: r.route!.lon!, row, kind: "gauge",
-                 title: donorPinTitle(r, r === atSpot), label: donorMapLabel(r, ask), rank: sides ? rankOf.get(r) ?? row : row,
+                 title: donorPinTitle(r, r === atSpot), ...(r.route?.name ? { name: r.route.name } : {}), label: donorMapLabel(r, ask), rank: sides ? rankOf.get(r) ?? row : row,
                  share: donorState(r, ask).kind === "reads" ? r.weight : null };
       }),
       // (T817) a gauged lake's own station, in the first gauge tone (a lake has no donors to share the tones with)

@@ -44,7 +44,12 @@ export interface TracePin {
   rank: number;
   /** (T982) A counted gauge's share of the estimate, 0-1: its dot's shade and size, its number inside. Null/absent: no share (a state word is drawn beside a small dot instead). */
   share?: number | null;
+  /** (T1560) the gauge's NAME, drawn beside its dot only from `TRACE_NAME_MINZOOM` in (a whole-river view carries none). Null/absent: none. */
+  name?: string | null;
 }
+
+/** (T1560, owner 2026-12-13: "labels should only show up when zoomed in ... the names, not the IDs") the zoom a gauge's name appears at */
+export const TRACE_NAME_MINZOOM = 9.5;
 
 /** What a screen hands the map: the routes to copy out of the tiles, and the pins. */
 export interface TraceProp {
@@ -59,7 +64,7 @@ export const EMPTY_TRACE: TraceCollection = { type: "FeatureCollection", feature
 export interface PinCollection {
   type: "FeatureCollection";
   features: { type: "Feature";
-              properties: { kind: TracePin["kind"]; tone: string; rank: number; label?: string; share?: number };
+              properties: { kind: TracePin["kind"]; tone: string; rank: number; label?: string; share?: number; name?: string };
               geometry: { type: "Point"; coordinates: [number, number] } }[];
 }
 
@@ -67,9 +72,9 @@ export interface PinCollection {
 export function pinCollection(pins: readonly TracePin[]): PinCollection {
   return {
     type: "FeatureCollection",
-    features: pins.map(({ lat, lon, label, kind, tone, rank, share }) => ({
+    features: pins.map(({ lat, lon, label, kind, tone, rank, share, name }) => ({
       type: "Feature",
-      properties: { kind, tone, rank, ...(label === null ? {} : { label }), ...(share == null ? {} : { share }) },
+      properties: { kind, tone, rank, ...(label === null ? {} : { label }), ...(share == null ? {} : { share }), ...(name ? { name } : {}) },
       geometry: { type: "Point", coordinates: [lon, lat] },
     })),
   };
@@ -99,6 +104,7 @@ export function tracePaint(theme: string): Record<string, Record<string, unknown
     "trace-share": { "text-color": ["step", ["get", "share"], ink, 0.3, onAccent] },
     "trace-here-label": { "text-color": t["color.ui.accent"] as string, "text-halo-color": paper },
     "trace-label": { "text-color": ink },
+    "trace-name": { "text-color": ink, "text-halo-color": paper },
     "trace-join": { "circle-color": paper, "circle-stroke-color": ["get", "tone"] },
     "trace-join-label": { "text-color": ink, "text-halo-color": paper },
   };
@@ -110,7 +116,7 @@ export const HERE_RING = 19, HERE_PIN_SIZE = 1.45, HERE_WORDS_PX = 14, HERE_WORD
 /** The overlay's layer ids, in draw order. */
 export const TRACE_LAYER_IDS = [
   "trace-line-down", "trace-line-up", "trace-arrows", "trace-join", "trace-join-label", "trace-gauge-halo", "trace-gauge",
-  "trace-share", "trace-label", "trace-here-ring", "trace-here", "trace-here-label"] as const;
+  "trace-share", "trace-label", "trace-name", "trace-here-ring", "trace-here", "trace-here-label"] as const;
 
 /**
  * The overlay's layers. Appended LAST to the style, so the route and its marks sit on top
@@ -218,6 +224,12 @@ export function traceLayers(theme: string):
         "text-ignore-placement": false,
       },
       paint: { ...p["trace-label"] } },
+    // (T1560) A GAUGE'S NAME beside its dot, only zoomed in: a whole river keeps its dots and shares and no words
+    { id: "trace-name", type: "symbol", source: TRACE_PINS_SOURCE, minzoom: TRACE_NAME_MINZOOM,
+      filter: ["all", ["==", ["get", "kind"], "gauge"], ["has", "name"]],
+      layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Medium"], "text-size": 12, "text-anchor": "top",
+                "text-offset": [0, 1.9], "text-max-width": 9, "text-optional": true, "symbol-sort-key": ["get", "rank"] },
+      paint: { ...p["trace-name"], "text-halo-width": 1.6 } },
     // YOU ARE HERE (T1510, owner 2026-12-10 "B: pin on a ring"): a ring on the place, a pin standing in it (1.45 x), its words beneath at 14 px
     { id: "trace-here-ring", type: "circle", source: TRACE_PINS_SOURCE, filter: ["==", ["get", "kind"], "here"],
       paint: { "circle-radius": HERE_RING, "circle-color": accent, "circle-opacity": Number(resolveTheme(theme)["opacity.here.ring"]), "circle-stroke-color": accent, "circle-stroke-width": 3 } },

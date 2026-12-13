@@ -82,7 +82,7 @@ export function DonorMap({ vm, at, theme, palette, toneOf, height,
   const routeKey = routes.map((r) => `${r.role}:${r.tone}:${r.on ? 1 : 0}:${r.path.join(",")}${r.mark ? `:${r.mark.label}` : ""}`)
     .join("|");
   const pins = vm.pins.map((p) => ({ lat: p.lat, lon: p.lon, kind: p.kind,
-                                     tone: toneOf(p.row), label: p.label, rank: p.rank, share: p.share }));
+                                     tone: toneOf(p.row), label: p.label, rank: p.rank, share: p.share, ...(p.name ? { name: p.name } : {}) }));
   const trace: TraceProp = { key: routeKey, routes, pins };
 
   return (

@@ -158,7 +158,7 @@ describe("donorView", () => {
     if (!vm.ok || !vm.map) throw new Error("expected a map");
     expect(vm.map.pins).toEqual([
       { lat: 49, lon: -122, row: 0, kind: "gauge", title: donorPinTitle(v.rows[0]!, true),
-        label: "60%", rank: 0, share: 0.6 },
+        label: "60%", rank: 0, share: 0.6, name: "VEDDER" },
       { lat: 49, lon: -122, row: null, kind: "here", title: "you are here",
         label: "you are here", rank: -1, share: null },
     ]);
@@ -257,7 +257,7 @@ describe("useConditionsView", () => {
                                                 "2026-09-04T06:00:00Z"));
     expect(vm.reading?.age).toContain(`observed ${localStamp(Date.parse("2026-09-04T06:00:00Z"))} · `);
     expect(vm.noGauge).toBe(noGaugeSentence());
-    expect(vm.trace).toBeNull();          // the panel answered, so no single-station fallback
+    expect(vm.members).toBeNull();          // the panel answered: its own donor map draws the members
   });
 
   it("(T1205) a phone offline a day, on its kept index and kept station file: the card does not show the old figure as the reading; it says when the gauge last reported", async () => {
@@ -328,8 +328,8 @@ describe("useConditionsView", () => {
                         SEC, DAY, 0, { feed, quantity: "discharge" }));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect({ lead: result.current.lead, reading: result.current.reading, quiet: result.current.quiet,
-             refuse: result.current.refuse, trace: result.current.trace })
-      .toEqual({ lead: null, reading: null, quiet: null, refuse: true, trace: null });
+             refuse: result.current.refuse, members: result.current.members })
+      .toEqual({ lead: null, reading: null, quiet: null, refuse: true, members: null });
     expect(gaugeNow).not.toHaveBeenCalled();
   });
 
@@ -439,22 +439,49 @@ describe("useConditionsView", () => {
     expect(result.current.refuse).toBe(true);
   });
 
-  it("where the panel cannot answer (offline) it leads with its first member, and traces only a donor's match (T105)", async () => {
-    const own = { ...source, gaugeForSection: async () => ({ ...(await source.gaugeForSection(SEC))!, station: "LEAD" }) } as
-      unknown as WaterSource;
-    const { result } = renderHook(() =>
-      useConditionsView(own, SEC, DAY, 0, { feed: undefined, quantity: "discharge" }));
-    await waitFor(() => expect(result.current.trace?.station).toBe("LEAD"));
-    expect(result.current.lead).toBe("LEAD");
-    // matched to a station the panel does not hold: no trace to it
-    const asked = vi.fn(source.gaugeForSection);
-    const other = renderHook(() =>
-      useConditionsView({ ...source, gaugeForSection: asked } as unknown as WaterSource, SEC, DAY, 0,
-                        { feed: undefined, quantity: "discharge" }));
-    await waitFor(() => expect(other.result.current.lead).toBe("LEAD"));
-    await waitFor(() => expect(asked).toHaveBeenCalled());
-    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });   // the match has landed
-    expect(other.result.current.trace).toBeNull();
+  /*
+   * (T1560) FRASER AT MISSION: the release matches 08MF075 to the reach; the panel's heaviest donor is 08KA004 (Hansard). The
+   * headline is the whole panel's; the box opens on the PRIMARY (matched) gauge; the map lists EVERY member and never moves
+   * with the box.
+   */
+  describe("Fraser at Mission: the box opens on the matched gauge, the map lists every member", () => {
+    const member = (station: string) => ({ ...PANEL.members[0]!, station: station as never });
+    const route = (station: string, role: "up" | "down") => ({ station, name: station, lat: 49, lon: -122, role, path: [SEC] });
+    const fraser = { ...source,
+      panelsFor: async () => new Map([[SEC, { areaKm2: 50, members: [member("08KA004"), member("08MF075"), member("08MH999"), member("08MH998"), member("08RESERVE")] } as Panel]]),
+      panelRoutes: async () => [route("08KA004", "up"), route("08MF075", "down"), route("08MH999", "up"), route("08MH998", "up"), route("08RESERVE", "up")],
+      gaugeForSection: async () => ({ station: "08MF075", name: "Fraser River at Lower Kent", trust: "close",
+                                      reachMagnitude: 1, gaugeMagnitude: 2, lon: -122, lat: 49 }),
+    } as unknown as WaterSource;
+    const open = (extra: { start?: never } = {}) => renderHook(() =>
+      useConditionsView(fraser, SEC, DAY, 0, { feed: undefined, quantity: "discharge", ...extra }));
+
+    it("on open the box is the matched gauge and the map names every panel member", async () => {
+      const { result } = open();
+      await waitFor(() => expect(result.current.members?.length).toBe(4));
+      await waitFor(() => expect(result.current.lead).toBe("08MF075"));
+      // the headline's core (4), each with its usual share; the reserve gauge is not drawn
+      expect(result.current.members?.map((m) => m.station)).toEqual(["08KA004", "08MF075", "08MH999", "08MH998"]);
+      expect(result.current.members!.reduce((a, m) => a + m.share, 0)).toBeCloseTo(1, 9);
+    });
+
+    it("a link's gauge or a pick moves the box and leaves the map as it was", async () => {
+      const { result } = open({ start: "08KA004" as never });
+      await waitFor(() => expect(result.current.members?.length).toBe(4));
+      const before = result.current.members;
+      await waitFor(() => expect(result.current.lead).toBe("08KA004"));
+      act(() => result.current.select("08MF075" as never));
+      await waitFor(() => expect(result.current.lead).toBe("08MF075"));
+      expect(result.current.members).toBe(before);
+    });
+
+    it("a matched gauge the panel does not hold is no default: the box leads with the panel's own first member (T105)", async () => {
+      const { result } = renderHook(() =>
+        useConditionsView(source, SEC, DAY, 0, { feed: undefined, quantity: "discharge" }));   // matched: MATCH; panel: LEAD
+      await waitFor(() => expect(result.current.lead).toBe("LEAD"));
+      await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+      expect(result.current.lead).toBe("LEAD");
+    });
   });
 });
 
