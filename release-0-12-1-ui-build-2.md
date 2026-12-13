@@ -10,3 +10,8 @@ Started 2026-12-13 ~01:50 UTC after rc.2 (build 54, data r-84bc248084d8) shipped
 
 ## Still waiting on the owner
 rc.2 device checks (~15: T1494-T1496, T1512-T1514, T1485-T1487, T1499, T1536…); T1443/T1469 need a tile rebuild; T1543 = 0.12.2; open: T1484 ring on scale label, key card scroll cue at text 1.3, corridor-save phone recheck.
+
+## 12-13 ~02:30 owner asks (rc.2)
+- Filed T1548 (Corridors layer streams = Satellite paint), T1549 (Download stays, progress bar; look = proposal), T1550 (Gear/Method drop "Who says so"): PR #865, gate + enqueue running (wt-intake-1548).
+- "Pick a water then tap: very long time to show download pane" -> goes into T1545 (add Owner line + measure tap->window on the new path). NOT yet written into the T1545 ticket (its worktree was mid-build).
+- T1545: lane done (280547c62 + ce0719144 place key + real extent). I wrote scenario t1545-pick (99bd88877); Pixel build+run via heavy.sh running; web regression script in scratchpad/webshots/web-tap.mjs (dev:web from wt-t1545 on 39218; tile server 39217 is NOT mine).
