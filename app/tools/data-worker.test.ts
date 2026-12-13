@@ -179,3 +179,38 @@ describe("staging data worker: a gauge station's URL (T1337)", () => {
     expect((await ask2("/feeds/live/08MH001.json", { BUCKET: bucket({ "feeds/live/08MH001.json": "{}" }) })).status).toBe(503);   // the old per-station key is not served
   });
 });
+
+// (T1478) no crawler indexes the data host: robots.txt disallows all, every answer says noindex; the rest of the headers are as they were
+describe("data worker: robots + noindex (T1478)", () => {
+  const env = () => ({ BUCKET: bucket(KEYS) });
+  it("/robots.txt answers `User-agent: *` / `Disallow: /` with noindex, nofollow (GET and HEAD)", async () => {
+    const r = await get("/robots.txt", env());
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe("User-agent: *\nDisallow: /\n");
+    expect(r.headers.get("Content-Type")).toMatch(/^text\/plain/);
+    expect(r.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+    const h = await worker.fetch(new Request("https://data-staging.example/robots.txt", { method: "HEAD" }), env());
+    expect(h.status).toBe(200);
+    expect(h.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+  });
+  it("every other answer carries noindex, nofollow: file, 404, 405, 304, OPTIONS, a station file, 429", async () => {
+    const e = env();
+    const ok = await get("/feeds/live/index.json", e);
+    expect(ok.status).toBe(200);
+    for (const r of [ok, await get("/nope.json", e), await get("/private/feeds/status.json", e), await get("/", e),
+                     await worker.fetch(new Request("https://x.example/a", { method: "POST" }), e),
+                     await worker.fetch(new Request("https://x.example/a", { method: "OPTIONS" }), e),
+                     await worker.fetch(new Request("https://x.example/feeds/live/index.json", { headers: { "If-None-Match": '"e1"' } }), e)])
+      expect(r.headers.get("X-Robots-Tag"), String(r.status)).toBe("noindex, nofollow");
+    const RL = { async limit() { return { success: false }; } };
+    expect((await get("/feeds/live/index.json", { BUCKET: bucket(KEYS), RL })).headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+  });
+  it("CORS and caching are unchanged: the app's fetches read the same headers", async () => {
+    const r = await get("/feeds/live/index.json", env());
+    expect(r.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(r.headers.get("Access-Control-Expose-Headers")).toContain("ETag");
+    expect(r.headers.get("Cache-Control")).toBe("public, max-age=300");
+    expect(r.headers.get("ETag")).toBe('"e1"');
+    expect(r.headers.get("Content-Type")).toBe("application/json");
+  });
+});
