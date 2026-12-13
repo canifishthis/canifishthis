@@ -20,7 +20,7 @@ import { chartMarkLine, CHANGE_LEGEND, figureIn, CONDITIONS_WORDS, OTHER_QUANTIT
          regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, pathPieces, soleModel } from "@app/core";
 import type { Parameter, WaterSource, SectionId, StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
-import { changeView, currentFigure, useConditionsView, useForecastAttribution, useStationChart,
+import { changeView, currentFigure, memberMap, useConditionsView, useForecastAttribution, useStationChart,
          noRecordLine, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
          type PanelFeed } from "@app/ui";
 import { GaugeGroups } from "./GaugeGroups";
@@ -38,7 +38,7 @@ import { Credits } from "./Credits";
 import { LoadingState } from "./LoadingState";
 import { usePaneReady } from "./shell/paneReveal";
 import { DonorPanel, donorTone, rampAt } from "./DonorPanel";
-import { GaugeTrace } from "./GaugeTrace";
+import { MemberMap } from "./MemberMap";
 import { StationChart } from "./StationChart";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
 import { LABEL_SCALE, TYPE } from "./type";
@@ -195,8 +195,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
 
   /*
    * THE HEADLINE'S DETAIL ROWS (P16): the lead gauge's own reading — or, where no gauge
-   * may speak, the sentence that says so — and the single-station trace where the panel
-   * could not answer (`vm.trace` is null otherwise). They used to stack under the donor
+   * may speak, the sentence that says so — and the map of every gauge of the panel where the panel
+   * could not answer (`vm.members` is null otherwise). They used to stack under the donor
    * list as two more answer-shaped blocks; here they are the working under the answer.
    */
   // (T567, owner's phone 2026-11-09) THE CARD'S FIGURE IS IN THE QUANTITY THE CHART SHOWS, OR IT IS NOT A FIGURE:
@@ -259,12 +259,11 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
    * picks its gauge and over the plot of the same gauge (owner 2026-10-21).
    */
   const refuse = vm.refuse;
-  const detail = refuse || vm.trace ? (
+  const memberVM = vm.members ? memberMap(vm.members, { from: from ?? null, place: waterBox ?? null, size: { width: 320, height: 260 } }) : null;
+  const detail = refuse || memberVM ? (
     <>
       {refuse && <NoneLine palette={palette} size="body">{vm.noGauge}</NoneLine>}
-      {vm.trace && (
-        <GaugeTrace trace={vm.trace} facts={vm.traceFacts} palette={palette} at={tiles} theme={theme} from={from} />
-      )}
+      {memberVM && tiles && theme && <MemberMap vm={memberVM} palette={palette} at={tiles} theme={theme} height={260} />}
     </>
   ) : undefined;
 

@@ -20,3 +20,4 @@ export * from "./horizon";
 export * from "./donor";
 export * from "./conditions";
 export * from "./change";
+export * from "./memberMap";

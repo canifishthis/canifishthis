@@ -27,8 +27,12 @@ proposal). Size: S-M.
   (`answerFrom`); picking a gauge moves the chart only.
 - Shipped (his pick): in the app and on the web app, the in-app gauge page of a gauge on a water opens that river's Conditions card
   with the gauge chosen; a gauge on no water keeps `GaugeScreen`. The SEO gauge pages (`tools/seo/gauges.ts`) are unchanged.
-- Open (dev switch `?traceMap=x|y`, default today, removed once he picks): the connection map follows the HEADLINE's gauge
-  (`headTrace`, `sheetLead` with no pick). X: facts table only where that gauge is the matched one. Y: no facts table.
+- Built (owner 2026-12-13, last answers): the map shows how the headline was determined: where the panel cannot answer, EVERY panel
+  gauge with its route to the spot and the spot's pin (`memberMap`, `MemberMap.tsx`; where it can answer, the donor map already draws
+  every member with its share). The box (chart, reading, its gauge list) opens on the PRIMARY gauge, the matched `section_gauge`,
+  when it is a panel member; a link's `gauge=` or a pick replaces it and never moves the map. Only the box reads that default
+  (`vm.lead`): the headline, the map colours and the bell do not. The donor map's highlighted route follows the box's gauge, as it
+  did with a pick. No shares on the member map (a share exists only in an answer); no per-member distance or facts yet.
 - DATA TICKET DRAFT (post-rc.3 rebuild, no number yet): the release carries distance, side, magnitudes, share and trust for
   `section_gauge` only. Add them per panel member (a `panel_member` facts table), so the connection facts return for every headline
   gauge; then X's hidden table comes back for all.
@@ -37,3 +41,5 @@ proposal). Size: S-M.
 - [x] 2026-12-13 — Fix in rc.3, or after? → "Fix in 0.12 rc3 but  this is on the river card not the gauge card? River card should have all applicable gauges and you could switch between forecasts on a gauge? Maybe in the app we should remove the gauge cards themselves? And only have the river conditions card? Idk they feel disconnected" (2026-12-13). Build: the fix below in rc.3; the gauge-card question comes back as a proposal (AGENTS 34d).
 - [x] 2026-12-13 — Which gauge-card option (Today / A / B)? → "I think in the app opens river card is probably best. What do you think about web app because gauge pages help with SEO?" (2026-12-13). Leans A in the app; the web (SEO gauge pages) is open, answered by chat.
 - [x] 2026-12-13 — Is the connection's new line (words) right? → "I thought the map should how the overall river prediction happened? Which is seperate from the charts? You can view charts of different gauges without changing the headline river prediction? Then the map is about how the headline was predicted" (2026-12-13). Read: the connection map is about the headline estimate, not the chart's gauge; the chart's gauge pick leaves the headline alone. The "another gauge" line is not what he asked for; rework before building.
+- [x] 2026-12-13 — Connection map: Today, X or Y? → "This is wrong... Prediction on headline is based on multiple gauges if available? Not just one.... Basically you have that overall one and the map showing how the overall one was determined then the chart lets you see the gauges directly instead. (Typically defaulted to the primary gauge)?" (2026-12-13). Built as above; X and Y are gone.
+- [x] 2026-12-13 — Mission's headline follows Hansard 08KA004, not 08MF075 at the spot; is that wrong? → "This applies to previous question answer too" (2026-12-13). The headline is the whole panel's; the box defaults to the primary (matched) gauge.
