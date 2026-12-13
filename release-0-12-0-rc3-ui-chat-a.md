@@ -33,8 +33,8 @@ run + full check were queued on heavy lock 4. Pictures: scratchpad fin-off/, fin
 OFF pictures + table and ask (ship the window / keep today's map / other).
 **Owner 12-13 ~01:05: "A: ship the window"** (asked with r3-on vs fin-off light shots + table: 2nd open 1.2 s vs 4.2 s, cold 3.9 vs
 4.3 s, memory 472 vs 520 MB; credits become an "i" button in the window). Next: make it the phone's only Facts-map path (switch
-gone, the second-map Facts path on phone removed), check, Pixel + iPhone proof, PR. Answer to go into the ticket ## Owner once
-check6 (heavy lock 3) is done with the worktree.
+gone, the second-map Facts path on phone removed), check, Pixel + iPhone proof, PR. check6 on 36049e2b7: rc=0. Answer in the ticket (7f9cf5ecd).
+Ship lane (ui, Sonnet) started ~01:45 in wt-t1506: switch removed, check7, Pixel n1_pixel_b + iPhone; report → scratchpad 966698918735/T1506-lane-report.md.
 
 ## Waiting on the owner
 rc.2 device checks (~15 tickets: T1485-T1487, T1494-T1496, T1499, T1512-T1514, T1536). Tile rebuild items T1443/T1445/T1469.
