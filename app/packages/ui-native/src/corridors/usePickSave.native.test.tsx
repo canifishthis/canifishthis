@@ -42,7 +42,8 @@ function setup({ opened = true as boolean | "throws", held = false } = {}) {
   } } as never;
   function Harness({ route }: { route: Route }) {
     const p = usePickSave({ source, opener, back: () => log.push("back"), closeSheet: () => log.push("sheet closed"), palette: LIGHT, bottom: 0,
-                            route, tiles: { atlas: "a", basemap: "b" } as never, unnamedName: async (sid) => (sid === 9 ? "Unnamed stream · Region 2" : null) });
+                            route, tiles: { atlas: "a", basemap: "b" } as never, unnamedName: async (sid) => (sid === 9 ? "Unnamed stream · Region 2" : null),
+                            reachOf: async (sid) => (sid === 9 ? { place: { blk: 777, m: 1500 }, spanM: 3000 } : null) });
     return <>{p.onPick && <button onClick={p.onPick}>row</button>}{p.card}{p.panel}<i data-testid="map">{p.map ? p.map.key : ""}</i></>;
   }
   const r = render(<Harness route={HOME} />);
@@ -76,9 +77,14 @@ describe("(T1545) pick on the map: the plain tap opens the card, the card offers
     expect(offer()?.textContent).toContain(SATELLITE_HOME_WORDS.layers("Unnamed stream · Region 2"));
     fireEvent.click(offer()!); await settle();
     // the card closes (Back), then the window is asked for under the section's key, over the browse map
-    expect([log, offer(), SATELLITE_ASK.take("reach:9")]).toEqual([["sheet closed", "back"], null, true]);
-    expect(given.at(-1)).toMatchObject({ item: "reach:9", name: "Unnamed stream · Region 2", kind: "stream", sections: [9], selected: [9], partSids: [[9]] });
-    expect(screen.getByTestId("map").textContent).toBe("reach:9");
+    expect([log, offer(), SATELLITE_ASK.take("place:777:1500")]).toEqual([["sheet closed", "back"], null, true]);
+    expect(given.at(-1)).toMatchObject({ item: "place:777:1500", name: "Unnamed stream · Region 2", kind: "stream", sections: [9], selected: [9], partSids: [[9]], tight: true });
+    // the stored item is the durable place, never a section id (AGENTS rule 5)
+    expect(JSON.stringify((given.at(-1) as { item: string }).item)).not.toMatch(/\b9\b|reach/);
+    // the box reads the section's own length (3 km) round the tap, not a fixed hand box
+    const [w, s, e, n] = (given.at(-1) as { box: number[] }).box as [number, number, number, number];
+    expect([Math.round((n - s) * 110540 / 2), Math.round((e - w) * 111320 * Math.cos(49.7 * Math.PI / 180) / 2)]).toEqual([3000, 3000]);
+    expect(screen.getByTestId("map").textContent).toBe("place:777:1500");
     expect(screen.getByText("WINDOW")).toBeTruthy();
   });
   it("an unnamed stream with no place name is offered under the plain word", async () => {

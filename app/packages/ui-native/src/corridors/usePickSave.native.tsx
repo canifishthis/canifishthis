@@ -2,6 +2,7 @@
 import { reportFailure } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import { placeKey, waterFrame, type LatLon, type Route } from "@app/ui";
+import type { StreamPlace } from "@app/data/regs/place";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState, View } from "react-native";
 import { PICK_SAVE_WORDS } from "@app/core/corridor-save";
@@ -24,19 +25,28 @@ const cardKey = (r: Route): string | null => {
   return f === null ? null : f.item !== null ? `item:${f.item}` : `sid:${f.tapSid}`;
 };
 
-/** How far round the tap the section's lines are read from the atlas, degrees. */
-const REACH_LON = 0.05, REACH_LAT = 0.04;
-/** An unnamed section's save is kept under this id: "reach:" and its section (it has no item id; never shown). */
-const reachItem = (sid: number): string => `reach:${sid}`;
+/**
+ * An unnamed section's save is kept under its durable PLACE (AGENTS rule 5: never a section id): its stream's key and the
+ * section's middle measure, from the existing place code (`@app/ui/place` `placeOf`, `lines`).
+ */
+const placeItem = (p: StreamPlace): string => `place:${p.blk}:${p.m}`;
+/** An open section (no length shipped) is looked for this far round the tap, metres. */
+const OPEN_REACH_M = 25_000;
+/** The box the section's lines are read in: the tap point and the section's own length (it cannot run further from it). */
+function reachBox(at: LatLon, spanM: number | null): [number, number, number, number] {
+  const r = spanM ?? OPEN_REACH_M;
+  const dLat = r / 110_540, dLon = r / (111_320 * Math.cos((at.lat * Math.PI) / 180));
+  return [at.lon - dLon, at.lat - dLat, at.lon + dLon, at.lat + dLat];
+}
 
 type State = { readonly kind: "off" } | { readonly kind: "on"; readonly card: string | null; readonly place: string }
   | { readonly kind: "offer"; readonly card: string; readonly offer: Offer };
 const OFF: State = { kind: "off" };
 
-export function usePickSave({ source, opener, back, closeSheet, palette, bottom, route, tiles, unnamedName }: PickSaveArgs) {
+export function usePickSave({ source, opener, back, closeSheet, palette, bottom, route, tiles, unnamedName, reachOf }: PickSaveArgs) {
   const [state, setState] = useState<State>(OFF);
   /** the unnamed section whose save window is open on the browse map (T1545) */
-  const [reach, setReach] = useState<Offer | null>(null);
+  const [reach, setReach] = useState<(Offer & { readonly key: string; readonly spanM: number | null }) | null>(null);
   /** each wait's number: an answer that comes back after its wait ended (cancelled, another started) is dropped */
   const wait = useRef(0);
   const routeNow = useRef(route);
@@ -83,8 +93,8 @@ export function usePickSave({ source, opener, back, closeSheet, palette, bottom,
 
   // an unnamed section: its window opens on the browse map, framed on the section, once the card is closed
   const reachWater = useMemo((): CorridorWater | null => !reach || reach.sid === null || !reach.at || !tiles ? null : {
-    item: reachItem(reach.sid), name: reach.name, kind: "stream", sections: [reach.sid], partSids: [[reach.sid]],
-    box: [reach.at.lon - REACH_LON, reach.at.lat - REACH_LAT, reach.at.lon + REACH_LON, reach.at.lat + REACH_LAT],
+    item: reach.key, name: reach.name, kind: "stream", sections: [reach.sid], partSids: [[reach.sid]],
+    box: reachBox(reach.at, reach.spanM), tight: true,
     selected: [reach.sid], partBox: null, mouth: null, at: tiles }, [reach, tiles]);
   const rs = useCorridorSave(reachWater, palette);
   const reached = useRef(false);
@@ -94,12 +104,18 @@ export function usePickSave({ source, opener, back, closeSheet, palette, bottom,
     else if (reached.current) { reached.current = false; setReach(null); }   // the window closed: the reach is done with
   }, [reachWater, rs.panel]);
   const saveReach = useCallback((o: Offer) => {
-    stop();
-    if (o.sid === null || !o.at) return;
-    SATELLITE_ASK.set(reachItem(o.sid));
-    setReach(o);
-    closing.current = true;   // the card closes once the offer is gone (its back layer would take the Back)
-  }, [stop]);
+    if (o.sid === null || !o.at || !reachOf) return;
+    const mine = wait.current;
+    void reachOf(o.sid).then((r) => {
+      if (wait.current !== mine) return;
+      stop();
+      if (!r) { reportFailure(new Error("pick save: the release has no place for this section")); return; }
+      const key = placeItem(r.place);
+      SATELLITE_ASK.set(key);
+      setReach({ ...o, key, spanM: r.spanM });
+      closing.current = true;   // the card closes once the offer is gone (its back layer would take the Back)
+    }, (e) => { reportFailure(e); });
+  }, [stop, reachOf]);
   const closing = useRef(false);
   useEffect(() => { if (state.kind === "off" && closing.current) { closing.current = false; back(); } }, [state.kind, back]);
 

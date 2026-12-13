@@ -42,6 +42,8 @@ import { TabBar } from "./TabBar";
 import { NavRail, NAV_RAIL } from "./NavRail";
 import { EdgeBack } from "./EdgeBack";
 import { LayersSheet } from "./LayersSheet";
+import { LINE_OPEN } from "@app/data/regs/place";
+import { placeOf, placeReads } from "@app/ui/place";
 import { usePickSave } from "./corridors/usePickSave";
 import { InSeasonNotice } from "./InSeasonNotice";
 import { DataUpdatePopup } from "./DataUpdatePopup";
@@ -275,8 +277,14 @@ export function Shell(p: ShellProps) {
   const closeLayers = useCallback(() => setLayersOpen(false), []);
   // (T1545) the tap is the plain tap; its card offers the save; an unnamed section's window opens on the browse map
   const unnamedNameOf = useMemo(() => (loader ? async (sid: SectionId) => (await loadRegsStore(loader)).unnamedName(sid) : null), [loader]);
+  const reachOf = useMemo(() => (loader ? async (sid: SectionId) => {
+    const reads = placeReads(await loadRegsStore(loader), loader);
+    const place = await placeOf(reads, { item: null, part: null, tapSid: sid, at: null, view: "regs" });
+    const line = place ? await reads.sectionLine(sid) : null;
+    return place ? { place, spanM: line && line.to !== LINE_OPEN ? line.to - line.from : null } : null;
+  } : null), [loader]);
   const pickSave = usePickSave({ source, opener: nav.opener, back: nav.back, closeSheet: closeLayers, palette, route, tiles,
-                                 unnamedName: unnamedNameOf, bottom: tabsH + (route.mode === "water" ? 0 : footH) });
+                                 unnamedName: unnamedNameOf, reachOf, bottom: tabsH + (route.mode === "water" ? 0 : footH) });
   /*
    * (T566, changed by T1303 B; owner 2026-12-07 "B: key moves at once") THE KEY MOVES AT ONCE, THE BUTTON WAITS. A Trout /
    * Salmon / Runs press re-lays out every tile on screen, and the map draws the previous colouring until it has

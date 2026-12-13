@@ -53,6 +53,13 @@ const LOOK_KM = 2;
  *  and the corridor the new part replaces. */
 type Start = { readonly at: CorridorStretch | null; readonly detail: CorridorDetail; readonly replaces: string } | null;
 
+/** The box that holds these lines (null: none). */
+function linesBox(lines: readonly (readonly LonLat[])[]): [number, number, number, number] | null {
+  let b: [number, number, number, number] | null = null;
+  for (const l of lines) for (const [x, y] of l) b = b ? [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)] : [x, y, x, y];
+  return b;
+}
+
 export function useCorridorSave(w: CorridorWater | null, palette: Palette): CorridorSaveUI {
   const snap = useSyncExternalStore(CORRIDORS.subscribe, CORRIDORS.get);
   const [open, setOpen] = useState(false);
@@ -294,7 +301,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   return {
     rail, panel: panel ?? homePanel, stretch,
     // (T1531) the map frames what the window works on while it or the satellite place is open (the part, on a long river)
-    frame: (open || home) && scope ? scope.box : null,
+    frame: (open || home) && scope ? (w?.tight && got ? linesBox(got.lines) ?? scope.box : scope.box) : null,
     lit: open && scope ? scope.sections : null,
     // while the window is open a tap on the river is the window's: it never steps to another part under the rings
     tap: () => open,
