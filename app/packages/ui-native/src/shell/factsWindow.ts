@@ -1,0 +1,66 @@
+/**
+ * (T1506, owner 2026-12-13: "why cant it just use the map that is already open") THE FACTS MAP AS A WINDOW ONTO THE BROWSE MAP.
+ * A TRIAL, off unless the build says `EXPO_PUBLIC_T1506_REUSE=1`, and on a phone only. A card opened from the browse map has
+ * that map kept mounted under it (`useBrowseKept`); the card's pinned map slot is then a see-through window onto it, instead of
+ * a second Mapbox view (about 1.4 s cold before it mounts, and its memory). The map is never re-parented (its surface was torn
+ * down by it: Shell `browseView`): it is shown where it already is, and the card's pieces over it are opaque but for the slot.
+ *
+ * The slot says WHAT IT NEEDS (`FactsWindowSpec`: the lake's box, where the slot is, the marks the Facts map draws); the Shell
+ * works the camera out for the browse map's size (core `factsWindowFit`) and hands the browse host the fit, the marks and
+ * the lock for as long as the slot stands. Its going (Back, another view) hands the host the camera it had.
+ */
+import { createContext, useContext, useSyncExternalStore } from "react";
+import { Platform } from "react-native";
+import type { MapProps } from "@app/map";
+import type { FactsMapFrame } from "@app/core";
+
+/** The trial's switch: read once, at build time. */
+export const FACTS_REUSE = Platform.select({ web: false, default: process.env.EXPO_PUBLIC_T1506_REUSE === "1" });
+
+export type Box = readonly [number, number, number, number];
+
+/** What the card's map slot asks of the browse map. */
+export interface FactsWindowSpec {
+  /** a new key for a new water (a re-published slot with the same key is the same ask) */
+  key: string;
+  box: Box;
+  maxZoom: number;
+  /** the slot's top edge in the window (`measureInWindow`), px, and its height */
+  windowY: number;
+  height: number;
+  /** the room the lake keeps clear inside the slot (the chip above, the button below) */
+  room: FactsMapFrame["room"];
+  /** the marks the Facts map draws over the lake: the access marks, the reach line and the numbers */
+  info: MapProps["info"];
+}
+
+export interface FactsWindowStore {
+  get(): FactsWindowSpec | null;
+  set(s: FactsWindowSpec | null): void;
+  subscribe(f: () => void): () => void;
+}
+
+export function factsWindowStore(): FactsWindowStore {
+  let cur: FactsWindowSpec | null = null;
+  const subs = new Set<() => void>();
+  return {
+    get: () => cur,
+    set(s) { if (s === cur) return; cur = s; subs.forEach((f) => f()); },
+    subscribe(f) { subs.add(f); return () => { subs.delete(f); }; },
+  };
+}
+
+/** The store, from the Shell, while a card stands over its kept browse map; null: the card makes its own map as before. */
+export const FactsWindowContext = createContext<FactsWindowStore | null>(null);
+
+/** The window's spec now (null: none) — for the Shell and the water frame, which turns see-through while it stands. */
+export function useFactsWindowSpec(store: FactsWindowStore | null): FactsWindowSpec | null {
+  return useSyncExternalStore(store ? store.subscribe : noSubscribe, store ? store.get : none, none);
+}
+const noSubscribe = () => () => {};
+const none = () => null;
+
+/** True while the card's map slot is a window (the frame draws no ground of its own over it). */
+export function useFactsWindowOpen(): boolean {
+  return useFactsWindowSpec(useContext(FactsWindowContext)) !== null;
+}

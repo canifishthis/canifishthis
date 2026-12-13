@@ -39,6 +39,7 @@ import { FishSeenSection } from "./info/FishSeen";
 import { MoreAboutFold } from "./info/MoreAbout";
 import { RunsTableView } from "./info/RunsTable";
 import { StreamMapCard, StreamPinnedMap } from "./info/StreamMapCard";
+import { FactsWindowContext } from "./shell/factsWindow";
 import { Text } from "./Text";
 import { TYPE } from "./type";
 import type { FishImages } from "./regs/types";
@@ -320,7 +321,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
               label={chart ? W.map : lakeAccessMapLabel(access)}
               sections={sheet.value!.sections as readonly SectionKey[]} basemap={basemap} lakes={lakeFeed} access={access}
               lockTo={mapLock} fill={!!splitMap} height={frame?.height}
-              name={chipped ? name ?? "" : null} />
+              name={chipped ? name ?? "" : null}
+              onMap={frame && box ? { box, room: frame.room, maxZoom: PIN_FIT.maxZoom, key: `lake:${item}` } : null} />
   );
   const streamPinMap = streamPinned && (
     <StreamPinnedMap model={streamMap.value!} tiles={tiles!} theme={theme ?? "light"} palette={palette} basemap={basemap}
@@ -334,6 +336,9 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     </View>
   );
   const pinMap = depthMap || streamPinMap || mapSpace;
+  // (T1506, trial) a window onto the browse map under the card is offered and this page's map slot is on a phone: the slot is see-through
+  // and the facts' scroll below it has its own ground (the frame lays none)
+  const windowed = !!useContext(FactsWindowContext) && !!pinMap && !splitMap && !mapSpace;
   // in the split the text column is the gutter's (as the Map tab's bar): no inset of the view's own
   const Inset = splitMap ? View : WaterInset;
   // (T1535) test bed only: each step of this Facts open, once per mount, as it is first true
@@ -350,7 +355,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   stamp("box", !!box);
   stamp("pinned", !!pinned);
   const factsPane = (
-      <PageScroll testID="water-info" style={splitMap ? { flex: 1 } : undefined} contentContainerStyle={{ flexGrow: 1 }}>
+      <PageScroll testID="water-info" style={splitMap ? { flex: 1 } : windowed ? { backgroundColor: palette.card } : undefined} contentContainerStyle={{ flexGrow: 1 }}>
         {/* the frame's own gutter (`WaterInset`): a view never sets one (tools/water-frame.test.ts) */}
         <Inset style={{ paddingTop: 12, paddingBottom: 32, gap: 12 }}>
           {pageBody}
@@ -406,15 +411,16 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     // (T1366) the Map tab's own split, by the same pieces: the text column (420) on the left, the bordered map on the right
     <WaterSplit palette={palette} testID="water-info-split" text={factsPane} map={pinMap} />
   ) : (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1 }} pointerEvents={windowed ? "box-none" : undefined}>
       {/* (T1297, owner 2026-11-29: "pinned to top for lakes ... only needed for lakes with charts") the map stays; the facts scroll under it */}
       {pinMap}
-      {factsPane}
+      {/* (T1506, trial) the slot is a window onto the browse map: the swipe between views is the facts' own, not over the window (the map pans there) */}
+      {windowed && bodySwipe ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{factsPane}</ViewSwipe> : factsPane}
     </View>
   );
   return (
     <WaterFrame palette={palette} face="info" title={chipped ? undefined : <WaterTitle name={name} palette={palette} />}>
-      {bodySwipe ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{page}</ViewSwipe> : page}
+      {bodySwipe && !windowed ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{page}</ViewSwipe> : page}
     </WaterFrame>
   );
 }

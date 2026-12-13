@@ -11,7 +11,7 @@
  * line, no number placed: the model's `view.map` false) shows its words and its list alone; with nothing to say there is no
  * model and no card (AGENTS 32). Text at the app's TYPE sizes; the number badges as the map draws them (13 px).
  */
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { View } from "react-native";
 import { factsMapFrame, fitCamera, INFO_MAP_WORDS, infoMapLock, type AlongRow } from "@app/core";
 import { mapError, type StreamMapModel } from "@app/ui";
@@ -21,6 +21,8 @@ import type { MapProps, TileEndpoints } from "@app/map";
 import { Text } from "../Text";
 import { MiniMap } from "../MiniMap";
 import { MapLayersMini } from "../shell/MapLayersMini";
+import { FactsWindowContext } from "../shell/factsWindow";
+import { useFactsWindowSlot } from "../shell/useFactsWindowSlot";
 import { MAP_EDGE, round, SPACE, type Palette } from "../theme";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { Badge, BadgeRow } from "../Badge";
@@ -161,9 +163,9 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
   const { view, stem, box, key } = model;
   const frame = useMemo(() => {
     if (!box) return null;
-    if (fill) return { height: paneHeight, camera: fitCamera(box, FRAME_MAX_ZOOM, width, paneHeight, FRAME_PAD), pad: FRAME_PAD };
+    if (fill) return { height: paneHeight, camera: fitCamera(box, FRAME_MAX_ZOOM, width, paneHeight, FRAME_PAD), pad: FRAME_PAD, room: null };
     const f = factsMapFrame(box, { width, edge: MAP_EDGE, maxZoom: FRAME_MAX_ZOOM });
-    return { height: f.height, camera: f.camera, pad: f.room.top };
+    return { height: f.height, camera: f.camera, pad: f.room.top, room: f.room };
   }, [box, width, fill, paneHeight]);
   // (T1536 A) each "Along the river" number is named on the map once zoomed in (`INFO_NAMES_FROM`)
   const info = useMemo(() => ({ key, box, stem, reach: view.reach, marks: view.marks, access: null,
@@ -174,12 +176,19 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
   const [failed, setFailed] = useState(false);
   const onError = (e: Error) => { mapError(e); setFailed(true); };
   const lines = Math.ceil(2 * useCappedScale());
+  // (T1506, trial) a window onto the browse map kept under the card (`shell/factsWindow.ts`): this slot draws no map of its own
+  const store = useContext(FactsWindowContext);
+  const slot = useFactsWindowSlot(store, store && !fill && frame?.room && box && view.map
+    ? { key: `stream:${box.join(",")}`, box, maxZoom: FRAME_MAX_ZOOM, room: frame.room, info } : null, frame?.height ?? 0);
   if (!view.map || !frame) return null;
   return (
-    <View testID={testID} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
-      <View accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)} style={fill ? { flex: 1, overflow: "hidden" } : { height: frame.height, overflow: "hidden" }}>
+    <View testID={testID} pointerEvents={slot.on ? "box-none" : undefined} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
+      <View ref={slot.ref} onLayout={slot.on ? slot.onLayout : undefined} pointerEvents={slot.on ? "box-none" : undefined}
+            accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)} style={fill ? { flex: 1, overflow: "hidden" } : { height: frame.height, overflow: "hidden" }}>
+        {!slot.on && (
         <MiniMap at={tiles} palette={palette} theme={theme} camera={frame.camera} height={frame.height} style={fill ? { flex: 1 } : undefined} bare creditsChip
                  zoomControls={fill} view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} lockTo={lock} />
+        )}
         <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={fill} />
         {/* (T1536 A, owner 2026-12-11) the reach line's key is ON the map, behind the Key button (the one key pattern) */}
         {view.reach && (

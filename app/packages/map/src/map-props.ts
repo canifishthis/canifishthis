@@ -425,6 +425,8 @@ export interface MapProps {
      * search moved it. Wins over `bbox`; never refined.
      */
     camera?: Camera | null;
+    /** (T1506) with `camera`: sent at once, no glide (the Facts window's frame and Back's restore; the phone map only) */
+    instant?: boolean;
     /** (T443) Framed no closer than this zoom (below `FIT_MAX_ZOOM`): a water's part (`PART_FIT_MAX_ZOOM`). */
     maxZoom?: number;
   } | null;

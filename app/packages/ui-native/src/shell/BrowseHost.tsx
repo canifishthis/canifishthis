@@ -11,7 +11,7 @@ import type { ReleaseLoader } from "@app/data/release";
 import { folderPage, mapPointTap, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
          mapError, openGauge, gaugeTapOn, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
 import type { Spot } from "@app/data/spots";
-import type { Camera, MapSpots, TileEndpoints } from "@app/map";
+import type { Camera, MapProps, MapSpots, TileEndpoints } from "@app/map";
 import { hiddenLayers, shownLayers } from "@app/map/colours";
 import { MapDayStrip } from "../DayCalendar";
 import { NAV_RAIL } from "../NavRail";
@@ -40,7 +40,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
                              photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
                              offline = null, onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
-                             lookKey, look, railOver = false, cue, tap }: {
+                             lookKey, look, railOver = false, cue, tap, factsWin = null }: {
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
   themeName: ThemeName; onTheme: (t: ThemeName) => void; tiles: TileEndpoints; camera: MutableRefObject<Camera>; onCamera?: (c: Camera) => void;
   insetTop: number; insetBottom: number;
@@ -84,6 +84,11 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   cue: PressCueStore;
   /** (T716) a tap's open, started at the lift and shown at the click (the Shell's, `@app/ui` pressCue.ts `tapAhead`) */
   tap: TapAhead;
+  /**
+   * (T1506, trial) the card's Facts slot is a window onto this map (`shell/factsWindow.ts`): the fit, the marks and the lock it asks
+   * for, while `open`; after it closes, once, the camera this map had (`open: false`). Null: as before.
+   */
+  factsWin?: { open: boolean; fit: NonNullable<MapProps["fit"]>; info: MapProps["info"]; lockTo: MapProps["lockTo"] } | null;
 }) {
   const { route, go, tab, back } = nav;
   const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut,
@@ -108,7 +113,9 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   // (T1189) the Info (runs) map opens a water too, on its Info view (it was a runs sheet): at or above the handover, with the feed drawn
   // (T1189 lane ii) on the Info map's Depth segment no field is drawn (lakes tinted, rivers plain): a tap opens a water at any zoom, as on the Rules map
   const infoDepth = tab === "runs" && mm.modes.lake === "surveyed";
-  const opensWater = () => (tab === "runs" && !infoDepth
+  // (T1506) the window onto this map: a tap, a press and a pan on it open or save nothing (the Facts map's own did nothing)
+  const winOpen = factsWin?.open === true;
+  const opensWater = () => winOpen ? false : (tab === "runs" && !infoDepth
     ? !!col.runsFeed && (camera.current?.zoom ?? HOME.zoom) >= HANDOVER_Z
     : tapOpensWater({ tab, flowParam, zoom: camera.current?.zoom ?? HOME.zoom, handover: HANDOVER_Z, infoDepth }));
   /** the view a tap on this map puts in front: the Info map's tap says Info, the Conditions map's Conditions, the Rules map's Rules */
@@ -116,7 +123,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const where = (lat?: number, lon?: number) => (lat !== undefined && lon !== undefined ? { lat, lon } : null);
   // (T1211) any tap on the map closes the open Map key (`noteMapTap`), then does what a tap does
   const pointTap = mapPointTap(rail, wideSearch ? closeSearch : null);
-  const onMapPoint = useCallback((lat: number, lon: number) => { noteMapTap(); pointTap?.(lat, lon); }, [pointTap]);
+  const onMapPoint = useCallback((lat: number, lon: number) => { if (winOpen) return; noteMapTap(); pointTap?.(lat, lon); }, [pointTap, winOpen]);
   // (T716) and the open starts here, behind the map, while MapLibre waits out a double tap (`tapAhead`)
   const onPressStart = useCallback((_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
     if (PICK_SAVE.waiting()) return;   // (T1540) the map waits for a water to save: nothing opens
@@ -125,7 +132,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     tap.lift(featureId, where(lat, lon), tapView);
   },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `opensWater` reads exactly these
-    [tab, flowParam, tap, regsPrefetch, col.runsFeed, infoDepth]);
+    [tab, flowParam, tap, regsPrefetch, col.runsFeed, infoDepth, winOpen]);
   const onPressGauge = useCallback((station: string) => { regsPrefetch?.stop(); go(openGauge(station as StationId)); }, [go, regsPrefetch]);
   const onPressFeature = useCallback(async (_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
     // (T199, T261) on Info (Runs) a tap answers "which runs, when" for the section — since T1189 on the water's own card, on its
@@ -139,7 +146,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     // (T716) the lift's open shown, or (no lift) opened now — through the one opener either way; nothing
     // opened (overtaken, stale) puts the cue out (`tapAhead`)
     await tap.click(featureId, where(lat, lon), tapView);
-  }, [tab, flowParam, col.runsFeed, regsPrefetch, tap]);
+  }, [tab, flowParam, col.runsFeed, regsPrefetch, tap, winOpen]);
   /** What More's Data block reads (T167: the only place a source's date and freshness are drawn): the release's dates, the pair, the feed's age. */
   const inseasonFetchedAt = useContext(InSeasonContext).data?.feed.fetchedAt ?? null;
   const dataFacts = {
@@ -219,7 +226,9 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // WHERE THE CAMERA IS SENT, one subject at a time: a spot "Show" asked for (the rail forgets it
                      // whenever the route moves), else what search has picked (a water framed, a town flown to), else
                      // a searched water's arrival; closing search sends nothing — the map stays where search moved it (T730)
-                     fit={rail.fly ? { key: rail.fly.key, bbox: rail.fly.bbox }
+                     info={factsWin?.info} lockTo={factsWin?.lockTo}
+                     fit={factsWin && (winOpen || !(rail.fly || (searching && session.focus))) ? factsWin.fit
+                       : rail.fly ? { key: rail.fly.key, bbox: rail.fly.bbox }
                        : searching && session.focus
                          ? { key: session.focus.key, bbox: session.focus.bbox, refine: session.focus.refine }
                          : arrive}
@@ -249,6 +258,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      onRegion={onRegion}
                      developer={menuInfo ? { info: menuInfo, release: loader?.release ?? null } : undefined}
                      onMoved={(at) => {
+                       if (winOpen) return;   // (T1506) the window's camera is the card's, not the reader's: Back restores the reader's
                        camera.current = at;
                        onCamera?.(at);   // (T1264) the web's address keeps it
                        // (T376, T417) the group most on screen, asked at rest by the map's bounds (on Conditions
@@ -284,7 +294,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // it holds the ground (the basemap) alone, never an empty sheet
                      onLayers={onLayers}
                      // press and hold: a provisional pin, and the sheet that asks before anything is made
-                     onLongPress={onSaveSpot ? rail.pressLong : undefined}
+                     onLongPress={onSaveSpot && !winOpen ? rail.pressLong : undefined}
                      // either map's tap opens the ONE water screen (see onPressFeature): only the view in front differs
                      // — except in pick mode, where a tap is the spot's place and nothing else
                      // — and on a WIDE screen while search is open, a click on the map beside the panel closes search
@@ -293,13 +303,13 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      onPressStart={wideSearch ? undefined : onPressStart}
                      // (T173) a fish obstacle mark (drawn only while its Layers switch is on, Map tab only): its sheet,
                      // and no water opens under it
-                     onPressObstacle={wideSearch || tab !== "map" ? undefined : onObstacle}
+                     onPressObstacle={wideSearch || winOpen || tab !== "map" ? undefined : onObstacle}
                      // (T1194) a gauge dot (Conditions tab only; the dots on the Map tab's Temperature choice stay as they were):
                      // that gauge's own screen, asked before the water
-                     onPressGauge={gaugeTapOn({ tab, wideSearch }) ? onPressGauge : undefined}
+                     onPressGauge={gaugeTapOn({ tab, wideSearch }) && !winOpen ? onPressGauge : undefined}
                      // (T166) tidal water, asked last (Map tab only): its sheet
                      // (T292) a sewage lagoon / tailings pond / dump (Map tab only): what it is, never regulations
-                     onPressNotFishing={wideSearch || tab !== "map" ? undefined : onNotFishing}
+                     onPressNotFishing={wideSearch || winOpen || tab !== "map" ? undefined : onNotFishing}
                      // and anywhere off a spot, a tap clears the selected spot's pin (T145, `mapPointTap`)
                      onMapPoint={onMapPoint}
                      onError={mapError} />
