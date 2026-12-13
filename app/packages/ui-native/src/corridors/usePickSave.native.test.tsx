@@ -23,7 +23,6 @@ vi.mock("./useCorridorSave", () => ({
 }));
 
 const NAMES: Record<number, string> = { 2: "Cheekye River", 3: "Mashiter Creek" };
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const frame = (item: string | null, tapSid: number | null, view: "map" | "regs" = "regs", at = { lat: 49.7, lon: -123.1 }) =>
   ({ mode: "water", from: HOME, stack: [{ item, part: null, tapSid, at, view }] }) as unknown as Route;
 const AT = { lat: 49.7, lon: -123.1 };
