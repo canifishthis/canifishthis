@@ -35,3 +35,14 @@ State:
 - Review round DONE: #873 clean (nit: T1552 test literal string, sent to A). #876 T1556: gaugeWaterSections untested on the wrong-water path (CONFIRMED) + no late-async guard in BrowseHost:129-136 (PLAUSIBLE); sent to D, to fix after its iOS job.
 - D's iOS job queued in heavy.sh (log scratchpad/laneD/ios-a.log); coordinator watches it. #874/#875 self-check + gate only (W69).
 Not yet asked: all owner questions (batch once A/B pictures are real-device).
+
+## State 2026-12-13 ~00:00 MST (for the next chat)
+Lanes were spawned from the batch-B chat; worktrees ~/dev/personal/wt-b-{regs,header,facts,map}. Nothing merged. No owner question asked yet.
+- #873 (A, regs): Opus review CLEAN; nit (T1552 test literal string) sent. Owes: full check re-run, real-device shots (T1552, T1551 A + D on Vedder), Q1 PNG with real phone row. Q1 PNG (web): scratchpad/laneA/Q1-sturgeon-licence-line.png.
+- #874 (B, header): owes T1554 redo (content under header; dark shade step; maybe option E new token), real-device A/D + T1558. PNG: scratchpad/T1554-question-web-then-phone.png (to be rebuilt).
+- #875 (C, facts): check green; Android shots done (scratchpad/laneC/fb-*.png, laneC-fb-1-light-{fish,done,rules}.png); iOS run in progress.
+- #876 (D, map): review fixes pushed (c7d549baf), check green (laneD/check8.log). Android+web shots in ~/dev/personal/wt-b-map-proof/. iOS T1553 done (ios-b/). ios-f (gauge) + ios-g (corridor) are the LAST iOS tries; if they fail, Android/web stand and the owner is told. Owes T1556 A/B/C PNG in scratchpad/laneD/, T1548 today shot.
+Owner questions to ask in ONE dialog batch (pictures in chat just before):
+ 1. T1554 shade A/B/C/D(/E).  2. T1551 Q1 sturgeon line A/B/C/D.  3. T1551 Q2 salmon/steelhead stamp lines: A yes (needs Python lines in pipeline/deliver/answers/stamps.py) / B Today.
+ 4. T1550 drop "Who says so" on Gear/Method even though the sheet carries who made each rule, waters, rule titles + exact words? (and the same on other tabs?)  5. T1556 timing: A 0.35 s lit hold / B open at once / C lit, shown on Back.
+After answers: write each into the ticket's ## Owner line, delete the option switches (stampLook.ts, headerLook.ts), then `scripts/before_pr.sh --enqueue` from each PR head (clean). #875 and #876 have no open look question except T1556 timing; they may enqueue once proof is in (T1555/T1557/T1553/T1548 are the owner's named looks).
