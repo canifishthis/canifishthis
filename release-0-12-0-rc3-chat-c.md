@@ -50,3 +50,7 @@ owner checks on his phone).
   scratchpad); returns the owner's rc.3 phone-check list.
 - Review: W69 second review for T1474 (regs), T1478 (deploy config), T1516 (gauges). Then enqueue.
 - T1549 still waits for T1545 (chat A). PR #879 (docs/T1549-owner) holds the owner's T1549 scope.
+- Owner 12-13: "not everything needs second agent review. also we want this all in rc3. we are trying to get this ready
+  for prod". So: second review ONLY for T1474 (angler rules); T1478 and T1516 merge on self-check + gate. rc.3 WAITS for
+  T1549 (full 12-13 scope: background download, notification, free-space bar, Mapbox limits). Only T1474's data rebuild is
+  after rc.3. T1549 owner line committed on PR #879's branch.
