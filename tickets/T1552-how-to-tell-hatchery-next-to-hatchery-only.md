@@ -17,4 +17,4 @@ What to build: the link beside the "Hatchery only" box (same row; wraps under it
 right under the box) with pictures. Both engines (the regs card is shared; web and phone). Press target stays 44 px.
 
 ## Owner
-- [ ] No question asked (his rc.2 ask is built as said); he looks at it in the next build.
+- [ ] 2026-12-13 — T1552: no question asked (his rc.2 ask is built as said); he looks at it in the next build

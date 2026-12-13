@@ -1,10 +1,10 @@
 # T1550 — Gear and Method: drop the "Who says so" link
 
-Status: OPEN — 0.12.1
+Status: DROPPED — 0.12.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1550 | The Gear and Method tabs lose their per-section "Who says so ›" sheet link; the direct link to the synopsis page stays | CLOSED (kept) | feat/T1550-T1552-regs-content | owner 2026-12-13: keep the links; the sheets get better later in T1559 (filed in PR #877); no code change |
+| T1550 | The Gear and Method tabs lose their per-section "Who says so ›" sheet link; the direct link to the synopsis page stays | DROPPED | feat/T1550-T1552-regs-content | owner 2026-12-13: keep the links; the sheets get better later in T1559 (filed in PR #877); no code change |
 
 Source: owner 2026-12-13 ~02:30 UTC (rc.2, internal), verbatim: "in the gear and method tab the link to "who says so" i think
 should be removed since we have the link to the synopsis page directly. for each section the extra page seems pointless".

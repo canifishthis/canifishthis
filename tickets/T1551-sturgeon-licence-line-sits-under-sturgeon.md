@@ -1,6 +1,6 @@
 # T1551 — The White Sturgeon licence line reads as part of Sturgeon; maybe the same for salmon and steelhead
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS — 0.12.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
