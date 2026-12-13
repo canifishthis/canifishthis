@@ -82,3 +82,9 @@ owner checks on his phone).
   (different rule) = the bug. Rework: drop "another gauge" words; map traces sheetLead w/o pick; ship A only.
 - T1474: general cut-at-line would also cut West Road (2.5 of 24.4 km along 5/7A) and Wolverine; owner wants visuals →
   lane drawing t1474-cut-options.png (1 Liard-shape cut / 2 Liard as is in 0.12.0 / 3 cut everywhere). Then ask.
+- T1474 owner 12-13 on t1474-cut-options.png: "Cut everywhere? But we just need to make sure straddling is handled
+  properly. Like when straddling it gets both. A straddle should also have the side channels in the straddling section
+  considered straddled too (like everything between a and b is straddling)". Lane building option 3 + a-b straddle
+  (cut stage), OWNER-RULINGS line, full side build via heavy.sh, picture t1474-after.png. Then Opus review.
+- #883 red = vitest-slow 2/2 hung 30 min in CI; passes locally in 102 s (flake). Rerun + re-enqueued.
+- T1560 lane: map options X/Y (t1560-map-options.png) + A in phone and web app; then ask owner.
