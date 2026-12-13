@@ -53,6 +53,7 @@ import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
 import { corridorRingsPanIos } from './scenarios-ios/corridor-rings-pan.mjs';
 import { mapBottomIos } from './scenarios-ios/map-bottom.mjs';
 import { storeShotsIos } from './scenarios-ios/store-shots.mjs';
+import { t15531556Ios } from './scenarios-ios/t1553-1556-1548.mjs';
 
 process.env.TESTBED_PLATFORM = 'ios';
 const HERE = path.dirname(new URL(import.meta.url).pathname);
@@ -186,6 +187,7 @@ const SCENARIOS = [
   creditsLineIos,
   scaleTopIos,
   storeShotsIos,
+  t15531556Ios,
   creditsSmallIos,
   l2PicksIos,
   { id: 'first-open', title: 'Install / first open: the app starts against staging and reaches the map',

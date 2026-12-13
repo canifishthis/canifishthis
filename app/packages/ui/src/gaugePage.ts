@@ -88,3 +88,14 @@ export async function gaugeWaterSections(loader: ReleaseLoader | null, source: P
   const item = ownWaterOf(await readGaugePage(loader, station));
   return item === null ? [] : (await source.water(item as ItemId))?.sections ?? [];
 }
+
+/**
+ * (T1556) THE LATEST TAP WINS: a gauge tap reads the release before it lights and opens, so a water tapped in that gap must win. `begin`
+ * numbers a gauge tap; any other tap (`cancel`) or a newer gauge tap makes the older one stale, and a stale answer is dropped (`live`).
+ */
+export class LatestTap {
+  private n = 0;
+  begin(): number { return ++this.n; }
+  cancel(): void { this.n++; }
+  live(token: number): boolean { return token === this.n; }
+}

@@ -4,12 +4,12 @@
  */
 import { PICK_SAVE } from "../corridors/pickWait";
 import { dayLabel, reportFailure, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
-import { useCallback, useContext, type MutableRefObject } from "react";
+import { useCallback, useContext, useMemo, type MutableRefObject } from "react";
 import { Platform, View } from "react-native";
 import { openProbe, type StationId, type WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { folderPage, mapPointTap, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
-         mapError, openGauge, gaugeTapOn, gaugeWaterSections, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
+         mapError, openGauge, gaugeTapOn, gaugeWaterSections, LatestTap, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
 import type { Spot } from "@app/data/spots";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
 import { hiddenLayers, shownLayers } from "@app/map/colours";
@@ -117,10 +117,13 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   // (T1211) any tap on the map closes the open Map key (`noteMapTap`), then does what a tap does
   const pointTap = mapPointTap(rail, wideSearch ? closeSearch : null);
   const onMapPoint = useCallback((lat: number, lon: number) => { noteMapTap(); pointTap?.(lat, lon); }, [pointTap]);
+  // (T1556) the latest tap wins: a water tapped while a gauge tap reads the release drops the gauge's late answer
+  const gaugeTap = useMemo(() => new LatestTap(), []);
   // (T716) and the open starts here, behind the map, while MapLibre waits out a double tap (`tapAhead`)
   const onPressStart = useCallback((_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
     if (PICK_SAVE.waiting()) return;   // (T1540) the map waits for a water to save: nothing opens
     if (!opensWater()) return;
+    gaugeTap.cancel();
     regsPrefetch?.stop();
     tap.lift(featureId, where(lat, lon), tapView);
   },
@@ -130,16 +133,20 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   // not found (or a failed read, reported) lights nothing and the page opens all the same
   const onPressGauge = useCallback((station: string) => {
     regsPrefetch?.stop();
-    const open = () => go(openGauge(station as StationId));
-    void gaugeWaterSections(loader, source, station).then((ids) => { const wait = cue.lightWater(ids as readonly SectionKey[]); if (wait > 0) setTimeout(open, wait); else open(); },
-                                                           (e) => { reportFailure(e); open(); });
-  }, [go, regsPrefetch, loader, source, cue]);
+    const token = gaugeTap.begin();   // a water tapped before the read returns makes this answer stale: dropped, no light, no page
+    const open = () => { if (gaugeTap.live(token)) go(openGauge(station as StationId)); };
+    void gaugeWaterSections(loader, source, station).then((ids) => {
+      if (!gaugeTap.live(token)) return;
+      const wait = cue.lightWater(ids as readonly SectionKey[]); if (wait > 0) setTimeout(open, wait); else open();
+    }, (e) => { reportFailure(e); open(); });
+  }, [go, regsPrefetch, loader, source, cue, gaugeTap]);
   const onPressFeature = useCallback(async (_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
     // (T199, T261) on Info (Runs) a tap answers "which runs, when" for the section — since T1189 on the water's own card, on its
     // Info view; below the handover it is the watershed groups, where nothing is tapped (as on Conditions)
     if (!opensWater()) return;
     // (T1540) the water to save, picked on the map: only where a tap opens a water (a section, at or above the handover)
     if (PICK_SAVE.tap(Number(featureId))) return;
+    gaugeTap.cancel();
     // The tile's feature id IS the section handle — converted, not cast (see noteVisible).
     openProbe.start(`sid ${featureId}`);
     regsPrefetch?.stop();
