@@ -1,10 +1,10 @@
 # T1506 — A lake's depth chart on Facts opens fast, and the page does not jump when it arrives
 
-Status: OPEN — 0.12.1
+Status: PARTIAL — 0.12.1; the window is built as the phone's one path (2026-12-13); left (Claude): the owner checks it on his phone, then the no-shift capture
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1506 | Depth mode → tap a charted lake: the chart shows soon, the Facts page keeps its layout while it loads | OPEN | — | step 2 (a warm engine at start, or a target with the owner); the no-shift capture |
+| T1506 | Depth mode → tap a charted lake: the chart shows soon, the Facts page keeps its layout while it loads | PARTIAL | window built 12-13 | the owner checks the window on his phone; the no-shift capture; a cold first open with no browse map behind the card is still slow |
 
 Source: owner 2026-12-09 (0.12.0 Play internal, versionCode 52), verbatim: "If in depth mode and you click a lap
 with a chart the facts page opens quick but then the chart shows up WAY later and it feels jank everything moves
@@ -58,4 +58,25 @@ SECOND Mapbox view made cold (~1.4 s) while the browse map stays mounted hidden 
 Read (lane, 12-13): re-parenting the browse map has given black/grey surfaces before; a kept-alive second view still costs memory.
 Plan: a trial where the pinned slot shows the browse map itself (no second view on phone; web unchanged), measured: open time and
 memory (dumpsys meminfo) before/after; the pick goes to the owner with pictures.
+
+Owner 2026-12-13 ~01:05 (asked by dialog with the Cultus Lake Facts shots, switch off vs on, and this n1_pixel_b table, median ms
+from the tap to the Facts map idle, 3 cycles: first open 4278 off / 3868 on; second open 4176 off / 1174 on; memory with the card
+open 520 MB off / 472 MB on; on, the map credits show as an "i" button), verbatim: "A: ship the window (Recommended)". Next: the
+window is the phone's only Facts-map path (the `EXPO_PUBLIC_T1506_REUSE` switch and the phone's second Facts map go); web unchanged.
+
+Built 2026-12-13 (owner: "A: ship the window"). The window is now the phone's only Facts-map path when a card opens over the kept browse
+map. The `EXPO_PUBLIC_T1506_REUSE` switch and its `reuseFlag` files are gone; one small native/web pair (`factsWindowOn`) says the phone
+has the window and the web does not. Web (MapLibre) is unchanged. When there is no kept browse map behind the card (a card opened from
+a search on a list tab, a link, a saved list, or a gauge page), the Shell offers no window and the card draws its own small map as
+before, so it still shows a Facts map; that case is the slow first draw (about 4 s cold) and has no change yet. The "i" button for the
+credits shows in the window as shown to the owner. The test-bed marks stay; the `facts-window` scenario has one mode now, and an iPhone twin
+`facts-window-ios` was added. Proof: see the lane report for this build (Pixel and iPhone shots, timings).
+
+Review round 2026-12-13: (1) Back's restore is held: the browse map re-fits whenever its fit key changes, so once the window ended the shell's
+own subject (a fly, a search pick, the arrival) took over and re-fitted to the old box, and the 3 s clear did it again. `nextRestoreHold`
+keeps the restore as the fit until the shell's subject changes; tests for a Back after a search or a fly and for the 3 s clear. The
+`facts-window` scenario checks that the map after Back is the one before the tap. (2) The reader's camera is saved when the slot asks, not
+in the async measure. (3) Pitch and bearing: the browse map is north up with no tilt (rotate and tilt are off), so lon, lat and zoom are
+the whole camera. (4) The page turns see-through from the slot's own `on` (`claim`). (5) The slot's top edge is measured when it lays
+out; the slot is pinned above the scroll, so it only moves when the layout does. Not re-measured otherwise.
 
