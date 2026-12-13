@@ -1,6 +1,6 @@
 """T1474: cut the BOUNDARY WATERS FIXTURE — the owner's named waters on a region line, from the real geometry.
 
-    .venv/bin/python -m pipeline.tools.audit.boundary_waters_fixture --atlas data/generated/atlas/full \
+    .venv/bin/python -m pipeline.tools.audit.boundary_waters_fixture --atlas <the atlas build dir> \
         --out pipeline/tests/fixtures/t1474_boundary_waters.json
 
 Each case is one or more stream pieces (blue line + measure range, as the atlas cut them) drawn from the FWA source by
@@ -74,9 +74,12 @@ def main(argv=None) -> None:
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--atlas", type=Path, required=True)
-    ap.add_argument("--fwa", type=Path, default=Path("data/source/fwa/fwa.gpkg"))
+    ap.add_argument("--fwa", type=Path, default=None, help="the FWA gpkg (default: SOURCE.fwa)")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
+    if a.fwa is None:
+        from pipeline.common.curated import SOURCE
+        a.fwa = Path(SOURCE.fwa)
     areas = pyogrio.read_dataframe(str(a.atlas / "area_catalog.gpkg"), layer="areas",
                                    where="area_id LIKE 'area:region:%' OR area_id LIKE 'area:mu_group:%'")
     regions = {r.area_id: r.geometry for r in areas.itertuples()}
