@@ -189,6 +189,22 @@ describe("(T810 O) the links and the presses", { timeout: 30_000 }, () => {
     expect(screen.getAllByTestId("trout-elsewhere-line").map((e) => e.textContent)).toEqual([MIXED[0]]);
   });
 
+  it("(T1552) the hatchery link sits in the strip of the box that holds the Hatchery only label, beside it; above the table only where no box has a label", () => {
+    let beside = 0;
+    for (const c of CASES) {
+      const t = vmOf(c);
+      if (!t.hatchLink) continue;
+      mount(t);
+      const labelled = t.boxes.some((b) => b.kind === "keep" && !!b.label);
+      const link = screen.getByTestId("trout-hatch");
+      expect([link.textContent, !!link.closest("[data-testid='box-strip']"), !!link.closest("[data-testid='trout-kline']")], c.name)
+        .toEqual([t.hatchLink, labelled, !labelled]);
+      if (labelled) { beside++; expect(link.parentElement!.contains(screen.getAllByTestId("keep-label")[0]!), c.name).toBe(true); }
+      cleanup();
+    }
+    expect(beside).toBeGreaterThan(0);
+  });
+
   it("every press reaches 44 × 44: the links, each row's picture and each row (T1031: two presses, one sheet)", () => {
     mount(byName("fraser-r2-mission-jul15"));
     const picOf = (id: string) => screen.getByTestId(id).closest<HTMLElement>("[data-testid='keep-row:id']")!;

@@ -4,7 +4,7 @@ Status: OPEN — 0.12.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1551 | The licence line under White sturgeon sits visibly under that fish (inset or tied to it); ask whether salmon and steelhead get their licence line the same way | OPEN | — | proposal (AGENTS 34d): options built in the app, web first; owner picks |
+| T1551 | The licence line under White sturgeon sits visibly under that fish (inset or tied to it); ask whether salmon and steelhead get their licence line the same way | OPEN | feat/T1550-T1552-regs-content | Q1 options A-D built behind `globalThis.__STAMP_LOOK` (A ships meanwhile), pictures made; Q2 not built (see below); owner picks |
 
 Source: owner 2026-12-13 ~02:50 UTC (rc.2, internal), verbatim: "the text under white sturgeon for the license should be maybe
 inset a little bit or just made to look like it is under sturgeon better. also similar we should have license text show up for
@@ -20,3 +20,12 @@ Two questions for the owner, each with options BUILT in the app and shot (web fi
 2. ("im not sure") salmon and steelhead: show their licence/stamp line the same way (Salmon Conservation Surcharge Stamp;
    Steelhead Conservation Surcharge Stamp, where they apply) — A yes, the same look as the sturgeon pick; B no, Today. The
    stamp facts come from the synopsis licences page only (no invented rule; ask before adding content).
+
+## Q2 facts (checked 2026-12-12)
+
+The stamp facts exist as licence documents in the licence answer (`salmon_stamp`: needed to keep salmon, p.7 licences page; `steelhead_stamp`:
+needed to fish for steelhead, even to release them), and `pipeline/deliver/answers/stamps.py` already turns them into "You need <document ›>
+<when>" lines on a group tree's kind, a released not-kept line and an Other fish row (that is the sturgeon line; a released steelhead on a
+group card shows its own, e.g. the Anderson River). The Keep tab's Salmon fold and the trout table's Steelhead row (built outside `stamps.py`)
+carry no such line, so "A yes" needs Python to emit them (and the owner's word for the line), not an app-side sentence: NOT built; default Q2 = B (Today).
+Proposal scaffolding to delete once he picks: `ui-native/src/regs/stampLook.ts` and the `look` branch in `KeepBlocks.tsx` (`SpeciesRows`).

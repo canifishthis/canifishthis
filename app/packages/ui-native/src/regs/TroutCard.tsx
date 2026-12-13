@@ -44,10 +44,12 @@ function rowOf(r: TroutRowVM, actions: KeepActions, images: FishImages | undefin
   };
 }
 
-function Box({ b, i, palette, actions, images }: { b: TroutBoxVM; i: number; palette: Palette; actions: KeepActions; images?: FishImages }) {
+function Box({ b, i, palette, actions, images, hatch = null }: { b: TroutBoxVM; i: number; palette: Palette; actions: KeepActions; images?: FishImages;
+  /** (T1552) the "How to tell a hatchery fish ›" link, when it is drawn beside this box's label */
+  hatch?: string | null }) {
   const rows = b.rows.map((r) => rowOf(r, actions, images));
   if (b.kind === "keep")
-    return <KeepBox testID={`trout-box:${i}`} head={b.head} label={b.label} strip={b.strip} possession={b.possession} tag={b.tag} date={b.date} rows={rows}
+    return <KeepBox testID={`trout-box:${i}`} head={b.head} label={b.label} aside={b.label && hatch ? { text: hatch, testID: "trout-hatch", onPress: () => actions.onSheet(OPEN.hatch) } : null} strip={b.strip} possession={b.possession} tag={b.tag} date={b.date} rows={rows}
                     bands={b.bands} inner={b.inner} palette={palette} />;
   return <ShutGroup testID={`trout-${b.kind}`} kind={b.kind} head={b.head} date={b.date} rows={rows} palette={palette} />;
 }
@@ -64,6 +66,10 @@ export function TroutCard({ t, palette, actions, images, kicker = false, todayAt
   useWindowDimensions();
   const big = (PixelRatio.getFontScale() || 1) >= BIG_AT;
   const [away, setAway] = useState(false);
+  // (T1552, owner 2026-12-13: "next to the boxed in Hatchery Only") the hatchery link sits beside the first box's label; a table with
+  // no labelled keep box keeps it above the table, as before
+  const labelled = t.boxes.findIndex((b) => b.kind === "keep" && !!b.label);
+  const hatchBeside = !!t.hatchLink && labelled >= 0;
   /** a navigation link: accent words, a 44 px press; `expanded` set: it unfolds lines in place (aria-expanded) */
   const link =(text: string, testID: string, onPress: () => void, expanded?: boolean) => (
     <RegsPress testID={testID} accessibilityRole="button" {...(expanded !== undefined ? { "aria-expanded": expanded } : {})} onPress={onPress} box={PRESS}
@@ -73,10 +79,10 @@ export function TroutCard({ t, palette, actions, images, kicker = false, todayAt
   );
   return (
     <View testID="keep-trout" style={{ paddingHorizontal: GUTTER, paddingTop: 4, paddingBottom: 8 }}>
-      {(kicker || t.hatchLink) && (
+      {(kicker || (t.hatchLink && !hatchBeside)) && (
         <View testID="trout-kline" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 12 }}>
           {kicker ? <Text testID="kicker:trout" accessibilityRole="header" style={[TYPE.kicker, { color: palette.sub }]}>{t.fold.name}</Text> : <View />}
-          {t.hatchLink && link(t.hatchLink, "trout-hatch", () => actions.onSheet(OPEN.hatch))}
+          {t.hatchLink && !hatchBeside && link(t.hatchLink, "trout-hatch", () => actions.onSheet(OPEN.hatch))}
         </View>
       )}
       <Text selectable testID="trout-top" style={[big ? TYPE.lead : TYPE.screen, { color: palette.ink, marginTop: 4 }]}>{t.top.lead}</Text>
@@ -85,7 +91,7 @@ export function TroutCard({ t, palette, actions, images, kicker = false, todayAt
       {t.top.date && <Text selectable testID="trout-top-date" style={[TYPE.meta, { color: palette.sub, marginTop: 2 }]}>{t.top.date}</Text>}
       {t.card && <Text selectable testID="trout-card-line" style={[TYPE.meta, { color: palette.sub, marginTop: 4 }]}>{t.card}</Text>}
       <View testID="trout-boxes" style={{ marginTop: 4 }}>
-        {t.boxes.map((b, i) => <Box key={i} b={b} i={i} palette={palette} actions={actions} images={images} />)}
+        {t.boxes.map((b, i) => <Box key={i} b={b} i={i} palette={palette} actions={actions} images={images} hatch={hatchBeside && i === labelled ? t.hatchLink : null} />)}
       </View>
       {t.together && <Text selectable testID="trout-together" style={[TYPE.regsBodyBold, { color: palette.ink, marginTop: 10 }]}>{t.together.text}</Text>}
       {t.year && <TroutYearBar year={t.year} palette={palette} todayAt={todayAt} months={months} />}
