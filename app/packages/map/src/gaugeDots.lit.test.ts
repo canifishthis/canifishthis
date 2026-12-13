@@ -11,7 +11,8 @@ describe("(T1556) the lit gauge dot", () => {
     expect(layers[1]?.source).toBe("gauges");
   });
   it("it draws only the feature carrying lit: true, an open ring in the selection ink, wider than the dot", () => {
-    const ring = layers[1]!;
+    const ring = layers.find((l) => l.id === "gauge-dot-lit");
+    if (!ring) throw new Error("no gauge-dot-lit layer");
     expect(JSON.stringify(ring.filter)).toContain('["==",["get","lit"],true]');
     expect(ring.paint["circle-stroke-color"]).toBe(resolveTheme("light")["color.highlight"]);
     expect(ring.paint["circle-opacity"]).toBe(0);                     // an open ring: no fill
