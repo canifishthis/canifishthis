@@ -180,7 +180,7 @@ describe("a gauge's name (T1560)", () => {
     expect(l.minzoom).toBe(TRACE_NAME_MINZOOM);
     expect(l.filter).toEqual(["all", ["==", ["get", "kind"], "gauge"], ["has", "name"]]);
     expect((l.layout as Record<string, unknown>)["text-field"]).toEqual(["get", "name"]);
-    expect(pinCollection([{ lat: 49, lon: -122, kind: "gauge", tone: "#000", label: "62%", rank: 0, share: 0.62, name: "Fraser River at Hope" }])
+    expect(pinCollection([{ lat: 49, lon: -122, kind: "gauge", tone: "tone", label: "62%", rank: 0, share: 0.62, name: "Fraser River at Hope" }])
       .features[0]!.properties.name).toBe("Fraser River at Hope");
   });
 });
