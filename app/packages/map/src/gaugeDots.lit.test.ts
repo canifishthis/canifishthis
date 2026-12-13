@@ -8,10 +8,10 @@ describe("(T1556) the lit gauge dot", () => {
   const ids = layers.map((l) => l.id);
   it("a ring layer sits between the dot and its label, on the gauges source", () => {
     expect(ids).toEqual(["gauge-dot", "gauge-dot-lit", "gauge-label"]);
-    expect(layers[1].source).toBe("gauges");
+    expect(layers[1]?.source).toBe("gauges");
   });
   it("it draws only the feature carrying lit: true, an open ring in the selection ink, wider than the dot", () => {
-    const ring = layers[1];
+    const ring = layers[1]!;
     expect(JSON.stringify(ring.filter)).toContain('["==",["get","lit"],true]');
     expect(ring.paint["circle-stroke-color"]).toBe(resolveTheme("light")["color.highlight"]);
     expect(ring.paint["circle-opacity"]).toBe(0);                     // an open ring: no fill
