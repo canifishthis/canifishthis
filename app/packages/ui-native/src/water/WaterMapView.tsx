@@ -30,6 +30,7 @@ import { useHeldStep } from "../heldMap";
 import { useCorridorSave } from "../corridors/useCorridorSave";
 import { PICK_SAVE } from "../corridors/pickWait";
 import { reachBox, useReachGroup } from "@app/ui/reachMap";
+import { useReachLine } from "./useReachLine";
 import { useTestbedFlag } from "../testbedFlag";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
@@ -60,6 +61,11 @@ const NAME = { ...TYPE.name, fontSize: 19, lineHeight: 23, marginTop: 2 };
 
 /** (T1545) the half-width, metres, of the frame round the tap on an unnamed reach's Map tab (about the stretch the save window reads) */
 const UNNAMED_FRAME_M = 1000;
+/** (T1545) the box with a sixth of it added on each side, so the lit line is never at the map's edge or under its buttons */
+const padBox = (b: readonly [number, number, number, number]): [number, number, number, number] => {
+  const x = (b[2] - b[0]) / 6 || 0.0005, y = (b[3] - b[1]) / 6 || 0.0005;
+  return [b[0] - x, b[1] - y, b[2] + x, b[3] + y];
+};
 /** (T1545) a part is framed no closer than z12 (`PART_FIT_MAX_ZOOM`); the device log shows the unnamed Map tab's camera sat at z12 with nothing lit, so its frame may go closer (z14) */
 const UNNAMED_FIT_MAX_ZOOM = 14;
 
@@ -178,6 +184,8 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
     ? { item: item ?? dv.regs.item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, box: dv.wholeBounds,
         selected: dv.selected, partBox: dv.partBox, lowBox: dv.lowBox, upBox: dv.upBox, mouth: dv.mouthAt, at: map.at, ...(item === null ? { tight: true } : {}) } : null, [dv, item, kept, map.at]);
   const save = useCorridorSave(corridorWater, palette);
+  // (T1545) a phone's unnamed reach: its own line, read as the save window reads it, drawn lit and framed (the web reads none)
+  const reachLine = useReachLine(item === null && !!dv && !kept, dv?.fitKey ?? "", map.at, dv?.selected ?? [], dv?.wholeBounds ?? null);
   const held = useHeldStep() !== null;   // (T1537) a held map has no download button
 
   const mapPane = (
@@ -187,6 +195,7 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
                    highlight={save.lit ?? dv?.selected ?? []}
                    // (T1411, pick A) and the stretch is drawn on the river, its two rings dragged along it
                    stretch={save.stretch}
+                   litLine={reachLine?.lines}
                    inSeason={d.inSeason}
                    water={dv?.water ?? []}
                    // (T175) the whole water's line at every zoom, and it opens no further out than its first zoom
@@ -212,6 +221,7 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
                                                                refine: false, maxZoom: PART_FIT_MAX_ZOOM }
                      // (T1545) an unnamed reach is framed round the tap, not on its whole span: a section can run for tens of km and the
                      // frame then opened at z8, where its line is not in the tiles (device log); the window frames the stretch it reads
+                     : dv && reachLine ? { key: `${dv.fitKey}:line`, bbox: padBox(reachLine.frame), refine: false, maxZoom: UNNAMED_FIT_MAX_ZOOM }
                      : dv ? { key: dv.fitKey, bbox: item === null && at ? reachBox(at, UNNAMED_FRAME_M) : dv.bounds, refine: false,
                          maxZoom: item === null ? UNNAMED_FIT_MAX_ZOOM : PART_FIT_MAX_ZOOM }
                      : dt ? { key: dt.fitKey, bbox: dt.bounds, refine: false, maxZoom: PART_FIT_MAX_ZOOM } : null}

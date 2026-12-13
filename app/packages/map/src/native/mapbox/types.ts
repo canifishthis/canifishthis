@@ -136,6 +136,8 @@ export interface MapboxViewProps {
           access: { data: unknown; layers: Layers; cluster: ClusterOptions; source: RefObject<ClusterSource | null> } };
   /** (T1411) the stretch of a river being chosen to save (`../corridorStretch.ts`): its own source, on top; null: none */
   stretch?: { data: unknown; layers: Layers } | null;
+  /** (T1545) an unnamed reach's own line (`../litLine.ts`): its own source, under the stretch; null: none */
+  lit?: { data: unknown; layers: Layers } | null;
 }
 
 /** A clustered source's handle: the zoom at which a cluster splits (the binding's `GeoJSONSourceRef`). */

@@ -378,6 +378,12 @@ export interface MapProps {
    */
   stretch?: MapStretch | null;
   /**
+   * (T1545) AN UNNAMED REACH'S OWN LINE, a phone's only: the tiles carry no line the style lights for an unnamed stream, so
+   * the screen hands the map the geometry it read (the save window's `growingRead`) and the map draws it as the highlight
+   * (`native/litLine.ts`: `color.highlight`, `width.stream.highlight`). The web draws none. Absent or null: none.
+   */
+  litLine?: readonly (readonly (readonly [number, number])[])[] | null;
+  /**
    * (T151) How `highlight` is marked (`SelectionCue`): "outline" (default — the browse map's tapped or searched water,
    * cased and floored wider) or "dim" (a water's Map view: the part at the same width as the rest, the rest dimmed).
    */

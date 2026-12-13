@@ -70,6 +70,7 @@ import { useLive, type Handlers } from "./live";
 import { MapOverlays } from "./MapOverlays";
 import { StretchRings } from "./StretchRings";
 import { stretchLayers, stretchShape } from "./corridorStretch";
+import { litLayers, litShape } from "./litLine";
 import { useMapRefs } from "./mapbox/handle";
 import { mapboxTiles } from "./mapbox/tiles";
 import type { AtlasHandle, RegionEvent } from "./mapbox/types";
@@ -111,7 +112,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
                       onVisible, onDepthFine, pins, bare, creditsChip, cornerButton, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, veil, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
-                      onRegion: _noPrefetch, insetTop = 0, cornerHeight, creditsBottom = 0, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch }: MapProps) {
+                      onRegion: _noPrefetch, insetTop = 0, cornerHeight, creditsBottom = 0, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch, litLine }: MapProps) {
   // (T1446) the atlas's key map in force BEFORE any effect reads or writes a feature (`tile-keys.ts`, the one boundary)
   setTileKeys(at.keys);
   // `onRegion` is accepted and never called: it feeds the WEB's prefetch, and a phone holds the release installed.
@@ -275,6 +276,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const stretchLook = useMemo(() => stretchLayers(theme), [theme]);
   const stretchDrawn = useMemo(() => stretch ? { data: stretchShape(stretch.draw), layers: stretchLook } : null,
     [stretch?.draw, stretchLook]);  // eslint-disable-line react-hooks/exhaustive-deps
+  // (T1545) an unnamed reach's own line, in the highlight's tokens
+  const litLook = useMemo(() => litLayers(theme), [theme]);
+  const litDrawn = useMemo(() => litLine && litLine.length ? { data: litShape(litLine), layers: litLook } : null, [litLine, litLook]);
   return (
     <>
       <MapboxView
@@ -328,6 +332,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
                 numbers: { data: infoLines.numbers, layers: infoLook.numbers, cluster: NUMBER_CLUSTER, source: numberSource },
                 access: { data: infoAccess, layers: infoLook.access, cluster: ACCESS_CLUSTER, source: accessSource } }}
         stretch={stretchDrawn}
+        lit={litDrawn}
       />
       <MapOverlays live={live} renderer={renderer} spots={spots} spotsSaid={spotsSaid} marks={marks} onPressMark={onPressMark}
                    zoomControls={zoomControls} insetTop={insetTop} furniture={furniture} callout={callout} />

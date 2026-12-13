@@ -26,7 +26,7 @@ import type { Palette } from "./theme";
 export function MapScreen({ at, palette, theme, view, modes, groups, hide, show, camera,
                             onLayers, onLongPress, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onMoved, onMapPoint,
                             highlight, inSeason, marker, pins, status, standing, lakes, salmon, method, issue, halves, runs, gauges, onVisible, onDepthFine, onError,
-                            fit, basemap, onImageryError, corridors, stretch, water, waterLine, selection, focus, near, marks, onPressMark, spots,
+                            fit, basemap, onImageryError, corridors, stretch, litLine, water, waterLine, selection, focus, near, marks, onPressMark, spots,
                             insetTop = 0, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, corner, cornerButton, me = null, developer, onDrawn, lookKey, onLookDrawn, compact = false }: {
   at: TileEndpoints; palette: Palette; theme: string; view: string;
   /** (T1537) a small map (the water page's Map view): while the map is held it says only "paused" (`PausedMap` `compact`) */
@@ -106,6 +106,8 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   corridors?: MapProps["corridors"];
   /** (T1411) the stretch of a river being chosen to save, its rings dragged on the map — see MapProps.stretch. */
   stretch?: MapProps["stretch"];
+  /** (T1545) an unnamed reach's own line, a phone's only — see MapProps.litLine. */
+  litLine?: MapProps["litLine"];
   /** An imagery tile failed (satellite is online-only) — see MapProps.onImageryError. */
   onImageryError?: MapProps["onImageryError"];
   /** (T48) Marked points with their own colour — a searched town's pin, in the town's colour. See MapProps.pins. */
@@ -155,7 +157,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
            highlight={highlight} inSeason={inSeason} pins={pins} spots={spots} insetTop={insetTop} cornerHeight={cornerHeight} cornerButton={cornerButton} insetBottom={insetBottom} creditsBottom={creditsBottom} insetLeft={insetLeft}
            zoomButtons={zoomButtons} onOpenLink={openLink} useBackLayer={useBackLayer} modalBack={ModalBack} water={water} waterLine={waterLine} selection={selection} focus={focus} near={near} marks={marks} onPressMark={onPressMark} marker={marker} status={status} standing={standing} lakes={lakes} salmon={salmon} method={method} issue={issue} halves={halves} runs={runs}
            gauges={gauges}
-           onVisible={onVisible} onDepthFine={onDepthFine} onError={onError ?? mapError} fit={fit} basemap={basemap} onImageryError={onImageryError} corridors={corridors} stretch={stretch}
+           onVisible={onVisible} onDepthFine={onDepthFine} onError={onError ?? mapError} fit={fit} basemap={basemap} onImageryError={onImageryError} corridors={corridors} stretch={stretch} litLine={litLine}
            onRegion={onRegion} onDrawn={onDrawn} lookKey={lookKey} onLookDrawn={onLookDrawn} onOpenLab={LAB_ON && developer ? () => setDevOpen(true) : undefined} />}
       {LAB_ON && developer && (
         <DeveloperModal open={devOpen} theme={theme} palette={palette} info={developer.info} release={developer.release}
