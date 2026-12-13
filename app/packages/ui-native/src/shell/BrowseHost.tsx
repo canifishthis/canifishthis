@@ -4,7 +4,7 @@
  */
 import { PICK_SAVE } from "../corridors/pickWait";
 import { dayLabel, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
-import { useCallback, useContext, type MutableRefObject } from "react";
+import { useCallback, useContext, useRef, type MutableRefObject } from "react";
 import { Platform, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
@@ -26,7 +26,7 @@ import { part } from "../part";
 // (`@app/map`): MapScreen's own few KiB are too, so a start on the map no longer waits for the later chunk — that chunk
 // (the Regulations page since T910, More, Spots, Conditions…) then comes once the line is quiet and the browser idle
 import { MapScreen } from "../MapScreen";
-import type { FactsWindowState } from "./useFactsWindow";
+import { nextRestoreHold, type FactsWindowState, type RestoreHold } from "./useFactsWindow";
 import { noteMapTap } from "./MapKey";
 
 // (T282) loaded later on the web (`part`): not on the first screen's path
@@ -116,6 +116,17 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const infoDepth = tab === "runs" && mm.modes.lake === "surveyed";
   // (T1506) the window onto this map: a tap, a press and a pan on it open or save nothing (the Facts map's own did nothing)
   const winOpen = factsWin?.open === true;
+  // WHERE THE CAMERA IS SENT, one subject at a time: the window's frame while it stands; then Back's restore, HELD until the shell's own subject
+  // changes (a new fly or search pick or arrival): the map re-fits whenever the fit's key differs from the last one sent, so dropping to the
+  // shell's `rail.fly` / `arrive` (its key unchanged since before the card) would send the map back to the old box, and so would the restore
+  // going out after its 3 s (T1506)
+  const shellFit = rail.fly ? { key: rail.fly.key, bbox: rail.fly.bbox }
+    : searching && session.focus ? { key: session.focus.key, bbox: session.focus.bbox, refine: session.focus.refine }
+    : arrive;
+  const shellKey = shellFit?.key ?? null;
+  const restored = useRef<RestoreHold | null>(null);
+  restored.current = nextRestoreHold(restored.current, { winOpen, win: factsWin ?? null, shellKey });
+  const fit = winOpen && factsWin ? factsWin.fit : restored.current ? restored.current.fit : shellFit;
   const opensWater = () => winOpen ? false : (tab === "runs" && !infoDepth
     ? !!col.runsFeed && (camera.current?.zoom ?? HOME.zoom) >= HANDOVER_Z
     : tapOpensWater({ tab, flowParam, zoom: camera.current?.zoom ?? HOME.zoom, handover: HANDOVER_Z, infoDepth }));
@@ -228,11 +239,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // whenever the route moves), else what search has picked (a water framed, a town flown to), else
                      // a searched water's arrival; closing search sends nothing — the map stays where search moved it (T730)
                      info={factsWin?.info} lockTo={factsWin?.lockTo}
-                     fit={factsWin && (winOpen || !(rail.fly || (searching && session.focus))) ? factsWin.fit
-                       : rail.fly ? { key: rail.fly.key, bbox: rail.fly.bbox }
-                       : searching && session.focus
-                         ? { key: session.focus.key, bbox: session.focus.bbox, refine: session.focus.refine }
-                         : arrive}
+                     fit={fit}
                      // WHAT SEARCH LIGHTS, whole, while search is open — on either map; closed, nothing (the Conditions
                      // view lights a gauge's route with the same feature-state and must not inherit a search)
                      // (T716) and closed, the section a tap is opening (the tap's cue), else nothing

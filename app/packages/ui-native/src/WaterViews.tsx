@@ -39,7 +39,7 @@ import { FishSeenSection } from "./info/FishSeen";
 import { MoreAboutFold } from "./info/MoreAbout";
 import { RunsTableView } from "./info/RunsTable";
 import { StreamMapCard, StreamPinnedMap } from "./info/StreamMapCard";
-import { FactsWindowContext } from "./shell/factsWindow";
+import { useFactsWindowClaimed } from "./shell/factsWindow";
 import { Text } from "./Text";
 import { TYPE } from "./type";
 import type { FishImages } from "./regs/types";
@@ -338,7 +338,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const pinMap = depthMap || streamPinMap || mapSpace;
   // (T1506) a window onto the browse map under the card is offered and this page's map slot is on a phone: the slot is see-through
   // and the facts' scroll below it has its own ground (the frame lays none)
-  const windowed = !!useContext(FactsWindowContext) && !!pinMap && !splitMap && !mapSpace;
+  const windowed = useFactsWindowClaimed();   // the slot's own `on` (a lake's, or a stream's), not a guess from the store, the pin map and the split
   // in the split the text column is the gutter's (as the Map tab's bar): no inset of the view's own
   const Inset = splitMap ? View : WaterInset;
   // (T1535) test bed only: each step of this Facts open, once per mount, as it is first true

@@ -15,7 +15,8 @@ import { makeFixtureSource } from "@app/data/fixture";
 import { LayoutWidthContext } from "@app/ui";
 import { LIGHT } from "./theme";
 import { FactsWindowContext, factsWindowStore } from "./shell/factsWindow";
-import { useFactsWindow } from "./shell/useFactsWindow";
+import { nextRestoreHold, useFactsWindow, type FactsWindowState } from "./shell/useFactsWindow";
+import { FACTS_WINDOW_ON } from "./shell/factsWindowOn";
 
 vi.mock("./MiniMap", () => ({ MiniMap: () => <View><Text testID="mini-map">map</Text></View> }));
 vi.mock("@app/ui", async (orig) => ({ ...(await orig<typeof import("@app/ui")>()), useItemFacts: () => ({ state: "ready", value: null, error: null }) }));
@@ -45,8 +46,8 @@ describe("(T1506) the Facts slot over the kept browse map", () => {
     mount(store);
     await screen.findByTestId("info-depth-map");
     expect(screen.queryByTestId("mini-map")).toBeNull();
-    // the slot's place is measured at layout (jsdom has no native measure): the ask is made once it is
-    expect(store.get() === null || (store.get()!.box.join() === BOX.join() && store.get()!.key === `lake:${LAKE}`)).toBe(true);
+    // the slot says it IS a window from its first layout (the page turns see-through with it); its place is measured later (jsdom has no native measure)
+    expect(store.claimed()).toBe(true);
   });
 });
 
@@ -63,5 +64,43 @@ describe("(T1506) Back restores the reader's camera", () => {
     camera.current = { lon: -122.4, lat: 49.35, zoom: 12 };   // the window's own fit moved it (the Shell ignores that move: BrowseHost `onMoved`)
     act(() => store.set(null));
     expect(result.current.win).toMatchObject({ open: false, info: null, lockTo: null, fit: { camera: { lon: -123, lat: 49, zoom: 7 }, instant: true } });
+  });
+});
+
+describe("(T1506) Back's restore is held, and wins", () => {
+  const back = (n: number): FactsWindowState => ({ open: false, creditsBottom: 0, info: null, look: null, lockTo: null, fit: { key: `facts-back:${n}`, bbox: null, camera: { lon: -123, lat: 49, zoom: 7 }, instant: true } });
+  const open: FactsWindowState = { ...back(0), open: true, fit: { key: "facts:lake:a", bbox: null, camera: { lon: -122.4, lat: 49.35, zoom: 12 }, instant: true } };
+  it("after a search or a fly (a shell subject whose key stays the same), the restore stays the fit, also after the 3 s clear: no re-fit to the old box", () => {
+    let hold = nextRestoreHold(null, { winOpen: true, win: open, shellKey: "search:cultus" });
+    expect(hold).toBeNull();
+    hold = nextRestoreHold(hold, { winOpen: false, win: back(1), shellKey: "search:cultus" });
+    expect(hold?.fit.key).toBe("facts-back:1");
+    hold = nextRestoreHold(hold, { winOpen: false, win: null, shellKey: "search:cultus" });   // the 3 s clear: the Shell's state goes null
+    expect(hold?.fit.key).toBe("facts-back:1");
+    expect(nextRestoreHold(hold, { winOpen: false, win: null, shellKey: "search:cultus" })).toBe(hold);
+  });
+  it("a new fly, search pick or arrival ends the hold; the window opening again ends it too", () => {
+    const hold = nextRestoreHold(null, { winOpen: false, win: back(1), shellKey: "fly:1" });
+    expect(nextRestoreHold(hold, { winOpen: false, win: null, shellKey: "fly:2" })).toBeNull();
+    expect(nextRestoreHold(hold, { winOpen: true, win: open, shellKey: "fly:1" })).toBeNull();
+  });
+  it("a second Back is a new restore", () => {
+    let hold = nextRestoreHold(null, { winOpen: false, win: back(1), shellKey: "fly:1" });
+    hold = nextRestoreHold(hold, { winOpen: false, win: back(2), shellKey: "fly:1" });
+    expect(hold?.fit.key).toBe("facts-back:2");
+  });
+});
+
+describe("(T1506) the window is a phone's, and the camera is saved at once", () => {
+  it("FACTS_WINDOW_ON is false on the web", () => { expect(FACTS_WINDOW_ON).toBe(false); });
+  it("the reader's camera is taken when the slot asks, not in the async measure: a quick Back restores the reader's, never the lake's", () => {
+    const camera = { current: { lon: -123, lat: 49, zoom: 7 } };
+    const browseRef = { current: { measureInWindow: () => undefined } };   // the measure never answers before Back
+    const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true }));
+    const store = result.current.store!;
+    act(() => store.set({ key: "lake:a", box: BOX, maxZoom: 15, windowY: 80, height: 200, room: { top: 52, right: 8, bottom: 52, left: 8 }, info: null }));
+    camera.current = { lon: -122.4, lat: 49.35, zoom: 12 };   // the lake's camera, arriving after the ask
+    act(() => store.set(null));
+    expect(result.current.win).toMatchObject({ open: false, fit: { camera: { lon: -123, lat: 49, zoom: 7 } } });
   });
 });

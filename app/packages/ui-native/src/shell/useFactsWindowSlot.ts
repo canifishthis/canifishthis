@@ -3,7 +3,7 @@
  * in the store once it is laid out, with its top edge in the window, and takes it away when it unmounts. `ask` null (no store, no
  * lake box yet, the wide split): nothing is asked and the card draws its own map as before. Returns the slot's ref and `onLayout`.
  */
-import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
 import type { View } from "react-native";
 import { openProbe } from "@app/data";
 import type { FactsWindowSpec, FactsWindowStore } from "./factsWindow";
@@ -16,6 +16,7 @@ export function useFactsWindowSlot(store: FactsWindowStore | null, ask: FactsWin
   const [y, setY] = useState<number | null>(null);
   const onLayout = useCallback(() => { ref.current?.measureInWindow((_x, wy) => setY(Math.round(wy))); }, []);
   const on = !!store && !!ask;
+  useLayoutEffect(() => (store && on ? store.claim() : undefined), [store, on]);
   useEffect(() => {
     if (!store || !ask || y === null) return;
     if (openProbe.on()) openProbe.stamp("window ask");   // test bed only (the open probe)

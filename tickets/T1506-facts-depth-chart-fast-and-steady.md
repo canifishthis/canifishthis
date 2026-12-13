@@ -64,3 +64,12 @@ a search on a list tab, a link, a saved list, or a gauge page), the Shell offers
 before, so it still shows a Facts map; that case is the slow first draw (about 4 s cold) and has no change yet. The "i" button for the
 credits shows in the window as shown to the owner. The test-bed marks stay; the `facts-window` scenario has one mode now, and an iPhone twin
 `facts-window-ios` was added. Proof: see the lane report for this build (Pixel and iPhone shots, timings).
+
+Review round 2026-12-13: (1) Back's restore is held: the browse map re-fits whenever its fit key changes, so once the window ended the shell's
+own subject (a fly, a search pick, the arrival) took over and re-fitted to the old box, and the 3 s clear did it again. `nextRestoreHold`
+keeps the restore as the fit until the shell's subject changes; tests for a Back after a search or a fly and for the 3 s clear. The
+`facts-window` scenario checks that the map after Back is the one before the tap. (2) The reader's camera is saved when the slot asks, not
+in the async measure. (3) Pitch and bearing: the browse map is north up with no tilt (rotate and tilt are off), so lon, lat and zoom are
+the whole camera. (4) The page turns see-through from the slot's own `on` (`claim`). (5) The slot's top edge is measured when it lays
+out; the slot is pinned above the scroll, so it only moves when the layout does. Not re-measured otherwise.
+

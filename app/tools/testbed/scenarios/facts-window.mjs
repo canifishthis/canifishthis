@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { coldStart } from './common.mjs';
 import { look, shown, tap } from '../lib/screen.mjs';
+import { changed, readPng } from '../lib/png.mjs';
 
 const LAKE = process.env.FACTS_LAKE ?? 'Cultus Lake';
 const ROW = process.env.FACTS_ROW ?? 'Lake · .*';
@@ -91,7 +92,14 @@ export const factsWindow = {
         }
         ctx.flow('tap-id', { ID: 'water-close' });
         await d.sleep(1500);
-        if (first) { shot('after-back-1s'); await d.sleep(3000); shot('after-back-4s'); }
+        if (first) {
+          shot('after-back-1s'); await d.sleep(3000); const after = shot('after-back-4s');
+          // Back restores the reader's camera and it STAYS (no re-fit to the old box, no snap): the map before the tap and 4 s after Back are the same picture
+          const a = readPng(path.join(ctx.dir, `${LABEL}-map-before-tap.png`)), b = readPng(after);
+          const diff = changed(a, b, { x: 0, y: Math.round(a.h * 0.3), w: a.w, h: Math.round(a.h * 0.4) });
+          ctx.finding(`${LABEL} the map after Back against before the tap: ${Math.round(diff * 100)}% of the middle changed`);
+          if (diff > 0.12) throw new Error(`Back did not restore the reader's camera: ${Math.round(diff * 100)}% of the map's middle differs (${after})`);
+        }
         await ctx.timer(3000, 'the page closes');
         const warm = await open('warm', false);
         ctx.flow('tap-id', { ID: 'water-close' });

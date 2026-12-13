@@ -45,13 +45,15 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
     }
     const view = browseRef.current;
     if (!view) return;
+    // the reader's camera, taken NOW (not in the async measure below: a quick Back and re-open could take the lake's). The browse map
+    // is north up with no tilt (MAP_GESTURES rotate and tilt are off), so lon, lat and zoom are the whole camera.
+    if (!saved.current) { const c = camera.current; saved.current = { lon: c.lon, lat: c.lat, zoom: c.zoom }; }
     let alive = true;
     view.measureInWindow((_x, y, w, h) => {
       if (!alive || !(w > 0 && h > 0)) return;
-      if (!saved.current) { const c = camera.current; saved.current = { lon: c.lon, lat: c.lat, zoom: c.zoom }; }
       const { camera: cam, lock } = factsWindowFit(spec.box, { maxZoom: spec.maxZoom, mapWidth: w, mapHeight: h,
         slot: { top: spec.windowY - y, height: spec.height }, room: spec.room,
-        keepZoom: saved.current.zoom });
+        keepZoom: saved.current?.zoom });
       // test bed only: the open probe's marks (`facts-open`): the fit is sent now; the browse map's next rest is `window idle` (`mapbox/View.tsx`)
       if (openProbe.on()) { openProbe.stamp("window fit"); (globalThis as { __t1506Fit?: boolean }).__t1506Fit = true; }
       setWin({ open: true, creditsBottom: Math.max(0, Math.round(h - (spec.windowY - y) - spec.height)), fit: { key: `facts:${spec.key}:${Math.round(spec.windowY - y)}:${Math.round(h)}`, bbox: null, camera: cam, instant: true },
@@ -66,4 +68,21 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
     return () => clearTimeout(t);
   }, [win]);
   return { store, win };
+}
+
+/** Back's restore, held by the browse host: the camera to keep sending (so the map's fit key stays that of the restore) and the shell's own subject at the time. */
+export interface RestoreHold { fit: FactsWindowState["fit"]; shellKey: string | null }
+
+/**
+ * (T1506) WHICH FIT THE BROWSE MAP KEEPS AFTER THE WINDOW. The map re-fits whenever the fit's key differs from the last one sent, so once
+ * the window is gone the shell's own subject (`rail.fly`, a search pick, `arrive`: a key unchanged since before the card) must not take
+ * over, nor must it when the 3 s clear drops the restore. The hold starts at the restore and ends only when the shell's subject changes
+ * (a new fly, pick or arrival) or the window opens again.
+ */
+export function nextRestoreHold(prev: RestoreHold | null, o: { winOpen: boolean; win: FactsWindowState | null; shellKey: string | null }): RestoreHold | null {
+  if (o.winOpen) return null;
+  let hold = prev;
+  const w = o.win;
+  if (w && !w.open && w.fit.camera && hold?.fit.key !== w.fit.key) hold = { fit: w.fit, shellKey: o.shellKey };
+  return hold && hold.shellKey !== o.shellKey ? null : hold;
 }

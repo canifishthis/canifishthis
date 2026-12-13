@@ -36,15 +36,21 @@ export interface FactsWindowSpec {
 export interface FactsWindowStore {
   get(): FactsWindowSpec | null;
   set(s: FactsWindowSpec | null): void;
+  /** a map slot that IS a window says so from its first layout (before its place is measured and its ask made): the page turns see-through with it */
+  claim(): () => void;
+  claimed(): boolean;
   subscribe(f: () => void): () => void;
 }
 
 export function factsWindowStore(): FactsWindowStore {
   let cur: FactsWindowSpec | null = null;
+  let claims = 0;
   const subs = new Set<() => void>();
   return {
     get: () => cur,
     set(s) { if (s === cur) return; cur = s; subs.forEach((f) => f()); },
+    claim() { claims += 1; subs.forEach((f) => f()); let done = false; return () => { if (done) return; done = true; claims -= 1; subs.forEach((f) => f()); }; },
+    claimed: () => claims > 0,
     subscribe(f) { subs.add(f); return () => { subs.delete(f); }; },
   };
 }
@@ -58,6 +64,13 @@ export function useFactsWindowSpec(store: FactsWindowStore | null): FactsWindowS
 }
 const noSubscribe = () => () => {};
 const none = () => null;
+
+/** True while a map slot of the page is a window (its own `on`, from its first layout): the page's scroll has its own ground and the swipe is the facts' own. */
+export function useFactsWindowClaimed(): boolean {
+  const store = useContext(FactsWindowContext);
+  return useSyncExternalStore(store ? store.subscribe : noSubscribe, store ? store.claimed : noneFalse, noneFalse);
+}
+const noneFalse = () => false;
 
 /** True while the card's map slot is a window (the frame draws no ground of its own over it). */
 export function useFactsWindowOpen(): boolean {
