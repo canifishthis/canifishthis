@@ -34,15 +34,18 @@ export const t1554HeaderIos = {
             if (!d.hasId('water-back')) {
               // a fresh install may stand on "New data has been downloaded": Later
               if (d.screenText().some((w) => /^Later$/.test(w))) { ctx.flow('tap-text', { TEXT: 'Later' }); await d.sleep(1500); }
-              try {
-                ctx.flow('search', { Q }); await d.sleep(1500);
-                ctx.flow('tap-id', { ID: 'Search' }); await d.sleep(2500);   // the keyboard's Search key: it hides the keyboard over the row
-                ctx.flow('open-result', { LINE });
-              } catch (e) {
-                // the search sheet may already stand open with the field focused: its "Recent searches" row has the water
-                if (!d.screenText().some((w) => w === Q)) throw e;
-                ctx.flow('tap-text', { TEXT: Q }); await d.sleep(2500);
-                if (!d.hasId('water-back')) ctx.flow('open-result', { LINE });
+              for (let attempt = 0; attempt < 3 && !d.hasId('water-back'); attempt++) {
+                try {
+                  ctx.flow('search', { Q }); await d.sleep(4000 + 3000 * attempt);   // the names index may still be loading
+                  ctx.flow('tap-id', { ID: 'Search' }); await d.sleep(2500);   // the keyboard's Search key: it hides the keyboard over the row
+                  ctx.flow('open-result', { LINE });
+                } catch (e) {
+                  // the search sheet may already stand open with the field focused: its "Recent searches" row has the water
+                  try {
+                    if (d.screenText().some((w) => w === Q)) { ctx.flow('tap-text', { TEXT: Q }); await d.sleep(2500); }
+                    if (!d.hasId('water-back')) ctx.flow('open-result', { LINE });
+                  } catch { await ctx.ios.toMap(ctx).catch(() => {}); await d.sleep(3000); }
+                }
               }
               await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: `the ${Q} page` });
             }
