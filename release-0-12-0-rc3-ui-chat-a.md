@@ -44,9 +44,10 @@ Ship lane (ui, Sonnet) started ~01:45 in wt-t1506: switch removed, check7, Pixel
   It had none (route.ts REACH_ONLY). Owner ~10:00 picked "A: Map tab for unnamed (Recommended)" (ticket a52db0ff6): every unnamed
   page gets a Map tab (web + phone; save window phone only); pick → its Map tab + window. Lane building (~1-2 days est.); pictures
   go back to the owner before it ships. iOS not proven (Maestro driver failed under load).
-- T1506: PR #878 enqueued 12-13 (7af66f504; merged main, conflicts WaterFrame/index.mjs/ticket kept both; check10 rc=0).
-  Review fixed in e1cc7ddda (Back's restore held vs search/fly fit; camera saved at once). Ticket PARTIAL until owner's phone check.
-  If red: make why-red PR=878.
+- T1506: MERGED 12-13 18:20Z (PR #878). Ticket PARTIAL until the owner checks the Facts window on his phone.
+- T1545 (wt-t1545): option A built (acd67eb5d..7a118ac96): unnamed pages have a Map tab; pick opens it with the save window.
+  check5 rc=0, Pixel 9/9, iOS pass. Lane fixing: unnamed section unlit on plain-tap Map tab; download button over the "i".
+  Then owner pictures by dialog -> Sonnet review -> push, PR, enqueue. No web shots (app-dev.sh needs main checkout's tiles).
 - iOS jobs share ONE simulator and broke each other overnight: only one lane on the iPhone at a time (T1506 first, then T1545).
 - Then for each: one Sonnet review round, push, gh pr create, scripts/before_pr.sh --enqueue. T1549 after T1545 merges.
 
