@@ -779,7 +779,7 @@
     },
     "packages/ui-native/src/regs/KeepBlocks.tsx": {
       "U3": {
-        "count": 49,
+        "count": 47,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       }
     },
