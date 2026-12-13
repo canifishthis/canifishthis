@@ -253,8 +253,11 @@ function stretchesOf(from: number, to: number, inner: readonly KeepBandVM[]): { 
   return out;
 }
 
-export function KeepBox({ head, label, strip, possession = null, tag, notes = [], date, rows, bands, inner = [], palette, testID = "keep-box" }:
+export function KeepBox({ head, label, aside, strip, possession = null, tag, notes = [], date, rows, bands, inner = [], palette, testID = "keep-box" }:
   Pick<TroutBox, "label" | "strip" | "tag"> & {
+    /** (T1552, owner 2026-12-13) a link that explains the label, drawn right beside it ("How to tell a hatchery fish ›"); wraps under the
+     *  label when the row is too narrow. Only with a label; absent: none */
+    readonly aside?: { readonly text: string; readonly testID: string; readonly onPress: () => void } | null;
     /** the box's head ("Keep 5 in all"; the salmon card: DFO's day total), null: no strip */
     readonly head: string | null;
     /** (T810 G2 Q4) the trout box's possession line, on its own line directly under the top line; absent: none */
@@ -277,6 +280,11 @@ export function KeepBox({ head, label, strip, possession = null, tag, notes = []
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 2 }}>
             {head && <Text selectable testID="keep-head" style={{ ...NOW, color: palette.ink }}>{head}</Text>}
             {label && <Label text={label} palette={palette} />}
+            {label && aside && (
+              <RegsPress testID={aside.testID} accessibilityRole="button" onPress={aside.onPress} box={{ w: 44, h: 32 }} style={{ minHeight: 32, justifyContent: "center" }}>
+                <Text style={[TYPE.metaBold, { color: palette.accent }]}>{aside.text}</Text>
+              </RegsPress>
+            )}
             {strip && <Text selectable testID="keep-strip-text" style={{ ...NOW, color: palette.ink }}>{strip}</Text>}
             {tag && <Tag text={tag} palette={palette} testID="keep-tag" />}
           </View>
