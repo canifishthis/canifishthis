@@ -1,10 +1,10 @@
 # T1504 — The web map looks like the phone's Mapbox map; its credits may collapse where the licences allow
 
-Status: IN PROGRESS — left (Claude): second-agent review of the L2 PR (branch feat/T1497-map-chrome-picks), then merge and the phone pictures on the internal rc
+Status: IN PROGRESS — left (Claude): phone pictures of the Mapbox map and the web map credits line, on rc.3; review and merge are done; merged #816
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1504 | the web map (MapLibre, Esri satellite) drawn like the phone's Mapbox map; a collapsible credits line within the licences | IN PROGRESS — L2 feat/T1497-map-chrome-picks | feat/T1497-map-chrome-picks | review, merge, phone pictures on the internal rc |
+| T1504 | the web map (MapLibre, Esri satellite) drawn like the phone's Mapbox map; a collapsible credits line within the licences | IN PROGRESS | feat/T1497-map-chrome-picks | Claude: phone pictures of the Mapbox map and the web map credits line, on rc.3; review and merge are done |
 
 **Built (0.12.1 sweep, lane L2):** Built in the same PR: credits B (shown, then fold to the "i" after 5 s or the first press on the page; the "i" shows them again; an open card is never folded). Not in this PR: part 1 (the web drawn like the phone's Mapbox map: needs a later wave); the phone has no page-wide first-press fold (the 5 s timer only); Esri's rule on folding "Powered by Esri" is still unread.
 

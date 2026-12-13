@@ -203,10 +203,19 @@ export const HOME_DESCRIPTION = JSON.parse(
   readFileSync(fileURLToPath(new URL("../store-listing/listing.json", import.meta.url)), "utf8")).websiteHomeDescription;
 export const HOME_DESCRIPTION_TAG = `<meta name="description" content="${HOME_DESCRIPTION}">`;
 
-/** The export's index.html with the home description after its title (a second run: the same page). */
+/**
+ * (T1477) THE HOME PAGE'S CANONICAL: `/?show=<item>` and `/?fit=…` are live app links (startLink.ts) that answer the home
+ * page, and Google listed 61 of them as "Duplicate without user-selected canonical". Every one names `/` as its page.
+ * Always the production origin (staging's pages do the same; staging stays noindex). The water pages take it out
+ * (tools/seo `appDocument`): their own canonical is the page's.
+ */
+export const HOME_CANONICAL_TAG = `<link rel="canonical" href="https://canifishthis.ca/">`;
+
+/** The export's index.html with the home description and canonical after its title (a second run: the same page). */
 export function withHomeHead(html) {
   if (!/<\/title>/.test(html)) throw new Error("web-shell: the export's index.html has no <title>");
-  return html.replace(HOME_DESCRIPTION_TAG, "").replace(/<\/title>/, `</title>${HOME_DESCRIPTION_TAG}`);
+  return html.replace(HOME_DESCRIPTION_TAG, "").replace(HOME_CANONICAL_TAG, "")
+    .replace(/<\/title>/, `</title>${HOME_DESCRIPTION_TAG}${HOME_CANONICAL_TAG}`);
 }
 
 /** Put the shell into a web export in place: frame 0 inlined, the paint first, the faces, GL's worker checked. (T1011's home link row was dropped, T1045: Google's hidden-links policy.) */

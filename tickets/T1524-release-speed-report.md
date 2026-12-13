@@ -1,10 +1,10 @@
 # T1524 — Each release build carries a speed report on GitHub, so speed is seen release to release
 
-Status: IN PROGRESS — 0.12.1 (owner 2026-12-11): built and proved by fixture and dry run (lane A); the first real report comes with the next `make rc`; left (Claude): the lanes' review, then the first rc's report checked
+Status: DONE — 4bef547fc 6ab5dcc9b — the speed report is attached to v0.12.0-rc.2 (`speed-report.md`, `speed-report.json`); merged (#819 #836)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1524 | Each release build carries a speed report on GitHub, so speed is seen release to release | IN PROGRESS | 3f8a002fd, 6fb4f6a75, 6fb090a86 | the lanes' review; then the next `make rc` attaches the first real report (none was cut here) |
+| T1524 | Each release build carries a speed report on GitHub, so speed is seen release to release | DONE | 4bef547fc 6ab5dcc9b | — |
 
 Source: owner 2026-12-11, answering the T1154 margin question, verbatim: "10% everywhere but also each release build
 should have in gh a speed report that is stored in gh with release so we can see how it changes for a release. need to

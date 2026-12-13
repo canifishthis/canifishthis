@@ -1,10 +1,10 @@
 # T1553 — The Runs key's "Passing through" row shows the dash the map draws
 
-Status: IN REVIEW — 0.12.1 · owner: see ## Owner
+Status: IN REVIEW — owner: see ## Owner (look at the dashed 'Passing through' key swatch on rc.3); merged #867 #876
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1553 | Runs key: the "Passing through" swatch is a dashed line like the stream on the map, not a plain colour | IN REVIEW | feat/T1553-T1556-T1548-map d5950e792 (PR below) | owner looks at the pictures; phone pictures in the PR |
+| T1553 | Runs key: the "Passing through" swatch is a dashed line like the stream on the map, not a plain colour | IN REVIEW | feat/T1553-T1556-T1548-map d5950e792 (PR below) | owner: look at the dashed 'Passing through' key swatch on rc.3 |
 
 Source: owner 2026-12-13 ~03:10 UTC (rc.2, internal), verbatim: "also for the runs key passing through just shows color not that it
 is dotted line instead."

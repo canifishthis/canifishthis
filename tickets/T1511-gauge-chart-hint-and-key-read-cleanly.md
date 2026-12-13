@@ -1,10 +1,10 @@
 # T1511 — The gauge chart's hint, buttons and key read cleanly (no cut-off text)
 
-Status: IN PROGRESS — 0.12.1: built in PR #814; left (Claude): second review, device pictures, merge
+Status: IN PROGRESS — left (Claude): device pictures of the gauge chart hint, the 72 h chip and the range key words, on rc.3; merged #803
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1511 | gauge chart: the "Pinch to zoom" hint whole; the 72 h label true to the span; the two range swatches told apart | IN PROGRESS | PR #814 | second review, device pictures, merge (Claude) |
+| T1511 | gauge chart: the "Pinch to zoom" hint whole; the 72 h label true to the span; the two range swatches told apart | IN PROGRESS | PR #814 | Claude: device pictures of the gauge chart hint, the 72 h chip and the range key words, on rc.3 |
 
 Source: owner 2026-12-09, phone screenshot of Stave River → Conditions → Flow, 72 h (0.12.0 Play internal,
 versionCode 52), verbatim: "Text cut off here" (marked: the hint above the chart).

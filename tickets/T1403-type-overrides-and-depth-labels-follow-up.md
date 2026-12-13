@@ -1,9 +1,9 @@
 # T1403 — Text sizes from tokens, not overrides; map depth lines follow the Depth units setting
-Status: IN PROGRESS (b012/4) — items 1-3 built; left: the before/after pictures (web 1280, phone 360, text 1 and 1.3)
+Status: IN PROGRESS — left (Claude): before/after pictures on the phones (text 1 and 1.3; the iPhone depth lines were not shot), on rc.3; merged #575 #577 #639 #690 #698
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1403 | Text sizes from tokens, not overrides; map depth lines follow the Depth units setting | IN PROGRESS (b012/4) | 6a7558ee3, 1db523b1e, 01172dccc | items 1-3 built; before/after pictures |
+| T1403 | Text sizes from tokens, not overrides; map depth lines follow the Depth units setting | IN PROGRESS | 6a7558ee3, 1db523b1e, 01172dccc | Claude: before/after pictures on the phones (text 1 and 1.3; the iPhone depth lines were not shot), on rc.3 |
 
 Source: the independent review of T1401 (`feat/ui-sweep`), 2026-12-04. Items it found that are real but not bugs, and
 too wide to fold into that PR. Release: the one after T1401.

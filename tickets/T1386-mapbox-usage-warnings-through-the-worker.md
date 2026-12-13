@@ -1,10 +1,10 @@
 # T1386 — Mapbox usage warnings through the feeds worker, long before any charge (after the trial)
 
-Status: IN REVIEW — 0.12.1; left (Claude): staging deploy + fake-count run, emulator proof of the switch; owner: see ## Owner (sign the privacy page); the picked look (PausedMap) is wired
+Status: IN PROGRESS — left (Claude): emulator proof of the paused map at step 3 (one heavy.sh job; can run on rc.3); owner: see ## Owner (sign the privacy page 'Counting map users' and the Play data-safety answer); merged #553 #597 #819 #821 #822 #824 #840 #841, worker staging proof done 12-11
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1386 | Mapbox usage warnings through the feeds worker, long before any charge (after the trial) | IN REVIEW — 0.12.1 | feat/T1386-mapbox-usage-guard | review, staging deploy + fake-count run, emulator proof of the switch, owner signs the privacy page |
+| T1386 | Mapbox usage warnings through the feeds worker, long before any charge (after the trial) | IN PROGRESS | feat/T1386-mapbox-usage-guard | Claude: emulator proof of paused map (step 3); owner signs privacy page + store data-safety |
 
 Source: owner 2026-12-03, in the T1155 chat, verbatim: "we need to make sure we build in protections for over usage
 that would notify me long before through the worker. this is an after trial task". Related: T1155 (the trial and its

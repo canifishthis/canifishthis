@@ -1,10 +1,10 @@
 # T1502 — The Map tab's satellite-save block keeps one shape and is easy to see
 
-Status: IN PROGRESS — 0.12.1. Built (PR feat/T1502-satellite-spot-coords-picks): one satellite place in the card-with-bar look, opened from a download button on the map and a row in the Layers sheet; the Map tab holds no save block.
+Status: IN PROGRESS — left (Claude): device pictures of the satellite place (download button on the map, row in Layers), on rc.3; merged #799 #813 #837
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1502 | the water's Map tab: one fixed satellite-save block, the same shape before and after a save, more obvious | IN PROGRESS | — | second-agent review, then device pictures |
+| T1502 | the water's Map tab: one fixed satellite-save block, the same shape before and after a save, more obvious | IN PROGRESS | — | Claude: device pictures of the satellite place (download button on the map, row in Layers), on rc.3 |
 
 Source: owner 2026-12-09, phone screenshot (0.12.0 Play internal, versionCode 52), verbatim: "The satellite UI here
 is a bit clunky. Changes shape and content after downloading something. It should be more set and have less

@@ -1,10 +1,10 @@
 # T1531 — Save satellite for a long river section frames the section, its previews load, Download turns on
 
-Status: IN PROGRESS — 0.12.1. Built (PR fix/T1531-satellite-save): the window works on the open part of a long water.
+Status: DONE — ab2d5195f 1bb347a40 — the window works on the open part of a long water; every look answered by the owner 12-11; Pixel pictures in the ticket; merged (#835 #837)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1531 | Fraser (BC Hydro tail race → Seton River): the save sheet frames the whole Fraser at 50 km, previews never fill, Download stays off | IN PROGRESS | — | review, phone pictures, owner's answers on the new words |
+| T1531 | Fraser (BC Hydro tail race → Seton River): the save sheet frames the whole Fraser at 50 km, previews never fill, Download stays off | DONE | ab2d5195f 1bb347a40 | — |
 
 Source: owner 2026-12-11, testing build 53 (0.12.0-pr818.1, Play internal), verbatim: "when tryiong to download section along the fraser it takes FOREVER to load the standard or close up
 view. (almost seems like it never loads i am not sure) also no way to move items on it it is like because zoom is

@@ -1,10 +1,10 @@
 # T1513 — An in-season notice is one box that clearly opens and closes
 
-Status: IN REVIEW — 0.12.1; owner: see ## Owner
+Status: IN REVIEW — owner: see ## Owner (check the in-season notice on rc.3); merged #801 #815
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1513 | in-season notice: header and text in one frame, an obvious open/close control, no dangling "· see" | IN REVIEW | 744bfe20e, 520dda72b | second-agent review (W69), then merge; owner looks in the 0.12.1 internal rc |
+| T1513 | in-season notice: header and text in one frame, an obvious open/close control, no dangling "· see" | IN REVIEW | 744bfe20e, 520dda72b | owner: check the in-season notice on rc.3 |
 
 Source: owner 2026-12-09, phone screenshot of Pitt River (Garibaldi Park boundary → Source) → Rules (0.12.0 Play
 internal, versionCode 52), verbatim: "Be more obvious one is under the other here Hard to tell it collapses it etc."

@@ -1,10 +1,10 @@
 # T1488 — A water's Map tab: the map credits grow with text size and cover the map
 
-Status: IN PROGRESS — left (Claude): second-agent review of the L2 PR (branch feat/T1497-map-chrome-picks), then merge and the phone pictures on the internal rc
+Status: IN PROGRESS — left (Claude): phone pictures of the map credits at the largest text size, on rc.3; review and merge are done; merged #726 #816
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1488 | A water's Map tab: the map credits grow with text size and cover the map | IN PROGRESS — L2 feat/T1497-map-chrome-picks | feat/T1497-map-chrome-picks | review, merge, phone pictures on the internal rc |
+| T1488 | A water's Map tab: the map credits grow with text size and cover the map | IN PROGRESS | feat/T1497-map-chrome-picks | Claude: phone pictures of the map credits at the largest text size, on rc.3; review and merge are done |
 
 **Built (0.12.1 sweep, lane L2):** Built in the same PR (see T1483): the whole-water button is gone, and the credits are one row under the key and switch at the map's foot, so they no longer wrap over the small map at a large text size.
 
