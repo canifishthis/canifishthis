@@ -24,6 +24,10 @@ and the wait goes on. A plain tap on the same stream already opens its card (the
 - Both maps (web MapLibre where the feature exists, phone Mapbox).
 
 ## Owner
+- [x] 2026-12-13 — an unnamed stream's page has no Map tab (pictures: A Mashiter Creek's Map tab with the window, the look an
+  unnamed page would get / B unnamed as built, the window on the open map); A a Map tab on every unnamed page / B ship as built /
+  B now, A later? → "A: Map tab for unnamed (Recommended)". Build: every unnamed page gets a Map tab like a named water's; the
+  pick opens it with the save window there; pictures again before it ships.
 - [x] 2026-12-13 — named vs unnamed after the pick (pictures: Mashiter Creek's window on its water's Map tab /
   an unnamed stream's window on the open map; A open map for both / B keep as built)? → "I like original more and we should have
   unnamed streams be the same as original...". Read: named stays as built (save window on the water's own page, Map tab); an
