@@ -178,7 +178,9 @@ export function gaugeLayers(theme: string, modes: Record<string, string>, paper:
       filter: ["all", ["==", ["get", "lit"], true], ["<=", ["get", "minz"], ["zoom"]]],
       paint: {
         "circle-radius": GAUGE_LIT_RING_R,
-        "circle-color": "rgba(0,0,0,0)",
+        "circle-color": resolveTheme(theme)["color.highlight"] as string,
+        "circle-opacity": 0,                       // an open ring: no fill
+        "circle-stroke-opacity": 1,
         "circle-stroke-width": GAUGE_LIT_RING_W,
         "circle-stroke-color": resolveTheme(theme)["color.highlight"] as string,
       } },
