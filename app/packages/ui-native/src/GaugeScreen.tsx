@@ -11,7 +11,7 @@ import { ScrollView, View } from "react-native";
 import { GAUGE_PAGE_WORDS, GAUGE_SERVES_SHOWN, conditionsSourcesOf, gaugeNotes, gaugeUrl } from "@app/core";
 import type { StationId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { gaugeCardMode, useGaugePage, useGaugeShare } from "@app/ui";
+import { useGaugePage, useGaugeShare } from "@app/ui";
 import { Button } from "./Button";
 import { ErrorState } from "./ErrorState";
 import { linkTo } from "./openLink";
@@ -33,10 +33,9 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
   onBack: () => void;
   /** a served water's Conditions view (the Shell's one opener) */
   onOpenWater: (item: string) => void;
-  /** (T1560 proposals A and B) a served water's Conditions card with THIS gauge chosen (the Shell's opener with `gauge=`); A also closes this page first */
+  /** (T1560, owner 2026-12-13: "opens river card") a gauge on a water goes to that water's Conditions card with THIS gauge chosen (the Shell's opener with `gauge=`, this page closed first); a gauge on no water keeps this page */
   onOpenWaterOnGauge?: (item: string) => void;
 }) {
-  const mode = gaugeCardMode();
   const page = useGaugePage(loader, station);
   const [all, setAll] = useState(false);
   const labelScale = useScaleUpTo(LABEL_SCALE);
@@ -44,15 +43,15 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
   // the website's page for this gauge (only where the site has one: the same rule as Share) — its Open and Share
   const share = useGaugeShare(ports.port, { station, name: page.state === "ready" && page.value ? page.value.name : null }, ports.hasGaugePage);
   const facts = page.state === "ready" ? page.value : null;
-  // (T1560 A) a gauge on a water goes straight to that water's card, once; a gauge on no water keeps this page
+  // (T1560) the first water this gauge serves (own water first); once
   const sent = useRef(false);
   const first = facts?.serves[0]?.item;
-  const going = mode === "a" && !!onOpenWaterOnGauge && (page.state === "loading" || first !== undefined);
+  const going = !!onOpenWaterOnGauge && ((loader !== null && page.state === "loading") || first !== undefined);
   useEffect(() => {
-    if (mode !== "a" || sent.current || first === undefined || !onOpenWaterOnGauge) return;
+    if (sent.current || first === undefined || !onOpenWaterOnGauge) return;
     sent.current = true;
     onOpenWaterOnGauge(first);
-  }, [mode, first, onOpenWaterOnGauge]);
+  }, [first, onOpenWaterOnGauge]);
   if (going) return <View testID="gauge-screen" style={{ flex: 1, backgroundColor: palette.card }}><LoadingState palette={palette} size={72} label={GAUGE_PAGE_WORDS.loading} style={{ alignItems: "center", paddingVertical: SPACE.s4 }} /></View>;
   return (
     <View testID="gauge-screen" style={{ flex: 1, backgroundColor: palette.card }}>
@@ -80,13 +79,13 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
               <Text testID="gauge-station" style={{ ...TYPE.meta, color: palette.sub }}>{GAUGE_PAGE_WORDS.stationLine(station)}</Text>
             </View>
             <GaugeReading source={source} station={station} palette={palette} theme={theme} feed={feed}
-                          notes={(q) => gaugeNotes(facts, q)} tidal={facts.tidal} compact={mode === "b"} />
+                          notes={(q) => gaugeNotes(facts, q)} tidal={facts.tidal} />
             <View testID="gauge-serves" style={{ gap: SPACE.s2 }}>
               <Text accessibilityRole="header" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{GAUGE_PAGE_WORDS.servesHeading}</Text>
               {facts.serves.length === 0
                 ? <Text testID="gauge-not-matched" style={{ ...TYPE.body, color: palette.sub }}>{GAUGE_PAGE_WORDS.notMatched}</Text>
                 : (all ? facts.serves : facts.serves.slice(0, GAUGE_SERVES_SHOWN)).map((w) => (
-                  <Pressable key={w.item} testID="gauge-serves-row" onPress={() => (mode === "b" && onOpenWaterOnGauge ? onOpenWaterOnGauge : onOpenWater)(w.item)} accessibilityRole="button"
+                  <Pressable key={w.item} testID="gauge-serves-row" onPress={() => onOpenWater(w.item)} accessibilityRole="button"
                              accessibilityLabel={GAUGE_PAGE_WORDS.open(w.name)} {...hitProps({ w: 120, h: 44 })}
                              style={{ minHeight: 44, paddingVertical: SPACE.s2, flexDirection: "row", alignItems: "center", gap: SPACE.s2, borderTopWidth: 1, borderTopColor: palette.line }}>
                     {/* reading text: it wraps and follows the text size in full; nothing is cut */}

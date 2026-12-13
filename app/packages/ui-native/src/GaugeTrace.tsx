@@ -26,10 +26,10 @@ import { SPACE, type Palette } from "./theme";
 const W = TRACE_WORDS;
 
 export function GaugeTrace({ trace, palette, title = TRACE_WORDS.title,
-                             at, theme, from, note }:
+                             at, theme, from, facts: showFacts = true }:
   { trace: Trace; palette: Palette; title?: string;
-    /** (T1560) said under the title where the trace is about another gauge than the card's (`traceAbout`) */
-    note?: string | null;
+    /** (T1560 proposal) false: the route only, no facts table and no sentence (the release holds them for the matched gauge only) */
+    facts?: boolean;
     /** Where the person actually is — the tapped point, or a saved spot's coordinate. */
     from?: { lat: number; lon: number } | null;
     /**
@@ -66,7 +66,6 @@ export function GaugeTrace({ trace, palette, title = TRACE_WORDS.title,
           </Text>
         )}
       </View>
-      {note && <Text style={{ ...TYPE.body, color: palette.ink }} testID="trace-note">{note}</Text>}
 
       {/* THE ROUTE, drawn on the same tiles and the same renderer as the full map — a
           thumbnail built from a second renderer is a second map, and two maps drift. The
@@ -127,7 +126,7 @@ export function GaugeTrace({ trace, palette, title = TRACE_WORDS.title,
         </View>
       )}
 
-      <View>
+      {showFacts && <View>
         {facts.map(([label, value], i) => (
           <View key={label}
                 style={{ flexDirection: "row", justifyContent: "space-between",
@@ -144,11 +143,11 @@ export function GaugeTrace({ trace, palette, title = TRACE_WORDS.title,
             </Text>
           </View>
         ))}
-      </View>
+      </View>}
 
-      <Text style={{ ...TYPE.meta, color: palette.sub }}>
+      {showFacts && <Text style={{ ...TYPE.meta, color: palette.sub }}>
         {traceSentence(trace)}
-      </Text>
+      </Text>}
     </View>
   );
 }
