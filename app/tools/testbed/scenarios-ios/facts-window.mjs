@@ -20,7 +20,7 @@ export const factsWindowIos = {
       await ctx.ios.coldStart(ctx, { ms: 600_000 });
       await ctx.ios.toMap(ctx);
       await sleep(6000);
-      for (let i = 0; i < 3 && d.hasId('water-close'); i++) { ctx.flow('tap-id', { ID: 'water-close' }); await sleep(2000); }
+      for (let i = 0; i < 3 && (d.hasId('water-close') || d.hasId('water-back')); i++) { await ctx.ios.pageBack(ctx); await sleep(2000); }   // the app reopens on the last card
       ctx.flow('tab', { TAB: 'Facts' });
       await ctx.until(() => d.hasId('info-show'), { ms: 30_000, what: 'the Facts picker (info-show)' });
       ctx.flow('tap-text', { TEXT: 'Depth' }); await sleep(4000);
@@ -36,7 +36,7 @@ export const factsWindowIos = {
       d.appearance('dark'); await sleep(5000);
       shot('card-dark');
       d.appearance('light'); await sleep(3000);
-      ctx.flow('tap-id', { ID: 'water-close' });
+      if (d.hasId('water-close')) ctx.flow('tap-id', { ID: 'water-close' }); else await ctx.ios.pageBack(ctx);
       await sleep(1200); shot('after-back-1s');
       await sleep(4000); shot('after-back-4s');
       return 'card light, dark, after Back';
