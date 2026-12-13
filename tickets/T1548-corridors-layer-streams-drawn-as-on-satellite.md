@@ -1,10 +1,10 @@
 # T1548 — The Corridors layer draws the streams as the Satellite layer does
 
-Status: IN REVIEW — 0.12.1 · owner: see ## Owner
+Status: IN REVIEW — owner: see ## Owner (look at the Corridors vs Satellite stream pictures on rc.3); merged #865 #876
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1548 | Corridors layer: the stream lines use the Satellite layer's look (T923: darker hue, thicker, light casing) so streams read on the saved satellite when zoomed in | IN REVIEW | feat/T1553-T1556-T1548-map d5950e792 | owner looks at the phone pictures; "today" not shot (needs a second build) |
+| T1548 | Corridors layer: the stream lines use the Satellite layer's look (T923: darker hue, thicker, light casing) so streams read on the saved satellite when zoomed in | IN REVIEW | feat/T1553-T1556-T1548-map d5950e792 | owner: look at the Corridors vs Satellite stream pictures on rc.3 |
 
 Source: owner 2026-12-13 ~02:30 UTC (rc.2, internal), verbatim: "one bug in current rc the corridor layer should have the same
 stream lines as satellite so when you zoom in you can see the streams better."

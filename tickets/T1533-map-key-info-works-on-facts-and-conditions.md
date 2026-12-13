@@ -1,10 +1,10 @@
 # T1533 — The map key's info works on Facts and Conditions
 
-Status: IN PROGRESS — 0.12.1: PR fix/T1532-map-credits-key; left (Claude): merge, phone pictures on the internal rc
+Status: IN PROGRESS — left (Claude): phone pictures of the map key and credits spots on Facts, Conditions and Rules, on rc.3; merge is done; merged #839 #852
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1533 | the info in the map keys is still broken on Facts and Conditions | IN PROGRESS | fix/T1532-map-credits-key | merge (Claude) |
+| T1533 | the info in the map keys is still broken on Facts and Conditions | IN PROGRESS | fix/T1532-map-credits-key | Claude: phone pictures of the map key and credits spots on Facts, Conditions and Rules, on rc.3; merge is done |
 
 Source: owner 2026-12-11, testing build 53 (0.12.0-pr818.1, Play internal), verbatim: "info in the map keys still are broken for facts and conditions."
 

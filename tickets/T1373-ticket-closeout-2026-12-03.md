@@ -1,10 +1,10 @@
 # T1373 — Ticket close-out 2026-12-03: 91 closed after a second check, the 0.11.0 phone pass, the NEW reports ticketed
 
-Status: IN REVIEW — owner: see ## Owner (the one 0.11.0 phone pass below); the close-out itself is this ticket's PR
+Status: IN REVIEW — owner: see ## Owner (the one phone pass through the checklist below, run on rc.3); the close-out PRs #539 #569 are merged
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1373 | Ticket close-out 2026-12-03: 91 closed, the 0.11.0 phone pass, the NEW reports ticketed | IN REVIEW | — | owner: the one 0.11.0 phone pass (checklist in the file); the follow-ups listed under "Found" |
+| T1373 | Ticket close-out 2026-12-03: 91 closed, the 0.11.0 phone pass, the NEW reports ticketed | IN REVIEW | — | owner: the one phone pass (checklist in the file), on rc.3 |
 
 Source: a three-agent triage of every open ticket (night notes `night-notes-2026-12-03-ticket-triage/triage.tsv` in the
 memory directory, not in git: 73 done/stale/duplicate candidates, 75 built-but-unproven), then a second check of each

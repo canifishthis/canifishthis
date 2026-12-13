@@ -1,10 +1,10 @@
 # T1518 — the Canada.ca site banner is not a DFO region's header text
 
-Status: IN PROGRESS — 0.12.1; left (Claude): the PR's gate and second review, then merge and a staging feeds-worker deploy
+Status: IN REVIEW — owner: see ## Owner (deploy the feeds worker to prod; staging has it since 12-11); merged #764 #765
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1518 | DFO feed: a Canada.ca site-wide banner stays out of every region's header and the angler card; one quiet worker line instead | IN PROGRESS | e5d81ea72 | merge; then the feeds worker deploy (staging, then the owner's prod) |
+| T1518 | DFO feed: a Canada.ca site-wide banner stays out of every region's header and the angler card; one quiet worker line instead | IN REVIEW | e5d81ea72 | owner: deploy the feeds worker to prod (staging has it) |
 
 Source: owner 2026-12-10, pasting the feeds worker's warning "DFO salmon: header text changed in 7 regions — Regions 1,
 3, 4, 5a, 5b, 7, 8", each "Now: Due to an increase in cyber threats, some Government of Canada websites and online
@@ -42,3 +42,7 @@ What to do:
   both sides, tested). Residual risk, by the owner's design: DFO fishing words put in an `alert-warning` box would
   leave the card and ride the quiet line, quoted in full; on 2026-12-10 every such box (live and commented) was a
   site notice.
+
+## Owner
+
+- [ ] 2026-12-13 — Deploy the feeds worker to prod when you are ready (it holds the Canada.ca banner fix; staging has had it since 2026-12-11).

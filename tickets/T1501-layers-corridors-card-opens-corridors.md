@@ -1,10 +1,10 @@
 # T1501 — The Corridors layer: where satellite is saved, shown only in that layer (dots, outlines, then satellite)
 
-Status: IN PROGRESS — 0.12.1. Built (PR fix/T1531-satellite-save, with T1531): Corridors is a layer.
+Status: IN PROGRESS — left (Claude): phone pictures of Layers > Corridors (dots, outlines, satellite) on both Mapbox phones, on rc.3; merged #835 #837 #844 #846
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1501 | Layers → Corridors is a map layer of its own: saved corridors as dots, then outlines, then their satellite | IN PROGRESS | — | review, phone pictures, owner's answers on the looks |
+| T1501 | Layers → Corridors is a map layer of its own: saved corridors as dots, then outlines, then their satellite | IN PROGRESS | — | Claude: phone pictures of Layers > Corridors (dots, outlines, satellite) on both Mapbox phones, on rc.3 |
 
 Source: owner 2026-12-09, two phone screenshots (0.12.0 Play internal, versionCode 52), verbatim: "Clicking corridors
 goes to offline maps instead".

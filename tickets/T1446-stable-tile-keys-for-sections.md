@@ -1,10 +1,10 @@
 # T1446 — Stable tile keys for sections, so a rebuild changes only the tiles that changed
 
-Status: IN PROGRESS (left (Claude): the keyed tiles on both phones in the 0.12.0 phone pass, after the cut) — built keys, pairing, both engines, full-atlas proof; reviewed
+Status: IN PROGRESS — left (Claude): keyed tiles on both phones; a patch update needs two staging releases (rc.2 data, then rc.3 data), so it is proven when rc.3 is up; merged #721 #778
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1446 | Stable tile keys for sections, so a rebuild changes only the tiles that changed | IN PROGRESS | — | left (Claude): keyed tiles on both phones in the 0.12.0 phone pass, after the cut |
+| T1446 | Stable tile keys for sections, so a rebuild changes only the tiles that changed | IN PROGRESS | — | Claude: keyed tiles on both phones; a patch update needs two staging releases (rc.2 data, then rc.3 data), so it is proven when rc.3 is up |
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in

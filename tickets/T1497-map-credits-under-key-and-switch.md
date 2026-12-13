@@ -1,10 +1,10 @@
 # T1497 — The Mapbox logo and the map credits sit under the key and the mode switch
 
-Status: IN PROGRESS — left (Claude): second-agent review of the L2 PR (branch feat/T1497-map-chrome-picks), then merge and the phone pictures on the internal rc
+Status: IN PROGRESS — left (Claude): phone pictures of the credits row and the folded "i", on rc.3; review and merge are done; merged #798 #800 #803 #816 #839
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1497 | the Mapbox logo + credits line under the map key and the Flow/Level/Temp/Change switch, not mid-map | IN PROGRESS — L2 feat/T1497-map-chrome-picks | feat/T1497-map-chrome-picks | review, merge, phone pictures on the internal rc |
+| T1497 | the Mapbox logo + credits line under the map key and the Flow/Level/Temp/Change switch, not mid-map | IN PROGRESS | feat/T1497-map-chrome-picks | Claude: phone pictures of the credits row and the folded "i", on rc.3; review and merge are done |
 
 **Built (0.12.1 sweep, lane L2):** Built (PR feat/T1497-map-chrome-picks): the folded credits mark is a drawn one-tone square "i" (`foldMarkColour`: ink on the normal map, flips in dark; white on satellite); the credits row stands under the key and the switch on every map tab.
 

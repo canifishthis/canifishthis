@@ -1,10 +1,10 @@
 # T1532 — The Mapbox logo and credits sit above the cards at the map's bottom, tight in the corner
 
-Status: IN PROGRESS — 0.12.1: PR fix/T1532-map-credits-key; left (Claude): merge, phone pictures on the internal rc
+Status: IN PROGRESS — left (Claude): phone pictures of the map key and credits spots on Facts, Conditions and Rules, on rc.3; merge is done; merged #839
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1532 | Mapbox logo + credits fall under the bottom info cards (Facts runs card and similar); on Facts the credits sit an odd distance from the corner | IN PROGRESS | fix/T1532-map-credits-key | merge (Claude) |
+| T1532 | Mapbox logo + credits fall under the bottom info cards (Facts runs card and similar); on Facts the credits sit an odd distance from the corner | IN PROGRESS | fix/T1532-map-credits-key | Claude: phone pictures of the map key and credits spots on Facts, Conditions and Rules, on rc.3; merge is done |
 
 Source: owner 2026-12-11, testing build 53 (0.12.0-pr818.1, Play internal), verbatim: "the mpabox and attribution icons fall below the info cards at bottom of maps like under the runs facts
 card or simialr." and "the text attributiuoin on the map in facts is not in the corner it is kind of an awkward

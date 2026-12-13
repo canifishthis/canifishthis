@@ -1,10 +1,10 @@
 # T1489 — Water page: the land tags take the top of the page at large text; fold them into one tag
 
-Status: IN PROGRESS — 0.12.1: built in PR #814; left (Claude): second review, device pictures, merge
+Status: IN PROGRESS — left (Claude): device pictures of the folded land tags at normal and largest text, on rc.3; merged #726 #802 #806 #814
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1489 | Water page: the land tags take the top of the page at large text; fold them into one tag | IN PROGRESS | PR #814 | second review, device pictures, merge (Claude) |
+| T1489 | Water page: the land tags take the top of the page at large text; fold them into one tag | IN PROGRESS | PR #814 | Claude: device pictures of the folded land tags at normal and largest text, on rc.3 |
 
 Source: owner, 2026-12-09, on the T1481 sweep's Android picture at font 2.0 (`T1489-files/owner-android-font2-land-tags.png`,
 Coquitlam River, Conditions): "also when big the landuse tags are huge... maybe they could collapse into a combined

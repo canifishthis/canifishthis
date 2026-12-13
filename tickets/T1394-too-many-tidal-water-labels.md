@@ -1,9 +1,9 @@
 # T1394 — Far too many "tidal water" labels on the phone map
-Status: IN PROGRESS (b012/4) — rebuilt, web pictures; left: the owner's look, phone pictures
+Status: IN PROGRESS — left (Claude): phone pictures (Mapbox Pixel and iPhone) of the tidal labels and one name per lake, on rc.3 (owner said ship as built 12-08); merged #569 #577 #597 #721
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1394 | Far too many "tidal water" labels on the phone map | IN PROGRESS (b012/4) | — | the owner's look (web pictures taken), phone pictures; plus T1396 (merged) |
+| T1394 | Far too many "tidal water" labels on the phone map | IN PROGRESS | — | Claude: phone pictures (Mapbox Pixel and iPhone) of the tidal labels and one name per lake, on rc.3 (owner said ship as built 12-08) |
 
 Source: owner, 2026-12-03, on Mapbox trial build 51 (Play internal): "another ticket to add to the ui changes for next
 version is SOOO many tidal water labels...". 0.12.0 UI scope (T1373).
