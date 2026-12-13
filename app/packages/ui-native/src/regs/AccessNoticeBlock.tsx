@@ -50,7 +50,7 @@ export function AccessNoticeBlock({ access, palette, place = [], row }: { access
   );
 }
 
-/** (T1554) the pinned header's ground and the rule under the row (`headerGround`): the card and the hairline when none is given */
+/** (T1554) the pinned header's ground and the rule under the row (T1554): the card and the hairline when none is given */
 export interface RowGround { ground: string; rule: string }
 
 /** One chip of the row: the access tags' geometry (T1358), its frame by what it says — the warning amber on its tint for
@@ -84,9 +84,14 @@ function LandTag({ text, tier, warn, palette, testID, fit = "whole" }: { text: s
   const tone = accessKindTone(tier);
   if (tone === null) return <TagChip testID={testID} text={text} look={warn ? "warn" : "plain"} palette={palette} fit={fit} />;
   const kind = { closed: palette.closed, restricted: palette.restricted, indigenous: palette.indigenous, private: palette.parcelPrivate }[tone];
+  return <LandChip testID={testID} text={text} colour={kind} palette={palette} fit={fit} />;
+}
+/** The land look itself: the kind's colour in a 4 px bar down the left and laid light over the card. Shared by the land tags and the
+ *  place chip of a park (T1554, owner 2026-12-13: the "In ... Park" chip is plain white while its siblings wear the map's colour). */
+function LandChip({ text, colour, palette, testID, fit }: { text: string; colour: string; palette: Palette; testID: string; fit: ChipFit }) {
   return (
-    <View testID={testID} style={{ ...fitStyle(fit), borderLeftWidth: 4, borderLeftColor: kind, borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box,
-                                   paddingVertical: SPACE.s1, paddingHorizontal: SPACE.s2, backgroundColor: laid(kind, palette.card, LAND_TAG_TINT) }}>
+    <View testID={testID} style={{ ...fitStyle(fit), borderLeftWidth: 4, borderLeftColor: colour, borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box,
+                                   paddingVertical: SPACE.s1, paddingHorizontal: SPACE.s2, backgroundColor: laid(colour, palette.card, LAND_TAG_TINT) }}>
       <Text numberOfLines={fit === "whole" ? undefined : 1} style={[TYPE.metaBold, { color: palette.ink }]}>{text}</Text>
     </View>
   );
@@ -102,9 +107,9 @@ const CHIPS = { flexDirection: "row" as const, flexWrap: "wrap" as const, alignI
 /** (T1558) the closed row: no wrap, so the chevron shares the chips' line */
 const ONE_LINE = { ...CHIPS, flexWrap: "nowrap" as const };
 
-const placeChipViews = (place: readonly PlaceChip[], palette: Palette, fitOf: (i: number) => ChipFit = () => "whole", from = 0) => place.map((c, i) => (
-  <TagChip key={`p:${c.text}`} testID={`place-chip-${c.tone}`} text={c.text} look={c.tone === "closed" ? "closed" : "plain"} palette={palette} fit={fitOf(from + i)} />
-));
+const placeChipViews = (place: readonly PlaceChip[], palette: Palette, fitOf: (i: number) => ChipFit = () => "whole", from = 0) => place.map((c, i) => c.land === "park" && c.tone !== "closed"
+  ? <LandChip key={`p:${c.text}`} testID={`place-chip-${c.tone}`} text={c.text} colour={palette.park} palette={palette} fit={fitOf(from + i)} />
+  : <TagChip key={`p:${c.text}`} testID={`place-chip-${c.tone}`} text={c.text} look={c.tone === "closed" ? "closed" : "plain"} palette={palette} fit={fitOf(from + i)} />);
 
 /** (T1191) The place chips alone (a part on no land with tags): the same row, said, not pressed (it opens no sentence). */
 function PlaceRow({ place, palette, row }: { place: readonly PlaceChip[]; palette: Palette; row?: RowGround }) {

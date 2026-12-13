@@ -1,10 +1,10 @@
 # T1554 — A card's stuck header stands apart from the content scrolling under it
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS — 0.12.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1554 | The stuck (sticky) header of a card gets a slightly different shade from the scrolling content, so it reads as fixed | OPEN | PR feat/T1554-T1558-sticky-header | round 2 (whole stuck header as one surface) built behind `?hdr=` / EXPO_PUBLIC_HEADER_LOOK: A tint always, B tint once scrolled + rule, C page ground + rule once scrolled, D Today; owner picks, then delete the switch (`regs/headerLook.ts`) |
+| T1554 | The stuck (sticky) header of a card gets a slightly different shade from the scrolling content, so it reads as fixed | IN PROGRESS | PR feat/T1554-T1558-sticky-header | owner picked A (tint always) 2026-12-13; shipped as the only look, switch deleted; also the park place chip now wears the map park colour like the land tags; merges with the PR |
 
 Source: owner 2026-12-13 ~03:10 UTC (rc.2, internal), verbatim: "should the stickied header on cards be slightly different colors
 to the scrollable background?"
@@ -27,4 +27,4 @@ tabs and the land chips (`WaterFrame` + `RegsHeader` + `AccessNoticeBlock`). Pic
 ## Owner
 
 - [x] 2026-12-13 — Header shade options A-D? → "This wasn't what I meant.... Only part of header got coloured... Try again" (2026-12-13)
-- [ ] 2026-12-13 — Whole-header shade, round 2: A tint always, B tint once scrolled + rule, C page ground + rule once scrolled, or D Today? (default A ships meanwhile; picture T1554-question-v2.png)
+- [x] 2026-12-13 — Whole-header shade, round 2: A tint always, B tint once scrolled + rule, C page ground + rule once scrolled, or D Today? → "Tony always also why does on Chilliwack lake the on in x whatever card not have the same color as the other land use ones....?!" (A, tint always; 2026-12-13)

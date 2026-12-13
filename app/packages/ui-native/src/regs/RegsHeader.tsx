@@ -51,7 +51,7 @@ export function pickPlace(place: { full: string; short: string }, measuredHeight
  */
 export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, side = false, nameSource = null, sun = null, onParts, ground }: {
   header: HeaderVM; palette: Palette;
-  /** (T1554) the pinned header's ground (`headerGround`); default the card */
+  /** (T1554) the pinned header's ground (T1554: `tint` on the Rules page); default the card */
   ground?: string;
   /** (T1140) the line "Other parts of this water have different rules" pressed: the Map, its list of parts open (the
    *  water frame's `onParts`); absent, the line is said, not pressed */
