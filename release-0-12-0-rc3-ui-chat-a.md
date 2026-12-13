@@ -44,10 +44,9 @@ Ship lane (ui, Sonnet) started ~01:45 in wt-t1506: switch removed, check7, Pixel
   It had none (route.ts REACH_ONLY). Owner ~10:00 picked "A: Map tab for unnamed (Recommended)" (ticket a52db0ff6): every unnamed
   page gets a Map tab (web + phone; save window phone only); pick → its Map tab + window. Lane building (~1-2 days est.); pictures
   go back to the owner before it ships. iOS not proven (Maestro driver failed under load).
-- T1506 (wt-t1506, last beee9e1fe, not pushed): window is the phone's one path. All device runs pass: Pixel facts-window
-  (cold 3954 / warm 1011 ms, 451 MB), Pixel facts-nomap (a link cold-starts over the browse map the app mounts first, so
-  no real no-map path; MiniMap fallback kept + unit test), iPhone facts-window-ios (8th submit; SpringBoard segfaults fixed by
-  simctl shutdown). 10:36 Sonnet review round running; then push, PR, enqueue. Ticket PARTIAL until the owner checks his phone.
+- T1506: PR #878 enqueued 12-13 (7af66f504; merged main, conflicts WaterFrame/index.mjs/ticket kept both; check10 rc=0).
+  Review fixed in e1cc7ddda (Back's restore held vs search/fly fit; camera saved at once). Ticket PARTIAL until owner's phone check.
+  If red: make why-red PR=878.
 - iOS jobs share ONE simulator and broke each other overnight: only one lane on the iPhone at a time (T1506 first, then T1545).
 - Then for each: one Sonnet review round, push, gh pr create, scripts/before_pr.sh --enqueue. T1549 after T1545 merges.
 
