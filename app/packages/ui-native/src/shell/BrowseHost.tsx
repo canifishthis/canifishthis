@@ -220,7 +220,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // whenever the route moves), else what search has picked (a water framed, a town flown to), else
                      // a searched water's arrival; closing search sends nothing — the map stays where search moved it (T730)
                      stretch={reachSave?.stretch}
-                     fit={reachSave?.frame ? { key: `${reachSave.key}:save`, bbox: reachSave.frame, refine: false }
+                     fit={reachSave?.frame ? { key: `${reachSave.key}:save:${reachSave.frame.map((x) => x.toFixed(4)).join(",")}`, bbox: reachSave.frame, refine: false }
                        : rail.fly ? { key: rail.fly.key, bbox: rail.fly.bbox }
                        : searching && session.focus
                          ? { key: session.focus.key, bbox: session.focus.bbox, refine: session.focus.refine }
