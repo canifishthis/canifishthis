@@ -40,7 +40,10 @@ Ship lane (ui, Sonnet) started ~01:45 in wt-t1506: switch removed, check7, Pixel
 - T1545 (wt-t1545): offer/card removed (38721d4d7, 40489c6cb, 04ee59dde), check rc=0, Pixel 8/8. Owner ~09:40 on named vs
   unnamed: "I like original more and we should have unnamed streams be the same as original..." (ticket bf387b259) → named stays
   on its water page's Map tab; unnamed must open its own page + window there too (not the browse map). Lane reworking; it STOPS
-  and asks if the unnamed page has no map and adding one is a real feature. iOS not proven (Maestro driver failed under load).
+  and asks if the unnamed page has no map and adding one is a real feature.
+  It had none (route.ts REACH_ONLY). Owner ~10:00 picked "A: Map tab for unnamed (Recommended)" (ticket a52db0ff6): every unnamed
+  page gets a Map tab (web + phone; save window phone only); pick → its Map tab + window. Lane building (~1-2 days est.); pictures
+  go back to the owner before it ships. iOS not proven (Maestro driver failed under load).
 - T1506 (wt-t1506): switch gone, window is the phone's one path over a kept browse map (ca70dbd24, 09015542f); no-map cards keep
   their MiniMap; check8 rc=0; Pixel facts-window rc=0 (scratchpad pixel-shots/). Lane running facts-nomap + iPhone now.
 - iOS jobs share ONE simulator and broke each other overnight: only one lane on the iPhone at a time (T1506 first, then T1545).
