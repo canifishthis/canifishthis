@@ -54,3 +54,9 @@ owner checks on his phone).
   for prod". So: second review ONLY for T1474 (angler rules); T1478 and T1516 merge on self-check + gate. rc.3 WAITS for
   T1549 (full 12-13 scope: background download, notification, free-space bar, Mapbox limits). Only T1474's data rebuild is
   after rc.3. T1549 owner line committed on PR #879's branch.
+- Sweep DONE: PR #880 (70 tickets: 12 DONE, 18 owner IN REVIEW, 39 Claude-owes-proof), enqueue running.
+  Owner rc.3 phone checks: T1373 (phone pass checklist), T1423, T1485, T1486, T1487, T1494, T1495, T1496, T1499, T1512,
+  T1513, T1514, T1536, T1548, T1553, T1554, T1558 (+ T1516 once built, T1549). Owner non-phone: T1467 Play verdict,
+  T1518 prod feeds deploy, T1386 sign privacy page. Claude owes on rc.3 devices: pictures/proof for 39 tickets (list in
+  #880 body); T1446/T1447 need the post-rc.3 data release. Noted, not changed: T1489 stale Owner line; T1436 iOS toMap.
+- T1549 research lane (Sonnet, read-only) → scratchpad t1549-research.md: Mapbox limits, progress, background, plan.
