@@ -1,10 +1,10 @@
 # T1515 — "High" and "Very high" flow colours are told apart in dark mode
 
-Status: IN PROGRESS — 0.12.1: built in PR #814; left (Claude): second review, device pictures, merge
+Status: IN PROGRESS — left (Claude): device pictures of dark High vs Very high flow colours, on rc.3; merged #803 #814
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1515 | the five flow bands' colours (Very low ... Very high): High and Very high clearly different on the dark theme | IN PROGRESS | PR #814 | second review, device pictures, merge (Claude) |
+| T1515 | the five flow bands' colours (Very low ... Very high): High and Very high clearly different on the dark theme | IN PROGRESS | PR #814 | Claude: device pictures of dark High vs Very high flow colours, on rc.3 |
 
 Source: owner 2026-12-09 (0.12.0 Play internal, versionCode 52, dark mode), verbatim: "Very high and high look too
 similar in dakr mode too".

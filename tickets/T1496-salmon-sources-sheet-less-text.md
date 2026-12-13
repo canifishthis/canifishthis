@@ -1,10 +1,10 @@
 # T1496 — A salmon's Sources sheet reads cleanly: only what the rule needs, no repeated text
 
-Status: IN REVIEW — 0.12.1; owner: see ## Owner
+Status: IN REVIEW — owner: see ## Owner (check the salmon Sources sheet on rc.3); merged #801 #815
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1496 | the salmon Sources sheet: less text, only the lines behind this fish's rule, no repeats | IN REVIEW | 744bfe20e, 520dda72b | second-agent review (W69), then merge; owner looks in the 0.12.1 internal rc |
+| T1496 | the salmon Sources sheet: less text, only the lines behind this fish's rule, no repeats | IN REVIEW | 744bfe20e, 520dda72b | owner: check the salmon Sources sheet on rc.3 |
 
 Source: owner 2026-12-09, on a phone screenshot of Chehalis River → Chinook salmon → Sources (0.12.0 Play internal,
 versionCode 52), verbatim: "For salmon the source page is very text busy too and should be cleaned up For 0.12.1".

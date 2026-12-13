@@ -1,10 +1,10 @@
 # T1423 — Tapping Parking asks which map app to open, and can remember a default
 
-Status: IN PROGRESS — option C merged 2026-12-05 in #632 (with spots off the web); left: proof on a device with two map apps (words approved 12-06)
+Status: IN REVIEW — owner: see ## Owner (check on rc.3: Directions opens the phone's own list of map apps); option C merged #604 #621 #630 #632 #640 #645
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1423 | Tapping Parking asks which map app to open, and can remember a default | IN PROGRESS | `a2a6d5b1f` | not seen on a device: the multi-app sheet and the Android chooser (each test device had one map app); the privacy page and Play listing words approved by the owner 12-06 |
+| T1423 | Tapping Parking asks which map app to open, and can remember a default | IN REVIEW | `a2a6d5b1f` | owner: Directions on a phone with two map apps (rc.3) |
 
 Source: owner 2026-12-05: "add ticket to have a menu come up when clicking on parking that lets users choose which map
 app they want to open or set default."
@@ -59,6 +59,7 @@ app they want to open or set default."
   pictures. Phone proof order: MapLibre Android, MapLibre iPhone, then Mapbox.
 - [x] 2026-12-06 — the privacy page and Play listing words for Parking ("Directions opens the map app you choose
   from the phone's own list.") → "A: All three as written" (asked with two other sets of words): approved as built.
+- [ ] 2026-12-13 — Check on rc.3: tap Directions on a spot (or Parking). The phone's own list of map apps should open, and the app you pick should open at the spot. No test phone had two map apps, so only yours can show it.
 
 ## Built (C, 2026-12-05)
 - Native `directions.native.ts` (+ `.web.ts`, `.d.ts`): iPhone `ActionSheetIOS` with only the apps `canOpenURL` says can
