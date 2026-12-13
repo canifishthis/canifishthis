@@ -80,9 +80,12 @@ export const factsWindow = {
           shot('card-light');
           const mem = summary(d);
           ctx.finding(`${LABEL} meminfo with the card open: ${JSON.stringify(mem)}`);
-          // the view swipe: a slow drag across the page, caught half way
-          d.sh('input swipe 900 1500 200 1500 3000 &'); await d.sleep(1200); shot('swipe-mid'); await d.sleep(2500);
-          d.sh('cmd uimode night yes'); await d.sleep(3500); shot('card-dark'); d.sh('cmd uimode night no'); await d.sleep(2500);
+          d.sh('cmd uimode night yes'); await d.sleep(4000); shot('card-dark'); d.sh('cmd uimode night no'); await d.sleep(3000);
+          // the view swipe: a slow drag across the page (started without waiting for it), caught half way
+          const swipe = d.adbSpawn(['shell', 'input', 'swipe', '900', '1500', '200', '1500', '4000']);
+          await d.sleep(1800); shot('swipe-mid'); await new Promise((r) => { swipe.on('close', r); setTimeout(r, 6000); }); await d.sleep(2000);
+          ctx.flow('tap-id', { ID: 'water-view-info' });   // back to the Facts view for the close below
+          await d.sleep(2500);
         }
         ctx.flow('tap-id', { ID: 'water-close' });
         await d.sleep(1500);

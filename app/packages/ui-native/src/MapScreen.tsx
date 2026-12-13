@@ -182,7 +182,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
                                           gap: MAP_GEOMETRY.cornerGap, alignItems: "flex-start" }} pointerEvents="box-none"
             onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setCornerHeight(h); tellTop?.("corner", h); }}>
       {/* (T213) the Map tab's day, the same strip in the same corner (`MapDayStrip`) */}
-      {corner}
+      {creditsWindow ? null : corner}
       </View>
 
       {/*
@@ -190,7 +190,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
         right, under MapLibre's zoom stack (`MapRail`). Layers alone since T48: Spots is a bottom-bar tab again.
       */}
       {/* (T1537) a held map has no Layers or locate to press */}
-      {!held && <MapRail palette={palette} me={me} onLayers={onLayers} top={insetTop} />}
+      {!held && !creditsWindow && <MapRail palette={palette} me={me} onLayers={onLayers} top={insetTop} />}
     </View>
   );
 }
