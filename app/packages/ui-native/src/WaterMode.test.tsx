@@ -197,7 +197,7 @@ describe("one water screen, whichever map you tapped", () => {
     expect(look()).toBe("no back | no strip | no title | the map | Rules* Conditions Facts Spots More");
   });
 
-  it("(T53) an unnamed reach: Regulations · Conditions (no Map) from either map; the Map tab puts Regulations in front", async () => {
+  it("(T53, T1545) an unnamed reach: Regulations · Conditions · Facts · Map from either map; the Map tab puts Regulations in front", async () => {
     await mount("conditions", UNNAMED);
     await tapMap();
     await until(() => panel() !== "no panel");
@@ -215,12 +215,12 @@ describe("one water screen, whichever map you tapped", () => {
     const on = screen.getByTestId("regs-on").textContent;
     act(() => { fireEvent.click(screen.getByLabelText(BACK)); });
     expect([opened, swiped, backed, mapOpened, on, look()]).toEqual([
-      `Conditions | Rules · Conditions* · Facts | no title | panel for ${UNNAMED} at 49.1 | no bar`,
-      "Conditions | Rules* · Conditions · Facts | no title | regs page | no bar",
+      `Conditions | Rules · Conditions* · Facts · Map | no title | panel for ${UNNAMED} at 49.1 | no bar`,
+      "Conditions | Rules* · Conditions · Facts · Map | no title | regs page | no bar",
       // a view move replaced the frame: one back leaves the reach
       "no back | no strip | no title | the map | Rules Conditions* Facts Spots More",
       // the Map tab opens the very same screen with Regulations in front; only where back goes differs
-      "Rules | Rules* · Conditions · Facts | no title | regs page | no bar",
+      "Rules | Rules* · Conditions · Facts · Map | no title | regs page | no bar",
       "regs on null part null",
       "no back | no strip | no title | the map | Rules* Conditions Facts Spots More",
     ]);

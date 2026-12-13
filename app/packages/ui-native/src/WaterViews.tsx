@@ -427,13 +427,17 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   );
 }
 
-export function WaterMap({ source, item, palette, children }: {
-  source: WaterSource; item: ItemId; palette: Palette;
+export function WaterMap({ source, item, tapSid = null, loader = null, palette, children }: {
+  source: WaterSource; item: ItemId | null; palette: Palette;
+  /** (T1545) an unnamed reach's section (item null): its name is the store's ("Unnamed stream · Region 1"), as the other views title it */
+  tapSid?: SectionId | null; loader?: ReleaseLoader | null;
   /** The map. */
   children: React.ReactNode;
 }) {
   const sheet = useWater(source, item);
-  const name = sheet.state === "ready" ? sheet.value?.name ?? null : null;
+  const store = useRegsStore(loader);
+  const unnamed = useUnnamedName(store.value ?? null, item, tapSid);
+  const name = (sheet.state === "ready" ? sheet.value?.name ?? null : null) ?? (unnamed.value ?? null);
   const nameSource = sheet.state === "ready" ? sheet.value?.nameSource ?? null : null;
   // the canvas goes full-bleed under the frame's header (the one difference the frame allows); the name row stays on it.
   // (T752) from the tablet breakpoint up it is a split inside the column instead: text left, map right

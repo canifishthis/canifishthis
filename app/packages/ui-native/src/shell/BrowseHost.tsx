@@ -2,7 +2,6 @@
  * THE BROWSE TABS' BODIES: the Map and Conditions tabs' ONE map, the Spots tab and the More tab (T62 3.4: out of the
  * Shell, unchanged). The top bar, the search sheet, the legend and the tab bar are the Shell's, drawn over these.
  */
-import { PICK_SAVE } from "../corridors/pickWait";
 import { dayLabel, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
 import { useCallback, useContext, useMemo, useRef, type MutableRefObject } from "react";
 import { Platform, View } from "react-native";
@@ -21,6 +20,8 @@ import { HANDOVER_Z, HOME, type MapColouring } from "./useMapColouring";
 import type { ShellNav } from "./useShellNav";
 import type { ShellSearch } from "./useShellSearch";
 import { part } from "../part";
+import { pickMark } from "../corridors/pickMark";
+import { PICK_SAVE } from "../corridors/pickWait";
 
 // (T910) the map is the first screen of every start but a water's page, and maplibre-gl is in the first script anyway
 // (`@app/map`): MapScreen's own few KiB are too, so a start on the map no longer waits for the later chunk — that chunk
@@ -110,7 +111,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   /**
    * (T716) THE TAP'S CUE (`@app/ui` pressCue.ts): the tapped section is lit on this map the moment the finger lifts
    * (`onPressStart`), held through the open, and put out when nothing opens or (the Shell's) the map is back in front. Only where a
-   * tap opens a water — not in pick mode, not on Runs, not below the handover on Conditions.
+   * tap opens a water — not on Runs, not below the handover on Conditions.
    */
   const tapLit = useCueLit(cue);
   const litStation = useGaugeLit(gaugeLit);
@@ -144,7 +145,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const gaugeTap = useMemo(() => new LatestTap(), []);
   // (T716) and the open starts here, behind the map, while MapLibre waits out a double tap (`tapAhead`)
   const onPressStart = useCallback((_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
-    if (PICK_SAVE.waiting()) return;   // (T1540) the map waits for a water to save: nothing opens
+    if (PICK_SAVE.waiting()) return;   // (T1545) picking: the tap's lift opens nothing
     if (!opensWater()) return;
     gaugeTap.cancel();
     regsPrefetch?.stop();
@@ -165,8 +166,9 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     // (T199, T261) on Info (Runs) a tap answers "which runs, when" for the section — since T1189 on the water's own card, on its
     // Info view; below the handover it is the watershed groups, where nothing is tapped (as on Conditions)
     if (!opensWater()) return;
-    // (T1540) the water to save, picked on the map: only where a tap opens a water (a section, at or above the handover)
-    if (PICK_SAVE.tap(Number(featureId))) return;
+    pickMark("tap");
+    // (T1545, owner 2026-12-13) picking: the tap is found as a plain tap is (this press, named or not), then its save window opens at once: no card
+    if (PICK_SAVE.tap(Number(featureId), where(lat, lon))) return;
     gaugeTap.cancel();
     // The tile's feature id IS the section handle — converted, not cast (see noteVisible).
     openProbe.start(`sid ${featureId}`);
