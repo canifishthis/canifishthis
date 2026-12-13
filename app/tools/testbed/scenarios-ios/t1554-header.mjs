@@ -1,0 +1,54 @@
+// (T1554, T1558) iPHONE: THE RULES PAGE'S PINNED HEADER, shot from the real screen: Chilliwack Lake's Rules tab (two land/place
+// chips), the page scrolled so rows sit under the header edge. Light and dark at text 1, then the larger content size
+// `extra-extra-extra-large` (about 1.3; the app reads it at launch, so each pass is a cold start). The header look is baked into the
+// build (`EXPO_PUBLIC_HEADER_LOOK=A|D`), named by `T1554_LOOK` in the file names. Appearance and content size are PUT BACK in `finally`.
+// Pictures: t1554-ios-<look>-<light|dark>-t<1|1.3>[-top].png. Not in `all`.
+//   T1554_LOOK=A node app/tools/testbed/run-ios.mjs t1554-header-ios
+import path from 'node:path';
+
+const Q = 'Chilliwack Lake';
+const LINE = process.env.T1554_LINE ?? `Show ${Q},.*`;
+const LOOK = process.env.T1554_LOOK ?? 'A';
+const BIG = 'extra-extra-extra-large';
+
+export const t1554HeaderIos = {
+  id: 't1554-header-ios', inAll: false, title: 'T1554/T1558: the Rules header over scrolled rows on the iPhone, light and dark, text 1 and 1.3',
+  async run(ctx) {
+    const d = ctx.device;
+    const size = (s) => d.simctl(['ui', d.udid(), 'content_size', s]);
+    const was = d.simctl(['ui', d.udid(), 'content_size']).toString().trim().split(/\s+/).pop() || 'large';
+    const pts = () => { const ns = d.nodes(); return { w: Math.max(0, ...ns.map((n) => n.box.x1)), h: Math.max(0, ...ns.map((n) => n.box.y1)) }; };
+    try {
+      for (const [t, s] of [['1', was], ['1.3', BIG]]) {
+        await ctx.step(`text ${t}: a cold start at content size ${s}, light`, async () => {
+          d.appearance('light'); size(s); await d.sleep(2500);
+          await d.net('wifi');
+          await ctx.ios.coldStart(ctx, { ms: 600_000 }); await ctx.ios.toMap(ctx); await d.sleep(3000);
+          return 'ok';
+        });
+        for (const dark of [false, true]) {
+          await ctx.step(`Chilliwack Lake: Rules, text ${t}, ${dark ? 'dark' : 'light'}, look ${LOOK}`, async () => {
+            d.appearance(dark ? 'dark' : 'light'); await d.sleep(3500);
+            if (!d.hasId('water-back')) {
+              ctx.flow('search', { Q }); await d.sleep(2500);
+              ctx.flow('open-result', { LINE });
+              await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: `the ${Q} page` });
+            }
+            ctx.flow('tap-id', { ID: 'water-view-regs' });
+            await ctx.until(() => d.hasId('place-chips') || d.hasId('access-tags'), { ms: 40_000, what: 'the chip row' });
+            await d.sleep(3000);
+            const name = `t1554-ios-${LOOK}-${dark ? 'dark' : 'light'}-t${t}`;
+            d.screenshot(path.join(ctx.dir, `${name}-top.png`));
+            const { w, h } = pts();
+            ctx.swipe([w / 2, h * 0.75], [w / 2, h * 0.5], 500); await d.sleep(1500);
+            d.screenshot(path.join(ctx.dir, `${name}.png`));
+            ctx.swipe([w / 2, h * 0.5], [w / 2, h * 0.9], 500); await d.sleep(800);
+            return 'ok';
+          });
+        }
+      }
+    } finally {
+      d.appearance('light'); size(was);
+    }
+  },
+};
