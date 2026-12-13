@@ -11,7 +11,7 @@ import { View } from "react-native";
 import { CHANGE_LOW_WATER, chartLabel, CONDITIONS_WORDS, forecastChartLabel, forecastModelOption, forecastRunLine, noChartSentence,
          type ChartSpan } from "@app/core";
 import type { Parameter } from "@app/data";
-import { pickModel, realtimeOnly, type StationChartVM } from "@app/ui";
+import { flowLevelMode, pickModel, realtimeOnly, type StationChartVM } from "@app/ui";
 import { ChartControls } from "./ChartControls";
 import { useCoachTarget } from "./CoachMarks";
 import { Hydrograph } from "./Hydrograph";
@@ -44,9 +44,9 @@ export function StationChart({ vm, palette, colour, hideChart = false }: {
           on ONE row directly over the chart they change (Flow | Level only where both are offered). Drawn whether or not a
           chart is: a gauge silent in the quantity asked keeps the other one tap away (T817) */}
       <View testID="chart-toggles" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE.s2 }}>
-        <ChartControls<Parameter> palette={palette} value={shown} testID="chart-quantity" coach="cond:quantity"
+        {(flowLevelMode() === "today" || flowLevelMode() === "c") && <ChartControls<Parameter> palette={palette} value={shown} testID="chart-quantity" coach="cond:quantity"
                                   label={W.controls.quantity} onPick={vm.pick}
-                                  options={options.map((p) => [p, W.quantity[p]] as const)} />
+                                  options={options.map((p) => [p, W.quantity[p]] as const)} />}
         <ChartControls<ChartSpan> palette={palette} value={span} label={W.controls.span} testID="chart-span" coach="cond:span"
                                   onPick={vm.setSpan}
                                   options={[["72h", span72.short, span72.spoken],
