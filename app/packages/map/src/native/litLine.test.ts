@@ -12,7 +12,7 @@ describe("(T1545) litLine", () => {
   it.each(["light", "dark"])("the layers use the highlight's colour and width tokens (%s)", (theme) => {
     const t = resolveTheme(theme);
     const [casing, line] = litLayers(theme) as { paint: Record<string, unknown> }[];
-    expect(line!.paint["line-color"]).toBe(t["color.highlight"]);
+    expect(line!.paint["line-color"]).toEqual(["case", ["boolean", ["feature-state", "inseason"], false], t["color.ui.attention"], t["color.highlight"]]);
     expect(line!.paint["line-width"]).toBe(Number(t["width.stream.highlight"]));
     expect(casing!.paint["line-color"]).toBe(t["color.ui.card"]);
   });

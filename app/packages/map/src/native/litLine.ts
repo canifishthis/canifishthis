@@ -1,9 +1,10 @@
 /**
  * (T1545) AN UNNAMED REACH'S OWN LINE, drawn on the phone's map (`MapProps.litLine`): the line the screen read for the one
- * section, in the highlight's own tokens (`color.highlight`, `width.stream.highlight`: the colour and width a named water's
- * lit line has), on a casing in the card's colour. PHONES ONLY and runtime layers, as `./corridorStretch.ts`, for the same
+ * section, in the highlight's own colour (`outlineColour`, the one paint path's) and width token (`width.stream.highlight`: what a named
+ * water's lit line has), on a casing in the card's colour. PHONES ONLY and runtime layers, as `./corridorStretch.ts`, for the same
  * reason (corridor reads are off the web). Colours and width are tokens by name (`resolveTheme`), never literals.
  */
+import { outlineColour } from "../paint";
 import { resolveTheme } from "../style";
 
 export const LIT_LINE_SOURCE = "reach-lit-line";
@@ -24,6 +25,6 @@ export function litLayers(theme: string) {
   const layout = { "line-join": "round", "line-cap": "round" };
   return [
     { id: "reach-lit-line-case", type: "line", layout, paint: { "line-color": t["color.ui.card"], "line-width": w + 4 } },
-    { id: "reach-lit-line", type: "line", layout, paint: { "line-color": t["color.highlight"], "line-width": w } },
+    { id: "reach-lit-line", type: "line", layout, paint: { "line-color": outlineColour(t), "line-width": w } },
   ];
 }

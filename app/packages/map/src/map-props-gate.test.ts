@@ -47,6 +47,7 @@ const NATIVE_NOT: Record<string, string> = {
 /** Keys the web does not honour, and why. */
 const WEB_NOT: Record<string, string> = {
   corridors: "phones only by design (T1411, owner 2026-12-05: \"remove corridors from web\"): the web map never draws one",
+  litLine: "phones only by design (T1545): an unnamed reach's own read line, which comes from the corridor read the web never does",
   stretch: "phones only by design (T1411, owner 2026-12-06 pick A \"drag the rings\"): the stretch picker belongs to corridors, which the web never draws",
   spots: "native only by design (T1424, owner 2026-12-05): spot features are phone-only; the web draws no spot (T302 keeps none)",
 };
