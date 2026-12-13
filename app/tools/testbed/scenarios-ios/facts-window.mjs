@@ -18,6 +18,7 @@ export const factsWindowIos = {
     await ctx.step('light: Facts, Depth, the lake framed, the map tapped, the card open', async () => {
       d.appearance('light');
       await ctx.ios.coldStart(ctx, { ms: 600_000 });
+      for (let i = 0; i < 4; i++) { if (!(await ctx.ios.back(ctx))) break; await sleep(1500); }   // the app reopens on a card, a search or a sheet: step out to the map
       await ctx.ios.toMap(ctx);
       await sleep(6000);
       for (let i = 0; i < 3 && (d.hasId('water-close') || d.hasId('water-back')); i++) { await ctx.ios.pageBack(ctx); await sleep(2000); }   // the app reopens on the last card
