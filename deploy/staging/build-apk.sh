@@ -136,7 +136,10 @@ if [[ -n $PROD ]]; then
   NOTES_HEAD="Build"; ENVWORD=production
 fi
 TRACK=${PLAY_TRACK:-internal}
-export JAVA_HOME=${JAVA_HOME:-"/Applications/Android Studio.app/Contents/jbr/Contents/Home"}
+# (T1547) a JAVA_HOME Gradle cannot run (Temurin 27 in ~/.zshrc, rc.2) gives way to Android Studio's JDK, said in the
+# precheck; neither runs -> the precheck refuses (deploy/lib/java-home.sh)
+source deploy/lib/java-home.sh
+java_home_pick || true
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
 M=app/apps/mobile
 EMAIL=1; [[ " $* " == *" --no-email "* || -n $PR_LABEL ]] && EMAIL=
@@ -223,7 +226,7 @@ if [[ -z ${BUILD_APK_INNER:-} ]]; then
   # (T978) every link git does not hold, each with its fix (deploy/lib/build-links.sh): a worktree lists them all at once
   build_links_common
   build_links_frontend "${FFB:-}"
-  [[ -d $JAVA_HOME ]] && ok "JDK ($JAVA_HOME)" || bad "no JDK at JAVA_HOME=$JAVA_HOME: install Android Studio, or set JAVA_HOME"
+  if [[ -z $JAVA_HOME_BAD ]]; then ok "$JAVA_HOME_NOTE"; else bad "$JAVA_HOME_BAD"; fi
   [[ -d $ANDROID_HOME ]] && ok "Android SDK ($ANDROID_HOME)" || bad "no Android SDK at ANDROID_HOME=$ANDROID_HOME: Android Studio's SDK Manager, or set ANDROID_HOME"
   VER0=$(node -p "require('./$M/app.json').expo.version")
   if [[ -n $PR_LABEL ]]; then
