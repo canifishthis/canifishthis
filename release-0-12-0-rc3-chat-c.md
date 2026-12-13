@@ -88,3 +88,14 @@ owner checks on his phone).
   (cut stage), OWNER-RULINGS line, full side build via heavy.sh, picture t1474-after.png. Then Opus review.
 - #883 red = vitest-slow 2/2 hung 30 min in CI; passes locally in 102 s (flake). Rerun + re-enqueued.
 - T1560 lane: map options X/Y (t1560-map-options.png) + A in phone and web app; then ask owner.
+- 14:58 #883 T1516 MERGED. T1545 still no code PR (T1549 waits).
+- T1560 (#886): owner rejected X/Y: headline = several gauges; map shows how the headline was made; chart lets you see
+  gauges (default the primary). Built: member map (every panel gauge) + box defaults to matched section_gauge. Owner on
+  that picture: size gauge marks by share; only gauges the feeds worker uses; labels = names, only zoomed in ("used to do
+  a lot of this ... somehow changed"); magnitude etc. under a dropdown; title "How the estimate is made". Lane restoring
+  from git history → t1560-panel-map2.png, then ask. Then NEW T1561 (claimed ref): Flow vs Level tension → 2-3 34d
+  options (t1561-options.png). Both answers verbatim in T1560 ## Owner.
+- T1474 (#885): owner OK'd t1474-after.png ("I think it is right but you worded it weird"; plain: a channel is in both
+  only if it joins between a and b). Opus review done: must-fix single MUs (mark_mus still old 5 m rule), + id namespace,
+  touch/straddle 100 m agree, SLIVER_M joins, crossing MU group, tests. Lane fixing → side build → before_pr --enqueue
+  (no further review).
