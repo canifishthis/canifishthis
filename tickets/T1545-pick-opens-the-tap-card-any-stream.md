@@ -24,6 +24,10 @@ and the wait goes on. A plain tap on the same stream already opens its card (the
 - Both maps (web MapLibre where the feature exists, phone Mapbox).
 
 ## Owner
+- [x] 2026-12-13 — named vs unnamed after the pick (pictures: Mashiter Creek's window on its water's Map tab /
+  an unnamed stream's window on the open map; A open map for both / B keep as built)? → "I like original more and we should have
+  unnamed streams be the same as original...". Read: named stays as built (save window on the water's own page, Map tab); an
+  unnamed stream gets the same: its own page, then the save window there, not the browse map.
 - [x] 2026-12-13 — the offer look (A row / B button) and where it sits (pictures: the offer floating over the Rules tab)? →
   "Idk how that menu popped up but a row is good for look. Idk how it is on rule page though?? That isn't its location...", then:
   "I'm so confused what this change is. So for downloading a corridor we go into layer click pick on map then click a stream it
