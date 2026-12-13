@@ -9,11 +9,11 @@ import type { Palette } from "../theme";
 export declare function PickSaveRow(p: { palette: Palette; onPick: () => void }): JSX.Element | null;
 
 /**
- * Over the maps while they wait: what to tap, and Cancel. (T1545) Once a tap has opened its card (named or not), the same
- * card offers that water's save instead (`offer`: its name). Back cancels too.
+ * Over the maps while they wait: what to tap, and Cancel. (T1545) A tap on a stream opens its save window at once (named or
+ * not): nothing is offered here. Back cancels too.
  */
 export declare function PickSaveCard(p: {
-  palette: Palette; offer: { name: string } | null; onSave: () => void; onCancel: () => void;
+  palette: Palette; onCancel: () => void;
   /** the room under it: the tab bar, and the browse map's foot */
   bottom: number;
 }): JSX.Element | null;

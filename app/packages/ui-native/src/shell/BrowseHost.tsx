@@ -21,6 +21,7 @@ import type { ShellNav } from "./useShellNav";
 import type { ShellSearch } from "./useShellSearch";
 import { part } from "../part";
 import { pickMark } from "../corridors/pickMark";
+import { PICK_SAVE } from "../corridors/pickWait";
 
 // (T910) the map is the first screen of every start but a water's page, and maplibre-gl is in the first script anyway
 // (`@app/map`): MapScreen's own few KiB are too, so a start on the map no longer waits for the later chunk — that chunk
@@ -122,7 +123,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const onMapPoint = useCallback((lat: number, lon: number) => { noteMapTap(); pointTap?.(lat, lon); }, [pointTap]);
   // (T716) and the open starts here, behind the map, while MapLibre waits out a double tap (`tapAhead`)
   const onPressStart = useCallback((_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
-    if (!opensWater() || reachSave) return;
+    if (!opensWater() || reachSave || PICK_SAVE.waiting()) return;   // (T1545) picking: the tap's lift opens nothing
     regsPrefetch?.stop();
     tap.lift(featureId, where(lat, lon), tapView);
   },
@@ -135,6 +136,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     // (T1545) while a section's save window is open the map is the window's: a tap opens nothing under the rings
     if (!opensWater() || reachSave) return;
     pickMark("tap");
+    // (T1545, owner 2026-12-13) picking: the tap is found as a plain tap is (this press, named or not), then its save window opens at once: no card
+    if (PICK_SAVE.tap(Number(featureId), where(lat, lon))) return;
     // The tile's feature id IS the section handle — converted, not cast (see noteVisible).
     openProbe.start(`sid ${featureId}`);
     regsPrefetch?.stop();

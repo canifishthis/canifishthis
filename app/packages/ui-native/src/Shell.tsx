@@ -275,7 +275,7 @@ export function Shell(p: ShellProps) {
   }), [col.mm.basemap, col.imagery.tileFailed, col.corridors]);
   // (T1540, owner 2026-12-12 "B: pick on the map") the Layers sheet's "Pick a water on the map", and its card over the map
   const closeLayers = useCallback(() => setLayersOpen(false), []);
-  // (T1545) the tap is the plain tap; its card offers the save; an unnamed section's window opens on the browse map
+  // (T1545) the tap is found by the map's own press, no card opens; the save window opens at once (an unnamed section's on the browse map)
   const unnamedNameOf = useMemo(() => (loader ? async (sid: SectionId) => (await loadRegsStore(loader)).unnamedName(sid) : null), [loader]);
   const reachOf = useMemo(() => (loader ? async (sid: SectionId) => {
     const reads = placeReads(await loadRegsStore(loader), loader);
@@ -283,7 +283,7 @@ export function Shell(p: ShellProps) {
     const line = place ? await reads.sectionLine(sid) : null;
     return place ? { place, spanM: line && line.to !== LINE_OPEN ? line.to - line.from : null } : null;
   } : null), [loader]);
-  const pickSave = usePickSave({ source, opener: nav.opener, back: nav.back, closeSheet: closeLayers, palette, route, tiles,
+  const pickSave = usePickSave({ source, opener: nav.opener, closeSheet: closeLayers, palette, route, tiles,
                                  unnamedName: unnamedNameOf, reachOf, bottom: tabsH + (route.mode === "water" ? 0 : footH) });
   /*
    * (T566, changed by T1303 B; owner 2026-12-07 "B: key moves at once") THE KEY MOVES AT ONCE, THE BUTTON WAITS. A Trout /
