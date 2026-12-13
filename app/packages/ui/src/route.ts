@@ -201,9 +201,9 @@ export const STACK_CAP = 8;
 export const HOME: BrowseRoute = { mode: "browse", tab: "map", spot: null, adding: null, search: false };
 
 /**
- * The views a frame offers: all three for EVERY named water. An unnamed reach (T53) has its Regulations (the store
- * answers its section: `RegsTarget` kind "section") and its Conditions, but no water map — the map frames a named
- * water's parts.
+ * The views a frame offers: all of them for EVERY water, named or not. An unnamed reach (T53) has its Regulations (the store
+ * answers its section: `RegsTarget` kind "section"), its Conditions and Info, and (T1545) its Map: a map of its one section
+ * (`reachMap.ts`), the same view a named water has.
  *
  * (T925, a tester via the owner 2026-11-19: "make a map for every segment even if it's the only one") A water of ONE
  * part offers its Map too. T221 had taken it away (nothing to choose on that map), but the map is also where a reader
@@ -211,7 +211,8 @@ export const HOME: BrowseRoute = { mode: "browse", tab: "map", spot: null, addin
  * one gate; no frame carries a "solo" flag any more.
  */
 /** (T1189) an unnamed reach also offers Info: runs are per section (PROPOSAL: the notes leave a nameless reach open). */
-export const REACH_ONLY: readonly WaterView[] = ["regs", "conditions", "info"];
+/** (T1545, owner 2026-12-13) and its Map: the one section lit with its ends marked, the way a named water's Map shows a part. */
+export const REACH_ONLY: readonly WaterView[] = ["regs", "conditions", "info", "map"];
 export function frameViews(f: Pick<WaterFrame, "item">): readonly WaterView[] {
   return f.item === null ? REACH_ONLY : WATER_VIEWS;
 }

@@ -17,10 +17,6 @@ import { usePickSave } from "./usePickSave.native";
 
 vi.mock("./PickSave", () => import("./PickSave.native"));
 vi.mock("./pickWait", () => import("./pickWait.native"));
-const given: (unknown | null)[] = [];
-vi.mock("./useCorridorSave", () => ({
-  useCorridorSave: (w: unknown) => { given.push(w); return { rail: null, panel: w ? <i>WINDOW</i> : null, stretch: null, frame: null, lit: null, tap: () => false }; },
-}));
 
 const NAMES: Record<number, string> = { 2: "Cheekye River", 3: "Mashiter Creek" };
 const frame = (item: string | null, tapSid: number | null, view: "map" | "regs" = "regs", at = { lat: 49.7, lon: -123.1 }) =>
@@ -39,16 +35,20 @@ function setup({ opened = true as boolean | "throws", held = false } = {}) {
     }),
     water: async (item: string) => ({ item, name: NAMES[Number(item.split(":")[1])] ?? "?", kind: "stream", sections: [] }),
   } as never;
-  const opener = { item: async (item: string, view?: string) => {
-    log.push(`open ${item} ${view}`);
-    if (opened === "throws") throw new Error("open failed");
-    return opened;
-  } } as never;
+  const opener = {
+    item: async (item: string, view?: string) => {
+      log.push(`open ${item} ${view}`);
+      if (opened === "throws") throw new Error("open failed");
+      return opened;
+    },
+    // the plain tap's own opener (an unnamed section: its page, on the Map)
+    tap: async (sid: number, at: unknown, view: string) => { log.push(`tap ${sid} ${view} ${JSON.stringify(at)}`); return opened === "throws" ? Promise.reject(new Error("open failed")) : opened; },
+  } as never;
   function Harness({ route }: { route: Route }) {
     const p = usePickSave({ source, opener, closeSheet: () => log.push("sheet closed"), palette: LIGHT, bottom: 0,
-                            route, tiles: { atlas: "a", basemap: "b" } as never, unnamedName: async (sid) => (sid === 9 ? "Unnamed stream · Region 2" : null),
+                            route,
                             reachOf: async (sid) => (sid === 9 ? { place: { blk: 777, m: 1500 }, spanM: 3000 } : null) });
-    return <>{p.onPick && <button onClick={p.onPick}>row</button>}{p.card}{p.panel}<i data-testid="map">{p.map ? p.map.key : ""}</i></>;
+    return <>{p.onPick && <button onClick={p.onPick}>row</button>}{p.card}</>;
   }
   const r = render(<Harness route={HOME} />);
   return { log, release: () => { for (const f of pending.splice(0)) f(); }, at: (route: Route) => r.rerender(<Harness route={route} />) };
@@ -56,7 +56,7 @@ function setup({ opened = true as boolean | "throws", held = false } = {}) {
 const words = () => screen.queryByTestId("pick-save-words")?.textContent ?? null;
 const pick = () => fireEvent.click(screen.getByText("row"));
 
-afterEach(() => { cleanup(); given.length = 0; SATELLITE_HOME.set(null); SATELLITE_ASK.set(null); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); SATELLITE_HOME.set(null); SATELLITE_ASK.set(null); vi.restoreAllMocks(); });
 
 describe("(T1545) pick on the map: the map's own tap finds the stream, its save window opens at once, no card", () => {
   it("the row closes the sheet and the card says to tap; nothing opens until a stream is tapped", () => {
@@ -75,33 +75,31 @@ describe("(T1545) pick on the map: the map's own tap finds the stream, its save 
     await tap(2);
     expect([log, words(), PICK_SAVE.waiting(), SATELLITE_ASK.take("gnis:2")]).toEqual([["sheet closed", "open gnis:2 map"], null, false, true]);
   });
-  it("an unnamed stream's tap: a window keyed to the section's place opens over the browse map, no card, no Back", async () => {
+  it("an unnamed stream's tap: its own page opens on the Map by the same tap, and the window is asked for under its place", async () => {
     const { log } = setup();
     pick();
     await tap(9);
-    // no card opened, so none is closed: the log has no "back"; the window is asked for under the place's key over the browse map
-    expect([log, words(), SATELLITE_ASK.take("place:777:1500")]).toEqual([["sheet closed"], null, true]);
-    expect(given.at(-1)).toMatchObject({ item: "place:777:1500", name: "Unnamed stream · Region 2", kind: "stream", sections: [9], selected: [9], partSids: [[9]], tight: true });
-    // the stored item is the durable place, never a section id (AGENTS rule 5)
-    expect(JSON.stringify((given.at(-1) as { item: string }).item)).not.toMatch(/\b9\b|reach/);
-    // the box reads the section's own length (3 km) round the tap, not a fixed hand box
-    const [w, s, e, n] = (given.at(-1) as { box: number[] }).box as [number, number, number, number];
-    expect([Math.round((n - s) * 110540 / 2), Math.round((e - w) * 111320 * Math.cos(49.7 * Math.PI / 180) / 2)]).toEqual([3000, 3000]);
-    expect(screen.getByTestId("map").textContent).toBe("place:777:1500");
-    expect(screen.getByText("WINDOW")).toBeTruthy();
+    // no card of the tap's own is opened here: the one opener opens the page on its Map; the ask is the durable place, never a section id
+    expect([log, words(), SATELLITE_ASK.take("place:777:1500")]).toEqual([["sheet closed", `tap 9 map ${JSON.stringify(AT)}`], null, true]);
+  });
+  it("an unnamed stream's page that did not open: the ask goes", async () => {
+    setup({ opened: false });
+    pick();
+    await tap(9);
+    expect(SATELLITE_ASK.take("place:777:1500")).toBe(false);
   });
   it("an unnamed stream the release has no place for: nothing opens, the wait is over", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    setup();
+    const { log } = setup();
     pick();
     await tap(5);
-    expect([words(), screen.queryByText("WINDOW"), given.filter(Boolean)]).toEqual([null, null, []]);
+    expect([words(), log.filter((l) => l.startsWith("tap"))]).toEqual([null, []]);
   });
   it("a tap with no point (the map gave none): the wait goes on, nothing opens", async () => {
     setup();
     pick();
     await tap(9, null);
-    expect([words(), screen.queryByText("WINDOW")]).toEqual([PICK_SAVE_WORDS.hint, null]);
+    expect(words()).toBe(PICK_SAVE_WORDS.hint);
     await tap(2);
     expect(SATELLITE_ASK.take("gnis:2")).toBe(true);
   });
@@ -142,7 +140,7 @@ describe("(T1545) pick on the map: the map's own tap finds the stream, its save 
     act(() => { PICK_SAVE.tap(9, AT); });
     fireEvent.click(screen.getByTestId("pick-save-cancel"));
     await act(async () => { release(); await new Promise((r) => setTimeout(r, 0)); });
-    expect([words(), screen.queryByText("WINDOW"), SATELLITE_ASK.take("place:777:1500")]).toEqual([null, null, false]);
+    expect([words(), SATELLITE_ASK.take("place:777:1500")]).toEqual([null, false]);
   });
   it("the ask never outlives an open that did not happen or failed, and goes on Cancel and on a new pick", async () => {
     const a = setup({ opened: false });

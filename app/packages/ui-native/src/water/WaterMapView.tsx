@@ -29,6 +29,7 @@ import { Icon } from "../icons";
 import { useHeldStep } from "../heldMap";
 import { useCorridorSave } from "../corridors/useCorridorSave";
 import { PICK_SAVE } from "../corridors/pickWait";
+import { useReachGroup } from "@app/ui/reachMap";
 import { useTestbedFlag } from "../testbedFlag";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
@@ -57,10 +58,12 @@ const GROWN_MAP = "34%";
 /** The part's (or a tidal water's) name under the map: one style for every bar */
 const NAME = { ...TYPE.name, fontSize: 19, lineHeight: 23, marginTop: 2 };
 
-export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenWater, onShowRegs, onOtherSection,
+export function WaterMapView({ loader, item, part, tapSid, at = null, palette, map, onOpenWater, onShowRegs, onOtherSection,
                                onCross, onPart, whole = false, onWhole, day = null, listOpen = false }: {
   loader: ReleaseLoader | null;
-  item: ItemId;
+  /** The water; null: an UNNAMED reach (T1545), the map of its one section `tapSid`, framed round `at` (`reachMap.ts`) */
+  item: ItemId | null;
+  at?: { lat: number; lon: number } | null;
   /** The frame's part (null: the part the Regulations view opens for `tapSid`). */
   part: number | null;
   tapSid: SectionId | null;
@@ -90,18 +93,21 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   const store = useRegsStore(loader);
   // (T228, T517) parts of one run join only where salmon (the live DFO feed over the release) reads them alike
   const salmonKey = useSalmonKey(loader, store.value ?? null, item);
-  const wm = useWaterMap(store.value ?? null, item, part, tapSid, onPart, whole, salmonKey, onWhole, loader, listOpen);
+  // (T1545) an unnamed reach: its group of one part, made from the release's lines (`reachMap.ts`); a named water reads its own
+  const reach = useReachGroup(store.value ?? null, loader, tapSid, at, item === null);
+  const wm = useWaterMap(store.value ?? null, item, part, tapSid, onPart, whole, salmonKey, onWhole, loader, listOpen,
+                         item === null ? reach : null);
   const vm = wm.value?.vm ?? null;
   const act = wm.value?.act ?? (() => {});
   // (T518) the provincial in-season changes on this water today, outlined on exactly their sections (the banner's own
   // coverage, `useInSeasonCovers`: one load path)
   const lines = useReleaseLines(loader);
   // the answer names the water it is for: `useAsync` keeps the last key's answer while the next loads
-  const ordQ = useAsync(async () => ({ item, ord: await store.value!.itemOrd(item) }), `inseason-ord:${item}`,
+  const ordQ = useAsync(async () => ({ item, ord: item === null ? null : await store.value!.itemOrd(item) }), `inseason-ord:${item}`,
                         !!store.value);
   const ord = ordQ.state === "ready" && ordQ.value.item === item ? ordQ.value.ord : null;
   // (T520) on THE day the Regulations view reads (the Shell's map day): the banner and the outline agree
-  const covers = useInSeasonCovers(store.value ?? null, lines, ord === null ? null : { item, ord, pieces: null }, day);
+  const covers = useInSeasonCovers(store.value ?? null, lines, ord === null || item === null ? null : { item, ord, pieces: null }, day);
   const inSeason = useMemo(() => (vm && covers.length ? inSeasonSections(covers, [...vm.selected, ...vm.water]) : NO_NEAR),
     [covers, vm?.selected, vm?.water]);
   // (T459) the water this one flows into stays in colour (muted) while every other water is grey; the test bed's
@@ -164,8 +170,8 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   // (T1540) none while a step's read keeps the last water's map: never this water's id on the last one's sections (a window
   // opened then read the last water's line)
   const corridorWater = useMemo(() => dv && dv.wholeBounds && !kept
-    ? { item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, box: dv.wholeBounds,
-        selected: dv.selected, partBox: dv.partBox, lowBox: dv.lowBox, upBox: dv.upBox, mouth: dv.mouthAt, at: map.at } : null, [dv, item, kept, map.at]);
+    ? { item: item ?? dv.regs.item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, box: dv.wholeBounds,
+        selected: dv.selected, partBox: dv.partBox, lowBox: dv.lowBox, upBox: dv.upBox, mouth: dv.mouthAt, at: map.at, ...(item === null ? { tight: true } : {}) } : null, [dv, item, kept, map.at]);
   const save = useCorridorSave(corridorWater, palette);
   const held = useHeldStep() !== null;   // (T1537) a held map has no download button
 

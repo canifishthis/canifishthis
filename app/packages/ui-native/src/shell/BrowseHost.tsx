@@ -10,7 +10,7 @@ import type { ReleaseLoader } from "@app/data/release";
 import { folderPage, mapPointTap, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
          mapError, openGauge, gaugeTapOn, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
 import type { Spot } from "@app/data/spots";
-import type { Camera, MapSpots, MapStretch, TileEndpoints } from "@app/map";
+import type { Camera, MapSpots, TileEndpoints } from "@app/map";
 import { hiddenLayers, shownLayers } from "@app/map/colours";
 import { MapDayStrip } from "../DayCalendar";
 import { NAV_RAIL } from "../NavRail";
@@ -37,7 +37,7 @@ const MoreScreen = part(() => import("../later").then((m) => m.MoreScreen));
 const NONE: readonly SectionKey[] = [];
 const NONE_PINS: readonly never[] = [];
 
-export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, onCamera, insetTop, insetBottom, creditsBottom, reachSave,
+export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, onCamera, insetTop, insetBottom, creditsBottom,
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
                              photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
                              offline = null, onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
@@ -85,9 +85,6 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   cue: PressCueStore;
   /** (T716) a tap's open, started at the lift and shown at the click (the Shell's, `@app/ui` pressCue.ts `tapAhead`) */
   tap: TapAhead;
-  /** (T1545) an unnamed section's satellite window is open on this map (`usePickSave`): its rings, the section lit, the map framed on it */
-  reachSave?: { readonly stretch: MapStretch | null; readonly lit: readonly number[] | null;
-                readonly frame: readonly [number, number, number, number] | null; readonly key: string } | null;
 }) {
   const { route, go, tab, back } = nav;
   const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut,
@@ -123,18 +120,17 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const onMapPoint = useCallback((lat: number, lon: number) => { noteMapTap(); pointTap?.(lat, lon); }, [pointTap]);
   // (T716) and the open starts here, behind the map, while MapLibre waits out a double tap (`tapAhead`)
   const onPressStart = useCallback((_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
-    if (!opensWater() || reachSave || PICK_SAVE.waiting()) return;   // (T1545) picking: the tap's lift opens nothing
+    if (!opensWater() || PICK_SAVE.waiting()) return;   // (T1545) picking: the tap's lift opens nothing
     regsPrefetch?.stop();
     tap.lift(featureId, where(lat, lon), tapView);
   },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `opensWater` reads exactly these
-    [tab, flowParam, tap, regsPrefetch, col.runsFeed, infoDepth, reachSave]);
+    [tab, flowParam, tap, regsPrefetch, col.runsFeed, infoDepth]);
   const onPressGauge = useCallback((station: string) => { regsPrefetch?.stop(); go(openGauge(station as StationId)); }, [go, regsPrefetch]);
   const onPressFeature = useCallback(async (_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
     // (T199, T261) on Info (Runs) a tap answers "which runs, when" for the section — since T1189 on the water's own card, on its
     // Info view; below the handover it is the watershed groups, where nothing is tapped (as on Conditions)
-    // (T1545) while a section's save window is open the map is the window's: a tap opens nothing under the rings
-    if (!opensWater() || reachSave) return;
+    if (!opensWater()) return;
     pickMark("tap");
     // (T1545, owner 2026-12-13) picking: the tap is found as a plain tap is (this press, named or not), then its save window opens at once: no card
     if (PICK_SAVE.tap(Number(featureId), where(lat, lon))) return;
@@ -144,7 +140,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     // (T716) the lift's open shown, or (no lift) opened now — through the one opener either way; nothing
     // opened (overtaken, stale) puts the cue out (`tapAhead`)
     await tap.click(featureId, where(lat, lon), tapView);
-  }, [tab, flowParam, col.runsFeed, regsPrefetch, tap, reachSave]);
+  }, [tab, flowParam, col.runsFeed, regsPrefetch, tap]);
   /** What More's Data block reads (T167: the only place a source's date and freshness are drawn): the release's dates, the pair, the feed's age. */
   const inseasonFetchedAt = useContext(InSeasonContext).data?.feed.fetchedAt ?? null;
   const dataFacts = {
@@ -224,16 +220,14 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // WHERE THE CAMERA IS SENT, one subject at a time: a spot "Show" asked for (the rail forgets it
                      // whenever the route moves), else what search has picked (a water framed, a town flown to), else
                      // a searched water's arrival; closing search sends nothing — the map stays where search moved it (T730)
-                     stretch={reachSave?.stretch}
-                     fit={reachSave?.frame ? { key: `${reachSave.key}:save:${reachSave.frame.map((x) => x.toFixed(4)).join(",")}`, bbox: reachSave.frame, refine: false }
-                       : rail.fly ? { key: rail.fly.key, bbox: rail.fly.bbox }
+                     fit={rail.fly ? { key: rail.fly.key, bbox: rail.fly.bbox }
                        : searching && session.focus
                          ? { key: session.focus.key, bbox: session.focus.bbox, refine: session.focus.refine }
                          : arrive}
                      // WHAT SEARCH LIGHTS, whole, while search is open — on either map; closed, nothing (the Conditions
                      // view lights a gauge's route with the same feature-state and must not inherit a search)
                      // (T716) and closed, the section a tap is opening (the tap's cue), else nothing
-                     highlight={reachSave?.lit ?? (searching ? session.focus?.highlight ?? NONE : tapLit)}
+                     highlight={searching ? session.focus?.highlight ?? NONE : tapLit}
                      standing={cond.standing}
                      lakes={lakeFeed}
                      salmon={salmonFeed}

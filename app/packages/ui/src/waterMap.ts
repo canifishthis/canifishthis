@@ -543,12 +543,17 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
                             salmon: SalmonLoader | null = null,
                             /** (T1140) the frame asks for the list of parts open (`WaterFrame.parts`): the map starts with it
                              *  open, on a water of several parts (one of one part has no list) */
-                            list = false): Async<WaterMap | null> {
+                            list = false,
+                            /** (T1545) an UNNAMED reach (no item): its group of one part (`reachMap.ts`), read by the caller */
+                            reach: Async<WaterGroup | null> | null = null): Async<WaterMap | null> {
   const read = useRef<{ item: ItemId; g: WaterGroup } | null>(null);
+  const unnamed = item === null && reach !== null;
   const inRead = !!item && !!read.current && read.current.g.parts.some((p) => p.item === item);
   const { raw: rawGroup, g: merged } = useWaterGroups(store, inRead ? read.current!.item : item, salmonKey);
-  const group: Async<WaterGroup | null> = rawGroup.state === "ready" ? { state: "ready", value: merged, error: null }
+  const group: Async<WaterGroup | null> = unnamed ? reach! : rawGroup.state === "ready" ? { state: "ready", value: merged, error: null }
     : { ...rawGroup, value: null };
+  // the key the group's parts are found by: the water's item, or the reach's own (its one part's)
+  const gKey: string | null = unnamed ? group.value?.parts[0]?.item ?? null : item;
   if (group.state === "ready" && group.value && item && !inRead) read.current = { item, g: group.value };
   // (T369) THE FRAME'S PART, from the one reading of a frame (`frameView.ts`): the part the Regulations view opens
   const fv = useFrameView(store, { item, part, tapSid, at: null });
@@ -560,7 +565,7 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
   // (`useFeedVersion("dfo")`) hands a new reading that most often groups the pieces exactly as before, and keyed on its
   // identity that reset an open mark and the parts list under the reader's finger
   const grouping = useMemo(() => (g ? g.parts.map((p) => `${p.item}/${p.pieces.join("+")}/${p.sids.length}:${p.sids[0] ?? ""}`).join(",") : ""), [g]);
-  const key = `${group.state}:${item ?? ""}:${startPart ?? ""}:${grouping}:${list ? "list" : ""}`;
+  const key = `${group.state}:${gKey ?? ""}:${startPart ?? ""}:${grouping}:${list ? "list" : ""}`;
   // THIS FRAME's visit: a new number each time the key changes, so what was held on an EARLIER visit to the same frame
   // (A → B → back to A by Show regulations and back) is never taken for this one's
   const visit = useRef({ key, n: 0 });
@@ -576,8 +581,8 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
   let heldS: WaterMapState | null = null;
   // (T688) a group with no part (a wholly tidal water: every piece is tidal and never listed) has no part to start on —
   // not a failure: `useTidalWaterMap` frames it
-  try { heldS = held && held.at === at ? held.s : g && item && g.parts.length
-    ? waterMapStart(waterMapStartIx(g, item, startPart), false, list && g.parts.length > 1) : null; }
+  try { heldS = held && held.at === at ? held.s : g && gKey && g.parts.length
+    ? waterMapStart(waterMapStartIx(g, gKey, unnamed ? null : startPart), false, list && g.parts.length > 1) : null; }
   // (no silent fallbacks) a frame on a part its group does not hold: the map is FAILED (shown unavailable) and reported
   catch (e) { startFailed = e instanceof Error ? e : new Error(String(e)); reportOnce(`waterMapStart:${startFailed.message}`, e); }
   // (T369 D7) ⤢ is the FRAME's (`whole`), never held: a view switch, back and a reload keep it
@@ -587,7 +592,7 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
   // (T369 D3) no part is ADOPTED here any more: a tapped water opens at its part (the opener's `partOf`), and a frame
   // opened part-less reads its part from the same `targetFor` the Regulations view reads (`useFrameView`)
   // no store (no release, or not open yet: the caller says which) or no water: nothing to walk
-  if (store === null || item === null) return { state: "ready", value: null, error: null };
+  if (store === null || (item === null && !unnamed)) return { state: "ready", value: null, error: null };
   if (group.state === "failed") return group;
   if (startFailed) return { state: "failed", value: null, error: startFailed };
   // (T747, no silent fallbacks) a part (or a whole water) with no frame: the map was handed no camera and stayed where it
