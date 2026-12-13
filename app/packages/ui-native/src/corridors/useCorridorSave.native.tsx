@@ -95,7 +95,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const readKey = w && scope ? `${w.item}|${scope.key}` : null;
   useEffect(() => { setOpen(false); setHome(false); setRead(null); setRange(null); setSized(null); setStart(null); }, [item]);
   /** the window opened: on the whole river (Close-up), or on the part saved (its detail) to choose another */
-  const begin = (s: Start) => { if (savesOff) return; pickMark("window begin"); setStart(s); setDetail(s?.detail ?? "closeup"); setHome(false); setOpen(true); };
+  const begin = (s: Start) => { if (savesOff) return; pickMark("window-begin"); setStart(s); setDetail(s?.detail ?? "closeup"); setHome(false); setOpen(true); };
   // what the phone has free, read each time the window opens
   useEffect(() => {
     if (!open) return;
@@ -109,7 +109,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   useEffect(() => {
     if (!open || !w || !scope || !readKey || read?.key === readKey) return;
     let live = true;
-    pickMark("read start");
+    pickMark("read-start");
     const lake = w.kind !== "stream";
     (async () => {
       const lines = w.tight ? await growingRead(w.at, scope.sections, scope.box, corridorLines, pickMark) : await corridorLines(w.at, scope.sections, scope.box);
@@ -129,7 +129,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
       const r = lake ? null : riverLine(lines, mouth);
       return { lines, river: r && scope.part ? { ...r, fromMouth: false } : r, at: riverPoint(lines) };
     })().then(
-      (r) => { pickMark("read done"); if (live) { setRead({ key: readKey, ...r }); setRange(r.river ? startStretch(r.river, scopeStart(scope, start?.at ?? null)) : null); } },
+      (r) => { pickMark("read-done"); if (live) { setRead({ key: readKey, ...r }); setRange(r.river ? startStretch(r.river, scopeStart(scope, start?.at ?? null)) : null); } },
       (e) => { reportFailure(e); if (live) setRead({ key: readKey, unread: true }); });
     return () => { live = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps

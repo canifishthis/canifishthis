@@ -64,13 +64,13 @@ export function usePickSave({ source, opener, back, closeSheet, palette, bottom,
   useEffect(() => {
     if (state.kind !== "on" || card === null || card === state.card) return;
     const mine = wait.current, f = waterFrame(route)!;
-    pickMark("card shown");
+    pickMark("card-shown");
     void (async () => {
       let name: string | null = null;
       if (f.item === null) name = f.tapSid !== null && unnamedName ? await unnamedName(f.tapSid) : null;
       else name = (f.tapSid !== null ? (await source.waterFor(f.tapSid))?.name : null) ?? (await source.water(f.item))?.name ?? null;
       return { item: f.item, sid: f.tapSid, at: f.at, name: name ?? PICK_SAVE_WORDS.unnamed } satisfies Offer;
-    })().then((offer) => { pickMark("offer set"); if (wait.current === mine) setState({ kind: "offer", card, offer }); },
+    })().then((offer) => { pickMark("offer-set"); if (wait.current === mine) setState({ kind: "offer", card, offer }); },
               (e) => { if (wait.current === mine) { reportFailure(e); cancel(); } });
   }, [state, card, route, source, unnamedName, cancel]);
   // the wait belongs to its place: another place stops it; and the offer to its card (a view change on the card keeps it)
@@ -87,7 +87,7 @@ export function usePickSave({ source, opener, back, closeSheet, palette, bottom,
 
   const saveNamed = useCallback((item: string) => {
     stop();
-    pickMark("named save");
+    pickMark("named-save");
     const h = SATELLITE_HOME.get();
     if (h && h.item === item && onWaterMap(routeNow.current, item)) { SATELLITE_ASK.set(null); h.window(); return; }
     SATELLITE_ASK.set(item);
@@ -110,14 +110,14 @@ export function usePickSave({ source, opener, back, closeSheet, palette, bottom,
   const reached = useRef(false);
   useEffect(() => {
     if (!reachWater) { reached.current = false; return; }
-    if (rs.panel) { if (!reached.current) pickMark("window drawn"); reached.current = true; }
+    if (rs.panel) { if (!reached.current) pickMark("window-drawn"); reached.current = true; }
     else if (reached.current) { reached.current = false; setReach(null); }   // the window closed: the reach is done with
   }, [reachWater, rs.panel]);
   const saveReach = useCallback((o: Offer) => {
     if (o.sid === null || !o.at || !reachOf) return;
     const mine = wait.current;
     void reachOf(o.sid).then((r) => {
-      pickMark("place read");
+      pickMark("place-read");
       if (wait.current !== mine) return;
       stop();
       if (!r) { reportFailure(new Error("pick save: the release has no place for this section")); return; }
@@ -132,7 +132,7 @@ export function usePickSave({ source, opener, back, closeSheet, palette, bottom,
 
   const onSave = useCallback(() => {
     if (state.kind !== "offer") return;
-    pickMark("save pressed");
+    pickMark("save-pressed");
     const o = state.offer;
     if (o.item !== null) saveNamed(o.item); else saveReach(o);
   }, [state, saveNamed, saveReach]);
