@@ -30,7 +30,10 @@ export const t1554HeaderIos = {
           await ctx.step(`Chilliwack Lake: Rules, text ${t}, ${dark ? 'dark' : 'light'}, look ${LOOK}`, async () => {
             d.appearance(dark ? 'dark' : 'light'); await d.sleep(3500);
             if (!d.hasId('water-back')) {
-              ctx.flow('search', { Q }); await d.sleep(2500);
+              // a fresh install may stand on "New data has been downloaded": Later
+              if (d.screenText().some((w) => /^Later$/.test(w))) { ctx.flow('tap-text', { TEXT: 'Later' }); await d.sleep(1500); }
+              ctx.flow('search', { Q }); await d.sleep(1500);
+              ctx.flow('tap-id', { ID: 'Search' }); await d.sleep(2500);   // the keyboard's Search key: it hides the keyboard over the row
               ctx.flow('open-result', { LINE });
               await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: `the ${Q} page` });
             }
