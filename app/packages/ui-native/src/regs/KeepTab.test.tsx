@@ -68,6 +68,16 @@ describe("<KeepTab> over the frozen pages", () => {
     expect(tabs).toEqual(["licence"]);
   });
 
+  it("(T1551, owner 2026-12-13 \"C sub-line\") the licence line is a sub-line inside the sturgeon row, under the row's own text press", () => {
+    render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={keepOf(vedder1010)} palette={LIGHT}
+                    actions={{ onSheet() {}, onTab() {}, onBook() {} }} />);
+    const stamp = screen.getByTestId("otherfish-stamp");
+    const row = stamp.closest<HTMLElement>("[data-testid^='otherfish:']")!;
+    expect(row, "the line is inside its row").not.toBeNull();
+    expect(row.querySelector("[data-testid^='otherfish-src:']")!.compareDocumentPosition(stamp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(stamp.closest("[data-testid^='otherfish-src:']"), "not inside the row's press").toBeNull();
+  });
+
   it("vedder_615 (closed): strip and banner — no where-not on a closed day (owner 2026-11-04); the banner's words are the VM's", () => {
     const keep = keepOf(vedder615), { drawn } = mount(keep);
     expect(drawn).toEqual(["keep-strip", "keep-banner"]);
