@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { SectionId } from "@app/data";
 import type { MapProps } from "@app/map";
-import { openRegsFixtureWithLines, regsFixtureLines } from "@app/data/release/node";
+import { openRegsFixtureWithLines, regsFixtureUnnamedTaps } from "@app/data/release/node";
 import { LIGHT } from "../theme";
 
 const seen: { props: MapProps | null } = { props: null };
@@ -32,7 +32,7 @@ function mount(sid: number, at: { lat: number; lon: number } | null = AT) {
 
 describe("(T1545) the Map of an unnamed reach", () => {
   it("lights its one section, frames its box round the tap, and its Show regulations is the reach's own page", async () => {
-    const { unnamed } = regsFixtureLines();
+    const unnamed = regsFixtureUnnamedTaps()[0]!.handle;
     const calls = mount(unnamed);
     await waitFor(() => expect(screen.getByTestId("water-map-regs")).toBeTruthy(), { timeout: 20_000 });
     // the one section is the part: lit; nothing else of a water to dim to
@@ -50,7 +50,7 @@ describe("(T1545) the Map of an unnamed reach", () => {
   });
 
   it("a reach with no tap point has no frame: the map says it is unavailable, never draws somewhere else", async () => {
-    const { unnamed } = regsFixtureLines();
+    const unnamed = regsFixtureUnnamedTaps()[0]!.handle;
     mount(unnamed, null);
     await waitFor(() => expect(screen.queryByTestId("water-map-regs")).toBeNull());
     expect(seen.props?.highlight?.length ?? 0).toBe(0);
