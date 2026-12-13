@@ -21,7 +21,7 @@ import { type Camera, type MapProps, type TileEndpoints } from "@app/map";
 import { accessKey, accessKeyLabel, accessPrivateIcons, accessPrivateKey, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
 import { AccessSwatch } from "./info/AccessSwatch";
 import { MapLayersMini } from "./shell/MapLayersMini";
-import { FACTS_DEBUG, FactsWindowContext } from "./shell/factsWindow";
+import { FactsWindowContext } from "./shell/factsWindow";
 import { useFactsWindowSlot } from "./shell/useFactsWindowSlot";
 import { SmallMapKey } from "./info/SmallMapKey";
 import { LegendRow } from "./Legend";
@@ -152,7 +152,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   return (
     <View testID={testID} pointerEvents={slot.on ? "box-none" : undefined} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
       <View ref={slot.ref} onLayout={slot.on ? slot.onLayout : undefined} accessibilityLabel={label} pointerEvents={slot.on ? "box-none" : undefined}
-            style={fill ? { flex: 1, overflow: "hidden" } : { height, overflow: "hidden", ...(slot.on && FACTS_DEBUG ? { backgroundColor: "rgba(255,0,0,0.25)" } : {}) }}>
+            style={fill ? { flex: 1, overflow: "hidden" } : { height, overflow: "hidden" }}>
         {/* (T1362) the lake lit (feature-state `selected`: its ring) and the rest of the map veiled and faded, on both engines */}
         {!slot.on && (
         <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={height} style={fill ? { flex: 1 } : undefined} bare creditsChip zoomControls={zoomControls} view="plain"
