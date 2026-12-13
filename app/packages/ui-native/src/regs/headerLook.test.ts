@@ -8,15 +8,15 @@ const g = (look: Parameters<typeof headerGround>[0], scrolled: boolean) => heade
 
 describe("T1554 header looks", () => {
   it("A: the wash ground always; the heavier rule only once the page has scrolled under it", () => {
-    expect(g("A", false)).toEqual({ ground: LIGHT.wash, rule: LIGHT.line, ruleWidth: 1 });
-    expect(g("A", true)).toEqual({ ground: LIGHT.wash, rule: LIGHT.line2, ruleWidth: 1 });
+    expect(g("A", false)).toEqual({ ground: LIGHT.tint, rule: LIGHT.line, ruleWidth: 1 });
+    expect(g("A", true)).toEqual({ ground: LIGHT.tint, rule: LIGHT.faint, ruleWidth: 1 });
   });
   it("B: the wash ground, never a scrolled rule", () => {
-    expect(g("B", true)).toEqual({ ground: LIGHT.wash, rule: LIGHT.line, ruleWidth: 1 });
+    expect(g("B", true)).toEqual({ ground: LIGHT.tint, rule: LIGHT.line, ruleWidth: 1 });
   });
   it("C: the card ground, the scrolled rule", () => {
     expect(g("C", false)).toEqual({ ground: LIGHT.card, rule: LIGHT.line, ruleWidth: 1 });
-    expect(g("C", true)).toEqual({ ground: LIGHT.card, rule: LIGHT.line2, ruleWidth: 1 });
+    expect(g("C", true)).toEqual({ ground: LIGHT.card, rule: LIGHT.faint, ruleWidth: 1 });
   });
   it("D, Today: the card and the hairline, scrolled or not", () => {
     expect(g("D", true)).toEqual({ ground: LIGHT.card, rule: LIGHT.line, ruleWidth: 1 });
