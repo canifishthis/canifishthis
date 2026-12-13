@@ -44,24 +44,42 @@ Live r-cb33c6f1a341 was built 2026-12-01, before it. Measured on the atlas (FWA 
   from the piece they leave (T1240's loop rule), which touches or runs along the line elsewhere.
 
 ## Fix
-Three rules for unit lines (regions, MU groups; parks keep T1399's 5 m), each a switch with a mutation pin:
-- `border.A_CROSSING_IS_NOT_ON_THE_LINE`: a mouth-crossing piece on the line takes the units of the creek above it.
-- `border.A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE`: a touch is not "along"; on the line means one stretch of 100 m or half the piece.
+Three rules for unit lines (regions, MU groups and, since the review of 2026-12-13, single MUs; parks keep T1399's
+5 m), each a switch with a mutation pin:
+- `border.A_CROSSING_IS_NOT_ON_THE_LINE`: a mouth-crossing piece on the line takes the units of the creek above it;
+  with no creek piece above, the units holding its middle (`border.A_LONE_CROSSING_KEEPS_ITS_SIDE`).
+- `border.A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE`: a touch is not "along"; on the line means one stretch of 100 m (the
+  straddle's length; "or half the piece" dropped in review: no named case needed it).
 - `straddle.A_STRADDLE_IS_CUT_AT_A_AND_B` (owner 2026-12-13): `splits/straddle.py` finds each stretch where the line
   meets a river (a) and leaves it (b) (1 m zone, mouth crossing excluded, gaps inside the 50 m band or under 100 m
-  joined, at least 100 m long); the atlas area-cut stage cuts at a and b, and the a-b piece is in both units. RULINGS
-  Z15 narrowed: a channel takes its river's units from the piece it leaves, so only channels between a and b are in both.
-POLICY_VERSION 58. Tests: `pipeline/tests/test_t1474_boundary_waters.py` (synthetic shapes, a channel inside / outside
-a-b, and the named waters from real geometry in `fixtures/t1474_boundary_waters.json`).
+  joined, at least 100 m long); the atlas area-cut stage cuts at a and b (regions and MU groups in `_cut_straddles`,
+  single MUs in `_cut_mu_straddles`; split ids `area:{polygon name}` like the first/last cuts), and the a-b piece is
+  in both units. A side channel is in both only if it joins the river between a and b (within 5 m of a or b counts,
+  `straddle.A_JOIN_AT_A_OR_B_IS_BETWEEN`); RULINGS Z15 narrowed to that. A channel with one end outside a-b is in its
+  own unit.
+POLICY_VERSION 58. Tests: `pipeline/tests/test_t1474_boundary_waters.py` (synthetic shapes, channels inside / outside
+a-b, two straddles on one line, a river ending inside a-b, an MU-group-only line, single MUs, the build's split ids,
+and the named waters from real geometry in `fixtures/t1474_boundary_waters.json`).
+Review notes, no change: the straddle cut does not take the B.C.-outline exemption the first/last cuts have (extra
+cuts on the border, no membership change); shallow repeated crossings within the 50 m band merge into one straddle (as
+intended for a river wandering along a line).
 
-## Counts (2026-12-13, full side atlas build at 22c3bd24f vs data/generated/atlas/full, same inputs; not a release)
-Gates green: sliver gate, area-cut gate (156 areas G1-G6), close pairs (26, report only), item pins 20,984. Cuts: 38 on
-region lines, 2 on MU-group lines. Stream pieces in two regions: 128 (528 km) before, 110 (305 km) after; 52 blue lines
-change, none gains a region; pieces with no region are all outside B.C. (`out_of_bc`). Named:
+## Counts (2026-12-13, full side atlas build at 6887ad6ab vs data/generated/atlas/full, same inputs; not a release)
+Gates green: sliver gate, area-cut gate (156 areas G1-G6), close pairs (27, report only), item pins 20,984. Straddle
+cuts: 38 on region lines, 2 on MU-group lines, 632 on single MU lines.
+- Regions: stream pieces in two, 128 (528 km) before, 110 (305 km) after; 53 blue lines change, none gains a region;
+  every piece left in none is outside B.C. (`out_of_bc`).
+- MUs: pieces whose MUs span two regions' prefixes, 90 (491 km) before, 111 (305 km) after (more, shorter pieces: the
+  cuts). Pieces in two MUs, 5,015 (26,318 km) before, 7,872 (26,980 km) after: every added one is a side channel
+  joining a big river between a and b of an MU straddle (2,676 pieces, 2,900 km: Columbia 4-34 / 4-35, Stikine
+  6-21 / 6-22, McGregor 7-16 / 7-17, Liard 7-53 / 7-54). No rule binds by a single MU today.
+Named, the same as the after-picture:
 - Liard 359573055: 13.5 km in 6 and 7B -> 687 m (the stretch on the line); channels 359006373 / 359017764 7B only.
 - West Road 356364550: 5/7A 52.7 km -> 30.8 km, 5/6 50.9 km -> 39.0 km; its 8 channels (all outside a-b) Region 5 only.
 - Wolverine 356351325: 5/7A 7.9 km -> 5.4 km (a-b), 2.5 km Region 5 only; channel 355998886 Region 5 only.
-- Campbell 354154635 and channels 354088287 / 354088732 / 354088733: in Region 1 and the MU 1-1 to 1-6 group, unchanged.
+- Campbell 354154635 and channels 354088287 / 354088732 / 354088733: Region 1 and the MU 1-1 to 1-6 group, unchanged.
+  Single MUs: the 1-6 / 1-10 straddle starts 946 m up, so the mouth piece is 1-6 only and channel 354088287 (joining
+  inside it) takes 1-10 as well.
 - Cheslatta, Rainbow (+ 2 channels), Contact Creek, the Region 2 tributary: lose the neighbour region.
 - To check on the rebuilt maps: Fraser 356364114 2/3 14.7 -> 0.3 km and 3/5 59.1 -> 34.4 km; 356359494 2/3 24.8 km ->
   Region 2 only (those stretches are not 100 m on the line).
