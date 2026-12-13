@@ -1,0 +1,100 @@
+// (T1506) THE FACTS MAP AS A WINDOW ONTO THE BROWSE MAP, opened as the owner opens it: Facts tab, Depth, the lake framed by a search
+// preview, search closed, a TAP on the lake on the map (no search "Open"). Per cycle: cold start, that open (cold), the card closed,
+// the same open again (warm). The app's `[info]` lines say when each step happened (`window idle` with the flag on, `map idle` with
+// it off). With FACTS_SHOTS=1 (one cycle): the card's meminfo (TOTAL PSS), screenshots light and dark, mid view-swipe, after Back.
+//
+//   node app/tools/testbed/run.mjs facts-window   (FACTS_LAKE="Cultus Lake", FACTS_ROW="Lake · .*", FACTS_CYCLES=2, FACTS_LABEL=off|on)
+import fs from 'node:fs';
+import path from 'node:path';
+import { coldStart } from './common.mjs';
+import { look, shown, tap } from '../lib/screen.mjs';
+
+const LAKE = process.env.FACTS_LAKE ?? 'Cultus Lake';
+const ROW = process.env.FACTS_ROW ?? 'Lake · .*';
+const CYCLES = Number(process.env.FACTS_CYCLES ?? 2);
+const LABEL = process.env.FACTS_LABEL ?? 'flag';
+const AT = process.env.FACTS_TAP ?? '50%,42%';
+const parse = (js, tag) => js.split('\n').filter((l) => l.includes(`[${tag}] `))
+  .map((l) => { try { return JSON.parse(l.slice(l.indexOf(`[${tag}] `) + tag.length + 3)); } catch { return null; } }).filter(Boolean);
+
+function summary(d) {
+  const t = d.sh(`dumpsys meminfo ${d.APP_ID}`);
+  const mb = (label) => { const m = new RegExp(`${label}:\\s+(\\d+)`).exec(t.slice(t.indexOf('App Summary'))); return m ? Math.round(Number(m[1]) / 102.4) / 10 : null; };
+  return { total: mb('TOTAL PSS'), java: mb('Java Heap'), native: mb('Native Heap'), graphics: mb('Graphics') };
+}
+
+export const factsWindow = {
+  id: 'facts-window', inAll: false,
+  title: `A lake's Facts card opened by a map tap in Depth mode (${LAKE}), ${CYCLES} cycles (T1506, ${LABEL})`,
+  async run(ctx) {
+    const d = ctx.device;
+    const shot = (name) => { const f = path.join(ctx.dir, `${LABEL}-${name}.png`); d.screenshot(f); return f; };
+    async function toDepth() {
+      for (let t = 1; ; t++) { try { ctx.flow('tab', { TAB: 'Facts' }); break; } catch (e) { if (t >= 3) throw e; await d.sleep(4000); } }
+      await ctx.until(() => ctx.hasId('info-show'), { ms: 20_000, what: 'the Facts picker (info-show)' });
+      const depth = (await look(d)).find((n) => n.text === 'Depth' && shown(n) && n.box.y0 > 1200);
+      if (!depth) throw new Error('no Depth cell on the picker');
+      tap(d, depth);
+      await d.sleep(4000);
+    }
+    /** the lake framed by a search preview, search closed, the map tapped: the card opens on its Facts view */
+    async function open(what, shots) {
+      d.logcatClear();
+      for (let t = 1; ; t++) { try { ctx.flow('search', { Q: LAKE }); break; } catch (e) { if (t >= 3) throw e; await d.sleep(2000); } }
+      for (let t = 1; ; t++) { try { ctx.flow('tap-text', { TEXT: ROW }); break; } catch (e) { if (t >= 3) throw e; await d.sleep(3000); } }
+      await d.sleep(2500);
+      d.sh('input keyevent 4');                       // Back closes the search sheet: the map stays framed on the lake
+      await d.sleep(3500);
+      if (shots) shot('map-before-tap');
+      d.logcatClear();
+      ctx.flow('tap-point', { POINT: AT });
+      const end = Date.now() + 25_000;
+      let seenAt = 0;
+      while (Date.now() < end) {
+        const ev = parse(d.logcatJs(), 'info');
+        if (ev.some((e) => e.ev === 'render') && !seenAt) seenAt = Date.now();
+        if (ev.some((e) => e.ev === 'window idle' || e.ev === 'map idle') || (seenAt && Date.now() - seenAt > 12_000)) break;
+        await d.sleep(400);
+      }
+      await ctx.timer(3000, 'the card and its map settle before the log is read');
+      const js = d.logcatJs();
+      const ev = parse(js, 'info');
+      const z = ev.find((e) => e.ev === 'render')?.at;
+      const rel = (n) => { const e = ev.find((x) => x.ev === n); return e && z !== undefined ? Math.round(e.at - z) : null; };
+      const shownAt = parse(js, 'shown')[0]?.wall;
+      return { what, opened: z !== undefined, pinned: rel('pinned'), mapMounted: rel('map mounted'), mapIdle: rel('map idle'), windowAsk: rel('window ask'),
+               windowFit: rel('window fit'), windowIdle: rel('window idle'), paneShown: shownAt && z !== undefined ? Math.round(shownAt - z) : null };
+    }
+    const rows = [];
+    for (let i = 1; i <= CYCLES; i++) {
+      await ctx.step(`cycle ${i}/${CYCLES} (${LABEL}): cold start, Facts, Depth, the lake tapped (cold), closed, tapped again (warm)`, async () => {
+        await d.net('wifi');
+        d.stop();
+        await d.sleep(1000);
+        await coldStart(ctx);
+        await ctx.timer(8000, 'a cold start draws its map');
+        await toDepth();
+        const first = i === 1 && process.env.FACTS_SHOTS === '1';
+        const cold = await open('cold', first);
+        if (first) {
+          shot('card-light');
+          const mem = summary(d);
+          ctx.finding(`${LABEL} meminfo with the card open: ${JSON.stringify(mem)}`);
+          // the view swipe: a slow drag across the page, caught half way
+          d.sh('input swipe 900 1500 200 1500 3000 &'); await d.sleep(1200); shot('swipe-mid'); await d.sleep(2500);
+          d.sh('cmd uimode night yes'); await d.sleep(3500); shot('card-dark'); d.sh('cmd uimode night no'); await d.sleep(2500);
+        }
+        ctx.flow('tap-id', { ID: 'water-close' });
+        await d.sleep(1500);
+        if (first) { shot('after-back-1s'); await d.sleep(3000); shot('after-back-4s'); }
+        await ctx.timer(3000, 'the page closes');
+        const warm = await open('warm', false);
+        ctx.flow('tap-id', { ID: 'water-close' });
+        rows.push({ cycle: i, cold, warm });
+        return JSON.stringify({ cold, warm });
+      });
+    }
+    ctx.finding(`facts-window ${LABEL} rows: ${JSON.stringify(rows)}`);
+    fs.writeFileSync(path.join(ctx.dir, `facts-window-${LABEL}.json`), `${JSON.stringify(rows, null, 1)}\n`);
+  },
+};
