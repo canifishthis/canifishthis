@@ -122,6 +122,27 @@ async function http() {
     else must(/noindex/.test(r.headers.get('x-robots-tag') ?? ''), 'staging page without X-Robots-Tag: noindex');
     return `${html.length} B`;
   });
+  // (T1477) the home page names itself the canonical: `/?show=<item>` and `/?fit=…` answer the home page and fold into `/`
+  await check(`/: 200 + canonical https://canifishthis.ca/ (also for /?show=) + ${PROD ? 'indexable' : 'noindex'}`, async () => {
+    for (const q of ['', '?show=gnis:1']) {
+      const r = await get(`${SITE}/${q}`);
+      must(r.status === 200, `/${q} → HTTP ${r.status}`);
+      const html = await r.text();
+      must(html.includes('<link rel="canonical" href="https://canifishthis.ca/">'), `/${q} has no <link rel="canonical" href="https://canifishthis.ca/">`);
+      if (PROD) must(!r.headers.get('x-robots-tag'), `production home sends X-Robots-Tag: ${r.headers.get('x-robots-tag')}`);
+      else must(/noindex/.test(r.headers.get('x-robots-tag') ?? ''), `staging /${q} without X-Robots-Tag: noindex`);
+    }
+  });
+  // (T1478) no crawler indexes the data and feeds hosts: robots.txt disallows all and every answer says noindex, nofollow
+  for (const [name, host] of [['data', DATA], ['feeds', FEEDS]])
+    await check(`${name} host: robots.txt Disallow: / + X-Robots-Tag: noindex, nofollow (also on a data answer)`, async () => {
+      const r = await get(`${host}/robots.txt`);
+      must(r.status === 200, `${host}/robots.txt → HTTP ${r.status}`);
+      must(/^User-agent: \*\s*\nDisallow: \/\s*$/m.test(await r.text()), `${host}/robots.txt is not "User-agent: * / Disallow: /"`);
+      must(/noindex/.test(r.headers.get('x-robots-tag') ?? '') && /nofollow/.test(r.headers.get('x-robots-tag') ?? ''), `${host}/robots.txt without X-Robots-Tag: noindex, nofollow`);
+      const other = await get(name === 'data' ? `${host}/release/manifest.json` : `${host}/status.json`);
+      must(/noindex/.test(other.headers.get('x-robots-tag') ?? '') && /nofollow/.test(other.headers.get('x-robots-tag') ?? ''), `${other.url} (HTTP ${other.status}) without X-Robots-Tag: noindex, nofollow`);
+    });
   await check('legacy /waterbody/328939712/ → one 301 → 200', async () => {
     const r = await get(`${SITE}/waterbody/328939712/`);
     must(r.status === 301, `HTTP ${r.status} (want 301)`);

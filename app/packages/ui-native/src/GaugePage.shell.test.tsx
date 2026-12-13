@@ -3,6 +3,7 @@
  * map is the SAME map instance throughout (mounted once, never unmounted, never rebuilt: its tiles, colours and GL context are kept,
  * as under a water's page). The renderer is a stub that counts its own mounts and unmounts; everything else is the Shell's.
  */
+import { GAUGE_LIT_MS } from "@app/ui";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Pressable, Text, View } from "react-native";
@@ -42,7 +43,7 @@ describe("(T1194) the Conditions map survives a gauge's page", () => {
     expect(life.mounts).toBe(1);
     expect(life.gaugeTap).toBeTypeOf("function");                              // the Conditions tab hands the map the gauge tap
     act(() => { fireEvent.click(screen.getByRole("button", { name: "Tap a gauge dot" })); });
-    await act(async () => { await new Promise((r) => setTimeout(r, 100)); });
+    await act(async () => { await new Promise((r) => setTimeout(r, GAUGE_LIT_MS + 150)); });   // (T1556) the tapped dot shows its ring for a beat first
     expect(screen.getByTestId("gauge-screen")).toBeTruthy();                   // the page is up over it
     expect(life.unmounts).toBe(0);                                              // ...and the map was not torn down for it
     act(() => { fireEvent.click(screen.getByTestId("gauge-back")); });

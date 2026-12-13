@@ -98,6 +98,21 @@ describe("T1358: the tags, drawn as Python wrote them (the shared vectors' frame
     expect(screen.queryByTestId("access-text")).toBeNull();
   });
 
+  // (T1558, owner 2026-12-13: "extra line for the expand button wasting space") closed, the chips are one line and the chevron
+  // shares it; the last chip gives way (one line, "…"), the earlier ones hold; opened, the chips wrap and show their words whole
+  it("the chevron stays on the chips' line: closed is one line and the last chip gives way; opened wraps", () => {
+    draw(BLANEY);
+    const chips = screen.getAllByTestId("access-tag");
+    const line = chips[0]!.parentElement as HTMLElement;
+    expect(line.style.flexWrap).toBe("nowrap");
+    expect(line.lastElementChild?.tagName).toBe("DIV"); // the chevron's box, a sibling of the chips, last in the line
+    expect(line.lastElementChild?.querySelector("svg")).not.toBeNull();
+    expect(chips.map((c) => c.style.flexShrink)).toEqual([...chips.slice(0, -1).map(() => "0.01"), "1"]);
+    fireEvent.click(screen.getByTestId("access-tags"));
+    expect((screen.getAllByTestId("access-tag")[0]!.parentElement as HTMLElement).style.flexWrap).toBe("wrap");
+    expect(screen.getAllByTestId("access-tag").map((c) => c.style.flexShrink)).toEqual(chips.map(() => ""));
+  });
+
   // (T1489, owner: "tint plus bar ... the colors match the colors in map") each kind wears the map's own colour: a tint and a 4 px bar
   it("`No public access` wears the map's closed red, a tint and a bar", () => {
     draw(COQUITLAM);

@@ -3,12 +3,12 @@
  * Shell, unchanged). The top bar, the search sheet, the legend and the tab bar are the Shell's, drawn over these.
  */
 import { dayLabel, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
-import { useCallback, useContext, type MutableRefObject } from "react";
+import { useCallback, useContext, useMemo, useRef, type MutableRefObject } from "react";
 import { Platform, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { folderPage, mapPointTap, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
-         mapError, openGauge, gaugeTapOn, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
+         mapError, openGauge, gaugeTapOn, LatestTap, GAUGE_LIT_MS, useGaugeLit, litGaugeJSON, type GaugeLitStore, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
 import type { Spot } from "@app/data/spots";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
 import { hiddenLayers, shownLayers } from "@app/map/colours";
@@ -27,6 +27,7 @@ import { PICK_SAVE } from "../corridors/pickWait";
 // (`@app/map`): MapScreen's own few KiB are too, so a start on the map no longer waits for the later chunk — that chunk
 // (the Regulations page since T910, More, Spots, Conditions…) then comes once the line is quiet and the browser idle
 import { MapScreen } from "../MapScreen";
+import { nextRestoreHold, type FactsWindowState, type RestoreHold } from "./useFactsWindow";
 import { noteMapTap } from "./MapKey";
 
 // (T282) loaded later on the web (`part`): not on the first screen's path
@@ -41,7 +42,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
                              photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
                              offline = null, onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
-                             lookKey, look, railOver = false, cue, tap }: {
+                             lookKey, look, railOver = false, cue, gaugeLit, tap, factsWin = null }: {
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
   themeName: ThemeName; onTheme: (t: ThemeName) => void; tiles: TileEndpoints; camera: MutableRefObject<Camera>; onCamera?: (c: Camera) => void;
   insetTop: number; insetBottom: number;
@@ -83,8 +84,15 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   railOver?: boolean;
   /** (T716) the tap's cue, the Shell's (`@app/ui` pressCue.ts): lit here, put out by the Shell when the map is back */
   cue: PressCueStore;
+  /** (T1556) the tapped gauge dot, the Shell's: ringed here, put out by the Shell when the gauge page closes */
+  gaugeLit: GaugeLitStore;
   /** (T716) a tap's open, started at the lift and shown at the click (the Shell's, `@app/ui` pressCue.ts `tapAhead`) */
   tap: TapAhead;
+  /**
+   * (T1506) the card's Facts slot is a window onto this map (`shell/factsWindow.ts`): the fit, the marks and the lock it asks
+   * for, while `open`; after it closes, once, the camera this map had (`open: false`). Null: as before.
+   */
+  factsWin?: FactsWindowState | null;
 }) {
   const { route, go, tab, back } = nav;
   const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut,
@@ -106,10 +114,25 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
    * tap opens a water — not on Runs, not below the handover on Conditions.
    */
   const tapLit = useCueLit(cue);
+  const litStation = useGaugeLit(gaugeLit);
+  const gaugesLit = useMemo(() => litGaugeJSON(gauges, litStation), [gauges, litStation]);
   // (T1189) the Info (runs) map opens a water too, on its Info view (it was a runs sheet): at or above the handover, with the feed drawn
   // (T1189 lane ii) on the Info map's Depth segment no field is drawn (lakes tinted, rivers plain): a tap opens a water at any zoom, as on the Rules map
   const infoDepth = tab === "runs" && mm.modes.lake === "surveyed";
-  const opensWater = () => (tab === "runs" && !infoDepth
+  // (T1506) the window onto this map: a tap, a press and a pan on it open or save nothing (the Facts map's own did nothing)
+  const winOpen = factsWin?.open === true;
+  // WHERE THE CAMERA IS SENT, one subject at a time: the window's frame while it stands; then Back's restore, HELD until the shell's own subject
+  // changes (a new fly or search pick or arrival): the map re-fits whenever the fit's key differs from the last one sent, so dropping to the
+  // shell's `rail.fly` / `arrive` (its key unchanged since before the card) would send the map back to the old box, and so would the restore
+  // going out after its 3 s (T1506)
+  const shellFit = rail.fly ? { key: rail.fly.key, bbox: rail.fly.bbox }
+    : searching && session.focus ? { key: session.focus.key, bbox: session.focus.bbox, refine: session.focus.refine }
+    : arrive;
+  const shellKey = shellFit?.key ?? null;
+  const restored = useRef<RestoreHold | null>(null);
+  restored.current = nextRestoreHold(restored.current, { winOpen, win: factsWin ?? null, shellKey });
+  const fit = winOpen && factsWin ? factsWin.fit : restored.current ? restored.current.fit : shellFit;
+  const opensWater = () => winOpen ? false : (tab === "runs" && !infoDepth
     ? !!col.runsFeed && (camera.current?.zoom ?? HOME.zoom) >= HANDOVER_Z
     : tapOpensWater({ tab, flowParam, zoom: camera.current?.zoom ?? HOME.zoom, handover: HANDOVER_Z, infoDepth }));
   /** the view a tap on this map puts in front: the Info map's tap says Info, the Conditions map's Conditions, the Rules map's Rules */
@@ -117,16 +140,28 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const where = (lat?: number, lon?: number) => (lat !== undefined && lon !== undefined ? { lat, lon } : null);
   // (T1211) any tap on the map closes the open Map key (`noteMapTap`), then does what a tap does
   const pointTap = mapPointTap(rail, wideSearch ? closeSearch : null);
-  const onMapPoint = useCallback((lat: number, lon: number) => { noteMapTap(); pointTap?.(lat, lon); }, [pointTap]);
+  const onMapPoint = useCallback((lat: number, lon: number) => { if (winOpen) return; noteMapTap(); pointTap?.(lat, lon); }, [pointTap, winOpen]);
+  // (T1556) the latest tap wins: a water tapped while a gauge tap reads the release drops the gauge's late answer
+  const gaugeTap = useMemo(() => new LatestTap(), []);
   // (T716) and the open starts here, behind the map, while MapLibre waits out a double tap (`tapAhead`)
   const onPressStart = useCallback((_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
-    if (!opensWater() || PICK_SAVE.waiting()) return;   // (T1545) picking: the tap's lift opens nothing
+    if (PICK_SAVE.waiting()) return;   // (T1545) picking: the tap's lift opens nothing
+    if (!opensWater()) return;
+    gaugeTap.cancel();
     regsPrefetch?.stop();
     tap.lift(featureId, where(lat, lon), tapView);
   },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `opensWater` reads exactly these
-    [tab, flowParam, tap, regsPrefetch, col.runsFeed, infoDepth]);
-  const onPressGauge = useCallback((station: string) => { regsPrefetch?.stop(); go(openGauge(station as StationId)); }, [go, regsPrefetch]);
+    [tab, flowParam, tap, regsPrefetch, col.runsFeed, infoDepth, winOpen]);
+  // (T1556, owner 2026-12-13: "It opens gauge not river. It should highlight the gauge dot not a river line") a gauge tap rings
+  // the tapped DOT (`gaugeLit`, the dot's own feature), the page opens a beat later (`GAUGE_LIT_MS`); the dot stays ringed till the page
+  // closes (the Shell puts it out). A water tapped in that beat wins: the gauge's page does not open (`LatestTap`)
+  const onPressGauge = useCallback((station: string) => {
+    regsPrefetch?.stop();
+    const token = gaugeTap.begin();
+    gaugeLit.light(station);
+    setTimeout(() => { if (gaugeTap.live(token)) go(openGauge(station as StationId)); else gaugeLit.drop(); }, GAUGE_LIT_MS);
+  }, [go, regsPrefetch, gaugeLit, gaugeTap]);
   const onPressFeature = useCallback(async (_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
     // (T199, T261) on Info (Runs) a tap answers "which runs, when" for the section — since T1189 on the water's own card, on its
     // Info view; below the handover it is the watershed groups, where nothing is tapped (as on Conditions)
@@ -134,13 +169,14 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     pickMark("tap");
     // (T1545, owner 2026-12-13) picking: the tap is found as a plain tap is (this press, named or not), then its save window opens at once: no card
     if (PICK_SAVE.tap(Number(featureId), where(lat, lon))) return;
+    gaugeTap.cancel();
     // The tile's feature id IS the section handle — converted, not cast (see noteVisible).
     openProbe.start(`sid ${featureId}`);
     regsPrefetch?.stop();
     // (T716) the lift's open shown, or (no lift) opened now — through the one opener either way; nothing
     // opened (overtaken, stale) puts the cue out (`tapAhead`)
     await tap.click(featureId, where(lat, lon), tapView);
-  }, [tab, flowParam, col.runsFeed, regsPrefetch, tap]);
+  }, [tab, flowParam, col.runsFeed, regsPrefetch, tap, winOpen]);
   /** What More's Data block reads (T167: the only place a source's date and freshness are drawn): the release's dates, the pair, the feed's age. */
   const inseasonFetchedAt = useContext(InSeasonContext).data?.feed.fetchedAt ?? null;
   const dataFacts = {
@@ -205,7 +241,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
         ? <MapScreen at={tiles} palette={palette} insetLeft={railOver ? NAV_RAIL.width : 0} theme={theme} me={me} lookKey={lookKey} onLookDrawn={look?.drawn}
                      camera={camera.current}
                      // (T48) the top bar over the map: the corner's chips, the rail and the web map's controls go under it
-                     insetTop={insetTop} insetBottom={insetBottom} creditsBottom={creditsBottom}
+                     insetTop={insetTop} insetBottom={insetBottom} creditsBottom={winOpen ? factsWin.creditsBottom : creditsBottom} creditsWindow={winOpen}
                      // the provisional pin a long press dropped, else the spot "Show" sent the map to — unless the
                      // spots are drawn, when that spot's own (selected) pin marks it (T131)
                      marker={rail.marker(spotsShown)}
@@ -220,14 +256,14 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // WHERE THE CAMERA IS SENT, one subject at a time: a spot "Show" asked for (the rail forgets it
                      // whenever the route moves), else what search has picked (a water framed, a town flown to), else
                      // a searched water's arrival; closing search sends nothing — the map stays where search moved it (T730)
-                     fit={rail.fly ? { key: rail.fly.key, bbox: rail.fly.bbox }
-                       : searching && session.focus
-                         ? { key: session.focus.key, bbox: session.focus.bbox, refine: session.focus.refine }
-                         : arrive}
+                     info={factsWin?.info} lockTo={factsWin?.lockTo}
+                     fit={fit}
                      // WHAT SEARCH LIGHTS, whole, while search is open — on either map; closed, nothing (the Conditions
                      // view lights a gauge's route with the same feature-state and must not inherit a search)
                      // (T716) and closed, the section a tap is opening (the tap's cue), else nothing
-                     highlight={searching ? session.focus?.highlight ?? NONE : tapLit}
+                     highlight={winOpen && factsWin?.look ? factsWin.look.sections : searching ? session.focus?.highlight ?? NONE : tapLit}
+                     veil={winOpen && !!factsWin?.look}
+                     waterLine={winOpen && factsWin?.look ? { sections: factsWin.look.sections } : undefined}
                      standing={cond.standing}
                      lakes={lakeFeed}
                      salmon={salmonFeed}
@@ -239,7 +275,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // The dots belong to the Conditions tab — AND to the temperature
                      // choice, which is a question about the stations themselves and so
                      // must be answerable from the map without changing tab.
-                     gauges={onConditions ? gauges ?? undefined : undefined}
+                     gauges={onConditions ? gaugesLit ?? undefined : undefined}
                      onVisible={mm.asksVisible ? noteVisible
                        // (T286) the Map tab, zoomed in to where taps open waters: the waters on screen read ahead (a
                        // phone: every file is on it; the web fetches region files, and prefetches them its own way, T186)
@@ -250,6 +286,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      onRegion={onRegion}
                      developer={menuInfo ? { info: menuInfo, release: loader?.release ?? null } : undefined}
                      onMoved={(at) => {
+                       if (winOpen) return;   // (T1506) the window's camera is the card's, not the reader's: Back restores the reader's
                        camera.current = at;
                        onCamera?.(at);   // (T1264) the web's address keeps it
                        // (T376, T417) the group most on screen, asked at rest by the map's bounds (on Conditions
@@ -264,7 +301,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                        setZoomedOut((was) => (at.zoom < HANDOVER_Z) === was
                          ? was : at.zoom < HANDOVER_Z);
                      }}
-                     view="plain" modes={modes}
+                     view="plain" modes={winOpen && factsWin?.look ? factsWin.look.modes : modes}
                      /*
                       * NOT `groups`. Which layers the Conditions view draws is stated in
                       * the style (`views[].hide`), because that is a property of the view
@@ -272,7 +309,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                       * and `admin` is deliberately not toggleable — the adapter refused the
                       * call, the boundaries kept drawing, and the console filled up.
                       */
-                     groups={activeGroups}
+                     groups={winOpen && factsWin?.look ? factsWin.look.groups : activeGroups}
                      // The list is the style's; the trigger is this screen's, because the
                      // app drives by mode and never renders the named view.
                      hide={tab === "conditions" ? hiddenLayers("conditions") : []}
@@ -285,7 +322,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // it holds the ground (the basemap) alone, never an empty sheet
                      onLayers={onLayers}
                      // press and hold: a provisional pin, and the sheet that asks before anything is made
-                     onLongPress={onSaveSpot ? rail.pressLong : undefined}
+                     onLongPress={onSaveSpot && !winOpen ? rail.pressLong : undefined}
                      // either map's tap opens the ONE water screen (see onPressFeature): only the view in front differs
                      // — except in pick mode, where a tap is the spot's place and nothing else
                      // — and on a WIDE screen while search is open, a click on the map beside the panel closes search
@@ -294,13 +331,13 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      onPressStart={wideSearch ? undefined : onPressStart}
                      // (T173) a fish obstacle mark (drawn only while its Layers switch is on, Map tab only): its sheet,
                      // and no water opens under it
-                     onPressObstacle={wideSearch || tab !== "map" ? undefined : onObstacle}
+                     onPressObstacle={wideSearch || winOpen || tab !== "map" ? undefined : onObstacle}
                      // (T1194) a gauge dot (Conditions tab only; the dots on the Map tab's Temperature choice stay as they were):
                      // that gauge's own screen, asked before the water
-                     onPressGauge={gaugeTapOn({ tab, wideSearch }) ? onPressGauge : undefined}
+                     onPressGauge={gaugeTapOn({ tab, wideSearch }) && !winOpen ? onPressGauge : undefined}
                      // (T166) tidal water, asked last (Map tab only): its sheet
                      // (T292) a sewage lagoon / tailings pond / dump (Map tab only): what it is, never regulations
-                     onPressNotFishing={wideSearch || tab !== "map" ? undefined : onNotFishing}
+                     onPressNotFishing={wideSearch || winOpen || tab !== "map" ? undefined : onNotFishing}
                      // and anywhere off a spot, a tap clears the selected spot's pin (T145, `mapPointTap`)
                      onMapPoint={onMapPoint}
                      onError={mapError} />

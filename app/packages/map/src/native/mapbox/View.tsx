@@ -149,6 +149,9 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
       onRegionDidChange(regionOf(s, u));
     }
     step("map idle");
+    // (T1506) the Facts window's fit was sent to this map: its next rest is the lake drawn in the card's slot
+    const g = globalThis as { __t1506Fit?: boolean; __openProbe?: boolean };
+    if (g.__t1506Fit && g.__openProbe) { g.__t1506Fit = false; console.log(`[info] ${JSON.stringify({ at: now(), ev: "window idle" })}`); }
     onFrameFull?.();
     onRenderedFully();
   };

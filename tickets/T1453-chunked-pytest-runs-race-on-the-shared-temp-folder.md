@@ -1,10 +1,10 @@
 # T1453 — Chunked pytest runs race on pytest's shared temp folder
 
-Status: IN PROGRESS — found 2026-12-07 on #671's gate; fix built and reviewed; left (Claude): before_pr
+Status: DONE — bb9cc71c2 dfd4f796f — fix and review done, merged (#673 #741)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1453 | Chunked pytest runs race on pytest's shared temp folder | IN PROGRESS | fix/T1453-chunk-basetemp | before_pr |
+| T1453 | Chunked pytest runs race on pytest's shared temp folder | DONE | bb9cc71c2 dfd4f796f | — |
 
 Source: #671's `before_pr.sh` run, 2026-12-07 00:56 MST. Pipeline tier chunk 1 failed with rc=1 after every one of its
 tests passed: pytest's session teardown (`_pytest/pathlib.py cleanup_dead_symlinks`) raised `FileNotFoundError` on

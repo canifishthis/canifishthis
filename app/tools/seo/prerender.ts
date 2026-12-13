@@ -218,6 +218,8 @@ export function appDocument(template: string, d: AppDocument): string {
     .replace(/<title>[^<]*<\/title>/, "")
     // (T910) the home page's description (tools/web-shell.mjs `withHomeHead`): a water page has its own, in `d.head`
     .replace(/<meta name="description" content="[^"]*">/, "")
+    // (T1477) and its canonical (tools/web-shell.mjs `withHomeHead`): a water page names itself
+    .replace(/<link rel="canonical" href="[^"]*">/, "")
     .replace(/<link rel="preload" href="([^"]+\.css)" as="style">/g, "")
     // (T910) the export preloads its script (tools/web-shell.mjs `paintFirst`); a water page asks for it after its pane
     .replace(/<link rel="preload" href="[^"]+\.js" as="script">/g, "")

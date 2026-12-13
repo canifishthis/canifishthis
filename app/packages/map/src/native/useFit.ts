@@ -69,7 +69,7 @@ export function useFit(live: Live, p: Pick<MapProps, "fit" | "highlight"> & {
      */
     live.refit.current = () => { if (alive && last && !live.fitTouched.current) go(last); };
     // (T48) an exact camera to return to (search's cancel): put back as it was, nothing measured
-    if (fit.camera) { renderer.easeTo(fit.camera, { duration: cameraMs(450) }); live.refine.current = null; live.refit.current = null; return () => { alive = false; }; }
+    if (fit.camera) { renderer.easeTo(fit.camera, { duration: fit.instant ? 0 : cameraMs(450) }); live.refine.current = null; live.refit.current = null; return () => { alive = false; }; }
     // (T831) and the route lines drawn, as the web's `useFit`: a river that bends outside its gauges stays on screen
     if (fit.bbox) go(unionBbox([...fit.bbox] as Bbox, live.traceBox.current)!);
     if (!fit.refine) { live.refine.current = null; return () => { alive = false; }; }

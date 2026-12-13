@@ -1,10 +1,10 @@
 # T1498 — Every map key draws right: its words, inside its box, not over the switch or the tab bar
 
-Status: IN PROGRESS — left (Claude): second-agent review of the L2 PR (branch feat/T1497-map-chrome-picks), then merge and the phone pictures on the internal rc
+Status: IN PROGRESS — left (Claude): phone pictures of the map keys on every tab, on rc.3; review and merge are done; merged #798 #800 #816
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1498 | map keys on every tab: words shown, one row per item, the box holds its items, nothing over the switch | IN PROGRESS — L2 feat/T1497-map-chrome-picks | feat/T1497-map-chrome-picks | review, merge, phone pictures on the internal rc |
+| T1498 | map keys on every tab: words shown, one row per item, the box holds its items, nothing over the switch | IN PROGRESS | feat/T1497-map-chrome-picks | Claude: phone pictures of the map keys on every tab, on rc.3; review and merge are done |
 
 **Built (0.12.1 sweep, lane L2):** Built in the same PR: Key button B (three bars in the colours of the map shown now: Rules, Salmon, Flow, Level, Temp, Change, Runs, Depth); the word "Key" in ink beside them from a 360 px window up, bars only under it. The key card's layout bugs (words cut, box short of its items) are not in this PR.
 

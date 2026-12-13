@@ -82,6 +82,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                        // for a map on Flow)
                        opening="discharge"
                        from={frame.at}
+                       // (T1516) a link's gauge: the card's picker opens on it when the water lists it
+                       gauge={frame.gauge}
                        feed={feed}
                        credits={credits} horizon={horizon}
                        // (T582) the regulations day: Conditions names its own day and links to this one

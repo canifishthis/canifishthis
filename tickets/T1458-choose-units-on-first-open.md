@@ -1,10 +1,10 @@
 # T1458 — Choose units on first open; change them later in Settings
 
-Status: IN PROGRESS (b012/4) — built on both engines' shared code; left: phone proof
+Status: IN PROGRESS — left (Claude): phone proof (Mapbox Pixel and iPhone) of the first-open Units step and the Settings row, on rc.3 (web pictures done); merged #690 #691 #698 #723
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1458 | Choose units on first open; change them later in Settings | IN PROGRESS (b012/4) | b012/4-units | phone proof (Mapbox, both phones) |
+| T1458 | Choose units on first open; change them later in Settings | IN PROGRESS | b012/4-units | Claude: phone proof (Mapbox Pixel and iPhone) of the first-open Units step and the Settings row, on rc.3 (web pictures done) |
 
 Source: owner, 2026-12-07, answering T1403 item 4 (depth lines): "a chosen unit but maybe we should add a set up
 settings on first load to have user select units for app then in settings they could change it later".

@@ -39,6 +39,7 @@ import { layersTapIos } from './scenarios-ios/layers-tap.mjs';
 import { layerSwitchIos } from './scenarios-ios/layer-switch.mjs';
 import { b3ProofIos } from './scenarios-ios/b3-proof.mjs';
 import { largestTextIos } from './scenarios-ios/largest-text.mjs';
+import { laneARegsIos } from './scenarios-ios/lane-a-regs-ios.mjs';
 import { pushIos } from './scenarios-ios/push.mjs';
 import { spotTapIos } from './scenarios-ios/spot-tap.mjs';
 import { parkingMenuIos } from './scenarios-ios/parking-menu.mjs';
@@ -48,12 +49,16 @@ import { creditsLineIos } from './scenarios-ios/credits-line.mjs';
 import { scaleTopIos } from './scenarios-ios/scale-top.mjs';
 import { creditsSmallIos } from './scenarios-ios/credits-small.mjs';
 import { l2PicksIos } from './scenarios-ios/l2-picks.mjs';
+import { t1554HeaderIos } from './scenarios-ios/t1554-header.mjs';
 import { corridorsIos } from './scenarios-ios/corridors.mjs';
 import { t1545PickIos } from './scenarios-ios/t1545-pick.mjs';
 import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
 import { corridorRingsPanIos } from './scenarios-ios/corridor-rings-pan.mjs';
 import { mapBottomIos } from './scenarios-ios/map-bottom.mjs';
 import { storeShotsIos } from './scenarios-ios/store-shots.mjs';
+import { t15531556Ios } from './scenarios-ios/t1553-1556-1548.mjs';
+import { factsBIos } from './scenarios-ios/facts-b.mjs';
+import { factsWindowIos } from './scenarios-ios/facts-window.mjs';
 
 process.env.TESTBED_PLATFORM = 'ios';
 const HERE = path.dirname(new URL(import.meta.url).pathname);
@@ -187,8 +192,11 @@ const SCENARIOS = [
   creditsLineIos,
   scaleTopIos,
   storeShotsIos,
+  t15531556Ios,
   creditsSmallIos,
   l2PicksIos,
+  factsBIos,
+  t1554HeaderIos,
   { id: 'first-open', title: 'Install / first open: the app starts against staging and reaches the map',
     async run(ctx) {
       await ctx.step('launch; the first-run notice, the tour and the prompts closed; the map tab up', async () => {
@@ -692,6 +700,7 @@ const SCENARIOS = [
   nullClearsIos,
   // (T1418) the key screens at the largest accessibility text size, by name only
   largestTextIos,
+  laneARegsIos,
   // (T884) the fish sheet's big number on iOS (Cultus Lake, Black crappie) at three text sizes
   t884Ios,
   // (T912) an update goes on with the app closed (Home, then the process ended): the T722 background session
@@ -715,6 +724,7 @@ const SCENARIOS = [
   spotZoomIos,
   // (T1419) the Info tab's small map pans, the page scrolls outside it
   infoPanIos,
+  factsWindowIos,   // (T1506) the Facts card over the kept browse map
   // (T1411) a saved satellite corridor's outline and key rows (Mapbox)
   corridorsIos,
   // (T1545) pick on the map is the plain tap; the card offers the save

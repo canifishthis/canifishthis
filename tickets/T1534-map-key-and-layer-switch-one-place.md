@@ -1,10 +1,10 @@
 # T1534 — Every map: the key and the layer switch in the same place, along an edge, never floating
 
-Status: IN PROGRESS — 0.12.1: A picked, built in PR fix/T1532-map-credits-key; left (Claude): merge, phone pictures on the internal rc
+Status: IN PROGRESS — left (Claude): phone pictures of the map key and credits spots on Facts, Conditions and Rules, on rc.3; merge is done; merged #839
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1534 | one spot for the map key + the mode/layer switch on every map tab (Facts Runs/Depth, Conditions Flow/Level/Temp/Change, salmon/game fish); no floating buttons when a mode has no bottom bar | IN PROGRESS | PR fix/T1532-map-credits-key | merge, phone pictures on the internal rc |
+| T1534 | one spot for the map key + the mode/layer switch on every map tab (Facts Runs/Depth, Conditions Flow/Level/Temp/Change, salmon/game fish); no floating buttons when a mode has no bottom bar | IN PROGRESS | PR fix/T1532-map-credits-key | Claude: phone pictures of the map key and credits spots on Facts, Conditions and Rules, on rc.3; merge is done |
 
 Source: owner 2026-12-11, testing build 53 (0.12.0-pr818.1, Play internal), verbatim: "going through ui go to facts then if you click Facts mapo then changing between runs and depth leaves the
 buttons floating because depth has no bottom bar. this just feels awkward but im not sure how to handler it since we

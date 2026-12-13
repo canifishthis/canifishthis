@@ -12,7 +12,7 @@ import { buildAll, type Built } from "./build";
 import { TODAY } from "./fixture";
 import { checkJsonLd } from "./jsonld";
 import { pngSize } from "./share";
-import { browserSafe, chartInputsOf, FORECAST_WORDS, gaugeBody, gaugeDescription, gaugeHeading, gaugeModels, gaugePath, gaugeTitle, gaugeWordsProblems, LIVE, moreSummary, WEATHER_DAYS, type GaugeModel, type GaugeRows } from "./gauges";
+import { browserSafe, chartInputsOf, FORECAST_WORDS, appHref, gaugeBody, gaugeDescription, gaugeHeading, gaugeModels, gaugePath, gaugeTitle, gaugeWordsProblems, LIVE, moreSummary, WEATHER_DAYS, type GaugeModel, type GaugeRows } from "./gauges";
 import { readConfig } from "./build";
 import { STORE_CONTACT } from "@app/core";
 
@@ -61,7 +61,7 @@ describe("T487 gauge pages", () => {
     const links = [...p.html.matchAll(/<a href="(\/water\/[^"?]+)">([^<]*) fishing regulations<\/a>/g)].map((x) => x[1]);
     expect(links).toEqual([path(ids[0]!), path(ids[1]!)]);                 // own water first, then the fair one; the weak duplicate folded
     // (T1194) the foot: the sources over ONE action, named for what it is (the website opens the web app, never "Open on the website")
-    expect(p.html).toMatch(new RegExp(`<section class="gfoot"><p class="small gl">Sources</p><div id="gauge-credit"></div><a class="app" href="${path(ids[0]!)}\\?view=conditions">Open [^<]+ in the web app</a><div id="gauge-get-app"></div></section>`));
+    expect(p.html).toMatch(new RegExp(`<section class="gfoot"><p class="small gl">Sources</p><div id="gauge-credit"></div><a class="app" href="${path(ids[0]!)}\\?view=conditions&amp;gauge=08MH001">Open [^<]+ in the web app</a><div id="gauge-get-app"></div></section>`));
     expect(p.html).not.toContain("Open on the website");
     // (T1039) the "Get the app" block is the web app's own, drawn by the chart's script (gaugePage.parity.test.ts)
     expect(p.html).toContain(`<div id="gauge-get-app"></div>`);
@@ -284,5 +284,13 @@ describe("(T908) the fold's summary names the guides it holds", () => {
     expect(moreSummary({ main: [], more: [b, c], rough: [b, c] })).toBe("A rough guide for 2 more waters");
     expect(moreSummary({ main: [], more: [b, c], rough: [c] })).toBe("A guide for 2 more waters");
     expect(moreSummary({ main: [], more: [b], rough: [] })).toBe("A guide for 1 more water");
+  });
+});
+
+describe("(T1516) the 'Open in the web app' link names the gauge the page is about", () => {
+  const w = { id: "gnis:1", name: "Fraser River", path: "/water/fraser-river" };
+  it("a water that lists the gauge opens on it; a water that only has it as a rough guide opens the gauge's own page", () => {
+    expect(appHref({ station: "08MH024", close: [w] }, w)).toBe("/water/fraser-river?view=conditions&gauge=08MH024");
+    expect(appHref({ station: "08MH024", close: [] }, w)).toBe("/?gauge=08MH024");
   });
 });

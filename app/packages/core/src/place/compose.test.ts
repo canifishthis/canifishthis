@@ -101,6 +101,11 @@ describe("joinFacts: the pieces mergeNav joins, as one (T1191, T1196)", () => {
 });
 
 describe("placeChips: ranked, the state first in the words (T1191 P3)", () => {
+  it("(T1554) a park's chip says it is land the map draws in a colour of its own; a WMA's does not", () => {
+    const nmm = (i: string) => i;
+    const park = placeChips(fact({ areas: [{ a: "pp:strathcona", in: "whole", binds: null }, { a: "np:yoho", in: "part", binds: "rules" }, { a: "wma:creston", in: "whole", binds: "rules" }] }), AREAS, false, nmm);
+    expect(park.map((c) => [c.text, c.land ?? null])).toEqual([["Creston Valley WMA rules", null], ["In Strathcona Park", "park"], ["Partly in Yoho National Park", "park"]]);
+  });
   const nm = (i: string) => ({ "gnis:1": "Powell Lake" }[i] ?? i);
   it("closed by an area names it; a lake partly in a cut area says partly; rules, in and partly in follow", () => {
     expect(placeChips(fact({ areas: [{ a: "pp:strathcona", in: "whole", binds: null }, { a: "er:skeena", in: "whole", binds: "closes" }] }),

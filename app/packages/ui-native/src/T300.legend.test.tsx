@@ -55,6 +55,15 @@ describe("the Runs map's key (T300, T1401)", () => {
     expect(key.getAttribute("aria-label")).toBe(MAP_KEY.runs.describe);
     expect(screen.getAllByTestId("runs-key-row")).toHaveLength(MAP_KEY.runs.rows.length);
   });
+
+  it("(T1553) only 'Passing through' is the dashed line swatch, as the map draws that stream; the others stay solid", () => {
+    render(<RunsKeyGroups theme="light" palette={LIGHT} />);
+    const rows = screen.getAllByTestId("runs-key-row");
+    MAP_KEY.runs.rows.forEach((r, i) => {
+      expect(rows[i]!.querySelectorAll('[data-testid="swatch-dotted"]')).toHaveLength(r.state === "pass" ? 1 : 0);
+      expect(rows[i]!.querySelectorAll('[data-testid="swatch-line"]')).toHaveLength(r.state === "pass" ? 0 : 1);
+    });
+  });
 });
 
 describe("the More tab's sync button (T300)", () => {

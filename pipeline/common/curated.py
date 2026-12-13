@@ -1571,7 +1571,11 @@ class _SourceTree(_Lazy):
         return Path(self._root) if self._root is not None else Path(GENERATED.outline)
 
     def under(self, root: Path) -> "_SourceTree":
-        """The named source files under `root` instead of the source root."""
+        """The named source files under `root` instead of the source root. The configured source root itself is
+        `SOURCE`, not a scratch tree (T1546): its outline files are built (`outline_dir`, `data/generated/outline/`),
+        and a default bundle build (`data_dir` = the source root) once wrote `bc_boundary.geojson` into `data/source/`."""
+        if Path(root).resolve() == Path(_roots()[1].source).resolve():     # compared, not read: no `roots.source` key
+            return _SourceTree(self._loader)
         return _SourceTree(self._loader, Path(root))
 
     def _dir(self):

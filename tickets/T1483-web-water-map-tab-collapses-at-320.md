@@ -1,10 +1,10 @@
 # T1483 — Web: a water's Map tab shrinks to a strip at 320×568, its controls pile up
 
-Status: IN PROGRESS — left (Claude): second-agent review of the L2 PR (branch feat/T1497-map-chrome-picks), then merge and the phone pictures on the internal rc
+Status: IN PROGRESS — left (Claude): phone pictures of the Map tab (and the short screen), on rc.3; review and merge are done; merged #726 #798 #800 #803 #816 #852
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1483 | Web: a water's Map tab shrinks to a strip at 320×568, its controls pile up | IN PROGRESS — L2 feat/T1497-map-chrome-picks | feat/T1497-map-chrome-picks | review, merge, phone pictures on the internal rc |
+| T1483 | Web: a water's Map tab shrinks to a strip at 320×568, its controls pile up | IN PROGRESS | feat/T1497-map-chrome-picks | Claude: phone pictures of the Map tab (and the short screen), on rc.3; review and merge are done |
 
 **Built (0.12.1 sweep, lane L2):** Built in the same PR with T1488 (owner's design A): the whole-water button is gone; the Map tab's bar no longer repeats the name or the where line; "Flows into X" is the lower step and, like a step into another water, asks "Go to X?" in a sheet first; the part's place ("From A to B") shows under the name in the top bar; the bar keeps one height while stepping (measured 240 px at 360 wide at every part of Pitt River). Not mine: the regs header's Place flips between long and short (regs/RegsHeader.tsx) and the missing pinned chips row on Pitt River (a Rules-page loading race, cause not found).
 

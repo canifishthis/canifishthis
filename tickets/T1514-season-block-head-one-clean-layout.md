@@ -1,10 +1,10 @@
 # T1514 — A season block's head keeps one clean layout when its name is long
 
-Status: IN REVIEW — 0.12.1; owner: see ## Owner
+Status: IN REVIEW — owner: see ## Owner (check the season block head on rc.3); merged #801 #808 #810 #815
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1514 | the Rules season block head: name, source tag, date and the Open/Closed answer in a fixed layout at any name length | IN REVIEW | 744bfe20e, 520dda72b | second-agent review (W69), then merge; owner looks in the 0.12.1 internal rc |
+| T1514 | the Rules season block head: name, source tag, date and the Open/Closed answer in a fixed layout at any name length | IN REVIEW | 744bfe20e, 520dda72b | owner: check the season block head on rc.3 |
 
 Source: owner 2026-12-09, phone screenshot of Pitt River (Garibaldi Park boundary → Source) → Rules (0.12.0 Play
 internal, versionCode 52), verbatim: "Formatting here is ugly." (marked: the "SALMON AND GAME FISH  B.C. SYNOPSIS"

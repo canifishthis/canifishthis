@@ -18,6 +18,11 @@ describe("(T1034, T1035) a tapped link in the app", () => {
     expect(setTheme).toHaveBeenCalledWith("dark");
     expect(req).toEqual({ item: "gnis:3062", view: "map", part: 2, day: null, horizon: 0, regs: P0.regs, n: 5 });
   });
+  it("(T1516) a water's Conditions link names its gauge: it reaches the open request, and none names none", () => {
+    expect(run({ item: "gnis:3062" as never, view: "conditions", part: null, theme: null, pick: "08MH024" as StationId, ...D0, ...P0 }).req)
+      .toEqual({ item: "gnis:3062", view: "conditions", part: null, pick: "08MH024", day: null, horizon: 0, regs: P0.regs, n: 1 });
+    expect(run({ item: "gnis:3062" as never, view: "conditions", part: null, theme: null, pick: null, ...D0, ...P0 }).req).not.toHaveProperty("pick");
+  });
   it("no theme in the link: the theme is left alone; a box link carries no theme or part", () => {
     expect(run({ item: "gnis:3062" as never, view: "regs", part: null, theme: null, ...D0, ...P0 }).setTheme).not.toHaveBeenCalled();
     const box = run({ fit: [-118, 49, -114, 52], ...D0 });

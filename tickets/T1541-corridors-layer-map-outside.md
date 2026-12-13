@@ -1,10 +1,10 @@
 # T1541 — The Corridors layer: the normal map outside the saved satellite
 
-Status: IN PROGRESS — 0.12.1. Built (PR feat/T1541-corridors-map-outside): proposal A as picked.
+Status: DONE — 397326dd5 — satellite only inside a saved corridor, Map look outside; as picked, phone pictures in the ticket; merged (#846)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1541 | Corridors layer, z11 and up: satellite only inside a saved corridor's outline; the Map layer's look outside | IN PROGRESS | — | review, phone pictures |
+| T1541 | Corridors layer, z11 and up: satellite only inside a saved corridor's outline; the Map layer's look outside | DONE | 397326dd5 | — |
 
 Source: T1501's open question, answered by the owner 2026-12-11.
 

@@ -62,6 +62,8 @@ export interface MapModeInput {
   /** (T1411) saved satellite is drawn on screen (a phone's corridors, `corridorScene().plain`): the satellite ground with
    *  no connection. Absent: none (the web, and a build without corridors). */
   heldHere?: boolean;
+  /** (T1548) the Corridors layer draws on this map (a phone's `corridors.draw`): its water is painted as on the Satellite layer, so the keys say so */
+  corridorsDrawn?: boolean;
   /**
    * (T211) The Map tab's regulations are painted from DFO's salmon (the Standard / Salmon toggle on Salmon, and the
    * release's salmon handed to the map). Only under the Regulations water colouring; absent = Standard.
@@ -101,6 +103,8 @@ export interface MapModesVM {
   activeGroups: Record<string, boolean>;
   /** The ground ACTUALLY drawn — what every map is handed. Not the choice: satellite offline draws the map. */
   basemap: Basemap;
+  /** (T1548) the water is painted as on the Satellite layer (Satellite chosen, or the Corridors layer drawing): the keys' colours follow this */
+  waterOnImagery: boolean;
   /** Why the ground drawn is not the one chosen (the Layers sheet's line), else null. */
   basemapNote: string | null;
 }
@@ -202,6 +206,9 @@ export function mapModes(i: MapModeInput): MapModesVM {
     modes, activeGroups,
     // THE GROUND IS NOT A COLOURING: it moves no mode and no group (one colouring pathway), only what is under them
     basemap,
+    // (T1548) what the WATER is painted for: the satellite set's colours on the Satellite layer and on the Corridors layer (the map's ground stays
+    // the map's there); the keys read this, never `basemap`, for the colours of the water's rows
+    waterOnImagery: basemap === "satellite" || i.corridorsDrawn === true,
     basemapNote: i.basemap === "satellite" && basemap !== "satellite" ? (i.satelliteOff ? MAP_GUARD_WORDS.satelliteOff : IMAGERY.words.offline) : null,
   };
 }
@@ -214,11 +221,11 @@ export function mapModes(i: MapModeInput): MapModesVM {
  */
 export function useMapModes(i: MapModeInput): MapModesVM {
   const { tab, flowParam, horizon, zoomedOut, paired, statusOk, water, groups, basemap, imageryUp, salmon, runs,
-          runsField, infoDepth, heldHere, satelliteOff } = i;
+          runsField, infoDepth, heldHere, corridorsDrawn, satelliteOff } = i;
   const vm = useMemo(
     () => mapModes({ tab, flowParam, horizon, zoomedOut, paired, statusOk, water, groups, basemap, imageryUp,
-                     salmon, runs, runsField, infoDepth, heldHere, satelliteOff }),
-    [tab, flowParam, horizon, zoomedOut, paired, statusOk, water, groups, basemap, imageryUp, salmon, runs, runsField, infoDepth, heldHere, satelliteOff]);
+                     salmon, runs, runsField, infoDepth, heldHere, corridorsDrawn, satelliteOff }),
+    [tab, flowParam, horizon, zoomedOut, paired, statusOk, water, groups, basemap, imageryUp, salmon, runs, runsField, infoDepth, heldHere, corridorsDrawn, satelliteOff]);
   const modes = useSameContent(vm.modes);
   const activeGroups = useSameContent(vm.activeGroups);
   return useMemo(() => ({ ...vm, modes, activeGroups }), [vm, modes, activeGroups]);

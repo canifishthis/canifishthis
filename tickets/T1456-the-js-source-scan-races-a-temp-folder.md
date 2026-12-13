@@ -1,10 +1,10 @@
 # T1456 — The calendar gate's JS source scan races the app suite's temp folders
 
-Status: IN PROGRESS — found 2026-12-07 on #675's gate; fix built; left (Claude): before_pr
+Status: DONE — a062e012f — fix done, merged (#680)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1456 | The calendar gate's JS source scan races the app suite's temp folders | IN PROGRESS | test/T1456-js-scan-skips-dot-dirs | before_pr |
+| T1456 | The calendar gate's JS source scan races the app suite's temp folders | DONE | a062e012f | — |
 
 Source: #675's `before_pr.sh`, 2026-12-07 02:41 MST: the pipeline tier failed
 `test_dataflow_gates.py::test_gate_4_one_calendar_spec` with `FileNotFoundError` on

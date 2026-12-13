@@ -16,8 +16,15 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
       modes: { stream: "profile", lake: "profile", lake_flowing: "profile", wetland_flowing: "profile",
                gauges: "standing", basin: "plain" },
       activeGroups: { depth: false, admin: true },
-      basemap: "map", basemapNote: null,
+      basemap: "map", waterOnImagery: false, basemapNote: null,
     });
+  });
+
+  it("(T1548) the water is painted for imagery on the Satellite layer and on the Corridors layer; the map's ground stays the map's on Corridors", () => {
+    expect(at({}).waterOnImagery).toBe(false);
+    expect(at({ basemap: "satellite" }).waterOnImagery).toBe(true);
+    expect(at({ corridorsDrawn: true }).waterOnImagery).toBe(true);
+    expect(at({ corridorsDrawn: true }).basemap).toBe("map");
   });
 
   it("(T213) bait ban / fly only are no mode of their own: the Map tab stays on the status mode (the marks ride on it)", () => {
@@ -91,7 +98,7 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
       modes: { stream: "standing", lake: "standing", lake_flowing: "standing", wetland_flowing: "standing",
                gauges: "standing", basin: "standing" },
       activeGroups: { depth: false, admin: true },
-      basemap: "map", basemapNote: null,
+      basemap: "map", waterOnImagery: false, basemapNote: null,
     });
   });
 
@@ -148,7 +155,7 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
       modes: { stream: "plain", lake: "plain", lake_flowing: "plain", wetland_flowing: "plain",
                gauges: "temperature", basin: "plain" },
       activeGroups: { depth: false, admin: true },
-      basemap: "map", basemapNote: null,
+      basemap: "map", waterOnImagery: false, basemapNote: null,
     });
   });
 

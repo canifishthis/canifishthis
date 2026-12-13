@@ -31,7 +31,7 @@ export const changeKeyOn = (horizon: Horizon, flowParam: string): boolean => hor
 export function ConditionsBar({ col, palette: drawnPalette, theme }: { col: MapColouring; palette: Palette; theme: string }) {
   const { flowParam, mm, forecastRow } = col;
   // (T940) over satellite the key's swatches are the satellite set the map paints there
-  const sat = mm.basemap === "satellite";
+  const sat = mm.waterOnImagery;
   const palette = useMemo(() => (sat ? onSatellite(drawnPalette, theme) : drawnPalette), [drawnPalette, theme, sat]);
   // (T904) the desktop's Conditions key is a card over the map, not a bar under it; phones and narrow web keep the bar
   const card = tabsAsRail(useLayoutClass());
@@ -58,7 +58,7 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
   const key = useMapKey(!phone);   // a desktop's key is open by default, as the Rules tab's is
   const P = CONDITIONS_PICKER;
   const at = { quantity: col.flowParam, horizon: col.pickedHorizon } as const;
-  const sat = col.mm.basemap === "satellite";
+  const sat = col.mm.waterOnImagery;
   const palette = useMemo(() => (sat ? onSatellite(drawnPalette, theme) : drawnPalette), [drawnPalette, theme, sat]);
   const temperature = col.flowParam === "temperature";
   const row = col.forecastRow;

@@ -451,6 +451,8 @@ JUSTIFIED: dict[tuple[str, str], str] = {
     # (T1058, deploy/lib/gradle-watch.sh) probing and stopping this build's own Gradle processes, which may already
     # have exited: a gone process is the answer, and the build's own result is the exit code returned
     ("deploy/lib/gradle-watch.sh", 'kill -0 "$1" 2>/dev/null'): "the probe: a gone pid is the answer (not running)",
+    # (T1547) a JDK with no `release` file reads as an unknown version: the precheck names it and refuses
+    ("deploy/lib/java-home.sh", '"$1/release" 2>/dev/null | head -1'): "no release file: the version is unknown, said by the precheck",
     ("deploy/lib/gradle-watch.sh", 'pgrep -P "$1" 2>/dev/null'): "a process with no children (or gone) has none to walk",
     ("deploy/lib/gradle-watch.sh", 'ps -o command= -p "$p" 2>/dev/null'): "a pid gone since the walk: nothing to spare",
     ("deploy/lib/gradle-watch.sh", 'kill -TERM "${pids[@]}" 2>/dev/null || true'): "stopping: some pids already exited",

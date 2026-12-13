@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { GAUGE_PAGE_WORDS, gaugeNotes } from "@app/core";
 import type { StationId } from "@app/data";
-import { gaugeReadingVM, gaugeTapOn } from "./gaugePage";
+import { GAUGE_LIT_MS, gaugeLitStore, gaugeReadingVM, gaugeTapOn, LatestTap, litGaugeJSON } from "./gaugePage";
 import type { Conditions } from "./hooks";
 
 const FED = Date.parse("2026-10-28T05:01:28Z");
@@ -118,4 +118,39 @@ describe("(T1194, acceptance 8) a gauge dot is tappable on the Conditions tab on
     for (const t of ["map", "runs", "spots", "more"]) expect(on(t), t).toBe(false);
     expect(on("conditions", true)).toBe(false);
   });
+});
+
+describe("(T1556) a gauge tap rings the tapped gauge DOT, never a river", () => {
+  const fc = JSON.stringify({ type: "FeatureCollection", features: [
+    { type: "Feature", geometry: { type: "Point", coordinates: [-121.6, 49.1] }, properties: { station: "08MH103", ramp: 40 } },
+    { type: "Feature", geometry: { type: "Point", coordinates: [-121.7, 49.2] }, properties: { station: "08MH001", ramp: 10 } },
+  ] });
+  const litOf = (raw: string | null) => (JSON.parse(raw ?? "{\"features\":[]}").features as { properties: { station: string; lit?: boolean } }[])
+    .filter((f) => f.properties.lit === true).map((f) => f.properties.station);
+  it("only the tapped station's feature carries `lit`; the rest are untouched", () => {
+    expect(litOf(litGaugeJSON(fc, "08MH103"))).toEqual(["08MH103"]);
+    expect(litOf(litGaugeJSON(fc, "08MH001"))).toEqual(["08MH001"]);
+  });
+  it("nothing lit, no such dot, or no feed: the same text back (the source is not rewritten)", () => {
+    expect(litGaugeJSON(fc, null)).toBe(fc);
+    expect(litGaugeJSON(fc, "NOPE")).toBe(fc);
+    expect(litGaugeJSON(null, "08MH103")).toBeNull();
+  });
+  it("the lit store holds one station, says so to its readers, and goes out on drop", () => {
+    const s = gaugeLitStore(); const seen: (string | null)[] = [];
+    s.subscribe(() => seen.push(s.lit()));
+    s.light("08MH103"); s.light("08MH103"); s.light("08MH001"); s.drop(); s.drop();
+    expect(seen).toEqual(["08MH103", "08MH001", null]);
+  });
+  it("(late tap) a newer gauge tap, or any other tap, makes an older gauge tap stale: it does not open", () => {
+    const t = new LatestTap();
+    const first = t.begin();
+    expect(t.live(first)).toBe(true);
+    t.cancel();                       // a water tapped while the dot was lit
+    expect(t.live(first)).toBe(false);
+    const a = t.begin(), b = t.begin();
+    expect(t.live(a)).toBe(false);
+    expect(t.live(b)).toBe(true);
+  });
+  it("the dot shows for a beat before the page covers the map", () => { expect(GAUGE_LIT_MS).toBe(350); });
 });
