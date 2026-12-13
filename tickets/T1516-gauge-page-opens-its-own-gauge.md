@@ -29,6 +29,7 @@ normal band, with no reading line. A level-only gauge should open on Level, or t
 - One reader: `linkGauge` (`startLink.ts`) for the web start link and the phone's `parseAppLink`; `view=conditions` only, else refused by name. Web: the frame carries `gauge` (`openWater`, `WaterFrame.gauge`, dropped by any view or part move, never in the address); phone: `OpenRequest.pick` -> `opener.item(..., gauge)` -> the same frame. The card (`WaterConditions` -> `ConditionsPanel` -> `useConditionsView` `start`) opens on it; a gauge the water does not list is no pick (`speaks`), the lead stands.
 - Seen in the same shot: fixed in the same code. `useStationChart` `followOnly`: a gauge that measures ONE quantity, not the asked one, moves the card to it once per station (the Chehalis test's first view is now Level, Flow one tap away). Open: a gauge with a level band and a LIVE flow that arrives after its bands are read could be moved to Level a moment early (Gun Creek shape); not seen.
 - Proof: unit tests (appLink, gaugeRoute, appLinkOpen, Shell.appLinkGauge, WaterConditions.levelOnly, gauges); web shots in `docs/app-integration/T1516-shots/`. Phone: not run on the emulator (see PR).
+- Known gap (owner to rule): the Conditions card's "How this spot connects to the gauge" section (`useGaugeTrace`, shown only when the estimate cannot answer) follows the section's own matched gauge, never the card's picker, on main today and so after a link too. Its data exists only for that gauge; it can name a different gauge than the card's title.
 
 ## Owner
 
