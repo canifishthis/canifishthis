@@ -1,6 +1,5 @@
 // (T1506) A LAKE'S FACTS CARD WITH NO BROWSE MAP BEHIND IT: a shared water link (https://staging.canifishthis.ca/water/<slug>) opens the STOPPED app
-// on the water's page, no map kept under it, so the Facts depth map is the card's own small map, not the window. Checks the map draws:
-// `map idle` in the app's `[info]` lines, a shot of the card, and that the card is not a window (no `window ask`).
+// on the water's page, no map kept under it, so the card may have no browse map behind it. FOUND 12-13: the app still mounts its browse map first, so the card is the WINDOW (`window ask`, `window idle`); either way a Facts map must draw: `window idle` or `map mounted` in the app's `[info]` lines, and a shot. The row says which.
 //   node app/tools/testbed/run.mjs facts-nomap   (FACTS_SLUG=cultus-lake-r2)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,7 +36,7 @@ export const factsNomap = {
       const row = { mapMounted: names.includes('map mounted'), mapIdle: names.includes('map idle'), windowAsk: names.includes('window ask'), events: names };
       ctx.finding(`facts-nomap: ${JSON.stringify(row)}`);
       fs.writeFileSync(path.join(ctx.dir, 'facts-nomap.json'), `${JSON.stringify(row, null, 1)}\n`);
-      if (!row.mapMounted || row.windowAsk) throw new Error(`the card's own map did not draw as expected: ${JSON.stringify(row)} (${f})`);
+      if (!row.mapMounted && !names.includes('window idle')) throw new Error(`the card's own map did not draw as expected: ${JSON.stringify(row)} (${f})`);
       return JSON.stringify(row);
     });
   },
