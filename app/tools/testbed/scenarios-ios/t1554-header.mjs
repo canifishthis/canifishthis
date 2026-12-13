@@ -17,7 +17,7 @@ export const t1554HeaderIos = {
     const d = ctx.device;
     const size = (s) => d.simctl(['ui', d.udid(), 'content_size', s]);
     const was = d.simctl(['ui', d.udid(), 'content_size']).toString().trim().split(/\s+/).pop() || 'large';
-    const pts = () => { const ns = d.nodes(); return { w: Math.max(0, ...ns.map((n) => n.box.x1)), h: Math.max(0, ...ns.map((n) => n.box.y1)) }; };
+    // the iPhone 17 is 402 x 874 points: a 220-point drag puts a row under the header
     try {
       for (const [t, s] of [['1', was], ['1.3', BIG]]) {
         await ctx.step(`text ${t}: a cold start at content size ${s}, light`, async () => {
@@ -42,10 +42,9 @@ export const t1554HeaderIos = {
             await d.sleep(3000);
             const name = `t1554-ios-${LOOK}-${dark ? 'dark' : 'light'}-t${t}`;
             d.screenshot(path.join(ctx.dir, `${name}-top.png`));
-            const { w, h } = pts();
-            ctx.swipe([w / 2, h * 0.75], [w / 2, h * 0.5], 500); await d.sleep(1500);
+                        ctx.swipe([201, 700], [201, 480], 500); await d.sleep(1500);
             d.screenshot(path.join(ctx.dir, `${name}.png`));
-            ctx.swipe([w / 2, h * 0.5], [w / 2, h * 0.9], 500); await d.sleep(800);
+            ctx.swipe([201, 480], [201, 800], 500); await d.sleep(800);
             return 'ok';
           });
         }
