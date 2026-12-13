@@ -1,0 +1,34 @@
+# 0.12.0-rc.3 UI, chat A — restart page 3 (2026-12-13)
+
+Release: next internal build v0.12.0-rc.3 (0.12.0 never went to prod; prod is the owner's). "0.12.1" tickets ride in it.
+Chat B (other chat) owns T1548, T1550-T1558: page release-0-12-0-rc3-ui-batch-b.md. Don't touch its work.
+
+## Merged
+#864 T1546/T1547 (outline no longer written into data/source; build-apk.sh picks a JDK Gradle runs). Leftover
+data/source/bc_boundary.exact.* moved to Trash. #865-#872 intake + T1506 owner notes.
+
+## T1545 — pick on the map → the save window (wt-t1545, branch feat/T1545-pick-tap-card, NOT pushed)
+Owner 12-13 (final): Layers → Pick a water on the map → tap any stream (named or unnamed) → the download/save window opens at once.
+NO water card, NO offer row/button. "Unnamed stream · Region 2" kept. Recorded in the ticket's ## Owner (commit ba9c4a687).
+Kept from earlier rounds: same tap hit-test path; unnamed save keyed by place (`place:<blk>:<m>`); corridors/growingRead.ts
+(0.1/0.4/1.0 box); framing bottom inset (both rings visible); in-app timing marks `[t1545]` (pickMark.*). Measured in-app:
+tap→window <0.25 s; the old 10 s was test-bed polling.
+A ui lane (Sonnet) was told at ~12-13 midday to: remove the offer UI + EXPO_PUBLIC_T1545_LOOK + card opening in pick mode; update
+tests and scenarios/t1545-pick.mjs; check green; Pixel n1_pixel_mapbox; iPhone n1_iphone_mapbox (simulator restart only, never
+erase; last iOS run failed on simulator trouble, not the feature). Check `git log` on the branch for how far it got.
+Then: one review round (Sonnet), push, `gh pr create`, `scripts/before_pr.sh --enqueue`. Web: a tap is a plain card (proven:
+scratchpad web-tap.mjs, the dev server from wt-t1545 on :39218 — stop it when done).
+Next after T1545 merges: T1549 (download stays in the save window with a progress bar; same files).
+
+## T1506 — Facts map reuses the open browse map (wt-t1506, branch feat/T1506-reuse-browse-map, NOT pushed; trial)
+Owner 12-13: slow path = main map (Depth/Runs mode) → tap a water → its card's Facts pinned map is a SECOND Mapbox view; "why
+cant it just use the map that is already open"; "we want to be memory efficient too"; Back returns.
+Trial behind EXPO_PUBLIC_T1506_REUSE=1 (phone only, default off): the Facts slot is a see-through window on the kept browse map
+(not re-parented), fit + marks + lock, credits row in the window, Back restores camera/modes.
+Round 1 (n1_pixel_b): memory ~440-470 MB vs 520 MB off (-55..80 MB); NOT faster (browse map's rest after the fit ≈ old draw);
+lake drew grey. Round 2 (commit 36049e2b7): the card sends its depth look to the browse map; keep-zoom/pan-only fit. Its device
+run + full check were queued on heavy lock 4. Pictures: scratchpad fin-off/, fin2-on/. When numbers are in: show the owner ON vs
+OFF pictures + table and ask (ship the window / keep today's map / other).
+
+## Waiting on the owner
+rc.2 device checks (~15 tickets: T1485-T1487, T1494-T1496, T1499, T1512-T1514, T1536). Tile rebuild items T1443/T1445/T1469.
