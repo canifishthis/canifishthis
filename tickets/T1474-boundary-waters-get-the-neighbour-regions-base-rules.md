@@ -1,6 +1,6 @@
 # T1474 — Waters that touch a region line get the neighbour region's base rules
 
-Status: IN PROGRESS — the fix is in its PR (branch fix/T1474-boundary-waters); left (Claude): the cut where a line leaves a river (owner 2026-12-13, ## Owner), then the data rebuild after rc.3 (owner 2026-12-13; first filed for 0.12.1, owner 2026-12-09: "Ship and ticket this for 0.12.1 we should do an entire boundary waters test
+Status: IN PROGRESS — the fix is in its PR (branch fix/T1474-boundary-waters); left (Claude): the data rebuild after rc.3 (owner 2026-12-13; first filed for 0.12.1, owner 2026-12-09: "Ship and ticket this for 0.12.1 we should do an entire boundary waters test
 driven development changes")
 
 | id | title | status | commits | what's left |
@@ -43,17 +43,25 @@ Live r-cb33c6f1a341 was built 2026-12-01, before it. Measured on the atlas (FWA 
   from the piece they leave (T1240's loop rule), which touches or runs along the line elsewhere.
 
 ## Fix
-`border.py`, two switches for unit lines (regions, MU groups; parks keep T1399's 5 m), each with a mutation pin:
-`A_CROSSING_IS_NOT_ON_THE_LINE` (a crossing piece on the line takes the units of the creek above it) and
-`A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE` (one stretch of 100 m or half the piece). RULINGS Z15 is unchanged: a channel takes
-every region its river is in, at any distance (a third rule limiting that was taken out, coordinator 2026-12-13). The
-build passes `coast.edge1450_tops(fids)`. POLICY_VERSION 58. Tests: `pipeline/tests/test_t1474_boundary_waters.py`
-(synthetic shapes + the named waters from real geometry, `fixtures/t1474_boundary_waters.json`).
+Three rules for unit lines (regions, MU groups; parks keep T1399's 5 m), each a switch with a mutation pin:
+- `border.A_CROSSING_IS_NOT_ON_THE_LINE`: a mouth-crossing piece on the line takes the units of the creek above it.
+- `border.A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE`: a touch is not "along"; on the line means one stretch of 100 m or half the piece.
+- `straddle.A_STRADDLE_IS_CUT_AT_A_AND_B` (owner 2026-12-13): `splits/straddle.py` finds each stretch where the line
+  meets a river (a) and leaves it (b) (1 m zone, mouth crossing excluded, gaps inside the 50 m band or under 100 m
+  joined, at least 100 m long); the atlas area-cut stage cuts at a and b, and the a-b piece is in both units. RULINGS
+  Z15 narrowed: a channel takes its river's units from the piece it leaves, so only channels between a and b are in both.
+POLICY_VERSION 58. Tests: `pipeline/tests/test_t1474_boundary_waters.py` (synthetic shapes, a channel inside / outside
+a-b, and the named waters from real geometry in `fixtures/t1474_boundary_waters.json`).
 
-## Counts (2026-12-13, the membership pass re-run on atlas/full, switches off vs on; no build)
-Stream pieces in two regions: 128 (528 km) before, 108 (407 km) after. 27 stream pieces change; none gains a region:
-- 20 lose the neighbour region: Cheslatta, Rainbow 22089 and its 2 channels, Contact Creek, the Region 2 tributary,
-  West Road 356364550:248725, Spuzzum Creek, a Fraser piece (16 m touch), Dog Creek, Copper and Bonnevier Creeks, 7
-  unnamed lines;
-- 7 pieces already outside B.C. (`out_of_bc`) lose the region a touch of the border gave them.
-The West Road and Wolverine channels keep Region 7A; the Liard channels keep Region 6 (## Owner).
+## Counts (2026-12-13, full side atlas build at 22c3bd24f vs data/generated/atlas/full, same inputs; not a release)
+Gates green: sliver gate, area-cut gate (156 areas G1-G6), close pairs (26, report only), item pins 20,984. Cuts: 38 on
+region lines, 2 on MU-group lines. Stream pieces in two regions: 128 (528 km) before, 110 (305 km) after; 52 blue lines
+change, none gains a region; pieces with no region are all outside B.C. (`out_of_bc`). Named:
+- Liard 359573055: 13.5 km in 6 and 7B -> 687 m (the stretch on the line); channels 359006373 / 359017764 7B only.
+- West Road 356364550: 5/7A 52.7 km -> 30.8 km, 5/6 50.9 km -> 39.0 km; its 8 channels (all outside a-b) Region 5 only.
+- Wolverine 356351325: 5/7A 7.9 km -> 5.4 km (a-b), 2.5 km Region 5 only; channel 355998886 Region 5 only.
+- Campbell 354154635 and channels 354088287 / 354088732 / 354088733: in Region 1 and the MU 1-1 to 1-6 group, unchanged.
+- Cheslatta, Rainbow (+ 2 channels), Contact Creek, the Region 2 tributary: lose the neighbour region.
+- To check on the rebuilt maps: Fraser 356364114 2/3 14.7 -> 0.3 km and 3/5 59.1 -> 34.4 km; 356359494 2/3 24.8 km ->
+  Region 2 only (those stretches are not 100 m on the line).
+Picture: `T1474-files/t1474-after.png`.
