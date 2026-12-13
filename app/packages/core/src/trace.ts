@@ -364,7 +364,21 @@ export const TRACE_WORDS = {
   magnitude: (m: number) => `magnitude ${m}`,
   gaugeDot: "the gauge",
   notKnown: "not known",
+  /** (T1560, a proposal) the connection is for the gauge matched to this water, not the gauge the card shows */
+  otherGauge: (name: string) => `This is about another gauge: ${name}.`,
 } as const;
+
+/**
+ * (T1560) WHICH GAUGE THE CONNECTION IS ABOUT, said where it is not the card's. The release matches one gauge to a reach
+ * (`section_gauge`); the card leads with its own (flow-ranked, or the reader's pick). Where the two are the same gauge the
+ * connection needs no word; where they differ it says so, never two gauges on one card without a label. Null: the same
+ * gauge, or no gauge to name.
+ */
+export function traceAbout(trace: { station: string | null; stationName: string | null } | null,
+                           lead: string | null): string | null {
+  if (!trace || trace.station === null || trace.station === lead) return null;
+  return TRACE_WORDS.otherGauge(trace.stationName ?? trace.station);
+}
 
 /**
  * The one-line explanation under the panel.

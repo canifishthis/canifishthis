@@ -263,7 +263,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
     <>
       {refuse && <NoneLine palette={palette} size="body">{vm.noGauge}</NoneLine>}
       {vm.trace && (
-        <GaugeTrace trace={vm.trace} palette={palette} at={tiles} theme={theme} from={from} />
+        <GaugeTrace trace={vm.trace} note={vm.traceNote} palette={palette} at={tiles} theme={theme} from={from} />
       )}
     </>
   ) : undefined;

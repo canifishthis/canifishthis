@@ -8,7 +8,7 @@ import { speaks, speakerFit, leadOver, smallWaterText, throughLakeStations, type
 import { aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forecastDayMark, forecastDayName,
          forecastFigureLine, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence,
          ownGaugeMap, readingAgeLine, readingHeading, readingIn, readingStanding, shownParameter, stageLine, stateAt,
-         type ConditionsFit, type GaugeTrace, type SectionKey, type Standing, bcMidnight, readingCurrentNow, shiftDay, wallIso, now } from "@app/core";
+         type ConditionsFit, traceAbout, type GaugeTrace, type SectionKey, type Standing, bcMidnight, readingCurrentNow, shiftDay, wallIso, now } from "@app/core";
 import { READING_REUSE_MS, stationReading, useGaugeTrace, useStationReading, type Conditions } from "../hooks";
 import { askOnce, cardParameters } from "../answers";
 import { isPrerendering, useAsync, type Async } from "../async";
@@ -125,6 +125,8 @@ export interface ConditionsVM {
   noGauge: string;
   /** The single-station trace, only where the panel could not answer. */
   trace: GaugeTrace | null;
+  /** (T1560) Said under the trace where its gauge is not the lead (`traceAbout`); null where the card and the trace name one gauge. */
+  traceNote: string | null;
   /** The chart's gauge switcher — see `gaugeChoices`. */
   gauges: readonly GaugeChoiceVM[];
   /** (T168) The switcher grouped (`gaugeChoiceGroups`); null: draw `gauges` as one run. */
@@ -313,6 +315,8 @@ export function useConditionsView(
     };
   }
 
+  const shownTrace = !panel.answer.ok && (panel.answer.why === "no-station" || panel.answer.why === "offline") && traced.state === "ready" && speaks(speaker, traced.value.station)
+    ? traced.value : null;
   const row = reading ? undefined : panel.rows.find((r) => r.station === lead);
   // Said once the reading has been asked for and is not there — not while it is on its way. A gauged lake with nothing
   // to say today is its own gauge gone quiet (the map's sentinel), never the no-gauge refusal (T105 review).
@@ -339,8 +343,7 @@ export function useConditionsView(
     // the one of its donors it was matched to. Never a trace to a gauge the map does not colour by.
     // (T568, shot 2026-11-10) ONLY where the panel has no gauges to draw (`no-station`, `offline`): a refusal that is about
     // the day or quantity asked has its donor map, and this trace's own map stood above it, moving it down the page.
-    trace: !panel.answer.ok && (panel.answer.why === "no-station" || panel.answer.why === "offline") && traced.state === "ready" && speaks(speaker, traced.value.station)
-      ? traced.value : null,
+    trace: shownTrace, traceNote: traceAbout(shownTrace, lead),
     gauges: gaugeChoices(panel.rows, lead, { ref, now: now(), horizon }),
     gaugeGroups: gaugeChoiceGroups(panel.rows, lead, ask, sides),
     // (T1043) "No gauge here reports flow today" is false where the lead reports a live flow it has no record to rank

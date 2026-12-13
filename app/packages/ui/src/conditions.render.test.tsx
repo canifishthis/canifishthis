@@ -12,7 +12,7 @@ import { donorBecause, donorFacts, donorLastReport, donorPinTitle, donorReads, d
          donorRowLabel, donorWeightLine, estimateHeadline, estimateRange, estimateSentence,
          freshness, GAUGE_FEED_FORMAT, ROW_HORIZONS, HORIZON_LABELS, horizonChipLabel, horizonDateChip, bcNow, localStamp, noGaugeSentence,
          readingAgeLine, readingHeading,
-         standingLong, stageLine, unplacedNote } from "@app/core";
+         standingLong, stageLine, TRACE_WORDS, unplacedNote } from "@app/core";
 import { httpFeed, type Panel, type WaterSource, type SectionId } from "@app/data";
 import { clearPanelCache, donorView, horizonChips, lakeQuietHead, useConditionsView, usePanelStandings, type DonorRow,
          type PanelAnswer } from "./panel";
@@ -455,6 +455,41 @@ describe("useConditionsView", () => {
     await waitFor(() => expect(asked).toHaveBeenCalled());
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });   // the match has landed
     expect(other.result.current.trace).toBeNull();
+  });
+});
+
+/*
+ * (T1560) ONE GAUGE ON THE CARD: the Fraser at Mission section is matched to 08MF075 (the connection section) while the
+ * card leads with 08KA004. The connection says so where it is not the card's gauge, and says nothing where it is.
+ */
+describe("useConditionsView: the connection names the card's gauge (T1560)", () => {
+  const fraser = { ...source,
+    panelsFor: async () => new Map([[SEC, { areaKm2: 50, members: [
+      { ...PANEL.members[0]!, station: "08KA004" as never },
+      { ...PANEL.members[0]!, station: "08MF075" as never },
+    ] } as Panel]]),
+    gaugeForSection: async () => ({ station: "08MF075", name: "Fraser River at Hope", trust: "close",
+                                    reachMagnitude: 1, gaugeMagnitude: 2, lon: -122, lat: 49 }),
+  } as unknown as WaterSource;
+
+  it("says the connection is about another gauge when the card leads with a different one", async () => {
+    const { result } = renderHook(() =>
+      useConditionsView(fraser, SEC, DAY, 0, { feed: undefined, quantity: "discharge" }));
+    await waitFor(() => expect(result.current.trace?.station).toBe("08MF075"));
+    expect(result.current.lead).toBe("08KA004");
+    expect(result.current.traceNote).toBe(TRACE_WORDS.otherGauge("Fraser River at Hope"));
+  });
+
+  it("says nothing once the card is on the connection's gauge (a link or the picker)", async () => {
+    const { result } = renderHook(() =>
+      useConditionsView(fraser, SEC, DAY, 0, { feed: undefined, quantity: "discharge", start: "08MF075" as never }));
+    await waitFor(() => expect(result.current.trace?.station).toBe("08MF075"));
+    expect(result.current.lead).toBe("08MF075");
+    expect(result.current.traceNote).toBeNull();
+    // and the picker moving the card back to the other gauge brings the note back
+    act(() => result.current.select("08KA004" as never));
+    await waitFor(() => expect(result.current.lead).toBe("08KA004"));
+    expect(result.current.traceNote).toBe(TRACE_WORDS.otherGauge("Fraser River at Hope"));
   });
 });
 

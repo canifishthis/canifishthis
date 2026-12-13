@@ -26,8 +26,10 @@ import { SPACE, type Palette } from "./theme";
 const W = TRACE_WORDS;
 
 export function GaugeTrace({ trace, palette, title = TRACE_WORDS.title,
-                             at, theme, from }:
+                             at, theme, from, note }:
   { trace: Trace; palette: Palette; title?: string;
+    /** (T1560) said under the title where the trace is about another gauge than the card's (`traceAbout`) */
+    note?: string | null;
     /** Where the person actually is — the tapped point, or a saved spot's coordinate. */
     from?: { lat: number; lon: number } | null;
     /**
@@ -64,6 +66,7 @@ export function GaugeTrace({ trace, palette, title = TRACE_WORDS.title,
           </Text>
         )}
       </View>
+      {note && <Text style={{ ...TYPE.body, color: palette.ink }} testID="trace-note">{note}</Text>}
 
       {/* THE ROUTE, drawn on the same tiles and the same renderer as the full map — a
           thumbnail built from a second renderer is a second map, and two maps drift. The
