@@ -1,4 +1,4 @@
-# 0.12.0-rc.3 UI, chat A — restart page 3 (2026-12-13)
+# 0.12.0-rc.3 UI, chat A — restart page 4 (2026-12-13 01:10)
 
 Release: next internal build v0.12.0-rc.3 (0.12.0 never went to prod; prod is the owner's). "0.12.1" tickets ride in it.
 Chat B (other chat) owns T1548, T1550-T1558: page release-0-12-0-rc3-ui-batch-b.md. Don't touch its work.
@@ -16,6 +16,8 @@ tap→window <0.25 s; the old 10 s was test-bed polling.
 A ui lane (Sonnet) was told at ~12-13 midday to: remove the offer UI + EXPO_PUBLIC_T1545_LOOK + card opening in pick mode; update
 tests and scenarios/t1545-pick.mjs; check green; Pixel n1_pixel_mapbox; iPhone n1_iphone_mapbox (simulator restart only, never
 erase; last iOS run failed on simulator trouble, not the feature). Check `git log` on the branch for how far it got.
+Chat A (new chat, 12-13 00:59): found NO removal commit; job t1545-ios2 (old card build) was stopped by signal at 00:59.
+A new ui lane (Sonnet) started 01:05 doing the removal + check + Pixel + iPhone; report → scratchpad 966698918735/T1545-lane-report.md.
 Then: one review round (Sonnet), push, `gh pr create`, `scripts/before_pr.sh --enqueue`. Web: a tap is a plain card (proven:
 scratchpad web-tap.mjs, the dev server from wt-t1545 on :39218 — stop it when done).
 Next after T1545 merges: T1549 (download stays in the save window with a progress bar; same files).
@@ -29,6 +31,10 @@ Round 1 (n1_pixel_b): memory ~440-470 MB vs 520 MB off (-55..80 MB); NOT faster 
 lake drew grey. Round 2 (commit 36049e2b7): the card sends its depth look to the browse map; keep-zoom/pan-only fit. Its device
 run + full check were queued on heavy lock 4. Pictures: scratchpad fin-off/, fin2-on/. When numbers are in: show the owner ON vs
 OFF pictures + table and ask (ship the window / keep today's map / other).
+**Owner 12-13 ~01:05: "A: ship the window"** (asked with r3-on vs fin-off light shots + table: 2nd open 1.2 s vs 4.2 s, cold 3.9 vs
+4.3 s, memory 472 vs 520 MB; credits become an "i" button in the window). Next: make it the phone's only Facts-map path (switch
+gone, the second-map Facts path on phone removed), check, Pixel + iPhone proof, PR. Answer to go into the ticket ## Owner once
+check6 (heavy lock 3) is done with the worktree.
 
 ## Waiting on the owner
 rc.2 device checks (~15 tickets: T1485-T1487, T1494-T1496, T1499, T1512-T1514, T1536). Tile rebuild items T1443/T1445/T1469.
