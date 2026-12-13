@@ -32,5 +32,6 @@ State:
 - B: PR #874 (T1558 built, last chip truncates; T1554 A-D switch `?hdr=` / EXPO_PUBLIC_HEADER_LOOK, A ships). Sent back: dark options invisible, no content under header in shots, no real-device shots.
 - C: PR #875 (T1557 via SheetHost/page.sheet in info/FishSeen.tsx + useFishSheets.ts; T1555 icons 0.7 of map image). Check green. Sent back for real-device shots.
 - D: PR #876 (T1553 dashed swatch; T1556 gauge lights own water by item_id via pressCueStore, 0.35 s hold before page = NEW owner question A hold / B at once / C lit on Back; T1548 Look.waterGround, keys follow). Pixel_b shots done; sent back for iOS + T1548 Today.
-- Review round: one Opus reviewer on #873 + #876 T1556 (running). #874/#875 self-check + gate only (W69).
+- Review round DONE: #873 clean (nit: T1552 test literal string, sent to A). #876 T1556: gaugeWaterSections untested on the wrong-water path (CONFIRMED) + no late-async guard in BrowseHost:129-136 (PLAUSIBLE); sent to D, to fix after its iOS job.
+- D's iOS job queued in heavy.sh (log scratchpad/laneD/ios-a.log); coordinator watches it. #874/#875 self-check + gate only (W69).
 Not yet asked: all owner questions (batch once A/B pictures are real-device).
