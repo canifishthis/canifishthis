@@ -27,7 +27,11 @@ export const laneARegs = {
       d.sh('input swipe 540 1500 540 1300 300'); await d.sleep(700);
     };
     const open = async () => {
-      await openWater(ctx, { q: Q, row: ROW, view: 'regs' });
+      // the Mac is loaded: a step that fails on a slow screen read is tried again, from the map
+      for (let i = 1; ; i++) {
+        try { await openWater(ctx, { q: Q, row: ROW, view: 'regs' }); break; }
+        catch (e) { if (i >= 3) throw e; ctx.finding(`open ${Q}: try ${i} failed (${String(e.message).slice(0, 80)}); again`); await d.sleep(4000); }
+      }
       await d.sleep(3000);
     };
     try {
@@ -55,8 +59,8 @@ export const laneARegs = {
         }
       }
     } finally {
-      d.sh(`settings put system font_scale ${base && base !== 'null' ? base : '1.0'}`);
-      ctx.finding(`font scale put back to ${base}`);
+      d.sh('settings put system font_scale 1.0');
+      ctx.finding(`font scale put back to 1.0 (it was ${base} when this began)`);
     }
   },
 };
