@@ -27,4 +27,8 @@ Lanes (`ui` agent type, Sonnet; worktrees ~/dev/personal/wt-b-<lane>, branches f
 - C Facts: T1555, T1557 (ui-native/src/info/*, core infoCard.ts; SheetHost reused, not copied).
 - D map: T1553, T1556, T1548 (core mapKey.ts, packages/map/*, BrowseHost gauge tap only).
 Owner questions to batch: T1554 A-D, T1551 Q1 A-D + Q2 A/B, T1550 "same on other tabs?" (+ any sheet-only content).
-State: lanes spawned; nothing merged yet.
+State:
+- A: PR #873 (T1552 built; T1551 Q1 A-D switch `globalThis.__STAMP_LOOK`, A ships; Q2 not built: stamps need Python lines; T1550 HELD: sheet shows who made each rule, waters, rule titles: ask owner). Sent back for real-device shots + full check re-run. Needs Opus review (W69) then enqueue after owner picks.
+- B: PR #874 (T1558 built, last chip truncates; T1554 A-D switch `?hdr=` / EXPO_PUBLIC_HEADER_LOOK, A ships). Sent back: dark options invisible, no content under header in shots, no real-device shots.
+- C, D: running.
+Not yet asked: all owner questions (batch once A/B pictures are real-device).
