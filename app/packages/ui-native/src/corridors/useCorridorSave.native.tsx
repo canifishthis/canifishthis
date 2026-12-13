@@ -15,6 +15,7 @@ import { Icon } from "../icons";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import { LABEL_PROPS, LABEL_SCALE, TYPE } from "../type";
+import { growingRead } from "./growingRead";
 import { detailMinWidth } from "./detailMinWidth";
 import { SPACE, type Palette } from "../theme";
 import { MIN_HIT } from "../regs/hit";
@@ -109,7 +110,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
     let live = true;
     const lake = w.kind !== "stream";
     (async () => {
-      const lines = await corridorLines(w.at, scope.sections, scope.box);
+      const lines = w.tight ? await growingRead(w.at, scope.sections, scope.box, corridorLines) : await corridorLines(w.at, scope.sections, scope.box);
       // (T1531) the mouth end of a long water with no mouth placed: the lowest part's box, or else its lines read in it.
       // Never its lines read over the whole water's box: at the zoom that box fits the read's budget, the small sections
       // are not in the tiles (the Fraser: "25 of 34 sections were not in the atlas tiles read")

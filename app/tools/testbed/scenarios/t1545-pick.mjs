@@ -34,6 +34,20 @@ export const t1545Pick = {
     const words = () => d.screenText();
     const water = (item) => link(`https://${HOST}/?regs=${encodeURIComponent(item)}&view=map`);
     const windowOpen = () => ctx.hasId('corridor-save-cancel') || words().some((w) => READ.test(w));
+    /** (owner, rc.2: "takes a very long time to show download pane") ms from the tap to the offer shown; from Save to the window read */
+    const timed = { offer: [], read: [] };
+    const tapTimed = async (p) => {
+      const t0 = Date.now(); ctx.flow('tap-point', { POINT: p });
+      while (Date.now() - t0 < 12_000 && !offered()) await d.sleep(250);
+      if (offered()) timed.offer.push(Date.now() - t0);
+      await d.sleep(500);
+    };
+    const READDONE = /^(This part|Whole (river|creek|lake|stream|water)|From )|could not read/;
+    const saveTimed = async () => {
+      const t0 = Date.now(); ctx.flow('tap-id', { ID: 'pick-save-offer' });
+      await ctx.until(() => words().some((w) => READDONE.test(w)), { ms: 60_000, what: 'the window read' });
+      timed.read.push(Date.now() - t0); await d.sleep(3000);
+    };
     const windowUp = async () => { await ctx.until(windowOpen, { ms: 60_000, what: 'the save window' }); await d.sleep(6000); };
     const cancelWindow = async () => { if (ctx.hasId('corridor-save-cancel')) { ctx.flow('tap-id', { ID: 'corridor-save-cancel' }); await d.sleep(1500); } };
     const offered = () => ctx.hasId('pick-save-offer');
@@ -64,21 +78,20 @@ export const t1545Pick = {
       shot('1-sheet');
       ctx.flow('tap-id', { ID: 'pick-save-row' }); await d.sleep(2500);
       shot('2-waiting');
-      for (const p of ['50%,48%', '50%,45%', '48%,50%', '52%,47%']) { await tapAt(p); if (offered()) break; }
+      for (const p of ['50%,48%', '50%,45%', '48%,50%', '52%,47%']) { await tapTimed(p); if (offered()) break; }
       if (!offered()) throw new Error('no offer after taps on Mashiter Creek');
       const card = ctx.hasId('water-close');
       shot('3-named-card');
       const said = offerWords();
-      ctx.flow('tap-id', { ID: 'pick-save-offer' });
-      await windowUp(); shot('4-named-window');
+      await saveTimed(); shot('4-named-window');
       await cancelWindow();
-      return `the tap's card open: ${card}; ${said}`;
+      return `the tap's card open: ${card}; ${said}; tap->offer ${timed.offer.at(-1)} ms, Save->window read ${timed.read.at(-1)} ms`;
     });
     await ctx.step('a stream with no name (browse map, z14): its card with the offer, then the window on the map', async () => {
       await reset(14);
       let found = null; const seen = [];
       for (const p of GRID) {
-        await tapAt(p);
+        await tapTimed(p);
         if (offered()) {
           const said = offerWords();
           seen.push(`${p} ${said}`);
@@ -91,11 +104,10 @@ export const t1545Pick = {
       }
       if (!found) throw new Error(`no unnamed stream found; offers: ${seen.join('; ') || 'none'}`);
       shot('5-unnamed-card');
-      ctx.flow('tap-id', { ID: 'pick-save-offer' });
-      await windowUp(); shot('6-unnamed-window');
+      await saveTimed(); shot('6-unnamed-window');
       const head = words().find((w) => /^Save satellite for offline · /.test(w)) ?? '(no head)';
       await cancelWindow();
-      return `at ${found.p}: "${found.said}"; window: ${head}`;
+      return `at ${found.p}: "${found.said}"; window: ${head}; tap->offer ${timed.offer.at(-1)} ms, Save->window read ${timed.read.at(-1)} ms`;
     });
     await ctx.step('empty ground: what the tap does', async () => {
       await reset(14);
