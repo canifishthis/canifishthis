@@ -1,10 +1,10 @@
 # T1556 — Tapping a gauge highlights its river the way tapping the water does
 
-Status: IN REVIEW — 0.12.1 · owner: see ## Owner
+Status: IN PROGRESS — 0.12.1 · left (Claude): merge PR #876 after its check (the owner shipped the ring as shown, 2026-12-13)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1556 | A gauge tap on the map highlights the gauge's water (the same selection look a water tap gives) as its page opens | IN REVIEW | feat/T1553-T1556-T1548-map d5950e792 | owner decides how long the lit water shows (see Notes) |
+| T1556 | A gauge tap on the map rings the tapped gauge dot (not its river) as its page opens | IN PROGRESS | feat/T1553-T1556-T1548-map 318176306 | owner shipped the ring as shown (see Owner) |
 
 Source: owner 2026-12-13 (rc.2, internal), verbatim: "Also when users click on a gauge like a river it should highlight as it
 opens the same way."
@@ -32,4 +32,4 @@ the mark after a gap). The dot stays ringed 0.35 s before the page covers the ma
 ## Owner
 
 - [x] 2026-12-13 — Gauge tap highlight? → "It opens gauge not river. It should highlight the gauge dot not a river line" (2026-12-13)
-- [ ] 2026-12-13 — The look of the lit dot (a ring, 2 px gap, 3 px wide, in the tapped-water ink) and how long it shows before the page covers the map (0.35 s as built; or the page opens at once and the ring shows on Back): shots to follow.
+- [x] 2026-12-13 — The look of the lit dot (a ring, 2 px gap, 3 px wide, in the tapped-water ink) and how long it shows before the page covers the map (0.35 s) → "A Ship as shown (Rec.)" (2026-12-13)
