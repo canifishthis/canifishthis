@@ -45,6 +45,10 @@ and the wait goes on. A plain tap on the same stream already opens its card (the
 - [x] 2026-12-12 — rc.2 before a phone check of T1540? → "A: cut rc.2 now". rc.2 ships T1540 as built (with the no-name card);
   this ticket follows in the next rc.
 
+- [x] 2026-12-13 — the built unnamed Map tab (Pixel pictures: 1 Mashiter Creek's Map tab today / 2 an unnamed stream's new
+  Map tab, its read line lit, framed at 200 m / 3 Pick a water on an unnamed stream: its Map tab with the save window; web:
+  the tab without the lit line); A ship as shown / B ship, zoom out to ~1 km / C ship without the lit line / D hold →
+  "A: Ship as shown (Recommended)".
 - [ ] 2026-12-13 — owner check on a phone: Layers → Pick on the map → tap a named stream and an unnamed one: the save window opens at once?
 
 ## Built (Claude, 2026-12-13, the owner's flow)
