@@ -1,11 +1,11 @@
 # T1474 — Waters that touch a region line get the neighbour region's base rules
 
-Status: IN REVIEW — the fix is in its PR (branch fix/T1474-boundary-waters); left (Claude): the data rebuild after rc.3; owner: see ## Owner (owner 2026-12-13; first filed for 0.12.1, owner 2026-12-09: "Ship and ticket this for 0.12.1 we should do an entire boundary waters test
+Status: IN PROGRESS — the fix is in its PR (branch fix/T1474-boundary-waters); left (Claude): the cut where a line leaves a river (owner 2026-12-13, ## Owner), then the data rebuild after rc.3 (owner 2026-12-13; first filed for 0.12.1, owner 2026-12-09: "Ship and ticket this for 0.12.1 we should do an entire boundary waters test
 driven development changes")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1474 | Waters that touch a region line get the neighbour region's base rules | IN REVIEW | — | data rebuild after rc.3 (Claude), then the owner checks the maps |
+| T1474 | Waters that touch a region line get the neighbour region's base rules | IN PROGRESS | — | data rebuild after rc.3 (Claude), then the owner checks the maps |
 
 Source: the 0.12.0 binding diff (2026-12-09, candidate r-5fdc1a49235d vs live r-cb33c6f1a341; maps in `T1474-files/`).
 Lines that lie inside ONE region now ALSO bind a neighbour region's base rules, where the live release did not:
@@ -21,8 +21,8 @@ for 0.12.0 on main's inputs since 2026-12-04; batch 6's code does not touch regi
 ## Owner
 - [x] 2026-12-09 — The maps: fix before 0.12.0, or ship and ticket? → "Ship and ticket this for 0.12.1 we should do an entire boundary waters test driven development changes" (2026-12-09)
 - [x] 2026-12-13 — Build in rc.3, or wait for 0.12.2? → "find data issue and fix the other items that dont need new data then rc3 will have non data change tickets and then after rc3 in 0.12.0 we will rebuild data fixes in before release to prod" (2026-12-13). So: find the cause and fix it test-first now; rc.3 ships no new data; the data rebuild with this fix comes after rc.3, inside 0.12.0, before prod.
-- [ ] 2026-12-13 — After the rebuild: West Road 356364550:248725 (9.7 km in Region 5; its lower 45 m run along the 5 / 6 line, under the 100 m a boundary river needs). Before: Region 5's and Region 6's base rules. After: Region 5's only (loses Region 6's). Right?
-- [ ] 2026-12-13 — The Liard's two side channels (359006373, 359017764, 3-9 km inside 7B) keep Region 6's base rules: their 13.5 km Liard piece runs 687 m along the 6 / 7B line, so it is on the line, and RULINGS Z15 gives a channel its river's regions. Keep, or cut the Liard where the line leaves it (a new atlas cut)?
+- [x] 2026-12-13 — After the rebuild: West Road 356364550:248725 (9.7 km in Region 5; its lower 45 m run along the 5 / 6 line, under the 100 m a boundary river needs). Before: Region 5's and Region 6's base rules. After: Region 5's only (loses Region 6's). Right? → "Region 5 only (Recommended)" (2026-12-13)
+- [x] 2026-12-13 — The Liard's two side channels (359006373, 359017764, 3-9 km inside 7B) keep Region 6's base rules: their 13.5 km Liard piece runs 687 m along the 6 / 7B line, so it is on the line, and RULINGS Z15 gives a channel its river's regions. Keep, or cut the Liard where the line leaves it (a new atlas cut)? → "Cut at the line (Recommended)": only the stretch that runs along the line gets both regions; the rest of the piece and its side channels are 7B only (2026-12-13). Built generally: a piece running along a region/MU line for part of its length is cut where the line leaves it (Campbell, West Road and Wolverine on 5/7A kept as built).
 
 ## Work
 Test-driven, over ALL boundary waters: write the cases first (a line wholly inside one region and touching the line at an
