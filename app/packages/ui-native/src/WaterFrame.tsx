@@ -72,8 +72,12 @@ export function WaterFrame({ palette, face, onBack, backLabel, title, bleed = fa
   // (the header and the facts' scroll keep theirs) and lets touches in the slot through to that map
   const win = useFactsWindowOpen();
   const through = win ? ({ pointerEvents: "box-none" } as const) : {};
+  // (T1554, owner 2026-12-13 "A, tint always") the Rules page's whole stuck header is one `tint` ground: this block (back row, view strip, name row) and the
+  // regs header under it (RegsScreen) take the same one
+  const onRegs = (views?.on ?? (face === "regulations" ? "regs" : face)) === "regs";
+  const ground = onRegs ? palette.tint : win ? palette.card : undefined;
   const header = (
-    <View testID="water-frame-header" style={win ? { backgroundColor: palette.card } : undefined}>
+    <View testID="water-frame-header" style={ground ? { backgroundColor: ground } : undefined}>
       <View style={{ paddingHorizontal: WATER_FRAME.gutter, paddingTop: WATER_FRAME.headerTop,
                      paddingBottom: WATER_FRAME.headerBottom, minHeight: WATER_FRAME.headerHeight }}>
         <FaceBar palette={palette} face={face} onFace={() => {}} onBack={onBack} backLabel={backLabel} />

@@ -62,6 +62,7 @@ import { flowsIntoBand } from './flows-into-band.mjs';
 import { depthFoot } from './depth-foot.mjs';
 import { t1417 } from './t1417.mjs';
 import { largestText } from './largest-text.mjs';
+import { laneARegs } from './lane-a-regs.mjs';
 import { spotTap } from './spot-tap.mjs';
 import { parkingMenu } from './parking-menu.mjs';
 import { spotZoom } from './spot-zoom.mjs';
@@ -93,5 +94,6 @@ import { creditsI } from './credits-i.mjs';
 import { t1531Shots } from './t1531-shots.mjs';
 import { t1541Shots } from './t1541-shots.mjs';
 import { t1540Pick } from './t1540-pick.mjs';
+import { t1554Header } from './t1554-header.mjs';
 
-export const SCENARIOS = [install, feeds, bigUpdate, offline, spots, savedSpots, newScreens, twoDays, routeScroll, report, crash, crashBed, nearCold, satellite, pan, perf, regsOpen, updateFreeze, bgInstall, bgUpdate, bgUpdateMinimized, locate, locationOff, shadeDone, gestures, walkthrough, gaugeOffline, gaugeLevel, memory, waterNav, heapprof, edge, feel, partSteps, tabSwitch, glide, photoZoom, stepShots, paneOpen, mapIdle, switchPan, regsSwitch, retireSwap, zoomFlick, zoomPinch, tapStalls, tabTimes, backFlash, openRace, troutTable, oldAppGate, modeSwitch, pushAbsent, notifyFire, smallLooks, startLand, releaseFollow, tabContent, flowsIntoBand, depthFoot, t1417, infoPan, spotTap, spotZoom, corridors, parkingMenu, mapBottom, creditsLine, scaleTop, storeShots, creditsSmall, corridorSave, corridorRingsPan, corridorProbe, corridorLayers, largestText, layersTap, layerSwitch, b3Proof, phoneShot, aboutBuild, l2Picks, speed, keyCredits, picked0121, keyWrap, factsOpen, factsWindow, factsNomap, creditsI, t1531Shots, t1541Shots, small0121a, smallB, t1540Pick];
+export const SCENARIOS = [install, feeds, bigUpdate, offline, spots, savedSpots, newScreens, twoDays, routeScroll, report, crash, crashBed, nearCold, satellite, pan, perf, regsOpen, updateFreeze, bgInstall, bgUpdate, bgUpdateMinimized, locate, locationOff, shadeDone, gestures, walkthrough, gaugeOffline, gaugeLevel, memory, waterNav, heapprof, edge, feel, partSteps, tabSwitch, glide, photoZoom, stepShots, paneOpen, mapIdle, switchPan, regsSwitch, retireSwap, zoomFlick, zoomPinch, tapStalls, tabTimes, backFlash, openRace, troutTable, oldAppGate, modeSwitch, pushAbsent, notifyFire, smallLooks, startLand, releaseFollow, tabContent, flowsIntoBand, depthFoot, t1417, infoPan, spotTap, spotZoom, corridors, parkingMenu, mapBottom, creditsLine, scaleTop, storeShots, creditsSmall, corridorSave, corridorRingsPan, corridorProbe, corridorLayers, largestText, layersTap, layerSwitch, b3Proof, phoneShot, aboutBuild, l2Picks, speed, keyCredits, picked0121, keyWrap, factsOpen, factsWindow, factsNomap, creditsI, t1531Shots, t1541Shots, small0121a, smallB, t1540Pick, laneARegs, t1554Header];

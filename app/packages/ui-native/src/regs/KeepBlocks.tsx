@@ -13,7 +13,7 @@ import { Chevron } from "../Chevron";
 import { Badge, BadgeRow } from "../Badge";
 import { LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
-import { GUTTER, type Palette } from "../theme";
+import { GUTTER, SPACE, type Palette } from "../theme";
 import { LineText, TermText, type KeepActions } from "./LineText";
 import { RegsPress } from "./RegsPress";
 import type { FishImages } from "./types";
@@ -452,27 +452,39 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
           </>
         );
         const thumb = <Thumb code={o.thumb} images={images} palette={palette} />;
-        return [
-        // (T1031, owner 2026-11-22) two presses, one sheet: the picture opens the row's species sheet on Identification, the
-        // rest of the row on Sources; a row with no picture is one press, on Sources
-        o.id ? (
-          <View key={o.open} testID={`otherfish:${o.open}`} style={{ ...line, paddingVertical: 9, borderTopWidth: 1, borderTopColor: palette.line }}>
+        // (T1551, owner 2026-12-13 "C sub-line") the licence line is a sub-line of the row's own text, under its last line,
+        // beside the picture; a row with no picture keeps it under the row, in line with the picture column
+        const STAMP_INSET = 74; // the picture column's 64 and its 10 gap
+        const sub = !!o.id && o.stamps.length > 0;
+        const stampLines = (inRow: boolean) => o.stamps.map((s, i) => (
+          <View key={`${o.open}|s${i}`} testID="otherfish-stamp"
+                style={inRow ? null : { marginLeft: STAMP_INSET, marginTop: -SPACE.s1, marginBottom: SPACE.s1 }}>
+            <LineText line={s} style={inRow ? TYPE.meta : TYPE.duty} color={inRow ? palette.sub : palette.ink} palette={palette} actions={actions} linkStyle={TYPE.metaBold} />
+          </View>));
+        const row = o.id ? (
+          <View key={o.open} testID={`otherfish:${o.open}`} style={{ ...line, paddingVertical: 9, borderTopWidth: 1, borderTopColor: palette.line, alignItems: sub ? "flex-start" : "center" }}>
             <RegsPress testID={`otherfish-id:${o.open}`} accessibilityRole="button" accessibilityLabel={WORDS.LOOKS_LIKE(o.name)} box={{ w: 64, h: 44 }}
                        onPress={() => actions.onSheet(o.id!)} style={{ minHeight: 44, justifyContent: "center" }}>{thumb}</RegsPress>
-            <RegsPress testID={`otherfish-src:${o.open}`} accessibilityRole="button" onPress={() => actions.onSheet(o.open)} box={ROW}
-                       style={{ ...line, flex: 1 }}>{rest}</RegsPress>
+            {sub ? (
+              <View style={{ flex: 1 }}>
+                <RegsPress testID={`otherfish-src:${o.open}`} accessibilityRole="button" onPress={() => actions.onSheet(o.open)} box={ROW}
+                           style={line}>{rest}</RegsPress>
+                {stampLines(true)}
+              </View>
+            ) : (
+              <RegsPress testID={`otherfish-src:${o.open}`} accessibilityRole="button" onPress={() => actions.onSheet(o.open)} box={ROW}
+                         style={{ ...line, flex: 1 }}>{rest}</RegsPress>
+            )}
           </View>
         ) : (
         <RegsPress key={o.open} accessibilityRole="button" onPress={() => actions.onSheet(o.open)} box={ROW}
                    style={{ ...line, paddingVertical: 9, borderTopWidth: 1, borderTopColor: palette.line }}>
           {thumb}{rest}
-        </RegsPress>),
+        </RegsPress>);
+        // (T1031, owner 2026-11-22) two presses, one sheet: the picture opens the row's species sheet on Identification, the
+        // rest of the row on Sources; a row with no picture is one press, on Sources.
         // prototype .ostamps (rows 32): the row's stored licence documents under it, each "You need <document ›> <when>"
-        ...o.stamps.map((s, i) => (
-          <View key={`${o.open}|s${i}`} testID="otherfish-stamp" style={{ marginTop: -4, marginBottom: 6 }}>
-            <LineText line={s} style={TYPE.duty} color={palette.ink} palette={palette} actions={actions} linkStyle={TYPE.metaBold} />
-          </View>)),
-      ];
+        return [row, ...(sub ? [] : stampLines(false))];
       })}
       {keys.length > 0 && (
         // (T500) only the word and its ⓘ: the definition (k.says, the glossary's) opens from the ⓘ, not printed here

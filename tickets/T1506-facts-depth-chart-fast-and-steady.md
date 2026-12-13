@@ -51,6 +51,13 @@ is done now." Read: the slow moment is a tap on the main map (Depth mode) openin
 view of the same lake; he asks that the open map be used. Next: a feasibility read of showing the browse map itself in the pinned
 Facts slot (or keeping one small map alive and reused), with the cost of each, before any build; the pick goes back to him.
 
+Owner 2026-12-13, clarified (verbatim): "i mean clicking a stream in facts map to open its card"; "we want to be memory efficient
+too."; asked where: "Tapped on the main map facts map that has depth or runs maps if you click it there to open card"; Back:
+"Back returns" (picked). So: the main browse map in Depth or Runs mode → tap a water → its card; the Facts tab's pinned map is a
+SECOND Mapbox view made cold (~1.4 s) while the browse map stays mounted hidden under the card (Shell.tsx `keptStyle`, opacity 0).
+Read (lane, 12-13): re-parenting the browse map has given black/grey surfaces before; a kept-alive second view still costs memory.
+Plan: a trial where the pinned slot shows the browse map itself (no second view on phone; web unchanged), measured: open time and
+memory (dumpsys meminfo) before/after; the pick goes to the owner with pictures.
 
 Owner 2026-12-13 ~01:05 (asked by dialog with the Cultus Lake Facts shots, switch off vs on, and this n1_pixel_b table, median ms
 from the tap to the Facts map idle, 3 cycles: first open 4278 off / 3868 on; second open 4176 off / 1174 on; memory with the card
