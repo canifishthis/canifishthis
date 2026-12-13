@@ -64,3 +64,11 @@ owner checks on his phone).
   shade notice; still downloads if notifications refused), iPhone resumes on open, progress in the in-app bell inbox; owner
   files Play's dataSync declaration (Claude writes the words). Research: tickets/T1549-files/research.md (size M+; files
   overlap T1545 → still waits for it).
+- Merged: #880 sweep, #881 T1549 answers, #882 T1477+T1478. Queued: #883 T1516 (connection-section gap noted),
+  #884 T1560 ticket.
+- NEW T1560 (claimed): river Conditions card's "How this spot connects to the gauge" names 08MF075 while the gauge box
+  says 08KA004 (main's behaviour). Owner 12-13: "Fix in 0.12 rc3 but  this is on the river card not the gauge card? River
+  card should have all applicable gauges and you could switch between forecasts on a gauge? Maybe in the app we should
+  remove the gauge cards themselves? And only have the river conditions card? Idk they feel disconnected". ui lane
+  (Sonnet) wt-t1560 / fix/T1560-one-gauge: fix + 34d proposal (Today/A/B[/C]) → scratchpad t1560-proposal.png; I ask him.
+- T1474 lane still running (own background job). T1549 waits for T1545 (chat A, no PR yet).
