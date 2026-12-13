@@ -72,3 +72,10 @@ After answers: write each into the ticket's ## Owner line, delete the option swi
 - T1556 ring → "A Ship as shown (Rec.)" → #876 enqueue.
 - #873 enqueued (T1551 C, T1550 keep → T1559). #877 merged.
 - #875: before_pr --enqueue was refused by the permission check for lane C; owner to run it or allow it. Rules-side iPhone fish shot missing (Android proves it).
+
+## State 2026-12-13 ~10:45 MST
+- #873 MERGED.
+- #874 (B): A only + park chip `land: "park"` at 5e3df0db1, check rc=0 (11171), enqueued; Pixel shot verified (scratchpad/dev3/android/t1554-android-A-light-t1-top.png). No iPhone park-chip shot.
+- #874, #875, #876 all conflicted with main on app/tools/testbed/scenarios/index.mjs (SCENARIOS line, after #873's laneARegs). Merged main in each, kept both entries: #874 ba5c9e361, #876 ab1052225, #875 be1db4b93. Whichever of #874/#876 merges first, the other will conflict on the same line again: same fix.
+- #875 still NOT enqueued: waiting on the owner's yes to run before_pr --enqueue.
+- iPhone gaps to tell owner: T1556, T1548 unproven; T1557 Rules-side fish shot; lane A shots hide the fish name under the sticky header.
