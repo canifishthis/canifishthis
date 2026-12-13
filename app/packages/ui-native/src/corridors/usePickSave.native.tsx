@@ -11,10 +11,15 @@ import { pickMark } from "./pickMark";
 import { SATELLITE_ASK, SATELLITE_HOME } from "./satelliteHome";
 import type { PickSaveArgs } from "./usePickSave";
 
-/** The water's Map view is in front: the open water's own window can open there at once. */
+/**
+ * The water's Map view is in front: the open water's own window can open there at once. A named water's frame holds its item;
+ * an unnamed reach's holds none (its page is the tapped section's) and is kept under its place key, so a `place:` key matches
+ * the unnamed frame in front (the caller has checked that the Map in front is this very reach's: `SATELLITE_HOME.item`).
+ */
 const onWaterMap = (r: Route, item: string) => {
   const f = waterFrame(r);
-  return r.mode === "water" && !r.spot && f !== null && f.item === item && f.view === "map";
+  const same = f !== null && (f.item === item || (f.item === null && item.startsWith("place:")));
+  return r.mode === "water" && !r.spot && same && f.view === "map";
 };
 
 type State = { readonly kind: "off" } | { readonly kind: "on"; readonly place: string };

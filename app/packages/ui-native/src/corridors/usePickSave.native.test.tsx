@@ -127,6 +127,24 @@ describe("(T1545) pick on the map: the map's own tap finds the stream, its save 
     await tap(2);
     expect([log, went, SATELLITE_ASK.take("gnis:2")]).toEqual([["sheet closed"], ["window"], false]);
   });
+  it("an unnamed reach whose own Map view is in front: a tap on its own line opens its window at once, with no open", async () => {
+    const { log, at } = setup();
+    const went: string[] = [];
+    at(frame(null, 9, "map"));
+    SATELLITE_HOME.set({ name: "Unnamed stream · Region 2", item: "place:777:1500", open: () => went.push("place"), window: () => went.push("window") });
+    pick();
+    await tap(9);
+    expect([log, went, SATELLITE_ASK.take("place:777:1500")]).toEqual([["sheet closed"], ["window"], false]);
+  });
+  it("another unnamed reach in front: a tap on this reach asks and opens its page (never the other's window)", async () => {
+    const { log, at } = setup();
+    const went: string[] = [];
+    at(frame(null, 8, "map"));
+    SATELLITE_HOME.set({ name: "Unnamed stream · Region 2", item: "place:777:9999", open: () => went.push("place"), window: () => went.push("window") });
+    pick();
+    await tap(9);
+    expect([log, went, SATELLITE_ASK.take("place:777:1500")]).toEqual([["sheet closed", `tap 9 map ${JSON.stringify(AT)}`], [], true]);
+  });
   it("Cancel stops the wait: a later tap is not taken", async () => {
     setup();
     pick();

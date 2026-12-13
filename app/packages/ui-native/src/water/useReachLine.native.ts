@@ -6,6 +6,9 @@ import { useEffect, useState } from "react";
 import { growingRead } from "../corridors/growingRead";
 import type { ReachLine } from "./useReachLine";
 
+/** the read stopped because the reach changed or the screen went: not a failure */
+const GONE = new Error("reach line: no longer wanted");
+
 type Box = readonly [number, number, number, number];
 
 /** The box that holds these lines (null: none). */
@@ -20,10 +23,13 @@ export function useReachLine(on: boolean, key: string, at: TileEndpoints, sectio
   useEffect(() => {
     if (!on || !box || !sections.length) return;
     let live = true;
-    growingRead(at, sections, [box[0], box[1], box[2], box[3]], corridorLines).then((lines) => {
+    // another reach, or the screen gone: no further read is started (the growing read goes on to its next box), and the one
+    // in flight is dropped
+    const read: typeof corridorLines = (a, ss, b) => live ? corridorLines(a, ss, b) : Promise.reject(GONE);
+    growingRead(at, sections, [box[0], box[1], box[2], box[3]], read).then((lines) => {
       const frame = linesBox(lines);
       if (live) setGot({ key, line: frame ? { lines, frame } : null });
-    }, (e) => { reportFailure(e); if (live) setGot({ key, line: null }); });
+    }, (e) => { if (!live) return; reportFailure(e); setGot({ key, line: null }); });
     return () => { live = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the reach, not the arrays' identity
   }, [on, key]);
