@@ -28,7 +28,7 @@ export const t1554HeaderIos = {
           await ctx.ios.coldStart(ctx, { ms: 600_000 }); await ctx.ios.toMap(ctx); await d.sleep(3000);
           return 'ok';
         });
-        for (const dark of [false, true]) {
+        for (const dark of (process.env.T1554_THEMES ?? 'light,dark').split(',').map((x) => x === 'dark')) {
           await ctx.step(`Chilliwack Lake: Rules, text ${t}, ${dark ? 'dark' : 'light'}, look ${LOOK}`, async () => {
             d.appearance(dark ? 'dark' : 'light'); await d.sleep(3500);
             if (!d.hasId('water-back')) {
@@ -39,7 +39,7 @@ export const t1554HeaderIos = {
               ctx.flow('open-result', { LINE });
               await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: `the ${Q} page` });
             }
-            ctx.flow('tap-id', { ID: 'water-view-regs' });
+            try { ctx.flow('tap-id', { ID: 'water-view-regs' }); } catch { /* already on Rules, the tab strip scrolled off */ }
             await ctx.until(() => d.hasId('place-chips') || d.hasId('access-tags'), { ms: 40_000, what: 'the chip row' });
             await d.sleep(3000);
             const name = `t1554-ios-${LOOK}-${dark ? 'dark' : 'light'}-t${t}`;
