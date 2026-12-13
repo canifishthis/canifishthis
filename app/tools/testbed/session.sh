@@ -60,10 +60,12 @@ APK="$OUT/app-testbed-mapbox$([[ $ENV == local ]] && echo -local)${STUB:+-stub}$
 KEPT_AVD=${TESTBED_MAPBOX_AVD:-n1_pixel_mapbox}
 if [[ $AVD == "$KEPT_AVD" ]]; then KEPT=1; else KEPT=; fi
 (( FRESH )) && [[ -n $KEPT ]] && { echo "session.sh: --fresh would uninstall the app on the kept $AVD: a NEW monthly user; refused" >&2; exit 2; }
-export JAVA_HOME=${JAVA_HOME:-"/Applications/Android Studio.app/Contents/jbr/Contents/Home"}
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
-export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$HOME/.maestro/maestro/bin:$PATH"
 log() { echo "[testbed $(date +%T)] $*"; }
+# (T1547) the JDK Gradle can run: a JAVA_HOME it cannot (Temurin 27, rc.2) gives way to Android Studio's, said here
+source "$ROOT/deploy/lib/java-home.sh"
+if java_home_pick; then [[ -n $JAVA_HOME_SWITCHED ]] && log "$JAVA_HOME_NOTE"; else log "WARNING $JAVA_HOME_BAD"; fi
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$HOME/.maestro/maestro/bin:$PATH"
 # (T1003) R8 is on unless --no-r8 (plugins/with-r8.js reads CANIFISHTHIS_NO_R8 at prebuild and refuses a blank one)
 if [[ -n $NO_R8 ]]; then export CANIFISHTHIS_NO_R8=$NO_R8; log "R8 OFF (--no-r8): $NO_R8"; fi
 # (T1155, T1433) the Mapbox public token, checked before the lock (mapbox-token.js; never printed)

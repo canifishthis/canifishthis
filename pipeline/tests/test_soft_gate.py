@@ -66,7 +66,8 @@ def _exe(p: Path, text: str) -> None:
 
 def _tree(tmp_path: Path):
     t = tmp_path / "repo"
-    for rel in ("deploy/staging/build-apk.sh", "deploy/lib/build-links.sh", "deploy/lib/gradle-watch.sh", "scripts/ci_paths.py"):
+    for rel in ("deploy/staging/build-apk.sh", "deploy/lib/build-links.sh", "deploy/lib/gradle-watch.sh",
+                "deploy/lib/java-home.sh", "scripts/ci_paths.py"):
         (t / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / rel, t / rel)
     log = tmp_path / "calls.log"
@@ -117,7 +118,11 @@ def _tree(tmp_path: Path):
         "r8_scores": "R8 optimization 62%, shrinking 62.6%", "r8_mapping": str(mapping), "track": "alpha",
         "aab_sha256": hashlib.sha256(aab.read_bytes()).hexdigest()}))
     env = {k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "HEAVY_HELD")}
-    env.update(HOME=str(home), JAVA_HOME=str(tmp_path / "jdk"), ANDROID_HOME=str(tmp_path / "sdk"),
+    # (T1547) a stand-in JDK Gradle can run, and no Android Studio JDK to fall back on: the same on every machine
+    (tmp_path / "jdk").mkdir(exist_ok=True)
+    (tmp_path / "jdk/release").write_text('JAVA_VERSION="21.0.5"\n')
+    env.update(HOME=str(home), JAVA_HOME=str(tmp_path / "jdk"), JAVA_JBR=str(tmp_path / "no-jbr"),
+               ANDROID_HOME=str(tmp_path / "sdk"),
                PATH=f"{tmp_path / 'bin'}{os.pathsep}{env.get('PATH', '')}", GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t",
                GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
 
