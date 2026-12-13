@@ -36,7 +36,7 @@ OFF pictures + table and ask (ship the window / keep today's map / other).
 gone, the second-map Facts path on phone removed), check, Pixel + iPhone proof, PR. check6 on 36049e2b7: rc=0. Answer in the ticket (7f9cf5ecd).
 Ship lane (ui, Sonnet) started ~01:45 in wt-t1506: switch removed, check7, Pixel n1_pixel_b + iPhone; report → scratchpad 966698918735/T1506-lane-report.md.
 
-## Status 12-13 09:50 (chat A, session 966698918735; lane reports in its scratchpad: T1545-lane-report.md, T1506-lane-report.md)
+## Status 12-13 10:36 (chat A, session 966698918735; lane reports in its scratchpad: T1545-lane-report.md, T1506-lane-report.md)
 - T1545 (wt-t1545): offer/card removed (38721d4d7, 40489c6cb, 04ee59dde), check rc=0, Pixel 8/8. Owner ~09:40 on named vs
   unnamed: "I like original more and we should have unnamed streams be the same as original..." (ticket bf387b259) → named stays
   on its water page's Map tab; unnamed must open its own page + window there too (not the browse map). Lane reworking; it STOPS
@@ -44,8 +44,10 @@ Ship lane (ui, Sonnet) started ~01:45 in wt-t1506: switch removed, check7, Pixel
   It had none (route.ts REACH_ONLY). Owner ~10:00 picked "A: Map tab for unnamed (Recommended)" (ticket a52db0ff6): every unnamed
   page gets a Map tab (web + phone; save window phone only); pick → its Map tab + window. Lane building (~1-2 days est.); pictures
   go back to the owner before it ships. iOS not proven (Maestro driver failed under load).
-- T1506 (wt-t1506): switch gone, window is the phone's one path over a kept browse map (ca70dbd24, 09015542f); no-map cards keep
-  their MiniMap; check8 rc=0; Pixel facts-window rc=0 (scratchpad pixel-shots/). Lane running facts-nomap + iPhone now.
+- T1506 (wt-t1506, last beee9e1fe, not pushed): window is the phone's one path. All device runs pass: Pixel facts-window
+  (cold 3954 / warm 1011 ms, 451 MB), Pixel facts-nomap (a link cold-starts over the browse map the app mounts first, so
+  no real no-map path; MiniMap fallback kept + unit test), iPhone facts-window-ios (8th submit; SpringBoard segfaults fixed by
+  simctl shutdown). 10:36 Sonnet review round running; then push, PR, enqueue. Ticket PARTIAL until the owner checks his phone.
 - iOS jobs share ONE simulator and broke each other overnight: only one lane on the iPhone at a time (T1506 first, then T1545).
 - Then for each: one Sonnet review round, push, gh pr create, scripts/before_pr.sh --enqueue. T1549 after T1545 merges.
 
