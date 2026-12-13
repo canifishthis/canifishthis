@@ -39,14 +39,14 @@
  */
 import type { SectionKey } from "@app/core";
 import { Divider } from "./Divider";
-import { CONDITIONS_PICKER, CONDITIONS_WORDS, now } from "@app/core";
+import { CONDITIONS_WORDS, now } from "@app/core";
 import { useState, type ReactNode } from "react";
 import { LayoutChangeEvent, View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import type { MapProps, TileEndpoints } from "@app/map";
 import type { StationId } from "@app/data";
-import { flowLevelMode, useDonorView, useHeldHeight, type DonorRowVM, type DonorViewOptions, type GaugeSides, type Horizon, type HorizonChipVM, type PanelAnswer,
+import { useDonorView, useHeldHeight, type DonorRowVM, type DonorViewOptions, type GaugeSides, type Horizon, type HorizonChipVM, type PanelAnswer,
          type Quantity } from "@app/ui";
 import { DonorMap, routeMapHeight } from "./DonorMap";
 import { CardPicker } from "./CardPicker";
@@ -73,12 +73,6 @@ const COLUMN_GAP = SPACE.s4 * 2;
  * say otherwise; grey is the map's own "nothing to say". One function for the pin, the row, the key and the chart's
  * gauge switch, so the four are one thing.
  */
-/** (T1561 proposal B) a part's title names its quantity: "ESTIMATE FOR THIS SPOT · FLOW" */
-function headWord(heading: string, quantity?: "discharge" | "level"): string {
-  if (flowLevelMode() !== "b") return heading;
-  return `${heading} · ${(CONDITIONS_PICKER.options.find((o) => o.key === (quantity === "level" ? "level" : "discharge"))?.chip ?? "").toUpperCase()}`;
-}
-
 export function donorTone(palette: Palette, row: number | null, quiet: boolean): string {
   if (row === null) return palette.accent;
   return quiet ? palette.quiet : palette.donor[row % palette.donor.length]!;
@@ -231,7 +225,7 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
         )}
         <View {...topProps}>
         <Block palette={palette} first>
-          <Kicker palette={palette}>{headWord(vm.heading, quantity)}</Kicker>
+          <Kicker palette={palette}>{vm.heading}</Kicker>
           <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.reason}</Text>
           {count ? <CountLine palette={palette}>{count}</CountLine> : null}
           {/* EVERY MEMBER SILENT: the same line the table carries, naming them all (owner 2026-10-22). */}
@@ -292,7 +286,7 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
                        gap: SPACE.s2 }}>
           {/* top-aligned: the open day list under the control never moves the heading off its line */}
           <View style={{ minHeight: 36, justifyContent: "center" }}>
-            <Kicker palette={palette} oneLine>{headWord(vm.heading, quantity)}</Kicker>
+            <Kicker palette={palette} oneLine>{vm.heading}</Kicker>
             {/* (T1043, owner 2026-11-23: "add ranked on flow at top") the card below shows the other quantity */}
             {vm.rankedNote ? <Text testID="estimate-ranked-on" style={{ ...TYPE.meta, color: palette.sub }}>{vm.rankedNote}</Text> : null}
           </View>

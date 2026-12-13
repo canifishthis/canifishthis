@@ -11,7 +11,7 @@ import { View } from "react-native";
 import { CHANGE_LOW_WATER, chartLabel, CONDITIONS_WORDS, forecastChartLabel, forecastModelOption, forecastRunLine, noChartSentence,
          type ChartSpan } from "@app/core";
 import type { Parameter } from "@app/data";
-import { flowLevelMode, pickModel, realtimeOnly, type StationChartVM } from "@app/ui";
+import { pickModel, realtimeOnly, type StationChartVM } from "@app/ui";
 import { ChartControls } from "./ChartControls";
 import { useCoachTarget } from "./CoachMarks";
 import { Hydrograph } from "./Hydrograph";
@@ -25,12 +25,14 @@ import { TYPE } from "./type";
 
 const W = CONDITIONS_WORDS;
 
-export function StationChart({ vm, palette, colour, hideChart = false }: {
+export function StationChart({ vm, palette, colour, hideChart = false, oneControl = false }: {
   vm: StationChartVM; palette: Palette;
   /** the trace colour, so a sheet can tint the chart to its own outcome */
   colour: string;
   /** (T367) under Change the Change chart above is the one chart: the toggles stay, the flow chart is not drawn */
   hideChart?: boolean;
+  /** (T1561, owner 2026-12-13: "one control driving it ... it should drive all") the card's own Flow | Level | Change strip drives this chart: its Flow | Level is not drawn a second time */
+  oneControl?: boolean;
 }) {
   const chartRing = useCoachTarget("cond:chart");
   const { chart, charts, shown, options, span, runs, run, drawsForecast } = vm;
@@ -44,7 +46,7 @@ export function StationChart({ vm, palette, colour, hideChart = false }: {
           on ONE row directly over the chart they change (Flow | Level only where both are offered). Drawn whether or not a
           chart is: a gauge silent in the quantity asked keeps the other one tap away (T817) */}
       <View testID="chart-toggles" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE.s2 }}>
-        {(flowLevelMode() === "today" || flowLevelMode() === "c") && <ChartControls<Parameter> palette={palette} value={shown} testID="chart-quantity" coach="cond:quantity"
+        {!oneControl && <ChartControls<Parameter> palette={palette} value={shown} testID="chart-quantity" coach="cond:quantity"
                                   label={W.controls.quantity} onPick={vm.pick}
                                   options={options.map((p) => [p, W.quantity[p]] as const)} />}
         <ChartControls<ChartSpan> palette={palette} value={span} label={W.controls.span} testID="chart-span" coach="cond:span"

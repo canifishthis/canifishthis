@@ -227,11 +227,13 @@ export function useConditionsView(
   // only where no gauge answers in flow. The two asks are the same ones the rows come from (cached; one of them is `asked`).
   const flowAsk = usePanelAsk(source, feed, section, "discharge", horizon, lakes);
   const levelAsk = usePanelAsk(source, feed, section, "level", horizon, lakes);
-  const { lead, levelOnly } = leadOver(speaker, { discharge: flowAsk.value.rows, level: levelAsk.value.rows }, picked);
+  const { lead, levelOnly, ranked } = leadOver(speaker, { discharge: flowAsk.value.rows, level: levelAsk.value.rows }, picked,
+                                    quantity === "level" ? "level" : "discharge");
   // (T971, owner 2026-11-10 "Flow leads, Level auxiliary") THE ESTIMATE IS THE LEAD'S, NOT THE CARD'S: the panel (estimate
   // card, donor rows, route colours, horizon chips) is asked in Flow whatever the gauge card shows; the card's Flow / Level
-  // pick is a view of the chart only. Level answers only where no gauge of the water does in flow (`levelOnly`).
-  const estimateQuantity: Quantity = levelOnly ? "level" : "discharge";
+  // pick asks the level estimate where the water has one (T1561); else flow, and the box says so (`rankedIn`). Level leads unasked only where no gauge answers in flow (`levelOnly`).
+  // (T1561, owner 2026-12-13: "one control driving it ... it should drive all") the picker's Level asks the LEVEL estimate where the water has one
+  const estimateQuantity: Quantity = ranked;
   const asked = estimateQuantity === "level" ? levelAsk : flowAsk;
   const panel = useLastReports(feed, useJoinedRoutes(asked.value, routes));
   const nowDay = useBcToday();                  // (T551) rolls over at B.C. midnight

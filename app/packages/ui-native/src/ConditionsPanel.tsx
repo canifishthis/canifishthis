@@ -20,7 +20,7 @@ import { chartMarkLine, CHANGE_LEGEND, figureIn, CONDITIONS_WORDS, OTHER_QUANTIT
          regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, pathPieces, soleModel } from "@app/core";
 import type { Parameter, WaterSource, SectionId, StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
-import { changeView, currentFigure, flowLevelMode, memberMap, useConditionsView, useForecastAttribution, useStationChart,
+import { changeView, currentFigure, memberMap, useConditionsView, useForecastAttribution, useStationChart,
          noRecordLine, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
          type PanelFeed } from "@app/ui";
 import { GaugeGroups } from "./GaugeGroups";
@@ -290,7 +290,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
       {vm.smallWater && <Text testID="small-water" style={{ ...TYPE.meta, color: palette.sub }}>{vm.smallWater}</Text>}
       {change && <ChangeBlock palette={palette} change={change} colour={tint} />}
       {/* (T1039) the chart's toggles, the chart and its run's own lines: the one component the gauge page draws too */}
-      <StationChart vm={sc} palette={palette} colour={tint} hideChart={!!change} />
+      <StationChart vm={sc} palette={palette} colour={tint} hideChart={!!change} oneControl={onParameter !== undefined && onHorizon !== undefined} />
       {/* THE CARD'S FOOT: when the reading was taken (and how fresh), then the offline note. (T920, owner 2026-11-19: "we
           dont need the data release code just the last date") the data release is not said here */}
       {(foot || view?.asOf) && (
@@ -332,7 +332,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                   // legend: no `onSelect`; the chart's gauge is picked only in the gauge card's title. `selected` still marks it on the map.
                   from={from} selected={station} horizon={horizon}
                   chain={vm.chain} standing={vm.route.standing}
-                  onHorizon={onHorizon} onQuantity={onParameter} quantity={flowLevelMode() === "c" ? "discharge" : parameter ?? "discharge"} rankedIn={vm.estimateQuantity}
+                  onHorizon={onHorizon} onQuantity={onParameter} quantity={parameter ?? "discharge"} rankedIn={vm.estimateQuantity}
                   detail={detail} chart={graph}
                   foot={small} sources={<SourceRow vm={conditionsSourcesOf()} palette={palette} testID="conditions-sources" />} after={footer} holdKey={`${section ?? ""}:${String(horizon)}:${vm.day.toDateString()}`} sides={vm.sides} count={vm.count} waterLine={waterLine} place={waterBox}
                   own={vm.own} />

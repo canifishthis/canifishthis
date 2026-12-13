@@ -486,6 +486,54 @@ describe("useConditionsView", () => {
 });
 
 /*
+ * (T1561, owner 2026-12-13: "one control driving it ... it should drive all") THE PICKER'S LEVEL ASKS THE LEVEL ESTIMATE: the
+ * headline's quantity, its rows (the map's pins and the donor list) and the chart's quantity are the picker's, together. Where
+ * the water has no gauge ranked in level, the headline stays in flow and says so (`rankedIn`).
+ */
+describe("useConditionsView: one control drives the estimate (T1561)", () => {
+  const member = (station: string) => ({ ...PANEL.members[0]!, station: station as never });
+  const route = (station: string) => ({ station, name: station, lat: 49, lon: -122, role: "up" as const, path: [SEC] });
+  const mixed = (stations: string[]) => ({ ...source,
+    panelsFor: async () => new Map([[SEC, { areaKm2: 50, members: stations.map(member) } as Panel]]),
+    panelRoutes: async () => stations.map(route),
+  }) as unknown as WaterSource;
+  const index = (stations: Record<string, { percentile: number; parameter: "discharge" | "level" }>) =>
+    ({ index: async () => ({ stations }) });
+  const open = (src: WaterSource, f: ReturnType<typeof index>, quantity: "discharge" | "level") =>
+    renderHook(({ q }: { q: "discharge" | "level" }) => useConditionsView(src, SEC, DAY, 0, { feed: f, quantity: q }),
+               { initialProps: { q: quantity } });
+  const counted = (vm: { panel: { rows: readonly { station: string; percentile: number | null }[] } }) =>
+    vm.panel.rows.filter((r) => r.percentile !== null).map((r) => r.station);
+
+  it("Level changes the headline's quantity and its rows; back to Flow restores both", async () => {
+    const both = mixed(["FLOWM", "LEVM"]);
+    const f = index({ FLOWM: { percentile: 0.2, parameter: "discharge" }, LEVM: { percentile: 0.8, parameter: "level" } });
+    const { result, rerender } = open(both, f, "discharge");
+    await waitFor(() => expect(counted(result.current)).toEqual(["FLOWM"]));
+    expect(result.current.estimateQuantity).toBe("discharge");
+    rerender({ q: "level" });
+    await waitFor(() => expect(result.current.estimateQuantity).toBe("level"));
+    await waitFor(() => expect(counted(result.current)).toEqual(["LEVM"]));
+    rerender({ q: "discharge" });
+    await waitFor(() => expect(result.current.estimateQuantity).toBe("discharge"));
+    await waitFor(() => expect(counted(result.current)).toEqual(["FLOWM"]));
+  });
+
+  it("a water with no level gauge keeps the headline in flow under Level (the card says so)", async () => {
+    const f = index({ FLOWM: { percentile: 0.2, parameter: "discharge" } });
+    const { result } = open(mixed(["FLOWM"]), f, "level");
+    await waitFor(() => expect(counted(result.current)).toEqual(["FLOWM"]));
+    expect(result.current.estimateQuantity).toBe("discharge");
+  });
+
+  it("a water whose gauges all report level only is in level whatever the picker says (T971)", async () => {
+    const f = index({ LEVM: { percentile: 0.8, parameter: "level" } });
+    const { result } = open(mixed(["LEVM"]), f, "discharge");
+    await waitFor(() => expect(result.current.estimateQuantity).toBe("level"));
+  });
+});
+
+/*
  * THE ROUTE MAP, ONE PATHWAY (engine polish 2026-10-21): the route's colours go through the engine's standing channel,
  * with the route as its classes (`routeColour.ts`) — the same number the panel standings give the same reach.
  */

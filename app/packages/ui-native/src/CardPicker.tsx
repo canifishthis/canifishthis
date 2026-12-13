@@ -5,7 +5,7 @@
  * one rule).
  */
 import { CONDITIONS_PICKER, conditionsOptionOn, conditionsOptionPress } from "@app/core";
-import { flowLevelMode, type Horizon, type HorizonChipVM } from "@app/ui";
+import type { Horizon, HorizonChipVM } from "@app/ui";
 import { View } from "react-native";
 import { CornerStrip } from "./CornerStrip";
 import { HorizonPicker } from "./HorizonPicker";
@@ -25,7 +25,7 @@ export function CardPicker({ palette, chips, horizon, quantity, onPick, onQuanti
     <View style={{ gap: SPACE.s2, alignItems: "flex-start", maxWidth: "100%" }}>
       {strip && (
         <CornerStrip palette={palette} testID="card-show" label={CONDITIONS_PICKER.label} radio
-                     segments={CONDITIONS_PICKER.options.filter((o) => o.key !== "temperature" && !(o.key === "level" && flowLevelMode() === "c")).map((o) => ({
+                     segments={CONDITIONS_PICKER.options.filter((o) => o.key !== "temperature").map((o) => ({
                        key: o.key, chip: o.chip, label: o.said, on: conditionsOptionOn(o.key, at),
                        onPress: () => {
                          const next = conditionsOptionPress(o.key, at);

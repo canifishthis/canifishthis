@@ -103,11 +103,16 @@ export function sheetLead(speaker: Speaker | null,
 export function leadOver(speaker: Speaker | null,
                          rows: { readonly discharge: readonly { readonly station: StationId; readonly percentile: number | null }[];
                                  readonly level: readonly { readonly station: StationId; readonly percentile: number | null }[] },
-                         picked: StationId | null): { lead: StationId | null; levelOnly: boolean } {
+                         picked: StationId | null,
+                         want: "discharge" | "level" = "discharge"): { lead: StationId | null; levelOnly: boolean; ranked: "discharge" | "level" } {
   const flowAnswers = speaker?.kind === "panel" && rows.discharge.some((r) => donorCounted(r));
   const levelAnswers = speaker?.kind === "panel" && rows.level.some((r) => donorCounted(r));
-  if (flowAnswers || !levelAnswers) return { lead: sheetLead(speaker, rows.discharge, picked), levelOnly: false };
-  return { lead: sheetLead(speaker, rows.level, picked), levelOnly: true };
+  // (T1561, owner 2026-12-13 "one control driving it ... it should drive all") `ranked` is the quantity the ESTIMATE is in: the card's
+  // own pick (`want`) where the level answer exists, else flow; only where nothing answers in flow does level take over unasked.
+  // The lead (the gauge the box opens on) is still chosen in flow.
+  const ranked = want === "level" && levelAnswers ? "level" : flowAnswers || !levelAnswers ? "discharge" : "level";
+  if (flowAnswers || !levelAnswers) return { lead: sheetLead(speaker, rows.discharge, picked), levelOnly: false, ranked };
+  return { lead: sheetLead(speaker, rows.level, picked), levelOnly: true, ranked };
 }
 
 /**
