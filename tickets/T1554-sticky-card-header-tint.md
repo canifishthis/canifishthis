@@ -4,7 +4,7 @@ Status: OPEN — 0.12.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1554 | The stuck (sticky) header of a card gets a slightly different shade from the scrolling content, so it reads as fixed | OPEN | — | proposal (AGENTS 34d): options built in the app, web first; owner picks |
+| T1554 | The stuck (sticky) header of a card gets a slightly different shade from the scrolling content, so it reads as fixed | OPEN | PR feat/T1554-T1558-sticky-header | options A-D built behind `?hdr=` / EXPO_PUBLIC_HEADER_LOOK (A ships meanwhile); owner picks, then delete the switch (`regs/headerLook.ts`) |
 
 Source: owner 2026-12-13 ~03:10 UTC (rc.2, internal), verbatim: "should the stickied header on cards be slightly different colors
 to the scrollable background?"

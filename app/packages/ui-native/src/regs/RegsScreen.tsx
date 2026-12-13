@@ -35,6 +35,7 @@ import { KeepTab } from "./KeepTab";
 import { TermTitles, type KeepActions } from "./LineText";
 import { createTabStore, type TabStore } from "./tabStore";
 import { RegsHeader } from "./RegsHeader";
+import { headerGround, headerLook } from "./headerLook";
 import { ReadingColumn, RegsSide } from "./RegsWide";
 import { SheetHost } from "./SheetHost";
 import { SourceRow } from "../SourceRow";
@@ -335,7 +336,11 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   const hostPage = useMemo(() => ({ ...page, sheet: withSalmonSheets(withInSeason(page.sheet, inSeason), salmonCard) }), [page, inSeason, salmonCard]);
   // (T1167) the Keep tab's word of the notices (core): the pointer while one is in force and where, the year bars' marks
   const inSeasonKeep = useMemo(() => inSeasonKeepOf(page.keep, inSeason), [page.keep, inSeason]);
-  const head = <RegsHeader header={header} palette={palette} tabs={store} onDate={onDate} onTab={toTab} onTerm={(id) => openSheet(OPEN.terms([id]))}
+  // (T1554, PROPOSAL) the pinned header's ground and the rule under it once the page has scrolled under it
+  const [scrolled, setScrolled] = useState(false);
+  const look = useMemo(headerLook, []);
+  const hg = headerGround(look, scrolled, palette);
+  const head = <RegsHeader ground={hg.ground} header={header} palette={palette} tabs={store} onDate={onDate} onTab={toTab} onTerm={(id) => openSheet(OPEN.terms([id]))}
                            side={layout === "desktop"} nameSource={nameSource} sun={sun} onParts={onParts} />;
   const sec = (tab: "gear" | "methods" | "licence", slot: Slot) => {
     const node = typeof slot === "function" ? slot(keepActions) : slot;
@@ -350,7 +355,7 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   // (T1418, owner 2026-12-06 "keep today but the land notes scroll") past LABEL_SCALE (1.3x) the land notes leave the fixed
   // header and open the scrolled page, so the rules get the screen; at or under it they stay pinned under the header
   const notesScroll = useCappedScale() > LABEL_SCALE;
-  const notes = <AccessNoticeBlock access={access} palette={palette} place={placeChips} />;
+  const notes = <AccessNoticeBlock access={access} palette={palette} place={placeChips} row={notesScroll ? undefined : hg} />;
   const body = (
     <View ref={content} collapsable={false} testID="regs-content">
       {notesScroll && notes}
@@ -416,7 +421,7 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   const pageScroll = (
     <View style={{ flex: 1 }}>
       <ScrollView ref={pageRef} testID="regs-scroll" scrollEventThrottle={16} onScrollBeginDrag={() => { startLog("drag"); restoring.current = false; startTaken.current = true; }} contentContainerStyle={{ flexGrow: 1, paddingBottom: 32 }}
-                  onScroll={(e) => { const ev = e.nativeEvent, y = ev.contentOffset.y; store.setScroll(y); coachScroll.track(y); scrollY.current = y;
+                  onScroll={(e) => { const ev = e.nativeEvent, y = ev.contentOffset.y; store.setScroll(y); coachScroll.track(y); scrollY.current = y; setScrolled((was) => (y > 0) === was ? was : y > 0);
                                      // (T1049) a scroll that is not the start's own jump is the reader's (a wheel, keys, a
                                      // web drag: react-native-web fires no onScrollBeginDrag for those)
                                      // (by position: the y the start asked for, or the page's end for a y beyond it)
