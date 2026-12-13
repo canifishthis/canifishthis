@@ -176,7 +176,7 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
   const [failed, setFailed] = useState(false);
   const onError = (e: Error) => { mapError(e); setFailed(true); };
   const lines = Math.ceil(2 * useCappedScale());
-  // (T1506, trial) a window onto the browse map kept under the card (`shell/factsWindow.ts`): this slot draws no map of its own
+  // (T1506) a window onto the browse map kept under the card (`shell/factsWindow.ts`): this slot draws no map of its own
   const store = useContext(FactsWindowContext);
   const slot = useFactsWindowSlot(store, store && !fill && frame?.room && box && view.map
     ? { key: `stream:${box.join(",")}`, box, maxZoom: FRAME_MAX_ZOOM, room: frame.room, info } : null, frame?.height ?? 0);

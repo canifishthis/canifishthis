@@ -1,7 +1,7 @@
 /**
- * (T1506, trial: `shell/factsWindow.ts`) THE FACTS MAP SLOT AS A WINDOW ONTO THE KEPT BROWSE MAP.
+ * (T1506: `shell/factsWindow.ts`) THE FACTS MAP SLOT AS A WINDOW ONTO THE KEPT BROWSE MAP.
  *   - a card standing over the kept browse map (the Shell offers the store): its lake map slot mounts NO MiniMap, it asks the store for
- *     the lake's box; with no store (any other way in, the flag off) the MiniMap is drawn as before;
+ *     the lake's box; with no store (no browse map kept behind the card, or the web) the MiniMap is drawn as before;
  *   - Back (the slot going): the camera the reader's map had when the window opened is handed back once, at once (`instant`),
  *     with the marks and the lock dropped.
  * The map renderer is replaced by a line (no WebGL in jsdom).

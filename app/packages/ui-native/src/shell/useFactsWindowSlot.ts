@@ -1,5 +1,5 @@
 /**
- * (T1506, trial: `shell/factsWindow.ts`) A CARD'S MAP SLOT THAT IS A WINDOW: puts its ask (`FactsWindowSpec` without the place)
+ * (T1506: `shell/factsWindow.ts`) A CARD'S MAP SLOT THAT IS A WINDOW: puts its ask (`FactsWindowSpec` without the place)
  * in the store once it is laid out, with its top edge in the window, and takes it away when it unmounts. `ask` null (no store, no
  * lake box yet, the wide split): nothing is asked and the card draws its own map as before. Returns the slot's ref and `onLayout`.
  */

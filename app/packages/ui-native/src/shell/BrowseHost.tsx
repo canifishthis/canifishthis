@@ -86,7 +86,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   /** (T716) a tap's open, started at the lift and shown at the click (the Shell's, `@app/ui` pressCue.ts `tapAhead`) */
   tap: TapAhead;
   /**
-   * (T1506, trial) the card's Facts slot is a window onto this map (`shell/factsWindow.ts`): the fit, the marks and the lock it asks
+   * (T1506) the card's Facts slot is a window onto this map (`shell/factsWindow.ts`): the fit, the marks and the lock it asks
    * for, while `open`; after it closes, once, the camera this map had (`open: false`). Null: as before.
    */
   factsWin?: FactsWindowState | null;

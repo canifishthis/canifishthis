@@ -108,7 +108,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   corridors?: MapProps["corridors"];
   /** (T1411) the stretch of a river being chosen to save, its rings dragged on the map — see MapProps.stretch. */
   stretch?: MapProps["stretch"];
-  /** (T1506, trial) the Facts window's marks and lock on the browse map (`shell/factsWindow.ts`) */
+  /** (T1506) the Facts window's marks and lock on the browse map (`shell/factsWindow.ts`) */
   info?: MapProps["info"]; lockTo?: MapProps["lockTo"]; creditsWindow?: boolean;
   /** An imagery tile failed (satellite is online-only) — see MapProps.onImageryError. */
   onImageryError?: MapProps["onImageryError"];

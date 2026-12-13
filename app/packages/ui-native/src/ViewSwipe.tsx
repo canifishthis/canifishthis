@@ -118,7 +118,7 @@ export const SwipeOffsetContext = createContext<Animated.Value | null>(null);
 /** Content that follows the frame's swipe without a detector of its own (the Map view's canvas: the header moves it). */
 export function SwipeFollow({ children }: { children: React.ReactNode }) {
   const x = useContext(SwipeOffsetContext);
-  const win = useFactsWindowOpen();   // (T1506, trial) a window onto the map under the page: touches in it pass through
+  const win = useFactsWindowOpen();   // (T1506) a window onto the map under the page: touches in it pass through
   return <Animated.View pointerEvents={win ? "box-none" : undefined} style={[{ flex: 1 }, x ? { transform: [{ translateX: x }] } : null]}>{children}</Animated.View>;
 }
 

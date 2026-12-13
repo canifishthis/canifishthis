@@ -1,6 +1,6 @@
 /**
  * (T1506, owner 2026-12-13: "why cant it just use the map that is already open") THE FACTS MAP AS A WINDOW ONTO THE BROWSE MAP.
- * A TRIAL, off unless the build says `EXPO_PUBLIC_T1506_REUSE=1`, and on a phone only. A card opened from the browse map has
+ * The phone's one Facts-map path when a card stands over the kept browse map (owner 2026-12-13: "ship the window"); the web has none. A card opened from the browse map has
  * that map kept mounted under it (`useBrowseKept`); the card's pinned map slot is then a see-through window onto it, instead of
  * a second Mapbox view (about 1.4 s cold before it mounts, and its memory). The map is never re-parented (its surface was torn
  * down by it: Shell `browseView`): it is shown where it already is, and the card's pieces over it are opaque but for the slot.
@@ -10,12 +10,9 @@
  * the lock for as long as the slot stands. Its going (Back, another view) hands the host the camera it had.
  */
 import { createContext, useContext, useSyncExternalStore } from "react";
-import { FACTS_REUSE } from "./reuseFlag";
 import type { MapProps } from "@app/map";
 import type { FactsMapFrame } from "@app/core";
 import type { SectionKey } from "@app/core";
-
-export { FACTS_REUSE };
 
 export type Box = readonly [number, number, number, number];
 
@@ -52,7 +49,7 @@ export function factsWindowStore(): FactsWindowStore {
   };
 }
 
-/** The store, from the Shell, while a card stands over its kept browse map; null: the card makes its own map as before. */
+/** The store, from the Shell, while a card stands over its kept browse map; null (no browse map kept behind the card, or the web): the card makes its own map. */
 export const FactsWindowContext = createContext<FactsWindowStore | null>(null);
 
 /** The window's spec now (null: none) — for the Shell and the water frame, which turns see-through while it stands. */

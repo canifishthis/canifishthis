@@ -1,5 +1,5 @@
 /**
- * (T1506, trial: `shell/factsWindow.ts`) THE SHELL'S HALF OF THE FACTS WINDOW. While the card's map slot stands over the kept browse
+ * (T1506: `shell/factsWindow.ts`) THE SHELL'S HALF OF THE FACTS WINDOW. While the card's map slot stands over the kept browse
  * map it works out, from the slot's ask and the browse map's own size, the camera to send (core `factsWindowFit`), the marks and the
  * lock, for `BrowseHost`; when the slot goes (Back, another view, another water) it hands back, once, the camera the reader's map
  * had when the window opened, sent at once (`fit.instant`: the map is shown at it as it comes back in front).
@@ -10,7 +10,7 @@ import type { View } from "react-native";
 import { factsWindowFit } from "@app/core";
 import { openProbe } from "@app/data";
 import type { Camera, MapProps } from "@app/map";
-import { FACTS_REUSE, factsWindowStore, useFactsWindowSpec, type FactsWindowSpec, type FactsWindowStore } from "./factsWindow";
+import { factsWindowStore, useFactsWindowSpec, type FactsWindowSpec, type FactsWindowStore } from "./factsWindow";
 
 export interface FactsWindowState {
   open: boolean;
@@ -23,9 +23,9 @@ export interface FactsWindowState {
 }
 
 export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObject<Camera>; browseRef: RefObject<ComponentRef<typeof View> | null>;
-  /** the trial's switch (the build's: `FACTS_REUSE`); a test says it */ on?: boolean }):
+  /** the window exists on a phone only (the web's map is MapLibre, no such window): the Shell says it */ on: boolean }):
     { store: FactsWindowStore | null; win: FactsWindowState | null } {
-  const { browseKept, camera, browseRef, on = FACTS_REUSE } = o;
+  const { browseKept, camera, browseRef, on } = o;
   const store = useMemo(() => (on ? factsWindowStore() : null), [on]);
   const spec = useFactsWindowSpec(store);
   const [win, setWin] = useState<FactsWindowState | null>(null);

@@ -336,7 +336,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     </View>
   );
   const pinMap = depthMap || streamPinMap || mapSpace;
-  // (T1506, trial) a window onto the browse map under the card is offered and this page's map slot is on a phone: the slot is see-through
+  // (T1506) a window onto the browse map under the card is offered and this page's map slot is on a phone: the slot is see-through
   // and the facts' scroll below it has its own ground (the frame lays none)
   const windowed = !!useContext(FactsWindowContext) && !!pinMap && !splitMap && !mapSpace;
   // in the split the text column is the gutter's (as the Map tab's bar): no inset of the view's own
@@ -414,7 +414,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     <View style={{ flex: 1 }} pointerEvents={windowed ? "box-none" : undefined}>
       {/* (T1297, owner 2026-11-29: "pinned to top for lakes ... only needed for lakes with charts") the map stays; the facts scroll under it */}
       {pinMap}
-      {/* (T1506, trial) the slot is a window onto the browse map: the swipe between views is the facts' own, not over the window (the map pans there) */}
+      {/* (T1506) the slot is a window onto the browse map: the swipe between views is the facts' own, not over the window (the map pans there) */}
       {windowed && bodySwipe ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{factsPane}</ViewSwipe> : factsPane}
     </View>
   );

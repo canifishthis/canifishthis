@@ -68,7 +68,7 @@ export function WaterFrame({ palette, face, onBack, backLabel, title, bleed = fa
   const swipe = views?.swipe ?? null;
   // the frame's one swipe offset: the header's detector and the body's both write it; only the body follows it
   const offset = useRef(new Animated.Value(0)).current;
-  // (T1506, trial) the Facts map slot is a window onto the browse map under this page: the frame lays no ground of its own over it
+  // (T1506) the Facts map slot is a window onto the browse map under this page: the frame lays no ground of its own over it
   // (the header and the facts' scroll keep theirs) and lets touches in the slot through to that map
   const win = useFactsWindowOpen();
   const through = win ? ({ pointerEvents: "box-none" } as const) : {};

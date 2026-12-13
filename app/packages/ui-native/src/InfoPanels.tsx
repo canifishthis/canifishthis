@@ -128,7 +128,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
    */
   name?: string | null;
   /**
-   * (T1506, trial) this slot is a window onto the browse map kept under the card (`shell/factsWindow.ts`) when the Shell offers one: the
+   * (T1506) this slot is a window onto the browse map kept under the card (`shell/factsWindow.ts`) when the Shell offers one: the
    * lake's box, the room kept clear and the closest zoom. Null: this map draws its own (always, in the wide split).
    */
   onMap?: { box: readonly [number, number, number, number]; room: { top: number; right: number; bottom: number; left: number }; maxZoom: number; key: string } | null;
@@ -146,7 +146,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   // (W46) a map failure is reported AND said under the map, never a map quietly missing its marks
   const [failed, setFailed] = useState(false);
   const onError = (e: Error) => { mapError(e); setFailed(true); };
-  // (T1506, trial) a window onto the browse map: this slot draws no map of its own, it asks the Shell for one
+  // (T1506) a window onto the browse map: this slot draws no map of its own, it asks the Shell for one
   const store = useContext(FactsWindowContext);
   const slot = useFactsWindowSlot(store, store && onMap && !fill ? { key: onMap.key, box: onMap.box, maxZoom: onMap.maxZoom, room: onMap.room, info,
     look: { modes: DEPTH_CARD_MODES, groups: DEPTH_CARD_GROUPS, sections } } : null, height);

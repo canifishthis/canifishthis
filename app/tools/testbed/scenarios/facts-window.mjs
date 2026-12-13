@@ -1,9 +1,8 @@
 // (T1506) THE FACTS MAP AS A WINDOW ONTO THE BROWSE MAP, opened as the owner opens it: Facts tab, Depth, the lake framed by a search
 // preview, search closed, a TAP on the lake on the map (no search "Open"). Per cycle: cold start, that open (cold), the card closed,
-// the same open again (warm). The app's `[info]` lines say when each step happened (`window idle` with the flag on, `map idle` with
-// it off). With FACTS_SHOTS=1 (one cycle): the card's meminfo (TOTAL PSS), screenshots light and dark, mid view-swipe, after Back.
+// the same open again (warm). The app's `[info]` lines say when each step happened (`window idle` while the browse map is kept under the card, `map idle` when the card makes its own map). With FACTS_SHOTS=1 (one cycle): the card's meminfo (TOTAL PSS), screenshots light and dark, mid view-swipe, after Back.
 //
-//   node app/tools/testbed/run.mjs facts-window   (FACTS_LAKE="Cultus Lake", FACTS_ROW="Lake · .*", FACTS_CYCLES=2, FACTS_LABEL=off|on)
+//   node app/tools/testbed/run.mjs facts-window   (FACTS_LAKE="Cultus Lake", FACTS_ROW="Lake · .*", FACTS_CYCLES=2, FACTS_LABEL=a name for the run files)
 import fs from 'node:fs';
 import path from 'node:path';
 import { coldStart } from './common.mjs';
@@ -12,7 +11,7 @@ import { look, shown, tap } from '../lib/screen.mjs';
 const LAKE = process.env.FACTS_LAKE ?? 'Cultus Lake';
 const ROW = process.env.FACTS_ROW ?? 'Lake · .*';
 const CYCLES = Number(process.env.FACTS_CYCLES ?? 2);
-const LABEL = process.env.FACTS_LABEL ?? 'flag';
+const LABEL = process.env.FACTS_LABEL ?? "window";
 const NIGHT = process.env.FACTS_NIGHT === '1';
 const AT = process.env.FACTS_TAP ?? '50%,42%';
 const parse = (js, tag) => js.split('\n').filter((l) => l.includes(`[${tag}] `))

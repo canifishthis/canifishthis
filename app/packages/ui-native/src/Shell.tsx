@@ -510,9 +510,9 @@ export function Shell(p: ShellProps) {
   const pane = usePaneHold(frame !== null && !nav.carrying, browseShown.current && !!frame && holdsView(frame.view));
   // (T717) and the browse map it was opened over stays mounted under it (hidden), so Back shows that map, drawn
   const browseKept = useBrowseKept(pageOpen, browseShown.current);
-  // (T1506, trial, off unless EXPO_PUBLIC_T1506_REUSE=1) the card's Facts map slot is a window onto this kept map (`shell/factsWindow.ts`)
+  // (T1506) on a phone the card's Facts map slot is a window onto this kept map (`shell/factsWindow.ts`)
   const browseRef = useRef<ComponentRef<typeof View>>(null);
-  const factsWin = useFactsWindow({ browseKept, camera, browseRef });
+  const factsWin = useFactsWindow({ browseKept, camera, browseRef, on: Platform.OS !== "web" });
   const winOpen = factsWin.win?.open === true && pageOpen;
   // (T1532, T1534 A) the map's credits row stands over the foot (`creditsBottom`: a desktop's bar only); held while a page is open, as
   // `footH` is (T717)
