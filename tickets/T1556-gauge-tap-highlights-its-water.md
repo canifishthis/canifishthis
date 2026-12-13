@@ -1,10 +1,10 @@
 # T1556 — Tapping a gauge highlights its river the way tapping the water does
 
-Status: OPEN — 0.12.1
+Status: IN REVIEW — 0.12.1 · owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1556 | A gauge tap on the map highlights the gauge's water (the same selection look a water tap gives) as its page opens | BUILT | feat/T1553-T1556-T1548-map d5950e792 | owner decides how long the lit water shows (see Notes) |
+| T1556 | A gauge tap on the map highlights the gauge's water (the same selection look a water tap gives) as its page opens | IN REVIEW | feat/T1553-T1556-T1548-map d5950e792 | owner decides how long the lit water shows (see Notes) |
 
 Source: owner 2026-12-13 (rc.2, internal), verbatim: "Also when users click on a gauge like a river it should highlight as it
 opens the same way."
@@ -27,3 +27,7 @@ the gauge page; the Shell puts the cue out when the page closes. A gauge with no
 gauge page covers the whole screen (web 1280 too), so the lit water shows only for the frames before the page opens, and the map is
 back unlit on Back, as after a water tap (T717). Options: A as built; B a short hold before the page opens (as a water tap's ~0.3 s);
 C keep it lit until the next tap and show it on Back.
+
+## Owner
+
+- [ ] 2026-12-13 — How long should the gauge's water stay lit before its page covers the map? Built: 0.35 s, then the page opens (the page hides the whole map, so lit-while-open is not possible). A: 0.35 s as built / B: page opens at once, the water lit for no visible time / C: stay lit and show it on Back.
