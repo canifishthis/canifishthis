@@ -32,6 +32,8 @@ const cardKey = (r: Route): string | null => {
  * section's middle measure, from the existing place code (`@app/ui/place` `placeOf`, `lines`).
  */
 const placeItem = (p: StreamPlace): string => `place:${p.blk}:${p.m}`;
+/** Room kept above the panel for the lower ring and its hand (share of the screen's height). */
+const RING_ROOM = 0.08;
 /** An open section (no length shipped) is looked for this far round the tap, metres. */
 const OPEN_REACH_M = 25_000;
 /** The box the section's lines are read in: the tap point and the section's own length (it cannot run further from it). */
@@ -148,6 +150,6 @@ export function usePickSave({ source, opener, back, closeSheet, palette, bottom,
       : <PickSaveCard palette={palette} offer={state.kind === "offer" ? { name: state.offer.name } : null} onSave={onSave} onCancel={cancel} bottom={bottom} />,
     panel: rs.panel ? <View pointerEvents="box-none" onLayout={(e) => setPanelH(Math.round(e.nativeEvent.layout.height))}
                             style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>{rs.panel}</View> : null,
-    map: reachWater ? { stretch: rs.stretch, lit: rs.lit, frame: rs.frame ? frameAbove(rs.frame, panelH, screenH) : null, key: reachWater.item } : null,
+    map: reachWater ? { stretch: rs.stretch, lit: rs.lit, frame: rs.frame ? frameAbove(rs.frame, panelH > 0 ? panelH + Math.round(screenH * RING_ROOM) : 0, screenH) : null, key: reachWater.item } : null,
   };
 }
