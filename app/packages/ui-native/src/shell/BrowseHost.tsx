@@ -20,6 +20,7 @@ import { HANDOVER_Z, HOME, type MapColouring } from "./useMapColouring";
 import type { ShellNav } from "./useShellNav";
 import type { ShellSearch } from "./useShellSearch";
 import { part } from "../part";
+import { pickMark } from "../corridors/pickMark";
 
 // (T910) the map is the first screen of every start but a water's page, and maplibre-gl is in the first script anyway
 // (`@app/map`): MapScreen's own few KiB are too, so a start on the map no longer waits for the later chunk — that chunk
@@ -133,6 +134,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     // Info view; below the handover it is the watershed groups, where nothing is tapped (as on Conditions)
     // (T1545) while a section's save window is open the map is the window's: a tap opens nothing under the rings
     if (!opensWater() || reachSave) return;
+    pickMark("tap");
     // The tile's feature id IS the section handle — converted, not cast (see noteVisible).
     openProbe.start(`sid ${featureId}`);
     regsPrefetch?.stop();

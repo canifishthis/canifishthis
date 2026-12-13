@@ -33,3 +33,12 @@ describe("growingRead", () => {
     expect(asked.length).toBe(3);
   });
 });
+
+import { frameAbove } from "./growingRead";
+describe("frameAbove", () => {
+  it("grows the box downward so it sits in the map left above the panel", () => {
+    const b = frameAbove([0, 0, 1, 1], 1000, 2400);   // the panel covers 1000 of 2400 px: the box takes the top 1400
+    expect(b).toEqual([0, -1000 / 1400, 1, 1]);
+    expect(frameAbove([0, 0, 1, 1], 0, 2400)).toEqual([0, 0, 1, 1]);
+  });
+});

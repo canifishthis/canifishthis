@@ -37,10 +37,19 @@ export const t1545Pick = {
     /** (owner, rc.2: "takes a very long time to show download pane") ms from the tap to the offer shown; from Save to the window read */
     const timed = { offer: [], read: [] };
     const tapTimed = async (p) => {
+      d.logcatClear();
       const t0 = Date.now(); ctx.flow('tap-point', { POINT: p });
       while (Date.now() - t0 < 12_000 && !offered()) await d.sleep(250);
       if (offered()) timed.offer.push(Date.now() - t0);
       await d.sleep(500);
+    };
+    /** the app's own marks (`[t1545] <epoch ms> <tag>`, corridors/pickMark.ts) from the last tap: "tag +ms" from the tap */
+    const marks = () => {
+      const ls = d.logcatTag('ReactNativeJS').join('\n').split('\n').map((l) => /\[t1545\] (\d+) (.+)$/.exec(l)).filter(Boolean)
+        .map((m) => [Number(m[1]), m[2].trim()]);
+      const at = ls.map((x) => x[1]).lastIndexOf('tap');
+      const from = ls.slice(Math.max(at, 0));
+      return from.length ? from.map(([t, tag]) => `${tag} +${t - from[0][0]}`).join(', ') : '(no marks)';
     };
     const READDONE = /^(This part|Whole (river|creek|lake|stream|water)|From )|could not read/;
     const saveTimed = async () => {
@@ -85,7 +94,7 @@ export const t1545Pick = {
       const said = offerWords();
       await saveTimed(); shot('4-named-window');
       await cancelWindow();
-      return `the tap's card open: ${card}; ${said}; tap->offer ${timed.offer.at(-1)} ms, Save->window read ${timed.read.at(-1)} ms`;
+      return `the tap's card open: ${card}; ${said}; tap->offer ${timed.offer.at(-1)} ms, Save->window read ${timed.read.at(-1)} ms; MARKS ${marks()}`;
     });
     await ctx.step('a stream with no name (browse map, z14): its card with the offer, then the window on the map', async () => {
       await reset(14);
@@ -107,7 +116,7 @@ export const t1545Pick = {
       await saveTimed(); shot('6-unnamed-window');
       const head = words().find((w) => /^Save satellite for offline · /.test(w)) ?? '(no head)';
       await cancelWindow();
-      return `at ${found.p}: "${found.said}"; window: ${head}; tap->offer ${timed.offer.at(-1)} ms, Save->window read ${timed.read.at(-1)} ms`;
+      return `at ${found.p}: "${found.said}"; window: ${head}; tap->offer ${timed.offer.at(-1)} ms, Save->window read ${timed.read.at(-1)} ms; MARKS ${marks()}`;
     });
     await ctx.step('empty ground: what the tap does', async () => {
       await reset(14);

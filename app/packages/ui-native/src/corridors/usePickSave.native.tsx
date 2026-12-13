@@ -4,12 +4,14 @@ import type { ItemId, SectionId } from "@app/data";
 import { placeKey, waterFrame, type LatLon, type Route } from "@app/ui";
 import type { StreamPlace } from "@app/data/regs/place";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppState, View } from "react-native";
+import { AppState, useWindowDimensions, View } from "react-native";
 import { PICK_SAVE_WORDS } from "@app/core/corridor-save";
 import { PickSaveCard } from "./PickSave";
 import { SATELLITE_ASK, SATELLITE_HOME } from "./satelliteHome";
 import type { PickSaveArgs } from "./usePickSave";
 import { useCorridorSave, type CorridorWater } from "./useCorridorSave";
+import { frameAbove } from "./growingRead";
+import { pickMark } from "./pickMark";
 
 /** The water's Map view is in front: the open water's own window can open there at once. */
 const onWaterMap = (r: Route, item: string) => {
@@ -60,12 +62,13 @@ export function usePickSave({ source, opener, back, closeSheet, palette, bottom,
   useEffect(() => {
     if (state.kind !== "on" || card === null || card === state.card) return;
     const mine = wait.current, f = waterFrame(route)!;
+    pickMark("card shown");
     void (async () => {
       let name: string | null = null;
       if (f.item === null) name = f.tapSid !== null && unnamedName ? await unnamedName(f.tapSid) : null;
       else name = (f.tapSid !== null ? (await source.waterFor(f.tapSid))?.name : null) ?? (await source.water(f.item))?.name ?? null;
       return { item: f.item, sid: f.tapSid, at: f.at, name: name ?? PICK_SAVE_WORDS.unnamed } satisfies Offer;
-    })().then((offer) => { if (wait.current === mine) setState({ kind: "offer", card, offer }); },
+    })().then((offer) => { pickMark("offer set"); if (wait.current === mine) setState({ kind: "offer", card, offer }); },
               (e) => { if (wait.current === mine) { reportFailure(e); cancel(); } });
   }, [state, card, route, source, unnamedName, cancel]);
   // the wait belongs to its place: another place stops it; and the offer to its card (a view change on the card keeps it)
@@ -82,6 +85,7 @@ export function usePickSave({ source, opener, back, closeSheet, palette, bottom,
 
   const saveNamed = useCallback((item: string) => {
     stop();
+    pickMark("named save");
     const h = SATELLITE_HOME.get();
     if (h && h.item === item && onWaterMap(routeNow.current, item)) { SATELLITE_ASK.set(null); h.window(); return; }
     SATELLITE_ASK.set(item);
@@ -97,16 +101,21 @@ export function usePickSave({ source, opener, back, closeSheet, palette, bottom,
     box: reachBox(reach.at, reach.spanM), tight: true,
     selected: [reach.sid], partBox: null, mouth: null, at: tiles }, [reach, tiles]);
   const rs = useCorridorSave(reachWater, palette);
+  // the panel covers the foot of the browse map: the section is framed in what stays above it (both rings show)
+  const [panelH, setPanelH] = useState(0);
+  const { height: screenH } = useWindowDimensions();
+  useEffect(() => { if (!rs.panel) setPanelH(0); }, [rs.panel]);
   const reached = useRef(false);
   useEffect(() => {
     if (!reachWater) { reached.current = false; return; }
-    if (rs.panel) reached.current = true;
+    if (rs.panel) { if (!reached.current) pickMark("window drawn"); reached.current = true; }
     else if (reached.current) { reached.current = false; setReach(null); }   // the window closed: the reach is done with
   }, [reachWater, rs.panel]);
   const saveReach = useCallback((o: Offer) => {
     if (o.sid === null || !o.at || !reachOf) return;
     const mine = wait.current;
     void reachOf(o.sid).then((r) => {
+      pickMark("place read");
       if (wait.current !== mine) return;
       stop();
       if (!r) { reportFailure(new Error("pick save: the release has no place for this section")); return; }
@@ -121,6 +130,7 @@ export function usePickSave({ source, opener, back, closeSheet, palette, bottom,
 
   const onSave = useCallback(() => {
     if (state.kind !== "offer") return;
+    pickMark("save pressed");
     const o = state.offer;
     if (o.item !== null) saveNamed(o.item); else saveReach(o);
   }, [state, saveNamed, saveReach]);
@@ -136,7 +146,8 @@ export function usePickSave({ source, opener, back, closeSheet, palette, bottom,
     onPick,
     card: state.kind === "off" ? null
       : <PickSaveCard palette={palette} offer={state.kind === "offer" ? { name: state.offer.name } : null} onSave={onSave} onCancel={cancel} bottom={bottom} />,
-    panel: rs.panel ? <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>{rs.panel}</View> : null,
-    map: reachWater ? { stretch: rs.stretch, lit: rs.lit, frame: rs.frame, key: reachWater.item } : null,
+    panel: rs.panel ? <View pointerEvents="box-none" onLayout={(e) => setPanelH(Math.round(e.nativeEvent.layout.height))}
+                            style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>{rs.panel}</View> : null,
+    map: reachWater ? { stretch: rs.stretch, lit: rs.lit, frame: rs.frame ? frameAbove(rs.frame, panelH, screenH) : null, key: reachWater.item } : null,
   };
 }
