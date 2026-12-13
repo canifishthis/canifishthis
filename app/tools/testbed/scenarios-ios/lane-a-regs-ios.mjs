@@ -1,5 +1,5 @@
 // (PR 873, T1552 + T1551) iPHONE: the Keep tab on Vedder River, shot — the "How to tell a hatchery fish" link (T1552) and the
-// White sturgeon licence line (T1551, looks A and D via `canifishthis://testbed/stamp?look=A|D`), at the content sizes
+// White sturgeon licence line (T1551, the sub-line look C the owner chose), at the content sizes
 // LA_SIZES (default large = 1.0, extra-extra-extra-large = 1.353 ≈ 1.3). The content size is put back in `finally`.
 //   LA_TAG=before|after LA_WHAT=hatch,stamp node app/tools/testbed/run-ios.mjs lane-a-regs-ios
 import fs from 'node:fs';
@@ -81,12 +81,11 @@ export const laneARegsIos = {
           await d.net('wifi'); set(size); await d.sleep(2500);
           await ctx.ios.coldStart(ctx, { ms: 600_000 });
         });
-        for (const look of (WHAT.includes('stamp') ? ['A', 'D'] : ['A'])) {
+        for (const look of (WHAT.includes('stamp') ? ['C'] : ['C'])) {
           await ctx.step(`size ${sc}, look ${look}: ${Q}`, async () => {
-            if (look !== 'A') { d.openUrl(`canifishthis://testbed/stamp?look=${look}`); await d.sleep(2500); }
             await open();
             const out = [];
-            if (look === 'A' && WHAT.includes('hatch')) {
+            if (look === 'C' && WHAT.includes('hatch')) {
               ctx.flow('tap-text', { TEXT: 'Trout and char.*' }); await d.sleep(1800);
               await bring(/How to tell a hatchery fish/);
               out.push(await shot(`hatch-${sc}`));

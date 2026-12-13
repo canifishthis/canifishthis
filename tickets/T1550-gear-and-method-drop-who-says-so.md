@@ -4,7 +4,7 @@ Status: OPEN — 0.12.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1550 | The Gear and Method tabs lose their per-section "Who says so ›" sheet link; the direct link to the synopsis page stays | OPEN | feat/T1550-T1552-regs-content | NOT BUILT: the sheet holds more than the synopsis link (see below); owner to say drop it anyway |
+| T1550 | The Gear and Method tabs lose their per-section "Who says so ›" sheet link; the direct link to the synopsis page stays | CLOSED (kept) | feat/T1550-T1552-regs-content | owner 2026-12-13: keep the links; the sheets get better later in T1559 (filed in PR #877); no code change |
 
 Source: owner 2026-12-13 ~02:30 UTC (rc.2, internal), verbatim: "in the gear and method tab the link to "who says so" i think
 should be removed since we have the link to the synopsis page directly. for each section the extra page seems pointless".
@@ -30,3 +30,6 @@ The Gear and Methods "Who says so ›" sheets (`srcs:gear`, `srcs:ways`, `srcs:b
 - the rule's own title and, one tap on, its own sheet (the rule's exact words, its role, what it overrules).
 The synopsis link shows only the page(s) and the highlighted passage. So the link stays on both tabs until the owner says to drop it
 knowing that. The word "Who says so" is those rows' own name. Ask: drop it on Gear and Methods anyway, or keep it?
+
+## Owner
+- [x] 2026-12-13 — T1550: drop "Who says so ›" on Gear and Method, or keep it (the sheets hold the level words, applies/applies_trib and a link to each rule's own sheet)? → "Keep it but ticket making the sheets better in future" → kept; sheet improvement is T1559 (2026-12-13)

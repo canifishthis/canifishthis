@@ -15,3 +15,6 @@ Where: `ui-native/src/regs/GroupCard.tsx` (T479: "How to tell hatchery ›" unde
 What to build: the link beside the "Hatchery only" box (same row; wraps under it when the row is too narrow, at text 1.3 and
 320 px). The owner named the place, so the default is his; if "beside" does not fit at any width, show the options (beside /
 right under the box) with pictures. Both engines (the regs card is shared; web and phone). Press target stays 44 px.
+
+## Owner
+- [ ] No question asked (his rc.2 ask is built as said); he looks at it in the next build.

@@ -1,6 +1,5 @@
 // (PR 873, T1552 + T1551) THE REGULATIONS KEEP TAB ON THE PHONE, shot: Vedder River's trout table with the "How to tell a hatchery
-// fish" link (T1552) and the White sturgeon licence line (T1551, looks A and D via the test-bed link
-// `canifishthis://testbed/stamp?look=A|D`), each at font scale 1.0 and 1.3. The font scale is put back in `finally`.
+// fish" link (T1552) and the White sturgeon licence line (T1551, the sub-line look C the owner chose), each at font scale 1.0 and 1.3. The font scale is put back in `finally`.
 //
 //   LA_TAG=before|after  LA_SCALES=1.0,1.3  LA_WHAT=hatch,stamp  node app/tools/testbed/run.mjs lane-a-regs
 // Pictures: `LA-<tag>-<what>-<scale>.png` in the report dir. Not in `all`.
@@ -40,12 +39,11 @@ export const laneARegs = {
           await d.net('wifi'); d.sh(`settings put system font_scale ${sc}`); await d.sleep(2000);
           await coldStart(ctx);
         }, { shot: false, stop: true });
-        for (const look of (WHAT.includes('stamp') ? ['A', 'D'] : ['A'])) {
+        for (const look of (WHAT.includes('stamp') ? ['C'] : ['C'])) {
           await ctx.step(`scale ${sc}, look ${look}: ${Q}`, async () => {
-            if (look !== 'A') { d.sh(`am start -a android.intent.action.VIEW -d 'canifishthis://testbed/stamp?look=${look}' ${d.APP_ID} >/dev/null`); await d.sleep(2500); }
             await open();
             const out = [];
-            if (look === 'A' && WHAT.includes('hatch')) {
+            if (look === 'C' && WHAT.includes('hatch')) {
               ctx.flow('tap-text', { TEXT: 'Trout and char.*' }); await d.sleep(1800);
               await bring(/How to tell a hatchery fish/);
               out.push(shot(`hatch-${sc}`));
