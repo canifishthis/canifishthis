@@ -124,6 +124,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const { width: windowWidth } = useWindowDimensions();
   // (T1497) the credits row stands under the foot line, at the map's own foot (the line keeps `creditRow` for it): not lifted by `insetBottom`;
   // (T1532) lifted by what covers the map's foot UNDER the line (`creditsBottom`: a runs card, the day tiles), so no card hides it
+  // (T1506) the browse map seen through the Facts window stands its row as a small map's does (`creditsWindow`): a `bare` map with the chip
   const row = footRow(creditsBottom, MAPBOX_CREDITS.logo, { width: windowWidth, badge: badgeShown(basemap), small: !!cornerButton, corner: !!(bare && creditsChip) || !!creditsWindow });
   /** (T1154) the binding's element handles (`mapbox/handle.ts`); (T175) `copyRef`: the water copy's GeoJSON source. */
   const mapRefs = useMapRefs();

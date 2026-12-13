@@ -10,12 +10,11 @@
  * the lock for as long as the slot stands. Its going (Back, another view) hands the host the camera it had.
  */
 import { createContext, useContext, useSyncExternalStore } from "react";
-import { Platform } from "react-native";
+import { FACTS_REUSE } from "./reuseFlag";
 import type { MapProps } from "@app/map";
 import type { FactsMapFrame } from "@app/core";
 
-/** The trial's switch: read once, at build time. */
-export const FACTS_REUSE = Platform.select({ web: false, default: process.env.EXPO_PUBLIC_T1506_REUSE === "1" });
+export { FACTS_REUSE };
 
 export type Box = readonly [number, number, number, number];
 
