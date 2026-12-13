@@ -16,10 +16,12 @@ export const t1554HeaderIos = {
   async run(ctx) {
     const d = ctx.device;
     const size = (s) => d.simctl(['ui', d.udid(), 'content_size', s]);
-    const was = d.simctl(['ui', d.udid(), 'content_size']).toString().trim().split(/\s+/).pop() || 'large';
+    // the normal size is `large` (a read of the simulator's current size is wrong after an aborted run left it big)
+    const was = 'large';
+    const TEXTS = (process.env.T1554_TEXTS ?? '1,1.3').split(',');
     // the iPhone 17 is 402 x 874 points: a 220-point drag puts a row under the header
     try {
-      for (const [t, s] of [['1', was], ['1.3', BIG]]) {
+      for (const [t, s] of [['1', was], ['1.3', BIG]].filter(([t]) => TEXTS.includes(t))) {
         await ctx.step(`text ${t}: a cold start at content size ${s}, light`, async () => {
           d.appearance('light'); size(s); await d.sleep(2500);
           await d.net('wifi');
