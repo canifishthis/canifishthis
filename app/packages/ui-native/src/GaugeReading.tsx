@@ -28,13 +28,15 @@ const TREND_FACE = TYPE.title;   // same size as the figure (owner 2026-11-26: "
 /** what the piece asks of its source: the chart's two questions and the station's reading */
 export type GaugeReadingSource = ChartSource & Pick<WaterSource, "gaugeNow">;
 
-export function GaugeReading({ source, station, palette, theme, feed, notes, tidal = false }: {
+export function GaugeReading({ source, station, palette, theme, feed, notes, tidal = false, compact = false }: {
   source: GaugeReadingSource; station: StationId; palette: Palette; theme: string;
   /** the feed whose observations the chart draws before the envelope lands (the site's `httpFeed`, the app's feed) */
   feed?: Parameters<typeof useStationChart>[2]["feed"];
   /** the notes the page puts under the chart for the quantity it shows (the tide, on Level: `gaugeNotes`); the app's, from the release */
   /** the station is flagged tidal (`gauge.tidal`): its Level has no trend word, the tide swings it */
   tidal?: boolean;
+  /** (T1560 proposal B) the figure, its standing and its age only: no colour bar, no chart, no notes */
+  compact?: boolean;
   notes?: (quantity: "discharge" | "level" | null) => readonly string[];
 }) {
   const [width, setWidth] = useState(0);
@@ -63,7 +65,7 @@ export function GaugeReading({ source, station, palette, theme, feed, notes, tid
           {(noRecord ?? r.standing) && <Text testID={noRecord ? "reading-no-record" : "gauge-standing"} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{noRecord ?? r.standing}</Text>}
         </View>
       )}
-      {r?.ranked && !noRecord && (
+      {!compact && r?.ranked && !noRecord && (
         <LegendRamp palette={palette} stops={flowRampStops(theme)} marks={[r.percentile!]}
                     title={FLOW_LEGEND.title[r.quantity === "level" ? "level" : "discharge"]}
                     low={FLOW_LEGEND.low} mid={FLOW_LEGEND.mid} high={FLOW_LEGEND.high} counted={false}
@@ -72,8 +74,8 @@ export function GaugeReading({ source, station, palette, theme, feed, notes, tid
                     describe={flowBarDescribe(r.quantity === "level" ? "level" : "discharge", FLOW_LEGEND.mid, r.percentile!)} />
       )}
       {r?.age && <Text testID="gauge-age" style={{ ...TYPE.meta, color: palette.sub }}>{r.age}</Text>}
-      <StationChart vm={vm} palette={palette} colour={palette.live} />
-      {notes?.(c ? vm.shown : null).map((n) => <Text key={n} testID="gauge-note" style={{ ...TYPE.meta, color: palette.sub }}>{n}</Text>)}
+      {!compact && <StationChart vm={vm} palette={palette} colour={palette.live} />}
+      {!compact && notes?.(c ? vm.shown : null).map((n) => <Text key={n} testID="gauge-note" style={{ ...TYPE.meta, color: palette.sub }}>{n}</Text>)}
       {failed && got.state !== "failed" && <ErrorState palette={palette} size="body" testID="gauge-chart-failed" message={GAUGE_PAGE_WORDS.feedFailed} />}
     </View>
   );
