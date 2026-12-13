@@ -35,3 +35,4 @@ Proof: kept devices, a real download (light, dark, text 1.3), offline after it, 
   (what Download would fill); (3) the space and limits shown are Mapbox's real ones: read the SDK's own estimate and its
   offline/tile-region limits (docs first: tile count or disk quota), warn when near them, never let a download start past
   them. Each new look or word is a proposal (AGENTS 34d).
+- [x] 2026-12-13 — rc.3 without T1549, or wait for it? → "we want this all in rc3. we are trying to get this ready for prod" (2026-12-13). rc.3 waits for T1549 (only the T1474 data rebuild comes after rc.3).
