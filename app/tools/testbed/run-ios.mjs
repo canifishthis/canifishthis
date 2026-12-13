@@ -49,6 +49,7 @@ import { scaleTopIos } from './scenarios-ios/scale-top.mjs';
 import { creditsSmallIos } from './scenarios-ios/credits-small.mjs';
 import { l2PicksIos } from './scenarios-ios/l2-picks.mjs';
 import { corridorsIos } from './scenarios-ios/corridors.mjs';
+import { t1545PickIos } from './scenarios-ios/t1545-pick.mjs';
 import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
 import { corridorRingsPanIos } from './scenarios-ios/corridor-rings-pan.mjs';
 import { mapBottomIos } from './scenarios-ios/map-bottom.mjs';
@@ -716,6 +717,8 @@ const SCENARIOS = [
   infoPanIos,
   // (T1411) a saved satellite corridor's outline and key rows (Mapbox)
   corridorsIos,
+  // (T1545) pick on the map is the plain tap; the card offers the save
+  t1545PickIos,
   // (T1411 PR 2) saving a corridor: the window, the download, Offline maps, a restart, Remove (Mapbox)
   corridorSaveIos,
   // (T1449) the rings' press targets follow a pan
