@@ -28,6 +28,12 @@ any fixes we end up making including other region issues will go into a future b
 "campbell river is correct it straddles so is included in mu 1-10 and 1-6 so is in closure". He confirmed ("yes to
 this") that this covers unit and region LINES only, not an area rule (a WMA, a park) reaching far outside its area by
 a small overlap (T1149). Keep as built. Its channels too (T1240, "yes to all 3", 2026-11-26): RULINGS Z15.
+2026-12-13 (T1474), the straddle from a to b: "Cut everywhere? But we just need to make sure straddling is handled
+properly. Like when straddling it gets both. A straddle should also have the side channels in the straddling section
+considered straddled too (like everything between a and b is straddling)". The straddle is the stretch from where the
+line meets the river (a) to where it leaves (b): that stretch and every side channel or loop leaving and rejoining
+between a and b get both; the rest of the river, and its channels outside a-b, get their own region. It replaces
+2026-12-09's "right as built" for the West Road and Wolverine, and narrows Z15 to the channels of the straddle.
 
 ### Rancheria River: tributaries only, by the row's title, 2026-11-26
 "rancheria is tribs only..." (with a picture of the row "RANCHERIA RIVER'S TRIBUTARIES 6-25"). The audit's finding
