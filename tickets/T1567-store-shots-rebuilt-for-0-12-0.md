@@ -1,10 +1,10 @@
 # T1567 — Store shots for Google Play, rebuilt for 0.12.0
 
-Status: OPEN — the owner picks how the shots are made (web export, emulator, or a mix) and which scenes
+Status: IN PROGRESS — the way is settled (T1421: shoot from the phones); the phone capture is re-run on n1_pixel_b; the owner picks the scenes
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1567 | Store shots for Google Play, rebuilt for 0.12.0 | OPEN — waiting on the owner's pick (A-D) and scene list | | owner picks the way and the scenes; then build and hand him the 1080x1920 PNGs |
+| T1567 | Store shots for Google Play, rebuilt for 0.12.0 | IN PROGRESS — phone capture re-run | | the owner picks the scenes (12 is retired; 0.12.0 features); hand him the 1080x1920 PNGs |
 
 Source: the 0.12.0-rc.3 release chat, 2026-12-14. Related: T704 (the one command), T1072 (the set), T1131 (the
 hand-started workflow), T1189 (12-cond-change retired), T1433 (phone = Mapbox only).
@@ -20,6 +20,13 @@ The tool shoots the WEB export (MapLibre, headless Chrome). The phone app is Map
 never gets (spots, corridors, Parking). So web shots no longer look like the Play app. Options: (A) fix the web
 scenes; (B) shoot on the Android emulator, as store-video does; (C) a mix. And which scenes for 0.12.0 (satellite,
 offline satellite saves, the download bar, stamp lines).
+
+## Found 2026-12-14: the way was already picked
+T1421 (owner 2026-12-06, "A: Shoot from the phones") built the phone path on 12-07: the test-bed scenario
+`store-shots` (app/tools/testbed/scenarios/store-shots.mjs, scene list in lib/store-shots.mjs) captures each scene from the
+real Mapbox app into `docs/app-integration/store/graphics/raw-phone/and-<scene>.png` (+ frames.json with the credit row),
+and `node app/tools/store-shots.mjs --phone` frames them. The rc.3 chat ran the older WEB command (`store-shots/run.mjs`),
+which is why its scenes failed; that command is not the Play path any more. So the A-D question is not asked again.
 
 ## Work
 1. The owner's pick (A-D) and the scene list.
