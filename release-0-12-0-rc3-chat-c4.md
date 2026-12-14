@@ -107,3 +107,7 @@ under Layers, "i" taps) T1563 (stamp lines).
 4. T1386: Play Console Data safety: "Device or other IDs: required". 5. Play Console, App content, Foreground service
 permissions, "Data sync": paste tickets/T1549-files/play-fgs-declaration.md (updated by the #894 review) and a 60-90 s demo
 video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.md).
+- 09:30Z (02:30) #899 MERGED. T1564 rebased onto main (8 commits, no options switch left), PR #902 opened + ENQUEUED
+  (out/ moved to scratchpad/t1564-out). service20 running (start PASS). #894: rebase onto main AFTER s20 ends, then
+  push --force-with-lease + enqueue. Told T1563 chat; agreed: whoever sees the last merge tells the other; I run make rc
+  unless they say they will.
