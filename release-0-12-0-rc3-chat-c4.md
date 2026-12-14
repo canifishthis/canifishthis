@@ -128,3 +128,6 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
   runs heavy jobs while the release holds the checkout, AGENTS 18).
   RISK: T1474 river-cut code is on main; its ticket says the T1474 DATA rebuild comes after rc.3. If the rehearsal wants
   an atlas/data rebuild because of T1474, STOP and ask the owner (it would ship T1474 data in rc.3).
+- 09:54Z (02:54) #894 MERGED. wt-t1549-t1549-service removed (no worktrees of mine left). Merged: #898 #899 #901 #902
+  #894. Only #900 left (T1563 chat: ios5 running ~30 min, then enqueue, CI+queue 30-40 min; if the app fails it won't
+  make rc.3 -> owner question in the morning). Background watcher on #900. Told T1563 chat about the release hold.
