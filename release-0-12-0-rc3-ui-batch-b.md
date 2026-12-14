@@ -85,3 +85,8 @@ After answers: write each into the ticket's ## Owner line, delete the option swi
 - Lesson: when a test-bed SCENARIOS line conflicts, take the UNION of both lists (taking one side dropped factsB once; knip caught it).
 - Open: owner asked for licence-line pictures on the other rows (steelhead, salmon group, Shuswap rainbow, sturgeon); lane A (a5984e0d7d68abd2e) shooting to scratchpad/licence-rows/. Ping owner when verified.
 - iPhone gaps still: T1556, T1548, T1557 Rules-side fish, T1554 park chip.
+
+## T1563 (owner 2026-12-13: stamp line on every fish that needs one; "Yes and start it"; "Make proper proposals")
+- Licence-row shots: only sturgeon draws the line; steelhead / Shuswap rainbow (trout table) and salmon (group, no stamp field) do not. Shots in scratchpad/licence-rows/.
+- Ticket T1563 filed, PR #890 enqueued (worktree ~/dev/personal/wt-t1563).
+- UI lane (Sonnet) building options A-D in the app on feat/T1563-stamp-lines (wt-t1563-build), web 1280 + Pixel; pictures to scratchpad/T1563/T1563-question-{web,pixel}.png. No PR until the owner picks. Then: ask by dialog, Owner line verbatim, build the pick on both engines, PR + enqueue.
