@@ -16,6 +16,7 @@ import { nodes, look, shown } from '../testbed/lib/screen.mjs';
 import { readPng, count } from '../testbed/lib/png.mjs';
 import { coldStart, closeWaters, toMap } from '../testbed/scenarios/common.mjs';
 import { settledTarget } from '../testbed/scenarios/regs-open.mjs';
+import { addAtMine, saveSpot } from '../testbed/scenarios/spots.mjs';
 import { SCENES, mapProblems, regsProblems, conditionsProblems, spotNotesProblems, badWords } from './checks.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
@@ -126,15 +127,11 @@ try {
   let ns = await look(d);
   if (!ns.some((n) => n.text === SPOT.title)) {
     log('saving the spot through the UI (first run on this phone)');
-    ctx.flow('tap-text', { TEXT: 'At my location' });
-    ns = await waitScreen((x) => x.some((n) => n.text === 'Pick the water'), 'the spot\'s "Pick the water" map');
-    await ctx.settle({ ms: 6000, frame: true });
-    const m = node(ns, (n) => /^Showing a Map/.test(n.desc), 'the pick map');
-    tapAt(mid(m));                                          // the GPS pin sits on the Vedder, the map's middle
-    await ctx.timer(1500, 'the picked water shows');
-    ctx.flow('tap-text', { TEXT: 'Next' }); ctx.flow('tap-text', { TEXT: 'Next' });
-    ns = await waitScreen((x) => x.some((n) => n.text === `on ${WATER.name}`), `the spot draft on ${WATER.name}`);
-    ctx.flow('spot-name-save', { TITLE: SPOT.title });
+    // (T1567) the add page since T1315: Spots → Add → At my location → the water picked round the GPS pin → named → Save;
+    // the test bed's own steps, so the video follows the add page when it changes
+    const where = await addAtMine(ctx, { title: SPOT.title });
+    if (!where.startsWith(WATER.name)) throw new Error(`the spot's water is not the ${WATER.name}: ${where}`);
+    await saveSpot(ctx);
     await ctx.until(() => ctx.hasId('spot-visits'), { ms: 20_000, what: 'the saved spot\'s page (spot-visits)' });
     ctx.flow('tap-text', { TEXT: 'Edit' });
     ownFlow('spot-note', { NOTES: SPOT.note });

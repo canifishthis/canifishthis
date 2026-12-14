@@ -33,4 +33,10 @@ which is why its scenes failed; that command is not the Play path any more. So t
 2. Build it; the run passes its checks; 7 (2-8) PNGs at 1080x1920.
 3. Hand the PNGs to the owner. Nothing is uploaded to Play unless he says so. No pictures in git.
 
+## The store preview video too (T709/T715)
+rc.3 chat 2026-12-14: the owner says this chat does all the store work, so the store video is here too (T709 was
+postponed 11-25; the owner's "make it now" re-opens it). Its run on 052509e51 failed: "tap-text ... At my location not
+found". The video's drive.mjs tapped "At my location" on the Spots list; since T1315 that is on the Add page. Fixed:
+the video now adds its spot with the test bed's own `addAtMine` + `saveSpot`. Re-run on n1_pixel_b (5584, lock 4).
+
 Severity: low (store listing). Model: Opus. Size: M. Owner: yes (the pick, and he looks at the set).
