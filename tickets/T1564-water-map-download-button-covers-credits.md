@@ -1,10 +1,10 @@
 # T1564 — Water page Map tab: the download button covers the credits "i"
 
-Status: IN PROGRESS — built, proof pending — rc.3 (owner 2026-12-13); owner picked D (under Layers) 2026-12-14; stacked on #899 (T1549)
+Status: IN PROGRESS — built, Pixel proof PASS, iPhone proof pending — rc.3 (owner 2026-12-13); owner picked D (under Layers) 2026-12-14; stacked on #899 (T1549)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1564 | Water page Map tab: the download button covers the credits "i" | IN PROGRESS | — | proof on Pixel + iPhone (owner picked D, under Layers); then the PR after #899 merges |
+| T1564 | Water page Map tab: the download button covers the credits "i" | IN PROGRESS | b196d10f3 f3b7c8c31 9fc4efe9e 2ee248f22 | iPhone proof; then the PR after #899 merges |
 
 Source: owner 2026-12-13 (rc.3 chat C prompt): "the Map tab's download button covers the "i" credits button (named
 waters too)". Seen first in the T1545 phone run 2026-12-13T20-50-23, shot 9 (unnamed stream). That run's folder is gone with
@@ -32,6 +32,14 @@ words end before a corner button.
 ## Acceptance
 On a named and an unnamed water's Map tab, the "i" and the download button are both fully visible and both open on a tap,
 on Pixel and iPhone. Severity: polish (the licence words must stay reachable). Size: S.
+
+## Proof
+- Pixel (`n1_pixel_b`, 360 dp, light), scenario `t1564-proof`, run t1564-proof4 2026-12-14: PASS 3/3. Named (Mamquam River)
+  and unnamed stream: the download button 27 px under Layers, right edges level, clear of the "i"; the button opens the save
+  window; the "i" opens the words, the words open the credits card. (proof3 failed only because the words fold back after
+  `CREDITS_FOLD_MS`, 5 s, before the test read them: the check now taps the "i" and the words in one flow, `tap-id-then`.)
+- Check: `pnpm -C app check` green except one collision (two checks ran the crash-stub test on :53535 at once); that file alone: 3/3 PASS.
+- iPhone (`n1_iphone_mapbox`): pending.
 
 ## Owner
 - [x] 2026-12-13 — Fix in rc.3 or later? (rc.3 options first / rc.3 smallest move / wait for 0.12.2) → "rc.3, options first (Recommended)" (2026-12-13).
