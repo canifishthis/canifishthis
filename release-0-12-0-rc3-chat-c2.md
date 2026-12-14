@@ -9,7 +9,9 @@ Owner: "new prompt sounds good. to work over night". rc.3 target: midday 2026-12
 Open PRs (C3 owns all; worktrees ~/dev/personal/wt-t1549-t1549-window, wt-t1549-t1549-service, wt-t1565-t1565):
 - #899 T1549 window (lane U): A/A built, full check green, iOS pictures in wt-t1549-t1549-window/out/ios/, Sonnet review
   DONE (no blockers). Left: (1) Android proof on n1_pixel_mapbox, scenario app/tools/testbed/scenarios/t1549-proof.mjs
-  (run p1 light+dark started 22:41 on lock 1, capped 30 min: read wt-t1549-t1549-window/out/p1.log + out/p1/ — older
+  (FINAL: run p1 hit its 30-min cap ~23:08 with NO pictures; emulator off cleanly; rerun twice on lock 1 with
+  session.sh --allow-stale "only the test-bed scenario changed since the build" run.mjs t1549-proof, T1549_T13=0 then 1.
+  Earlier note: run p1 light+dark started 22:41 on lock 1, capped 30 min: read wt-t1549-t1549-window/out/p1.log + out/p1/ — older
   pictures there are from failed runs; if clean, push T1549-proof-*.png to #899; else rerun on lock 1; text 1.3 pass: T1549_T13=1;
   airplane mode unproven; iOS pictures in out/ios/ are NOT committed — commit them); (2) review fixes: (a) corridorDownloadVM no
   "0%" when progress null but bytes>0, no "43 of 43 MB" at 60% (use the so-far/about form), whole-string tests;
