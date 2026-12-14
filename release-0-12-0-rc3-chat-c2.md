@@ -12,7 +12,8 @@
 - Added 18:25 (owner via chat C: C2 holds ALL remaining rc.3 work; NO cut until done):
   - T1386 leftovers: (a) step-3 PausedMap proof on n1_pixel_b lock 4, staging switch then back to 0 — Sonnet lane
     DONE: PR #893 enqueued (staging step back at 0, confirmed). Found: paused card clipped on the Facts
-    map → T1565 (claimed), Sonnet ui lane fix/T1565-paused-card-clipped, n1_pixel_b, enqueues itself. (b) owner dialog: sign privacy "Counting map users" + store
+    map → T1565 (claimed), Sonnet ui lane fix/T1565-paused-card-clipped, n1_pixel_b: PR #895 ENQUEUED (useFactsWindowSlot gives no window while held; test mutation-proved). PHONE PROOF OWED
+    after merge: TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 scripts/heavy.sh testbed 30 -- bash app/tools/testbed/session.sh --build -- node app/tools/testbed/run.mjs install paused-map (staging step resets to 0 in finally; check after). (b) owner dialog: sign privacy "Counting map users" + store
     data-safety purpose (T1386 ## Owner open line) — batch with the T1549 picture questions.
   - T1564 (download rail covers credits "i", Water Map tab, named+unnamed): ticket PR #892 ENQUEUED by C2. Fix touches
     the T1549 rail: ask owner (34d options after T1549, or wait for 0.12.2) — settle before the cut.
