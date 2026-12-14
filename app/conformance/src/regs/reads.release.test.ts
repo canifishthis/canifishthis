@@ -86,7 +86,9 @@ describe.skipIf(!LIVE)(`T04 reads on the live release (${LIVE ?? "absent"})`, ()
     expect(await st.cell(VA, 1)).toEqual(C515);
     expect(await st.cell(VA, 2)).toEqual(C615);
     expect((await st.cells(VA)).length).toBe(4);
-    expect(await st.display(VA, C515.display)).toEqual({ status: "own", closing: [], strip: 20 });
+    // (T1563) the frame names the stamp the whole Salmon group needs on the Vedder (stamps.py `salmon_stamps`)
+    expect(await st.display(VA, C515.display)).toEqual({ status: "own", closing: [], strip: 20, salmon_stamps: [
+      { act: "retaining", doc: "salmon_stamp", name: "Conservation Surcharge Stamp for salmon", when: "Only if you keep salmon (not kokanee)" }] });
     const d = await st.display(VA, C615.display) as unknown as { status: string; closing: [number, unknown][] };
     expect(d.status).toBe("closed");
     expect(d.closing[0]![0]).toBe(rix(`${VEDDER}.r8`));

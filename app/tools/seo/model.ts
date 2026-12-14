@@ -155,6 +155,11 @@ function sectionsOf(page: Omit<RegsPage, "sheet">): Section[] {
                        ...k.otherFishKey.map((x) => item(x.says))]);
   }
   // (T670 K1) `says` is the whole sentence: the lead, then every `also` line (a water's own possession limits)
+  // (T1563) the stamp lines under a trout row and under the Salmon head ("You need <stamp ›> only if …"): every one the page
+  // carries, the Salmon one whatever the day (the app draws it on a day some salmon may be kept, core `salmonStampsFor`; the
+  // sentence says its condition). A licence section: its words leave out the in-app link, so no topic hub quotes them (topics.ts)
+  put("Licence stamps", [...(k.trout?.kind === "table" ? k.trout.boxes.flatMap((b) => b.rows.flatMap((r) => r.stamps.map((l) => item(l)))) : []),
+                         ...(k.salmonStamps ?? []).map((l) => item(l))]);
   put("Possession", [k.possession ? item([k.possession.label, k.possession.value].filter(Boolean).join(": ")) : null, item(k.possession?.says)]);
   if (k.whereNot) put(k.whereNot.heading, [item(k.whereNot.scope), ...k.whereNot.items.map((w) => item(w.text))]);
   // (T670 G1) the page's boats line ("No angling (from a boat)"), drawn under the header whatever the tab

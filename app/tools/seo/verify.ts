@@ -43,6 +43,9 @@ const NOT_WORDS = new Set(["kind", "tone", "key", "fish", "sheet", "src", "cover
 function troutStrings(v: unknown, out: string[] = [], key = ""): string[] {
   if (NOT_WORDS.has(key)) return out;
   if (typeof v === "string") { if (squash(v)) out.push(squash(v)); }
+  // (T1563) a Line in the table (a row's stamp line) is the words it reads, as `harvest` takes one: its runs' types and the
+  // in-app link's name are not words the page holds
+  else if (isLine(v)) { const w = squash(v.map((r) => (r.t === "text" || r.t === "num" ? r.s ?? "" : "")).join("")); if (/[A-Za-z]/.test(w)) out.push(w); }
   else if (Array.isArray(v)) for (const x of v) troutStrings(x, out, key);
   else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) troutStrings(x, out, k);
   return out;
