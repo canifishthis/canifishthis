@@ -1,5 +1,5 @@
 // (T1524) THE SPEED REPORT'S ARITHMETIC: the speed bench's numbers (`scenarios/speed.mjs` -> speed.json, `scenarios/tab-times.mjs`
-// -> tab-times.json) as named metrics, each checked against a sanity range, its spread over repeats, and compared with the
+// -> tab-times.json, (T1569) `scenarios/cond-open.mjs` -> cond-open.json) as named metrics, each checked against a sanity range, its spread over repeats, and compared with the
 // last release's. Owner 2026-12-11: "10% everywhere ... need to make sure our speeds actually make sense too".
 //
 //   - a metric is { id, label, unit, better: 'lower'|'higher', samples, value (the median), spread, min, max }
@@ -37,10 +37,10 @@ function metric(id, label, unit, better, samples, [min, max], floor = 0) {
 }
 
 /**
- * The metrics of one bench run. `speed`: speed.json; `tabs`: tab-times.json's rows (or null when it did not run).
- * Every range is in the metric's unit; frame ranges use the device's refresh (`speed.device.refreshHz`, else 60).
+ * The metrics of one bench run. `speed`: speed.json; `tabs`: tab-times.json's rows; `cond`: cond-open.json's rows (each null
+ * when it did not run). Every range is in the metric's unit; frame ranges use the device's refresh (`speed.device.refreshHz`, else 60).
  */
-export function metricsOf(speed, tabs) {
+export function metricsOf(speed, tabs, cond = null) {
   const out = [];
   const hz = Number(speed?.device?.refreshHz) > 0 ? Number(speed.device.refreshHz) : 60;
   const frameFloor = Math.round((1000 / hz) * 0.9 * 10) / 10;           // 10 % under one refresh: timer jitter, no more
@@ -66,6 +66,19 @@ export function metricsOf(speed, tabs) {
     if (first.length) out.push(metric('tab.runs.first.stall', 'Run timing tab, first open: the longest screen hold', 'ms', 'lower', first.map(worst), [0, 10_000], 50));
     if (first.length) out.push(metric('tab.runs.first.colours', 'Run timing tab, first open: tap to colours drawn', 'ms', 'lower', first.map((r) => r.askedToSaid), [1, 20_000]));
     if (warm.length) out.push(metric('tab.runs.warm.stall', 'Run timing tab, warm: the longest screen hold', 'ms', 'lower', warm.map(worst), [0, 10_000], 50));
+  }
+  if (cond) {
+    // (T1569, owner 2026-12-14: "when clicking on stelream to open conditions it is super slow") a stream tapped on the Conditions
+    // map to its reading and chart drawn, per water: its first open on the process, then the warm ones. A tap that never drew is
+    // NaN: nonsense, never left out
+    const cases = [...new Set(cond.map((r) => r.case))].sort();
+    for (const c of cases) {
+      const rows = cond.filter((r) => r.case === c);
+      const drawn = (r) => (typeof r.drawn === 'number' ? r.drawn : NaN);
+      const first = rows.filter((r) => r.tap === 1), warm = rows.filter((r) => r.tap > 1);
+      if (first.length) out.push(metric(`cond.${c}.first`, `Conditions from a map tap, ${c}, first open: tap to reading and chart drawn`, 'ms', 'lower', first.map(drawn), [1, 60_000]));
+      if (warm.length) out.push(metric(`cond.${c}.warm`, `Conditions from a map tap, ${c}, warm: tap to reading and chart drawn`, 'ms', 'lower', warm.map(drawn), [1, 60_000]));
+    }
   }
   return out;
 }
@@ -135,6 +148,6 @@ export function report(run, metrics, previous, margin = MARGIN) {
     ...(nonsense.length ? ['## Numbers that make no sense', '', ...nonsense.map((n) => `- \`${n.id}\`: ${n.why}`), ''] : []),
     '| metric | median | runs | spread | before | change | verdict |', '|---|---|---|---|---|---|---|', ...rows, '',
     'Spread is (max - min) / median over the runs; a metric whose spread is wider than the margin gets no verdict. ' +
-    'Bench: `node app/tools/testbed/run.mjs tab-times speed` (T1524).', ''].join('\n');
+    'Bench: `node app/tools/testbed/run.mjs tab-times speed cond-open` (T1524, T1569).', ''].join('\n');
   return { json, md, slower, missing, nonsense };
 }

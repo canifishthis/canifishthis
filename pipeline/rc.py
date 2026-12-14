@@ -181,7 +181,8 @@ def speed_cmds(tag: str, dry: bool) -> tuple[list[str], list[str]]:
     app/dist/rc/<tag>/speed, then the report on it, attached to the tag's GitHub release (`--dry-run`: said, not sent)."""
     out = f"app/dist/rc/{tag}/speed"
     bench = ["bash", "scripts/heavy.sh", f"speed-{tag}", "30", "--", "bash", "app/tools/testbed/session.sh", "--build",
-             "--max-min", "100", "--", "node", "app/tools/testbed/run.mjs", "tab-times", "speed", "--no-r2", "--out", out]
+             "--max-min", "100", "--", "node", "app/tools/testbed/run.mjs", "tab-times", "speed",
+             "cond-open", "--no-r2", "--out", out]   # (T1569) the Conditions open from a map tap
     rep = ["node", "app/tools/testbed/speed-report.mjs", "--run", out, "--tag", tag, "--publish", *(["--dry-run"] if dry else [])]
     return bench, rep
 

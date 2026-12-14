@@ -289,6 +289,8 @@ def test_speed_step_benches_this_build_then_attaches_the_report_to_the_rc_tag(re
     bench, rep = rc.speed_cmds("v0.12.0-rc.2", False)
     assert bench[:3] == ["bash", "scripts/heavy.sh", "speed-v0.12.0-rc.2"] and bench[-2:] == ["--out", "app/dist/rc/v0.12.0-rc.2/speed"]
     assert rep[-3:] == ["--tag", "v0.12.0-rc.2", "--publish"]
+    # (T1569) the Conditions open from a map tap is benched with the rest (the report reads its cond-open.json)
+    assert bench[bench.index("app/tools/testbed/run.mjs") + 1:bench.index("--no-r2")] == ["tab-times", "speed", "cond-open"]
     assert "--dry-run" in rc.speed_cmds("v0.12.0-rc.2", True)[1]
     with pytest.raises(rc.Stop, match=r"stopped at speed: the bench failed \(exit 3\).*The builds are out: push now: git push "
                                       r"origin release/0\.12\.0 .*versionCode commit.*make rc FROM=speed"):
