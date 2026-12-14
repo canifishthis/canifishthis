@@ -39,30 +39,32 @@ export const pausedMap = {
         await ctx.until(held, { ms: 60_000, what: 'the paused map card (map-paused) on the Map tab' });
         return `before ${JSON.stringify(before.step ?? before)}; set ${JSON.stringify(set.stepIs ?? set)}; read ${JSON.stringify(read.step ?? read)}`;
       });
-      for (const mode of ['light', 'dark']) {
-        await ctx.step(`${mode}: Map tab, Facts mini map, water Map view`, async () => {
+      for (const [mode, scale] of [['light', 1], ['dark', 1], ['light', 1.3], ['dark', 1.3]]) {
+        await ctx.step(`${mode}, text ${scale}: Map tab, Facts mini map, water Map view`, async () => {
+          d.sh(`settings put system font_scale ${scale}`);   // (T1565) the card at normal and large text
           night(mode === 'dark'); await d.sleep(5000);
           await closeWaters(ctx); await toMap(ctx);
           await ctx.until(held, { ms: 30_000, what: 'map-paused on the Map tab' });
-          const a = shot(`map-tab-${mode}`);
+          const sfx = scale === 1 ? mode : `${mode}-t${scale}`;
+          const a = shot(`map-tab-${sfx}`);
           await openWater(ctx, { q: Q, row: ROW, view: 'info' });
           await ctx.until(held, { ms: 30_000, what: 'map-paused in the Facts mini map' });
           await d.sleep(2000);
-          const b = shot(`facts-${mode}`);
+          const b = shot(`facts-${sfx}`);
           let c = 'no map view';
           if (ctx.hasId('water-view-map')) {
             ctx.flow('tap-id', { ID: 'water-view-map' }); await d.sleep(3000);
             await ctx.until(held, { ms: 30_000, what: 'map-paused in the water Map view' });
-            c = shot(`water-map-${mode}`);
+            c = shot(`water-map-${sfx}`);
           }
           return [a, b, c].join(', ');
         });
       }
     } finally {
       await ctx.step('staging step back to 0, app relaunched, the map back on', async () => {
-        night(false);
-        const set = await guard(0);
+        const set = await guard(0);   // first: a dead device must never strand the staging step at 3 (T1565)
         const read = await guard();
+        try { night(false); d.sh('settings put system font_scale 1'); } catch { /* the device is gone: the step is already back */ }
         if (read.step !== 0 && read.step !== undefined) throw new Error(`the step reads ${JSON.stringify(read)} after setting 0`);
         await closeWaters(ctx);
         await coldStart(ctx, { ms: 150_000 });

@@ -140,7 +140,7 @@ export async function toMap(ctx) {
 export async function closeWaters(ctx) {
   let closed = 0;
   for (let i = 0; i < 3; i++) {
-    ctx.device.sh('uiautomator dump /sdcard/tb-cw.xml >/dev/null 2>&1');
+    try { ctx.device.sh('uiautomator dump /sdcard/tb-cw.xml >/dev/null 2>&1'); } catch { /* (T1565) a screen that never goes idle refuses the dump: read the last good one */ }
     if (!ctx.device.sh('cat /sdcard/tb-cw.xml').includes('resource-id="water-close"')) return closed;
     ctx.flow('tap-id', { ID: 'water-close' }); closed++; await ctx.device.sleep(1500);
   }
