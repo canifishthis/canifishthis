@@ -43,3 +43,41 @@ proof3 (#899): 5/6 PASS; step 2 saw "Mamquam River is saved 100% · 22.6 MB" at 
 
 ## 2026-12-14 01:11 — rc.3 cut coordination (relayed by the T1563 chat, owner picks 12-14 01:1x)
 (1) T1566 trout drift does NOT block the internal rc. (2) `make rc` (staging + Play internal + TestFlight internal; prod his) once #900, #898, #899, #894 and T1564 have ALL merged; whichever chat sees the last merge runs it and TELLS the other chat first (never twice). (3) #900 waits for a passing iPhone run. Matches the owner's own C3 prompt step 4. C3 cleaned: wt-t1565-proof, wt-t1565-t1565, wt-t1386-t1386-proof removed (all in main).
+
+## HANDOVER (chat C3 → chat C4), 2026-12-14 01:15 MST — the current state; everything above is history
+Owner: "hand over to a new chat now". Proof pictures are NOT committed (owner 12-13: "we dont need proof pictures");
+proofs are cited in words. AGENTS 18/34c/34d/W69; ui lanes as `ui` type with model passed (Sonnet).
+Jobs this chat queued die if chat C3 is closed. FIRST: `scripts/heavy.sh --status`; requeue what is gone:
+- #899 T1549 window, PR head f876b989e (review fixes a/b/c done, check RC 0, Sonnet review DONE = the one round).
+  Proof owed: t1549-proof on Seymour (Wi-Fi; never reuse Mamquam/Cheakamus/Capilano/Alouette/Cowichan on 5580: their
+  tiles are cached, the save ends at once). proof3 (Mamquam) passed 5/6: only the moving-bar step failed, by cache.
+    cd ~/dev/personal/wt-t1549-t1549-window && T1549_Q='Seymour' T1549_ROW='.*Seymour River.*' HEAVY_LOCK=$HOME/.claude/heavy-job.lock scripts/heavy.sh t1549-proof6 30 -- bash app/tools/testbed/session.sh --allow-stale 'APK built from this commit in t1549-proof2' --max-min 60 -- node app/tools/testbed/run.mjs t1549-proof --no-r2 --out $PWD/out/p6c3 > out/p6c3.log 2>&1
+  PASS → `scripts/before_pr.sh --enqueue` in that worktree (no pictures). Maestro flakes at step 1 are common: retry.
+- #894 T1549 service (DIRTY: rebase after #899 merges). FACTS: service15 proved the hold (after Home + swipe: process
+  alive, FGS "Downloading Cheakamus River 35%", then "is saved" with the app closed). Emulator speed shaping hits MOBILE
+  only, so the scenario now downloads on cellular hsdpa (486917208). Owed: one clean corridor-service run incl. the
+  notifications-REFUSED part (service18 said "refused: no foreground service": probably too fast, UNPROVEN):
+    cd ~/dev/personal/wt-t1549-t1549-service && CORRIDOR_Q='Pitt' CORRIDOR_ROW='.*Pitt River.*' CORRIDOR_Q2='Chilliwack' CORRIDOR_ROW2='.*Chilliwack River.*' HEAVY_LOCK=$HOME/.claude/heavy-job.lock scripts/heavy.sh t1549-service19 30 -- bash app/tools/testbed/session.sh --allow-stale 'only the test-bed scenario changed since the logging build' --max-min 70 -- node app/tools/testbed/run.mjs corridor-service --no-r2 --out $PWD/out/s19 > out/s19.log 2>&1
+  Diagnostics: out/s19/T1549-service-diag-*.txt (CorridorDL lines, isForeground). If refused truly has no FGS, that
+  is a code bug (startForeground with notifications denied must still run). Then: rebase on main after #899, add
+  saver.failed() → `failure: message` (Corridor.failure from #899) + saver test (create rejects "DISK_FULL"), check,
+  ONE Sonnet review (W69: store answers), enqueue. Before the PR merges, drop the Kotlin CorridorDL debug logging or
+  keep it at Log.d (decide; it is from abc963acc). Open point for the owner: no "Waiting for Wi-Fi" shade notice.
+- T1564: owner picked D (rail under the Layers button). Lane built it on ~/dev/personal/wt-t1564, branch
+  feat/T1564-rail-clear-of-credits (stacked on #899), head f3b7c8c31 + an uncommitted edit to
+  app/tools/testbed/lib/rail-under-layers.mjs; its Pixel proof t1564-proof was on lock 4 at 01:02. Owed: finish the
+  proof (Pixel n1_pixel_b/5584/lock 4: rail under Layers, "i" visible, tap each), iPhone proof (n1_iphone_mapbox, one
+  iOS job machine-wide), CHECK_RC via heavy.sh, ticket pick line ticked; after #899 merges rebase onto main, open the PR,
+  enqueue (no second review: not sensitive).
+- T1565 DONE: #895 merged 23:20; proof t1565-proof2 PASS 6/6, staging map step read 0 after (00:54). Mark the ticket
+  DONE in a docs PR. LESSON: paused-map sets STAGING step 3 for ~12 min for every device; run it alone.
+- rc.3 CUT (owner picks relayed by the T1563 chat, 12-14 01:1x; matches the owner's C3 prompt): `make rc` (staging +
+  Play internal + TestFlight internal; prod is his) once #900, #898, #899, #894 and T1564 are ALL merged. Whichever chat
+  sees the last merge runs it, TELLING the other chat first (never twice). T1566 does not block; #900 waits for a
+  passing iPhone run. Also: T1478 deploy + smoke-staging; release notes; owner phone-check list = C2 page's list +
+  T1565 + T1564; owner non-phone steps (T1467 Play verdict, T1518 prod feeds deploy, T1477 Search Console after prod,
+  T1386 Play Data safety "Device or other IDs: required", Play FGS dataSync declaration from
+  tickets/T1549-files/play-fgs-declaration.md). Runbook docs/runbooks/release-by-hand.md; pipeline/rc.py docstring.
+- Peer chat: "T1563 and batch B proofs" (SendMessage by that name). It shares 5580: it now uses lock 1 only.
+- Cleanup when merged: worktrees wt-t1549-t1549-window, wt-t1549-t1549-service, wt-t1564; ~/dev/personal/t1564-pictures;
+  this chat's notes worktree /private/tmp/claude-502/s/986891768088/scratchpad/notes.
