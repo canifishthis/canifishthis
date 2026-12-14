@@ -182,7 +182,7 @@ export function keepOf(inp: RegsInputs, env: KeepEnv): KeepVM {
   const whereNot = whereNotOf(settled);
   const order = keepOrder({ strip: !!strip, inherited: !!inherited, banner: !!banner, caveats, rows,
     otherFish: !!otherFish, possession: !!possession, whereNot: !!whereNot, ...(trout ? { trout: true } : {}) });
-  // (T1563) the Salmon head's stamp lines: the licence answer's own sentence for the group, from the stored rows frame
+  // (T1563) the Salmon head's stamp lines: the licence answer's own sentence for the group, from the stored display frame
   const salmonStamps = salmonStampsOf(inp);
   return { order, strip, inherited, banner, groups, plainRows, otherFish, otherFishKey: otherFishKeyOf(otherFish, inp), caveats,
            possession, whereNot, outside: null, trout, ...(foldFrom ? { troutFrom: foldFrom } : {}),

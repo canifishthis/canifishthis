@@ -36,7 +36,7 @@ describe("the trout table: a row with a stamp says it under the row", () => {
   const [month, day] = c.day.split("-").map(Number) as [number, number];
   const vm = troutOf({ trout: c.frame, rules: { has: () => true }, frames: { rows: { rows: { length: 1e6 } } } } as unknown as RegsInputs, { month, day }, { month, day }) as TroutVM;
   const first = vm.boxes[0]!.rows[0]!;
-  const stamped: TroutVM = { ...vm, boxes: [{ ...vm.boxes[0]!, rows: [{ ...first, stamps: [ST] }, ...vm.boxes[0]!.rows.slice(1)] }, ...vm.boxes.slice(1)] };
+  const stamped: TroutVM = { ...vm, boxes: [{ ...vm.boxes[0]!, rows: [{ ...first, stamps: [stampLine(ST)] }, ...vm.boxes[0]!.rows.slice(1)] }, ...vm.boxes.slice(1)] };
   it("the sub-line is under that row alone", () => {
     render(<TroutCard t={stamped} sources={TEST_TROUT_SOURCES} palette={LIGHT} actions={actions} />);
     const line = screen.getByTestId(`stamp:${first.key}`);

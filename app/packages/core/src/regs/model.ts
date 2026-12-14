@@ -11,7 +11,7 @@ import type { SheetKey } from "./sheetKey";
 import type { RegsInputs } from "./inputs";
 import type { Weekday } from "../calendar.generated";
 import type { KeepEnv } from "./keep";
-import type { BookBox, FishSheet, Stamp, Together, YearBar } from "../answers.generated";
+import type { BookBox, FishSheet, Together, YearBar } from "../answers.generated";
 import type { ClassBadgeVM } from "./classBadge";
 
 export type { Weekday } from "../calendar.generated";
@@ -96,7 +96,7 @@ export interface KeepVM {
    *  rows carried down to their tributaries ("Bella Coola River’s rule for its tributaries", sheets/trout.ts `troutFrom`).
    *  Kept beside the table, never in it: the table's words are Python's (T810). Absent: none, or only some rows. */
   readonly troutFrom?: string;
-  /** (T1563) the licence documents the whole Salmon group needs (`RowsValue.salmon_stamps`), as lines "You need <stamp ›> <when>"
+  /** (T1563) the licence documents the whole Salmon group needs (the display frame's `salmon_stamps`), as lines "You need <stamp ›> <when>"
    *  for the Salmon card's head; absent: none (a tidal water, or a release before T1563) */
   readonly salmonStamps?: readonly Line[];
 }
@@ -117,9 +117,9 @@ export interface TroutBandVM { readonly from: number; readonly to: number; reado
 export interface TroutRowVM {
   readonly key: string; readonly fish: string; readonly name: string; readonly origin: "hatchery" | "wild" | null;
   readonly label: string | null; readonly split: boolean; readonly tag: string | null; readonly sub: string | null; readonly lines: readonly string[]; readonly quiet: readonly string[];
-  /** (T1563) the licence documents this row's fish need, each said under the first row that has it ("You need <stamp ›> <when>",
-   *  `tree.ts` `stampLine`); a stamp an earlier row of the table already said is left out. [] where none */
-  readonly stamps: readonly Stamp[];
+  /** (T1563) the licence documents this row's fish need, as lines "You need <stamp ›> <when>" (`tree.ts` `stampLine`), each said
+   *  under the first row that has it; a stamp an earlier row of the table already said is left out. [] where none */
+  readonly stamps: readonly Line[];
   readonly src: readonly number[]; readonly sheet: FishSheet; readonly coming: readonly string[]; readonly date: string | null;
   readonly a11y: string;
 }

@@ -18,7 +18,7 @@
  */
 import { useState } from "react";
 import { PixelRatio, View, useWindowDimensions } from "react-native";
-import { OPEN, TROUT_NAV, WORDS, stampLine, type TabSourcesVM, type TroutBoxVM, type TroutRowVM, type TroutVM } from "@app/core";
+import { OPEN, TROUT_NAV, WORDS, type TabSourcesVM, type TroutBoxVM, type TroutRowVM, type TroutVM } from "@app/core";
 import { Text } from "../Text";
 import { TYPE } from "../type";
 import { GUTTER, type Palette } from "../theme";
@@ -41,7 +41,7 @@ const WORDS_AT = 74;
 function rowOf(r: TroutRowVM, actions: KeepActions, images: FishImages | undefined, palette: Palette): KeepRowVM {
   return {
     // (T1563) the stamps the row's fish need, under the row in the White sturgeon sub-line's look (core said each once per table)
-    ...(r.stamps.length ? { extra: <StampLines lines={r.stamps.map(stampLine)} palette={palette} actions={actions} inset={WORDS_AT} testID={`stamp:${r.key}`} /> } : {}),
+    ...(r.stamps.length ? { extra: <StampLines lines={r.stamps} palette={palette} actions={actions} inset={WORDS_AT} testID={`stamp:${r.key}`} /> } : {}),
     key: r.key, name: r.name, label: r.label, tag: r.tag, sub: r.sub, lines: r.lines, quiet: r.quiet, date: r.date, origin: r.origin, a11y: r.a11y,
     pic: { source: images?.[r.fish]?.[0]?.thumb, more: TROUT_NAV.MORE, label: WORDS.LOOKS_LIKE(r.name), testID: `pic:${r.key}`,
            onPress: () => actions.onSheet(OPEN.troutLooks(r.key)) },

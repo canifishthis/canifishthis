@@ -24,6 +24,7 @@ import { reportFailure } from "../failure";
 import type { RegsInputs } from "./inputs";
 import type { Day, TroutBandVM, TroutBoxVM, TroutRefusedVM, TroutRowVM, TroutVM } from "./model";
 import { dayPhrase } from "./strip";
+import { stampLine } from "./tree";
 import { TROUT_NAV } from "./words";
 
 /** The top line's one day slot (contract Q-D2). */
@@ -251,8 +252,9 @@ export function troutOf(inp: RegsInputs, day: Day, today: Day): TroutVM | TroutR
     const rows = x.rows.map((r, i): TroutRowVM => {
       const at = (y: TroutBandVM) => y.from <= i && i <= y.to;
       const by = bands.find(at) ?? null, nest = inner.find(at) ?? null, date = d?.row[`${b}:${i}`] ?? null;
-      const stamps: readonly Stamp[] = (r.stamps ?? []).filter((s) => !said.has(s.doc));
-      for (const s of stamps) said.add(s.doc);
+      const fresh: readonly Stamp[] = (r.stamps ?? []).filter((s) => !said.has(s.doc));
+      for (const s of fresh) said.add(s.doc);
+      const stamps = fresh.map(stampLine);
       return {
         key: r.key, fish: r.fish, name: r.name, origin: r.origin, label: r.label, split: r.split, tag: r.tag ?? null, sub: r.sub,
         lines: r.lines, quiet: r.quiet, stamps, src: r.src, sheet: r.sheet, coming: d?.sheet[r.key] ?? [], date,
