@@ -112,3 +112,26 @@ owner checks on his phone).
   + heading "Count only used ones". Lane building picker filter + fold count, then before_pr --enqueue (approved).
 - Left: T1549 (waits T1545, chat A, no PR yet); then cut rc.3 (staging + Play internal + TestFlight internal, notes,
   phone-check list incl. T1516, T1560, T1561, T1549).
+
+## HANDOVER (chat C → chat C2), 2026-12-13 ~17:50
+Done and merged: #880 sweep, #881 T1549 answers, #882 T1477+T1478, #883 T1516, #884/#886 T1560, #885 T1474 (code;
+data rebuild after rc.3 is the owner's), #888 T1562 (later), #889 T1561 (one Flow|Level|Change strip drives headline,
+map pins, box + picker filter; squash title still says "proposal" but the content is the final A). In the queue: #891
+T1561 used-only list ("N GAUGES USED FOR THIS ESTIMATE" lists only voting gauges; not-reporting stay in their sub-fold)
+— confirm it merges (make why-red PR=891 if red).
+Owner asks still open from this chat: none (all answered and recorded in the tickets' ## Owner).
+Next, in order:
+1. T1549 (download stays in the save window with a progress bar): starts ONLY after chat A's T1545 merges (no code PR
+   yet; branch feat/T1545-pick-tap-card, wt-t1545 — do not touch). Scope + owner answers in tickets/T1549-*.md and
+   tickets/T1549-files/research.md: Android foreground service + notification (keeps going if notification permission
+   refused), iPhone resumes on open with one plain line, bell inbox shows progress, free-space bar, 750-pack limit, bar
+   look as 34d options. ui lane (Sonnet). Proof on n1_pixel_mapbox + n1_iphone_mapbox (reinstall only, one iOS job),
+   one Sonnet review, enqueue. Claude writes the Play foreground-service (dataSync) declaration words; owner files it.
+2. Cut rc.3: staging (incl. T1478 deploy + smoke-staging), Play internal, TestFlight internal. Release notes + owner
+   phone-check list: T1373 T1423 T1485 T1486 T1487 T1494 T1495 T1496 T1499 T1512 T1513 T1514 T1536 T1548 T1553 T1554
+   T1558 + T1516 T1560 T1561 T1549. Non-phone owner steps: T1467 Play verdict, T1518 prod feeds deploy, T1386 privacy
+   page signing, T1477 Search Console after prod. Claude owes device pictures/proof for 39 tickets on rc.3.
+3. After rc.3 (owner): data rebuild with T1474 (fast-fail; scripts/heavy.sh atlas 25 -- python -m pipeline build
+   --atlas; build_parity), which also brings per-member connection facts (T1560 note) and T1446/T1447.
+Scratch worktrees to remove when done: /private/tmp/claude-502/s/397606588321/scratchpad/{t1549own,t1560,t1562};
+~/dev/personal/wt-t1474.
