@@ -31,13 +31,10 @@ import { useCorridorSave } from "../corridors/useCorridorSave";
 import { PICK_SAVE } from "../corridors/pickWait";
 import { reachBox, useReachGroup } from "@app/ui/reachMap";
 import { useReachLine } from "./useReachLine";
-import { useTestbedFlag, useTestbedPick } from "../testbedFlag";
+import { useTestbedFlag } from "../testbedFlag";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
-import { MAP_GEOMETRY, smallKeyBottom } from "@app/map";
-import { RAIL_BELOW } from "../MapRail";
-import { MIN_HIT } from "../regs/hit";
-import { MAP_EDGE, SPACE, type Palette } from "../theme";
+import { SPACE, type Palette } from "../theme";
 import { useCoachTarget } from "../CoachMarks";
 import { useBarFloor } from "./useBarFloor";
 import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
@@ -187,15 +184,16 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
     ? { item: item ?? dv.regs.item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, box: dv.wholeBounds,
         selected: dv.selected, partBox: dv.partBox, lowBox: dv.lowBox, upBox: dv.upBox, mouth: dv.mouthAt, at: map.at, ...(item === null ? { tight: true } : {}) } : null, [dv, item, kept, map.at]);
   const save = useCorridorSave(corridorWater, palette);
-  // (T1564, proposal, removed with the owner's pick) where the download rail stands against the credits "i": today | A over the credits row | B credits row ends before it | C the other foot corner | D under the Layers button
-  const railPlace = useTestbedPick("railPlace", "today");
   // (T1545) a phone's unnamed reach: its own line, read as the save window reads it, drawn lit and framed (the web reads none)
   const reachLine = useReachLine(item === null && !!dv && !kept, dv?.fitKey ?? "", map.at, dv?.selected ?? [], dv?.wholeBounds ?? null);
   const held = useHeldStep() !== null;   // (T1537) a held map has no download button
 
   const mapPane = (
       <View style={split ? { flex: 1, minWidth: 0, minHeight: 0 } : { flex: 1 }}>
-        <MapScreen palette={palette} {...map} onDrawn={onDrawn} compact cornerButton={railPlace === "B"}
+        <MapScreen palette={palette} {...map} onDrawn={onDrawn} compact
+                   // (T1502, T1564 pick D) the satellite's own place: a download button in the map's right column, under Layers (and under
+                   // the locate button where it shows), so the credits "i" keeps the bottom-right corner alone
+                   railBelow={dv && !held && !save.panel && save.rail ? save.rail : undefined}
                    // (T1411) while a satellite corridor's stretch is chosen, the whole water is lit under it
                    highlight={save.lit ?? dv?.selected ?? []}
                    // (T1411, pick A) and the stretch is drawn on the river, its two rings dragged along it
@@ -240,13 +238,6 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
                      if (vm && (vm.selected.includes(sid) || vm.water.includes(sid))) act({ type: "section", sid });
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
                    }} />
-        {/* (T1502) the satellite's own place: a download button in the rail (the whole-water button is gone, T1497) */}
-        {dv && !held && !save.panel && save.rail && (
-          <View style={{ position: "absolute",
-                        ...(railPlace === "D" ? { top: (map.insetTop ?? 0) + RAIL_BELOW + MIN_HIT + MAP_GEOMETRY.cornerGap }
-                          : { bottom: railPlace === "A" || railPlace === "C" ? smallKeyBottom() : MAP_EDGE }),
-                        ...(railPlace === "C" ? { left: MAP_EDGE } : { right: MAP_EDGE }) }}>{save.rail}</View>
-        )}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}
         {!kept && vm?.pop && <MarkPop vm={vm} palette={palette} act={act} />}
       </View>

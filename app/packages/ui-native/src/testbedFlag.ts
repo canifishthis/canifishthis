@@ -11,7 +11,6 @@ import { Linking } from "react-native";
 export const onTestbed = (): boolean => !!(globalThis as { __panProbe?: boolean }).__panProbe;
 const on = onTestbed;
 const flags = new Map<string, boolean>();
-const picks = new Map<string, string>();
 const subs = new Set<() => void>();
 let listening = false;
 
@@ -31,8 +30,6 @@ export function useTestbedFlag(name: string, dflt: boolean): boolean {
         const n = q.get("name");
         if (!n) return;
         flags.set(n, q.get("on") === "1");
-        const v = q.get("v");
-        if (v !== null) picks.set(n, v);
         console.log(`[flag] ${JSON.stringify({ name: n, on: flags.get(n) })}`);
         for (const s of subs) s();
       });
@@ -42,10 +39,4 @@ export function useTestbedFlag(name: string, dflt: boolean): boolean {
     return () => { subs.delete(s); };
   }, []);
   return flags.get(name) ?? dflt;
-}
-
-/** (T1564) A TEST-BED PICK among whole options (`...flag?name=<name>&on=1&v=<option>`): the option's name, `dflt` until a link sets it. */
-export function useTestbedPick(name: string, dflt: string): string {
-  useTestbedFlag(name, false);
-  return picks.get(name) ?? dflt;
 }

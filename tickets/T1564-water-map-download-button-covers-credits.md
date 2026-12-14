@@ -1,10 +1,10 @@
 # T1564 — Water page Map tab: the download button covers the credits "i"
 
-Status: OPEN — rc.3 (owner 2026-12-13); 34d options after T1549 merges, then build the pick before the cut
+Status: IN PROGRESS — built, proof pending — rc.3 (owner 2026-12-13); owner picked D (under Layers) 2026-12-14; stacked on #899 (T1549)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1564 | Water page Map tab: the download button covers the credits "i" | OPEN | — | move the rail clear of the credits row; 2-3 placements as pictures (AGENTS 34d); proof on Pixel + iPhone |
+| T1564 | Water page Map tab: the download button covers the credits "i" | IN PROGRESS | — | proof on Pixel + iPhone (owner picked D, under Layers); then the PR after #899 merges |
 
 Source: owner 2026-12-13 (rc.3 chat C prompt): "the Map tab's download button covers the "i" credits button (named
 waters too)". Seen first in the T1545 phone run 2026-12-13T20-50-23, shot 9 (unnamed stream). That run's folder is gone with
@@ -35,5 +35,5 @@ on Pixel and iPhone. Severity: polish (the licence words must stay reachable). S
 
 ## Owner
 - [x] 2026-12-13 — Fix in rc.3 or later? (rc.3 options first / rc.3 smallest move / wait for 0.12.2) → "rc.3, options first (Recommended)" (2026-12-13).
-- [ ] 2026-12-13 — Pick the placement from the pictures (after T1549 merges).
+- [x] 2026-12-13 — Pick the placement from the pictures (after T1549 merges). → "D: under Layers (Recommended)" (2026-12-14)
   - 2026-12-13 23:40 — options Today/A/B/C shown; owner: "maybe under layer button instead?" → D (under Layers) built and shown next to A.

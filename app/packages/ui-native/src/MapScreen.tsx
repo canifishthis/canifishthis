@@ -27,7 +27,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
                             onLayers, onLongPress, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onMoved, onMapPoint,
                             highlight, veil, inSeason, marker, pins, status, standing, lakes, salmon, method, issue, halves, runs, gauges, onVisible, onDepthFine, onError,
                             fit, basemap, onImageryError, corridors, stretch, litLine, info, lockTo, creditsWindow, water, waterLine, selection, focus, near, marks, onPressMark, spots,
-                            insetTop = 0, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, corner, cornerButton, me = null, developer, onDrawn, lookKey, onLookDrawn, compact = false }: {
+                            insetTop = 0, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, corner, cornerButton, railBelow, me = null, developer, onDrawn, lookKey, onLookDrawn, compact = false }: {
   at: TileEndpoints; palette: Palette; theme: string; view: string;
   /** (T1537) a small map (the water page's Map view): while the map is held it says only "paused" (`PausedMap` `compact`) */
   compact?: boolean;
@@ -99,6 +99,8 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   corner?: ReactNode;
   /** (T1464) the screen's own 44 px button stands at the map's right foot (the water Map view's ⤢): the credit words end before it (MapProps.cornerButton) */
   cornerButton?: boolean;
+  /** (T1564) a button that stands in the rail's column under its last card (the water Map view's satellite download) */
+  railBelow?: ReactNode;
   onError?: (e: Error) => void;
   /** Send the camera to a chosen water — see MapProps.fit. */
   fit?: MapProps["fit"];
@@ -194,7 +196,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
         right, under MapLibre's zoom stack (`MapRail`). Layers alone since T48: Spots is a bottom-bar tab again.
       */}
       {/* (T1537) a held map has no Layers or locate to press */}
-      {!held && !creditsWindow && <MapRail palette={palette} me={me} onLayers={onLayers} top={insetTop} />}
+      {!held && !creditsWindow && <MapRail palette={palette} me={me} onLayers={onLayers} top={insetTop} below={railBelow} />}
     </View>
   );
 }
