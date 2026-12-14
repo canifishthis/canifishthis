@@ -12,9 +12,11 @@ import { SAVE_SIZE_LINE } from './app-words.mjs';
 
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../../..');
 export const RAW_DIR = process.env.STORE_PHONE_RAW ?? path.join(REPO, 'docs/app-integration/store/graphics/raw-phone');
-/** the saved spot's place: Cultus Lake at Lindell Beach (the add page's "At my location" picks the water there reliably; the Vedder's narrow channel took no pick, 2026-12-07) */
-export const SPOT_AT = { lon: -121.9870, lat: 49.0535 };
-export const SPOT_TITLE = 'Lindell Beach';
+/** the saved spot's place (T1567, owner 2026-12-14 "lower mainland is cheesey"): Cowichan Lake off Youbou, near its north shore so the
+ *  parking picked north-east of it is on land (a lake: "At my location" picks a lake reliably; the Vedder's narrow channel took no pick, 2026-12-07) */
+export const SPOT_AT = { lon: -124.195, lat: 48.858 };
+export const SPOT_TITLE = 'Youbou';
+export const SPOT_WATER = 'Cowichan Lake';
 
 /** (T1567) the printed credit words are DRAWN in the picture: since T1497 they are bare words with a paper halo, no card (the 1-px
  * border this used to look for is gone). Inside the row's box, >= 30 % of the sample columns hold an ink pixel (the letters) AND
@@ -105,52 +107,63 @@ async function ground(h, k) {
   h.flow('tap-text', { TEXT: 'Done' }); await wait(h, 1500);
 }
 /** (T1567) the Vedder at Vedder Crossing, close enough for the satellite picture to read as a river */
-const VEDDER_CLOSE = { lon: -121.965, lat: 49.098, zoom: 13.2 };
-const FRASER_VALLEY = { lon: -121.95, lat: 49.35, zoom: 9 };
+// (T1567, owner 2026-12-14: Skeena, Nass or Vancouver Island, not the Lower Mainland) the cameras
+const TERRACE_CLOSE = { lon: -128.585, lat: 54.512, zoom: 12.6 };   // the Skeena at Terrace, Ferry Island: the satellite frame
+const SKEENA = { lon: -128.55, lat: 54.6, zoom: 8.6 };              // the Skeena valley round Terrace: the rules map, salmon, search
+const SKEENA_SPLIT = { lon: -128.75, lat: 54.45, zoom: 9.2 };       // the lower Skeena: its sections
+const SOUTH_ISLAND = { lon: -123.85, lat: 48.82, zoom: 8.6 };       // south Vancouver Island: the Change map
 
+/** the saved spot, made once through the add page (with its parking) when the Spots list does not have it */
+async function ensureSpot(h) {
+  if (h.d.screenText().some((w) => w === SPOT_TITLE)) return;
+  await h.addSpot(SPOT_TITLE); await wait(h, 3000); h.flow('tab', { TAB: 'Spots' }); await wait(h, 2500);
+}
 /** scene name -> what it does; each ends in `capture` */
 export const SCENES = {
-  '01-map': async (h) => { await h.toMap(); await streets(h); await h.camera(FRASER_VALLEY); await wait(h, 10000); return capture(h, '01-map', { map: true }); },
-  '06-search': async (h) => { await h.toMap(); await h.camera(FRASER_VALLEY); await wait(h, 6000);
-    h.flow('search', { Q: 'Vedder' }); await wait(h, 4000); h.flow('hide-keyboard'); await wait(h, 1500); return capture(h, '06-search', { map: 'covered' }); },
-  '18-regs-trout': async (h) => { await h.openWater('Vedder River', 'regs'); await wait(h, 4000);
+  '01-map': async (h) => { await h.toMap(); await streets(h); await h.camera(SKEENA); await wait(h, 10000); return capture(h, '01-map', { map: true }); },
+  '06-search': async (h) => { await h.toMap(); await h.camera(SKEENA); await wait(h, 6000);
+    h.flow('search', { Q: 'Cowichan' }); await wait(h, 4000); h.flow('hide-keyboard'); await wait(h, 1500); return capture(h, '06-search', { map: 'covered' }); },
+  '18-regs-trout': async (h) => { await h.openWater('Cowichan River', 'regs'); await wait(h, 4000);
     h.flow('tap-text', { TEXT: 'Keep' }); await wait(h, 2500);
     h.flow('scroll-to', { TEXT: 'Species and limits' }); h.flow('nudge-up'); await wait(h, 1500); return capture(h, '18-regs-trout', { map: false }); },
   // 21 Conditions: a river's chart with the forecast, and the Conditions map (the day tiles at its foot)
-  '11-cond-chart': async (h) => { await h.openWater('Coquitlam River', 'conditions'); await wait(h, 9000);
+  '11-cond-chart': async (h) => { await h.openWater('Cowichan River', 'conditions'); await wait(h, 9000);
     h.flow('scroll-to-id', { ID: 'chart-legend' }); await wait(h, 2000); return capture(h, '11-cond-chart', { map: false }); },
   '12-cond-change': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'Conditions' }); await wait(h, 3000);
-    await h.camera({ lon: -122.77, lat: 49.27, zoom: 9.5 }); await wait(h, 6000);   // the map's chips: Flow | Level | Temp | Change
+    await h.camera(SOUTH_ISLAND); await wait(h, 6000);   // the map's chips: Flow | Level | Temp | Change
     h.flow('tap-text', { TEXT: 'Change' }); await wait(h, 7000); return capture(h, '12-cond-change', { map: true }); },
   // 16 a river split into sections: the map framed on it, then one section's rules
-  '14-split-map': async (h) => { await h.openWater('Chilliwack River', 'regs'); await wait(h, 3000); await h.closeWater();
-    await h.camera({ lon: -121.85, lat: 49.2, zoom: 9.7 }); await wait(h, 9000); return capture(h, '14-split-map', { map: true }); },
+  '14-split-map': async (h) => { await h.openWater('Skeena River', 'regs'); await wait(h, 3000); await h.closeWater();
+    await h.camera(SKEENA_SPLIT); await wait(h, 9000); return capture(h, '14-split-map', { map: true }); },
   // (T1567, owner 2026-12-14 "An open section") the first section, stepping up the river, that is not closed all year
   '15-split-rules': async (h) => {
     for (let steps = 0; steps <= 4; steps++) {
-      await h.openWater('Chilliwack River', 'map'); await wait(h, 6000);
+      await h.openWater('Skeena River', 'map'); await wait(h, 6000);
       for (let i = 0; i < steps; i++) { h.flow('tap-id', { ID: 'water-map-step-up' }); await wait(h, 2500); }
       h.flow('tap-id', { ID: 'water-map-regs' }); await wait(h, 4000);
       h.flow('scroll-to-id', { ID: 'keep-strip' }); await wait(h, 1500);
       if (!h.d.screenText().some((w) => /^Closed all year$/.test(w))) return capture(h, '15-split-rules', { map: false });
       await h.closeWater();
     }
-    throw new Error('15-split-rules: every Chilliwack section tried (5) is closed all year');
+    throw new Error('15-split-rules: every Skeena section tried (5) is closed all year');
   },
   // 22 salmon: the map in Salmon mode, and the Facts tab (the runs)
-  '04-salmon': async (h) => { await h.toMap(); h.flow('tap-text', { TEXT: 'Salmon' }); await h.camera(FRASER_VALLEY); await wait(h, 9000); return capture(h, '04-salmon', { map: true }); },
+  '04-salmon': async (h) => { await h.toMap(); h.flow('tap-text', { TEXT: 'Salmon' }); await h.camera(SKEENA); await wait(h, 9000); return capture(h, '04-salmon', { map: true }); },
   '05-runs': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'Facts' }); await wait(h, 5000); return capture(h, '05-runs', { map: true }); },
   // 23 offline: a saved spot (made through the add page at Cultus Lake, 4 stars) and the Help page
   '07-saved-spot': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'Spots' }); await wait(h, 2500);
-    if (!h.d.screenText().some((w) => /Lindell Beach/.test(w))) { await h.addSpot(SPOT_TITLE); await wait(h, 3000); h.flow('tab', { TAB: 'Spots' }); await wait(h, 2500); }
-    h.flow('tap-text', { TEXT: SPOT_TITLE }); await wait(h, 7000); return capture(h, '07-saved-spot', { map: false }); },
+    await ensureSpot(h); h.flow('tap-text', { TEXT: `^${SPOT_TITLE}$` }); await wait(h, 7000); return capture(h, '07-saved-spot', { map: false }); },
+  // (T1567, owner 2026-12-14 "a spot with a parking location (shown on map then the spot info (with next few days) on bottom") the spot's Map
+  '07-spot-map': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'Spots' }); await wait(h, 2500);
+    await ensureSpot(h); h.flow('tap-text', { TEXT: `^${SPOT_TITLE}$` }); await wait(h, 5000);
+    h.flow('tap-id', { ID: 'spot-map' }); await wait(h, 9000); return capture(h, '07-spot-map', { map: true }); },
   '20-help': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'More' }); await wait(h, 2000);
     h.flow('scroll-to', { TEXT: 'Help' }); h.flow('tap-text', { TEXT: 'Help' }); await wait(h, 3000);
     // (T1567) scroll-to stops with the heading at the screen's foot: three nudges bring the section up to the middle
     h.flow('scroll-to', { TEXT: '.*Offline and updates.*' }); for (let i = 0; i < 3; i++) h.flow('nudge-up'); await wait(h, 1500);
     return capture(h, '20-help', { map: false }); },
   // (T1567, owner 2026-12-14 "Satellite + offline save") the satellite map on the Vedder, then its save window downloading
-  '24-satellite': async (h) => { await h.toMap(); await ground(h, 'satellite'); await h.camera(VEDDER_CLOSE); await wait(h, 12000);
+  '24-satellite': async (h) => { await h.toMap(); await ground(h, 'satellite'); await h.camera(TERRACE_CLOSE); await wait(h, 12000);
     return capture(h, '24-satellite', { map: true }); },
   '25-offline-save': async (h) => {
     await h.toMap(); await ground(h, 'satellite');                                // as corridor-save: Satellite on before the river
