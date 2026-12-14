@@ -10,6 +10,10 @@ import { coldStart } from './common.mjs';
 
 const DATE = process.env.T1563_DATE ?? '2027-01-15';
 const SCALE = process.env.T1563_SCALE ?? '1.0';
+// (owner 2026-12-14 A) the Salmon head says its stamp only on a day some salmon may be kept: Vedder salmon is closed on the
+// default day (opens Jul 1), so the line must be ABSENT; T1563_SALMON_LINE=present for an open day (e.g. 2027-08-15).
+const SALMON_LINE = (process.env.T1563_SALMON_LINE ?? 'absent') === 'present';
+const salmonLineOk = (seen) => (seen === SALMON_LINE ? null : `the Salmon head stamp sub-line is ${seen ? '' : 'not '}on the screen; expected ${SALMON_LINE ? 'present' : 'absent'}`);
 const HOST = process.env.T1563_HOST ?? 'staging.canifishthis.ca';
 const WATERS = [
   { id: 'vedder', q: 'Vedder River', regs: 'gnis:3062' },
@@ -72,7 +76,7 @@ export const t1563Stamps = {
         if (!has(/^You need Steelhead/)) throw new Error('the steelhead stamp sub-line is not on the screen');
         await openFold(/^Salmon(?!.*DFO)/, /^Chinook/, 'the Salmon fold');
         await bring(/^Chinook/); out.push(shot('salmon-head'));
-        if (!has(/^You need Conservation Surcharge Stamp for salmon/)) throw new Error('the Salmon head stamp sub-line is not on the screen');
+        { const bad = salmonLineOk(has(/^You need Conservation Surcharge Stamp for salmon/)); if (bad) throw new Error(bad); }
         if (!(await bring(/^White sturgeon/))) throw new Error('the white sturgeon row never came');
         out.push(shot('sturgeon'));
         return out.join(', ');

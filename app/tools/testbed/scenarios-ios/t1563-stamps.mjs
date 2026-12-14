@@ -7,6 +7,10 @@ import path from 'node:path';
 import { runYaml } from '../lib/ios-flow.mjs';
 
 const DATE = process.env.T1563_DATE ?? '2027-01-15';
+// (owner 2026-12-14 A) the Salmon head says its stamp only on a day some salmon may be kept: Vedder salmon is closed on the
+// default day (opens Jul 1), so the line must be ABSENT; T1563_SALMON_LINE=present for an open day (e.g. 2027-08-15).
+const SALMON_LINE = (process.env.T1563_SALMON_LINE ?? 'absent') === 'present';
+const salmonLineOk = (seen) => (seen === SALMON_LINE ? null : `the Salmon head stamp sub-line is ${seen ? '' : 'not '}on the screen; expected ${SALMON_LINE ? 'present' : 'absent'}`);
 const SIZES = (process.env.T1563_SIZES ?? 'large,extra-extra-extra-large').split(',');
 const NAME = { large: '1.0', 'extra-extra-extra-large': '1.3' };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -76,7 +80,7 @@ export const t1563StampsIos = {
           if (!has(/^You need Steelhead/)) throw new Error('the steelhead stamp sub-line is not on the screen');
           out.push(await shot(size, 'vedder-trout'));
           await fold(/^Salmon(?!.*DFO)/, /^Chinook/, 'the Salmon fold');
-          if (!has(/^You need Conservation Surcharge Stamp for salmon/)) throw new Error('the Salmon head stamp sub-line is not on the screen');
+          { const bad = salmonLineOk(has(/^You need Conservation Surcharge Stamp for salmon/)); if (bad) throw new Error(bad); }
           out.push(await shot(size, 'vedder-salmon'));
           return out.join(', ');
         });
