@@ -41,14 +41,14 @@ function placed() {
 }
 /** the rest of the pane (the panel's own word: its reading and chart) */
 function Rest({ ready }: { ready: boolean }) { usePaneReady(ready); return null; }
-function Host({ open, ready }: { open: boolean; ready: boolean }) {
+function Host({ open, ready, map = true }: { open: boolean; ready: boolean; map?: boolean }) {
   const pane = usePaneHold(open, true);
   return (
     <>
       <Text testID="state">{pane.holding ? "held" : "shown"}</Text>
       {open && <PaneReadyContext.Provider value={pane.hold}>
         <Rest ready={ready} />
-        <MiniMap at={{ atlas: "a", basemap: "b" }} palette={LIGHT} theme="light" camera={{ lon: -121.9, lat: 49.3, zoom: 10 }} />
+        {map && <MiniMap at={{ atlas: "a", basemap: "b" }} palette={LIGHT} theme="light" camera={{ lon: -121.9, lat: 49.3, zoom: 10 }} />}
       </PaneReadyContext.Provider>}
     </>
   );
@@ -75,6 +75,17 @@ describe("(T1569) a held pane waits only for a map on its first screen", () => {
     await settle();
     expect(state()).toBe("held");
     act(() => { drawn?.(); });
+    await settle();
+    expect(state()).toBe("shown");
+  });
+
+  it("the map mounted in the very commit the rest says it is in (the route map comes with the panel's answer): still let go", async () => {
+    placed(); top = WIN.height + 40;
+    const r = render(<Host open={false} ready={false} map={false} />);
+    r.rerender(<Host open ready={false} map={false} />);
+    await settle();
+    expect(state()).toBe("held");
+    r.rerender(<Host open ready map />);
     await settle();
     expect(state()).toBe("shown");
   });

@@ -125,7 +125,9 @@ export function usePaneHold(open: boolean, overMap: boolean, holdMs = PANE_HOLD_
         const mine = gen;
         let open = true;
         const done = () => { if (!open || mine !== gen) return; open = false; soft.delete(done); waiting -= 1; seq += 1; check(); };
-        if (skip) soft.set(done, { skip, asked: false });
+        // (T1569) a skippable part that arrives in the very commit the last other part said it is in (the route map mounts with
+        // the panel's answer) moved `seq` past that check: it asks for its own, or it would wait for its draw after all
+        if (skip) { soft.set(done, { skip, asked: false }); check(); }
         return done;
       },
     };
