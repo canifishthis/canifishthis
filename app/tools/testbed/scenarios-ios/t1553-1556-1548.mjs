@@ -12,6 +12,10 @@ const Q = process.env.CORRIDOR_Q ?? 'Mamquam';
 const LINE = process.env.CORRIDOR_ROW ?? '.*Mamquam River.*';
 const ON = (process.env.CORRIDOR_AT ?? '-122.926884,49.702973').split(',').map(Number);
 const RIVER = (process.env.RIVER_AT ?? '-121.654,49.0985').split(',').map(Number);
+// T1556: the gauge 08MH103 (Chilliwack River above Slesse Creek, a realtime station) at the middle of the map, so its dot sits at the
+// map's centre (GAUGE_XY defaults to the centre in iOS points; a picture says if the tap missed).
+const GAUGE = (process.env.GAUGE_AT ?? '-121.663,49.1017').split(',').map(Number);
+const GZ = Number(process.env.GAUGE_Z ?? 13);
 
 export const t15531556Ios = {
   id: 't1553-1556-1548-ios',
@@ -32,9 +36,9 @@ export const t15531556Ios = {
     });
     if (on('gauge')) await ctx.step('T1556: Conditions dots, then the tap (GAUGE_XY) recorded', async () => {
       ctx.flow('tap-point', { POINT: '32%,92%' }); await d.sleep(3000);
-      cam(RIVER[0], RIVER[1], 11); await d.sleep(10000);
+      cam(GAUGE[0], GAUGE[1], GZ); await d.sleep(10000);
       shot('T1556-ios-conditions-dots');
-      const xy = process.env.GAUGE_XY;
+      const xy = process.env.GAUGE_XY ?? '201,320';
       if (!xy) return 'no GAUGE_XY: dots only';
       const out = path.join(ctx.dir, 'T1556-ios-gauge-tap.mp4');
       const rec = spawn(d.SIMCTL, ['io', d.udid(), 'recordVideo', '--codec=h264', '--force', out], { stdio: 'ignore' });

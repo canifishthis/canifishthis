@@ -60,7 +60,8 @@ export const laneARegsIos = {
     const bring = async (re, n = 14) => {
       for (let i = 0; i < n && !has(re); i++) { ctx.swipe([200, 700], [200, 250], 500); await d.sleep(700); }
       if (!has(re)) throw new Error(`${re} never came on the screen`);
-      ctx.swipe([200, 500], [200, 420], 300); await d.sleep(700);
+      // the found line sits under the sticky header: drag the page DOWN so the fish name above it shows too
+      ctx.swipe([200, 380], [200, 620], 400); await d.sleep(900);
     };
     const open = async () => {
       // the Mac is loaded: a slow screen is tried again, from the map
@@ -86,9 +87,13 @@ export const laneARegsIos = {
             await open();
             const out = [];
             if (look === 'C' && WHAT.includes('hatch')) {
-              ctx.flow('tap-text', { TEXT: 'Trout and char.*' }); await d.sleep(1800);
-              await bring(/How to tell a hatchery fish/);
-              out.push(await shot(`hatch-${sc}`));
+              // the trout fold is only in season: on a date with no "Trout and char" fold the hatchery step is skipped, said, and the
+              // sturgeon line (any date) is still shot
+              try {
+                ctx.flow('tap-text', { TEXT: 'Trout and char.*' }); await d.sleep(1800);
+                await bring(/How to tell a hatchery fish/);
+                out.push(await shot(`hatch-${sc}`));
+              } catch (e) { ctx.finding(`hatch step skipped (no Trout and char fold on this date): ${String(e.message).slice(0, 90)}`); await shot(`nohatch-${sc}`); }
             }
             if (WHAT.includes('stamp')) {
               await bring(/You need White Sturgeon Conservation Licence/, 20);
