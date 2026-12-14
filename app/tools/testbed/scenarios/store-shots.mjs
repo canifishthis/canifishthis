@@ -3,7 +3,7 @@
 //   scripts/heavy.sh … -- bash app/tools/testbed/session.sh -- node app/tools/testbed/run.mjs store-shots --no-r2
 import { addAtMine, saveSpot } from './spots.mjs';
 import { coldStart, toMap, openWater, closeWaters } from './common.mjs';
-import { find, look } from '../lib/screen.mjs';
+import { find, look, tap } from '../lib/screen.mjs';
 import { SCENES, SPOT_AT } from '../lib/store-shots.mjs';
 
 export const storeShots = {
@@ -16,6 +16,7 @@ export const storeShots = {
       closeWater: async () => closeWaters(ctx),
       addSpot: async (title) => { d.geo(SPOT_AT.lon, SPOT_AT.lat); await addAtMine(ctx, { title, day: 'Yesterday' }); ctx.flow('tap-id', { ID: 'add-star-4' }); await saveSpot(ctx); },
       openWater: (q, view) => openWater(ctx, { q, row: 'Stream · .*', view }),
+      unfoldCredits: async () => { const n = find(await look(d), 'resource-id="map-credits-fold"'); if (n) { tap(d, n); await d.sleep(900); } },
       creditsBox: async () => { const n = find(await look(d), 'resource-id="map-credits-line"'); return n ? n.box : null; } };
     const want = process.env.STORE_SCENES?.split(',');
     // the status bar in demo mode (12:00, full battery and bars), as the store pictures have it; put back at the end

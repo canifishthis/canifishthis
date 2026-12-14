@@ -65,10 +65,13 @@ export async function capture(h, scene, { map }) {
   if (!MAP_KINDS.includes(map)) throw new Error(`${scene}: say whether it is a map frame (map: true, false or 'covered'), not ${JSON.stringify(map)}`);
   fs.mkdirSync(RAW_DIR, { recursive: true });
   const file = path.join(RAW_DIR, phoneName(h.kind, scene));
+  // (T1567) since T1497 the credit words fold into an "i" 5 s after the map opens (CREDITS_FOLD_MS) and every scene waits longer
+  // than that: a map frame presses the "i" first, then reads the row and takes the picture inside those 5 s
+  if (map === true) await h.unfoldCredits?.();
+  let band = await h.creditsBox();
   h.d.screenshot(file);
   const img = readPng(file), [W, H] = RAW_SIZE[h.kind];
   if (img.w !== W || img.h !== H) throw new Error(`${scene}: the ${h.kind} capture is ${img.w}x${img.h}, the store set needs ${W}x${H}`);
-  let band = await h.creditsBox();
   // the node is in the screen reader's tree even when a sheet or the keyboard covers it: the card must be DRAWN in the picture
   if (band && !borderDrawn(img, band)) band = null;
   let credits = null;
