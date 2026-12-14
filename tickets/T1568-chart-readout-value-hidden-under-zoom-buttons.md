@@ -1,10 +1,10 @@
 # T1568 — Conditions chart: the read-out's value is hidden under the zoom buttons
 
-Status: OPEN — owner 2026-12-14 (phone, Pixel, rc.3 build), for the rc.3 rebuild
+Status: IN REVIEW — built (option A, owner pick 2026-12-14); owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1568 | Conditions chart read-out value hidden under the zoom buttons | OPEN | — | ui lane: options (34d), owner picks, both engines |
+| T1568 | Conditions chart read-out value hidden under the zoom buttons | IN REVIEW | fix/T1568-chart-readout | rc.3 build: owner looks at the chart read-out on his Pixel |
 
 Source: owner 2026-12-14, screenshot of Chehalis River, Conditions, "72 h + forecast", bar dragged to 2026-12-16 22:00:
 "Cant see number here. It is cut off..." The read-out line above the chart shows "m³/s  2026-12-16 at 22:00 PT ·" and the
@@ -18,3 +18,4 @@ do not share a row (or the read-out wraps). Check the sticky header does not cov
 
 ## Owner
 - [x] 2026-12-14 — picked A (read-out on its own row; pinned head = back, tabs, name; access chip and parts line scroll away, reversing T1358's pinned tags). Decision: docs/OWNER-RULINGS.md, "The Conditions chart read-out and the pinned head".
+- [ ] 2026-12-14 — on the next rc build, open a water's Conditions chart, drag the bar to a forecast day: the value reads whole on its own row
