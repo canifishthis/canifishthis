@@ -8,8 +8,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 export async function railUnderLayers(ctx, { nodes, tap, label }) {
   const d = ctx.device;
   const until = (f, what, ms = 30_000) => ctx.until(f, { ms, what });
-  await until(() => d.hasId('satellite-home-rail'), 'the download button (satellite-home-rail)', 60_000);
-  await until(() => d.hasId('map-credits-fold'), 'the folded "i" (map-credits-fold)', 40_000);
+  await until(() => ctx.hasId('satellite-home-rail'), 'the download button (satellite-home-rail)', 60_000);
+  await until(() => ctx.hasId('map-credits-fold'), 'the folded "i" (map-credits-fold)', 40_000);
   await d.sleep(1500);
   const ns = await nodes();
   const byId = (id) => ns.find((n) => n.id === id);
@@ -26,16 +26,16 @@ export async function railUnderLayers(ctx, { nodes, tap, label }) {
   if (R.y1 > F.y0) throw new Error(`${label}: the download button meets the "i" (${notes.join('; ')})`);
   // tap each, assert what opens
   tap('satellite-home-rail');
-  await until(() => d.hasId('satellite-home'), 'the save window (satellite-home) after a tap on the button');
+  await until(() => ctx.hasId('satellite-home'), 'the save window (satellite-home) after a tap on the button');
   tap('satellite-home-close');
-  await until(() => !d.hasId('satellite-home'), 'the save window put away');
+  await until(() => !ctx.hasId('satellite-home'), 'the save window put away');
   await d.sleep(1500);
-  if (!d.hasId('map-credits-fold')) await until(() => d.hasId('map-credits-fold'), 'the "i" again', 20_000);
+  if (!ctx.hasId('map-credits-fold')) await until(() => ctx.hasId('map-credits-fold'), 'the "i" again', 20_000);
   tap('map-credits-fold');
-  await until(() => d.hasId('map-credits-line'), 'the credit words after a tap on the "i"');
+  await until(() => ctx.hasId('map-credits-line'), 'the credit words after a tap on the "i"');
   tap('map-credits-line');
-  await until(() => d.hasId('map-credits-card'), 'the credits card after a tap on the words');
+  await until(() => ctx.hasId('map-credits-card'), 'the credits card after a tap on the words');
   tap('map-credits-close');
-  await until(() => !d.hasId('map-credits-card'), 'the credits card put away');
+  await until(() => !ctx.hasId('map-credits-card'), 'the credits card put away');
   return `${label}: gap ${gap}; ${notes.join('; ')}; rail opens the window, "i" opens the words and the card`;
 }
