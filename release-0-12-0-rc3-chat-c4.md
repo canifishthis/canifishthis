@@ -42,3 +42,9 @@ for sensitive changes. Peer: "T1563 and batch B proofs".
   CorridorDL decision: keep, as Log.d (diag reads them; no assertion does; only water name + percent). Do in the rebase.
 - t1564-proof4: named water PASS (gap 27 px under Layers, edges level, clear of the i; rail opens window; i → words →
   card). Unnamed step pending.
+- 01:41 service19 done rc=0 (all PASS). C3's jobs all ended; told C3 it may close.
+- 01:39 t1564-proof4 PASS 3/3 (named + unnamed). Fix 2ee248f22 pushed. Ticket Proof section written (uncommitted until
+  the check ends). t1564-check (pnpm -C app check via heavy, out/check.log, CHECK_RC=) running on pool slot 2;
+  t1564-ios1 queued on lock 2 (--build, out/ios1(.log)):
+    cd ~/dev/personal/wt-t1564 && HEAVY_LOCK=$HOME/.claude/heavy-job-2.lock scripts/heavy.sh t1564-ios1 30 -- bash app/tools/testbed/session-ios.sh --build --max-min 40 -- node app/tools/testbed/run-ios.mjs t1564-proof-ios --out $PWD/out/ios1 > out/ios1.log 2>&1
+  T1563 chat wants iOS after mine (t1563-ios4): MESSAGE THEM when ios1 ends.
