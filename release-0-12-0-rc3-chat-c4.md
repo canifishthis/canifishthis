@@ -111,3 +111,9 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
   (out/ moved to scratchpad/t1564-out). service20 running (start PASS). #894: rebase onto main AFTER s20 ends, then
   push --force-with-lease + enqueue. Told T1563 chat; agreed: whoever sees the last merge tells the other; I run make rc
   unless they say they will.
+- 02:40 service20 (#894, build with review fixes, Harrison/Stave) PASS 5/5 incl. refused. #902 (T1564) MERGED.
+  #894 rebased twice (after #899, after #902: scenario list), T1549 ticket: proofs in words, IN REVIEW, open owner line
+  (Wi-Fi wait notice; default none), title shortened (93 max), ENQUEUED ~02:50 at a11cea2a2.
+- Cleanup done: worktrees wt-t1549-t1549-window, wt-t1564, wt-t1565-done removed; ~/dev/personal/t1564-pictures deleted.
+  Left: wt-t1549-t1549-service (after #894 merges); outputs in scratchpad/t1549-*-out, t1564-out (throwaway).
+- WAITING: #894 (queue), #900 (T1563 chat: ios4 running; they enqueue on PASS and message me). Then: make rc.
