@@ -1,17 +1,22 @@
 /**
  * (T1506: `shell/factsWindow.ts`) A CARD'S MAP SLOT THAT IS A WINDOW: puts its ask (`FactsWindowSpec` without the place)
  * in the store once it is laid out, with its top edge in the window, and takes it away when it unmounts. `ask` null (no store, no
- * lake box yet, the wide split): nothing is asked and the card draws its own map as before. Returns the slot's ref and `onLayout`.
+ * lake box yet, the wide split, a held map): nothing is asked and the card draws its own map as before. Returns the slot's ref and `onLayout`.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
 import type { View } from "react-native";
 import { openProbe } from "@app/data";
+import { useHeldStep } from "../heldMap";
 import type { FactsWindowSpec, FactsWindowStore } from "./factsWindow";
 
 export type FactsWindowAsk = Omit<FactsWindowSpec, "windowY" | "height">;
 
-export function useFactsWindowSlot(store: FactsWindowStore | null, ask: FactsWindowAsk | null, height: number):
+export function useFactsWindowSlot(store: FactsWindowStore | null, askWanted: FactsWindowAsk | null, height: number):
     { ref: RefObject<ComponentRef<typeof View> | null>; onLayout: () => void; on: boolean } {
+  // (T1565) a held map (T1386: the paused card stands where the map would be) is never a window: the browse map's full card would
+  // be cut by the Facts content over it. The card then draws its own small map, whose paused card is the compact one that fits it.
+  const held = useHeldStep() !== null;
+  const ask = held ? null : askWanted;
   const ref = useRef<ComponentRef<typeof View>>(null);
   const [y, setY] = useState<number | null>(null);
   const onLayout = useCallback(() => { ref.current?.measureInWindow((_x, wy) => setY(Math.round(wy))); }, []);

@@ -1,10 +1,10 @@
 # T1552 — "How to tell hatchery" sits next to the boxed "Hatchery only"
 
-Status: OPEN — 0.12.1
+Status: IN REVIEW — owner: see ## Owner (look at the hatchery link beside its box on rc.3); merged #873
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1552 | The "How to tell hatchery ›" link moves from above the table to beside the boxed "Hatchery only" it explains | OPEN | feat/T1550-T1552-regs-content | built (TroutCard + KeepBox `aside`: beside the label at 1280, wraps under it at 360 and 320 / text 1.3); phone shots are the web engine at phone width; native emulator/simulator not run; owner check |
+| T1552 | The "How to tell hatchery ›" link moves from above the table to beside the boxed "Hatchery only" it explains | IN REVIEW | 6a686de78 | owner: look on rc.3 |
 
 Source: owner 2026-12-13 ~02:50 UTC (rc.2, internal), verbatim: "also the "How to tell hatchery fish" text link should be next
 to the boxed in "Hatchery Onlky" I think where it is now is a bit weird above the table".

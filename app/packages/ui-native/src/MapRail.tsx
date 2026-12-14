@@ -8,9 +8,10 @@
  * chip, on a phone, where the map has none (T1212). An icon alone is a guess, so every button says its name aloud; the words are `@app/core` `MAP_RAIL`.
  */
 import { MAP_RAIL, MY_LOCATION, ZOOM_BUTTONS_WORDS } from "@app/core";
-import { requestMapZoom } from "@app/map";
+import { MAP_GEOMETRY, requestMapZoom } from "@app/map";
 import { useContext, useEffect, useRef } from "react";
 import { Platform, View, type HostInstance } from "react-native";
+import type { ReactNode } from "react";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { Icon } from "./icons";
@@ -45,7 +46,21 @@ export const RAIL_BELOW_ZOOM = 84;
 export const RAIL_RIGHT = MAP_EDGE;
 export const RAIL_RIGHT_ZOOM = 10;
 
-export function MapRail({ palette, onLayers, top = 0, me }: {
+/**
+ * (T1564) WHERE THE RAIL'S BOXES STAND, dp from the map's top, for the phone's column of `n` one-button cards (a card's own 1 px frame,
+ * its 1 px hairlines): the cards, then `below` (a 44 px button under the last card, `cornerGap` apart). The credits "i" stands at the
+ * foot, so these never meet it on a map taller than `top` + the stack.
+ */
+export function railBoxes(top: number, n: number): { cards: { top: number; bottom: number }; below: { top: number; bottom: number } } {
+  const cardTop = top + RAIL_BELOW;
+  const cardBottom = cardTop + 2 + n * SIZE + Math.max(n - 1, 0);
+  const belowTop = cardBottom + MAP_GEOMETRY.cornerGap;
+  return { cards: { top: cardTop, bottom: cardBottom }, below: { top: belowTop, bottom: belowTop + SIZE } };
+}
+
+export function MapRail({ palette, onLayers, top = 0, me, below }: {
+  /** (T1564) a node that stands last in the column, under the cards: the column's own gap, whatever stands above it */
+  below?: ReactNode;
   palette: Palette;
   /** (T48) the bottom edge of the bar over the map (the search field), in px: the rail starts `RAIL_BELOW` under it */
   top?: number;
@@ -86,7 +101,7 @@ export function MapRail({ palette, onLayers, top = 0, me }: {
     <View ref={column} testID="map-rail-column" pointerEvents="box-none"
           onLayout={(e) => tellTop?.("rail", Math.ceil(e.nativeEvent.layout.y + e.nativeEvent.layout.height))}
           style={{ position: "absolute", right: underZoom ? RAIL_RIGHT_ZOOM : RAIL_RIGHT, top: top + (underZoom ? RAIL_BELOW_ZOOM : RAIL_BELOW),
-                   alignItems: "flex-end", gap: 8 }}>
+                   alignItems: "flex-end", gap: MAP_GEOMETRY.cornerGap }}>
     {zoomOn && (
       <View testID="map-rail-zoom" accessibilityRole="toolbar" accessibilityLabel={ZOOM_BUTTONS_WORDS.label}
             style={{ backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box,
@@ -118,6 +133,7 @@ export function MapRail({ palette, onLayers, top = 0, me }: {
         </Pressable>
       ))}
     </View>}
+    {below}
     {me?.offered && !me.on && !me.busy && !me.notice && (
       // (T982) the open's location ask was dismissed or refused: one line, a card, a tap asks again (refused for good, it says how)
       <Pressable testID="my-location-offer" onPress={me.press} accessibilityRole="button" accessibilityLabel={MY_LOCATION.offer}

@@ -55,6 +55,8 @@ export { ReportLink, WaterReportLink } from "./menu/ReportLink";
 export * from "./theme";
 export { preloadParts } from "./part";
 export { openLinkShown, setLinkFailedSink } from "./openLink";
+export { setCorridorService } from "./corridors/corridorService";
+export type { DownloadService, ServiceNotice } from "./corridors/corridorService";
 export { platformLine } from "./platformLine";
 // (T319) the store-shots web build draws the phone's Spots and Help lines
 export { drawPhoneScreensOnWeb } from "./storeShots";

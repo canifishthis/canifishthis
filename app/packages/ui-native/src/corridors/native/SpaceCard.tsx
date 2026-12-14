@@ -1,9 +1,10 @@
 /**
- * (T1505, T1503; owner 2026-12-10: "it should show how much memory is left and how much this will take up / if you can fit
- * it") THE SAVE WINDOW'S SPACE CARD: this save's size and whether it fits, the phone's free space as a bar (this save's share
- * of it, said under the bar), and the satellite space used as a bar with both figures. The words are core's
- * (`corridorFit`); it decides nothing.
+ * (T1505, T1503, T1549; owner pick A, 2026-12-13: "whole storage") THE SAVE WINDOW'S SPACE CARD: the phone's whole storage as
+ * one bar (used, this save marked, free) with a three-row key, then Mapbox's own limit (750 tile packs) as a bar with this
+ * save marked, and a warning when it is nearly full. When the save does not fit, the reason is said first (Download stays
+ * off). Draws `corridorSpaceVM` and `corridorFit`; decides nothing.
  */
+import { spaceCardLines, type CorridorSpaceVM } from "@app/core/corridor-download";
 import type { CorridorFit } from "@app/core/corridor-save";
 import { View } from "react-native";
 import { Card } from "../../Card";
@@ -11,33 +12,44 @@ import { Icon } from "../../icons";
 import { Text } from "../../Text";
 import { TYPE } from "../../type";
 import { SPACE, type Palette } from "../../theme";
-import { Meter } from "./Meter";
+import { MarkBar } from "./Meter";
 
-export function SpaceCard({ fit, palette }: { fit: CorridorFit; palette: Palette }) {
+export function SpaceCard({ vm, fit, palette }: { vm: CorridorSpaceVM; fit: CorridorFit; palette: Palette }) {
+  const k = vm.keys;
+  const lines = spaceCardLines(vm, fit);
+  const key = (colour: string, text: string, id: string) => text === "" ? null : (
+    <View key={id} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
+      <View style={{ width: SPACE.s3, height: SPACE.s3, backgroundColor: colour, borderWidth: 1, borderColor: palette.ink }} />
+      <Text testID={id} style={{ ...TYPE.small, color: palette.ink, flexShrink: 1 }}>{text}</Text>
+    </View>);
   return (
     <Card palette={palette} testID="corridor-save-space">
       <View style={{ gap: SPACE.s2 }}>
-        <View style={{ gap: SPACE.s1 }}>
-          {fit.thisSave && <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{fit.thisSave}</Text>}
-          {fit.line && (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
-              <Icon name={fit.fits ? "check" : "close"} colour={fit.fits ? palette.accent : palette.closed} size={16} />
-              <Text testID="corridor-save-fits" style={{ ...TYPE.small, flexShrink: 1, color: fit.fits ? palette.ink : palette.closed }}>{fit.line}</Text>
-            </View>
-          )}
-        </View>
-        {fit.phone && (
-          <View style={{ gap: SPACE.s1 }}>
-            {fit.phoneShare !== null && <Meter value={fit.phoneShare} palette={palette} testID="corridor-save-phone-bar" />}
-            <Text style={{ ...TYPE.small, color: palette.sub }}>{fit.phone}</Text>
-            {fit.phoneKey && <Text style={{ ...TYPE.small, color: palette.sub }}>{fit.phoneKey}</Text>}
+        {lines.refusal && (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
+            <Icon name="close" colour={palette.closed} size={16} />
+            <Text testID="corridor-save-fits" style={{ ...TYPE.small, flexShrink: 1, color: palette.closed }}>{lines.refusal}</Text>
           </View>
         )}
+        {vm.phone && k && <>
+          <MarkBar testID="corridor-space-phone" palette={palette}
+                   parts={[{ share: vm.phone.used, colour: palette.sub }, { share: vm.phone.save, colour: palette.accent, mark: true }]} />
+          <View style={{ gap: SPACE.s1 }}>
+            {key(palette.sub, k.used, "corridor-space-used")}{key(palette.accent, k.save, "corridor-space-save")}{key(palette.line, k.free, "corridor-space-free")}
+          </View>
+        </>}
         <View style={{ gap: SPACE.s1 }}>
-          <Meter value={fit.room.share} palette={palette} testID="corridor-save-room-bar" />
-          <Text style={{ ...TYPE.small, color: palette.sub }}>{fit.room.used}</Text>
-          <Text style={{ ...TYPE.small, color: palette.ink }}>{fit.room.near ?? fit.room.left}</Text>
+          <MarkBar testID="corridor-space-packs" palette={palette}
+                   parts={[{ share: vm.packs.before, colour: palette.sub }, { share: Math.max(0, vm.packs.after - vm.packs.before), colour: palette.accent, mark: true }]} />
+          <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.packs.line}</Text>
         </View>
+        {lines.warn && (
+          <View testID="corridor-space-near" style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, padding: SPACE.s2,
+                                                       borderWidth: 2, borderColor: palette.warning, backgroundColor: palette.card }}>
+            <Icon name="close" colour={palette.warning} size={20} />
+            <Text style={{ ...TYPE.small, color: palette.ink, flex: 1 }}>{lines.warn}</Text>
+          </View>
+        )}
       </View>
     </Card>
   );

@@ -44,6 +44,7 @@ import { EdgeBack } from "./EdgeBack";
 import { LayersSheet } from "./LayersSheet";
 import { reachPlace } from "@app/ui/reachMap";
 import { usePickSave } from "./corridors/usePickSave";
+import { useCorridorDownloads } from "./corridors/useCorridorDownloads";
 import { InSeasonNotice } from "./InSeasonNotice";
 import { DataUpdatePopup } from "./DataUpdatePopup";
 import { DaySheet } from "./regs/DaySheet";
@@ -380,6 +381,7 @@ export function Shell(p: ShellProps) {
     if (kind === "app") menu.show("changelog");
     else nav.toTab("more");
   }, [searching, go, nav, menu]);
+  const downloads = useCorridorDownloads();   // (T1549) the satellite downloads, in the bell
   const inbox = useInSeasonInbox(inSeason, p.inSeasonInbox ?? null, p.inSeasonSeen ?? null, inboxOpensWater, track, inboxOpensUpdate);
   // (T521) the DFO feed's rules on a water no curated binding knows: the bell's DFO section, counted with the rest
   const dfoNotice = useDfoNotice(p.salmonFeed);
@@ -863,7 +865,7 @@ export function Shell(p: ShellProps) {
       {/* (T230, T700) the bell's sheet: from the bell, and by itself once for an in-season notice not on the map yet */}
       {/* (`bellUp` above is this same expression: the popup's `bell`; spelled out here for tools/back-layers.test.ts) */}
       <InSeasonNotice open={(inbox.open && !firstRun.open && !guide.open && !guide.pending) || bellOpen} dfo={dfoNotice}
-                      inbox={inbox}
+                      inbox={inbox} downloads={downloads}
                       palette={palette} onClose={() => { setBellOpen(false); inbox.close(); }}
                       sync={{ failed: syncState.failed, checking: syncState.checking, onRetry: syncState.refresh }}
                       release={releaseVM ? { vm: releaseVM, onAction: onReleaseAction } : null}

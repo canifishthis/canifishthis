@@ -1,10 +1,10 @@
 # T1551 — The White Sturgeon licence line reads as part of Sturgeon; maybe the same for salmon and steelhead
 
-Status: IN PROGRESS — left (Claude): phone pictures of the sturgeon licence sub-line, on rc.3; the owner picked C, salmon and steelhead 'not now'; merged #866 #873
+Status: IN PROGRESS (wt-ios-proof-b) — left (Claude): the iPhone shot of the sturgeon sub-line with its fish name in view (web + Pixel proven); merged #866 #873; salmon and steelhead lines reopened by the owner as T1563
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1551 | The licence line under White sturgeon sits visibly under that fish (inset or tied to it); ask whether salmon and steelhead get their licence line the same way | IN PROGRESS | feat/T1550-T1552-regs-content | Claude: phone pictures of the sturgeon licence sub-line, on rc.3; the owner picked C, salmon and steelhead 'not now' |
+| T1551 | The licence line under White sturgeon sits visibly under that fish (inset or tied to it); ask whether salmon and steelhead get their licence line the same way | IN PROGRESS | 6a686de78 | proof: iPhone sturgeon sub-line; salmon/steelhead → T1563 |
 
 Source: owner 2026-12-13 ~02:50 UTC (rc.2, internal), verbatim: "the text under white sturgeon for the license should be maybe
 inset a little bit or just made to look like it is under sturgeon better. also similar we should have license text show up for

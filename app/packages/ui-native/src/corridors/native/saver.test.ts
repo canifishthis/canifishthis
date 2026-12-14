@@ -8,6 +8,7 @@ import { corridorShape, corridorStore, type Corridor } from "@app/core/corridors
 import { corridorRecord } from "@app/core/corridor-save";
 import type { CorridorPacks, PackStatus, PackWatch } from "@app/map/corridor-packs";
 import { corridorSaver } from "./saver";
+import type { DownloadService } from "../corridorService";
 
 const river = (id: string, over: Partial<Corridor> = {}): Corridor => ({
   id, item: `item-${id}`, name: `River ${id}`, detail: "standard", noun: "river", part: "whole", km: 15, state: "downloading",
@@ -16,7 +17,7 @@ const river = (id: string, over: Partial<Corridor> = {}): Corridor => ({
 /** `cancels`: the errors the engine sends per pause (iOS: two, its tile task's and its style pack task's, each later);
  *  `wifiOnly`: the setting as the saver is told it at the start (undefined: never told) */
 function engine(listed: { id: string; done: boolean; bytes: number; record: unknown }[] = [],
-                o: { cancels?: number; wifiOnly?: boolean | null; create?: Promise<void> } = {}) {
+                o: { cancels?: number; wifiOnly?: boolean | null; create?: Promise<void>; service?: boolean; serviceThrows?: boolean; slowStart?: boolean } = {}) {
   const calls: string[] = [];
   let w: PackWatch | null = null;
   const packs: CorridorPacks = {
@@ -35,11 +36,24 @@ function engine(listed: { id: string; done: boolean; bytes: number; record: unkn
   const net = { metered: () => metered, watchMetered: (f: (m: boolean) => void) => { on = f; return () => {}; } };
   const reports: string[] = [];
   const store = corridorStore([], (e) => reports.push(String(e)));
-  const saver = corridorSaver({ packs, store, net, report: (e) => reports.push((e as Error).message), tick: 50 });
+  /** (T1549) the foreground service, as a log of what it was told */
+  const svc: string[] = [];
+  const say = (what: string) => async () => { svc.push(what); if (o.serviceThrows) throw new Error("service is down"); };
+  const service: DownloadService = {
+    // slowStart: the native start takes a moment and is logged when it is done (what the service saw last)
+    start: async (n) => { if (o.slowStart) await new Promise((r) => setTimeout(r, 10));
+                          svc.push(`start ${n.title} | ${n.text} | ${n.percent}`); if (o.serviceThrows) throw new Error("service is down"); },
+    update: async (n) => { svc.push(`update ${n.title} | ${n.text} | ${n.percent}`); },
+    finish: async (n) => { svc.push(`finish ${n.title} | ${n.text}`); },
+    fail: async (n) => { svc.push(`fail ${n.title} | ${n.text}`); },
+    stop: say("stop"), askNotifications: say("ask"),
+  };
+  const saver = corridorSaver({ packs, store, net, report: (e) => reports.push((e as Error).message), tick: 50,
+                                ...(o.service ? { service: () => service } : {}) });
   if (o.wifiOnly !== undefined) saver.setWifiOnly(o.wifiOnly);
   const tick = (s: Partial<PackStatus> & { id: string }) =>
     w!.progress({ done: false, bytes: 0, progress: null, required: null, completed: null, ...s });
-  return { calls, store, saver, reports, tick, fail: (id: string, m: string) => w!.error(id, m),
+  return { calls, store, saver, reports, tick, svc, fail: (id: string, m: string) => w!.error(id, m),
            net: (m: boolean) => { metered = m; on?.(m); } };
 }
 
@@ -147,6 +161,23 @@ describe("(T1411 PR 2) a phone's corridor downloads", () => {
       ["corridor a (River a): the download failed: Tile pack limit exceeded"]]);
   });
 
+  it("(T1549) a failed save keeps the engine's words for the window (DISK_FULL), and a save again clears them", async () => {
+    const full = Promise.reject(new Error("DISK_FULL: no space left on the device"));
+    full.catch(() => {});
+    const e = engine([], { wifiOnly: false, create: full });
+    await e.saver.start();
+    await e.saver.save(river("a"));
+    const failure = () => e.store.get().corridors.map((c) => [c.id, c.state, c.failure ?? null]);
+    expect([failure(), e.reports]).toEqual([[["a", "failed", "DISK_FULL: no space left on the device"]],
+      ["corridor a (River a): the download failed: DISK_FULL: no space left on the device"]]);
+    const again = engine([], { wifiOnly: false, create: new Promise<void>(() => {}) });
+    again.store.put({ ...river("a"), state: "failed", failure: "DISK_FULL" });
+    await again.saver.start();
+    void again.saver.save(river("a", { failure: "DISK_FULL" }));
+    await flush();
+    expect(again.store.get().corridors.map((c) => [c.id, c.state, c.failure ?? null])).toEqual([["a", "downloading", null]]);
+  });
+
   it("(owner 2026-12-06) a part chosen again takes the old part's place once it is kept, never before; a failed one leaves it", async () => {
     const e = engine([{ id: "old", done: true, bytes: 5, record: corridorRecord(river("old")) }], { wifiOnly: false });
     await e.saver.start();
@@ -172,5 +203,117 @@ describe("(T1411 PR 2) a phone's corridor downloads", () => {
     await e.saver.start();
     await flush();
     expect([row(e).map((r) => r[0]), e.calls]).toEqual([["new"], ["remove old"]]);
+  });
+});
+
+describe("(T1549) the foreground service keeps a download going after the app is closed", () => {
+  const svcEngine = (listed: Parameters<typeof engine>[0] = [], o: Parameters<typeof engine>[1] = {}) =>
+    engine(listed, { wifiOnly: false, service: true, ...o });
+
+  it("a download asks for notices once, starts the service, shows its progress and says saved", async () => {
+    vi.useFakeTimers();
+    try {
+      const e = svcEngine();
+      await e.saver.start();
+      await e.saver.save(river("a"));
+      await vi.advanceTimersByTimeAsync(1);
+      expect(e.svc).toEqual(["ask", "start Downloading River a | 0% · 1 of 9 MB | 0"]);
+      e.tick({ id: "a", bytes: 3_570_000, progress: 0.42 });
+      await vi.advanceTimersByTimeAsync(50);
+      expect(e.svc.at(-1)).toBe("update Downloading River a | 42% · 4 of 9 MB | 42");
+      e.tick({ id: "a", done: true, bytes: 8_000_000, progress: 1 });
+      await vi.advanceTimersByTimeAsync(1);
+      expect(e.svc.slice(2)).toEqual(["update Downloading River a | 42% · 4 of 9 MB | 42",
+                                      "finish River a is saved | You can use the satellite map with no connection."]);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("a download the engine fails says it did not finish", async () => {
+    const e = svcEngine();
+    await e.saver.start();
+    await e.saver.save(river("a"));
+    e.fail("a", "no connection");
+    await flush();
+    expect(e.svc.at(-1)).toBe("fail The download did not finish | Open the app to try again.");
+    expect(e.svc.some((x) => x.startsWith("finish"))).toBe(false);
+  });
+
+  it("a Stop ends the service with no notice", async () => {
+    const e = svcEngine();
+    await e.saver.start();
+    await e.saver.save(river("a"));
+    await e.saver.stop("a");
+    await flush();
+    expect(e.svc.at(-1)).toBe("stop");
+    expect(e.svc.filter((x) => x.startsWith("start")).length).toBe(1);
+  });
+
+  it("two downloads are one bar, weighted by size; it ends once, when the last one does", async () => {
+    const e = svcEngine();
+    await e.saver.start();
+    await e.saver.save(river("a", { of: 10_000_000 }));
+    await e.saver.save(river("b", { of: 30_000_000 }));
+    await flush();
+    expect(e.svc.filter((x) => x.startsWith("start")).length).toBe(1);
+    e.tick({ id: "a", done: true, bytes: 10_000_000, progress: 1 });
+    await new Promise((r) => setTimeout(r, 60));
+    expect(e.svc.at(-1)).toBe("update Downloading River b | 0% · 1 of 30 MB | 0");
+    e.tick({ id: "b", done: true, bytes: 30_000_000, progress: 1 });
+    await new Promise((r) => setTimeout(r, 60));
+    expect(e.svc.filter((x) => /^(finish|fail|stop)/.test(x))).toEqual([
+      "finish 2 satellite areas are saved | You can use the satellite map with no connection."]);
+  });
+
+  it("(review) one that failed, tried again and saved while another runs ends saved, never 'did not finish'", async () => {
+    const e = svcEngine();
+    await e.saver.start();
+    await e.saver.save(river("a", { of: 10_000_000 }));
+    await e.saver.save(river("b", { of: 30_000_000 }));
+    e.fail("a", "no connection");
+    await flush();
+    await e.saver.save(river("a", { of: 10_000_000 }));
+    e.tick({ id: "a", done: true, bytes: 10_000_000, progress: 1 });
+    e.tick({ id: "b", done: true, bytes: 30_000_000, progress: 1 });
+    await new Promise((r) => setTimeout(r, 60));
+    expect(e.svc.filter((x) => /^(finish|fail|stop)/.test(x))).toEqual([
+      "finish 2 satellite areas are saved | You can use the satellite map with no connection."]);
+  });
+
+  it("(review) the service is told in the order the store changed: a stop and the start after it never swap", async () => {
+    const e = svcEngine([], { slowStart: true });
+    await e.saver.start();
+    await e.saver.save(river("a"));
+    await e.saver.stop("a");
+    await e.saver.save(river("b"));
+    await new Promise((r) => setTimeout(r, 40));
+    expect(e.svc.filter((x) => /^(start|stop)/.test(x)).map((x) => x.split(" |")[0]))
+      .toEqual(["start Downloading River a", "stop", "start Downloading River b"]);
+  });
+
+  it("a download the app was closed in goes on with the service after a restart", async () => {
+    const e = svcEngine([{ id: "b", done: false, bytes: 2, record: corridorRecord(river("b")) }]);
+    await e.saver.start();
+    await flush();
+    expect(e.svc[0]).toMatch(/^start Downloading River b \| /);
+  });
+
+  it("a download held for Wi-Fi does not hold the service", async () => {
+    const e = svcEngine([], { wifiOnly: true });
+    e.net(true);
+    await e.saver.start();
+    await e.saver.save(river("a"));
+    await flush();
+    expect(e.svc.at(-1)).toBe("stop");
+    e.net(false); await flush();
+    expect(e.svc.filter((x) => x.startsWith("start")).length).toBe(2);
+  });
+
+  it("(W46) a service that throws is reported and never stops the download", async () => {
+    const e = svcEngine([], { serviceThrows: true });
+    await e.saver.start();
+    await e.saver.save(river("a"));
+    await flush();
+    expect(row(e)).toEqual([["a", "downloading", 0, 0]]);
+    expect(e.reports).toEqual(["service is down", "service is down"]);
   });
 });

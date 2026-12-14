@@ -34,7 +34,7 @@ import { useReachLine } from "./useReachLine";
 import { useTestbedFlag } from "../testbedFlag";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
-import { MAP_EDGE, SPACE, type Palette } from "../theme";
+import { SPACE, type Palette } from "../theme";
 import { useCoachTarget } from "../CoachMarks";
 import { useBarFloor } from "./useBarFloor";
 import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
@@ -191,6 +191,9 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
   const mapPane = (
       <View style={split ? { flex: 1, minWidth: 0, minHeight: 0 } : { flex: 1 }}>
         <MapScreen palette={palette} {...map} onDrawn={onDrawn} compact
+                   // (T1502, T1564 pick D) the satellite's own place: a download button in the map's right column, under Layers (and under
+                   // the locate button where it shows), so the credits "i" keeps the bottom-right corner alone
+                   railBelow={dv && !held && !save.panel && save.rail ? save.rail : undefined}
                    // (T1411) while a satellite corridor's stretch is chosen, the whole water is lit under it
                    highlight={save.lit ?? dv?.selected ?? []}
                    // (T1411, pick A) and the stretch is drawn on the river, its two rings dragged along it
@@ -235,10 +238,6 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
                      if (vm && (vm.selected.includes(sid) || vm.water.includes(sid))) act({ type: "section", sid });
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
                    }} />
-        {/* (T1502) the satellite's own place: a download button in the rail (the whole-water button is gone, T1497) */}
-        {dv && !held && !save.panel && save.rail && (
-          <View style={{ position: "absolute", right: MAP_EDGE, bottom: MAP_EDGE }}>{save.rail}</View>
-        )}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}
         {!kept && vm?.pop && <MarkPop vm={vm} palette={palette} act={act} />}
       </View>
