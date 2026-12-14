@@ -408,6 +408,7 @@ if [[ -n $CONTINUE_KEPT ]]; then
   TRACK=$KTRACK
   echo "build-apk --continue-kept: $NAME (versionCode $CODE) built from ${SHA_FULL:0:12}; soft check: $SOFT_DETAIL; reason: $SOFT_REASON"
   if [[ -n $DRY ]]; then echo "[dry-run] hard checks (signature, map library), commit the versionCode $CODE bump, upload $NAME to Play track $TRACK with R8's mapping, version files, email"; exit 0; fi
+  fgs_check || { echo "build-apk: the merged manifest has a foreground service (above); nothing was committed or uploaded" >&2; exit 1; }
   play_hard_checks "$AAB" || exit 1
   play_finish
 fi
@@ -544,7 +545,6 @@ if [[ -n $PLAY ]]; then
   (export CANIFISHTHIS_UPLOAD_PROPERTIES=$PROPS; gradle_watched android bundleRelease -PreactNativeArchitectures=${PLAY_ABIS:-arm64-v8a} --max-workers=4 -Dorg.gradle.workers.max=4)
   cd "$WT"
   keep_map
-  fgs_check || { echo "build-apk: the merged manifest has a foreground service (above); nothing was committed or uploaded" >&2; exit 1; }
   AAB=$M/android/app/build/outputs/bundle/release/app-release.aab
   R8_ERR=$(mktemp); r8_rc=0
   R8_SCORES=$(r8_check --aab "$AAB" 2>"$R8_ERR") || r8_rc=$?
@@ -567,8 +567,8 @@ fi
 gradle_watched android assembleRelease -PreactNativeArchitectures=arm64-v8a --max-workers=4 -Dorg.gradle.workers.max=4
 cd "$WT"
 keep_map
-fgs_check || { echo "build-apk: the merged manifest has a foreground service (above); the APK was not copied" >&2; exit 1; }
 r8_check || { echo "build-apk: R8's configuration check failed (above); the APK was not copied" >&2; exit 1; }
+fgs_check || { echo "build-apk: the merged manifest has a foreground service (above); the APK was not copied" >&2; exit 1; }
 # (T538, T1433) the sideload APK proves its map library too: Mapbox's, no MapLibre
 APKF=$M/android/app/build/outputs/apk/release/app-release.apk
 map_check "$APKF" lib/arm64-v8a || exit 1
