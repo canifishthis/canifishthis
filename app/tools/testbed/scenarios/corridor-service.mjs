@@ -44,7 +44,7 @@ export const corridorService = {
     const services = () => `job ${JOB_ID}: ${jobState()}\n${d.sh(`dumpsys jobscheduler | grep -B1 -A6 CorridorDownloadJob | head -40`)}`;
     const serviceUp = () => /CorridorDownloadJob/.test(activeJobs());
     /** no foreground service of ours at all (the merged manifest has none; this is the running phone's word) */
-    const noFgs = () => !/CorridorDownload|isForeground=true/.test(d.sh(`dumpsys activity services ${app}`));
+    const noFgs = () => !/isForeground=true/.test(d.sh(`dumpsys activity services ${app}`));
     /** what the phone says about the service and the process now (kept in the run's folder, named by the moment) */
     const diag = (n) => {
       const log = d.sh(`logcat -d | grep -E "CorridorDL|FGS|CorridorDownload|am_proc_died|am_kill|Killing|FATAL|AndroidRuntime|ForegroundService|corridor" | grep -v Maestro | tail -60`);
