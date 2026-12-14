@@ -3,8 +3,8 @@
  * the spot page too (the shell returns early for a spot, so the sheet is drawn by `layered`, not only over the maps). Seen on the phone:
  * a link fired at the app on a spot's page showed nothing.
  */
-import { afterEach, describe, it, vi } from "vitest";
-import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { Text } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
@@ -17,8 +17,10 @@ vi.mock("./MapScreen", () => ({ MapScreen: () => <Text testID="map">map</Text> }
 vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
 // the phone's spot parts (the vitest alias would pick the web's notice); the spot page itself is a stub
 vi.mock("./spotParts", async () => ({
-  SpotHost: () => <Text testID="spot-page">spot page</Text>,
-  AddSpot: () => null, SpotsScreen: () => null, SPOTS_HERE: true,
+  // the spot page stub opens an edit when asked (the Shell holds the draft, `spotEdit`)
+  SpotHost: (p: { spotEdit: { edit: unknown; setEdit: (d: unknown) => void } }) => (
+    <Text testID="spot-page" onClick={() => p.spotEdit.setEdit({ title: "half typed" })}>{p.spotEdit.edit ? "editing" : "spot page"}</Text>),
+  AddSpot: () => <Text testID="add-page">adding</Text>, SpotsScreen: () => null, SPOTS_HERE: true,
   SpotLinkSheet: (await import("./spot/SpotLinkSheet")).SpotLinkSheet,
 }));
 const { Shell } = await import("./Shell");
@@ -42,5 +44,43 @@ describe("(T1572) a spot's link over the spot page", () => {
     await waitFor(() => getByTestId("spot-link-add"), { timeout: 20_000 });
     getByText(W.ask);
     getByTestId("spot-page");
+  });
+
+  const shell = (route: ReturnType<typeof reduce>, openRequest: { item: null; spot: SharedSpot; n: number } | null, onSaveSpot = vi.fn(async () => {})) => (
+    <GestureHandlerRootView>
+      <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}} spots={[SAVED]} onSaveSpot={onSaveSpot}
+             tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={route} openRequest={openRequest as never} />
+    </GestureHandlerRootView>);
+
+  it("(P01) over a new spot being added: Add saves the shared spot, the add screen stays, and the sheet says it is added", async () => {
+    const onSave = vi.fn(async () => {});
+    const route = reduce(HOME, { type: "addSpot" } as never);
+    const { rerender, getByTestId, getByText, queryByTestId } = render(shell(route, null, onSave));
+    await act(async () => {});
+    getByTestId("add-page");
+    rerender(shell(route, { item: null, spot: LINK, n: 2 }, onSave));
+    await waitFor(() => getByTestId("spot-link-add"), { timeout: 20_000 });
+    await act(async () => { fireEvent.click(getByTestId("spot-link-add")); });
+    expect(onSave).toHaveBeenCalledTimes(1);
+    getByText(W.added);
+    getByTestId("add-page");
+    fireEvent.click(getByTestId("spot-link-done"));
+    expect(queryByTestId("spot-link-add")).toBeNull();
+    getByTestId("add-page");
+  });
+
+  it("(P01) over a spot page with an unsaved edit: the edit stays open after Add", async () => {
+    const onSave = vi.fn(async () => {});
+    const route = reduce(HOME, { type: "savedSpot", id: SAVED.id } as never);
+    const { rerender, getByTestId, getByText } = render(shell(route, null, onSave));
+    await act(async () => {});
+    await act(async () => { fireEvent.click(getByTestId("spot-page")); });
+    getByText("editing");
+    rerender(shell(route, { item: null, spot: LINK, n: 3 }, onSave));
+    await waitFor(() => getByTestId("spot-link-add"), { timeout: 20_000 });
+    await act(async () => { fireEvent.click(getByTestId("spot-link-add")); });
+    expect(onSave).toHaveBeenCalledTimes(1);
+    getByText(W.added);
+    getByText("editing");
   });
 });

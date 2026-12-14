@@ -497,11 +497,13 @@ export function Shell(p: ShellProps) {
   const linkedSpotSheet = () => (
     linkedSpot && screen("sheet", "spot-link", (
         <SpotLinkSheet spot={linkedSpot.spot} duplicate={linkedSpot.spot !== null && hasSameSpot(spots, linkedSpot.spot)} palette={palette} tiles={tiles} theme={theme}
-                       onClose={() => setLinkedSpot(null)}
+                       onClose={() => setLinkedSpot(null)} stay={!!(adding || spotEdit.edit || spotEdit.visitEdit)}
                        onAdd={async () => {
                          if (!linkedSpot.spot || !onSaveSpot) return;
                          const saved = spotFromSharedLink(linkedSpot.spot);
                          await onSaveSpot(saved);
+                         // (T1572 review, P01) the reader's own work is open (a new spot, an edit): it stays; the sheet says "Spot added"
+                         if (adding || spotEdit.edit || spotEdit.visitEdit) return;
                          setLinkedSpot(null);
                          go({ type: "savedSpot", id: saved.id });
                        }} />), () => setLinkedSpot(null))

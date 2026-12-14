@@ -49,10 +49,12 @@ function Facts({ spot, palette }: { spot: SharedSpot; palette: Palette }) {
   );
 }
 
-export function SpotLinkSheet({ spot, duplicate, palette, tiles, theme, onAdd, onClose }: {
+export function SpotLinkSheet({ spot, duplicate, palette, tiles, theme, onAdd, onClose, stay = false }: {
   /** null: the link could not be read */
   spot: SharedSpot | null; duplicate: boolean; palette: Palette; tiles?: TileEndpoints; theme: string;
   onAdd: () => void | Promise<void>; onClose: () => void;
+  /** the reader has work open (a new spot, an edit): Add saves and the screen stays; the sheet says "Spot added" and waits for OK */
+  stay?: boolean;
 }) {
   if (spot === null) {
     return (
@@ -63,24 +65,25 @@ export function SpotLinkSheet({ spot, duplicate, palette, tiles, theme, onAdd, o
         </View>
       </Sheet>);
   }
-  return <LinkMap spot={spot} duplicate={duplicate} palette={palette} tiles={tiles} theme={theme} onAdd={onAdd} onClose={onClose} />;
+  return <LinkMap spot={spot} duplicate={duplicate} palette={palette} tiles={tiles} theme={theme} onAdd={onAdd} onClose={onClose} stay={stay} />;
 }
 
 /** The full-screen question; its back is the one back (`useBackLayer`), like Sheet's. */
-function LinkMap({ spot, duplicate, palette, tiles, theme, onAdd, onClose }: {
+function LinkMap({ spot, duplicate, palette, tiles, theme, onAdd, onClose, stay }: {
   spot: SharedSpot; duplicate: boolean; palette: Palette; tiles?: TileEndpoints; theme: string;
-  onAdd: () => void | Promise<void>; onClose: () => void;
+  onAdd: () => void | Promise<void>; onClose: () => void; stay: boolean;
 }) {
   const requestClose = useBackLayer(true, onClose);
   // (review) one press saves one spot: a second tap while the save runs does nothing, and a failed save is said, not dropped
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [done, setDone] = useState(false);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
   const add = async () => {
     if (busy) return;
     setBusy(true); setFailed(false);
-    try { await onAdd(); }
+    try { await onAdd(); if (stay && alive.current) setDone(true); }
     catch (e) {
       reportFailure(new Error(`a shared spot could not be saved (${e instanceof Error ? e.name : "error"})`));   // never the place or the text
       if (alive.current) { setFailed(true); setBusy(false); }
@@ -94,12 +97,13 @@ function LinkMap({ spot, duplicate, palette, tiles, theme, onAdd, onClose }: {
           {tiles ? <MapScreen at={tiles} palette={palette} theme={theme} camera={{ lat: spot.lat, lon: spot.lon, zoom: 13 }} view="plain" marker={{ lat: spot.lat, lon: spot.lon }} /> : <View style={{ flex: 1 }} />}
           <View style={{ backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.line, padding: SPACE.s4, gap: SPACE.s3, maxHeight: "62%" }}>
             <Text style={{ ...TYPE.name, color: palette.ink }} selectable testID="spot-link-name">{name}</Text>
-            <Text style={{ ...TYPE.small, color: palette.sub }}>{duplicate ? W.already : W.ask}</Text>
+            <Text style={{ ...TYPE.small, color: palette.sub }}>{done ? W.added : duplicate ? W.already : W.ask}</Text>
             {failed ? <Text style={{ ...TYPE.body, color: palette.ink }} testID="spot-link-failed">{W.addFailed}</Text> : null}
             <ScrollView style={{ flexShrink: 1 }}><Facts spot={spot} palette={palette} /></ScrollView>
             <View style={{ gap: SPACE.s2 }}>
-              <Button palette={palette} label={duplicate ? W.addAnyway : W.add} onPress={() => { void add(); }} testID="spot-link-add" />
-              <Button palette={palette} kind="ghost" label={W.later} onPress={onClose} testID="spot-link-later" />
+              {done ? <Button palette={palette} label={W.ok} onPress={onClose} testID="spot-link-done" /> : <>
+                <Button palette={palette} label={duplicate ? W.addAnyway : W.add} onPress={() => { void add(); }} testID="spot-link-add" />
+                <Button palette={palette} kind="ghost" label={W.later} onPress={onClose} testID="spot-link-later" /></>}
             </View>
           </View>
         </View>
