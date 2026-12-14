@@ -11,7 +11,8 @@
   - Neither enqueues; C2 runs one Sonnet review round then before_pr.sh --enqueue.
 - Added 18:25 (owner via chat C: C2 holds ALL remaining rc.3 work; NO cut until done):
   - T1386 leftovers: (a) step-3 PausedMap proof on n1_pixel_b lock 4, staging switch then back to 0 — Sonnet lane
-    running (branch docs/T1386-step3-proof, it enqueues). (b) owner dialog: sign privacy "Counting map users" + store
+    DONE: PR #893 enqueued (staging step back at 0, confirmed). Found: paused card clipped on the Facts
+    map → T1565 (claimed), Sonnet ui lane fix/T1565-paused-card-clipped, n1_pixel_b, enqueues itself. (b) owner dialog: sign privacy "Counting map users" + store
     data-safety purpose (T1386 ## Owner open line) — batch with the T1549 picture questions.
   - T1564 (download rail covers credits "i", Water Map tab, named+unnamed): ticket PR #892 ENQUEUED by C2. Fix touches
     the T1549 rail: ask owner (34d options after T1549, or wait for 0.12.2) — settle before the cut.
