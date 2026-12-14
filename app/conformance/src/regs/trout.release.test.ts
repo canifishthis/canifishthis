@@ -352,6 +352,8 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   "./inputs": ["RegsInputs"],
   "./model": ["Day", "TroutBandVM", "TroutBoxVM", "TroutRefusedVM", "TroutRowVM", "TroutVM"],
   "./strip": ["dayPhrase"],
+  // (T1563) the stored licence document's words as a line ("You need <name ›> <when>"): wording only, no rule
+  "./tree": ["stampLine"],
   "./words": ["TROUT_NAV"],
 };
 /** The imports a source holds that the list does not allow ("module: name"); a side-effect, star or dynamic import never. */
@@ -374,7 +376,7 @@ describe("T810 N: trout.ts imports no rule logic", () => {
   const src = readFileSync(resolve(REPO, "app/packages/core/src/regs/trout.ts"), "utf8");
   it("every import is a payload type, the failure reporter, the day phrase or a navigation word", () => {
     expect(importProblems(src)).toEqual([]);
-    expect([...src.matchAll(/^import /gm)].length).toBe(6);   // the check saw every import
+    expect([...src.matchAll(/^import /gm)].length).toBe(7);   // the check saw every import
   });
   it("mutation: a rows type, a card helper, the word table or a star import is refused", () => {
     for (const planted of [

@@ -15,6 +15,7 @@
  * the in-part / side / angler / timed caveats before the rows, the unplaced rules after them), rowsHtml (the drawn rows
  * in order).
  */
+import type { SalmonCardVM } from "../salmon";
 import type { CardModel } from "./card";
 import { caveatsOf, partClosedOf } from "./caveats";
 import type { FishManifest } from "./fish.generated";
@@ -140,6 +141,13 @@ function troutFromOf(t: ReturnType<typeof troutOf>, inp: RegsInputs, card: CardM
 export function salmonStampsOf(inp: RegsInputs): readonly Line[] {
   const d = inp.frames?.display;
   return d && "salmon_stamps" in d ? (d.salmon_stamps ?? []).map(stampLine) : [];
+}
+
+/** (T1563, owner 2026-12-14 "A Only when keepable (Rec.)") the Salmon head's stamp lines as the card draws them: said only
+ *  on a day some salmon may be kept there (a row open, varying by place, or for DFO to say), as a trout row's keep stamp
+ *  is; none on a day every salmon row is closed or release only. The Licence tab lists the stamp every day. */
+export function salmonStampsFor(card: Pick<SalmonCardVM, "rows">, stamps: readonly Line[] | undefined): readonly Line[] {
+  return stamps?.length && card.rows.some((r) => r.status === "open" || r.status === "varies" || r.status === "check") ? stamps : [];
 }
 
 export function keepOf(inp: RegsInputs, env: KeepEnv): KeepVM {
