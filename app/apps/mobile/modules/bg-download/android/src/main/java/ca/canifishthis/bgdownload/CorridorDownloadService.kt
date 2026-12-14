@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 
@@ -71,6 +72,7 @@ class CorridorDownloadService : Service() {
     @Volatile var cancelled = false
 
     fun start(ctx: Context, channel: String, title: String, text: String, percent: Int, timeoutTitle: String, timeoutText: String) {
+      Log.i("CorridorDL", "start: $title | $text | $percent")
       val i = Intent(ctx, CorridorDownloadService::class.java)
         .putExtra("channel", channel).putExtra("title", title).putExtra("text", text).putExtra("percent", percent)
         .putExtra("timeoutTitle", timeoutTitle).putExtra("timeoutText", timeoutText)
@@ -80,12 +82,14 @@ class CorridorDownloadService : Service() {
     }
 
     fun update(ctx: Context, title: String, text: String, percent: Int) {
+      Log.i("CorridorDL", "update (live=${live != null}): $title | $text | $percent")
       if (live == null) return
       Notices.post(ctx, Notices.ONGOING_ID, Notices.progress(ctx, title, text, percent))
     }
 
     /** the end: the service stops, one notice stays (saved, or not finished); none if there is none to show */
     fun end(ctx: Context, title: String?, text: String?, ok: Boolean) {
+      Log.i("CorridorDL", "end (live=${live != null}, ok=$ok): $title | $text")
       cancelled = live == null
       live?.shutdown(false)
       live = null

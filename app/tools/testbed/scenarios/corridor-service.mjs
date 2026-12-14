@@ -5,6 +5,7 @@
 //   Pictures: out/<run>/T1549-service-*.png. Put back at the end: Wi-Fi, full link, notifications allowed, corridor removed.
 //   node app/tools/testbed/run.mjs corridor-service     (session.sh --engine mapbox: the Mapbox AVD only; reinstall only)
 //   CORRIDOR_Q / CORRIDOR_ROW: the water (default Mamquam River). Not in `all`.
+import fs from 'node:fs';
 import path from 'node:path';
 import { appUp, coldStart, openWater, toMap } from './common.mjs';
 import { SAVE_SIZE_LINE } from '../lib/app-words.mjs';
@@ -24,7 +25,13 @@ export const corridorService = {
     const text = () => d.screenText();
     const services = () => d.sh(`dumpsys activity services ${app}`);
     const serviceUp = () => /CorridorDownloadService/.test(services()) && /isForeground=true/.test(services());
-    const notes = () => d.sh(`dumpsys notification --noredact | grep -A14 "pkg=${app}"`);
+    /** what the phone says about the service and the process now (kept in the run's folder, named by the moment) */
+    const diag = (n) => {
+      const log = d.sh(`logcat -d | grep -E "CorridorDL|FGS|CorridorDownload|am_proc_died|am_kill|Killing|FATAL|AndroidRuntime|ForegroundService|corridor" | grep -v Maestro | tail -60`);
+      fs.writeFileSync(path.join(ctx.dir, `T1549-service-diag-${n}.txt`),
+        `pid ${d.pidOf()}\n${services()}\n--- notifications\n${notes()}\n--- metered\n${d.sh(`dumpsys connectivity | grep -iE "NOT_METERED|NOT_RESTRICTED" | head -3 || true`)}\n--- log\n${log}\n`);
+    };
+    const notes = () => d.sh(`dumpsys notification --noredact | grep -A40 "pkg=${app}" | grep -E "pkg=|android.title|android.text|progress" || true`);
     const shade = async (n) => { d.sh('cmd statusbar expand-notifications'); await d.sleep(2500); shot(n); d.sh('cmd statusbar collapse'); };
     const offlinePage = async () => {
       await toMap(ctx);
@@ -49,6 +56,8 @@ export const corridorService = {
       ctx.flow('tap-id', { ID: 'satellite-home-rail' });
       ctx.flow('tap-id', { ID: 'satellite-block-main' });
       await ctx.until(() => text().some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the window\'s size line' });
+      ctx.flow('tap-id', { ID: process.env.CORRIDOR_DETAIL ?? 'option-closeup' }); await d.sleep(4000);   // Close-up: the Standard packs are cached by earlier runs, and a cached download ends at once
+      await ctx.until(() => text().some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the size line (Close-up)' });
       d.link('hsdpa', 'none');
       ctx.flow('tap-id', { ID: 'corridor-save-download' });
       await d.sleep(4000);
@@ -76,8 +85,9 @@ export const corridorService = {
     await ctx.step('download, Home, swipe the app away: the service runs and the shade shows the bar', async () => {
       await startDownload();
       if (text().some((w) => /^(Allow|While using the app)$/.test(w))) { ctx.flow('tap-text', { TEXT: 'Allow' }); await d.sleep(1500); }
-      shot('started');
-      await leave('away');
+      shot('started'); diag('1-started');
+      d.sh('input keyevent KEYCODE_HOME'); await d.sleep(3000); diag('2-home');
+      await leave('away'); diag('3-after-swipe');
       const pid = d.pidOf();
       if (!pid) throw new Error('the app process ended when it was swiped away: the service did not hold it');
       if (!serviceUp()) throw new Error(`no foreground CorridorDownloadService after the swipe:\n${services().slice(0, 600)}`);
