@@ -80,7 +80,7 @@ class Runner:
         self.fail, self.on_release, self.on_android = fail, on_release, on_android
 
     def __call__(self, argv, env=None):
-        name = next(s for s, frag in (("speed-report", "speed-report.mjs"), ("speed-cond", "cond-open"), ("speed-bench", "testbed/run.mjs"), ("play-notes", "play-upload"), ("tf-notes", "testflight-distribute"), ("feeds", "feeds.sh"), ("release", "release"), ("site", "site-all"),
+        name = next(s for s, frag in (("speed-report", "speed-report.mjs"), ("speed-cond", "cond-open"), ("speed-bench", "testbed/run.mjs"), ("play-notes", "play-upload"), ("tf-notes", "testflight-distribute"), ("feeds", "feeds.sh"), ("dataworker", "data.wrangler.toml"), ("release", "release"), ("site", "site-all"),
                                       ("android", "build-apk"), ("ios", "build-ios")) if frag in " ".join(argv))
         self.calls.append((name, env or {}))
         self.argvs.append((name, list(argv)))
@@ -205,6 +205,57 @@ def test_feeds_is_skipped_when_the_worker_did_not_move(repo):
     rc.rc(runner=run)
     assert [n for n, _ in run.calls][0] == "release"
 
+
+
+def _move_data_worker(repo: Path) -> None:
+    f = repo / rc.DATA_WORKER[0]
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("// robots.txt + noindex (T1478)")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "feat(T1478): the data host keeps out of Google")
+
+
+def test_a_moved_data_worker_deploys_before_the_release_and_its_failure_names_the_rerun(repo, capsys):
+    """caught (rc.3, 2026-12-14): the data worker was a hand step; the release smoked staging with the old one (T1478)."""
+    run = Runner(fail="site")                                             # each run stops at site: no tags needed
+    with pytest.raises(rc.Stop, match="stopped at site"):
+        rc.rc(runner=run)
+    assert [n for n, _ in run.calls] == ["feeds", "release", "site"]      # unchanged since v0.11.0: skipped, said
+    assert "make rc: dataworker: the staging data worker unchanged since v0.11.0: skipped" in capsys.readouterr().out
+    _move_data_worker(repo)
+    run = Runner(fail="site")
+    with pytest.raises(rc.Stop, match="stopped at site"):
+        rc.rc(runner=run)
+    assert [n for n, _ in run.calls] == ["feeds", "dataworker", "release", "site"]
+    assert run.argvs[1][1] == ["npx", "--prefix", "app", "wrangler", "deploy", "-c", "deploy/staging/data.wrangler.toml"]
+    run = Runner(fail="dataworker")
+    with pytest.raises(rc.Stop, match=r"stopped at dataworker \(exit 3\).*make rc FROM=dataworker"):
+        rc.rc(runner=run)
+    assert [n for n, _ in run.calls] == ["feeds", "dataworker"]
+    run = Runner()
+    rc.rc(dry=True, runner=run)
+    assert "dataworker" not in [n for n, _ in run.calls]                   # no dry deploy: only said
+    assert "dataworker: [dry-run] would run npx --prefix app wrangler deploy" in capsys.readouterr().out
+
+
+def test_the_noindex_checks_run_after_the_site_deploy_not_in_the_smoke_after_the_upload():
+    """caught (rc.3, 2026-12-14): the release's smoke ran before the site and worker deploys and failed the three T1477 /
+    T1478 checks. The smoke after the upload leaves the `noindex` group out; site.sh's smoke (no --only) runs it."""
+    from pipeline import release
+    root = Path(rc.REPO_ROOT)
+    smoke = (root / "app/tools/smoke-staging.mjs").read_text()
+    groups = set(re.findall(r"if \(ONLY\.includes\('(\w+)'\)\) await", smoke))
+    assert {"http", "noindex", "browser", "desktop"} <= groups
+    default = re.search(r"const ONLY = opt\('--only', '([^']+)'\)", smoke).group(1).split(",")
+    assert "noindex" in default
+    cmd = release.smoke_cmd()
+    after_upload = cmd[cmd.index("--only") + 1].split(",")
+    assert "noindex" not in after_upload and set(after_upload) == set(default) - {"noindex"}
+    upload = (root / "deploy/staging/upload.sh").read_text()
+    assert f"smoke-staging.mjs --only {release.SMOKE_AFTER_UPLOAD} " in upload
+    site = next(ln for ln in (root / "deploy/staging/site.sh").read_text().splitlines() if "smoke-staging.mjs" in ln and "node" in ln)
+    assert "--only" not in site                                            # the last deploy: the whole default set
+    assert rc.STEPS.index("dataworker") < rc.STEPS.index("release") < rc.STEPS.index("site")
 
 def test_the_dry_run_claims_nothing_and_passes_each_script_its_own_dry_run(repo):
     run = Runner()
