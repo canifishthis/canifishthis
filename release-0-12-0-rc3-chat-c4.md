@@ -191,3 +191,7 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
   edge_unnamed, vedder_1010, vedder_515 also give the Steelhead row "You need Steelhead Conservation Surcharge Stamp ›
   only if you fish for steelhead, even to release them". All T1563, right by the rules. Real run 2 = same command
   + --accept-fixtures ed3f6e55c1ff → scratchpad/rc3-real2.log.
+- 17:12Z Real run 2: fixtures accepted + committed (d3c1c9f3f, not pushed yet: the release pushes). STOPPED at follows,
+  8 app failures: 5 Chrome layout `spawnSync ETIMEDOUT`, 2 "Test timed out", 1 more; load avg 38 at the time (other
+  chats). All 8 files alone on the candidate: 74/74 passed (scratchpad/rc3-8fails.log) → load. Real run 3 = same
+  command → scratchpad/rc3-real3.log.
