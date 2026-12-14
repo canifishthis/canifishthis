@@ -1,10 +1,10 @@
 # T1538 — Atlas build: freeze the garbage collector once the graph is built
 
-Status: PARTIAL — built and proved on light runs (2026-12-14); left (Claude): the full-atlas same-load pair after the release
+Status: IN REVIEW — full pair 2026-12-14: outputs identical, atlas CPU −2.4 %, peak +1.2 GB; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1538 | atlas build: gc.freeze() after the graph is built, so full index rebuilds stop paying the collector | PARTIAL | — | a full side build pair (plain vs freeze) through heavy.sh, CPU per step + byte parity; after the 0.12.0 release frees the Mac |
+| T1538 | atlas build: gc.freeze() after the graph is built, so full index rebuilds stop paying the collector | IN REVIEW | 7ef1edd5b | owner: merge (small gain, +1.2 GB peak) or drop; PR #911 |
 
 Source: T1530 atlas lane, 2026-12-11. On the full graph (1.95 M nodes, 1.54 M edges) `_rebuild_adj` took 12-21 s
 with the collector on and 3.1 s with it off; `_stream_nids_by_blk` 2.4-2.9 s against 0.94 s. Every allocation-heavy
@@ -19,6 +19,8 @@ generations; it cannot change any output.
 
 ## Owner
 - [x] 2026-12-14 — picked: "Implement ticket T1538 ... Time it before and after with light local runs only".
+- [x] 2026-12-14 — "yes run the full atlas pair through heavy.sh".
+- [ ] 2026-12-14 — merge #911 for the gain below, or close it (the freeze costs 1.2 GB of peak memory).
 
 ## Built (2026-12-14)
 `atlas/build.py` `_freeze_gc()`: after `build_graph`, one `gc.collect()` then `gc.freeze()`; `main` unfreezes at its end
@@ -38,6 +40,22 @@ Tests: `test_atlas_gc_freeze.py` (frozen from the graph to the last write, unfro
   3 calls each, CPU s): plain 1.63 1.31 1.29 / 1.63 1.27 1.25; freeze 1.15 1.18 1.17 / 1.16 1.16 1.16; thresh
   0.91 0.89 1.24. The synthetic nodes carry far fewer objects than the real graph (its geometries and fids), so
   T1530's 12-21 s → 3.1 s on the real graph is the better guide to the size of the gain.
+
+## Full-atlas pair (2026-12-14, one heavy.sh job: plain then freeze, `--full`, other jobs on the Mac)
+| | plain | freeze | |
+|---|---|---|---|
+| atlas CPU (user+sys) | 1417.1 s | 1382.7 s | −34 s (−2.4 %) |
+| wall | 1451.4 s | 1389.4 s | −62 s |
+| peak RSS | 17.40 GB | 18.64 GB | +1.24 GB |
+| steps before the freeze (load, graph) | 461.7 s | 474.7 s | +13 s (load noise: nothing changed there) |
+| steps after the freeze | 971.5 s | 899.1 s | −72 s (−7.5 %) |
+
+Largest step moves after the freeze: management units 124 → 66 s, area membership 77 → 61 s, braid prune 40 → 25 s;
+but blanket area splits 101 → 125 s and coast cuts 174 → 198 s. One pair under changing load, so read it as a
+few percent, not T1530's 4-6x (that was measured under cProfile, which inflates the collector's share).
+**Parity:** graph.pkl equal by content (nodes 1,954,398, edges 1,539,570, up_adj, down_adj, river unit gains, in
+order); area_catalog.gpkg rows equal; the other 32 files sha256-equal; only `build_ts`, `COMPLETE.json` `at` and
+summary.txt's seconds differ; `build_parity` IDENTICAL (4,601,920 sections, 11,588 boundaries).
 
 ## Acceptance
 Atlas CPU lower in a same-load pair; outputs equal to a build without it. Size: S. Owner: picks it.
