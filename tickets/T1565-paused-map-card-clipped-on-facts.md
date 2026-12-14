@@ -1,6 +1,6 @@
 # T1565 — Paused map card is cut off on a water's Facts tab (phone)
 
-Status: IN PROGRESS — fix and test done; phone proof on n1_pixel_b waiting for the emulator (another lane holds it)
+Status: IN PROGRESS — fix and test done; phone proof on n1_pixel_b NOT yet shot: five runs failed, the emulator is shared with the T1563 lane and the Mac was at load 13-22
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -26,4 +26,4 @@ owner's card and its three lines, T1386 `## Owner`, are unchanged).
 - Test `app/packages/ui-native/src/shell/useFactsWindowSlot.held.test.tsx` (W46): held (step 3, step 2 with no map) = no window;
   not held = window. Mutation-proved: dropping the held guard fails it.
 - `rtk proxy pnpm -C app check`: see the PR.
-- Phone pictures on `n1_pixel_b` (scenario `paused-map`, staging step 3, then back to 0): see the PR.
+- Phone pictures on `n1_pixel_b` (scenario `paused-map`, staging step 3, Facts light/dark at text 1 and 1.3, then back to 0): NOT shot yet. Staging step was left at 0 and read back as 0 after every run. Next: one clean run when `n1_pixel_b` is free: `TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 scripts/heavy.sh testbed 30 -- bash app/tools/testbed/session.sh --build -- node app/tools/testbed/run.mjs install paused-map`.
