@@ -1194,6 +1194,8 @@ T1492	reviews only for sensitive or large changes (AGENTS W69)	DONE	aef731f97		�
 T1523	`bash scripts/app-dev.sh` served no web fonts: /assets/fonts/ was a 404, every web picture drew a serif face	DONE	e8b8c8b1a		—	closed-2026	
 T1537	The paused-map card overlaps the water page at largest text, and the fish switch still shows	DONE	a01ca8d5f		—	closed-2026	
 T1550	The Gear and Method tabs lose their per-section "Who says so ›" sheet link; the direct link to the synopsis page stays	DROPPED	feat/T1550-T1552-regs-content		owner 2026-12-13: keep the links; the sheets get better later in T1559 (filed in PR #877); no code change	closed-2026	T1550-T1552-regs-content
+T1551	The licence line under White sturgeon sits visibly under that fish (inset or tied to it); ask whether salmon and steelhead get their licence line the same way	DONE	6a686de78 f32fa449a		— (salmon/steelhead → T1563)	closed-2026	
 T1555	Facts tab map: the open key card ("boat launch / may be private") uses small icons and tight rows, like the browse map's key	DONE	5deea03f0		—	closed-2026	
 T1556	A gauge tap on the map rings the tapped gauge dot (not its river) as its page opens	DONE	f894d00de a6468a1c3		—	closed-2026	
+T1557	Facts tab: each "Fish seen here" row opens the fish's species sheet (Identification and Sources), the same SheetHost + page.sheet the Rules table opens	DONE	5deea03f0 f32fa449a		—	closed-2026	
 T1565	Paused map card is cut off on a water's Facts tab (phone)	DONE	38d5455ae f9b1c2a33		—	closed-2026	
