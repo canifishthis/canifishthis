@@ -39,4 +39,14 @@ postponed 11-25; the owner's "make it now" re-opens it). Its run on 052509e51 fa
 found". The video's drive.mjs tapped "At my location" on the Spots list; since T1315 that is on the Add page. Fixed:
 the video now adds its spot with the test bed's own `addAtMine` + `saveSpot`. Re-run on n1_pixel_b (5584, lock 4).
 
+## A test that catches UI changes that break the store scripts
+Owner 2026-12-14, verbatim: "can we have tests that make sure if ui gets changed that will efffect shots the agent will know
+to update the shots script?". Built: `app/tools/store-shots/hooks.test.ts` (logic tier, every PR). It reads every test id,
+tab name and button word out of the store scripts (phone store-shots scene list + scenario, store-video drive/checks, the
+shared test-bed steps they call, the Maestro flows they run) and finds each in the app's source; a miss fails naming the
+hook and the script. Proved: renaming `map-credits-fold` in MapCredits.tsx fails it, naming scenarios/store-shots.mjs.
+KNOWN_BROKEN holds `spot-added` (the video's spot scene; notes moved to visits in T1317) until the video is redone; the
+list fails when an entry goes stale. The ui-change skill's proof list names the test. It does not catch a screen that
+still has its ids but looks different (the credits fold of T1497 was one): only a run on the emulator shows that.
+
 Severity: low (store listing). Model: Opus. Size: M. Owner: yes (the pick, and he looks at the set).
