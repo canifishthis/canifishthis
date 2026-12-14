@@ -134,19 +134,3 @@ def test_gc_is_frozen_only_while_the_child_runs(tmp_path):
     assert gc.get_freeze_count() > 0
     f.join()
     assert gc.get_freeze_count() == 0
-
-
-@pytest.mark.parametrize("end", ["join", "cancel"])
-def test_a_freeze_made_before_the_fork_stays(tmp_path, end):
-    """(T1538) the atlas build freezes the collector once its graph is built; the A5 child's join or cancel leaves
-    that freeze alone (unfreezing is the build's own step, at its end)."""
-    import gc
-    gc.unfreeze()
-    gc.freeze()
-    try:
-        before = gc.get_freeze_count()
-        f = Forked(_check(tmp_path), fork=True)
-        getattr(f, end)()
-        assert gc.get_freeze_count() >= before > 0
-    finally:
-        gc.unfreeze()

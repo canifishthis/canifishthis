@@ -25,7 +25,6 @@ else:
 from pipeline.common.utils import wsc as _wsc
 
 import argparse
-import gc
 import json
 from collections import Counter
 from pathlib import Path
@@ -535,21 +534,6 @@ def _keep_timings(out: Path, timings: list) -> None:
         fh.writelines(f"{when}\t{out.name}\t{label}\t{secs:.1f}\n" for label, secs in timings)
 
 
-#: (T1538) False leaves the collector as it was before T1538 (for a same-load comparison)
-FREEZE_GC = True
-
-
-def _freeze_gc() -> None:
-    """(T1538) Collect once, then move every object alive (the 1.95 M-node graph, its geometries, the fids) into the
-    collector's permanent generation (`gc.freeze`). Each full collection after this scans only what later steps make;
-    on the full graph `_rebuild_adj` took 12-21 s with the collector on and 3.1 s with it off (T1530). Freezing only
-    stops the collector from scanning these objects: a frozen object is still freed when its last reference goes, and
-    no output can change. `main` unfreezes at its end; `Forked` (A5) keeps this freeze through its join."""
-    if FREEZE_GC:
-        gc.collect()        # garbage left by the load is freed now, not frozen with the graph
-        gc.freeze()
-
-
 def main(argv: list[str] | None = None) -> None:
     """THE ORCHESTRATOR: FWA + curated inputs -> graph -> sections -> registry -> sidecars, one
     named phase at a time. The order is load-bearing; each phase says why it sits where it does."""
@@ -566,7 +550,6 @@ def main(argv: list[str] | None = None) -> None:
     try:
         load_fwa(b)
         build_graph(b)
-        _freeze_gc()        # (T1538) the graph's objects leave the collector's generations: later steps stop paying it
         add_waters(b)
         gauge_cuts(b)       # (T1242) before the prune: the creek-less loop pass resolves the cuts to keep their loops
         prune_graph(b)
@@ -577,14 +560,10 @@ def main(argv: list[str] | None = None) -> None:
     except BaseException:   # (T1493 A5) a build that fails before the join leaves no child behind
         if getattr(b, "area_gate", None) is not None:
             b.area_gate.cancel()
-        gc.unfreeze()
         raise
     b.area_gate = None
-    try:
-        write_graph(b)      # T678 plan 5: after the registry, so graph.pkl carries the tidal owner on its nodes
-        write_sidecars(b)
-    finally:
-        gc.unfreeze()       # (T1538) a caller that runs `main` in-process (the mini chain) gets its collector back
+    write_graph(b)          # T678 plan 5: after the registry, so graph.pkl carries the tidal owner on its nodes
+    write_sidecars(b)
     # (T1171) every module, code file and config value is read by now; `pipeline release` refuses an atlas whose code
     # moved since, as it refuses one behind a curated input
     rec = _inputs.record_code(b.out, Path(_CODE_TRACE[0]) if _CODE_TRACE else None, git_at_start)

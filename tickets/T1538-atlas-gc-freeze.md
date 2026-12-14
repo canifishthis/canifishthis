@@ -1,10 +1,10 @@
 # T1538 — Atlas build: freeze the garbage collector once the graph is built
 
-Status: IN REVIEW — full pair 2026-12-14: outputs identical, atlas CPU −2.4 %, peak +1.2 GB; owner: see ## Owner
+Status: DROPPED — 2026-12-14, owner: a full pair gave CPU −2.4 % for +1.2 GB peak; not worth it (the code never merged; #911 records the result)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1538 | atlas build: gc.freeze() after the graph is built, so full index rebuilds stop paying the collector | IN REVIEW | 7ef1edd5b | owner: merge (small gain, +1.2 GB peak) or drop; PR #911 |
+| T1538 | atlas build: gc.freeze() after the graph is built, so full index rebuilds stop paying the collector | DROPPED | — | — (built on 7ef1edd5b, not merged: gain too small for the memory) |
 
 Source: T1530 atlas lane, 2026-12-11. On the full graph (1.95 M nodes, 1.54 M edges) `_rebuild_adj` took 12-21 s
 with the collector on and 3.1 s with it off; `_stream_nids_by_blk` 2.4-2.9 s against 0.94 s. Every allocation-heavy
@@ -20,9 +20,9 @@ generations; it cannot change any output.
 ## Owner
 - [x] 2026-12-14 — picked: "Implement ticket T1538 ... Time it before and after with light local runs only".
 - [x] 2026-12-14 — "yes run the full atlas pair through heavy.sh".
-- [ ] 2026-12-14 — merge #911 for the gain below, or close it (the freeze costs 1.2 GB of peak memory).
+- [x] 2026-12-14 — merge or drop, after the full pair: "that sounds not worth it?" Dropped; the code is taken out of #911, which merges the result only.
 
-## Built (2026-12-14)
+## Built, then dropped (2026-12-14; the code is on 7ef1edd5b, never merged)
 `atlas/build.py` `_freeze_gc()`: after `build_graph`, one `gc.collect()` then `gc.freeze()`; `main` unfreezes at its end
 and on a failure (`FREEZE_GC = False` gives the build before T1538). `atlas/forked.py`: the A5 child unfreezes at
 `join`/`cancel` only a freeze it made itself, so the build's freeze holds through the area-cut gate's join.

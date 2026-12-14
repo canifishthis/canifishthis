@@ -17,8 +17,7 @@ own removes the trace directory at its exit).
 
 MEMORY (second review): the parent freezes the garbage collector's objects at the fork (`gc.freeze`) until `join`/`cancel`, so
 no collection pass in either process writes to the pages of the objects both share; the child still copies the pages
-the check touches (reference counts). A collector already frozen at the fork (the atlas build freezes it once the
-graph is built, T1538) stays frozen at `join`/`cancel`: unfreezing is the freezer's own step. Measured on the full build: heavy.sh's group peak 29 GB against 25 GB without
+the check touches (reference counts). Measured on the full build: heavy.sh's group peak 29 GB against 25 GB without
 the child (limit 48 GB).
 
 A HUNG CHILD: `join` waits at most `JOIN_TIMEOUT_S`, then kills the child and runs the check in place.
@@ -50,19 +49,16 @@ class Forked:
         self.fn = fn
         self.pid: Optional[int] = None
         self._r: Optional[int] = None
-        self._thaw = True
         if not (FORK if fork is None else fork) or not hasattr(os, "fork"):
             return
         sys.stdout.flush()                       # nothing buffered is written twice (once by each process)
         sys.stderr.flush()
         r, w = os.pipe()
-        self._thaw = gc.get_freeze_count() == 0  # (T1538) unfreeze at the end only a freeze this made
         gc.freeze()                              # no GC pass copies the shared pages (unfrozen at join/cancel)
         try:
             pid = os.fork()
         except OSError:
-            if self._thaw:
-                gc.unfreeze()
+            gc.unfreeze()
             os.close(r)
             os.close(w)
             return
@@ -98,8 +94,7 @@ class Forked:
                 os.kill(pid, signal.SIGKILL)
         os.close(self._r)
         _, status = os.waitpid(pid, 0)
-        if self._thaw:
-            gc.unfreeze()
+        gc.unfreeze()
         return status
 
     def cancel(self) -> None:
