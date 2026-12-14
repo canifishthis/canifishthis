@@ -171,3 +171,5 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
   checkout (on release/0.12.0), re-rehearse. wt-rc3-main removed.
 - 13:52Z #906 MERGED. Picked (-x) as d3c03e440. PR #907 (chore/0.12.0-rc3-t1563-fix → release/0.12.0) open; merge by
   hand when `ci ok` passes (`gh pr merge 907 --merge`), then in the main checkout `git pull --ff-only`, re-rehearse.
+- 14:1xZ #907 MERGED into release/0.12.0 (f3814b3a4); main checkout pulled. Rehearsal 2 running → scratchpad/rc3-rehearse2.log
+  (expect only: atlas (→ --ship-stale-atlas) and golden pages (→ --accept-fixtures <token> after reading the diff)).
