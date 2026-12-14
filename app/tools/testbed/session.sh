@@ -116,7 +116,7 @@ if (( BUILD )) || [[ ! -f $APK ]]; then
   touch "$OUT/gradle-used"
   CHANNEL=test
   # --local: the emulator's name for this machine, and no update channel (the test channel is staging's `test/` prefix)
-  if [[ $ENV == local ]]; then export EXPO_PUBLIC_DATA_BASE=http://10.0.2.2:${TESTBED_LOCAL_PORT:-39217}; CHANNEL=; fi
+  if [[ $ENV == local ]]; then export EXPO_PUBLIC_DATA_BASE=http://${TESTBED_LOCAL_HOST:-10.0.2.2}:${TESTBED_LOCAL_PORT:-39217}; CHANNEL=; fi
   source "$ROOT/app/tools/testbed/lib/test-tag.sh"   # (T595) every test-bed build is tagged `test`
   t0=$(date +%s)
   # (T534) the build names its commit in the app (EXPO_PUBLIC_GIT_SHA, as build-apk.sh) and in a sidecar stamp below
@@ -210,7 +210,7 @@ if [[ -n $STUB ]]; then adb -s "$SERIAL" reverse "tcp:$STUB_PORT" "tcp:$STUB_POR
 export TESTBED_STUB_PORT=$STUB_PORT TESTBED_STUB=${STUB:-}
 if [[ $ENV == local ]]; then
   curl -sf -o /dev/null http://localhost:${TESTBED_LOCAL_PORT:-39217}/release/LATEST || { log "--local: no data server on :${TESTBED_LOCAL_PORT:-39217} (pnpm tiles)"; exit 1; }
-  log "local data: http://10.0.2.2:${TESTBED_LOCAL_PORT:-39217} (this machine)"
+  log "local data: http://${TESTBED_LOCAL_HOST:-10.0.2.2}:${TESTBED_LOCAL_PORT:-39217} (this machine)"
 fi
 
 # 3. THE BATCH (capped; no command: build/boot/install only, then shut down)
