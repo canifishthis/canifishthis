@@ -17,3 +17,11 @@ for sensitive changes. Peer: "T1563 and batch B proofs".
 - 01:13 took over. heavy: t1549-proof6 (C3's, alive, lock 1 waiting on t1563-pixel13), t1549-service19 (C3's, alive,
   queued behind it), t1564-proof2 lock 4 STALE (wrapper gone). wt-t1564 clean at 9fc4efe9e. C3 still alive; asked it
   about its T1564 lane before requeueing.
+- 01:16 C3: T1564 lane STOPPED (I own wt-t1564); C3 stays open idle until proof6 + service19 end (if C3 closes they die:
+  requeue with C3's commands). T1563 chat: t1563-ios3 holds iOS ~30 min more, will tell me when free; t1563-pixel14
+  queued on lock 1 behind mine; #898 in the queue; #900 enqueues after both its phones pass.
+- 01:16 T1565 DONE + archived: PR #901 (docs/T1565-done, wt-t1565-done), enqueued.
+- 01:16 queued t1564-proof3 (Pixel, n1_pixel_b/5584/lock 4, --build) → wt-t1564/out/p3(.log).
+- #894 plan after rebase: saver.ts failed(): `d.store.put({ ...c, state: "failed", failure: message })` (clear failure on
+  resume/save); test: create rejects "DISK_FULL" → stored failure. CorridorDL: Log.i lines log the water name in release
+  builds; decide after s19 shows what its diag reads.
