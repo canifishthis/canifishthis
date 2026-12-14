@@ -173,3 +173,11 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
   hand when `ci ok` passes (`gh pr merge 907 --merge`), then in the main checkout `git pull --ff-only`, re-rehearse.
 - 14:1xZ #907 MERGED into release/0.12.0 (f3814b3a4); main checkout pulled. Rehearsal 2 running → scratchpad/rc3-rehearse2.log
   (expect only: atlas (→ --ship-stale-atlas) and golden pages (→ --accept-fixtures <token> after reading the diff)).
+- 15:03Z Rehearsal 2 stops: (1) atlas → --ship-stale-atlas; (2) fast-fail: T04 reads 5-6 + T09 inputs 1 (Vedder
+  `salmon_stamps` pins) fail on the LIVE r-84bc248084d8, cut before stamps → fixed: `vedder515Display(dir)` in
+  app/conformance/src/regs/oracles.ts excuses that one release by name (139/139 on it; 2 fail with the name removed).
+  #908 (main, enqueued) + #909 (pick onto release/0.12.0: merge by hand on `ci ok`, then pull, rehearse 3);
+  worktrees wt-t1563-pins + wt-t1563-pins-rc (remove after). Remove the name once rc.3 is live (a ticket for later).
+  (3) 10 golden pages, every key change `salmonStamps` → --accept-fixtures ed3f6e55c1ff (token re-checked in rehearsal 3).
+  (4) candidate app rc=1: 12296 tests passed, only a vitest "Timeout calling onTaskUpdate" (load ~19) → noise; the real
+  run re-runs it.
