@@ -1,3 +1,15 @@
+# T1549 — Play Console foreground-service declaration: NO LONGER NEEDED (retired 2026-12-14)
+
+Play refused versionCode 55 ("You must let us know whether your app uses any Foreground Service permissions"). The owner
+chose to drop the foreground service instead of declaring it (2026-12-14: "lets switch it please. older phones can just
+have the download resume when phone opens"). The satellite download is now a user-initiated data transfer job
+(Android 14+, `CorridorDownloadJob`, permission `RUN_USER_INITIATED_JOBS`, a normal permission with no Play form), and the
+release's merged manifest has no `FOREGROUND_SERVICE*` permission and no service with a `foregroundServiceType`
+(`apps/mobile/plugins/with-no-foreground-services.js` removes the ones a library brings). In Play Console answer
+"No" to "Does your app use foreground service permissions?". The words below describe the OLD build and are kept only as history.
+
+---
+
 # T1549 — Play Console foreground-service (dataSync) declaration
 
 The words below are for Play Console, App content, Foreground service permissions, type "Data sync". Paste them as they

@@ -206,7 +206,7 @@ describe("(T1411 PR 2) a phone's corridor downloads", () => {
   });
 });
 
-describe("(T1549) the foreground service keeps a download going after the app is closed", () => {
+describe("(T1549) the background job (Android 14+; none on older phones and the iPhone: resume on open) keeps a download going after the app is left", () => {
   const svcEngine = (listed: Parameters<typeof engine>[0] = [], o: Parameters<typeof engine>[1] = {}) =>
     engine(listed, { wifiOnly: false, service: true, ...o });
 
@@ -290,7 +290,7 @@ describe("(T1549) the foreground service keeps a download going after the app is
       .toEqual(["start Downloading River a", "stop", "start Downloading River b"]);
   });
 
-  it("a download the app was closed in goes on with the service after a restart", async () => {
+  it("a download the app was closed in goes on, and starts the job again, after a restart", async () => {
     const e = svcEngine([{ id: "b", done: false, bytes: 2, record: corridorRecord(river("b")) }]);
     await e.saver.start();
     await flush();

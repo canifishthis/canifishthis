@@ -378,6 +378,7 @@ mkdir -p "$a/Products/Applications/X.app" "$a/dSYMs"; echo plist > "$a/Products/
     for tool in ("app/tools/sourcemaps.mjs", "app/tools/check-built-plist.mjs"):
         exe(t / tool, "process.exit(0)\n")
     exe(t / "app/tools/r8-report.mjs", 'console.log("R8 optimization 80%, shrinking 80%")\n')
+    exe(t / "app/tools/merged-manifest-check.mjs", 'console.log("merged-manifest-check: ok")\n')
     (t / "app/apps/mobile/android/app").mkdir(parents=True)
     (t / "app/apps/mobile/android/app/debug.keystore").write_text("k")
     home = tmp_path / "home/.canifishthis"

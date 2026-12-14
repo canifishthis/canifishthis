@@ -494,6 +494,8 @@ keep_map() {
 # or from a library's consumer rules; for an AAB, R8's own scores (BUNDLE-METADATA r8.json, the figures Play reads) are
 # printed and held to the floors in app/tools/r8-report.mjs. Under a floor, or a planted -dont*: the build stops here.
 r8_check() { node "$REPO/app/tools/r8-report.mjs" check --config "$R8_DIR/configuration.txt" "$@"; }
+# (T1549) the merged release manifest has no foreground-service permission or service type (Play would ask for a declaration)
+fgs_check() { node "$REPO/app/tools/merged-manifest-check.mjs" "$PWD/$M/android"; }
 NAME="canifishthis-staging-$VER-$SHA.apk"
 [[ -n $PLAY ]] && { OUT=$REPO/app/dist/aab; [[ -n $DRY ]] || mkdir -p "$OUT"; NAME="canifishthis-$VER-$CODE-$SHA.aab"; }
 if [[ -n $DRY && -n $PLAY ]]; then
@@ -550,6 +552,7 @@ if [[ -n $PLAY ]]; then
   echo "$R8_SCORES"
   SOFT_DETAIL=$(sed -n 's/^r8-report: //p' "$R8_ERR" | paste -sd';' - | sed 's/;/; /g'); rm -f "$R8_ERR"
   # the hard checks always run: a soft failure never excuses them
+  fgs_check || { echo "build-apk: the merged manifest has a foreground service (above); nothing was committed or uploaded" >&2; exit 1; }
   play_hard_checks "$AAB" || exit 1
   OUT=$REPO/app/dist/aab
   if (( r8_rc == 3 )); then
@@ -565,6 +568,7 @@ gradle_watched android assembleRelease -PreactNativeArchitectures=arm64-v8a --ma
 cd "$WT"
 keep_map
 r8_check || { echo "build-apk: R8's configuration check failed (above); the APK was not copied" >&2; exit 1; }
+fgs_check || { echo "build-apk: the merged manifest has a foreground service (above); the APK was not copied" >&2; exit 1; }
 # (T538, T1433) the sideload APK proves its map library too: Mapbox's, no MapLibre
 APKF=$M/android/app/build/outputs/apk/release/app-release.apk
 map_check "$APKF" lib/arm64-v8a || exit 1

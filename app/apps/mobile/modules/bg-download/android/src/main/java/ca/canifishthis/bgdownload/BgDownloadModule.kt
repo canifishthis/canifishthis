@@ -21,7 +21,7 @@ import java.security.MessageDigest
  * "Wi-Fi only" (`setAllowedOverMetered(false)`) until an unmetered network is up. No foreground service, no
  * notification permission (the notification is the download provider's), nothing to declare to Play for THESE files.
  * (T1549) The satellite corridors are a separate path: the Maps SDK downloads in the app's own process, so
- * `CorridorDownloadService` (a dataSync foreground service, declared to Play) keeps that process alive.
+ * `CorridorDownloadJob` (a user-initiated data transfer job, Android 14+; no foreground service) keeps that process alive.
  *
  * JS (`@app/data` install.native.ts) owns the policy: it enqueues, polls `jobs()`, and once a job is done `claim`s its
  * file into the install root (a rename, or a copy across file systems) and checks it with `sha256` (native: ~1 s for
@@ -111,14 +111,14 @@ class BgDownloadModule : Module() {
                               Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    // (T1549) the foreground service that keeps a satellite download alive after the app is closed (see CorridorDownloadService)
+    // (T1549) the user-initiated job that keeps a satellite download alive after the app is left (see CorridorDownloadJob; Android 14+, none before)
     AsyncFunction("fgStart") { channel: String, title: String, text: String, percent: Int, timeoutTitle: String, timeoutText: String ->
-      CorridorDownloadService.start(ctx, channel, title, text, percent, timeoutTitle, timeoutText)
+      CorridorDownloadJob.start(ctx, channel, title, text, percent, timeoutTitle, timeoutText)
     }
-    AsyncFunction("fgUpdate") { title: String, text: String, percent: Int -> CorridorDownloadService.update(ctx, title, text, percent) }
-    AsyncFunction("fgFinish") { title: String, text: String -> CorridorDownloadService.end(ctx, title, text, true) }
-    AsyncFunction("fgFail") { title: String, text: String -> CorridorDownloadService.end(ctx, title, text, false) }
-    AsyncFunction("fgStop") { CorridorDownloadService.end(ctx, null, null, true) }
+    AsyncFunction("fgUpdate") { title: String, text: String, percent: Int -> CorridorDownloadJob.update(ctx, title, text, percent) }
+    AsyncFunction("fgFinish") { title: String, text: String -> CorridorDownloadJob.end(ctx, title, text, true) }
+    AsyncFunction("fgFail") { title: String, text: String -> CorridorDownloadJob.end(ctx, title, text, false) }
+    AsyncFunction("fgStop") { CorridorDownloadJob.end(ctx, null, null, true) }
     // asked once, at the first satellite download: never again (Android also stops showing it after two refusals); a refusal is no error
     AsyncFunction("askNotificationsOnce") { promise: Promise ->
       val perms = appContext.permissions
