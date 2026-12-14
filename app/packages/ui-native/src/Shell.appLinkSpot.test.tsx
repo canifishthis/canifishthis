@@ -3,7 +3,7 @@
  * the spot page too (the shell returns early for a spot, so the sheet is drawn by `layered`, not only over the maps). Seen on the phone:
  * a link fired at the app on a spot's page showed nothing.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, it, vi } from "vitest";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { Text } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";

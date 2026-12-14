@@ -26,6 +26,16 @@ export const spotLink = {
     const add = async (label = 'Add spot') => { ctx.flow('tap-text', { TEXT: label }); await ctx.until(() => ctx.hasId('spot-title'), { ms: 20_000, what: 'the spot page' }); await d.sleep(1500); };
     const del = async () => { ctx.flow('spot-delete'); await d.sleep(2000); };
     await ctx.step('setup: online, cold start, the map', async () => { await d.net('wifi'); await coldStart(ctx); await toMap(ctx); await d.sleep(2000); }, { shot: false, stop: true });
+    await ctx.step('setup: no leftover test spot from an earlier run', async () => {
+      for (const name of [TITLE, 'Long id bar']) {
+        for (let i = 0; i < 4; i++) {
+          await toMap(ctx); ctx.flow('tab', { TAB: 'Spots' }); await d.sleep(1500);
+          if (!has(new RegExp(name))) break;
+          ctx.flow('tap-text', { TEXT: name }); await ctx.until(() => ctx.hasId('spot-title'), { ms: 8000, what: 'the spot page' }); await del();
+        }
+      }
+      await toMap(ctx);
+    }, { shot: false });
     await ctx.step('A link without visits: the map-first question', async () => {
       fire(LINKS.plain); await asked(); await d.sleep(3000);
       if (!has(/Bar below the bridge/) || !has(/49\.09620, -121\.96510/) || !has(/Vedder River/)) throw new Error('the spot, its place or its water is not on the screen');
