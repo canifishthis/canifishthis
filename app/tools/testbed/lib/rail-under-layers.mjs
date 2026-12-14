@@ -31,9 +31,9 @@ export async function railUnderLayers(ctx, { nodes, tap, label }) {
   await until(() => !ctx.hasId('satellite-home'), 'the save window put away');
   await d.sleep(1500);
   if (!ctx.hasId('map-credits-fold')) await until(() => ctx.hasId('map-credits-fold'), 'the "i" again', 20_000);
-  tap('map-credits-fold');
-  await until(() => ctx.hasId('map-credits-line'), 'the credit words after a tap on the "i"');
-  tap('map-credits-line');
+  // the words fold back into the "i" after CREDITS_FOLD_MS (5 s, T1497), less than a flow plus a screen read takes: one
+  // flow taps the "i" and then the words (it fails if they are not there), and the card opening proves both
+  ctx.flow('tap-id-then', { ID: 'map-credits-fold', THEN: 'map-credits-line' });
   await until(() => ctx.hasId('map-credits-card'), 'the credits card after a tap on the words');
   tap('map-credits-close');
   await until(() => !ctx.hasId('map-credits-card'), 'the credits card put away');
