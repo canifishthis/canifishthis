@@ -29,7 +29,9 @@ import androidx.core.app.NotificationCompat
  *
  * The notification: the job's `setNotification` gives the shade an ongoing bar with the words JS gives ("42% · 18 of 43 MB");
  * a tap opens the app. When the download ends the job finishes and one notice stays: saved, or not finished. The reader can
- * also stop the job from Android's task manager (the job then ends; the download goes on while the app is open).
+ * also stop the app from Android's task manager: that kills the process at once and never calls `onStopJob`; the
+ * download resumes when the app is opened. Android's docs give the job no fixed time limit; when the system stops it
+ * anyway it is started again where it can be (best effort), and the download resumes on the next open.
  */
 @RequiresApi(34)
 class CorridorDownloadJob : JobService() {
@@ -45,12 +47,13 @@ class CorridorDownloadJob : JobService() {
     true   // work goes on: JS ends it with `end`
   }
 
-  /** the system stops the job (network gone, the reader stopped it, the allowance used up: started again while the download goes on): the notice, if the time ran out */
+  /** the system stops the job (network gone, time ran out, a device state): while a download is on it asks to be started again (best effort), and says in a notice that the time ran out */
   override fun onStopJob(params: JobParameters): Boolean = synchronized(Companion) {
     Log.d("CorridorDL", "job stopped: reason ${params.stopReason}")
     if (liveParams === params) { live = null; liveParams = null }
-    if (params.stopReason == JobParameters.STOP_REASON_TIMEOUT && wanted) return@synchronized true   // the allowance ran out while the download goes on: the system starts the job again
-    false   // never rescheduled otherwise: with the process gone nothing would feed it (a new process starts the job with `wanted` false, which ends it at once); the download resumes when the app is opened
+    if (params.stopReason == JobParameters.STOP_REASON_TIMEOUT && wanted)   // the bar goes: one word for the reader, replaced by the end notice later
+      Notices.post(this, Notices.END_ID, Notices.end(this, Notices.timeoutTitle(this), Notices.timeoutText(this), false))
+    wanted   // started again only while a download is on: after `end` or a stop of the app `wanted` is false, and a new process ends the job itself (onStartJob); the download resumes when the app is opened
   }
 
   companion object {
@@ -94,7 +97,7 @@ class CorridorDownloadJob : JobService() {
       val p = liveParams
       if (j != null && p != null) {
         try { j.setNotification(p, Notices.ONGOING_ID, n, JobService.JOB_END_NOTIFICATION_POLICY_REMOVE) } catch (e: Exception) { /* refused */ }
-        // the system lets a transfer that is moving run past its first allowance: tell it how far this one is
+        // tell the system how far this transfer is (it may weigh that when it decides to stop the job)
         if (percent >= 0) try { j.updateTransferredNetworkBytes(p, ESTIMATE_BYTES / 100 * percent, 0L) } catch (e: Exception) { /* not allowed now */ }
       } else if (wanted && Build.VERSION.SDK_INT >= 34 && scheduler(ctx).getPendingJob(JOB_ID) == null) {
         schedule(ctx)   // the system stopped the job and the app is open again: a new one (refused when not visible)

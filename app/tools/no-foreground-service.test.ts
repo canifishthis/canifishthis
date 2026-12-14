@@ -39,12 +39,13 @@ describe("CorridorDownloadJob (T1549)", () => {
     expect(job).toMatch(/scheduler\(ctx\)\.cancel\(JOB_ID\)/);
     expect(job).toMatch(/jobFinished\(p, false\)/);
   });
-  it("is rescheduled only when its time ran out with a download on, and starts nothing in the foreground", () => {
+  it("is started again, whatever the stop reason, only while a download is on, and says so when its time ran out, and starts nothing in the foreground", () => {
     expect(job).not.toMatch(/startForeground|ForegroundService|ServiceCompat/);
-    expect(job).toMatch(/STOP_REASON_TIMEOUT && wanted\) return@synchronized true/);
-    expect(job).toMatch(/false {3}\/\/ never rescheduled otherwise/);
+    expect(job).toMatch(/STOP_REASON_TIMEOUT && wanted\)/);
+    expect(job).toMatch(/Notices\.end\(this, Notices\.timeoutTitle\(this\)/);
+    expect(job).toMatch(/\n {4}wanted {3}\/\/ started again only while a download is on/);   // any stop reason: a network drop too
   });
-  it("tells the system how far the transfer is, so a moving download runs past the first allowance", () => {
+  it("tells the system how far the transfer is, as the system asks of a data transfer", () => {
     expect(job).toMatch(/updateTransferredNetworkBytes\(p, /);
     expect(job).toMatch(/setEstimatedNetworkBytes\(ESTIMATE_BYTES/);
   });
