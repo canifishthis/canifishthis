@@ -63,8 +63,8 @@ describe("the background check (T234)", () => {
     }
     // 55 crosses; 60 stays above; 49.5 is inside the 1 m³/s margin, so 52 is no crossing; 30 re-arms; 56 crosses again
     expect(h.told.map((n) => [n.title, n.body])).toEqual([
-      ["Chilliwack River: flow alert", "Vedder Crossing crossed above 50 m³/s — 55 m³/s at 12:15 PT."],
-      ["Chilliwack River: flow alert", "Vedder Crossing crossed above 50 m³/s — 56 m³/s at 13:30 PT."],
+      ["Chilliwack River: flow went up", "Now 55 m³/s (12:15 PT). That is above your line of 50 m³/s. Gauge: Vedder Crossing."],
+      ["Chilliwack River: flow went up", "Now 56 m³/s (13:30 PT). That is above your line of 50 m³/s. Gauge: Vedder Crossing."],
     ]);
     expect(h.told[0]!.data).toEqual({ kind: "gauge", rule: "r1", station: "08MH001", item: "w1" });
     expect(h.settings.read().runs.map((r) => r.result))
@@ -92,7 +92,7 @@ describe("the background check (T234)", () => {
     h.tick(15 * 60_000);
     v = 61.2;
     await runBackgroundCheck(h.deps);
-    expect(h.told.map((n) => n.body)).toEqual(["Cowichan R. at Lake Cowichan crossed above the level higher than 8 days in 10 for Nov 5 — 61.2 m³/s at 12:15 PT."]);
+    expect(h.told.map((n) => n.body)).toEqual(["Now 61.2 m³/s (12:15 PT). That is higher than on 7 of 10 days for Nov 5. Gauge: Cowichan R. at Lake Cowichan."]);
   });
 
   it("a percentile alert on a day its line has none is not evaluated, nothing reported", async () => {
