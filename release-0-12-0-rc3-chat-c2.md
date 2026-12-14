@@ -23,7 +23,9 @@ Open PRs (C3 owns all; worktrees ~/dev/personal/wt-t1549-t1549-window, wt-t1549-
   Then ONE Sonnet review (W69: store answers + large), enqueue. Open point for owner: a "Waiting for Wi-Fi" shade notice
   would need new words; today the service stops quietly during a Wi-Fi wait.
 - #895 T1565 (paused card cut on Facts): rebased by C2 23:05 (conflict in paused-map.mjs, kept T1565's), re-enqueued.
-  Phone proof owed after merge (command in the update above; staging step back to 0 and read back).
+  Phone proof owed after merge: TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 HEAVY_LOCK=~/.claude/heavy-job-4.lock scripts/heavy.sh
+  testbed 30 -- bash app/tools/testbed/session.sh --build -- node app/tools/testbed/run.mjs install paused-map (staging step
+  back to 0 in finally; read it back after).
 Then, in order: T1564 (download rail covers the "i", Water Map tab, named+unnamed): 2-4 placements built in the app
 (ui lane, Sonnet, 34d), one labelled PNG, ask the owner in the MORNING (dialog + push), build the pick, enqueue.
 Then cut rc.3 (rules: docs/runbooks/release-by-hand.md; `make rc` for Play internal + TestFlight internal; staging incl.
