@@ -169,7 +169,11 @@ describe("4. every press is named and reaches 44 × 44", () => {
     const { container } = mount();
     openFolds(container);
     const names = [...new Set(pressAudit(container).inline.map((x) => `${x.role} ${x.name}`))].sort();
-    expect(names).toEqual(VEDDER_INLINE);
+    // (T1563) plus each stamp line's link under a trout row ("Steelhead Conservation Surcharge Stamp ›"), exactly when the
+    // frozen page's table carries one (a fixture re-cut from a release with row stamps)
+    const t = PAGES.vedder_1010!.keep.trout;
+    const stampLinks = t?.kind === "table" ? t.boxes.flatMap((b) => b.rows.flatMap((r) => (r.stamps ?? []).flatMap((l) => l.flatMap((x) => (x.t === "link" ? [`link ${x.s}`] : []))))) : [];
+    expect(names).toEqual([...new Set([...VEDDER_INLINE, ...stampLinks])].sort());
   });
 
   for (const id of ["vedder_1010", "klwa_1010", "bc1_501", "glenn_501"] as const)

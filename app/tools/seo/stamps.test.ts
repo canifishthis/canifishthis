@@ -29,11 +29,13 @@ beforeAll(async () => {
   }
 });
 
-/** the page with the steelhead line under its first trout row and the salmon line under the Salmon head */
-function planted(p: RegsPage): RegsPage {
+/** the page with no stamp line (a fixture re-cut from a release with stamps carries its own), then, `plant`: the steelhead
+ *  line under its first trout row and the salmon line under the Salmon head */
+function planted(p: RegsPage, plant = true): RegsPage {
   const t = p.keep.trout as TroutVM;
-  const boxes = t.boxes.map((b, i) => (i === 0 ? { ...b, rows: b.rows.map((r, j) => (j === 0 ? { ...r, stamps: [STEELHEAD] } : r)) } : b));
-  return { ...p, keep: { ...p.keep, trout: { ...t, boxes }, salmonStamps: [SALMON] } };
+  const boxes = t.boxes.map((b, i) => ({ ...b, rows: b.rows.map((r, j) => ({ ...r, stamps: plant && i === 0 && j === 0 ? [STEELHEAD] : [] })) }));
+  const { salmonStamps: _s, ...keep } = p.keep;
+  return { ...p, keep: { ...keep, trout: { ...t, boxes }, ...(plant ? { salmonStamps: [SALMON] } : {}) } };
 }
 /** the fixture water's model, its one part drawn from `p` */
 const modelOf = (p: RegsPage): WaterModel => ({ ...water, parts: [partModel(p)] });
@@ -50,7 +52,7 @@ describe("(T1563) the stamp lines on the site", () => {
   });
 
   it("the check catches a page that drops them (mutation: the model of the page without the lines)", () => {
-    const p = planted(page), m = modelOf(page);   // the model of the un-planted page, held to the planted page
+    const p = planted(page), m = modelOf(planted(page, false));   // the model of the page without them, held to the planted page
     const bad = verifyAgainstApp(m, [p]);
     expect(bad.some((b) => b.includes(`trout table says "You need only if you fish for steelhead`))).toBe(true);
     expect(bad.some((b) => b.includes(`the app says "You need only if you keep salmon`))).toBe(true);

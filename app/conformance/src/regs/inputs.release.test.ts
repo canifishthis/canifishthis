@@ -52,7 +52,9 @@ describe.skipIf(pairing.skip)(`T09 loadRegsInputs on the live release (${at.path
       .toEqual([tapOf("vedder_515").item_ord, "Vedder River", "stream", 5, "gnis:3062"]);
     expect([inp.key!.akey, inp.s, inp.cell]).toEqual([tapOf("vedder_515").akey, 1, cellOf("vedder_515")]);
     expect([inp.year!.cells.length, inp.year!.segStarts]).toEqual([4, [1, 122, 153, 183]]);
-    expect(inp.frames!.display).toEqual({ status: "own", closing: [], strip: 20 });
+    // (T1563) the frame names the stamp the whole Salmon group needs on the Vedder (stamps.py `salmon_stamps`)
+    expect(inp.frames!.display).toEqual({ status: "own", closing: [], strip: 20, salmon_stamps: [
+      { act: "retaining", doc: "salmon_stamp", name: "Conservation Surcharge Stamp for salmon", when: "Only if you keep salmon (not kokanee)" }] });
     expect(inp.year!.displayByDay[166]!.status).toBe("closed");              // day 167, Jun 15
     const r = inp.rules.get(await rixOf(st, VEDDER_JUNE));
     expect([r.rank, r.via]).toEqual([0, "reach"]);
