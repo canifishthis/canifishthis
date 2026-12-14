@@ -4,12 +4,23 @@
  * inventory.json, the retired prototype extracts, are gone: T439.) golden.ts re-exports these.
  */
 import { readFileSync } from "node:fs";
+import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { TapsFile } from "@app/core/regs/testing";
 
 export const REPO = fileURLToPath(new URL("../../../../", import.meta.url));
 export const GOLDEN_DIR = `${REPO}app/fixtures/golden/`;
 export const TAPS = `${GOLDEN_DIR}taps.json`;
+/** (T1563) The Vedder's May 15 display frame names the stamp the whole Salmon group needs (stamps.py `salmon_stamps`). */
+export const VEDDER_515_STAMPS = [
+  { act: "retaining", doc: "salmon_stamp", name: "Conservation Surcharge Stamp for salmon", when: "Only if you keep salmon (not kokanee)" }];
+/** (T1563) The releases cut before display frames carried `salmon_stamps`. fast-fail runs the live-release pins before a
+ *  cut, and the live release is still one of these until rc.3 is published; every other release (the candidate the
+ *  follows stage checks, and every later one) must carry the stamps. Remove the name once a later release is live. */
+const BEFORE_STAMPS = new Set(["r-84bc248084d8"]);
+/** The Vedder's May 15 display frame as `dir`'s release must give it. */
+export const vedder515Display = (dir: string) => ({ status: "own", closing: [], strip: 20,
+  ...(BEFORE_STAMPS.has(basename(dir)) ? {} : { salmon_stamps: VEDDER_515_STAMPS }) });
 
 /**
  * page_v36.html's FROZEN inputs are read with the 2026-10-26 zone daily-quota entry merge applied (owner,
