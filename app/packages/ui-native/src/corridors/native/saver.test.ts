@@ -159,6 +159,23 @@ describe("(T1411 PR 2) a phone's corridor downloads", () => {
       ["corridor a (River a): the download failed: Tile pack limit exceeded"]]);
   });
 
+  it("(T1549) a failed save keeps the engine's words for the window (DISK_FULL), and a save again clears them", async () => {
+    const full = Promise.reject(new Error("DISK_FULL: no space left on the device"));
+    full.catch(() => {});
+    const e = engine([], { wifiOnly: false, create: full });
+    await e.saver.start();
+    await e.saver.save(river("a"));
+    const failure = () => e.store.get().corridors.map((c) => [c.id, c.state, c.failure ?? null]);
+    expect([failure(), e.reports]).toEqual([[["a", "failed", "DISK_FULL: no space left on the device"]],
+      ["corridor a (River a): the download failed: DISK_FULL: no space left on the device"]]);
+    const again = engine([], { wifiOnly: false, create: new Promise<void>(() => {}) });
+    again.store.put({ ...river("a"), state: "failed", failure: "DISK_FULL" });
+    await again.saver.start();
+    void again.saver.save(river("a", { failure: "DISK_FULL" }));
+    await flush();
+    expect(again.store.get().corridors.map((c) => [c.id, c.state, c.failure ?? null])).toEqual([["a", "downloading", null]]);
+  });
+
   it("(owner 2026-12-06) a part chosen again takes the old part's place once it is kept, never before; a failed one leaves it", async () => {
     const e = engine([{ id: "old", done: true, bytes: 5, record: corridorRecord(river("old")) }], { wifiOnly: false });
     await e.saver.start();

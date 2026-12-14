@@ -99,7 +99,8 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
     const c = find(id);
     if (!c || stopping.has(id) || c.state === "waiting-wifi") return;   // removed, stopping or held: the pause's cancel
     pending.delete(id);
-    d.store.put({ ...c, state: "failed" });
+    // (T1549) the engine's words kept, so the save window says why in plain words (`downloadFailWords`)
+    d.store.put({ ...c, state: "failed", failure: message });
     report(new Error(`corridor ${id} (${c.name}): the download failed: ${message}`));
   };
 
@@ -108,7 +109,7 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
     await d.packs.pause(c.id).catch(report);
   };
   const resume = async (c: Corridor) => {
-    d.store.put({ ...c, state: "downloading" });
+    d.store.put({ ...c, state: "downloading", failure: null });
     await d.packs.resume(c.id).catch((e) => failed(c.id, e instanceof Error ? e.message : String(e)));
   };
   /** the Wi-Fi rule, again: hold every download on a metered connection, let every held one go otherwise */
@@ -190,7 +191,7 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
     save: (c) => {
       call((s) => s.askNotifications());   // Android 13+: once, never waited on
       const run = (async () => {
-        d.store.put({ ...c, state: "downloading", bytes: 0, progress: 0 });
+        d.store.put({ ...c, state: "downloading", bytes: 0, progress: 0, failure: null });
         try {
           await d.packs.create(c.id, c.shape, CORRIDOR_ZOOMS[c.detail], corridorRecord(c));
         } catch (e) {
