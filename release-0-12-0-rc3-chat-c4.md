@@ -48,3 +48,9 @@ for sensitive changes. Peer: "T1563 and batch B proofs".
   t1564-ios1 queued on lock 2 (--build, out/ios1(.log)):
     cd ~/dev/personal/wt-t1564 && HEAVY_LOCK=$HOME/.claude/heavy-job-2.lock scripts/heavy.sh t1564-ios1 30 -- bash app/tools/testbed/session-ios.sh --build --max-min 40 -- node app/tools/testbed/run-ios.mjs t1564-proof-ios --out $PWD/out/ios1 > out/ios1.log 2>&1
   T1563 chat wants iOS after mine (t1563-ios4): MESSAGE THEM when ios1 ends.
+- 01:45 #894 work done early, STACKED on #899 (local branch rebased onto origin/feat/T1549-download-window; conflicts in
+  core/package.json + scenarios/index.mjs were additive). c758caa0d: saver.failed keeps `failure: message`, save/resume
+  clear it; test (create rejects DISK_FULL; mutation-proved both ways); CorridorDL → Log.d with a comment. NOT pushed yet
+  (push = force-push of the rebased branch; do it after #899 merges and a rebase onto main). t1549-svc-check (pnpm check,
+  out/check.log) queued in the pool; ONE Sonnet review running (W69). After #899 merges: rebase onto main, push
+  --force-with-lease, before_pr.sh --enqueue.
