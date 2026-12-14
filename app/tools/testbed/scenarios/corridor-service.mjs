@@ -142,7 +142,7 @@ export const corridorService = {
         for (let k = 0; k < 8; k++) { await d.sleep(5000); tmo.push(serviceUp() ? 'active' : 'waiting'); if (tmo.at(-1) === 'active' && k > 0) break; }
         fs.writeFileSync(path.join(ctx.dir, 'T1549-service-diag-timeout.txt'), `${tmo.join(' ')}\n${services()}\n--- log\n${d.sh('logcat -d | grep CorridorDL | tail -20')}\n`);
       }
-      return `after a forced timeout the job: ${tmo.join(' > ') || 'not tried (no job)'} · pid ${pid} · ${n.split('\n').filter((l) => /title=|text=|progress/.test(l)).join(' | ').slice(0, 300)}`;
+      return `${tmo.length ? `after a forced timeout the job: ${tmo.join(' > ')} · ` : ''}pid ${pid} · ${n.split('\n').filter((l) => /title=|text=|progress/.test(l)).join(' | ').slice(0, 300)}`;
     });
 
     await ctx.step('it finishes with the app closed: "... is saved" in the shade; Offline maps lists it after opening again', async () => {
