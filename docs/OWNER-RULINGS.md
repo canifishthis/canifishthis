@@ -407,6 +407,14 @@ his words (verbatim, his spelling); "Reading:" is the planning chat's plain read
   the bundle carries each rule's own tributary scope and carve-outs; the export derives both lists (was: lists in code).
 - **MacMillan Creek's channel to Diana Lake (360244113:889, 2026-11-27/28):** "not into skeena ..."; "so we jsut decided that macmillan doesnt get skeena riles so this is mute ..."; "i thought we went over this??". It is not Skeena water and does not take the Skeena River's own row; built after 0.10.0 with the outflow guard (T1164 item 2; words in full: OWNER-UNFILED).
 
+### The Facts map (T1570, T1571, 2026-12-14)
+- **Look:** "A: grey others (Recommended)": on a water's Facts map the other waters are grey, as on the Conditions and Map tabs
+  (not the browse map's rule colours). A lake keeps its depth chart (tint and lines) always on; a stream shows its reach
+  line, its key words and the "Along the river" numbers. The month-by-month Runs colouring is not in the card.
+- **Key place:** "Under the name (Recommended)": the Key stands under the water's name box, top left, its card opening
+  downward. The browse map's floating "Map key" near the bottom (T367, T1202) is unchanged for the big map: the Facts map
+  is a small map in a page with no search or day row, so its top holds the name and Layers.
+
 ## Known, not new (the audit's finds he had already ruled on)
 - A lake divided into closure areas is deferred (his lake splits); the lake page already says "Open, except some parts".
 - Waters whose rules bind nowhere (Squirrel Lake 6-1, Frog, Redfern) are the known unfound waters.

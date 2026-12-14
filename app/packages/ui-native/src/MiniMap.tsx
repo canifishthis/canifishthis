@@ -33,7 +33,7 @@ const OWN_TOUCHES = (Platform.OS === "web" ? { touchAction: "none" } : {}) as ob
 
 export function MiniMap({ at, palette, theme, camera, height = 190, view = "plain",
                           hint, standing, highlight, marker, pins, bare, groups,
-                          basemap, style, trace, zoomControls, waterLine, modes, lakes, creditsChip, info, lockTo, veil, onError = mapError }: {
+                          basemap, style, trace, zoomControls, waterLine, modes, lakes, creditsChip, info, lockTo, focus, selection, onError = mapError }: {
   at: TileEndpoints; palette: Palette; theme: string; camera: Camera;
   height?: number; view?: string; hint?: string;
   /** Standings through the colouring engine's channel (the route map) — see MapProps.standing. */
@@ -66,8 +66,9 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
   onError?: (e: Error) => void;
   /** (T1332, owner) hold the camera to this box (an Info card's water, core `infoMapLock`) — see MapProps.lockTo */
   lockTo?: MapProps["lockTo"];
-  /** (T1362) the lake's Facts map: the ground veiled and every other water faded round the lit one (`highlight`) — see MapProps.veil */
-  veil?: boolean;
+  /** (T1570) the other waters grey, as a water's Map view draws them — see MapProps.focus / selection */
+  focus?: boolean;
+  selection?: MapProps["selection"];
   /** Replaces the fixed height — e.g. `{ flexGrow: 1 }` to take what the list leaves. */
   style?: object;
 }) {
@@ -89,7 +90,7 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
       {held ? <PausedMap palette={palette} step={held} compact /> : <Map at={at} theme={theme} view={view} initial={camera} standing={standing}
            highlight={highlight} marker={marker} pins={pins} bare={bare} groups={groups}
            basemap={basemap} trace={trace} zoomControls={zoomControls} waterLine={waterLine} modes={modes} lakes={lakes} creditsChip={creditsChip} info={info}
-           onDrawn={drawnProp} onError={onError} lockTo={lockTo} veil={veil} />}
+           onDrawn={drawnProp} onError={onError} lockTo={lockTo} focus={focus} selection={selection} />}
       {hint && (
         <View style={{ position: "absolute", left: 12, bottom: 12, borderRadius: palette.r.pill,
                        paddingVertical: 7, paddingHorizontal: 13,

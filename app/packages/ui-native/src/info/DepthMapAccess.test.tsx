@@ -29,6 +29,11 @@ const mount = (access?: readonly AccessPoint[] | null) =>
   render(<DepthMap testID="info-depth-map" at={{} as never} theme="light" palette={LIGHT} camera={{ lon: -125.58, lat: 50.1, zoom: 12 }}
                    sections={[13043 as never]} lakes={null} label="Depth chart map of this lake" access={access} />);
 
+/** (T1571) with a name box, the Key stands under it (in the name's column), never at the bottom */
+const mountNamed = (name: string | null) =>
+  render(<DepthMap testID="info-depth-map" at={{} as never} theme="light" palette={LIGHT} camera={{ lon: -125.58, lat: 50.1, zoom: 12 }}
+                   sections={[13043 as never]} lakes={null} label="Depth chart map of this lake" access={BREWSTER} height={200} name={name} />);
+
 const openKey = () => fireEvent.click(screen.getByTestId("map-key-chip"));
 
 describe("(T1332) the pinned lake map's access marks", () => {
@@ -76,5 +81,16 @@ describe("(T1332) the pinned lake map's access marks", () => {
       expect(screen.queryByTestId("info-depth-map-access-key")).toBeNull();
       cleanup();
     }
+  });
+});
+
+describe("(T1571, owner 2026-12-14 \"under the name\") the lake map's Key under the name box", () => {
+  it("with a name box the Key is in the name's column; without one it keeps the bottom", () => {
+    mountNamed("Brewster Lake");
+    const name = screen.getByTestId("info-depth-map-name"), key = screen.getByTestId("info-depth-map-map-key");
+    expect(key.parentElement).toBe(name.parentElement);
+    cleanup();
+    mountNamed(null);
+    expect(screen.getByTestId("info-depth-map-map-key").getAttribute("style")).toContain("bottom");
   });
 });
