@@ -60,7 +60,7 @@ export const t1563Stamps = {
         // log says it was opened (a fresh start then reads it), or give up after two minutes (the shots then show the old data).
         const REL = process.env.T1563_RELEASE;
         if (REL) {
-          for (let i = 0; i < 40 && !d.sh(`logcat -d | grep -c 'opened ${REL}'`).trim().match(/^[1-9]/); i++) await d.sleep(3000);
+          for (let i = 0; i < 40 && !d.sh(`logcat -d | grep -c 'opened ${REL}' || true`).trim().match(/^[1-9]/); i++) await d.sleep(3000);
           d.sh(`am force-stop ${d.APP_ID}`); await d.sleep(2000);
         }
       }, { shot: false, stop: true });
