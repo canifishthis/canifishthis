@@ -188,8 +188,8 @@
           "label": "Your spot and its parking",
           "at": {
             "and": [
-              0.35,
-              0.87
+              0.4,
+              0.895
             ]
           }
         },
@@ -226,8 +226,8 @@
           "label": "Satellite",
           "at": {
             "and": [
-              0.505,
-              0.87
+              0.53,
+              0.895
             ]
           }
         },

@@ -14,7 +14,8 @@ const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../.
 export const RAW_DIR = process.env.STORE_PHONE_RAW ?? path.join(REPO, 'docs/app-integration/store/graphics/raw-phone');
 /** the saved spot's place (T1567, owner 2026-12-14 "lower mainland is cheesey"): Cowichan Lake off Youbou, near its north shore so the
  *  parking picked north-east of it is on land (a lake: "At my location" picks a lake reliably; the Vedder's narrow channel took no pick, 2026-12-07) */
-export const SPOT_AT = { lon: -124.195, lat: 48.858 };
+// (T1567) just off Youbou's shore, so the parking point picked north of it lands on land
+export const SPOT_AT = { lon: -124.1977, lat: 48.8641 };
 export const SPOT_TITLE = 'Youbou';
 export const SPOT_WATER = 'Cowichan Lake';
 
@@ -129,7 +130,7 @@ export const SCENES = {
     h.flow('scroll-to', { TEXT: 'Species and limits' }); h.flow('nudge-up'); await wait(h, 1500); return capture(h, '18-regs-trout', { map: false }); },
   // 21 Conditions: a river's chart with the forecast, and the Conditions map (the day tiles at its foot)
   '11-cond-chart': async (h) => { await h.openWater('Cowichan River', 'conditions'); await wait(h, 9000);
-    h.flow('scroll-to-id', { ID: 'chart-legend' }); await wait(h, 2000); return capture(h, '11-cond-chart', { map: false }); },
+    h.flow('scroll-to-id', { ID: 'chart-legend' }); h.flow('nudge-down'); await wait(h, 2000); return capture(h, '11-cond-chart', { map: false }); },
   '12-cond-change': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'Conditions' }); await wait(h, 3000);
     await h.camera(SOUTH_ISLAND); await wait(h, 6000);   // the map's chips: Flow | Level | Temp | Change
     h.flow('tap-text', { TEXT: 'Change' }); await wait(h, 7000); return capture(h, '12-cond-change', { map: true }); },
@@ -157,14 +158,15 @@ export const SCENES = {
   // (T1567, owner 2026-12-14 "a spot with a parking location (shown on map then the spot info (with next few days) on bottom") the spot's Map
   '07-spot-map': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'Spots' }); await wait(h, 2500);
     await ensureSpot(h); h.flow('tap-text', { TEXT: `^${SPOT_TITLE}$` }); await wait(h, 5000);
-    h.flow('tap-id', { ID: 'spot-map' }); await wait(h, 9000); return capture(h, '07-spot-map', { map: true }); },
+    h.flow('tap-id', { ID: 'spot-map' }); await wait(h, 5000);
+    h.flow('tap-text', { TEXT: 'Game fish' }); await h.camera({ ...SPOT_AT, lat: SPOT_AT.lat + 0.0012, zoom: 14.6 }); await wait(h, 8000); return capture(h, '07-spot-map', { map: true }); },
   '20-help': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'More' }); await wait(h, 2000);
     h.flow('scroll-to', { TEXT: 'Help' }); h.flow('tap-text', { TEXT: 'Help' }); await wait(h, 3000);
     // (T1567) scroll-to stops with the heading at the screen's foot: three nudges bring the section up to the middle
     h.flow('scroll-to', { TEXT: '.*Offline and updates.*' }); for (let i = 0; i < 3; i++) h.flow('nudge-up'); await wait(h, 1500);
     return capture(h, '20-help', { map: false }); },
   // (T1567, owner 2026-12-14 "Satellite + offline save") the satellite map on the Vedder, then its save window downloading
-  '24-satellite': async (h) => { await h.toMap(); await ground(h, 'satellite'); await h.camera(TERRACE_CLOSE); await wait(h, 12000);
+  '24-satellite': async (h) => { await h.toMap(); h.flow('tap-text', { TEXT: 'Game fish' }); await ground(h, 'satellite'); await h.camera(TERRACE_CLOSE); await wait(h, 12000);
     return capture(h, '24-satellite', { map: true }); },
   '25-offline-save': async (h) => {
     await h.toMap(); await ground(h, 'satellite');                                // as corridor-save: Satellite on before the river

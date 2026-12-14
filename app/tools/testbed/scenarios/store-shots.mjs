@@ -14,13 +14,13 @@ export const storeShots = {
       toMap: async () => { await closeWaters(ctx); await toMap(ctx); },
       camera: async (c) => { d.sh(`am start -a android.intent.action.VIEW -d 'canifishthis://testbed/camera?lon=${c.lon}&lat=${c.lat}&zoom=${c.zoom}' ${d.APP_ID} >/dev/null`); },
       closeWater: async () => closeWaters(ctx),
-      // (T1567) the spot with its parking: step 2's "Pick on the map", a point up and to the right of the spot (the shore, north-east), as parking-menu does
+      // (T1567) the spot with its parking: step 2's "Pick on the map", a point straight up from the spot (the north shore's road), as parking-menu does
       addSpot: async (title) => {
         d.geo(SPOT_AT.lon, SPOT_AT.lat);
         const where = await addAtMine(ctx, { title, day: 'Yesterday', atStep2: async () => {
           ctx.flow('tap-text', { TEXT: 'Pick on the map' });
           await ctx.waitText(/^Where do you park/, 20_000); await d.sleep(2500);
-          d.sh('input tap 790 912'); await d.sleep(1500);
+          d.sh('input tap 540 788'); await d.sleep(1500);
           ctx.flow('tap-text', { TEXT: 'Use this point' }); await d.sleep(1500);
         } });
         if (!where.startsWith(SPOT_WATER)) throw new Error(`the spot's water is not ${SPOT_WATER}: ${where}`);
