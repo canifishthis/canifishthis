@@ -44,7 +44,8 @@ export const t1549Proof = {
         await coldStart(ctx);
         link('canifishthis://testbed/corridor?clear=1');
         await toMap(ctx);
-        ctx.flow('layers-satellite'); ctx.flow('tap-text', { TEXT: 'Done' });
+        ctx.flow('layers-satellite'); await d.sleep(2500);
+        for (let i = 0; i < 3; i++) { try { ctx.flow('tap-text', { TEXT: 'Done' }); break; } catch (e) { if (i === 2) throw e; await d.sleep(2500); } }
         await d.sleep(15_000);
         await openWindow();
       }, { stop: true });
